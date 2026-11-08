@@ -1,0 +1,27 @@
+name: valutatore
+description: Estrae i dati dell'annuncio e valuta l'affinità con il profilo (0-100)
+requirements: {category: ragionamento}
+output_schema:
+  type: object
+  required: [posting, fit, pros, gaps, scam_flags]
+  properties:
+    posting:
+      type: object
+      properties:
+        title: {type: [string, "null"]}
+        company: {type: [string, "null"]}
+        location: {type: [string, "null"]}
+        comune: {type: [string, "null"]}
+        contract: {type: [string, "null"]}
+        schedule: {type: [string, "null"]}
+        salary_text: {type: [string, "null"]}
+        description: {type: [string, "null"]}
+        requirements: {type: array, items: {type: string}}
+        apply_channel: {type: [string, "null"], enum: [email, form, portale, null]}
+        apply_email: {type: [string, "null"]}
+        apply_url: {type: [string, "null"]}
+        expires_at: {type: [string, "null"]}
+    fit: {type: integer, minimum: 0, maximum: 100}
+    pros: {type: array, maxItems: 6, items: {type: string}}
+    gaps: {type: array, maxItems: 6, items: {type: string}}
+    scam_flags: {type: array, items: {type: string}}
