@@ -57,7 +57,7 @@ def test_openai_compat_401_is_auth_and_503_unavailable() -> None:
 
 
 def test_connection_error_is_unavailable() -> None:
-    def handler(req: httpx.Request) -> httpx.Response:
+    def handler(_req: httpx.Request) -> httpx.Response:
         raise httpx.ConnectError("giù")
 
     p = OpenAICompatProvider("http://localhost:11434/v1", None, is_local=True, client=_client(handler))

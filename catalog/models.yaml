@@ -1,0 +1,22 @@
+# Catalogo modelli usato per consigliare il modello per ogni ruolo.
+# quality: 0-10 per categoria di compito. Prezzi in € per milione di token (indicativi:
+# vanno verificati e aggiornati quando cambiano i listini dei provider).
+models:
+  - {id: claude-opus-5-5, provider: anthropic, vision: true, tool_use: true, web_search: true, context: 200000,
+     quality: {estrazione: 10, ragionamento: 10, scrittura: 10, codice: 10}, price_in: 14, price_out: 70, local: false}
+  - {id: claude-sonnet-5-5, provider: anthropic, vision: true, tool_use: true, web_search: true, context: 200000,
+     quality: {estrazione: 9, ragionamento: 9, scrittura: 9, codice: 9}, price_in: 3, price_out: 14, local: false}
+  - {id: claude-haiku-5-5, provider: anthropic, vision: true, tool_use: true, web_search: true, context: 200000,
+     quality: {estrazione: 8, ragionamento: 7, scrittura: 7, codice: 7}, price_in: 0.9, price_out: 4.5, local: false}
+  - {id: gpt-5, provider: openai, vision: true, tool_use: true, web_search: false, context: 200000,
+     quality: {estrazione: 9, ragionamento: 9, scrittura: 8, codice: 9}, price_in: 1.2, price_out: 9.5, local: false}
+  - {id: gpt-5-mini, provider: openai, vision: true, tool_use: true, web_search: false, context: 200000,
+     quality: {estrazione: 7, ragionamento: 7, scrittura: 7, codice: 7}, price_in: 0.25, price_out: 1.9, local: false}
+  - {id: gemini-2.5-pro, provider: gemini, vision: true, tool_use: true, web_search: false, context: 1000000,
+     quality: {estrazione: 9, ragionamento: 9, scrittura: 8, codice: 8}, price_in: 1.2, price_out: 9.5, local: false}
+  - {id: gemini-2.5-flash, provider: gemini, vision: true, tool_use: true, web_search: false, context: 1000000,
+     quality: {estrazione: 7, ragionamento: 7, scrittura: 7, codice: 6}, price_in: 0.3, price_out: 2.4, local: false}
+  - {id: "qwen3:14b", provider: ollama, vision: false, tool_use: true, web_search: false, context: 32000,
+     quality: {estrazione: 6, ragionamento: 6, scrittura: 6, codice: 6}, price_in: 0, price_out: 0, local: true}
+  - {id: "llama3.1:8b", provider: ollama, vision: false, tool_use: true, web_search: false, context: 128000,
+     quality: {estrazione: 5, ragionamento: 5, scrittura: 5, codice: 4}, price_in: 0, price_out: 0, local: true}
