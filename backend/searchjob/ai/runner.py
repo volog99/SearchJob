@@ -49,7 +49,7 @@ def build_provider(conn: ProviderConnection) -> Provider:
 provider_factory: Callable[[ProviderConnection], Provider] = build_provider
 
 
-def _catalog_for(conn: ProviderConnection) -> list[ModelInfo]:
+def catalog_for(conn: ProviderConnection) -> list[ModelInfo]:
     return [m for m in load_catalog() if m.provider == conn.provider
             or (conn.provider in LOCAL_PROVIDERS and m.local)]
 
@@ -64,7 +64,7 @@ def model_chain(session: Session, role: RoleSpec) -> list[tuple[ProviderConnecti
             chain.append((fixed, setting.model))
     settings = session.get(AiSettings, 1)
     level = settings.level if settings else "bilanciato"
-    pairs = [(c, m) for c in conns for m in _catalog_for(c)]
+    pairs = [(c, m) for c in conns for m in catalog_for(c)]
     rec = recommend(role.requirements, [m for _, m in pairs], level)  # type: ignore[arg-type]
     ordered = [x for x in (rec.best, rec.value, rec.free) if x] + [m for _, m in pairs]
     for model in ordered:
