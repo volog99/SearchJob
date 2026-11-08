@@ -77,8 +77,10 @@ def fetch_source(session: Session, source: Source, query: SearchQuery, client: h
 
 def _register_builtin() -> None:
     from searchjob.jobs.sources.email_alert import EmailAlertAdapter
+    from searchjob.jobs.sources.jsonld import JsonLdAdapter
 
-    register_adapter(EmailAlertAdapter())
+    for adapter in (EmailAlertAdapter(), JsonLdAdapter()):
+        register_adapter(adapter)
 
 
 _register_builtin()
