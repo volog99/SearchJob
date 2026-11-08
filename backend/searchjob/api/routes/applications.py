@@ -1,0 +1,112 @@
+import uuid
+from datetime import datetime
+from typing import Literal
+
+from fastapi import APIRouter, HTTPException
+from pydantic import BaseModel, EmailStr
+from sqlmodel import select
+
+from searchjob.api.deps import CurrentUser, SessionDep
+from searchjob.applications import mailer as mailer_mod
+from searchjob.applications.models import Application, MailAccount
+from searchjob.applications.quick_apply import quick_apply
+from searchjob.core.vault import VaultLocked, vault
+from searchjob.jobs.models import Job
+from searchjob.models import Message
+from searchjob.profiles.models import get_owned_profile
+
+router = APIRouter(tags=["applications"])
+
+
+class ApplicationOut(BaseModel):
+    id: uuid.UUID
+    job_id: uuid.UUID
+    title: str | None
+    company: str | None
+    channel: str
+    status: str
+    reason: str | None
+    sent_at: datetime | None
+    attachments: list[str]
+
+
+def _out(session: SessionDep, app: Application) -> ApplicationOut:
+    job = session.get(Job, app.job_id)
+    data = job.data if job else {}
+    return ApplicationOut(id=app.id, job_id=app.job_id, title=data.get("title"), company=data.get("company"),
+                          channel=app.channel, status=app.status, reason=app.reason, sent_at=app.sent_at,
+                          attachments=app.attachments)
+
+
+@router.post("/profiles/{profile_id}/jobs/{job_id}/apply", response_model=ApplicationOut)
+def apply(profile_id: uuid.UUID, job_id: uuid.UUID, session: SessionDep, user: CurrentUser) -> ApplicationOut:
+    profile = get_owned_profile(session, user, profile_id)
+    try:
+        return _out(session, quick_apply(session, profile, job_id, user_email=user.email))
+    except LookupError:
+        raise HTTPException(404, "Annuncio non trovato")
+
+
+class ConfirmIn(BaseModel):
+    accept_risk: bool = False
+    identity_document_ids: list[uuid.UUID] = []
+
+
+@router.post("/applications/{application_id}/confirm", response_model=ApplicationOut)
+def confirm(application_id: uuid.UUID, body: ConfirmIn, session: SessionDep, user: CurrentUser) -> ApplicationOut:
+    app = session.get(Application, application_id)
+    if app is None:
+        raise HTTPException(404, "Candidatura non trovata")
+    profile = get_owned_profile(session, user, app.profile_id)
+    return _out(session, quick_apply(session, profile, app.job_id, user_email=user.email,
+                                     accept_risk=body.accept_risk, identity_document_ids=body.identity_document_ids))
+
+
+@router.get("/profiles/{profile_id}/applications", response_model=list[ApplicationOut])
+def list_applications(profile_id: uuid.UUID, session: SessionDep, user: CurrentUser) -> list[ApplicationOut]:
+    profile = get_owned_profile(session, user, profile_id)
+    apps = session.exec(select(Application).where(Application.profile_id == profile.id)
+                        .order_by(Application.created_at.desc())).all()  # type: ignore[attr-defined]
+    return [_out(session, a) for a in apps]
+
+
+class MailIn(BaseModel):
+    address: EmailStr
+    smtp_host: str
+    smtp_port: int = 587
+    security: Literal["starttls", "ssl", "none"] = "starttls"
+    username: str | None = None
+    password: str
+
+
+@router.get("/settings/mail", response_model=list[MailAccount])
+def list_mail(session: SessionDep, _: CurrentUser) -> list[MailAccount]:
+    return list(session.exec(select(MailAccount)).all())
+
+
+@router.put("/settings/mail", response_model=MailAccount)
+def put_mail(body: MailIn, session: SessionDep, _: CurrentUser) -> MailAccount:
+    try:
+        vault.put_secret(f"smtp:{body.address}", body.password)
+    except VaultLocked:
+        raise HTTPException(409, "Sblocca la cassaforte per salvare la password")
+    account = MailAccount(**body.model_dump(exclude={"password"}))
+    session.merge(account)
+    session.commit()
+    return account
+
+
+@router.post("/settings/mail/{address}/test", response_model=Message)
+def test_mail(address: str, session: SessionDep, _: CurrentUser) -> Message:
+    account = session.get(MailAccount, address)
+    if account is None:
+        raise HTTPException(404, "Account non trovato")
+    try:
+        password = vault.get_secret(f"smtp:{address}") or ""
+        mailer_mod.mailer.send(account, password, address, "SearchJob: email di prova",
+                               "Se leggi questo messaggio, l'invio delle candidature funziona.", [])
+    except VaultLocked:
+        raise HTTPException(409, "Sblocca la cassaforte")
+    except Exception as exc:
+        raise HTTPException(400, f"Invio non riuscito: {exc}")
+    return Message(message="Email di prova inviata")

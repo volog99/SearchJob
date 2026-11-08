@@ -1,0 +1,130 @@
+import json
+
+import pytest
+from sqlmodel import Session, delete, select
+
+from searchjob.ai import runner
+from searchjob.ai.models import ProviderConnection
+from searchjob.applications import mailer as mailer_mod
+from searchjob.applications import quick_apply as qa
+from searchjob.applications.models import Application, MailAccount
+from searchjob.core import files
+from searchjob.core.audit import Audit
+from searchjob.core.vault import vault
+from searchjob.jobs.models import Job, JobMatch
+from searchjob.models import User
+from searchjob.profiles.models import Profile
+from tests.fakes.fake_mailer import FakeMailer
+from tests.fakes.fake_provider import FakeProvider
+
+SHEET = {"basics": {"name": "Marco Bianchi"}, "patenti": [{"categorie": ["B"]}],
+         "work": [{"name": "Logistica Nord", "position": "Carrellista", "startDate": "2022-03"}]}
+TAILOR = {"label": "Carrellista", "summary": "Carrellista con patente B.", "skills_order": [], "highlights": {}}
+LETTER = {"paragraphs": ["Gentili responsabili,", "sono un carrellista con patente B."]}
+
+
+@pytest.fixture()
+def env(db: Session, tmp_path, monkeypatch):  # type: ignore[no-untyped-def]
+    monkeypatch.setattr(files, "FILES_DIR", tmp_path)
+    vault.reset()
+    vault.setup("password-test")
+    db.exec(delete(MailAccount))  # type: ignore[call-overload]
+    db.add(ProviderConnection(kind="api", provider="anthropic", label="cloud"))
+    owner = db.exec(select(User)).first()
+    profile = Profile(owner_id=owner.id, name="QA", sheet=SHEET, contacts={"email": "marco@mail.it"})  # type: ignore[union-attr]
+    db.add(profile)
+    db.commit()
+    job = Job(profile_id=profile.id, status="pronto", raw_text="Cercasi carrellista. Inviare CV a hr@azienda.it",
+              data={"title": "Carrellista", "company": "Azienda", "apply_channel": "email", "apply_email": "hr@azienda.it"})
+    db.add(job)
+    db.flush()
+    db.add(JobMatch(job_id=job.id, profile_id=profile.id, score=80))
+    db.commit()
+    fake = FakeProvider([json.dumps(TAILOR), json.dumps(LETTER)] * 3)
+    monkeypatch.setattr(runner, "provider_factory", lambda conn: fake)
+    mail = FakeMailer()
+    monkeypatch.setattr(mailer_mod, "mailer", mail)
+    monkeypatch.setattr(qa, "link_checker", lambda url: True)
+    return {"db": db, "profile": profile, "job": job, "mail": mail}
+
+
+def _account(db: Session) -> None:
+    db.add(MailAccount(address="marco@mail.it", smtp_host="smtp.mail.it"))
+    db.commit()
+    vault.put_secret("smtp:marco@mail.it", "app-password")
+
+
+def test_no_smtp_account_serve_intervento(env) -> None:  # type: ignore[no-untyped-def]
+    app = qa.quick_apply(env["db"], env["profile"], env["job"].id)
+    assert app.status == "serve_intervento" and "account email" in app.reason
+
+
+def test_successful_send_records_audit_and_attachments(env) -> None:  # type: ignore[no-untyped-def]
+    _account(env["db"])
+    app = qa.quick_apply(env["db"], env["profile"], env["job"].id, user_email="admin@example.com")
+    assert app.status == "inviata", app.reason
+    sent = env["mail"].sent[0]
+    assert sent["to"] == "hr@azienda.it" and sent["attachments"][0].endswith(".pdf") and "Gentili" in sent["body"]
+    assert env["db"].exec(select(Audit).where(Audit.to == "hr@azienda.it")).first() is not None
+
+
+def test_double_quick_apply_single_application(env) -> None:  # type: ignore[no-untyped-def]
+    _account(env["db"])
+    a = qa.quick_apply(env["db"], env["profile"], env["job"].id)
+    b = qa.quick_apply(env["db"], env["profile"], env["job"].id)
+    assert a.id == b.id and len(env["mail"].sent) == 1
+    assert len(env["db"].exec(select(Application).where(Application.job_id == env["job"].id)).all()) == 1
+
+
+def test_empty_profile_serve_intervento_no_exception(env) -> None:  # type: ignore[no-untyped-def]
+    db = env["db"]
+    owner = db.exec(select(User)).first()
+    empty = Profile(owner_id=owner.id, name="Vuoto")  # type: ignore[union-attr]
+    db.add(empty)
+    db.commit()
+    job = Job(profile_id=empty.id, data={"title": "X"}, status="pronto")
+    db.add(job)
+    db.commit()
+    app = qa.quick_apply(db, empty, job.id)
+    assert app.status == "serve_intervento" and app.reason
+
+
+def test_identity_doc_requested_never_auto_attached(env) -> None:  # type: ignore[no-untyped-def]
+    _account(env["db"])
+    job = env["job"]
+    job.raw_text = "Carrellista. Allegare copia della carta d'identità e CV a hr@azienda.it"
+    env["db"].add(job)
+    env["db"].commit()
+    app = qa.quick_apply(env["db"], env["profile"], job.id)
+    assert app.status == "serve_intervento" and "documento d'identità" in app.reason and env["mail"].sent == []
+
+
+def test_fidelity_error_blocks_send(env, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    _account(env["db"])
+    bad = FakeProvider([json.dumps({**TAILOR, "summary": "Carrellista con 30 anni di esperienza"})] * 6)
+    monkeypatch.setattr(runner, "provider_factory", lambda conn: bad)
+    app = qa.quick_apply(env["db"], env["profile"], env["job"].id)
+    assert app.status == "serve_intervento" and "fedeltà" in app.reason and env["mail"].sent == []
+
+
+def test_scam_flag_requires_confirmation(env) -> None:  # type: ignore[no-untyped-def]
+    _account(env["db"])
+    match = env["db"].get(JobMatch, env["job"].id)
+    match.scam_flags = ["Annuncio anonimo"]
+    env["db"].add(match)
+    env["db"].commit()
+    first = qa.quick_apply(env["db"], env["profile"], env["job"].id)
+    assert first.status == "serve_intervento" and "truffa" in first.reason
+    confirmed = qa.quick_apply(env["db"], env["profile"], env["job"].id, accept_risk=True)
+    assert confirmed.status == "inviata" and confirmed.id == first.id
+
+
+def test_mail_settings_and_apply_api(env, client, normal_user_token_headers) -> None:  # type: ignore[no-untyped-def]
+    from searchjob.core.config import settings
+
+    api, h = settings.API_V1_STR, normal_user_token_headers
+    r = client.put(f"{api}/settings/mail", headers=h, json={"address": "marco@mail.it", "smtp_host": "smtp.mail.it",
+                                                           "password": "app-pass"})
+    assert r.status_code == 200 and "app-pass" not in client.get(f"{api}/settings/mail", headers=h).text
+    assert client.post(f"{api}/settings/mail/marco@mail.it/test", headers=h).status_code == 200
+    assert env["mail"].sent[-1]["to"] == "marco@mail.it"

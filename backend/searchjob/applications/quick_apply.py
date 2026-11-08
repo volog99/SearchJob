@@ -1,0 +1,125 @@
+"""Candidatura veloce via email: un clic, ma si ferma in «serve intervento» se qualcosa non è sicuro."""
+
+import re
+import uuid
+from collections.abc import Callable
+from datetime import UTC, datetime
+from typing import Any
+
+import httpx
+from sqlmodel import Session, select
+
+from searchjob.ai.runner import AllModelsFailed
+from searchjob.applications import mailer as mailer_mod
+from searchjob.applications.letter import write_letter
+from searchjob.applications.mailer import Attachment
+from searchjob.applications.models import Application, ApplicationEvent, MailAccount
+from searchjob.core import audit
+from searchjob.core.files import read_file
+from searchjob.core.vault import VaultLocked, vault
+from searchjob.cv.fidelity import FidelityError
+from searchjob.cv.render import generate_cv
+from searchjob.cv.tailor import tailor_sheet
+from searchjob.documents.models import Document
+from searchjob.jobs.models import Job, JobMatch, JobPosting
+from searchjob.profiles.contacts import effective_contacts
+
+ID_REQUEST = re.compile(r"(copia|foto|scansione|allegare|inviare)[^.]{0,50}(documento d.identit|carta d.identit|passaporto)", re.I)
+
+
+def link_alive(url: str) -> bool:
+    try:
+        r = httpx.get(url, timeout=15, follow_redirects=True, headers={"User-Agent": "SearchJob/1.0"})
+        return r.status_code < 400
+    except httpx.HTTPError:
+        return False
+
+
+link_checker: Callable[[str], bool] = link_alive
+
+
+def _event(session: Session, app: Application, kind: str, detail: str | None = None) -> None:
+    session.add(ApplicationEvent(application_id=app.id, kind=kind, detail=detail))
+
+
+def _stop(session: Session, app: Application, reason: str) -> Application:
+    app.status, app.reason = "serve_intervento", reason
+    _event(session, app, "serve_intervento", reason)
+    session.add(app)
+    session.commit()
+    session.refresh(app)
+    return app
+
+
+def _account(session: Session, preferred: str | None) -> MailAccount | None:
+    if preferred:
+        exact = session.get(MailAccount, preferred)
+        if exact:
+            return exact
+    return session.exec(select(MailAccount)).first()
+
+
+def quick_apply(session: Session, profile: Any, job_id: uuid.UUID, *, user_email: str = "utente",
+                accept_risk: bool = False, identity_document_ids: list[uuid.UUID] | None = None) -> Application:
+    existing = session.exec(select(Application).where(Application.profile_id == profile.id,
+                                                      Application.job_id == job_id)).first()
+    if existing and (existing.status != "serve_intervento" or not (accept_risk or identity_document_ids)):
+        return existing
+    job = session.get(Job, job_id)
+    if job is None or job.profile_id != profile.id:
+        raise LookupError("Annuncio non trovato")
+    app = existing or Application(profile_id=profile.id, job_id=job_id)
+    session.add(app)
+    session.commit()
+    posting = JobPosting.model_validate(job.data)
+    match = session.get(JobMatch, job_id)
+    if match and match.scam_flags and not accept_risk:
+        return _stop(session, app, "Possibile truffa: conferma per procedere")
+    if posting.apply_channel != "email" or not posting.apply_email:
+        return _stop(session, app, "Annuncio senza email di candidatura: candidati dal link dell'annuncio")
+    contacts = effective_contacts(profile)
+    account = _account(session, contacts.email)
+    if account is None:
+        return _stop(session, app, "Configura l'account email in Impostazioni")
+    if ID_REQUEST.search(job.raw_text or "") and not identity_document_ids:
+        return _stop(session, app, "L'annuncio chiede un documento d'identità: conferma l'invio")
+    if job.url and not link_checker(job.url):
+        return _stop(session, app, "L'annuncio non è più raggiungibile: verifica che sia ancora attivo")
+    try:
+        password = vault.get_secret(f"smtp:{account.address}")
+        tailored = tailor_sheet(session, profile, posting.description or job.raw_text or "")
+        letter = write_letter(session, profile, posting)
+        cv = generate_cv(session, profile, "moderno", sheet=tailored, job_id=job_id)
+        cv_doc = session.get(Document, cv.pdf_document_id)
+        assert cv_doc is not None
+        attachments = [Attachment(cv_doc.archive_name or "CV.pdf", read_file(cv_doc.storage_path))]
+        for doc_id in identity_document_ids or []:
+            doc = session.get(Document, doc_id)
+            if doc and doc.profile_id == profile.id and doc.category == "identita":
+                attachments.append(Attachment(doc.archive_name or doc.original_name, read_file(doc.storage_path),
+                                              doc.mime or "application/pdf"))
+    except VaultLocked:
+        return _stop(session, app, "Sblocca la cassaforte per inviare la candidatura")
+    except FidelityError:
+        return _stop(session, app, "Il CV adattato o la lettera non hanno superato la verifica di fedeltà")
+    except AllModelsFailed as exc:
+        return _stop(session, app, f"AI non disponibile: {exc}")
+    if not password:
+        return _stop(session, app, "Manca la password dell'account email: inseriscila in Impostazioni")
+    name = (tailored.basics.name or "").strip()
+    signature = "\n".join(x for x in (name, contacts.phone, contacts.email) if x)
+    body = "\n\n".join(letter) + (f"\n\n{signature}" if signature else "")
+    subject = f"Candidatura: {posting.title or 'posizione aperta'}" + (f" — {name}" if name else "")
+    try:
+        mailer_mod.mailer.send(account, password, posting.apply_email, subject, body, attachments)
+    except Exception as exc:  # errori SMTP: la candidatura resta da gestire, con il motivo
+        return _stop(session, app, f"Invio email non riuscito: {exc}")
+    app.status, app.reason, app.sent_at = "inviata", None, datetime.now(UTC)
+    app.attachments = [a.filename for a in attachments]
+    _event(session, app, "inviata", f"Email a {posting.apply_email}")
+    audit.record(session, user_email, "candidatura_email", posting.apply_email, app.attachments,
+                 {"job_id": str(job_id), "profile_id": str(profile.id)})
+    session.add(app)
+    session.commit()
+    session.refresh(app)
+    return app
