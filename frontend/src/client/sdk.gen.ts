@@ -2,7 +2,7 @@
 
 import { type Client, formDataBodySerializer, type Options as Options2, type TDataShape, urlSearchParamsBodySerializer } from './client';
 import { client } from './client.gen';
-import type { aiCreateConnectionData, aiCreateConnectionErrors, aiCreateConnectionResponses, aiDeleteConnectionData, aiDeleteConnectionErrors, aiDeleteConnectionResponses, aiGetLevelData, aiGetLevelResponses, aiListConnectionsData, aiListConnectionsResponses, aiListRoleSettingsData, aiListRoleSettingsResponses, aiSetLevelData, aiSetLevelErrors, aiSetLevelResponses, aiSetRoleData, aiSetRoleErrors, aiSetRoleResponses, aiVerifyConnectionData, aiVerifyConnectionErrors, aiVerifyConnectionResponses, documentsArchiveData, documentsArchiveErrors, documentsArchiveResponses, documentsDownloadData, documentsDownloadErrors, documentsDownloadResponses, documentsGroupPdfData, documentsGroupPdfErrors, documentsGroupPdfResponses, documentsListDocumentsData, documentsListDocumentsErrors, documentsListDocumentsResponses, documentsPairData, documentsPairErrors, documentsPairResponses, documentsUploadDocumentsData, documentsUploadDocumentsErrors, documentsUploadDocumentsResponses, findingsListFindingsData, findingsListFindingsErrors, findingsListFindingsResponses, findingsRerunData, findingsRerunErrors, findingsRerunResponses, findingsSetStatusData, findingsSetStatusErrors, findingsSetStatusResponses, loginLoginAccessTokenData, loginLoginAccessTokenErrors, loginLoginAccessTokenResponses, loginRecoverPasswordData, loginRecoverPasswordErrors, loginRecoverPasswordHtmlContentData, loginRecoverPasswordHtmlContentErrors, loginRecoverPasswordHtmlContentResponses, loginRecoverPasswordResponses, loginResetPasswordData, loginResetPasswordErrors, loginResetPasswordResponses, loginTestTokenData, loginTestTokenResponses, privateCreateUserData, privateCreateUserErrors, privateCreateUserResponses, profileDataGetContactsData, profileDataGetContactsErrors, profileDataGetContactsResponses, profileDataGetPreferencesData, profileDataGetPreferencesErrors, profileDataGetPreferencesResponses, profileDataListAnswersData, profileDataListAnswersErrors, profileDataListAnswersResponses, profileDataPutContactsData, profileDataPutContactsErrors, profileDataPutContactsResponses, profileDataPutPreferencesData, profileDataPutPreferencesErrors, profileDataPutPreferencesResponses, profileDataSaveAnswerData, profileDataSaveAnswerErrors, profileDataSaveAnswerResponses, profilesCreateProfileData, profilesCreateProfileErrors, profilesCreateProfileResponses, profilesDeleteProfileData, profilesDeleteProfileErrors, profilesDeleteProfileResponses, profilesListProfilesData, profilesListProfilesResponses, profilesReadProfileData, profilesReadProfileErrors, profilesReadProfileResponses, profilesUpdateProfileData, profilesUpdateProfileErrors, profilesUpdateProfileResponses, proposalsAcceptData, proposalsAcceptErrors, proposalsAcceptResponses, proposalsListProposalsData, proposalsListProposalsErrors, proposalsListProposalsResponses, proposalsRejectData, proposalsRejectErrors, proposalsRejectResponses, tasksGetTaskData, tasksGetTaskErrors, tasksGetTaskResponses, tasksRetryTaskData, tasksRetryTaskErrors, tasksRetryTaskResponses, usersCreateUserData, usersCreateUserErrors, usersCreateUserResponses, usersDeleteUserData, usersDeleteUserErrors, usersDeleteUserMeData, usersDeleteUserMeResponses, usersDeleteUserResponses, usersReadUserByIdData, usersReadUserByIdErrors, usersReadUserByIdResponses, usersReadUserMeData, usersReadUserMeResponses, usersReadUsersData, usersReadUsersErrors, usersReadUsersResponses, usersRegisterUserData, usersRegisterUserErrors, usersRegisterUserResponses, usersUpdatePasswordMeData, usersUpdatePasswordMeErrors, usersUpdatePasswordMeResponses, usersUpdateUserData, usersUpdateUserErrors, usersUpdateUserMeData, usersUpdateUserMeErrors, usersUpdateUserMeResponses, usersUpdateUserResponses, utilsHealthCheckData, utilsHealthCheckResponses, utilsTestEmailData, utilsTestEmailErrors, utilsTestEmailResponses, vaultLockData, vaultLockResponses, vaultSetupData, vaultSetupErrors, vaultSetupResponses, vaultStatusData, vaultStatusResponses, vaultUnlockData, vaultUnlockErrors, vaultUnlockResponses } from './types.gen';
+import type { aiCreateConnectionData, aiCreateConnectionErrors, aiCreateConnectionResponses, aiDeleteConnectionData, aiDeleteConnectionErrors, aiDeleteConnectionResponses, aiGetLevelData, aiGetLevelResponses, aiListConnectionsData, aiListConnectionsResponses, aiListRoleSettingsData, aiListRoleSettingsResponses, aiSetLevelData, aiSetLevelErrors, aiSetLevelResponses, aiSetRoleData, aiSetRoleErrors, aiSetRoleResponses, aiVerifyConnectionData, aiVerifyConnectionErrors, aiVerifyConnectionResponses, applicationsApplyData, applicationsApplyErrors, applicationsApplyResponses, applicationsConfirmData, applicationsConfirmErrors, applicationsConfirmResponses, applicationsListApplicationsData, applicationsListApplicationsErrors, applicationsListApplicationsResponses, applicationsListMailData, applicationsListMailResponses, applicationsPutMailData, applicationsPutMailErrors, applicationsPutMailResponses, applicationsTestMailData, applicationsTestMailErrors, applicationsTestMailResponses, backupCreateBackupData, backupCreateBackupErrors, backupCreateBackupResponses, backupRestoreData, backupRestoreErrors, backupRestoreResponses, cvCreateCvData, cvCreateCvErrors, cvCreateCvResponses, cvListCvData, cvListCvErrors, cvListCvResponses, documentsArchiveData, documentsArchiveErrors, documentsArchiveResponses, documentsDownloadData, documentsDownloadErrors, documentsDownloadResponses, documentsGroupPdfData, documentsGroupPdfErrors, documentsGroupPdfResponses, documentsListDocumentsData, documentsListDocumentsErrors, documentsListDocumentsResponses, documentsPairData, documentsPairErrors, documentsPairResponses, documentsReanalyzeData, documentsReanalyzeErrors, documentsReanalyzeResponses, documentsUploadDocumentsData, documentsUploadDocumentsErrors, documentsUploadDocumentsResponses, findingsListFindingsData, findingsListFindingsErrors, findingsListFindingsResponses, findingsRerunData, findingsRerunErrors, findingsRerunResponses, findingsSetStatusData, findingsSetStatusErrors, findingsSetStatusResponses, jobsAddJobData, jobsAddJobErrors, jobsAddJobResponses, jobsListJobsData, jobsListJobsErrors, jobsListJobsResponses, jobsSetJobStatusData, jobsSetJobStatusErrors, jobsSetJobStatusResponses, loginLoginAccessTokenData, loginLoginAccessTokenErrors, loginLoginAccessTokenResponses, loginRecoverPasswordData, loginRecoverPasswordErrors, loginRecoverPasswordHtmlContentData, loginRecoverPasswordHtmlContentErrors, loginRecoverPasswordHtmlContentResponses, loginRecoverPasswordResponses, loginResetPasswordData, loginResetPasswordErrors, loginResetPasswordResponses, loginTestTokenData, loginTestTokenResponses, privateCreateUserData, privateCreateUserErrors, privateCreateUserResponses, profileDataGetContactsData, profileDataGetContactsErrors, profileDataGetContactsResponses, profileDataGetPreferencesData, profileDataGetPreferencesErrors, profileDataGetPreferencesResponses, profileDataListAnswersData, profileDataListAnswersErrors, profileDataListAnswersResponses, profileDataPutContactsData, profileDataPutContactsErrors, profileDataPutContactsResponses, profileDataPutPreferencesData, profileDataPutPreferencesErrors, profileDataPutPreferencesResponses, profileDataSaveAnswerData, profileDataSaveAnswerErrors, profileDataSaveAnswerResponses, profilesCreateProfileData, profilesCreateProfileErrors, profilesCreateProfileResponses, profilesDeleteProfileData, profilesDeleteProfileErrors, profilesDeleteProfileResponses, profilesListProfilesData, profilesListProfilesResponses, profilesReadProfileData, profilesReadProfileErrors, profilesReadProfileResponses, profilesUpdateProfileData, profilesUpdateProfileErrors, profilesUpdateProfileResponses, proposalsAcceptData, proposalsAcceptErrors, proposalsAcceptResponses, proposalsListProposalsData, proposalsListProposalsErrors, proposalsListProposalsResponses, proposalsRejectData, proposalsRejectErrors, proposalsRejectResponses, tasksGetTaskData, tasksGetTaskErrors, tasksGetTaskResponses, tasksRetryTaskData, tasksRetryTaskErrors, tasksRetryTaskResponses, usersCreateUserData, usersCreateUserErrors, usersCreateUserResponses, usersDeleteUserData, usersDeleteUserErrors, usersDeleteUserMeData, usersDeleteUserMeResponses, usersDeleteUserResponses, usersReadUserByIdData, usersReadUserByIdErrors, usersReadUserByIdResponses, usersReadUserMeData, usersReadUserMeResponses, usersReadUsersData, usersReadUsersErrors, usersReadUsersResponses, usersRegisterUserData, usersRegisterUserErrors, usersRegisterUserResponses, usersUpdatePasswordMeData, usersUpdatePasswordMeErrors, usersUpdatePasswordMeResponses, usersUpdateUserData, usersUpdateUserErrors, usersUpdateUserMeData, usersUpdateUserMeErrors, usersUpdateUserMeResponses, usersUpdateUserResponses, utilsHealthCheckData, utilsHealthCheckResponses, utilsTestEmailData, utilsTestEmailErrors, utilsTestEmailResponses, vaultLockData, vaultLockResponses, vaultSetupData, vaultSetupErrors, vaultSetupResponses, vaultStatusData, vaultStatusResponses, vaultUnlockData, vaultUnlockErrors, vaultUnlockResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -591,6 +591,18 @@ export class DocumentsService {
     }
     
     /**
+     * Reanalyze
+     */
+    public static reanalyze<ThrowOnError extends boolean = true>(options: Options<documentsReanalyzeData, ThrowOnError>) {
+        return (options.client ?? client).post<documentsReanalyzeResponses, documentsReanalyzeErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/documents/{document_id}/analyze',
+            ...options
+        });
+    }
+    
+    /**
      * Download
      */
     public static download<ThrowOnError extends boolean = true>(options: Options<documentsDownloadData, ThrowOnError>) {
@@ -791,6 +803,199 @@ export class ProfileDataService {
             ...options,
             headers: {
                 'Content-Type': 'application/json',
+                ...options.headers
+            }
+        });
+    }
+}
+
+export class CvService {
+    /**
+     * List Cv
+     */
+    public static listCv<ThrowOnError extends boolean = true>(options: Options<cvListCvData, ThrowOnError>) {
+        return (options.client ?? client).get<cvListCvResponses, cvListCvErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/profiles/{profile_id}/cv',
+            ...options
+        });
+    }
+    
+    /**
+     * Create Cv
+     */
+    public static createCv<ThrowOnError extends boolean = true>(options: Options<cvCreateCvData, ThrowOnError>) {
+        return (options.client ?? client).post<cvCreateCvResponses, cvCreateCvErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/profiles/{profile_id}/cv',
+            ...options,
+            headers: {
+                'Content-Type': 'application/json',
+                ...options.headers
+            }
+        });
+    }
+}
+
+export class JobsService {
+    /**
+     * List Jobs
+     */
+    public static listJobs<ThrowOnError extends boolean = true>(options: Options<jobsListJobsData, ThrowOnError>) {
+        return (options.client ?? client).get<jobsListJobsResponses, jobsListJobsErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/profiles/{profile_id}/jobs',
+            ...options
+        });
+    }
+    
+    /**
+     * Add Job
+     */
+    public static addJob<ThrowOnError extends boolean = true>(options: Options<jobsAddJobData, ThrowOnError>) {
+        return (options.client ?? client).post<jobsAddJobResponses, jobsAddJobErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/profiles/{profile_id}/jobs',
+            ...options,
+            headers: {
+                'Content-Type': 'application/json',
+                ...options.headers
+            }
+        });
+    }
+    
+    /**
+     * Set Job Status
+     */
+    public static setJobStatus<ThrowOnError extends boolean = true>(options: Options<jobsSetJobStatusData, ThrowOnError>) {
+        return (options.client ?? client).post<jobsSetJobStatusResponses, jobsSetJobStatusErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/jobs/{job_id}/status',
+            ...options,
+            headers: {
+                'Content-Type': 'application/json',
+                ...options.headers
+            }
+        });
+    }
+}
+
+export class ApplicationsService {
+    /**
+     * Apply
+     */
+    public static apply<ThrowOnError extends boolean = true>(options: Options<applicationsApplyData, ThrowOnError>) {
+        return (options.client ?? client).post<applicationsApplyResponses, applicationsApplyErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/profiles/{profile_id}/jobs/{job_id}/apply',
+            ...options
+        });
+    }
+    
+    /**
+     * Confirm
+     */
+    public static confirm<ThrowOnError extends boolean = true>(options: Options<applicationsConfirmData, ThrowOnError>) {
+        return (options.client ?? client).post<applicationsConfirmResponses, applicationsConfirmErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/applications/{application_id}/confirm',
+            ...options,
+            headers: {
+                'Content-Type': 'application/json',
+                ...options.headers
+            }
+        });
+    }
+    
+    /**
+     * List Applications
+     */
+    public static listApplications<ThrowOnError extends boolean = true>(options: Options<applicationsListApplicationsData, ThrowOnError>) {
+        return (options.client ?? client).get<applicationsListApplicationsResponses, applicationsListApplicationsErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/profiles/{profile_id}/applications',
+            ...options
+        });
+    }
+    
+    /**
+     * List Mail
+     */
+    public static listMail<ThrowOnError extends boolean = true>(options?: Options<applicationsListMailData, ThrowOnError>) {
+        return (options?.client ?? client).get<applicationsListMailResponses, unknown, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/settings/mail',
+            ...options
+        });
+    }
+    
+    /**
+     * Put Mail
+     */
+    public static putMail<ThrowOnError extends boolean = true>(options: Options<applicationsPutMailData, ThrowOnError>) {
+        return (options.client ?? client).put<applicationsPutMailResponses, applicationsPutMailErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/settings/mail',
+            ...options,
+            headers: {
+                'Content-Type': 'application/json',
+                ...options.headers
+            }
+        });
+    }
+    
+    /**
+     * Test Mail
+     */
+    public static testMail<ThrowOnError extends boolean = true>(options: Options<applicationsTestMailData, ThrowOnError>) {
+        return (options.client ?? client).post<applicationsTestMailResponses, applicationsTestMailErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/settings/mail/{address}/test',
+            ...options
+        });
+    }
+}
+
+export class BackupService {
+    /**
+     * Create Backup
+     */
+    public static createBackup<ThrowOnError extends boolean = true>(options: Options<backupCreateBackupData, ThrowOnError>) {
+        return (options.client ?? client).post<backupCreateBackupResponses, backupCreateBackupErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/backup',
+            ...options,
+            headers: {
+                'Content-Type': 'application/json',
+                ...options.headers
+            }
+        });
+    }
+    
+    /**
+     * Restore
+     */
+    public static restore<ThrowOnError extends boolean = true>(options: Options<backupRestoreData, ThrowOnError>) {
+        return (options.client ?? client).post<backupRestoreResponses, backupRestoreErrors, ThrowOnError>({
+            ...formDataBodySerializer,
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/backup/restore',
+            ...options,
+            headers: {
+                'Content-Type': null,
                 ...options.headers
             }
         });

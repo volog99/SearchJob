@@ -2,7 +2,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query"
 import { createFileRoute } from "@tanstack/react-router"
 import { useState } from "react"
 
-import { ProfilesService } from "@/client"
+import { CvService, ProfilesService } from "@/client"
 import Archive from "@/components/Profile/Archive"
 import DropZone from "@/components/Profile/DropZone"
 import ProfileSheet from "@/components/Profile/ProfileSheet"
@@ -41,8 +41,8 @@ function NewProfile() {
         Basta un nome: il resto lo ricaviamo dai documenti che caricherai.
       </p>
       <Input
-        aria-label="Nome del profilo"
-        placeholder="Es. Marco"
+        aria-label="Nome e cognome"
+        placeholder="Es. Marco Bianchi"
         value={name}
         onChange={(e) => setName(e.target.value)}
       />
@@ -53,6 +53,30 @@ function NewProfile() {
   )
 }
 
+function GenerateCv({ profileId }: { profileId: string }) {
+  const queryClient = useQueryClient()
+  const make = useMutation({
+    mutationFn: (style: "moderno" | "europass") =>
+      CvService.createCv({ path: { profile_id: profileId }, body: { style } }),
+    onSettled: () =>
+      queryClient.invalidateQueries({ queryKey: ["profile", profileId] }),
+  })
+  return (
+    <div className="flex gap-2">
+      <Button onClick={() => make.mutate("moderno")} disabled={make.isPending}>
+        Genera CV
+      </Button>
+      <Button
+        variant="outline"
+        onClick={() => make.mutate("europass")}
+        disabled={make.isPending}
+      >
+        Europass
+      </Button>
+    </div>
+  )
+}
+
 function Profilo() {
   const { active, isLoading } = useActiveProfile()
   if (isLoading) return null
@@ -60,11 +84,14 @@ function Profilo() {
   const id = active.id ?? ""
   return (
     <div data-testid="pagina-profilo" className="flex flex-col gap-6">
-      <div>
-        <h1 className="text-2xl font-bold">{active.name}</h1>
-        <p className="text-muted-foreground">
-          Documenti, scheda personale e CV
-        </p>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-bold">{active.name}</h1>
+          <p className="text-muted-foreground">
+            Documenti, scheda personale e CV
+          </p>
+        </div>
+        <GenerateCv profileId={id} />
       </div>
       <DropZone profileId={id} />
       <Proposals profileId={id} />

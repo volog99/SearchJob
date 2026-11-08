@@ -18,6 +18,7 @@ from tests.utils.utils import get_superuser_token_headers
 
 @pytest.fixture(scope="session", autouse=True)
 def db() -> Generator[Session]:
+    SQLModel.metadata.drop_all(engine)  # schema sempre allineato ai modelli
     SQLModel.metadata.create_all(engine)
     with Session(engine) as session:
         init_db(session)

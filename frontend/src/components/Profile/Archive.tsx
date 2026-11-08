@@ -1,4 +1,4 @@
-import { useQuery } from "@tanstack/react-query"
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { Download, FileText } from "lucide-react"
 import { useState } from "react"
 
@@ -30,6 +30,13 @@ async function download(id: string, name: string) {
 
 export default function Archive({ profileId }: { profileId: string }) {
   const [q, setQ] = useState("")
+  const queryClient = useQueryClient()
+  const reanalyze = useMutation({
+    mutationFn: (id: string) =>
+      DocumentsService.reanalyze({ path: { document_id: id } }),
+    onSettled: () =>
+      queryClient.invalidateQueries({ queryKey: ["profile", profileId] }),
+  })
   const { data } = useQuery({
     queryKey: ["profile", profileId, "archive", q],
     queryFn: () =>
@@ -69,7 +76,22 @@ export default function Archive({ profileId }: { profileId: string }) {
                   {d.archive_name ?? d.original_name}
                 </span>
                 {d.status !== "analizzato" && (
-                  <Badge variant="outline">{d.status.replace("_", " ")}</Badge>
+                  <Badge
+                    variant="outline"
+                    title={d.status_message ?? undefined}
+                  >
+                    {d.status.replace("_", " ")}
+                  </Badge>
+                )}
+                {(d.status === "da_verificare" || d.status === "errore") && (
+                  <button
+                    type="button"
+                    className="rounded px-2 text-xs text-primary hover:underline"
+                    onClick={() => reanalyze.mutate(d.id)}
+                    disabled={reanalyze.isPending}
+                  >
+                    Rianalizza
+                  </button>
                 )}
                 {(group.warnings[d.id] ?? []).map((w) => (
                   <Badge key={w} variant="destructive">

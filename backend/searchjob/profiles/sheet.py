@@ -163,3 +163,11 @@ def conflicts(sheet: Sheet, patch: Patch) -> list[Conflict]:
         if any(v and current.get(k) and current[k] != v for k, v in patch.value.items() if k != "location"):
             found.append(Conflict(path="basics", current=current, proposed=patch.value))
     return found
+
+
+def split_name(full: str | None) -> tuple[str | None, str | None]:
+    """«Maria La Rosa» → («Maria», «La Rosa»): il cognome tiene le particelle (La, Di, De, Lo…)."""
+    parts = (full or "").split()
+    if not parts:
+        return None, None
+    return parts[0], " ".join(parts[1:]) or None

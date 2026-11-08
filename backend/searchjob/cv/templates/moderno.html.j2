@@ -1,0 +1,42 @@
+{# Adattato da career-ops/templates/cv-template.modern.html (MIT): CV a una colonna adatto agli ATS #}
+<!DOCTYPE html>
+<html lang="{{ lang }}">
+<head><meta charset="utf-8"><title>{{ basics.name or "CV" }} — CV</title>
+<style>{% include "_moderno.css" %}</style></head>
+<body>
+<div class="page">
+  <div class="header">
+    <h1>{{ basics.name or "" }}</h1>
+    {% if basics.label %}<div class="header-title">{{ basics.label }}</div>{% endif %}
+    <div class="header-gradient"></div>
+    <div class="contact-row">
+      {% if contacts.phone %}<span>{{ contacts.phone }}</span>{% endif %}
+      {% if contacts.email %}<span>{{ contacts.email }}</span>{% endif %}
+      {% if basics.location.city %}<span>{{ basics.location.city }}</span>{% endif %}
+    </div>
+  </div>
+  {% if basics.summary %}<div class="section"><div class="section-title">{{ t.summary }}</div>
+    <div class="summary-text">{{ basics.summary }}</div></div>{% endif %}
+  {% if competencies %}<div class="section"><div class="section-title">{{ t.competencies }}</div>
+    <div class="competencies-grid">{% for c in competencies %}<span class="competency-tag">{{ c }}</span>{% endfor %}</div></div>{% endif %}
+  {% if work %}<div class="section"><div class="section-title">{{ t.experience }}</div>
+    {% for w in work %}<div class="job">
+      <div class="job-header"><span class="job-company">{{ w.name or "" }}</span><span class="job-period">{{ w.period }}</span></div>
+      {% if w.position %}<div class="job-role">{{ w.position }}</div>{% endif %}
+      {% if w.location %}<div class="job-location">{{ w.location }}</div>{% endif %}
+      {% if w.summary %}<div class="job-context">{{ w.summary }}</div>{% endif %}
+      {% if w.highlights %}<ul>{% for h in w.highlights %}<li>{{ h }}</li>{% endfor %}</ul>{% endif %}
+    </div>{% endfor %}</div>{% endif %}
+  {% if education %}<div class="section"><div class="section-title">{{ t.education }}</div>
+    {% for e in education %}<div class="edu-item"><div class="edu-header">
+      <span class="edu-title">{{ e.studyType or "" }}{% if e.area %} — {{ e.area }}{% endif %}</span><span class="edu-year">{{ e.period }}</span></div>
+      <div class="edu-org">{{ e.institution or "" }}</div></div>{% endfor %}</div>{% endif %}
+  {% if certs %}<div class="section"><div class="section-title">{{ t.certifications }}</div>
+    {% for c in certs %}<div class="cert-item"><span class="cert-title">{{ c.title }}</span>
+      <span class="cert-org">{{ c.org }}</span><span class="cert-year">{{ c.year }}</span></div>{% endfor %}</div>{% endif %}
+  {% if languages %}<div class="section"><div class="section-title">{{ t.languages }}</div>
+    <div class="skills-grid">{% for l in languages %}<div class="skill-item">{{ l }}</div>{% endfor %}</div></div>{% endif %}
+  {% if lang == "it" %}<div class="cv-consent">{{ t.consent }}</div>{% endif %}
+</div>
+</body>
+</html>

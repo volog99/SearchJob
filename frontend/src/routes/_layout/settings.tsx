@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router"
+import MailSection from "@/components/Settings/MailSection"
 import ProvidersSection from "@/components/Settings/ProvidersSection"
 import RolesSection from "@/components/Settings/RolesSection"
 import ChangePassword from "@/components/UserSettings/ChangePassword"
@@ -10,6 +11,7 @@ import useAuth from "@/hooks/useAuth"
 const tabsConfig = [
   { value: "provider", title: "Provider AI", component: ProvidersSection },
   { value: "ruoli", title: "Ruoli AI", component: RolesSection },
+  { value: "mail", title: "Email candidature", component: MailSection },
   { value: "my-profile", title: "Account", component: UserInformation },
   { value: "password", title: "Password", component: ChangePassword },
   { value: "danger-zone", title: "Elimina account", component: DeleteAccount },
@@ -29,7 +31,7 @@ export const Route = createFileRoute("/_layout/settings")({
 function UserSettings() {
   const { user: currentUser } = useAuth()
   const finalTabs = currentUser?.is_superuser
-    ? tabsConfig.slice(0, 4)
+    ? tabsConfig.slice(0, 5)
     : tabsConfig
 
   if (!currentUser) {

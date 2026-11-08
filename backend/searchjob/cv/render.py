@@ -1,0 +1,136 @@
+"""Generazione CV: HTML da template → PDF (Playwright/Chromium) e DOCX (python-docx)."""
+
+import hashlib
+import io
+import os
+import uuid
+from datetime import date
+from pathlib import Path
+from typing import Any, Literal
+
+from jinja2 import Environment, FileSystemLoader, select_autoescape
+from pypdf import PdfReader
+from sqlmodel import Session, func, select
+
+from searchjob.core.files import save_file
+from searchjob.cv.docx import render_docx as _render_docx
+from searchjob.cv.models import GeneratedCV
+from searchjob.documents.models import Document
+from searchjob.documents.naming import archive_name
+from searchjob.profiles.contacts import Contacts, effective_contacts
+from searchjob.profiles.dates import parse_it_date
+from searchjob.profiles.sheet import Sheet, split_name
+
+Style = Literal["moderno", "europass"]
+_ENV = Environment(loader=FileSystemLoader(Path(__file__).parent / "templates"),
+                   autoescape=select_autoescape(["html", "j2"]), trim_blocks=True, lstrip_blocks=True)
+TITLES = {
+    "it": {"summary": "Profilo", "competencies": "Competenze", "experience": "Esperienza professionale",
+           "education": "Istruzione e formazione", "certifications": "Patenti, attestati e certificazioni",
+           "languages": "Lingue", "personal_skills": "Competenze personali", "phone": "Telefono",
+           "address": "Residenza", "now": "oggi",
+           "consent": "Autorizzo il trattamento dei miei dati personali ai sensi del Regolamento UE 2016/679 (GDPR) "
+                      "e del D.Lgs. 196/2003."},
+    "en": {"summary": "Profile", "competencies": "Skills", "experience": "Work experience",
+           "education": "Education and training", "certifications": "Licences and certifications",
+           "languages": "Languages", "personal_skills": "Personal skills", "phone": "Phone",
+           "address": "Location", "now": "present", "consent": ""},
+}
+
+
+def _fmt(raw: str | None) -> str:
+    d = parse_it_date(raw)
+    if d is None or d.year is None:
+        return ""
+    return f"{d.month:02d}/{d.year}" if d.month else str(d.year)
+
+
+def _period(start: str | None, end: str | None, now: str) -> str:
+    a, b = _fmt(start), _fmt(end) if end else now
+    return f"{a} – {b}" if a else (b if end else "")
+
+
+def build_context(sheet: Sheet, contacts: Contacts, lang: str = "it") -> dict[str, Any]:
+    t = TITLES[lang]
+    certs = [{"title": f"Patente {', '.join(p.categorie)}{' + CQC' if p.cqc else ''}", "org": "",
+              "year": _fmt(p.scadenza) and f"scad. {_fmt(p.scadenza)}"} for p in sheet.patenti if p.categorie]
+    certs += [{"title": a.nome, "org": a.ente or "", "year": _fmt(a.data)} for a in sheet.attestati if a.nome]
+    certs += [{"title": c.name, "org": c.issuer or "", "year": _fmt(c.date)} for c in sheet.certificates if c.name]
+    return {
+        "lang": lang, "t": t, "basics": sheet.basics, "contacts": contacts,
+        "work": [{**w.model_dump(), "period": _period(w.startDate, w.endDate, t["now"])} for w in sheet.work],
+        "education": [{**e.model_dump(), "period": _period(e.startDate, e.endDate, t["now"]) if e.startDate
+                       else _fmt(e.endDate)} for e in sheet.education],
+        "competencies": [s.name for s in sheet.skills if s.name],
+        "certs": certs,
+        "languages": [f"{lg.language} ({lg.fluency})" if lg.fluency else lg.language
+                      for lg in sheet.languages if lg.language],
+    }
+
+
+def render_html(sheet: Sheet, contacts: Contacts, style: Style, lang: str = "it") -> str:
+    return _ENV.get_template(f"{style}.html.j2").render(**build_context(sheet, contacts, lang))
+
+
+def render_letter_html(sheet: Sheet, contacts: Contacts, paragraphs: list[str], company: str | None,
+                       lang: str = "it") -> str:
+    return _ENV.get_template("lettera.html.j2").render(
+        basics=sheet.basics, contacts=contacts, paragraphs=paragraphs, company=company, lang=lang,
+        date=date.today().strftime("%d/%m/%Y"))
+
+
+def html_to_pdf(html: str) -> bytes:
+    from playwright.sync_api import sync_playwright
+
+    with sync_playwright() as p:
+        exe = os.environ.get("PW_CHROMIUM") or ("/opt/pw-browsers/chromium" if Path("/opt/pw-browsers/chromium").exists() else None)
+        browser = p.chromium.launch(executable_path=exe) if exe else p.chromium.launch()
+        try:
+            page = browser.new_page()
+            page.set_content(html, wait_until="load")
+            return page.pdf(format="A4", print_background=True, prefer_css_page_size=True)
+        finally:
+            browser.close()
+
+
+# Adattato da ai-job-search/tools/verify_pdf.py: un PDF senza testo estraibile è illeggibile per gli ATS
+def pdf_has_text(pdf: bytes, min_chars: int = 40) -> bool:
+    text = "".join((page.extract_text() or "") for page in PdfReader(io.BytesIO(pdf)).pages)
+    return len(text.strip()) >= min_chars
+
+
+def render_docx(sheet: Sheet, contacts: Contacts, style: Style, lang: str = "it") -> bytes:
+    return _render_docx(build_context(sheet, contacts, lang), style)
+
+
+def _store(session: Session, profile_id: uuid.UUID, data: bytes, name: str, mime: str) -> Document:
+    doc_id = uuid.uuid4()
+    ext = name.rsplit(".", 1)[-1]
+    path = save_file(f"{profile_id}/{doc_id}.{ext}", data, encrypted=True)
+    doc = Document(id=doc_id, profile_id=profile_id, sha256=hashlib.sha256(data + doc_id.bytes).hexdigest(),  # ogni versione è un documento distinto
+                   original_name=name, archive_name=name, storage_path=path, mime=mime,
+                   category="cv_generati", doc_type="CV", status="analizzato")
+    session.add(doc)
+    return doc
+
+
+def generate_cv(session: Session, profile: Any, style: Style, lang: str = "it", *,
+                sheet: Sheet | None = None, job_id: uuid.UUID | None = None) -> GeneratedCV:
+    sheet = sheet or Sheet.model_validate(profile.sheet or {})
+    contacts = effective_contacts(profile)
+    version = 1 + (session.exec(select(func.max(GeneratedCV.version)).where(
+        GeneratedCV.profile_id == profile.id, GeneratedCV.style == style)).one() or 0)
+    surname = split_name(sheet.basics.name)[1]
+    detail = f"v{version}" + ("-adattato" if job_id else "")
+    pdf = html_to_pdf(render_html(sheet, contacts, style, lang))
+    docx = render_docx(sheet, contacts, style, lang)
+    pdf_doc = _store(session, profile.id, pdf, archive_name("cv_generati", style.capitalize(), surname, detail, None, "pdf"),
+                     "application/pdf")
+    docx_doc = _store(session, profile.id, docx, archive_name("cv_generati", style.capitalize(), surname, detail, None, "docx"),
+                      "application/vnd.openxmlformats-officedocument.wordprocessingml.document")
+    record = GeneratedCV(profile_id=profile.id, style=style, lang=lang, version=version, job_id=job_id,
+                         pdf_document_id=pdf_doc.id, docx_document_id=docx_doc.id)
+    session.add(record)
+    session.commit()
+    session.refresh(record)
+    return record

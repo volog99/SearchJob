@@ -47,6 +47,11 @@ description: Use when starting, implementing or finishing any development task i
 - [ ] Verifica della connessione ("Verifica") ed elenco modelli.
 - [ ] Gestione errori e limiti, che attiva il fallback.
 
+## Durante la task (risparmio token)
+- Dopo ogni modifica esegui `scripts/quick.sh`; mai la suite E2E completa a metà task.
+- Prima di patchare un file già formattato, rileggi solo le righe da cambiare (dopo ruff/biome).
+- Il comando di verifica del registro va senza pipe, perché il codice di uscita deve essere quello vero.
+
 ## Chiusura task
 1. Test del modulo toccato verdi; poi la suite completa con `scripts/check.sh`. Le GitHub Actions
    sono disattivate: la verifica è sempre locale.

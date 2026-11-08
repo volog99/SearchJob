@@ -1,0 +1,56 @@
+# Modello dell'annuncio normalizzato ispirato a JobSpy/jobspy/model.py (JobPost)
+import uuid
+from datetime import UTC, datetime
+from typing import Any
+
+from pydantic import BaseModel, ConfigDict
+from sqlalchemy import JSON, Column
+from sqlmodel import Field, SQLModel
+
+
+class JobPosting(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+    title: str | None = None
+    company: str | None = None
+    location: str | None = None
+    comune: str | None = None
+    contract: str | None = None
+    schedule: str | None = None
+    salary_min: float | None = None
+    salary_max: float | None = None
+    salary_unit: str | None = None
+    description: str | None = None
+    requirements: list[str] = []
+    url: str | None = None
+    apply_channel: str | None = None  # email | form | portale
+    apply_email: str | None = None
+    apply_url: str | None = None
+    posted_at: str | None = None
+    expires_at: str | None = None
+
+
+class Job(SQLModel, table=True):
+    id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
+    profile_id: uuid.UUID = Field(foreign_key="profile.id", index=True, ondelete="CASCADE")
+    source: str = Field(default="manuale", max_length=40)
+    url: str | None = Field(default=None, max_length=1000)
+    raw_text: str | None = None
+    data: dict[str, Any] = Field(default_factory=dict, sa_column=Column(JSON))
+    status: str = Field(default="in_analisi", max_length=20)  # in_analisi | pronto | errore
+    error: str | None = None
+    created_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
+
+
+class JobMatch(SQLModel, table=True):
+    __tablename__ = "job_match"
+    job_id: uuid.UUID = Field(foreign_key="job.id", primary_key=True, ondelete="CASCADE")
+    profile_id: uuid.UUID = Field(foreign_key="profile.id", index=True, ondelete="CASCADE")
+    score: int = 0
+    ai_fit: int = 0
+    ats_score: int = 0
+    pros: list[str] = Field(default_factory=list, sa_column=Column(JSON))
+    gaps: list[str] = Field(default_factory=list, sa_column=Column(JSON))
+    scam_flags: list[str] = Field(default_factory=list, sa_column=Column(JSON))
+    excluded_reasons: list[str] = Field(default_factory=list, sa_column=Column(JSON))
+    status: str = Field(default="nuovo", max_length=12)  # nuovo | salvato | scartato
+    discard_reason: str | None = None

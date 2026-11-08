@@ -62,7 +62,7 @@ def test_cloud_provider_never_receives_known_pii(env) -> None:  # type: ignore[n
     out = _run(env)
     sent = json.dumps(env["fakes"]["cloud"].calls)
     assert "Marco" not in sent and "Bianchi" not in sent and "marco@esempio.it" not in sent
-    assert out == {"risposta": "Ciao Marco"}
+    assert out == {"risposta": "Ciao Marco Bianchi"}  # <NOME_1> = nome completo noto
 
 
 def test_local_provider_receives_raw_text(env) -> None:  # type: ignore[no-untyped-def]

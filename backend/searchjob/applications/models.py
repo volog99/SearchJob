@@ -1,0 +1,42 @@
+import uuid
+from datetime import UTC, datetime
+
+from sqlalchemy import JSON, Column, UniqueConstraint
+from sqlmodel import Field, SQLModel
+
+
+def _now() -> datetime:
+    return datetime.now(UTC)
+
+
+class MailAccount(SQLModel, table=True):
+    __tablename__ = "mail_account"
+    address: str = Field(primary_key=True, max_length=255)
+    owner_id: uuid.UUID | None = Field(default=None, foreign_key="user.id", index=True, ondelete="CASCADE")
+    smtp_host: str = Field(max_length=255)
+    smtp_port: int = 587
+    security: str = Field(default="starttls", max_length=10)  # starttls | ssl | none
+    username: str | None = Field(default=None, max_length=255)
+
+
+class Application(SQLModel, table=True):
+    __table_args__ = (UniqueConstraint("profile_id", "job_id"),)
+    id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
+    profile_id: uuid.UUID = Field(foreign_key="profile.id", index=True, ondelete="CASCADE")
+    job_id: uuid.UUID = Field(foreign_key="job.id", ondelete="CASCADE")
+    channel: str = Field(default="email", max_length=20)
+    status: str = Field(default="preparazione", max_length=20)
+    reason: str | None = None
+    sent_at: datetime | None = None
+    attachments: list[str] = Field(default_factory=list, sa_column=Column(JSON))
+    created_at: datetime = Field(default_factory=_now)
+    updated_at: datetime = Field(default_factory=_now)
+
+
+class ApplicationEvent(SQLModel, table=True):
+    __tablename__ = "application_event"
+    id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
+    application_id: uuid.UUID = Field(foreign_key="application.id", index=True, ondelete="CASCADE")
+    kind: str = Field(max_length=40)
+    detail: str | None = None
+    created_at: datetime = Field(default_factory=_now)

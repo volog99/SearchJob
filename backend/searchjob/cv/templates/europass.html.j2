@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="{{ lang }}">
+<head><meta charset="utf-8"><title>{{ basics.name or "CV" }} — Europass</title>
+<style>
+  @page { size: A4; margin: 14mm 14mm; }
+  body { font-family: "Liberation Sans", Arial, "DejaVu Sans", sans-serif; font-size: 10pt; color: #222; }
+  .top { border-bottom: 2px solid #0e47a1; padding-bottom: 6px; margin-bottom: 10px; }
+  .top h1 { font-size: 20pt; margin: 0; color: #0e47a1; }
+  .row { display: grid; grid-template-columns: 42mm 1fr; gap: 6mm; margin: 4px 0; page-break-inside: avoid; }
+  .label { color: #0e47a1; text-align: right; font-size: 9pt; text-transform: uppercase; }
+  h2 { font-size: 11pt; color: #0e47a1; border-bottom: 1px solid #c5d3ea; margin: 14px 0 6px; }
+  .muted { color: #555; }
+  ul { margin: 2px 0 0 16px; padding: 0; }
+  .consent { margin-top: 18px; font-size: 8pt; color: #555; }
+</style></head>
+<body>
+  <div class="top"><h1>{{ basics.name or "" }}</h1>{% if basics.label %}<div>{{ basics.label }}</div>{% endif %}</div>
+  {% if contacts.phone %}<div class="row"><div class="label">{{ t.phone }}</div><div>{{ contacts.phone }}</div></div>{% endif %}
+  {% if contacts.email %}<div class="row"><div class="label">Email</div><div>{{ contacts.email }}</div></div>{% endif %}
+  {% if basics.location.city %}<div class="row"><div class="label">{{ t.address }}</div><div>{{ basics.location.city }}</div></div>{% endif %}
+  {% if basics.summary %}<h2>{{ t.summary }}</h2><div>{{ basics.summary }}</div>{% endif %}
+  {% if work %}<h2>{{ t.experience }}</h2>{% for w in work %}<div class="row"><div class="label">{{ w.period }}</div>
+    <div><b>{{ w.position or "" }}</b>{% if w.name %} — {{ w.name }}{% endif %}{% if w.location %} <span class="muted">({{ w.location }})</span>{% endif %}
+    {% if w.summary %}<div>{{ w.summary }}</div>{% endif %}
+    {% if w.highlights %}<ul>{% for h in w.highlights %}<li>{{ h }}</li>{% endfor %}</ul>{% endif %}</div></div>{% endfor %}{% endif %}
+  {% if education %}<h2>{{ t.education }}</h2>{% for e in education %}<div class="row"><div class="label">{{ e.period }}</div>
+    <div><b>{{ e.studyType or "" }}{% if e.area %} — {{ e.area }}{% endif %}</b><div>{{ e.institution or "" }}</div></div></div>{% endfor %}{% endif %}
+  {% if languages or competencies or certs %}<h2>{{ t.personal_skills }}</h2>{% endif %}
+  {% if languages %}<div class="row"><div class="label">{{ t.languages }}</div><div>{{ languages | join(", ") }}</div></div>{% endif %}
+  {% if competencies %}<div class="row"><div class="label">{{ t.competencies }}</div><div>{{ competencies | join(" · ") }}</div></div>{% endif %}
+  {% if certs %}<div class="row"><div class="label">{{ t.certifications }}</div><div>{% for c in certs %}{{ c.title }}{% if c.org %} ({{ c.org }}){% endif %}{% if c.year %} {{ c.year }}{% endif %}{% if not loop.last %}<br>{% endif %}{% endfor %}</div></div>{% endif %}
+  {% if lang == "it" %}<div class="consent">{{ t.consent }}</div>{% endif %}
+</body>
+</html>

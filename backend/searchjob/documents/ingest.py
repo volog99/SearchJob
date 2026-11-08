@@ -2,6 +2,7 @@
 
 import hashlib
 import mimetypes
+import re
 import uuid
 from typing import Any
 
@@ -24,6 +25,7 @@ def ingest_upload(session: Session, profile: Any, filename: str, data: bytes) ->
         return existing
     doc_id = uuid.uuid4()
     ext = filename.rsplit(".", 1)[-1].lower() if "." in filename else "bin"
+    ext = ext if re.fullmatch(r"[a-z0-9]{1,8}", ext) else "bin"
     path = save_file(f"{profile.id}/{doc_id}.{ext}", data, encrypted=True)
     doc = Document(id=doc_id, profile_id=profile.id, sha256=digest, original_name=filename,
                    storage_path=path, mime=mimetypes.guess_type(filename)[0])
@@ -52,6 +54,10 @@ def run_extract(payload: dict) -> dict:
             doc.status, doc.status_message = "da_verificare", MANUAL_MESSAGE
         except ValueError as exc:
             doc.status, doc.status_message = "errore", str(exc)
+        except Exception as exc:  # PDF protetti o rovinati, DOCX corrotti, formati immagine non letti
+            doc.status, doc.status_message = "errore", (
+                f"File non leggibile ({type(exc).__name__}): se è protetto da password o rovinato, "
+                "caricane una copia senza protezione oppure inserisci i dati a mano")
         session.add(doc)
         session.commit()
         if doc.status == "testo_estratto" and tasks.is_registered("document.analyze"):

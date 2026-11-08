@@ -22,6 +22,15 @@ task di sviluppo, ma solo nelle sezioni che servono.
 - Risposte brevi: niente riassunti di ciò che l'utente vede già.
 - Le spiegazioni lunghe vanno nei documenti (`docs/`), non ripetute in chat.
 
+## Consumo token e ottimizzazione per blocco
+- Durante una task usa `scripts/quick.sh`; `scripts/check.sh` (con E2E) una sola volta a fine task.
+- Riduci sempre l'output dei comandi (`| tail`, `grep` sugli errori); mai log completi nel contesto.
+- Alla fine di ogni blocco (milestone) aggiorna `docs/ottimizzazione/<fase>.md`:
+  - consumo di ogni task: token dei subagenti, numero di chiamate, tentativi ripetuti;
+  - sprechi trovati e ottimizzazioni applicate.
+
+  Applica subito le ottimizzazioni a regole, script o skill.
+
 ## Convenzioni di codice
 - Backend in `backend/searchjob/<modulo>/` (moduli: core, privacy, ai, profiles, documents, cv,
   jobs, applications, mail, assistant, settings). Ogni modulo espone un'interfaccia piccola;

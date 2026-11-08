@@ -1,0 +1,131 @@
+import { useMutation, useQueryClient } from "@tanstack/react-query"
+import { Zap } from "lucide-react"
+
+import { ApplicationsService, JobsService, type JobWithMatch } from "@/client"
+import { Badge } from "@/components/ui/badge"
+import { Button } from "@/components/ui/button"
+import { Card, CardContent } from "@/components/ui/card"
+import useCustomToast from "@/hooks/useCustomToast"
+
+type Posting = {
+  title?: string
+  company?: string
+  location?: string
+  comune?: string
+  apply_channel?: string
+}
+
+function scoreColor(score: number) {
+  if (score >= 80) return "bg-emerald-100 text-emerald-800"
+  if (score >= 60) return "bg-blue-100 text-blue-800"
+  return "bg-muted text-foreground"
+}
+
+export default function JobCard({
+  item,
+  profileId,
+  applied,
+}: {
+  item: JobWithMatch
+  profileId: string
+  applied?: string
+}) {
+  const queryClient = useQueryClient()
+  const { showSuccessToast, showErrorToast } = useCustomToast()
+  const job = item.job.data as Posting
+  const m = item.match
+  const jobId = item.job.id ?? ""
+  const scam = (m?.scam_flags ?? []).length > 0
+  const apply = useMutation({
+    mutationFn: () =>
+      ApplicationsService.apply({
+        path: { profile_id: profileId, job_id: jobId },
+      }),
+    onSuccess: (res) =>
+      res.data.status === "inviata"
+        ? showSuccessToast("Candidatura inviata")
+        : showErrorToast(`Serve il tuo intervento: ${res.data.reason}`),
+    onSettled: () =>
+      queryClient.invalidateQueries({ queryKey: ["applications", profileId] }),
+  })
+  const discard = useMutation({
+    mutationFn: () =>
+      JobsService.setJobStatus({
+        path: { job_id: jobId },
+        body: { status: "scartato" },
+      }),
+    onSettled: () =>
+      queryClient.invalidateQueries({ queryKey: ["jobs", profileId] }),
+  })
+  return (
+    <Card>
+      <CardContent className="flex flex-wrap items-center gap-5 p-5">
+        <div
+          role="img"
+          aria-label={`Affinità ${m?.score ?? 0} su 100`}
+          className={`flex size-14 items-center justify-center rounded-full text-xl font-bold ${scoreColor(m?.score ?? 0)}`}
+        >
+          {m?.score ?? "–"}
+        </div>
+        <div className="flex min-w-72 flex-1 flex-col gap-1">
+          <div className="flex flex-wrap items-center gap-2">
+            <h3 className="text-lg font-semibold">{job.title ?? "Annuncio"}</h3>
+            {(m?.scam_flags ?? []).map((f) => (
+              <Badge key={f} variant="destructive">
+                ⚠ {f}
+              </Badge>
+            ))}
+            {(m?.excluded_reasons ?? []).map((f) => (
+              <Badge key={f} variant="outline">
+                {f}
+              </Badge>
+            ))}
+          </div>
+          <div className="text-sm text-muted-foreground">
+            {[job.company ?? "Azienda non indicata", job.comune ?? job.location]
+              .filter(Boolean)
+              .join(" · ")}
+          </div>
+          {(m?.pros ?? []).slice(0, 3).map((p) => (
+            <div key={p} className="text-sm text-emerald-700">
+              ✓ {p}
+            </div>
+          ))}
+          {(m?.gaps ?? []).slice(0, 3).map((g) => (
+            <div key={g} className="text-sm text-amber-700">
+              △ {g}
+            </div>
+          ))}
+        </div>
+        <div className="flex w-52 flex-col gap-2">
+          {applied ? (
+            <div className="rounded-md bg-emerald-50 p-2 text-center text-sm font-semibold text-emerald-700">
+              ✓ Candidatura {applied}
+            </div>
+          ) : (
+            <Button onClick={() => apply.mutate()} disabled={apply.isPending}>
+              <Zap className="size-4" />{" "}
+              {scam ? "Candidati (verifica)" : "Candidatura veloce"}
+            </Button>
+          )}
+          <div className="flex gap-2">
+            {item.job.url && (
+              <Button asChild variant="outline" className="flex-1">
+                <a href={item.job.url} target="_blank" rel="noreferrer">
+                  Vedi
+                </a>
+              </Button>
+            )}
+            <Button
+              variant="outline"
+              className="flex-1"
+              onClick={() => discard.mutate()}
+            >
+              Scarta
+            </Button>
+          </div>
+        </div>
+      </CardContent>
+    </Card>
+  )
+}

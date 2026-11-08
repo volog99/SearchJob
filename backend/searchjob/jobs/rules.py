@@ -1,0 +1,61 @@
+"""Regole delle preferenze: le esclusioni scartano, tutto il resto sposta solo il punteggio. Dato mancante = neutro."""
+
+import re
+import unicodedata
+from datetime import date
+
+from searchjob.jobs.geo import distance_km
+from searchjob.jobs.models import JobPosting
+from searchjob.profiles.preferences import Preferences
+from searchjob.profiles.sheet import Sheet
+
+MIN_ADJ, MAX_ADJ = -20, 10
+
+
+def _plain(text: str | None) -> str:
+    s = unicodedata.normalize("NFD", (text or "").lower())
+    return " ".join("".join(c for c in s if not unicodedata.combining(c)).split())
+
+
+def _monthly_net(value: float, unit: str | None) -> float:
+    return value * 0.055 if unit == "ral" or value > 10000 else value
+
+
+def hard_exclusions(job: JobPosting, prefs: Preferences, sheet: Sheet) -> list[str]:
+    reasons = []
+    title, text = _plain(job.title), _plain(f"{job.title} {job.description}")
+    reasons += [f"Ruolo escluso: {r}" for r in prefs.roles_excluded if _plain(r) and _plain(r) in title]
+    reasons += [f"Settore escluso: {s}" for s in prefs.sectors_excluded if _plain(s) and _plain(s) in text]
+    reasons += [f"Azienda esclusa: {c}" for c in prefs.companies_excluded if _plain(c) and _plain(c) in _plain(job.company)]
+    if job.expires_at:
+        try:
+            if date.fromisoformat(job.expires_at[:10]) < date.today():
+                reasons.append("Annuncio scaduto")
+        except ValueError:
+            pass
+    if prefs.exclude_missing_requirements:
+        owned = {c for p in sheet.patenti for c in p.categorie} | ({"CQC"} if any(p.cqc for p in sheet.patenti) else set())
+        for req in job.requirements:
+            for cat in re.findall(r"\b(?:patente\s+)?([A-E]{1,2}|CQC)\b", req) if "patente" in req.lower() or "CQC" in req else []:
+                if cat not in owned:
+                    reasons.append(f"Requisito non posseduto: {req}")
+                    break
+    return reasons
+
+
+def soft_adjustment(job: JobPosting, prefs: Preferences, origin_comune: str | None) -> int:
+    adj = 0
+    salary = job.salary_max or job.salary_min
+    if prefs.salary_min and salary:
+        adj += 5 if _monthly_net(salary, job.salary_unit) >= _monthly_net(prefs.salary_min, prefs.salary_unit) else -15
+    if prefs.radius_km and (prefs.zone or origin_comune) and job.comune:
+        km = distance_km(prefs.zone or origin_comune, job.comune)
+        if km is not None:
+            adj += 5 if km <= prefs.radius_km else -20
+    if prefs.contracts and job.contract:
+        adj += 0 if any(_plain(c) in _plain(job.contract) or _plain(job.contract) in _plain(c) for c in prefs.contracts) else -10
+    if prefs.schedules and job.schedule:
+        adj += 0 if any(_plain(s) in _plain(job.schedule) for s in prefs.schedules) else -5
+    if prefs.roles_wanted and any(_plain(r) in _plain(job.title) for r in prefs.roles_wanted if _plain(r)):
+        adj += 10
+    return max(MIN_ADJ, min(MAX_ADJ, adj))

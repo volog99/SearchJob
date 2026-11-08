@@ -5,7 +5,7 @@ async function newProfile(page: Page, name: string) {
   const create = page.getByRole("button", { name: "Crea profilo" })
   await expect(create.or(page.getByLabel("Profilo attivo"))).toBeVisible()
   if (await create.isVisible()) {
-    await page.getByLabel("Nome del profilo").fill(name)
+    await page.getByLabel("Nome e cognome").fill(name)
     await create.click()
   } else {
     page.once("dialog", (d) => d.accept(name))

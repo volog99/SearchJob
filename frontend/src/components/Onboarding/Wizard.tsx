@@ -101,10 +101,10 @@ export default function Wizard() {
             create.mutate()
           }}
         >
-          <Label htmlFor="pname">Nome del profilo</Label>
+          <Label htmlFor="pname">Nome e cognome</Label>
           <Input
             id="pname"
-            placeholder="Es. Marco"
+            placeholder="Es. Marco Bianchi"
             value={name}
             onChange={(e) => setName(e.target.value)}
           />
