@@ -193,7 +193,33 @@ upload → hash (dedup) → OCR se serve → classificazione tipo → anonimizza
 - Ogni dato porta la propria provenienza (documento di origine oppure "inserito a mano").
 - **Conflitti tra documenti:** vengono mostrati come "Da controllare", con le opzioni proposte.
 
-### 6.3 Controlli (Revisore)
+### 6.3 Contatti per le candidature
+- **Campi per profilo:** email per le candidature e telefono per le candidature. Possono essere
+  diversi da quelli presenti nei documenti, ad esempio un'email dedicata alla ricerca di lavoro.
+  Il telefono è salvato in formato internazionale (+39 333…); la validazione è leggera e non
+  blocca mai.
+- **Dove vengono usati:**
+  - intestazione dei CV generati
+  - firma delle lettere
+  - campi email e telefono dei form
+  - risposte della Banca risposte che chiedono un contatto
+- **Precedenza:**
+  1. contatti per le candidature;
+  2. contatti estratti dai documenti, proposti all'utente perché li confermi;
+  3. nessun contatto.
+- **Facoltativi** (regola "mai bloccare"):
+  - Se mancano, il CV viene generato senza quel dato e il Profilo mostra un avviso che suggerisce
+    di aggiungerli.
+  - Un form che chiede un contatto mancante manda la candidatura in "Serve intervento".
+- **Legame con l'account email:**
+  - Se l'indirizzo coincide con un account configurato in ⚙ Impostazioni → Candidature, quello
+    stesso account invia le email e ne legge le risposte (IMAP).
+  - Se è diverso, il Profilo avvisa che le risposte arriveranno a quell'indirizzo e propone di
+    configurarlo per la lettura automatica.
+- **Privacy:** sono identificativi diretti, quindi verso l'AI cloud vengono pseudonimizzati
+  (`<EMAIL_1>`, `<TEL_1>`) e i valori reali si reinseriscono solo in locale.
+
+### 6.4 Controlli (Revisore)
 1. Confronto incrociato CV ↔ percorso lavoratore ↔ INPS: date diverse, impieghi mancanti.
 2. Buchi di carriera oltre 3 mesi, con il suggerimento su come presentarli.
 3. Competenze o attestati presenti nei documenti ma assenti dal CV.
@@ -201,7 +227,7 @@ upload → hash (dedup) → OCR se serve → classificazione tipo → anonimizza
 
 Ogni controllo apre una segnalazione (aperta / risolta / ignorata) con un'azione proposta.
 
-### 6.4 Preferenze di ricerca (tutte facoltative)
+### 6.5 Preferenze di ricerca (tutte facoltative)
 - **Ruoli che interessano:** etichette; ci sono anche i suggerimenti dedotti dal profilo.
 - **Ruoli che non interessano.**
 - **Titoli di studio:** letti dai documenti e modificabili.
@@ -223,14 +249,14 @@ Ogni controllo apre una segnalazione (aperta / risolta / ignorata) con un'azione
 5. Un dato mancante nell'annuncio vale come neutro e non porta mai all'esclusione.
 6. Una ricerca con 0 risultati mostra il messaggio e suggerisce quale filtro allentare.
 
-### 6.5 Banca risposte
+### 6.6 Banca risposte
 - Raccoglie le risposte riutilizzabili alle domande dei form: disponibilità, preavviso, RAL
   attuale e desiderata, patenti, trasferte, automunito, permesso di lavoro, motivazione standard.
 - È precompilata dalla scheda; l'utente conferma o corregge.
 - Una domanda nuova incontrata durante una candidatura viene messa in coda come "Nuova domanda".
   Dopo che l'utente risponde, la risposta resta salvata e viene riusata.
 
-### 6.6 CV
+### 6.7 CV
 - **Formati:** Europass e moderno (una colonna, adatto agli ATS), in PDF e DOCX. Per ogni annuncio
   si genera una versione adattata.
 - **Generazione:** il Redattore lavora sulla scheda pseudonimizzata; i dati reali si reinseriscono
@@ -314,7 +340,8 @@ il motivo e i dati già preparati. Succede con: CAPTCHA, login scaduto, domanda 
 risposta, verifica di fedeltà fallita, documento d'identità richiesto.
 
 ### 8.2 Canali
-- **Email** (default): SMTP con password per app, dall'indirizzo dell'utente. Allegati: CV
+- **Email** (default): SMTP con password per app. Usa l'account collegato all'email per le
+  candidature del profilo (sezione 6.3). Allegati: CV
   adattato e lettera.
 - **Form su siti aziendali e piattaforme ATS** (default attivo): l'Agente candidature usa
   Playwright, compila e carica i file. Salva uno screenshot di ogni passaggio e si ferma davanti a
@@ -391,7 +418,7 @@ caricamento del CV. Opzionali: email e fonti.
 | Entità | Campi principali |
 |---|---|
 | User | id, nome, ruolo (admin/utente), hash password |
-| Profile | id, owner_id, nome, scheda (JSON Resume esteso), preferenze (JSON), modalità candidatura |
+| Profile | id, owner_id, nome, scheda (JSON Resume esteso), preferenze (JSON), contatti_candidature (email, telefono), modalità candidatura |
 | Document | id, profile_id, hash, nome originale, nome archivio, categoria, tipo, scadenza, cifrato, stato analisi, dati estratti (JSON) |
 | Proposal | id, profile_id, document_id, patch (JSON), stato |
 | Finding | id, profile_id, tipo, messaggio, azione proposta, stato |
@@ -421,7 +448,8 @@ caricamento del CV. Opzionali: email e fonti.
 
 ## 13. Test e verifica
 
-- **Unitari:** anonimizzazione (set di test con documenti finti e metriche di richiamo), naming,
+- **Unitari:** contatti per le candidature (vuoti; email diversa dall'account di invio),
+  anonimizzazione (set di test con documenti finti e metriche di richiamo), naming,
   deduplica, filtro locale, regole delle preferenze (compreso il caso "tutto vuoto"), punteggio
   deterministico, raccomandazione modelli, cifratura.
 - **Provider AI finti** con risposte registrate: nessun token consumato in CI.
