@@ -43,3 +43,14 @@ def normal_user_token_headers(client: TestClient, db: Session) -> dict[str, str]
     return authentication_token_from_email(
         client=client, email=settings.EMAIL_TEST_USER, db=db
     )
+
+
+@pytest.fixture(autouse=True)
+def _no_real_ai(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Nessun test usa provider reali: rete e token esclusi (i test possono sovrascriverlo)."""
+    from searchjob.ai import runner
+    from searchjob.ai.providers.base import ProviderError
+    from tests.fakes.fake_provider import FakeProvider
+
+    monkeypatch.setattr(runner, "provider_factory",
+                        lambda conn: FakeProvider([ProviderError("unavailable", "AI reale disabilitata nei test")] * 50))

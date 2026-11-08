@@ -2,9 +2,13 @@ from fastapi import APIRouter
 
 from searchjob.api.routes import (
     ai_settings,
+    documents,
+    findings,
     login,
     private,
+    profile_data,
     profiles,
+    proposals,
     tasks,
     users,
     utils,
@@ -13,14 +17,9 @@ from searchjob.api.routes import (
 from searchjob.core.config import settings
 
 api_router = APIRouter()
-api_router.include_router(login.router)
-api_router.include_router(users.router)
-api_router.include_router(utils.router)
-api_router.include_router(vault.router)
-api_router.include_router(tasks.router)
-api_router.include_router(profiles.router)
-api_router.include_router(ai_settings.router)
-
+for module in (login, users, utils, vault, tasks, profiles, ai_settings, documents, proposals,
+               findings, profile_data):
+    api_router.include_router(module.router)
 
 if settings.FASTAPI_ENV == "development":
     api_router.include_router(private.router)

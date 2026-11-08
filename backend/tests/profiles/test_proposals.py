@@ -1,0 +1,100 @@
+import json
+
+import pytest
+from sqlmodel import Session, delete, select
+
+from searchjob.ai import runner
+from searchjob.ai.models import AiCall, ProviderConnection, RoleSetting
+from searchjob.core import files, tasks
+from searchjob.core.vault import vault
+from searchjob.documents.ingest import ingest_upload
+from searchjob.models import User
+from searchjob.profiles.models import Profile
+from searchjob.profiles.proposals import Proposal, accept_proposal, reject_proposal
+from searchjob.profiles.sheet import Sheet
+from tests.fakes.fake_provider import FakeProvider
+from tests.utils.docs import make_pdf
+
+CV_ANSWER = json.dumps({"doc_type": "CV", "category": "lavoro", "expiry": None, "patches": [
+    {"op": "add", "path": "work", "value": {"name": "Logistica Nord S.r.l.", "position": "Carrellista", "startDate": "2022-03"}},
+    {"op": "update", "path": "basics", "value": {"label": "Carrellista"}}]})
+
+
+@pytest.fixture()
+def setup(db: Session, tmp_path, monkeypatch):  # type: ignore[no-untyped-def]
+    monkeypatch.setattr(files, "FILES_DIR", tmp_path)
+    vault.reset()
+    vault.setup("password-test")
+    db.exec(delete(tasks.Task))  # type: ignore[call-overload]  (isola dai task lasciati da altri test)
+    for table in (AiCall, RoleSetting, ProviderConnection, Proposal):
+        db.exec(delete(table))  # type: ignore[call-overload]
+    db.add(ProviderConnection(kind="api", provider="anthropic", label="cloud"))
+    owner = db.exec(select(User)).first()
+    profile = Profile(owner_id=owner.id, name="Marco", sheet={})  # type: ignore[union-attr]
+    db.add(profile)
+    db.commit()
+    db.refresh(profile)
+    fake = FakeProvider([CV_ANSWER] * 5)
+    monkeypatch.setattr(runner, "provider_factory", lambda conn: fake)
+    return profile, fake
+
+
+def _proposals(db: Session, profile: Profile) -> list[Proposal]:
+    return list(db.exec(select(Proposal).where(Proposal.profile_id == profile.id)).all())
+
+
+def test_cv_analysis_creates_pending_proposals(db: Session, setup) -> None:  # type: ignore[no-untyped-def]
+    profile, _ = setup
+    doc = ingest_upload(db, profile, "cv.pdf", make_pdf(["Marco Bianchi", "Carrellista Logistica Nord"]))
+    tasks.run_pending(ignore_schedule=True)
+    tasks.run_pending(ignore_schedule=True)
+    db.refresh(doc)
+    assert doc.status == "analizzato" and doc.category == "lavoro" and doc.doc_type == "CV"
+    props = _proposals(db, profile)
+    assert len(props) == 2 and all(p.status == "in_attesa" for p in props)
+
+
+def test_identity_document_never_sent_to_runner(db: Session, setup) -> None:  # type: ignore[no-untyped-def]
+    profile, fake = setup
+    doc = ingest_upload(db, profile, "ci.pdf", make_pdf(["REPUBBLICA ITALIANA", "CARTA D'IDENTITA'", "Cognome BIANCHI"]))
+    tasks.run_pending(ignore_schedule=True)
+    tasks.run_pending(ignore_schedule=True)
+    db.refresh(doc)
+    assert fake.calls == [] and doc.category == "identita" and doc.doc_type == "Carta d'identità"
+
+
+def test_accept_applies_patch_reject_does_not(db: Session, setup) -> None:  # type: ignore[no-untyped-def]
+    profile, _ = setup
+    ingest_upload(db, profile, "cv.pdf", make_pdf(["CV di prova"]))
+    tasks.run_pending(ignore_schedule=True)
+    tasks.run_pending(ignore_schedule=True)
+    work, basics = sorted(_proposals(db, profile), key=lambda p: p.patch["path"], reverse=True)
+    accept_proposal(db, work)
+    reject_proposal(db, basics)
+    db.refresh(profile)
+    sheet = Sheet.model_validate(profile.sheet)
+    assert sheet.work[0].name == "Logistica Nord S.r.l." and sheet.basics.label is None
+    assert work.status == "accettata" and basics.status == "rifiutata"
+
+
+def test_conflicting_patch_stored_with_conflict(db: Session, setup) -> None:  # type: ignore[no-untyped-def]
+    profile, _ = setup
+    profile.sheet = {"work": [{"name": "Logistica Nord srl", "position": "Carrellista", "startDate": "2021-01"}]}
+    db.add(profile)
+    db.commit()
+    ingest_upload(db, profile, "cv.pdf", make_pdf(["CV con date diverse"]))
+    tasks.run_pending(ignore_schedule=True)
+    tasks.run_pending(ignore_schedule=True)
+    work = next(p for p in _proposals(db, profile) if p.patch["path"] == "work")
+    assert work.conflict and work.conflict[0]["path"] == "work/0"
+
+
+def test_ai_unavailable_marks_document_da_verificare(db: Session, setup) -> None:  # type: ignore[no-untyped-def]
+    profile, _ = setup
+    db.exec(delete(ProviderConnection))  # type: ignore[call-overload]
+    db.commit()
+    doc = ingest_upload(db, profile, "cv2.pdf", make_pdf(["Senza AI"]))
+    tasks.run_pending(ignore_schedule=True)
+    tasks.run_pending(ignore_schedule=True)
+    db.refresh(doc)
+    assert doc.status == "da_verificare" and "provider" in (doc.status_message or "").lower()

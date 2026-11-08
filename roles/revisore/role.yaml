@@ -1,0 +1,16 @@
+name: revisore
+description: Segnala competenze presenti nei documenti ma assenti dal CV ed errori di forma
+requirements: {category: ragionamento}
+output_schema:
+  type: object
+  required: [findings]
+  properties:
+    findings:
+      type: array
+      maxItems: 8
+      items:
+        type: object
+        required: [kind, message]
+        properties:
+          kind: {type: string, enum: [mancante_nel_cv, forma]}
+          message: {type: string}

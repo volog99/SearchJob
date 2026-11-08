@@ -1,0 +1,45 @@
+import { expect, test } from "@playwright/test"
+
+test("completa wizard saltando provider e cv arriva al profilo", async ({
+  page,
+}) => {
+  let initialized = false
+  await page.route("**/api/v1/vault/status", (route) =>
+    route.fulfill({ json: { initialized, unlocked: initialized } }),
+  )
+  await page.route("**/api/v1/vault/setup", (route) => {
+    initialized = true
+    return route.fulfill({ json: { initialized: true, unlocked: true } })
+  })
+  await page.goto("/")
+  await expect(page.getByText("Benvenuto in SearchJob")).toBeVisible()
+  await page
+    .getByLabel("Master password (almeno 8 caratteri)")
+    .fill("password-sicura-1")
+  await page.getByLabel("Ripeti la master password").fill("password-sicura-1")
+  await page.getByRole("button", { name: "Continua" }).click()
+  await expect(page.getByText("Passo 2 di 4")).toBeVisible()
+  await page.getByRole("button", { name: "Salta" }).click()
+  const name = `Wizard ${Date.now()}`
+  await page.getByLabel("Nome del profilo").fill(name)
+  await page.getByRole("button", { name: "Crea profilo" }).click()
+  await expect(page.getByText("Passo 4 di 4")).toBeVisible()
+  await page.getByRole("button", { name: "Salta" }).click()
+  await expect(page.getByRole("heading", { name, exact: true })).toBeVisible()
+})
+
+test("cassaforte bloccata mostra sblocca", async ({ page }) => {
+  let unlocked = false
+  await page.route("**/api/v1/vault/status", (route) =>
+    route.fulfill({ json: { initialized: true, unlocked } }),
+  )
+  await page.route("**/api/v1/vault/unlock", (route) => {
+    unlocked = true
+    return route.fulfill({ json: { initialized: true, unlocked: true } })
+  })
+  await page.goto("/")
+  await expect(page.getByText("Sblocca la cassaforte")).toBeVisible()
+  await page.getByLabel("Master password").fill("password-sicura-1")
+  await page.getByRole("button", { name: "Sblocca" }).click()
+  await expect(page.getByTestId("pagina-profilo")).toBeVisible()
+})

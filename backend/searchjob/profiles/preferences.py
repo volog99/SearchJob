@@ -1,0 +1,28 @@
+"""Preferenze di ricerca: tutte facoltative. Campo vuoto = nessun limite."""
+
+from typing import Literal
+
+from pydantic import BaseModel, ConfigDict
+
+
+class Preferences(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+    roles_wanted: list[str] = []
+    roles_excluded: list[str] = []
+    salary_min: float | None = None
+    salary_max: float | None = None
+    salary_unit: Literal["netto_mese", "ral"] = "netto_mese"
+    include_no_salary: bool = True
+    zone: str | None = None
+    radius_km: int | None = None  # None = ovunque
+    work_modes: list[Literal["sede", "ibrido", "remoto"]] = []
+    travel_ok: bool | None = None
+    contracts: list[str] = []
+    schedules: list[str] = []
+    sectors_wanted: list[str] = []
+    sectors_excluded: list[str] = []
+    companies_excluded: list[str] = []
+    company_size: Literal["piccola", "media", "grande"] | None = None
+    published_within_days: int | None = None
+    protected_categories: bool | None = None
+    exclude_missing_requirements: bool = False

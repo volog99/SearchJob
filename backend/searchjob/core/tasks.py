@@ -38,6 +38,10 @@ def register(kind: str, fn: Callable[[dict], dict]) -> None:
     _registry[kind] = fn
 
 
+def is_registered(kind: str) -> bool:
+    return kind in _registry
+
+
 def _engine() -> Any:
     from searchjob.core.db import engine
 

@@ -1,0 +1,30 @@
+import uuid
+from datetime import UTC, date, datetime
+from typing import Any
+
+from sqlalchemy import JSON, Column, UniqueConstraint
+from sqlmodel import Field, SQLModel
+
+CATEGORIES = ("identita", "lavoro", "formazione", "cv_generati", "altro")
+
+
+class Document(SQLModel, table=True):
+    __table_args__ = (UniqueConstraint("profile_id", "sha256"),)
+    id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
+    profile_id: uuid.UUID = Field(foreign_key="profile.id", index=True, ondelete="CASCADE")
+    sha256: str = Field(max_length=64)
+    original_name: str = Field(max_length=255)
+    archive_name: str | None = Field(default=None, max_length=255)
+    storage_path: str = Field(max_length=300)
+    mime: str | None = Field(default=None, max_length=100)
+    category: str | None = Field(default=None, max_length=20)
+    doc_type: str | None = Field(default=None, max_length=60)
+    side: str | None = Field(default=None, max_length=10)  # fronte | retro | unico
+    group_id: uuid.UUID | None = Field(default=None, index=True)
+    expiry: date | None = None
+    encrypted: bool = True
+    status: str = Field(default="caricato", max_length=20)
+    status_message: str | None = None
+    text: str | None = None
+    extracted: dict[str, Any] | None = Field(default=None, sa_column=Column(JSON))
+    created_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
