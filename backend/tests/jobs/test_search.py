@@ -213,3 +213,19 @@ def test_search_api(client, superuser_token_headers, normal_user_token_headers) 
     tasks.run_pending(ignore_schedule=True)
     last = client.get(f"{api}/profiles/{pid}/search/last", headers=h).json()
     assert last["status"] == "completata"
+
+
+def test_discovery_scheduled_only_with_roles(db: Session) -> None:
+    from searchjob.jobs import discovery  # noqa: F401  (registra discovery.run)
+
+    db.exec(delete(tasks.Task))  # type: ignore[call-overload]
+    db.commit()
+    owner = db.exec(select(User)).first()
+    assert owner is not None
+    empty = Profile(owner_id=owner.id, name="SenzaRuoli")
+    with_roles = Profile(owner_id=owner.id, name="ConRuoli", preferences={"roles_wanted": ["Magazziniere"]})
+    db.add_all([empty, with_roles])
+    db.commit()
+    search.schedule_due()
+    queued = [t.payload["profile_id"] for t in db.exec(select(tasks.Task).where(tasks.Task.kind == "discovery.run"))]
+    assert str(with_roles.id) in queued and str(empty.id) not in queued

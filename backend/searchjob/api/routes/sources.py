@@ -6,7 +6,9 @@ from pydantic import BaseModel
 from sqlmodel import Session
 
 from searchjob.api.deps import AdminUser, CurrentUser, SessionDep
+from searchjob.core import tasks
 from searchjob.core.vault import VaultLocked, vault
+from searchjob.jobs import discovery
 from searchjob.jobs.models import Source
 from searchjob.jobs.sources import ensure_default_sources
 from searchjob.jobs.sources.base import SourceKind
@@ -105,3 +107,10 @@ def put_source_keys(body: SourceKeysIn, _: AdminUser) -> dict[str, bool]:
     except VaultLocked:
         raise HTTPException(409, "Sblocca la cassaforte per salvare le chiavi") from None
     return _keys_status()
+
+
+@router.post("/profiles/{profile_id}/sources/discover", response_model=tasks.Task)
+def discover_sources(profile_id: uuid.UUID, session: SessionDep, user: CurrentUser) -> tasks.Task:
+    """Cerca nuove fonti sul web; quelle trovate restano «proposta» finché non le attivi."""
+    profile = get_owned_profile(session, user, profile_id)
+    return discovery.submit_discovery(session, profile.id)

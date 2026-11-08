@@ -55,3 +55,17 @@ def _no_real_ai(monkeypatch: pytest.MonkeyPatch) -> None:
 
     monkeypatch.setattr(runner, "provider_factory",
                         lambda conn: FakeProvider([ProviderError("unavailable", "AI reale disabilitata nei test")] * 50))
+
+
+@pytest.fixture(autouse=True)
+def _no_real_web(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Nessun test fa ricerche web reali (ddgs/Tavily): la scoperta fonti riceve zero risultati."""
+    from searchjob.jobs import websearch
+
+    class _NoWeb:
+        last_error = None
+
+        def search(self, query: str, max_results: int = 10) -> list:  # type: ignore[type-arg]
+            return []
+
+    monkeypatch.setattr(websearch, "get_backend", lambda: _NoWeb())

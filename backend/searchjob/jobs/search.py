@@ -10,6 +10,7 @@ from sqlmodel import Session, col, select
 
 from searchjob.ai.runner import AllModelsFailed
 from searchjob.core import tasks
+from searchjob.core.config import settings
 from searchjob.core.db import engine
 from searchjob.jobs.dedup import upsert_jobs
 from searchjob.jobs.geo import distance_km
@@ -193,7 +194,8 @@ def schedule_due() -> None:
             if (last is None or _aware(last.started_at) <= now - SEARCH_EVERY) and not _pending_task(
                     session, "search.run", profile.id):
                 tasks.submit("search.run", {"profile_id": str(profile.id)})
-            if tasks.is_registered("discovery.run") and not _pending_task(session, "discovery.run", profile.id):
+            if (tasks.is_registered("discovery.run") and build_query(profile).roles
+                    and not _pending_task(session, "discovery.run", profile.id)):
                 found = _last_discovery(session, profile.id)
                 if found is None or _aware(found) <= now - DISCOVERY_EVERY:
                     tasks.submit("discovery.run", {"profile_id": str(profile.id)})
@@ -209,4 +211,5 @@ def run_search_task(payload: dict) -> dict:
 
 
 tasks.register("search.run", run_search_task)
-tasks.register_periodic(schedule_due)
+if settings.SCHEDULE_SEARCH:
+    tasks.register_periodic(schedule_due)
