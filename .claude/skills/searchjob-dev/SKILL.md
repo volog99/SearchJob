@@ -28,6 +28,9 @@ description: Use when starting, implementing or finishing any development task i
 - [ ] `roles/<ruolo>/role.yaml`: nome, descrizione, requisiti (vision, tool_use, web_search,
       min_context), strumenti consentiti, schema di output, livello di qualità per categoria.
 - [ ] `roles/<ruolo>/system.md`: compito, regola di fedeltà, formato di output.
+- [ ] Ruolo chiamato in massa (lotti, classificazioni)? `requirements.level: economico` nel role.yaml.
+- [ ] Testo esterno (annunci, pagine, email) sempre passato da `sanitize_external` prima di `run_role`;
+      i segnali trovati finiscono in `scam_flags`.
 - [ ] `roles/<ruolo>/skills/*.md`: procedure lunghe, caricate solo quando servono.
 - [ ] Eval in `backend/tests/evals/<ruolo>/` con casi attesi su dati finti.
 - [ ] Test con il provider finto: niente token consumati.

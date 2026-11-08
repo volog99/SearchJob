@@ -34,3 +34,29 @@ l'account email di un altro utente e leggerne la casella. È stato corretto con 
    `jobs/sources/__init__.py`, così i prossimi adattatori (ATS, Task 7) non ripetono codice.
 4. Regola confermata: la revisione leggera a fine milestone vale il costo, perché ha trovato un problema di
    sicurezza tra utenti.
+
+## Milestone B — Ricerca e punteggio (Task 7–9)
+
+| Task | Indicatori | Tentativi ripetuti / sprechi |
+|---|---|---|
+| 7 Scanner ATS | circa 8 chiamate | Lettura dei provider di career-ops limitata a grep su endpoint e campi (file da 200–400 righe non letti interi); lint `ARG001` sul parametro non usato |
+| 8 Valutatore a lotti | circa 12 chiamate | 2 giri sul test del livello forzato: il DB dei test condiviso conteneva altri provider e un modello fisso lasciato da altri test |
+| 9 Pipeline di ricerca | circa 10 chiamate | 1 bug trovato dai test: i commit intermedi facevano scadere `SearchRun` e gli errori in memoria andavano persi (risolto con contatori locali) |
+| Chiusura milestone | circa 6 chiamate | `check.sh` verde al primo colpo (il backend parte da solo) |
+
+**Revisione leggera:** ha trovato 1 problema importante. Il testo degli annunci raccolti andava all'AI
+senza `sanitize_external` (caratteri invisibili e istruzioni nascoste), a differenza dell'import manuale.
+Corretto con un test rosso→verde (`test_external_text_sanitized_before_ai`). Aggiunto anche il limitatore
+di ritmo per il controllo dei link.
+
+### Ottimizzazioni applicate
+1. Nella checklist dei ruoli AI della skill `searchjob-dev`:
+   - `level: economico` per i ruoli chiamati in massa;
+   - `sanitize_external` obbligatorio sul testo esterno.
+2. Regola per i test sul DB condiviso: non dare per scontato lo stato globale (provider, impostazioni dei
+   ruoli). Si calcola l'atteso dallo stato reale, oppure si pulisce solo ciò che serve.
+3. Token AI della ricerca:
+   - lotti da 10 con id brevi e descrizione tagliata a 1.500 caratteri;
+   - esclusioni locali prima dell'AI;
+   - controllo dei link solo per gli avvisi email;
+   - analisi approfondita una sola volta per annuncio.

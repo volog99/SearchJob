@@ -73,7 +73,7 @@ def model_chain(session: Session, role: RoleSpec) -> list[tuple[ProviderConnecti
         if fixed:
             chain.append((fixed, setting.model))
     settings = session.get(AiSettings, 1)
-    level = settings.level if settings else "bilanciato"
+    level = role.requirements.level or (settings.level if settings else "bilanciato")
     pairs = [(c, m) for c in conns for m in catalog_for(c)]
     rec = recommend(role.requirements, [m for _, m in pairs], level)  # type: ignore[arg-type]
     ordered = [x for x in (rec.best, rec.value, rec.free) if x] + [m for _, m in pairs]

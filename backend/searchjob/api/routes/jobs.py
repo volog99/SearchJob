@@ -7,8 +7,11 @@ from sqlmodel import select
 
 from searchjob.api.deps import CurrentUser, SessionDep
 from searchjob.core import tasks
-from searchjob.jobs import manual  # noqa: F401  (registra il task job.import)
-from searchjob.jobs.models import Job, JobMatch
+from searchjob.jobs import (
+    manual,  # noqa: F401  (registra il task job.import)
+    search,
+)
+from searchjob.jobs.models import Job, JobMatch, SearchRun
 from searchjob.profiles.models import get_owned_profile
 
 router = APIRouter(tags=["jobs"])
@@ -60,3 +63,16 @@ def set_job_status(job_id: uuid.UUID, body: JobStatusIn, session: SessionDep, us
     session.commit()
     session.refresh(match)
     return match
+
+
+@router.post("/profiles/{profile_id}/search", response_model=tasks.Task)
+def start_search(profile_id: uuid.UUID, session: SessionDep, user: CurrentUser) -> tasks.Task:
+    """Avvia la ricerca; se ce n'è già una in coda o in corso restituisce quella."""
+    profile = get_owned_profile(session, user, profile_id)
+    return search.submit_search(session, profile.id)
+
+
+@router.get("/profiles/{profile_id}/search/last", response_model=SearchRun | None)
+def last_search(profile_id: uuid.UUID, session: SessionDep, user: CurrentUser) -> SearchRun | None:
+    profile = get_owned_profile(session, user, profile_id)
+    return search.last_run(session, profile.id)

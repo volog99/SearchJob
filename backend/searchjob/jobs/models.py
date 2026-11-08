@@ -72,3 +72,21 @@ class JobMatch(SQLModel, table=True):
     excluded_reasons: list[str] = Field(default_factory=list, sa_column=Column(JSON))
     status: str = Field(default="nuovo", max_length=12)  # nuovo | salvato | scartato
     discard_reason: str | None = None
+    deep: bool = False  # analisi approfondita già fatta: non si ripete
+
+
+class SearchRun(SQLModel, table=True):
+    """Riepilogo di una ricerca: raccolti → nuovi → esclusi → valutati → sopra soglia."""
+    __tablename__ = "search_run"
+    id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
+    profile_id: uuid.UUID = Field(foreign_key="profile.id", index=True, ondelete="CASCADE")
+    started_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
+    finished_at: datetime | None = None
+    collected: int = 0
+    new: int = 0
+    merged: int = 0
+    excluded: int = 0
+    scored: int = 0
+    above_threshold: int = 0
+    errors: list[str] = Field(default_factory=list, sa_column=Column(JSON))
+    status: str = Field(default="in_corso", max_length=12)  # in_corso | completata | errore

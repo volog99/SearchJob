@@ -1,0 +1,215 @@
+import json
+import threading
+import time
+from datetime import UTC, datetime, timedelta
+from typing import Any
+
+import httpx
+import pytest
+from sqlmodel import Session, delete, select
+
+from searchjob.ai import runner
+from searchjob.ai.models import ProviderConnection
+from searchjob.core import tasks
+from searchjob.jobs import search
+from searchjob.jobs.models import Job, JobMatch, SearchRun, Source
+from searchjob.jobs.sources import SearchQuery, register_adapter
+from searchjob.jobs.sources.base import RawJob
+from searchjob.models import User
+from searchjob.profiles.models import Profile
+
+
+class _FakeAdapter:
+    def __init__(self, kind: str, jobs: list[dict[str, Any]] | Exception, delay: float = 0) -> None:
+        self.kind, self.jobs, self.delay, self.calls = kind, jobs, delay, 0
+
+    def fetch(self, source: Source, query: SearchQuery, *, client: httpx.Client) -> list[RawJob]:
+        self.calls += 1
+        time.sleep(self.delay)
+        if isinstance(self.jobs, Exception):
+            raise self.jobs
+        now = datetime.now(UTC)
+        return [RawJob(source_kind=self.kind, fetched_at=now, **j) for j in self.jobs]
+
+
+class _Scorer:
+    """Valutatore finto: fit 90 per i magazzinieri, 40 per gli altri; conta le chiamate."""
+
+    is_local, name = False, "anthropic"
+
+    def __init__(self) -> None:
+        self.calls: list[str] = []
+
+    def complete(self, messages: list[dict], *, model: str, system: str | None = None, **_: Any) -> Any:
+        from searchjob.ai.providers.base import Completion, Usage
+
+        payload = json.loads(messages[0]["content"])
+        if "annunci" in payload:
+            self.calls.append("lotto")
+            results = [{"id": a["id"], "fit": 90 if "agazzin" in (a.get("title") or "") else 40,
+                        "pros": [], "gaps": [], "scam_flags": []} for a in payload["annunci"]]
+            return Completion(json.dumps({"results": results}), Usage(10, 10), model)
+        self.calls.append("approfondita")
+        return Completion(json.dumps({"posting": {}, "fit": 92, "pros": ["ok"], "gaps": [], "scam_flags": []}),
+                          Usage(10, 10), model)
+
+    def list_models(self) -> list[str]:
+        return []
+
+
+JOBS = [{"title": "Magazziniere", "company": "Alfa Srl", "location": "Bergamo", "url": "https://alfa.it/j/1"},
+        {"title": "Contabile", "company": "Beta Srl", "location": "Bergamo", "url": "https://beta.it/j/2"},
+        {"title": "Saldatore", "company": "Gamma Srl", "location": "Bergamo", "url": "https://gamma.it/j/3"}]
+
+
+@pytest.fixture()
+def env(db: Session, monkeypatch: pytest.MonkeyPatch) -> dict[str, Any]:
+    owner = db.exec(select(User)).first()
+    assert owner is not None
+    profile = Profile(owner_id=owner.id, name="Ricerca",
+                      preferences={"roles_wanted": ["Magazziniere"], "zone": "Bergamo", "radius_km": 30,
+                                   "roles_excluded": ["Saldatore"]})
+    db.add_all([profile, ProviderConnection(kind="api", provider="anthropic", label="cloud")])
+    db.commit()
+    scorer = _Scorer()
+    monkeypatch.setattr(runner, "provider_factory", lambda conn: scorer)
+    monkeypatch.setattr(search, "link_dead", lambda url: False)
+    return {"profile": profile, "scorer": scorer, "db": db}
+
+
+def _source(db: Session, profile: Profile, kind: str, status: str = "attiva") -> Source:
+    source = Source(profile_id=profile.id, kind=kind, status=status)
+    db.add(source)
+    db.commit()
+    return source
+
+
+def test_pipeline_counts_and_threshold(env: dict[str, Any]) -> None:
+    db, profile, scorer = env["db"], env["profile"], env["scorer"]
+    register_adapter(_FakeAdapter("t_uno", JOBS))
+    register_adapter(_FakeAdapter("t_due", [JOBS[0]]))  # lo stesso annuncio da un'altra fonte
+    _source(db, profile, "t_uno")
+    _source(db, profile, "t_due")
+    _source(db, profile, "t_spenta", status="disattiva")
+    run = search.run_search(db, profile)
+    assert (run.collected, run.new, run.merged, run.excluded, run.scored, run.above_threshold) == (4, 3, 1, 1, 2, 1)
+    assert run.status == "completata" and run.errors == [] and run.finished_at is not None
+    assert scorer.calls == ["lotto", "approfondita"]
+    saldatore = db.exec(select(Job).where(Job.profile_id == profile.id, Job.url == "https://gamma.it/j/3")).one()
+    assert db.get(JobMatch, saldatore.id).excluded_reasons  # type: ignore[union-attr]
+    again = search.run_search(db, profile)
+    assert (again.new, again.scored) == (0, 0) and scorer.calls == ["lotto", "approfondita"]
+
+
+def test_failing_source_does_not_stop_others(env: dict[str, Any]) -> None:
+    db, profile = env["db"], env["profile"]
+    register_adapter(_FakeAdapter("t_rotta", RuntimeError("Sito irraggiungibile")))
+    register_adapter(_FakeAdapter("t_buona", [JOBS[0]]))
+    bad = _source(db, profile, "t_rotta")
+    _source(db, profile, "t_buona")
+    run = search.run_search(db, profile)
+    assert run.new == 1 and bad.status == "errore"
+    assert any("Sito irraggiungibile" in e for e in run.errors) and run.status == "completata"
+
+
+def test_concurrent_search_runs_once(env: dict[str, Any]) -> None:
+    db, profile = env["db"], env["profile"]
+    slow = _FakeAdapter("t_lenta", [JOBS[0]], delay=0.5)
+    register_adapter(slow)
+    _source(db, profile, "t_lenta")
+    results: list[SearchRun] = []
+
+    def go() -> None:
+        with Session(db.get_bind()) as s:
+            results.append(search.run_search(s, s.get(Profile, profile.id)))  # type: ignore[arg-type]
+
+    threads = [threading.Thread(target=go) for _ in range(2)]
+    for t in threads:
+        t.start()
+    for t in threads:
+        t.join()
+    assert slow.calls == 1
+    assert sorted(r.status for r in results) == ["completata", "in_corso"]
+    assert len(db.exec(select(Job).where(Job.profile_id == profile.id)).all()) == 1
+
+
+def test_stale_lock_ignored(env: dict[str, Any]) -> None:
+    db, profile = env["db"], env["profile"]
+    old = datetime.now(UTC) - timedelta(minutes=45)
+    db.add(SearchRun(profile_id=profile.id, status="in_corso", started_at=old))
+    db.commit()
+    assert search.run_search(db, profile).status == "completata"
+
+
+def test_empty_profile_broad_search_no_error(db: Session) -> None:
+    owner = db.exec(select(User)).first()
+    assert owner is not None
+    empty = Profile(owner_id=owner.id, name="Vuoto")
+    db.add(empty)
+    db.commit()
+    query = search.build_query(empty)
+    assert query == SearchQuery()
+    full = Profile(owner_id=owner.id, name="Scheda",
+                   sheet={"basics": {"label": "Carrellista", "location": {"city": "Treviglio"}},
+                          "work": [{"position": "Magazziniere"}, {"position": "Carrellista"}]})
+    assert search.build_query(full) == SearchQuery(roles=["Carrellista", "Magazziniere"], zone="Treviglio")
+    run = search.run_search(db, empty)
+    assert run.status == "completata" and run.collected == 0 and run.errors == []
+
+
+def test_dead_link_marks_job_inactive(env: dict[str, Any], monkeypatch: pytest.MonkeyPatch) -> None:
+    db, profile = env["db"], env["profile"]
+    register_adapter(_FakeAdapter("email_alert_finta", [JOBS[0]]))
+    monkeypatch.setattr(search, "LINK_CHECK_KINDS", {"email_alert_finta"})
+    monkeypatch.setattr(search, "link_dead", lambda url: url == "https://alfa.it/j/1")
+    _source(db, profile, "email_alert_finta")
+    run = search.run_search(db, profile)
+    job = db.exec(select(Job).where(Job.profile_id == profile.id)).one()
+    assert job.active is False and run.scored == 0 and env["scorer"].calls == []
+
+
+def test_link_dead_only_on_404(monkeypatch: pytest.MonkeyPatch) -> None:
+    codes = {"https://x.it/404": 404, "https://x.it/410": 410, "https://x.it/999": 999, "https://x.it/ok": 200}
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(codes[str(request.url)])
+
+    client = httpx.Client(transport=httpx.MockTransport(handler))
+    monkeypatch.setattr(search.jsonld, "limiter", search.jsonld.DomainRateLimiter(0))
+    assert [search.link_dead(u, client) for u in codes] == [True, True, False, False]
+
+
+def test_schedule_due_daily(db: Session) -> None:
+    db.exec(delete(tasks.Task))  # type: ignore[call-overload]
+    db.commit()
+    owner = db.exec(select(User)).first()
+    assert owner is not None
+    fresh = Profile(owner_id=owner.id, name="Recente")
+    stale = Profile(owner_id=owner.id, name="Vecchia")
+    db.add_all([fresh, stale])
+    db.commit()
+    db.add_all([SearchRun(profile_id=fresh.id, status="completata", started_at=datetime.now(UTC)),
+                SearchRun(profile_id=stale.id, status="completata",
+                          started_at=datetime.now(UTC) - timedelta(hours=25))])
+    db.commit()
+    search.schedule_due()
+    queued = [t.payload["profile_id"] for t in db.exec(select(tasks.Task).where(tasks.Task.kind == "search.run"))]
+    assert str(stale.id) in queued and str(fresh.id) not in queued
+    search.schedule_due()  # nessun doppione se è già in coda
+    again = [t.payload["profile_id"] for t in db.exec(select(tasks.Task).where(tasks.Task.kind == "search.run"))]
+    assert again.count(str(stale.id)) == 1
+
+
+def test_search_api(client, superuser_token_headers, normal_user_token_headers) -> None:  # type: ignore[no-untyped-def]
+    from searchjob.core.config import settings
+
+    api, h = settings.API_V1_STR, superuser_token_headers
+    pid = client.post(f"{api}/profiles/", json={"name": "ApiRicerca"}, headers=h).json()["id"]
+    assert client.get(f"{api}/profiles/{pid}/search/last", headers=h).json() is None
+    first = client.post(f"{api}/profiles/{pid}/search", headers=h).json()
+    second = client.post(f"{api}/profiles/{pid}/search", headers=h).json()
+    assert first["id"] == second["id"] and first["kind"] == "search.run"
+    assert client.post(f"{api}/profiles/{pid}/search", headers=normal_user_token_headers).status_code == 404
+    tasks.run_pending(ignore_schedule=True)
+    last = client.get(f"{api}/profiles/{pid}/search/last", headers=h).json()
+    assert last["status"] == "completata"

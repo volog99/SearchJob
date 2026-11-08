@@ -17,6 +17,7 @@ class RoleRequirements(BaseModel):
     tool_use: bool = False
     web_search: bool = False
     min_context: int = 0
+    level: Literal["economico", "bilanciato", "qualita"] | None = None  # forza il livello per ruoli di massa
 
 
 class Recommendation(BaseModel):

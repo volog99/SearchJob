@@ -107,10 +107,32 @@ def run_pending(max_tasks: int | None = None, *, ignore_schedule: bool = False) 
     return len(ids)
 
 
+_PERIODIC: list[Callable[[], None]] = []
+PERIODIC_EVERY = 60.0
+
+
+def register_periodic(fn: Callable[[], None]) -> None:
+    """Funzione chiamata dal worker circa una volta al minuto (es. ricerca giornaliera)."""
+    if fn not in _PERIODIC:
+        _PERIODIC.append(fn)
+
+
+def run_periodic() -> None:
+    for fn in list(_PERIODIC):
+        try:
+            fn()
+        except Exception:  # noqa: BLE001 - una pianificazione rotta non deve fermare il worker
+            continue
+
+
 def start_worker(interval: float = 1.0) -> threading.Thread:
     def loop() -> None:
+        last_periodic = 0.0
         while True:
             try:
+                if time.monotonic() - last_periodic >= PERIODIC_EVERY:
+                    last_periodic = time.monotonic()
+                    run_periodic()
                 if run_pending(max_tasks=1) == 0:
                     time.sleep(interval)
             except Exception:
