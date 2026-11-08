@@ -1,0 +1,72 @@
+import json
+
+import httpx
+import pytest
+
+from searchjob.ai.providers.anthropic import AnthropicProvider
+from searchjob.ai.providers.base import ProviderError
+from searchjob.ai.providers.openai_compat import OpenAICompatProvider
+
+
+def _client(handler) -> httpx.Client:  # type: ignore[no-untyped-def]
+    return httpx.Client(transport=httpx.MockTransport(handler))
+
+
+def test_anthropic_maps_429_to_rate_limit() -> None:
+    p = AnthropicProvider("sk-x", client=_client(lambda r: httpx.Response(429, json={"error": {}})))
+    with pytest.raises(ProviderError) as exc:
+        p.complete([{"role": "user", "content": "ciao"}], model="claude-x")
+    assert exc.value.kind == "rate_limit"
+
+
+def test_anthropic_parses_text_and_usage_and_sends_system() -> None:
+    seen = {}
+
+    def handler(req: httpx.Request) -> httpx.Response:
+        seen.update(json.loads(req.content))
+        seen["key"] = req.headers["x-api-key"]
+        return httpx.Response(200, json={
+            "content": [{"type": "text", "text": "ciao!"}],
+            "usage": {"input_tokens": 10, "output_tokens": 3}, "model": "claude-x"})
+
+    out = AnthropicProvider("sk-x", client=_client(handler)).complete(
+        [{"role": "user", "content": "ciao"}], model="claude-x", system="sei utile")
+    assert out.text == "ciao!" and out.usage.input_tokens == 10 and out.usage.output_tokens == 3
+    assert seen["system"] == "sei utile" and seen["key"] == "sk-x"
+
+
+def test_openai_compat_parses_usage() -> None:
+    def handler(req: httpx.Request) -> httpx.Response:
+        assert req.url.path.endswith("/chat/completions")
+        return httpx.Response(200, json={
+            "choices": [{"message": {"content": '{"a":1}'}}],
+            "usage": {"prompt_tokens": 7, "completion_tokens": 2}, "model": "gpt-x"})
+
+    p = OpenAICompatProvider("https://api.example.com/v1", "k", is_local=False, client=_client(handler))
+    out = p.complete([{"role": "user", "content": "x"}], model="gpt-x", json_schema={"type": "object"})
+    assert out.text == '{"a":1}' and out.usage.input_tokens == 7 and out.usage.output_tokens == 2
+
+
+def test_openai_compat_401_is_auth_and_503_unavailable() -> None:
+    for code, kind in [(401, "auth"), (503, "unavailable"), (400, "bad_request")]:
+        p = OpenAICompatProvider("http://x/v1", None, is_local=True,
+                                 client=_client(lambda r, c=code: httpx.Response(c, json={})))
+        with pytest.raises(ProviderError) as exc:
+            p.complete([{"role": "user", "content": "x"}], model="m")
+        assert exc.value.kind == kind
+
+
+def test_connection_error_is_unavailable() -> None:
+    def handler(req: httpx.Request) -> httpx.Response:
+        raise httpx.ConnectError("giù")
+
+    p = OpenAICompatProvider("http://localhost:11434/v1", None, is_local=True, client=_client(handler))
+    with pytest.raises(ProviderError) as exc:
+        p.complete([{"role": "user", "content": "x"}], model="m")
+    assert exc.value.kind == "unavailable"
+
+
+def test_list_models_openai_compat() -> None:
+    p = OpenAICompatProvider("http://x/v1", None, is_local=True, client=_client(
+        lambda r: httpx.Response(200, json={"data": [{"id": "qwen3:14b"}, {"id": "llama3"}]})))
+    assert p.list_models() == ["qwen3:14b", "llama3"]
