@@ -21,8 +21,8 @@ def clean(db: Session) -> None:
     vault.setup("password-test")
 
 
-def test_api_key_not_returned_in_list(client: TestClient, normal_user_token_headers: dict[str, str]) -> None:
-    h = normal_user_token_headers
+def test_api_key_not_returned_in_list(client: TestClient, superuser_token_headers: dict[str, str]) -> None:
+    h = superuser_token_headers
     r = client.post(f"{URL}/connections", json={"kind": "api", "provider": "anthropic", "label": "Personale",
                                                  "api_key": "sk-segreta-123"}, headers=h)
     assert r.status_code == 200
@@ -31,16 +31,16 @@ def test_api_key_not_returned_in_list(client: TestClient, normal_user_token_head
     assert vault.get_secret(r.json()["secret_name"]) == "sk-segreta-123"
 
 
-def test_api_key_requires_unlocked_vault(client: TestClient, normal_user_token_headers: dict[str, str]) -> None:
+def test_api_key_requires_unlocked_vault(client: TestClient, superuser_token_headers: dict[str, str]) -> None:
     vault.lock()
     r = client.post(f"{URL}/connections", json={"kind": "api", "provider": "openai", "label": "x", "api_key": "k"},
-                    headers=normal_user_token_headers)
+                    headers=superuser_token_headers)
     assert r.status_code == 409
 
 
-def test_verify_reports_error_message(client: TestClient, normal_user_token_headers: dict[str, str],
+def test_verify_reports_error_message(client: TestClient, superuser_token_headers: dict[str, str],
                                       monkeypatch: pytest.MonkeyPatch) -> None:
-    h = normal_user_token_headers
+    h = superuser_token_headers
     cid = client.post(f"{URL}/connections", json={"kind": "locale", "provider": "ollama", "label": "PC"},
                       headers=h).json()["id"]
 
@@ -55,15 +55,15 @@ def test_verify_reports_error_message(client: TestClient, normal_user_token_head
     assert client.post(f"{URL}/connections/{cid}/verify", headers=h).json()["ok"] is True
 
 
-def test_roles_endpoint_with_no_connections_returns_reason(client: TestClient, normal_user_token_headers: dict[str, str]) -> None:
-    roles = client.get(f"{URL}/roles", headers=normal_user_token_headers).json()
+def test_roles_endpoint_with_no_connections_returns_reason(client: TestClient, superuser_token_headers: dict[str, str]) -> None:
+    roles = client.get(f"{URL}/roles", headers=superuser_token_headers).json()
     assert isinstance(roles, list)
     for role in roles:
         assert role["recommendation"]["best"] is None and role["recommendation"]["reason"]
 
 
-def test_level_and_role_setting(client: TestClient, normal_user_token_headers: dict[str, str]) -> None:
-    h = normal_user_token_headers
+def test_level_and_role_setting(client: TestClient, superuser_token_headers: dict[str, str]) -> None:
+    h = superuser_token_headers
     assert client.put(f"{URL}/level", json={"level": "qualita"}, headers=h).json()["level"] == "qualita"
     assert client.put(f"{URL}/level", json={"level": "altro"}, headers=h).status_code == 422
     cid = client.post(f"{URL}/connections", json={"kind": "locale", "provider": "ollama", "label": "PC"},

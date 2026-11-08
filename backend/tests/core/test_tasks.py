@@ -46,11 +46,11 @@ def test_transport_error_retried_then_error_after_3() -> None:
     assert calls["n"] == 3 and final.status == "error" and final.attempts == 3
 
 
-def test_retry_endpoint_requeues(client: TestClient, normal_user_token_headers: dict[str, str]) -> None:
+def test_retry_endpoint_requeues(client: TestClient, superuser_token_headers: dict[str, str]) -> None:
     tasks.register("t.boom2", lambda p: (_ for _ in ()).throw(RuntimeError("x")))
     t = tasks.submit("t.boom2", {})
     tasks.run_pending(ignore_schedule=True)
-    r = client.post(f"{settings.API_V1_STR}/tasks/{t.id}/retry", headers=normal_user_token_headers)
+    r = client.post(f"{settings.API_V1_STR}/tasks/{t.id}/retry", headers=superuser_token_headers)
     assert r.status_code == 200 and r.json()["status"] == "queued"
-    g = client.get(f"{settings.API_V1_STR}/tasks/{t.id}", headers=normal_user_token_headers)
+    g = client.get(f"{settings.API_V1_STR}/tasks/{t.id}", headers=superuser_token_headers)
     assert g.json()["status"] == "queued"

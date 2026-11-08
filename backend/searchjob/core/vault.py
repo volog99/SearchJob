@@ -83,7 +83,8 @@ class Vault:
             ok = decrypt(key, meta.verifier) == _VERIFIER_PLAINTEXT
         except Exception:
             ok = False
-        self._key = key if ok else None
+        if ok:
+            self._key = key
         return ok
 
     def lock(self) -> None:

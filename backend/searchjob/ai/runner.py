@@ -5,6 +5,7 @@ import uuid
 from collections.abc import Callable
 from datetime import UTC, datetime
 from typing import Any
+from urllib.parse import urlsplit
 
 import jsonschema
 from sqlalchemy import func
@@ -32,6 +33,15 @@ DEFAULT_URLS = {
 }
 
 
+LOCAL_HOSTS = {"localhost", "127.0.0.1", "::1", "host.docker.internal"}
+
+
+def is_local(conn: ProviderConnection) -> bool:
+    """Locale solo se l'host dell'URL è questa macchina: un Ollama remoto conta come cloud."""
+    url = conn.base_url or DEFAULT_URLS.get(conn.provider)
+    return bool(url) and urlsplit(url).hostname in LOCAL_HOSTS
+
+
 class AllModelsFailed(Exception):
     def __init__(self, reasons: list[str]) -> None:
         super().__init__("; ".join(reasons))
@@ -43,7 +53,7 @@ def build_provider(conn: ProviderConnection) -> Provider:
     if conn.provider == "anthropic":
         return AnthropicProvider(key or "")
     return OpenAICompatProvider(conn.base_url or DEFAULT_URLS.get(conn.provider, ""), key,
-                                is_local=conn.provider in LOCAL_PROVIDERS, name=conn.provider)
+                                is_local=is_local(conn), name=conn.provider)
 
 
 provider_factory: Callable[[ProviderConnection], Provider] = build_provider
