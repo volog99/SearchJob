@@ -6,6 +6,7 @@ from searchjob.api.routes import (
     findings,
     login,
     private,
+    profile_data,
     profiles,
     proposals,
     tasks,
@@ -17,7 +18,7 @@ from searchjob.core.config import settings
 
 api_router = APIRouter()
 for module in (login, users, utils, vault, tasks, profiles, ai_settings, documents, proposals,
-               findings):
+               findings, profile_data):
     api_router.include_router(module.router)
 
 if settings.FASTAPI_ENV == "development":
