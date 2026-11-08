@@ -1,0 +1,211 @@
+"""Ricerca automatica: fonti → deduplica → link → esclusioni locali → punteggio a lotti → analisi approfondita."""
+
+import threading
+import uuid
+from datetime import UTC, datetime, timedelta
+from typing import Any
+
+import httpx
+from sqlmodel import Session, col, select
+
+from searchjob.ai.runner import AllModelsFailed
+from searchjob.core import tasks
+from searchjob.core.db import engine
+from searchjob.jobs.dedup import upsert_jobs
+from searchjob.jobs.geo import distance_km
+from searchjob.jobs.manual import USER_AGENT
+from searchjob.jobs.models import Job, JobMatch, JobPosting, SearchRun, Source
+from searchjob.jobs.rules import hard_exclusions
+from searchjob.jobs.score import SCORE_THRESHOLD, deep_analyze, score_batch
+from searchjob.jobs.sources import SearchQuery, fetch_source, get_adapter
+from searchjob.profiles.models import Profile
+from searchjob.profiles.preferences import Preferences
+from searchjob.profiles.sheet import Sheet
+
+LOCK_MINUTES = 30
+SEARCH_EVERY = timedelta(hours=24)
+DISCOVERY_EVERY = timedelta(days=30)
+RUNNABLE = ("attiva", "errore")  # una fonte in errore si riprova alla ricerca successiva
+LINK_CHECK_KINDS = {"email_alert"}  # gli avvisi possono essere vecchi; API e pagine sono appena lette
+_locks: dict[uuid.UUID, threading.Lock] = {}
+_locks_guard = threading.Lock()
+
+
+def build_query(profile: Any) -> SearchQuery:
+    """Ruoli e zona dalle preferenze, altrimenti dalla scheda; tutto vuoto → ricerca ampia."""
+    prefs = Preferences.model_validate(profile.preferences or {})
+    sheet = Sheet.model_validate(profile.sheet or {})
+    roles = [r for r in prefs.roles_wanted if r.strip()]
+    if not roles:
+        candidates = [sheet.basics.label, *(w.position for w in sheet.work)]
+        roles = list(dict.fromkeys(r.strip() for r in candidates if r and r.strip()))
+    zone = prefs.zone or sheet.basics.location.city or None
+    return SearchQuery(roles=roles[:5], zone=zone, radius_km=prefs.radius_km if prefs.zone else None)
+
+
+def link_dead(url: str, client: httpx.Client | None = None) -> bool:
+    """Morto solo con 404/410: molti portali rispondono 403/999 ai programmi anche se l'annuncio è attivo."""
+    client = client or httpx.Client(timeout=15, follow_redirects=True, headers={"User-Agent": USER_AGENT})
+    try:
+        return client.get(url).status_code in (404, 410)
+    except httpx.HTTPError:
+        return False
+
+
+def _running(session: Session, profile_id: uuid.UUID) -> SearchRun | None:
+    since = datetime.now(UTC) - timedelta(minutes=LOCK_MINUTES)
+    return session.exec(select(SearchRun).where(SearchRun.profile_id == profile_id, SearchRun.status == "in_corso",
+                                                SearchRun.started_at >= since)).first()
+
+
+def _too_far(posting: JobPosting, prefs: Preferences) -> str | None:
+    if not (prefs.zone and prefs.radius_km and posting.comune):
+        return None
+    km = distance_km(posting.comune, prefs.zone)
+    return f"Troppo lontano: {km:.0f} km" if km is not None and km > prefs.radius_km else None
+
+
+class _Stats:
+    """Contatori locali: i commit intermedi fanno scadere l'oggetto SearchRun."""
+
+    def __init__(self) -> None:
+        self.collected = self.new = self.merged = self.excluded = self.scored = self.above_threshold = 0
+        self.errors: list[str] = []
+
+
+def _pipeline(session: Session, profile: Any, run: _Stats) -> None:
+    query = build_query(profile)
+    prefs = Preferences.model_validate(profile.preferences or {})
+    sheet = Sheet.model_validate(profile.sheet or {})
+    sources = session.exec(select(Source).where(Source.profile_id == profile.id,
+                                                col(Source.status).in_(RUNNABLE))).all()
+    new_jobs: list[Job] = []
+    with httpx.Client(timeout=30, follow_redirects=True, headers={"User-Agent": USER_AGENT}) as client:
+        for source in sources:
+            try:
+                get_adapter(source.kind)
+            except KeyError:
+                continue  # es. "manual": annunci aggiunti a mano, niente da raccogliere
+            raws = fetch_source(session, source, query, client)
+            if source.status == "errore":
+                run.errors.append(f"{source.name or source.kind}: {source.last_error}")
+            run.collected += len(raws)
+            new, merged = upsert_jobs(session, profile, raws, source_id=source.id)
+            run.merged += merged
+            for job in new:
+                if source.kind in LINK_CHECK_KINDS and job.url and link_dead(job.url):
+                    job.active = False
+                    session.add(job)
+            new_jobs += new
+    run.new = len(new_jobs)
+    to_score: list[Job] = []
+    for job in (j for j in new_jobs if j.active):
+        posting = JobPosting(**job.data)
+        reasons = hard_exclusions(posting, prefs, sheet) + [r for r in [_too_far(posting, prefs)] if r]
+        if reasons:
+            session.merge(JobMatch(job_id=job.id, profile_id=profile.id, excluded_reasons=reasons))
+            job.status = "pronto"
+            session.add(job)
+            run.excluded += 1
+        else:
+            to_score.append(job)
+    session.commit()
+    try:
+        matches = score_batch(session, profile, to_score) if to_score else []
+    except AllModelsFailed as exc:
+        run.errors.append(f"Valutazione AI non riuscita: {exc}")
+        return
+    run.scored = len(matches)
+    for match in matches:
+        if match.score >= SCORE_THRESHOLD and not match.excluded_reasons:
+            run.above_threshold += 1
+            job = session.get(Job, match.job_id)
+            try:
+                deep_analyze(session, profile, job)  # type: ignore[arg-type]
+            except AllModelsFailed as exc:
+                run.errors.append(f"Analisi approfondita non riuscita: {exc}")
+
+
+def run_search(session: Session, profile: Any) -> SearchRun:
+    """Una sola ricerca per profilo alla volta: se un'altra è in corso (meno di 30 minuti) la restituisce."""
+    with _locks_guard:
+        lock = _locks.setdefault(profile.id, threading.Lock())
+    if not lock.acquire(blocking=False):
+        return _running(session, profile.id) or SearchRun(profile_id=profile.id, status="in_corso")
+    try:
+        if running := _running(session, profile.id):
+            return running
+        run = SearchRun(profile_id=profile.id)
+        session.add(run)
+        session.commit()
+        stats = _Stats()
+        try:
+            _pipeline(session, profile, stats)
+            status = "completata"
+        except Exception as exc:  # noqa: BLE001 - il riepilogo deve sempre chiudersi
+            session.rollback()
+            stats.errors.append(f"Errore imprevisto: {type(exc).__name__}")
+            status = "errore"
+        for field in ("collected", "new", "merged", "excluded", "scored", "above_threshold", "errors"):
+            setattr(run, field, getattr(stats, field))
+        run.status, run.finished_at = status, datetime.now(UTC)
+        session.add(run)
+        session.commit()
+        session.refresh(run)
+        return run
+    finally:
+        lock.release()
+
+
+def last_run(session: Session, profile_id: uuid.UUID) -> SearchRun | None:
+    return session.exec(select(SearchRun).where(SearchRun.profile_id == profile_id)
+                        .order_by(col(SearchRun.started_at).desc())).first()
+
+
+def _pending_task(session: Session, kind: str, profile_id: uuid.UUID) -> tasks.Task | None:
+    pending = session.exec(select(tasks.Task).where(tasks.Task.kind == kind,
+                                                    col(tasks.Task.status).in_(("queued", "running")))).all()
+    return next((t for t in pending if t.payload.get("profile_id") == str(profile_id)), None)
+
+
+def submit_search(session: Session, profile_id: uuid.UUID) -> tasks.Task:
+    return _pending_task(session, "search.run", profile_id) or tasks.submit("search.run",
+                                                                           {"profile_id": str(profile_id)})
+
+
+def _last_discovery(session: Session, profile_id: uuid.UUID) -> datetime | None:
+    done = session.exec(select(tasks.Task).where(tasks.Task.kind == "discovery.run")).all()
+    times = [t.created_at for t in done if t.payload.get("profile_id") == str(profile_id)]
+    return max(times) if times else None
+
+
+def _aware(value: datetime) -> datetime:
+    return value if value.tzinfo else value.replace(tzinfo=UTC)
+
+
+def schedule_due() -> None:
+    """Chiamata dal worker: ricerca ogni 24 ore, scoperta fonti ogni 30 giorni, senza doppioni in coda."""
+    now = datetime.now(UTC)
+    with Session(engine) as session:
+        for profile in session.exec(select(Profile)).all():
+            last = last_run(session, profile.id)
+            if (last is None or _aware(last.started_at) <= now - SEARCH_EVERY) and not _pending_task(
+                    session, "search.run", profile.id):
+                tasks.submit("search.run", {"profile_id": str(profile.id)})
+            if tasks.is_registered("discovery.run") and not _pending_task(session, "discovery.run", profile.id):
+                found = _last_discovery(session, profile.id)
+                if found is None or _aware(found) <= now - DISCOVERY_EVERY:
+                    tasks.submit("discovery.run", {"profile_id": str(profile.id)})
+
+
+def run_search_task(payload: dict) -> dict:
+    with Session(engine) as session:
+        profile = session.get(Profile, uuid.UUID(payload["profile_id"]))
+        if profile is None:
+            return {"saltata": "profilo eliminato"}
+        run = run_search(session, profile)
+        return {"search_run_id": str(run.id), "status": run.status}
+
+
+tasks.register("search.run", run_search_task)
+tasks.register_periodic(schedule_due)
