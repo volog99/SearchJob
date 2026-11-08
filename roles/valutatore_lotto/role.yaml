@@ -1,0 +1,19 @@
+name: valutatore_lotto
+description: Valuta in un'unica chiamata fino a 10 annunci già strutturati (punteggio rapido, economico)
+requirements: {category: ragionamento, level: economico}
+output_schema:
+  type: object
+  required: [results]
+  properties:
+    results:
+      type: array
+      maxItems: 10
+      items:
+        type: object
+        required: [id, fit, pros, gaps, scam_flags]
+        properties:
+          id: {type: string}
+          fit: {type: integer, minimum: 0, maximum: 100}
+          pros: {type: array, maxItems: 3, items: {type: string}}
+          gaps: {type: array, maxItems: 3, items: {type: string}}
+          scam_flags: {type: array, items: {type: string}}

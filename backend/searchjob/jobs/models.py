@@ -72,3 +72,4 @@ class JobMatch(SQLModel, table=True):
     excluded_reasons: list[str] = Field(default_factory=list, sa_column=Column(JSON))
     status: str = Field(default="nuovo", max_length=12)  # nuovo | salvato | scartato
     discard_reason: str | None = None
+    deep: bool = False  # analisi approfondita già fatta: non si ripete
