@@ -76,10 +76,12 @@ def fetch_source(session: Session, source: Source, query: SearchQuery, client: h
 
 
 def _register_builtin() -> None:
+    from searchjob.jobs.sources.adzuna import AdzunaAdapter
     from searchjob.jobs.sources.email_alert import EmailAlertAdapter
+    from searchjob.jobs.sources.jooble import JoobleAdapter
     from searchjob.jobs.sources.jsonld import JsonLdAdapter
 
-    for adapter in (EmailAlertAdapter(), JsonLdAdapter()):
+    for adapter in (EmailAlertAdapter(), JsonLdAdapter(), AdzunaAdapter(), JoobleAdapter()):
         register_adapter(adapter)
 
 

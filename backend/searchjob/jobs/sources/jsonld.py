@@ -8,7 +8,6 @@ import urllib.robotparser
 import xml.etree.ElementTree as ET
 from collections.abc import Callable, Iterator
 from datetime import UTC, datetime
-from html import unescape
 from html.parser import HTMLParser
 from typing import Any
 from urllib.parse import urlsplit
@@ -17,7 +16,7 @@ import httpx
 
 from searchjob.jobs.manual import fetch_page
 from searchjob.jobs.models import Source
-from searchjob.jobs.sources.base import RawJob, SearchQuery
+from searchjob.jobs.sources.base import RawJob, SearchQuery, html_text
 
 MAX_LISTING_URLS = 200
 JOB_URL = re.compile(r"lavor|job|career|posizion|offert", re.I)
@@ -86,8 +85,7 @@ def _text(value: Any) -> str | None:
         value = value.get("name") or value.get("value")
     if isinstance(value, list):
         value = ", ".join(str(v) for v in value if v)
-    text = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", unescape(str(value)))).strip()
-    return re.sub(r"\s+([.,;:!?])", r"\1", text) or None
+    return html_text(str(value))
 
 
 def _location(value: Any) -> str | None:

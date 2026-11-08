@@ -107,6 +107,10 @@ class Vault:
             row = s.get(Secret, name)
         return decrypt(key, row.blob).decode() if row else None
 
+    def has_secret(self, name: str) -> bool:
+        with Session(self.engine) as s:
+            return s.get(Secret, name) is not None
+
     def delete_secret(self, name: str) -> None:
         with Session(self.engine) as s:
             s.exec(delete(Secret).where(Secret.name == name))  # type: ignore[call-overload,arg-type]

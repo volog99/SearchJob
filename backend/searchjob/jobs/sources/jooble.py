@@ -1,0 +1,42 @@
+# Adattato da JobRadar/jobradar/sources/aggregators.py (JoobleSource)
+"""API Jooble. Chiave nella cassaforte: `api:jooble`."""
+
+from datetime import UTC, datetime
+from typing import Any
+
+import httpx
+
+from searchjob.core.vault import vault
+from searchjob.jobs.models import Source
+from searchjob.jobs.sources.base import RawJob, SearchQuery, html_text, search_terms
+
+
+def _job(item: dict[str, Any], now: datetime) -> RawJob:
+    return RawJob(source_kind="jooble", fetched_at=now, external_id=f"jooble:{item.get('id')}",
+                  title=html_text(item.get("title")), company=item.get("company") or None,
+                  location=item.get("location") or None, url=item.get("link"),
+                  description=html_text(item.get("snippet")), salary_text=item.get("salary") or None,
+                  contract=item.get("type") or None, posted_at=item.get("updated"),
+                  raw={"board": item.get("source") or "jooble"})
+
+
+class JoobleAdapter:
+    kind = "jooble"
+
+    def fetch(self, source: Source, query: SearchQuery, *, client: httpx.Client) -> list[RawJob]:
+        key = vault.get_secret("api:jooble")
+        if not key:
+            raise ValueError("Jooble: inserisci la chiave API nelle impostazioni delle fonti")
+        now = datetime.now(UTC)
+        jobs: list[RawJob] = []
+        for term in search_terms(query):
+            body = {"keywords": term, "location": query.zone or "", "page": "1"}
+            if query.radius_km:
+                body["radius"] = str(query.radius_km)
+            try:
+                response = client.post(f"https://jooble.org/api/{key}", json=body, timeout=30)
+                response.raise_for_status()
+            except httpx.HTTPError as exc:
+                raise RuntimeError(f"Jooble non risponde ({type(exc).__name__})") from None
+            jobs.extend(_job(item, now) for item in response.json().get("jobs", []))
+        return jobs

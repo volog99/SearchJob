@@ -5,7 +5,8 @@ from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel
 from sqlmodel import Session
 
-from searchjob.api.deps import CurrentUser, SessionDep
+from searchjob.api.deps import AdminUser, CurrentUser, SessionDep
+from searchjob.core.vault import VaultLocked, vault
 from searchjob.jobs.models import Source
 from searchjob.jobs.sources import ensure_default_sources
 from searchjob.jobs.sources.base import SourceKind
@@ -65,3 +66,40 @@ def delete_source(source_id: uuid.UUID, session: SessionDep, user: CurrentUser) 
     session.delete(_owned_source(session, user, source_id))
     session.commit()
     return Message(message="Fonte eliminata")
+
+
+class SourceKeysIn(BaseModel):
+    """`None` lascia la chiave com'è, una stringa vuota la cancella."""
+    adzuna_app_id: str | None = None
+    adzuna_app_key: str | None = None
+    jooble_key: str | None = None
+
+
+def _keys_status() -> dict[str, bool]:
+    return {"adzuna": vault.has_secret("api:adzuna"), "jooble": vault.has_secret("api:jooble")}
+
+
+def _store(name: str, value: str | None) -> None:
+    if value is None:
+        return
+    if value:
+        vault.put_secret(name, value)
+    else:
+        vault.delete_secret(name)
+
+
+@router.get("/settings/sources/keys")
+def get_source_keys(_: CurrentUser) -> dict[str, bool]:
+    return _keys_status()
+
+
+@router.put("/settings/sources/keys")
+def put_source_keys(body: SourceKeysIn, _: AdminUser) -> dict[str, bool]:
+    try:
+        if body.adzuna_app_id is not None or body.adzuna_app_key is not None:
+            both = (body.adzuna_app_id or "").strip(), (body.adzuna_app_key or "").strip()
+            _store("api:adzuna", f"{both[0]}:{both[1]}" if all(both) else "")
+        _store("api:jooble", None if body.jooble_key is None else body.jooble_key.strip())
+    except VaultLocked:
+        raise HTTPException(409, "Sblocca la cassaforte per salvare le chiavi") from None
+    return _keys_status()
