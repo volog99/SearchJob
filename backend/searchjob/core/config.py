@@ -24,6 +24,7 @@ class Settings(BaseSettings):
     FASTAPI_ENV: Literal["development"] | None = None
 
     PROJECT_NAME: str = "SearchJob"
+    START_WORKER: bool = True
     DATABASE_URL: str = "sqlite:///../data/searchjob.db"
 
 

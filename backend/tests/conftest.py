@@ -2,6 +2,7 @@ import os
 from collections.abc import Generator
 
 os.environ["DATABASE_URL"] = "sqlite:///./.test-searchjob.db"
+os.environ["START_WORKER"] = "false"
 
 import pytest
 from fastapi.testclient import TestClient
