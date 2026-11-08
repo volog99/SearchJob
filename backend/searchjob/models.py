@@ -86,3 +86,4 @@ class NewPassword(SQLModel):
     new_password: str = Field(min_length=8, max_length=128)
 from searchjob.core.tasks import Task  # noqa: E402,F401
 from searchjob.core.vault import Secret, VaultMeta  # noqa: E402,F401  (registra le tabelle)
+from searchjob.profiles.models import Profile  # noqa: E402,F401
