@@ -11,7 +11,7 @@ import useAuth from "@/hooks/useAuth"
 const tabsConfig = [
   { value: "provider", title: "Provider AI", component: ProvidersSection },
   { value: "ruoli", title: "Ruoli AI", component: RolesSection },
-  { value: "email", title: "Email", component: MailSection },
+  { value: "mail", title: "Email candidature", component: MailSection },
   { value: "my-profile", title: "Account", component: UserInformation },
   { value: "password", title: "Password", component: ChangePassword },
   { value: "danger-zone", title: "Elimina account", component: DeleteAccount },
