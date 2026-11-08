@@ -1,0 +1,6 @@
+conceptType,conceptUri,skillType,reuseLevel,preferredLabel,altLabels,status
+KnowledgeSkillCompetence,http://data.europa.eu/esco/skill/finto-a,skill/competence,sector-specific,utilizzare carrelli elevatori,"guidare il muletto
+usare il carrello elevatore
+patentino muletto",released
+KnowledgeSkillCompetence,http://data.europa.eu/esco/skill/finto-b,knowledge,cross-sector,Microsoft Excel,"excel
+fogli di calcolo",released

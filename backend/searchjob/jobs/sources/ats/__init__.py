@@ -6,6 +6,7 @@ from collections.abc import Callable
 
 import httpx
 
+from searchjob.jobs.esco import synonyms
 from searchjob.jobs.models import Source
 from searchjob.jobs.sources.ats import (
     greenhouse,
@@ -39,6 +40,11 @@ def matches_roles(title: str | None, roles: list[str]) -> bool:
     return any(_stems(role) & title_stems for role in roles)
 
 
+def expand_roles(roles: list[str]) -> list[str]:
+    """Ruoli più i sinonimi ESCO (se l'indice è installato)."""
+    return list(dict.fromkeys([*roles, *(s for r in roles for s in synonyms(r))]))
+
+
 class AtsAdapter:
     kind = "ats"
 
@@ -53,4 +59,5 @@ class AtsAdapter:
             jobs = VENDORS[vendor](tenant, query, client)
         except (httpx.HTTPError, ValueError, KeyError) as exc:
             raise RuntimeError(f"{vendor}: lettura non riuscita ({type(exc).__name__})") from None
-        return [j for j in jobs if matches_roles(j.title, query.roles)]
+        roles = expand_roles(query.roles)
+        return [j for j in jobs if matches_roles(j.title, roles)]
