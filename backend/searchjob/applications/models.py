@@ -17,6 +17,9 @@ class MailAccount(SQLModel, table=True):
     smtp_port: int = 587
     security: str = Field(default="starttls", max_length=10)  # starttls | ssl | none
     username: str | None = Field(default=None, max_length=255)
+    imap_host: str | None = Field(default=None, max_length=255)  # vuoto: smtp.x → imap.x
+    imap_port: int = 993
+    alerts_folder: str = Field(default="Annunci", max_length=255)
 
 
 class Application(SQLModel, table=True):
