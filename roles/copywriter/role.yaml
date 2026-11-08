@@ -1,0 +1,8 @@
+name: copywriter
+description: Scrive lettere di presentazione brevi e vere, adattate all'annuncio
+requirements: {category: scrittura}
+output_schema:
+  type: object
+  required: [paragraphs]
+  properties:
+    paragraphs: {type: array, minItems: 2, maxItems: 6, items: {type: string, maxLength: 900}}
