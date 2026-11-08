@@ -29,3 +29,21 @@ def test_upload_requires_unlocked_vault(client: TestClient, normal_user_token_he
     vault.lock()
     r = client.post(f"{API}/profiles/{pid}/documents", headers=h, files=[("files", ("cv.pdf", b"%PDF", "application/pdf"))])
     assert r.status_code == 409
+
+
+def test_proposal_endpoints_ownership(client: TestClient, normal_user_token_headers: dict[str, str], db) -> None:  # type: ignore[no-untyped-def]
+    from searchjob.profiles.proposals import Proposal
+
+    h = normal_user_token_headers
+    pid = client.post(f"{API}/profiles/", json={"name": "Prop"}, headers=h).json()["id"]
+    import uuid as _uuid
+
+    prop = Proposal(profile_id=_uuid.UUID(pid), patch={"op": "add", "path": "skills", "value": {"name": "WMS"},
+                                                       "source": {"manual": False}})
+    db.add(prop)
+    db.commit()
+    listed = client.get(f"{API}/profiles/{pid}/proposals", headers=h).json()
+    assert [p["id"] for p in listed] == [str(prop.id)]
+    r = client.post(f"{API}/proposals/{prop.id}/accept", headers=h)
+    assert r.status_code == 200 and r.json()["sheet"]["skills"][0]["name"] == "WMS"
+    assert client.post(f"{API}/proposals/{prop.id}/accept", headers=h).status_code == 409

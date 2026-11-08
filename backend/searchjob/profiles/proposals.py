@@ -1,0 +1,112 @@
+# Ripristino delle date ispirato a Resume-Matcher/apps/backend/app/services/parser.py (restore_dates_from_markdown)
+"""Analisi dei documenti con l'AI e proposte di modifica alla scheda, da accettare o rifiutare."""
+
+import uuid
+from datetime import UTC, date, datetime
+from typing import Any
+
+from sqlalchemy import JSON, Column
+from sqlmodel import Field, Session, SQLModel
+
+from searchjob.ai.runner import AllModelsFailed, run_role
+from searchjob.core import tasks
+from searchjob.documents.identity import detect_identity
+from searchjob.documents.models import Document
+from searchjob.profiles.dates import parse_it_date
+from searchjob.profiles.models import Profile
+from searchjob.profiles.sheet import Patch, Sheet, Source, apply_patch, conflicts
+
+MAX_TEXT = 30000
+
+
+class Proposal(SQLModel, table=True):
+    id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
+    profile_id: uuid.UUID = Field(foreign_key="profile.id", index=True, ondelete="CASCADE")
+    document_id: uuid.UUID | None = Field(default=None, foreign_key="document.id", ondelete="CASCADE")
+    patch: dict[str, Any] = Field(sa_column=Column(JSON))
+    conflict: list[dict[str, Any]] | None = Field(default=None, sa_column=Column(JSON))
+    status: str = Field(default="in_attesa", max_length=12)
+    created_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
+
+
+def _normalize_dates(value: dict[str, Any]) -> dict[str, Any]:
+    out = dict(value)
+    for key in ("startDate", "endDate", "data", "scadenza", "date"):
+        if isinstance(out.get(key), str):
+            parsed = parse_it_date(out[key])
+            if parsed is not None:
+                iso = parsed.to_iso()
+                if iso is None:
+                    out.pop(key)
+                else:
+                    out[key] = iso
+    return out
+
+
+def _parse_expiry(value: str | None) -> date | None:
+    parsed = parse_it_date(value) if value else None
+    if parsed is None or parsed.year is None:
+        return None
+    return date(parsed.year, parsed.month or 12, 1 if parsed.month else 31)
+
+
+def analyze_document(session: Session, doc: Document) -> None:
+    identity = detect_identity(doc.text)
+    if identity:
+        doc.category, doc.doc_type, doc.status = "identita", identity, "analizzato"
+        return
+    profile = session.get(Profile, doc.profile_id)
+    assert profile is not None
+    try:
+        result = run_role("analista_documenti",
+                          {"nome_file": doc.original_name, "testo": (doc.text or "")[:MAX_TEXT]},
+                          profile_id=profile.id, session=session)
+    except AllModelsFailed as exc:
+        doc.status, doc.status_message = "da_verificare", f"Analisi AI non disponibile: {exc}"
+        return
+    doc.category, doc.doc_type = result.get("category"), result.get("doc_type")
+    doc.expiry, doc.extracted = _parse_expiry(result.get("expiry")), result
+    sheet = Sheet.model_validate(profile.sheet or {})
+    for raw in result.get("patches", []):
+        patch = Patch(op=raw["op"], path=raw["path"], value=_normalize_dates(raw["value"]),
+                      source=Source(document_id=doc.id))
+        found = [c.model_dump(mode="json") for c in conflicts(sheet, patch)]
+        session.add(Proposal(profile_id=profile.id, document_id=doc.id,
+                             patch=patch.model_dump(mode="json"), conflict=found or None))
+    doc.status, doc.status_message = "analizzato", None
+
+
+def run_analyze(payload: dict) -> dict:
+    from searchjob.core.db import engine
+
+    with Session(engine) as session:
+        doc = session.get(Document, uuid.UUID(payload["document_id"]))
+        if doc is None:
+            return {"skipped": True}
+        analyze_document(session, doc)
+        session.add(doc)
+        session.commit()
+        return {"status": doc.status}
+
+
+def accept_proposal(session: Session, proposal: Proposal) -> Profile:
+    profile = session.get(Profile, proposal.profile_id)
+    assert profile is not None
+    sheet = apply_patch(Sheet.model_validate(profile.sheet or {}), Patch.model_validate(proposal.patch))
+    profile.sheet = sheet.model_dump(mode="json", exclude_none=True)
+    proposal.status = "accettata"
+    session.add_all([profile, proposal])
+    session.commit()
+    session.refresh(profile)
+    if tasks.is_registered("profile.checks"):
+        tasks.submit("profile.checks", {"profile_id": str(profile.id)})
+    return profile
+
+
+def reject_proposal(session: Session, proposal: Proposal) -> None:
+    proposal.status = "rifiutata"
+    session.add(proposal)
+    session.commit()
+
+
+tasks.register("document.analyze", run_analyze)

@@ -1,0 +1,19 @@
+name: analista_documenti
+description: Riconosce il tipo di documento ed estrae i dati per la scheda personale
+requirements: {category: estrazione}
+output_schema:
+  type: object
+  required: [doc_type, category, patches]
+  properties:
+    doc_type: {type: string}
+    category: {type: string, enum: [lavoro, formazione, altro]}
+    expiry: {type: [string, "null"]}
+    patches:
+      type: array
+      items:
+        type: object
+        required: [op, path, value]
+        properties:
+          op: {type: string, enum: [add, update]}
+          path: {type: string, enum: [basics, work, education, skills, languages, certificates, patenti, attestati]}
+          value: {type: object}
