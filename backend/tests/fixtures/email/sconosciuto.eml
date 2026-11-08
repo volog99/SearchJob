@@ -1,0 +1,10 @@
+From: Agenzia Ignota <offerte@agenzia-ignota.example>
+To: utente.finto@example.com
+Subject: Offerta: autista patente C a Treviglio
+Date: Mon, 02 Nov 2026 11:00:00 +0100
+MIME-Version: 1.0
+Content-Type: text/html; charset="utf-8"
+
+<html><body><p>Ciao, abbiamo un'offerta per te.</p>
+<a href="https://agenzia-ignota.example/offerte/123">Scopri l'offerta</a>
+<a href="https://agenzia-ignota.example/altro">Altro</a></body></html>

@@ -1,0 +1,9 @@
+{"count": 2, "results": [
+ {"id": "4400001", "title": "<strong>Magazziniere</strong> turni", "company": {"display_name": "Logistica Finta Srl"},
+  "location": {"display_name": "Bergamo, Lombardia"}, "redirect_url": "https://www.adzuna.it/land/ad/4400001",
+  "description": "Carico e scarico merci&hellip;", "salary_min": 22000, "salary_max": 26000, "salary_is_predicted": "0",
+  "contract_time": "full_time", "contract_type": "permanent", "created": "2026-11-01T08:00:00Z"},
+ {"id": "4400002", "title": "Operaio", "company": {}, "location": {"display_name": "Brescia"},
+  "redirect_url": "https://www.adzuna.it/land/ad/4400002", "description": "",
+  "salary_min": 30000, "salary_max": 30000, "salary_is_predicted": "1", "created": "2026-11-02T08:00:00Z"}
+]}

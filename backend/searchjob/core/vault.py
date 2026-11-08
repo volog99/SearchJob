@@ -83,7 +83,8 @@ class Vault:
             ok = decrypt(key, meta.verifier) == _VERIFIER_PLAINTEXT
         except Exception:
             ok = False
-        self._key = key if ok else None
+        if ok:
+            self._key = key
         return ok
 
     def lock(self) -> None:
@@ -105,6 +106,10 @@ class Vault:
         with Session(self.engine) as s:
             row = s.get(Secret, name)
         return decrypt(key, row.blob).decode() if row else None
+
+    def has_secret(self, name: str) -> bool:
+        with Session(self.engine) as s:
+            return s.get(Secret, name) is not None
 
     def delete_secret(self, name: str) -> None:
         with Session(self.engine) as s:

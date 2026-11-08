@@ -33,15 +33,22 @@ def parse_salary_it(text: str | None) -> tuple[float | None, float | None, str |
 
 
 # Ispirato a ai-job-search/tools/robots_check.py e fetch_page.py
-def fetch_page(url: str, client: httpx.Client | None = None) -> str:
+def fetch_page(url: str, client: httpx.Client | None = None,
+               robots_cache: dict[str, urllib.robotparser.RobotFileParser] | None = None) -> str:
+    """Legge una pagina se robots.txt lo consente. `robots_cache` evita di rileggere robots.txt
+    per ogni pagina dello stesso dominio durante una ricerca."""
     client = client or httpx.Client(timeout=20, follow_redirects=True, headers={"User-Agent": USER_AGENT})
     parts = urlsplit(url)
-    robots = urllib.robotparser.RobotFileParser()
-    try:
-        r = client.get(f"{parts.scheme}://{parts.netloc}/robots.txt")
-        robots.parse(r.text.splitlines() if r.status_code == 200 else [])
-    except httpx.HTTPError:
-        robots.parse([])
+    robots = (robots_cache or {}).get(parts.netloc)
+    if robots is None:
+        robots = urllib.robotparser.RobotFileParser()
+        try:
+            r = client.get(f"{parts.scheme}://{parts.netloc}/robots.txt")
+            robots.parse(r.text.splitlines() if r.status_code == 200 else [])
+        except httpx.HTTPError:
+            robots.parse([])
+        if robots_cache is not None:
+            robots_cache[parts.netloc] = robots
     if not robots.can_fetch(USER_AGENT, url):
         raise PermissionError("Il sito non consente la lettura automatica di questa pagina: incolla il testo dell'annuncio")
     response = client.get(url)

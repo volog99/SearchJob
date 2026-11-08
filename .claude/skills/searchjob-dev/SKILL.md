@@ -33,12 +33,16 @@ description: Use when starting, implementing or finishing any development task i
 - [ ] Test con il provider finto: niente token consumati.
 
 ## Checklist: nuova fonte annunci
-- [ ] Adattatore in `backend/searchjob/jobs/sources/<nome>.py` che implementa l'interfaccia comune
-      (`fetch(query) -> list[RawJob]`).
-- [ ] Rispetto di robots.txt e dei termini d'uso (annotato nel docstring); ritmo moderato.
-- [ ] Normalizzazione sullo schema annuncio standard (spec, sezione 7.3).
-- [ ] Test con fixture HTML/JSON salvate e una prova reale documentata nella PR.
-- [ ] Un errore della fonte la marca "in errore" e non blocca la ricerca.
+- [ ] Adattatore `class XAdapter: kind = "x"` in `backend/searchjob/jobs/sources/<nome>.py` con
+      `fetch(source, query, *, client) -> list[RawJob]`; aggiungi `"x"` a `SourceKind` (`sources/base.py`)
+      e registralo in `_register_builtin()` (`sources/__init__.py`).
+- [ ] Riusa `html_text`, `search_terms` (`sources/base.py`) e per le pagine web `limiter.wait(url)` +
+      `fetch_page(url, client, robots_cache)` (robots.txt e 1 richiesta ogni 2 s per dominio).
+- [ ] `external_id = "<portale>:<id>"`; niente corpo email o dati personali in `raw`; nessun dato stimato
+      (es. stipendio "predicted") preso come vero.
+- [ ] Errori: solleva un messaggio in italiano senza segreti; `fetch_source` marca la fonte "errore".
+- [ ] Test con fixture in `tests/fixtures/` e `respx` (o `httpx.MockTransport`) per le API: niente rete.
+- [ ] Credenziali solo dalla cassaforte; account e fonti sempre del proprietario del profilo.
 
 ## Checklist: nuovo provider AI
 - [ ] Adattatore in `backend/searchjob/ai/providers/` che implementa
@@ -51,6 +55,10 @@ description: Use when starting, implementing or finishing any development task i
 - Dopo ogni modifica esegui `scripts/quick.sh`; mai la suite E2E completa a metà task.
 - Prima di patchare un file già formattato, rileggi solo le righe da cambiare (dopo ruff/biome).
 - Il comando di verifica del registro va senza pipe, perché il codice di uscita deve essere quello vero.
+- Migrazioni: `DATABASE_URL=sqlite:///<tmp> uv run alembic upgrade head` poi
+  `revision --autogenerate --rev-id 00NN`; dai un nome alle FK, `server_default` alle colonne NOT NULL
+  nuove, prova up→down→up e `alembic check`.
+- `scripts/check.sh` avvia da solo il backend su :8000 se serve (niente avvio manuale).
 
 ## Chiusura task
 1. Test del modulo toccato verdi; poi la suite completa con `scripts/check.sh`. Le GitHub Actions

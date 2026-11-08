@@ -10,7 +10,7 @@ from searchjob.ai.models import AiSettings, ProviderConnection, RoleSetting
 from searchjob.ai.providers.base import ProviderError
 from searchjob.ai.recommend import Recommendation, recommend
 from searchjob.ai.roles import list_roles, load_role
-from searchjob.api.deps import CurrentUser, SessionDep
+from searchjob.api.deps import AdminUser, CurrentUser, SessionDep
 from searchjob.core.vault import VaultLocked, vault
 from searchjob.models import Message
 
@@ -58,7 +58,7 @@ def list_connections(session: SessionDep, _: CurrentUser) -> list[ProviderConnec
 
 
 @router.post("/connections", response_model=ProviderConnection)
-def create_connection(body: ConnectionIn, session: SessionDep, _: CurrentUser) -> ProviderConnection:
+def create_connection(body: ConnectionIn, session: SessionDep, _: AdminUser) -> ProviderConnection:
     conn = ProviderConnection(**body.model_dump(exclude={"api_key"}))
     if body.api_key:
         conn.secret_name = f"api:{conn.id}"
@@ -73,7 +73,7 @@ def create_connection(body: ConnectionIn, session: SessionDep, _: CurrentUser) -
 
 
 @router.delete("/connections/{conn_id}", response_model=Message)
-def delete_connection(conn_id: uuid.UUID, session: SessionDep, _: CurrentUser) -> Message:
+def delete_connection(conn_id: uuid.UUID, session: SessionDep, _: AdminUser) -> Message:
     conn = session.get(ProviderConnection, conn_id)
     if conn is None:
         raise HTTPException(404, "Collegamento non trovato")
@@ -85,7 +85,7 @@ def delete_connection(conn_id: uuid.UUID, session: SessionDep, _: CurrentUser) -
 
 
 @router.post("/connections/{conn_id}/verify", response_model=VerifyOut)
-def verify_connection(conn_id: uuid.UUID, session: SessionDep, _: CurrentUser) -> VerifyOut:
+def verify_connection(conn_id: uuid.UUID, session: SessionDep, _: AdminUser) -> VerifyOut:
     conn = session.get(ProviderConnection, conn_id)
     if conn is None:
         raise HTTPException(404, "Collegamento non trovato")
@@ -102,7 +102,7 @@ def get_level(session: SessionDep, _: CurrentUser) -> AiSettings:
 
 
 @router.put("/level", response_model=AiSettings)
-def set_level(body: LevelIn, session: SessionDep, _: CurrentUser) -> AiSettings:
+def set_level(body: LevelIn, session: SessionDep, _: AdminUser) -> AiSettings:
     row = session.get(AiSettings, 1) or AiSettings()
     row.level = body.level
     session.add(row)
@@ -127,7 +127,7 @@ def list_role_settings(session: SessionDep, _: CurrentUser) -> list[RoleOut]:
 
 
 @router.put("/roles/{role}", response_model=RoleSetting)
-def set_role(role: str, body: RoleSettingIn, session: SessionDep, _: CurrentUser) -> RoleSetting:
+def set_role(role: str, body: RoleSettingIn, session: SessionDep, _: AdminUser) -> RoleSetting:
     row = session.get(RoleSetting, role) or RoleSetting(role=role)
     row.mode, row.connection_id, row.model = body.mode, body.connection_id, body.model
     session.add(row)

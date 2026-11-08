@@ -29,6 +29,19 @@ class JobPosting(BaseModel):
     expires_at: str | None = None
 
 
+class Source(SQLModel, table=True):
+    """Fonte di annunci di un profilo. `config`: url/tenant, folder IMAP, secret_name per le API."""
+    id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
+    profile_id: uuid.UUID = Field(foreign_key="profile.id", index=True, ondelete="CASCADE")
+    kind: str = Field(max_length=30)
+    name: str = Field(default="", max_length=200)
+    config: dict[str, Any] = Field(default_factory=dict, sa_column=Column(JSON))
+    status: str = Field(default="attiva", max_length=12)  # attiva | disattiva | proposta | errore
+    last_error: str | None = None
+    last_run_at: datetime | None = None
+    created_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
+
+
 class Job(SQLModel, table=True):
     id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
     profile_id: uuid.UUID = Field(foreign_key="profile.id", index=True, ondelete="CASCADE")
@@ -39,6 +52,11 @@ class Job(SQLModel, table=True):
     status: str = Field(default="in_analisi", max_length=20)  # in_analisi | pronto | errore
     error: str | None = None
     created_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
+    source_id: uuid.UUID | None = Field(default=None, foreign_key="source.id", ondelete="SET NULL")
+    canonical_key: str | None = Field(default=None, index=True, max_length=300)
+    fingerprint: int | None = None  # SimHash a 64 bit con segno (SQLite)
+    posted_at: datetime | None = None
+    active: bool = True
 
 
 class JobMatch(SQLModel, table=True):

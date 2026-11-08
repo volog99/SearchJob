@@ -1,0 +1,181 @@
+# Ispirato a ai-job-search/tools/fetch_page.py (estrazione JobPosting) e alla scansione delle sitemap
+"""Pagine con dati strutturati schema.org JobPosting: aziende, agenzie, CPI. Nessuna AI, nessuna dipendenza."""
+
+import json
+import re
+import time
+import urllib.robotparser
+import xml.etree.ElementTree as ET
+from collections.abc import Callable, Iterator
+from datetime import UTC, datetime
+from html.parser import HTMLParser
+from typing import Any
+from urllib.parse import urlsplit
+
+import httpx
+
+from searchjob.jobs.manual import fetch_page
+from searchjob.jobs.models import Source
+from searchjob.jobs.sources.base import RawJob, SearchQuery, html_text
+
+MAX_LISTING_URLS = 200
+JOB_URL = re.compile(r"lavor|job|career|posizion|offert", re.I)
+_UNITS = {"YEAR": "ral", "MONTH": "mese", "WEEK": "settimana", "DAY": "giorno", "HOUR": "ora"}
+
+
+class DomainRateLimiter:
+    """Al massimo una richiesta ogni `interval` secondi per dominio."""
+
+    def __init__(self, interval: float = 2.0, clock: Callable[[], float] = time.monotonic,
+                 sleep: Callable[[float], None] = time.sleep) -> None:
+        self.interval, self.clock, self.sleep = interval, clock, sleep
+        self._last: dict[str, float] = {}
+
+    def wait(self, url: str) -> None:
+        host = urlsplit(url).netloc
+        if (last := self._last.get(host)) is not None:
+            delay = last + self.interval - self.clock()
+            if delay > 0:
+                self.sleep(delay)
+        self._last[host] = self.clock()
+
+
+limiter = DomainRateLimiter()
+
+
+class _LdScripts(HTMLParser):
+    def __init__(self) -> None:
+        super().__init__()
+        self.blocks: list[str] = []
+        self._in = False
+
+    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        self._in = tag == "script" and (dict(attrs).get("type") or "").lower() == "application/ld+json"
+        if self._in:
+            self.blocks.append("")
+
+    def handle_endtag(self, tag: str) -> None:
+        if tag == "script":
+            self._in = False
+
+    def handle_data(self, data: str) -> None:
+        if self._in:
+            self.blocks[-1] += data
+
+
+def _nodes(data: Any) -> Iterator[dict[str, Any]]:
+    if isinstance(data, list):
+        for item in data:
+            yield from _nodes(item)
+    elif isinstance(data, dict):
+        yield data
+        if "@graph" in data:
+            yield from _nodes(data["@graph"])
+
+
+def _is_job(node: dict[str, Any]) -> bool:
+    kind = node.get("@type")
+    return "JobPosting" in (kind if isinstance(kind, list) else [kind])
+
+
+def _text(value: Any) -> str | None:
+    if value is None:
+        return None
+    if isinstance(value, dict):
+        value = value.get("name") or value.get("value")
+    if isinstance(value, list):
+        value = ", ".join(str(v) for v in value if v)
+    return html_text(str(value))
+
+
+def _location(value: Any) -> str | None:
+    places = value if isinstance(value, list) else [value]
+    for place in places:
+        address = place.get("address") if isinstance(place, dict) else None
+        if isinstance(address, dict):
+            parts = [address.get("addressLocality"), address.get("addressRegion")]
+            return ", ".join(p for p in parts if p) or None
+        if isinstance(address, str):
+            return address
+    return None
+
+
+def _salary(value: Any) -> tuple[float | None, float | None, str | None]:
+    if not isinstance(value, dict):
+        return None, None, None
+    inner = value.get("value", value)
+    if not isinstance(inner, dict):
+        inner = {"value": inner}
+    try:
+        low = inner.get("minValue", inner.get("value"))
+        high = inner.get("maxValue", inner.get("value"))
+        low, high = (float(low) if low is not None else None), (float(high) if high is not None else None)
+    except (TypeError, ValueError):
+        return None, None, None
+    return low, high, _UNITS.get(str(inner.get("unitText") or value.get("unitText") or "").upper())
+
+
+def _posting(node: dict[str, Any], url: str) -> RawJob:
+    low, high, unit = _salary(node.get("baseSalary"))
+    ident = node.get("identifier")
+    return RawJob(source_kind="jsonld", fetched_at=datetime.now(UTC), title=_text(node.get("title")),
+                  company=_text(node.get("hiringOrganization")), location=_location(node.get("jobLocation")),
+                  description=_text(node.get("description")), contract=_text(node.get("employmentType")),
+                  salary_min=low, salary_max=high, salary_unit=unit, url=node.get("url") or url,
+                  posted_at=_text(node.get("datePosted")), expires_at=_text(node.get("validThrough")),
+                  external_id=_text(ident), raw={"page": url})
+
+
+def extract_jobpostings(html: str, url: str) -> list[RawJob]:
+    parser = _LdScripts()
+    parser.feed(html or "")
+    jobs: list[RawJob] = []
+    for block in parser.blocks:
+        try:
+            data = json.loads(block)
+        except json.JSONDecodeError:
+            continue
+        jobs.extend(_posting(n, url) for n in _nodes(data) if _is_job(n))
+    return jobs
+
+
+def _sitemap_locs(url: str, client: httpx.Client, depth: int = 0) -> list[str]:
+    limiter.wait(url)
+    try:
+        r = client.get(url)
+        if r.status_code != 200:
+            return []
+        root = ET.fromstring(r.content)
+    except (httpx.HTTPError, ET.ParseError):
+        return []
+    locs = [el.text.strip() for el in root.iter() if el.tag.endswith("loc") and el.text]
+    if root.tag.endswith("sitemapindex") and depth < 2:
+        return [u for sub in locs[:20] for u in _sitemap_locs(sub, client, depth + 1)]
+    return locs
+
+
+def listing_urls(base_url: str, client: httpx.Client) -> list[str]:
+    parts = urlsplit(base_url)
+    locs = _sitemap_locs(f"{parts.scheme}://{parts.netloc}/sitemap.xml", client)
+    return [u for u in locs if JOB_URL.search(urlsplit(u).path)][:MAX_LISTING_URLS]
+
+
+class JsonLdAdapter:
+    kind = "jsonld"
+
+    def fetch(self, source: Source, query: SearchQuery, *, client: httpx.Client) -> list[RawJob]:
+        url = source.config.get("url")
+        if not url:
+            raise ValueError("Indica l'indirizzo della pagina degli annunci")
+        robots: dict[str, urllib.robotparser.RobotFileParser] = {}
+        jobs: list[RawJob] = []
+        for page in listing_urls(url, client) or [url]:
+            limiter.wait(page)
+            try:
+                jobs.extend(extract_jobpostings(fetch_page(page, client, robots), page))
+            except PermissionError:
+                if page == url:
+                    raise
+            except httpx.HTTPError:
+                continue  # una pagina rotta non ferma le altre
+        return jobs

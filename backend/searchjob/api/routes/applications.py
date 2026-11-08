@@ -79,6 +79,9 @@ class MailIn(BaseModel):
     security: Literal["starttls", "ssl", "none"] = "starttls"
     username: str | None = None
     password: str
+    imap_host: str | None = None
+    imap_port: int = 993
+    alerts_folder: str = "Annunci"
 
 
 @router.get("/settings/mail", response_model=list[MailAccount])
