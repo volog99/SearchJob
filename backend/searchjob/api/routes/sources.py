@@ -73,10 +73,11 @@ class SourceKeysIn(BaseModel):
     adzuna_app_id: str | None = None
     adzuna_app_key: str | None = None
     jooble_key: str | None = None
+    tavily_key: str | None = None
 
 
 def _keys_status() -> dict[str, bool]:
-    return {"adzuna": vault.has_secret("api:adzuna"), "jooble": vault.has_secret("api:jooble")}
+    return {name: vault.has_secret(f"api:{name}") for name in ("adzuna", "jooble", "tavily")}
 
 
 def _store(name: str, value: str | None) -> None:
@@ -99,7 +100,8 @@ def put_source_keys(body: SourceKeysIn, _: AdminUser) -> dict[str, bool]:
         if body.adzuna_app_id is not None or body.adzuna_app_key is not None:
             both = (body.adzuna_app_id or "").strip(), (body.adzuna_app_key or "").strip()
             _store("api:adzuna", f"{both[0]}:{both[1]}" if all(both) else "")
-        _store("api:jooble", None if body.jooble_key is None else body.jooble_key.strip())
+        for name, value in (("jooble", body.jooble_key), ("tavily", body.tavily_key)):
+            _store(f"api:{name}", None if value is None else value.strip())
     except VaultLocked:
         raise HTTPException(409, "Sblocca la cassaforte per salvare le chiavi") from None
     return _keys_status()
