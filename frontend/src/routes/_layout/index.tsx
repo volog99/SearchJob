@@ -1,29 +1,80 @@
+import { useMutation, useQueryClient } from "@tanstack/react-query"
 import { createFileRoute } from "@tanstack/react-router"
+import { useState } from "react"
 
-import useAuth from "@/hooks/useAuth"
+import { ProfilesService } from "@/client"
+import Archive from "@/components/Profile/Archive"
+import DropZone from "@/components/Profile/DropZone"
+import ProfileSheet from "@/components/Profile/ProfileSheet"
+import Proposals from "@/components/Profile/Proposals"
+import { Button } from "@/components/ui/button"
+import { Input } from "@/components/ui/input"
+import useActiveProfile, { setActiveProfile } from "@/hooks/useActiveProfile"
 
 export const Route = createFileRoute("/_layout/")({
   component: Profilo,
-  head: () => ({
-    meta: [
-      {
-        title: "Profilo - SearchJob",
-      },
-    ],
-  }),
+  head: () => ({ meta: [{ title: "Profilo - SearchJob" }] }),
 })
 
-function Profilo() {
-  const { user: currentUser } = useAuth()
-
+function NewProfile() {
+  const [name, setName] = useState("")
+  const queryClient = useQueryClient()
+  const create = useMutation({
+    mutationFn: () =>
+      ProfilesService.createProfile({ body: { name: name.trim() } }),
+    onSuccess: (res) => {
+      if (res.data.id) setActiveProfile(res.data.id)
+      queryClient.invalidateQueries({ queryKey: ["profiles"] })
+    },
+  })
   return (
-    <div>
-      <h1 className="text-2xl truncate max-w-sm">
-        Ciao, {currentUser?.full_name || currentUser?.email}
-      </h1>
+    <form
+      className="mx-auto flex max-w-md flex-col gap-3 py-10"
+      onSubmit={(e) => {
+        e.preventDefault()
+        if (name.trim()) create.mutate()
+      }}
+    >
+      <h1 className="text-2xl font-bold">Crea il tuo profilo</h1>
       <p className="text-muted-foreground">
-        Qui troverai il tuo profilo, i documenti e i CV.
+        Basta un nome: il resto lo ricaviamo dai documenti che caricherai.
       </p>
+      <Input
+        aria-label="Nome del profilo"
+        placeholder="Es. Marco"
+        value={name}
+        onChange={(e) => setName(e.target.value)}
+      />
+      <Button type="submit" disabled={!name.trim() || create.isPending}>
+        Crea profilo
+      </Button>
+    </form>
+  )
+}
+
+function Profilo() {
+  const { active, isLoading } = useActiveProfile()
+  if (isLoading) return null
+  if (!active) return <NewProfile />
+  const id = active.id ?? ""
+  return (
+    <div className="flex flex-col gap-6">
+      <div>
+        <h1 className="text-2xl font-bold">{active.name}</h1>
+        <p className="text-muted-foreground">
+          Documenti, scheda personale e CV
+        </p>
+      </div>
+      <DropZone profileId={id} />
+      <Proposals profileId={id} />
+      <div className="grid gap-6 lg:grid-cols-5">
+        <div className="lg:col-span-3">
+          <ProfileSheet profile={active} />
+        </div>
+        <div className="lg:col-span-2">
+          <Archive profileId={id} />
+        </div>
+      </div>
     </div>
   )
 }

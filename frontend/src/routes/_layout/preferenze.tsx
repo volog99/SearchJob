@@ -1,0 +1,336 @@
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import { createFileRoute, Link } from "@tanstack/react-router"
+import { useEffect, useState } from "react"
+
+import { type Preferences, ProfileDataService } from "@/client"
+import { Button } from "@/components/ui/button"
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { Input } from "@/components/ui/input"
+import { Label } from "@/components/ui/label"
+import useActiveProfile from "@/hooks/useActiveProfile"
+import useCustomToast from "@/hooks/useCustomToast"
+import { handleError } from "@/utils"
+
+export const Route = createFileRoute("/_layout/preferenze")({
+  component: PreferenzePage,
+  head: () => ({ meta: [{ title: "Preferenze di ricerca - SearchJob" }] }),
+})
+
+const CONTRACTS = [
+  "Tempo indeterminato",
+  "Tempo determinato",
+  "Somministrazione",
+  "Apprendistato",
+  "Stagionale",
+  "Partita IVA",
+]
+const SCHEDULES = ["Tempo pieno", "Part-time", "Turni", "Notturno", "Weekend"]
+type ListKey =
+  | "roles_wanted"
+  | "roles_excluded"
+  | "sectors_wanted"
+  | "sectors_excluded"
+  | "companies_excluded"
+
+const toList = (s: string) =>
+  s
+    .split(",")
+    .map((x) => x.trim())
+    .filter(Boolean)
+
+function ListField({
+  id,
+  label,
+  hint,
+  value,
+  onChange,
+}: {
+  id: string
+  label: string
+  hint?: string
+  value: string[]
+  onChange: (v: string[]) => void
+}) {
+  const [text, setText] = useState(value.join(", "))
+  useEffect(() => setText(value.join(", ")), [value])
+  return (
+    <div className="flex flex-col gap-1">
+      <Label htmlFor={id}>{label}</Label>
+      <Input
+        id={id}
+        value={text}
+        placeholder="separati da virgola"
+        onChange={(e) => setText(e.target.value)}
+        onBlur={() => onChange(toList(text))}
+      />
+      {hint && <span className="text-xs text-muted-foreground">{hint}</span>}
+    </div>
+  )
+}
+
+function Checks({
+  legend,
+  options,
+  value,
+  onChange,
+}: {
+  legend: string
+  options: string[]
+  value: string[]
+  onChange: (v: string[]) => void
+}) {
+  return (
+    <fieldset className="flex flex-wrap gap-2">
+      <legend className="mb-1 text-sm font-medium">{legend}</legend>
+      {options.map((o) => (
+        <label
+          key={o}
+          className="flex min-h-10 cursor-pointer items-center gap-2 rounded-md border px-3 text-sm"
+        >
+          <input
+            type="checkbox"
+            checked={value.includes(o)}
+            onChange={(e) =>
+              onChange(
+                e.target.checked ? [...value, o] : value.filter((x) => x !== o),
+              )
+            }
+          />
+          {o}
+        </label>
+      ))}
+    </fieldset>
+  )
+}
+
+function PreferenzePage() {
+  const { active } = useActiveProfile()
+  const id = active?.id ?? ""
+  const queryClient = useQueryClient()
+  const { showSuccessToast, showErrorToast } = useCustomToast()
+  const { data } = useQuery({
+    queryKey: ["profile", id, "preferences"],
+    queryFn: () =>
+      ProfileDataService.dataGetPreferences({ path: { profile_id: id } }).then(
+        (r) => r.data,
+      ),
+    enabled: Boolean(id),
+  })
+  const [prefs, setPrefs] = useState<Preferences>({})
+  useEffect(() => setPrefs(data ?? {}), [data])
+  const set = (patch: Partial<Preferences>) => setPrefs({ ...prefs, ...patch })
+  const list = (k: ListKey) => (prefs[k] as string[] | undefined) ?? []
+  const num = (v: string) => (v === "" ? null : Number(v))
+  const save = useMutation({
+    mutationFn: (body: Preferences) =>
+      ProfileDataService.dataPutPreferences({ path: { profile_id: id }, body }),
+    onSuccess: () => showSuccessToast("Preferenze salvate"),
+    onError: handleError.bind(showErrorToast),
+    onSettled: () =>
+      queryClient.invalidateQueries({
+        queryKey: ["profile", id, "preferences"],
+      }),
+  })
+  if (!active) return <p>Crea prima un profilo.</p>
+  return (
+    <div className="mx-auto flex max-w-4xl flex-col gap-5">
+      <Link to="/" className="text-sm text-primary">
+        ← Torna al profilo
+      </Link>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-bold">Preferenze di ricerca</h1>
+          <p className="text-muted-foreground">
+            Tutto è facoltativo. Un campo vuoto significa «nessun limite».
+          </p>
+        </div>
+        <div className="flex gap-2">
+          <Button
+            variant="outline"
+            onClick={() => {
+              setPrefs({})
+              save.mutate({})
+            }}
+          >
+            Azzera tutto
+          </Button>
+          <Button onClick={() => save.mutate(prefs)} disabled={save.isPending}>
+            Salva
+          </Button>
+        </div>
+      </div>
+      <p className="rounded-lg bg-primary/5 p-3 text-sm">
+        Nessuna preferenza? Va benissimo: la ricerca usa i ruoli dedotti dal
+        profilo. Le esclusioni scartano sempre l'annuncio; tutto il resto alza o
+        abbassa solo il punteggio.
+      </p>
+      <Card>
+        <CardHeader>
+          <CardTitle>Ruoli</CardTitle>
+        </CardHeader>
+        <CardContent className="grid gap-4 sm:grid-cols-2">
+          <ListField
+            id="rw"
+            label="Ruoli che mi interessano"
+            value={list("roles_wanted")}
+            onChange={(v) => set({ roles_wanted: v })}
+          />
+          <ListField
+            id="rx"
+            label="Ruoli che NON mi interessano"
+            hint="Gli annunci per questi ruoli non verranno mai proposti."
+            value={list("roles_excluded")}
+            onChange={(v) => set({ roles_excluded: v })}
+          />
+        </CardContent>
+      </Card>
+      <Card>
+        <CardHeader>
+          <CardTitle>Stipendio e luogo</CardTitle>
+        </CardHeader>
+        <CardContent className="grid gap-4 sm:grid-cols-2">
+          <div className="flex gap-2">
+            <div className="flex flex-col gap-1">
+              <Label htmlFor="smin">Minimo €</Label>
+              <Input
+                id="smin"
+                inputMode="numeric"
+                value={prefs.salary_min ?? ""}
+                onChange={(e) => set({ salary_min: num(e.target.value) })}
+              />
+            </div>
+            <div className="flex flex-col gap-1">
+              <Label htmlFor="smax">Massimo €</Label>
+              <Input
+                id="smax"
+                inputMode="numeric"
+                value={prefs.salary_max ?? ""}
+                onChange={(e) => set({ salary_max: num(e.target.value) })}
+              />
+            </div>
+            <div className="flex flex-col gap-1">
+              <Label htmlFor="sunit">Unità</Label>
+              <select
+                id="sunit"
+                className="h-9 rounded-md border bg-background px-2"
+                value={prefs.salary_unit ?? "netto_mese"}
+                onChange={(e) =>
+                  set({
+                    salary_unit: e.target.value as Preferences["salary_unit"],
+                  })
+                }
+              >
+                <option value="netto_mese">netti / mese</option>
+                <option value="ral">lordi / anno (RAL)</option>
+              </select>
+            </div>
+          </div>
+          <label className="flex items-center gap-2 text-sm">
+            <input
+              type="checkbox"
+              checked={prefs.include_no_salary ?? true}
+              onChange={(e) => set({ include_no_salary: e.target.checked })}
+            />
+            Mostra anche annunci senza stipendio indicato
+          </label>
+          <div className="flex flex-col gap-1">
+            <Label htmlFor="zona">Zona (comune)</Label>
+            <Input
+              id="zona"
+              value={prefs.zone ?? ""}
+              onChange={(e) => set({ zone: e.target.value || null })}
+            />
+          </div>
+          <div className="flex flex-col gap-1">
+            <Label htmlFor="raggio">Raggio</Label>
+            <select
+              id="raggio"
+              className="h-9 rounded-md border bg-background px-2"
+              value={prefs.radius_km ?? ""}
+              onChange={(e) => set({ radius_km: num(e.target.value) })}
+            >
+              <option value="">Ovunque</option>
+              <option value="10">+ 10 km</option>
+              <option value="30">+ 30 km</option>
+              <option value="50">+ 50 km</option>
+            </select>
+          </div>
+        </CardContent>
+      </Card>
+      <Card>
+        <CardHeader>
+          <CardTitle>Contratto e orario</CardTitle>
+        </CardHeader>
+        <CardContent className="flex flex-col gap-4">
+          <p className="text-xs text-muted-foreground">
+            Nessuna casella selezionata = vanno bene tutti.
+          </p>
+          <Checks
+            legend="Contratto"
+            options={CONTRACTS}
+            value={prefs.contracts ?? []}
+            onChange={(v) => set({ contracts: v })}
+          />
+          <Checks
+            legend="Orario"
+            options={SCHEDULES}
+            value={prefs.schedules ?? []}
+            onChange={(v) => set({ schedules: v })}
+          />
+        </CardContent>
+      </Card>
+      <details className="rounded-xl border p-4">
+        <summary className="cursor-pointer font-semibold">Altri filtri</summary>
+        <div className="mt-4 grid gap-4 sm:grid-cols-2">
+          <ListField
+            id="sw"
+            label="Settori preferiti"
+            value={list("sectors_wanted")}
+            onChange={(v) => set({ sectors_wanted: v })}
+          />
+          <ListField
+            id="sx"
+            label="Settori esclusi"
+            value={list("sectors_excluded")}
+            onChange={(v) => set({ sectors_excluded: v })}
+          />
+          <ListField
+            id="cx"
+            label="Aziende escluse"
+            value={list("companies_excluded")}
+            onChange={(v) => set({ companies_excluded: v })}
+          />
+          <div className="flex flex-col gap-1">
+            <Label htmlFor="pub">Pubblicati negli ultimi giorni</Label>
+            <Input
+              id="pub"
+              inputMode="numeric"
+              value={prefs.published_within_days ?? ""}
+              onChange={(e) =>
+                set({ published_within_days: num(e.target.value) })
+              }
+            />
+          </div>
+          <label className="flex items-center gap-2 text-sm">
+            <input
+              type="checkbox"
+              checked={prefs.exclude_missing_requirements ?? false}
+              onChange={(e) =>
+                set({ exclude_missing_requirements: e.target.checked })
+              }
+            />
+            Escludi annunci che richiedono patenti o titoli che non ho
+          </label>
+          <label className="flex items-center gap-2 text-sm">
+            <input
+              type="checkbox"
+              checked={prefs.protected_categories ?? false}
+              onChange={(e) => set({ protected_categories: e.target.checked })}
+            />
+            Mostra anche annunci riservati (L. 68/99)
+          </label>
+        </div>
+      </details>
+    </div>
+  )
+}

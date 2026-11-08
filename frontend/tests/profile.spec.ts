@@ -1,0 +1,63 @@
+import { expect, type Page, test } from "@playwright/test"
+
+async function newProfile(page: Page, name: string) {
+  await page.goto("/")
+  const create = page.getByRole("button", { name: "Crea profilo" })
+  await expect(create.or(page.getByLabel("Profilo attivo"))).toBeVisible()
+  if (await create.isVisible()) {
+    await page.getByLabel("Nome del profilo").fill(name)
+    await create.click()
+  } else {
+    page.once("dialog", (d) => d.accept(name))
+    await page.getByLabel("Profilo attivo").selectOption("__new__")
+  }
+  await expect(page.getByRole("heading", { name, exact: true })).toBeVisible()
+}
+
+test("nuovo profilo vuoto mostra pagina senza errori e avviso contatti mancanti", async ({ page }) => {
+  const errors: string[] = []
+  page.on("pageerror", (e) => errors.push(e.message))
+  await newProfile(page, `Vuoto ${Date.now()}`)
+  await expect(page.getByText("Aggiungi email e telefono per le candidature")).toBeVisible()
+  await expect(page.getByText("Nessun documento caricato.")).toBeVisible()
+  expect(errors).toEqual([])
+})
+
+test("carica cv e accetta proposta", async ({ page }) => {
+  let accepted = false
+  const proposal = {
+    id: "11111111-1111-1111-1111-111111111111",
+    profile_id: "x",
+    patch: { op: "add", path: "work", value: { name: "Logistica Nord", position: "Carrellista" } },
+    status: "in_attesa",
+  }
+  await page.route("**/api/v1/profiles/*/documents", (route) =>
+    route.request().method() === "POST"
+      ? route.fulfill({ json: [{ id: "d1", original_name: "cv.pdf", status: "caricato", created_at: "2026-11-08T10:00:00" }] })
+      : route.continue(),
+  )
+  await page.route("**/api/v1/profiles/*/proposals*", (route) => route.fulfill({ json: accepted ? [] : [proposal] }))
+  await page.route("**/api/v1/proposals/*/accept", (route) => {
+    accepted = true
+    return route.fulfill({ json: { id: "x", name: "x", owner_id: "x", sheet: {} } })
+  })
+  await newProfile(page, `Cv ${Date.now()}`)
+  await page.getByTestId("file-input").setInputFiles({ name: "cv.pdf", mimeType: "application/pdf", buffer: Buffer.from("%PDF-1.4") })
+  await expect(page.getByText("1 documenti caricati")).toBeVisible()
+  await expect(page.getByText("Aggiungi esperienza")).toBeVisible()
+  await page.getByRole("button", { name: "Accetta" }).click()
+  await expect(page.getByText("Aggiungi esperienza")).toBeHidden()
+})
+
+test("preferenze azzera tutto e salva", async ({ page }) => {
+  await newProfile(page, `Pref ${Date.now()}`)
+  await page.getByRole("link", { name: "Modifica preferenze" }).click()
+  await page.getByLabel("Ruoli che mi interessano").fill("Magazziniere, Carrellista")
+  await page.getByLabel("Ruoli che mi interessano").blur()
+  await page.getByRole("button", { name: "Salva" }).click()
+  await expect(page.getByText("Preferenze salvate")).toBeVisible()
+  await page.reload()
+  await expect(page.getByLabel("Ruoli che mi interessano")).toHaveValue("Magazziniere, Carrellista")
+  await page.getByRole("button", { name: "Azzera tutto" }).click()
+  await expect(page.getByLabel("Ruoli che mi interessano")).toHaveValue("")
+})

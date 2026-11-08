@@ -18,6 +18,7 @@ import { Route as LayoutIndexRouteImport } from './routes/_layout/index'
 import { Route as LayoutAdminRouteImport } from './routes/_layout/admin'
 import { Route as LayoutAnnunciRouteImport } from './routes/_layout/annunci'
 import { Route as LayoutCandidatureRouteImport } from './routes/_layout/candidature'
+import { Route as LayoutPreferenzeRouteImport } from './routes/_layout/preferenze'
 import { Route as LayoutSettingsRouteImport } from './routes/_layout/settings'
 
 const LayoutRoute = LayoutRouteImport.update({
@@ -64,6 +65,11 @@ const LayoutCandidatureRoute = LayoutCandidatureRouteImport.update({
   path: '/candidature',
   getParentRoute: () => LayoutRoute,
 } as any)
+const LayoutPreferenzeRoute = LayoutPreferenzeRouteImport.update({
+  id: '/preferenze',
+  path: '/preferenze',
+  getParentRoute: () => LayoutRoute,
+} as any)
 const LayoutSettingsRoute = LayoutSettingsRouteImport.update({
   id: '/settings',
   path: '/settings',
@@ -79,6 +85,7 @@ export interface FileRoutesByFullPath {
   '/admin': typeof LayoutAdminRoute
   '/annunci': typeof LayoutAnnunciRoute
   '/candidature': typeof LayoutCandidatureRoute
+  '/preferenze': typeof LayoutPreferenzeRoute
   '/settings': typeof LayoutSettingsRoute
 }
 export interface FileRoutesByTo {
@@ -89,6 +96,7 @@ export interface FileRoutesByTo {
   '/admin': typeof LayoutAdminRoute
   '/annunci': typeof LayoutAnnunciRoute
   '/candidature': typeof LayoutCandidatureRoute
+  '/preferenze': typeof LayoutPreferenzeRoute
   '/settings': typeof LayoutSettingsRoute
   '/': typeof LayoutIndexRoute
 }
@@ -102,6 +110,7 @@ export interface FileRoutesById {
   '/_layout/admin': typeof LayoutAdminRoute
   '/_layout/annunci': typeof LayoutAnnunciRoute
   '/_layout/candidature': typeof LayoutCandidatureRoute
+  '/_layout/preferenze': typeof LayoutPreferenzeRoute
   '/_layout/settings': typeof LayoutSettingsRoute
   '/_layout/': typeof LayoutIndexRoute
 }
@@ -116,6 +125,7 @@ export interface FileRouteTypes {
     | '/admin'
     | '/annunci'
     | '/candidature'
+    | '/preferenze'
     | '/settings'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -126,6 +136,7 @@ export interface FileRouteTypes {
     | '/admin'
     | '/annunci'
     | '/candidature'
+    | '/preferenze'
     | '/settings'
     | '/'
   id:
@@ -138,6 +149,7 @@ export interface FileRouteTypes {
     | '/_layout/admin'
     | '/_layout/annunci'
     | '/_layout/candidature'
+    | '/_layout/preferenze'
     | '/_layout/settings'
     | '/_layout/'
   fileRoutesById: FileRoutesById
@@ -215,6 +227,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LayoutCandidatureRouteImport
       parentRoute: typeof LayoutRoute
     }
+    '/_layout/preferenze': {
+      id: '/_layout/preferenze'
+      path: '/preferenze'
+      fullPath: '/preferenze'
+      preLoaderRoute: typeof LayoutPreferenzeRouteImport
+      parentRoute: typeof LayoutRoute
+    }
     '/_layout/settings': {
       id: '/_layout/settings'
       path: '/settings'
@@ -229,6 +248,7 @@ interface LayoutRouteChildren {
   LayoutAdminRoute: typeof LayoutAdminRoute
   LayoutAnnunciRoute: typeof LayoutAnnunciRoute
   LayoutCandidatureRoute: typeof LayoutCandidatureRoute
+  LayoutPreferenzeRoute: typeof LayoutPreferenzeRoute
   LayoutSettingsRoute: typeof LayoutSettingsRoute
   LayoutIndexRoute: typeof LayoutIndexRoute
 }
@@ -237,6 +257,7 @@ const LayoutRouteChildren: LayoutRouteChildren = {
   LayoutAdminRoute: LayoutAdminRoute,
   LayoutAnnunciRoute: LayoutAnnunciRoute,
   LayoutCandidatureRoute: LayoutCandidatureRoute,
+  LayoutPreferenzeRoute: LayoutPreferenzeRoute,
   LayoutSettingsRoute: LayoutSettingsRoute,
   LayoutIndexRoute: LayoutIndexRoute,
 }

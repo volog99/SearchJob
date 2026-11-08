@@ -19,6 +19,88 @@ export type AiSettings = {
 };
 
 /**
+ * Answer
+ */
+export type Answer = {
+    /**
+     * Id
+     */
+    id?: string;
+    /**
+     * Profile Id
+     */
+    profile_id: string;
+    /**
+     * Question
+     */
+    question: string;
+    /**
+     * Question Norm
+     */
+    question_norm: string;
+    /**
+     * Answer
+     */
+    answer?: string;
+    /**
+     * Origin
+     */
+    origin?: string;
+    /**
+     * Pending
+     */
+    pending?: boolean;
+    /**
+     * Updated At
+     */
+    updated_at?: string;
+};
+
+/**
+ * AnswerIn
+ */
+export type AnswerIn = {
+    /**
+     * Question
+     */
+    question: string;
+    /**
+     * Answer
+     */
+    answer: string;
+};
+
+/**
+ * ArchiveGroup
+ */
+export type ArchiveGroup = {
+    /**
+     * Category
+     */
+    category: string;
+    /**
+     * Documents
+     */
+    documents: Array<DocumentPublic>;
+    /**
+     * Warnings
+     */
+    warnings: {
+        [key: string]: Array<string>;
+    };
+};
+
+/**
+ * Body_documents-upload_documents
+ */
+export type Body_documents_upload_documents = {
+    /**
+     * Files
+     */
+    files: Array<Blob | File>;
+};
+
+/**
  * Body_login-login_access_token
  */
 export type Body_login_login_access_token = {
@@ -76,6 +158,110 @@ export type ConnectionIn = {
      * Monthly Budget Eur
      */
     monthly_budget_eur?: number | null;
+};
+
+/**
+ * Contacts
+ */
+export type Contacts = {
+    /**
+     * Email
+     */
+    email?: string | null;
+    /**
+     * Phone
+     */
+    phone?: string | null;
+};
+
+/**
+ * DocumentPublic
+ */
+export type DocumentPublic = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Original Name
+     */
+    original_name: string;
+    /**
+     * Archive Name
+     */
+    archive_name: string | null;
+    /**
+     * Category
+     */
+    category: string | null;
+    /**
+     * Doc Type
+     */
+    doc_type: string | null;
+    /**
+     * Side
+     */
+    side: string | null;
+    /**
+     * Group Id
+     */
+    group_id: string | null;
+    /**
+     * Expiry
+     */
+    expiry: string | null;
+    /**
+     * Status
+     */
+    status: string;
+    /**
+     * Status Message
+     */
+    status_message: string | null;
+    /**
+     * Created At
+     */
+    created_at: string;
+};
+
+/**
+ * Finding
+ */
+export type Finding = {
+    /**
+     * Id
+     */
+    id?: string;
+    /**
+     * Profile Id
+     */
+    profile_id: string;
+    /**
+     * Kind
+     */
+    kind: string;
+    /**
+     * Message
+     */
+    message: string;
+    /**
+     * Action
+     */
+    action?: {
+        [key: string]: unknown;
+    } | null;
+    /**
+     * Status
+     */
+    status?: string;
+    /**
+     * Fingerprint
+     */
+    fingerprint: string;
+    /**
+     * Created At
+     */
+    created_at?: string;
 };
 
 /**
@@ -171,6 +357,16 @@ export type NewPassword = {
 };
 
 /**
+ * PairIn
+ */
+export type PairIn = {
+    /**
+     * Other Id
+     */
+    other_id: string;
+};
+
+/**
  * PasswordIn
  */
 export type PasswordIn = {
@@ -178,6 +374,88 @@ export type PasswordIn = {
      * Password
      */
     password: string;
+};
+
+/**
+ * Preferences
+ */
+export type Preferences = {
+    /**
+     * Roles Wanted
+     */
+    roles_wanted?: Array<string>;
+    /**
+     * Roles Excluded
+     */
+    roles_excluded?: Array<string>;
+    /**
+     * Salary Min
+     */
+    salary_min?: number | null;
+    /**
+     * Salary Max
+     */
+    salary_max?: number | null;
+    /**
+     * Salary Unit
+     */
+    salary_unit?: 'netto_mese' | 'ral';
+    /**
+     * Include No Salary
+     */
+    include_no_salary?: boolean;
+    /**
+     * Zone
+     */
+    zone?: string | null;
+    /**
+     * Radius Km
+     */
+    radius_km?: number | null;
+    /**
+     * Work Modes
+     */
+    work_modes?: Array<'sede' | 'ibrido' | 'remoto'>;
+    /**
+     * Travel Ok
+     */
+    travel_ok?: boolean | null;
+    /**
+     * Contracts
+     */
+    contracts?: Array<string>;
+    /**
+     * Schedules
+     */
+    schedules?: Array<string>;
+    /**
+     * Sectors Wanted
+     */
+    sectors_wanted?: Array<string>;
+    /**
+     * Sectors Excluded
+     */
+    sectors_excluded?: Array<string>;
+    /**
+     * Companies Excluded
+     */
+    companies_excluded?: Array<string>;
+    /**
+     * Company Size
+     */
+    company_size?: 'piccola' | 'media' | 'grande' | null;
+    /**
+     * Published Within Days
+     */
+    published_within_days?: number | null;
+    /**
+     * Protected Categories
+     */
+    protected_categories?: boolean | null;
+    /**
+     * Exclude Missing Requirements
+     */
+    exclude_missing_requirements?: boolean;
 };
 
 /**
@@ -268,6 +546,44 @@ export type ProfileUpdate = {
      * Apply Mode
      */
     apply_mode?: 'manuale' | 'approvazione' | 'automatica' | null;
+};
+
+/**
+ * Proposal
+ */
+export type Proposal = {
+    /**
+     * Id
+     */
+    id?: string;
+    /**
+     * Profile Id
+     */
+    profile_id: string;
+    /**
+     * Document Id
+     */
+    document_id?: string | null;
+    /**
+     * Patch
+     */
+    patch: {
+        [key: string]: unknown;
+    };
+    /**
+     * Conflict
+     */
+    conflict?: Array<{
+        [key: string]: unknown;
+    }> | null;
+    /**
+     * Status
+     */
+    status?: string;
+    /**
+     * Created At
+     */
+    created_at?: string;
 };
 
 /**
@@ -386,6 +702,16 @@ export type RoleSettingIn = {
      * Model
      */
     model?: string | null;
+};
+
+/**
+ * StatusIn
+ */
+export type StatusIn = {
+    /**
+     * Status
+     */
+    status: 'aperta' | 'risolta' | 'ignorata';
 };
 
 /**
@@ -1554,6 +1880,573 @@ export type aiSetRoleResponses = {
 };
 
 export type aiSetRoleResponse = aiSetRoleResponses[keyof aiSetRoleResponses];
+
+export type documentsListDocumentsData = {
+    body?: never;
+    path: {
+        /**
+         * Profile Id
+         */
+        profile_id: string;
+    };
+    query?: never;
+    url: '/api/v1/profiles/{profile_id}/documents';
+};
+
+export type documentsListDocumentsErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type documentsListDocumentsError = documentsListDocumentsErrors[keyof documentsListDocumentsErrors];
+
+export type documentsListDocumentsResponses = {
+    /**
+     * Response Documents-List Documents
+     *
+     * Successful Response
+     */
+    200: Array<DocumentPublic>;
+};
+
+export type documentsListDocumentsResponse = documentsListDocumentsResponses[keyof documentsListDocumentsResponses];
+
+export type documentsUploadDocumentsData = {
+    body: Body_documents_upload_documents;
+    path: {
+        /**
+         * Profile Id
+         */
+        profile_id: string;
+    };
+    query?: never;
+    url: '/api/v1/profiles/{profile_id}/documents';
+};
+
+export type documentsUploadDocumentsErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type documentsUploadDocumentsError = documentsUploadDocumentsErrors[keyof documentsUploadDocumentsErrors];
+
+export type documentsUploadDocumentsResponses = {
+    /**
+     * Response Documents-Upload Documents
+     *
+     * Successful Response
+     */
+    200: Array<DocumentPublic>;
+};
+
+export type documentsUploadDocumentsResponse = documentsUploadDocumentsResponses[keyof documentsUploadDocumentsResponses];
+
+export type documentsArchiveData = {
+    body?: never;
+    path: {
+        /**
+         * Profile Id
+         */
+        profile_id: string;
+    };
+    query?: {
+        /**
+         * Q
+         */
+        q?: string | null;
+    };
+    url: '/api/v1/profiles/{profile_id}/archive';
+};
+
+export type documentsArchiveErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type documentsArchiveError = documentsArchiveErrors[keyof documentsArchiveErrors];
+
+export type documentsArchiveResponses = {
+    /**
+     * Response Documents-Archive
+     *
+     * Successful Response
+     */
+    200: Array<ArchiveGroup>;
+};
+
+export type documentsArchiveResponse = documentsArchiveResponses[keyof documentsArchiveResponses];
+
+export type documentsDownloadData = {
+    body?: never;
+    path: {
+        /**
+         * Document Id
+         */
+        document_id: string;
+    };
+    query?: never;
+    url: '/api/v1/documents/{document_id}/download';
+};
+
+export type documentsDownloadErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type documentsDownloadError = documentsDownloadErrors[keyof documentsDownloadErrors];
+
+export type documentsDownloadResponses = {
+    /**
+     * Successful Response
+     */
+    200: unknown;
+};
+
+export type documentsPairData = {
+    body: PairIn;
+    path: {
+        /**
+         * Document Id
+         */
+        document_id: string;
+    };
+    query?: never;
+    url: '/api/v1/documents/{document_id}/pair';
+};
+
+export type documentsPairErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type documentsPairError = documentsPairErrors[keyof documentsPairErrors];
+
+export type documentsPairResponses = {
+    /**
+     * Response Documents-Pair
+     *
+     * Successful Response
+     */
+    200: Array<DocumentPublic>;
+};
+
+export type documentsPairResponse = documentsPairResponses[keyof documentsPairResponses];
+
+export type documentsGroupPdfData = {
+    body?: never;
+    path: {
+        /**
+         * Group Id
+         */
+        group_id: string;
+    };
+    query?: never;
+    url: '/api/v1/documents/group/{group_id}/pdf';
+};
+
+export type documentsGroupPdfErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type documentsGroupPdfError = documentsGroupPdfErrors[keyof documentsGroupPdfErrors];
+
+export type documentsGroupPdfResponses = {
+    /**
+     * Successful Response
+     */
+    200: unknown;
+};
+
+export type proposalsListProposalsData = {
+    body?: never;
+    path: {
+        /**
+         * Profile Id
+         */
+        profile_id: string;
+    };
+    query?: {
+        /**
+         * Status
+         */
+        status?: string | null;
+    };
+    url: '/api/v1/profiles/{profile_id}/proposals';
+};
+
+export type proposalsListProposalsErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type proposalsListProposalsError = proposalsListProposalsErrors[keyof proposalsListProposalsErrors];
+
+export type proposalsListProposalsResponses = {
+    /**
+     * Response Proposals-List Proposals
+     *
+     * Successful Response
+     */
+    200: Array<Proposal>;
+};
+
+export type proposalsListProposalsResponse = proposalsListProposalsResponses[keyof proposalsListProposalsResponses];
+
+export type proposalsAcceptData = {
+    body?: never;
+    path: {
+        /**
+         * Proposal Id
+         */
+        proposal_id: string;
+    };
+    query?: never;
+    url: '/api/v1/proposals/{proposal_id}/accept';
+};
+
+export type proposalsAcceptErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type proposalsAcceptError = proposalsAcceptErrors[keyof proposalsAcceptErrors];
+
+export type proposalsAcceptResponses = {
+    /**
+     * Successful Response
+     */
+    200: Profile;
+};
+
+export type proposalsAcceptResponse = proposalsAcceptResponses[keyof proposalsAcceptResponses];
+
+export type proposalsRejectData = {
+    body?: never;
+    path: {
+        /**
+         * Proposal Id
+         */
+        proposal_id: string;
+    };
+    query?: never;
+    url: '/api/v1/proposals/{proposal_id}/reject';
+};
+
+export type proposalsRejectErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type proposalsRejectError = proposalsRejectErrors[keyof proposalsRejectErrors];
+
+export type proposalsRejectResponses = {
+    /**
+     * Successful Response
+     */
+    200: Proposal;
+};
+
+export type proposalsRejectResponse = proposalsRejectResponses[keyof proposalsRejectResponses];
+
+export type findingsListFindingsData = {
+    body?: never;
+    path: {
+        /**
+         * Profile Id
+         */
+        profile_id: string;
+    };
+    query?: {
+        /**
+         * Status
+         */
+        status?: string | null;
+    };
+    url: '/api/v1/profiles/{profile_id}/findings';
+};
+
+export type findingsListFindingsErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type findingsListFindingsError = findingsListFindingsErrors[keyof findingsListFindingsErrors];
+
+export type findingsListFindingsResponses = {
+    /**
+     * Response Findings-List Findings
+     *
+     * Successful Response
+     */
+    200: Array<Finding>;
+};
+
+export type findingsListFindingsResponse = findingsListFindingsResponses[keyof findingsListFindingsResponses];
+
+export type findingsRerunData = {
+    body?: never;
+    path: {
+        /**
+         * Profile Id
+         */
+        profile_id: string;
+    };
+    query?: never;
+    url: '/api/v1/profiles/{profile_id}/findings/run';
+};
+
+export type findingsRerunErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type findingsRerunError = findingsRerunErrors[keyof findingsRerunErrors];
+
+export type findingsRerunResponses = {
+    /**
+     * Response Findings-Rerun
+     *
+     * Successful Response
+     */
+    200: Array<Finding>;
+};
+
+export type findingsRerunResponse = findingsRerunResponses[keyof findingsRerunResponses];
+
+export type findingsSetStatusData = {
+    body: StatusIn;
+    path: {
+        /**
+         * Finding Id
+         */
+        finding_id: string;
+    };
+    query?: never;
+    url: '/api/v1/findings/{finding_id}/status';
+};
+
+export type findingsSetStatusErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type findingsSetStatusError = findingsSetStatusErrors[keyof findingsSetStatusErrors];
+
+export type findingsSetStatusResponses = {
+    /**
+     * Successful Response
+     */
+    200: Finding;
+};
+
+export type findingsSetStatusResponse = findingsSetStatusResponses[keyof findingsSetStatusResponses];
+
+export type profileDataGetPreferencesData = {
+    body?: never;
+    path: {
+        /**
+         * Profile Id
+         */
+        profile_id: string;
+    };
+    query?: never;
+    url: '/api/v1/profiles/{profile_id}/preferences';
+};
+
+export type profileDataGetPreferencesErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type profileDataGetPreferencesError = profileDataGetPreferencesErrors[keyof profileDataGetPreferencesErrors];
+
+export type profileDataGetPreferencesResponses = {
+    /**
+     * Successful Response
+     */
+    200: Preferences;
+};
+
+export type profileDataGetPreferencesResponse = profileDataGetPreferencesResponses[keyof profileDataGetPreferencesResponses];
+
+export type profileDataPutPreferencesData = {
+    body: Preferences;
+    path: {
+        /**
+         * Profile Id
+         */
+        profile_id: string;
+    };
+    query?: never;
+    url: '/api/v1/profiles/{profile_id}/preferences';
+};
+
+export type profileDataPutPreferencesErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type profileDataPutPreferencesError = profileDataPutPreferencesErrors[keyof profileDataPutPreferencesErrors];
+
+export type profileDataPutPreferencesResponses = {
+    /**
+     * Successful Response
+     */
+    200: Preferences;
+};
+
+export type profileDataPutPreferencesResponse = profileDataPutPreferencesResponses[keyof profileDataPutPreferencesResponses];
+
+export type profileDataGetContactsData = {
+    body?: never;
+    path: {
+        /**
+         * Profile Id
+         */
+        profile_id: string;
+    };
+    query?: never;
+    url: '/api/v1/profiles/{profile_id}/contacts';
+};
+
+export type profileDataGetContactsErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type profileDataGetContactsError = profileDataGetContactsErrors[keyof profileDataGetContactsErrors];
+
+export type profileDataGetContactsResponses = {
+    /**
+     * Successful Response
+     */
+    200: Contacts;
+};
+
+export type profileDataGetContactsResponse = profileDataGetContactsResponses[keyof profileDataGetContactsResponses];
+
+export type profileDataPutContactsData = {
+    body: Contacts;
+    path: {
+        /**
+         * Profile Id
+         */
+        profile_id: string;
+    };
+    query?: never;
+    url: '/api/v1/profiles/{profile_id}/contacts';
+};
+
+export type profileDataPutContactsErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type profileDataPutContactsError = profileDataPutContactsErrors[keyof profileDataPutContactsErrors];
+
+export type profileDataPutContactsResponses = {
+    /**
+     * Successful Response
+     */
+    200: Contacts;
+};
+
+export type profileDataPutContactsResponse = profileDataPutContactsResponses[keyof profileDataPutContactsResponses];
+
+export type profileDataListAnswersData = {
+    body?: never;
+    path: {
+        /**
+         * Profile Id
+         */
+        profile_id: string;
+    };
+    query?: never;
+    url: '/api/v1/profiles/{profile_id}/answers';
+};
+
+export type profileDataListAnswersErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type profileDataListAnswersError = profileDataListAnswersErrors[keyof profileDataListAnswersErrors];
+
+export type profileDataListAnswersResponses = {
+    /**
+     * Response Profile-Data-List Answers
+     *
+     * Successful Response
+     */
+    200: Array<Answer>;
+};
+
+export type profileDataListAnswersResponse = profileDataListAnswersResponses[keyof profileDataListAnswersResponses];
+
+export type profileDataSaveAnswerData = {
+    body: AnswerIn;
+    path: {
+        /**
+         * Profile Id
+         */
+        profile_id: string;
+    };
+    query?: never;
+    url: '/api/v1/profiles/{profile_id}/answers';
+};
+
+export type profileDataSaveAnswerErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type profileDataSaveAnswerError = profileDataSaveAnswerErrors[keyof profileDataSaveAnswerErrors];
+
+export type profileDataSaveAnswerResponses = {
+    /**
+     * Successful Response
+     */
+    200: Answer;
+};
+
+export type profileDataSaveAnswerResponse = profileDataSaveAnswerResponses[keyof profileDataSaveAnswerResponses];
 
 export type privateCreateUserData = {
     body: PrivateUserCreate;
