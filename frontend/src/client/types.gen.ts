@@ -91,6 +91,10 @@ export type ApplicationOut = {
      */
     company: string | null;
     /**
+     * Recipient
+     */
+    recipient: string | null;
+    /**
      * Channel
      */
     channel: string;
@@ -130,6 +134,30 @@ export type ArchiveGroup = {
     warnings: {
         [key: string]: Array<string>;
     };
+};
+
+/**
+ * BackupIn
+ */
+export type BackupIn = {
+    /**
+     * Password
+     */
+    password: string;
+};
+
+/**
+ * Body_backup-restore
+ */
+export type Body_backup_restore = {
+    /**
+     * File
+     */
+    file: Blob | File;
+    /**
+     * Password
+     */
+    password: string;
 };
 
 /**
@@ -534,6 +562,10 @@ export type MailAccount = {
      * Address
      */
     address: string;
+    /**
+     * Owner Id
+     */
+    owner_id?: string | null;
     /**
      * Smtp Host
      */
@@ -2280,6 +2312,36 @@ export type documentsArchiveResponses = {
 
 export type documentsArchiveResponse = documentsArchiveResponses[keyof documentsArchiveResponses];
 
+export type documentsReanalyzeData = {
+    body?: never;
+    path: {
+        /**
+         * Document Id
+         */
+        document_id: string;
+    };
+    query?: never;
+    url: '/api/v1/documents/{document_id}/analyze';
+};
+
+export type documentsReanalyzeErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type documentsReanalyzeError = documentsReanalyzeErrors[keyof documentsReanalyzeErrors];
+
+export type documentsReanalyzeResponses = {
+    /**
+     * Successful Response
+     */
+    200: Task;
+};
+
+export type documentsReanalyzeResponse = documentsReanalyzeResponses[keyof documentsReanalyzeResponses];
+
 export type documentsDownloadData = {
     body?: never;
     path: {
@@ -3068,6 +3130,54 @@ export type applicationsTestMailResponses = {
 };
 
 export type applicationsTestMailResponse = applicationsTestMailResponses[keyof applicationsTestMailResponses];
+
+export type backupCreateBackupData = {
+    body: BackupIn;
+    path?: never;
+    query?: never;
+    url: '/api/v1/backup';
+};
+
+export type backupCreateBackupErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type backupCreateBackupError = backupCreateBackupErrors[keyof backupCreateBackupErrors];
+
+export type backupCreateBackupResponses = {
+    /**
+     * Successful Response
+     */
+    200: unknown;
+};
+
+export type backupRestoreData = {
+    body: Body_backup_restore;
+    path?: never;
+    query?: never;
+    url: '/api/v1/backup/restore';
+};
+
+export type backupRestoreErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type backupRestoreError = backupRestoreErrors[keyof backupRestoreErrors];
+
+export type backupRestoreResponses = {
+    /**
+     * Successful Response
+     */
+    200: Message;
+};
+
+export type backupRestoreResponse = backupRestoreResponses[keyof backupRestoreResponses];
 
 export type privateCreateUserData = {
     body: PrivateUserCreate;

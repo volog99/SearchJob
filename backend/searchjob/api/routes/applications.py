@@ -23,6 +23,7 @@ class ApplicationOut(BaseModel):
     job_id: uuid.UUID
     title: str | None
     company: str | None
+    recipient: str | None
     channel: str
     status: str
     reason: str | None
@@ -34,6 +35,7 @@ def _out(session: SessionDep, app: Application) -> ApplicationOut:
     job = session.get(Job, app.job_id)
     data = job.data if job else {}
     return ApplicationOut(id=app.id, job_id=app.job_id, title=data.get("title"), company=data.get("company"),
+                          recipient=data.get("apply_email"),
                           channel=app.channel, status=app.status, reason=app.reason, sent_at=app.sent_at,
                           attachments=app.attachments)
 
@@ -80,26 +82,29 @@ class MailIn(BaseModel):
 
 
 @router.get("/settings/mail", response_model=list[MailAccount])
-def list_mail(session: SessionDep, _: CurrentUser) -> list[MailAccount]:
-    return list(session.exec(select(MailAccount)).all())
+def list_mail(session: SessionDep, user: CurrentUser) -> list[MailAccount]:
+    return list(session.exec(select(MailAccount).where(MailAccount.owner_id == user.id)).all())
 
 
 @router.put("/settings/mail", response_model=MailAccount)
-def put_mail(body: MailIn, session: SessionDep, _: CurrentUser) -> MailAccount:
+def put_mail(body: MailIn, session: SessionDep, user: CurrentUser) -> MailAccount:
+    current = session.get(MailAccount, str(body.address))
+    if current and current.owner_id not in (None, user.id):
+        raise HTTPException(409, "Questo indirizzo è già configurato da un altro utente")
     try:
         vault.put_secret(f"smtp:{body.address}", body.password)
     except VaultLocked:
         raise HTTPException(409, "Sblocca la cassaforte per salvare la password")
-    account = MailAccount(**body.model_dump(exclude={"password"}))
+    account = MailAccount(**body.model_dump(exclude={"password"}), owner_id=user.id)
     session.merge(account)
     session.commit()
     return account
 
 
 @router.post("/settings/mail/{address}/test", response_model=Message)
-def test_mail(address: str, session: SessionDep, _: CurrentUser) -> Message:
+def test_mail(address: str, session: SessionDep, user: CurrentUser) -> Message:
     account = session.get(MailAccount, address)
-    if account is None:
+    if account is None or account.owner_id != user.id:
         raise HTTPException(404, "Account non trovato")
     try:
         password = vault.get_secret(f"smtp:{address}") or ""

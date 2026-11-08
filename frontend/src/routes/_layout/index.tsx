@@ -41,8 +41,8 @@ function NewProfile() {
         Basta un nome: il resto lo ricaviamo dai documenti che caricherai.
       </p>
       <Input
-        aria-label="Nome del profilo"
-        placeholder="Es. Marco"
+        aria-label="Nome e cognome"
+        placeholder="Es. Marco Bianchi"
         value={name}
         onChange={(e) => setName(e.target.value)}
       />

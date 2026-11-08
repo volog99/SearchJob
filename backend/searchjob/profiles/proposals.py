@@ -15,7 +15,14 @@ from searchjob.documents.models import Document
 from searchjob.documents.naming import archive_name
 from searchjob.profiles.dates import parse_it_date
 from searchjob.profiles.models import Profile
-from searchjob.profiles.sheet import Patch, Sheet, Source, apply_patch, conflicts
+from searchjob.profiles.sheet import (
+    Patch,
+    Sheet,
+    Source,
+    apply_patch,
+    conflicts,
+    split_name,
+)
 
 MAX_TEXT = 30000
 
@@ -60,11 +67,12 @@ def analyze_document(session: Session, doc: Document) -> None:
         mrz = parse_mrz_text(doc.text or "")
         if mrz and mrz.get("expiration_date"):
             doc.expiry = date.fromisoformat(mrz["expiration_date"])
+        doc.text = None  # il testo di un documento d'identità non resta in chiaro nel database
         _set_archive_name(doc, profile)
         return
     try:
         result = run_role("analista_documenti",
-                          {"nome_file": doc.original_name, "testo": (doc.text or "")[:MAX_TEXT]},
+                          {"tipo_file": doc.original_name.rsplit(".", 1)[-1].lower(), "testo": (doc.text or "")[:MAX_TEXT]},
                           profile_id=profile.id, session=session)
     except AllModelsFailed as exc:
         doc.status, doc.status_message = "da_verificare", f"Analisi AI non disponibile: {exc}"
@@ -84,7 +92,7 @@ def analyze_document(session: Session, doc: Document) -> None:
 
 def _set_archive_name(doc: Document, profile: Profile) -> None:
     full_name = ((profile.sheet or {}).get("basics") or {}).get("name") or ""
-    surname = full_name.split()[-1] if full_name.split() else None
+    surname = split_name(full_name)[1]
     ext = doc.original_name.rsplit(".", 1)[-1] if "." in doc.original_name else "bin"
     doc.archive_name = archive_name(doc.category, doc.doc_type, surname, doc.side, doc.expiry, ext)
 
@@ -96,7 +104,13 @@ def run_analyze(payload: dict) -> dict:
         doc = session.get(Document, uuid.UUID(payload["document_id"]))
         if doc is None:
             return {"skipped": True}
-        analyze_document(session, doc)
+        try:
+            analyze_document(session, doc)
+        except Exception as exc:  # l'utente vede il motivo e può rianalizzare
+            session.rollback()
+            doc = session.get(Document, uuid.UUID(payload["document_id"]))
+            assert doc is not None
+            doc.status, doc.status_message = "da_verificare", f"Analisi non riuscita: {exc}"
         session.add(doc)
         session.commit()
         return {"status": doc.status}

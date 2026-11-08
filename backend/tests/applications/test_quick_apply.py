@@ -48,8 +48,8 @@ def env(db: Session, tmp_path, monkeypatch):  # type: ignore[no-untyped-def]
     return {"db": db, "profile": profile, "job": job, "mail": mail}
 
 
-def _account(db: Session) -> None:
-    db.add(MailAccount(address="marco@mail.it", smtp_host="smtp.mail.it"))
+def _account(db: Session, owner_id) -> None:  # type: ignore[no-untyped-def]
+    db.add(MailAccount(address="marco@mail.it", smtp_host="smtp.mail.it", owner_id=owner_id))
     db.commit()
     vault.put_secret("smtp:marco@mail.it", "app-password")
 
@@ -60,7 +60,7 @@ def test_no_smtp_account_serve_intervento(env) -> None:  # type: ignore[no-untyp
 
 
 def test_successful_send_records_audit_and_attachments(env) -> None:  # type: ignore[no-untyped-def]
-    _account(env["db"])
+    _account(env["db"], env["profile"].owner_id)
     app = qa.quick_apply(env["db"], env["profile"], env["job"].id, user_email="admin@example.com")
     assert app.status == "inviata", app.reason
     sent = env["mail"].sent[0]
@@ -69,7 +69,7 @@ def test_successful_send_records_audit_and_attachments(env) -> None:  # type: ig
 
 
 def test_double_quick_apply_single_application(env) -> None:  # type: ignore[no-untyped-def]
-    _account(env["db"])
+    _account(env["db"], env["profile"].owner_id)
     a = qa.quick_apply(env["db"], env["profile"], env["job"].id)
     b = qa.quick_apply(env["db"], env["profile"], env["job"].id)
     assert a.id == b.id and len(env["mail"].sent) == 1
@@ -90,7 +90,7 @@ def test_empty_profile_serve_intervento_no_exception(env) -> None:  # type: igno
 
 
 def test_identity_doc_requested_never_auto_attached(env) -> None:  # type: ignore[no-untyped-def]
-    _account(env["db"])
+    _account(env["db"], env["profile"].owner_id)
     job = env["job"]
     job.raw_text = "Carrellista. Allegare copia della carta d'identità e CV a hr@azienda.it"
     env["db"].add(job)
@@ -100,7 +100,7 @@ def test_identity_doc_requested_never_auto_attached(env) -> None:  # type: ignor
 
 
 def test_fidelity_error_blocks_send(env, monkeypatch) -> None:  # type: ignore[no-untyped-def]
-    _account(env["db"])
+    _account(env["db"], env["profile"].owner_id)
     bad = FakeProvider([json.dumps({**TAILOR, "summary": "Carrellista con 30 anni di esperienza"})] * 6)
     monkeypatch.setattr(runner, "provider_factory", lambda conn: bad)
     app = qa.quick_apply(env["db"], env["profile"], env["job"].id)
@@ -108,7 +108,7 @@ def test_fidelity_error_blocks_send(env, monkeypatch) -> None:  # type: ignore[n
 
 
 def test_scam_flag_requires_confirmation(env) -> None:  # type: ignore[no-untyped-def]
-    _account(env["db"])
+    _account(env["db"], env["profile"].owner_id)
     match = env["db"].get(JobMatch, env["job"].id)
     match.scam_flags = ["Annuncio anonimo"]
     env["db"].add(match)

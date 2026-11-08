@@ -16,8 +16,15 @@ _DOC_RES = [re.compile(p) for p in (
     r"\b[A-Z]{2}\d{7}[A-Z]?\b",         # passaporto / patente
     r"\bU1[A-Z0-9]{7}[A-Z]\b",          # patente (formato U1)
 )]
+_MONTHS = "gennaio|febbraio|marzo|aprile|maggio|giugno|luglio|agosto|settembre|ottobre|novembre|dicembre"
 _BIRTH_RE = re.compile(
-    r"(?:\bnat[oa]\b[^\n]{0,40}?\bil|\bdata di nascita:?)\s*(\d{1,2}[/.-]\d{1,2}[/.-]\d{2,4})", re.I)
+    rf"(?:\bnat[oa]\b[^\n]{{0,40}}?\bil|\bdata di nascita:?)\s*(\d{{1,2}}[/.-]\d{{1,2}}[/.-]\d{{2,4}}|\d{{1,2}}\s+(?:{_MONTHS})\s+\d{{4}})", re.I)
+_NAME_WORD = r"[A-ZÀ-Ý][A-Za-zÀ-ÿ'’]+"
+_LABELLED_NAME_RE = re.compile(
+    rf"(?:\b(?:sottoscritt[oa]|intestat[oa] a|assicurat[oa]|partecipante|mi chiamo|sig\.(?:ra)?|nome e cognome|cognome e nome|nominativo)\s*:?\s+)"
+    rf"({_NAME_WORD}(?:\s+{_NAME_WORD}){{1,3}})", re.I)
+_COMPANY_WORDS = {"SRL", "SPA", "SNC", "SAS", "SRLS", "S.R.L", "S.P.A", "COOP", "GROUP", "ITALIA"}
+_HEADING_WORDS = {"CURRICULUM", "VITAE", "EUROPASS", "INFORMAZIONI", "PERSONALI", "CV", "PROFILO", "ESPERIENZE"}
 _ADDRESS_RE = re.compile(
     r"\b(?:via|viale|piazza|piazzale|corso|vicolo|largo|strada|contrada|localit[aà])\s+"
     r"[A-ZÀ-Ý][\w'’ .]{1,40}?\s\d{1,4}[a-zA-Z]?\b", re.I)
@@ -83,8 +90,27 @@ def _known_spans(text: str, known: dict[str, str]) -> list[Span]:
     return spans
 
 
+def _heading_name_spans(text: str) -> list[Span]:
+    """Nome in testa al documento (prime righe brevi fatte solo di parole con l'iniziale maiuscola)."""
+    spans, offset = [], 0
+    for i, line in enumerate(text.splitlines(keepends=True)):
+        stripped = line.strip()
+        words = stripped.split()
+        if i < 4 and 2 <= len(words) <= 4 and all(re.fullmatch(_NAME_WORD, w) for w in words) \
+                and not {w.upper().strip(".") for w in words} & (_HEADING_WORDS | _COMPANY_WORDS):
+            start = offset + line.index(stripped)
+            spans.append(Span(start, start + len(stripped), "NOME"))
+            for w in words:  # le stesse parole nel resto del testo
+                for m in re.finditer(rf"(?<!\w){re.escape(fold(w))}(?!\w)", fold(text)):
+                    spans.append(Span(m.start(), m.end(), "NOME"))
+            break
+        offset += len(line)
+    return spans
+
+
 def find_pii(text: str, known: dict[str, str]) -> list[Span]:
-    spans = _known_spans(text, known) + _iban_spans(text)
+    spans = _known_spans(text, known) + _iban_spans(text) + _heading_name_spans(text)
+    spans += [Span(m.start(1), m.end(1), "NOME") for m in _LABELLED_NAME_RE.finditer(text)]
     spans += [Span(m.start(), m.end(), "CF") for m in _CF_RE.finditer(text) if cf_valid(m.group(0))]
     spans += [Span(m.start(), m.end(), "EMAIL") for m in _EMAIL_RE.finditer(text)]
     spans += [Span(m.start(), m.end(), "TEL") for m in _PHONE_RE.finditer(text)]

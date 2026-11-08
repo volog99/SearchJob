@@ -21,7 +21,7 @@ test("completa wizard saltando provider e cv arriva al profilo", async ({
   await expect(page.getByText("Passo 2 di 4")).toBeVisible()
   await page.getByRole("button", { name: "Salta" }).click()
   const name = `Wizard ${Date.now()}`
-  await page.getByLabel("Nome del profilo").fill(name)
+  await page.getByLabel("Nome e cognome").fill(name)
   await page.getByRole("button", { name: "Crea profilo" }).click()
   await expect(page.getByText("Passo 4 di 4")).toBeVisible()
   await page.getByRole("button", { name: "Salta" }).click()

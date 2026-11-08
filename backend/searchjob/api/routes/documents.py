@@ -1,11 +1,13 @@
 import uuid
 from datetime import date, datetime
+from urllib.parse import quote
 
 from fastapi import APIRouter, HTTPException, Response, UploadFile
 from pydantic import BaseModel, ConfigDict
 from sqlmodel import select
 
 from searchjob.api.deps import CurrentUser, SessionDep
+from searchjob.core import tasks
 from searchjob.core.files import read_file
 from searchjob.core.vault import VaultLocked
 from searchjob.documents.identity import merge_front_back_pdf
@@ -96,6 +98,21 @@ def _owned_doc(session: SessionDep, user: CurrentUser, document_id: uuid.UUID) -
     return doc
 
 
+def _disposition(name: str) -> str:
+    """Nome file compatibile con tutti i browser, anche con caratteri come «–» o accenti."""
+    ascii_name = name.encode("ascii", "replace").decode().replace("?", "_").replace('"', "")
+    return f"attachment; filename=\"{ascii_name}\"; filename*=UTF-8''{quote(name)}"
+
+
+@router.post("/documents/{document_id}/analyze", response_model=tasks.Task)
+def reanalyze(document_id: uuid.UUID, session: SessionDep, user: CurrentUser) -> tasks.Task:
+    doc = _owned_doc(session, user, document_id)
+    doc.status, doc.status_message = "caricato", None
+    session.add(doc)
+    session.commit()
+    return tasks.submit("document.extract", {"document_id": str(doc.id)})
+
+
 @router.get("/documents/{document_id}/download")
 def download(document_id: uuid.UUID, session: SessionDep, user: CurrentUser) -> Response:
     doc = _owned_doc(session, user, document_id)
@@ -105,7 +122,7 @@ def download(document_id: uuid.UUID, session: SessionDep, user: CurrentUser) -> 
         raise HTTPException(409, "Sblocca la cassaforte per scaricare")
     name = doc.archive_name or doc.original_name
     return Response(data, media_type=doc.mime or "application/octet-stream",
-                    headers={"Content-Disposition": f'attachment; filename="{name}"'})
+                    headers={"Content-Disposition": _disposition(name)})
 
 
 class PairIn(BaseModel):
@@ -137,4 +154,4 @@ def group_pdf(group_id: uuid.UUID, session: SessionDep, user: CurrentUser) -> Re
     except VaultLocked:
         raise HTTPException(409, "Sblocca la cassaforte per scaricare")
     name = (by_side["fronte"].archive_name or "documento").rsplit(".", 1)[0] + "_fronte-retro.pdf"
-    return Response(pdf, media_type="application/pdf", headers={"Content-Disposition": f'attachment; filename="{name}"'})
+    return Response(pdf, media_type="application/pdf", headers={"Content-Disposition": _disposition(name)})

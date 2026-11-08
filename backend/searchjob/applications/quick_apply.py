@@ -3,10 +3,12 @@
 import re
 import uuid
 from collections.abc import Callable
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
 import httpx
+from sqlalchemy import update
+from sqlalchemy.exc import IntegrityError
 from sqlmodel import Session, select
 
 from searchjob.ai.runner import AllModelsFailed
@@ -43,7 +45,7 @@ def _event(session: Session, app: Application, kind: str, detail: str | None = N
 
 
 def _stop(session: Session, app: Application, reason: str) -> Application:
-    app.status, app.reason = "serve_intervento", reason
+    app.status, app.reason, app.updated_at = "serve_intervento", reason, datetime.now(UTC)
     _event(session, app, "serve_intervento", reason)
     session.add(app)
     session.commit()
@@ -51,26 +53,60 @@ def _stop(session: Session, app: Application, reason: str) -> Application:
     return app
 
 
-def _account(session: Session, preferred: str | None) -> MailAccount | None:
-    if preferred:
-        exact = session.get(MailAccount, preferred)
-        if exact:
-            return exact
-    return session.exec(select(MailAccount)).first()
+def _account(session: Session, owner_id: uuid.UUID, preferred: str | None) -> MailAccount | None:
+    """Solo gli account dell'utente proprietario del profilo: mai la casella di un altro familiare."""
+    accounts = session.exec(select(MailAccount).where(MailAccount.owner_id == owner_id)).all()
+    return next((a for a in accounts if a.address == preferred), accounts[0] if accounts else None)
+
+
+STALE = timedelta(minutes=10)
+
+
+def _claim(session: Session, app: Application) -> bool:
+    """Passa atomicamente a «preparazione»: due richieste contemporanee non possono inviare entrambe."""
+    result = session.execute(
+        update(Application).where(Application.id == app.id, Application.status == app.status,
+                                  Application.updated_at == app.updated_at)
+        .values(status="preparazione", updated_at=datetime.now(UTC)))
+    session.commit()
+    session.refresh(app)
+    return result.rowcount == 1  # type: ignore[attr-defined]
 
 
 def quick_apply(session: Session, profile: Any, job_id: uuid.UUID, *, user_email: str = "utente",
                 accept_risk: bool = False, identity_document_ids: list[uuid.UUID] | None = None) -> Application:
     existing = session.exec(select(Application).where(Application.profile_id == profile.id,
                                                       Application.job_id == job_id)).first()
-    if existing and (existing.status != "serve_intervento" or not (accept_risk or identity_document_ids)):
-        return existing
     job = session.get(Job, job_id)
     if job is None or job.profile_id != profile.id:
         raise LookupError("Annuncio non trovato")
-    app = existing or Application(profile_id=profile.id, job_id=job_id)
-    session.add(app)
-    session.commit()
+    if existing:
+        updated = existing.updated_at.replace(tzinfo=UTC) if existing.updated_at.tzinfo is None else existing.updated_at
+        stale = existing.status == "preparazione" and datetime.now(UTC) - updated > STALE
+        if existing.status != "serve_intervento" and not stale:
+            return existing  # già inviata o in corso: mai un secondo invio
+        if not _claim(session, existing):
+            return existing
+        app = existing
+    else:
+        app = Application(profile_id=profile.id, job_id=job_id, status="preparazione")
+        session.add(app)
+        try:
+            session.commit()
+        except IntegrityError:  # doppio clic: l'altra richiesta ha già creato la candidatura
+            session.rollback()
+            return session.exec(select(Application).where(Application.profile_id == profile.id,
+                                                          Application.job_id == job_id)).one()
+    try:
+        return _run(session, profile, app, job, user_email, accept_risk, identity_document_ids)
+    except Exception as exc:  # qualsiasi errore imprevisto lascia la candidatura gestibile, mai bloccata
+        session.rollback()
+        return _stop(session, app, f"Errore imprevisto: {exc}")
+
+
+def _run(session: Session, profile: Any, app: Application, job: Job, user_email: str, accept_risk: bool,
+         identity_document_ids: list[uuid.UUID] | None) -> Application:
+    job_id = job.id
     posting = JobPosting.model_validate(job.data)
     match = session.get(JobMatch, job_id)
     if match and match.scam_flags and not accept_risk:
@@ -78,7 +114,7 @@ def quick_apply(session: Session, profile: Any, job_id: uuid.UUID, *, user_email
     if posting.apply_channel != "email" or not posting.apply_email:
         return _stop(session, app, "Annuncio senza email di candidatura: candidati dal link dell'annuncio")
     contacts = effective_contacts(profile)
-    account = _account(session, contacts.email)
+    account = _account(session, profile.owner_id, contacts.email)
     if account is None:
         return _stop(session, app, "Configura l'account email in Impostazioni")
     if ID_REQUEST.search(job.raw_text or "") and not identity_document_ids:
@@ -115,6 +151,7 @@ def quick_apply(session: Session, profile: Any, job_id: uuid.UUID, *, user_email
     except Exception as exc:  # errori SMTP: la candidatura resta da gestire, con il motivo
         return _stop(session, app, f"Invio email non riuscito: {exc}")
     app.status, app.reason, app.sent_at = "inviata", None, datetime.now(UTC)
+    app.updated_at = app.sent_at
     app.attachments = [a.filename for a in attachments]
     _event(session, app, "inviata", f"Email a {posting.apply_email}")
     audit.record(session, user_email, "candidatura_email", posting.apply_email, app.attachments,

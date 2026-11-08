@@ -95,8 +95,16 @@ def known_values(session: Session, profile_id: uuid.UUID) -> dict[str, str]:
     basics = (profile.sheet or {}).get("basics", {}) or {}
     contacts = profile.contacts or {}
     known: dict[str, str] = {}
-    for i, part in enumerate((basics.get("name") or "").split()):
-        known[f"nome_{i}"] = part
+    from searchjob.models import User
+    from searchjob.profiles.sheet import split_name
+
+    owner = session.get(User, profile.owner_id)
+    for i, full in enumerate(n for n in (basics.get("name"), profile.name, owner.full_name if owner else None) if n):
+        first, surname = split_name(full)
+        known[f"nome_completo_{i}"] = full
+        if first and surname:  # il solo nome di battesimo è mascherato solo se accompagna un cognome noto
+            known[f"nome_{i}"] = first
+            known[f"cognome_{i}"] = surname
     location = basics.get("location") or {}
     for key, value in (("email", basics.get("email")), ("telefono", basics.get("phone")),
                        ("indirizzo", location.get("address")), ("email_cand", contacts.get("email")),

@@ -19,7 +19,7 @@ from searchjob.documents.models import Document
 from searchjob.documents.naming import archive_name
 from searchjob.profiles.contacts import Contacts, effective_contacts
 from searchjob.profiles.dates import parse_it_date
-from searchjob.profiles.sheet import Sheet
+from searchjob.profiles.sheet import Sheet, split_name
 
 Style = Literal["moderno", "europass"]
 _ENV = Environment(loader=FileSystemLoader(Path(__file__).parent / "templates"),
@@ -120,7 +120,7 @@ def generate_cv(session: Session, profile: Any, style: Style, lang: str = "it", 
     contacts = effective_contacts(profile)
     version = 1 + (session.exec(select(func.max(GeneratedCV.version)).where(
         GeneratedCV.profile_id == profile.id, GeneratedCV.style == style)).one() or 0)
-    surname = (sheet.basics.name or "").split()[-1] if sheet.basics.name else None
+    surname = split_name(sheet.basics.name)[1]
     detail = f"v{version}" + ("-adattato" if job_id else "")
     pdf = html_to_pdf(render_html(sheet, contacts, style, lang))
     docx = render_docx(sheet, contacts, style, lang)

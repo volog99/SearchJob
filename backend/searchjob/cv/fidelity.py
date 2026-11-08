@@ -45,7 +45,7 @@ def experience_years(master: Sheet, today: date | None = None) -> float:
 
 
 _CAT = r"(?:[A-E]{1,2}[0-9]?|CQC)"
-_PATENTE_RE = re.compile(rf"\bpatent[ei]\s+({_CAT}(?:\s*(?:,|/|\be\b)\s*{_CAT})*)\b")
+_PATENTE_RE = re.compile(rf"\bpatent[ei]\s+({_CAT}(?:\s*(?:,|/|\be\b)\s*{_CAT})*)\b", re.I)
 _YEARS_RE = re.compile(r"\b(\d{1,2})\s+anni\s+di\s+esperienza|\besperienza\s+(?:di|da)\s+(\d{1,2})\s+anni", re.I)
 _CERT_RE = re.compile(
     r"\b(certificazion[ei]|attestat[oi]|patentino|corso)\s+(?:di\s+|in\s+|per\s+|del\s+|della\s+|sulla\s+)?"
@@ -56,7 +56,8 @@ def _check_text(master: Sheet, text: str) -> list[Violation]:
     out: list[Violation] = []
     owned = {c for p in master.patenti for c in p.categorie} | ({"CQC"} if any(p.cqc for p in master.patenti) else set())
     for m in _PATENTE_RE.finditer(text):
-        for cat in re.split(r"\s*(?:,|/|\be\b)\s*", m.group(1)):
+        for cat in re.split(r"\s*(?:,|/|\be\b)\s*", m.group(1), flags=re.I):
+            cat = cat.upper()
             if cat and cat not in owned:
                 out.append(Violation("patente", f"Patente {cat} non presente nella scheda"))
     limit = math.ceil(experience_years(master))

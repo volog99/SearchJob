@@ -12,6 +12,7 @@ def _now() -> datetime:
 class MailAccount(SQLModel, table=True):
     __tablename__ = "mail_account"
     address: str = Field(primary_key=True, max_length=255)
+    owner_id: uuid.UUID | None = Field(default=None, foreign_key="user.id", index=True, ondelete="CASCADE")
     smtp_host: str = Field(max_length=255)
     smtp_port: int = 587
     security: str = Field(default="starttls", max_length=10)  # starttls | ssl | none
@@ -29,6 +30,7 @@ class Application(SQLModel, table=True):
     sent_at: datetime | None = None
     attachments: list[str] = Field(default_factory=list, sa_column=Column(JSON))
     created_at: datetime = Field(default_factory=_now)
+    updated_at: datetime = Field(default_factory=_now)
 
 
 class ApplicationEvent(SQLModel, table=True):

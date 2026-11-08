@@ -1,9 +1,9 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import { useQuery } from "@tanstack/react-query"
 import { createFileRoute } from "@tanstack/react-router"
 
 import { ApplicationsService } from "@/client"
+import InterventionBanner from "@/components/Applications/InterventionBanner"
 import { Badge } from "@/components/ui/badge"
-import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import useActiveProfile from "@/hooks/useActiveProfile"
 
@@ -26,7 +26,6 @@ const STATUS: Record<string, string> = {
 function Candidature() {
   const { active } = useActiveProfile()
   const id = active?.id ?? ""
-  const queryClient = useQueryClient()
   const { data } = useQuery({
     queryKey: ["applications", id],
     queryFn: () =>
@@ -35,35 +34,13 @@ function Candidature() {
       ),
     enabled: Boolean(id),
   })
-  const confirm = useMutation({
-    mutationFn: (appId: string) =>
-      ApplicationsService.confirm({
-        path: { application_id: appId },
-        body: { accept_risk: true },
-      }),
-    onSettled: () =>
-      queryClient.invalidateQueries({ queryKey: ["applications", id] }),
-  })
   if (!active) return <p>Crea prima un profilo.</p>
   const blocked = (data ?? []).filter((a) => a.status === "serve_intervento")
   return (
     <div className="flex flex-col gap-5">
       <h1 className="text-2xl font-bold">Candidature</h1>
       {blocked.map((a) => (
-        <div
-          key={a.id}
-          className="flex flex-wrap items-center justify-between gap-3 rounded-lg bg-red-50 p-4 text-sm dark:bg-red-950/30"
-        >
-          <div>
-            <b className="text-red-700">Serve il tuo intervento:</b> {a.title} —{" "}
-            {a.reason}
-          </div>
-          {a.reason?.includes("truffa") && (
-            <Button variant="outline" onClick={() => confirm.mutate(a.id)}>
-              Conferma e invia
-            </Button>
-          )}
-        </div>
+        <InterventionBanner key={a.id} app={a} profileId={id} />
       ))}
       <Card>
         <CardContent className="overflow-x-auto p-0">
