@@ -164,7 +164,9 @@ class JsonLdAdapter:
     kind = "jsonld"
 
     def fetch(self, source: Source, query: SearchQuery, *, client: httpx.Client) -> list[RawJob]:
-        url = source.config["url"]
+        url = source.config.get("url")
+        if not url:
+            raise ValueError("Indica l'indirizzo della pagina degli annunci")
         robots: dict[str, urllib.robotparser.RobotFileParser] = {}
         jobs: list[RawJob] = []
         for page in listing_urls(url, client) or [url]:

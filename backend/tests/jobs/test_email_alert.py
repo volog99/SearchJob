@@ -1,3 +1,4 @@
+import uuid
 from datetime import date
 from pathlib import Path
 from typing import Any
@@ -100,7 +101,7 @@ def _setup(db: Session, monkeypatch: Any, fail: bool) -> Source:
     vault.setup("password-test")
     owner = db.exec(select(User)).first()
     assert owner is not None
-    address = f"finto{'x' if fail else 'y'}@example.com"
+    address = f"finto-{uuid.uuid4().hex[:8]}@example.com"
     vault.put_secret(f"smtp:{address}", "segreta-123")
     profile = Profile(owner_id=owner.id, name="Imap")
     db.add_all([profile, MailAccount(address=address, owner_id=owner.id, smtp_host="smtp.example.com")])
@@ -127,3 +128,16 @@ def test_wrong_credentials_sets_source_error(db: Session, monkeypatch: Any) -> N
     assert fetch_source(db, source, SearchQuery(), httpx.Client()) == []
     assert source.status == "errore" and source.last_run_at is None
     assert source.last_error and "segreta-123" not in source.last_error and "IMAP" in source.last_error
+
+
+def test_other_users_mail_account_not_used(db: Session, monkeypatch: Any) -> None:
+    from searchjob.crud import create_user
+    from searchjob.models import UserCreate
+
+    source = _setup(db, monkeypatch, fail=False)
+    stranger = create_user(session=db, user_create=UserCreate(email="estraneo@example.com", password="password-123"))
+    db.add(MailAccount(address="altrui@example.com", owner_id=stranger.id, smtp_host="smtp.example.com"))
+    db.commit()
+    source.config = {"address": "altrui@example.com"}
+    assert fetch_source(db, source, SearchQuery(), httpx.Client()) == []
+    assert source.status == "errore" and "host" not in _FakeBox.log

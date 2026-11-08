@@ -171,12 +171,13 @@ def parse_alert(msg: imap.AlertMessage) -> list[RawJob]:
 
 
 def _account(session: Session, source: Source) -> MailAccount:
+    """Solo un account del proprietario del profilo: mai la casella di un altro utente."""
+    profile = session.get(Profile, source.profile_id)
+    owner = profile.owner_id if profile else None
+    accounts = select(MailAccount).where(MailAccount.owner_id == owner)
     if address := source.config.get("address"):
-        account = session.get(MailAccount, address)
-    else:
-        profile = session.get(Profile, source.profile_id)
-        owner = profile.owner_id if profile else None
-        account = session.exec(select(MailAccount).where(MailAccount.owner_id == owner)).first()
+        accounts = accounts.where(MailAccount.address == address)
+    account = session.exec(accounts).first() if owner else None
     if account is None:
         raise ValueError("Configura prima l'account email nelle impostazioni (Email candidature)")
     return account
