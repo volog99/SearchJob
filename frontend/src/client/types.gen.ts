@@ -71,6 +71,48 @@ export type AnswerIn = {
 };
 
 /**
+ * ApplicationOut
+ */
+export type ApplicationOut = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Job Id
+     */
+    job_id: string;
+    /**
+     * Title
+     */
+    title: string | null;
+    /**
+     * Company
+     */
+    company: string | null;
+    /**
+     * Channel
+     */
+    channel: string;
+    /**
+     * Status
+     */
+    status: string;
+    /**
+     * Reason
+     */
+    reason: string | null;
+    /**
+     * Sent At
+     */
+    sent_at: string | null;
+    /**
+     * Attachments
+     */
+    attachments: Array<string>;
+};
+
+/**
  * ArchiveGroup
  */
 export type ArchiveGroup = {
@@ -131,6 +173,20 @@ export type Body_login_login_access_token = {
 };
 
 /**
+ * ConfirmIn
+ */
+export type ConfirmIn = {
+    /**
+     * Accept Risk
+     */
+    accept_risk?: boolean;
+    /**
+     * Identity Document Ids
+     */
+    identity_document_ids?: Array<string>;
+};
+
+/**
  * ConnectionIn
  */
 export type ConnectionIn = {
@@ -172,6 +228,20 @@ export type Contacts = {
      * Phone
      */
     phone?: string | null;
+};
+
+/**
+ * CvIn
+ */
+export type CvIn = {
+    /**
+     * Style
+     */
+    style?: 'moderno' | 'europass';
+    /**
+     * Lang
+     */
+    lang?: 'it' | 'en';
 };
 
 /**
@@ -265,6 +335,48 @@ export type Finding = {
 };
 
 /**
+ * GeneratedCV
+ */
+export type GeneratedCV = {
+    /**
+     * Id
+     */
+    id?: string;
+    /**
+     * Profile Id
+     */
+    profile_id: string;
+    /**
+     * Style
+     */
+    style: string;
+    /**
+     * Lang
+     */
+    lang?: string;
+    /**
+     * Version
+     */
+    version: number;
+    /**
+     * Job Id
+     */
+    job_id?: string | null;
+    /**
+     * Pdf Document Id
+     */
+    pdf_document_id?: string | null;
+    /**
+     * Docx Document Id
+     */
+    docx_document_id?: string | null;
+    /**
+     * Created At
+     */
+    created_at?: string;
+};
+
+/**
  * HTTPValidationError
  */
 export type HTTPValidationError = {
@@ -275,6 +387,136 @@ export type HTTPValidationError = {
 };
 
 /**
+ * Job
+ */
+export type Job = {
+    /**
+     * Id
+     */
+    id?: string;
+    /**
+     * Profile Id
+     */
+    profile_id: string;
+    /**
+     * Source
+     */
+    source?: string;
+    /**
+     * Url
+     */
+    url?: string | null;
+    /**
+     * Raw Text
+     */
+    raw_text?: string | null;
+    /**
+     * Data
+     */
+    data?: {
+        [key: string]: unknown;
+    };
+    /**
+     * Status
+     */
+    status?: string;
+    /**
+     * Error
+     */
+    error?: string | null;
+    /**
+     * Created At
+     */
+    created_at?: string;
+};
+
+/**
+ * JobIn
+ */
+export type JobIn = {
+    /**
+     * Url
+     */
+    url?: string | null;
+    /**
+     * Text
+     */
+    text?: string | null;
+};
+
+/**
+ * JobMatch
+ */
+export type JobMatch = {
+    /**
+     * Job Id
+     */
+    job_id: string;
+    /**
+     * Profile Id
+     */
+    profile_id: string;
+    /**
+     * Score
+     */
+    score?: number;
+    /**
+     * Ai Fit
+     */
+    ai_fit?: number;
+    /**
+     * Ats Score
+     */
+    ats_score?: number;
+    /**
+     * Pros
+     */
+    pros?: Array<string>;
+    /**
+     * Gaps
+     */
+    gaps?: Array<string>;
+    /**
+     * Scam Flags
+     */
+    scam_flags?: Array<string>;
+    /**
+     * Excluded Reasons
+     */
+    excluded_reasons?: Array<string>;
+    /**
+     * Status
+     */
+    status?: string;
+    /**
+     * Discard Reason
+     */
+    discard_reason?: string | null;
+};
+
+/**
+ * JobStatusIn
+ */
+export type JobStatusIn = {
+    /**
+     * Status
+     */
+    status: 'nuovo' | 'salvato' | 'scartato';
+    /**
+     * Reason
+     */
+    reason?: string | null;
+};
+
+/**
+ * JobWithMatch
+ */
+export type JobWithMatch = {
+    job: Job;
+    match: JobMatch | null;
+};
+
+/**
  * LevelIn
  */
 export type LevelIn = {
@@ -282,6 +524,62 @@ export type LevelIn = {
      * Level
      */
     level: 'economico' | 'bilanciato' | 'qualita';
+};
+
+/**
+ * MailAccount
+ */
+export type MailAccount = {
+    /**
+     * Address
+     */
+    address: string;
+    /**
+     * Smtp Host
+     */
+    smtp_host: string;
+    /**
+     * Smtp Port
+     */
+    smtp_port?: number;
+    /**
+     * Security
+     */
+    security?: string;
+    /**
+     * Username
+     */
+    username?: string | null;
+};
+
+/**
+ * MailIn
+ */
+export type MailIn = {
+    /**
+     * Address
+     */
+    address: string;
+    /**
+     * Smtp Host
+     */
+    smtp_host: string;
+    /**
+     * Smtp Port
+     */
+    smtp_port?: number;
+    /**
+     * Security
+     */
+    security?: 'starttls' | 'ssl' | 'none';
+    /**
+     * Username
+     */
+    username?: string | null;
+    /**
+     * Password
+     */
+    password: string;
 };
 
 /**
@@ -2447,6 +2745,329 @@ export type profileDataSaveAnswerResponses = {
 };
 
 export type profileDataSaveAnswerResponse = profileDataSaveAnswerResponses[keyof profileDataSaveAnswerResponses];
+
+export type cvListCvData = {
+    body?: never;
+    path: {
+        /**
+         * Profile Id
+         */
+        profile_id: string;
+    };
+    query?: never;
+    url: '/api/v1/profiles/{profile_id}/cv';
+};
+
+export type cvListCvErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type cvListCvError = cvListCvErrors[keyof cvListCvErrors];
+
+export type cvListCvResponses = {
+    /**
+     * Response Cv-List Cv
+     *
+     * Successful Response
+     */
+    200: Array<GeneratedCV>;
+};
+
+export type cvListCvResponse = cvListCvResponses[keyof cvListCvResponses];
+
+export type cvCreateCvData = {
+    body: CvIn;
+    path: {
+        /**
+         * Profile Id
+         */
+        profile_id: string;
+    };
+    query?: never;
+    url: '/api/v1/profiles/{profile_id}/cv';
+};
+
+export type cvCreateCvErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type cvCreateCvError = cvCreateCvErrors[keyof cvCreateCvErrors];
+
+export type cvCreateCvResponses = {
+    /**
+     * Successful Response
+     */
+    200: GeneratedCV;
+};
+
+export type cvCreateCvResponse = cvCreateCvResponses[keyof cvCreateCvResponses];
+
+export type jobsListJobsData = {
+    body?: never;
+    path: {
+        /**
+         * Profile Id
+         */
+        profile_id: string;
+    };
+    query?: never;
+    url: '/api/v1/profiles/{profile_id}/jobs';
+};
+
+export type jobsListJobsErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type jobsListJobsError = jobsListJobsErrors[keyof jobsListJobsErrors];
+
+export type jobsListJobsResponses = {
+    /**
+     * Response Jobs-List Jobs
+     *
+     * Successful Response
+     */
+    200: Array<JobWithMatch>;
+};
+
+export type jobsListJobsResponse = jobsListJobsResponses[keyof jobsListJobsResponses];
+
+export type jobsAddJobData = {
+    body: JobIn;
+    path: {
+        /**
+         * Profile Id
+         */
+        profile_id: string;
+    };
+    query?: never;
+    url: '/api/v1/profiles/{profile_id}/jobs';
+};
+
+export type jobsAddJobErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type jobsAddJobError = jobsAddJobErrors[keyof jobsAddJobErrors];
+
+export type jobsAddJobResponses = {
+    /**
+     * Successful Response
+     */
+    200: Task;
+};
+
+export type jobsAddJobResponse = jobsAddJobResponses[keyof jobsAddJobResponses];
+
+export type jobsSetJobStatusData = {
+    body: JobStatusIn;
+    path: {
+        /**
+         * Job Id
+         */
+        job_id: string;
+    };
+    query?: never;
+    url: '/api/v1/jobs/{job_id}/status';
+};
+
+export type jobsSetJobStatusErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type jobsSetJobStatusError = jobsSetJobStatusErrors[keyof jobsSetJobStatusErrors];
+
+export type jobsSetJobStatusResponses = {
+    /**
+     * Successful Response
+     */
+    200: JobMatch;
+};
+
+export type jobsSetJobStatusResponse = jobsSetJobStatusResponses[keyof jobsSetJobStatusResponses];
+
+export type applicationsApplyData = {
+    body?: never;
+    path: {
+        /**
+         * Profile Id
+         */
+        profile_id: string;
+        /**
+         * Job Id
+         */
+        job_id: string;
+    };
+    query?: never;
+    url: '/api/v1/profiles/{profile_id}/jobs/{job_id}/apply';
+};
+
+export type applicationsApplyErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type applicationsApplyError = applicationsApplyErrors[keyof applicationsApplyErrors];
+
+export type applicationsApplyResponses = {
+    /**
+     * Successful Response
+     */
+    200: ApplicationOut;
+};
+
+export type applicationsApplyResponse = applicationsApplyResponses[keyof applicationsApplyResponses];
+
+export type applicationsConfirmData = {
+    body: ConfirmIn;
+    path: {
+        /**
+         * Application Id
+         */
+        application_id: string;
+    };
+    query?: never;
+    url: '/api/v1/applications/{application_id}/confirm';
+};
+
+export type applicationsConfirmErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type applicationsConfirmError = applicationsConfirmErrors[keyof applicationsConfirmErrors];
+
+export type applicationsConfirmResponses = {
+    /**
+     * Successful Response
+     */
+    200: ApplicationOut;
+};
+
+export type applicationsConfirmResponse = applicationsConfirmResponses[keyof applicationsConfirmResponses];
+
+export type applicationsListApplicationsData = {
+    body?: never;
+    path: {
+        /**
+         * Profile Id
+         */
+        profile_id: string;
+    };
+    query?: never;
+    url: '/api/v1/profiles/{profile_id}/applications';
+};
+
+export type applicationsListApplicationsErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type applicationsListApplicationsError = applicationsListApplicationsErrors[keyof applicationsListApplicationsErrors];
+
+export type applicationsListApplicationsResponses = {
+    /**
+     * Response Applications-List Applications
+     *
+     * Successful Response
+     */
+    200: Array<ApplicationOut>;
+};
+
+export type applicationsListApplicationsResponse = applicationsListApplicationsResponses[keyof applicationsListApplicationsResponses];
+
+export type applicationsListMailData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/settings/mail';
+};
+
+export type applicationsListMailResponses = {
+    /**
+     * Response Applications-List Mail
+     *
+     * Successful Response
+     */
+    200: Array<MailAccount>;
+};
+
+export type applicationsListMailResponse = applicationsListMailResponses[keyof applicationsListMailResponses];
+
+export type applicationsPutMailData = {
+    body: MailIn;
+    path?: never;
+    query?: never;
+    url: '/api/v1/settings/mail';
+};
+
+export type applicationsPutMailErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type applicationsPutMailError = applicationsPutMailErrors[keyof applicationsPutMailErrors];
+
+export type applicationsPutMailResponses = {
+    /**
+     * Successful Response
+     */
+    200: MailAccount;
+};
+
+export type applicationsPutMailResponse = applicationsPutMailResponses[keyof applicationsPutMailResponses];
+
+export type applicationsTestMailData = {
+    body?: never;
+    path: {
+        /**
+         * Address
+         */
+        address: string;
+    };
+    query?: never;
+    url: '/api/v1/settings/mail/{address}/test';
+};
+
+export type applicationsTestMailErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type applicationsTestMailError = applicationsTestMailErrors[keyof applicationsTestMailErrors];
+
+export type applicationsTestMailResponses = {
+    /**
+     * Successful Response
+     */
+    200: Message;
+};
+
+export type applicationsTestMailResponse = applicationsTestMailResponses[keyof applicationsTestMailResponses];
 
 export type privateCreateUserData = {
     body: PrivateUserCreate;

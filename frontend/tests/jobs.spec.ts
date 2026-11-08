@@ -1,0 +1,52 @@
+import { expect, type Page, test } from "@playwright/test"
+
+const JOB = {
+  job: { id: "22222222-2222-2222-2222-222222222222", profile_id: "p", source: "manuale", url: null, status: "pronto",
+         data: { title: "Carrellista turno giornaliero", company: "Logistica Brembo", comune: "Dalmine", apply_channel: "email" } },
+  match: { job_id: "22222222-2222-2222-2222-222222222222", profile_id: "p", score: 87, ai_fit: 90, ats_score: 80,
+           pros: ["Patentino muletto"], gaps: ["Inglese B1"], scam_flags: [], excluded_reasons: [], status: "nuovo" },
+}
+
+async function setup(page: Page, apply: (route: import("@playwright/test").Route) => Promise<void>) {
+  let added = false
+  await page.route("**/api/v1/profiles/*/jobs", (route) =>
+    route.request().method() === "POST"
+      ? ((added = true), route.fulfill({ json: { id: "t1", kind: "job.import", status: "queued", payload: {} } }))
+      : route.fulfill({ json: added ? [JOB] : [] }),
+  )
+  await page.route("**/api/v1/tasks/t1", (route) => route.fulfill({ json: { id: "t1", kind: "job.import", status: "done", payload: {} } }))
+  await page.route("**/api/v1/profiles/*/applications", (route) => route.fulfill({ json: [] }))
+  await page.route("**/api/v1/profiles/*/jobs/*/apply", apply)
+  await page.goto("/annunci")
+  await page.getByLabel("Oppure incolla il testo").fill("Cercasi carrellista a Dalmine, inviare CV a hr@brembo.it")
+  await page.getByRole("button", { name: "Analizza annuncio" }).click()
+  await expect(page.getByText("Annuncio analizzato")).toBeVisible()
+}
+
+test("incolla annuncio mostra punteggio", async ({ page }) => {
+  await setup(page, (r) => r.fulfill({ json: {} }))
+  await expect(page.getByRole("img", { name: "Affinità 87 su 100" })).toBeVisible()
+  await expect(page.getByText("✓ Patentino muletto")).toBeVisible()
+})
+
+test("candidatura veloce senza email configurata mostra serve intervento", async ({ page }) => {
+  await setup(page, (r) => r.fulfill({ json: { id: "a1", job_id: JOB.job.id, title: "Carrellista", company: "x", channel: "email",
+    status: "serve_intervento", reason: "Configura l'account email in Impostazioni", sent_at: null, attachments: [] } }))
+  await page.getByRole("button", { name: "Candidatura veloce" }).click()
+  await expect(page.getByText("Serve il tuo intervento: Configura l'account email in Impostazioni")).toBeVisible()
+})
+
+test("doppio click crea una sola candidatura", async ({ page }) => {
+  let calls = 0
+  await setup(page, async (r) => {
+    calls++
+    await new Promise((res) => setTimeout(res, 800))
+    await r.fulfill({ json: { id: "a1", job_id: JOB.job.id, title: "Carrellista", company: "x", channel: "email",
+      status: "inviata", reason: null, sent_at: "2026-11-08T10:00:00", attachments: ["CV.pdf"] } })
+  })
+  const button = page.getByRole("button", { name: "Candidatura veloce" })
+  await button.click()
+  await button.click({ force: true }).catch(() => {})
+  await expect(page.getByText("Candidatura inviata")).toBeVisible()
+  expect(calls).toBe(1)
+})
