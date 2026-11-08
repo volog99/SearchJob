@@ -1,0 +1,138 @@
+{
+ "cases": [
+  {
+   "text": "CURRICULUM VITAE\nMarco Bianchi\nNato a Bergamo il 15/03/1990\nCodice fiscale: BNCMRC90C15A794L\nTel. +39 333 123 4567\nEmail: marco.bianchi@esempio.it\nVia Roma 12, 24121 Bergamo\nEsperienze: Carrellista presso Logistica Nord S.r.l. (2022 - oggi)",
+   "known": {
+    "nome": "Marco",
+    "cognome": "Bianchi"
+   },
+   "pii": [
+    "Marco",
+    "Bianchi",
+    "BNCMRC90C15A794L",
+    "+39 333 123 4567",
+    "marco.bianchi@esempio.it",
+    "Via Roma 12",
+    "15/03/1990"
+   ]
+  },
+  {
+   "text": "Percorso lavoratore\nCognome: D'ANGELO Nome: LUCIA\nC.F. DNGLCU85M41F205K\nData di nascita: 01/08/1985\nRapporti di lavoro: Distribuzione Orobica S.p.A. dal 05/2019 al 08/2021",
+   "known": {
+    "nome": "Lucia",
+    "cognome": "D'Angelo"
+   },
+   "pii": [
+    "D'ANGELO",
+    "LUCIA",
+    "DNGLCU85M41F205K",
+    "01/08/1985"
+   ]
+  },
+  {
+   "text": "Spett.le Azienda,\nmi chiamo Nicolò Rossi e vi scrivo per la posizione di magazziniere.\nPotete contattarmi al 035 123456 o a nicolo.rossi@mail.it.\nCordiali saluti, NICOLÒ ROSSI",
+   "known": {
+    "nome": "Nicolò",
+    "cognome": "Rossi"
+   },
+   "pii": [
+    "Nicolò",
+    "Rossi",
+    "035 123456",
+    "nicolo.rossi@mail.it",
+    "NICOLÒ",
+    "ROSSI"
+   ]
+  },
+  {
+   "text": "Coordinate bancarie: IT60 X054 2811 1010 0000 0123 456\nIntestatario: Giovanni Russo\nCF RSSGNN78A01H501T",
+   "known": {
+    "nome": "Giovanni",
+    "cognome": "Russo"
+   },
+   "pii": [
+    "IT60 X054 2811 1010 0000 0123 456",
+    "Giovanni",
+    "Russo",
+    "RSSGNN78A01H501T"
+   ]
+  },
+  {
+   "text": "Carta d'identità n. CA12345AB rilasciata dal Comune di Milano a Laura Verdi",
+   "known": {
+    "nome": "Laura",
+    "cognome": "Verdi"
+   },
+   "pii": [
+    "CA12345AB",
+    "Laura",
+    "Verdi"
+   ]
+  },
+  {
+   "text": "Passaporto YA1234567 intestato a FERRARI NICOLA, residente in Viale Papa Giovanni XXIII 48, Bergamo",
+   "known": {
+    "nome": "Nicola",
+    "cognome": "Ferrari"
+   },
+   "pii": [
+    "YA1234567",
+    "FERRARI",
+    "NICOLA",
+    "Viale Papa Giovanni XXIII 48"
+   ]
+  },
+  {
+   "text": "Il sottoscritto Mario Rossi, codice fiscale rssgnn78a01h501t, cellulare 3471234567, dichiara...",
+   "known": {
+    "nome": "Mario",
+    "cognome": "Rossi"
+   },
+   "pii": [
+    "Mario",
+    "Rossi",
+    "rssgnn78a01h501t",
+    "3471234567"
+   ]
+  },
+  {
+   "text": "Attestato di formazione: conduzione carrelli elevatori. Partecipante: Laura VERDI. Ente: Formazione BG. Data: 10/11/2021",
+   "known": {
+    "nome": "Laura",
+    "cognome": "Verdi"
+   },
+   "pii": [
+    "Laura",
+    "VERDI"
+   ]
+  },
+  {
+   "text": "Estratto conto INPS - Assicurato: Nicola Ferrari - CF FRRNCL88E10D969A - Indirizzo: Piazza Vecchia 3, Bergamo",
+   "known": {
+    "nome": "Nicola",
+    "cognome": "Ferrari"
+   },
+   "pii": [
+    "Nicola",
+    "Ferrari",
+    "FRRNCL88E10D969A",
+    "Piazza Vecchia 3"
+   ]
+  },
+  {
+   "text": "Referenze: il sig. Marco Bianchi ha lavorato con noi. Per informazioni: hr@logisticanord.it oppure 02 9876 5432.",
+   "known": {
+    "nome": "Marco",
+    "cognome": "Bianchi"
+   },
+   "pii": [
+    "Marco",
+    "Bianchi",
+    "hr@logisticanord.it",
+    "02 9876 5432"
+   ]
+  }
+ ],
+ "invalid_cf": "VRDLRA92T55L219A",
+ "valid_cf": "VRDLRA92T55L219Q"
+}
