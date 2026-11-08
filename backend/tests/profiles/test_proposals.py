@@ -25,6 +25,7 @@ def setup(db: Session, tmp_path, monkeypatch):  # type: ignore[no-untyped-def]
     monkeypatch.setattr(files, "FILES_DIR", tmp_path)
     vault.reset()
     vault.setup("password-test")
+    db.exec(delete(tasks.Task))  # type: ignore[call-overload]  (isola dai task lasciati da altri test)
     for table in (AiCall, RoleSetting, ProviderConnection, Proposal):
         db.exec(delete(table))  # type: ignore[call-overload]
     db.add(ProviderConnection(kind="api", provider="anthropic", label="cloud"))
@@ -35,7 +36,6 @@ def setup(db: Session, tmp_path, monkeypatch):  # type: ignore[no-untyped-def]
     db.refresh(profile)
     fake = FakeProvider([CV_ANSWER] * 5)
     monkeypatch.setattr(runner, "provider_factory", lambda conn: fake)
-    tasks.run_pending(ignore_schedule=True)
     return profile, fake
 
 
