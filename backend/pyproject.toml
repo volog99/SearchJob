@@ -9,7 +9,7 @@ dependencies = [
     "email-validator<3.0.0.0,>=2.1.0.post1",
     "pydantic>=2.13.5",
     "emails>=1.1.2,<2.0",
-    "jinja2<4.0.0,>=3.1.4",
+    "jinja2>=3.1.4,<4.0.0",
     "alembic>=1.19.1,<2.0.0",
     "httpx<1.0.0,>=0.25.1",
     "sqlmodel>=0.0.46,<1.0.0",
@@ -25,6 +25,7 @@ dependencies = [
     "pillow>=13.0.0",
     "pytesseract>=0.3.13",
     "numpy>=2.5.4",
+    "playwright>=1.64.1",
 ]
 
 [dependency-groups]

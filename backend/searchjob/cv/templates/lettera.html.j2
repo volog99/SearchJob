@@ -1,0 +1,17 @@
+{# Struttura ispirata a career-ops/templates/cover-letter-template.html (MIT) #}
+<!DOCTYPE html>
+<html lang="{{ lang }}">
+<head><meta charset="utf-8"><title>Lettera — {{ basics.name or "" }}</title>
+<style>
+  @page { size: A4; margin: 22mm 20mm; }
+  body { font-family: "Liberation Sans", Arial, "DejaVu Sans", sans-serif; font-size: 11pt; line-height: 1.5; color: #222; }
+  .sender { margin-bottom: 18px; } .sender b { font-size: 13pt; }
+  .meta { color: #555; margin-bottom: 18px; } p { margin: 0 0 10px; white-space: pre-line; }
+</style></head>
+<body>
+  <div class="sender"><b>{{ basics.name or "" }}</b><br>{% if contacts.email %}{{ contacts.email }}<br>{% endif %}{% if contacts.phone %}{{ contacts.phone }}{% endif %}</div>
+  <div class="meta">{{ date }}{% if company %}<br>Spett.le {{ company }}{% endif %}</div>
+  {% for p in paragraphs %}<p>{{ p }}</p>{% endfor %}
+  <p>{{ basics.name or "" }}</p>
+</body>
+</html>

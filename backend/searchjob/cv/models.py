@@ -1,0 +1,17 @@
+import uuid
+from datetime import UTC, datetime
+
+from sqlmodel import Field, SQLModel
+
+
+class GeneratedCV(SQLModel, table=True):
+    __tablename__ = "generated_cv"
+    id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
+    profile_id: uuid.UUID = Field(foreign_key="profile.id", index=True, ondelete="CASCADE")
+    style: str = Field(max_length=20)
+    lang: str = Field(default="it", max_length=5)
+    version: int
+    job_id: uuid.UUID | None = None
+    pdf_document_id: uuid.UUID | None = None
+    docx_document_id: uuid.UUID | None = None
+    created_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
