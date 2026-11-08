@@ -38,3 +38,67 @@ def detect_identity(text: str | None) -> str | None:
         if any(k in head for k in keys):
             return label
     return "Documento d'identità" if has_mrz else None
+
+
+def _to_pdf_page(data: bytes) -> bytes:
+    import io
+
+    from PIL import Image, ImageOps
+
+    if data[:4] == b"%PDF":
+        return data
+    image = ImageOps.exif_transpose(Image.open(io.BytesIO(data))).convert("RGB")
+    buf = io.BytesIO()
+    image.save(buf, format="PDF", resolution=150)
+    return buf.getvalue()
+
+
+def merge_front_back_pdf(front: bytes, back: bytes) -> bytes:
+    """Unisce fronte e retro (immagini o PDF) in un unico PDF da allegare."""
+    import io
+
+    from pypdf import PdfReader, PdfWriter
+
+    writer = PdfWriter()
+    for part in (front, back):
+        for page in PdfReader(io.BytesIO(_to_pdf_page(part))).pages:
+            writer.add_page(page)
+    out = io.BytesIO()
+    writer.write(out)
+    return out.getvalue()
+
+
+def parse_mrz_text(text: str) -> dict | None:
+    """Legge una zona MRZ (TD1/TD2/TD3) da testo già estratto. Tutto in locale."""
+    from searchjob.documents.mrz import MRZ
+
+    lines = [ln.replace(" ", "") for ln in text.upper().splitlines()]
+    lines = [ln for ln in lines if _MRZ_LINE.fullmatch(ln) and "<" in ln]
+    for size in (3, 2):
+        for i in range(len(lines) - size + 1):
+            mrz = MRZ(lines[i:i + size])
+            if mrz.mrz_type and mrz.valid_score >= 60:
+                d = mrz.to_dict()
+                return {"type": d.get("type"), "number": (d.get("number") or "").replace("<", ""),
+                        "surname": d.get("surname"), "names": d.get("names"),
+                        "expiration_date": _mrz_date(d.get("expiration_date")),
+                        "birth_date": _mrz_date(d.get("date_of_birth"), past=True), "valid": mrz.valid}
+    return None
+
+
+def _mrz_date(value: str | None, *, past: bool = False) -> str | None:
+    if not value or len(value) != 6 or not value.isdigit():
+        return None
+    yy, mm, dd = int(value[:2]), value[2:4], value[4:]
+    century = 1900 if (past and yy > 30) else 2000
+    return f"{century + yy}-{mm}-{dd}"
+
+
+def read_mrz_image(data: bytes) -> dict | None:
+    """MRZ da immagine: richiede Tesseract; se manca restituisce None."""
+    from searchjob.documents.ocr import OcrUnavailable, ocr_image
+
+    try:
+        return parse_mrz_text(ocr_image(data))
+    except OcrUnavailable:
+        return None

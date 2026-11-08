@@ -10,8 +10,9 @@ from sqlmodel import Field, Session, SQLModel
 
 from searchjob.ai.runner import AllModelsFailed, run_role
 from searchjob.core import tasks
-from searchjob.documents.identity import detect_identity
+from searchjob.documents.identity import detect_identity, parse_mrz_text
 from searchjob.documents.models import Document
+from searchjob.documents.naming import archive_name
 from searchjob.profiles.dates import parse_it_date
 from searchjob.profiles.models import Profile
 from searchjob.profiles.sheet import Patch, Sheet, Source, apply_patch, conflicts
@@ -51,12 +52,16 @@ def _parse_expiry(value: str | None) -> date | None:
 
 
 def analyze_document(session: Session, doc: Document) -> None:
+    profile = session.get(Profile, doc.profile_id)
+    assert profile is not None
     identity = detect_identity(doc.text)
     if identity:
         doc.category, doc.doc_type, doc.status = "identita", identity, "analizzato"
+        mrz = parse_mrz_text(doc.text or "")
+        if mrz and mrz.get("expiration_date"):
+            doc.expiry = date.fromisoformat(mrz["expiration_date"])
+        _set_archive_name(doc, profile)
         return
-    profile = session.get(Profile, doc.profile_id)
-    assert profile is not None
     try:
         result = run_role("analista_documenti",
                           {"nome_file": doc.original_name, "testo": (doc.text or "")[:MAX_TEXT]},
@@ -74,6 +79,14 @@ def analyze_document(session: Session, doc: Document) -> None:
         session.add(Proposal(profile_id=profile.id, document_id=doc.id,
                              patch=patch.model_dump(mode="json"), conflict=found or None))
     doc.status, doc.status_message = "analizzato", None
+    _set_archive_name(doc, profile)
+
+
+def _set_archive_name(doc: Document, profile: Profile) -> None:
+    full_name = ((profile.sheet or {}).get("basics") or {}).get("name") or ""
+    surname = full_name.split()[-1] if full_name.split() else None
+    ext = doc.original_name.rsplit(".", 1)[-1] if "." in doc.original_name else "bin"
+    doc.archive_name = archive_name(doc.category, doc.doc_type, surname, doc.side, doc.expiry, ext)
 
 
 def run_analyze(payload: dict) -> dict:

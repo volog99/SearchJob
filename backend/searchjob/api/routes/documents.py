@@ -1,14 +1,17 @@
 import uuid
 from datetime import date, datetime
 
-from fastapi import APIRouter, HTTPException, UploadFile
-from pydantic import BaseModel
+from fastapi import APIRouter, HTTPException, Response, UploadFile
+from pydantic import BaseModel, ConfigDict
 from sqlmodel import select
 
 from searchjob.api.deps import CurrentUser, SessionDep
+from searchjob.core.files import read_file
 from searchjob.core.vault import VaultLocked
+from searchjob.documents.identity import merge_front_back_pdf
 from searchjob.documents.ingest import ingest_upload
-from searchjob.documents.models import Document
+from searchjob.documents.models import CATEGORIES, Document
+from searchjob.documents.naming import archive_warnings
 from searchjob.profiles.models import get_owned_profile
 
 router = APIRouter(tags=["documents"])
@@ -16,6 +19,8 @@ MAX_UPLOAD = 25 * 1024 * 1024
 
 
 class DocumentPublic(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
     id: uuid.UUID
     original_name: str
     archive_name: str | None
@@ -50,3 +55,86 @@ def list_documents(profile_id: uuid.UUID, session: SessionDep, user: CurrentUser
     profile = get_owned_profile(session, user, profile_id)
     return list(session.exec(select(Document).where(Document.profile_id == profile.id)
                              .order_by(Document.created_at.desc())).all())  # type: ignore[attr-defined]
+
+
+class ArchiveGroup(BaseModel):
+    category: str
+    documents: list[DocumentPublic]
+    warnings: dict[str, list[str]]
+
+
+@router.get("/profiles/{profile_id}/archive", response_model=list[ArchiveGroup])
+def archive(profile_id: uuid.UUID, session: SessionDep, user: CurrentUser, q: str | None = None) -> list[ArchiveGroup]:
+    profile = get_owned_profile(session, user, profile_id)
+    docs = list(session.exec(select(Document).where(Document.profile_id == profile.id)).all())
+    if q:
+        needle = q.lower()
+        docs = [d for d in docs if needle in f"{d.archive_name or ''} {d.original_name} {d.doc_type or ''}".lower()]
+    today = date.today()
+    sides_by_group: dict[uuid.UUID, set[str]] = {}
+    for d in docs:
+        if d.group_id and d.side:
+            sides_by_group.setdefault(d.group_id, set()).add(d.side)
+    groups = []
+    for category in CATEGORIES:
+        items = [d for d in docs if (d.category or "altro") == category]
+        if not items:
+            continue
+        warnings = {str(d.id): archive_warnings(d.category, sides=sides_by_group.get(d.group_id, set())
+                                                if d.group_id else ({d.side} if d.side else set()),
+                                                expiry=d.expiry, today=today) for d in items}
+        groups.append(ArchiveGroup(category=category, warnings=warnings,
+                                   documents=[DocumentPublic.model_validate(d) for d in items]))
+    return groups
+
+
+def _owned_doc(session: SessionDep, user: CurrentUser, document_id: uuid.UUID) -> Document:
+    doc = session.get(Document, document_id)
+    if doc is None:
+        raise HTTPException(404, "Documento non trovato")
+    get_owned_profile(session, user, doc.profile_id)
+    return doc
+
+
+@router.get("/documents/{document_id}/download")
+def download(document_id: uuid.UUID, session: SessionDep, user: CurrentUser) -> Response:
+    doc = _owned_doc(session, user, document_id)
+    try:
+        data = read_file(doc.storage_path)
+    except VaultLocked:
+        raise HTTPException(409, "Sblocca la cassaforte per scaricare")
+    name = doc.archive_name or doc.original_name
+    return Response(data, media_type=doc.mime or "application/octet-stream",
+                    headers={"Content-Disposition": f'attachment; filename="{name}"'})
+
+
+class PairIn(BaseModel):
+    other_id: uuid.UUID
+
+
+@router.post("/documents/{document_id}/pair", response_model=list[DocumentPublic])
+def pair(document_id: uuid.UUID, body: PairIn, session: SessionDep, user: CurrentUser) -> list[Document]:
+    front, back = _owned_doc(session, user, document_id), _owned_doc(session, user, body.other_id)
+    group = front.group_id or uuid.uuid4()
+    for doc, side in ((front, "fronte"), (back, "retro")):
+        doc.group_id, doc.side, doc.category = group, side, front.category or "identita"
+        session.add(doc)
+    session.commit()
+    return [front, back]
+
+
+@router.get("/documents/group/{group_id}/pdf")
+def group_pdf(group_id: uuid.UUID, session: SessionDep, user: CurrentUser) -> Response:
+    docs = list(session.exec(select(Document).where(Document.group_id == group_id)).all())
+    if not docs:
+        raise HTTPException(404, "Gruppo non trovato")
+    get_owned_profile(session, user, docs[0].profile_id)
+    by_side = {d.side: d for d in docs}
+    if "fronte" not in by_side or "retro" not in by_side:
+        raise HTTPException(409, "Servono fronte e retro")
+    try:
+        pdf = merge_front_back_pdf(read_file(by_side["fronte"].storage_path), read_file(by_side["retro"].storage_path))
+    except VaultLocked:
+        raise HTTPException(409, "Sblocca la cassaforte per scaricare")
+    name = (by_side["fronte"].archive_name or "documento").rsplit(".", 1)[0] + "_fronte-retro.pdf"
+    return Response(pdf, media_type="application/pdf", headers={"Content-Disposition": f'attachment; filename="{name}"'})
