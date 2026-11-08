@@ -1,0 +1,42 @@
+# SearchJob — regole per lo sviluppo
+
+Tool personale di ricerca lavoro con AI, in locale. Il design è in
+`docs/superpowers/specs/2026-11-08-searchjob-design.md`: è la fonte di verità e va letto prima di ogni
+task di sviluppo, ma solo nelle sezioni che servono.
+
+## Flusso di lavoro di ogni task
+1. Parti da `main` aggiornato e crea un branch per la task.
+2. Leggi la sezione dello spec e il piano della fase (`docs/superpowers/plans/`) che riguardano la task.
+3. Scrivi prima il test (TDD), poi il codice minimo che lo fa passare.
+4. Prima del commit esegui i controlli rapidi: test del modulo toccato e lint.
+5. Fai commit piccoli e descrittivi (in italiano o inglese, ma sempre coerenti).
+6. Apri la PR. A task finita, con i test verdi, uniscila a `main` e cancella il branch.
+   `main` deve restare sempre funzionante e pulito.
+7. Se la task ha richiesto una procedura ripetibile, aggiorna o crea una skill in `.claude/skills/`.
+
+## Risparmio token
+- Cerca con Grep o Glob prima di leggere, e leggi solo le righe che servono (offset/limit).
+- Non rileggere file appena scritti o modificati.
+- Raggruppa in una sola risposta le chiamate indipendenti tra loro.
+- Usa i subagent solo per ricerche ampie o lavoro parallelo vero, non per una lettura sola.
+- Risposte brevi: niente riassunti di ciò che l'utente vede già.
+- Le spiegazioni lunghe vanno nei documenti (`docs/`), non ripetute in chat.
+
+## Convenzioni di codice
+- Backend in `backend/searchjob/<modulo>/` (moduli: core, privacy, ai, profiles, documents, cv,
+  jobs, applications, mail, assistant, settings). Ogni modulo espone un'interfaccia piccola;
+  non si importano gli interni di un altro modulo.
+- Frontend in `frontend/src/{pages,components,api}`. Il testo dell'interfaccia è in italiano.
+- Identificatori nel codice in inglese, testi per l'utente in italiano.
+- I ruoli AI vivono in `roles/<ruolo>/` (role.yaml, system.md, skills/). Non mettere prompt dentro
+  il codice Python.
+- File brevi e con una sola responsabilità: un file che cresce troppo va diviso.
+
+## Regole non negoziabili
+- Nessun testo verso un provider AI cloud senza passare da `privacy.pseudonymize()`.
+- I documenti d'identità non vanno mai al cloud e non si allegano mai senza conferma dell'utente.
+- L'AI non inventa fatti sull'utente: CV e risposte devono superare la verifica di fedeltà.
+- Mai committare `data/`, segreti, chiavi o documenti reali. Nei test si usano solo dati finti.
+- Nessun campo del profilo o delle preferenze è obbligatorio: un valore vuoto non deve rompere
+  nulla, e ogni cambiamento va testato anche con questo caso.
+- I test non consumano token: si usano i provider finti in `backend/tests/fakes/`.
