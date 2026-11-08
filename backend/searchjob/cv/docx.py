@@ -14,7 +14,7 @@ def _heading(doc: Any, text: str) -> None:
     run.bold, run.font.size, run.font.color.rgb = True, Pt(11), BLUE
 
 
-def render_docx(ctx: dict[str, Any], style: str) -> bytes:
+def render_docx(ctx: dict[str, Any], _style: str) -> bytes:  # stesso impianto per i due stili
     t, basics, contacts = ctx["t"], ctx["basics"], ctx["contacts"]
     doc = Document()
     doc.styles["Normal"].font.name = "Arial"

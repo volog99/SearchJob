@@ -1,0 +1,105 @@
+# Ispirato a Resume-Matcher/apps/backend/app/services/refiner.py (validate_master_alignment) e
+# resume_preservation.py (campi protetti): ogni fatto del CV o della lettera deve esistere nella scheda.
+"""Verifica di fedeltà: niente aziende, titoli, patenti, attestati o anni di esperienza inventati."""
+
+import math
+import re
+import unicodedata
+from dataclasses import dataclass
+from datetime import date
+
+from searchjob.profiles.dates import PartialDate, months_between, parse_it_date
+from searchjob.profiles.sheet import Sheet, normalize_name
+
+
+@dataclass(frozen=True)
+class Violation:
+    kind: str
+    detail: str
+
+
+class FidelityError(Exception):
+    def __init__(self, violations: list[Violation]) -> None:
+        super().__init__("; ".join(v.detail for v in violations))
+        self.violations = violations
+
+
+def _plain(text: str) -> str:
+    s = unicodedata.normalize("NFD", text.lower())
+    return " ".join("".join(c for c in s if not unicodedata.combining(c)).split())
+
+
+def _master_text(master: Sheet) -> str:
+    return _plain(master.model_dump_json(exclude={"basics"}))
+
+
+def experience_years(master: Sheet, today: date | None = None) -> float:
+    today = today or date.today()
+    months = 0
+    for w in master.work:
+        start = parse_it_date(w.startDate)
+        end = parse_it_date(w.endDate) if w.endDate else PartialDate(year=today.year, month=today.month)
+        if start and start.year and end and end.year:
+            months += max(0, months_between(start, end))
+    return months / 12
+
+
+_CAT = r"(?:[A-E]{1,2}[0-9]?|CQC)"
+_PATENTE_RE = re.compile(rf"\bpatent[ei]\s+({_CAT}(?:\s*(?:,|/|\be\b)\s*{_CAT})*)\b")
+_YEARS_RE = re.compile(r"\b(\d{1,2})\s+anni\s+di\s+esperienza|\besperienza\s+(?:di|da)\s+(\d{1,2})\s+anni", re.I)
+_CERT_RE = re.compile(
+    r"\b(certificazion[ei]|attestat[oi]|patentino|corso)\s+(?:di\s+|in\s+|per\s+|del\s+|della\s+|sulla\s+)?"
+    r"([\wÀ-ÿ][\wÀ-ÿ\- ]{2,40}?)(?=[,.;:]|\s+e\s|\s+con\s|\s+per\s|$)", re.I)
+
+
+def _check_text(master: Sheet, text: str) -> list[Violation]:
+    out: list[Violation] = []
+    owned = {c for p in master.patenti for c in p.categorie} | ({"CQC"} if any(p.cqc for p in master.patenti) else set())
+    for m in _PATENTE_RE.finditer(text):
+        for cat in re.split(r"\s*(?:,|/|\be\b)\s*", m.group(1)):
+            if cat and cat not in owned:
+                out.append(Violation("patente", f"Patente {cat} non presente nella scheda"))
+    limit = math.ceil(experience_years(master))
+    for m in _YEARS_RE.finditer(text):
+        years = int(m.group(1) or m.group(2))
+        if years > limit:
+            out.append(Violation("anni", f"{years} anni di esperienza dichiarati, dalla scheda risultano al massimo {limit}"))
+    corpus = _master_text(master)
+    for m in _CERT_RE.finditer(text):
+        words = [w for w in re.findall(r"[\wÀ-ÿ]+", _plain(m.group(2))) if len(w) > 3]
+        if words and not any(w in corpus for w in words):
+            out.append(Violation("certificazione", f"«{m.group(0).strip()}» non risulta dai documenti"))
+    return out
+
+
+def _check_sheet(master: Sheet, cand: Sheet) -> list[Violation]:
+    out: list[Violation] = []
+    by_company: dict[str, list] = {}
+    for w in master.work:
+        by_company.setdefault(normalize_name(w.name), []).append(w)
+    for w in cand.work:
+        options = by_company.get(normalize_name(w.name))
+        if not options:
+            out.append(Violation("azienda", f"Azienda «{w.name}» non presente nella scheda"))
+            continue
+        if not any(_plain(o.position or "") == _plain(w.position or "") for o in options):
+            out.append(Violation("ruolo", f"Ruolo «{w.position}» presso «{w.name}» diverso dalla scheda"))
+        if not any((o.startDate, o.endDate) == (w.startDate, w.endDate) for o in options):
+            out.append(Violation("date", f"Date di «{w.name}» diverse dalla scheda"))
+    institutions = {normalize_name(e.institution) for e in master.education}
+    out += [Violation("istruzione", f"Istituto «{e.institution}» non presente") for e in cand.education
+            if normalize_name(e.institution) not in institutions]
+    owned = {c for p in master.patenti for c in p.categorie}
+    out += [Violation("patente", f"Patente {c} non presente") for p in cand.patenti for c in p.categorie if c not in owned]
+    corpus = _master_text(master)
+    names = [a.nome for a in cand.attestati] + [c.name for c in cand.certificates] + [s.name for s in cand.skills]
+    out += [Violation("certificazione", f"«{n}» non risulta dalla scheda") for n in names if n and _plain(n) not in corpus]
+    texts = [cand.basics.summary or "", cand.basics.label or ""] + [h for w in cand.work for h in w.highlights]
+    out += _check_text(master, "\n".join(t for t in texts if t))
+    return out
+
+
+def check_fidelity(master: Sheet, candidate: Sheet | str) -> list[Violation]:
+    if isinstance(candidate, str):
+        return _check_text(master, candidate)
+    return _check_sheet(master, candidate)
