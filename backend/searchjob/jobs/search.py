@@ -17,7 +17,7 @@ from searchjob.jobs.manual import USER_AGENT
 from searchjob.jobs.models import Job, JobMatch, JobPosting, SearchRun, Source
 from searchjob.jobs.rules import hard_exclusions
 from searchjob.jobs.score import SCORE_THRESHOLD, deep_analyze, score_batch
-from searchjob.jobs.sources import SearchQuery, fetch_source, get_adapter
+from searchjob.jobs.sources import SearchQuery, fetch_source, get_adapter, jsonld
 from searchjob.profiles.models import Profile
 from searchjob.profiles.preferences import Preferences
 from searchjob.profiles.sheet import Sheet
@@ -46,6 +46,7 @@ def build_query(profile: Any) -> SearchQuery:
 def link_dead(url: str, client: httpx.Client | None = None) -> bool:
     """Morto solo con 404/410: molti portali rispondono 403/999 ai programmi anche se l'annuncio è attivo."""
     client = client or httpx.Client(timeout=15, follow_redirects=True, headers={"User-Agent": USER_AGENT})
+    jsonld.limiter.wait(url)
     try:
         return client.get(url).status_code in (404, 410)
     except httpx.HTTPError:

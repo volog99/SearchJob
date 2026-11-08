@@ -168,13 +168,14 @@ def test_dead_link_marks_job_inactive(env: dict[str, Any], monkeypatch: pytest.M
     assert job.active is False and run.scored == 0 and env["scorer"].calls == []
 
 
-def test_link_dead_only_on_404() -> None:
+def test_link_dead_only_on_404(monkeypatch: pytest.MonkeyPatch) -> None:
     codes = {"https://x.it/404": 404, "https://x.it/410": 410, "https://x.it/999": 999, "https://x.it/ok": 200}
 
     def handler(request: httpx.Request) -> httpx.Response:
         return httpx.Response(codes[str(request.url)])
 
     client = httpx.Client(transport=httpx.MockTransport(handler))
+    monkeypatch.setattr(search.jsonld, "limiter", search.jsonld.DomainRateLimiter(0))
     assert [search.link_dead(u, client) for u in codes] == [True, True, False, False]
 
 

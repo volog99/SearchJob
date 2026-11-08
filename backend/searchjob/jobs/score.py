@@ -10,6 +10,7 @@ from searchjob.ai.runner import run_role
 from searchjob.jobs.ats import ats_score
 from searchjob.jobs.models import Job, JobMatch, JobPosting
 from searchjob.jobs.rules import hard_exclusions, soft_adjustment
+from searchjob.privacy.sanitize import sanitize_external
 from searchjob.profiles.preferences import Preferences
 from searchjob.profiles.sheet import Sheet
 
@@ -59,6 +60,17 @@ def _brief(job_id: str, posting: JobPosting) -> dict[str, Any]:
     return {"id": job_id, **data, "description": (posting.description or "")[:1500]}
 
 
+def _sanitized(posting: JobPosting) -> tuple[JobPosting, list[str]]:
+    """Testo esterno ripulito (caratteri invisibili, istruzioni nascoste) prima di mandarlo all'AI."""
+    flags: list[str] = []
+    data = posting.model_dump()
+    for key in ("title", "company", "description"):
+        if data.get(key):
+            data[key], found = sanitize_external(data[key])
+            flags += found
+    return JobPosting(**data), flags
+
+
 def _save_match(session: Session, match: JobMatch) -> JobMatch:
     current = session.get(JobMatch, match.job_id)
     if current is not None:
@@ -75,19 +87,20 @@ def score_batch(session: Session, profile: Any, jobs: list[Job]) -> list[JobMatc
     matches: list[JobMatch] = []
     while queue:
         batch, queue = queue[:BATCH_SIZE], queue[BATCH_SIZE:]
-        postings = {str(i + 1): (job, tries, JobPosting(**job.data)) for i, (job, tries) in enumerate(batch)}
+        postings = {str(i + 1): (job, tries, *_sanitized(JobPosting(**job.data)))
+                    for i, (job, tries) in enumerate(batch)}
         result = run_role("valutatore_lotto",
-                          {"annunci": [_brief(k, p) for k, (_, _, p) in postings.items()], **context},
+                          {"annunci": [_brief(k, p) for k, (_, _, p, _) in postings.items()], **context},
                           profile_id=profile.id, session=session)
         answered = {str(r.get("id")): r for r in result.get("results") or []}
-        for key, (job, tries, posting) in postings.items():
+        for key, (job, tries, posting, cleaned) in postings.items():
             item = answered.get(key)
             if item is None:
                 if tries == 0:
                     queue.append((job, 1))
                 continue
             text = f"{posting.title or ''} {posting.description or ''}"
-            scam = list(dict.fromkeys(scam_signals(posting, text) + list(item.get("scam_flags") or [])))
+            scam = list(dict.fromkeys(scam_signals(posting, text) + list(item.get("scam_flags") or []) + cleaned))
             match = _save_match(session, score_job(profile, job.id, posting, ai_fit=int(item.get("fit", 0)),
                                                    pros=item.get("pros") or [], gaps=item.get("gaps") or [],
                                                    scam_flags=scam))
@@ -106,6 +119,7 @@ def deep_analyze(session: Session, profile: Any, job: Job) -> JobMatch | None:
     posting = JobPosting(**job.data)
     text = job.raw_text or "\n".join(x for x in (posting.title, posting.company, posting.location,
                                                   posting.description) if x)
+    text, cleaned = sanitize_external(text)
     result = run_role("valutatore", {"annuncio": text[:20000], **_context(profile)},
                       profile_id=profile.id, session=session)
     extracted = {k: v for k, v in (result.get("posting") or {}).items() if k in JobPosting.model_fields}
@@ -115,7 +129,7 @@ def deep_analyze(session: Session, profile: Any, job: Job) -> JobMatch | None:
             data[key] = value
     posting = JobPosting(**data)
     job.data = {**job.data, **posting.model_dump()}
-    scam = list(dict.fromkeys(current.scam_flags + list(result.get("scam_flags") or [])))
+    scam = list(dict.fromkeys(current.scam_flags + list(result.get("scam_flags") or []) + cleaned))
     match = score_job(profile, job.id, posting, ai_fit=int(result.get("fit", 0)), pros=result.get("pros") or [],
                       gaps=result.get("gaps") or [], scam_flags=scam)
     match.deep = True
