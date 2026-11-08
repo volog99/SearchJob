@@ -21,6 +21,10 @@ def custom_generate_unique_id(route: APIRoute) -> str:
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
+    from searchjob.core.backup import apply_pending_restore
+    from searchjob.core.files import FILES_DIR
+
+    apply_pending_restore(FILES_DIR.parent)
     if settings.START_WORKER:
         start_worker()
     yield

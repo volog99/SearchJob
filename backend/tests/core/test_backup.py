@@ -1,0 +1,49 @@
+import sqlite3
+from pathlib import Path
+
+import pytest
+from fastapi.testclient import TestClient
+
+from searchjob.core.backup import BackupError, make_backup, restore_backup
+from searchjob.core.config import settings
+from searchjob.core.vault import vault
+
+
+def _data_dir(tmp: Path) -> Path:
+    d = tmp / "data"
+    (d / "files" / "p1").mkdir(parents=True)
+    (d / "files" / "p1" / "cv.pdf").write_bytes(b"CIFRATO")
+    con = sqlite3.connect(d / "searchjob.db")
+    con.execute("create table t(x)")
+    con.execute("insert into t values ('ok')")
+    con.commit()
+    con.close()
+    return d
+
+
+def test_backup_restore_roundtrip(tmp_path: Path) -> None:
+    src = _data_dir(tmp_path / "a")
+    blob = make_backup(src, "password-master")
+    assert b"CIFRATO" not in blob
+    dest = tmp_path / "b" / "data"
+    restore_backup(blob, "password-master", dest)
+    assert (dest / "files" / "p1" / "cv.pdf").read_bytes() == b"CIFRATO"
+    con = sqlite3.connect(dest / "searchjob.restore.db")
+    assert con.execute("select x from t").fetchone() == ("ok",)
+
+
+def test_restore_wrong_password_fails(tmp_path: Path) -> None:
+    blob = make_backup(_data_dir(tmp_path / "a"), "giusta-password")
+    with pytest.raises(BackupError):
+        restore_backup(blob, "sbagliata-password", tmp_path / "b")
+
+
+def test_backup_requires_unlocked_vault(client: TestClient, superuser_token_headers: dict[str, str]) -> None:
+    vault.reset()
+    vault.setup("password-test")
+    vault.lock()
+    r = client.post(f"{settings.API_V1_STR}/backup", json={"password": "password-test"}, headers=superuser_token_headers)
+    assert r.status_code == 409
+    vault.unlock("password-test")
+    bad = client.post(f"{settings.API_V1_STR}/backup", json={"password": "altra-password"}, headers=superuser_token_headers)
+    assert bad.status_code == 400

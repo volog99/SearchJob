@@ -121,12 +121,12 @@ def generate_cv(session: Session, profile: Any, style: Style, lang: str = "it", 
     version = 1 + (session.exec(select(func.max(GeneratedCV.version)).where(
         GeneratedCV.profile_id == profile.id, GeneratedCV.style == style)).one() or 0)
     surname = (sheet.basics.name or "").split()[-1] if sheet.basics.name else None
-    detail = f"{style}-v{version}" + ("-adattato" if job_id else "")
+    detail = f"v{version}" + ("-adattato" if job_id else "")
     pdf = html_to_pdf(render_html(sheet, contacts, style, lang))
     docx = render_docx(sheet, contacts, style, lang)
-    pdf_doc = _store(session, profile.id, pdf, archive_name("cv_generati", "CV", surname, detail, None, "pdf"),
+    pdf_doc = _store(session, profile.id, pdf, archive_name("cv_generati", style.capitalize(), surname, detail, None, "pdf"),
                      "application/pdf")
-    docx_doc = _store(session, profile.id, docx, archive_name("cv_generati", "CV", surname, detail, None, "docx"),
+    docx_doc = _store(session, profile.id, docx, archive_name("cv_generati", style.capitalize(), surname, detail, None, "docx"),
                       "application/vnd.openxmlformats-officedocument.wordprocessingml.document")
     record = GeneratedCV(profile_id=profile.id, style=style, lang=lang, version=version, job_id=job_id,
                          pdf_document_id=pdf_doc.id, docx_document_id=docx_doc.id)
