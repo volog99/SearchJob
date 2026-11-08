@@ -60,18 +60,19 @@ SQLite (data/searchjob.db)  ·  file cifrati in data/files/  ·  APScheduler int
 
 | Area | Scelta |
 |---|---|
-| Backend | Python 3.12, FastAPI, SQLAlchemy 2 + Alembic, Pydantic v2 |
+| Backend | Python 3.12, FastAPI, SQLModel (SQLAlchemy 2 + Pydantic v2), Alembic. Lo scheletro parte da `full-stack-fastapi-template` |
 | Database | SQLite (WAL), un file |
 | Job in background | job runner interno con stato persistito, APScheduler |
-| OCR | Tesseract (ita) via `pytesseract`, correzione prospettiva con OpenCV |
+| OCR | Tesseract (ita) via `pytesseract`, correzione prospettiva con OpenCV; zona MRZ dei documenti con `mrzmini` (in `third_party/`, solo numpy + pillow) |
 | Anonimizzazione | Microsoft Presidio con riconoscitori italiani personalizzati |
 | AI | adattatori per provider (sezione 4) |
 | Documenti in uscita | `docxtpl` (DOCX); PDF da template HTML/CSS stampati con Playwright (nessuna dipendenza in più); `pypdf` (unione fronte/retro, verifica testo) |
 | Browser automation | Playwright (Chromium) |
 | Email | SMTP + IMAP (password per app); Gmail API opzionale |
-| Frontend | React 18 + TypeScript + Vite; componenti semplici, nessun framework UI pesante |
+| Frontend | React 19 + TypeScript + Vite, TanStack Router/Query, Tailwind + shadcn/ui; client API generato dall'OpenAPI del backend (dallo stesso template) |
 | Cifratura | Argon2id (derivazione chiave) + AES-256-GCM |
-| Test | pytest, Playwright test (E2E), provider AI finti |
+| Test | pytest, Playwright test (E2E, configurazione dal template), provider AI finti, finto ATS locale per i form |
+| Dati geografici | elenco comuni ISTAT + coordinate (`third_party/comuni-italiani`): distanze in km offline, nessuna API di geocoding |
 
 **Struttura del repository**
 
@@ -291,7 +292,10 @@ Ogni fonte ha un adattatore (`email_alert`, `api_adzuna`, `api_jooble`, `html_pa
 ### 7.2 Scoperta fonti ("Trova nuove fonti")
 Parte su richiesta o in automatico ogni 30 giorni.
 
-1. Dal profilo e dalle preferenze si ricavano ruoli, sinonimi, settore e zona.
+1. Dal profilo e dalle preferenze si ricavano ruoli, sinonimi, settore e zona. Sinonimi e
+   competenze vengono dalla classificazione europea **ESCO in italiano**: il file CSV ufficiale si
+   scarica una volta nella cartella `data/` e non va in git. In questo modo i suggerimenti di ruolo
+   non costano token.
 2. Il Cacciatore lancia query di ricerca web (ricerca integrata del provider o chiave
    Brave/Tavily).
 3. Classifica ogni sito trovato, verifica che contenga annunci e il metodo di lettura, controlla
@@ -302,7 +306,7 @@ Parte su richiesta o in automatico ogni 30 giorni.
 ```
 fonti attive → raccolta → normalizzazione (schema annuncio standard)
 → deduplica (titolo+azienda+luogo, fuzzy) → controllo link attivo
-→ filtro locale senza AI (esclusioni rigide, distanza, già visti/candidati)
+→ filtro locale senza AI (esclusioni rigide, distanza in km calcolata offline dai comuni, già visti/candidati)
 → Valutatore a lotti (punteggio, motivi ✓, lacune △, rischio truffa)
 → analisi approfondita (modello forte) solo sopra soglia → lista "Annunci proposti"
 ```
@@ -470,7 +474,8 @@ caricamento del CV. Opzionali: email e fonti.
 Ogni fase ha il suo piano, termina con il software funzionante e viene unita a `main`.
 
 1. **Fase 1 — Profilo e prima candidatura**
-   - base del progetto: struttura, database, autenticazione, cassaforte, job runner
+   - base del progetto dallo scheletro `full-stack-fastapi-template` (login, utenti, database,
+     migrazioni, frontend, Docker, test) adattato a SQLite; poi cassaforte e job runner
    - livello AI: provider con chiave API e locali, ruoli, catalogo, livello di qualità
    - Profilo: caricamento, OCR, anonimizzazione, archivio con nomi automatici, scheda, controlli,
      preferenze, banca risposte, CV
@@ -483,6 +488,10 @@ Ogni fase ha il suo piano, termina con il software funzionante e viene unita a `
    riepilogo settimanale.
 4. **Fase 4 — Assistente:** chat completa, simulazione colloqui, modalità sviluppatore; adattatore
    Abbonamento (se i termini lo consentono).
+
+**Stima** (con Claude Code e riuso di `third_party/`, in settimane di calendario): Fase 1 circa
+1,5–2 · Fase 2 circa 1 · Fase 3 circa 1 · Fase 4 circa 0,5–1. **Totale circa 4–5 settimane.**
+I tempi dipendono soprattutto da prove con documenti e siti reali e dalle revisioni.
 
 ## 15. Rischi e verifiche da fare in implementazione
 

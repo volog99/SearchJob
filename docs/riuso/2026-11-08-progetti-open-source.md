@@ -24,6 +24,19 @@ SearchJob è per uso personale, non distribuito.
 | **JobSpy** | Scraper multi-portale (Indeed con Italia, LinkedIn, Google, Glassdoor) | Python | ★ modello annuncio normalizzato; scraper usabili solo come fonti **disattivate di default** (contro i termini dei portali) |
 | **rendercv** | CV da YAML a PDF con Typst | Python + Typst | ★ solo traduzione italiana di mesi e date |
 
+### Seconda ricerca: basi tecniche
+
+| Progetto | Cos'è | Uso |
+|---|---|---|
+| **full-stack-fastapi-template** (FastAPI, MIT) | Scheletro ufficiale: FastAPI + SQLModel + Alembic, React 19 + Vite + TanStack + Tailwind/shadcn, login JWT, utenti, client API generato, Docker Compose, test pytest e Playwright | ★★★ **base della Fase 1**: login, utenti, database, migrazioni, interfaccia di partenza, Docker e test sono già fatti. Da adattare: PostgreSQL → SQLite, "Items" → i nostri moduli |
+| **comuni-json** + **Comuni-Italiani-2018** | Elenco comuni ISTAT aggiornato (codice catastale, CAP, provincia) + coordinate | ★★ distanze in km **offline**, nessuna API di geocoding. Il codice catastale serve a decodificare il codice fiscale |
+| **mrzmini** (MIT) | Lettura della zona MRZ di CIE, passaporto e permesso di soggiorno, solo numpy + pillow | ★★ estrazione locale dei dati dei documenti d'identità |
+| **ESCO** (Commissione UE) | Classificazione di professioni e competenze in italiano (CSV/API) | ★★ sinonimi di ruolo e competenze per suggerimenti e matching senza AI. Il file si scarica al primo avvio e non è copiato in git |
+
+Destinazione: `full-stack-fastapi-template` → Fase 1 (scheletro del progetto); `comuni-italiani` →
+Fase 1 (preferenze "Dove") e Fase 2 (filtro distanza); `mrzmini` → Fase 1 (documenti d'identità);
+ESCO → Fase 2 (scoperta fonti e suggerimenti).
+
 Progetti scartati come architettura: nessuno è un'app web locale multi-profilo come SearchJob. Si
 riusano i pezzi, non la struttura.
 
@@ -214,5 +227,7 @@ traduci · **P** porta in Python (riscrittura guidata).
 ## Stima del risparmio
 
 Prompt pronti (molti in italiano), regole anti-invenzione, rubriche, scanner ATS, template CV,
-classificazione delle email e componenti UI riducono la stima totale di circa il **25–35%**: da
-5–8 a circa **4–6 settimane**. La Fase 1 e la Fase 3 ne beneficiano di più.
+classificazione delle email e componenti UI riducono la stima di circa il **25–35%**. Lo scheletro
+full-stack-fastapi-template elimina quasi tutta la parte di base della Fase 1 (login, database,
+interfaccia, Docker, test). Stima aggiornata: **circa 4–5 settimane** in totale (lo spec, sezione 14,
+ha il dettaglio per fase).
