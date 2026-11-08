@@ -2,7 +2,7 @@
 
 import { type Client, type Options as Options2, type TDataShape, urlSearchParamsBodySerializer } from './client';
 import { client } from './client.gen';
-import type { loginLoginAccessTokenData, loginLoginAccessTokenErrors, loginLoginAccessTokenResponses, loginRecoverPasswordData, loginRecoverPasswordErrors, loginRecoverPasswordHtmlContentData, loginRecoverPasswordHtmlContentErrors, loginRecoverPasswordHtmlContentResponses, loginRecoverPasswordResponses, loginResetPasswordData, loginResetPasswordErrors, loginResetPasswordResponses, loginTestTokenData, loginTestTokenResponses, privateCreateUserData, privateCreateUserErrors, privateCreateUserResponses, usersCreateUserData, usersCreateUserErrors, usersCreateUserResponses, usersDeleteUserData, usersDeleteUserErrors, usersDeleteUserMeData, usersDeleteUserMeResponses, usersDeleteUserResponses, usersReadUserByIdData, usersReadUserByIdErrors, usersReadUserByIdResponses, usersReadUserMeData, usersReadUserMeResponses, usersReadUsersData, usersReadUsersErrors, usersReadUsersResponses, usersRegisterUserData, usersRegisterUserErrors, usersRegisterUserResponses, usersUpdatePasswordMeData, usersUpdatePasswordMeErrors, usersUpdatePasswordMeResponses, usersUpdateUserData, usersUpdateUserErrors, usersUpdateUserMeData, usersUpdateUserMeErrors, usersUpdateUserMeResponses, usersUpdateUserResponses, utilsHealthCheckData, utilsHealthCheckResponses, utilsTestEmailData, utilsTestEmailErrors, utilsTestEmailResponses } from './types.gen';
+import type { aiCreateConnectionData, aiCreateConnectionErrors, aiCreateConnectionResponses, aiDeleteConnectionData, aiDeleteConnectionErrors, aiDeleteConnectionResponses, aiGetLevelData, aiGetLevelResponses, aiListConnectionsData, aiListConnectionsResponses, aiListRoleSettingsData, aiListRoleSettingsResponses, aiSetLevelData, aiSetLevelErrors, aiSetLevelResponses, aiSetRoleData, aiSetRoleErrors, aiSetRoleResponses, aiVerifyConnectionData, aiVerifyConnectionErrors, aiVerifyConnectionResponses, loginLoginAccessTokenData, loginLoginAccessTokenErrors, loginLoginAccessTokenResponses, loginRecoverPasswordData, loginRecoverPasswordErrors, loginRecoverPasswordHtmlContentData, loginRecoverPasswordHtmlContentErrors, loginRecoverPasswordHtmlContentResponses, loginRecoverPasswordResponses, loginResetPasswordData, loginResetPasswordErrors, loginResetPasswordResponses, loginTestTokenData, loginTestTokenResponses, privateCreateUserData, privateCreateUserErrors, privateCreateUserResponses, profilesCreateProfileData, profilesCreateProfileErrors, profilesCreateProfileResponses, profilesDeleteProfileData, profilesDeleteProfileErrors, profilesDeleteProfileResponses, profilesListProfilesData, profilesListProfilesResponses, profilesReadProfileData, profilesReadProfileErrors, profilesReadProfileResponses, profilesUpdateProfileData, profilesUpdateProfileErrors, profilesUpdateProfileResponses, tasksGetTaskData, tasksGetTaskErrors, tasksGetTaskResponses, tasksRetryTaskData, tasksRetryTaskErrors, tasksRetryTaskResponses, usersCreateUserData, usersCreateUserErrors, usersCreateUserResponses, usersDeleteUserData, usersDeleteUserErrors, usersDeleteUserMeData, usersDeleteUserMeResponses, usersDeleteUserResponses, usersReadUserByIdData, usersReadUserByIdErrors, usersReadUserByIdResponses, usersReadUserMeData, usersReadUserMeResponses, usersReadUsersData, usersReadUsersErrors, usersReadUsersResponses, usersRegisterUserData, usersRegisterUserErrors, usersRegisterUserResponses, usersUpdatePasswordMeData, usersUpdatePasswordMeErrors, usersUpdatePasswordMeResponses, usersUpdateUserData, usersUpdateUserErrors, usersUpdateUserMeData, usersUpdateUserMeErrors, usersUpdateUserMeResponses, usersUpdateUserResponses, utilsHealthCheckData, utilsHealthCheckResponses, utilsTestEmailData, utilsTestEmailErrors, utilsTestEmailResponses, vaultLockData, vaultLockResponses, vaultSetupData, vaultSetupErrors, vaultSetupResponses, vaultStatusData, vaultStatusResponses, vaultUnlockData, vaultUnlockErrors, vaultUnlockResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -280,6 +280,270 @@ export class UtilsService {
             responseType: 'json',
             url: '/api/v1/utils/health-check/',
             ...options
+        });
+    }
+}
+
+export class VaultService {
+    /**
+     * Status
+     */
+    public static status<ThrowOnError extends boolean = true>(options?: Options<vaultStatusData, ThrowOnError>) {
+        return (options?.client ?? client).get<vaultStatusResponses, unknown, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/vault/status',
+            ...options
+        });
+    }
+    
+    /**
+     * Setup
+     */
+    public static setup<ThrowOnError extends boolean = true>(options: Options<vaultSetupData, ThrowOnError>) {
+        return (options.client ?? client).post<vaultSetupResponses, vaultSetupErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/vault/setup',
+            ...options,
+            headers: {
+                'Content-Type': 'application/json',
+                ...options.headers
+            }
+        });
+    }
+    
+    /**
+     * Unlock
+     */
+    public static unlock<ThrowOnError extends boolean = true>(options: Options<vaultUnlockData, ThrowOnError>) {
+        return (options.client ?? client).post<vaultUnlockResponses, vaultUnlockErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/vault/unlock',
+            ...options,
+            headers: {
+                'Content-Type': 'application/json',
+                ...options.headers
+            }
+        });
+    }
+    
+    /**
+     * Lock
+     */
+    public static lock<ThrowOnError extends boolean = true>(options?: Options<vaultLockData, ThrowOnError>) {
+        return (options?.client ?? client).post<vaultLockResponses, unknown, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/vault/lock',
+            ...options
+        });
+    }
+}
+
+export class TasksService {
+    /**
+     * Get Task
+     */
+    public static getTask<ThrowOnError extends boolean = true>(options: Options<tasksGetTaskData, ThrowOnError>) {
+        return (options.client ?? client).get<tasksGetTaskResponses, tasksGetTaskErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/tasks/{task_id}',
+            ...options
+        });
+    }
+    
+    /**
+     * Retry Task
+     */
+    public static retryTask<ThrowOnError extends boolean = true>(options: Options<tasksRetryTaskData, ThrowOnError>) {
+        return (options.client ?? client).post<tasksRetryTaskResponses, tasksRetryTaskErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/tasks/{task_id}/retry',
+            ...options
+        });
+    }
+}
+
+export class ProfilesService {
+    /**
+     * List Profiles
+     */
+    public static listProfiles<ThrowOnError extends boolean = true>(options?: Options<profilesListProfilesData, ThrowOnError>) {
+        return (options?.client ?? client).get<profilesListProfilesResponses, unknown, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/profiles/',
+            ...options
+        });
+    }
+    
+    /**
+     * Create Profile
+     */
+    public static createProfile<ThrowOnError extends boolean = true>(options: Options<profilesCreateProfileData, ThrowOnError>) {
+        return (options.client ?? client).post<profilesCreateProfileResponses, profilesCreateProfileErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/profiles/',
+            ...options,
+            headers: {
+                'Content-Type': 'application/json',
+                ...options.headers
+            }
+        });
+    }
+    
+    /**
+     * Delete Profile
+     */
+    public static deleteProfile<ThrowOnError extends boolean = true>(options: Options<profilesDeleteProfileData, ThrowOnError>) {
+        return (options.client ?? client).delete<profilesDeleteProfileResponses, profilesDeleteProfileErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/profiles/{profile_id}',
+            ...options
+        });
+    }
+    
+    /**
+     * Read Profile
+     */
+    public static readProfile<ThrowOnError extends boolean = true>(options: Options<profilesReadProfileData, ThrowOnError>) {
+        return (options.client ?? client).get<profilesReadProfileResponses, profilesReadProfileErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/profiles/{profile_id}',
+            ...options
+        });
+    }
+    
+    /**
+     * Update Profile
+     */
+    public static updateProfile<ThrowOnError extends boolean = true>(options: Options<profilesUpdateProfileData, ThrowOnError>) {
+        return (options.client ?? client).patch<profilesUpdateProfileResponses, profilesUpdateProfileErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/profiles/{profile_id}',
+            ...options,
+            headers: {
+                'Content-Type': 'application/json',
+                ...options.headers
+            }
+        });
+    }
+}
+
+export class AiService {
+    /**
+     * List Connections
+     */
+    public static listConnections<ThrowOnError extends boolean = true>(options?: Options<aiListConnectionsData, ThrowOnError>) {
+        return (options?.client ?? client).get<aiListConnectionsResponses, unknown, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/ai/connections',
+            ...options
+        });
+    }
+    
+    /**
+     * Create Connection
+     */
+    public static createConnection<ThrowOnError extends boolean = true>(options: Options<aiCreateConnectionData, ThrowOnError>) {
+        return (options.client ?? client).post<aiCreateConnectionResponses, aiCreateConnectionErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/ai/connections',
+            ...options,
+            headers: {
+                'Content-Type': 'application/json',
+                ...options.headers
+            }
+        });
+    }
+    
+    /**
+     * Delete Connection
+     */
+    public static deleteConnection<ThrowOnError extends boolean = true>(options: Options<aiDeleteConnectionData, ThrowOnError>) {
+        return (options.client ?? client).delete<aiDeleteConnectionResponses, aiDeleteConnectionErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/ai/connections/{conn_id}',
+            ...options
+        });
+    }
+    
+    /**
+     * Verify Connection
+     */
+    public static verifyConnection<ThrowOnError extends boolean = true>(options: Options<aiVerifyConnectionData, ThrowOnError>) {
+        return (options.client ?? client).post<aiVerifyConnectionResponses, aiVerifyConnectionErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/ai/connections/{conn_id}/verify',
+            ...options
+        });
+    }
+    
+    /**
+     * Get Level
+     */
+    public static getLevel<ThrowOnError extends boolean = true>(options?: Options<aiGetLevelData, ThrowOnError>) {
+        return (options?.client ?? client).get<aiGetLevelResponses, unknown, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/ai/level',
+            ...options
+        });
+    }
+    
+    /**
+     * Set Level
+     */
+    public static setLevel<ThrowOnError extends boolean = true>(options: Options<aiSetLevelData, ThrowOnError>) {
+        return (options.client ?? client).put<aiSetLevelResponses, aiSetLevelErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/ai/level',
+            ...options,
+            headers: {
+                'Content-Type': 'application/json',
+                ...options.headers
+            }
+        });
+    }
+    
+    /**
+     * List Role Settings
+     */
+    public static listRoleSettings<ThrowOnError extends boolean = true>(options?: Options<aiListRoleSettingsData, ThrowOnError>) {
+        return (options?.client ?? client).get<aiListRoleSettingsResponses, unknown, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/ai/roles',
+            ...options
+        });
+    }
+    
+    /**
+     * Set Role
+     */
+    public static setRole<ThrowOnError extends boolean = true>(options: Options<aiSetRoleData, ThrowOnError>) {
+        return (options.client ?? client).put<aiSetRoleResponses, aiSetRoleErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/ai/roles/{role}',
+            ...options,
+            headers: {
+                'Content-Type': 'application/json',
+                ...options.headers
+            }
         });
     }
 }

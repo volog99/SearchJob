@@ -1,0 +1,59 @@
+"""Interfaccia comune dei provider AI."""
+
+from dataclasses import dataclass
+from typing import Literal, Protocol
+
+import httpx
+
+ErrorKind = Literal["auth", "rate_limit", "unavailable", "bad_request"]
+
+
+@dataclass
+class Usage:
+    input_tokens: int
+    output_tokens: int
+
+
+@dataclass
+class Completion:
+    text: str
+    usage: Usage
+    model: str
+
+
+class ProviderError(Exception):
+    def __init__(self, kind: ErrorKind, message: str = "") -> None:
+        super().__init__(message or kind)
+        self.kind = kind
+
+
+class Provider(Protocol):
+    name: str
+    is_local: bool
+
+    def complete(
+        self, messages: list[dict], *, model: str, system: str | None = None,
+        json_schema: dict | None = None, max_tokens: int = 4096,
+    ) -> Completion: ...
+
+    def list_models(self) -> list[str]: ...
+
+
+def error_from_status(status: int, body: str = "") -> ProviderError:
+    if status in (401, 403):
+        return ProviderError("auth", f"Chiave non valida o senza permessi ({status})")
+    if status == 429:
+        return ProviderError("rate_limit", "Limite di richieste raggiunto")
+    if status >= 500:
+        return ProviderError("unavailable", f"Servizio non disponibile ({status})")
+    return ProviderError("bad_request", f"Richiesta rifiutata ({status}) {body[:200]}")
+
+
+def send(client: httpx.Client, method: str, url: str, **kwargs: object) -> httpx.Response:
+    try:
+        response = client.request(method, url, **kwargs)  # type: ignore[arg-type]
+    except httpx.TransportError as exc:
+        raise ProviderError("unavailable", f"Impossibile raggiungere il servizio: {exc}") from exc
+    if response.status_code >= 400:
+        raise error_from_status(response.status_code, response.text)
+    return response

@@ -1,0 +1,11 @@
+# Modello per un nuovo ruolo AI. Copia la cartella in roles/<nome_ruolo>/ (senza "_" iniziale).
+name: _template
+description: Cosa fa il ruolo, in una frase.
+# Requisiti del modello: category tra estrazione | ragionamento | scrittura | codice
+requirements: {category: ragionamento, vision: false, tool_use: false, web_search: false, min_context: 0}
+# Schema JSON dell'output: il runner valida la risposta e, se non è valida, riprova una volta.
+output_schema:
+  type: object
+  required: [risultato]
+  properties:
+    risultato: {type: string}

@@ -30,6 +30,10 @@ export default defineConfig({
 
     /* Collect trace when retrying the failed test. See https://playwright.dev/docs/trace-viewer */
     trace: 'on-first-retry',
+    // Chromium già installato nel sistema (es. PW_CHROMIUM=/opt/pw-browsers/chromium)
+    launchOptions: process.env.PW_CHROMIUM
+      ? { executablePath: process.env.PW_CHROMIUM }
+      : undefined,
   },
 
   /* Configure projects for major browsers */

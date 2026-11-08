@@ -64,7 +64,7 @@ SQLite (data/searchjob.db)  ·  file cifrati in data/files/  ·  APScheduler int
 | Database | SQLite (WAL), un file |
 | Job in background | job runner interno con stato persistito, APScheduler |
 | OCR | Tesseract (ita) via `pytesseract`, correzione prospettiva con OpenCV; zona MRZ dei documenti con `mrzmini` (in `third_party/`, solo numpy + pillow) |
-| Anonimizzazione | Microsoft Presidio con riconoscitori italiani personalizzati |
+| Anonimizzazione | Riconoscitori deterministici italiani (CF con checksum, IBAN mod-97, telefoni, email, documenti, indirizzi, data di nascita) + valori noti del profilo; nessun modello NLP pesante |
 | AI | adattatori per provider (sezione 4) |
 | Documenti in uscita | `docxtpl` (DOCX); PDF da template HTML/CSS stampati con Playwright (nessuna dipendenza in più); `pypdf` (unione fronte/retro, verifica testo) |
 | Browser automation | Playwright (Chromium) |

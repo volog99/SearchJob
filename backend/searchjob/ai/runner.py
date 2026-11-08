@@ -1,0 +1,182 @@
+"""Esegue un ruolo AI: scelta del modello, pseudonimizzazione, validazione, fallback, costi."""
+
+import json
+import uuid
+from collections.abc import Callable
+from datetime import UTC, datetime
+from typing import Any
+
+import jsonschema
+from sqlalchemy import func
+from sqlmodel import Session, select
+
+from searchjob.ai import roles as roles_mod
+from searchjob.ai.catalog import ModelInfo, load_catalog
+from searchjob.ai.jsonutil import extract_json
+from searchjob.ai.models import AiCall, AiSettings, ProviderConnection, RoleSetting
+from searchjob.ai.providers.anthropic import AnthropicProvider
+from searchjob.ai.providers.base import Provider, ProviderError
+from searchjob.ai.providers.openai_compat import OpenAICompatProvider
+from searchjob.ai.recommend import recommend
+from searchjob.ai.roles import RoleSpec
+from searchjob.core.vault import vault
+from searchjob.privacy.pseudonymize import PiiMap, pseudonymize, restore
+
+ROLES_DIR = roles_mod.ROLES_DIR
+LOCAL_PROVIDERS = {"ollama", "lmstudio"}
+DEFAULT_URLS = {
+    "openai": "https://api.openai.com/v1", "openrouter": "https://openrouter.ai/api/v1",
+    "deepseek": "https://api.deepseek.com/v1", "mistral": "https://api.mistral.ai/v1",
+    "gemini": "https://generativelanguage.googleapis.com/v1beta/openai",
+    "ollama": "http://localhost:11434/v1", "lmstudio": "http://localhost:1234/v1",
+}
+
+
+class AllModelsFailed(Exception):
+    def __init__(self, reasons: list[str]) -> None:
+        super().__init__("; ".join(reasons))
+        self.reasons = reasons
+
+
+def build_provider(conn: ProviderConnection) -> Provider:
+    key = vault.get_secret(conn.secret_name) if conn.secret_name else None
+    if conn.provider == "anthropic":
+        return AnthropicProvider(key or "")
+    return OpenAICompatProvider(conn.base_url or DEFAULT_URLS.get(conn.provider, ""), key,
+                                is_local=conn.provider in LOCAL_PROVIDERS, name=conn.provider)
+
+
+provider_factory: Callable[[ProviderConnection], Provider] = build_provider
+
+
+def catalog_for(conn: ProviderConnection) -> list[ModelInfo]:
+    return [m for m in load_catalog() if m.provider == conn.provider
+            or (conn.provider in LOCAL_PROVIDERS and m.local)]
+
+
+def model_chain(session: Session, role: RoleSpec) -> list[tuple[ProviderConnection, str]]:
+    conns = list(session.exec(select(ProviderConnection)).all())
+    chain: list[tuple[ProviderConnection, str]] = []
+    setting = session.get(RoleSetting, role.name)
+    if setting and setting.mode == "fisso" and setting.connection_id and setting.model:
+        fixed = session.get(ProviderConnection, setting.connection_id)
+        if fixed:
+            chain.append((fixed, setting.model))
+    settings = session.get(AiSettings, 1)
+    level = settings.level if settings else "bilanciato"
+    pairs = [(c, m) for c in conns for m in catalog_for(c)]
+    rec = recommend(role.requirements, [m for _, m in pairs], level)  # type: ignore[arg-type]
+    ordered = [x for x in (rec.best, rec.value, rec.free) if x] + [m for _, m in pairs]
+    for model in ordered:
+        for conn, m in pairs:
+            if m.id == model.id and (conn, m.id) not in chain:
+                chain.append((conn, m.id))
+    return chain
+
+
+def _month_spend(session: Session, conn_id: uuid.UUID) -> float:
+    start = datetime.now(UTC).replace(day=1, hour=0, minute=0, second=0, microsecond=0)
+    q = select(func.coalesce(func.sum(AiCall.cost_eur), 0.0)).where(
+        AiCall.connection_id == conn_id, AiCall.created_at >= start)
+    return float(session.exec(q).one())
+
+
+def _cost(model_id: str, tokens_in: int, tokens_out: int) -> float:
+    info = next((m for m in load_catalog() if m.id == model_id), None)
+    return (info.price_in * tokens_in + info.price_out * tokens_out) / 1e6 if info else 0.0
+
+
+def known_values(session: Session, profile_id: uuid.UUID) -> dict[str, str]:
+    from searchjob.profiles.models import Profile
+
+    profile = session.get(Profile, profile_id)
+    if profile is None:
+        return {}
+    basics = (profile.sheet or {}).get("basics", {}) or {}
+    contacts = profile.contacts or {}
+    known: dict[str, str] = {}
+    for i, part in enumerate((basics.get("name") or "").split()):
+        known[f"nome_{i}"] = part
+    location = basics.get("location") or {}
+    for key, value in (("email", basics.get("email")), ("telefono", basics.get("phone")),
+                       ("indirizzo", location.get("address")), ("email_cand", contacts.get("email")),
+                       ("telefono_cand", contacts.get("phone"))):
+        if value:
+            known[key] = value
+    return known
+
+
+def _mask(value: Any, pii: PiiMap, known: dict[str, str]) -> Any:
+    if isinstance(value, str):
+        return pseudonymize(value, pii, known)
+    if isinstance(value, dict):
+        return {k: _mask(v, pii, known) for k, v in value.items()}
+    if isinstance(value, list):
+        return [_mask(v, pii, known) for v in value]
+    return value
+
+
+def _unmask(value: Any, pii: PiiMap) -> Any:
+    if isinstance(value, str):
+        return restore(value, pii)
+    if isinstance(value, dict):
+        return {k: _unmask(v, pii) for k, v in value.items()}
+    if isinstance(value, list):
+        return [_unmask(v, pii) for v in value]
+    return value
+
+
+def run_role(role: str, payload: dict, *, profile_id: uuid.UUID, session: Session,
+             skills: list[str] | None = None) -> dict:
+    spec = roles_mod.load_role(role, ROLES_DIR)
+    chain = model_chain(session, spec)
+    if not chain:
+        raise AllModelsFailed(["Nessun provider AI collegato: aggiungine uno in Impostazioni"])
+    known = known_values(session, profile_id)
+    system = spec.system_prompt + "".join(f"\n\n{spec.skills[s]}" for s in (skills or []) if s in spec.skills)
+    system += "\n\nRispondi SOLO con un oggetto JSON conforme a questo schema:\n" + json.dumps(spec.output_schema)
+    reasons: list[str] = []
+    for conn, model in chain:
+        budget = conn.monthly_budget_eur
+        if budget is not None and _month_spend(session, conn.id) >= budget:
+            reasons.append(f"{conn.label}: budget mensile esaurito")
+            continue
+        try:
+            provider = provider_factory(conn)
+        except Exception as exc:
+            reasons.append(f"{conn.label}: {exc}")
+            continue
+        pii = PiiMap()
+        content = payload if provider.is_local else _mask(payload, pii, known)
+        messages = [{"role": "user", "content": json.dumps(content, ensure_ascii=False)}]
+        for attempt in range(2):
+            try:
+                completion = provider.complete(messages, model=model, system=system, json_schema=spec.output_schema)
+            except ProviderError as exc:
+                reasons.append(f"{conn.label}/{model}: {exc}")
+                _record(session, spec.name, model, conn.id, 0, 0, ok=False, error=str(exc))
+                break
+            cost = _cost(model, completion.usage.input_tokens, completion.usage.output_tokens)
+            try:
+                result = extract_json(completion.text)
+                jsonschema.validate(result, spec.output_schema)
+            except (ValueError, jsonschema.ValidationError) as exc:
+                _record(session, spec.name, model, conn.id, completion.usage.input_tokens,
+                        completion.usage.output_tokens, ok=False, error=str(exc)[:500], cost=cost)
+                if attempt == 0:
+                    messages += [{"role": "assistant", "content": completion.text},
+                                 {"role": "user", "content": f"Output non valido: {str(exc)[:300]}. Correggi."}]
+                    continue
+                reasons.append(f"{conn.label}/{model}: output non valido")
+                break
+            _record(session, spec.name, model, conn.id, completion.usage.input_tokens,
+                    completion.usage.output_tokens, ok=True, cost=cost)
+            return result if provider.is_local else _unmask(result, pii)
+    raise AllModelsFailed(reasons)
+
+
+def _record(session: Session, role: str, model: str, conn_id: uuid.UUID, tin: int, tout: int, *,
+            ok: bool, error: str | None = None, cost: float = 0.0) -> None:
+    session.add(AiCall(role=role, model=model, connection_id=conn_id, input_tokens=tin,
+                       output_tokens=tout, cost_eur=cost, ok=ok, error=error))
+    session.commit()
