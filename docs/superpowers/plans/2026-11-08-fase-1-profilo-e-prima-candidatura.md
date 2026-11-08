@@ -722,8 +722,7 @@ frontend/src/components/{Profile,Jobs,Applications,Settings,Onboarding}/*
 - [ ] **Step 1:** Scrivere i test:
   - `test_empty_sheet_renders_without_error`;
   - `test_missing_contacts_omits_header_lines`;
-  - `test_pdf_has_extractable_text` (marcatore `@pytest.mark.browser`, eseguito nella CI con
-    Chromium);
+  - `test_pdf_has_extractable_text` (usa Chromium locale tramite Playwright);
   - `test_docx_contains_work_titles`;
   - `test_version_increments`.
 - [ ] **Step 2:** Eseguire i test. Atteso: FAIL.
@@ -935,7 +934,8 @@ frontend/src/components/{Profile,Jobs,Applications,Settings,Onboarding}/*
 
 **Files:**
 - Create: `backend/searchjob/api/routes/backup.py`, `docs/avvio.md` (guida di avvio in italiano),
-  `.github/workflows/ci.yml` (pytest, build frontend, playwright).
+  `scripts/check.sh` (controllo locale: pytest, build del frontend, Playwright). Le GitHub Actions
+  sono disattivate e non si usano.
 - Modify: `compose.yml`, `README.md`.
 - Test: `backend/tests/api/routes/test_backup.py`.
 
@@ -949,11 +949,11 @@ frontend/src/components/{Profile,Jobs,Applications,Settings,Onboarding}/*
   - `test_backup_restore_roundtrip`;
   - `test_backup_requires_unlocked_vault`.
 - [ ] **Step 2:** Eseguire i test. Atteso: FAIL.
-- [ ] **Step 3:** Implementare backup e ripristino, la CI e la guida di avvio.
+- [ ] **Step 3:** Implementare backup e ripristino, `scripts/check.sh` e la guida di avvio.
 - [ ] **Step 4:** Eseguire la verifica completa: `docker compose up -d --build`, aprire
       `http://localhost:5173`, poi seguire il percorso wizard → profilo → carica CV finto →
       accetta proposte → genera CV → incolla annuncio → candidatura veloce verso un server SMTP di
       prova. Eseguire anche `uv run pytest -q` e `bunx playwright test`. Atteso: tutto verde e
       percorso completato.
-- [ ] **Step 5:** Commit: `chore: backup cifrato, CI e guida di avvio`. Aprire la PR verso `main`
+- [ ] **Step 5:** Commit: `chore: backup cifrato, controllo locale e guida di avvio`. Aprire la PR verso `main`
       e unirla quando è verde.

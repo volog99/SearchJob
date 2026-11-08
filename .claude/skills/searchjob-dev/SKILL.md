@@ -48,7 +48,8 @@ description: Use when starting, implementing or finishing any development task i
 - [ ] Gestione errori e limiti, che attiva il fallback.
 
 ## Chiusura task
-1. Test del modulo toccato verdi; poi la suite completa.
+1. Test del modulo toccato verdi; poi la suite completa con `scripts/check.sh`. Le GitHub Actions
+   sono disattivate: la verifica è sempre locale.
 2. Verifica i casi limite: profilo vuoto, preferenze vuote, dati mancanti nell'annuncio.
 3. Fai il commit, il push e apri la PR.
 4. Fai il merge su `main` quando è verde e cancella il branch.
