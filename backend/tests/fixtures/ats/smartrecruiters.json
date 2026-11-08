@@ -1,0 +1,4 @@
+{"totalFound": 1, "content": [
+ {"id": "743999912345678", "name": "Carrellista", "releasedDate": "2026-11-03T08:00:00.000Z",
+  "location": {"city": "Stezzano", "region": "Lombardia", "country": "it"},
+  "typeOfEmployment": {"label": "Tempo pieno"}, "company": {"name": "Acme Finta"}}]}
