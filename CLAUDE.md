@@ -32,6 +32,13 @@ task di sviluppo, ma solo nelle sezioni che servono.
   il codice Python.
 - File brevi e con una sola responsabilità: un file che cresce troppo va diviso.
 
+## Riuso da progetti open source
+- Prima di scrivere un prompt, uno scanner, un template o un componente, controlla la mappa in
+  `docs/riuso/2026-11-08-progetti-open-source.md`: probabilmente esiste già in `third_party/`.
+- `third_party/` non si importa mai a runtime: si porta il pezzo nel modulo giusto, si traduce o
+  si adatta, si testa.
+- In cima al file di destinazione aggiungi il commento `# Adattato da <progetto>/<percorso>`.
+
 ## Regole non negoziabili
 - Nessun testo verso un provider AI cloud senza passare da `privacy.pseudonymize()`.
 - I documenti d'identità non vanno mai al cloud e non si allegano mai senza conferma dell'utente.

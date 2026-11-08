@@ -66,7 +66,7 @@ SQLite (data/searchjob.db)  ·  file cifrati in data/files/  ·  APScheduler int
 | OCR | Tesseract (ita) via `pytesseract`, correzione prospettiva con OpenCV |
 | Anonimizzazione | Microsoft Presidio con riconoscitori italiani personalizzati |
 | AI | adattatori per provider (sezione 4) |
-| Documenti in uscita | `docxtpl` (DOCX), WeasyPrint (PDF), `pypdf` (unione fronte/retro) |
+| Documenti in uscita | `docxtpl` (DOCX); PDF da template HTML/CSS stampati con Playwright (nessuna dipendenza in più); `pypdf` (unione fronte/retro, verifica testo) |
 | Browser automation | Playwright (Chromium) |
 | Email | SMTP + IMAP (password per app); Gmail API opzionale |
 | Frontend | React 18 + TypeScript + Vite; componenti semplici, nessun framework UI pesante |
@@ -85,6 +85,15 @@ roles/<ruolo>/skills/*.md        procedure caricate su richiesta
 catalog/models.yaml              catalogo modelli (capacità, punteggi, prezzi)
 templates/cv/{europass,moderno}/ template CV
 data/                            dati utente (fuori da git)
+third_party/<progetto>/          file riusati da progetti open source (mai importati a runtime)
+```
+
+**Riuso:** prompt, regole, scanner ATS, template e componenti presi da career-ops, job-ops,
+Resume-Matcher, ai-job-search, AIHawk, JobSpy e rendercv. Stanno in `third_party/` e vengono
+portati nei moduli fase per fase. La mappa dettagliata è in
+`docs/riuso/2026-11-08-progetti-open-source.md`.
+
+```
 ```
 
 ## 4. Livello AI

@@ -11,6 +11,18 @@ description: Use when starting, implementing or finishing any development task i
    `grep -n "^## \|^### " docs/superpowers/specs/2026-11-08-searchjob-design.md`
    e leggi solo quella.
 3. Se esiste un piano della fase in `docs/superpowers/plans/`, segui il passo corrispondente.
+4. Cerca il modulo nella mappa del riuso:
+   `grep -n "<modulo>" docs/riuso/2026-11-08-progetti-open-source.md`.
+   Parti dal file in `third_party/` indicato, invece di scrivere da zero.
+
+## Checklist: portare un pezzo da third_party
+- [ ] Leggi solo il file o la funzione indicata nella mappa.
+- [ ] Portalo nel modulo SearchJob giusto, tradotto in Python o adattato all'italiano e allo
+      schema JSON Resume esteso.
+- [ ] Aggiungi in testa al file `# Adattato da <progetto>/<percorso>`.
+- [ ] Togli tutto ciò che è legato a USA o Danimarca e tutto ciò che "sceglie la risposta più
+      plausibile": l'AI non inventa mai.
+- [ ] Scrivi i test con dati finti; nessuna dipendenza nuova senza motivo fondamentale.
 
 ## Checklist: nuovo ruolo AI
 - [ ] `roles/<ruolo>/role.yaml`: nome, descrizione, requisiti (vision, tool_use, web_search,
