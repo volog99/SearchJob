@@ -93,9 +93,6 @@ Resume-Matcher, ai-job-search, AIHawk, JobSpy e rendercv. Stanno in `third_party
 portati nei moduli fase per fase. La mappa dettagliata è in
 `docs/riuso/2026-11-08-progetti-open-source.md`.
 
-```
-```
-
 ## 4. Livello AI
 
 ### 4.1 Provider
