@@ -1,0 +1,117 @@
+"""Operazioni lunghe in background con stato persistito (analisi, invii, ricerche)."""
+
+import threading
+import time
+import traceback
+import uuid
+from collections.abc import Callable
+from datetime import UTC, datetime, timedelta
+from typing import Any
+
+import httpx
+from sqlalchemy import JSON, Column
+from sqlmodel import Field, Session, SQLModel, select
+
+MAX_ATTEMPTS = 3
+_registry: dict[str, Callable[[dict], dict]] = {}
+
+
+def _now() -> datetime:
+    return datetime.now(UTC)
+
+
+class Task(SQLModel, table=True):
+    id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
+    kind: str = Field(index=True, max_length=100)
+    payload: dict[str, Any] = Field(default_factory=dict, sa_column=Column(JSON))
+    status: str = Field(default="queued", index=True, max_length=20)
+    progress: int = 0
+    error: str | None = None
+    attempts: int = 0
+    result: dict[str, Any] | None = Field(default=None, sa_column=Column(JSON))
+    run_after: datetime = Field(default_factory=_now)
+    created_at: datetime = Field(default_factory=_now)
+    updated_at: datetime = Field(default_factory=_now)
+
+
+def register(kind: str, fn: Callable[[dict], dict]) -> None:
+    _registry[kind] = fn
+
+
+def _engine() -> Any:
+    from searchjob.core.db import engine
+
+    return engine
+
+
+def submit(kind: str, payload: dict) -> Task:
+    with Session(_engine()) as s:
+        task = Task(kind=kind, payload=payload)
+        s.add(task)
+        s.commit()
+        s.refresh(task)
+        return task
+
+
+def requeue(task_id: uuid.UUID) -> Task | None:
+    with Session(_engine()) as s:
+        task = s.get(Task, task_id)
+        if task is None:
+            return None
+        task.status, task.error, task.attempts, task.run_after = "queued", None, 0, _now()
+        s.add(task)
+        s.commit()
+        s.refresh(task)
+        return task
+
+
+def _run_one(task_id: uuid.UUID) -> None:
+    with Session(_engine()) as s:
+        task = s.get(Task, task_id)
+        assert task is not None
+        task.status, task.attempts, task.updated_at = "running", task.attempts + 1, _now()
+        s.add(task)
+        s.commit()
+        fn = _registry.get(task.kind)
+        try:
+            if fn is None:
+                raise LookupError(f"Tipo di operazione sconosciuto: {task.kind}")
+            task.result, task.status, task.progress = fn(dict(task.payload)), "done", 100
+        except httpx.TransportError as exc:
+            if task.attempts < MAX_ATTEMPTS:
+                task.status = "queued"
+                task.run_after = _now() + timedelta(seconds=2**task.attempts)
+            else:
+                task.status = "error"
+            task.error = f"Errore di rete: {exc}"
+        except Exception as exc:  # l'errore resta visibile all'utente con "Riprova"
+            task.status, task.error = "error", f"{exc}\n{traceback.format_exc(limit=3)}"
+        task.updated_at = _now()
+        s.add(task)
+        s.commit()
+
+
+def run_pending(max_tasks: int | None = None, *, ignore_schedule: bool = False) -> int:
+    with Session(_engine()) as s:
+        q = select(Task.id).where(Task.status == "queued")
+        if not ignore_schedule:
+            q = q.where(Task.run_after <= _now())
+        ids = list(s.exec(q.order_by(Task.created_at)).all())  # type: ignore[arg-type]
+    ids = ids[:max_tasks] if max_tasks else ids
+    for task_id in ids:
+        _run_one(task_id)
+    return len(ids)
+
+
+def start_worker(interval: float = 1.0) -> threading.Thread:
+    def loop() -> None:
+        while True:
+            try:
+                if run_pending(max_tasks=1) == 0:
+                    time.sleep(interval)
+            except Exception:
+                time.sleep(interval)
+
+    thread = threading.Thread(target=loop, name="searchjob-worker", daemon=True)
+    thread.start()
+    return thread

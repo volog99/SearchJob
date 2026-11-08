@@ -1,0 +1,29 @@
+"""Archivio file su disco (data/files), cifrati con la chiave della cassaforte quando richiesto."""
+
+from pathlib import Path
+
+from searchjob.core.vault import decrypt, encrypt, vault
+
+FILES_DIR = Path(__file__).resolve().parents[3] / "data" / "files"
+_MAGIC = b"SJENC1"
+
+
+def _safe_path(rel_path: str) -> Path:
+    path = (FILES_DIR / rel_path).resolve()
+    if FILES_DIR.resolve() not in path.parents:
+        raise ValueError("percorso non valido")
+    return path
+
+
+def save_file(rel_path: str, data: bytes, *, encrypted: bool) -> str:
+    path = _safe_path(rel_path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_bytes(_MAGIC + encrypt(vault.key(), data) if encrypted else data)
+    return rel_path
+
+
+def read_file(rel_path: str) -> bytes:
+    raw = _safe_path(rel_path).read_bytes()
+    if raw.startswith(_MAGIC):
+        return decrypt(vault.key(), raw[len(_MAGIC):])
+    return raw

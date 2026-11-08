@@ -1,0 +1,13 @@
+# Avvio: copia .env.example in .env, cambia i valori "changethis", poi `docker compose up -d --build`
+# L'interfaccia è su http://localhost:8000
+services:
+  searchjob:
+    build: .
+    env_file: .env
+    environment:
+      DATABASE_URL: sqlite:////app/data/searchjob.db
+    volumes:
+      - ./data:/app/data
+    ports:
+      - "8000:8000"   # raggiungibile dalla rete di casa
+    restart: unless-stopped
