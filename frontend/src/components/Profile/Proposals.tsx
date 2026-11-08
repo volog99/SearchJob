@@ -15,7 +15,7 @@ const LABELS: Record<string, string> = {
   basics: "Aggiorna dati personali",
 }
 
-function describe(value: Record<string, unknown>): string {
+function summarize(value: Record<string, unknown>): string {
   return Object.entries(value)
     .filter(([k, v]) => k !== "source" && v && typeof v !== "object")
     .map(([, v]) => String(v))
@@ -59,7 +59,7 @@ export default function Proposals({ profileId }: { profileId: string }) {
             >
               <div>
                 <b>{LABELS[patch.path] ?? patch.path}</b>{" "}
-                {describe(patch.value)}
+                {summarize(patch.value)}
                 {p.conflict ? (
                   <span className="ml-2 text-amber-700">
                     · diverso da quanto già presente
