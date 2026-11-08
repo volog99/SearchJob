@@ -29,6 +29,7 @@ function NewProfile() {
   })
   return (
     <form
+      data-testid="pagina-profilo"
       className="mx-auto flex max-w-md flex-col gap-3 py-10"
       onSubmit={(e) => {
         e.preventDefault()
@@ -58,7 +59,7 @@ function Profilo() {
   if (!active) return <NewProfile />
   const id = active.id ?? ""
   return (
-    <div className="flex flex-col gap-6">
+    <div data-testid="pagina-profilo" className="flex flex-col gap-6">
       <div>
         <h1 className="text-2xl font-bold">{active.name}</h1>
         <p className="text-muted-foreground">

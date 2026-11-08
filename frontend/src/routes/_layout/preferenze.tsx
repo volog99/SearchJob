@@ -52,7 +52,8 @@ function ListField({
   onChange: (v: string[]) => void
 }) {
   const [text, setText] = useState(value.join(", "))
-  useEffect(() => setText(value.join(", ")), [value])
+  const joined = value.join(", ")
+  useEffect(() => setText(joined), [joined])
   return (
     <div className="flex flex-col gap-1">
       <Label htmlFor={id}>{label}</Label>
