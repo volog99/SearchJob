@@ -231,3 +231,30 @@ classificazione delle email e componenti UI riducono la stima di circa il **25�
 full-stack-fastapi-template elimina quasi tutta la parte di base della Fase 1 (login, database,
 interfaccia, Docker, test). Stima aggiornata: **circa 4–5 settimane** in totale (lo spec, sezione 14,
 ha il dettaglio per fase).
+
+## Terza ricerca (Fasi 2–4) — riepilogo
+
+Report completo: [`2026-11-08-ricerca-fasi-2-4.md`](2026-11-08-ricerca-fasi-2-4.md). Nuovi file in `third_party/`:
+
+| Progetto | Cosa | Fase |
+|---|---|---|
+| **job-radar-agent** (`job_radar/sources/email_alerts.py`) | Lettura in sola lettura degli avvisi email dei portali, con ripiego oggetto + primo link | 2 |
+| **JobRadar** (`jobradar/sources/aggregators.py`, `email_alerts.py`) | Client Adzuna/Jooble pronti, espressioni regolari per gli ID annuncio (deduplica esatta) | 2 |
+| **autoply** (`src/core/form-filler/*`, `src/scrapers/__fixtures__`) | Classificazione dei campi dei form senza AI, domande "solo umano", riempimento robusto, pagine ATS per test offline | 3 |
+| **mini-swe-agent** (`agents/default.py`, `environments/local.py`, `extra/bubblewrap.py`, `config/default.yaml`) | Agente di codice minimale con sandbox, ripiego per provider non Anthropic | 4 |
+
+Decisioni suggerite dalla ricerca, da confermare nei piani delle fasi:
+- **Fase 3:** form compilati con la `aria_snapshot(mode="ai")` di Playwright (nessuna dipendenza in più)
+  al posto di browser-use, Skyvern o Stagehand.
+- **Fase 4:** modalità sviluppatore con Claude Agent SDK (worktree, hook che bloccano `git push` e l'accesso
+  a `data/`, limite di budget).
+- **IMAP:** `imap-tools`.
+- **Test:** `respx`, `pytest-recording` e `aiosmtpd`.
+- **Annunci nelle pagine web:** adattatore generico per i dati strutturati JobPosting (schema.org).
+- **Ricerca web:** Tavily (1.000 crediti gratuiti al mese) oppure `ddgs` (gratuito).
+
+Da evitare: aider (richiede Python < 3.13), browser-use come dipendenza, Skyvern (licenza AGPL, 142
+dipendenze), LaVague (inattivo).
+
+Lavoro comune propedeutico (inizio Fase 3): **tool use e streaming** nei provider AI (`ai/providers`), che
+servono sia ai form sia all'assistente.
