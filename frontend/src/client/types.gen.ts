@@ -601,6 +601,70 @@ export type CvIn = {
 };
 
 /**
+ * DevChangeIn
+ */
+export type DevChangeIn = {
+    /**
+     * Task
+     */
+    task: string;
+};
+
+/**
+ * DevChangeOut
+ */
+export type DevChangeOut = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Task
+     */
+    task: string;
+    /**
+     * Status
+     */
+    status: string;
+    /**
+     * Reason
+     */
+    reason: string | null;
+    /**
+     * Files
+     */
+    files: Array<string>;
+    /**
+     * Diffstat
+     */
+    diffstat: string | null;
+    /**
+     * Suite Ok
+     */
+    suite_ok: boolean;
+    /**
+     * Suite Summary
+     */
+    suite_summary: string | null;
+    /**
+     * Restore Tag
+     */
+    restore_tag: string | null;
+    /**
+     * Log
+     */
+    log: Array<string>;
+    /**
+     * Created At
+     */
+    created_at: string;
+    /**
+     * Diff
+     */
+    diff?: string | null;
+};
+
+/**
  * DevModeIn
  */
 export type DevModeIn = {
@@ -5341,6 +5405,169 @@ export type devmodeSetDevModeResponses = {
 };
 
 export type devmodeSetDevModeResponse = devmodeSetDevModeResponses[keyof devmodeSetDevModeResponses];
+
+export type devmodeListChangesData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/dev-changes';
+};
+
+export type devmodeListChangesResponses = {
+    /**
+     * Response Devmode-List Changes
+     *
+     * Successful Response
+     */
+    200: Array<DevChangeOut>;
+};
+
+export type devmodeListChangesResponse = devmodeListChangesResponses[keyof devmodeListChangesResponses];
+
+export type devmodeCreateChangeData = {
+    body: DevChangeIn;
+    path?: never;
+    query?: never;
+    url: '/api/v1/dev-changes';
+};
+
+export type devmodeCreateChangeErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type devmodeCreateChangeError = devmodeCreateChangeErrors[keyof devmodeCreateChangeErrors];
+
+export type devmodeCreateChangeResponses = {
+    /**
+     * Successful Response
+     */
+    200: DevChangeOut;
+};
+
+export type devmodeCreateChangeResponse = devmodeCreateChangeResponses[keyof devmodeCreateChangeResponses];
+
+export type devmodeReadChangeData = {
+    body?: never;
+    path: {
+        /**
+         * Change Id
+         */
+        change_id: string;
+    };
+    query?: never;
+    url: '/api/v1/dev-changes/{change_id}';
+};
+
+export type devmodeReadChangeErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type devmodeReadChangeError = devmodeReadChangeErrors[keyof devmodeReadChangeErrors];
+
+export type devmodeReadChangeResponses = {
+    /**
+     * Successful Response
+     */
+    200: DevChangeOut;
+};
+
+export type devmodeReadChangeResponse = devmodeReadChangeResponses[keyof devmodeReadChangeResponses];
+
+export type devmodeApplyChangeData = {
+    body?: never;
+    path: {
+        /**
+         * Change Id
+         */
+        change_id: string;
+    };
+    query?: never;
+    url: '/api/v1/dev-changes/{change_id}/apply';
+};
+
+export type devmodeApplyChangeErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type devmodeApplyChangeError = devmodeApplyChangeErrors[keyof devmodeApplyChangeErrors];
+
+export type devmodeApplyChangeResponses = {
+    /**
+     * Successful Response
+     */
+    200: DevChangeOut;
+};
+
+export type devmodeApplyChangeResponse = devmodeApplyChangeResponses[keyof devmodeApplyChangeResponses];
+
+export type devmodeUndoChangeData = {
+    body?: never;
+    path: {
+        /**
+         * Change Id
+         */
+        change_id: string;
+    };
+    query?: never;
+    url: '/api/v1/dev-changes/{change_id}/undo';
+};
+
+export type devmodeUndoChangeErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type devmodeUndoChangeError = devmodeUndoChangeErrors[keyof devmodeUndoChangeErrors];
+
+export type devmodeUndoChangeResponses = {
+    /**
+     * Successful Response
+     */
+    200: DevChangeOut;
+};
+
+export type devmodeUndoChangeResponse = devmodeUndoChangeResponses[keyof devmodeUndoChangeResponses];
+
+export type devmodeDiscardChangeData = {
+    body?: never;
+    path: {
+        /**
+         * Change Id
+         */
+        change_id: string;
+    };
+    query?: never;
+    url: '/api/v1/dev-changes/{change_id}/discard';
+};
+
+export type devmodeDiscardChangeErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type devmodeDiscardChangeError = devmodeDiscardChangeErrors[keyof devmodeDiscardChangeErrors];
+
+export type devmodeDiscardChangeResponses = {
+    /**
+     * Successful Response
+     */
+    200: DevChangeOut;
+};
+
+export type devmodeDiscardChangeResponse = devmodeDiscardChangeResponses[keyof devmodeDiscardChangeResponses];
 
 export type privateCreateUserData = {
     body: PrivateUserCreate;

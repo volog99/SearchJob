@@ -1,0 +1,18 @@
+#!/usr/bin/env bash
+# Avvio da sorgente (non Docker) con riavvio automatico: dopo «Applica» o «Annulla» della modalità
+# sviluppatore l'app esce con codice 3 e qui riparte con il codice nuovo (interfaccia ricompilata).
+# Uso: scripts/avvio.sh   (PORT=8000 di default)
+set -uo pipefail
+cd "$(dirname "$0")/.."
+build_frontend() {
+  (cd frontend && bun install --frozen-lockfile >/dev/null && bun run build >/dev/null) || return 1
+  rm -rf backend/searchjob/frontend && cp -r frontend/dist backend/searchjob/frontend
+}
+while true; do
+  build_frontend || echo "Interfaccia non ricompilata: resta la versione precedente"
+  (cd backend && uv run alembic upgrade head) || exit 1
+  (cd backend && RESTART_ON_APPLY=true uv run fastapi run searchjob/main.py --port "${PORT:-8000}")
+  code=$?
+  [ "$code" -eq 3 ] || exit "$code"
+  echo "SearchJob si riavvia con la personalizzazione applicata…"
+done

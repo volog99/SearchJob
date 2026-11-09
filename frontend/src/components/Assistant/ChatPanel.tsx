@@ -2,10 +2,12 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useNavigate } from "@tanstack/react-router"
 import { useState } from "react"
 
-import { AssistantService } from "@/client"
+import { AssistantService, DevmodeService } from "@/client"
+import DevChanges from "@/components/Assistant/DevChanges"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import useActiveProfile from "@/hooks/useActiveProfile"
+import useAuth from "@/hooks/useAuth"
 import { postStream } from "@/lib/sse"
 
 type Proposal = {
@@ -24,6 +26,13 @@ export default function ChatPanel() {
   const [steps, setSteps] = useState<string[]>([])
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
+  const [dev, setDev] = useState(false)
+  const { user } = useAuth()
+  const devMode = useQuery({
+    queryKey: ["dev-mode"],
+    queryFn: () => DevmodeService.readDevMode().then((r) => r.data),
+    enabled: Boolean(user?.is_superuser),
+  })
   const messages = useQuery({
     queryKey: ["chat", conversation],
     queryFn: () =>
@@ -90,6 +99,11 @@ export default function ChatPanel() {
     <div className="flex h-full flex-col gap-3">
       <div className="flex items-center justify-between">
         <h2 className="font-semibold">Assistente</h2>
+        {devMode.data?.enabled && (
+          <Button variant="ghost" size="sm" onClick={() => setDev(!dev)}>
+            {dev ? "Torna alla chat" : "Modifica l'app"}
+          </Button>
+        )}
         <Button
           variant="ghost"
           size="sm"
@@ -102,65 +116,73 @@ export default function ChatPanel() {
           Nuova conversazione
         </Button>
       </div>
-      <div
-        className="flex flex-1 flex-col gap-2 overflow-y-auto text-sm"
-        data-testid="chat-messaggi"
-      >
-        {(messages.data ?? []).map((m) => {
-          const p = (m.data?.proposta ?? null) as Proposal | null
-          return (
-            <div
-              key={m.id}
-              className={
-                m.role === "user"
-                  ? "self-end rounded-lg bg-primary px-3 py-2 text-primary-foreground"
-                  : "self-start rounded-lg bg-muted px-3 py-2"
-              }
-            >
-              <p className="whitespace-pre-wrap">{m.content}</p>
-              {p && !m.data?.confermata_il && (
-                <Button
-                  size="sm"
-                  className="mt-2"
-                  disabled={confirm.isPending}
-                  onClick={() => act(m.id, p)}
+      {dev ? (
+        <div className="flex-1 overflow-y-auto">
+          <DevChanges />
+        </div>
+      ) : (
+        <>
+          <div
+            className="flex flex-1 flex-col gap-2 overflow-y-auto text-sm"
+            data-testid="chat-messaggi"
+          >
+            {(messages.data ?? []).map((m) => {
+              const p = (m.data?.proposta ?? null) as Proposal | null
+              return (
+                <div
+                  key={m.id}
+                  className={
+                    m.role === "user"
+                      ? "self-end rounded-lg bg-primary px-3 py-2 text-primary-foreground"
+                      : "self-start rounded-lg bg-muted px-3 py-2"
+                  }
                 >
-                  {p.etichetta}
-                </Button>
-              )}
-            </div>
-          )
-        })}
-        {pending && (
-          <div className="self-end rounded-lg bg-primary px-3 py-2 text-primary-foreground">
-            {pending}
+                  <p className="whitespace-pre-wrap">{m.content}</p>
+                  {p && !m.data?.confermata_il && (
+                    <Button
+                      size="sm"
+                      className="mt-2"
+                      disabled={confirm.isPending}
+                      onClick={() => act(m.id, p)}
+                    >
+                      {p.etichetta}
+                    </Button>
+                  )}
+                </div>
+              )
+            })}
+            {pending && (
+              <div className="self-end rounded-lg bg-primary px-3 py-2 text-primary-foreground">
+                {pending}
+              </div>
+            )}
+            {steps.map((s, i) => (
+              <p key={`${s}-${i}`} className="text-xs text-muted-foreground">
+                {s}
+              </p>
+            ))}
+            {error && <p className="text-xs text-destructive">{error}</p>}
           </div>
-        )}
-        {steps.map((s, i) => (
-          <p key={`${s}-${i}`} className="text-xs text-muted-foreground">
-            {s}
-          </p>
-        ))}
-        {error && <p className="text-xs text-destructive">{error}</p>}
-      </div>
-      <form
-        className="flex gap-2"
-        onSubmit={(e) => {
-          e.preventDefault()
-          send()
-        }}
-      >
-        <Input
-          aria-label="Scrivi all'assistente"
-          placeholder="Chiedi qualcosa…"
-          value={text}
-          maxLength={4000}
-          onChange={(e) => setText(e.target.value)}
-        />
-        <Button type="submit" disabled={busy || !text.trim()}>
-          Invia
-        </Button>
-      </form>
+          <form
+            className="flex gap-2"
+            onSubmit={(e) => {
+              e.preventDefault()
+              send()
+            }}
+          >
+            <Input
+              aria-label="Scrivi all'assistente"
+              placeholder="Chiedi qualcosa…"
+              value={text}
+              maxLength={4000}
+              onChange={(e) => setText(e.target.value)}
+            />
+            <Button type="submit" disabled={busy || !text.trim()}>
+              Invia
+            </Button>
+          </form>
+        </>
+      )}
     </div>
   )
 }
