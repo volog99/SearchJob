@@ -103,3 +103,14 @@ Circa 60k token e 90 chiamate, nessun subagente.
   (proposte sotto le 15 candidature, differenza piccola tra fasce, commento spento senza provider).
   Rimedio fisso: per ogni condizione di uscita anticipata il test crea la situazione in cui, senza quel
   controllo, il risultato cambierebbe.
+
+## Milestone G — Dashboard (Task 33–35, PR #42)
+Circa 55k token e 85 chiamate, nessun subagente.
+- **Spreco più grande:**
+  - il lint del frontend lanciato con l'uscita nascosta, e `quick.sh` che non falliva: l'errore è
+    emerso solo nel controllo completo (regola n. 55, `quick.sh` corretto);
+  - lo spostamento di `/` ha rotto 10 E2E che controllavano la pagina dopo il login (regola n. 56).
+- **CLI interattivo** (`shadcn add chart`): ha chiesto di sovrascrivere `card.tsx` e il comando è
+  scaduto. Rimedio: `yes n | bunx shadcn add …`.
+- **Riuso:** `check_requirement` (T3) e `outcome` (T29) per il confronto ✓/✗/? e per l'imbuto, senza
+  codice nuovo.
