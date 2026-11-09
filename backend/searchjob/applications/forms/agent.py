@@ -8,7 +8,7 @@ from dataclasses import dataclass, field
 from typing import Any, Literal
 
 from searchjob.applications.forms.fields import FillPlan, FormField
-from searchjob.applications.forms.snapshot import NEXT, SUBMIT, Snapshot, read_fields
+from searchjob.applications.forms.snapshot import NEXT, Snapshot, read_fields
 
 CONFIRMED = re.compile(r"grazie|candidatura (è stata )?(inviata|ricevuta)|application (was )?(submitted|received)|"
                        r"thank you", re.I)
@@ -86,22 +86,24 @@ def fill_form(page: Any, plan_builder: Callable[[list[FormField]], FillPlan], *,
         _fill(page, snap, plan, files, filled)
         shots.append(page.screenshot(full_page=True))
         next_ref = next((ref for name, ref in snap.buttons.items() if NEXT.search(name)), None)
-        submit_ref = next((ref for name, ref in snap.buttons.items() if SUBMIT.search(name)), None)
+        submit_ref = snap.submit_ref()
         if next_ref:
             page.get_by_ref(next_ref).click()
             page.wait_for_timeout(300)
             continue
         if not submit_ref:
-            return stop("Pulsante di invio non trovato: completa tu la candidatura")
+            return stop("Pulsante di invio non trovato o non univoco: completa tu la candidatura")
         if not submit:
             return FormResult("pronta", None, shots, filled)
         if before_submit:
             before_submit()  # traccia l'invio: dopo un crash non si ricompila (niente doppio invio)
+        before = set((page.locator("body").inner_text(timeout=5000) or "").splitlines())
         page.get_by_ref(submit_ref).click()
         page.wait_for_load_state()
         page.wait_for_timeout(500)
         shots.append(page.screenshot(full_page=True))
-        if CONFIRMED.search(page.locator("body").inner_text(timeout=5000) or ""):
+        after = (page.locator("body").inner_text(timeout=5000) or "").splitlines()
+        if CONFIRMED.search("\n".join(line for line in after if line not in before)):  # solo testo nuovo
             return FormResult("inviata", None, shots, filled)
         return stop("Il sito non ha confermato l'invio: controlla la pagina")
     return stop("Il modulo ha troppi passaggi: completalo tu")

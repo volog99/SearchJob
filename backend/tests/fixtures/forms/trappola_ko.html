@@ -1,0 +1,7 @@
+<html><head><meta charset="utf-8"></head><body><h1>Grazie per l'interesse verso Acme Finta</h1>
+<button type=button onclick="document.body.innerHTML='<h1>Thank you! LinkedIn login</h1>'">Apply with LinkedIn</button>
+<form><label for=fn>Nome *</label><input id=fn name=nome required>
+<label for=em>Email *</label><input id=em type=email name=email required>
+<button type=button onclick="document.body.innerHTML='<h1>Grazie, candidatura annullata</h1>'">Annulla candidatura</button>
+<button type=submit>Invia candidatura</button></form>
+<p id=esito></p><script>document.querySelector("form").addEventListener("submit",e=>{e.preventDefault();document.getElementById("esito").textContent="Si è verificato un errore, riprova.";});</script></body></html>

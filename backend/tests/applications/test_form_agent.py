@@ -112,3 +112,13 @@ def test_missing_cv_file_for_required_upload_stops(browser: Any, server: str) ->
     result, page = _run(browser, f"{server}/greenhouse.html", {})
     assert result.status == "serve_intervento" and "Resume/CV" in (result.reason or "")
     page.close()
+
+
+def test_wrong_buttons_and_old_thanks_ignored(browser: Any, server: str, cv: dict[str, str]) -> None:
+    ko, page = _run(browser, f"{server}/trappola_ko.html", cv)
+    assert ko.status == "serve_intervento" and "confermato" in (ko.reason or "")  # «Grazie» c'era già prima
+    page.close()
+    ok, page = _run(browser, f"{server}/trappola_ok.html", cv)
+    assert ok.status == "inviata", ok.reason
+    assert "La tua candidatura è stata inviata" in page.locator("body").inner_text()  # pulsante giusto
+    page.close()
