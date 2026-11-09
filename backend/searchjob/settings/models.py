@@ -18,10 +18,14 @@ class AppSettings(SQLModel, table=True):
     portals: dict[str, Any] = Field(default_factory=dict, sa_column=Column(JSON))  # tutti disattivati
     notify_above_threshold: bool = True
     weekly_summary_email: bool = False
-    dev_mode: bool = False
+    dev_mode: bool = False  # modalità sviluppatore (spec §9): solo amministratore, spenta di default
     stale_days: int = 45  # annunci fantasma (spec Annunci affidabili §3)
     stale_malus: int = 10
     repost_count: int = 3
     repost_malus: int = 5
     requirement_cap: int = 50  # punteggio massimo con un requisito obbligatorio mancante
-    minimi_malus: int = 15  # RAL sotto i minimi del CCNL  # modalità sviluppatore (spec §9): solo amministratore, spenta di default
+    minimi_malus: int = 15  # RAL sotto i minimi del CCNL
+    moderate_rate: bool = True  # limiti delle fonti (spec Fonti intelligenti §8): tutto acceso di default
+    confirm_ai_cost: bool = True
+    respect_robots: bool = True  # delicato: spegnerlo richiede conferma e audit
+    blocked_list: bool = True  # delicato

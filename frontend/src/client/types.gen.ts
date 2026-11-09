@@ -144,6 +144,22 @@ export type AppSettings = {
      * Minimi Malus
      */
     minimi_malus?: number;
+    /**
+     * Moderate Rate
+     */
+    moderate_rate?: boolean;
+    /**
+     * Confirm Ai Cost
+     */
+    confirm_ai_cost?: boolean;
+    /**
+     * Respect Robots
+     */
+    respect_robots?: boolean;
+    /**
+     * Blocked List
+     */
+    blocked_list?: boolean;
 };
 
 /**
@@ -1214,6 +1230,54 @@ export type LevelIn = {
      * Level
      */
     level: 'economico' | 'bilanciato' | 'qualita';
+};
+
+/**
+ * LimitsIn
+ */
+export type LimitsIn = {
+    /**
+     * Moderate Rate
+     */
+    moderate_rate?: boolean | null;
+    /**
+     * Confirm Cost
+     */
+    confirm_cost?: boolean | null;
+    /**
+     * Respect Robots
+     */
+    respect_robots?: boolean | null;
+    /**
+     * Blocked List
+     */
+    blocked_list?: boolean | null;
+    /**
+     * Conferma
+     */
+    conferma?: boolean;
+};
+
+/**
+ * LimitsOut
+ */
+export type LimitsOut = {
+    /**
+     * Moderate Rate
+     */
+    moderate_rate: boolean;
+    /**
+     * Confirm Cost
+     */
+    confirm_cost: boolean;
+    /**
+     * Respect Robots
+     */
+    respect_robots: boolean;
+    /**
+     * Blocked List
+     */
+    blocked_list: boolean;
 };
 
 /**
@@ -5686,6 +5750,47 @@ export type devmodeDiscardChangeResponses = {
 };
 
 export type devmodeDiscardChangeResponse = devmodeDiscardChangeResponses[keyof devmodeDiscardChangeResponses];
+
+export type appSettingsReadLimitsData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/settings/sources-limits';
+};
+
+export type appSettingsReadLimitsResponses = {
+    /**
+     * Successful Response
+     */
+    200: LimitsOut;
+};
+
+export type appSettingsReadLimitsResponse = appSettingsReadLimitsResponses[keyof appSettingsReadLimitsResponses];
+
+export type appSettingsPutLimitsData = {
+    body: LimitsIn;
+    path?: never;
+    query?: never;
+    url: '/api/v1/settings/sources-limits';
+};
+
+export type appSettingsPutLimitsErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type appSettingsPutLimitsError = appSettingsPutLimitsErrors[keyof appSettingsPutLimitsErrors];
+
+export type appSettingsPutLimitsResponses = {
+    /**
+     * Successful Response
+     */
+    200: LimitsOut;
+};
+
+export type appSettingsPutLimitsResponse = appSettingsPutLimitsResponses[keyof appSettingsPutLimitsResponses];
 
 export type privateCreateUserData = {
     body: PrivateUserCreate;

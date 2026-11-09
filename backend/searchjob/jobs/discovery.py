@@ -14,6 +14,7 @@ from searchjob.core import tasks
 from searchjob.core.db import engine
 from searchjob.jobs import websearch
 from searchjob.jobs.esco import synonyms
+from searchjob.jobs.limits import limits
 from searchjob.jobs.manual import USER_AGENT, fetch_page
 from searchjob.jobs.models import Source
 from searchjob.jobs.search import build_query
@@ -68,13 +69,14 @@ def _ats(url: str) -> ProposedSource | None:
 
 def classify_url(url: str, client: httpx.Client, *, session: Session, profile: Any,
                  budget: _Budget | None = None) -> ProposedSource | None:
-    if _never_read(url):
+    lim = limits(session)
+    if _never_read(url, lim):
         return None
     if found := _ats(url):
         return found
     jsonld.limiter.wait(url)
     try:
-        html = fetch_page(url, client)
+        html = fetch_page(url, client, respect_robots=lim.respect_robots)
     except (PermissionError, httpx.HTTPError, ValueError):
         return None  # robots.txt lo vieta o la pagina non risponde
     for href in re.findall(r'href=["\'](https?://[^"\']+)', html):

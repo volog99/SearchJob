@@ -8,10 +8,7 @@ import httpx
 
 from searchjob.core.config import settings
 from searchjob.jobs.dedup import is_aggregator
-
-# Portali con termini d'uso che vietano la lettura automatica: per loro si usano solo gli avvisi email
-NEVER_READ = ("linkedin.com", "indeed.com", "indeed.it", "infojobs.it", "glassdoor.it", "glassdoor.com",
-              "monster.it", "facebook.com", "instagram.com")
+from searchjob.jobs.limits import Limits, blocked_domains, listed_domains
 
 
 def host(url: str) -> str:
@@ -51,9 +48,16 @@ def private(url: str) -> bool:
     return _ip_private(name)
 
 
-def never_read(url: str) -> bool:
+def never_read(url: str, lim: Limits | None = None) -> bool:
+    """Senza `lim` vale la regola più severa (lista dei portali accesa). La rete privata è bloccata sempre."""
     name = host(url)
-    return private(url) or any(name == d or name.endswith("." + d) for d in NEVER_READ) or is_aggregator(url)
+
+    def hit(domains: tuple[str, ...]) -> bool:
+        return any(name == d or name.endswith("." + d) for d in domains)
+
+    # con la lista spenta (scelta confermata) Indeed & co. non tornano vietati come aggregatori
+    unlocked = lim is not None and not lim.blocked_list and hit(listed_domains())
+    return private(url) or hit(blocked_domains(lim)) or (is_aggregator(url) and not unlocked)
 
 
 def safe_get(client: httpx.Client, url: str, *, max_redirects: int = 5) -> httpx.Response:

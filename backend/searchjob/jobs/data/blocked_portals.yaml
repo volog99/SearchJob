@@ -1,0 +1,29 @@
+# Portali che SearchJob non legge in automatico (spec Fonti intelligenti §3.4 e §8).
+# `sempre`: vietati in ogni caso, anche con l'interruttore spento (vincoli globali Fase 5).
+# `lista`: vietati dai termini d'uso; si propongono "via avviso email". L'utente può spegnere la lista
+# con conferma e registro di audit.
+sempre:
+  - linkedin.com
+  - trustpilot.com
+  - google.com        # Google Recensioni e Maps
+  - paginegialle.it
+  - registroimprese.it
+  - siisl.lavoro.gov.it
+  - facebook.com
+  - instagram.com
+
+lista:
+  - nome: Indeed
+    dominio: indeed.com
+    altri: [indeed.it]
+    avviso_email: "Accedi a Indeed, cerca la mansione e la zona, poi «Ricevi nuove offerte via email». Inoltra quelle email all'indirizzo della Posta di SearchJob."
+  - nome: InfoJobs
+    dominio: infojobs.it
+    avviso_email: "Su InfoJobs crea un «Avviso» dalla pagina dei risultati di ricerca e scegli la frequenza giornaliera."
+  - nome: Monster
+    dominio: monster.it
+    avviso_email: "Su Monster salva la ricerca e attiva «Ricevi offerte simili via email»."
+  - nome: Glassdoor
+    dominio: glassdoor.it
+    altri: [glassdoor.com]
+    avviso_email: "Su Glassdoor attiva «Avviso di lavoro» dalla pagina dei risultati."
