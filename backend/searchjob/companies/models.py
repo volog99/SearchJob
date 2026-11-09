@@ -36,3 +36,46 @@ class Company(SQLModel, table=True):
     place_id: str | None = Field(default=None, max_length=300)  # unico dato di Google Places conservabile
     size: str | None = Field(default=None, max_length=20)
     created_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
+
+
+class CompanyContact(SQLModel, table=True):
+    """Contatto pubblicato dall'azienda (stesso schema di JobContact): dato locale, mai al provider AI."""
+    __tablename__ = "company_contact"
+    id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
+    company_id: uuid.UUID = Field(foreign_key="company.id", index=True, ondelete="CASCADE")
+    kind: str = Field(max_length=10)  # email | phone | person | form
+    value: str = Field(max_length=500)
+    origin: str = Field(default="sito_azienda", max_length=15)
+    source_url: str | None = Field(default=None, max_length=1000)
+    found_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
+
+
+class CompanyBlock(SQLModel, table=True):
+    """Blocco permanente («non contattare» o blacklist). Si conserva anche dominio e nome normalizzato,
+    così un'azienda bloccata non ricompare quando viene ritrovata."""
+    __tablename__ = "company_block"
+    id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
+    profile_id: uuid.UUID = Field(foreign_key="profile.id", index=True, ondelete="CASCADE")
+    company_id: uuid.UUID | None = Field(default=None, foreign_key="company.id", ondelete="SET NULL")
+    domain: str | None = Field(default=None, max_length=255)
+    name_norm: str = Field(default="", max_length=300)
+    reason: str = Field(max_length=20)  # do_not_contact | blacklist
+    created_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
+
+
+class Outreach(SQLModel, table=True):
+    """Candidatura spontanea verso un'azienda. Stati come django-post-office: queued, sent, failed, requeued
+    (più manual per i contatti a mano)."""
+    id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
+    company_id: uuid.UUID = Field(foreign_key="company.id", index=True, ondelete="CASCADE")
+    profile_id: uuid.UUID = Field(foreign_key="profile.id", index=True, ondelete="CASCADE")
+    channel: str = Field(default="email", max_length=10)  # email | form | manual
+    letter: str = ""
+    status: str = Field(default="queued", max_length=12)
+    scheduled_time: datetime | None = None
+    max_retries: int = 2
+    retries: int = 0
+    sent_at: datetime | None = None
+    followup_at: datetime | None = None
+    outcome: str | None = Field(default=None, max_length=30)
+    created_at: datetime = Field(default_factory=lambda: datetime.now(UTC))

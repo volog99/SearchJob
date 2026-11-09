@@ -1,0 +1,121 @@
+"""Candidature spontanee → «Trova aziende» (spec Candidature spontanee §2.1 e §3)."""
+
+import uuid
+from typing import Any, Literal
+
+from fastapi import APIRouter, HTTPException
+from pydantic import BaseModel
+from sqlmodel import col, select
+
+from searchjob.api.deps import CurrentUser, SessionDep
+from searchjob.companies.exclusions import block, excluded, save_companies
+from searchjob.companies.find import MissingInput, find_companies
+from searchjob.companies.finders.manual import parse as parse_manual
+from searchjob.companies.models import Company, CompanyContact
+from searchjob.companies.service import company_contacts
+from searchjob.jobs.models import SourceReputation
+from searchjob.jobs.recipe_learn import NeedsCostConfirmation
+from searchjob.jobs.reputation import reputation
+from searchjob.models import Message
+from searchjob.profiles.models import get_owned_profile
+
+router = APIRouter(tags=["companies"])
+
+
+class FindIn(BaseModel):
+    sector: str | None = None
+    comune: str | None = None
+    radius_km: float | None = None
+    elenco: str | None = None  # aziende incollate a mano, una per riga
+
+
+class CompanyOut(BaseModel):
+    company: Company
+    excluded: str | None
+    contacts: list[CompanyContact]
+    score: int | None = None
+    summary: str = ""
+
+
+class FindOut(BaseModel):
+    companies: list[CompanyOut]
+    warnings: list[str]
+    attribution: str
+
+
+class ReputationIn(BaseModel):
+    company_ids: list[uuid.UUID]
+    confirmed: bool = False
+
+
+class BlockIn(BaseModel):
+    reason: Literal["do_not_contact", "blacklist"] = "blacklist"
+
+
+def _out(session: Any, profile: Any, company: Company) -> CompanyOut:
+    rep = session.get(SourceReputation, company.domain) if company.domain else None
+    contacts = list(session.exec(select(CompanyContact).where(CompanyContact.company_id == company.id)))
+    return CompanyOut(company=company, excluded=excluded(session, profile, company), contacts=contacts,
+                      score=rep.score if rep else None, summary=rep.summary if rep else "")
+
+
+def _owned_company(session: Any, user: Any, company_id: uuid.UUID) -> tuple[Any, Company]:
+    company = session.get(Company, company_id)
+    if company is None:
+        raise HTTPException(404, "Azienda non trovata")
+    return get_owned_profile(session, user, company.profile_id), company
+
+
+@router.post("/profiles/{profile_id}/companies/find", response_model=FindOut)
+def find(profile_id: uuid.UUID, body: FindIn, session: SessionDep, user: CurrentUser) -> FindOut:
+    profile = get_owned_profile(session, user, profile_id)
+    manual = parse_manual(body.elenco or "", body.comune)
+    try:
+        result = find_companies(session, profile, body.radius_km, sector=body.sector, comune=body.comune)
+    except MissingInput as exc:
+        if not manual:
+            raise HTTPException(422, str(exc)) from None
+        result = None
+    candidates = (result.candidates if result else []) + manual
+    saved = save_companies(session, profile, candidates)
+    return FindOut(companies=[_out(session, profile, c) for c in saved],
+                   warnings=result.warnings if result else [],
+                   attribution=result.attribution if result else "")
+
+
+@router.get("/profiles/{profile_id}/companies", response_model=list[CompanyOut])
+def list_companies(profile_id: uuid.UUID, session: SessionDep, user: CurrentUser) -> list[CompanyOut]:
+    profile = get_owned_profile(session, user, profile_id)
+    rows = session.exec(select(Company).where(Company.profile_id == profile.id).order_by(col(Company.created_at)))
+    return [_out(session, profile, c) for c in rows]
+
+
+@router.post("/profiles/{profile_id}/companies/reputation", response_model=list[CompanyOut])
+def company_reputation(profile_id: uuid.UUID, body: ReputationIn, session: SessionDep,
+                       user: CurrentUser) -> list[CompanyOut]:
+    profile = get_owned_profile(session, user, profile_id)
+    companies = [c for i in body.company_ids if (c := session.get(Company, i)) and c.profile_id == profile.id]
+    needed = 0
+    for company in companies:
+        if not company.domain:
+            continue
+        try:
+            reputation(session, company.domain, confirmed=body.confirmed, profile_id=profile.id)
+        except NeedsCostConfirmation as exc:
+            needed += exc.estimate
+    if needed:
+        raise HTTPException(409, f"Valutare le recensioni costa circa {needed} token: confermi?")
+    return [_out(session, profile, c) for c in companies]
+
+
+@router.post("/companies/{company_id}/contacts", response_model=list[CompanyContact])
+def find_contacts(company_id: uuid.UUID, session: SessionDep, user: CurrentUser) -> list[CompanyContact]:
+    _, company = _owned_company(session, user, company_id)
+    return company_contacts(session, company)
+
+
+@router.post("/companies/{company_id}/block", response_model=Message)
+def block_company(company_id: uuid.UUID, body: BlockIn, session: SessionDep, user: CurrentUser) -> Message:
+    profile, company = _owned_company(session, user, company_id)
+    block(session, profile, company, body.reason)
+    return Message(message="Azienda bloccata: non verrà più proposta")

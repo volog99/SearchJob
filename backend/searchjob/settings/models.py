@@ -30,6 +30,7 @@ class AppSettings(SQLModel, table=True):
     style_max_rewritten: int = 70  # % di frasi riscritte oltre cui si avvisa
     style_max_length_delta: int = 50  # % di differenza nella lunghezza media delle frasi
     privacy_clause: str = Field(default="automatica", max_length=12)  # automatica | sempre | mai
+    spont_recontact_months: int = 6  # candidature spontanee: mesi prima di ricontattare un'azienda
     places_monthly_cap: int = 4500  # richieste Google Places al mese, sotto la soglia gratuita (5.000)
     places_usage: dict[str, Any] = Field(default_factory=dict, sa_column=Column(JSON))  # {mese, richieste}
     moderate_rate: bool = True  # limiti delle fonti (spec Fonti intelligenti §8): tutto acceso di default

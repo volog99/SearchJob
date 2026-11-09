@@ -229,6 +229,20 @@ export type AppSettings = {
      */
     privacy_clause?: string;
     /**
+     * Spont Recontact Months
+     */
+    spont_recontact_months?: number;
+    /**
+     * Places Monthly Cap
+     */
+    places_monthly_cap?: number;
+    /**
+     * Places Usage
+     */
+    places_usage?: {
+        [key: string]: unknown;
+    };
+    /**
      * Moderate Rate
      */
     moderate_rate?: boolean;
@@ -336,6 +350,10 @@ export type AppSettingsIn = {
      * Privacy Clause
      */
     privacy_clause?: 'automatica' | 'sempre' | 'mai' | null;
+    /**
+     * Places Monthly Cap
+     */
+    places_monthly_cap?: number | null;
 };
 
 /**
@@ -432,6 +450,16 @@ export type BackupIn = {
      * Password
      */
     password: string;
+};
+
+/**
+ * BlockIn
+ */
+export type BlockIn = {
+    /**
+     * Reason
+     */
+    reason?: 'do_not_contact' | 'blacklist';
 };
 
 /**
@@ -558,6 +586,127 @@ export type CommandIn = {
     inputs?: {
         [key: string]: unknown;
     };
+};
+
+/**
+ * Company
+ */
+export type Company = {
+    /**
+     * Id
+     */
+    id?: string;
+    /**
+     * Profile Id
+     */
+    profile_id: string;
+    /**
+     * Name
+     */
+    name?: string;
+    /**
+     * Name Norm
+     */
+    name_norm?: string;
+    /**
+     * Domain
+     */
+    domain?: string | null;
+    /**
+     * Address
+     */
+    address?: string | null;
+    /**
+     * Municipality
+     */
+    municipality?: string | null;
+    /**
+     * Lat
+     */
+    lat?: number | null;
+    /**
+     * Lon
+     */
+    lon?: number | null;
+    /**
+     * Sector
+     */
+    sector?: string | null;
+    /**
+     * Found By
+     */
+    found_by?: Array<string>;
+    /**
+     * Place Id
+     */
+    place_id?: string | null;
+    /**
+     * Size
+     */
+    size?: string | null;
+    /**
+     * Created At
+     */
+    created_at?: string;
+};
+
+/**
+ * CompanyContact
+ *
+ * Contatto pubblicato dall'azienda (stesso schema di JobContact): dato locale, mai al provider AI.
+ */
+export type CompanyContact = {
+    /**
+     * Id
+     */
+    id?: string;
+    /**
+     * Company Id
+     */
+    company_id: string;
+    /**
+     * Kind
+     */
+    kind: string;
+    /**
+     * Value
+     */
+    value: string;
+    /**
+     * Origin
+     */
+    origin?: string;
+    /**
+     * Source Url
+     */
+    source_url?: string | null;
+    /**
+     * Found At
+     */
+    found_at?: string;
+};
+
+/**
+ * CompanyOut
+ */
+export type CompanyOut = {
+    company: Company;
+    /**
+     * Excluded
+     */
+    excluded: string | null;
+    /**
+     * Contacts
+     */
+    contacts: Array<CompanyContact>;
+    /**
+     * Score
+     */
+    score?: number | null;
+    /**
+     * Summary
+     */
+    summary?: string;
 };
 
 /**
@@ -1017,17 +1166,25 @@ export type FeedbackOut = {
 };
 
 /**
- * FindOut
+ * FindIn
  */
-export type FindOut = {
+export type FindIn = {
     /**
-     * Sites
+     * Sector
      */
-    sites: Array<SiteOut>;
+    sector?: string | null;
     /**
-     * Review Cost Estimate
+     * Comune
      */
-    review_cost_estimate: number;
+    comune?: string | null;
+    /**
+     * Radius Km
+     */
+    radius_km?: number | null;
+    /**
+     * Elenco
+     */
+    elenco?: string | null;
 };
 
 /**
@@ -2040,6 +2197,20 @@ export type Recommendation = {
 };
 
 /**
+ * ReputationIn
+ */
+export type ReputationIn = {
+    /**
+     * Company Ids
+     */
+    company_ids: Array<string>;
+    /**
+     * Confirmed
+     */
+    confirmed?: boolean;
+};
+
+/**
  * ReputationOut
  */
 export type ReputationOut = {
@@ -2780,6 +2951,38 @@ export type searchjob__api__routes__applications__StatusIn = {
      * Status
      */
     status: 'inviata' | 'risposta' | 'colloquio' | 'offerta' | 'rifiutata' | 'ritirata';
+};
+
+/**
+ * FindOut
+ */
+export type searchjob__api__routes__companies__FindOut = {
+    /**
+     * Companies
+     */
+    companies: Array<CompanyOut>;
+    /**
+     * Warnings
+     */
+    warnings: Array<string>;
+    /**
+     * Attribution
+     */
+    attribution: string;
+};
+
+/**
+ * FindOut
+ */
+export type searchjob__api__routes__find_sources__FindOut = {
+    /**
+     * Sites
+     */
+    sites: Array<SiteOut>;
+    /**
+     * Review Cost Estimate
+     */
+    review_cost_estimate: number;
 };
 
 /**
@@ -6348,7 +6551,7 @@ export type sourcesFindResponses = {
     /**
      * Successful Response
      */
-    200: FindOut;
+    200: searchjob__api__routes__find_sources__FindOut;
 };
 
 export type sourcesFindResponse = sourcesFindResponses[keyof sourcesFindResponses];
@@ -6694,6 +6897,162 @@ export type storiesAddDebriefResponses = {
 };
 
 export type storiesAddDebriefResponse = storiesAddDebriefResponses[keyof storiesAddDebriefResponses];
+
+export type companiesFindData = {
+    body: FindIn;
+    path: {
+        /**
+         * Profile Id
+         */
+        profile_id: string;
+    };
+    query?: never;
+    url: '/api/v1/profiles/{profile_id}/companies/find';
+};
+
+export type companiesFindErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type companiesFindError = companiesFindErrors[keyof companiesFindErrors];
+
+export type companiesFindResponses = {
+    /**
+     * Successful Response
+     */
+    200: searchjob__api__routes__companies__FindOut;
+};
+
+export type companiesFindResponse = companiesFindResponses[keyof companiesFindResponses];
+
+export type companiesListCompaniesData = {
+    body?: never;
+    path: {
+        /**
+         * Profile Id
+         */
+        profile_id: string;
+    };
+    query?: never;
+    url: '/api/v1/profiles/{profile_id}/companies';
+};
+
+export type companiesListCompaniesErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type companiesListCompaniesError = companiesListCompaniesErrors[keyof companiesListCompaniesErrors];
+
+export type companiesListCompaniesResponses = {
+    /**
+     * Response Companies-List Companies
+     *
+     * Successful Response
+     */
+    200: Array<CompanyOut>;
+};
+
+export type companiesListCompaniesResponse = companiesListCompaniesResponses[keyof companiesListCompaniesResponses];
+
+export type companiesCompanyReputationData = {
+    body: ReputationIn;
+    path: {
+        /**
+         * Profile Id
+         */
+        profile_id: string;
+    };
+    query?: never;
+    url: '/api/v1/profiles/{profile_id}/companies/reputation';
+};
+
+export type companiesCompanyReputationErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type companiesCompanyReputationError = companiesCompanyReputationErrors[keyof companiesCompanyReputationErrors];
+
+export type companiesCompanyReputationResponses = {
+    /**
+     * Response Companies-Company Reputation
+     *
+     * Successful Response
+     */
+    200: Array<CompanyOut>;
+};
+
+export type companiesCompanyReputationResponse = companiesCompanyReputationResponses[keyof companiesCompanyReputationResponses];
+
+export type companiesFindContactsData = {
+    body?: never;
+    path: {
+        /**
+         * Company Id
+         */
+        company_id: string;
+    };
+    query?: never;
+    url: '/api/v1/companies/{company_id}/contacts';
+};
+
+export type companiesFindContactsErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type companiesFindContactsError = companiesFindContactsErrors[keyof companiesFindContactsErrors];
+
+export type companiesFindContactsResponses = {
+    /**
+     * Response Companies-Find Contacts
+     *
+     * Successful Response
+     */
+    200: Array<CompanyContact>;
+};
+
+export type companiesFindContactsResponse = companiesFindContactsResponses[keyof companiesFindContactsResponses];
+
+export type companiesBlockCompanyData = {
+    body: BlockIn;
+    path: {
+        /**
+         * Company Id
+         */
+        company_id: string;
+    };
+    query?: never;
+    url: '/api/v1/companies/{company_id}/block';
+};
+
+export type companiesBlockCompanyErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type companiesBlockCompanyError = companiesBlockCompanyErrors[keyof companiesBlockCompanyErrors];
+
+export type companiesBlockCompanyResponses = {
+    /**
+     * Successful Response
+     */
+    200: Message;
+};
+
+export type companiesBlockCompanyResponse = companiesBlockCompanyResponses[keyof companiesBlockCompanyResponses];
 
 export type privateCreateUserData = {
     body: PrivateUserCreate;
