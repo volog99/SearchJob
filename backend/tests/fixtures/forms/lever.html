@@ -1,0 +1,7 @@
+<html><head><meta charset="utf-8"></head><body><h1>Addetto picking</h1><form>
+<label for=n>Nome</label><input id=n name=name required>
+<label for=c>Cognome</label><input id=c name=surname required>
+<label for=e>Indirizzo email</label><input id=e type=email required>
+<label for=r>Curriculum (PDF)</label><input id=r type=file required>
+<fieldset><legend>Sei in possesso della patente B?</legend><label><input type=radio name=p value=si required>Sì</label><label><input type=radio name=p value=no>No</label></fieldset>
+<button type=submit>Invia candidatura</button></form><script>document.querySelector("form").addEventListener("submit",e=>{e.preventDefault();document.body.innerHTML="<h1>Grazie! La tua candidatura è stata inviata.</h1>";});</script></body></html>

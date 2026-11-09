@@ -2,7 +2,6 @@
 
 import hashlib
 import io
-import os
 import uuid
 from datetime import date
 from pathlib import Path
@@ -82,9 +81,10 @@ def render_letter_html(sheet: Sheet, contacts: Contacts, paragraphs: list[str], 
 def html_to_pdf(html: str) -> bytes:
     from playwright.sync_api import sync_playwright
 
+    from searchjob.core.browser import launch_chromium
+
     with sync_playwright() as p:
-        exe = os.environ.get("PW_CHROMIUM") or ("/opt/pw-browsers/chromium" if Path("/opt/pw-browsers/chromium").exists() else None)
-        browser = p.chromium.launch(executable_path=exe) if exe else p.chromium.launch()
+        browser = launch_chromium(p)
         try:
             page = browser.new_page()
             page.set_content(html, wait_until="load")
