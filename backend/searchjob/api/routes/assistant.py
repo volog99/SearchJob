@@ -1,15 +1,22 @@
+import json
 import uuid
-from datetime import datetime
+from collections.abc import Iterator
+from datetime import UTC, datetime
 from typing import Any, Literal
 
 from fastapi import APIRouter, HTTPException, Response
-from pydantic import BaseModel, model_validator
+from fastapi.responses import StreamingResponse
+from pydantic import BaseModel, Field, model_validator
 from sqlmodel import Session, col, delete, select
 
-from searchjob.api.deps import CurrentUser, SessionDep
+from searchjob.api.deps import AdminUser, CurrentUser, SessionDep
 from searchjob.applications.models import Application
+from searchjob.applications.quick_apply import quick_apply
+from searchjob.assistant.chat import chat_turn
+from searchjob.assistant.feedback import Feedback
 from searchjob.assistant.models import ChatMessage, Conversation
-from searchjob.profiles.models import get_owned_profile
+from searchjob.core.db import engine
+from searchjob.profiles.models import Profile, get_owned_profile
 
 router = APIRouter(tags=["assistant"])
 
@@ -86,3 +93,74 @@ def delete_conversation(conversation_id: uuid.UUID, session: SessionDep, user: C
     session.delete(conv)
     session.commit()
     return Response(status_code=204)
+
+
+class ChatIn(BaseModel):
+    text: str = Field(min_length=1, max_length=4000)
+
+
+def _sse(event: dict[str, Any]) -> str:
+    return f"event: {event['type']}\ndata: {json.dumps(event, ensure_ascii=False, default=str)}\n\n"
+
+
+@router.post("/conversations/{conversation_id}/messages")
+def send_message(conversation_id: uuid.UUID, body: ChatIn, session: SessionDep, user: CurrentUser) -> StreamingResponse:
+    """Stream SSE dei passi («step»), della risposta («message») o dell'errore («error»)."""
+    conv = owned_conversation(session, user, conversation_id)  # 404 prima che lo stream parta
+    conv_id, profile_id = conv.id, conv.profile_id
+
+    def stream() -> Iterator[str]:
+        with Session(engine) as own:  # sessione propria: lo stream vive oltre la richiesta
+            own_conv, profile = own.get(Conversation, conv_id), own.get(Profile, profile_id)
+            assert own_conv is not None and profile is not None
+            for event in chat_turn(own, profile, own_conv, body.text):
+                yield _sse(event)
+
+    return StreamingResponse(stream(), media_type="text/event-stream",
+                             headers={"Cache-Control": "no-store", "X-Accel-Buffering": "no"})
+
+
+class FeedbackOut(BaseModel):
+    id: uuid.UUID
+    user_id: uuid.UUID
+    profile_id: uuid.UUID | None
+    text: str
+    created_at: datetime
+
+
+@router.post("/chat-messages/{message_id}/confirm")
+def confirm_proposal(message_id: uuid.UUID, session: SessionDep, user: CurrentUser) -> dict[str, Any]:
+    """Esegue la proposta di un messaggio dell'assistente, una sola volta."""
+    msg = session.get(ChatMessage, message_id)
+    if msg is None:
+        raise HTTPException(404, "Messaggio non trovato")
+    conv = owned_conversation(session, user, msg.conversation_id)
+    data = dict(msg.data or {})
+    proposal = data.get("proposta")
+    if not proposal:
+        raise HTTPException(409, "Nessuna azione da confermare")
+    if data.get("confermata_il"):
+        raise HTTPException(409, "Azione già confermata")
+    data["confermata_il"] = datetime.now(UTC).isoformat()
+    msg.data = data
+    session.add(msg)
+    session.commit()
+    profile = get_owned_profile(session, user, conv.profile_id)
+    kind = proposal.get("tipo")
+    if kind == "candidati":
+        try:
+            job_id = uuid.UUID(str(proposal.get("job_id")))
+            app = quick_apply(session, profile, job_id, user_email=user.email)
+        except (ValueError, LookupError):
+            raise HTTPException(404, "Annuncio non trovato") from None
+        return {"tipo": kind, "esito": app.status, "motivo": app.reason}
+    if kind == "segnalazione":
+        session.add(Feedback(user_id=user.id, profile_id=profile.id, text=str(proposal.get("testo") or "")[:4000]))
+        session.commit()
+        return {"tipo": kind, "esito": "registrata"}
+    return {"tipo": kind, "esito": "ok"}  # «vai»: la navigazione è nel client
+
+
+@router.get("/feedback", response_model=list[FeedbackOut])
+def list_feedback(session: SessionDep, _admin: AdminUser) -> list[Feedback]:
+    return list(session.exec(select(Feedback).order_by(col(Feedback.created_at).desc()).limit(200)).all())
