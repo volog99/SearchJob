@@ -1,0 +1,212 @@
+"""Risposte delle aziende: lettura in sola lettura, abbinamento alla candidatura, classificazione
+(prima parole chiave, poi il ruolo Smistatore solo nei casi dubbi) e stato aggiornato senza mai indovinare."""
+
+import hashlib
+import re
+import time
+import unicodedata
+import uuid
+from datetime import UTC, date, datetime, timedelta
+from email.utils import parseaddr
+from typing import Any, Literal
+
+from sqlmodel import Session, select
+
+from searchjob.ai.runner import AllModelsFailed, run_role
+from searchjob.applications.models import Application, ApplicationEvent, MailAccount
+from searchjob.core import tasks
+from searchjob.core.config import settings
+from searchjob.core.db import engine
+from searchjob.core.vault import VaultLocked, vault
+from searchjob.jobs.models import Job
+from searchjob.mail import imap
+from searchjob.mail.models import MailSeen
+from searchjob.privacy.sanitize import sanitize_external
+from searchjob.profiles.models import Profile
+from searchjob.profiles.sheet import normalize_name
+
+Category = Literal["colloquio", "rifiuto", "documenti", "conferma", "altro"]
+WINDOW = timedelta(days=120)
+EXCERPT = 300
+AI_TEXT = 4000
+FREE_MAIL = {"gmail.com", "libero.it", "hotmail.com", "hotmail.it", "yahoo.com", "yahoo.it", "outlook.com",
+             "outlook.it", "live.it", "virgilio.it", "tiscali.it", "alice.it", "icloud.com"}
+# Ordine: il rifiuto vince sul «grazie per la candidatura»; la newsletter non cambia nulla
+_RULES: list[tuple[Category, re.Pattern[str]]] = [(c, re.compile(rx, re.I)) for c, rx in [
+    ("altro", r"newsletter|annulla (l.)?iscrizione|disiscriv|unsubscribe"),
+    ("rifiuto", r"non e stat[oa] selezionat|non potremo procedere|non possiamo procedere|altri candidati|"
+                r"non rientra|assegnata ad altr|not (to )?move forward|unfortunately|purtroppo"),
+    ("colloquio", r"colloquio|incontro conoscitivo|interview|fissare un appuntamento|conoscerla di persona"),
+    ("documenti", r"documenti|attestat|certificat|allegare|inviarci copia"),
+    ("conferma", r"abbiamo ricevuto|ricevuto il tuo cv|conferma (automatica )?di ricezione|e stata ricevuta|"
+                 r"we have received|thank you for applying|grazie per aver applicato"),
+]]
+_MONTHS = {m: i + 1 for i, m in enumerate(["gennaio", "febbraio", "marzo", "aprile", "maggio", "giugno", "luglio",
+                                           "agosto", "settembre", "ottobre", "novembre", "dicembre"])}
+_STATUS: dict[str, str] = {"colloquio": "colloquio", "rifiuto": "rifiutata", "altro": "risposta"}
+_RANK = {"inviata": 0, "risposta": 1, "colloquio": 2, "offerta": 3}
+_last_poll = 0.0
+
+
+def _fold(text: str) -> str:
+    s = unicodedata.normalize("NFD", (text or "").lower())
+    return " ".join("".join(c for c in s if not unicodedata.combining(c)).split())
+
+
+def message_text(msg: imap.AlertMessage) -> str:
+    raw = msg.text or ""
+    if not raw.strip() and msg.html:
+        raw = sanitize_external(msg.html)[0]
+    return sanitize_external(raw)[0]
+
+
+def parse_interview_at(text: str, sent: datetime) -> datetime | None:
+    """Data e ora del colloquio scritte nel testo («20/11/2026 alle 10:30», «3 dicembre alle ore 15»)."""
+    t = _fold(text)
+    day = month = year = None
+    if m := re.search(r"\b(\d{1,2})[/.-](\d{1,2})(?:[/.-](\d{2,4}))?\b", t):
+        day, month = int(m.group(1)), int(m.group(2))
+        year = int(m.group(3)) if m.group(3) else None
+    elif m := re.search(r"\b(\d{1,2}) (" + "|".join(_MONTHS) + r")\b(?: (\d{4}))?", t):
+        day, month = int(m.group(1)), _MONTHS[m.group(2)]
+        year = int(m.group(3)) if m.group(3) else None
+    hour = re.search(r"\b(?:alle|ore|h)\s*(?:ore\s*)?(\d{1,2})(?:[:.](\d{2}))?\b", t)
+    if not (day and month and hour):
+        return None
+    year = (year + 2000 if year and year < 100 else year) or sent.year
+    try:
+        when = datetime(year, month, day, int(hour.group(1)), int(hour.group(2) or 0), tzinfo=UTC)
+    except ValueError:
+        return None
+    return when.replace(year=when.year + 1) if when < sent - timedelta(days=1) and not m.group(3) else when
+
+
+def classify_reply(session: Session, profile_id: uuid.UUID, msg: imap.AlertMessage) -> tuple[Category, datetime | None]:
+    text = message_text(msg)
+    folded = _fold(f"{msg.subject} {text}")
+    sent = msg.date or datetime.now(UTC)
+    for category, pattern in _RULES:
+        if pattern.search(folded):
+            return category, parse_interview_at(text, sent) if category == "colloquio" else None
+    try:
+        result = run_role("smistatore", {"oggetto": msg.subject, "testo": text[:AI_TEXT]},
+                          profile_id=profile_id, session=session)
+    except AllModelsFailed:
+        return "altro", None
+    category = result.get("category") if result.get("category") in ("colloquio", "rifiuto", "documenti",
+                                                                       "conferma", "altro") else "altro"
+    when = None
+    if category == "colloquio" and result.get("interview_at"):
+        try:
+            when = datetime.fromisoformat(str(result["interview_at"]))
+            when = when if when.tzinfo else when.replace(tzinfo=UTC)
+        except ValueError:
+            when = None
+    return category, when  # type: ignore[return-value]
+
+
+def _domain(value: str | None) -> str:
+    if not value:
+        return ""
+    value = value.split("@")[-1] if "@" in value else re.sub(r"^https?://", "", value).split("/")[0]
+    return value.lower().removeprefix("www.")
+
+
+def _related(a: str, b: str) -> bool:
+    """Stesso dominio o sottodominio (careers.acme.it ~ acme.it)."""
+    return bool(a and b) and (a == b or a.endswith("." + b) or b.endswith("." + a))
+
+
+def match_application(session: Session, profile: Any, msg: imap.AlertMessage) -> Application | None:
+    """La candidatura a cui risponde l'email; con zero o più candidate possibili restituisce None."""
+    name, address = parseaddr(msg.sender)
+    sender_domain = _domain(address)
+    since = datetime.now(UTC) - WINDOW
+    apps = session.exec(select(Application).where(Application.profile_id == profile.id,
+                                                  Application.sent_at >= since)).all()  # type: ignore[operator]
+    subject = _fold(f"{msg.subject} {name}")
+    found = []
+    for app in apps:
+        job = session.get(Job, app.job_id)
+        data = job.data if job else {}
+        domains = {_domain(data.get("apply_email")), _domain(data.get("apply_url")), _domain(job.url if job else None)}
+        by_domain = sender_domain not in FREE_MAIL and any(_related(sender_domain, d) for d in domains if d)
+        company = normalize_name(data.get("company"))
+        by_name = bool(company) and len(company) > 3 and _fold(company) in subject
+        if by_domain or by_name:
+            found.append(app)
+    return found[0] if len(found) == 1 else None
+
+
+def _bulk(msg: imap.AlertMessage) -> bool:
+    """Newsletter e comunicazioni di massa: non sono risposte alla candidatura."""
+    return bool(_RULES[0][1].search(_fold(f"{msg.subject} {message_text(msg)}")))
+
+
+def _digest(msg: imap.AlertMessage) -> str:
+    key = msg.message_id or f"{msg.sender}|{msg.subject}|{msg.date}"
+    return hashlib.sha256(key.encode()).hexdigest()
+
+
+def _apply(session: Session, app: Application, category: Category, when: datetime | None, excerpt: str) -> None:
+    session.add(ApplicationEvent(application_id=app.id, kind=f"risposta_{category}", detail=excerpt[:EXCERPT]))
+    if app.status_manual or category == "conferma":
+        return  # lo stato messo a mano non cambia mai; una conferma automatica non è una risposta
+    if category == "documenti":
+        app.status, app.reason = "serve_intervento", "L'azienda chiede documenti o informazioni: rispondi tu"
+    elif category == "rifiuto":
+        app.status = "rifiutata"
+    elif _RANK.get(_STATUS[category], 0) > _RANK.get(app.status, 99):  # mai all'indietro
+        app.status = _STATUS[category]
+    if category == "colloquio" and when:
+        app.interview_at = when
+    app.updated_at = datetime.now(UTC)
+    session.add(app)
+
+
+def fetch_inbox(account: MailAccount, password: str, since: date) -> list[imap.AlertMessage]:
+    return imap.fetch_messages(account, password, account.replies_folder, since)
+
+
+def process_replies(session: Session, profile: Any) -> int:
+    """Legge le risposte e aggiorna le candidature abbinate con certezza; restituisce quante ne ha aggiornate."""
+    account = session.exec(select(MailAccount).where(MailAccount.owner_id == profile.owner_id)).first()
+    if account is None:
+        return 0
+    try:
+        password = vault.get_secret(f"smtp:{account.address}") or ""
+    except VaultLocked:
+        return 0
+    updated = 0
+    for msg in fetch_inbox(account, password, date.today() - timedelta(days=14)):
+        digest = _digest(msg)
+        if session.get(MailSeen, (profile.id, digest)):
+            continue
+        session.add(MailSeen(profile_id=profile.id, digest=digest))
+        app = None if _bulk(msg) else match_application(session, profile, msg)
+        if app is not None:
+            category, when = classify_reply(session, profile.id, msg)
+            _apply(session, app, category, when, f"{msg.subject}: {message_text(msg)}")
+            updated += 1
+        session.commit()
+    return updated
+
+
+def poll_replies() -> None:
+    """Chiamata dal worker ogni minuto; legge davvero al massimo una volta l'ora per profilo."""
+    global _last_poll
+    if time.monotonic() - _last_poll < 3600:
+        return
+    _last_poll = time.monotonic()
+    with Session(engine) as session:
+        for profile in session.exec(select(Profile)).all():
+            if session.exec(select(Application).where(Application.profile_id == profile.id,
+                                                      Application.sent_at != None)).first():  # noqa: E711
+                try:
+                    process_replies(session, profile)
+                except Exception:  # noqa: BLE001 - una casella irraggiungibile non ferma gli altri profili
+                    session.rollback()
+
+
+if settings.SCHEDULE_SEARCH:
+    tasks.register_periodic(poll_replies)

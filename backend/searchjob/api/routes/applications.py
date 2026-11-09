@@ -1,5 +1,5 @@
 import uuid
-from datetime import datetime
+from datetime import UTC, datetime
 from typing import Literal
 
 from fastapi import APIRouter, HTTPException
@@ -9,10 +9,11 @@ from sqlmodel import select
 from searchjob.api.deps import CurrentUser, SessionDep
 from searchjob.applications import mailer as mailer_mod
 from searchjob.applications.forms import run as _form_run  # noqa: F401  (registra application.form)
-from searchjob.applications.models import Application, MailAccount
+from searchjob.applications.models import Application, ApplicationEvent, MailAccount
 from searchjob.applications.quick_apply import quick_apply
 from searchjob.core.vault import VaultLocked, vault
 from searchjob.jobs.models import Job
+from searchjob.mail import replies as _replies  # noqa: F401  (lettura periodica delle risposte)
 from searchjob.models import Message
 from searchjob.profiles.models import get_owned_profile
 
@@ -120,3 +121,22 @@ def test_mail(address: str, session: SessionDep, user: CurrentUser) -> Message:
     except Exception as exc:
         raise HTTPException(400, f"Invio non riuscito: {exc}")
     return Message(message="Email di prova inviata")
+
+
+class StatusIn(BaseModel):
+    status: Literal["inviata", "risposta", "colloquio", "offerta", "rifiutata", "ritirata"]
+
+
+@router.put("/applications/{application_id}/status", response_model=ApplicationOut)
+def set_status(application_id: uuid.UUID, body: StatusIn, session: SessionDep, user: CurrentUser) -> ApplicationOut:
+    """Correzione a mano (spec §8.5): da qui in poi le risposte lette non cambiano più lo stato."""
+    app = session.get(Application, application_id)
+    if app is None:
+        raise HTTPException(404, "Candidatura non trovata")
+    get_owned_profile(session, user, app.profile_id)
+    app.status, app.status_manual, app.updated_at = body.status, True, datetime.now(UTC)
+    session.add(ApplicationEvent(application_id=app.id, kind="stato_manuale", detail=body.status))
+    session.add(app)
+    session.commit()
+    session.refresh(app)
+    return _out(session, app)

@@ -1,0 +1,9 @@
+name: smistatore
+description: Classifica una risposta di un'azienda a una candidatura (solo per i casi che le parole chiave non risolvono)
+requirements: {category: ragionamento, level: economico}
+output_schema:
+  type: object
+  required: [category]
+  properties:
+    category: {type: string, enum: [colloquio, rifiuto, documenti, conferma, altro]}
+    interview_at: {type: [string, "null"], description: "data e ora del colloquio in ISO 8601, solo se scritte"}
