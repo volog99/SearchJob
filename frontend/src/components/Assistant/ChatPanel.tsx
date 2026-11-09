@@ -1,0 +1,166 @@
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import { useNavigate } from "@tanstack/react-router"
+import { useState } from "react"
+
+import { AssistantService } from "@/client"
+import { Button } from "@/components/ui/button"
+import { Input } from "@/components/ui/input"
+import useActiveProfile from "@/hooks/useActiveProfile"
+import { postStream } from "@/lib/sse"
+
+type Proposal = {
+  tipo: "candidati" | "segnalazione" | "vai"
+  etichetta: string
+  link?: string
+}
+
+export default function ChatPanel() {
+  const { active } = useActiveProfile()
+  const queryClient = useQueryClient()
+  const navigate = useNavigate()
+  const [conversation, setConversation] = useState<string | null>(null)
+  const [text, setText] = useState("")
+  const [pending, setPending] = useState<string | null>(null)
+  const [steps, setSteps] = useState<string[]>([])
+  const [error, setError] = useState<string | null>(null)
+  const [busy, setBusy] = useState(false)
+  const messages = useQuery({
+    queryKey: ["chat", conversation],
+    queryFn: () =>
+      AssistantService.listMessages({
+        path: { conversation_id: conversation ?? "" },
+      }).then((r) => r.data),
+    enabled: Boolean(conversation),
+  })
+  const confirm = useMutation({
+    mutationFn: (id: string) =>
+      AssistantService.confirmProposal({ path: { message_id: id } }),
+    onSettled: () =>
+      queryClient.invalidateQueries({ queryKey: ["chat", conversation] }),
+  })
+  if (!active)
+    return (
+      <p className="p-4 text-sm">
+        Crea prima un profilo per usare l'assistente.
+      </p>
+    )
+
+  async function send() {
+    const question = text.trim()
+    if (!question || busy || !active) return
+    setBusy(true)
+    setError(null)
+    setSteps([])
+    setPending(question)
+    setText("")
+    try {
+      let id = conversation
+      if (!id) {
+        const created = await AssistantService.createConversation({
+          path: { profile_id: active.id ?? "" },
+          body: { kind: "chat" },
+        })
+        id = created.data?.id ?? null
+        setConversation(id)
+      }
+      await postStream(
+        `/api/v1/conversations/${id}/messages`,
+        { text: question },
+        (e) => {
+          if (e.type === "step" && e.label)
+            setSteps((s) => [...s, e.label as string])
+          if (e.type === "error") setError(e.label ?? "Errore dell'assistente")
+        },
+      )
+    } catch (e) {
+      setError((e as Error).message)
+    } finally {
+      setPending(null)
+      setBusy(false)
+      await queryClient.invalidateQueries({ queryKey: ["chat"] })
+    }
+  }
+
+  async function act(id: string, p: Proposal) {
+    await confirm.mutateAsync(id)
+    if (p.tipo === "vai" && p.link) navigate({ to: p.link })
+  }
+
+  return (
+    <div className="flex h-full flex-col gap-3">
+      <div className="flex items-center justify-between">
+        <h2 className="font-semibold">Assistente</h2>
+        <Button
+          variant="ghost"
+          size="sm"
+          onClick={() => {
+            setConversation(null)
+            setSteps([])
+            setError(null)
+          }}
+        >
+          Nuova conversazione
+        </Button>
+      </div>
+      <div
+        className="flex flex-1 flex-col gap-2 overflow-y-auto text-sm"
+        data-testid="chat-messaggi"
+      >
+        {(messages.data ?? []).map((m) => {
+          const p = (m.data?.proposta ?? null) as Proposal | null
+          return (
+            <div
+              key={m.id}
+              className={
+                m.role === "user"
+                  ? "self-end rounded-lg bg-primary px-3 py-2 text-primary-foreground"
+                  : "self-start rounded-lg bg-muted px-3 py-2"
+              }
+            >
+              <p className="whitespace-pre-wrap">{m.content}</p>
+              {p && !m.data?.confermata_il && (
+                <Button
+                  size="sm"
+                  className="mt-2"
+                  disabled={confirm.isPending}
+                  onClick={() => act(m.id, p)}
+                >
+                  {p.etichetta}
+                </Button>
+              )}
+            </div>
+          )
+        })}
+        {pending && (
+          <div className="self-end rounded-lg bg-primary px-3 py-2 text-primary-foreground">
+            {pending}
+          </div>
+        )}
+        {steps.map((s, i) => (
+          <p key={`${s}-${i}`} className="text-xs text-muted-foreground">
+            {s}
+          </p>
+        ))}
+        {error && <p className="text-xs text-destructive">{error}</p>}
+      </div>
+      <form
+        className="flex gap-2"
+        onSubmit={(e) => {
+          e.preventDefault()
+          send()
+        }}
+      >
+        <Input
+          aria-label="Scrivi all'assistente"
+          placeholder="Chiedi qualcosa…"
+          value={text}
+          maxLength={4000}
+          onChange={(e) => setText(e.target.value)}
+        />
+        <Button type="submit" disabled={busy || !text.trim()}>
+          Invia
+        </Button>
+      </form>
+    </div>
+  )
+}

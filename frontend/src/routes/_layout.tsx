@@ -1,5 +1,5 @@
 import { createFileRoute, Outlet, redirect } from "@tanstack/react-router"
-
+import ChatButton from "@/components/Assistant/ChatButton"
 import { Footer } from "@/components/Common/Footer"
 import ProfileSwitcher from "@/components/Common/ProfileSwitcher"
 import VaultGate from "@/components/Common/VaultGate"
@@ -43,6 +43,7 @@ function Layout() {
           </div>
         </main>
         <Footer />
+        <ChatButton />
       </SidebarInset>
     </SidebarProvider>
   )
