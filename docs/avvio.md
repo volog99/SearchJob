@@ -1,5 +1,33 @@
 # Avviare SearchJob
 
+## Windows: doppio clic (senza Docker)
+
+1. Scarica o clona SearchJob in una cartella **corta e fuori da OneDrive**, ad esempio `C:\SearchJob`.
+2. Doppio clic su **`Avvia SearchJob.bat`**. Il primo avvio richiede qualche minuto e fa tutto da solo:
+   - installa, solo per il tuo utente e senza permessi di amministratore, `uv` (Python), `bun`
+     (interfaccia) e Chromium (PDF dei CV);
+   - crea `.env` con segreti casuali e l'account amministratore. Email e password compaiono a schermo e
+     restano in `data\primo-accesso.txt`: cambia la password dal profilo e poi cancella il file;
+   - prepara l'interfaccia e il database, poi apre il browser su `http://localhost:8000`, oppure sulla
+     prima porta libera;
+   - crea il collegamento **SearchJob** sul Desktop.
+3. Nella procedura guidata scegli la **master password** e inserisci le **chiavi dei provider AI**.
+
+**Ogni avvio successivo:**
+- fa il backup dei dati in `data\backup`, tenendo le ultime 5 copie;
+- se la cartella è un clone git, propone gli aggiornamenti («Aggiorno adesso? s/n»);
+- se SearchJob è già acceso, apre solo il browser.
+
+**Per spegnerlo:** doppio clic su **`Ferma SearchJob.bat`**.
+
+**Rete di casa.** Di default SearchJob risponde solo da questo PC. Per usarlo da telefono o tablet metti
+`ACCESSO_RETE=true` in `.env` e riavvia, poi apri `http://<IP-del-PC>:8000`.
+
+**Tesseract** (lettura dei documenti scansionati) è facoltativo:
+`winget install UB-Mannheim.TesseractOCR`.
+
+**Se qualcosa non va,** il registro è in `data\logs\avvio.log`.
+
 ## Con Docker (consigliato)
 
 1. Installa Docker Desktop (Windows/Mac) oppure Docker Engine (Linux).

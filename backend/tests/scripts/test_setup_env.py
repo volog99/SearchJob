@@ -1,0 +1,106 @@
+"""Configurazione automatica dell'avvio per Windows (scripts/setup_env.py): solo file temporanei."""
+
+import importlib.util
+import socket
+from pathlib import Path
+
+import pytest
+
+SPEC = importlib.util.spec_from_file_location("setup_env", Path(__file__).parents[3] / "scripts" / "setup_env.py")
+setup_env = importlib.util.module_from_spec(SPEC)  # type: ignore[arg-type]
+SPEC.loader.exec_module(setup_env)  # type: ignore[union-attr]
+
+EXAMPLE = """# esempio
+FASTAPI_ENV=development
+PROJECT_NAME=SearchJob
+SECRET_KEY=changethis
+FIRST_SUPERUSER=admin@example.com
+FIRST_SUPERUSER_PASSWORD=changethis
+DATABASE_URL=sqlite:///../data/searchjob.db
+"""
+
+
+@pytest.fixture
+def root(tmp_path: Path) -> Path:
+    (tmp_path / ".env.example").write_text(EXAMPLE, encoding="utf-8")
+    (tmp_path / "frontend" / "src").mkdir(parents=True)
+    (tmp_path / "frontend" / "src" / "main.tsx").write_text("console.log(1)", encoding="utf-8")
+    (tmp_path / "frontend" / "package.json").write_text("{}", encoding="utf-8")
+    (tmp_path / "data").mkdir()
+    return tmp_path
+
+
+def _env(root: Path) -> dict[str, str]:
+    lines = (root / ".env").read_text(encoding="utf-8").splitlines()
+    return dict(line.split("=", 1) for line in lines if "=" in line and not line.startswith("#"))
+
+
+def test_env_created_with_random_secrets(root: Path) -> None:
+    password = setup_env.ensure_env(root)
+    env = _env(root)
+    assert password and env["FIRST_SUPERUSER_PASSWORD"] == password and len(password) >= 16
+    assert env["SECRET_KEY"] != "changethis" and len(env["SECRET_KEY"]) >= 40
+    assert "FASTAPI_ENV" not in env and env["ACCESSO_RETE"] == "false"
+    first = (root / "data" / "primo-accesso.txt").read_text(encoding="utf-8")
+    assert password in first and env["FIRST_SUPERUSER"] in first
+
+
+def test_existing_env_never_overwritten(root: Path) -> None:
+    (root / ".env").write_text("SECRET_KEY=mia\n", encoding="utf-8")
+    assert setup_env.ensure_env(root) is None
+    assert (root / ".env").read_text(encoding="utf-8") == "SECRET_KEY=mia\n"
+
+
+def test_two_installs_get_different_secrets(root: Path, tmp_path_factory: pytest.TempPathFactory) -> None:
+    other = tmp_path_factory.mktemp("altro")
+    (other / ".env.example").write_text(EXAMPLE, encoding="utf-8")
+    (other / "data").mkdir()
+    setup_env.ensure_env(root)
+    setup_env.ensure_env(other)
+    assert _env(root)["SECRET_KEY"] != _env(other)["SECRET_KEY"]
+
+
+def test_frontend_rebuilt_only_when_changed(root: Path) -> None:
+    assert setup_env.frontend_stale(root) is True
+    setup_env.mark_frontend_built(root)
+    assert setup_env.frontend_stale(root) is False
+    (root / "frontend" / "src" / "main.tsx").write_text("console.log(2)", encoding="utf-8")
+    assert setup_env.frontend_stale(root) is True
+
+
+def test_backup_keeps_last_five(root: Path) -> None:
+    (root / "data" / "searchjob.db").write_bytes(b"db")
+    (root / "data" / "documenti").mkdir()
+    (root / "data" / "documenti" / "cv.enc").write_bytes(b"x")
+    for i in range(7):
+        setup_env.backup_data(root, stamp=f"2026-11-0{i + 1}_10-00")
+    kept = sorted(p.name for p in (root / "data" / "backup").iterdir())
+    assert kept == [f"2026-11-0{i}_10-00" for i in range(3, 8)]
+    last = root / "data" / "backup" / "2026-11-07_10-00"
+    assert (last / "searchjob.db").read_bytes() == b"db" and (last / "documenti" / "cv.enc").exists()
+    assert not (last / "backup").exists()  # i backup non finiscono dentro i backup
+
+
+def test_preflight_warnings(root: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    deep = root / "OneDrive - Personale" / ("x" * 230)
+    problems = setup_env.preflight(deep, free_bytes=1 * 1024**3)
+    kinds = {p["tipo"] for p in problems}
+    assert kinds == {"onedrive", "percorso_lungo", "spazio"}
+    assert all(p["messaggio"] for p in problems)
+    assert setup_env.preflight(root, free_bytes=50 * 1024**3) == []
+
+
+def test_free_port_skips_busy_one() -> None:
+    with socket.socket() as busy:
+        busy.bind(("127.0.0.1", 0))
+        busy.listen()
+        port = busy.getsockname()[1]
+        assert setup_env.free_port(port) != port
+
+
+def test_host_follows_network_setting(root: Path) -> None:
+    setup_env.ensure_env(root)
+    assert setup_env.host(root) == "127.0.0.1"
+    (root / ".env").write_text((root / ".env").read_text(encoding="utf-8").replace("ACCESSO_RETE=false",
+                                                                                  "ACCESSO_RETE=true"), encoding="utf-8")
+    assert setup_env.host(root) == "0.0.0.0"

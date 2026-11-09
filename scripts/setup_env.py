@@ -1,0 +1,172 @@
+# ruff: noqa: T201  (script a riga di comando: stampa i risultati per lo script PowerShell)
+"""Configurazione automatica per l'avvio con doppio clic (Windows, ma funziona ovunque).
+
+Solo libreria standard: si esegue con `uv run --no-project python scripts/setup_env.py <comando>` prima
+che le dipendenze del backend siano installate. Comandi:
+  env             crea .env con segreti casuali (mai sovrascritto); stampa la password se nuova
+  frontend-stale  esce con 0 se l'interfaccia va ricompilata, con 1 se è aggiornata
+  frontend-done   registra che l'interfaccia è stata ricompilata
+  backup          copia data/ in data/backup/<data-ora> (tiene le ultime 5)
+  preflight       stampa i problemi tipici; esce con 2 se uno blocca l'avvio
+  port [inizio]   stampa la prima porta libera da `inizio` (8000)
+  host            stampa 127.0.0.1, oppure 0.0.0.0 se ACCESSO_RETE=true in .env
+"""
+
+import hashlib
+import secrets
+import shutil
+import socket
+import sys
+from datetime import datetime
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+ADMIN = "admin@example.com"
+KEEP_BACKUPS = 5
+MIN_FREE = 2 * 1024**3  # 2 GB: dipendenze, Chromium e dati
+MAX_PATH = 200  # Windows ha problemi oltre ~260 caratteri; le dipendenze aggiungono molti livelli
+SKIP_IN_BACKUP = {"backup", "logs"}
+
+
+def ensure_env(root: Path = ROOT) -> str | None:
+    """Crea .env da .env.example con chiave segreta e password dell'amministratore casuali.
+    Restituisce la password se il file è nuovo, None se esisteva già (mai sovrascritto)."""
+    env = root / ".env"
+    if env.exists():
+        return None
+    password = secrets.token_urlsafe(18)
+    values = {"SECRET_KEY": secrets.token_urlsafe(48), "FIRST_SUPERUSER": ADMIN,
+              "FIRST_SUPERUSER_PASSWORD": password}
+    lines = []
+    for line in (root / ".env.example").read_text(encoding="utf-8").splitlines():
+        key = line.split("=", 1)[0].strip()
+        if key == "FASTAPI_ENV":
+            continue  # uso normale, non sviluppo
+        lines.append(f"{key}={values.pop(key)}" if key in values else line)
+    lines += [f"{k}={v}" for k, v in values.items()]
+    lines.append("# true = raggiungibile anche dagli altri dispositivi di casa (http://<IP-del-PC>:porta)")
+    lines.append("ACCESSO_RETE=false")
+    env.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    (root / "data").mkdir(exist_ok=True)
+    (root / "data" / "primo-accesso.txt").write_text(
+        "Primo accesso a SearchJob\n\n"
+        f"Email: {ADMIN}\nPassword: {password}\n\n"
+        "Cambia la password dal tuo profilo dopo il primo accesso e poi cancella questo file.\n",
+        encoding="utf-8")
+    return password
+
+
+def _frontend_hash(root: Path) -> str:
+    digest = hashlib.sha256()
+    front = root / "frontend"
+    files = [p for p in sorted(front.rglob("*")) if p.is_file() and "node_modules" not in p.parts
+             and "dist" not in p.parts and (p.parts[len(front.parts)] in ("src", "public") or p.parent == front)]
+    for path in files:
+        digest.update(str(path.relative_to(front)).encode())
+        digest.update(path.read_bytes())
+    return digest.hexdigest()
+
+
+def frontend_stale(root: Path = ROOT) -> bool:
+    mark = root / "data" / ".interfaccia"
+    return not mark.exists() or mark.read_text(encoding="utf-8").strip() != _frontend_hash(root)
+
+
+def mark_frontend_built(root: Path = ROOT) -> None:
+    (root / "data").mkdir(exist_ok=True)
+    (root / "data" / ".interfaccia").write_text(_frontend_hash(root), encoding="utf-8")
+
+
+def backup_data(root: Path = ROOT, stamp: str | None = None, keep: int = KEEP_BACKUPS) -> Path | None:
+    """Copia di data/ (senza backup e log) prima di aggiornare il database; tiene le ultime `keep`."""
+    data = root / "data"
+    if not data.exists():
+        return None
+    target = data / "backup" / (stamp or datetime.now().strftime("%Y-%m-%d_%H-%M-%S"))
+    target.mkdir(parents=True, exist_ok=True)
+    for item in data.iterdir():
+        if item.name in SKIP_IN_BACKUP:
+            continue
+        if item.is_dir():
+            shutil.copytree(item, target / item.name, dirs_exist_ok=True)
+        else:
+            shutil.copy2(item, target / item.name)
+    for old in sorted(p for p in (data / "backup").iterdir() if p.is_dir())[:-keep]:
+        shutil.rmtree(old, ignore_errors=True)
+    return target
+
+
+def preflight(root: Path = ROOT, free_bytes: int | None = None) -> list[dict[str, str]]:
+    """Problemi tipici di Windows, con un messaggio comprensibile. Nessuno lancia eccezioni."""
+    problems: list[dict[str, str]] = []
+    text = str(root)
+    if "onedrive" in text.lower():
+        problems.append({"tipo": "onedrive", "blocca": "no", "messaggio":
+                         "La cartella è dentro OneDrive: la sincronizzazione può bloccare il database. "
+                         "Meglio spostare SearchJob in una cartella fuori da OneDrive (es. C:\\SearchJob)."})
+    if len(text) > MAX_PATH:
+        problems.append({"tipo": "percorso_lungo", "blocca": "si", "messaggio":
+                         f"Il percorso della cartella è troppo lungo ({len(text)} caratteri): sposta SearchJob "
+                         "in una cartella corta, ad esempio C:\\SearchJob."})
+    if free_bytes is None:
+        try:
+            free_bytes = shutil.disk_usage(root if root.exists() else root.anchor or ".").free
+        except OSError:
+            free_bytes = MIN_FREE
+    if free_bytes < MIN_FREE:
+        problems.append({"tipo": "spazio", "blocca": "si", "messaggio":
+                         f"Spazio libero insufficiente ({free_bytes // 1024**2} MB): servono almeno 2 GB."})
+    return problems
+
+
+def free_port(start: int = 8000, attempts: int = 20) -> int:
+    for port in range(start, start + attempts):
+        with socket.socket() as probe:
+            try:
+                probe.bind(("127.0.0.1", port))
+            except OSError:
+                continue
+            return port
+    raise OSError(f"Nessuna porta libera tra {start} e {start + attempts}")
+
+
+def host(root: Path = ROOT) -> str:
+    env = root / ".env"
+    text = env.read_text(encoding="utf-8") if env.exists() else ""
+    on = any(line.strip().lower() == "accesso_rete=true" for line in text.splitlines())
+    return "0.0.0.0" if on else "127.0.0.1"
+
+
+def main(argv: list[str]) -> int:
+    command = argv[1] if len(argv) > 1 else ""
+    if command == "env":
+        password = ensure_env()
+        if password:
+            print(f"Account amministratore creato: {ADMIN} / {password} (salvato in data\\primo-accesso.txt)")
+        return 0
+    if command == "frontend-stale":
+        return 0 if frontend_stale() else 1
+    if command == "frontend-done":
+        mark_frontend_built()
+        return 0
+    if command == "backup":
+        target = backup_data()
+        print(f"Backup dei dati: {target}" if target else "Nessun dato da salvare (primo avvio)")
+        return 0
+    if command == "preflight":
+        problems = preflight()
+        for p in problems:
+            print(("ERRORE: " if p["blocca"] == "si" else "ATTENZIONE: ") + p["messaggio"])
+        return 2 if any(p["blocca"] == "si" for p in problems) else 0
+    if command == "port":
+        print(free_port(int(argv[2]) if len(argv) > 2 else 8000))
+        return 0
+    if command == "host":
+        print(host())
+        return 0
+    print(__doc__)
+    return 1
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv))
