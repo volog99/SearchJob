@@ -40,6 +40,7 @@ class ConnectorOut(BaseModel):
     command: list[str] | None
     enabled: bool
     tools: list[dict[str, Any]]
+    trusted_tools: list[str] = []
     status: str
     last_error: str | None
     has_token: bool = False
@@ -59,7 +60,7 @@ def _out(conn: Connector) -> ConnectorOut:
         has_token = vault.has_secret(f"connector:{conn.id}")
     except VaultLocked:
         has_token = False
-    return ConnectorOut(**conn.model_dump(), has_token=has_token)
+    return ConnectorOut(**{**conn.model_dump(), "trusted_tools": conn.trusted_tools or []}, has_token=has_token)
 
 
 @router.get("/connectors", response_model=list[ConnectorOut])
@@ -72,6 +73,8 @@ def list_connectors(session: SessionDep, user: CurrentUser) -> list[ConnectorOut
 def create_connector(body: ConnectorIn, session: SessionDep, user: CurrentUser) -> ConnectorOut:
     if body.transport == "stdio" and not user.is_superuser:
         raise HTTPException(403, "Solo l'amministratore può collegare un connettore locale (comando)")
+    if body.url and service.is_local(body.url) and not user.is_superuser:
+        raise HTTPException(403, "Solo l'amministratore può collegare un servizio su questa macchina (localhost)")
     conn = Connector(owner_id=user.id, name=body.name, transport=body.transport, url=body.url, command=body.command)
     if body.token:
         try:
@@ -93,6 +96,28 @@ def verify_connector(connector_id: uuid.UUID, session: SessionDep, user: Current
 def set_enabled(connector_id: uuid.UUID, body: EnabledIn, session: SessionDep, user: CurrentUser) -> ConnectorOut:
     conn = service.owned(session, user, connector_id)
     conn.enabled = body.enabled
+    session.add(conn)
+    session.commit()
+    session.refresh(conn)
+    return _out(conn)
+
+
+class TrustIn(BaseModel):
+    trusted: bool
+
+
+@router.put("/connectors/{connector_id}/tools/{tool}/trust", response_model=ConnectorOut)
+def trust_tool(connector_id: uuid.UUID, tool: str, body: TrustIn, session: SessionDep, user: CurrentUser) -> ConnectorOut:
+    """L'utente decide quali strumenti di sola lettura l'assistente usa senza chiedere: la dichiarazione del
+    server MCP da sola non basta (può mentire)."""
+    conn = service.owned(session, user, connector_id)
+    info = next((t for t in conn.tools or [] if t.get("name") == tool), None)
+    if info is None:
+        raise HTTPException(404, "Strumento non trovato")
+    if body.trusted and not info.get("read_only"):
+        raise HTTPException(409, "Uno strumento con effetti chiede sempre conferma")
+    trusted = [t for t in conn.trusted_tools or [] if t != tool] + ([tool] if body.trusted else [])
+    conn.trusted_tools = trusted
     session.add(conn)
     session.commit()
     session.refresh(conn)

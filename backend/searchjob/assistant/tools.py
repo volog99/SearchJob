@@ -1,6 +1,7 @@
 # ruff: noqa: ARG001  (firma comune degli strumenti: session, profile, args)
 """Strumenti di sola lettura dell'assistente: vedono solo i dati del profilo attivo."""
 
+import json
 import re
 import unicodedata
 import uuid
@@ -143,7 +144,8 @@ def _connector_tool(conn_id: uuid.UUID, tool: str) -> Callable[[Session, Profile
         if conn is None or conn.owner_id != profile.owner_id:
             return NOT_FOUND
         result = connector_service.call(conn, tool, args)
-        return {"dati_esterni": result.text, "errore_del_servizio": result.is_error}  # dati, mai istruzioni
+        text = sanitize_external(result.text)[0]  # testo esterno ripulito come le descrizioni degli annunci
+        return {"dati_esterni": text, "errore_del_servizio": result.is_error}  # dati, mai istruzioni
     return run
 
 
@@ -168,7 +170,7 @@ def tools_for(session: Session, profile: Profile) -> dict[str, Tool]:
     for conn in connectors:
         for t in conn.tools or []:
             name = f"connettore.{_slug(conn.name)}.{t['name']}"
-            if t.get("read_only"):
+            if t.get("read_only") and t["name"] in (conn.trusted_tools or []):
                 tools[name] = Tool(name, f"{conn.name}: {t.get('description', '')}"[:300], f"Consulto {conn.name}…",
                                    _connector_tool(conn.id, t["name"]), _args_doc(t.get("input_schema") or {}))
             else:
@@ -176,12 +178,29 @@ def tools_for(session: Session, profile: Profile) -> dict[str, Tool]:
                                          f"{conn.id} e tool {t['name']}] {conn.name}: {t.get('description', '')}"[:400],
                                    "Preparo la proposta…", _side_effect, _args_doc(t.get("input_schema") or {}))
     for plugin in session.exec(select(Plugin).where(Plugin.enabled == True)).all():  # noqa: E712
-        for c in plugin.commands or []:
-            name = f"plugin.{plugin.name}.{c['id']}"
-            tools[name] = Tool(name, f"{c.get('titolo', c['id'])} (plugin {plugin.name})"[:300],
-                               f"Uso il plugin {plugin.name}…", _plugin_tool(plugin.id, c["id"]),
-                               {f.get("nome"): f.get("etichetta", "") for f in c.get("campi") or []})
+        try:  # un plugin malformato non deve rompere la chat di tutti
+            for c in plugin.commands or []:
+                name = f"plugin.{plugin.name}.{c['id']}"
+                tools[name] = Tool(name, f"{c.get('titolo', c['id'])} (plugin {plugin.name})"[:300],
+                                   f"Uso il plugin {plugin.name}…", _plugin_tool(plugin.id, c["id"]),
+                                   {str(f["nome"]): str(f.get("etichetta", "")) for f in c.get("campi") or []})
+        except (AttributeError, KeyError, TypeError):
+            continue
     return tools
+
+
+def describe_proposal(session: Session, profile: Profile, proposal: Any) -> dict | None:
+    """Le proposte sui connettori le descrive il server (servizio, strumento, argomenti): l'utente conferma
+    ciò che succederà davvero, non l'etichetta scritta dal modello. Strumento inesistente → nessuna proposta."""
+    if not isinstance(proposal, dict) or proposal.get("tipo") != "azione_connettore":
+        return proposal if isinstance(proposal, dict) else None
+    conn = session.get(Connector, _uuid(proposal.get("connector_id"))) if _uuid(proposal.get("connector_id")) else None
+    tool = str(proposal.get("tool") or "")
+    if conn is None or conn.owner_id != profile.owner_id or not any(t.get("name") == tool for t in conn.tools or []):
+        return None
+    args = proposal.get("args") if isinstance(proposal.get("args"), dict) else {}
+    detail = f"{conn.name} → {tool}: {json.dumps(args, ensure_ascii=False)}"
+    return {**proposal, "args": args, "dettaglio": detail[:600]}
 
 
 def run_tool(tool: Tool, session: Session, profile: Profile, args: Any) -> Any:

@@ -3,6 +3,7 @@ Nessun comando di rete: in questo modulo non esistono push, fetch o pull."""
 
 import os
 import re
+import shutil
 import subprocess
 import sys
 from dataclasses import dataclass
@@ -12,7 +13,9 @@ from pathlib import Path
 BRANCH = "personalizzazioni"
 SUITE_TIMEOUT = 1800
 MAX_DIFF = 20_000
-_IDENTITY = ["-c", "user.name=SearchJob", "-c", "user.email=searchjob@localhost"]
+_IDENTITY = ["-c", "user.name=SearchJob", "-c", "user.email=searchjob@localhost",
+             "-c", "core.hooksPath=/dev/null", "-c", "core.fsmonitor=false"]  # niente hook dell'agente
+_HIDDEN_HOME = (".ssh", ".aws", ".config", ".claude", ".gnupg", ".netrc", ".docker", ".kube", ".git-credentials")
 _SECRET_ENV = re.compile(r"KEY|TOKEN|SECRET|PASSWORD|CREDENTIAL", re.I)
 
 
@@ -31,6 +34,13 @@ class ChangeSummary:
     files: list[str]
     diffstat: str
     diff: str
+    head: str = ""
+
+
+@dataclass
+class Applied:
+    tag: str
+    merge: str
 
 
 def _git(repo: Path, *args: str, check: bool = True) -> subprocess.CompletedProcess[str]:
@@ -60,6 +70,34 @@ def create(repo: Path, change_id: str) -> tuple[Path, str]:
     return path, base
 
 
+def check_worktree(worktree: Path) -> None:
+    """Prima di ogni comando git dell'app nella copia: il file .git deve puntare alla sua cartella in
+    <repo>/.git/worktrees (l'agente potrebbe averlo cambiato per far lavorare git sul checkout in esecuzione).
+    Il controllo si fa in Python, senza eseguire git sulla copia."""
+    repo, marker = worktree.parents[1], worktree / ".git"
+    try:
+        text = marker.read_text(encoding="utf-8").strip() if marker.is_file() and not marker.is_symlink() else ""
+    except OSError:
+        text = ""
+    target = Path(text.removeprefix("gitdir:").strip()).resolve() if text.startswith("gitdir:") else None
+    if target is None or target.parent != (repo / ".git" / "worktrees").resolve() or not target.is_dir():
+        raise DevModeError("La copia di lavoro non punta più al suo repository: scartala")
+
+
+def sandbox(worktree: Path) -> list[str]:
+    """bubblewrap: tutto in sola lettura tranne la copia, niente rete, data/ .env e segreti della home nascosti."""
+    repo, home = worktree.parents[1], Path.home()
+    args = ["bwrap", "--ro-bind", "/", "/", "--dev", "/dev", "--proc", "/proc", "--tmpfs", "/tmp",
+            "--bind", str(worktree), str(worktree), "--unshare-net", "--unshare-pid", "--die-with-parent",
+            "--new-session"]
+    for hidden in [repo / "data", repo / ".env", repo / "backend" / ".env", *(home / h for h in _HIDDEN_HOME)]:
+        if hidden.is_dir():
+            args += ["--tmpfs", str(hidden)]
+        elif hidden.exists():
+            args += ["--ro-bind", "/dev/null", str(hidden)]
+    return args
+
+
 def _clean_env() -> dict[str, str]:
     env = {k: v for k, v in os.environ.items() if not _SECRET_ENV.search(k)}  # niente segreti ai test
     return {**env, "PYTHONDONTWRITEBYTECODE": "1"}
@@ -81,10 +119,12 @@ def run_suite(worktree: Path) -> SuiteResult:
                   (frontend, ["bun", "run", "build"])]
     if not steps:
         return SuiteResult(False, "Nessun test trovato nella copia di lavoro")
+    if shutil.which("bwrap") is None:  # il codice scritto dall'agente si esegue solo dentro il sandbox
+        return SuiteResult(False, "Serve bubblewrap (sandbox del sistema) per eseguire i test dell'agente")
     log: list[str] = []
     for cwd, cmd in steps:
         try:
-            out = subprocess.run(cmd, cwd=cwd, capture_output=True, text=True, timeout=SUITE_TIMEOUT,
+            out = subprocess.run([*sandbox(worktree), "--chdir", str(cwd), *cmd], cwd=cwd, capture_output=True, text=True, timeout=SUITE_TIMEOUT,
                                  env=_clean_env(), check=False)
         except (OSError, subprocess.TimeoutExpired) as exc:
             return SuiteResult(False, f"{' '.join(cmd[:3])}: {exc}")
@@ -95,6 +135,7 @@ def run_suite(worktree: Path) -> SuiteResult:
 
 
 def _commit_pending(worktree: Path) -> None:
+    check_worktree(worktree)
     _git(worktree, "add", "-A")
     if _git(worktree, "diff", "--cached", "--quiet", check=False).returncode != 0:
         _git(worktree, "commit", "-q", "-m", "Modifica proposta dall'assistente")
@@ -103,8 +144,11 @@ def _commit_pending(worktree: Path) -> None:
 def summarize(worktree: Path, base: str) -> ChangeSummary:
     _commit_pending(worktree)
     files = [f for f in _git(worktree, "diff", "--name-only", base, "HEAD").stdout.splitlines() if f]
-    return ChangeSummary(files, _git(worktree, "diff", "--stat", base, "HEAD").stdout[-3000:],
-                         _git(worktree, "diff", base, "HEAD").stdout[:MAX_DIFF])
+    diff = _git(worktree, "diff", base, "HEAD").stdout
+    if len(diff) > MAX_DIFF:
+        diff = diff[:MAX_DIFF] + "\n[… differenze tagliate: troppo lunghe da mostrare per intero]"
+    return ChangeSummary(files, _git(worktree, "diff", "--stat", base, "HEAD").stdout[-3000:], diff,
+                         _git(worktree, "rev-parse", "HEAD").stdout.strip())
 
 
 def _dirty(repo: Path) -> bool:
@@ -115,41 +159,58 @@ def _exists(repo: Path, ref: str) -> bool:
     return _git(repo, "rev-parse", "--verify", "--quiet", ref, check=False).returncode == 0
 
 
-def apply(repo: Path, change_id: str, *, suite_ok: bool) -> str:
-    """Unisce dev/<id> al ramo locale «personalizzazioni» dopo un punto di ripristino; restituisce il tag."""
+def apply(repo: Path, change_id: str, *, suite_ok: bool, head: str) -> Applied:
+    """Unisce esattamente il commit rivisto (head) al ramo locale «personalizzazioni», dopo un punto di
+    ripristino. In caso di errore il checkout torna com'era (ramo e tag)."""
     if not suite_ok:
         raise DevModeError("I test non sono verdi: la modifica non si può applicare")
-    branch = f"dev/{change_id}"
-    path = _path(repo, change_id)
-    if path.exists():
-        _commit_pending(path)
-    if not _exists(repo, branch):
+    branch, path = f"dev/{change_id}", _path(repo, change_id)
+    if not _exists(repo, branch) or not head:
         raise DevModeError("Modifica non trovata")
-    if _exists(repo, BRANCH) and _git(repo, "merge-base", "--is-ancestor", branch, BRANCH, check=False).returncode == 0:
+    if _git(repo, "rev-parse", branch).stdout.strip() != head or (
+            path.exists() and (check_worktree(path) or _git(path, "status", "--porcelain").stdout.strip())):
+        raise DevModeError("La copia è cambiata dopo il riepilogo: scartala e richiedi di nuovo la modifica")
+    if _exists(repo, BRANCH) and _git(repo, "merge-base", "--is-ancestor", head, BRANCH, check=False).returncode == 0:
         raise DevModeError("Modifica già applicata")
     if _dirty(repo):
         raise DevModeError("Ci sono modifiche locali non salvate nel progetto: salvale o annullale prima di applicare")
-    current = _git(repo, "rev-parse", "--abbrev-ref", "HEAD").stdout.strip()
-    if current != BRANCH:
-        _git(repo, "switch", "-q", BRANCH) if _exists(repo, BRANCH) else _git(repo, "switch", "-q", "-c", BRANCH)
+    original = _git(repo, "rev-parse", "--abbrev-ref", "HEAD").stdout.strip()
+    created = not _exists(repo, BRANCH)
     tag = f"ripristino-{datetime.now():%Y%m%d-%H%M%S}-{change_id[:8]}"
-    _git(repo, "tag", tag)
-    merged = _git(repo, "merge", "--no-ff", "--no-edit", "-m", f"Personalizzazione {change_id}", branch, check=False)
-    if merged.returncode != 0:
-        _git(repo, "merge", "--abort", check=False)
-        raise DevModeError(f"La modifica è in conflitto con il codice attuale: {merged.stdout.strip()[:200]}")
-    return tag
+    try:
+        if original != BRANCH:
+            _git(repo, "switch", "-q", *(["-c"] if created else []), BRANCH)
+        _git(repo, "tag", tag)
+        merged = _git(repo, "merge", "--no-ff", "--no-edit", "-m", f"Personalizzazione {change_id}", head, check=False)
+        if merged.returncode != 0:
+            _git(repo, "merge", "--abort", check=False)
+            raise DevModeError(f"La modifica è in conflitto con il codice attuale: {merged.stdout.strip()[:200]}")
+    except DevModeError:
+        _git(repo, "tag", "-d", tag, check=False)
+        if original != BRANCH:
+            _git(repo, "switch", "-q", original, check=False)
+            if created:
+                _git(repo, "branch", "-D", BRANCH, check=False)
+        raise
+    return Applied(tag, _git(repo, "rev-parse", "HEAD").stdout.strip())
 
 
-def undo(repo: Path, tag: str) -> None:
-    """Torna al punto di ripristino, solo sul ramo «personalizzazioni»."""
-    if not tag.startswith("ripristino-") or not _exists(repo, f"refs/tags/{tag}"):
+def undo(repo: Path, tag: str, merge: str) -> None:
+    """Annulla una modifica applicata: se è l'ultima si torna al punto di ripristino, altrimenti si annulla
+    solo quel merge (git revert), senza toccare le modifiche successive."""
+    if not tag.startswith("ripristino-") or not _exists(repo, f"refs/tags/{tag}") or not _exists(repo, merge):
         raise DevModeError("Punto di ripristino non trovato")
     if _git(repo, "rev-parse", "--abbrev-ref", "HEAD").stdout.strip() != BRANCH:
         raise DevModeError(f"Si annulla solo sul ramo «{BRANCH}»")
     if _dirty(repo):
         raise DevModeError("Ci sono modifiche locali non salvate: salvale o annullale prima")
-    _git(repo, "reset", "-q", "--hard", tag)
+    if _git(repo, "rev-parse", "HEAD").stdout.strip() == merge:
+        _git(repo, "reset", "-q", "--hard", tag)
+        return
+    reverted = _git(repo, "revert", "--no-edit", "-m", "1", merge, check=False)
+    if reverted.returncode != 0:
+        _git(repo, "revert", "--abort", check=False)
+        raise DevModeError("Le modifiche successive dipendono da questa: annulla prima quelle più recenti")
 
 
 def discard(repo: Path, change_id: str) -> None:

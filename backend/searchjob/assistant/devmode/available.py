@@ -1,4 +1,5 @@
 import importlib.util
+import shutil
 import subprocess
 from pathlib import Path
 
@@ -26,6 +27,8 @@ def availability(session: Session, repo: Path | None = None) -> tuple[bool, str 
     """(disponibile, motivo). Con Docker l'immagine non ha .git: la modalità resta spenta con il motivo."""
     if not is_git_checkout(repo or REPO):
         return False, "Serve una copia git del progetto (avvio da sorgente, non da Docker)"
+    if shutil.which("bwrap") is None:
+        return False, "Serve bubblewrap, il sandbox del sistema (Linux): installa il pacchetto «bubblewrap»"
     if not sdk_installed():
         return False, "Manca l'agente di sviluppo: installa con «uv sync --extra dev-agent»"
     if session.exec(select(ProviderConnection).where(ProviderConnection.provider == "anthropic")).first() is None:

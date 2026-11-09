@@ -77,6 +77,61 @@ riquadro **Fonti**: spunta quelle da usare.
 - ⚙ Impostazioni → **Ricerca e candidature**: soglia, frequenze, giorni prima del sollecito, limiti
   (disattivati di default), portali (con l'avviso sui termini d'uso) e riepilogo via email.
 
+## Assistente (icona in basso a destra)
+
+- Chiedi aiuto sull'uso dell'app, sui tuoi annunci e sulle candidature. L'assistente legge i tuoi dati
+  in **sola lettura** e ti mostra cosa sta consultando.
+- Può proporre un'azione: candidarti, aprire una pagina, inviare una segnalazione. Non parte nulla
+  finché non premi il pulsante.
+- Segnalazioni di errori e richieste di nuove funzioni: l'amministratore le legge con `GET /api/v1/feedback`.
+- **Simulazione di colloquio:** in Candidature → Dettagli → «Simula il colloquio». Ricevi 8 domande e
+  una valutazione dopo ogni risposta. Le risposte d'esempio usano solo fatti del tuo profilo.
+- Il modello si sceglie in ⚙ Impostazioni → Ruoli AI (ruoli «assistente» e «intervistatore»).
+
+## Connettori e plugin
+
+- **Connettori (MCP):** collegano servizi esterni come posta, calendario o documenti. Si aggiungono in
+  ⚙ Impostazioni → Connettori e plugin:
+  - indirizzo `https://…` (o `http://localhost`) più un token facoltativo, che resta nella cassaforte;
+  - per l'amministratore anche un comando locale, ad esempio
+    `npx -y @modelcontextprotocol/server-filesystem /cartella`.
+
+  «Verifica» elenca gli strumenti.
+- Nella pagina **Connettori e plugin** provi ogni strumento. Quelli «con effetti», che inviano o
+  modificano qualcosa, chiedono sempre conferma. L'assistente usa da solo solo gli strumenti di sola
+  lettura che hai autorizzato tu, con la casella «L'assistente può usarlo senza chiedere»; gli altri te
+  li propone, mostrando servizio, strumento e dati prima della conferma.
+- **Plugin:** file `.zip` installati dall'amministratore. Contengono:
+  - `plugin.yaml` con nome, versione e descrizione;
+  - `roles/<ruolo>/` con role.yaml e system.md;
+  - `comandi.yaml` con i comandi pronti e i loro campi;
+  - `connettori.yaml` con i connettori proposti.
+
+  Si accettano solo file di testo (yaml, md, json, txt): niente codice eseguibile.
+
+## Modalità sviluppatore (solo amministratore)
+
+Requisiti:
+- Linux con **bubblewrap** (`sudo apt install bubblewrap`): il codice scritto dall'agente e i suoi test
+  girano solo in questo sandbox (sola lettura tranne la copia, niente rete, `data/` e segreti nascosti);
+- avvio da sorgente con git, non da Docker;
+- `cd backend && uv sync --extra dev-agent`;
+- un collegamento Anthropic in Impostazioni;
+- l'app avviata con `scripts/avvio.sh`, che la riavvia dopo «Applica».
+
+Come funziona:
+1. Attivala in ⚙ Impostazioni → Assistente.
+2. Dal pannello dell'assistente, «Modifica l'app»: descrivi la modifica.
+3. L'agente lavora in una copia separata (`.devmode/`). Esegue i test del backend, il controllo dei tipi,
+   il lint e la build. Poi mostra i file cambiati, le differenze e l'esito dei test.
+4. **«Applica» è sempre manuale:** porta la modifica sul ramo locale `personalizzazioni` dopo un punto
+   di ripristino (tag `ripristino-…`) e riavvia l'app. **«Annulla la modifica»** torna indietro.
+
+Limiti:
+- l'agente non legge `data/`, la cassaforte, i file `.env` o le chiavi, e non crea migrazioni del database;
+- non usa la rete e non fa mai push;
+- ogni richiesta è limitata a 40 passi e 2 USD.
+
 ## Sinonimi dei mestieri (ESCO, facoltativo)
 Con la classificazione europea ESCO in italiano la ricerca riconosce i sinonimi dei mestieri (es.
 "carrellista" ↔ "mulettista") e raggruppa le competenze per suggerire i corsi. Senza ESCO tutto funziona

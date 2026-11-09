@@ -61,6 +61,7 @@ class DevChangeOut(BaseModel):
     suite_summary: str | None
     restore_tag: str | None
     log: list[str]
+    restarting: bool = False
     created_at: datetime
     diff: str | None = None
 
@@ -100,6 +101,7 @@ def create_change(body: DevChangeIn, session: SessionDep, admin: AdminUser) -> D
 
 @router.get("/dev-changes", response_model=list[DevChangeOut])
 def list_changes(session: SessionDep, _admin: AdminUser) -> list[DevChangeOut]:
+    run.recover(session)
     rows = session.exec(select(DevChange).order_by(col(DevChange.created_at).desc()).limit(30)).all()
     return [DevChangeOut(**{**c.model_dump(), "diff": None}) for c in rows]
 
@@ -111,29 +113,32 @@ def read_change(change_id: uuid.UUID, session: SessionDep, _admin: AdminUser) ->
 
 @router.post("/dev-changes/{change_id}/apply", response_model=DevChangeOut)
 def apply_change(change_id: uuid.UUID, session: SessionDep, _admin: AdminUser,
-                 background: BackgroundTasks) -> DevChange:
+                 background: BackgroundTasks) -> DevChangeOut:
     change = _change(session, change_id)
     if change.status not in ("pronta", "test_rossi"):
         raise HTTPException(409, f"Modifica non applicabile (stato: {change.status})")
     try:
-        tag = worktree.apply(available.REPO, change.id.hex, suite_ok=change.suite_ok)
+        applied = worktree.apply(available.REPO, change.id.hex, suite_ok=change.suite_ok, head=change.head_sha or "")
     except worktree.DevModeError as exc:
         raise HTTPException(409, str(exc)) from None
     background.add_task(_restart_later)
-    return _save(session, change, status="applicata", restore_tag=tag)
+    out = _save(session, change, status="applicata", restore_tag=applied.tag, merge_sha=applied.merge)
+    return DevChangeOut(**out.model_dump(), restarting=settings.RESTART_ON_APPLY)
 
 
 @router.post("/dev-changes/{change_id}/undo", response_model=DevChangeOut)
-def undo_change(change_id: uuid.UUID, session: SessionDep, _admin: AdminUser, background: BackgroundTasks) -> DevChange:
+def undo_change(change_id: uuid.UUID, session: SessionDep, _admin: AdminUser,
+                background: BackgroundTasks) -> DevChangeOut:
     change = _change(session, change_id)
-    if change.status != "applicata" or not change.restore_tag:
+    if change.status != "applicata" or not change.restore_tag or not change.merge_sha:
         raise HTTPException(409, "Si annulla solo una modifica applicata")
     try:
-        worktree.undo(available.REPO, change.restore_tag)
+        worktree.undo(available.REPO, change.restore_tag, change.merge_sha)
     except worktree.DevModeError as exc:
         raise HTTPException(409, str(exc)) from None
     background.add_task(_restart_later)
-    return _save(session, change, status="annullata")
+    out = _save(session, change, status="annullata")
+    return DevChangeOut(**out.model_dump(), restarting=settings.RESTART_ON_APPLY)
 
 
 @router.post("/dev-changes/{change_id}/discard", response_model=DevChangeOut)

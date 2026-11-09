@@ -10,6 +10,10 @@ WRITE_TOOLS = {"Write", "Edit", "MultiEdit", "NotebookEdit"}
 FREE_TOOLS = {"TodoWrite"}
 SECRET_NAME = re.compile(r"(^\.env)|(\.db$)|(\.sqlite3?$)|vault|(\.key$)|(\.pem$)|^id_(rsa|ed25519)", re.I)
 BASH_DENY = [
+    (re.compile(r"[$<>*?\[\]{}~!\\]|(?<!&)&(?!&)"), "caratteri speciali della shell non consentiti ($ < > * ? [ ] {} ~ ! \\ &)"),
+    (re.compile(r"--no-index|--output|--ext-diff|--textconv|\s-c\s|--exec|--upload-pack|difftool|mergetool|filter-branch|"
+                r"\barchive\b|\bbundle\b"), "opzione git non consentita"),
+    (re.compile(r"-fprint|-fls|-ok\b|-okdir"), "opzione di find non consentita"),
     (re.compile(r"\$\(|`"), "sottocomandi $(…) e `…` non consentiti"),
     (re.compile(r"\bgit\s+(push|remote|config|worktree|clone|fetch|pull|submodule|reset)\b"), "comando git non consentito"),
     (re.compile(r"\b(curl|wget|ssh|scp|sftp|rsync|nc|ncat|netcat|telnet|ftp)\b"), "accesso alla rete non consentito"),
@@ -41,6 +45,10 @@ def _check_path(raw: str, worktree: Path, write: bool) -> str | None:
     if not _inside(path, root):
         return f"percorso fuori dalla cartella di lavoro: {raw}"
     rel = path.relative_to(root).parts
+    if ".git" in rel or (raw.strip("./") == ".git"):
+        return "i file di git non sono modificabili né leggibili dall'agente"
+    if write and "/".join(rel).startswith("backend/searchjob/alembic/versions"):
+        return "le migrazioni del database non si creano dalla modalità sviluppatore (Annulla non le toglierebbe)"
     if rel and rel[0] == "data":
         return "la cartella data/ (database, documenti, cassaforte) non è accessibile"
     if any(SECRET_NAME.search(part) for part in rel):
@@ -50,12 +58,17 @@ def _check_path(raw: str, worktree: Path, write: bool) -> str | None:
     return None
 
 
+SED = re.compile(r"^sed -n '?\d+(,\d+)?p'? [\w./-]+$")
+
+
 def _check_bash(command: str, worktree: Path) -> str | None:
     for pattern, reason in BASH_DENY:
         if pattern.search(command):
             return reason
     for segment in re.split(r"&&|\|\||;|\||\n", command):
         segment = segment.strip()
+        if segment.startswith("sed") and not SED.match(segment):
+            return "sed consentito solo per leggere righe: sed -n 'A,Bp' file"
         if segment and not segment.startswith(BASH_ALLOW) and segment not in ("ls", "pwd", "git status", "git diff"):
             return f"comando non nell'elenco consentito: {segment[:80]}"
         try:

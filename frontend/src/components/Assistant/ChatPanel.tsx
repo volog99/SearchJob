@@ -11,9 +11,10 @@ import useAuth from "@/hooks/useAuth"
 import { postStream } from "@/lib/sse"
 
 type Proposal = {
-  tipo: "candidati" | "segnalazione" | "vai"
+  tipo: "candidati" | "segnalazione" | "vai" | "azione_connettore"
   etichetta: string
   link?: string
+  dettaglio?: string
 }
 
 export default function ChatPanel() {
@@ -139,14 +140,24 @@ export default function ChatPanel() {
                 >
                   <p className="whitespace-pre-wrap">{m.content}</p>
                   {p && !m.data?.confermata_il && (
-                    <Button
-                      size="sm"
-                      className="mt-2"
-                      disabled={confirm.isPending}
-                      onClick={() => act(m.id, p)}
-                    >
-                      {p.etichetta}
-                    </Button>
+                    <div className="mt-2 flex flex-col gap-1">
+                      <Button
+                        size="sm"
+                        className="mt-2"
+                        disabled={confirm.isPending}
+                        onClick={() => act(m.id, p)}
+                      >
+                        {p.etichetta}
+                      </Button>
+                      {p.dettaglio && (
+                        <span
+                          className="text-xs"
+                          data-testid="dettaglio-proposta"
+                        >
+                          Cosa succede: {p.dettaglio}
+                        </span>
+                      )}
+                    </div>
                   )}
                 </div>
               )

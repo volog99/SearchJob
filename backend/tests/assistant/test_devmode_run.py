@@ -1,5 +1,6 @@
 """Ciclo di una modifica con un agente finto: worktree → agente (con regole di blocco) → suite → riepilogo."""
 
+import shutil as _shutil
 import subprocess
 import uuid
 from collections.abc import Callable
@@ -15,6 +16,8 @@ from searchjob.assistant.devmode import agent as agent_mod
 from searchjob.assistant.devmode import available, run
 from searchjob.assistant.devmode.models import DevChange
 from searchjob.models import User
+
+pytestmark = pytest.mark.skipif(_shutil.which("bwrap") is None, reason="la suite gira solo nel sandbox bubblewrap")
 
 
 class FakeDevAgent:

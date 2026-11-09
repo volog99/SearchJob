@@ -47,7 +47,9 @@ def is_local(conn: ProviderConnection) -> bool:
 
 class AllModelsFailed(Exception):
     def __init__(self, reasons: list[str]) -> None:
-        super().__init__("; ".join(reasons))
+        unique = list(dict.fromkeys(r[:150] for r in reasons))  # messaggio breve: primi 3 motivi distinti
+        text = "; ".join(unique[:3]) + (f" (e altri {len(unique) - 3})" if len(unique) > 3 else "")
+        super().__init__(text)
         self.reasons = reasons
 
 

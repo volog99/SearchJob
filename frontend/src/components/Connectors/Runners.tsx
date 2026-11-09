@@ -39,9 +39,13 @@ function convert(value: string, prop: Prop): unknown {
 export function ToolRunner({
   connectorId,
   tool,
+  trusted = false,
+  onTrust,
 }: {
   connectorId: string
   tool: Tool
+  trusted?: boolean
+  onTrust?: (trusted: boolean) => void
 }) {
   const props = tool.input_schema?.properties ?? {}
   const [values, setValues] = useState<Record<string, string>>({})
@@ -68,6 +72,16 @@ export function ToolRunner({
       </div>
       {tool.description && (
         <p className="text-muted-foreground">{tool.description}</p>
+      )}
+      {tool.read_only && onTrust && (
+        <label className="flex items-center gap-2 text-xs">
+          <input
+            type="checkbox"
+            checked={trusted}
+            onChange={(e) => onTrust(e.target.checked)}
+          />
+          L'assistente può usarlo senza chiedere (solo se ti fidi del servizio)
+        </label>
       )}
       {Object.entries(props).map(([key, prop]) => (
         <div key={key} className="flex flex-col gap-1">

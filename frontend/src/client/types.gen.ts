@@ -497,6 +497,10 @@ export type ConnectorOut = {
         [key: string]: unknown;
     }>;
     /**
+     * Trusted Tools
+     */
+    trusted_tools?: Array<string>;
+    /**
      * Status
      */
     status: string;
@@ -654,6 +658,10 @@ export type DevChangeOut = {
      * Log
      */
     log: Array<string>;
+    /**
+     * Restarting
+     */
+    restarting?: boolean;
     /**
      * Created At
      */
@@ -1982,6 +1990,16 @@ export type Token = {
      * Token Type
      */
     token_type?: string;
+};
+
+/**
+ * TrustIn
+ */
+export type TrustIn = {
+    /**
+     * Trusted
+     */
+    trusted: boolean;
 };
 
 /**
@@ -5176,6 +5194,40 @@ export type connectorsSetEnabledResponses = {
 };
 
 export type connectorsSetEnabledResponse = connectorsSetEnabledResponses[keyof connectorsSetEnabledResponses];
+
+export type connectorsTrustToolData = {
+    body: TrustIn;
+    path: {
+        /**
+         * Connector Id
+         */
+        connector_id: string;
+        /**
+         * Tool
+         */
+        tool: string;
+    };
+    query?: never;
+    url: '/api/v1/connectors/{connector_id}/tools/{tool}/trust';
+};
+
+export type connectorsTrustToolErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type connectorsTrustToolError = connectorsTrustToolErrors[keyof connectorsTrustToolErrors];
+
+export type connectorsTrustToolResponses = {
+    /**
+     * Successful Response
+     */
+    200: ConnectorOut;
+};
+
+export type connectorsTrustToolResponse = connectorsTrustToolResponses[keyof connectorsTrustToolResponses];
 
 export type connectorsCallToolData = {
     body: CallIn;

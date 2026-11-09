@@ -1,4 +1,6 @@
+import shutil as _shutil
 import subprocess
+import uuid
 from pathlib import Path
 from typing import Any
 
@@ -9,6 +11,8 @@ from searchjob.assistant.devmode import available, run
 from searchjob.core.config import settings
 from searchjob.settings.service import update_settings
 from tests.assistant.test_devmode_run import FakeDevAgent
+
+pytestmark = pytest.mark.skipif(_shutil.which("bwrap") is None, reason="la suite gira solo nel sandbox bubblewrap")
 
 API = settings.API_V1_STR
 
@@ -34,7 +38,7 @@ def env(client: Any, superuser_token_headers: dict[str, str], db: Session, tmp_p
 def _create(env: dict[str, Any], task: str = "versione 2") -> str:
     r = env["client"].post(f"{API}/dev-changes", json={"task": task}, headers=env["h"])
     assert r.status_code == 200, r.text
-    run.run_change_task({"change_id": r.json()["id"]})  # il worker esegue il task: qui lo si chiama diretto
+    run.wait(uuid.UUID(r.json()["id"]))  # la modifica gira su un thread proprio
     return r.json()["id"]
 
 

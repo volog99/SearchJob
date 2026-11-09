@@ -74,6 +74,10 @@ def read_plugin(data: bytes) -> tuple[dict[str, Any], dict[str, bytes]]:
     for c in commands:
         if not isinstance(c, dict) or not c.get("id") or c.get("ruolo") not in roles:
             raise PluginError(f"Comando non valido o ruolo mancante nel plugin: {c}"[:300])
+        fields = c.get("campi") or []
+        if not isinstance(fields, list) or not all(isinstance(f, dict) and isinstance(f.get("nome"), str)
+                                                   for f in fields):
+            raise PluginError(f"Comando «{c['id']}»: «campi» dev'essere un elenco di {{nome, etichetta, tipo}}")
     for c in connectors:
         if not isinstance(c, dict) or c.get("transport") != "http" or not str(c.get("url", "")).startswith("https://"):
             raise PluginError("I connettori proposti da un plugin devono essere http con indirizzo https")

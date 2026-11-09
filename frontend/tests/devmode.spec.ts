@@ -29,7 +29,12 @@ test("modifica proposta e applicata", async ({ page }) => {
   await page.route("**/api/v1/dev-changes/d1/apply", (r) => {
     status = "applicata"
     return r.fulfill({
-      json: { ...CHANGE, status, restore_tag: "ripristino-1" },
+      json: {
+        ...CHANGE,
+        status,
+        restore_tag: "ripristino-1",
+        restarting: true,
+      },
     })
   })
   await page.goto("/")

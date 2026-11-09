@@ -15,6 +15,7 @@ class Connector(SQLModel, table=True):
     command: list[str] | None = Field(default=None, sa_column=Column(JSON))
     enabled: bool = True
     tools: list[dict[str, Any]] = Field(default_factory=list, sa_column=Column(JSON))  # nome, descrizione, schema, read_only
+    trusted_tools: list[str] = Field(default_factory=list, sa_column=Column(JSON))  # usabili senza conferma
     status: str = Field(default="da_verificare", max_length=20)  # ok | errore | da_verificare
     last_error: str | None = Field(default=None, max_length=500)
     created_at: datetime = Field(default_factory=lambda: datetime.now(UTC))

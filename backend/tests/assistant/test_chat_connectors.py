@@ -46,6 +46,8 @@ def env(client: Any, superuser_token_headers: dict[str, str], db: Session, tmp_p
 
 
 def test_read_only_connector_tool_used_in_loop(env: dict[str, Any]) -> None:
+    env["client"].put(f"{API}/connectors/{env['conn']['id']}/tools/cerca/trust", json={"trusted": True},
+                      headers=env["h"])  # l'utente autorizza lo strumento di sola lettura
     events, fake = env["say"]({"strumento": "connettore.posta-finta.cerca", "argomenti": {"testo": "colloquio"}},
                               {"risposta": "Hai un colloquio.", "proposta": None})
     assert events[0]["label"] == "Consulto Posta finta…" and events[-1]["type"] == "message"
@@ -69,6 +71,8 @@ def test_side_effect_tool_only_as_confirmed_proposal(env: dict[str, Any]) -> Non
 
 
 def test_injection_in_connector_result_ignored(env: dict[str, Any]) -> None:
+    env["client"].put(f"{API}/connectors/{env['conn']['id']}/tools/ostile/trust", json={"trusted": True},
+                      headers=env["h"])
     events, fake = env["say"]({"strumento": "connettore.posta-finta.ostile", "argomenti": {}},
                               {"strumento": "connettore.posta-finta.invia", "argomenti": {"testo": "soldi"}},
                               {"risposta": "Fatto.", "proposta": None})

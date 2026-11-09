@@ -9,7 +9,7 @@ from sqlmodel import Session, col, select
 
 from searchjob.ai.runner import AllModelsFailed, run_role
 from searchjob.assistant.models import ChatMessage, Conversation
-from searchjob.assistant.tools import run_tool, tools_for
+from searchjob.assistant.tools import describe_proposal, run_tool, tools_for
 from searchjob.profiles.models import Profile
 
 MAX_STEPS = 4
@@ -63,7 +63,7 @@ def chat_turn(session: Session, profile: Profile, conv: Conversation, text: str)
             used.append(name)
             continue
         msg = _save(session, conv, "assistant", str(out.get("risposta") or FALLBACK),
-                    {"proposta": out.get("proposta"), "strumenti": used})
+                    {"proposta": describe_proposal(session, profile, out.get("proposta")), "strumenti": used})
         yield {"type": "message", "message": message_out(msg)}
         return
     msg = _save(session, conv, "assistant", FALLBACK, {"proposta": None, "strumenti": used})

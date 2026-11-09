@@ -69,14 +69,21 @@ export default function DevChanges() {
       if (action === "undo") return DevmodeService.undoChange({ path })
       return DevmodeService.discardChange({ path })
     },
-    onSuccess: (_r, v) =>
+    onSuccess: (r, v) => {
+      const restarting = Boolean(
+        (r?.data as { restarting?: boolean } | undefined)?.restarting,
+      )
+      const after = restarting
+        ? "l'app si sta riavviando"
+        : "riavvia SearchJob (scripts/avvio.sh) per usarla"
       showSuccessToast(
         v.action === "apply"
-          ? "Applicata: l'app si sta riavviando"
+          ? `Applicata: ${after}`
           : v.action === "undo"
-            ? "Annullata: torna la versione precedente"
+            ? `Annullata: ${after}`
             : "Modifica scartata",
-      ),
+      )
+    },
     onError: (e) => showErrorToast(errorText(e)),
     onSettled: refresh,
   })
