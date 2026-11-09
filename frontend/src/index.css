@@ -61,9 +61,11 @@
   --border: oklch(0.922 0 0);
   --input: oklch(0.922 0 0);
   --ring: oklch(0.708 0 0);
-  --chart-1: oklch(0.646 0.222 41.116);
-  --chart-2: oklch(0.6 0.118 184.704);
-  --chart-3: oklch(0.398 0.07 227.392);
+  --chart-1: oklch(
+    0.353 0.087 260.4
+  ); /* accento: serie principale (guida di stile) */
+  --chart-2: oklch(0.8 0.03 260); /* #B4C0D4: serie di confronto */
+  --chart-3: oklch(0.553 0.195 38.4); /* #C2410C: terza serie, tratteggiata */
   --chart-4: oklch(0.828 0.189 84.429);
   --chart-5: oklch(0.769 0.188 70.08);
   --sidebar: oklch(0.985 0 0);

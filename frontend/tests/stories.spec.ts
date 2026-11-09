@@ -28,7 +28,7 @@ test("storie: proposta, completamento e conferma", async ({ page }) => {
     stories = [{ ...PROPOSED, ...(saved as object) }]
     return r.fulfill({ json: stories[0] })
   })
-  await page.goto("/")
+  await page.goto("/profilo")
   await page.getByRole("button", { name: "Proponi storie" }).click()
   const story = page.getByTestId("storia")
   await expect(story).toContainText("Da confermare")

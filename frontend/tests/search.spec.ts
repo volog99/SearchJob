@@ -196,7 +196,7 @@ test("lacune con corsi nel profilo", async ({ page }) => {
     }
     return route.fulfill({ json: { zone: "Bergamo", radius_km: 60 } })
   })
-  await page.goto("/")
+  await page.goto("/profilo")
   const box = page.getByTestId("lacune")
   await expect(box).toContainText("patentino muletto")
   await expect(box).toContainText("4 annunci")

@@ -1,7 +1,7 @@
 import { expect, type Page, test } from "@playwright/test"
 
 async function newProfile(page: Page, name: string) {
-  await page.goto("/")
+  await page.goto("/profilo")
   const create = page.getByRole("button", { name: "Crea profilo" })
   await expect(create.or(page.getByLabel("Profilo attivo"))).toBeVisible()
   if (await create.isVisible()) {

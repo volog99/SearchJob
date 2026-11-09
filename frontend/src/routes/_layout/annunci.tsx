@@ -27,8 +27,14 @@ async function exportJobs(profileId: string, fmt: "xlsx" | "csv") {
   saveBlob(res.data, `annunci.${fmt}`)
 }
 
+type AnnunciSearch = { mansione?: string; giorni?: number }
+
 export const Route = createFileRoute("/_layout/annunci")({
   component: Annunci,
+  validateSearch: (search: Record<string, unknown>): AnnunciSearch => ({
+    mansione: typeof search.mansione === "string" ? search.mansione : undefined,
+    giorni: Number(search.giorni) > 0 ? Number(search.giorni) : undefined,
+  }),
   head: () => ({ meta: [{ title: "Annunci - SearchJob" }] }),
 })
 
@@ -43,6 +49,7 @@ type Filter = keyof typeof FILTERS
 
 function Annunci() {
   const { active } = useActiveProfile()
+  const { mansione, giorni } = Route.useSearch() // dalla Dashboard: annunci di una mansione nel periodo
   const [filter, setFilter] = useState<Filter>("Tutti")
   const appSettings = useQuery({
     queryKey: ["app-settings"],
@@ -76,7 +83,13 @@ function Annunci() {
       !(j.match?.excluded_reasons ?? []).length &&
       j.job.active !== false,
   )
-  const visible = shown.filter((j) => FILTERS[filter](j))
+  const since = giorni ? Date.now() - giorni * 86_400_000 : 0
+  const visible = shown.filter(
+    (j) =>
+      FILTERS[filter](j) &&
+      (!mansione || j.job.occupation_label === mansione) &&
+      (!since || new Date(j.job.created_at ?? 0).getTime() >= since),
+  )
   return (
     <div className="flex flex-col gap-6">
       <div>
@@ -90,7 +103,9 @@ function Annunci() {
       <SourcesPanel profileId={id} />
       <AddJobDialog profileId={id} />
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="text-xl font-semibold">Annunci proposti</h2>
+        <h2 className="text-xl font-semibold">
+          Annunci proposti{mansione ? ` · ${mansione}` : ""}
+        </h2>
         <span className="flex gap-2">
           {(["xlsx", "csv"] as const).map((fmt) => (
             <Button
