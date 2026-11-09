@@ -1,0 +1,22 @@
+# Fasce indicative (Italia, 2026) per riconoscere stipendi irrealistici: non sono dati di mercato precisi.
+# netto_mese = netto mensile tempo pieno; ral = retribuzione annua lorda. Chiave = parola nel titolo.
+magazzin: {netto_mese: [1150, 1700], ral: [21000, 30000]}
+carrellist: {netto_mese: [1200, 1800], ral: [22000, 31000]}
+mulettist: {netto_mese: [1200, 1800], ral: [22000, 31000]}
+operai: {netto_mese: [1150, 1700], ral: [21000, 30000]}
+operator: {netto_mese: [1150, 1800], ral: [21000, 32000]}
+saldator: {netto_mese: [1300, 2100], ral: [24000, 36000]}
+autist: {netto_mese: [1300, 2200], ral: [24000, 38000]}
+impiegat: {netto_mese: [1200, 1900], ral: [22000, 34000]}
+contabil: {netto_mese: [1300, 2100], ral: [24000, 38000]}
+segretari: {netto_mese: [1100, 1700], ral: [20000, 30000]}
+receptionist: {netto_mese: [1100, 1600], ral: [20000, 28000]}
+commess: {netto_mese: [1050, 1500], ral: [19000, 27000]}
+vendit: {netto_mese: [1100, 1800], ral: [20000, 32000]}
+camerier: {netto_mese: [1050, 1600], ral: [19000, 28000]}
+cuoc: {netto_mese: [1250, 2100], ral: [23000, 37000]}
+barist: {netto_mese: [1050, 1500], ral: [19000, 27000]}
+addett: {netto_mese: [1050, 1700], ral: [19000, 30000]}
+pulizi: {netto_mese: [900, 1400], ral: [17000, 25000]}
+badant: {netto_mese: [900, 1500], ral: [17000, 26000]}
+call center: {netto_mese: [800, 1400], ral: [15000, 25000]}
