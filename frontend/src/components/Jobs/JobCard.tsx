@@ -81,6 +81,16 @@ export default function JobCard({
                 ⚠ {f}
               </Badge>
             ))}
+            {scam && (
+              <a
+                href="https://www.commissariatodips.it"
+                target="_blank"
+                rel="noreferrer"
+                className="text-xs text-destructive underline"
+              >
+                Segnala alla Polizia Postale
+              </a>
+            )}
             {(m?.excluded_reasons ?? []).map((f) => (
               <Badge key={f} variant="outline">
                 {f}
