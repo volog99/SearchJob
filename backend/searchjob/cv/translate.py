@@ -17,7 +17,7 @@ from searchjob.cv.models import CvTranslation
 from searchjob.profiles.sheet import Sheet
 
 _NUM = re.compile(r"\d+(?:[.,]\d+)?")
-_EN = {"the", "and", "with", "for", "our", "you", "we", "are", "of", "in", "to", "is", "a", "experience"}
+_EN = {"the", "and", "with", "for", "our", "you", "we", "are", "of", "is", "experience", "will", "your", "looking"}
 _IT = {"il", "la", "e", "con", "per", "di", "che", "un", "una", "della", "nella", "nostra", "esperienza", "siamo"}
 
 
@@ -25,7 +25,7 @@ def is_english(text: str) -> bool:
     """Lingua dell'annuncio, in locale: più parole frequenti inglesi che italiane."""
     words = re.findall(r"[a-zà-ù]+", (text or "").lower())
     en, it = sum(w in _EN for w in words), sum(w in _IT for w in words)
-    return en >= 3 and en > it
+    return en >= 3 and en >= 2 * it  # margine netto: niente CV in inglese a un'azienda italiana
 
 
 def _numbers(text: str | None) -> list[str]:
@@ -38,19 +38,30 @@ def _pairs(master: Sheet, english: Sheet) -> list[tuple[str, str | None, str | N
     for i, (a, b) in enumerate(zip(master.work, english.work, strict=False)):
         pairs += [(f"esperienza {i + 1}", a.position, b.position), (f"esperienza {i + 1}", a.summary, b.summary)]
         pairs += [(f"esperienza {i + 1}", x, y) for x, y in zip(a.highlights, b.highlights, strict=False)]
+    pairs += [("competenze", a.name, b.name) for a, b in zip(master.skills, english.skills, strict=False)]
+    pairs += [("certificati", a.name, b.name) for a, b in zip(master.certificates, english.certificates, strict=False)]
     return pairs
 
 
 def check_numbers(master: Sheet, english: Sheet) -> list[Violation]:
-    """Numeri, anni e percentuali devono restare identici in ogni campo tradotto."""
-    return [Violation("traduzione", f"{where}: «{a}» → «{b}» (numeri o date diversi)")
-            for where, a, b in _pairs(master, english) if _numbers(a) != _numbers(b)]
+    """Numeri, anni e percentuali identici in ogni campo tradotto; nessun elemento in più dell'originale."""
+    found = [Violation("traduzione", f"{where}: «{a}» → «{b}» (numeri o date diversi)")
+             for where, a, b in _pairs(master, english) if _numbers(a) != _numbers(b)]
+    for i, (a, b) in enumerate(zip(master.work, english.work, strict=False)):
+        if len(b.highlights) > len(a.highlights):
+            found.append(Violation("traduzione", f"esperienza {i + 1}: punti in più rispetto all'originale"))
+    for a, b in zip(master.education, english.education, strict=False):  # «Diploma (diploma)»: stessi numeri
+        for x, y in ((a.studyType, b.studyType), (a.area, b.area)):
+            if set(_numbers(x)) != set(_numbers(y)):
+                found.append(Violation("traduzione", f"istruzione: «{x}» → «{y}» (numeri o date diversi)"))
+    return found
 
 
 def _apply(master: Sheet, out: dict[str, Any]) -> Sheet:
     data = master.model_dump(mode="json")
-    data["basics"]["label"] = out.get("label") or data["basics"].get("label")
-    data["basics"]["summary"] = out.get("summary") or data["basics"].get("summary")
+    for key in ("label", "summary"):  # vuoto nell'originale resta vuoto: l'AI non lo scrive
+        if data["basics"].get(key):
+            data["basics"][key] = out.get(key) or data["basics"][key]
     for index, items in (out.get("highlights") or {}).items():
         if str(index).isdigit() and int(index) < len(data["work"]):
             data["work"][int(index)]["highlights"] = [str(h) for h in items]

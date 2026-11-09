@@ -78,3 +78,31 @@ def test_language_detection() -> None:
     assert is_english("We are looking for a warehouse operator with experience in the logistics of our company")
     assert not is_english("Cerchiamo un magazziniere con esperienza nella logistica della nostra azienda")
     assert not is_english("")
+
+
+def test_italian_with_prepositions_is_not_english() -> None:
+    assert not is_english("Cerchiamo magazziniere a Milano, in zona Lambrate. Turni in orario a giornata, "
+                          "contratto a tempo determinato in somministrazione")
+
+
+def test_extra_highlight_blocks(db: Session, profile: Profile, monkeypatch: pytest.MonkeyPatch) -> None:
+    answer = _answer()
+    answer["highlights"]["0"].append("Managed 12 people")  # punto inventato in più
+    _fake(monkeypatch, answer, {"findings": []})
+    with pytest.raises(FidelityError):
+        translate_sheet(db, profile, Sheet.model_validate(SHEET))
+
+
+def test_changed_number_in_skill_blocks(db: Session, profile: Profile, monkeypatch: pytest.MonkeyPatch) -> None:
+    answer = _answer()
+    answer["traduzione"]["skills"] = ["Warehouse management (10 years)"]
+    _fake(monkeypatch, answer, {"findings": []})
+    with pytest.raises(FidelityError):
+        translate_sheet(db, profile, Sheet.model_validate(SHEET))
+
+
+def test_empty_summary_stays_empty(db: Session, profile: Profile, monkeypatch: pytest.MonkeyPatch) -> None:
+    _fake(monkeypatch, _answer(), {"findings": []})
+    sheet = Sheet.model_validate({**SHEET, "basics": {"name": "Mario Finto"}})
+    english = translate_sheet(db, profile, sheet)
+    assert not english.basics.summary and not english.basics.label  # l'AI non scrive ciò che non c'è

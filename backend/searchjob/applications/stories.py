@@ -33,9 +33,14 @@ class NoExperience(ValueError):
     """Senza esperienze nella scheda non si propongono storie."""
 
 
-def _grounded(sheet: Sheet, corpus: str, text: str) -> bool:
+def _sheet_numbers(sheet: Sheet) -> set[str]:
+    """Numeri della scheda, uno per uno (senza recapiti): «20» non vale perché c'è «2020»."""
+    return set(_NUM.findall(json.dumps(sheet.model_dump(mode="json", exclude={"basics"}), ensure_ascii=False)))
+
+
+def _grounded(sheet: Sheet, numbers: set[str], text: str) -> bool:
     """Testo ammesso solo se non aggiunge fatti: verifica di fedeltà e numeri già presenti nel profilo."""
-    return not check_fidelity(sheet, text) and all(n in corpus for n in _NUM.findall(text))
+    return not check_fidelity(sheet, text) and all(n in numbers for n in _NUM.findall(text))
 
 
 def propose_stories(session: Session, profile: Any) -> list[Story]:
@@ -44,7 +49,7 @@ def propose_stories(session: Session, profile: Any) -> list[Story]:
         raise NoExperience("Aggiungi almeno un'esperienza alla scheda: le storie nascono dalle tue esperienze")
     out = run_role("coach_colloquio", {"compito": "storie", "scheda": sheet.model_dump(mode="json", exclude_none=True)},
                    profile_id=profile.id, session=session, skills=["storie"])
-    corpus = json.dumps(sheet.model_dump(mode="json"), ensure_ascii=False)
+    corpus = _sheet_numbers(sheet)
     skills = {s.name for s in sheet.skills if s.name}
     stories: list[Story] = []
     for item in (out.get("storie") or [])[:MAX_STORIES]:

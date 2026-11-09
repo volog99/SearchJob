@@ -116,3 +116,14 @@ def test_api_stories_crud_and_no_experience(client, superuser_token_headers: dic
     assert r.json()["riflessione"] == "Pianificherei prima"
     assert [s["titolo"] for s in client.get(base, headers=superuser_token_headers).json()] == ["Picco di Natale"]
     assert client.delete(f"{settings.API_V1_STR}/stories/{story_id}", headers=superuser_token_headers).status_code == 200
+
+
+def test_small_numbers_from_dates_are_not_grounding() -> None:
+    from searchjob.applications.stories import _grounded, _sheet_numbers
+    from searchjob.profiles.sheet import Sheet
+
+    sheet = Sheet.model_validate({"basics": {"phone": "3201520"},
+                                  "work": [{"name": "Ditta", "startDate": "2020-01", "highlights": ["Gestiti 300 ordini"]}]})
+    numbers = _sheet_numbers(sheet)
+    assert not _grounded(sheet, numbers, "Ho ridotto i tempi del 20%")
+    assert _grounded(sheet, numbers, "Ho gestito 300 ordini al giorno")
