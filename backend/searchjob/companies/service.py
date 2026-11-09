@@ -20,4 +20,7 @@ def company_contacts(session: Session, company: Company,
                            source_url=c.source_url, found_at=datetime.now(UTC)) for c in found]
     session.add_all(rows)
     session.commit()
+    from searchjob.contacts.ingest import ingest_company  # rubrica unica (spec Contatti §2)
+
+    ingest_company(session, company, rows)
     return rows
