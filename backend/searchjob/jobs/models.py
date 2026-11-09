@@ -77,6 +77,8 @@ class JobMatch(SQLModel, table=True):
     scam_flags: list[str] = Field(default_factory=list, sa_column=Column(JSON))
     excluded_reasons: list[str] = Field(default_factory=list, sa_column=Column(JSON))
     labels: list[dict[str, Any]] = Field(default_factory=list, sa_column=Column(JSON))  # etichette con malus
+    requirements: list[dict[str, Any]] = Field(default_factory=list, sa_column=Column(JSON))  # con «stato»
+    origins: dict[str, list[str]] = Field(default_factory=dict, sa_column=Column(JSON))  # annuncio | stima
     status: str = Field(default="nuovo", max_length=12)  # nuovo | salvato | scartato
     discard_reason: str | None = None
     deep: bool = False  # analisi approfondita già fatta: non si ripete

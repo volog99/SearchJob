@@ -26,7 +26,7 @@ def upgrade():
         batch_op.add_column(sa.Column('repost_malus', sa.Integer(), nullable=False, server_default='5'))
 
     with op.batch_alter_table('job_match', schema=None) as batch_op:
-        batch_op.add_column(sa.Column('labels', sa.JSON(), nullable=False, server_default='[]'))
+        batch_op.add_column(sa.Column('labels', sa.JSON(), nullable=True, server_default='[]'))
 
     # ### end Alembic commands ###
 

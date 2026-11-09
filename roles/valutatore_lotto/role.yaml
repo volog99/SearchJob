@@ -17,3 +17,15 @@ output_schema:
           pros: {type: array, maxItems: 3, items: {type: string}}
           gaps: {type: array, maxItems: 3, items: {type: string}}
           scam_flags: {type: array, items: {type: string}}
+          requisiti:
+            type: array
+            maxItems: 8
+            items:
+              type: object
+              required: [tipo, valore, obbligatorio]
+              properties:
+                tipo: {type: string, enum: [patente, titolo, abilitazione, permesso, lingua]}
+                valore: {type: string, maxLength: 80}
+                obbligatorio: {type: boolean}
+          pros_origine: {type: array, items: {type: string, enum: [annuncio, stima]}}
+          gaps_origine: {type: array, items: {type: string, enum: [annuncio, stima]}}

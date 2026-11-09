@@ -143,3 +143,18 @@ def test_external_text_sanitized_before_ai(db: Session, profile: Profile, monkey
     [match] = score_batch(db, profile, [job])
     assert "​" not in json.dumps(fake.calls, ensure_ascii=False)
     assert any("istruzion" in f.lower() for f in match.scam_flags)
+
+
+def test_batch_requirements_and_origins_saved(db: Session, profile: Profile, monkeypatch: pytest.MonkeyPatch) -> None:
+    profile.sheet = {"patenti": [{"categorie": ["B"]}]}
+    db.add(profile)
+    db.commit()
+    jobs = _jobs(db, profile, 1)
+    fake = FakeProvider([json.dumps({"results": [{
+        "id": "1", "fit": 95, "pros": ["Esperienza richiesta"], "gaps": ["Turni"], "scam_flags": [],
+        "requisiti": [{"tipo": "patente", "valore": "CE", "obbligatorio": True}],
+        "pros_origine": ["annuncio"], "gaps_origine": ["stima"]}]})])
+    monkeypatch.setattr(runner, "provider_factory", lambda conn: fake)
+    [match] = score_batch(db, profile, jobs)
+    assert match.score <= 50 and match.requirements[0]["stato"] == "missing"
+    assert match.origins == {"pros": ["annuncio"], "gaps": ["stima"]}
