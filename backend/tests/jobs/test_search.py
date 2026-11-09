@@ -118,10 +118,11 @@ def test_concurrent_search_runs_once(env: dict[str, Any]) -> None:
     register_adapter(slow)
     _source(db, profile, "t_lenta")
     results: list[SearchRun] = []
+    pid = profile.id  # letto una volta: la sessione condivisa `db` non va usata da più thread
 
     def go() -> None:
         with Session(db.get_bind()) as s:
-            results.append(search.run_search(s, s.get(Profile, profile.id)))  # type: ignore[arg-type]
+            results.append(search.run_search(s, s.get(Profile, pid)))  # type: ignore[arg-type]
 
     threads = [threading.Thread(target=go) for _ in range(2)]
     for t in threads:
