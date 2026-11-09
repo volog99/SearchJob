@@ -1,6 +1,7 @@
 """Candidatura via form come task in background: prepara CV e lettera, compila con Playwright, salva gli
 screenshot cifrati. I portali (LinkedIn, Indeed, InfoJobs) restano sempre a invio manuale in questa fase."""
 
+import shutil
 import tempfile
 import uuid
 from datetime import UTC, datetime
@@ -125,15 +126,20 @@ def run_form(session: Session, app: Application, submit: bool) -> Application:
 
     from playwright.sync_api import sync_playwright
 
-    with sync_playwright() as p:
-        browser = launch_chromium(p)
-        try:
-            page = browser.new_page()
-            page.set_default_timeout(PAGE_TIMEOUT_MS)
-            page.goto(url, timeout=PAGE_TIMEOUT_MS)
-            result = fill_form(page, _builder(session, profile), files=files, submit=submit, before_submit=mark_submit)
-        finally:
-            browser.close()  # sempre chiuso, anche dopo un errore
+    try:
+        with sync_playwright() as p:
+            browser = launch_chromium(p)
+            try:
+                page = browser.new_page()
+                page.set_default_timeout(PAGE_TIMEOUT_MS)
+                page.goto(url, timeout=PAGE_TIMEOUT_MS)
+                result = fill_form(page, _builder(session, profile), files=files, submit=submit,
+                                   before_submit=mark_submit)
+            finally:
+                browser.close()  # sempre chiuso, anche dopo un errore
+    finally:
+        for folder in {Path(f).parent for f in files.values()}:  # CV e lettera in chiaro: mai lasciati sul disco
+            shutil.rmtree(folder, ignore_errors=True)
     for i, shot in enumerate(result.screenshots):
         path = save_file(f"screenshots/{app.id}/{i:02d}.png", shot, encrypted=True)
         _event(session, app, "screenshot", None, path)

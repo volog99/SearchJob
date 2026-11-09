@@ -23,3 +23,22 @@ validata) sono verificate con mutazioni.
 4. `ALLOW_PRIVATE_URLS` permette le prove reali su localhost senza indebolire la protezione in produzione.
 5. Le sostituzioni di testo su più punti di un file si verificano con `grep -c` subito dopo; quella
    sbagliata del Task 1 l'avrebbe rivelata subito.
+
+## Milestone B — Form via Playwright (Task 5–7)
+
+| Task | Indicatori | Tentativi ripetuti / sprechi |
+|---|---|---|
+| 5 Classificazione dei campi | circa 6 chiamate | 1 pattern troppo largo («indirizzo» catturava «Indirizzo email»); 1 aspettativa del test sbagliata (telefono già normalizzato) |
+| 6 Agente form | circa 10 chiamate | Una prova veloce per capire il formato di `aria_snapshot(mode="ai")` prima di scrivere il parser, che ha evitato riscritture; fixture senza `charset` (accenti storpiati); un test che cercava il testo nel sorgente invece che nella pagina visibile |
+| 7 Integrazione | circa 10 chiamate | Browser condiviso nel fixture da limitare al modulo (due istanze sync di Playwright non convivono); fixture che cancellava `tmp_path` |
+| Chiusura | circa 5 chiamate | `check.sh` verde; prova reale via API (form locale e portale) |
+
+**Revisione leggera:** ha trovato 1 problema importante di privacy. CV e lettera in PDF restavano nella
+cartella temporanea; ora vengono cancellati in un `finally`, con un test (errore n. 27).
+
+### Ottimizzazioni applicate
+1. Prima di scrivere un parser per un formato esterno si fa una prova di 1 chiamata su un esempio reale
+   (`aria_snapshot`): è costata poco e ha evitato ipotesi sbagliate. Va nella skill.
+2. Fixture HTML sempre con `<meta charset="utf-8">`.
+3. `scripts/mutate.sh` usato per tutte le guardie (CAPTCHA, dati sensibili, approvazione, doppio invio,
+   portali): 6 mutazioni, tutte rilevate.

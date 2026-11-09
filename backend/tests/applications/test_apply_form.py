@@ -1,5 +1,6 @@
 """Candidatura via form nel flusso «Candidatura veloce» (finto ATS locale, nessun sito reale)."""
 
+import tempfile
 import uuid
 from datetime import UTC, datetime
 from pathlib import Path
@@ -24,9 +25,12 @@ from searchjob.settings.service import get_settings, update_settings
 def env(db: Session, server: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> dict[str, Any]:
     monkeypatch.setattr(settings, "ALLOW_PRIVATE_URLS", True)  # il finto ATS è su 127.0.0.1
     monkeypatch.setattr(files, "FILES_DIR", tmp_path / "files")
-    cv = tmp_path / "CV.pdf"
-    cv.write_bytes(b"%PDF-1.4 finto")
-    monkeypatch.setattr(form_run, "prepare_files", lambda session, profile, job: {"cv": str(cv)})
+    def fake_files(_session: Session, _profile: Profile, _job: Job) -> dict[str, str]:
+        folder = Path(tempfile.mkdtemp(dir=tmp_path))  # come la vera: una cartella nuova a ogni chiamata
+        (folder / "CV.pdf").write_bytes(b"%PDF-1.4 finto")
+        return {"cv": str(folder / "CV.pdf")}
+
+    monkeypatch.setattr(form_run, "prepare_files", fake_files)
     vault.reset()
     vault.setup("password-test")
     update_settings(db, {"daily_apply_cap": None, "min_apply_score": None})
@@ -146,3 +150,14 @@ def test_screenshots_saved_encrypted(env: dict[str, Any]) -> None:
     assert not raw.startswith(b"\x89PNG") and files.read_file(shots[0].screenshot)[:4] == b"\x89PNG"  # type: ignore[arg-type]
     assert db.get(Application, app.id).status == "serve_intervento"  # type: ignore[union-attr]
     assert uuid.UUID(str(app.id))
+
+
+def test_temp_files_deleted_after_form(env: dict[str, Any], tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    db, profile = env["db"], env["profile"]
+    folder = tmp_path / "temporanea"
+    folder.mkdir()
+    (folder / "CV.pdf").write_bytes(b"%PDF-1.4 finto")
+    monkeypatch.setattr(form_run, "prepare_files", lambda session, p, job: {"cv": str(folder / "CV.pdf")})
+    quick_apply(db, profile, _job(env, "greenhouse.html").id)
+    _run_tasks(db)
+    assert not folder.exists()  # CV e lettera in chiaro non restano sul disco
