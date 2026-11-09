@@ -48,6 +48,14 @@ task di sviluppo, ma solo nelle sezioni che servono.
   il codice Python.
 - File brevi e con una sola responsabilità: un file che cresce troppo va diviso.
 
+## Mockup e spec di nuove funzioni
+- Il mockup UI è l'artefatto collegato in cima allo spec principale (`Anteprima UI`).
+- Nel mockup si disegna solo ciò che cambia il percorso o la disposizione di una pagina (pagine nuove,
+  flussi, schermate usate spesso). Etichette, campi o interruttori in più su pagine già disegnate
+  restano solo nello spec.
+- Ogni spec di funzione nuova va in `docs/superpowers/specs/`; si scrive solo dopo le domande di chiarimento
+  e l'ok esplicito dell'utente.
+
 ## Riuso da progetti open source
 - Prima di scrivere un prompt, uno scanner, un template o un componente, controlla la mappa in
   `docs/riuso/2026-11-08-progetti-open-source.md`: probabilmente esiste già in `third_party/`.
