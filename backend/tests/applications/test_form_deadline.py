@@ -9,7 +9,7 @@ from searchjob.applications.forms.snapshot import Snapshot
 
 
 class _SlowField:
-    def __init__(self, page: "_Page") -> None:
+    def __init__(self, page: _Page) -> None:
         self.page = page
 
     def fill(self, value: str, **kw: Any) -> None:

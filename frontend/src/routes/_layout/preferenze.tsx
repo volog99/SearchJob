@@ -133,6 +133,9 @@ function PreferenzePage() {
       }),
   })
   if (!active) return <p>Crea prima un profilo.</p>
+  if (data === undefined)
+    // prima i dati, poi il modulo: ciò che si scrive non viene cancellato dal caricamento
+    return <p className="text-sm text-muted-foreground">Caricamento…</p>
   return (
     <div className="mx-auto flex max-w-4xl flex-col gap-5">
       <Link to="/" className="text-sm text-primary">

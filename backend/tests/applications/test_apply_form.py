@@ -215,3 +215,44 @@ def test_prepare_files_leaves_nothing_when_letter_fails(tmp_path: Path, monkeypa
     with pytest.raises(FidelityError):
         form_run.prepare_files(session, SimpleNamespace(), job)  # type: ignore[arg-type]
     assert list(tmp_path.iterdir()) == []  # nessun CV in chiaro rimasto sul disco
+
+
+def test_approval_sends_approved_files_and_risk_still_reviewed(env: dict[str, Any], tmp_path: Path,
+                                                                monkeypatch: pytest.MonkeyPatch) -> None:
+    db, profile = env["db"], env["profile"]
+    profile.apply_mode = "approvazione"
+    db.add(profile)
+    db.commit()
+    made: list[int] = []
+
+    def versioned(_s: Session, _p: Profile, _j: Job) -> dict[str, str]:
+        made.append(1)
+        folder = Path(tempfile.mkdtemp(dir=tmp_path))
+        (folder / "CV.pdf").write_bytes(f"%PDF-1.4 versione {len(made)}".encode())
+        return {"cv": str(folder / "CV.pdf")}
+    used: list[bytes] = []
+    real_fill = form_run.fill_form
+
+    def spy(page: Any, builder: Any, *, files: dict[str, str], **kw: Any) -> Any:
+        used.append(Path(files["cv"]).read_bytes())
+        return real_fill(page, builder, files=files, **kw)
+    monkeypatch.setattr(form_run, "prepare_files", versioned)
+    monkeypatch.setattr(form_run, "fill_form", spy)
+    job = _job(env, "greenhouse.html")
+    app = quick_apply(db, profile, job.id)
+    _run_tasks(db)
+    quick_apply(db, profile, job.id, confirmed=True)
+    _run_tasks(db)
+    assert db.get(Application, app.id).status == "inviata"  # type: ignore[union-attr]
+    assert len(made) == 1 and used == [b"%PDF-1.4 versione 1"] * 2  # si invia ciò che è stato approvato
+
+    risky = _job(env, "lever.html")
+    match = db.get(JobMatch, risky.id)
+    match.scam_flags = ["pagamento richiesto"]  # type: ignore[union-attr]
+    db.add(match)
+    db.commit()
+    first = quick_apply(db, profile, risky.id)
+    assert first.status == "serve_intervento"
+    quick_apply(db, profile, risky.id, accept_risk=True, confirmed=True)
+    _run_tasks(db)
+    assert db.get(Application, first.id).status != "inviata"  # type: ignore[union-attr]  # prima la revisione «pronta»

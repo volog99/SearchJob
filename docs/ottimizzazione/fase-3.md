@@ -98,3 +98,9 @@ cartella temporanea; ora vengono cancellati in un `finally`, con un test (errore
 - Sprechi: un commit con un test rosso (n. 30) e due test scritti male (n. 31, n. 32), ognuno costato un giro in più.
 - Nuovo script: `scripts/client.sh` rigenera `openapi.json` e il client TypeScript in un solo comando (idempotente).
 - 13 minori rinviati: elenco nel riepilogo della PR della milestone D.
+
+## Minori della revisione (M1–M13), tutti corretti
+- Ognuno con un test rosso→verde; 2 mutazioni di controllo rilevate.
+- Trovati durante il lavoro due E2E instabili con una causa reale (modulo sovrascritto dai dati in arrivo,
+  `e2e.sh` che non aspettava lo spegnimento del backend): corretti, regola n. 38.
+- Errori nuovi: n. 36–38. Ricorrenza della n. 28 (DB dei test condiviso): resta il tipo di errore più frequente.
