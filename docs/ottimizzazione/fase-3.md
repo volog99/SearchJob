@@ -42,3 +42,25 @@ cartella temporanea; ora vengono cancellati in un `finally`, con un test (errore
 2. Fixture HTML sempre con `<meta charset="utf-8">`.
 3. `scripts/mutate.sh` usato per tutte le guardie (CAPTCHA, dati sensibili, approvazione, doppio invio,
    portali): 6 mutazioni, tutte rilevate.
+
+## Milestone C — Risposte e follow-up (Task 8–10)
+
+| Task | Indicatori | Tentativi ripetuti / sprechi |
+|---|---|---|
+| 8 Risposte delle aziende | circa 8 chiamate | 1 caso mancato dai test: una newsletter contata come risposta. Corretto con un controllo sulle email di massa |
+| 9 Solleciti | circa 6 chiamate | Nessuno |
+| Analisi dei token | circa 10 chiamate | Vedi `docs/ottimizzazione/sessione-token.md`: letture di codice al 15% della finestra di contesto e notifiche delle PR al 9% |
+| 10 `.ics` | circa 4 chiamate | Nessuno (già con gli script nuovi) |
+| Chiusura | circa 3 chiamate | `check.sh` verde (438 test backend, 62 E2E); prova reale via API riuscita |
+
+**Revisione leggera:** nessun problema nuovo.
+- Abbinamento delle risposte: nel dubbio non si indovina.
+- Stato messo a mano: mai cambiato in automatico.
+- Corpo delle email: mai salvato.
+- Sollecito: mai inviato in automatico.
+
+### Ottimizzazioni applicate (dettagli in `sessione-token.md`)
+- Script `sdd.sh`, `commit.sh`, `mig.sh`, `outline.sh`, `token_audit.py`.
+- `ARG001` ignorato nei test.
+- Marker `browser` fuori da `quick.sh`.
+- Test API isolato: `quick.sh` passa da 75 a circa 45 secondi.
