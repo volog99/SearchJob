@@ -57,7 +57,8 @@ def _email_flag(posting: JobPosting) -> str | None:
         if name and name in site.replace("-", "").replace(".", ""):
             return "Email di candidatura generica (es. gmail) per un'azienda con un sito proprio: verifica il contatto"
     name = re.sub(r"(srls|srl|spa|snc|sas)$", "", re.sub(r"[^a-z0-9]", "", _fold(posting.company or "")))
-    if (email_domain and site and email_domain not in FREE_MAIL and not _matches(email_domain, [site])
+    related = _matches(email_domain, [site]) or _matches(site, [email_domain])  # careers.x.com ~ x.com
+    if (email_domain and site and email_domain not in FREE_MAIL and not related
             and len(name) >= 4 and name in email_domain.replace("-", "").replace(".", "")):
         return (f"Email con un dominio simile ma diverso dal sito dell'azienda ({email_domain}): "
                 "verifica il contatto sul sito ufficiale")
@@ -73,7 +74,8 @@ def scam_signals(posting: JobPosting, text: str) -> list[str]:
     flags += [r["label"] for r in rules.get("patterns", []) if re.search(r["pattern"], folded, re.I)]
     flags += [f for f in (_salary_flag(posting), _email_flag(posting), _brand_flag(posting, folded)) if f]
     domain = _posting_domain(posting)
-    if domain and (violation := official_domain_violation(domain, text)):
+    # si giudica chi pubblica (azienda), non il testo: un CAF che cita l'INPS non si spaccia per l'INPS
+    if domain and (violation := official_domain_violation(domain, posting.company or "")):
         flags.append(violation)
     return list(dict.fromkeys(flags))
 
@@ -95,8 +97,8 @@ def _brand_flag(posting: JobPosting, folded: str) -> str | None:
     if not domain:
         return None
     for brand, domains in scam_rules().get("brands", {}).items():
-        if re.search(rf"\b{re.escape(_fold(brand))}\b", folded + " " + _fold(posting.company or "")) \
-                and not _matches(domain, domains):
+        if re.search(rf"\b{re.escape(_fold(brand))}\b", _fold(posting.company or "")) \
+                and not _matches(domain, domains):  # «consegne per Amazon» di un partner non è un falso
             return f"Si presenta come {brand} ma usa un dominio non ufficiale ({domain}): verifica sul sito ufficiale"
     return None
 
