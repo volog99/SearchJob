@@ -69,6 +69,17 @@ def requeue(task_id: uuid.UUID) -> Task | None:
         return task
 
 
+def recover_interrupted() -> int:
+    """All'avvio: i task rimasti «running» (processo fermato a metà) tornano in coda."""
+    with Session(_engine()) as s:
+        stuck = list(s.exec(select(Task).where(Task.status == "running")).all())
+        for task in stuck:
+            task.status, task.run_after, task.updated_at = "queued", _now(), _now()
+            s.add(task)
+        s.commit()
+    return len(stuck)
+
+
 def _run_one(task_id: uuid.UUID) -> None:
     with Session(_engine()) as s:
         task = s.get(Task, task_id)
@@ -126,6 +137,8 @@ def run_periodic() -> None:
 
 
 def start_worker(interval: float = 1.0) -> threading.Thread:
+    recover_interrupted()
+
     def loop() -> None:
         last_periodic = time.monotonic()  # primo giro dopo un minuto, non all'avvio
         while True:

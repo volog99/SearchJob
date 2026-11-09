@@ -74,7 +74,7 @@ def env(db: Session, monkeypatch: pytest.MonkeyPatch) -> dict[str, Any]:
     db.commit()
     scorer = _Scorer()
     monkeypatch.setattr(runner, "provider_factory", lambda conn: scorer)
-    monkeypatch.setattr(search, "link_dead", lambda url: False)
+    monkeypatch.setattr(search, "link_dead", lambda url, client=None: False)
     return {"profile": profile, "scorer": scorer, "db": db}
 
 
@@ -163,7 +163,7 @@ def test_dead_link_marks_job_inactive(env: dict[str, Any], monkeypatch: pytest.M
     db, profile = env["db"], env["profile"]
     register_adapter(_FakeAdapter("email_alert_finta", [JOBS[0]]))
     monkeypatch.setattr(search, "LINK_CHECK_KINDS", {"email_alert_finta"})
-    monkeypatch.setattr(search, "link_dead", lambda url: url == "https://alfa.it/j/1")
+    monkeypatch.setattr(search, "link_dead", lambda url, client=None: url == "https://alfa.it/j/1")
     _source(db, profile, "email_alert_finta")
     run = search.run_search(db, profile)
     job = db.exec(select(Job).where(Job.profile_id == profile.id)).one()

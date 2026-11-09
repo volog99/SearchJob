@@ -19,6 +19,7 @@ type Posting = {
   location?: string
   comune?: string
   apply_channel?: string
+  apply_url?: string
 }
 
 function scoreColor(score: number) {
@@ -61,6 +62,7 @@ export default function JobCard({
       queryClient.invalidateQueries({ queryKey: ["jobs", profileId] }),
   })
   const saved = m?.status === "salvato"
+  const link = item.job.url ?? job.apply_url
   return (
     <Card>
       <CardContent className="flex flex-wrap items-center gap-5 p-5">
@@ -113,9 +115,9 @@ export default function JobCard({
             </Button>
           )}
           <div className="flex gap-2">
-            {item.job.url && (
+            {link && (
               <Button asChild variant="outline" className="flex-1">
-                <a href={item.job.url} target="_blank" rel="noreferrer">
+                <a href={link} target="_blank" rel="noreferrer">
                   Vedi
                 </a>
               </Button>

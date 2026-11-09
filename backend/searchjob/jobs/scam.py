@@ -77,8 +77,8 @@ def _email_flag(posting: JobPosting) -> str | None:
 
 def scam_signals(posting: JobPosting, text: str) -> list[str]:
     flags: list[str] = []
-    if not (posting.company or "").strip():
-        flags.append(ANONYMOUS)
+    if not (posting.company or "").strip() and (posting.description or "").strip():
+        flags.append(ANONYMOUS)  # senza il testo dell'annuncio (es. solo l'oggetto di un avviso) non si giudica
     folded = _fold(text)
     flags += [label for pattern, label in _PATTERNS if re.search(pattern, folded, re.I)]
     flags += [f for f in (_salary_flag(posting), _email_flag(posting)) if f]

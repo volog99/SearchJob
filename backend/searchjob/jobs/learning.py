@@ -17,6 +17,7 @@ from sqlmodel import Session, select
 from searchjob.jobs.esco import skill_group
 from searchjob.jobs.geo import distance_km
 from searchjob.jobs.models import Job, JobMatch, JobPosting
+from searchjob.jobs.rules import monthly_net
 from searchjob.profiles.preferences import Preferences
 from searchjob.profiles.sheet import normalize_name
 
@@ -26,6 +27,7 @@ STEP, MAX_PENALTY = -2, -10
 SUGGEST_AFTER = 3
 COMPANY_SUGGEST_AFTER = 2
 GAP_WINDOW = timedelta(days=60)
+NET_PER_RAL = 0.055  # stesso rapporto di rules.monthly_net
 _STOP = {"addetto", "addetta", "operatore", "operatrice", "junior", "senior", "con", "per", "del", "della", "anche"}
 
 
@@ -59,6 +61,14 @@ def _penalty(count: int) -> int:
     return max(MAX_PENALTY, STEP * count)
 
 
+def _net(posting: JobPosting) -> float | None:
+    """Stipendio in netto mensile, solo se l'unità è confrontabile (non €/ora né lordo mensile)."""
+    value = posting.salary_max or posting.salary_min
+    if not value or not (posting.salary_unit in ("ral", "netto_mese") or (posting.salary_unit is None and value >= 300)):
+        return None
+    return monthly_net(value, posting.salary_unit)
+
+
 def record_discard(session: Session, match: JobMatch, reason: str, note: str | None) -> JobMatch:
     """Segna lo scarto e aggiorna il riepilogo del profilo (`Profile.learned`)."""
     from searchjob.profiles.models import Profile
@@ -76,8 +86,8 @@ def record_discard(session: Session, match: JobMatch, reason: str, note: str | N
             km = distance_km(prefs.zone, posting.comune)
             if km is not None:
                 learned["far_km"] = [*learned["far_km"], round(km, 1)][-20:]
-        elif reason == "stipendio" and (posting.salary_max or posting.salary_min):
-            learned["salaries"] = [*learned["salaries"], posting.salary_max or posting.salary_min][-20:]
+        elif reason == "stipendio" and (net := _net(posting)) is not None:
+            learned["salaries"] = [*learned["salaries"], round(net)][-20:]  # sempre netto mensile
         elif reason == "ruolo":
             words = dict(learned["title_words"])
             for word in _words(posting.title):
@@ -113,8 +123,8 @@ def apply_learned(posting: JobPosting, adjustments: dict[str, Any], zone: str | 
     if (dist := adjustments.get("distance")) and zone and posting.comune:
         km = distance_km(zone, posting.comune)
         adj += dist["penalty"] if km is not None and km >= dist["km"] else 0
-    if (salary := adjustments.get("salary")) and (value := posting.salary_max or posting.salary_min):
-        adj += salary["penalty"] if value <= salary["max"] else 0
+    if (salary := adjustments.get("salary")) and (net := _net(posting)) is not None:
+        adj += salary["penalty"] if net <= salary["max"] else 0
     words = set(_words(posting.title))
     adj += min((p for w, p in (adjustments.get("title_words") or {}).items() if w in words), default=0)
     adj += (adjustments.get("companies") or {}).get(normalize_name(posting.company), 0) if posting.company else 0
@@ -134,11 +144,14 @@ def preference_suggestions(profile: Any) -> list[Suggestion]:
                                           f"vuoi ridurre il raggio a {radius} km?"))
     salaries = learned.get("salaries") or []
     if len(salaries) >= SUGGEST_AFTER:
-        minimum = float(math.ceil((max(salaries) + 1) / 50) * 50)
+        minimum = float(math.ceil((max(salaries) + 1) / 50) * 50)  # netto mensile
+        if prefs.salary_unit == "ral":  # proposta nella stessa unità delle preferenze
+            minimum = float(math.ceil(minimum / NET_PER_RAL / 500) * 500)
+        label = "RAL" if prefs.salary_unit == "ral" else "netti al mese"
         if prefs.salary_min is None or minimum > prefs.salary_min:
             out.append(Suggestion(kind="stipendio", change={"salary_min": minimum},
                                   message=f"Hai scartato {len(salaries)} annunci per lo stipendio: "
-                                          f"vuoi impostare lo stipendio minimo a {minimum:.0f} €?"))
+                                          f"vuoi impostare lo stipendio minimo a {minimum:.0f} € {label}?"))
     excluded = {_fold(r) for r in prefs.roles_excluded}
     for word, count in sorted((learned.get("title_words") or {}).items(), key=lambda x: -x[1]):
         if count >= SUGGEST_AFTER and word not in excluded:

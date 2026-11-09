@@ -16,7 +16,7 @@ URL = "https://api.adzuna.com/v1/api/jobs/it/search/1"
 def _job(item: dict[str, Any], now: datetime) -> RawJob:
     predicted = str(item.get("salary_is_predicted", "0")) == "1"  # stima di Adzuna: non è un dato dell'annuncio
     contract = ", ".join(c for c in (item.get("contract_type"), item.get("contract_time")) if c) or None
-    return RawJob(source_kind="adzuna", fetched_at=now, external_id=f"adzuna:{item.get('id')}",
+    return RawJob(source_kind="adzuna", fetched_at=now, external_id=f"adzuna:{item['id']}" if item.get("id") else None,
                   title=html_text(item.get("title")),
                   company=(item.get("company") or {}).get("display_name") or None,
                   location=(item.get("location") or {}).get("display_name") or None,

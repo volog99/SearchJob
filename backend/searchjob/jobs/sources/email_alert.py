@@ -7,7 +7,7 @@ from datetime import UTC, date, datetime, timedelta
 from email.utils import parseaddr
 from html.parser import HTMLParser
 from typing import Any
-from urllib.parse import urlsplit
+from urllib.parse import parse_qsl, urlencode, urlsplit
 
 import httpx
 from sqlmodel import Session, select
@@ -48,6 +48,7 @@ SENDERS: dict[str, tuple[str, re.Pattern[str], re.Pattern[str]]] = {
     "lavoro.gov.it": ("siisl", re.compile(r"lavoro\.gov\.it/.*(?:offert|vacanc)", re.I),
                       re.compile(r"[?&/](?:id=)?(\d{5,})", re.I)),
 }
+_TRACKING = re.compile(r"^(utm_\w+|trk\w*|trackingid|ref\w*|src|source|from|campaign\w*|mc_\w+|gclid|fbclid)$", re.I)
 _GENERIC = {"", "view job", "vedi offerta", "learn more", "unsubscribe", "privacy", "candidati",
             "apply now", "view", "annulla iscrizione", "vedi tutte le offerte"}
 
@@ -116,7 +117,9 @@ def _stable_url(board: str, href: str, native: str | None) -> str:
         return f"https://www.linkedin.com/jobs/view/{native}/"
     if board == "indeed" and native:
         return f"https://{u.netloc}/viewjob?jk={native}"
-    return f"{u.scheme}://{u.netloc}{u.path}"
+    query = urlencode([(k, v) for k, v in parse_qsl(u.query, keep_blank_values=True)
+                       if not _TRACKING.match(k)])  # l'ID dell'annuncio può stare nella query (SIISL, Jobrapido)
+    return f"{u.scheme}://{u.netloc}{u.path}" + (f"?{query}" if query else "")
 
 
 def _sender(msg: imap.AlertMessage) -> tuple[str, str]:
@@ -164,7 +167,7 @@ def parse_alert(msg: imap.AlertMessage) -> list[RawJob]:
         link = first_link or (found_link.group(0) if found_link else "")
         if link and msg.subject:
             jobs = [RawJob(source_kind="email_alert", fetched_at=now, title=msg.subject,
-                           company=sender_name or None, url=link,
+                           company=None if key else (sender_name or None), url=link,
                            posted_at=msg.date.isoformat() if msg.date else None,
                            raw={"board": SENDERS[key][0] if key else domain, "ripiego": True})]
     return jobs

@@ -38,10 +38,20 @@ def alert_from_bytes(raw: bytes) -> AlertMessage:
     return to_alert(MailMessage.from_bytes(raw))
 
 
+TIMEOUT = 30
+_KNOWN_IMAP = {"smtp.office365.com": "outlook.office365.com", "smtp-mail.outlook.com": "outlook.office365.com"}
+
+
+def imap_host(account: Any) -> str:
+    """Server IMAP indicato, altrimenti ricavato da quello SMTP (smtp.x → imap.x, Outlook a parte)."""
+    smtp = (account.smtp_host or "").lower()
+    return account.imap_host or _KNOWN_IMAP.get(smtp) or smtp.replace("smtp.", "imap.", 1)
+
+
 def fetch_alert_messages(account: Any, password: str, folder: str, since: date) -> list[AlertMessage]:
-    host = account.imap_host or account.smtp_host.replace("smtp.", "imap.", 1)
-    with MailBox(host, account.imap_port).login(account.username or account.address, password,
-                                                 initial_folder=None) as box:
+    """Dai messaggi più recenti, con un tempo massimo: un server bloccato non ferma il worker."""
+    with MailBox(imap_host(account), account.imap_port, timeout=TIMEOUT).login(
+            account.username or account.address, password, initial_folder=None) as box:
         box.folder.set(folder, readonly=True)
         return [to_alert(m) for m in box.fetch(AND(date_gte=since), mark_seen=False, bulk=True,
-                                               limit=MAX_MESSAGES)]
+                                               limit=MAX_MESSAGES, reverse=True)]

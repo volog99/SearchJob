@@ -72,8 +72,8 @@ class _FakeBox:
     log: dict[str, Any] = {}
     fail = False
 
-    def __init__(self, host: str, port: int) -> None:
-        self.log.update(host=host, port=port)
+    def __init__(self, host: str, port: int, timeout: float | None = None) -> None:
+        self.log.update(host=host, port=port, timeout=timeout)
         self.folder = _FakeFolder(self.log)
 
     def login(self, user: str, password: str, initial_folder: str | None = "INBOX") -> _FakeBox:

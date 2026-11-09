@@ -20,7 +20,7 @@ def fetch(tenant: str, _query: SearchQuery, client: httpx.Client) -> list[RawJob
         for j in content:
             loc = j.get("location") or {}
             url = f"https://jobs.smartrecruiters.com/{tenant}/{j.get('id')}"
-            jobs.append(RawJob(source_kind="ats", fetched_at=now, external_id=f"smartrecruiters:{j.get('id')}",
+            jobs.append(RawJob(source_kind="ats", fetched_at=now, external_id=f"smartrecruiters:{j['id']}" if j.get("id") else None,
                                title=j.get("name"), company=(j.get("company") or {}).get("name"),
                                location=", ".join(p for p in (loc.get("city"), loc.get("region")) if p) or None,
                                contract=(j.get("typeOfEmployment") or {}).get("label"), url=url, apply_url=url,

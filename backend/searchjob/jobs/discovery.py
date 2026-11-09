@@ -1,11 +1,9 @@
 """Scoperta di nuove fonti: ricerca web → piattaforma ATS → JSON-LD/sitemap → Cacciatore (AI) solo se serve.
 Le fonti trovate restano «proposta» finché l'utente non le attiva. LinkedIn, Indeed e simili non si leggono mai."""
 
-import ipaddress
 import re
 import uuid
 from typing import Any
-from urllib.parse import urlsplit
 
 import httpx
 from pydantic import BaseModel
@@ -15,7 +13,6 @@ from searchjob.ai.runner import AllModelsFailed, run_role
 from searchjob.core import tasks
 from searchjob.core.db import engine
 from searchjob.jobs import websearch
-from searchjob.jobs.dedup import is_aggregator
 from searchjob.jobs.esco import synonyms
 from searchjob.jobs.manual import USER_AGENT, fetch_page
 from searchjob.jobs.models import Source
@@ -23,6 +20,8 @@ from searchjob.jobs.search import build_query
 from searchjob.jobs.sources import jsonld
 from searchjob.jobs.sources.ats.detect import detect_ats
 from searchjob.jobs.sources.jsonld import extract_jobpostings, listing_urls
+from searchjob.jobs.webpolicy import host as _host
+from searchjob.jobs.webpolicy import never_read as _never_read
 from searchjob.privacy.sanitize import sanitize_external
 from searchjob.profiles.models import Profile
 from searchjob.profiles.preferences import Preferences
@@ -32,11 +31,6 @@ RESULTS_PER_QUERY = 8
 MAX_CLASSIFIED = 30
 MAX_AI_CALLS = 10
 AI_TEXT = 6000
-# Portali con termini d'uso che vietano la lettura automatica: per loro si usano solo gli avvisi email
-NEVER_READ = ("linkedin.com", "indeed.com", "indeed.it", "infojobs.it", "glassdoor.it", "glassdoor.com",
-              "monster.it", "facebook.com", "instagram.com")
-
-
 class ProposedSource(BaseModel):
     kind: str
     name: str
@@ -63,28 +57,6 @@ def discovery_queries(profile: Any) -> list[str]:
     return list(dict.fromkeys(q.strip() for q in queries))[:MAX_QUERIES]
 
 
-def _host(url: str) -> str:
-    return (urlsplit(url).hostname or "").lower().removeprefix("www.")
-
-
-def _private(url: str) -> bool:
-    """Indirizzi non pubblici (questa macchina, rete di casa) o schemi diversi da http/https."""
-    parts = urlsplit(url)
-    host = (parts.hostname or "").lower()
-    if parts.scheme not in ("http", "https") or not host or host == "localhost" or host.endswith(".local"):
-        return True
-    try:
-        ip = ipaddress.ip_address(host)
-    except ValueError:
-        return False
-    return ip.is_private or ip.is_loopback or ip.is_link_local or ip.is_reserved
-
-
-def _never_read(url: str) -> bool:
-    host = _host(url)
-    return _private(url) or any(host == d or host.endswith("." + d) for d in NEVER_READ) or is_aggregator(url)
-
-
 def _ats(url: str) -> ProposedSource | None:
     found = detect_ats(url)
     if found is None:
@@ -108,7 +80,7 @@ def classify_url(url: str, client: httpx.Client, *, session: Session, profile: A
     for href in re.findall(r'href=["\'](https?://[^"\']+)', html):
         if found := _ats(href):
             return found
-    if extract_jobpostings(html, url) or listing_urls(url, client):
+    if extract_jobpostings(html, url) or _trial_extraction(url, client):
         return ProposedSource(kind="jsonld", name=_host(url), config={"url": url})
     budget = budget or _Budget()
     if budget.ai <= 0:
@@ -123,7 +95,21 @@ def classify_url(url: str, client: httpx.Client, *, session: Session, profile: A
     if not verdict.get("is_job_listing"):
         return None
     return ProposedSource(kind="jsonld", name=verdict.get("company") or _host(url),
-                          config={"url": url, "nota": verdict.get("reason") or ""})
+                          config={"url": url, "non_strutturata": True,
+                                  "nota": "Pagina con offerte ma senza dati strutturati: per ora non si legge in "
+                                          f"automatico, controllala tu. {verdict.get('reason') or ''}".strip()})
+
+
+def _trial_extraction(url: str, client: httpx.Client, samples: int = 2) -> bool:
+    """Prova di estrazione (spec §7.2): almeno una pagina della sitemap deve contenere un JobPosting."""
+    for page in listing_urls(url, client)[:samples]:
+        jsonld.limiter.wait(page)
+        try:
+            if extract_jobpostings(fetch_page(page, client), page):
+                return True
+        except (PermissionError, httpx.HTTPError, ValueError):
+            continue
+    return False
 
 
 def _identity(kind: str, config: dict[str, Any]) -> str:

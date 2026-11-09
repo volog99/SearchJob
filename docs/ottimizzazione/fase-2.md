@@ -120,3 +120,42 @@ di ritmo per il controllo dei link.
    errori lunghi. Le fixture devono includerli.
 3. **Lo stato globale nei test** (cache con `lru_cache`, DB condiviso, registri) va pulito dal fixture
    che lo crea, con `yield` e teardown.
+
+## Revisione finale (subagente Opus: circa 205k token, 48 chiamate)
+Esito:
+- 2 problemi critici:
+  - la ricerca si bloccava per sempre dopo un riavvio;
+  - annunci JSON-LD della stessa azienda venivano fusi;
+- 10 importanti:
+  - deduplica lenta;
+  - IMAP senza timeout;
+  - richieste automatiche a LinkedIn e Indeed;
+  - ID degli annunci persi nella query degli avvisi;
+  - unità degli stipendi mescolate;
+  - annunci dei siti aziendali segnalati come «anonimi»;
+  - scoperta fonti senza prova di estrazione;
+  - fonte JSON-LD che ignorava il proprio URL;
+  - InRecruiting senza robots.txt;
+  - proxy cloud su localhost trattato come locale;
+- tutti corretti in un solo passaggio, con 14 test rosso→verde (`tests/jobs/test_phase2_review_fixes.py`);
+- costo giustificato: almeno 4 di questi avrebbero rotto l'uso reale.
+
+Nuovi errori e regole in `docs/ottimizzazione/errori.md` (n. 17–23).
+
+### Rinviati alla Fase 3 (minori)
+- Chiavi Adzuna: un salvataggio parziale cancella la chiave; agli utenti normali compare il modulo delle chiavi.
+- Scoperta fonti:
+  - non segue i redirect né la risoluzione DNS verso indirizzi privati;
+  - sitemap e robots.txt non passano dal limitatore;
+  - un robots.txt che risponde 401/403 viene trattato come «consenti».
+- `config` delle fonti non validato (es. host Personio arbitrario); client httpx non chiusi.
+- Nessun tetto agli annunci valutati per ricerca; JSON-LD non filtrato per ruolo.
+- Dopo un errore AI in un lotto successivo, l'analisi approfondita dei lotti precedenti viene saltata.
+- Un annuncio prima scartato e poi recuperato non toglie il conteggio dal riepilogo degli scarti.
+- Fonti predefinite duplicate con due caricamenti contemporanei.
+- `SearchSummary` non si aggiorna mentre la ricerca è in corso.
+- Scoperta fallita contata come «ultima scoperta».
+- `baseSalary` «1.400» letto come 1,4.
+- `requirements` e `location` non ripuliti prima dell'AI.
+- Soglia (70) e frequenze fisse: lo spec le vuole configurabili.
+- Notifiche per gli annunci sopra soglia (spec §10.7).

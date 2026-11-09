@@ -12,7 +12,7 @@ def fetch(tenant: str, _query: SearchQuery, client: httpx.Client) -> list[RawJob
                    timeout=30)
     r.raise_for_status()
     now = datetime.now(UTC)
-    return [RawJob(source_kind="ats", fetched_at=now, external_id=f"greenhouse:{tenant}:{j.get('id')}",
+    return [RawJob(source_kind="ats", fetched_at=now, external_id=f"greenhouse:{tenant}:{j['id']}" if j.get("id") else None,
                    title=j.get("title"), location=(j.get("location") or {}).get("name") or None,
                    description=html_text(unescape(j.get("content") or "")), url=j["absolute_url"],
                    apply_url=j["absolute_url"], apply_channel="form", posted_at=j.get("first_published"),

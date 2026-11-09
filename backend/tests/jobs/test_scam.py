@@ -49,5 +49,4 @@ def test_salary_far_above_reference() -> None:
 
 
 def test_empty_posting_no_crash() -> None:
-    flags = scam_signals(JobPosting(), "")
-    assert flags == ["Annuncio anonimo: azienda non indicata (vietato dall'art. 9 d.lgs. 276/2003)"]
+    assert scam_signals(JobPosting(), "") == []  # senza testo non si giudica l'anonimato

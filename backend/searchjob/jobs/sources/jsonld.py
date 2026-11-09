@@ -115,15 +115,26 @@ def _salary(value: Any) -> tuple[float | None, float | None, str | None]:
     return low, high, _UNITS.get(str(inner.get("unitText") or value.get("unitText") or "").upper())
 
 
+def _identifier(value: Any, page: str) -> str | None:
+    """ID dell'annuncio (il `value` di un PropertyValue, non il `name`), con dominio per non collidere."""
+    if isinstance(value, dict):
+        value = value.get("value") or value.get("@id")
+    if isinstance(value, list):
+        value = value[0] if value else None
+    ident = _text(value)
+    return f"jsonld:{(urlsplit(page).hostname or '').removeprefix('www.')}:{ident}" if ident else None
+
+
 def _posting(node: dict[str, Any], url: str) -> RawJob:
     low, high, unit = _salary(node.get("baseSalary"))
-    ident = node.get("identifier")
+    own_url = node.get("url") if isinstance(node.get("url"), str) else None
     return RawJob(source_kind="jsonld", fetched_at=datetime.now(UTC), title=_text(node.get("title")),
                   company=_text(node.get("hiringOrganization")), location=_location(node.get("jobLocation")),
                   description=_text(node.get("description")), contract=_text(node.get("employmentType")),
-                  salary_min=low, salary_max=high, salary_unit=unit, url=node.get("url") or url,
-                  posted_at=_text(node.get("datePosted")), expires_at=_text(node.get("validThrough")),
-                  external_id=_text(ident), raw={"page": url})
+                  salary_min=low, salary_max=high, salary_unit=unit, url=own_url, apply_url=own_url or url,
+                  apply_channel="form", posted_at=_text(node.get("datePosted")),
+                  expires_at=_text(node.get("validThrough")),
+                  external_id=_identifier(node.get("identifier"), url), raw={"page": url})
 
 
 def extract_jobpostings(html: str, url: str) -> list[RawJob]:
@@ -155,9 +166,12 @@ def _sitemap_locs(url: str, client: httpx.Client, depth: int = 0) -> list[str]:
 
 
 def listing_urls(base_url: str, client: httpx.Client) -> list[str]:
+    """URL di annunci dalla sitemap, limitati al percorso della pagina configurata (se non è la home)."""
     parts = urlsplit(base_url)
+    prefix = parts.path.rstrip("/")
     locs = _sitemap_locs(f"{parts.scheme}://{parts.netloc}/sitemap.xml", client)
-    return [u for u in locs if JOB_URL.search(urlsplit(u).path)][:MAX_LISTING_URLS]
+    return [u for u in locs if JOB_URL.search(urlsplit(u).path)
+            and (not prefix or urlsplit(u).path.startswith(prefix))][:MAX_LISTING_URLS]
 
 
 class JsonLdAdapter:
@@ -169,7 +183,8 @@ class JsonLdAdapter:
             raise ValueError("Indica l'indirizzo della pagina degli annunci")
         robots: dict[str, urllib.robotparser.RobotFileParser] = {}
         jobs: list[RawJob] = []
-        for page in listing_urls(url, client) or [url]:
+        pages = list(dict.fromkeys([url, *listing_urls(url, client)]))  # la pagina configurata sempre per prima
+        for page in pages:
             limiter.wait(page)
             try:
                 jobs.extend(extract_jobpostings(fetch_page(page, client, robots), page))
@@ -178,4 +193,7 @@ class JsonLdAdapter:
                     raise
             except httpx.HTTPError:
                 continue  # una pagina rotta non ferma le altre
+        if not jobs and source.config.get("non_strutturata"):
+            raise ValueError("Pagina non leggibile in automatico (nessun annuncio strutturato): "
+                             "controllala tu dal link; la lettura con l'AI arriverà più avanti")
         return jobs

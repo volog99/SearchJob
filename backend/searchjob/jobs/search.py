@@ -19,6 +19,7 @@ from searchjob.jobs.models import Job, JobMatch, JobPosting, SearchRun, Source
 from searchjob.jobs.rules import hard_exclusions
 from searchjob.jobs.score import SCORE_THRESHOLD, deep_analyze, score_batch
 from searchjob.jobs.sources import SearchQuery, fetch_source, get_adapter, jsonld
+from searchjob.jobs.webpolicy import never_read
 from searchjob.profiles.models import Profile
 from searchjob.profiles.preferences import Preferences
 from searchjob.profiles.sheet import Sheet
@@ -42,6 +43,11 @@ def build_query(profile: Any) -> SearchQuery:
         roles = list(dict.fromkeys(r.strip() for r in candidates if r and r.strip()))
     zone = prefs.zone or sheet.basics.location.city or None
     return SearchQuery(roles=roles[:5], zone=zone, radius_km=prefs.radius_km if prefs.zone else None)
+
+
+def _should_check_link(url: str) -> bool:
+    """Mai richieste automatiche ai portali che le vietano (LinkedIn, Indeed…) né a indirizzi privati."""
+    return not never_read(url)
 
 
 def link_dead(url: str, client: httpx.Client | None = None) -> bool:
@@ -109,7 +115,8 @@ def _pipeline(session: Session, profile: Any, run: _Stats) -> None:
             new, merged = upsert_jobs(session, profile, raws, source_id=source.id)
             run.merged += merged
             for job in new:
-                if source.kind in LINK_CHECK_KINDS and job.url and link_dead(job.url):
+                if (source.kind in LINK_CHECK_KINDS and job.url and _should_check_link(job.url)
+                        and link_dead(job.url, client)):
                     job.active = False
                     session.add(job)
             new_jobs += new
@@ -175,8 +182,17 @@ def run_search(session: Session, profile: Any) -> SearchRun:
 
 
 def last_run(session: Session, profile_id: uuid.UUID) -> SearchRun | None:
-    return session.exec(select(SearchRun).where(SearchRun.profile_id == profile_id)
-                        .order_by(col(SearchRun.started_at).desc())).first()
+    """Ultima ricerca; una rimasta «in_corso» oltre il blocco (riavvio a metà) viene chiusa come interrotta."""
+    run = session.exec(select(SearchRun).where(SearchRun.profile_id == profile_id)
+                       .order_by(col(SearchRun.started_at).desc())).first()
+    stale = datetime.now(UTC) - timedelta(minutes=LOCK_MINUTES)
+    if run and run.status == "in_corso" and _aware(run.started_at) < stale:
+        run.status, run.finished_at = "errore", datetime.now(UTC)
+        run.errors = [*run.errors, "Ricerca interrotta (SearchJob è stato chiuso o riavviato)"]
+        session.add(run)
+        session.commit()
+        session.refresh(run)
+    return run
 
 
 def _pending_task(session: Session, kind: str, profile_id: uuid.UUID) -> tasks.Task | None:

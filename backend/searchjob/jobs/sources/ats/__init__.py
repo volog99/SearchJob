@@ -57,7 +57,10 @@ class AtsAdapter:
             vendor, tenant = detected
         try:
             jobs = VENDORS[vendor](tenant, query, client)
-        except (httpx.HTTPError, ValueError, KeyError) as exc:
+        except (httpx.HTTPError, ValueError, KeyError, PermissionError) as exc:
             raise RuntimeError(f"{vendor}: lettura non riuscita ({type(exc).__name__})") from None
         roles = expand_roles(query.roles)
+        company = source.name or tenant.split(".")[0].split("/")[0].split(":")[-1]
+        for job in jobs:
+            job.company = job.company or company  # sito di selezione dell'azienda: l'azienda è nota
         return [j for j in jobs if matches_roles(j.title, roles)]
