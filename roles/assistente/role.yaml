@@ -14,8 +14,11 @@ output_schema:
       type: [object, "null"]
       required: [tipo, etichetta]
       properties:
-        tipo: {type: string, enum: [candidati, segnalazione, vai]}
+        tipo: {type: string, enum: [candidati, segnalazione, vai, azione_connettore]}
         etichetta: {type: string, maxLength: 80}
         job_id: {type: string}
         testo: {type: string, maxLength: 2000}
         link: {type: string, maxLength: 200}
+        connector_id: {type: string}
+        tool: {type: string, maxLength: 120}
+        args: {type: object}
