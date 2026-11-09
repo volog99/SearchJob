@@ -36,7 +36,7 @@
       <span class="cert-org">{{ c.org }}</span><span class="cert-year">{{ c.year }}</span></div>{% endfor %}</div>{% endif %}
   {% if languages %}<div class="section"><div class="section-title">{{ t.languages }}</div>
     <div class="skills-grid">{% for l in languages %}<div class="skill-item">{{ l }}</div>{% endfor %}</div></div>{% endif %}
-  {% if lang == "it" %}<div class="cv-consent">{{ t.consent }}</div>{% endif %}
+  {% if privacy %}<div class="cv-consent">{{ privacy }}</div>{% endif %}
 </div>
 </body>
 </html>

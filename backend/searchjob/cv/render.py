@@ -2,8 +2,11 @@
 
 import hashlib
 import io
+import re
 import uuid
+from dataclasses import asdict
 from datetime import date
+from html import unescape
 from pathlib import Path
 from typing import Any, Literal
 
@@ -14,6 +17,8 @@ from sqlmodel import Session, func, select
 from searchjob.core.files import save_file
 from searchjob.cv.docx import render_docx as _render_docx
 from searchjob.cv.models import GeneratedCV
+from searchjob.cv.privacy_clause import clause_text
+from searchjob.cv.quality import quality
 from searchjob.documents.models import Document
 from searchjob.documents.naming import archive_name
 from searchjob.profiles.contacts import Contacts, effective_contacts
@@ -27,13 +32,11 @@ TITLES = {
     "it": {"summary": "Profilo", "competencies": "Competenze", "experience": "Esperienza professionale",
            "education": "Istruzione e formazione", "certifications": "Patenti, attestati e certificazioni",
            "languages": "Lingue", "personal_skills": "Competenze personali", "phone": "Telefono",
-           "address": "Residenza", "now": "oggi",
-           "consent": "Autorizzo il trattamento dei miei dati personali ai sensi del Regolamento UE 2016/679 (GDPR) "
-                      "e del D.Lgs. 196/2003."},
+           "address": "Residenza", "now": "oggi"},
     "en": {"summary": "Profile", "competencies": "Skills", "experience": "Work experience",
            "education": "Education and training", "certifications": "Licences and certifications",
            "languages": "Languages", "personal_skills": "Personal skills", "phone": "Phone",
-           "address": "Location", "now": "present", "consent": ""},
+           "address": "Location", "now": "present"},
 }
 
 
@@ -49,7 +52,7 @@ def _period(start: str | None, end: str | None, now: str) -> str:
     return f"{a} – {b}" if a else (b if end else "")
 
 
-def build_context(sheet: Sheet, contacts: Contacts, lang: str = "it") -> dict[str, Any]:
+def build_context(sheet: Sheet, contacts: Contacts, lang: str = "it", privacy: bool = False) -> dict[str, Any]:
     t = TITLES[lang]
     certs = [{"title": f"Patente {', '.join(p.categorie)}{' + CQC' if p.cqc else ''}", "org": "",
               "year": _fmt(p.scadenza) and f"scad. {_fmt(p.scadenza)}"} for p in sheet.patenti if p.categorie]
@@ -57,6 +60,7 @@ def build_context(sheet: Sheet, contacts: Contacts, lang: str = "it") -> dict[st
     certs += [{"title": c.name, "org": c.issuer or "", "year": _fmt(c.date)} for c in sheet.certificates if c.name]
     return {
         "lang": lang, "t": t, "basics": sheet.basics, "contacts": contacts,
+        "privacy": clause_text(lang) if privacy else None,
         "work": [{**w.model_dump(), "period": _period(w.startDate, w.endDate, t["now"])} for w in sheet.work],
         "education": [{**e.model_dump(), "period": _period(e.startDate, e.endDate, t["now"]) if e.startDate
                        else _fmt(e.endDate)} for e in sheet.education],
@@ -67,8 +71,8 @@ def build_context(sheet: Sheet, contacts: Contacts, lang: str = "it") -> dict[st
     }
 
 
-def render_html(sheet: Sheet, contacts: Contacts, style: Style, lang: str = "it") -> str:
-    return _ENV.get_template(f"{style}.html.j2").render(**build_context(sheet, contacts, lang))
+def render_html(sheet: Sheet, contacts: Contacts, style: Style, lang: str = "it", privacy: bool = False) -> str:
+    return _ENV.get_template(f"{style}.html.j2").render(**build_context(sheet, contacts, lang, privacy))
 
 
 def render_letter_html(sheet: Sheet, contacts: Contacts, paragraphs: list[str], company: str | None,
@@ -99,8 +103,8 @@ def pdf_has_text(pdf: bytes, min_chars: int = 40) -> bool:
     return len(text.strip()) >= min_chars
 
 
-def render_docx(sheet: Sheet, contacts: Contacts, style: Style, lang: str = "it") -> bytes:
-    return _render_docx(build_context(sheet, contacts, lang), style)
+def render_docx(sheet: Sheet, contacts: Contacts, style: Style, lang: str = "it", privacy: bool = False) -> bytes:
+    return _render_docx(build_context(sheet, contacts, lang, privacy), style)
 
 
 def _store(session: Session, profile_id: uuid.UUID, data: bytes, name: str, mime: str) -> Document:
@@ -115,20 +119,26 @@ def _store(session: Session, profile_id: uuid.UUID, data: bytes, name: str, mime
 
 
 def generate_cv(session: Session, profile: Any, style: Style, lang: str = "it", *,
-                sheet: Sheet | None = None, job_id: uuid.UUID | None = None) -> GeneratedCV:
+                sheet: Sheet | None = None, job_id: uuid.UUID | None = None,
+                report: dict[str, Any] | None = None, privacy: bool = False) -> GeneratedCV:
     sheet = sheet or Sheet.model_validate(profile.sheet or {})
     contacts = effective_contacts(profile)
     version = 1 + (session.exec(select(func.max(GeneratedCV.version)).where(
         GeneratedCV.profile_id == profile.id, GeneratedCV.style == style)).one() or 0)
     surname = split_name(sheet.basics.name)[1]
     detail = f"v{version}" + ("-adattato" if job_id else "")
-    pdf = html_to_pdf(render_html(sheet, contacts, style, lang))
-    docx = render_docx(sheet, contacts, style, lang)
+    html = render_html(sheet, contacts, style, lang, privacy)
+    pdf = html_to_pdf(html)
+    checked = quality(sheet, unescape(re.sub(r"<[^>]+>", " ", html)))  # testo finale, con i contatti veri
+    report = {**(report or {}), "qualita": {"score": checked.score,
+                                            "suggestions": [asdict(x) for x in checked.suggestions]}}
+    docx = render_docx(sheet, contacts, style, lang, privacy)
     pdf_doc = _store(session, profile.id, pdf, archive_name("cv_generati", style.capitalize(), surname, detail, None, "pdf"),
                      "application/pdf")
     docx_doc = _store(session, profile.id, docx, archive_name("cv_generati", style.capitalize(), surname, detail, None, "docx"),
                       "application/vnd.openxmlformats-officedocument.wordprocessingml.document")
     record = GeneratedCV(profile_id=profile.id, style=style, lang=lang, version=version, job_id=job_id,
+                         report=report,
                          pdf_document_id=pdf_doc.id, docx_document_id=docx_doc.id)
     session.add(record)
     session.commit()

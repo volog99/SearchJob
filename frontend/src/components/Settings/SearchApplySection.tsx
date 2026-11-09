@@ -32,6 +32,17 @@ const NUMBERS = [
   ["requirement_cap", "Punteggio massimo con un requisito mancante", ""],
   ["minimi_malus", "Malus sotto i minimi contrattuali", ""],
   ["protected_bonus", "Bonus annunci L. 68/99 compatibili", ""],
+  ["keyword_cap", "Parole chiave dell'annuncio aggiunte al CV (massimo)", "CV"],
+  [
+    "style_max_rewritten",
+    "Avviso di stile oltre questa % di frasi riscritte",
+    "",
+  ],
+  [
+    "style_max_length_delta",
+    "Avviso di stile oltre questa % di frasi più lunghe o corte",
+    "",
+  ],
 ] as const
 const PORTALS = ["linkedin", "infojobs", "indeed"] as const
 
@@ -46,6 +57,7 @@ export default function SearchApplySection() {
   const [form, setForm] = useState<Record<string, string>>({})
   const [portals, setPortals] = useState<Record<string, boolean>>({})
   const [flags, setFlags] = useState({ notify: true, email: false })
+  const [clause, setClause] = useState("automatica")
   const loaded = useRef(false)
   useEffect(() => {
     const d = current.data
@@ -61,6 +73,7 @@ export default function SearchApplySection() {
       notify: d.notify_above_threshold ?? true,
       email: d.weekly_summary_email ?? false,
     })
+    setClause(d.privacy_clause ?? "automatica")
   }, [current.data])
   const save = useMutation({
     mutationFn: () => {
@@ -70,6 +83,7 @@ export default function SearchApplySection() {
       body.portals = portals
       body.notify_above_threshold = flags.notify
       body.weekly_summary_email = flags.email
+      body.privacy_clause = clause
       return AppSettingsService.putAppSettings({ body: body as AppSettingsIn })
     },
     onSuccess: () => showSuccessToast("Impostazioni salvate"),
@@ -125,6 +139,21 @@ export default function SearchApplySection() {
               onChange={(e) => setFlags({ ...flags, email: e.target.checked })}
             />
             Riepilogo settimanale anche via email
+          </label>
+          <label className="flex flex-col gap-1 text-sm sm:col-span-2">
+            Clausola privacy nel CV
+            <select
+              className="w-72 rounded-md border px-2 py-1"
+              value={clause}
+              disabled={!admin}
+              onChange={(e) => setClause(e.target.value)}
+            >
+              <option value="automatica">
+                Automatica (solo se l'annuncio la chiede)
+              </option>
+              <option value="sempre">Sempre</option>
+              <option value="mai">Mai</option>
+            </select>
           </label>
           <fieldset className="text-sm sm:col-span-2">
             <legend className="font-medium">

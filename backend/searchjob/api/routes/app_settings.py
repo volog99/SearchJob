@@ -1,4 +1,4 @@
-from typing import Annotated
+from typing import Annotated, Literal
 
 from fastapi import APIRouter
 from pydantic import BaseModel, Field, field_validator
@@ -28,6 +28,10 @@ class AppSettingsIn(BaseModel):
     requirement_cap: Annotated[int, Field(ge=0, le=100)] | None = None
     minimi_malus: Annotated[int, Field(ge=0, le=50)] | None = None
     protected_bonus: Annotated[int, Field(ge=0, le=30)] | None = None
+    keyword_cap: Annotated[int, Field(ge=0, le=15)] | None = None
+    style_max_rewritten: Annotated[int, Field(ge=10, le=100)] | None = None
+    style_max_length_delta: Annotated[int, Field(ge=10, le=200)] | None = None
+    privacy_clause: Literal["automatica", "sempre", "mai"] | None = None
 
     @field_validator("portals")
     @classmethod

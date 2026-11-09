@@ -20,8 +20,10 @@ from searchjob.core import audit
 from searchjob.core.files import read_file
 from searchjob.core.vault import VaultLocked, vault
 from searchjob.cv.fidelity import FidelityError
+from searchjob.cv.privacy_clause import needs_clause
 from searchjob.cv.render import generate_cv
-from searchjob.cv.tailor import tailor_sheet
+from searchjob.cv.tailor import tailor_cv
+from searchjob.cv.translate import is_english, translate_sheet
 from searchjob.documents.models import Document
 from searchjob.jobs.models import Job, JobMatch, JobPosting
 from searchjob.notifications.service import notify
@@ -170,9 +172,13 @@ def _run(session: Session, profile: Any, app: Application, job: Job, user_email:
         return _stop(session, app, "L'annuncio non è più raggiungibile: verifica che sia ancora attivo")
     try:
         password = vault.get_secret(f"smtp:{account.address}")
-        tailored = tailor_sheet(session, profile, posting.description or job.raw_text or "")
+        ad_text = posting.description or job.raw_text or ""
+        tailored = tailor_cv(session, profile, ad_text)
+        lang = "en" if is_english(ad_text) else "it"  # annuncio in inglese → CV in inglese, verificato
+        cv_sheet = translate_sheet(session, profile, tailored.sheet) if lang == "en" else tailored.sheet
         letter = write_letter(session, profile, posting)
-        cv = generate_cv(session, profile, "moderno", sheet=tailored, job_id=job_id)
+        cv = generate_cv(session, profile, "moderno", lang, sheet=cv_sheet, job_id=job_id,
+                         report=tailored.report, privacy=needs_clause(ad_text, get_settings(session).privacy_clause))
         cv_doc = session.get(Document, cv.pdf_document_id)
         assert cv_doc is not None
         attachments = [Attachment(cv_doc.archive_name or "CV.pdf", read_file(cv_doc.storage_path))]
@@ -189,7 +195,7 @@ def _run(session: Session, profile: Any, app: Application, job: Job, user_email:
         return _stop(session, app, f"AI non disponibile: {exc}")
     if not password:
         return _stop(session, app, "Manca la password dell'account email: inseriscila in Impostazioni")
-    name = (tailored.basics.name or "").strip()
+    name = (tailored.sheet.basics.name or "").strip()
     signature = "\n".join(x for x in (name, contacts.phone, contacts.email) if x)
     body = "\n\n".join(letter) + (f"\n\n{signature}" if signature else "")
     subject = f"Candidatura: {posting.title or 'posizione aperta'}" + (f" — {name}" if name else "")

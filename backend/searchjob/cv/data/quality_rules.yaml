@@ -1,0 +1,45 @@
+# Controlli di qualità del CV senza AI (spec CV e colloqui §3). Cliché in parte adattati da
+# career-ops/modes/_writing.md (BANNED_PHRASES), tradotti e integrati con quelli italiani.
+cliche:
+  - dinamico
+  - dinamica
+  - proattivo
+  - proattiva
+  - team player
+  - orientato al risultato
+  - orientata al risultato
+  - orientato agli obiettivi
+  - comprovata esperienza
+  - appassionato di
+  - appassionata di
+  - sinergie
+  - all'avanguardia
+  - innovativo
+  - innovativa
+  - problem solving
+  - multitasking
+  - ottime capacità relazionali
+  - spiccate doti
+  - best practice
+  - a 360 gradi
+  - mettersi in gioco
+deboli:  # frase debole → verbo d'azione suggerito
+  "mi occupavo di": "Gestivo, Curavo, Organizzavo"
+  "mi sono occupato di": "Ho gestito, Ho curato"
+  "mi sono occupata di": "Ho gestito, Ho curato"
+  "responsabile di": "Ho guidato, Ho coordinato"
+  "ho avuto modo di": "Ho svolto, Ho realizzato"
+  "addetto a": "Ho svolto, Ho eseguito"
+  "addetta a": "Ho svolto, Ho eseguito"
+  "aiutavo a": "Ho contribuito a, Ho supportato"
+max_punto: 220  # caratteri di un punto elenco
+buco_mesi: 6
+penalita:  # punti tolti, con un massimo per tipo
+  senza_numeri: {per: 3, max: 15}
+  cliche: {per: 4, max: 20}
+  debole: {per: 3, max: 15}
+  lungo: {per: 3, max: 12}
+  date: {per: 10, max: 20}
+  buco: {per: 0, max: 0}  # solo informativo
+  contatti: {per: 15, max: 30}
+  vuoto: {per: 40, max: 40}

@@ -45,7 +45,9 @@ def test_missing_contacts_omits_header_lines(style: str) -> None:
 def test_html_contains_periods_and_italian_titles() -> None:
     html = render_html(SHEET, Contacts(), "moderno")
     assert "03/2022 – oggi" in html and "05/2019 – 08/2021" in html and "Esperienza" in html
-    assert "Patente B, C + CQC" in html and "Regolamento UE 2016/679" in html
+    assert "Patente B, C + CQC" in html and "Regolamento UE 2016/679" not in html  # clausola solo se richiesta
+    with_clause = render_html(SHEET, Contacts(), "moderno", "it", privacy=True)
+    assert "Regolamento UE 2016/679" in with_clause and "D.Lgs. 101/2018" in with_clause
 
 
 def test_pdf_has_extractable_text() -> None:
@@ -71,3 +73,5 @@ def test_version_increments(db: Session, tmp_path, monkeypatch) -> None:  # type
     second = generate_cv(db, p, "moderno")
     assert (first.version, second.version) == (1, 2)
     assert second.pdf_document_id and second.docx_document_id
+    report = second.report["qualita"]  # controllo di qualità senza AI salvato con il CV
+    assert 0 <= report["score"] <= 100 and isinstance(report["suggestions"], list)

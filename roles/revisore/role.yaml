@@ -12,5 +12,5 @@ output_schema:
         type: object
         required: [kind, message]
         properties:
-          kind: {type: string, enum: [mancante_nel_cv, forma]}
+          kind: {type: string, enum: [mancante_nel_cv, forma, traduzione_diversa]}
           message: {type: string}

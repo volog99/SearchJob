@@ -4,10 +4,12 @@ import { useState } from "react"
 
 import { CvService, ProfilesService } from "@/client"
 import Archive from "@/components/Profile/Archive"
+import CvQuality, { type Quality } from "@/components/Profile/CvQuality"
 import DropZone from "@/components/Profile/DropZone"
 import Gaps from "@/components/Profile/Gaps"
 import ProfileSheet from "@/components/Profile/ProfileSheet"
 import Proposals from "@/components/Profile/Proposals"
+import Stories from "@/components/Profile/Stories"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import useActiveProfile, { setActiveProfile } from "@/hooks/useActiveProfile"
@@ -57,23 +59,39 @@ function NewProfile() {
 function GenerateCv({ profileId }: { profileId: string }) {
   const queryClient = useQueryClient()
   const make = useMutation({
-    mutationFn: (style: "moderno" | "europass") =>
-      CvService.createCv({ path: { profile_id: profileId }, body: { style } }),
+    mutationFn: ({
+      style,
+      lang = "it",
+    }: {
+      style: "moderno" | "europass"
+      lang?: "it" | "en"
+    }) =>
+      CvService.createCv({
+        path: { profile_id: profileId },
+        body: { style, lang },
+      }),
     onSettled: () =>
       queryClient.invalidateQueries({ queryKey: ["profile", profileId] }),
   })
+  const report = (make.data?.data.report ?? {}) as { qualita?: Quality }
   return (
-    <div className="flex gap-2">
-      <Button onClick={() => make.mutate("moderno")} disabled={make.isPending}>
-        Genera CV
-      </Button>
-      <Button
-        variant="outline"
-        onClick={() => make.mutate("europass")}
-        disabled={make.isPending}
-      >
-        Europass
-      </Button>
+    <div className="flex flex-col gap-2">
+      <div className="flex gap-2">
+        <Button
+          onClick={() => make.mutate({ style: "moderno" })}
+          disabled={make.isPending}
+        >
+          Genera CV
+        </Button>
+        <Button
+          variant="outline"
+          onClick={() => make.mutate({ style: "europass" })}
+          disabled={make.isPending}
+        >
+          Europass
+        </Button>
+      </div>
+      <CvQuality quality={report.qualita} />
     </div>
   )
 }
@@ -97,6 +115,7 @@ function Profilo() {
       <DropZone profileId={id} />
       <Proposals profileId={id} />
       <Gaps profileId={id} />
+      <Stories profileId={id} />
       <div className="grid gap-6 lg:grid-cols-5">
         <div className="lg:col-span-3">
           <ProfileSheet profile={active} />

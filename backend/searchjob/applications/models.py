@@ -59,3 +59,15 @@ class InterviewPrep(SQLModel, table=True):
     application_id: uuid.UUID = Field(foreign_key="application.id", primary_key=True, ondelete="CASCADE")
     data: dict[str, Any] = Field(default_factory=dict, sa_column=Column(JSON))
     created_at: datetime = Field(default_factory=_now)
+
+
+class InterviewDebrief(SQLModel, table=True):
+    """Scheda di riflessione dopo un colloquio (spec CV e colloqui §6)."""
+    __tablename__ = "interview_debrief"
+    id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
+    application_id: uuid.UUID = Field(foreign_key="application.id", index=True, ondelete="CASCADE")
+    domande: list[str] = Field(default_factory=list, sa_column=Column(JSON))
+    bene: str = ""
+    migliorare: str = ""
+    storie_usate: list[str] = Field(default_factory=list, sa_column=Column(JSON))
+    created_at: datetime = Field(default_factory=lambda: datetime.now(UTC))

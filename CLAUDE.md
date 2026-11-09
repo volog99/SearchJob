@@ -15,6 +15,9 @@ task di sviluppo, ma solo nelle sezioni che servono.
    `main` deve restare sempre funzionante e pulito.
 7. Se la task ha richiesto una procedura ripetibile, aggiorna o crea una skill in `.claude/skills/`.
 
+## Lingua
+- Tutto ciò che l'utente vede è in italiano: messaggi, descrizioni dei comandi, titoli di PR e commit.
+
 ## Risparmio token
 - Cerca con Grep o Glob prima di leggere, e leggi solo le righe che servono (offset/limit).
 - Non rileggere file appena scritti o modificati.

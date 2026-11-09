@@ -213,6 +213,22 @@ export type AppSettings = {
      */
     protected_bonus?: number;
     /**
+     * Keyword Cap
+     */
+    keyword_cap?: number;
+    /**
+     * Style Max Rewritten
+     */
+    style_max_rewritten?: number;
+    /**
+     * Style Max Length Delta
+     */
+    style_max_length_delta?: number;
+    /**
+     * Privacy Clause
+     */
+    privacy_clause?: string;
+    /**
      * Moderate Rate
      */
     moderate_rate?: boolean;
@@ -304,6 +320,22 @@ export type AppSettingsIn = {
      * Protected Bonus
      */
     protected_bonus?: number | null;
+    /**
+     * Keyword Cap
+     */
+    keyword_cap?: number | null;
+    /**
+     * Style Max Rewritten
+     */
+    style_max_rewritten?: number | null;
+    /**
+     * Style Max Length Delta
+     */
+    style_max_length_delta?: number | null;
+    /**
+     * Privacy Clause
+     */
+    privacy_clause?: 'automatica' | 'sempre' | 'mai' | null;
 };
 
 /**
@@ -745,6 +777,28 @@ export type CvIn = {
 };
 
 /**
+ * DebriefIn
+ */
+export type DebriefIn = {
+    /**
+     * Domande
+     */
+    domande?: Array<string>;
+    /**
+     * Bene
+     */
+    bene?: string;
+    /**
+     * Migliorare
+     */
+    migliorare?: string;
+    /**
+     * Storie Usate
+     */
+    storie_usate?: Array<string>;
+};
+
+/**
  * DevChangeIn
  */
 export type DevChangeIn = {
@@ -1081,6 +1135,12 @@ export type GeneratedCV = {
      */
     docx_document_id?: string | null;
     /**
+     * Report
+     */
+    report?: {
+        [key: string]: unknown;
+    };
+    /**
      * Created At
      */
     created_at?: string;
@@ -1094,6 +1154,42 @@ export type HTTPValidationError = {
      * Detail
      */
     detail?: Array<ValidationError>;
+};
+
+/**
+ * InterviewDebrief
+ *
+ * Scheda di riflessione dopo un colloquio (spec CV e colloqui §6).
+ */
+export type InterviewDebrief = {
+    /**
+     * Id
+     */
+    id?: string;
+    /**
+     * Application Id
+     */
+    application_id: string;
+    /**
+     * Domande
+     */
+    domande?: Array<string>;
+    /**
+     * Bene
+     */
+    bene?: string;
+    /**
+     * Migliorare
+     */
+    migliorare?: string;
+    /**
+     * Storie Usate
+     */
+    storie_usate?: Array<string>;
+    /**
+     * Created At
+     */
+    created_at?: string;
 };
 
 /**
@@ -2282,6 +2378,98 @@ export type SourceStatusIn = {
      * Status
      */
     status: 'attiva' | 'disattiva';
+};
+
+/**
+ * Story
+ */
+export type Story = {
+    /**
+     * Id
+     */
+    id?: string;
+    /**
+     * Profile Id
+     */
+    profile_id: string;
+    /**
+     * Titolo
+     */
+    titolo?: string;
+    /**
+     * Situazione
+     */
+    situazione?: string;
+    /**
+     * Compito
+     */
+    compito?: string;
+    /**
+     * Azione
+     */
+    azione?: string;
+    /**
+     * Risultato
+     */
+    risultato?: string;
+    /**
+     * Riflessione
+     */
+    riflessione?: string;
+    /**
+     * Competenze
+     */
+    competenze?: Array<string>;
+    /**
+     * Esperienza
+     */
+    esperienza?: number | null;
+    /**
+     * Confermata
+     */
+    confermata?: boolean;
+    /**
+     * Created At
+     */
+    created_at?: string;
+};
+
+/**
+ * StoryIn
+ */
+export type StoryIn = {
+    /**
+     * Titolo
+     */
+    titolo?: string;
+    /**
+     * Situazione
+     */
+    situazione?: string;
+    /**
+     * Compito
+     */
+    compito?: string;
+    /**
+     * Azione
+     */
+    azione?: string;
+    /**
+     * Risultato
+     */
+    risultato?: string;
+    /**
+     * Riflessione
+     */
+    riflessione?: string;
+    /**
+     * Competenze
+     */
+    competenze?: Array<string>;
+    /**
+     * Confermata
+     */
+    confermata?: boolean;
 };
 
 /**
@@ -6290,6 +6478,222 @@ export type sourcesConfirmFallbackResponses = {
 };
 
 export type sourcesConfirmFallbackResponse = sourcesConfirmFallbackResponses[keyof sourcesConfirmFallbackResponses];
+
+export type storiesListStoriesData = {
+    body?: never;
+    path: {
+        /**
+         * Profile Id
+         */
+        profile_id: string;
+    };
+    query?: never;
+    url: '/api/v1/profiles/{profile_id}/stories';
+};
+
+export type storiesListStoriesErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type storiesListStoriesError = storiesListStoriesErrors[keyof storiesListStoriesErrors];
+
+export type storiesListStoriesResponses = {
+    /**
+     * Response Stories-List Stories
+     *
+     * Successful Response
+     */
+    200: Array<Story>;
+};
+
+export type storiesListStoriesResponse = storiesListStoriesResponses[keyof storiesListStoriesResponses];
+
+export type storiesCreateStoryData = {
+    body: StoryIn;
+    path: {
+        /**
+         * Profile Id
+         */
+        profile_id: string;
+    };
+    query?: never;
+    url: '/api/v1/profiles/{profile_id}/stories';
+};
+
+export type storiesCreateStoryErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type storiesCreateStoryError = storiesCreateStoryErrors[keyof storiesCreateStoryErrors];
+
+export type storiesCreateStoryResponses = {
+    /**
+     * Successful Response
+     */
+    200: Story;
+};
+
+export type storiesCreateStoryResponse = storiesCreateStoryResponses[keyof storiesCreateStoryResponses];
+
+export type storiesProposeData = {
+    body?: never;
+    path: {
+        /**
+         * Profile Id
+         */
+        profile_id: string;
+    };
+    query?: never;
+    url: '/api/v1/profiles/{profile_id}/stories/propose';
+};
+
+export type storiesProposeErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type storiesProposeError = storiesProposeErrors[keyof storiesProposeErrors];
+
+export type storiesProposeResponses = {
+    /**
+     * Response Stories-Propose
+     *
+     * Successful Response
+     */
+    200: Array<Story>;
+};
+
+export type storiesProposeResponse = storiesProposeResponses[keyof storiesProposeResponses];
+
+export type storiesDeleteStoryData = {
+    body?: never;
+    path: {
+        /**
+         * Story Id
+         */
+        story_id: string;
+    };
+    query?: never;
+    url: '/api/v1/stories/{story_id}';
+};
+
+export type storiesDeleteStoryErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type storiesDeleteStoryError = storiesDeleteStoryErrors[keyof storiesDeleteStoryErrors];
+
+export type storiesDeleteStoryResponses = {
+    /**
+     * Successful Response
+     */
+    200: Message;
+};
+
+export type storiesDeleteStoryResponse = storiesDeleteStoryResponses[keyof storiesDeleteStoryResponses];
+
+export type storiesUpdateStoryData = {
+    body: StoryIn;
+    path: {
+        /**
+         * Story Id
+         */
+        story_id: string;
+    };
+    query?: never;
+    url: '/api/v1/stories/{story_id}';
+};
+
+export type storiesUpdateStoryErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type storiesUpdateStoryError = storiesUpdateStoryErrors[keyof storiesUpdateStoryErrors];
+
+export type storiesUpdateStoryResponses = {
+    /**
+     * Successful Response
+     */
+    200: Story;
+};
+
+export type storiesUpdateStoryResponse = storiesUpdateStoryResponses[keyof storiesUpdateStoryResponses];
+
+export type storiesListDebriefsData = {
+    body?: never;
+    path: {
+        /**
+         * Application Id
+         */
+        application_id: string;
+    };
+    query?: never;
+    url: '/api/v1/applications/{application_id}/debrief';
+};
+
+export type storiesListDebriefsErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type storiesListDebriefsError = storiesListDebriefsErrors[keyof storiesListDebriefsErrors];
+
+export type storiesListDebriefsResponses = {
+    /**
+     * Response Stories-List Debriefs
+     *
+     * Successful Response
+     */
+    200: Array<InterviewDebrief>;
+};
+
+export type storiesListDebriefsResponse = storiesListDebriefsResponses[keyof storiesListDebriefsResponses];
+
+export type storiesAddDebriefData = {
+    body: DebriefIn;
+    path: {
+        /**
+         * Application Id
+         */
+        application_id: string;
+    };
+    query?: never;
+    url: '/api/v1/applications/{application_id}/debrief';
+};
+
+export type storiesAddDebriefErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type storiesAddDebriefError = storiesAddDebriefErrors[keyof storiesAddDebriefErrors];
+
+export type storiesAddDebriefResponses = {
+    /**
+     * Successful Response
+     */
+    200: InterviewDebrief;
+};
+
+export type storiesAddDebriefResponse = storiesAddDebriefResponses[keyof storiesAddDebriefResponses];
 
 export type privateCreateUserData = {
     body: PrivateUserCreate;

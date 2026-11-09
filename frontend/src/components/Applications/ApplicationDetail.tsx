@@ -7,6 +7,8 @@ import { Input } from "@/components/ui/input"
 import useCustomToast from "@/hooks/useCustomToast"
 import { saveBlob } from "@/lib/download"
 import { handleError } from "@/utils"
+import CvReport from "./CvReport"
+import Debrief from "./Debrief"
 import FollowupCard from "./FollowupCard"
 import InterviewPrep from "./InterviewPrep"
 
@@ -117,6 +119,10 @@ export default function ApplicationDetail({
       </label>
       {app.status === "inviata" && app.followup_draft && (
         <FollowupCard app={app} profileId={profileId} />
+      )}
+      <CvReport profileId={profileId} jobId={app.job_id} />
+      {["colloquio", "offerta", "rifiutata"].includes(app.status ?? "") && (
+        <Debrief appId={app.id ?? ""} profileId={profileId} />
       )}
       <div className="flex flex-wrap items-end gap-2">
         <div className="flex flex-col gap-1">

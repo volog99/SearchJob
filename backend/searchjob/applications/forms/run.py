@@ -23,8 +23,10 @@ from searchjob.core.db import engine
 from searchjob.core.files import read_file, save_file
 from searchjob.core.vault import VaultLocked
 from searchjob.cv.fidelity import FidelityError
+from searchjob.cv.privacy_clause import needs_clause
 from searchjob.cv.render import generate_cv, html_to_pdf, render_letter_html
-from searchjob.cv.tailor import tailor_sheet
+from searchjob.cv.tailor import tailor_cv
+from searchjob.cv.translate import is_english, translate_sheet
 from searchjob.documents.models import Document
 from searchjob.jobs.models import Job, JobPosting
 from searchjob.jobs.webpolicy import host, never_read, private
@@ -32,6 +34,7 @@ from searchjob.notifications.service import notify
 from searchjob.profiles.answers import add_pending_question
 from searchjob.profiles.contacts import effective_contacts
 from searchjob.profiles.models import Profile
+from searchjob.settings.service import get_settings
 
 PORTALS = {"linkedin.com": "linkedin", "indeed.com": "indeed", "indeed.it": "indeed", "infojobs.it": "infojobs"}
 PAGE_TIMEOUT_MS = 30_000
@@ -127,13 +130,17 @@ def _approved_files(session: Session, app: Application) -> dict[str, str] | None
 def prepare_files(session: Session, profile: Any, job: Job) -> dict[str, str]:
     """CV adattato e lettera in PDF in una cartella temporanea (le verifiche di fedeltà restano attive)."""
     posting = JobPosting.model_validate(job.data)
-    tailored = tailor_sheet(session, profile, posting.description or job.raw_text or "")
-    cv = generate_cv(session, profile, "moderno", sheet=tailored, job_id=job.id)
+    ad_text = posting.description or job.raw_text or ""
+    tailored = tailor_cv(session, profile, ad_text)
+    lang = "en" if is_english(ad_text) else "it"  # annuncio in inglese → CV in inglese, verificato
+    cv_sheet = translate_sheet(session, profile, tailored.sheet) if lang == "en" else tailored.sheet
+    cv = generate_cv(session, profile, "moderno", lang, sheet=cv_sheet, job_id=job.id,
+                         report=tailored.report, privacy=needs_clause(ad_text, get_settings(session).privacy_clause))
     cv_doc = session.get(Document, cv.pdf_document_id)
     assert cv_doc is not None
     letter = write_letter(session, profile, posting)  # può fallire (fedeltà, AI): prima di scrivere su disco
     content = {"cv": read_file(cv_doc.storage_path),
-               "lettera": html_to_pdf(render_letter_html(tailored, effective_contacts(profile), letter, posting.company))}
+               "lettera": html_to_pdf(render_letter_html(tailored.sheet, effective_contacts(profile), letter, posting.company))}
     folder = Path(tempfile.mkdtemp(prefix="searchjob-form-"))
     paths = {"cv": folder / (cv_doc.archive_name or "CV.pdf"), "lettera": folder / "Lettera.pdf"}
     try:
