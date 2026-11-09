@@ -4,6 +4,10 @@ Nuova funzione approvata il 2026-11-09. Riguarda le Impostazioni:
 - provider AI: `components/Settings/ProvidersSection.tsx`;
 - fonti di annunci: `components/Jobs/SourcesPanel.tsx`.
 
+**Aggiornamento:** dove vivono le chiavi (vista unica «Chiavi API»), l'elenco salvato di modelli e servizi
+(`KeyStatus.offers`), il registro dei nomi (`core/keys.py`) e le route `/keys` sono in
+`2026-11-09-selezione-rapida-impostazioni-design.md` §6, che prevale in caso di differenze.
+
 ## 1. Obiettivo
 
 Quando si inserisce una chiave API, **prima di salvarla** un pulsante «Verifica» deve dire:
