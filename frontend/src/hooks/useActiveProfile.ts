@@ -36,5 +36,10 @@ export default function useActiveProfile() {
   })
   const list = profiles.data ?? []
   const active = list.find((p) => p.id === stored) ?? list[0] ?? null
-  return { profiles: list, active, isLoading: profiles.isLoading }
+  return {
+    profiles: list,
+    active,
+    isLoading: profiles.isLoading,
+    isError: profiles.isError,
+  }
 }

@@ -3,6 +3,7 @@ import { createFileRoute } from "@tanstack/react-router"
 import { useState } from "react"
 
 import { AppSettingsService } from "@/client"
+import { NoProfile, PageLoading } from "@/components/Common/PageState"
 import FindTab from "@/components/Companies/FindTab"
 import ManualTab from "@/components/Companies/ManualTab"
 import ToSendTab from "@/components/Companies/ToSendTab"
@@ -15,13 +16,20 @@ export const Route = createFileRoute("/_layout/aziende")({
 })
 
 function Aziende() {
-  const { active } = useActiveProfile()
+  const { active, isLoading, isError } = useActiveProfile()
   const [tab, setTab] = useState("trova")
   const settings = useQuery({
     queryKey: ["app-settings"],
     queryFn: () => AppSettingsService.readAppSettings().then((r) => r.data),
   })
-  if (!active) return null
+  if (isLoading) return <PageLoading />
+  if (!active)
+    return (
+      <NoProfile
+        error={isError}
+        what="Con il profilo SearchJob trova le aziende del tuo settore vicino a casa e prepara le candidature spontanee."
+      />
+    )
   const id = active.id ?? ""
   const mode = (settings.data?.spont_mode === "C" ? "C" : "B") as "B" | "C"
   return (

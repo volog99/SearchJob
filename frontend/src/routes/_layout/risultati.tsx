@@ -3,6 +3,7 @@ import { createFileRoute } from "@tanstack/react-router"
 import { useState } from "react"
 
 import { type InsightGroupRate, InsightsService } from "@/client"
+import { NoProfile, PageLoading } from "@/components/Common/PageState"
 import Proposals from "@/components/Insights/Proposals"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import useActiveProfile from "@/hooks/useActiveProfile"
@@ -35,7 +36,7 @@ type SortKey = "n" | "any_rate" | "positive_rate" | "interview_rate"
 const pct = (v: number) => `${Math.round(v * 100)}%`
 
 function Risultati() {
-  const { active } = useActiveProfile()
+  const { active, isLoading, isError } = useActiveProfile()
   const [by, setBy] = useState("fonte")
   const [sort, setSort] = useState<SortKey>("positive_rate")
   const id = active?.id ?? ""
@@ -48,7 +49,23 @@ function Risultati() {
       }).then((r) => r.data),
     enabled: Boolean(id),
   })
-  if (!active || !data.data) return null
+  if (isLoading || data.isLoading) return <PageLoading />
+  if (!active)
+    return (
+      <NoProfile
+        error={isError}
+        what="I risultati mostrano cosa funziona nelle tue candidature: fonti, canali e tassi di risposta."
+      />
+    )
+  if (!data.data)
+    return (
+      <p
+        className="text-muted-foreground"
+        data-testid="risultati-non-disponibili"
+      >
+        I risultati non sono disponibili in questo momento: riprova tra poco.
+      </p>
+    )
   const { funnel, groups, experiments } = data.data
   const rows = [...groups].sort(
     (a, b) => (b[sort] as number) - (a[sort] as number),

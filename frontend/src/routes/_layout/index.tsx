@@ -3,6 +3,7 @@ import { createFileRoute, Link } from "@tanstack/react-router"
 import { useState } from "react"
 
 import { DashboardService } from "@/client"
+import { NoProfile, PageLoading } from "@/components/Common/PageState"
 import Funnel from "@/components/Dashboard/Funnel"
 import Occupations from "@/components/Dashboard/Occupations"
 import SystemStatus from "@/components/Dashboard/SystemStatus"
@@ -47,7 +48,7 @@ function save(value: { days: number; pertinent: boolean }) {
 }
 
 function Dashboard() {
-  const { active, isLoading } = useActiveProfile()
+  const { active, isLoading, isError } = useActiveProfile()
   const [prefs, setPrefs] = useState(load)
   const update = (patch: Partial<typeof prefs>) => {
     const next = { ...prefs, ...patch }
@@ -67,18 +68,14 @@ function Dashboard() {
       }).then((r) => r.data),
     enabled: Boolean(id),
   })
-  if (isLoading) return null
+  if (isLoading) return <PageLoading />
   if (!active)
     return (
-      <Card data-testid="dashboard-senza-profilo">
-        <CardContent className="p-6">
-          Per iniziare crea il tuo profilo: la dashboard si riempie con annunci
-          e candidature.{" "}
-          <Link to="/profilo" className="text-primary underline">
-            Crea il profilo
-          </Link>
-        </CardContent>
-      </Card>
+      <NoProfile
+        testId="dashboard-senza-profilo"
+        error={isError}
+        what="La dashboard si riempie con annunci e candidature."
+      />
     )
   const d = data.data
   return (

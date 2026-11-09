@@ -10,6 +10,7 @@ import {
   fromLabels,
   toLabels,
 } from "@/components/Common/catalogValue"
+import { NoProfile, PageLoading } from "@/components/Common/PageState"
 import ProtectedCategory from "@/components/Profile/ProtectedCategory"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
@@ -123,7 +124,7 @@ function Checks({
 }
 
 function PreferenzePage() {
-  const { active } = useActiveProfile()
+  const { active, isLoading, isError } = useActiveProfile()
   const id = active?.id ?? ""
   const queryClient = useQueryClient()
   const { showSuccessToast, showErrorToast } = useCustomToast()
@@ -150,10 +151,17 @@ function PreferenzePage() {
         queryKey: ["profile", id, "preferences"],
       }),
   })
-  if (!active) return <p>Crea prima un profilo.</p>
+  if (isLoading) return <PageLoading />
+  if (!active)
+    return (
+      <NoProfile
+        error={isError}
+        what="Con le preferenze SearchJob scarta gli annunci che non vuoi e ordina gli altri."
+      />
+    )
   if (data === undefined)
     // prima i dati, poi il modulo: ciò che si scrive non viene cancellato dal caricamento
-    return <p className="text-sm text-muted-foreground">Caricamento…</p>
+    return <PageLoading />
   return (
     <div className="mx-auto flex max-w-4xl flex-col gap-5">
       <Link to="/profilo" className="text-sm text-primary">

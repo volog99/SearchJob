@@ -91,9 +91,13 @@ export default function ChatPanel() {
     }
   }
 
-  async function act(id: string, p: Proposal) {
-    await confirm.mutateAsync(id)
-    if (p.tipo === "vai" && p.link) navigate({ to: p.link })
+  function act(id: string, p: Proposal) {
+    // l'errore lo mostra il gestore globale; si naviga solo se l'azione riesce
+    confirm.mutate(id, {
+      onSuccess: () => {
+        if (p.tipo === "vai" && p.link) navigate({ to: p.link })
+      },
+    })
   }
 
   return (

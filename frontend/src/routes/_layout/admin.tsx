@@ -63,7 +63,7 @@ function Admin() {
         <div>
           <h1 className="text-2xl font-bold tracking-tight">Utenti</h1>
           <p className="text-muted-foreground">
-            Manage user accounts and permissions
+            Gestisci gli account e i permessi degli utenti
           </p>
         </div>
         <AddUser />

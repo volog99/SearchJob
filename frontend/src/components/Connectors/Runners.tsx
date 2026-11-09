@@ -50,6 +50,7 @@ export function ToolRunner({
   const props = tool.input_schema?.properties ?? {}
   const [values, setValues] = useState<Record<string, string>>({})
   const run = useMutation({
+    meta: { errorToast: false }, // errore mostrato sotto lo strumento
     mutationFn: () =>
       ConnectorsService.callTool({
         path: { connector_id: connectorId, tool: tool.name },
@@ -165,6 +166,7 @@ export function CommandRunner({
 }) {
   const [values, setValues] = useState<Record<string, string>>({})
   const run = useMutation({
+    meta: { errorToast: false }, // errore mostrato sotto il comando
     mutationFn: () =>
       PluginsService.runPluginCommand({
         path: {

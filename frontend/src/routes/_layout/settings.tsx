@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router"
+import { PageLoading } from "@/components/Common/PageState"
 import AssistantSection from "@/components/Settings/AssistantSection"
 import ConnectorsSection from "@/components/Settings/ConnectorsSection"
 import MailSection from "@/components/Settings/MailSection"
@@ -50,9 +51,7 @@ function UserSettings() {
     ? tabsConfig.filter((t) => t.value !== "danger-zone") // l'amministratore non elimina il proprio account
     : tabsConfig.filter((t) => t.value !== "assistente") // modalità sviluppatore: solo amministratore
 
-  if (!currentUser) {
-    return null
-  }
+  if (!currentUser) return <PageLoading />
 
   return (
     <div className="flex flex-col gap-6">

@@ -21,6 +21,7 @@ function Unlock() {
   const unlock = useMutation({
     mutationFn: () => VaultService.unlock({ body: { password } }),
     onSuccess: () => queryClient.invalidateQueries(),
+    meta: { errorToast: false }, // «Password errata» sotto il campo
   })
   return (
     <Card className="mx-auto mt-10 max-w-md">

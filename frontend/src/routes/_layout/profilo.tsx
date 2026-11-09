@@ -3,6 +3,7 @@ import { createFileRoute } from "@tanstack/react-router"
 import { useState } from "react"
 
 import { CvService, ProfilesService } from "@/client"
+import { NoProfile, PageLoading } from "@/components/Common/PageState"
 import Archive from "@/components/Profile/Archive"
 import CompletenessWarning from "@/components/Profile/CompletenessWarning"
 import CvQuality, { type Quality } from "@/components/Profile/CvQuality"
@@ -99,8 +100,9 @@ function GenerateCv({ profileId }: { profileId: string }) {
 }
 
 function Profilo() {
-  const { active, isLoading } = useActiveProfile()
-  if (isLoading) return null
+  const { active, isLoading, isError } = useActiveProfile()
+  if (isLoading) return <PageLoading />
+  if (isError && !active) return <NoProfile error />
   if (!active) return <NewProfile />
   const id = active.id ?? ""
   return (

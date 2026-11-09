@@ -41,8 +41,10 @@ export default function InterviewSimulation({ appId }: { appId: string }) {
         path: { application_id: appId },
       }).then((r) => r.data),
     onSuccess: (c) => setConversation(c?.id ?? null),
+    meta: { errorToast: false }, // errore mostrato sotto il pulsante
   })
   const reply = useMutation({
+    meta: { errorToast: false }, // errore mostrato sotto la risposta
     mutationFn: (answer: string) =>
       AssistantService.answerSimulation({
         path: { conversation_id: conversation ?? "" },
