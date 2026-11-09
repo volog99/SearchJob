@@ -47,6 +47,33 @@ description: Use when starting, implementing or finishing any development task i
 - [ ] Errori: solleva un messaggio in italiano senza segreti; `fetch_source` marca la fonte "errore".
 - [ ] Test con fixture in `tests/fixtures/` e `respx` (o `httpx.MockTransport`) per le API: niente rete.
 - [ ] Credenziali solo dalla cassaforte; account e fonti sempre del proprietario del profilo.
+- [ ] Prima di scrivere il parser: scarica 1–2 pagine o file **reali** con `curl` (uscita ridotta) e
+      ricava le fixture da lì, tolti i dati personali (regola 48). Controlla robots.txt: i `Disallow`
+      con `*` vanno copiati nei dati della fonte, perché robotparser non li capisce.
+- [ ] Fonte predefinita? Aggiungi il tipo a `DEFAULT_SOURCES` e a `DEFAULT_KINDS_SQL` con una migrazione
+      scritta a mano dell'indice unico, e aggiorna i due test che elencano le fonti predefinite.
+- [ ] Letture limitate per giro (es. `MAX_DETAILS`) e id già visti in `source.config["visti"]`.
+
+## Checklist: dati sensibili e AI
+- [ ] Nessun dato di terzi (contatti, referenti) né dato sensibile (L. 68/99, sostegni al reddito) nei
+      payload: `strip_contacts`, `Preferences.for_ai()`, dati cifrati con `vault.put_secret`.
+- [ ] Un test con il provider finto che cerca il dato nel payload (`json.dumps(fake.calls)`).
+- [ ] Un ruolo con un compito nuovo: campo facoltativo nello schema di output e una skill dedicata
+      (lo schema di un ruolo è uno solo).
+
+## Checklist: nuova pagina o route
+- [ ] File in `frontend/src/routes/_layout/`, poi `bunx vite build` una volta per rigenerare
+      `routeTree.gen.ts` (regola 54), poi `bun run build`.
+- [ ] Voce nella barra laterale; per cambiare una route esistente cerca negli E2E `goto("/…")` e i
+      `getByTestId` della pagina vecchia (regola 56).
+- [ ] Modelli Pydantic delle API con nomi unici (prefisso del modulo), altrimenti il client generato
+      li confonde (regola 53).
+- [ ] E2E con le API simulate (`page.route`): niente dati nel DB di sviluppo.
+
+## Checklist: migrazione
+- [ ] `scripts/mig.sh NNNN nome`, poi `server_default` per ogni colonna NOT NULL e nome esplicito per
+      ogni vincolo; `alembic upgrade head`, `downgrade -1` e di nuovo `upgrade head`.
+- [ ] Tabella nuova: controlla che il nome non esista già (es. `proposal`).
 
 ## Checklist: nuovo provider AI
 - [ ] Adattatore in `backend/searchjob/ai/providers/` che implementa
