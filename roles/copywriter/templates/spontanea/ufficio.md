@@ -1,0 +1,1 @@
+Lettera spontanea per amministrazione e ufficio (circa 150 parole). Metti in evidenza: attività amministrative o contabili svolte, programmi usati (gestionali, Excel) se presenti nella scheda, precisione, gestione di clienti e fornitori. Cita l'attività dello studio o dell'azienda solo se il sito lo dice. Chiusura: disponibilità a un colloquio, anche per sostituzioni o part-time.

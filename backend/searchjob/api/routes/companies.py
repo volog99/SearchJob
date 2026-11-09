@@ -22,7 +22,7 @@ from searchjob.profiles.models import get_owned_profile
 router = APIRouter(tags=["companies"])
 
 
-class FindIn(BaseModel):
+class CompanyFindIn(BaseModel):
     sector: str | None = None
     comune: str | None = None
     radius_km: float | None = None
@@ -37,18 +37,18 @@ class CompanyOut(BaseModel):
     summary: str = ""
 
 
-class FindOut(BaseModel):
+class CompanyFindOut(BaseModel):
     companies: list[CompanyOut]
     warnings: list[str]
     attribution: str
 
 
-class ReputationIn(BaseModel):
+class CompanyReputationIn(BaseModel):
     company_ids: list[uuid.UUID]
     confirmed: bool = False
 
 
-class BlockIn(BaseModel):
+class CompanyBlockIn(BaseModel):
     reason: Literal["do_not_contact", "blacklist"] = "blacklist"
 
 
@@ -66,8 +66,8 @@ def _owned_company(session: Any, user: Any, company_id: uuid.UUID) -> tuple[Any,
     return get_owned_profile(session, user, company.profile_id), company
 
 
-@router.post("/profiles/{profile_id}/companies/find", response_model=FindOut)
-def find(profile_id: uuid.UUID, body: FindIn, session: SessionDep, user: CurrentUser) -> FindOut:
+@router.post("/profiles/{profile_id}/companies/find", response_model=CompanyFindOut)
+def find(profile_id: uuid.UUID, body: CompanyFindIn, session: SessionDep, user: CurrentUser) -> CompanyFindOut:
     profile = get_owned_profile(session, user, profile_id)
     manual = parse_manual(body.elenco or "", body.comune)
     try:
@@ -78,7 +78,7 @@ def find(profile_id: uuid.UUID, body: FindIn, session: SessionDep, user: Current
         result = None
     candidates = (result.candidates if result else []) + manual
     saved = save_companies(session, profile, candidates)
-    return FindOut(companies=[_out(session, profile, c) for c in saved],
+    return CompanyFindOut(companies=[_out(session, profile, c) for c in saved],
                    warnings=result.warnings if result else [],
                    attribution=result.attribution if result else "")
 
@@ -91,7 +91,7 @@ def list_companies(profile_id: uuid.UUID, session: SessionDep, user: CurrentUser
 
 
 @router.post("/profiles/{profile_id}/companies/reputation", response_model=list[CompanyOut])
-def company_reputation(profile_id: uuid.UUID, body: ReputationIn, session: SessionDep,
+def company_reputation(profile_id: uuid.UUID, body: CompanyReputationIn, session: SessionDep,
                        user: CurrentUser) -> list[CompanyOut]:
     profile = get_owned_profile(session, user, profile_id)
     companies = [c for i in body.company_ids if (c := session.get(Company, i)) and c.profile_id == profile.id]
@@ -115,7 +115,7 @@ def find_contacts(company_id: uuid.UUID, session: SessionDep, user: CurrentUser)
 
 
 @router.post("/companies/{company_id}/block", response_model=Message)
-def block_company(company_id: uuid.UUID, body: BlockIn, session: SessionDep, user: CurrentUser) -> Message:
+def block_company(company_id: uuid.UUID, body: CompanyBlockIn, session: SessionDep, user: CurrentUser) -> Message:
     profile, company = _owned_company(session, user, company_id)
     block(session, profile, company, body.reason)
     return Message(message="Azienda bloccata: non verrà più proposta")

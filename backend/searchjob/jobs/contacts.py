@@ -25,7 +25,7 @@ _CFEMAIL = re.compile(r'data-cfemail="([0-9a-fA-F]+)"')
 _NOT_PHONE = re.compile(r"(?:p\.?\s*iva|partita\s+iva|c\.?\s*f\.?|codice\s+fiscale|\brea\b|\bcap\b|iscr)\W{0,6}[\w-]*$",
                         re.I)
 _NAME = r"[A-ZÀ-Ý][a-zà-ÿ']+(?:\s+[A-ZÀ-Ý][a-zà-ÿ']+){1,2}"
-_PERSON = re.compile(rf"\b(?i:referente|riferimento|rif\.|recruiter|responsabile\s+selezione)\s*[:\-–]\s*({_NAME})")
+_PERSON = re.compile(rf"\b(?i:referente|riferimento|rif\.|recruiter|responsabile\s+(?:selezione|hr|risorse\s+umane|del\s+personale))\s*[:\-–]\s*({_NAME})")
 _FORM = re.compile(r'<a\b[^>]*href=["\']([^"\']+)["\'][^>]*>([^<]*)', re.I)
 _FORM_WORDS = re.compile(r"candida|apply|invia\s+(?:il\s+)?cv|partecipa", re.I)
 _SITE_PAGES = re.compile(r"lavora|carrier|career|jobs?\b|contatt|contact|team|chi\s+lavora|recruit", re.I)

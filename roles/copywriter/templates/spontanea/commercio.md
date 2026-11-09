@@ -1,0 +1,1 @@
+Lettera spontanea per negozi e grande distribuzione (circa 140 parole). Metti in evidenza: esperienza di vendita, cassa, rifornimento degli scaffali, rapporto con i clienti, lavoro su turni e nei festivi se indicato. Cita i prodotti o il tipo di punto vendita solo se il sito lo dice. Chiusura: disponibilità a un colloquio e a contratti anche brevi o stagionali.

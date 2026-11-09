@@ -453,16 +453,6 @@ export type BackupIn = {
 };
 
 /**
- * BlockIn
- */
-export type BlockIn = {
-    /**
-     * Reason
-     */
-    reason?: 'do_not_contact' | 'blacklist';
-};
-
-/**
  * Body_backup-restore
  */
 export type Body_backup_restore = {
@@ -651,6 +641,16 @@ export type Company = {
 };
 
 /**
+ * CompanyBlockIn
+ */
+export type CompanyBlockIn = {
+    /**
+     * Reason
+     */
+    reason?: 'do_not_contact' | 'blacklist';
+};
+
+/**
  * CompanyContact
  *
  * Contatto pubblicato dall'azienda (stesso schema di JobContact): dato locale, mai al provider AI.
@@ -687,6 +687,46 @@ export type CompanyContact = {
 };
 
 /**
+ * CompanyFindIn
+ */
+export type CompanyFindIn = {
+    /**
+     * Sector
+     */
+    sector?: string | null;
+    /**
+     * Comune
+     */
+    comune?: string | null;
+    /**
+     * Radius Km
+     */
+    radius_km?: number | null;
+    /**
+     * Elenco
+     */
+    elenco?: string | null;
+};
+
+/**
+ * CompanyFindOut
+ */
+export type CompanyFindOut = {
+    /**
+     * Companies
+     */
+    companies: Array<CompanyOut>;
+    /**
+     * Warnings
+     */
+    warnings: Array<string>;
+    /**
+     * Attribution
+     */
+    attribution: string;
+};
+
+/**
  * CompanyOut
  */
 export type CompanyOut = {
@@ -707,6 +747,20 @@ export type CompanyOut = {
      * Summary
      */
     summary?: string;
+};
+
+/**
+ * CompanyReputationIn
+ */
+export type CompanyReputationIn = {
+    /**
+     * Company Ids
+     */
+    company_ids: Array<string>;
+    /**
+     * Confirmed
+     */
+    confirmed?: boolean;
 };
 
 /**
@@ -1166,25 +1220,17 @@ export type FeedbackOut = {
 };
 
 /**
- * FindIn
+ * FindOut
  */
-export type FindIn = {
+export type FindOut = {
     /**
-     * Sector
+     * Sites
      */
-    sector?: string | null;
+    sites: Array<SiteOut>;
     /**
-     * Comune
+     * Review Cost Estimate
      */
-    comune?: string | null;
-    /**
-     * Radius Km
-     */
-    radius_km?: number | null;
-    /**
-     * Elenco
-     */
-    elenco?: string | null;
+    review_cost_estimate: number;
 };
 
 /**
@@ -2197,20 +2243,6 @@ export type Recommendation = {
 };
 
 /**
- * ReputationIn
- */
-export type ReputationIn = {
-    /**
-     * Company Ids
-     */
-    company_ids: Array<string>;
-    /**
-     * Confirmed
-     */
-    confirmed?: boolean;
-};
-
-/**
  * ReputationOut
  */
 export type ReputationOut = {
@@ -2951,38 +2983,6 @@ export type searchjob__api__routes__applications__StatusIn = {
      * Status
      */
     status: 'inviata' | 'risposta' | 'colloquio' | 'offerta' | 'rifiutata' | 'ritirata';
-};
-
-/**
- * FindOut
- */
-export type searchjob__api__routes__companies__FindOut = {
-    /**
-     * Companies
-     */
-    companies: Array<CompanyOut>;
-    /**
-     * Warnings
-     */
-    warnings: Array<string>;
-    /**
-     * Attribution
-     */
-    attribution: string;
-};
-
-/**
- * FindOut
- */
-export type searchjob__api__routes__find_sources__FindOut = {
-    /**
-     * Sites
-     */
-    sites: Array<SiteOut>;
-    /**
-     * Review Cost Estimate
-     */
-    review_cost_estimate: number;
 };
 
 /**
@@ -6551,7 +6551,7 @@ export type sourcesFindResponses = {
     /**
      * Successful Response
      */
-    200: searchjob__api__routes__find_sources__FindOut;
+    200: FindOut;
 };
 
 export type sourcesFindResponse = sourcesFindResponses[keyof sourcesFindResponses];
@@ -6899,7 +6899,7 @@ export type storiesAddDebriefResponses = {
 export type storiesAddDebriefResponse = storiesAddDebriefResponses[keyof storiesAddDebriefResponses];
 
 export type companiesFindData = {
-    body: FindIn;
+    body: CompanyFindIn;
     path: {
         /**
          * Profile Id
@@ -6923,7 +6923,7 @@ export type companiesFindResponses = {
     /**
      * Successful Response
      */
-    200: searchjob__api__routes__companies__FindOut;
+    200: CompanyFindOut;
 };
 
 export type companiesFindResponse = companiesFindResponses[keyof companiesFindResponses];
@@ -6961,7 +6961,7 @@ export type companiesListCompaniesResponses = {
 export type companiesListCompaniesResponse = companiesListCompaniesResponses[keyof companiesListCompaniesResponses];
 
 export type companiesCompanyReputationData = {
-    body: ReputationIn;
+    body: CompanyReputationIn;
     path: {
         /**
          * Profile Id
@@ -7025,7 +7025,7 @@ export type companiesFindContactsResponses = {
 export type companiesFindContactsResponse = companiesFindContactsResponses[keyof companiesFindContactsResponses];
 
 export type companiesBlockCompanyData = {
-    body: BlockIn;
+    body: CompanyBlockIn;
     path: {
         /**
          * Company Id
