@@ -86,11 +86,12 @@ def send_followup(session: Session, app: Application, text: str | None = None) -
     if account is None:
         raise FollowupError(409, "Configura l'account email in Impostazioni")
     claimed = session.execute(update(Application).where(Application.id == app.id,
+                                                        Application.status == "inviata",  # mai dopo una risposta
                                                         Application.followup_sent_at == None)  # noqa: E711
                               .values(followup_sent_at=datetime.now(UTC)))
     session.commit()
     if claimed.rowcount != 1:  # type: ignore[attr-defined]
-        raise FollowupError(409, "Sollecito già inviato")
+        raise FollowupError(409, "Sollecito già inviato o l'azienda ha già risposto")
     title = (job.data if job else {}).get("title") or "posizione"
     try:
         mailer_mod.mailer.send(account, vault.get_secret(f"smtp:{account.address}") or "", to,

@@ -119,3 +119,16 @@ def test_form_channel_followup_manual_only(env: dict[str, Any]) -> None:
     assert r.status_code == 409 and "email" in r.json()["detail"].lower()
     assert env["mail"].sent == []
     assert db.exec(select(Application).where(Application.id == a.id)).one().followup_sent_at is None
+
+
+def test_no_followup_after_reply_even_from_open_page(env: dict[str, Any]) -> None:
+    db, client, h = env["db"], env["client"], env["h"]
+    a = env["app"](12)
+    followup.prepare_due_drafts(db)
+    a.status = "rifiutata"  # la risposta è arrivata mentre la pagina era aperta
+    db.add(a)
+    db.commit()
+    r = client.post(f"{API}/applications/{a.id}/followup/send", json={}, headers=h)
+    assert r.status_code == 409 and env["mail"].sent == []
+    db.refresh(a)
+    assert a.followup_sent_at is None
