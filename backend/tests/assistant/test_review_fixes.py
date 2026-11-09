@@ -150,3 +150,13 @@ def test_dev_task_pseudonymized_before_agent(env: dict[str, Any], monkeypatch: p
     assert dev_run.agent_text(db, owner, "Correggi il CV di Lucia Verdi") != "Correggi il CV di Lucia Verdi"
     seen.append(dev_run.agent_text(db, owner, "Correggi il CV di Lucia Verdi"))
     assert "Lucia Verdi" not in seen[0] and isinstance(DevChange, type)
+
+
+def test_same_name_connectors_both_offered(env: dict[str, Any]) -> None:
+    client, h = env["client"], env["h"]
+    other = client.post(f"{API}/connectors", json={"name": "posta!", "transport": "stdio",
+                                                   "command": [sys.executable, SERVER]}, headers=h).json()
+    client.post(f"{API}/connectors/{other['id']}/verify", headers=h)
+    _, fake = env["say"]({"risposta": "Ok.", "proposta": None})
+    catalog = json.dumps(fake.calls[0], ensure_ascii=False)
+    assert "connettore.posta.invia" in catalog and f"connettore.posta-{other['id'][:4]}.invia" in catalog

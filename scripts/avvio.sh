@@ -10,9 +10,16 @@ build_frontend() {
 }
 while true; do
   build_frontend || echo "Interfaccia non ricompilata: resta la versione precedente"
-  (cd backend && uv run alembic upgrade head) || exit 1
-  (cd backend && RESTART_ON_APPLY=true uv run fastapi run searchjob/main.py --port "${PORT:-8000}")
+  (cd backend && uv run alembic upgrade head && \
+    RESTART_ON_APPLY=true uv run fastapi run searchjob/main.py --port "${PORT:-8000}")
   code=$?
-  [ "$code" -eq 3 ] || exit "$code"
+  if [ "$code" -ne 3 ]; then
+    # la versione appena applicata non parte? si torna da soli al punto di ripristino e si riprova
+    if (cd backend && uv run python -m searchjob.assistant.devmode.rollback); then
+      echo "La personalizzazione non partiva: ripristinata la versione precedente"
+      continue
+    fi
+    exit "$code"
+  fi
   echo "SearchJob si riavvia con la personalizzazione applicata…"
 done

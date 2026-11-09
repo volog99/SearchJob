@@ -69,6 +69,12 @@ def requeue(task_id: uuid.UUID) -> Task | None:
         return task
 
 
+def running_count() -> int:
+    """Task in esecuzione in questo momento (per un riavvio che non li interrompa)."""
+    with Session(_engine()) as s:
+        return len(s.exec(select(Task.id).where(Task.status == "running")).all())
+
+
 def recover_interrupted() -> int:
     """All'avvio: i task rimasti «running» (processo fermato a metà) tornano in coda."""
     with Session(_engine()) as s:

@@ -166,10 +166,16 @@ def tools_for(session: Session, profile: Profile) -> dict[str, Tool]:
     tools = dict(TOOLS)
     connectors = session.exec(select(Connector).where(Connector.owner_id == profile.owner_id,
                                                       Connector.enabled == True,  # noqa: E712
-                                                      Connector.status == "ok")).all()
+                                                      Connector.status == "ok")
+                              .order_by(col(Connector.created_at))).all()
+    used: set[str] = set()
     for conn in connectors:
+        slug = _slug(conn.name)
+        if slug in used:  # nomi uguali dopo la normalizzazione: gli strumenti non si sovrascrivono
+            slug = f"{slug}-{conn.id.hex[:4]}"
+        used.add(slug)
         for t in conn.tools or []:
-            name = f"connettore.{_slug(conn.name)}.{t['name']}"
+            name = f"connettore.{slug}.{t['name']}"
             if t.get("read_only") and t["name"] in (conn.trusted_tools or []):
                 tools[name] = Tool(name, f"{conn.name}: {t.get('description', '')}"[:300], f"Consulto {conn.name}…",
                                    _connector_tool(conn.id, t["name"]), _args_doc(t.get("input_schema") or {}))

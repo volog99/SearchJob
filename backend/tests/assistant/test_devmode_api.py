@@ -7,7 +7,7 @@ from typing import Any
 import pytest
 from sqlmodel import Session
 
-from searchjob.assistant.devmode import available, run
+from searchjob.assistant.devmode import available, rollback, run
 from searchjob.core.config import settings
 from searchjob.settings.service import update_settings
 from tests.assistant.test_devmode_run import FakeDevAgent
@@ -29,9 +29,10 @@ def env(client: Any, superuser_token_headers: dict[str, str], db: Session, tmp_p
     subprocess.run([*git, "add", "-A"], check=True)
     subprocess.run([*git, "commit", "-qm", "inizio"], check=True)
     monkeypatch.setattr(available, "REPO", r)
+    monkeypatch.setattr(rollback, "data_dir", lambda: tmp_path / "data")  # mai il data/ vero
     monkeypatch.setattr(run, "agent_factory", lambda session: FakeDevAgent())
     update_settings(db, {"dev_mode": True})
-    yield {"client": client, "h": superuser_token_headers, "repo": r, "db": db}
+    yield {"client": client, "h": superuser_token_headers, "repo": r, "db": db, "data": tmp_path / "data"}
     update_settings(db, {"dev_mode": None})
 
 
@@ -51,6 +52,7 @@ def test_full_flow_apply_and_undo(env: dict[str, Any]) -> None:
     applied = client.post(f"{API}/dev-changes/{cid}/apply", headers=h)
     assert applied.status_code == 200 and applied.json()["status"] == "applicata"
     assert (repo / "app.txt").read_text() == "versione 2\n"
+    assert (env["data"] / rollback.PENDING).exists()  # se la nuova versione non partisse, avvio.sh tornerebbe qui
     assert client.post(f"{API}/dev-changes/{cid}/apply", headers=h).status_code == 409
     undone = client.post(f"{API}/dev-changes/{cid}/undo", headers=h)
     assert undone.status_code == 200 and undone.json()["status"] == "annullata"
@@ -84,16 +86,38 @@ def test_apply_schedules_restart_only_with_launcher(env: dict[str, Any], monkeyp
 
     timers: list[tuple] = []
 
-    class FakeTimer:
-        def __init__(self, delay: float, fn: Any, args: tuple) -> None:
-            timers.append((fn, args))
+    class FakeThread:
+        def __init__(self, target: Any, daemon: bool) -> None:
+            timers.append((target, (3,)))
 
         def start(self) -> None:
             pass
-    monkeypatch.setattr(routes.threading, "Timer", FakeTimer)
+    from types import SimpleNamespace
+    monkeypatch.setattr(routes, "threading", SimpleNamespace(Thread=FakeThread))  # solo il riavvio, non i thread delle modifiche
     first = _create(env)
     env["client"].post(f"{API}/dev-changes/{first}/apply", headers=env["h"])
     assert timers == []  # senza scripts/avvio.sh non si esce
     monkeypatch.setattr(settings, "RESTART_ON_APPLY", True)
     env["client"].post(f"{API}/dev-changes/{first}/undo", headers=env["h"])
     assert timers and timers[0][1] == (3,)
+
+
+def test_restart_waits_for_running_tasks(env: dict[str, Any]) -> None:
+    from searchjob.api.routes import devmode as routes
+    from searchjob.core.tasks import Task
+
+    db = env["db"]
+    busy = Task(kind="prova.lunga", payload={}, status="running")
+    db.add(busy)
+    db.commit()
+    exits: list[int] = []
+    sleeps: list[float] = []
+
+    def fake_sleep(seconds: float) -> None:
+        sleeps.append(seconds)
+        if len(sleeps) == 4:  # il task finisce mentre si aspetta
+            busy.status = "done"
+            db.add(busy)
+            db.commit()
+    routes._wait_and_exit(sleep=fake_sleep, exit_fn=exits.append, wait=10)
+    assert exits == [3] and len(sleeps) >= 4  # non è uscito finché il task era in corso

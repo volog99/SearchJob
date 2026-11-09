@@ -16,6 +16,9 @@ test("aggiunge un provider locale e mostra Verificato", async ({ page }) => {
   await expect(card).toBeVisible()
   await card.getByRole("button", { name: "Verifica" }).click()
   await expect(card.getByText("Verificato · 1 modelli")).toBeVisible()
+  // il test non lascia dati: il collegamento creato si elimina (errore n. 46)
+  await page.getByRole("button", { name: `Elimina ${label}` }).click()
+  await expect(page.getByText(label)).toHaveCount(0)
 })
 
 test("cambia il livello dei ruoli AI", async ({ page }) => {
