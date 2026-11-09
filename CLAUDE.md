@@ -22,6 +22,11 @@ task di sviluppo, ma solo nelle sezioni che servono.
 - Usa i subagent solo per ricerche ampie o lavoro parallelo vero, non per una lettura sola.
 - Risposte brevi: niente riassunti di ciò che l'utente vede già.
 - Le spiegazioni lunghe vanno nei documenti (`docs/`), non ripetute in chat.
+- Struttura prima del corpo: `scripts/outline.sh <file>`, poi solo le righe che servono (`sed -n A,Bp`).
+- Procedura ripetuta = script (`scripts/`): commit.sh, sdd.sh, mig.sh, mutate.sh, quick.sh/check.sh.
+  Uno script costa zero token di ragionamento; scriverlo una volta è meglio che ripeterlo a mano.
+- Sostituzioni nel codice con il testo minimo che identifica il punto, non blocchi interi.
+- Retrospettiva con numeri: `python3 -I scripts/token_audit.py <sessione>.jsonl` (vedi `docs/ottimizzazione/sessione-token.md`).
 
 ## Consumo token e ottimizzazione per blocco
 - Durante una task usa `scripts/quick.sh`; `scripts/check.sh` (con E2E) una sola volta a fine task.
