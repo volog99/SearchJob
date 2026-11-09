@@ -5,7 +5,7 @@
 
 import hashlib
 import re
-from datetime import datetime
+from datetime import UTC, datetime
 from difflib import SequenceMatcher
 from functools import lru_cache
 from pathlib import Path
@@ -137,10 +137,12 @@ def merge(primary: JobPosting, other: JobPosting) -> JobPosting:
 
 
 def _posted(value: str | None) -> datetime | None:
+    """Data di pubblicazione sempre con fuso orario (SQLModel rifiuta le date «naive»)."""
     try:
-        return datetime.fromisoformat(value.replace("Z", "+00:00")) if value else None
+        parsed = datetime.fromisoformat(value.replace("Z", "+00:00")) if value else None
     except ValueError:
         return None
+    return parsed.replace(tzinfo=UTC) if parsed and parsed.tzinfo is None else parsed
 
 
 def _apply(job: Job, posting: JobPosting, keys: set[str], best_key: str | None) -> None:

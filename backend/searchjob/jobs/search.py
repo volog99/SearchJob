@@ -67,6 +67,20 @@ def _too_far(posting: JobPosting, prefs: Preferences) -> str | None:
     return f"Troppo lontano: {km:.0f} km" if km is not None and km > prefs.radius_km else None
 
 
+def _ai_error(prefix: str, exc: AllModelsFailed) -> str:
+    """Messaggio breve: il primo motivo e quanti altri tentativi sono falliti."""
+    reasons = exc.reasons or [str(exc)]
+    more = f" (e altri {len(reasons) - 1} tentativi)" if len(reasons) > 1 else ""
+    return f"{prefix}: {reasons[0][:180]}{more}"[:300]
+
+
+def _left_unscored(session: Session, profile_id: uuid.UUID, exclude: set[uuid.UUID]) -> list[Job]:
+    """Annunci di ricerche precedenti rimasti senza punteggio (es. AI non raggiungibile): si riprovano."""
+    pending = session.exec(select(Job).where(Job.profile_id == profile_id, Job.status == "in_analisi",
+                                             Job.active == True)).all()  # noqa: E712
+    return [j for j in pending if j.id not in exclude and session.get(JobMatch, j.id) is None]
+
+
 class _Stats:
     """Contatori locali: i commit intermedi fanno scadere l'oggetto SearchRun."""
 
@@ -112,10 +126,11 @@ def _pipeline(session: Session, profile: Any, run: _Stats) -> None:
         else:
             to_score.append(job)
     session.commit()
+    to_score += _left_unscored(session, profile.id, {j.id for j in new_jobs})
     try:
         matches = score_batch(session, profile, to_score) if to_score else []
     except AllModelsFailed as exc:
-        run.errors.append(f"Valutazione AI non riuscita: {exc}")
+        run.errors.append(_ai_error("Valutazione AI non riuscita", exc))
         return
     run.scored = len(matches)
     for match in matches:
@@ -125,7 +140,7 @@ def _pipeline(session: Session, profile: Any, run: _Stats) -> None:
             try:
                 deep_analyze(session, profile, job)  # type: ignore[arg-type]
             except AllModelsFailed as exc:
-                run.errors.append(f"Analisi approfondita non riuscita: {exc}")
+                run.errors.append(_ai_error("Analisi approfondita non riuscita", exc))
 
 
 def run_search(session: Session, profile: Any) -> SearchRun:
