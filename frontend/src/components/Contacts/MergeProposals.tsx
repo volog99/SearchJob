@@ -1,12 +1,17 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 
-import { ContactsService } from "@/client"
+import { type ContactRow, ContactsService } from "@/client"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
+import useCustomToast from "@/hooks/useCustomToast"
+import { handleError } from "@/utils"
+
+const who = (c: ContactRow) => `${c.title} (${c.email ?? c.phone})`
 
 /** Stesso nome e azienda con recapiti diversi: unione proposta, mai automatica (spec Contatti §5). */
 export default function MergeProposals({ profileId }: { profileId: string }) {
   const queryClient = useQueryClient()
+  const { showErrorToast, showSuccessToast } = useCustomToast()
   const pairs = useQuery({
     queryKey: ["contacts", profileId, "merge"],
     queryFn: () =>
@@ -14,32 +19,59 @@ export default function MergeProposals({ profileId }: { profileId: string }) {
         path: { profile_id: profileId },
       }).then((r) => r.data),
   })
+  const refresh = () =>
+    queryClient.invalidateQueries({ queryKey: ["contacts"] })
   const merge = useMutation({
     mutationFn: ([keep, drop]: [string, string]) =>
       ContactsService.mergeContacts({ body: { keep_id: keep, drop_id: drop } }),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["contacts"] }),
+    onSuccess: () => {
+      showSuccessToast("Contatti uniti: nessun recapito è andato perso")
+      refresh()
+    },
+    onError: handleError.bind(showErrorToast),
+  })
+  const dismiss = useMutation({
+    mutationFn: ([a, b]: [string, string]) =>
+      ContactsService.dismissMergeProposal({
+        body: { keep_id: a, drop_id: b },
+      }),
+    onSuccess: refresh,
+    onError: handleError.bind(showErrorToast),
   })
   if (!pairs.data?.length) return null
+  const keep = (a: ContactRow, b: ContactRow) => {
+    if (
+      window.confirm(
+        `Unire ${who(b)} in ${who(a)}? Storico, promemoria e recapiti passano a ${a.title}.`,
+      )
+    )
+      merge.mutate([a.id, b.id])
+  }
   return (
-    <Card>
-      <CardContent className="flex flex-col gap-2 p-4 text-sm">
+    <Card data-testid="proposte-unione">
+      <CardContent className="flex flex-col gap-3 p-4 text-sm">
         <h2 className="font-semibold">Forse sono la stessa persona</h2>
         {pairs.data.map(([a, b]) => (
-          <div
-            key={`${a.id}-${b.id}`}
-            className="flex flex-wrap items-center gap-2"
-          >
+          <div key={`${a.id}-${b.id}`} className="flex flex-col gap-1">
             <span>
-              {a.title} ({a.email ?? a.phone}) e {b.title} ({b.email ?? b.phone}
-              )
+              {who(a)} e {who(b)}
             </span>
-            <Button
-              size="sm"
-              variant="outline"
-              onClick={() => merge.mutate([a.id, b.id])}
-            >
-              Unisci
-            </Button>
+            <div className="flex flex-wrap gap-2">
+              <Button size="sm" variant="outline" onClick={() => keep(a, b)}>
+                Tieni {a.email ?? a.phone}
+              </Button>
+              <Button size="sm" variant="outline" onClick={() => keep(b, a)}>
+                Tieni {b.email ?? b.phone}
+              </Button>
+              <Button
+                size="sm"
+                variant="ghost"
+                aria-label={`Non sono la stessa persona: ${a.title}`}
+                onClick={() => dismiss.mutate([a.id, b.id])}
+              >
+                Non sono la stessa persona
+              </Button>
+            </div>
           </div>
         ))}
       </CardContent>

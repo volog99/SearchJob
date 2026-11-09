@@ -6,6 +6,24 @@ export type SaveState = "saved" | "saving" | "error"
 const DELAY = 1000 // salvataggio dopo 1 secondo di pausa (spec Appunti §4)
 const RETRY = 10_000
 const key = (id: string) => `searchjob.notes.${id}`
+const rejectedKey = (id: string) => `searchjob.notes.rejected.${id}`
+
+function keepRejected(id: string, text: string | null) {
+  try {
+    if (text === null) localStorage.removeItem(rejectedKey(id))
+    else localStorage.setItem(rejectedKey(id), text)
+  } catch {
+    // senza archivio locale il testo rifiutato resta solo in memoria
+  }
+}
+
+function readRejected(id: string): string | null {
+  try {
+    return localStorage.getItem(rejectedKey(id))
+  } catch {
+    return null
+  }
+}
 
 type Draft = { content: string; base: number }
 
@@ -64,7 +82,9 @@ export default function useNoteSync(profileId: string) {
       if (status === 409) {
         const current = fail.response?.data?.current
         version.current = current?.version ?? version.current
-        setRejected(pending.current ?? text) // il testo più recente, da copiare: nessuna perdita silenziosa
+        const lost = pending.current ?? text // il testo più recente, da copiare: nessuna perdita silenziosa
+        setRejected(lost)
+        keepRejected(profileId, lost) // resta anche chiudendo il pannello
         pending.current = null
         clearTimeout(timer.current)
         writeDraft(profileId, null)
@@ -104,11 +124,21 @@ export default function useNoteSync(profileId: string) {
       if (pending.current !== null) return // testo locale non ancora salvato: non si sovrascrive
       version.current = r.data.version
       const draft = readDraft(profileId)
+      const saved = readRejected(profileId)
+      if (saved !== null) setRejected(saved)
       if (draft && draft.base === r.data.version) {
         setContent(draft.content) // bozza rimasta nel browser: si invia ora
         pending.current = draft.content
         void save()
-      } else setContent(r.data.content)
+      } else {
+        if (draft && draft.content !== r.data.content) {
+          // bozza nata su una versione vecchia: non si sovrascrive il foglio, si mostra da copiare
+          setRejected(draft.content)
+          keepRejected(profileId, draft.content)
+        }
+        writeDraft(profileId, null)
+        setContent(r.data.content)
+      }
     })
     const online = () => void save()
     window.addEventListener("online", online)
@@ -137,7 +167,10 @@ export default function useNoteSync(profileId: string) {
     content,
     state,
     rejected,
-    clearRejected: () => setRejected(null),
+    clearRejected: () => {
+      setRejected(null)
+      keepRejected(profileId, null)
+    },
     change,
     flush: () => void save(),
     reload,

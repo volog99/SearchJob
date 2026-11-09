@@ -8,6 +8,7 @@ import uuid
 from datetime import UTC, date, datetime, timedelta
 from zoneinfo import ZoneInfo
 
+from sqlalchemy import update
 from sqlmodel import Session, col, delete, select
 
 from searchjob.notes.models import Note, NoteVersion
@@ -40,6 +41,7 @@ def get_note(session: Session, profile_id: uuid.UUID) -> Note:
 def save(session: Session, profile_id: uuid.UUID, content: str, version: int, now: datetime | None = None) -> Note:
     now = now or datetime.now(UTC)
     note = get_note(session, profile_id)
+    session.refresh(note)  # sempre la versione del database, non quella in memoria
     if version != note.version:
         raise VersionConflict(note)
     if note.content.strip() and note.updated_at and _day(note.updated_at) < _day(now):
@@ -47,8 +49,12 @@ def save(session: Session, profile_id: uuid.UUID, content: str, version: int, no
         if session.exec(select(NoteVersion).where(NoteVersion.note_id == note.id, NoteVersion.day == day,
                                                   NoteVersion.kind == "giorno")).first() is None:
             session.add(NoteVersion(note_id=note.id, day=day, kind="giorno", content=note.content))
-    note.content, note.version, note.updated_at = content[:MAX_CHARS], note.version + 1, now
-    session.add(note)
+    result = session.exec(update(Note).where(col(Note.id) == note.id, col(Note.version) == version)  # type: ignore[call-overload]
+                          .values(content=content[:MAX_CHARS], version=version + 1, updated_at=now))
+    if result.rowcount != 1:  # un altro salvataggio è arrivato nel frattempo
+        session.rollback()
+        session.refresh(note)
+        raise VersionConflict(note)
     session.commit()
     session.refresh(note)
     return note

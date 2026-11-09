@@ -215,6 +215,9 @@ def _run(session: Session, profile: Any, app: Application, job: Job, user_email:
     app.updated_at = app.sent_at
     app.attachments = [a.filename for a in attachments]
     _event(session, app, "inviata", f"Email a {posting.apply_email}")
+    from searchjob.contacts.ingest import record_sent  # storico della rubrica
+
+    record_sent(session, profile.id, posting.apply_email or "", subject, app.id)
     audit.record(session, user_email, "candidatura_email", posting.apply_email, app.attachments,
                  {"job_id": str(job_id), "profile_id": str(profile.id)})
     session.add(app)

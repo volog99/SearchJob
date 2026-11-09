@@ -73,6 +73,10 @@ test("appunti: conflitto tra due schede e rete assente", async ({
   await write(other, "Seconda scheda")
   await expect(other.getByText("Testo non salvato")).toBeVisible()
   await expect(other.getByText("Seconda scheda").first()).toBeVisible()
+  await other.getByRole("button", { name: "Chiudi appunti" }).click()
+  await openNotes(other) // il testo rifiutato resta finché non lo chiudi tu
+  await expect(other.getByText("Testo non salvato")).toBeVisible()
+  await expect(other.getByText("Seconda scheda").first()).toBeVisible()
 
   await page.route("**/api/v1/notes/*", (r) =>
     r.request().method() === "PUT" ? r.abort() : r.continue(),

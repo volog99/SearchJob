@@ -1068,6 +1068,10 @@ export type Contact = {
      */
     alt_values?: Array<string>;
     /**
+     * Not Same As
+     */
+    not_same_as?: Array<string>;
+    /**
      * Expires At
      */
     expires_at?: string | null;
@@ -8769,6 +8773,31 @@ export type contactsUpdateReminderResponses = {
 };
 
 export type contactsUpdateReminderResponse = contactsUpdateReminderResponses[keyof contactsUpdateReminderResponses];
+
+export type contactsDismissMergeProposalData = {
+    body: ContactMergeIn;
+    path?: never;
+    query?: never;
+    url: '/api/v1/contacts/merge-dismiss';
+};
+
+export type contactsDismissMergeProposalErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type contactsDismissMergeProposalError = contactsDismissMergeProposalErrors[keyof contactsDismissMergeProposalErrors];
+
+export type contactsDismissMergeProposalResponses = {
+    /**
+     * Successful Response
+     */
+    200: Message;
+};
+
+export type contactsDismissMergeProposalResponse = contactsDismissMergeProposalResponses[keyof contactsDismissMergeProposalResponses];
 
 export type insightsInsightsData = {
     body?: never;

@@ -147,3 +147,15 @@ def test_unfaithful_draft_retried_at_most_three_times(env: dict[str, Any], monke
     assert len(failed) == 3  # poi si smette di spendere token
     db.refresh(a)
     assert a.followup_draft is None
+
+
+def test_followup_goes_to_contact_history(env: dict[str, Any]) -> None:
+    from searchjob.contacts.models import Contact, ContactEvent
+
+    db, client, h = env["db"], env["client"], env["h"]
+    a = env["app"](12)
+    followup.prepare_due_drafts(db)
+    client.post(f"{API}/applications/{a.id}/followup/send", json={"text": "Buongiorno, le riscrivo."}, headers=h)
+    contact = db.exec(select(Contact).where(Contact.profile_id == a.profile_id, Contact.email == "hr@acmefinta.it")).one()
+    kinds = [e.kind for e in db.exec(select(ContactEvent).where(ContactEvent.contact_id == contact.id))]
+    assert "email_inviata" in kinds

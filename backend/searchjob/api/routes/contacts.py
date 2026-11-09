@@ -23,6 +23,8 @@ from searchjob.contacts.service import (
     ContactIn,
     LinkIn,
     blocked_reason,
+    dismiss_merge,
+    find,
     keep,
     merge,
     merge_proposals,
@@ -106,6 +108,11 @@ def _check_email(value: str | None) -> None:
         raise HTTPException(422, "Email non valida")
 
 
+def _check_phone(value: str | None) -> None:
+    if value and value.strip() and normalize_phone(value) is None:
+        raise HTTPException(422, "Telefono non valido: scrivi il numero con il prefisso (es. 333 1234567)")
+
+
 def _sets(session: Session, ids: list[uuid.UUID]) -> dict[str, set[uuid.UUID]]:
     links = session.exec(select(ContactLink).where(col(ContactLink.contact_id).in_(ids))).all()
     job_ids = {link.job_id for link in links if link.job_id}
@@ -174,6 +181,7 @@ def read_contact(contact_id: uuid.UUID, session: SessionDep, user: CurrentUser) 
 def create_contact(profile_id: uuid.UUID, body: ContactIn, session: SessionDep, user: CurrentUser) -> Contact:
     profile = get_owned_profile(session, user, profile_id)
     _check_email(body.email)
+    _check_phone(body.phone)
     try:
         contact = upsert_contact(session, profile.id, body, LinkIn(origin="manuale"))
     except ValueError as exc:
@@ -191,10 +199,14 @@ def update_contact(contact_id: uuid.UUID, body: ContactPatch, session: SessionDe
     values = body.model_dump(exclude_unset=True)
     status = values.pop("status", None)
     _check_email(values.get("email"))
+    _check_phone(values.get("phone"))
     if "phone" in values and values["phone"]:
-        values["phone"] = normalize_phone(values["phone"]) or values["phone"]
+        values["phone"] = normalize_phone(values["phone"])
     if "email" in values and values["email"]:
         values["email"] = values["email"].strip().lower()
+    other = find(session, contact.profile_id, values.get("email") or None, values.get("phone") or None)
+    if other is not None and other.id != contact.id:
+        raise HTTPException(409, f"Email o telefono già usati da «{title(other)}»: unisci i due contatti")
     after = {f: values[f] if f in values else getattr(contact, f) for f in ("email", "phone")}
     if not after["email"] and not after["phone"]:
         raise HTTPException(422, "Serve almeno un'email o un telefono")
@@ -345,3 +357,11 @@ def delete_reminder(reminder_id: uuid.UUID, session: SessionDep, user: CurrentUs
     session.delete(_owned_reminder(session, user, reminder_id))
     session.commit()
     return Message(message="Promemoria eliminato")
+
+
+@router.post("/contacts/merge-dismiss", response_model=Message)
+def dismiss_merge_proposal(body: ContactMergeIn, session: SessionDep, user: CurrentUser) -> Message:
+    a, _ = owned_contact(session, user, body.keep_id)
+    b, _ = owned_contact(session, user, body.drop_id)
+    dismiss_merge(session, a, b)
+    return Message(message="Proposta scartata")

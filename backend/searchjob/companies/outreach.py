@@ -22,6 +22,10 @@ from searchjob.companies.letter import prepare_letter
 from searchjob.companies.models import Company, CompanyContact, Outreach
 from searchjob.jobs.models import Job
 from searchjob.mail.imap import AlertMessage
+from searchjob.mail.signals import BOUNCE_FROM as _BOUNCE_FROM
+from searchjob.mail.signals import BOUNCE_SUBJECT as _BOUNCE_SUBJECT
+from searchjob.mail.signals import STOP as _STOP
+from searchjob.mail.signals import unquoted as _unquoted
 from searchjob.notifications.service import notify
 from searchjob.settings.service import get_settings, update_settings
 
@@ -29,12 +33,6 @@ ACTIVE = ("draft", "queued", "sending", "requeued", "manual")
 GAP_MINUTES = (3, 12)  # intervalli casuali tra un invio e l'altro (modalità C e approvazione)
 FOLLOWUP_DAYS = 14
 _EMAIL = re.compile(r"[\w.+-]+@[\w-]+\.[\w.-]+")
-_BOUNCE_FROM = re.compile(r"mailer-daemon|postmaster|mail delivery", re.I)
-_BOUNCE_SUBJECT = re.compile(r"undeliver|delivery status|mail delivery failed|non recapitat|returned mail|"
-                             r"impossibile recapitare|failure notice", re.I)
-_STOP = re.compile(r"non\s+(?:ci\s+|mi\s+)?contatt|non\s+(?:ci\s+)?scriv|cancell\w*\s+(?:i\s+(?:nostri|miei)\s+dati|"
-                   r"dalla\s+lista)|rimuov\w*\s+(?:il\s+nostro|dalla)|non\s+siamo\s+interessati\s+a\s+"
-                   r"ricevere", re.I)
 ROME = ZoneInfo("Europe/Rome")
 # Solo caselle per candidature o generali, sul dominio dell'azienda (spec §124): mai PEC né persone.
 _JOBS_BOX = re.compile(r"^(?:lavora\w*|lavoro|jobs?|careers?|carriere|hr|risorse\.?umane|personale|selezione|"
@@ -45,10 +43,6 @@ _PEC = re.compile(r"(?:^|\.)pec\.|legalmail|postacert|arubapec|cert\.", re.I)
 _FREE_MAIL = {"gmail.com", "libero.it", "hotmail.com", "hotmail.it", "outlook.com", "outlook.it", "yahoo.com",
               "yahoo.it", "virgilio.it", "alice.it", "tiscali.it", "icloud.com", "live.com", "live.it", "tim.it",
               "fastwebnet.it", "email.it", "inwind.it", "aruba.it"}
-_QUOTE = re.compile(r"^\s*>|^-{2,}\s*(?:messaggio originale|original message)|^(?:il|on)\b.{0,200}"
-                    r"(?:ha scritto|wrote)\s*:", re.I | re.M)
-
-
 class SendError(Exception):
     """Invio non riuscito (SMTP o limiti del provider): la coda va in pausa."""
 
@@ -322,12 +316,6 @@ def handle_reply(session: Session, profile: Any, msg: AlertMessage) -> str | Non
             session.commit()
             return "non_contattare"
     return None
-
-
-def _unquoted(text: str) -> str:
-    """Solo la parte nuova della risposta: niente citazione del messaggio inviato."""
-    found = _QUOTE.search(text)
-    return text[:found.start()] if found else text
 
 
 def _close_application(session: Session, item: Outreach, status: str, reason: str) -> None:

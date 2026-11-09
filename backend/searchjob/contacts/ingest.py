@@ -111,3 +111,28 @@ def mark_do_not_contact(session: Session, profile_id: uuid.UUID, email: str) -> 
         contact.expires_at = None
         session.add(contact)
         session.commit()
+
+
+def handle_contact_reply(session: Session, profile: Any, msg: Any) -> str | None:
+    """Rimbalzi e «non contattare» in risposta alle email inviate dalla rubrica (non solo dalle spontanee)."""
+    from searchjob.contacts.service import set_status
+    from searchjob.mail.signals import EMAIL, asks_not_to_contact, is_bounce
+
+    def written(contact: Contact) -> bool:
+        return session.exec(select(ContactEvent).where(ContactEvent.contact_id == contact.id,
+                                                       ContactEvent.kind == "email_inviata")).first() is not None
+
+    name, address = parseaddr(msg.sender)
+    if is_bounce(f"{name} {address}", msg.subject):
+        found = {e.lower() for e in EMAIL.findall(f"{msg.subject}\n{msg.text}\n{msg.html}")}
+        hit = [c for e in found if (c := _by_email(session, profile.id, e)) and written(c)]
+        for contact in hit:
+            contact.email_bounced = True
+            session.add(contact)
+        session.commit()
+        return "rimbalzo" if hit else None
+    contact = _by_email(session, profile.id, address)
+    if contact and written(contact) and asks_not_to_contact(msg.subject, msg.text, msg.html):
+        set_status(session, profile, contact, "do_not_contact")
+        return "non_contattare"
+    return None
