@@ -33,10 +33,13 @@ class JobPosting(BaseModel):
 DEFAULT_KINDS = ("email_alert", "manual", "adzuna", "jooble")
 
 
+DEFAULT_KINDS_SQL = "kind IN ('email_alert', 'manual', 'adzuna', 'jooble', 'inpa', 'gu_concorsi')"
+
+
 class Source(SQLModel, table=True):
     """Fonte di annunci di un profilo. `config`: url/tenant, folder IMAP, secret_name per le API."""
     __table_args__ = (Index("uq_source_default_kind", "profile_id", "kind", unique=True,
-                            sqlite_where=text("kind IN ('email_alert', 'manual', 'adzuna', 'jooble')")),)
+                            sqlite_where=text(DEFAULT_KINDS_SQL)),)
     id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
     profile_id: uuid.UUID = Field(foreign_key="profile.id", index=True, ondelete="CASCADE")
     kind: str = Field(max_length=30)

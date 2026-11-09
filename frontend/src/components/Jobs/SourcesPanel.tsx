@@ -24,6 +24,8 @@ const KINDS: Record<string, string> = {
   api: "API ufficiale",
   portale: "Portale (solo avviso email)",
   sito: "Sito trovato",
+  inpa: "Concorsi pubblici (inPA)",
+  gu_concorsi: "Gazzetta Ufficiale, 4ª serie",
 }
 const STATES: Record<string, string> = {
   da_aggiornare: "Da aggiornare",
