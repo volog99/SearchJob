@@ -1,0 +1,177 @@
+import threading
+import uuid
+from datetime import UTC, datetime, timedelta
+from types import SimpleNamespace
+
+import pytest
+from sqlmodel import Session, delete, select
+
+from searchjob.applications.models import Application
+from searchjob.companies import outreach as out_mod
+from searchjob.companies.exclusions import block, save_companies
+from searchjob.companies.letter import PreparedLetter
+from searchjob.companies.manual_queue import manual_done
+from searchjob.companies.models import (
+    CompanyBlock,
+    CompanyCandidate,
+    CompanyContact,
+    Outreach,
+)
+from searchjob.companies.outreach import approve, enqueue, handle_reply, send_due
+from searchjob.core.db import engine
+from searchjob.mail.imap import AlertMessage
+from searchjob.models import User
+from searchjob.profiles.models import Profile
+from searchjob.settings.models import AppSettings
+from searchjob.settings.service import update_settings
+
+NOW = datetime(2026, 11, 9, 10, 0, tzinfo=UTC)
+
+
+@pytest.fixture
+def profile(db: Session, monkeypatch: pytest.MonkeyPatch) -> Profile:
+    db.exec(delete(AppSettings))  # type: ignore[call-overload]
+    db.exec(delete(Outreach))  # type: ignore[call-overload]  # coda condivisa tra i test (regola 37)
+    db.commit()
+    owner = db.exec(select(User)).first()
+    assert owner is not None
+    p = Profile(owner_id=owner.id, name=f"Out {uuid.uuid4().hex[:4]}", sheet={"basics": {"name": "Mario Finto"}})
+    db.add(p)
+    db.commit()
+    monkeypatch.setattr(out_mod, "prepare_letter", lambda session, profile, company: PreparedLetter(
+        f"Lettera per {company.name}", uuid.uuid4(), True))
+    return p
+
+
+def _companies(db: Session, profile: Profile, n: int, *, email: bool = True) -> list:
+    rows = save_companies(db, profile, [CompanyCandidate(name=f"Ditta {uuid.uuid4().hex[:6]}",
+                                                         domain=f"d{uuid.uuid4().hex[:8]}.it", found_by=["web"])
+                                        for _ in range(n)])
+    for c in rows:
+        if email:
+            db.add(CompanyContact(company_id=c.id, kind="email", value=f"hr@{c.domain}"))
+    db.commit()
+    return rows
+
+
+class _Sender:
+    def __init__(self, fail: bool = False) -> None:
+        self.sent: list[str] = []
+        self.fail = fail
+
+    def __call__(self, session: Session, profile: Profile, outreach: Outreach, to: str) -> None:
+        if self.fail:
+            raise out_mod.SendError("SMTP: limite superato")
+        self.sent.append(to)
+
+
+def test_mode_c_queues_with_random_gaps(db: Session, profile: Profile) -> None:
+    items = enqueue(db, profile, [c.id for c in _companies(db, profile, 3)], "C", now=NOW)
+    assert [o.status for o in items] == ["queued"] * 3
+    times = [o.scheduled_time for o in items]
+    assert times == sorted(times) and len(set(times)) == 3
+
+
+def test_mode_b_drafts_then_approve(db: Session, profile: Profile) -> None:
+    items = enqueue(db, profile, [c.id for c in _companies(db, profile, 2)], "B", now=NOW)
+    assert {o.status for o in items} == {"draft"}
+    approve(db, profile, [items[0].id], now=NOW)
+    db.refresh(items[0])
+    db.refresh(items[1])
+    assert (items[0].status, items[1].status) == ("queued", "draft")
+
+
+def test_send_creates_spontaneous_application(db: Session, profile: Profile) -> None:
+    [item] = enqueue(db, profile, [c.id for c in _companies(db, profile, 1)], "C", now=NOW)
+    sender = _Sender()
+    assert send_due(db, NOW + timedelta(hours=1), send=sender) == 1
+    db.refresh(item)
+    assert item.status == "sent" and sender.sent
+    app = db.exec(select(Application).where(Application.outreach_id == item.id)).one()
+    assert app.kind == "spontaneous" and app.status == "inviata"
+
+
+def test_blocked_or_recent_skipped_at_send_time(db: Session, profile: Profile) -> None:
+    a, b = _companies(db, profile, 2)
+    items = enqueue(db, profile, [a.id, b.id], "C", now=NOW)
+    block(db, profile, a, "do_not_contact")  # bloccata dopo l'accodamento
+    old = Outreach(company_id=b.id, profile_id=profile.id, status="sent", sent_at=NOW - timedelta(days=30))
+    db.add(old)
+    db.commit()
+    sender = _Sender()
+    assert send_due(db, NOW + timedelta(hours=1), send=sender) == 0
+    for item in items:
+        db.refresh(item)
+    assert {i.status for i in items} == {"skipped"} and sender.sent == []
+
+
+def test_smtp_error_pauses_until_tomorrow(db: Session, profile: Profile) -> None:
+    items = enqueue(db, profile, [c.id for c in _companies(db, profile, 2)], "C", now=NOW)
+    assert send_due(db, NOW + timedelta(hours=1), send=_Sender(fail=True)) == 0
+    db.refresh(items[0])
+    assert items[0].status == "requeued" and items[0].scheduled_time.date() > NOW.date()  # type: ignore[union-attr]
+    ok = _Sender()
+    assert send_due(db, NOW + timedelta(hours=2), send=ok) == 0 and ok.sent == []  # in pausa
+    assert send_due(db, NOW + timedelta(days=1, hours=1), send=ok) == 2
+
+
+def test_concurrent_send_due_respects_cap(db: Session, profile: Profile) -> None:
+    update_settings(db, {"spont_daily_cap": 2})
+    enqueue(db, profile, [c.id for c in _companies(db, profile, 5)], "C", now=NOW)
+    sender = _Sender()
+    results: list[int] = []
+
+    def worker() -> None:
+        with Session(engine) as s:
+            results.append(send_due(s, NOW + timedelta(hours=2), send=sender))
+
+    threads = [threading.Thread(target=worker) for _ in range(2)]
+    for t in threads:
+        t.start()
+    for t in threads:
+        t.join()
+    assert sum(results) == 2 and len(sender.sent) == 2
+
+
+def test_company_without_email_goes_to_manual_queue(db: Session, profile: Profile) -> None:
+    [c] = _companies(db, profile, 1, email=False)
+    [item] = enqueue(db, profile, [c.id], "C", now=NOW)
+    assert item.status == "manual" and item.channel == "manual"
+    manual_done(db, profile, item.id, "non_contattare", now=NOW)
+    assert db.exec(select(CompanyBlock).where(CompanyBlock.company_id == c.id)).one()
+
+
+def test_bounce_moves_to_manual_queue(db: Session, profile: Profile) -> None:
+    [item] = enqueue(db, profile, [c.id for c in _companies(db, profile, 1)], "C", now=NOW)
+    send_due(db, NOW + timedelta(hours=1), send=_Sender())
+    db.refresh(item)
+    bounce = AlertMessage(sender="Mail Delivery System <MAILER-DAEMON@posta.it>",
+                          subject="Undelivered Mail Returned to Sender", html="",
+                          text=f"Delivery to the following recipient failed permanently: {item.recipient}", date=None)
+    assert handle_reply(db, profile, bounce) == "rimbalzo"
+    db.refresh(item)
+    assert item.status == "manual" and "rimbalzata" in (item.outcome or "")
+    assert not db.exec(select(CompanyContact).where(CompanyContact.value == item.recipient)).all()
+
+
+def test_reply_do_not_contact_blocks_forever(db: Session, profile: Profile) -> None:
+    [c] = _companies(db, profile, 1)
+    [item] = enqueue(db, profile, [c.id], "C", now=NOW)
+    send_due(db, NOW + timedelta(hours=1), send=_Sender())
+    db.refresh(item)
+    reply = AlertMessage(sender=f"Ufficio HR <{item.recipient}>", subject="Re: Candidatura spontanea",
+                         html="", text="Buongiorno, la preghiamo di non contattarci più. Saluti", date=None)
+    assert handle_reply(db, profile, reply) == "non_contattare"
+    assert db.exec(select(CompanyBlock).where(CompanyBlock.company_id == c.id,
+                                              CompanyBlock.reason == "do_not_contact")).one()
+
+
+def test_spontaneous_followup_once_at_14_days(db: Session, profile: Profile) -> None:
+    from searchjob.applications.followup import due_followups
+
+    [item] = enqueue(db, profile, [c.id for c in _companies(db, profile, 1)], "C", now=NOW)
+    send_due(db, NOW + timedelta(hours=1), send=_Sender())
+    app = db.exec(select(Application).where(Application.outreach_id == item.id)).one()
+    assert app not in due_followups(db, NOW + timedelta(days=13))
+    assert app.id in {a.id for a in due_followups(db, NOW + timedelta(days=15))}
+    _ = SimpleNamespace

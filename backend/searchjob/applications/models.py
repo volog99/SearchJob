@@ -29,6 +29,8 @@ class Application(SQLModel, table=True):
     id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
     profile_id: uuid.UUID = Field(foreign_key="profile.id", index=True, ondelete="CASCADE")
     job_id: uuid.UUID = Field(foreign_key="job.id", ondelete="CASCADE")
+    kind: str = Field(default="job", max_length=12)  # job | spontaneous (candidatura spontanea)
+    outreach_id: uuid.UUID | None = Field(default=None, foreign_key="outreach.id", ondelete="SET NULL")
     channel: str = Field(default="email", max_length=20)
     status: str = Field(default="preparazione", max_length=20)
     reason: str | None = None

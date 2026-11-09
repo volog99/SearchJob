@@ -75,6 +75,11 @@ function Candidature() {
                       <b>{a.title ?? "Annuncio"}</b>
                       <div className="text-muted-foreground">
                         {a.company ?? ""}
+                        {a.kind === "spontaneous" && (
+                          <span className="ml-2 rounded-full bg-[#F1EAFE] px-2 py-0.5 text-xs text-[#5B2DB0]">
+                            Spontanea
+                          </span>
+                        )}
                       </div>
                     </td>
                     <td className="p-3 text-muted-foreground">

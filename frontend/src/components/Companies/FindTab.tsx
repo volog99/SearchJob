@@ -1,0 +1,195 @@
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import { useState } from "react"
+
+import { CompaniesService, type CompanyOut } from "@/client"
+import { Button } from "@/components/ui/button"
+import { Input } from "@/components/ui/input"
+import useCustomToast from "@/hooks/useCustomToast"
+import { handleError } from "@/utils"
+
+/** Scheda «Trova»: aziende del settore nel raggio, escluse quelle da non contattare. */
+export default function FindTab({
+  profileId,
+  mode,
+  onPrepared,
+}: {
+  profileId: string
+  mode: "B" | "C"
+  onPrepared: () => void
+}) {
+  const queryClient = useQueryClient()
+  const { showSuccessToast, showErrorToast } = useCustomToast()
+  const [form, setForm] = useState({
+    sector: "",
+    comune: "",
+    radius: "",
+    elenco: "",
+  })
+  const [chosen, setChosen] = useState<Set<string>>(new Set())
+  const [info, setInfo] = useState<{
+    warnings: string[]
+    attribution: string
+  }>()
+  const sectors = useQuery({
+    queryKey: ["sectors"],
+    queryFn: () => CompaniesService.listSectors().then((r) => r.data),
+  })
+  const companies = useQuery({
+    queryKey: ["companies", profileId],
+    queryFn: () =>
+      CompaniesService.listCompanies({ path: { profile_id: profileId } }).then(
+        (r) => r.data,
+      ),
+  })
+  const find = useMutation({
+    mutationFn: () =>
+      CompaniesService.find({
+        path: { profile_id: profileId },
+        body: {
+          sector: form.sector || null,
+          comune: form.comune || null,
+          radius_km: form.radius ? Number(form.radius) : null,
+          elenco: form.elenco || null,
+        },
+      }).then((r) => r.data),
+    onSuccess: (data) => {
+      setInfo({ warnings: data.warnings, attribution: data.attribution })
+      queryClient.invalidateQueries({ queryKey: ["companies", profileId] })
+    },
+    onError: handleError.bind(showErrorToast),
+  })
+  const prepare = useMutation({
+    mutationFn: () =>
+      CompaniesService.prepareOutreach({
+        path: { profile_id: profileId },
+        body: { company_ids: [...chosen], mode },
+      }),
+    onSuccess: () => {
+      showSuccessToast("Lettere e CV pronti: controllali in «Da inviare»")
+      setChosen(new Set())
+      queryClient.invalidateQueries({ queryKey: ["outreach", profileId] })
+      onPrepared()
+    },
+    onError: handleError.bind(showErrorToast),
+  })
+  const row = (c: CompanyOut) => {
+    const id = c.company.id ?? ""
+    return (
+      <tr key={id} className="border-t">
+        <td className="p-1">
+          <input
+            type="checkbox"
+            className="size-4"
+            aria-label={`Seleziona ${c.company.name || c.company.domain}`}
+            disabled={Boolean(c.excluded)}
+            checked={chosen.has(id)}
+            onChange={(e) => {
+              const next = new Set(chosen)
+              e.target.checked ? next.add(id) : next.delete(id)
+              setChosen(next)
+            }}
+          />
+        </td>
+        <td className="p-1 font-medium">
+          {c.company.name || "Azienda da Google Maps"}
+          {c.company.domain && (
+            <div className="text-muted-foreground">{c.company.domain}</div>
+          )}
+        </td>
+        <td className="p-1">{c.company.municipality ?? ""}</td>
+        <td className="p-1">{(c.company.found_by ?? []).join(", ")}</td>
+        <td className="p-1 tabular-nums">{c.score ?? "n.d."}</td>
+        <td className="p-1">
+          {c.excluded ? (
+            <span className="text-muted-foreground">{c.excluded}</span>
+          ) : (
+            `${c.contacts.length} contatti`
+          )}
+        </td>
+      </tr>
+    )
+  }
+  const field = (key: keyof typeof form, label: string) => (
+    <label htmlFor={`az-${key}`} className="flex flex-col gap-1 text-sm">
+      {label}
+      <Input
+        id={`az-${key}`}
+        value={form[key]}
+        onChange={(e) => setForm({ ...form, [key]: e.target.value })}
+      />
+    </label>
+  )
+  return (
+    <div className="flex flex-col gap-3">
+      <div className="grid gap-2 sm:grid-cols-4">
+        <label className="flex flex-col gap-1 text-sm">
+          Settore
+          <select
+            aria-label="Settore"
+            className="rounded-md border px-2 py-1.5"
+            value={form.sector}
+            onChange={(e) => setForm({ ...form, sector: e.target.value })}
+          >
+            <option value="">Dai miei ruoli</option>
+            {(sectors.data ?? []).map((s) => (
+              <option key={s.key} value={s.key}>
+                {s.nome}
+              </option>
+            ))}
+          </select>
+        </label>
+        {field("comune", "Comune")}
+        {field("radius", "Raggio (km)")}
+      </div>
+      <label className="flex flex-col gap-1 text-sm">
+        Oppure incolla un elenco (una azienda per riga, anche con il sito)
+        <textarea
+          className="min-h-12 rounded-md border px-2 py-1"
+          value={form.elenco}
+          onChange={(e) => setForm({ ...form, elenco: e.target.value })}
+        />
+      </label>
+      <Button
+        className="self-start"
+        onClick={() => find.mutate()}
+        disabled={find.isPending}
+      >
+        {find.isPending ? "Cerco le aziende…" : "Trova aziende"}
+      </Button>
+      {info?.warnings.map((w) => (
+        <p key={w} className="text-sm text-[#8A4B0C]">
+          {w}
+        </p>
+      ))}
+      {(companies.data ?? []).length > 0 && (
+        <>
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm" data-testid="aziende-trovate">
+              <thead>
+                <tr className="text-left">
+                  <th className="p-1" />
+                  <th className="p-1">Azienda</th>
+                  <th className="p-1">Comune</th>
+                  <th className="p-1">Fonti</th>
+                  <th className="p-1">Voto</th>
+                  <th className="p-1">Stato</th>
+                </tr>
+              </thead>
+              <tbody>{(companies.data ?? []).map(row)}</tbody>
+            </table>
+          </div>
+          <Button
+            className="self-start"
+            disabled={chosen.size === 0 || prepare.isPending}
+            onClick={() => prepare.mutate()}
+          >
+            Prepara selezionate
+          </Button>
+          <p className="text-xs text-muted-foreground">
+            {info?.attribution || "© OpenStreetMap contributors"}
+          </p>
+        </>
+      )}
+    </div>
+  )
+}

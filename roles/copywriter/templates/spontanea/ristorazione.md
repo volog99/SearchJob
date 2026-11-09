@@ -1,0 +1,1 @@
+Lettera spontanea per la ristorazione (circa 140 parole). Metti in evidenza: esperienze in cucina o in sala, ruoli ricoperti, attenzione all'igiene (HACCP se presente nella scheda), lavoro nei weekend e nei turni serali, rapporto con i clienti. Cita il tipo di locale (pizzeria, ristorante, bar, mensa) solo se il sito lo dice. Chiusura: disponibilità a una prova in servizio.

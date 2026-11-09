@@ -1,0 +1,1 @@
+Lettera spontanea breve (circa 150 parole), tono cordiale e diretto. Apertura: chi sono e perché scrivo proprio a questa azienda. Centro: due esperienze o competenze concrete della scheda utili all'azienda. Chiusura: disponibilità a un colloquio o a una prova, ringraziamento. Niente formule vuote, niente esagerazioni.

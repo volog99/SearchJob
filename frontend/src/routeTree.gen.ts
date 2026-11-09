@@ -17,6 +17,7 @@ import { Route as SignupRouteImport } from './routes/signup'
 import { Route as LayoutIndexRouteImport } from './routes/_layout/index'
 import { Route as LayoutAdminRouteImport } from './routes/_layout/admin'
 import { Route as LayoutAnnunciRouteImport } from './routes/_layout/annunci'
+import { Route as LayoutAziendeRouteImport } from './routes/_layout/aziende'
 import { Route as LayoutCandidatureRouteImport } from './routes/_layout/candidature'
 import { Route as LayoutConnettoriRouteImport } from './routes/_layout/connettori'
 import { Route as LayoutPreferenzeRouteImport } from './routes/_layout/preferenze'
@@ -61,6 +62,11 @@ const LayoutAnnunciRoute = LayoutAnnunciRouteImport.update({
   path: '/annunci',
   getParentRoute: () => LayoutRoute,
 } as any)
+const LayoutAziendeRoute = LayoutAziendeRouteImport.update({
+  id: '/aziende',
+  path: '/aziende',
+  getParentRoute: () => LayoutRoute,
+} as any)
 const LayoutCandidatureRoute = LayoutCandidatureRouteImport.update({
   id: '/candidature',
   path: '/candidature',
@@ -90,6 +96,7 @@ export interface FileRoutesByFullPath {
   '/signup': typeof SignupRoute
   '/admin': typeof LayoutAdminRoute
   '/annunci': typeof LayoutAnnunciRoute
+  '/aziende': typeof LayoutAziendeRoute
   '/candidature': typeof LayoutCandidatureRoute
   '/connettori': typeof LayoutConnettoriRoute
   '/preferenze': typeof LayoutPreferenzeRoute
@@ -102,6 +109,7 @@ export interface FileRoutesByTo {
   '/signup': typeof SignupRoute
   '/admin': typeof LayoutAdminRoute
   '/annunci': typeof LayoutAnnunciRoute
+  '/aziende': typeof LayoutAziendeRoute
   '/candidature': typeof LayoutCandidatureRoute
   '/connettori': typeof LayoutConnettoriRoute
   '/preferenze': typeof LayoutPreferenzeRoute
@@ -117,6 +125,7 @@ export interface FileRoutesById {
   '/signup': typeof SignupRoute
   '/_layout/admin': typeof LayoutAdminRoute
   '/_layout/annunci': typeof LayoutAnnunciRoute
+  '/_layout/aziende': typeof LayoutAziendeRoute
   '/_layout/candidature': typeof LayoutCandidatureRoute
   '/_layout/connettori': typeof LayoutConnettoriRoute
   '/_layout/preferenze': typeof LayoutPreferenzeRoute
@@ -133,6 +142,7 @@ export interface FileRouteTypes {
     | '/signup'
     | '/admin'
     | '/annunci'
+    | '/aziende'
     | '/candidature'
     | '/connettori'
     | '/preferenze'
@@ -145,6 +155,7 @@ export interface FileRouteTypes {
     | '/signup'
     | '/admin'
     | '/annunci'
+    | '/aziende'
     | '/candidature'
     | '/connettori'
     | '/preferenze'
@@ -159,6 +170,7 @@ export interface FileRouteTypes {
     | '/signup'
     | '/_layout/admin'
     | '/_layout/annunci'
+    | '/_layout/aziende'
     | '/_layout/candidature'
     | '/_layout/connettori'
     | '/_layout/preferenze'
@@ -232,6 +244,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LayoutAnnunciRouteImport
       parentRoute: typeof LayoutRoute
     }
+    '/_layout/aziende': {
+      id: '/_layout/aziende'
+      path: '/aziende'
+      fullPath: '/aziende'
+      preLoaderRoute: typeof LayoutAziendeRouteImport
+      parentRoute: typeof LayoutRoute
+    }
     '/_layout/candidature': {
       id: '/_layout/candidature'
       path: '/candidature'
@@ -266,6 +285,7 @@ declare module '@tanstack/react-router' {
 interface LayoutRouteChildren {
   LayoutAdminRoute: typeof LayoutAdminRoute
   LayoutAnnunciRoute: typeof LayoutAnnunciRoute
+  LayoutAziendeRoute: typeof LayoutAziendeRoute
   LayoutCandidatureRoute: typeof LayoutCandidatureRoute
   LayoutConnettoriRoute: typeof LayoutConnettoriRoute
   LayoutPreferenzeRoute: typeof LayoutPreferenzeRoute
@@ -276,6 +296,7 @@ interface LayoutRouteChildren {
 const LayoutRouteChildren: LayoutRouteChildren = {
   LayoutAdminRoute: LayoutAdminRoute,
   LayoutAnnunciRoute: LayoutAnnunciRoute,
+  LayoutAziendeRoute: LayoutAziendeRoute,
   LayoutCandidatureRoute: LayoutCandidatureRoute,
   LayoutConnettoriRoute: LayoutConnettoriRoute,
   LayoutPreferenzeRoute: LayoutPreferenzeRoute,

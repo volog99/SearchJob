@@ -61,3 +61,18 @@ nessun subagente.
   (due richieste). Rilanciarlo avrebbe nascosto il problema (regola n. 51).
 - **Ottimizzazione:** `fetch_response` separato da `fetch_page`, per riusare robots e ritmo anche per i
   file binari (PDF).
+
+## Milestone D — CV e colloqui (Task 20–23, PR #39)
+Circa 62k token e 109 chiamate, nessun subagente.
+- **Tentativi ripetuti:**
+  - simplemma sbaglia alcuni singolari («inventario» → «inventariare»): si confrontano parola e lemma;
+  - associazione domanda → storia: due correzioni (verbi generici e radici di 6 lettere);
+  - un test «browser», escluso da `quick.sh`, rotto dalla lettura delle impostazioni: trovato solo da
+    `check.sh` (regola n. 52);
+  - un ordine di importazioni: un controllo completo in più.
+- **Mutazioni non rilevate e corrette:**
+  - termine di più parole accettato a metà;
+  - storie non confermate (il test non le metteva in concorrenza).
+- **Difetto trovato rileggendo:** la sovrapposizione delle date confrontava solo coppie vicine.
+- **Regola nuova sulla lingua:** su richiesta dell'utente, anche le descrizioni dei comandi sono in
+  italiano.
