@@ -3,7 +3,6 @@
 Se la lettura non è valida prova la riparazione locale; due letture non valide di fila mettono la fonte
 «da aggiornare» (in pausa) con il costo stimato della riscrittura."""
 
-import re
 from datetime import UTC, datetime
 from typing import Any
 
@@ -16,16 +15,11 @@ from searchjob.jobs.limits import limits
 from searchjob.jobs.manual import fetch_page
 from searchjob.jobs.models import Source, SourceRecipe
 from searchjob.jobs.recipe import Recipe, run_recipe, validate_run
+from searchjob.jobs.recipe_learn import estimate_tokens
 from searchjob.jobs.recipe_repair import fingerprint, repair
 from searchjob.jobs.sources.base import RawJob, SearchQuery, SourcePaused
 
 MAX_FAILURES = 2
-_NOISE = re.compile(r"<(script|style|svg|noscript)\b.*?</\1>", re.S | re.I)
-
-
-def estimate_tokens(html: str) -> int:
-    """Stima dei token per riscrivere la ricetta: HTML ridotto (~4 caratteri a token) più istruzioni e risposta."""
-    return min(len(_NOISE.sub("", html or "")), 60_000) // 4 + 2_000
 
 
 def _browser_page(url: str) -> str:

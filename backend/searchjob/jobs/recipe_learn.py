@@ -1,0 +1,97 @@
+"""Apprendimento della ricetta di un sito con il Cacciatore (spec Fonti intelligenti §4.2).
+
+Una sola chiamata AI per sito (più un nuovo tentativo con l'errore); poi la lettura è senza token."""
+
+import re
+import uuid
+from collections.abc import Callable
+from dataclasses import dataclass, field
+from typing import Any
+
+import httpx
+from pydantic import ValidationError
+from sqlmodel import Session
+
+from searchjob.ai.runner import run_role
+from searchjob.jobs.htmlreduce import reduce_html
+from searchjob.jobs.limits import limits
+from searchjob.jobs.recipe import Recipe, run_recipe, validate_run
+
+Fetch = Callable[[str], str]
+PREVIEW = 3  # annunci di prova
+_LINK = re.compile(r"<a\b[^>]*\bhref=", re.I)
+
+
+class NeedsCostConfirmation(Exception):
+    def __init__(self, estimate: int) -> None:
+        super().__init__(f"Imparare la lettura di questo sito costa circa {estimate} token: confermi?")
+        self.estimate = estimate
+
+
+@dataclass
+class LearnResult:
+    recipe: Recipe | None
+    preview: list[dict[str, Any]] = field(default_factory=list)
+    reason: str = ""
+
+
+def estimate_tokens(html: str) -> int:
+    """HTML ridotto (~4 caratteri a token) più istruzioni e risposta."""
+    return len(reduce_html(html)) // 4 + 2_000
+
+
+def _default_http(session: Session) -> Fetch:
+    from searchjob.jobs.manual import USER_AGENT, fetch_page
+
+    respect = limits(session).respect_robots
+    client = httpx.Client(timeout=20, headers={"User-Agent": USER_AGENT})
+    return lambda url: fetch_page(url, client, respect_robots=respect)
+
+
+def _default_browser(url: str) -> str:
+    from searchjob.jobs.sources.recipe_page import _browser_page
+
+    return _browser_page(url)
+
+
+def _pick_render(url: str, fetch_http: Fetch, fetch_browser: Fetch) -> tuple[str, str]:
+    """Idea di Crawlee: si prova la lettura statica e, se la pagina è quasi vuota, il browser."""
+    html = fetch_http(url)
+    links = len(_LINK.findall(reduce_html(html)))
+    if links >= 3:
+        return "http", html
+    try:
+        rendered = fetch_browser(url)
+    except Exception:  # noqa: BLE001 - senza browser si resta sulla lettura statica
+        return "http", html
+    return ("browser", rendered) if len(_LINK.findall(reduce_html(rendered))) > links else ("http", html)
+
+
+def learn_recipe(session: Session, profile_id: uuid.UUID, url: str, *, confirmed: bool,
+                 fetch_http: Fetch | None = None, fetch_browser: Fetch | None = None) -> LearnResult:
+    fetch_http = fetch_http or _default_http(session)
+    render, html = _pick_render(url, fetch_http, fetch_browser or _default_browser)
+    reduced = reduce_html(html)
+    if limits(session).confirm_cost and not confirmed:
+        raise NeedsCostConfirmation(estimate_tokens(html))
+    fetch = fetch_browser if render == "browser" and fetch_browser else fetch_http
+    payload: dict[str, Any] = {"compito": "ricetta", "url": url, "html": reduced, "ruoli": []}
+    error = ""
+    for _attempt in range(2):
+        out = run_role("cacciatore", payload | ({"errore_precedente": error} if error else {}),
+                       profile_id=profile_id, session=session, skills=["recipe"])
+        if not out.get("recipe"):
+            error = out.get("reason") or "Nessuna ricetta restituita"
+            continue
+        try:
+            recipe = Recipe.model_validate({**out["recipe"], "render": render})
+        except ValidationError as exc:
+            error = "Ricetta non valida: " + "; ".join(e["msg"] for e in exc.errors())[:400]
+            continue
+        probe = recipe.model_copy(update={"start_url": url, "pagination": None})
+        items = run_recipe(probe, lambda u: html if u == url else fetch(u), "", "", max_details=PREVIEW)
+        if validate_run(items):
+            return LearnResult(recipe, items[:PREVIEW], "Ricetta pronta: controlla l'anteprima e conferma")
+        error = f"La ricetta trova {len(items)} elementi ma meno dell'80% ha titolo e indirizzo"
+    return LearnResult(None, [], f"Non riesco a leggere questo sito ({error}). Si può seguire come «solo "
+                                 "avviso email» oppure scartare.")

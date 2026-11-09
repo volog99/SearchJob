@@ -111,7 +111,8 @@ def _fields(node: Selector, fields: BaseModel, base: str) -> dict[str, str]:
     return out
 
 
-def run_recipe(recipe: Recipe, fetch: Callable[[str], str], query: str, location: str) -> list[dict[str, Any]]:
+def run_recipe(recipe: Recipe, fetch: Callable[[str], str], query: str, location: str, *,
+               max_details: int = MAX_DETAILS) -> list[dict[str, Any]]:
     """Legge la lista (con paginazione) e, se previsto, le pagine di dettaglio."""
     url: str | None = recipe.start_url.format(query=quote_plus(query or ""), location=quote_plus(location or ""))
     pages = recipe.pagination.max_pages if recipe.pagination else 1
@@ -124,7 +125,7 @@ def run_recipe(recipe: Recipe, fetch: Callable[[str], str], query: str, location
         nxt = page.css(recipe.pagination.next).attrib.get("href") if recipe.pagination else None
         url = urljoin(url, nxt) if nxt and not nxt.lower().startswith("javascript:") else None
     if recipe.detail:
-        for item in [i for i in items if i.get("url")][:MAX_DETAILS]:
+        for item in [i for i in items if i.get("url")][:max_details]:
             detail = Selector(text=fetch(item["url"]) or "<html></html>")
             item.update(_fields(detail, recipe.detail.fields, item["url"]))
     return items
