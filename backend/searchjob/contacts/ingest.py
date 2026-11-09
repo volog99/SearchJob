@@ -9,7 +9,13 @@ from typing import Any
 from sqlmodel import Session, select
 
 from searchjob.contacts.models import Contact, ContactEvent
-from searchjob.contacts.service import ContactIn, LinkIn, find, normalize_phone, upsert_contact
+from searchjob.contacts.service import (
+    ContactIn,
+    LinkIn,
+    find,
+    normalize_phone,
+    upsert_contact,
+)
 
 JOB_CONTACT_DAYS = 90
 

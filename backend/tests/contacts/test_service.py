@@ -7,7 +7,15 @@ import pytest
 from sqlmodel import Session, select
 
 from searchjob.contacts.models import Contact, ContactEvent, ContactLink
-from searchjob.contacts.service import ContactIn, LinkIn, merge, merge_proposals, normalize_phone, title, upsert_contact
+from searchjob.contacts.service import (
+    ContactIn,
+    LinkIn,
+    merge,
+    merge_proposals,
+    normalize_phone,
+    title,
+    upsert_contact,
+)
 from searchjob.models import User
 from searchjob.profiles.models import Profile
 

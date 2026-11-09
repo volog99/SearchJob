@@ -11,7 +11,12 @@ import phonenumbers
 from pydantic import BaseModel
 from sqlmodel import Session, col, select
 
-from searchjob.contacts.models import Contact, ContactEvent, ContactLink, ContactReminder
+from searchjob.contacts.models import (
+    Contact,
+    ContactEvent,
+    ContactLink,
+    ContactReminder,
+)
 
 FIELDS = ("name", "role", "company_name", "company_id", "email", "phone", "linkedin_url", "notes")
 

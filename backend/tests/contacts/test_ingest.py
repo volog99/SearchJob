@@ -8,7 +8,12 @@ from sqlmodel import Session, select
 from searchjob.companies.exclusions import save_companies
 from searchjob.companies.models import CompanyCandidate
 from searchjob.companies.service import company_contacts
-from searchjob.contacts.ingest import mark_bounced, mark_do_not_contact, record_reply, record_sent
+from searchjob.contacts.ingest import (
+    mark_bounced,
+    mark_do_not_contact,
+    record_reply,
+    record_sent,
+)
 from searchjob.contacts.models import Contact, ContactEvent, ContactLink
 from searchjob.jobs.contacts import save_contacts
 from searchjob.jobs.models import Job

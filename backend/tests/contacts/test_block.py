@@ -5,7 +5,13 @@ from sqlmodel import Session, select
 from searchjob.companies.exclusions import excluded, save_companies
 from searchjob.companies.models import CompanyCandidate, CompanyContact
 from searchjob.companies.outreach import _email
-from searchjob.contacts.service import ContactIn, LinkIn, blocked_reason, set_status, upsert_contact
+from searchjob.contacts.service import (
+    ContactIn,
+    LinkIn,
+    blocked_reason,
+    set_status,
+    upsert_contact,
+)
 from searchjob.profiles.models import Profile
 
 from .test_cleanup import _setup
