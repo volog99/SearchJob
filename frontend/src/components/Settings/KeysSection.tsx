@@ -8,12 +8,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Skeleton } from "@/components/ui/skeleton"
 import AddKeyForm from "./AddKeyForm"
 import KeyRow, { KEYS_QUERY } from "./KeyRow"
-
-const GROUPS = [
-  "Provider AI",
-  "Annunci e ricerca web",
-  "Aziende e reputazione",
-] as const
+import { groupKeys } from "./keysFormat"
 
 /** Le chiavi sono dell'amministratore: enabled=false = nessuna chiamata a /keys. */
 export function useKeys(enabled = true) {
@@ -45,13 +40,11 @@ export default function KeysSection({
         servizio.
       </p>
       {isLoading && <Skeleton className="h-16 w-full" />}
-      {GROUPS.map((group) => {
-        const rows = keys.filter((k) => k.group === group)
-        if (!rows.length) return null
+      {groupKeys(keys).map(({ id, title, rows }) => {
         return (
-          <Card key={group} data-group={group}>
+          <Card key={id} data-group={title}>
             <CardHeader>
-              <CardTitle className="text-base">{group}</CardTitle>
+              <CardTitle className="text-base">{title}</CardTitle>
             </CardHeader>
             <CardContent className="flex flex-col gap-2">
               {rows.map((k) => (

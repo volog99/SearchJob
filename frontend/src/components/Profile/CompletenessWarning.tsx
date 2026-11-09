@@ -1,14 +1,12 @@
 import { useQuery } from "@tanstack/react-query"
-import { Link } from "@tanstack/react-router"
+import { Link, useRouterState } from "@tanstack/react-router"
 
 import { ProfileDataService } from "@/client"
 import { Alert, AlertDescription } from "@/components/ui/alert"
-
-const PAGES = {
-  "/preferenze": "Completa le preferenze",
-  "/profilo": "Completa il profilo",
-} as const
-type Page = keyof typeof PAGES
+import {
+  completenessLinks,
+  COMPLETENESS_PAGES as PAGES,
+} from "./completenessLinks"
 
 /** Avviso non bloccante: dice cosa manca a profilo e preferenze prima di una ricerca o di un CV. */
 export default function CompletenessWarning({
@@ -18,6 +16,7 @@ export default function CompletenessWarning({
   profileId: string
   purpose: "search" | "cv"
 }) {
+  const pathname = useRouterState({ select: (s) => s.location.pathname })
   const { data } = useQuery({
     queryKey: ["completeness", profileId, purpose],
     queryFn: () =>
@@ -27,9 +26,7 @@ export default function CompletenessWarning({
       }).then((r) => r.data),
   })
   if (!data?.message) return null
-  const links = [...new Set((data.missing ?? []).map((m) => m.link))].filter(
-    (link): link is Page => link in PAGES,
-  )
+  const links = completenessLinks(data.missing, pathname)
   return (
     <Alert data-testid={`avviso-completezza-${purpose}`}>
       <AlertDescription className="flex flex-col gap-1">

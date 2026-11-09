@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import useCustomToast from "@/hooks/useCustomToast"
 import { waitTask } from "@/lib/waitTask"
+import { isFinishedRun } from "./searchRun"
 
 export default function SearchSummary({ profileId }: { profileId: string }) {
   const queryClient = useQueryClient()
@@ -48,7 +49,7 @@ export default function SearchSummary({ profileId }: { profileId: string }) {
             La ricerca parte anche da sola una volta al giorno.
           </span>
         </div>
-        {run && run.status !== "in_corso" && (
+        {run && isFinishedRun(run) && (
           <div data-testid="riepilogo-ricerca" className="text-sm">
             <p>
               Ultima ricerca: {run.collected} raccolti → {run.new} nuovi →{" "}

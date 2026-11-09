@@ -70,9 +70,6 @@ export default function AddJobDialog({ profileId }: { profileId: string }) {
           >
             {add.isPending ? "Analisi in corso…" : "Analizza annuncio"}
           </Button>
-          <p className="text-xs text-muted-foreground">
-            La ricerca automatica sulle fonti arriva nella Fase 2.
-          </p>
         </form>
       </CardContent>
     </Card>

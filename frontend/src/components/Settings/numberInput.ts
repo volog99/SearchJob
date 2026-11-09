@@ -23,6 +23,15 @@ export function parseNumberInput(text: string): ParsedNumber {
   return { value: Number(plain) }
 }
 
+/** Campo numerico controllato: vuoto = null; testo non valido = resta il valore di prima (mai NaN). */
+export function typedNumber(
+  text: string,
+  previous: number | null | undefined,
+): number | null {
+  const parsed = parseNumberInput(text)
+  return "value" in parsed ? parsed.value : (previous ?? null)
+}
+
 /** Valore salvato → testo nel campo, con la virgola: si rilegge sempre uguale. */
 export function formatNumberInput(value: unknown): string {
   return value == null || value === "" ? "" : String(value).replace(".", ",")

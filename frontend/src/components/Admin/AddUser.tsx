@@ -149,7 +149,7 @@ const AddUser = () => {
                 render={({ field }) => (
                   <FormItem>
                     <FormLabel>
-                      Set Password <span className="text-destructive">*</span>
+                      Password <span className="text-destructive">*</span>
                     </FormLabel>
                     <FormControl>
                       <Input

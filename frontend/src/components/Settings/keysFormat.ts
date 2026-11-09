@@ -81,3 +81,26 @@ const date = new Intl.DateTimeFormat("it-IT", {
 
 export const formatDate = (iso?: string | null) =>
   iso ? date.format(new Date(iso)) : ""
+
+/** Il server manda il codice del gruppo (ai, annunci, aziende): qui diventa il titolo. */
+const KEY_GROUPS = [
+  { id: "ai", title: "Provider AI" },
+  { id: "annunci", title: "Annunci e ricerca web" },
+  { id: "aziende", title: "Aziende e reputazione" },
+] as const
+const OTHER_GROUP = { id: "altro", title: "Altre chiavi" }
+
+/** Gruppi non vuoti, nell'ordine fisso; un codice sconosciuto finisce in «Altre chiavi», mai nascosto. */
+export function groupKeys(
+  keys: KeyOut[],
+): { id: string; title: string; rows: KeyOut[] }[] {
+  const known = new Set<string>(KEY_GROUPS.map((g) => g.id))
+  return [...KEY_GROUPS, OTHER_GROUP]
+    .map((g) => ({
+      ...g,
+      rows: keys.filter((k) =>
+        g === OTHER_GROUP ? !known.has(k.group) : k.group === g.id,
+      ),
+    }))
+    .filter((g) => g.rows.length > 0)
+}

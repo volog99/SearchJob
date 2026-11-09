@@ -12,6 +12,7 @@ import {
 } from "@/components/Common/catalogValue"
 import { NoProfile, PageLoading } from "@/components/Common/PageState"
 import ProtectedCategory from "@/components/Profile/ProtectedCategory"
+import { typedNumber } from "@/components/Settings/numberInput"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
@@ -141,7 +142,7 @@ function PreferenzePage() {
   useEffect(() => setPrefs(data ?? {}), [data])
   const set = (patch: Partial<Preferences>) => setPrefs({ ...prefs, ...patch })
   const list = (k: ListKey) => toLabels(fromLabels(prefs[k]))
-  const num = (v: string) => (v === "" ? null : Number(v))
+  const num = (v: string, previous?: number | null) => typedNumber(v, previous)
   const save = useMutation({
     mutationFn: (body: Preferences) =>
       ProfileDataService.dataPutPreferences({ path: { profile_id: id }, body }),
@@ -231,7 +232,9 @@ function PreferenzePage() {
                 id="smin"
                 inputMode="numeric"
                 value={prefs.salary_min ?? ""}
-                onChange={(e) => set({ salary_min: num(e.target.value) })}
+                onChange={(e) =>
+                  set({ salary_min: num(e.target.value, prefs.salary_min) })
+                }
               />
             </div>
             <div className="flex flex-col gap-1">
@@ -240,7 +243,9 @@ function PreferenzePage() {
                 id="smax"
                 inputMode="numeric"
                 value={prefs.salary_max ?? ""}
-                onChange={(e) => set({ salary_max: num(e.target.value) })}
+                onChange={(e) =>
+                  set({ salary_max: num(e.target.value, prefs.salary_max) })
+                }
               />
             </div>
             <div className="flex flex-col gap-1">
@@ -299,7 +304,9 @@ function PreferenzePage() {
               value={prefs.radius_km ?? ""}
               disabled={!prefs.zone}
               title={prefs.zone ? undefined : "Scegli prima una zona"}
-              onChange={(e) => set({ radius_km: num(e.target.value) })}
+              onChange={(e) =>
+                set({ radius_km: num(e.target.value, prefs.radius_km) })
+              }
             >
               <option value="">Ovunque</option>
               <option value="10">+ 10 km</option>
@@ -370,7 +377,12 @@ function PreferenzePage() {
               inputMode="numeric"
               value={prefs.published_within_days ?? ""}
               onChange={(e) =>
-                set({ published_within_days: num(e.target.value) })
+                set({
+                  published_within_days: num(
+                    e.target.value,
+                    prefs.published_within_days,
+                  ),
+                })
               }
             />
           </div>
