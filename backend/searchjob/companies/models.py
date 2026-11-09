@@ -73,6 +73,7 @@ class Outreach(SQLModel, table=True):
     recipient: str | None = Field(default=None, max_length=320)  # indirizzo usato per l'invio
     letter: str = ""
     cv_document_id: uuid.UUID | None = None
+    variant: str | None = Field(default=None, max_length=1)  # esperimento «fascia»: A mattina, B pomeriggio
     status: str = Field(default="queued", max_length=12)  # draft|queued|sending|sent|requeued|skipped|manual|intervento|closed
     scheduled_time: datetime | None = None
     max_retries: int = 2

@@ -1,0 +1,18 @@
+# Catalogo degli esperimenti (spec Analisi dei risultati §3.1): uno attivo alla volta, nell'ordine.
+# I testi delle varianti per l'AI stanno nei file dei ruoli (copywriter/system.md); qui solo i parametri.
+lettera:
+  nome: Lunghezza della lettera
+  A: {label: lettera breve, param: breve}
+  B: {label: lettera lunga, param: lunga}
+oggetto:
+  nome: Oggetto dell'email
+  A: {label: oggetto con il ruolo, param: ruolo}
+  B: {label: oggetto con ruolo e punto di forza, param: ruolo_forza}
+cv_sommario:
+  nome: Sommario nel CV
+  A: {label: CV senza sommario, param: senza}
+  B: {label: CV con sommario iniziale, param: con}
+fascia:
+  nome: Fascia di invio
+  A: {label: invio la mattina, param: mattina}
+  B: {label: invio il pomeriggio, param: pomeriggio}

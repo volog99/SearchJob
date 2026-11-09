@@ -14,10 +14,13 @@ from searchjob.profiles.sheet import Sheet
 _LEFTOVER = re.compile(r"\s*<[A-Z]+_\d+>")
 
 
-def write_letter(session: Session, profile: Any, job: JobPosting) -> list[str]:
+def write_letter(session: Session, profile: Any, job: JobPosting, variante: str | None = None) -> list[str]:
+    """`variante` (esperimento «lettera»): «breve» o «lunga», spiegate nel system prompt del Copywriter."""
     sheet = Sheet.model_validate(profile.sheet or {})
-    result = run_role("copywriter", {"profilo": sheet.model_dump(mode="json", exclude_none=True),
-                                     "annuncio": job.model_dump(exclude_none=True)},
+    payload = {"profilo": sheet.model_dump(mode="json", exclude_none=True), "annuncio": job.model_dump(exclude_none=True)}
+    if variante:
+        payload["variante"] = variante
+    result = run_role("copywriter", payload,
                       profile_id=profile.id, session=session)
     paragraphs = [_LEFTOVER.sub("", p).strip() for p in result.get("paragraphs", [])]
     paragraphs = [p for p in paragraphs if p]

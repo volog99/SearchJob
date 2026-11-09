@@ -261,6 +261,22 @@ export type AppSettings = {
      */
     spont_recontact_months?: number;
     /**
+     * Experiments Enabled
+     */
+    experiments_enabled?: boolean;
+    /**
+     * Exp Min N
+     */
+    exp_min_n?: number;
+    /**
+     * Exp Threshold
+     */
+    exp_threshold?: number;
+    /**
+     * Exp Cap
+     */
+    exp_cap?: number;
+    /**
      * Places Monthly Cap
      */
     places_monthly_cap?: number;
@@ -406,6 +422,22 @@ export type AppSettingsIn = {
      * Spont Auto Find
      */
     spont_auto_find?: boolean | null;
+    /**
+     * Experiments Enabled
+     */
+    experiments_enabled?: boolean | null;
+    /**
+     * Exp Min N
+     */
+    exp_min_n?: number | null;
+    /**
+     * Exp Threshold
+     */
+    exp_threshold?: number | null;
+    /**
+     * Exp Cap
+     */
+    exp_cap?: number | null;
 };
 
 /**
@@ -1988,6 +2020,10 @@ export type Outreach = {
      * Cv Document Id
      */
     cv_document_id?: string | null;
+    /**
+     * Variant
+     */
+    variant?: string | null;
     /**
      * Status
      */

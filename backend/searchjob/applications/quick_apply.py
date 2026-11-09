@@ -25,6 +25,7 @@ from searchjob.cv.render import generate_cv
 from searchjob.cv.tailor import tailor_cv
 from searchjob.cv.translate import is_english, translate_sheet
 from searchjob.documents.models import Document
+from searchjob.insights.experiments import assign
 from searchjob.jobs.models import Job, JobMatch, JobPosting
 from searchjob.notifications.service import notify
 from searchjob.profiles.contacts import effective_contacts
@@ -173,10 +174,13 @@ def _run(session: Session, profile: Any, app: Application, job: Job, user_email:
     try:
         password = vault.get_secret(f"smtp:{account.address}")
         ad_text = posting.description or job.raw_text or ""
-        tailored = tailor_cv(session, profile, ad_text)
+        variant = assign(session, app)  # esperimento A/B attivo (una variante per candidatura)
+        param = variant.param if variant else None
+        tailored = tailor_cv(session, profile, ad_text, variante=param if variant and variant.experiment == "cv_sommario" else None)
         lang = "en" if is_english(ad_text) else "it"  # annuncio in inglese → CV in inglese, verificato
         cv_sheet = translate_sheet(session, profile, tailored.sheet) if lang == "en" else tailored.sheet
-        letter = write_letter(session, profile, posting)
+        letter = write_letter(session, profile, posting,
+                              variante=param if variant and variant.experiment == "lettera" else None)
         cv = generate_cv(session, profile, "moderno", lang, sheet=cv_sheet, job_id=job_id,
                          report=tailored.report, privacy=needs_clause(ad_text, get_settings(session).privacy_clause))
         cv_doc = session.get(Document, cv.pdf_document_id)
@@ -199,6 +203,11 @@ def _run(session: Session, profile: Any, app: Application, job: Job, user_email:
     signature = "\n".join(x for x in (name, contacts.phone, contacts.email) if x)
     body = "\n\n".join(letter) + (f"\n\n{signature}" if signature else "")
     subject = f"Candidatura: {posting.title or 'posizione aperta'}" + (f" — {name}" if name else "")
+    if variant and variant.experiment == "oggetto" and variant.param == "ruolo_forza":
+        sheet = tailored.sheet
+        strength = next((x for x in [*(s.name for s in sheet.skills), *(w.position for w in sheet.work)] if x), None)
+        if strength:
+            subject = f"Candidatura: {posting.title or 'posizione aperta'} — {strength}" + (f" — {name}" if name else "")
     try:
         mailer_mod.mailer.send(account, password, posting.apply_email, subject, body, attachments)
     except Exception as exc:  # errori SMTP: la candidatura resta da gestire, con il motivo

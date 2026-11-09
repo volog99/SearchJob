@@ -28,7 +28,8 @@ def tailor_sheet(session: Session, profile: Any, job_description: str) -> Sheet:
     return tailor_cv(session, profile, job_description).sheet
 
 
-def tailor_cv(session: Session, profile: Any, job_description: str) -> Tailored:
+def tailor_cv(session: Session, profile: Any, job_description: str, variante: str | None = None) -> Tailored:
+    """`variante` (esperimento «cv_sommario»): «senza» toglie il sommario iniziale, «con» lo tiene."""
     master = Sheet.model_validate(profile.sheet or {})
     cfg = get_settings(session)
     allowed = allowed_keywords(job_description, master, limit=cfg.keyword_cap)
@@ -45,6 +46,8 @@ def tailor_cv(session: Session, profile: Any, job_description: str) -> Tailored:
     for index, highlights in (result.get("highlights") or {}).items():
         if str(index).isdigit() and int(index) < len(data["work"]):
             data["work"][int(index)]["highlights"] = [str(h) for h in highlights][:6]
+    if variante == "senza":
+        data["basics"]["summary"] = None
     tailored = Sheet.model_validate(data)
     violations = check_fidelity(master, tailored)
     if violations:

@@ -66,6 +66,27 @@ def _schedule(items: list[Outreach], start: datetime, rng: random.Random) -> Non
         item.scheduled_time = when
 
 
+def _apply_window(session: Session, items: list[Outreach]) -> None:
+    """Esperimento «fascia» attivo: ogni invio cade nella sua fascia (mattina o pomeriggio), 50/50 ripetibile."""
+    from searchjob.insights.experiments import (
+        SEED,
+        active_experiment,
+        gbhash,
+        send_window,
+    )
+
+    if not get_settings(session).experiments_enabled or not items:
+        return
+    exp = active_experiment(session)
+    if exp is None or exp.key != "fascia":
+        return
+    start = min(i.scheduled_time for i in items if i.scheduled_time) or datetime.now(UTC)
+    for item in items:
+        item.variant = "A" if gbhash(SEED, f"fascia:{item.company_id}") < 0.5 else "B"
+        gap = (item.scheduled_time or start) - start  # gli intervalli casuali restano, dentro la fascia
+        item.scheduled_time = send_window(exp.variants[item.variant].param, start) + gap
+
+
 def enqueue(session: Session, profile: Any, company_ids: list[uuid.UUID], mode: Literal["B", "C"], *,
             now: datetime | None = None, rng: random.Random | None = None) -> list[Outreach]:
     now, rng = _now(now), rng or random.Random()
@@ -90,7 +111,9 @@ def enqueue(session: Session, profile: Any, company_ids: list[uuid.UUID], mode: 
                             outcome=None if letter.fidelity_ok else letter.reason[:30])
         session.add(item)
         created.append(item)
-    _schedule([o for o in created if o.status == "queued"], now, rng)
+    queued = [o for o in created if o.status == "queued"]
+    _schedule(queued, now, rng)
+    _apply_window(session, queued)
     session.commit()
     for item in created:
         session.refresh(item)
@@ -129,8 +152,14 @@ def _record_application(session: Session, item: Outreach, company: Company, now:
                                      "apply_email": item.recipient})
     session.add(job)
     session.flush()
-    session.add(Application(profile_id=item.profile_id, job_id=job.id, kind="spontaneous", outreach_id=item.id,
-                            channel=item.channel, status="inviata", sent_at=now))
+    app = Application(profile_id=item.profile_id, job_id=job.id, kind="spontaneous", outreach_id=item.id,
+                      channel=item.channel, status="inviata", sent_at=now)
+    session.add(app)
+    if item.variant:
+        from searchjob.insights.models import ApplicationVariant
+
+        session.flush()
+        session.add(ApplicationVariant(application_id=app.id, experiment="fascia", variant=item.variant))
 
 
 def default_send(session: Session, profile: Any, item: Outreach, to: str) -> None:
