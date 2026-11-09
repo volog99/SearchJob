@@ -39,6 +39,11 @@ class AppSettingsIn(BaseModel):
     spont_recontact_months: Annotated[int, Field(ge=1, le=24)] | None = None
     spont_radius_km: Annotated[int, Field(ge=1, le=200)] | None = None
     spont_auto_find: bool | None = None
+    experiments_enabled: bool | None = None
+    exp_min_n: Annotated[int, Field(ge=5, le=100)] | None = None
+    exp_threshold: Annotated[int, Field(ge=60, le=99)] | None = None
+    exp_cap: Annotated[int, Field(ge=10, le=200)] | None = None
+    ai_weekly_comment: bool | None = None
 
     @field_validator("portals")
     @classmethod

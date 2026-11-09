@@ -261,6 +261,36 @@ export type AppSettings = {
      */
     spont_recontact_months?: number;
     /**
+     * Experiments Enabled
+     */
+    experiments_enabled?: boolean;
+    /**
+     * Exp Min N
+     */
+    exp_min_n?: number;
+    /**
+     * Exp Threshold
+     */
+    exp_threshold?: number;
+    /**
+     * Exp Cap
+     */
+    exp_cap?: number;
+    /**
+     * Ai Weekly Comment
+     */
+    ai_weekly_comment?: boolean;
+    /**
+     * Default Variants
+     */
+    default_variants?: {
+        [key: string]: unknown;
+    };
+    /**
+     * Default Send Window
+     */
+    default_send_window?: string | null;
+    /**
      * Places Monthly Cap
      */
     places_monthly_cap?: number;
@@ -406,6 +436,26 @@ export type AppSettingsIn = {
      * Spont Auto Find
      */
     spont_auto_find?: boolean | null;
+    /**
+     * Experiments Enabled
+     */
+    experiments_enabled?: boolean | null;
+    /**
+     * Exp Min N
+     */
+    exp_min_n?: number | null;
+    /**
+     * Exp Threshold
+     */
+    exp_threshold?: number | null;
+    /**
+     * Exp Cap
+     */
+    exp_cap?: number | null;
+    /**
+     * Ai Weekly Comment
+     */
+    ai_weekly_comment?: boolean | null;
 };
 
 /**
@@ -1426,6 +1476,169 @@ export type HTTPValidationError = {
 };
 
 /**
+ * InsightExperiment
+ */
+export type InsightExperiment = {
+    /**
+     * Key
+     */
+    key: string;
+    /**
+     * Nome
+     */
+    nome: string;
+    /**
+     * Status
+     */
+    status: string;
+    /**
+     * Result
+     */
+    result: string | null;
+    /**
+     * A
+     */
+    a: {
+        [key: string]: unknown;
+    };
+    /**
+     * B
+     */
+    b: {
+        [key: string]: unknown;
+    };
+    /**
+     * Verdict
+     */
+    verdict: string;
+};
+
+/**
+ * InsightFunnel
+ */
+export type InsightFunnel = {
+    /**
+     * Inviate
+     */
+    inviate: number;
+    /**
+     * Risposte
+     */
+    risposte: number;
+    /**
+     * Positive
+     */
+    positive: number;
+    /**
+     * Colloqui
+     */
+    colloqui: number;
+    /**
+     * Offerte
+     */
+    offerte: number;
+};
+
+/**
+ * InsightGroupRate
+ */
+export type InsightGroupRate = {
+    /**
+     * Key
+     */
+    key: string;
+    /**
+     * N
+     */
+    n: number;
+    /**
+     * Any Rate
+     */
+    any_rate: number;
+    /**
+     * Positive Rate
+     */
+    positive_rate: number;
+    /**
+     * Interview Rate
+     */
+    interview_rate: number;
+    /**
+     * Avg Reply Days
+     */
+    avg_reply_days: number | null;
+    /**
+     * Sufficient
+     */
+    sufficient: boolean;
+};
+
+/**
+ * InsightProposal
+ *
+ * Proposta calcolata dai risultati (mai dall'AI), con il dato che la giustifica (spec AR §4).
+ */
+export type InsightProposal = {
+    /**
+     * Id
+     */
+    id?: string;
+    /**
+     * Profile Id
+     */
+    profile_id: string;
+    /**
+     * Kind
+     */
+    kind: string;
+    /**
+     * Target
+     */
+    target?: string;
+    /**
+     * Evidence
+     */
+    evidence?: {
+        [key: string]: unknown;
+    };
+    /**
+     * New Value
+     */
+    new_value?: {
+        [key: string]: unknown;
+    };
+    /**
+     * Previous Value
+     */
+    previous_value?: {
+        [key: string]: unknown;
+    } | null;
+    /**
+     * Status
+     */
+    status?: string;
+    /**
+     * Created At
+     */
+    created_at?: string;
+};
+
+/**
+ * InsightsOut
+ */
+export type InsightsOut = {
+    funnel: InsightFunnel;
+    /**
+     * Groups
+     */
+    groups: Array<InsightGroupRate>;
+    /**
+     * Experiments
+     */
+    experiments: Array<InsightExperiment>;
+};
+
+/**
  * InterviewDebrief
  *
  * Scheda di riflessione dopo un colloquio (spec CV e colloqui §6).
@@ -1988,6 +2201,10 @@ export type Outreach = {
      * Cv Document Id
      */
     cv_document_id?: string | null;
+    /**
+     * Variant
+     */
+    variant?: string | null;
     /**
      * Status
      */
@@ -7370,6 +7587,111 @@ export type companiesBlockCompanyResponses = {
 };
 
 export type companiesBlockCompanyResponse = companiesBlockCompanyResponses[keyof companiesBlockCompanyResponses];
+
+export type insightsInsightsData = {
+    body?: never;
+    path: {
+        /**
+         * Profile Id
+         */
+        profile_id: string;
+    };
+    query?: {
+        /**
+         * By
+         */
+        by?: 'fonte' | 'canale' | 'punteggio' | 'variante' | 'giorno' | 'fascia_oraria' | 'distanza' | 'settore' | 'contratto' | 'tipo' | 'eta_annuncio';
+        /**
+         * Days
+         */
+        days?: number | null;
+    };
+    url: '/api/v1/profiles/{profile_id}/insights';
+};
+
+export type insightsInsightsErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type insightsInsightsError = insightsInsightsErrors[keyof insightsInsightsErrors];
+
+export type insightsInsightsResponses = {
+    /**
+     * Successful Response
+     */
+    200: InsightsOut;
+};
+
+export type insightsInsightsResponse = insightsInsightsResponses[keyof insightsInsightsResponses];
+
+export type insightsProposalsData = {
+    body?: never;
+    path: {
+        /**
+         * Profile Id
+         */
+        profile_id: string;
+    };
+    query?: never;
+    url: '/api/v1/profiles/{profile_id}/insights/proposals';
+};
+
+export type insightsProposalsErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type insightsProposalsError = insightsProposalsErrors[keyof insightsProposalsErrors];
+
+export type insightsProposalsResponses = {
+    /**
+     * Response Insights-Proposals
+     *
+     * Successful Response
+     */
+    200: Array<InsightProposal>;
+};
+
+export type insightsProposalsResponse = insightsProposalsResponses[keyof insightsProposalsResponses];
+
+export type insightsActData = {
+    body?: never;
+    path: {
+        /**
+         * Proposal Id
+         */
+        proposal_id: string;
+        /**
+         * Action
+         */
+        action: 'apply' | 'ignore' | 'revert';
+    };
+    query?: never;
+    url: '/api/v1/insights/proposals/{proposal_id}/{action}';
+};
+
+export type insightsActErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type insightsActError = insightsActErrors[keyof insightsActErrors];
+
+export type insightsActResponses = {
+    /**
+     * Successful Response
+     */
+    200: InsightProposal;
+};
+
+export type insightsActResponse = insightsActResponses[keyof insightsActResponses];
 
 export type privateCreateUserData = {
     body: PrivateUserCreate;

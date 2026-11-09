@@ -19,6 +19,7 @@ from searchjob.companies.models import (
 )
 from searchjob.companies.outreach import approve, enqueue, handle_reply, send_due
 from searchjob.core.db import engine
+from searchjob.insights.models import Experiment
 from searchjob.mail.imap import AlertMessage
 from searchjob.models import User
 from searchjob.profiles.models import Profile
@@ -32,6 +33,7 @@ NOW = datetime(2026, 11, 9, 10, 0, tzinfo=UTC)
 def profile(db: Session, monkeypatch: pytest.MonkeyPatch) -> Profile:
     db.exec(delete(AppSettings))  # type: ignore[call-overload]
     db.exec(delete(Outreach))  # type: ignore[call-overload]  # coda condivisa tra i test (regola 37)
+    db.exec(delete(Experiment))  # type: ignore[call-overload]  # nessuna fascia di invio attiva
     db.commit()
     owner = db.exec(select(User)).first()
     assert owner is not None

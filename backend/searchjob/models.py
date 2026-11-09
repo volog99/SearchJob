@@ -103,6 +103,7 @@ from searchjob.core.tasks import Task  # noqa: E402,F401
 from searchjob.core.vault import Secret, VaultMeta  # noqa: E402,F401  (registra le tabelle)
 from searchjob.cv.models import CvTranslation, GeneratedCV  # noqa: E402,F401
 from searchjob.documents.models import Document  # noqa: E402,F401
+from searchjob.insights.models import ApplicationVariant, Experiment, InsightProposal  # noqa: E402,F401
 from searchjob.jobs.models import Job, JobMatch  # noqa: E402,F401
 from searchjob.mail.models import MailSeen  # noqa: E402,F401
 from searchjob.notifications.models import Notification  # noqa: E402,F401

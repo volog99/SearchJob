@@ -59,6 +59,7 @@ export default function SearchApplySection() {
   const [flags, setFlags] = useState({ notify: true, email: false })
   const [clause, setClause] = useState("automatica")
   const [spont, setSpont] = useState({ mode: "B", auto: false })
+  const [results, setResults] = useState({ experiments: true, comment: true })
   const loaded = useRef(false)
   useEffect(() => {
     const d = current.data
@@ -76,6 +77,10 @@ export default function SearchApplySection() {
     })
     setClause(d.privacy_clause ?? "automatica")
     setSpont({ mode: d.spont_mode ?? "B", auto: d.spont_auto_find ?? false })
+    setResults({
+      experiments: d.experiments_enabled ?? true,
+      comment: d.ai_weekly_comment ?? true,
+    })
   }, [current.data])
   const save = useMutation({
     mutationFn: () => {
@@ -88,6 +93,8 @@ export default function SearchApplySection() {
       body.privacy_clause = clause
       body.spont_mode = spont.mode
       body.spont_auto_find = spont.auto
+      body.experiments_enabled = results.experiments
+      body.ai_weekly_comment = results.comment
       return AppSettingsService.putAppSettings({ body: body as AppSettingsIn })
     },
     onSuccess: () => showSuccessToast("Impostazioni salvate"),
@@ -164,6 +171,28 @@ export default function SearchApplySection() {
               onChange={(e) => setSpont({ ...spont, auto: e.target.checked })}
             />
             Cerca nuove aziende in automatico ogni 30 giorni
+          </label>
+          <label className="flex items-center gap-2 text-sm sm:col-span-2">
+            <input
+              type="checkbox"
+              checked={results.experiments}
+              disabled={!admin}
+              onChange={(e) =>
+                setResults({ ...results, experiments: e.target.checked })
+              }
+            />
+            Esperimenti A/B sulle candidature
+          </label>
+          <label className="flex items-center gap-2 text-sm sm:col-span-2">
+            <input
+              type="checkbox"
+              checked={results.comment}
+              disabled={!admin}
+              onChange={(e) =>
+                setResults({ ...results, comment: e.target.checked })
+              }
+            />
+            Osservazioni dell'Assistente nel riepilogo settimanale
           </label>
           <label className="flex flex-col gap-1 text-sm sm:col-span-2">
             Clausola privacy nel CV

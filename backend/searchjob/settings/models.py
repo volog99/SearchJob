@@ -39,6 +39,13 @@ class AppSettings(SQLModel, table=True):
     spont_last_auto_find: datetime | None = None
     spont_paused_until: datetime | None = None  # coda in pausa dopo un errore SMTP
     spont_recontact_months: int = 6  # candidature spontanee: mesi prima di ricontattare un'azienda
+    experiments_enabled: bool = True  # esperimenti A/B (spec Analisi dei risultati §3)
+    exp_min_n: int = 15  # candidature minime per variante
+    exp_threshold: int = 90  # % di probabilità per dichiarare un vincitore
+    exp_cap: int = 40  # tetto per variante: oltre, «nessuna differenza»
+    ai_weekly_comment: bool = True  # osservazioni dell'Assistente nel riepilogo settimanale
+    default_variants: dict[str, Any] = Field(default_factory=dict, sa_column=Column(JSON))  # vincitrici applicate
+    default_send_window: str | None = Field(default=None, max_length=12)  # mattina | pomeriggio
     places_monthly_cap: int = 4500  # richieste Google Places al mese, sotto la soglia gratuita (5.000)
     places_usage: dict[str, Any] = Field(default_factory=dict, sa_column=Column(JSON))  # {mese, richieste}
     moderate_rate: bool = True  # limiti delle fonti (spec Fonti intelligenti §8): tutto acceso di default

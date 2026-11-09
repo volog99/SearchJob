@@ -1,6 +1,7 @@
 import {
   Briefcase,
   Building2,
+  ChartColumn,
   ClipboardList,
   Plug,
   Settings,
@@ -25,6 +26,7 @@ const baseItems: Item[] = [
   { icon: Briefcase, title: "Annunci", path: "/annunci" },
   { icon: ClipboardList, title: "Candidature", path: "/candidature" },
   { icon: Building2, title: "Aziende", path: "/aziende" },
+  { icon: ChartColumn, title: "Risultati", path: "/risultati" },
   { icon: Plug, title: "Connettori e plugin", path: "/connettori" },
   { icon: Settings, title: "Impostazioni", path: "/settings" },
 ]
