@@ -90,9 +90,8 @@ function Dashboard() {
             La tua ricerca di lavoro a colpo d'occhio.
           </p>
         </div>
-        <div
+        <fieldset
           className="flex gap-1 rounded-lg border p-1"
-          role="group"
           aria-label="Periodo"
         >
           {PERIODS.map(([days, label]) => (
@@ -106,7 +105,7 @@ function Dashboard() {
               {label}
             </button>
           ))}
-        </div>
+        </fieldset>
       </div>
       {d && (
         <>
