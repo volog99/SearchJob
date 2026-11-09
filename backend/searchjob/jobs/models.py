@@ -61,6 +61,25 @@ class SourceRecipe(SQLModel, table=True):
     created_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
 
 
+class SourceReputation(SQLModel, table=True):
+    """Voto di un sito di annunci dalle recensioni (spec Fonti intelligenti §5.2), in cache 30 giorni."""
+    domain: str = Field(primary_key=True, max_length=255)
+    score: int | None = None  # 1–10; None = «n.d.»
+    summary: str = Field(default="", max_length=300)
+    review_count: int = 0
+    updated_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
+
+
+class SourceReview(SQLModel, table=True):
+    id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
+    domain: str = Field(index=True, max_length=255)
+    origin_site: str = Field(max_length=255)
+    published_at: str | None = Field(default=None, max_length=20)
+    excerpt: str = Field(max_length=600)
+    tone: str | None = Field(default=None, max_length=10)  # positivo | neutro | negativo
+    url: str = Field(max_length=1000)
+
+
 class Job(SQLModel, table=True):
     id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
     profile_id: uuid.UUID = Field(foreign_key="profile.id", index=True, ondelete="CASCADE")

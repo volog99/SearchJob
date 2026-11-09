@@ -9,3 +9,10 @@ output_schema:
     company: {type: [string, "null"]}
     reason: {type: string, maxLength: 200}
     recipe: {type: [object, "null"]}  # solo con la skill recipe: validata in locale (jobs/recipe.py)
+    reputation:  # solo con la skill reviews
+      type: [object, "null"]
+      required: [voto, giudizio, toni]
+      properties:
+        voto: {type: integer, minimum: 1, maximum: 10}
+        giudizio: {type: string, maxLength: 200}
+        toni: {type: array, items: {enum: [positivo, neutro, negativo]}}

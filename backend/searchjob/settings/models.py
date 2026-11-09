@@ -29,3 +29,4 @@ class AppSettings(SQLModel, table=True):
     confirm_ai_cost: bool = True
     respect_robots: bool = True  # delicato: spegnerlo richiede conferma e audit
     blocked_list: bool = True  # delicato
+    reviews_reddit: bool = False  # recensioni da Reddit (API ufficiale): facoltativo, spento di default
