@@ -12,6 +12,7 @@ from searchjob.jobs.ccnl import ccnl_labels, match_ccnl
 from searchjob.jobs.contacts import extract_contacts, strip_contacts
 from searchjob.jobs.legal import legal
 from searchjob.jobs.models import Job, JobMatch, JobPosting
+from searchjob.jobs.protected import protected_label, protected_marker
 from searchjob.jobs.requirements_check import check_requirement
 from searchjob.jobs.rules import hard_exclusions, soft_adjustment
 from searchjob.jobs.salary import net_monthly
@@ -19,6 +20,7 @@ from searchjob.jobs.scam import scam_signals  # noqa: F401  (alias storico)
 from searchjob.jobs.staleness import staleness
 from searchjob.privacy.sanitize import sanitize_external
 from searchjob.profiles.preferences import Preferences
+from searchjob.profiles.protected import get_category
 from searchjob.profiles.sheet import Sheet
 from searchjob.settings.models import AppSettings
 from searchjob.settings.service import get_settings
@@ -27,7 +29,7 @@ from searchjob.settings.service import get_settings
 def score_job(profile: Any, job_id: uuid.UUID, posting: JobPosting, *, ai_fit: int, pros: list[str],
               gaps: list[str], scam_flags: list[str], cfg: AppSettings | None = None,
               now: datetime | None = None, requirements: list[dict] | None = None,
-              origins: dict[str, list[str]] | None = None) -> JobMatch:
+              origins: dict[str, list[str]] | None = None, protected: str | None = None) -> JobMatch:
     sheet = Sheet.model_validate(profile.sheet or {})
     prefs = Preferences.model_validate(profile.preferences or {})
     ats = ats_score(sheet, posting)
@@ -57,6 +59,9 @@ def score_job(profile: Any, job_id: uuid.UUID, posting: JobPosting, *, ai_fit: i
         if net:
             labels.append({"kind": "netto", "malus": 0, "notes": net.notes,
                            "text": f"≈ {net.value:,.0f} € netti al mese (stima)".replace(",", ".")})
+    if protected_info := protected_label(protected_marker(ad_text), protected, cfg.protected_bonus):
+        labels.append(protected_info)
+        final -= int(protected_info["malus"])
     if not (posting.salary_min or posting.salary_max or getattr(posting, "salary_text", None)):
         labels.append({"kind": "retribuzione", "text": legal()["dlgs_96_2026"]["etichetta_retribuzione"], "malus": 0})
     checked = [{**r, "stato": check_requirement(r, sheet)} for r in requirements or [] if isinstance(r, dict)]
@@ -146,7 +151,7 @@ def score_batch(session: Session, profile: Any, jobs: list[Job]) -> list[JobMatc
                 continue
             text = f"{posting.title or ''} {posting.description or ''}"
             scam = list(dict.fromkeys(scam_signals(posting, text) + list(item.get("scam_flags") or []) + cleaned))
-            match = _save_match(session, score_job(profile, job.id, posting, cfg=get_settings(session), ai_fit=int(item.get("fit", 0)),
+            match = _save_match(session, score_job(profile, job.id, posting, cfg=get_settings(session), protected=get_category(profile.id), ai_fit=int(item.get("fit", 0)),
                                                    pros=item.get("pros") or [], gaps=item.get("gaps") or [],
                                                    scam_flags=scam, requirements=item.get("requisiti"),
                                                    origins=_origins(item)))
@@ -179,7 +184,7 @@ def deep_analyze(session: Session, profile: Any, job: Job) -> JobMatch | None:
     posting = JobPosting(**data)
     job.data = {**job.data, **posting.model_dump()}
     scam = list(dict.fromkeys(current.scam_flags + list(result.get("scam_flags") or []) + cleaned))
-    match = score_job(profile, job.id, posting, cfg=get_settings(session), ai_fit=int(result.get("fit", 0)), pros=result.get("pros") or [],
+    match = score_job(profile, job.id, posting, cfg=get_settings(session), protected=get_category(profile.id), ai_fit=int(result.get("fit", 0)), pros=result.get("pros") or [],
                       gaps=result.get("gaps") or [], scam_flags=scam, requirements=result.get("requisiti"),
                       origins=_origins(result))
     match.deep = True

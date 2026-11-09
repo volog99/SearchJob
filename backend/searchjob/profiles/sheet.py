@@ -98,7 +98,6 @@ class Sheet(BaseModel):
     certificates: list[Certificate] = []
     patenti: list[Patente] = []
     attestati: list[Attestato] = []
-    categorieProtette: bool | None = None
     disponibilita: str | None = None
 
 

@@ -209,6 +209,10 @@ export type AppSettings = {
      */
     minimi_malus?: number;
     /**
+     * Protected Bonus
+     */
+    protected_bonus?: number;
+    /**
      * Moderate Rate
      */
     moderate_rate?: boolean;
@@ -296,6 +300,10 @@ export type AppSettingsIn = {
      * Minimi Malus
      */
     minimi_malus?: number | null;
+    /**
+     * Protected Bonus
+     */
+    protected_bonus?: number | null;
 };
 
 /**
@@ -1858,6 +1866,30 @@ export type Proposal = {
      * Created At
      */
     created_at?: string;
+};
+
+/**
+ * ProtectedIn
+ */
+export type ProtectedIn = {
+    /**
+     * Categoria
+     */
+    categoria?: 'art1' | 'art18' | 'non_indicato' | null;
+};
+
+/**
+ * ProtectedOut
+ */
+export type ProtectedOut = {
+    /**
+     * Categoria
+     */
+    categoria: string | null;
+    /**
+     * Cassaforte Aperta
+     */
+    cassaforte_aperta: boolean;
 };
 
 /**
@@ -4106,6 +4138,66 @@ export type profileDataSaveAnswerResponses = {
 };
 
 export type profileDataSaveAnswerResponse = profileDataSaveAnswerResponses[keyof profileDataSaveAnswerResponses];
+
+export type profileDataGetProtectedData = {
+    body?: never;
+    path: {
+        /**
+         * Profile Id
+         */
+        profile_id: string;
+    };
+    query?: never;
+    url: '/api/v1/profiles/{profile_id}/protected-category';
+};
+
+export type profileDataGetProtectedErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type profileDataGetProtectedError = profileDataGetProtectedErrors[keyof profileDataGetProtectedErrors];
+
+export type profileDataGetProtectedResponses = {
+    /**
+     * Successful Response
+     */
+    200: ProtectedOut;
+};
+
+export type profileDataGetProtectedResponse = profileDataGetProtectedResponses[keyof profileDataGetProtectedResponses];
+
+export type profileDataPutProtectedData = {
+    body: ProtectedIn;
+    path: {
+        /**
+         * Profile Id
+         */
+        profile_id: string;
+    };
+    query?: never;
+    url: '/api/v1/profiles/{profile_id}/protected-category';
+};
+
+export type profileDataPutProtectedErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type profileDataPutProtectedError = profileDataPutProtectedErrors[keyof profileDataPutProtectedErrors];
+
+export type profileDataPutProtectedResponses = {
+    /**
+     * Successful Response
+     */
+    200: ProtectedOut;
+};
+
+export type profileDataPutProtectedResponse = profileDataPutProtectedResponses[keyof profileDataPutProtectedResponses];
 
 export type cvListCvData = {
     body?: never;

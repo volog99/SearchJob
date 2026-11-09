@@ -154,6 +154,14 @@ SearchJob non legge SIISL in automatico: è un'app con accesso SPID/CIE senza AP
 
 Questi dati restano sul computer e non vengono mai mandati al provider AI.
 
+## Categorie protette (L. 68/99)
+
+Per candidarsi agli annunci riservati serve l'iscrizione al **collocamento mirato** presso il Centro per
+l'impiego, dopo la DID (dichiarazione di immediata disponibilità) sul portale della tua regione o su
+MyANPAL. In **Preferenze** puoi indicare l'articolo (art. 1 o art. 18): il dato è cifrato nella
+cassaforte, non va mai all'AI né nel CV, e serve solo a dare un bonus agli annunci compatibili
+(impostabile in **Impostazioni → Ricerca e candidature**) e a segnalare quelli riservati all'altro articolo.
+
 ## Altri utenti (famiglia)
 
 Come amministratore: menu **Utenti** → aggiungi utente. Ogni utente vede solo i propri profili.

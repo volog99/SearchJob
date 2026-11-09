@@ -1,14 +1,16 @@
 import uuid
 
-from fastapi import APIRouter
+from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel
 from sqlmodel import select
 
 from searchjob.api.deps import CurrentUser, SessionDep
+from searchjob.core.vault import VaultLocked, vault
 from searchjob.profiles.answers import Answer, seed_from_sheet, upsert_answer
 from searchjob.profiles.contacts import Contacts
 from searchjob.profiles.models import get_owned_profile
 from searchjob.profiles.preferences import Preferences
+from searchjob.profiles.protected import Category, get_category, set_category
 
 router = APIRouter(tags=["profile-data"])
 
@@ -58,3 +60,29 @@ def list_answers(profile_id: uuid.UUID, session: SessionDep, user: CurrentUser) 
 def save_answer(profile_id: uuid.UUID, body: AnswerIn, session: SessionDep, user: CurrentUser) -> Answer:
     profile = get_owned_profile(session, user, profile_id)
     return upsert_answer(session, profile.id, body.question, body.answer)
+
+
+class ProtectedIn(BaseModel):
+    categoria: Category | None = None
+
+
+class ProtectedOut(BaseModel):
+    categoria: str | None
+    cassaforte_aperta: bool
+
+
+@router.get("/profiles/{profile_id}/protected-category", response_model=ProtectedOut)
+def get_protected(profile_id: uuid.UUID, session: SessionDep, user: CurrentUser) -> ProtectedOut:
+    """Iscrizione L. 68/99: si legge solo con la cassaforte aperta (dato cifrato)."""
+    get_owned_profile(session, user, profile_id)
+    return ProtectedOut(categoria=get_category(profile_id), cassaforte_aperta=vault.is_unlocked)
+
+
+@router.put("/profiles/{profile_id}/protected-category", response_model=ProtectedOut)
+def put_protected(profile_id: uuid.UUID, body: ProtectedIn, session: SessionDep, user: CurrentUser) -> ProtectedOut:
+    get_owned_profile(session, user, profile_id)
+    try:
+        set_category(profile_id, body.categoria)
+    except VaultLocked:
+        raise HTTPException(423, "Apri la cassaforte per salvare questo dato: è cifrato come i documenti") from None
+    return ProtectedOut(categoria=get_category(profile_id), cassaforte_aperta=True)

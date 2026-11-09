@@ -27,6 +27,7 @@ class AppSettingsIn(BaseModel):
     repost_malus: Annotated[int, Field(ge=0, le=50)] | None = None
     requirement_cap: Annotated[int, Field(ge=0, le=100)] | None = None
     minimi_malus: Annotated[int, Field(ge=0, le=50)] | None = None
+    protected_bonus: Annotated[int, Field(ge=0, le=30)] | None = None
 
     @field_validator("portals")
     @classmethod

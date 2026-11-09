@@ -25,6 +25,7 @@ class AppSettings(SQLModel, table=True):
     repost_malus: int = 5
     requirement_cap: int = 50  # punteggio massimo con un requisito obbligatorio mancante
     minimi_malus: int = 15  # RAL sotto i minimi del CCNL
+    protected_bonus: int = 10  # annunci L. 68/99 compatibili con l'iscrizione dell'utente
     moderate_rate: bool = True  # limiti delle fonti (spec Fonti intelligenti §8): tutto acceso di default
     confirm_ai_cost: bool = True
     respect_robots: bool = True  # delicato: spegnerlo richiede conferma e audit

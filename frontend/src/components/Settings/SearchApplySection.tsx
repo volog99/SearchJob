@@ -31,6 +31,7 @@ const NUMBERS = [
   ["repost_malus", "Malus annuncio ripubblicato", ""],
   ["requirement_cap", "Punteggio massimo con un requisito mancante", ""],
   ["minimi_malus", "Malus sotto i minimi contrattuali", ""],
+  ["protected_bonus", "Bonus annunci L. 68/99 compatibili", ""],
 ] as const
 const PORTALS = ["linkedin", "infojobs", "indeed"] as const
 

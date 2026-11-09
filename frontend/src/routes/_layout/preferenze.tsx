@@ -3,6 +3,7 @@ import { createFileRoute, Link } from "@tanstack/react-router"
 import { useEffect, useState } from "react"
 
 import { type Preferences, ProfileDataService } from "@/client"
+import ProtectedCategory from "@/components/Profile/ProtectedCategory"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
@@ -333,6 +334,7 @@ function PreferenzePage() {
             />
             Mostra anche annunci riservati (L. 68/99)
           </label>
+          <ProtectedCategory profileId={id} />
           <label className="flex items-center gap-2 text-sm">
             <input
               type="checkbox"
