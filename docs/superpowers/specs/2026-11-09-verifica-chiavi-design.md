@@ -106,6 +106,23 @@ la loro verifica.
   `run_role`): diventa visibile e modificabile nella scheda della chiave. Raggiunto il tetto, l'app passa al
   modello successivo della catena.
 
+## 7.1 Riquadro «Chiavi API» nella Dashboard
+
+- **Una riga per chiave salvata** (provider AI e fonti):
+  - nome;
+  - stato (✓ funziona / ✗ non funziona / ? mai verificata);
+  - credito o disponibilità, se noti;
+  - per le chiavi AI, la spesa del mese rispetto al tetto («1,85 € di 10 €»).
+- **Ordine:** prima le chiavi con un problema (non valida, quota esaurita, credito sotto soglia), poi le
+  altre.
+- **Pulsante «Espandi»:** apre il riquadro sul posto e mostra per ogni chiave tutti i dettagli dell'ultima
+  verifica (motivo, azzeramento, numero di modelli, ultima verifica) e il pulsante «Verifica ora». «Riduci» lo
+  richiude.
+- **Link «Gestisci chiavi»** verso le Impostazioni.
+- Senza chiavi salvate: «Nessuna chiave: aggiungine una nelle Impostazioni».
+- **Dati:** l'API della Dashboard (`GET /dashboard`) aggiunge `keys: list[KeySummary]` dallo stato salvato
+  (`KeyStatus`) e da `AiCall`. Nessuna chiamata ai servizi durante il caricamento della Dashboard.
+
 ## 8. Dati e componenti
 
 - **Backend:**
@@ -167,6 +184,8 @@ Servizi finti (`httpx.MockTransport`), nessuna chiamata vera, nessun token.
 - **Spesa:** il mese e il numero di chiamate per chiave tornano con `AiCall`; il tetto modificabile viene
   rispettato.
 - **Permessi:** un utente non amministratore riceve 403.
+- **Dashboard:** riquadro con le chiavi con problemi in cima, spesa e tetto, «Espandi» con i dettagli e
+  «Verifica ora».
 - **E2E:**
   - verifica di una chiave AI (servizio finto) → elenco con icone, leggenda e «Cosa userebbe»;
   - chiave nel campo sbagliato → suggerimento;

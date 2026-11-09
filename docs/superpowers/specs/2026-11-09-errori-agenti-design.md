@@ -103,6 +103,21 @@ l'utente).
 - **Scheda di un errore di sviluppo:** numero, livello, fase, errore e regola che lo evita.
 - **Mockup:** la pagina nuova va disegnata nell'«Anteprima UI» prima del codice (CLAUDE.md).
 
+### 5.1 Riquadro «Errori» nella Dashboard
+
+- **Cosa mostra:** gli **ultimi 5 errori**, ciascuno con livello, ruolo o «Sviluppo», una riga di descrizione e
+  una riga di soluzione, entrambe troncate.
+  - **Ordine:** prima gli errori degli agenti AI per data dell'ultima occorrenza. Se sono meno di 5, si
+    completa con gli errori di sviluppo più recenti (numero più alto in `errori.md`).
+  - La soluzione è la regola attiva o proposta; se manca, compare «Nessuna soluzione ancora:
+    proponila».
+- **Pulsante «Espandi»:** apre il riquadro sul posto e mostra descrizione e soluzione per intero, con gli
+  ultimi casi. «Riduci» lo richiude.
+- **Link «Tutti gli errori»** verso la pagina `/errori`.
+- Senza errori: «Nessun errore registrato».
+- **Dati:** l'API della Dashboard (`GET /dashboard`) aggiunge `errors: list[ErrorSummary]` (al massimo 5),
+  senza chiamate AI.
+
 ## 6. Dati (modulo `backend/searchjob/agent_errors/`, SQLModel + migrazione)
 
 - `AgentError`:
@@ -156,6 +171,8 @@ l'utente).
 - **Lettura di `errori.md`:** tutte le righe vengono lette con il livello; una riga malformata viene saltata
   con un avviso; senza livello vale «Medio».
 - **Permessi:** non amministratore → 403 su «Applica»; senza accesso → 401.
+- **Dashboard:** riquadro con al massimo 5 errori nell'ordine di §5.1, completamento con quelli di sviluppo,
+  «Espandi» e «Riduci».
 - **E2E:**
   - icona con pallino, pagina e due schede;
   - ordine e filtri;
