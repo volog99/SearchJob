@@ -45,3 +45,19 @@ parsel, phonenumbers e xlsxwriter.
 - Si legge solo la parte del pacchetto da riusare (`grep` delle URL e delle chiavi), mai il pacchetto intero.
 - Si legge la guida di stile arrivata su `main` prima della PR: ha evitato una PR di sole correzioni
   grafiche.
+
+## Milestone C — Fonti pubbliche e agenzie (Task 16–19, PR #38)
+Circa 56k token e 105 chiamate (differenza della finestra rispetto alla fine della milestone B),
+nessun subagente.
+- **Verifica su dati reali prima del codice:**
+  - sitemap e pagina inPA, feed GU, robots e JSON-LD di 5 agenzie, con `curl` e uscita ridotta;
+  - fixture ricavate dai file reali e ridotte ai campi utili (regola n. 48);
+  - ha evitato due errori: Playwright per inPA non serviva e i PDF sono chiusi da robots.
+- **Tentativi ripetuti:**
+  - due test vecchi elencavano le fonti predefinite: aggiornati a ogni nuova fonte (3 volte);
+  - una mutazione non rilevata perché i percorsi vietati erano già esclusi dal pattern degli annunci;
+  - un'altra non rilevata perché il caso «non indicato» controllava solo il malus.
+- **Spreco evitato:** l'E2E «doppio click», fallito in due milestone, era un difetto vero dell'interfaccia
+  (due richieste). Rilanciarlo avrebbe nascosto il problema (regola n. 51).
+- **Ottimizzazione:** `fetch_response` separato da `fetch_page`, per riusare robots e ritmo anche per i
+  file binari (PDF).
