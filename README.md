@@ -6,9 +6,10 @@ Tool personale di ricerca lavoro con AI, eseguito in locale.
 - Piano Fase 1: [`docs/superpowers/plans/2026-11-08-fase-1-profilo-e-prima-candidatura.md`](docs/superpowers/plans/2026-11-08-fase-1-profilo-e-prima-candidatura.md)
 - Piano Fase 2: [`docs/superpowers/plans/2026-11-08-fase-2-ricerca-automatica.md`](docs/superpowers/plans/2026-11-08-fase-2-ricerca-automatica.md)
 - Piano Fase 3: [`docs/superpowers/plans/2026-11-09-fase-3-candidature-avanzate.md`](docs/superpowers/plans/2026-11-09-fase-3-candidature-avanzate.md)
+- Piano Fase 4: [`docs/superpowers/plans/2026-11-09-fase-4-assistente.md`](docs/superpowers/plans/2026-11-09-fase-4-assistente.md)
 - Regole di sviluppo: [`CLAUDE.md`](CLAUDE.md) · Riuso open source: [`docs/riuso/`](docs/riuso/2026-11-08-progetti-open-source.md)
 
-Stato: **Fase 3**.
+Stato: **Fase 4** (sviluppo iniziale completo).
 - Fase 1: profili, documenti, scheda, controlli, preferenze, CV, annuncio incollato con punteggio,
   candidatura veloce via email.
 - Fase 2: ricerca automatica giornaliera, che prende gli annunci da:
@@ -23,4 +24,12 @@ Stato: **Fase 3**.
   sicuro), risposte delle aziende lette in automatico, solleciti con un clic, `.ics` e preparazione del
   colloquio, notifiche e riepilogo settimanale, impostazioni di soglia, frequenze e limiti.
 
-Fase successiva: assistente in chat e simulazione dei colloqui.
+- Fase 4:
+  - assistente in chat su ogni pagina: consulta i tuoi dati in sola lettura e propone azioni che confermi tu;
+  - simulazione dei colloqui con valutazione di ogni risposta;
+  - connettori MCP e plugin dichiarativi, con una pagina per gestirli e usarli;
+  - modalità sviluppatore: l'assistente modifica l'app in una copia separata, con test obbligatori e
+    «Applica» sempre manuale.
+
+Prossimi passi: gli spec aggiuntivi in `docs/superpowers/specs/` (fonti intelligenti, candidature
+spontanee, fonti pubbliche e agenzie, CV e colloqui).
