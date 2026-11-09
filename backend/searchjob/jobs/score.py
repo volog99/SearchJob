@@ -9,6 +9,7 @@ from sqlmodel import Session
 from searchjob.ai.runner import AllModelsFailed, run_role
 from searchjob.jobs.ats import ats_score
 from searchjob.jobs.ccnl import ccnl_labels, match_ccnl
+from searchjob.jobs.contacts import extract_contacts, strip_contacts
 from searchjob.jobs.legal import legal
 from searchjob.jobs.models import Job, JobMatch, JobPosting
 from searchjob.jobs.requirements_check import check_requirement
@@ -97,6 +98,7 @@ def _sanitized(posting: JobPosting) -> tuple[JobPosting, list[str]]:
         if data.get(key):
             data[key], found = sanitize_external(data[key])
             flags += found
+    data["description"] = strip_contacts(data.get("description") or "") or None  # dati di terzi: mai all'AI
     cleaned = []
     for item in data.get("requirements") or []:
         text, found = sanitize_external(item)
@@ -164,6 +166,9 @@ def deep_analyze(session: Session, profile: Any, job: Job) -> JobMatch | None:
     text = job.raw_text or "\n".join(x for x in (posting.title, posting.company, posting.location,
                                                   posting.description) if x)
     text, cleaned = sanitize_external(text)
+    if not posting.apply_email and (emails := [c.value for c in extract_contacts(text, "") if c.kind == "email"]):
+        posting.apply_email = emails[0]  # trovata in locale: il testo all'AI non contiene contatti
+    text = strip_contacts(text)
     result = run_role("valutatore", {"annuncio": text[:20000], **_context(profile)},
                       profile_id=profile.id, session=session)
     extracted = {k: v for k, v in (result.get("posting") or {}).items() if k in JobPosting.model_fields}

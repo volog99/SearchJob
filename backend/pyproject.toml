@@ -30,6 +30,7 @@ dependencies = [
     "ddgs>=9.16.1",
     "mcp>=1.20",
     "parsel>=1.12.1",
+    "phonenumbers>=9.0.43",
 ]
 
 [project.optional-dependencies]

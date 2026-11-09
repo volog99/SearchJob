@@ -78,6 +78,17 @@ class Job(SQLModel, table=True):
     active: bool = True
 
 
+class JobContact(SQLModel, table=True):
+    """Contatto di un annuncio (spec Fonti intelligenti §7): dato di terzi, solo locale, mai al provider AI."""
+    id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
+    job_id: uuid.UUID = Field(foreign_key="job.id", index=True, ondelete="CASCADE")
+    kind: str = Field(max_length=10)  # email | phone | person | form
+    value: str = Field(max_length=500)
+    origin: str = Field(default="annuncio", max_length=15)  # annuncio | sito_azienda
+    source_url: str | None = Field(default=None, max_length=1000)
+    found_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
+
+
 class JobMatch(SQLModel, table=True):
     __tablename__ = "job_match"
     job_id: uuid.UUID = Field(foreign_key="job.id", primary_key=True, ondelete="CASCADE")

@@ -77,6 +77,11 @@ def record_discard(session: Session, match: JobMatch, reason: str, note: str | N
         revert_discard(session, match)  # scartato di nuovo: non si conta due volte
     match.status, match.discard_reason, match.discard_note = "scartato", reason, note
     match.discarded_at = datetime.now(UTC)
+    from searchjob.jobs.contacts import (
+        forget_contacts,  # dati di terzi: via con l'archiviazione
+    )
+
+    forget_contacts(session, match.job_id)
     profile = session.get(Profile, match.profile_id)
     job = session.get(Job, match.job_id)
     if profile is not None and job is not None:

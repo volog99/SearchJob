@@ -56,6 +56,11 @@ def _email_flag(posting: JobPosting) -> str | None:
         name = re.sub(r"[^a-z0-9]", "", _fold(posting.company).split(" ")[0])
         if name and name in site.replace("-", "").replace(".", ""):
             return "Email di candidatura generica (es. gmail) per un'azienda con un sito proprio: verifica il contatto"
+    name = re.sub(r"(srls|srl|spa|snc|sas)$", "", re.sub(r"[^a-z0-9]", "", _fold(posting.company or "")))
+    if (email_domain and site and email_domain not in FREE_MAIL and not _matches(email_domain, [site])
+            and len(name) >= 4 and name in email_domain.replace("-", "").replace(".", "")):
+        return (f"Email con un dominio simile ma diverso dal sito dell'azienda ({email_domain}): "
+                "verifica il contatto sul sito ufficiale")
     return None
 
 
