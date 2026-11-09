@@ -62,6 +62,9 @@ description: Use when starting, implementing or finishing any development task i
   `revision --autogenerate --rev-id 00NN`; dai un nome alle FK, `server_default` alle colonne NOT NULL
   nuove, prova up→down→up e `alembic check`.
 - `scripts/check.sh` avvia da solo il backend su :8000 se serve (niente avvio manuale).
+- Monkeypatch: nel codice usa `modulo.variabile` (es. `jsonld.limiter.wait`), mai `from modulo import variabile`,
+  altrimenti il test non la sostituisce.
+- Test di sicurezza/guardia: verificalo con una mutazione (disattiva la guardia → il test deve fallire).
 
 ## Chiusura task
 1. Test del modulo toccato verdi; poi la suite completa con `scripts/check.sh`. Le GitHub Actions

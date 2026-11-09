@@ -1,6 +1,7 @@
 """Scoperta di nuove fonti: ricerca web → piattaforma ATS → JSON-LD/sitemap → Cacciatore (AI) solo se serve.
 Le fonti trovate restano «proposta» finché l'utente non le attiva. LinkedIn, Indeed e simili non si leggono mai."""
 
+import ipaddress
 import re
 import uuid
 from typing import Any
@@ -66,9 +67,22 @@ def _host(url: str) -> str:
     return (urlsplit(url).hostname or "").lower().removeprefix("www.")
 
 
+def _private(url: str) -> bool:
+    """Indirizzi non pubblici (questa macchina, rete di casa) o schemi diversi da http/https."""
+    parts = urlsplit(url)
+    host = (parts.hostname or "").lower()
+    if parts.scheme not in ("http", "https") or not host or host == "localhost" or host.endswith(".local"):
+        return True
+    try:
+        ip = ipaddress.ip_address(host)
+    except ValueError:
+        return False
+    return ip.is_private or ip.is_loopback or ip.is_link_local or ip.is_reserved
+
+
 def _never_read(url: str) -> bool:
     host = _host(url)
-    return any(host == d or host.endswith("." + d) for d in NEVER_READ) or is_aggregator(url)
+    return _private(url) or any(host == d or host.endswith("." + d) for d in NEVER_READ) or is_aggregator(url)
 
 
 def _ats(url: str) -> ProposedSource | None:

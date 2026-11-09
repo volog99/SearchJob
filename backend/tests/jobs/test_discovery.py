@@ -133,3 +133,18 @@ def test_discover_api(client, superuser_token_headers) -> None:  # type: ignore[
     assert task["kind"] == "discovery.run"
     tasks.run_pending(ignore_schedule=True)
     assert client.get(f"{api}/tasks/{task['id']}", headers=h).json()["status"] == "done"
+
+
+def test_local_and_private_addresses_never_read(db: Session, profile: Profile, monkeypatch: pytest.MonkeyPatch) -> None:
+    fake = _ai(monkeypatch, [{"is_job_listing": True, "reason": "x"}] * 4)
+    served: list[str] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        served.append(str(request.url))
+        return httpx.Response(200, text=ROUTES["https://acme.it/lavora-con-noi"][1])
+
+    answers_everything = httpx.Client(transport=httpx.MockTransport(handler))
+    for url in ("http://127.0.0.1:8000/api/v1/", "http://localhost/lavora", "http://192.168.1.10/offerte",
+                "file:///etc/passwd", "http://[::1]/x"):
+        assert discovery.classify_url(url, answers_everything, session=db, profile=profile) is None
+    assert fake.calls == [] and not served
