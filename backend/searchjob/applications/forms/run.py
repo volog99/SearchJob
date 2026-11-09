@@ -52,7 +52,7 @@ def _set(session: Session, app: Application, status: str, reason: str | None) ->
         app.sent_at = app.updated_at
     _event(session, app, status, reason)
     if status in ("serve_intervento", "pronta"):
-        notify(session, app.profile_id, status if status == "serve_intervento" else "risposta",
+        notify(session, app.profile_id, status,
                "Una candidatura ha bisogno di te" if status == "serve_intervento" else "Modulo pronto da confermare",
                reason, link=f"/candidature?app={app.id}")
     session.add(app)

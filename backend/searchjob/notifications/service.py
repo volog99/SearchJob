@@ -10,10 +10,10 @@ DEDUP = timedelta(hours=24)
 
 def notify(session: Session, profile_id: uuid.UUID, kind: str, title: str, body: str | None = None,
            link: str | None = None) -> Notification:
-    """Una notifica; la stessa (tipo + link) nelle ultime 24 ore non si ripete."""
+    """Una notifica; la stessa (tipo + link + titolo) nelle ultime 24 ore non si ripete."""
     since = datetime.now(UTC) - DEDUP
     existing = session.exec(select(Notification).where(Notification.profile_id == profile_id, Notification.kind == kind,
-                                                       Notification.link == link,
+                                                       Notification.link == link, Notification.title == title[:300],
                                                        Notification.created_at >= since)).first()
     if existing:
         return existing

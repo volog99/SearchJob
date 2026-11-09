@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { createFileRoute } from "@tanstack/react-router"
-import { Fragment, useState } from "react"
+import { Fragment, useEffect, useState } from "react"
 
 import { ApplicationsService } from "@/client"
 import ApplicationDetail, {
@@ -14,6 +14,9 @@ import useActiveProfile from "@/hooks/useActiveProfile"
 
 export const Route = createFileRoute("/_layout/candidature")({
   component: Candidature,
+  validateSearch: (s: Record<string, unknown>): { app?: string } => ({
+    app: typeof s.app === "string" ? s.app : undefined,
+  }),
   head: () => ({ meta: [{ title: "Candidature - SearchJob" }] }),
 })
 
@@ -29,7 +32,11 @@ function Candidature() {
     enabled: Boolean(id),
   })
   const queryClient = useQueryClient()
-  const [open, setOpen] = useState<string | null>(null)
+  const { app: fromLink } = Route.useSearch()
+  const [open, setOpen] = useState<string | null>(fromLink ?? null)
+  useEffect(() => {
+    if (fromLink) setOpen(fromLink) // clic su una notifica: si apre quella candidatura
+  }, [fromLink])
   const confirm = useMutation({
     mutationFn: (appId: string) =>
       ApplicationsService.confirm({
