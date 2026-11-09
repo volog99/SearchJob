@@ -1,0 +1,76 @@
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+
+import { ApplicationsService } from "@/client"
+import { Button } from "@/components/ui/button"
+import useCustomToast from "@/hooks/useCustomToast"
+import { waitTask } from "@/lib/waitTask"
+
+type Prep = {
+  azienda?: { cosa_fa?: string | null }
+  domande?: { domanda: string; perche: string; traccia?: string | null }[]
+  punti_forti?: string[]
+  lacune?: string[]
+}
+
+export default function InterviewPrep({ appId }: { appId: string }) {
+  const queryClient = useQueryClient()
+  const { showErrorToast } = useCustomToast()
+  const prep = useQuery({
+    queryKey: ["prep", appId],
+    queryFn: () =>
+      ApplicationsService.readInterviewPrep({
+        path: { application_id: appId },
+      }).then((r) => r.data),
+  })
+  const make = useMutation({
+    mutationFn: async () => {
+      const res = await ApplicationsService.requestInterviewPrep({
+        path: { application_id: appId },
+      })
+      await waitTask(res.data.id ?? "", { label: "La preparazione" })
+    },
+    onError: (e: Error) => showErrorToast(e.message),
+    onSettled: () =>
+      queryClient.invalidateQueries({ queryKey: ["prep", appId] }),
+  })
+  const data = (prep.data?.data ?? null) as Prep | null
+  return (
+    <div className="flex flex-col gap-2 text-sm">
+      <div className="flex items-center gap-2">
+        <b>Preparazione al colloquio</b>
+        <Button
+          size="sm"
+          variant="outline"
+          onClick={() => make.mutate()}
+          disabled={make.isPending}
+        >
+          {make.isPending ? "Preparo…" : data ? "Rigenera" : "Prepara"}
+        </Button>
+      </div>
+      {data && (
+        <>
+          {data.azienda?.cosa_fa && <p>Azienda: {data.azienda.cosa_fa}</p>}
+          {!!data.lacune?.length && (
+            <p className="text-amber-700">
+              Da preparare: {data.lacune.join(", ")}
+            </p>
+          )}
+          {!!data.punti_forti?.length && (
+            <p className="text-emerald-700">
+              Punti forti: {data.punti_forti.join(", ")}
+            </p>
+          )}
+          <ol className="ml-5 list-decimal">
+            {(data.domande ?? []).map((d) => (
+              <li key={d.domanda}>
+                <b>{d.domanda}</b>{" "}
+                <span className="text-muted-foreground">({d.perche})</span>
+                {d.traccia && <div>Spunto: {d.traccia}</div>}
+              </li>
+            ))}
+          </ol>
+        </>
+      )}
+    </div>
+  )
+}

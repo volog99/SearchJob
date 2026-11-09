@@ -3,7 +3,12 @@ import { createFileRoute } from "@tanstack/react-router"
 
 import { useState } from "react"
 
-import { ApplicationsService, JobsService, type JobWithMatch } from "@/client"
+import {
+  ApplicationsService,
+  AppSettingsService,
+  JobsService,
+  type JobWithMatch,
+} from "@/client"
 import AddJobDialog from "@/components/Jobs/AddJobDialog"
 import JobCard from "@/components/Jobs/JobCard"
 import SearchSummary from "@/components/Jobs/SearchSummary"
@@ -16,7 +21,7 @@ export const Route = createFileRoute("/_layout/annunci")({
   head: () => ({ meta: [{ title: "Annunci - SearchJob" }] }),
 })
 
-const THRESHOLD = 70
+let THRESHOLD = 70 // aggiornata dalle impostazioni (AppSettings) al caricamento della pagina
 const FILTERS = {
   Tutti: () => true,
   "Sopra soglia": (j: JobWithMatch) => (j.match?.score ?? 0) >= THRESHOLD,
@@ -28,6 +33,11 @@ type Filter = keyof typeof FILTERS
 function Annunci() {
   const { active } = useActiveProfile()
   const [filter, setFilter] = useState<Filter>("Tutti")
+  const appSettings = useQuery({
+    queryKey: ["app-settings"],
+    queryFn: () => AppSettingsService.readAppSettings().then((r) => r.data),
+  })
+  THRESHOLD = appSettings.data?.score_threshold ?? 70
   const id = active?.id ?? ""
   const jobs = useQuery({
     queryKey: ["jobs", id],

@@ -1,9 +1,14 @@
-import { useQuery } from "@tanstack/react-query"
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { createFileRoute } from "@tanstack/react-router"
+import { Fragment, useState } from "react"
 
 import { ApplicationsService } from "@/client"
+import ApplicationDetail, {
+  STATUS,
+} from "@/components/Applications/ApplicationDetail"
 import InterventionBanner from "@/components/Applications/InterventionBanner"
 import { Badge } from "@/components/ui/badge"
+import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import useActiveProfile from "@/hooks/useActiveProfile"
 
@@ -11,17 +16,6 @@ export const Route = createFileRoute("/_layout/candidature")({
   component: Candidature,
   head: () => ({ meta: [{ title: "Candidature - SearchJob" }] }),
 })
-
-const STATUS: Record<string, string> = {
-  inviata: "Inviata",
-  serve_intervento: "Serve intervento",
-  preparazione: "In preparazione",
-  risposta: "Risposta",
-  colloquio: "Colloquio",
-  offerta: "Offerta",
-  rifiutata: "Rifiutata",
-  ritirata: "Ritirata",
-}
 
 function Candidature() {
   const { active } = useActiveProfile()
@@ -33,6 +27,17 @@ function Candidature() {
         (r) => r.data,
       ),
     enabled: Boolean(id),
+  })
+  const queryClient = useQueryClient()
+  const [open, setOpen] = useState<string | null>(null)
+  const confirm = useMutation({
+    mutationFn: (appId: string) =>
+      ApplicationsService.confirm({
+        path: { application_id: appId },
+        body: {},
+      }),
+    onSettled: () =>
+      queryClient.invalidateQueries({ queryKey: ["applications", id] }),
   })
   if (!active) return <p>Crea prima un profilo.</p>
   const blocked = (data ?? []).filter((a) => a.status === "serve_intervento")
@@ -52,45 +57,79 @@ function Candidature() {
                 <th className="p-3">Come</th>
                 <th className="p-3">Allegati</th>
                 <th className="p-3">Stato</th>
+                <th className="p-3" />
               </tr>
             </thead>
             <tbody>
               {(data ?? []).map((a) => (
-                <tr key={a.id} className="border-b">
-                  <td className="p-3">
-                    <b>{a.title ?? "Annuncio"}</b>
-                    <div className="text-muted-foreground">
-                      {a.company ?? ""}
-                    </div>
-                  </td>
-                  <td className="p-3 text-muted-foreground">
-                    {a.sent_at
-                      ? new Date(a.sent_at).toLocaleString("it-IT")
-                      : "—"}
-                  </td>
-                  <td className="p-3">
-                    {a.channel === "email" ? "Email" : a.channel}
-                  </td>
-                  <td className="p-3 text-muted-foreground">
-                    {a.attachments.join(", ") || "—"}
-                  </td>
-                  <td className="p-3">
-                    <Badge
-                      variant={
-                        a.status === "serve_intervento"
-                          ? "destructive"
-                          : "secondary"
-                      }
-                    >
-                      {STATUS[a.status] ?? a.status}
-                    </Badge>
-                  </td>
-                </tr>
+                <Fragment key={a.id}>
+                  <tr className="border-b">
+                    <td className="p-3">
+                      <b>{a.title ?? "Annuncio"}</b>
+                      <div className="text-muted-foreground">
+                        {a.company ?? ""}
+                      </div>
+                    </td>
+                    <td className="p-3 text-muted-foreground">
+                      {a.sent_at
+                        ? new Date(a.sent_at).toLocaleString("it-IT")
+                        : "—"}
+                    </td>
+                    <td className="p-3">
+                      {a.channel === "email"
+                        ? "Email"
+                        : a.channel === "form"
+                          ? "Modulo"
+                          : a.channel}
+                    </td>
+                    <td className="p-3 text-muted-foreground">
+                      {a.attachments.join(", ") || "—"}
+                    </td>
+                    <td className="p-3">
+                      <Badge
+                        variant={
+                          a.status === "serve_intervento"
+                            ? "destructive"
+                            : "secondary"
+                        }
+                      >
+                        {STATUS[a.status] ?? a.status}
+                      </Badge>
+                      {a.status === "pronta" && (
+                        <Button
+                          size="sm"
+                          className="ml-2"
+                          onClick={() => confirm.mutate(a.id)}
+                          disabled={confirm.isPending}
+                        >
+                          Conferma invio
+                        </Button>
+                      )}
+                    </td>
+                    <td className="p-3">
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        aria-label={`Dettagli ${a.title ?? "annuncio"}`}
+                        onClick={() => setOpen(open === a.id ? null : a.id)}
+                      >
+                        {open === a.id ? "Chiudi" : "Dettagli"}
+                      </Button>
+                    </td>
+                  </tr>
+                  {open === a.id && (
+                    <tr>
+                      <td colSpan={6}>
+                        <ApplicationDetail app={a} profileId={id} />
+                      </td>
+                    </tr>
+                  )}
+                </Fragment>
               ))}
               {(data ?? []).length === 0 && (
                 <tr>
                   <td
-                    colSpan={5}
+                    colSpan={6}
                     className="p-6 text-center text-muted-foreground"
                   >
                     Nessuna candidatura ancora.

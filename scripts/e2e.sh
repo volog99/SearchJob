@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+# E2E Playwright: avvia il backend su :8000 se non risponde (e lo ferma alla fine), poi esegue i test.
+# Uso: scripts/e2e.sh                       (tutti)
+#      scripts/e2e.sh tests/search.spec.ts  (solo alcuni file)
+set -euo pipefail
+cd "$(dirname "$0")/.."
+export UV_SYSTEM_CERTS=1
+health=http://localhost:8000/api/v1/utils/health-check/
+if ! curl -sf "$health" >/dev/null; then
+  (cd backend && uv run alembic upgrade head >/dev/null 2>&1; uv run python searchjob/initial_data.py >/dev/null 2>&1)
+  (cd backend && SCHEDULE_SEARCH=false exec uv run fastapi run searchjob/main.py --port 8000 >/tmp/searchjob-e2e-api.log 2>&1) &
+  api_pid=$!
+  trap 'kill $api_pid 2>/dev/null || true' EXIT
+  for _ in $(seq 1 30); do curl -sf "$health" >/dev/null && break; sleep 1; done
+fi
+cd frontend && PW_CHROMIUM="${PW_CHROMIUM:-/opt/pw-browsers/chromium}" bunx playwright test --trace off --reporter=line "$@"

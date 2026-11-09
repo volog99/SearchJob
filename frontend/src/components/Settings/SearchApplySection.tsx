@@ -1,0 +1,158 @@
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import { useEffect, useState } from "react"
+
+import { type AppSettingsIn, AppSettingsService } from "@/client"
+import { Button } from "@/components/ui/button"
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { Input } from "@/components/ui/input"
+import { Label } from "@/components/ui/label"
+import useAuth from "@/hooks/useAuth"
+import useCustomToast from "@/hooks/useCustomToast"
+import { handleError } from "@/utils"
+
+const NUMBERS = [
+  [
+    "score_threshold",
+    "Soglia di punteggio",
+    "Annunci da 0 a 100: sopra questa soglia ricevi una notifica",
+  ],
+  ["search_every_hours", "Ricerca ogni (ore)", ""],
+  ["discovery_every_days", "Scoperta nuove fonti ogni (giorni)", ""],
+  ["followup_days", "Giorni prima del sollecito", ""],
+  [
+    "daily_apply_cap",
+    "Massimo candidature al giorno (vuoto = nessun limite)",
+    "",
+  ],
+  ["min_apply_score", "Punteggio minimo per candidarsi (vuoto = nessuno)", ""],
+] as const
+const PORTALS = ["linkedin", "infojobs", "indeed"] as const
+
+export default function SearchApplySection() {
+  const { user } = useAuth()
+  const queryClient = useQueryClient()
+  const { showSuccessToast, showErrorToast } = useCustomToast()
+  const current = useQuery({
+    queryKey: ["app-settings"],
+    queryFn: () => AppSettingsService.readAppSettings().then((r) => r.data),
+  })
+  const [form, setForm] = useState<Record<string, string>>({})
+  const [portals, setPortals] = useState<Record<string, boolean>>({})
+  const [flags, setFlags] = useState({ notify: true, email: false })
+  useEffect(() => {
+    const d = current.data
+    if (!d) return
+    setForm(
+      Object.fromEntries(
+        NUMBERS.map(([k]) => [k, d[k] == null ? "" : String(d[k])]),
+      ),
+    )
+    setPortals((d.portals ?? {}) as Record<string, boolean>)
+    setFlags({
+      notify: d.notify_above_threshold ?? true,
+      email: d.weekly_summary_email ?? false,
+    })
+  }, [current.data])
+  const save = useMutation({
+    mutationFn: () => {
+      const body: Record<string, unknown> = Object.fromEntries(
+        NUMBERS.map(([k]) => [k, form[k] === "" ? null : Number(form[k])]),
+      )
+      body.portals = portals
+      body.notify_above_threshold = flags.notify
+      body.weekly_summary_email = flags.email
+      return AppSettingsService.putAppSettings({ body: body as AppSettingsIn })
+    },
+    onSuccess: () => showSuccessToast("Impostazioni salvate"),
+    onError: handleError.bind(showErrorToast),
+    onSettled: () =>
+      queryClient.invalidateQueries({ queryKey: ["app-settings"] }),
+  })
+  const admin = Boolean(user?.is_superuser)
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>Ricerca e candidature</CardTitle>
+      </CardHeader>
+      <CardContent>
+        <form
+          className="grid gap-3 sm:grid-cols-2"
+          onSubmit={(e) => {
+            e.preventDefault()
+            save.mutate()
+          }}
+        >
+          {NUMBERS.map(([key, label, hint]) => (
+            <div key={key} className="flex flex-col gap-1">
+              <Label htmlFor={`as-${key}`}>{label}</Label>
+              <Input
+                id={`as-${key}`}
+                inputMode="numeric"
+                value={form[key] ?? ""}
+                disabled={!admin}
+                onChange={(e) => setForm({ ...form, [key]: e.target.value })}
+              />
+              {hint && (
+                <span className="text-xs text-muted-foreground">{hint}</span>
+              )}
+            </div>
+          ))}
+          <label className="flex items-center gap-2 text-sm">
+            <input
+              type="checkbox"
+              checked={flags.notify}
+              disabled={!admin}
+              onChange={(e) => setFlags({ ...flags, notify: e.target.checked })}
+            />
+            Notifica per gli annunci sopra soglia
+          </label>
+          <label className="flex items-center gap-2 text-sm">
+            <input
+              type="checkbox"
+              checked={flags.email}
+              disabled={!admin}
+              onChange={(e) => setFlags({ ...flags, email: e.target.checked })}
+            />
+            Riepilogo settimanale anche via email
+          </label>
+          <fieldset className="text-sm sm:col-span-2">
+            <legend className="font-medium">
+              Portali (LinkedIn, InfoJobs, Indeed)
+            </legend>
+            <p className="text-amber-700">
+              ⚠ I termini di questi portali vietano l'automazione: l'account
+              rischia restrizioni. SearchJob prepara CV e lettera e apre la
+              pagina; l'invio resta a te.
+            </p>
+            {PORTALS.map((p) => (
+              <label key={p} className="mr-4 inline-flex items-center gap-1">
+                <input
+                  type="checkbox"
+                  checked={Boolean(portals[p])}
+                  disabled={!admin}
+                  onChange={(e) =>
+                    setPortals({ ...portals, [p]: e.target.checked })
+                  }
+                />
+                {p}
+              </label>
+            ))}
+          </fieldset>
+          {admin ? (
+            <Button
+              type="submit"
+              className="self-start"
+              disabled={save.isPending}
+            >
+              Salva impostazioni
+            </Button>
+          ) : (
+            <p className="text-sm text-muted-foreground">
+              Solo l'amministratore può modificarle.
+            </p>
+          )}
+        </form>
+      </CardContent>
+    </Card>
+  )
+}

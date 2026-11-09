@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
+import useAuth from "@/hooks/useAuth"
 import useCustomToast from "@/hooks/useCustomToast"
 import { waitTask } from "@/lib/waitTask"
 import { handleError } from "@/utils"
@@ -87,6 +88,7 @@ function KeysForm() {
 
 export default function SourcesPanel({ profileId }: { profileId: string }) {
   const queryClient = useQueryClient()
+  const { user } = useAuth()
   const { showSuccessToast, showErrorToast } = useCustomToast()
   const sources = useQuery({
     queryKey: ["sources", profileId],
@@ -172,7 +174,7 @@ export default function SourcesPanel({ profileId }: { profileId: string }) {
       </CardHeader>
       <CardContent className="flex flex-col gap-3">
         <ul className="text-sm">{(sources.data ?? []).map(row)}</ul>
-        <KeysForm />
+        {user?.is_superuser && <KeysForm />}
       </CardContent>
     </Card>
   )

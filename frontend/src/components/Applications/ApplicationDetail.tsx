@@ -1,0 +1,171 @@
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import { useState } from "react"
+
+import { type ApplicationOut, ApplicationsService } from "@/client"
+import { Button } from "@/components/ui/button"
+import { Input } from "@/components/ui/input"
+import useCustomToast from "@/hooks/useCustomToast"
+import { saveBlob } from "@/lib/download"
+import { handleError } from "@/utils"
+import FollowupCard from "./FollowupCard"
+import InterviewPrep from "./InterviewPrep"
+
+export const STATUS: Record<string, string> = {
+  inviata: "Inviata",
+  risposta: "Risposta",
+  colloquio: "Colloquio",
+  offerta: "Offerta",
+  rifiutata: "Rifiutata",
+  ritirata: "Ritirata",
+  serve_intervento: "Serve intervento",
+  preparazione: "In preparazione",
+  in_compilazione: "In compilazione",
+  pronta: "Da confermare",
+}
+const MANUAL = [
+  "inviata",
+  "risposta",
+  "colloquio",
+  "offerta",
+  "rifiutata",
+  "ritirata",
+] as const
+type Manual = (typeof MANUAL)[number]
+
+function localInput(iso?: string | null) {
+  if (!iso) return ""
+  const d = new Date(iso)
+  return new Date(d.getTime() - d.getTimezoneOffset() * 60000)
+    .toISOString()
+    .slice(0, 16)
+}
+
+export default function ApplicationDetail({
+  app,
+  profileId,
+}: {
+  app: ApplicationOut
+  profileId: string
+}) {
+  const queryClient = useQueryClient()
+  const { showSuccessToast, showErrorToast } = useCustomToast()
+  const [when, setWhen] = useState(localInput(app.interview_at))
+  const [where, setWhere] = useState(app.interview_location ?? "")
+  const refresh = () =>
+    queryClient.invalidateQueries({ queryKey: ["applications", profileId] })
+  const events = useQuery({
+    queryKey: ["events", app.id],
+    queryFn: () =>
+      ApplicationsService.listEvents({ path: { application_id: app.id } }).then(
+        (r) => r.data,
+      ),
+  })
+  const status = useMutation({
+    mutationFn: (value: Manual) =>
+      ApplicationsService.setStatus({
+        path: { application_id: app.id },
+        body: { status: value },
+      }),
+    onError: handleError.bind(showErrorToast),
+    onSettled: refresh,
+  })
+  const interview = useMutation({
+    mutationFn: () =>
+      ApplicationsService.setInterview({
+        path: { application_id: app.id },
+        body: {
+          interview_at: new Date(when).toISOString(),
+          location: where || null,
+        },
+      }),
+    onSuccess: () => showSuccessToast("Colloquio salvato"),
+    onError: handleError.bind(showErrorToast),
+    onSettled: refresh,
+  })
+  const ics = async () => {
+    const res = await ApplicationsService.interviewCalendar({
+      path: { application_id: app.id },
+      responseType: "blob",
+    })
+    saveBlob(res.data, `Colloquio_${app.company ?? "azienda"}.ics`)
+  }
+  const shot = async (id: string) => {
+    const res = await ApplicationsService.eventScreenshot({
+      path: { event_id: id },
+      responseType: "blob",
+    })
+    window.open(URL.createObjectURL(res.data as unknown as Blob), "_blank")
+  }
+  return (
+    <div className="flex flex-col gap-4 bg-muted/30 p-4 text-sm">
+      <label className="flex items-center gap-2">
+        Stato
+        <select
+          className="rounded-md border bg-background p-1"
+          value={MANUAL.includes(app.status as Manual) ? app.status : ""}
+          onChange={(e) => status.mutate(e.target.value as Manual)}
+        >
+          {!MANUAL.includes(app.status as Manual) && (
+            <option value="">{STATUS[app.status] ?? app.status}</option>
+          )}
+          {MANUAL.map((s) => (
+            <option key={s} value={s}>
+              {STATUS[s]}
+            </option>
+          ))}
+        </select>
+      </label>
+      {app.status === "inviata" && app.followup_draft && (
+        <FollowupCard app={app} profileId={profileId} />
+      )}
+      <div className="flex flex-wrap items-end gap-2">
+        <div className="flex flex-col gap-1">
+          <label htmlFor={`iv-${app.id}`}>Data e ora del colloquio</label>
+          <Input
+            id={`iv-${app.id}`}
+            type="datetime-local"
+            value={when}
+            onChange={(e) => setWhen(e.target.value)}
+          />
+        </div>
+        <div className="flex flex-col gap-1">
+          <label htmlFor={`il-${app.id}`}>Luogo</label>
+          <Input
+            id={`il-${app.id}`}
+            value={where}
+            onChange={(e) => setWhere(e.target.value)}
+          />
+        </div>
+        <Button
+          variant="outline"
+          onClick={() => interview.mutate()}
+          disabled={!when || interview.isPending}
+        >
+          Salva colloquio
+        </Button>
+        {app.interview_at && (
+          <Button onClick={ics}>Scarica evento calendario</Button>
+        )}
+      </div>
+      {["colloquio", "offerta"].includes(app.status) && (
+        <InterviewPrep appId={app.id} />
+      )}
+      <div>
+        <b>Registro</b>
+        <ul className="ml-4 list-disc">
+          {(events.data ?? []).map((e) => (
+            <li key={e.id}>
+              {new Date(e.created_at).toLocaleString("it-IT")} — {e.kind}
+              {e.detail ? `: ${e.detail}` : ""}
+              {e.screenshot && (
+                <Button variant="link" size="sm" onClick={() => shot(e.id)}>
+                  schermata
+                </Button>
+              )}
+            </li>
+          ))}
+        </ul>
+      </div>
+    </div>
+  )
+}
