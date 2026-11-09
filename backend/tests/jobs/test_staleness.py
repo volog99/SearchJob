@@ -60,3 +60,24 @@ def test_repost_dates_collected_on_merge(db: Session) -> None:
     from searchjob.jobs.models import Job
     job = db.exec(select(Job).where(Job.profile_id == profile.id)).one()
     assert len(job.data["posted_dates"]) == 3 and data is None
+
+
+def test_labels_refreshed_when_list_is_shown(client, superuser_token_headers: dict[str, str], db: Session) -> None:  # noqa: ANN001
+    from searchjob.core.config import settings
+    from searchjob.jobs.models import Job, JobMatch
+    from searchjob.profiles.models import Profile
+
+    owner = db.exec(select(User).where(User.email == settings.FIRST_SUPERUSER)).one()
+    p = Profile(owner_id=owner.id, name=f"Old {uuid.uuid4().hex[:4]}")
+    db.add(p)
+    db.commit()
+    old = (datetime.now(UTC) - timedelta(days=90)).date().isoformat()
+    job = Job(profile_id=p.id, data={"title": "Magazziniere", "posted_at": old, "posted_dates": [old]})
+    db.add(job)
+    db.commit()
+    db.add(JobMatch(job_id=job.id, profile_id=p.id, score=80, labels=[]))  # valutato quando era nuovo
+    db.commit()
+    [row] = client.get(f"{settings.API_V1_STR}/profiles/{p.id}/jobs", headers=superuser_token_headers).json()
+    assert any(lbl["kind"] == "fantasma" for lbl in row["match"]["labels"]) and row["match"]["score"] < 80
+    [again] = client.get(f"{settings.API_V1_STR}/profiles/{p.id}/jobs", headers=superuser_token_headers).json()
+    assert again["match"]["score"] == row["match"]["score"]  # il malus si applica una volta sola

@@ -24,3 +24,18 @@ def staleness(posted_at: str | None, posted_dates: list[str], now: datetime, cfg
     if len(recent) >= cfg.repost_count:
         labels.append({"kind": "ripubblicato", "text": "Ripubblicato spesso", "malus": cfg.repost_malus})
     return labels
+
+
+AGE_KINDS = ("fantasma", "ripubblicato")
+
+
+def refresh_labels(match: Any, data: dict[str, Any], now: datetime, cfg: Any) -> bool:
+    """Etichette di età e ripubblicazione ricalcolate (l'annuncio invecchia anche se nessuno lo rivaluta):
+    il punteggio cambia solo della differenza di malus, così non si applica due volte."""
+    fresh = staleness(data.get("posted_at"), data.get("posted_dates") or [], now, cfg)
+    old = [lbl for lbl in (match.labels or []) if lbl.get("kind") in AGE_KINDS]
+    if [lbl["kind"] for lbl in old] == [lbl["kind"] for lbl in fresh]:
+        return False
+    match.score -= sum(int(lbl["malus"]) for lbl in fresh) - sum(int(lbl.get("malus", 0)) for lbl in old)
+    match.labels = [lbl for lbl in (match.labels or []) if lbl.get("kind") not in AGE_KINDS] + fresh
+    return True
