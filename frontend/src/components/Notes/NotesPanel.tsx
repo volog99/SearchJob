@@ -1,0 +1,78 @@
+import { Button } from "@/components/ui/button"
+import useActiveProfile from "@/hooks/useActiveProfile"
+import NotesEditor from "./NotesEditor"
+import useNoteSync from "./useNoteSync"
+
+const LABEL = {
+  saved: "Salvato",
+  saving: "Salvataggio…",
+  error: "Non salvato: nuovo tentativo",
+} as const
+
+/** Bloc note laterale: resta aperto cambiando pagina, si salva da solo. */
+export default function NotesPanel({ onClose }: { onClose: () => void }) {
+  const { active } = useActiveProfile()
+  const sync = useNoteSync(active?.id ?? "")
+  const close = () => {
+    sync.flush() // alla chiusura si salva subito
+    onClose()
+  }
+  return (
+    <aside
+      data-testid="notes-panel"
+      aria-label="Appunti"
+      className="fixed top-16 right-0 bottom-0 z-30 flex w-full flex-col gap-3 overflow-y-auto border-l bg-background p-4 sm:w-[400px]"
+      style={{ boxShadow: "0 8px 24px rgba(15,17,21,.12)" }}
+    >
+      <div className="flex items-center justify-between gap-2">
+        <h2 className="text-lg font-semibold">Appunti</h2>
+        <span
+          className={`text-xs ${sync.state === "error" ? "text-destructive" : "text-muted-foreground"}`}
+          aria-live="polite"
+        >
+          {LABEL[sync.state]}
+        </span>
+        <Button
+          size="sm"
+          variant="ghost"
+          aria-label="Chiudi appunti"
+          onClick={close}
+        >
+          ✕
+        </Button>
+      </div>
+      {sync.rejected !== null && (
+        <div className="rounded-md border border-destructive p-2 text-sm">
+          <p className="font-medium">Testo non salvato</p>
+          <p className="text-muted-foreground">
+            Il foglio è stato modificato in un'altra scheda: qui sotto c'è il
+            testo aggiornato. Copia il tuo testo se ti serve.
+          </p>
+          <pre className="mt-1 max-h-32 overflow-auto whitespace-pre-wrap text-xs">
+            {sync.rejected}
+          </pre>
+          <div className="mt-1 flex gap-2">
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() =>
+                navigator.clipboard?.writeText(sync.rejected ?? "")
+              }
+            >
+              Copia
+            </Button>
+            <Button size="sm" variant="ghost" onClick={sync.clearRejected}>
+              Chiudi
+            </Button>
+          </div>
+        </div>
+      )}
+      {sync.content !== null && (
+        <NotesEditor value={sync.content} onChange={sync.change} />
+      )}
+      <p className="text-xs text-muted-foreground">
+        Gli appunti restano sul tuo computer e non vengono mai mandati all'AI.
+      </p>
+    </aside>
+  )
+}

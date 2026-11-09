@@ -1,0 +1,123 @@
+import { useCallback, useEffect, useRef, useState } from "react"
+
+import { NotesService } from "@/client"
+
+export type SaveState = "saved" | "saving" | "error"
+const DELAY = 1000 // salvataggio dopo 1 secondo di pausa (spec Appunti §4)
+const RETRY = 10_000
+const key = (id: string) => `searchjob.notes.${id}`
+
+type Draft = { content: string; base: number }
+
+function readDraft(id: string): Draft | null {
+  try {
+    return JSON.parse(localStorage.getItem(key(id)) ?? "null")
+  } catch {
+    return null // archivio del browser non disponibile
+  }
+}
+
+function writeDraft(id: string, draft: Draft | null) {
+  try {
+    if (draft) localStorage.setItem(key(id), JSON.stringify(draft))
+    else localStorage.removeItem(key(id))
+  } catch {
+    // senza archivio locale la bozza resta solo in memoria
+  }
+}
+
+/** Salvataggio automatico con versione: bozza locale se il backend non risponde, 409 senza perdite. */
+export default function useNoteSync(profileId: string) {
+  const [content, setContent] = useState<string | null>(null)
+  const [state, setState] = useState<SaveState>("saved")
+  const [rejected, setRejected] = useState<string | null>(null)
+  const version = useRef(0)
+  const pending = useRef<string | null>(null)
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined)
+  const retry = useRef<ReturnType<typeof setTimeout>>(undefined)
+
+  const save = useCallback(async () => {
+    clearTimeout(timer.current)
+    const text = pending.current
+    if (text === null || !profileId) return
+    setState("saving")
+    try {
+      const res = await NotesService.saveNote({
+        path: { profile_id: profileId },
+        body: { content: text, version: version.current },
+        throwOnError: false,
+      })
+      // client axios: successo → risposta; errore → AxiosError con `response` (assente se la rete è giù)
+      const fail = res as {
+        status?: number
+        response?: {
+          status?: number
+          data?: { current?: { content: string; version: number } }
+        }
+      }
+      const status = fail.status ?? fail.response?.status
+      if (status === 409) {
+        const current = fail.response?.data?.current
+        version.current = current?.version ?? version.current
+        setRejected(text) // testo non salvato da copiare: nessuna perdita silenziosa
+        setContent(current?.content ?? "")
+      } else if (status && status < 300 && res.data) {
+        version.current = (res.data as { version: number }).version
+      } else {
+        throw new Error("salvataggio non riuscito")
+      }
+      if (pending.current === text) pending.current = null
+      writeDraft(profileId, null)
+      setState("saved")
+    } catch {
+      setState("error")
+      clearTimeout(retry.current)
+      retry.current = setTimeout(() => void save(), RETRY)
+    }
+  }, [profileId])
+
+  useEffect(() => {
+    if (!profileId) return
+    let alive = true
+    NotesService.readNote({ path: { profile_id: profileId } }).then((r) => {
+      if (!alive || !r.data) return
+      version.current = r.data.version
+      const draft = readDraft(profileId)
+      if (draft && draft.base === r.data.version) {
+        setContent(draft.content) // bozza rimasta nel browser: si invia ora
+        pending.current = draft.content
+        void save()
+      } else setContent(r.data.content)
+    })
+    const online = () => void save()
+    window.addEventListener("online", online)
+    return () => {
+      alive = false
+      window.removeEventListener("online", online)
+      clearTimeout(timer.current)
+      clearTimeout(retry.current)
+    }
+  }, [profileId, save])
+
+  const change = (text: string) => {
+    pending.current = text
+    writeDraft(profileId, { content: text, base: version.current })
+    clearTimeout(timer.current)
+    timer.current = setTimeout(() => void save(), DELAY)
+  }
+
+  const reload = (text: string, v: number) => {
+    version.current = v
+    setContent(text)
+  }
+
+  return {
+    content,
+    state,
+    rejected,
+    clearRejected: () => setRejected(null),
+    change,
+    flush: () => void save(),
+    reload,
+  }
+}
