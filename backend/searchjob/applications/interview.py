@@ -14,6 +14,7 @@ from searchjob.applications.models import Application, InterviewPrep
 from searchjob.core import tasks
 from searchjob.core.db import engine
 from searchjob.cv.fidelity import check_fidelity
+from searchjob.jobs.legal import legal
 from searchjob.jobs.models import Job
 from searchjob.privacy.sanitize import sanitize_external
 from searchjob.profiles.models import Profile
@@ -54,6 +55,8 @@ def prepare_interview(session: Session, profile: Any, app: Application, *, regen
     if not _in_posting(company.get("cosa_fa"), posting):
         company["cosa_fa"] = None  # solo ciò che l'annuncio dice dell'azienda
     result["azienda"] = {**company, "fonte": "annuncio"}
+    rules = legal()["dlgs_96_2026"]  # «Parlare di stipendio»: testo fisso, nessun token
+    result["stipendio"] = {"domande": list(rules["domande_colloquio"]), "nota": rules["nota_colloquio"]}
     prep = current or InterviewPrep(application_id=app.id)
     prep.data, prep.created_at = result, datetime.now(UTC)
     session.add(prep)

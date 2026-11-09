@@ -26,7 +26,7 @@ def _f(label: str, kind: str = "text", required: bool = False, options: list[str
     ("Profilo LinkedIn", "text", "linkedin"),
     ("Ho letto l'informativa sul trattamento dei dati personali", "checkbox", "privacy_consenso"),
     ("Disponibilità a iniziare", "text", "disponibilita"), ("Preavviso", "text", "disponibilita"),
-    ("RAL attuale", "text", "ral"), ("Expected salary", "text", "ral"),
+    ("RAL attuale", "text", "ral_attuale"), ("Expected salary", "text", "ral"),
     ("Sei in possesso della patente B?", "radio", "patente"),
     ("Perché vuoi lavorare con noi?", "textarea", "aperta"),
     ("Appartieni alle categorie protette L. 68/99?", "radio", "sensibile"),

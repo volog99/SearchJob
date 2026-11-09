@@ -20,6 +20,7 @@ from searchjob.core.config import settings
 from searchjob.core.db import engine
 from searchjob.core.vault import VaultLocked, vault
 from searchjob.jobs.models import Job
+from searchjob.jobs.legal import current_salary_request
 from searchjob.jobs.scam import official_domain_violation
 from searchjob.mail import imap
 from searchjob.mail.models import MailSeen
@@ -237,6 +238,11 @@ def process_replies(session: Session, profile: Any) -> int:
             continue  # mai abbinata a una candidatura
         app = None if _bulk(msg) else match_application(session, profile, msg)
         if app is not None:
+            if found := current_salary_request(message_text(msg), profile):
+                session.add(ApplicationEvent(application_id=app.id, kind="richiesta_retribuzione",
+                                             detail=f"{found['avviso']} Risposta suggerita: {found['risposta']}"[:1000]))
+                notify(session, profile.id, "serve_intervento", "L'azienda chiede la retribuzione attuale",
+                       found["avviso"], link=f"/candidature?app={app.id}")
             category, when = classify_reply(session, profile.id, msg)
             _apply(session, app, category, when, f"{msg.subject}: {message_text(msg)}",
                    _reply_like(msg, session.get(Job, app.job_id)))

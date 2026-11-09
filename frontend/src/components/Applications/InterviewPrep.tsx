@@ -11,6 +11,7 @@ type Prep = {
   domande?: { domanda: string; perche: string; traccia?: string | null }[]
   punti_forti?: string[]
   lacune?: string[]
+  stipendio?: { domande: string[]; nota: string }
 }
 
 export default function InterviewPrep({ appId }: { appId: string }) {
@@ -56,6 +57,17 @@ export default function InterviewPrep({ appId }: { appId: string }) {
             <p className="text-amber-700">
               Da preparare: {data.lacune.join(", ")}
             </p>
+          )}
+          {data.stipendio && (
+            <div data-testid="parlare-stipendio">
+              <b>Parlare di stipendio</b>
+              <p className="text-muted-foreground">{data.stipendio.nota}</p>
+              <ul className="list-disc pl-5">
+                {data.stipendio.domande.map((q) => (
+                  <li key={q}>{q}</li>
+                ))}
+              </ul>
+            </div>
           )}
           {!!data.punti_forti?.length && (
             <p className="text-emerald-700">

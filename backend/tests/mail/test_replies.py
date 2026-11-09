@@ -236,3 +236,16 @@ def test_fake_institution_email_flagged(env: dict[str, Any], monkeypatch: pytest
     notes = db.exec(select(Notification).where(Notification.profile_id == profile.id,
                                                Notification.kind == "serve_intervento")).all()
     assert any("dominio ufficiale" in (n.body or n.title) and "commissariatodips" in (n.body or "") for n in notes)
+
+
+def test_current_salary_question_flagged(env: dict[str, Any], monkeypatch: pytest.MonkeyPatch) -> None:
+    from searchjob.applications.models import ApplicationEvent
+    db, profile, app_for = env["db"], env["profile"], env["app_for"]
+    _account(db, profile)
+    acme = app_for("Acme Finta Srl", "hr@acmefinta.it", None)
+    monkeypatch.setattr(replies, "fetch_inbox", lambda account, password, since: [
+        _msg("Re: candidatura", "Per proseguire ci indichi la sua retribuzione attuale e il preavviso. Ci risentiamo per un colloquio.", mid="s1")])
+    replies.process_replies(db, profile)
+    events = db.exec(select(ApplicationEvent).where(ApplicationEvent.application_id == acme.id,
+                                                    ApplicationEvent.kind == "richiesta_retribuzione")).all()
+    assert events and "D.Lgs. 96/2026" in (events[0].detail or "")
