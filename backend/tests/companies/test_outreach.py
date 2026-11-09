@@ -114,7 +114,12 @@ def test_smtp_error_pauses_until_tomorrow(db: Session, profile: Profile) -> None
     assert items[0].status == "requeued" and items[0].scheduled_time.date() > NOW.date()  # type: ignore[union-attr]
     ok = _Sender()
     assert send_due(db, NOW + timedelta(hours=2), send=ok) == 0 and ok.sent == []  # in pausa
-    assert send_due(db, NOW + timedelta(days=1, hours=1), send=ok) == 2
+    resume = NOW + timedelta(days=1, hours=1)
+    assert send_due(db, resume, send=ok) == 1  # dopo la pausa uno alla volta, con nuovi intervalli
+    for item in items:
+        db.refresh(item)
+    [waiting] = [i for i in items if i.status != "sent"]
+    assert waiting.scheduled_time > resume  # type: ignore[operator]
 
 
 def test_concurrent_send_due_respects_cap(db: Session, profile: Profile) -> None:

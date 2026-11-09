@@ -85,7 +85,8 @@ def excluded(session: Session, profile: Any, company: Company, *, now: datetime 
             again = sent + timedelta(days=30 * months)
             return f"Contattata il {sent:%d/%m/%Y}: si può ricontattare dal {again:%d/%m/%Y}"
     for job in session.exec(select(Job).join(Application, col(Application.job_id) == col(Job.id))
-                            .where(Application.profile_id == profile.id)):
+                            .where(Application.profile_id == profile.id,
+                                   Job.source != "spontanea")):  # le spontanee seguono la regola dei 6 mesi
         domain = (urlsplit(job.url or "").hostname or "").removeprefix("www.")
         if (company.domain and domain == company.domain) or _like(company.name_norm,
                                                                   normalize_name((job.data or {}).get("company") or "")):

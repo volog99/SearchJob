@@ -10,6 +10,7 @@ import re
 import uuid
 from datetime import UTC, datetime, timedelta
 from email.utils import parseaddr
+from zoneinfo import ZoneInfo
 from typing import Any, Literal
 
 from sqlalchemy import func, update
@@ -32,8 +33,20 @@ _BOUNCE_FROM = re.compile(r"mailer-daemon|postmaster|mail delivery", re.I)
 _BOUNCE_SUBJECT = re.compile(r"undeliver|delivery status|mail delivery failed|non recapitat|returned mail|"
                              r"impossibile recapitare|failure notice", re.I)
 _STOP = re.compile(r"non\s+(?:ci\s+|mi\s+)?contatt|non\s+(?:ci\s+)?scriv|cancell\w*\s+(?:i\s+(?:nostri|miei)\s+dati|"
-                   r"dalla\s+lista)|rimuov\w*\s+(?:il\s+nostro|dalla)|unsubscribe|non\s+siamo\s+interessati\s+a\s+"
+                   r"dalla\s+lista)|rimuov\w*\s+(?:il\s+nostro|dalla)|non\s+siamo\s+interessati\s+a\s+"
                    r"ricevere", re.I)
+ROME = ZoneInfo("Europe/Rome")
+# Solo caselle per candidature o generali, sul dominio dell'azienda (spec §124): mai PEC né persone.
+_JOBS_BOX = re.compile(r"^(?:lavora\w*|lavoro|jobs?|careers?|carriere|hr|risorse\.?umane|personale|selezione|"
+                       r"recruit\w*|candidature|curricul\w*|cv)$")
+_GENERAL_BOX = re.compile(r"^(?:info\w*|contatt\w*|contact\w*|segreteria|ufficio|office|amministrazione|"
+                          r"azienda|direzione|mail|hello|ciao)$")
+_PEC = re.compile(r"(?:^|\.)pec\.|legalmail|postacert|arubapec|cert\.", re.I)
+_FREE_MAIL = {"gmail.com", "libero.it", "hotmail.com", "hotmail.it", "outlook.com", "outlook.it", "yahoo.com",
+              "yahoo.it", "virgilio.it", "alice.it", "tiscali.it", "icloud.com", "live.com", "live.it", "tim.it",
+              "fastwebnet.it", "email.it", "inwind.it", "aruba.it"}
+_QUOTE = re.compile(r"^\s*>|^-{2,}\s*(?:messaggio originale|original message)|^(?:il|on)\b.{0,200}"
+                    r"(?:ha scritto|wrote)\s*:", re.I | re.M)
 
 
 class SendError(Exception):
@@ -48,10 +61,20 @@ def _aware(value: datetime) -> datetime:
     return value if value.tzinfo else value.replace(tzinfo=UTC)
 
 
+def _rank(address: str, domain: str) -> int | None:
+    local, _, host = address.lower().partition("@")
+    if not domain or _PEC.search(host) or not (host == domain or host.endswith("." + domain)):
+        return None
+    return 0 if _JOBS_BOX.match(local) else 1 if _GENERAL_BOX.match(local) else None
+
+
 def _email(session: Session, company: Company) -> str | None:
-    row = session.exec(select(CompanyContact).where(CompanyContact.company_id == company.id,
-                                                    CompanyContact.kind == "email")).first()
-    return row.value if row else None
+    """Casella «lavora con noi» o generale dell'azienda; nessuna se ci sono solo PEC, persone o altri domini."""
+    domain = (company.domain or "").lower().removeprefix("www.")
+    rows = session.exec(select(CompanyContact).where(CompanyContact.company_id == company.id,
+                                                     CompanyContact.kind == "email")).all()
+    ranked = sorted((r, c.value) for c in rows if (r := _rank(c.value, domain)) is not None)
+    return ranked[0][1] if ranked else None
 
 
 def _has_form(session: Session, company: Company) -> bool:
@@ -139,7 +162,7 @@ def approve(session: Session, profile: Any, outreach_ids: list[uuid.UUID], *, no
 
 def _claim(session: Session, item: Outreach, now: datetime, cap: int) -> bool:
     """Prende l'invio solo se è ancora in coda e il tetto del giorno non è raggiunto, in un'unica UPDATE."""
-    start = now.replace(hour=0, minute=0, second=0, microsecond=0)
+    start = now.astimezone(ROME).replace(hour=0, minute=0, second=0, microsecond=0).astimezone(UTC)
     sent_today = (select(func.count()).select_from(Outreach)
                   .where(Outreach.profile_id == item.profile_id, col(Outreach.status).in_(("sending", "sent")),
                          Outreach.sent_at >= start).scalar_subquery())  # type: ignore[operator]
@@ -231,7 +254,21 @@ def send_due(session: Session, now: datetime | None = None, *, send: Any = None)
         _record_application(session, item, company, now)
         session.commit()
         sent += 1
+        _respace(session, item.profile_id, now)
+        break  # un invio per giro: quelli in ritardo (PC spento, pausa) ripartono con nuovi intervalli
     return sent
+
+
+def _respace(session: Session, profile_id: uuid.UUID, now: datetime) -> None:
+    late = list(session.exec(select(Outreach).where(Outreach.profile_id == profile_id,
+                                                    col(Outreach.status).in_(("queued", "requeued")),
+                                                    Outreach.scheduled_time <= now)  # type: ignore[operator]
+                             .order_by(col(Outreach.scheduled_time))))
+    if late:
+        _schedule(late, now, random.Random())
+        for item in late:
+            session.add(item)
+        session.commit()
 
 
 def handle_reply(session: Session, profile: Any, msg: AlertMessage) -> str | None:
@@ -245,22 +282,44 @@ def handle_reply(session: Session, profile: Any, msg: AlertMessage) -> str | Non
             if item.recipient and item.recipient.lower() in bounced:
                 item.status, item.outcome, item.sent_at = "manual", "email rimbalzata", None
                 session.add(item)
+                _close_application(session, item, "ritirata", "Email rimbalzata")
                 for contact in session.exec(select(CompanyContact).where(CompanyContact.value == item.recipient)):
                     session.delete(contact)
                 session.commit()
                 return "rimbalzo"
         return None
-    domain = address.rsplit("@", 1)[-1].lower()
+    address = address.lower()
+    domain = address.rsplit("@", 1)[-1]
+    body = msg.text or re.sub(r"<[^>]+>", " ", msg.html or "")
+    if not _STOP.search(f"{msg.subject}\n{_unquoted(body)}"):
+        return None
     for item in sent:
-        if item.recipient and item.recipient.rsplit("@", 1)[-1].lower() == domain and _STOP.search(text):
-            company = session.get(Company, item.company_id)
+        recipient = (item.recipient or "").lower()
+        company = session.get(Company, item.company_id)
+        same_company = domain not in _FREE_MAIL and company is not None and domain == (company.domain or "").lower()
+        if recipient and (recipient == address or same_company):
             if company is not None:
                 block(session, profile, company, "do_not_contact")
             item.outcome = "non contattare"
             session.add(item)
+            _close_application(session, item, "rifiutata", "Ha chiesto di non essere ricontattata")
             session.commit()
             return "non_contattare"
     return None
+
+
+def _unquoted(text: str) -> str:
+    """Solo la parte nuova della risposta: niente citazione del messaggio inviato."""
+    found = _QUOTE.search(text)
+    return text[:found.start()] if found else text
+
+
+def _close_application(session: Session, item: Outreach, status: str, reason: str) -> None:
+    """Rimbalzo o «non contattare»: la candidatura si chiude, così non parte nessun sollecito."""
+    for app in session.exec(select(Application).where(Application.outreach_id == item.id,
+                                                      Application.status == "inviata")):
+        app.status, app.reason = status, reason
+        session.add(app)
 
 
 def poll_outreach() -> None:
