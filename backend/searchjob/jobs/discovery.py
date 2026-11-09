@@ -76,7 +76,7 @@ def classify_url(url: str, client: httpx.Client, *, session: Session, profile: A
         return found
     jsonld.limiter.wait(url)
     try:
-        html = fetch_page(url, client, respect_robots=lim.respect_robots)
+        html = fetch_page(url, client, respect_robots=lim.respect_robots, lim=lim)
     except (PermissionError, httpx.HTTPError, ValueError):
         return None  # robots.txt lo vieta o la pagina non risponde
     for href in re.findall(r'href=["\'](https?://[^"\']+)', html):

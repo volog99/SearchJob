@@ -101,3 +101,17 @@ def test_reduced_html_under_threshold() -> None:
     assert 'href="/j/0"' in reduced and 'rel="nofollow"' in reduced
     assert "onclick" not in reduced and "<style" not in reduced and "style=" not in reduced
     assert reduced.count('class="job-card"') <= 3  # fratelli ripetuti tagliati
+
+
+def test_start_url_stays_on_the_site(db: Session, profile: Profile, monkeypatch: pytest.MonkeyPatch) -> None:
+    _fake(monkeypatch, {"is_job_listing": True, "reason": "ok",
+                        "recipe": {**RECIPE, "start_url": "https://www.infojobs.it/offerte?q={query}"}})
+    result = learn_recipe(db, profile.id, URL, confirmed=True, fetch_http=_fetch)
+    assert result.recipe is not None and result.recipe.start_url == URL
+
+
+def test_contact_names_not_sent_to_ai(db: Session, profile: Profile, monkeypatch: pytest.MonkeyPatch) -> None:
+    page = PAGES[URL].replace("<h1>Lavora con noi</h1>", "<h1>Lavora con noi</h1><p>Referente: Mario Rossi</p>")
+    fake = _fake(monkeypatch, {"is_job_listing": True, "reason": "ok", "recipe": RECIPE})
+    learn_recipe(db, profile.id, URL, confirmed=True, fetch_http=lambda u: page if u == URL else _fetch(u))
+    assert "Mario Rossi" not in fake.calls[0]["messages"][-1]["content"]

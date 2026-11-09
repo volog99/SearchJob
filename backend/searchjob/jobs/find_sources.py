@@ -240,7 +240,8 @@ def fallback_fetch(session: Session, source: Source, query: SearchQuery, client:
     from searchjob.jobs.sources.extract_ai import extract_postings
 
     url = source.config.get("url") or ""
-    html = fetch_page(url, client, respect_robots=limits(session).respect_robots)
+    lim = limits(session)
+    html = fetch_page(url, client, respect_robots=lim.respect_robots, lim=lim)
     roles = expand_roles(query.roles)
     return [j for j in extract_postings(session, source.profile_id, html, url)
             if not roles or any(r.lower() in (j.title or "").lower() for r in roles)]

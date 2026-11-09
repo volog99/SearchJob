@@ -28,7 +28,9 @@ def _present(value: str | None, page: str) -> bool:
 
 def extract_postings(session: Session, profile_id: uuid.UUID, html: str, page_url: str) -> list[RawJob]:
     text, _ = sanitize_external(html)
-    text = (html_text(text) or "")[:MAX_TEXT]
+    from searchjob.jobs.contacts import strip_people
+
+    text = strip_people(html_text(text) or "")[:MAX_TEXT]  # i referenti non vanno all'AI
     result = run_role("estrattore", {"url": page_url, "testo": text}, profile_id=profile_id, session=session)
     page = _fold(html)  # anche i link e gli indirizzi presenti solo negli attributi HTML
     host = (urlsplit(page_url).hostname or "").removeprefix("www.")

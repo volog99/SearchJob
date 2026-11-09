@@ -121,3 +121,10 @@ def test_jobs_api_flow(client, normal_user_token_headers, monkeypatch) -> None: 
     assert len(items) == 1 and items[0]["match"]["score"] > 0
     r = client.post(f"{api}/jobs/{items[0]['job']['id']}/status", json={"status": "scartato", "reason": "troppo lontano"}, headers=h)
     assert r.json()["status"] == "scartato"
+
+
+def test_referent_name_not_sent_to_ai(db: Session, profile: Profile, monkeypatch: pytest.MonkeyPatch) -> None:
+    fake = FakeProvider([json.dumps(ANSWER)] * 3)
+    monkeypatch.setattr(runner, "provider_factory", lambda conn: fake)
+    import_manual(db, profile, None, "Cercasi carrellista a Dalmine. Referente: Mario Rossi, hr@brembo-logistica.it")
+    assert "Mario Rossi" not in fake.calls[0]["messages"][-1]["content"]

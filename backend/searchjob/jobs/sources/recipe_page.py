@@ -16,7 +16,7 @@ from searchjob.jobs.manual import fetch_page
 from searchjob.jobs.models import Source, SourceRecipe
 from searchjob.jobs.recipe import Recipe, run_recipe, validate_run
 from searchjob.jobs.recipe_learn import estimate_tokens
-from searchjob.jobs.recipe_repair import fingerprint, repair
+from searchjob.jobs.recipe_repair import empty_listing, fingerprint, repair
 from searchjob.jobs.sources.base import RawJob, SearchQuery, SourcePaused
 
 MAX_FAILURES = 2
@@ -57,13 +57,14 @@ class RecipePageAdapter:
             row = session.exec(select(SourceRecipe).where(SourceRecipe.source_id == source.id)).first()
             if row is None:
                 raise ValueError("Questa fonte non ha ancora una ricetta di lettura")
-            respect = limits(session).respect_robots
+            lim = limits(session)
+            respect = lim.respect_robots
             recipe = Recipe.model_validate(row.recipe)
             robots: dict[str, Any] = {}
             first: list[str] = []
 
             def fetch(url: str) -> str:
-                html = fetch_page(url, client, robots, respect_robots=respect)  # robots, rete privata, ritmo
+                html = fetch_page(url, client, robots, respect_robots=respect, lim=lim)  # robots, rete privata, ritmo
                 if recipe.render == "browser":
                     html = _browser_page(url)
                 first.append(html)
@@ -71,6 +72,8 @@ class RecipePageAdapter:
 
             what, where = (query.roles[0] if query.roles else ""), (query.zone or "")
             items = run_recipe(recipe, fetch, what, where)
+            if not items and first and empty_listing(row.fingerprint, first[0]):
+                return []  # «nessuna posizione aperta»: la ricetta funziona, oggi non ci sono annunci
             if not validate_run(items) and first and (fixed := repair(recipe, row.fingerprint, first[0],
                                                                         recipe.start_url)):
                 recipe, first = fixed, []

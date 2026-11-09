@@ -87,6 +87,11 @@ def extract_contacts(text: str, html: str, *, base: str | None = None) -> list[C
     return list(unique.values())
 
 
+def strip_people(text: str) -> str:
+    """Toglie i nomi dei referenti («Referente: Mario Rossi»): email e telefoni li copre già la pseudonimizzazione."""
+    return _PERSON.sub(lambda m: m.group(0).replace(m.group(1), "[referente]"), text) if text else text
+
+
 def strip_contacts(text: str) -> str:
     """Toglie email, telefoni e referenti dal testo diretto al provider AI."""
     if not text:
