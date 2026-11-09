@@ -8,6 +8,7 @@ from sqlmodel import select
 
 from searchjob.api.deps import CurrentUser, SessionDep
 from searchjob.applications import mailer as mailer_mod
+from searchjob.applications.forms import run as _form_run  # noqa: F401  (registra application.form)
 from searchjob.applications.models import Application, MailAccount
 from searchjob.applications.quick_apply import quick_apply
 from searchjob.core.vault import VaultLocked, vault
@@ -61,7 +62,8 @@ def confirm(application_id: uuid.UUID, body: ConfirmIn, session: SessionDep, use
         raise HTTPException(404, "Candidatura non trovata")
     profile = get_owned_profile(session, user, app.profile_id)
     return _out(session, quick_apply(session, profile, app.job_id, user_email=user.email,
-                                     accept_risk=body.accept_risk, identity_document_ids=body.identity_document_ids))
+                                     accept_risk=body.accept_risk, identity_document_ids=body.identity_document_ids,
+                                     confirmed=True))
 
 
 @router.get("/profiles/{profile_id}/applications", response_model=list[ApplicationOut])

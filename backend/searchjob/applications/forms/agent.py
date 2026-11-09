@@ -65,7 +65,8 @@ def _fill(page: Any, snap: Snapshot, plan: FillPlan, files: dict[str, str], fill
 
 
 def fill_form(page: Any, plan_builder: Callable[[list[FormField]], FillPlan], *, files: dict[str, str],
-              submit: bool, max_actions: int = 15, deadline_s: float = 300) -> FormResult:
+              submit: bool, max_actions: int = 15, deadline_s: float = 300,
+              before_submit: Callable[[], None] | None = None) -> FormResult:
     """`max_actions` conta i clic su «Avanti»/«Invia» (un wizard infinito si ferma), non i singoli campi."""
     start, shots, filled = time.monotonic(), [], {}
 
@@ -94,6 +95,8 @@ def fill_form(page: Any, plan_builder: Callable[[list[FormField]], FillPlan], *,
             return stop("Pulsante di invio non trovato: completa tu la candidatura")
         if not submit:
             return FormResult("pronta", None, shots, filled)
+        if before_submit:
+            before_submit()  # traccia l'invio: dopo un crash non si ricompila (niente doppio invio)
         page.get_by_ref(submit_ref).click()
         page.wait_for_load_state()
         page.wait_for_timeout(500)

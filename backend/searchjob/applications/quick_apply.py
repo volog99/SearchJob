@@ -25,6 +25,7 @@ from searchjob.cv.tailor import tailor_sheet
 from searchjob.documents.models import Document
 from searchjob.jobs.models import Job, JobMatch, JobPosting
 from searchjob.profiles.contacts import effective_contacts
+from searchjob.settings.service import get_settings
 
 ID_REQUEST = re.compile(r"(copia|foto|scansione|allegare|inviare)[^.]{0,50}(documento d.identit|carta d.identit|passaporto)", re.I)
 
@@ -73,8 +74,13 @@ def _claim(session: Session, app: Application) -> bool:
     return result.rowcount == 1  # type: ignore[attr-defined]
 
 
+RESTARTABLE = ("serve_intervento", "pronta")
+IN_PROGRESS = ("preparazione", "in_compilazione")
+
+
 def quick_apply(session: Session, profile: Any, job_id: uuid.UUID, *, user_email: str = "utente",
-                accept_risk: bool = False, identity_document_ids: list[uuid.UUID] | None = None) -> Application:
+                accept_risk: bool = False, identity_document_ids: list[uuid.UUID] | None = None,
+                confirmed: bool = False) -> Application:
     existing = session.exec(select(Application).where(Application.profile_id == profile.id,
                                                       Application.job_id == job_id)).first()
     job = session.get(Job, job_id)
@@ -82,8 +88,8 @@ def quick_apply(session: Session, profile: Any, job_id: uuid.UUID, *, user_email
         raise LookupError("Annuncio non trovato")
     if existing:
         updated = existing.updated_at.replace(tzinfo=UTC) if existing.updated_at.tzinfo is None else existing.updated_at
-        stale = existing.status == "preparazione" and datetime.now(UTC) - updated > STALE
-        if existing.status != "serve_intervento" and not stale:
+        stale = existing.status in IN_PROGRESS and datetime.now(UTC) - updated > STALE
+        if existing.status not in RESTARTABLE and not stale:
             return existing  # già inviata o in corso: mai un secondo invio
         if not _claim(session, existing):
             return existing
@@ -98,19 +104,41 @@ def quick_apply(session: Session, profile: Any, job_id: uuid.UUID, *, user_email
             return session.exec(select(Application).where(Application.profile_id == profile.id,
                                                           Application.job_id == job_id)).one()
     try:
-        return _run(session, profile, app, job, user_email, accept_risk, identity_document_ids)
+        return _run(session, profile, app, job, user_email, accept_risk, identity_document_ids, confirmed)
     except Exception as exc:  # qualsiasi errore imprevisto lascia la candidatura gestibile, mai bloccata
         session.rollback()
         return _stop(session, app, f"Errore imprevisto: {exc}")
 
 
+def _limit_reason(session: Session, profile: Any, app: Application, match: JobMatch | None) -> str | None:
+    """Limiti dello spec §8.4: valgono solo se impostati (di default sono disattivati)."""
+    app_settings = get_settings(session)
+    if app_settings.min_apply_score is not None and (match is None or match.score < app_settings.min_apply_score):
+        return f"Punteggio sotto la soglia minima per candidarsi ({app_settings.min_apply_score})"
+    if app_settings.daily_apply_cap is not None:
+        today = datetime.now(UTC).replace(hour=0, minute=0, second=0, microsecond=0)
+        sent = session.exec(select(Application).where(Application.profile_id == profile.id,
+                                                      Application.id != app.id,
+                                                      Application.sent_at >= today)).all()  # type: ignore[operator]
+        if len(sent) >= app_settings.daily_apply_cap:
+            return f"Limite giornaliero di candidature raggiunto ({app_settings.daily_apply_cap})"
+    return None
+
+
 def _run(session: Session, profile: Any, app: Application, job: Job, user_email: str, accept_risk: bool,
-         identity_document_ids: list[uuid.UUID] | None) -> Application:
+         identity_document_ids: list[uuid.UUID] | None, confirmed: bool = False) -> Application:
     job_id = job.id
     posting = JobPosting.model_validate(job.data)
     match = session.get(JobMatch, job_id)
     if match and match.scam_flags and not accept_risk:
         return _stop(session, app, "Possibile truffa: conferma per procedere")
+    if reason := _limit_reason(session, profile, app, match):
+        return _stop(session, app, reason)
+    if posting.apply_channel == "form" and (posting.apply_url or job.url):
+        from searchjob.applications.forms.run import start_form_application
+
+        submit = confirmed or profile.apply_mode != "approvazione"  # in approvazione si compila e si aspetta
+        return start_form_application(session, app, job, submit=submit)
     if posting.apply_channel != "email" or not posting.apply_email:
         return _stop(session, app, "Annuncio senza email di candidatura: candidati dal link dell'annuncio")
     contacts = effective_contacts(profile)
