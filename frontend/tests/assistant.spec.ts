@@ -94,16 +94,13 @@ test("chat risponde con passi", async ({ page }) => {
 })
 
 test("proposta confermata una volta", async ({ page }) => {
-  const state = await mockChat(
-    page,
-    [
-      answer({
-        tipo: "candidati",
-        etichetta: "Candidati a Carrellista",
-        job_id: "j1",
-      }),
-    ],
-  )
+  const state = await mockChat(page, [
+    answer({
+      tipo: "candidati",
+      etichetta: "Candidati a Carrellista",
+      job_id: "j1",
+    }),
+  ])
   await ask(page, "Candidami")
   await page.getByRole("button", { name: "Candidati a Carrellista" }).click()
   await expect(

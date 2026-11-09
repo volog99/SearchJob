@@ -1,0 +1,17 @@
+name: intervistatore
+description: Simula un colloquio di lavoro in italiano - una domanda alla volta, valutazione di ogni risposta, giudizio finale
+requirements: {category: ragionamento}
+output_schema:
+  type: object
+  required: [fine]
+  properties:
+    domanda: {type: [string, "null"], maxLength: 600}
+    valutazione:
+      type: [object, "null"]
+      required: [punti_forti, da_migliorare]
+      properties:
+        punti_forti: {type: array, maxItems: 4, items: {type: string, maxLength: 300}}
+        da_migliorare: {type: array, maxItems: 4, items: {type: string, maxLength: 300}}
+        risposta_modello: {type: [string, "null"], maxLength: 1200}
+    fine: {type: boolean}
+    giudizio_finale: {type: [string, "null"], maxLength: 2000}

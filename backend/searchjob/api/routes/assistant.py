@@ -9,9 +9,11 @@ from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field, model_validator
 from sqlmodel import Session, col, delete, select
 
+from searchjob.ai.runner import AllModelsFailed
 from searchjob.api.deps import AdminUser, CurrentUser, SessionDep
 from searchjob.applications.models import Application
 from searchjob.applications.quick_apply import quick_apply
+from searchjob.assistant import interview_sim
 from searchjob.assistant.chat import chat_turn
 from searchjob.assistant.feedback import Feedback
 from searchjob.assistant.models import ChatMessage, Conversation
@@ -164,3 +166,28 @@ def confirm_proposal(message_id: uuid.UUID, session: SessionDep, user: CurrentUs
 @router.get("/feedback", response_model=list[FeedbackOut])
 def list_feedback(session: SessionDep, _admin: AdminUser) -> list[Feedback]:
     return list(session.exec(select(Feedback).order_by(col(Feedback.created_at).desc()).limit(200)).all())
+
+
+@router.post("/applications/{application_id}/simulation", response_model=ConversationOut)
+def start_simulation(application_id: uuid.UUID, session: SessionDep, user: CurrentUser) -> Conversation:
+    app = session.get(Application, application_id)
+    if app is None:
+        raise HTTPException(404, "Candidatura non trovata")
+    profile = get_owned_profile(session, user, app.profile_id)
+    try:
+        return interview_sim.start_simulation(session, profile, app)
+    except AllModelsFailed as exc:
+        raise HTTPException(502, f"AI non disponibile: {exc}") from None
+
+
+@router.post("/conversations/{conversation_id}/answer", response_model=ChatMessageOut)
+def answer_simulation(conversation_id: uuid.UUID, body: ChatIn, session: SessionDep,
+                      user: CurrentUser) -> dict[str, Any]:
+    conv = owned_conversation(session, user, conversation_id)
+    profile = get_owned_profile(session, user, conv.profile_id)
+    try:
+        return interview_sim.answer(session, profile, conv, body.text)
+    except interview_sim.SimulationOver:
+        raise HTTPException(409, "La simulazione è conclusa: avviane una nuova") from None
+    except AllModelsFailed as exc:
+        raise HTTPException(502, f"AI non disponibile: {exc}") from None

@@ -4720,6 +4720,66 @@ export type assistantListFeedbackResponses = {
 
 export type assistantListFeedbackResponse = assistantListFeedbackResponses[keyof assistantListFeedbackResponses];
 
+export type assistantStartSimulationData = {
+    body?: never;
+    path: {
+        /**
+         * Application Id
+         */
+        application_id: string;
+    };
+    query?: never;
+    url: '/api/v1/applications/{application_id}/simulation';
+};
+
+export type assistantStartSimulationErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type assistantStartSimulationError = assistantStartSimulationErrors[keyof assistantStartSimulationErrors];
+
+export type assistantStartSimulationResponses = {
+    /**
+     * Successful Response
+     */
+    200: ConversationOut;
+};
+
+export type assistantStartSimulationResponse = assistantStartSimulationResponses[keyof assistantStartSimulationResponses];
+
+export type assistantAnswerSimulationData = {
+    body: ChatIn;
+    path: {
+        /**
+         * Conversation Id
+         */
+        conversation_id: string;
+    };
+    query?: never;
+    url: '/api/v1/conversations/{conversation_id}/answer';
+};
+
+export type assistantAnswerSimulationErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type assistantAnswerSimulationError = assistantAnswerSimulationErrors[keyof assistantAnswerSimulationErrors];
+
+export type assistantAnswerSimulationResponses = {
+    /**
+     * Successful Response
+     */
+    200: ChatMessageOut;
+};
+
+export type assistantAnswerSimulationResponse = assistantAnswerSimulationResponses[keyof assistantAnswerSimulationResponses];
+
 export type privateCreateUserData = {
     body: PrivateUserCreate;
     path?: never;
