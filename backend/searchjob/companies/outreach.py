@@ -73,7 +73,10 @@ def _email(session: Session, company: Company) -> str | None:
     domain = (company.domain or "").lower().removeprefix("www.")
     rows = session.exec(select(CompanyContact).where(CompanyContact.company_id == company.id,
                                                      CompanyContact.kind == "email")).all()
-    ranked = sorted((r, c.value) for c in rows if (r := _rank(c.value, domain)) is not None)
+    from searchjob.contacts.service import blocked_reason  # «Non contattare» della rubrica
+
+    ranked = sorted((r, c.value) for c in rows if (r := _rank(c.value, domain)) is not None
+                    and not blocked_reason(session, company.profile_id, email=c.value))
     return ranked[0][1] if ranked else None
 
 

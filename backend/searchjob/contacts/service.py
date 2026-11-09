@@ -126,3 +126,38 @@ def merge(session: Session, keep: Contact, drop: Contact) -> Contact:
 
 def title(contact: Contact) -> str:
     return contact.name or contact.email or contact.phone or "Contatto"
+
+
+def set_status(session: Session, profile: object, contact: Contact, status: str) -> Contact:
+    """«Non contattare» vale anche per l'azienda del contatto (blocco permanente delle spontanee)."""
+    contact.status = status
+    contact.updated_at = datetime.now(UTC)
+    if status == "do_not_contact":
+        contact.expires_at = None  # il blocco va ricordato
+    session.add(contact)
+    session.commit()
+    if status == "do_not_contact" and contact.company_id:
+        from searchjob.companies.exclusions import block
+        from searchjob.companies.models import Company
+
+        company = session.get(Company, contact.company_id)
+        if company is not None:
+            block(session, profile, company, "do_not_contact")
+    session.refresh(contact)
+    return contact
+
+
+def blocked_reason(session: Session, profile_id: uuid.UUID, email: str | None = None,
+                   phone: str | None = None) -> str | None:
+    contact = find(session, profile_id, (email or "").lower() or None, normalize_phone(phone) if phone else None)
+    if contact is None:
+        return None
+    if contact.status == "do_not_contact":
+        return "Ha chiesto di non essere contattato"
+    if contact.company_id:
+        from searchjob.companies.models import CompanyBlock
+
+        if session.exec(select(CompanyBlock).where(CompanyBlock.profile_id == profile_id,
+                                                   CompanyBlock.company_id == contact.company_id)).first():
+            return "L'azienda è bloccata"
+    return None
