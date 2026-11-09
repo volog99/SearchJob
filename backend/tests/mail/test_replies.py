@@ -1,0 +1,173 @@
+import json
+import uuid
+from datetime import UTC, datetime, timedelta
+from pathlib import Path
+from typing import Any
+
+import pytest
+from sqlmodel import Session, select
+
+from searchjob.ai import runner
+from searchjob.ai.models import ProviderConnection
+from searchjob.applications.models import Application, ApplicationEvent, MailAccount
+from searchjob.core.config import settings
+from searchjob.core.vault import vault
+from searchjob.jobs.models import Job
+from searchjob.mail import imap, replies
+from searchjob.mail.imap import AlertMessage
+from searchjob.models import User
+from searchjob.profiles.models import Profile
+from tests.fakes.fake_provider import FakeProvider
+from tests.mail.replies_cases import AMBIGUOUS, CASES
+
+FIX = Path(__file__).parents[1] / "fixtures" / "replies"
+API = settings.API_V1_STR
+
+
+def _msg(subject: str, text: str, sender: str = "Selezione <hr@acmefinta.it>", mid: str | None = None) -> AlertMessage:
+    return AlertMessage(sender=sender, subject=subject, html="", text=text,
+                        date=datetime(2026, 11, 10, 9, tzinfo=UTC), message_id=mid or uuid.uuid4().hex)
+
+
+@pytest.fixture()
+def env(db: Session) -> dict[str, Any]:
+    owner = db.exec(select(User)).first()
+    assert owner is not None
+    profile = Profile(owner_id=owner.id, name=f"Risposte {uuid.uuid4().hex[:4]}")
+    db.add_all([profile, ProviderConnection(kind="api", provider="anthropic", label="cloud")])
+    db.commit()
+
+    def app_for(company: str, email: str | None, url: str | None, status: str = "inviata") -> Application:
+        job = Job(profile_id=profile.id, url=url, data={"title": "Magazziniere", "company": company,
+                                                         "apply_email": email, "apply_url": url})
+        db.add(job)
+        db.commit()
+        a = Application(profile_id=profile.id, job_id=job.id, status=status,
+                        sent_at=datetime.now(UTC) - timedelta(days=5))
+        db.add(a)
+        db.commit()
+        return a
+
+    return {"db": db, "profile": profile, "app_for": app_for}
+
+
+def test_italian_fixtures_classified(env: dict[str, Any], monkeypatch: pytest.MonkeyPatch) -> None:
+    db, profile = env["db"], env["profile"]
+    fake = FakeProvider([json.dumps({"category": "altro", "interview_at": None})] * len(AMBIGUOUS))
+    monkeypatch.setattr(runner, "provider_factory", lambda conn: fake)
+    wrong = [(s, exp, got) for s, t, exp in CASES
+             if (got := replies.classify_reply(db, profile.id, _msg(s, t))[0]) != exp]
+    assert not wrong, wrong
+    assert fake.calls == []  # tutti risolti con le parole chiave, nessuna chiamata AI
+    for subject, text in AMBIGUOUS:
+        assert replies.classify_reply(db, profile.id, _msg(subject, text))[0] == "altro"
+    assert len(fake.calls) == len(AMBIGUOUS)
+
+
+def test_interview_datetime_parsed() -> None:
+    when = replies.parse_interview_at("la invitiamo a un colloquio il 20/11/2026 alle 10:30", datetime(2026, 11, 10, tzinfo=UTC))
+    assert when is not None and (when.day, when.month, when.hour, when.minute) == (20, 11, 10, 30)
+    worded = replies.parse_interview_at("colloquio il 3 dicembre alle ore 15", datetime(2026, 11, 10, tzinfo=UTC))
+    assert worded is not None and (worded.month, worded.day, worded.hour) == (12, 3, 15)
+    assert replies.parse_interview_at("nessuna data", datetime(2026, 11, 10, tzinfo=UTC)) is None
+
+
+def test_eml_files_decoded() -> None:
+    msg = imap.alert_from_bytes((FIX / "colloquio.eml").read_bytes())
+    assert msg.subject == "Invito a colloquio – Magazziniere" and msg.message_id == "<colloquio-1@acmefinta.it>"
+    rej = imap.alert_from_bytes((FIX / "rifiuto.eml").read_bytes())
+    assert "non è stata selezionata" in replies.message_text(rej)
+
+
+def test_match_by_domain_and_company(env: dict[str, Any]) -> None:
+    db, profile, app_for = env["db"], env["profile"], env["app_for"]
+    acme = app_for("Acme Finta Srl", "hr@acmefinta.it", None)
+    beta = app_for("Beta Logistica", None, "https://careers.betalogistica.it/job/1")
+    assert replies.match_application(db, profile, _msg("Colloquio", "x")) == acme
+    assert replies.match_application(db, profile, _msg("Colloquio", "x", "Beta HR <no-reply@betalogistica.it>")) == beta
+    gmail = _msg("Candidatura Beta Logistica - colloquio", "x", "Mario <mario.finto@gmail.com>")
+    assert replies.match_application(db, profile, gmail) == beta
+    assert replies.match_application(db, profile, _msg("Ciao", "x", "Altro <a@sconosciuta.it>")) is None
+
+
+def test_two_applications_same_company_not_guessed(env: dict[str, Any], monkeypatch: pytest.MonkeyPatch) -> None:
+    db, profile, app_for = env["db"], env["profile"], env["app_for"]
+    first = app_for("Acme Finta Srl", "hr@acmefinta.it", None)
+    second = app_for("Acme Finta Srl", "hr@acmefinta.it", None)
+    assert replies.match_application(db, profile, _msg("Esito", "Purtroppo non è stata selezionata")) is None
+    monkeypatch.setattr(replies, "fetch_inbox", lambda account, password, since: [
+        _msg("Esito", "Purtroppo la sua candidatura non è stata selezionata.")])
+    _account(db, profile)
+    assert replies.process_replies(db, profile) == 0
+    db.expire_all()
+    assert db.get(Application, first.id).status == db.get(Application, second.id).status == "inviata"  # type: ignore[union-attr]
+
+
+def _account(db: Session, profile: Profile) -> None:
+    vault.reset()
+    vault.setup("password-test")
+    address = f"finto-{uuid.uuid4().hex[:6]}@example.com"
+    vault.put_secret(f"smtp:{address}", "segreta")
+    db.add(MailAccount(address=address, owner_id=profile.owner_id, smtp_host="smtp.example.com"))
+    db.commit()
+
+
+def test_process_updates_status_once_and_never_downgrades_manual(env: dict[str, Any],
+                                                                monkeypatch: pytest.MonkeyPatch) -> None:
+    db, profile, app_for = env["db"], env["profile"], env["app_for"]
+    _account(db, profile)
+    acme = app_for("Acme Finta Srl", "hr@acmefinta.it", None)
+    beta = app_for("Beta Logistica", "hr@betalogistica.it", None)
+    beta.status, beta.status_manual = "offerta", True
+    db.add(beta)
+    db.commit()
+    inbox = [_msg("Invito a colloquio", "La invitiamo a un colloquio il 20/11/2026 alle 10:30.", mid="m1"),
+             _msg("Esito", "Purtroppo la sua candidatura non è stata selezionata.", "HR <hr@betalogistica.it>", "m2")]
+    monkeypatch.setattr(replies, "fetch_inbox", lambda account, password, since: inbox)
+    assert replies.process_replies(db, profile) == 2
+    db.expire_all()
+    acme_now = db.get(Application, acme.id)
+    assert acme_now.status == "colloquio" and acme_now.interview_at.day == 20  # type: ignore[union-attr]
+    assert db.get(Application, beta.id).status == "offerta"  # stato corretto a mano: mai cambiato
+    assert replies.process_replies(db, profile) == 0  # stesse email: già viste
+
+
+def test_newsletter_and_auto_ack_no_change(env: dict[str, Any], monkeypatch: pytest.MonkeyPatch) -> None:
+    db, profile, app_for = env["db"], env["profile"], env["app_for"]
+    _account(db, profile)
+    acme = app_for("Acme Finta Srl", "hr@acmefinta.it", None)
+    monkeypatch.setattr(replies, "fetch_inbox", lambda account, password, since: [
+        _msg("Conferma ricezione candidatura", "Abbiamo ricevuto la sua candidatura."),
+        _msg("Newsletter Acme", "Novità. Annulla iscrizione.")])
+    replies.process_replies(db, profile)
+    db.expire_all()
+    assert db.get(Application, acme.id).status == "inviata"  # type: ignore[union-attr]
+
+
+def test_body_not_stored(env: dict[str, Any], monkeypatch: pytest.MonkeyPatch) -> None:
+    db, profile, app_for = env["db"], env["profile"], env["app_for"]
+    _account(db, profile)
+    acme = app_for("Acme Finta Srl", "hr@acmefinta.it", None)
+    long_text = "Purtroppo la sua candidatura non è stata selezionata. " + "Dettagli riservati. " * 100
+    monkeypatch.setattr(replies, "fetch_inbox", lambda account, password, since: [_msg("Esito", long_text)])
+    replies.process_replies(db, profile)
+    events = db.exec(select(ApplicationEvent).where(ApplicationEvent.application_id == acme.id)).all()
+    assert events and all(len(e.detail or "") <= 320 for e in events)
+
+
+def test_manual_status_endpoint_and_ownership(client: Any, superuser_token_headers: dict[str, str],
+                                              normal_user_token_headers: dict[str, str], db: Session) -> None:
+    pid = client.post(f"{API}/profiles/", json={"name": "Stato manuale"}, headers=superuser_token_headers).json()["id"]
+    job = Job(profile_id=uuid.UUID(pid), data={"title": "X"})
+    db.add(job)
+    db.commit()
+    app = Application(profile_id=uuid.UUID(pid), job_id=job.id, status="inviata")
+    db.add(app)
+    db.commit()
+    url = f"{API}/applications/{app.id}/status"
+    assert client.put(url, json={"status": "offerta"}, headers=normal_user_token_headers).status_code == 404
+    assert client.put(url, json={"status": "boh"}, headers=superuser_token_headers).status_code == 422
+    r = client.put(url, json={"status": "offerta"}, headers=superuser_token_headers)
+    assert r.status_code == 200 and r.json()["status"] == "offerta"
+    db.expire_all()
+    assert db.get(Application, app.id).status_manual is True  # type: ignore[union-attr]

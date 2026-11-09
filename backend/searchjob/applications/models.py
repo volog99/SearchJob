@@ -20,6 +20,7 @@ class MailAccount(SQLModel, table=True):
     imap_host: str | None = Field(default=None, max_length=255)  # vuoto: smtp.x → imap.x
     imap_port: int = 993
     alerts_folder: str = Field(default="Annunci", max_length=255)
+    replies_folder: str = Field(default="INBOX", max_length=255)  # dove arrivano le risposte delle aziende
 
 
 class Application(SQLModel, table=True):
@@ -32,6 +33,11 @@ class Application(SQLModel, table=True):
     reason: str | None = None
     sent_at: datetime | None = None
     attachments: list[str] = Field(default_factory=list, sa_column=Column(JSON))
+    status_manual: bool = False  # stato corretto a mano: le risposte lette non lo cambiano più
+    interview_at: datetime | None = None
+    interview_location: str | None = Field(default=None, max_length=300)
+    followup_draft: str | None = None
+    followup_sent_at: datetime | None = None
     created_at: datetime = Field(default_factory=_now)
     updated_at: datetime = Field(default_factory=_now)
 

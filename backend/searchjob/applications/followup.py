@@ -1,0 +1,116 @@
+"""Solleciti (spec §8.5): dopo N giorni senza risposta si prepara una bozza; l'invio è sempre un clic
+dell'utente, una sola volta. Mai inviati in automatico."""
+
+import time
+from datetime import UTC, datetime, timedelta
+from typing import Any
+
+from sqlalchemy import update
+from sqlmodel import Session, select
+
+from searchjob.ai.runner import AllModelsFailed, run_role
+from searchjob.applications import mailer as mailer_mod
+from searchjob.applications.models import Application, ApplicationEvent, MailAccount
+from searchjob.core import tasks
+from searchjob.core.config import settings
+from searchjob.core.db import engine
+from searchjob.core.vault import vault
+from searchjob.cv.fidelity import check_fidelity
+from searchjob.jobs.models import Job
+from searchjob.profiles.models import Profile
+from searchjob.profiles.sheet import Sheet
+from searchjob.settings.service import get_settings
+
+_last_check = 0.0
+
+
+class FollowupError(Exception):
+    def __init__(self, status: int, message: str) -> None:
+        super().__init__(message)
+        self.status = status
+
+
+def due_followups(session: Session, now: datetime) -> list[Application]:
+    """Candidature ancora «inviata» (nessuna risposta), senza bozza né sollecito, più vecchie del limite."""
+    limit = now - timedelta(days=get_settings(session).followup_days)
+    return list(session.exec(select(Application).where(
+        Application.status == "inviata", Application.sent_at != None,  # noqa: E711
+        Application.sent_at <= limit, Application.followup_draft == None,  # noqa: E711
+        Application.followup_sent_at == None)).all())  # noqa: E711
+
+
+def draft_followup(session: Session, profile: Any, app: Application) -> str:
+    job = session.get(Job, app.job_id)
+    sheet = Sheet.model_validate(profile.sheet or {})
+    sent = app.sent_at.strftime("%d/%m/%Y") if app.sent_at else None
+    result = run_role("copywriter", {"compito": "sollecito", "annuncio": (job.data if job else {}),
+                                     "inviata_il": sent, "profilo": {"basics": sheet.basics.model_dump(exclude_none=True)}},
+                      profile_id=profile.id, session=session, skills=["sollecito"])
+    text = "\n\n".join(p.strip() for p in result.get("paragraphs", []) if p.strip())
+    if check_fidelity(sheet, text):
+        raise ValueError("Bozza di sollecito non fedele alla scheda")
+    return text
+
+
+def prepare_due_drafts(session: Session) -> int:
+    prepared = 0
+    for app in due_followups(session, datetime.now(UTC)):
+        profile = session.get(Profile, app.profile_id)
+        if profile is None:
+            continue
+        try:
+            app.followup_draft = draft_followup(session, profile, app)
+        except (AllModelsFailed, ValueError):
+            continue  # si riprova al prossimo controllo
+        session.add(ApplicationEvent(application_id=app.id, kind="sollecito_proposto"))
+        session.add(app)
+        session.commit()
+        prepared += 1
+    return prepared
+
+
+def send_followup(session: Session, app: Application, text: str | None = None) -> Application:
+    """Invio con un clic, una sola volta (claim atomico su `followup_sent_at`)."""
+    job = session.get(Job, app.job_id)
+    to = (job.data if job else {}).get("apply_email")
+    if not to:
+        raise FollowupError(409, "Questa candidatura non ha un indirizzo email: copia la bozza e invia tu")
+    body = (text or app.followup_draft or "").strip()
+    if not body:
+        raise FollowupError(409, "Nessuna bozza di sollecito da inviare")
+    profile = session.get(Profile, app.profile_id)
+    account = session.exec(select(MailAccount).where(MailAccount.owner_id == profile.owner_id)).first() if profile else None
+    if account is None:
+        raise FollowupError(409, "Configura l'account email in Impostazioni")
+    claimed = session.execute(update(Application).where(Application.id == app.id,
+                                                        Application.followup_sent_at == None)  # noqa: E711
+                              .values(followup_sent_at=datetime.now(UTC)))
+    session.commit()
+    if claimed.rowcount != 1:  # type: ignore[attr-defined]
+        raise FollowupError(409, "Sollecito già inviato")
+    title = (job.data if job else {}).get("title") or "posizione"
+    try:
+        mailer_mod.mailer.send(account, vault.get_secret(f"smtp:{account.address}") or "", to,
+                               f"Re: Candidatura: {title}", body, [])
+    except Exception as exc:  # invio non riuscito: si potrà riprovare
+        session.execute(update(Application).where(Application.id == app.id).values(followup_sent_at=None))
+        session.commit()
+        raise FollowupError(502, f"Invio non riuscito: {exc}") from None
+    session.add(ApplicationEvent(application_id=app.id, kind="sollecito_inviato", detail=to))
+    session.commit()
+    session.refresh(app)
+    return app
+
+
+def poll_followups() -> None:
+    global _last_check
+    if time.monotonic() - _last_check < 3600:
+        return
+    _last_check = time.monotonic()
+    with Session(engine) as session:
+        prepare_due_drafts(session)
+
+
+
+if settings.SCHEDULE_SEARCH:
+    tasks.register_periodic(poll_followups)
