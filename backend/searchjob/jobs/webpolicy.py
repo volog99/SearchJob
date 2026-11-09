@@ -57,10 +57,14 @@ def never_read(url: str) -> bool:
 
 
 def safe_get(client: httpx.Client, url: str, *, max_redirects: int = 5) -> httpx.Response:
-    """GET che segue i redirect a mano e rifiuta ogni passo verso indirizzi non pubblici."""
-    for _ in range(max_redirects + 1):
+    """GET che segue i redirect a mano e rifiuta ogni passo verso indirizzi non pubblici o, dopo un redirect,
+    verso portali e aggregatori vietati. Limite noto: tra il controllo DNS e la richiesta httpx risolve di nuovo
+    il nome (un DNS ostile potrebbe cambiare risposta); accettabile per un tool personale in locale."""
+    for hop in range(max_redirects + 1):
         if private(url):
             raise PermissionError("Indirizzo non pubblico: lettura non consentita")
+        if hop and never_read(url):
+            raise PermissionError("Redirect verso un sito che SearchJob non legge")
         response = client.get(url, follow_redirects=False)
         if not response.is_redirect:
             return response
