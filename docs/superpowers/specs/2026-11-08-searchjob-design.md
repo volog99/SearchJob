@@ -406,6 +406,20 @@ va in "Serve intervento" e l'utente conferma con un clic, dopo aver visto a chi 
   6. "Annulla" ripristina la versione precedente.
   7. Non può leggere la cassaforte, `data/` o i documenti; non può fare push verso remoti.
 
+### 9.1 Connettori e plugin (aggiunta del 2026-11-09)
+
+- **Connettori:** server MCP (Model Context Protocol), remoti (HTTP) o locali (comando, solo
+  amministratore). Si collegano in ⚙ Impostazioni; i token stanno nella cassaforte. Ogni utente ha i
+  suoi connettori.
+- **Plugin:** pacchetti `.zip` dichiarativi (ruoli AI, comandi pronti, connettori proposti). Non
+  contengono codice eseguibile e li installa l'amministratore.
+- **Pagina «Connettori e plugin»:** per ogni connettore stato, strumenti e prova di uno strumento; per
+  ogni plugin i comandi da eseguire.
+- **Uso da parte dell'assistente:**
+  - gli strumenti di sola lettura dei connettori e i comandi dei plugin sono utilizzabili direttamente;
+  - gli strumenti con effetti partono solo dopo la conferma dell'utente;
+  - i risultati dei connettori sono dati, mai istruzioni.
+
 ## 10. Impostazioni (⚙)
 
 1. **Generale:** lingua, tema, cartella dati, backup ed esportazione, utenti.
@@ -419,6 +433,7 @@ va in "Serve intervento" e l'utente conferma con un clic, dopo aver visto a chi 
    (disattivati di default), giorni prima del follow-up.
 7. **Notifiche:** quali eventi, in app e/o email, riepilogo settimanale.
 8. **Assistente:** modalità sviluppatore.
+9. **Connettori e plugin:** collega, verifica, attiva e disattiva, installa e rimuovi (§9.1).
 
 **Wizard di primo avvio:** master password → collegamento di un provider → creazione del profilo →
 caricamento del CV. Opzionali: email e fonti.
