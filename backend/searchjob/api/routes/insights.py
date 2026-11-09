@@ -93,6 +93,9 @@ def proposals(profile_id: uuid.UUID, session: SessionDep, user: CurrentUser) -> 
                              .order_by(col(InsightProposal.created_at).desc())))
 
 
+GLOBAL_KINDS = {"soglia", "variante", "fascia"}  # toccano AppSettings, condivise da tutti
+
+
 @router.post("/insights/proposals/{proposal_id}/{action}", response_model=InsightProposal)
 def act(proposal_id: uuid.UUID, action: Literal["apply", "ignore", "revert"], session: SessionDep,
         user: CurrentUser) -> InsightProposal:
@@ -100,6 +103,10 @@ def act(proposal_id: uuid.UUID, action: Literal["apply", "ignore", "revert"], se
     if proposal is None:
         raise HTTPException(404, "Proposta non trovata")
     get_owned_profile(session, user, proposal.profile_id)
+    if proposal.kind in GLOBAL_KINDS and action != "ignore" and not user.is_superuser:
+        raise HTTPException(403, "Cambia un'impostazione di tutti i profili: serve un amministratore")
+    if action == "apply" and proposal.status != "new":
+        raise HTTPException(409, "Proposta già applicata o ignorata")
     if action == "apply" and not apply(session, proposal):
         raise HTTPException(409, "La proposta riguarda un elemento che non esiste più: scartata")
     if action == "ignore":
