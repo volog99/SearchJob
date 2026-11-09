@@ -3,7 +3,7 @@
 import uuid
 from datetime import UTC, date, datetime
 
-from sqlmodel import Field, SQLModel, UniqueConstraint
+from sqlmodel import Field, SQLModel
 
 
 class Note(SQLModel, table=True):
@@ -15,11 +15,13 @@ class Note(SQLModel, table=True):
 
 
 class NoteVersion(SQLModel, table=True):
+    """Una versione «giorno» per giorno (contenuto di fine giornata) più una «prima del ripristino» per ogni
+    ripristino: nessuna versione viene mai sovrascritta."""
     __tablename__ = "note_version"
-    __table_args__ = (UniqueConstraint("note_id", "day", name="uq_note_version_day"),)
     id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
     note_id: uuid.UUID = Field(foreign_key="note.id", index=True, ondelete="CASCADE")
     day: date
+    kind: str = Field(default="giorno", max_length=20, sa_column_kwargs={"server_default": "giorno"})  # o prima_del_ripristino
     content: str = ""
     created_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
 

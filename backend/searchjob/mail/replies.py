@@ -30,6 +30,7 @@ from searchjob.privacy.sanitize import sanitize_external
 from searchjob.profiles.models import Profile
 from searchjob.profiles.sheet import normalize_name
 
+_NOREPLY = re.compile(r"no-?reply|do-?not-?reply|mailer-daemon|notifications?@", re.I)
 Category = Literal["colloquio", "rifiuto", "documenti", "conferma", "altro"]
 ROME = ZoneInfo("Europe/Rome")
 WINDOW = timedelta(days=120)
@@ -244,15 +245,18 @@ def process_replies(session: Session, profile: Any) -> int:
             notify(session, profile.id, "serve_intervento", f"Email sospetta: {msg.subject[:100]}", warning,
                    link="/candidature")
         if app is not None:
-            from searchjob.contacts.ingest import record_reply
-
-            record_reply(session, profile, app, msg.sender, msg.subject or "", msg.date or datetime.now(UTC))
             if found := current_salary_request(message_text(msg), profile):
                 session.add(ApplicationEvent(application_id=app.id, kind="richiesta_retribuzione",
                                              detail=f"{found['avviso']} Risposta suggerita: {found['risposta']}"[:1000]))
                 notify(session, profile.id, "serve_intervento", "L'azienda chiede la retribuzione attuale",
                        found["avviso"], link=f"/candidature?app={app.id}")
             category, when = classify_reply(session, profile.id, msg)
+            if category != "conferma" and not _NOREPLY.search(parseaddr(msg.sender)[1]):
+                from searchjob.contacts.ingest import (
+                    record_reply,  # in rubrica solo le risposte di persone
+                )
+
+                record_reply(session, profile, app, msg.sender, msg.subject or "", msg.date or datetime.now(UTC))
             _apply(session, app, category, when, f"{msg.subject}: {message_text(msg)}",
                    _reply_like(msg, session.get(Job, app.job_id)))
             updated += 1

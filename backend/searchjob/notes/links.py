@@ -2,6 +2,7 @@
 collegamento risulta «modificato», se sparisce «rimosso». Cancellare la destinazione toglie il collegamento,
 mai il testo del foglio."""
 
+import re
 import uuid
 from datetime import datetime
 from difflib import SequenceMatcher
@@ -38,7 +39,16 @@ def _target(session: Session, profile_id: uuid.UUID, kind: str, target_id: uuid.
     return row if row is not None and row.profile_id == profile_id else None
 
 
+def plain(markdown: str) -> str:
+    """Testo come lo vede l'editor: senza `**`, segni delle liste di controllo ed escape; paragrafi su una riga."""
+    text = re.sub(r"(?m)^\s*[-*]\s+\[[ xX]\]\s?", "", markdown or "")
+    text = text.replace("**", "")
+    text = re.sub(r"\\([\\`*_{}\[\]()#+\-.!>])", r"\1", text)
+    return re.sub(r"\n{2,}", "\n", text)
+
+
 def status(content: str, snippet: str, anchor: int) -> str:
+    content = plain(content)
     if snippet and snippet in content:
         return "ok"
     window = content[max(0, anchor - 40): anchor + len(snippet) + 40]
@@ -121,3 +131,12 @@ def targets(session: Session, profile_id: uuid.UUID, q: str) -> list[dict]:
         if hit(text):
             out.append({"kind": "contact", "id": contact.id, "label": title(contact)})
     return out[:MAX_TARGETS]
+
+
+def move_links(session: Session, kind: str, old_id: uuid.UUID, new_id: uuid.UUID) -> int:
+    """Unione di due destinazioni (es. contatti uniti): i collegamenti passano alla nuova."""
+    rows = session.exec(select(NoteLink).where(NoteLink.target_kind == kind, NoteLink.target_id == old_id)).all()
+    for row in rows:
+        row.target_id = new_id
+        session.add(row)
+    return len(rows)

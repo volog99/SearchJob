@@ -113,6 +113,14 @@ description: Use when starting, implementing or finishing any development task i
 - Pagine di riepilogo: test che conta le query con decine di righe.
 - Revisione finale con diff > 300 KB: un revisore per modulo, in parallelo.
 
+## Errori della Fase 6 (regole 62–64)
+- Stati di salvataggio: «Salvato» solo dopo la risposta del server; scrivendo → «Salvataggio…».
+- Hook che salvano: un salvataggio alla volta, ultimo id valido, nella pulizia si invia ciò che è in attesa.
+- E2E su una risorsa unica del profilo (foglio appunti): `test.describe.configure({ mode: "serial" })`.
+- E2E che non salva: guarda `/tmp/searchjob-e2e-api.log` (c'è il PUT?).
+- Prima di `check.sh`: `uv run ruff check --fix` (import) o `scripts/quick.sh`.
+- Milestone piccole: una PR sola per due milestone (ogni PR costa ~12k token di notifiche).
+
 ## Fine milestone (prima della PR)
 - Revisione leggera del diff della milestone (sicurezza tra utenti, privacy, termini d'uso).
 - **Prova reale via API** sul server avviato (`SCHEDULE_SEARCH=false uv run fastapi run searchjob/main.py`):

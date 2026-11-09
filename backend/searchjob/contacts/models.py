@@ -3,6 +3,7 @@
 import uuid
 from datetime import UTC, datetime
 
+from sqlalchemy import JSON, Column
 from sqlmodel import Field, SQLModel
 
 
@@ -24,6 +25,8 @@ class Contact(SQLModel, table=True):
     notes: str | None = Field(default=None, max_length=5000)
     status: str = Field(default="normal", max_length=20)  # normal | do_not_contact
     email_bounced: bool = False
+    # recapiti dei contatti uniti a questo (email minuscole, telefoni E.164): restano riconosciuti e bloccabili
+    alt_values: list[str] = Field(default_factory=list, sa_column=Column(JSON, nullable=False, server_default="[]"))
     expires_at: datetime | None = None
     created_at: datetime = Field(default_factory=_now)
     updated_at: datetime = Field(default_factory=_now)

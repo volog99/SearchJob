@@ -20,7 +20,19 @@ export default function NotesPanel({ onClose }: { onClose: () => void }) {
   const { active } = useActiveProfile()
   const last = useRef("") // il profilo attivo può sparire un istante durante un ricaricamento
   if (active?.id) last.current = active.id
-  const profileId = last.current
+  // cambio di profilo: tutto lo stato del foglio riparte da zero (mai il testo di A salvato su B)
+  return (
+    <NotesSheet key={last.current} profileId={last.current} onClose={onClose} />
+  )
+}
+
+function NotesSheet({
+  profileId,
+  onClose,
+}: {
+  profileId: string
+  onClose: () => void
+}) {
   const sync = useNoteSync(profileId)
   const [selection, setSelection] = useState({ text: "", anchor: 0 })
   const [linking, setLinking] = useState(false)

@@ -275,3 +275,16 @@ def test_matched_reply_goes_to_contacts(env: dict[str, Any], monkeypatch: pytest
     contact = db.exec(select(Contact).where(Contact.profile_id == profile.id, Contact.email == "hr@acmefinta.it")).one()
     assert contact.expires_at is None and contact.company_name == "Acme Finta Srl"
     assert db.exec(select(ContactEvent).where(ContactEvent.contact_id == contact.id)).one().application_id == app.id
+
+
+def test_automatic_acknowledgement_does_not_create_contact(env: dict[str, Any], monkeypatch: pytest.MonkeyPatch) -> None:
+    from searchjob.contacts.models import Contact
+
+    db, profile, app_for = env["db"], env["profile"], env["app_for"]
+    _account(db, profile)
+    app_for("Acme Finta Srl", "hr@acmefinta.it", None)
+    monkeypatch.setattr(replies, "fetch_inbox", lambda account, password, since: [
+        _msg("Abbiamo ricevuto la tua candidatura", "Grazie, abbiamo ricevuto la sua candidatura. Messaggio automatico.",
+             "Acme Careers <noreply@acmefinta.it>", "ack1")])
+    replies.process_replies(db, profile)
+    assert db.exec(select(Contact).where(Contact.profile_id == profile.id)).all() == []

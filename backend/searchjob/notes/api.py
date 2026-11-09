@@ -47,7 +47,10 @@ class NoteConflictOut(BaseModel):
 
 
 class NoteVersionOut(BaseModel):
+    id: uuid.UUID
     day: date
+    kind: str
+    created_at: datetime
     content: str
 
 
@@ -75,14 +78,15 @@ def save_note(profile_id: uuid.UUID, body: NoteIn, session: SessionDep, user: Cu
 @router.get("/notes/{profile_id}/versions", response_model=list[NoteVersionOut])
 def list_versions(profile_id: uuid.UUID, session: SessionDep, user: CurrentUser) -> list[NoteVersionOut]:
     profile = get_owned_profile(session, user, profile_id)
-    return [NoteVersionOut(day=v.day, content=v.content) for v in versions(session, get_note(session, profile.id))]
+    return [NoteVersionOut(id=v.id, day=v.day, kind=v.kind, created_at=v.created_at, content=v.content)
+            for v in versions(session, get_note(session, profile.id))]
 
 
-@router.post("/notes/{profile_id}/versions/{day}/restore", response_model=NoteOut)
-def restore_version(profile_id: uuid.UUID, day: date, session: SessionDep, user: CurrentUser) -> NoteOut:
+@router.post("/notes/{profile_id}/versions/{version_id}/restore", response_model=NoteOut)
+def restore_version(profile_id: uuid.UUID, version_id: uuid.UUID, session: SessionDep, user: CurrentUser) -> NoteOut:
     profile = get_owned_profile(session, user, profile_id)
     try:
-        return _out(restore(session, get_note(session, profile.id), day))
+        return _out(restore(session, get_note(session, profile.id), version_id))
     except LookupError:
         raise HTTPException(404, "Versione non trovata") from None
 

@@ -63,7 +63,20 @@ def find(session: Session, profile_id: uuid.UUID, email: str | None, phone: str 
     for cond in keys:
         if found := session.exec(select(Contact).where(Contact.profile_id == profile_id, cond)).first():
             return found
+    wanted = {v for v in (email, phone) if v}
+    if wanted:  # recapiti di contatti uniti
+        for c in session.exec(select(Contact).where(Contact.profile_id == profile_id, Contact.alt_values != "[]")):
+            if wanted & set(c.alt_values or []):
+                return c
     return None
+
+
+def keep(session: Session, contact: Contact) -> None:
+    """L'utente ci ha lavorato (modifica, chiamata, promemoria, email): il contatto non scade più."""
+    if contact.expires_at is not None:
+        contact.expires_at = None
+        session.add(contact)
+        session.commit()
 
 
 def upsert_contact(session: Session, profile_id: uuid.UUID, data: ContactIn, link: LinkIn | None) -> Contact:
@@ -107,11 +120,20 @@ def merge_proposals(session: Session, profile_id: uuid.UUID) -> list[tuple[Conta
     return out
 
 
-def merge(session: Session, keep: Contact, drop: Contact) -> Contact:
+def merge(session: Session, keep: Contact, drop: Contact) -> Contact:  # noqa: PLR0912
     """Unione scelta dall'utente: campi vuoti presi da `drop`, link, eventi e promemoria spostati."""
+    alt = list(dict.fromkeys([*(keep.alt_values or []), *(drop.alt_values or [])]))
+    for key in ("email", "phone"):  # recapiti diversi: nessuno si perde
+        value = getattr(drop, key)
+        if value and getattr(keep, key) and getattr(keep, key) != value and value not in alt:
+            alt.append(value)
+    keep.alt_values = alt
     for key in FIELDS:
         if not getattr(keep, key) and getattr(drop, key):
             setattr(keep, key, getattr(drop, key))
+    from searchjob.notes.service import move_links
+
+    move_links(session, "contact", drop.id, keep.id)
     if drop.status == "do_not_contact":
         keep.status = "do_not_contact"
     keep.expires_at = None if keep.expires_at is None or drop.expires_at is None else max(keep.expires_at,
@@ -133,36 +155,66 @@ def title(contact: Contact) -> str:
     return contact.name or contact.email or contact.phone or "Contatto"
 
 
-def set_status(session: Session, profile: object, contact: Contact, status: str) -> Contact:
-    """«Non contattare» vale anche per l'azienda del contatto (blocco permanente delle spontanee)."""
+def _domain(email: str | None) -> str | None:
+    from searchjob.jobs.scam import FREE_MAIL
+
+    domain = (email or "").lower().rpartition("@")[2]
+    return domain if domain and domain not in FREE_MAIL else None
+
+
+def _company_blocks(session: Session, profile_id: uuid.UUID, contact: Contact) -> list:
+    from searchjob.companies.dedup import normalize_name
+    from searchjob.companies.models import CompanyBlock
+
+    domain, name = _domain(contact.email), normalize_name(contact.company_name or "")
+    conds = [c for c in ((CompanyBlock.company_id == contact.company_id) if contact.company_id else None,
+                         (CompanyBlock.domain == domain) if domain else None,
+                         (CompanyBlock.name_norm == name) if name else None) if c is not None]
+    if not conds:
+        return []
+    from sqlalchemy import or_
+
+    return list(session.exec(select(CompanyBlock).where(CompanyBlock.profile_id == profile_id,
+                                                        CompanyBlock.reason == "do_not_contact", or_(*conds))))
+
+
+def set_status(session: Session, _profile: object, contact: Contact, status: str) -> Contact:
+    """«Non contattare» vale anche per l'azienda del contatto (CT §6): scheda azienda, dominio dell'email (non
+    webmail) o nome. «Riattiva» toglie anche quei blocchi."""
+    from searchjob.companies.dedup import normalize_name
+    from searchjob.companies.models import CompanyBlock
+
     contact.status = status
     contact.updated_at = datetime.now(UTC)
-    if status == "do_not_contact":
-        contact.expires_at = None  # il blocco va ricordato
+    contact.expires_at = None  # il contatto è stato gestito: va ricordato
     session.add(contact)
     session.commit()
-    if status == "do_not_contact" and contact.company_id:
-        from searchjob.companies.exclusions import block
-        from searchjob.companies.models import Company
-
-        company = session.get(Company, contact.company_id)
-        if company is not None:
-            block(session, profile, company, "do_not_contact")
+    existing = _company_blocks(session, contact.profile_id, contact)
+    if status == "do_not_contact" and not existing:
+        domain, name = _domain(contact.email), normalize_name(contact.company_name or "")
+        if contact.company_id or domain or name:
+            session.add(CompanyBlock(profile_id=contact.profile_id, company_id=contact.company_id, domain=domain,
+                                     name_norm=name, reason="do_not_contact"))
+    elif status == "normal":
+        for row in existing:
+            session.delete(row)
+    session.commit()
     session.refresh(contact)
     return contact
 
 
 def blocked_reason(session: Session, profile_id: uuid.UUID, email: str | None = None,
                    phone: str | None = None) -> str | None:
-    contact = find(session, profile_id, (email or "").lower() or None, normalize_phone(phone) if phone else None)
-    if contact is None:
-        return None
-    if contact.status == "do_not_contact":
-        return "Ha chiesto di non essere contattato"
-    if contact.company_id:
-        from searchjob.companies.models import CompanyBlock
+    from searchjob.companies.models import CompanyBlock
 
-        if session.exec(select(CompanyBlock).where(CompanyBlock.profile_id == profile_id,
-                                                   CompanyBlock.company_id == contact.company_id)).first():
-            return "L'azienda è bloccata"
+    email = (email or "").lower() or None
+    contact = find(session, profile_id, email, normalize_phone(phone) if phone else None)
+    if contact is not None and contact.status == "do_not_contact":
+        return "Ha chiesto di non essere contattato"
+    if contact is not None and _company_blocks(session, profile_id, contact):
+        return "L'azienda è bloccata"
+    domain = _domain(email)
+    if domain and session.exec(select(CompanyBlock).where(CompanyBlock.profile_id == profile_id,
+                                                          CompanyBlock.domain == domain)).first():
+        return "L'azienda è bloccata"
     return None

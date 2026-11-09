@@ -43,9 +43,11 @@ test("contatti: scheda, Scrivi email con bozza, Segna chiamata, promemoria, bloc
   })
   await page.goto("/contatti")
   const phone = uniquePhone()
-  const email = `mario.${Date.now()}@ditta-finta.it`
+  const ts = Date.now()
+  const name = `Mario Finto ${ts}`
+  const email = `mario@ditta-${ts}.it` // dominio unico: il blocco dell'azienda non tocca altri test
   await page.getByRole("button", { name: "Aggiungi contatto" }).click()
-  await page.getByLabel("Nome").fill("Mario Finto")
+  await page.getByLabel("Nome").fill(name)
   await page.getByLabel("Email").fill(email)
   await page.getByLabel("Telefono").fill(phone)
   await page.getByRole("button", { name: "Salva" }).click()
@@ -84,4 +86,22 @@ test("contatti: scheda, Scrivi email con bozza, Segna chiamata, promemoria, bloc
 
   await page.goto("/")
   await expect(page.getByText(/Sentire Mario/).first()).toBeVisible()
+
+  // pulizia: i dati restano nel database di sviluppo tra un'esecuzione e l'altra
+  page.on("dialog", (d) => d.accept())
+  await page.goto("/contatti")
+  await page.getByPlaceholder("Cerca nome, azienda, email…").fill(email)
+  await page.getByRole("button", { name }).click()
+  await page
+    .getByRole("dialog")
+    .getByRole("button", { name: "Riattiva" })
+    .click()
+  await expect(
+    page.getByRole("dialog").getByRole("button", { name: "Non contattare" }),
+  ).toBeVisible()
+  await page
+    .getByRole("dialog")
+    .getByRole("button", { name: "Elimina contatto" })
+    .click()
+  await expect(page.getByRole("button", { name })).toHaveCount(0)
 })
