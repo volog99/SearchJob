@@ -56,7 +56,7 @@ function Annunci() {
   if (!active) return <p>Crea prima un profilo.</p>
   const sent = new Map(
     (apps.data ?? [])
-      .filter((a) => a.status !== "serve_intervento")
+      .filter((a) => a.status !== "serve_intervento" || a.sent_at)
       .map((a) => [a.job_id, a.status]),
   )
   const shown = (jobs.data ?? []).filter(

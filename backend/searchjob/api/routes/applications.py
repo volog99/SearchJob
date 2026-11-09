@@ -72,6 +72,7 @@ def apply(profile_id: uuid.UUID, job_id: uuid.UUID, session: SessionDep, user: C
 class ConfirmIn(BaseModel):
     accept_risk: bool = False
     identity_document_ids: list[uuid.UUID] = []
+    resend: bool = False  # «non è arrivata»: l'utente ha controllato e chiede un nuovo invio
 
 
 @router.post("/applications/{application_id}/confirm", response_model=ApplicationOut)
@@ -82,7 +83,7 @@ def confirm(application_id: uuid.UUID, body: ConfirmIn, session: SessionDep, use
     profile = get_owned_profile(session, user, app.profile_id)
     return _out(session, quick_apply(session, profile, app.job_id, user_email=user.email,
                                      accept_risk=body.accept_risk, identity_document_ids=body.identity_document_ids,
-                                     confirmed=True))
+                                     confirmed=True, resend=body.resend))
 
 
 @router.get("/profiles/{profile_id}/applications", response_model=list[ApplicationOut])

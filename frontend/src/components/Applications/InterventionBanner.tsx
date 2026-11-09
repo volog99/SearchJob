@@ -19,6 +19,7 @@ export default function InterventionBanner({
   const [chosen, setChosen] = useState<string[]>([])
   const needsId = app.reason?.includes("documento d'identità") ?? false
   const scam = app.reason?.includes("truffa") ?? false
+  const maybeSent = app.reason?.includes("già stata inviata") ?? false
   const archive = useQuery({
     queryKey: ["profile", profileId, "archive", ""],
     queryFn: () =>
@@ -33,8 +34,9 @@ export default function InterventionBanner({
     mutationFn: (body: {
       accept_risk?: boolean
       identity_document_ids?: string[]
+      resend?: boolean
     }) =>
-      body.accept_risk || body.identity_document_ids?.length
+      body.accept_risk || body.identity_document_ids?.length || body.resend
         ? ApplicationsService.confirm({
             path: { application_id: app.id },
             body,
@@ -81,13 +83,24 @@ export default function InterventionBanner({
         </fieldset>
       )}
       <div className="flex flex-wrap gap-2">
-        <Button
-          variant="outline"
-          disabled={run.isPending}
-          onClick={() => run.mutate({})}
-        >
-          Riprova
-        </Button>
+        {!app.sent_at && !maybeSent && (
+          <Button
+            variant="outline"
+            disabled={run.isPending}
+            onClick={() => run.mutate({})}
+          >
+            Riprova
+          </Button>
+        )}
+        {!app.sent_at && maybeSent && (
+          <Button
+            variant="outline"
+            disabled={run.isPending}
+            onClick={() => run.mutate({ resend: true })}
+          >
+            Non è arrivata: invia di nuovo
+          </Button>
+        )}
         {scam && (
           <Button
             variant="outline"

@@ -211,3 +211,34 @@ test("ricerca in corso si aggiorna", async ({ page }) => {
     { timeout: 10000 },
   )
 })
+
+test("possibile doppio invio: solo con conferma esplicita", async ({
+  page,
+}) => {
+  const calls = await mockApplications(page, [
+    {
+      ...BASE,
+      id: "a5",
+      status: "serve_intervento",
+      sent_at: null,
+      reason:
+        "Potrebbe essere già stata inviata: controlla sul sito o nella posta prima di inviarla di nuovo",
+    },
+    {
+      ...BASE,
+      id: "a6",
+      job_id: "j2",
+      title: "Contabile",
+      status: "serve_intervento",
+      reason: "L'azienda chiede documenti o informazioni: rispondi tu",
+    },
+  ])
+  await page.goto("/candidature")
+  await expect(page.getByRole("button", { name: "Riprova" })).toHaveCount(0)
+  await page
+    .getByRole("button", { name: "Non è arrivata: invia di nuovo" })
+    .click()
+  await expect
+    .poll(() => calls.find((c) => c.url.endsWith("/a5/confirm"))?.body)
+    .toEqual({ resend: true })
+})

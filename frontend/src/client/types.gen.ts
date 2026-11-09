@@ -324,6 +324,10 @@ export type ConfirmIn = {
      * Identity Document Ids
      */
     identity_document_ids?: Array<string>;
+    /**
+     * Resend
+     */
+    resend?: boolean;
 };
 
 /**
