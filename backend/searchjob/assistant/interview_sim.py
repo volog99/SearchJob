@@ -14,6 +14,7 @@ from searchjob.jobs.models import Job
 from searchjob.privacy.sanitize import sanitize_external
 from searchjob.profiles.models import Profile
 from searchjob.profiles.sheet import Sheet
+from searchjob.profiles.stories import Story
 
 MAX_QUESTIONS = 8
 
@@ -43,7 +44,10 @@ def _payload(session: Session, profile: Profile, app: Application, conv: Convers
     sheet = Sheet.model_validate(profile.sheet or {})
     return {"annuncio": posting, "scheda": sheet.model_dump(mode="json", exclude_none=True),
             "preparazione": [d.get("domanda") for d in (prep.data.get("domande") or [])] if prep else [],
-            "storico": history, "domande_fatte": len(history), "massimo": MAX_QUESTIONS}
+            "storico": history, "domande_fatte": len(history), "massimo": MAX_QUESTIONS,
+            "storie": [{"titolo": st.titolo, "competenze": st.competenze, "risultato": st.risultato}
+                       for st in session.exec(select(Story).where(Story.profile_id == profile.id,
+                                                                  Story.confermata == True))]}  # noqa: E712
 
 
 def _faithful(sheet: Sheet, evaluation: dict | None) -> dict | None:

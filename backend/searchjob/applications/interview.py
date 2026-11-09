@@ -7,10 +7,11 @@ import uuid
 from datetime import UTC, datetime
 from typing import Any
 
-from sqlmodel import Session
+from sqlmodel import Session, select
 
 from searchjob.ai.runner import run_role
 from searchjob.applications.models import Application, InterviewPrep
+from searchjob.applications.stories import match_stories
 from searchjob.core import tasks
 from searchjob.core.db import engine
 from searchjob.cv.fidelity import check_fidelity
@@ -19,6 +20,7 @@ from searchjob.jobs.models import Job
 from searchjob.privacy.sanitize import sanitize_external
 from searchjob.profiles.models import Profile
 from searchjob.profiles.sheet import Sheet
+from searchjob.profiles.stories import Story
 
 
 def _words(text: str) -> set[str]:
@@ -55,6 +57,10 @@ def prepare_interview(session: Session, profile: Any, app: Application, *, regen
     if not _in_posting(company.get("cosa_fa"), posting):
         company["cosa_fa"] = None  # solo ciò che l'annuncio dice dell'azienda
     result["azienda"] = {**company, "fonte": "annuncio"}
+    stories = list(session.exec(select(Story).where(Story.profile_id == profile.id, Story.confermata == True)))  # noqa: E712
+    matched = match_stories([d.get("domanda") or "" for d in result.get("domande") or []], stories)
+    for i, item in enumerate(result.get("domande") or []):
+        item["storia"] = matched.get(i)  # storia da raccontare per questa domanda (locale, zero token)
     rules = legal()["dlgs_96_2026"]  # «Parlare di stipendio»: testo fisso, nessun token
     result["stipendio"] = {"domande": list(rules["domande_colloquio"]), "nota": rules["nota_colloquio"]}
     prep = current or InterviewPrep(application_id=app.id)

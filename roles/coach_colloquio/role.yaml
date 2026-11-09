@@ -22,3 +22,19 @@ output_schema:
           traccia: {type: [string, "null"], maxLength: 600}
     punti_forti: {type: array, maxItems: 6, items: {type: string}}
     lacune: {type: array, maxItems: 6, items: {type: string}}
+    storie:  # solo con la skill storie
+      type: [array, "null"]
+      maxItems: 10
+      items:
+        type: object
+        required: [titolo]
+        properties:
+          titolo: {type: string, maxLength: 200}
+          esperienza: {type: [integer, "null"]}
+          situazione: {type: [string, "null"]}
+          compito: {type: [string, "null"]}
+          azione: {type: [string, "null"]}
+          risultato: {type: [string, "null"]}
+          riflessione: {type: [string, "null"]}
+          competenze: {type: array, items: {type: string}}
+          domande_per_completare: {type: array, items: {type: string}}

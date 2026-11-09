@@ -8,7 +8,12 @@ import { waitTask } from "@/lib/waitTask"
 
 type Prep = {
   azienda?: { cosa_fa?: string | null }
-  domande?: { domanda: string; perche: string; traccia?: string | null }[]
+  domande?: {
+    domanda: string
+    perche: string
+    traccia?: string | null
+    storia?: string | null
+  }[]
   punti_forti?: string[]
   lacune?: string[]
   stipendio?: { domande: string[]; nota: string }
@@ -80,6 +85,7 @@ export default function InterviewPrep({ appId }: { appId: string }) {
                 <b>{d.domanda}</b>{" "}
                 <span className="text-muted-foreground">({d.perche})</span>
                 {d.traccia && <div>Spunto: {d.traccia}</div>}
+                {d.storia && <div>Storia da raccontare: {d.storia}</div>}
               </li>
             ))}
           </ol>
