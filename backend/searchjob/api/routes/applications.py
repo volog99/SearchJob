@@ -260,4 +260,4 @@ def event_screenshot(event_id: uuid.UUID, session: SessionDep, user: CurrentUser
         data = read_file(event.screenshot)
     except VaultLocked:
         raise HTTPException(409, "Sblocca la cassaforte per vedere lo screenshot") from None
-    return Response(data, media_type="image/png")
+    return Response(data, media_type="image/png", headers={"Cache-Control": "no-store"})

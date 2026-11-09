@@ -177,8 +177,9 @@ def run_form(session: Session, app: Application, submit: bool) -> Application:
     finally:
         for folder in {Path(f).parent for f in files.values()}:  # CV e lettera in chiaro: mai lasciati sul disco
             shutil.rmtree(folder, ignore_errors=True)
+    attempt = uuid.uuid4().hex[:8]  # un tentativo nuovo non sovrascrive le immagini dei precedenti
     for i, shot in enumerate(result.screenshots):
-        path = save_file(f"screenshots/{app.id}/{i:02d}.png", shot, encrypted=True)
+        path = save_file(f"screenshots/{app.id}/{attempt}-{i:02d}.png", shot, encrypted=True)
         _event(session, app, "screenshot", None, path)
     if result.status == "inviata":
         app.attachments = sorted(v for v in result.filled.values() if v in ("cv", "lettera"))

@@ -151,6 +151,11 @@ def test_screenshots_saved_encrypted(env: dict[str, Any]) -> None:
     raw = (files.FILES_DIR / shots[0].screenshot).read_bytes()  # type: ignore[operator]
     assert not raw.startswith(b"\x89PNG") and files.read_file(shots[0].screenshot)[:4] == b"\x89PNG"  # type: ignore[arg-type]
     assert db.get(Application, app.id).status == "serve_intervento"  # type: ignore[union-attr]
+    quick_apply(db, profile, app.job_id)  # nuovo tentativo: le immagini del primo restano
+    _run_tasks(db)
+    again = db.exec(select(ApplicationEvent).where(ApplicationEvent.application_id == app.id,
+                                                   ApplicationEvent.screenshot != None)).all()  # noqa: E711
+    assert len(again) > len(shots) and len({e.screenshot for e in again}) == len(again)
     assert uuid.UUID(str(app.id))
 
 
@@ -187,6 +192,7 @@ def test_events_and_screenshot_api(client, superuser_token_headers, normal_user_
     assert {e["kind"] for e in events} == {"screenshot", "pronta"} and "screenshot" in events[0]
     shot = client.get(f"{api}/application-events/{event.id}/screenshot", headers=h)
     assert shot.status_code == 200 and shot.content == b"\x89PNG finto" and shot.headers["content-type"] == "image/png"
+    assert shot.headers["cache-control"] == "no-store"  # dati personali: mai nella cache del browser
     assert client.get(f"{api}/application-events/{event.id}/screenshot", headers=normal_user_token_headers).status_code == 404
     listed = client.get(f"{api}/profiles/{pid}/applications", headers=h).json()[0]
     assert listed["followup_draft"] == "Bozza" and "interview_at" in listed and "status_manual" in listed
