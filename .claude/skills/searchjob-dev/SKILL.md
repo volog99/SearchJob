@@ -105,6 +105,14 @@ description: Use when starting, implementing or finishing any development task i
 - `scripts/client.sh`: dopo ogni modifica alle API rigenera `openapi.json` e il client del frontend.
   (mai sed/git checkout a mano: ripristino non garantito).
 
+## Errori trovati dalla revisione finale della Fase 5 (regole 57–61)
+- Orari e giorni per l'utente: sempre `ZoneInfo("Europe/Rome")`, test d'inverno e d'estate.
+- Regole su testo libero: campo giusto (azienda, mittente esatto, testo non citato), `\b`, test negativo realistico.
+- Divieti di lettura solo in `fetch_response` (punto unico); URL dall'AI restano sul sito confermato.
+- Annulla ripristina solo la chiave toccata; ogni azione controlla lo stato atteso (doppio clic).
+- Pagine di riepilogo: test che conta le query con decine di righe.
+- Revisione finale con diff > 300 KB: un revisore per modulo, in parallelo.
+
 ## Fine milestone (prima della PR)
 - Revisione leggera del diff della milestone (sicurezza tra utenti, privacy, termini d'uso).
 - **Prova reale via API** sul server avviato (`SCHEDULE_SEARCH=false uv run fastapi run searchjob/main.py`):
