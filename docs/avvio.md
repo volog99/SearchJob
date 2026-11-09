@@ -98,8 +98,9 @@ riquadro **Fonti**: spunta quelle da usare.
 
   «Verifica» elenca gli strumenti.
 - Nella pagina **Connettori e plugin** provi ogni strumento. Quelli «con effetti», che inviano o
-  modificano qualcosa, chiedono sempre conferma. L'assistente usa da solo solo quelli di sola lettura;
-  gli altri te li propone.
+  modificano qualcosa, chiedono sempre conferma. L'assistente usa da solo solo gli strumenti di sola
+  lettura che hai autorizzato tu, con la casella «L'assistente può usarlo senza chiedere»; gli altri te
+  li propone, mostrando servizio, strumento e dati prima della conferma.
 - **Plugin:** file `.zip` installati dall'amministratore. Contengono:
   - `plugin.yaml` con nome, versione e descrizione;
   - `roles/<ruolo>/` con role.yaml e system.md;
@@ -111,6 +112,8 @@ riquadro **Fonti**: spunta quelle da usare.
 ## Modalità sviluppatore (solo amministratore)
 
 Requisiti:
+- Linux con **bubblewrap** (`sudo apt install bubblewrap`): il codice scritto dall'agente e i suoi test
+  girano solo in questo sandbox (sola lettura tranne la copia, niente rete, `data/` e segreti nascosti);
 - avvio da sorgente con git, non da Docker;
 - `cd backend && uv sync --extra dev-agent`;
 - un collegamento Anthropic in Impostazioni;
@@ -125,7 +128,7 @@ Come funziona:
    di ripristino (tag `ripristino-…`) e riavvia l'app. **«Annulla la modifica»** torna indietro.
 
 Limiti:
-- l'agente non legge `data/`, la cassaforte, i file `.env` o le chiavi;
+- l'agente non legge `data/`, la cassaforte, i file `.env` o le chiavi, e non crea migrazioni del database;
 - non usa la rete e non fa mai push;
 - ogni richiesta è limitata a 40 passi e 2 USD.
 

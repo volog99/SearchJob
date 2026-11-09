@@ -116,8 +116,12 @@ def send_message(conversation_id: uuid.UUID, body: ChatIn, session: SessionDep, 
         with Session(engine) as own:  # sessione propria: lo stream vive oltre la richiesta
             own_conv, profile = own.get(Conversation, conv_id), own.get(Profile, profile_id)
             assert own_conv is not None and profile is not None
-            for event in chat_turn(own, profile, own_conv, body.text):
-                yield _sse(event)
+            try:
+                for event in chat_turn(own, profile, own_conv, body.text):
+                    yield _sse(event)
+            except Exception as exc:  # noqa: BLE001 - lo stream si chiude sempre con un evento leggibile
+                own.rollback()
+                yield _sse({"type": "error", "label": f"Errore imprevisto dell'assistente: {str(exc)[:200]}"})
 
     return StreamingResponse(stream(), media_type="text/event-stream",
                              headers={"Cache-Control": "no-store", "X-Accel-Buffering": "no"})
@@ -149,6 +153,16 @@ def confirm_proposal(message_id: uuid.UUID, session: SessionDep, user: CurrentUs
     session.add(msg)
     session.commit()
     profile = get_owned_profile(session, user, conv.profile_id)
+    try:
+        return _run_proposal(session, user, profile, proposal)
+    except Exception:  # azione non riuscita (cassaforte bloccata, servizio giù): si potrà riprovare
+        msg.data = {k: v for k, v in data.items() if k != "confermata_il"}
+        session.add(msg)
+        session.commit()
+        raise
+
+
+def _run_proposal(session: SessionDep, user: Any, profile: Profile, proposal: dict) -> dict[str, Any]:
     kind = proposal.get("tipo")
     if kind == "candidati":
         try:
@@ -167,7 +181,10 @@ def confirm_proposal(message_id: uuid.UUID, session: SessionDep, user: CurrentUs
         except ValueError:
             raise HTTPException(404, "Connettore non trovato") from None
         args = proposal.get("args") if isinstance(proposal.get("args"), dict) else {}
-        result = connector_service.call(conn, str(proposal.get("tool") or ""), args)
+        tool = str(proposal.get("tool") or "")
+        if not any(t.get("name") == tool for t in conn.tools or []):
+            raise HTTPException(409, "Strumento non disponibile su questo connettore")
+        result = connector_service.call(conn, tool, args)
         return {"tipo": kind, "esito": "errore" if result.is_error else "eseguita", "dettaglio": result.text[:2000]}
     return {"tipo": kind, "esito": "ok"}  # «vai»: la navigazione è nel client
 

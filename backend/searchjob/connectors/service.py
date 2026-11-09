@@ -11,6 +11,10 @@ from searchjob.core.vault import VaultLocked, vault
 from searchjob.jobs.webpolicy import private
 
 
+def is_local(url: str) -> bool:
+    return urlsplit(url).hostname in ("localhost", "127.0.0.1")
+
+
 def check_url(url: str) -> None:
     """HTTPS pubblico, oppure un server sulla stessa macchina (localhost); mai altri indirizzi della rete di casa."""
     parts = urlsplit(url)

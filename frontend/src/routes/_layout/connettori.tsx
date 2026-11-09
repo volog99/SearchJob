@@ -36,6 +36,15 @@ function Connettori() {
     onSettled: () =>
       queryClient.invalidateQueries({ queryKey: ["connectors"] }),
   })
+  const trust = useMutation({
+    mutationFn: (v: { id: string; tool: string; trusted: boolean }) =>
+      ConnectorsService.trustTool({
+        path: { connector_id: v.id, tool: v.tool },
+        body: { trusted: v.trusted },
+      }),
+    onSettled: () =>
+      queryClient.invalidateQueries({ queryKey: ["connectors"] }),
+  })
   const known = new Set((connectors.data ?? []).map((c) => c.url))
   const proposed = (plugins.data ?? [])
     .filter((p) => p.enabled)
@@ -75,7 +84,15 @@ function Connettori() {
             )}
             {c.enabled &&
               (c.tools as { name: string }[]).map((t) => (
-                <ToolRunner key={t.name} connectorId={c.id} tool={t} />
+                <ToolRunner
+                  key={t.name}
+                  connectorId={c.id}
+                  tool={t}
+                  trusted={(c.trusted_tools ?? []).includes(t.name)}
+                  onTrust={(trusted) =>
+                    trust.mutate({ id: c.id, tool: t.name, trusted })
+                  }
+                />
               ))}
           </CardContent>
         </Card>
