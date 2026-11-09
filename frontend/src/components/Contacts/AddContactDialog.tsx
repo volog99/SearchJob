@@ -1,0 +1,86 @@
+import { useMutation, useQueryClient } from "@tanstack/react-query"
+import { useState } from "react"
+
+import { ContactsService } from "@/client"
+import { Button } from "@/components/ui/button"
+import {
+  Dialog,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog"
+import { Input } from "@/components/ui/input"
+import { Label } from "@/components/ui/label"
+import useCustomToast from "@/hooks/useCustomToast"
+import { handleError } from "@/utils"
+
+const FIELDS: [string, string][] = [
+  ["name", "Nome"],
+  ["role", "Ruolo"],
+  ["company_name", "Azienda"],
+  ["email", "Email"],
+  ["phone", "Telefono"],
+]
+
+/** Inserimento a mano: basta un'email o un telefono (spec Contatti §4). */
+export default function AddContactDialog({ profileId }: { profileId: string }) {
+  const [open, setOpen] = useState(false)
+  const [values, setValues] = useState<Record<string, string>>({})
+  const queryClient = useQueryClient()
+  const { showErrorToast } = useCustomToast()
+  const save = useMutation({
+    mutationFn: () =>
+      ContactsService.createContact({
+        path: { profile_id: profileId },
+        body: Object.fromEntries(
+          Object.entries(values).filter(([, v]) => v.trim()),
+        ),
+      }),
+    onSuccess: () => {
+      setOpen(false)
+      setValues({})
+      queryClient.invalidateQueries({ queryKey: ["contacts", profileId] })
+    },
+    onError: handleError.bind(showErrorToast),
+  })
+  const empty = !values.email?.trim() && !values.phone?.trim()
+  return (
+    <Dialog open={open} onOpenChange={setOpen}>
+      <Button onClick={() => setOpen(true)}>Aggiungi contatto</Button>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>Nuovo contatto</DialogTitle>
+        </DialogHeader>
+        <form
+          className="grid gap-3"
+          onSubmit={(e) => {
+            e.preventDefault()
+            if (!empty && !save.isPending) save.mutate()
+          }}
+        >
+          {FIELDS.map(([key, label]) => (
+            <div key={key} className="grid gap-1">
+              <Label htmlFor={`nuovo-${key}`}>{label}</Label>
+              <Input
+                id={`nuovo-${key}`}
+                value={values[key] ?? ""}
+                onChange={(e) =>
+                  setValues((v) => ({ ...v, [key]: e.target.value }))
+                }
+              />
+            </div>
+          ))}
+          <p className="text-xs text-muted-foreground">
+            Serve almeno un'email o un telefono.
+          </p>
+          <DialogFooter>
+            <Button type="submit" disabled={empty || save.isPending}>
+              Salva
+            </Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
+  )
+}

@@ -1,0 +1,80 @@
+"""Azioni rapide della rubrica (spec Contatti §7–8): bozza del Copywriter, invio, chiamata.
+
+All'AI non vanno mai nome, email o telefono del contatto: solo azienda, ruolo e annuncio (e la scheda,
+pseudonimizzata da `run_role`). Il saluto con il nome si aggiunge qui, in locale."""
+
+from typing import Any
+
+from sqlmodel import Session, select
+
+from searchjob.contacts.models import Contact, ContactEvent, ContactLink
+from searchjob.contacts.service import blocked_reason
+
+
+class ActionError(Exception):
+    def __init__(self, status: int, message: str) -> None:
+        super().__init__(message)
+        self.status = status
+
+
+def _job_title(session: Session, contact: Contact) -> str | None:
+    from searchjob.jobs.models import Job
+
+    link = session.exec(select(ContactLink).where(ContactLink.contact_id == contact.id,
+                                                  ContactLink.job_id != None)).first()  # noqa: E711
+    job = session.get(Job, link.job_id) if link and link.job_id else None
+    return (job.data or {}).get("title") if job else None
+
+
+def draft_email(session: Session, profile: Any, contact: Contact, motivo: str) -> str:
+    from searchjob.ai.runner import run_role
+    from searchjob.cv.fidelity import check_fidelity
+    from searchjob.profiles.sheet import Sheet
+
+    sheet = Sheet.model_validate(profile.sheet or {})
+    payload = {"compito": "email_contatto", "azienda": contact.company_name, "ruolo": contact.role,
+               "annuncio": _job_title(session, contact), "motivo": (motivo or "")[:500],
+               "profilo": {"basics": sheet.basics.model_dump(exclude_none=True)}}
+    result = run_role("copywriter", payload, profile_id=profile.id, session=session, skills=["contatto"])
+    body = "\n\n".join(p.strip() for p in result.get("paragraphs", []) if p.strip())
+    if not body or check_fidelity(sheet, body):
+        raise ActionError(422, "La bozza non è fedele alla tua scheda: scrivi il testo a mano")
+    greeting = f"Gentile {contact.name}," if contact.name else "Buongiorno,"
+    return f"{greeting}\n\n{body}"
+
+
+def send_email(session: Session, profile: Any, contact: Contact, subject: str, body: str) -> ContactEvent:
+    from searchjob.applications import mailer as mailer_mod
+    from searchjob.applications.models import MailAccount
+    from searchjob.core.vault import VaultLocked, vault
+
+    if reason := blocked_reason(session, profile.id, email=contact.email, phone=contact.phone):
+        raise ActionError(409, reason)
+    if not contact.email:
+        raise ActionError(409, "Questo contatto non ha un'email")
+    if not body.strip():
+        raise ActionError(422, "Scrivi il testo dell'email")
+    account = session.exec(select(MailAccount).where(MailAccount.owner_id == profile.owner_id)).first()
+    try:
+        password = vault.get_secret(f"smtp:{account.address}") if account else None
+    except VaultLocked:
+        raise ActionError(409, "Sblocca la cassaforte per inviare") from None
+    if account is None or not password:
+        raise ActionError(409, "Configura l'account email in Impostazioni")
+    try:
+        mailer_mod.mailer.send(account, password, contact.email, subject.strip() or "Candidatura", body, [])
+    except Exception as exc:  # noqa: BLE001 - errore SMTP: si può riprovare
+        raise ActionError(502, f"Invio non riuscito: {str(exc)[:200]}") from None
+    event = ContactEvent(contact_id=contact.id, kind="email_inviata", summary=(subject or "")[:1000])
+    session.add(event)
+    session.commit()
+    session.refresh(event)
+    return event
+
+
+def log_call(session: Session, contact: Contact, esito: str) -> ContactEvent:
+    event = ContactEvent(contact_id=contact.id, kind="chiamata", summary=(esito or "").strip()[:1000] or None)
+    session.add(event)
+    session.commit()
+    session.refresh(event)
+    return event

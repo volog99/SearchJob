@@ -20,6 +20,7 @@ import { Route as LayoutAnnunciRouteImport } from './routes/_layout/annunci'
 import { Route as LayoutAziendeRouteImport } from './routes/_layout/aziende'
 import { Route as LayoutCandidatureRouteImport } from './routes/_layout/candidature'
 import { Route as LayoutConnettoriRouteImport } from './routes/_layout/connettori'
+import { Route as LayoutContattiRouteImport } from './routes/_layout/contatti'
 import { Route as LayoutPreferenzeRouteImport } from './routes/_layout/preferenze'
 import { Route as LayoutProfiloRouteImport } from './routes/_layout/profilo'
 import { Route as LayoutRisultatiRouteImport } from './routes/_layout/risultati'
@@ -79,6 +80,11 @@ const LayoutConnettoriRoute = LayoutConnettoriRouteImport.update({
   path: '/connettori',
   getParentRoute: () => LayoutRoute,
 } as any)
+const LayoutContattiRoute = LayoutContattiRouteImport.update({
+  id: '/contatti',
+  path: '/contatti',
+  getParentRoute: () => LayoutRoute,
+} as any)
 const LayoutPreferenzeRoute = LayoutPreferenzeRouteImport.update({
   id: '/preferenze',
   path: '/preferenze',
@@ -111,6 +117,7 @@ export interface FileRoutesByFullPath {
   '/aziende': typeof LayoutAziendeRoute
   '/candidature': typeof LayoutCandidatureRoute
   '/connettori': typeof LayoutConnettoriRoute
+  '/contatti': typeof LayoutContattiRoute
   '/preferenze': typeof LayoutPreferenzeRoute
   '/profilo': typeof LayoutProfiloRoute
   '/risultati': typeof LayoutRisultatiRoute
@@ -126,6 +133,7 @@ export interface FileRoutesByTo {
   '/aziende': typeof LayoutAziendeRoute
   '/candidature': typeof LayoutCandidatureRoute
   '/connettori': typeof LayoutConnettoriRoute
+  '/contatti': typeof LayoutContattiRoute
   '/preferenze': typeof LayoutPreferenzeRoute
   '/profilo': typeof LayoutProfiloRoute
   '/risultati': typeof LayoutRisultatiRoute
@@ -144,6 +152,7 @@ export interface FileRoutesById {
   '/_layout/aziende': typeof LayoutAziendeRoute
   '/_layout/candidature': typeof LayoutCandidatureRoute
   '/_layout/connettori': typeof LayoutConnettoriRoute
+  '/_layout/contatti': typeof LayoutContattiRoute
   '/_layout/preferenze': typeof LayoutPreferenzeRoute
   '/_layout/profilo': typeof LayoutProfiloRoute
   '/_layout/risultati': typeof LayoutRisultatiRoute
@@ -163,6 +172,7 @@ export interface FileRouteTypes {
     | '/aziende'
     | '/candidature'
     | '/connettori'
+    | '/contatti'
     | '/preferenze'
     | '/profilo'
     | '/risultati'
@@ -178,6 +188,7 @@ export interface FileRouteTypes {
     | '/aziende'
     | '/candidature'
     | '/connettori'
+    | '/contatti'
     | '/preferenze'
     | '/profilo'
     | '/risultati'
@@ -195,6 +206,7 @@ export interface FileRouteTypes {
     | '/_layout/aziende'
     | '/_layout/candidature'
     | '/_layout/connettori'
+    | '/_layout/contatti'
     | '/_layout/preferenze'
     | '/_layout/profilo'
     | '/_layout/risultati'
@@ -289,6 +301,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LayoutConnettoriRouteImport
       parentRoute: typeof LayoutRoute
     }
+    '/_layout/contatti': {
+      id: '/_layout/contatti'
+      path: '/contatti'
+      fullPath: '/contatti'
+      preLoaderRoute: typeof LayoutContattiRouteImport
+      parentRoute: typeof LayoutRoute
+    }
     '/_layout/preferenze': {
       id: '/_layout/preferenze'
       path: '/preferenze'
@@ -326,6 +345,7 @@ interface LayoutRouteChildren {
   LayoutAziendeRoute: typeof LayoutAziendeRoute
   LayoutCandidatureRoute: typeof LayoutCandidatureRoute
   LayoutConnettoriRoute: typeof LayoutConnettoriRoute
+  LayoutContattiRoute: typeof LayoutContattiRoute
   LayoutPreferenzeRoute: typeof LayoutPreferenzeRoute
   LayoutProfiloRoute: typeof LayoutProfiloRoute
   LayoutRisultatiRoute: typeof LayoutRisultatiRoute
@@ -339,6 +359,7 @@ const LayoutRouteChildren: LayoutRouteChildren = {
   LayoutAziendeRoute: LayoutAziendeRoute,
   LayoutCandidatureRoute: LayoutCandidatureRoute,
   LayoutConnettoriRoute: LayoutConnettoriRoute,
+  LayoutContattiRoute: LayoutContattiRoute,
   LayoutPreferenzeRoute: LayoutPreferenzeRoute,
   LayoutProfiloRoute: LayoutProfiloRoute,
   LayoutRisultatiRoute: LayoutRisultatiRoute,

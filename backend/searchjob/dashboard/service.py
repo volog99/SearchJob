@@ -139,6 +139,13 @@ def _todo(session: Session, profile: Any, apps: list[Application], now: datetime
                                                     col(Source.status).in_(("errore", "da_aggiornare")))):
         state = "in errore" if source.status == "errore" else "da aggiornare"
         items.append(TodoItem(kind="fonte", text=f"Fonte «{source.name or source.kind}» {state}", link="/annunci"))
+    from searchjob.contacts.reminders import (
+        due_today,  # rubrica: promemoria della giornata italiana
+    )
+
+    for reminder, contact_title in due_today(session, profile.id, now):
+        items.append(TodoItem(kind="promemoria", text=f"{reminder.text or 'Promemoria'}: {contact_title}",
+                              link=f"/contatti?c={reminder.contact_id}"))
     return items
 
 

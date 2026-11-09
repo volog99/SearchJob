@@ -1,0 +1,82 @@
+import type { ContactRow } from "@/client"
+import { Badge } from "@/components/ui/badge"
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table"
+
+const day = (value?: string | null) =>
+  value ? new Date(value).toLocaleDateString("it-IT") : "—"
+
+/** Tabella della rubrica: un clic apre la scheda del contatto. */
+export default function ContactsTable({
+  rows,
+  onOpen,
+}: {
+  rows: ContactRow[]
+  onOpen: (id: string) => void
+}) {
+  if (!rows.length)
+    return (
+      <p className="text-sm text-muted-foreground" data-testid="contatti-vuoti">
+        Nessun contatto. I contatti arrivano dagli annunci, dalle aziende e
+        dalle risposte, oppure puoi aggiungerli a mano.
+      </p>
+    )
+  return (
+    <Table>
+      <TableHeader>
+        <TableRow>
+          <TableHead>Nome</TableHead>
+          <TableHead>Ruolo</TableHead>
+          <TableHead>Azienda</TableHead>
+          <TableHead>Email</TableHead>
+          <TableHead>Telefono</TableHead>
+          <TableHead>Ultimo contatto</TableHead>
+          <TableHead>Scadenza</TableHead>
+        </TableRow>
+      </TableHeader>
+      <TableBody>
+        {rows.map((r) => (
+          <TableRow
+            key={r.id}
+            className="cursor-pointer"
+            onClick={() => onOpen(r.id)}
+          >
+            <TableCell className="font-medium">
+              <button
+                type="button"
+                className="text-left hover:underline"
+                onClick={() => onOpen(r.id)}
+              >
+                {r.title}
+              </button>
+              {r.status === "do_not_contact" && (
+                <Badge variant="destructive" className="ml-2">
+                  Non contattare
+                </Badge>
+              )}
+            </TableCell>
+            <TableCell>{r.role ?? "—"}</TableCell>
+            <TableCell>{r.company_name ?? "—"}</TableCell>
+            <TableCell>
+              {r.email ?? "—"}
+              {r.email_bounced && (
+                <Badge variant="outline" className="ml-2">
+                  rimbalzata
+                </Badge>
+              )}
+            </TableCell>
+            <TableCell>{r.phone ?? "—"}</TableCell>
+            <TableCell>{day(r.last_contact)}</TableCell>
+            <TableCell>{day(r.expires_at)}</TableCell>
+          </TableRow>
+        ))}
+      </TableBody>
+    </Table>
+  )
+}
