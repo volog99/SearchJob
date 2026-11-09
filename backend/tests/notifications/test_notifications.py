@@ -134,7 +134,7 @@ def test_notifications_api_and_ownership(client: Any, superuser_token_headers: d
 
 
 def test_summary_interview_time_in_italian_time(db: Session, profile: Profile) -> None:
-    when = (datetime.now(UTC) + timedelta(days=30)).replace(month=1, day=20, hour=9, minute=30)  # inverno: +1
+    when = datetime(datetime.now(UTC).year + 1, 1, 20, 9, 30, tzinfo=UTC)  # inverno: Roma = UTC+1
     _sent_app(db, profile, status="colloquio", interview_at=when)
     s = weekly_summary(db, profile, datetime.now(UTC) - timedelta(days=7))
     assert any("alle 10:30" in p for p in s["prossimi_passi"]), s["prossimi_passi"]
