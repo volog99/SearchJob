@@ -126,10 +126,11 @@ def _register_builtin() -> None:
     from searchjob.jobs.sources.email_alert import EmailAlertAdapter
     from searchjob.jobs.sources.jooble import JoobleAdapter
     from searchjob.jobs.sources.jsonld import JsonLdAdapter
+    from searchjob.jobs.sources.public_endpoint import PublicEndpointAdapter
     from searchjob.jobs.sources.recipe_page import RecipePageAdapter
 
     for adapter in (EmailAlertAdapter(), JsonLdAdapter(), AdzunaAdapter(), JoobleAdapter(), AtsAdapter(),
-                    RecipePageAdapter()):
+                    RecipePageAdapter(), PublicEndpointAdapter()):
         register_adapter(adapter)
 
 

@@ -11,7 +11,7 @@ from pydantic import BaseModel
 
 from searchjob.jobs.models import JobPosting, Source
 
-SourceKind = Literal["email_alert", "manual", "jsonld", "adzuna", "jooble", "ats", "recipe_page"]
+SourceKind = Literal["email_alert", "manual", "jsonld", "adzuna", "jooble", "ats", "recipe_page", "public_endpoint"]
 
 
 class SourcePaused(Exception):
