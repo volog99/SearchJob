@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router"
+import AssistantSection from "@/components/Settings/AssistantSection"
 import ConnectorsSection from "@/components/Settings/ConnectorsSection"
 import MailSection from "@/components/Settings/MailSection"
 import ProvidersSection from "@/components/Settings/ProvidersSection"
@@ -24,6 +25,7 @@ const tabsConfig = [
     title: "Connettori e plugin",
     component: ConnectorsSection,
   },
+  { value: "assistente", title: "Assistente", component: AssistantSection },
   { value: "my-profile", title: "Account", component: UserInformation },
   { value: "password", title: "Password", component: ChangePassword },
   { value: "danger-zone", title: "Elimina account", component: DeleteAccount },
@@ -44,7 +46,7 @@ function UserSettings() {
   const { user: currentUser } = useAuth()
   const finalTabs = currentUser?.is_superuser
     ? tabsConfig.filter((t) => t.value !== "danger-zone") // l'amministratore non elimina il proprio account
-    : tabsConfig
+    : tabsConfig.filter((t) => t.value !== "assistente") // modalità sviluppatore: solo amministratore
 
   if (!currentUser) {
     return null
