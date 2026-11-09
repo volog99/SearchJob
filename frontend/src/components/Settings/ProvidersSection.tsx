@@ -2,6 +2,8 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useState } from "react"
 
 import { AiService, type ProviderConnection } from "@/client"
+import CatalogPicker from "@/components/Common/CatalogPicker"
+import { catalogQuery } from "@/components/Common/catalogQuery"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
@@ -10,20 +12,17 @@ import { Label } from "@/components/ui/label"
 import useCustomToast from "@/hooks/useCustomToast"
 import { handleError } from "@/utils"
 
-const PROVIDERS: { id: string; label: string; local?: boolean }[] = [
-  { id: "anthropic", label: "Anthropic (Claude)" },
-  { id: "openai", label: "OpenAI" },
-  { id: "gemini", label: "Google Gemini" },
-  { id: "openrouter", label: "OpenRouter" },
-  { id: "deepseek", label: "DeepSeek" },
-  { id: "mistral", label: "Mistral" },
-  { id: "ollama", label: "Ollama (locale)", local: true },
-  { id: "lmstudio", label: "LM Studio (locale)", local: true },
-]
+// L'elenco dei provider arriva dal catalogo (`catalog/providers.yaml`), non è più scritto qui.
+function useProviders() {
+  const { data } = useQuery(catalogQuery("provider", "", "", 200))
+  const items = data?.items ?? []
+  return (id: string) => items.find((p) => p.id === id)
+}
 
 type VerifyState = { ok: boolean; error?: string | null; models?: string[] }
 
 function ConnectionCard({ conn }: { conn: ProviderConnection }) {
+  const providerOf = useProviders()
   const queryClient = useQueryClient()
   const [state, setState] = useState<VerifyState | null>(null)
   const verify = useMutation({
@@ -41,8 +40,7 @@ function ConnectionCard({ conn }: { conn: ProviderConnection }) {
       <div>
         <div className="font-medium">{conn.label}</div>
         <div className="text-sm text-muted-foreground">
-          {PROVIDERS.find((p) => p.id === conn.provider)?.label ??
-            conn.provider}
+          {providerOf(conn.provider)?.label ?? conn.provider}
           {conn.monthly_budget_eur
             ? ` · budget ${conn.monthly_budget_eur} €/mese`
             : ""}
@@ -84,7 +82,9 @@ export default function ProvidersSection() {
   const [label, setLabel] = useState("")
   const [apiKey, setApiKey] = useState("")
   const [budget, setBudget] = useState("")
-  const local = PROVIDERS.find((p) => p.id === provider)?.local ?? false
+  const providerOf = useProviders()
+  const chosen = providerOf(provider)
+  const local = chosen?.data?.tipo === "locale"
   const { data } = useQuery({
     queryKey: ["ai", "connections"],
     queryFn: () => AiService.listConnections().then((r) => r.data),
@@ -95,10 +95,7 @@ export default function ProvidersSection() {
         body: {
           kind: local ? "locale" : "api",
           provider,
-          label:
-            label ||
-            PROVIDERS.find((p) => p.id === provider)?.label ||
-            provider,
+          label: label || chosen?.label || provider,
           api_key: local ? null : apiKey || null,
           monthly_budget_eur: budget ? Number(budget) : null,
         },
@@ -136,18 +133,19 @@ export default function ProvidersSection() {
         >
           <div className="flex flex-col gap-1">
             <Label htmlFor="provider">Provider</Label>
-            <select
+            <CatalogPicker
               id="provider"
-              className="h-9 rounded-md border bg-background px-2"
-              value={provider}
-              onChange={(e) => setProvider(e.target.value)}
-            >
-              {PROVIDERS.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.label}
-                </option>
-              ))}
-            </select>
+              type="provider"
+              allowCustom={false}
+              placeholder="Scegli un provider…"
+              value={[{ id: provider, label: chosen?.label ?? provider }]}
+              onChange={(v) => setProvider(v[0]?.id ?? "anthropic")}
+            />
+            {chosen?.description && (
+              <span className="text-xs text-muted-foreground">
+                {chosen.description}
+              </span>
+            )}
           </div>
           <div className="flex flex-col gap-1">
             <Label htmlFor="conn-label">Nome (facoltativo)</Label>

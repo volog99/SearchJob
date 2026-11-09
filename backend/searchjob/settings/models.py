@@ -4,8 +4,6 @@ from typing import Any
 from sqlalchemy import JSON, Column
 from sqlmodel import Field, SQLModel
 
-PORTALS = ("linkedin", "infojobs", "indeed")
-
 
 class AppSettings(SQLModel, table=True):
     __tablename__ = "app_settings"
@@ -47,6 +45,7 @@ class AppSettings(SQLModel, table=True):
     default_variants: dict[str, Any] = Field(default_factory=dict, sa_column=Column(JSON))  # vincitrici applicate
     default_send_window: str | None = Field(default=None, max_length=12)  # mattina | pomeriggio
     places_monthly_cap: int = 4500  # richieste Google Places al mese, sotto la soglia gratuita (5.000)
+    system_search_monthly_cap_eur: float = 1.0  # «Cerca con il sistema»: tetto AI al mese (spec SR §4)
     places_usage: dict[str, Any] = Field(default_factory=dict, sa_column=Column(JSON))  # {mese, richieste}
     moderate_rate: bool = True  # limiti delle fonti (spec Fonti intelligenti §8): tutto acceso di default
     confirm_ai_cost: bool = True

@@ -21,17 +21,11 @@ from searchjob.ai.providers.base import Provider, ProviderError
 from searchjob.ai.providers.openai_compat import OpenAICompatProvider
 from searchjob.ai.recommend import recommend
 from searchjob.ai.roles import RoleSpec
+from searchjob.catalog.providers import default_url, local_ids
 from searchjob.core.vault import vault
 from searchjob.privacy.pseudonymize import PiiMap, pseudonymize, restore
 
 ROLES_DIR = roles_mod.ROLES_DIR
-LOCAL_PROVIDERS = {"ollama", "lmstudio"}
-DEFAULT_URLS = {
-    "openai": "https://api.openai.com/v1", "openrouter": "https://openrouter.ai/api/v1",
-    "deepseek": "https://api.deepseek.com/v1", "mistral": "https://api.mistral.ai/v1",
-    "gemini": "https://generativelanguage.googleapis.com/v1beta/openai",
-    "ollama": "http://localhost:11434/v1", "lmstudio": "http://localhost:1234/v1",
-}
 
 
 LOCAL_HOSTS = {"localhost", "127.0.0.1", "::1", "host.docker.internal"}
@@ -39,9 +33,9 @@ LOCAL_HOSTS = {"localhost", "127.0.0.1", "::1", "host.docker.internal"}
 
 def is_local(conn: ProviderConnection) -> bool:
     """Locale solo per i provider locali (Ollama, LM Studio) il cui host è questa macchina."""
-    if conn.provider not in LOCAL_PROVIDERS:  # un proxy cloud su localhost (es. LiteLLM) resta cloud
+    if conn.provider not in local_ids():  # un proxy cloud su localhost (es. LiteLLM) resta cloud
         return False
-    url = conn.base_url or DEFAULT_URLS.get(conn.provider)
+    url = conn.base_url or default_url(conn.provider)
     return bool(url) and urlsplit(url).hostname in LOCAL_HOSTS
 
 
@@ -69,7 +63,7 @@ def build_provider(conn: ProviderConnection) -> Provider:
     key = vault.get_secret(conn.secret_name) if conn.secret_name else None
     if conn.provider == "anthropic":
         return AnthropicProvider(key or "")
-    return OpenAICompatProvider(conn.base_url or DEFAULT_URLS.get(conn.provider, ""), key,
+    return OpenAICompatProvider(conn.base_url or default_url(conn.provider) or "", key,
                                 is_local=is_local(conn), name=conn.provider)
 
 
@@ -78,7 +72,7 @@ provider_factory: Callable[[ProviderConnection], Provider] = build_provider
 
 def catalog_for(conn: ProviderConnection) -> list[ModelInfo]:
     return [m for m in load_catalog() if m.provider == conn.provider
-            or (conn.provider in LOCAL_PROVIDERS and m.local)]
+            or (conn.provider in local_ids() and m.local)]
 
 
 def model_chain(session: Session, role: RoleSpec, level: str | None = None) -> list[tuple[ProviderConnection, str]]:

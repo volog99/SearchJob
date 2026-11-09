@@ -295,6 +295,10 @@ export type AppSettings = {
      */
     places_monthly_cap?: number;
     /**
+     * System Search Monthly Cap Eur
+     */
+    system_search_monthly_cap_eur?: number;
+    /**
      * Places Usage
      */
     places_usage?: {
@@ -412,6 +416,10 @@ export type AppSettingsIn = {
      * Places Monthly Cap
      */
     places_monthly_cap?: number | null;
+    /**
+     * System Search Monthly Cap Eur
+     */
+    system_search_monthly_cap_eur?: number | null;
     /**
      * Spont Mode
      */
@@ -642,6 +650,161 @@ export type CallIn = {
     args?: {
         [key: string]: unknown;
     };
+};
+
+/**
+ * CatalogItem
+ */
+export type CatalogItem = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Label
+     */
+    label: string;
+    /**
+     * Description
+     */
+    description?: string;
+    /**
+     * Group
+     */
+    group?: string | null;
+    /**
+     * Icon
+     */
+    icon?: string | null;
+    /**
+     * Tags
+     */
+    tags?: Array<string>;
+    /**
+     * Data
+     */
+    data?: {
+        [key: string]: unknown;
+    };
+};
+
+/**
+ * CatalogPage
+ */
+export type CatalogPage = {
+    /**
+     * Items
+     */
+    items: Array<CatalogItem>;
+    /**
+     * Total
+     */
+    total: number;
+    /**
+     * System Search
+     */
+    system_search?: 'locale' | 'web' | 'fonti' | null;
+};
+
+/**
+ * CatalogProposal
+ */
+export type CatalogProposal = {
+    /**
+     * Label
+     */
+    label: string;
+    /**
+     * Description
+     */
+    description?: string;
+    /**
+     * Source
+     */
+    source?: string | null;
+    /**
+     * Kind
+     */
+    kind?: string | null;
+    /**
+     * Permissions
+     */
+    permissions?: Array<string>;
+    /**
+     * Risks
+     */
+    risks?: Array<string>;
+    /**
+     * License
+     */
+    license?: string | null;
+    item?: CatalogItem | null;
+};
+
+/**
+ * CatalogSearchOutcome
+ */
+export type CatalogSearchOutcome = {
+    /**
+     * Mode
+     */
+    mode: 'locale' | 'web' | 'fonti' | null;
+    /**
+     * Proposals
+     */
+    proposals?: Array<CatalogProposal>;
+    /**
+     * Ai Used
+     */
+    ai_used?: boolean;
+    /**
+     * Cap Reached
+     */
+    cap_reached?: boolean;
+    /**
+     * Cost Eur
+     */
+    cost_eur?: number;
+    /**
+     * Message
+     */
+    message?: string | null;
+};
+
+/**
+ * CatalogSearchStatus
+ */
+export type CatalogSearchStatus = {
+    /**
+     * Cap Eur
+     */
+    cap_eur: number;
+    /**
+     * Spent Eur
+     */
+    spent_eur: number;
+    /**
+     * Cap Reached
+     */
+    cap_reached: boolean;
+    /**
+     * Ai Available
+     */
+    ai_available: boolean;
+};
+
+/**
+ * CatalogSystemSearchIn
+ */
+export type CatalogSystemSearchIn = {
+    /**
+     * Q
+     */
+    q?: string;
+    /**
+     * Profile Id
+     */
+    profile_id?: string | null;
 };
 
 /**
@@ -8970,6 +9133,95 @@ export type insightsActResponses = {
 };
 
 export type insightsActResponse = insightsActResponses[keyof insightsActResponses];
+
+export type catalogSystemSearchStatusData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/catalog/system-search/status';
+};
+
+export type catalogSystemSearchStatusResponses = {
+    /**
+     * Successful Response
+     */
+    200: CatalogSearchStatus;
+};
+
+export type catalogSystemSearchStatusResponse = catalogSystemSearchStatusResponses[keyof catalogSystemSearchStatusResponses];
+
+export type catalogReadCatalogData = {
+    body?: never;
+    path: {
+        /**
+         * Tipo
+         */
+        tipo: string;
+    };
+    query?: {
+        /**
+         * Q
+         */
+        q?: string;
+        /**
+         * Limit
+         */
+        limit?: number;
+        /**
+         * Provider
+         */
+        provider?: string | null;
+    };
+    url: '/api/v1/catalog/{tipo}';
+};
+
+export type catalogReadCatalogErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type catalogReadCatalogError = catalogReadCatalogErrors[keyof catalogReadCatalogErrors];
+
+export type catalogReadCatalogResponses = {
+    /**
+     * Successful Response
+     */
+    200: CatalogPage;
+};
+
+export type catalogReadCatalogResponse = catalogReadCatalogResponses[keyof catalogReadCatalogResponses];
+
+export type catalogRunSystemSearchData = {
+    body: CatalogSystemSearchIn;
+    path: {
+        /**
+         * Tipo
+         */
+        tipo: string;
+    };
+    query?: never;
+    url: '/api/v1/catalog/{tipo}/system-search';
+};
+
+export type catalogRunSystemSearchErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type catalogRunSystemSearchError = catalogRunSystemSearchErrors[keyof catalogRunSystemSearchErrors];
+
+export type catalogRunSystemSearchResponses = {
+    /**
+     * Successful Response
+     */
+    200: CatalogSearchOutcome;
+};
+
+export type catalogRunSystemSearchResponse = catalogRunSystemSearchResponses[keyof catalogRunSystemSearchResponses];
 
 export type dashboardReadDashboardData = {
     body?: never;

@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useEffect, useRef, useState } from "react"
 
 import { type AppSettingsIn, AppSettingsService } from "@/client"
+import { catalogQuery } from "@/components/Common/catalogQuery"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
@@ -43,13 +44,18 @@ const NUMBERS = [
     "Avviso di stile oltre questa % di frasi più lunghe o corte",
     "",
   ],
+  [
+    "system_search_monthly_cap_eur",
+    "Tetto mensile di «Cerca con il sistema» (€)",
+    "Vuoto = 1 €. Le ricerche negli elenchi del PC sono sempre gratis.",
+  ],
 ] as const
-const PORTALS = ["linkedin", "infojobs", "indeed"] as const
 
 export default function SearchApplySection() {
   const { user } = useAuth()
   const queryClient = useQueryClient()
   const { showSuccessToast, showErrorToast } = useCustomToast()
+  const portalList = useQuery(catalogQuery("portali", "", "", 200)).data?.items
   const current = useQuery({
     queryKey: ["app-settings"],
     queryFn: () => AppSettingsService.readAppSettings().then((r) => r.data),
@@ -210,25 +216,23 @@ export default function SearchApplySection() {
             </select>
           </label>
           <fieldset className="text-sm sm:col-span-2">
-            <legend className="font-medium">
-              Portali (LinkedIn, InfoJobs, Indeed)
-            </legend>
+            <legend className="font-medium">Portali di lavoro</legend>
             <p className="text-amber-700">
               ⚠ I termini di questi portali vietano l'automazione: l'account
               rischia restrizioni. SearchJob prepara CV e lettera e apre la
               pagina; l'invio resta a te.
             </p>
-            {PORTALS.map((p) => (
-              <label key={p} className="mr-4 inline-flex items-center gap-1">
+            {(portalList ?? []).map((p) => (
+              <label key={p.id} className="mr-4 inline-flex items-center gap-1">
                 <input
                   type="checkbox"
-                  checked={Boolean(portals[p])}
+                  checked={Boolean(portals[p.id])}
                   disabled={!admin}
                   onChange={(e) =>
-                    setPortals({ ...portals, [p]: e.target.checked })
+                    setPortals({ ...portals, [p.id]: e.target.checked })
                   }
                 />
-                {p}
+                {p.label}
               </label>
             ))}
           </fieldset>

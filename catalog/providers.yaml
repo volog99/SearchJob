@@ -1,0 +1,55 @@
+# Provider AI (spec Selezione rapida §3): unica fonte per l'interfaccia (CatalogPicker `provider`) e per
+# `ai/runner.py` (indirizzo predefinito e provider locali). Aggiornato il 2026-11-09.
+# tipo: api | locale | abbonamento. `url`: indirizzo compatibile OpenAI (vuoto = adattatore dedicato).
+anthropic:
+  nome: Anthropic (Claude)
+  tipo: api
+  descrizione: Modelli Claude, ottimi per scrittura e ragionamento.
+  prefisso_chiave: sk-ant-
+  console: https://console.anthropic.com/settings/keys
+openai:
+  nome: OpenAI
+  tipo: api
+  descrizione: Modelli GPT con visione e strumenti.
+  url: https://api.openai.com/v1
+  prefisso_chiave: sk-
+  console: https://platform.openai.com/api-keys
+gemini:
+  nome: Google Gemini
+  tipo: api
+  descrizione: Modelli Gemini con contesto molto lungo.
+  url: https://generativelanguage.googleapis.com/v1beta/openai
+  prefisso_chiave: AIza
+  console: https://aistudio.google.com/apikey
+openrouter:
+  nome: OpenRouter
+  tipo: api
+  descrizione: Una chiave sola per molti modelli di provider diversi.
+  url: https://openrouter.ai/api/v1
+  prefisso_chiave: sk-or-
+  console: https://openrouter.ai/keys
+deepseek:
+  nome: DeepSeek
+  tipo: api
+  descrizione: Modelli economici per testi e codice.
+  url: https://api.deepseek.com/v1
+  prefisso_chiave: sk-
+  console: https://platform.deepseek.com/api_keys
+mistral:
+  nome: Mistral
+  tipo: api
+  descrizione: Modelli europei, dati trattati in UE.
+  url: https://api.mistral.ai/v1
+  console: https://console.mistral.ai/api-keys
+ollama:
+  nome: Ollama (locale)
+  tipo: locale
+  descrizione: Modelli sul tuo PC, gratis e senza invio di dati.
+  url: http://localhost:11434/v1
+  console: https://ollama.com/download
+lmstudio:
+  nome: LM Studio (locale)
+  tipo: locale
+  descrizione: Modelli sul tuo PC con interfaccia grafica.
+  url: http://localhost:1234/v1
+  console: https://lmstudio.ai

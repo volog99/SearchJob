@@ -22,6 +22,14 @@ class EscoIndex:
     occupations: dict[str, list[str]] = field(default_factory=dict)  # etichetta → [principale, sinonimi…]
     skills: dict[str, str] = field(default_factory=dict)  # etichetta o sinonimo → etichetta principale
     codes: dict[str, tuple[str, str]] = field(default_factory=dict)  # etichetta → (URI ESCO, etichetta principale)
+    entries: list[Occupation] = field(default_factory=list)  # un mestiere per riga, nell'ordine del file
+
+
+@dataclass(frozen=True)
+class Occupation:
+    uri: str
+    labels: tuple[str, ...]  # principale, poi i sinonimi
+    isco: str  # codice ISCO-08 (vuoto se manca)
 
 
 def _rows(path: Path) -> list[dict[str, str]]:
@@ -38,6 +46,9 @@ def load_index() -> EscoIndex | None:
     for row in _rows(occupations):
         labels = [row["preferredLabel"].strip(), *(a.strip() for a in (row.get("altLabels") or "").splitlines())]
         labels = list(dict.fromkeys(label for label in labels if label))
+        if labels:
+            isco = (row.get("iscoGroup") or "").strip()
+            index.entries.append(Occupation(row.get("conceptUri") or "", tuple(labels), isco))
         for label in labels:
             index.occupations.setdefault(_key(label), labels)
             if labels:
@@ -49,6 +60,12 @@ def load_index() -> EscoIndex | None:
                 if label.strip():
                     index.skills.setdefault(_key(label), preferred)
     return index
+
+
+def occupations() -> list[Occupation]:
+    """Tutti i mestieri ESCO (lista vuota senza i file)."""
+    index = load_index()
+    return list(index.entries) if index else []
 
 
 def synonyms(role: str) -> list[str]:

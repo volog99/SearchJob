@@ -17,6 +17,7 @@ from searchjob.applications.forms.agent import fill_form
 from searchjob.applications.forms.fields import FillPlan, FormField, plan_fill
 from searchjob.applications.letter import write_letter
 from searchjob.applications.models import Application, ApplicationEvent
+from searchjob.catalog.portals import portal_for_host
 from searchjob.core import tasks
 from searchjob.core.browser import launch_chromium
 from searchjob.core.db import engine
@@ -36,13 +37,11 @@ from searchjob.profiles.contacts import effective_contacts
 from searchjob.profiles.models import Profile
 from searchjob.settings.service import get_settings
 
-PORTALS = {"linkedin.com": "linkedin", "indeed.com": "indeed", "indeed.it": "indeed", "infojobs.it": "infojobs"}
 PAGE_TIMEOUT_MS = 30_000
 
 
 def portal_of(url: str | None) -> str | None:
-    name = host(url or "")
-    return next((p for d, p in PORTALS.items() if name == d or name.endswith("." + d)), None)
+    return portal_for_host(host(url or ""))
 
 
 def _event(session: Session, app: Application, kind: str, detail: str | None = None,

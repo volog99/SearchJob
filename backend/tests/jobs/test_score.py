@@ -43,6 +43,16 @@ def test_hard_exclusion_role_excluded() -> None:
     assert hard_exclusions(job, Preferences(), SHEET) == []
 
 
+def test_sector_from_catalog_excludes_by_its_words() -> None:
+    # il picker salva il nome del catalogo («Logistica e magazzino»), che nell'annuncio non compare
+    job = JobPosting(title="Magazziniere con patentino muletto", description="Turni in deposito")
+    assert hard_exclusions(job, Preferences(sectors_excluded=["Logistica e magazzino"]), SHEET)
+    assert hard_exclusions(job, Preferences(sectors_excluded=["Ristorazione"]), SHEET) == []
+    # un settore scritto a mano resta una frase cercata nel testo
+    assert hard_exclusions(job, Preferences(sectors_excluded=["deposito"]), SHEET)
+    assert hard_exclusions(job, Preferences(sectors_excluded=[""]), SHEET) == []
+
+
 def test_missing_requirement_excluded_only_if_enabled() -> None:
     job = JobPosting(title="Autista", requirements=["Patente C + CQC"])
     assert hard_exclusions(job, Preferences(), SHEET) == []

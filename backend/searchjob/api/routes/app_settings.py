@@ -4,7 +4,8 @@ from fastapi import APIRouter
 from pydantic import BaseModel, Field, field_validator
 
 from searchjob.api.deps import AdminUser, CurrentUser, SessionDep
-from searchjob.settings.models import PORTALS, AppSettings
+from searchjob.catalog.portals import portal_ids
+from searchjob.settings.models import AppSettings
 from searchjob.settings.service import get_settings, update_settings
 
 router = APIRouter(prefix="/settings/app", tags=["app_settings"])
@@ -33,6 +34,7 @@ class AppSettingsIn(BaseModel):
     style_max_length_delta: Annotated[int, Field(ge=10, le=200)] | None = None
     privacy_clause: Literal["automatica", "sempre", "mai"] | None = None
     places_monthly_cap: Annotated[int, Field(ge=0, le=5000)] | None = None
+    system_search_monthly_cap_eur: Annotated[float, Field(ge=0, le=100)] | None = None  # vuoto = 1 €
     spont_mode: Literal["B", "C"] | None = None
     spont_daily_cap: Annotated[int, Field(ge=1, le=50)] | None = None
     spont_followup_days: Annotated[int, Field(ge=3, le=60)] | None = None
@@ -48,8 +50,8 @@ class AppSettingsIn(BaseModel):
     @field_validator("portals")
     @classmethod
     def _known_portals(cls, value: dict[str, bool] | None) -> dict[str, bool] | None:
-        if value and set(value) - set(PORTALS):
-            raise ValueError(f"Portali ammessi: {', '.join(PORTALS)}")
+        if value and set(value) - set(portal_ids()):
+            raise ValueError(f"Portali ammessi: {', '.join(portal_ids())}")
         return value
 
 

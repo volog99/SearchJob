@@ -18,9 +18,15 @@ def _key(name: str) -> str:
 
 
 @lru_cache
+def comuni() -> tuple[dict[str, Any], ...]:
+    """Tutti i comuni italiani: n (nome), p (sigla provincia), cc, cap, lat, lon."""
+    return tuple(json.loads(DATA.read_text(encoding="utf-8")))
+
+
+@lru_cache
 def _index() -> dict[str, dict[str, Any]]:
     index: dict[str, dict[str, Any]] = {}
-    for c in json.loads(DATA.read_text(encoding="utf-8")):
+    for c in comuni():
         index.setdefault(_key(c["n"]), c)
     return index
 

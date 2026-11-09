@@ -7,6 +7,8 @@ from typing import Any
 from imap_tools import AND, MailBox, MailMessage
 from imap_tools.errors import MailboxLoginError
 
+from searchjob.catalog.email import imap_for_smtp
+
 MAX_MESSAGES = 200
 
 
@@ -43,13 +45,12 @@ def alert_from_bytes(raw: bytes) -> AlertMessage:
 
 
 TIMEOUT = 30
-_KNOWN_IMAP = {"smtp.office365.com": "outlook.office365.com", "smtp-mail.outlook.com": "outlook.office365.com"}
 
 
 def imap_host(account: Any) -> str:
-    """Server IMAP indicato, altrimenti ricavato da quello SMTP (smtp.x → imap.x, Outlook a parte)."""
+    """Server IMAP indicato, poi quello del gestore in catalogo, altrimenti smtp.x → imap.x."""
     smtp = (account.smtp_host or "").lower()
-    return account.imap_host or _KNOWN_IMAP.get(smtp) or smtp.replace("smtp.", "imap.", 1)
+    return account.imap_host or imap_for_smtp(smtp) or smtp.replace("smtp.", "imap.", 1)
 
 
 class ImapLoginRefused(Exception):

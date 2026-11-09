@@ -1,0 +1,93 @@
+# Connettori (spec Selezione rapida §5.1). Unica fonte dei server email (CatalogPicker `preset_email`) e della
+# deduzione IMAP da SMTP in `mail/imap.py`. Valori presi dalle pagine di aiuto dei gestori il 2026-11-09:
+# da verificare con un account reale prima di toglierli da «da verificare».
+# tipo: email | ricerca_web | fonte | mcp_remoto | mcp_locale. sicurezza: ssl | starttls.
+gmail:
+  nome: Gmail
+  tipo: email
+  gruppo: Email personale
+  icona: mail
+  descrizione: Serve una password per le app (verifica in due passaggi attiva).
+  domini: [gmail.com, googlemail.com]
+  smtp: {host: smtp.gmail.com, porta: 587, sicurezza: starttls}
+  imap: {host: imap.gmail.com, porta: 993}
+  aiuto: https://myaccount.google.com/apppasswords
+outlook:
+  nome: Outlook / Hotmail
+  tipo: email
+  gruppo: Email personale
+  icona: mail
+  descrizione: Account Microsoft personali (outlook, hotmail, live, msn).
+  domini: [outlook.com, outlook.it, hotmail.com, hotmail.it, live.com, live.it, msn.com]
+  smtp: {host: smtp.office365.com, porta: 587, sicurezza: starttls}
+  smtp_alternativi: [smtp-mail.outlook.com]
+  imap: {host: outlook.office365.com, porta: 993}
+  avvertenze: Microsoft può bloccare l'accesso con password e chiedere l'accesso con l'account Microsoft.
+libero:
+  nome: Libero Mail
+  tipo: email
+  gruppo: Email personale
+  icona: mail
+  domini: [libero.it, inwind.it, iol.it, blu.it]
+  smtp: {host: smtp.libero.it, porta: 465, sicurezza: ssl}
+  imap: {host: imapmail.libero.it, porta: 993}
+virgilio:
+  nome: Virgilio Mail
+  tipo: email
+  gruppo: Email personale
+  icona: mail
+  domini: [virgilio.it, alice.it, tim.it]
+  smtp: {host: out.virgilio.it, porta: 465, sicurezza: ssl}
+  imap: {host: in.virgilio.it, porta: 993}
+aruba:
+  nome: Aruba Mail
+  tipo: email
+  gruppo: Email di lavoro
+  icona: mail
+  descrizione: Caselle su dominio proprio ospitate da Aruba.
+  domini: [aruba.it]
+  smtp: {host: smtps.aruba.it, porta: 465, sicurezza: ssl}
+  imap: {host: imaps.aruba.it, porta: 993}
+aruba_pec:
+  nome: Aruba PEC
+  tipo: email
+  gruppo: Email di lavoro
+  icona: shield
+  descrizione: Posta certificata, ogni invio ha valore legale.
+  domini: [pec.it, arubapec.it]
+  smtp: {host: smtps.pec.aruba.it, porta: 465, sicurezza: ssl}
+  imap: {host: imaps.pec.aruba.it, porta: 993}
+  avvertenze: Con la PEC ogni candidatura inviata ha valore di raccomandata.
+yahoo:
+  nome: Yahoo Mail
+  tipo: email
+  gruppo: Email personale
+  icona: mail
+  descrizione: Serve una password per le app.
+  domini: [yahoo.com, yahoo.it]
+  smtp: {host: smtp.mail.yahoo.com, porta: 465, sicurezza: ssl}
+  imap: {host: imap.mail.yahoo.com, porta: 993}
+icloud:
+  nome: iCloud Mail
+  tipo: email
+  gruppo: Email personale
+  icona: mail
+  descrizione: Serve una password specifica per le app.
+  domini: [icloud.com, me.com, mac.com]
+  smtp: {host: smtp.mail.me.com, porta: 587, sicurezza: starttls}
+  imap: {host: imap.mail.me.com, porta: 993}
+tiscali:
+  nome: Tiscali Mail
+  tipo: email
+  gruppo: Email personale
+  icona: mail
+  domini: [tiscali.it]
+  smtp: {host: smtp.tiscali.it, porta: 465, sicurezza: ssl}
+  imap: {host: imap.tiscali.it, porta: 993}
+altro:
+  nome: Altro server
+  tipo: email
+  gruppo: Altro
+  icona: server
+  descrizione: Scrivi a mano server e porta indicati dal tuo gestore.
+  domini: []

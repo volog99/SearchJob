@@ -33,6 +33,15 @@ def sector(key: str) -> Sector | None:
     return Sector(key, item["nome"], tuple(item["osm"]), tuple(item.get("places") or []), item["web"])
 
 
+def sector_words(name: str) -> list[str]:
+    """Radici delle parole di un settore dato il nome o la chiave del catalogo; [] se non è un settore noto."""
+    wanted = (name or "").strip().lower()
+    for key, item in _data().items():
+        if wanted in (key, str(item.get("nome", "")).lower()):
+            return list(item.get("parole") or [])
+    return []
+
+
 def all_sectors() -> list[Sector]:
     return [s for k in _data() if (s := sector(k))]
 

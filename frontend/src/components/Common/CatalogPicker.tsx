@@ -1,0 +1,271 @@
+import { useQuery } from "@tanstack/react-query"
+import { Check, ChevronsUpDown, Plus, X } from "lucide-react"
+import { useEffect, useState } from "react"
+
+import type { CatalogItem } from "@/client"
+import { Badge } from "@/components/ui/badge"
+import { Button } from "@/components/ui/button"
+import {
+  Command,
+  CommandGroup,
+  CommandInput,
+  CommandItem,
+  CommandList,
+} from "@/components/ui/command"
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover"
+import { Skeleton } from "@/components/ui/skeleton"
+import CatalogIcon from "./CatalogIcon"
+import CatalogSystemSearch from "./CatalogSystemSearch"
+import { catalogQuery } from "./catalogQuery"
+import type { CatalogValue } from "./catalogValue"
+
+// Selettore unico della selezione rapida (spec Selezione rapida §2): cerca nei cataloghi del backend.
+type Props = {
+  /** Tipo di catalogo (`/catalog/{tipo}`); `null` = solo valori scritti a mano. */
+  type: string | null
+  value: CatalogValue[]
+  onChange: (values: CatalogValue[], item?: CatalogItem) => void
+  id?: string
+  multiple?: boolean
+  allowCustom?: boolean
+  systemSearch?: boolean
+  placeholder?: string
+  provider?: string
+  disabled?: boolean
+}
+
+const MAX_PILLS = 5
+const fold = (s: string) =>
+  s
+    .normalize("NFD")
+    .replace(/\p{Diacritic}/gu, "")
+    .toLowerCase()
+    .trim()
+
+function useDebounced(text: string, ms = 200) {
+  const [out, setOut] = useState(text)
+  useEffect(() => {
+    const t = setTimeout(() => setOut(text), ms)
+    return () => clearTimeout(t)
+  }, [text, ms])
+  return out
+}
+
+function byGroup(items: CatalogItem[]) {
+  const groups = new Map<string, CatalogItem[]>()
+  for (const it of items) {
+    const key = it.group ?? ""
+    groups.set(key, [...(groups.get(key) ?? []), it])
+  }
+  return [...groups.entries()]
+}
+
+export default function CatalogPicker({
+  type,
+  value,
+  onChange,
+  id,
+  multiple = false,
+  allowCustom = true,
+  systemSearch = false,
+  placeholder = "Scegli o scrivi…",
+  provider,
+  disabled,
+}: Props) {
+  const [open, setOpen] = useState(false)
+  const [text, setText] = useState("")
+  const [showAll, setShowAll] = useState(false)
+  const q = useDebounced(text)
+  const list = useQuery({
+    ...catalogQuery(type ?? "", q, provider ?? ""),
+    enabled: open && type !== null,
+  })
+  const items = list.data?.items ?? []
+  const isSelected = (label: string, itemId: string | null) =>
+    value.some(
+      (v) => (itemId && v.id === itemId) || fold(v.label) === fold(label),
+    )
+
+  function pick(next: CatalogValue, item?: CatalogItem) {
+    if (!multiple) {
+      onChange([next], item)
+      setOpen(false)
+    } else if (isSelected(next.label, next.id)) {
+      onChange(
+        value.filter((v) => fold(v.label) !== fold(next.label)),
+        item,
+      )
+    } else {
+      onChange([...value, next], item)
+    }
+    setText("")
+  }
+  const remove = (label: string) =>
+    onChange(value.filter((v) => v.label !== label))
+
+  const typed = text.trim()
+  const canCustom =
+    allowCustom && typed && !items.some((i) => fold(i.label) === fold(typed))
+  const noList = type === null || (list.isSuccess && !q && items.length === 0)
+  const pills = showAll ? value : value.slice(0, MAX_PILLS)
+
+  return (
+    <div className="flex flex-col gap-2">
+      <Popover open={open} onOpenChange={setOpen}>
+        <PopoverTrigger asChild>
+          <Button
+            id={id}
+            type="button"
+            variant="outline"
+            role="combobox"
+            aria-expanded={open}
+            disabled={disabled}
+            className="w-full justify-between font-normal"
+          >
+            <span className="truncate">
+              {!multiple && value[0] ? (
+                value[0].label
+              ) : (
+                <span className="text-muted-foreground">{placeholder}</span>
+              )}
+            </span>
+            <ChevronsUpDown className="size-4 opacity-50" aria-hidden />
+          </Button>
+        </PopoverTrigger>
+        <PopoverContent className="w-(--radix-popover-trigger-width) min-w-72 p-0">
+          <Command shouldFilter={false}>
+            <CommandInput
+              value={text}
+              onValueChange={setText}
+              placeholder="Cerca…"
+              aria-label="Cerca"
+            />
+            <CommandList>
+              {list.isFetching && !list.data && (
+                <div
+                  className="space-y-2 p-2"
+                  role="status"
+                  aria-label="Caricamento"
+                >
+                  <Skeleton className="h-6 w-full" />
+                  <Skeleton className="h-6 w-2/3" />
+                </div>
+              )}
+              {list.isError && (
+                <div className="flex items-center gap-2 p-2 text-sm">
+                  Non riesco a leggere l'elenco.
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    onClick={() => list.refetch()}
+                  >
+                    Riprova
+                  </Button>
+                </div>
+              )}
+              {noList && !typed && (
+                <p className="p-2 text-sm text-muted-foreground">
+                  Elenco non disponibile: scrivi il valore
+                </p>
+              )}
+              {list.isSuccess && q && items.length === 0 && !canCustom && (
+                <p className="p-2 text-sm text-muted-foreground">
+                  Nessuna voce trovata
+                </p>
+              )}
+              {canCustom && (
+                <CommandGroup>
+                  <CommandItem
+                    value="__custom"
+                    onSelect={() =>
+                      pick({ id: null, label: typed, custom: true })
+                    }
+                  >
+                    <Plus className="size-4" aria-hidden />
+                    Usa «{typed}» come valore tuo
+                  </CommandItem>
+                </CommandGroup>
+              )}
+              {byGroup(items).map(([group, groupItems]) => (
+                <CommandGroup key={group} heading={group || undefined}>
+                  {groupItems.map((it) => (
+                    <CommandItem
+                      key={it.id}
+                      value={it.id}
+                      onSelect={() => pick({ id: it.id, label: it.label }, it)}
+                    >
+                      <CatalogIcon name={it.icon} />
+                      <span className="flex min-w-0 flex-1 flex-col">
+                        <span className="flex items-center gap-1">
+                          {it.label}
+                          {it.tags?.map((t) => (
+                            <Badge key={t} variant="secondary">
+                              {t}
+                            </Badge>
+                          ))}
+                        </span>
+                        {it.description && (
+                          <span className="truncate text-xs text-muted-foreground">
+                            {it.description}
+                          </span>
+                        )}
+                      </span>
+                      {isSelected(it.label, it.id) && (
+                        <Check className="size-4" aria-label="Scelto" />
+                      )}
+                    </CommandItem>
+                  ))}
+                </CommandGroup>
+              ))}
+              {systemSearch && type && list.data?.system_search && (
+                <CatalogSystemSearch
+                  type={type}
+                  q={typed}
+                  onPickItem={(it) => pick({ id: it.id, label: it.label }, it)}
+                  onUseName={(label) => pick({ id: null, label, custom: true })}
+                />
+              )}
+            </CommandList>
+          </Command>
+        </PopoverContent>
+      </Popover>
+      {multiple && value.length > 0 && (
+        <ul className="flex flex-wrap gap-1" aria-label="Scelti">
+          {pills.map((v) => (
+            <li key={v.label}>
+              <Badge variant="secondary" className="gap-1">
+                {v.label}
+                {v.custom && (
+                  <span className="text-xs opacity-70">personalizzato</span>
+                )}
+                <button
+                  type="button"
+                  aria-label={`Rimuovi ${v.label}`}
+                  onClick={() => remove(v.label)}
+                  disabled={disabled}
+                >
+                  <X className="size-3" aria-hidden />
+                </button>
+              </Badge>
+            </li>
+          ))}
+          {value.length > MAX_PILLS && (
+            <li>
+              <Button
+                size="sm"
+                variant="ghost"
+                onClick={() => setShowAll(!showAll)}
+              >
+                {showAll ? "Mostra meno" : `+${value.length - MAX_PILLS}`}
+              </Button>
+            </li>
+          )}
+        </ul>
+      )}
+    </div>
+  )
+}

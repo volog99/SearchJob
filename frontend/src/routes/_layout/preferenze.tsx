@@ -3,6 +3,13 @@ import { createFileRoute, Link } from "@tanstack/react-router"
 import { useEffect, useState } from "react"
 
 import { type Preferences, ProfileDataService } from "@/client"
+import CatalogPicker from "@/components/Common/CatalogPicker"
+import {
+  type CatalogValue,
+  fromLabel,
+  fromLabels,
+  toLabels,
+} from "@/components/Common/catalogValue"
 import ProtectedCategory from "@/components/Profile/ProtectedCategory"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
@@ -33,37 +40,47 @@ type ListKey =
   | "sectors_excluded"
   | "companies_excluded"
 
-const toList = (s: string) =>
-  s
-    .split(",")
-    .map((x) => x.trim())
-    .filter(Boolean)
-
 function ListField({
   id,
   label,
   hint,
+  type,
+  systemSearch,
   value,
   onChange,
 }: {
   id: string
   label: string
   hint?: string
-  value: string[]
+  type: string | null
+  systemSearch?: boolean
+  value: string[] | string
   onChange: (v: string[]) => void
 }) {
-  const [text, setText] = useState(value.join(", "))
-  const joined = value.join(", ")
-  useEffect(() => setText(joined), [joined])
+  // valori locali: tengono il segno «personalizzato» finché la pagina è aperta
+  const [vals, setVals] = useState<CatalogValue[]>(fromLabels(value))
+  const saved = JSON.stringify(toLabels(fromLabels(value)))
+  useEffect(() => {
+    setVals((cur) =>
+      JSON.stringify(toLabels(cur)) === saved
+        ? cur
+        : fromLabels(JSON.parse(saved) as string[]),
+    )
+  }, [saved])
   return (
     <div className="flex flex-col gap-1">
       <Label htmlFor={id}>{label}</Label>
-      <Input
+      <CatalogPicker
         id={id}
-        value={text}
-        placeholder="separati da virgola"
-        onChange={(e) => setText(e.target.value)}
-        onBlur={() => onChange(toList(text))}
+        type={type}
+        multiple
+        systemSearch={systemSearch}
+        placeholder={type ? "Cerca o scrivi…" : "Scrivi un nome…"}
+        value={vals}
+        onChange={(v) => {
+          setVals(v)
+          onChange(toLabels(v))
+        }}
       />
       {hint && <span className="text-xs text-muted-foreground">{hint}</span>}
     </div>
@@ -121,7 +138,7 @@ function PreferenzePage() {
   const [prefs, setPrefs] = useState<Preferences>({})
   useEffect(() => setPrefs(data ?? {}), [data])
   const set = (patch: Partial<Preferences>) => setPrefs({ ...prefs, ...patch })
-  const list = (k: ListKey) => (prefs[k] as string[] | undefined) ?? []
+  const list = (k: ListKey) => toLabels(fromLabels(prefs[k]))
   const num = (v: string) => (v === "" ? null : Number(v))
   const save = useMutation({
     mutationFn: (body: Preferences) =>
@@ -177,12 +194,16 @@ function PreferenzePage() {
           <ListField
             id="rw"
             label="Ruoli che mi interessano"
+            type="ruoli"
+            systemSearch
             value={list("roles_wanted")}
             onChange={(v) => set({ roles_wanted: v })}
           />
           <ListField
             id="rx"
             label="Ruoli che NON mi interessano"
+            type="ruoli"
+            systemSearch
             hint="Gli annunci per questi ruoli non verranno mai proposti."
             value={list("roles_excluded")}
             onChange={(v) => set({ roles_excluded: v })}
@@ -240,11 +261,26 @@ function PreferenzePage() {
           </label>
           <div className="flex flex-col gap-1">
             <Label htmlFor="zona">Zona (comune)</Label>
-            <Input
-              id="zona"
-              value={prefs.zone ?? ""}
-              onChange={(e) => set({ zone: e.target.value || null })}
-            />
+            <div className="flex gap-2">
+              <div className="flex-1">
+                <CatalogPicker
+                  id="zona"
+                  type="comuni"
+                  systemSearch
+                  placeholder="Cerca un comune…"
+                  value={fromLabel(prefs.zone)}
+                  onChange={(v) => set({ zone: v[0]?.label ?? null })}
+                />
+              </div>
+              {prefs.zone && (
+                <Button
+                  variant="ghost"
+                  onClick={() => set({ zone: null, radius_km: null })}
+                >
+                  Togli
+                </Button>
+              )}
+            </div>
           </div>
           <div className="flex flex-col gap-1">
             <Label htmlFor="raggio">Raggio</Label>
@@ -252,6 +288,8 @@ function PreferenzePage() {
               id="raggio"
               className="h-9 rounded-md border bg-background px-2"
               value={prefs.radius_km ?? ""}
+              disabled={!prefs.zone}
+              title={prefs.zone ? undefined : "Scegli prima una zona"}
               onChange={(e) => set({ radius_km: num(e.target.value) })}
             >
               <option value="">Ovunque</option>
@@ -290,18 +328,21 @@ function PreferenzePage() {
           <ListField
             id="sw"
             label="Settori preferiti"
+            type="settori"
             value={list("sectors_wanted")}
             onChange={(v) => set({ sectors_wanted: v })}
           />
           <ListField
             id="sx"
             label="Settori esclusi"
+            type="settori"
             value={list("sectors_excluded")}
             onChange={(v) => set({ sectors_excluded: v })}
           />
           <ListField
             id="cx"
             label="Aziende escluse"
+            type={null}
             value={list("companies_excluded")}
             onChange={(v) => set({ companies_excluded: v })}
           />

@@ -9,7 +9,8 @@ test("aggiunge un provider locale e mostra Verificato", async ({ page }) => {
     page.getByRole("heading", { name: "Impostazioni" }),
   ).toBeVisible()
   const label = `PC di casa ${Date.now()}`
-  await page.getByLabel("Provider", { exact: true }).selectOption("ollama")
+  await page.getByLabel("Provider", { exact: true }).click()
+  await page.getByRole("option", { name: /Ollama/ }).click()
   await page.getByLabel("Nome (facoltativo)").fill(label)
   await page.getByRole("button", { name: "Collega" }).click()
   const card = page.locator("div.rounded-lg", { hasText: label }).first()

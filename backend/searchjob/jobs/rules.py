@@ -21,11 +21,19 @@ def monthly_net(value: float, unit: str | None) -> float:
     return value * 0.055 if unit == "ral" or value > 10000 else value
 
 
+def _sector_hit(sector: str, text: str) -> bool:
+    """Un settore del catalogo si riconosce dalle sue parole; uno scritto a mano dalla frase intera.
+    Import ritardato: companies usa jobs."""
+    from searchjob.companies.sectors import sector_words
+
+    return any(_plain(w) in text for w in sector_words(sector) or [sector])
+
+
 def hard_exclusions(job: JobPosting, prefs: Preferences, sheet: Sheet) -> list[str]:
     reasons = []
     title, text = _plain(job.title), _plain(f"{job.title} {job.description}")
     reasons += [f"Ruolo escluso: {r}" for r in prefs.roles_excluded if _plain(r) and _plain(r) in title]
-    reasons += [f"Settore escluso: {s}" for s in prefs.sectors_excluded if _plain(s) and _plain(s) in text]
+    reasons += [f"Settore escluso: {s}" for s in prefs.sectors_excluded if _plain(s) and _sector_hit(s, text)]
     reasons += [f"Azienda esclusa: {c}" for c in prefs.companies_excluded if _plain(c) and _plain(c) in _plain(job.company)]
     if job.expires_at:
         try:

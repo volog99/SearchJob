@@ -28,6 +28,14 @@ def test_empty_preferences_valid_and_roundtrip(client: TestClient, normal_user_t
     assert client.get(f"{API}/profiles/{pid}/preferences", headers=h).json()["salary_min"] == 1400
 
 
+def test_old_comma_strings_still_load() -> None:
+    """Valori salvati come testo con le virgole (vecchio campo) diventano elenchi; vuoti e None restano validi."""
+    prefs = Preferences.model_validate({"roles_wanted": "Magazziniere, Carrellista ,", "sectors_wanted": None,
+                                        "companies_excluded": "", "roles_excluded": ["Cuoco"]})
+    assert prefs.roles_wanted == ["Magazziniere", "Carrellista"]
+    assert prefs.sectors_wanted == [] and prefs.companies_excluded == [] and prefs.roles_excluded == ["Cuoco"]
+
+
 @pytest.mark.parametrize(("raw", "expected"), [("333 123 4567", "+393331234567"), ("+39 035 123456", "+39035123456"),
                                                ("chiamare dopo le 18", "chiamare dopo le 18"), (None, None)])
 def test_phone_normalized_or_kept(raw: str | None, expected: str | None) -> None:

@@ -1,0 +1,3 @@
+# Libreria dei plugin (spec Selezione rapida §5.4, Fase 2). Al primo rilascio è vuota: il selettore mostra
+# «Nessun plugin in libreria» e «Cerca con il sistema». Voce: nome, descrizione, autore, fonte, url, sha256.
+{}

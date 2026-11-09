@@ -6,6 +6,7 @@ from searchjob.api.routes import (
     applications,
     assistant,
     backup,
+    catalog,
     companies,
     connectors,
     contacts,
@@ -39,7 +40,7 @@ api_router = APIRouter()
 for module in (login, users, utils, vault, tasks, profiles, ai_settings, app_settings, documents, proposals,
                findings, profile_data, cv, jobs, sources, notifications,
                applications, backup, assistant, connectors, plugins, devmode, sources_limits,
-               find_sources, stories, companies, contacts, insights, dashboard_api, notes_api):
+               find_sources, stories, companies, contacts, insights, catalog, dashboard_api, notes_api):
     api_router.include_router(module.router)
 
 if settings.FASTAPI_ENV == "development":
