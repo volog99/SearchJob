@@ -61,6 +61,7 @@ description: Use when starting, implementing or finishing any development task i
 - `scripts/commit.sh "messaggio" [percorsi]`: commit con il trailer (da `.git/searchjob-trailer`) e push.
 - `scripts/mig.sh 00NN nome`: nuova migrazione verificata (avvisa su NOT NULL senza default e FK senza nome).
 - `scripts/mutate.sh <file> <originale> <mutato> -- <test>`; `scripts/outline.sh <file>`.
+- `scripts/client.sh`: dopo ogni modifica alle API rigenera `openapi.json` e il client del frontend.
 - `scripts/quick.sh` (senza i test `browser`), `scripts/check.sh` (tutto, E2E compresi).
 
 ## Durante la task (risparmio token)
@@ -74,6 +75,7 @@ description: Use when starting, implementing or finishing any development task i
 - Monkeypatch: nel codice usa `modulo.variabile` (es. `jsonld.limiter.wait`), mai `from modulo import variabile`,
   altrimenti il test non la sostituisce.
 - Test di sicurezza/guardia: verificalo con una mutazione usando `scripts/mutate.sh <file> <originale> <mutato> -- <test>`
+- `scripts/client.sh`: dopo ogni modifica alle API rigenera `openapi.json` e il client del frontend.
   (mai sed/git checkout a mano: ripristino non garantito).
 
 ## Fine milestone (prima della PR)

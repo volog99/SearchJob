@@ -7,7 +7,7 @@ from searchjob.ai import runner
 from searchjob.ai.models import ProviderConnection
 from searchjob.applications import mailer as mailer_mod
 from searchjob.applications import quick_apply as qa
-from searchjob.applications.models import ApplicationEvent, Application, MailAccount
+from searchjob.applications.models import Application, ApplicationEvent, MailAccount
 from searchjob.core import files
 from searchjob.core.audit import Audit
 from searchjob.core.vault import vault
