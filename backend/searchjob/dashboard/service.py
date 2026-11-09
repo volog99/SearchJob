@@ -1,0 +1,220 @@
+"""Calcolo delle sezioni della dashboard (spec Dashboard §3) con le interfacce pubbliche di jobs,
+applications, insights e ai. Sola lettura, nessuna chiamata AI."""
+
+from collections import Counter
+from datetime import UTC, date, datetime, timedelta
+from typing import Any
+
+from pydantic import BaseModel
+from sqlalchemy import func
+from sqlmodel import Session, col, select
+
+from searchjob.ai.models import AiCall
+from searchjob.applications.models import Application
+from searchjob.insights.metrics import outcome
+from searchjob.jobs.models import Job, JobMatch, SearchRun, Source
+from searchjob.jobs.occupation import normalize_title
+from searchjob.jobs.requirements import compare
+from searchjob.profiles.sheet import Sheet
+from searchjob.settings.service import get_settings
+
+TOP = 10
+TOP_REQS = 3
+TOP_JOBS = 5
+
+
+class Total(BaseModel):
+    value: int
+    change: int | None = None  # rispetto al periodo precedente di pari durata; None con «tutto»
+
+
+class Totals(BaseModel):
+    jobs: Total
+    pertinent: Total
+    applications: Total
+
+
+class TodoItem(BaseModel):
+    kind: str
+    text: str
+    link: str
+
+
+class TopJob(BaseModel):
+    job_id: Any
+    title: str | None
+    company: str | None
+    score: int
+
+
+class TrendDay(BaseModel):
+    day: date
+    jobs: int
+    pertinent: int
+    applications: int
+
+
+class Funnel(BaseModel):
+    inviate: int
+    risposte: int
+    colloqui: int
+    offerte: int
+
+
+class RequirementShare(BaseModel):
+    tipo: str
+    valore: str
+    pct: int
+    status: str  # ok | missing | unknown
+
+
+class OccupationRow(BaseModel):
+    label: str
+    count: int
+    requirements: list[RequirementShare] = []
+
+
+class Occupations(BaseModel):
+    with_requirements: list[OccupationRow]
+    without_requirements: list[OccupationRow]
+
+
+class SystemStatus(BaseModel):
+    last_search: datetime | None
+    next_search: datetime | None
+    tokens_month: int | None
+    cost_month_eur: float | None
+
+
+class DashboardOut(BaseModel):
+    days: int | None
+    totals: Totals
+    todo: list[TodoItem]
+    top_jobs: list[TopJob]
+    trend: list[TrendDay]
+    funnel: Funnel
+    occupations: Occupations
+    system: SystemStatus
+
+
+def _aware(value: datetime) -> datetime:
+    return value if value.tzinfo else value.replace(tzinfo=UTC)
+
+
+def _jobs(session: Session, profile: Any) -> list[tuple[Job, JobMatch | None]]:
+    rows = session.exec(select(Job).where(Job.profile_id == profile.id, Job.source != "spontanea")).all()
+    return [(j, session.get(JobMatch, j.id)) for j in rows]
+
+
+def _pertinent(match: JobMatch | None, threshold: int) -> bool:
+    return bool(match) and match.score >= threshold and not match.excluded_reasons  # type: ignore[union-attr]
+
+
+def _within(value: datetime | None, start: datetime | None, end: datetime) -> bool:
+    return value is not None and (start is None or _aware(value) >= start) and _aware(value) < end
+
+
+def _totals(jobs: list, apps: list[Application], threshold: int, start: datetime | None, end: datetime) -> dict[str, int]:
+    in_period = [(j, m) for j, m in jobs if _within(j.created_at, start, end)]
+    return {"jobs": len(in_period), "pertinent": sum(_pertinent(m, threshold) for _, m in in_period),
+            "applications": sum(_within(a.sent_at, start, end) for a in apps)}
+
+
+def _todo(session: Session, profile: Any, apps: list[Application], now: datetime) -> list[TodoItem]:
+    items: list[TodoItem] = []
+    for app in apps:
+        job = session.get(Job, app.job_id)
+        title = ((job.data or {}).get("title") if job else None) or "candidatura"
+        if app.status == "serve_intervento":
+            items.append(TodoItem(kind="intervento", link=f"/candidature?app={app.id}",
+                                  text=f"Serve il tuo intervento: {title}" + (f" — {app.reason}" if app.reason else "")))
+        if app.followup_draft and not app.followup_sent_at and app.status == "inviata":
+            items.append(TodoItem(kind="sollecito", text=f"Sollecito pronto da inviare: {title}",
+                                  link=f"/candidature?app={app.id}"))
+        if app.interview_at and now <= _aware(app.interview_at) <= now + timedelta(days=7):
+            when = _aware(app.interview_at).strftime("%d/%m alle %H:%M")
+            items.append(TodoItem(kind="colloquio", text=f"Colloquio il {when}: {title}", link=f"/candidature?app={app.id}"))
+    for source in session.exec(select(Source).where(Source.profile_id == profile.id,
+                                                    col(Source.status).in_(("errore", "da_aggiornare")))):
+        state = "in errore" if source.status == "errore" else "da aggiornare"
+        items.append(TodoItem(kind="fonte", text=f"Fonte «{source.name or source.kind}» {state}", link="/annunci"))
+    return items
+
+
+def _occupations(jobs: list, sheet: Sheet) -> Occupations:
+    groups_with: dict[str, list[list[dict]]] = {}
+    groups_without: Counter[str] = Counter()
+    for job, match in jobs:
+        label = job.occupation_label or normalize_title((job.data or {}).get("title")) or "senza titolo"
+        reqs = [r for r in ((match.requirements if match and match.requirements else None) or job.requirements or [])
+                if isinstance(r, dict) and r.get("valore")]
+        mandatory = [r for r in reqs if r.get("obbligatorio", True)]
+        if job.no_requirements or not mandatory:
+            groups_without[label] += 1
+        else:
+            groups_with.setdefault(label, []).append(mandatory)
+    with_rows = []
+    for label, lists in sorted(groups_with.items(), key=lambda kv: (-len(kv[1]), kv[0]))[:TOP]:
+        counts: Counter[tuple[str, str]] = Counter()
+        sample: dict[tuple[str, str], dict] = {}
+        for reqs in lists:
+            for key in {(str(r["tipo"]), str(r["valore"]).lower()) for r in reqs}:
+                counts[key] += 1
+                sample.setdefault(key, next(r for r in reqs if (str(r["tipo"]), str(r["valore"]).lower()) == key))
+        shares = [RequirementShare(tipo=k[0], valore=str(sample[k]["valore"]), pct=round(n * 100 / len(lists)),
+                                   status=compare(sample[k], sheet)) for k, n in counts.most_common(TOP_REQS)]
+        with_rows.append(OccupationRow(label=label, count=len(lists), requirements=shares))
+    without = [OccupationRow(label=label, count=n) for label, n in groups_without.most_common(TOP)]
+    return Occupations(with_requirements=with_rows, without_requirements=without)
+
+
+def _system(session: Session, profile: Any, now: datetime) -> SystemStatus:
+    run = session.exec(select(SearchRun).where(SearchRun.profile_id == profile.id)
+                       .order_by(col(SearchRun.started_at).desc())).first()
+    every = timedelta(hours=get_settings(session).search_every_hours)
+    month = now.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
+    try:
+        tokens, cost = session.exec(select(func.coalesce(func.sum(AiCall.input_tokens + AiCall.output_tokens), 0),
+                                           func.coalesce(func.sum(AiCall.cost_eur), 0.0))
+                                    .where(AiCall.created_at >= month)).one()
+    except Exception:  # noqa: BLE001 - registro non disponibile: la sezione mostra «n.d.»
+        tokens, cost = None, None
+    return SystemStatus(last_search=run.finished_at or run.started_at if run else None,
+                        next_search=_aware(run.started_at) + every if run else None,
+                        tokens_month=int(tokens) if tokens is not None else None,
+                        cost_month_eur=round(float(cost), 2) if cost else None)
+
+
+def dashboard(session: Session, profile: Any, *, days: int | None, pertinent_only: bool,
+              now: datetime | None = None) -> DashboardOut:
+    now = now or datetime.now(UTC)
+    threshold = get_settings(session).score_threshold
+    jobs = _jobs(session, profile)
+    apps = list(session.exec(select(Application).where(Application.profile_id == profile.id)))
+    start = now - timedelta(days=days) if days else None
+    current = _totals(jobs, apps, threshold, start, now)
+    previous = _totals(jobs, apps, threshold, start - timedelta(days=days), start) if days and start else None
+    totals = Totals(**{k: Total(value=v, change=(v - previous[k]) if previous else None) for k, v in current.items()})
+    first = min((_aware(j.created_at) for j, _ in jobs), default=now)
+    span = days or max(1, min(365, (now.date() - first.date()).days + 1))
+    trend = []
+    for i in range(span - 1, -1, -1):
+        day = (now - timedelta(days=i)).date()
+        day_start = datetime(day.year, day.month, day.day, tzinfo=UTC)
+        t = _totals(jobs, apps, threshold, day_start, day_start + timedelta(days=1))
+        trend.append(TrendDay(day=day, jobs=t["jobs"], pertinent=t["pertinent"], applications=t["applications"]))
+    sent = [a for a in apps if _within(a.sent_at, start, now)]
+    results = [outcome(session, a, now) for a in sent]
+    funnel = Funnel(inviate=len(sent), risposte=sum(r.replied for r in results),
+                    colloqui=sum(r.interview for r in results), offerte=sum(a.status == "offerta" for a in sent))
+    applied = {a.job_id for a in apps}
+    top = sorted([(j, m) for j, m in jobs if _pertinent(m, threshold) and m and m.status == "nuovo"
+                  and j.id not in applied], key=lambda x: -x[1].score)[:TOP_JOBS]  # type: ignore[union-attr]
+    period_jobs = [(j, m) for j, m in jobs if _within(j.created_at, start, now)
+                   and (not pertinent_only or _pertinent(m, threshold))]
+    return DashboardOut(
+        days=days, totals=totals, todo=_todo(session, profile, apps, now), trend=trend, funnel=funnel,
+        top_jobs=[TopJob(job_id=j.id, title=(j.data or {}).get("title"), company=(j.data or {}).get("company"),
+                         score=m.score) for j, m in top],  # type: ignore[union-attr]
+        occupations=_occupations(period_jobs, Sheet.model_validate(profile.sheet or {})),
+        system=_system(session, profile, now))

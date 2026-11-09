@@ -1,0 +1,20 @@
+"""GET /dashboard: una sola chiamata per la pagina, risposta validata sullo schema (spec Dashboard §5)."""
+
+import uuid
+from typing import Annotated
+
+from fastapi import APIRouter, Query
+
+from searchjob.api.deps import CurrentUser, SessionDep
+from searchjob.dashboard.service import DashboardOut, dashboard
+from searchjob.profiles.models import get_owned_profile
+
+router = APIRouter(tags=["dashboard"])
+
+
+@router.get("/dashboard", response_model=DashboardOut)
+def read_dashboard(profile_id: uuid.UUID, session: SessionDep, user: CurrentUser,
+                   days: Annotated[int, Query(ge=0, le=3650, description="0 = tutto")] = 30,
+                   pertinent_only: bool = False) -> DashboardOut:
+    return dashboard(session, get_owned_profile(session, user, profile_id), days=days or None,
+                     pertinent_only=pertinent_only)
