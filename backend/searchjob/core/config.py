@@ -25,6 +25,7 @@ class Settings(BaseSettings):
 
     PROJECT_NAME: str = "SearchJob"
     START_WORKER: bool = True
+    SCHEDULE_SEARCH: bool = True  # ricerca giornaliera e scoperta fonti automatiche (spente negli E2E)
     DATABASE_URL: str = "sqlite:///../data/searchjob.db"
 
 

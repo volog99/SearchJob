@@ -1,0 +1,10 @@
+name: cacciatore
+description: Decide se una pagina trovata sul web è un elenco di annunci di lavoro leggibile come fonte
+requirements: {category: ragionamento, level: economico}
+output_schema:
+  type: object
+  required: [is_job_listing, reason]
+  properties:
+    is_job_listing: {type: boolean}
+    company: {type: [string, "null"]}
+    reason: {type: string, maxLength: 200}

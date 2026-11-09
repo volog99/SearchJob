@@ -39,7 +39,7 @@ def _aggregators() -> frozenset[str]:
     return frozenset(line.split()[0].lower() for line in lines if line.strip() and not line.startswith("#"))
 
 
-def _is_aggregator(url: str) -> bool:
+def is_aggregator(url: str) -> bool:
     host = (urlsplit(url).hostname or "").lower()
     return any(host == d or host.endswith("." + d) for d in _aggregators())
 
@@ -61,7 +61,7 @@ def _posting_link(url: str) -> str:
 
 def canonical_key(url: str | None) -> str | None:
     """Chiave del link: lo stesso annuncio sotto due link ha una sola chiave. None per gli aggregatori."""
-    if not url or _is_aggregator(url):
+    if not url or is_aggregator(url):
         return None
     link = _posting_link(url)
     if m := re.match(r"^([a-z0-9-]+)\.wd[0-9]+\.myworkdayjobs\.com/.*_([^_/]+)$", link):

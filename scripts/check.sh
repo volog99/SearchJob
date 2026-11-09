@@ -11,7 +11,7 @@ if [ -z "${SKIP_E2E:-}" ]; then
   health=http://localhost:8000/api/v1/utils/health-check/
   if ! curl -sf "$health" >/dev/null; then
     (cd backend && uv run alembic upgrade head >/dev/null 2>&1; uv run python searchjob/initial_data.py >/dev/null 2>&1)
-    (cd backend && exec uv run fastapi run searchjob/main.py --port 8000 >/tmp/searchjob-e2e-api.log 2>&1) &
+    (cd backend && SCHEDULE_SEARCH=false exec uv run fastapi run searchjob/main.py --port 8000 >/tmp/searchjob-e2e-api.log 2>&1) &
     api_pid=$!
     trap 'kill $api_pid 2>/dev/null || true' EXIT
     for _ in $(seq 1 30); do curl -sf "$health" >/dev/null && break; sleep 1; done

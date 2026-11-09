@@ -1,0 +1,14 @@
+conceptType,conceptUri,iscoGroup,preferredLabel,altLabels,hiddenLabels,status
+Occupation,http://data.europa.eu/esco/occupation/finto-1,4321,magazziniere,"addetto al magazzino
+magazziniera
+operatore di magazzino
+addetta al magazzino",,released
+Occupation,http://data.europa.eu/esco/occupation/finto-2,8344,carrellista,"conducente di carrelli elevatori
+mulettista
+operatore carrello elevatore
+carrellista
+addetto muletto
+conducente muletto
+guidatore di muletto
+mulettista esperto
+autista di carrelli",,released

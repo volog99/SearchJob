@@ -30,6 +30,16 @@ L'immagine include Tesseract (OCR in italiano) e Chromium (PDF dei CV). I dati r
 - Outlook/Hotmail: account Microsoft → Sicurezza → Password per le app.
 Usa "Invia prova" per controllare.
 
+## Sinonimi dei mestieri (ESCO, facoltativo)
+Con la classificazione europea ESCO in italiano la ricerca riconosce i sinonimi dei mestieri (es.
+"carrellista" ↔ "mulettista") e raggruppa le competenze per suggerire i corsi. Senza ESCO tutto funziona
+lo stesso.
+1. Su https://esco.ec.europa.eu/it/use-esco/download scegli l'ultima versione, formato **CSV**, lingua
+   **italiano**, e scarica lo zip.
+2. `python3 scripts/esco_download.py <percorso dello zip>`: copia `occupations_it.csv` e `skills_it.csv`
+   in `data/esco/`.
+3. Riavvia SearchJob.
+
 ## Altri utenti (famiglia)
 
 Come amministratore: menu **Utenti** → aggiungi utente. Ogni utente vede solo i propri profili.

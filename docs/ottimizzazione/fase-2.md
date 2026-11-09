@@ -60,3 +60,34 @@ di ritmo per il controllo dei link.
    - esclusioni locali prima dell'AI;
    - controllo dei link solo per gli avvisi email;
    - analisi approfondita una sola volta per annuncio.
+
+## Milestone C — Scoperta fonti (Task 10–12)
+
+| Task | Indicatori | Tentativi ripetuti / sprechi |
+|---|---|---|
+| 10 Ricerca web | circa 5 chiamate | Nessuno; chiave Tavily aggiunta all'API delle chiavi esistente invece di una nuova |
+| 11 ESCO | circa 8 chiamate | Lint `ARG001` sulle fixture usate solo per l'effetto (risolto con `usefixtures`) |
+| 12 Scoperta fonti | circa 10 chiamate | Test lento (4 s): `limiter` importato per nome ignorava il monkeypatch, quindi attese reali |
+| Chiusura milestone | circa 6 chiamate | Test di sicurezza verde già prima della correzione (client finto con 404): rafforzato e verificato con una mutazione |
+
+**Revisione leggera:**
+- Da correggere:
+  - la scoperta poteva leggere indirizzi locali o privati presi dai risultati web;
+  - il worker avrebbe lanciato la scoperta, con ricerche web reali, per ogni profilo appena creato,
+    compresi quelli vuoti e quelli degli E2E.
+- Correzioni:
+  - blocco degli indirizzi privati;
+  - scoperta solo per i profili con ruoli;
+  - primo giro della pianificazione dopo un minuto;
+  - `SCHEDULE_SEARCH=false` negli E2E.
+
+### Ottimizzazioni applicate
+1. Regola sui test:
+   - un monkeypatch su una variabile di modulo funziona solo se chi la usa la legge come
+     `modulo.variabile`; quindi niente `from x import limiter`;
+   - un test di sicurezza va verificato con una mutazione, perché può essere verde per il motivo sbagliato.
+2. Fixture autouse `_no_real_web` in `conftest.py`: nessun test fa ricerche web reali.
+3. Token AI della scoperta:
+   - il Cacciatore è chiamato solo per le pagine senza ATS né JSON-LD, al massimo 10 volte per scoperta;
+   - riceve al massimo 6.000 caratteri di testo ripulito;
+   - livello `economico`.

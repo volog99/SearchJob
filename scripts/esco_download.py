@@ -1,0 +1,49 @@
+#!/usr/bin/env python3
+"""Installa i file ESCO in italiano in data/esco/ (facoltativo: sinonimi dei mestieri e competenze).
+
+Il portale ESCO genera il pacchetto su richiesta, quindi lo scaricamento è un passo manuale:
+  1. https://esco.ec.europa.eu/it/use-esco/download → versione più recente, formato CSV, lingua italiano;
+  2. python3 scripts/esco_download.py <file.zip scaricato | URL diretto dello zip>
+
+Dallo zip vengono copiati solo occupations_it.csv e skills_it.csv. Solo libreria standard.
+"""
+
+import shutil
+import sys
+import tempfile
+import urllib.request
+import zipfile
+from pathlib import Path
+
+WANTED = ("occupations_it.csv", "skills_it.csv")
+DEST = Path(__file__).resolve().parents[1] / "data" / "esco"
+
+
+def install(source: str, dest: Path = DEST) -> list[Path]:
+    with tempfile.TemporaryDirectory() as tmp:
+        archive = Path(source)
+        if source.startswith(("http://", "https://")):
+            archive = Path(tmp) / "esco.zip"
+            with urllib.request.urlopen(source, timeout=120) as r, archive.open("wb") as f:  # noqa: S310
+                shutil.copyfileobj(r, f)
+        dest.mkdir(parents=True, exist_ok=True)
+        written: list[Path] = []
+        with zipfile.ZipFile(archive) as z:
+            for member in z.namelist():
+                name = Path(member).name
+                if name in WANTED:
+                    target = dest / name
+                    with z.open(member) as src, target.open("wb") as out:
+                        shutil.copyfileobj(src, out)
+                    written.append(target)
+    missing = set(WANTED) - {p.name for p in written}
+    if missing:
+        raise SystemExit(f"Nello zip mancano: {', '.join(sorted(missing))}. Scegli CSV e lingua italiano.")
+    return written
+
+
+if __name__ == "__main__":
+    if len(sys.argv) != 2:
+        raise SystemExit(__doc__)
+    for path in install(sys.argv[1]):
+        print(f"installato {path}")

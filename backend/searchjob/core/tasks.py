@@ -127,7 +127,7 @@ def run_periodic() -> None:
 
 def start_worker(interval: float = 1.0) -> threading.Thread:
     def loop() -> None:
-        last_periodic = 0.0
+        last_periodic = time.monotonic()  # primo giro dopo un minuto, non all'avvio
         while True:
             try:
                 if time.monotonic() - last_periodic >= PERIODIC_EVERY:
