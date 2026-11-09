@@ -28,6 +28,7 @@ _PATTERNS: list[tuple[str, re.Pattern[str]]] = [(kind, re.compile(rx, re.I)) for
     ("linkedin", r"linkedin"),
     ("email", r"e-?mail"),
     ("telefono", r"telefon|cellular|phone|mobile|\btel\b"),
+    ("nome_completo", r"nome e cognome|cognome e nome|nome completo|full.?name|your name"),
     ("cognome", r"cognome|last.?name|surname|family.?name"),
     ("nome", r"^\s*(il tuo )?nome\b(?!.*(azienda|societ|referente))|first.?name|given.?name"),
     ("citta", r"citt|comune|city|location|residen"),
@@ -81,10 +82,15 @@ def _pick(options: list[str], value: str) -> str | None:
     """Valore di un menu o di una scelta: l'opzione che corrisponde alla risposta, altrimenti None."""
     if not options:
         return value
-    wanted = _fold(value)
+    wanted, options = _fold(value), [o for o in options if _fold(o)]  # l'opzione vuota non è una risposta
     exact = [o for o in options if _fold(o) == wanted]
-    partial = [o for o in options if wanted and (wanted in _fold(o) or _fold(o) in wanted)]
-    return (exact or partial or [None])[0]
+    if exact or not wanted:
+        return exact[0] if exact else None
+
+    def words(small: str, big: str) -> bool:  # parole intere: «no» non è dentro «non»
+        return re.search(rf"(?<!\w){re.escape(small)}(?!\w)", big) is not None
+    partial = [o for o in options if words(wanted, _fold(o)) or words(_fold(o), wanted)]
+    return partial[0] if len(partial) == 1 else None  # più candidate: non si indovina
 
 
 def _profile_values(profile: Any) -> dict[str, str | None]:
@@ -92,7 +98,8 @@ def _profile_values(profile: Any) -> dict[str, str | None]:
     first, last = split_name(sheet.basics.name or profile.name)
     contacts = effective_contacts(profile)
     url = sheet.basics.url or ""
-    return {"nome": first, "cognome": last, "email": contacts.email, "telefono": contacts.phone,
+    full = " ".join(x for x in (first, last) if x) or None
+    return {"nome": first, "cognome": last, "nome_completo": full, "email": contacts.email, "telefono": contacts.phone,
             "citta": sheet.basics.location.city, "linkedin": url if "linkedin" in url.lower() else None}
 
 

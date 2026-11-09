@@ -17,6 +17,7 @@ def _f(label: str, kind: str = "text", required: bool = False, options: list[str
 
 @pytest.mark.parametrize(("label", "kind", "expected"), [
     ("Nome", "text", "nome"), ("First name", "text", "nome"), ("Cognome", "text", "cognome"),
+    ("Nome e cognome", "text", "nome_completo"), ("Full name", "text", "nome_completo"),
     ("Last name", "text", "cognome"), ("Indirizzo email", "email", "email"), ("E-mail", "text", "email"),
     ("Numero di cellulare", "tel", "telefono"), ("Phone", "text", "telefono"),
     ("Città di residenza", "text", "citta"), ("Comune", "text", "citta"),
@@ -100,3 +101,12 @@ def test_empty_profile_plan_no_crash(db: Session) -> None:
                                  _f("Telefono", "tel", False, ref="n3")])
     assert plan.values == {} and plan.human == ["Nome", "Email"]
     assert uuid.UUID(str(empty.id))
+
+
+def test_full_name_and_strict_option_pick(db: Session, profile: Profile) -> None:
+    from searchjob.applications.forms.fields import _pick
+    plan = plan_fill(db, profile, [_f("Nome e cognome", required=True, ref="e1")])
+    assert plan.values == {"e1": "Lucia Verdi"}
+    assert _pick(["Sì", "No"], "Immediata, non ho preavviso") is None  # «no» dentro «non» non conta
+    assert _pick(["", "Milano", "Roma"], "Torino") is None  # l'opzione vuota non è una risposta
+    assert _pick(["Sì, subito", "No"], "Sì") == "Sì, subito"  # parola intera all'inizio dell'opzione
