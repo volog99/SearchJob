@@ -19,8 +19,8 @@ from searchjob.core import tasks
 from searchjob.core.config import settings
 from searchjob.core.db import engine
 from searchjob.core.vault import VaultLocked, vault
-from searchjob.jobs.models import Job
 from searchjob.jobs.legal import current_salary_request
+from searchjob.jobs.models import Job
 from searchjob.jobs.scam import official_domain_violation
 from searchjob.mail import imap
 from searchjob.mail.models import MailSeen

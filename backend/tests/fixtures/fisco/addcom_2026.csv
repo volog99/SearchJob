@@ -1,0 +1,6 @@
+CODICE_CATASTALE;COMUNE;PR;NUMERO_DELIBERA;DATA_DELIBERA;DATA_PUBBLICAZIONE;NOTE;MULTIALIQ;ALIQUOTA;FASCIA;ALIQUOTA_2;FASCIA_2;ALIQUOTA_3;FASCIA_3;ALIQUOTA_4;FASCIA_4;FLAG_NUOVA;IMPORTO_ESENTE
+F205;MILANO;MI;;;;;NO;0*;;;;;;;;;0
+A794;BERGAMO;BG;;;;;NO;,8;;;;;;;;;0
+L400;TREVIGLIO;BG;1;;;;SI;0;Esenzione per redditi imponibili fino a euro 15.000,00;,8;Aliquota unica;;;;;2;15000
+A034;ACQUAFREDDA;BS;1;;;;SI;0,38;Applicabile a scaglione di reddito fino a euro 15.000,00   ;,4;Applicabile a scaglione di reddito da euro 15.000,01 fino ad euro 28.000,00    ;,45;Applicabile a scaglione di reddito da euro 28.000,01 fino a euro 50.000,00;,47;Applicabile a scaglione di reddito oltre euro 50.000,00;;0
+Z999;ESENTINO;BG;1;;;;SI;0;Esenzione per redditi imponibili fino a euro 30.000,00;,8;Aliquota unica;;;;;2;30000

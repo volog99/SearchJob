@@ -11,6 +11,7 @@ from searchjob.jobs.ats import ats_score
 from searchjob.jobs.legal import legal
 from searchjob.jobs.models import Job, JobMatch, JobPosting
 from searchjob.jobs.requirements_check import check_requirement
+from searchjob.jobs.salary import net_monthly
 from searchjob.jobs.rules import hard_exclusions, soft_adjustment
 from searchjob.jobs.scam import scam_signals  # noqa: F401  (alias storico)
 from searchjob.jobs.staleness import staleness
@@ -39,6 +40,12 @@ def score_job(profile: Any, job_id: uuid.UUID, posting: JobPosting, *, ai_fit: i
     cfg = cfg or AppSettings()
     labels = staleness(posting.posted_at, posting.posted_dates, now or datetime.now(UTC), cfg)
     final -= sum(int(lbl["malus"]) for lbl in labels)
+    ral = posting.salary_max or posting.salary_min
+    if ral and (posting.salary_unit == "ral" or ral >= 10_000):
+        net = net_monthly(ral, comune=posting.comune or posting.location)
+        if net:
+            labels.append({"kind": "netto", "malus": 0, "notes": net.notes,
+                           "text": f"≈ {net.value:,.0f} € netti al mese (stima)".replace(",", ".")})
     if not (posting.salary_min or posting.salary_max or getattr(posting, "salary_text", None)):
         labels.append({"kind": "retribuzione", "text": legal()["dlgs_96_2026"]["etichetta_retribuzione"], "malus": 0})
     checked = [{**r, "stato": check_requirement(r, sheet)} for r in requirements or [] if isinstance(r, dict)]
