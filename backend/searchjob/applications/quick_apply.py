@@ -90,6 +90,7 @@ def _maybe_sent(session: Session, app: Application) -> bool:
 def quick_apply(session: Session, profile: Any, job_id: uuid.UUID, *, user_email: str = "utente",
                 accept_risk: bool = False, identity_document_ids: list[uuid.UUID] | None = None,
                 confirmed: bool = False, resend: bool = False) -> Application:
+    previous: str | None = None
     existing = session.exec(select(Application).where(Application.profile_id == profile.id,
                                                       Application.job_id == job_id)).first()
     job = session.get(Job, job_id)
@@ -106,6 +107,7 @@ def quick_apply(session: Session, profile: Any, job_id: uuid.UUID, *, user_email
             if existing.reason != MAYBE_SENT:
                 return _stop(session, existing, MAYBE_SENT)
             return existing
+        previous = existing.status
         if not _claim(session, existing):
             return existing
         app = existing
@@ -119,7 +121,9 @@ def quick_apply(session: Session, profile: Any, job_id: uuid.UUID, *, user_email
             return session.exec(select(Application).where(Application.profile_id == profile.id,
                                                           Application.job_id == job_id)).one()
     try:
-        return _run(session, profile, app, job, user_email, accept_risk, identity_document_ids, confirmed)
+        # l'approvazione vale solo per un modulo «pronto» già rivisto: accettare un rischio non salta la revisione
+        approved = confirmed and previous == "pronta"
+        return _run(session, profile, app, job, user_email, accept_risk, identity_document_ids, approved)
     except Exception as exc:  # qualsiasi errore imprevisto lascia la candidatura gestibile, mai bloccata
         session.rollback()
         return _stop(session, app, f"Errore imprevisto: {exc}")

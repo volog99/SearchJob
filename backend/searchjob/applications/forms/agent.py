@@ -45,23 +45,36 @@ def _stop_reason(plan: FillPlan, snap: Snapshot, files: dict[str, str]) -> str |
     return None
 
 
-def _fill(page: Any, snap: Snapshot, plan: FillPlan, files: dict[str, str], filled: dict[str, str]) -> None:
+def _fill(page: Any, snap: Snapshot, plan: FillPlan, files: dict[str, str], filled: dict[str, str], *,
+          until: float = float("inf")) -> bool:
+    """Compila i campi; restituisce False se il tempo del modulo finisce a metà (ogni azione aspetta al massimo
+    il tempo rimasto, mai 30 secondi per campo oltre il limite)."""
     by_ref: dict[str, FormField] = {f.ref: f for f in snap.fields}
+
+    def left() -> float | None:
+        remaining = until - time.monotonic()
+        return None if remaining <= 0 else min(30_000.0, remaining * 1000)
+
     for ref, value in plan.values.items():
-        f = by_ref[ref]
+        if (ms := left()) is None:
+            return False
+        f, el = by_ref[ref], page.get_by_ref(ref)
         if f.kind == "radio":
-            page.get_by_ref(snap.option_refs[ref][value]).check()
+            page.get_by_ref(snap.option_refs[ref][value]).check(timeout=ms)
         elif f.kind == "checkbox":
-            page.get_by_ref(ref).check() if value == "true" else page.get_by_ref(ref).uncheck()
+            el.check(timeout=ms) if value == "true" else el.uncheck(timeout=ms)
         elif f.kind == "select":
-            page.get_by_ref(ref).select_option(label=value)
+            el.select_option(label=value, timeout=ms)
         else:
-            page.get_by_ref(ref).fill(value)
+            el.fill(value, timeout=ms)
         filled[f.label] = value
     for ref, kind in plan.files.items():
         if kind in files:
-            page.get_by_ref(ref).set_input_files(files[kind])
+            if (ms := left()) is None:
+                return False
+            page.get_by_ref(ref).set_input_files(files[kind], timeout=ms)
             filled[by_ref[ref].label] = kind
+    return True
 
 
 def fill_form(page: Any, plan_builder: Callable[[list[FormField]], FillPlan], *, files: dict[str, str],
@@ -83,7 +96,8 @@ def fill_form(page: Any, plan_builder: Callable[[list[FormField]], FillPlan], *,
         plan = plan_builder(snap.fields)
         if reason := _stop_reason(plan, snap, files):
             return stop(reason)
-        _fill(page, snap, plan, files, filled)
+        if not _fill(page, snap, plan, files, filled, until=start + deadline_s):
+            return stop("Il modulo richiede troppo tempo: completalo tu")
         shots.append(page.screenshot(full_page=True))
         next_ref = next((ref for name, ref in snap.buttons.items() if NEXT.search(name)), None)
         submit_ref = snap.submit_ref()

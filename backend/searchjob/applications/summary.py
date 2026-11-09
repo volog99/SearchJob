@@ -83,7 +83,7 @@ def poll_weekly() -> None:
     """Il lunedì dalle 8: il controllo dei 6 giorni evita doppi invii."""
     global _last_check
     now = datetime.now(UTC)
-    if now.weekday() != 0 or now.hour < 7 or time.monotonic() - _last_check < 3600:
+    if now.weekday() != 0 or now.hour < 8 or time.monotonic() - _last_check < 3600:
         return
     _last_check = time.monotonic()
     with Session(engine) as session:

@@ -36,6 +36,8 @@ _PATTERNS: list[tuple[str, re.Pattern[str]]] = [(kind, re.compile(rx, re.I)) for
     ("ral", r"\bral\b|retribuzion|stipendi|salary|compensation"),
     ("patente", r"patente|driving licen|driver.s licen"),
 ]]
+_CONSENT_YES = re.compile(r"^(si|yes)\b|accett|acconsent|consento|i agree|\bagree\b")
+_CONSENT_NO = re.compile(r"\bnon\b|\bno\b|\bnot\b|nego|rifiut|disagree")
 _OPEN = re.compile(r"perch[eé]|why|descriv|describe|raccont|tell us|motivazion|presentati|cosa ti", re.I)
 _ANSWERED = ("disponibilita", "ral", "patente", "aperta")
 
@@ -114,7 +116,13 @@ def plan_fill(session: Session, profile: Any, fields: list[FormField]) -> FillPl
             plan.files[f.ref] = kind
             continue
         if kind == "privacy_consenso":
-            if f.required:
+            if f.required and f.kind in ("radio", "select"):  # consenso a scelta: l'opzione «sì», mai indovinata
+                yes = [o for o in f.options if _CONSENT_YES.search(_fold(o)) and not _CONSENT_NO.search(_fold(o))]
+                if len(yes) == 1:
+                    plan.values[f.ref] = yes[0]
+                else:
+                    plan.human.append(f.label)
+            elif f.required:
                 plan.values[f.ref] = "true"
             continue
         value: str | None = known.get(kind)

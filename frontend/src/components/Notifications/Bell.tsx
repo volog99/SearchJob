@@ -64,6 +64,11 @@ export default function Bell() {
           >
             <Link
               to={(n.link ?? "/").split("?")[0]}
+              search={
+                Object.fromEntries(
+                  new URLSearchParams((n.link ?? "").split("?")[1] ?? ""),
+                ) as never
+              }
               className="flex flex-col items-start"
             >
               <span className="font-medium">{n.title}</span>

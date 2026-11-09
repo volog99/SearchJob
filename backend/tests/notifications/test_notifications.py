@@ -138,3 +138,9 @@ def test_summary_interview_time_in_italian_time(db: Session, profile: Profile) -
     _sent_app(db, profile, status="colloquio", interview_at=when)
     s = weekly_summary(db, profile, datetime.now(UTC) - timedelta(days=7))
     assert any("alle 10:30" in p for p in s["prossimi_passi"]), s["prossimi_passi"]
+
+
+def test_dedup_keeps_different_messages(db: Session, profile: Profile) -> None:
+    a = notify(db, profile.id, "risposta", "Risposta da abbinare: Colloquio Acme", link="/candidature")
+    b = notify(db, profile.id, "risposta", "Risposta da abbinare: Esito Beta", link="/candidature")
+    assert a.id != b.id and len(_notes(db, profile, "risposta")) == 2

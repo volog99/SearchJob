@@ -50,6 +50,7 @@ _MONTHS = {m: i + 1 for i, m in enumerate(["gennaio", "febbraio", "marzo", "apri
 _STATUS: dict[str, str] = {"colloquio": "colloquio", "rifiuto": "rifiutata", "altro": "risposta"}
 _RANK = {"inviata": 0, "risposta": 1, "colloquio": 2, "offerta": 3}
 _last_poll = 0.0
+_last_read: dict[uuid.UUID, date] = {}  # ultimo giorno letto per profilo (in memoria: al riavvio si rilegge, MailSeen evita doppioni)
 
 
 def _fold(text: str) -> str:
@@ -172,8 +173,18 @@ def _digest(msg: imap.AlertMessage) -> str:
     return hashlib.sha256(key.encode()).hexdigest()
 
 
-def _apply(session: Session, app: Application, category: Category, when: datetime | None, excerpt: str) -> None:
+def _reply_like(msg: imap.AlertMessage, job: Job | None) -> bool:
+    """Una vera risposta: «Re:» nell'oggetto o il titolo dell'annuncio citato (non una promozione dell'azienda)."""
+    title = _fold((job.data if job else {}).get("title") or "")
+    text = _fold(f"{msg.subject} {message_text(msg)}")
+    return bool(re.match(r"\s*(re|r|fwd?|i)\s*:", msg.subject or "", re.I)) or (len(title) > 3 and title in text)
+
+
+def _apply(session: Session, app: Application, category: Category, when: datetime | None, excerpt: str,
+           reply_like: bool = True) -> None:
     session.add(ApplicationEvent(application_id=app.id, kind=f"risposta_{category}", detail=excerpt[:EXCERPT]))
+    if category == "altro" and not reply_like:
+        return  # email generica dell'azienda (es. promozione): solo nello storico, lo stato non cambia
     job = session.get(Job, app.job_id)
     company = (job.data if job else {}).get("company") or "un'azienda"
     if category != "conferma":
@@ -207,8 +218,12 @@ def process_replies(session: Session, profile: Any) -> int:
         password = vault.get_secret(f"smtp:{account.address}") or ""
     except VaultLocked:
         return 0
-    updated = 0
-    for msg in fetch_inbox(account, password, date.today() - timedelta(days=14)):
+    updated, today = 0, date.today()
+    last = _last_read.get(profile.id)  # solo la posta nuova (con un giorno di margine), non 14 giorni ogni ora
+    since = max(today - timedelta(days=14), last - timedelta(days=1)) if last else today - timedelta(days=14)
+    messages = fetch_inbox(account, password, since)
+    _last_read[profile.id] = today
+    for msg in messages:
         digest = _digest(msg)
         if session.get(MailSeen, (profile.id, digest)):
             continue
@@ -216,7 +231,8 @@ def process_replies(session: Session, profile: Any) -> int:
         app = None if _bulk(msg) else match_application(session, profile, msg)
         if app is not None:
             category, when = classify_reply(session, profile.id, msg)
-            _apply(session, app, category, when, f"{msg.subject}: {message_text(msg)}")
+            _apply(session, app, category, when, f"{msg.subject}: {message_text(msg)}",
+                   _reply_like(msg, session.get(Job, app.job_id)))
             updated += 1
         session.commit()
     return updated

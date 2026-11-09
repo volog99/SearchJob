@@ -10,7 +10,10 @@ if ! curl -sf "$health" >/dev/null; then
   (cd backend && uv run alembic upgrade head >/dev/null 2>&1; uv run python searchjob/initial_data.py >/dev/null 2>&1)
   (cd backend && SCHEDULE_SEARCH=false exec uv run fastapi run searchjob/main.py --port 8000 >/tmp/searchjob-e2e-api.log 2>&1) &
   api_pid=$!
-  trap 'kill $api_pid 2>/dev/null || true' EXIT
+  # alla fine si ferma il backend e si aspetta che sia davvero spento: un'esecuzione subito dopo non deve
+  # trovare un server che sta morendo (il login di setup fallirebbe a metà)
+  trap 'kill $api_pid 2>/dev/null || true; pkill -f "fastapi run searchjob/main.py --port 8000" 2>/dev/null || true
+        for _ in $(seq 1 40); do curl -sf "$health" >/dev/null || break; sleep 0.25; done' EXIT
   for _ in $(seq 1 30); do curl -sf "$health" >/dev/null && break; sleep 1; done
 fi
 cd frontend && PW_CHROMIUM="${PW_CHROMIUM:-/opt/pw-browsers/chromium}" bunx playwright test --trace off --reporter=line "$@"

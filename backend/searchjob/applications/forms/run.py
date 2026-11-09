@@ -1,6 +1,7 @@
 """Candidatura via form come task in background: prepara CV e lettera, compila con Playwright, salva gli
 screenshot cifrati. I portali (LinkedIn, Indeed, InfoJobs) restano sempre a invio manuale in questa fase."""
 
+import json
 import shutil
 import tempfile
 import uuid
@@ -52,7 +53,7 @@ def _set(session: Session, app: Application, status: str, reason: str | None) ->
         app.sent_at = app.updated_at
     _event(session, app, status, reason)
     if status in ("serve_intervento", "pronta"):
-        notify(session, app.profile_id, status if status == "serve_intervento" else "risposta",
+        notify(session, app.profile_id, status,
                "Una candidatura ha bisogno di te" if status == "serve_intervento" else "Modulo pronto da confermare",
                reason, link=f"/candidature?app={app.id}")
     session.add(app)
@@ -102,6 +103,27 @@ def guard_requests(page: Any, start_url: str) -> None:
     page.route("**/*", handle)
 
 
+def _keep_approved(session: Session, app: Application, files: dict[str, str]) -> None:
+    """In approvazione si conservano (cifrati) CV e lettera mostrati: alla conferma si invia proprio quelli."""
+    stored = {key: [save_file(f"forms/{app.id}/{key}-{Path(path).name}", Path(path).read_bytes(), encrypted=True),
+                    Path(path).name] for key, path in files.items()}
+    _event(session, app, "file_approvati", json.dumps(stored, ensure_ascii=False))
+
+
+def _approved_files(session: Session, app: Application) -> dict[str, str] | None:
+    event = session.exec(select(ApplicationEvent).where(ApplicationEvent.application_id == app.id,
+                                                        ApplicationEvent.kind == "file_approvati")
+                         .order_by(col(ApplicationEvent.created_at).desc())).first()
+    if event is None or not event.detail:
+        return None
+    folder = Path(tempfile.mkdtemp(prefix="searchjob-form-"))
+    out = {}
+    for key, (stored, name) in json.loads(event.detail).items():
+        (folder / name).write_bytes(read_file(stored))
+        out[key] = str(folder / name)
+    return out
+
+
 def prepare_files(session: Session, profile: Any, job: Job) -> dict[str, str]:
     """CV adattato e lettera in PDF in una cartella temporanea (le verifiche di fedeltà restano attive)."""
     posting = JobPosting.model_validate(job.data)
@@ -147,7 +169,7 @@ def run_form(session: Session, app: Application, submit: bool) -> Application:
         return _set(session, app, "serve_intervento", "SearchJob si è interrotto durante l'invio: verifica sul "
                                                       "sito se la candidatura è arrivata prima di riprovare")
     try:
-        files = prepare_files(session, profile, job)
+        files = _approved_files(session, app) or prepare_files(session, profile, job)
     except VaultLocked:
         return _set(session, app, "serve_intervento", "Sblocca la cassaforte per preparare CV e lettera")
     except FidelityError:
@@ -174,11 +196,14 @@ def run_form(session: Session, app: Application, submit: bool) -> Application:
                                    before_submit=mark_submit)
             finally:
                 browser.close()  # sempre chiuso, anche dopo un errore
+        if result.status == "pronta":
+            _keep_approved(session, app, files)
     finally:
         for folder in {Path(f).parent for f in files.values()}:  # CV e lettera in chiaro: mai lasciati sul disco
             shutil.rmtree(folder, ignore_errors=True)
+    attempt = uuid.uuid4().hex[:8]  # un tentativo nuovo non sovrascrive le immagini dei precedenti
     for i, shot in enumerate(result.screenshots):
-        path = save_file(f"screenshots/{app.id}/{i:02d}.png", shot, encrypted=True)
+        path = save_file(f"screenshots/{app.id}/{attempt}-{i:02d}.png", shot, encrypted=True)
         _event(session, app, "screenshot", None, path)
     if result.status == "inviata":
         app.attachments = sorted(v for v in result.filled.values() if v in ("cv", "lettera"))

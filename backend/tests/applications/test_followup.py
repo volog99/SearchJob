@@ -10,7 +10,7 @@ from searchjob.ai import runner
 from searchjob.ai.models import ProviderConnection
 from searchjob.applications import followup
 from searchjob.applications import mailer as mailer_mod
-from searchjob.applications.models import Application, MailAccount
+from searchjob.applications.models import Application, ApplicationEvent, MailAccount
 from searchjob.core.config import settings
 from searchjob.core.vault import vault
 from searchjob.jobs.models import Job
@@ -132,3 +132,18 @@ def test_no_followup_after_reply_even_from_open_page(env: dict[str, Any]) -> Non
     assert r.status_code == 409 and env["mail"].sent == []
     db.refresh(a)
     assert a.followup_sent_at is None
+
+
+def test_unfaithful_draft_retried_at_most_three_times(env: dict[str, Any], monkeypatch: pytest.MonkeyPatch) -> None:
+    db = env["db"]
+    a = env["app"](12)
+    bad = {"paragraphs": ["Ho 15 anni di esperienza e la patente C."]}  # fatti inventati: bozza scartata
+    monkeypatch.setattr(runner, "provider_factory", lambda conn: FakeProvider([json.dumps(bad)] * 50))
+    for _ in range(5):
+        followup.prepare_due_drafts(db)
+    # nel DB dei test ci sono altre candidature: si contano solo i tentativi di questa
+    failed = db.exec(select(ApplicationEvent).where(ApplicationEvent.application_id == a.id,
+                                                    ApplicationEvent.kind == "sollecito_non_riuscito")).all()
+    assert len(failed) == 3  # poi si smette di spendere token
+    db.refresh(a)
+    assert a.followup_draft is None

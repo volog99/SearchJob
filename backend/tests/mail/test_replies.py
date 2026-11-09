@@ -1,6 +1,6 @@
 import json
 import uuid
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 from typing import Any
 from zoneinfo import ZoneInfo
@@ -194,3 +194,31 @@ def test_manual_status_endpoint_and_ownership(client: Any, superuser_token_heade
     assert r.status_code == 200 and r.json()["status"] == "offerta"
     db.expire_all()
     assert db.get(Application, app.id).status_manual is True  # type: ignore[union-attr]
+
+
+def test_promo_from_company_does_not_change_status(env: dict[str, Any], monkeypatch: pytest.MonkeyPatch) -> None:
+    db, profile, app_for = env["db"], env["profile"], env["app_for"]
+    _account(db, profile)
+    acme = app_for("Acme Finta Srl", "hr@acmefinta.it", None)
+    monkeypatch.setattr(runner, "provider_factory",
+                        lambda conn: FakeProvider([json.dumps({"category": "altro", "interview_at": None})] * 2))
+    monkeypatch.setattr(replies, "fetch_inbox", lambda account, password, since: [
+        _msg("Saldi di stagione", "Solo per te il 30% di sconto su tutto il catalogo.", mid="p1")])
+    replies.process_replies(db, profile)
+    db.expire_all()
+    assert db.get(Application, acme.id).status == "inviata"  # type: ignore[union-attr]  # il sollecito resta possibile
+    monkeypatch.setattr(replies, "fetch_inbox", lambda account, password, since: [
+        _msg("Re: Candidatura Magazziniere", "Buongiorno, la ricontatteremo a breve.", mid="p2")])
+    replies.process_replies(db, profile)
+    db.expire_all()
+    assert db.get(Application, acme.id).status == "risposta"  # type: ignore[union-attr]
+
+
+def test_inbox_read_only_since_last_time(env: dict[str, Any], monkeypatch: pytest.MonkeyPatch) -> None:
+    db, profile = env["db"], env["profile"]
+    _account(db, profile)
+    seen: list[date] = []
+    monkeypatch.setattr(replies, "fetch_inbox", lambda account, password, since: seen.append(since) or [])
+    replies.process_replies(db, profile)
+    replies.process_replies(db, profile)
+    assert seen[0] <= date.today() - timedelta(days=14) and seen[1] >= date.today() - timedelta(days=1)

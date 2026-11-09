@@ -25,8 +25,8 @@ class Settings(BaseSettings):
 
     PROJECT_NAME: str = "SearchJob"
     START_WORKER: bool = True
-    SCHEDULE_SEARCH: bool = True
-    ALLOW_PRIVATE_URLS: bool = False  # solo per prove locali: consente pagine su localhost/rete di casa  # ricerca giornaliera e scoperta fonti automatiche (spente negli E2E)
+    SCHEDULE_SEARCH: bool = True  # ricerca giornaliera e scoperta fonti automatiche (spente negli E2E)
+    ALLOW_PRIVATE_URLS: bool = False  # solo per prove locali: consente pagine su localhost/rete di casa
     DATABASE_URL: str = "sqlite:///../data/searchjob.db"
 
 

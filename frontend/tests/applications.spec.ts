@@ -242,3 +242,11 @@ test("possibile doppio invio: solo con conferma esplicita", async ({
     .poll(() => calls.find((c) => c.url.endsWith("/a5/confirm"))?.body)
     .toEqual({ resend: true })
 })
+
+test("notifica apre la candidatura giusta", async ({ page }) => {
+  await mockApplications(page, [
+    { ...BASE, id: "a7", status: "inviata", followup_draft: "Bozza." },
+  ])
+  await page.goto("/candidature?app=a7")
+  await expect(page.getByLabel("Testo del sollecito")).toBeVisible()
+})

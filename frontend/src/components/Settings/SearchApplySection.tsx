@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
-import { useEffect, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 
 import { type AppSettingsIn, AppSettingsService } from "@/client"
 import { Button } from "@/components/ui/button"
@@ -39,9 +39,11 @@ export default function SearchApplySection() {
   const [form, setForm] = useState<Record<string, string>>({})
   const [portals, setPortals] = useState<Record<string, boolean>>({})
   const [flags, setFlags] = useState({ notify: true, email: false })
+  const loaded = useRef(false)
   useEffect(() => {
     const d = current.data
-    if (!d) return
+    if (!d || loaded.current) return // una sola volta: un nuovo caricamento non cancella le modifiche
+    loaded.current = true
     setForm(
       Object.fromEntries(
         NUMBERS.map(([k]) => [k, d[k] == null ? "" : String(d[k])]),
@@ -69,6 +71,8 @@ export default function SearchApplySection() {
       queryClient.invalidateQueries({ queryKey: ["app-settings"] }),
   })
   const admin = Boolean(user?.is_superuser)
+  if (!current.data)
+    return <p className="text-sm text-muted-foreground">Caricamento…</p>
   return (
     <Card>
       <CardHeader>

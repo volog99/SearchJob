@@ -279,3 +279,18 @@ def test_requirements_sanitized(db: Session, profile: Profile, monkeypatch: pyte
     monkeypatch.setattr(runner, "provider_factory", lambda conn: fake)
     score_batch(db, profile, [job])
     assert "​" not in json.dumps(fake.calls, ensure_ascii=False)
+
+
+def test_redirect_to_forbidden_portal_blocked() -> None:
+    client = _client({"https://esempio.it/lavora": httpx.Response(302, headers={"location": "https://www.linkedin.com/jobs/1"}),
+                      "https://www.linkedin.com/jobs/1": httpx.Response(200, text="portale")})
+    with pytest.raises(PermissionError):
+        webpolicy.safe_get(client, "https://esempio.it/lavora")
+
+
+def test_short_role_names_match_exact_words() -> None:
+    from searchjob.jobs.sources.base import matches_roles
+    assert matches_roles("OSS - Operatore socio sanitario turno notte", ["OSS"])
+    assert matches_roles("Cercasi ASA per RSA", ["ASA"])
+    assert not matches_roles("Magazziniere", ["OSS"])
+    assert not matches_roles("Rossi srl cerca contabile", ["OSS"])  # parola intera, non pezzo di parola

@@ -110,3 +110,12 @@ def test_full_name_and_strict_option_pick(db: Session, profile: Profile) -> None
     assert _pick(["Sì", "No"], "Immediata, non ho preavviso") is None  # «no» dentro «non» non conta
     assert _pick(["", "Milano", "Roma"], "Torino") is None  # l'opzione vuota non è una risposta
     assert _pick(["Sì, subito", "No"], "Sì") == "Sì, subito"  # parola intera all'inizio dell'opzione
+
+
+def test_required_consent_as_choice(db: Session, profile: Profile) -> None:
+    radio = _f("Consenso al trattamento dei dati", "radio", True, ["Acconsento", "Non acconsento"], ref="e1")
+    select = _f("Informativa privacy", "select", True, ["", "No", "Sì, accetto"], ref="e2")
+    odd = _f("Privacy", "select", True, ["Opzione A", "Opzione B"], ref="e3")
+    plan = plan_fill(db, profile, [radio, select, odd])
+    assert plan.values == {"e1": "Acconsento", "e2": "Sì, accetto"}  # mai «true» su un menu o una scelta
+    assert plan.human == ["Privacy"]  # nessuna opzione chiara: decide l'utente

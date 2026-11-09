@@ -4,7 +4,7 @@ from typing import Literal
 from urllib.parse import quote
 
 from fastapi import APIRouter, HTTPException, Response
-from pydantic import BaseModel, EmailStr, Field
+from pydantic import AwareDatetime, BaseModel, EmailStr, Field
 from sqlmodel import select
 
 from searchjob.api.deps import CurrentUser, SessionDep
@@ -154,6 +154,8 @@ def set_status(application_id: uuid.UUID, body: StatusIn, session: SessionDep, u
         raise HTTPException(404, "Candidatura non trovata")
     get_owned_profile(session, user, app.profile_id)
     app.status, app.status_manual, app.updated_at = body.status, True, datetime.now(UTC)
+    if body.status == "inviata" and app.sent_at is None:  # inviata a mano (es. dal portale): valgono sollecito e risposte
+        app.sent_at = app.updated_at
     session.add(ApplicationEvent(application_id=app.id, kind="stato_manuale", detail=body.status))
     session.add(app)
     session.commit()
@@ -179,7 +181,7 @@ def send_followup_route(application_id: uuid.UUID, body: FollowupIn, session: Se
 
 
 class InterviewIn(BaseModel):
-    interview_at: datetime
+    interview_at: AwareDatetime  # senza fuso: 422, non 500
     location: str | None = Field(default=None, max_length=300)
 
 
@@ -258,4 +260,4 @@ def event_screenshot(event_id: uuid.UUID, session: SessionDep, user: CurrentUser
         data = read_file(event.screenshot)
     except VaultLocked:
         raise HTTPException(409, "Sblocca la cassaforte per vedere lo screenshot") from None
-    return Response(data, media_type="image/png")
+    return Response(data, media_type="image/png", headers={"Cache-Control": "no-store"})

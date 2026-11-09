@@ -54,9 +54,13 @@ def search_terms(query: SearchQuery, limit: int = 5) -> list[str]:
 STEM = 5
 
 
-def _stems(text: str | None) -> set[str]:
+def _fold(text: str | None) -> str:
     folded = unicodedata.normalize("NFD", (text or "").lower())
-    words = re.findall(r"[a-z0-9]+", "".join(c for c in folded if not unicodedata.combining(c)))
+    return "".join(c for c in folded if not unicodedata.combining(c))
+
+
+def _stems(text: str | None) -> set[str]:
+    words = re.findall(r"[a-z0-9]+", _fold(text))
     return {w[:STEM] for w in words if len(w) >= 4}
 
 
@@ -65,7 +69,14 @@ def matches_roles(title: str | None, roles: list[str]) -> bool:
     if not roles:
         return True
     title_stems = _stems(title)
-    return any(_stems(role) & title_stems for role in roles)
+    title_words = set(re.findall(r"[a-z0-9]+", _fold(title)))
+    for role in roles:
+        stems = _stems(role)
+        if stems & title_stems:
+            return True
+        if not stems and set(re.findall(r"[a-z0-9]+", _fold(role))) & title_words:  # sigle corte: OSS, ASA, Dev
+            return True
+    return False
 
 
 def expand_roles(roles: list[str]) -> list[str]:
