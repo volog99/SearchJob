@@ -5,6 +5,7 @@ import MailSection from "@/components/Settings/MailSection"
 import ProvidersSection from "@/components/Settings/ProvidersSection"
 import RolesSection from "@/components/Settings/RolesSection"
 import SearchApplySection from "@/components/Settings/SearchApplySection"
+import LimitsSection from "@/components/Sources/LimitsSection"
 import ChangePassword from "@/components/UserSettings/ChangePassword"
 import DeleteAccount from "@/components/UserSettings/DeleteAccount"
 import UserInformation from "@/components/UserSettings/UserInformation"
@@ -20,6 +21,7 @@ const tabsConfig = [
     title: "Ricerca e candidature",
     component: SearchApplySection,
   },
+  { value: "fonti", title: "Fonti annunci", component: LimitsSection },
   {
     value: "connettori",
     title: "Connettori e plugin",

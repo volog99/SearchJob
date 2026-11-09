@@ -4223,6 +4223,39 @@ export type jobsAddJobResponses = {
 
 export type jobsAddJobResponse = jobsAddJobResponses[keyof jobsAddJobResponses];
 
+export type jobsExportJobsFileData = {
+    body?: never;
+    path: {
+        /**
+         * Profile Id
+         */
+        profile_id: string;
+    };
+    query?: {
+        /**
+         * Fmt
+         */
+        fmt?: 'xlsx' | 'csv';
+    };
+    url: '/api/v1/profiles/{profile_id}/jobs/export';
+};
+
+export type jobsExportJobsFileErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type jobsExportJobsFileError = jobsExportJobsFileErrors[keyof jobsExportJobsFileErrors];
+
+export type jobsExportJobsFileResponses = {
+    /**
+     * Successful Response
+     */
+    200: unknown;
+};
+
 export type jobsSetJobStatusData = {
     body: JobStatusIn;
     path: {
