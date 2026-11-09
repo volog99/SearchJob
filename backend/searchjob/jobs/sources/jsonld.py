@@ -16,7 +16,13 @@ import httpx
 
 from searchjob.jobs.manual import fetch_page
 from searchjob.jobs.models import Source
-from searchjob.jobs.sources.base import RawJob, SearchQuery, html_text
+from searchjob.jobs.sources.base import (
+    RawJob,
+    SearchQuery,
+    expand_roles,
+    html_text,
+    matches_roles,
+)
 
 MAX_LISTING_URLS = 200
 JOB_URL = re.compile(r"lavor|job|career|posizion|offert", re.I)
@@ -100,17 +106,28 @@ def _location(value: Any) -> str | None:
     return None
 
 
+def _amount(value: Any) -> float | None:
+    """Numero o testo, anche all'italiana: «1.400», «1.200,50», «1400.5»."""
+    if isinstance(value, (int, float)):
+        return float(value)
+    text = str(value or "").strip().replace("€", "").replace(" ", "")
+    if re.fullmatch(r"\d{1,3}(\.\d{3})+(,\d+)?|\d+,\d+", text):
+        text = text.replace(".", "").replace(",", ".")
+    try:
+        return float(text) if text else None
+    except ValueError:
+        return None
+
+
 def _salary(value: Any) -> tuple[float | None, float | None, str | None]:
     if not isinstance(value, dict):
         return None, None, None
     inner = value.get("value", value)
     if not isinstance(inner, dict):
         inner = {"value": inner}
-    try:
-        low = inner.get("minValue", inner.get("value"))
-        high = inner.get("maxValue", inner.get("value"))
-        low, high = (float(low) if low is not None else None), (float(high) if high is not None else None)
-    except (TypeError, ValueError):
+    low = _amount(inner.get("minValue", inner.get("value")))
+    high = _amount(inner.get("maxValue", inner.get("value")))
+    if low is None and high is None:
         return None, None, None
     return low, high, _UNITS.get(str(inner.get("unitText") or value.get("unitText") or "").upper())
 
@@ -197,6 +214,8 @@ class JsonLdAdapter:
                     raise
             except httpx.HTTPError:
                 continue  # una pagina rotta non ferma le altre
+        roles = expand_roles(query.roles)
+        jobs = [j for j in jobs if matches_roles(j.title, roles)]
         if not jobs and source.config.get("non_strutturata"):
             raise ValueError("Pagina non leggibile in automatico (nessun annuncio strutturato): "
                              "controllala tu dal link; la lettura con l'AI arriverà più avanti")

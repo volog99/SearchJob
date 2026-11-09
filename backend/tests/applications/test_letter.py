@@ -44,7 +44,7 @@ def test_letter_with_empty_contacts_no_placeholder_left(db: Session, profile: Pr
     paragraphs = write_letter(db, profile, JOB)
     text = " ".join(paragraphs)
     assert "<" not in text and "Marco" in text
-    assert "Marco" not in json.dumps(fake.calls)
+    assert "Marco" not in json.dumps(fake.calls, ensure_ascii=False)
 
 
 def test_answers_only_from_bank_missing_become_pending(db: Session, profile: Profile) -> None:

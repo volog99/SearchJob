@@ -26,6 +26,7 @@ from searchjob.profiles.preferences import Preferences
 from searchjob.profiles.sheet import Sheet
 
 LOCK_MINUTES = 30
+MAX_SCORED_PER_RUN = 100  # tetto di annunci valutati dall'AI per ricerca
 SEARCH_EVERY = timedelta(hours=24)
 DISCOVERY_EVERY = timedelta(days=30)
 RUNNABLE = ("attiva", "errore")  # una fonte in errore si riprova alla ricerca successiva
@@ -92,6 +93,10 @@ def _left_unscored(session: Session, profile_id: uuid.UUID, exclude: set[uuid.UU
     return [j for j in pending if j.id not in exclude and session.get(JobMatch, j.id) is None]
 
 
+def _recency(job: Job) -> datetime:
+    return _aware(job.posted_at or job.created_at)
+
+
 class _Stats:
     """Contatori locali: i commit intermedi fanno scadere l'oggetto SearchRun."""
 
@@ -139,11 +144,12 @@ def _pipeline(session: Session, profile: Any, run: _Stats) -> None:
             to_score.append(job)
     session.commit()
     to_score += _left_unscored(session, profile.id, {j.id for j in new_jobs})
+    to_score = sorted(to_score, key=_recency, reverse=True)[:MAX_SCORED_PER_RUN]  # gli altri alla prossima
     try:
         matches = score_batch(session, profile, to_score) if to_score else []
     except AllModelsFailed as exc:
         run.errors.append(_ai_error("Valutazione AI non riuscita", exc))
-        return
+        matches = list(getattr(exc, "partial", []))  # i lotti già valutati hanno comunque l'analisi
     run.scored = len(matches)
     for match in matches:
         if match.score >= SCORE_THRESHOLD and not match.excluded_reasons:
@@ -212,7 +218,8 @@ def submit_search(session: Session, profile_id: uuid.UUID) -> tasks.Task:
 
 
 def _last_discovery(session: Session, profile_id: uuid.UUID) -> datetime | None:
-    done = session.exec(select(tasks.Task).where(tasks.Task.kind == "discovery.run")).all()
+    done = session.exec(select(tasks.Task).where(tasks.Task.kind == "discovery.run",
+                                                 tasks.Task.status == "done")).all()  # una fallita non conta
     times = [t.created_at for t in done if t.payload.get("profile_id") == str(profile_id)]
     return max(times) if times else None
 

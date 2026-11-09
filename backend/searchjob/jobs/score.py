@@ -5,7 +5,7 @@ from typing import Any
 
 from sqlmodel import Session
 
-from searchjob.ai.runner import run_role
+from searchjob.ai.runner import AllModelsFailed, run_role
 from searchjob.jobs.ats import ats_score
 from searchjob.jobs.models import Job, JobMatch, JobPosting
 from searchjob.jobs.rules import hard_exclusions, soft_adjustment
@@ -52,11 +52,17 @@ def _sanitized(posting: JobPosting) -> tuple[JobPosting, list[str]]:
     """Testo esterno ripulito (caratteri invisibili, istruzioni nascoste) prima di mandarlo all'AI."""
     flags: list[str] = []
     data = posting.model_dump()
-    for key in ("title", "company", "description"):
+    for key in ("title", "company", "location", "description"):
         if data.get(key):
             data[key], found = sanitize_external(data[key])
             flags += found
-    return JobPosting(**data), flags
+    cleaned = []
+    for item in data.get("requirements") or []:
+        text, found = sanitize_external(item)
+        cleaned.append(text)
+        flags += found
+    data["requirements"] = cleaned
+    return JobPosting(**data), list(dict.fromkeys(flags))
 
 
 def _save_match(session: Session, match: JobMatch) -> JobMatch:
@@ -77,9 +83,13 @@ def score_batch(session: Session, profile: Any, jobs: list[Job]) -> list[JobMatc
         batch, queue = queue[:BATCH_SIZE], queue[BATCH_SIZE:]
         postings = {str(i + 1): (job, tries, *_sanitized(JobPosting(**job.data)))
                     for i, (job, tries) in enumerate(batch)}
-        result = run_role("valutatore_lotto",
-                          {"annunci": [_brief(k, p) for k, (_, _, p, _) in postings.items()], **context},
-                          profile_id=profile.id, session=session)
+        try:
+            result = run_role("valutatore_lotto",
+                              {"annunci": [_brief(k, p) for k, (_, _, p, _) in postings.items()], **context},
+                              profile_id=profile.id, session=session)
+        except AllModelsFailed as exc:
+            exc.partial = matches  # type: ignore[attr-defined]
+            raise
         answered = {str(r.get("id")): r for r in result.get("results") or []}
         for key, (job, tries, posting, cleaned) in postings.items():
             item = answered.get(key)

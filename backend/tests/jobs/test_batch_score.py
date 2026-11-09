@@ -141,5 +141,5 @@ def test_external_text_sanitized_before_ai(db: Session, profile: Profile, monkey
     fake = FakeProvider([_answer(["1"])])
     monkeypatch.setattr(runner, "provider_factory", lambda conn: fake)
     [match] = score_batch(db, profile, [job])
-    assert "​" not in json.dumps(fake.calls)
+    assert "​" not in json.dumps(fake.calls, ensure_ascii=False)
     assert any("istruzion" in f.lower() for f in match.scam_flags)

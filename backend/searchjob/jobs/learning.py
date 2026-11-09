@@ -73,6 +73,8 @@ def record_discard(session: Session, match: JobMatch, reason: str, note: str | N
     """Segna lo scarto e aggiorna il riepilogo del profilo (`Profile.learned`)."""
     from searchjob.profiles.models import Profile
 
+    if match.status == "scartato":
+        revert_discard(session, match)  # scartato di nuovo: non si conta due volte
     match.status, match.discard_reason, match.discard_note = "scartato", reason, note
     match.discarded_at = datetime.now(UTC)
     profile = session.get(Profile, match.profile_id)
@@ -82,28 +84,65 @@ def record_discard(session: Session, match: JobMatch, reason: str, note: str | N
         prefs = Preferences.model_validate(profile.preferences or {})
         learned: dict[str, Any] = {"far_km": [], "salaries": [], "title_words": {}, "companies": {},
                                    **(profile.learned or {})}
+        added: dict[str, Any] = {}
         if reason == "troppo lontano" and prefs.zone and posting.comune:
             km = distance_km(prefs.zone, posting.comune)
             if km is not None:
-                learned["far_km"] = [*learned["far_km"], round(km, 1)][-20:]
+                added["far_km"] = round(km, 1)
+                learned["far_km"] = [*learned["far_km"], added["far_km"]][-20:]
         elif reason == "stipendio" and (net := _net(posting)) is not None:
-            learned["salaries"] = [*learned["salaries"], round(net)][-20:]  # sempre netto mensile
+            added["salaries"] = round(net)
+            learned["salaries"] = [*learned["salaries"], added["salaries"]][-20:]  # sempre netto mensile
         elif reason == "ruolo":
             words = dict(learned["title_words"])
-            for word in _words(posting.title):
+            added["title_words"] = _words(posting.title)
+            for word in added["title_words"]:
                 words[word] = words.get(word, 0) + 1
             learned["title_words"] = words
         elif reason == "azienda" and posting.company:
             companies = dict(learned["companies"])
             entry = companies.get(normalize_name(posting.company), {"name": posting.company, "count": 0})
             companies[normalize_name(posting.company)] = {**entry, "count": entry["count"] + 1}
+            added["company"] = normalize_name(posting.company)
             learned["companies"] = companies
         profile.learned = learned
+        match.discard_snapshot = added
         session.add(profile)
     session.add(match)
     session.commit()
     session.refresh(match)
     return match
+
+
+def revert_discard(session: Session, match: JobMatch) -> None:
+    """Annulla il contributo di uno scarto al riepilogo (annuncio recuperato o scartato di nuovo)."""
+    from searchjob.profiles.models import Profile
+
+    added, profile = match.discard_snapshot or {}, session.get(Profile, match.profile_id)
+    if profile is not None and added:
+        learned = dict(profile.learned or {})
+        for key in ("far_km", "salaries"):
+            if key in added and added[key] in (values := list(learned.get(key) or [])):
+                values.remove(added[key])
+                learned[key] = values
+        words = dict(learned.get("title_words") or {})
+        for word in added.get("title_words") or []:
+            if words.get(word, 0) > 1:
+                words[word] -= 1
+            else:
+                words.pop(word, None)
+        learned["title_words"] = words
+        companies = dict(learned.get("companies") or {})
+        if (key := added.get("company")) in companies:
+            entry = companies[key]
+            if entry["count"] > 1:
+                companies[key] = {**entry, "count": entry["count"] - 1}
+            else:
+                companies.pop(key)
+        learned["companies"] = companies
+        profile.learned = learned
+        session.add(profile)
+    match.discard_snapshot = {}
 
 
 def learned_adjustments(profile: Any) -> dict[str, Any]:

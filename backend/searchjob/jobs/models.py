@@ -4,7 +4,7 @@ from datetime import UTC, datetime
 from typing import Any
 
 from pydantic import BaseModel, ConfigDict
-from sqlalchemy import JSON, Column
+from sqlalchemy import JSON, Column, Index, text
 from sqlmodel import Field, SQLModel
 
 
@@ -29,8 +29,13 @@ class JobPosting(BaseModel):
     expires_at: str | None = None
 
 
+DEFAULT_KINDS = ("email_alert", "manual", "adzuna", "jooble")
+
+
 class Source(SQLModel, table=True):
     """Fonte di annunci di un profilo. `config`: url/tenant, folder IMAP, secret_name per le API."""
+    __table_args__ = (Index("uq_source_default_kind", "profile_id", "kind", unique=True,
+                            sqlite_where=text("kind IN ('email_alert', 'manual', 'adzuna', 'jooble')")),)
     id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
     profile_id: uuid.UUID = Field(foreign_key="profile.id", index=True, ondelete="CASCADE")
     kind: str = Field(max_length=30)
@@ -75,6 +80,7 @@ class JobMatch(SQLModel, table=True):
     deep: bool = False  # analisi approfondita già fatta: non si ripete
     discard_note: str | None = Field(default=None, max_length=500)
     discarded_at: datetime | None = None
+    discard_snapshot: dict[str, Any] = Field(default_factory=dict, sa_column=Column(JSON))  # cosa ha appreso
 
 
 class SearchRun(SQLModel, table=True):

@@ -5,6 +5,7 @@ import uuid
 from datetime import UTC, datetime
 
 import httpx
+from sqlalchemy.exc import IntegrityError
 from sqlmodel import Session, select
 
 from searchjob.jobs.geo import find_comune
@@ -49,15 +50,22 @@ DEFAULT_SOURCES = (("email_alert", "Avvisi email dei portali", "disattiva"),
 
 
 def ensure_default_sources(session: Session, profile_id: uuid.UUID) -> list[Source]:
-    """Crea le fonti predefinite alla prima lettura; restituisce tutte le fonti del profilo."""
-    existing = list(session.exec(select(Source).where(Source.profile_id == profile_id)).all())
-    kinds = {s.kind for s in existing}
-    added = [Source(profile_id=profile_id, kind=k, name=n, status=st)
-             for k, n, st in DEFAULT_SOURCES if k not in kinds]
-    if added:
-        session.add_all(added)
-        session.commit()
+    """Crea le fonti predefinite alla prima lettura; restituisce tutte le fonti del profilo.
+    Con due richieste contemporanee l'indice unico blocca i doppioni e si riprova con quelle mancanti."""
+    for _ in range(2):
         existing = list(session.exec(select(Source).where(Source.profile_id == profile_id)).all())
+        kinds = {s.kind for s in existing}
+        added = [Source(profile_id=profile_id, kind=k, name=n, status=st)
+                 for k, n, st in DEFAULT_SOURCES if k not in kinds]
+        if not added:
+            break
+        session.add_all(added)
+        try:
+            session.commit()
+            break
+        except IntegrityError:  # un'altra richiesta ne ha appena create alcune
+            session.rollback()
+    existing = list(session.exec(select(Source).where(Source.profile_id == profile_id)).all())
     return sorted(existing, key=lambda s: s.created_at)
 
 

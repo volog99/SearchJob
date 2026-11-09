@@ -1,6 +1,7 @@
 """Interfaccia comune delle fonti di annunci: annuncio grezzo, query di ricerca, adattatore."""
 
 import re
+import unicodedata
 from datetime import datetime
 from html import unescape
 from typing import Any, Literal, Protocol
@@ -48,3 +49,29 @@ def search_terms(query: SearchQuery, limit: int = 5) -> list[str]:
     if query.roles:
         return query.roles[:limit]
     return [" ".join(query.keywords)]
+
+
+STEM = 5
+
+
+def _stems(text: str | None) -> set[str]:
+    folded = unicodedata.normalize("NFD", (text or "").lower())
+    words = re.findall(r"[a-z0-9]+", "".join(c for c in folded if not unicodedata.combining(c)))
+    return {w[:STEM] for w in words if len(w) >= 4}
+
+
+def matches_roles(title: str | None, roles: list[str]) -> bool:
+    """Filtro locale sul titolo: senza ruoli passa tutto; altrimenti serve una parola in comune."""
+    if not roles:
+        return True
+    title_stems = _stems(title)
+    return any(_stems(role) & title_stems for role in roles)
+
+
+def expand_roles(roles: list[str]) -> list[str]:
+    """Ruoli più i sinonimi ESCO (se l'indice è installato)."""
+    from searchjob.jobs.esco import (
+        synonyms,  # import ritardato: esco non dipende dalle fonti
+    )
+
+    return list(dict.fromkeys([*roles, *(s for r in roles for s in synonyms(r))]))
