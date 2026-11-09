@@ -74,3 +74,19 @@ def test_token_in_vault_not_in_db(env: dict[str, Any], db: Session) -> None:
     assert env["client"].delete(f"{API}/connectors/{env['id']}", headers=env["h"]).status_code == 204
     assert vault.get_secret(f"connector:{env['id']}") is None
     assert db.exec(select(Connector).where(Connector.id == uuid.UUID(env["id"]))).first() is None
+
+
+def test_result_cut_while_reading(monkeypatch: pytest.MonkeyPatch) -> None:
+    read: list[int] = []
+
+    def parts() -> Any:
+        for i in range(1000):
+            read.append(i)
+            yield "y" * 3000
+    text = mcp_client._collect(parts())
+    assert len(text) <= mcp_client.MAX_RESULT + 50 and "tagliato" in text
+    assert len(read) <= mcp_client.MAX_RESULT // 3000 + 2  # smette di leggere appena supera il limite
+    seen: dict[str, Any] = {}
+    monkeypatch.setattr(mcp_client, "streamable_http_client", lambda url, **kw: seen.update(kw) or object())
+    mcp_client._server(Connector(owner_id=uuid.uuid4(), name="x", transport="http", url="https://x/mcp"), None)
+    assert seen["max_sse_event_size"] == mcp_client.MAX_EVENT

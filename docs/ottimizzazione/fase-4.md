@@ -27,3 +27,12 @@ sviluppatore), più la chiusura.
   copriva. Regola n. 41.
 - **Nuovi script:** `scripts/client.sh` (rigenera lo schema e il client) e `scripts/avvio.sh` (avvio da
   sorgente con riavvio dopo «Applica»).
+
+## Minori rinviati: tutti risolti
+- **M5:** il risultato MCP si unisce parte per parte fermandosi al limite; gli eventi SSE oltre 2 MB
+  vengono rifiutati.
+- **M6:** connettori con lo stesso nome normalizzato ricevono un suffisso e non si sovrascrivono.
+- **M9:** il riavvio dopo «Applica» aspetta che i task in corso finiscano, al massimo per 120 s.
+- **Ripristino automatico:** se la versione applicata non parte, `scripts/avvio.sh` torna da solo al
+  punto di ripristino (`devmode/rollback.py`).
+- **E2E:** non lasciano più collegamenti duplicati nel DB di sviluppo.

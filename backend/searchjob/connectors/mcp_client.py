@@ -13,6 +13,7 @@ from searchjob.connectors.models import Connector
 
 TIMEOUT = 30
 MAX_RESULT = 8000
+MAX_EVENT = 2_000_000  # un evento SSE più grande viene rifiutato dall'SDK invece di restare in memoria
 
 
 class ConnectorError(Exception):
@@ -32,7 +33,19 @@ def _server(conn: Connector, token: str | None) -> Any:
             raise ConnectorError("Comando del connettore mancante")
         return StdioServerParameters(command=command[0], args=command[1:])  # ambiente minimo: niente segreti
     headers = {"Authorization": f"Bearer {token}"} if token else {}
-    return streamable_http_client(conn.url or "", http_client=httpx2.AsyncClient(headers=headers, timeout=TIMEOUT))
+    return streamable_http_client(conn.url or "", http_client=httpx2.AsyncClient(headers=headers, timeout=TIMEOUT),
+                                  max_sse_event_size=MAX_EVENT)
+
+
+def _collect(parts: Any) -> str:
+    """Unisce le parti del risultato fermandosi appena supera MAX_RESULT (niente copie intere in memoria)."""
+    out, size = [], 0
+    for part in parts:
+        out.append(part[:MAX_RESULT - size + 1])
+        size += len(out[-1]) + 1
+        if size > MAX_RESULT:
+            return "\n".join(out)[:MAX_RESULT] + "\n[…risultato tagliato]"
+    return "\n".join(out)
 
 
 def _message(exc: BaseException) -> str:
@@ -68,9 +81,6 @@ def list_tools(conn: Connector, token: str | None) -> list[dict[str, Any]]:
 def call_tool(conn: Connector, token: str | None, name: str, args: dict[str, Any]) -> ToolResult:
     async def action(client: Client) -> ToolResult:
         result = await client.call_tool(name, args)
-        parts = [getattr(c, "text", None) or f"[{getattr(c, 'type', 'contenuto')}]" for c in result.content]
-        text = "\n".join(parts)
-        if len(text) > MAX_RESULT:
-            text = text[:MAX_RESULT] + "\n[…risultato tagliato]"
-        return ToolResult(text, bool(result.is_error))
+        parts = (getattr(c, "text", None) or f"[{getattr(c, 'type', 'contenuto')}]" for c in result.content)
+        return ToolResult(_collect(parts), bool(result.is_error))
     return _run(conn, token, action)

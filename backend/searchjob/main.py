@@ -27,6 +27,9 @@ async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
     apply_pending_restore(FILES_DIR.parent)
     if settings.START_WORKER:
         start_worker()
+    from searchjob.assistant.devmode.rollback import clear_pending
+
+    clear_pending(FILES_DIR.parent)  # l'app è partita: una personalizzazione appena applicata funziona
     yield
 
 
