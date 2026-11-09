@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 
 import { ApplicationsService } from "@/client"
+import InterviewSimulation from "@/components/Assistant/InterviewSimulation"
 import { Button } from "@/components/ui/button"
 import useCustomToast from "@/hooks/useCustomToast"
 import { waitTask } from "@/lib/waitTask"
@@ -46,6 +47,7 @@ export default function InterviewPrep({ appId }: { appId: string }) {
         >
           {make.isPending ? "Preparo…" : data ? "Rigenera" : "Prepara"}
         </Button>
+        <InterviewSimulation appId={appId} />
       </div>
       {data && (
         <>

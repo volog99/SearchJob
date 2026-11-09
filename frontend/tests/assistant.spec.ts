@@ -94,16 +94,13 @@ test("chat risponde con passi", async ({ page }) => {
 })
 
 test("proposta confermata una volta", async ({ page }) => {
-  const state = await mockChat(
-    page,
-    [
-      answer({
-        tipo: "candidati",
-        etichetta: "Candidati a Carrellista",
-        job_id: "j1",
-      }),
-    ],
-  )
+  const state = await mockChat(page, [
+    answer({
+      tipo: "candidati",
+      etichetta: "Candidati a Carrellista",
+      job_id: "j1",
+    }),
+  ])
   await ask(page, "Candidami")
   await page.getByRole("button", { name: "Candidati a Carrellista" }).click()
   await expect(
@@ -121,4 +118,94 @@ test("errore provider mostrato", async ({ page }) => {
   ])
   await ask(page, "Ciao")
   await expect(page.getByText("Nessun provider AI collegato")).toBeVisible()
+})
+
+test("simulazione colloquio", async ({ page }) => {
+  const app = {
+    id: "a1",
+    job_id: "j1",
+    title: "Magazziniere",
+    company: "Acme Finta",
+    recipient: null,
+    channel: "email",
+    status: "colloquio",
+    reason: null,
+    sent_at: "2026-11-01T09:00:00Z",
+    attachments: [],
+    followup_draft: null,
+    followup_sent_at: null,
+    interview_at: null,
+    interview_location: null,
+    status_manual: false,
+  }
+  const msg = (id: string, role: string, content: string, data: object) => ({
+    id,
+    role,
+    content,
+    data,
+    created_at: `2026-11-09T10:00:0${id.length}Z`,
+  })
+  let messages: object[] = []
+  await page.route("**/api/v1/profiles/*/applications", (r) =>
+    r.fulfill({ json: [app] }),
+  )
+  await page.route("**/api/v1/profiles/*/notifications*", (r) =>
+    r.fulfill({ json: [] }),
+  )
+  await page.route("**/api/v1/applications/a1/**", (r) => {
+    if (r.request().url().endsWith("/simulation")) {
+      messages = [
+        msg("q1", "assistant", "Domanda 1?", { domanda: "Domanda 1?" }),
+      ]
+      return r.fulfill({
+        json: {
+          id: "s1",
+          kind: "simulazione",
+          application_id: "a1",
+          title: "Simulazione",
+          created_at: "2026-11-09T10:00:00Z",
+          updated_at: "2026-11-09T10:00:00Z",
+        },
+      })
+    }
+    return r.fulfill({
+      json: r.request().url().endsWith("/events") ? [] : null,
+    })
+  })
+  await page.route("**/api/v1/conversations/s1/messages", (r) =>
+    r.fulfill({ json: messages }),
+  )
+  await page.route("**/api/v1/conversations/s1/answer", (r) => {
+    const n = messages.filter(
+      (m) => (m as { role: string }).role === "user",
+    ).length
+    const fine = n >= 1
+    messages = [
+      ...messages,
+      msg(`u${n}`, "user", r.request().postDataJSON().text, {}),
+      msg(
+        `qq${n}`,
+        "assistant",
+        fine ? "Buona prova: allena gli esempi concreti." : "Domanda 2?",
+        {
+          fine,
+          valutazione: { punti_forti: ["Chiaro"], da_migliorare: ["Esempi"] },
+        },
+      ),
+    ]
+    return r.fulfill({ json: messages[messages.length - 1] })
+  })
+  await page.goto("/candidature")
+  await page.getByRole("button", { name: "Dettagli Magazziniere" }).click()
+  await page.getByRole("button", { name: "Simula il colloquio" }).click()
+  await page.getByRole("button", { name: "Inizia" }).click()
+  await expect(page.getByText("Domanda 1?")).toBeVisible()
+  await page.getByLabel("La tua risposta").fill("Ho lavorato in magazzino.")
+  await page.getByRole("button", { name: "Rispondi" }).click()
+  await expect(page.getByText("Domanda 2?")).toBeVisible()
+  await expect(page.getByText("Bene: Chiaro").first()).toBeVisible()
+  await page.getByLabel("La tua risposta").fill("Sono puntuale.")
+  await page.getByRole("button", { name: "Rispondi" }).click()
+  await expect(page.getByText("Buona prova")).toBeVisible()
+  await expect(page.getByLabel("La tua risposta")).toBeDisabled()
 })
