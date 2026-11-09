@@ -9,11 +9,18 @@ from sqlmodel import select
 
 from searchjob.api.deps import CurrentUser, SessionDep
 from searchjob.applications import followup
+from searchjob.applications import interview as _interview  # noqa: F401  (registra interview.prep)
 from searchjob.applications import mailer as mailer_mod
 from searchjob.applications.forms import run as _form_run  # noqa: F401  (registra application.form)
 from searchjob.applications.ics import interview_ics
-from searchjob.applications.models import Application, ApplicationEvent, MailAccount
+from searchjob.applications.models import (
+    Application,
+    ApplicationEvent,
+    InterviewPrep,
+    MailAccount,
+)
 from searchjob.applications.quick_apply import quick_apply
+from searchjob.core import tasks
 from searchjob.core.vault import VaultLocked, vault
 from searchjob.jobs.models import Job
 from searchjob.mail import replies as _replies  # noqa: F401  (lettura periodica delle risposte)
@@ -201,3 +208,15 @@ def _owned_app(session: SessionDep, user: CurrentUser, application_id: uuid.UUID
         raise HTTPException(404, "Candidatura non trovata")
     get_owned_profile(session, user, app.profile_id)
     return app
+
+
+@router.post("/applications/{application_id}/interview/prep", response_model=tasks.Task)
+def request_interview_prep(application_id: uuid.UUID, session: SessionDep, user: CurrentUser) -> tasks.Task:
+    app = _owned_app(session, user, application_id)
+    return tasks.submit("interview.prep", {"application_id": str(app.id)})
+
+
+@router.get("/applications/{application_id}/interview/prep", response_model=InterviewPrep | None)
+def read_interview_prep(application_id: uuid.UUID, session: SessionDep, user: CurrentUser) -> InterviewPrep | None:
+    app = _owned_app(session, user, application_id)
+    return session.get(InterviewPrep, app.id)

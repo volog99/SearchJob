@@ -1,5 +1,6 @@
 import uuid
 from datetime import UTC, datetime
+from typing import Any
 
 from sqlalchemy import JSON, Column, UniqueConstraint
 from sqlmodel import Field, SQLModel
@@ -49,4 +50,12 @@ class ApplicationEvent(SQLModel, table=True):
     kind: str = Field(max_length=40)
     detail: str | None = None
     screenshot: str | None = Field(default=None, max_length=300)  # percorso del file cifrato
+    created_at: datetime = Field(default_factory=_now)
+
+
+class InterviewPrep(SQLModel, table=True):
+    """Scheda di preparazione al colloquio (solo da annuncio e scheda personale)."""
+    __tablename__ = "interview_prep"
+    application_id: uuid.UUID = Field(foreign_key="application.id", primary_key=True, ondelete="CASCADE")
+    data: dict[str, Any] = Field(default_factory=dict, sa_column=Column(JSON))
     created_at: datetime = Field(default_factory=_now)

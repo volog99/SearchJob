@@ -85,7 +85,12 @@ class NewPassword(SQLModel):
     token: str
     new_password: str = Field(min_length=8, max_length=128)
 from searchjob.ai.models import AiCall, AiSettings, ProviderConnection, RoleSetting  # noqa: E402,F401
-from searchjob.applications.models import Application, ApplicationEvent, MailAccount  # noqa: E402,F401
+from searchjob.applications.models import (  # noqa: E402,F401
+    Application,
+    ApplicationEvent,
+    InterviewPrep,
+    MailAccount,
+)
 from searchjob.checks.models import Finding  # noqa: E402,F401
 from searchjob.core.audit import Audit  # noqa: E402,F401
 from searchjob.core.tasks import Task  # noqa: E402,F401
