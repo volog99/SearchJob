@@ -1,0 +1,107 @@
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import { useState } from "react"
+
+import { JobsService, ProfileDataService, type Suggestion } from "@/client"
+import { Button } from "@/components/ui/button"
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import useCustomToast from "@/hooks/useCustomToast"
+import { handleError } from "@/utils"
+
+type Prefs = Record<string, unknown>
+
+function applyChange(prefs: Prefs, change: Prefs): Prefs {
+  const next = { ...prefs }
+  for (const [key, value] of Object.entries(change)) {
+    if (key.endsWith("_add")) {
+      const list = key.replace(/_add$/, "")
+      next[list] = [...((prefs[list] as string[] | undefined) ?? []), value]
+    } else next[key] = value
+  }
+  return next
+}
+
+export default function Gaps({ profileId }: { profileId: string }) {
+  const queryClient = useQueryClient()
+  const { showSuccessToast, showErrorToast } = useCustomToast()
+  const [hidden, setHidden] = useState<string[]>([])
+  const gaps = useQuery({
+    queryKey: ["gaps", profileId],
+    queryFn: () =>
+      JobsService.getGaps({ path: { profile_id: profileId } }).then(
+        (r) => r.data,
+      ),
+  })
+  const suggestions = useQuery({
+    queryKey: ["suggestions", profileId],
+    queryFn: () =>
+      JobsService.getSuggestions({ path: { profile_id: profileId } }).then(
+        (r) => r.data,
+      ),
+  })
+  const apply = useMutation({
+    mutationFn: async (s: Suggestion) => {
+      const path = { profile_id: profileId }
+      const { data } = await ProfileDataService.dataGetPreferences({ path })
+      await ProfileDataService.dataPutPreferences({
+        path,
+        body: applyChange(data as Prefs, s.change as Prefs),
+      })
+    },
+    onSuccess: () => showSuccessToast("Preferenze aggiornate"),
+    onError: handleError.bind(showErrorToast),
+    onSettled: () => {
+      for (const key of ["suggestions", "preferences"])
+        queryClient.invalidateQueries({ queryKey: [key, profileId] })
+    },
+  })
+  const tips = (suggestions.data ?? []).filter(
+    (s) => !hidden.includes(s.message),
+  )
+  if (!(gaps.data ?? []).length && !tips.length) return null
+  return (
+    <Card data-testid="lacune">
+      <CardHeader>
+        <CardTitle>Competenze richieste spesso</CardTitle>
+      </CardHeader>
+      <CardContent className="flex flex-col gap-4 text-sm">
+        {(gaps.data ?? []).map((g) => (
+          <div key={g.skill}>
+            <p>
+              <b>{g.skill}</b> · richiesta in {g.count} annunci che non hai
+              nella scheda
+            </p>
+            <ul className="ml-4 list-disc">
+              {g.courses.map((c) => (
+                <li key={c.url}>
+                  <a
+                    className="text-primary underline"
+                    href={c.url}
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    {c.name}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))}
+        {tips.map((s) => (
+          <div key={s.message} className="flex flex-wrap items-center gap-2">
+            <span className="flex-1">{s.message}</span>
+            <Button size="sm" onClick={() => apply.mutate(s)}>
+              Applica
+            </Button>
+            <Button
+              size="sm"
+              variant="ghost"
+              onClick={() => setHidden([...hidden, s.message])}
+            >
+              Ignora
+            </Button>
+          </div>
+        ))}
+      </CardContent>
+    </Card>
+  )
+}

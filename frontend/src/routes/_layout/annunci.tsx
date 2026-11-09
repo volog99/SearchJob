@@ -1,9 +1,14 @@
 import { useQuery } from "@tanstack/react-query"
 import { createFileRoute } from "@tanstack/react-router"
 
-import { ApplicationsService, JobsService } from "@/client"
+import { useState } from "react"
+
+import { ApplicationsService, JobsService, type JobWithMatch } from "@/client"
 import AddJobDialog from "@/components/Jobs/AddJobDialog"
 import JobCard from "@/components/Jobs/JobCard"
+import SearchSummary from "@/components/Jobs/SearchSummary"
+import SourcesPanel from "@/components/Jobs/SourcesPanel"
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import useActiveProfile from "@/hooks/useActiveProfile"
 
 export const Route = createFileRoute("/_layout/annunci")({
@@ -11,8 +16,18 @@ export const Route = createFileRoute("/_layout/annunci")({
   head: () => ({ meta: [{ title: "Annunci - SearchJob" }] }),
 })
 
+const THRESHOLD = 70
+const FILTERS = {
+  Tutti: () => true,
+  "Sopra soglia": (j: JobWithMatch) => (j.match?.score ?? 0) >= THRESHOLD,
+  Nuovi: (j: JobWithMatch) => (j.match?.status ?? "nuovo") === "nuovo",
+  Salvati: (j: JobWithMatch) => j.match?.status === "salvato",
+} as const
+type Filter = keyof typeof FILTERS
+
 function Annunci() {
   const { active } = useActiveProfile()
+  const [filter, setFilter] = useState<Filter>("Tutti")
   const id = active?.id ?? ""
   const jobs = useQuery({
     queryKey: ["jobs", id],
@@ -34,21 +49,37 @@ function Annunci() {
       .filter((a) => a.status !== "serve_intervento")
       .map((a) => [a.job_id, a.status]),
   )
-  const visible = (jobs.data ?? []).filter(
+  const shown = (jobs.data ?? []).filter(
     (j) =>
       j.match?.status !== "scartato" &&
-      !(j.match?.excluded_reasons ?? []).length,
+      !(j.match?.excluded_reasons ?? []).length &&
+      j.job.active !== false,
   )
+  const visible = shown.filter((j) => FILTERS[filter](j))
   return (
     <div className="flex flex-col gap-6">
       <div>
         <h1 className="text-2xl font-bold">Annunci</h1>
         <p className="text-muted-foreground">
-          Incolla un annuncio: lo analizziamo e ti diciamo quanto è adatto a te.
+          Avvia la ricerca o incolla un annuncio: lo analizziamo e ti diciamo
+          quanto è adatto a te.
         </p>
       </div>
+      <SearchSummary profileId={id} />
+      <SourcesPanel profileId={id} />
       <AddJobDialog profileId={id} />
-      <h2 className="text-xl font-semibold">Annunci proposti</h2>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h2 className="text-xl font-semibold">Annunci proposti</h2>
+        <Tabs value={filter} onValueChange={(v) => setFilter(v as Filter)}>
+          <TabsList>
+            {Object.keys(FILTERS).map((f) => (
+              <TabsTrigger key={f} value={f}>
+                {f}
+              </TabsTrigger>
+            ))}
+          </TabsList>
+        </Tabs>
+      </div>
       {visible.length === 0 && (
         <p className="text-sm text-muted-foreground">Nessun annuncio ancora.</p>
       )}

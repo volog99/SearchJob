@@ -1,23 +1,13 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query"
 import { useState } from "react"
 
-import { JobsService, TasksService } from "@/client"
+import { JobsService } from "@/client"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import useCustomToast from "@/hooks/useCustomToast"
-
-async function waitTask(id: string): Promise<void> {
-  for (let i = 0; i < 90; i++) {
-    const { data } = await TasksService.getTask({ path: { task_id: id } })
-    if (data.status === "done") return
-    if (data.status === "error")
-      throw new Error((data.error ?? "Analisi non riuscita").split("\n")[0])
-    await new Promise((r) => setTimeout(r, 1500))
-  }
-  throw new Error("L'analisi sta impiegando troppo: riprova più tardi")
-}
+import { waitTask } from "@/lib/waitTask"
 
 export default function AddJobDialog({ profileId }: { profileId: string }) {
   const [url, setUrl] = useState("")
@@ -30,7 +20,7 @@ export default function AddJobDialog({ profileId }: { profileId: string }) {
         path: { profile_id: profileId },
         body: { url: url || null, text: text || null },
       })
-      await waitTask(res.data.id ?? "")
+      await waitTask(res.data.id ?? "", { label: "L'analisi" })
     },
     onSuccess: () => {
       showSuccessToast("Annuncio analizzato")

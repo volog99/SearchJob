@@ -1,0 +1,64 @@
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import { Search } from "lucide-react"
+
+import { JobsService } from "@/client"
+import { Button } from "@/components/ui/button"
+import { Card, CardContent } from "@/components/ui/card"
+import useCustomToast from "@/hooks/useCustomToast"
+import { waitTask } from "@/lib/waitTask"
+
+export default function SearchSummary({ profileId }: { profileId: string }) {
+  const queryClient = useQueryClient()
+  const { showErrorToast } = useCustomToast()
+  const last = useQuery({
+    queryKey: ["search-last", profileId],
+    queryFn: () =>
+      JobsService.lastSearch({ path: { profile_id: profileId } }).then(
+        (r) => r.data,
+      ),
+  })
+  const start = useMutation({
+    mutationFn: async () => {
+      const res = await JobsService.startSearch({
+        path: { profile_id: profileId },
+      })
+      await waitTask(res.data.id ?? "", { tries: 600, label: "La ricerca" })
+    },
+    onError: (e: Error) => showErrorToast(e.message),
+    onSettled: () => {
+      for (const key of ["search-last", "jobs", "sources"])
+        queryClient.invalidateQueries({ queryKey: [key, profileId] })
+    },
+  })
+  const run = last.data
+  const running = start.isPending || run?.status === "in_corso"
+  return (
+    <Card>
+      <CardContent className="flex flex-col gap-3 p-5">
+        <div className="flex flex-wrap items-center gap-3">
+          <Button onClick={() => start.mutate()} disabled={running}>
+            <Search className="size-4" />
+            {running ? "Ricerca in corso…" : "Avvia ricerca"}
+          </Button>
+          <span className="text-sm text-muted-foreground">
+            La ricerca parte anche da sola una volta al giorno.
+          </span>
+        </div>
+        {run && run.status !== "in_corso" && (
+          <div data-testid="riepilogo-ricerca" className="text-sm">
+            <p>
+              Ultima ricerca: {run.collected} raccolti → {run.new} nuovi →{" "}
+              {run.excluded} esclusi → {run.scored} valutati →{" "}
+              <b>{run.above_threshold} sopra soglia</b>
+            </p>
+            {(run.errors ?? []).map((e) => (
+              <p key={e} className="text-amber-700">
+                △ {e}
+              </p>
+            ))}
+          </div>
+        )}
+      </CardContent>
+    </Card>
+  )
+}
