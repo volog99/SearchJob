@@ -7,7 +7,7 @@ sta nel PDF allegato, su un dominio che robots.txt chiude: senza PDF il requisit
 import html as htmlmod
 import io
 import re
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 from typing import Any
 
 import httpx
@@ -17,8 +17,8 @@ from searchjob.jobs.models import Source
 from searchjob.jobs.sources.base import RawJob, SearchQuery, expand_roles, matches_roles
 
 SITEMAP = "https://www.inpa.gov.it/sitemap-bandi.xml"
-MAX_DETAILS = 30  # pagine di bando lette per giro (ritmo moderato)
-FIRST_RUN_DAYS = 7
+MAX_DETAILS = 120  # pagine di bando per giro: ~105 bandi nuovi al giorno, gli arretrati al giro dopo
+FIRST_RUN_DAYS = 7  # finestra dei bandi considerati (dal più recente della sitemap): mai l'archivio
 KEEP_SEEN = 5_000
 UNREADABLE = "Bando su inPA: dettagli sul sito inPA."
 _URL = re.compile(r"<url>\s*<loc>([^<]+concorso_id=(\w+))</loc>\s*(?:<lastmod>([^<]+)</lastmod>)?", re.S)
@@ -69,8 +69,9 @@ def _study_title(urls: list[str], client: httpx.Client, robots: dict) -> str | N
 def _new_ids(sitemap: str, seen: set[str]) -> list[tuple[str, str]]:
     entries = [(url.replace("&amp;", "&"), cid, lastmod or "") for url, cid, lastmod in _URL.findall(sitemap)]
     fresh = [e for e in entries if e[1] not in seen]
-    if not seen:  # prima lettura: solo i bandi della settimana, non tutto l'archivio
-        since = (datetime.now(UTC) - timedelta(days=FIRST_RUN_DAYS)).strftime("%Y-%m-%d")
+    newest = max((e[2][:10] for e in entries if e[2]), default="")
+    if newest:  # solo i bandi dell'ultima settimana, non l'archivio (anche dopo la prima lettura)
+        since = (date.fromisoformat(newest) - timedelta(days=FIRST_RUN_DAYS)).isoformat()
         fresh = [e for e in fresh if e[2][:10] >= since]
     fresh.sort(key=lambda e: e[2], reverse=True)
     return [(url, cid) for url, cid, _ in fresh[:MAX_DETAILS]]

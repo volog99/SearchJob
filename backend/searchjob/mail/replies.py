@@ -231,12 +231,6 @@ def process_replies(session: Session, profile: Any) -> int:
         if session.get(MailSeen, (profile.id, digest)):
             continue
         session.add(MailSeen(profile_id=profile.id, digest=digest))
-        sender = parseaddr(msg.sender)[1].rsplit("@", 1)[-1].lower()
-        if warning := official_domain_violation(sender, f"{msg.subject} {message_text(msg)}"):
-            notify(session, profile.id, "serve_intervento", f"Email sospetta: {msg.subject[:100]}", warning,
-                   link="/candidature")
-            session.commit()
-            continue  # mai abbinata a una candidatura
         if outcome := handle_reply(session, profile, msg):  # candidature spontanee: rimbalzi e «non contattare»
             title = ("Email rimbalzata: l'azienda va contattata a mano" if outcome == "rimbalzo"
                      else "Un'azienda ha chiesto di non essere ricontattata: bloccata per sempre")
@@ -244,6 +238,11 @@ def process_replies(session: Session, profile: Any) -> int:
             session.commit()
             continue
         app = None if _bulk(msg) else match_application(session, profile, msg)
+        sender = parseaddr(msg.sender)[1].rsplit("@", 1)[-1].lower()
+        if app is None and (warning := official_domain_violation(sender, f"{msg.subject} {message_text(msg)}")):
+            # solo le email che non vengono da un'azienda a cui ti sei candidato: citare l'INPS è normale
+            notify(session, profile.id, "serve_intervento", f"Email sospetta: {msg.subject[:100]}", warning,
+                   link="/candidature")
         if app is not None:
             if found := current_salary_request(message_text(msg), profile):
                 session.add(ApplicationEvent(application_id=app.id, kind="richiesta_retribuzione",

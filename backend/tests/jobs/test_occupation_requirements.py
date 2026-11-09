@@ -107,3 +107,23 @@ def test_backfill_idempotent(db: Session, esco_index: None) -> None:
     assert backfill(db) == 0
     db.refresh(job)
     assert (job.occupation_code, job.occupation_label, list(job.requirements), job.no_requirements) == snapshot
+
+
+def test_ideal_candidate_is_still_mandatory() -> None:
+    reqs, none = extract_requirements("Il candidato ideale è in possesso di diploma e patente B")
+    assert all(r["obbligatorio"] for r in reqs) and none is False
+
+
+def test_preferred_word_of_next_item_does_not_leak() -> None:
+    reqs, _ = extract_requirements("Richiesto diploma, gradita conoscenza della lingua inglese")
+    assert _kinds(reqs)["titolo"]["obbligatorio"] is True and _kinds(reqs)["lingua"]["obbligatorio"] is False
+
+
+def test_alternatives_take_the_lowest_level() -> None:
+    reqs, _ = extract_requirements("Requisiti: diploma o laurea in materie economiche")
+    assert _kinds(reqs)["titolo"]["valore"] == "diploma o laurea"
+    sheet = Sheet.model_validate({"education": [{"institution": "ITIS", "studyType": "Diploma di perito"}],
+                                  "patenti": [{"categorie": ["B"]}]})
+    assert compare({"tipo": "titolo", "valore": "diploma o laurea"}, sheet) == "ok"
+    assert compare({"tipo": "patente", "valore": "B o C"}, sheet) == "ok"
+    assert compare({"tipo": "titolo", "valore": "laurea o laurea magistrale"}, sheet) == "missing"

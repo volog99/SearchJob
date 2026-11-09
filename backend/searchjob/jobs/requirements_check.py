@@ -37,6 +37,10 @@ def _cefr(text: str) -> int | None:
 
 def check_requirement(req: dict[str, Any], sheet: Sheet) -> Status:
     kind, value = _fold(req.get("tipo")), str(req.get("valore") or "")
+    alternatives = [a for a in re.split(r"\s+(?:o|oppure|or)\s+|\s*/\s*", value) if a.strip()]
+    if kind in ("patente", "titolo") and len(alternatives) > 1:  # «diploma o laurea»: basta la più bassa
+        results = [check_requirement({**req, "valore": a}, sheet) for a in alternatives]
+        return "ok" if "ok" in results else "missing" if all(r == "missing" for r in results) else "unknown"
     if kind == "patente":
         held = {c.upper() for p in sheet.patenti for c in p.categorie}
         if not held:

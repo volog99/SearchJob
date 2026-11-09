@@ -86,7 +86,7 @@ def assign(session: Session, app: Application, *, seed: str | None = None) -> Va
     if not get_settings(session).experiments_enabled:
         return None
     exp = active_experiment(session)
-    if exp is None:
+    if exp is None or exp.key == "fascia":  # la fascia vale solo per la coda delle spontanee (modalità C)
         return None
     existing = session.get(ApplicationVariant, app.id)
     if existing is not None:
@@ -143,11 +143,14 @@ def advance(session: Session, profile: Any, *, now: datetime | None = None) -> s
 
 def send_window(param: str, now: datetime) -> datetime:
     """Prossimo orario nella fascia dell'esperimento «fascia» (mattina 9–12, pomeriggio 14–17)."""
+    from zoneinfo import ZoneInfo
+
     start, end = (9, 12) if param == "mattina" else (14, 17)
-    if start <= now.hour < end:
+    local = now.astimezone(ZoneInfo("Europe/Rome"))  # le fasce sono in ora italiana
+    if start <= local.hour < end:
         return now
-    day = now if now.hour < start else now + timedelta(days=1)
-    return day.replace(hour=start, minute=0, second=0, microsecond=0)
+    day = local if local.hour < start else local + timedelta(days=1)
+    return day.replace(hour=start, minute=0, second=0, microsecond=0).astimezone(now.tzinfo or UTC)
 
 
 def param_for(session: Session, variant: Variant | None, key: str) -> str | None:

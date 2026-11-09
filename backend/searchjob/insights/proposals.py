@@ -115,6 +115,8 @@ def _discard(session: Session, proposal: InsightProposal) -> bool:
 
 
 def apply(session: Session, proposal: InsightProposal) -> bool:
+    if proposal.status != "new":  # doppio clic: il valore da ripristinare resta quello di prima
+        return False
     cfg = get_settings(session)
     if proposal.kind == "disattiva_fonte":
         source = session.get(Source, uuid.UUID(proposal.target))
@@ -127,8 +129,9 @@ def apply(session: Session, proposal: InsightProposal) -> bool:
         proposal.previous_value = {"score_threshold": cfg.score_threshold}
         update_settings(session, dict(proposal.new_value))
     elif proposal.kind == "variante":
-        proposal.previous_value = {"default_variants": dict(cfg.default_variants or {})}
         value = proposal.new_value
+        proposal.previous_value = {"esperimento": value["esperimento"],
+                                   "param": (cfg.default_variants or {}).get(value["esperimento"])}
         update_settings(session, {"default_variants": {**(cfg.default_variants or {}), value["esperimento"]: value["param"]}})
     elif proposal.kind == "fascia":
         proposal.previous_value = {"default_send_window": cfg.default_send_window}
@@ -149,6 +152,14 @@ def revert(session: Session, proposal: InsightProposal) -> bool:
             return _discard(session, proposal)
         source.status = proposal.previous_value["status"]
         session.add(source)
+    elif proposal.kind == "variante" and "esperimento" in proposal.previous_value:
+        variants = dict(get_settings(session).default_variants or {})  # solo la sua chiave, le altre restano
+        key, param = proposal.previous_value["esperimento"], proposal.previous_value["param"]
+        if param is None:
+            variants.pop(key, None)
+        else:
+            variants[key] = param
+        update_settings(session, {"default_variants": variants})
     else:
         update_settings(session, dict(proposal.previous_value))
     proposal.status = "reverted"

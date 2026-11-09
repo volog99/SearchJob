@@ -1,6 +1,7 @@
 import uuid
 from collections.abc import Generator
 from datetime import UTC, datetime, timedelta
+from zoneinfo import ZoneInfo
 
 import pytest
 from sqlmodel import Session, delete, select
@@ -118,6 +119,9 @@ def test_outreach_respects_send_window(db: Session, profile: Profile, monkeypatc
     evening = datetime(2026, 11, 9, 20, tzinfo=UTC)
     items = out_mod.enqueue(db, profile, [c.id for c in companies], "C", now=evening)
     assert {i.variant for i in items} == {"A", "B"}
+    def _aware(v: datetime) -> datetime:
+        return v if v.tzinfo else v.replace(tzinfo=UTC)
+
     for item in items:
-        hour = item.scheduled_time.hour  # type: ignore[union-attr]
+        hour = _aware(item.scheduled_time).astimezone(ZoneInfo("Europe/Rome")).hour  # type: ignore[arg-type]  # fasce in ora italiana
         assert (9 <= hour < 12) if item.variant == "A" else (14 <= hour < 17)

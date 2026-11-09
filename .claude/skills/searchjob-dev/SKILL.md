@@ -47,6 +47,33 @@ description: Use when starting, implementing or finishing any development task i
 - [ ] Errori: solleva un messaggio in italiano senza segreti; `fetch_source` marca la fonte "errore".
 - [ ] Test con fixture in `tests/fixtures/` e `respx` (o `httpx.MockTransport`) per le API: niente rete.
 - [ ] Credenziali solo dalla cassaforte; account e fonti sempre del proprietario del profilo.
+- [ ] Prima di scrivere il parser: scarica 1–2 pagine o file **reali** con `curl` (uscita ridotta) e
+      ricava le fixture da lì, tolti i dati personali (regola 48). Controlla robots.txt: i `Disallow`
+      con `*` vanno copiati nei dati della fonte, perché robotparser non li capisce.
+- [ ] Fonte predefinita? Aggiungi il tipo a `DEFAULT_SOURCES` e a `DEFAULT_KINDS_SQL` con una migrazione
+      scritta a mano dell'indice unico, e aggiorna i due test che elencano le fonti predefinite.
+- [ ] Letture limitate per giro (es. `MAX_DETAILS`) e id già visti in `source.config["visti"]`.
+
+## Checklist: dati sensibili e AI
+- [ ] Nessun dato di terzi (contatti, referenti) né dato sensibile (L. 68/99, sostegni al reddito) nei
+      payload: `strip_contacts`, `Preferences.for_ai()`, dati cifrati con `vault.put_secret`.
+- [ ] Un test con il provider finto che cerca il dato nel payload (`json.dumps(fake.calls)`).
+- [ ] Un ruolo con un compito nuovo: campo facoltativo nello schema di output e una skill dedicata
+      (lo schema di un ruolo è uno solo).
+
+## Checklist: nuova pagina o route
+- [ ] File in `frontend/src/routes/_layout/`, poi `bunx vite build` una volta per rigenerare
+      `routeTree.gen.ts` (regola 54), poi `bun run build`.
+- [ ] Voce nella barra laterale; per cambiare una route esistente cerca negli E2E `goto("/…")` e i
+      `getByTestId` della pagina vecchia (regola 56).
+- [ ] Modelli Pydantic delle API con nomi unici (prefisso del modulo), altrimenti il client generato
+      li confonde (regola 53).
+- [ ] E2E con le API simulate (`page.route`): niente dati nel DB di sviluppo.
+
+## Checklist: migrazione
+- [ ] `scripts/mig.sh NNNN nome`, poi `server_default` per ogni colonna NOT NULL e nome esplicito per
+      ogni vincolo; `alembic upgrade head`, `downgrade -1` e di nuovo `upgrade head`.
+- [ ] Tabella nuova: controlla che il nome non esista già (es. `proposal`).
 
 ## Checklist: nuovo provider AI
 - [ ] Adattatore in `backend/searchjob/ai/providers/` che implementa
@@ -77,6 +104,14 @@ description: Use when starting, implementing or finishing any development task i
 - Test di sicurezza/guardia: verificalo con una mutazione usando `scripts/mutate.sh <file> <originale> <mutato> -- <test>`
 - `scripts/client.sh`: dopo ogni modifica alle API rigenera `openapi.json` e il client del frontend.
   (mai sed/git checkout a mano: ripristino non garantito).
+
+## Errori trovati dalla revisione finale della Fase 5 (regole 57–61)
+- Orari e giorni per l'utente: sempre `ZoneInfo("Europe/Rome")`, test d'inverno e d'estate.
+- Regole su testo libero: campo giusto (azienda, mittente esatto, testo non citato), `\b`, test negativo realistico.
+- Divieti di lettura solo in `fetch_response` (punto unico); URL dall'AI restano sul sito confermato.
+- Annulla ripristina solo la chiave toccata; ogni azione controlla lo stato atteso (doppio clic).
+- Pagine di riepilogo: test che conta le query con decine di righe.
+- Revisione finale con diff > 300 KB: un revisore per modulo, in parallelo.
 
 ## Fine milestone (prima della PR)
 - Revisione leggera del diff della milestone (sicurezza tra utenti, privacy, termini d'uso).

@@ -9,7 +9,6 @@ from urllib.parse import urlencode, urljoin, urlsplit, urlunsplit
 
 import httpx
 
-from searchjob.jobs import webpolicy
 from searchjob.jobs.endpoint_probe import job_list
 from searchjob.jobs.models import Source
 from searchjob.jobs.sources.base import RawJob, SearchQuery
@@ -54,8 +53,17 @@ class PublicEndpointAdapter:
         endpoint = source.config.get("endpoint") or {}
         if not endpoint.get("url") or endpoint.get("method", "GET") != "GET":
             raise ValueError("Endpoint pubblico non configurato")
-        response = webpolicy.safe_get(client, _request_url(endpoint, query), headers=endpoint.get("headers") or None)
-        response.raise_for_status()
+        from sqlmodel import Session
+
+        from searchjob.core.db import engine
+        from searchjob.jobs.limits import limits
+        from searchjob.jobs.manual import fetch_response
+
+        with Session(engine) as session:
+            lim = limits(session)
+        # portali esclusi, rete privata e robots.txt valgono anche per le API pubbliche
+        response = fetch_response(_request_url(endpoint, query), client, respect_robots=lim.respect_robots, lim=lim,
+                                  headers=endpoint.get("headers") or None)
         site = source.config.get("url") or endpoint["url"]
         jobs: list[RawJob] = []
         for item in job_list(response.json()):

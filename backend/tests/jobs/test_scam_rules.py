@@ -63,3 +63,19 @@ def test_lookalike_email_domain(email: str, flagged: bool) -> None:
                          url="https://www.dittafinta.it/lavora/1", apply_email=email)
     flags = scam.scam_signals(posting, "Turni")
     assert any("dominio simile" in f for f in flags) is flagged
+
+
+def test_legit_ads_citing_institutions_or_brands_not_flagged() -> None:
+    caf = _flags("Gestione pratiche INPS e rapporti con il Ministero del Lavoro", company="Studio Bianchi",
+                 apply_email="cv@studiobianchi.it")
+    partner = _flags("Autista per consegne Amazon, furgone aziendale", company="Logistica Rossi Srl",
+                     apply_email="lavoro@logisticarossi.it")
+    assert not [f for f in caf + partner if "Si presenta come" in f], caf + partner
+    fake = _flags("Selezione per conto dell'ente", company="INPS Selezioni", apply_email="inps.lavoro@gmail.com")
+    assert any("Si presenta come" in f for f in fake)
+
+
+def test_company_subdomain_site_is_not_lookalike() -> None:
+    flags = _flags("Operaio metalmeccanico", company="Brembo", url="https://careers.brembo.com/job/1",
+                   apply_email="selezione@brembo.com")
+    assert not [f for f in flags if "dominio simile" in f], flags

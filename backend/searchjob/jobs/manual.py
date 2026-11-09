@@ -2,7 +2,7 @@
 
 import re
 import urllib.robotparser
-from typing import Any
+from typing import TYPE_CHECKING, Any
 from urllib.parse import urlsplit
 
 import httpx
@@ -14,6 +14,9 @@ from searchjob.jobs.models import Job, JobMatch, JobPosting
 from searchjob.jobs.score import scam_signals, score_job
 from searchjob.privacy.sanitize import sanitize_external
 from searchjob.profiles.preferences import Preferences
+
+if TYPE_CHECKING:
+    from searchjob.jobs.limits import Limits
 from searchjob.profiles.sheet import Sheet
 from searchjob.settings.service import get_settings
 
@@ -37,7 +40,8 @@ def parse_salary_it(text: str | None) -> tuple[float | None, float | None, str |
 # Ispirato a ai-job-search/tools/robots_check.py e fetch_page.py
 def fetch_response(url: str, client: httpx.Client | None = None,
                    robots_cache: dict[str, urllib.robotparser.RobotFileParser] | None = None, *,
-                   respect_robots: bool = True) -> httpx.Response:
+                   respect_robots: bool = True, lim: Limits | None = None,
+                   headers: dict[str, str] | None = None) -> httpx.Response:
     """GET di una pagina pubblica se robots.txt lo consente, con il ritmo per dominio (anche file binari).
     robots.txt che risponde 401/403 vale come divieto. `robots_cache` evita di rileggerlo.
     `respect_robots=False` solo se l'utente ha spento l'interruttore con conferma (Limiti delle fonti)."""
@@ -46,6 +50,9 @@ def fetch_response(url: str, client: httpx.Client | None = None,
         jsonld,  # import ritardato: jsonld importa questo modulo
     )
 
+    if webpolicy.never_read(url, lim):  # al primo passo, non solo dopo un redirect
+        raise PermissionError("Questo sito non si legge in automatico (portale escluso o aggregatore): "
+                              "incolla il testo dell'annuncio")
     owned = client is None
     client = client or httpx.Client(timeout=20, headers={"User-Agent": USER_AGENT})
     try:
@@ -69,7 +76,7 @@ def fetch_response(url: str, client: httpx.Client | None = None,
             raise PermissionError("Il sito non consente la lettura automatica di questa pagina: "
                                   "incolla il testo dell'annuncio")
         jsonld.limiter.wait(url)
-        response = webpolicy.safe_get(client, url)
+        response = webpolicy.safe_get(client, url, headers=headers)
         response.raise_for_status()
         return response
     finally:
@@ -79,17 +86,21 @@ def fetch_response(url: str, client: httpx.Client | None = None,
 
 def fetch_page(url: str, client: httpx.Client | None = None,
                robots_cache: dict[str, urllib.robotparser.RobotFileParser] | None = None, *,
-               respect_robots: bool = True) -> str:
+               respect_robots: bool = True, lim: Limits | None = None) -> str:
     """Testo di una pagina pubblica (vedi `fetch_response`)."""
-    return fetch_response(url, client, robots_cache, respect_robots=respect_robots).text[:500_000]
+    return fetch_response(url, client, robots_cache, respect_robots=respect_robots, lim=lim).text[:500_000]
 
 
 def import_manual(session: Session, profile: Any, url: str | None, text: str | None) -> tuple[Job, JobMatch]:
     raw = text or fetch_page(url or "")
     clean, flags = sanitize_external(raw)
+    from searchjob.jobs.contacts import (
+        strip_people,  # import ritardato: contacts importa questo modulo
+    )
+
     sheet = Sheet.model_validate(profile.sheet or {})
     prefs = Preferences.model_validate(profile.preferences or {})
-    result = run_role("valutatore", {"annuncio": clean[:20000],
+    result = run_role("valutatore", {"annuncio": strip_people(clean)[:20000],
                                      "profilo": sheet.model_dump(mode="json", exclude_none=True),
                                      "preferenze": prefs.for_ai()},
                       profile_id=profile.id, session=session)

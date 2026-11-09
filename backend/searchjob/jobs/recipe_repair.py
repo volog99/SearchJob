@@ -40,6 +40,17 @@ def _css(el: Any) -> str:
     return el.tag + "".join("." + c for c in _classes(el))
 
 
+def empty_listing(saved: dict[str, Any] | None, html: str) -> bool:
+    """La pagina ha ancora il contenitore della lista (stessi tag e classi) senza link: lista vuota,
+    non un sito cambiato. Senza classi sul contenitore non si può dire: si conta come fallimento."""
+    parent = ((saved or {}).get("item") or {}).get("parent") or {}
+    if not parent.get("tag") or not parent.get("classes"):
+        return False
+    css = parent["tag"] + "".join(f".{c}" for c in parent["classes"])
+    boxes = Selector(text=html or "<html></html>").css(css)
+    return bool(boxes) and not boxes.css("a[href]")  # con link dentro è un layout nuovo: si ripara
+
+
 def fingerprint(recipe: Recipe, html: str) -> dict[str, Any]:
     """Impronta del primo elemento della lista e dei suoi campi (tag, classi, genitore)."""
     items = Selector(text=html or "<html></html>").css(recipe.list_item)

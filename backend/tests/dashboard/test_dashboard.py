@@ -138,3 +138,24 @@ def test_only_preferred_requirements_count_as_without(db: Session, profile: Prof
     out = dashboard(db, profile, days=30, pertinent_only=False, now=NOW)
     assert [o.label for o in out.occupations.without_requirements] == ["barista"]
     assert out.occupations.with_requirements == []
+
+
+def test_query_count_does_not_grow_with_jobs(db: Session, profile: Profile) -> None:
+    from sqlalchemy import event
+
+    from searchjob.core.db import engine
+
+    for i in range(40):
+        _job(db, profile, days_ago=1 + i % 20, score=80)
+    queries: list[str] = []
+
+    def count(*args) -> None:  # noqa: ANN002
+        queries.append(args[2])
+
+    event.listen(engine, "before_cursor_execute", count)
+    try:
+        out = dashboard(db, profile, days=3650, pertinent_only=False, now=NOW)
+    finally:
+        event.remove(engine, "before_cursor_execute", count)
+    assert out.totals.jobs.value == 40 and sum(d.jobs for d in out.trend) == 40
+    assert len(queries) < 15

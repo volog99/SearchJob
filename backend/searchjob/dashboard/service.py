@@ -102,8 +102,9 @@ def _aware(value: datetime) -> datetime:
 
 
 def _jobs(session: Session, profile: Any) -> list[tuple[Job, JobMatch | None]]:
-    rows = session.exec(select(Job).where(Job.profile_id == profile.id, Job.source != "spontanea")).all()
-    return [(j, session.get(JobMatch, j.id)) for j in rows]
+    rows = session.exec(select(Job, JobMatch).outerjoin(JobMatch, col(JobMatch.job_id) == col(Job.id))
+                        .where(Job.profile_id == profile.id, Job.source != "spontanea")).all()
+    return [(j, m) for j, m in rows]  # una sola query, non una per annuncio
 
 
 def _pertinent(match: JobMatch | None, threshold: int) -> bool:
@@ -185,6 +186,22 @@ def _system(session: Session, profile: Any, now: datetime) -> SystemStatus:
                         cost_month_eur=round(float(cost), 2) if cost else None)
 
 
+def _trend(jobs: list, apps: list[Application], threshold: int, now: datetime, span: int) -> list[TrendDay]:
+    """Un solo passaggio sugli annunci: conteggi per giorno, poi gli ultimi `span` giorni."""
+    counts: dict[date, Counter] = {}
+    for job, match in jobs:
+        if job.created_at and _aware(job.created_at) < now:
+            c = counts.setdefault(_aware(job.created_at).date(), Counter())
+            c["jobs"] += 1
+            c["pertinent"] += _pertinent(match, threshold)
+    for app in apps:
+        if app.sent_at and _aware(app.sent_at) < now:
+            counts.setdefault(_aware(app.sent_at).date(), Counter())["applications"] += 1
+    days = [(now - timedelta(days=i)).date() for i in range(span - 1, -1, -1)]
+    return [TrendDay(day=d, jobs=counts.get(d, Counter())["jobs"], pertinent=counts.get(d, Counter())["pertinent"],
+                     applications=counts.get(d, Counter())["applications"]) for d in days]
+
+
 def dashboard(session: Session, profile: Any, *, days: int | None, pertinent_only: bool,
               now: datetime | None = None) -> DashboardOut:
     now = now or datetime.now(UTC)
@@ -197,12 +214,7 @@ def dashboard(session: Session, profile: Any, *, days: int | None, pertinent_onl
     totals = Totals(**{k: Total(value=v, change=(v - previous[k]) if previous else None) for k, v in current.items()})
     first = min((_aware(j.created_at) for j, _ in jobs), default=now)
     span = days or max(1, min(365, (now.date() - first.date()).days + 1))
-    trend = []
-    for i in range(span - 1, -1, -1):
-        day = (now - timedelta(days=i)).date()
-        day_start = datetime(day.year, day.month, day.day, tzinfo=UTC)
-        t = _totals(jobs, apps, threshold, day_start, day_start + timedelta(days=1))
-        trend.append(TrendDay(day=day, jobs=t["jobs"], pertinent=t["pertinent"], applications=t["applications"]))
+    trend = _trend(jobs, apps, threshold, now, span)
     sent = [a for a in apps if _within(a.sent_at, start, now)]
     results = [outcome(session, a, now) for a in sent]
     funnel = Funnel(inviate=len(sent), risposte=sum(r.replied for r in results),

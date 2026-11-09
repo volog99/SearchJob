@@ -33,7 +33,8 @@ def _sentence_before(text: str, start: int) -> str:
 
 def _mandatory(text: str, start: int, end: int) -> bool:
     r = _rules()
-    context = f"{_sentence_before(text, start)}{text[start:end + 40]}"
+    after = re.split(r"[,;.\n]", text[end:end + 40])[0]  # solo fino alla fine della voce
+    context = f"{_sentence_before(text, start)}{text[start:end]}{after}"
     if re.search(r["preferibile"], context, re.I):
         return False
     return True

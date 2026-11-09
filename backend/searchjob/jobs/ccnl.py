@@ -68,12 +68,22 @@ def match_ccnl(text: str) -> CcnlMatch | None:
     return CcnlMatch(code, c["nome"], int(c["mensilita"]), _level(folded))
 
 
+_PART_TIME = re.compile(r"part[\s-]?time|\b\d{1,2}\s*(?:h|ore)\s*(?:settimanali|/\s*settimana|a\s+settimana|"
+                        r"alla\s+settimana)")
+
+
+def _fold_text(text: str) -> str:
+    return (text or "").lower()
+
+
 def ccnl_labels(text: str, ral: float | None, cfg: Any) -> list[dict[str, Any]]:
     if not mentions_ccnl(text):
         return [{"kind": "ccnl", "text": "CCNL non indicato", "malus": 0}]
     match = match_ccnl(text)
     if match is None:
         return [{"kind": "ccnl", "text": "CCNL non presente nell'archivio CNEL", "malus": 0}]
+    if _PART_TIME.search(_fold_text(text)):
+        return []  # minimi a tempo pieno: un part-time non si confronta (servirebbe l'orario esatto)
     table = _minimi().get(match.code) or {}
     minimum = (table.get("livelli") or {}).get(match.level or "")
     if ral and minimum and ral < float(minimum) * int(table.get("mensilita", match.months)):

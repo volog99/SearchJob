@@ -65,9 +65,10 @@ def test_adapter_uses_safe_get(monkeypatch: pytest.MonkeyPatch) -> None:
                     config={"url": "https://dittafinta.it/lavora", "endpoint": endpoint.__dict__})
     with httpx.Client() as client:
         jobs = PublicEndpointAdapter().fetch(source, SearchQuery(roles=["magazziniere"]), client=client)
-    assert calls and calls[0][0].startswith("https://finto123-dsn.algolia.net/1/indexes/jobs_it?")
-    assert "query=magazziniere" in calls[0][0]
-    assert calls[0][1]["x-algolia-api-key"] == KEY
+    assert calls[0][0].endswith("/robots.txt") and calls[0][1] == {}  # robots prima, senza chiave
+    assert calls[-1][0].startswith("https://finto123-dsn.algolia.net/1/indexes/jobs_it?")
+    assert "query=magazziniere" in calls[-1][0]
+    assert calls[-1][1]["x-algolia-api-key"] == KEY
     assert [j.title for j in jobs] == ["Magazziniere", "Cuoco"]
     assert jobs[1].url == "https://dittafinta.it/j/2"
     assert jobs[0].company == "Ditta Finta" and jobs[0].location == "Bergamo" and jobs[0].posted_at == "2026-11-01"
@@ -92,3 +93,31 @@ def test_key_not_forwarded_on_redirect() -> None:
     with httpx.Client(transport=httpx.MockTransport(handler)) as client:
         webpolicy.safe_get(client, "https://api.finto.it/jobs", headers={"x-api-key": KEY})
     assert seen[0].get("x-api-key") == KEY and "x-api-key" not in seen[1]
+
+
+def test_forbidden_portal_never_fetched() -> None:
+    from searchjob.jobs.manual import fetch_page
+
+    seen: list[str] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen.append(str(request.url))
+        return httpx.Response(200, text="<html></html>")
+
+    with httpx.Client(transport=httpx.MockTransport(handler)) as client:
+        for url in ("https://www.linkedin.com/jobs/view/1", "https://it.indeed.com/viewjob?jk=1"):
+            with pytest.raises(PermissionError):
+                fetch_page(url, client, respect_robots=False)
+    assert seen == []
+
+
+def test_endpoint_respects_robots() -> None:
+    def handler(request: httpx.Request) -> httpx.Response:
+        if request.url.path == "/robots.txt":
+            return httpx.Response(200, text="User-agent: *\nDisallow: /api/")
+        return httpx.Response(200, json={"hits": [{"title": "Magazziniere"}]})
+
+    source = Source(kind="public_endpoint", config={"url": "https://dittafinta.it", "endpoint": {
+        "url": "https://dittafinta.it/api/jobs", "method": "GET", "params": {}, "key_kind": "nessuna", "headers": {}}})
+    with httpx.Client(transport=httpx.MockTransport(handler)) as client, pytest.raises(PermissionError):
+        PublicEndpointAdapter().fetch(source, SearchQuery(), client=client)

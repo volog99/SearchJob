@@ -1,4 +1,5 @@
 import uuid
+from datetime import UTC, datetime
 from typing import Literal
 
 from fastapi import APIRouter, HTTPException, Response
@@ -59,6 +60,14 @@ def list_jobs(profile_id: uuid.UUID, session: SessionDep, user: CurrentUser) -> 
     profile = get_owned_profile(session, user, profile_id)
     jobs = session.exec(select(Job).where(Job.profile_id == profile.id, Job.source != "spontanea")).all()
     out = [JobWithMatch(job=j, match=session.get(JobMatch, j.id)) for j in jobs]  # le spontanee non sono annunci
+    from searchjob.jobs.staleness import refresh_labels
+    from searchjob.settings.service import get_settings
+
+    cfg, now = get_settings(session), datetime.now(UTC)
+    changed = [x.match for x in out if x.match and refresh_labels(x.match, x.job.data or {}, now, cfg)]
+    if changed:
+        session.add_all(changed)
+        session.commit()
     return sorted(out, key=lambda x: -(x.match.score if x.match else -1))
 
 

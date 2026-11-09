@@ -67,6 +67,12 @@ def _pick_render(url: str, fetch_http: Fetch, fetch_browser: Fetch) -> tuple[str
     return ("browser", rendered) if len(_LINK.findall(reduce_html(rendered))) > links else ("http", html)
 
 
+def _host(url: str) -> str:
+    from urllib.parse import urlsplit
+
+    return (urlsplit(url).hostname or "").lower().removeprefix("www.")
+
+
 def learn_recipe(session: Session, profile_id: uuid.UUID, url: str, *, confirmed: bool,
                  fetch_http: Fetch | None = None, fetch_browser: Fetch | None = None) -> LearnResult:
     fetch_http = fetch_http or _default_http(session)
@@ -75,7 +81,9 @@ def learn_recipe(session: Session, profile_id: uuid.UUID, url: str, *, confirmed
     if limits(session).confirm_cost and not confirmed:
         raise NeedsCostConfirmation(estimate_tokens(html))
     fetch = fetch_browser if render == "browser" and fetch_browser else fetch_http
-    payload: dict[str, Any] = {"compito": "ricetta", "url": url, "html": reduced, "ruoli": []}
+    from searchjob.jobs.contacts import strip_people
+
+    payload: dict[str, Any] = {"compito": "ricetta", "url": url, "html": strip_people(reduced), "ruoli": []}
     error = ""
     for _attempt in range(2):
         out = run_role("cacciatore", payload | ({"errore_precedente": error} if error else {}),
@@ -88,6 +96,8 @@ def learn_recipe(session: Session, profile_id: uuid.UUID, url: str, *, confirmed
         except ValidationError as exc:
             error = "Ricetta non valida: " + "; ".join(e["msg"] for e in exc.errors())[:400]
             continue
+        if _host(recipe.start_url) != _host(url):  # la ricetta parte sempre dal sito confermato dall'utente
+            recipe = recipe.model_copy(update={"start_url": url})
         probe = recipe.model_copy(update={"start_url": url, "pagination": None})
         items = run_recipe(probe, lambda u: html if u == url else fetch(u), "", "", max_details=PREVIEW)
         if validate_run(items):

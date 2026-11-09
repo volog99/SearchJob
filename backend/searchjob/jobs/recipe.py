@@ -4,9 +4,11 @@ Il motore usa parsel (`::text`, `::attr(...)`); nessuna chiamata AI."""
 
 from collections.abc import Callable
 from typing import Any, Literal
-from urllib.parse import quote_plus, urljoin
+from urllib.parse import quote_plus, urljoin, urlsplit
 
+import httpx
 from parsel import Selector
+from parsel.csstranslator import HTMLTranslator
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 Attr = Literal["text", "href", "html", "datetime"]
@@ -18,6 +20,10 @@ def _safe_selector(value: str) -> str:
     low = value.lower()
     if "<" in value or ">" in value.replace(" > ", "") or "javascript:" in low:
         raise ValueError("Selettore non ammesso")
+    try:
+        HTMLTranslator().css_to_xpath(value)  # «div:first», parentesi aperte…: rifiutati qui, non a metà lettura
+    except Exception as exc:  # noqa: BLE001 - cssselect solleva errori di sintassi e di espressione
+        raise ValueError(f"Selettore non valido: {value}") from exc
     return value
 
 
@@ -114,7 +120,9 @@ def _fields(node: Selector, fields: BaseModel, base: str) -> dict[str, str]:
 def run_recipe(recipe: Recipe, fetch: Callable[[str], str], query: str, location: str, *,
                max_details: int = MAX_DETAILS) -> list[dict[str, Any]]:
     """Legge la lista (con paginazione) e, se previsto, le pagine di dettaglio."""
-    url: str | None = recipe.start_url.format(query=quote_plus(query or ""), location=quote_plus(location or ""))
+    url: str | None = (recipe.start_url.replace("{query}", quote_plus(query or ""))
+                       .replace("{location}", quote_plus(location or "")))  # niente .format: «{» letterale ok
+    site = _site(url or "")
     pages = recipe.pagination.max_pages if recipe.pagination else 1
     seen: set[str] = set()
     items: list[dict[str, Any]] = []
@@ -124,11 +132,20 @@ def run_recipe(recipe: Recipe, fetch: Callable[[str], str], query: str, location
         items += [_fields(node, recipe.fields, url) for node in page.css(recipe.list_item)]
         nxt = page.css(recipe.pagination.next).attrib.get("href") if recipe.pagination else None
         url = urljoin(url, nxt) if nxt and not nxt.lower().startswith("javascript:") else None
+        url = url if url and _site(url) == site else None  # la paginazione resta sul sito
+    items = [i for i in items if not i.get("url") or _site(i["url"]) == site]  # niente portali esterni
     if recipe.detail:
         for item in [i for i in items if i.get("url")][:max_details]:
-            detail = Selector(text=fetch(item["url"]) or "<html></html>")
+            try:
+                detail = Selector(text=fetch(item["url"]) or "<html></html>")
+            except (PermissionError, OSError, ValueError, httpx.HTTPError):
+                continue  # una pagina in 404 o vietata non ferma la fonte: resta il dato della lista
             item.update(_fields(detail, recipe.detail.fields, item["url"]))
     return items
+
+
+def _site(url: str) -> str:
+    return (urlsplit(url).hostname or "").lower().removeprefix("www.")
 
 
 def validate_run(items: list[dict[str, Any]]) -> bool:

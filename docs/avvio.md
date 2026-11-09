@@ -142,6 +142,35 @@ lo stesso.
    in `data/esco/`.
 3. Riavvia SearchJob.
 
+## Dashboard, fonti e aziende (Fase 5)
+
+- **Dashboard** (pagina iniziale): totali del periodo, cosa fare oggi, migliori annunci, andamento,
+  imbuto, mansioni e requisiti, stato del sistema. Il Profilo è su `/profilo`. Per gli annunci salvati
+  prima dell'aggiornamento: `cd backend && uv run python -m searchjob.jobs.backfill` (una volta sola).
+- **Trova fonti** (Annunci → Fonti): siti di annunci classificati senza AI. Per i siti «layout da
+  imparare» l'AI scrive una ricetta una volta sola, dopo la conferma del costo. Limiti in
+  **Impostazioni → Fonti annunci**: spegnere robots o la lista dei portali chiede conferma e resta nel
+  registro di audit. La rete di casa resta sempre bloccata.
+- **Concorsi e agenzie:** «Concorsi pubblici (inPA)», «Gazzetta Ufficiale» e «Agenzie per il lavoro»
+  compaiono tra le fonti, spente: attivale se ti servono.
+- **Netto e addizionali comunali:** per il netto preciso del tuo comune scarica una volta le tabelle
+  MEF con `python3 scripts/fisco_download.py` (restano in `data/fisco/`, fuori dal repository).
+- **Aziende** (candidature spontanee): «Trova aziende» → «Prepara selezionate» → «Invia selezionate».
+  Al massimo 15 al giorno, una volta ogni 6 mesi per azienda; chi chiede di non essere contattato viene
+  bloccato per sempre. Google Places è facoltativo: chiave nella cassaforte (`api:google_places`) e un
+  tetto di spesa nella console Google; si conserva solo il `place_id`, come chiedono i termini.
+- **Risultati:** imbuto, tassi per gruppo, esperimenti A/B e proposte con «Annulla». Soglie in
+  **Impostazioni → Ricerca e candidature**.
+
+### Norme di cui tiene conto
+- **D.Lgs. 96/2026 (trasparenza salariale):** SearchJob non indica mai la retribuzione attuale e propone
+  una risposta con la RAL desiderata.
+- **GDPR e D.Lgs. 196/2003:** clausola privacy nel CV solo se l'annuncio la chiede (impostabile).
+- **L. 68/99:** l'iscrizione alle categorie protette è cifrata nella cassaforte e non va mai all'AI.
+- **Termini dei siti:** robots.txt e i portali che vietano la lettura sono rispettati per impostazione
+  predefinita; dai dati di Google Places si conserva solo il `place_id`; i dati OpenStreetMap
+  richiedono l'attribuzione «© OpenStreetMap contributors».
+
 ## SIISL e Supporto Formazione e Lavoro
 
 SearchJob non legge SIISL in automatico: è un'app con accesso SPID/CIE senza API.

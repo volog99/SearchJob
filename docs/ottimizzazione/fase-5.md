@@ -103,3 +103,42 @@ Circa 60k token e 90 chiamate, nessun subagente.
   (proposte sotto le 15 candidature, differenza piccola tra fasce, commento spento senza provider).
   Rimedio fisso: per ogni condizione di uscita anticipata il test crea la situazione in cui, senza quel
   controllo, il risultato cambierebbe.
+
+## Milestone G — Dashboard (Task 33–35, PR #42)
+Circa 55k token e 85 chiamate, nessun subagente.
+- **Spreco più grande:**
+  - il lint del frontend lanciato con l'uscita nascosta, e `quick.sh` che non falliva: l'errore è
+    emerso solo nel controllo completo (regola n. 55, `quick.sh` corretto);
+  - lo spostamento di `/` ha rotto 10 E2E che controllavano la pagina dopo il login (regola n. 56).
+- **CLI interattivo** (`shadcn add chart`): ha chiesto di sovrascrivere `card.tsx` e il comando è
+  scaduto. Rimedio: `yes n | bunx shadcn add …`.
+- **Riuso:** `check_requirement` (T3) e `outcome` (T29) per il confronto ✓/✗/? e per l'imbuto, senza
+  codice nuovo.
+
+## Milestone H — Prove reali, documentazione e revisione finale (Task 36)
+- **Revisione finale:** 3 revisori in parallelo su pacchetti separati (A1 fonti e annunci, A2 CV, candidature
+  e profilo, B aziende, risultati e dashboard): 548k token di subagenti, 125 chiamate, 4–7 minuti ciascuno.
+  Il pacchetto unico (1,2 MB) era troppo grande per un solo revisore; diviso per modulo ha funzionato.
+- **Esito:** 1 Critical, 25 Important (uno in comune tra due revisori), 23 Minor.
+  - Tutti i Critical e gli Important sono corretti in un solo passaggio, ciascuno con un test rosso → verde.
+  - I Minor sono rinviati.
+  - Sono serviti 10 commit e circa 110 chiamate.
+- **Cause ricorrenti (regole 57–61):**
+  - ora UTC al posto dell'ora italiana;
+  - regole su testo libero applicate a citazioni e piè di pagina;
+  - divieti messi in alcuni percorsi e non nel punto unico di lettura;
+  - Annulla che ripristinava un dizionario intero;
+  - query N+1.
+- **Spreco:** tre test vecchi verificavano proprio il comportamento difettoso (pausa SMTP, prima chiamata
+  dell'endpoint, fascia in UTC), quindi è servito un giro in più per aggiornarli. Un test che fissa un
+  comportamento discutibile va scritto con un commento sul perché.
+- **Ottimizzazioni applicate:**
+  - revisione divisa per modulo fin dall'inizio, quando il diff supera circa 300 KB;
+  - `scripts/mutate.sh` per verificare i test scritti insieme al codice.
+
+## Totali della Fase 5
+36 task in 8 milestone (PR #35, #37–#42 e la PR finale).
+- Il lavoro diretto delle milestone B–G è stato di circa 450k token misurati (la A non è stata misurata), più circa 550k di subagenti per la revisione finale.
+- Lo spreco ricorrente è stato scoprire tardi gli errori di integrazione: lint nascosto, E2E sulla
+  route spostata, test «browser».
+- Le contromisure ora sono in `quick.sh` e nelle regole 52–56.

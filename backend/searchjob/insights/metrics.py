@@ -9,6 +9,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import UTC, date, datetime, timedelta
 from typing import Any
+from zoneinfo import ZoneInfo
 
 from sqlmodel import Session, col, select
 
@@ -21,6 +22,7 @@ WAIT_DAYS = 30
 POSITIVE_STATUS = {"colloquio", "offerta"}
 REPLY_STATUS = {"risposta", "colloquio", "rifiutata", "offerta"}
 CHANNELS = {"email": "email", "form": "modulo", "portale": "portale", "manual": "a mano"}
+ROME = ZoneInfo("Europe/Rome")
 DAYS = ["lunedì", "martedì", "mercoledì", "giovedì", "venerdì", "sabato", "domenica"]
 
 
@@ -73,6 +75,10 @@ def _band(score: int | None) -> str:
     return "90+" if score >= 90 else "80–89" if score >= 80 else "70–79" if score >= 70 else "sotto 70"
 
 
+def _local(value: datetime) -> datetime:
+    return _aware(value).astimezone(ROME)  # giorni e fasce in ora italiana
+
+
 def _hour(sent: datetime) -> str:
     h = sent.hour
     return "mattina" if 6 <= h < 12 else "pomeriggio" if 12 <= h < 18 else "sera" if 18 <= h < 24 else "notte"
@@ -111,8 +117,8 @@ GROUPS: dict[str, Key] = {
     "canale": lambda s, p, a, j: CHANNELS.get(a.channel, a.channel),
     "punteggio": lambda s, p, a, j: _band(m.score if (m := s.get(JobMatch, j.id)) else None),
     "variante": lambda s, p, a, j: _variant(s, a),
-    "giorno": lambda s, p, a, j: DAYS[_aware(a.sent_at).weekday()] if a.sent_at else "n.d.",
-    "fascia_oraria": lambda s, p, a, j: _hour(_aware(a.sent_at)) if a.sent_at else "n.d.",
+    "giorno": lambda s, p, a, j: DAYS[_local(a.sent_at).weekday()] if a.sent_at else "n.d.",
+    "fascia_oraria": lambda s, p, a, j: _hour(_local(a.sent_at)) if a.sent_at else "n.d.",
     "distanza": lambda s, p, a, j: _distance(j, p),
     "settore": lambda s, p, a, j: str((j.data or {}).get("sector") or (j.data or {}).get("settore") or "n.d."),
     "contratto": lambda s, p, a, j: str((j.data or {}).get("contract") or "n.d."),

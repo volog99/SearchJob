@@ -170,3 +170,47 @@ def test_broken_selectors_outdated_on_second_read(db: Session, source: Source, n
     db.refresh(saved)
     assert saved.status == "da_aggiornare" and saved.failures == 2
     assert no_ai == []
+
+
+# --- revisione finale: confini del sito ed errori di una sola pagina ---------------------------------------
+
+def test_detail_pages_only_on_same_site_and_errors_skipped() -> None:
+    html = ('<div class="lista"><div class="job-card"><h2><a href="https://www.infojobs.it/x">A</a></h2></div>'
+            '<div class="job-card"><h2><a href="/j/1">B</a></h2></div><div class="job-card"><h2>'
+            '<a href="/j/404">C</a></h2></div></div>')
+    asked: list[str] = []
+
+    def fetch(url: str) -> str:
+        asked.append(url)
+        if url.endswith("/j/404"):
+            raise PermissionError("vietato da robots")
+        return html if "lavora" in url else _page("recipe_detail.html")
+
+    recipe = Recipe.model_validate({**RECIPE, "pagination": None, "detail": {"fields": {
+        "description": {"css": ".job-body", "attr": "html"}}}})
+    items = run_recipe(recipe, fetch, "magazziniere", "Bergamo")
+    assert [i["title"] for i in items] == ["B", "C"]  # l'annuncio su un altro sito non si segue
+    assert not [u for u in asked if "infojobs" in u] and "Carico merci" in items[0]["description"]
+
+
+def test_literal_brace_in_start_url_does_not_crash() -> None:
+    recipe = Recipe.model_validate({**RECIPE, "start_url": BASE + "/lavora?f={%22a%22}&q={query}", "pagination": None})
+    assert run_recipe(recipe, lambda url: "<html></html>", "magazziniere", "") == []
+
+
+@pytest.mark.parametrize("selector", ["div.job:first", "div.job[", "a:contains(x"])
+def test_unsupported_selectors_rejected_at_validation(selector: str) -> None:
+    with pytest.raises(ValidationError):
+        Recipe.model_validate({**RECIPE, "list_item": selector})
+
+
+def test_empty_listing_is_not_a_changed_site(db: Session, source: Source, no_ai: list[str],
+                                            monkeypatch: pytest.MonkeyPatch) -> None:
+    _serve(monkeypatch, _site())
+    with httpx.Client() as client:
+        fetch_source(db, source, QUERY, client)
+        empty = '<html><body><h1>Lavora con noi</h1><div class="lista"><p>Nessuna posizione aperta</p></div></body></html>'
+        _serve(monkeypatch, {BASE + "/lavora?q=magazziniere&loc=Bergamo": empty})
+        for _ in range(3):
+            assert fetch_source(db, source, QUERY, client) == []
+    assert source.status == "attiva"
