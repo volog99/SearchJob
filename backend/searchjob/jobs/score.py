@@ -82,7 +82,7 @@ def _context(profile: Any) -> dict[str, Any]:
     sheet = Sheet.model_validate(profile.sheet or {})
     prefs = Preferences.model_validate(profile.preferences or {})
     return {"profilo": sheet.model_dump(mode="json", exclude_none=True),
-            "preferenze": prefs.model_dump(exclude_defaults=True)}
+            "preferenze": prefs.for_ai()}
 
 
 def _brief(job_id: str, posting: JobPosting) -> dict[str, Any]:

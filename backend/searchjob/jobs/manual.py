@@ -90,7 +90,7 @@ def import_manual(session: Session, profile: Any, url: str | None, text: str | N
     prefs = Preferences.model_validate(profile.preferences or {})
     result = run_role("valutatore", {"annuncio": clean[:20000],
                                      "profilo": sheet.model_dump(mode="json", exclude_none=True),
-                                     "preferenze": prefs.model_dump(exclude_defaults=True)},
+                                     "preferenze": prefs.for_ai()},
                       profile_id=profile.id, session=session)
     posting_data = dict(result.get("posting") or {})
     smin, smax, unit = parse_salary_it(posting_data.pop("salary_text", None))

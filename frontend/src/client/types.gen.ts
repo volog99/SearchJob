@@ -1716,6 +1716,14 @@ export type Preferences = {
      * Exclude Missing Requirements
      */
     exclude_missing_requirements?: boolean;
+    /**
+     * Sfl Attivo
+     */
+    sfl_attivo?: boolean | null;
+    /**
+     * Sfl Ultima Conferma
+     */
+    sfl_ultima_conferma?: string | null;
 };
 
 /**
@@ -2163,7 +2171,7 @@ export type SourceIn = {
     /**
      * Kind
      */
-    kind: 'email_alert' | 'manual' | 'jsonld' | 'adzuna' | 'jooble' | 'ats' | 'recipe_page' | 'public_endpoint';
+    kind: 'email_alert' | 'manual' | 'jsonld' | 'adzuna' | 'jooble' | 'ats' | 'recipe_page' | 'public_endpoint' | 'inpa' | 'gu_concorsi' | 'agency';
     /**
      * Name
      */
