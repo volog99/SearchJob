@@ -1,6 +1,6 @@
 import { useMutation } from "@tanstack/react-query"
 import { ExternalLink, Sparkles } from "lucide-react"
-import { useEffect } from "react"
+import { useEffect, useRef, useState } from "react"
 
 import {
   type CatalogItem,
@@ -17,12 +17,37 @@ export default function CatalogSystemSearch({
   q,
   onPickItem,
   onUseName,
+  onAccept,
 }: {
   type: string
   q: string
   onPickItem: (item: CatalogItem) => void
   onUseName: (label: string) => void
+  /** Se c'è, la scheda mostra «Aggiungi alla mia libreria» e «Scarta» (connettori e plugin). */
+  onAccept?: (p: CatalogProposal) => void
 }) {
+  const [hidden, setHidden] = useState<string[]>([])
+  const deciding = useRef(false) // blocco sincrono contro il doppio clic (regola 51)
+  const decide = useMutation({
+    mutationFn: ({
+      p,
+      decision,
+    }: {
+      p: CatalogProposal
+      decision: "accept" | "dismiss"
+    }) =>
+      CatalogService.decideProposal({
+        path: { tipo: type, decision },
+        body: { proposal: p },
+      }),
+    onSuccess: (_r, { p, decision }) => {
+      if (decision === "accept") onAccept?.(p)
+      else setHidden((h) => [...h, p.label])
+    },
+    onSettled: () => {
+      deciding.current = false
+    },
+  })
   const { active } = useActiveProfile()
   const search = useMutation({
     mutationFn: () =>
@@ -60,35 +85,62 @@ export default function CatalogSystemSearch({
           Il sistema non ha trovato nulla.
         </p>
       )}
-      {out?.proposals?.map((p, i) =>
-        p.item ? (
-          <CommandItem
-            key={`${p.item.id}-${i}`}
-            value={`__proposta-${i}`}
-            onSelect={() => p.item && onPickItem(p.item)}
-          >
-            <span className="flex flex-col">
-              <span>{p.label}</span>
-              {p.description && (
-                <span className="text-xs text-muted-foreground">
-                  {p.description}
-                </span>
-              )}
-            </span>
-          </CommandItem>
-        ) : (
-          <ProposalCard
-            key={`${p.source}-${i}`}
-            p={p}
-            onUse={() => onUseName(p.label)}
-          />
-        ),
+      {decide.isError && (
+        <p className="px-2 py-1 text-sm text-destructive">
+          Non riesco a salvare la scelta: riprova.
+        </p>
       )}
+      {out?.proposals
+        ?.filter((p) => !hidden.includes(p.label))
+        .map((p, i) =>
+          p.item ? (
+            <CommandItem
+              key={`${p.item.id}-${i}`}
+              value={`__proposta-${i}`}
+              onSelect={() => p.item && onPickItem(p.item)}
+            >
+              <span className="flex flex-col">
+                <span>{p.label}</span>
+                {p.description && (
+                  <span className="text-xs text-muted-foreground">
+                    {p.description}
+                  </span>
+                )}
+              </span>
+            </CommandItem>
+          ) : (
+            <ProposalCard
+              key={`${p.source}-${i}`}
+              p={p}
+              onUse={() => onUseName(p.label)}
+              busy={decide.isPending}
+              onDecide={
+                onAccept
+                  ? (decision) => {
+                      if (deciding.current) return
+                      deciding.current = true
+                      decide.mutate({ p, decision })
+                    }
+                  : undefined
+              }
+            />
+          ),
+        )}
     </CommandGroup>
   )
 }
 
-function ProposalCard({ p, onUse }: { p: CatalogProposal; onUse: () => void }) {
+function ProposalCard({
+  p,
+  busy = false,
+  onUse,
+  onDecide,
+}: {
+  p: CatalogProposal
+  busy?: boolean
+  onUse: () => void
+  onDecide?: (decision: "accept" | "dismiss") => void
+}) {
   const rows: [string, string | null | undefined][] = [
     ["Tipo", p.kind],
     ["Permessi", p.permissions?.join(", ")],
@@ -120,9 +172,29 @@ function ProposalCard({ p, onUse }: { p: CatalogProposal; onUse: () => void }) {
             Fonte <ExternalLink className="size-3" aria-hidden />
           </a>
         )}
-        <Button size="sm" variant="outline" onClick={onUse}>
-          Usa questo nome
-        </Button>
+        {onDecide ? (
+          <>
+            <Button
+              size="sm"
+              disabled={busy}
+              onClick={() => onDecide("accept")}
+            >
+              Aggiungi alla mia libreria
+            </Button>
+            <Button
+              size="sm"
+              variant="ghost"
+              disabled={busy}
+              onClick={() => onDecide("dismiss")}
+            >
+              Scarta
+            </Button>
+          </>
+        ) : (
+          <Button size="sm" variant="outline" onClick={onUse}>
+            Usa questo nome
+          </Button>
+        )}
       </div>
     </div>
   )

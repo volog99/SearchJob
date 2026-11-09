@@ -5,6 +5,7 @@ from functools import lru_cache
 from typing import Any
 from urllib.parse import urlparse
 
+from searchjob.catalog.connectors import catalog_entries as connector_entries
 from searchjob.catalog.email import email_presets
 from searchjob.catalog.files import load_yaml
 from searchjob.catalog.registry import CatalogItem, Entry, register
@@ -99,7 +100,6 @@ def register_builtin() -> None:
     register("agenzie", agencies, system_search="web")
     register("portali", lambda: _yaml_items("portals.yaml", "globe"), system_search="web")
     register("preset_email", lambda: (e for e in _yaml_items("connectors.yaml", "mail") if e.item.id in email_presets()))
-    register("connettori", lambda: _yaml_items("connectors.yaml", "plug", keep=lambda v: v.get("tipo") != "email"),
-             system_search="web")
+    register("connettori", connector_entries, system_search="web")
     register("plugin", lambda: _yaml_items("plugins.yaml", "puzzle"), system_search="web")
     register("fonti_api", api_sources, system_search="fonti")

@@ -48,7 +48,10 @@ def test_connector_ownership_and_admin_only_stdio(env: dict[str, Any], normal_us
     bad = {"name": "Rete di casa", "transport": "http", "url": "http://192.168.1.10/mcp"}
     assert client.post(f"{API}/connectors", json=bad, headers=other).status_code == 422
     ok = {"name": "Remoto", "transport": "http", "url": "https://mcp.example.com/mcp"}
-    assert client.post(f"{API}/connectors", json=ok, headers=other).status_code == 200
+    created = client.post(f"{API}/connectors", json=ok, headers=other)
+    assert created.status_code == 200 and created.json()["enabled"] is True
+    proposal = {**ok, "name": "Da proposta", "enabled": False}  # «Aggiungi alla mia libreria»: nasce spento
+    assert client.post(f"{API}/connectors", json=proposal, headers=other).json()["enabled"] is False
 
 
 def test_hostile_and_huge_results(env: dict[str, Any], monkeypatch: pytest.MonkeyPatch) -> None:

@@ -114,3 +114,30 @@ def write_plugin(name: str, files: dict[str, bytes]) -> Path:
 
 def remove_plugin(name: str) -> None:
     shutil.rmtree(PLUGINS_DIR / name, ignore_errors=True)
+
+
+class PluginExists(PluginError):
+    """Plugin con lo stesso nome già installato e nessuna richiesta di aggiornarlo."""
+
+
+def save_plugin(session: Any, data: bytes, installed_by: Any, *, replace: bool = False) -> Any:
+    """Valida il pacchetto, lo scrive su disco e registra il plugin: lo stesso percorso per .zip e libreria."""
+    from sqlmodel import select
+
+    from searchjob.plugins.models import Plugin
+
+    if len(data) > MAX_BYTES:
+        raise PluginError("Plugin troppo grande (massimo 5 MB)")
+    meta, files = read_plugin(data)
+    existing = session.exec(select(Plugin).where(Plugin.name == meta["name"])).first()
+    if existing and not replace:
+        raise PluginExists(f"Il plugin «{meta['name']}» è già installato: scegli «Aggiorna»")
+    write_plugin(meta["name"], files)
+    plugin = existing or Plugin(name=meta["name"], installed_by=installed_by, version=meta["version"])
+    for key in ("version", "description", "author", "commands", "connectors"):
+        setattr(plugin, key, meta[key])
+    plugin.installed_by = installed_by
+    session.add(plugin)
+    session.commit()
+    session.refresh(plugin)
+    return plugin

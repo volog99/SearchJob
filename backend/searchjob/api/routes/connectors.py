@@ -20,6 +20,7 @@ class ConnectorIn(BaseModel):
     url: str | None = Field(default=None, max_length=500)
     command: list[str] | None = Field(default=None, max_length=30)
     token: str | None = Field(default=None, max_length=4000)
+    enabled: bool = True  # una proposta di «Cerca con il sistema» nasce spenta
 
     @model_validator(mode="after")
     def _target(self) -> ConnectorIn:
@@ -75,7 +76,8 @@ def create_connector(body: ConnectorIn, session: SessionDep, user: CurrentUser) 
         raise HTTPException(403, "Solo l'amministratore può collegare un connettore locale (comando)")
     if body.url and service.is_local(body.url) and not user.is_superuser:
         raise HTTPException(403, "Solo l'amministratore può collegare un servizio su questa macchina (localhost)")
-    conn = Connector(owner_id=user.id, name=body.name, transport=body.transport, url=body.url, command=body.command)
+    conn = Connector(owner_id=user.id, name=body.name, transport=body.transport, url=body.url, command=body.command,
+                     enabled=body.enabled)
     if body.token:
         try:
             vault.put_secret(f"connector:{conn.id}", body.token)

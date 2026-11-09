@@ -139,6 +139,7 @@ def _register_builtin() -> None:
     from searchjob.jobs.sources.email_alert import EmailAlertAdapter
     from searchjob.jobs.sources.gu_concorsi import GuConcorsiAdapter
     from searchjob.jobs.sources.inpa import InpaAdapter
+    from searchjob.jobs.sources.jobspy import JobSpyAdapter
     from searchjob.jobs.sources.jooble import JoobleAdapter
     from searchjob.jobs.sources.jsonld import JsonLdAdapter
     from searchjob.jobs.sources.public_endpoint import PublicEndpointAdapter
@@ -146,7 +147,7 @@ def _register_builtin() -> None:
 
     for adapter in (EmailAlertAdapter(), JsonLdAdapter(), AdzunaAdapter(), JoobleAdapter(), AtsAdapter(),
                     RecipePageAdapter(), PublicEndpointAdapter(), InpaAdapter(), GuConcorsiAdapter(),
-                    AgencyAdapter()):
+                    AgencyAdapter(), JobSpyAdapter()):
         register_adapter(adapter)
 
 

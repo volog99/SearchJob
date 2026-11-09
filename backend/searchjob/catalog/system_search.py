@@ -181,8 +181,19 @@ def _sources_search(session: Session, profile: Any) -> CatalogSearchOutcome:
                                                            kind=s.kind) for s in sites[:MAX_PROPOSALS]])
 
 
-def search(session: Session, tipo: str, q: str, profile: Any = None) -> CatalogSearchOutcome:
-    """Proposte per `q` nel catalogo `tipo` (KeyError se il tipo non esiste, NotSearchable se non previsto)."""
+def search(session: Session, tipo: str, q: str, profile: Any = None, owner_id: Any = None) -> CatalogSearchOutcome:
+    """Proposte per `q` nel catalogo `tipo`, senza quelle scartate da `owner_id` negli ultimi 90 giorni
+    (KeyError se il tipo non esiste, NotSearchable se non previsto)."""
+    outcome = _search(session, tipo, q, profile)
+    if owner_id is not None and outcome.proposals:
+        from searchjob.catalog.decisions import dismissed_keys, proposal_key
+
+        hidden = dismissed_keys(session, owner_id, tipo)
+        outcome.proposals = [p for p in outcome.proposals if proposal_key(p.source, p.label) not in hidden]
+    return outcome
+
+
+def _search(session: Session, tipo: str, q: str, profile: Any) -> CatalogSearchOutcome:
     mode = system_search_mode(tipo)
     if mode is None:
         raise NotSearchable(tipo)

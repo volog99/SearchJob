@@ -1,16 +1,21 @@
 """Cataloghi della selezione rapida e «Cerca con il sistema» (spec Selezione rapida §3–4)."""
 
 import uuid
-from typing import Annotated
+from typing import Annotated, Literal
 
 from fastapi import APIRouter, HTTPException, Query
 from pydantic import BaseModel, Field
 
 from searchjob import catalog
 from searchjob.api.deps import CurrentUser, SessionDep
-from searchjob.catalog import system_search
-from searchjob.catalog.registry import CatalogPage
-from searchjob.catalog.system_search import CatalogSearchOutcome, CatalogSearchStatus
+from searchjob.catalog import decisions, system_search
+from searchjob.catalog.decisions import CatalogDecision
+from searchjob.catalog.registry import CatalogPage, system_search_mode
+from searchjob.catalog.system_search import (
+    CatalogProposal,
+    CatalogSearchOutcome,
+    CatalogSearchStatus,
+)
 from searchjob.profiles.models import get_owned_profile
 
 router = APIRouter(prefix="/catalog", tags=["catalog"])
@@ -42,8 +47,28 @@ def run_system_search(tipo: str, body: CatalogSystemSearchIn, session: SessionDe
     """Proposte da confermare: nulla viene attivato. Il profilo serve per il riassunto AI (dati mascherati)."""
     profile = get_owned_profile(session, user, body.profile_id) if body.profile_id else None
     try:
-        return system_search.search(session, tipo, body.q, profile)
+        return system_search.search(session, tipo, body.q, profile, owner_id=user.id)
     except KeyError:
         raise HTTPException(status_code=404, detail="Elenco non trovato") from None
     except system_search.NotSearchable:
         raise HTTPException(status_code=400, detail="Per questo elenco la ricerca con il sistema non c'è") from None
+
+
+class CatalogDecisionIn(BaseModel):
+    proposal: CatalogProposal
+
+
+@router.post("/{tipo}/proposals/{decision}", response_model=CatalogDecision)
+def decide_proposal(tipo: str, decision: Literal["accept", "dismiss"], body: CatalogDecisionIn,
+                    session: SessionDep, user: CurrentUser) -> CatalogDecision:
+    """«Aggiungi alla mia libreria» o «Scarta» (non si ripropone per 90 giorni). Non installa né attiva nulla."""
+    try:
+        if system_search_mode(tipo) is None:
+            raise HTTPException(status_code=400, detail="Per questo elenco la ricerca con il sistema non c'è")
+    except KeyError:
+        raise HTTPException(status_code=404, detail="Elenco non trovato") from None
+    status = "accettata" if decision == "accept" else "scartata"
+    try:
+        return decisions.decide(session, user.id, tipo, body.proposal.model_dump(mode="json"), status)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from None

@@ -26,6 +26,7 @@ const KINDS: Record<string, string> = {
   portale: "Portale (solo avviso email)",
   sito: "Sito trovato",
   inpa: "Concorsi pubblici (inPA)",
+  jobspy: "JobSpy (Indeed Italia)",
   gu_concorsi: "Gazzetta Ufficiale, 4ª serie",
   agency: "Agenzie per il lavoro",
 }

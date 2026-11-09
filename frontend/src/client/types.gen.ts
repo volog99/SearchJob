@@ -835,6 +835,53 @@ export type CallIn = {
 };
 
 /**
+ * CatalogDecision
+ */
+export type CatalogDecision = {
+    /**
+     * Id
+     */
+    id?: string;
+    /**
+     * Owner Id
+     */
+    owner_id: string;
+    /**
+     * Tipo
+     */
+    tipo: string;
+    /**
+     * Key
+     */
+    key: string;
+    /**
+     * Label
+     */
+    label: string;
+    /**
+     * Data
+     */
+    data?: {
+        [key: string]: unknown;
+    };
+    /**
+     * Status
+     */
+    status: string;
+    /**
+     * Created At
+     */
+    created_at?: string;
+};
+
+/**
+ * CatalogDecisionIn
+ */
+export type CatalogDecisionIn = {
+    proposal: CatalogProposal;
+};
+
+/**
  * CatalogItem
  */
 export type CatalogItem = {
@@ -1296,6 +1343,10 @@ export type ConnectorIn = {
      * Token
      */
     token?: string | null;
+    /**
+     * Enabled
+     */
+    enabled?: boolean;
 };
 
 /**
@@ -1352,6 +1403,62 @@ export type ConnectorOut = {
      * Created At
      */
     created_at: string;
+};
+
+/**
+ * ConnectorSetupCheck
+ */
+export type ConnectorSetupCheck = {
+    /**
+     * Ok
+     */
+    ok: boolean;
+    /**
+     * Message
+     */
+    message: string;
+    /**
+     * Tools
+     */
+    tools?: Array<string>;
+};
+
+/**
+ * ConnectorSetupIn
+ */
+export type ConnectorSetupIn = {
+    /**
+     * Values
+     */
+    values?: {
+        [key: string]: string;
+    };
+    /**
+     * Profile Id
+     */
+    profile_id?: string | null;
+    /**
+     * Accept Terms
+     */
+    accept_terms?: boolean;
+};
+
+/**
+ * ConnectorSetupSaved
+ */
+export type ConnectorSetupSaved = {
+    /**
+     * Kind
+     */
+    kind: string;
+    /**
+     * Id
+     */
+    id?: string | null;
+    /**
+     * Message
+     */
+    message: string;
 };
 
 /**
@@ -7817,6 +7924,41 @@ export type pluginsInstallPluginResponses = {
 
 export type pluginsInstallPluginResponse = pluginsInstallPluginResponses[keyof pluginsInstallPluginResponses];
 
+export type pluginsInstallFromLibraryData = {
+    body?: never;
+    path: {
+        /**
+         * Item Id
+         */
+        item_id: string;
+    };
+    query?: {
+        /**
+         * Replace
+         */
+        replace?: boolean;
+    };
+    url: '/api/v1/plugins/library/{item_id}';
+};
+
+export type pluginsInstallFromLibraryErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type pluginsInstallFromLibraryError = pluginsInstallFromLibraryErrors[keyof pluginsInstallFromLibraryErrors];
+
+export type pluginsInstallFromLibraryResponses = {
+    /**
+     * Successful Response
+     */
+    200: PluginOut;
+};
+
+export type pluginsInstallFromLibraryResponse = pluginsInstallFromLibraryResponses[keyof pluginsInstallFromLibraryResponses];
+
 export type pluginsDeletePluginData = {
     body?: never;
     path: {
@@ -9364,6 +9506,66 @@ export type insightsActResponses = {
 
 export type insightsActResponse = insightsActResponses[keyof insightsActResponses];
 
+export type catalogVerifyConnectorData = {
+    body: ConnectorSetupIn;
+    path: {
+        /**
+         * Item Id
+         */
+        item_id: string;
+    };
+    query?: never;
+    url: '/api/v1/catalog/connettori/{item_id}/verify';
+};
+
+export type catalogVerifyConnectorErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type catalogVerifyConnectorError = catalogVerifyConnectorErrors[keyof catalogVerifyConnectorErrors];
+
+export type catalogVerifyConnectorResponses = {
+    /**
+     * Successful Response
+     */
+    200: ConnectorSetupCheck;
+};
+
+export type catalogVerifyConnectorResponse = catalogVerifyConnectorResponses[keyof catalogVerifyConnectorResponses];
+
+export type catalogSaveConnectorData = {
+    body: ConnectorSetupIn;
+    path: {
+        /**
+         * Item Id
+         */
+        item_id: string;
+    };
+    query?: never;
+    url: '/api/v1/catalog/connettori/{item_id}/save';
+};
+
+export type catalogSaveConnectorErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type catalogSaveConnectorError = catalogSaveConnectorErrors[keyof catalogSaveConnectorErrors];
+
+export type catalogSaveConnectorResponses = {
+    /**
+     * Successful Response
+     */
+    200: ConnectorSetupSaved;
+};
+
+export type catalogSaveConnectorResponse = catalogSaveConnectorResponses[keyof catalogSaveConnectorResponses];
+
 export type catalogSystemSearchStatusData = {
     body?: never;
     path?: never;
@@ -9452,6 +9654,40 @@ export type catalogRunSystemSearchResponses = {
 };
 
 export type catalogRunSystemSearchResponse = catalogRunSystemSearchResponses[keyof catalogRunSystemSearchResponses];
+
+export type catalogDecideProposalData = {
+    body: CatalogDecisionIn;
+    path: {
+        /**
+         * Tipo
+         */
+        tipo: string;
+        /**
+         * Decision
+         */
+        decision: 'accept' | 'dismiss';
+    };
+    query?: never;
+    url: '/api/v1/catalog/{tipo}/proposals/{decision}';
+};
+
+export type catalogDecideProposalErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type catalogDecideProposalError = catalogDecideProposalErrors[keyof catalogDecideProposalErrors];
+
+export type catalogDecideProposalResponses = {
+    /**
+     * Successful Response
+     */
+    200: CatalogDecision;
+};
+
+export type catalogDecideProposalResponse = catalogDecideProposalResponses[keyof catalogDecideProposalResponses];
 
 export type dashboardReadDashboardData = {
     body?: never;

@@ -1,8 +1,8 @@
-import { useQuery } from "@tanstack/react-query"
+import { keepPreviousData, useQuery } from "@tanstack/react-query"
 import { Check, ChevronsUpDown, Plus, X } from "lucide-react"
 import { useEffect, useState } from "react"
 
-import type { CatalogItem } from "@/client"
+import type { CatalogItem, CatalogProposal } from "@/client"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import {
@@ -36,6 +36,10 @@ type Props = {
   placeholder?: string
   provider?: string
   disabled?: boolean
+  /** Proposte di «Cerca con il sistema» accettate («Aggiungi alla mia libreria»). */
+  onAcceptProposal?: (p: CatalogProposal) => void
+  /** Testo quando il catalogo è vuoto (es. «Nessun plugin in libreria»). */
+  emptyText?: string
 }
 
 const MAX_PILLS = 5
@@ -75,6 +79,8 @@ export default function CatalogPicker({
   placeholder = "Scegli o scrivi…",
   provider,
   disabled,
+  onAcceptProposal,
+  emptyText = "Elenco non disponibile: scrivi il valore",
 }: Props) {
   const [open, setOpen] = useState(false)
   const [text, setText] = useState("")
@@ -83,6 +89,8 @@ export default function CatalogPicker({
   const list = useQuery({
     ...catalogQuery(type ?? "", q, provider ?? ""),
     enabled: open && type !== null,
+    // l'elenco vecchio resta finché arriva il nuovo: «Cerca con il sistema» non si smonta e non perde le proposte
+    placeholderData: keepPreviousData,
   })
   const items = list.data?.items ?? []
   const isSelected = (label: string, itemId: string | null) =>
@@ -168,9 +176,7 @@ export default function CatalogPicker({
                 </div>
               )}
               {noList && !typed && (
-                <p className="p-2 text-sm text-muted-foreground">
-                  Elenco non disponibile: scrivi il valore
-                </p>
+                <p className="p-2 text-sm text-muted-foreground">{emptyText}</p>
               )}
               {list.isSuccess && q && items.length === 0 && !canCustom && (
                 <p className="p-2 text-sm text-muted-foreground">
@@ -227,6 +233,13 @@ export default function CatalogPicker({
                   q={typed}
                   onPickItem={(it) => pick({ id: it.id, label: it.label }, it)}
                   onUseName={(label) => pick({ id: null, label, custom: true })}
+                  onAccept={
+                    onAcceptProposal &&
+                    ((p) => {
+                      setOpen(false)
+                      onAcceptProposal(p)
+                    })
+                  }
                 />
               )}
             </CommandList>
