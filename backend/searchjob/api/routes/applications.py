@@ -7,6 +7,7 @@ from pydantic import BaseModel, EmailStr
 from sqlmodel import select
 
 from searchjob.api.deps import CurrentUser, SessionDep
+from searchjob.applications import followup
 from searchjob.applications import mailer as mailer_mod
 from searchjob.applications.forms import run as _form_run  # noqa: F401  (registra application.form)
 from searchjob.applications.models import Application, ApplicationEvent, MailAccount
@@ -140,3 +141,20 @@ def set_status(application_id: uuid.UUID, body: StatusIn, session: SessionDep, u
     session.commit()
     session.refresh(app)
     return _out(session, app)
+
+
+class FollowupIn(BaseModel):
+    text: str | None = None  # bozza modificata dall'utente
+
+
+@router.post("/applications/{application_id}/followup/send", response_model=ApplicationOut)
+def send_followup_route(application_id: uuid.UUID, body: FollowupIn, session: SessionDep,
+                        user: CurrentUser) -> ApplicationOut:
+    app = session.get(Application, application_id)
+    if app is None:
+        raise HTTPException(404, "Candidatura non trovata")
+    get_owned_profile(session, user, app.profile_id)
+    try:
+        return _out(session, followup.send_followup(session, app, body.text))
+    except followup.FollowupError as exc:
+        raise HTTPException(exc.status, str(exc)) from None

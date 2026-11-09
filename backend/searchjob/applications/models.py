@@ -36,6 +36,8 @@ class Application(SQLModel, table=True):
     status_manual: bool = False  # stato corretto a mano: le risposte lette non lo cambiano più
     interview_at: datetime | None = None
     interview_location: str | None = Field(default=None, max_length=300)
+    followup_draft: str | None = None
+    followup_sent_at: datetime | None = None
     created_at: datetime = Field(default_factory=_now)
     updated_at: datetime = Field(default_factory=_now)
 
