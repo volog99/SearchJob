@@ -178,7 +178,7 @@ def _company_blocks(session: Session, profile_id: uuid.UUID, contact: Contact) -
                                                         CompanyBlock.reason == "do_not_contact", or_(*conds))))
 
 
-def set_status(session: Session, profile: object, contact: Contact, status: str) -> Contact:
+def set_status(session: Session, _profile: object, contact: Contact, status: str) -> Contact:
     """«Non contattare» vale anche per l'azienda del contatto (CT §6): scheda azienda, dominio dell'email (non
     webmail) o nome. «Riattiva» toglie anche quei blocchi."""
     from searchjob.companies.dedup import normalize_name
