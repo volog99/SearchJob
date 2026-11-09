@@ -1,0 +1,54 @@
+# Requisiti negli annunci (spec Dashboard §4.2), regole locali senza AI. Valori nel formato del
+# Valutatore (tipo, valore, obbligatorio) per poterli confrontare con la scheda (requirements_check).
+obbligatorio: "richiest|indispensabil|necessari|obbligatori|requisit|imprescindibil|è richiesto|si richiede"
+preferibile: "preferibil|gradit|titolo preferenziale|costituisce (?:un )?(?:titolo|plus)|plus|apprezzat|ideale"
+senza_requisiti:
+  - "nessuna esperienza (?:richiesta|necessaria)"
+  - "anche (?:alla )?prima esperienza"
+  - "senza esperienza"
+  - "formazione (?:a carico dell'azienda|interna|garantita)"
+  - "non è richiesta esperienza"
+regole:
+  patente:
+    - pattern: "\\bpatent[ei](?!\\s+europe)(?:\\s+di\\s+guida)?(?:\\s+(?:tipo|cat\\.?|categoria))?\\s+(C\\s*\\+\\s*E|CE|C1E|DE|BE|C1|D1|AM|A[12]?|B|C|D|E)\\b"
+      valore: "{1}"
+    - pattern: "\\bCQC\\b"
+      valore: CQC
+  titolo:
+    - pattern: "\\blaurea (?:magistrale|specialistica)\\b"
+      valore: laurea magistrale
+    - pattern: "\\blaurea triennale\\b"
+      valore: laurea triennale
+    - pattern: "\\blaurea(?!\\s+(?:triennale|magistrale|specialistica))\\b"
+      valore: laurea
+    - pattern: "\\bdiploma\\b(?!\\s+di\\s+laurea)"
+      valore: diploma
+    - pattern: "\\bqualifica professionale\\b"
+      valore: qualifica
+    - pattern: "\\blicenza media\\b|\\bscuola (?:secondaria )?di primo grado\\b"
+      valore: licenza media
+  esperienza:
+    - pattern: "\\b(?:almeno|minimo|min\\.)\\s*(\\d{1,2})\\s*ann[io]\\b"
+      valore: "{1}"
+    - pattern: "\\besperienza (?:di|pregressa di|minima di)\\s*(\\d{1,2})\\s*ann[io]\\b"
+      valore: "{1}"
+    - pattern: "\\besperienza (?:pregressa|precedente|maturata|consolidata|comprovata)\\b"
+      valore: sì
+  lingua:
+    - pattern: "\\b(inglese|francese|tedesco|spagnolo|portoghese|russo|cinese|arabo)\\b[^.\\n]{0,40}?\\b([ABC][12])\\b"
+      valore: "{1} {2}"
+    - pattern: "\\b(?:conoscenza|padronanza)\\s+(?:della lingua\\s+|dell')?(inglese|francese|tedesco|spagnolo)\\b"
+      valore: "{1}"
+  abilitazione:
+    - pattern: "\\bHACCP\\b"
+      valore: HACCP
+    - pattern: "\\b(?:patentino|abilitazione|attestato)\\b[^.\\n]{0,20}\\b(?:muletto|carrell\\w* elevator\\w*)\\b|\\bpatentino (?:del )?muletto\\b"
+      valore: carrello elevatore
+    - pattern: "\\bPLE\\b|piattaform\\w* (?:di lavoro )?elevabil"
+      valore: PLE
+    - pattern: "\\bformazione (?:generale e specifica )?(?:sulla )?sicurezza\\b|\\bcorso (?:sulla )?sicurezza\\b"
+      valore: sicurezza
+    - pattern: "\\bantincendio\\b"
+      valore: antincendio
+    - pattern: "\\bprimo soccorso\\b"
+      valore: primo soccorso

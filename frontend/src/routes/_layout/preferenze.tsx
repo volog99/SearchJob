@@ -139,7 +139,7 @@ function PreferenzePage() {
     return <p className="text-sm text-muted-foreground">Caricamento…</p>
   return (
     <div className="mx-auto flex max-w-4xl flex-col gap-5">
-      <Link to="/" className="text-sm text-primary">
+      <Link to="/profilo" className="text-sm text-primary">
         ← Torna al profilo
       </Link>
       <div className="flex flex-wrap items-center justify-between gap-3">

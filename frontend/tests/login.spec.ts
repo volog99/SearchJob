@@ -45,7 +45,11 @@ test("Log in with valid email and password ", async ({ page }) => {
 
   await page.waitForURL("/")
 
-  await expect(page.getByTestId("pagina-profilo")).toBeVisible()
+  await expect(
+    page
+      .getByTestId("dashboard")
+      .or(page.getByTestId("dashboard-senza-profilo")),
+  ).toBeVisible()
 })
 
 test("Log in with invalid email", async ({ page }) => {
@@ -75,7 +79,11 @@ test("Successful log out", async ({ page }) => {
 
   await page.waitForURL("/")
 
-  await expect(page.getByTestId("pagina-profilo")).toBeVisible()
+  await expect(
+    page
+      .getByTestId("dashboard")
+      .or(page.getByTestId("dashboard-senza-profilo")),
+  ).toBeVisible()
 
   await page.getByTestId("user-menu").click()
   await page.getByRole("menuitem", { name: "Log out" }).click()
@@ -90,7 +98,11 @@ test("Logged-out user cannot access protected routes", async ({ page }) => {
 
   await page.waitForURL("/")
 
-  await expect(page.getByTestId("pagina-profilo")).toBeVisible()
+  await expect(
+    page
+      .getByTestId("dashboard")
+      .or(page.getByTestId("dashboard-senza-profilo")),
+  ).toBeVisible()
 
   await page.getByTestId("user-menu").click()
   await page.getByRole("menuitem", { name: "Log out" }).click()

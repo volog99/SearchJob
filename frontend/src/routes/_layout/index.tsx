@@ -1,129 +1,142 @@
-import { useMutation, useQueryClient } from "@tanstack/react-query"
-import { createFileRoute } from "@tanstack/react-router"
+import { useQuery } from "@tanstack/react-query"
+import { createFileRoute, Link } from "@tanstack/react-router"
 import { useState } from "react"
 
-import { CvService, ProfilesService } from "@/client"
-import Archive from "@/components/Profile/Archive"
-import CvQuality, { type Quality } from "@/components/Profile/CvQuality"
-import DropZone from "@/components/Profile/DropZone"
-import Gaps from "@/components/Profile/Gaps"
-import ProfileSheet from "@/components/Profile/ProfileSheet"
-import Proposals from "@/components/Profile/Proposals"
-import Stories from "@/components/Profile/Stories"
-import { Button } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
-import useActiveProfile, { setActiveProfile } from "@/hooks/useActiveProfile"
+import { DashboardService } from "@/client"
+import Funnel from "@/components/Dashboard/Funnel"
+import Occupations from "@/components/Dashboard/Occupations"
+import SystemStatus from "@/components/Dashboard/SystemStatus"
+import TodoList from "@/components/Dashboard/TodoList"
+import TopJobs from "@/components/Dashboard/TopJobs"
+import Totals from "@/components/Dashboard/Totals"
+import Trend from "@/components/Dashboard/Trend"
+import { Card, CardContent } from "@/components/ui/card"
+import useActiveProfile from "@/hooks/useActiveProfile"
 
 export const Route = createFileRoute("/_layout/")({
-  component: Profilo,
-  head: () => ({ meta: [{ title: "Profilo - SearchJob" }] }),
+  component: Dashboard,
+  head: () => ({ meta: [{ title: "Dashboard - SearchJob" }] }),
 })
 
-function NewProfile() {
-  const [name, setName] = useState("")
-  const queryClient = useQueryClient()
-  const create = useMutation({
-    mutationFn: () =>
-      ProfilesService.createProfile({ body: { name: name.trim() } }),
-    onSuccess: (res) => {
-      if (res.data.id) setActiveProfile(res.data.id)
-      queryClient.invalidateQueries({ queryKey: ["profiles"] })
-    },
-  })
-  return (
-    <form
-      data-testid="pagina-profilo"
-      className="mx-auto flex max-w-md flex-col gap-3 py-10"
-      onSubmit={(e) => {
-        e.preventDefault()
-        if (name.trim()) create.mutate()
-      }}
-    >
-      <h1 className="text-2xl font-bold">Crea il tuo profilo</h1>
-      <p className="text-muted-foreground">
-        Basta un nome: il resto lo ricaviamo dai documenti che caricherai.
-      </p>
-      <Input
-        aria-label="Nome e cognome"
-        placeholder="Es. Marco Bianchi"
-        value={name}
-        onChange={(e) => setName(e.target.value)}
-      />
-      <Button type="submit" disabled={!name.trim() || create.isPending}>
-        Crea profilo
-      </Button>
-    </form>
-  )
+const PERIODS: [number, string][] = [
+  [7, "7 giorni"],
+  [30, "30 giorni"],
+  [90, "90 giorni"],
+  [0, "Tutto"],
+]
+const KEY = "searchjob.dashboard"
+
+function load(): { days: number; pertinent: boolean } {
+  try {
+    const saved = JSON.parse(localStorage.getItem(KEY) ?? "{}")
+    return {
+      days: typeof saved.days === "number" ? saved.days : 30,
+      pertinent: Boolean(saved.pertinent),
+    }
+  } catch {
+    return { days: 30, pertinent: false } // archivio del browser non disponibile: predefiniti
+  }
 }
 
-function GenerateCv({ profileId }: { profileId: string }) {
-  const queryClient = useQueryClient()
-  const make = useMutation({
-    mutationFn: ({
-      style,
-      lang = "it",
-    }: {
-      style: "moderno" | "europass"
-      lang?: "it" | "en"
-    }) =>
-      CvService.createCv({
-        path: { profile_id: profileId },
-        body: { style, lang },
-      }),
-    onSettled: () =>
-      queryClient.invalidateQueries({ queryKey: ["profile", profileId] }),
-  })
-  const report = (make.data?.data.report ?? {}) as { qualita?: Quality }
-  return (
-    <div className="flex flex-col gap-2">
-      <div className="flex gap-2">
-        <Button
-          onClick={() => make.mutate({ style: "moderno" })}
-          disabled={make.isPending}
-        >
-          Genera CV
-        </Button>
-        <Button
-          variant="outline"
-          onClick={() => make.mutate({ style: "europass" })}
-          disabled={make.isPending}
-        >
-          Europass
-        </Button>
-      </div>
-      <CvQuality quality={report.qualita} />
-    </div>
-  )
+function save(value: { days: number; pertinent: boolean }) {
+  try {
+    localStorage.setItem(KEY, JSON.stringify(value))
+  } catch {
+    // preferenza solo locale: se non si può salvare, si continua
+  }
 }
 
-function Profilo() {
+function Dashboard() {
   const { active, isLoading } = useActiveProfile()
+  const [prefs, setPrefs] = useState(load)
+  const update = (patch: Partial<typeof prefs>) => {
+    const next = { ...prefs, ...patch }
+    setPrefs(next)
+    save(next)
+  }
+  const id = active?.id ?? ""
+  const data = useQuery({
+    queryKey: ["dashboard", id, prefs.days, prefs.pertinent],
+    queryFn: () =>
+      DashboardService.readDashboard({
+        query: {
+          profile_id: id,
+          days: prefs.days,
+          pertinent_only: prefs.pertinent,
+        },
+      }).then((r) => r.data),
+    enabled: Boolean(id),
+  })
   if (isLoading) return null
-  if (!active) return <NewProfile />
-  const id = active.id ?? ""
+  if (!active)
+    return (
+      <Card data-testid="dashboard-senza-profilo">
+        <CardContent className="p-6">
+          Per iniziare crea il tuo profilo: la dashboard si riempie con annunci
+          e candidature.{" "}
+          <Link to="/profilo" className="text-primary underline">
+            Crea il profilo
+          </Link>
+        </CardContent>
+      </Card>
+    )
+  const d = data.data
   return (
-    <div data-testid="pagina-profilo" className="flex flex-col gap-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+    <div className="flex flex-col gap-6" data-testid="dashboard">
+      <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold">{active.name}</h1>
+          <h1 className="text-2xl font-bold">Dashboard</h1>
           <p className="text-muted-foreground">
-            Documenti, scheda personale e CV
+            La tua ricerca di lavoro a colpo d'occhio.
           </p>
         </div>
-        <GenerateCv profileId={id} />
+        <fieldset
+          className="flex gap-1 rounded-lg border p-1"
+          aria-label="Periodo"
+        >
+          {PERIODS.map(([days, label]) => (
+            <button
+              key={label}
+              type="button"
+              aria-pressed={prefs.days === days}
+              onClick={() => update({ days })}
+              className={`rounded-md px-3 py-1 text-sm ${prefs.days === days ? "bg-foreground text-background" : ""}`}
+            >
+              {label}
+            </button>
+          ))}
+        </fieldset>
       </div>
-      <DropZone profileId={id} />
-      <Proposals profileId={id} />
-      <Gaps profileId={id} />
-      <Stories profileId={id} />
-      <div className="grid gap-6 lg:grid-cols-5">
-        <div className="lg:col-span-3">
-          <ProfileSheet profile={active} />
-        </div>
-        <div className="lg:col-span-2">
-          <Archive profileId={id} />
-        </div>
-      </div>
+      {d && (
+        <>
+          <Totals totals={d.totals} />
+          {d.totals.jobs.value === 0 && d.funnel.inviate === 0 && (
+            <Card data-testid="dashboard-vuota">
+              <CardContent className="p-5 text-sm">
+                Ancora nessun annuncio nel periodo.{" "}
+                <Link to="/annunci" className="text-primary underline">
+                  Avvia la prima ricerca
+                </Link>
+              </CardContent>
+            </Card>
+          )}
+          <div className="grid gap-6 lg:grid-cols-2">
+            <TodoList items={d.todo} />
+            <TopJobs jobs={d.top_jobs} />
+          </div>
+          <div className="grid gap-6 lg:grid-cols-2">
+            <Trend days={d.trend} />
+            <Funnel funnel={d.funnel} />
+          </div>
+          <Occupations
+            data={d.occupations}
+            days={prefs.days}
+            pertinentOnly={prefs.pertinent}
+            onToggle={(pertinent) => update({ pertinent })}
+          />
+          <SystemStatus system={d.system} />
+        </>
+      )}
     </div>
   )
 }

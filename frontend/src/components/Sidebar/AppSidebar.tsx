@@ -3,6 +3,7 @@ import {
   Building2,
   ChartColumn,
   ClipboardList,
+  LayoutDashboard,
   Plug,
   Settings,
   UserRound,
@@ -22,7 +23,8 @@ import { type Item, Main } from "./Main"
 import { User } from "./User"
 
 const baseItems: Item[] = [
-  { icon: UserRound, title: "Profilo", path: "/" },
+  { icon: LayoutDashboard, title: "Dashboard", path: "/" },
+  { icon: UserRound, title: "Profilo", path: "/profilo" },
   { icon: Briefcase, title: "Annunci", path: "/annunci" },
   { icon: ClipboardList, title: "Candidature", path: "/candidature" },
   { icon: Building2, title: "Aziende", path: "/aziende" },

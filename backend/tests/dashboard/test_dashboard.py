@@ -1,0 +1,140 @@
+import uuid
+from datetime import UTC, datetime, timedelta
+
+import pytest
+from sqlmodel import Session, delete, select
+
+from searchjob.ai.models import AiCall
+from searchjob.applications.models import Application
+from searchjob.dashboard.service import dashboard
+from searchjob.jobs.models import Job, JobMatch, Source
+from searchjob.models import User
+from searchjob.profiles.models import Profile
+from searchjob.settings.models import AppSettings
+
+NOW = datetime(2026, 11, 9, 12, tzinfo=UTC)
+FULL_SHEET = {"patenti": [{"categorie": ["B"]}], "work": [{"name": "X", "startDate": "2015-01", "endDate": "2024-01"}]}
+
+
+@pytest.fixture
+def profile(db: Session) -> Profile:
+    db.exec(delete(AppSettings))  # type: ignore[call-overload]
+    db.commit()
+    owner = db.exec(select(User)).first()
+    assert owner is not None
+    p = Profile(owner_id=owner.id, name=f"Dash {uuid.uuid4().hex[:4]}", sheet=FULL_SHEET)
+    db.add(p)
+    db.commit()
+    return p
+
+
+def _job(db: Session, profile: Profile, *, days_ago: int, score: int, label: str = "magazziniere",
+         reqs: list | None = None, none: bool = False, sent: bool = False, status: str = "nuovo") -> Job:
+    created = NOW - timedelta(days=days_ago)
+    job = Job(profile_id=profile.id, source="adzuna", created_at=created, occupation_label=label,
+              requirements=reqs or [], no_requirements=none, data={"title": label.capitalize(), "company": "Ditta"})
+    db.add(job)
+    db.commit()
+    db.add(JobMatch(job_id=job.id, profile_id=profile.id, score=score, status=status))
+    if sent:
+        db.add(Application(profile_id=profile.id, job_id=job.id, status="inviata", sent_at=created + timedelta(hours=1)))
+    db.commit()
+    return job
+
+
+PATENTE_B = {"tipo": "patente", "valore": "B", "obbligatorio": True}
+PATENTE_C = {"tipo": "patente", "valore": "C", "obbligatorio": True}
+
+
+def test_counts_and_change_vs_previous_period(db: Session, profile: Profile) -> None:
+    for d in (1, 2, 3):
+        _job(db, profile, days_ago=d, score=80, sent=d == 1)
+    _job(db, profile, days_ago=4, score=40)
+    _job(db, profile, days_ago=10, score=90)  # periodo precedente (7 giorni)
+    out = dashboard(db, profile, days=7, pertinent_only=False, now=NOW)
+    assert out.totals.jobs.value == 4 and out.totals.jobs.change == 3  # 4 contro 1
+    assert out.totals.pertinent.value == 3 and out.totals.applications.value == 1
+    every = dashboard(db, profile, days=None, pertinent_only=False, now=NOW)
+    assert every.totals.jobs.value == 5 and every.totals.jobs.change is None  # «tutto»: niente variazione
+    assert len(out.trend) == 7 and sum(d.jobs for d in out.trend) == 4
+
+
+def test_occupations_with_requirements_and_comparison(db: Session, profile: Profile) -> None:
+    for _ in range(3):
+        _job(db, profile, days_ago=1, score=80, label="magazziniere", reqs=[PATENTE_B])
+    _job(db, profile, days_ago=1, score=50, label="magazziniere", reqs=[PATENTE_C])
+    _job(db, profile, days_ago=1, score=85, label="cameriere", none=True)
+    out = dashboard(db, profile, days=30, pertinent_only=False, now=NOW)
+    [mag] = [o for o in out.occupations.with_requirements if o.label == "magazziniere"]
+    assert mag.count == 4
+    assert [(r.valore, r.pct, r.status) for r in mag.requirements] == [("B", 75, "ok"), ("C", 25, "missing")]
+    assert [(o.label, o.count) for o in out.occupations.without_requirements] == [("cameriere", 1)]
+    pertinent = dashboard(db, profile, days=30, pertinent_only=True, now=NOW)
+    [mag] = [o for o in pertinent.occupations.with_requirements if o.label == "magazziniere"]
+    assert mag.count == 3  # quello sotto soglia non conta
+
+
+def test_empty_profile_unknown(db: Session, profile: Profile) -> None:
+    profile.sheet = {}
+    db.add(profile)
+    db.commit()
+    _job(db, profile, days_ago=1, score=80, reqs=[PATENTE_B])
+    out = dashboard(db, profile, days=30, pertinent_only=False, now=NOW)
+    assert out.occupations.with_requirements[0].requirements[0].status == "unknown"
+
+
+def test_todo_top_jobs_and_system(db: Session, profile: Profile) -> None:
+    db.exec(delete(AiCall))  # type: ignore[call-overload]
+    db.add(AiCall(role="valutatore", model="m", input_tokens=1000, output_tokens=200, created_at=NOW - timedelta(days=2)))
+    db.add(Source(profile_id=profile.id, kind="jsonld", name="Sito rotto", status="errore", config={"url": "https://x.it"}))
+    db.commit()
+    job = _job(db, profile, days_ago=1, score=95)
+    _job(db, profile, days_ago=1, score=60)
+    applied = _job(db, profile, days_ago=1, score=99)
+    db.add(Application(profile_id=profile.id, job_id=applied.id, status="serve_intervento", reason="Manca la password"))
+    db.commit()
+    out = dashboard(db, profile, days=30, pertinent_only=False, now=NOW)
+    assert any("Sito rotto" in t.text for t in out.todo) and any("intervento" in t.text.lower() for t in out.todo)
+    assert out.top_jobs[0].job_id == job.id  # il migliore non ancora usato
+    assert out.system.tokens_month == 1200
+
+
+def test_empty_database(db: Session, profile: Profile) -> None:
+    out = dashboard(db, profile, days=30, pertinent_only=False, now=NOW)
+    assert out.totals.jobs.value == 0 and out.todo == [] and out.top_jobs == []
+    assert out.occupations.with_requirements == [] and out.funnel.inviate == 0
+
+
+def test_api_and_ownership(client, superuser_token_headers: dict[str, str], normal_user_token_headers: dict[str, str],  # noqa: ANN001
+                           db: Session) -> None:
+    from searchjob.core.config import settings
+
+    owner = db.exec(select(User).where(User.email == settings.FIRST_SUPERUSER)).one()
+    p = Profile(owner_id=owner.id, name=f"ApiDash {uuid.uuid4().hex[:4]}")
+    db.add(p)
+    db.commit()
+    url = f"{settings.API_V1_STR}/dashboard"
+    r = client.get(url, headers=superuser_token_headers, params={"profile_id": str(p.id), "days": 7})
+    assert r.status_code == 200 and r.json()["totals"]["jobs"]["value"] == 0
+    r = client.get(url, headers=normal_user_token_headers, params={"profile_id": str(p.id)})
+    assert r.status_code == 404
+
+
+def test_api_all_period(client, superuser_token_headers: dict[str, str], db: Session) -> None:  # noqa: ANN001
+    from searchjob.core.config import settings
+
+    owner = db.exec(select(User).where(User.email == settings.FIRST_SUPERUSER)).one()
+    p = Profile(owner_id=owner.id, name=f"ApiAll {uuid.uuid4().hex[:4]}")
+    db.add(p)
+    db.commit()
+    r = client.get(f"{settings.API_V1_STR}/dashboard", headers=superuser_token_headers,
+                   params={"profile_id": str(p.id), "days": 0})
+    assert r.status_code == 200 and r.json()["days"] is None and r.json()["totals"]["jobs"]["change"] is None
+
+
+def test_only_preferred_requirements_count_as_without(db: Session, profile: Profile) -> None:
+    preferred = {"tipo": "lingua", "valore": "inglese", "obbligatorio": False}
+    _job(db, profile, days_ago=1, score=80, label="barista", reqs=[preferred], none=False)
+    out = dashboard(db, profile, days=30, pertinent_only=False, now=NOW)
+    assert [o.label for o in out.occupations.without_requirements] == ["barista"]
+    assert out.occupations.with_requirements == []

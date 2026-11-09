@@ -9,6 +9,7 @@ import httpx
 from sqlmodel import Session
 
 from searchjob.ai.runner import run_role
+from searchjob.jobs.backfill import enrich
 from searchjob.jobs.models import Job, JobMatch, JobPosting
 from searchjob.jobs.score import scam_signals, score_job
 from searchjob.privacy.sanitize import sanitize_external
@@ -97,6 +98,7 @@ def import_manual(session: Session, profile: Any, url: str | None, text: str | N
     posting = JobPosting(**posting_data, salary_min=smin, salary_max=smax, salary_unit=unit, url=url,
                          description=posting_data.get("description") or clean[:4000])
     job = Job(profile_id=profile.id, url=url, raw_text=clean, data=posting.model_dump(), status="pronto")
+    enrich(job)  # mansione e requisiti, una sola volta e senza AI
     session.add(job)
     session.flush()
     scam = list(dict.fromkeys(scam_signals(posting, clean) + list(result.get("scam_flags") or []) + flags))

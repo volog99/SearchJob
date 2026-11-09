@@ -41,5 +41,9 @@ test("cassaforte bloccata mostra sblocca", async ({ page }) => {
   await expect(page.getByText("Sblocca la cassaforte")).toBeVisible()
   await page.getByLabel("Master password").fill("password-sicura-1")
   await page.getByRole("button", { name: "Sblocca" }).click()
-  await expect(page.getByTestId("pagina-profilo")).toBeVisible()
+  await expect(
+    page
+      .getByTestId("dashboard")
+      .or(page.getByTestId("dashboard-senza-profilo")),
+  ).toBeVisible()
 })

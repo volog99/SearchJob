@@ -1,0 +1,129 @@
+import { useMutation, useQueryClient } from "@tanstack/react-query"
+import { createFileRoute } from "@tanstack/react-router"
+import { useState } from "react"
+
+import { CvService, ProfilesService } from "@/client"
+import Archive from "@/components/Profile/Archive"
+import CvQuality, { type Quality } from "@/components/Profile/CvQuality"
+import DropZone from "@/components/Profile/DropZone"
+import Gaps from "@/components/Profile/Gaps"
+import ProfileSheet from "@/components/Profile/ProfileSheet"
+import Proposals from "@/components/Profile/Proposals"
+import Stories from "@/components/Profile/Stories"
+import { Button } from "@/components/ui/button"
+import { Input } from "@/components/ui/input"
+import useActiveProfile, { setActiveProfile } from "@/hooks/useActiveProfile"
+
+export const Route = createFileRoute("/_layout/profilo")({
+  component: Profilo,
+  head: () => ({ meta: [{ title: "Profilo - SearchJob" }] }),
+})
+
+function NewProfile() {
+  const [name, setName] = useState("")
+  const queryClient = useQueryClient()
+  const create = useMutation({
+    mutationFn: () =>
+      ProfilesService.createProfile({ body: { name: name.trim() } }),
+    onSuccess: (res) => {
+      if (res.data.id) setActiveProfile(res.data.id)
+      queryClient.invalidateQueries({ queryKey: ["profiles"] })
+    },
+  })
+  return (
+    <form
+      data-testid="pagina-profilo"
+      className="mx-auto flex max-w-md flex-col gap-3 py-10"
+      onSubmit={(e) => {
+        e.preventDefault()
+        if (name.trim()) create.mutate()
+      }}
+    >
+      <h1 className="text-2xl font-bold">Crea il tuo profilo</h1>
+      <p className="text-muted-foreground">
+        Basta un nome: il resto lo ricaviamo dai documenti che caricherai.
+      </p>
+      <Input
+        aria-label="Nome e cognome"
+        placeholder="Es. Marco Bianchi"
+        value={name}
+        onChange={(e) => setName(e.target.value)}
+      />
+      <Button type="submit" disabled={!name.trim() || create.isPending}>
+        Crea profilo
+      </Button>
+    </form>
+  )
+}
+
+function GenerateCv({ profileId }: { profileId: string }) {
+  const queryClient = useQueryClient()
+  const make = useMutation({
+    mutationFn: ({
+      style,
+      lang = "it",
+    }: {
+      style: "moderno" | "europass"
+      lang?: "it" | "en"
+    }) =>
+      CvService.createCv({
+        path: { profile_id: profileId },
+        body: { style, lang },
+      }),
+    onSettled: () =>
+      queryClient.invalidateQueries({ queryKey: ["profile", profileId] }),
+  })
+  const report = (make.data?.data.report ?? {}) as { qualita?: Quality }
+  return (
+    <div className="flex flex-col gap-2">
+      <div className="flex gap-2">
+        <Button
+          onClick={() => make.mutate({ style: "moderno" })}
+          disabled={make.isPending}
+        >
+          Genera CV
+        </Button>
+        <Button
+          variant="outline"
+          onClick={() => make.mutate({ style: "europass" })}
+          disabled={make.isPending}
+        >
+          Europass
+        </Button>
+      </div>
+      <CvQuality quality={report.qualita} />
+    </div>
+  )
+}
+
+function Profilo() {
+  const { active, isLoading } = useActiveProfile()
+  if (isLoading) return null
+  if (!active) return <NewProfile />
+  const id = active.id ?? ""
+  return (
+    <div data-testid="pagina-profilo" className="flex flex-col gap-6">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-bold">{active.name}</h1>
+          <p className="text-muted-foreground">
+            Documenti, scheda personale e CV
+          </p>
+        </div>
+        <GenerateCv profileId={id} />
+      </div>
+      <DropZone profileId={id} />
+      <Proposals profileId={id} />
+      <Gaps profileId={id} />
+      <Stories profileId={id} />
+      <div className="grid gap-6 lg:grid-cols-5">
+        <div className="lg:col-span-3">
+          <ProfileSheet profile={active} />
+        </div>
+        <div className="lg:col-span-2">
+          <Archive profileId={id} />
+        </div>
+      </div>
+    </div>
+  )
+}

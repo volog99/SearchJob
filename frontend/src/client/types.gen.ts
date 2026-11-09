@@ -1096,6 +1096,32 @@ export type CvIn = {
 };
 
 /**
+ * DashboardOut
+ */
+export type DashboardOut = {
+    /**
+     * Days
+     */
+    days: number | null;
+    totals: Totals;
+    /**
+     * Todo
+     */
+    todo: Array<TodoItem>;
+    /**
+     * Top Jobs
+     */
+    top_jobs: Array<TopJob>;
+    /**
+     * Trend
+     */
+    trend: Array<TrendDay>;
+    funnel: Funnel;
+    occupations: Occupations;
+    system: SystemStatus;
+};
+
+/**
  * DebriefIn
  */
 export type DebriefIn = {
@@ -1397,6 +1423,28 @@ export type FollowupIn = {
      * Text
      */
     text?: string | null;
+};
+
+/**
+ * Funnel
+ */
+export type Funnel = {
+    /**
+     * Inviate
+     */
+    inviate: number;
+    /**
+     * Risposte
+     */
+    risposte: number;
+    /**
+     * Colloqui
+     */
+    colloqui: number;
+    /**
+     * Offerte
+     */
+    offerte: number;
 };
 
 /**
@@ -1756,6 +1804,24 @@ export type Job = {
      * Source Id
      */
     source_id?: string | null;
+    /**
+     * Occupation Code
+     */
+    occupation_code?: string | null;
+    /**
+     * Occupation Label
+     */
+    occupation_label?: string | null;
+    /**
+     * Requirements
+     */
+    requirements?: Array<{
+        [key: string]: unknown;
+    }>;
+    /**
+     * No Requirements
+     */
+    no_requirements?: boolean;
     /**
      * Canonical Key
      */
@@ -2164,6 +2230,38 @@ export type Notification = {
      * Created At
      */
     created_at?: string;
+};
+
+/**
+ * OccupationRow
+ */
+export type OccupationRow = {
+    /**
+     * Label
+     */
+    label: string;
+    /**
+     * Count
+     */
+    count: number;
+    /**
+     * Requirements
+     */
+    requirements?: Array<RequirementShare>;
+};
+
+/**
+ * Occupations
+ */
+export type Occupations = {
+    /**
+     * With Requirements
+     */
+    with_requirements: Array<OccupationRow>;
+    /**
+     * Without Requirements
+     */
+    without_requirements: Array<OccupationRow>;
 };
 
 /**
@@ -2643,6 +2741,28 @@ export type ReputationOut = {
 };
 
 /**
+ * RequirementShare
+ */
+export type RequirementShare = {
+    /**
+     * Tipo
+     */
+    tipo: string;
+    /**
+     * Valore
+     */
+    valore: string;
+    /**
+     * Pct
+     */
+    pct: number;
+    /**
+     * Status
+     */
+    status: string;
+};
+
+/**
  * ReviewsIn
  */
 export type ReviewsIn = {
@@ -3086,6 +3206,28 @@ export type Suggestion = {
 };
 
 /**
+ * SystemStatus
+ */
+export type SystemStatus = {
+    /**
+     * Last Search
+     */
+    last_search: string | null;
+    /**
+     * Next Search
+     */
+    next_search: string | null;
+    /**
+     * Tokens Month
+     */
+    tokens_month: number | null;
+    /**
+     * Cost Month Eur
+     */
+    cost_month_eur: number | null;
+};
+
+/**
  * Task
  */
 export type Task = {
@@ -3140,6 +3282,24 @@ export type Task = {
 };
 
 /**
+ * TodoItem
+ */
+export type TodoItem = {
+    /**
+     * Kind
+     */
+    kind: string;
+    /**
+     * Text
+     */
+    text: string;
+    /**
+     * Link
+     */
+    link: string;
+};
+
+/**
  * Token
  */
 export type Token = {
@@ -3151,6 +3311,73 @@ export type Token = {
      * Token Type
      */
     token_type?: string;
+};
+
+/**
+ * TopJob
+ */
+export type TopJob = {
+    /**
+     * Job Id
+     */
+    job_id: unknown;
+    /**
+     * Title
+     */
+    title: string | null;
+    /**
+     * Company
+     */
+    company: string | null;
+    /**
+     * Score
+     */
+    score: number;
+};
+
+/**
+ * Total
+ */
+export type Total = {
+    /**
+     * Value
+     */
+    value: number;
+    /**
+     * Change
+     */
+    change?: number | null;
+};
+
+/**
+ * Totals
+ */
+export type Totals = {
+    jobs: Total;
+    pertinent: Total;
+    applications: Total;
+};
+
+/**
+ * TrendDay
+ */
+export type TrendDay = {
+    /**
+     * Day
+     */
+    day: string;
+    /**
+     * Jobs
+     */
+    jobs: number;
+    /**
+     * Pertinent
+     */
+    pertinent: number;
+    /**
+     * Applications
+     */
+    applications: number;
 };
 
 /**
@@ -7692,6 +7919,46 @@ export type insightsActResponses = {
 };
 
 export type insightsActResponse = insightsActResponses[keyof insightsActResponses];
+
+export type dashboardReadDashboardData = {
+    body?: never;
+    path?: never;
+    query: {
+        /**
+         * Profile Id
+         */
+        profile_id: string;
+        /**
+         * Days
+         *
+         * 0 = tutto
+         */
+        days?: number;
+        /**
+         * Pertinent Only
+         */
+        pertinent_only?: boolean;
+    };
+    url: '/api/v1/dashboard';
+};
+
+export type dashboardReadDashboardErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type dashboardReadDashboardError = dashboardReadDashboardErrors[keyof dashboardReadDashboardErrors];
+
+export type dashboardReadDashboardResponses = {
+    /**
+     * Successful Response
+     */
+    200: DashboardOut;
+};
+
+export type dashboardReadDashboardResponse = dashboardReadDashboardResponses[keyof dashboardReadDashboardResponses];
 
 export type privateCreateUserData = {
     body: PrivateUserCreate;

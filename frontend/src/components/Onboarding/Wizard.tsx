@@ -1,4 +1,5 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query"
+import { useNavigate } from "@tanstack/react-router"
 import { useState } from "react"
 
 import { ProfilesService, VaultService } from "@/client"
@@ -20,9 +21,11 @@ export default function Wizard() {
   const [profileId, setProfileId] = useState<string | null>(null)
   const queryClient = useQueryClient()
   const next = () => setStep((s) => s + 1)
+  const navigate = useNavigate()
   const finish = () => {
     queryClient.setQueryData(["vault"], { initialized: true, unlocked: true })
     queryClient.invalidateQueries({ queryKey: ["profiles"] })
+    navigate({ to: "/profilo" }) // il nuovo utente completa la scheda nel Profilo
   }
   const setup = useMutation({
     mutationFn: () => VaultService.setup({ body: { password } }),
