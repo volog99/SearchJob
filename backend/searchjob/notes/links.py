@@ -18,6 +18,8 @@ MAX_TARGETS = 20
 
 class LinkView(BaseModel):
     id: uuid.UUID
+    target_kind: str
+    target_id: uuid.UUID
     snippet: str
     status: Literal["ok", "modificato", "rimosso"]
     created_at: datetime
@@ -64,8 +66,21 @@ def links_for(session: Session, profile_id: uuid.UUID, kind: str, target_id: uui
     rows = session.exec(select(NoteLink).where(NoteLink.note_id == note.id, NoteLink.target_kind == kind,
                                                NoteLink.target_id == target_id)
                         .order_by(col(NoteLink.created_at))).all()
-    return [LinkView(id=r.id, snippet=r.snippet, status=status(note.content, r.snippet, r.anchor),
-                     created_at=r.created_at) for r in rows]
+    return [view(note, r) for r in rows]
+
+
+def view(note: Note, row: NoteLink) -> LinkView:
+    return LinkView(id=row.id, target_kind=row.target_kind, target_id=row.target_id, snippet=row.snippet,
+                    status=status(note.content, row.snippet, row.anchor), created_at=row.created_at)  # type: ignore[arg-type]
+
+
+def all_links(session: Session, profile_id: uuid.UUID) -> list[LinkView]:
+    """Tutti i collegamenti del foglio (per evidenziare i pezzi collegati), senza gli orfani."""
+    note = session.exec(select(Note).where(Note.profile_id == profile_id)).first()
+    if note is None:
+        return []
+    rows = session.exec(select(NoteLink).where(NoteLink.note_id == note.id).order_by(col(NoteLink.created_at))).all()
+    return [view(note, r) for r in rows if _target(session, profile_id, r.target_kind, r.target_id) is not None]
 
 
 def drop_orphans(session: Session) -> int:

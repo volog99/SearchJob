@@ -1,13 +1,13 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query"
 import { Zap } from "lucide-react"
 import { useRef } from "react"
-
 import {
   ApplicationsService,
   type JobStatusIn,
   JobsService,
   type JobWithMatch,
 } from "@/client"
+import FromNotes from "@/components/Notes/FromNotes"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
@@ -182,6 +182,7 @@ export default function JobCard({
             {saved ? "★ Salvato" : "☆ Salva"}
           </Button>
         </div>
+        <FromNotes kind="job" targetId={jobId} />
       </CardContent>
     </Card>
   )

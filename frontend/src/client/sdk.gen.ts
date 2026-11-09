@@ -2432,6 +2432,8 @@ export class NotesService {
     
     /**
      * Read Links
+     *
+     * Senza filtri: tutti i collegamenti del foglio; con `kind` e `target_id`: quelli di una scheda.
      */
     public static readLinks<ThrowOnError extends boolean = true>(options: Options<notesReadLinksData, ThrowOnError>) {
         return (options.client ?? client).get<notesReadLinksResponses, notesReadLinksErrors, ThrowOnError>({

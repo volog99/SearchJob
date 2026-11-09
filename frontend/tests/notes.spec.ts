@@ -1,0 +1,138 @@
+import { expect, type Page, test } from "@playwright/test"
+
+// un solo foglio per profilo: i test di questo file non possono girare in parallelo
+test.describe.configure({ mode: "serial" })
+
+const openNotes = async (page: Page) => {
+  await page.getByRole("button", { name: "Appunti" }).click()
+  const panel = page.getByTestId("notes-panel")
+  await expect(panel).toBeVisible()
+  return panel
+}
+
+const write = async (page: Page, text: string) => {
+  const editor = page.getByTestId("notes-panel").locator(".ProseMirror")
+  await editor.click()
+  await page.keyboard.press("ControlOrMeta+a")
+  await page.keyboard.type(text)
+}
+
+test("appunti: pannello aperto tra le pagine, salvataggio, liste di controllo", async ({
+  page,
+}) => {
+  await page.goto("/")
+  const panel = await openNotes(page)
+  await page.getByRole("link", { name: "Annunci" }).click()
+  await page.getByRole("link", { name: "Candidature" }).click()
+  await expect(panel).toBeVisible()
+
+  const text = `Nota ${Date.now()}`
+  await write(page, text)
+  await expect(panel.getByText("Salvato", { exact: true })).toBeVisible()
+  await page.reload()
+  await openNotes(page)
+  await expect(
+    page.getByTestId("notes-panel").locator(".ProseMirror"),
+  ).toContainText(text)
+
+  const editor = page.getByTestId("notes-panel").locator(".ProseMirror")
+  await editor.click()
+  await page.keyboard.press("End")
+  await page.keyboard.press("Enter")
+  await page.getByRole("button", { name: "Lista di controllo" }).click()
+  await page.keyboard.type("chiamare Mario")
+  await editor.locator('input[type="checkbox"]').first().check()
+  await expect(
+    page.getByTestId("notes-panel").getByText("Salvato", { exact: true }),
+  ).toBeVisible()
+  await page.waitForTimeout(1500) // il salvataggio parte dopo 1 secondo di pausa
+  await expect(
+    page.getByTestId("notes-panel").getByText("Salvato", { exact: true }),
+  ).toBeVisible()
+  await page.reload()
+  await openNotes(page)
+  await expect(
+    page.getByTestId("notes-panel").locator('input[type="checkbox"]').first(),
+  ).toBeChecked()
+})
+
+test("appunti: conflitto tra due schede e rete assente", async ({
+  page,
+  context,
+}) => {
+  await page.goto("/")
+  await openNotes(page)
+  const other = await context.newPage()
+  await other.goto("/")
+  await openNotes(other)
+
+  await write(page, `Prima scheda ${Date.now()}`)
+  await expect(
+    page.getByTestId("notes-panel").getByText("Salvato", { exact: true }),
+  ).toBeVisible()
+  await write(other, "Seconda scheda")
+  await expect(other.getByText("Testo non salvato")).toBeVisible()
+  await expect(other.getByText("Seconda scheda").first()).toBeVisible()
+
+  await page.route("**/api/v1/notes/*", (r) =>
+    r.request().method() === "PUT" ? r.abort() : r.continue(),
+  )
+  await write(page, `Senza rete ${Date.now()}`)
+  await expect(page.getByText("Non salvato: nuovo tentativo")).toBeVisible()
+  await page.unroute("**/api/v1/notes/*")
+  await page.evaluate(() => window.dispatchEvent(new Event("online")))
+  await expect(
+    page.getByTestId("notes-panel").getByText("Salvato", { exact: true }),
+  ).toBeVisible()
+})
+
+test("appunti: Collega a… un contatto, riquadro Dagli appunti, cronologia", async ({
+  page,
+}) => {
+  const ts = Date.now()
+  const name = `Giulia Prova ${ts}`
+  await page.goto("/contatti")
+  await page.getByRole("button", { name: "Aggiungi contatto" }).click()
+  await page.getByLabel("Nome").fill(name)
+  await page.getByLabel("Email").fill(`giulia.${ts}@ditta-finta.it`)
+  await page.getByRole("button", { name: "Salva" }).click()
+  await expect(page.getByRole("button", { name })).toBeVisible()
+
+  await openNotes(page)
+  await write(page, `Chiamare Giulia ${ts} domani mattina`)
+  await expect(
+    page.getByTestId("notes-panel").getByText("Salvato", { exact: true }),
+  ).toBeVisible()
+  await page.keyboard.press("Shift+Home")
+  await page.getByRole("button", { name: "Collega a…" }).click()
+  const dialog = page.getByRole("dialog", { name: "Collega a…" })
+  await dialog
+    .getByPlaceholder("Cerca annuncio, candidatura o contatto")
+    .fill(`Giulia Prova ${ts}`)
+  await dialog.getByRole("button", { name }).click()
+  await expect(dialog).toHaveCount(0)
+
+  await page.getByPlaceholder("Cerca nome, azienda, email…").fill(String(ts))
+  await page.getByRole("button", { name }).click()
+  const sheet = page.getByRole("dialog", { name })
+  await expect(sheet.getByText("Dagli appunti")).toBeVisible()
+  await expect(
+    sheet.getByText(`Chiamare Giulia ${ts} domani mattina`),
+  ).toBeVisible()
+  await page.keyboard.press("Escape")
+
+  await page.route("**/api/v1/notes/*/versions", (r) =>
+    r.fulfill({ json: [{ day: "2026-11-08", content: "Versione di ieri" }] }),
+  )
+  await page.route("**/api/v1/notes/*/versions/*/restore", (r) =>
+    r.fulfill({
+      json: { content: "Versione di ieri", version: 99, updated_at: null },
+    }),
+  )
+  page.on("dialog", (d) => d.accept())
+  await page.getByRole("button", { name: "Cronologia" }).click()
+  await page.getByRole("button", { name: "Ripristina 08/11/2026" }).click()
+  await expect(
+    page.getByTestId("notes-panel").locator(".ProseMirror"),
+  ).toContainText("Versione di ieri")
+})

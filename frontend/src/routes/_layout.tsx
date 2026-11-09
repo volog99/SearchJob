@@ -1,8 +1,12 @@
 import { createFileRoute, Outlet, redirect } from "@tanstack/react-router"
+import { useEffect, useState } from "react"
 import ChatButton from "@/components/Assistant/ChatButton"
 import { Footer } from "@/components/Common/Footer"
 import ProfileSwitcher from "@/components/Common/ProfileSwitcher"
 import VaultGate from "@/components/Common/VaultGate"
+import { OPEN_NOTES } from "@/components/Notes/FromNotes"
+import NotesButton from "@/components/Notes/NotesButton"
+import NotesPanel from "@/components/Notes/NotesPanel"
 import Bell from "@/components/Notifications/Bell"
 import AppSidebar from "@/components/Sidebar/AppSidebar"
 import {
@@ -24,6 +28,12 @@ export const Route = createFileRoute("/_layout")({
 })
 
 function Layout() {
+  const [notesOpen, setNotesOpen] = useState(false)
+  useEffect(() => {
+    const open = () => setNotesOpen(true) // «Apri negli appunti» dalle schede collegate
+    window.addEventListener(OPEN_NOTES, open)
+    return () => window.removeEventListener(OPEN_NOTES, open)
+  }, [])
   return (
     <SidebarProvider>
       <AppSidebar />
@@ -31,7 +41,11 @@ function Layout() {
         <header className="sticky top-0 z-10 flex h-16 shrink-0 items-center gap-2 border-b bg-background px-4">
           <SidebarTrigger className="-ml-1 text-muted-foreground" />
           <ProfileSwitcher />
-          <div className="ml-auto">
+          <div className="ml-auto flex items-center gap-1">
+            <NotesButton
+              open={notesOpen}
+              onToggle={() => setNotesOpen((o) => !o)}
+            />
             <Bell />
           </div>
         </header>
@@ -44,6 +58,7 @@ function Layout() {
         </main>
         <Footer />
         <ChatButton />
+        {notesOpen && <NotesPanel onClose={() => setNotesOpen(false)} />}
       </SidebarInset>
     </SidebarProvider>
   )

@@ -115,3 +115,9 @@ def test_links_api(client, superuser_token_headers: dict[str, str], normal_user_
     assert client.get(f"{API}/notes/{p.id}/targets", headers=h, params={"q": "mario"}).json()[0]["kind"] == "contact"
     assert client.delete(f"{API}/notes/links/{row.id}", headers=normal_user_token_headers).status_code == 404
     assert client.delete(f"{API}/notes/links/{row.id}", headers=h).status_code == 200
+
+
+def test_all_links_of_the_sheet(client, superuser_token_headers: dict[str, str], db: Session) -> None:  # noqa: ANN001
+    p, contact, _ = _setup(db)
+    rows = client.get(f"{API}/notes/{p.id}/links", headers=superuser_token_headers).json()
+    assert [(r["target_kind"], r["target_id"], r["status"]) for r in rows] == [("contact", str(contact.id), "ok")]

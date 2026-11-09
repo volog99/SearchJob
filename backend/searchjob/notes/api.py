@@ -15,14 +15,15 @@ from searchjob.notes.service import (
     MAX_CHARS,
     LinkView,
     VersionConflict,
+    all_links,
     get_note,
     link,
-    link_status,
     links_for,
     restore,
     save,
     targets,
     versions,
+    view,
 )
 from searchjob.profiles.models import get_owned_profile
 
@@ -107,15 +108,18 @@ def create_link(profile_id: uuid.UUID, body: NoteLinkIn, session: SessionDep, us
         row = link(session, note, body.target_kind, body.target_id, body.snippet, body.anchor)
     except LookupError:
         raise HTTPException(404, "Annuncio, candidatura o contatto non trovato") from None
-    return LinkView(id=row.id, snippet=row.snippet, status=link_status(note.content, row.snippet, row.anchor),
-                    created_at=row.created_at)
+    return view(note, row)
 
 
 @router.get("/notes/{profile_id}/links", response_model=list[LinkView])
-def read_links(profile_id: uuid.UUID, kind: Literal["job", "application", "contact"], target_id: uuid.UUID,
-               session: SessionDep, user: CurrentUser) -> list[LinkView]:
+def read_links(profile_id: uuid.UUID, session: SessionDep, user: CurrentUser,
+               kind: Literal["job", "application", "contact"] | None = None,
+               target_id: uuid.UUID | None = None) -> list[LinkView]:
+    """Senza filtri: tutti i collegamenti del foglio; con `kind` e `target_id`: quelli di una scheda."""
     profile = get_owned_profile(session, user, profile_id)
-    return links_for(session, profile.id, kind, target_id)
+    if kind and target_id:
+        return links_for(session, profile.id, kind, target_id)
+    return all_links(session, profile.id)
 
 
 @router.delete("/notes/links/{link_id}", response_model=Message)
