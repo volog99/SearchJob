@@ -50,6 +50,19 @@ Le risposte delle aziende si leggono dalla posta in sola lettura e aggiornano lo
 senza risposta l'app prepara una bozza di sollecito da approvare. Per i colloqui c'è la scheda di
 preparazione, il file calendario .ics e la simulazione.
 
+## Contatti
+Nel menu, **Contatti** è la rubrica: referenti di annunci e aziende, mittenti delle risposte, contatti
+aggiunti a mano (basta email o telefono). Filtri: Candidato, Mi ha risposto, Solo annuncio, Non contattare,
+Con promemoria. Nella scheda si trovano «Scrivi email» (bozza dell'AI senza nome né recapiti del contatto),
+«Segna chiamata», i promemoria (in «Da fare oggi» della Dashboard) e «Non contattare», che blocca anche
+l'azienda. I contatti di un annuncio non usato si cancellano dopo 90 giorni o quando si scarta l'annuncio.
+
+## Appunti
+L'icona **Appunti** in alto apre un bloc note che si salva da solo e resta aperto cambiando pagina:
+grassetto, liste di controllo, «Collega a…» un annuncio, una candidatura o un contatto (riquadro «Dagli
+appunti» nella loro scheda), «Cronologia» di 30 giorni con ripristino. Gli appunti non vanno mai all'AI,
+quindi non puoi leggerli: se l'utente chiede del contenuto, invitalo ad aprire il pannello.
+
 ## Aziende (candidature spontanee)
 Nella pagina Aziende si trovano le aziende del settore vicino a casa (OpenStreetMap, ricerca web, Google
 Places con chiave, elenco a mano). Si escludono quelle contattate da meno di 6 mesi, gli ex datori, la

@@ -171,6 +171,45 @@ lo stesso.
   predefinita; dai dati di Google Places si conserva solo il `place_id`; i dati OpenStreetMap
   richiedono l'attribuzione «© OpenStreetMap contributors».
 
+## Contatti (rubrica)
+
+Voce **Contatti** nel menu: email, telefoni e referenti in un posto solo. Entrano da soli:
+- dagli **annunci**: un referente con la sua email o il suo telefono diventa un contatto;
+- dalle **aziende** cercate per le candidature spontanee;
+- dalle **risposte** via email abbinate a una candidatura, con l'evento «email ricevuta»;
+- **a mano** con «Aggiungi contatto»: basta un'email o un telefono.
+
+**Quanto restano.** I contatti di un annuncio senza candidatura né risposta si cancellano dopo 90 giorni, oppure
+subito se scarti l'annuncio. Con una candidatura o una risposta restano finché non li cancelli tu.
+
+**Filtri:** Candidato, Mi ha risposto, Solo annuncio, Non contattare, Con promemoria.
+
+**Scheda del contatto:**
+- dati modificabili e la loro origine;
+- **Scrivi email**: puoi partire da una bozza dell'AI, che non riceve mai nome, email o telefono del contatto;
+- **Chiama** e **Segna chiamata**, con l'esito che va nello storico;
+- **promemoria** («Per oggi», «Richiama il…», «Scrivi tra 2 settimane»), che compaiono in «Da fare oggi»
+  della Dashboard;
+- **Non contattare**: blocca anche l'azienda per le candidature spontanee. Una risposta «non contattatemi»
+  lo imposta da sola.
+
+Se due contatti sembrano la stessa persona (stesso nome e azienda), SearchJob propone di unirli, ma non lo
+fa mai da solo.
+
+## Appunti
+
+L'icona **Appunti** nell'intestazione apre un bloc note laterale, che resta aperto mentre cambi pagina.
+- Si salva da solo. Se la connessione cade, il testo resta nel browser e viene inviato appena torna.
+- Ha **grassetto** e **liste di controllo**: si spuntano con un clic.
+- **Collega a…**: seleziona un pezzo di testo e collegalo a un annuncio, una candidatura o un contatto.
+  Nella loro scheda comparirà il riquadro «Dagli appunti».
+- **Cronologia**: conserva una versione al giorno per 30 giorni e permette di ripristinarla. Il testo
+  attuale resta nella cronologia di oggi.
+- Con il foglio aperto in due schede, la seconda non sovrascrive la prima: compare il testo non salvato
+  da copiare.
+
+Gli appunti restano sul computer e **non vengono mai mandati all'AI**. Sono inclusi nel backup cifrato.
+
 ## SIISL e Supporto Formazione e Lavoro
 
 SearchJob non legge SIISL in automatico: è un'app con accesso SPID/CIE senza API.
