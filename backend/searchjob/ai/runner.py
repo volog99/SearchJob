@@ -45,12 +45,24 @@ def is_local(conn: ProviderConnection) -> bool:
     return bool(url) and urlsplit(url).hostname in LOCAL_HOSTS
 
 
+MAX_TOKENS_CAP = 16384  # tetto del nuovo tentativo dopo una risposta troncata
+
+
 class AllModelsFailed(Exception):
     def __init__(self, reasons: list[str]) -> None:
         unique = list(dict.fromkeys(r[:150] for r in reasons))  # messaggio breve: primi 3 motivi distinti
         text = "; ".join(unique[:3]) + (f" (e altri {len(unique) - 3})" if len(unique) > 3 else "")
         super().__init__(text)
         self.reasons = reasons
+
+
+class ResponseTruncated(AllModelsFailed):
+    """La risposta resta troncata anche con il limite più alto: si ferma qui (niente altri modelli né cicli)."""
+
+    def __init__(self, limit: int) -> None:
+        super().__init__([f"La risposta dell'AI è stata troncata anche con il limite di {limit} token: "
+                          "riduci il testo da elaborare o dividilo in parti più piccole"])
+        self.limit = limit
 
 
 def build_provider(conn: ProviderConnection) -> Provider:
@@ -69,7 +81,7 @@ def catalog_for(conn: ProviderConnection) -> list[ModelInfo]:
             or (conn.provider in LOCAL_PROVIDERS and m.local)]
 
 
-def model_chain(session: Session, role: RoleSpec) -> list[tuple[ProviderConnection, str]]:
+def model_chain(session: Session, role: RoleSpec, level: str | None = None) -> list[tuple[ProviderConnection, str]]:
     conns = list(session.exec(select(ProviderConnection)).all())
     chain: list[tuple[ProviderConnection, str]] = []
     setting = session.get(RoleSetting, role.name)
@@ -78,7 +90,7 @@ def model_chain(session: Session, role: RoleSpec) -> list[tuple[ProviderConnecti
         if fixed:
             chain.append((fixed, setting.model))
     settings = session.get(AiSettings, 1)
-    level = role.requirements.level or (settings.level if settings else "bilanciato")
+    level = level or role.requirements.level or (settings.level if settings else "bilanciato")
     pairs = [(c, m) for c in conns for m in catalog_for(c)]
     rec = recommend(role.requirements, [m for _, m in pairs], level)  # type: ignore[arg-type]
     ordered = [x for x in (rec.best, rec.value, rec.free) if x] + [m for _, m in pairs]
@@ -150,9 +162,10 @@ def _unmask(value: Any, pii: PiiMap) -> Any:
 
 
 def run_role(role: str, payload: dict, *, profile_id: uuid.UUID, session: Session,
-             skills: list[str] | None = None, roles_dir: Path | None = None) -> dict:
+             skills: list[str] | None = None, roles_dir: Path | None = None, level: str | None = None) -> dict:
+    """`level` forza il livello di qualità per questa chiamata (es. «economico» per i controlli di forma)."""
     spec = roles_mod.load_role(role, roles_dir or ROLES_DIR)
-    chain = model_chain(session, spec)
+    chain = model_chain(session, spec, level)
     if not chain:
         raise AllModelsFailed(["Nessun provider AI collegato: aggiungine uno in Impostazioni"])
     known = known_values(session, profile_id)
@@ -172,21 +185,32 @@ def run_role(role: str, payload: dict, *, profile_id: uuid.UUID, session: Sessio
         pii = PiiMap()
         content = payload if provider.is_local else _mask(payload, pii, known)
         messages = [{"role": "user", "content": json.dumps(content, ensure_ascii=False)}]
-        for attempt in range(2):
+        limit, attempt = spec.max_tokens, 0
+        while attempt < 2:  # al massimo: 1 nuovo tentativo per troncatura + 1 per output non valido
             try:
-                completion = provider.complete(messages, model=model, system=system, json_schema=spec.output_schema)
+                completion = provider.complete(messages, model=model, system=system, json_schema=spec.output_schema,
+                                               max_tokens=limit)
             except ProviderError as exc:
                 reasons.append(f"{conn.label}/{model}: {exc}")
                 _record(session, spec.name, model, conn.id, 0, 0, ok=False, error=str(exc), profile_id=profile_id)
                 break
             cost = _cost(model, completion.usage.input_tokens, completion.usage.output_tokens)
+            if completion.truncated:
+                _record(session, spec.name, model, conn.id, completion.usage.input_tokens,
+                        completion.usage.output_tokens, ok=False, error=f"Risposta troncata a {limit} token",
+                        cost=cost, profile_id=profile_id)
+                if limit >= min(spec.max_tokens * 2, MAX_TOKENS_CAP):
+                    raise ResponseTruncated(limit)
+                limit = min(limit * 2, MAX_TOKENS_CAP)
+                continue
             try:
                 result = extract_json(completion.text)
                 jsonschema.validate(result, spec.output_schema)
             except (ValueError, jsonschema.ValidationError) as exc:
                 _record(session, spec.name, model, conn.id, completion.usage.input_tokens,
                         completion.usage.output_tokens, ok=False, error=str(exc)[:500], cost=cost, profile_id=profile_id)
-                if attempt == 0:
+                attempt += 1
+                if attempt < 2:
                     messages += [{"role": "assistant", "content": completion.text},
                                  {"role": "user", "content": f"Output non valido: {str(exc)[:300]}. Correggi."}]
                     continue

@@ -1,5 +1,6 @@
 name: valutatore_lotto
 description: Valuta in un'unica chiamata fino a 10 annunci già strutturati (punteggio rapido, economico)
+max_tokens: 8192  # JSON lungo: con 4096 la risposta veniva troncata
 requirements: {category: ragionamento, level: economico}
 output_schema:
   type: object

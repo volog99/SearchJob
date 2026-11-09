@@ -111,4 +111,4 @@ def run_change_task(payload: dict) -> dict:
         return {"stato": change.status}
 
 
-tasks.register("devmode.run", run_change_task)  # compatibilità con task già in coda prima di questa versione
+tasks.register("devmode.run", run_change_task, lane="interactive")  # compatibilità con task già in coda prima di questa versione

@@ -233,4 +233,4 @@ def run_form_task(payload: dict) -> dict:
         return {"status": app.status}
 
 
-tasks.register("application.form", run_form_task)
+tasks.register("application.form", run_form_task, lane="interactive")

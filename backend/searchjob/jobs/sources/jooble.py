@@ -8,7 +8,13 @@ import httpx
 
 from searchjob.core.vault import vault
 from searchjob.jobs.models import Source
-from searchjob.jobs.sources.base import RawJob, SearchQuery, html_text, search_terms
+from searchjob.jobs.sources.base import (
+    RawJob,
+    SearchQuery,
+    SourceNeedsSetup,
+    html_text,
+    search_terms,
+)
 
 
 def _job(item: dict[str, Any], now: datetime) -> RawJob:
@@ -26,7 +32,7 @@ class JoobleAdapter:
     def fetch(self, source: Source, query: SearchQuery, *, client: httpx.Client) -> list[RawJob]:
         key = vault.get_secret("api:jooble")
         if not key:
-            raise ValueError("Jooble: inserisci la chiave API nelle impostazioni delle fonti")
+            raise SourceNeedsSetup("Jooble: inserisci la chiave API gratuita in Annunci → Fonti → «Chiavi API delle fonti»")
         now = datetime.now(UTC)
         jobs: list[RawJob] = []
         for term in search_terms(query):

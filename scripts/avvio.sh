@@ -4,6 +4,8 @@
 # Uso: scripts/avvio.sh   (PORT=8000 di default)
 set -uo pipefail
 cd "$(dirname "$0")/.."
+# errori del server con i dettagli: data/logs/server.log (a rotazione, scritto dall'app)
+trap 'echo "SearchJob spento alle $(date +%H:%M)."' EXIT
 build_frontend() {
   # vite scrive già in backend/searchjob/frontend (outDir in vite.config.ts): niente copie
   (cd frontend && bun install --frozen-lockfile >/dev/null && bun run build >/dev/null) || return 1

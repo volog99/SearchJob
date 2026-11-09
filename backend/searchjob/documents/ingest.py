@@ -65,4 +65,4 @@ def run_extract(payload: dict) -> dict:
         return {"status": doc.status}
 
 
-tasks.register("document.extract", run_extract)
+tasks.register("document.extract", run_extract, lane="interactive")

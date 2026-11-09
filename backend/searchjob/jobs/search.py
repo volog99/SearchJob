@@ -30,7 +30,7 @@ from searchjob.settings.service import get_settings
 
 LOCK_MINUTES = 30
 MAX_SCORED_PER_RUN = 100  # tetto di annunci valutati dall'AI per ricerca
-RUNNABLE = ("attiva", "errore")  # una fonte in errore si riprova alla ricerca successiva
+RUNNABLE = ("attiva", "errore", "da_configurare")  # si riprova alla ricerca dopo (senza chiave: nessuna rete)
 LINK_CHECK_KINDS = {"email_alert"}  # gli avvisi possono essere vecchi; API e pagine sono appena lette
 _locks: dict[uuid.UUID, threading.Lock] = {}
 _locks_guard = threading.Lock()

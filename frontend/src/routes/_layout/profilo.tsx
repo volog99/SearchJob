@@ -4,6 +4,7 @@ import { useState } from "react"
 
 import { CvService, ProfilesService } from "@/client"
 import Archive from "@/components/Profile/Archive"
+import CompletenessWarning from "@/components/Profile/CompletenessWarning"
 import CvQuality, { type Quality } from "@/components/Profile/CvQuality"
 import DropZone from "@/components/Profile/DropZone"
 import Gaps from "@/components/Profile/Gaps"
@@ -76,6 +77,7 @@ function GenerateCv({ profileId }: { profileId: string }) {
   const report = (make.data?.data.report ?? {}) as { qualita?: Quality }
   return (
     <div className="flex flex-col gap-2">
+      <CompletenessWarning profileId={profileId} purpose="cv" />
       <div className="flex gap-2">
         <Button
           onClick={() => make.mutate({ style: "moderno" })}

@@ -13,6 +13,7 @@ from sqlmodel import Session, col, select
 
 from searchjob.ai.roles import ROLES_DIR
 from searchjob.applications.models import Application
+from searchjob.assistant.status import user_status
 from searchjob.connectors import service as connector_service
 from searchjob.connectors.models import Connector
 from searchjob.jobs.models import Job, JobMatch
@@ -127,6 +128,8 @@ TOOLS: dict[str, Tool] = {t.name: t for t in [
          "Leggo le impostazioni…", _settings),
     Tool("guida", "Come si configura e si usa SearchJob", "Consulto la guida…", _guide,
          {"argomento": "di cosa ha bisogno l'utente"}),
+    Tool("stato", "Le operazioni in coda, in corso o non riuscite (lettura documenti, ricerca, controlli), lo stato "
+                  "dei documenti caricati e le fonti da sistemare", "Controllo le operazioni in corso…", user_status),
 ]}
 
 

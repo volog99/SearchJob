@@ -6,7 +6,7 @@ from typing import Any
 
 from sqlmodel import Session
 
-from searchjob.ai.runner import AllModelsFailed, run_role
+from searchjob.ai.runner import AllModelsFailed, ResponseTruncated, run_role
 from searchjob.jobs.ats import ats_score
 from searchjob.jobs.ccnl import ccnl_labels, match_ccnl
 from searchjob.jobs.contacts import extract_contacts, strip_contacts
@@ -127,18 +127,26 @@ def _origins(item: dict) -> dict[str, list[str]]:
 
 def score_batch(session: Session, profile: Any, jobs: list[Job]) -> list[JobMatch]:
     """Valuta a lotti da 10 con il ruolo economico. Un annuncio senza risultato valido torna in coda una
-    sola volta; se manca di nuovo resta senza punteggio (nessun punteggio inventato)."""
+    sola volta; se manca di nuovo resta senza punteggio (nessun punteggio inventato). Se la risposta resta
+    troncata il lotto si dimezza (fino a un annuncio solo, poi errore chiaro)."""
     queue = [(job, 0) for job in jobs]
     context = _context(profile)
     matches: list[JobMatch] = []
+    size = BATCH_SIZE
     while queue:
-        batch, queue = queue[:BATCH_SIZE], queue[BATCH_SIZE:]
+        batch, queue = queue[:size], queue[size:]
         postings = {str(i + 1): (job, tries, *_sanitized(JobPosting(**job.data)))
                     for i, (job, tries) in enumerate(batch)}
         try:
             result = run_role("valutatore_lotto",
                               {"annunci": [_brief(k, p) for k, (_, _, p, _) in postings.items()], **context},
                               profile_id=profile.id, session=session)
+        except ResponseTruncated as exc:
+            if len(batch) > 1:
+                size, queue = max(1, len(batch) // 2), batch + queue
+                continue
+            exc.partial = matches  # type: ignore[attr-defined]
+            raise
         except AllModelsFailed as exc:
             exc.partial = matches  # type: ignore[attr-defined]
             raise

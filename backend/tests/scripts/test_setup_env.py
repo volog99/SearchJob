@@ -2,6 +2,7 @@
 
 import importlib.util
 import socket
+import sqlite3
 from pathlib import Path
 
 import pytest
@@ -108,6 +109,46 @@ def test_backup_keeps_last_five(root: Path) -> None:
     last = root / "data" / "backup" / "2026-11-07_10-00"
     assert (last / "searchjob.db").read_bytes() == b"db" and (last / "documenti" / "cv.enc").exists()
     assert not (last / "backup").exists()  # i backup non finiscono dentro i backup
+
+
+def _schema(root: Path, version: str) -> None:
+    """Database finto con la sola tabella di alembic alla versione indicata."""
+    db = root / "data" / "searchjob.db"
+    db.unlink(missing_ok=True)
+    with sqlite3.connect(db) as conn:
+        conn.execute("CREATE TABLE alembic_version (version_num VARCHAR(32) NOT NULL)")
+        conn.execute("INSERT INTO alembic_version VALUES (?)", (version,))
+    conn.close()
+
+
+def test_backup_before_migration_never_rotated_away(root: Path) -> None:
+    _schema(root, "0040")
+    setup_env.backup_data(root, stamp="2026-11-01_10-00")
+    setup_env.backup_data(root, stamp="2026-11-02_10-00")  # avvio con l'aggiornamento: poi la migrazione
+    _schema(root, "0041")
+    for day in range(3, 10):
+        setup_env.backup_data(root, stamp=f"2026-11-0{day}_10-00")
+    kept = sorted(p.name for p in (root / "data" / "backup").iterdir())
+    assert kept == ["2026-11-02_10-00"] + [f"2026-11-0{day}_10-00" for day in range(5, 10)]
+
+
+def test_backup_keeps_one_per_schema_for_last_versions(root: Path) -> None:
+    for n in range(4):
+        _schema(root, f"00{40 + n}")
+        setup_env.backup_data(root, stamp=f"2026-11-0{n + 1}_10-00", keep=1, keep_schemas=2)
+    kept = sorted(p.name for p in (root / "data" / "backup").iterdir())
+    assert kept == ["2026-11-02_10-00", "2026-11-03_10-00", "2026-11-04_10-00"]
+
+
+def test_env_command_never_prints_password(root: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    assert setup_env.main(["setup_env.py", "env"], root=root) == 0
+    out = capsys.readouterr().out
+    password = _env(root)["FIRST_SUPERUSER_PASSWORD"]
+    assert password not in out  # finirebbe nel registro di avvio (avvio.log)
+    assert "admin@example.com" in out and "primo-accesso.txt" in out
+    assert password in (root / "data" / "primo-accesso.txt").read_text(encoding="utf-8")
+    assert setup_env.main(["setup_env.py", "env"], root=root) == 0
+    assert capsys.readouterr().out == ""  # .env già presente: niente da dire
 
 
 def test_preflight_warnings(root: Path, monkeypatch: pytest.MonkeyPatch) -> None:

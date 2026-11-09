@@ -142,7 +142,7 @@ def run_import_task(payload: dict) -> dict:
 def _register() -> None:
     from searchjob.core import tasks
 
-    tasks.register("job.import", run_import_task)
+    tasks.register("job.import", run_import_task, lane="interactive")
 
 
 _register()

@@ -19,6 +19,7 @@ class Completion:
     text: str
     usage: Usage
     model: str
+    truncated: bool = False  # risposta interrotta dal limite di token (JSON quasi sempre incompleto)
 
 
 class ProviderError(Exception):

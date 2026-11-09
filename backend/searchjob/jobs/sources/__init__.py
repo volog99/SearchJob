@@ -11,7 +11,13 @@ from sqlmodel import Session, select
 from searchjob.jobs.geo import find_comune
 from searchjob.jobs.manual import parse_salary_it
 from searchjob.jobs.models import JobPosting, Source
-from searchjob.jobs.sources.base import RawJob, SearchQuery, SourceAdapter, SourcePaused
+from searchjob.jobs.sources.base import (
+    RawJob,
+    SearchQuery,
+    SourceAdapter,
+    SourceNeedsSetup,
+    SourcePaused,
+)
 
 __all__ = ["RawJob", "SearchQuery", "SourceAdapter", "ensure_default_sources", "fetch_source", "get_adapter", "normalize", "register_adapter"]
 
@@ -80,11 +86,14 @@ def fetch_source(session: Session, source: Source, query: SearchQuery, client: h
     except SourcePaused as exc:
         source.status, source.last_error = "da_aggiornare", str(exc)[:500]
         jobs = []
+    except SourceNeedsSetup as exc:
+        source.status, source.last_error = "da_configurare", str(exc)[:500]
+        jobs = []
     except Exception as exc:  # noqa: BLE001 - qualunque guasto della fonte va mostrato all'utente
         source.status, source.last_error = "errore", (str(exc) or type(exc).__name__)[:500]
         jobs = []
     else:
-        source.status = "attiva" if source.status == "errore" else source.status
+        source.status = "attiva" if source.status in ("errore", "da_configurare") else source.status
         source.last_error, source.last_run_at = None, datetime.now(UTC)
     session.add(source)
     session.commit()

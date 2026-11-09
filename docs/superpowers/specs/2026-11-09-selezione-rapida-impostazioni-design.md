@@ -267,6 +267,56 @@ Oggi i nomi `api:*` sono scritti a mano in sei punti (`ai_settings.py:64`, `api/
   `POST /keys/{id}/verify` sostituiscono `POST /settings/sources/keys/verify` della spec verifica chiavi.
   Solo amministratore.
 
+### 6.5 Saldo e token accanto al nome (decisione dell'utente, 9/11)
+
+Nella riga chiusa di ogni chiave, subito dopo il nome: **saldo disponibile**, **token in input** e
+**token in output** del mese corrente.
+
+```
+Anthropic · Personale   ≈ 14,34 € (stima)        ↑ 1,2 M  ↓ 86 k   ✓
+OpenRouter · Lavoro       8,12 €                 ↑ 310 k  ↓ 22 k   ✓
+Tavily · Principale       812 / 1000 ricerche    42 richieste       ✓
+```
+
+- **Saldo**:
+  - servizi che lo espongono (OpenRouter, Tavily; spec verifica chiavi §3): il valore del servizio,
+    aggiornato a ogni verifica e dal controllo giornaliero;
+  - gli altri provider AI (Anthropic, OpenAI, Gemini…): **saldo stimato**. L'utente inserisce una volta
+    «Credito caricato» (importo, data = oggi). SearchJob mostra `≈ credito − spesa misurata da quella data`
+    con «(stima)». Il suggerimento spiega: «Conta solo l'uso da SearchJob. Il saldo vero è nella console»,
+    con un link alla console. Si aggiorna con «Ho ricaricato» (nuovo importo e nuova data);
+  - stima sotto zero → «≈ 0,00 € (stima) · controlla nella console»;
+  - locali (Ollama, LM Studio) → «gratis»;
+  - credito non inserito → «Saldo: inserisci il credito caricato» (collegamento, mai obbligatorio).
+
+  Mai un numero inventato: la stima viene solo dal credito inserito e dalla spesa misurata (`AiCall.cost_eur`).
+  L'avviso «credito sotto soglia» della spec verifica chiavi vale anche per la stima.
+- **Token** (solo chiavi AI):
+  - `↑` input e `↓` output, somma di `AiCall` con quella `connection_id` dal 1° del mese (`Europe/Rome`,
+    regola 57);
+  - formato italiano abbreviato (`86 k`, `1,2 M`), con il numero esatto nel suggerimento;
+  - riga espansa: anche il totale da sempre, il numero di chiamate e la spesa del mese.
+- **Chiavi non AI** (Adzuna, Jooble, Tavily, Brave, Places, Reddit): al posto dei token, le **richieste del
+  mese**, contate da `core/keys.py` a ogni uso (`record_use(key_id)`).
+- **Dati** (nella migrazione unica di §6.4):
+  - `ProviderConnection.credit_loaded_eur` (float, null) e `credit_loaded_at` (datetime, null);
+  - tabella `KeyUsage(key_id, month, requests)` per le chiavi non AI;
+  - il saldo dei servizi che lo espongono resta in `KeyStatus`.
+- **API:**
+  - `GET /keys` aggiunge a ogni chiave `balance: {value, unit, source: "servizio"|"stima"|null, since}` e
+    `usage: {month: {input_tokens, output_tokens, requests, calls, cost_eur}, total: {…}}`;
+  - `PATCH /keys/{id}` accetta `credit_loaded_eur` e registra la data.
+
+  I conteggi vanno in una sola query aggregata per tutte le chiavi, mai una per riga (regola sulle pagine
+  di riepilogo).
+- **Test:**
+  - nessuna chiamata → `0`;
+  - credito non inserito → `balance.source = null`;
+  - stima negativa;
+  - cambio di mese a mezzanotte, d'inverno e d'estate;
+  - due utenti con chiavi diverse non vedono i conteggi dell'altro;
+  - la stima conta solo le chiamate dopo `credit_loaded_at`.
+
 ## 7. Ruoli AI: un modello per ruolo e configurazioni con nome (richiesta prioritaria)
 
 ### 7.1 Elenco ordinato

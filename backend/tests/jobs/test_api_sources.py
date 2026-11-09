@@ -65,14 +65,26 @@ def test_jooble_maps_fields() -> None:
     assert (job.salary_min, job.salary_max, job.salary_unit) == (1400, 1600, "netto_mese")
 
 
-def test_missing_key_sets_source_error_message(db: Session) -> None:
+@respx.mock(assert_all_called=False)
+def test_missing_key_sets_source_to_configure_without_network(db: Session) -> None:
     vault.reset()
     vault.setup("password-test")
     for kind, name in (("adzuna", "Adzuna"), ("jooble", "Jooble")):
         source = _source(kind, db)
         assert fetch_source(db, source, QUERY, httpx.Client()) == []
-        assert source.status == "errore" and name in (source.last_error or "")
-        assert "chiave" in (source.last_error or "").lower()
+        assert source.status == "da_configurare" and name in (source.last_error or "")
+        assert "chiave" in (source.last_error or "").lower() and source.last_run_at is None
+    assert respx.calls.call_count == 0  # nessuna chiamata di rete senza chiave
+
+
+@respx.mock
+def test_source_to_configure_becomes_active_once_key_is_saved(db: Session) -> None:
+    _keys()
+    respx.post("https://jooble.org/api/chiave-jooble").mock(return_value=httpx.Response(200, json={"jobs": []}))
+    source = _source("jooble", db)
+    source.status, source.last_error = "da_configurare", "Jooble: inserisci la chiave API"
+    assert fetch_source(db, source, QUERY, httpx.Client()) == []
+    assert source.status == "attiva" and source.last_error is None
 
 
 @respx.mock

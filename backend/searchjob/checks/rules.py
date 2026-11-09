@@ -110,7 +110,8 @@ def _ai_findings(session: Session, profile: Profile, sheet: Sheet) -> list[Findi
              if d.text and d.category != "identita"]
     try:
         result = run_role("revisore", {"scheda": sheet.model_dump(mode="json", exclude_none=True),
-                                       "documenti": texts[:5]}, profile_id=profile.id, session=session)
+                                       "documenti": texts[:5]}, profile_id=profile.id, session=session,
+                          level="economico")  # controlli di forma: basta il modello economico
     except AllModelsFailed:
         return []
     return [Finding(kind=f["kind"], message=f["message"], fingerprint=f"ai:{f['kind']}:{f['message'][:120]}",

@@ -1,12 +1,19 @@
 from datetime import date
 
-from sqlmodel import Session, select
+import pytest
+from sqlmodel import Session, delete, select
 
+from searchjob.ai import runner
+from searchjob.ai.catalog import load_catalog
+from searchjob.ai.models import AiCall, AiSettings, ProviderConnection, RoleSetting
+from searchjob.ai.recommend import recommend
+from searchjob.ai.roles import load_role
 from searchjob.checks.models import Finding
 from searchjob.checks.rules import career_gaps, date_mismatches, expiries, run_checks
 from searchjob.models import User
 from searchjob.profiles.models import Profile
 from searchjob.profiles.sheet import Sheet
+from tests.fakes.fake_provider import FakeProvider
 
 
 def _sheet(*works: tuple[str, str, str | None]) -> Sheet:
@@ -58,3 +65,42 @@ def test_rerun_does_not_duplicate(db: Session) -> None:
     run_checks(db, profile, use_ai=False)
     run_checks(db, profile, use_ai=False)
     assert len(db.exec(select(Finding).where(Finding.profile_id == profile.id)).all()) == 1
+
+
+@pytest.fixture()
+def quality_level(db: Session):  # type: ignore[no-untyped-def]
+    for table in (AiCall, RoleSetting, ProviderConnection, AiSettings):
+        db.exec(delete(table))  # type: ignore[call-overload]
+    db.add_all([ProviderConnection(kind="api", provider="anthropic", label="cloud"), AiSettings(id=1, level="qualita")])
+    db.commit()
+    yield
+    db.exec(delete(AiSettings))  # type: ignore[call-overload]  (il livello non resta agli altri test)
+    db.commit()
+
+
+@pytest.mark.usefixtures("quality_level")
+def test_form_check_uses_economico_level(db: Session, monkeypatch: pytest.MonkeyPatch) -> None:
+    fake = FakeProvider(['{"findings": []}'])
+    monkeypatch.setattr(runner, "provider_factory", lambda conn: fake)
+    owner = db.exec(select(User)).first()
+    profile = Profile(owner_id=owner.id, name="Forma",  # type: ignore[union-attr]
+                      sheet={"work": [{"name": "A", "startDate": "2019-01"}]})
+    db.add(profile)
+    db.commit()
+    run_checks(db, profile)
+    anthropic = [m for m in load_catalog() if m.provider == "anthropic"]
+    req = load_role("revisore").requirements
+    cheap = recommend(req, anthropic, "economico").best
+    assert cheap is not None and cheap.id != recommend(req, anthropic, "qualita").best.id  # type: ignore[union-attr]
+    assert [c["model"] for c in fake.calls] == [cheap.id]
+
+
+@pytest.mark.usefixtures("quality_level")
+def test_empty_profile_check_makes_no_ai_call(db: Session, monkeypatch: pytest.MonkeyPatch) -> None:
+    fake = FakeProvider([])
+    monkeypatch.setattr(runner, "provider_factory", lambda conn: fake)
+    owner = db.exec(select(User)).first()
+    profile = Profile(owner_id=owner.id, name="Vuoto", sheet={})  # type: ignore[union-attr]
+    db.add(profile)
+    db.commit()
+    assert run_checks(db, profile) == [] and fake.calls == []

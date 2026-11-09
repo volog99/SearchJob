@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import { Link } from "@tanstack/react-router"
 import { useState } from "react"
 
 import { type Source, SourcesService } from "@/client"
@@ -30,8 +31,43 @@ const KINDS: Record<string, string> = {
 }
 const STATES: Record<string, string> = {
   da_aggiornare: "Da aggiornare",
+  da_configurare: "Da configurare",
   in_attesa_chiave: "In attesa di chiave",
   solo_email: "Solo avviso email",
+}
+
+const KEYS_ID = "chiavi-fonti"
+const KEY_KINDS = new Set(["adzuna", "jooble"])
+
+/** Apre il riquadro delle chiavi API e porta il cursore sul primo campo. */
+function openKeys() {
+  const box = document.getElementById(KEYS_ID) as HTMLDetailsElement | null
+  if (!box) return
+  box.open = true
+  box.scrollIntoView({ block: "center" })
+  box.querySelector("input")?.focus()
+}
+
+/** Dove si completa una fonte «da configurare»: chiavi API o account email. */
+function SetupHint({ kind, admin }: { kind: string; admin: boolean }) {
+  if (kind === "email_alert")
+    return (
+      <Link to="/settings" className="underline">
+        Vai a Impostazioni → Email candidature
+      </Link>
+    )
+  if (!KEY_KINDS.has(kind)) return null
+  if (!admin)
+    return (
+      <span className="text-muted-foreground">
+        La chiave la inserisce l'amministratore
+      </span>
+    )
+  return (
+    <Button size="sm" variant="outline" onClick={openKeys}>
+      Inserisci la chiave
+    </Button>
+  )
 }
 
 function KeysForm() {
@@ -72,7 +108,7 @@ function KeysForm() {
     </div>
   )
   return (
-    <details className="text-sm">
+    <details id={KEYS_ID} className="text-sm">
       <summary className="cursor-pointer text-muted-foreground">
         Chiavi API delle fonti (facoltative, gratuite)
       </summary>
@@ -168,6 +204,15 @@ export default function SourcesPanel({ profileId }: { profileId: string }) {
           s.last_error && (
             <span className="w-full text-amber-700">△ {s.last_error}</span>
           )}
+        {s.status === "da_configurare" && (
+          <span
+            className="flex w-full flex-wrap items-center gap-2 text-muted-foreground"
+            data-testid="fonte-da-configurare"
+          >
+            {s.last_error}
+            <SetupHint kind={s.kind} admin={!!user?.is_superuser} />
+          </span>
+        )}
         {s.status === "da_aggiornare" && !s.config?.ripiego_confermato && (
           <Button
             size="sm"

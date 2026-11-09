@@ -7,6 +7,11 @@ from sqlmodel import select
 from searchjob.api.deps import CurrentUser, SessionDep
 from searchjob.core.vault import VaultLocked, vault
 from searchjob.profiles.answers import Answer, seed_from_sheet, upsert_answer
+from searchjob.profiles.completeness import (
+    ProfileCompletenessOut,
+    Purpose,
+    completeness,
+)
 from searchjob.profiles.contacts import Contacts
 from searchjob.profiles.models import get_owned_profile
 from searchjob.profiles.preferences import Preferences
@@ -27,6 +32,14 @@ def put_preferences(profile_id: uuid.UUID, body: Preferences, session: SessionDe
     session.add(profile)
     session.commit()
     return body
+
+
+@router.get("/profiles/{profile_id}/completeness", response_model=ProfileCompletenessOut)
+def get_completeness(profile_id: uuid.UUID, session: SessionDep, user: CurrentUser,
+                     purpose: Purpose = "search") -> ProfileCompletenessOut:
+    """Cosa manca per una ricerca o un CV: solo un avviso, nulla si blocca."""
+    profile = get_owned_profile(session, user, profile_id)
+    return completeness(profile.preferences, profile.sheet, purpose)
 
 
 @router.get("/profiles/{profile_id}/contacts", response_model=Contacts)

@@ -9,7 +9,13 @@ import httpx
 
 from searchjob.core.vault import vault
 from searchjob.jobs.models import Source
-from searchjob.jobs.sources.base import RawJob, SearchQuery, html_text, search_terms
+from searchjob.jobs.sources.base import (
+    RawJob,
+    SearchQuery,
+    SourceNeedsSetup,
+    html_text,
+    search_terms,
+)
 
 URL = "https://api.adzuna.com/v1/api/jobs/it/search/1"
 
@@ -41,7 +47,7 @@ class AdzunaAdapter:
     def fetch(self, source: Source, query: SearchQuery, *, client: httpx.Client) -> list[RawJob]:
         app_id, app_key = adzuna_keys()
         if not (app_id and app_key):
-            raise ValueError("Adzuna: inserisci la chiave API (app_id e app_key) nelle impostazioni delle fonti")
+            raise SourceNeedsSetup("Adzuna: inserisci la chiave API gratuita (app_id e app_key) in Annunci → Fonti → «Chiavi API delle fonti»")
         now = datetime.now(UTC)
         jobs: list[RawJob] = []
         for term in search_terms(query):

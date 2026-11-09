@@ -113,6 +113,19 @@ def test_failing_source_does_not_stop_others(env: dict[str, Any]) -> None:
     assert any("Sito irraggiungibile" in e for e in run.errors) and run.status == "completata"
 
 
+def test_source_to_configure_is_not_an_error_and_is_retried(env: dict[str, Any]) -> None:
+    from searchjob.jobs.sources.base import SourceNeedsSetup
+
+    db, profile = env["db"], env["profile"]
+    register_adapter(_FakeAdapter("t_senza_chiave", SourceNeedsSetup("Prova: inserisci la chiave API")))
+    waiting = _source(db, profile, "t_senza_chiave")
+    run = search.run_search(db, profile)
+    assert waiting.status == "da_configurare" and run.errors == [] and run.status == "completata"
+    register_adapter(_FakeAdapter("t_senza_chiave", [JOBS[0]]))  # chiave inserita: alla ricerca dopo riparte
+    again = search.run_search(db, profile)
+    assert again.new == 1 and waiting.status == "attiva" and waiting.last_error is None
+
+
 def test_concurrent_search_runs_once(env: dict[str, Any]) -> None:
     db, profile = env["db"], env["profile"]
     slow = _FakeAdapter("t_lenta", [JOBS[0]], delay=0.5)

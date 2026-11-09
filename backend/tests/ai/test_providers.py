@@ -70,3 +70,26 @@ def test_list_models_openai_compat() -> None:
     p = OpenAICompatProvider("http://x/v1", None, is_local=True, client=_client(
         lambda r: httpx.Response(200, json={"data": [{"id": "qwen3:14b"}, {"id": "llama3"}]})))
     assert p.list_models() == ["qwen3:14b", "llama3"]
+
+
+@pytest.mark.parametrize(("reason", "cut"), [("max_tokens", True), ("end_turn", False), (None, False)])
+def test_anthropic_reports_truncation(reason: str | None, cut: bool) -> None:
+    seen = {}
+
+    def handler(req: httpx.Request) -> httpx.Response:
+        seen.update(json.loads(req.content))
+        return httpx.Response(200, json={"content": [{"type": "text", "text": '{"a":'}],
+                                         "stop_reason": reason, "usage": {}})
+
+    out = AnthropicProvider("sk-x", client=_client(handler)).complete(
+        [{"role": "user", "content": "x"}], model="claude-x", max_tokens=9000)
+    assert out.truncated is cut and seen["max_tokens"] == 9000
+
+
+@pytest.mark.parametrize(("reason", "cut"), [("length", True), ("stop", False), (None, False)])
+def test_openai_compat_reports_truncation(reason: str | None, cut: bool) -> None:
+    def handler(_req: httpx.Request) -> httpx.Response:
+        return httpx.Response(200, json={"choices": [{"message": {"content": "{"}, "finish_reason": reason}]})
+
+    p = OpenAICompatProvider("https://api.example.com/v1", "k", is_local=False, client=_client(handler))
+    assert p.complete([{"role": "user", "content": "x"}], model="gpt-x").truncated is cut

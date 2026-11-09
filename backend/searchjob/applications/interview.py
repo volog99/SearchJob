@@ -81,4 +81,4 @@ def run_prep_task(payload: dict) -> dict:
         return {"ok": True}
 
 
-tasks.register("interview.prep", run_prep_task)
+tasks.register("interview.prep", run_prep_task, lane="interactive")

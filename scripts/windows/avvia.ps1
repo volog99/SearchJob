@@ -11,19 +11,30 @@ $PortFile = Join-Path $Root "data\porta.txt"
 
 function Say([string]$msg) { Write-Host $msg -ForegroundColor Cyan }
 function Warn([string]$msg) { Write-Host $msg -ForegroundColor Yellow }
+$script:Logging = $true
+$script:Started = $false
+# Chiude il registro una volta sola; se il server era partito scrive l'ora dello spegnimento.
+function Stop-Log {
+    if ($script:Started) { $script:Started = $false; Say "SearchJob spento alle $(Get-Date -Format 'HH:mm')." }
+    if ($script:Logging) { $script:Logging = $false; Stop-Transcript | Out-Null }
+}
 function Fail([string]$msg) {
     Write-Host "ERRORE: $msg" -ForegroundColor Red
-    Write-Host "Dettagli nel registro: data\logs\avvio.log"
-    Stop-Transcript | Out-Null
+    Write-Host "Dettagli nel registro: data\logs\avvio.log (errori del server: data\logs\server.log)"
+    Stop-Log
     Read-Host "Premi Invio per chiudere" | Out-Null
     exit 1
 }
 function Add-ToPath([string]$dir) {
     if ((Test-Path $dir) -and -not (($env:Path -split ";") -contains $dir)) { $env:Path = "$dir;$env:Path" }
 }
+# Richiesta .NET e non Invoke-WebRequest: con Start-Transcript un errore di un cmdlet finisce nel registro
+# come «Errore fatale» anche se intercettato da catch (es. porta chiusa = SearchJob spento, il caso normale).
 function Test-Up([string]$port) {
     try {
-        Invoke-WebRequest -UseBasicParsing -TimeoutSec 2 "http://127.0.0.1:$port/api/v1/utils/health-check/" | Out-Null
+        $request = [System.Net.WebRequest]::Create("http://127.0.0.1:$port/api/v1/utils/health-check/")
+        $request.Timeout = 2000
+        $request.GetResponse().Close()
         return $true
     } catch { return $false }
 }
@@ -59,9 +70,11 @@ if (Test-Path $PortFile) {
     if ($old -and (Test-Up $old)) {
         Say "SearchJob è già acceso: apro il browser."
         Start-Process "http://localhost:$old"
-        Stop-Transcript | Out-Null
+        Stop-Log
         exit 0
     }
+    # resti di una sessione chiusa con la X: il vecchio numero di processo non va più fermato
+    Remove-Item $PortFile, (Join-Path $Root "data\server.pid") -ErrorAction SilentlyContinue
 }
 
 # 1. Strumenti (solo per l'utente, senza permessi di amministratore).
@@ -89,9 +102,14 @@ Py env
 
 # 4. Aggiornamenti con un clic (solo se la cartella è un clone git).
 if ((Get-Command git -ErrorAction SilentlyContinue) -and (Test-Path (Join-Path $Root ".git"))) {
+    # con "Continue" un 2>$null su un comando nativo scrive comunque l'errore nel registro
+    $ErrorActionPreference = "SilentlyContinue"
     git fetch --quiet 2>$null
-    if ($LASTEXITCODE -eq 0) {
-        $behind = git rev-list --count "HEAD..@{u}" 2>$null
+    $fetched = $LASTEXITCODE
+    $behind = $null
+    if ($fetched -eq 0) { $behind = git rev-list --count "HEAD..@{u}" 2>$null }  # senza ramo remoto: vuoto
+    $ErrorActionPreference = "Continue"
+    if ($fetched -eq 0) {
         if ($behind -and [int]$behind -gt 0) {
             $answer = Read-Host "C'è una versione nuova di SearchJob ($behind modifiche). Aggiorno adesso? (s/n)"
             if ($answer -match "^[sS]") {
@@ -159,6 +177,9 @@ Start-Job -ArgumentList $Port -ScriptBlock {
     }
 } | Out-Null
 
+$proc = $null
+# finally: la riga «spento alle» e la pulizia arrivano anche con Ctrl+C, «Ferma SearchJob.bat» o un errore
+try {
 while ($true) {
     Py backup
     Push-Location (Join-Path $Root "backend")
@@ -170,20 +191,26 @@ while ($true) {
     if ($BindHost -eq "0.0.0.0") { Warn "Accesso dalla rete di casa attivo (ACCESSO_RETE=true in .env)." }
     $proc = Start-Process -FilePath "uv" -ArgumentList @("run", "fastapi", "run", "searchjob/main.py", "--host", $BindHost, "--port", $Port) -NoNewWindow -PassThru
     $null = $proc.Handle  # serve per leggere il codice d'uscita
+    $script:Started = $true
     Set-Content -Path (Join-Path $Root "data\server.pid") -Value $proc.Id
+    while (-not $proc.WaitForExit(500)) { }  # attesa a passi brevi: Ctrl+C viene gestito subito
     $proc.WaitForExit()
     $code = $proc.ExitCode
     Pop-Location
-    if (Test-Path $StopFlag) { Remove-Item $StopFlag -ErrorAction SilentlyContinue; Say "SearchJob spento."; break }
+    if (Test-Path $StopFlag) { Remove-Item $StopFlag -ErrorAction SilentlyContinue; break }
     if ($code -eq 3) { Say "Riavvio con la personalizzazione applicata..."; Build-Frontend; continue }
     Push-Location (Join-Path $Root "backend")
     uv run python -m searchjob.assistant.devmode.rollback
     $rolled = $LASTEXITCODE
     Pop-Location
     if ($rolled -eq 0) { Warn "La personalizzazione non partiva: ripristinata la versione precedente."; Build-Frontend; continue }
-    Remove-Item $PortFile -ErrorAction SilentlyContinue
     Fail "SearchJob si è fermato (codice $code)."
 }
-Remove-Item $PortFile -ErrorAction SilentlyContinue
-Remove-Item (Join-Path $Root "data\server.pid") -ErrorAction SilentlyContinue
-Stop-Transcript | Out-Null
+} finally {
+    if ($proc -and -not $proc.HasExited) {
+        # Ctrl+C arriva anche al server: gli si lascia il tempo di chiudersi bene prima di fermarlo
+        if (-not $proc.WaitForExit(10000)) { taskkill /PID $proc.Id /T /F | Out-Null }
+    }
+    Remove-Item $PortFile, (Join-Path $Root "data\server.pid") -ErrorAction SilentlyContinue
+    Stop-Log
+}

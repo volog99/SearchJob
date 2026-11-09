@@ -3141,6 +3141,20 @@ export type Profile = {
 };
 
 /**
+ * ProfileCompletenessOut
+ */
+export type ProfileCompletenessOut = {
+    /**
+     * Missing
+     */
+    missing?: Array<ProfileMissingField>;
+    /**
+     * Message
+     */
+    message?: string | null;
+};
+
+/**
  * ProfileCreate
  */
 export type ProfileCreate = {
@@ -3148,6 +3162,24 @@ export type ProfileCreate = {
      * Name
      */
     name: string;
+};
+
+/**
+ * ProfileMissingField
+ */
+export type ProfileMissingField = {
+    /**
+     * Key
+     */
+    key: string;
+    /**
+     * Label
+     */
+    label: string;
+    /**
+     * Link
+     */
+    link: string;
 };
 
 /**
@@ -5585,6 +5617,41 @@ export type profileDataPutPreferencesResponses = {
 };
 
 export type profileDataPutPreferencesResponse = profileDataPutPreferencesResponses[keyof profileDataPutPreferencesResponses];
+
+export type profileDataGetCompletenessData = {
+    body?: never;
+    path: {
+        /**
+         * Profile Id
+         */
+        profile_id: string;
+    };
+    query?: {
+        /**
+         * Purpose
+         */
+        purpose?: 'search' | 'cv';
+    };
+    url: '/api/v1/profiles/{profile_id}/completeness';
+};
+
+export type profileDataGetCompletenessErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type profileDataGetCompletenessError = profileDataGetCompletenessErrors[keyof profileDataGetCompletenessErrors];
+
+export type profileDataGetCompletenessResponses = {
+    /**
+     * Successful Response
+     */
+    200: ProfileCompletenessOut;
+};
+
+export type profileDataGetCompletenessResponse = profileDataGetCompletenessResponses[keyof profileDataGetCompletenessResponses];
 
 export type profileDataGetContactsData = {
     body?: never;

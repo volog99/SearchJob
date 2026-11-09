@@ -100,6 +100,15 @@ def test_todo_top_jobs_and_system(db: Session, profile: Profile) -> None:
     assert out.system.tokens_month == 1200
 
 
+def test_todo_source_to_configure(db: Session, profile: Profile) -> None:
+    db.add(Source(profile_id=profile.id, kind="jooble", name="Jooble", status="da_configurare",
+                  last_error="Jooble: inserisci la chiave API"))
+    db.commit()
+    out = dashboard(db, profile, days=30, pertinent_only=False, now=NOW)
+    [item] = [t for t in out.todo if "Jooble" in t.text]
+    assert "da configurare" in item.text and "errore" not in item.text and item.link == "/annunci"
+
+
 def test_empty_database(db: Session, profile: Profile) -> None:
     out = dashboard(db, profile, days=30, pertinent_only=False, now=NOW)
     assert out.totals.jobs.value == 0 and out.todo == [] and out.top_jobs == []

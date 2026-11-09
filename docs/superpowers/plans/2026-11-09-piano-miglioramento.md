@@ -147,6 +147,8 @@ possono andare in parallelo alla 1. Fase 6 dopo la 3. Fase 7 alla fine.
 3. Impostazioni: **menu laterale** con le 8 sezioni, contenuto a destra, ricerca in alto.
 5. **Chiavi API riorganizzate** in un unico posto: collega → verifica → salva; sotto il nome di ogni
    chiave l'elenco salvato dei modelli o servizi che offre (aggiornabile con «Verifica di nuovo»).
+   Accanto al nome: saldo (del servizio o **stimato** da credito caricato − spesa misurata) e token in
+   input/output del **mese corrente** (spec §6.5).
 6. **Ruoli in ordine** (nomi e gruppi comprensibili): l'utente sceglie il modello di ogni ruolo, anche
    diverso dal consigliato, e salva la configurazione; più configurazioni con nome (es. «Economica»,
    «Qualità») tra cui passare, una attiva (confermato dall'utente).

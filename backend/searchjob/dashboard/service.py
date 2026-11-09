@@ -136,8 +136,8 @@ def _todo(session: Session, profile: Any, apps: list[Application], now: datetime
             when = _aware(app.interview_at).strftime("%d/%m alle %H:%M")
             items.append(TodoItem(kind="colloquio", text=f"Colloquio il {when}: {title}", link=f"/candidature?app={app.id}"))
     for source in session.exec(select(Source).where(Source.profile_id == profile.id,
-                                                    col(Source.status).in_(("errore", "da_aggiornare")))):
-        state = "in errore" if source.status == "errore" else "da aggiornare"
+                                                    col(Source.status).in_(("errore", "da_aggiornare", "da_configurare")))):
+        state = {"errore": "in errore", "da_configurare": "da configurare"}.get(source.status, "da aggiornare")
         items.append(TodoItem(kind="fonte", text=f"Fonte «{source.name or source.kind}» {state}", link="/annunci"))
     from searchjob.contacts.reminders import (
         due_today,  # rubrica: promemoria della giornata italiana

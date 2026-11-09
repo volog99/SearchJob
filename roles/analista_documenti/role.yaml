@@ -1,5 +1,6 @@
 name: analista_documenti
 description: Riconosce il tipo di documento ed estrae i dati per la scheda personale
+max_tokens: 8192  # JSON lungo: con 4096 la risposta veniva troncata
 requirements: {category: estrazione}
 output_schema:
   type: object

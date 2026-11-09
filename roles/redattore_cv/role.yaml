@@ -1,5 +1,6 @@
 name: redattore_cv
 description: Adatta il CV a un annuncio riordinando e riformulando, senza inventare nulla
+max_tokens: 8192  # JSON lungo: con 4096 la risposta veniva troncata
 requirements: {category: scrittura}
 output_schema:
   type: object
