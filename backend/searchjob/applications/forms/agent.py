@@ -1,0 +1,107 @@
+"""Agente form: osserva (snapshot AI) → compila con il piano deterministico → verifica.
+Si ferma con «Serve intervento» davanti a CAPTCHA, login, dati sensibili, campi sconosciuti o troppi passaggi."""
+
+import re
+import time
+from collections.abc import Callable
+from dataclasses import dataclass, field
+from typing import Any, Literal
+
+from searchjob.applications.forms.fields import FillPlan, FormField
+from searchjob.applications.forms.snapshot import NEXT, SUBMIT, Snapshot, read_fields
+
+CONFIRMED = re.compile(r"grazie|candidatura (è stata )?(inviata|ricevuta)|application (was )?(submitted|received)|"
+                       r"thank you", re.I)
+CAPTCHA = re.compile(r"non sono un robot|i.?m not a robot|captcha", re.I)
+
+
+@dataclass
+class FormResult:
+    status: Literal["inviata", "pronta", "serve_intervento"]
+    reason: str | None = None
+    screenshots: list[bytes] = field(default_factory=list)
+    filled: dict[str, str] = field(default_factory=dict)  # etichetta → valore scritto
+
+
+def _blocker(page: Any) -> str | None:
+    if page.locator("iframe[src*='recaptcha'], iframe[src*='hcaptcha'], iframe[title*='captcha' i]").count():
+        return "Il modulo ha un CAPTCHA: completalo tu"
+    if CAPTCHA.search(page.locator("body").inner_text(timeout=5000) or ""):
+        return "Il modulo ha un CAPTCHA: completalo tu"
+    if page.locator("input[type='password']").count():
+        return "Il sito chiede l'accesso con un account: candidati tu"
+    return None
+
+
+def _stop_reason(plan: FillPlan, snap: Snapshot, files: dict[str, str]) -> str | None:
+    if plan.sensitive:
+        return "Il modulo chiede dati sensibili o documenti da gestire a mano: " + ", ".join(plan.sensitive)
+    missing_files = [f.label for f in snap.fields if f.ref in plan.files and plan.files[f.ref] not in files
+                     and f.required]
+    if plan.human or missing_files:
+        return "Campi da compilare a mano: " + ", ".join(plan.human + missing_files)
+    if plan.open:
+        return "Domande nuove senza risposta: " + ", ".join(f.label for f in plan.open)
+    return None
+
+
+def _fill(page: Any, snap: Snapshot, plan: FillPlan, files: dict[str, str], filled: dict[str, str]) -> None:
+    by_ref: dict[str, FormField] = {f.ref: f for f in snap.fields}
+    for ref, value in plan.values.items():
+        f = by_ref[ref]
+        if f.kind == "radio":
+            page.get_by_ref(snap.option_refs[ref][value]).check()
+        elif f.kind == "checkbox":
+            page.get_by_ref(ref).check() if value == "true" else page.get_by_ref(ref).uncheck()
+        elif f.kind == "select":
+            page.get_by_ref(ref).select_option(label=value)
+        else:
+            page.get_by_ref(ref).fill(value)
+        filled[f.label] = value
+    for ref, kind in plan.files.items():
+        if kind in files:
+            page.get_by_ref(ref).set_input_files(files[kind])
+            filled[by_ref[ref].label] = kind
+
+
+def fill_form(page: Any, plan_builder: Callable[[list[FormField]], FillPlan], *, files: dict[str, str],
+              submit: bool, max_actions: int = 15, deadline_s: float = 300,
+              before_submit: Callable[[], None] | None = None) -> FormResult:
+    """`max_actions` conta i clic su «Avanti»/«Invia» (un wizard infinito si ferma), non i singoli campi."""
+    start, shots, filled = time.monotonic(), [], {}
+
+    def stop(reason: str) -> FormResult:
+        shots.append(page.screenshot(full_page=True))
+        return FormResult("serve_intervento", reason, shots, filled)
+
+    for _ in range(max_actions):
+        if time.monotonic() - start > deadline_s:
+            return stop("Il modulo richiede troppo tempo: completalo tu")
+        if reason := _blocker(page):
+            return stop(reason)
+        snap = read_fields(page)
+        plan = plan_builder(snap.fields)
+        if reason := _stop_reason(plan, snap, files):
+            return stop(reason)
+        _fill(page, snap, plan, files, filled)
+        shots.append(page.screenshot(full_page=True))
+        next_ref = next((ref for name, ref in snap.buttons.items() if NEXT.search(name)), None)
+        submit_ref = next((ref for name, ref in snap.buttons.items() if SUBMIT.search(name)), None)
+        if next_ref:
+            page.get_by_ref(next_ref).click()
+            page.wait_for_timeout(300)
+            continue
+        if not submit_ref:
+            return stop("Pulsante di invio non trovato: completa tu la candidatura")
+        if not submit:
+            return FormResult("pronta", None, shots, filled)
+        if before_submit:
+            before_submit()  # traccia l'invio: dopo un crash non si ricompila (niente doppio invio)
+        page.get_by_ref(submit_ref).click()
+        page.wait_for_load_state()
+        page.wait_for_timeout(500)
+        shots.append(page.screenshot(full_page=True))
+        if CONFIRMED.search(page.locator("body").inner_text(timeout=5000) or ""):
+            return FormResult("inviata", None, shots, filled)
+        return stop("Il sito non ha confermato l'invio: controlla la pagina")
+    return stop("Il modulo ha troppi passaggi: completalo tu")

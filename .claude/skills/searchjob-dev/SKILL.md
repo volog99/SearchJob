@@ -73,6 +73,8 @@ description: Use when starting, implementing or finishing any development task i
 - **Prova reale via API** sul server avviato (`SCHEDULE_SEARCH=false uv run fastapi run searchjob/main.py`):
   il flusso principale della milestone con dati serviti in locale (es. `python3 -m http.server` sulle fixture).
 - Fixture "sporche": date senza fuso, campi mancanti o in più, errori lunghi.
+- Formato esterno sconosciuto (snapshot, API, HTML)? Una prova veloce su un esempio reale prima del parser.
+- Fixture HTML con `<meta charset="utf-8">`; i file temporanei con dati personali si cancellano in `finally`.
 - Stato globale nei test (cache `lru_cache`, registri, DB condiviso) ripulito dal fixture che lo crea.
 
 ## Chiusura task

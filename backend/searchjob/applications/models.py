@@ -42,4 +42,5 @@ class ApplicationEvent(SQLModel, table=True):
     application_id: uuid.UUID = Field(foreign_key="application.id", index=True, ondelete="CASCADE")
     kind: str = Field(max_length=40)
     detail: str | None = None
+    screenshot: str | None = Field(default=None, max_length=300)  # percorso del file cifrato
     created_at: datetime = Field(default_factory=_now)
