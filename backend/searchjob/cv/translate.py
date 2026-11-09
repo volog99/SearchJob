@@ -97,6 +97,6 @@ def translate_sheet(session: Session, profile: Any, master: Sheet) -> Sheet:
     differences = [f for f in review.get("findings") or [] if f.get("kind") == "traduzione_diversa"]
     if differences:
         raise FidelityError([Violation("traduzione", str(f.get("message"))) for f in differences])
-    session.add(CvTranslation(source_hash=key, sheet=english.model_dump(mode="json")))
+    session.add(CvTranslation(source_hash=key, profile_id=profile.id, sheet=english.model_dump(mode="json")))
     session.commit()
     return english

@@ -249,3 +249,15 @@ def test_current_salary_question_flagged(env: dict[str, Any], monkeypatch: pytes
     events = db.exec(select(ApplicationEvent).where(ApplicationEvent.application_id == acme.id,
                                                     ApplicationEvent.kind == "richiesta_retribuzione")).all()
     assert events and "D.Lgs. 96/2026" in (events[0].detail or "")
+
+
+def test_real_reply_citing_inps_is_matched(env: dict[str, Any], monkeypatch: pytest.MonkeyPatch) -> None:
+    db, profile, app_for = env["db"], env["profile"], env["app_for"]
+    _account(db, profile)
+    acme = app_for("Acme Finta Srl", "hr@acmefinta.it", None)
+    monkeypatch.setattr(replies, "fetch_inbox", lambda account, password, since: [
+        _msg("Invito a colloquio", "La invitiamo a un colloquio il 20/11/2026 alle 10:30. Porti l'estratto "
+             "contributivo INPS.", mid="inps1")])
+    assert replies.process_replies(db, profile) == 1  # risposta vera: abbinata, non scartata come truffa
+    db.expire_all()
+    assert db.get(Application, acme.id).status == "colloquio"  # type: ignore[union-attr]

@@ -126,3 +126,22 @@ def test_api_locked_and_unlocked(client, superuser_token_headers: dict[str, str]
                                                                            "cassaforte_aperta": True}
     finally:
         vault.reset()
+
+
+def test_profile_deletion_removes_category_and_translation(client, superuser_token_headers: dict[str, str],  # noqa: ANN001
+                                                           db: Session, unlocked: None) -> None:
+    from searchjob.core.config import settings
+    from searchjob.cv.models import CvTranslation
+
+    owner = db.exec(select(User).where(User.email == settings.FIRST_SUPERUSER)).one()
+    p = Profile(owner_id=owner.id, name=f"Del {uuid.uuid4().hex[:4]}")
+    db.add(p)
+    db.commit()
+    pid = p.id
+    set_category(pid, "art1")
+    key = uuid.uuid4().hex
+    db.add(CvTranslation(source_hash=key, profile_id=p.id, sheet={"basics": {"name": "Mario Finto"}}))
+    db.commit()
+    assert client.delete(f"{settings.API_V1_STR}/profiles/{pid}", headers=superuser_token_headers).status_code == 200
+    db.expire_all()
+    assert get_category(pid) is None and db.get(CvTranslation, key) is None

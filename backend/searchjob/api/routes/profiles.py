@@ -46,6 +46,9 @@ def update_profile(profile_id: uuid.UUID, body: ProfileUpdate, session: SessionD
 
 @router.delete("/{profile_id}", response_model=Message)
 def delete_profile(profile_id: uuid.UUID, session: SessionDep, user: CurrentUser) -> Message:
+    from searchjob.profiles.protected import set_category
+
     session.delete(get_owned_profile(session, user, profile_id))
     session.commit()
+    set_category(profile_id, None)  # iscrizione L. 68/99 nella cassaforte: si cancella anche lei
     return Message(message="Profilo eliminato")
