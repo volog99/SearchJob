@@ -46,7 +46,24 @@ Estratto dal registro di avanzamento della Fase 5 (cancellato a fine fase). Ogni
 - migrazione 0054 svuota la cache cv_translation (righe senza proprietario) — dati personali orfani — costo: una traduzione ripagata alla prossima richiesta
 - requisiti già salvati non ricalcolati con le regole nuove (backfill solo sui mancanti) — evita lavoro su tutti gli annunci — costo: annunci vecchi con «diploma o laurea» restano come prima
 
-## Problemi minori rinviati
+## Problemi minori rinviati (tutti risolti dopo la Fase 6)
+
+I test sono in `tests/{companies,insights,cv,jobs}/test_phase5_minors.py`, con la migrazione 0059.
+- Il tetto delle spontanee si conta su `claimed_at`: un rimbalzo resta un invio, il contatto a mano non consuma
+  il tetto, e la cancellazione dei contatti rimbalzati vale solo per il profilo.
+- Un errore imprevisto durante l'invio rimette l'elemento in coda; prima restava in «sending».
+- Gli elementi «intervento» non vengono più preparati due volte, e i moduli «Candidati» del sito si conservano.
+- I token del mese in dashboard sono per profilo (`AiCall.profile_id`); gli esperimenti si contano su tutti
+  i profili; le varianti degli esperimenti chiusi non vengono più riusate.
+- `keyword_cap=0` disattiva le parole chiave; le domande sulla retribuzione passata sono riconosciute;
+  l'export non include più gli annunci tecnici; il CV in inglese senza AI dà 502.
+- La preferenza L. 68/99 in chiaro è stata rimossa (resta la cassaforte).
+- GU: titoli senza scadenza o con apostrofo; «art. 1 e 18» vale come riserva generica; lingue riconosciute
+  anche con sinonimi («English» = «inglese»); un livello di lingua non è più preso per livello CCNL;
+  l'xlsx non mostra più l'apice.
+- I client httpx si chiudono dopo l'uso e i download hanno un tetto di 10 MB.
+
+Elenco originale:
 - B10 rimbalzo azzera sent_at (tetto superabile); manual_done consuma tetto; cancellazione contatti senza filtro profilo
 - B11 eccezione non SendError lascia l'elemento in «sending»
 - B12 Outreach «intervento» non in ACTIVE; _has_form sempre falso

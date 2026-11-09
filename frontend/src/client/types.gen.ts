@@ -2885,6 +2885,10 @@ export type Outreach = {
      */
     sent_at?: string | null;
     /**
+     * Claimed At
+     */
+    claimed_at?: string | null;
+    /**
      * Followup At
      */
     followup_at?: string | null;
@@ -3050,10 +3054,6 @@ export type Preferences = {
      * Published Within Days
      */
     published_within_days?: number | null;
-    /**
-     * Protected Categories
-     */
-    protected_categories?: boolean | null;
     /**
      * Exclude Missing Requirements
      */

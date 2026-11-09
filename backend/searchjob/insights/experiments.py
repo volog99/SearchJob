@@ -110,7 +110,7 @@ def override(session: Session, app: Application, variant: str) -> None:
         session.commit()
 
 
-def counts(session: Session, profile: Any, key: str, now: datetime) -> dict[str, tuple[int, int]]:
+def counts(session: Session, _profile: Any, key: str, now: datetime) -> dict[str, tuple[int, int]]:
     """(risposte positive, candidature contate) per variante, esclusi i cambi manuali, su tutti i profili:
     l'esperimento è unico per l'app, quindi si chiude con tutti i dati e non con quelli di un profilo."""
     out = {"A": [0, 0], "B": [0, 0]}

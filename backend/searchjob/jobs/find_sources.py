@@ -14,7 +14,7 @@ import httpx
 from sqlmodel import Session, select
 
 from searchjob.jobs import websearch
-from searchjob.jobs.classify import USER_AGENT, Classification, classify_site
+from searchjob.jobs.classify import Classification, classify_site
 from searchjob.jobs.limits import api_catalog, blocked_portals, limits
 from searchjob.jobs.models import Source, SourceRecipe, SourceReputation
 from searchjob.jobs.recipe_learn import (
