@@ -21,6 +21,7 @@ def _key(text: str) -> str:
 class EscoIndex:
     occupations: dict[str, list[str]] = field(default_factory=dict)  # etichetta → [principale, sinonimi…]
     skills: dict[str, str] = field(default_factory=dict)  # etichetta o sinonimo → etichetta principale
+    codes: dict[str, tuple[str, str]] = field(default_factory=dict)  # etichetta → (URI ESCO, etichetta principale)
 
 
 def _rows(path: Path) -> list[dict[str, str]]:
@@ -39,6 +40,8 @@ def load_index() -> EscoIndex | None:
         labels = list(dict.fromkeys(label for label in labels if label))
         for label in labels:
             index.occupations.setdefault(_key(label), labels)
+            if labels:
+                index.codes.setdefault(_key(label), (row.get("conceptUri") or "", labels[0]))
     if skills.exists():
         for row in _rows(skills):
             preferred = row["preferredLabel"].strip()

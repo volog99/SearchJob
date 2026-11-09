@@ -198,6 +198,11 @@ def upsert_jobs(session: Session, profile: Any, raws: list[RawJob],
                 posting.posted_dates = [posting.posted_at[:10]]
             job = Job(profile_id=profile.id, source=raw.source_kind, source_id=source_id, url=raw.url)
             _apply(job, posting, posting_keys, ordered[0] if ordered else None, fp)
+            from searchjob.jobs.backfill import (
+                enrich,  # import ritardato: mansione e requisiti, senza AI
+            )
+
+            enrich(job)
             known.append(_Known(job, posting, posting_keys, fp))
             new.append(job)
         session.add(job)

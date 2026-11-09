@@ -94,6 +94,10 @@ class Job(SQLModel, table=True):
     error: str | None = None
     created_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
     source_id: uuid.UUID | None = Field(default=None, foreign_key="source.id", ondelete="SET NULL")
+    occupation_code: str | None = Field(default=None, max_length=200)  # URI ESCO (spec Dashboard §4.1)
+    occupation_label: str | None = Field(default=None, max_length=200, index=True)
+    requirements: list[dict[str, Any]] = Field(default_factory=list, sa_column=Column(JSON))  # regole locali
+    no_requirements: bool = False
     canonical_key: str | None = Field(default=None, index=True, max_length=300)
     fingerprint: int | None = None  # SimHash a 64 bit con segno (SQLite)
     posted_at: datetime | None = None
