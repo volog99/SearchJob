@@ -85,7 +85,8 @@ def test_empty_profile_unknown(db: Session, profile: Profile) -> None:
 
 def test_todo_top_jobs_and_system(db: Session, profile: Profile) -> None:
     db.exec(delete(AiCall))  # type: ignore[call-overload]
-    db.add(AiCall(role="valutatore", model="m", input_tokens=1000, output_tokens=200, created_at=NOW - timedelta(days=2)))
+    db.add(AiCall(role="valutatore", model="m", input_tokens=1000, output_tokens=200, created_at=NOW - timedelta(days=2),
+                  profile_id=profile.id))
     db.add(Source(profile_id=profile.id, kind="jsonld", name="Sito rotto", status="errore", config={"url": "https://x.it"}))
     db.commit()
     job = _job(db, profile, days_ago=1, score=95)

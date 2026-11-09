@@ -60,7 +60,7 @@ def test_private_preferences_never_sent_to_ai(owner: User) -> None:
         "protected_categories": True})
     sent = _context(profile)["preferenze"]
     assert sent == {"roles_wanted": ["Magazziniere"]}
-    assert set(Preferences.PRIVATE) == {"sfl_attivo", "sfl_ultima_conferma", "protected_categories"}
+    assert set(Preferences.PRIVATE) == {"sfl_attivo", "sfl_ultima_conferma"}  # L. 68/99 solo nella cassaforte
 
 
 def test_siisl_alert_uses_generic_parser() -> None:

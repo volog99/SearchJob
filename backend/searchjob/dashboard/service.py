@@ -184,7 +184,7 @@ def _system(session: Session, profile: Any, now: datetime) -> SystemStatus:
     try:
         tokens, cost = session.exec(select(func.coalesce(func.sum(AiCall.input_tokens + AiCall.output_tokens), 0),
                                            func.coalesce(func.sum(AiCall.cost_eur), 0.0))
-                                    .where(AiCall.created_at >= month)).one()
+                                    .where(AiCall.created_at >= month, AiCall.profile_id == profile.id)).one()
     except Exception:  # noqa: BLE001 - registro non disponibile: la sezione mostra «n.d.»
         tokens, cost = None, None
     return SystemStatus(last_search=run.finished_at or run.started_at if run else None,

@@ -51,7 +51,7 @@ def test_xlsx_has_no_formulas() -> None:
         sheet = z.read("xl/worksheets/sheet1.xml").decode()
         strings = z.read("xl/sharedStrings.xml").decode()
     assert "<f>" not in sheet
-    assert "'=HYPERLINK" in strings.replace("&apos;", "'") or "&apos;=HYPERLINK" in strings
+    assert "=HYPERLINK" in strings and "'=HYPERLINK" not in strings.replace("&apos;", "'")  # testo, senza apice
     assert "Città – «sede» àèìòù €" in strings
 
 

@@ -177,7 +177,7 @@ def run_role(role: str, payload: dict, *, profile_id: uuid.UUID, session: Sessio
                 completion = provider.complete(messages, model=model, system=system, json_schema=spec.output_schema)
             except ProviderError as exc:
                 reasons.append(f"{conn.label}/{model}: {exc}")
-                _record(session, spec.name, model, conn.id, 0, 0, ok=False, error=str(exc))
+                _record(session, spec.name, model, conn.id, 0, 0, ok=False, error=str(exc), profile_id=profile_id)
                 break
             cost = _cost(model, completion.usage.input_tokens, completion.usage.output_tokens)
             try:
@@ -185,7 +185,7 @@ def run_role(role: str, payload: dict, *, profile_id: uuid.UUID, session: Sessio
                 jsonschema.validate(result, spec.output_schema)
             except (ValueError, jsonschema.ValidationError) as exc:
                 _record(session, spec.name, model, conn.id, completion.usage.input_tokens,
-                        completion.usage.output_tokens, ok=False, error=str(exc)[:500], cost=cost)
+                        completion.usage.output_tokens, ok=False, error=str(exc)[:500], cost=cost, profile_id=profile_id)
                 if attempt == 0:
                     messages += [{"role": "assistant", "content": completion.text},
                                  {"role": "user", "content": f"Output non valido: {str(exc)[:300]}. Correggi."}]
@@ -193,13 +193,13 @@ def run_role(role: str, payload: dict, *, profile_id: uuid.UUID, session: Sessio
                 reasons.append(f"{conn.label}/{model}: output non valido")
                 break
             _record(session, spec.name, model, conn.id, completion.usage.input_tokens,
-                    completion.usage.output_tokens, ok=True, cost=cost)
+                    completion.usage.output_tokens, ok=True, cost=cost, profile_id=profile_id)
             return result if provider.is_local else _unmask(result, pii)
     raise AllModelsFailed(reasons)
 
 
 def _record(session: Session, role: str, model: str, conn_id: uuid.UUID, tin: int, tout: int, *,
-            ok: bool, error: str | None = None, cost: float = 0.0) -> None:
-    session.add(AiCall(role=role, model=model, connection_id=conn_id, input_tokens=tin,
+            ok: bool, error: str | None = None, cost: float = 0.0, profile_id: uuid.UUID | None = None) -> None:
+    session.add(AiCall(role=role, model=model, connection_id=conn_id, profile_id=profile_id, input_tokens=tin,
                        output_tokens=tout, cost_eur=cost, ok=ok, error=error))
     session.commit()

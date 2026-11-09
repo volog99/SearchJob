@@ -45,13 +45,14 @@ def _values(job: Job, match: JobMatch | None, contacts: list[JobContact]) -> lis
 
 
 def export_jobs(rows: list[Row], fmt: Literal["xlsx", "csv"]) -> bytes:
-    table = [[_safe(v) for v in _values(*row)] for row in rows]
-    if fmt == "csv":
+    if fmt == "csv":  # l'apice serve solo al CSV; nell'xlsx le formule sono già spente
+        table = [[_safe(v) for v in _values(*row)] for row in rows]
         out = io.StringIO()
         writer = csv.writer(out, delimiter=";", quoting=csv.QUOTE_MINIMAL, lineterminator="\r\n")
         writer.writerow(HEADERS)
         writer.writerows(table)
         return out.getvalue().encode("utf-8-sig")
+    table = [list(_values(*row)) for row in rows]
     buffer = io.BytesIO()
     book = xlsxwriter.Workbook(buffer, {"in_memory": True, "strings_to_formulas": False, "strings_to_urls": False,
                                         "strings_to_numbers": False})

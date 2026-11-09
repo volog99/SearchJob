@@ -5,6 +5,7 @@ from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel
 from sqlmodel import select
 
+from searchjob.ai.runner import AllModelsFailed
 from searchjob.api.deps import CurrentUser, SessionDep
 from searchjob.core.vault import VaultLocked
 from searchjob.cv.fidelity import FidelityError
@@ -37,6 +38,8 @@ def create_cv(profile_id: uuid.UUID, body: CvIn, session: SessionDep, user: Curr
         raise HTTPException(409, "Sblocca la cassaforte per generare il CV")
     except FidelityError as exc:
         raise HTTPException(409, f"Serve intervento: la traduzione non è fedele ({exc})"[:400]) from None
+    except AllModelsFailed:
+        raise HTTPException(502, "AI non disponibile: la versione inglese richiede un provider AI attivo") from None
 
 
 @router.get("/profiles/{profile_id}/cv", response_model=list[GeneratedCV])

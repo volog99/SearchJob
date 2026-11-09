@@ -8,6 +8,7 @@ from typing import Any, Literal
 
 Marker = Literal["art1", "art18", "generic"]
 _LAW = re.compile(r"68\s*/\s*(?:19)?99|categori[ae]\s+protett[ae]|collocamento\s+mirato|disabil[ei]", re.I)
+_BOTH = re.compile(r"\bart(?:t|icol[io]|\.)*\s*1\s*(?:,|e|ed|/)\s*18\b", re.I)
 _ART = re.compile(r"\bart(?:icolo|\.)?\s*(1|18)\b(?!\s*/)", re.I)
 NEAR = 40
 TEXT = {"art1": "art. 1", "art18": "art. 18"}
@@ -17,6 +18,8 @@ def protected_marker(text: str) -> Marker | None:
     laws = [m.span() for m in _LAW.finditer(text or "")]
     if not laws:
         return None
+    if _BOTH.search(text):
+        return "generic"  # «art. 1 e 18»: riservato a entrambe le categorie
     for art in _ART.finditer(text):
         if any(abs(art.start() - end) <= NEAR or abs(start - art.end()) <= NEAR for start, end in laws):
             return "art1" if art.group(1) == "1" else "art18"

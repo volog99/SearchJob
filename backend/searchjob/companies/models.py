@@ -79,6 +79,7 @@ class Outreach(SQLModel, table=True):
     max_retries: int = 2
     retries: int = 0
     sent_at: datetime | None = None
+    claimed_at: datetime | None = None  # preso per l'invio: conta nel tetto anche se poi rimbalza
     followup_at: datetime | None = None
     outcome: str | None = Field(default=None, max_length=30)
     created_at: datetime = Field(default_factory=lambda: datetime.now(UTC))

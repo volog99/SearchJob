@@ -29,7 +29,7 @@ from searchjob.mail.signals import unquoted as _unquoted
 from searchjob.notifications.service import notify
 from searchjob.settings.service import get_settings, update_settings
 
-ACTIVE = ("draft", "queued", "sending", "requeued", "manual")
+ACTIVE = ("draft", "queued", "sending", "requeued", "manual", "intervento")
 GAP_MINUTES = (3, 12)  # intervalli casuali tra un invio e l'altro (modalità C e approvazione)
 FOLLOWUP_DAYS = 14
 _EMAIL = re.compile(r"[\w.+-]+@[\w-]+\.[\w.-]+")
@@ -162,12 +162,13 @@ def approve(session: Session, profile: Any, outreach_ids: list[uuid.UUID], *, no
 def _claim(session: Session, item: Outreach, now: datetime, cap: int) -> bool:
     """Prende l'invio solo se è ancora in coda e il tetto del giorno non è raggiunto, in un'unica UPDATE."""
     start = now.astimezone(ROME).replace(hour=0, minute=0, second=0, microsecond=0).astimezone(UTC)
-    sent_today = (select(func.count()).select_from(Outreach)
-                  .where(Outreach.profile_id == item.profile_id, col(Outreach.status).in_(("sending", "sent")),
-                         Outreach.sent_at >= start).scalar_subquery())  # type: ignore[operator]
+    sent_today = (select(func.count()).select_from(Outreach)  # anche i rimbalzati: l'invio c'è stato
+                  .where(Outreach.profile_id == item.profile_id,
+                         col(Outreach.status).not_in(("skipped", "requeued", "queued")),
+                         Outreach.claimed_at >= start).scalar_subquery())  # type: ignore[operator]
     result = session.exec(update(Outreach).where(  # type: ignore[call-overload]
         col(Outreach.id) == item.id, col(Outreach.status).in_(("queued", "requeued")), sent_today < cap)
-        .values(status="sending", sent_at=now))
+        .values(status="sending", sent_at=now, claimed_at=now))
     session.commit()
     return result.rowcount == 1
 
@@ -241,7 +242,7 @@ def send_due(session: Session, now: datetime | None = None, *, send: Any = None)
             continue
         try:
             send(session, profile, item, item.recipient or "")
-        except SendError as exc:
+        except Exception as exc:  # noqa: BLE001 - SMTP o imprevisto: mai lasciare l'elemento «sending»
             tomorrow = (now + timedelta(days=1)).replace(hour=9, minute=0, second=0, microsecond=0)
             item.status, item.retries, item.scheduled_time = "requeued", item.retries + 1, tomorrow
             session.add(item)
@@ -289,7 +290,9 @@ def handle_reply(session: Session, profile: Any, msg: AlertMessage) -> str | Non
                 from searchjob.contacts.ingest import mark_bounced
 
                 mark_bounced(session, profile.id, item.recipient)
-                for contact in session.exec(select(CompanyContact).where(CompanyContact.value == item.recipient)):
+                for contact in session.exec(select(CompanyContact).join(Company, col(Company.id) == col(
+                        CompanyContact.company_id)).where(CompanyContact.value == item.recipient,
+                                                          Company.profile_id == profile.id)):
                     session.delete(contact)
                 session.commit()
                 return "rimbalzo"

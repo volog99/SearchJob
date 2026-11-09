@@ -25,12 +25,11 @@ class Preferences(BaseModel):
     companies_excluded: list[str] = []
     company_size: Literal["piccola", "media", "grande"] | None = None
     published_within_days: int | None = None
-    protected_categories: bool | None = None
     exclude_missing_requirements: bool = False
     sfl_attivo: bool | None = None  # Supporto Formazione e Lavoro (spec Fonti pubbliche §4)
     sfl_ultima_conferma: date | None = None
-    # dati che non vanno mai al provider AI (sostegno al reddito, categorie protette)
-    PRIVATE: ClassVar[tuple[str, ...]] = ("sfl_attivo", "sfl_ultima_conferma", "protected_categories")
+    # dati che non vanno mai al provider AI (sostegno al reddito). L'iscrizione L. 68/99 sta nella cassaforte
+    PRIVATE: ClassVar[tuple[str, ...]] = ("sfl_attivo", "sfl_ultima_conferma")
 
     def for_ai(self) -> dict[str, Any]:
         """Preferenze per il provider AI: valori non predefiniti, senza i dati privati."""

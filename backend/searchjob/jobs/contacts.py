@@ -122,7 +122,7 @@ def company_site_contacts(domain: str, fetch=None) -> list[ContactIn]:  # noqa: 
         except (PermissionError, OSError, ValueError):
             continue
         found += [c.model_copy(update={"origin": "sito_azienda", "source_url": url})
-                  for c in extract_contacts("", page or "", base=url) if c.kind != "form"]
+                  for c in extract_contacts("", page or "", base=url)]  # anche i moduli «Candidati»
     unique: dict[tuple[str, str], ContactIn] = {}
     for c in found:
         unique.setdefault((c.kind, c.value), c)

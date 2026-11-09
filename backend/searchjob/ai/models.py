@@ -40,6 +40,7 @@ class AiCall(SQLModel, table=True):
     role: str = Field(max_length=60, index=True)
     model: str = Field(max_length=120)
     connection_id: uuid.UUID | None = Field(default=None, index=True)
+    profile_id: uuid.UUID | None = Field(default=None, index=True)  # per i token del mese di ogni profilo
     input_tokens: int = 0
     output_tokens: int = 0
     cost_eur: float = 0.0

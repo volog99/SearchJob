@@ -326,14 +326,6 @@ function PreferenzePage() {
             />
             Escludi annunci che richiedono patenti o titoli che non ho
           </label>
-          <label className="flex items-center gap-2 text-sm">
-            <input
-              type="checkbox"
-              checked={prefs.protected_categories ?? false}
-              onChange={(e) => set({ protected_categories: e.target.checked })}
-            />
-            Mostra anche annunci riservati (L. 68/99)
-          </label>
           <ProtectedCategory profileId={id} />
           <label className="flex items-center gap-2 text-sm">
             <input
