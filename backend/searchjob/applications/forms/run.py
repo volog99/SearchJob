@@ -7,6 +7,7 @@ import uuid
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
+from urllib.parse import urlsplit
 
 from sqlmodel import Session, col, select
 
@@ -25,7 +26,7 @@ from searchjob.cv.render import generate_cv, html_to_pdf, render_letter_html
 from searchjob.cv.tailor import tailor_sheet
 from searchjob.documents.models import Document
 from searchjob.jobs.models import Job, JobPosting
-from searchjob.jobs.webpolicy import host, never_read
+from searchjob.jobs.webpolicy import host, never_read, private
 from searchjob.notifications.service import notify
 from searchjob.profiles.answers import add_pending_question
 from searchjob.profiles.contacts import effective_contacts
@@ -74,6 +75,31 @@ def start_form_application(session: Session, app: Application, job: Job, *, subm
     app = _set(session, app, "in_compilazione", None)
     tasks.submit("application.form", {"application_id": str(app.id), "submit": submit})
     return app
+
+
+def guard_requests(page: Any, start_url: str) -> None:
+    """Il browser resta su Internet: niente rete di casa (redirect, iframe, script) né portali vietati."""
+    start, cache = host(start_url), {}
+
+    def allowed(url: str, navigation: bool) -> bool:
+        if urlsplit(url).scheme in ("data", "blob", "about"):
+            return True
+        name = host(url)
+        if name == start:
+            return True
+        if (name, navigation) not in cache:
+            cache[(name, navigation)] = not (never_read(url) if navigation else private(url))
+        return cache[(name, navigation)]
+
+    def handle(route: Any) -> None:
+        request = route.request
+        navigation = request.is_navigation_request() and request.frame == page.main_frame
+        if allowed(request.url, navigation):
+            route.continue_()
+        else:
+            route.abort("blockedbyclient")
+
+    page.route("**/*", handle)
 
 
 def prepare_files(session: Session, profile: Any, job: Job) -> dict[str, str]:
@@ -142,6 +168,7 @@ def run_form(session: Session, app: Application, submit: bool) -> Application:
             try:
                 page = browser.new_page()
                 page.set_default_timeout(PAGE_TIMEOUT_MS)
+                guard_requests(page, url)
                 page.goto(url, timeout=PAGE_TIMEOUT_MS)
                 result = fill_form(page, _builder(session, profile), files=files, submit=submit,
                                    before_submit=mark_submit)

@@ -122,3 +122,18 @@ def test_wrong_buttons_and_old_thanks_ignored(browser: Any, server: str, cv: dic
     assert ok.status == "inviata", ok.reason
     assert "La tua candidatura è stata inviata" in page.locator("body").inner_text()  # pulsante giusto
     page.close()
+
+
+def test_browser_never_reaches_private_hosts(browser: Any, server: str, monkeypatch: pytest.MonkeyPatch) -> None:
+    from searchjob.applications.forms.run import guard_requests
+    from searchjob.core.config import settings
+
+    monkeypatch.setattr(settings, "ALLOW_PRIVATE_URLS", False)
+    page = browser.new_page()
+    guard_requests(page, f"{server}/greenhouse.html")  # il sito di partenza è già stato verificato
+    page.goto(f"{server}/greenhouse.html")
+    fetch = "u => fetch(u).then(r => r.status).catch(() => 'bloccata')"
+    assert page.evaluate(fetch, f"{server}/lever.html") == 200
+    other = server.replace("127.0.0.1", "localhost")  # stesso server, ma un altro host della rete locale
+    assert page.evaluate(fetch, f"{other}/lever.html") == "bloccata"
+    page.close()
