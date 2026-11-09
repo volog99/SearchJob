@@ -1,7 +1,7 @@
 # Requisiti negli annunci (spec Dashboard §4.2), regole locali senza AI. Valori nel formato del
 # Valutatore (tipo, valore, obbligatorio) per poterli confrontare con la scheda (requirements_check).
 obbligatorio: "richiest|indispensabil|necessari|obbligatori|requisit|imprescindibil|è richiesto|si richiede"
-preferibile: "preferibil|gradit|titolo preferenziale|costituisce (?:un )?(?:titolo|plus)|plus|apprezzat|ideale"
+preferibile: "preferibil|gradit|titolo preferenziale|costituisce (?:un )?(?:titolo|plus)|\\bplus\\b|apprezzat"
 senza_requisiti:
   - "nessuna esperienza (?:richiesta|necessaria)"
   - "anche (?:alla )?prima esperienza"
@@ -15,6 +15,8 @@ regole:
     - pattern: "\\bCQC\\b"
       valore: CQC
   titolo:
+    - pattern: "\\b(diploma|laurea(?: triennale| magistrale)?|qualifica professionale)\\s+(?:o|oppure|/)\\s+(diploma|laurea(?: triennale| magistrale)?)\\b"
+      valore: "{1} o {2}"
     - pattern: "\\blaurea (?:magistrale|specialistica)\\b"
       valore: laurea magistrale
     - pattern: "\\blaurea triennale\\b"

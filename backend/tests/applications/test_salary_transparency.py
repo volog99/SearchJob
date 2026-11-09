@@ -79,3 +79,17 @@ def test_missing_salary_label(db: Session, profile: Profile) -> None:
     assert not any(lbl["kind"] == "retribuzione" for lbl in with_pay.labels)
     assert legal()["dlgs_96_2026"]["in_vigore_dal"] == "2026-06-07"
     assert isinstance(Any, object)
+
+
+@pytest.mark.parametrize(("text", "asked"), [
+    ("Il direttore generale attualmente è in ferie, la contatteremo", False),
+    ("Offriamo una RAL in linea con l'attuale mercato", False),
+    ("La sede centrale è attualmente chiusa per lavori", False),
+    ("Ci può indicare la sua RAL attuale?", True),
+    ("Le chiediamo di comunicarci la retribuzione attuale", True),
+    ("Qual è il suo stipendio attuale", True),
+])
+def test_current_salary_question_needs_a_request(text: str, asked: bool) -> None:
+    from searchjob.jobs.legal import asks_current_salary
+
+    assert asks_current_salary(text) is asked

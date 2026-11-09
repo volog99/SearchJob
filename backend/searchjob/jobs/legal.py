@@ -10,10 +10,13 @@ import yaml
 
 LEGAL = Path(__file__).parent / "data" / "legal_it.yaml"
 CURRENT_SALARY = re.compile(
-    r"(ral|retribuzion\w*|stipendi\w*|salari\w*|salary|compensation|guadagn\w*)[^.?\n]{0,25}"
-    r"(attual\w*|corrent\w*|precedent\w*|ultim\w*|odiern\w*|current)"
-    r"|(attual\w*|corrent\w*|precedent\w*|ultim\w*|current)[^.?\n]{0,25}(ral|retribuzion|stipendi|salary)"
-    r"|quanto guadagn\w* (ora|oggi|attualmente)", re.I)
+    r"\b(ral|retribuzion\w*|stipendi\w*|salari\w*|salary|compensation|guadagn\w*)\b[^.?\n]{0,25}"
+    r"\b(attual\w*|corrent\w*|precedent\w*|ultim\w*|odiern\w*|current)"
+    r"|\b(attual\w*|corrent\w*|precedent\w*|ultim\w*|current)\b[^.?\n]{0,25}\b(ral|retribuzion|stipendi|salary)"
+    r"|\bquanto guadagn\w* (ora|oggi|attualmente)", re.I)
+# serve una richiesta, non solo le parole: «RAL in linea con l'attuale mercato» non è una domanda
+_REQUEST = re.compile(r"\?|\b(?:indic|comunic|specific|inform|invi|dic|forni|segnal|scriv|riport|allegh|alleg)\w*"
+                      r"|\bqual\w*\b|\bquant\w*\b|\bchied\w*|\brichied\w*|\bpotrebbe\b|\bpuo\b|\bwhat\b|\bplease\b")
 
 
 @lru_cache
@@ -27,7 +30,10 @@ def _fold(text: str) -> str:
 
 
 def asks_current_salary(text: str) -> bool:
-    return bool(CURRENT_SALARY.search(_fold(text)))
+    for sentence in re.split(r"(?<=[.!?])\s+|\n+", _fold(text)):
+        if CURRENT_SALARY.search(sentence) and _REQUEST.search(sentence):
+            return True
+    return False
 
 
 def current_salary_request(text: str, profile: Any) -> dict[str, str] | None:

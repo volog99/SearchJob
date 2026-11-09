@@ -54,3 +54,12 @@ def test_score_uses_ccnl_months_and_malus(db: Session) -> None:
     assert any(lbl["kind"] == "sotto_minimi" for lbl in m.labels)
     net = next(lbl for lbl in m.labels if lbl["kind"] == "netto")
     assert "14 mensilità" in " ".join(net.get("notes", []))
+
+
+@pytest.mark.parametrize("text", ["CCNL Commercio Confcommercio 4° livello, part-time 20 ore settimanali",
+                                  "CCNL Commercio Confcommercio 4° livello, orario 24h/settimana",
+                                  "CCNL Commercio Confcommercio 4° livello, Part time verticale"])
+def test_part_time_not_compared_with_full_time_minimum(text: str) -> None:
+    from searchjob.settings.models import AppSettings
+
+    assert ccnl.ccnl_labels(text, 13000, AppSettings()) == []
