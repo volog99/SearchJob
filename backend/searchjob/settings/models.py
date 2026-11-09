@@ -23,4 +23,5 @@ class AppSettings(SQLModel, table=True):
     stale_malus: int = 10
     repost_count: int = 3
     repost_malus: int = 5
-    requirement_cap: int = 50  # punteggio massimo con un requisito obbligatorio mancante  # modalità sviluppatore (spec §9): solo amministratore, spenta di default
+    requirement_cap: int = 50  # punteggio massimo con un requisito obbligatorio mancante
+    minimi_malus: int = 15  # RAL sotto i minimi del CCNL  # modalità sviluppatore (spec §9): solo amministratore, spenta di default

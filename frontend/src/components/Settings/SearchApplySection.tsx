@@ -25,6 +25,12 @@ const NUMBERS = [
     "",
   ],
   ["min_apply_score", "Punteggio minimo per candidarsi (vuoto = nessuno)", ""],
+  ["stale_days", "Annuncio vecchio dopo (giorni)", "Annunci affidabili"],
+  ["stale_malus", "Malus annuncio vecchio", ""],
+  ["repost_count", "Ripubblicazioni in 90 giorni per l'etichetta", ""],
+  ["repost_malus", "Malus annuncio ripubblicato", ""],
+  ["requirement_cap", "Punteggio massimo con un requisito mancante", ""],
+  ["minimi_malus", "Malus sotto i minimi contrattuali", ""],
 ] as const
 const PORTALS = ["linkedin", "infojobs", "indeed"] as const
 

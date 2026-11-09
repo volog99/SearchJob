@@ -120,6 +120,30 @@ export type AppSettings = {
      * Dev Mode
      */
     dev_mode?: boolean;
+    /**
+     * Stale Days
+     */
+    stale_days?: number;
+    /**
+     * Stale Malus
+     */
+    stale_malus?: number;
+    /**
+     * Repost Count
+     */
+    repost_count?: number;
+    /**
+     * Repost Malus
+     */
+    repost_malus?: number;
+    /**
+     * Requirement Cap
+     */
+    requirement_cap?: number;
+    /**
+     * Minimi Malus
+     */
+    minimi_malus?: number;
 };
 
 /**
@@ -164,6 +188,30 @@ export type AppSettingsIn = {
      * Weekly Summary Email
      */
     weekly_summary_email?: boolean | null;
+    /**
+     * Stale Days
+     */
+    stale_days?: number | null;
+    /**
+     * Stale Malus
+     */
+    stale_malus?: number | null;
+    /**
+     * Repost Count
+     */
+    repost_count?: number | null;
+    /**
+     * Repost Malus
+     */
+    repost_malus?: number | null;
+    /**
+     * Requirement Cap
+     */
+    requirement_cap?: number | null;
+    /**
+     * Minimi Malus
+     */
+    minimi_malus?: number | null;
 };
 
 /**
@@ -1086,6 +1134,24 @@ export type JobMatch = {
      * Excluded Reasons
      */
     excluded_reasons?: Array<string>;
+    /**
+     * Labels
+     */
+    labels?: Array<{
+        [key: string]: unknown;
+    }>;
+    /**
+     * Requirements
+     */
+    requirements?: Array<{
+        [key: string]: unknown;
+    }>;
+    /**
+     * Origins
+     */
+    origins?: {
+        [key: string]: Array<string>;
+    };
     /**
      * Status
      */

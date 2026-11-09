@@ -8,11 +8,12 @@ from sqlmodel import Session
 
 from searchjob.ai.runner import AllModelsFailed, run_role
 from searchjob.jobs.ats import ats_score
+from searchjob.jobs.ccnl import ccnl_labels, match_ccnl
 from searchjob.jobs.legal import legal
 from searchjob.jobs.models import Job, JobMatch, JobPosting
 from searchjob.jobs.requirements_check import check_requirement
-from searchjob.jobs.salary import net_monthly
 from searchjob.jobs.rules import hard_exclusions, soft_adjustment
+from searchjob.jobs.salary import net_monthly
 from searchjob.jobs.scam import scam_signals  # noqa: F401  (alias storico)
 from searchjob.jobs.staleness import staleness
 from searchjob.privacy.sanitize import sanitize_external
@@ -41,8 +42,17 @@ def score_job(profile: Any, job_id: uuid.UUID, posting: JobPosting, *, ai_fit: i
     labels = staleness(posting.posted_at, posting.posted_dates, now or datetime.now(UTC), cfg)
     final -= sum(int(lbl["malus"]) for lbl in labels)
     ral = posting.salary_max or posting.salary_min
-    if ral and (posting.salary_unit == "ral" or ral >= 10_000):
-        net = net_monthly(ral, comune=posting.comune or posting.location)
+    is_ral = bool(ral) and (posting.salary_unit == "ral" or (ral or 0) >= 10_000)
+    ad_text = f"{posting.title or ''} {posting.description or ''}"
+    contract = match_ccnl(ad_text)
+    ccnl_info = ccnl_labels(ad_text, ral if is_ral else None, cfg)
+    labels += ccnl_info
+    final -= sum(int(lbl["malus"]) for lbl in ccnl_info)
+    if ral and is_ral:
+        months = contract.months if contract else 13
+        net = net_monthly(ral, comune=posting.comune or posting.location, months=months)
+        if net and contract:
+            net.notes.append(f"{months} mensilità ({contract.name})")
         if net:
             labels.append({"kind": "netto", "malus": 0, "notes": net.notes,
                            "text": f"≈ {net.value:,.0f} € netti al mese (stima)".replace(",", ".")})
