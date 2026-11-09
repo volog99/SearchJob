@@ -1,0 +1,215 @@
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import { useEffect, useState } from "react"
+
+import { type ContactPatch, ContactsService } from "@/client"
+import { Badge } from "@/components/ui/badge"
+import { Button } from "@/components/ui/button"
+import { Input } from "@/components/ui/input"
+import { Label } from "@/components/ui/label"
+import {
+  Sheet,
+  SheetContent,
+  SheetHeader,
+  SheetTitle,
+} from "@/components/ui/sheet"
+import useCustomToast from "@/hooks/useCustomToast"
+import { handleError } from "@/utils"
+import CallDialog from "./CallDialog"
+import ContactHistory from "./ContactHistory"
+import Reminders from "./Reminders"
+import WriteEmailDialog from "./WriteEmailDialog"
+
+const FIELDS: [keyof ContactPatch, string][] = [
+  ["name", "Nome"],
+  ["role", "Ruolo"],
+  ["company_name", "Azienda"],
+  ["email", "Email"],
+  ["phone", "Telefono"],
+  ["linkedin_url", "Profilo LinkedIn (solo link, mai letto)"],
+  ["notes", "Note"],
+]
+
+/** Scheda contatto (spec Contatti §7): dati modificabili, azioni rapide, storico, promemoria. */
+export default function ContactSheet({
+  contactId,
+  onClose,
+}: {
+  contactId?: string
+  onClose: () => void
+}) {
+  const queryClient = useQueryClient()
+  const { showErrorToast, showSuccessToast } = useCustomToast()
+  const [values, setValues] = useState<Record<string, string>>({})
+  const [writing, setWriting] = useState(false)
+  const [calling, setCalling] = useState(false)
+  const detail = useQuery({
+    queryKey: ["contact", contactId],
+    queryFn: () =>
+      ContactsService.readContact({
+        path: { contact_id: contactId ?? "" },
+      }).then((r) => r.data),
+    enabled: Boolean(contactId),
+  })
+  const c = detail.data?.contact
+  useEffect(() => {
+    if (c)
+      setValues(
+        Object.fromEntries(FIELDS.map(([k]) => [k, (c[k] as string) ?? ""])),
+      )
+  }, [c])
+  const refresh = () => {
+    queryClient.invalidateQueries({ queryKey: ["contact", contactId] })
+    queryClient.invalidateQueries({ queryKey: ["contacts"] })
+  }
+  const patch = useMutation({
+    mutationFn: (body: ContactPatch) =>
+      ContactsService.updateContact({
+        path: { contact_id: contactId ?? "" },
+        body,
+      }),
+    onSuccess: () => {
+      showSuccessToast("Contatto aggiornato")
+      refresh()
+    },
+    onError: handleError.bind(showErrorToast),
+  })
+  const remove = useMutation({
+    mutationFn: () =>
+      ContactsService.deleteContact({ path: { contact_id: contactId ?? "" } }),
+    onSuccess: () => {
+      refresh()
+      onClose()
+    },
+  })
+  const blocked = detail.data?.blocked_reason
+  return (
+    <Sheet open={Boolean(contactId)} onOpenChange={(o) => !o && onClose()}>
+      <SheetContent
+        className="w-full overflow-y-auto sm:max-w-lg"
+        aria-describedby={undefined}
+      >
+        {detail.data && c && (
+          <div className="flex flex-col gap-5 p-4">
+            <SheetHeader className="p-0">
+              <SheetTitle>{detail.data.title}</SheetTitle>
+              <div className="flex gap-2">
+                {c.status === "do_not_contact" && (
+                  <Badge variant="destructive">Non contattare</Badge>
+                )}
+                {c.email_bounced && (
+                  <Badge variant="outline">Email rimbalzata</Badge>
+                )}
+                {c.expires_at && (
+                  <Badge variant="outline">
+                    Scade il{" "}
+                    {new Date(c.expires_at).toLocaleDateString("it-IT")}
+                  </Badge>
+                )}
+              </div>
+            </SheetHeader>
+            <div className="flex flex-wrap gap-2">
+              <Button
+                size="sm"
+                disabled={Boolean(blocked) || !c.email}
+                onClick={() => setWriting(true)}
+              >
+                Scrivi email
+              </Button>
+              {c.phone && (
+                <Button size="sm" variant="outline" asChild>
+                  <a href={`tel:${c.phone}`}>Chiama</a>
+                </Button>
+              )}
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => setCalling(true)}
+              >
+                Segna chiamata
+              </Button>
+              {[c.email, c.phone].filter(Boolean).map((v) => (
+                <Button
+                  key={v}
+                  size="sm"
+                  variant="ghost"
+                  onClick={() => navigator.clipboard?.writeText(v ?? "")}
+                >
+                  Copia {v}
+                </Button>
+              ))}
+              <Button
+                size="sm"
+                variant={
+                  c.status === "do_not_contact" ? "outline" : "destructive"
+                }
+                onClick={() =>
+                  patch.mutate({
+                    status:
+                      c.status === "do_not_contact"
+                        ? "normal"
+                        : "do_not_contact",
+                  })
+                }
+              >
+                {c.status === "do_not_contact" ? "Riattiva" : "Non contattare"}
+              </Button>
+            </div>
+            {blocked && <p className="text-sm text-destructive">{blocked}</p>}
+            <form
+              className="grid gap-2"
+              onSubmit={(e) => {
+                e.preventDefault()
+                patch.mutate(values as ContactPatch)
+              }}
+            >
+              {FIELDS.map(([k, label]) => (
+                <div key={k} className="grid gap-1">
+                  <Label htmlFor={`contatto-${k}`}>{label}</Label>
+                  <Input
+                    id={`contatto-${k}`}
+                    value={values[k] ?? ""}
+                    onChange={(e) =>
+                      setValues((v) => ({ ...v, [k]: e.target.value }))
+                    }
+                  />
+                </div>
+              ))}
+              <Button
+                type="submit"
+                size="sm"
+                variant="outline"
+                disabled={patch.isPending}
+              >
+                Salva modifiche
+              </Button>
+            </form>
+            <ContactHistory detail={detail.data} />
+            <Reminders contactId={c.id ?? ""} items={detail.data.reminders} />
+            <Button
+              size="sm"
+              variant="ghost"
+              className="self-start text-destructive"
+              onClick={() => {
+                if (window.confirm("Eliminare il contatto con il suo storico?"))
+                  remove.mutate()
+              }}
+            >
+              Elimina contatto
+            </Button>
+            <WriteEmailDialog
+              contactId={c.id ?? ""}
+              bounced={c.email_bounced ?? false}
+              open={writing}
+              onOpenChange={setWriting}
+            />
+            <CallDialog
+              contactId={c.id ?? ""}
+              open={calling}
+              onOpenChange={setCalling}
+            />
+          </div>
+        )}
+      </SheetContent>
+    </Sheet>
+  )
+}

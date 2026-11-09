@@ -7,7 +7,9 @@ import AddContactDialog from "@/components/Contacts/AddContactDialog"
 import ContactFilters, {
   type ContactFilter,
 } from "@/components/Contacts/ContactFilters"
+import ContactSheet from "@/components/Contacts/ContactSheet"
 import ContactsTable from "@/components/Contacts/ContactsTable"
+import MergeProposals from "@/components/Contacts/MergeProposals"
 import useActiveProfile from "@/hooks/useActiveProfile"
 
 const KINDS: ContactFilter[] = [
@@ -32,7 +34,7 @@ export const Route = createFileRoute("/_layout/contatti")({
 
 function Contatti() {
   const { active } = useActiveProfile()
-  const { filter } = Route.useSearch()
+  const { filter, c } = Route.useSearch()
   const navigate = useNavigate({ from: Route.fullPath })
   const [q, setQ] = useState("")
   const id = active?.id ?? ""
@@ -64,9 +66,14 @@ function Contatti() {
         onQ={setQ}
         onFilter={(f) => navigate({ search: (s) => ({ ...s, filter: f }) })}
       />
+      <MergeProposals profileId={id} />
       <ContactsTable
         rows={rows.data ?? []}
-        onOpen={(c) => navigate({ search: (s) => ({ ...s, c }) })}
+        onOpen={(open) => navigate({ search: (s) => ({ ...s, c: open }) })}
+      />
+      <ContactSheet
+        contactId={c}
+        onClose={() => navigate({ search: (s) => ({ ...s, c: undefined }) })}
       />
     </div>
   )
