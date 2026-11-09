@@ -31,6 +31,8 @@ class FollowupError(Exception):
         self.status = status
 
 
+MAX_DRAFT_ATTEMPTS = 3
+
 def due_followups(session: Session, now: datetime) -> list[Application]:
     """Candidature ancora «inviata» (nessuna risposta), senza bozza né sollecito, più vecchie del limite."""
     limit = now - timedelta(days=get_settings(session).followup_days)
@@ -57,11 +59,15 @@ def prepare_due_drafts(session: Session) -> int:
     prepared = 0
     for app in due_followups(session, datetime.now(UTC)):
         profile = session.get(Profile, app.profile_id)
-        if profile is None:
-            continue
+        failures = session.exec(select(ApplicationEvent).where(ApplicationEvent.application_id == app.id,
+                                                               ApplicationEvent.kind == "sollecito_non_riuscito")).all()
+        if profile is None or len(failures) >= MAX_DRAFT_ATTEMPTS:
+            continue  # dopo 3 bozze non riuscite si smette di spendere token
         try:
             app.followup_draft = draft_followup(session, profile, app)
-        except (AllModelsFailed, ValueError):
+        except (AllModelsFailed, ValueError) as exc:
+            session.add(ApplicationEvent(application_id=app.id, kind="sollecito_non_riuscito", detail=str(exc)[:200]))
+            session.commit()
             continue  # si riprova al prossimo controllo
         session.add(ApplicationEvent(application_id=app.id, kind="sollecito_proposto"))
         notify(session, app.profile_id, "sollecito", "Sollecito pronto da inviare",
