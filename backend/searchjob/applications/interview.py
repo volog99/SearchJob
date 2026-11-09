@@ -1,6 +1,8 @@
 """Scheda di preparazione al colloquio: domande probabili, punti forti, lacune. Le tracce di risposta non
 fedeli alla scheda vengono tolte (mai corrette dall'AI)."""
 
+import json
+import re
 import uuid
 from datetime import UTC, datetime
 from typing import Any
@@ -16,6 +18,18 @@ from searchjob.jobs.models import Job
 from searchjob.privacy.sanitize import sanitize_external
 from searchjob.profiles.models import Profile
 from searchjob.profiles.sheet import Sheet
+
+
+def _words(text: str) -> set[str]:
+    return {w for w in re.findall(r"\w+", text.lower()) if len(w) >= 5}
+
+
+def _in_posting(text: Any, posting: dict) -> bool:
+    """La descrizione dell'azienda regge solo se le sue parole sono (quasi tutte) nel testo dell'annuncio."""
+    if not isinstance(text, str) or not text.strip():
+        return False
+    words, source = _words(text), _words(json.dumps(posting, ensure_ascii=False))
+    return bool(words) and len(words & source) >= 0.8 * len(words)
 
 
 def prepare_interview(session: Session, profile: Any, app: Application, *, regenerate: bool = False) -> InterviewPrep:
@@ -34,7 +48,12 @@ def prepare_interview(session: Session, profile: Any, app: Application, *, regen
         trace = item.get("traccia")
         if trace and (not has_facts or check_fidelity(sheet, trace)):
             item["traccia"] = None  # inventata o senza fatti a sostegno: tolta
-    result["azienda"] = {**(result.get("azienda") or {}), "fonte": "annuncio"}
+    result["punti_forti"] = [p for p in result.get("punti_forti") or []
+                             if has_facts and isinstance(p, str) and not check_fidelity(sheet, p)]
+    company = dict(result.get("azienda") or {})
+    if not _in_posting(company.get("cosa_fa"), posting):
+        company["cosa_fa"] = None  # solo ciò che l'annuncio dice dell'azienda
+    result["azienda"] = {**company, "fonte": "annuncio"}
     prep = current or InterviewPrep(application_id=app.id)
     prep.data, prep.created_at = result, datetime.now(UTC)
     session.add(prep)

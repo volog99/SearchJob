@@ -91,3 +91,24 @@ def test_prep_api(client, superuser_token_headers, db: Session, monkeypatch: pyt
     tasks.run_pending(ignore_schedule=True)
     got = client.get(f"{API}/applications/{app.id}/interview/prep", headers=h).json()
     assert got["data"]["lacune"] == ["Patentino muletto"]
+
+
+def test_strengths_and_company_never_invented(env: dict[str, Any], monkeypatch: pytest.MonkeyPatch) -> None:
+    db, profile, app = env["db"], env["profile"], env["app"]
+    job = db.get(Job, app.job_id)
+    job.data = {**job.data, "description": "Acme Finta è un'azienda di logistica che opera in Lombardia."}  # type: ignore[union-attr]
+    db.add(job)
+    db.commit()
+    answer = {**ANSWER, "punti_forti": ["Esperienza in magazzino", "Patente C e 10 anni di esperienza"],
+              "azienda": {"cosa_fa": "Azienda di logistica che opera in Lombardia"}}
+    invented = {**answer, "azienda": {"cosa_fa": "Leader mondiale con 5000 dipendenti e sedi in Asia"}}
+    fake = FakeProvider([json.dumps(answer), json.dumps(invented), json.dumps(answer)])
+    monkeypatch.setattr(runner, "provider_factory", lambda conn: fake)
+    prep = prepare_interview(db, profile, app, regenerate=True)
+    assert prep.data["punti_forti"] == ["Esperienza in magazzino"]
+    assert prep.data["azienda"]["cosa_fa"] == "Azienda di logistica che opera in Lombardia"
+    assert prepare_interview(db, profile, app, regenerate=True).data["azienda"]["cosa_fa"] is None
+    profile.sheet = {}
+    db.add(profile)
+    db.commit()
+    assert prepare_interview(db, profile, app, regenerate=True).data["punti_forti"] == []  # nessun fatto
