@@ -28,18 +28,23 @@ imparare», «Attiva selezionati», conferma il costo, controlla l'anteprima e a
 Non provate sul vero: servono una casella SMTP di prova e indirizzi di test che non esistono in questo
 ambiente. Le funzioni restano spente finché l'utente non le attiva (modalità B, approvazione a gruppi).
 
-**Procedura per l'utente**, con 3 aziende finte che usano i tuoi indirizzi di prova (es. alias della
-tua casella):
+**Procedura per l'utente**, con 3 aziende di prova su un **dominio tuo** (per esempio un dominio personale
+con l'inoltro verso la tua casella):
 1. In Impostazioni collega la casella email e apri la cassaforte.
-2. Aziende → Trova → incolla un elenco di 3 righe: `Prova Uno, prova1.example`, eccetera. Poi in
-   ogni azienda aggiungi a mano l'email di prova, oppure usa un dominio tuo con una pagina «Contatti».
+2. Aziende → Trova → incolla un elenco di 3 righe: `Prova Uno, tuodominio.it`, eccetera. In ogni azienda
+   aggiungi un'email **generica sul suo dominio** (`info@tuodominio.it`, `lavora@tuodominio.it`,
+   `contatti@tuodominio.it`), oppure metti una pagina «Contatti» con quegli indirizzi.
+   Indirizzi Gmail, PEC o con nome e cognome (`mario.rossi@…`) vengono scartati di proposito: in quel
+   caso l'azienda finisce tra i «contatti a mano».
 3. Seleziona le tre aziende → «Prepara selezionate» → in «Da inviare» controlla le lettere →
    «Invia selezionate».
 4. Controlla:
-   - che gli invii arrivino distanziati nel tempo;
+   - che gli invii arrivino distanziati nel tempo (uno per giro, anche dopo una pausa);
    - che la candidatura compaia in Candidature con l'etichetta «Spontanea»;
-   - rispondendo «non contattatemi più» da una delle caselle, che l'azienda risulti bloccata dopo la
-     lettura della posta.
+   - rispondendo «non contattatemi più», che l'azienda risulti bloccata dopo la lettura della posta.
+     La risposta deve arrivare dall'indirizzo a cui hai scritto, oppure da un'altra casella dello stesso
+     dominio dell'azienda: da Gmail vale solo l'indirizzo esatto. La candidatura diventa «rifiutata» e
+     non parte nessun sollecito.
 
 ## Google Places
 Non provato: serve una chiave personale (Impostazioni → Fonti, cassaforte `api:google_places`) con un
