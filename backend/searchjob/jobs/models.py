@@ -33,7 +33,7 @@ class JobPosting(BaseModel):
 DEFAULT_KINDS = ("email_alert", "manual", "adzuna", "jooble")
 
 
-DEFAULT_KINDS_SQL = "kind IN ('email_alert', 'manual', 'adzuna', 'jooble', 'inpa', 'gu_concorsi')"
+DEFAULT_KINDS_SQL = "kind IN ('email_alert', 'manual', 'adzuna', 'jooble', 'inpa', 'gu_concorsi', 'agency')"
 
 
 class Source(SQLModel, table=True):

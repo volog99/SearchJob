@@ -1,0 +1,34 @@
+# Agenzie per il lavoro lette da sitemap + JSON-LD (spec Fonti pubbliche §3). Verificate il 2026-11-09:
+# sitemap, presenza di JobPosting JSON-LD e robots.txt. `vietati`: percorsi di robots.txt, anche con `*`
+# (robotparser di Python non gestisce i caratteri jolly, quindi si controllano qui prima di scaricare).
+# `annunci`: espressione sul percorso delle pagine di dettaglio. `sottomappe`: filtro dei figli di un indice.
+randstad:
+  nome: Randstad
+  sitemap: https://www.randstad.it/sitemap.xml
+  sottomappe: sitemap-jobdetails
+  annunci: "^/offerte-lavoro/[^/]+_[^/]+/?$"
+  vietati: ["/job-redirect/*", "/offerte-lavoro/*/km-*", "/offerte-lavoro/*/postcode-*", "/offerte-lavoro/*/sh-*",
+            "/offerte-lavoro/*/sd-*", "/offerte-lavoro/*/sw-*", "/offerte-lavoro/*/sm-*", "/offerte-lavoro/*/sa-*"]
+gigroup:
+  nome: Gi Group
+  sitemap: https://www.gigroup.it/offerte-sitemap.xml
+  annunci: "^/offerte-lavoro-dettaglio/"
+  vietati: ["/wp-admin/*", "*?*vt=*", "*?*section=*", "*offerta=*", "*regurl=*"]
+manpower:
+  nome: Manpower
+  sitemap: https://www.manpower.it/sitemap/italy/it-manpower/sitemap_job-offer.xml
+  annunci: "^/it/annuncio-lavoro/"
+  vietati: ["/en*", "/it-it*", "/candidate*"]
+adecco:
+  nome: Adecco
+  sitemap: https://www.adecco.com/sitemap-jobs-italy-it.xml
+  annunci: "^/it-it/cerca-lavoro/"
+  vietati: ["/data/*", "/infos/*", "/sitecore*", "/App_*", "/temp/*", "/upload/*", "/xsl/*"]
+umana:
+  nome: Umana
+  sitemap: https://www.umana.it/jobs-sitemap.xml
+  annunci: "/offerte-di-lavoro/"
+  vietati: ["/wp-admin/*"]
+openjobmetis:
+  nome: Openjobmetis
+  solo_email: true  # pagine bloccate da Imperva: si usano gli avvisi email del portale

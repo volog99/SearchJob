@@ -154,6 +154,34 @@ def _posting(node: dict[str, Any], url: str) -> RawJob:
                   external_id=_identifier(node.get("identifier"), url), raw={"page": url})
 
 
+def strip_json_comments(text: str) -> str:
+    """Toglie i commenti `//` fino a fine riga fuori dalle stringhe (JSON-LD «tollerante», es. Umana)."""
+    out: list[str] = []
+    in_string = escaped = False
+    i = 0
+    while i < len(text):
+        ch = text[i]
+        if in_string:
+            out.append(ch)
+            if escaped:
+                escaped = False
+            elif ch == "\\":
+                escaped = True
+            elif ch == '"':
+                in_string = False
+        elif ch == '"':
+            in_string, escaped = True, False
+            out.append(ch)
+        elif text.startswith("//", i):
+            while i < len(text) and text[i] != "\n":
+                i += 1
+            continue
+        else:
+            out.append(ch)
+        i += 1
+    return "".join(out)
+
+
 def extract_jobpostings(html: str, url: str) -> list[RawJob]:
     parser = _LdScripts()
     parser.feed(html or "")
@@ -162,12 +190,15 @@ def extract_jobpostings(html: str, url: str) -> list[RawJob]:
         try:
             data = json.loads(block)
         except json.JSONDecodeError:
-            continue
+            try:
+                data = json.loads(strip_json_comments(block))
+            except json.JSONDecodeError:
+                continue
         jobs.extend(_posting(n, url) for n in _nodes(data) if _is_job(n))
     return jobs
 
 
-def _sitemap_locs(url: str, client: httpx.Client, depth: int = 0) -> list[str]:
+def _sitemap_locs(url: str, client: httpx.Client, depth: int = 0, child: str | None = None) -> list[str]:
     from searchjob.jobs import (
         webpolicy,  # import ritardato (webpolicy → dedup → sources)
     )
@@ -182,7 +213,8 @@ def _sitemap_locs(url: str, client: httpx.Client, depth: int = 0) -> list[str]:
         return []
     locs = [el.text.strip() for el in root.iter() if el.tag.endswith("loc") and el.text]
     if root.tag.endswith("sitemapindex") and depth < 2:
-        return [u for sub in locs[:20] for u in _sitemap_locs(sub, client, depth + 1)]
+        subs = [u for u in locs if not child or re.search(child, u)]  # solo le sottomappe degli annunci
+        return [u for sub in subs[:20] for u in _sitemap_locs(sub, client, depth + 1, child)]
     return locs
 
 

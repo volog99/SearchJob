@@ -26,6 +26,7 @@ const KINDS: Record<string, string> = {
   sito: "Sito trovato",
   inpa: "Concorsi pubblici (inPA)",
   gu_concorsi: "Gazzetta Ufficiale, 4ª serie",
+  agency: "Agenzie per il lavoro",
 }
 const STATES: Record<string, string> = {
   da_aggiornare: "Da aggiornare",

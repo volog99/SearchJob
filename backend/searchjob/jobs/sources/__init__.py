@@ -48,7 +48,8 @@ DEFAULT_SOURCES = (("email_alert", "Avvisi email dei portali", "disattiva"),
                    ("adzuna", "Adzuna (serve una chiave gratuita)", "disattiva"),
                    ("jooble", "Jooble (serve una chiave gratuita)", "disattiva"),
                    ("inpa", "Concorsi pubblici (inPA)", "disattiva"),
-                   ("gu_concorsi", "Gazzetta Ufficiale · Concorsi", "disattiva"))
+                   ("gu_concorsi", "Gazzetta Ufficiale · Concorsi", "disattiva"),
+                   ("agency", "Agenzie per il lavoro (Randstad, Gi Group, Manpower, Adecco, Umana)", "disattiva"))
 
 
 def ensure_default_sources(session: Session, profile_id: uuid.UUID) -> list[Source]:
@@ -124,6 +125,7 @@ def validate_source_config(kind: str, config: dict) -> dict:
 
 def _register_builtin() -> None:
     from searchjob.jobs.sources.adzuna import AdzunaAdapter
+    from searchjob.jobs.sources.agency_jsonld import AgencyAdapter
     from searchjob.jobs.sources.ats import AtsAdapter
     from searchjob.jobs.sources.email_alert import EmailAlertAdapter
     from searchjob.jobs.sources.gu_concorsi import GuConcorsiAdapter
@@ -134,7 +136,8 @@ def _register_builtin() -> None:
     from searchjob.jobs.sources.recipe_page import RecipePageAdapter
 
     for adapter in (EmailAlertAdapter(), JsonLdAdapter(), AdzunaAdapter(), JoobleAdapter(), AtsAdapter(),
-                    RecipePageAdapter(), PublicEndpointAdapter(), InpaAdapter(), GuConcorsiAdapter()):
+                    RecipePageAdapter(), PublicEndpointAdapter(), InpaAdapter(), GuConcorsiAdapter(),
+                    AgencyAdapter()):
         register_adapter(adapter)
 
 
