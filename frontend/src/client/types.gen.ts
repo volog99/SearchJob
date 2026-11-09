@@ -116,6 +116,10 @@ export type AppSettings = {
      * Weekly Summary Email
      */
     weekly_summary_email?: boolean;
+    /**
+     * Dev Mode
+     */
+    dev_mode?: boolean;
 };
 
 /**
@@ -594,6 +598,34 @@ export type CvIn = {
      * Lang
      */
     lang?: 'it' | 'en';
+};
+
+/**
+ * DevModeIn
+ */
+export type DevModeIn = {
+    /**
+     * Enabled
+     */
+    enabled: boolean;
+};
+
+/**
+ * DevModeOut
+ */
+export type DevModeOut = {
+    /**
+     * Enabled
+     */
+    enabled: boolean;
+    /**
+     * Available
+     */
+    available: boolean;
+    /**
+     * Reason
+     */
+    reason: string | null;
 };
 
 /**
@@ -5268,6 +5300,47 @@ export type pluginsRunPluginCommandResponses = {
 };
 
 export type pluginsRunPluginCommandResponse = pluginsRunPluginCommandResponses[keyof pluginsRunPluginCommandResponses];
+
+export type devmodeReadDevModeData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/settings/dev-mode';
+};
+
+export type devmodeReadDevModeResponses = {
+    /**
+     * Successful Response
+     */
+    200: DevModeOut;
+};
+
+export type devmodeReadDevModeResponse = devmodeReadDevModeResponses[keyof devmodeReadDevModeResponses];
+
+export type devmodeSetDevModeData = {
+    body: DevModeIn;
+    path?: never;
+    query?: never;
+    url: '/api/v1/settings/dev-mode';
+};
+
+export type devmodeSetDevModeErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type devmodeSetDevModeError = devmodeSetDevModeErrors[keyof devmodeSetDevModeErrors];
+
+export type devmodeSetDevModeResponses = {
+    /**
+     * Successful Response
+     */
+    200: DevModeOut;
+};
+
+export type devmodeSetDevModeResponse = devmodeSetDevModeResponses[keyof devmodeSetDevModeResponses];
 
 export type privateCreateUserData = {
     body: PrivateUserCreate;

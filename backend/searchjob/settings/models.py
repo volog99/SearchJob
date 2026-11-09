@@ -18,3 +18,4 @@ class AppSettings(SQLModel, table=True):
     portals: dict[str, Any] = Field(default_factory=dict, sa_column=Column(JSON))  # tutti disattivati
     notify_above_threshold: bool = True
     weekly_summary_email: bool = False
+    dev_mode: bool = False  # modalità sviluppatore (spec §9): solo amministratore, spenta di default
