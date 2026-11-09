@@ -1,11 +1,17 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query"
 import { Zap } from "lucide-react"
 
-import { ApplicationsService, JobsService, type JobWithMatch } from "@/client"
+import {
+  ApplicationsService,
+  type JobStatusIn,
+  JobsService,
+  type JobWithMatch,
+} from "@/client"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import useCustomToast from "@/hooks/useCustomToast"
+import DiscardDialog from "./DiscardDialog"
 
 type Posting = {
   title?: string
@@ -13,6 +19,7 @@ type Posting = {
   location?: string
   comune?: string
   apply_channel?: string
+  apply_url?: string
 }
 
 function scoreColor(score: number) {
@@ -48,15 +55,14 @@ export default function JobCard({
     onSettled: () =>
       queryClient.invalidateQueries({ queryKey: ["applications", profileId] }),
   })
-  const discard = useMutation({
-    mutationFn: () =>
-      JobsService.setJobStatus({
-        path: { job_id: jobId },
-        body: { status: "scartato" },
-      }),
+  const setStatus = useMutation({
+    mutationFn: (body: JobStatusIn) =>
+      JobsService.setJobStatus({ path: { job_id: jobId }, body }),
     onSettled: () =>
       queryClient.invalidateQueries({ queryKey: ["jobs", profileId] }),
   })
+  const saved = m?.status === "salvato"
+  const link = item.job.url ?? job.apply_url
   return (
     <Card>
       <CardContent className="flex flex-wrap items-center gap-5 p-5">
@@ -109,21 +115,28 @@ export default function JobCard({
             </Button>
           )}
           <div className="flex gap-2">
-            {item.job.url && (
+            {link && (
               <Button asChild variant="outline" className="flex-1">
-                <a href={item.job.url} target="_blank" rel="noreferrer">
+                <a href={link} target="_blank" rel="noreferrer">
                   Vedi
                 </a>
               </Button>
             )}
-            <Button
-              variant="outline"
-              className="flex-1"
-              onClick={() => discard.mutate()}
-            >
-              Scarta
-            </Button>
+            <DiscardDialog
+              onDiscard={(reason, note) =>
+                setStatus.mutate({ status: "scartato", reason, note })
+              }
+            />
           </div>
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() =>
+              setStatus.mutate({ status: saved ? "nuovo" : "salvato" })
+            }
+          >
+            {saved ? "★ Salvato" : "☆ Salva"}
+          </Button>
         </div>
       </CardContent>
     </Card>

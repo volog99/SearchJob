@@ -114,3 +114,16 @@ def test_upsert_with_empty_fields(db: Session) -> None:
     db.commit()
     new, merged = upsert_jobs(db, profile, [_raw("manual"), _raw("manual")])
     assert len(new) == 2 and merged == 0
+
+
+def test_upsert_date_only_posted_at(db: Session) -> None:
+    owner = db.exec(select(User)).first()
+    assert owner is not None
+    profile = Profile(owner_id=owner.id, name="Date")
+    db.add(profile)
+    db.commit()
+    raws = [_raw("jsonld", title="Magazziniere", company="Alfa", posted_at="2026-11-01"),
+            _raw("jsonld", title="Saldatore", company="Beta", posted_at="non è una data"),
+            _raw("adzuna", title="Operaio", company="Gamma", posted_at="2026-11-02T08:00:00")]
+    new, _ = upsert_jobs(db, profile, raws)
+    assert [j.posted_at.tzinfo is not None if j.posted_at else None for j in new] == [True, None, True]

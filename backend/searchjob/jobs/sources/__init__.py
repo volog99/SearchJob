@@ -43,7 +43,9 @@ def normalize(raw: RawJob) -> JobPosting:
 
 
 DEFAULT_SOURCES = (("email_alert", "Avvisi email dei portali", "disattiva"),
-                   ("manual", "Annunci aggiunti a mano", "attiva"))
+                   ("manual", "Annunci aggiunti a mano", "attiva"),
+                   ("adzuna", "Adzuna (serve una chiave gratuita)", "disattiva"),
+                   ("jooble", "Jooble (serve una chiave gratuita)", "disattiva"))
 
 
 def ensure_default_sources(session: Session, profile_id: uuid.UUID) -> list[Source]:

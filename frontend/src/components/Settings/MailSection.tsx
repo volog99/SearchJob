@@ -30,6 +30,8 @@ export default function MailSection() {
   const [host, setHost] = useState("")
   const [port, setPort] = useState("587")
   const [password, setPassword] = useState("")
+  const [imapHost, setImapHost] = useState("")
+  const [folder, setFolder] = useState("Annunci")
   const { data } = useQuery({
     queryKey: ["mail"],
     queryFn: () => ApplicationsService.listMail().then((r) => r.data),
@@ -44,6 +46,8 @@ export default function MailSection() {
           smtp_port: Number(port) || preset?.port || 587,
           security: preset?.security ?? "starttls",
           password,
+          imap_host: imapHost || null,
+          alerts_folder: folder || "Annunci",
         },
       })
     },
@@ -131,6 +135,30 @@ export default function MailSection() {
               onChange={(e) => setPort(e.target.value)}
             />
           </div>
+          <div className="flex flex-col gap-1">
+            <Label htmlFor="m-folder">
+              Cartella o etichetta degli avvisi di lavoro
+            </Label>
+            <Input
+              id="m-folder"
+              value={folder}
+              onChange={(e) => setFolder(e.target.value)}
+            />
+          </div>
+          <div className="flex flex-col gap-1">
+            <Label htmlFor="m-imap">Server IMAP (facoltativo)</Label>
+            <Input
+              id="m-imap"
+              value={imapHost}
+              onChange={(e) => setImapHost(e.target.value)}
+            />
+          </div>
+          <p className="text-sm text-muted-foreground sm:col-span-2">
+            Crea nella tua email un filtro che sposta gli avvisi di LinkedIn,
+            Indeed e InfoJobs in questa cartella: SearchJob la legge senza
+            segnare nulla come letto. Poi attiva la fonte «Avvisi email» nella
+            pagina Annunci.
+          </p>
           <Button
             type="submit"
             className="self-start"

@@ -30,6 +30,27 @@ L'immagine include Tesseract (OCR in italiano) e Chromium (PDF dei CV). I dati r
 - Outlook/Hotmail: account Microsoft → Sicurezza → Password per le app.
 Usa "Invia prova" per controllare.
 
+## Ricerca automatica (pagina Annunci)
+SearchJob cerca da solo una volta al giorno; con **Avvia ricerca** parte subito. Le fonti sono nel
+riquadro **Fonti**: spunta quelle da usare.
+- **Avvisi email** (LinkedIn, Indeed, InfoJobs…): i portali non si leggono direttamente, ma i loro avvisi sì.
+  1. Sui portali crea gli avvisi di lavoro, cioè le ricerche salvate con notifica via email.
+  2. Nella tua email crea un filtro che sposta quegli avvisi nella cartella o etichetta **Annunci**.
+  3. In ⚙ Impostazioni → **Email candidature** controlla il nome della cartella. Il server IMAP si ricava
+     da quello SMTP.
+  4. In Annunci → Fonti attiva **Avvisi email**. SearchJob legge la cartella senza segnare niente come
+     letto e non conserva il testo delle email.
+- **Adzuna** e **Jooble**: chiavi gratuite (developer.adzuna.com, jooble.org/api/about) da inserire in
+  Fonti → *Chiavi API delle fonti*, poi spunta la fonte.
+- **Trova nuove fonti**: cerca sul web pagine "lavora con noi", agenzie e siti di selezione della tua zona.
+  - Quelle trovate compaiono come **Proposta nuova**: le attivi tu.
+  - Per la ricerca web basta il motore gratuito; con una chiave **Tavily** i risultati sono più completi
+    (facoltativa).
+- **Scarta**: scegli il motivo (troppo lontano, stipendio, ruolo, azienda, altro). SearchJob abbassa il
+  punteggio degli annunci simili e, dopo qualche scarto, nel Profilo propone di aggiornare le preferenze.
+  Non cambia mai niente da solo.
+- Una fonte con un problema (chiave mancante, sito irraggiungibile) mostra l'errore e non blocca le altre.
+
 ## Sinonimi dei mestieri (ESCO, facoltativo)
 Con la classificazione europea ESCO in italiano la ricerca riconosce i sinonimi dei mestieri (es.
 "carrellista" ↔ "mulettista") e raggruppa le competenze per suggerire i corsi. Senza ESCO tutto funziona

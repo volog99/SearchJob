@@ -4,6 +4,8 @@ from datetime import UTC, datetime
 
 import httpx
 
+from searchjob.jobs.manual import fetch_page
+from searchjob.jobs.sources import jsonld
 from searchjob.jobs.sources.base import RawJob, SearchQuery, html_text
 
 CARD = re.compile(r'<a[^>]+href=["\'](https://[a-z0-9-]+\.intervieweb\.it/jobs/[^"\'#?]+)["\'][^>]*>\s*'
@@ -13,9 +15,9 @@ LOCATION = re.compile(r'mi-location_on[\s\S]*?</i>\s*(?:<span[^>]*sr-only[^>]*>[
 
 
 def fetch(tenant: str, _query: SearchQuery, client: httpx.Client) -> list[RawJob]:
-    r = client.get(f"https://{tenant}.intervieweb.it/it/career", timeout=30)
-    r.raise_for_status()
-    html = r.text
+    url = f"https://{tenant}.intervieweb.it/it/career"
+    jsonld.limiter.wait(url)
+    html = fetch_page(url, client)  # pagina web: robots.txt e ritmo per dominio
     matches = list(CARD.finditer(html))
     now = datetime.now(UTC)
     jobs: list[RawJob] = []

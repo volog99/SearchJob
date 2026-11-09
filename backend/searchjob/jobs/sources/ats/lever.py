@@ -22,7 +22,7 @@ def fetch(tenant: str, _query: SearchQuery, client: httpx.Client) -> list[RawJob
     for j in r.json():
         created = j.get("createdAt")
         categories = j.get("categories") or {}
-        jobs.append(RawJob(source_kind="ats", fetched_at=now, external_id=f"lever:{slug}:{j.get('id')}",
+        jobs.append(RawJob(source_kind="ats", fetched_at=now, external_id=f"lever:{slug}:{j['id']}" if j.get("id") else None,
                            title=j.get("text"), location=_location(categories),
                            contract=categories.get("commitment"), description=j.get("descriptionPlain"),
                            url=j.get("hostedUrl"), apply_url=j.get("applyUrl") or j.get("hostedUrl"),

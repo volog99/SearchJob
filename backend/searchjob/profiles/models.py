@@ -17,6 +17,7 @@ class Profile(SQLModel, table=True):
     preferences: dict[str, Any] = Field(default_factory=dict, sa_column=Column(JSON))
     contacts: dict[str, Any] = Field(default_factory=dict, sa_column=Column(JSON))
     apply_mode: str = Field(default="manuale", max_length=20)
+    learned: dict[str, Any] = Field(default_factory=dict, sa_column=Column(JSON))  # riepilogo degli scarti
     created_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
 
 

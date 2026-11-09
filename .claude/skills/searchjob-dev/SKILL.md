@@ -7,11 +7,12 @@ description: Use when starting, implementing or finishing any development task i
 
 ## Avvio task (sempre)
 1. `git fetch origin main && git checkout -b <tipo>/<breve-nome> origin/main`
-2. Trova la sezione dello spec che serve:
+2. Rileggi `docs/ottimizzazione/errori.md` (errori già commessi e regole).
+3. Trova la sezione dello spec che serve:
    `grep -n "^## \|^### " docs/superpowers/specs/2026-11-08-searchjob-design.md`
    e leggi solo quella.
-3. Se esiste un piano della fase in `docs/superpowers/plans/`, segui il passo corrispondente.
-4. Cerca il modulo nella mappa del riuso:
+4. Se esiste un piano della fase in `docs/superpowers/plans/`, segui il passo corrispondente.
+5. Cerca il modulo nella mappa del riuso:
    `grep -n "<modulo>" docs/riuso/2026-11-08-progetti-open-source.md`.
    Parti dal file in `third_party/` indicato, invece di scrivere da zero.
 
@@ -66,6 +67,13 @@ description: Use when starting, implementing or finishing any development task i
   altrimenti il test non la sostituisce.
 - Test di sicurezza/guardia: verificalo con una mutazione (disattiva la guardia → il test deve fallire).
 
+## Fine milestone (prima della PR)
+- Revisione leggera del diff della milestone (sicurezza tra utenti, privacy, termini d'uso).
+- **Prova reale via API** sul server avviato (`SCHEDULE_SEARCH=false uv run fastapi run searchjob/main.py`):
+  il flusso principale della milestone con dati serviti in locale (es. `python3 -m http.server` sulle fixture).
+- Fixture "sporche": date senza fuso, campi mancanti o in più, errori lunghi.
+- Stato globale nei test (cache `lru_cache`, registri, DB condiviso) ripulito dal fixture che lo crea.
+
 ## Chiusura task
 1. Test del modulo toccato verdi; poi la suite completa con `scripts/check.sh`. Le GitHub Actions
    sono disattivate: la verifica è sempre locale.
@@ -73,3 +81,4 @@ description: Use when starting, implementing or finishing any development task i
 3. Fai il commit, il push e apri la PR.
 4. Fai il merge su `main` quando è verde e cancella il branch.
 5. Se hai ripetuto a mano una procedura, aggiungila a questa skill o creane una nuova.
+6. Errore commesso? Aggiungilo a `docs/ottimizzazione/errori.md` con la regola. Poi push subito.

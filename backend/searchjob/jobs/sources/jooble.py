@@ -12,7 +12,7 @@ from searchjob.jobs.sources.base import RawJob, SearchQuery, html_text, search_t
 
 
 def _job(item: dict[str, Any], now: datetime) -> RawJob:
-    return RawJob(source_kind="jooble", fetched_at=now, external_id=f"jooble:{item.get('id')}",
+    return RawJob(source_kind="jooble", fetched_at=now, external_id=f"jooble:{item['id']}" if item.get("id") else None,
                   title=html_text(item.get("title")), company=item.get("company") or None,
                   location=item.get("location") or None, url=item.get("link"),
                   description=html_text(item.get("snippet")), salary_text=item.get("salary") or None,

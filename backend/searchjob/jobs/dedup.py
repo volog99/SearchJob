@@ -5,7 +5,7 @@
 
 import hashlib
 import re
-from datetime import datetime
+from datetime import UTC, datetime
 from difflib import SequenceMatcher
 from functools import lru_cache
 from pathlib import Path
@@ -113,17 +113,21 @@ def _title(text: str | None) -> str:
     return " ".join(re.sub(r"[^\w]+", " ", (text or "").lower()).split())
 
 
+def _similar(a: JobPosting, b: JobPosting) -> bool:
+    """Stessa azienda, titolo molto simile e stesso comune (o comune mancante)."""
+    company_a, company_b = normalize_name(a.company), normalize_name(b.company)
+    title_a, title_b = _title(a.title), _title(b.title)
+    if not (company_a and company_a == company_b and title_a and title_b):
+        return False
+    place_ok = not (a.comune and b.comune) or a.comune.lower() == b.comune.lower()
+    return place_ok and SequenceMatcher(None, title_a, title_b).ratio() >= TITLE_SIMILARITY
+
+
 def same_job(a: JobPosting, b: JobPosting) -> bool:
     ida, idb = identity(a), identity(b)
     if ida and ida == idb:
         return True
-    company_a, company_b = normalize_name(a.company), normalize_name(b.company)
-    title_a, title_b = _title(a.title), _title(b.title)
-    if company_a and company_a == company_b and title_a and title_b:
-        place_ok = not (a.comune and b.comune) or a.comune.lower() == b.comune.lower()
-        if place_ok and SequenceMatcher(None, title_a, title_b).ratio() >= TITLE_SIMILARITY:
-            return True
-    return near_duplicate(simhash(a.description), simhash(b.description))
+    return _similar(a, b) or near_duplicate(simhash(a.description), simhash(b.description))
 
 
 def merge(primary: JobPosting, other: JobPosting) -> JobPosting:
@@ -137,46 +141,59 @@ def merge(primary: JobPosting, other: JobPosting) -> JobPosting:
 
 
 def _posted(value: str | None) -> datetime | None:
+    """Data di pubblicazione sempre con fuso orario (SQLModel rifiuta le date «naive»)."""
     try:
-        return datetime.fromisoformat(value.replace("Z", "+00:00")) if value else None
+        parsed = datetime.fromisoformat(value.replace("Z", "+00:00")) if value else None
     except ValueError:
         return None
+    return parsed.replace(tzinfo=UTC) if parsed and parsed.tzinfo is None else parsed
 
 
-def _apply(job: Job, posting: JobPosting, keys: set[str], best_key: str | None) -> None:
+def _apply(job: Job, posting: JobPosting, keys: set[str], best_key: str | None, fp: int) -> None:
     data: dict[str, Any] = posting.model_dump()
     data["keys"] = sorted(keys)
     job.data = data
     job.url = job.url or posting.url
     job.canonical_key = job.canonical_key or best_key
-    job.fingerprint = _to_signed(simhash(posting.description)) or job.fingerprint
+    job.fingerprint = _to_signed(fp) or job.fingerprint
     job.posted_at = job.posted_at or _posted(posting.posted_at)
+
+
+class _Known:
+    """Annuncio già noto con chiavi e SimHash calcolati una volta sola."""
+
+    def __init__(self, job: Job, posting: JobPosting, keys: set[str], fp: int) -> None:
+        self.job, self.posting, self.keys, self.fp = job, posting, keys, fp
 
 
 def upsert_jobs(session: Session, profile: Any, raws: list[RawJob],
                 source_id: Any = None) -> tuple[list[Job], int]:
-    """Inserisce gli annunci nuovi e unisce i doppioni (anche con quelli già salvati)."""
+    """Inserisce gli annunci nuovi e unisce i doppioni (anche con quelli già salvati).
+    Prima si cercano chiavi uguali su tutti, poi somiglianza e SimHash (già calcolato e salvato)."""
     jobs = list(session.exec(select(Job).where(Job.profile_id == profile.id)).all())
-    known: list[tuple[Job, JobPosting, set[str]]] = [
-        (j, JobPosting(**j.data), set(j.data.get("keys") or [])) for j in jobs]
+    known = [_Known(j, JobPosting(**j.data), set(j.data.get("keys") or []), _to_unsigned(j.fingerprint))
+             for j in jobs]
     new: list[Job] = []
     merged = 0
     for raw in raws:
         posting = normalize(raw)
         ordered = [k for k in (raw.external_id, native_id(raw.url), canonical_key(raw.url)) if k]
         posting_keys = set(ordered)
-        match = next((entry for entry in known if posting_keys & entry[2] or same_job(entry[1], posting)), None)
+        fp = simhash(posting.description)
+        match = next((e for e in known if posting_keys & e.keys), None) or next(
+            (e for e in known if _similar(e.posting, posting) or near_duplicate(e.fp, fp)), None)
         if match:
-            job, current, keys = match
-            combined = merge(current, posting)
-            keys |= posting_keys
-            _apply(job, combined, keys, ordered[0] if ordered else None)
-            known[known.index(match)] = (job, combined, keys)
+            combined = merge(match.posting, posting)
+            if combined.description != match.posting.description:
+                match.fp = fp
+            match.posting, match.keys = combined, match.keys | posting_keys
+            _apply(match.job, combined, match.keys, ordered[0] if ordered else None, match.fp)
+            job = match.job
             merged += 1
         else:
             job = Job(profile_id=profile.id, source=raw.source_kind, source_id=source_id, url=raw.url)
-            _apply(job, posting, posting_keys, ordered[0] if ordered else None)
-            known.append((job, posting, posting_keys))
+            _apply(job, posting, posting_keys, ordered[0] if ordered else None, fp)
+            known.append(_Known(job, posting, posting_keys, fp))
             new.append(job)
         session.add(job)
     session.commit()

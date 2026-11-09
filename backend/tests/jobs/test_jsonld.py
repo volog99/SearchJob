@@ -20,10 +20,10 @@ def _page(name: str) -> str:
 def test_single_jsonld_jobposting() -> None:
     [job] = extract_jobpostings(_page("annuncio_jsonld.html"), URL)
     assert job.title == "Magazziniere" and job.company == "Azienda Finta Spa"
-    assert job.location == "Bergamo, BG" and job.url == URL
+    assert job.location == "Bergamo, BG" and job.url is None and job.apply_url == URL
     assert job.description == "Gestione merci in magazzino."
     assert job.contract == "FULL_TIME, TEMPORARY" and job.posted_at == "2026-11-01"
-    assert job.external_id == "MAG-42" and job.source_kind == "jsonld"
+    assert job.external_id == "jsonld:esempio.it:MAG-42" and job.source_kind == "jsonld"
 
 
 def test_graph_and_type_list() -> None:
@@ -59,9 +59,11 @@ def test_sitemap_filters_job_urls(monkeypatch) -> None:  # type: ignore[no-untyp
              '<sitemap><loc>https://esempio.it/sitemap-pagine.xml</loc></sitemap></sitemapindex>')
     client = _client({"https://esempio.it/sitemap.xml": index,
                       "https://esempio.it/sitemap-pagine.xml": _page("elenco_sitemap.xml")})
-    assert listing_urls("https://esempio.it/lavora-con-noi", client) == [
+    assert listing_urls("https://esempio.it/", client) == [
         "https://esempio.it/lavora-con-noi/magazziniere", "https://esempio.it/careers/operaio-123",
         "https://esempio.it/offerte/saldatore"]
+    assert listing_urls("https://esempio.it/lavora-con-noi", client) == [
+        "https://esempio.it/lavora-con-noi/magazziniere"]
     assert listing_urls("https://altro.it/", _client({})) == []
 
 

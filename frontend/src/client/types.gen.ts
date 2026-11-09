@@ -259,6 +259,20 @@ export type Contacts = {
 };
 
 /**
+ * Course
+ */
+export type Course = {
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Url
+     */
+    url: string;
+};
+
+/**
  * CvIn
  */
 export type CvIn = {
@@ -363,6 +377,24 @@ export type Finding = {
 };
 
 /**
+ * Gap
+ */
+export type Gap = {
+    /**
+     * Skill
+     */
+    skill: string;
+    /**
+     * Count
+     */
+    count: number;
+    /**
+     * Courses
+     */
+    courses: Array<Course>;
+};
+
+/**
  * GeneratedCV
  */
 export type GeneratedCV = {
@@ -456,6 +488,26 @@ export type Job = {
      * Created At
      */
     created_at?: string;
+    /**
+     * Source Id
+     */
+    source_id?: string | null;
+    /**
+     * Canonical Key
+     */
+    canonical_key?: string | null;
+    /**
+     * Fingerprint
+     */
+    fingerprint?: number | null;
+    /**
+     * Posted At
+     */
+    posted_at?: string | null;
+    /**
+     * Active
+     */
+    active?: boolean;
 };
 
 /**
@@ -520,6 +572,18 @@ export type JobMatch = {
      * Discard Reason
      */
     discard_reason?: string | null;
+    /**
+     * Deep
+     */
+    deep?: boolean;
+    /**
+     * Discard Note
+     */
+    discard_note?: string | null;
+    /**
+     * Discarded At
+     */
+    discarded_at?: string | null;
 };
 
 /**
@@ -533,7 +597,11 @@ export type JobStatusIn = {
     /**
      * Reason
      */
-    reason?: string | null;
+    reason?: 'troppo lontano' | 'stipendio' | 'ruolo' | 'azienda' | 'altro' | null;
+    /**
+     * Note
+     */
+    note?: string | null;
 };
 
 /**
@@ -582,6 +650,18 @@ export type MailAccount = {
      * Username
      */
     username?: string | null;
+    /**
+     * Imap Host
+     */
+    imap_host?: string | null;
+    /**
+     * Imap Port
+     */
+    imap_port?: number;
+    /**
+     * Alerts Folder
+     */
+    alerts_folder?: string;
 };
 
 /**
@@ -612,6 +692,18 @@ export type MailIn = {
      * Password
      */
     password: string;
+    /**
+     * Imap Host
+     */
+    imap_host?: string | null;
+    /**
+     * Imap Port
+     */
+    imap_port?: number;
+    /**
+     * Alerts Folder
+     */
+    alerts_folder?: string;
 };
 
 /**
@@ -849,6 +941,12 @@ export type Profile = {
      */
     apply_mode?: string;
     /**
+     * Learned
+     */
+    learned?: {
+        [key: string]: unknown;
+    };
+    /**
      * Created At
      */
     created_at?: string;
@@ -1035,6 +1133,162 @@ export type RoleSettingIn = {
 };
 
 /**
+ * SearchRun
+ *
+ * Riepilogo di una ricerca: raccolti → nuovi → esclusi → valutati → sopra soglia.
+ */
+export type SearchRun = {
+    /**
+     * Id
+     */
+    id?: string;
+    /**
+     * Profile Id
+     */
+    profile_id: string;
+    /**
+     * Started At
+     */
+    started_at?: string;
+    /**
+     * Finished At
+     */
+    finished_at?: string | null;
+    /**
+     * Collected
+     */
+    collected?: number;
+    /**
+     * New
+     */
+    new?: number;
+    /**
+     * Merged
+     */
+    merged?: number;
+    /**
+     * Excluded
+     */
+    excluded?: number;
+    /**
+     * Scored
+     */
+    scored?: number;
+    /**
+     * Above Threshold
+     */
+    above_threshold?: number;
+    /**
+     * Errors
+     */
+    errors?: Array<string>;
+    /**
+     * Status
+     */
+    status?: string;
+};
+
+/**
+ * Source
+ *
+ * Fonte di annunci di un profilo. `config`: url/tenant, folder IMAP, secret_name per le API.
+ */
+export type Source = {
+    /**
+     * Id
+     */
+    id?: string;
+    /**
+     * Profile Id
+     */
+    profile_id: string;
+    /**
+     * Kind
+     */
+    kind: string;
+    /**
+     * Name
+     */
+    name?: string;
+    /**
+     * Config
+     */
+    config?: {
+        [key: string]: unknown;
+    };
+    /**
+     * Status
+     */
+    status?: string;
+    /**
+     * Last Error
+     */
+    last_error?: string | null;
+    /**
+     * Last Run At
+     */
+    last_run_at?: string | null;
+    /**
+     * Created At
+     */
+    created_at?: string;
+};
+
+/**
+ * SourceIn
+ */
+export type SourceIn = {
+    /**
+     * Kind
+     */
+    kind: 'email_alert' | 'manual' | 'jsonld' | 'adzuna' | 'jooble' | 'ats';
+    /**
+     * Name
+     */
+    name?: string;
+    /**
+     * Config
+     */
+    config?: {
+        [key: string]: unknown;
+    };
+};
+
+/**
+ * SourceKeysIn
+ *
+ * `None` lascia la chiave com'è, una stringa vuota la cancella.
+ */
+export type SourceKeysIn = {
+    /**
+     * Adzuna App Id
+     */
+    adzuna_app_id?: string | null;
+    /**
+     * Adzuna App Key
+     */
+    adzuna_app_key?: string | null;
+    /**
+     * Jooble Key
+     */
+    jooble_key?: string | null;
+    /**
+     * Tavily Key
+     */
+    tavily_key?: string | null;
+};
+
+/**
+ * SourceStatusIn
+ */
+export type SourceStatusIn = {
+    /**
+     * Status
+     */
+    status: 'attiva' | 'disattiva';
+};
+
+/**
  * StatusIn
  */
 export type StatusIn = {
@@ -1042,6 +1296,26 @@ export type StatusIn = {
      * Status
      */
     status: 'aperta' | 'risolta' | 'ignorata';
+};
+
+/**
+ * Suggestion
+ */
+export type Suggestion = {
+    /**
+     * Kind
+     */
+    kind: string;
+    /**
+     * Message
+     */
+    message: string;
+    /**
+     * Change
+     */
+    change: {
+        [key: string]: unknown;
+    };
 };
 
 /**
@@ -2961,6 +3235,333 @@ export type jobsSetJobStatusResponses = {
 };
 
 export type jobsSetJobStatusResponse = jobsSetJobStatusResponses[keyof jobsSetJobStatusResponses];
+
+export type jobsStartSearchData = {
+    body?: never;
+    path: {
+        /**
+         * Profile Id
+         */
+        profile_id: string;
+    };
+    query?: never;
+    url: '/api/v1/profiles/{profile_id}/search';
+};
+
+export type jobsStartSearchErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type jobsStartSearchError = jobsStartSearchErrors[keyof jobsStartSearchErrors];
+
+export type jobsStartSearchResponses = {
+    /**
+     * Successful Response
+     */
+    200: Task;
+};
+
+export type jobsStartSearchResponse = jobsStartSearchResponses[keyof jobsStartSearchResponses];
+
+export type jobsLastSearchData = {
+    body?: never;
+    path: {
+        /**
+         * Profile Id
+         */
+        profile_id: string;
+    };
+    query?: never;
+    url: '/api/v1/profiles/{profile_id}/search/last';
+};
+
+export type jobsLastSearchErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type jobsLastSearchError = jobsLastSearchErrors[keyof jobsLastSearchErrors];
+
+export type jobsLastSearchResponses = {
+    /**
+     * Response Jobs-Last Search
+     *
+     * Successful Response
+     */
+    200: SearchRun | null;
+};
+
+export type jobsLastSearchResponse = jobsLastSearchResponses[keyof jobsLastSearchResponses];
+
+export type jobsGetSuggestionsData = {
+    body?: never;
+    path: {
+        /**
+         * Profile Id
+         */
+        profile_id: string;
+    };
+    query?: never;
+    url: '/api/v1/profiles/{profile_id}/suggestions';
+};
+
+export type jobsGetSuggestionsErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type jobsGetSuggestionsError = jobsGetSuggestionsErrors[keyof jobsGetSuggestionsErrors];
+
+export type jobsGetSuggestionsResponses = {
+    /**
+     * Response Jobs-Get Suggestions
+     *
+     * Successful Response
+     */
+    200: Array<Suggestion>;
+};
+
+export type jobsGetSuggestionsResponse = jobsGetSuggestionsResponses[keyof jobsGetSuggestionsResponses];
+
+export type jobsGetGapsData = {
+    body?: never;
+    path: {
+        /**
+         * Profile Id
+         */
+        profile_id: string;
+    };
+    query?: never;
+    url: '/api/v1/profiles/{profile_id}/gaps';
+};
+
+export type jobsGetGapsErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type jobsGetGapsError = jobsGetGapsErrors[keyof jobsGetGapsErrors];
+
+export type jobsGetGapsResponses = {
+    /**
+     * Response Jobs-Get Gaps
+     *
+     * Successful Response
+     */
+    200: Array<Gap>;
+};
+
+export type jobsGetGapsResponse = jobsGetGapsResponses[keyof jobsGetGapsResponses];
+
+export type sourcesListSourcesData = {
+    body?: never;
+    path: {
+        /**
+         * Profile Id
+         */
+        profile_id: string;
+    };
+    query?: never;
+    url: '/api/v1/profiles/{profile_id}/sources';
+};
+
+export type sourcesListSourcesErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type sourcesListSourcesError = sourcesListSourcesErrors[keyof sourcesListSourcesErrors];
+
+export type sourcesListSourcesResponses = {
+    /**
+     * Response Sources-List Sources
+     *
+     * Successful Response
+     */
+    200: Array<Source>;
+};
+
+export type sourcesListSourcesResponse = sourcesListSourcesResponses[keyof sourcesListSourcesResponses];
+
+export type sourcesAddSourceData = {
+    body: SourceIn;
+    path: {
+        /**
+         * Profile Id
+         */
+        profile_id: string;
+    };
+    query?: never;
+    url: '/api/v1/profiles/{profile_id}/sources';
+};
+
+export type sourcesAddSourceErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type sourcesAddSourceError = sourcesAddSourceErrors[keyof sourcesAddSourceErrors];
+
+export type sourcesAddSourceResponses = {
+    /**
+     * Successful Response
+     */
+    200: Source;
+};
+
+export type sourcesAddSourceResponse = sourcesAddSourceResponses[keyof sourcesAddSourceResponses];
+
+export type sourcesDeleteSourceData = {
+    body?: never;
+    path: {
+        /**
+         * Source Id
+         */
+        source_id: string;
+    };
+    query?: never;
+    url: '/api/v1/sources/{source_id}';
+};
+
+export type sourcesDeleteSourceErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type sourcesDeleteSourceError = sourcesDeleteSourceErrors[keyof sourcesDeleteSourceErrors];
+
+export type sourcesDeleteSourceResponses = {
+    /**
+     * Successful Response
+     */
+    200: Message;
+};
+
+export type sourcesDeleteSourceResponse = sourcesDeleteSourceResponses[keyof sourcesDeleteSourceResponses];
+
+export type sourcesSetSourceStatusData = {
+    body: SourceStatusIn;
+    path: {
+        /**
+         * Source Id
+         */
+        source_id: string;
+    };
+    query?: never;
+    url: '/api/v1/sources/{source_id}';
+};
+
+export type sourcesSetSourceStatusErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type sourcesSetSourceStatusError = sourcesSetSourceStatusErrors[keyof sourcesSetSourceStatusErrors];
+
+export type sourcesSetSourceStatusResponses = {
+    /**
+     * Successful Response
+     */
+    200: Source;
+};
+
+export type sourcesSetSourceStatusResponse = sourcesSetSourceStatusResponses[keyof sourcesSetSourceStatusResponses];
+
+export type sourcesGetSourceKeysData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/settings/sources/keys';
+};
+
+export type sourcesGetSourceKeysResponses = {
+    /**
+     * Response Sources-Get Source Keys
+     *
+     * Successful Response
+     */
+    200: {
+        [key: string]: boolean;
+    };
+};
+
+export type sourcesGetSourceKeysResponse = sourcesGetSourceKeysResponses[keyof sourcesGetSourceKeysResponses];
+
+export type sourcesPutSourceKeysData = {
+    body: SourceKeysIn;
+    path?: never;
+    query?: never;
+    url: '/api/v1/settings/sources/keys';
+};
+
+export type sourcesPutSourceKeysErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type sourcesPutSourceKeysError = sourcesPutSourceKeysErrors[keyof sourcesPutSourceKeysErrors];
+
+export type sourcesPutSourceKeysResponses = {
+    /**
+     * Response Sources-Put Source Keys
+     *
+     * Successful Response
+     */
+    200: {
+        [key: string]: boolean;
+    };
+};
+
+export type sourcesPutSourceKeysResponse = sourcesPutSourceKeysResponses[keyof sourcesPutSourceKeysResponses];
+
+export type sourcesDiscoverSourcesData = {
+    body?: never;
+    path: {
+        /**
+         * Profile Id
+         */
+        profile_id: string;
+    };
+    query?: never;
+    url: '/api/v1/profiles/{profile_id}/sources/discover';
+};
+
+export type sourcesDiscoverSourcesErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type sourcesDiscoverSourcesError = sourcesDiscoverSourcesErrors[keyof sourcesDiscoverSourcesErrors];
+
+export type sourcesDiscoverSourcesResponses = {
+    /**
+     * Successful Response
+     */
+    200: Task;
+};
+
+export type sourcesDiscoverSourcesResponse = sourcesDiscoverSourcesResponses[keyof sourcesDiscoverSourcesResponses];
 
 export type applicationsApplyData = {
     body?: never;

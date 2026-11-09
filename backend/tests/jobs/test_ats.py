@@ -89,7 +89,11 @@ def test_personio_maps_postings() -> None:
 
 
 @respx.mock
-def test_inrecruiting_maps_postings() -> None:
+def test_inrecruiting_maps_postings(monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    from searchjob.jobs.sources import jsonld
+
+    monkeypatch.setattr(jsonld, "limiter", jsonld.DomainRateLimiter(0))
+    respx.get("https://acmefinta.intervieweb.it/robots.txt").mock(return_value=httpx.Response(404))
     respx.get("https://acmefinta.intervieweb.it/it/career").mock(
         return_value=httpx.Response(200, text=(FIX / "inrecruiting.html").read_text()))
     jobs = _fetch("https://acmefinta.intervieweb.it/it/career")

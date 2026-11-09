@@ -7,6 +7,7 @@ task di sviluppo, ma solo nelle sezioni che servono.
 ## Flusso di lavoro di ogni task
 1. Parti da `main` aggiornato e crea un branch per la task.
 2. Leggi la sezione dello spec e il piano della fase (`docs/superpowers/plans/`) che riguardano la task.
+   Rileggi anche `docs/ottimizzazione/errori.md` e aggiungi lì ogni nuovo errore con la regola che lo evita.
 3. Scrivi prima il test (TDD), poi il codice minimo che lo fa passare.
 4. Prima del commit esegui i controlli rapidi: test del modulo toccato e lint.
 5. Fai commit piccoli e descrittivi (in italiano o inglese, ma sempre coerenti).

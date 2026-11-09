@@ -17,6 +17,7 @@ from searchjob.jobs.sources import SearchQuery, register_adapter
 from searchjob.jobs.sources.base import RawJob
 from searchjob.models import User
 from searchjob.profiles.models import Profile
+from tests.fakes.fake_provider import FakeProvider
 
 
 class _FakeAdapter:
@@ -73,7 +74,7 @@ def env(db: Session, monkeypatch: pytest.MonkeyPatch) -> dict[str, Any]:
     db.commit()
     scorer = _Scorer()
     monkeypatch.setattr(runner, "provider_factory", lambda conn: scorer)
-    monkeypatch.setattr(search, "link_dead", lambda url: False)
+    monkeypatch.setattr(search, "link_dead", lambda url, client=None: False)
     return {"profile": profile, "scorer": scorer, "db": db}
 
 
@@ -162,7 +163,7 @@ def test_dead_link_marks_job_inactive(env: dict[str, Any], monkeypatch: pytest.M
     db, profile = env["db"], env["profile"]
     register_adapter(_FakeAdapter("email_alert_finta", [JOBS[0]]))
     monkeypatch.setattr(search, "LINK_CHECK_KINDS", {"email_alert_finta"})
-    monkeypatch.setattr(search, "link_dead", lambda url: url == "https://alfa.it/j/1")
+    monkeypatch.setattr(search, "link_dead", lambda url, client=None: url == "https://alfa.it/j/1")
     _source(db, profile, "email_alert_finta")
     run = search.run_search(db, profile)
     job = db.exec(select(Job).where(Job.profile_id == profile.id)).one()
@@ -230,3 +231,21 @@ def test_discovery_scheduled_only_with_roles(db: Session) -> None:
     search.schedule_due()
     queued = [t.payload["profile_id"] for t in db.exec(select(tasks.Task).where(tasks.Task.kind == "discovery.run"))]
     assert str(with_roles.id) in queued and str(empty.id) not in queued
+
+
+def test_unscored_jobs_retried_and_errors_short(env: dict[str, Any], monkeypatch: pytest.MonkeyPatch) -> None:
+    from searchjob.ai.providers.base import ProviderError
+
+    db, profile, scorer = env["db"], env["profile"], env["scorer"]
+    register_adapter(_FakeAdapter("t_riprova", [JOBS[0]]))
+    _source(db, profile, "t_riprova")
+    down = FakeProvider([ProviderError("unavailable", "x" * 300)] * 200)
+    monkeypatch.setattr(runner, "provider_factory", lambda conn: down)
+    for i in range(30):
+        db.add(ProviderConnection(kind="locale", provider="ollama", label=f"PC {i}"))
+    db.commit()
+    first = search.run_search(db, profile)
+    assert first.scored == 0 and first.errors and all(len(e) <= 300 for e in first.errors)
+    monkeypatch.setattr(runner, "provider_factory", lambda conn: scorer)
+    second = search.run_search(db, profile)
+    assert second.new == 0 and second.scored == 1

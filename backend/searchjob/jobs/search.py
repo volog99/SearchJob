@@ -19,6 +19,7 @@ from searchjob.jobs.models import Job, JobMatch, JobPosting, SearchRun, Source
 from searchjob.jobs.rules import hard_exclusions
 from searchjob.jobs.score import SCORE_THRESHOLD, deep_analyze, score_batch
 from searchjob.jobs.sources import SearchQuery, fetch_source, get_adapter, jsonld
+from searchjob.jobs.webpolicy import never_read
 from searchjob.profiles.models import Profile
 from searchjob.profiles.preferences import Preferences
 from searchjob.profiles.sheet import Sheet
@@ -44,6 +45,11 @@ def build_query(profile: Any) -> SearchQuery:
     return SearchQuery(roles=roles[:5], zone=zone, radius_km=prefs.radius_km if prefs.zone else None)
 
 
+def _should_check_link(url: str) -> bool:
+    """Mai richieste automatiche ai portali che le vietano (LinkedIn, Indeed…) né a indirizzi privati."""
+    return not never_read(url)
+
+
 def link_dead(url: str, client: httpx.Client | None = None) -> bool:
     """Morto solo con 404/410: molti portali rispondono 403/999 ai programmi anche se l'annuncio è attivo."""
     client = client or httpx.Client(timeout=15, follow_redirects=True, headers={"User-Agent": USER_AGENT})
@@ -65,6 +71,20 @@ def _too_far(posting: JobPosting, prefs: Preferences) -> str | None:
         return None
     km = distance_km(posting.comune, prefs.zone)
     return f"Troppo lontano: {km:.0f} km" if km is not None and km > prefs.radius_km else None
+
+
+def _ai_error(prefix: str, exc: AllModelsFailed) -> str:
+    """Messaggio breve: il primo motivo e quanti altri tentativi sono falliti."""
+    reasons = exc.reasons or [str(exc)]
+    more = f" (e altri {len(reasons) - 1} tentativi)" if len(reasons) > 1 else ""
+    return f"{prefix}: {reasons[0][:180]}{more}"[:300]
+
+
+def _left_unscored(session: Session, profile_id: uuid.UUID, exclude: set[uuid.UUID]) -> list[Job]:
+    """Annunci di ricerche precedenti rimasti senza punteggio (es. AI non raggiungibile): si riprovano."""
+    pending = session.exec(select(Job).where(Job.profile_id == profile_id, Job.status == "in_analisi",
+                                             Job.active == True)).all()  # noqa: E712
+    return [j for j in pending if j.id not in exclude and session.get(JobMatch, j.id) is None]
 
 
 class _Stats:
@@ -95,7 +115,8 @@ def _pipeline(session: Session, profile: Any, run: _Stats) -> None:
             new, merged = upsert_jobs(session, profile, raws, source_id=source.id)
             run.merged += merged
             for job in new:
-                if source.kind in LINK_CHECK_KINDS and job.url and link_dead(job.url):
+                if (source.kind in LINK_CHECK_KINDS and job.url and _should_check_link(job.url)
+                        and link_dead(job.url, client)):
                     job.active = False
                     session.add(job)
             new_jobs += new
@@ -112,10 +133,11 @@ def _pipeline(session: Session, profile: Any, run: _Stats) -> None:
         else:
             to_score.append(job)
     session.commit()
+    to_score += _left_unscored(session, profile.id, {j.id for j in new_jobs})
     try:
         matches = score_batch(session, profile, to_score) if to_score else []
     except AllModelsFailed as exc:
-        run.errors.append(f"Valutazione AI non riuscita: {exc}")
+        run.errors.append(_ai_error("Valutazione AI non riuscita", exc))
         return
     run.scored = len(matches)
     for match in matches:
@@ -125,7 +147,7 @@ def _pipeline(session: Session, profile: Any, run: _Stats) -> None:
             try:
                 deep_analyze(session, profile, job)  # type: ignore[arg-type]
             except AllModelsFailed as exc:
-                run.errors.append(f"Analisi approfondita non riuscita: {exc}")
+                run.errors.append(_ai_error("Analisi approfondita non riuscita", exc))
 
 
 def run_search(session: Session, profile: Any) -> SearchRun:
@@ -160,8 +182,17 @@ def run_search(session: Session, profile: Any) -> SearchRun:
 
 
 def last_run(session: Session, profile_id: uuid.UUID) -> SearchRun | None:
-    return session.exec(select(SearchRun).where(SearchRun.profile_id == profile_id)
-                        .order_by(col(SearchRun.started_at).desc())).first()
+    """Ultima ricerca; una rimasta «in_corso» oltre il blocco (riavvio a metà) viene chiusa come interrotta."""
+    run = session.exec(select(SearchRun).where(SearchRun.profile_id == profile_id)
+                       .order_by(col(SearchRun.started_at).desc())).first()
+    stale = datetime.now(UTC) - timedelta(minutes=LOCK_MINUTES)
+    if run and run.status == "in_corso" and _aware(run.started_at) < stale:
+        run.status, run.finished_at = "errore", datetime.now(UTC)
+        run.errors = [*run.errors, "Ricerca interrotta (SearchJob è stato chiuso o riavviato)"]
+        session.add(run)
+        session.commit()
+        session.refresh(run)
+    return run
 
 
 def _pending_task(session: Session, kind: str, profile_id: uuid.UUID) -> tasks.Task | None:

@@ -91,3 +91,71 @@ di ritmo per il controllo dei link.
    - il Cacciatore è chiamato solo per le pagine senza ATS né JSON-LD, al massimo 10 volte per scoperta;
    - riceve al massimo 6.000 caratteri di testo ripulito;
    - livello `economico`.
+
+## Milestone D — Qualità e interfaccia (Task 13–16)
+
+| Task | Indicatori | Tentativi ripetuti / sprechi |
+|---|---|---|
+| 13 Anti-truffa | circa 4 chiamate | Nessuno; `oferta-signals` di career-ops non letti per intero (sono in gran parte specifici degli USA) |
+| 14 Scarti e lacune | circa 12 chiamate | 2 test rotti nella suite completa: cache ESCO lasciata da un altro test e un vecchio test con motivo libero |
+| 15 Interfaccia | circa 12 chiamate | Client rigenerato una volta sola; E2E verdi al primo giro; un solo `check.sh` (62 E2E) |
+| 16 Chiusura | circa 10 chiamate più il revisore | La prova reale via API ha trovato 1 bug (date senza fuso → `StatementError`) e 2 problemi (annunci senza punteggio mai riprovati, errori AI lunghissimi) che i test non coprivano |
+
+## Riepilogo della fase
+
+- **Subagenti:** uno solo, il revisore finale; nessun subagente per i task (metodo Diretto).
+- **Chiamate:** circa 190 in totale.
+- **`check.sh` completo:** 6 esecuzioni (una per milestone più le verifiche); 1 persa in A (backend non
+  avviato).
+- **Bug trovati dalla revisione leggera e dalla prova reale** (prima della revisione finale):
+  - 2 problemi di sicurezza: casella email di un altro utente; indirizzi privati nella scoperta;
+  - 1 di privacy: testo esterno non ripulito;
+  - 3 funzionali: date senza fuso, annunci senza punteggio, pianificazione su profili vuoti.
+
+### Ottimizzazioni per la Fase 3
+1. **La prova reale via API va fatta prima, a fine milestone B, non solo a fine fase.** È costata poco
+   (2 chiamate) e ha trovato bug che 300 test con dati finti non vedevano: date «naive», messaggi lunghi.
+   Va nella skill `searchjob-dev`.
+2. **Test con dati «sporchi» del mondo reale:** date senza fuso orario, campi in più, liste vuote,
+   errori lunghi. Le fixture devono includerli.
+3. **Lo stato globale nei test** (cache con `lru_cache`, DB condiviso, registri) va pulito dal fixture
+   che lo crea, con `yield` e teardown.
+
+## Revisione finale (subagente Opus: circa 205k token, 48 chiamate)
+Esito:
+- 2 problemi critici:
+  - la ricerca si bloccava per sempre dopo un riavvio;
+  - annunci JSON-LD della stessa azienda venivano fusi;
+- 10 importanti:
+  - deduplica lenta;
+  - IMAP senza timeout;
+  - richieste automatiche a LinkedIn e Indeed;
+  - ID degli annunci persi nella query degli avvisi;
+  - unità degli stipendi mescolate;
+  - annunci dei siti aziendali segnalati come «anonimi»;
+  - scoperta fonti senza prova di estrazione;
+  - fonte JSON-LD che ignorava il proprio URL;
+  - InRecruiting senza robots.txt;
+  - proxy cloud su localhost trattato come locale;
+- tutti corretti in un solo passaggio, con 14 test rosso→verde (`tests/jobs/test_phase2_review_fixes.py`);
+- costo giustificato: almeno 4 di questi avrebbero rotto l'uso reale.
+
+Nuovi errori e regole in `docs/ottimizzazione/errori.md` (n. 17–23).
+
+### Rinviati alla Fase 3 (minori)
+- Chiavi Adzuna: un salvataggio parziale cancella la chiave; agli utenti normali compare il modulo delle chiavi.
+- Scoperta fonti:
+  - non segue i redirect né la risoluzione DNS verso indirizzi privati;
+  - sitemap e robots.txt non passano dal limitatore;
+  - un robots.txt che risponde 401/403 viene trattato come «consenti».
+- `config` delle fonti non validato (es. host Personio arbitrario); client httpx non chiusi.
+- Nessun tetto agli annunci valutati per ricerca; JSON-LD non filtrato per ruolo.
+- Dopo un errore AI in un lotto successivo, l'analisi approfondita dei lotti precedenti viene saltata.
+- Un annuncio prima scartato e poi recuperato non toglie il conteggio dal riepilogo degli scarti.
+- Fonti predefinite duplicate con due caricamenti contemporanei.
+- `SearchSummary` non si aggiorna mentre la ricerca è in corso.
+- Scoperta fallita contata come «ultima scoperta».
+- `baseSalary` «1.400» letto come 1,4.
+- `requirements` e `location` non ripuliti prima dell'AI.
+- Soglia (70) e frequenze fisse: lo spec le vuole configurabili.
+- Notifiche per gli annunci sopra soglia (spec §10.7).

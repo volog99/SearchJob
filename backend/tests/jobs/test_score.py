@@ -119,5 +119,5 @@ def test_jobs_api_flow(client, normal_user_token_headers, monkeypatch) -> None: 
     assert client.get(f"{api}/tasks/{task['id']}", headers=h).json()["status"] == "done"
     items = client.get(f"{api}/profiles/{pid}/jobs", headers=h).json()
     assert len(items) == 1 and items[0]["match"]["score"] > 0
-    r = client.post(f"{api}/jobs/{items[0]['job']['id']}/status", json={"status": "scartato", "reason": "lontano"}, headers=h)
+    r = client.post(f"{api}/jobs/{items[0]['job']['id']}/status", json={"status": "scartato", "reason": "troppo lontano"}, headers=h)
     assert r.json()["status"] == "scartato"

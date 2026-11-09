@@ -37,7 +37,9 @@ LOCAL_HOSTS = {"localhost", "127.0.0.1", "::1", "host.docker.internal"}
 
 
 def is_local(conn: ProviderConnection) -> bool:
-    """Locale solo se l'host dell'URL è questa macchina: un Ollama remoto conta come cloud."""
+    """Locale solo per i provider locali (Ollama, LM Studio) il cui host è questa macchina."""
+    if conn.provider not in LOCAL_PROVIDERS:  # un proxy cloud su localhost (es. LiteLLM) resta cloud
+        return False
     url = conn.base_url or DEFAULT_URLS.get(conn.provider)
     return bool(url) and urlsplit(url).hostname in LOCAL_HOSTS
 

@@ -5,6 +5,7 @@ import { useState } from "react"
 import { CvService, ProfilesService } from "@/client"
 import Archive from "@/components/Profile/Archive"
 import DropZone from "@/components/Profile/DropZone"
+import Gaps from "@/components/Profile/Gaps"
 import ProfileSheet from "@/components/Profile/ProfileSheet"
 import Proposals from "@/components/Profile/Proposals"
 import { Button } from "@/components/ui/button"
@@ -95,6 +96,7 @@ function Profilo() {
       </div>
       <DropZone profileId={id} />
       <Proposals profileId={id} />
+      <Gaps profileId={id} />
       <div className="grid gap-6 lg:grid-cols-5">
         <div className="lg:col-span-3">
           <ProfileSheet profile={active} />
