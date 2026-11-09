@@ -16,5 +16,6 @@ dist/
 # Ambiente
 .env
 .env.*
+!.env.example
 backend/searchjob/frontend/
 .test-searchjob.db*

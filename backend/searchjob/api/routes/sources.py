@@ -84,7 +84,9 @@ class SourceKeysIn(BaseModel):
 
 
 def _keys_status() -> dict[str, bool]:
-    return {"adzuna": all(adzuna_keys()), **{n: vault.has_secret(f"api:{n}") for n in ("jooble", "tavily")}}
+    # solo has_secret: funziona anche con la cassaforte bloccata (get_secret solleverebbe VaultLocked)
+    adzuna = (vault.has_secret("api:adzuna_id") and vault.has_secret("api:adzuna_key")) or vault.has_secret("api:adzuna")
+    return {"adzuna": adzuna, **{n: vault.has_secret(f"api:{n}") for n in ("jooble", "tavily")}}
 
 
 def _store(name: str, value: str | None) -> None:

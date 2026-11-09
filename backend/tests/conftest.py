@@ -3,6 +3,11 @@ from collections.abc import Generator
 
 os.environ["DATABASE_URL"] = "sqlite:///./.test-searchjob.db"
 os.environ["START_WORKER"] = "false"
+# valori finti: i test girano anche senza .env (clone nuovo, worktree)
+os.environ.setdefault("SECRET_KEY", "test-secret-key-solo-per-i-test-0123456789")
+os.environ.setdefault("FIRST_SUPERUSER", "admin@example.com")
+os.environ.setdefault("FIRST_SUPERUSER_PASSWORD", "password-di-prova-123")
+os.environ.setdefault("FASTAPI_ENV", "development")  # route private usate dai test
 
 import pytest
 from fastapi.testclient import TestClient

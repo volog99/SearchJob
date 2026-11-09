@@ -37,8 +37,10 @@ def ensure_env(root: Path = ROOT) -> str | None:
     password = secrets.token_urlsafe(18)
     values = {"SECRET_KEY": secrets.token_urlsafe(48), "FIRST_SUPERUSER": ADMIN,
               "FIRST_SUPERUSER_PASSWORD": password}
+    example = root / ".env.example"
+    template = example.read_text(encoding="utf-8") if example.exists() else ""
     lines = []
-    for line in (root / ".env.example").read_text(encoding="utf-8").splitlines():
+    for line in template.splitlines():
         key = line.split("=", 1)[0].strip()
         if key == "FASTAPI_ENV":
             continue  # uso normale, non sviluppo

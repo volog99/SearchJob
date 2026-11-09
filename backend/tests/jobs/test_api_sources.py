@@ -113,4 +113,7 @@ def test_source_keys_api_admin_only(client, superuser_token_headers, normal_user
     assert client.get(url, headers=normal_user_token_headers).json() == {"adzuna": True, "jooble": False,
                                                                           "tavily": True}
     vault.lock()
+    # cassaforte bloccata (dopo ogni riavvio): lo stato si legge lo stesso, senza errore 500
+    assert client.get(url, headers=superuser_token_headers).json() == {"adzuna": True, "jooble": False,
+                                                                       "tavily": True}
     assert client.put(url, json=body, headers=superuser_token_headers).status_code == 409

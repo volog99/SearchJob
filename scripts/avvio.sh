@@ -5,12 +5,13 @@
 set -uo pipefail
 cd "$(dirname "$0")/.."
 build_frontend() {
+  # vite scrive già in backend/searchjob/frontend (outDir in vite.config.ts): niente copie
   (cd frontend && bun install --frozen-lockfile >/dev/null && bun run build >/dev/null) || return 1
-  rm -rf backend/searchjob/frontend && cp -r frontend/dist backend/searchjob/frontend
+  [ -f backend/searchjob/frontend/index.html ]
 }
 while true; do
   build_frontend || echo "Interfaccia non ricompilata: resta la versione precedente"
-  (cd backend && uv run alembic upgrade head && \
+  (cd backend && uv run alembic upgrade head && uv run python searchjob/initial_data.py && \
     RESTART_ON_APPLY=true uv run fastapi run searchjob/main.py --port "${PORT:-8000}")
   code=$?
   if [ "$code" -ne 3 ]; then

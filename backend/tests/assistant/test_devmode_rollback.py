@@ -55,5 +55,12 @@ def test_rollback_only_on_personalizzazioni(applied: tuple[Path, Path, wt.Applie
 
 def test_avvio_script_syntax() -> None:
     script = Path(__file__).parents[3] / "scripts" / "avvio.sh"
-    assert subprocess.run(["bash", "-n", str(script)], check=False).returncode == 0
-    assert "devmode.rollback" in script.read_text()
+    try:  # su Windows «bash» può essere quello di WSL (non vede C:\): lo script arriva da stdin
+        usable = subprocess.run(["bash", "-c", "true"], capture_output=True, timeout=20, check=False).returncode == 0
+    except (OSError, subprocess.TimeoutExpired):
+        usable = False
+    if not usable:
+        pytest.skip("bash non disponibile")
+    checked = subprocess.run(["bash", "-n"], input=script.read_bytes(), capture_output=True, check=False)
+    assert checked.returncode == 0, checked.stderr
+    assert "devmode.rollback" in script.read_text(encoding="utf-8")

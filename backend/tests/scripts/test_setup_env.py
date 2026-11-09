@@ -60,6 +60,21 @@ def test_two_installs_get_different_secrets(root: Path, tmp_path_factory: pytest
     assert _env(root)["SECRET_KEY"] != _env(other)["SECRET_KEY"]
 
 
+def test_env_created_even_without_example(tmp_path: Path) -> None:
+    """Senza .env.example (cartella scaricata a metà) il primo avvio non deve fermarsi."""
+    password = setup_env.ensure_env(tmp_path)
+    env = _env(tmp_path)
+    assert password and env["FIRST_SUPERUSER_PASSWORD"] == password
+    assert len(env["SECRET_KEY"]) >= 40 and env["FIRST_SUPERUSER"] == setup_env.ADMIN
+
+
+def test_project_ships_env_example() -> None:
+    """Il .env.example del progetto esiste (non escluso dai file ignorati) e ha le chiavi obbligatorie."""
+    text = (Path(__file__).parents[3] / ".env.example").read_text(encoding="utf-8")
+    for key in ("SECRET_KEY=", "FIRST_SUPERUSER=", "FIRST_SUPERUSER_PASSWORD="):
+        assert key in text
+
+
 def test_frontend_rebuilt_only_when_changed(root: Path) -> None:
     assert setup_env.frontend_stale(root) is True
     setup_env.mark_frontend_built(root)

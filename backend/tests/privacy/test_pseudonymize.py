@@ -4,7 +4,7 @@ from pathlib import Path
 from searchjob.privacy.pseudonymize import PiiMap, pseudonymize, restore
 from searchjob.privacy.recognizers import find_pii
 
-DATA = json.loads((Path(__file__).parents[1] / "fixtures/privacy/cases.json").read_text())
+DATA = json.loads((Path(__file__).parents[1] / "fixtures/privacy/cases.json").read_text(encoding="utf-8"))
 
 
 def test_cf_with_valid_checksum_detected_invalid_ignored() -> None:

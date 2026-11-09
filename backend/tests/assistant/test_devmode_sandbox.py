@@ -74,6 +74,7 @@ def test_availability_requires_os_sandbox(tmp_path: Path, monkeypatch: pytest.Mo
 
 
 def test_agent_options_sandboxed_and_env_neutralised(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    pytest.importorskip("claude_agent_sdk")  # extra facoltativo: uv sync --extra dev-agent
     monkeypatch.setenv("SECRET_KEY", "segreto-app")
     monkeypatch.setenv("SMTP_PASSWORD", "posta")
     options = ClaudeSdkAgent("chiave-finta").options(tmp_path, lambda n, a: None, lambda line: None)

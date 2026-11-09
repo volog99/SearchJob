@@ -24,6 +24,7 @@ def test_availability_reasons(tmp_path: Path, db: Session, monkeypatch: pytest.M
     ok, reason = available.availability(db, tmp_path)
     assert not ok and "copia git" in (reason or "")
     repo = _git_repo(tmp_path / "repo")
+    monkeypatch.setattr(available.shutil, "which", lambda name: f"/usr/bin/{name}")  # anche fuori da Linux
     monkeypatch.setattr(available, "sdk_installed", lambda: False)
     assert "dev-agent" in (available.availability(db, repo)[1] or "")
     monkeypatch.setattr(available, "sdk_installed", lambda: True)

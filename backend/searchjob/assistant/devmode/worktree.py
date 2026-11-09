@@ -45,7 +45,7 @@ class Applied:
 
 def _git(repo: Path, *args: str, check: bool = True) -> subprocess.CompletedProcess[str]:
     out = subprocess.run(["git", "-C", str(repo), *_IDENTITY, *args], capture_output=True, text=True,
-                         timeout=120, check=False)
+                         encoding="utf-8", errors="replace", timeout=120, check=False)
     if check and out.returncode != 0:
         raise DevModeError(f"git {args[0]}: {(out.stderr or out.stdout).strip()[:300]}")
     return out
@@ -61,8 +61,8 @@ def create(repo: Path, change_id: str) -> tuple[Path, str]:
     """Worktree nuovo su un ramo dev/<id> creato dall'HEAD attuale; restituisce (percorso, commit di partenza)."""
     exclude = repo / ".git" / "info" / "exclude"
     exclude.parent.mkdir(parents=True, exist_ok=True)
-    if ".devmode/" not in (exclude.read_text() if exclude.exists() else ""):
-        with exclude.open("a") as f:  # locale: il collegamento a node_modules e i file della suite non si salvano
+    if ".devmode/" not in (exclude.read_text(encoding="utf-8", errors="replace") if exclude.exists() else ""):
+        with exclude.open("a", encoding="utf-8") as f:  # locale: il collegamento a node_modules e i file della suite non si salvano
             f.write("\n.devmode/\nnode_modules\n__pycache__/\n")
     path = _path(repo, change_id)
     base = _git(repo, "rev-parse", "HEAD").stdout.strip()
@@ -125,7 +125,7 @@ def run_suite(worktree: Path) -> SuiteResult:
     for cwd, cmd in steps:
         try:
             out = subprocess.run([*sandbox(worktree), "--chdir", str(cwd), *cmd], cwd=cwd, capture_output=True, text=True, timeout=SUITE_TIMEOUT,
-                                 env=_clean_env(), check=False)
+                                 encoding="utf-8", errors="replace", env=_clean_env(), check=False)
         except (OSError, subprocess.TimeoutExpired) as exc:
             return SuiteResult(False, f"{' '.join(cmd[:3])}: {exc}")
         log.append(f"$ {' '.join(cmd[-4:])}\n{(out.stdout + out.stderr)[-1500:]}")

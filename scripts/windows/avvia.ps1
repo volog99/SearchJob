@@ -44,8 +44,10 @@ function Build-Frontend {
         }
         Fail "Compilazione dell'interfaccia non riuscita."
     }
-    Remove-Item -Recurse -Force (Join-Path $Root "backend\searchjob\frontend") -ErrorAction SilentlyContinue
-    Copy-Item -Recurse (Join-Path $Root "frontend\dist") (Join-Path $Root "backend\searchjob\frontend")
+    # vite scrive già in backend\searchjob\frontend (outDir in vite.config.ts): niente copie
+    if (-not (Test-Path (Join-Path $Root "backend\searchjob\frontend\index.html"))) {
+        Fail "Compilazione dell'interfaccia non riuscita: manca backend\searchjob\frontend\index.html."
+    }
     Py frontend-done
 }
 
@@ -162,6 +164,8 @@ while ($true) {
     Push-Location (Join-Path $Root "backend")
     uv run alembic upgrade head
     if ($LASTEXITCODE -ne 0) { Pop-Location; Fail "Aggiornamento del database non riuscito: i tuoi dati sono al sicuro in data\backup." }
+    uv run python searchjob/initial_data.py  # account amministratore da .env (solo se manca)
+    if ($LASTEXITCODE -ne 0) { Pop-Location; Fail "Creazione dell'account amministratore non riuscita." }
     Say "SearchJob è acceso su http://localhost:$Port  -  per spegnerlo: «Ferma SearchJob.bat»"
     if ($BindHost -eq "0.0.0.0") { Warn "Accesso dalla rete di casa attivo (ACCESSO_RETE=true in .env)." }
     $proc = Start-Process -FilePath "uv" -ArgumentList @("run", "fastapi", "run", "searchjob/main.py", "--host", $BindHost, "--port", $Port) -NoNewWindow -PassThru
