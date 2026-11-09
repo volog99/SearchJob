@@ -13,6 +13,7 @@ from searchjob.jobs.scam import scam_signals  # noqa: F401  (alias storico)
 from searchjob.privacy.sanitize import sanitize_external
 from searchjob.profiles.preferences import Preferences
 from searchjob.profiles.sheet import Sheet
+from searchjob.settings.service import get_settings
 
 
 def score_job(profile: Any, job_id: uuid.UUID, posting: JobPosting, *, ai_fit: int, pros: list[str],
@@ -31,7 +32,7 @@ def score_job(profile: Any, job_id: uuid.UUID, posting: JobPosting, *, ai_fit: i
 
 
 BATCH_SIZE = 10
-SCORE_THRESHOLD = 70  # sopra soglia: analisi approfondita e notifica (spec §7)
+SCORE_THRESHOLD = 70  # predefinito; il valore vero è in AppSettings. Sopra soglia: analisi approfondita e notifica (spec §7)
 _BRIEF_FIELDS = ("title", "company", "location", "comune", "contract", "schedule", "salary_min", "salary_max",
                  "salary_unit", "requirements")
 
@@ -112,7 +113,7 @@ def score_batch(session: Session, profile: Any, jobs: list[Job]) -> list[JobMatc
 def deep_analyze(session: Session, profile: Any, job: Job) -> JobMatch | None:
     """Analisi completa con il Valutatore solo per gli annunci sopra soglia, una sola volta per annuncio."""
     current = session.get(JobMatch, job.id)
-    if current is None or current.deep or current.score < SCORE_THRESHOLD:
+    if current is None or current.deep or current.score < get_settings(session).score_threshold:
         return None
     posting = JobPosting(**job.data)
     text = job.raw_text or "\n".join(x for x in (posting.title, posting.company, posting.location,

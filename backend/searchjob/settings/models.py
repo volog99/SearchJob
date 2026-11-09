@@ -1,0 +1,20 @@
+from typing import Any
+
+from sqlalchemy import JSON, Column
+from sqlmodel import Field, SQLModel
+
+PORTALS = ("linkedin", "infojobs", "indeed")
+
+
+class AppSettings(SQLModel, table=True):
+    __tablename__ = "app_settings"
+    id: int = Field(default=1, primary_key=True)
+    score_threshold: int = 70
+    search_every_hours: int = 24
+    discovery_every_days: int = 30
+    followup_days: int = 10
+    daily_apply_cap: int | None = None  # limiti disattivati di default (spec §8.4)
+    min_apply_score: int | None = None
+    portals: dict[str, Any] = Field(default_factory=dict, sa_column=Column(JSON))  # tutti disattivati
+    notify_above_threshold: bool = True
+    weekly_summary_email: bool = False

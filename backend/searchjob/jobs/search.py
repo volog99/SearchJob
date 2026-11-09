@@ -18,17 +18,16 @@ from searchjob.jobs.geo import distance_km
 from searchjob.jobs.manual import USER_AGENT
 from searchjob.jobs.models import Job, JobMatch, JobPosting, SearchRun, Source
 from searchjob.jobs.rules import hard_exclusions
-from searchjob.jobs.score import SCORE_THRESHOLD, deep_analyze, score_batch
+from searchjob.jobs.score import deep_analyze, score_batch
 from searchjob.jobs.sources import SearchQuery, fetch_source, get_adapter, jsonld
 from searchjob.jobs.webpolicy import never_read
 from searchjob.profiles.models import Profile
 from searchjob.profiles.preferences import Preferences
 from searchjob.profiles.sheet import Sheet
+from searchjob.settings.service import get_settings
 
 LOCK_MINUTES = 30
 MAX_SCORED_PER_RUN = 100  # tetto di annunci valutati dall'AI per ricerca
-SEARCH_EVERY = timedelta(hours=24)
-DISCOVERY_EVERY = timedelta(days=30)
 RUNNABLE = ("attiva", "errore")  # una fonte in errore si riprova alla ricerca successiva
 LINK_CHECK_KINDS = {"email_alert"}  # gli avvisi possono essere vecchi; API e pagine sono appena lette
 _locks: dict[uuid.UUID, threading.Lock] = {}
@@ -151,8 +150,9 @@ def _pipeline(session: Session, profile: Any, run: _Stats) -> None:
         run.errors.append(_ai_error("Valutazione AI non riuscita", exc))
         matches = list(getattr(exc, "partial", []))  # i lotti già valutati hanno comunque l'analisi
     run.scored = len(matches)
+    threshold = get_settings(session).score_threshold
     for match in matches:
-        if match.score >= SCORE_THRESHOLD and not match.excluded_reasons:
+        if match.score >= threshold and not match.excluded_reasons:
             run.above_threshold += 1
             job = session.get(Job, match.job_id)
             try:
@@ -232,15 +232,17 @@ def schedule_due() -> None:
     """Chiamata dal worker: ricerca ogni 24 ore, scoperta fonti ogni 30 giorni, senza doppioni in coda."""
     now = datetime.now(UTC)
     with Session(engine) as session:
+        app = get_settings(session)
+        search_every, discovery_every = timedelta(hours=app.search_every_hours), timedelta(days=app.discovery_every_days)
         for profile in session.exec(select(Profile)).all():
             last = last_run(session, profile.id)
-            if (last is None or _aware(last.started_at) <= now - SEARCH_EVERY) and not _pending_task(
+            if (last is None or _aware(last.started_at) <= now - search_every) and not _pending_task(
                     session, "search.run", profile.id):
                 tasks.submit("search.run", {"profile_id": str(profile.id)})
             if (tasks.is_registered("discovery.run") and build_query(profile).roles
                     and not _pending_task(session, "discovery.run", profile.id)):
                 found = _last_discovery(session, profile.id)
-                if found is None or _aware(found) <= now - DISCOVERY_EVERY:
+                if found is None or _aware(found) <= now - discovery_every:
                     tasks.submit("discovery.run", {"profile_id": str(profile.id)})
 
 

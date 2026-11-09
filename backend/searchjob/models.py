@@ -96,3 +96,4 @@ from searchjob.jobs.models import Job, JobMatch  # noqa: E402,F401
 from searchjob.profiles.answers import Answer  # noqa: E402,F401
 from searchjob.profiles.models import Profile  # noqa: E402,F401
 from searchjob.profiles.proposals import Proposal  # noqa: E402,F401
+from searchjob.settings.models import AppSettings  # noqa: E402,F401
