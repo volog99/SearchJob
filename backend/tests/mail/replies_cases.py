@@ -28,9 +28,17 @@ CASES: list[tuple[str, str, str]] = [
     ("Newsletter Acme", "Novità dal mondo Acme. Disiscriviti in qualsiasi momento.", "altro"),
     ("Aggiornamento privacy", "Abbiamo aggiornato la nostra informativa privacy. Unsubscribe.", "altro"),
     ("Sondaggio", "Ci aiuti a migliorare il nostro processo di selezione? Annulla iscrizione qui.", "altro"),
+    ("Conferma", "Abbiamo ricevuto la tua candidatura. Purtroppo, dato l'elevato numero, risponderemo solo ai selezionati.", "conferma"),
+    ("Re: colloquio", "Purtroppo martedì non riusciamo: spostiamo il colloquio a giovedì.", "colloquio"),
 ]
 AMBIGUOUS: list[tuple[str, str]] = [
     ("Re: candidatura", "Buongiorno, la ricontatteremo nei prossimi giorni."),
     ("Info", "Ci può richiamare al numero indicato in firma?"),
     ("Aggiornamento", "La selezione è ancora in corso, le faremo sapere."),
+    ("Candidatura", "La sua candidatura è in esame: la valuteremo insieme a quella degli altri candidati."),
+]
+# Conferme automatiche che citano anche altro: mai uno stato deciso dalle sole parole chiave
+MIXED: list[tuple[str, str]] = [
+    ("Candidatura ricevuta", "Abbiamo ricevuto il tuo CV: se in linea verrai contattato per un colloquio."),
+    ("Conferma ricezione", "Abbiamo ricevuto la tua candidatura: la contatteremo per un colloquio, purtroppo non a tutti."),
 ]

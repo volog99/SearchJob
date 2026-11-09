@@ -112,3 +112,28 @@ def test_missing_cv_file_for_required_upload_stops(browser: Any, server: str) ->
     result, page = _run(browser, f"{server}/greenhouse.html", {})
     assert result.status == "serve_intervento" and "Resume/CV" in (result.reason or "")
     page.close()
+
+
+def test_wrong_buttons_and_old_thanks_ignored(browser: Any, server: str, cv: dict[str, str]) -> None:
+    ko, page = _run(browser, f"{server}/trappola_ko.html", cv)
+    assert ko.status == "serve_intervento" and "confermato" in (ko.reason or "")  # «Grazie» c'era già prima
+    page.close()
+    ok, page = _run(browser, f"{server}/trappola_ok.html", cv)
+    assert ok.status == "inviata", ok.reason
+    assert "La tua candidatura è stata inviata" in page.locator("body").inner_text()  # pulsante giusto
+    page.close()
+
+
+def test_browser_never_reaches_private_hosts(browser: Any, server: str, monkeypatch: pytest.MonkeyPatch) -> None:
+    from searchjob.applications.forms.run import guard_requests
+    from searchjob.core.config import settings
+
+    monkeypatch.setattr(settings, "ALLOW_PRIVATE_URLS", False)
+    page = browser.new_page()
+    guard_requests(page, f"{server}/greenhouse.html")  # il sito di partenza è già stato verificato
+    page.goto(f"{server}/greenhouse.html")
+    fetch = "u => fetch(u).then(r => r.status).catch(() => 'bloccata')"
+    assert page.evaluate(fetch, f"{server}/lever.html") == 200
+    other = server.replace("127.0.0.1", "localhost")  # stesso server, ma un altro host della rete locale
+    assert page.evaluate(fetch, f"{other}/lever.html") == "bloccata"
+    page.close()

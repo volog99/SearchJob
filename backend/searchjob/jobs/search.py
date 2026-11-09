@@ -21,6 +21,7 @@ from searchjob.jobs.rules import hard_exclusions
 from searchjob.jobs.score import deep_analyze, score_batch
 from searchjob.jobs.sources import SearchQuery, fetch_source, get_adapter, jsonld
 from searchjob.jobs.webpolicy import never_read
+from searchjob.notifications.service import notify
 from searchjob.profiles.models import Profile
 from searchjob.profiles.preferences import Preferences
 from searchjob.profiles.sheet import Sheet
@@ -150,11 +151,16 @@ def _pipeline(session: Session, profile: Any, run: _Stats) -> None:
         run.errors.append(_ai_error("Valutazione AI non riuscita", exc))
         matches = list(getattr(exc, "partial", []))  # i lotti già valutati hanno comunque l'analisi
     run.scored = len(matches)
-    threshold = get_settings(session).score_threshold
+    app_settings = get_settings(session)
+    threshold, notify_on = app_settings.score_threshold, app_settings.notify_above_threshold
     for match in matches:
         if match.score >= threshold and not match.excluded_reasons:
             run.above_threshold += 1
             job = session.get(Job, match.job_id)
+            if notify_on and job is not None:
+                notify(session, profile.id, "sopra_soglia",
+                       f"Nuovo annuncio adatto a te: {job.data.get('title') or 'annuncio'} ({match.score}/100)",
+                       job.data.get("company"), link=f"/annunci?job={job.id}")
             try:
                 deep_analyze(session, profile, job)  # type: ignore[arg-type]
             except AllModelsFailed as exc:

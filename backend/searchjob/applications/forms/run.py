@@ -7,6 +7,7 @@ import uuid
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
+from urllib.parse import urlsplit
 
 from sqlmodel import Session, col, select
 
@@ -25,7 +26,8 @@ from searchjob.cv.render import generate_cv, html_to_pdf, render_letter_html
 from searchjob.cv.tailor import tailor_sheet
 from searchjob.documents.models import Document
 from searchjob.jobs.models import Job, JobPosting
-from searchjob.jobs.webpolicy import host, never_read
+from searchjob.jobs.webpolicy import host, never_read, private
+from searchjob.notifications.service import notify
 from searchjob.profiles.answers import add_pending_question
 from searchjob.profiles.contacts import effective_contacts
 from searchjob.profiles.models import Profile
@@ -49,6 +51,10 @@ def _set(session: Session, app: Application, status: str, reason: str | None) ->
     if status == "inviata":
         app.sent_at = app.updated_at
     _event(session, app, status, reason)
+    if status in ("serve_intervento", "pronta"):
+        notify(session, app.profile_id, status if status == "serve_intervento" else "risposta",
+               "Una candidatura ha bisogno di te" if status == "serve_intervento" else "Modulo pronto da confermare",
+               reason, link=f"/candidature?app={app.id}")
     session.add(app)
     session.commit()
     session.refresh(app)
@@ -71,6 +77,31 @@ def start_form_application(session: Session, app: Application, job: Job, *, subm
     return app
 
 
+def guard_requests(page: Any, start_url: str) -> None:
+    """Il browser resta su Internet: niente rete di casa (redirect, iframe, script) né portali vietati."""
+    start, cache = host(start_url), {}
+
+    def allowed(url: str, navigation: bool) -> bool:
+        if urlsplit(url).scheme in ("data", "blob", "about"):
+            return True
+        name = host(url)
+        if name == start:
+            return True
+        if (name, navigation) not in cache:
+            cache[(name, navigation)] = not (never_read(url) if navigation else private(url))
+        return cache[(name, navigation)]
+
+    def handle(route: Any) -> None:
+        request = route.request
+        navigation = request.is_navigation_request() and request.frame == page.main_frame
+        if allowed(request.url, navigation):
+            route.continue_()
+        else:
+            route.abort("blockedbyclient")
+
+    page.route("**/*", handle)
+
+
 def prepare_files(session: Session, profile: Any, job: Job) -> dict[str, str]:
     """CV adattato e lettera in PDF in una cartella temporanea (le verifiche di fedeltà restano attive)."""
     posting = JobPosting.model_validate(job.data)
@@ -78,12 +109,17 @@ def prepare_files(session: Session, profile: Any, job: Job) -> dict[str, str]:
     cv = generate_cv(session, profile, "moderno", sheet=tailored, job_id=job.id)
     cv_doc = session.get(Document, cv.pdf_document_id)
     assert cv_doc is not None
+    letter = write_letter(session, profile, posting)  # può fallire (fedeltà, AI): prima di scrivere su disco
+    content = {"cv": read_file(cv_doc.storage_path),
+               "lettera": html_to_pdf(render_letter_html(tailored, effective_contacts(profile), letter, posting.company))}
     folder = Path(tempfile.mkdtemp(prefix="searchjob-form-"))
     paths = {"cv": folder / (cv_doc.archive_name or "CV.pdf"), "lettera": folder / "Lettera.pdf"}
-    paths["cv"].write_bytes(read_file(cv_doc.storage_path))
-    letter = write_letter(session, profile, posting)
-    html = render_letter_html(tailored, effective_contacts(profile), letter, posting.company)
-    paths["lettera"].write_bytes(html_to_pdf(html))
+    try:
+        for key, path in paths.items():
+            path.write_bytes(content[key])
+    except OSError:
+        shutil.rmtree(folder, ignore_errors=True)
+        raise
     return {k: str(v) for k, v in paths.items()}
 
 
@@ -132,6 +168,7 @@ def run_form(session: Session, app: Application, submit: bool) -> Application:
             try:
                 page = browser.new_page()
                 page.set_default_timeout(PAGE_TIMEOUT_MS)
+                guard_requests(page, url)
                 page.goto(url, timeout=PAGE_TIMEOUT_MS)
                 result = fill_form(page, _builder(session, profile), files=files, submit=submit,
                                    before_submit=mark_submit)

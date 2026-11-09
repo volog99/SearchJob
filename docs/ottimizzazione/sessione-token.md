@@ -42,3 +42,27 @@ in ogni momento. Stima: 3,5 caratteri = 1 token.
 - Una procedura ripetuta per la seconda volta diventa uno script in `scripts/`.
 - Le sostituzioni nel codice usano il testo minimo che identifica il punto, non blocchi interi.
 - Fine milestone: `python3 -I scripts/token_audit.py` per la retrospettiva, con numeri e non stime a occhio.
+
+## Ricerca (2026-11-09): cosa cambia per noi
+Fonti: guide di terze parti, più il blog di Anthropic citato in modo indiretto. Le cifre sono indicative.
+- **I token in uscita costano circa 5 volte quelli in entrata**
+  ([zeli.app](https://zeli.app/en/story/49300800)). Quello che scrive l'AI pesa più di quello che legge,
+  quindi:
+  - niente riscritture di file interi: modifiche con l'ancora minima;
+  - nessun testo ripetuto (PR, risposte, retrospettive brevi; i dettagli restano nei documenti).
+- **La cache del prompt è automatica:** le letture dalla cache costano circa il 10%
+  ([dev.to](https://dev.to/ji_ai/10-habits-that-cut-my-claude-code-bill-in-half-1cf7),
+  [claude.com](https://claude.com/blog/maximizing-the-value-of-your-claude-code-sessions)). Di conseguenza:
+  - le sessioni lunghe senza pause non sono uno spreco
+    ([dev.to](https://dev.to/recca0120/does-a-long-claude-code-session-waste-tokens-a-cost-model-most-people-get-wrong-20f7));
+  - non si cambia modello né livello di ragionamento a metà task, perché rompe la cache
+    ([digitalmarketer.co.kr](https://www.digitalmarketer.co.kr/class/claude-code-in-practice/claude-code-cost-and-limits-management)).
+- **CLAUDE.md breve e a punti**, perché si carica a ogni turno
+  ([kdnuggets](https://www.kdnuggets.com/7-practical-ways-to-reduce-claude-code-token-usage)). Le sue
+  modifiche valgono solo dopo una compattazione: raggrupparle, non cambiarlo spesso.
+- **Subagenti:** il loro contesto è separato, quindi tengono fuori dalla sessione le esplorazioni ampie,
+  ma usano una cache da 5 minuti. Vanno usati per lavori grandi e isolati (revisione finale, ricerche),
+  non per una lettura sola.
+- **Letture mirate:** intervalli di righe invece dei file interi
+  ([claudelog](https://claudelog.com/faqs/how-to-optimize-claude-code-token-usage/)), cioè ciò che fa già
+  `scripts/outline.sh`.

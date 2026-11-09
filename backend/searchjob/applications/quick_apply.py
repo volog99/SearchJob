@@ -24,6 +24,7 @@ from searchjob.cv.render import generate_cv
 from searchjob.cv.tailor import tailor_sheet
 from searchjob.documents.models import Document
 from searchjob.jobs.models import Job, JobMatch, JobPosting
+from searchjob.notifications.service import notify
 from searchjob.profiles.contacts import effective_contacts
 from searchjob.settings.service import get_settings
 
@@ -48,6 +49,8 @@ def _event(session: Session, app: Application, kind: str, detail: str | None = N
 def _stop(session: Session, app: Application, reason: str) -> Application:
     app.status, app.reason, app.updated_at = "serve_intervento", reason, datetime.now(UTC)
     _event(session, app, "serve_intervento", reason)
+    notify(session, app.profile_id, "serve_intervento", "Una candidatura ha bisogno di te", reason,
+           link=f"/candidature?app={app.id}")
     session.add(app)
     session.commit()
     session.refresh(app)
@@ -76,11 +79,17 @@ def _claim(session: Session, app: Application) -> bool:
 
 RESTARTABLE = ("serve_intervento", "pronta")
 IN_PROGRESS = ("preparazione", "in_compilazione")
+MAYBE_SENT = "Potrebbe essere già stata inviata: controlla sul sito o nella posta prima di inviarla di nuovo"
+
+
+def _maybe_sent(session: Session, app: Application) -> bool:
+    return session.exec(select(ApplicationEvent).where(ApplicationEvent.application_id == app.id,
+                                                       ApplicationEvent.kind == "invio_in_corso")).first() is not None
 
 
 def quick_apply(session: Session, profile: Any, job_id: uuid.UUID, *, user_email: str = "utente",
                 accept_risk: bool = False, identity_document_ids: list[uuid.UUID] | None = None,
-                confirmed: bool = False) -> Application:
+                confirmed: bool = False, resend: bool = False) -> Application:
     existing = session.exec(select(Application).where(Application.profile_id == profile.id,
                                                       Application.job_id == job_id)).first()
     job = session.get(Job, job_id)
@@ -91,6 +100,12 @@ def quick_apply(session: Session, profile: Any, job_id: uuid.UUID, *, user_email
         stale = existing.status in IN_PROGRESS and datetime.now(UTC) - updated > STALE
         if existing.status not in RESTARTABLE and not stale:
             return existing  # già inviata o in corso: mai un secondo invio
+        if existing.sent_at is not None:
+            return existing  # inviata davvero (es. l'azienda poi chiede documenti): mai un secondo invio
+        if not resend and _maybe_sent(session, existing):  # l'invio era partito: serve la conferma esplicita
+            if existing.reason != MAYBE_SENT:
+                return _stop(session, existing, MAYBE_SENT)
+            return existing
         if not _claim(session, existing):
             return existing
         app = existing

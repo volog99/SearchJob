@@ -7,7 +7,7 @@ from searchjob.ai import runner
 from searchjob.ai.models import ProviderConnection
 from searchjob.applications import mailer as mailer_mod
 from searchjob.applications import quick_apply as qa
-from searchjob.applications.models import Application, MailAccount
+from searchjob.applications.models import Application, ApplicationEvent, MailAccount
 from searchjob.core import files
 from searchjob.core.audit import Audit
 from searchjob.core.vault import vault
@@ -128,3 +128,27 @@ def test_mail_settings_and_apply_api(env, client, normal_user_token_headers) -> 
     assert r.status_code == 200 and "app-pass" not in client.get(f"{api}/settings/mail", headers=h).text
     assert client.post(f"{api}/settings/mail/marco@mail.it/test", headers=h).status_code == 200
     assert env["mail"].sent[-1]["to"] == "marco@mail.it"
+
+
+def test_sent_application_never_resent_from_retry(env) -> None:  # type: ignore[no-untyped-def]
+    db = env["db"]
+    _account(db, env["profile"].owner_id)
+    app = qa.quick_apply(db, env["profile"], env["job"].id)
+    app.status, app.reason = "serve_intervento", "L'azienda chiede documenti o informazioni: rispondi tu"
+    db.add(app)
+    db.commit()
+    for resend in (False, True):
+        again = qa.quick_apply(db, env["profile"], env["job"].id, resend=resend)
+        assert again.status == "serve_intervento" and "documenti" in again.reason
+    assert len(env["mail"].sent) == 1
+
+
+def test_maybe_sent_needs_explicit_resend(env) -> None:  # type: ignore[no-untyped-def]
+    db = env["db"]
+    app = qa.quick_apply(db, env["profile"], env["job"].id)  # nessun account: si ferma
+    db.add(ApplicationEvent(application_id=app.id, kind="invio_in_corso"))
+    db.commit()
+    _account(db, env["profile"].owner_id)
+    again = qa.quick_apply(db, env["profile"], env["job"].id)
+    assert again.status == "serve_intervento" and "già stata inviata" in again.reason and env["mail"].sent == []
+    assert qa.quick_apply(db, env["profile"], env["job"].id, resend=True).status == "inviata"

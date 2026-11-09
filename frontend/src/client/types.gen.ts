@@ -71,6 +71,98 @@ export type AnswerIn = {
 };
 
 /**
+ * AppSettings
+ */
+export type AppSettings = {
+    /**
+     * Id
+     */
+    id?: number;
+    /**
+     * Score Threshold
+     */
+    score_threshold?: number;
+    /**
+     * Search Every Hours
+     */
+    search_every_hours?: number;
+    /**
+     * Discovery Every Days
+     */
+    discovery_every_days?: number;
+    /**
+     * Followup Days
+     */
+    followup_days?: number;
+    /**
+     * Daily Apply Cap
+     */
+    daily_apply_cap?: number | null;
+    /**
+     * Min Apply Score
+     */
+    min_apply_score?: number | null;
+    /**
+     * Portals
+     */
+    portals?: {
+        [key: string]: unknown;
+    };
+    /**
+     * Notify Above Threshold
+     */
+    notify_above_threshold?: boolean;
+    /**
+     * Weekly Summary Email
+     */
+    weekly_summary_email?: boolean;
+};
+
+/**
+ * AppSettingsIn
+ */
+export type AppSettingsIn = {
+    /**
+     * Score Threshold
+     */
+    score_threshold?: number | null;
+    /**
+     * Search Every Hours
+     */
+    search_every_hours?: number | null;
+    /**
+     * Discovery Every Days
+     */
+    discovery_every_days?: number | null;
+    /**
+     * Followup Days
+     */
+    followup_days?: number | null;
+    /**
+     * Daily Apply Cap
+     */
+    daily_apply_cap?: number | null;
+    /**
+     * Min Apply Score
+     */
+    min_apply_score?: number | null;
+    /**
+     * Portals
+     */
+    portals?: {
+        [key: string]: boolean;
+    } | null;
+    /**
+     * Notify Above Threshold
+     */
+    notify_above_threshold?: boolean | null;
+    /**
+     * Weekly Summary Email
+     */
+    weekly_summary_email?: boolean | null;
+};
+
+/**
  * ApplicationOut
  */
 export type ApplicationOut = {
@@ -114,6 +206,26 @@ export type ApplicationOut = {
      * Attachments
      */
     attachments: Array<string>;
+    /**
+     * Followup Draft
+     */
+    followup_draft?: string | null;
+    /**
+     * Followup Sent At
+     */
+    followup_sent_at?: string | null;
+    /**
+     * Interview At
+     */
+    interview_at?: string | null;
+    /**
+     * Interview Location
+     */
+    interview_location?: string | null;
+    /**
+     * Status Manual
+     */
+    status_manual?: boolean;
 };
 
 /**
@@ -212,6 +324,10 @@ export type ConfirmIn = {
      * Identity Document Ids
      */
     identity_document_ids?: Array<string>;
+    /**
+     * Resend
+     */
+    resend?: boolean;
 };
 
 /**
@@ -337,6 +453,32 @@ export type DocumentPublic = {
 };
 
 /**
+ * EventOut
+ */
+export type EventOut = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Kind
+     */
+    kind: string;
+    /**
+     * Detail
+     */
+    detail: string | null;
+    /**
+     * Screenshot
+     */
+    screenshot: boolean;
+    /**
+     * Created At
+     */
+    created_at: string;
+};
+
+/**
  * Finding
  */
 export type Finding = {
@@ -374,6 +516,16 @@ export type Finding = {
      * Created At
      */
     created_at?: string;
+};
+
+/**
+ * FollowupIn
+ */
+export type FollowupIn = {
+    /**
+     * Text
+     */
+    text?: string | null;
 };
 
 /**
@@ -444,6 +596,42 @@ export type HTTPValidationError = {
      * Detail
      */
     detail?: Array<ValidationError>;
+};
+
+/**
+ * InterviewIn
+ */
+export type InterviewIn = {
+    /**
+     * Interview At
+     */
+    interview_at: string;
+    /**
+     * Location
+     */
+    location?: string | null;
+};
+
+/**
+ * InterviewPrep
+ *
+ * Scheda di preparazione al colloquio (solo da annuncio e scheda personale).
+ */
+export type InterviewPrep = {
+    /**
+     * Application Id
+     */
+    application_id: string;
+    /**
+     * Data
+     */
+    data?: {
+        [key: string]: unknown;
+    };
+    /**
+     * Created At
+     */
+    created_at?: string;
 };
 
 /**
@@ -584,6 +772,12 @@ export type JobMatch = {
      * Discarded At
      */
     discarded_at?: string | null;
+    /**
+     * Discard Snapshot
+     */
+    discard_snapshot?: {
+        [key: string]: unknown;
+    };
 };
 
 /**
@@ -662,6 +856,10 @@ export type MailAccount = {
      * Alerts Folder
      */
     alerts_folder?: string;
+    /**
+     * Replies Folder
+     */
+    replies_folder?: string;
 };
 
 /**
@@ -776,6 +974,44 @@ export type NewPassword = {
      * New Password
      */
     new_password: string;
+};
+
+/**
+ * Notification
+ */
+export type Notification = {
+    /**
+     * Id
+     */
+    id?: string;
+    /**
+     * Profile Id
+     */
+    profile_id: string;
+    /**
+     * Kind
+     */
+    kind: string;
+    /**
+     * Title
+     */
+    title: string;
+    /**
+     * Body
+     */
+    body?: string | null;
+    /**
+     * Link
+     */
+    link?: string | null;
+    /**
+     * Read
+     */
+    read?: boolean;
+    /**
+     * Created At
+     */
+    created_at?: string;
 };
 
 /**
@@ -1289,16 +1525,6 @@ export type SourceStatusIn = {
 };
 
 /**
- * StatusIn
- */
-export type StatusIn = {
-    /**
-     * Status
-     */
-    status: 'aperta' | 'risolta' | 'ignorata';
-};
-
-/**
  * Suggestion
  */
 export type Suggestion = {
@@ -1586,6 +1812,26 @@ export type VerifyOut = {
      * Error
      */
     error: string | null;
+};
+
+/**
+ * StatusIn
+ */
+export type searchjob__api__routes__applications__StatusIn = {
+    /**
+     * Status
+     */
+    status: 'inviata' | 'risposta' | 'colloquio' | 'offerta' | 'rifiutata' | 'ritirata';
+};
+
+/**
+ * StatusIn
+ */
+export type searchjob__api__routes__findings__StatusIn = {
+    /**
+     * Status
+     */
+    status: 'aperta' | 'risolta' | 'ignorata';
 };
 
 export type loginLoginAccessTokenData = {
@@ -2485,6 +2731,47 @@ export type aiSetRoleResponses = {
 
 export type aiSetRoleResponse = aiSetRoleResponses[keyof aiSetRoleResponses];
 
+export type appSettingsReadAppSettingsData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/settings/app';
+};
+
+export type appSettingsReadAppSettingsResponses = {
+    /**
+     * Successful Response
+     */
+    200: AppSettings;
+};
+
+export type appSettingsReadAppSettingsResponse = appSettingsReadAppSettingsResponses[keyof appSettingsReadAppSettingsResponses];
+
+export type appSettingsPutAppSettingsData = {
+    body: AppSettingsIn;
+    path?: never;
+    query?: never;
+    url: '/api/v1/settings/app';
+};
+
+export type appSettingsPutAppSettingsErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type appSettingsPutAppSettingsError = appSettingsPutAppSettingsErrors[keyof appSettingsPutAppSettingsErrors];
+
+export type appSettingsPutAppSettingsResponses = {
+    /**
+     * Successful Response
+     */
+    200: AppSettings;
+};
+
+export type appSettingsPutAppSettingsResponse = appSettingsPutAppSettingsResponses[keyof appSettingsPutAppSettingsResponses];
+
 export type documentsListDocumentsData = {
     body?: never;
     path: {
@@ -2871,7 +3158,7 @@ export type findingsRerunResponses = {
 export type findingsRerunResponse = findingsRerunResponses[keyof findingsRerunResponses];
 
 export type findingsSetStatusData = {
-    body: StatusIn;
+    body: searchjob__api__routes__findings__StatusIn;
     path: {
         /**
          * Finding Id
@@ -3563,6 +3850,107 @@ export type sourcesDiscoverSourcesResponses = {
 
 export type sourcesDiscoverSourcesResponse = sourcesDiscoverSourcesResponses[keyof sourcesDiscoverSourcesResponses];
 
+export type notificationsListNotificationsData = {
+    body?: never;
+    path: {
+        /**
+         * Profile Id
+         */
+        profile_id: string;
+    };
+    query?: {
+        /**
+         * Unread
+         */
+        unread?: boolean;
+    };
+    url: '/api/v1/profiles/{profile_id}/notifications';
+};
+
+export type notificationsListNotificationsErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type notificationsListNotificationsError = notificationsListNotificationsErrors[keyof notificationsListNotificationsErrors];
+
+export type notificationsListNotificationsResponses = {
+    /**
+     * Response Notifications-List Notifications
+     *
+     * Successful Response
+     */
+    200: Array<Notification>;
+};
+
+export type notificationsListNotificationsResponse = notificationsListNotificationsResponses[keyof notificationsListNotificationsResponses];
+
+export type notificationsMarkReadData = {
+    body?: never;
+    path: {
+        /**
+         * Notification Id
+         */
+        notification_id: string;
+    };
+    query?: never;
+    url: '/api/v1/notifications/{notification_id}/read';
+};
+
+export type notificationsMarkReadErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type notificationsMarkReadError = notificationsMarkReadErrors[keyof notificationsMarkReadErrors];
+
+export type notificationsMarkReadResponses = {
+    /**
+     * Successful Response
+     */
+    200: Notification;
+};
+
+export type notificationsMarkReadResponse = notificationsMarkReadResponses[keyof notificationsMarkReadResponses];
+
+export type notificationsMarkAllReadData = {
+    body?: never;
+    path: {
+        /**
+         * Profile Id
+         */
+        profile_id: string;
+    };
+    query?: never;
+    url: '/api/v1/profiles/{profile_id}/notifications/read-all';
+};
+
+export type notificationsMarkAllReadErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type notificationsMarkAllReadError = notificationsMarkAllReadErrors[keyof notificationsMarkAllReadErrors];
+
+export type notificationsMarkAllReadResponses = {
+    /**
+     * Response Notifications-Mark All Read
+     *
+     * Successful Response
+     */
+    200: {
+        [key: string]: number;
+    };
+};
+
+export type notificationsMarkAllReadResponse = notificationsMarkAllReadResponses[keyof notificationsMarkAllReadResponses];
+
 export type applicationsApplyData = {
     body?: never;
     path: {
@@ -3731,6 +4119,246 @@ export type applicationsTestMailResponses = {
 };
 
 export type applicationsTestMailResponse = applicationsTestMailResponses[keyof applicationsTestMailResponses];
+
+export type applicationsSetStatusData = {
+    body: searchjob__api__routes__applications__StatusIn;
+    path: {
+        /**
+         * Application Id
+         */
+        application_id: string;
+    };
+    query?: never;
+    url: '/api/v1/applications/{application_id}/status';
+};
+
+export type applicationsSetStatusErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type applicationsSetStatusError = applicationsSetStatusErrors[keyof applicationsSetStatusErrors];
+
+export type applicationsSetStatusResponses = {
+    /**
+     * Successful Response
+     */
+    200: ApplicationOut;
+};
+
+export type applicationsSetStatusResponse = applicationsSetStatusResponses[keyof applicationsSetStatusResponses];
+
+export type applicationsSendFollowupRouteData = {
+    body: FollowupIn;
+    path: {
+        /**
+         * Application Id
+         */
+        application_id: string;
+    };
+    query?: never;
+    url: '/api/v1/applications/{application_id}/followup/send';
+};
+
+export type applicationsSendFollowupRouteErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type applicationsSendFollowupRouteError = applicationsSendFollowupRouteErrors[keyof applicationsSendFollowupRouteErrors];
+
+export type applicationsSendFollowupRouteResponses = {
+    /**
+     * Successful Response
+     */
+    200: ApplicationOut;
+};
+
+export type applicationsSendFollowupRouteResponse = applicationsSendFollowupRouteResponses[keyof applicationsSendFollowupRouteResponses];
+
+export type applicationsSetInterviewData = {
+    body: InterviewIn;
+    path: {
+        /**
+         * Application Id
+         */
+        application_id: string;
+    };
+    query?: never;
+    url: '/api/v1/applications/{application_id}/interview';
+};
+
+export type applicationsSetInterviewErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type applicationsSetInterviewError = applicationsSetInterviewErrors[keyof applicationsSetInterviewErrors];
+
+export type applicationsSetInterviewResponses = {
+    /**
+     * Successful Response
+     */
+    200: ApplicationOut;
+};
+
+export type applicationsSetInterviewResponse = applicationsSetInterviewResponses[keyof applicationsSetInterviewResponses];
+
+export type applicationsInterviewCalendarData = {
+    body?: never;
+    path: {
+        /**
+         * Application Id
+         */
+        application_id: string;
+    };
+    query?: never;
+    url: '/api/v1/applications/{application_id}/interview.ics';
+};
+
+export type applicationsInterviewCalendarErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type applicationsInterviewCalendarError = applicationsInterviewCalendarErrors[keyof applicationsInterviewCalendarErrors];
+
+export type applicationsInterviewCalendarResponses = {
+    /**
+     * Successful Response
+     */
+    200: unknown;
+};
+
+export type applicationsReadInterviewPrepData = {
+    body?: never;
+    path: {
+        /**
+         * Application Id
+         */
+        application_id: string;
+    };
+    query?: never;
+    url: '/api/v1/applications/{application_id}/interview/prep';
+};
+
+export type applicationsReadInterviewPrepErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type applicationsReadInterviewPrepError = applicationsReadInterviewPrepErrors[keyof applicationsReadInterviewPrepErrors];
+
+export type applicationsReadInterviewPrepResponses = {
+    /**
+     * Response Applications-Read Interview Prep
+     *
+     * Successful Response
+     */
+    200: InterviewPrep | null;
+};
+
+export type applicationsReadInterviewPrepResponse = applicationsReadInterviewPrepResponses[keyof applicationsReadInterviewPrepResponses];
+
+export type applicationsRequestInterviewPrepData = {
+    body?: never;
+    path: {
+        /**
+         * Application Id
+         */
+        application_id: string;
+    };
+    query?: never;
+    url: '/api/v1/applications/{application_id}/interview/prep';
+};
+
+export type applicationsRequestInterviewPrepErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type applicationsRequestInterviewPrepError = applicationsRequestInterviewPrepErrors[keyof applicationsRequestInterviewPrepErrors];
+
+export type applicationsRequestInterviewPrepResponses = {
+    /**
+     * Successful Response
+     */
+    200: Task;
+};
+
+export type applicationsRequestInterviewPrepResponse = applicationsRequestInterviewPrepResponses[keyof applicationsRequestInterviewPrepResponses];
+
+export type applicationsListEventsData = {
+    body?: never;
+    path: {
+        /**
+         * Application Id
+         */
+        application_id: string;
+    };
+    query?: never;
+    url: '/api/v1/applications/{application_id}/events';
+};
+
+export type applicationsListEventsErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type applicationsListEventsError = applicationsListEventsErrors[keyof applicationsListEventsErrors];
+
+export type applicationsListEventsResponses = {
+    /**
+     * Response Applications-List Events
+     *
+     * Successful Response
+     */
+    200: Array<EventOut>;
+};
+
+export type applicationsListEventsResponse = applicationsListEventsResponses[keyof applicationsListEventsResponses];
+
+export type applicationsEventScreenshotData = {
+    body?: never;
+    path: {
+        /**
+         * Event Id
+         */
+        event_id: string;
+    };
+    query?: never;
+    url: '/api/v1/application-events/{event_id}/screenshot';
+};
+
+export type applicationsEventScreenshotErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type applicationsEventScreenshotError = applicationsEventScreenshotErrors[keyof applicationsEventScreenshotErrors];
+
+export type applicationsEventScreenshotResponses = {
+    /**
+     * Successful Response
+     */
+    200: unknown;
+};
 
 export type backupCreateBackupData = {
     body: BackupIn;

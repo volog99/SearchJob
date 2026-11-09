@@ -163,3 +163,49 @@ def test_temp_files_deleted_after_form(env: dict[str, Any], tmp_path: Path, monk
     quick_apply(db, profile, _job(env, "greenhouse.html").id)
     _run_tasks(db)
     assert not folder.exists()  # CV e lettera in chiaro non restano sul disco
+
+
+def test_events_and_screenshot_api(client, superuser_token_headers, normal_user_token_headers, db: Session,  # type: ignore[no-untyped-def]
+                                   tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(files, "FILES_DIR", tmp_path / "files")
+    vault.reset()
+    vault.setup("password-test")
+    h = superuser_token_headers
+    pid = client.post(f"{settings.API_V1_STR}/profiles/", json={"name": "Registro"}, headers=h).json()["id"]
+    job = Job(profile_id=uuid.UUID(pid), data={"title": "X"})
+    db.add(job)
+    db.commit()
+    app = Application(profile_id=uuid.UUID(pid), job_id=job.id, status="pronta", followup_draft="Bozza")
+    db.add(app)
+    db.commit()
+    path = files.save_file(f"screenshots/{app.id}/00.png", b"\x89PNG finto", encrypted=True)
+    event = ApplicationEvent(application_id=app.id, kind="screenshot", screenshot=path)
+    db.add_all([event, ApplicationEvent(application_id=app.id, kind="pronta", detail="Modulo compilato")])
+    db.commit()
+    api = settings.API_V1_STR
+    events = client.get(f"{api}/applications/{app.id}/events", headers=h).json()
+    assert {e["kind"] for e in events} == {"screenshot", "pronta"} and "screenshot" in events[0]
+    shot = client.get(f"{api}/application-events/{event.id}/screenshot", headers=h)
+    assert shot.status_code == 200 and shot.content == b"\x89PNG finto" and shot.headers["content-type"] == "image/png"
+    assert client.get(f"{api}/application-events/{event.id}/screenshot", headers=normal_user_token_headers).status_code == 404
+    listed = client.get(f"{api}/profiles/{pid}/applications", headers=h).json()[0]
+    assert listed["followup_draft"] == "Bozza" and "interview_at" in listed and "status_manual" in listed
+
+
+def test_prepare_files_leaves_nothing_when_letter_fails(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    from types import SimpleNamespace
+
+    from searchjob.cv.fidelity import FidelityError
+
+    def letter_fails(*a: Any, **k: Any) -> Any:
+        raise FidelityError([])
+    monkeypatch.setattr(tempfile, "tempdir", str(tmp_path))
+    monkeypatch.setattr(form_run, "tailor_sheet", lambda *a, **k: {})
+    monkeypatch.setattr(form_run, "generate_cv", lambda *a, **k: SimpleNamespace(pdf_document_id="d"))
+    monkeypatch.setattr(form_run, "read_file", lambda path: b"%PDF-1.4 finto")
+    monkeypatch.setattr(form_run, "write_letter", letter_fails)
+    session = SimpleNamespace(get=lambda model, key: SimpleNamespace(archive_name="CV.pdf", storage_path="x"))
+    job = SimpleNamespace(data={"title": "Magazziniere"}, raw_text="", id=uuid.uuid4())
+    with pytest.raises(FidelityError):
+        form_run.prepare_files(session, SimpleNamespace(), job)  # type: ignore[arg-type]
+    assert list(tmp_path.iterdir()) == []  # nessun CV in chiaro rimasto sul disco

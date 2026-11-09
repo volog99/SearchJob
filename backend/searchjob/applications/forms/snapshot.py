@@ -8,12 +8,14 @@ from typing import Any
 from searchjob.applications.forms.fields import FormField
 
 _LINE = re.compile(r'^(?P<indent>\s*)- (?P<role>[a-z]+)(?: "(?P<name>(?:[^"\\]|\\.)*)")?(?P<attrs>(?: \[[^\]]+\])*):?\s*$')
-_INFO_JS = """el => ({tag: el.tagName.toLowerCase(), type: (el.type || '').toLowerCase(),
+_INFO_JS = """el => ({tag: el.tagName.toLowerCase(), type: (el.type || '').toLowerCase(), form: !!el.form,
   required: !!(el.required || el.getAttribute('aria-required') === 'true'
                || [...el.querySelectorAll('input')].some(i => i.required)),
   hidden: !(el.offsetWidth || el.offsetHeight || el.getClientRects().length)})"""
 NEXT = re.compile(r"^(avanti|continua|prosegui|next|continue|successivo)\b", re.I)
 SUBMIT = re.compile(r"(invia|candidati|candidatura|submit|apply|conferma|send)", re.I)
+NOT_SUBMIT = re.compile(r"linkedin|indeed|google|facebook|annulla|cancel|elimina|ritira|withdraw|newsletter|"
+                        r"accedi|login|registrati|salva|bozza|conferma (la )?(tua )?e.?mail", re.I)
 
 
 @dataclass
@@ -21,6 +23,14 @@ class Snapshot:
     fields: list[FormField] = field(default_factory=list)
     option_refs: dict[str, dict[str, str]] = field(default_factory=dict)  # ref del gruppo → opzione → ref
     buttons: dict[str, str] = field(default_factory=dict)  # testo del pulsante → ref
+    form_submits: set[str] = field(default_factory=set)  # pulsanti type=submit dentro un <form>
+
+    def submit_ref(self) -> str | None:
+        """Il pulsante d'invio, solo se è uno e certo: mai «Apply with LinkedIn», «Annulla candidatura» e simili."""
+        names = [n for n in self.buttons if SUBMIT.search(n) and not NOT_SUBMIT.search(n)]
+        if len(names) > 1:
+            names = [n for n in names if n in self.form_submits]
+        return self.buttons[names[0]] if len(names) == 1 else None
 
 
 def _parse(text: str) -> list[dict[str, Any]]:
@@ -65,6 +75,8 @@ def read_fields(page: Any) -> Snapshot:
                 snap.fields.append(FormField(ref=ref, role=role, label=name, required=info["required"], kind="file"))
             else:
                 snap.buttons[name] = ref
+                if info["type"] == "submit" and info["form"]:
+                    snap.form_submits.add(name)
             continue
         if role == "combobox":
             options = [c["name"] for c in children if c["role"] == "option"]

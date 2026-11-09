@@ -64,3 +64,37 @@ cartella temporanea; ora vengono cancellati in un `finally`, con un test (errore
 - `ARG001` ignorato nei test.
 - Marker `browser` fuori da `quick.sh`.
 - Test API isolato: `quick.sh` passa da 75 a circa 45 secondi.
+
+## Milestone D — Colloquio, notifiche, interfaccia (Task 11–13)
+
+| Task | Indicatori | Tentativi ripetuti / sprechi |
+|---|---|---|
+| 11 Preparazione al colloquio | circa 5 chiamate | Linee guida di career-ops lette solo nei titoli (`grep "^#"`) invece delle 181 righe |
+| 12 Notifiche e riepilogo | circa 6 chiamate | 2 aspettative dei test sbagliate per lo stato condiviso del DB dei test (regola n. 6 di nuovo) |
+| 13 Interfaccia | circa 10 chiamate | Client rigenerato una sola volta; E2E: 1 sola correzione (testo presente sia nel toast sia nella scheda); nasce `scripts/e2e.sh` |
+
+## Riepilogo della fase
+- **Finestra di contesto attuale:** circa 418k token in 458 chiamate (`token_audit.py`). Letture di codice:
+  61k token in 105 letture, circa 585 token l'una. Test: 23k in 210 esecuzioni, circa 111 token l'una.
+- **Subagenti:** uno solo, il revisore finale (in corso al momento di questa nota).
+- **`check.sh`:** 6 esecuzioni (una per milestone e le verifiche), tutte verdi al primo colpo dopo la
+  Milestone A.
+- **Errori nuovi registrati:** n. 24–27. Ricorrente: n. 6 (stato condiviso nei test), comparso 3 volte.
+  Rimedio: nei test che eseguono task o iterano su tutti i profili si filtra sempre per il profilo del test
+  o si svuota la coda.
+
+### Ottimizzazioni per la Fase 4
+1. Leggere `third_party` sempre per titoli e simboli (`grep "^#"`, `scripts/outline.sh`) prima del testo.
+2. Script nuovi e da usare sempre: `e2e.sh` (spec scelte), `commit.sh`, `sdd.sh`, `mig.sh`, `mutate.sh`,
+   `outline.sh`, `token_audit.py`.
+3. Nei test che usano `run_pending()` o funzioni su «tutti i profili», isolare per profilo o svuotare la
+   coda. Va aggiunto a `errori.md` come estensione della regola n. 6.
+
+## Revisione finale (indipendente) e correzioni
+- Revisore: ~165k token, 43 chiamate, ~7 minuti. Esito: 1 critico, 8 importanti, 13 minori.
+- Correzioni in un solo passaggio, ciascuna con test rosso→verde (C1, I1–I8); 3 mutazioni di controllo rilevate.
+- Il problema critico (doppio invio da «Riprova») nasceva da una guardia messa nel percorso automatico invece che
+  nel punto d'ingresso: regola n. 33 in `errori.md`.
+- Sprechi: un commit con un test rosso (n. 30) e due test scritti male (n. 31, n. 32), ognuno costato un giro in più.
+- Nuovo script: `scripts/client.sh` rigenera `openapi.json` e il client TypeScript in un solo comando (idempotente).
+- 13 minori rinviati: elenco nel riepilogo della PR della milestone D.

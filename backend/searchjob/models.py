@@ -85,7 +85,12 @@ class NewPassword(SQLModel):
     token: str
     new_password: str = Field(min_length=8, max_length=128)
 from searchjob.ai.models import AiCall, AiSettings, ProviderConnection, RoleSetting  # noqa: E402,F401
-from searchjob.applications.models import Application, ApplicationEvent, MailAccount  # noqa: E402,F401
+from searchjob.applications.models import (  # noqa: E402,F401
+    Application,
+    ApplicationEvent,
+    InterviewPrep,
+    MailAccount,
+)
 from searchjob.checks.models import Finding  # noqa: E402,F401
 from searchjob.core.audit import Audit  # noqa: E402,F401
 from searchjob.core.tasks import Task  # noqa: E402,F401
@@ -94,6 +99,7 @@ from searchjob.cv.models import GeneratedCV  # noqa: E402,F401
 from searchjob.documents.models import Document  # noqa: E402,F401
 from searchjob.jobs.models import Job, JobMatch  # noqa: E402,F401
 from searchjob.mail.models import MailSeen  # noqa: E402,F401
+from searchjob.notifications.models import Notification  # noqa: E402,F401
 from searchjob.profiles.answers import Answer  # noqa: E402,F401
 from searchjob.profiles.models import Profile  # noqa: E402,F401
 from searchjob.profiles.proposals import Proposal  # noqa: E402,F401

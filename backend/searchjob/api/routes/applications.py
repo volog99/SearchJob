@@ -9,11 +9,19 @@ from sqlmodel import select
 
 from searchjob.api.deps import CurrentUser, SessionDep
 from searchjob.applications import followup
+from searchjob.applications import interview as _interview  # noqa: F401  (registra interview.prep)
 from searchjob.applications import mailer as mailer_mod
 from searchjob.applications.forms import run as _form_run  # noqa: F401  (registra application.form)
 from searchjob.applications.ics import interview_ics
-from searchjob.applications.models import Application, ApplicationEvent, MailAccount
+from searchjob.applications.models import (
+    Application,
+    ApplicationEvent,
+    InterviewPrep,
+    MailAccount,
+)
 from searchjob.applications.quick_apply import quick_apply
+from searchjob.core import tasks
+from searchjob.core.files import read_file
 from searchjob.core.vault import VaultLocked, vault
 from searchjob.jobs.models import Job
 from searchjob.mail import replies as _replies  # noqa: F401  (lettura periodica delle risposte)
@@ -34,6 +42,11 @@ class ApplicationOut(BaseModel):
     reason: str | None
     sent_at: datetime | None
     attachments: list[str]
+    followup_draft: str | None = None
+    followup_sent_at: datetime | None = None
+    interview_at: datetime | None = None
+    interview_location: str | None = None
+    status_manual: bool = False
 
 
 def _out(session: SessionDep, app: Application) -> ApplicationOut:
@@ -42,7 +55,9 @@ def _out(session: SessionDep, app: Application) -> ApplicationOut:
     return ApplicationOut(id=app.id, job_id=app.job_id, title=data.get("title"), company=data.get("company"),
                           recipient=data.get("apply_email"),
                           channel=app.channel, status=app.status, reason=app.reason, sent_at=app.sent_at,
-                          attachments=app.attachments)
+                          attachments=app.attachments, followup_draft=app.followup_draft,
+                          followup_sent_at=app.followup_sent_at, interview_at=app.interview_at,
+                          interview_location=app.interview_location, status_manual=app.status_manual)
 
 
 @router.post("/profiles/{profile_id}/jobs/{job_id}/apply", response_model=ApplicationOut)
@@ -57,6 +72,7 @@ def apply(profile_id: uuid.UUID, job_id: uuid.UUID, session: SessionDep, user: C
 class ConfirmIn(BaseModel):
     accept_risk: bool = False
     identity_document_ids: list[uuid.UUID] = []
+    resend: bool = False  # «non è arrivata»: l'utente ha controllato e chiede un nuovo invio
 
 
 @router.post("/applications/{application_id}/confirm", response_model=ApplicationOut)
@@ -67,7 +83,7 @@ def confirm(application_id: uuid.UUID, body: ConfirmIn, session: SessionDep, use
     profile = get_owned_profile(session, user, app.profile_id)
     return _out(session, quick_apply(session, profile, app.job_id, user_email=user.email,
                                      accept_risk=body.accept_risk, identity_document_ids=body.identity_document_ids,
-                                     confirmed=True))
+                                     confirmed=True, resend=body.resend))
 
 
 @router.get("/profiles/{profile_id}/applications", response_model=list[ApplicationOut])
@@ -201,3 +217,45 @@ def _owned_app(session: SessionDep, user: CurrentUser, application_id: uuid.UUID
         raise HTTPException(404, "Candidatura non trovata")
     get_owned_profile(session, user, app.profile_id)
     return app
+
+
+@router.post("/applications/{application_id}/interview/prep", response_model=tasks.Task)
+def request_interview_prep(application_id: uuid.UUID, session: SessionDep, user: CurrentUser) -> tasks.Task:
+    app = _owned_app(session, user, application_id)
+    return tasks.submit("interview.prep", {"application_id": str(app.id)})
+
+
+@router.get("/applications/{application_id}/interview/prep", response_model=InterviewPrep | None)
+def read_interview_prep(application_id: uuid.UUID, session: SessionDep, user: CurrentUser) -> InterviewPrep | None:
+    app = _owned_app(session, user, application_id)
+    return session.get(InterviewPrep, app.id)
+
+
+class EventOut(BaseModel):
+    id: uuid.UUID
+    kind: str
+    detail: str | None
+    screenshot: bool
+    created_at: datetime
+
+
+@router.get("/applications/{application_id}/events", response_model=list[EventOut])
+def list_events(application_id: uuid.UUID, session: SessionDep, user: CurrentUser) -> list[EventOut]:
+    app = _owned_app(session, user, application_id)
+    events = session.exec(select(ApplicationEvent).where(ApplicationEvent.application_id == app.id)
+                          .order_by(ApplicationEvent.created_at)).all()  # type: ignore[arg-type]
+    return [EventOut(id=e.id, kind=e.kind, detail=e.detail, screenshot=bool(e.screenshot), created_at=e.created_at)
+            for e in events]
+
+
+@router.get("/application-events/{event_id}/screenshot")
+def event_screenshot(event_id: uuid.UUID, session: SessionDep, user: CurrentUser) -> Response:
+    event = session.get(ApplicationEvent, event_id)
+    if event is None or not event.screenshot:
+        raise HTTPException(404, "Screenshot non trovato")
+    _owned_app(session, user, event.application_id)
+    try:
+        data = read_file(event.screenshot)
+    except VaultLocked:
+        raise HTTPException(409, "Sblocca la cassaforte per vedere lo screenshot") from None
+    return Response(data, media_type="image/png")

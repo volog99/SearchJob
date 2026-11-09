@@ -51,6 +51,32 @@ riquadro **Fonti**: spunta quelle da usare.
   Non cambia mai niente da solo.
 - Una fonte con un problema (chiave mancante, sito irraggiungibile) mostra l'errore e non blocca le altre.
 
+## Candidature avanzate (pagina Candidature)
+- **Moduli dei siti aziendali e dei siti di selezione:** «Candidatura veloce» compila il modulo da solo,
+  con CV e lettera allegati e uno screenshot di ogni passaggio, che trovi nei Dettagli.
+  - Si ferma e chiede a te («Serve intervento») davanti a CAPTCHA, login, documenti d'identità, domande
+    sensibili (categorie protette, stato civile, figli, data di nascita, codice fiscale) o domande nuove.
+    Le domande nuove finiscono nella banca risposte: rispondi una volta e verranno riusate.
+  - In modalità «Con approvazione» il modulo viene compilato ma non inviato: premi **Conferma invio**.
+  - LinkedIn, Indeed e InfoJobs non vengono mai automatizzati: SearchJob prepara tutto, l'invio lo fai tu
+    dal portale.
+- **Risposte delle aziende:** SearchJob legge la casella in sola lettura, una volta l'ora (la cartella è in
+  ⚙ Impostazioni → Email candidature, predefinita INBOX). Riconosce colloqui, rifiuti e richieste di
+  documenti e aggiorna lo stato.
+  - Nel dubbio non cambia nulla e ti avvisa.
+  - Lo stato si corregge a mano dai Dettagli; da quel momento non viene più cambiato in automatico.
+- **Solleciti:** dopo 10 giorni senza risposta (modificabile) trovi una bozza nei Dettagli. La puoi
+  modificare e la invii con un clic, una sola volta. Non parte mai da sola.
+- **Colloquio:**
+  - indica data e luogo nei Dettagli;
+  - **Scarica evento calendario** crea il file `.ics` per il calendario del telefono;
+  - **Prepara** crea la scheda con le domande probabili, i punti forti e le lacune, solo dai tuoi dati.
+- **Notifiche (🔔 in alto) e riepilogo settimanale:**
+  - annunci sopra soglia, risposte, solleciti pronti e candidature che hanno bisogno di te;
+  - il lunedì arriva il riepilogo, anche via email se lo attivi.
+- ⚙ Impostazioni → **Ricerca e candidature**: soglia, frequenze, giorni prima del sollecito, limiti
+  (disattivati di default), portali (con l'avviso sui termini d'uso) e riepilogo via email.
+
 ## Sinonimi dei mestieri (ESCO, facoltativo)
 Con la classificazione europea ESCO in italiano la ricerca riconosce i sinonimi dei mestieri (es.
 "carrellista" ↔ "mulettista") e raggruppa le competenze per suggerire i corsi. Senza ESCO tutto funziona

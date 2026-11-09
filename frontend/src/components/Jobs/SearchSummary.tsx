@@ -16,6 +16,8 @@ export default function SearchSummary({ profileId }: { profileId: string }) {
       JobsService.lastSearch({ path: { profile_id: profileId } }).then(
         (r) => r.data,
       ),
+    refetchInterval: (q) =>
+      q.state.data?.status === "in_corso" ? 2000 : false,
   })
   const start = useMutation({
     mutationFn: async () => {
