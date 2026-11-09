@@ -75,8 +75,22 @@ def test_project_ships_env_example() -> None:
         assert key in text
 
 
+def _built(root: Path) -> None:
+    out = root / "backend" / "searchjob" / "frontend"
+    out.mkdir(parents=True, exist_ok=True)
+    (out / "index.html").write_text("<html></html>", encoding="utf-8")
+
+
+def test_frontend_rebuilt_when_output_missing(root: Path) -> None:
+    _built(root)
+    setup_env.mark_frontend_built(root)
+    (root / "backend" / "searchjob" / "frontend" / "index.html").unlink()  # cancellata (vecchio avvia.ps1)
+    assert setup_env.frontend_stale(root) is True
+
+
 def test_frontend_rebuilt_only_when_changed(root: Path) -> None:
     assert setup_env.frontend_stale(root) is True
+    _built(root)
     setup_env.mark_frontend_built(root)
     assert setup_env.frontend_stale(root) is False
     (root / "frontend" / "src" / "main.tsx").write_text("console.log(2)", encoding="utf-8")

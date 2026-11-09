@@ -71,6 +71,8 @@ def _frontend_hash(root: Path) -> str:
 
 def frontend_stale(root: Path = ROOT) -> bool:
     mark = root / "data" / ".interfaccia"
+    if not (root / "backend" / "searchjob" / "frontend" / "index.html").exists():
+        return True  # interfaccia compilata sparita (es. cancellata dal vecchio avvia.ps1)
     return not mark.exists() or mark.read_text(encoding="utf-8").strip() != _frontend_hash(root)
 
 
