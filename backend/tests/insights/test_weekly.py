@@ -56,6 +56,8 @@ def test_no_provider_no_comment(db: Session, profile: Profile) -> None:
 def test_comment_off_in_settings(db: Session, profile: Profile, monkeypatch: pytest.MonkeyPatch) -> None:
     from searchjob.settings.service import update_settings
 
+    db.add(ProviderConnection(kind="api", provider="anthropic", label="cloud"))  # il provider c'è
+    db.commit()
     monkeypatch.setattr(runner, "provider_factory", lambda conn: pytest.fail("nessuna chiamata"))
     update_settings(db, {"ai_weekly_comment": False})
     try:
