@@ -16,7 +16,13 @@ import httpx
 
 from searchjob.jobs.manual import fetch_page
 from searchjob.jobs.models import Source
-from searchjob.jobs.sources.base import RawJob, SearchQuery, html_text
+from searchjob.jobs.sources.base import (
+    RawJob,
+    SearchQuery,
+    expand_roles,
+    html_text,
+    matches_roles,
+)
 
 MAX_LISTING_URLS = 200
 JOB_URL = re.compile(r"lavor|job|career|posizion|offert", re.I)
@@ -100,17 +106,28 @@ def _location(value: Any) -> str | None:
     return None
 
 
+def _amount(value: Any) -> float | None:
+    """Numero o testo, anche all'italiana: «1.400», «1.200,50», «1400.5»."""
+    if isinstance(value, (int, float)):
+        return float(value)
+    text = str(value or "").strip().replace("€", "").replace(" ", "")
+    if re.fullmatch(r"\d{1,3}(\.\d{3})+(,\d+)?|\d+,\d+", text):
+        text = text.replace(".", "").replace(",", ".")
+    try:
+        return float(text) if text else None
+    except ValueError:
+        return None
+
+
 def _salary(value: Any) -> tuple[float | None, float | None, str | None]:
     if not isinstance(value, dict):
         return None, None, None
     inner = value.get("value", value)
     if not isinstance(inner, dict):
         inner = {"value": inner}
-    try:
-        low = inner.get("minValue", inner.get("value"))
-        high = inner.get("maxValue", inner.get("value"))
-        low, high = (float(low) if low is not None else None), (float(high) if high is not None else None)
-    except (TypeError, ValueError):
+    low = _amount(inner.get("minValue", inner.get("value")))
+    high = _amount(inner.get("maxValue", inner.get("value")))
+    if low is None and high is None:
         return None, None, None
     return low, high, _UNITS.get(str(inner.get("unitText") or value.get("unitText") or "").upper())
 
@@ -151,13 +168,17 @@ def extract_jobpostings(html: str, url: str) -> list[RawJob]:
 
 
 def _sitemap_locs(url: str, client: httpx.Client, depth: int = 0) -> list[str]:
+    from searchjob.jobs import (
+        webpolicy,  # import ritardato (webpolicy → dedup → sources)
+    )
+
     limiter.wait(url)
     try:
-        r = client.get(url)
+        r = webpolicy.safe_get(client, url)
         if r.status_code != 200:
             return []
         root = ET.fromstring(r.content)
-    except (httpx.HTTPError, ET.ParseError):
+    except (httpx.HTTPError, ET.ParseError, PermissionError):
         return []
     locs = [el.text.strip() for el in root.iter() if el.tag.endswith("loc") and el.text]
     if root.tag.endswith("sitemapindex") and depth < 2:
@@ -182,6 +203,8 @@ class JsonLdAdapter:
         if not url:
             raise ValueError("Indica l'indirizzo della pagina degli annunci")
         robots: dict[str, urllib.robotparser.RobotFileParser] = {}
+        if source.config.get("non_strutturata"):  # niente JSON-LD: lettura con l'Estrattore AI
+            return self._with_ai(source, query, fetch_page(url, client, robots), url)
         jobs: list[RawJob] = []
         pages = list(dict.fromkeys([url, *listing_urls(url, client)]))  # la pagina configurata sempre per prima
         for page in pages:
@@ -193,7 +216,17 @@ class JsonLdAdapter:
                     raise
             except httpx.HTTPError:
                 continue  # una pagina rotta non ferma le altre
-        if not jobs and source.config.get("non_strutturata"):
-            raise ValueError("Pagina non leggibile in automatico (nessun annuncio strutturato): "
-                             "controllala tu dal link; la lettura con l'AI arriverà più avanti")
-        return jobs
+        roles = expand_roles(query.roles)
+        return [j for j in jobs if matches_roles(j.title, roles)]
+
+    @staticmethod
+    def _with_ai(source: Source, query: SearchQuery, html: str, url: str) -> list[RawJob]:
+        from sqlmodel import Session
+
+        from searchjob.core.db import engine
+        from searchjob.jobs.sources.extract_ai import extract_postings
+
+        with Session(engine) as session:
+            jobs = extract_postings(session, source.profile_id, html, url)
+        roles = expand_roles(query.roles)
+        return [j for j in jobs if matches_roles(j.title, roles)]

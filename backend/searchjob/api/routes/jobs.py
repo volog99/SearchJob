@@ -68,6 +68,8 @@ def set_job_status(job_id: uuid.UUID, body: JobStatusIn, session: SessionDep, us
     get_owned_profile(session, user, match.profile_id)
     if body.status == "scartato":
         return learning.record_discard(session, match, body.reason or "altro", body.note)
+    if match.status == "scartato":
+        learning.revert_discard(session, match)
     match.status, match.discard_reason, match.discard_note, match.discarded_at = body.status, None, None, None
     session.add(match)
     session.commit()

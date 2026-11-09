@@ -1,0 +1,20 @@
+name: estrattore
+description: Estrae gli annunci da una pagina web senza dati strutturati (agenzie, CPI, pagine "lavora con noi")
+requirements: {category: ragionamento, level: economico}
+output_schema:
+  type: object
+  required: [postings]
+  properties:
+    postings:
+      type: array
+      maxItems: 20
+      items:
+        type: object
+        required: [title]
+        properties:
+          title: {type: string}
+          company: {type: [string, "null"]}
+          location: {type: [string, "null"]}
+          description: {type: [string, "null"], maxLength: 1500}
+          url: {type: [string, "null"]}
+          apply_email: {type: [string, "null"]}

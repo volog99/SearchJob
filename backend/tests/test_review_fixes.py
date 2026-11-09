@@ -52,7 +52,7 @@ def test_profile_name_used_as_known_and_filename_not_sent(db: Session, tmp_path,
     ingest_upload(db, profile, "CV_Lucia_Verdi.pdf", make_pdf(["Esperienze di Lucia Verdi in magazzino"]))
     tasks.run_pending(ignore_schedule=True)
     tasks.run_pending(ignore_schedule=True)
-    sent = json.dumps(fake.calls)
+    sent = json.dumps(fake.calls, ensure_ascii=False)
     assert fake.calls and "Lucia" not in sent and "Verdi" not in sent
 
 

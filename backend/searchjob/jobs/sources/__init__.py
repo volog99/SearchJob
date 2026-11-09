@@ -5,6 +5,7 @@ import uuid
 from datetime import UTC, datetime
 
 import httpx
+from sqlalchemy.exc import IntegrityError
 from sqlmodel import Session, select
 
 from searchjob.jobs.geo import find_comune
@@ -49,15 +50,22 @@ DEFAULT_SOURCES = (("email_alert", "Avvisi email dei portali", "disattiva"),
 
 
 def ensure_default_sources(session: Session, profile_id: uuid.UUID) -> list[Source]:
-    """Crea le fonti predefinite alla prima lettura; restituisce tutte le fonti del profilo."""
-    existing = list(session.exec(select(Source).where(Source.profile_id == profile_id)).all())
-    kinds = {s.kind for s in existing}
-    added = [Source(profile_id=profile_id, kind=k, name=n, status=st)
-             for k, n, st in DEFAULT_SOURCES if k not in kinds]
-    if added:
-        session.add_all(added)
-        session.commit()
+    """Crea le fonti predefinite alla prima lettura; restituisce tutte le fonti del profilo.
+    Con due richieste contemporanee l'indice unico blocca i doppioni e si riprova con quelle mancanti."""
+    for _ in range(2):
         existing = list(session.exec(select(Source).where(Source.profile_id == profile_id)).all())
+        kinds = {s.kind for s in existing}
+        added = [Source(profile_id=profile_id, kind=k, name=n, status=st)
+                 for k, n, st in DEFAULT_SOURCES if k not in kinds]
+        if not added:
+            break
+        session.add_all(added)
+        try:
+            session.commit()
+            break
+        except IntegrityError:  # un'altra richiesta ne ha appena create alcune
+            session.rollback()
+    existing = list(session.exec(select(Source).where(Source.profile_id == profile_id)).all())
     return sorted(existing, key=lambda s: s.created_at)
 
 
@@ -75,6 +83,38 @@ def fetch_source(session: Session, source: Source, query: SearchQuery, client: h
     session.add(source)
     session.commit()
     return jobs
+
+
+_TENANT = {
+    "greenhouse": r"[A-Za-z0-9_-]+", "lever": r"(eu:)?[A-Za-z0-9_-]+", "smartrecruiters": r"[A-Za-z0-9_-]+",
+    "inrecruiting": r"[a-z0-9-]+", "workday": r"[a-z0-9-]+\.wd\d+/[A-Za-z0-9_-]+",
+    "personio": r"[a-z0-9][a-z0-9-]*\.jobs\.personio\.(de|com)",
+}
+
+
+def validate_source_config(kind: str, config: dict) -> dict:
+    """Config di una fonte aggiunta a mano: solo indirizzi http(s) pubblici e piattaforme riconosciute."""
+    from searchjob.jobs import (
+        webpolicy,  # import ritardato: webpolicy → dedup → questo modulo
+    )
+    from searchjob.jobs.sources.ats.detect import detect_ats
+
+    config = dict(config)
+    url = config.get("url")
+    if url and (not str(url).startswith(("http://", "https://")) or webpolicy.private(url)):
+        raise ValueError("Indirizzo non valido: serve una pagina web pubblica (http o https)")
+    if kind == "jsonld" and not url:
+        raise ValueError("Indica l'indirizzo della pagina degli annunci")
+    if kind == "ats":
+        if url:
+            detected = detect_ats(url)
+            if detected is None:
+                raise ValueError("Piattaforma di selezione non riconosciuta per questo indirizzo")
+            config["vendor"], config["tenant"] = detected
+        vendor, tenant = config.get("vendor"), str(config.get("tenant") or "")
+        if vendor not in _TENANT or not re.fullmatch(_TENANT[vendor], tenant):
+            raise ValueError("Piattaforma o identificativo dell'azienda non validi")
+    return config
 
 
 def _register_builtin() -> None:

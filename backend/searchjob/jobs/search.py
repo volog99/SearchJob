@@ -12,21 +12,22 @@ from searchjob.ai.runner import AllModelsFailed
 from searchjob.core import tasks
 from searchjob.core.config import settings
 from searchjob.core.db import engine
+from searchjob.jobs import webpolicy
 from searchjob.jobs.dedup import upsert_jobs
 from searchjob.jobs.geo import distance_km
 from searchjob.jobs.manual import USER_AGENT
 from searchjob.jobs.models import Job, JobMatch, JobPosting, SearchRun, Source
 from searchjob.jobs.rules import hard_exclusions
-from searchjob.jobs.score import SCORE_THRESHOLD, deep_analyze, score_batch
+from searchjob.jobs.score import deep_analyze, score_batch
 from searchjob.jobs.sources import SearchQuery, fetch_source, get_adapter, jsonld
 from searchjob.jobs.webpolicy import never_read
 from searchjob.profiles.models import Profile
 from searchjob.profiles.preferences import Preferences
 from searchjob.profiles.sheet import Sheet
+from searchjob.settings.service import get_settings
 
 LOCK_MINUTES = 30
-SEARCH_EVERY = timedelta(hours=24)
-DISCOVERY_EVERY = timedelta(days=30)
+MAX_SCORED_PER_RUN = 100  # tetto di annunci valutati dall'AI per ricerca
 RUNNABLE = ("attiva", "errore")  # una fonte in errore si riprova alla ricerca successiva
 LINK_CHECK_KINDS = {"email_alert"}  # gli avvisi possono essere vecchi; API e pagine sono appena lette
 _locks: dict[uuid.UUID, threading.Lock] = {}
@@ -52,12 +53,16 @@ def _should_check_link(url: str) -> bool:
 
 def link_dead(url: str, client: httpx.Client | None = None) -> bool:
     """Morto solo con 404/410: molti portali rispondono 403/999 ai programmi anche se l'annuncio è attivo."""
-    client = client or httpx.Client(timeout=15, follow_redirects=True, headers={"User-Agent": USER_AGENT})
+    owned = client is None
+    client = client or httpx.Client(timeout=15, headers={"User-Agent": USER_AGENT})
     jsonld.limiter.wait(url)
     try:
-        return client.get(url).status_code in (404, 410)
-    except httpx.HTTPError:
+        return webpolicy.safe_get(client, url).status_code in (404, 410)
+    except (httpx.HTTPError, PermissionError):
         return False
+    finally:
+        if owned:
+            client.close()
 
 
 def _running(session: Session, profile_id: uuid.UUID) -> SearchRun | None:
@@ -87,6 +92,10 @@ def _left_unscored(session: Session, profile_id: uuid.UUID, exclude: set[uuid.UU
     return [j for j in pending if j.id not in exclude and session.get(JobMatch, j.id) is None]
 
 
+def _recency(job: Job) -> datetime:
+    return _aware(job.posted_at or job.created_at)
+
+
 class _Stats:
     """Contatori locali: i commit intermedi fanno scadere l'oggetto SearchRun."""
 
@@ -102,7 +111,7 @@ def _pipeline(session: Session, profile: Any, run: _Stats) -> None:
     sources = session.exec(select(Source).where(Source.profile_id == profile.id,
                                                 col(Source.status).in_(RUNNABLE))).all()
     new_jobs: list[Job] = []
-    with httpx.Client(timeout=30, follow_redirects=True, headers={"User-Agent": USER_AGENT}) as client:
+    with httpx.Client(timeout=30, headers={"User-Agent": USER_AGENT}) as client:
         for source in sources:
             try:
                 get_adapter(source.kind)
@@ -134,14 +143,16 @@ def _pipeline(session: Session, profile: Any, run: _Stats) -> None:
             to_score.append(job)
     session.commit()
     to_score += _left_unscored(session, profile.id, {j.id for j in new_jobs})
+    to_score = sorted(to_score, key=_recency, reverse=True)[:MAX_SCORED_PER_RUN]  # gli altri alla prossima
     try:
         matches = score_batch(session, profile, to_score) if to_score else []
     except AllModelsFailed as exc:
         run.errors.append(_ai_error("Valutazione AI non riuscita", exc))
-        return
+        matches = list(getattr(exc, "partial", []))  # i lotti già valutati hanno comunque l'analisi
     run.scored = len(matches)
+    threshold = get_settings(session).score_threshold
     for match in matches:
-        if match.score >= SCORE_THRESHOLD and not match.excluded_reasons:
+        if match.score >= threshold and not match.excluded_reasons:
             run.above_threshold += 1
             job = session.get(Job, match.job_id)
             try:
@@ -207,7 +218,8 @@ def submit_search(session: Session, profile_id: uuid.UUID) -> tasks.Task:
 
 
 def _last_discovery(session: Session, profile_id: uuid.UUID) -> datetime | None:
-    done = session.exec(select(tasks.Task).where(tasks.Task.kind == "discovery.run")).all()
+    done = session.exec(select(tasks.Task).where(tasks.Task.kind == "discovery.run",
+                                                 tasks.Task.status == "done")).all()  # una fallita non conta
     times = [t.created_at for t in done if t.payload.get("profile_id") == str(profile_id)]
     return max(times) if times else None
 
@@ -220,15 +232,17 @@ def schedule_due() -> None:
     """Chiamata dal worker: ricerca ogni 24 ore, scoperta fonti ogni 30 giorni, senza doppioni in coda."""
     now = datetime.now(UTC)
     with Session(engine) as session:
+        app = get_settings(session)
+        search_every, discovery_every = timedelta(hours=app.search_every_hours), timedelta(days=app.discovery_every_days)
         for profile in session.exec(select(Profile)).all():
             last = last_run(session, profile.id)
-            if (last is None or _aware(last.started_at) <= now - SEARCH_EVERY) and not _pending_task(
+            if (last is None or _aware(last.started_at) <= now - search_every) and not _pending_task(
                     session, "search.run", profile.id):
                 tasks.submit("search.run", {"profile_id": str(profile.id)})
             if (tasks.is_registered("discovery.run") and build_query(profile).roles
                     and not _pending_task(session, "discovery.run", profile.id)):
                 found = _last_discovery(session, profile.id)
-                if found is None or _aware(found) <= now - DISCOVERY_EVERY:
+                if found is None or _aware(found) <= now - discovery_every:
                     tasks.submit("discovery.run", {"profile_id": str(profile.id)})
 
 

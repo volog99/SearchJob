@@ -123,7 +123,16 @@ def run_discovery(session: Session, profile: Any, client: httpx.Client | None = 
     backend = websearch.get_backend()
     existing = {_identity(s.kind, s.config)
                 for s in session.exec(select(Source).where(Source.profile_id == profile.id)).all()}
-    client = client or httpx.Client(timeout=20, follow_redirects=True, headers={"User-Agent": USER_AGENT})
+    owned = client is None
+    client = client or httpx.Client(timeout=20, headers={"User-Agent": USER_AGENT})
+    try:
+        return _discover(session, profile, client, backend, existing)
+    finally:
+        if owned:
+            client.close()
+
+
+def _discover(session: Session, profile: Any, client: httpx.Client, backend: Any, existing: set[str]) -> list[Source]:
     budget, checked, created = _Budget(), 0, []
     seen_hosts: set[str] = set()
     for query in discovery_queries(profile):

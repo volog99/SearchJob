@@ -5,7 +5,7 @@ from typing import Any
 
 from sqlmodel import Session
 
-from searchjob.ai.runner import run_role
+from searchjob.ai.runner import AllModelsFailed, run_role
 from searchjob.jobs.ats import ats_score
 from searchjob.jobs.models import Job, JobMatch, JobPosting
 from searchjob.jobs.rules import hard_exclusions, soft_adjustment
@@ -13,6 +13,7 @@ from searchjob.jobs.scam import scam_signals  # noqa: F401  (alias storico)
 from searchjob.privacy.sanitize import sanitize_external
 from searchjob.profiles.preferences import Preferences
 from searchjob.profiles.sheet import Sheet
+from searchjob.settings.service import get_settings
 
 
 def score_job(profile: Any, job_id: uuid.UUID, posting: JobPosting, *, ai_fit: int, pros: list[str],
@@ -31,7 +32,7 @@ def score_job(profile: Any, job_id: uuid.UUID, posting: JobPosting, *, ai_fit: i
 
 
 BATCH_SIZE = 10
-SCORE_THRESHOLD = 70  # sopra soglia: analisi approfondita e notifica (spec §7)
+SCORE_THRESHOLD = 70  # predefinito; il valore vero è in AppSettings. Sopra soglia: analisi approfondita e notifica (spec §7)
 _BRIEF_FIELDS = ("title", "company", "location", "comune", "contract", "schedule", "salary_min", "salary_max",
                  "salary_unit", "requirements")
 
@@ -52,11 +53,17 @@ def _sanitized(posting: JobPosting) -> tuple[JobPosting, list[str]]:
     """Testo esterno ripulito (caratteri invisibili, istruzioni nascoste) prima di mandarlo all'AI."""
     flags: list[str] = []
     data = posting.model_dump()
-    for key in ("title", "company", "description"):
+    for key in ("title", "company", "location", "description"):
         if data.get(key):
             data[key], found = sanitize_external(data[key])
             flags += found
-    return JobPosting(**data), flags
+    cleaned = []
+    for item in data.get("requirements") or []:
+        text, found = sanitize_external(item)
+        cleaned.append(text)
+        flags += found
+    data["requirements"] = cleaned
+    return JobPosting(**data), list(dict.fromkeys(flags))
 
 
 def _save_match(session: Session, match: JobMatch) -> JobMatch:
@@ -77,9 +84,13 @@ def score_batch(session: Session, profile: Any, jobs: list[Job]) -> list[JobMatc
         batch, queue = queue[:BATCH_SIZE], queue[BATCH_SIZE:]
         postings = {str(i + 1): (job, tries, *_sanitized(JobPosting(**job.data)))
                     for i, (job, tries) in enumerate(batch)}
-        result = run_role("valutatore_lotto",
-                          {"annunci": [_brief(k, p) for k, (_, _, p, _) in postings.items()], **context},
-                          profile_id=profile.id, session=session)
+        try:
+            result = run_role("valutatore_lotto",
+                              {"annunci": [_brief(k, p) for k, (_, _, p, _) in postings.items()], **context},
+                              profile_id=profile.id, session=session)
+        except AllModelsFailed as exc:
+            exc.partial = matches  # type: ignore[attr-defined]
+            raise
         answered = {str(r.get("id")): r for r in result.get("results") or []}
         for key, (job, tries, posting, cleaned) in postings.items():
             item = answered.get(key)
@@ -102,7 +113,7 @@ def score_batch(session: Session, profile: Any, jobs: list[Job]) -> list[JobMatc
 def deep_analyze(session: Session, profile: Any, job: Job) -> JobMatch | None:
     """Analisi completa con il Valutatore solo per gli annunci sopra soglia, una sola volta per annuncio."""
     current = session.get(JobMatch, job.id)
-    if current is None or current.deep or current.score < SCORE_THRESHOLD:
+    if current is None or current.deep or current.score < get_settings(session).score_threshold:
         return None
     posting = JobPosting(**job.data)
     text = job.raw_text or "\n".join(x for x in (posting.title, posting.company, posting.location,

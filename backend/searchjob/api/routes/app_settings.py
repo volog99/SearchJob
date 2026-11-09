@@ -1,0 +1,40 @@
+from typing import Annotated
+
+from fastapi import APIRouter
+from pydantic import BaseModel, Field, field_validator
+
+from searchjob.api.deps import AdminUser, CurrentUser, SessionDep
+from searchjob.settings.models import PORTALS, AppSettings
+from searchjob.settings.service import get_settings, update_settings
+
+router = APIRouter(prefix="/settings/app", tags=["app_settings"])
+Positive = Annotated[int, Field(ge=1)]
+
+
+class AppSettingsIn(BaseModel):
+    score_threshold: Annotated[int, Field(ge=0, le=100)] | None = None
+    search_every_hours: Positive | None = None
+    discovery_every_days: Positive | None = None
+    followup_days: Positive | None = None
+    daily_apply_cap: Positive | None = None
+    min_apply_score: Annotated[int, Field(ge=0, le=100)] | None = None
+    portals: dict[str, bool] | None = None
+    notify_above_threshold: bool | None = None
+    weekly_summary_email: bool | None = None
+
+    @field_validator("portals")
+    @classmethod
+    def _known_portals(cls, value: dict[str, bool] | None) -> dict[str, bool] | None:
+        if value and set(value) - set(PORTALS):
+            raise ValueError(f"Portali ammessi: {', '.join(PORTALS)}")
+        return value
+
+
+@router.get("", response_model=AppSettings)
+def read_app_settings(session: SessionDep, _: CurrentUser) -> AppSettings:
+    return get_settings(session)
+
+
+@router.put("", response_model=AppSettings)
+def put_app_settings(body: AppSettingsIn, session: SessionDep, _: AdminUser) -> AppSettings:
+    return update_settings(session, body.model_dump(exclude_unset=True))

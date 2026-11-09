@@ -1,12 +1,9 @@
 """Siti di selezione (ATS) pubblici: un modulo per piattaforma, un solo adattatore `ats`."""
 
-import re
-import unicodedata
 from collections.abc import Callable
 
 import httpx
 
-from searchjob.jobs.esco import synonyms
 from searchjob.jobs.models import Source
 from searchjob.jobs.sources.ats import (
     greenhouse,
@@ -17,34 +14,12 @@ from searchjob.jobs.sources.ats import (
     workday,
 )
 from searchjob.jobs.sources.ats.detect import detect_ats
-from searchjob.jobs.sources.base import RawJob, SearchQuery
+from searchjob.jobs.sources.base import RawJob, SearchQuery, expand_roles, matches_roles  # noqa: F401
 
 VENDORS: dict[str, Callable[[str, SearchQuery, httpx.Client], list[RawJob]]] = {
     "greenhouse": greenhouse.fetch, "lever": lever.fetch, "workday": workday.fetch,
     "smartrecruiters": smartrecruiters.fetch, "personio": personio.fetch, "inrecruiting": inrecruiting.fetch,
 }
-STEM = 5
-
-
-def _stems(text: str | None) -> set[str]:
-    folded = unicodedata.normalize("NFD", (text or "").lower())
-    words = re.findall(r"[a-z0-9]+", "".join(c for c in folded if not unicodedata.combining(c)))
-    return {w[:STEM] for w in words if len(w) >= 4}
-
-
-def matches_roles(title: str | None, roles: list[str]) -> bool:
-    """Filtro locale sul titolo: senza ruoli passa tutto; altrimenti serve una parola in comune."""
-    if not roles:
-        return True
-    title_stems = _stems(title)
-    return any(_stems(role) & title_stems for role in roles)
-
-
-def expand_roles(roles: list[str]) -> list[str]:
-    """Ruoli più i sinonimi ESCO (se l'indice è installato)."""
-    return list(dict.fromkeys([*roles, *(s for r in roles for s in synonyms(r))]))
-
-
 class AtsAdapter:
     kind = "ats"
 

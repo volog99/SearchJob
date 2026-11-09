@@ -69,3 +69,11 @@ def _no_real_web(monkeypatch: pytest.MonkeyPatch) -> None:
             return []
 
     monkeypatch.setattr(websearch, "get_backend", lambda: _NoWeb())
+
+
+@pytest.fixture(autouse=True)
+def _no_real_dns(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Nessuna risoluzione DNS reale nei test: i nomi non si risolvono (i test possono sovrascriverlo)."""
+    from searchjob.jobs import webpolicy
+
+    monkeypatch.setattr(webpolicy, "resolve", lambda host: [])

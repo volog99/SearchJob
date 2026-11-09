@@ -215,7 +215,7 @@ def test_discovery_requires_trial_extraction(db: Session, profile: Profile, monk
     found = discovery.classify_url("https://negozio.it/", client, session=db, profile=profile)
     assert found is not None and found.config.get("non_strutturata") is True  # solo il Cacciatore l'ha approvata
     source = Source(profile_id=profile.id, kind="jsonld", config=found.config)
-    with pytest.raises(ValueError, match="non leggibile"):
+    with pytest.raises(runner.AllModelsFailed):  # ora la pagina si legge con l'Estrattore AI (qui senza risposte)
         get_adapter("jsonld").fetch(source, SearchQuery(), client=client)
 
 

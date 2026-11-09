@@ -2,6 +2,7 @@ from fastapi import APIRouter
 
 from searchjob.api.routes import (
     ai_settings,
+    app_settings,
     applications,
     backup,
     cv,
@@ -22,7 +23,7 @@ from searchjob.api.routes import (
 from searchjob.core.config import settings
 
 api_router = APIRouter()
-for module in (login, users, utils, vault, tasks, profiles, ai_settings, documents, proposals,
+for module in (login, users, utils, vault, tasks, profiles, ai_settings, app_settings, documents, proposals,
                findings, profile_data, cv, jobs, sources,
                applications, backup):
     api_router.include_router(module.router)

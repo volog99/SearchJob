@@ -65,7 +65,8 @@ description: Use when starting, implementing or finishing any development task i
 - `scripts/check.sh` avvia da solo il backend su :8000 se serve (niente avvio manuale).
 - Monkeypatch: nel codice usa `modulo.variabile` (es. `jsonld.limiter.wait`), mai `from modulo import variabile`,
   altrimenti il test non la sostituisce.
-- Test di sicurezza/guardia: verificalo con una mutazione (disattiva la guardia → il test deve fallire).
+- Test di sicurezza/guardia: verificalo con una mutazione usando `scripts/mutate.sh <file> <originale> <mutato> -- <test>`
+  (mai sed/git checkout a mano: ripristino non garantito).
 
 ## Fine milestone (prima della PR)
 - Revisione leggera del diff della milestone (sicurezza tra utenti, privacy, termini d'uso).

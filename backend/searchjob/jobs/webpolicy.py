@@ -1,8 +1,12 @@
 """Regole per le richieste web automatiche: portali da non leggere mai e indirizzi non pubblici."""
 
 import ipaddress
-from urllib.parse import urlsplit
+import socket
+from urllib.parse import urljoin, urlsplit
 
+import httpx
+
+from searchjob.core.config import settings
 from searchjob.jobs.dedup import is_aggregator
 
 # Portali con termini d'uso che vietano la lettura automatica: per loro si usano solo gli avvisi email
@@ -14,19 +18,51 @@ def host(url: str) -> str:
     return (urlsplit(url).hostname or "").lower().removeprefix("www.")
 
 
+def resolve(name: str) -> list[str]:
+    """Indirizzi IP di un nome (sostituita nei test: nessuna rete)."""
+    try:
+        return [info[4][0] for info in socket.getaddrinfo(name, None)]
+    except (socket.gaierror, UnicodeError, OSError):
+        return []
+
+
+def _ip_private(value: str) -> bool:
+    try:
+        ip = ipaddress.ip_address(value.split("%")[0])
+    except ValueError:
+        return False
+    return ip.is_private or ip.is_loopback or ip.is_link_local or ip.is_reserved or ip.is_multicast
+
+
 def private(url: str) -> bool:
     """Indirizzi non pubblici (questa macchina, rete di casa) o schemi diversi da http/https."""
     parts = urlsplit(url)
     name = (parts.hostname or "").lower()
-    if parts.scheme not in ("http", "https") or not name or name == "localhost" or name.endswith(".local"):
+    if parts.scheme not in ("http", "https") or not name:
+        return True
+    if settings.ALLOW_PRIVATE_URLS:
+        return False
+    if name == "localhost" or name.endswith(".local"):
         return True
     try:
-        ip = ipaddress.ip_address(name)
+        ipaddress.ip_address(name)
     except ValueError:
-        return False
-    return ip.is_private or ip.is_loopback or ip.is_link_local or ip.is_reserved
+        return any(_ip_private(ip) for ip in resolve(name))  # nome che punta alla rete di casa
+    return _ip_private(name)
 
 
 def never_read(url: str) -> bool:
     name = host(url)
     return private(url) or any(name == d or name.endswith("." + d) for d in NEVER_READ) or is_aggregator(url)
+
+
+def safe_get(client: httpx.Client, url: str, *, max_redirects: int = 5) -> httpx.Response:
+    """GET che segue i redirect a mano e rifiuta ogni passo verso indirizzi non pubblici."""
+    for _ in range(max_redirects + 1):
+        if private(url):
+            raise PermissionError("Indirizzo non pubblico: lettura non consentita")
+        response = client.get(url, follow_redirects=False)
+        if not response.is_redirect:
+            return response
+        url = urljoin(url, response.headers.get("location", ""))
+    raise PermissionError("Troppi reindirizzamenti")
