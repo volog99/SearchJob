@@ -76,3 +76,16 @@ Circa 62k token e 109 chiamate, nessun subagente.
 - **Difetto trovato rileggendo:** la sovrapposizione delle date confrontava solo coppie vicine.
 - **Regola nuova sulla lingua:** su richiesta dell'utente, anche le descrizioni dei comandi sono in
   italiano.
+
+## Milestone E — Candidature spontanee (Task 24–28, PR #40)
+Circa 85k token e 120 chiamate (la milestone più grande), nessun subagente.
+- **Tentativi ripetuti:**
+  - nomi duplicati dei modelli Pydantic nel client generato (regola n. 53);
+  - `routeTree.gen.ts` non rigenerato per la pagina nuova (regola n. 54);
+  - un'etichetta senza collegamento trovata solo dal lint completo;
+  - la coda condivisa tra i test (regola n. 37, di nuovo: va svuotata nella fixture).
+- **Decisioni che hanno risparmiato codice:**
+  - annuncio tecnico per ogni candidatura spontanea: abbinamento delle risposte, stati e solleciti
+    riusati senza modifiche;
+  - tetto giornaliero con un'unica UPDATE con sottoquery, al posto di lock applicativi.
+- **E2E scritti con le API simulate:** passati al primo tentativo, nessun dato nel DB di sviluppo.
