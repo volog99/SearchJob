@@ -33,20 +33,18 @@ import { handleError } from "@/utils"
 
 const formSchema = z
   .object({
-    email: z.email({ message: "Invalid email address" }),
+    email: z.email({ message: "Indirizzo email non valido" }),
     full_name: z.string().optional(),
     password: z
       .string()
-      .min(1, { message: "Password is required" })
-      .min(8, { message: "Password must be at least 8 characters" }),
-    confirm_password: z
-      .string()
-      .min(1, { message: "Please confirm your password" }),
+      .min(1, { message: "La password è obbligatoria" })
+      .min(8, { message: "La password deve avere almeno 8 caratteri" }),
+    confirm_password: z.string().min(1, { message: "Conferma la password" }),
     is_superuser: z.boolean(),
     is_active: z.boolean(),
   })
   .refine((data) => data.password === data.confirm_password, {
-    message: "The passwords don't match",
+    message: "Le password non coincidono",
     path: ["confirm_password"],
   })
 
@@ -74,7 +72,7 @@ const AddUser = () => {
   const mutation = useMutation({
     mutationFn: (data: UserCreate) => UsersService.createUser({ body: data }),
     onSuccess: () => {
-      showSuccessToast("User created successfully")
+      showSuccessToast("Utente creato")
       form.reset()
       setIsOpen(false)
     },
@@ -93,14 +91,14 @@ const AddUser = () => {
       <DialogTrigger asChild>
         <Button className="my-4">
           <Plus className="mr-2" />
-          Add User
+          Aggiungi utente
         </Button>
       </DialogTrigger>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>Add User</DialogTitle>
+          <DialogTitle>Aggiungi utente</DialogTitle>
           <DialogDescription>
-            Fill in the form below to add a new user to the system.
+            Compila il modulo per aggiungere un nuovo utente.
           </DialogDescription>
         </DialogHeader>
         <Form {...form}>
@@ -132,9 +130,13 @@ const AddUser = () => {
                 name="full_name"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Full Name</FormLabel>
+                    <FormLabel>Nome e cognome</FormLabel>
                     <FormControl>
-                      <Input placeholder="Full name" type="text" {...field} />
+                      <Input
+                        placeholder="Nome e cognome"
+                        type="text"
+                        {...field}
+                      />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -168,7 +170,7 @@ const AddUser = () => {
                 render={({ field }) => (
                   <FormItem>
                     <FormLabel>
-                      Confirm Password{" "}
+                      Conferma password{" "}
                       <span className="text-destructive">*</span>
                     </FormLabel>
                     <FormControl>
@@ -195,7 +197,9 @@ const AddUser = () => {
                         onCheckedChange={field.onChange}
                       />
                     </FormControl>
-                    <FormLabel className="font-normal">Is superuser?</FormLabel>
+                    <FormLabel className="font-normal">
+                      Amministratore
+                    </FormLabel>
                   </FormItem>
                 )}
               />
@@ -211,7 +215,7 @@ const AddUser = () => {
                         onCheckedChange={field.onChange}
                       />
                     </FormControl>
-                    <FormLabel className="font-normal">Is active?</FormLabel>
+                    <FormLabel className="font-normal">Attivo</FormLabel>
                   </FormItem>
                 )}
               />
@@ -220,11 +224,11 @@ const AddUser = () => {
             <DialogFooter>
               <DialogClose asChild>
                 <Button variant="outline" disabled={mutation.isPending}>
-                  Cancel
+                  Annulla
                 </Button>
               </DialogClose>
               <LoadingButton type="submit" loading={mutation.isPending}>
-                Save
+                Salva
               </LoadingButton>
             </DialogFooter>
           </form>
