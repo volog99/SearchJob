@@ -1,3 +1,4 @@
+from datetime import datetime
 from typing import Any
 
 from sqlalchemy import JSON, Column
@@ -30,6 +31,8 @@ class AppSettings(SQLModel, table=True):
     style_max_rewritten: int = 70  # % di frasi riscritte oltre cui si avvisa
     style_max_length_delta: int = 50  # % di differenza nella lunghezza media delle frasi
     privacy_clause: str = Field(default="automatica", max_length=12)  # automatica | sempre | mai
+    spont_daily_cap: int = 15  # candidature spontanee al giorno: tetto sempre attivo
+    spont_paused_until: datetime | None = None  # coda in pausa dopo un errore SMTP
     spont_recontact_months: int = 6  # candidature spontanee: mesi prima di ricontattare un'azienda
     places_monthly_cap: int = 4500  # richieste Google Places al mese, sotto la soglia gratuita (5.000)
     places_usage: dict[str, Any] = Field(default_factory=dict, sa_column=Column(JSON))  # {mese, richieste}

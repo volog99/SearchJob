@@ -1,0 +1,248 @@
+"""Coda delle candidature spontanee (spec Candidature spontanee §2.2–2.3, §6).
+
+Modalità B (bozze da approvare) o C (automatica, con intervalli casuali). Sempre attivi: tetto
+giornaliero (controllato con un claim atomico, anche con due worker insieme), un invio per azienda ogni
+6 mesi e blocco «non contattare», verificati al momento dell'invio. Errore SMTP → coda in pausa fino al
+giorno dopo. Ogni invio crea una candidatura «Spontanea» (con un annuncio tecnico, source «spontanea»)."""
+
+import random
+import re
+import uuid
+from datetime import UTC, datetime, timedelta
+from email.utils import parseaddr
+from typing import Any, Literal
+
+from sqlalchemy import func, update
+from sqlmodel import Session, col, select
+
+from searchjob.applications.models import Application
+from searchjob.companies.exclusions import block, excluded
+from searchjob.companies.letter import prepare_letter
+from searchjob.companies.models import Company, CompanyContact, Outreach
+from searchjob.jobs.models import Job
+from searchjob.mail.imap import AlertMessage
+from searchjob.notifications.service import notify
+from searchjob.settings.service import get_settings, update_settings
+
+ACTIVE = ("draft", "queued", "sending", "requeued", "manual")
+GAP_MINUTES = (3, 12)  # intervalli casuali tra un invio e l'altro (modalità C e approvazione)
+FOLLOWUP_DAYS = 14
+_EMAIL = re.compile(r"[\w.+-]+@[\w-]+\.[\w.-]+")
+_BOUNCE_FROM = re.compile(r"mailer-daemon|postmaster|mail delivery", re.I)
+_BOUNCE_SUBJECT = re.compile(r"undeliver|delivery status|mail delivery failed|non recapitat|returned mail|"
+                             r"impossibile recapitare|failure notice", re.I)
+_STOP = re.compile(r"non\s+(?:ci\s+|mi\s+)?contatt|non\s+(?:ci\s+)?scriv|cancell\w*\s+(?:i\s+(?:nostri|miei)\s+dati|"
+                   r"dalla\s+lista)|rimuov\w*\s+(?:il\s+nostro|dalla)|unsubscribe|non\s+siamo\s+interessati\s+a\s+"
+                   r"ricevere", re.I)
+
+
+class SendError(Exception):
+    """Invio non riuscito (SMTP o limiti del provider): la coda va in pausa."""
+
+
+def _now(now: datetime | None) -> datetime:
+    return now or datetime.now(UTC)
+
+
+def _aware(value: datetime) -> datetime:
+    return value if value.tzinfo else value.replace(tzinfo=UTC)
+
+
+def _email(session: Session, company: Company) -> str | None:
+    row = session.exec(select(CompanyContact).where(CompanyContact.company_id == company.id,
+                                                    CompanyContact.kind == "email")).first()
+    return row.value if row else None
+
+
+def _has_form(session: Session, company: Company) -> bool:
+    return session.exec(select(CompanyContact).where(CompanyContact.company_id == company.id,
+                                                     CompanyContact.kind == "form")).first() is not None
+
+
+def _schedule(items: list[Outreach], start: datetime, rng: random.Random) -> None:
+    when = start
+    for item in items:
+        when += timedelta(minutes=rng.randint(*GAP_MINUTES), seconds=rng.randint(0, 59))
+        item.scheduled_time = when
+
+
+def enqueue(session: Session, profile: Any, company_ids: list[uuid.UUID], mode: Literal["B", "C"], *,
+            now: datetime | None = None, rng: random.Random | None = None) -> list[Outreach]:
+    now, rng = _now(now), rng or random.Random()
+    created: list[Outreach] = []
+    for company_id in company_ids:
+        company = session.get(Company, company_id)
+        if company is None or company.profile_id != profile.id or excluded(session, profile, company, now=now):
+            continue
+        busy = session.exec(select(Outreach).where(Outreach.company_id == company.id,
+                                                   col(Outreach.status).in_(ACTIVE))).first()
+        if busy:
+            continue
+        address = _email(session, company)
+        if address is None:  # modulo o solo telefono: contatto a mano (l'Agente form si collegherà qui)
+            channel = "form" if _has_form(session, company) else "manual"
+            item = Outreach(company_id=company.id, profile_id=profile.id, channel=channel, status="manual")
+        else:
+            letter = prepare_letter(session, profile, company)
+            item = Outreach(company_id=company.id, profile_id=profile.id, channel="email", recipient=address,
+                            letter=letter.text, cv_document_id=letter.cv_document_id,
+                            status=("draft" if mode == "B" else "queued") if letter.fidelity_ok else "intervento",
+                            outcome=None if letter.fidelity_ok else letter.reason[:30])
+        session.add(item)
+        created.append(item)
+    _schedule([o for o in created if o.status == "queued"], now, rng)
+    session.commit()
+    for item in created:
+        session.refresh(item)
+    return created
+
+
+def approve(session: Session, profile: Any, outreach_ids: list[uuid.UUID], *, now: datetime | None = None,
+            rng: random.Random | None = None) -> list[Outreach]:
+    """Modalità B: «Invia selezionate» mette in coda le bozze scelte, con intervalli casuali."""
+    items = [o for i in outreach_ids if (o := session.get(Outreach, i)) and o.profile_id == profile.id
+             and o.status == "draft"]
+    for item in items:
+        item.status = "queued"
+        session.add(item)
+    _schedule(items, _now(now), rng or random.Random())
+    session.commit()
+    return items
+
+
+def _claim(session: Session, item: Outreach, now: datetime, cap: int) -> bool:
+    """Prende l'invio solo se è ancora in coda e il tetto del giorno non è raggiunto, in un'unica UPDATE."""
+    start = now.replace(hour=0, minute=0, second=0, microsecond=0)
+    sent_today = (select(func.count()).select_from(Outreach)
+                  .where(Outreach.profile_id == item.profile_id, col(Outreach.status).in_(("sending", "sent")),
+                         Outreach.sent_at >= start).scalar_subquery())  # type: ignore[operator]
+    result = session.exec(update(Outreach).where(  # type: ignore[call-overload]
+        col(Outreach.id) == item.id, col(Outreach.status).in_(("queued", "requeued")), sent_today < cap)
+        .values(status="sending", sent_at=now))
+    session.commit()
+    return result.rowcount == 1
+
+
+def _record_application(session: Session, item: Outreach, company: Company, now: datetime) -> None:
+    job = Job(profile_id=item.profile_id, source="spontanea", url=f"https://{company.domain}" if company.domain else None,
+              status="pronto", data={"title": "Candidatura spontanea", "company": company.name,
+                                     "apply_email": item.recipient})
+    session.add(job)
+    session.flush()
+    session.add(Application(profile_id=item.profile_id, job_id=job.id, kind="spontaneous", outreach_id=item.id,
+                            channel=item.channel, status="inviata", sent_at=now))
+
+
+def default_send(session: Session, profile: Any, item: Outreach, to: str) -> None:
+    from searchjob.applications import mailer as mailer_mod
+    from searchjob.applications.models import MailAccount
+    from searchjob.core.files import read_file
+    from searchjob.core.vault import VaultLocked, vault
+    from searchjob.documents.models import Document
+
+    account = session.exec(select(MailAccount).where(MailAccount.owner_id == profile.owner_id)).first()
+    try:
+        password = vault.get_secret(f"smtp:{account.address}") if account else None
+    except VaultLocked:
+        password = None
+    if account is None or not password:
+        raise SendError("Account email non configurato o cassaforte chiusa")
+    attachments = []
+    doc = session.get(Document, item.cv_document_id) if item.cv_document_id else None
+    if doc is not None:
+        attachments.append(mailer_mod.Attachment(doc.archive_name or "CV.pdf", read_file(doc.storage_path)))
+    name = ((profile.sheet or {}).get("basics") or {}).get("name") or ""
+    try:
+        mailer_mod.mailer.send(account, password, to, f"Candidatura spontanea{' — ' + name if name else ''}",
+                               item.letter, attachments)
+    except Exception as exc:  # noqa: BLE001 - qualunque errore SMTP mette in pausa la coda
+        raise SendError(str(exc)[:200]) from None
+
+
+def send_due(session: Session, now: datetime | None = None, *, send: Any = None) -> int:
+    from searchjob.profiles.models import Profile
+
+    now, send = _now(now), send or default_send
+    cfg = get_settings(session)
+    if cfg.spont_paused_until and _aware(cfg.spont_paused_until) > now:
+        return 0
+    due = session.exec(select(Outreach).where(col(Outreach.status).in_(("queued", "requeued")),
+                                              Outreach.scheduled_time <= now)  # type: ignore[operator]
+                       .order_by(col(Outreach.scheduled_time))).all()
+    sent = 0
+    for item in due:
+        if not _claim(session, item, now, cfg.spont_daily_cap):
+            continue  # già preso da un altro worker o tetto raggiunto
+        session.refresh(item)
+        profile, company = session.get(Profile, item.profile_id), session.get(Company, item.company_id)
+        if profile is None or company is None:
+            continue
+        item.sent_at = None  # la regola dei 6 mesi non deve vedere questo stesso invio
+        if reason := excluded(session, profile, company, now=now):
+            item.status, item.outcome = "skipped", reason[:30]
+            session.add(item)
+            session.commit()
+            continue
+        try:
+            send(session, profile, item, item.recipient or "")
+        except SendError as exc:
+            tomorrow = (now + timedelta(days=1)).replace(hour=9, minute=0, second=0, microsecond=0)
+            item.status, item.retries, item.scheduled_time = "requeued", item.retries + 1, tomorrow
+            session.add(item)
+            update_settings(session, {"spont_paused_until": tomorrow})
+            notify(session, item.profile_id, "serve_intervento", "Invio delle candidature spontanee in pausa",
+                   f"{exc} Si riprende domani.", link="/aziende")
+            break
+        item.status, item.sent_at, item.followup_at = "sent", now, now + timedelta(days=FOLLOWUP_DAYS)
+        session.add(item)
+        _record_application(session, item, company, now)
+        session.commit()
+        sent += 1
+    return sent
+
+
+def handle_reply(session: Session, profile: Any, msg: AlertMessage) -> str | None:
+    """Rimbalzo → contatto non valido e coda manuale; «non contattare» → blocco permanente."""
+    text = f"{msg.subject}\n{msg.text}\n{msg.html}"
+    name, address = parseaddr(msg.sender)
+    sent = list(session.exec(select(Outreach).where(Outreach.profile_id == profile.id, Outreach.status == "sent")))
+    if _BOUNCE_FROM.search(f"{name} {address}") or _BOUNCE_SUBJECT.search(msg.subject or ""):
+        bounced = {e.lower() for e in _EMAIL.findall(text)}
+        for item in sent:
+            if item.recipient and item.recipient.lower() in bounced:
+                item.status, item.outcome, item.sent_at = "manual", "email rimbalzata", None
+                session.add(item)
+                for contact in session.exec(select(CompanyContact).where(CompanyContact.value == item.recipient)):
+                    session.delete(contact)
+                session.commit()
+                return "rimbalzo"
+        return None
+    domain = address.rsplit("@", 1)[-1].lower()
+    for item in sent:
+        if item.recipient and item.recipient.rsplit("@", 1)[-1].lower() == domain and _STOP.search(text):
+            company = session.get(Company, item.company_id)
+            if company is not None:
+                block(session, profile, company, "do_not_contact")
+            item.outcome = "non contattare"
+            session.add(item)
+            session.commit()
+            return "non_contattare"
+    return None
+
+
+def poll_outreach() -> None:
+    from searchjob.core.db import engine
+
+    with Session(engine) as session:
+        send_due(session)
+
+
+def _register() -> None:
+    from searchjob.core import tasks
+    from searchjob.core.config import settings
+
+    if settings.SCHEDULE_SEARCH:
+        tasks.register_periodic(poll_outreach)
+
+
+_register()

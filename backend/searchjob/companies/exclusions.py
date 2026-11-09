@@ -77,7 +77,8 @@ def excluded(session: Session, profile: Any, company: Company, *, now: datetime 
     months = get_settings(session).spont_recontact_months
     since = now - timedelta(days=30 * months)
     rows = session.exec(select(Outreach, Company).join(Company, col(Company.id) == col(Outreach.company_id))
-                        .where(Outreach.profile_id == profile.id, Outreach.sent_at != None)).all()  # noqa: E711
+                        .where(Outreach.profile_id == profile.id, Outreach.sent_at != None,  # noqa: E711
+                               col(Outreach.status).in_(("sent", "closed")))).all()
     for out, other in rows:
         sent = out.sent_at if out.sent_at.tzinfo else out.sent_at.replace(tzinfo=UTC)  # type: ignore[union-attr]
         if sent >= since and (other.id == company.id or _matches(company, other)):

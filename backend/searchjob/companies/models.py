@@ -70,8 +70,10 @@ class Outreach(SQLModel, table=True):
     company_id: uuid.UUID = Field(foreign_key="company.id", index=True, ondelete="CASCADE")
     profile_id: uuid.UUID = Field(foreign_key="profile.id", index=True, ondelete="CASCADE")
     channel: str = Field(default="email", max_length=10)  # email | form | manual
+    recipient: str | None = Field(default=None, max_length=320)  # indirizzo usato per l'invio
     letter: str = ""
-    status: str = Field(default="queued", max_length=12)
+    cv_document_id: uuid.UUID | None = None
+    status: str = Field(default="queued", max_length=12)  # draft|queued|sending|sent|requeued|skipped|manual|intervento|closed
     scheduled_time: datetime | None = None
     max_retries: int = 2
     retries: int = 0

@@ -47,6 +47,7 @@ class ApplicationOut(BaseModel):
     interview_at: datetime | None = None
     interview_location: str | None = None
     status_manual: bool = False
+    kind: str = "job"  # job | spontaneous («Spontanea» nell'interfaccia)
 
 
 def _out(session: SessionDep, app: Application) -> ApplicationOut:
@@ -57,7 +58,8 @@ def _out(session: SessionDep, app: Application) -> ApplicationOut:
                           channel=app.channel, status=app.status, reason=app.reason, sent_at=app.sent_at,
                           attachments=app.attachments, followup_draft=app.followup_draft,
                           followup_sent_at=app.followup_sent_at, interview_at=app.interview_at,
-                          interview_location=app.interview_location, status_manual=app.status_manual)
+                          interview_location=app.interview_location, status_manual=app.status_manual,
+                          kind=app.kind)
 
 
 @router.post("/profiles/{profile_id}/jobs/{job_id}/apply", response_model=ApplicationOut)

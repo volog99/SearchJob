@@ -57,8 +57,8 @@ def add_job(profile_id: uuid.UUID, body: JobIn, session: SessionDep, user: Curre
 @router.get("/profiles/{profile_id}/jobs", response_model=list[JobWithMatch])
 def list_jobs(profile_id: uuid.UUID, session: SessionDep, user: CurrentUser) -> list[JobWithMatch]:
     profile = get_owned_profile(session, user, profile_id)
-    jobs = session.exec(select(Job).where(Job.profile_id == profile.id)).all()
-    out = [JobWithMatch(job=j, match=session.get(JobMatch, j.id)) for j in jobs]
+    jobs = session.exec(select(Job).where(Job.profile_id == profile.id, Job.source != "spontanea")).all()
+    out = [JobWithMatch(job=j, match=session.get(JobMatch, j.id)) for j in jobs]  # le spontanee non sono annunci
     return sorted(out, key=lambda x: -(x.match.score if x.match else -1))
 
 

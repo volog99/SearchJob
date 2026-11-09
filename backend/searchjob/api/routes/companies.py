@@ -11,7 +11,9 @@ from searchjob.api.deps import CurrentUser, SessionDep
 from searchjob.companies.exclusions import block, excluded, save_companies
 from searchjob.companies.find import MissingInput, find_companies
 from searchjob.companies.finders.manual import parse as parse_manual
-from searchjob.companies.models import Company, CompanyContact
+from searchjob.companies.manual_queue import manual_done
+from searchjob.companies.models import Company, CompanyContact, Outreach
+from searchjob.companies.outreach import approve, enqueue
 from searchjob.companies.service import company_contacts
 from searchjob.jobs.models import SourceReputation
 from searchjob.jobs.recipe_learn import NeedsCostConfirmation
@@ -106,6 +108,46 @@ def company_reputation(profile_id: uuid.UUID, body: CompanyReputationIn, session
     if needed:
         raise HTTPException(409, f"Valutare le recensioni costa circa {needed} token: confermi?")
     return [_out(session, profile, c) for c in companies]
+
+
+class OutreachIn(BaseModel):
+    company_ids: list[uuid.UUID]
+    mode: Literal["B", "C"] = "B"
+
+
+class ApproveIn(BaseModel):
+    outreach_ids: list[uuid.UUID]
+
+
+class ManualDoneIn(BaseModel):
+    outcome: Literal["contattata", "non_interessata", "da_richiamare", "non_contattare"]
+
+
+@router.post("/profiles/{profile_id}/outreach", response_model=list[Outreach])
+def prepare_outreach(profile_id: uuid.UUID, body: OutreachIn, session: SessionDep, user: CurrentUser) -> list[Outreach]:
+    """«Prepara selezionate»: lettera e CV per ogni azienda (B: bozze da approvare, C: in coda)."""
+    return enqueue(session, get_owned_profile(session, user, profile_id), body.company_ids, body.mode)
+
+
+@router.get("/profiles/{profile_id}/outreach", response_model=list[Outreach])
+def list_outreach(profile_id: uuid.UUID, session: SessionDep, user: CurrentUser) -> list[Outreach]:
+    profile = get_owned_profile(session, user, profile_id)
+    return list(session.exec(select(Outreach).where(Outreach.profile_id == profile.id)
+                             .order_by(col(Outreach.created_at).desc())))
+
+
+@router.post("/profiles/{profile_id}/outreach/approve", response_model=list[Outreach])
+def approve_outreach(profile_id: uuid.UUID, body: ApproveIn, session: SessionDep, user: CurrentUser) -> list[Outreach]:
+    """«Invia selezionate» (modalità B): in coda con intervalli casuali e tetto giornaliero."""
+    return approve(session, get_owned_profile(session, user, profile_id), body.outreach_ids)
+
+
+@router.post("/outreach/{outreach_id}/manual", response_model=Outreach)
+def manual_outcome(outreach_id: uuid.UUID, body: ManualDoneIn, session: SessionDep, user: CurrentUser) -> Outreach:
+    item = session.get(Outreach, outreach_id)
+    if item is None:
+        raise HTTPException(404, "Contatto non trovato")
+    return manual_done(session, get_owned_profile(session, user, item.profile_id), outreach_id, body.outcome)
 
 
 @router.post("/companies/{company_id}/contacts", response_model=list[CompanyContact])

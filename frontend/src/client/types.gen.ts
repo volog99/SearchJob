@@ -229,6 +229,14 @@ export type AppSettings = {
      */
     privacy_clause?: string;
     /**
+     * Spont Daily Cap
+     */
+    spont_daily_cap?: number;
+    /**
+     * Spont Paused Until
+     */
+    spont_paused_until?: string | null;
+    /**
      * Spont Recontact Months
      */
     spont_recontact_months?: number;
@@ -420,6 +428,20 @@ export type ApplicationOut = {
      * Status Manual
      */
     status_manual?: boolean;
+    /**
+     * Kind
+     */
+    kind?: string;
+};
+
+/**
+ * ApproveIn
+ */
+export type ApproveIn = {
+    /**
+     * Outreach Ids
+     */
+    outreach_ids: Array<string>;
 };
 
 /**
@@ -1768,6 +1790,16 @@ export type MailIn = {
 };
 
 /**
+ * ManualDoneIn
+ */
+export type ManualDoneIn = {
+    /**
+     * Outcome
+     */
+    outcome: 'contattata' | 'non_interessata' | 'da_richiamare' | 'non_contattare';
+};
+
+/**
  * Message
  */
 export type Message = {
@@ -1875,6 +1907,89 @@ export type Notification = {
      * Created At
      */
     created_at?: string;
+};
+
+/**
+ * Outreach
+ *
+ * Candidatura spontanea verso un'azienda. Stati come django-post-office: queued, sent, failed, requeued
+ * (più manual per i contatti a mano).
+ */
+export type Outreach = {
+    /**
+     * Id
+     */
+    id?: string;
+    /**
+     * Company Id
+     */
+    company_id: string;
+    /**
+     * Profile Id
+     */
+    profile_id: string;
+    /**
+     * Channel
+     */
+    channel?: string;
+    /**
+     * Recipient
+     */
+    recipient?: string | null;
+    /**
+     * Letter
+     */
+    letter?: string;
+    /**
+     * Cv Document Id
+     */
+    cv_document_id?: string | null;
+    /**
+     * Status
+     */
+    status?: string;
+    /**
+     * Scheduled Time
+     */
+    scheduled_time?: string | null;
+    /**
+     * Max Retries
+     */
+    max_retries?: number;
+    /**
+     * Retries
+     */
+    retries?: number;
+    /**
+     * Sent At
+     */
+    sent_at?: string | null;
+    /**
+     * Followup At
+     */
+    followup_at?: string | null;
+    /**
+     * Outcome
+     */
+    outcome?: string | null;
+    /**
+     * Created At
+     */
+    created_at?: string;
+};
+
+/**
+ * OutreachIn
+ */
+export type OutreachIn = {
+    /**
+     * Company Ids
+     */
+    company_ids: Array<string>;
+    /**
+     * Mode
+     */
+    mode?: 'B' | 'C';
 };
 
 /**
@@ -6991,6 +7106,132 @@ export type companiesCompanyReputationResponses = {
 };
 
 export type companiesCompanyReputationResponse = companiesCompanyReputationResponses[keyof companiesCompanyReputationResponses];
+
+export type companiesListOutreachData = {
+    body?: never;
+    path: {
+        /**
+         * Profile Id
+         */
+        profile_id: string;
+    };
+    query?: never;
+    url: '/api/v1/profiles/{profile_id}/outreach';
+};
+
+export type companiesListOutreachErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type companiesListOutreachError = companiesListOutreachErrors[keyof companiesListOutreachErrors];
+
+export type companiesListOutreachResponses = {
+    /**
+     * Response Companies-List Outreach
+     *
+     * Successful Response
+     */
+    200: Array<Outreach>;
+};
+
+export type companiesListOutreachResponse = companiesListOutreachResponses[keyof companiesListOutreachResponses];
+
+export type companiesPrepareOutreachData = {
+    body: OutreachIn;
+    path: {
+        /**
+         * Profile Id
+         */
+        profile_id: string;
+    };
+    query?: never;
+    url: '/api/v1/profiles/{profile_id}/outreach';
+};
+
+export type companiesPrepareOutreachErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type companiesPrepareOutreachError = companiesPrepareOutreachErrors[keyof companiesPrepareOutreachErrors];
+
+export type companiesPrepareOutreachResponses = {
+    /**
+     * Response Companies-Prepare Outreach
+     *
+     * Successful Response
+     */
+    200: Array<Outreach>;
+};
+
+export type companiesPrepareOutreachResponse = companiesPrepareOutreachResponses[keyof companiesPrepareOutreachResponses];
+
+export type companiesApproveOutreachData = {
+    body: ApproveIn;
+    path: {
+        /**
+         * Profile Id
+         */
+        profile_id: string;
+    };
+    query?: never;
+    url: '/api/v1/profiles/{profile_id}/outreach/approve';
+};
+
+export type companiesApproveOutreachErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type companiesApproveOutreachError = companiesApproveOutreachErrors[keyof companiesApproveOutreachErrors];
+
+export type companiesApproveOutreachResponses = {
+    /**
+     * Response Companies-Approve Outreach
+     *
+     * Successful Response
+     */
+    200: Array<Outreach>;
+};
+
+export type companiesApproveOutreachResponse = companiesApproveOutreachResponses[keyof companiesApproveOutreachResponses];
+
+export type companiesManualOutcomeData = {
+    body: ManualDoneIn;
+    path: {
+        /**
+         * Outreach Id
+         */
+        outreach_id: string;
+    };
+    query?: never;
+    url: '/api/v1/outreach/{outreach_id}/manual';
+};
+
+export type companiesManualOutcomeErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type companiesManualOutcomeError = companiesManualOutcomeErrors[keyof companiesManualOutcomeErrors];
+
+export type companiesManualOutcomeResponses = {
+    /**
+     * Successful Response
+     */
+    200: Outreach;
+};
+
+export type companiesManualOutcomeResponse = companiesManualOutcomeResponses[keyof companiesManualOutcomeResponses];
 
 export type companiesFindContactsData = {
     body?: never;

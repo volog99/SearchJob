@@ -15,6 +15,7 @@ from sqlmodel import Session, select
 
 from searchjob.ai.runner import AllModelsFailed, run_role
 from searchjob.applications.models import Application, ApplicationEvent, MailAccount
+from searchjob.companies.outreach import handle_reply
 from searchjob.core import tasks
 from searchjob.core.config import settings
 from searchjob.core.db import engine
@@ -236,6 +237,12 @@ def process_replies(session: Session, profile: Any) -> int:
                    link="/candidature")
             session.commit()
             continue  # mai abbinata a una candidatura
+        if outcome := handle_reply(session, profile, msg):  # candidature spontanee: rimbalzi e «non contattare»
+            title = ("Email rimbalzata: l'azienda va contattata a mano" if outcome == "rimbalzo"
+                     else "Un'azienda ha chiesto di non essere ricontattata: bloccata per sempre")
+            notify(session, profile.id, "risposta", title, msg.subject[:200], link="/aziende")
+            session.commit()
+            continue
         app = None if _bulk(msg) else match_application(session, profile, msg)
         if app is not None:
             if found := current_salary_request(message_text(msg), profile):
