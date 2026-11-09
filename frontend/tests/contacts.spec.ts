@@ -92,8 +92,16 @@ test("contatti: scheda, Scrivi email con bozza, Segna chiamata, promemoria, bloc
   await page.goto("/contatti")
   await page.getByPlaceholder("Cerca nome, azienda, email…").fill(email)
   await page.getByRole("button", { name }).click()
-  await page.getByRole("dialog").getByRole("button", { name: "Riattiva" }).click()
-  await expect(page.getByRole("dialog").getByRole("button", { name: "Non contattare" })).toBeVisible()
-  await page.getByRole("dialog").getByRole("button", { name: "Elimina contatto" }).click()
+  await page
+    .getByRole("dialog")
+    .getByRole("button", { name: "Riattiva" })
+    .click()
+  await expect(
+    page.getByRole("dialog").getByRole("button", { name: "Non contattare" }),
+  ).toBeVisible()
+  await page
+    .getByRole("dialog")
+    .getByRole("button", { name: "Elimina contatto" })
+    .click()
   await expect(page.getByRole("button", { name })).toHaveCount(0)
 })
