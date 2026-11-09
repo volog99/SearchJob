@@ -22,3 +22,16 @@ class NoteVersion(SQLModel, table=True):
     day: date
     content: str = ""
     created_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
+
+
+class NoteLink(SQLModel, table=True):
+    """Pezzo del foglio collegato a un annuncio, una candidatura o un contatto. Senza FK (destinazione di tre
+    tipi): i collegamenti orfani si saltano in lettura e la pulizia giornaliera li cancella."""
+    __tablename__ = "note_link"
+    id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
+    note_id: uuid.UUID = Field(foreign_key="note.id", index=True, ondelete="CASCADE")
+    target_kind: str = Field(max_length=12)  # job | application | contact
+    target_id: uuid.UUID = Field(index=True)
+    snippet: str = Field(max_length=2000)
+    anchor: int = 0
+    created_at: datetime = Field(default_factory=lambda: datetime.now(UTC))

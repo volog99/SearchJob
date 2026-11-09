@@ -2,18 +2,26 @@
 
 import uuid
 from datetime import date, datetime
+from typing import Literal
 
 from fastapi import APIRouter, HTTPException
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
 from searchjob.api.deps import CurrentUser, SessionDep
+from searchjob.models import Message
+from searchjob.notes.models import Note, NoteLink
 from searchjob.notes.service import (
     MAX_CHARS,
+    LinkView,
     VersionConflict,
     get_note,
+    link,
+    link_status,
+    links_for,
     restore,
     save,
+    targets,
     versions,
 )
 from searchjob.profiles.models import get_owned_profile
@@ -76,3 +84,56 @@ def restore_version(profile_id: uuid.UUID, day: date, session: SessionDep, user:
         return _out(restore(session, get_note(session, profile.id), day))
     except LookupError:
         raise HTTPException(404, "Versione non trovata") from None
+
+
+class NoteLinkIn(BaseModel):
+    target_kind: Literal["job", "application", "contact"]
+    target_id: uuid.UUID
+    snippet: str = Field(min_length=1, max_length=2000)
+    anchor: int = 0
+
+
+class NoteTarget(BaseModel):
+    kind: str
+    id: uuid.UUID
+    label: str
+
+
+@router.post("/notes/{profile_id}/links", response_model=LinkView)
+def create_link(profile_id: uuid.UUID, body: NoteLinkIn, session: SessionDep, user: CurrentUser) -> LinkView:
+    profile = get_owned_profile(session, user, profile_id)
+    note = get_note(session, profile.id)
+    try:
+        row = link(session, note, body.target_kind, body.target_id, body.snippet, body.anchor)
+    except LookupError:
+        raise HTTPException(404, "Annuncio, candidatura o contatto non trovato") from None
+    return LinkView(id=row.id, snippet=row.snippet, status=link_status(note.content, row.snippet, row.anchor),
+                    created_at=row.created_at)
+
+
+@router.get("/notes/{profile_id}/links", response_model=list[LinkView])
+def read_links(profile_id: uuid.UUID, kind: Literal["job", "application", "contact"], target_id: uuid.UUID,
+               session: SessionDep, user: CurrentUser) -> list[LinkView]:
+    profile = get_owned_profile(session, user, profile_id)
+    return links_for(session, profile.id, kind, target_id)
+
+
+@router.delete("/notes/links/{link_id}", response_model=Message)
+def delete_link(link_id: uuid.UUID, session: SessionDep, user: CurrentUser) -> Message:
+    row = session.get(NoteLink, link_id)
+    note = session.get(Note, row.note_id) if row else None
+    if row is None or note is None:
+        raise HTTPException(404, "Collegamento non trovato")
+    try:
+        get_owned_profile(session, user, note.profile_id)
+    except HTTPException:
+        raise HTTPException(404, "Collegamento non trovato") from None
+    session.delete(row)
+    session.commit()
+    return Message(message="Collegamento eliminato")
+
+
+@router.get("/notes/{profile_id}/targets", response_model=list[NoteTarget])
+def search_targets(profile_id: uuid.UUID, session: SessionDep, user: CurrentUser, q: str = "") -> list[NoteTarget]:
+    profile = get_owned_profile(session, user, profile_id)
+    return [NoteTarget(**t) for t in targets(session, profile.id, q)]
