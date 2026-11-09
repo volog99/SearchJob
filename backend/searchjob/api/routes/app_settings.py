@@ -32,6 +32,7 @@ class AppSettingsIn(BaseModel):
     style_max_rewritten: Annotated[int, Field(ge=10, le=100)] | None = None
     style_max_length_delta: Annotated[int, Field(ge=10, le=200)] | None = None
     privacy_clause: Literal["automatica", "sempre", "mai"] | None = None
+    places_monthly_cap: Annotated[int, Field(ge=0, le=5000)] | None = None
 
     @field_validator("portals")
     @classmethod

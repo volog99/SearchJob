@@ -1,0 +1,74 @@
+# Settori per le candidature spontanee (spec Candidature spontanee §2.1): parole dei ruoli → tag
+# OpenStreetMap (nomi da id-tagging-schema, ISC) e tipi di Google Places. Nessuna AI.
+logistica:
+  nome: Logistica e magazzino
+  parole: [magazzin, logistic, carrell, mulett, spedizion, corrier, autist, picking]
+  osm: ["industrial=warehouse", "building=warehouse", "office=logistics", "shop=wholesale"]
+  places: [moving_company, storage]
+  web: aziende logistica magazzini
+ristorazione:
+  nome: Ristorazione
+  parole: [cuoc, camerier, pizzaiol, barist, lavapiatt, ristorazion, chef]
+  osm: ["amenity=restaurant", "amenity=cafe", "amenity=bar", "amenity=fast_food"]
+  places: [restaurant, cafe, bar]
+  web: ristoranti
+alberghi:
+  nome: Alberghi e turismo
+  parole: [receptionist, portier, alberg, cameriera ai piani, turistic]
+  osm: ["tourism=hotel", "tourism=guest_house", "tourism=hostel"]
+  places: [hotel, lodging]
+  web: hotel
+commercio:
+  nome: Negozi e grande distribuzione
+  parole: [commess, vendit, cassier, scaffalist, negozi]
+  osm: ["shop=supermarket", "shop=department_store", "shop=clothes", "shop=doityourself"]
+  places: [supermarket, department_store, clothing_store, hardware_store]
+  web: negozi supermercati
+produzione:
+  nome: Produzione e metalmeccanica
+  parole: [operai, saldat, tornit, fresat, montat, manutent, elettromeccanic, cnc, produzion, metalmeccanic]
+  osm: ["man_made=works", "industrial=factory", "craft=metal_construction"]
+  places: []
+  web: aziende metalmeccaniche produzione
+edilizia:
+  nome: Edilizia e impianti
+  parole: [murator, carpentier, elettricist, idraulic, imbianchin, edil]
+  osm: ["craft=builder", "craft=electrician", "craft=plumber", "office=construction_company"]
+  places: [general_contractor, electrician, plumber]
+  web: imprese edili impianti
+ufficio:
+  nome: Amministrazione e ufficio
+  parole: [impiegat, contabil, segretari, amministrativ, ufficio]
+  osm: ["office=accountant", "office=tax_advisor", "office=company"]
+  places: [accounting]
+  web: studi commercialisti aziende
+sanita:
+  nome: Sanità e assistenza
+  parole: [infermier, oss, socio sanitar, badant, assistenza anzian, ausiliari]
+  osm: ["amenity=nursing_home", "amenity=clinic", "amenity=hospital", "social_facility=nursing_home"]
+  places: [hospital, doctor]
+  web: case di riposo cliniche
+auto:
+  nome: Officine e auto
+  parole: [meccanic, carrozzier, gommist, autofficin]
+  osm: ["shop=car_repair", "shop=tyres", "shop=car"]
+  places: [car_repair, car_dealer]
+  web: officine meccaniche
+estetica:
+  nome: Parrucchieri ed estetica
+  parole: [parrucchier, estetist, barbier]
+  osm: ["shop=hairdresser", "shop=beauty"]
+  places: [hair_care, beauty_salon]
+  web: parrucchieri centri estetici
+informatica:
+  nome: Informatica
+  parole: [programmat, sviluppat, sistemist, informatic, developer]
+  osm: ["office=it", "office=telecommunication"]
+  places: []
+  web: aziende informatiche software house
+pulizie:
+  nome: Pulizie e servizi
+  parole: [puliz, sanificazion, facility]
+  osm: ["shop=dry_cleaning", "office=company"]
+  places: []
+  web: imprese di pulizie

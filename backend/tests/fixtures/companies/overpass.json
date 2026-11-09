@@ -1,0 +1,7 @@
+{"elements": [
+  {"type": "node", "id": 1, "lat": 45.69, "lon": 9.67, "tags": {"name": "Ditta Finta S.r.l.", "industrial": "warehouse",
+   "website": "https://www.dittafinta.it/", "addr:street": "Via Roma", "addr:housenumber": "1", "addr:city": "Bergamo"}},
+  {"type": "way", "id": 2, "center": {"lat": 45.70, "lon": 9.68}, "tags": {"name": "Magazzini Bianchi SNC",
+   "building": "warehouse", "addr:city": "Bergamo"}},
+  {"type": "node", "id": 3, "lat": 45.71, "lon": 9.69, "tags": {"building": "warehouse"}}
+]}
