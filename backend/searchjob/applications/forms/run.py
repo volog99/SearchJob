@@ -83,12 +83,17 @@ def prepare_files(session: Session, profile: Any, job: Job) -> dict[str, str]:
     cv = generate_cv(session, profile, "moderno", sheet=tailored, job_id=job.id)
     cv_doc = session.get(Document, cv.pdf_document_id)
     assert cv_doc is not None
+    letter = write_letter(session, profile, posting)  # può fallire (fedeltà, AI): prima di scrivere su disco
+    content = {"cv": read_file(cv_doc.storage_path),
+               "lettera": html_to_pdf(render_letter_html(tailored, effective_contacts(profile), letter, posting.company))}
     folder = Path(tempfile.mkdtemp(prefix="searchjob-form-"))
     paths = {"cv": folder / (cv_doc.archive_name or "CV.pdf"), "lettera": folder / "Lettera.pdf"}
-    paths["cv"].write_bytes(read_file(cv_doc.storage_path))
-    letter = write_letter(session, profile, posting)
-    html = render_letter_html(tailored, effective_contacts(profile), letter, posting.company)
-    paths["lettera"].write_bytes(html_to_pdf(html))
+    try:
+        for key, path in paths.items():
+            path.write_bytes(content[key])
+    except OSError:
+        shutil.rmtree(folder, ignore_errors=True)
+        raise
     return {k: str(v) for k, v in paths.items()}
 
 
