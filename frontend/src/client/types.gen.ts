@@ -229,9 +229,29 @@ export type AppSettings = {
      */
     privacy_clause?: string;
     /**
+     * Spont Mode
+     */
+    spont_mode?: string;
+    /**
      * Spont Daily Cap
      */
     spont_daily_cap?: number;
+    /**
+     * Spont Followup Days
+     */
+    spont_followup_days?: number;
+    /**
+     * Spont Radius Km
+     */
+    spont_radius_km?: number | null;
+    /**
+     * Spont Auto Find
+     */
+    spont_auto_find?: boolean;
+    /**
+     * Spont Last Auto Find
+     */
+    spont_last_auto_find?: string | null;
     /**
      * Spont Paused Until
      */
@@ -362,6 +382,30 @@ export type AppSettingsIn = {
      * Places Monthly Cap
      */
     places_monthly_cap?: number | null;
+    /**
+     * Spont Mode
+     */
+    spont_mode?: 'B' | 'C' | null;
+    /**
+     * Spont Daily Cap
+     */
+    spont_daily_cap?: number | null;
+    /**
+     * Spont Followup Days
+     */
+    spont_followup_days?: number | null;
+    /**
+     * Spont Recontact Months
+     */
+    spont_recontact_months?: number | null;
+    /**
+     * Spont Radius Km
+     */
+    spont_radius_km?: number | null;
+    /**
+     * Spont Auto Find
+     */
+    spont_auto_find?: boolean | null;
 };
 
 /**
@@ -2516,6 +2560,20 @@ export type SearchRun = {
      * Status
      */
     status?: string;
+};
+
+/**
+ * SectorOut
+ */
+export type SectorOut = {
+    /**
+     * Key
+     */
+    key: string;
+    /**
+     * Nome
+     */
+    nome: string;
 };
 
 /**
@@ -7012,6 +7070,24 @@ export type storiesAddDebriefResponses = {
 };
 
 export type storiesAddDebriefResponse = storiesAddDebriefResponses[keyof storiesAddDebriefResponses];
+
+export type companiesListSectorsData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/companies/sectors';
+};
+
+export type companiesListSectorsResponses = {
+    /**
+     * Response Companies-List Sectors
+     *
+     * Successful Response
+     */
+    200: Array<SectorOut>;
+};
+
+export type companiesListSectorsResponse = companiesListSectorsResponses[keyof companiesListSectorsResponses];
 
 export type companiesFindData = {
     body: CompanyFindIn;

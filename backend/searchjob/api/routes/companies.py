@@ -8,18 +8,21 @@ from pydantic import BaseModel
 from sqlmodel import col, select
 
 from searchjob.api.deps import CurrentUser, SessionDep
+from searchjob.companies import auto_find as _auto_find  # noqa: F401  (registra la ricerca automatica)
 from searchjob.companies.exclusions import block, excluded, save_companies
 from searchjob.companies.find import MissingInput, find_companies
 from searchjob.companies.finders.manual import parse as parse_manual
 from searchjob.companies.manual_queue import manual_done
 from searchjob.companies.models import Company, CompanyContact, Outreach
 from searchjob.companies.outreach import approve, enqueue
+from searchjob.companies.sectors import all_sectors
 from searchjob.companies.service import company_contacts
 from searchjob.jobs.models import SourceReputation
 from searchjob.jobs.recipe_learn import NeedsCostConfirmation
 from searchjob.jobs.reputation import reputation
 from searchjob.models import Message
 from searchjob.profiles.models import get_owned_profile
+from searchjob.settings.service import get_settings
 
 router = APIRouter(tags=["companies"])
 
@@ -68,12 +71,23 @@ def _owned_company(session: Any, user: Any, company_id: uuid.UUID) -> tuple[Any,
     return get_owned_profile(session, user, company.profile_id), company
 
 
+class SectorOut(BaseModel):
+    key: str
+    nome: str
+
+
+@router.get("/companies/sectors", response_model=list[SectorOut])
+def list_sectors(_: CurrentUser) -> list[SectorOut]:
+    return [SectorOut(key=s.key, nome=s.nome) for s in all_sectors()]
+
+
 @router.post("/profiles/{profile_id}/companies/find", response_model=CompanyFindOut)
 def find(profile_id: uuid.UUID, body: CompanyFindIn, session: SessionDep, user: CurrentUser) -> CompanyFindOut:
     profile = get_owned_profile(session, user, profile_id)
     manual = parse_manual(body.elenco or "", body.comune)
     try:
-        result = find_companies(session, profile, body.radius_km, sector=body.sector, comune=body.comune)
+        radius = body.radius_km or get_settings(session).spont_radius_km
+        result = find_companies(session, profile, radius, sector=body.sector, comune=body.comune)
     except MissingInput as exc:
         if not manual:
             raise HTTPException(422, str(exc)) from None

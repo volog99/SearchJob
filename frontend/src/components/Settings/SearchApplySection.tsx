@@ -58,6 +58,7 @@ export default function SearchApplySection() {
   const [portals, setPortals] = useState<Record<string, boolean>>({})
   const [flags, setFlags] = useState({ notify: true, email: false })
   const [clause, setClause] = useState("automatica")
+  const [spont, setSpont] = useState({ mode: "B", auto: false })
   const loaded = useRef(false)
   useEffect(() => {
     const d = current.data
@@ -74,6 +75,7 @@ export default function SearchApplySection() {
       email: d.weekly_summary_email ?? false,
     })
     setClause(d.privacy_clause ?? "automatica")
+    setSpont({ mode: d.spont_mode ?? "B", auto: d.spont_auto_find ?? false })
   }, [current.data])
   const save = useMutation({
     mutationFn: () => {
@@ -84,6 +86,8 @@ export default function SearchApplySection() {
       body.notify_above_threshold = flags.notify
       body.weekly_summary_email = flags.email
       body.privacy_clause = clause
+      body.spont_mode = spont.mode
+      body.spont_auto_find = spont.auto
       return AppSettingsService.putAppSettings({ body: body as AppSettingsIn })
     },
     onSuccess: () => showSuccessToast("Impostazioni salvate"),
@@ -139,6 +143,27 @@ export default function SearchApplySection() {
               onChange={(e) => setFlags({ ...flags, email: e.target.checked })}
             />
             Riepilogo settimanale anche via email
+          </label>
+          <label className="flex flex-col gap-1 text-sm sm:col-span-2">
+            Candidature spontanee: invio
+            <select
+              className="w-72 rounded-md border px-2 py-1"
+              value={spont.mode}
+              disabled={!admin}
+              onChange={(e) => setSpont({ ...spont, mode: e.target.value })}
+            >
+              <option value="B">Approvo io a gruppi (consigliato)</option>
+              <option value="C">Automatico, con intervalli casuali</option>
+            </select>
+          </label>
+          <label className="flex items-center gap-2 text-sm sm:col-span-2">
+            <input
+              type="checkbox"
+              checked={spont.auto}
+              disabled={!admin}
+              onChange={(e) => setSpont({ ...spont, auto: e.target.checked })}
+            />
+            Cerca nuove aziende in automatico ogni 30 giorni
           </label>
           <label className="flex flex-col gap-1 text-sm sm:col-span-2">
             Clausola privacy nel CV

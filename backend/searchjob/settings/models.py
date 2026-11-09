@@ -31,7 +31,12 @@ class AppSettings(SQLModel, table=True):
     style_max_rewritten: int = 70  # % di frasi riscritte oltre cui si avvisa
     style_max_length_delta: int = 50  # % di differenza nella lunghezza media delle frasi
     privacy_clause: str = Field(default="automatica", max_length=12)  # automatica | sempre | mai
+    spont_mode: str = Field(default="B", max_length=1)  # B: approvazione a gruppi | C: automatica
     spont_daily_cap: int = 15  # candidature spontanee al giorno: tetto sempre attivo
+    spont_followup_days: int = 14  # un solo sollecito per le spontanee
+    spont_radius_km: int | None = None  # vuoto = raggio delle preferenze
+    spont_auto_find: bool = False  # «Trova aziende» automatico ogni 30 giorni
+    spont_last_auto_find: datetime | None = None
     spont_paused_until: datetime | None = None  # coda in pausa dopo un errore SMTP
     spont_recontact_months: int = 6  # candidature spontanee: mesi prima di ricontattare un'azienda
     places_monthly_cap: int = 4500  # richieste Google Places al mese, sotto la soglia gratuita (5.000)

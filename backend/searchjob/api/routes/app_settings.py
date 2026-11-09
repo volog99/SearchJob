@@ -33,6 +33,12 @@ class AppSettingsIn(BaseModel):
     style_max_length_delta: Annotated[int, Field(ge=10, le=200)] | None = None
     privacy_clause: Literal["automatica", "sempre", "mai"] | None = None
     places_monthly_cap: Annotated[int, Field(ge=0, le=5000)] | None = None
+    spont_mode: Literal["B", "C"] | None = None
+    spont_daily_cap: Annotated[int, Field(ge=1, le=50)] | None = None
+    spont_followup_days: Annotated[int, Field(ge=3, le=60)] | None = None
+    spont_recontact_months: Annotated[int, Field(ge=1, le=24)] | None = None
+    spont_radius_km: Annotated[int, Field(ge=1, le=200)] | None = None
+    spont_auto_find: bool | None = None
 
     @field_validator("portals")
     @classmethod

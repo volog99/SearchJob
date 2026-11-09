@@ -39,7 +39,7 @@ SPONTANEOUS_FOLLOWUP_DAYS = 14
 def due_followups(session: Session, now: datetime) -> list[Application]:
     """Candidature ancora «inviata» (nessuna risposta), senza bozza né sollecito, più vecchie del limite."""
     limit = now - timedelta(days=get_settings(session).followup_days)
-    spontaneous = now - timedelta(days=SPONTANEOUS_FOLLOWUP_DAYS)  # candidature spontanee: un sollecito a 14 giorni
+    spontaneous = now - timedelta(days=get_settings(session).spont_followup_days or SPONTANEOUS_FOLLOWUP_DAYS)
     return list(session.exec(select(Application).where(
         Application.status == "inviata", Application.sent_at != None,  # noqa: E711
         or_(and_(Application.kind != "spontaneous", Application.sent_at <= limit),

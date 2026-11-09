@@ -138,3 +138,20 @@ def test_same_name_other_town_is_another_company() -> None:
     a = CompanyCandidate(name="Bar Centrale", municipality="Bergamo", found_by=["osm"])
     b = CompanyCandidate(name="Bar Centrale", municipality="Milano", found_by=["osm"])
     assert len(dedup([a, b])) == 2
+
+
+def test_auto_find_every_30_days(db: Session, profile: Profile, monkeypatch: pytest.MonkeyPatch) -> None:
+    from datetime import UTC, datetime, timedelta
+
+    from searchjob.companies import auto_find as auto
+    from searchjob.companies import find as find_mod
+    from searchjob.settings.service import update_settings
+
+    monkeypatch.setattr(websearch, "get_backend", lambda: _Web())
+    monkeypatch.setattr(places, "api_key", lambda: None)
+    monkeypatch.setattr(auto, "find_companies", lambda s, p, r: find_mod.find_companies(s, p, r, client=_client([])))
+    now = datetime(2026, 11, 9, tzinfo=UTC)
+    assert auto.auto_find(db, now) == 0  # spento di default
+    update_settings(db, {"spont_auto_find": True})
+    assert auto.auto_find(db, now) > 0
+    assert auto.auto_find(db, now + timedelta(days=10)) == 0  # non prima di 30 giorni
