@@ -91,3 +91,8 @@ def test_tailor_passes_cap_and_reports_added_keywords(db, monkeypatch) -> None: 
     assert len(sent["parole_chiave_ammesse"]) == 5
     assert result.report["parole_chiave"] == ["SAP", "Excel"]
     assert set(result.report["stile"]) >= {"rewritten_pct", "warn"}
+
+
+def test_multiword_term_needs_all_words() -> None:
+    sheet = Sheet.model_validate({"skills": [{"name": "Saldatura a filo"}, {"name": "Saldatura TIG"}]})
+    assert allowed_keywords("Cercasi addetto alla saldatura TIG", sheet) == ["Saldatura TIG"]
