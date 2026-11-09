@@ -14,6 +14,7 @@ from searchjob.jobs.score import scam_signals, score_job
 from searchjob.privacy.sanitize import sanitize_external
 from searchjob.profiles.preferences import Preferences
 from searchjob.profiles.sheet import Sheet
+from searchjob.settings.service import get_settings
 
 USER_AGENT = "SearchJob/1.0 (uso personale)"
 
@@ -90,7 +91,7 @@ def import_manual(session: Session, profile: Any, url: str | None, text: str | N
     session.add(job)
     session.flush()
     scam = list(dict.fromkeys(scam_signals(posting, clean) + list(result.get("scam_flags") or []) + flags))
-    match = score_job(profile, job.id, posting, ai_fit=int(result.get("fit", 0)), pros=result.get("pros") or [],
+    match = score_job(profile, job.id, posting, cfg=get_settings(session), ai_fit=int(result.get("fit", 0)), pros=result.get("pros") or [],
                       gaps=result.get("gaps") or [], scam_flags=scam)
     session.add(match)
     session.commit()

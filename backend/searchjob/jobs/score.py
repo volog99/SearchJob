@@ -1,6 +1,7 @@
 """Punteggio finale: 70% affinità AI + 30% ATS, più gli aggiustamenti delle preferenze; segnali di truffa."""
 
 import uuid
+from datetime import UTC, datetime
 from typing import Any
 
 from sqlmodel import Session
@@ -10,14 +11,17 @@ from searchjob.jobs.ats import ats_score
 from searchjob.jobs.models import Job, JobMatch, JobPosting
 from searchjob.jobs.rules import hard_exclusions, soft_adjustment
 from searchjob.jobs.scam import scam_signals  # noqa: F401  (alias storico)
+from searchjob.jobs.staleness import staleness
 from searchjob.privacy.sanitize import sanitize_external
 from searchjob.profiles.preferences import Preferences
 from searchjob.profiles.sheet import Sheet
+from searchjob.settings.models import AppSettings
 from searchjob.settings.service import get_settings
 
 
 def score_job(profile: Any, job_id: uuid.UUID, posting: JobPosting, *, ai_fit: int, pros: list[str],
-              gaps: list[str], scam_flags: list[str]) -> JobMatch:
+              gaps: list[str], scam_flags: list[str], cfg: AppSettings | None = None,
+              now: datetime | None = None) -> JobMatch:
     sheet = Sheet.model_validate(profile.sheet or {})
     prefs = Preferences.model_validate(profile.preferences or {})
     ats = ats_score(sheet, posting)
@@ -26,7 +30,10 @@ def score_job(profile: Any, job_id: uuid.UUID, posting: JobPosting, *, ai_fit: i
 
     final = round(0.7 * max(0, min(100, ai_fit)) + 0.3 * ats.score) + soft_adjustment(
         posting, prefs, origin, learned_adjustments(profile))
+    labels = staleness(posting.posted_at, posting.posted_dates, now or datetime.now(UTC), cfg or AppSettings())
+    final -= sum(int(lbl["malus"]) for lbl in labels)
     return JobMatch(job_id=job_id, profile_id=profile.id, score=max(0, min(100, final)), ai_fit=ai_fit,
+                    labels=labels,
                     ats_score=ats.score, pros=pros, gaps=gaps + [f"Manca: {m}" for m in ats.missing[:5]],
                     scam_flags=scam_flags, excluded_reasons=hard_exclusions(posting, prefs, sheet))
 
@@ -100,7 +107,7 @@ def score_batch(session: Session, profile: Any, jobs: list[Job]) -> list[JobMatc
                 continue
             text = f"{posting.title or ''} {posting.description or ''}"
             scam = list(dict.fromkeys(scam_signals(posting, text) + list(item.get("scam_flags") or []) + cleaned))
-            match = _save_match(session, score_job(profile, job.id, posting, ai_fit=int(item.get("fit", 0)),
+            match = _save_match(session, score_job(profile, job.id, posting, cfg=get_settings(session), ai_fit=int(item.get("fit", 0)),
                                                    pros=item.get("pros") or [], gaps=item.get("gaps") or [],
                                                    scam_flags=scam))
             job.status = "pronto"
@@ -129,7 +136,7 @@ def deep_analyze(session: Session, profile: Any, job: Job) -> JobMatch | None:
     posting = JobPosting(**data)
     job.data = {**job.data, **posting.model_dump()}
     scam = list(dict.fromkeys(current.scam_flags + list(result.get("scam_flags") or []) + cleaned))
-    match = score_job(profile, job.id, posting, ai_fit=int(result.get("fit", 0)), pros=result.get("pros") or [],
+    match = score_job(profile, job.id, posting, cfg=get_settings(session), ai_fit=int(result.get("fit", 0)), pros=result.get("pros") or [],
                       gaps=result.get("gaps") or [], scam_flags=scam)
     match.deep = True
     match = _save_match(session, match)

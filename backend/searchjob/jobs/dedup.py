@@ -184,6 +184,9 @@ def upsert_jobs(session: Session, profile: Any, raws: list[RawJob],
             (e for e in known if _similar(e.posting, posting) or near_duplicate(e.fp, fp)), None)
         if match:
             combined = merge(match.posting, posting)
+            dates = {*match.posting.posted_dates, *([match.posting.posted_at] if match.posting.posted_at else []),
+                     *([posting.posted_at] if posting.posted_at else [])}
+            combined.posted_dates = sorted(d[:10] for d in dates)[-20:]  # ripubblicazioni (annunci fantasma)
             if combined.description != match.posting.description:
                 match.fp = fp
             match.posting, match.keys = combined, match.keys | posting_keys
@@ -191,6 +194,8 @@ def upsert_jobs(session: Session, profile: Any, raws: list[RawJob],
             job = match.job
             merged += 1
         else:
+            if posting.posted_at:
+                posting.posted_dates = [posting.posted_at[:10]]
             job = Job(profile_id=profile.id, source=raw.source_kind, source_id=source_id, url=raw.url)
             _apply(job, posting, posting_keys, ordered[0] if ordered else None, fp)
             known.append(_Known(job, posting, posting_keys, fp))

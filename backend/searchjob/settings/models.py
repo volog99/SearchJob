@@ -18,4 +18,8 @@ class AppSettings(SQLModel, table=True):
     portals: dict[str, Any] = Field(default_factory=dict, sa_column=Column(JSON))  # tutti disattivati
     notify_above_threshold: bool = True
     weekly_summary_email: bool = False
-    dev_mode: bool = False  # modalità sviluppatore (spec §9): solo amministratore, spenta di default
+    dev_mode: bool = False
+    stale_days: int = 45  # annunci fantasma (spec Annunci affidabili §3)
+    stale_malus: int = 10
+    repost_count: int = 3
+    repost_malus: int = 5  # modalità sviluppatore (spec §9): solo amministratore, spenta di default

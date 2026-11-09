@@ -26,6 +26,7 @@ class JobPosting(BaseModel):
     apply_email: str | None = None
     apply_url: str | None = None
     posted_at: str | None = None
+    posted_dates: list[str] = []  # date di pubblicazione diverse dello stesso annuncio (ripubblicazioni)
     expires_at: str | None = None
 
 
@@ -75,6 +76,7 @@ class JobMatch(SQLModel, table=True):
     gaps: list[str] = Field(default_factory=list, sa_column=Column(JSON))
     scam_flags: list[str] = Field(default_factory=list, sa_column=Column(JSON))
     excluded_reasons: list[str] = Field(default_factory=list, sa_column=Column(JSON))
+    labels: list[dict[str, Any]] = Field(default_factory=list, sa_column=Column(JSON))  # etichette con malus
     status: str = Field(default="nuovo", max_length=12)  # nuovo | salvato | scartato
     discard_reason: str | None = None
     deep: bool = False  # analisi approfondita già fatta: non si ripete
