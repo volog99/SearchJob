@@ -277,6 +277,10 @@ export type AppSettings = {
      */
     exp_cap?: number;
     /**
+     * Ai Weekly Comment
+     */
+    ai_weekly_comment?: boolean;
+    /**
      * Default Variants
      */
     default_variants?: {
@@ -448,6 +452,10 @@ export type AppSettingsIn = {
      * Exp Cap
      */
     exp_cap?: number | null;
+    /**
+     * Ai Weekly Comment
+     */
+    ai_weekly_comment?: boolean | null;
 };
 
 /**
@@ -1506,6 +1514,32 @@ export type InsightExperiment = {
 };
 
 /**
+ * InsightFunnel
+ */
+export type InsightFunnel = {
+    /**
+     * Inviate
+     */
+    inviate: number;
+    /**
+     * Risposte
+     */
+    risposte: number;
+    /**
+     * Positive
+     */
+    positive: number;
+    /**
+     * Colloqui
+     */
+    colloqui: number;
+    /**
+     * Offerte
+     */
+    offerte: number;
+};
+
+/**
  * InsightGroupRate
  */
 export type InsightGroupRate = {
@@ -1593,6 +1627,7 @@ export type InsightProposal = {
  * InsightsOut
  */
 export type InsightsOut = {
+    funnel: InsightFunnel;
     /**
      * Groups
      */

@@ -43,6 +43,7 @@ class AppSettingsIn(BaseModel):
     exp_min_n: Annotated[int, Field(ge=5, le=100)] | None = None
     exp_threshold: Annotated[int, Field(ge=60, le=99)] | None = None
     exp_cap: Annotated[int, Field(ge=10, le=200)] | None = None
+    ai_weekly_comment: bool | None = None
 
     @field_validator("portals")
     @classmethod

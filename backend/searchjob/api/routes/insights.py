@@ -11,7 +11,7 @@ from sqlmodel import col, select
 
 from searchjob.api.deps import CurrentUser, SessionDep
 from searchjob.insights.experiments import active_experiment, catalog, counts
-from searchjob.insights.metrics import GROUPS, group_rates
+from searchjob.insights.metrics import GROUPS, group_rates, outcome, sent_applications
 from searchjob.insights.models import Experiment, InsightProposal
 from searchjob.insights.proposals import apply, generate, ignore, revert
 from searchjob.insights.stats import decide
@@ -41,7 +41,16 @@ class InsightExperiment(BaseModel):
     verdict: str
 
 
+class InsightFunnel(BaseModel):
+    inviate: int
+    risposte: int
+    positive: int
+    colloqui: int
+    offerte: int
+
+
 class InsightsOut(BaseModel):
+    funnel: InsightFunnel
     groups: list[InsightGroupRate]
     experiments: list[InsightExperiment]
 
@@ -66,7 +75,13 @@ def insights(profile_id: uuid.UUID, session: SessionDep, user: CurrentUser,
             a={"label": exp.variants["A"].label, "positive": c["A"][0], "n": c["A"][1]},
             b={"label": exp.variants["B"].label, "positive": c["B"][0], "n": c["B"][1]},
             verdict=decide(c["A"], c["B"], cfg.exp_min_n, cfg.exp_threshold / 100, cfg.exp_cap)))
-    return InsightsOut(groups=groups, experiments=experiments)
+    now = datetime.now(UTC)
+    apps = sent_applications(session, profile, since)
+    results = [outcome(session, a, now) for a in apps]
+    funnel = InsightFunnel(inviate=len(apps), risposte=sum(r.replied for r in results),
+                           positive=sum(r.positive for r in results), colloqui=sum(r.interview for r in results),
+                           offerte=sum(a.status == "offerta" for a in apps))
+    return InsightsOut(funnel=funnel, groups=groups, experiments=experiments)
 
 
 @router.get("/profiles/{profile_id}/insights/proposals", response_model=list[InsightProposal])

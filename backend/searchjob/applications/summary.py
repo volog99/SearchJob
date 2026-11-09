@@ -13,6 +13,7 @@ from searchjob.core import tasks
 from searchjob.core.config import settings
 from searchjob.core.db import engine
 from searchjob.core.vault import VaultLocked, vault
+from searchjob.insights.weekly import weekly_comment
 from searchjob.jobs.models import Job, JobMatch
 from searchjob.notifications.models import Notification
 from searchjob.notifications.service import notify
@@ -67,6 +68,8 @@ def send_weekly_summaries(session: Session) -> int:
         if recent:
             continue
         text = _text(weekly_summary(session, profile, now - WEEK))
+        if comment := weekly_comment(session, profile):  # 2–3 osservazioni dell'Assistente, solo aggregati
+            text += "\n\nOsservazioni:\n" + "\n".join(f"- {line}" for line in comment)
         notify(session, profile.id, "riepilogo", "Riepilogo della settimana", text, link="/candidature")
         sent += 1
         account = session.exec(select(MailAccount).where(MailAccount.owner_id == profile.owner_id)).first()
