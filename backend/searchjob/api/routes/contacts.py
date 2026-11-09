@@ -236,3 +236,109 @@ def merge_contacts(body: ContactMergeIn, session: SessionDep, user: CurrentUser)
     if keep.id == drop.id or keep.profile_id != drop.profile_id:
         raise HTTPException(422, "Si uniscono solo due contatti diversi dello stesso profilo")
     return merge(session, keep, drop)
+
+
+class ContactDraftIn(BaseModel):
+    motivo: str = ""
+
+
+class ContactDraftOut(BaseModel):
+    text: str
+
+
+class ContactEmailIn(BaseModel):
+    subject: str = ""
+    body: str
+
+
+class ContactCallIn(BaseModel):
+    esito: str = ""
+
+
+class ContactReminderIn(BaseModel):
+    due_at: datetime
+    text: str = ""
+
+
+class ContactReminderPatch(BaseModel):
+    due_at: datetime | None = None
+    text: str | None = None
+    done: bool | None = None
+
+
+def _action(fn, *args):  # noqa: ANN001, ANN202
+    from searchjob.contacts.actions import ActionError
+
+    try:
+        return fn(*args)
+    except ActionError as exc:
+        raise HTTPException(exc.status, str(exc)) from None
+
+
+@router.post("/contacts/{contact_id}/draft", response_model=ContactDraftOut)
+def draft_contact_email(contact_id: uuid.UUID, body: ContactDraftIn, session: SessionDep,
+                        user: CurrentUser) -> ContactDraftOut:
+    from searchjob.ai.runner import AllModelsFailed
+    from searchjob.contacts.actions import draft_email
+
+    contact, profile = owned_contact(session, user, contact_id)
+    try:
+        return ContactDraftOut(text=_action(draft_email, session, profile, contact, body.motivo))
+    except AllModelsFailed:
+        raise HTTPException(502, "AI non disponibile: scrivi il testo a mano") from None
+
+
+@router.post("/contacts/{contact_id}/email", response_model=ContactEvent)
+def send_contact_email(contact_id: uuid.UUID, body: ContactEmailIn, session: SessionDep,
+                       user: CurrentUser) -> ContactEvent:
+    from searchjob.contacts.actions import send_email
+
+    contact, profile = owned_contact(session, user, contact_id)
+    return _action(send_email, session, profile, contact, body.subject, body.body)
+
+
+@router.post("/contacts/{contact_id}/call", response_model=ContactEvent)
+def log_contact_call(contact_id: uuid.UUID, body: ContactCallIn, session: SessionDep, user: CurrentUser) -> ContactEvent:
+    from searchjob.contacts.actions import log_call
+
+    contact, _ = owned_contact(session, user, contact_id)
+    return log_call(session, contact, body.esito)
+
+
+@router.post("/contacts/{contact_id}/reminders", response_model=ContactReminder)
+def add_reminder(contact_id: uuid.UUID, body: ContactReminderIn, session: SessionDep,
+                 user: CurrentUser) -> ContactReminder:
+    contact, _ = owned_contact(session, user, contact_id)
+    row = ContactReminder(contact_id=contact.id, due_at=body.due_at, text=body.text.strip()[:500])
+    session.add(row)
+    session.commit()
+    session.refresh(row)
+    return row
+
+
+def _owned_reminder(session: Session, user: CurrentUser, reminder_id: uuid.UUID) -> ContactReminder:
+    row = session.get(ContactReminder, reminder_id)
+    if row is None:
+        raise HTTPException(404, "Promemoria non trovato")
+    owned_contact(session, user, row.contact_id)
+    return row
+
+
+@router.patch("/reminders/{reminder_id}", response_model=ContactReminder)
+def update_reminder(reminder_id: uuid.UUID, body: ContactReminderPatch, session: SessionDep,
+                    user: CurrentUser) -> ContactReminder:
+    row = _owned_reminder(session, user, reminder_id)
+    for key, value in body.model_dump(exclude_unset=True).items():
+        if value is not None:
+            setattr(row, key, value)
+    session.add(row)
+    session.commit()
+    session.refresh(row)
+    return row
+
+
+@router.delete("/reminders/{reminder_id}", response_model=Message)
+def delete_reminder(reminder_id: uuid.UUID, session: SessionDep, user: CurrentUser) -> Message:
+    session.delete(_owned_reminder(session, user, reminder_id))
+    session.commit()
+    return Message(message="Promemoria eliminato")

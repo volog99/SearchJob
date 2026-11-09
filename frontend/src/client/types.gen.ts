@@ -1078,6 +1078,16 @@ export type Contact = {
 };
 
 /**
+ * ContactCallIn
+ */
+export type ContactCallIn = {
+    /**
+     * Esito
+     */
+    esito?: string;
+};
+
+/**
  * ContactDetail
  */
 export type ContactDetail = {
@@ -1102,6 +1112,40 @@ export type ContactDetail = {
      * Blocked Reason
      */
     blocked_reason: string | null;
+};
+
+/**
+ * ContactDraftIn
+ */
+export type ContactDraftIn = {
+    /**
+     * Motivo
+     */
+    motivo?: string;
+};
+
+/**
+ * ContactDraftOut
+ */
+export type ContactDraftOut = {
+    /**
+     * Text
+     */
+    text: string;
+};
+
+/**
+ * ContactEmailIn
+ */
+export type ContactEmailIn = {
+    /**
+     * Subject
+     */
+    subject?: string;
+    /**
+     * Body
+     */
+    body: string;
 };
 
 /**
@@ -1290,6 +1334,38 @@ export type ContactReminder = {
      * Done
      */
     done?: boolean;
+};
+
+/**
+ * ContactReminderIn
+ */
+export type ContactReminderIn = {
+    /**
+     * Due At
+     */
+    due_at: string;
+    /**
+     * Text
+     */
+    text?: string;
+};
+
+/**
+ * ContactReminderPatch
+ */
+export type ContactReminderPatch = {
+    /**
+     * Due At
+     */
+    due_at?: string | null;
+    /**
+     * Text
+     */
+    text?: string | null;
+    /**
+     * Done
+     */
+    done?: boolean | null;
 };
 
 /**
@@ -8365,6 +8441,186 @@ export type contactsMergeContactsResponses = {
 };
 
 export type contactsMergeContactsResponse = contactsMergeContactsResponses[keyof contactsMergeContactsResponses];
+
+export type contactsDraftContactEmailData = {
+    body: ContactDraftIn;
+    path: {
+        /**
+         * Contact Id
+         */
+        contact_id: string;
+    };
+    query?: never;
+    url: '/api/v1/contacts/{contact_id}/draft';
+};
+
+export type contactsDraftContactEmailErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type contactsDraftContactEmailError = contactsDraftContactEmailErrors[keyof contactsDraftContactEmailErrors];
+
+export type contactsDraftContactEmailResponses = {
+    /**
+     * Successful Response
+     */
+    200: ContactDraftOut;
+};
+
+export type contactsDraftContactEmailResponse = contactsDraftContactEmailResponses[keyof contactsDraftContactEmailResponses];
+
+export type contactsSendContactEmailData = {
+    body: ContactEmailIn;
+    path: {
+        /**
+         * Contact Id
+         */
+        contact_id: string;
+    };
+    query?: never;
+    url: '/api/v1/contacts/{contact_id}/email';
+};
+
+export type contactsSendContactEmailErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type contactsSendContactEmailError = contactsSendContactEmailErrors[keyof contactsSendContactEmailErrors];
+
+export type contactsSendContactEmailResponses = {
+    /**
+     * Successful Response
+     */
+    200: ContactEvent;
+};
+
+export type contactsSendContactEmailResponse = contactsSendContactEmailResponses[keyof contactsSendContactEmailResponses];
+
+export type contactsLogContactCallData = {
+    body: ContactCallIn;
+    path: {
+        /**
+         * Contact Id
+         */
+        contact_id: string;
+    };
+    query?: never;
+    url: '/api/v1/contacts/{contact_id}/call';
+};
+
+export type contactsLogContactCallErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type contactsLogContactCallError = contactsLogContactCallErrors[keyof contactsLogContactCallErrors];
+
+export type contactsLogContactCallResponses = {
+    /**
+     * Successful Response
+     */
+    200: ContactEvent;
+};
+
+export type contactsLogContactCallResponse = contactsLogContactCallResponses[keyof contactsLogContactCallResponses];
+
+export type contactsAddReminderData = {
+    body: ContactReminderIn;
+    path: {
+        /**
+         * Contact Id
+         */
+        contact_id: string;
+    };
+    query?: never;
+    url: '/api/v1/contacts/{contact_id}/reminders';
+};
+
+export type contactsAddReminderErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type contactsAddReminderError = contactsAddReminderErrors[keyof contactsAddReminderErrors];
+
+export type contactsAddReminderResponses = {
+    /**
+     * Successful Response
+     */
+    200: ContactReminder;
+};
+
+export type contactsAddReminderResponse = contactsAddReminderResponses[keyof contactsAddReminderResponses];
+
+export type contactsDeleteReminderData = {
+    body?: never;
+    path: {
+        /**
+         * Reminder Id
+         */
+        reminder_id: string;
+    };
+    query?: never;
+    url: '/api/v1/reminders/{reminder_id}';
+};
+
+export type contactsDeleteReminderErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type contactsDeleteReminderError = contactsDeleteReminderErrors[keyof contactsDeleteReminderErrors];
+
+export type contactsDeleteReminderResponses = {
+    /**
+     * Successful Response
+     */
+    200: Message;
+};
+
+export type contactsDeleteReminderResponse = contactsDeleteReminderResponses[keyof contactsDeleteReminderResponses];
+
+export type contactsUpdateReminderData = {
+    body: ContactReminderPatch;
+    path: {
+        /**
+         * Reminder Id
+         */
+        reminder_id: string;
+    };
+    query?: never;
+    url: '/api/v1/reminders/{reminder_id}';
+};
+
+export type contactsUpdateReminderErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type contactsUpdateReminderError = contactsUpdateReminderErrors[keyof contactsUpdateReminderErrors];
+
+export type contactsUpdateReminderResponses = {
+    /**
+     * Successful Response
+     */
+    200: ContactReminder;
+};
+
+export type contactsUpdateReminderResponse = contactsUpdateReminderResponses[keyof contactsUpdateReminderResponses];
 
 export type insightsInsightsData = {
     body?: never;
