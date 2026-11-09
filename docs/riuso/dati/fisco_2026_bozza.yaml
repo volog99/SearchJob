@@ -1,0 +1,47 @@
+# Bozza verificata il 2026-11-09. Fonti: L. 199/2025 art.1 c.3; AdE circ. 4/E 16/05/2025; INPS circ. 6/2026, 8/2026, 14/2026;
+# MEF Dip. Finanze addregirpef.php?reg=NN (pubblicazioni gen-giu 2026).
+anno: 2026
+irpef_scaglioni: [{fino: 28000, aliquota: 0.23}, {fino: 50000, aliquota: 0.33}, {fino: null, aliquota: 0.43}]
+contributi_dipendente: {ordinario: 0.0919, apprendista: 0.0584, aggiuntiva_1pct_oltre: 56224, massimale: 122295}
+detrazione_lavoro_dipendente:   # art. 13 TUIR
+  - {fino: 15000, formula: "1955", minimo_indeterminato: 1380, minimo_determinato: 690}
+  - {fino: 28000, formula: "1910 + 1190*(28000-R)/13000"}
+  - {fino: 50000, formula: "1910*(50000-R)/22000"}
+  - {fino: null, formula: "0"}
+maggiorazione_65: {da: 25000, a: 35000, importo: 65}
+trattamento_integrativo: {fino: 15000, importo: 1200, condizione: "imposta_lorda > detrazione_art13 - 75", fascia_15_28k: "min(1200, detrazioni - imposta_lorda) se positivo"}
+cuneo_somma_non_imponibile:     # su reddito di lavoro dipendente; spetta se reddito complessivo <= 20000
+  - {fino: 8500, pct: 0.071}
+  - {fino: 15000, pct: 0.053}
+  - {fino: 20000, pct: 0.048}
+cuneo_ulteriore_detrazione: [{da: 20000, a: 32000, formula: "1000"}, {da: 32000, a: 40000, formula: "1000*(40000-R)/8000"}]
+addizionale_regionale:   # scaglioni progressivi; "unica" = aliquota su tutto
+  "01_abruzzo":   [[28000, 1.67], [50000, 2.87], [null, 3.33]]
+  "02_basilicata": {unica: 1.23}
+  "03_bolzano":   [[50000, 1.23], [null, 1.73]]      # + detrazione 430,50 se imponibile <= 90.000 (vedi disposizioni)
+  "04_calabria":  unica 1.73
+  "05_campania":  [[15000, 1.73], [28000, 2.96], [50000, 3.20], [null, 3.33]]
+  "06_emilia_romagna": [[15000, 1.33], [28000, 1.93], [50000, 2.78], [null, 3.33]]
+  "07_friuli_vg": [[15000, 0.70], [null, 1.23]]       # 0,70 solo se imponibile <= 15.000 (su tutto)
+  "08_lazio":     [[15000, 1.73], [null, 3.33]]       # se imponibile <= 28.000 -> 1,73 su tutto
+  "09_liguria":   [[28000, 1.23], [50000, 3.18], [null, 3.23]]
+  "10_lombardia": [[15000, 1.23], [28000, 1.58], [50000, 1.72], [null, 1.73]]
+  "11_marche":    [[15000, 1.23], [28000, 1.53], [50000, 1.70], [null, 1.73]]
+  "12_molise":    [[15000, 2.03], [28000, 2.23], [null, 3.63]]
+  "13_piemonte":  [[15000, 1.62], [28000, 2.68], [50000, 3.31], [null, 3.33]]
+  "14_puglia":    [[15000, 1.33], [28000, 2.13], [50000, 3.23], [null, 3.33]]
+  "15_sardegna":  unica 1.23
+  "16_sicilia":   unica 1.23
+  "17_toscana":   [[15000, 1.42], [28000, 1.43], [50000, 3.32], [null, 3.33]]
+  "18_trento":    [[50000, 1.23], [null, 1.73]]       # deduzione 30.000 se imponibile <= 30.000 (=> esente)
+  "19_umbria":    [[15000, 1.73], [28000, 3.02], [50000, 3.12], [null, 3.33]]
+  "20_valle_aosta": {unica: 1.23}                       # esente se reddito <= 15.000
+  "21_veneto":    unica 1.23
+forfettario:
+  aliquota: 0.15
+  aliquota_startup_5_anni: 0.05
+  coefficienti: {alimentari_bevande: 0.40, commercio: 0.40, ambulante_alimentari: 0.40, ambulante_altro: 0.54,
+                 costruzioni_immobiliari: 0.86, intermediari_commercio: 0.62, alloggio_ristorazione: 0.40,
+                 professionali_scientifiche_sanitarie_istruzione_finanza: 0.78, altre_attivita: 0.67}
+  inps: {gestione_separata: 0.2607, artigiani: 0.24, commercianti: 0.2448, minimale: 18808,
+         fisso_artigiani: 4521.36, fisso_commercianti: 4611.64, riduzione_forfettari: 0.35}

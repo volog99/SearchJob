@@ -14,7 +14,11 @@ Tutto ciò che è deterministico gira in locale, con regole in YAML e zero token
 `run_role` (pseudonimizzazione, budget, schema) e chiede conferma del costo quando lo spec lo richiede.
 
 **Tech Stack:** FastAPI, SQLModel/Alembic, `run_role` e ruoli in `roles/`, Playwright (render, form),
-`openpyxl` (xlsx), Overpass API, React e TanStack, `recharts` (grafici shadcn).
+`parsel`, `phonenumbers`, `XlsxWriter`, `simplemma`, `flufl.bounce`, `rapidfuzz`, `dateparser`,
+`trafilatura`, Overpass via httpx, React e TanStack, shadcn chart (Recharts 3).
+
+**Riuso:** `docs/riuso/2026-11-09-ricerca-fase-5.md` dice, per ogni task, cosa si copia (con licenza e
+percorso) e cosa si installa. Va letto prima di ogni task, come vuole CLAUDE.md.
 
 **Spec** (ognuno è la fonte di verità per le parti che descrive):
 - `docs/superpowers/specs/2026-11-09-annunci-affidabili-design.md` (AA)
@@ -83,7 +87,8 @@ Tutto ciò che è deterministico gira in locale, con regole in YAML e zero token
 
 ### Task 1: Anti-truffa da YAML e domini ufficiali
 **Files:**
-- Create: `backend/searchjob/jobs/data/scam_rules.yaml`
+- Create: `backend/searchjob/jobs/data/scam_rules.yaml` (parole e domini dalla Polizia Postale e dal
+  vademecum INPS, vedi il documento di riuso)
 - Modify: `jobs/scam.py`, `mail/replies.py`
 - Test: `tests/jobs/test_scam_rules.py`
 
@@ -153,8 +158,9 @@ Tutto ciò che è deterministico gira in locale, con regole in YAML e zero token
 - Test: `tests/applications/test_salary_transparency.py`
 
 **Regole:**
-- Prima del codice si verifica con una ricerca web l'obbligo di indicare la retribuzione nell'annuncio.
-  Il testo dell'etichetta segue l'esito, registrato in un Ruling e in `legal_it.yaml`.
+- La ricerca del 2026-11-09 ha trovato l'obbligo negli annunci (art. 5 c. 1, «negli avvisi e nei
+  bandi») e il divieto di chiedere la retribuzione attuale (art. 5 c. 2). Etichetta: «Retribuzione non
+  indicata (obbligatoria dal 07/06/2026)». Prima del commit si verifica il testo in GU o su normattiva.
 - La risposta proposta usa la RAL desiderata dalle preferenze, se presente; altrimenti un testo neutro.
 
 - [ ] Test:
@@ -166,9 +172,9 @@ Tutto ciò che è deterministico gira in locale, con regole in YAML e zero token
 
 ### Task 5: Netto mensile offline
 **Files:**
-- Create: `jobs/salary.py`, `jobs/data/fisco_2026.yaml` (scaglioni IRPEF, contributi 9,19% e
-  apprendistato, detrazioni, addizionali regionali, addizionali comunali dei capoluoghi, forfettario per
-  ATECO, con fonte e data)
+- Create: `jobs/salary.py`, `jobs/data/fisco_2026.yaml` (si parte dalla bozza verificata
+  `docs/riuso/dati/fisco_2026_bozza.yaml`), `scripts/fisco_download.py` (CSV MEF delle addizionali comunali
+  per anno, con chiave il codice catastale collegato all'ISTAT; non si mette nel repository)
 - Modify: `JobPosting` (campo calcolato `net_monthly`)
 - Test: `tests/jobs/test_salary.py`
 
@@ -177,11 +183,16 @@ Tutto ciò che è deterministico gira in locale, con regole in YAML e zero token
 - `forfettario(revenue: float, ateco: str, startup: bool) -> NetResult`
 
 **Regole:**
-- Comune sconosciuto → solo l'addizionale regionale, con la nota «addizionale comunale non inclusa».
+- Addizionale comunale dal CSV MEF per tutti i comuni; «0\*» → anno precedente. Comune sconosciuto o
+  CSV assente → solo l'addizionale regionale, con la nota «addizionale comunale non inclusa».
+- Si includono il trattamento integrativo e il cuneo fiscale (somma esentasse e ulteriore detrazione),
+  altrimenti il netto ha un salto a 15.000 €.
 - Anno mancante → ultimo anno disponibile, con la nota «tabelle {anno}».
 - Senza RAL → None.
-- Le tabelle 2026 si verificano da fonti ufficiali (Agenzia Entrate, MEF) prima del commit; nel YAML
-  vanno fonte e data.
+- Le tabelle 2026 si verificano da fonti ufficiali prima del commit, in particolare il secondo scaglione
+  (33% o 35%: le fonti non concordano) e i contributi 9,19% e 5,84%; nel YAML vanno fonte e data.
+- I casi di test si confrontano con stipendio.top, che è GPL: si usano solo i suoi risultati, mai il
+  codice.
 
 - [ ] Test:
   - 3 casi calcolati a mano (dipendente, apprendista, forfettario 15% e 5%);
@@ -191,8 +202,10 @@ Tutto ciò che è deterministico gira in locale, con regole in YAML e zero token
 
 ### Task 6: CCNL e minimi, etichette, interfaccia e impostazioni
 **Files:**
-- Create: `jobs/ccnl.py`, `jobs/data/ccnl.yaml` (nome, livelli, codice CNEL), `jobs/data/minimi.yaml`
-  (metalmeccanici, commercio, logistica, pulizie, turismo, call center, con fonte e data)
+- Create: `jobs/ccnl.py`, `jobs/data/ccnl.yaml` (dall'XLSX CNEL: codici C011, C018, H011, H012, H052,
+  H05Y, I100, K511, K512, K411, più le colonne «CGIL CISL UIL» per i contratti «pirata»),
+  `jobs/data/minimi.yaml` (DD 94/2026, 25/2026, 16/2026, 135/2025; per terziario e turismo le tabelle
+  dei CCNL; con fonte e data)
 - Modify: `settings/models.py` (soglie e malus, `minimi_malus=15`, bonus e malus attivabili),
   frontend `components/Jobs/` (etichette, netto stimato, origine dei motivi), `SearchApplySection`
   (sezione «Annunci»)
@@ -217,7 +230,7 @@ Tutto ciò che è deterministico gira in locale, con regole in YAML e zero token
 ### Task 7: Limiti, portali vietati, catalogo API
 **Files:**
 - Create: `jobs/limits.py`, `jobs/data/blocked_portals.yaml` (con la guida all'avviso email),
-  `jobs/data/api_catalog.yaml`
+  `jobs/data/api_catalog.yaml` (endpoint e mappature presi da ats-scrapers, più EURES)
 - Modify: `settings/models.py` (4 interruttori FI §8), `api/routes/app_settings.py`, `core/audit` (voce
   «interruttore»)
 - Test: `tests/jobs/test_limits.py`
@@ -237,7 +250,8 @@ Tutto ciò che è deterministico gira in locale, con regole in YAML e zero token
 
 ### Task 8: Classificazione dei siti senza AI
 **Files:**
-- Create: `jobs/classify.py`, evoluzione di `discovery.classify_url`
+- Create: `jobs/classify.py`, evoluzione di `discovery.classify_url`, con `resolve.py` e `_slug.py` di
+  ats-scrapers adattati
 - Test: `tests/jobs/test_classify.py` con fixture HTML in `tests/fixtures/sources/`
 
 **Interfaces:**
@@ -260,8 +274,12 @@ Tutto ciò che è deterministico gira in locale, con regole in YAML e zero token
 **Interfaces:**
 - `run_recipe(recipe, fetch: Callable[[str], str], query, location) -> list[dict]`. Solo selettori CSS
   e attributi (`text | href | html | datetime`); `render: browser` usa `core.browser`.
-- `validate_run(items) -> bool`: almeno l'80% degli elementi ha `title` e `url`. Due liste vuote di
-  fila → `da_aggiornare`, la fonte va in pausa e l'avviso riporta il costo stimato.
+- Motore: `parsel` (`::text`, `::attr(...)`).
+- `validate_run(items) -> bool`: almeno l'80% degli elementi ha `title` e `url`.
+- **Riparazione locale prima dell'AI:** se la convalida fallisce si prova `repair(recipe, html)`, che
+  confronta l'impronta salvata degli elementi (idea `relocate` di Scrapling, fiducia per selettore come
+  anansi). Se la riparazione supera la convalida, la ricetta si aggiorna senza token. Altrimenti, con due
+  liste vuote di fila, la fonte passa a `da_aggiornare`, va in pausa e l'avviso riporta il costo stimato.
 - Ricette rifiutate:
   - con campi sconosciuti;
   - con `javascript:` negli URL;
@@ -276,8 +294,10 @@ Tutto ciò che è deterministico gira in locale, con regole in YAML e zero token
 
 ### Task 10: Apprendimento della ricetta
 **Files:**
-- Create: `jobs/recipe_learn.py`, `roles/cacciatore/skills/recipe.md`, `jobs/htmlreduce.py` (togliere
-  script, stili e attributi inutili)
+- Create: `jobs/recipe_learn.py`, `roles/cacciatore/skills/recipe.md` (dal prompt `JSON_SCHEMA_BUILDER`
+  di crawl4ai, tradotto), `jobs/htmlreduce.py` (da `preprocess_html_for_schema` di crawl4ai, tenendo
+  `href`, `datetime`, `rel` e `itemprop`). Il campo `render` si sceglie provando sia la lettura statica
+  sia il browser (idea di Crawlee).
 - Test: `tests/jobs/test_recipe_learn.py`
 
 **Interfaces:**
@@ -317,8 +337,11 @@ Tutto ciò che è deterministico gira in locale, con regole in YAML e zero token
 - Test: `tests/jobs/test_contacts.py`
 
 **Interfaces:**
-- `extract_contacts(text, html) -> list[ContactIn]`: email anche offuscate («nome [at] dominio»),
-  telefoni italiani, referente, link al form.
+- `extract_contacts(text, html) -> list[ContactIn]`:
+  - email anche offuscate («nome [at] dominio», con i token di email-scraper) e protette da Cloudflare
+    (`data-cfemail`);
+  - telefoni italiani con `phonenumbers`, esclusi P.IVA, C.F. e REA vicini;
+  - referente e link al form.
 - `company_site_contacts(domain, fetch) -> list[ContactIn]`: pagine «Lavora con noi», «Contatti» e
   «Team», con robots rispettato.
 - `linkedin_search_link(company, city) -> str`.
@@ -334,8 +357,9 @@ Tutto ciò che è deterministico gira in locale, con regole in YAML e zero token
 
 ### Task 13: Recensioni e reputazione
 **Files:**
-- Create: `jobs/reviews.py`, `jobs/reputation.py`, `jobs/sources/reddit.py` (API ufficiale, chiave nella
-  cassaforte), `roles/cacciatore/skills/reviews.md`
+- Create: `jobs/reviews.py`, `jobs/reputation.py`, `jobs/sources/reddit.py` (httpx con OAuth «script»,
+  **facoltativo e spento di default**: l'approvazione delle app nuove è incerta; chiave nella cassaforte),
+  `roles/cacciatore/skills/reviews.md`
 - Modify: modelli `SourceReputation` e `SourceReview`, migrazione
 - Test: `tests/jobs/test_reputation.py`
 
@@ -382,7 +406,8 @@ Tutto ciò che è deterministico gira in locale, con regole in YAML e zero token
 
 ### Task 15: Esportazione e interfaccia delle fonti
 **Files:**
-- Create: `jobs/export.py` (`openpyxl`, aggiungere la dipendenza), frontend
+- Create: `jobs/export.py` (`XlsxWriter` con `strings_to_formulas: False`; CSV con `;` e `utf-8-sig`,
+  protezione OWASP), frontend
   `components/Sources/{FoundSites,ReviewsDialog,LimitsSection}.tsx`
 - Modify: pagina Annunci (pulsante «Scarica Excel/CSV»)
 - Test: `tests/jobs/test_export.py`, E2E `frontend/tests/sources-find.spec.ts`
@@ -407,11 +432,14 @@ Tutto ciò che è deterministico gira in locale, con regole in YAML e zero token
 - Test: `tests/jobs/test_concorsi.py` (fixture: sitemap, pagina renderizzata, feed RSS)
 
 **Interfaces:**
-- `inpa`: sitemap giornaliera, nuovi `concorso_id`, dettaglio letto con il render Playwright.
-- Render fallito → titolo, link e «dettagli sul sito inPA».
-- Il titolo di studio diventa un requisito obbligatorio (T3).
-- `gu_concorsi` si abilita solo se il feed RSS ufficiale esiste: prima si verifica con una ricerca web
-  e si registra un Ruling. Altrimenti la fonte resta assente.
+- `inpa`: sitemap giornaliera con `lastmod` e nuovi `concorso_id`. Il dettaglio è HTML generato dal
+  server con etichette fisse, quindi **niente Playwright**; `/wp-json/` è vietato da robots.
+- Pagina non leggibile → titolo, link e «dettagli sul sito inPA».
+- Il titolo di studio sta nel PDF allegato: si tenta l'estrazione del testo dal PDF, altrimenti il
+  requisito resta «? da verificare».
+- `gu_concorsi`: feed verificato `https://www.gazzettaufficiale.it/rss/S4`. Contiene solo l'ultimo
+  numero, quindi si legge ogni martedì e venerdì (periodico), con nuovi tentativi se la connessione
+  cade.
 - Deduplica con inPA su ente, titolo e scadenza.
 
 - [ ] Test:
@@ -421,8 +449,11 @@ Tutto ciò che è deterministico gira in locale, con regole in YAML e zero token
 
 ### Task 17: Agenzie per il lavoro
 **Files:**
-- Create: `jobs/sources/agency_jsonld.py`, `jobs/data/agencies.yaml` (Randstad, Gi Group verificati;
-  le altre solo se una verifica trova JSON-LD)
+- Create: `jobs/sources/agency_jsonld.py`, `jobs/data/agencies.yaml`: Randstad, Gi Group, **Manpower** e
+  **Adecco** (verificati, con `baseSalary`), **Umana** (JSON-LD con commenti `//`: serve un parser
+  tollerante). Openjobmetis resta sugli avvisi email (pagine bloccate da Imperva).
+- Ruling: lo spec FP diceva «senza JSON-LD» per Adecco, Manpower e Umana; la verifica del 2026-11-09
+  smentisce tre casi su quattro.
 - Test: `tests/jobs/test_agencies.py`
 
 **Interfaces:**
@@ -433,7 +464,8 @@ Tutto ciò che è deterministico gira in locale, con regole in YAML e zero token
 
 - [ ] Test:
   - JSON-LD con e senza `baseSalary`;
-  - percorsi `/job-redirect/` esclusi;
+  - JSON-LD con commenti `//` (Umana);
+  - percorsi vietati esclusi (`/job-redirect/` di Randstad; `/it-it`, `/en`, `/candidate` di Manpower);
   - ritmo moderato rispettato (limitatore esistente).
 
 ### Task 18: SIISL e promemoria SFL
@@ -445,8 +477,10 @@ Tutto ciò che è deterministico gira in locale, con regole in YAML e zero token
   - guida in `docs/avvio.md`.
 - Test: `tests/jobs/test_siisl.py`
 
-**Regole:** prima di scrivere il promemoria si verificano le regole aggiornate di periodicità e rinnovo
-del patto (Ruling e `legal_it.yaml`).
+**Regole:**
+- La conferma ogni 90 giorni è verificata (DL 48/2023 art. 12): promemoria al giorno 83.
+- Il formato delle email SIISL non è pubblico: il parser si scrive su un'email reale resa anonima,
+  fornita dall'utente. Fino ad allora resta il parser generico, con un Ruling.
 
 - [ ] Test:
   - parser sulla fixture email SIISL;
@@ -461,8 +495,10 @@ del patto (Ruling e `legal_it.yaml`).
   incompatibilità di articolo), pagina di aiuto
 - Test: `tests/jobs/test_protected.py`
 
-**Interfaces:** `protected_marker(text) -> "art1" | "art18" | "generic" | None`. Le regole evitano i
-falsi positivi come «articolo 18 dello Statuto dei lavoratori».
+**Interfaces:** `protected_marker(text) -> "art1" | "art18" | "generic" | None`.
+- «art. 1» o «art. 18» contano solo se a meno di circa 40 caratteri c'è «68/99» o «categorie protette».
+- Falsi positivi esclusi: Statuto dei lavoratori (L. 300/70), D.Lgs. 81/08, GDPR, L. 903/77.
+- «Aperta anche a categorie protette» è `generic`, non riservata.
 
 - [ ] Test:
   - diciture riconosciute e falsi positivi;
@@ -476,7 +512,9 @@ falsi positivi come «articolo 18 dello Statuto dei lavoratori».
 ### Task 20: Parole chiave e stile
 **Files:**
 - Create: `cv/keywords.py`
-- Modify: `cv/tailor.py`, `roles/redattore_cv/system.md` (tetto), anteprima CV con evidenziazione
+- Modify: `cv/tailor.py`, `roles/redattore_cv/system.md` (tetto), anteprima CV con evidenziazione.
+  Lemmi con `simplemma`, con una lista di parole da non lemmatizzare (SAP, HACCP, Excel); stile con
+  `difflib`, ripetizioni e indice Gulpease.
 - Test: `tests/cv/test_keywords.py`
 
 **Interfaces:**
@@ -492,7 +530,8 @@ falsi positivi come «articolo 18 dello Statuto dei lavoratori».
 
 ### Task 21: Qualità del CV senza AI
 **Files:**
-- Create: `cv/quality.py`, `cv/data/quality_rules.yaml`
+- Create: `cv/quality.py`, `cv/data/quality_rules.yaml` (da `BANNED_PHRASES` di career-ops tradotto, più
+  i cliché italiani; date e buchi calcolati da noi con l'unione degli intervalli)
 - Modify: anteprima CV (punteggio e suggerimenti)
 - Test: `tests/cv/test_quality.py`
 
@@ -525,7 +564,9 @@ falsi positivi come «articolo 18 dello Statuto dei lavoratori».
 
 ### Task 23: Storie STAR e scheda dopo il colloquio
 **Files:**
-- Create: `applications/stories.py`, `roles/coach_colloquio/skills/storie.md`
+- Create: `applications/stories.py`, `roles/coach_colloquio/skills/storie.md` (da
+  career-ops `modes/it/interview/debrief.md`, `plan.md` e `practice.md`, già in italiano; le righe 68 e 76
+  vanno riscritte)
 - Modify: modelli `Story` e `InterviewDebrief` con migrazione, `applications/interview.py`
   (associazione domande → storie), `assistant/interview_sim.py` (payload `storie`), frontend sezione
   «Storie» nel Profilo e scheda di riflessione nella candidatura
@@ -558,9 +599,15 @@ falsi positivi come «articolo 18 dello Statuto dei lavoratori».
 - Modello `Company` come CS §5.
 - `sectors_for(profile) -> list[Sector]`
 - `find_companies(session, profile, radius_km) -> list[CompanyCandidate]`:
-  - Places solo con la chiave e nella quota gratuita; quota esaurita → sospeso fino al mese successivo;
+  - Places solo con la chiave e nella quota gratuita; quota esaurita → sospeso fino al mese successivo.
+    **Dai termini Places si salva solo il `place_id`**, mai i contenuti: nome, indirizzo e contatti si
+    leggono dal sito ufficiale o da OSM. La field mask resta sullo SKU Pro, perché telefono e sito fanno
+    scattare Enterprise;
+  - Overpass via `httpx.post`, con l'attribuzione «© OpenStreetMap contributors»; tag da
+    id-tagging-schema e catene da name-suggestion-index;
   - Overpass, Places o ricerca web non disponibili → si continua, con un avviso.
-- `dedup(candidates)`: nome normalizzato, dominio e indirizzo.
+- `dedup(candidates)`: nome normalizzato (forme societarie da cleanco), dominio e indirizzo, con
+  somiglianza `rapidfuzz`.
 
 - [ ] Test:
   - la stessa azienda da 3 fonti diventa un solo risultato;
@@ -609,9 +656,10 @@ falsi positivi come «articolo 18 dello Statuto dei lavoratori».
 ### Task 27: Coda di invio e «Da contattare a mano»
 **Files:**
 - Create: `companies/outreach.py`, `companies/manual_queue.py`
-- Modify: modello `Outreach`, `Application.kind` (`job | spontaneous`) e `Application.outreach_id`,
-  migrazione; `mail/replies.py` («non contattare» → `CompanyBlock`; email rimbalzata → contatto non
-  valido e coda manuale); `applications/followup.py` (un solo sollecito a 14 giorni per le spontanee)
+- Modify: modello `Outreach` (stati come django-post-office: queued, sent, failed, requeued, con
+  `scheduled_time` e `max_retries`), `Application.kind` (`job | spontaneous`) e `Application.outreach_id`,
+  migrazione; `mail/replies.py` («non contattare» → `CompanyBlock`; email rimbalzata, riconosciuta con
+  `flufl.bounce` → contatto non valido e coda manuale); `applications/followup.py` (un solo sollecito a 14 giorni per le spontanee)
 - Test: `tests/companies/test_outreach.py`
 
 **Interfaces:**
@@ -674,8 +722,9 @@ falsi positivi come «articolo 18 dello Statuto dei lavoratori».
 - Test: `tests/insights/test_stats.py`, `tests/insights/test_experiments.py`
 
 **Interfaces:**
-- `prob_better(a: (succ, n), b: (succ, n)) -> float`: Beta-Binomiale con prior Beta(1,1), in forma
-  chiusa o con un campionamento a seme fisso.
+- `prob_better(a: (succ, n), b: (succ, n)) -> float`: formula esatta di Evan Miller con `lgamma`, ciclo
+  `range(alpha_B)`, senza scipy. Test di simmetria: P(A, A) = 0,5.
+- Assegnazione con `gbhash` e `chooseVariation` di GrowthBook (copiati), ripetibile con il seme.
 - `decide(a, b, min_n=15, threshold=0.9, cap=40) -> "insufficient" | "winner:A" | "winner:B" | "no_difference" | "running"`
 - `assign(session, app, rng) -> Variant | None`: un solo esperimento attivo; una variante cambiata a mano
   porta `overridden=True` ed esce dall'esperimento.
@@ -771,8 +820,9 @@ falsi positivi come «articolo 18 dello Statuto dei lavoratori».
 **Files:**
 - Create: `routes/_layout/index.tsx` (Dashboard), `routes/_layout/profilo.tsx` (spostamento del Profilo),
   `components/Dashboard/{Totals,TodoList,TopJobs,Trend,Funnel,Occupations,SystemStatus}.tsx`
-- Modify: barra laterale e link interni (`/` → `/profilo`), aggiungere la dipendenza `recharts`
-  (componenti chart di shadcn)
+- Modify: barra laterale e link interni (`/` → `/profilo`). Grafici con `npx shadcn@latest add chart`
+  (Recharts 3, React 19 senza override); i colori sono `var(--chart-N)` in `src/index.css`. L'imbuto è
+  una barra orizzontale. Idee di layout da JobSync e Atomic CRM.
 - Test: E2E `frontend/tests/dashboard.spec.ts`; aggiornare gli E2E esistenti che usano `/` per il
   Profilo
 
@@ -810,9 +860,8 @@ falsi positivi come «articolo 18 dello Statuto dei lavoratori».
 - **Un unico piano, su richiesta dell'utente.** Le interfacce tra milestone stanno nei blocchi
   Interfaces; i dettagli d'implementazione che dipendono dal codice di allora si decidono nel brief del
   task e si registrano nel ledger.
-- **Addizionali comunali:** solo per i capoluoghi nel YAML. Per gli altri comuni il netto esclude
-  l'addizionale comunale e lo dice, così non si scarica la tabella di tutti i comuni. Costo se sbagliato:
-  stima meno precisa di pochi euro al mese.
+- **Addizionali comunali per tutti i comuni**, dal CSV ufficiale del MEF scaricato con uno script e non
+  messo nel repository: la licenza non è dichiarata.
 - **Interruttori FI §8 come da spec:** si possono spegnere con conferma e audit. Il blocco della rete
   privata resta comunque.
 - **Gli stati e le guide nuovi passano dall'assistente:** lo strumento `guida` legge
