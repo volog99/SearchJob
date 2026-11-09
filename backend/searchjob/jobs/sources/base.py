@@ -11,7 +11,11 @@ from pydantic import BaseModel
 
 from searchjob.jobs.models import JobPosting, Source
 
-SourceKind = Literal["email_alert", "manual", "jsonld", "adzuna", "jooble", "ats"]
+SourceKind = Literal["email_alert", "manual", "jsonld", "adzuna", "jooble", "ats", "recipe_page", "public_endpoint"]
+
+
+class SourcePaused(Exception):
+    """La fonte va messa in pausa «da aggiornare» (ricetta non più valida): il messaggio va all'utente."""
 
 
 class RawJob(JobPosting):

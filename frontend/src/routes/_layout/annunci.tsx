@@ -13,8 +13,19 @@ import AddJobDialog from "@/components/Jobs/AddJobDialog"
 import JobCard from "@/components/Jobs/JobCard"
 import SearchSummary from "@/components/Jobs/SearchSummary"
 import SourcesPanel from "@/components/Jobs/SourcesPanel"
+import { Button } from "@/components/ui/button"
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import useActiveProfile from "@/hooks/useActiveProfile"
+import { saveBlob } from "@/lib/download"
+
+async function exportJobs(profileId: string, fmt: "xlsx" | "csv") {
+  const res = await JobsService.exportJobsFile({
+    path: { profile_id: profileId },
+    query: { fmt },
+    responseType: "blob",
+  })
+  saveBlob(res.data, `annunci.${fmt}`)
+}
 
 export const Route = createFileRoute("/_layout/annunci")({
   component: Annunci,
@@ -80,6 +91,18 @@ function Annunci() {
       <AddJobDialog profileId={id} />
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="text-xl font-semibold">Annunci proposti</h2>
+        <span className="flex gap-2">
+          {(["xlsx", "csv"] as const).map((fmt) => (
+            <Button
+              key={fmt}
+              size="sm"
+              variant="outline"
+              onClick={() => exportJobs(id, fmt)}
+            >
+              Scarica {fmt === "xlsx" ? "Excel" : "CSV"}
+            </Button>
+          ))}
+        </span>
         <Tabs value={filter} onValueChange={(v) => setFilter(v as Filter)}>
           <TabsList>
             {Object.keys(FILTERS).map((f) => (

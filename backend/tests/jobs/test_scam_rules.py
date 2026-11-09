@@ -50,3 +50,16 @@ def test_police_link_and_rules_from_yaml() -> None:
     assert scam.POLICE_LINK == "https://www.commissariatodips.it"
     rules = scam.scam_rules()
     assert rules["official_domains"]["INPS"] == ["inps.it"] and len(rules["patterns"]) >= 10
+
+
+@pytest.mark.parametrize(("email", "flagged"), [
+    ("selezione@dittafinta-lavoro.com", True),  # simile al sito ma diverso
+    ("hr@dittafinta.it", False),  # stesso dominio del sito
+    ("hr@jobs.dittafinta.it", False),  # sottodominio del sito
+    ("cv@agenzia-selezione.it", False),  # agenzia: dominio estraneo, non simile
+])
+def test_lookalike_email_domain(email: str, flagged: bool) -> None:
+    posting = JobPosting(title="Magazziniere", company="Ditta Finta S.r.l.", description="Turni",
+                         url="https://www.dittafinta.it/lavora/1", apply_email=email)
+    flags = scam.scam_signals(posting, "Turni")
+    assert any("dominio simile" in f for f in flags) is flagged

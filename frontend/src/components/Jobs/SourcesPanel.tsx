@@ -9,8 +9,8 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import useAuth from "@/hooks/useAuth"
 import useCustomToast from "@/hooks/useCustomToast"
-import { waitTask } from "@/lib/waitTask"
 import { handleError } from "@/utils"
+import FoundSites from "../Sources/FoundSites"
 
 const KINDS: Record<string, string> = {
   email_alert: "Avvisi email (LinkedIn, Indeed, InfoJobs…)",
@@ -19,6 +19,16 @@ const KINDS: Record<string, string> = {
   ats: "Sito di selezione",
   adzuna: "Adzuna",
   jooble: "Jooble",
+  recipe_page: "Sito letto con la ricetta",
+  public_endpoint: "Endpoint pubblico",
+  api: "API ufficiale",
+  portale: "Portale (solo avviso email)",
+  sito: "Sito trovato",
+}
+const STATES: Record<string, string> = {
+  da_aggiornare: "Da aggiornare",
+  in_attesa_chiave: "In attesa di chiave",
+  solo_email: "Solo avviso email",
 }
 
 function KeysForm() {
@@ -108,18 +118,15 @@ export default function SourcesPanel({ profileId }: { profileId: string }) {
     onError: handleError.bind(showErrorToast),
     onSettled: refresh,
   })
-  const discover = useMutation({
-    mutationFn: async () => {
-      const res = await SourcesService.discoverSources({
-        path: { profile_id: profileId },
-      })
-      await waitTask(res.data.id ?? "", {
-        tries: 400,
-        label: "La ricerca delle fonti",
-      })
-    },
-    onSuccess: () => showSuccessToast("Ricerca delle fonti completata"),
-    onError: (e: Error) => showErrorToast(e.message),
+  const fallback = useMutation({
+    mutationFn: (id: string) =>
+      SourcesService.confirmFallback({
+        path: { source_id: id },
+        body: { confirmed: true },
+      }),
+    onSuccess: () =>
+      showSuccessToast("Lettura con l'AI confermata fino alla nuova ricetta"),
+    onError: handleError.bind(showErrorToast),
     onSettled: refresh,
   })
   const row = (s: Source) => {
@@ -151,8 +158,24 @@ export default function SourcesPanel({ profileId }: { profileId: string }) {
         {s.status === "proposta" && (
           <Badge variant="secondary">Proposta nuova</Badge>
         )}
-        {s.status === "errore" && s.last_error && (
-          <span className="w-full text-amber-700">△ {s.last_error}</span>
+        {STATES[s.status ?? ""] && (
+          <Badge variant="outline">{STATES[s.status ?? ""]}</Badge>
+        )}
+        {(s.status === "errore" || s.status === "da_aggiornare") &&
+          s.last_error && (
+            <span className="w-full text-amber-700">△ {s.last_error}</span>
+          )}
+        {s.status === "da_aggiornare" && !s.config?.ripiego_confermato && (
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={() => fallback.mutate(s.id ?? "")}
+          >
+            Leggi con l'AI finché non è aggiornata
+          </Button>
+        )}
+        {typeof s.config?.guida === "string" && s.status !== "proposta" && (
+          <span className="w-full text-muted-foreground">{s.config.guida}</span>
         )}
         {typeof s.config?.nota === "string" && s.config.nota && (
           <span className="w-full text-muted-foreground">{s.config.nota}</span>
@@ -162,18 +185,14 @@ export default function SourcesPanel({ profileId }: { profileId: string }) {
   }
   return (
     <Card>
-      <CardHeader className="flex flex-row items-center justify-between gap-3">
+      <CardHeader>
         <CardTitle>Fonti</CardTitle>
-        <Button
-          variant="outline"
-          onClick={() => discover.mutate()}
-          disabled={discover.isPending}
-        >
-          {discover.isPending ? "Cerco nuove fonti…" : "Trova nuove fonti"}
-        </Button>
       </CardHeader>
       <CardContent className="flex flex-col gap-3">
-        <ul className="text-sm">{(sources.data ?? []).map(row)}</ul>
+        <FoundSites profileId={profileId} />
+        <ul className="text-sm">
+          {(sources.data ?? []).filter((s) => s.kind !== "sito").map(row)}
+        </ul>
         {user?.is_superuser && <KeysForm />}
       </CardContent>
     </Card>

@@ -1,0 +1,154 @@
+import json
+import uuid
+from pathlib import Path
+
+import pytest
+from sqlmodel import Session, select
+
+from searchjob.ai import runner
+from searchjob.ai.models import ProviderConnection
+from searchjob.jobs import contacts
+from searchjob.jobs.contacts import (
+    ContactIn,
+    apply_hint,
+    company_site_contacts,
+    extract_contacts,
+    linkedin_search_link,
+    save_contacts,
+    strip_contacts,
+)
+from searchjob.jobs.learning import record_discard
+from searchjob.jobs.models import Job, JobContact, JobMatch
+from searchjob.jobs.score import score_batch
+from searchjob.models import User
+from searchjob.profiles.models import Profile
+from tests.fakes.fake_provider import FakeProvider
+
+FIX = Path(__file__).parents[1] / "fixtures" / "sources"
+
+
+def _values(found: list[ContactIn], kind: str) -> list[str]:
+    return [c.value for c in found if c.kind == kind]
+
+
+@pytest.mark.parametrize("text", ["Scrivi a selezione [at] dittafinta [dot] it", "selezione (at) dittafinta (dot) it",
+                                  "selezione@dittafinta.it", "selezione [@] dittafinta [.] it"])
+def test_obfuscated_emails(text: str) -> None:
+    assert _values(extract_contacts(text, ""), "email") == ["selezione@dittafinta.it"]
+
+
+def test_cloudflare_protected_email() -> None:
+    html = (FIX / "company_contacts.html").read_text(encoding="utf-8")
+    assert "info@dittafinta.it" in _values(extract_contacts("", html), "email")
+
+
+@pytest.mark.parametrize(("text", "expected"), [
+    ("Chiamare il +39 347 1234567", "+393471234567"),
+    ("tel. 035 123456", "+39035123456"),
+    ("cell 3471234567 dalle 9", "+393471234567"),
+    ("tel: 02-12345678", "+390212345678"),
+])
+def test_italian_phones(text: str, expected: str) -> None:
+    assert _values(extract_contacts(text, ""), "phone") == [expected]
+
+
+@pytest.mark.parametrize("text", ["P.IVA 01234567890", "Partita IVA: 01234567890", "C.F. 01234567890",
+                                  "REA BG-123456", "Codice fiscale 80012345678"])
+def test_vat_and_tax_codes_are_not_phones(text: str) -> None:
+    assert _values(extract_contacts(text, ""), "phone") == []
+
+
+def test_person_and_form() -> None:
+    html = '<a href="/candidati?id=3">Candidati ora</a>'
+    found = extract_contacts("Referente: Giulia Rossi. Inviare CV.", html, base="https://dittafinta.it/j/3")
+    assert _values(found, "person") == ["Giulia Rossi"]
+    assert _values(found, "form") == ["https://dittafinta.it/candidati?id=3"]
+
+
+def test_company_site_reads_jobs_and_contacts_pages_only() -> None:
+    pages = {"https://dittafinta.it/": "company_home.html", "https://dittafinta.it/lavora-con-noi": "company_jobs.html",
+             "https://dittafinta.it/contatti": "company_contacts.html"}
+    asked: list[str] = []
+
+    def fetch(url: str) -> str:
+        asked.append(url)
+        return (FIX / pages[url]).read_text(encoding="utf-8") if url in pages else ""
+
+    found = company_site_contacts("dittafinta.it", fetch)
+    assert "https://dittafinta.it/privato" not in asked and "https://dittafinta.it/chi-siamo" not in asked
+    assert set(_values(found, "email")) == {"selezione@dittafinta.it", "info@dittafinta.it"}
+    assert "Giulia Rossi" in _values(found, "person")
+    assert all(c.origin == "sito_azienda" for c in found)
+
+
+def test_company_site_robots_refusal_is_skipped() -> None:
+    def fetch(url: str) -> str:
+        raise PermissionError("robots")
+
+    assert company_site_contacts("dittafinta.it", fetch) == []
+
+
+def test_linkedin_link_built_never_read(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(contacts, "fetch_page", lambda *a, **k: pytest.fail("LinkedIn non si legge"))
+    link = linkedin_search_link("Ditta Finta S.r.l.", "Bergamo")
+    assert link.startswith("https://www.linkedin.com/search/results/people/?keywords=")
+    assert "HR" in link and "Ditta+Finta" in link and "Bergamo" in link
+
+
+def test_apply_hint() -> None:
+    assert apply_hint([ContactIn(kind="form", value="https://portale.it/candidati")]) == "Candidatura solo dal portale"
+    assert apply_hint([ContactIn(kind="email", value="a@b.it")]) is None
+
+
+def test_strip_contacts() -> None:
+    out = strip_contacts("Scrivi a giulia.rossi@dittafinta.it o chiama 347 1234567 (P.IVA 01234567890)")
+    assert "giulia" not in out and "347" not in out and "[contatto]" in out
+
+
+# --- archiviazione e payload dell'AI ---------------------------------------------------------------------
+
+@pytest.fixture
+def profile(db: Session) -> Profile:
+    owner = db.exec(select(User)).first()
+    assert owner is not None
+    p = Profile(owner_id=owner.id, name=f"Contatti {uuid.uuid4().hex[:4]}")
+    db.add_all([p, ProviderConnection(kind="api", provider="anthropic", label="cloud")])
+    db.commit()
+    return p
+
+
+def _job(db: Session, profile: Profile) -> Job:
+    job = Job(profile_id=profile.id, source="recipe_page", url="https://dittafinta.it/j/1",
+              data={"title": "Magazziniere", "company": "Ditta Finta",
+                    "description": "Referente: Giulia Rossi. CV a giulia.rossi@dittafinta.it, tel 347 1234567"})
+    db.add(job)
+    db.commit()
+    return job
+
+
+def test_discard_deletes_contacts(db: Session, profile: Profile) -> None:
+    job = _job(db, profile)
+    saved = save_contacts(db, job)
+    assert {c.kind for c in saved} >= {"email", "phone", "person"}
+    match = JobMatch(job_id=job.id, profile_id=profile.id)
+    db.add(match)
+    db.commit()
+    record_discard(db, match, "lontano", None)
+    assert db.exec(select(JobContact).where(JobContact.job_id == job.id)).all() == []
+
+
+def test_job_deletion_cascades(db: Session, profile: Profile) -> None:
+    job = _job(db, profile)
+    save_contacts(db, job)
+    db.delete(job)
+    db.commit()
+    assert db.exec(select(JobContact).where(JobContact.job_id == job.id)).all() == []
+
+
+def test_contacts_not_in_provider_payload(db: Session, profile: Profile, monkeypatch: pytest.MonkeyPatch) -> None:
+    job = _job(db, profile)
+    fake = FakeProvider([json.dumps({"results": [{"id": "1", "fit": 70, "pros": [], "gaps": [], "scam_flags": []}]})])
+    monkeypatch.setattr(runner, "provider_factory", lambda conn: fake)
+    score_batch(db, profile, [job])
+    sent = json.dumps(fake.calls[0]["messages"])
+    assert "giulia.rossi" not in sent and "1234567" not in sent and "Giulia Rossi" not in sent

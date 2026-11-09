@@ -1,0 +1,71 @@
+# Adattato da ats-scrapers 0.3.0 (MIT), ats_scrapers/scrapers/*.py: endpoint pubblici e campi.
+# Catalogo dei metodi 1–3 di lettura (spec Fonti intelligenti §2): API pubbliche senza chiave segreta.
+# `{slug}` è il nome dell'azienda sulla piattaforma; `campi` mappa i nostri nomi sui campi della risposta
+# (percorsi con il punto). `elenco` è dove si trova la lista degli annunci nella risposta.
+greenhouse:
+  url: "https://boards-api.greenhouse.io/v1/boards/{slug}/jobs?content=true"
+  metodo: GET
+  elenco: jobs
+  campi: {id: id, titolo: title, url: absolute_url, sede: location.name, data: updated_at, testo: content}
+lever:
+  url: "https://api.lever.co/v0/postings/{slug}?mode=json"
+  metodo: GET
+  elenco: ""
+  campi: {id: id, titolo: text, url: hostedUrl, sede: categories.location, data: createdAt, testo: descriptionPlain}
+ashby:
+  url: "https://api.ashbyhq.com/posting-api/job-board/{slug}?includeCompensation=true"
+  metodo: GET
+  elenco: jobs
+  campi: {id: id, titolo: title, url: jobUrl, sede: location, data: publishedAt, testo: descriptionPlain,
+          contratto: employmentType, remoto: isRemote}
+workable:
+  url: "https://apply.workable.com/api/v1/widget/accounts/{slug}"
+  metodo: GET
+  elenco: jobs
+  campi: {id: shortcode, titolo: title, url: url, sede: city, data: published_on, contratto: employment_type,
+          remoto: telecommuting}
+recruitee:
+  url: "https://{slug}.recruitee.com/api/offers"
+  metodo: GET
+  elenco: offers
+  campi: {id: id, titolo: title, url: careers_url, sede: city, data: published_at, contratto: employment_type_code,
+          remoto: remote, azienda: company_name}
+smartrecruiters:
+  url: "https://api.smartrecruiters.com/v1/companies/{slug}/postings"
+  metodo: GET
+  elenco: content
+  campi: {id: id, titolo: name, sede: location.city, data: releasedDate}
+personio:
+  url: "https://{slug}.jobs.personio.de/xml"
+  metodo: GET
+  formato: xml
+  elenco: position
+  campi: {id: id, titolo: name, sede: office, data: createdAt}
+teamtailor:
+  url: "https://{slug}.teamtailor.com/jobs.rss"
+  metodo: GET
+  formato: rss
+  elenco: item
+  campi: {id: guid, titolo: title, url: link, data: pubDate, testo: description}
+bamboohr:
+  # Il vecchio endpoint JSON `/careers/list` è stato dismesso nel 2024: resta il widget HTML.
+  url: "https://{slug}.bamboohr.com/jobs/embed2.php"
+  metodo: GET
+  formato: html
+  elenco: ""
+  campi: {titolo: "a[href*='/careers/']", url: "a[href*='/careers/']@href"}
+softgarden:
+  url: "https://{slug}.career.softgarden.de/jobs.feed.json"
+  metodo: GET
+  elenco: dataFeedElement
+  campi: {id: item.identifier.value, titolo: item.title, url: item.url, sede: item.jobLocation.address.addressLocality,
+          data: item.datePosted, testo: item.description}
+eures:
+  # Portale pubblico dei servizi per l'impiego UE: nessuna chiave, al massimo 50 risultati per pagina.
+  url: "https://europa.eu/eures/api/jv-searchengine/public/jv-search/search"
+  metodo: POST
+  corpo: {resultsPerPage: 50, page: 1, sortSearch: MOST_RECENT, keywords: [], locationCodes: [it],
+          requestLanguage: it, sessionId: searchjob}
+  elenco: jvs
+  campi: {id: id, titolo: title, azienda: employer.name, data: creationDate, testo: description}
+  dettaglio: "https://europa.eu/eures/portal/jv-se/jv-details/{id}?lang=it"

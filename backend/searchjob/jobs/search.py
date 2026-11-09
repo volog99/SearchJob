@@ -12,7 +12,8 @@ from searchjob.ai.runner import AllModelsFailed
 from searchjob.core import tasks
 from searchjob.core.config import settings
 from searchjob.core.db import engine
-from searchjob.jobs import webpolicy
+from searchjob.jobs import find_sources, webpolicy
+from searchjob.jobs.contacts import save_contacts
 from searchjob.jobs.dedup import upsert_jobs
 from searchjob.jobs.geo import distance_km
 from searchjob.jobs.manual import USER_AGENT
@@ -111,6 +112,9 @@ def _pipeline(session: Session, profile: Any, run: _Stats) -> None:
     sheet = Sheet.model_validate(profile.sheet or {})
     sources = session.exec(select(Source).where(Source.profile_id == profile.id,
                                                 col(Source.status).in_(RUNNABLE))).all()
+    outdated = [s for s in session.exec(select(Source).where(Source.profile_id == profile.id,
+                                                             Source.status == "da_aggiornare")).all()
+                if find_sources.fallback_allowed(session, s)]  # ripiego AI solo dopo la conferma del costo
     new_jobs: list[Job] = []
     with httpx.Client(timeout=30, headers={"User-Agent": USER_AGENT}) as client:
         for source in sources:
@@ -130,6 +134,18 @@ def _pipeline(session: Session, profile: Any, run: _Stats) -> None:
                     job.active = False
                     session.add(job)
             new_jobs += new
+        for source in outdated:
+            try:
+                raws = find_sources.fallback_fetch(session, source, query, client)
+            except Exception as exc:  # noqa: BLE001 - il ripiego non deve fermare la ricerca
+                run.errors.append(f"{source.name}: ripiego non riuscito ({type(exc).__name__})")
+                continue
+            run.collected += len(raws)
+            new, merged = upsert_jobs(session, profile, raws, source_id=source.id)
+            run.merged += merged
+            new_jobs += new
+    for job in new_jobs:
+        save_contacts(session, job)  # in locale, senza AI (spec Fonti intelligenti §7)
     run.new = len(new_jobs)
     to_score: list[Job] = []
     for job in (j for j in new_jobs if j.active):

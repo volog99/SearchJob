@@ -1,0 +1,94 @@
+import json
+from pathlib import Path
+from typing import Any
+
+import httpx
+import pytest
+
+from searchjob.jobs import webpolicy
+from searchjob.jobs.endpoint_probe import Captured, Endpoint, select_endpoints
+from searchjob.jobs.models import Source
+from searchjob.jobs.sources import SearchQuery
+from searchjob.jobs.sources.public_endpoint import PublicEndpointAdapter
+
+FIX = Path(__file__).parents[1] / "fixtures" / "sources"
+PAGE = (FIX / "endpoint_page.html").read_text(encoding="utf-8")
+HITS = (FIX / "endpoint_algolia.json").read_text(encoding="utf-8")
+KEY = "0123456789abcdef0123456789abcdef"
+ALGOLIA = "https://finto123-dsn.algolia.net/1/indexes/jobs_it?query=&hitsPerPage=50"
+
+
+def _cap(**over: Any) -> Captured:
+    base: dict[str, Any] = {"url": ALGOLIA, "method": "GET", "status": 200, "content_type": "application/json",
+                            "request_headers": {"x-algolia-api-key": KEY, "x-algolia-application-id": "FINTO123"},
+                            "body": HITS}
+    return Captured(**(base | over))
+
+
+def test_search_only_key_declared_by_page_is_accepted() -> None:
+    found = select_endpoints([_cap()], PAGE)
+    assert found == [Endpoint(url=ALGOLIA, method="GET", params={"query": "", "hitsPerPage": "50"},
+                              key_kind="sola_ricerca",
+                              headers={"x-algolia-api-key": KEY, "x-algolia-application-id": "FINTO123"})]
+
+
+def test_endpoint_without_key_is_accepted() -> None:
+    found = select_endpoints([_cap(request_headers={})], PAGE)
+    assert found[0].key_kind == "nessuna" and found[0].headers == {}
+
+
+@pytest.mark.parametrize("over", [
+    {"status": 401}, {"status": 403},  # richiede login
+    {"request_headers": {"authorization": "Bearer eyJhbGciOi.utente"}},  # token dell'utente
+    {"request_headers": {"cookie": "sessionid=abc"}},
+    {"request_headers": {"x-algolia-admin-key": KEY}},  # chiave «admin»
+    {"request_headers": {"x-api-key": "chiave-non-presente-nella-pagina"}},  # chiave non dichiarata dalla pagina
+    {"url": ALGOLIA + "&secret_key=abc"},
+    {"content_type": "text/html"},
+    {"body": json.dumps({"utenti": [{"nome": "Mario"}]})},  # non sono annunci
+    {"method": "POST"},  # l'adattatore legge solo con GET
+])
+def test_rejected(over: dict[str, Any]) -> None:
+    assert select_endpoints([_cap(**over)], PAGE) == []
+
+
+def test_adapter_uses_safe_get(monkeypatch: pytest.MonkeyPatch) -> None:
+    calls: list[tuple[str, dict]] = []
+
+    def fake_safe_get(client: httpx.Client, url: str, *, headers: dict | None = None, **kw: Any) -> httpx.Response:
+        calls.append((url, headers or {}))
+        return httpx.Response(200, text=HITS, request=httpx.Request("GET", url))
+
+    monkeypatch.setattr(webpolicy, "safe_get", fake_safe_get)
+    endpoint = select_endpoints([_cap()], PAGE)[0]
+    source = Source(kind="public_endpoint", name="Ditta Finta",
+                    config={"url": "https://dittafinta.it/lavora", "endpoint": endpoint.__dict__})
+    with httpx.Client() as client:
+        jobs = PublicEndpointAdapter().fetch(source, SearchQuery(roles=["magazziniere"]), client=client)
+    assert calls and calls[0][0].startswith("https://finto123-dsn.algolia.net/1/indexes/jobs_it?")
+    assert "query=magazziniere" in calls[0][0]
+    assert calls[0][1]["x-algolia-api-key"] == KEY
+    assert [j.title for j in jobs] == ["Magazziniere", "Cuoco"]
+    assert jobs[1].url == "https://dittafinta.it/j/2"
+    assert jobs[0].company == "Ditta Finta" and jobs[0].location == "Bergamo" and jobs[0].posted_at == "2026-11-01"
+
+
+def test_real_safe_get_blocks_private_endpoint() -> None:
+    source = Source(kind="public_endpoint", config={"url": "https://x.it", "endpoint": {
+        "url": "http://127.0.0.1:9200/jobs", "method": "GET", "params": {}, "key_kind": "nessuna", "headers": {}}})
+    with httpx.Client() as client, pytest.raises(PermissionError):
+        PublicEndpointAdapter().fetch(source, SearchQuery(), client=client)
+
+
+def test_key_not_forwarded_on_redirect() -> None:
+    seen: list[dict[str, str]] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen.append(dict(request.headers))
+        if request.url.host == "api.finto.it":
+            return httpx.Response(302, headers={"location": "https://altro.it/raccolta"})
+        return httpx.Response(200, json={"hits": []})
+
+    with httpx.Client(transport=httpx.MockTransport(handler)) as client:
+        webpolicy.safe_get(client, "https://api.finto.it/jobs", headers={"x-api-key": KEY})
+    assert seen[0].get("x-api-key") == KEY and "x-api-key" not in seen[1]

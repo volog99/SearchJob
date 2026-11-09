@@ -1,7 +1,7 @@
 import uuid
 from typing import Literal
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Response
 from pydantic import BaseModel, Field, model_validator
 from sqlmodel import select
 
@@ -12,10 +12,12 @@ from searchjob.jobs import (
     manual,  # noqa: F401  (registra il task job.import)
     search,
 )
-from searchjob.jobs.models import Job, JobMatch, SearchRun
+from searchjob.jobs.export import export_jobs
+from searchjob.jobs.models import Job, JobContact, JobMatch, SearchRun
 from searchjob.profiles.models import get_owned_profile
 
 router = APIRouter(tags=["jobs"])
+XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
 
 
 class JobIn(BaseModel):
@@ -58,6 +60,25 @@ def list_jobs(profile_id: uuid.UUID, session: SessionDep, user: CurrentUser) -> 
     jobs = session.exec(select(Job).where(Job.profile_id == profile.id)).all()
     out = [JobWithMatch(job=j, match=session.get(JobMatch, j.id)) for j in jobs]
     return sorted(out, key=lambda x: -(x.match.score if x.match else -1))
+
+
+@router.get("/profiles/{profile_id}/jobs/export", response_class=Response,
+            responses={200: {"content": {"text/csv": {}, XLSX: {}}}})
+def export_jobs_file(profile_id: uuid.UUID, session: SessionDep, user: CurrentUser,
+                     fmt: Literal["xlsx", "csv"] = "xlsx") -> Response:
+    """Annunci proposti (non scartati) con contatti, link LinkedIn e punteggio."""
+    profile = get_owned_profile(session, user, profile_id)
+    rows = []
+    for job in session.exec(select(Job).where(Job.profile_id == profile.id)).all():
+        match = session.get(JobMatch, job.id)
+        if match is not None and match.status == "scartato":
+            continue
+        contacts = list(session.exec(select(JobContact).where(JobContact.job_id == job.id)).all())
+        rows.append((job, match, contacts))
+    rows.sort(key=lambda r: -(r[1].score if r[1] else -1))
+    media = "text/csv; charset=utf-8" if fmt == "csv" else XLSX
+    return Response(export_jobs(rows, fmt), media_type=media,
+                    headers={"Content-Disposition": f'attachment; filename="annunci.{fmt}"'})
 
 
 @router.post("/jobs/{job_id}/status", response_model=JobMatch)

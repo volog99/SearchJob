@@ -42,10 +42,42 @@ class Source(SQLModel, table=True):
     kind: str = Field(max_length=30)
     name: str = Field(default="", max_length=200)
     config: dict[str, Any] = Field(default_factory=dict, sa_column=Column(JSON))
-    status: str = Field(default="attiva", max_length=12)  # attiva | disattiva | proposta | errore
+    status: str = Field(default="attiva", max_length=20)  # attiva | disattiva | proposta | errore | da_aggiornare
     last_error: str | None = None
     last_run_at: datetime | None = None
     created_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
+
+
+class SourceRecipe(SQLModel, table=True):
+    """Ricetta di lettura di una fonte `recipe_page` (spec Fonti intelligenti §4 e §10).
+    `fingerprint`: impronta degli elementi letti l'ultima volta, per la riparazione locale senza AI."""
+    id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
+    source_id: uuid.UUID = Field(foreign_key="source.id", index=True, unique=True, ondelete="CASCADE")
+    recipe: dict[str, Any] = Field(default_factory=dict, sa_column=Column(JSON))
+    fingerprint: dict[str, Any] | None = Field(default=None, sa_column=Column(JSON))
+    version: int = 1
+    status: str = Field(default="valida", max_length=20)  # valida | da_aggiornare
+    failures: int = 0  # letture consecutive non valide
+    created_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
+
+
+class SourceReputation(SQLModel, table=True):
+    """Voto di un sito di annunci dalle recensioni (spec Fonti intelligenti §5.2), in cache 30 giorni."""
+    domain: str = Field(primary_key=True, max_length=255)
+    score: int | None = None  # 1–10; None = «n.d.»
+    summary: str = Field(default="", max_length=300)
+    review_count: int = 0
+    updated_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
+
+
+class SourceReview(SQLModel, table=True):
+    id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
+    domain: str = Field(index=True, max_length=255)
+    origin_site: str = Field(max_length=255)
+    published_at: str | None = Field(default=None, max_length=20)
+    excerpt: str = Field(max_length=600)
+    tone: str | None = Field(default=None, max_length=10)  # positivo | neutro | negativo
+    url: str = Field(max_length=1000)
 
 
 class Job(SQLModel, table=True):
@@ -63,6 +95,17 @@ class Job(SQLModel, table=True):
     fingerprint: int | None = None  # SimHash a 64 bit con segno (SQLite)
     posted_at: datetime | None = None
     active: bool = True
+
+
+class JobContact(SQLModel, table=True):
+    """Contatto di un annuncio (spec Fonti intelligenti §7): dato di terzi, solo locale, mai al provider AI."""
+    id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
+    job_id: uuid.UUID = Field(foreign_key="job.id", index=True, ondelete="CASCADE")
+    kind: str = Field(max_length=10)  # email | phone | person | form
+    value: str = Field(max_length=500)
+    origin: str = Field(default="annuncio", max_length=15)  # annuncio | sito_azienda
+    source_url: str | None = Field(default=None, max_length=1000)
+    found_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
 
 
 class JobMatch(SQLModel, table=True):

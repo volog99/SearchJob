@@ -35,9 +35,11 @@ def parse_salary_it(text: str | None) -> tuple[float | None, float | None, str |
 
 # Ispirato a ai-job-search/tools/robots_check.py e fetch_page.py
 def fetch_page(url: str, client: httpx.Client | None = None,
-               robots_cache: dict[str, urllib.robotparser.RobotFileParser] | None = None) -> str:
+               robots_cache: dict[str, urllib.robotparser.RobotFileParser] | None = None, *,
+               respect_robots: bool = True) -> str:
     """Legge una pagina pubblica se robots.txt lo consente, con il ritmo per dominio.
-    robots.txt che risponde 401/403 vale come divieto. `robots_cache` evita di rileggerlo."""
+    robots.txt che risponde 401/403 vale come divieto. `robots_cache` evita di rileggerlo.
+    `respect_robots=False` solo se l'utente ha spento l'interruttore con conferma (Limiti delle fonti)."""
     from searchjob.jobs import webpolicy
     from searchjob.jobs.sources import (
         jsonld,  # import ritardato: jsonld importa questo modulo
@@ -47,8 +49,8 @@ def fetch_page(url: str, client: httpx.Client | None = None,
     client = client or httpx.Client(timeout=20, headers={"User-Agent": USER_AGENT})
     try:
         parts = urlsplit(url)
-        robots = (robots_cache or {}).get(parts.netloc)
-        if robots is None:
+        robots = (robots_cache or {}).get(parts.netloc) if respect_robots else None
+        if robots is None and respect_robots:
             robots = urllib.robotparser.RobotFileParser()
             robots_url = f"{parts.scheme}://{parts.netloc}/robots.txt"
             jsonld.limiter.wait(robots_url)
@@ -62,7 +64,7 @@ def fetch_page(url: str, client: httpx.Client | None = None,
             robots.parse(lines)
             if robots_cache is not None:
                 robots_cache[parts.netloc] = robots
-        if not robots.can_fetch(USER_AGENT, url):
+        if robots is not None and not robots.can_fetch(USER_AGENT, url):
             raise PermissionError("Il sito non consente la lettura automatica di questa pagina: "
                                   "incolla il testo dell'annuncio")
         jsonld.limiter.wait(url)

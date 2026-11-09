@@ -11,7 +11,7 @@ from sqlmodel import Session, select
 from searchjob.jobs.geo import find_comune
 from searchjob.jobs.manual import parse_salary_it
 from searchjob.jobs.models import JobPosting, Source
-from searchjob.jobs.sources.base import RawJob, SearchQuery, SourceAdapter
+from searchjob.jobs.sources.base import RawJob, SearchQuery, SourceAdapter, SourcePaused
 
 __all__ = ["RawJob", "SearchQuery", "SourceAdapter", "ensure_default_sources", "fetch_source", "get_adapter", "normalize", "register_adapter"]
 
@@ -74,6 +74,9 @@ def fetch_source(session: Session, source: Source, query: SearchQuery, client: h
     `last_run_at` avanza solo in caso di successo, così nessun annuncio va perso."""
     try:
         jobs = get_adapter(source.kind).fetch(source, query, client=client)
+    except SourcePaused as exc:
+        source.status, source.last_error = "da_aggiornare", str(exc)[:500]
+        jobs = []
     except Exception as exc:  # noqa: BLE001 - qualunque guasto della fonte va mostrato all'utente
         source.status, source.last_error = "errore", (str(exc) or type(exc).__name__)[:500]
         jobs = []
@@ -123,8 +126,11 @@ def _register_builtin() -> None:
     from searchjob.jobs.sources.email_alert import EmailAlertAdapter
     from searchjob.jobs.sources.jooble import JoobleAdapter
     from searchjob.jobs.sources.jsonld import JsonLdAdapter
+    from searchjob.jobs.sources.public_endpoint import PublicEndpointAdapter
+    from searchjob.jobs.sources.recipe_page import RecipePageAdapter
 
-    for adapter in (EmailAlertAdapter(), JsonLdAdapter(), AdzunaAdapter(), JoobleAdapter(), AtsAdapter()):
+    for adapter in (EmailAlertAdapter(), JsonLdAdapter(), AdzunaAdapter(), JoobleAdapter(), AtsAdapter(),
+                    RecipePageAdapter(), PublicEndpointAdapter()):
         register_adapter(adapter)
 
 

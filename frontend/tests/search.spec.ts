@@ -131,8 +131,8 @@ test("attiva fonte proposta", async ({ page }) => {
   await page.getByRole("button", { name: "Attiva acmefinta (lever)" }).click()
   await expect.poll(() => patched.length).toBe(1)
   expect(JSON.parse(patched[0])).toEqual({ status: "attiva" })
-  await page.getByRole("button", { name: "Trova nuove fonti" }).click()
-  await expect(page.getByText("Ricerca delle fonti completata")).toBeVisible()
+  // «Trova fonti» (nuovo flusso senza AI) è provato in sources-find.spec.ts
+  await expect(page.getByRole("button", { name: "Trova fonti" })).toBeVisible()
 })
 
 test("scarta con motivo", async ({ page }) => {
