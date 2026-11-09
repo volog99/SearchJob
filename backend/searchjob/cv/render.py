@@ -115,7 +115,8 @@ def _store(session: Session, profile_id: uuid.UUID, data: bytes, name: str, mime
 
 
 def generate_cv(session: Session, profile: Any, style: Style, lang: str = "it", *,
-                sheet: Sheet | None = None, job_id: uuid.UUID | None = None) -> GeneratedCV:
+                sheet: Sheet | None = None, job_id: uuid.UUID | None = None,
+                report: dict[str, Any] | None = None) -> GeneratedCV:
     sheet = sheet or Sheet.model_validate(profile.sheet or {})
     contacts = effective_contacts(profile)
     version = 1 + (session.exec(select(func.max(GeneratedCV.version)).where(
@@ -129,6 +130,7 @@ def generate_cv(session: Session, profile: Any, style: Style, lang: str = "it", 
     docx_doc = _store(session, profile.id, docx, archive_name("cv_generati", style.capitalize(), surname, detail, None, "docx"),
                       "application/vnd.openxmlformats-officedocument.wordprocessingml.document")
     record = GeneratedCV(profile_id=profile.id, style=style, lang=lang, version=version, job_id=job_id,
+                         report=report or {},
                          pdf_document_id=pdf_doc.id, docx_document_id=docx_doc.id)
     session.add(record)
     session.commit()

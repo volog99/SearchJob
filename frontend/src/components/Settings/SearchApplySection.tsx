@@ -32,6 +32,17 @@ const NUMBERS = [
   ["requirement_cap", "Punteggio massimo con un requisito mancante", ""],
   ["minimi_malus", "Malus sotto i minimi contrattuali", ""],
   ["protected_bonus", "Bonus annunci L. 68/99 compatibili", ""],
+  ["keyword_cap", "Parole chiave dell'annuncio aggiunte al CV (massimo)", "CV"],
+  [
+    "style_max_rewritten",
+    "Avviso di stile oltre questa % di frasi riscritte",
+    "",
+  ],
+  [
+    "style_max_length_delta",
+    "Avviso di stile oltre questa % di frasi più lunghe o corte",
+    "",
+  ],
 ] as const
 const PORTALS = ["linkedin", "infojobs", "indeed"] as const
 

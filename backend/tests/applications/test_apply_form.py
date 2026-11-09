@@ -206,7 +206,7 @@ def test_prepare_files_leaves_nothing_when_letter_fails(tmp_path: Path, monkeypa
     def letter_fails(*a: Any, **k: Any) -> Any:
         raise FidelityError([])
     monkeypatch.setattr(tempfile, "tempdir", str(tmp_path))
-    monkeypatch.setattr(form_run, "tailor_sheet", lambda *a, **k: {})
+    monkeypatch.setattr(form_run, "tailor_cv", lambda *a, **k: SimpleNamespace(sheet={}, report={}))
     monkeypatch.setattr(form_run, "generate_cv", lambda *a, **k: SimpleNamespace(pdf_document_id="d"))
     monkeypatch.setattr(form_run, "read_file", lambda path: b"%PDF-1.4 finto")
     monkeypatch.setattr(form_run, "write_letter", letter_fails)

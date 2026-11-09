@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input"
 import useCustomToast from "@/hooks/useCustomToast"
 import { saveBlob } from "@/lib/download"
 import { handleError } from "@/utils"
+import CvReport from "./CvReport"
 import FollowupCard from "./FollowupCard"
 import InterviewPrep from "./InterviewPrep"
 
@@ -118,6 +119,7 @@ export default function ApplicationDetail({
       {app.status === "inviata" && app.followup_draft && (
         <FollowupCard app={app} profileId={profileId} />
       )}
+      <CvReport profileId={profileId} jobId={app.job_id} />
       <div className="flex flex-wrap items-end gap-2">
         <div className="flex flex-col gap-1">
           <label htmlFor={`iv-${app.id}`}>Data e ora del colloquio</label>

@@ -1,6 +1,8 @@
 import uuid
 from datetime import UTC, datetime
+from typing import Any
 
+from sqlalchemy import JSON, Column
 from sqlmodel import Field, SQLModel
 
 
@@ -14,4 +16,5 @@ class GeneratedCV(SQLModel, table=True):
     job_id: uuid.UUID | None = None
     pdf_document_id: uuid.UUID | None = None
     docx_document_id: uuid.UUID | None = None
+    report: dict[str, Any] = Field(default_factory=dict, sa_column=Column(JSON))  # parole chiave, stile, qualità
     created_at: datetime = Field(default_factory=lambda: datetime.now(UTC))

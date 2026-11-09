@@ -213,6 +213,18 @@ export type AppSettings = {
      */
     protected_bonus?: number;
     /**
+     * Keyword Cap
+     */
+    keyword_cap?: number;
+    /**
+     * Style Max Rewritten
+     */
+    style_max_rewritten?: number;
+    /**
+     * Style Max Length Delta
+     */
+    style_max_length_delta?: number;
+    /**
      * Moderate Rate
      */
     moderate_rate?: boolean;
@@ -304,6 +316,18 @@ export type AppSettingsIn = {
      * Protected Bonus
      */
     protected_bonus?: number | null;
+    /**
+     * Keyword Cap
+     */
+    keyword_cap?: number | null;
+    /**
+     * Style Max Rewritten
+     */
+    style_max_rewritten?: number | null;
+    /**
+     * Style Max Length Delta
+     */
+    style_max_length_delta?: number | null;
 };
 
 /**
@@ -1080,6 +1104,12 @@ export type GeneratedCV = {
      * Docx Document Id
      */
     docx_document_id?: string | null;
+    /**
+     * Report
+     */
+    report?: {
+        [key: string]: unknown;
+    };
     /**
      * Created At
      */
