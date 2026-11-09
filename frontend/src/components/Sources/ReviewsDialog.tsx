@@ -11,9 +11,9 @@ import {
 } from "@/components/ui/dialog"
 
 const TONE: Record<string, string> = {
-  positivo: "😊 positivo",
-  neutro: "😐 neutro",
-  negativo: "☹️ negativo",
+  positivo: "positivo",
+  neutro: "neutro",
+  negativo: "negativo",
 }
 
 /** Ultime 50 recensioni di un sito, dalla più recente (spec Fonti intelligenti §6). */

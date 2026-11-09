@@ -154,7 +154,7 @@ export default function FoundSites({ profileId }: { profileId: string }) {
       )}
       {sites.length > 0 && (
         <div className="overflow-x-auto">
-          <table className="w-full" data-testid="siti-trovati">
+          <table className="w-full tabular-nums" data-testid="siti-trovati">
             <thead>
               <tr>
                 <th className="p-1 text-left">Nome</th>
