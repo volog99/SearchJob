@@ -26,6 +26,12 @@ diretta e una revisione finale indipendente. PR #45–#48 e la PR finale.
 - **E2E verdi ma non affidabili.** Lo stato «Salvato» compariva prima del vero salvataggio (regole 62–64).
   - Diagnosi fatta con il log del backend E2E (`/tmp/searchjob-e2e-api.log`): nessun PUT registrato.
 
+- **E2E dei contatti fallito nel controllo finale.** Cercava «Mario Finto», ma le esecuzioni precedenti
+  avevano lasciato molti contatti con lo stesso nome nel database di sviluppo. In più il blocco esteso al
+  dominio avrebbe bloccato `ditta-finta.it` per le esecuzioni successive.
+  - Rimedio: nome e dominio unici per ogni esecuzione, e a fine test il contatto si riattiva e si cancella
+    (regola già nota: gli E2E rimuovono i dati che creano).
+
 ## Ottimizzazioni applicate
 - Regole 62–64 in `errori.md`.
 - Revisione finale con un solo revisore: il diff utile era di 194 KB, cioè il pacchetto di 618 KB senza
