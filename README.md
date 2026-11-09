@@ -7,6 +7,7 @@ Tool personale di ricerca lavoro con AI, eseguito in locale.
 - Piano Fase 2: [`docs/superpowers/plans/2026-11-08-fase-2-ricerca-automatica.md`](docs/superpowers/plans/2026-11-08-fase-2-ricerca-automatica.md)
 - Piano Fase 3: [`docs/superpowers/plans/2026-11-09-fase-3-candidature-avanzate.md`](docs/superpowers/plans/2026-11-09-fase-3-candidature-avanzate.md)
 - Piano Fase 4: [`docs/superpowers/plans/2026-11-09-fase-4-assistente.md`](docs/superpowers/plans/2026-11-09-fase-4-assistente.md)
+- Piano Fase 5: [`docs/superpowers/plans/2026-11-09-fase-5-estensioni.md`](docs/superpowers/plans/2026-11-09-fase-5-estensioni.md) · prove reali: [`docs/prove/fase-5.md`](docs/prove/fase-5.md)
 - Regole di sviluppo: [`CLAUDE.md`](CLAUDE.md) · Riuso open source: [`docs/riuso/`](docs/riuso/2026-11-08-progetti-open-source.md)
 
 Stato: **Fase 4** (sviluppo iniziale completo).
@@ -31,5 +32,17 @@ Stato: **Fase 4** (sviluppo iniziale completo).
   - modalità sviluppatore: l'assistente modifica l'app in una copia separata, con test obbligatori e
     «Applica» sempre manuale.
 
-Prossimi passi: gli spec aggiuntivi in `docs/superpowers/specs/` (fonti intelligenti, candidature
-spontanee, fonti pubbliche e agenzie, CV e colloqui).
+- Fase 5:
+  - annunci affidabili: nuove regole anti-truffa, annunci fantasma, requisiti bloccanti, netto mensile
+    offline, CCNL e minimi, trasparenza salariale (D.Lgs. 96/2026);
+  - fonti intelligenti: «Trova fonti» senza AI, ricette di lettura imparate una volta, endpoint pubblici,
+    contatti degli annunci, recensioni dei siti, esportazione Excel/CSV;
+  - concorsi pubblici (inPA, Gazzetta Ufficiale), agenzie per il lavoro, promemoria SFL, categorie protette
+    cifrate;
+  - CV e colloqui: parole chiave senza forzature, qualità del CV, CV in inglese, clausola privacy, storie
+    STAR;
+  - candidature spontanee alle aziende del settore, con tetto giornaliero e regola dei 6 mesi;
+  - analisi dei risultati con esperimenti A/B e proposte;
+  - Dashboard come pagina iniziale.
+
+Prossimi passi: gli spec «Appunti» e «Contatti» in `docs/superpowers/specs/`.
