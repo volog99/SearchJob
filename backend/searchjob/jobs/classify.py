@@ -81,7 +81,8 @@ def classify_site(url: str, html: str, robots: urllib.robotparser.RobotFileParse
         if found := catalog_api(candidate):
             return Classification("endpoint_pubblico", f"API pubblica di {found['vendor']}", api=found)
         if candidate != url and detect_ats(candidate):
-            return Classification("jsonld_ats", "Collegamento a una piattaforma di selezione nota")
+            return Classification("jsonld_ats", "Collegamento a una piattaforma di selezione nota",
+                                  api={"url": candidate})
     for call in _JSON_CALL.findall(html or ""):
         if _JOB_WORDS.search(call):
             return Classification("endpoint_pubblico", "Dati degli annunci caricati dalla pagina in JSON",

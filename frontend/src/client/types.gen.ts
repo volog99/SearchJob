@@ -5,6 +5,70 @@ export type ClientOptions = {
 };
 
 /**
+ * ActivateIn
+ */
+export type ActivateIn = {
+    /**
+     * Items
+     */
+    items: Array<ActivateItem>;
+    /**
+     * Confirmed
+     */
+    confirmed?: boolean;
+};
+
+/**
+ * ActivateItem
+ */
+export type ActivateItem = {
+    /**
+     * Domain
+     */
+    domain: string;
+    /**
+     * Kind
+     */
+    kind: 'api_ufficiale' | 'endpoint_pubblico' | 'jsonld_ats' | 'layout' | 'solo_email';
+};
+
+/**
+ * ActivationOut
+ */
+export type ActivationOut = {
+    /**
+     * Domain
+     */
+    domain: string;
+    /**
+     * Status
+     */
+    status: string;
+    /**
+     * Source Id
+     */
+    source_id?: string | null;
+    /**
+     * Guide
+     */
+    guide?: string | null;
+    /**
+     * Preview
+     */
+    preview?: Array<{
+        [key: string]: unknown;
+    }>;
+    /**
+     * Estimate
+     */
+    estimate?: number | null;
+    /**
+     * Reason
+     */
+    reason?: string;
+};
+
+/**
  * AiSettings
  */
 export type AiSettings = {
@@ -160,6 +224,10 @@ export type AppSettings = {
      * Blocked List
      */
     blocked_list?: boolean;
+    /**
+     * Reviews Reddit
+     */
+    reviews_reddit?: boolean;
 };
 
 /**
@@ -851,6 +919,16 @@ export type EventOut = {
 };
 
 /**
+ * FallbackIn
+ */
+export type FallbackIn = {
+    /**
+     * Confirmed
+     */
+    confirmed: boolean;
+};
+
+/**
  * FeedbackOut
  */
 export type FeedbackOut = {
@@ -874,6 +952,20 @@ export type FeedbackOut = {
      * Created At
      */
     created_at: string;
+};
+
+/**
+ * FindOut
+ */
+export type FindOut = {
+    /**
+     * Sites
+     */
+    sites: Array<SiteOut>;
+    /**
+     * Review Cost Estimate
+     */
+    review_cost_estimate: number;
 };
 
 /**
@@ -1812,6 +1904,44 @@ export type Recommendation = {
 };
 
 /**
+ * ReputationOut
+ */
+export type ReputationOut = {
+    /**
+     * Domain
+     */
+    domain: string;
+    /**
+     * Score
+     */
+    score: number | null;
+    /**
+     * Summary
+     */
+    summary: string;
+    /**
+     * Tones
+     */
+    tones: {
+        [key: string]: number;
+    };
+};
+
+/**
+ * ReviewsIn
+ */
+export type ReviewsIn = {
+    /**
+     * Domains
+     */
+    domains: Array<string>;
+    /**
+     * Confirmed
+     */
+    confirmed?: boolean;
+};
+
+/**
  * RoleOut
  */
 export type RoleOut = {
@@ -1935,6 +2065,52 @@ export type SearchRun = {
 };
 
 /**
+ * SiteOut
+ */
+export type SiteOut = {
+    /**
+     * Domain
+     */
+    domain: string;
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Url
+     */
+    url: string;
+    /**
+     * Kind
+     */
+    kind: string;
+    /**
+     * Reason
+     */
+    reason: string;
+    /**
+     * Pertinence
+     */
+    pertinence: number | null;
+    /**
+     * Score
+     */
+    score: number | null;
+    /**
+     * Summary
+     */
+    summary: string;
+    /**
+     * Cost
+     */
+    cost: number;
+    /**
+     * Guide
+     */
+    guide?: string | null;
+};
+
+/**
  * Source
  *
  * Fonte di annunci di un profilo. `config`: url/tenant, folder IMAP, secret_name per le API.
@@ -1987,7 +2163,7 @@ export type SourceIn = {
     /**
      * Kind
      */
-    kind: 'email_alert' | 'manual' | 'jsonld' | 'adzuna' | 'jooble' | 'ats' | 'recipe_page';
+    kind: 'email_alert' | 'manual' | 'jsonld' | 'adzuna' | 'jooble' | 'ats' | 'recipe_page' | 'public_endpoint';
     /**
      * Name
      */
@@ -2022,6 +2198,40 @@ export type SourceKeysIn = {
      * Tavily Key
      */
     tavily_key?: string | null;
+};
+
+/**
+ * SourceReview
+ */
+export type SourceReview = {
+    /**
+     * Id
+     */
+    id?: string;
+    /**
+     * Domain
+     */
+    domain: string;
+    /**
+     * Origin Site
+     */
+    origin_site: string;
+    /**
+     * Published At
+     */
+    published_at?: string | null;
+    /**
+     * Excerpt
+     */
+    excerpt: string;
+    /**
+     * Tone
+     */
+    tone?: string | null;
+    /**
+     * Url
+     */
+    url: string;
 };
 
 /**
@@ -5791,6 +6001,162 @@ export type appSettingsPutLimitsResponses = {
 };
 
 export type appSettingsPutLimitsResponse = appSettingsPutLimitsResponses[keyof appSettingsPutLimitsResponses];
+
+export type sourcesFindData = {
+    body?: never;
+    path: {
+        /**
+         * Profile Id
+         */
+        profile_id: string;
+    };
+    query?: never;
+    url: '/api/v1/profiles/{profile_id}/sources/find';
+};
+
+export type sourcesFindErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type sourcesFindError = sourcesFindErrors[keyof sourcesFindErrors];
+
+export type sourcesFindResponses = {
+    /**
+     * Successful Response
+     */
+    200: FindOut;
+};
+
+export type sourcesFindResponse = sourcesFindResponses[keyof sourcesFindResponses];
+
+export type sourcesReviewsData = {
+    body: ReviewsIn;
+    path: {
+        /**
+         * Profile Id
+         */
+        profile_id: string;
+    };
+    query?: never;
+    url: '/api/v1/profiles/{profile_id}/sources/reviews';
+};
+
+export type sourcesReviewsErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type sourcesReviewsError = sourcesReviewsErrors[keyof sourcesReviewsErrors];
+
+export type sourcesReviewsResponses = {
+    /**
+     * Response Sources-Reviews
+     *
+     * Successful Response
+     */
+    200: Array<ReputationOut>;
+};
+
+export type sourcesReviewsResponse = sourcesReviewsResponses[keyof sourcesReviewsResponses];
+
+export type sourcesListReviewsData = {
+    body?: never;
+    path: {
+        /**
+         * Domain
+         */
+        domain: string;
+    };
+    query?: never;
+    url: '/api/v1/sources/reviews/{domain}';
+};
+
+export type sourcesListReviewsErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type sourcesListReviewsError = sourcesListReviewsErrors[keyof sourcesListReviewsErrors];
+
+export type sourcesListReviewsResponses = {
+    /**
+     * Response Sources-List Reviews
+     *
+     * Successful Response
+     */
+    200: Array<SourceReview>;
+};
+
+export type sourcesListReviewsResponse = sourcesListReviewsResponses[keyof sourcesListReviewsResponses];
+
+export type sourcesActivateSelectedData = {
+    body: ActivateIn;
+    path: {
+        /**
+         * Profile Id
+         */
+        profile_id: string;
+    };
+    query?: never;
+    url: '/api/v1/profiles/{profile_id}/sources/activate';
+};
+
+export type sourcesActivateSelectedErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type sourcesActivateSelectedError = sourcesActivateSelectedErrors[keyof sourcesActivateSelectedErrors];
+
+export type sourcesActivateSelectedResponses = {
+    /**
+     * Response Sources-Activate Selected
+     *
+     * Successful Response
+     */
+    200: Array<ActivationOut>;
+};
+
+export type sourcesActivateSelectedResponse = sourcesActivateSelectedResponses[keyof sourcesActivateSelectedResponses];
+
+export type sourcesConfirmFallbackData = {
+    body: FallbackIn;
+    path: {
+        /**
+         * Source Id
+         */
+        source_id: string;
+    };
+    query?: never;
+    url: '/api/v1/sources/{source_id}/fallback';
+};
+
+export type sourcesConfirmFallbackErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type sourcesConfirmFallbackError = sourcesConfirmFallbackErrors[keyof sourcesConfirmFallbackErrors];
+
+export type sourcesConfirmFallbackResponses = {
+    /**
+     * Successful Response
+     */
+    200: Source;
+};
+
+export type sourcesConfirmFallbackResponse = sourcesConfirmFallbackResponses[keyof sourcesConfirmFallbackResponses];
 
 export type privateCreateUserData = {
     body: PrivateUserCreate;

@@ -1,0 +1,123 @@
+"""Annunci → Fonti: «Trova fonti», recensioni, «Attiva selezionati», ripiego AI (spec Fonti intelligenti §3, §6)."""
+
+import uuid
+from dataclasses import asdict
+from typing import Any, Literal
+
+from fastapi import APIRouter, HTTPException
+from pydantic import BaseModel
+from sqlmodel import col, select
+
+from searchjob.api.deps import CurrentUser, SessionDep
+from searchjob.api.routes.sources import _owned_source
+from searchjob.jobs.find_sources import activate, find_sites
+from searchjob.jobs.models import Source, SourceReview
+from searchjob.jobs.recipe_learn import NeedsCostConfirmation
+from searchjob.jobs.reputation import reputation
+from searchjob.profiles.models import get_owned_profile
+
+router = APIRouter(tags=["sources"])
+Kind = Literal["api_ufficiale", "endpoint_pubblico", "jsonld_ats", "layout", "solo_email"]
+
+
+class SiteOut(BaseModel):
+    domain: str
+    name: str
+    url: str
+    kind: str
+    reason: str
+    pertinence: int | None
+    score: int | None
+    summary: str
+    cost: int
+    guide: str | None = None
+
+
+class FindOut(BaseModel):
+    sites: list[SiteOut]
+    review_cost_estimate: int
+
+
+class ReviewsIn(BaseModel):
+    domains: list[str]
+    confirmed: bool = False
+
+
+class ReputationOut(BaseModel):
+    domain: str
+    score: int | None
+    summary: str
+    tones: dict[str, int]
+
+
+class ActivateItem(BaseModel):
+    domain: str
+    kind: Kind
+
+
+class ActivateIn(BaseModel):
+    items: list[ActivateItem]
+    confirmed: bool = False
+
+
+class ActivationOut(BaseModel):
+    domain: str
+    status: str
+    source_id: uuid.UUID | None = None
+    guide: str | None = None
+    preview: list[dict[str, Any]] = []
+    estimate: int | None = None
+    reason: str = ""
+
+
+class FallbackIn(BaseModel):
+    confirmed: bool
+
+
+@router.post("/profiles/{profile_id}/sources/find", response_model=FindOut)
+def find(profile_id: uuid.UUID, session: SessionDep, user: CurrentUser) -> FindOut:
+    profile = get_owned_profile(session, user, profile_id)
+    result = find_sites(session, profile)
+    return FindOut(sites=[SiteOut(**asdict(s)) for s in result.sites], review_cost_estimate=result.review_cost_estimate)
+
+
+@router.post("/profiles/{profile_id}/sources/reviews", response_model=list[ReputationOut])
+def reviews(profile_id: uuid.UUID, body: ReviewsIn, session: SessionDep, user: CurrentUser) -> list[ReputationOut]:
+    get_owned_profile(session, user, profile_id)
+    out, needed = [], 0
+    for domain in body.domains[:20]:
+        try:
+            rep = reputation(session, domain, confirmed=body.confirmed, profile_id=profile_id)
+        except NeedsCostConfirmation as exc:
+            needed += exc.estimate
+            continue
+        out.append(ReputationOut(domain=domain, score=rep.score, summary=rep.summary, tones=rep.tones))
+    if needed:
+        raise HTTPException(409, f"Valutare le recensioni costa circa {needed} token: confermi?")
+    return out
+
+
+@router.get("/sources/reviews/{domain}", response_model=list[SourceReview])
+def list_reviews(domain: str, session: SessionDep, _: CurrentUser) -> list[SourceReview]:
+    rows = session.exec(select(SourceReview).where(SourceReview.domain == domain)
+                        .order_by(col(SourceReview.published_at).desc())).all()
+    return list(rows[:50])
+
+
+@router.post("/profiles/{profile_id}/sources/activate", response_model=list[ActivationOut])
+def activate_selected(profile_id: uuid.UUID, body: ActivateIn, session: SessionDep,
+                      user: CurrentUser) -> list[ActivationOut]:
+    profile = get_owned_profile(session, user, profile_id)
+    done = activate(session, profile, [(i.domain, i.kind) for i in body.items], confirmed=body.confirmed)
+    return [ActivationOut(**asdict(a)) for a in done]
+
+
+@router.post("/sources/{source_id}/fallback", response_model=Source)
+def confirm_fallback(source_id: uuid.UUID, body: FallbackIn, session: SessionDep, user: CurrentUser) -> Source:
+    """Conferma (o revoca) il ripiego con l'Estrattore AI per una fonte «da aggiornare»."""
+    source = _owned_source(session, user, source_id)
+    source.config = {**source.config, "ripiego_confermato": body.confirmed}
+    session.add(source)
+    session.commit()
+    session.refresh(source)
+    return source

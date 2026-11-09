@@ -16,6 +16,7 @@ lista:
   - nome: Indeed
     dominio: indeed.com
     altri: [indeed.it]
+    ricerca: "https://it.indeed.com/jobs?q={q}&l={l}"
     avviso_email: "Accedi a Indeed, cerca la mansione e la zona, poi «Ricevi nuove offerte via email». Inoltra quelle email all'indirizzo della Posta di SearchJob."
   - nome: InfoJobs
     dominio: infojobs.it
