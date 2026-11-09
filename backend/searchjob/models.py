@@ -94,6 +94,7 @@ from searchjob.applications.models import (  # noqa: E402,F401
 from searchjob.assistant.feedback import Feedback  # noqa: E402,F401
 from searchjob.assistant.models import ChatMessage, Conversation  # noqa: E402,F401
 from searchjob.checks.models import Finding  # noqa: E402,F401
+from searchjob.connectors.models import Connector  # noqa: E402,F401
 from searchjob.core.audit import Audit  # noqa: E402,F401
 from searchjob.core.tasks import Task  # noqa: E402,F401
 from searchjob.core.vault import Secret, VaultMeta  # noqa: E402,F401  (registra le tabelle)
@@ -102,6 +103,7 @@ from searchjob.documents.models import Document  # noqa: E402,F401
 from searchjob.jobs.models import Job, JobMatch  # noqa: E402,F401
 from searchjob.mail.models import MailSeen  # noqa: E402,F401
 from searchjob.notifications.models import Notification  # noqa: E402,F401
+from searchjob.plugins.models import Plugin  # noqa: E402,F401
 from searchjob.profiles.answers import Answer  # noqa: E402,F401
 from searchjob.profiles.models import Profile  # noqa: E402,F401
 from searchjob.profiles.proposals import Proposal  # noqa: E402,F401

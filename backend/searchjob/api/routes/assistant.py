@@ -17,6 +17,7 @@ from searchjob.assistant import interview_sim
 from searchjob.assistant.chat import chat_turn
 from searchjob.assistant.feedback import Feedback
 from searchjob.assistant.models import ChatMessage, Conversation
+from searchjob.connectors import service as connector_service
 from searchjob.core.db import engine
 from searchjob.profiles.models import Profile, get_owned_profile
 
@@ -160,6 +161,14 @@ def confirm_proposal(message_id: uuid.UUID, session: SessionDep, user: CurrentUs
         session.add(Feedback(user_id=user.id, profile_id=profile.id, text=str(proposal.get("testo") or "")[:4000]))
         session.commit()
         return {"tipo": kind, "esito": "registrata"}
+    if kind == "azione_connettore":
+        try:
+            conn = connector_service.owned(session, user, uuid.UUID(str(proposal.get("connector_id"))))
+        except ValueError:
+            raise HTTPException(404, "Connettore non trovato") from None
+        args = proposal.get("args") if isinstance(proposal.get("args"), dict) else {}
+        result = connector_service.call(conn, str(proposal.get("tool") or ""), args)
+        return {"tipo": kind, "esito": "errore" if result.is_error else "eseguita", "dettaglio": result.text[:2000]}
     return {"tipo": kind, "esito": "ok"}  # «vai»: la navigazione è nel client
 
 

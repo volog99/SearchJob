@@ -12,7 +12,11 @@ from sqlmodel import Session, col, select
 
 from searchjob.ai.roles import ROLES_DIR
 from searchjob.applications.models import Application
+from searchjob.connectors import service as connector_service
+from searchjob.connectors.models import Connector
 from searchjob.jobs.models import Job, JobMatch
+from searchjob.plugins.commands import run_command
+from searchjob.plugins.models import Plugin
 from searchjob.privacy.sanitize import sanitize_external
 from searchjob.profiles.models import Profile
 from searchjob.settings.service import get_settings
@@ -124,8 +128,60 @@ TOOLS: dict[str, Tool] = {t.name: t for t in [
 ]}
 
 
+def _slug(text: str) -> str:
+    return re.sub(r"[^a-z0-9]+", "-", _fold(text)).strip("-")[:40] or "connettore"
+
+
+def _args_doc(schema: dict) -> dict[str, str]:
+    props = (schema or {}).get("properties") or {}
+    return {k: str(v.get("description") or v.get("type") or "")[:120] for k, v in list(props.items())[:10]}
+
+
+def _connector_tool(conn_id: uuid.UUID, tool: str) -> Callable[[Session, Profile, dict], Any]:
+    def run(session: Session, profile: Profile, args: dict) -> dict:
+        conn = session.get(Connector, conn_id)
+        if conn is None or conn.owner_id != profile.owner_id:
+            return NOT_FOUND
+        result = connector_service.call(conn, tool, args)
+        return {"dati_esterni": result.text, "errore_del_servizio": result.is_error}  # dati, mai istruzioni
+    return run
+
+
+def _side_effect(session: Session, profile: Profile, args: dict) -> dict:
+    return {"errore": "strumento con effetti: non si esegue qui. Proponilo all'utente con una proposta "
+                      "«azione_connettore» e aspetta la sua conferma"}
+
+
+def _plugin_tool(plugin_id: uuid.UUID, command_id: str) -> Callable[[Session, Profile, dict], Any]:
+    def run(session: Session, profile: Profile, args: dict) -> Any:
+        plugin = session.get(Plugin, plugin_id)
+        return run_command(session, profile, plugin, command_id, args) if plugin else NOT_FOUND
+    return run
+
+
 def tools_for(session: Session, profile: Profile) -> dict[str, Tool]:
-    return dict(TOOLS)
+    """Strumenti interni + strumenti dei connettori attivi dell'utente + comandi dei plugin attivi."""
+    tools = dict(TOOLS)
+    connectors = session.exec(select(Connector).where(Connector.owner_id == profile.owner_id,
+                                                      Connector.enabled == True,  # noqa: E712
+                                                      Connector.status == "ok")).all()
+    for conn in connectors:
+        for t in conn.tools or []:
+            name = f"connettore.{_slug(conn.name)}.{t['name']}"
+            if t.get("read_only"):
+                tools[name] = Tool(name, f"{conn.name}: {t.get('description', '')}"[:300], f"Consulto {conn.name}…",
+                                   _connector_tool(conn.id, t["name"]), _args_doc(t.get("input_schema") or {}))
+            else:
+                tools[name] = Tool(name, f"[CON EFFETTI: solo come proposta azione_connettore con connector_id "
+                                         f"{conn.id} e tool {t['name']}] {conn.name}: {t.get('description', '')}"[:400],
+                                   "Preparo la proposta…", _side_effect, _args_doc(t.get("input_schema") or {}))
+    for plugin in session.exec(select(Plugin).where(Plugin.enabled == True)).all():  # noqa: E712
+        for c in plugin.commands or []:
+            name = f"plugin.{plugin.name}.{c['id']}"
+            tools[name] = Tool(name, f"{c.get('titolo', c['id'])} (plugin {plugin.name})"[:300],
+                               f"Uso il plugin {plugin.name}…", _plugin_tool(plugin.id, c["id"]),
+                               {f.get("nome"): f.get("etichetta", "") for f in c.get("campi") or []})
+    return tools
 
 
 def run_tool(tool: Tool, session: Session, profile: Profile, args: Any) -> Any:

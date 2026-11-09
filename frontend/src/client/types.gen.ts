@@ -313,6 +313,28 @@ export type Body_login_login_access_token = {
 };
 
 /**
+ * Body_plugins-install_plugin
+ */
+export type Body_plugins_install_plugin = {
+    /**
+     * File
+     */
+    file: Blob | File;
+};
+
+/**
+ * CallIn
+ */
+export type CallIn = {
+    /**
+     * Args
+     */
+    args?: {
+        [key: string]: unknown;
+    };
+};
+
+/**
  * ChatIn
  */
 export type ChatIn = {
@@ -348,6 +370,18 @@ export type ChatMessageOut = {
      * Created At
      */
     created_at: string;
+};
+
+/**
+ * CommandIn
+ */
+export type CommandIn = {
+    /**
+     * Inputs
+     */
+    inputs?: {
+        [key: string]: unknown;
+    };
 };
 
 /**
@@ -396,6 +430,84 @@ export type ConnectionIn = {
      * Monthly Budget Eur
      */
     monthly_budget_eur?: number | null;
+};
+
+/**
+ * ConnectorIn
+ */
+export type ConnectorIn = {
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Transport
+     */
+    transport: 'http' | 'stdio';
+    /**
+     * Url
+     */
+    url?: string | null;
+    /**
+     * Command
+     */
+    command?: Array<string> | null;
+    /**
+     * Token
+     */
+    token?: string | null;
+};
+
+/**
+ * ConnectorOut
+ */
+export type ConnectorOut = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Transport
+     */
+    transport: string;
+    /**
+     * Url
+     */
+    url: string | null;
+    /**
+     * Command
+     */
+    command: Array<string> | null;
+    /**
+     * Enabled
+     */
+    enabled: boolean;
+    /**
+     * Tools
+     */
+    tools: Array<{
+        [key: string]: unknown;
+    }>;
+    /**
+     * Status
+     */
+    status: string;
+    /**
+     * Last Error
+     */
+    last_error: string | null;
+    /**
+     * Has Token
+     */
+    has_token?: boolean;
+    /**
+     * Created At
+     */
+    created_at: string;
 };
 
 /**
@@ -532,6 +644,16 @@ export type DocumentPublic = {
      * Created At
      */
     created_at: string;
+};
+
+/**
+ * EnabledIn
+ */
+export type EnabledIn = {
+    /**
+     * Enabled
+     */
+    enabled: boolean;
 };
 
 /**
@@ -1140,6 +1262,52 @@ export type PasswordIn = {
      * Password
      */
     password: string;
+};
+
+/**
+ * PluginOut
+ */
+export type PluginOut = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Version
+     */
+    version: string;
+    /**
+     * Description
+     */
+    description: string;
+    /**
+     * Author
+     */
+    author: string | null;
+    /**
+     * Enabled
+     */
+    enabled: boolean;
+    /**
+     * Commands
+     */
+    commands: Array<{
+        [key: string]: unknown;
+    }>;
+    /**
+     * Connectors
+     */
+    connectors: Array<{
+        [key: string]: unknown;
+    }>;
+    /**
+     * Installed At
+     */
+    installed_at: string;
 };
 
 /**
@@ -4779,6 +4947,327 @@ export type assistantAnswerSimulationResponses = {
 };
 
 export type assistantAnswerSimulationResponse = assistantAnswerSimulationResponses[keyof assistantAnswerSimulationResponses];
+
+export type connectorsListConnectorsData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/connectors';
+};
+
+export type connectorsListConnectorsResponses = {
+    /**
+     * Response Connectors-List Connectors
+     *
+     * Successful Response
+     */
+    200: Array<ConnectorOut>;
+};
+
+export type connectorsListConnectorsResponse = connectorsListConnectorsResponses[keyof connectorsListConnectorsResponses];
+
+export type connectorsCreateConnectorData = {
+    body: ConnectorIn;
+    path?: never;
+    query?: never;
+    url: '/api/v1/connectors';
+};
+
+export type connectorsCreateConnectorErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type connectorsCreateConnectorError = connectorsCreateConnectorErrors[keyof connectorsCreateConnectorErrors];
+
+export type connectorsCreateConnectorResponses = {
+    /**
+     * Successful Response
+     */
+    200: ConnectorOut;
+};
+
+export type connectorsCreateConnectorResponse = connectorsCreateConnectorResponses[keyof connectorsCreateConnectorResponses];
+
+export type connectorsVerifyConnectorData = {
+    body?: never;
+    path: {
+        /**
+         * Connector Id
+         */
+        connector_id: string;
+    };
+    query?: never;
+    url: '/api/v1/connectors/{connector_id}/verify';
+};
+
+export type connectorsVerifyConnectorErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type connectorsVerifyConnectorError = connectorsVerifyConnectorErrors[keyof connectorsVerifyConnectorErrors];
+
+export type connectorsVerifyConnectorResponses = {
+    /**
+     * Successful Response
+     */
+    200: ConnectorOut;
+};
+
+export type connectorsVerifyConnectorResponse = connectorsVerifyConnectorResponses[keyof connectorsVerifyConnectorResponses];
+
+export type connectorsDeleteConnectorData = {
+    body?: never;
+    path: {
+        /**
+         * Connector Id
+         */
+        connector_id: string;
+    };
+    query?: never;
+    url: '/api/v1/connectors/{connector_id}';
+};
+
+export type connectorsDeleteConnectorErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type connectorsDeleteConnectorError = connectorsDeleteConnectorErrors[keyof connectorsDeleteConnectorErrors];
+
+export type connectorsDeleteConnectorResponses = {
+    /**
+     * Successful Response
+     */
+    204: void;
+};
+
+export type connectorsDeleteConnectorResponse = connectorsDeleteConnectorResponses[keyof connectorsDeleteConnectorResponses];
+
+export type connectorsSetEnabledData = {
+    body: EnabledIn;
+    path: {
+        /**
+         * Connector Id
+         */
+        connector_id: string;
+    };
+    query?: never;
+    url: '/api/v1/connectors/{connector_id}';
+};
+
+export type connectorsSetEnabledErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type connectorsSetEnabledError = connectorsSetEnabledErrors[keyof connectorsSetEnabledErrors];
+
+export type connectorsSetEnabledResponses = {
+    /**
+     * Successful Response
+     */
+    200: ConnectorOut;
+};
+
+export type connectorsSetEnabledResponse = connectorsSetEnabledResponses[keyof connectorsSetEnabledResponses];
+
+export type connectorsCallToolData = {
+    body: CallIn;
+    path: {
+        /**
+         * Connector Id
+         */
+        connector_id: string;
+        /**
+         * Tool
+         */
+        tool: string;
+    };
+    query?: never;
+    url: '/api/v1/connectors/{connector_id}/tools/{tool}/call';
+};
+
+export type connectorsCallToolErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type connectorsCallToolError = connectorsCallToolErrors[keyof connectorsCallToolErrors];
+
+export type connectorsCallToolResponses = {
+    /**
+     * Response Connectors-Call Tool
+     *
+     * Successful Response
+     */
+    200: {
+        [key: string]: unknown;
+    };
+};
+
+export type connectorsCallToolResponse = connectorsCallToolResponses[keyof connectorsCallToolResponses];
+
+export type pluginsListPluginsData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/plugins';
+};
+
+export type pluginsListPluginsResponses = {
+    /**
+     * Response Plugins-List Plugins
+     *
+     * Successful Response
+     */
+    200: Array<PluginOut>;
+};
+
+export type pluginsListPluginsResponse = pluginsListPluginsResponses[keyof pluginsListPluginsResponses];
+
+export type pluginsInstallPluginData = {
+    body: Body_plugins_install_plugin;
+    path?: never;
+    query?: {
+        /**
+         * Replace
+         */
+        replace?: boolean;
+    };
+    url: '/api/v1/plugins';
+};
+
+export type pluginsInstallPluginErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type pluginsInstallPluginError = pluginsInstallPluginErrors[keyof pluginsInstallPluginErrors];
+
+export type pluginsInstallPluginResponses = {
+    /**
+     * Successful Response
+     */
+    200: PluginOut;
+};
+
+export type pluginsInstallPluginResponse = pluginsInstallPluginResponses[keyof pluginsInstallPluginResponses];
+
+export type pluginsDeletePluginData = {
+    body?: never;
+    path: {
+        /**
+         * Plugin Id
+         */
+        plugin_id: string;
+    };
+    query?: never;
+    url: '/api/v1/plugins/{plugin_id}';
+};
+
+export type pluginsDeletePluginErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type pluginsDeletePluginError = pluginsDeletePluginErrors[keyof pluginsDeletePluginErrors];
+
+export type pluginsDeletePluginResponses = {
+    /**
+     * Successful Response
+     */
+    204: void;
+};
+
+export type pluginsDeletePluginResponse = pluginsDeletePluginResponses[keyof pluginsDeletePluginResponses];
+
+export type pluginsSetEnabledData = {
+    body: EnabledIn;
+    path: {
+        /**
+         * Plugin Id
+         */
+        plugin_id: string;
+    };
+    query?: never;
+    url: '/api/v1/plugins/{plugin_id}';
+};
+
+export type pluginsSetEnabledErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type pluginsSetEnabledError = pluginsSetEnabledErrors[keyof pluginsSetEnabledErrors];
+
+export type pluginsSetEnabledResponses = {
+    /**
+     * Successful Response
+     */
+    200: PluginOut;
+};
+
+export type pluginsSetEnabledResponse = pluginsSetEnabledResponses[keyof pluginsSetEnabledResponses];
+
+export type pluginsRunPluginCommandData = {
+    body: CommandIn;
+    path: {
+        /**
+         * Profile Id
+         */
+        profile_id: string;
+        /**
+         * Plugin Id
+         */
+        plugin_id: string;
+        /**
+         * Command Id
+         */
+        command_id: string;
+    };
+    query?: never;
+    url: '/api/v1/profiles/{profile_id}/plugins/{plugin_id}/commands/{command_id}';
+};
+
+export type pluginsRunPluginCommandErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type pluginsRunPluginCommandError = pluginsRunPluginCommandErrors[keyof pluginsRunPluginCommandErrors];
+
+export type pluginsRunPluginCommandResponses = {
+    /**
+     * Response Plugins-Run Plugin Command
+     *
+     * Successful Response
+     */
+    200: {
+        [key: string]: unknown;
+    };
+};
+
+export type pluginsRunPluginCommandResponse = pluginsRunPluginCommandResponses[keyof pluginsRunPluginCommandResponses];
 
 export type privateCreateUserData = {
     body: PrivateUserCreate;
