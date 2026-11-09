@@ -1,15 +1,17 @@
 import uuid
 from datetime import UTC, datetime
 from typing import Literal
+from urllib.parse import quote
 
-from fastapi import APIRouter, HTTPException
-from pydantic import BaseModel, EmailStr
+from fastapi import APIRouter, HTTPException, Response
+from pydantic import BaseModel, EmailStr, Field
 from sqlmodel import select
 
 from searchjob.api.deps import CurrentUser, SessionDep
 from searchjob.applications import followup
 from searchjob.applications import mailer as mailer_mod
 from searchjob.applications.forms import run as _form_run  # noqa: F401  (registra application.form)
+from searchjob.applications.ics import interview_ics
 from searchjob.applications.models import Application, ApplicationEvent, MailAccount
 from searchjob.applications.quick_apply import quick_apply
 from searchjob.core.vault import VaultLocked, vault
@@ -158,3 +160,44 @@ def send_followup_route(application_id: uuid.UUID, body: FollowupIn, session: Se
         return _out(session, followup.send_followup(session, app, body.text))
     except followup.FollowupError as exc:
         raise HTTPException(exc.status, str(exc)) from None
+
+
+class InterviewIn(BaseModel):
+    interview_at: datetime
+    location: str | None = Field(default=None, max_length=300)
+
+
+@router.put("/applications/{application_id}/interview", response_model=ApplicationOut)
+def set_interview(application_id: uuid.UUID, body: InterviewIn, session: SessionDep, user: CurrentUser) -> ApplicationOut:
+    app = _owned_app(session, user, application_id)
+    app.interview_at, app.interview_location = body.interview_at, body.location
+    if app.status in ("inviata", "risposta"):
+        app.status = "colloquio"
+    session.add(ApplicationEvent(application_id=app.id, kind="colloquio_fissato", detail=body.interview_at.isoformat()))
+    session.add(app)
+    session.commit()
+    session.refresh(app)
+    return _out(session, app)
+
+
+@router.get("/applications/{application_id}/interview.ics")
+def interview_calendar(application_id: uuid.UUID, session: SessionDep, user: CurrentUser) -> Response:
+    app = _owned_app(session, user, application_id)
+    if app.interview_at is None:
+        raise HTTPException(404, "Data del colloquio non ancora indicata")
+    job = session.get(Job, app.job_id)
+    data = job.data if job else {}
+    title = f"Colloquio: {data.get('title') or 'candidatura'}" + (f" — {data['company']}" if data.get("company") else "")
+    body = interview_ics(app.id, title, app.interview_at, location=app.interview_location,
+                         description="Preparazione in SearchJob → Candidature")
+    name = quote(f"Colloquio_{data.get('company') or 'azienda'}.ics")
+    return Response(body, media_type="text/calendar; charset=utf-8",
+                    headers={"Content-Disposition": f"attachment; filename*=UTF-8''{name}"})
+
+
+def _owned_app(session: SessionDep, user: CurrentUser, application_id: uuid.UUID) -> Application:
+    app = session.get(Application, application_id)
+    if app is None:
+        raise HTTPException(404, "Candidatura non trovata")
+    get_owned_profile(session, user, app.profile_id)
+    return app

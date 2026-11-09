@@ -4,7 +4,7 @@
 # Il piano attivo si legge da .superpowers/sdd/ACTIVE (una riga: percorso del piano).
 set -euo pipefail
 cd "$(dirname "$0")/.."
-SKILLS=$(ls -d /root/.claude/plugins/synced/*/*/skills 2>/dev/null | head -1)
+SKILLS=$(dirname "$(dirname "$(dirname "$(ls /root/.claude/plugins/synced/*/*/skills/executing-plans/scripts/task-start 2>/dev/null | head -1)")")")
 PLAN=$(cat .superpowers/sdd/ACTIVE)
 LEDGER=".superpowers/sdd/$(basename "$PLAN" .md)/progress.md"
 case "$1" in
