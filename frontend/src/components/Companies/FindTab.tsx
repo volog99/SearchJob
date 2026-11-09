@@ -110,9 +110,10 @@ export default function FindTab({
     )
   }
   const field = (key: keyof typeof form, label: string) => (
-    <label className="flex flex-col gap-1 text-sm">
+    <label htmlFor={`az-${key}`} className="flex flex-col gap-1 text-sm">
       {label}
       <Input
+        id={`az-${key}`}
         value={form[key]}
         onChange={(e) => setForm({ ...form, [key]: e.target.value })}
       />
