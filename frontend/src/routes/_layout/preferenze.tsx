@@ -3,6 +3,7 @@ import { createFileRoute, Link } from "@tanstack/react-router"
 import { useEffect, useState } from "react"
 
 import { type Preferences, ProfileDataService } from "@/client"
+import ProtectedCategory from "@/components/Profile/ProtectedCategory"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
@@ -333,6 +334,29 @@ function PreferenzePage() {
             />
             Mostra anche annunci riservati (L. 68/99)
           </label>
+          <ProtectedCategory profileId={id} />
+          <label className="flex items-center gap-2 text-sm">
+            <input
+              type="checkbox"
+              checked={prefs.sfl_attivo ?? false}
+              onChange={(e) => set({ sfl_attivo: e.target.checked })}
+            />
+            Ricevo il Supporto Formazione e Lavoro (promemoria per la conferma
+            su SIISL ogni 90 giorni)
+          </label>
+          {prefs.sfl_attivo && (
+            <label className="flex flex-col gap-1 text-sm">
+              Data dell'ultima conferma su SIISL
+              <input
+                type="date"
+                className="w-48 rounded-md border px-2 py-1"
+                value={prefs.sfl_ultima_conferma ?? ""}
+                onChange={(e) =>
+                  set({ sfl_ultima_conferma: e.target.value || null })
+                }
+              />
+            </label>
+          )}
         </div>
       </details>
     </div>

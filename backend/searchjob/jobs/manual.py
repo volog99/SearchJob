@@ -34,10 +34,10 @@ def parse_salary_it(text: str | None) -> tuple[float | None, float | None, str |
 
 
 # Ispirato a ai-job-search/tools/robots_check.py e fetch_page.py
-def fetch_page(url: str, client: httpx.Client | None = None,
-               robots_cache: dict[str, urllib.robotparser.RobotFileParser] | None = None, *,
-               respect_robots: bool = True) -> str:
-    """Legge una pagina pubblica se robots.txt lo consente, con il ritmo per dominio.
+def fetch_response(url: str, client: httpx.Client | None = None,
+                   robots_cache: dict[str, urllib.robotparser.RobotFileParser] | None = None, *,
+                   respect_robots: bool = True) -> httpx.Response:
+    """GET di una pagina pubblica se robots.txt lo consente, con il ritmo per dominio (anche file binari).
     robots.txt che risponde 401/403 vale come divieto. `robots_cache` evita di rileggerlo.
     `respect_robots=False` solo se l'utente ha spento l'interruttore con conferma (Limiti delle fonti)."""
     from searchjob.jobs import webpolicy
@@ -70,10 +70,17 @@ def fetch_page(url: str, client: httpx.Client | None = None,
         jsonld.limiter.wait(url)
         response = webpolicy.safe_get(client, url)
         response.raise_for_status()
-        return response.text[:500_000]
+        return response
     finally:
         if owned:
             client.close()
+
+
+def fetch_page(url: str, client: httpx.Client | None = None,
+               robots_cache: dict[str, urllib.robotparser.RobotFileParser] | None = None, *,
+               respect_robots: bool = True) -> str:
+    """Testo di una pagina pubblica (vedi `fetch_response`)."""
+    return fetch_response(url, client, robots_cache, respect_robots=respect_robots).text[:500_000]
 
 
 def import_manual(session: Session, profile: Any, url: str | None, text: str | None) -> tuple[Job, JobMatch]:
@@ -83,7 +90,7 @@ def import_manual(session: Session, profile: Any, url: str | None, text: str | N
     prefs = Preferences.model_validate(profile.preferences or {})
     result = run_role("valutatore", {"annuncio": clean[:20000],
                                      "profilo": sheet.model_dump(mode="json", exclude_none=True),
-                                     "preferenze": prefs.model_dump(exclude_defaults=True)},
+                                     "preferenze": prefs.for_ai()},
                       profile_id=profile.id, session=session)
     posting_data = dict(result.get("posting") or {})
     smin, smax, unit = parse_salary_it(posting_data.pop("salary_text", None))

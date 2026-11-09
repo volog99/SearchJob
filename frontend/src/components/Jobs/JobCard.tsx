@@ -1,5 +1,6 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query"
 import { Zap } from "lucide-react"
+import { useRef } from "react"
 
 import {
   ApplicationsService,
@@ -43,6 +44,7 @@ export default function JobCard({
   const m = item.match
   const jobId = item.job.id ?? ""
   const scam = (m?.scam_flags ?? []).length > 0
+  const sending = useRef(false) // blocco immediato: «disabled» arriva solo al render successivo
   const apply = useMutation({
     mutationFn: () =>
       ApplicationsService.apply({
@@ -52,9 +54,16 @@ export default function JobCard({
       res.data.status === "inviata"
         ? showSuccessToast("Candidatura inviata")
         : showErrorToast(`Serve il tuo intervento: ${res.data.reason}`),
-    onSettled: () =>
-      queryClient.invalidateQueries({ queryKey: ["applications", profileId] }),
+    onSettled: () => {
+      sending.current = false
+      queryClient.invalidateQueries({ queryKey: ["applications", profileId] })
+    },
   })
+  const applyOnce = () => {
+    if (sending.current) return
+    sending.current = true
+    apply.mutate()
+  }
   const setStatus = useMutation({
     mutationFn: (body: JobStatusIn) =>
       JobsService.setJobStatus({ path: { job_id: jobId }, body }),
@@ -144,7 +153,7 @@ export default function JobCard({
               ✓ Candidatura {applied}
             </div>
           ) : (
-            <Button onClick={() => apply.mutate()} disabled={apply.isPending}>
+            <Button onClick={applyOnce} disabled={apply.isPending}>
               <Zap className="size-4" />{" "}
               {scam ? "Candidati (verifica)" : "Candidatura veloce"}
             </Button>

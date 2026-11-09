@@ -1,0 +1,47 @@
+# Fase 5 — Estensioni: consumo e ottimizzazioni
+
+Esecuzione «Diretta» (executing-plans) del piano `2026-11-09-fase-5-estensioni.md`, una PR per milestone.
+
+## Milestone A — Annunci affidabili (Task 1–6, PR #35)
+Consumo nella finestra precedente alla compattazione (non separabile per task). Tentativi ripetuti:
+- soglia di esenzione dell'addizionale comunale scambiata per franchigia (regola n. 48);
+- la tabella dei minimi è arrivata da un subagente di ricerca, l'unico della milestone.
+
+**Spreco grave trovato prima dell'unione:** `.gitignore` con `data/` escludeva `backend/searchjob/jobs/data/`,
+quindi le regole YAML non erano mai entrate in git e i test passavano solo in locale (regola n. 49).
+- **Ottimizzazione:** `scripts/check.sh` ora fallisce se un file del codice è ignorato.
+- **Verifica:** test su un clone pulito; i 7 test devmode falliti lì erano dovuti solo al clone sotto `/tmp`,
+  nascosta da bubblewrap.
+
+## Milestone B — Fonti intelligenti (Task 7–15, PR #37)
+Finestra misurata con `scripts/token_audit.py`: circa 134k token, 227 chiamate, nessun subagente.
+
+| Voce | Token | Note |
+|---|---|---|
+| Codice nuovo (input Write e heredoc) | circa 73k | 9 task: circa 2.600 righe tra backend, frontend e test |
+| Lettura codice (uscite Bash) | circa 39k | 95 letture, circa 410 token l'una (outline, `sed -n` mirati, `grep`) |
+| Test, lint, mutazioni | circa 6,5k | 61 esecuzioni, circa 106 token l'una (`tail -1`, `grep` sugli esiti) |
+| PR (crea, pronta, unisci) | circa 1k | nessuna iscrizione agli eventi: la PR si unisce subito |
+
+Riuso: ats-scrapers (catalogo API, slug sicuro), crawl4ai (riduzione HTML, prompt delle ricette),
+email-scraper (simboli offuscati), più le idee di Scrapling `relocate` e anansi. Le nuove dipendenze sono
+parsel, phonenumbers e xlsxwriter.
+
+### Tentativi ripetuti e sprechi
+- **`mutate.sh` senza `--`:** due mutazioni risultavano «non rilevate» per errore di sintassi; rilanciate.
+- **Due mutazioni davvero non rilevate:**
+  - selettore con `<` senza `>`;
+  - lista di link scambiata per lista annunci nella riparazione.
+
+  Hanno portato a due test nuovi: la mutazione trova buchi veri, va tenuta.
+- **Dati di test troppo simili** per la deduplica (soglia 0,9): un tentativo. I dati finti devono
+  somigliare ai dati veri (stessa lezione della regola n. 48).
+- **E2E con `uncheck()` su un interruttore che chiede conferma** (regola n. 50).
+- **Schema di un ruolo AI unico:** la skill del Cacciatore che produce un altro tipo di risposta richiede un
+  campo facoltativo nello schema. Da sapere prima di scrivere nuove skill (ricette, recensioni).
+
+### Ottimizzazioni applicate
+- Le fixture HTML si scrivono con una funzione bash in un solo comando: niente file scritti uno per uno.
+- Si legge solo la parte del pacchetto da riusare (`grep` delle URL e delle chiavi), mai il pacchetto intero.
+- Si legge la guida di stile arrivata su `main` prima della PR: ha evitato una PR di sole correzioni
+  grafiche.

@@ -142,6 +142,26 @@ lo stesso.
    in `data/esco/`.
 3. Riavvia SearchJob.
 
+## SIISL e Supporto Formazione e Lavoro
+
+SearchJob non legge SIISL in automatico: è un'app con accesso SPID/CIE senza API.
+1. Su `siisl.lavoro.gov.it` attiva le notifiche email delle offerte.
+2. In **Impostazioni → Email candidature** collega la casella che le riceve; nella fonte «Avvisi email
+   dei portali» indica la cartella dove arrivano. Le offerte entrano negli Annunci come gli altri avvisi.
+3. Se ricevi il **Supporto Formazione e Lavoro**, in **Preferenze** spunta la voce e inserisci la data
+   dell'ultima conferma: 7 giorni prima della scadenza dei 90 giorni arriva un promemoria con il
+   collegamento a SIISL. Dopo la conferma aggiorna la data.
+
+Questi dati restano sul computer e non vengono mai mandati al provider AI.
+
+## Categorie protette (L. 68/99)
+
+Per candidarsi agli annunci riservati serve l'iscrizione al **collocamento mirato** presso il Centro per
+l'impiego, dopo la DID (dichiarazione di immediata disponibilità) sul portale della tua regione o su
+MyANPAL. In **Preferenze** puoi indicare l'articolo (art. 1 o art. 18): il dato è cifrato nella
+cassaforte, non va mai all'AI né nel CV, e serve solo a dare un bonus agli annunci compatibili
+(impostabile in **Impostazioni → Ricerca e candidature**) e a segnalare quelli riservati all'altro articolo.
+
 ## Altri utenti (famiglia)
 
 Come amministratore: menu **Utenti** → aggiungi utente. Ogni utente vede solo i propri profili.

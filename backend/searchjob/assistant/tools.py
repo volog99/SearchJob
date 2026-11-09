@@ -20,6 +20,7 @@ from searchjob.plugins.commands import run_command
 from searchjob.plugins.models import Plugin
 from searchjob.privacy.sanitize import sanitize_external
 from searchjob.profiles.models import Profile
+from searchjob.profiles.preferences import Preferences
 from searchjob.settings.service import get_settings
 
 NOT_FOUND = {"errore": "non trovato"}
@@ -55,7 +56,7 @@ def _profile(session: Session, profile: Profile, args: dict) -> dict:
 
 
 def _preferences(session: Session, profile: Profile, args: dict) -> dict:
-    return dict(profile.preferences or {})
+    return Preferences.model_validate(profile.preferences or {}).for_ai()
 
 
 def _jobs(session: Session, profile: Profile, args: dict) -> list[dict]:

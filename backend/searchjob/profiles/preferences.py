@@ -1,6 +1,7 @@
 """Preferenze di ricerca: tutte facoltative. Campo vuoto = nessun limite."""
 
-from typing import Literal
+from datetime import date
+from typing import Any, ClassVar, Literal
 
 from pydantic import BaseModel, ConfigDict
 
@@ -26,3 +27,11 @@ class Preferences(BaseModel):
     published_within_days: int | None = None
     protected_categories: bool | None = None
     exclude_missing_requirements: bool = False
+    sfl_attivo: bool | None = None  # Supporto Formazione e Lavoro (spec Fonti pubbliche §4)
+    sfl_ultima_conferma: date | None = None
+    # dati che non vanno mai al provider AI (sostegno al reddito, categorie protette)
+    PRIVATE: ClassVar[tuple[str, ...]] = ("sfl_attivo", "sfl_ultima_conferma", "protected_categories")
+
+    def for_ai(self) -> dict[str, Any]:
+        """Preferenze per il provider AI: valori non predefiniti, senza i dati privati."""
+        return self.model_dump(mode="json", exclude_defaults=True, exclude=set(self.PRIVATE))

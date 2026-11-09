@@ -43,7 +43,8 @@ def test_default_sources_created_once(client: TestClient, superuser_token_header
     first = client.get(f"{API}/profiles/{pid}/sources", headers=superuser_token_headers).json()
     second = client.get(f"{API}/profiles/{pid}/sources", headers=superuser_token_headers).json()
     kinds = {s["kind"]: s["status"] for s in first}
-    assert kinds == {"email_alert": "disattiva", "manual": "attiva", "adzuna": "disattiva", "jooble": "disattiva"}
+    assert kinds == {"email_alert": "disattiva", "manual": "attiva", "adzuna": "disattiva", "jooble": "disattiva",
+                     "inpa": "disattiva", "gu_concorsi": "disattiva", "agency": "disattiva"}
     assert len(second) == len(first)
 
 
