@@ -1,13 +1,10 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { Link } from "@tanstack/react-router"
-import { useState } from "react"
 
 import { type Source, SourcesService } from "@/client"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { Input } from "@/components/ui/input"
-import { Label } from "@/components/ui/label"
 import useAuth from "@/hooks/useAuth"
 import useCustomToast from "@/hooks/useCustomToast"
 import { handleError } from "@/utils"
@@ -37,24 +34,18 @@ const STATES: Record<string, string> = {
   solo_email: "Solo avviso email",
 }
 
-const KEYS_ID = "chiavi-fonti"
 const KEY_KINDS = new Set(["adzuna", "jooble"])
-
-/** Apre il riquadro delle chiavi API e porta il cursore sul primo campo. */
-function openKeys() {
-  const box = document.getElementById(KEYS_ID) as HTMLDetailsElement | null
-  if (!box) return
-  box.open = true
-  box.scrollIntoView({ block: "center" })
-  box.querySelector("input")?.focus()
-}
 
 /** Dove si completa una fonte «da configurare»: chiavi API o account email. */
 function SetupHint({ kind, admin }: { kind: string; admin: boolean }) {
   if (kind === "email_alert")
     return (
-      <Link to="/settings" className="underline">
-        Vai a Impostazioni → Email candidature
+      <Link
+        to="/settings/$section"
+        params={{ section: "candidature" }}
+        className="underline"
+      >
+        Vai a Impostazioni → Candidature
       </Link>
     )
   if (!KEY_KINDS.has(kind)) return null
@@ -65,74 +56,15 @@ function SetupHint({ kind, admin }: { kind: string; admin: boolean }) {
       </span>
     )
   return (
-    <Button size="sm" variant="outline" onClick={openKeys}>
-      Inserisci la chiave
-    </Button>
-  )
-}
-
-function KeysForm() {
-  const { showSuccessToast, showErrorToast } = useCustomToast()
-  const [keys, setKeys] = useState({ id: "", key: "", jooble: "", tavily: "" })
-  const status = useQuery({
-    queryKey: ["source-keys"],
-    queryFn: () => SourcesService.getSourceKeys().then((r) => r.data),
-  })
-  const save = useMutation({
-    mutationFn: () =>
-      SourcesService.putSourceKeys({
-        body: {
-          adzuna_app_id: keys.id || null,
-          adzuna_app_key: keys.key || null,
-          jooble_key: keys.jooble || null,
-          tavily_key: keys.tavily || null,
-        },
-      }),
-    onSuccess: () => {
-      showSuccessToast("Chiavi salvate")
-      setKeys({ id: "", key: "", jooble: "", tavily: "" })
-      status.refetch()
-    },
-    onError: handleError.bind(showErrorToast),
-  })
-  const field = (k: keyof typeof keys, label: string, done?: boolean) => (
-    <div className="flex flex-col gap-1">
-      <Label htmlFor={`key-${k}`}>
-        {label} {done ? "✓" : ""}
-      </Label>
-      <Input
-        id={`key-${k}`}
-        type="password"
-        value={keys[k]}
-        onChange={(e) => setKeys({ ...keys, [k]: e.target.value })}
-      />
-    </div>
-  )
-  return (
-    <details id={KEYS_ID} className="text-sm">
-      <summary className="cursor-pointer text-muted-foreground">
-        Chiavi API delle fonti (facoltative, gratuite)
-      </summary>
-      <form
-        className="mt-3 grid gap-3 sm:grid-cols-2"
-        onSubmit={(e) => {
-          e.preventDefault()
-          save.mutate()
-        }}
+    <Button size="sm" variant="outline" asChild>
+      <Link
+        to="/settings/$section"
+        params={{ section: "chiavi" }}
+        search={{ servizio: kind }}
       >
-        {field("id", "Adzuna app_id", status.data?.adzuna)}
-        {field("key", "Adzuna app_key")}
-        {field("jooble", "Jooble", status.data?.jooble)}
-        {field(
-          "tavily",
-          "Tavily (ricerca web, facoltativa)",
-          status.data?.tavily,
-        )}
-        <Button type="submit" variant="outline" className="self-start">
-          Salva chiavi
-        </Button>
-      </form>
-    </details>
+        Inserisci la chiave
+      </Link>
+    </Button>
   )
 }
 
@@ -242,7 +174,6 @@ export default function SourcesPanel({ profileId }: { profileId: string }) {
         <ul className="text-sm">
           {(sources.data ?? []).filter((s) => s.kind !== "sito").map(row)}
         </ul>
-        {user?.is_superuser && <KeysForm />}
       </CardContent>
     </Card>
   )

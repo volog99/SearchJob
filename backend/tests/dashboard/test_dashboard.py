@@ -106,7 +106,7 @@ def test_todo_source_to_configure(db: Session, profile: Profile) -> None:
     db.commit()
     out = dashboard(db, profile, days=30, pertinent_only=False, now=NOW)
     [item] = [t for t in out.todo if "Jooble" in t.text]
-    assert "da configurare" in item.text and "errore" not in item.text and item.link == "/annunci"
+    assert "da configurare" in item.text and "errore" not in item.text and item.link == "/settings/chiavi?servizio=jooble"
 
 
 def test_todo_role_in_reserve_once_per_role(db: Session, profile: Profile) -> None:

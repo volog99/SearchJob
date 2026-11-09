@@ -6,6 +6,7 @@ from pydantic import BaseModel, Field, field_validator
 from searchjob.api.deps import AdminUser, CurrentUser, SessionDep
 from searchjob.catalog.portals import portal_ids
 from searchjob.settings.models import AppSettings
+from searchjob.settings.sections import reset_section
 from searchjob.settings.service import get_settings, update_settings
 
 router = APIRouter(prefix="/settings/app", tags=["app_settings"])
@@ -46,6 +47,9 @@ class AppSettingsIn(BaseModel):
     exp_threshold: Annotated[int, Field(ge=60, le=99)] | None = None
     exp_cap: Annotated[int, Field(ge=10, le=200)] | None = None
     ai_weekly_comment: bool | None = None
+    reviews_reddit: bool | None = None
+    notify_events: dict[str, dict[str, bool]] | None = None  # {evento: {app, email}}; vuoto = tutto acceso
+
 
     @field_validator("portals")
     @classmethod
@@ -53,6 +57,10 @@ class AppSettingsIn(BaseModel):
         if value and set(value) - set(portal_ids()):
             raise ValueError(f"Portali ammessi: {', '.join(portal_ids())}")
         return value
+
+
+class AppSettingsResetIn(BaseModel):
+    section: Literal["generale", "ai", "ricerca", "candidature", "notifiche", "avanzate"]
 
 
 @router.get("", response_model=AppSettings)
@@ -63,3 +71,9 @@ def read_app_settings(session: SessionDep, _: CurrentUser) -> AppSettings:
 @router.put("", response_model=AppSettings)
 def put_app_settings(body: AppSettingsIn, session: SessionDep, _: AdminUser) -> AppSettings:
     return update_settings(session, body.model_dump(exclude_unset=True))
+
+
+@router.post("/reset", response_model=AppSettings)
+def reset_app_settings(body: AppSettingsResetIn, session: SessionDep, _: AdminUser) -> AppSettings:
+    """«Ripristina predefiniti» di una sezione: mai chiavi, account o connettori."""
+    return reset_section(session, body.section)

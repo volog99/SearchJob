@@ -506,6 +506,12 @@ export type AppSettings = {
      * Reviews Reddit
      */
     reviews_reddit?: boolean;
+    /**
+     * Notify Events
+     */
+    notify_events?: {
+        [key: string]: unknown;
+    };
 };
 
 /**
@@ -646,6 +652,28 @@ export type AppSettingsIn = {
      * Ai Weekly Comment
      */
     ai_weekly_comment?: boolean | null;
+    /**
+     * Reviews Reddit
+     */
+    reviews_reddit?: boolean | null;
+    /**
+     * Notify Events
+     */
+    notify_events?: {
+        [key: string]: {
+            [key: string]: boolean;
+        };
+    } | null;
+};
+
+/**
+ * AppSettingsResetIn
+ */
+export type AppSettingsResetIn = {
+    /**
+     * Section
+     */
+    section: 'generale' | 'ai' | 'ricerca' | 'candidature' | 'notifiche' | 'avanzate';
 };
 
 /**
@@ -2880,6 +2908,266 @@ export type JobWithMatch = {
 };
 
 /**
+ * KeyBalance
+ */
+export type KeyBalance = {
+    /**
+     * Value
+     */
+    value?: number | null;
+    /**
+     * Unit
+     */
+    unit?: string | null;
+    /**
+     * Limit
+     */
+    limit?: number | null;
+    /**
+     * Source
+     */
+    source?: 'servizio' | 'stima' | 'gratis' | null;
+    /**
+     * Since
+     */
+    since?: string | null;
+    /**
+     * Below Zero
+     */
+    below_zero?: boolean;
+    /**
+     * Low
+     */
+    low?: boolean;
+};
+
+/**
+ * KeyCheck
+ *
+ * Esito di una verifica: mai il segreto né l'indirizzo chiamato nei messaggi.
+ */
+export type KeyCheck = {
+    /**
+     * Ok
+     */
+    ok: boolean | null;
+    /**
+     * Reason
+     */
+    reason?: string | null;
+    /**
+     * Offers
+     */
+    offers?: Array<{
+        [key: string]: unknown;
+    }>;
+    /**
+     * Credit
+     */
+    credit?: number | null;
+    /**
+     * Credit Limit
+     */
+    credit_limit?: number | null;
+    /**
+     * Credit Unit
+     */
+    credit_unit?: string | null;
+};
+
+/**
+ * KeyCreateIn
+ */
+export type KeyCreateIn = {
+    /**
+     * Service
+     */
+    service: string;
+    /**
+     * Values
+     */
+    values?: {
+        [key: string]: string;
+    };
+    /**
+     * Base Url
+     */
+    base_url?: string | null;
+    /**
+     * Label
+     */
+    label?: string | null;
+};
+
+/**
+ * KeyOut
+ */
+export type KeyOut = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Kind
+     */
+    kind: 'ai' | 'servizio';
+    /**
+     * Service
+     */
+    service: string;
+    /**
+     * Service Name
+     */
+    service_name: string;
+    /**
+     * Group
+     */
+    group: string;
+    /**
+     * Label
+     */
+    label: string;
+    /**
+     * Position
+     */
+    position?: number;
+    /**
+     * Local
+     */
+    local?: boolean;
+    /**
+     * Console
+     */
+    console?: string | null;
+    /**
+     * Base Url
+     */
+    base_url?: string | null;
+    /**
+     * Ok
+     */
+    ok?: boolean | null;
+    /**
+     * Reason
+     */
+    reason?: string | null;
+    /**
+     * Checked At
+     */
+    checked_at?: string | null;
+    /**
+     * Offers
+     */
+    offers?: Array<{
+        [key: string]: unknown;
+    }>;
+    balance: KeyBalance;
+    usage: KeyUsageOut;
+    /**
+     * Credit Loaded Eur
+     */
+    credit_loaded_eur?: number | null;
+    /**
+     * Credit Loaded At
+     */
+    credit_loaded_at?: string | null;
+    /**
+     * Monthly Budget Eur
+     */
+    monthly_budget_eur?: number | null;
+    /**
+     * Alert Below
+     */
+    alert_below?: number | null;
+};
+
+/**
+ * KeyPatchIn
+ *
+ * Campi assenti = invariati; `null` cancella (credito, budget, soglia).
+ */
+export type KeyPatchIn = {
+    /**
+     * Label
+     */
+    label?: string | null;
+    /**
+     * First
+     */
+    first?: boolean;
+    /**
+     * Credit Loaded Eur
+     */
+    credit_loaded_eur?: number | null;
+    /**
+     * Monthly Budget Eur
+     */
+    monthly_budget_eur?: number | null;
+    /**
+     * Alert Below
+     */
+    alert_below?: number | null;
+};
+
+/**
+ * KeyUsageOut
+ */
+export type KeyUsageOut = {
+    month: KeyUsagePeriod;
+    total: KeyUsagePeriod;
+};
+
+/**
+ * KeyUsagePeriod
+ */
+export type KeyUsagePeriod = {
+    /**
+     * Input Tokens
+     */
+    input_tokens?: number;
+    /**
+     * Output Tokens
+     */
+    output_tokens?: number;
+    /**
+     * Requests
+     */
+    requests?: number;
+    /**
+     * Calls
+     */
+    calls?: number;
+    /**
+     * Cost Eur
+     */
+    cost_eur?: number;
+    /**
+     * Unpriced Calls
+     */
+    unpriced_calls?: number;
+};
+
+/**
+ * KeyVerifyIn
+ */
+export type KeyVerifyIn = {
+    /**
+     * Service
+     */
+    service: string;
+    /**
+     * Values
+     */
+    values?: {
+        [key: string]: string;
+    };
+    /**
+     * Base Url
+     */
+    base_url?: string | null;
+};
+
+/**
  * LevelIn
  */
 export type LevelIn = {
@@ -3791,6 +4079,14 @@ export type ProviderConnection = {
      */
     monthly_budget_eur?: number | null;
     /**
+     * Credit Loaded Eur
+     */
+    credit_loaded_eur?: number | null;
+    /**
+     * Credit Loaded At
+     */
+    credit_loaded_at?: string | null;
+    /**
      * Created At
      */
     created_at?: string;
@@ -4277,30 +4573,6 @@ export type SourceIn = {
     config?: {
         [key: string]: unknown;
     };
-};
-
-/**
- * SourceKeysIn
- *
- * `None` lascia la chiave com'è, una stringa vuota la cancella.
- */
-export type SourceKeysIn = {
-    /**
-     * Adzuna App Id
-     */
-    adzuna_app_id?: string | null;
-    /**
-     * Adzuna App Key
-     */
-    adzuna_app_key?: string | null;
-    /**
-     * Jooble Key
-     */
-    jooble_key?: string | null;
-    /**
-     * Tavily Key
-     */
-    tavily_key?: string | null;
 };
 
 /**
@@ -5953,6 +6225,31 @@ export type appSettingsPutAppSettingsResponses = {
 
 export type appSettingsPutAppSettingsResponse = appSettingsPutAppSettingsResponses[keyof appSettingsPutAppSettingsResponses];
 
+export type appSettingsResetAppSettingsData = {
+    body: AppSettingsResetIn;
+    path?: never;
+    query?: never;
+    url: '/api/v1/settings/app/reset';
+};
+
+export type appSettingsResetAppSettingsErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type appSettingsResetAppSettingsError = appSettingsResetAppSettingsErrors[keyof appSettingsResetAppSettingsErrors];
+
+export type appSettingsResetAppSettingsResponses = {
+    /**
+     * Successful Response
+     */
+    200: AppSettings;
+};
+
+export type appSettingsResetAppSettingsResponse = appSettingsResetAppSettingsResponses[keyof appSettingsResetAppSettingsResponses];
+
 export type documentsListDocumentsData = {
     body?: never;
     path: {
@@ -7079,55 +7376,6 @@ export type sourcesSetSourceStatusResponses = {
 };
 
 export type sourcesSetSourceStatusResponse = sourcesSetSourceStatusResponses[keyof sourcesSetSourceStatusResponses];
-
-export type sourcesGetSourceKeysData = {
-    body?: never;
-    path?: never;
-    query?: never;
-    url: '/api/v1/settings/sources/keys';
-};
-
-export type sourcesGetSourceKeysResponses = {
-    /**
-     * Response Sources-Get Source Keys
-     *
-     * Successful Response
-     */
-    200: {
-        [key: string]: boolean;
-    };
-};
-
-export type sourcesGetSourceKeysResponse = sourcesGetSourceKeysResponses[keyof sourcesGetSourceKeysResponses];
-
-export type sourcesPutSourceKeysData = {
-    body: SourceKeysIn;
-    path?: never;
-    query?: never;
-    url: '/api/v1/settings/sources/keys';
-};
-
-export type sourcesPutSourceKeysErrors = {
-    /**
-     * Validation Error
-     */
-    422: HTTPValidationError;
-};
-
-export type sourcesPutSourceKeysError = sourcesPutSourceKeysErrors[keyof sourcesPutSourceKeysErrors];
-
-export type sourcesPutSourceKeysResponses = {
-    /**
-     * Response Sources-Put Source Keys
-     *
-     * Successful Response
-     */
-    200: {
-        [key: string]: boolean;
-    };
-};
-
-export type sourcesPutSourceKeysResponse = sourcesPutSourceKeysResponses[keyof sourcesPutSourceKeysResponses];
 
 export type sourcesDiscoverSourcesData = {
     body?: never;
@@ -10499,6 +10747,164 @@ export type agentErrorsDeactivateRuleResponses = {
 };
 
 export type agentErrorsDeactivateRuleResponse = agentErrorsDeactivateRuleResponses[keyof agentErrorsDeactivateRuleResponses];
+
+export type keysListKeysData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/keys';
+};
+
+export type keysListKeysResponses = {
+    /**
+     * Response Keys-List Keys
+     *
+     * Successful Response
+     */
+    200: Array<KeyOut>;
+};
+
+export type keysListKeysResponse = keysListKeysResponses[keyof keysListKeysResponses];
+
+export type keysCreateKeyData = {
+    body: KeyCreateIn;
+    path?: never;
+    query?: never;
+    url: '/api/v1/keys';
+};
+
+export type keysCreateKeyErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type keysCreateKeyError = keysCreateKeyErrors[keyof keysCreateKeyErrors];
+
+export type keysCreateKeyResponses = {
+    /**
+     * Successful Response
+     */
+    200: KeyOut;
+};
+
+export type keysCreateKeyResponse = keysCreateKeyResponses[keyof keysCreateKeyResponses];
+
+export type keysVerifyNewKeyData = {
+    body: KeyVerifyIn;
+    path?: never;
+    query?: never;
+    url: '/api/v1/keys/verify';
+};
+
+export type keysVerifyNewKeyErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type keysVerifyNewKeyError = keysVerifyNewKeyErrors[keyof keysVerifyNewKeyErrors];
+
+export type keysVerifyNewKeyResponses = {
+    /**
+     * Successful Response
+     */
+    200: KeyCheck;
+};
+
+export type keysVerifyNewKeyResponse = keysVerifyNewKeyResponses[keyof keysVerifyNewKeyResponses];
+
+export type keysDeleteKeyData = {
+    body?: never;
+    path: {
+        /**
+         * Key Id
+         */
+        key_id: string;
+    };
+    query?: never;
+    url: '/api/v1/keys/{key_id}';
+};
+
+export type keysDeleteKeyErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type keysDeleteKeyError = keysDeleteKeyErrors[keyof keysDeleteKeyErrors];
+
+export type keysDeleteKeyResponses = {
+    /**
+     * Successful Response
+     */
+    200: Message;
+};
+
+export type keysDeleteKeyResponse = keysDeleteKeyResponses[keyof keysDeleteKeyResponses];
+
+export type keysPatchKeyData = {
+    body: KeyPatchIn;
+    path: {
+        /**
+         * Key Id
+         */
+        key_id: string;
+    };
+    query?: never;
+    url: '/api/v1/keys/{key_id}';
+};
+
+export type keysPatchKeyErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type keysPatchKeyError = keysPatchKeyErrors[keyof keysPatchKeyErrors];
+
+export type keysPatchKeyResponses = {
+    /**
+     * Successful Response
+     */
+    200: KeyOut;
+};
+
+export type keysPatchKeyResponse = keysPatchKeyResponses[keyof keysPatchKeyResponses];
+
+export type keysVerifySavedKeyData = {
+    body?: never;
+    path: {
+        /**
+         * Key Id
+         */
+        key_id: string;
+    };
+    query?: never;
+    url: '/api/v1/keys/{key_id}/verify';
+};
+
+export type keysVerifySavedKeyErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type keysVerifySavedKeyError = keysVerifySavedKeyErrors[keyof keysVerifySavedKeyErrors];
+
+export type keysVerifySavedKeyResponses = {
+    /**
+     * Successful Response
+     */
+    200: KeyOut;
+};
+
+export type keysVerifySavedKeyResponse = keysVerifySavedKeyResponses[keyof keysVerifySavedKeyResponses];
 
 export type privateCreateUserData = {
     body: PrivateUserCreate;

@@ -18,6 +18,8 @@ class ProviderConnection(SQLModel, table=True):
     base_url: str | None = Field(default=None, max_length=300)
     secret_name: str | None = Field(default=None, max_length=120)
     monthly_budget_eur: float | None = None
+    credit_loaded_eur: float | None = None  # «Credito caricato» per il saldo stimato (§6.5)
+    credit_loaded_at: datetime | None = None
     created_at: datetime = Field(default_factory=_now)
 
 

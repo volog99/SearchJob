@@ -8,14 +8,18 @@ from sqlmodel import select
 
 from searchjob.ai import reserve, runner
 from searchjob.ai.catalog import load_catalog
+from searchjob.ai.keycheck import offers_for
 from searchjob.ai.models import AiSettings, ProviderConnection, RoleSetting
 from searchjob.ai.providers.base import ProviderError
 from searchjob.ai.recommend import Recommendation, RoleRequirements, recommend
 from searchjob.ai.role_status import role_warnings
 from searchjob.ai.roles import list_roles, ordered_roles
 from searchjob.api.deps import AdminUser, CurrentUser, SessionDep
+from searchjob.core import keys
+from searchjob.core.keys_models import KeyCheck, KeyStatus
 from searchjob.core.vault import VaultLocked, vault
 from searchjob.models import Message
+from searchjob.settings.keys import save_check
 
 router = APIRouter(prefix="/ai", tags=["ai"])
 Level = Literal["economico", "bilanciato", "qualita"]
@@ -77,7 +81,7 @@ def list_connections(session: SessionDep, _: CurrentUser) -> list[ProviderConnec
 def create_connection(body: ConnectionIn, session: SessionDep, _: AdminUser) -> ProviderConnection:
     conn = ProviderConnection(**body.model_dump(exclude={"api_key"}))
     if body.api_key:
-        conn.secret_name = f"api:{conn.id}"
+        conn.secret_name = keys.ai_secret_name(conn.id)
         try:
             vault.put_secret(conn.secret_name, body.api_key)
         except VaultLocked:
@@ -95,6 +99,9 @@ def delete_connection(conn_id: uuid.UUID, session: SessionDep, _: AdminUser) -> 
         raise HTTPException(404, "Collegamento non trovato")
     if conn.secret_name:
         vault.delete_secret(conn.secret_name)
+    status = session.get(KeyStatus, str(conn.id))
+    if status:
+        session.delete(status)
     session.delete(conn)
     session.commit()
     return Message(message="Collegamento eliminato")
@@ -110,6 +117,7 @@ def verify_connection(conn_id: uuid.UUID, session: SessionDep, _: AdminUser) -> 
     except (ProviderError, VaultLocked) as exc:
         return VerifyOut(ok=False, models=[], error=str(exc) or "Cassaforte bloccata")
     reserve.clear_for_connection(session, conn.id)  # chiave di nuovo valida: i ruoli tornano al modello scelto
+    save_check(session, conn.id, KeyCheck(ok=True, offers=offers_for(models)))  # l'elenco resta salvato (§6.4)
     return VerifyOut(ok=True, models=models, error=None)
 
 

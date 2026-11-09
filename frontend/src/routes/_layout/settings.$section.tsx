@@ -1,0 +1,52 @@
+import {
+  createFileRoute,
+  Link,
+  notFound,
+  useLocation,
+} from "@tanstack/react-router"
+import { useEffect } from "react"
+
+import SettingsSection from "@/components/Settings/SettingsSections"
+import { focusField } from "@/components/Settings/SettingsUi"
+import { type SectionId, sectionOf } from "@/components/Settings/settingsFields"
+import useAuth from "@/hooks/useAuth"
+
+export const Route = createFileRoute("/_layout/settings/$section")({
+  component: SettingsSectionPage,
+  validateSearch: (search: Record<string, unknown>): { servizio?: string } =>
+    typeof search.servizio === "string" && search.servizio
+      ? { servizio: search.servizio }
+      : {},
+  beforeLoad: ({ params }) => {
+    if (!sectionOf(params.section as SectionId)) throw notFound()
+  },
+})
+
+function SettingsSectionPage() {
+  const { section } = Route.useParams()
+  const { servizio } = Route.useSearch()
+  const { hash } = useLocation()
+  const { user } = useAuth()
+  // Dalla ricerca: il campo può comparire dopo il caricamento dei dati, si riprova per poco.
+  useEffect(() => {
+    if (!hash) return
+    let tries = 0
+    const timer = window.setInterval(() => {
+      if (focusField(hash) || ++tries > 20) window.clearInterval(timer)
+    }, 100)
+    return () => window.clearInterval(timer)
+  }, [hash])
+  return (
+    <div className="flex flex-col gap-4">
+      <Link to="/settings" className="text-sm underline md:hidden">
+        ‹ Impostazioni
+      </Link>
+      <SettingsSection
+        key={section}
+        id={section as SectionId}
+        admin={Boolean(user?.is_superuser)}
+        service={servizio}
+      />
+    </div>
+  )
+}

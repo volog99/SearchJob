@@ -3,7 +3,6 @@
 import json
 import uuid
 from collections.abc import Callable
-from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 from urllib.parse import urlsplit
@@ -25,7 +24,9 @@ from searchjob.ai.providers.openai_compat import OpenAICompatProvider
 from searchjob.ai.recommend import recommend
 from searchjob.ai.roles import RoleSpec
 from searchjob.catalog.providers import default_url, local_ids
+from searchjob.core import clock
 from searchjob.core.vault import vault
+from searchjob.notifications.service import notify
 from searchjob.privacy.pseudonymize import PiiMap, pseudonymize, restore
 
 ROLES_DIR = roles_mod.ROLES_DIR
@@ -109,10 +110,23 @@ def _local_link(link: tuple[ProviderConnection, str]) -> bool:
 
 
 def _month_spend(session: Session, conn_id: uuid.UUID) -> float:
-    start = datetime.now(UTC).replace(day=1, hour=0, minute=0, second=0, microsecond=0)
+    start = clock.month_start()  # mese di Roma (regola 57)
     q = select(func.coalesce(func.sum(AiCall.cost_eur), 0.0)).where(
         AiCall.connection_id == conn_id, AiCall.created_at >= start)
     return float(session.exec(q).one())
+
+
+def _alert(session: Session, profile_id: uuid.UUID, kind: str, title: str, body: str | None = None) -> None:
+    """Notifica sulle chiavi (§8.2); un profilo inesistente non ferma mai la chiamata."""
+    from searchjob.profiles.models import Profile
+
+    if session.get(Profile, profile_id) is not None:
+        notify(session, profile_id, kind, title, body, link="/settings/chiavi")
+
+
+def priced(model_id: str) -> bool:
+    """Il modello ha un prezzo nel catalogo? Se no la spesa stimata è incompleta (§6.5)."""
+    return any(m.id == model_id for m in load_catalog())
 
 
 def _cost(model_id: str, tokens_in: int, tokens_out: int) -> float:
@@ -194,7 +208,11 @@ def run_role(role: str, payload: dict, *, profile_id: uuid.UUID, session: Sessio
     schema_note = "\n\nRispondi SOLO con un oggetto JSON conforme a questo schema:\n" + json.dumps(spec.output_schema)
     for index, (conn, model) in enumerate(chain):
         budget = conn.monthly_budget_eur
-        if budget is not None and _month_spend(session, conn.id) >= budget:
+        spent = _month_spend(session, conn.id) if budget is not None else 0.0
+        if budget is not None and spent >= budget * 0.8:
+            state = "esaurito" if spent >= budget else "all'80%"
+            _alert(session, profile_id, "tetto_spesa", f"Budget del mese {state}: {conn.label}")
+        if budget is not None and spent >= budget:
             reasons.append(f"{conn.label}: budget mensile esaurito")
             continue
         try:
@@ -214,6 +232,8 @@ def run_role(role: str, payload: dict, *, profile_id: uuid.UUID, session: Sessio
                                                max_tokens=limit)
             except ProviderError as exc:
                 reasons.append(f"{conn.label}/{model}: {exc}")
+                if exc.kind == "auth":
+                    _alert(session, profile_id, "chiave", f"Chiave non valida: {conn.label}", str(exc)[:300])
                 _record(session, spec.name, model, conn.id, 0, 0, ok=False, error=str(exc), profile_id=profile_id)
                 break
             cost = _cost(model, completion.usage.input_tokens, completion.usage.output_tokens)

@@ -113,6 +113,7 @@ from searchjob.contacts.models import (  # noqa: E402,F401
     ContactReminder,
 )
 from searchjob.core.audit import Audit  # noqa: E402,F401
+from searchjob.core.keys_models import KeyStatus, KeyUsage, ServiceKey  # noqa: E402,F401
 from searchjob.core.tasks import Task  # noqa: E402,F401
 from searchjob.core.vault import Secret, VaultMeta  # noqa: E402,F401  (registra le tabelle)
 from searchjob.cv.models import CvTranslation, GeneratedCV  # noqa: E402,F401

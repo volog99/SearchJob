@@ -11,6 +11,7 @@ from searchjob.jobs.models import Source
 from searchjob.jobs.sources import SearchQuery, fetch_source, get_adapter, normalize
 from searchjob.models import User
 from searchjob.profiles.models import Profile
+from tests.utils.keys import set_test_key
 
 FIX = Path(__file__).parents[1] / "fixtures" / "ats"
 QUERY = SearchQuery(roles=["magazziniere"], zone="Bergamo", radius_km=20)
@@ -30,8 +31,8 @@ def _source(kind: str, db: Session | None = None) -> Source:
 def _keys() -> None:
     vault.reset()
     vault.setup("password-test")
-    vault.put_secret("api:adzuna", "id-finto:chiave-finta")
-    vault.put_secret("api:jooble", "chiave-jooble")
+    set_test_key("adzuna", {"app_id": "id-finto", "app_key": "chiave-finta"})
+    set_test_key("jooble", {"api_key": "chiave-jooble"})
 
 
 @respx.mock
@@ -106,26 +107,3 @@ def test_empty_query_searches_broadly() -> None:
     assert "what" not in route.calls[0].request.url.params and "where" not in route.calls[0].request.url.params
 
 
-def test_source_keys_api_admin_only(client, superuser_token_headers, normal_user_token_headers) -> None:  # type: ignore[no-untyped-def]
-    from searchjob.core.config import settings
-
-    url = f"{settings.API_V1_STR}/settings/sources/keys"
-    vault.reset()
-    vault.setup("password-test")
-    body = {"adzuna_app_id": "id1", "adzuna_app_key": "k1", "jooble_key": "j1", "tavily_key": "t1"}
-    assert client.put(url, json=body, headers=normal_user_token_headers).status_code == 403
-    r = client.put(url, json=body, headers=superuser_token_headers)
-    assert r.json() == {"adzuna": True, "jooble": True, "tavily": True}
-    from searchjob.jobs.sources.adzuna import adzuna_keys
-
-    assert adzuna_keys() == ("id1", "k1") and vault.get_secret("api:jooble") == "j1"
-    assert client.put(url, json={"jooble_key": ""}, headers=superuser_token_headers).json() == {
-        "adzuna": True, "jooble": False, "tavily": True}
-    assert vault.get_secret("api:tavily") == "t1"
-    assert client.get(url, headers=normal_user_token_headers).json() == {"adzuna": True, "jooble": False,
-                                                                          "tavily": True}
-    vault.lock()
-    # cassaforte bloccata (dopo ogni riavvio): lo stato si legge lo stesso, senza errore 500
-    assert client.get(url, headers=superuser_token_headers).json() == {"adzuna": True, "jooble": False,
-                                                                       "tavily": True}
-    assert client.put(url, json=body, headers=superuser_token_headers).status_code == 409

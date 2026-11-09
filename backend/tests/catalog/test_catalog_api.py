@@ -70,6 +70,14 @@ def test_get_catalog_page(client: TestClient, normal_user_token_headers: dict[st
     assert r.json()["items"] and all(i["data"]["provider"] == "ollama" for i in r.json()["items"])
 
 
+def test_key_services_list_ai_and_other_keys(client: TestClient, normal_user_token_headers: dict[str, str]) -> None:
+    items = client.get(f"{API}/servizi_chiave", params={"limit": 50}, headers=normal_user_token_headers).json()["items"]
+    by_id = {i["id"]: i for i in items}
+    assert by_id["anthropic"]["group"] == "Provider AI" and by_id["ollama"]["data"]["tipo"] == "locale"
+    assert by_id["adzuna"]["group"] == "Annunci e ricerca web" and by_id["reddit"]["group"] == "Aziende e reputazione"
+    assert [c["id"] for c in by_id["adzuna"]["data"]["campi"]] == ["app_id", "app_key"]
+
+
 def test_unknown_type_404(client: TestClient, normal_user_token_headers: dict[str, str]) -> None:
     assert client.get(f"{API}/inesistente", headers=normal_user_token_headers).status_code == 404
 

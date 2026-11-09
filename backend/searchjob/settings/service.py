@@ -20,12 +20,27 @@ def get_settings(session: Session) -> AppSettings:
     return current
 
 
+MERGED = ("portals", "notify_events")  # dizionari: si unisce la voce inviata, mai l'intero (salvataggi in parallelo)
+
+
+def _merge(old: dict[str, Any], new: dict[str, Any]) -> dict[str, Any]:
+    out = dict(old or {})
+    for key, value in new.items():
+        both = isinstance(value, dict) and isinstance(out.get(key), dict)
+        out[key] = {**out[key], **value} if both else value
+    return out
+
+
 def update_settings(session: Session, changes: dict[str, Any]) -> AppSettings:
-    """Aggiorna solo i campi inviati; `None` riporta un campo al suo predefinito."""
+    """Aggiorna solo i campi inviati; `None` riporta un campo al suo predefinito. I dizionari si uniscono."""
     current = get_settings(session)
     defaults = AppSettings()
     for key, value in changes.items():
-        setattr(current, key, getattr(defaults, key) if value is None else value)
+        if value is None:
+            value = getattr(defaults, key)
+        elif key in MERGED and isinstance(value, dict):
+            value = _merge(getattr(current, key), value)
+        setattr(current, key, value)
     session.add(current)
     session.commit()
     session.refresh(current)

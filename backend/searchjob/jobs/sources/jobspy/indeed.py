@@ -12,6 +12,7 @@ import httpx
 from sqlalchemy.orm import object_session
 from sqlmodel import Session
 
+from searchjob.core import keys
 from searchjob.jobs.limits import Limits, limits
 from searchjob.jobs.models import Source
 from searchjob.jobs.sources.base import (
@@ -29,7 +30,7 @@ PER_PAGE = 25
 MAX_TERMS = 3
 DEFAULT_RADIUS_MILES = 25
 KEEP_SEEN = 500
-KEY_SECRET = "api:indeed"  # lo stesso nome di `cassaforte` nella voce jobspy di catalog/connectors.yaml
+KEY_SECRET = keys.library_secret_name("indeed")  # lo stesso nome di `cassaforte` nella voce jobspy di catalog/connectors.yaml
 MISSING_KEY = "Manca la chiave per Indeed: inseriscila nelle impostazioni del connettore JobSpy"
 LOCKED = "La cassaforte è bloccata: sbloccala per leggere la chiave di Indeed"
 HEADERS = {

@@ -83,6 +83,22 @@ def agencies() -> Iterator[Entry]:
                                 data={"sito": site}), keywords=[key])
 
 
+KEY_GROUPS = {"annunci": "Annunci e ricerca web", "aziende": "Aziende e reputazione"}
+
+
+def key_services() -> Iterator[Entry]:
+    """Servizi con chiave API (spec Selezione rapida §6.1): provider AI e servizi di `keys.yaml`."""
+    for entry in providers():
+        entry.item.group = "Provider AI"
+        yield entry
+    for key, raw in load_yaml("keys.yaml").items():
+        v = raw or {}
+        item = CatalogItem(id=str(key), label=v.get("nome") or str(key), description=v.get("descrizione") or "",
+                           group=KEY_GROUPS.get(v.get("gruppo") or "annunci", "Annunci e ricerca web"), icon="key",
+                           data={**v, "tipo": "servizio"})
+        yield Entry(item, keywords=[str(key)])
+
+
 def api_sources() -> Iterator[Entry]:
     from searchjob.jobs.limits import api_catalog
 
@@ -103,3 +119,4 @@ def register_builtin() -> None:
     register("connettori", connector_entries, system_search="web")
     register("plugin", lambda: _yaml_items("plugins.yaml", "puzzle"), system_search="web")
     register("fonti_api", api_sources, system_search="fonti")
+    register("servizi_chiave", key_services)

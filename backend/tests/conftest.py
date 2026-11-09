@@ -83,3 +83,24 @@ def _no_real_dns(monkeypatch: pytest.MonkeyPatch) -> None:
     from searchjob.jobs import webpolicy
 
     monkeypatch.setattr(webpolicy, "resolve", lambda host: [])
+
+
+@pytest.fixture(autouse=True)
+def _no_real_key_checks(monkeypatch: pytest.MonkeyPatch) -> None:
+    """La verifica delle chiavi non esce mai in rete nei test: ogni richiesta trova «servizio non raggiungibile»."""
+    import httpx
+
+    from searchjob.ai import keycheck as ai_keycheck
+    from searchjob.ai.providers.base import ProviderError
+    from searchjob.jobs import keycheck as svc_keycheck
+
+    def _offline(request: httpx.Request) -> httpx.Response:
+        raise httpx.ConnectError("rete disabilitata nei test", request=request)
+
+    class _NoProvider:
+        def list_models(self) -> list[str]:
+            raise ProviderError("unavailable", "AI reale disabilitata nei test")
+
+    monkeypatch.setattr(svc_keycheck, "make_client", lambda: httpx.Client(transport=httpx.MockTransport(_offline)))
+    monkeypatch.setattr(ai_keycheck, "make_client", lambda: httpx.Client(transport=httpx.MockTransport(_offline)))
+    monkeypatch.setattr(ai_keycheck, "make_provider", lambda conn, key: _NoProvider())

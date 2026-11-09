@@ -209,6 +209,9 @@ def run_search(session: Session, profile: Any) -> SearchRun:
         session.add(run)
         session.commit()
         session.refresh(run)
+        if stats.errors:
+            notify(session, profile.id, "ricerca_errori", "Ricerca finita con errori", "; ".join(stats.errors[:3])[:500],
+                   link="/annunci")
         return run
     finally:
         lock.release()

@@ -1,5 +1,5 @@
 import uuid
-from datetime import date
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -121,7 +121,7 @@ def test_fetch_never_marks_seen(db: Session, monkeypatch: Any) -> None:
     assert log["mark_seen"] is False and log["readonly"] is True and log["folder"] == "Annunci"
     assert log["host"] == "imap.example.com" and log["port"] == 993 and log["initial_folder"] is None
     assert source.status == "attiva" and source.last_run_at is not None
-    assert source.last_run_at.date() == date.today()
+    assert source.last_run_at.date() == datetime.now(UTC).date()  # last_run_at è in UTC
 
 
 def test_wrong_credentials_sets_source_error(db: Session, monkeypatch: Any) -> None:

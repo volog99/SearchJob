@@ -1,0 +1,68 @@
+import { useMutation, useQueryClient } from "@tanstack/react-query"
+
+import { VaultService } from "@/client"
+import { useVaultStatus } from "@/components/Common/VaultGate"
+import ChangePassword from "@/components/UserSettings/ChangePassword"
+import DeleteAccount from "@/components/UserSettings/DeleteAccount"
+import UserInformation from "@/components/UserSettings/UserInformation"
+import { Button } from "@/components/ui/button"
+import { SettingsGroup } from "./SettingsGroup"
+
+function Vault({ admin }: { admin: boolean }) {
+  const queryClient = useQueryClient()
+  const status = useVaultStatus().data
+  const lock = useMutation({
+    mutationFn: () => VaultService.lock(),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: ["vault"] }),
+  })
+  return (
+    <div className="flex flex-wrap items-center gap-3 text-sm">
+      <span>
+        {!status
+          ? "…"
+          : !status.initialized
+            ? "Non ancora creata."
+            : status.unlocked
+              ? "Sbloccata: chiavi e documenti sono leggibili dall'app."
+              : "Bloccata."}
+      </span>
+      {admin && status?.unlocked && (
+        <Button variant="outline" size="sm" onClick={() => lock.mutate()}>
+          Blocca ora
+        </Button>
+      )}
+    </div>
+  )
+}
+
+export default function SecuritySection({ admin }: { admin: boolean }) {
+  return (
+    <>
+      <SettingsGroup section="sicurezza" group="Account" admin={admin}>
+        <UserInformation />
+      </SettingsGroup>
+      <SettingsGroup section="sicurezza" group="Password" admin={admin}>
+        <ChangePassword />
+      </SettingsGroup>
+      <SettingsGroup section="sicurezza" group="Cassaforte" admin={admin}>
+        <Vault admin={admin} />
+      </SettingsGroup>
+      <SettingsGroup section="sicurezza" group="Privacy" admin={admin}>
+        <p className="text-sm">
+          Prima di andare a un'AI nel cloud, nomi, contatti e indirizzi vengono
+          sostituiti da segnaposto. I documenti d'identità non lasciano mai il
+          tuo PC e non si allegano senza la tua conferma.
+        </p>
+      </SettingsGroup>
+      {!admin && (
+        <SettingsGroup
+          section="sicurezza"
+          group="Elimina account"
+          admin={admin}
+        >
+          <DeleteAccount />
+        </SettingsGroup>
+      )}
+    </>
+  )
+}

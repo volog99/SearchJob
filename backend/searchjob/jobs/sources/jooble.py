@@ -6,7 +6,7 @@ from typing import Any
 
 import httpx
 
-from searchjob.core.vault import vault
+from searchjob.core import keys
 from searchjob.jobs.models import Source
 from searchjob.jobs.sources.base import (
     RawJob,
@@ -30,9 +30,10 @@ class JoobleAdapter:
     kind = "jooble"
 
     def fetch(self, source: Source, query: SearchQuery, *, client: httpx.Client) -> list[RawJob]:
-        key = vault.get_secret("api:jooble")
+        found = keys.get_key("jooble")
+        key = found["api_key"] if found else None
         if not key:
-            raise SourceNeedsSetup("Jooble: inserisci la chiave API gratuita in Annunci → Fonti → «Chiavi API delle fonti»")
+            raise SourceNeedsSetup("Jooble: inserisci la chiave API gratuita in Impostazioni → Chiavi API")
         now = datetime.now(UTC)
         jobs: list[RawJob] = []
         for term in search_terms(query):
@@ -40,6 +41,7 @@ class JoobleAdapter:
             if query.radius_km:
                 body["radius"] = str(query.radius_km)
             try:
+                keys.record_use(found["_id"] if found else None)
                 response = client.post(f"https://jooble.org/api/{key}", json=body, timeout=30)
                 response.raise_for_status()
             except httpx.HTTPError as exc:

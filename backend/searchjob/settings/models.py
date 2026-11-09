@@ -52,3 +52,6 @@ class AppSettings(SQLModel, table=True):
     respect_robots: bool = True  # delicato: spegnerlo richiede conferma e audit
     blocked_list: bool = True  # delicato
     reviews_reddit: bool = False  # recensioni da Reddit (API ufficiale): facoltativo, spento di default
+    # notifiche per evento (§8.3): {evento: {"app": bool}}; evento assente = acceso
+    notify_events: dict[str, Any] = Field(default_factory=dict, sa_column=Column(JSON, nullable=False,
+                                                                                    server_default="{}"))

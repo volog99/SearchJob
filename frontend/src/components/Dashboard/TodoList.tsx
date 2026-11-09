@@ -17,7 +17,13 @@ export default function TodoList({ items }: { items: TodoItem[] }) {
           <ul className="flex flex-col gap-2">
             {items.map((t) => (
               <li key={`${t.kind}-${t.link}-${t.text}`}>
-                <Link to={t.link} className="underline">
+                <Link
+                  to={t.link.split("?")[0]}
+                  search={Object.fromEntries(
+                    new URLSearchParams(t.link.split("?")[1] ?? ""),
+                  )}
+                  className="underline"
+                >
                   {t.text}
                 </Link>
               </li>

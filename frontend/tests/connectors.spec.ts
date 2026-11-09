@@ -191,8 +191,7 @@ async function mockLibrary(page: Page) {
 }
 
 async function openLibrary(page: Page, search: string) {
-  await page.goto("/settings")
-  await page.getByRole("tab", { name: "Connettori e plugin" }).click()
+  await page.goto("/settings/connettori")
   await page.getByLabel("Aggiungi connettore").click()
   await page.getByRole("combobox", { name: "Cerca" }).fill(search)
 }
@@ -246,8 +245,7 @@ test("strumento con effetti chiede conferma", async ({ page }) => {
 
 test("installa plugin ed esegui comando", async ({ page }) => {
   const calls = await mock(page, { plugins: [PLUGIN] })
-  await page.goto("/settings")
-  await page.getByRole("tab", { name: "Connettori e plugin" }).click()
+  await page.goto("/settings/connettori")
   await page.getByLabel("Installa plugin (.zip)").setInputFiles({
     name: "plugin.zip",
     mimeType: "application/zip",
@@ -412,8 +410,7 @@ test("doppio clic su Installa e su Aggiungi: una sola richiesta", async ({
     }),
   )
   const installs = await slow(page, "**/api/v1/plugins/library/*", PLUGIN)
-  await page.goto("/settings")
-  await page.getByRole("tab", { name: "Connettori e plugin" }).click()
+  await page.goto("/settings/connettori")
   await page.getByLabel("Libreria dei plugin").click()
   await page.getByRole("option", { name: /Testi/ }).click()
   await page.getByRole("button", { name: "Installa", exact: true }).dblclick()

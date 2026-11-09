@@ -7,6 +7,7 @@ import respx
 from searchjob.core.vault import vault
 from searchjob.jobs import websearch
 from searchjob.jobs.websearch import DdgsBackend, TavilyBackend, WebResult, get_backend
+from tests.utils.keys import set_test_key
 
 
 @respx.mock
@@ -56,7 +57,20 @@ def test_get_backend_prefers_tavily_key() -> None:
     vault.reset()
     vault.setup("password-test")
     assert isinstance(get_backend(), DdgsBackend)
-    vault.put_secret("api:tavily", "chiave")
+    set_test_key("tavily", {"api_key": "chiave"})
     assert isinstance(get_backend(), TavilyBackend)
     vault.lock()
     assert isinstance(get_backend(), DdgsBackend)
+
+
+def test_get_backend_reads_brave_key_saved_by_the_connector_library() -> None:
+    """La libreria dei connettori salva il segreto comune `api:brave`: va letto anche senza le Chiavi API."""
+    vault.reset()
+    vault.setup("password-test")
+    vault.put_secret("api:brave", "chiave-brave-finta")
+    backend = get_backend()
+    assert isinstance(backend, websearch.BraveBackend) and backend.key == "chiave-brave-finta"
+    assert backend.key_id is None
+    set_test_key("brave", {"api_key": "chiave-registro"})
+    backend = get_backend()
+    assert isinstance(backend, websearch.BraveBackend) and backend.key == "chiave-registro" and backend.key_id

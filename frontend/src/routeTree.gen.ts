@@ -26,6 +26,8 @@ import { Route as LayoutPreferenzeRouteImport } from './routes/_layout/preferenz
 import { Route as LayoutProfiloRouteImport } from './routes/_layout/profilo'
 import { Route as LayoutRisultatiRouteImport } from './routes/_layout/risultati'
 import { Route as LayoutSettingsRouteImport } from './routes/_layout/settings'
+import { Route as LayoutSettingsIndexRouteImport } from './routes/_layout/settings.index'
+import { Route as LayoutSettingsSectionRouteImport } from './routes/_layout/settings.$section'
 
 const LayoutRoute = LayoutRouteImport.update({
   id: '/_layout',
@@ -111,6 +113,16 @@ const LayoutSettingsRoute = LayoutSettingsRouteImport.update({
   path: '/settings',
   getParentRoute: () => LayoutRoute,
 } as any)
+const LayoutSettingsIndexRoute = LayoutSettingsIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => LayoutSettingsRoute,
+} as any)
+const LayoutSettingsSectionRoute = LayoutSettingsSectionRouteImport.update({
+  id: '/$section',
+  path: '/$section',
+  getParentRoute: () => LayoutSettingsRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof LayoutIndexRoute
@@ -128,7 +140,9 @@ export interface FileRoutesByFullPath {
   '/preferenze': typeof LayoutPreferenzeRoute
   '/profilo': typeof LayoutProfiloRoute
   '/risultati': typeof LayoutRisultatiRoute
-  '/settings': typeof LayoutSettingsRoute
+  '/settings': typeof LayoutSettingsRouteWithChildren
+  '/settings/$section': typeof LayoutSettingsSectionRoute
+  '/settings/': typeof LayoutSettingsIndexRoute
 }
 export interface FileRoutesByTo {
   '/login': typeof LoginRoute
@@ -145,8 +159,9 @@ export interface FileRoutesByTo {
   '/preferenze': typeof LayoutPreferenzeRoute
   '/profilo': typeof LayoutProfiloRoute
   '/risultati': typeof LayoutRisultatiRoute
-  '/settings': typeof LayoutSettingsRoute
   '/': typeof LayoutIndexRoute
+  '/settings/$section': typeof LayoutSettingsSectionRoute
+  '/settings': typeof LayoutSettingsIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -165,8 +180,10 @@ export interface FileRoutesById {
   '/_layout/preferenze': typeof LayoutPreferenzeRoute
   '/_layout/profilo': typeof LayoutProfiloRoute
   '/_layout/risultati': typeof LayoutRisultatiRoute
-  '/_layout/settings': typeof LayoutSettingsRoute
+  '/_layout/settings': typeof LayoutSettingsRouteWithChildren
   '/_layout/': typeof LayoutIndexRoute
+  '/_layout/settings/$section': typeof LayoutSettingsSectionRoute
+  '/_layout/settings/': typeof LayoutSettingsIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -187,6 +204,8 @@ export interface FileRouteTypes {
     | '/profilo'
     | '/risultati'
     | '/settings'
+    | '/settings/$section'
+    | '/settings/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/login'
@@ -203,8 +222,9 @@ export interface FileRouteTypes {
     | '/preferenze'
     | '/profilo'
     | '/risultati'
-    | '/settings'
     | '/'
+    | '/settings/$section'
+    | '/settings'
   id:
     | '__root__'
     | '/_layout'
@@ -224,6 +244,8 @@ export interface FileRouteTypes {
     | '/_layout/risultati'
     | '/_layout/settings'
     | '/_layout/'
+    | '/_layout/settings/$section'
+    | '/_layout/settings/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -355,8 +377,36 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LayoutSettingsRouteImport
       parentRoute: typeof LayoutRoute
     }
+    '/_layout/settings/': {
+      id: '/_layout/settings/'
+      path: '/'
+      fullPath: '/settings/'
+      preLoaderRoute: typeof LayoutSettingsIndexRouteImport
+      parentRoute: typeof LayoutSettingsRoute
+    }
+    '/_layout/settings/$section': {
+      id: '/_layout/settings/$section'
+      path: '/$section'
+      fullPath: '/settings/$section'
+      preLoaderRoute: typeof LayoutSettingsSectionRouteImport
+      parentRoute: typeof LayoutSettingsRoute
+    }
   }
 }
+
+interface LayoutSettingsRouteChildren {
+  LayoutSettingsSectionRoute: typeof LayoutSettingsSectionRoute
+  LayoutSettingsIndexRoute: typeof LayoutSettingsIndexRoute
+}
+
+const LayoutSettingsRouteChildren: LayoutSettingsRouteChildren = {
+  LayoutSettingsSectionRoute: LayoutSettingsSectionRoute,
+  LayoutSettingsIndexRoute: LayoutSettingsIndexRoute,
+}
+
+const LayoutSettingsRouteWithChildren = LayoutSettingsRoute._addFileChildren(
+  LayoutSettingsRouteChildren,
+)
 
 interface LayoutRouteChildren {
   LayoutAdminRoute: typeof LayoutAdminRoute
@@ -369,7 +419,7 @@ interface LayoutRouteChildren {
   LayoutPreferenzeRoute: typeof LayoutPreferenzeRoute
   LayoutProfiloRoute: typeof LayoutProfiloRoute
   LayoutRisultatiRoute: typeof LayoutRisultatiRoute
-  LayoutSettingsRoute: typeof LayoutSettingsRoute
+  LayoutSettingsRoute: typeof LayoutSettingsRouteWithChildren
   LayoutIndexRoute: typeof LayoutIndexRoute
 }
 
@@ -384,7 +434,7 @@ const LayoutRouteChildren: LayoutRouteChildren = {
   LayoutPreferenzeRoute: LayoutPreferenzeRoute,
   LayoutProfiloRoute: LayoutProfiloRoute,
   LayoutRisultatiRoute: LayoutRisultatiRoute,
-  LayoutSettingsRoute: LayoutSettingsRoute,
+  LayoutSettingsRoute: LayoutSettingsRouteWithChildren,
   LayoutIndexRoute: LayoutIndexRoute,
 }
 

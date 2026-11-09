@@ -4,21 +4,42 @@ import { createUser } from "./utils/privateApi.ts"
 import { randomEmail, randomPassword } from "./utils/random"
 import { logInUser, logOutUser } from "./utils/user"
 
-const tabs = ["Provider AI", "Ruoli AI", "Account", "Password"]
+const sections = [
+  "Generale",
+  "Account e sicurezza",
+  "Intelligenza artificiale",
+  "Chiavi API",
+  "Ricerca annunci",
+  "Candidature",
+  "Connettori e plugin",
+  "Notifiche",
+  "Avanzate",
+]
 
-test("Provider AI tab is active by default", async ({ page }) => {
+test("Generale è la sezione mostrata all'apertura", async ({ page }) => {
   await page.goto("/settings")
-  await expect(page.getByRole("tab", { name: "Provider AI" })).toHaveAttribute(
-    "aria-selected",
-    "true",
-  )
+  await expect(page.getByRole("heading", { name: "Generale" })).toBeVisible()
 })
 
-test("All tabs are visible", async ({ page }) => {
+test("Tutte le sezioni sono nel menu", async ({ page }) => {
   await page.goto("/settings")
-  for (const tab of tabs) {
-    await expect(page.getByRole("tab", { name: tab })).toBeVisible()
+  const menu = page.getByRole("navigation", {
+    name: "Sezioni delle impostazioni",
+  })
+  for (const name of sections) {
+    await expect(menu.getByRole("link", { name, exact: true })).toBeVisible()
   }
+})
+
+test("Su telefono prima l'elenco, poi la sezione con «‹ Impostazioni»", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 800 })
+  await page.goto("/settings")
+  await page.getByRole("link", { name: "Notifiche", exact: true }).click()
+  await expect(page.getByRole("heading", { name: "Notifiche" })).toBeVisible()
+  await page.getByRole("link", { name: "‹ Impostazioni" }).click()
+  await expect(page).toHaveURL(/\/settings\/?$/)
 })
 
 test.describe("Edit user profile", () => {
@@ -34,8 +55,7 @@ test.describe("Edit user profile", () => {
 
   test.beforeEach(async ({ page }) => {
     await logInUser(page, email, password)
-    await page.goto("/settings")
-    await page.getByRole("tab", { name: "Account", exact: true }).click()
+    await page.goto("/settings/sicurezza")
   })
 
   test("Edit user name with a valid name", async ({ page }) => {
@@ -72,8 +92,7 @@ test.describe("Edit user email", () => {
 
     await createUser({ email, password })
     await logInUser(page, email, password)
-    await page.goto("/settings")
-    await page.getByRole("tab", { name: "Account", exact: true }).click()
+    await page.goto("/settings/sicurezza")
 
     await page.getByRole("button", { name: "Modifica", exact: true }).click()
     await page.getByLabel("Email", { exact: true }).fill(updatedEmail)
@@ -95,8 +114,7 @@ test.describe("Cancel edit actions", () => {
     const user = await createUser({ email, password })
 
     await logInUser(page, email, password)
-    await page.goto("/settings")
-    await page.getByRole("tab", { name: "Account", exact: true }).click()
+    await page.goto("/settings/sicurezza")
     await page.getByRole("button", { name: "Modifica", exact: true }).click()
     await page.getByLabel("Nome e cognome").fill("Test User")
     await page
@@ -115,8 +133,7 @@ test.describe("Cancel edit actions", () => {
     await createUser({ email, password })
 
     await logInUser(page, email, password)
-    await page.goto("/settings")
-    await page.getByRole("tab", { name: "Account", exact: true }).click()
+    await page.goto("/settings/sicurezza")
     await page.getByRole("button", { name: "Modifica", exact: true }).click()
     await page.getByLabel("Email", { exact: true }).fill(randomEmail())
     await page
@@ -141,8 +158,7 @@ test.describe("Change password", () => {
     await createUser({ email, password })
     await logInUser(page, email, password)
 
-    await page.goto("/settings")
-    await page.getByRole("tab", { name: "Password" }).click()
+    await page.goto("/settings/sicurezza")
     await page.getByTestId("current-password-input").fill(password)
     await page.getByTestId("new-password-input").fill(newPassword)
     await page.getByTestId("confirm-password-input").fill(newPassword)
@@ -168,8 +184,7 @@ test.describe("Change password validation", () => {
 
   test.beforeEach(async ({ page }) => {
     await logInUser(page, email, password)
-    await page.goto("/settings")
-    await page.getByRole("tab", { name: "Password" }).click()
+    await page.goto("/settings/sicurezza")
   })
 
   test("Update password with weak passwords", async ({ page }) => {

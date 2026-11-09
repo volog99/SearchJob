@@ -13,6 +13,7 @@ from searchjob.agent_errors import service as agent_errors
 from searchjob.ai import reserve
 from searchjob.ai.models import AiCall
 from searchjob.applications.models import Application
+from searchjob.core import keys
 from searchjob.insights.metrics import outcome
 from searchjob.jobs.models import Job, JobMatch, SearchRun, Source
 from searchjob.jobs.occupation import normalize_title
@@ -154,9 +155,11 @@ def _todo(session: Session, profile: Any, apps: list[Application], now: datetime
     for source in session.exec(select(Source).where(Source.profile_id == profile.id,
                                                     col(Source.status).in_(("errore", "da_aggiornare", "da_configurare")))):
         state = {"errore": "in errore", "da_configurare": "da configurare"}.get(source.status, "da aggiornare")
-        items.append(TodoItem(kind="fonte", text=f"Fonte «{source.name or source.kind}» {state}", link="/annunci"))
+        link = (f"/settings/chiavi?servizio={source.kind}"  # manca la chiave: si apre «Aggiungi chiave»
+                if source.status == "da_configurare" and source.kind in keys.services() else "/annunci")
+        items.append(TodoItem(kind="fonte", text=f"Fonte «{source.name or source.kind}» {state}", link=link))
     # ruoli AI in riserva (spec Selezione rapida §7.4): una voce per ruolo, solo a chi può cambiare i modelli
-    items += [TodoItem(kind="riserva", text=t, link="/settings") for t in (reserve.notes(session) if admin else [])]
+    items += [TodoItem(kind="riserva", text=t, link="/settings/ai") for t in (reserve.notes(session) if admin else [])]
     from searchjob.contacts.reminders import (
         due_today,  # rubrica: promemoria della giornata italiana
     )

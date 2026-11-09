@@ -64,8 +64,7 @@ test("modalità non disponibile mostra il motivo", async ({ page }) => {
       },
     }),
   )
-  await page.goto("/settings")
-  await page.getByRole("tab", { name: "Assistente" }).click()
+  await page.goto("/settings/avanzate")
   await expect(page.getByText("Serve una copia git del progetto")).toBeVisible()
   await expect(page.getByLabel("Modalità sviluppatore")).toBeDisabled()
 })

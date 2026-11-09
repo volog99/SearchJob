@@ -1,0 +1,29 @@
+import { Link } from "@tanstack/react-router"
+
+import { SECTIONS } from "./settingsFields"
+
+/** Elenco delle sezioni: menu a sinistra su desktop, pagina iniziale su telefono (§8.1, §8.5). */
+export default function SectionMenu({
+  className = "",
+}: {
+  className?: string
+}) {
+  return (
+    <nav aria-label="Sezioni delle impostazioni" className={className}>
+      <ul className="flex flex-col gap-1">
+        {SECTIONS.map((s) => (
+          <li key={s.id}>
+            <Link
+              to="/settings/$section"
+              params={{ section: s.id }}
+              className={`block rounded-md px-3 py-2 text-sm hover:bg-accent ${s.sub ? "ml-4" : ""}`}
+              activeProps={{ className: "bg-accent font-medium" }}
+            >
+              {s.title}
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </nav>
+  )
+}

@@ -1,0 +1,29 @@
+// Numeri scritti a mano nelle Impostazioni: formato italiano (1.234,56) o semplice (12.5).
+// Un numero non valido non si salva mai (prima diventava NaN → null e cancellava il valore).
+
+export const NUMBER_ERROR =
+  "Numero non valido: usa solo cifre, con la virgola per i decimali (es. 1.234,56)"
+
+export type ParsedNumber = { value: number | null } | { error: string }
+
+export function parseNumberInput(text: string): ParsedNumber {
+  const raw = text.trim()
+  if (raw === "") return { value: null }
+  let plain: string
+  if (raw.includes(",")) {
+    // virgola = decimali; i punti prima sono solo separatori delle migliaia
+    if (!/^\d{1,3}(\.\d{3})*,\d+$|^\d+,\d+$/.test(raw))
+      return { error: NUMBER_ERROR }
+    plain = raw.replace(/\./g, "").replace(",", ".")
+  } else if (/^\d{1,3}(\.\d{3})+$/.test(raw)) {
+    plain = raw.replace(/\./g, "") // 1.500 = millecinquecento
+  } else if (/^\d+(\.\d+)?$/.test(raw)) {
+    plain = raw
+  } else return { error: NUMBER_ERROR }
+  return { value: Number(plain) }
+}
+
+/** Valore salvato → testo nel campo, con la virgola: si rilegge sempre uguale. */
+export function formatNumberInput(value: unknown): string {
+  return value == null || value === "" ? "" : String(value).replace(".", ",")
+}

@@ -114,3 +114,8 @@ Da leggere all'inizio di ogni task. Ogni errore commesso va aggiunto qui con la 
 | 108 | Con la chiave fissa eliminata, il ruolo «solo locali» poteva andare al cloud | Fase 3 | Il filtro di privacy si applica a tutta la catena dei modelli, non solo al primo anello; test con la chiave scelta eliminata |
 | 109 | `_set_active` senza `owner_id` toccava le configurazioni degli altri utenti | Fase 3 | Ogni aggiornamento in massa filtra per proprietario; test con due utenti |
 | 110 | Una GET scriveva nel DB (`ensure_builtin`) | Fase 3 | Le GET sono di sola lettura: i dati predefiniti si creano all'avvio o in una scrittura esplicita |
+| 111 | Salvataggi parziali di campi dizionario si sovrascrivevano a vicenda: l'ultimo cancellava le voci degli altri | Fase 3 | Unione lato server e coda lato client: un salvataggio alla volta e solo la voce toccata |
+| 112 | `Number("1,5")` dà `NaN`, che veniva salvato come `null` | Fase 3 | I numeri si leggono con `parseNumberInput` (anche nel formato italiano); se non validi niente salvataggio e un errore visibile |
+| 113 | Controlli che non facevano nulla (colonna Email delle notifiche) | Fase 3 | Un controllo senza effetto si nasconde o si marca «in arrivo» |
+| 114 | Dopo il rebase la ricerca web leggeva solo le Chiavi API e ignorava la chiave salvata dalla libreria dei connettori (`api:brave`) | Fase 3 | Quando due fasi cambiano dove si salva lo stesso segreto, il codice che lo legge prova entrambi i posti; test con la chiave in ciascuno |
+| 115 | Un test confrontava un orario salvato in UTC con `date.today()` (ora locale): falliva tra mezzanotte e l'una | Fase 3 | Nei test le date si confrontano nello stesso fuso dell'orario salvato (`datetime.now(UTC).date()`) |
