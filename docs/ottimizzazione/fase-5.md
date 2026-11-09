@@ -89,3 +89,17 @@ Circa 85k token e 120 chiamate (la milestone più grande), nessun subagente.
     riusati senza modifiche;
   - tetto giornaliero con un'unica UPDATE con sottoquery, al posto di lock applicativi.
 - **E2E scritti con le API simulate:** passati al primo tentativo, nessun dato nel DB di sviluppo.
+
+## Milestone F — Analisi dei risultati (Task 29–32, PR #41)
+Circa 60k token e 90 chiamate, nessun subagente.
+- **Riuso a costo quasi zero:**
+  - GrowthBook (`fnv1a32`, `gbhash`, `chooseVariation`): 20 righe lette con `grep`;
+  - formula di Evan Miller: 10 righe, verificate con il caso simmetrico (P = 0,5).
+- **Tentativi ripetuti:**
+  - nome di tabella già usato (`proposal`), quindi `insight_proposal`;
+  - `uuid` passato come stringa a `session.get`;
+  - record degli esperimenti rimasti tra un test e l'altro (regola n. 37: pulizia anche dopo il test).
+- **Mutazioni non rilevate:** 3, tutte su test che non mettevano in concorrenza il caso giusto
+  (proposte sotto le 15 candidature, differenza piccola tra fasce, commento spento senza provider).
+  Rimedio fisso: per ogni condizione di uscita anticipata il test crea la situazione in cui, senza quel
+  controllo, il risultato cambierebbe.
