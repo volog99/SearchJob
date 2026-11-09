@@ -42,9 +42,22 @@ class Source(SQLModel, table=True):
     kind: str = Field(max_length=30)
     name: str = Field(default="", max_length=200)
     config: dict[str, Any] = Field(default_factory=dict, sa_column=Column(JSON))
-    status: str = Field(default="attiva", max_length=12)  # attiva | disattiva | proposta | errore
+    status: str = Field(default="attiva", max_length=20)  # attiva | disattiva | proposta | errore | da_aggiornare
     last_error: str | None = None
     last_run_at: datetime | None = None
+    created_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
+
+
+class SourceRecipe(SQLModel, table=True):
+    """Ricetta di lettura di una fonte `recipe_page` (spec Fonti intelligenti §4 e §10).
+    `fingerprint`: impronta degli elementi letti l'ultima volta, per la riparazione locale senza AI."""
+    id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
+    source_id: uuid.UUID = Field(foreign_key="source.id", index=True, unique=True, ondelete="CASCADE")
+    recipe: dict[str, Any] = Field(default_factory=dict, sa_column=Column(JSON))
+    fingerprint: dict[str, Any] | None = Field(default=None, sa_column=Column(JSON))
+    version: int = 1
+    status: str = Field(default="valida", max_length=20)  # valida | da_aggiornare
+    failures: int = 0  # letture consecutive non valide
     created_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
 
 

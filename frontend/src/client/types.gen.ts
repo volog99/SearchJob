@@ -1987,7 +1987,7 @@ export type SourceIn = {
     /**
      * Kind
      */
-    kind: 'email_alert' | 'manual' | 'jsonld' | 'adzuna' | 'jooble' | 'ats';
+    kind: 'email_alert' | 'manual' | 'jsonld' | 'adzuna' | 'jooble' | 'ats' | 'recipe_page';
     /**
      * Name
      */
