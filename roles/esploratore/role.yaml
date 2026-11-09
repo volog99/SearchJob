@@ -1,4 +1,7 @@
 name: esploratore
+label: Esploratore
+group: Annunci
+order: 80
 description: Riassume i risultati web di «Cerca con il sistema» in proposte da confermare (connettori, plugin, portali, agenzie)
 requirements: {category: estrazione, level: economico}
 max_tokens: 1500

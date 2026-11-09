@@ -1,6 +1,7 @@
 import uuid
 from datetime import UTC, datetime
 
+from sqlalchemy import JSON, Column, UniqueConstraint
 from sqlmodel import Field, SQLModel
 
 
@@ -26,6 +27,26 @@ class RoleSetting(SQLModel, table=True):
     mode: str = Field(default="auto", max_length=10)  # "auto" | "fisso"
     connection_id: uuid.UUID | None = Field(default=None, foreign_key="provider_connection.id", ondelete="SET NULL")
     model: str | None = Field(default=None, max_length=120)
+    # riserva (spec Selezione rapida §7.4): "consigliato" | "solo_locali" | "fermati"
+    fallback: str = Field(default="consigliato", max_length=12, sa_column_kwargs={"server_default": "consigliato"})
+    reserve_model: str | None = Field(default=None, max_length=120)  # modello usato in riserva, se c'è
+    reserve_reason: str | None = Field(default=None, max_length=300)
+    reserve_since: datetime | None = None
+
+
+class RoleConfig(SQLModel, table=True):
+    """Configurazione con nome dei ruoli (spec Selezione rapida §7.3): livello e scelta di ogni ruolo."""
+
+    __tablename__ = "role_config"
+    __table_args__ = (UniqueConstraint("owner_id", "name", name="uq_role_config_owner_name"),)
+    id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
+    owner_id: uuid.UUID = Field(foreign_key="user.id", index=True, ondelete="CASCADE")
+    name: str = Field(max_length=80)
+    level: str = Field(default="bilanciato", max_length=12)
+    choices: dict = Field(default_factory=dict, sa_column=Column(JSON, nullable=False, server_default="{}"))
+    active: bool = Field(default=False, sa_column_kwargs={"server_default": "0"})
+    builtin: bool = Field(default=False, sa_column_kwargs={"server_default": "0"})  # «Consigliata»: non si elimina
+    updated_at: datetime = Field(default_factory=_now)
 
 
 class AiSettings(SQLModel, table=True):

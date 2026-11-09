@@ -1,4 +1,7 @@
 name: analista_documenti
+label: Lettore di documenti
+group: Profilo e CV
+order: 10
 description: Riconosce il tipo di documento ed estrae i dati per la scheda personale
 max_tokens: 8192  # JSON lungo: con 4096 la risposta veniva troncata
 requirements: {category: estrazione}

@@ -14,6 +14,7 @@ from sqlmodel import Session, select
 
 from searchjob.agent_errors import service as agent_errors
 from searchjob.agent_errors.rules import rules_block
+from searchjob.ai import reserve
 from searchjob.ai import roles as roles_mod
 from searchjob.ai.catalog import ModelInfo, load_catalog
 from searchjob.ai.jsonutil import extract_json
@@ -77,14 +78,20 @@ def catalog_for(conn: ProviderConnection) -> list[ModelInfo]:
             or (conn.provider in local_ids() and m.local)]
 
 
+def chosen_missing(session: Session, setting: RoleSetting | None) -> bool:
+    """Il ruolo ha un modello fisso, ma la sua chiave è stata eliminata (SET NULL) o il modello manca."""
+    if not setting or setting.mode != "fisso":
+        return False
+    return not (setting.model and setting.connection_id and session.get(ProviderConnection, setting.connection_id))
+
+
 def model_chain(session: Session, role: RoleSpec, level: str | None = None) -> list[tuple[ProviderConnection, str]]:
     conns = list(session.exec(select(ProviderConnection)).all())
     chain: list[tuple[ProviderConnection, str]] = []
     setting = session.get(RoleSetting, role.name)
-    if setting and setting.mode == "fisso" and setting.connection_id and setting.model:
-        fixed = session.get(ProviderConnection, setting.connection_id)
-        if fixed:
-            chain.append((fixed, setting.model))
+    missing = chosen_missing(session, setting)
+    if setting and setting.mode == "fisso" and not missing:
+        chain.append((session.get(ProviderConnection, setting.connection_id), setting.model))  # type: ignore[arg-type]
     settings = session.get(AiSettings, 1)
     level = level or role.requirements.level or (settings.level if settings else "bilanciato")
     pairs = [(c, m) for c in conns for m in catalog_for(c)]
@@ -94,7 +101,11 @@ def model_chain(session: Session, role: RoleSpec, level: str | None = None) -> l
         for conn, m in pairs:
             if m.id == model.id and (conn, m.id) not in chain:
                 chain.append((conn, m.id))
-    return chain
+    return reserve.restrict(chain, reserve.fallback_of(setting), _local_link, chosen_missing=missing)
+
+
+def _local_link(link: tuple[ProviderConnection, str]) -> bool:
+    return is_local(link[0])
 
 
 def _month_spend(session: Session, conn_id: uuid.UUID) -> float:
@@ -170,14 +181,18 @@ def run_role(role: str, payload: dict, *, profile_id: uuid.UUID, session: Sessio
     """`level` forza il livello di qualità per questa chiamata (es. «economico» per i controlli di forma)."""
     spec = roles_mod.load_role(role, roles_dir or ROLES_DIR)
     chain = model_chain(session, spec, level)
+    setting = session.get(RoleSetting, spec.name)
+    fallback, missing = reserve.fallback_of(setting), chosen_missing(session, setting)
+    # chiave del modello scelto eliminata: tutta la catena è riserva e lo si dice
+    reasons: list[str] = ["la chiave scelta per questo ruolo non c'è più"] if missing else []
     if not chain:
-        raise AllModelsFailed(["Nessun provider AI collegato: aggiungine uno in Impostazioni"])
+        stop = reserve.stop_reasons(fallback, chain, _local_link, chosen_missing=missing) if missing else []
+        raise AllModelsFailed(reasons + stop or ["Nessun provider AI collegato: aggiungine uno in Impostazioni"])
     known = known_values(session, profile_id)
     system = spec.system_prompt + "".join(f"\n\n{spec.skills[s]}" for s in (skills or []) if s in spec.skills)
     rules = agent_errors.active_rules(session, spec.name)  # in fondo: le regole di sicurezza prevalgono
     schema_note = "\n\nRispondi SOLO con un oggetto JSON conforme a questo schema:\n" + json.dumps(spec.output_schema)
-    reasons: list[str] = []
-    for conn, model in chain:
+    for index, (conn, model) in enumerate(chain):
         budget = conn.monthly_budget_eur
         if budget is not None and _month_spend(session, conn.id) >= budget:
             reasons.append(f"{conn.label}: budget mensile esaurito")
@@ -229,8 +244,9 @@ def run_role(role: str, payload: dict, *, profile_id: uuid.UUID, session: Sessio
                     completion.usage.output_tokens, ok=True, cost=cost, profile_id=profile_id)
             if attempt:  # corretto al secondo tentativo
                 agent_errors.record(session, spec.name, "output_non_valido", f"{model}: {invalid}")
+            reserve.mark(session, spec.name, model, index + missing, reasons)
             return result if provider.is_local else _unmask(result, pii)
-    raise AllModelsFailed(reasons)
+    raise AllModelsFailed(reasons + reserve.stop_reasons(fallback, chain, _local_link, chosen_missing=missing))
 
 
 def _record(session: Session, role: str, model: str, conn_id: uuid.UUID, tin: int, tout: int, *,

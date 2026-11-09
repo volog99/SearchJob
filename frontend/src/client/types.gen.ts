@@ -3870,6 +3870,81 @@ export type ReviewsIn = {
 };
 
 /**
+ * RoleConfigActivateOut
+ */
+export type RoleConfigActivateOut = {
+    config: RoleConfigOut;
+    /**
+     * Warnings
+     */
+    warnings: Array<string>;
+};
+
+/**
+ * RoleConfigIn
+ */
+export type RoleConfigIn = {
+    /**
+     * Name
+     */
+    name?: string | null;
+};
+
+/**
+ * RoleConfigOut
+ */
+export type RoleConfigOut = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Level
+     */
+    level: string;
+    /**
+     * Choices
+     */
+    choices: {
+        [key: string]: unknown;
+    };
+    /**
+     * Active
+     */
+    active: boolean;
+    /**
+     * Builtin
+     */
+    builtin: boolean;
+    /**
+     * Modified
+     */
+    modified: boolean;
+    /**
+     * Updated At
+     */
+    updated_at: string;
+};
+
+/**
+ * RoleConfigPatch
+ */
+export type RoleConfigPatch = {
+    /**
+     * Name
+     */
+    name?: string | null;
+    /**
+     * Update From Current
+     */
+    update_from_current?: boolean;
+};
+
+/**
  * RoleOut
  */
 export type RoleOut = {
@@ -3878,9 +3953,18 @@ export type RoleOut = {
      */
     role: string;
     /**
+     * Label
+     */
+    label: string;
+    /**
+     * Group
+     */
+    group: string;
+    /**
      * Description
      */
     description: string;
+    requirements: RoleRequirements;
     /**
      * Mode
      */
@@ -3893,7 +3977,64 @@ export type RoleOut = {
      * Model
      */
     model: string | null;
+    /**
+     * Fallback
+     */
+    fallback: string;
+    /**
+     * Warnings
+     */
+    warnings: Array<string>;
+    in_reserve: RoleReserveOut | null;
     recommendation: Recommendation;
+};
+
+/**
+ * RoleRequirements
+ */
+export type RoleRequirements = {
+    /**
+     * Category
+     */
+    category: string;
+    /**
+     * Vision
+     */
+    vision?: boolean;
+    /**
+     * Tool Use
+     */
+    tool_use?: boolean;
+    /**
+     * Web Search
+     */
+    web_search?: boolean;
+    /**
+     * Min Context
+     */
+    min_context?: number;
+    /**
+     * Level
+     */
+    level?: 'economico' | 'bilanciato' | 'qualita' | null;
+};
+
+/**
+ * RoleReserveOut
+ */
+export type RoleReserveOut = {
+    /**
+     * Model
+     */
+    model: string;
+    /**
+     * Reason
+     */
+    reason: string;
+    /**
+     * Since
+     */
+    since: string | null;
 };
 
 /**
@@ -3916,6 +4057,22 @@ export type RoleSetting = {
      * Model
      */
     model?: string | null;
+    /**
+     * Fallback
+     */
+    fallback?: string;
+    /**
+     * Reserve Model
+     */
+    reserve_model?: string | null;
+    /**
+     * Reserve Reason
+     */
+    reserve_reason?: string | null;
+    /**
+     * Reserve Since
+     */
+    reserve_since?: string | null;
 };
 
 /**
@@ -3934,6 +4091,10 @@ export type RoleSettingIn = {
      * Model
      */
     model?: string | null;
+    /**
+     * Fallback
+     */
+    fallback?: 'consigliato' | 'solo_locali' | 'fermati' | null;
 };
 
 /**
@@ -5601,6 +5762,155 @@ export type aiSetRoleResponses = {
 };
 
 export type aiSetRoleResponse = aiSetRoleResponses[keyof aiSetRoleResponses];
+
+export type aiResetRolesData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/ai/roles/reset';
+};
+
+export type aiResetRolesResponses = {
+    /**
+     * Successful Response
+     */
+    200: Message;
+};
+
+export type aiResetRolesResponse = aiResetRolesResponses[keyof aiResetRolesResponses];
+
+export type aiListRoleConfigsData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/ai/configs';
+};
+
+export type aiListRoleConfigsResponses = {
+    /**
+     * Response Ai-List Role Configs
+     *
+     * Successful Response
+     */
+    200: Array<RoleConfigOut>;
+};
+
+export type aiListRoleConfigsResponse = aiListRoleConfigsResponses[keyof aiListRoleConfigsResponses];
+
+export type aiCreateRoleConfigData = {
+    body: RoleConfigIn;
+    path?: never;
+    query?: never;
+    url: '/api/v1/ai/configs';
+};
+
+export type aiCreateRoleConfigErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type aiCreateRoleConfigError = aiCreateRoleConfigErrors[keyof aiCreateRoleConfigErrors];
+
+export type aiCreateRoleConfigResponses = {
+    /**
+     * Successful Response
+     */
+    200: RoleConfigOut;
+};
+
+export type aiCreateRoleConfigResponse = aiCreateRoleConfigResponses[keyof aiCreateRoleConfigResponses];
+
+export type aiDeleteRoleConfigData = {
+    body?: never;
+    path: {
+        /**
+         * Config Id
+         */
+        config_id: string;
+    };
+    query?: never;
+    url: '/api/v1/ai/configs/{config_id}';
+};
+
+export type aiDeleteRoleConfigErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type aiDeleteRoleConfigError = aiDeleteRoleConfigErrors[keyof aiDeleteRoleConfigErrors];
+
+export type aiDeleteRoleConfigResponses = {
+    /**
+     * Successful Response
+     */
+    200: Message;
+};
+
+export type aiDeleteRoleConfigResponse = aiDeleteRoleConfigResponses[keyof aiDeleteRoleConfigResponses];
+
+export type aiUpdateRoleConfigData = {
+    body: RoleConfigPatch;
+    path: {
+        /**
+         * Config Id
+         */
+        config_id: string;
+    };
+    query?: never;
+    url: '/api/v1/ai/configs/{config_id}';
+};
+
+export type aiUpdateRoleConfigErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type aiUpdateRoleConfigError = aiUpdateRoleConfigErrors[keyof aiUpdateRoleConfigErrors];
+
+export type aiUpdateRoleConfigResponses = {
+    /**
+     * Successful Response
+     */
+    200: RoleConfigOut;
+};
+
+export type aiUpdateRoleConfigResponse = aiUpdateRoleConfigResponses[keyof aiUpdateRoleConfigResponses];
+
+export type aiActivateRoleConfigData = {
+    body?: never;
+    path: {
+        /**
+         * Config Id
+         */
+        config_id: string;
+    };
+    query?: never;
+    url: '/api/v1/ai/configs/{config_id}/activate';
+};
+
+export type aiActivateRoleConfigErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type aiActivateRoleConfigError = aiActivateRoleConfigErrors[keyof aiActivateRoleConfigErrors];
+
+export type aiActivateRoleConfigResponses = {
+    /**
+     * Successful Response
+     */
+    200: RoleConfigActivateOut;
+};
+
+export type aiActivateRoleConfigResponse = aiActivateRoleConfigResponses[keyof aiActivateRoleConfigResponses];
 
 export type appSettingsReadAppSettingsData = {
     body?: never;

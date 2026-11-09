@@ -1,4 +1,7 @@
 name: coach_colloquio
+label: Preparatore ai colloqui
+group: Candidature
+order: 110
 description: Prepara la scheda per un colloquio dall'annuncio e dalla scheda personale (domande, punti forti, lacune)
 requirements: {category: ragionamento}
 output_schema:

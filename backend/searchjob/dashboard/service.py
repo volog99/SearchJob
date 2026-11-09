@@ -10,6 +10,7 @@ from sqlalchemy import func
 from sqlmodel import Session, col, select
 
 from searchjob.agent_errors import service as agent_errors
+from searchjob.ai import reserve
 from searchjob.ai.models import AiCall
 from searchjob.applications.models import Application
 from searchjob.insights.metrics import outcome
@@ -136,7 +137,7 @@ def _totals(jobs: list, apps: list[Application], threshold: int, start: datetime
             "applications": sum(_within(a.sent_at, start, end) for a in apps)}
 
 
-def _todo(session: Session, profile: Any, apps: list[Application], now: datetime) -> list[TodoItem]:
+def _todo(session: Session, profile: Any, apps: list[Application], now: datetime, admin: bool) -> list[TodoItem]:
     items: list[TodoItem] = []
     for app in apps:
         job = session.get(Job, app.job_id)
@@ -154,6 +155,8 @@ def _todo(session: Session, profile: Any, apps: list[Application], now: datetime
                                                     col(Source.status).in_(("errore", "da_aggiornare", "da_configurare")))):
         state = {"errore": "in errore", "da_configurare": "da configurare"}.get(source.status, "da aggiornare")
         items.append(TodoItem(kind="fonte", text=f"Fonte «{source.name or source.kind}» {state}", link="/annunci"))
+    # ruoli AI in riserva (spec Selezione rapida §7.4): una voce per ruolo, solo a chi può cambiare i modelli
+    items += [TodoItem(kind="riserva", text=t, link="/settings") for t in (reserve.notes(session) if admin else [])]
     from searchjob.contacts.reminders import (
         due_today,  # rubrica: promemoria della giornata italiana
     )
@@ -237,7 +240,7 @@ def _errors(session: Session) -> list[DashboardErrorSummary]:
 
 
 def dashboard(session: Session, profile: Any, *, days: int | None, pertinent_only: bool,
-              now: datetime | None = None) -> DashboardOut:
+              now: datetime | None = None, admin: bool = False) -> DashboardOut:
     now = now or datetime.now(UTC)
     threshold = get_settings(session).score_threshold
     jobs = _jobs(session, profile)
@@ -259,7 +262,7 @@ def dashboard(session: Session, profile: Any, *, days: int | None, pertinent_onl
     period_jobs = [(j, m) for j, m in jobs if _within(j.created_at, start, now)
                    and (not pertinent_only or _pertinent(m, threshold))]
     return DashboardOut(
-        days=days, totals=totals, todo=_todo(session, profile, apps, now), trend=trend, funnel=funnel,
+        days=days, totals=totals, todo=_todo(session, profile, apps, now, admin), trend=trend, funnel=funnel,
         top_jobs=[TopJob(job_id=j.id, title=(j.data or {}).get("title"), company=(j.data or {}).get("company"),
                          score=m.score) for j, m in top],  # type: ignore[union-attr]
         occupations=_occupations(period_jobs, Sheet.model_validate(profile.sheet or {})),

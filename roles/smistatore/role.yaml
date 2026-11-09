@@ -1,4 +1,7 @@
 name: smistatore
+label: Lettore delle risposte
+group: Candidature
+order: 100
 description: Classifica una risposta di un'azienda a una candidatura (solo per i casi che le parole chiave non risolvono)
 requirements: {category: ragionamento, level: economico}
 output_schema:

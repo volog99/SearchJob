@@ -110,3 +110,7 @@ Da leggere all'inizio di ogni task. Ogni errore commesso va aggiunto qui con la 
 | 104 | Un selettore con query ritardata smontava i figli a ogni tasto, perdendo il loro stato | Fase 2 | Un selettore con query ritardata e figli con stato usa `keepPreviousData` |
 | 105 | Comandi `npx`/`uvx` nel catalogo senza versione: a ogni avvio poteva arrivare codice diverso | Fase 2 | I comandi `npx` e `uvx` nei cataloghi hanno la versione fissata |
 | 106 | Un E2E su un DB nuovo falliva perché la pagina richiede un profilo | Fase 2 | Un E2E su un DB nuovo crea o simula prima un profilo |
+| 107 | «Torna al consigliato» lasciava nascosto `fallback: fermati` | Fase 3 | Tornando al default si reimpostano anche i campi che ne dipendono; test che controlla tutti i campi dopo il ritorno al default |
+| 108 | Con la chiave fissa eliminata, il ruolo «solo locali» poteva andare al cloud | Fase 3 | Il filtro di privacy si applica a tutta la catena dei modelli, non solo al primo anello; test con la chiave scelta eliminata |
+| 109 | `_set_active` senza `owner_id` toccava le configurazioni degli altri utenti | Fase 3 | Ogni aggiornamento in massa filtra per proprietario; test con due utenti |
+| 110 | Una GET scriveva nel DB (`ensure_builtin`) | Fase 3 | Le GET sono di sola lettura: i dati predefiniti si creano all'avvio o in una scrittura esplicita |

@@ -1,4 +1,7 @@
 name: revisore
+label: Revisore del profilo
+group: Profilo e CV
+order: 20
 description: Segnala competenze presenti nei documenti ma assenti dal CV ed errori di forma
 requirements: {category: ragionamento}
 output_schema:

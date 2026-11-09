@@ -109,6 +109,24 @@ def test_todo_source_to_configure(db: Session, profile: Profile) -> None:
     assert "da configurare" in item.text and "errore" not in item.text and item.link == "/annunci"
 
 
+def test_todo_role_in_reserve_once_per_role(db: Session, profile: Profile) -> None:
+    from searchjob.ai.models import RoleSetting
+
+    db.add(RoleSetting(role="valutatore", reserve_model="claude-haiku-5-5", reserve_reason="Personale: credito finito",
+                       reserve_since=NOW - timedelta(hours=2)))
+    db.commit()
+    try:
+        out = dashboard(db, profile, days=30, pertinent_only=False, now=NOW)
+        assert [t for t in out.todo if t.kind == "riserva"] == []  # solo l'amministratore sceglie i modelli
+        out = dashboard(db, profile, days=30, pertinent_only=False, now=NOW, admin=True)
+        [item] = [t for t in out.todo if t.kind == "riserva"]
+        assert "Valutatore" in item.text and "claude-haiku-5-5" in item.text and "credito finito" in item.text
+        assert "valutatore" not in item.text  # niente nomi tecnici
+    finally:
+        db.delete(db.get(RoleSetting, "valutatore"))
+        db.commit()
+
+
 def test_empty_database(db: Session, profile: Profile) -> None:
     out = dashboard(db, profile, days=30, pertinent_only=False, now=NOW)
     assert out.totals.jobs.value == 0 and out.todo == [] and out.top_jobs == []
