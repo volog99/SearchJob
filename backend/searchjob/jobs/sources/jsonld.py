@@ -151,13 +151,17 @@ def extract_jobpostings(html: str, url: str) -> list[RawJob]:
 
 
 def _sitemap_locs(url: str, client: httpx.Client, depth: int = 0) -> list[str]:
+    from searchjob.jobs import (
+        webpolicy,  # import ritardato (webpolicy → dedup → sources)
+    )
+
     limiter.wait(url)
     try:
-        r = client.get(url)
+        r = webpolicy.safe_get(client, url)
         if r.status_code != 200:
             return []
         root = ET.fromstring(r.content)
-    except (httpx.HTTPError, ET.ParseError):
+    except (httpx.HTTPError, ET.ParseError, PermissionError):
         return []
     locs = [el.text.strip() for el in root.iter() if el.tag.endswith("loc") and el.text]
     if root.tag.endswith("sitemapindex") and depth < 2:

@@ -12,6 +12,7 @@ from searchjob.ai.runner import AllModelsFailed
 from searchjob.core import tasks
 from searchjob.core.config import settings
 from searchjob.core.db import engine
+from searchjob.jobs import webpolicy
 from searchjob.jobs.dedup import upsert_jobs
 from searchjob.jobs.geo import distance_km
 from searchjob.jobs.manual import USER_AGENT
@@ -52,12 +53,16 @@ def _should_check_link(url: str) -> bool:
 
 def link_dead(url: str, client: httpx.Client | None = None) -> bool:
     """Morto solo con 404/410: molti portali rispondono 403/999 ai programmi anche se l'annuncio è attivo."""
-    client = client or httpx.Client(timeout=15, follow_redirects=True, headers={"User-Agent": USER_AGENT})
+    owned = client is None
+    client = client or httpx.Client(timeout=15, headers={"User-Agent": USER_AGENT})
     jsonld.limiter.wait(url)
     try:
-        return client.get(url).status_code in (404, 410)
-    except httpx.HTTPError:
+        return webpolicy.safe_get(client, url).status_code in (404, 410)
+    except (httpx.HTTPError, PermissionError):
         return False
+    finally:
+        if owned:
+            client.close()
 
 
 def _running(session: Session, profile_id: uuid.UUID) -> SearchRun | None:
@@ -102,7 +107,7 @@ def _pipeline(session: Session, profile: Any, run: _Stats) -> None:
     sources = session.exec(select(Source).where(Source.profile_id == profile.id,
                                                 col(Source.status).in_(RUNNABLE))).all()
     new_jobs: list[Job] = []
-    with httpx.Client(timeout=30, follow_redirects=True, headers={"User-Agent": USER_AGENT}) as client:
+    with httpx.Client(timeout=30, headers={"User-Agent": USER_AGENT}) as client:
         for source in sources:
             try:
                 get_adapter(source.kind)

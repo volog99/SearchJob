@@ -41,12 +41,17 @@ class TavilyBackend:
     URL = "https://api.tavily.com/search"
 
     def __init__(self, key: str, client: httpx.Client | None = None) -> None:
-        self.key, self.client, self.last_error = key, client or httpx.Client(timeout=30), None
+        self.key, self.client, self.last_error = key, client, None  # senza client: uno nuovo per ricerca, chiuso subito
 
     def search(self, query: str, max_results: int = 10) -> list[WebResult]:
         try:
-            r = self.client.post(self.URL, json={"query": query, "max_results": max_results},
-                                 headers={"Authorization": f"Bearer {self.key}"})
+            if self.client is None:
+                with httpx.Client(timeout=30) as client:
+                    r = client.post(self.URL, json={"query": query, "max_results": max_results},
+                                    headers={"Authorization": f"Bearer {self.key}"})
+            else:
+                r = self.client.post(self.URL, json={"query": query, "max_results": max_results},
+                                     headers={"Authorization": f"Bearer {self.key}"})
             r.raise_for_status()
             items = r.json().get("results") or []
         except (httpx.HTTPError, ValueError) as exc:

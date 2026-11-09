@@ -35,25 +35,42 @@ def parse_salary_it(text: str | None) -> tuple[float | None, float | None, str |
 # Ispirato a ai-job-search/tools/robots_check.py e fetch_page.py
 def fetch_page(url: str, client: httpx.Client | None = None,
                robots_cache: dict[str, urllib.robotparser.RobotFileParser] | None = None) -> str:
-    """Legge una pagina se robots.txt lo consente. `robots_cache` evita di rileggere robots.txt
-    per ogni pagina dello stesso dominio durante una ricerca."""
-    client = client or httpx.Client(timeout=20, follow_redirects=True, headers={"User-Agent": USER_AGENT})
-    parts = urlsplit(url)
-    robots = (robots_cache or {}).get(parts.netloc)
-    if robots is None:
-        robots = urllib.robotparser.RobotFileParser()
-        try:
-            r = client.get(f"{parts.scheme}://{parts.netloc}/robots.txt")
-            robots.parse(r.text.splitlines() if r.status_code == 200 else [])
-        except httpx.HTTPError:
-            robots.parse([])
-        if robots_cache is not None:
-            robots_cache[parts.netloc] = robots
-    if not robots.can_fetch(USER_AGENT, url):
-        raise PermissionError("Il sito non consente la lettura automatica di questa pagina: incolla il testo dell'annuncio")
-    response = client.get(url)
-    response.raise_for_status()
-    return response.text[:500_000]
+    """Legge una pagina pubblica se robots.txt lo consente, con il ritmo per dominio.
+    robots.txt che risponde 401/403 vale come divieto. `robots_cache` evita di rileggerlo."""
+    from searchjob.jobs import webpolicy
+    from searchjob.jobs.sources import (
+        jsonld,  # import ritardato: jsonld importa questo modulo
+    )
+
+    owned = client is None
+    client = client or httpx.Client(timeout=20, headers={"User-Agent": USER_AGENT})
+    try:
+        parts = urlsplit(url)
+        robots = (robots_cache or {}).get(parts.netloc)
+        if robots is None:
+            robots = urllib.robotparser.RobotFileParser()
+            robots_url = f"{parts.scheme}://{parts.netloc}/robots.txt"
+            jsonld.limiter.wait(robots_url)
+            try:
+                r = webpolicy.safe_get(client, robots_url)
+                lines = r.text.splitlines() if r.status_code == 200 else []
+                if r.status_code in (401, 403):
+                    lines = ["User-agent: *", "Disallow: /"]
+            except httpx.HTTPError:
+                lines = []
+            robots.parse(lines)
+            if robots_cache is not None:
+                robots_cache[parts.netloc] = robots
+        if not robots.can_fetch(USER_AGENT, url):
+            raise PermissionError("Il sito non consente la lettura automatica di questa pagina: "
+                                  "incolla il testo dell'annuncio")
+        jsonld.limiter.wait(url)
+        response = webpolicy.safe_get(client, url)
+        response.raise_for_status()
+        return response.text[:500_000]
+    finally:
+        if owned:
+            client.close()
 
 
 def import_manual(session: Session, profile: Any, url: str | None, text: str | None) -> tuple[Job, JobMatch]:

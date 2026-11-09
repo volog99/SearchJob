@@ -1,5 +1,6 @@
 # Adattato da JobRadar/jobradar/sources/aggregators.py (AdzunaSource)
-"""API Adzuna per l'Italia. Chiave nella cassaforte: `api:adzuna` nel formato `app_id:app_key`."""
+"""API Adzuna per l'Italia. Chiavi nella cassaforte: `api:adzuna_id` e `api:adzuna_key`
+(compatibile con il vecchio `api:adzuna` = "app_id:app_key")."""
 
 from datetime import UTC, datetime
 from typing import Any
@@ -27,11 +28,18 @@ def _job(item: dict[str, Any], now: datetime) -> RawJob:
                   contract=contract, posted_at=item.get("created"), raw={"board": "adzuna"})
 
 
+def adzuna_keys() -> tuple[str, str]:
+    app_id, app_key = vault.get_secret("api:adzuna_id") or "", vault.get_secret("api:adzuna_key") or ""
+    if not (app_id or app_key):
+        app_id, _, app_key = (vault.get_secret("api:adzuna") or "").partition(":")
+    return app_id, app_key
+
+
 class AdzunaAdapter:
     kind = "adzuna"
 
     def fetch(self, source: Source, query: SearchQuery, *, client: httpx.Client) -> list[RawJob]:
-        app_id, _, app_key = (vault.get_secret("api:adzuna") or "").partition(":")
+        app_id, app_key = adzuna_keys()
         if not (app_id and app_key):
             raise ValueError("Adzuna: inserisci la chiave API (app_id e app_key) nelle impostazioni delle fonti")
         now = datetime.now(UTC)

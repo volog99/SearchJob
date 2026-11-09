@@ -104,7 +104,9 @@ def test_source_keys_api_admin_only(client, superuser_token_headers, normal_user
     assert client.put(url, json=body, headers=normal_user_token_headers).status_code == 403
     r = client.put(url, json=body, headers=superuser_token_headers)
     assert r.json() == {"adzuna": True, "jooble": True, "tavily": True}
-    assert vault.get_secret("api:adzuna") == "id1:k1" and vault.get_secret("api:jooble") == "j1"
+    from searchjob.jobs.sources.adzuna import adzuna_keys
+
+    assert adzuna_keys() == ("id1", "k1") and vault.get_secret("api:jooble") == "j1"
     assert client.put(url, json={"jooble_key": ""}, headers=superuser_token_headers).json() == {
         "adzuna": True, "jooble": False, "tavily": True}
     assert vault.get_secret("api:tavily") == "t1"

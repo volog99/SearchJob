@@ -10,7 +10,8 @@ from searchjob.core import tasks
 from searchjob.core.vault import VaultLocked, vault
 from searchjob.jobs import discovery
 from searchjob.jobs.models import Source
-from searchjob.jobs.sources import ensure_default_sources
+from searchjob.jobs.sources import ensure_default_sources, validate_source_config
+from searchjob.jobs.sources.adzuna import adzuna_keys
 from searchjob.jobs.sources.base import SourceKind
 from searchjob.models import Message
 from searchjob.profiles.models import get_owned_profile
@@ -45,7 +46,11 @@ def list_sources(profile_id: uuid.UUID, session: SessionDep, user: CurrentUser) 
 @router.post("/profiles/{profile_id}/sources", response_model=Source)
 def add_source(profile_id: uuid.UUID, body: SourceIn, session: SessionDep, user: CurrentUser) -> Source:
     profile = get_owned_profile(session, user, profile_id)
-    source = Source(profile_id=profile.id, kind=body.kind, name=body.name, config=body.config)
+    try:
+        config = validate_source_config(body.kind, body.config)
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from None
+    source = Source(profile_id=profile.id, kind=body.kind, name=body.name, config=config)
     session.add(source)
     session.commit()
     session.refresh(source)
@@ -79,7 +84,7 @@ class SourceKeysIn(BaseModel):
 
 
 def _keys_status() -> dict[str, bool]:
-    return {name: vault.has_secret(f"api:{name}") for name in ("adzuna", "jooble", "tavily")}
+    return {"adzuna": all(adzuna_keys()), **{n: vault.has_secret(f"api:{n}") for n in ("jooble", "tavily")}}
 
 
 def _store(name: str, value: str | None) -> None:
@@ -100,8 +105,11 @@ def get_source_keys(_: CurrentUser) -> dict[str, bool]:
 def put_source_keys(body: SourceKeysIn, _: AdminUser) -> dict[str, bool]:
     try:
         if body.adzuna_app_id is not None or body.adzuna_app_key is not None:
-            both = (body.adzuna_app_id or "").strip(), (body.adzuna_app_key or "").strip()
-            _store("api:adzuna", f"{both[0]}:{both[1]}" if all(both) else "")
+            current_id, current_key = adzuna_keys()  # migra il vecchio formato "id:chiave"
+            vault.delete_secret("api:adzuna")
+            for name, new, old in (("api:adzuna_id", body.adzuna_app_id, current_id),
+                                   ("api:adzuna_key", body.adzuna_app_key, current_key)):
+                _store(name, new.strip() if new is not None else (old or None))
         for name, value in (("jooble", body.jooble_key), ("tavily", body.tavily_key)):
             _store(f"api:{name}", None if value is None else value.strip())
     except VaultLocked:
