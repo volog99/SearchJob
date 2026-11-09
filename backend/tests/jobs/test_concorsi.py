@@ -115,3 +115,20 @@ def test_gu_dedup_with_inpa(db: Session) -> None:
     assert [j.company for j in jobs] == [
         "CONSIGLIO NAZIONALE DELLE RICERCHE - ISTITUTO DI CHIMICA DELLA MATERIA CONDENSATA E DI TECNOLOGIE PER "
         "L'ENERGIA DI PADOVA", "CONSIGLIO NAZIONALE DELLE RICERCHE - ISTITUTO DI CRISTALLOGRAFIA DI BARI"]
+
+
+def test_inpa_backlog_read_in_later_runs_and_archive_skipped() -> None:
+    from datetime import date, timedelta
+
+    def entry(i: int, day: date) -> str:
+        return (f"<url><loc>https://www.inpa.gov.it/bandi-e-avvisi/dettaglio-bando-avviso/?concorso_id=id{i}</loc>"
+                f"<lastmod>{day.isoformat()}</lastmod></url>")
+
+    today = date(2026, 11, 9)
+    recent = [entry(i, today - timedelta(days=i % 5)) for i in range(150)]  # ~105 bandi al giorno
+    archive = [entry(1000 + i, today - timedelta(days=60)) for i in range(50)]
+    sitemap = "<urlset>" + "".join(recent + archive) + "</urlset>"
+    first = inpa._new_ids(sitemap, {"vecchio"})
+    second = inpa._new_ids(sitemap, {"vecchio", *(cid for _, cid in first)})
+    assert len(first) + len(second) == 150  # gli arretrati arrivano al giro dopo
+    assert not [cid for _, cid in first + second if cid.startswith("id1")  and len(cid) == 6]  # archivio mai letto
