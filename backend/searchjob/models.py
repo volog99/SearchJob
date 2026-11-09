@@ -112,6 +112,7 @@ from searchjob.documents.models import Document  # noqa: E402,F401
 from searchjob.insights.models import ApplicationVariant, Experiment, InsightProposal  # noqa: E402,F401
 from searchjob.jobs.models import Job, JobMatch  # noqa: E402,F401
 from searchjob.mail.models import MailSeen  # noqa: E402,F401
+from searchjob.notes.models import Note, NoteLink, NoteVersion  # noqa: E402,F401
 from searchjob.notifications.models import Notification  # noqa: E402,F401
 from searchjob.plugins.models import Plugin  # noqa: E402,F401
 from searchjob.profiles.answers import Answer  # noqa: E402,F401

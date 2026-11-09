@@ -58,6 +58,13 @@ def cleanup(session: Session, now: datetime | None = None) -> int:
                                                       Contact.expires_at <= now)).all():  # type: ignore[operator]
         deleted += _expire(session, contact)
     session.commit()
+    from searchjob.notes.service import (  # appunti: collegamenti orfani e versioni vecchie
+        drop_orphans,
+        prune,
+    )
+
+    drop_orphans(session)
+    prune(session, now)
     return deleted
 
 

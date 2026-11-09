@@ -2434,6 +2434,28 @@ export type LimitsOut = {
 };
 
 /**
+ * LinkView
+ */
+export type LinkView = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Snippet
+     */
+    snippet: string;
+    /**
+     * Status
+     */
+    status: 'ok' | 'modificato' | 'rimosso';
+    /**
+     * Created At
+     */
+    created_at: string;
+};
+
+/**
  * MailAccount
  */
 export type MailAccount = {
@@ -2601,6 +2623,108 @@ export type NewPassword = {
      * New Password
      */
     new_password: string;
+};
+
+/**
+ * NoteConflictOut
+ */
+export type NoteConflictOut = {
+    /**
+     * Detail
+     */
+    detail: string;
+    /**
+     * Current
+     */
+    current: {
+        [key: string]: unknown;
+    };
+};
+
+/**
+ * NoteIn
+ */
+export type NoteIn = {
+    /**
+     * Content
+     */
+    content: string;
+    /**
+     * Version
+     */
+    version: number;
+};
+
+/**
+ * NoteLinkIn
+ */
+export type NoteLinkIn = {
+    /**
+     * Target Kind
+     */
+    target_kind: 'job' | 'application' | 'contact';
+    /**
+     * Target Id
+     */
+    target_id: string;
+    /**
+     * Snippet
+     */
+    snippet: string;
+    /**
+     * Anchor
+     */
+    anchor?: number;
+};
+
+/**
+ * NoteOut
+ */
+export type NoteOut = {
+    /**
+     * Content
+     */
+    content: string;
+    /**
+     * Version
+     */
+    version: number;
+    /**
+     * Updated At
+     */
+    updated_at: string | null;
+};
+
+/**
+ * NoteTarget
+ */
+export type NoteTarget = {
+    /**
+     * Kind
+     */
+    kind: string;
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Label
+     */
+    label: string;
+};
+
+/**
+ * NoteVersionOut
+ */
+export type NoteVersionOut = {
+    /**
+     * Day
+     */
+    day: string;
+    /**
+     * Content
+     */
+    content: string;
 };
 
 /**
@@ -8766,6 +8890,274 @@ export type dashboardReadDashboardResponses = {
 };
 
 export type dashboardReadDashboardResponse = dashboardReadDashboardResponses[keyof dashboardReadDashboardResponses];
+
+export type notesReadNoteData = {
+    body?: never;
+    path: {
+        /**
+         * Profile Id
+         */
+        profile_id: string;
+    };
+    query?: never;
+    url: '/api/v1/notes/{profile_id}';
+};
+
+export type notesReadNoteErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type notesReadNoteError = notesReadNoteErrors[keyof notesReadNoteErrors];
+
+export type notesReadNoteResponses = {
+    /**
+     * Successful Response
+     */
+    200: NoteOut;
+};
+
+export type notesReadNoteResponse = notesReadNoteResponses[keyof notesReadNoteResponses];
+
+export type notesSaveNoteData = {
+    body: NoteIn;
+    path: {
+        /**
+         * Profile Id
+         */
+        profile_id: string;
+    };
+    query?: never;
+    url: '/api/v1/notes/{profile_id}';
+};
+
+export type notesSaveNoteErrors = {
+    /**
+     * Conflict
+     */
+    409: NoteConflictOut;
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type notesSaveNoteError = notesSaveNoteErrors[keyof notesSaveNoteErrors];
+
+export type notesSaveNoteResponses = {
+    /**
+     * Successful Response
+     */
+    200: NoteOut;
+};
+
+export type notesSaveNoteResponse = notesSaveNoteResponses[keyof notesSaveNoteResponses];
+
+export type notesListVersionsData = {
+    body?: never;
+    path: {
+        /**
+         * Profile Id
+         */
+        profile_id: string;
+    };
+    query?: never;
+    url: '/api/v1/notes/{profile_id}/versions';
+};
+
+export type notesListVersionsErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type notesListVersionsError = notesListVersionsErrors[keyof notesListVersionsErrors];
+
+export type notesListVersionsResponses = {
+    /**
+     * Response Notes-List Versions
+     *
+     * Successful Response
+     */
+    200: Array<NoteVersionOut>;
+};
+
+export type notesListVersionsResponse = notesListVersionsResponses[keyof notesListVersionsResponses];
+
+export type notesRestoreVersionData = {
+    body?: never;
+    path: {
+        /**
+         * Profile Id
+         */
+        profile_id: string;
+        /**
+         * Day
+         */
+        day: string;
+    };
+    query?: never;
+    url: '/api/v1/notes/{profile_id}/versions/{day}/restore';
+};
+
+export type notesRestoreVersionErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type notesRestoreVersionError = notesRestoreVersionErrors[keyof notesRestoreVersionErrors];
+
+export type notesRestoreVersionResponses = {
+    /**
+     * Successful Response
+     */
+    200: NoteOut;
+};
+
+export type notesRestoreVersionResponse = notesRestoreVersionResponses[keyof notesRestoreVersionResponses];
+
+export type notesReadLinksData = {
+    body?: never;
+    path: {
+        /**
+         * Profile Id
+         */
+        profile_id: string;
+    };
+    query: {
+        /**
+         * Kind
+         */
+        kind: 'job' | 'application' | 'contact';
+        /**
+         * Target Id
+         */
+        target_id: string;
+    };
+    url: '/api/v1/notes/{profile_id}/links';
+};
+
+export type notesReadLinksErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type notesReadLinksError = notesReadLinksErrors[keyof notesReadLinksErrors];
+
+export type notesReadLinksResponses = {
+    /**
+     * Response Notes-Read Links
+     *
+     * Successful Response
+     */
+    200: Array<LinkView>;
+};
+
+export type notesReadLinksResponse = notesReadLinksResponses[keyof notesReadLinksResponses];
+
+export type notesCreateLinkData = {
+    body: NoteLinkIn;
+    path: {
+        /**
+         * Profile Id
+         */
+        profile_id: string;
+    };
+    query?: never;
+    url: '/api/v1/notes/{profile_id}/links';
+};
+
+export type notesCreateLinkErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type notesCreateLinkError = notesCreateLinkErrors[keyof notesCreateLinkErrors];
+
+export type notesCreateLinkResponses = {
+    /**
+     * Successful Response
+     */
+    200: LinkView;
+};
+
+export type notesCreateLinkResponse = notesCreateLinkResponses[keyof notesCreateLinkResponses];
+
+export type notesDeleteLinkData = {
+    body?: never;
+    path: {
+        /**
+         * Link Id
+         */
+        link_id: string;
+    };
+    query?: never;
+    url: '/api/v1/notes/links/{link_id}';
+};
+
+export type notesDeleteLinkErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type notesDeleteLinkError = notesDeleteLinkErrors[keyof notesDeleteLinkErrors];
+
+export type notesDeleteLinkResponses = {
+    /**
+     * Successful Response
+     */
+    200: Message;
+};
+
+export type notesDeleteLinkResponse = notesDeleteLinkResponses[keyof notesDeleteLinkResponses];
+
+export type notesSearchTargetsData = {
+    body?: never;
+    path: {
+        /**
+         * Profile Id
+         */
+        profile_id: string;
+    };
+    query?: {
+        /**
+         * Q
+         */
+        q?: string;
+    };
+    url: '/api/v1/notes/{profile_id}/targets';
+};
+
+export type notesSearchTargetsErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type notesSearchTargetsError = notesSearchTargetsErrors[keyof notesSearchTargetsErrors];
+
+export type notesSearchTargetsResponses = {
+    /**
+     * Response Notes-Search Targets
+     *
+     * Successful Response
+     */
+    200: Array<NoteTarget>;
+};
+
+export type notesSearchTargetsResponse = notesSearchTargetsResponses[keyof notesSearchTargetsResponses];
 
 export type privateCreateUserData = {
     body: PrivateUserCreate;

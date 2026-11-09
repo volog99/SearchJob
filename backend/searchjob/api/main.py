@@ -33,12 +33,13 @@ from searchjob.api.routes import (
 )
 from searchjob.core.config import settings
 from searchjob.dashboard import api as dashboard_api
+from searchjob.notes import api as notes_api
 
 api_router = APIRouter()
 for module in (login, users, utils, vault, tasks, profiles, ai_settings, app_settings, documents, proposals,
                findings, profile_data, cv, jobs, sources, notifications,
                applications, backup, assistant, connectors, plugins, devmode, sources_limits,
-               find_sources, stories, companies, contacts, insights, dashboard_api):
+               find_sources, stories, companies, contacts, insights, dashboard_api, notes_api):
     api_router.include_router(module.router)
 
 if settings.FASTAPI_ENV == "development":
