@@ -33,7 +33,20 @@ Estratto dal registro di avanzamento della Fase 6, cancellato a fine fase. Ogni 
 - unione con recapiti diversi: il secondo recapito va in alt_values (riconosciuto da deduplica e blocco) invece di rifiutare l'unione — costo: la tabella mostra solo il recapito principale
 - «Riattiva» toglie anche i blocchi dell'azienda nati da quel contatto — scelta esplicita dell'utente — costo: si sblocca anche l'azienda se l'utente voleva solo correggere il contatto
 
-## Problemi minori rinviati
+## Problemi minori rinviati (tutti risolti dopo la chiusura della fase)
+
+Ognuno ha il suo test in `backend/tests/contacts/test_minors.py` oppure negli E2E (`contacts.spec.ts`, `notes.spec.ts`).
+- Versione degli appunti: `UPDATE … WHERE version` atomico.
+- I contatti delle fasi precedenti vengono importati in rubrica dalla pulizia giornaliera (idempotente).
+- Candidatura veloce e sollecito ora producono l'evento «email inviata».
+- Rimbalzi e «non contattare» si riconoscono anche per le email della rubrica (`mail/signals.py` condiviso).
+- Telefono non valido → 422 chiaro; recapito già usato da un altro contatto → 409 con l'invito a unire.
+- Proposte di unione: si sceglie quale tenere, c'è una conferma e il pulsante «Non sono la stessa persona».
+- «Non contattare» vale per tutti i profili della stessa casella.
+- Il riquadro «Testo non salvato» resta anche chiudendo il pannello; una bozza nata su una versione vecchia
+  compare lì invece di sparire.
+
+Elenco originale:
 - controllo di versione degli appunti non atomico (due PUT simultanei)
 - nessuna importazione in rubrica dei JobContact/CompanyContact delle fasi precedenti
 - invii di candidatura veloce e solleciti non creano l'evento «email inviata»

@@ -105,3 +105,29 @@ test("contatti: scheda, Scrivi email con bozza, Segna chiamata, promemoria, bloc
     .click()
   await expect(page.getByRole("button", { name })).toHaveCount(0)
 })
+
+test("contatti: proposta di unione scartata con «Non sono la stessa persona»", async ({
+  page,
+}) => {
+  const ts = Date.now()
+  const name = `Omonimo ${ts}`
+  await page.goto("/contatti")
+  for (const email of [
+    `a.${ts}@omonimi-${ts}.it`,
+    `b.${ts}@omonimi-${ts}.it`,
+  ]) {
+    await page.getByRole("button", { name: "Aggiungi contatto" }).click()
+    await page.getByLabel("Nome").fill(name)
+    await page.getByLabel("Azienda").fill(`Omonimi ${ts}`)
+    await page.getByLabel("Email").fill(email)
+    await page.getByRole("button", { name: "Salva" }).click()
+    await expect(page.getByRole("dialog")).toHaveCount(0)
+  }
+  const card = page.getByTestId("proposte-unione")
+  await expect(card.getByText(name).first()).toBeVisible()
+  await card
+    .getByRole("button", { name: `Non sono la stessa persona: ${name}` })
+    .first()
+    .click()
+  await expect(card.getByText(name)).toHaveCount(0)
+})

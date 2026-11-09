@@ -152,3 +152,14 @@ def test_maybe_sent_needs_explicit_resend(env) -> None:  # type: ignore[no-untyp
     again = qa.quick_apply(db, env["profile"], env["job"].id)
     assert again.status == "serve_intervento" and "già stata inviata" in again.reason and env["mail"].sent == []
     assert qa.quick_apply(db, env["profile"], env["job"].id, resend=True).status == "inviata"
+
+
+def test_sent_application_goes_to_contact_history(env) -> None:  # type: ignore[no-untyped-def]
+    from searchjob.contacts.models import Contact, ContactEvent
+
+    _account(env["db"], env["profile"].owner_id)
+    app = qa.quick_apply(env["db"], env["profile"], env["job"].id, user_email="admin@example.com")
+    contact = env["db"].exec(select(Contact).where(Contact.profile_id == env["profile"].id,
+                                                   Contact.email == "hr@azienda.it")).one()
+    [ev] = env["db"].exec(select(ContactEvent).where(ContactEvent.contact_id == contact.id)).all()
+    assert ev.kind == "email_inviata" and ev.application_id == app.id

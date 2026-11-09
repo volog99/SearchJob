@@ -114,7 +114,9 @@ def merge_proposals(session: Session, profile_id: uuid.UUID) -> list[tuple[Conta
         if not key[0] or not key[1]:
             continue
         if key in seen:
-            out.append((seen[key], c))
+            first = seen[key]
+            if str(c.id) not in (first.not_same_as or []) and str(first.id) not in (c.not_same_as or []):
+                out.append((first, c))
         else:
             seen[key] = c
     return out
@@ -205,6 +207,13 @@ def set_status(session: Session, _profile: object, contact: Contact, status: str
 
 def blocked_reason(session: Session, profile_id: uuid.UUID, email: str | None = None,
                    phone: str | None = None) -> str | None:
+    for pid in _owner_profiles(session, profile_id):
+        if reason := _blocked_in(session, pid, email, phone):
+            return reason
+    return None
+
+
+def _blocked_in(session: Session, profile_id: uuid.UUID, email: str | None, phone: str | None) -> str | None:
     from searchjob.companies.models import CompanyBlock
 
     email = (email or "").lower() or None
@@ -218,3 +227,22 @@ def blocked_reason(session: Session, profile_id: uuid.UUID, email: str | None = 
                                                           CompanyBlock.domain == domain)).first():
         return "L'azienda è bloccata"
     return None
+
+
+def dismiss_merge(session: Session, a: Contact, b: Contact) -> None:
+    """«Non sono la stessa persona»: la proposta di unione non torna più."""
+    a.not_same_as = [*(a.not_same_as or []), str(b.id)]
+    b.not_same_as = [*(b.not_same_as or []), str(a.id)]
+    session.add_all([a, b])
+    session.commit()
+
+
+def _owner_profiles(session: Session, profile_id: uuid.UUID) -> list[uuid.UUID]:
+    """Profili dello stesso utente: la casella di invio è una sola, quindi il blocco vale per tutti."""
+    from searchjob.profiles.models import Profile
+
+    profile = session.get(Profile, profile_id)
+    if profile is None:
+        return [profile_id]
+    ids = list(session.exec(select(Profile.id).where(Profile.owner_id == profile.owner_id)))
+    return [profile_id, *(i for i in ids if i != profile_id)]

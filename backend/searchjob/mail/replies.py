@@ -232,7 +232,10 @@ def process_replies(session: Session, profile: Any) -> int:
         if session.get(MailSeen, (profile.id, digest)):
             continue
         session.add(MailSeen(profile_id=profile.id, digest=digest))
-        if outcome := handle_reply(session, profile, msg):  # candidature spontanee: rimbalzi e «non contattare»
+        from searchjob.contacts.ingest import handle_contact_reply
+
+        if outcome := handle_reply(session, profile, msg) or handle_contact_reply(session, profile, msg):
+            # candidature spontanee e email della rubrica: rimbalzi e «non contattare»
             title = ("Email rimbalzata: l'azienda va contattata a mano" if outcome == "rimbalzo"
                      else "Un'azienda ha chiesto di non essere ricontattata: bloccata per sempre")
             notify(session, profile.id, "risposta", title, msg.subject[:200], link="/aziende")

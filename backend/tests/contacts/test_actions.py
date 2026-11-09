@@ -44,10 +44,12 @@ def env(client: Any, superuser_token_headers: dict[str, str], db: Session,
     mail, fake = FakeMailer(), FakeProvider([json.dumps(DRAFT)] * 5)
     monkeypatch.setattr(mailer_mod, "mailer", mail)
     monkeypatch.setattr(runner, "provider_factory", lambda conn: fake)
-    contact = upsert_contact(db, p.id, ContactIn(name="Mario Finto", role="Responsabile HR", email="hr@ditta-finta.it",
-                                                 phone="333 123 4567", company_name="Ditta Finta"),
+    email = f"hr@ditta-{uuid.uuid4().hex[:6]}.it"  # dominio unico: i blocchi valgono per tutta la casella
+    contact = upsert_contact(db, p.id, ContactIn(name="Mario Finto", role="Responsabile HR", email=email,
+                                                 phone=f"333 {uuid.uuid4().int % 10_000_000:07d}",
+                                                 company_name="Ditta Finta"),
                              LinkIn(origin="manuale"))
-    yield {"db": db, "p": p, "c": contact, "mail": mail, "fake": fake, "h": superuser_token_headers, "client": client}
+    yield {"db": db, "p": p, "c": contact, "email": email, "mail": mail, "fake": fake, "h": superuser_token_headers, "client": client}
     vault.reset()
 
 
@@ -55,7 +57,8 @@ def test_draft_without_contact_data(env: dict[str, Any]) -> None:
     r = env["client"].post(f"{API}/contacts/{env['c'].id}/draft", headers=env["h"], json={"motivo": "candidatura"})
     assert r.status_code == 200 and r.json()["text"].startswith("Gentile Mario Finto,")
     sent = env["fake"].calls[0]["messages"][-1]["content"]
-    assert "Mario Finto" not in sent and "hr@ditta-finta.it" not in sent and "3331234567" not in sent
+    phone = env["c"].phone.removeprefix("+39")
+    assert "Mario Finto" not in sent and env["email"] not in sent and phone not in sent
     assert '"compito": "email_contatto"' in sent  # azienda e ruolo arrivano pseudonimizzati
 
 
@@ -63,7 +66,7 @@ def test_send_and_blocked(env: dict[str, Any]) -> None:
     client, h, c, db = env["client"], env["h"], env["c"], env["db"]
     r = client.post(f"{API}/contacts/{c.id}/email", headers=h, json={"subject": "Candidatura", "body": "Testo"})
     assert r.status_code == 200, r.text
-    assert env["mail"].sent[0]["to"] == "hr@ditta-finta.it"
+    assert env["mail"].sent[0]["to"] == env["email"]
     kinds = [e.kind for e in db.exec(select(ContactEvent).where(ContactEvent.contact_id == c.id))]
     assert kinds == ["email_inviata"]
     client.patch(f"{API}/contacts/{c.id}", headers=h, json={"status": "do_not_contact"})

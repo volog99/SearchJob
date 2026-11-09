@@ -24,14 +24,15 @@ def _profile(db: Session) -> Profile:
 
 
 def _rubrica(db: Session, p: Profile) -> dict[str, uuid.UUID]:
+    d = uuid.uuid4().hex[:6]  # domini unici: i blocchi valgono per tutti i profili della casella
     job = Job(profile_id=p.id, data={"title": "Magazziniere", "company": "Ditta Finta"})
     db.add(job)
     db.commit()
     db.add(Application(profile_id=p.id, job_id=job.id, status="inviata"))
-    only_ad = upsert_contact(db, p.id, ContactIn(email="annuncio@ditta-finta.it"), LinkIn(origin="annuncio"))
-    applied = upsert_contact(db, p.id, ContactIn(email="hr@ditta-finta.it", name="Mario Finto"),
+    only_ad = upsert_contact(db, p.id, ContactIn(email=f"annuncio@ditta-{d}.it"), LinkIn(origin="annuncio"))
+    applied = upsert_contact(db, p.id, ContactIn(email=f"hr@ditta-{d}.it", name="Mario Finto"),
                              LinkIn(origin="annuncio", job_id=job.id))
-    replied = upsert_contact(db, p.id, ContactIn(email="sel@altra-finta.it", company_name="Altra Finta"), None)
+    replied = upsert_contact(db, p.id, ContactIn(email=f"sel@altra-{d}.it", company_name="Altra Finta"), None)
     db.add(ContactEvent(contact_id=replied.id, kind="email_ricevuta", summary="Re: colloquio"))
     blocked = upsert_contact(db, p.id, ContactIn(phone="333 111 2222"), LinkIn(origin="manuale"))
     blocked.status = "do_not_contact"

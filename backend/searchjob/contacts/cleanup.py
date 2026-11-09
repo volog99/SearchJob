@@ -77,6 +77,9 @@ def daily_cleanup() -> None:
     from searchjob.core.db import engine
 
     with Session(engine) as session:
+        from searchjob.contacts.backfill import import_existing
+
+        import_existing(session)  # contatti delle fasi precedenti (una volta, poi non trova più nulla)
         cleanup(session)
 
 

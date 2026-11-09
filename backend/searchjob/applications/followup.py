@@ -113,6 +113,9 @@ def send_followup(session: Session, app: Application, text: str | None = None) -
         session.commit()
         raise FollowupError(502, f"Invio non riuscito: {exc}") from None
     session.add(ApplicationEvent(application_id=app.id, kind="sollecito_inviato", detail=to))
+    from searchjob.contacts.ingest import record_sent  # storico della rubrica
+
+    record_sent(session, app.profile_id, to, f"Sollecito: {title}", app.id)
     session.commit()
     session.refresh(app)
     return app
