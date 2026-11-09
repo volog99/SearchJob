@@ -1,0 +1,70 @@
+# Regole anti-truffa: si aggiornano qui, senza toccare il codice (spec Annunci affidabili §2)
+fonti:
+- Polizia Postale, avviso «Task scam» 30/01/2025 (commissariatodips.it)
+- INPS, Vademecum antitruffe aggiornato al 23/10/2026
+- verifica del 2026-11-09, docs/riuso/2026-11-09-ricerca-fase-5.md
+police_link: https://www.commissariatodips.it
+patterns:
+- pattern: whats\s?app|telegram
+  label: Contatto solo via WhatsApp/Telegram
+- pattern: \b(pagare|versare|bonifico|quota d.iscrizione|corso a pagamento|anticipo)\b
+  label: Richiesta di denaro
+- pattern: (copia|foto|scansione)[^.]{0,40}(documento|carta d.identit|passaporto|patente)
+  label: Documenti d'identità chiesti subito
+- pattern: guadagn\w+ (fino a|oltre) \d
+  label: Guadagni promessi irrealistici
+- pattern: (mi piace|like|recension\w*|visualizzazion\w*|video)[^.]{0,60}(pagat|retribu|compens|guadagn)|(pagat|guadagn)\w*[^.]{0,60}(mi piace|like|recension|video)
+  label: 'Lavoro a «task» (mi piace, recensioni o video pagati): schema di truffa noto'
+- pattern: (gruppo|canale|chat)\s+(whats\s?app|telegram)|(whats\s?app|telegram)\s+(group|gruppo)
+  label: Ingresso in un gruppo WhatsApp/Telegram per ricevere i compiti
+- pattern: (deposito|ricarica|attivazione|sblocc\w+)[^.]{0,40}(\d+\s?(€|euro)|a pagamento|di attivazione)|deposito di attivazione
+  label: Deposito o «attivazione» a pagamento
+- pattern: (acquist\w+|compra\w*|pagare|costo)[^.]{0,40}(kit|corso|materiale|formazione)[^.]{0,40}(\d+\s?(€|euro))|(kit|corso|materiale|formazione)[^.]{0,40}(obbligatori\w*)?[^.]{0,20}a pagamento|(kit|corso|materiale|formazione)[^.]{0,60}\d+\s?(€|euro)
+  label: Corsi o materiali a pagamento per iniziare
+- pattern: (ricev\w+|accredit\w+)[^.]{0,40}(bonific\w+|pagament\w+|denaro|soldi)[^.]{0,80}(gir\w+|trasfer\w+|inoltr\w+)
+  label: 'Ricevere e girare bonifici (money muling): reato, non un lavoro'
+- pattern: senza colloquio|nessun colloquio|nessun contratto|senza contratto
+  label: Offerta senza colloquio o senza contratto
+- pattern: (commission\w*|deposit\w*|ricaric\w*|versament\w*)[^.]{0,60}(sblocc\w+|guadagn\w+|prelev\w+)|(sblocc\w+|prelev\w+)[^.]{0,60}(commission\w*|deposit\w*|usdt|wallet|cripto\w*)|(usdt|bitcoin|wallet|portafoglio di criptovalute|cripto\w*)[^.]{0,60}(commission|deposit|ricaric|sblocc|guadagn|pagament)
+  label: 'Commissioni o depositi in criptovalute per «sbloccare i guadagni»: schema di truffa noto'
+- pattern: (whats\s?app|telegram)[^.]{0,80}\+(?!39)\d{1,3}[\s\d]{6,}|\+(?!39)\d{1,3}[\s\d]{6,}[^.]{0,80}(whats\s?app|telegram)
+  label: Primo contatto su WhatsApp/Telegram da un numero con prefisso estero
+- pattern: salve,? posso parlarle un attimo
+  label: Messaggio d'esordio tipico delle truffe «task» (Polizia Postale)
+brands:
+  Amazon:
+  - amazon.it
+  - amazon.com
+  - amazon.jobs
+  TikTok:
+  - tiktok.com
+  - bytedance.com
+  Poste Italiane:
+  - poste.it
+  - posteitaliane.it
+  Esselunga:
+  - esselunga.it
+  Ikea:
+  - ikea.com
+  - ikea.it
+  Zara:
+  - inditex.com
+  - zara.com
+institutions:
+  INPS: \binps\b
+  SIISL: \bsiisl\b|supporto formazione e lavoro
+  ANPAL: \banpal\b
+  Ministero del Lavoro: ministero del lavoro
+official_domains:
+  INPS:
+  - inps.it
+  SIISL:
+  - siisl.lavoro.gov.it
+  - lavoro.gov.it
+  - inps.it
+  ANPAL:
+  - lavoro.gov.it
+  - anpal.gov.it
+  Ministero del Lavoro:
+  - lavoro.gov.it
+  - cliclavoro.gov.it

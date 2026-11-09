@@ -1,0 +1,31 @@
+# Riferimenti normativi usati dal software, con fonte e data di verifica (spec Annunci affidabili §5)
+dlgs_96_2026:
+  titolo: "D.Lgs. 7 maggio 2026, n. 96 — trasparenza retributiva (direttiva UE 2023/970)"
+  gazzetta: "GU n. 125 del 01/06/2026"
+  in_vigore_dal: "2026-06-07"
+  fonte: "https://www.gazzettaufficiale.it/eli/id/2026/06/01/26G00112/sg"
+  verificato_il: "2026-11-09"
+  stato_verifica: >-
+    Estremi e data confermati sulla GU. Contenuto dell'art. 5 da fonti secondarie (Assosoftware 03/06/2026):
+    c. 1 retribuzione iniziale o fascia comunicata al candidato («negli avvisi e nei bandi»);
+    c. 2 divieto di chiedere le retribuzioni attuali o precedenti, anche in modo indiretto.
+    Da confermare sul testo ufficiale dell'articolo.
+  etichetta_retribuzione: "Retribuzione non indicata (dal 07/06/2026 va comunicata al candidato)"
+  avviso_richiesta: >-
+    Richiesta non consentita dal D.Lgs. 96/2026: il datore di lavoro (anche tramite agenzia) non può chiedere
+    la retribuzione attuale o precedente.
+  risposta_con_ral: >-
+    Grazie per la domanda. Ai sensi del D.Lgs. 96/2026 preferisco non indicare la retribuzione attuale;
+    per questa posizione la mia richiesta è una RAL di circa {ral} €, e sarò felice di conoscere la fascia
+    retributiva prevista.
+  risposta_senza_ral: >-
+    Grazie per la domanda. Ai sensi del D.Lgs. 96/2026 preferisco non indicare la retribuzione attuale;
+    le chiedo cortesemente qual è la fascia retributiva prevista per la posizione.
+  domande_colloquio:
+    - "Qual è la fascia retributiva prevista per questa posizione?"
+    - "La retribuzione è su 13 o 14 mensilità, e con quale CCNL e livello?"
+    - "Sono previsti premi, buoni pasto o welfare aziendale?"
+    - "Quali sono i criteri per gli aumenti e la progressione di livello?"
+  nota_colloquio: >-
+    Dal 07/06/2026 (D.Lgs. 96/2026) l'azienda deve indicarti la fascia retributiva e non può chiederti
+    quanto guadagni oggi: rispondi con la RAL che desideri.

@@ -1,0 +1,20 @@
+# Archivio locale dei CCNL più frequenti negli annunci, con codice CNEL (fonte: CNEL, documento riepilogativo
+# dei testi depositati, aggiornato al 30/09/2026; verificato il 2026-11-09). Solo i contratti principali.
+contratti:
+  C011: {nome: "Metalmeccanici industria (Federmeccanica-Assistal)", mensilita: 13,
+         alias: ["metalmeccanic\\w* (industria|federmeccanica)", "metalmeccanic\\w*"]}
+  C018: {nome: "Metalmeccanici piccola e media industria (Confapi)", mensilita: 13,
+         alias: ["metalmeccanic\\w*[^.]{0,30}(confapi|piccola e media|pmi)"]}
+  H011: {nome: "Terziario, distribuzione e servizi (Confcommercio)", mensilita: 14,
+         alias: ["terziario[^.]{0,30}confcommercio", "commercio[^.]{0,20}confcommercio", "terziario", "commercio"]}
+  H012: {nome: "Terziario, distribuzione e servizi (Confesercenti)", mensilita: 14,
+         alias: ["(terziario|commercio)[^.]{0,30}confesercenti"]}
+  H052: {nome: "Turismo (Federalberghi)", mensilita: 14, alias: ["turismo", "federalberghi", "alberghi\\w*"]}
+  H05Y: {nome: "Pubblici esercizi, ristorazione e turismo (FIPE)", mensilita: 14,
+         alias: ["pubblici esercizi", "fipe", "ristorazione commerciale"]}
+  I100: {nome: "Logistica, trasporto merci e spedizione", mensilita: 14,
+         alias: ["logistica[^.]{0,30}(trasporto merci|spedizion)", "trasporto merci", "logistica"]}
+  K511: {nome: "Multiservizi e pulizie", mensilita: 14, alias: ["multiservizi", "pulizi\\w*", "servizi integrati"]}
+  K411: {nome: "Telecomunicazioni", mensilita: 13, alias: ["telecomunicazion\\w*", "\\btlc\\b", "call center"]}
+# Diciture che indicano un CCNL citato: se nessun alias combacia → «CCNL non presente nell'archivio CNEL»
+mention: "\\bc\\.?c\\.?n\\.?l\\.?\\b|contratto collettivo"

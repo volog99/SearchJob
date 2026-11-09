@@ -1,5 +1,5 @@
 # Dati utente: mai in git
-data/
+/data/
 *.db
 *.sqlite
 

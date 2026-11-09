@@ -5,6 +5,9 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 export UV_SYSTEM_CERTS=1
+# File di codice o di regole esclusi per sbaglio da .gitignore (errore 49)
+ign=$(git status --porcelain --ignored backend/searchjob roles frontend/src | grep '^!!' | grep -v -e __pycache__ -e 'searchjob/frontend/' || true)
+if [ -n "$ign" ]; then echo "File del codice ignorati da git:"; echo "$ign"; exit 1; fi
 (cd backend && uv run ruff check searchjob tests && uv run pytest -q)
 (cd frontend && bun run lint >/dev/null && bun run build >/dev/null && echo "frontend: lint e build ok")
 if [ -z "${SKIP_E2E:-}" ]; then
