@@ -122,7 +122,17 @@ test("appunti: Collega a… un contatto, riquadro Dagli appunti, cronologia", as
   await page.keyboard.press("Escape")
 
   await page.route("**/api/v1/notes/*/versions", (r) =>
-    r.fulfill({ json: [{ day: "2026-11-08", content: "Versione di ieri" }] }),
+    r.fulfill({
+      json: [
+        {
+          id: "v1",
+          day: "2026-11-08",
+          kind: "giorno",
+          created_at: "2026-11-08T20:00:00Z",
+          content: "Versione di ieri",
+        },
+      ],
+    }),
   )
   await page.route("**/api/v1/notes/*/versions/*/restore", (r) =>
     r.fulfill({
@@ -135,4 +145,30 @@ test("appunti: Collega a… un contatto, riquadro Dagli appunti, cronologia", as
   await expect(
     page.getByTestId("notes-panel").locator(".ProseMirror"),
   ).toContainText("Versione di ieri")
+})
+
+test("appunti: un salvataggio lento non crea un falso conflitto", async ({
+  page,
+}) => {
+  await page.route("**/api/v1/notes/*", async (r) => {
+    if (r.request().method() === "PUT")
+      await new Promise((ok) => setTimeout(ok, 1800))
+    await r.continue()
+  })
+  await page.goto("/")
+  const panel = await openNotes(page)
+  const ts = Date.now()
+  await write(page, `Lento ${ts}`)
+  await page.waitForTimeout(1300) // il primo salvataggio è partito ed è ancora in corso
+  await page.keyboard.type(" e poi altro")
+  await expect(panel.getByText("Salvato", { exact: true })).toBeVisible({
+    timeout: 10_000,
+  })
+  await expect(page.getByText("Testo non salvato")).toHaveCount(0)
+  await page.unroute("**/api/v1/notes/*")
+  await page.reload()
+  await openNotes(page)
+  await expect(
+    page.getByTestId("notes-panel").locator(".ProseMirror"),
+  ).toContainText(`Lento ${ts} e poi altro`)
 })

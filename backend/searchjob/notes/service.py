@@ -37,24 +37,16 @@ def get_note(session: Session, profile_id: uuid.UUID) -> Note:
     return note
 
 
-def _keep(session: Session, note: Note, day: date, content: str) -> None:
-    row = session.exec(select(NoteVersion).where(NoteVersion.note_id == note.id, NoteVersion.day == day)).first()
-    if row is None:
-        session.add(NoteVersion(note_id=note.id, day=day, content=content))
-    else:
-        row.content = content
-        session.add(row)
-
-
 def save(session: Session, profile_id: uuid.UUID, content: str, version: int, now: datetime | None = None) -> Note:
     now = now or datetime.now(UTC)
     note = get_note(session, profile_id)
     if version != note.version:
         raise VersionConflict(note)
     if note.content.strip() and note.updated_at and _day(note.updated_at) < _day(now):
-        day = _day(note.updated_at)  # versione del giorno precedente, una sola per giorno
-        if session.exec(select(NoteVersion).where(NoteVersion.note_id == note.id, NoteVersion.day == day)).first() is None:
-            session.add(NoteVersion(note_id=note.id, day=day, content=note.content))
+        day = _day(note.updated_at)  # contenuto di fine giornata, una sola versione «giorno» per giorno
+        if session.exec(select(NoteVersion).where(NoteVersion.note_id == note.id, NoteVersion.day == day,
+                                                  NoteVersion.kind == "giorno")).first() is None:
+            session.add(NoteVersion(note_id=note.id, day=day, kind="giorno", content=note.content))
     note.content, note.version, note.updated_at = content[:MAX_CHARS], note.version + 1, now
     session.add(note)
     session.commit()
@@ -65,7 +57,7 @@ def save(session: Session, profile_id: uuid.UUID, content: str, version: int, no
 def versions(session: Session, note: Note, now: datetime | None = None) -> list[NoteVersion]:
     since = _day(now or datetime.now(UTC)) - timedelta(days=KEEP_DAYS)
     return list(session.exec(select(NoteVersion).where(NoteVersion.note_id == note.id, NoteVersion.day >= since)
-                             .order_by(col(NoteVersion.day).desc())))
+                             .order_by(col(NoteVersion.day).desc(), col(NoteVersion.created_at).desc())))
 
 
 def prune(session: Session, now: datetime | None = None) -> int:
@@ -75,14 +67,17 @@ def prune(session: Session, now: datetime | None = None) -> int:
     return result.rowcount or 0
 
 
-def restore(session: Session, note: Note, day: date, now: datetime | None = None) -> Note:
+def restore(session: Session, note: Note, version_id: uuid.UUID, now: datetime | None = None) -> Note:
+    """Il testo attuale diventa una versione «prima del ripristino» (mai sovrascritta): si può annullare."""
     now = now or datetime.now(UTC)
-    old = session.exec(select(NoteVersion).where(NoteVersion.note_id == note.id, NoteVersion.day == day)).first()
-    if old is None:
+    old = session.get(NoteVersion, version_id)
+    if old is None or old.note_id != note.id:
         raise LookupError("Versione non trovata")
+    content = old.content  # letto prima di salvare la copia di sicurezza
     if note.content.strip():
-        _keep(session, note, _day(now), note.content)  # prima si salva la versione attuale
-    note.content, note.version, note.updated_at = old.content, note.version + 1, now
+        session.add(NoteVersion(note_id=note.id, day=_day(now), kind="prima_del_ripristino", content=note.content,
+                                created_at=now))
+    note.content, note.version, note.updated_at = content, note.version + 1, now
     session.add(note)
     session.commit()
     session.refresh(note)
@@ -96,6 +91,7 @@ from searchjob.notes.links import (  # noqa: E402,F401
     drop_orphans,
     link,
     links_for,
+    move_links,
     targets,
     view,
 )

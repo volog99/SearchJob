@@ -75,7 +75,8 @@ def test_prune_after_30_days(db: Session, profile: Profile) -> None:
 def test_restore_saves_current_first(db: Session, profile: Profile) -> None:
     n = save(db, profile.id, "versione di ieri", 0, DAY1)
     n = save(db, profile.id, "testo di oggi", n.version, DAY1 + timedelta(days=1))
-    n = restore(db, n, DAY1.date(), DAY1 + timedelta(days=1, hours=1))
+    [old] = versions(db, n, DAY1 + timedelta(days=1))
+    n = restore(db, n, old.id, DAY1 + timedelta(days=1, hours=1))
     assert n.content == "versione di ieri" and n.version == 3
     today = [v for v in versions(db, n, DAY1 + timedelta(days=1, hours=1)) if v.day == (DAY1 + timedelta(days=1)).date()]
     assert today and today[0].content == "testo di oggi"

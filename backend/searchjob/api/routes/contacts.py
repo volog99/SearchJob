@@ -23,6 +23,7 @@ from searchjob.contacts.service import (
     ContactIn,
     LinkIn,
     blocked_reason,
+    keep,
     merge,
     merge_proposals,
     normalize_phone,
@@ -201,6 +202,7 @@ def update_contact(contact_id: uuid.UUID, body: ContactPatch, session: SessionDe
         if key in FIELDS:
             setattr(contact, key, (value.strip() if isinstance(value, str) else value) or None)
     contact.updated_at = datetime.now(UTC)
+    contact.expires_at = None  # modificato dall'utente: non scade più
     session.add(contact)
     session.commit()
     if status:
@@ -309,6 +311,7 @@ def log_contact_call(contact_id: uuid.UUID, body: ContactCallIn, session: Sessio
 def add_reminder(contact_id: uuid.UUID, body: ContactReminderIn, session: SessionDep,
                  user: CurrentUser) -> ContactReminder:
     contact, _ = owned_contact(session, user, contact_id)
+    keep(session, contact)
     row = ContactReminder(contact_id=contact.id, due_at=body.due_at, text=body.text.strip()[:500])
     session.add(row)
     session.commit()

@@ -8,7 +8,7 @@ from typing import Any
 from sqlmodel import Session, select
 
 from searchjob.contacts.models import Contact, ContactEvent, ContactLink
-from searchjob.contacts.service import blocked_reason
+from searchjob.contacts.service import blocked_reason, keep
 
 
 class ActionError(Exception):
@@ -65,6 +65,7 @@ def send_email(session: Session, profile: Any, contact: Contact, subject: str, b
         mailer_mod.mailer.send(account, password, contact.email, subject.strip() or "Candidatura", body, [])
     except Exception as exc:  # noqa: BLE001 - errore SMTP: si può riprovare
         raise ActionError(502, f"Invio non riuscito: {str(exc)[:200]}") from None
+    keep(session, contact)
     event = ContactEvent(contact_id=contact.id, kind="email_inviata", summary=(subject or "")[:1000])
     session.add(event)
     session.commit()
@@ -73,6 +74,7 @@ def send_email(session: Session, profile: Any, contact: Contact, subject: str, b
 
 
 def log_call(session: Session, contact: Contact, esito: str) -> ContactEvent:
+    keep(session, contact)
     event = ContactEvent(contact_id=contact.id, kind="chiamata", summary=(esito or "").strip()[:1000] or None)
     session.add(event)
     session.commit()

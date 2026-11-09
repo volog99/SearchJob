@@ -36,11 +36,16 @@ export default function useNoteSync(profileId: string) {
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined)
   const retry = useRef<ReturnType<typeof setTimeout>>(undefined)
 
+  const inFlight = useRef(false)
+
   const save = useCallback(async () => {
     clearTimeout(timer.current)
+    if (inFlight.current) return // un salvataggio alla volta: il prossimo parte alla risposta
     const text = pending.current
     if (text === null || !profileId) return
+    inFlight.current = true
     setState("saving")
+    let again = false
     try {
       const res = await NotesService.saveNote({
         path: { profile_id: profileId },
@@ -59,20 +64,35 @@ export default function useNoteSync(profileId: string) {
       if (status === 409) {
         const current = fail.response?.data?.current
         version.current = current?.version ?? version.current
-        setRejected(text) // testo non salvato da copiare: nessuna perdita silenziosa
+        setRejected(pending.current ?? text) // il testo più recente, da copiare: nessuna perdita silenziosa
+        pending.current = null
+        clearTimeout(timer.current)
+        writeDraft(profileId, null)
         setContent(current?.content ?? "")
+        setState("saved")
       } else if (status && status < 300 && res.data) {
         version.current = (res.data as { version: number }).version
+        if (pending.current === text) {
+          pending.current = null
+          writeDraft(profileId, null)
+          setState("saved")
+        } else if (pending.current !== null) {
+          again = true // scritto altro durante il salvataggio: si salva con la versione nuova
+          writeDraft(profileId, {
+            content: pending.current,
+            base: version.current,
+          })
+        }
       } else {
         throw new Error("salvataggio non riuscito")
       }
-      if (pending.current === text) pending.current = null
-      writeDraft(profileId, null)
-      setState("saved")
     } catch {
       setState("error")
       clearTimeout(retry.current)
       retry.current = setTimeout(() => void save(), RETRY)
+    } finally {
+      inFlight.current = false
+      if (again) void save()
     }
   }, [profileId])
 

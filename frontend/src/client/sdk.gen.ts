@@ -2425,7 +2425,7 @@ export class NotesService {
         return (options.client ?? client).post<notesRestoreVersionResponses, notesRestoreVersionErrors, ThrowOnError>({
             responseType: 'json',
             security: [{ scheme: 'bearer', type: 'http' }],
-            url: '/api/v1/notes/{profile_id}/versions/{day}/restore',
+            url: '/api/v1/notes/{profile_id}/versions/{version_id}/restore',
             ...options
         });
     }

@@ -1064,6 +1064,10 @@ export type Contact = {
      */
     email_bounced?: boolean;
     /**
+     * Alt Values
+     */
+    alt_values?: Array<string>;
+    /**
      * Expires At
      */
     expires_at?: string | null;
@@ -2726,9 +2730,21 @@ export type NoteTarget = {
  */
 export type NoteVersionOut = {
     /**
+     * Id
+     */
+    id: string;
+    /**
      * Day
      */
     day: string;
+    /**
+     * Kind
+     */
+    kind: string;
+    /**
+     * Created At
+     */
+    created_at: string;
     /**
      * Content
      */
@@ -9003,12 +9019,12 @@ export type notesRestoreVersionData = {
          */
         profile_id: string;
         /**
-         * Day
+         * Version Id
          */
-        day: string;
+        version_id: string;
     };
     query?: never;
-    url: '/api/v1/notes/{profile_id}/versions/{day}/restore';
+    url: '/api/v1/notes/{profile_id}/versions/{version_id}/restore';
 };
 
 export type notesRestoreVersionErrors = {

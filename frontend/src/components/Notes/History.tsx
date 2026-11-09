@@ -36,9 +36,9 @@ export default function History({
     enabled: open,
   })
   const restore = useMutation({
-    mutationFn: (day: string) =>
+    mutationFn: (id: string) =>
       NotesService.restoreVersion({
-        path: { profile_id: profileId, day },
+        path: { profile_id: profileId, version_id: id },
       }).then((r) => r.data),
     onSuccess: (note) => {
       if (note) onRestored(note.content, note.version)
@@ -58,12 +58,13 @@ export default function History({
           </p>
         )}
         {(days.data ?? []).map((v) => (
-          <div
-            key={v.day}
-            className="flex flex-col gap-1 border-b pb-2 text-sm"
-          >
+          <div key={v.id} className="flex flex-col gap-1 border-b pb-2 text-sm">
             <div className="flex items-center justify-between">
-              <span className="font-medium">{label(v.day)}</span>
+              <span className="font-medium">
+                {label(v.day)}
+                {v.kind === "prima_del_ripristino" &&
+                  ` · prima del ripristino delle ${new Date(v.created_at).toLocaleTimeString("it-IT", { hour: "2-digit", minute: "2-digit" })}`}
+              </span>
               <Button
                 size="sm"
                 variant="outline"
@@ -74,7 +75,7 @@ export default function History({
                       "Ripristinare questa versione? Il testo attuale resta nella cronologia di oggi.",
                     )
                   )
-                    restore.mutate(v.day)
+                    restore.mutate(v.id)
                 }}
               >
                 Ripristina
