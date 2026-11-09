@@ -12,6 +12,8 @@ import jsonschema
 from sqlalchemy import func
 from sqlmodel import Session, select
 
+from searchjob.agent_errors import service as agent_errors
+from searchjob.agent_errors.rules import rules_block
 from searchjob.ai import roles as roles_mod
 from searchjob.ai.catalog import ModelInfo, load_catalog
 from searchjob.ai.jsonutil import extract_json
@@ -155,6 +157,14 @@ def _unmask(value: Any, pii: PiiMap) -> Any:
     return value
 
 
+def _invalid_reason(exc: Exception) -> str:
+    """Motivo dell'output non valido senza il contenuto della risposta (che può avere dati personali)."""
+    if isinstance(exc, jsonschema.ValidationError):
+        where = "/".join(str(p) for p in exc.absolute_path) or "radice"
+        return f"schema non rispettato ({exc.validator}) in «{where}»"
+    return "risposta non in formato JSON"
+
+
 def run_role(role: str, payload: dict, *, profile_id: uuid.UUID, session: Session,
              skills: list[str] | None = None, roles_dir: Path | None = None, level: str | None = None) -> dict:
     """`level` forza il livello di qualità per questa chiamata (es. «economico» per i controlli di forma)."""
@@ -164,7 +174,8 @@ def run_role(role: str, payload: dict, *, profile_id: uuid.UUID, session: Sessio
         raise AllModelsFailed(["Nessun provider AI collegato: aggiungine uno in Impostazioni"])
     known = known_values(session, profile_id)
     system = spec.system_prompt + "".join(f"\n\n{spec.skills[s]}" for s in (skills or []) if s in spec.skills)
-    system += "\n\nRispondi SOLO con un oggetto JSON conforme a questo schema:\n" + json.dumps(spec.output_schema)
+    rules = agent_errors.active_rules(session, spec.name)  # in fondo: le regole di sicurezza prevalgono
+    schema_note = "\n\nRispondi SOLO con un oggetto JSON conforme a questo schema:\n" + json.dumps(spec.output_schema)
     reasons: list[str] = []
     for conn, model in chain:
         budget = conn.monthly_budget_eur
@@ -178,11 +189,13 @@ def run_role(role: str, payload: dict, *, profile_id: uuid.UUID, session: Sessio
             continue
         pii = PiiMap()
         content = payload if provider.is_local else _mask(payload, pii, known)
+        learned = rules if provider.is_local else [pseudonymize(r, pii, known) for r in rules]
+        full_system = system + rules_block(learned) + schema_note
         messages = [{"role": "user", "content": json.dumps(content, ensure_ascii=False)}]
-        limit, attempt = spec.max_tokens, 0
+        limit, attempt, invalid = spec.max_tokens, 0, ""
         while attempt < 2:  # al massimo: 1 nuovo tentativo per troncatura + 1 per output non valido
             try:
-                completion = provider.complete(messages, model=model, system=system, json_schema=spec.output_schema,
+                completion = provider.complete(messages, model=model, system=full_system, json_schema=spec.output_schema,
                                                max_tokens=limit)
             except ProviderError as exc:
                 reasons.append(f"{conn.label}/{model}: {exc}")
@@ -204,14 +217,18 @@ def run_role(role: str, payload: dict, *, profile_id: uuid.UUID, session: Sessio
                 _record(session, spec.name, model, conn.id, completion.usage.input_tokens,
                         completion.usage.output_tokens, ok=False, error=str(exc)[:500], cost=cost, profile_id=profile_id)
                 attempt += 1
+                invalid = _invalid_reason(exc)
                 if attempt < 2:
                     messages += [{"role": "assistant", "content": completion.text},
                                  {"role": "user", "content": f"Output non valido: {str(exc)[:300]}. Correggi."}]
                     continue
+                agent_errors.record(session, spec.name, "output_fallito", f"{model}: {invalid}")
                 reasons.append(f"{conn.label}/{model}: output non valido")
                 break
             _record(session, spec.name, model, conn.id, completion.usage.input_tokens,
                     completion.usage.output_tokens, ok=True, cost=cost, profile_id=profile_id)
+            if attempt:  # corretto al secondo tentativo
+                agent_errors.record(session, spec.name, "output_non_valido", f"{model}: {invalid}")
             return result if provider.is_local else _unmask(result, pii)
     raise AllModelsFailed(reasons)
 

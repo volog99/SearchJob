@@ -5,6 +5,7 @@ from typing import Any
 
 from sqlmodel import Session
 
+from searchjob.agent_errors import service as agent_errors
 from searchjob.ai.runner import run_role
 from searchjob.cv.fidelity import FidelityError, check_fidelity
 from searchjob.cv.keywords import added_keywords, allowed_keywords, style_report
@@ -51,6 +52,8 @@ def tailor_cv(session: Session, profile: Any, job_description: str, variante: st
     tailored = Sheet.model_validate(data)
     violations = check_fidelity(master, tailored)
     if violations:
+        agent_errors.record(session, "redattore_cv", "cv_non_fedele", "CV adattato: " + agent_errors.describe(violations),
+                            profile_id=profile.id)
         raise FidelityError(violations)
     base, new = cv_text(master), cv_text(tailored)
     style = style_report(base, new, max_rewritten=cfg.style_max_rewritten, max_length_delta=cfg.style_max_length_delta)

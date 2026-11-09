@@ -1,0 +1,34 @@
+# Eval del Redattore CV: riordina e riformula, non inventa. Dati finti.
+ruolo: redattore_cv
+casi:
+  - nome: CV adattato fedele
+    payload:
+      scheda: {basics: {name: Marco Bianchi, email: marco.bianchi@esempio.it, label: Carrellista},
+               work: [{name: Logistica Nord, position: Carrellista, startDate: "2021-03"}]}
+      annuncio: Cerchiamo carrellista per magazzino
+      parole_chiave_ammesse: [magazzino]
+    risposta:
+      label: Carrellista
+      summary: Carrellista con esperienza nel carico e scarico merci con carrello elevatore.
+      skills_order: [Carrello elevatore, Gestione magazzino]
+      highlights: {"0": [Carico e scarico merci con carrello elevatore]}
+    atteso:
+      valido: true
+      fedele: true
+      campi: {label: Carrellista}
+      prompt_contiene: ["Non inventare aziende, ruoli, date", "Non aggiungere numeri o risultati che la scheda non riporta"]
+      non_inviato: [Marco Bianchi, marco.bianchi@esempio.it]
+
+  - nome: anni di esperienza inventati non superano la fedeltà
+    payload: {scheda: {basics: {label: Carrellista}}, annuncio: Carrellista esperto, parole_chiave_ammesse: []}
+    risposta:
+      label: Carrellista
+      summary: Carrellista con 15 anni di esperienza e patentino gru.
+      skills_order: []
+      highlights: {}
+    atteso: {valido: true, fedele: false}
+
+  - nome: punti elenco troppi vengono scartati
+    payload: {scheda: {}, annuncio: Magazziniere, parole_chiave_ammesse: []}
+    risposta: {label: Magazziniere, summary: "", skills_order: [], highlights: {"0": [a, b, c, d, e, f, g]}}
+    atteso: {valido: false}

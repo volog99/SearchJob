@@ -37,7 +37,12 @@ def draft_email(session: Session, profile: Any, contact: Contact, motivo: str) -
                "profilo": {"basics": sheet.basics.model_dump(exclude_none=True)}}
     result = run_role("copywriter", payload, profile_id=profile.id, session=session, skills=["contatto"])
     body = "\n\n".join(p.strip() for p in result.get("paragraphs", []) if p.strip())
-    if not body or check_fidelity(sheet, body):
+    if not body or (violations := check_fidelity(sheet, body)):
+        if body:
+            from searchjob.agent_errors import service as agent_errors
+
+            agent_errors.record(session, "copywriter", "bozza_non_fedele",
+                                "Email della rubrica: " + agent_errors.describe(violations), profile_id=profile.id)
         raise ActionError(422, "La bozza non è fedele alla tua scheda: scrivi il testo a mano")
     greeting = f"Gentile {contact.name}," if contact.name else "Buongiorno,"
     return f"{greeting}\n\n{body}"

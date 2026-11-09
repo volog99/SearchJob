@@ -5,6 +5,7 @@ from typing import Any
 
 from sqlmodel import Session
 
+from searchjob.agent_errors import service as agent_errors
 from searchjob.ai.runner import run_role
 from searchjob.cv.fidelity import FidelityError, check_fidelity
 from searchjob.jobs.models import JobPosting
@@ -26,6 +27,8 @@ def write_letter(session: Session, profile: Any, job: JobPosting, variante: str 
     paragraphs = [p for p in paragraphs if p]
     violations = check_fidelity(sheet, "\n".join(paragraphs))
     if violations:
+        agent_errors.record(session, "copywriter", "bozza_non_fedele", "Lettera: " + agent_errors.describe(violations),
+                            profile_id=profile.id)
         raise FidelityError(violations)
     return paragraphs
 

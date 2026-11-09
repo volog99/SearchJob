@@ -8,6 +8,7 @@ import {
   Plug,
   Settings,
   SlidersHorizontal,
+  TriangleAlert,
   UserRound,
   Users,
 } from "lucide-react"
@@ -34,6 +35,7 @@ const baseItems: Item[] = [
   { icon: Building2, title: "Aziende", path: "/aziende" },
   { icon: ChartColumn, title: "Risultati", path: "/risultati" },
   { icon: Plug, title: "Connettori e plugin", path: "/connettori" },
+  { icon: TriangleAlert, title: "Errori", path: "/errori" },
   { icon: Settings, title: "Impostazioni", path: "/settings" },
 ]
 

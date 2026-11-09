@@ -169,3 +169,31 @@ def test_query_count_does_not_grow_with_jobs(db: Session, profile: Profile) -> N
         event.remove(engine, "before_cursor_execute", count)
     assert out.totals.jobs.value == 40 and sum(d.jobs for d in out.trend) == 40
     assert len(queries) < 15
+
+
+def test_errors_panel_agents_first_then_development(db: Session, profile: Profile,
+                                                     monkeypatch: pytest.MonkeyPatch) -> None:
+    from searchjob.agent_errors import service as agent_errors
+    from searchjob.agent_errors.devlog import DevError
+    from searchjob.agent_errors.models import AgentError, RoleRule
+
+    db.exec(delete(RoleRule))  # type: ignore[call-overload]
+    db.exec(delete(AgentError))  # type: ignore[call-overload]
+    db.commit()
+    dev = [DevError(n, "medio", "Fase 1", f"errore {n}", f"regola {n}") for n in (3, 9, 5)]
+    monkeypatch.setattr(agent_errors, "dev_errors", lambda: dev)
+    assert [e.id for e in dashboard(db, profile, days=30, pertinent_only=False, now=NOW).errors] == ["9", "5", "3"]
+    agent_errors.record(db, "copywriter", "bozza_non_fedele", "Lettera: numero inventato")
+    out = dashboard(db, profile, days=30, pertinent_only=False, now=NOW).errors
+    assert [(e.source, e.role, e.severity) for e in out[:2]] == [("agenti", "copywriter", "grave"),
+                                                                ("sviluppo", "Sviluppo", "medio")]
+    assert out[0].solution is None and out[0].samples == ["Lettera: numero inventato"] and len(out) == 4
+    error = db.exec(select(AgentError)).one()
+    agent_errors.apply(db, error, "Cita solo i numeri presenti nel profilo.", created_by=None)
+    assert dashboard(db, profile, days=30, pertinent_only=False, now=NOW).errors[0].solution == \
+        "Cita solo i numeri presenti nel profilo."
+    db.exec(delete(RoleRule))  # type: ignore[call-overload]
+    monkeypatch.setattr(agent_errors, "dev_errors", lambda: [])
+    db.exec(delete(AgentError))  # type: ignore[call-overload]
+    db.commit()
+    assert dashboard(db, profile, days=30, pertinent_only=False, now=NOW).errors == []

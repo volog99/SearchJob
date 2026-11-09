@@ -11,6 +11,7 @@ from typing import Any
 
 from sqlmodel import Session
 
+from searchjob.agent_errors import service as agent_errors
 from searchjob.ai.runner import run_role
 from searchjob.cv.fidelity import FidelityError, Violation
 from searchjob.cv.models import CvTranslation
@@ -90,12 +91,16 @@ def translate_sheet(session: Session, profile: Any, master: Sheet) -> Sheet:
                    profile_id=profile.id, session=session, skills=["traduzione"])
     english = _apply(master, out)
     if violations := check_numbers(master, english):
+        agent_errors.record(session, "redattore_cv", "cv_non_fedele", "Traduzione: " + agent_errors.describe(violations),
+                            profile_id=profile.id)
         raise FidelityError(violations)
     review = run_role("revisore", {"compito": "traduzione", "originale": payload,
                                    "traduzione": english.model_dump(mode="json", exclude_none=True)},
                       profile_id=profile.id, session=session, skills=["traduzione"])
     differences = [f for f in review.get("findings") or [] if f.get("kind") == "traduzione_diversa"]
     if differences:
+        agent_errors.record(session, "redattore_cv", "cv_non_fedele",
+                            f"Traduzione diversa dall'originale in {len(differences)} punti", profile_id=profile.id)
         raise FidelityError([Violation("traduzione", str(f.get("message"))) for f in differences])
     session.add(CvTranslation(source_hash=key, profile_id=profile.id, sheet=english.model_dump(mode="json")))
     session.commit()

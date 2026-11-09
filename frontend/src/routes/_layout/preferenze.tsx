@@ -40,6 +40,7 @@ type ListKey =
   | "sectors_wanted"
   | "sectors_excluded"
   | "companies_excluded"
+  | "agencies_excluded"
 
 function ListField({
   id,
@@ -353,6 +354,14 @@ function PreferenzePage() {
             type={null}
             value={list("companies_excluded")}
             onChange={(v) => set({ companies_excluded: v })}
+          />
+          <ListField
+            id="ax"
+            label="Agenzie escluse"
+            hint="Scegli dal catalogo o scrivi il nome: gli annunci di queste agenzie vengono scartati."
+            type="agenzie"
+            value={list("agencies_excluded")}
+            onChange={(v) => set({ agencies_excluded: v })}
           />
           <div className="flex flex-col gap-1">
             <Label htmlFor="pub">Pubblicati negli ultimi giorni</Label>

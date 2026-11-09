@@ -4,6 +4,7 @@ import { useState } from "react"
 
 import { DashboardService } from "@/client"
 import { NoProfile, PageLoading } from "@/components/Common/PageState"
+import Errors from "@/components/Dashboard/Errors"
 import Funnel from "@/components/Dashboard/Funnel"
 import Occupations from "@/components/Dashboard/Occupations"
 import SystemStatus from "@/components/Dashboard/SystemStatus"
@@ -131,6 +132,7 @@ function Dashboard() {
             pertinentOnly={prefs.pertinent}
             onToggle={(pertinent) => update({ pertinent })}
           />
+          <Errors items={d.errors ?? []} />
           <SystemStatus system={d.system} />
         </>
       )}

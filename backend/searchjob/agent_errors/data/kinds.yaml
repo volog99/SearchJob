@@ -1,0 +1,26 @@
+# Tipi di errore degli agenti AI (spec Errori agenti §3.1): livello, ruolo predefinito, descrizione per l'utente.
+# ruolo vuoto = quello passato da chi registra l'errore, altrimenti «sconosciuto».
+output_non_valido:
+  livello: banale
+  ruolo:
+  titolo: Risposta in un formato sbagliato, corretta al secondo tentativo
+output_fallito:
+  livello: medio
+  ruolo:
+  titolo: Risposta in un formato sbagliato anche al secondo tentativo
+bozza_non_fedele:
+  livello: grave
+  ruolo: copywriter
+  titolo: Bozza bloccata perché aggiungeva fatti non presenti nella tua scheda
+cv_non_fedele:
+  livello: grave
+  ruolo: redattore_cv
+  titolo: CV o traduzione bloccati perché non fedeli alla tua scheda
+domanda_vietata:
+  livello: critico
+  ruolo:
+  titolo: Il modulo chiedeva un dato vietato (es. la retribuzione attuale)
+destinatario_rimbalzato:
+  livello: critico
+  ruolo:
+  titolo: Email inviata a un indirizzo che poi è rimbalzato

@@ -69,6 +69,188 @@ export type ActivationOut = {
 };
 
 /**
+ * AgentErrorApplyIn
+ */
+export type AgentErrorApplyIn = {
+    /**
+     * Text
+     */
+    text: string;
+    /**
+     * Role
+     */
+    role?: string | null;
+};
+
+/**
+ * AgentErrorBadge
+ */
+export type AgentErrorBadge = {
+    /**
+     * Open Serious
+     */
+    open_serious: number;
+};
+
+/**
+ * AgentErrorDevItem
+ */
+export type AgentErrorDevItem = {
+    /**
+     * Number
+     */
+    number: number;
+    /**
+     * Severity
+     */
+    severity: string;
+    /**
+     * Phase
+     */
+    phase: string;
+    /**
+     * Error
+     */
+    error: string;
+    /**
+     * Rule
+     */
+    rule: string;
+};
+
+/**
+ * AgentErrorDevOut
+ */
+export type AgentErrorDevOut = {
+    /**
+     * Items
+     */
+    items: Array<AgentErrorDevItem>;
+    /**
+     * Warnings
+     */
+    warnings: Array<string>;
+    /**
+     * Missing
+     */
+    missing: boolean;
+};
+
+/**
+ * AgentErrorOut
+ */
+export type AgentErrorOut = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Role
+     */
+    role: string;
+    /**
+     * Kind
+     */
+    kind: string;
+    /**
+     * Kind Label
+     */
+    kind_label: string;
+    /**
+     * Severity
+     */
+    severity: string;
+    /**
+     * Status
+     */
+    status: string;
+    /**
+     * Count
+     */
+    count: number;
+    /**
+     * First At
+     */
+    first_at: string;
+    /**
+     * Last At
+     */
+    last_at: string;
+    /**
+     * Samples
+     */
+    samples: Array<string>;
+    /**
+     * Repeated After Rule
+     */
+    repeated_after_rule: boolean;
+    /**
+     * Proposal
+     */
+    proposal: string | null;
+    /**
+     * Proposal Reason
+     */
+    proposal_reason: string | null;
+    /**
+     * Proposal Problem
+     */
+    proposal_problem?: string | null;
+    /**
+     * Solution
+     */
+    solution: string | null;
+    /**
+     * Propose Tokens
+     */
+    propose_tokens: number;
+};
+
+/**
+ * AgentErrorRoleRules
+ */
+export type AgentErrorRoleRules = {
+    /**
+     * Role
+     */
+    role: string;
+    /**
+     * Count
+     */
+    count: number;
+    /**
+     * Tokens
+     */
+    tokens: number;
+    /**
+     * Rules
+     */
+    rules: Array<AgentErrorRuleOut>;
+};
+
+/**
+ * AgentErrorRuleOut
+ */
+export type AgentErrorRuleOut = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Text
+     */
+    text: string;
+    /**
+     * Agent Error Id
+     */
+    agent_error_id: string | null;
+    /**
+     * Created At
+     */
+    created_at: string;
+};
+
+/**
  * AiSettings
  */
 export type AiSettings = {
@@ -1676,6 +1858,46 @@ export type CvIn = {
 };
 
 /**
+ * DashboardErrorSummary
+ *
+ * Riquadro «Errori» (spec Errori agenti §5.1): agenti AI per ultima occorrenza, poi sviluppo.
+ */
+export type DashboardErrorSummary = {
+    /**
+     * Source
+     */
+    source: string;
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Severity
+     */
+    severity: string;
+    /**
+     * Role
+     */
+    role: string;
+    /**
+     * Description
+     */
+    description: string;
+    /**
+     * Solution
+     */
+    solution: string | null;
+    /**
+     * Samples
+     */
+    samples?: Array<string>;
+    /**
+     * Last At
+     */
+    last_at?: string | null;
+};
+
+/**
  * DashboardOut
  */
 export type DashboardOut = {
@@ -1699,6 +1921,10 @@ export type DashboardOut = {
     funnel: Funnel;
     occupations: Occupations;
     system: SystemStatus;
+    /**
+     * Errors
+     */
+    errors?: Array<DashboardErrorSummary>;
 };
 
 /**
@@ -3209,6 +3435,10 @@ export type Preferences = {
      * Companies Excluded
      */
     companies_excluded?: Array<string>;
+    /**
+     * Agencies Excluded
+     */
+    agencies_excluded?: Array<string>;
     /**
      * Company Size
      */
@@ -9530,6 +9760,199 @@ export type notesSearchTargetsResponses = {
 };
 
 export type notesSearchTargetsResponse = notesSearchTargetsResponses[keyof notesSearchTargetsResponses];
+
+export type agentErrorsListAgentErrorsData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/agent-errors';
+};
+
+export type agentErrorsListAgentErrorsResponses = {
+    /**
+     * Response Agent Errors-List Agent Errors
+     *
+     * Successful Response
+     */
+    200: Array<AgentErrorOut>;
+};
+
+export type agentErrorsListAgentErrorsResponse = agentErrorsListAgentErrorsResponses[keyof agentErrorsListAgentErrorsResponses];
+
+export type agentErrorsAgentErrorsBadgeData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/agent-errors/badge';
+};
+
+export type agentErrorsAgentErrorsBadgeResponses = {
+    /**
+     * Successful Response
+     */
+    200: AgentErrorBadge;
+};
+
+export type agentErrorsAgentErrorsBadgeResponse = agentErrorsAgentErrorsBadgeResponses[keyof agentErrorsAgentErrorsBadgeResponses];
+
+export type agentErrorsListDevErrorsData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/agent-errors/dev';
+};
+
+export type agentErrorsListDevErrorsResponses = {
+    /**
+     * Successful Response
+     */
+    200: AgentErrorDevOut;
+};
+
+export type agentErrorsListDevErrorsResponse = agentErrorsListDevErrorsResponses[keyof agentErrorsListDevErrorsResponses];
+
+export type agentErrorsListRoleRulesData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/agent-errors/rules';
+};
+
+export type agentErrorsListRoleRulesResponses = {
+    /**
+     * Response Agent Errors-List Role Rules
+     *
+     * Successful Response
+     */
+    200: Array<AgentErrorRoleRules>;
+};
+
+export type agentErrorsListRoleRulesResponse = agentErrorsListRoleRulesResponses[keyof agentErrorsListRoleRulesResponses];
+
+export type agentErrorsProposeRuleData = {
+    body?: never;
+    path: {
+        /**
+         * Error Id
+         */
+        error_id: string;
+    };
+    query: {
+        /**
+         * Profile Id
+         */
+        profile_id: string;
+    };
+    url: '/api/v1/agent-errors/{error_id}/propose';
+};
+
+export type agentErrorsProposeRuleErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type agentErrorsProposeRuleError = agentErrorsProposeRuleErrors[keyof agentErrorsProposeRuleErrors];
+
+export type agentErrorsProposeRuleResponses = {
+    /**
+     * Successful Response
+     */
+    200: AgentErrorOut;
+};
+
+export type agentErrorsProposeRuleResponse = agentErrorsProposeRuleResponses[keyof agentErrorsProposeRuleResponses];
+
+export type agentErrorsApplyRuleData = {
+    body: AgentErrorApplyIn;
+    path: {
+        /**
+         * Error Id
+         */
+        error_id: string;
+    };
+    query?: never;
+    url: '/api/v1/agent-errors/{error_id}/apply';
+};
+
+export type agentErrorsApplyRuleErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type agentErrorsApplyRuleError = agentErrorsApplyRuleErrors[keyof agentErrorsApplyRuleErrors];
+
+export type agentErrorsApplyRuleResponses = {
+    /**
+     * Successful Response
+     */
+    200: AgentErrorOut;
+};
+
+export type agentErrorsApplyRuleResponse = agentErrorsApplyRuleResponses[keyof agentErrorsApplyRuleResponses];
+
+export type agentErrorsCancelRuleData = {
+    body?: never;
+    path: {
+        /**
+         * Error Id
+         */
+        error_id: string;
+    };
+    query?: never;
+    url: '/api/v1/agent-errors/{error_id}/cancel';
+};
+
+export type agentErrorsCancelRuleErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type agentErrorsCancelRuleError = agentErrorsCancelRuleErrors[keyof agentErrorsCancelRuleErrors];
+
+export type agentErrorsCancelRuleResponses = {
+    /**
+     * Successful Response
+     */
+    200: AgentErrorOut;
+};
+
+export type agentErrorsCancelRuleResponse = agentErrorsCancelRuleResponses[keyof agentErrorsCancelRuleResponses];
+
+export type agentErrorsDeactivateRuleData = {
+    body?: never;
+    path: {
+        /**
+         * Rule Id
+         */
+        rule_id: string;
+    };
+    query?: never;
+    url: '/api/v1/agent-errors/rules/{rule_id}/deactivate';
+};
+
+export type agentErrorsDeactivateRuleErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type agentErrorsDeactivateRuleError = agentErrorsDeactivateRuleErrors[keyof agentErrorsDeactivateRuleErrors];
+
+export type agentErrorsDeactivateRuleResponses = {
+    /**
+     * Successful Response
+     */
+    200: AgentErrorRuleOut;
+};
+
+export type agentErrorsDeactivateRuleResponse = agentErrorsDeactivateRuleResponses[keyof agentErrorsDeactivateRuleResponses];
 
 export type privateCreateUserData = {
     body: PrivateUserCreate;

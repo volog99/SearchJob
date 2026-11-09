@@ -9,6 +9,7 @@ from pydantic import BaseModel
 from sqlalchemy import func
 from sqlmodel import Session, col, select
 
+from searchjob.agent_errors import service as agent_errors
 from searchjob.ai.models import AiCall
 from searchjob.applications.models import Application
 from searchjob.insights.metrics import outcome
@@ -21,6 +22,7 @@ from searchjob.settings.service import get_settings
 TOP = 10
 TOP_REQS = 3
 TOP_JOBS = 5
+TOP_ERRORS = 5
 
 
 class Total(BaseModel):
@@ -86,6 +88,18 @@ class SystemStatus(BaseModel):
     cost_month_eur: float | None
 
 
+class DashboardErrorSummary(BaseModel):
+    """Riquadro «Errori» (spec Errori agenti §5.1): agenti AI per ultima occorrenza, poi sviluppo."""
+    source: str  # agenti | sviluppo
+    id: str
+    severity: str
+    role: str
+    description: str
+    solution: str | None
+    samples: list[str] = []
+    last_at: datetime | None = None
+
+
 class DashboardOut(BaseModel):
     days: int | None
     totals: Totals
@@ -95,6 +109,7 @@ class DashboardOut(BaseModel):
     funnel: Funnel
     occupations: Occupations
     system: SystemStatus
+    errors: list[DashboardErrorSummary] = []
 
 
 def _aware(value: datetime) -> datetime:
@@ -209,6 +224,18 @@ def _trend(jobs: list, apps: list[Application], threshold: int, now: datetime, s
                      applications=counts.get(d, Counter())["applications"]) for d in days]
 
 
+def _errors(session: Session) -> list[DashboardErrorSummary]:
+    out = [DashboardErrorSummary(source="agenti", id=str(e.id), severity=e.severity, role=e.role,
+                                 description=agent_errors.kind_label(e.kind), solution=solution,
+                                 samples=list(e.samples or []), last_at=e.last_at)
+           for e, solution in agent_errors.latest(session, TOP_ERRORS)]
+    if len(out) < TOP_ERRORS:
+        dev = sorted(agent_errors.dev_errors(), key=lambda x: -x.number)[:TOP_ERRORS - len(out)]
+        out += [DashboardErrorSummary(source="sviluppo", id=str(x.number), severity=x.severity, role="Sviluppo",
+                                      description=x.error, solution=x.rule) for x in dev]
+    return out
+
+
 def dashboard(session: Session, profile: Any, *, days: int | None, pertinent_only: bool,
               now: datetime | None = None) -> DashboardOut:
     now = now or datetime.now(UTC)
@@ -236,4 +263,4 @@ def dashboard(session: Session, profile: Any, *, days: int | None, pertinent_onl
         top_jobs=[TopJob(job_id=j.id, title=(j.data or {}).get("title"), company=(j.data or {}).get("company"),
                          score=m.score) for j, m in top],  # type: ignore[union-attr]
         occupations=_occupations(period_jobs, Sheet.model_validate(profile.sheet or {})),
-        system=_system(session, profile, now))
+        system=_system(session, profile, now), errors=_errors(session))

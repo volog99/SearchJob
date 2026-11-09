@@ -129,6 +129,10 @@ def plan_fill(session: Session, profile: Any, fields: list[FormField]) -> FillPl
                 plan.values[f.ref] = "true"
             continue
         if kind == "ral_attuale":  # D.Lgs. 96/2026: non si chiede e non si compila mai
+            from searchjob.agent_errors import service as agent_errors
+
+            agent_errors.record(session, None, "domanda_vietata", "Campo del modulo sulla RAL attuale",
+                                profile_id=profile.id)
             plan.human.append(f"{f.label} (richiesta non consentita dal D.Lgs. 96/2026: indica la RAL desiderata)")
             continue
         value: str | None = known.get(kind)

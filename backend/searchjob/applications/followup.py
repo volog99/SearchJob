@@ -8,6 +8,7 @@ from typing import Any
 from sqlalchemy import and_, or_, update
 from sqlmodel import Session, select
 
+from searchjob.agent_errors import service as agent_errors
 from searchjob.ai.runner import AllModelsFailed, run_role
 from searchjob.applications import mailer as mailer_mod
 from searchjob.applications.models import Application, ApplicationEvent, MailAccount
@@ -56,7 +57,9 @@ def draft_followup(session: Session, profile: Any, app: Application) -> str:
                                      "inviata_il": sent, "profilo": {"basics": sheet.basics.model_dump(exclude_none=True)}},
                       profile_id=profile.id, session=session, skills=["sollecito"])
     text = "\n\n".join(p.strip() for p in result.get("paragraphs", []) if p.strip())
-    if check_fidelity(sheet, text):
+    if violations := check_fidelity(sheet, text):
+        agent_errors.record(session, "copywriter", "bozza_non_fedele", "Sollecito: " + agent_errors.describe(violations),
+                            profile_id=profile.id)
         raise ValueError("Bozza di sollecito non fedele alla scheda")
     return text
 

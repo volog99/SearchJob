@@ -56,7 +56,12 @@ def propose_stories(session: Session, profile: Any) -> list[Story]:
         if not isinstance(item, dict) or not item.get("titolo"):
             continue
         fields = {f: (str(item.get(f) or "").strip()) for f in FIELDS}
-        fields = {f: (v if v and _grounded(sheet, corpus, v) else "") for f, v in fields.items()}
+        if blocked := [f for f, v in fields.items() if v and not _grounded(sheet, corpus, v)]:
+            from searchjob.agent_errors import service as agent_errors
+
+            agent_errors.record(session, "coach_colloquio", "bozza_non_fedele",
+                                f"Storia: campi {', '.join(blocked)} non fedeli alla scheda", profile_id=profile.id)
+        fields = {f: ("" if f in blocked else v) for f, v in fields.items()}
         index = item.get("esperienza")
         story = Story(profile_id=profile.id, titolo=str(item["titolo"])[:200], confermata=False,
                       esperienza=index if isinstance(index, int) and 0 <= index < len(sheet.work) else None,

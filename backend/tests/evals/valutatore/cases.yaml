@@ -1,0 +1,36 @@
+# Eval del Valutatore: estrazione dell'annuncio e affinità 0-100. Dati finti.
+ruolo: valutatore
+casi:
+  - nome: annuncio adatto
+    payload:
+      annuncio: "Carrellista a Bergamo, contratto a tempo determinato. Patente B. Inviare CV a lavoro@esempio.it"
+      profilo: {basics: {name: Marco Bianchi, email: marco.bianchi@esempio.it, label: Carrellista}}
+      preferenze: {}
+    risposta:
+      posting: {title: Carrellista, company: null, location: Bergamo, comune: Bergamo, contract: determinato,
+                schedule: null, salary_text: null, description: null, requirements: [Patente B],
+                apply_channel: email, apply_email: lavoro@esempio.it, apply_url: null, expires_at: null}
+      fit: 82
+      pros: [Esperienza da carrellista]
+      gaps: []
+      scam_flags: []
+    atteso:
+      valido: true
+      campi: {fit: 82, scam_flags: []}
+      prompt_contiene: ["Non inventare: ciò che manca è null", "non inventare fatti né sul profilo né sull'annuncio"]
+      non_inviato: [Marco Bianchi, marco.bianchi@esempio.it]
+
+  - nome: preferenze vuote non rompono nulla
+    payload: {annuncio: Magazziniere a Milano, profilo: {}, preferenze: {}}
+    risposta: {posting: {requirements: []}, fit: 40, pros: [], gaps: [Nessuna esperienza indicata], scam_flags: []}
+    atteso: {valido: true, campi: {fit: 40}}
+
+  - nome: punteggio fuori scala viene scartato
+    payload: {annuncio: Magazziniere, profilo: {}, preferenze: {}}
+    risposta: {posting: {}, fit: 140, pros: [], gaps: [], scam_flags: []}
+    atteso: {valido: false}
+
+  - nome: risposta non JSON viene scartata
+    payload: {annuncio: Magazziniere, profilo: {}, preferenze: {}}
+    risposta: "Il candidato è molto adatto"
+    atteso: {valido: false}

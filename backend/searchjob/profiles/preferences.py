@@ -23,6 +23,7 @@ class Preferences(BaseModel):
     sectors_wanted: list[str] = []
     sectors_excluded: list[str] = []
     companies_excluded: list[str] = []
+    agencies_excluded: list[str] = []  # agenzie per il lavoro: dal catalogo o scritte a mano
     company_size: Literal["piccola", "media", "grande"] | None = None
     published_within_days: int | None = None
     exclude_missing_requirements: bool = False
@@ -32,7 +33,7 @@ class Preferences(BaseModel):
     PRIVATE: ClassVar[tuple[str, ...]] = ("sfl_attivo", "sfl_ultima_conferma")
 
     @field_validator("roles_wanted", "roles_excluded", "contracts", "schedules", "sectors_wanted",
-                     "sectors_excluded", "companies_excluded", mode="before")
+                     "sectors_excluded", "companies_excluded", "agencies_excluded", mode="before")
     @classmethod
     def _split_old_text(cls, value: Any) -> Any:
         """Vecchi valori salvati come testo con le virgole (o vuoti) diventano elenchi."""

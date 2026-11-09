@@ -1,5 +1,6 @@
 import { createFileRoute, Outlet, redirect } from "@tanstack/react-router"
 import { useEffect, useState } from "react"
+import ErrorsButton from "@/components/AgentErrors/ErrorsButton"
 import ChatButton from "@/components/Assistant/ChatButton"
 import { Footer } from "@/components/Common/Footer"
 import ProfileSwitcher from "@/components/Common/ProfileSwitcher"
@@ -46,6 +47,7 @@ function Layout() {
               open={notesOpen}
               onToggle={() => setNotesOpen((o) => !o)}
             />
+            <ErrorsButton />
             <Bell />
           </div>
         </header>

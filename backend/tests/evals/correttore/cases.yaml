@@ -1,0 +1,22 @@
+# Eval del Correttore: una regola breve per un errore ricorrente, mai dati personali. Dati finti.
+ruolo: correttore
+casi:
+  - nome: regola per una bozza non fedele
+    skills: [regola]
+    payload:
+      ruolo: copywriter
+      tipo: bozza_non_fedele
+      descrizione: La bozza non è fedele alla scheda
+      occorrenze: ["Lettera: patente: «C» non presente nella scheda"]
+      regole_attive: []
+    risposta: {regola: "Cita solo le patenti presenti nel profilo, anche se l'annuncio ne chiede altre.",
+               motivo: La lettera citava una patente richiesta dall'annuncio ma assente dalla scheda.}
+    atteso:
+      valido: true
+      prompt_contiene: ["Non aggiungere fatti sull'utente", "Niente link, indirizzi email o numeri di telefono"]
+
+  - nome: regola troppo lunga viene scartata
+    skills: [regola]
+    payload: {ruolo: copywriter, tipo: bozza_non_fedele, descrizione: "", occorrenze: [], regole_attive: []}
+    risposta: {regola: "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx", motivo: lunga}
+    atteso: {valido: false}
