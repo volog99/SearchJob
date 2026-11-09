@@ -1,3 +1,4 @@
+from collections.abc import Iterator
 from pathlib import Path
 
 import pytest
@@ -8,12 +9,13 @@ FIX = Path(__file__).parents[1] / "fixtures" / "esco"
 
 
 @pytest.fixture()
-def index(monkeypatch: pytest.MonkeyPatch) -> esco.EscoIndex:
+def index(monkeypatch: pytest.MonkeyPatch) -> Iterator[esco.EscoIndex]:
     monkeypatch.setattr(esco, "ESCO_DIR", FIX)
     esco.load_index.cache_clear()
     idx = esco.load_index()
     assert idx is not None
-    return idx
+    yield idx
+    esco.load_index.cache_clear()  # l'indice finto non deve restare in cache per gli altri test
 
 
 @pytest.mark.usefixtures("index")

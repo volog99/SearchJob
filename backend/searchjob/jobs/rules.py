@@ -43,8 +43,11 @@ def hard_exclusions(job: JobPosting, prefs: Preferences, sheet: Sheet) -> list[s
     return reasons
 
 
-def soft_adjustment(job: JobPosting, prefs: Preferences, origin_comune: str | None) -> int:
-    adj = 0
+def soft_adjustment(job: JobPosting, prefs: Preferences, origin_comune: str | None,
+                    learned: dict | None = None) -> int:
+    from searchjob.jobs.learning import apply_learned
+
+    adj = apply_learned(job, learned, prefs.zone or origin_comune) if learned else 0
     salary = job.salary_max or job.salary_min
     if prefs.salary_min and salary:
         adj += 5 if _monthly_net(salary, job.salary_unit) >= _monthly_net(prefs.salary_min, prefs.salary_unit) else -15

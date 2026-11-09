@@ -2,12 +2,13 @@ import uuid
 from typing import Literal
 
 from fastapi import APIRouter, HTTPException
-from pydantic import BaseModel, model_validator
+from pydantic import BaseModel, Field, model_validator
 from sqlmodel import select
 
 from searchjob.api.deps import CurrentUser, SessionDep
 from searchjob.core import tasks
 from searchjob.jobs import (
+    learning,
     manual,  # noqa: F401  (registra il task job.import)
     search,
 )
@@ -35,7 +36,14 @@ class JobWithMatch(BaseModel):
 
 class JobStatusIn(BaseModel):
     status: Literal["nuovo", "salvato", "scartato"]
-    reason: str | None = None
+    reason: Literal["troppo lontano", "stipendio", "ruolo", "azienda", "altro"] | None = None
+    note: str | None = Field(default=None, max_length=500)
+
+    @model_validator(mode="after")
+    def _reason_for_discard(self) -> JobStatusIn:
+        if self.status == "scartato" and not self.reason:
+            raise ValueError("Indica il motivo dello scarto")
+        return self
 
 
 @router.post("/profiles/{profile_id}/jobs", response_model=tasks.Task)
@@ -58,7 +66,9 @@ def set_job_status(job_id: uuid.UUID, body: JobStatusIn, session: SessionDep, us
     if match is None:
         raise HTTPException(404, "Annuncio non trovato")
     get_owned_profile(session, user, match.profile_id)
-    match.status, match.discard_reason = body.status, body.reason
+    if body.status == "scartato":
+        return learning.record_discard(session, match, body.reason or "altro", body.note)
+    match.status, match.discard_reason, match.discard_note, match.discarded_at = body.status, None, None, None
     session.add(match)
     session.commit()
     session.refresh(match)
@@ -76,3 +86,14 @@ def start_search(profile_id: uuid.UUID, session: SessionDep, user: CurrentUser) 
 def last_search(profile_id: uuid.UUID, session: SessionDep, user: CurrentUser) -> SearchRun | None:
     profile = get_owned_profile(session, user, profile_id)
     return search.last_run(session, profile.id)
+
+
+@router.get("/profiles/{profile_id}/suggestions", response_model=list[learning.Suggestion])
+def get_suggestions(profile_id: uuid.UUID, session: SessionDep, user: CurrentUser) -> list[learning.Suggestion]:
+    """Suggerimenti sulle preferenze nati dagli scarti: si applicano solo se l'utente li accetta."""
+    return learning.preference_suggestions(get_owned_profile(session, user, profile_id))
+
+
+@router.get("/profiles/{profile_id}/gaps", response_model=list[learning.Gap])
+def get_gaps(profile_id: uuid.UUID, session: SessionDep, user: CurrentUser) -> list[learning.Gap]:
+    return learning.recurring_gaps(session, get_owned_profile(session, user, profile_id))

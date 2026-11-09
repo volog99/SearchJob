@@ -1,0 +1,28 @@
+# Corsi suggeriti per le lacune ricorrenti. {q} = competenza, {zona} = zona del profilo.
+# Link di ricerca (non pagine fisse) per non rompersi quando i siti cambiano. Solo offerte gratuite o pubbliche.
+generali:
+  - {nome: "Corsi gratuiti del programma GOL (Regione)", url: "https://duckduckgo.com/?q=programma+GOL+corso+gratuito+{q}+{zona}"}
+  - {nome: "Offerte formative su SIISL (Ministero del Lavoro)", url: "https://siisl.lavoro.gov.it/"}
+  - {nome: "Corsi online gratuiti Federica (Università Federico II)", url: "https://duckduckgo.com/?q=site%3Afederica.eu+{q}"}
+  - {nome: "Corsi online gratuiti EduOpen", url: "https://duckduckgo.com/?q=site%3Aeduopen.org+{q}"}
+competenze:
+  muletto:
+    - {nome: "Patentino muletto (corso sicurezza Accordo Stato-Regioni)", url: "https://duckduckgo.com/?q=corso+patentino+muletto+gratuito+{zona}"}
+  carrell:
+    - {nome: "Patentino muletto (corso sicurezza Accordo Stato-Regioni)", url: "https://duckduckgo.com/?q=corso+patentino+muletto+gratuito+{zona}"}
+  haccp:
+    - {nome: "Attestato HACCP", url: "https://duckduckgo.com/?q=corso+HACCP+attestato+{zona}"}
+  sicurezza:
+    - {nome: "Formazione sicurezza lavoratori (D.Lgs. 81/08)", url: "https://duckduckgo.com/?q=corso+sicurezza+lavoratori+81%2F08+gratuito+{zona}"}
+  excel:
+    - {nome: "Excel per il lavoro (corsi gratuiti)", url: "https://duckduckgo.com/?q=corso+excel+gratuito+online+italiano"}
+  inglese:
+    - {nome: "Inglese per il lavoro (corsi gratuiti)", url: "https://duckduckgo.com/?q=corso+inglese+gratuito+online+livello+{q}"}
+  patente c:
+    - {nome: "Patente C e CQC (contributi regionali)", url: "https://duckduckgo.com/?q=patente+C+CQC+contributo+regione+{zona}"}
+  cqc:
+    - {nome: "Patente C e CQC (contributi regionali)", url: "https://duckduckgo.com/?q=patente+C+CQC+contributo+regione+{zona}"}
+  saldatur:
+    - {nome: "Corso di saldatura", url: "https://duckduckgo.com/?q=corso+saldatura+gratuito+{zona}"}
+  contabil:
+    - {nome: "Contabilità di base (corsi gratuiti)", url: "https://duckduckgo.com/?q=corso+contabilit%C3%A0+gratuito+{zona}"}

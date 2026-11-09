@@ -21,7 +21,10 @@ def score_job(profile: Any, job_id: uuid.UUID, posting: JobPosting, *, ai_fit: i
     prefs = Preferences.model_validate(profile.preferences or {})
     ats = ats_score(sheet, posting)
     origin = sheet.basics.location.city
-    final = round(0.7 * max(0, min(100, ai_fit)) + 0.3 * ats.score) + soft_adjustment(posting, prefs, origin)
+    from searchjob.jobs.learning import learned_adjustments
+
+    final = round(0.7 * max(0, min(100, ai_fit)) + 0.3 * ats.score) + soft_adjustment(
+        posting, prefs, origin, learned_adjustments(profile))
     return JobMatch(job_id=job_id, profile_id=profile.id, score=max(0, min(100, final)), ai_fit=ai_fit,
                     ats_score=ats.score, pros=pros, gaps=gaps + [f"Manca: {m}" for m in ats.missing[:5]],
                     scam_flags=scam_flags, excluded_reasons=hard_exclusions(posting, prefs, sheet))

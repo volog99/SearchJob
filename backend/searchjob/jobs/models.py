@@ -73,6 +73,8 @@ class JobMatch(SQLModel, table=True):
     status: str = Field(default="nuovo", max_length=12)  # nuovo | salvato | scartato
     discard_reason: str | None = None
     deep: bool = False  # analisi approfondita già fatta: non si ripete
+    discard_note: str | None = Field(default=None, max_length=500)
+    discarded_at: datetime | None = None
 
 
 class SearchRun(SQLModel, table=True):
