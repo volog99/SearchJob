@@ -313,6 +313,44 @@ export type Body_login_login_access_token = {
 };
 
 /**
+ * ChatIn
+ */
+export type ChatIn = {
+    /**
+     * Text
+     */
+    text: string;
+};
+
+/**
+ * ChatMessageOut
+ */
+export type ChatMessageOut = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Role
+     */
+    role: string;
+    /**
+     * Content
+     */
+    content: string;
+    /**
+     * Data
+     */
+    data: {
+        [key: string]: unknown;
+    } | null;
+    /**
+     * Created At
+     */
+    created_at: string;
+};
+
+/**
  * ConfirmIn
  */
 export type ConfirmIn = {
@@ -372,6 +410,50 @@ export type Contacts = {
      * Phone
      */
     phone?: string | null;
+};
+
+/**
+ * ConversationIn
+ */
+export type ConversationIn = {
+    /**
+     * Kind
+     */
+    kind?: 'chat' | 'simulazione';
+    /**
+     * Application Id
+     */
+    application_id?: string | null;
+};
+
+/**
+ * ConversationOut
+ */
+export type ConversationOut = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Kind
+     */
+    kind: string;
+    /**
+     * Application Id
+     */
+    application_id: string | null;
+    /**
+     * Title
+     */
+    title: string | null;
+    /**
+     * Created At
+     */
+    created_at: string;
+    /**
+     * Updated At
+     */
+    updated_at: string;
 };
 
 /**
@@ -472,6 +554,32 @@ export type EventOut = {
      * Screenshot
      */
     screenshot: boolean;
+    /**
+     * Created At
+     */
+    created_at: string;
+};
+
+/**
+ * FeedbackOut
+ */
+export type FeedbackOut = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * User Id
+     */
+    user_id: string;
+    /**
+     * Profile Id
+     */
+    profile_id: string | null;
+    /**
+     * Text
+     */
+    text: string;
     /**
      * Created At
      */
@@ -4407,6 +4515,210 @@ export type backupRestoreResponses = {
 };
 
 export type backupRestoreResponse = backupRestoreResponses[keyof backupRestoreResponses];
+
+export type assistantListConversationsData = {
+    body?: never;
+    path: {
+        /**
+         * Profile Id
+         */
+        profile_id: string;
+    };
+    query?: never;
+    url: '/api/v1/profiles/{profile_id}/conversations';
+};
+
+export type assistantListConversationsErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type assistantListConversationsError = assistantListConversationsErrors[keyof assistantListConversationsErrors];
+
+export type assistantListConversationsResponses = {
+    /**
+     * Response Assistant-List Conversations
+     *
+     * Successful Response
+     */
+    200: Array<ConversationOut>;
+};
+
+export type assistantListConversationsResponse = assistantListConversationsResponses[keyof assistantListConversationsResponses];
+
+export type assistantCreateConversationData = {
+    body: ConversationIn;
+    path: {
+        /**
+         * Profile Id
+         */
+        profile_id: string;
+    };
+    query?: never;
+    url: '/api/v1/profiles/{profile_id}/conversations';
+};
+
+export type assistantCreateConversationErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type assistantCreateConversationError = assistantCreateConversationErrors[keyof assistantCreateConversationErrors];
+
+export type assistantCreateConversationResponses = {
+    /**
+     * Successful Response
+     */
+    200: ConversationOut;
+};
+
+export type assistantCreateConversationResponse = assistantCreateConversationResponses[keyof assistantCreateConversationResponses];
+
+export type assistantListMessagesData = {
+    body?: never;
+    path: {
+        /**
+         * Conversation Id
+         */
+        conversation_id: string;
+    };
+    query?: never;
+    url: '/api/v1/conversations/{conversation_id}/messages';
+};
+
+export type assistantListMessagesErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type assistantListMessagesError = assistantListMessagesErrors[keyof assistantListMessagesErrors];
+
+export type assistantListMessagesResponses = {
+    /**
+     * Response Assistant-List Messages
+     *
+     * Successful Response
+     */
+    200: Array<ChatMessageOut>;
+};
+
+export type assistantListMessagesResponse = assistantListMessagesResponses[keyof assistantListMessagesResponses];
+
+export type assistantSendMessageData = {
+    body: ChatIn;
+    path: {
+        /**
+         * Conversation Id
+         */
+        conversation_id: string;
+    };
+    query?: never;
+    url: '/api/v1/conversations/{conversation_id}/messages';
+};
+
+export type assistantSendMessageErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type assistantSendMessageError = assistantSendMessageErrors[keyof assistantSendMessageErrors];
+
+export type assistantSendMessageResponses = {
+    /**
+     * Successful Response
+     */
+    200: unknown;
+};
+
+export type assistantDeleteConversationData = {
+    body?: never;
+    path: {
+        /**
+         * Conversation Id
+         */
+        conversation_id: string;
+    };
+    query?: never;
+    url: '/api/v1/conversations/{conversation_id}';
+};
+
+export type assistantDeleteConversationErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type assistantDeleteConversationError = assistantDeleteConversationErrors[keyof assistantDeleteConversationErrors];
+
+export type assistantDeleteConversationResponses = {
+    /**
+     * Successful Response
+     */
+    204: void;
+};
+
+export type assistantDeleteConversationResponse = assistantDeleteConversationResponses[keyof assistantDeleteConversationResponses];
+
+export type assistantConfirmProposalData = {
+    body?: never;
+    path: {
+        /**
+         * Message Id
+         */
+        message_id: string;
+    };
+    query?: never;
+    url: '/api/v1/chat-messages/{message_id}/confirm';
+};
+
+export type assistantConfirmProposalErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type assistantConfirmProposalError = assistantConfirmProposalErrors[keyof assistantConfirmProposalErrors];
+
+export type assistantConfirmProposalResponses = {
+    /**
+     * Response Assistant-Confirm Proposal
+     *
+     * Successful Response
+     */
+    200: {
+        [key: string]: unknown;
+    };
+};
+
+export type assistantConfirmProposalResponse = assistantConfirmProposalResponses[keyof assistantConfirmProposalResponses];
+
+export type assistantListFeedbackData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/feedback';
+};
+
+export type assistantListFeedbackResponses = {
+    /**
+     * Response Assistant-List Feedback
+     *
+     * Successful Response
+     */
+    200: Array<FeedbackOut>;
+};
+
+export type assistantListFeedbackResponse = assistantListFeedbackResponses[keyof assistantListFeedbackResponses];
 
 export type privateCreateUserData = {
     body: PrivateUserCreate;

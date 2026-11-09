@@ -1,0 +1,21 @@
+name: assistente
+description: Chat di aiuto in SearchJob - spiega l'app, consulta profilo, annunci e candidature in sola lettura e propone azioni che l'utente conferma
+requirements: {category: ragionamento}
+output_schema:
+  type: object
+  oneOf:
+    - required: [strumento]
+    - required: [risposta]
+  properties:
+    strumento: {type: string, maxLength: 120}
+    argomenti: {type: object}
+    risposta: {type: string, maxLength: 4000}
+    proposta:
+      type: [object, "null"]
+      required: [tipo, etichetta]
+      properties:
+        tipo: {type: string, enum: [candidati, segnalazione, vai]}
+        etichetta: {type: string, maxLength: 80}
+        job_id: {type: string}
+        testo: {type: string, maxLength: 2000}
+        link: {type: string, maxLength: 200}
