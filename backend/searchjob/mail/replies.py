@@ -9,6 +9,7 @@ import uuid
 from datetime import UTC, date, datetime, timedelta
 from email.utils import parseaddr
 from typing import Any, Literal
+from zoneinfo import ZoneInfo
 
 from sqlmodel import Session, select
 
@@ -27,6 +28,7 @@ from searchjob.profiles.models import Profile
 from searchjob.profiles.sheet import normalize_name
 
 Category = Literal["colloquio", "rifiuto", "documenti", "conferma", "altro"]
+ROME = ZoneInfo("Europe/Rome")
 WINDOW = timedelta(days=120)
 EXCERPT = 300
 AI_TEXT = 4000
@@ -35,8 +37,9 @@ FREE_MAIL = {"gmail.com", "libero.it", "hotmail.com", "hotmail.it", "yahoo.com",
 # Ordine: il rifiuto vince sul «grazie per la candidatura»; la newsletter non cambia nulla
 _RULES: list[tuple[Category, re.Pattern[str]]] = [(c, re.compile(rx, re.I)) for c, rx in [
     ("altro", r"newsletter|annulla (l.)?iscrizione|disiscriv|unsubscribe"),
-    ("rifiuto", r"non e stat[oa] selezionat|non potremo procedere|non possiamo procedere|altri candidati|"
-                r"non rientra|assegnata ad altr|not (to )?move forward|unfortunately|purtroppo"),
+    ("rifiuto", r"non e stat[oa] selezionat|non potremo procedere|non possiamo procedere|"
+                r"(proseguire|procedere|continuare) con altri candidati|scelto altri candidati|"
+                r"non rientra|assegnata ad altr|not (to )?move forward|not been selected"),
     ("colloquio", r"colloquio|incontro conoscitivo|interview|fissare un appuntamento|conoscerla di persona"),
     ("documenti", r"documenti|attestat|certificat|allegare|inviarci copia"),
     ("conferma", r"abbiamo ricevuto|ricevuto il tuo cv|conferma (automatica )?di ricezione|e stata ricevuta|"
@@ -61,46 +64,63 @@ def message_text(msg: imap.AlertMessage) -> str:
     return sanitize_external(raw)[0]
 
 
+def _dates(t: str, sent: datetime) -> list[tuple[int, datetime]]:
+    """(posizione, data) di ogni data futura nel testo; le date passate (es. «candidatura del 03/11») si scartano."""
+    found: list[tuple[int, int, int, int | None]] = []
+    for m in re.finditer(r"\b(\d{1,2})[/.-](\d{1,2})(?:[/.-](\d{2,4}))?\b", t):
+        found.append((m.start(), int(m.group(1)), int(m.group(2)), int(m.group(3)) if m.group(3) else None))
+    for m in re.finditer(r"\b(\d{1,2}) (" + "|".join(_MONTHS) + r")\b(?: (\d{4}))?", t):
+        found.append((m.start(), int(m.group(1)), _MONTHS[m.group(2)], int(m.group(3)) if m.group(3) else None))
+    out = []
+    for pos, day, month, year in found:
+        try:
+            when = datetime((year + 2000 if year and year < 100 else year) or sent.year, month, day, tzinfo=ROME)
+        except ValueError:
+            continue
+        if when.date() < sent.date() and year is None:
+            when = when.replace(year=when.year + 1)  # «3 gennaio» scritto a dicembre
+            if when - sent > timedelta(days=120):
+                continue  # data passata: si parla d'altro
+        if when.date() >= sent.date():
+            out.append((pos, when))
+    return out
+
+
 def parse_interview_at(text: str, sent: datetime) -> datetime | None:
-    """Data e ora del colloquio scritte nel testo («20/11/2026 alle 10:30», «3 dicembre alle ore 15»)."""
+    """Data e ora del colloquio («20/11/2026 alle 10:30», «3 dicembre alle ore 15»), in ora italiana."""
     t = _fold(text)
-    day = month = year = None
-    if m := re.search(r"\b(\d{1,2})[/.-](\d{1,2})(?:[/.-](\d{2,4}))?\b", t):
-        day, month = int(m.group(1)), int(m.group(2))
-        year = int(m.group(3)) if m.group(3) else None
-    elif m := re.search(r"\b(\d{1,2}) (" + "|".join(_MONTHS) + r")\b(?: (\d{4}))?", t):
-        day, month = int(m.group(1)), _MONTHS[m.group(2)]
-        year = int(m.group(3)) if m.group(3) else None
     hour = re.search(r"\b(?:alle|ore|h)\s*(?:ore\s*)?(\d{1,2})(?:[:.](\d{2}))?\b", t)
-    if not (day and month and hour):
+    dates = _dates(t, sent)
+    if not (hour and dates):
         return None
-    year = (year + 2000 if year and year < 100 else year) or sent.year
+    _, day = min(dates, key=lambda d: abs(d[0] - hour.start()))  # la data più vicina all'ora
     try:
-        when = datetime(year, month, day, int(hour.group(1)), int(hour.group(2) or 0), tzinfo=UTC)
+        return day.replace(hour=int(hour.group(1)), minute=int(hour.group(2) or 0))
     except ValueError:
         return None
-    return when.replace(year=when.year + 1) if when < sent - timedelta(days=1) and not m.group(3) else when
 
 
 def classify_reply(session: Session, profile_id: uuid.UUID, msg: imap.AlertMessage) -> tuple[Category, datetime | None]:
     text = message_text(msg)
     folded = _fold(f"{msg.subject} {text}")
     sent = msg.date or datetime.now(UTC)
-    for category, pattern in _RULES:
-        if pattern.search(folded):
-            return category, parse_interview_at(text, sent) if category == "colloquio" else None
-    try:
+    if _RULES[0][1].search(folded):
+        return "altro", None  # newsletter
+    found = [c for c, pattern in _RULES[1:] if pattern.search(folded)]
+    if len(found) == 1:
+        return found[0], parse_interview_at(text, sent) if found[0] == "colloquio" else None
+    try:  # nessun segnale o segnali in conflitto (es. conferma automatica che cita il colloquio): decide l'AI
         result = run_role("smistatore", {"oggetto": msg.subject, "testo": text[:AI_TEXT]},
                           profile_id=profile_id, session=session)
     except AllModelsFailed:
-        return "altro", None
+        return ("conferma" if "conferma" in found else "altro"), None
     category = result.get("category") if result.get("category") in ("colloquio", "rifiuto", "documenti",
                                                                        "conferma", "altro") else "altro"
     when = None
     if category == "colloquio" and result.get("interview_at"):
         try:
             when = datetime.fromisoformat(str(result["interview_at"]))
-            when = when if when.tzinfo else when.replace(tzinfo=UTC)
+            when = when if when.tzinfo else when.replace(tzinfo=ROME)  # l'AI scrive l'ora italiana
         except ValueError:
             when = None
     return category, when  # type: ignore[return-value]

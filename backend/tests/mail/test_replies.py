@@ -3,6 +3,7 @@ import uuid
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
+from zoneinfo import ZoneInfo
 
 import pytest
 from sqlmodel import Session, select
@@ -18,7 +19,7 @@ from searchjob.mail.imap import AlertMessage
 from searchjob.models import User
 from searchjob.profiles.models import Profile
 from tests.fakes.fake_provider import FakeProvider
-from tests.mail.replies_cases import AMBIGUOUS, CASES
+from tests.mail.replies_cases import AMBIGUOUS, CASES, MIXED
 
 FIX = Path(__file__).parents[1] / "fixtures" / "replies"
 API = settings.API_V1_STR
@@ -64,11 +65,33 @@ def test_italian_fixtures_classified(env: dict[str, Any], monkeypatch: pytest.Mo
     assert len(fake.calls) == len(AMBIGUOUS)
 
 
+def test_mixed_signals_never_decided_by_keywords(env: dict[str, Any], monkeypatch: pytest.MonkeyPatch) -> None:
+    db, profile = env["db"], env["profile"]
+    fake = FakeProvider([json.dumps({"category": "conferma", "interview_at": None})] * len(MIXED))
+    monkeypatch.setattr(runner, "provider_factory", lambda conn: fake)
+    assert [replies.classify_reply(db, profile.id, _msg(s, t))[0] for s, t in MIXED] == ["conferma"] * len(MIXED)
+    assert len(fake.calls) == len(MIXED)  # casi dubbi: decide lo Smistatore
+
+    def down(conn: Any) -> Any:
+        raise runner.AllModelsFailed("giù")
+    monkeypatch.setattr(runner, "provider_factory", down)
+    # senza AI una conferma mista resta una conferma: lo stato non cambia
+    assert {replies.classify_reply(db, profile.id, _msg(s, t))[0] for s, t in MIXED} == {"conferma"}
+
+
 def test_interview_datetime_parsed() -> None:
-    when = replies.parse_interview_at("la invitiamo a un colloquio il 20/11/2026 alle 10:30", datetime(2026, 11, 10, tzinfo=UTC))
-    assert when is not None and (when.day, when.month, when.hour, when.minute) == (20, 11, 10, 30)
-    worded = replies.parse_interview_at("colloquio il 3 dicembre alle ore 15", datetime(2026, 11, 10, tzinfo=UTC))
-    assert worded is not None and (worded.month, worded.day, worded.hour) == (12, 3, 15)
+    rome, sent = ZoneInfo("Europe/Rome"), datetime(2026, 11, 10, tzinfo=UTC)
+    when = replies.parse_interview_at("la invitiamo a un colloquio il 20/11/2026 alle 10:30", sent)
+    assert when is not None and when.utcoffset() is not None
+    assert (when.astimezone(rome).day, when.astimezone(rome).hour, when.astimezone(rome).minute) == (20, 10, 30)
+    assert when.astimezone(UTC).hour == 9  # ora italiana, non UTC
+    worded = replies.parse_interview_at("colloquio il 3 dicembre alle ore 15", sent)
+    assert worded is not None and (worded.astimezone(rome).month, worded.astimezone(rome).day,
+                                    worded.astimezone(rome).hour) == (12, 3, 15)
+    # la data della candidatura non è quella del colloquio
+    ref = replies.parse_interview_at("Grazie per la candidatura del 03/11. Colloquio il 18/11 alle 15", sent)
+    assert ref is not None and (ref.astimezone(rome).month, ref.astimezone(rome).day, ref.year) == (11, 18, 2026)
+    assert replies.parse_interview_at("candidatura del 03/11, colloquio giovedì alle 15", sent) is None
     assert replies.parse_interview_at("nessuna data", datetime(2026, 11, 10, tzinfo=UTC)) is None
 
 

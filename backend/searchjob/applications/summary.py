@@ -7,6 +7,7 @@ from typing import Any
 from sqlmodel import Session, col, select
 
 from searchjob.applications import mailer as mailer_mod
+from searchjob.applications.ics import ROME
 from searchjob.applications.models import Application, ApplicationEvent, MailAccount
 from searchjob.core import tasks
 from searchjob.core.config import settings
@@ -39,7 +40,7 @@ def weekly_summary(session: Session, profile: Any, since: datetime) -> dict[str,
         (sum(a.status == "serve_intervento" for a in apps), "completare (serve il tuo intervento)"),
         (sum(bool(a.followup_draft) and not a.followup_sent_at and a.status == "inviata" for a in apps),
          "sollecitare (bozza pronta)")) if n]
-    steps += [f"Colloquio il {_aware(a.interview_at).strftime('%d/%m alle %H:%M')}" for a in upcoming]  # type: ignore[arg-type]
+    steps += [f"Colloquio il {_aware(a.interview_at).astimezone(ROME).strftime('%d/%m alle %H:%M')}" for a in upcoming]  # type: ignore[arg-type]
     return {"annunci_trovati": len(jobs), "sopra_soglia": len(above), "candidature_inviate": len(sent),
             "risposte": len(replies), "colloqui": len(upcoming), "prossimi_passi": steps}
 
