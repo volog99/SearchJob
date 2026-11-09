@@ -1,5 +1,11 @@
+import { useQuery } from "@tanstack/react-query"
+import { useRef, useState } from "react"
+
+import { NotesService } from "@/client"
 import { Button } from "@/components/ui/button"
 import useActiveProfile from "@/hooks/useActiveProfile"
+import History from "./History"
+import LinkDialog from "./LinkDialog"
 import NotesEditor from "./NotesEditor"
 import useNoteSync from "./useNoteSync"
 
@@ -12,7 +18,24 @@ const LABEL = {
 /** Bloc note laterale: resta aperto cambiando pagina, si salva da solo. */
 export default function NotesPanel({ onClose }: { onClose: () => void }) {
   const { active } = useActiveProfile()
-  const sync = useNoteSync(active?.id ?? "")
+  const last = useRef("") // il profilo attivo può sparire un istante durante un ricaricamento
+  if (active?.id) last.current = active.id
+  const profileId = last.current
+  const sync = useNoteSync(profileId)
+  const [selection, setSelection] = useState({ text: "", anchor: 0 })
+  const [linking, setLinking] = useState(false)
+  const [history, setHistory] = useState(false)
+  const links = useQuery({
+    queryKey: ["note-links", profileId, "all"],
+    queryFn: () =>
+      NotesService.readLinks({ path: { profile_id: profileId } }).then(
+        (r) => r.data,
+      ),
+    enabled: Boolean(profileId),
+  })
+  const highlights = (links.data ?? [])
+    .filter((l) => l.status === "ok")
+    .map((l) => l.snippet)
   const close = () => {
     sync.flush() // alla chiusura si salva subito
     onClose()
@@ -67,9 +90,41 @@ export default function NotesPanel({ onClose }: { onClose: () => void }) {
           </div>
         </div>
       )}
+      <div className="flex gap-2">
+        <Button
+          size="sm"
+          variant="outline"
+          disabled={!selection.text.trim()}
+          title="Seleziona del testo nel foglio"
+          onClick={() => setLinking(true)}
+        >
+          Collega a…
+        </Button>
+        <Button size="sm" variant="outline" onClick={() => setHistory(true)}>
+          Cronologia
+        </Button>
+      </div>
       {sync.content !== null && (
-        <NotesEditor value={sync.content} onChange={sync.change} />
+        <NotesEditor
+          value={sync.content}
+          onChange={sync.change}
+          onSelect={(text, anchor) => setSelection({ text, anchor })}
+          highlights={highlights}
+        />
       )}
+      <LinkDialog
+        profileId={profileId}
+        snippet={selection.text}
+        anchor={selection.anchor}
+        open={linking}
+        onOpenChange={setLinking}
+      />
+      <History
+        profileId={profileId}
+        open={history}
+        onOpenChange={setHistory}
+        onRestored={sync.reload}
+      />
       <p className="text-xs text-muted-foreground">
         Gli appunti restano sul tuo computer e non vengono mai mandati all'AI.
       </p>

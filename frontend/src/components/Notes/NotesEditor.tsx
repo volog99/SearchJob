@@ -6,6 +6,7 @@ import { useEffect } from "react"
 import { Markdown } from "tiptap-markdown"
 
 import { Button } from "@/components/ui/button"
+import { highlightKey, LinkedHighlight } from "./highlight"
 
 type MarkdownStorage = { markdown: { getMarkdown: () => string } }
 
@@ -14,10 +15,12 @@ export default function NotesEditor({
   value,
   onChange,
   onSelect,
+  highlights = [],
 }: {
   value: string
   onChange: (markdown: string) => void
   onSelect?: (text: string, anchor: number) => void
+  highlights?: string[]
 }) {
   const editor = useEditor({
     extensions: [
@@ -37,6 +40,7 @@ export default function NotesEditor({
       TaskList,
       TaskItem.configure({ nested: false }),
       Markdown.configure({ html: false, transformPastedText: true }),
+      LinkedHighlight,
     ],
     content: value,
     editorProps: {
@@ -65,6 +69,14 @@ export default function NotesEditor({
     if (current !== value)
       editor.commands.setContent(value, { emitUpdate: false })
   }, [editor, value])
+  const key = highlights.join("\u0000")
+  // biome-ignore lint/correctness/useExhaustiveDependencies: la chiave riassume l'elenco dei pezzi
+  useEffect(() => {
+    if (editor && !editor.isDestroyed)
+      editor.view.dispatch(
+        editor.state.tr.setMeta(highlightKey, key ? key.split("\u0000") : []),
+      )
+  }, [editor, key])
   return (
     <div className="flex flex-col rounded-md border">
       <div className="flex gap-1 border-b p-1">

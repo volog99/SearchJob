@@ -81,6 +81,7 @@ export default function useNoteSync(profileId: string) {
     let alive = true
     NotesService.readNote({ path: { profile_id: profileId } }).then((r) => {
       if (!alive || !r.data) return
+      if (pending.current !== null) return // testo locale non ancora salvato: non si sovrascrive
       version.current = r.data.version
       const draft = readDraft(profileId)
       if (draft && draft.base === r.data.version) {
@@ -94,13 +95,14 @@ export default function useNoteSync(profileId: string) {
     return () => {
       alive = false
       window.removeEventListener("online", online)
-      clearTimeout(timer.current)
       clearTimeout(retry.current)
+      if (pending.current !== null) void save() // mai perdere una modifica in attesa
     }
   }, [profileId, save])
 
   const change = (text: string) => {
     pending.current = text
+    setState("saving") // «Salvato» solo quando il server ha davvero salvato
     writeDraft(profileId, { content: text, base: version.current })
     clearTimeout(timer.current)
     timer.current = setTimeout(() => void save(), DELAY)

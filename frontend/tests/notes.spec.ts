@@ -1,5 +1,8 @@
 import { expect, type Page, test } from "@playwright/test"
 
+// un solo foglio per profilo: i test di questo file non possono girare in parallelo
+test.describe.configure({ mode: "serial" })
+
 const openNotes = async (page: Page) => {
   await page.getByRole("button", { name: "Appunti" }).click()
   const panel = page.getByTestId("notes-panel")
@@ -81,4 +84,55 @@ test("appunti: conflitto tra due schede e rete assente", async ({
   await expect(
     page.getByTestId("notes-panel").getByText("Salvato", { exact: true }),
   ).toBeVisible()
+})
+
+test("appunti: Collega a… un contatto, riquadro Dagli appunti, cronologia", async ({
+  page,
+}) => {
+  const ts = Date.now()
+  const name = `Giulia Prova ${ts}`
+  await page.goto("/contatti")
+  await page.getByRole("button", { name: "Aggiungi contatto" }).click()
+  await page.getByLabel("Nome").fill(name)
+  await page.getByLabel("Email").fill(`giulia.${ts}@ditta-finta.it`)
+  await page.getByRole("button", { name: "Salva" }).click()
+  await expect(page.getByRole("button", { name })).toBeVisible()
+
+  await openNotes(page)
+  await write(page, `Chiamare Giulia ${ts} domani mattina`)
+  await expect(
+    page.getByTestId("notes-panel").getByText("Salvato", { exact: true }),
+  ).toBeVisible()
+  await page.keyboard.press("Shift+Home")
+  await page.getByRole("button", { name: "Collega a…" }).click()
+  const dialog = page.getByRole("dialog", { name: "Collega a…" })
+  await dialog
+    .getByPlaceholder("Cerca annuncio, candidatura o contatto")
+    .fill(`Giulia Prova ${ts}`)
+  await dialog.getByRole("button", { name }).click()
+  await expect(dialog).toHaveCount(0)
+
+  await page.getByPlaceholder("Cerca nome, azienda, email…").fill(String(ts))
+  await page.getByRole("button", { name }).click()
+  const sheet = page.getByRole("dialog", { name })
+  await expect(sheet.getByText("Dagli appunti")).toBeVisible()
+  await expect(
+    sheet.getByText(`Chiamare Giulia ${ts} domani mattina`),
+  ).toBeVisible()
+  await page.keyboard.press("Escape")
+
+  await page.route("**/api/v1/notes/*/versions", (r) =>
+    r.fulfill({ json: [{ day: "2026-11-08", content: "Versione di ieri" }] }),
+  )
+  await page.route("**/api/v1/notes/*/versions/*/restore", (r) =>
+    r.fulfill({
+      json: { content: "Versione di ieri", version: 99, updated_at: null },
+    }),
+  )
+  page.on("dialog", (d) => d.accept())
+  await page.getByRole("button", { name: "Cronologia" }).click()
+  await page.getByRole("button", { name: "Ripristina 08/11/2026" }).click()
+  await expect(
+    page.getByTestId("notes-panel").locator(".ProseMirror"),
+  ).toContainText("Versione di ieri")
 })

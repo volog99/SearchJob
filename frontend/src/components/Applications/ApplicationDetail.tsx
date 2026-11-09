@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useState } from "react"
-
 import { type ApplicationOut, ApplicationsService } from "@/client"
+import FromNotes from "@/components/Notes/FromNotes"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import useCustomToast from "@/hooks/useCustomToast"
@@ -121,6 +121,7 @@ export default function ApplicationDetail({
         <FollowupCard app={app} profileId={profileId} />
       )}
       <CvReport profileId={profileId} jobId={app.job_id} />
+      <FromNotes kind="application" targetId={app.id ?? ""} />
       {["colloquio", "offerta", "rifiutata"].includes(app.status ?? "") && (
         <Debrief appId={app.id ?? ""} profileId={profileId} />
       )}

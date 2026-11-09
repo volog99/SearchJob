@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useEffect, useState } from "react"
 
 import { type ContactPatch, ContactsService } from "@/client"
+import FromNotes from "@/components/Notes/FromNotes"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -183,6 +184,7 @@ export default function ContactSheet({
                 Salva modifiche
               </Button>
             </form>
+            <FromNotes kind="contact" targetId={c.id ?? ""} />
             <ContactHistory detail={detail.data} />
             <Reminders contactId={c.id ?? ""} items={detail.data.reminders} />
             <Button

@@ -90,5 +90,13 @@ def restore(session: Session, note: Note, day: date, now: datetime | None = None
 
 
 # collegamenti: interfaccia pubblica (spec Appunti §5)
-from searchjob.notes.links import LinkView, drop_orphans, link, links_for, targets  # noqa: E402,F401
+from searchjob.notes.links import (  # noqa: E402,F401
+    LinkView,
+    all_links,
+    drop_orphans,
+    link,
+    links_for,
+    targets,
+    view,
+)
 from searchjob.notes.links import status as link_status  # noqa: E402,F401

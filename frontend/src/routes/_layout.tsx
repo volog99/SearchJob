@@ -1,9 +1,10 @@
 import { createFileRoute, Outlet, redirect } from "@tanstack/react-router"
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import ChatButton from "@/components/Assistant/ChatButton"
 import { Footer } from "@/components/Common/Footer"
 import ProfileSwitcher from "@/components/Common/ProfileSwitcher"
 import VaultGate from "@/components/Common/VaultGate"
+import { OPEN_NOTES } from "@/components/Notes/FromNotes"
 import NotesButton from "@/components/Notes/NotesButton"
 import NotesPanel from "@/components/Notes/NotesPanel"
 import Bell from "@/components/Notifications/Bell"
@@ -28,6 +29,11 @@ export const Route = createFileRoute("/_layout")({
 
 function Layout() {
   const [notesOpen, setNotesOpen] = useState(false)
+  useEffect(() => {
+    const open = () => setNotesOpen(true) // «Apri negli appunti» dalle schede collegate
+    window.addEventListener(OPEN_NOTES, open)
+    return () => window.removeEventListener(OPEN_NOTES, open)
+  }, [])
   return (
     <SidebarProvider>
       <AppSidebar />

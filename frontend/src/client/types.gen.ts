@@ -2442,6 +2442,14 @@ export type LinkView = {
      */
     id: string;
     /**
+     * Target Kind
+     */
+    target_kind: string;
+    /**
+     * Target Id
+     */
+    target_id: string;
+    /**
      * Snippet
      */
     snippet: string;
@@ -9029,15 +9037,15 @@ export type notesReadLinksData = {
          */
         profile_id: string;
     };
-    query: {
+    query?: {
         /**
          * Kind
          */
-        kind: 'job' | 'application' | 'contact';
+        kind?: 'job' | 'application' | 'contact' | null;
         /**
          * Target Id
          */
-        target_id: string;
+        target_id?: string | null;
     };
     url: '/api/v1/notes/{profile_id}/links';
 };
