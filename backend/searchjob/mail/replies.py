@@ -21,6 +21,7 @@ from searchjob.core.vault import VaultLocked, vault
 from searchjob.jobs.models import Job
 from searchjob.mail import imap
 from searchjob.mail.models import MailSeen
+from searchjob.notifications.service import notify
 from searchjob.privacy.sanitize import sanitize_external
 from searchjob.profiles.models import Profile
 from searchjob.profiles.sheet import normalize_name
@@ -135,6 +136,9 @@ def match_application(session: Session, profile: Any, msg: imap.AlertMessage) ->
         by_name = bool(company) and len(company) > 3 and _fold(company) in subject
         if by_domain or by_name:
             found.append(app)
+    if len(found) > 1:  # risposta ambigua: si avvisa l'utente, lo stato non cambia
+        notify(session, profile.id, "risposta", f"Risposta da abbinare: {msg.subject[:120]}",
+               "Più candidature possibili: aggiorna tu lo stato giusto", link="/candidature")
     return found[0] if len(found) == 1 else None
 
 
@@ -150,6 +154,12 @@ def _digest(msg: imap.AlertMessage) -> str:
 
 def _apply(session: Session, app: Application, category: Category, when: datetime | None, excerpt: str) -> None:
     session.add(ApplicationEvent(application_id=app.id, kind=f"risposta_{category}", detail=excerpt[:EXCERPT]))
+    job = session.get(Job, app.job_id)
+    company = (job.data if job else {}).get("company") or "un'azienda"
+    if category != "conferma":
+        kind = {"colloquio": "colloquio", "documenti": "serve_intervento"}.get(category, "risposta")
+        notify(session, app.profile_id, kind, f"Risposta da {company}: {category}", excerpt[:EXCERPT],
+               link=f"/candidature?app={app.id}")
     if app.status_manual or category == "conferma":
         return  # lo stato messo a mano non cambia mai; una conferma automatica non è una risposta
     if category == "documenti":

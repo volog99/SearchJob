@@ -26,6 +26,7 @@ from searchjob.cv.tailor import tailor_sheet
 from searchjob.documents.models import Document
 from searchjob.jobs.models import Job, JobPosting
 from searchjob.jobs.webpolicy import host, never_read
+from searchjob.notifications.service import notify
 from searchjob.profiles.answers import add_pending_question
 from searchjob.profiles.contacts import effective_contacts
 from searchjob.profiles.models import Profile
@@ -49,6 +50,10 @@ def _set(session: Session, app: Application, status: str, reason: str | None) ->
     if status == "inviata":
         app.sent_at = app.updated_at
     _event(session, app, status, reason)
+    if status in ("serve_intervento", "pronta"):
+        notify(session, app.profile_id, status if status == "serve_intervento" else "risposta",
+               "Una candidatura ha bisogno di te" if status == "serve_intervento" else "Modulo pronto da confermare",
+               reason, link=f"/candidature?app={app.id}")
     session.add(app)
     session.commit()
     session.refresh(app)

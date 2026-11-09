@@ -24,6 +24,7 @@ from searchjob.cv.render import generate_cv
 from searchjob.cv.tailor import tailor_sheet
 from searchjob.documents.models import Document
 from searchjob.jobs.models import Job, JobMatch, JobPosting
+from searchjob.notifications.service import notify
 from searchjob.profiles.contacts import effective_contacts
 from searchjob.settings.service import get_settings
 
@@ -48,6 +49,8 @@ def _event(session: Session, app: Application, kind: str, detail: str | None = N
 def _stop(session: Session, app: Application, reason: str) -> Application:
     app.status, app.reason, app.updated_at = "serve_intervento", reason, datetime.now(UTC)
     _event(session, app, "serve_intervento", reason)
+    notify(session, app.profile_id, "serve_intervento", "Una candidatura ha bisogno di te", reason,
+           link=f"/candidature?app={app.id}")
     session.add(app)
     session.commit()
     session.refresh(app)
