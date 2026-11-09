@@ -1,0 +1,124 @@
+# Adattato da autoply/src/core/form-filler/field-classifier.ts (FIELD_PATTERNS, HUMAN_ONLY_PATTERNS,
+# SENSITIVE_QUESTION_PATTERNS, isIdentityField), tradotto e ampliato per i form italiani
+"""Classificazione dei campi e piano di compilazione dalla scheda: deterministico, l'AI solo per le domande aperte."""
+
+import re
+import unicodedata
+from dataclasses import dataclass, field
+from typing import Any
+
+from sqlmodel import Session
+
+from searchjob.profiles.answers import find_answer
+from searchjob.profiles.contacts import effective_contacts
+from searchjob.profiles.sheet import Sheet, split_name
+
+# L'ordine conta: prima ciò che non va mai compilato in automatico
+_PATTERNS: list[tuple[str, re.Pattern[str]]] = [(kind, re.compile(rx, re.I)) for kind, rx in [
+    ("identita", r"carta d.?identit|passaport|passport|documento d.?identit|identity (card|document)|patente.*(fronte|retro|scansione|copia)"),
+    ("sensibile", r"categori\w* protett|68/99|invalidit|disabilit|disabled|stato civile|marital|\bfigli\b|children|"
+                  r"\bsesso\b|gender|\bsex\b|etni|ethnic|\brace\b|religion|salute|health|gravidanz|pregnan|"
+                  r"orientamento|sexual|veteran|militare|pronoun|data di nascita|date of birth|\bdob\b|"
+                  r"codice fiscale|tax code|\bcap\b|zip|postal code|indirizzo(?! ?(e-?mail|di posta))|street address|"
+                  r"nazionalit|citizenship"),
+    ("sconosciuta", r"codice di verifica|verification code|\botp\b|one.time password|captcha"),
+    ("cv", r"\bcv\b|curricul|resume|résumé"),
+    ("lettera", r"lettera di presentazione|lettera motivazionale|cover.?letter|covering letter|motivation letter"),
+    ("privacy_consenso", r"privacy|trattamento dei dati|gdpr|informativa|consenso|i agree|accetto|consent"),
+    ("linkedin", r"linkedin"),
+    ("email", r"e-?mail"),
+    ("telefono", r"telefon|cellular|phone|mobile|\btel\b"),
+    ("cognome", r"cognome|last.?name|surname|family.?name"),
+    ("nome", r"^\s*(il tuo )?nome\b(?!.*(azienda|societ|referente))|first.?name|given.?name"),
+    ("citta", r"citt|comune|city|location|residen"),
+    ("disponibilita", r"disponibilit|data di inizio|start date|preavviso|notice|quando puoi iniziare"),
+    ("ral", r"\bral\b|retribuzion|stipendi|salary|compensation"),
+    ("patente", r"patente|driving licen|driver.s licen"),
+]]
+_OPEN = re.compile(r"perch[eé]|why|descriv|describe|raccont|tell us|motivazion|presentati|cosa ti", re.I)
+_ANSWERED = ("disponibilita", "ral", "patente", "aperta")
+
+
+@dataclass
+class FormField:
+    ref: str
+    role: str
+    label: str
+    required: bool = False
+    options: list[str] = field(default_factory=list)
+    kind: str = "text"  # text | email | tel | select | radio | checkbox | file | textarea
+
+
+@dataclass
+class FillPlan:
+    values: dict[str, str] = field(default_factory=dict)
+    files: dict[str, str] = field(default_factory=dict)  # ref → "cv" | "lettera"
+    human: list[str] = field(default_factory=list)  # campi obbligatori che SearchJob non sa compilare
+    sensitive: list[str] = field(default_factory=list)  # mai compilati in automatico
+    open: list[FormField] = field(default_factory=list)  # domande aperte senza risposta in banca
+
+
+def classify(f: FormField) -> str:
+    label = (f.label or "").strip()
+    for kind, pattern in _PATTERNS:
+        if pattern.search(label):
+            return kind
+    if f.kind == "email":
+        return "email"
+    if f.kind == "tel":
+        return "telefono"
+    if f.kind == "textarea" or _OPEN.search(label):
+        return "aperta"
+    return "sconosciuta"
+
+
+def _fold(text: str) -> str:
+    s = unicodedata.normalize("NFD", text.lower())
+    return "".join(c for c in s if not unicodedata.combining(c)).strip()
+
+
+def _pick(options: list[str], value: str) -> str | None:
+    """Valore di un menu o di una scelta: l'opzione che corrisponde alla risposta, altrimenti None."""
+    if not options:
+        return value
+    wanted = _fold(value)
+    exact = [o for o in options if _fold(o) == wanted]
+    partial = [o for o in options if wanted and (wanted in _fold(o) or _fold(o) in wanted)]
+    return (exact or partial or [None])[0]
+
+
+def _profile_values(profile: Any) -> dict[str, str | None]:
+    sheet = Sheet.model_validate(profile.sheet or {})
+    first, last = split_name(sheet.basics.name or profile.name)
+    contacts = effective_contacts(profile)
+    url = sheet.basics.url or ""
+    return {"nome": first, "cognome": last, "email": contacts.email, "telefono": contacts.phone,
+            "citta": sheet.basics.location.city, "linkedin": url if "linkedin" in url.lower() else None}
+
+
+def plan_fill(session: Session, profile: Any, fields: list[FormField]) -> FillPlan:
+    plan, known = FillPlan(), _profile_values(profile)
+    for f in fields:
+        kind = classify(f)
+        if kind in ("sensibile", "identita"):
+            plan.sensitive.append(f.label)
+            continue
+        if kind in ("cv", "lettera") and f.kind == "file":
+            plan.files[f.ref] = kind
+            continue
+        if kind == "privacy_consenso":
+            if f.required:
+                plan.values[f.ref] = "true"
+            continue
+        value: str | None = known.get(kind)
+        if kind in _ANSWERED or (kind == "lettera" and f.kind != "file"):
+            answer = find_answer(session, profile.id, f.label)
+            value = answer.answer if answer and answer.answer else None
+            if value is None and kind in ("aperta", "lettera"):
+                plan.open.append(f)
+                continue
+        if value is not None and (picked := _pick(f.options, value)) is not None:
+            plan.values[f.ref] = picked
+        elif f.required:
+            plan.human.append(f.label)
+    return plan
