@@ -73,7 +73,12 @@ def _email(session: Session, company: Company) -> str | None:
     domain = (company.domain or "").lower().removeprefix("www.")
     rows = session.exec(select(CompanyContact).where(CompanyContact.company_id == company.id,
                                                      CompanyContact.kind == "email")).all()
-    ranked = sorted((r, c.value) for c in rows if (r := _rank(c.value, domain)) is not None)
+    from searchjob.contacts.service import (
+        blocked_reason,  # «Non contattare» della rubrica
+    )
+
+    ranked = sorted((r, c.value) for c in rows if (r := _rank(c.value, domain)) is not None
+                    and not blocked_reason(session, company.profile_id, email=c.value))
     return ranked[0][1] if ranked else None
 
 
@@ -173,7 +178,7 @@ def _claim(session: Session, item: Outreach, now: datetime, cap: int) -> bool:
     return result.rowcount == 1
 
 
-def _record_application(session: Session, item: Outreach, company: Company, now: datetime) -> None:
+def _record_application(session: Session, item: Outreach, company: Company, now: datetime) -> Application:
     job = Job(profile_id=item.profile_id, source="spontanea", url=f"https://{company.domain}" if company.domain else None,
               status="pronto", data={"title": "Candidatura spontanea", "company": company.name,
                                      "apply_email": item.recipient})
@@ -187,6 +192,7 @@ def _record_application(session: Session, item: Outreach, company: Company, now:
 
         session.flush()
         session.add(ApplicationVariant(application_id=app.id, experiment="fascia", variant=item.variant))
+    return app
 
 
 def default_send(session: Session, profile: Any, item: Outreach, to: str) -> None:
@@ -251,8 +257,11 @@ def send_due(session: Session, now: datetime | None = None, *, send: Any = None)
             break
         item.status, item.sent_at, item.followup_at = "sent", now, now + timedelta(days=FOLLOWUP_DAYS)
         session.add(item)
-        _record_application(session, item, company, now)
+        app = _record_application(session, item, company, now)
         session.commit()
+        from searchjob.contacts.ingest import record_sent
+
+        record_sent(session, item.profile_id, item.recipient or "", "Candidatura spontanea", app.id)
         sent += 1
         _respace(session, item.profile_id, now)
         break  # un invio per giro: quelli in ritardo (PC spento, pausa) ripartono con nuovi intervalli
@@ -283,6 +292,9 @@ def handle_reply(session: Session, profile: Any, msg: AlertMessage) -> str | Non
                 item.status, item.outcome, item.sent_at = "manual", "email rimbalzata", None
                 session.add(item)
                 _close_application(session, item, "ritirata", "Email rimbalzata")
+                from searchjob.contacts.ingest import mark_bounced
+
+                mark_bounced(session, profile.id, item.recipient)
                 for contact in session.exec(select(CompanyContact).where(CompanyContact.value == item.recipient)):
                     session.delete(contact)
                 session.commit()
@@ -303,6 +315,10 @@ def handle_reply(session: Session, profile: Any, msg: AlertMessage) -> str | Non
             item.outcome = "non contattare"
             session.add(item)
             _close_application(session, item, "rifiutata", "Ha chiesto di non essere ricontattata")
+            from searchjob.contacts.ingest import mark_do_not_contact
+
+            for email in {recipient, address}:
+                mark_do_not_contact(session, profile.id, email)
             session.commit()
             return "non_contattare"
     return None

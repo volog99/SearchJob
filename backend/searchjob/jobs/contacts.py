@@ -153,6 +153,9 @@ def save_contacts(session: Session, job: Job) -> list[JobContact]:
                        found_at=datetime.now(UTC)) for c in found]
     session.add_all(rows)
     session.commit()
+    from searchjob.contacts.ingest import ingest_job  # rubrica unica (spec Contatti §2)
+
+    ingest_job(session, job, rows)
     return rows
 
 

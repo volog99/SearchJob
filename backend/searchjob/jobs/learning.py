@@ -82,6 +82,9 @@ def record_discard(session: Session, match: JobMatch, reason: str, note: str | N
     )
 
     forget_contacts(session, match.job_id)
+    from searchjob.contacts.cleanup import forget_job
+
+    forget_job(session, match.job_id)  # rubrica: via i contatti che venivano solo da questo annuncio
     profile = session.get(Profile, match.profile_id)
     job = session.get(Job, match.job_id)
     if profile is not None and job is not None:

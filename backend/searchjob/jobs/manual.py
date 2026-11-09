@@ -117,6 +117,9 @@ def import_manual(session: Session, profile: Any, url: str | None, text: str | N
                       gaps=result.get("gaps") or [], scam_flags=scam)
     session.add(match)
     session.commit()
+    from searchjob.jobs.contacts import save_contacts
+
+    save_contacts(session, job)  # contatti dell'annuncio anche per l'importazione manuale (e in rubrica)
     session.refresh(job)
     session.refresh(match)
     return job, match

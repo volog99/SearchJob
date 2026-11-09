@@ -107,3 +107,16 @@ def test_stop_word_only_in_quote_is_ignored(db: Session, profile: Profile) -> No
     reply = AlertMessage(sender="<hr@ditta-tre.it>", subject="Re: candidatura", html="",
                          text="Grazie, la chiamiamo domani.\n> Se preferite non contattarmi più, rispondete", date=None)
     assert handle_reply(db, profile, reply) is None
+
+
+def test_spontaneous_send_and_bounce_reach_contacts(db: Session, profile: Profile) -> None:  # noqa: F811
+    from searchjob.contacts.models import Contact, ContactEvent
+
+    [item] = _sent(db, profile, "info@ditta-quattro.it")
+    contact = db.exec(select(Contact).where(Contact.profile_id == profile.id,
+                                            Contact.email == "info@ditta-quattro.it")).one()
+    assert db.exec(select(ContactEvent).where(ContactEvent.contact_id == contact.id)).one().kind == "email_inviata"
+    handle_reply(db, profile, AlertMessage(sender="MAILER-DAEMON@posta.it", subject="Undelivered Mail", html="",
+                                           text=f"failed: {item.recipient}", date=None))
+    db.refresh(contact)
+    assert contact.email_bounced

@@ -244,6 +244,9 @@ def process_replies(session: Session, profile: Any) -> int:
             notify(session, profile.id, "serve_intervento", f"Email sospetta: {msg.subject[:100]}", warning,
                    link="/candidature")
         if app is not None:
+            from searchjob.contacts.ingest import record_reply
+
+            record_reply(session, profile, app, msg.sender, msg.subject or "", msg.date or datetime.now(UTC))
             if found := current_salary_request(message_text(msg), profile):
                 session.add(ApplicationEvent(application_id=app.id, kind="richiesta_retribuzione",
                                              detail=f"{found['avviso']} Risposta suggerita: {found['risposta']}"[:1000]))
