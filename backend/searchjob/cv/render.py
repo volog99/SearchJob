@@ -2,8 +2,11 @@
 
 import hashlib
 import io
+import re
 import uuid
+from dataclasses import asdict
 from datetime import date
+from html import unescape
 from pathlib import Path
 from typing import Any, Literal
 
@@ -14,6 +17,7 @@ from sqlmodel import Session, func, select
 from searchjob.core.files import save_file
 from searchjob.cv.docx import render_docx as _render_docx
 from searchjob.cv.models import GeneratedCV
+from searchjob.cv.quality import quality
 from searchjob.documents.models import Document
 from searchjob.documents.naming import archive_name
 from searchjob.profiles.contacts import Contacts, effective_contacts
@@ -123,14 +127,18 @@ def generate_cv(session: Session, profile: Any, style: Style, lang: str = "it", 
         GeneratedCV.profile_id == profile.id, GeneratedCV.style == style)).one() or 0)
     surname = split_name(sheet.basics.name)[1]
     detail = f"v{version}" + ("-adattato" if job_id else "")
-    pdf = html_to_pdf(render_html(sheet, contacts, style, lang))
+    html = render_html(sheet, contacts, style, lang)
+    pdf = html_to_pdf(html)
+    checked = quality(sheet, unescape(re.sub(r"<[^>]+>", " ", html)))  # testo finale, con i contatti veri
+    report = {**(report or {}), "qualita": {"score": checked.score,
+                                            "suggestions": [asdict(x) for x in checked.suggestions]}}
     docx = render_docx(sheet, contacts, style, lang)
     pdf_doc = _store(session, profile.id, pdf, archive_name("cv_generati", style.capitalize(), surname, detail, None, "pdf"),
                      "application/pdf")
     docx_doc = _store(session, profile.id, docx, archive_name("cv_generati", style.capitalize(), surname, detail, None, "docx"),
                       "application/vnd.openxmlformats-officedocument.wordprocessingml.document")
     record = GeneratedCV(profile_id=profile.id, style=style, lang=lang, version=version, job_id=job_id,
-                         report=report or {},
+                         report=report,
                          pdf_document_id=pdf_doc.id, docx_document_id=docx_doc.id)
     session.add(record)
     session.commit()

@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query"
 
 import { CvService } from "@/client"
+import CvQuality, { type Quality } from "@/components/Profile/CvQuality"
 
 type Style = {
   rewritten_pct?: number
@@ -27,10 +28,11 @@ export default function CvReport({
   const report = (cv?.report ?? {}) as {
     parole_chiave?: string[]
     stile?: Style
+    qualita?: Quality
   }
   const keywords = report.parole_chiave ?? []
   const style = report.stile
-  if (!cv || (!keywords.length && !style?.warn)) return null
+  if (!cv) return null
   return (
     <div className="flex flex-col gap-1 text-sm" data-testid="cv-report">
       {keywords.length > 0 && (
@@ -55,6 +57,7 @@ export default function CvReport({
           . Controllalo prima di inviarlo.
         </p>
       )}
+      <CvQuality quality={report.qualita} />
     </div>
   )
 }

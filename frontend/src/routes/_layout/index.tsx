@@ -4,6 +4,7 @@ import { useState } from "react"
 
 import { CvService, ProfilesService } from "@/client"
 import Archive from "@/components/Profile/Archive"
+import CvQuality, { type Quality } from "@/components/Profile/CvQuality"
 import DropZone from "@/components/Profile/DropZone"
 import Gaps from "@/components/Profile/Gaps"
 import ProfileSheet from "@/components/Profile/ProfileSheet"
@@ -62,18 +63,25 @@ function GenerateCv({ profileId }: { profileId: string }) {
     onSettled: () =>
       queryClient.invalidateQueries({ queryKey: ["profile", profileId] }),
   })
+  const report = (make.data?.data.report ?? {}) as { qualita?: Quality }
   return (
-    <div className="flex gap-2">
-      <Button onClick={() => make.mutate("moderno")} disabled={make.isPending}>
-        Genera CV
-      </Button>
-      <Button
-        variant="outline"
-        onClick={() => make.mutate("europass")}
-        disabled={make.isPending}
-      >
-        Europass
-      </Button>
+    <div className="flex flex-col gap-2">
+      <div className="flex gap-2">
+        <Button
+          onClick={() => make.mutate("moderno")}
+          disabled={make.isPending}
+        >
+          Genera CV
+        </Button>
+        <Button
+          variant="outline"
+          onClick={() => make.mutate("europass")}
+          disabled={make.isPending}
+        >
+          Europass
+        </Button>
+      </div>
+      <CvQuality quality={report.qualita} />
     </div>
   )
 }

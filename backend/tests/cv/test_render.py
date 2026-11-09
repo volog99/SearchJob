@@ -71,3 +71,5 @@ def test_version_increments(db: Session, tmp_path, monkeypatch) -> None:  # type
     second = generate_cv(db, p, "moderno")
     assert (first.version, second.version) == (1, 2)
     assert second.pdf_document_id and second.docx_document_id
+    report = second.report["qualita"]  # controllo di qualità senza AI salvato con il CV
+    assert 0 <= report["score"] <= 100 and isinstance(report["suggestions"], list)
