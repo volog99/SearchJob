@@ -25,7 +25,8 @@ task di sviluppo, ma solo nelle sezioni che servono.
 - Struttura prima del corpo: `scripts/outline.sh <file>`, poi solo le righe che servono (`sed -n A,Bp`).
 - Procedura ripetuta = script (`scripts/`): commit.sh, sdd.sh, mig.sh, mutate.sh, quick.sh/check.sh.
   Uno script costa zero token di ragionamento; scriverlo una volta è meglio che ripeterlo a mano.
-- Sostituzioni nel codice con il testo minimo che identifica il punto, non blocchi interi.
+- L'output costa ~5× l'input: niente riscritture di file interi, sostituzioni con l'ancora minima, PR e
+  risposte brevi. Non cambiare modello o livello di ragionamento a metà task (rompe la cache).
 - Retrospettiva con numeri: `python3 -I scripts/token_audit.py <sessione>.jsonl` (vedi `docs/ottimizzazione/sessione-token.md`).
 
 ## Consumo token e ottimizzazione per blocco
