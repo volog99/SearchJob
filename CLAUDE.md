@@ -50,6 +50,7 @@ task di sviluppo, ma solo nelle sezioni che servono.
 
 ## Mockup e spec di nuove funzioni
 - Il mockup UI è l'artefatto collegato in cima allo spec principale (`Anteprima UI`).
+- La grafica (colori, caratteri, componenti) segue `docs/design/guida-stile.md`.
 - Nel mockup si disegna solo ciò che cambia il percorso o la disposizione di una pagina (pagine nuove,
   flussi, schermate usate spesso). Etichette, campi o interruttori in più su pagine già disegnate
   restano solo nello spec.
