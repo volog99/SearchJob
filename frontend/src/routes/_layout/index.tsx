@@ -4,6 +4,7 @@ import { useState } from "react"
 
 import { DashboardService } from "@/client"
 import { NoProfile, PageLoading } from "@/components/Common/PageState"
+import ApiKeys from "@/components/Dashboard/ApiKeys"
 import Errors from "@/components/Dashboard/Errors"
 import Funnel from "@/components/Dashboard/Funnel"
 import Occupations from "@/components/Dashboard/Occupations"
@@ -14,6 +15,7 @@ import Totals from "@/components/Dashboard/Totals"
 import Trend from "@/components/Dashboard/Trend"
 import { Card, CardContent } from "@/components/ui/card"
 import useActiveProfile from "@/hooks/useActiveProfile"
+import useAuth from "@/hooks/useAuth"
 
 export const Route = createFileRoute("/_layout/")({
   component: Dashboard,
@@ -50,6 +52,7 @@ function save(value: { days: number; pertinent: boolean }) {
 
 function Dashboard() {
   const { active, isLoading, isError } = useActiveProfile()
+  const { user } = useAuth()
   const [prefs, setPrefs] = useState(load)
   const update = (patch: Partial<typeof prefs>) => {
     const next = { ...prefs, ...patch }
@@ -133,9 +136,13 @@ function Dashboard() {
             onToggle={(pertinent) => update({ pertinent })}
           />
           <Errors items={d.errors ?? []} />
-          <SystemStatus system={d.system} />
         </>
       )}
+      {/* chiavi dell'amministratore: per gli altri utenti il riquadro non c'è */}
+      {user?.is_superuser && (
+        <ApiKeys keys={d?.keys} loading={data.isLoading} error={data.isError} />
+      )}
+      {d && <SystemStatus system={d.system} />}
     </div>
   )
 }

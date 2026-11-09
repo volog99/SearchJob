@@ -144,6 +144,7 @@ def test_api_and_ownership(client, superuser_token_headers: dict[str, str], norm
     url = f"{settings.API_V1_STR}/dashboard"
     r = client.get(url, headers=superuser_token_headers, params={"profile_id": str(p.id), "days": 7})
     assert r.status_code == 200 and r.json()["totals"]["jobs"]["value"] == 0
+    assert isinstance(r.json()["keys"], list)  # l'amministratore vede il riquadro «Chiavi API»
     r = client.get(url, headers=normal_user_token_headers, params={"profile_id": str(p.id)})
     assert r.status_code == 404
 
@@ -215,3 +216,79 @@ def test_errors_panel_agents_first_then_development(db: Session, profile: Profil
     db.exec(delete(AgentError))  # type: ignore[call-overload]
     db.commit()
     assert dashboard(db, profile, days=30, pertinent_only=False, now=NOW).errors == []
+
+
+@pytest.fixture
+def no_keys(db: Session):  # noqa: ANN201
+    from searchjob.ai.models import ProviderConnection
+    from searchjob.core.keys_models import KeyStatus, KeyUsage, ServiceKey
+
+    def wipe() -> None:
+        for table in (AiCall, ProviderConnection, ServiceKey, KeyStatus, KeyUsage):
+            db.exec(delete(table))  # type: ignore[call-overload]
+        db.commit()
+
+    wipe()
+    yield
+    wipe()
+
+
+def _key(db: Session, label: str, **kw: object):  # noqa: ANN202
+    from searchjob.ai.models import ProviderConnection
+
+    conn = ProviderConnection(kind="api", provider="anthropic", label=label, **kw)  # type: ignore[arg-type]
+    db.add(conn)
+    db.commit()
+    db.refresh(conn)
+    return conn
+
+
+def test_keys_panel_balance_and_month_tokens(db: Session, profile: Profile, no_keys: None) -> None:
+    loaded = NOW - timedelta(days=3)
+    conn = _key(db, "Personale", credit_loaded_eur=10.0, credit_loaded_at=loaded)
+    _key(db, "Senza saldo")
+    db.add(AiCall(role="r", model="m", connection_id=conn.id, input_tokens=1200, output_tokens=300,
+                  cost_eur=2.0, created_at=NOW - timedelta(days=1)))
+    db.add(AiCall(role="r", model="m", connection_id=conn.id, input_tokens=999, output_tokens=999,
+                  created_at=NOW - timedelta(days=40)))  # mese scorso: non conta nei token del mese
+    db.commit()
+    out = dashboard(db, profile, days=30, pertinent_only=False, now=NOW, admin=True).keys
+    assert out is not None and [k.label for k in out] == ["Personale", "Senza saldo"]
+    first, second = out
+    assert (first.balance.source, first.balance.value) == ("stima", 8.0)
+    assert (first.input_tokens, first.output_tokens) == (1200, 300)
+    assert first.service_name.startswith("Anthropic")
+    assert second.balance.value is None and (second.input_tokens, second.output_tokens) == (0, 0)
+
+
+def test_keys_panel_empty_and_only_for_admin(db: Session, profile: Profile, no_keys: None) -> None:
+    assert dashboard(db, profile, days=30, pertinent_only=False, now=NOW, admin=True).keys == []
+    _key(db, "Personale")
+    assert dashboard(db, profile, days=30, pertinent_only=False, now=NOW).keys is None  # chiavi dell'amministratore
+
+
+def test_keys_panel_query_count_does_not_grow_with_keys(db: Session, profile: Profile, no_keys: None) -> None:
+    from sqlalchemy import event
+
+    from searchjob.core.db import engine
+
+    def run() -> int:
+        queries: list[str] = []
+
+        def count(*args) -> None:  # noqa: ANN002
+            queries.append(args[2])
+
+        event.listen(engine, "before_cursor_execute", count)
+        try:
+            dashboard(db, profile, days=30, pertinent_only=False, now=NOW, admin=True)
+        finally:
+            event.remove(engine, "before_cursor_execute", count)
+        return len(queries)
+
+    _key(db, "Una")
+    run()  # la prima chiamata crea le impostazioni predefinite: non conta
+    _key(db, "Due")
+    one = run()
+    for i in range(8):
+        _key(db, f"Altra {i}")
+    assert run() == one

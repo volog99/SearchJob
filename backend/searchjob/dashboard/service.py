@@ -14,6 +14,7 @@ from searchjob.ai import reserve
 from searchjob.ai.models import AiCall
 from searchjob.applications.models import Application
 from searchjob.core import keys
+from searchjob.dashboard.keys import DashboardKeySummary, key_summaries
 from searchjob.insights.metrics import outcome
 from searchjob.jobs.models import Job, JobMatch, SearchRun, Source
 from searchjob.jobs.occupation import normalize_title
@@ -112,6 +113,7 @@ class DashboardOut(BaseModel):
     occupations: Occupations
     system: SystemStatus
     errors: list[DashboardErrorSummary] = []
+    keys: list[DashboardKeySummary] | None = None  # None = utente non amministratore (le chiavi sono sue)
 
 
 def _aware(value: datetime) -> datetime:
@@ -269,4 +271,5 @@ def dashboard(session: Session, profile: Any, *, days: int | None, pertinent_onl
         top_jobs=[TopJob(job_id=j.id, title=(j.data or {}).get("title"), company=(j.data or {}).get("company"),
                          score=m.score) for j, m in top],  # type: ignore[union-attr]
         occupations=_occupations(period_jobs, Sheet.model_validate(profile.sheet or {})),
-        system=_system(session, profile, now), errors=_errors(session))
+        system=_system(session, profile, now), errors=_errors(session),
+        keys=key_summaries(session, now) if admin else None)

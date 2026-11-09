@@ -2033,6 +2033,33 @@ export type DashboardErrorSummary = {
 };
 
 /**
+ * DashboardKeySummary
+ */
+export type DashboardKeySummary = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Label
+     */
+    label: string;
+    /**
+     * Service Name
+     */
+    service_name: string;
+    balance: KeyBalance;
+    /**
+     * Input Tokens
+     */
+    input_tokens?: number;
+    /**
+     * Output Tokens
+     */
+    output_tokens?: number;
+};
+
+/**
  * DashboardOut
  */
 export type DashboardOut = {
@@ -2060,6 +2087,10 @@ export type DashboardOut = {
      * Errors
      */
     errors?: Array<DashboardErrorSummary>;
+    /**
+     * Keys
+     */
+    keys?: Array<DashboardKeySummary> | null;
 };
 
 /**
