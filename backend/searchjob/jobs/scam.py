@@ -72,7 +72,7 @@ def scam_signals(posting: JobPosting, text: str) -> list[str]:
     folded = _fold(text)
     rules = scam_rules()
     flags += [r["label"] for r in rules.get("patterns", []) if re.search(r["pattern"], folded, re.I)]
-    flags += [f for f in (_salary_flag(posting), _email_flag(posting), _brand_flag(posting, folded)) if f]
+    flags += [f for f in (_salary_flag(posting), _email_flag(posting), _brand_flag(posting)) if f]
     domain = _posting_domain(posting)
     # si giudica chi pubblica (azienda), non il testo: un CAF che cita l'INPS non si spaccia per l'INPS
     if domain and (violation := official_domain_violation(domain, posting.company or "")):
@@ -91,7 +91,7 @@ def _posting_domain(posting: JobPosting) -> str:
     return (urlsplit(posting.apply_url or "").hostname or "").lower().removeprefix("www.")
 
 
-def _brand_flag(posting: JobPosting, folded: str) -> str | None:
+def _brand_flag(posting: JobPosting) -> str | None:
     """Marchi noti usati con un'email o un sito che non sono i loro (falsi recruiter)."""
     domain = _posting_domain(posting)
     if not domain:

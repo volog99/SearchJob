@@ -40,7 +40,7 @@ def parse_salary_it(text: str | None) -> tuple[float | None, float | None, str |
 # Ispirato a ai-job-search/tools/robots_check.py e fetch_page.py
 def fetch_response(url: str, client: httpx.Client | None = None,
                    robots_cache: dict[str, urllib.robotparser.RobotFileParser] | None = None, *,
-                   respect_robots: bool = True, lim: "Limits | None" = None,
+                   respect_robots: bool = True, lim: Limits | None = None,
                    headers: dict[str, str] | None = None) -> httpx.Response:
     """GET di una pagina pubblica se robots.txt lo consente, con il ritmo per dominio (anche file binari).
     robots.txt che risponde 401/403 vale come divieto. `robots_cache` evita di rileggerlo.
@@ -86,7 +86,7 @@ def fetch_response(url: str, client: httpx.Client | None = None,
 
 def fetch_page(url: str, client: httpx.Client | None = None,
                robots_cache: dict[str, urllib.robotparser.RobotFileParser] | None = None, *,
-               respect_robots: bool = True, lim: "Limits | None" = None) -> str:
+               respect_robots: bool = True, lim: Limits | None = None) -> str:
     """Testo di una pagina pubblica (vedi `fetch_response`)."""
     return fetch_response(url, client, robots_cache, respect_robots=respect_robots, lim=lim).text[:500_000]
 
@@ -94,7 +94,9 @@ def fetch_page(url: str, client: httpx.Client | None = None,
 def import_manual(session: Session, profile: Any, url: str | None, text: str | None) -> tuple[Job, JobMatch]:
     raw = text or fetch_page(url or "")
     clean, flags = sanitize_external(raw)
-    from searchjob.jobs.contacts import strip_people  # import ritardato: contacts importa questo modulo
+    from searchjob.jobs.contacts import (
+        strip_people,  # import ritardato: contacts importa questo modulo
+    )
 
     sheet = Sheet.model_validate(profile.sheet or {})
     prefs = Preferences.model_validate(profile.preferences or {})
