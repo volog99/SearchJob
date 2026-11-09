@@ -4,6 +4,7 @@ import json
 import uuid
 from collections.abc import Callable
 from datetime import UTC, datetime
+from pathlib import Path
 from typing import Any
 from urllib.parse import urlsplit
 
@@ -147,8 +148,8 @@ def _unmask(value: Any, pii: PiiMap) -> Any:
 
 
 def run_role(role: str, payload: dict, *, profile_id: uuid.UUID, session: Session,
-             skills: list[str] | None = None) -> dict:
-    spec = roles_mod.load_role(role, ROLES_DIR)
+             skills: list[str] | None = None, roles_dir: Path | None = None) -> dict:
+    spec = roles_mod.load_role(role, roles_dir or ROLES_DIR)
     chain = model_chain(session, spec)
     if not chain:
         raise AllModelsFailed(["Nessun provider AI collegato: aggiungine uno in Impostazioni"])

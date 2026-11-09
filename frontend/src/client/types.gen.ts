@@ -313,6 +313,16 @@ export type Body_login_login_access_token = {
 };
 
 /**
+ * Body_plugins-install_plugin
+ */
+export type Body_plugins_install_plugin = {
+    /**
+     * File
+     */
+    file: Blob | File;
+};
+
+/**
  * CallIn
  */
 export type CallIn = {
@@ -360,6 +370,18 @@ export type ChatMessageOut = {
      * Created At
      */
     created_at: string;
+};
+
+/**
+ * CommandIn
+ */
+export type CommandIn = {
+    /**
+     * Inputs
+     */
+    inputs?: {
+        [key: string]: unknown;
+    };
 };
 
 /**
@@ -1240,6 +1262,52 @@ export type PasswordIn = {
      * Password
      */
     password: string;
+};
+
+/**
+ * PluginOut
+ */
+export type PluginOut = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Version
+     */
+    version: string;
+    /**
+     * Description
+     */
+    description: string;
+    /**
+     * Author
+     */
+    author: string | null;
+    /**
+     * Enabled
+     */
+    enabled: boolean;
+    /**
+     * Commands
+     */
+    commands: Array<{
+        [key: string]: unknown;
+    }>;
+    /**
+     * Connectors
+     */
+    connectors: Array<{
+        [key: string]: unknown;
+    }>;
+    /**
+     * Installed At
+     */
+    installed_at: string;
 };
 
 /**
@@ -5050,6 +5118,156 @@ export type connectorsCallToolResponses = {
 };
 
 export type connectorsCallToolResponse = connectorsCallToolResponses[keyof connectorsCallToolResponses];
+
+export type pluginsListPluginsData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/plugins';
+};
+
+export type pluginsListPluginsResponses = {
+    /**
+     * Response Plugins-List Plugins
+     *
+     * Successful Response
+     */
+    200: Array<PluginOut>;
+};
+
+export type pluginsListPluginsResponse = pluginsListPluginsResponses[keyof pluginsListPluginsResponses];
+
+export type pluginsInstallPluginData = {
+    body: Body_plugins_install_plugin;
+    path?: never;
+    query?: {
+        /**
+         * Replace
+         */
+        replace?: boolean;
+    };
+    url: '/api/v1/plugins';
+};
+
+export type pluginsInstallPluginErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type pluginsInstallPluginError = pluginsInstallPluginErrors[keyof pluginsInstallPluginErrors];
+
+export type pluginsInstallPluginResponses = {
+    /**
+     * Successful Response
+     */
+    200: PluginOut;
+};
+
+export type pluginsInstallPluginResponse = pluginsInstallPluginResponses[keyof pluginsInstallPluginResponses];
+
+export type pluginsDeletePluginData = {
+    body?: never;
+    path: {
+        /**
+         * Plugin Id
+         */
+        plugin_id: string;
+    };
+    query?: never;
+    url: '/api/v1/plugins/{plugin_id}';
+};
+
+export type pluginsDeletePluginErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type pluginsDeletePluginError = pluginsDeletePluginErrors[keyof pluginsDeletePluginErrors];
+
+export type pluginsDeletePluginResponses = {
+    /**
+     * Successful Response
+     */
+    204: void;
+};
+
+export type pluginsDeletePluginResponse = pluginsDeletePluginResponses[keyof pluginsDeletePluginResponses];
+
+export type pluginsSetEnabledData = {
+    body: EnabledIn;
+    path: {
+        /**
+         * Plugin Id
+         */
+        plugin_id: string;
+    };
+    query?: never;
+    url: '/api/v1/plugins/{plugin_id}';
+};
+
+export type pluginsSetEnabledErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type pluginsSetEnabledError = pluginsSetEnabledErrors[keyof pluginsSetEnabledErrors];
+
+export type pluginsSetEnabledResponses = {
+    /**
+     * Successful Response
+     */
+    200: PluginOut;
+};
+
+export type pluginsSetEnabledResponse = pluginsSetEnabledResponses[keyof pluginsSetEnabledResponses];
+
+export type pluginsRunPluginCommandData = {
+    body: CommandIn;
+    path: {
+        /**
+         * Profile Id
+         */
+        profile_id: string;
+        /**
+         * Plugin Id
+         */
+        plugin_id: string;
+        /**
+         * Command Id
+         */
+        command_id: string;
+    };
+    query?: never;
+    url: '/api/v1/profiles/{profile_id}/plugins/{plugin_id}/commands/{command_id}';
+};
+
+export type pluginsRunPluginCommandErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type pluginsRunPluginCommandError = pluginsRunPluginCommandErrors[keyof pluginsRunPluginCommandErrors];
+
+export type pluginsRunPluginCommandResponses = {
+    /**
+     * Response Plugins-Run Plugin Command
+     *
+     * Successful Response
+     */
+    200: {
+        [key: string]: unknown;
+    };
+};
+
+export type pluginsRunPluginCommandResponse = pluginsRunPluginCommandResponses[keyof pluginsRunPluginCommandResponses];
 
 export type privateCreateUserData = {
     body: PrivateUserCreate;
