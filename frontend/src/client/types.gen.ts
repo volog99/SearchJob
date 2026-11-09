@@ -1010,6 +1010,339 @@ export type ConnectorOut = {
 };
 
 /**
+ * Contact
+ *
+ * Almeno uno tra email e telefono; tutto il resto è facoltativo. `expires_at` None = permanente.
+ */
+export type Contact = {
+    /**
+     * Id
+     */
+    id?: string;
+    /**
+     * Profile Id
+     */
+    profile_id: string;
+    /**
+     * Name
+     */
+    name?: string | null;
+    /**
+     * Role
+     */
+    role?: string | null;
+    /**
+     * Company Name
+     */
+    company_name?: string | null;
+    /**
+     * Company Id
+     */
+    company_id?: string | null;
+    /**
+     * Email
+     */
+    email?: string | null;
+    /**
+     * Phone
+     */
+    phone?: string | null;
+    /**
+     * Linkedin Url
+     */
+    linkedin_url?: string | null;
+    /**
+     * Notes
+     */
+    notes?: string | null;
+    /**
+     * Status
+     */
+    status?: string;
+    /**
+     * Email Bounced
+     */
+    email_bounced?: boolean;
+    /**
+     * Expires At
+     */
+    expires_at?: string | null;
+    /**
+     * Created At
+     */
+    created_at?: string;
+    /**
+     * Updated At
+     */
+    updated_at?: string;
+};
+
+/**
+ * ContactDetail
+ */
+export type ContactDetail = {
+    contact: Contact;
+    /**
+     * Title
+     */
+    title: string;
+    /**
+     * Links
+     */
+    links: Array<ContactLinkOut>;
+    /**
+     * Events
+     */
+    events: Array<ContactEvent>;
+    /**
+     * Reminders
+     */
+    reminders: Array<ContactReminder>;
+    /**
+     * Blocked Reason
+     */
+    blocked_reason: string | null;
+};
+
+/**
+ * ContactEvent
+ */
+export type ContactEvent = {
+    /**
+     * Id
+     */
+    id?: string;
+    /**
+     * Contact Id
+     */
+    contact_id: string;
+    /**
+     * Kind
+     */
+    kind: string;
+    /**
+     * At
+     */
+    at?: string;
+    /**
+     * Summary
+     */
+    summary?: string | null;
+    /**
+     * Application Id
+     */
+    application_id?: string | null;
+    /**
+     * Message Ref
+     */
+    message_ref?: string | null;
+};
+
+/**
+ * ContactIn
+ */
+export type ContactIn = {
+    /**
+     * Name
+     */
+    name?: string | null;
+    /**
+     * Role
+     */
+    role?: string | null;
+    /**
+     * Company Name
+     */
+    company_name?: string | null;
+    /**
+     * Company Id
+     */
+    company_id?: string | null;
+    /**
+     * Email
+     */
+    email?: string | null;
+    /**
+     * Phone
+     */
+    phone?: string | null;
+    /**
+     * Linkedin Url
+     */
+    linkedin_url?: string | null;
+    /**
+     * Notes
+     */
+    notes?: string | null;
+};
+
+/**
+ * ContactLinkOut
+ */
+export type ContactLinkOut = {
+    /**
+     * Origin
+     */
+    origin: string;
+    /**
+     * Source Url
+     */
+    source_url: string | null;
+    /**
+     * Found At
+     */
+    found_at: string;
+    /**
+     * Job Id
+     */
+    job_id: string | null;
+    /**
+     * Job Title
+     */
+    job_title: string | null;
+    /**
+     * Application Id
+     */
+    application_id: string | null;
+    /**
+     * Application Status
+     */
+    application_status: string | null;
+    /**
+     * Company Id
+     */
+    company_id: string | null;
+};
+
+/**
+ * ContactMergeIn
+ */
+export type ContactMergeIn = {
+    /**
+     * Keep Id
+     */
+    keep_id: string;
+    /**
+     * Drop Id
+     */
+    drop_id: string;
+};
+
+/**
+ * ContactPatch
+ */
+export type ContactPatch = {
+    /**
+     * Name
+     */
+    name?: string | null;
+    /**
+     * Role
+     */
+    role?: string | null;
+    /**
+     * Company Name
+     */
+    company_name?: string | null;
+    /**
+     * Email
+     */
+    email?: string | null;
+    /**
+     * Phone
+     */
+    phone?: string | null;
+    /**
+     * Linkedin Url
+     */
+    linkedin_url?: string | null;
+    /**
+     * Notes
+     */
+    notes?: string | null;
+    /**
+     * Status
+     */
+    status?: 'normal' | 'do_not_contact' | null;
+};
+
+/**
+ * ContactReminder
+ */
+export type ContactReminder = {
+    /**
+     * Id
+     */
+    id?: string;
+    /**
+     * Contact Id
+     */
+    contact_id: string;
+    /**
+     * Due At
+     */
+    due_at: string;
+    /**
+     * Text
+     */
+    text?: string;
+    /**
+     * Done
+     */
+    done?: boolean;
+};
+
+/**
+ * ContactRow
+ */
+export type ContactRow = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Title
+     */
+    title: string;
+    /**
+     * Name
+     */
+    name: string | null;
+    /**
+     * Role
+     */
+    role: string | null;
+    /**
+     * Company Name
+     */
+    company_name: string | null;
+    /**
+     * Email
+     */
+    email: string | null;
+    /**
+     * Phone
+     */
+    phone: string | null;
+    /**
+     * Status
+     */
+    status: string;
+    /**
+     * Email Bounced
+     */
+    email_bounced: boolean;
+    /**
+     * Last Contact
+     */
+    last_contact: string | null;
+    /**
+     * Expires At
+     */
+    expires_at: string | null;
+};
+
+/**
  * Contacts
  */
 export type Contacts = {
@@ -7814,6 +8147,224 @@ export type companiesBlockCompanyResponses = {
 };
 
 export type companiesBlockCompanyResponse = companiesBlockCompanyResponses[keyof companiesBlockCompanyResponses];
+
+export type contactsListContactsData = {
+    body?: never;
+    path: {
+        /**
+         * Profile Id
+         */
+        profile_id: string;
+    };
+    query?: {
+        /**
+         * Q
+         */
+        q?: string | null;
+        /**
+         * Filter
+         */
+        filter?: 'candidato' | 'risposta' | 'solo_annuncio' | 'non_contattare' | 'promemoria' | null;
+    };
+    url: '/api/v1/profiles/{profile_id}/address-book';
+};
+
+export type contactsListContactsErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type contactsListContactsError = contactsListContactsErrors[keyof contactsListContactsErrors];
+
+export type contactsListContactsResponses = {
+    /**
+     * Response Contacts-List Contacts
+     *
+     * Successful Response
+     */
+    200: Array<ContactRow>;
+};
+
+export type contactsListContactsResponse = contactsListContactsResponses[keyof contactsListContactsResponses];
+
+export type contactsCreateContactData = {
+    body: ContactIn;
+    path: {
+        /**
+         * Profile Id
+         */
+        profile_id: string;
+    };
+    query?: never;
+    url: '/api/v1/profiles/{profile_id}/address-book';
+};
+
+export type contactsCreateContactErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type contactsCreateContactError = contactsCreateContactErrors[keyof contactsCreateContactErrors];
+
+export type contactsCreateContactResponses = {
+    /**
+     * Successful Response
+     */
+    200: Contact;
+};
+
+export type contactsCreateContactResponse = contactsCreateContactResponses[keyof contactsCreateContactResponses];
+
+export type contactsDeleteContactData = {
+    body?: never;
+    path: {
+        /**
+         * Contact Id
+         */
+        contact_id: string;
+    };
+    query?: never;
+    url: '/api/v1/contacts/{contact_id}';
+};
+
+export type contactsDeleteContactErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type contactsDeleteContactError = contactsDeleteContactErrors[keyof contactsDeleteContactErrors];
+
+export type contactsDeleteContactResponses = {
+    /**
+     * Successful Response
+     */
+    200: Message;
+};
+
+export type contactsDeleteContactResponse = contactsDeleteContactResponses[keyof contactsDeleteContactResponses];
+
+export type contactsReadContactData = {
+    body?: never;
+    path: {
+        /**
+         * Contact Id
+         */
+        contact_id: string;
+    };
+    query?: never;
+    url: '/api/v1/contacts/{contact_id}';
+};
+
+export type contactsReadContactErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type contactsReadContactError = contactsReadContactErrors[keyof contactsReadContactErrors];
+
+export type contactsReadContactResponses = {
+    /**
+     * Successful Response
+     */
+    200: ContactDetail;
+};
+
+export type contactsReadContactResponse = contactsReadContactResponses[keyof contactsReadContactResponses];
+
+export type contactsUpdateContactData = {
+    body: ContactPatch;
+    path: {
+        /**
+         * Contact Id
+         */
+        contact_id: string;
+    };
+    query?: never;
+    url: '/api/v1/contacts/{contact_id}';
+};
+
+export type contactsUpdateContactErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type contactsUpdateContactError = contactsUpdateContactErrors[keyof contactsUpdateContactErrors];
+
+export type contactsUpdateContactResponses = {
+    /**
+     * Successful Response
+     */
+    200: Contact;
+};
+
+export type contactsUpdateContactResponse = contactsUpdateContactResponses[keyof contactsUpdateContactResponses];
+
+export type contactsListMergeProposalsData = {
+    body?: never;
+    path: {
+        /**
+         * Profile Id
+         */
+        profile_id: string;
+    };
+    query?: never;
+    url: '/api/v1/profiles/{profile_id}/address-book/merge-proposals';
+};
+
+export type contactsListMergeProposalsErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type contactsListMergeProposalsError = contactsListMergeProposalsErrors[keyof contactsListMergeProposalsErrors];
+
+export type contactsListMergeProposalsResponses = {
+    /**
+     * Response Contacts-List Merge Proposals
+     *
+     * Successful Response
+     */
+    200: Array<Array<ContactRow>>;
+};
+
+export type contactsListMergeProposalsResponse = contactsListMergeProposalsResponses[keyof contactsListMergeProposalsResponses];
+
+export type contactsMergeContactsData = {
+    body: ContactMergeIn;
+    path?: never;
+    query?: never;
+    url: '/api/v1/contacts/merge';
+};
+
+export type contactsMergeContactsErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type contactsMergeContactsError = contactsMergeContactsErrors[keyof contactsMergeContactsErrors];
+
+export type contactsMergeContactsResponses = {
+    /**
+     * Successful Response
+     */
+    200: Contact;
+};
+
+export type contactsMergeContactsResponse = contactsMergeContactsResponses[keyof contactsMergeContactsResponses];
 
 export type insightsInsightsData = {
     body?: never;
