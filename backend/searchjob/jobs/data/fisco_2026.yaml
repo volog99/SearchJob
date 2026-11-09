@@ -1,0 +1,62 @@
+# Tabelle fiscali 2026 per la stima del netto (spec Annunci affidabili §6.1). Verificate il 2026-11-09.
+# Fonti: L. 199/2025 art. 1 c. 3 (IRPEF); art. 13 TUIR (detrazioni); L. 207/2024 e AdE circ. 4/E del
+# 16/05/2025 (cuneo); INPS circ. 6, 8 e 14 del 2026 (contributi); MEF addregirpef (addizionali regionali 2026).
+# Da riconfermare: secondo scaglione IRPEF (33%) sul testo della L. 199/2025; 9,19% e 5,84% su tabella INPS.
+anno: 2026
+irpef_scaglioni: [[28000, 0.23], [50000, 0.33], [null, 0.43]]
+contributi_dipendente: {ordinario: 0.0919, apprendista: 0.0584, aggiuntiva: 0.01, aggiuntiva_oltre: 56224, massimale: 122295}
+detrazione_lavoro: {base_15k: 1955, base_28k: 1910, delta_28k: 1190, maggiorazione_25_35k: 65}
+trattamento_integrativo: 1200
+cuneo_esente: [[8500, 0.071], [15000, 0.053], [20000, 0.048]]   # quota esentasse se reddito <= 20.000
+cuneo_detrazione: {piena_fino: 32000, importo: 1000, azzerata_a: 40000, da: 20000}
+addizionale_regionale:
+  abruzzo: {scaglioni: [[28000, 1.67], [50000, 2.87], [null, 3.33]]}
+  basilicata: {unica: 1.23}
+  bolzano: {scaglioni: [[50000, 1.23], [null, 1.73]], nota: "detrazione provinciale di 430,50 € non applicata"}
+  calabria: {unica: 1.73}
+  campania: {scaglioni: [[15000, 1.73], [28000, 2.96], [50000, 3.20], [null, 3.33]]}
+  emilia_romagna: {scaglioni: [[15000, 1.33], [28000, 1.93], [50000, 2.78], [null, 3.33]]}
+  friuli_vg: {scaglioni: [[null, 1.23]], unica_se_fino_a: [15000, 0.70]}
+  lazio: {scaglioni: [[15000, 1.73], [null, 3.33]], unica_se_fino_a: [28000, 1.73]}
+  liguria: {scaglioni: [[28000, 1.23], [50000, 3.18], [null, 3.23]]}
+  lombardia: {scaglioni: [[15000, 1.23], [28000, 1.58], [50000, 1.72], [null, 1.73]]}
+  marche: {scaglioni: [[15000, 1.23], [28000, 1.53], [50000, 1.70], [null, 1.73]]}
+  molise: {scaglioni: [[15000, 2.03], [28000, 2.23], [null, 3.63]]}
+  piemonte: {scaglioni: [[15000, 1.62], [28000, 2.68], [50000, 3.31], [null, 3.33]]}
+  puglia: {scaglioni: [[15000, 1.33], [28000, 2.13], [50000, 3.23], [null, 3.33]]}
+  sardegna: {unica: 1.23}
+  sicilia: {unica: 1.23}
+  toscana: {scaglioni: [[15000, 1.42], [28000, 1.43], [50000, 3.32], [null, 3.33]]}
+  trento: {scaglioni: [[50000, 1.23], [null, 1.73]], esente_fino_a: 30000}
+  umbria: {scaglioni: [[15000, 1.73], [28000, 3.02], [50000, 3.12], [null, 3.33]]}
+  valle_aosta: {unica: 1.23, esente_fino_a: 15000}
+  veneto: {unica: 1.23}
+regione_provincia:
+  abruzzo: [AQ, CH, PE, TE]
+  basilicata: [MT, PZ]
+  bolzano: [BZ]
+  calabria: [CS, CZ, KR, RC, VV]
+  campania: [AV, BN, CE, NA, SA]
+  emilia_romagna: [BO, FC, FE, MO, PC, PR, RA, RE, RN]
+  friuli_vg: [GO, PN, TS, UD]
+  lazio: [FR, LT, RI, RM, VT]
+  liguria: [GE, IM, SP, SV]
+  lombardia: [BG, BS, CO, CR, LC, LO, MB, MI, MN, PV, SO, VA]
+  marche: [AN, AP, FM, MC, PU]
+  molise: [CB, IS]
+  piemonte: [AL, AT, BI, CN, NO, TO, VB, VC]
+  puglia: [BA, BR, BT, FG, LE, TA]
+  sardegna: [CA, NU, OR, SS, SU, CI, VS, OG, OT]
+  sicilia: [AG, CL, CT, EN, ME, PA, RG, SR, TP]
+  toscana: [AR, FI, GR, LI, LU, MS, PI, PO, PT, SI]
+  trento: [TN]
+  umbria: [PG, TR]
+  valle_aosta: [AO]
+  veneto: [BL, PD, RO, TV, VE, VI, VR]
+forfettario:   # Allegato 4 L. 190/2014 (coefficienti), INPS circ. 8 e 14 del 2026
+  aliquota: 0.15
+  aliquota_startup: 0.05
+  coefficienti: {alimentari_bevande: 0.40, commercio: 0.40, ambulante_alimentari: 0.40, ambulante_altro: 0.54,
+                 costruzioni_immobiliari: 0.86, intermediari_commercio: 0.62, alloggio_ristorazione: 0.40,
+                 professionisti: 0.78, altre_attivita: 0.67}
+  inps: {gestione_separata: 0.2607, artigiani: 0.24, commercianti: 0.2448}

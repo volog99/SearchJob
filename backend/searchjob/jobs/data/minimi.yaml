@@ -1,0 +1,47 @@
+# Minimi tabellari mensili lordi (paga base + contingenza o conglobato) per livello, 2026.
+# Esclusi scatti, EDR, EPA, ERS/EGR, indennità di funzione e altri elementi. Fonti: decreti del Ministero del
+# Lavoro sul costo del lavoro (importi annui / 12, esatti al centesimo) e testi di accordo firmati.
+# Consultate il 2026-11-09. Da aggiornare a ogni rinnovo (vedi «decorrenza»).
+contratti:
+  C011:
+    nome: "Metalmeccanica industria e installazione impianti (Federmeccanica-Assistal)"
+    mensilita: 13
+    decorrenza: "2026-06-01"
+    fonte: "https://www.lavoro.gov.it/sites/default/files/documenti-pubblicita-legale/Decreto%20del%20Ministero%20del%20lavoro%20e%20delle%20politiche%20sociali%20n.%2094%20del%2026%20ottobre%202026%20-%20tabelle.pdf"
+    livelli: {"D1": 1784.94, "D2": 1979.37, "C1": 2022.12, "C2": 2064.88, "C3": 2211.43, "B1": 2370.33, "B2": 2542.98, "B3": 2838.99, "A1": 2907.01}
+  H011:
+    nome: "Terziario, distribuzione e servizi (Confcommercio)"
+    mensilita: 14
+    decorrenza: "2026-11-01"
+    fonte: "Accordo integrativo CCNL TDS Confcommercio 22/03/2024 (copia UILTuCS Emilia-Romagna); livello 1 ricostruito dal totale stampato"
+    livelli: {"Q": 2784.22, "1": 2558.80, "2": 2280.93, "3": 2022.31, "4": 1816.68, "5": 1689.63, "6": 1568.09, "7": 1415.04}
+  H052:
+    nome: "Turismo, aziende alberghiere maggiori (Federalberghi-Faita)"
+    mensilita: 14   # da verificare sul testo del CCNL
+    decorrenza: "2026-05-01"
+    fonte: "Ipotesi di accordo CCNL Turismo 05/07/2024, art. 152 (p. 42); alberghi 1-2 stelle e campeggi minori hanno tabelle diverse, non incluse"
+    livelli: {"QA": 2416.82, "QB": 2237.53, "1": 2084.71, "2": 1905.40, "3": 1797.04, "4": 1695.69, "5": 1590.27, "6S": 1529.13, "6": 1507.45, "7": 1412.60}
+  H05Y:
+    nome: "Pubblici esercizi, ristorazione collettiva e commerciale e turismo (FIPE)"
+    mensilita: 14
+    decorrenza: "2026-09-01"
+    fonte: "https://www.lavoro.gov.it/temi-e-priorita-rapporti-di-lavoro-e-relazioni-industriali/focus/decreto-direttoriale-63-del-10072025"
+    livelli: {"QA": 2462.96, "QB": 2271.61, "1": 2107.68, "2": 1916.35, "3": 1800.73, "4": 1692.69, "5": 1580.09, "6S": 1514.83, "6": 1491.57, "7": 1390.20}
+  I100:
+    nome: "Logistica, trasporto merci e spedizione (personale non viaggiante)"
+    mensilita: 14
+    decorrenza: "2026-01-01"
+    fonte: "https://www.lavoro.gov.it/temi-e-priorita-rapporti-di-lavoro-e-relazioni-industriali/focus/decreto-direttoriale-135-del-19"
+    livelli: {"Q": 2528.31, "1": 2374.79, "2": 2181.55, "3S": 1970.37, "3": 1916.84, "4": 1823.56, "4J": 1776.25, "5": 1738.31, "6": 1625.41}
+  K511:
+    nome: "Pulizia, servizi integrati e multiservizi"
+    mensilita: 14
+    decorrenza: "2026-10-01"
+    fonte: "https://www.lavoro.gov.it/temi-e-priorita-rapporti-di-lavoro-e-relazioni-industriali/focus/tabelle-operai-2025-2029-imprese-esercenti-servizi-pulizia"
+    livelli: {"1": 1328.50, "2": 1403.17, "3": 1478.05, "4": 1561.70, "5": 1660.61, "6": 1944.23, "7": 2171.78, "Q": 2326.78}
+  K411:
+    nome: "Telecomunicazioni (Asstel)"
+    mensilita: 13
+    decorrenza: "2026-04-01"
+    fonte: "https://www.lavoro.gov.it/temi-e-priorita-rapporti-di-lavoro-e-relazioni-industriali/focus/dd-16-del-25032026"
+    livelli: {"1": 1334.95, "2": 1485.98, "3": 1619.81, "4": 1750.49, "5": 1888.40, "5S": 1952.08, "6": 2197.10, "7": 2408.92, "Q": 2408.92}

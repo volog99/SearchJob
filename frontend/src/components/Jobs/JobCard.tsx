@@ -81,6 +81,16 @@ export default function JobCard({
                 ⚠ {f}
               </Badge>
             ))}
+            {scam && (
+              <a
+                href="https://www.commissariatodips.it"
+                target="_blank"
+                rel="noreferrer"
+                className="text-xs text-destructive underline"
+              >
+                Segnala alla Polizia Postale
+              </a>
+            )}
             {(m?.excluded_reasons ?? []).map((f) => (
               <Badge key={f} variant="outline">
                 {f}
@@ -92,14 +102,39 @@ export default function JobCard({
               .filter(Boolean)
               .join(" · ")}
           </div>
-          {(m?.pros ?? []).slice(0, 3).map((p) => (
+          {(m?.labels ?? []).length > 0 && (
+            <div
+              className="flex flex-wrap gap-1"
+              data-testid="etichette-annuncio"
+            >
+              {(m?.labels ?? []).map((l) => (
+                <Badge
+                  key={`${l.kind}-${l.text}`}
+                  variant={
+                    l.kind === "sotto_minimi" || l.kind === "requisito_mancante"
+                      ? "destructive"
+                      : "outline"
+                  }
+                >
+                  {String(l.text)}
+                </Badge>
+              ))}
+            </div>
+          )}
+          {(m?.pros ?? []).slice(0, 3).map((p, i) => (
             <div key={p} className="text-sm text-emerald-700">
               ✓ {p}
+              {m?.origins?.pros?.[i] === "stima" && (
+                <span className="text-xs text-muted-foreground"> (stima)</span>
+              )}
             </div>
           ))}
-          {(m?.gaps ?? []).slice(0, 3).map((g) => (
+          {(m?.gaps ?? []).slice(0, 3).map((g, i) => (
             <div key={g} className="text-sm text-amber-700">
               △ {g}
+              {m?.origins?.gaps?.[i] === "stima" && (
+                <span className="text-xs text-muted-foreground"> (stima)</span>
+              )}
             </div>
           ))}
         </div>

@@ -33,6 +33,9 @@ _PATTERNS: list[tuple[str, re.Pattern[str]]] = [(kind, re.compile(rx, re.I)) for
     ("nome", r"^\s*(il tuo )?nome\b(?!.*(azienda|societ|referente))|first.?name|given.?name"),
     ("citta", r"citt|comune|city|location|residen"),
     ("disponibilita", r"disponibilit|data di inizio|start date|preavviso|notice|quando puoi iniziare"),
+    ("ral_attuale", r"(\bral\b|retribuzion|stipendi|salar|salary|compensation)[^?]{0,25}(attual|corrent|precedent|"
+                    r"ultim|current)|(attual|corrent|precedent|ultim|current)\w*[^?]{0,25}(\bral\b|retribuzion|"
+                    r"stipendi|salary)"),
     ("ral", r"\bral\b|retribuzion|stipendi|salary|compensation"),
     ("patente", r"patente|driving licen|driver.s licen"),
 ]]
@@ -124,6 +127,9 @@ def plan_fill(session: Session, profile: Any, fields: list[FormField]) -> FillPl
                     plan.human.append(f.label)
             elif f.required:
                 plan.values[f.ref] = "true"
+            continue
+        if kind == "ral_attuale":  # D.Lgs. 96/2026: non si chiede e non si compila mai
+            plan.human.append(f"{f.label} (richiesta non consentita dal D.Lgs. 96/2026: indica la RAL desiderata)")
             continue
         value: str | None = known.get(kind)
         if kind in _ANSWERED or (kind == "lettera" and f.kind != "file"):

@@ -21,6 +21,12 @@ class AppSettingsIn(BaseModel):
     portals: dict[str, bool] | None = None
     notify_above_threshold: bool | None = None
     weekly_summary_email: bool | None = None
+    stale_days: Positive | None = None  # annunci affidabili (spec AA §3–6)
+    stale_malus: Annotated[int, Field(ge=0, le=50)] | None = None
+    repost_count: Annotated[int, Field(ge=2, le=20)] | None = None
+    repost_malus: Annotated[int, Field(ge=0, le=50)] | None = None
+    requirement_cap: Annotated[int, Field(ge=0, le=100)] | None = None
+    minimi_malus: Annotated[int, Field(ge=0, le=50)] | None = None
 
     @field_validator("portals")
     @classmethod
