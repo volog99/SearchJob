@@ -79,6 +79,10 @@ def _apply_window(session: Session, items: list[Outreach]) -> None:
         return
     exp = active_experiment(session)
     if exp is None or exp.key != "fascia":
+        if window := get_settings(session).default_send_window:  # fascia vincente applicata da una proposta
+            start = min(i.scheduled_time for i in items if i.scheduled_time) or datetime.now(UTC)
+            for item in items:
+                item.scheduled_time = send_window(window, start) + ((item.scheduled_time or start) - start)
         return
     start = min(i.scheduled_time for i in items if i.scheduled_time) or datetime.now(UTC)
     for item in items:

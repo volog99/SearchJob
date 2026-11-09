@@ -148,3 +148,11 @@ def send_window(param: str, now: datetime) -> datetime:
         return now
     day = now if now.hour < start else now + timedelta(days=1)
     return day.replace(hour=start, minute=0, second=0, microsecond=0)
+
+
+def param_for(session: Session, variant: Variant | None, key: str) -> str | None:
+    """Parametro da usare per un elemento: quello dell'esperimento in corso, altrimenti la variante vincente
+    applicata da una proposta, altrimenti nessuno."""
+    if variant is not None and variant.experiment == key:
+        return variant.param
+    return (get_settings(session).default_variants or {}).get(key)

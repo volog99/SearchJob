@@ -1,0 +1,95 @@
+"""Risultati: misure per gruppo, esperimenti e proposte (spec Analisi dei risultati §5)."""
+
+import uuid
+from dataclasses import asdict
+from datetime import UTC, datetime, timedelta
+from typing import Any, Literal
+
+from fastapi import APIRouter, HTTPException
+from pydantic import BaseModel
+from sqlmodel import col, select
+
+from searchjob.api.deps import CurrentUser, SessionDep
+from searchjob.insights.experiments import active_experiment, catalog, counts
+from searchjob.insights.metrics import GROUPS, group_rates
+from searchjob.insights.models import Experiment, InsightProposal
+from searchjob.insights.proposals import apply, generate, ignore, revert
+from searchjob.insights.stats import decide
+from searchjob.profiles.models import get_owned_profile
+from searchjob.settings.service import get_settings
+
+router = APIRouter(tags=["insights"])
+
+
+class InsightGroupRate(BaseModel):
+    key: str
+    n: int
+    any_rate: float
+    positive_rate: float
+    interview_rate: float
+    avg_reply_days: float | None
+    sufficient: bool
+
+
+class InsightExperiment(BaseModel):
+    key: str
+    nome: str
+    status: str
+    result: str | None
+    a: dict[str, Any]
+    b: dict[str, Any]
+    verdict: str
+
+
+class InsightsOut(BaseModel):
+    groups: list[InsightGroupRate]
+    experiments: list[InsightExperiment]
+
+
+@router.get("/profiles/{profile_id}/insights", response_model=InsightsOut)
+def insights(profile_id: uuid.UUID, session: SessionDep, user: CurrentUser,
+             by: Literal[tuple(GROUPS)] = "fonte", days: int | None = None) -> InsightsOut:  # type: ignore[valid-type]
+    profile = get_owned_profile(session, user, profile_id)
+    since = datetime.now(UTC) - timedelta(days=days) if days else None
+    cfg = get_settings(session)
+    groups = [InsightGroupRate(**asdict(r), sufficient=r.n >= cfg.exp_min_n)
+              for r in group_rates(session, profile, by, since)]
+    active = active_experiment(session)
+    experiments = []
+    for exp in catalog():
+        row = session.get(Experiment, exp.key)
+        if row is None and (active is None or active.key != exp.key):
+            continue
+        c = counts(session, profile, exp.key, datetime.now(UTC))
+        experiments.append(InsightExperiment(
+            key=exp.key, nome=exp.nome, status=row.status if row else "active", result=row.result if row else None,
+            a={"label": exp.variants["A"].label, "positive": c["A"][0], "n": c["A"][1]},
+            b={"label": exp.variants["B"].label, "positive": c["B"][0], "n": c["B"][1]},
+            verdict=decide(c["A"], c["B"], cfg.exp_min_n, cfg.exp_threshold / 100, cfg.exp_cap)))
+    return InsightsOut(groups=groups, experiments=experiments)
+
+
+@router.get("/profiles/{profile_id}/insights/proposals", response_model=list[InsightProposal])
+def proposals(profile_id: uuid.UUID, session: SessionDep, user: CurrentUser) -> list[InsightProposal]:
+    profile = get_owned_profile(session, user, profile_id)
+    generate(session, profile)
+    return list(session.exec(select(InsightProposal).where(InsightProposal.profile_id == profile.id,
+                                                           col(InsightProposal.status).in_(("new", "applied")))
+                             .order_by(col(InsightProposal.created_at).desc())))
+
+
+@router.post("/insights/proposals/{proposal_id}/{action}", response_model=InsightProposal)
+def act(proposal_id: uuid.UUID, action: Literal["apply", "ignore", "revert"], session: SessionDep,
+        user: CurrentUser) -> InsightProposal:
+    proposal = session.get(InsightProposal, proposal_id)
+    if proposal is None:
+        raise HTTPException(404, "Proposta non trovata")
+    get_owned_profile(session, user, proposal.profile_id)
+    if action == "apply" and not apply(session, proposal):
+        raise HTTPException(409, "La proposta riguarda un elemento che non esiste più: scartata")
+    if action == "ignore":
+        ignore(session, proposal)
+    if action == "revert" and not revert(session, proposal):
+        raise HTTPException(409, "Si può annullare solo una proposta applicata")
+    session.refresh(proposal)
+    return proposal
