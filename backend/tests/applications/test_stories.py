@@ -7,7 +7,12 @@ from sqlmodel import Session, select
 from searchjob.ai import runner
 from searchjob.ai.models import ProviderConnection
 from searchjob.applications.models import Application
-from searchjob.applications.stories import NoExperience, debrief, match_stories, propose_stories
+from searchjob.applications.stories import (
+    NoExperience,
+    debrief,
+    match_stories,
+    propose_stories,
+)
 from searchjob.jobs.models import Job
 from searchjob.models import User
 from searchjob.profiles.answers import Answer
