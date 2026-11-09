@@ -20,6 +20,8 @@ from searchjob.models import User
 from searchjob.profiles.models import Profile
 from searchjob.settings.service import get_settings, update_settings
 
+pytestmark = pytest.mark.browser
+
 
 @pytest.fixture()
 def env(db: Session, server: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> dict[str, Any]:

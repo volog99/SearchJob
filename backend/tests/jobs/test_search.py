@@ -204,7 +204,11 @@ def test_schedule_due_daily(db: Session) -> None:
 
 def test_search_api(client, superuser_token_headers, normal_user_token_headers) -> None:  # type: ignore[no-untyped-def]
     from searchjob.core.config import settings
+    from searchjob.core.db import engine
 
+    with Session(engine) as s:  # solo il task di questo test: quelli lasciati da altri test non si eseguono
+        s.exec(delete(tasks.Task))  # type: ignore[call-overload]
+        s.commit()
     api, h = settings.API_V1_STR, superuser_token_headers
     pid = client.post(f"{api}/profiles/", json={"name": "ApiRicerca"}, headers=h).json()["id"]
     assert client.get(f"{api}/profiles/{pid}/search/last", headers=h).json() is None

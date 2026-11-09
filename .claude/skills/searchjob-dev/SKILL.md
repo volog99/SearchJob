@@ -55,6 +55,14 @@ description: Use when starting, implementing or finishing any development task i
 - [ ] Verifica della connessione ("Verifica") ed elenco modelli.
 - [ ] Gestione errori e limiti, che attiva il fallback.
 
+## Script da usare (zero token di ragionamento)
+- `scripts/sdd.sh start N` / `scripts/sdd.sh done N BASE -- <test>` / `scripts/sdd.sh note "Task N: Ruling: …"`
+  (piano attivo in `.superpowers/sdd/ACTIVE`).
+- `scripts/commit.sh "messaggio" [percorsi]`: commit con il trailer (da `.git/searchjob-trailer`) e push.
+- `scripts/mig.sh 00NN nome`: nuova migrazione verificata (avvisa su NOT NULL senza default e FK senza nome).
+- `scripts/mutate.sh <file> <originale> <mutato> -- <test>`; `scripts/outline.sh <file>`.
+- `scripts/quick.sh` (senza i test `browser`), `scripts/check.sh` (tutto, E2E compresi).
+
 ## Durante la task (risparmio token)
 - Dopo ogni modifica esegui `scripts/quick.sh`; mai la suite E2E completa a metà task.
 - Prima di patchare un file già formattato, rileggi solo le righe da cambiare (dopo ruff/biome).

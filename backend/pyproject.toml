@@ -72,6 +72,13 @@ ignore = [
     "B904",  # Allow raising exceptions without from e, for HTTPException
 ]
 
+[tool.ruff.lint.per-file-ignores]
+# nei test le fixture si chiedono anche solo per l'effetto (db, client, profile…): ARG001 qui è solo rumore
+"tests/**" = ["ARG001"]
+
+[tool.pytest.ini_options]
+markers = ["browser: test con Chromium reale (lenti): esclusi da scripts/quick.sh, inclusi in check.sh"]
+
 [tool.ruff.lint.pyupgrade]
 # Preserve types, even if a file imports `from __future__ import annotations`.
 keep-runtime-typing = true

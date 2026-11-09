@@ -8,6 +8,8 @@ import pytest
 from searchjob.applications.forms.agent import fill_form
 from searchjob.applications.forms.fields import FillPlan, FormField, classify
 
+pytestmark = pytest.mark.browser
+
 FORMS = Path(__file__).parents[1] / "fixtures" / "forms"
 VALUES = {"nome": "Lucia", "cognome": "Verdi", "email": "candidature.finte@example.com", "telefono": "+393330000000"}
 
