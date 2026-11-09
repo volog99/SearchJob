@@ -141,7 +141,7 @@ def list_contacts(profile_id: uuid.UUID, session: SessionDep, user: CurrentUser,
     rows_last = session.exec(select(ContactEvent.contact_id, func.max(ContactEvent.at))
                              .where(col(ContactEvent.contact_id).in_([c.id for c in contacts]))
                              .group_by(col(ContactEvent.contact_id))).all() if contacts else []
-    last = {cid: at for cid, at in rows_last}
+    last = {row[0]: row[1] for row in rows_last}  # Row non è una coppia per dict()
     rows = [ContactRow(id=c.id, title=title(c), name=c.name, role=c.role, company_name=c.company_name, email=c.email,
                        phone=c.phone, status=c.status, email_bounced=c.email_bounced, last_contact=last.get(c.id),
                        expires_at=c.expires_at) for c in contacts]
