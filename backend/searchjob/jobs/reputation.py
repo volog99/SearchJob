@@ -50,8 +50,9 @@ def _default_collect(session: Session) -> Callable[[str], list[Review]]:
             from searchjob.jobs.sources.reddit import search_reddit
 
             creds = json.loads(raw)
-            client = httpx.Client(timeout=20)
-            reddit = lambda d: search_reddit(d, client=client, creds=creds)  # noqa: E731
+            def reddit(d: str) -> list:  # client aperto e chiuso a ogni ricerca
+                with httpx.Client(timeout=20) as client:
+                    return search_reddit(d, client=client, creds=creds)
     return lambda domain: collect_reviews(domain, reddit=reddit)
 
 

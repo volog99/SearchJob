@@ -78,8 +78,8 @@ def export_jobs_file(profile_id: uuid.UUID, session: SessionDep, user: CurrentUs
     """Annunci proposti (non scartati) con contatti, link LinkedIn e punteggio."""
     profile = get_owned_profile(session, user, profile_id)
     rows = []
-    for job in session.exec(select(Job).where(Job.profile_id == profile.id)).all():
-        match = session.get(JobMatch, job.id)
+    for job in session.exec(select(Job).where(Job.profile_id == profile.id, Job.source != "spontanea")).all():
+        match = session.get(JobMatch, job.id)  # le spontanee non sono annunci (come nell'elenco)
         if match is not None and match.status == "scartato":
             continue
         contacts = list(session.exec(select(JobContact).where(JobContact.job_id == job.id)).all())

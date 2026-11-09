@@ -14,7 +14,7 @@ import httpx
 from sqlmodel import Session, select
 
 from searchjob.jobs import websearch
-from searchjob.jobs.classify import USER_AGENT, Classification, classify_site
+from searchjob.jobs.classify import Classification, classify_site
 from searchjob.jobs.limits import api_catalog, blocked_portals, limits
 from searchjob.jobs.models import Source, SourceRecipe, SourceReputation
 from searchjob.jobs.recipe_learn import (
@@ -73,9 +73,8 @@ def _fetch(session: Session) -> Callable[[str], str]:
         fetch_page,  # import ritardato: manual → score → contatti
     )
 
-    respect = limits(session).respect_robots
-    client = httpx.Client(timeout=20, headers={"User-Agent": USER_AGENT})
-    return lambda url: fetch_page(url, client, respect_robots=respect)
+    respect, robots = limits(session).respect_robots, {}  # un client per lettura, chiuso da fetch_page
+    return lambda url: fetch_page(url, None, robots, respect_robots=respect)
 
 
 def site_domain(url: str) -> str:

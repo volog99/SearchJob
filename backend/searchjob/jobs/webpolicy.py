@@ -60,8 +60,28 @@ def never_read(url: str, lim: Limits | None = None) -> bool:
     return private(url) or hit(blocked_domains(lim)) or (is_aggregator(url) and not unlocked)
 
 
+MAX_BYTES = 10 * 1024 * 1024  # pagine, JSON degli endpoint e PDF dei bandi: oltre si rifiuta
+
+
+def _read_capped(response: httpx.Response, max_bytes: int) -> httpx.Response:
+    """Legge al massimo `max_bytes` (anche senza Content-Length): un file enorme non riempie la memoria."""
+    try:
+        if int(response.headers.get("content-length") or 0) > max_bytes:
+            raise ValueError("Risposta troppo grande: non letta")
+        chunks, size = [], 0
+        for chunk in response.iter_bytes():
+            size += len(chunk)
+            if size > max_bytes:
+                raise ValueError("Risposta troppo grande: non letta")
+            chunks.append(chunk)
+    finally:
+        response.close()
+    headers = [(k, v) for k, v in response.headers.multi_items() if k.lower() not in ("content-encoding", "content-length")]
+    return httpx.Response(response.status_code, headers=headers, content=b"".join(chunks), request=response.request)
+
+
 def safe_get(client: httpx.Client, url: str, *, max_redirects: int = 5,
-             headers: dict[str, str] | None = None) -> httpx.Response:
+             headers: dict[str, str] | None = None, max_bytes: int = MAX_BYTES) -> httpx.Response:
     """GET che segue i redirect a mano e rifiuta ogni passo verso indirizzi non pubblici o, dopo un redirect,
     verso portali e aggregatori vietati. Limite noto: tra il controllo DNS e la richiesta httpx risolve di nuovo
     il nome (un DNS ostile potrebbe cambiare risposta); accettabile per un tool personale in locale."""
@@ -70,8 +90,10 @@ def safe_get(client: httpx.Client, url: str, *, max_redirects: int = 5,
             raise PermissionError("Indirizzo non pubblico: lettura non consentita")
         if hop and never_read(url):
             raise PermissionError("Redirect verso un sito che SearchJob non legge")
-        response = client.get(url, follow_redirects=False, headers=headers if not hop else None)
+        request = client.build_request("GET", url, headers=headers if not hop else None)
+        response = client.send(request, stream=True, follow_redirects=False)
         if not response.is_redirect:
-            return response
+            return _read_capped(response, max_bytes)
+        response.close()
         url = urljoin(url, response.headers.get("location", ""))
     raise PermissionError("Troppi reindirizzamenti")

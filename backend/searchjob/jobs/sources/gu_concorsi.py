@@ -22,7 +22,8 @@ from searchjob.jobs.sources.inpa import it_date
 FEED = "https://www.gazzettaufficiale.it/rss/S4"
 TRIES = 3
 _ITEM = re.compile(r"<item>(.*?)</item>", re.S)
-_TITLE = re.compile(r"^(?P<ente>.+) - (?P<tipo>[A-Z][A-Z ]+?)\s*\(scad\.\s*(?P<scad>[^)]+)\)\s*$")
+# tipo con apostrofo («MOBILITA'»); la scadenza può mancare (università, enti senza «(scad. …)»)
+_TITLE = re.compile(r"^(?P<ente>.+) - (?P<tipo>[A-Z][A-Z' ]+?)\s*(?:\(scad\.\s*(?P<scad>[^)]+)\))?\s*$")
 _sleep = time.sleep
 
 
@@ -70,7 +71,8 @@ def _job(item: str) -> RawJob | None:
     tipo = m.group("tipo").strip().capitalize()
     return RawJob(source_kind="gu_concorsi", fetched_at=datetime.now(UTC), url=link, company=m.group("ente").strip(),
                   title=f"{tipo}: {description[:140]}" if description else tipo, description=description,
-                  expires_at=it_date(m.group("scad")), posted_at=posted, apply_channel="portale")
+                  expires_at=it_date(m.group("scad")) if m.group("scad") else None, posted_at=posted,
+                  apply_channel="portale")
 
 
 class GuConcorsiAdapter:

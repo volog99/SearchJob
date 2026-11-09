@@ -89,6 +89,8 @@ def assign(session: Session, app: Application, *, seed: str | None = None) -> Va
     if exp is None or exp.key == "fascia":  # la fascia vale solo per la coda delle spontanee (modalità C)
         return None
     existing = session.get(ApplicationVariant, app.id)
+    if existing is not None and existing.experiment != exp.key:
+        return None  # assegnata a un esperimento ormai chiuso: niente varianti di quello attivo
     if existing is not None:
         v = exp.variants.get(existing.variant)
         return Variant(existing.experiment, existing.variant, v.label, v.param) if v and not existing.overridden else None
@@ -108,13 +110,14 @@ def override(session: Session, app: Application, variant: str) -> None:
         session.commit()
 
 
-def counts(session: Session, profile: Any, key: str, now: datetime) -> dict[str, tuple[int, int]]:
-    """(risposte positive, candidature contate) per variante, esclusi i cambi manuali."""
+def counts(session: Session, _profile: Any, key: str, now: datetime) -> dict[str, tuple[int, int]]:
+    """(risposte positive, candidature contate) per variante, esclusi i cambi manuali, su tutti i profili:
+    l'esperimento è unico per l'app, quindi si chiude con tutti i dati e non con quelli di un profilo."""
     out = {"A": [0, 0], "B": [0, 0]}
     rows = session.exec(select(ApplicationVariant, Application)
                         .join(Application, Application.id == ApplicationVariant.application_id)  # type: ignore[arg-type]
-                        .where(ApplicationVariant.experiment == key, ApplicationVariant.overridden == False,  # noqa: E712
-                               Application.profile_id == profile.id))
+                        .where(ApplicationVariant.experiment == key,  # l'esperimento è globale: tutti i profili
+                               ApplicationVariant.overridden == False))  # noqa: E712
     for variant, app in rows:
         result = outcome(session, app, now)
         if result.counted and variant.variant in out:

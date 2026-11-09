@@ -8,7 +8,6 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Any
 
-import httpx
 from pydantic import ValidationError
 from sqlmodel import Session
 
@@ -41,11 +40,10 @@ def estimate_tokens(html: str) -> int:
 
 
 def _default_http(session: Session) -> Fetch:
-    from searchjob.jobs.manual import USER_AGENT, fetch_page
+    from searchjob.jobs.manual import fetch_page
 
-    respect = limits(session).respect_robots
-    client = httpx.Client(timeout=20, headers={"User-Agent": USER_AGENT})
-    return lambda url: fetch_page(url, client, respect_robots=respect)
+    respect, robots = limits(session).respect_robots, {}  # un client per lettura, chiuso da fetch_page
+    return lambda url: fetch_page(url, None, robots, respect_robots=respect)
 
 
 def _default_browser(url: str) -> str:

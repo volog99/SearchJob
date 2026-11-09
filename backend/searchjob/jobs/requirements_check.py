@@ -35,6 +35,18 @@ def _cefr(text: str) -> int | None:
     return _CEFR.index(m.group(1).upper()) + 1 if m else None
 
 
+_LANGS = {"english": "inglese", "french": "francese", "francais": "francese", "german": "tedesco",
+          "deutsch": "tedesco", "spanish": "spagnolo", "espanol": "spagnolo", "portuguese": "portoghese",
+          "russian": "russo", "chinese": "cinese", "arabic": "arabo", "italian": "italiano"}
+
+
+def _language(text: str) -> str:
+    """Nome della lingua in italiano, senza «lingua» né livello: «English» = «lingua inglese»."""
+    words = [w for w in re.findall(r"[a-z]+", _fold(text)) if w not in ("lingua", "conoscenza", "della", "livello")]
+    word = words[0] if words else ""
+    return _LANGS.get(word, word)
+
+
 def check_requirement(req: dict[str, Any], sheet: Sheet) -> Status:
     kind, value = _fold(req.get("tipo")), str(req.get("valore") or "")
     alternatives = [a for a in re.split(r"\s+(?:o|oppure|or)\s+|\s*/\s*", value) if a.strip()]
@@ -56,9 +68,9 @@ def check_requirement(req: dict[str, Any], sheet: Sheet) -> Status:
             return "unknown"
         return "ok" if max(have) >= need else "missing"
     if kind == "lingua":
-        name = _fold(re.sub(r"\b[abcABC][12]\b", "", value)).strip()
+        name = _language(re.sub(r"\b[abcABC][12]\b", "", value))
         need = _cefr(value)
-        spoken = [lang for lang in sheet.languages if name and _fold(lang.language).startswith(name[:5])]
+        spoken = [lang for lang in sheet.languages if name and _language(lang.language) == name]
         if not spoken or need is None:
             return "unknown" if not sheet.languages or need is None else "missing"
         have = max((_cefr(lang.fluency or "") or 0) for lang in spoken)

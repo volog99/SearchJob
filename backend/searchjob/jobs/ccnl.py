@@ -41,9 +41,14 @@ def _minimi() -> dict[str, Any]:
     return (yaml.safe_load(MINIMI.read_text(encoding="utf-8")) or {}).get("contratti", {}) if MINIMI.exists() else {}
 
 
+_LANGUAGE_NEAR = re.compile(r"ingles|frances|tedesc|spagnol|lingu|english|conoscenz")
+
+
 def _level(text: str) -> str | None:
     for pattern in _LEVEL:
-        if m := pattern.search(text):
+        for m in pattern.finditer(text):
+            if re.fullmatch(r"[a-c][12]", m.group(1)) and _LANGUAGE_NEAR.search(text[max(0, m.start() - 30):m.start()]):
+                continue  # «inglese livello C1» è un livello di lingua, non del CCNL
             value = m.group(1)
             return str(_ROMAN.get(value, value)).upper() if not value.startswith("quadr") else "Q"
     return None

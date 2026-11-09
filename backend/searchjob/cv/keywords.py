@@ -64,7 +64,7 @@ def allowed_keywords(posting: str, sheet: Sheet, limit: int | None = DEFAULT_LIM
     """Termini del profilo che compaiono nell'annuncio, nell'ordine dell'annuncio, al massimo `limit`."""
     words = _lemmas(posting)
     found = [(pos, term) for term in _profile_terms(sheet) if (pos := _position(term, words)) is not None]
-    return [term for _, term in sorted(found)][: limit or DEFAULT_LIMIT]
+    return [term for _, term in sorted(found)][: DEFAULT_LIMIT if limit is None else limit]  # 0 = nessuna
 
 
 def added_keywords(base: str, tailored: str, allowed: list[str]) -> list[str]:
