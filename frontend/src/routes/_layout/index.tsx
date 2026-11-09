@@ -58,8 +58,17 @@ function NewProfile() {
 function GenerateCv({ profileId }: { profileId: string }) {
   const queryClient = useQueryClient()
   const make = useMutation({
-    mutationFn: (style: "moderno" | "europass") =>
-      CvService.createCv({ path: { profile_id: profileId }, body: { style } }),
+    mutationFn: ({
+      style,
+      lang = "it",
+    }: {
+      style: "moderno" | "europass"
+      lang?: "it" | "en"
+    }) =>
+      CvService.createCv({
+        path: { profile_id: profileId },
+        body: { style, lang },
+      }),
     onSettled: () =>
       queryClient.invalidateQueries({ queryKey: ["profile", profileId] }),
   })
@@ -68,14 +77,14 @@ function GenerateCv({ profileId }: { profileId: string }) {
     <div className="flex flex-col gap-2">
       <div className="flex gap-2">
         <Button
-          onClick={() => make.mutate("moderno")}
+          onClick={() => make.mutate({ style: "moderno" })}
           disabled={make.isPending}
         >
           Genera CV
         </Button>
         <Button
           variant="outline"
-          onClick={() => make.mutate("europass")}
+          onClick={() => make.mutate({ style: "europass" })}
           disabled={make.isPending}
         >
           Europass

@@ -53,8 +53,8 @@ def render_docx(ctx: dict[str, Any], _style: str) -> bytes:  # stesso impianto p
         _heading(doc, t["certifications"])
         for c in ctx["certs"]:
             doc.add_paragraph(" · ".join(x for x in (c["title"], c["org"], c["year"]) if x), style="List Bullet")
-    if ctx["lang"] == "it":
-        doc.add_paragraph(t["consent"]).runs[0].font.size = Pt(8)
+    if ctx.get("privacy"):
+        doc.add_paragraph(ctx["privacy"]).runs[0].font.size = Pt(8)
     buf = io.BytesIO()
     doc.save(buf)
     return buf.getvalue()

@@ -225,6 +225,10 @@ export type AppSettings = {
      */
     style_max_length_delta?: number;
     /**
+     * Privacy Clause
+     */
+    privacy_clause?: string;
+    /**
      * Moderate Rate
      */
     moderate_rate?: boolean;
@@ -328,6 +332,10 @@ export type AppSettingsIn = {
      * Style Max Length Delta
      */
     style_max_length_delta?: number | null;
+    /**
+     * Privacy Clause
+     */
+    privacy_clause?: 'automatica' | 'sempre' | 'mai' | null;
 };
 
 /**

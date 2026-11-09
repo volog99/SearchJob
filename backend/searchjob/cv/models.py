@@ -18,3 +18,11 @@ class GeneratedCV(SQLModel, table=True):
     docx_document_id: uuid.UUID | None = None
     report: dict[str, Any] = Field(default_factory=dict, sa_column=Column(JSON))  # parole chiave, stile, qualità
     created_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
+
+
+class CvTranslation(SQLModel, table=True):
+    """Traduzione in inglese di una scheda, per hash della scheda di partenza: si paga una volta sola."""
+    __tablename__ = "cv_translation"
+    source_hash: str = Field(primary_key=True, max_length=64)
+    sheet: dict[str, Any] = Field(default_factory=dict, sa_column=Column(JSON))
+    created_at: datetime = Field(default_factory=lambda: datetime.now(UTC))

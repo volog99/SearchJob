@@ -11,3 +11,10 @@ output_schema:
     highlights:
       type: object
       additionalProperties: {type: array, maxItems: 6, items: {type: string, maxLength: 200}}
+    traduzione:  # solo con la skill traduzione: i campi tradotti, nello stesso ordine della scheda
+      type: [object, "null"]
+      properties:
+        work: {type: array, items: {type: object, properties: {position: {type: string}, summary: {type: [string, "null"]}}}}
+        education: {type: array, items: {type: object, properties: {studyType: {type: [string, "null"]}, area: {type: [string, "null"]}}}}
+        skills: {type: array, items: {type: string}}
+        certificates: {type: array, items: {type: string}}

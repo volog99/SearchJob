@@ -29,6 +29,6 @@
   {% if languages %}<div class="row"><div class="label">{{ t.languages }}</div><div>{{ languages | join(", ") }}</div></div>{% endif %}
   {% if competencies %}<div class="row"><div class="label">{{ t.competencies }}</div><div>{{ competencies | join(" · ") }}</div></div>{% endif %}
   {% if certs %}<div class="row"><div class="label">{{ t.certifications }}</div><div>{% for c in certs %}{{ c.title }}{% if c.org %} ({{ c.org }}){% endif %}{% if c.year %} {{ c.year }}{% endif %}{% if not loop.last %}<br>{% endif %}{% endfor %}</div></div>{% endif %}
-  {% if lang == "it" %}<div class="consent">{{ t.consent }}</div>{% endif %}
+  {% if privacy %}<div class="consent">{{ privacy }}</div>{% endif %}
 </body>
 </html>

@@ -29,6 +29,7 @@ class AppSettings(SQLModel, table=True):
     keyword_cap: int = 5  # parole chiave dell'annuncio che il Redattore può aggiungere (spec CV e colloqui §2)
     style_max_rewritten: int = 70  # % di frasi riscritte oltre cui si avvisa
     style_max_length_delta: int = 50  # % di differenza nella lunghezza media delle frasi
+    privacy_clause: str = Field(default="automatica", max_length=12)  # automatica | sempre | mai
     moderate_rate: bool = True  # limiti delle fonti (spec Fonti intelligenti §8): tutto acceso di default
     confirm_ai_cost: bool = True
     respect_robots: bool = True  # delicato: spegnerlo richiede conferma e audit
