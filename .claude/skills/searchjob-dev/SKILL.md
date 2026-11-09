@@ -66,6 +66,13 @@ description: Use when starting, implementing or finishing any development task i
   altrimenti il test non la sostituisce.
 - Test di sicurezza/guardia: verificalo con una mutazione (disattiva la guardia → il test deve fallire).
 
+## Fine milestone (prima della PR)
+- Revisione leggera del diff della milestone (sicurezza tra utenti, privacy, termini d'uso).
+- **Prova reale via API** sul server avviato (`SCHEDULE_SEARCH=false uv run fastapi run searchjob/main.py`):
+  il flusso principale della milestone con dati serviti in locale (es. `python3 -m http.server` sulle fixture).
+- Fixture "sporche": date senza fuso, campi mancanti o in più, errori lunghi.
+- Stato globale nei test (cache `lru_cache`, registri, DB condiviso) ripulito dal fixture che lo crea.
+
 ## Chiusura task
 1. Test del modulo toccato verdi; poi la suite completa con `scripts/check.sh`. Le GitHub Actions
    sono disattivate: la verifica è sempre locale.

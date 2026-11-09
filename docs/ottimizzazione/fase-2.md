@@ -91,3 +91,32 @@ di ritmo per il controllo dei link.
    - il Cacciatore è chiamato solo per le pagine senza ATS né JSON-LD, al massimo 10 volte per scoperta;
    - riceve al massimo 6.000 caratteri di testo ripulito;
    - livello `economico`.
+
+## Milestone D — Qualità e interfaccia (Task 13–16)
+
+| Task | Indicatori | Tentativi ripetuti / sprechi |
+|---|---|---|
+| 13 Anti-truffa | circa 4 chiamate | Nessuno; `oferta-signals` di career-ops non letti per intero (sono in gran parte specifici degli USA) |
+| 14 Scarti e lacune | circa 12 chiamate | 2 test rotti nella suite completa: cache ESCO lasciata da un altro test e un vecchio test con motivo libero |
+| 15 Interfaccia | circa 12 chiamate | Client rigenerato una volta sola; E2E verdi al primo giro; un solo `check.sh` (62 E2E) |
+| 16 Chiusura | circa 10 chiamate più il revisore | La prova reale via API ha trovato 1 bug (date senza fuso → `StatementError`) e 2 problemi (annunci senza punteggio mai riprovati, errori AI lunghissimi) che i test non coprivano |
+
+## Riepilogo della fase
+
+- **Subagenti:** uno solo, il revisore finale; nessun subagente per i task (metodo Diretto).
+- **Chiamate:** circa 190 in totale.
+- **`check.sh` completo:** 6 esecuzioni (una per milestone più le verifiche); 1 persa in A (backend non
+  avviato).
+- **Bug trovati dalla revisione leggera e dalla prova reale** (prima della revisione finale):
+  - 2 problemi di sicurezza: casella email di un altro utente; indirizzi privati nella scoperta;
+  - 1 di privacy: testo esterno non ripulito;
+  - 3 funzionali: date senza fuso, annunci senza punteggio, pianificazione su profili vuoti.
+
+### Ottimizzazioni per la Fase 3
+1. **La prova reale via API va fatta prima, a fine milestone B, non solo a fine fase.** È costata poco
+   (2 chiamate) e ha trovato bug che 300 test con dati finti non vedevano: date «naive», messaggi lunghi.
+   Va nella skill `searchjob-dev`.
+2. **Test con dati «sporchi» del mondo reale:** date senza fuso orario, campi in più, liste vuote,
+   errori lunghi. Le fixture devono includerli.
+3. **Lo stato globale nei test** (cache con `lru_cache`, DB condiviso, registri) va pulito dal fixture
+   che lo crea, con `yield` e teardown.
