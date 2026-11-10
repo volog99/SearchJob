@@ -1,9 +1,10 @@
 // Una riga dei Ruoli AI (spec Selezione rapida §7.2 e §7.4): modello scelto, avvisi e riserva.
-import { useMutation, useQueryClient } from "@tanstack/react-query"
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useState } from "react"
 
 import { AiService, type ProviderConnection, type RoleOut } from "@/client"
 import CatalogPicker from "@/components/Common/CatalogPicker"
+import { catalogQuery } from "@/components/Common/catalogQuery"
 import { Button } from "@/components/ui/button"
 import useCustomToast from "@/hooks/useCustomToast"
 import { handleError } from "@/utils"
@@ -43,6 +44,11 @@ export default function RoleModelRow({
 }) {
   const queryClient = useQueryClient()
   const { showErrorToast } = useCustomToast()
+  // Nome del provider da catalog/providers.yaml («DeepSeek», non «Deepseek»)
+  const providerList = useQuery(catalogQuery("provider", "", "", 200)).data
+  const providerNames = new Map(
+    (providerList?.items ?? []).map((p) => [p.id, p.label]),
+  )
   const [connectionId, setConnectionId] = useState(role.connection_id ?? "")
   const save = useMutation({
     mutationFn: (body: Choice) =>
@@ -101,8 +107,7 @@ export default function RoleModelRow({
             <option value="">Automatico (consigliato)</option>
             {connections.map((c) => (
               <option key={c.id} value={c.id}>
-                {c.provider.charAt(0).toUpperCase() + c.provider.slice(1)} ·{" "}
-                {c.label}
+                {providerNames.get(c.provider) ?? c.provider} · {c.label}
               </option>
             ))}
           </select>

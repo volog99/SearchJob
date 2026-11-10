@@ -36,11 +36,12 @@ def providers() -> Iterator[Entry]:
 def models() -> Iterator[Entry]:
     from searchjob.ai.catalog import load_catalog
 
+    names = {k: (v or {}).get("nome") for k, v in load_yaml("providers.yaml").items()}
     for m in load_catalog():
         free = m.local or (m.price_in == 0 and m.price_out == 0)
         tags = [t for t, ok in (("Gratis", free), ("Immagini", m.vision), ("Ricerca web", m.web_search)) if ok]
         desc = "Sul tuo PC, gratis" if m.local else f"{m.price_in:g} € / {m.price_out:g} € per milione di token"
-        yield Entry(CatalogItem(id=m.id, label=m.id, description=desc, group=m.provider, icon="cpu", tags=tags,
+        yield Entry(CatalogItem(id=m.id, label=m.id, description=desc, group=names.get(m.provider) or m.provider, icon="cpu", tags=tags,
                                 data=m.model_dump()))
 
 

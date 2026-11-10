@@ -27,3 +27,34 @@ models:
      quality: {estrazione: 6, ragionamento: 6, scrittura: 6, codice: 6}, price_in: 0, price_out: 0, local: true}
   - {id: "llama3.1:8b", provider: ollama, vision: false, tool_use: true, web_search: false, context: 128000,
      quality: {estrazione: 5, ragionamento: 5, scrittura: 5, codice: 4}, price_in: 0, price_out: 0, local: true}
+  # --- DeepSeek, Mistral, OpenRouter: aggiunti il 2026-11-10, dati letti lo stesso giorno da pagine ufficiali.
+  # Prezzi: listino in USD convertito in € con lo stesso criterio delle voci sopra (circa USD x 0,95,
+  # arrotondato); dove il listino ha più tariffe si usa la più alta (DeepSeek: fascia di punta;
+  # OpenRouter: prezzo del provider d'origine, non l'offerta più bassa).
+  # Punteggi: stima prudente, non benchmark ufficiali. Ogni modello prende i voti del modello sopra
+  # della stessa fascia di prezzo e capacità, con un punto in meno nelle categorie non verificate
+  # (tipicamente la scrittura in italiano). Scala 0-10 come sopra.
+  # Fonte DeepSeek: https://api-docs.deepseek.com/quick_start/pricing (deepseek-flash = V4.1-Flash-1017,
+  # visione sì; deepseek-v4-pro = V4-Pro-0813, visione no; contesto 1M, tool call sì).
+  - {id: deepseek-flash, provider: deepseek, vision: true, tool_use: true, web_search: false, context: 1000000,
+     quality: {estrazione: 7, ragionamento: 7, scrittura: 6, codice: 7}, price_in: 0.29, price_out: 1.14, local: false}
+  - {id: deepseek-v4-pro, provider: deepseek, vision: false, tool_use: true, web_search: false, context: 1000000,
+     quality: {estrazione: 8, ragionamento: 8, scrittura: 7, codice: 8}, price_in: 1.25, price_out: 3.76, local: false}
+  # Fonte Mistral: https://docs.mistral.ai/inference/pricing e le schede https://docs.mistral.ai/models/
+  # (mistral-large-4-0, mistral-small-4-0-26-03, ministral-3-14b-25-12): input testo e immagini, function calling.
+  - {id: mistral-large-4, provider: mistral, vision: true, tool_use: true, web_search: false, context: 1000000,
+     quality: {estrazione: 8, ragionamento: 8, scrittura: 8, codice: 7}, price_in: 0.67, price_out: 2.0, local: false}
+  - {id: mistral-small-2603, provider: mistral, vision: true, tool_use: true, web_search: false, context: 256000,
+     quality: {estrazione: 7, ragionamento: 6, scrittura: 7, codice: 6}, price_in: 0.14, price_out: 0.57, local: false}
+  - {id: ministral-14b-2512, provider: mistral, vision: true, tool_use: true, web_search: false, context: 256000,
+     quality: {estrazione: 6, ragionamento: 5, scrittura: 6, codice: 5}, price_in: 0.19, price_out: 0.19, local: false}
+  # Fonte OpenRouter: https://openrouter.ai/api/v1/models/<id>/endpoints (API ufficiale: contesto, modalità,
+  # "tools" tra i parametri supportati, prezzi per endpoint).
+  - {id: deepseek/deepseek-v4.1-flash, provider: openrouter, vision: true, tool_use: true, web_search: false,
+     context: 1048576, quality: {estrazione: 7, ragionamento: 7, scrittura: 6, codice: 7}, price_in: 0.29,
+     price_out: 1.14, local: false}
+  - {id: mistralai/mistral-small-2603, provider: openrouter, vision: true, tool_use: true, web_search: false,
+     context: 262144, quality: {estrazione: 7, ragionamento: 6, scrittura: 7, codice: 6}, price_in: 0.16,
+     price_out: 0.63, local: false}
+  - {id: openai/gpt-5-mini, provider: openrouter, vision: true, tool_use: true, web_search: false, context: 400000,
+     quality: {estrazione: 7, ragionamento: 7, scrittura: 7, codice: 7}, price_in: 0.24, price_out: 1.9, local: false}

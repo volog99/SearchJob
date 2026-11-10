@@ -121,6 +121,11 @@ def test_models_filter_by_provider() -> None:
     assert all("Gratis" in i.tags for i in page.items)
 
 
+def test_models_grouped_by_provider_display_name() -> None:
+    page = catalog.query("modelli", "", limit=200, filters={"provider": "deepseek"})
+    assert page.items and {i.group for i in page.items} == {"DeepSeek"}
+
+
 def test_comuni_search_accents_and_province() -> None:
     page = catalog.query("comuni", "forli")
     assert page.items[0].label == "Forlì" and page.items[0].group == "FC"
