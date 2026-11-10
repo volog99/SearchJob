@@ -1,5 +1,6 @@
-import { useMutation, useQueryClient } from "@tanstack/react-query"
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { createFileRoute } from "@tanstack/react-router"
+import { Eye } from "lucide-react"
 import { useState } from "react"
 
 import { CvService, ProfilesService } from "@/client"
@@ -8,6 +9,7 @@ import Archive from "@/components/Profile/Archive"
 import CompletenessWarning from "@/components/Profile/CompletenessWarning"
 import CvQuality, { type Quality } from "@/components/Profile/CvQuality"
 import DropZone from "@/components/Profile/DropZone"
+import { OPEN_DOCUMENT } from "@/components/Profile/documentKind"
 import Gaps from "@/components/Profile/Gaps"
 import ProfileSheet from "@/components/Profile/ProfileSheet"
 import Proposals from "@/components/Profile/Proposals"
@@ -76,6 +78,13 @@ function GenerateCv({ profileId }: { profileId: string }) {
     onSettled: () =>
       queryClient.invalidateQueries({ queryKey: ["profile", profileId] }),
   })
+  const status = useQuery({
+    queryKey: ["profile", profileId, "cv-status"],
+    queryFn: () =>
+      CvService.status({ path: { profile_id: profileId } }).then((r) => r.data),
+    refetchInterval: 10000, // si accorge del CV rigenerato da solo
+  })
+  const latest = status.data?.cv
   const report = (make.data?.data.report ?? {}) as { qualita?: Quality }
   return (
     <div className="flex flex-col gap-2">
@@ -94,7 +103,35 @@ function GenerateCv({ profileId }: { profileId: string }) {
         >
           Europass
         </Button>
+        {latest?.pdf_document_id && (
+          <Button
+            variant="outline"
+            onClick={() =>
+              window.dispatchEvent(
+                new CustomEvent(OPEN_DOCUMENT, {
+                  detail: {
+                    id: latest.pdf_document_id,
+                    name: `CV ${latest.style} v${latest.version}`,
+                  },
+                }),
+              )
+            }
+          >
+            <Eye className="size-4" /> Visualizza CV
+          </Button>
+        )}
       </div>
+      {latest && status.data?.outdated && (
+        <span
+          className="text-xs text-amber-700"
+          data-testid="cv-non-aggiornato"
+        >
+          CV non aggiornato: ci sono dati nuovi nel profilo.
+          {latest.lang === "it"
+            ? " Si aggiorna da solo tra poco."
+            : " La versione inglese si rigenera a mano."}
+        </span>
+      )}
       <CvQuality quality={report.qualita} />
     </div>
   )

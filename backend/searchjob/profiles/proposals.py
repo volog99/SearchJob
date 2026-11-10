@@ -27,7 +27,6 @@ from searchjob.profiles.sheet import (
 )
 
 MAX_TEXT = 30000
-CHECKS_DELAY = 5.0  # secondi dopo l'ultima proposta accettata: un solo controllo per una serie di accettazioni
 
 
 class Proposal(SQLModel, table=True):
@@ -146,8 +145,7 @@ def accept_proposal(session: Session, proposal: Proposal) -> Profile:
     session.add_all([profile, proposal])
     session.commit()
     session.refresh(profile)
-    if tasks.is_registered("profile.checks"):
-        tasks.submit_debounced("profile.checks", {"profile_id": str(profile.id)}, delay=CHECKS_DELAY)
+    auto_accept.schedule_checks(profile.id)  # controllo del profilo e CV aggiornato
     return profile
 
 

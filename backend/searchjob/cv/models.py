@@ -16,6 +16,7 @@ class GeneratedCV(SQLModel, table=True):
     job_id: uuid.UUID | None = None
     pdf_document_id: uuid.UUID | None = None
     docx_document_id: uuid.UUID | None = None
+    sheet_hash: str | None = Field(default=None, max_length=64)  # impronta della scheda usata (CV «non aggiornato»)
     report: dict[str, Any] = Field(default_factory=dict, sa_column=Column(JSON))  # parole chiave, stile, qualità
     created_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
 
