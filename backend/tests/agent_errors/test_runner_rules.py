@@ -48,7 +48,9 @@ def _run(env):  # type: ignore[no-untyped-def]
     return runner.run_role("prova", {"testo": "x"}, profile_id=env["profile"].id, session=env["db"])
 
 
-def test_active_rules_at_the_end_after_safety_rules(env) -> None:  # type: ignore[no-untyped-def]
+def test_active_rules_at_the_end_after_safety_rules(env, monkeypatch: pytest.MonkeyPatch) -> None:  # type: ignore[no-untyped-def]
+    # Il DB è condiviso: un profilo «Altro» lasciato da un altro test farebbe rifiutare la regola qui sotto.
+    monkeypatch.setattr(service, "_all_known", lambda session: {})
     service.add_rule(env["db"], "prova", "Scrivi frasi brevi.", created_by=None)
     service.add_rule(env["db"], "altro", "Regola di un altro ruolo.", created_by=None)
     env["fake"].responses = ['{"risposta": "ok"}']
