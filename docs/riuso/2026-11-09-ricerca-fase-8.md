@@ -1,4 +1,4 @@
-# Ricerca riuso — Fase 7 (errori, chiavi, obblighi, offerte, tragitto, bacheca, corsi)
+# Ricerca riuso — Fase 8 (errori, chiavi, obblighi, offerte, tragitto, bacheca, corsi)
 
 Verifiche del 2026-11-09, fatte da 3 ricerche parallele su PyPI, npm, GitHub, siti ufficiali e chiamate curl
 reali. Collega le 7 specifiche approvate (`docs/superpowers/specs/2026-11-09-*`) ai pezzi da riusare.
