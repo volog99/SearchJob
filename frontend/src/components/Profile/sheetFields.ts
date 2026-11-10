@@ -17,6 +17,7 @@ export type FieldKind =
   | "select"
   | "points"
   | "categories"
+  | "catalog"
   | "switch"
   | "current"
 
@@ -27,6 +28,7 @@ export type FieldSpec = {
   max?: number
   options?: string[]
   hint?: string
+  catalog?: string // «catalog»: valore scelto dal catalogo (o scritto); «categories»: descrizioni delle voci
 }
 
 export const LIST_SECTIONS = [
@@ -52,7 +54,8 @@ export const ITEM_NAME: Record<ListSection, string> = {
 }
 
 const LEVELS = ["A1", "A2", "B1", "B2", "C1", "C2", "Madrelingua"]
-const CATEGORIES = [..."AM A1 A2 A B BE C1 C1E C CE D1 D DE".split(" ")]
+// art. 116 del Codice della Strada (catalogo `patenti` per le descrizioni)
+const CATEGORIES = [..."AM A1 A2 A B1 B BE C1 C1E C CE D1 D1E D DE".split(" ")]
 
 export const FIELDS: Record<ListSection, FieldSpec[]> = {
   work: [
@@ -85,7 +88,7 @@ export const FIELDS: Record<ListSection, FieldSpec[]> = {
     { name: "keywords", label: "Parole chiave", kind: "points" },
   ],
   languages: [
-    { name: "language", label: "Lingua", kind: "text" },
+    { name: "language", label: "Lingua", kind: "catalog", catalog: "lingue" },
     { name: "fluency", label: "Livello", kind: "select", options: LEVELS },
   ],
   certificates: [
@@ -99,6 +102,7 @@ export const FIELDS: Record<ListSection, FieldSpec[]> = {
       label: "Categorie",
       kind: "categories",
       options: CATEGORIES,
+      catalog: "patenti",
     },
     { name: "cqc", label: "CQC", kind: "switch" },
     { name: "scadenza", label: "Scadenza", kind: "date" },

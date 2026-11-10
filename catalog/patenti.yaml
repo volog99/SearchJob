@@ -1,0 +1,17 @@
+# Categorie della patente di guida (art. 116 del Codice della Strada), per il Profilo (lavori rimandati R3).
+# La CQC non è una categoria: è un'abilitazione professionale (interruttore a parte nel Profilo).
+AM: {nome: AM, descrizione: Ciclomotori a due o tre ruote e quadricicli leggeri, gruppo: Moto}
+A1: {nome: A1, descrizione: Motocicli fino a 125 cc e 11 kW, gruppo: Moto}
+A2: {nome: A2, descrizione: Motocicli fino a 35 kW, gruppo: Moto}
+A: {nome: A, descrizione: Tutti i motocicli, gruppo: Moto}
+B1: {nome: B1, descrizione: Quadricicli non leggeri, gruppo: Auto}
+B: {nome: B, descrizione: Auto e veicoli fino a 3.500 kg e 8 posti oltre al conducente, gruppo: Auto}
+BE: {nome: BE, descrizione: Auto (B) con rimorchio pesante, gruppo: Auto}
+C1: {nome: C1, descrizione: Autocarri da 3.500 a 7.500 kg, gruppo: Camion}
+C1E: {nome: C1E, descrizione: Autocarri C1 con rimorchio oltre 750 kg, gruppo: Camion}
+C: {nome: C, descrizione: Autocarri oltre 3.500 kg, gruppo: Camion}
+CE: {nome: CE, descrizione: Autocarri C con rimorchio oltre 750 kg (autoarticolati), gruppo: Camion}
+D1: {nome: D1, descrizione: Minibus fino a 16 posti oltre al conducente, gruppo: Autobus}
+D1E: {nome: D1E, descrizione: Minibus D1 con rimorchio oltre 750 kg, gruppo: Autobus}
+D: {nome: D, descrizione: Autobus oltre 8 posti oltre al conducente, gruppo: Autobus}
+DE: {nome: DE, descrizione: Autobus D con rimorchio oltre 750 kg, gruppo: Autobus}

@@ -18,7 +18,7 @@ def _yaml_items(name: str, icon: str, *, keep: Any = None) -> Iterator[Entry]:
             continue
         item = CatalogItem(id=str(key), label=v.get("nome") or str(key), description=v.get("descrizione") or "",
                            group=v.get("gruppo"), icon=v.get("icona") or icon, data=dict(v))
-        yield Entry(item, keywords=[str(key), *(v.get("domini") or [])])
+        yield Entry(item, keywords=[str(key), *(v.get("domini") or []), *(v.get("sinonimi") or [])])
 
 
 def providers() -> Iterator[Entry]:
@@ -124,3 +124,5 @@ def register_builtin() -> None:
     register("plugin", lambda: _yaml_items("plugins.yaml", "puzzle"), system_search="web")
     register("fonti_api", api_sources, system_search="fonti")
     register("servizi_chiave", key_services)
+    register("lingue", lambda: _yaml_items("lingue.yaml", "languages"))  # lavori rimandati R3
+    register("patenti", lambda: _yaml_items("patenti.yaml", "car"))

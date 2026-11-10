@@ -311,6 +311,12 @@ compilazione di un modulo, controllo del profilo) compare una barra con la perce
 (es. «Fonte 2 di 5: leggo Indeed») e le fasi già fatte. L'icona «Attività» in alto elenca tutti i lavori in
 corso e quelli finiti negli ultimi minuti, così l'avanzamento si vede anche cambiando pagina.
 
+## Lingue e patenti nel Profilo
+- La lingua si sceglie dal catalogo (circa 45 lingue con i nomi italiani di CLDR; si trova anche scrivendo
+  «English» o «Romeno») o si scrive a mano; il livello va da A1 a C2 o «Madrelingua».
+- Le patenti hanno tutte le categorie dell'art. 116 del Codice della Strada (AM, A1, A2, A, B1, B, BE, C1, C1E, C,
+  CE, D1, D1E, D, DE), con la descrizione passando sopra la sigla; la CQC è a parte.
+
 ## Documenti: vedere, eliminare, seguire l'analisi
 - **Formati:** PDF (anche misti con pagine scansionate e protetti solo contro la modifica), foto e immagini
   (JPG, PNG, HEIC del telefono, TIFF su più pagine), Word (DOCX; DOC se è installato LibreOffice), OpenOffice

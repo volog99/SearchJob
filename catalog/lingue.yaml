@@ -1,0 +1,47 @@
+# Lingue per il Profilo e i filtri (lavori rimandati R3). Nomi italiani da CLDR
+# (cldr-localenames-full, it/languages.json; licenza Unicode-3.0). `sinonimi`: nome inglese e nome nella lingua.
+it: {nome: Italiano, sinonimi: [Italian]}
+en: {nome: Inglese, sinonimi: [English]}
+fr: {nome: Francese, sinonimi: [French, Français]}
+es: {nome: Spagnolo, sinonimi: [Spanish, Español, Castigliano]}
+de: {nome: Tedesco, sinonimi: [German, Deutsch]}
+pt: {nome: Portoghese, sinonimi: [Portuguese, Português]}
+ro: {nome: Rumeno, sinonimi: [Romanian, Română, Romeno]}
+sq: {nome: Albanese, sinonimi: [Albanian, Shqip]}
+pl: {nome: Polacco, sinonimi: [Polish, Polski]}
+uk: {nome: Ucraino, sinonimi: [Ukrainian, Українська]}
+ru: {nome: Russo, sinonimi: [Russian, Русский]}
+bg: {nome: Bulgaro, sinonimi: [Bulgarian]}
+sr: {nome: Serbo, sinonimi: [Serbian, Srpski]}
+hr: {nome: Croato, sinonimi: [Croatian, Hrvatski]}
+bs: {nome: Bosniaco, sinonimi: [Bosnian]}
+mk: {nome: Macedone, sinonimi: [Macedonian]}
+el: {nome: Greco, sinonimi: [Greek, Ελληνικά]}
+tr: {nome: Turco, sinonimi: [Turkish, Türkçe]}
+nl: {nome: Olandese, sinonimi: [Dutch, Nederlands, Fiammingo]}
+sv: {nome: Svedese, sinonimi: [Swedish, Svenska]}
+cs: {nome: Ceco, sinonimi: [Czech, Čeština]}
+sk: {nome: Slovacco, sinonimi: [Slovak]}
+hu: {nome: Ungherese, sinonimi: [Hungarian, Magyar]}
+sl: {nome: Sloveno, sinonimi: [Slovenian, Slovenščina]}
+ar: {nome: Arabo, sinonimi: [Arabic, العربية]}
+zh: {nome: Cinese, sinonimi: [Chinese, Mandarino, 中文]}
+hi: {nome: Hindi, sinonimi: [हिन्दी]}
+bn: {nome: Bengalese, sinonimi: [Bengali, Bangla, বাংলা]}
+pa: {nome: Punjabi, sinonimi: [Panjabi, ਪੰਜਾਬੀ]}
+ur: {nome: Urdu, sinonimi: [اردو]}
+tl: {nome: Tagalog, sinonimi: [Filipino]}
+wo: {nome: Wolof}
+fa: {nome: Persiano, sinonimi: [Persian, Farsi, فارسی]}
+ta: {nome: Tamil, sinonimi: [தமிழ்]}
+si: {nome: Singalese, sinonimi: [Sinhala, සිංහල]}
+ml: {nome: Malayalam}
+ja: {nome: Giapponese, sinonimi: [Japanese, 日本語]}
+ko: {nome: Coreano, sinonimi: [Korean, 한국어]}
+am: {nome: Amarico, sinonimi: [Amharic]}
+ti: {nome: Tigrino, sinonimi: [Tigrinya]}
+so: {nome: Somalo, sinonimi: [Somali, Soomaali]}
+ha: {nome: Hausa}
+yo: {nome: Yoruba}
+ig: {nome: Igbo}
+lis: {nome: Lingua dei segni italiana (LIS), sinonimi: [LIS, Lingua dei segni]}
