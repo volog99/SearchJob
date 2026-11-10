@@ -2696,6 +2696,12 @@ export type DocumentPublic = {
      * Created At
      */
     created_at: string;
+    /**
+     * Needs Manual
+     *
+     * Testo non leggibile: l'Archivio offre «Inserisci i dati a mano» (il frontend non confronta testi).
+     */
+    readonly needs_manual: boolean;
 };
 
 /**
@@ -3321,6 +3327,48 @@ export type InvestigateOut = {
     fonti?: Array<{
         [key: string]: unknown;
     }>;
+};
+
+/**
+ * ItemEditIn
+ */
+export type ItemEditIn = {
+    /**
+     * Value
+     */
+    value: {
+        [key: string]: unknown;
+    };
+    /**
+     * Before
+     */
+    before: {
+        [key: string]: unknown;
+    };
+};
+
+/**
+ * ItemIn
+ */
+export type ItemIn = {
+    /**
+     * Value
+     */
+    value: {
+        [key: string]: unknown;
+    };
+};
+
+/**
+ * ItemRemoveIn
+ */
+export type ItemRemoveIn = {
+    /**
+     * Before
+     */
+    before: {
+        [key: string]: unknown;
+    };
 };
 
 /**
@@ -5027,6 +5075,10 @@ export type ProfileCreate = {
      * Name
      */
     name: string;
+    /**
+     * Full Name
+     */
+    full_name?: string | null;
 };
 
 /**
@@ -6427,6 +6479,12 @@ export type UploadedDocument = {
      * Proposals
      */
     proposals?: Array<FoundItem>;
+    /**
+     * Needs Manual
+     *
+     * Testo non leggibile: l'Archivio offre «Inserisci i dati a mano» (il frontend non confronta testi).
+     */
+    readonly needs_manual: boolean;
 };
 
 /**
@@ -6635,6 +6693,184 @@ export type searchjob__api__routes__findings__StatusIn = {
      * Status
      */
     status: 'aperta' | 'risolta' | 'ignorata';
+};
+
+/**
+ * ArchiveGroup
+ */
+export type ArchiveGroupWritable = {
+    /**
+     * Category
+     */
+    category: string;
+    /**
+     * Documents
+     */
+    documents: Array<DocumentPublicWritable>;
+    /**
+     * Warnings
+     */
+    warnings: {
+        [key: string]: Array<string>;
+    };
+};
+
+/**
+ * DocumentPublic
+ */
+export type DocumentPublicWritable = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Original Name
+     */
+    original_name: string;
+    /**
+     * Archive Name
+     */
+    archive_name: string | null;
+    /**
+     * Category
+     */
+    category: string | null;
+    /**
+     * Doc Type
+     */
+    doc_type: string | null;
+    /**
+     * Side
+     */
+    side: string | null;
+    /**
+     * Group Id
+     */
+    group_id: string | null;
+    /**
+     * Upload Batch
+     */
+    upload_batch?: string | null;
+    /**
+     * Expiry
+     */
+    expiry: string | null;
+    /**
+     * Status
+     */
+    status: string;
+    /**
+     * Status Message
+     */
+    status_message: string | null;
+    /**
+     * Ocr Confidence
+     */
+    ocr_confidence?: number | null;
+    /**
+     * Read Method
+     */
+    read_method?: string | null;
+    /**
+     * Phase
+     */
+    phase?: string | null;
+    /**
+     * Progress
+     */
+    progress?: number;
+    /**
+     * Created At
+     */
+    created_at: string;
+};
+
+/**
+ * UploadSummary
+ */
+export type UploadSummaryWritable = {
+    /**
+     * Done
+     */
+    done: boolean;
+    /**
+     * Documents
+     */
+    documents: Array<UploadedDocumentWritable>;
+};
+
+/**
+ * UploadedDocument
+ */
+export type UploadedDocumentWritable = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Original Name
+     */
+    original_name: string;
+    /**
+     * Archive Name
+     */
+    archive_name: string | null;
+    /**
+     * Category
+     */
+    category: string | null;
+    /**
+     * Doc Type
+     */
+    doc_type: string | null;
+    /**
+     * Side
+     */
+    side: string | null;
+    /**
+     * Group Id
+     */
+    group_id: string | null;
+    /**
+     * Upload Batch
+     */
+    upload_batch?: string | null;
+    /**
+     * Expiry
+     */
+    expiry: string | null;
+    /**
+     * Status
+     */
+    status: string;
+    /**
+     * Status Message
+     */
+    status_message: string | null;
+    /**
+     * Ocr Confidence
+     */
+    ocr_confidence?: number | null;
+    /**
+     * Read Method
+     */
+    read_method?: string | null;
+    /**
+     * Phase
+     */
+    phase?: string | null;
+    /**
+     * Progress
+     */
+    progress?: number;
+    /**
+     * Created At
+     */
+    created_at: string;
+    /**
+     * Proposals
+     */
+    proposals?: Array<FoundItem>;
 };
 
 export type actionsLogActionData = {
@@ -8616,6 +8852,128 @@ export type cvKnownSkillResponses = {
 };
 
 export type cvKnownSkillResponse = cvKnownSkillResponses[keyof cvKnownSkillResponses];
+
+export type profilesAddItemData = {
+    body: ItemIn;
+    path: {
+        /**
+         * Profile Id
+         */
+        profile_id: string;
+        /**
+         * Section
+         */
+        section: string;
+    };
+    query?: never;
+    url: '/api/v1/profiles/{profile_id}/sheet/{section}/items';
+};
+
+export type profilesAddItemErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type profilesAddItemError = profilesAddItemErrors[keyof profilesAddItemErrors];
+
+export type profilesAddItemResponses = {
+    /**
+     * Response Profiles-Add Item
+     *
+     * Successful Response
+     */
+    200: {
+        [key: string]: unknown;
+    };
+};
+
+export type profilesAddItemResponse = profilesAddItemResponses[keyof profilesAddItemResponses];
+
+export type profilesUpdateItemData = {
+    body: ItemEditIn;
+    path: {
+        /**
+         * Profile Id
+         */
+        profile_id: string;
+        /**
+         * Section
+         */
+        section: string;
+        /**
+         * Index
+         */
+        index: number;
+    };
+    query?: never;
+    url: '/api/v1/profiles/{profile_id}/sheet/{section}/items/{index}';
+};
+
+export type profilesUpdateItemErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type profilesUpdateItemError = profilesUpdateItemErrors[keyof profilesUpdateItemErrors];
+
+export type profilesUpdateItemResponses = {
+    /**
+     * Response Profiles-Update Item
+     *
+     * Successful Response
+     */
+    200: {
+        [key: string]: unknown;
+    };
+};
+
+export type profilesUpdateItemResponse = profilesUpdateItemResponses[keyof profilesUpdateItemResponses];
+
+export type profilesRemoveItemData = {
+    body: ItemRemoveIn;
+    path: {
+        /**
+         * Profile Id
+         */
+        profile_id: string;
+        /**
+         * Section
+         */
+        section: string;
+        /**
+         * Index
+         */
+        index: number;
+    };
+    query?: never;
+    url: '/api/v1/profiles/{profile_id}/sheet/{section}/items/{index}/remove';
+};
+
+export type profilesRemoveItemErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type profilesRemoveItemError = profilesRemoveItemErrors[keyof profilesRemoveItemErrors];
+
+export type profilesRemoveItemResponses = {
+    /**
+     * Response Profiles-Remove Item
+     *
+     * Successful Response
+     */
+    200: {
+        [key: string]: unknown;
+    };
+};
+
+export type profilesRemoveItemResponse = profilesRemoveItemResponses[keyof profilesRemoveItemResponses];
 
 export type proposalsListProposalsData = {
     body?: never;

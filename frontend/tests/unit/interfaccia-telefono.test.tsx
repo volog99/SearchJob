@@ -131,6 +131,22 @@ describe("nomi accessibili e testi di sviluppo", () => {
     expect(missing).toEqual([])
   })
 
+  test("un pulsante solo icona rimpicciolito (size-6…9) torna a 40px sul telefono", () => {
+    const small: string[] = []
+    for (const file of tsxFiles(SRC)) {
+      const code = readFileSync(file, "utf8").replace(/\s+/g, " ")
+      const re = /<Button\b((?:[^>]|=>)*?)size="icon"((?:[^>]|=>)*?)>/g
+      for (const m of code.matchAll(re)) {
+        if (
+          /className="[^"]*\bsize-[6-9]\b/.test(m[0]) &&
+          !/touch:size-1\d/.test(m[0])
+        )
+          small.push(`${file.slice(SRC.length)}: ${m[0].slice(0, 80)}`)
+      }
+    }
+    expect(small).toEqual([])
+  })
+
   test("nessun segnaposto «in arrivo» o «prossima versione» nell'interfaccia", () => {
     const found = [...tsxFiles(SRC)].filter((f) =>
       />[^<]*\b(in arrivo|prossima versione)\b[^<]*</.test(

@@ -29,6 +29,7 @@ def _strip(value: Any) -> Any:
 
 class ProfileCreate(SQLModel):
     name: str = Field(min_length=1, max_length=120)  # spazi ai lati tolti: solo spazi → 422
+    full_name: str | None = Field(default=None, max_length=120)  # nome e cognome della procedura guidata
 
     _strip_name = field_validator("name", mode="before")(_strip)
 

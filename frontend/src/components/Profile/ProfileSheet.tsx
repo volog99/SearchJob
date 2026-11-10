@@ -30,7 +30,11 @@ export default function ProfileSheet({ profile }: { profile: Profile }) {
           </Button>
         </div>
         <AnswerBank profileId={id} />
-        <SheetDetails sheet={profile.sheet ?? {}} profileId={id} />
+        <SheetDetails
+          sheet={profile.sheet ?? {}}
+          profileId={id}
+          profileName={profile.name}
+        />
       </CardContent>
     </Card>
   )

@@ -61,19 +61,22 @@ describe("riepilogo dell'ultima ricerca", () => {
 })
 
 describe("link dell'avviso di completezza", () => {
+  const PREFS = {
+    to: "/preferenze",
+    search: {},
+    label: "Completa le preferenze",
+  }
+  const PROFILE = { to: "/profilo", search: {}, label: "Completa il profilo" }
   const missing = [
     { link: "/profilo" },
     { link: "/preferenze" },
     { link: "/profilo" },
   ]
   test("niente link alla pagina in cui si è già", () => {
-    expect(completenessLinks(missing, "/profilo")).toEqual(["/preferenze"])
+    expect(completenessLinks(missing, "/profilo")).toEqual([PREFS])
   })
   test("altrove tutti i link, senza doppioni", () => {
-    expect(completenessLinks(missing, "/annunci")).toEqual([
-      "/profilo",
-      "/preferenze",
-    ])
+    expect(completenessLinks(missing, "/annunci")).toEqual([PROFILE, PREFS])
   })
   test("link sconosciuti o assenti ignorati", () => {
     expect(completenessLinks([{ link: "/boh" }, {}], "/annunci")).toEqual([])

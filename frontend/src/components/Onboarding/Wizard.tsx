@@ -44,7 +44,9 @@ export default function Wizard() {
   })
   const create = useMutation({
     mutationFn: () =>
-      ProfilesService.createProfile({ body: { name: name.trim() } }),
+      ProfilesService.createProfile({
+        body: { name: name.trim(), full_name: name.trim() }, // così non compare «Mancano: nome»
+      }),
     onSuccess: (res) => {
       if (res.data.id) {
         setActiveProfile(res.data.id)
