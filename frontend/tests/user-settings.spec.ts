@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test"
+import { expect, type Page, test } from "@playwright/test"
 import { firstSuperuser, firstSuperuserPassword } from "./config.ts"
 import { createUser } from "./utils/privateApi.ts"
 import { randomEmail, randomPassword } from "./utils/random"
@@ -242,35 +242,24 @@ test("User can switch between theme modes", async ({ page }) => {
   await expect(page.locator("html")).toHaveClass(/light/)
 })
 
+/** Apre il menu del tema da chiuso e sceglie la modalità: il clic sul pulsante a menu già aperto lo chiude. */
+async function chooseTheme(page: Page, mode: "light" | "dark") {
+  await page.keyboard.press("Escape")
+  await expect(page.getByTestId(`${mode}-mode`)).toBeHidden()
+  await page.getByTestId("theme-button").click()
+  await page.getByTestId(`${mode}-mode`).click()
+  await expect(page.locator("html")).toHaveClass(new RegExp(mode))
+}
+
 test("Selected mode is preserved across sessions", async ({ page }) => {
   await page.goto("/settings")
-
-  await page.getByTestId("theme-button").click()
-  if (
-    await page.evaluate(() =>
-      document.documentElement.classList.contains("dark"),
-    )
-  ) {
-    await page.getByTestId("light-mode").click()
-    await page.getByTestId("theme-button").click()
-  }
-
-  const isLightMode = await page.evaluate(() =>
-    document.documentElement.classList.contains("light"),
-  )
-  expect(isLightMode).toBe(true)
-
-  await page.getByTestId("theme-button").click()
-  await page.getByTestId("dark-mode").click()
-  let isDarkMode = await page.evaluate(() =>
-    document.documentElement.classList.contains("dark"),
-  )
-  expect(isDarkMode).toBe(true)
+  await chooseTheme(page, "light")
+  await chooseTheme(page, "dark")
 
   await logOutUser(page)
   await logInUser(page, firstSuperuser, firstSuperuserPassword)
 
-  isDarkMode = await page.evaluate(() =>
+  const isDarkMode = await page.evaluate(() =>
     document.documentElement.classList.contains("dark"),
   )
   expect(isDarkMode).toBe(true)
