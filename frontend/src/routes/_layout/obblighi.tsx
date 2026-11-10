@@ -1,0 +1,413 @@
+// Obblighi NASpI e ADI (spec Obblighi del disoccupato §3): sostegni, calendario, convocazioni e registro.
+// Dati sensibili: restano su questo computer e non vanno mai all'AI.
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import { createFileRoute } from "@tanstack/react-router"
+import { useState } from "react"
+
+import { type ObligationDue, ObligationsService, type Support } from "@/client"
+import { NoProfile, PageLoading } from "@/components/Common/PageState"
+import { Badge } from "@/components/ui/badge"
+import { Button } from "@/components/ui/button"
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { Input } from "@/components/ui/input"
+import { Label } from "@/components/ui/label"
+import useActiveProfile from "@/hooks/useActiveProfile"
+import useCustomToast from "@/hooks/useCustomToast"
+import { saveBlob } from "@/lib/download"
+import { handleError } from "@/utils"
+
+export const Route = createFileRoute("/_layout/obblighi")({
+  component: Obblighi,
+  head: () => ({ meta: [{ title: "Obblighi - SearchJob" }] }),
+})
+
+const KINDS: { kind: "naspi" | "adi"; label: string }[] = [
+  { kind: "naspi", label: "NASpI" },
+  { kind: "adi", label: "ADI (Assegno di inclusione)" },
+]
+const DATES: Record<string, [string, string][]> = {
+  naspi: [
+    ["domanda", "Domanda presentata il"],
+    ["inizio", "Inizio della prestazione"],
+    ["psp", "Patto di servizio firmato il"],
+    ["fine", "Fine del sostegno"],
+  ],
+  adi: [
+    ["domanda", "Domanda presentata il"],
+    ["pad", "PAD del nucleo firmato il"],
+    ["attivabile", "Dichiarato «attivabile» il"],
+    ["psp", "Patto di servizio firmato il"],
+    ["servizi_sociali", "Ultimo incontro con i servizi sociali"],
+    ["rinnovo", "Domanda di rinnovo"],
+    ["fine", "Fine del sostegno"],
+  ],
+}
+const STATE: Record<string, [string, "secondary" | "outline" | "destructive"]> =
+  {
+    da_fare: ["da fare", "outline"],
+    fatto: ["fatto", "secondary"],
+    in_ritardo: ["in ritardo", "destructive"],
+  }
+const it = (d: string) => new Date(d).toLocaleDateString("it-IT")
+
+function Supports({
+  profileId,
+  value,
+}: {
+  profileId: string
+  value: Support[]
+}) {
+  const queryClient = useQueryClient()
+  const { showSuccessToast, showErrorToast } = useCustomToast()
+  const [draft, setDraft] = useState<Support[]>(value)
+  const save = useMutation({
+    mutationFn: () =>
+      ObligationsService.putSupports({
+        path: { profile_id: profileId },
+        body: draft,
+      }),
+    onSuccess: () => showSuccessToast("Sostegni salvati"),
+    onError: handleError.bind(showErrorToast),
+    onSettled: () => {
+      for (const key of ["supports", "obligations"])
+        queryClient.invalidateQueries({ queryKey: [key] })
+    },
+  })
+  const find = (k: string) => draft.find((s) => s.kind === k)
+  const toggle = (k: "naspi" | "adi") =>
+    setDraft(
+      find(k) ? draft.filter((s) => s.kind !== k) : [...draft, { kind: k }],
+    )
+  const setDate = (k: string, field: string, v: string) =>
+    setDraft(
+      draft.map((s) => (s.kind === k ? { ...s, [field]: v || null } : s)),
+    )
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>Sostegni attivi</CardTitle>
+      </CardHeader>
+      <CardContent className="flex flex-col gap-4">
+        {KINDS.map(({ kind, label }) => (
+          <div key={kind} className="flex flex-col gap-2">
+            <label className="flex min-h-11 items-center gap-2 font-medium">
+              <input
+                type="checkbox"
+                checked={Boolean(find(kind))}
+                onChange={() => toggle(kind)}
+              />
+              {label}
+            </label>
+            {find(kind) && (
+              <div className="flex flex-wrap gap-3 pl-6">
+                {DATES[kind].map(([field, text]) => (
+                  <div key={field} className="flex flex-col gap-1">
+                    <Label htmlFor={`${kind}-${field}`}>{text}</Label>
+                    <Input
+                      id={`${kind}-${field}`}
+                      type="date"
+                      className="w-44"
+                      value={
+                        ((find(kind) as Record<string, unknown>)?.[
+                          field
+                        ] as string) ?? ""
+                      }
+                      onChange={(e) => setDate(kind, field, e.target.value)}
+                    />
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        ))}
+        <div>
+          <Button onClick={() => save.mutate()} disabled={save.isPending}>
+            Salva sostegni
+          </Button>
+        </div>
+      </CardContent>
+    </Card>
+  )
+}
+
+function Calendar({
+  profileId,
+  rows,
+}: {
+  profileId: string
+  rows: ObligationDue[]
+}) {
+  const queryClient = useQueryClient()
+  const { showErrorToast } = useCustomToast()
+  const toggle = useMutation({
+    mutationFn: (d: ObligationDue) => {
+      const body = {
+        kind: d.kind as "naspi" | "adi",
+        key: d.key,
+        due_on: d.due_on,
+      }
+      const path = { profile_id: profileId }
+      return d.state === "fatto"
+        ? ObligationsService.undoDone({ path, body })
+        : ObligationsService.markDone({ path, body })
+    },
+    onError: handleError.bind(showErrorToast),
+    onSettled: () =>
+      queryClient.invalidateQueries({ queryKey: ["obligations"] }),
+  })
+  if (!rows.length)
+    return (
+      <p className="text-sm text-muted-foreground">
+        Nessuna scadenza: attiva un sostegno e inserisci la data della domanda.
+      </p>
+    )
+  return (
+    <div className="overflow-x-auto rounded-lg border">
+      <table className="w-full min-w-[640px] text-sm">
+        <thead>
+          <tr className="border-b text-left text-xs text-muted-foreground">
+            <th className="p-3">Obbligo</th>
+            <th className="p-3">Entro</th>
+            <th className="p-3">Dove</th>
+            <th className="p-3">Stato</th>
+            <th className="p-3" />
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((d) => (
+            <tr key={`${d.kind}-${d.key}-${d.due_on}`} className="border-b">
+              <td className="p-3">
+                <b className="font-medium">{d.title}</b>
+                <a
+                  href={d.source}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="block text-xs underline"
+                >
+                  fonte ufficiale
+                </a>
+                {d.uncertain && (
+                  <span className="block text-xs text-amber-700">
+                    stima: verifica con il CPI o il CAF
+                  </span>
+                )}
+              </td>
+              <td className="p-3">{it(d.due_on)}</td>
+              <td className="p-3 text-muted-foreground">{d.where}</td>
+              <td className="p-3">
+                <Badge variant={STATE[d.state][1]}>{STATE[d.state][0]}</Badge>
+              </td>
+              <td className="p-3">
+                <Button
+                  size="sm"
+                  variant="outline"
+                  disabled={toggle.isPending}
+                  onClick={() => toggle.mutate(d)}
+                >
+                  {d.state === "fatto" ? "Annulla" : "Segna fatto"}
+                </Button>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  )
+}
+
+function SummonsForm({ profileId }: { profileId: string }) {
+  const queryClient = useQueryClient()
+  const { showSuccessToast, showErrorToast } = useCustomToast()
+  const [form, setForm] = useState({ at: "", place: "", note: "" })
+  const add = useMutation({
+    mutationFn: () =>
+      ObligationsService.addSummons({
+        path: { profile_id: profileId },
+        body: {
+          at: form.at,
+          place: form.place || null,
+          note: form.note || null,
+        },
+      }),
+    onSuccess: () => {
+      setForm({ at: "", place: "", note: "" })
+      showSuccessToast(
+        "Convocazione aggiunta: ti ricordo 7 giorni, 1 giorno prima e il giorno stesso",
+      )
+    },
+    onError: handleError.bind(showErrorToast),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: ["journal"] }),
+  })
+  return (
+    <div className="flex flex-wrap items-end gap-3">
+      <div className="flex flex-col gap-1">
+        <Label htmlFor="convocazione-data">Data e ora</Label>
+        <Input
+          id="convocazione-data"
+          type="datetime-local"
+          value={form.at}
+          onChange={(e) => setForm({ ...form, at: e.target.value })}
+        />
+      </div>
+      <div className="flex flex-col gap-1">
+        <Label htmlFor="convocazione-luogo">Luogo</Label>
+        <Input
+          id="convocazione-luogo"
+          placeholder="es. CPI di Bergamo"
+          value={form.place}
+          onChange={(e) => setForm({ ...form, place: e.target.value })}
+        />
+      </div>
+      <div className="flex flex-col gap-1">
+        <Label htmlFor="convocazione-nota">Nota</Label>
+        <Input
+          id="convocazione-nota"
+          value={form.note}
+          onChange={(e) => setForm({ ...form, note: e.target.value })}
+        />
+      </div>
+      <Button onClick={() => add.mutate()} disabled={!form.at || add.isPending}>
+        Aggiungi convocazione
+      </Button>
+    </div>
+  )
+}
+
+function Journal({ profileId }: { profileId: string }) {
+  const [days, setDays] = useState(30)
+  const end = new Date()
+  const start = new Date(end.getTime() - days * 86_400_000)
+  const iso = (d: Date) => d.toISOString().slice(0, 10)
+  const query = { start: iso(start), end: iso(end) }
+  const rows = useQuery({
+    queryKey: ["journal", profileId, days],
+    queryFn: () =>
+      ObligationsService.getJournal({
+        path: { profile_id: profileId },
+        query,
+      }).then(
+        (r) =>
+          r.data as {
+            day: string
+            kind: string
+            who: string
+            channel: string
+            outcome: string
+          }[],
+      ),
+  })
+  const download = async (fmt: "csv" | "pdf") => {
+    const res = await ObligationsService.getJournal({
+      path: { profile_id: profileId },
+      query: { ...query, fmt },
+      responseType: "blob",
+    })
+    saveBlob(res.data as unknown as Blob, `registro-attivita.${fmt}`)
+  }
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>Registro delle attività di ricerca</CardTitle>
+      </CardHeader>
+      <CardContent className="flex flex-col gap-3">
+        <p className="text-xs text-muted-foreground">
+          Formato non ufficiale, da mostrare al Centro per l'impiego.
+        </p>
+        <div className="flex flex-wrap items-end gap-2">
+          <div className="flex flex-col gap-1">
+            <Label htmlFor="registro-periodo">Periodo</Label>
+            <select
+              id="registro-periodo"
+              className="h-9 rounded-md border bg-background px-2"
+              value={days}
+              onChange={(e) => setDays(Number(e.target.value))}
+            >
+              <option value={30}>Ultimo mese</option>
+              <option value={90}>Ultimi 3 mesi</option>
+              <option value={365}>Ultimo anno</option>
+            </select>
+          </div>
+          <Button variant="outline" onClick={() => download("pdf")}>
+            Scarica PDF
+          </Button>
+          <Button variant="outline" onClick={() => download("csv")}>
+            Scarica CSV
+          </Button>
+        </div>
+        <ul className="flex flex-col text-sm">
+          {(rows.data ?? []).map((r, i) => (
+            <li
+              key={`${r.day}-${i}`}
+              className="flex flex-wrap gap-3 border-b py-2"
+            >
+              <span className="w-24 text-muted-foreground">{it(r.day)}</span>
+              <span className="w-32 font-medium">{r.kind}</span>
+              <span className="flex-1">{r.who}</span>
+              <span className="text-muted-foreground">{r.outcome}</span>
+            </li>
+          ))}
+          {rows.data?.length === 0 && (
+            <li className="text-muted-foreground">
+              Nessuna attività nel periodo.
+            </li>
+          )}
+        </ul>
+      </CardContent>
+    </Card>
+  )
+}
+
+function Obblighi() {
+  const { active, isLoading, isError } = useActiveProfile()
+  const id = active?.id ?? ""
+  const supports = useQuery({
+    queryKey: ["supports", id],
+    queryFn: () =>
+      ObligationsService.getSupports({ path: { profile_id: id } }).then(
+        (r) => r.data,
+      ),
+    enabled: Boolean(id),
+  })
+  const due = useQuery({
+    queryKey: ["obligations", id],
+    queryFn: () =>
+      ObligationsService.getObligations({ path: { profile_id: id } }).then(
+        (r) => r.data,
+      ),
+    enabled: Boolean(id),
+  })
+  if (isLoading || supports.isLoading) return <PageLoading />
+  if (!active)
+    return (
+      <NoProfile
+        error={isError}
+        what="Qui tieni il calendario degli obblighi NASpI e ADI."
+      />
+    )
+  return (
+    <div className="flex flex-col gap-5">
+      <div>
+        <h1 className="text-2xl font-bold">Obblighi</h1>
+        <p className="text-muted-foreground">
+          Scadenze di NASpI e ADI con promemoria. Restano solo su questo
+          computer e non vanno mai all'AI.
+        </p>
+      </div>
+      <Supports
+        key={JSON.stringify(supports.data)}
+        profileId={id}
+        value={supports.data ?? []}
+      />
+      <Card>
+        <CardHeader>
+          <CardTitle>Calendario</CardTitle>
+        </CardHeader>
+        <CardContent className="flex flex-col gap-4">
+          <Calendar profileId={id} rows={due.data ?? []} />
+          <SummonsForm profileId={id} />
+        </CardContent>
+      </Card>
+      <Journal profileId={id} />
+    </div>
+  )
+}

@@ -320,6 +320,19 @@ function PreferenzePage() {
       <CommuteSection prefs={prefs} set={set} />
       <Card>
         <CardHeader>
+          <CardTitle>Sostegni al reddito</CardTitle>
+        </CardHeader>
+        <CardContent className="text-sm">
+          NASpI e ADI: scadenze, convocazioni e registro delle attività sono
+          nella pagina{" "}
+          <Link to="/obblighi" className="underline">
+            Obblighi
+          </Link>
+          . Restano solo su questo computer.
+        </CardContent>
+      </Card>
+      <Card>
+        <CardHeader>
           <CardTitle>Contratto e orario</CardTitle>
         </CardHeader>
         <CardContent className="flex flex-col gap-4">
