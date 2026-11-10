@@ -28,6 +28,16 @@ codice della successiva (solo lettura, nessuna modifica).
 - `make_pdf_at` nei generatori di documenti finti, per provare colonne e posizioni senza Chromium.
 - Lista unica `documents.models.SENSITIVE` per le categorie che non vanno mai al cloud.
 
+## Lavori rimandati (R1–R4)
+| Blocco | PR | Note |
+|---|---|---|
+| R1 — PDF scansionati con l'AI locale | #97 | 9 giri di controllo: `main` cambiava sotto (PR #96–#103 di un'altra sessione) con 9 E2E rossi da correggere |
+| R2 — Stima del costo | #104 | biome toglieva la prop `role` (regola 195) |
+| R3 — Lingue e patenti dal catalogo | #105 | ridotto: la modifica per sezione era già arrivata con la #102 |
+| R4 — Preferenze salvate da sole, SFL in Obblighi | (questa) | riuso di `useAutosave` della #99 invece di `use-debounce` |
+
+Sprechi: ogni unione di `main` costava un controllo completo (8 minuti). Applicato: `scripts/merge_errori.py`
+per il conflitto ricorrente su `errori.md` e la regola «unire `main` prima di aprire la PR» nella skill.
+
 ## Rimandati
-- Lettura con l'AI locale anche per le pagine scansionate dei PDF (oggi solo foto e immagini).
-- Stima del costo in centesimi accanto a «Rafforza il CV» (oggi «pochi centesimi»).
+- Nessuno.

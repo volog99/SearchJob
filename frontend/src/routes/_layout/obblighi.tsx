@@ -14,6 +14,7 @@ import DisabledHint from "@/components/Common/DisabledHint"
 import { convocationHint } from "@/components/Common/disabledReasons"
 import { NoProfile, PageLoading } from "@/components/Common/PageState"
 import QuickChoices from "@/components/Common/QuickChoices"
+import SflCard from "@/components/Obligations/SflCard"
 import SummonsList from "@/components/Obligations/SummonsList"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -433,6 +434,7 @@ function Obblighi() {
           computer e non vanno mai all'AI.
         </p>
       </div>
+      <SflCard profileId={id} />
       <Supports
         key={JSON.stringify(supports.data)}
         profileId={id}

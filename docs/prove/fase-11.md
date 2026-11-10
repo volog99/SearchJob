@@ -18,3 +18,10 @@
 8. **Rafforza il CV:** rispondi a 2 domande con numeri veri. I punti proposti usano solo quei numeri.
 9. **«Lo so fare»:** su una parola mancante, poi prepara un colloquio: il coach propone una domanda per
    dimostrarla.
+10. **PDF scansionato lungo:** con Ollama e `qwen3-vl:8b`, carica un PDF scansionato di 10 pagine. L'avanzamento
+    dice «pagina n di 10» e la finestra «Dati trovati» mostra «Pagine scansionate lette con l'AI locale».
+11. **Stime:** i pulsanti AI («Rafforza il CV», «Indaga», lettera, colloquio, corsi) mostrano il costo. Con un
+    modello locale scelto dicono «gratis, sul PC».
+12. **Lingue e patenti:** nel Profilo aggiungi «English» (diventa «Inglese») e una patente D1E.
+13. **Preferenze senza «Salva»:** cambia un valore, aspetta «Salvato ✓» e ricarica. Il Supporto Formazione e
+    Lavoro si imposta in Obblighi.

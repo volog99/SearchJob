@@ -311,6 +311,12 @@ compilazione di un modulo, controllo del profilo) compare una barra con la perce
 (es. «Fonte 2 di 5: leggo Indeed») e le fasi già fatte. L'icona «Attività» in alto elenca tutti i lavori in
 corso e quelli finiti negli ultimi minuti, così l'avanzamento si vede anche cambiando pagina.
 
+## Preferenze e Supporto Formazione e Lavoro
+- Le Preferenze si salvano da sole poco dopo ogni modifica: in alto «Salvataggio…» e poi «Salvato ✓» (in errore
+  «Riprova»). Con il minimo oltre il massimo non si salva finché il campo non torna valido.
+- Il Supporto Formazione e Lavoro (promemoria SIISL ogni 90 giorni) è nella pagina Obblighi, con la data
+  dell'ultima conferma e la prossima scadenza.
+
 ## Lingue e patenti nel Profilo
 - La lingua si sceglie dal catalogo (circa 45 lingue con i nomi italiani di CLDR; si trova anche scrivendo
   «English» o «Romeno») o si scrive a mano; il livello va da A1 a C2 o «Madrelingua».

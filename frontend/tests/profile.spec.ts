@@ -79,7 +79,7 @@ test("carica cv e accetta proposta", async ({ page }) => {
   await expect(page.getByText("Aggiungi esperienza")).toBeHidden()
 })
 
-test("preferenze azzera tutto e salva", async ({ page }) => {
+test("preferenze si salvano da sole e si azzerano", async ({ page }) => {
   await newProfile(page, `Pref ${Date.now()}`)
   await page.getByRole("link", { name: "Modifica preferenze" }).click()
   // CatalogPicker: si cerca, si sceglie la voce (o il valore proprio), si chiude con Esc
@@ -92,8 +92,7 @@ test("preferenze azzera tutto e salva", async ({ page }) => {
       .click()
   }
   await page.keyboard.press("Escape")
-  await page.getByRole("button", { name: "Salva", exact: true }).click()
-  await expect(page.getByText("Preferenze salvate")).toBeVisible()
+  await expect(page.getByTestId("stato-salvataggio")).toHaveText("Salvato ✓") // da solo
   await page.reload()
   for (const role of ["Magazziniere", "Carrellista"])
     await expect(
