@@ -61,7 +61,9 @@ L'immagine include Tesseract (OCR in italiano) e Chromium (PDF dei CV). I dati r
 Usa "Invia prova" per controllare.
 
 ## Ricerca automatica (pagina Annunci)
-SearchJob cerca da solo una volta al giorno; con **Avvia ricerca** parte subito. Le fonti sono nel
+SearchJob cerca da solo una volta al giorno; con **Avvia ricerca**, accanto al titolo della pagina, parte subito.
+Sotto compare la barra con la fonte che sta leggendo, gli annunci raccolti e quelli valutati (anche per la
+ricerca partita da sola). Le fonti sono nel
 riquadro **Fonti**: spunta quelle da usare.
 - **Avvisi email** (LinkedIn, Indeed, InfoJobs…): i portali non si leggono direttamente, ma i loro avvisi sì.
   1. Sui portali crea gli avvisi di lavoro, cioè le ricerche salvate con notifica via email.

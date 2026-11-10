@@ -28,12 +28,16 @@ test("la ricerca mostra la barra con la fase e il pannello Attività", async ({
   page,
 }) => {
   let polls = 0
+  let started = false
   await page.route("**/api/v1/profiles/*/search/last", (route) =>
     route.fulfill({ json: null }),
   )
-  await page.route("**/api/v1/profiles/*/search", (route) =>
-    route.fulfill({ json: { ...RUNNING, status: "queued", progress: 0 } }),
-  )
+  await page.route("**/api/v1/profiles/*/search", (route) => {
+    started = true
+    return route.fulfill({
+      json: { ...RUNNING, status: "queued", progress: 0 },
+    })
+  })
   await page.route("**/api/v1/tasks/t-p", (route) => {
     polls += 1
     return route.fulfill({
@@ -41,7 +45,7 @@ test("la ricerca mostra la barra con la fase e il pannello Attività", async ({
     })
   })
   await page.route("**/api/v1/tasks/active", (route) =>
-    route.fulfill({ json: polls < 4 ? [RUNNING] : [] }),
+    route.fulfill({ json: started && polls < 4 ? [RUNNING] : [] }),
   )
   for (const path of ["sources", "jobs", "applications"])
     await page.route(`**/api/v1/profiles/*/${path}`, (route) =>
@@ -59,5 +63,27 @@ test("la ricerca mostra la barra con la fase e il pannello Attività", async ({
     {
       timeout: 15000,
     },
+  )
+})
+
+test("una ricerca partita da sola mostra la barra e blocca il pulsante", async ({
+  page,
+}) => {
+  await page.route("**/api/v1/profiles/*/search/last", (route) =>
+    route.fulfill({ json: null }),
+  )
+  await page.route("**/api/v1/tasks/active", (route) =>
+    route.fulfill({ json: [RUNNING] }),
+  )
+  for (const path of ["sources", "jobs", "applications"])
+    await page.route(`**/api/v1/profiles/*/${path}`, (route) =>
+      route.fulfill({ json: [] }),
+    )
+  await page.goto("/annunci")
+  await expect(
+    page.getByRole("button", { name: "Ricerca in corso…" }),
+  ).toBeDisabled()
+  await expect(page.getByTestId("avanzamento").first()).toContainText(
+    "Fonte 2 di 3: leggo Indeed",
   )
 })

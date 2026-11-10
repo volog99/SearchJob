@@ -13,8 +13,10 @@ import {
 import { NoProfile, PageLoading } from "@/components/Common/PageState"
 import AddJobDialog from "@/components/Jobs/AddJobDialog"
 import JobCard from "@/components/Jobs/JobCard"
+import SearchButton from "@/components/Jobs/SearchButton"
 import SearchSummary from "@/components/Jobs/SearchSummary"
 import SourcesPanel from "@/components/Jobs/SourcesPanel"
+import useSearchRun from "@/components/Jobs/useSearchRun"
 import { Button } from "@/components/ui/button"
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import useActiveProfile from "@/hooks/useActiveProfile"
@@ -59,6 +61,7 @@ function Annunci() {
   })
   THRESHOLD = appSettings.data?.score_threshold ?? 70
   const id = active?.id ?? ""
+  const search = useSearchRun(id)
   const prefs = useQuery({
     queryKey: ["profile", id, "preferences"],
     queryFn: () =>
@@ -113,14 +116,25 @@ function Annunci() {
   )
   return (
     <div className="flex flex-col gap-6">
-      <div>
-        <h1 className="text-2xl font-bold">Annunci</h1>
-        <p className="text-muted-foreground">
-          Avvia la ricerca o incolla un annuncio: lo analizziamo e ti diciamo
-          quanto è adatto a te.
-        </p>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-bold">Annunci</h1>
+          <p className="text-muted-foreground">
+            Avvia la ricerca o incolla un annuncio: lo analizziamo e ti diciamo
+            quanto è adatto a te.
+          </p>
+        </div>
+        <SearchButton
+          running={search.running}
+          onStart={() => search.start.mutate()}
+        />
       </div>
-      <SearchSummary profileId={id} />
+      <SearchSummary
+        profileId={id}
+        running={search.running}
+        task={search.task}
+        run={search.last}
+      />
       <SourcesPanel profileId={id} />
       <AddJobDialog profileId={id} />
       <div className="flex flex-wrap items-center justify-between gap-3">
