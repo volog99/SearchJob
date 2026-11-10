@@ -9,7 +9,7 @@
 | D3 — Finestra «Dati trovati» | #90 | lotto di caricamento; E2E con backend vero e con risposte simulate |
 | C1 — ATS e controllo del PDF | #91 | pesi di Resume-Matcher, blocchi alla Reactive Resume; modello ATS predefinito |
 | C2 — Studio «Crea CV» | #92 | 2 cicli in più: anteprima superata (155), clic dopo il trascinamento (156), E2E del tema instabile (157) |
-| C3 — Rafforza il CV | #93 | ruolo nuovo con due skill; fedeltà con le risposte come fatti ammessi |
+| C3 — Rafforza il CV | #94 | ruolo nuovo con due skill; fedeltà con le risposte come fatti ammessi |
 
 Sessione principale, nessun subagente. Per ogni milestone, un check completo in background mentre si legge il
 codice della successiva (solo lettura, nessuna modifica).
