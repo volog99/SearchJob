@@ -64,6 +64,8 @@ function NewProfile() {
 
 function GenerateCv({ profileId }: { profileId: string }) {
   const queryClient = useQueryClient()
+  const [style, setStyle] = useState<"moderno" | "europass">("moderno")
+  const [lang, setLang] = useState<"it" | "en">("it")
   const make = useMutation({
     mutationFn: ({
       style,
@@ -90,19 +92,36 @@ function GenerateCv({ profileId }: { profileId: string }) {
   return (
     <div className="flex flex-col gap-2">
       <CompletenessWarning profileId={profileId} purpose="cv" />
-      <div className="flex gap-2">
+      <div className="flex flex-wrap gap-2">
+        <label className="sr-only" htmlFor="cv-stile">
+          Stile del CV
+        </label>
+        <select
+          id="cv-stile"
+          className="h-9 rounded-md border bg-background px-2 text-sm"
+          value={style}
+          onChange={(e) => setStyle(e.target.value as "moderno" | "europass")}
+        >
+          <option value="moderno">Stile: Moderno</option>
+          <option value="europass">Stile: Europass</option>
+        </select>
+        <label className="sr-only" htmlFor="cv-lingua">
+          Lingua del CV
+        </label>
+        <select
+          id="cv-lingua"
+          className="h-9 rounded-md border bg-background px-2 text-sm"
+          value={lang}
+          onChange={(e) => setLang(e.target.value as "it" | "en")}
+        >
+          <option value="it">Italiano</option>
+          <option value="en">Inglese (usa l'AI)</option>
+        </select>
         <Button
-          onClick={() => make.mutate({ style: "moderno" })}
+          onClick={() => make.mutate({ style, lang })}
           disabled={make.isPending}
         >
-          Genera CV
-        </Button>
-        <Button
-          variant="outline"
-          onClick={() => make.mutate({ style: "europass" })}
-          disabled={make.isPending}
-        >
-          Europass
+          {make.isPending ? "Genero il CV…" : "Genera CV"}
         </Button>
         {latest?.pdf_document_id && (
           <Button

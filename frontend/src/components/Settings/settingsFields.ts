@@ -92,6 +92,7 @@ export type FieldDef = {
   max?: number
   step?: number
   options?: [string, string][]
+  presets?: number[] // numeri usati spesso: tendina con questi valori più «Altro…»
   keywords?: string[]
 }
 
@@ -287,7 +288,7 @@ export const FIELDS: FieldDef[] = [
     "Soglia di punteggio",
     "Da 0 a 100: sopra questa soglia l'annuncio è tra i migliori e ricevi una notifica.",
     70,
-    { max: 100 },
+    { max: 100, presets: [60, 70, 80, 90] },
   ),
   n(
     "search_every_hours",
@@ -296,7 +297,7 @@ export const FIELDS: FieldDef[] = [
     "Ricerca ogni (ore)",
     "Ogni quante ore SearchJob cerca nuovi annunci.",
     24,
-    { min: 1 },
+    { min: 1, presets: [6, 12, 24, 48] },
   ),
   n(
     "discovery_every_days",
@@ -305,7 +306,7 @@ export const FIELDS: FieldDef[] = [
     "Scoperta di nuove fonti ogni (giorni)",
     "Ogni quanti giorni cerca siti nuovi da leggere.",
     30,
-    { min: 1 },
+    { min: 1, presets: [7, 14, 30, 60] },
   ),
   c(
     "moderate_rate",
@@ -466,7 +467,7 @@ export const FIELDS: FieldDef[] = [
     "Giorni prima del sollecito",
     "Dopo quanti giorni senza risposta prepara un sollecito.",
     10,
-    { min: 1 },
+    { min: 1, presets: [5, 7, 10, 14] },
   ),
   {
     key: "spont_mode",

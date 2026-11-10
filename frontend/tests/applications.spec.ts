@@ -167,12 +167,12 @@ test("impostazioni salvate da sole, «Salvato» dopo la risposta", async ({
     })
   })
   await page.goto("/settings/ricerca")
-  await page.getByLabel("Soglia di punteggio", { exact: true }).fill("80")
-  await page.getByLabel("Soglia di punteggio", { exact: true }).blur()
+  await page
+    .getByLabel("Soglia di punteggio", { exact: true })
+    .selectOption("80") // valori consigliati in tendina (spec Fase 10 §10.4)
   await expect(page.getByTestId("stato-salvataggio")).toHaveText("Salvato")
   await page.goto("/settings/candidature")
-  await page.locator("#campo-followup_days").fill("7")
-  await page.locator("#campo-followup_days").blur()
+  await page.locator("#campo-followup_days").selectOption("7")
   await expect
     .poll(() => saved)
     .toMatchObject({ score_threshold: 80, followup_days: 7 })
