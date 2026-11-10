@@ -37,6 +37,7 @@ from searchjob.api.routes import (
     sources_limits,
     stories,
     tasks,
+    uploads,
     users,
     utils,
     vault,
@@ -46,7 +47,7 @@ from searchjob.dashboard import api as dashboard_api
 from searchjob.notes import api as notes_api
 
 api_router = APIRouter()
-for module in (actions, login, users, utils, vault, tasks, profiles, ai_settings, ai_configs, app_settings, documents, proposals,
+for module in (actions, login, users, utils, vault, tasks, profiles, ai_settings, ai_configs, app_settings, documents, uploads, proposals,
                findings, profile_data, cv, jobs, sources, notifications,
                applications, backup, assistant, connectors, plugins, devmode, sources_limits,
                find_sources, stories, companies, contacts, courses, obligations, offers, insights, catalog_setup, catalog, dashboard_api,

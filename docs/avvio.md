@@ -325,6 +325,12 @@ corso e quelli finiti negli ultimi minuti, così l'avanzamento si vede anche cam
   «Salute»: dati sensibili, restano sul PC e non vanno all'AI cloud.
 - **Fronte e retro** di un documento d'identità caricati a breve distanza (15 minuti) si uniscono da soli: il retro
   è quello con la zona MRZ. Si possono separare a mano.
+- **Dati trovati:** a fine analisi di un caricamento si apre una finestra con un riquadro per documento: tipo,
+  categoria, nome nell'archivio, scadenza, qualità della lettura e i dati entrati nella scheda («aggiunto» con
+  «Annulla», «da confermare» con «Accetta»/«Rifiuta», «già presente»). I file già in archivio lo dicono. Si
+  riapre con «Ultimo caricamento» nell'Archivio.
+- **Più foto dello stesso documento:** con l'interruttore «uniscile in un solo PDF» le foto scelte insieme
+  diventano un unico documento, una pagina per foto.
 - Nel Profilo, «Archivio documenti»: ogni file ha «Visualizza» (occhio), «Scarica» ed «Elimina» (cestino).
 - **Visualizza** apre un pannello con l'anteprima (PDF, immagini, testo di DOCX/TXT) e i «Dati estratti nel
   profilo» venuti da quel file. Il file decifrato resta nel browser e non va mai all'AI.

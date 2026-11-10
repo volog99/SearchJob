@@ -22,6 +22,7 @@ class Document(SQLModel, table=True):
     doc_type: str | None = Field(default=None, max_length=60)
     side: str | None = Field(default=None, max_length=10)  # fronte | retro | unico
     group_id: uuid.UUID | None = Field(default=None, index=True)
+    upload_batch: uuid.UUID | None = Field(default=None, index=True)  # caricamento di cui fa parte (spec Fase 11 §C)
     expiry: date | None = None
     encrypted: bool = True
     status: str = Field(default="caricato", max_length=20)

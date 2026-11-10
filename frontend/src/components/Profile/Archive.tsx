@@ -5,23 +5,14 @@ import { useEffect, useState } from "react"
 import { DocumentsService } from "@/client"
 import EmptyState from "@/components/Common/EmptyState"
 import { Badge } from "@/components/ui/badge"
+import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Progress } from "@/components/ui/progress"
 import DeleteDocumentDialog from "./DeleteDocumentDialog"
 import DocumentPreview, { type PreviewDoc } from "./DocumentPreview"
-import { isAnalyzing, OPEN_DOCUMENT } from "./documentKind"
-
-const CATEGORY: Record<string, string> = {
-  identita: "Identità",
-  lavoro: "Lavoro",
-  formazione: "Formazione",
-  previdenza: "Previdenza (buste paga, CU, INPS)",
-  impiego: "Centro per l'Impiego",
-  salute: "Salute (solo sul PC)",
-  cv_generati: "CV generati",
-  altro: "Altro",
-}
+import { CATEGORY, isAnalyzing, OPEN_DOCUMENT } from "./documentKind"
+import UploadSummaryDialog from "./UploadSummaryDialog"
 
 async function download(id: string, name: string) {
   const res = await DocumentsService.download({
@@ -40,6 +31,13 @@ export default function Archive({ profileId }: { profileId: string }) {
   const [q, setQ] = useState("")
   const [preview, setPreview] = useState<PreviewDoc | null>(null)
   const [toDelete, setToDelete] = useState<PreviewDoc | null>(null)
+  const [lastBatch, setLastBatch] = useState<string | null>(null)
+  const openLast = async () => {
+    const { data } = await DocumentsService.latestUpload({
+      path: { profile_id: profileId },
+    })
+    if (data?.batch) setLastBatch(data.batch)
+  }
   useEffect(() => {
     const open = (e: Event) => setPreview((e as CustomEvent<PreviewDoc>).detail)
     window.addEventListener(OPEN_DOCUMENT, open)
@@ -67,9 +65,20 @@ export default function Archive({ profileId }: { profileId: string }) {
   })
   return (
     <Card>
-      <CardHeader>
+      <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2">
         <CardTitle>Archivio documenti</CardTitle>
+        <Button size="sm" variant="outline" onClick={openLast}>
+          Ultimo caricamento
+        </Button>
       </CardHeader>
+      {lastBatch && (
+        <UploadSummaryDialog
+          key={lastBatch}
+          profileId={profileId}
+          batch={lastBatch}
+          onClose={() => setLastBatch(null)}
+        />
+      )}
       <CardContent className="flex flex-col gap-3">
         <Input
           aria-label="Cerca documento"

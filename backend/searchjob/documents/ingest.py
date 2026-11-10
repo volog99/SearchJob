@@ -20,7 +20,9 @@ PHASE_AFTER_EXTRACT = {"testo_estratto": ("analisi AI", 60), "da_verificare": ("
 MANUAL_MESSAGE = "Testo non leggibile automaticamente: installa Tesseract o inserisci i dati a mano"
 
 
-def ingest_upload(session: Session, profile: Any, filename: str, data: bytes) -> Document:
+def ingest_upload(session: Session, profile: Any, filename: str, data: bytes,
+                  batch: uuid.UUID | None = None) -> Document:
+    """`batch`: il caricamento di cui fa parte (finestra «Dati trovati»); un file già in archivio resta del suo."""
     digest = hashlib.sha256(data).hexdigest()
     existing = session.exec(select(Document).where(Document.profile_id == profile.id,
                                                    Document.sha256 == digest)).first()
@@ -31,7 +33,7 @@ def ingest_upload(session: Session, profile: Any, filename: str, data: bytes) ->
     ext = ext if re.fullmatch(r"[a-z0-9]{1,8}", ext) else "bin"
     path = save_file(f"{profile.id}/{doc_id}.{ext}", data, encrypted=True)
     doc = Document(id=doc_id, profile_id=profile.id, sha256=digest, original_name=filename,
-                   storage_path=path, mime=mimetypes.guess_type(filename)[0])
+                   storage_path=path, mime=mimetypes.guess_type(filename)[0], upload_batch=batch)
     session.add(doc)
     session.commit()
     session.refresh(doc)
@@ -42,17 +44,18 @@ def ingest_upload(session: Session, profile: Any, filename: str, data: bytes) ->
 MAX_DEPTH = 2  # ZIP dentro ZIP: al massimo due livelli
 
 
-def ingest_many(session: Session, profile: Any, filename: str, data: bytes, depth: int = 0) -> list[Document]:
+def ingest_many(session: Session, profile: Any, filename: str, data: bytes, depth: int = 0,
+                batch: uuid.UUID | None = None) -> list[Document]:
     """Un file caricato → i suoi documenti: lo ZIP diventa un documento per file, l'EML resta e porta i suoi allegati."""
     ext = filename.rsplit(".", 1)[-1].lower() if "." in filename else ""
     if ext not in ("zip", "eml"):
-        return [ingest_upload(session, profile, filename, data)]
+        return [ingest_upload(session, profile, filename, data, batch)]
     if depth >= MAX_DEPTH:
         raise ValueError(f"{filename}: archivi uno dentro l'altro troppo profondi")
     _, children = read_container(data, f".{ext}")
-    docs = [ingest_upload(session, profile, filename, data)] if ext == "eml" else []
+    docs = [ingest_upload(session, profile, filename, data, batch)] if ext == "eml" else []
     for name, content in children:
-        docs += ingest_many(session, profile, name, content, depth + 1)
+        docs += ingest_many(session, profile, name, content, depth + 1, batch)
     return docs
 
 

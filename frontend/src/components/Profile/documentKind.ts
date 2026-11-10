@@ -17,3 +17,15 @@ export const isAnalyzing = (d: { phase?: string | null; progress?: number }) =>
 
 /** Apre l'anteprima di un documento da un'altra parte del Profilo (es. «da: CV.pdf»). */
 export const OPEN_DOCUMENT = "searchjob:open-document"
+
+/** Nomi delle categorie dell'archivio (spec Fase 11 §B.2). */
+export const CATEGORY: Record<string, string> = {
+  identita: "Identità",
+  lavoro: "Lavoro",
+  formazione: "Formazione",
+  previdenza: "Previdenza (buste paga, CU, INPS)",
+  impiego: "Centro per l'Impiego",
+  salute: "Salute (solo sul PC)",
+  cv_generati: "CV generati",
+  altro: "Altro",
+}
