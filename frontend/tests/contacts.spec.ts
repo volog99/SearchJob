@@ -88,7 +88,6 @@ test("contatti: scheda, Scrivi email con bozza, Segna chiamata, promemoria, bloc
   await expect(page.getByText(/Sentire Mario/).first()).toBeVisible()
 
   // pulizia: i dati restano nel database di sviluppo tra un'esecuzione e l'altra
-  page.on("dialog", (d) => d.accept())
   await page.goto("/contatti")
   await page.getByPlaceholder("Cerca nome, azienda, email…").fill(email)
   await page.getByRole("button", { name }).click()
@@ -102,6 +101,10 @@ test("contatti: scheda, Scrivi email con bozza, Segna chiamata, promemoria, bloc
   await page
     .getByRole("dialog")
     .getByRole("button", { name: "Elimina contatto" })
+    .click()
+  await page
+    .getByTestId("conferma")
+    .getByRole("button", { name: "Conferma" })
     .click()
   await expect(page.getByRole("button", { name })).toHaveCount(0)
 })

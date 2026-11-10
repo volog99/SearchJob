@@ -169,7 +169,7 @@ export default function RoleConfigSelect() {
         </form>
       ) : null}
       {warnings.map((w) => (
-        <p key={w} className="text-sm text-amber-700 dark:text-amber-400">
+        <p key={w} className="text-sm text-warning">
           {w}
         </p>
       ))}

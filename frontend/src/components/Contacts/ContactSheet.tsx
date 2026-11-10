@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useEffect, useState } from "react"
 
 import { type ContactPatch, ContactsService } from "@/client"
+import { useConfirm } from "@/components/Common/ConfirmProvider"
 import FromNotes from "@/components/Notes/FromNotes"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -38,6 +39,7 @@ export default function ContactSheet({
   contactId?: string
   onClose: () => void
 }) {
+  const confirm = useConfirm()
   const queryClient = useQueryClient()
   const { showErrorToast, showSuccessToast } = useCustomToast()
   const [values, setValues] = useState<Record<string, string>>({})
@@ -191,8 +193,8 @@ export default function ContactSheet({
               size="sm"
               variant="ghost"
               className="self-start text-destructive"
-              onClick={() => {
-                if (window.confirm("Eliminare il contatto con il suo storico?"))
+              onClick={async () => {
+                if (await confirm("Eliminare il contatto con il suo storico?"))
                   remove.mutate()
               }}
             >

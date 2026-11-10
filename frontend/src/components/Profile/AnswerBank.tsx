@@ -33,7 +33,7 @@ export default function AnswerBank({ profileId }: { profileId: string }) {
       <summary className="cursor-pointer text-sm font-semibold">
         Banca risposte · {answers.length - pending.length} pronte
         {pending.length ? (
-          <span className="text-amber-700">
+          <span className="text-warning">
             {" "}
             · {pending.length} nuove domande
           </span>

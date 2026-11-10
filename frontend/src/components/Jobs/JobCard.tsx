@@ -25,7 +25,7 @@ type Posting = {
 }
 
 function scoreColor(score: number) {
-  if (score >= 80) return "bg-emerald-100 text-emerald-800"
+  if (score >= 80) return "bg-success-soft text-success"
   if (score >= 60) return "bg-blue-100 text-blue-800"
   return "bg-muted text-foreground"
 }
@@ -137,7 +137,7 @@ export default function JobCard({
             </div>
           )}
           {(m?.pros ?? []).slice(0, 3).map((p, i) => (
-            <div key={p} className="text-sm text-emerald-700">
+            <div key={p} className="text-sm text-success">
               ✓ {p}
               {m?.origins?.pros?.[i] === "stima" && (
                 <span className="text-xs text-muted-foreground"> (stima)</span>
@@ -145,7 +145,7 @@ export default function JobCard({
             </div>
           ))}
           {(m?.gaps ?? []).slice(0, 3).map((g, i) => (
-            <div key={g} className="text-sm text-amber-700">
+            <div key={g} className="text-sm text-warning">
               △ {g}
               {m?.origins?.gaps?.[i] === "stima" && (
                 <span className="text-xs text-muted-foreground"> (stima)</span>
@@ -155,7 +155,7 @@ export default function JobCard({
         </div>
         <div className="flex w-52 flex-col gap-2">
           {applied ? (
-            <div className="rounded-md bg-emerald-50 p-2 text-center text-sm font-semibold text-emerald-700">
+            <div className="rounded-md bg-success-soft p-2 text-center text-sm font-semibold text-success">
               ✓ Candidatura {applied}
             </div>
           ) : (

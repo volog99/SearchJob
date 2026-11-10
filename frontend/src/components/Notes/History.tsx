@@ -1,6 +1,7 @@
 import { useMutation, useQuery } from "@tanstack/react-query"
 
 import { NotesService } from "@/client"
+import { useConfirm } from "@/components/Common/ConfirmProvider"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
@@ -26,6 +27,7 @@ export default function History({
   onOpenChange: (open: boolean) => void
   onRestored: (content: string, version: number) => void
 }) {
+  const confirm = useConfirm()
   const { showErrorToast } = useCustomToast()
   const days = useQuery({
     queryKey: ["note-versions", profileId],
@@ -69,9 +71,9 @@ export default function History({
                 size="sm"
                 variant="outline"
                 aria-label={`Ripristina ${label(v.day)}`}
-                onClick={() => {
+                onClick={async () => {
                   if (
-                    window.confirm(
+                    await confirm(
                       "Ripristinare questa versione? Il testo attuale resta nella cronologia di oggi.",
                     )
                   )

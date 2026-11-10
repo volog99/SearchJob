@@ -3,14 +3,13 @@ import {
   useQuery,
   useQueryClient,
 } from "@tanstack/react-query"
-import { AxiosError } from "axios"
 import { useSyncExternalStore } from "react"
-
 import {
   type AppSettings,
   type AppSettingsIn,
   AppSettingsService,
 } from "@/client"
+import { errorText } from "@/lib/errorText"
 import { createSaveQueue, mergeSettings } from "./saveQueue"
 
 // Stato del salvataggio in alto a destra (spec §8.1): «Salvato» solo dopo la risposta del server (regola 62).
@@ -39,13 +38,7 @@ export function useSaveState(): SaveState {
 }
 
 export function errorReason(err: unknown): string {
-  if (err instanceof AxiosError) {
-    const detail = err.response?.data?.detail
-    if (typeof detail === "string") return detail
-    if (Array.isArray(detail) && detail[0]?.msg) return String(detail[0].msg)
-    if (err.response?.status === 403) return "Le modifica l'amministratore"
-  }
-  return "Connessione non riuscita"
+  return errorText(err, "Connessione non riuscita")
 }
 
 export const APP_SETTINGS_KEY = ["app-settings"]

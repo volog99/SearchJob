@@ -2,6 +2,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query"
 import { useEffect, useRef, useState } from "react"
 
 import { type AgentErrorOut, AgentErrorsService } from "@/client"
+import Technical from "@/components/Common/Technical"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import useCustomToast from "@/hooks/useCustomToast"
@@ -79,13 +80,13 @@ export default function AgentErrorCard({
             {when(error.last_at)}
           </span>
           <span
-            className={`ml-auto rounded-full px-2 py-0.5 text-xs ${solved ? "bg-[#E8F3EC] text-[#1E6B43]" : "bg-muted"}`}
+            className={`ml-auto rounded-full px-2 py-0.5 text-xs ${solved ? "bg-success-soft text-success" : "bg-muted"}`}
           >
             {solved ? "Risolto" : "Aperto"}
           </span>
         </div>
         {error.repeated_after_rule && (
-          <p className="text-[#8A4B0C]">
+          <p className="text-warning">
             Ripetuto dopo la regola: va resa più precisa.
           </p>
         )}
@@ -102,7 +103,7 @@ export default function AgentErrorCard({
           </p>
         )}
         {error.proposal_problem && (
-          <p className="text-[#A3271B]">{error.proposal_problem}</p>
+          <p className="text-destructive">{error.proposal_problem}</p>
         )}
         <label className="flex flex-col gap-1">
           <span className="text-xs text-muted-foreground">
@@ -143,7 +144,8 @@ export default function AgentErrorCard({
               disabled={!profileId || propose.isPending}
               onClick={once(() => propose.mutate())}
             >
-              Proponi soluzione (circa {error.propose_tokens} token)
+              Proponi soluzione
+              <Technical> (circa {error.propose_tokens} token)</Technical>
             </Button>
           )}
           {admin && !solved && (

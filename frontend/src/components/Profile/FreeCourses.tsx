@@ -3,6 +3,7 @@ import { useMutation } from "@tanstack/react-query"
 import { useState } from "react"
 
 import { type CoursesOut, CoursesService } from "@/client"
+import Technical from "@/components/Common/Technical"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import useCustomToast from "@/hooks/useCustomToast"
@@ -132,9 +133,15 @@ export default function FreeCourses({
                 disabled={summarize.isPending}
                 onClick={() => c.id && summarize.mutate(c.id)}
               >
-                Riassumi con l'AI (al massimo ~
-                {new Intl.NumberFormat("it-IT").format(out.summary_tokens ?? 0)}{" "}
-                token)
+                Riassumi con l'AI
+                <Technical>
+                  {" "}
+                  (al massimo ~
+                  {new Intl.NumberFormat("it-IT").format(
+                    out.summary_tokens ?? 0,
+                  )}{" "}
+                  token)
+                </Technical>
               </Button>
             )}
             {c.id && (c.summary || summaries[c.id]) && (

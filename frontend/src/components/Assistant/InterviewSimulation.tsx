@@ -93,12 +93,12 @@ export default function InterviewSimulation({ appId }: { appId: string }) {
                     data-testid="valutazione"
                   >
                     {!!v.punti_forti?.length && (
-                      <p className="text-emerald-700">
+                      <p className="text-success">
                         Bene: {v.punti_forti.join("; ")}
                       </p>
                     )}
                     {!!v.da_migliorare?.length && (
-                      <p className="text-amber-700">
+                      <p className="text-warning">
                         Da migliorare: {v.da_migliorare.join("; ")}
                       </p>
                     )}

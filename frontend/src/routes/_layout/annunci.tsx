@@ -10,6 +10,7 @@ import {
   type JobWithMatch,
   ProfileDataService,
 } from "@/client"
+import EmptyState from "@/components/Common/EmptyState"
 import { NoProfile, PageLoading } from "@/components/Common/PageState"
 import AddJobDialog from "@/components/Jobs/AddJobDialog"
 import JobCard from "@/components/Jobs/JobCard"
@@ -164,7 +165,10 @@ function Annunci() {
         </Tabs>
       </div>
       {visible.length === 0 && (
-        <p className="text-sm text-muted-foreground">Nessun annuncio ancora.</p>
+        <EmptyState
+          title="Nessun annuncio ancora."
+          description="Premi «Avvia ricerca» o incolla un annuncio che hai trovato."
+        />
       )}
       {visible.map((item) => (
         <JobCard

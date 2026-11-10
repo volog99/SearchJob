@@ -187,7 +187,7 @@ function Calendar({
                   fonte ufficiale
                 </a>
                 {d.uncertain && (
-                  <span className="block text-xs text-amber-700">
+                  <span className="block text-xs text-warning">
                     stima: verifica con il CPI o il CAF
                   </span>
                 )}

@@ -3,6 +3,7 @@ import { Download, Eye, FileText, Trash2 } from "lucide-react"
 import { useEffect, useState } from "react"
 
 import { DocumentsService } from "@/client"
+import EmptyState from "@/components/Common/EmptyState"
 import { Badge } from "@/components/ui/badge"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
@@ -170,9 +171,10 @@ export default function Archive({ profileId }: { profileId: string }) {
           </div>
         ))}
         {data?.length === 0 && (
-          <p className="text-sm text-muted-foreground">
-            Nessun documento caricato.
-          </p>
+          <EmptyState
+            title="Nessun documento caricato."
+            description="Trascina qui sopra CV, attestati e documenti: il profilo si compila da solo."
+          />
         )}
       </CardContent>
       <DocumentPreview

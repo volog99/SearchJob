@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 
 import { type ContactRow, ContactsService } from "@/client"
+import { useConfirm } from "@/components/Common/ConfirmProvider"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import useCustomToast from "@/hooks/useCustomToast"
@@ -10,6 +11,7 @@ const who = (c: ContactRow) => `${c.title} (${c.email ?? c.phone})`
 
 /** Stesso nome e azienda con recapiti diversi: unione proposta, mai automatica (spec Contatti §5). */
 export default function MergeProposals({ profileId }: { profileId: string }) {
+  const confirm = useConfirm()
   const queryClient = useQueryClient()
   const { showErrorToast, showSuccessToast } = useCustomToast()
   const pairs = useQuery({
@@ -39,9 +41,9 @@ export default function MergeProposals({ profileId }: { profileId: string }) {
     onError: handleError.bind(showErrorToast),
   })
   if (!pairs.data?.length) return null
-  const keep = (a: ContactRow, b: ContactRow) => {
+  const keep = async (a: ContactRow, b: ContactRow) => {
     if (
-      window.confirm(
+      await confirm(
         `Unire ${who(b)} in ${who(a)}? Storico, promemoria e recapiti passano a ${a.title}.`,
       )
     )

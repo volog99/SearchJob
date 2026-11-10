@@ -123,10 +123,7 @@ function GenerateCv({ profileId }: { profileId: string }) {
         )}
       </div>
       {latest && status.data?.outdated && (
-        <span
-          className="text-xs text-amber-700"
-          data-testid="cv-non-aggiornato"
-        >
+        <span className="text-xs text-warning" data-testid="cv-non-aggiornato">
           CV non aggiornato: ci sono dati nuovi nel profilo.
           {latest.lang === "it"
             ? " Si aggiorna da solo tra poco."

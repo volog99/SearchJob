@@ -186,14 +186,14 @@ export default function KeyRow({
             </button>
           ) : (
             <span
-              className={`text-sm ${balance.warn ? "text-amber-700" : ""}`}
+              className={`text-sm ${balance.warn ? "text-warning" : ""}`}
               data-testid="saldo"
             >
               {balance.text}
             </span>
           ))}
         <MonthUsage k={k} />
-        {unpriced && <span className="text-sm text-amber-700">{unpriced}</span>}
+        {unpriced && <span className="text-sm text-warning">{unpriced}</span>}
         <span className="ml-auto">
           <Status k={k} />
         </span>

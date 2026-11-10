@@ -36,8 +36,8 @@ export default function Findings({ profileId }: { profileId: string }) {
   })
   if (!data?.length) return null
   return (
-    <div className="flex flex-col gap-2 rounded-lg bg-amber-50 p-3 dark:bg-amber-950/30">
-      <div className="text-sm font-semibold text-amber-800 dark:text-amber-300">
+    <div className="flex flex-col gap-2 rounded-lg bg-warning-soft p-3/30">
+      <div className="text-sm font-semibold text-warning">
         Da controllare ({data.length})
       </div>
       {data.map((f) => (

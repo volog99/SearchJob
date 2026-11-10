@@ -114,7 +114,7 @@ export default function ProfileLetter({ profileId }: { profileId: string }) {
               onChange={(e) => setText(e.target.value)}
             />
             {state.data?.outdated && (
-              <div className="flex flex-wrap items-center gap-2 text-sm text-amber-700">
+              <div className="flex flex-wrap items-center gap-2 text-sm text-warning">
                 {letter.edited
                   ? "Ci sono dati nuovi nel profilo: la lettera modificata da te non si cambia da sola."
                   : state.data.cap_reached

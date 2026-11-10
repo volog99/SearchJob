@@ -150,6 +150,14 @@ export const FIELDS: FieldDef[] = [
     "chiaro",
     "colori",
   ]),
+  s(
+    "show_technical",
+    "generale",
+    "Aspetto",
+    "Mostra dettagli tecnici",
+    "Token, scheda «Sviluppo» degli errori, stato del sistema e tipi tecnici delle fonti. Spento: si vedono solo le cose utili e i costi in euro.",
+    false,
+  ),
   c("lingua", "generale", "Aspetto", "Lingua", "SearchJob è in italiano.", [
     "italiano",
   ]),

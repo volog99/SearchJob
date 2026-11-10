@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useState } from "react"
 
 import { DevmodeService } from "@/client"
+import { useConfirm } from "@/components/Common/ConfirmProvider"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import useCustomToast from "@/hooks/useCustomToast"
@@ -25,6 +26,7 @@ function errorText(e: unknown) {
 
 /** Modalità sviluppatore: richieste di modifica, esito dei test, Applica (manuale), Scarta, Annulla. */
 export default function DevChanges() {
+  const confirm = useConfirm()
   const queryClient = useQueryClient()
   const { showSuccessToast, showErrorToast } = useCustomToast()
   const [task, setTask] = useState("")
@@ -127,7 +129,7 @@ export default function DevChanges() {
           {c.reason && <p className="text-destructive">{c.reason}</p>}
           {!!c.files.length && <p>File: {c.files.join(", ")}</p>}
           {c.status !== "in_corso" && c.status !== "errore" && (
-            <p className={c.suite_ok ? "text-emerald-700" : "text-destructive"}>
+            <p className={c.suite_ok ? "text-success" : "text-destructive"}>
               {c.suite_ok ? "Test superati" : "Test non superati"}
             </p>
           )}
@@ -162,10 +164,14 @@ export default function DevChanges() {
               <Button
                 size="sm"
                 disabled={act.isPending}
-                onClick={() =>
-                  window.confirm(
-                    "Applicare la modifica? L'app si riavvierà; potrai annullarla in seguito.",
-                  ) && act.mutate({ id: c.id, action: "apply" })
+                onClick={async () =>
+                  (await confirm({
+                    title: "Applicare la modifica?",
+                    description:
+                      "L'app si riavvierà; potrai annullarla in seguito.",
+                    destructive: false,
+                    confirmLabel: "Applica",
+                  })) && act.mutate({ id: c.id, action: "apply" })
                 }
               >
                 Applica
@@ -184,8 +190,8 @@ export default function DevChanges() {
               <Button
                 size="sm"
                 variant="outline"
-                onClick={() =>
-                  window.confirm("Tornare alla versione precedente?") &&
+                onClick={async () =>
+                  (await confirm("Tornare alla versione precedente?")) &&
                   act.mutate({ id: c.id, action: "undo" })
                 }
               >

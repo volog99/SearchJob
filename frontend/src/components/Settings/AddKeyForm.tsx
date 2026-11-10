@@ -171,7 +171,7 @@ export default function AddKeyForm({
             </div>
           ))}
           {elsewhere.length > 0 && (
-            <div className="flex flex-wrap items-center gap-2 text-xs text-amber-700">
+            <div className="flex flex-wrap items-center gap-2 text-xs text-warning">
               <span>
                 Sembra una chiave {elsewhere.map((i) => i.label).join(" o ")}:
                 vuoi usarla lì?
@@ -192,7 +192,7 @@ export default function AddKeyForm({
             </div>
           )}
           {prefixWarn && (
-            <span className="text-xs text-amber-700">
+            <span className="text-xs text-warning">
               Di solito queste chiavi iniziano con «{prefix}»: controlla di aver
               copiato quella giusta.
             </span>

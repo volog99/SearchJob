@@ -2,6 +2,7 @@ import { useMutation } from "@tanstack/react-query"
 import { useState } from "react"
 
 import { ConnectorsService, PluginsService } from "@/client"
+import { useConfirm } from "@/components/Common/ConfirmProvider"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -47,6 +48,7 @@ export function ToolRunner({
   trusted?: boolean
   onTrust?: (trusted: boolean) => void
 }) {
+  const confirm = useConfirm()
   const props = tool.input_schema?.properties ?? {}
   const [values, setValues] = useState<Record<string, string>>({})
   const run = useMutation({
@@ -120,12 +122,12 @@ export function ToolRunner({
         size="sm"
         className="self-start"
         disabled={run.isPending}
-        onClick={() => {
+        onClick={async () => {
           if (
             !tool.read_only &&
-            !window.confirm(
+            !(await confirm(
               `«${tool.name}» ha effetti reali sul servizio collegato. Procedere?`,
-            )
+            ))
           )
             return
           run.mutate()

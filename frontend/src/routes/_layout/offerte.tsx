@@ -142,7 +142,7 @@ function Offerte() {
                       <td
                         key={c.application_id}
                         data-best={top || undefined}
-                        className={`p-3 ${top ? "bg-emerald-50 font-semibold" : ""} ${c.expired ? "bg-muted text-muted-foreground" : ""}`}
+                        className={`p-3 ${top ? "bg-success-soft font-semibold" : ""} ${c.expired ? "bg-muted text-muted-foreground" : ""}`}
                       >
                         {r.value(c)}
                         {origin && (

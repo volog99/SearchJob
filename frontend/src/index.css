@@ -23,6 +23,13 @@
   --color-accent: var(--accent);
   --color-accent-foreground: var(--accent-foreground);
   --color-destructive: var(--destructive);
+  --color-destructive-soft: var(--destructive-soft);
+  --color-success: var(--success);
+  --color-success-soft: var(--success-soft);
+  --color-warning: var(--warning);
+  --color-warning-soft: var(--warning-soft);
+  --color-spont: var(--spont);
+  --color-spont-soft: var(--spont-soft);
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
@@ -58,6 +65,14 @@
   --accent: oklch(0.97 0 0);
   --accent-foreground: oklch(0.205 0 0);
   --destructive: oklch(0.577 0.245 27.325);
+  /* stati della guida di stile (docs/design/guida-stile.md) */
+  --destructive-soft: #faebe9;
+  --success: #1e6b43;
+  --success-soft: #e8f3ec;
+  --warning: #8a4b0c;
+  --warning-soft: #faf1e3;
+  --spont: #5b2db0;
+  --spont-soft: #f1eafe;
   --border: oklch(0.922 0 0);
   --input: oklch(0.922 0 0);
   --ring: oklch(0.708 0 0);
@@ -94,6 +109,13 @@
   --accent: oklch(0.269 0 0);
   --accent-foreground: oklch(0.985 0 0);
   --destructive: oklch(0.704 0.191 22.216);
+  --destructive-soft: #3d1a17;
+  --success: #7fd3a4;
+  --success-soft: #16301f;
+  --warning: #f0b673;
+  --warning-soft: #3a2810;
+  --spont: #c7b0f5;
+  --spont-soft: #2a1d47;
   --border: oklch(1 0 0 / 10%);
   --input: oklch(1 0 0 / 15%);
   --ring: oklch(0.556 0 0);

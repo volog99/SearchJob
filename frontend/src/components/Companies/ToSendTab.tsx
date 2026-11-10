@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useState } from "react"
 
 import { CompaniesService } from "@/client"
+import EmptyState from "@/components/Common/EmptyState"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import useCustomToast from "@/hooks/useCustomToast"
@@ -58,9 +59,10 @@ export default function ToSendTab({ profileId }: { profileId: string }) {
   const items = (outreach.data ?? []).filter((o) => o.status !== "manual")
   if (items.length === 0)
     return (
-      <p className="text-sm text-muted-foreground">
-        Nessuna candidatura spontanea preparata.
-      </p>
+      <EmptyState
+        title="Nessuna candidatura spontanea preparata."
+        description="Trova aziende nella scheda «Trova» e scegli quelle a cui scrivere."
+      />
     )
   return (
     <div className="flex flex-col gap-3 text-sm">

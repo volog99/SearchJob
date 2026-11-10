@@ -3,11 +3,13 @@ import { useState } from "react"
 
 import { type CatalogItem, ConnectorsService, PluginsService } from "@/client"
 import CatalogPicker from "@/components/Common/CatalogPicker"
+import { useConfirm } from "@/components/Common/ConfirmProvider"
 import type { CatalogValue } from "@/components/Common/catalogValue"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
+import { Switch } from "@/components/ui/switch"
 import useAuth from "@/hooks/useAuth"
 import useCustomToast from "@/hooks/useCustomToast"
 import ConnectorSetupCard from "./ConnectorSetupCard"
@@ -23,6 +25,7 @@ type Choice = {
 
 /** ⚙ Connettori e plugin: libreria, verifica, attiva/disattiva, installa e rimuovi (spec Selezione rapida §5). */
 export default function ConnectorsSection() {
+  const confirm = useConfirm()
   const { user } = useAuth()
   const admin = Boolean(user?.is_superuser)
   const queryClient = useQueryClient()
@@ -154,21 +157,16 @@ export default function ConnectorsSection() {
             {c.last_error && (
               <span className="text-destructive">{c.last_error}</span>
             )}
-            <label className="ml-auto flex items-center gap-1">
-              <input
-                type="checkbox"
+            <span className="ml-auto flex items-center gap-1">
+              <Switch
                 aria-label={`Attivo ${c.name}`}
                 checked={c.enabled}
-                onChange={(e) =>
-                  toggle.mutate({
-                    id: c.id,
-                    enabled: e.target.checked,
-                    kind: "connector",
-                  })
+                onCheckedChange={(on) =>
+                  toggle.mutate({ id: c.id, enabled: on, kind: "connector" })
                 }
               />
               Attivo
-            </label>
+            </span>
             <Button
               size="sm"
               variant="outline"
@@ -179,8 +177,8 @@ export default function ConnectorsSection() {
             <Button
               size="sm"
               variant="ghost"
-              onClick={() =>
-                window.confirm(`Rimuovere «${c.name}»?`) &&
+              onClick={async () =>
+                (await confirm(`Rimuovere «${c.name}»?`)) &&
                 remove.mutate({ id: c.id, kind: "connector" })
               }
             >
@@ -230,26 +228,21 @@ export default function ConnectorsSection() {
             </span>
             {admin && (
               <>
-                <label className="ml-auto flex items-center gap-1">
-                  <input
-                    type="checkbox"
+                <span className="ml-auto flex items-center gap-1">
+                  <Switch
                     aria-label={`Attivo ${p.name}`}
                     checked={p.enabled}
-                    onChange={(e) =>
-                      toggle.mutate({
-                        id: p.id,
-                        enabled: e.target.checked,
-                        kind: "plugin",
-                      })
+                    onCheckedChange={(on) =>
+                      toggle.mutate({ id: p.id, enabled: on, kind: "plugin" })
                     }
                   />
                   Attivo
-                </label>
+                </span>
                 <Button
                   size="sm"
                   variant="ghost"
-                  onClick={() =>
-                    window.confirm(`Rimuovere il plugin «${p.name}»?`) &&
+                  onClick={async () =>
+                    (await confirm(`Rimuovere il plugin «${p.name}»?`)) &&
                     remove.mutate({ id: p.id, kind: "plugin" })
                   }
                 >

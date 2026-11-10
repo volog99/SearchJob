@@ -6,6 +6,7 @@ import { AppSettingsService, type LimitsIn, type LimitsOut } from "@/client"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { Switch } from "@/components/ui/switch"
 import useAuth from "@/hooks/useAuth"
 import useCustomToast from "@/hooks/useCustomToast"
 import { handleError } from "@/utils"
@@ -54,17 +55,16 @@ export default function LimitsSection() {
       </CardHeader>
       <CardContent className="flex flex-col gap-3 text-sm">
         {SWITCHES.map(([key, label]) => (
-          <label key={key} className="flex items-center gap-2">
-            <input
-              type="checkbox"
-              className="size-4"
+          <div key={key} className="flex items-center gap-2">
+            <Switch
+              id={`limite-${key}`}
               aria-label={label}
-              checked={limits.data[key]}
+              checked={Boolean(limits.data[key])}
               disabled={!user?.is_superuser || save.isPending}
-              onChange={(e) => save.mutate({ [key]: e.target.checked })}
+              onCheckedChange={(on) => save.mutate({ [key]: on })}
             />
-            {label}
-          </label>
+            <label htmlFor={`limite-${key}`}>{label}</label>
+          </div>
         ))}
         <p className="text-muted-foreground">
           Sempre attivi: blocco degli indirizzi della rete di casa e limiti

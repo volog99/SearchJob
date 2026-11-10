@@ -166,7 +166,13 @@ export default function GeneralSection({ admin }: { admin: boolean }) {
   const { data, save } = useAppSettings()
   return (
     <>
-      <SettingsGroup section="generale" group="Aspetto" admin={admin}>
+      <SettingsGroup
+        section="generale"
+        group="Aspetto"
+        admin={admin}
+        data={data}
+        save={save}
+      >
         <ThemeChoice />
         <div className="flex flex-col gap-1">
           <span className="text-sm font-medium">Lingua</span>

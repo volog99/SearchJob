@@ -1,20 +1,7 @@
-import { AxiosError } from "axios"
+import { errorText } from "@/lib/errorText"
 
 export function extractErrorMessage(err: Error): string {
-  if (err instanceof AxiosError) {
-    const errDetail = (err.response?.data as any)?.detail
-    if (Array.isArray(errDetail) && errDetail.length > 0) {
-      return errDetail[0].msg
-    }
-    if (typeof errDetail === "string") {
-      return errDetail
-    }
-    // il messaggio di axios è in inglese («Network Error», «Request failed…»)
-    return err.response
-      ? `Il server ha risposto con un errore (${err.response.status}).`
-      : "Impossibile contattare il server."
-  }
-  return "Qualcosa è andato storto."
+  return errorText(err, "Qualcosa è andato storto.")
 }
 
 export const handleError = function (this: (msg: string) => void, err: Error) {

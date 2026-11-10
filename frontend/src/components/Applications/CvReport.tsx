@@ -48,7 +48,7 @@ export default function CvReport({
         </div>
       )}
       {style?.warn && (
-        <p className="rounded-md bg-[#FAF1E3] px-2 py-1 text-[#8A4B0C]">
+        <p className="rounded-md bg-warning-soft px-2 py-1 text-warning">
           Il CV adattato si allontana dal tuo stile: {style.rewritten_pct}% di
           frasi riscritte
           {style.repeated?.length

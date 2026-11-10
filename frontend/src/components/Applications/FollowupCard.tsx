@@ -28,7 +28,7 @@ export default function FollowupCard({
       queryClient.invalidateQueries({ queryKey: ["applications", profileId] }),
   })
   if (app.followup_sent_at || send.isSuccess)
-    return <p className="text-sm text-emerald-700">✓ Sollecito inviato</p>
+    return <p className="text-sm text-success">✓ Sollecito inviato</p>
   return (
     <div className="flex flex-col gap-2">
       <label htmlFor={`fu-${app.id}`} className="text-sm font-medium">

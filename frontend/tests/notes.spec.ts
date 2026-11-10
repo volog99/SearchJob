@@ -143,9 +143,12 @@ test("appunti: Collega a… un contatto, riquadro Dagli appunti, cronologia", as
       json: { content: "Versione di ieri", version: 99, updated_at: null },
     }),
   )
-  page.on("dialog", (d) => d.accept())
   await page.getByRole("button", { name: "Cronologia" }).click()
   await page.getByRole("button", { name: "Ripristina 08/11/2026" }).click()
+  await page
+    .getByTestId("conferma")
+    .getByRole("button", { name: "Conferma" })
+    .click()
   await expect(
     page.getByTestId("notes-panel").locator(".ProseMirror"),
   ).toContainText("Versione di ieri")
