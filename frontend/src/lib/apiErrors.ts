@@ -35,9 +35,9 @@ function logout() {
 
 function notify(title: string, error: Error) {
   const description = extractErrorMessage(error)
-  markErrorShown()
-  // stesso messaggio = stesso avviso: dieci richieste fallite non fanno dieci avvisi
-  toast.error(title, { description, id: `${title}:${description}` })
+  const id = `${title}:${description}` // stesso messaggio = stesso avviso: dieci richieste fallite non fanno dieci avvisi
+  markErrorShown(Date.now(), { id, description })
+  toast.error(title, { description, id })
 }
 
 export function onQueryError(

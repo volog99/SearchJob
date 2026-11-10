@@ -169,7 +169,7 @@ test("simulazione colloquio", async ({ page }) => {
       })
     }
     return r.fulfill({
-      json: r.request().url().endsWith("/events") ? [] : null,
+      json: /\/(events|debrief)$/.test(r.request().url()) ? [] : null,
     })
   })
   await page.route("**/api/v1/conversations/s1/messages", (r) =>

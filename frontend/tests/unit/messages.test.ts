@@ -10,6 +10,7 @@ import {
   errorShownRecently,
   markErrorShown,
   NOTICE_WINDOW,
+  recentNotice,
 } from "../../src/lib/notices"
 
 describe("errori di validazione (422) in italiano", () => {
@@ -94,5 +95,17 @@ describe("un solo avviso per errore", () => {
     markErrorShown(1000)
     expect(errorShownRecently(1000 + NOTICE_WINDOW - 1)).toBe(true)
     expect(errorShownRecently(1000 + NOTICE_WINDOW + 1)).toBe(false)
+  })
+
+  test("l'avviso della pagina si ritrova per aggiungergli «Indaga» invece di farne un secondo", () => {
+    markErrorShown(2000, {
+      id: "pagina-1",
+      description: "Servizio non raggiungibile",
+    })
+    expect(recentNotice(2000 + 10)).toEqual({
+      id: "pagina-1",
+      description: "Servizio non raggiungibile",
+    })
+    expect(recentNotice(2000 + NOTICE_WINDOW + 1)).toBeNull()
   })
 })

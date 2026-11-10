@@ -10,10 +10,9 @@ const useCustomToast = () => {
   }
 
   const showErrorToast = (description: string) => {
-    markErrorShown() // l'avviso dell'azione fallita non si aggiunge a questo
-    toast.error("Qualcosa è andato storto", {
-      description,
-    })
+    const id = `errore-${Date.now()}`
+    markErrorShown(Date.now(), { id, description }) // l'azione fallita aggiorna questo avviso, non ne fa un altro
+    toast.error("Qualcosa è andato storto", { id, description })
   }
 
   return { showSuccessToast, showErrorToast }
