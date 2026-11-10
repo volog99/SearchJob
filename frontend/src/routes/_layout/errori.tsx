@@ -8,6 +8,7 @@ import DevErrors from "@/components/AgentErrors/DevErrors"
 import RulesPanel from "@/components/AgentErrors/RulesPanel"
 import { SEVERITIES, severityLabel } from "@/components/AgentErrors/severity"
 import { NoProfile, PageLoading } from "@/components/Common/PageState"
+import Technical from "@/components/Common/Technical"
 import { Input } from "@/components/ui/input"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import useActiveProfile from "@/hooks/useActiveProfile"
@@ -100,14 +101,16 @@ function ErrorsPage() {
       <Tabs defaultValue="agenti">
         <TabsList>
           <TabsTrigger value="agenti">Agenti AI dell'app</TabsTrigger>
-          <TabsTrigger value="sviluppo">Sviluppo</TabsTrigger>
+          <Technical>
+            <TabsTrigger value="sviluppo">Sviluppo</TabsTrigger>
+          </Technical>
         </TabsList>
         <TabsContent value="agenti" className="flex flex-col gap-4 pt-4">
           {!active && (
             <NoProfile what="Il profilo serve per chiedere al Correttore una proposta di regola." />
           )}
           {errors.isError && (
-            <p className="text-sm text-[#A3271B]" role="alert">
+            <p className="text-sm text-destructive" role="alert">
               Impossibile leggere gli errori degli agenti. Riprova ricaricando
               la pagina.
             </p>

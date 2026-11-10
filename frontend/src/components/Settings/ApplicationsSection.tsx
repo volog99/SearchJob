@@ -22,7 +22,7 @@ function Portals({
   return (
     <div className="flex flex-col gap-2 p-1">
       <span className="text-sm font-medium">Portali di lavoro</span>
-      <p className="text-xs text-amber-700">
+      <p className="text-xs text-warning">
         I termini di questi portali vietano l'automazione: l'account rischia
         restrizioni. SearchJob prepara CV e lettera e apre la pagina; l'invio
         resta a te.

@@ -326,6 +326,11 @@ corso e quelli finiti negli ultimi minuti, così l'avanzamento si vede anche cam
 - L'AI che lavora da sola ha un tetto mensile (Impostazioni › AI › Spesa, predefinito 2 €). Superato il tetto,
   la lettera aspetta il tuo clic, con il costo stimato.
 
+## Dettagli tecnici (modalità esperta)
+Impostazioni › Generale › Aspetto › «Mostra dettagli tecnici» (spenta di default). Spenta, l'app mostra solo le
+cose utili e i costi in euro; accesa, compaiono anche i token, la scheda «Sviluppo» della pagina Errori, i
+riquadri Errori e «Stato del sistema» della Dashboard.
+
 ## Categorie protette (L. 68/99)
 
 Per candidarsi agli annunci riservati serve l'iscrizione al **collocamento mirato** presso il Centro per

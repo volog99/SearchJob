@@ -1,4 +1,5 @@
 import { expect, type Page, test } from "@playwright/test"
+import { withExpert } from "./utils/expert"
 
 const total = (value: number, change: number | null = null) => ({
   value,
@@ -92,6 +93,7 @@ test("/ è la Dashboard e una mansione apre gli Annunci filtrati", async ({
   await page.route("**/api/v1/profiles/*/search/last", (r) =>
     r.fulfill({ json: null }),
   )
+  await withExpert(page)
   await page.goto("/")
   await expect(page.getByTestId("totali")).toContainText("42")
   await expect(page.getByTestId("totali")).toContainText(

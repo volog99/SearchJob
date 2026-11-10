@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 
 import { AgentErrorsService } from "@/client"
+import Technical from "@/components/Common/Technical"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import useCustomToast from "@/hooks/useCustomToast"
@@ -36,8 +37,11 @@ export default function RulesPanel({ admin }: { admin: boolean }) {
             <p className="font-medium">
               {r.role}{" "}
               <span className="font-normal text-muted-foreground">
-                · {r.count} {r.count === 1 ? "regola" : "regole"} · circa{" "}
-                {r.tokens} token in più a ogni chiamata
+                · {r.count} {r.count === 1 ? "regola" : "regole"}
+                <Technical>
+                  {" "}
+                  · circa {r.tokens} token in più a ogni chiamata
+                </Technical>
               </span>
             </p>
             {r.rules.map((rule) => (

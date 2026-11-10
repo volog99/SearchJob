@@ -101,7 +101,7 @@ export default function ConnectorSetupCard({
       {item.id === "gmail" ? (
         <GmailGuide />
       ) : (
-        spec.avvertenze && <p className="text-amber-700">{spec.avvertenze}</p>
+        spec.avvertenze && <p className="text-warning">{spec.avvertenze}</p>
       )}
       {spec.aiuto && (
         <a

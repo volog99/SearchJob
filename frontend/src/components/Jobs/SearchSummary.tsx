@@ -34,7 +34,7 @@ export default function SearchSummary({
               <b>{run.above_threshold} sopra soglia</b>
             </p>
             {(run.errors ?? []).map((e) => (
-              <p key={e} className="text-amber-700">
+              <p key={e} className="text-warning">
                 △ {e}
               </p>
             ))}

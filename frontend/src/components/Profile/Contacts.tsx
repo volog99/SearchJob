@@ -53,7 +53,7 @@ export default function Contacts({ profileId }: { profileId: string }) {
         </span>
       </div>
       {missing && (
-        <p className="text-sm text-amber-700">
+        <p className="text-sm text-warning">
           Aggiungi email e telefono per le candidature (facoltativi: senza, il
           CV non li riporta).
         </p>

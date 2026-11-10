@@ -157,7 +157,7 @@ export default function FindTab({
         {find.isPending ? "Cerco le aziende…" : "Trova aziende"}
       </Button>
       {info?.warnings.map((w) => (
-        <p key={w} className="text-sm text-[#8A4B0C]">
+        <p key={w} className="text-sm text-warning">
           {w}
         </p>
       ))}

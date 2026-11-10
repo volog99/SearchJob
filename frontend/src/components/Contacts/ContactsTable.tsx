@@ -1,4 +1,5 @@
 import type { ContactRow } from "@/client"
+import EmptyState from "@/components/Common/EmptyState"
 import { Badge } from "@/components/ui/badge"
 import {
   Table,
@@ -22,10 +23,12 @@ export default function ContactsTable({
 }) {
   if (!rows.length)
     return (
-      <p className="text-sm text-muted-foreground" data-testid="contatti-vuoti">
-        Nessun contatto. I contatti arrivano dagli annunci, dalle aziende e
-        dalle risposte, oppure puoi aggiungerli a mano.
-      </p>
+      <div data-testid="contatti-vuoti">
+        <EmptyState
+          title="Nessun contatto."
+          description="I contatti arrivano dagli annunci, dalle aziende e dalle risposte, oppure puoi aggiungerli a mano."
+        />
+      </div>
     )
   return (
     <Table>

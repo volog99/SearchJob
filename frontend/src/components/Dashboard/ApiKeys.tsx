@@ -36,7 +36,7 @@ function KeyLine({ k }: { k: DashboardKeySummary }) {
       </div>
       <div className="flex flex-wrap items-baseline gap-x-3 text-muted-foreground">
         <span
-          className={balance.warn ? "text-amber-700" : "text-foreground"}
+          className={balance.warn ? "text-warning" : "text-foreground"}
           data-testid="saldo-chiave"
         >
           {balance.text}

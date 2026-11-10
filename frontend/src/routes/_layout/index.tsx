@@ -4,6 +4,7 @@ import { useState } from "react"
 
 import { DashboardService } from "@/client"
 import { NoProfile, PageLoading } from "@/components/Common/PageState"
+import Technical from "@/components/Common/Technical"
 import ApiKeys from "@/components/Dashboard/ApiKeys"
 import Errors from "@/components/Dashboard/Errors"
 import Funnel from "@/components/Dashboard/Funnel"
@@ -135,14 +136,20 @@ function Dashboard() {
             pertinentOnly={prefs.pertinent}
             onToggle={(pertinent) => update({ pertinent })}
           />
-          <Errors items={d.errors ?? []} />
+          <Technical>
+            <Errors items={d.errors ?? []} />
+          </Technical>
         </>
       )}
       {/* chiavi dell'amministratore: per gli altri utenti il riquadro non c'è */}
       {user?.is_superuser && (
         <ApiKeys keys={d?.keys} loading={data.isLoading} error={data.isError} />
       )}
-      {d && <SystemStatus system={d.system} />}
+      {d && (
+        <Technical>
+          <SystemStatus system={d.system} />
+        </Technical>
+      )}
     </div>
   )
 }

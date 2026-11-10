@@ -150,7 +150,7 @@ function Candidature() {
                         <div className="text-muted-foreground">
                           {a.company ?? ""}
                           {a.kind === "spontaneous" && (
-                            <span className="ml-2 rounded-full bg-[#F1EAFE] px-2 py-0.5 text-xs text-[#5B2DB0]">
+                            <span className="ml-2 rounded-full bg-spont-soft px-2 py-0.5 text-xs text-spont">
                               Spontanea
                             </span>
                           )}

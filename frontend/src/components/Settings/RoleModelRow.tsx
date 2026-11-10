@@ -139,12 +139,12 @@ export default function RoleModelRow({
         </div>
       )}
       {role.warnings.map((w) => (
-        <p key={w} className="text-sm text-amber-700 dark:text-amber-400">
+        <p key={w} className="text-sm text-warning">
           {w}
         </p>
       ))}
       {role.in_reserve ? (
-        <p className="text-sm text-amber-700 dark:text-amber-400">
+        <p className="text-sm text-warning">
           In riserva: usa {role.in_reserve.model}
           {role.in_reserve.reason ? ` perché ${role.in_reserve.reason}` : ""}
           {since(role.in_reserve.since)}

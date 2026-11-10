@@ -77,6 +77,10 @@ description: Use when starting, implementing or finishing any development task i
 - [ ] Modelli Pydantic delle API con nomi unici (prefisso del modulo), altrimenti il client generato
       li confonde (regola 53).
 - [ ] E2E con le API simulate (`page.route`): niente dati nel DB di sviluppo.
+- [ ] Kit comune (Fase 10 F): conferme con `useConfirm()` (mai `window.confirm`), errori con
+      `errorText()` di `@/lib/errorText`, liste vuote con `EmptyState`, interruttori con `Switch`,
+      colori con i token (`text-warning`, `bg-success-soft`…, mai esadecimali), dettagli tecnici
+      (token, nomi interni) dentro `<Technical>`; negli E2E `withExpert(page)` li accende.
 
 ## Checklist: migrazione
 - [ ] `scripts/mig.sh NNNN nome`, poi `server_default` per ogni colonna NOT NULL e nome esplicito per

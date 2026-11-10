@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 
 import { DevmodeService } from "@/client"
+import { Switch } from "@/components/ui/switch"
 import useCustomToast from "@/hooks/useCustomToast"
 
 /** ⚙ Assistente: modalità sviluppatore (solo amministratore, spenta di default). */
@@ -25,18 +26,16 @@ export default function AssistantSection() {
     return <p className="text-sm text-muted-foreground">Caricamento…</p>
   return (
     <div className="flex max-w-2xl flex-col gap-3 text-sm">
-      <label className="flex items-center gap-2 font-medium">
-        <input
-          type="checkbox"
+      <div className="flex items-center gap-2 font-medium">
+        <Switch
+          id="modalita-sviluppatore"
           checked={state.data.enabled}
           disabled={!state.data.available && !state.data.enabled}
-          onChange={(e) => toggle.mutate(e.target.checked)}
+          onCheckedChange={(on) => toggle.mutate(on)}
         />
-        Modalità sviluppatore
-      </label>
-      {state.data.reason && (
-        <p className="text-amber-700">{state.data.reason}</p>
-      )}
+        <label htmlFor="modalita-sviluppatore">Modalità sviluppatore</label>
+      </div>
+      {state.data.reason && <p className="text-warning">{state.data.reason}</p>}
       <p className="text-muted-foreground">
         Con la modalità attiva, dal pannello dell'assistente puoi chiedere
         modifiche all'app. L'agente lavora su una copia separata, esegue tutti i

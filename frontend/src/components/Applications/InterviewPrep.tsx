@@ -59,7 +59,7 @@ export default function InterviewPrep({ appId }: { appId: string }) {
         <>
           {data.azienda?.cosa_fa && <p>Azienda: {data.azienda.cosa_fa}</p>}
           {!!data.lacune?.length && (
-            <p className="text-amber-700">
+            <p className="text-warning">
               Da preparare: {data.lacune.join(", ")}
             </p>
           )}
@@ -75,7 +75,7 @@ export default function InterviewPrep({ appId }: { appId: string }) {
             </div>
           )}
           {!!data.punti_forti?.length && (
-            <p className="text-emerald-700">
+            <p className="text-success">
               Punti forti: {data.punti_forti.join(", ")}
             </p>
           )}

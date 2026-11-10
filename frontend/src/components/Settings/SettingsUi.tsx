@@ -48,7 +48,7 @@ export function SectionHeader({
       <h2 className="text-xl font-semibold">{section?.title}</h2>
       <p className="text-sm text-muted-foreground">{section?.description}</p>
       {section?.adminOnly && !admin && (
-        <p className="text-sm text-amber-700">Le modifica l'amministratore.</p>
+        <p className="text-sm text-warning">Le modifica l'amministratore.</p>
       )}
     </div>
   )

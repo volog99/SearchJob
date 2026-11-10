@@ -23,7 +23,7 @@ export default function SubscriptionNotice({
     )
   return (
     <div
-      className="flex flex-col gap-1 rounded-md border border-amber-300 p-2 text-xs text-amber-800 dark:text-amber-300"
+      className="flex flex-col gap-1 rounded-md border border-amber-300 p-2 text-xs text-warning"
       data-testid="avviso-abbonamento"
     >
       <span>

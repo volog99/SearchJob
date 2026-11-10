@@ -133,7 +133,7 @@ export default function MailSection() {
             {checks[a.address] && (
               <p
                 data-testid="esito-email"
-                className={`w-full ${checks[a.address].ok ? "text-emerald-700" : "text-destructive"}`}
+                className={`w-full ${checks[a.address].ok ? "text-success" : "text-destructive"}`}
               >
                 {checks[a.address].ok ? "✓ " : "✗ "}
                 {checks[a.address].message}

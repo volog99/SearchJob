@@ -425,6 +425,10 @@ export type AppSettings = {
      */
     notify_above_threshold?: boolean;
     /**
+     * Show Technical
+     */
+    show_technical?: boolean;
+    /**
      * Auto Accept Proposals
      */
     auto_accept_proposals?: boolean;

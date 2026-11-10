@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test"
+import { withExpert } from "./utils/expert"
 
 const SITE = {
   name: "Lavora con noi",
@@ -71,6 +72,7 @@ test("siti trovati: ordinamento, recensioni e attivazione", async ({
       ],
     })
   })
+  await withExpert(page)
   await page.goto("/annunci")
   await page.getByRole("button", { name: "Trova fonti" }).click()
   const rows = page.getByTestId("siti-trovati").locator("tbody tr")
@@ -135,7 +137,7 @@ test("interruttore delicato chiede conferma", async ({ page }) => {
     return r.fulfill({ json: state })
   })
   await page.goto("/settings/ricerca")
-  const box = page.getByRole("checkbox", {
+  const box = page.getByRole("switch", {
     name: "Lista dei portali che vietano la lettura",
   })
   await box.click() // resta acceso finché non si conferma: niente uncheck()

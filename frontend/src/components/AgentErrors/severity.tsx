@@ -10,9 +10,9 @@ const LABEL: Record<string, string> = {
 
 const STYLE: Record<string, string> = {
   banale: "bg-muted text-muted-foreground",
-  medio: "bg-[#FAF1E3] text-[#8A4B0C]",
-  grave: "bg-[#FAEBE9] text-[#A3271B]",
-  critico: "bg-[#A3271B] text-white",
+  medio: "bg-warning-soft text-warning",
+  grave: "bg-destructive-soft text-destructive",
+  critico: "bg-destructive text-white",
 }
 
 export const severityLabel = (value: string) => LABEL[value] ?? value

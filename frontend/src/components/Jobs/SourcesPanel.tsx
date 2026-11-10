@@ -135,7 +135,7 @@ export default function SourcesPanel({ profileId }: { profileId: string }) {
         )}
         {(s.status === "errore" || s.status === "da_aggiornare") &&
           s.last_error && (
-            <span className="w-full text-amber-700">△ {s.last_error}</span>
+            <span className="w-full text-warning">△ {s.last_error}</span>
           )}
         {s.status === "da_configurare" && (
           <span

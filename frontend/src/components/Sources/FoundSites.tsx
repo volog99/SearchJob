@@ -8,6 +8,7 @@ import {
   type SiteOut,
   SourcesService,
 } from "@/client"
+import Technical from "@/components/Common/Technical"
 import { Button } from "@/components/ui/button"
 import useCustomToast from "@/hooks/useCustomToast"
 import { handleError } from "@/utils"
@@ -134,7 +135,8 @@ export default function FoundSites({ profileId }: { profileId: string }) {
             onClick={() => reviews.mutate(false)}
             disabled={reviews.isPending}
           >
-            Valuta recensioni (circa {found.review_cost_estimate} token)
+            Valuta recensioni
+            <Technical> (circa {found.review_cost_estimate} token)</Technical>
           </Button>
         )}
       </div>
@@ -216,7 +218,11 @@ export default function FoundSites({ profileId }: { profileId: string }) {
             <li key={r.domain}>
               <span className="font-medium">{r.domain}</span>:{" "}
               {STATUS[r.status] ?? r.status}
-              {r.estimate ? ` (circa ${r.estimate} token)` : ""}
+              {r.estimate ? (
+                <Technical>{` (circa ${r.estimate} token)`}</Technical>
+              ) : (
+                ""
+              )}
               {r.guide && (
                 <div className="text-muted-foreground">{r.guide}</div>
               )}

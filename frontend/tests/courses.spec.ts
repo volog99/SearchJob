@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test"
+import { withExpert } from "./utils/expert"
 
 // Corsi gratuiti (spec Corsi gratuiti §7): lacune e ricerca simulate, nessuna ricerca web vera.
 test("lacuna → Cerca corsi gratuiti → risultati → Segna come seguito", async ({
@@ -43,6 +44,7 @@ test("lacuna → Cerca corsi gratuiti → risultati → Segna come seguito", asy
       json: { id: "t", profile_id: "p", title: "Corso HACCP gratuito GOL" },
     })
   })
+  await withExpert(page)
   await page.goto("/profilo")
   await page.getByRole("button", { name: "Cerca corsi gratuiti" }).click()
   await expect(page.getByText("gratuito/finanziato")).toBeVisible()

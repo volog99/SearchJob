@@ -44,7 +44,7 @@ export default function Proposals({ profileId }: { profileId: string }) {
                 <b>{LABELS[patch.path] ?? patch.path}</b>{" "}
                 {summarize(patch.value)}
                 {p.conflict ? (
-                  <span className="ml-2 text-amber-700">
+                  <span className="ml-2 text-warning">
                     · diverso da quanto già presente
                   </span>
                 ) : null}

@@ -43,8 +43,11 @@ test("modifica proposta e applicata", async ({ page }) => {
   await expect(page.getByText("Test superati")).toBeVisible()
   await page.getByText("Cosa ha fatto l'agente").click()
   await expect(page.getByText("Bloccato Read")).toBeVisible()
-  page.once("dialog", (d) => d.accept())
   await page.getByRole("button", { name: "Applica" }).click()
+  await page
+    .getByTestId("conferma")
+    .getByRole("button", { name: "Applica" })
+    .click()
   await expect(
     page.getByText("Applicata: l'app si sta riavviando"),
   ).toBeVisible()

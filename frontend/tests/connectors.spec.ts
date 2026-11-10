@@ -233,11 +233,17 @@ test("prova strumento in sola lettura", async ({ page }) => {
 test("strumento con effetti chiede conferma", async ({ page }) => {
   const calls = await mock(page, { connectors: [CONN] })
   await page.goto("/connettori")
-  page.once("dialog", (d) => d.dismiss())
   await page.getByRole("button", { name: "Esegui" }).click()
+  await page
+    .getByTestId("conferma")
+    .getByRole("button", { name: "Annulla" })
+    .click()
   expect(calls.some((c) => c.url.endsWith("/tools/invia/call"))).toBe(false)
-  page.once("dialog", (d) => d.accept())
   await page.getByRole("button", { name: "Esegui" }).click()
+  await page
+    .getByTestId("conferma")
+    .getByRole("button", { name: "Conferma" })
+    .click()
   await expect
     .poll(() => calls.some((c) => c.url.endsWith("/tools/invia/call")))
     .toBe(true)

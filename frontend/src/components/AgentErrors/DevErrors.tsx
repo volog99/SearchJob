@@ -15,7 +15,7 @@ export default function DevErrors({
 }) {
   if (failed)
     return (
-      <p className="text-sm text-[#A3271B]" role="alert">
+      <p className="text-sm text-destructive" role="alert">
         Impossibile leggere il registro di sviluppo. Riprova ricaricando la
         pagina.
       </p>
@@ -34,7 +34,7 @@ export default function DevErrors({
   return (
     <div className="flex flex-col gap-3">
       {data.warnings.length > 0 && (
-        <p className="text-sm text-[#8A4B0C]" data-testid="avvisi-registro">
+        <p className="text-sm text-warning" data-testid="avvisi-registro">
           {data.warnings.length === 1
             ? "1 riga del registro non è leggibile ed è stata saltata."
             : `${data.warnings.length} righe del registro non sono leggibili e sono state saltate.`}
