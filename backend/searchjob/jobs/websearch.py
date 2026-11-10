@@ -8,6 +8,7 @@ from ddgs import DDGS
 from pydantic import BaseModel
 
 from searchjob.core import keys
+from searchjob.core.errors import friendly
 from searchjob.core.vault import VaultLocked, vault
 
 
@@ -31,7 +32,7 @@ class DdgsBackend:
         try:
             items = DDGS().text(query, region="it-it", safesearch="moderate", max_results=max_results)
         except Exception as exc:  # noqa: BLE001 - limiti e blocchi del motore: si prosegue senza risultati
-            self.last_error = f"Ricerca web non riuscita ({type(exc).__name__})"
+            self.last_error = f"Ricerca web non riuscita: {friendly(exc)}"
             return []
         self.last_error = None
         return [WebResult(url=i["href"], title=i.get("title") or "", snippet=i.get("body") or "")
@@ -58,7 +59,7 @@ class TavilyBackend:
             r.raise_for_status()
             items = r.json().get("results") or []
         except (httpx.HTTPError, ValueError) as exc:
-            self.last_error = f"Tavily non risponde ({type(exc).__name__})"
+            self.last_error = f"Tavily non risponde: {friendly(exc)}"
             return []
         self.last_error = None
         return [WebResult(url=i["url"], title=i.get("title") or "", snippet=i.get("content") or "")
@@ -85,7 +86,7 @@ class BraveBackend:
             r.raise_for_status()
             items = (r.json().get("web") or {}).get("results") or []
         except (httpx.HTTPError, ValueError) as exc:
-            self.last_error = f"Brave Search non risponde ({type(exc).__name__})"
+            self.last_error = f"Brave Search non risponde: {friendly(exc)}"
             return []
         self.last_error = None
         return [WebResult(url=i["url"], title=i.get("title") or "", snippet=i.get("description") or "")

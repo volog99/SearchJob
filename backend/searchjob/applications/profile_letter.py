@@ -16,6 +16,7 @@ from searchjob.agent_errors import service as agent_errors
 from searchjob.ai.models import AiCall
 from searchjob.ai.runner import AllModelsFailed, automatic, run_role
 from searchjob.core import tasks
+from searchjob.core.errors import friendly
 from searchjob.cv.fidelity import FidelityError, check_fidelity
 from searchjob.cv.refresh import sheet_hash
 from searchjob.profiles.models import Profile
@@ -173,7 +174,7 @@ def run_refresh(payload: dict[str, Any]) -> dict[str, Any]:
             with automatic():
                 write_general(session, profile)
         except (AllModelsFailed, FidelityError) as exc:
-            return {"skipped": f"lettera non scritta: {type(exc).__name__}"}
+            return {"skipped": f"lettera non scritta: {friendly(exc)}"}
         return {"lettera": "generata"}
 
 

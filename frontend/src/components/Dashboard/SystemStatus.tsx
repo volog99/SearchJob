@@ -1,8 +1,8 @@
 import type { SystemStatus as SystemData } from "@/client"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { formatDateTime } from "@/lib/dates"
 
-const when = (value?: string | null) =>
-  value ? new Date(value).toLocaleString("it-IT") : "n.d."
+const when = (value?: string | null) => (value ? formatDateTime(value) : "n.d.")
 
 /** Stato del sistema: ultima e prossima ricerca, token AI del mese. */
 export default function SystemStatus({ system }: { system: SystemData }) {

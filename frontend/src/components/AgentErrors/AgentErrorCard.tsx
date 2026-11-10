@@ -1,6 +1,5 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query"
 import { useEffect, useRef, useState } from "react"
-
 import { type AgentErrorOut, AgentErrorsService } from "@/client"
 import DisabledHint from "@/components/Common/DisabledHint"
 import { applyRuleHint } from "@/components/Common/disabledReasons"
@@ -8,11 +7,12 @@ import Technical from "@/components/Common/Technical"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import useCustomToast from "@/hooks/useCustomToast"
+import { formatDateTime } from "@/lib/dates"
 import { handleError } from "@/utils"
 import { SeverityBadge } from "./severity"
 
 const UNKNOWN_ROLE = "sconosciuto"
-const when = (value: string) => new Date(value).toLocaleString("it-IT")
+const when = (value: string) => formatDateTime(value)
 
 /** Scheda di un errore degli agenti AI: dati, ultime occorrenze, proposta di regola, Applica e Annulla. */
 export default function AgentErrorCard({

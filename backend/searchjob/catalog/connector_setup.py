@@ -10,6 +10,7 @@ from pydantic import BaseModel, EmailStr, Field, TypeAdapter, ValidationError
 from sqlmodel import Session, select
 
 from searchjob.catalog.connectors import ConnectorSpec, fill, get_connector
+from searchjob.core.errors import friendly
 from searchjob.core.vault import VaultLocked, vault
 
 PROBE_QUERY = "offerte di lavoro"
@@ -95,7 +96,7 @@ def _secret(spec: ConnectorSpec, values: dict[str, str]) -> str | None:
 
 
 def _short(exc: BaseException) -> str:
-    return (str(exc) or type(exc).__name__)[:200]
+    return friendly(exc, ours=True)[:200]
 
 
 # --- email: lo stesso elenco di Candidature › Email candidature ---

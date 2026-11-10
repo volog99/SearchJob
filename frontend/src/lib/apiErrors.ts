@@ -4,6 +4,7 @@ import type { Mutation, Query } from "@tanstack/react-query"
 import { AxiosError } from "axios"
 import { toast } from "sonner"
 
+import { markErrorShown } from "@/lib/notices"
 import { extractErrorMessage } from "@/utils"
 
 // `meta: { errorToast: false }` = l'errore è già mostrato nella pagina, niente avviso
@@ -34,6 +35,7 @@ function logout() {
 
 function notify(title: string, error: Error) {
   const description = extractErrorMessage(error)
+  markErrorShown()
   // stesso messaggio = stesso avviso: dieci richieste fallite non fanno dieci avvisi
   toast.error(title, { description, id: `${title}:${description}` })
 }

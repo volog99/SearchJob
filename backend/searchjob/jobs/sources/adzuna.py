@@ -8,6 +8,7 @@ from typing import Any
 import httpx
 
 from searchjob.core import keys
+from searchjob.core.errors import friendly
 from searchjob.jobs.models import Source
 from searchjob.jobs.sources.base import (
     RawJob,
@@ -58,6 +59,6 @@ class AdzunaAdapter:
                 response = client.get(URL, params=params, timeout=30)
                 response.raise_for_status()
             except httpx.HTTPError as exc:
-                raise RuntimeError(f"Adzuna non risponde ({type(exc).__name__})") from None
+                raise RuntimeError(f"Adzuna non risponde: {friendly(exc)}") from None
             jobs.extend(_job(item, now) for item in response.json().get("results", []))
         return jobs

@@ -1,5 +1,7 @@
 import json
+import re
 from datetime import UTC, datetime, timedelta
+from pathlib import Path
 from typing import Any
 
 import pytest
@@ -8,6 +10,7 @@ from sqlmodel import Session, delete, select
 
 from searchjob.ai import runner
 from searchjob.ai.models import ProviderConnection
+from searchjob.api.routes.app_settings import AppSettingsIn
 from searchjob.core import tasks
 from searchjob.core.config import settings
 from searchjob.jobs import search
@@ -104,3 +107,39 @@ def test_routing_url_only_http(client: TestClient, superuser_token_headers: dict
     assert client.put(API, json={"routing_url": "https://osrm.finto.it/"}, headers=h).json()["routing_url"] == \
         "https://osrm.finto.it"
     assert client.put(API, json={"routing_url": None}, headers=h).json()["routing_url"] is None
+
+
+FIELDS_TS = Path(__file__).parents[3] / "frontend" / "src" / "components" / "Settings" / "settingsFields.ts"
+
+
+def test_every_frontend_field_is_accepted_by_the_api() -> None:
+    """Ogni numero o interruttore delle Impostazioni si salva con PUT /settings/app (falsi «Salvato»)."""
+    keys = set(re.findall(r'\b[ns]\(\s*"([a-z_]+)"', FIELDS_TS.read_text(encoding="utf-8")))
+    missing = keys - set(AppSettingsIn.model_fields)
+    assert keys and not missing, sorted(missing)
+
+
+def test_unknown_field_is_refused(client: TestClient, superuser_token_headers: dict[str, str]) -> None:
+    """Un campo che l'API non conosce non deve dare 200 (il frontend mostrerebbe «Salvato»)."""
+    assert client.put(API, json={"campo_finto": True}, headers=superuser_token_headers).status_code == 422
+
+
+@pytest.mark.parametrize(("key", "value", "default"), [
+    ("show_technical", True, False),
+    ("auto_accept_proposals", False, True),
+    ("auto_ai_monthly_cap_eur", 5.5, 2.0),
+    ("auto_ai_monthly_cap_eur", 0, 2.0),
+])
+def test_put_then_get_keeps_the_value(client: TestClient, superuser_token_headers: dict[str, str],
+                                      key: str, value: Any, default: Any) -> None:
+    h = superuser_token_headers
+    assert client.put(API, json={key: value}, headers=h).status_code == 200
+    assert client.get(API, headers=h).json()[key] == value
+    assert client.put(API, json={key: None}, headers=h).status_code == 200  # vuoto = predefinito
+    assert client.get(API, headers=h).json()[key] == default
+
+
+def test_auto_ai_cap_validated(client: TestClient, superuser_token_headers: dict[str, str]) -> None:
+    for bad in (-1, 101):
+        r = client.put(API, json={"auto_ai_monthly_cap_eur": bad}, headers=superuser_token_headers)
+        assert r.status_code == 422

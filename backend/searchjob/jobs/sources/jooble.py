@@ -7,6 +7,7 @@ from typing import Any
 import httpx
 
 from searchjob.core import keys
+from searchjob.core.errors import friendly
 from searchjob.jobs.models import Source
 from searchjob.jobs.sources.base import (
     RawJob,
@@ -45,6 +46,6 @@ class JoobleAdapter:
                 response = client.post(f"https://jooble.org/api/{key}", json=body, timeout=30)
                 response.raise_for_status()
             except httpx.HTTPError as exc:
-                raise RuntimeError(f"Jooble non risponde ({type(exc).__name__})") from None
+                raise RuntimeError(f"Jooble non risponde: {friendly(exc)}") from None
             jobs.extend(_job(item, now) for item in response.json().get("jobs", []))
         return jobs

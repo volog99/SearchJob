@@ -6,10 +6,12 @@ import re
 import uuid
 from typing import Any
 
-from sqlmodel import Session, select
+from sqlmodel import Session, col, select
 
 from searchjob.core import tasks
+from searchjob.core.errors import friendly
 from searchjob.core.files import read_file, save_file
+from searchjob.core.vault import VaultLocked
 from searchjob.documents import vision
 from searchjob.documents.models import Document
 from searchjob.documents.ocr import OcrUnavailable
@@ -18,6 +20,32 @@ from searchjob.documents.readers.containers import read_container
 
 PHASE_AFTER_EXTRACT = {"testo_estratto": ("analisi AI", 60), "da_verificare": ("da verificare", 100)}
 MANUAL_MESSAGE = "Testo non leggibile automaticamente: installa Tesseract o inserisci i dati a mano"
+VAULT_WAIT = "in attesa della cassaforte"
+VAULT_MESSAGE = "La cassaforte è chiusa. Sblocca la cassaforte e riprova: il documento riparte da solo"
+
+
+def _wait_for_vault(session: Session, doc: Document) -> dict:
+    """Niente errore: il documento resta in attesa e `resume_after_unlock` lo rimette in coda."""
+    doc.status, doc.status_message = "caricato", VAULT_MESSAGE
+    doc.phase, doc.progress = VAULT_WAIT, 0
+    session.add(doc)
+    session.commit()
+    return {"waiting": "cassaforte"}
+
+
+def resume_after_unlock(session: Session) -> int:
+    """Alla riapertura della cassaforte riparte la lettura dei documenti rimasti in attesa (anche quelli finiti in
+    errore per la cassaforte chiusa prima di questa correzione). Restituisce quanti ne ha rimessi in coda."""
+    waiting = session.exec(select(Document).where(
+        (Document.phase == VAULT_WAIT)
+        | ((Document.status == "errore") & col(Document.status_message).contains("VaultLocked")))).all()
+    for doc in waiting:
+        doc.status, doc.status_message, doc.phase, doc.progress = "caricato", None, "caricato", 5
+        session.add(doc)
+    session.commit()
+    for doc in waiting:
+        tasks.submit("document.extract", {"document_id": str(doc.id)})
+    return len(waiting)
 
 
 def ingest_upload(session: Session, profile: Any, filename: str, data: bytes,
@@ -74,18 +102,23 @@ def run_extract(payload: dict) -> dict:
         session.add(doc)
         session.commit()
         tasks.report(25, f"Leggo il testo di {doc.original_name} (anche con l'OCR se è una scansione)")
-        data = read_file(doc.storage_path)
+        try:
+            data = read_file(doc.storage_path)
+        except VaultLocked:  # dopo un riavvio: il file è cifrato e la cassaforte non è ancora aperta
+            return _wait_for_vault(session, doc)
         try:
             result = read(data, doc.original_name)
             doc.text, doc.ocr_confidence, doc.read_method = result.text, result.confidence, result.method
             doc.status, doc.status_message = "testo_estratto", None
         except OcrUnavailable:
             doc.status, doc.status_message = "da_verificare", MANUAL_MESSAGE
+        except VaultLocked:  # cassaforte chiusa a metà lettura (es. un allegato cifrato)
+            return _wait_for_vault(session, doc)
         except ValueError as exc:
             doc.status, doc.status_message = "errore", str(exc)
         except Exception as exc:  # PDF protetti o rovinati, DOCX corrotti, formati immagine non letti
             doc.status, doc.status_message = "errore", (
-                f"File non leggibile ({type(exc).__name__}): se è protetto da password o rovinato, "
+                f"File non leggibile ({friendly(exc)}). Se è protetto da password o rovinato, "
                 "caricane una copia senza protezione oppure inserisci i dati a mano")
         if _is_image(doc.original_name) and doc.status != "errore" and vision.needs_help(doc.ocr_confidence):
             _read_with_local_ai(session, doc, data)

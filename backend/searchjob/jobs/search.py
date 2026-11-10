@@ -12,6 +12,7 @@ from searchjob.ai.runner import AllModelsFailed
 from searchjob.core import tasks
 from searchjob.core.config import settings
 from searchjob.core.db import engine
+from searchjob.core.errors import friendly
 from searchjob.jobs import find_sources, webpolicy
 from searchjob.jobs.contacts import save_contacts
 from searchjob.jobs.dedup import upsert_jobs
@@ -142,7 +143,7 @@ def _pipeline(session: Session, profile: Any, run: _Stats) -> None:
             try:
                 raws = find_sources.fallback_fetch(session, source, query, client)
             except Exception as exc:  # noqa: BLE001 - il ripiego non deve fermare la ricerca
-                run.errors.append(f"{source.name}: ripiego non riuscito ({type(exc).__name__})")
+                run.errors.append(f"{source.name}: ripiego non riuscito: {friendly(exc)}")
                 continue
             run.collected += len(raws)
             new, merged = upsert_jobs(session, profile, raws, source_id=source.id)
@@ -208,7 +209,7 @@ def run_search(session: Session, profile: Any) -> SearchRun:
             status = "completata"
         except Exception as exc:  # noqa: BLE001 - il riepilogo deve sempre chiudersi
             session.rollback()
-            stats.errors.append(f"Errore imprevisto: {type(exc).__name__}")
+            stats.errors.append(f"Ricerca interrotta: {friendly(exc)}")
             status = "errore"
         for field in ("collected", "new", "merged", "excluded", "scored", "above_threshold", "errors"):
             setattr(run, field, getattr(stats, field))

@@ -1,7 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { createFileRoute, Link } from "@tanstack/react-router"
 import { Fragment, useEffect, useState } from "react"
-
 import { ApplicationsService } from "@/client"
 import ApplicationDetail, {
   STATUS,
@@ -14,6 +13,7 @@ import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import useActiveProfile from "@/hooks/useActiveProfile"
+import { formatDateTime } from "@/lib/dates"
 
 export const Route = createFileRoute("/_layout/candidature")({
   component: Candidature,
@@ -159,9 +159,7 @@ function Candidature() {
                         </div>
                       </td>
                       <td className="p-3 text-muted-foreground">
-                        {a.sent_at
-                          ? new Date(a.sent_at).toLocaleString("it-IT")
-                          : "—"}
+                        {a.sent_at ? formatDateTime(a.sent_at) : "—"}
                       </td>
                       <td className="p-3">
                         {a.channel === "email"

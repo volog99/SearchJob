@@ -4,6 +4,7 @@ from collections.abc import Callable
 
 import httpx
 
+from searchjob.core.errors import friendly
 from searchjob.jobs.models import Source
 from searchjob.jobs.sources.ats import (
     greenhouse,
@@ -33,7 +34,7 @@ class AtsAdapter:
         try:
             jobs = VENDORS[vendor](tenant, query, client)
         except (httpx.HTTPError, ValueError, KeyError, PermissionError) as exc:
-            raise RuntimeError(f"{vendor}: lettura non riuscita ({type(exc).__name__})") from None
+            raise RuntimeError(f"{vendor}: lettura non riuscita: {friendly(exc)}") from None
         roles = expand_roles(query.roles)
         company = source.name or tenant.split(".")[0].split("/")[0].split(":")[-1]
         for job in jobs:

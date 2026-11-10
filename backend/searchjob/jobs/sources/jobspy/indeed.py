@@ -13,6 +13,7 @@ from sqlalchemy.orm import object_session
 from sqlmodel import Session
 
 from searchjob.core import keys
+from searchjob.core.errors import friendly
 from searchjob.jobs.limits import Limits, limits
 from searchjob.jobs.models import Source
 from searchjob.jobs.sources.base import (
@@ -132,7 +133,7 @@ def _results(client: httpx.Client, body: dict[str, Any], key: str) -> list[Any]:
         response.raise_for_status()
         search = _dict(_dict(response.json()).get("data")).get("jobSearch")
     except httpx.HTTPError as exc:
-        raise RuntimeError(f"Indeed non risponde ({type(exc).__name__})") from None
+        raise RuntimeError(f"Indeed non risponde: {friendly(exc)}") from None
     except (ValueError, TypeError):
         raise RuntimeError("Indeed ha risposto in un formato illeggibile") from None
     if not isinstance(search, dict):

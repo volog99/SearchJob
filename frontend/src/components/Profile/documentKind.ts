@@ -12,8 +12,16 @@ export function previewKind(name: string): PreviewKind {
 /** Fasi dell'analisi in ordine (spec Fase 9 §1): servono allo stepper. */
 export const PHASES = ["caricato", "lettura del testo", "analisi AI", "fatto"]
 
-export const isAnalyzing = (d: { phase?: string | null; progress?: number }) =>
-  Boolean(d.phase) && (d.progress ?? 100) < 100
+/** In analisi: fase in corso e non finita. Un documento già analizzato o in errore non lo è mai, anche se la
+ * fase è rimasta quella iniziale (i CV generati nascono «analizzato» con la fase «caricato»). */
+export const isAnalyzing = (d: {
+  status?: string | null
+  phase?: string | null
+  progress?: number
+}) =>
+  !["analizzato", "errore"].includes(d.status ?? "") &&
+  Boolean(d.phase) &&
+  (d.progress ?? 100) < 100
 
 /** Apre l'anteprima di un documento da un'altra parte del Profilo (es. «da: CV.pdf»). */
 export const OPEN_DOCUMENT = "searchjob:open-document"

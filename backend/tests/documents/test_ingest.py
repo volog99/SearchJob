@@ -5,7 +5,12 @@ from searchjob.core import files, tasks
 from searchjob.core.vault import vault
 from searchjob.documents import ocr
 from searchjob.documents.extract import extract_text
-from searchjob.documents.ingest import ingest_upload, run_extract
+from searchjob.documents.ingest import (
+    VAULT_WAIT,
+    ingest_upload,
+    resume_after_unlock,
+    run_extract,
+)
 from searchjob.documents.models import Document
 from searchjob.models import User
 from searchjob.profiles.models import Profile
@@ -97,3 +102,30 @@ def test_extract_saves_ocr_confidence_and_method(db: Session, profile: Profile, 
     done = db.get(Document, doc.id)
     assert (done.ocr_confidence, done.read_method) == (71.5, "ocr")  # type: ignore[union-attr]
     assert "carrelli" in (done.text or "")  # type: ignore[union-attr]
+
+
+def test_locked_vault_waits_then_resumes_on_unlock(db: Session, profile: Profile) -> None:
+    """Dopo un riavvio la cassaforte è chiusa: il documento aspetta (niente «File non leggibile») e riparte."""
+    doc = ingest_upload(db, profile, "cv.pdf", make_pdf(["Carrellista Verona"]))
+    vault.lock()
+    tasks.run_pending(ignore_schedule=True)
+    db.refresh(doc)
+    assert doc.status != "errore" and doc.phase == VAULT_WAIT
+    assert "Sblocca la cassaforte e riprova" in (doc.status_message or "")
+    assert "VaultLocked" not in (doc.status_message or "")
+    vault.unlock("password-test")
+    assert resume_after_unlock(db) == 1
+    tasks.run_pending(ignore_schedule=True)
+    db.refresh(doc)
+    assert "Carrellista Verona" in (doc.text or "") and doc.phase != VAULT_WAIT
+
+
+def test_old_vault_error_is_retried_on_unlock(db: Session, profile: Profile) -> None:
+    doc = ingest_upload(db, profile, "cv.pdf", make_pdf(["Magazziniere"]))
+    tasks.run_pending(ignore_schedule=True)
+    doc.status, doc.status_message = "errore", "File non leggibile (VaultLocked): se è protetto da password…"
+    db.add(doc)
+    db.commit()
+    assert resume_after_unlock(db) == 1
+    db.refresh(doc)
+    assert doc.status == "caricato" and doc.status_message is None

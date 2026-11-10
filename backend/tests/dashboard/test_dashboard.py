@@ -292,3 +292,17 @@ def test_keys_panel_query_count_does_not_grow_with_keys(db: Session, profile: Pr
     for i in range(8):
         _key(db, f"Altra {i}")
     assert run() == one
+
+
+@pytest.mark.parametrize(("now", "interview", "shown"), [
+    (datetime(2026, 1, 12, 8, tzinfo=UTC), datetime(2026, 1, 14, 13, 48, tzinfo=UTC), "14/01 alle 14:48"),  # inverno: UTC+1
+    (datetime(2026, 7, 13, 8, tzinfo=UTC), datetime(2026, 7, 15, 12, 48, tzinfo=UTC), "15/07 alle 14:48"),  # estate: UTC+2
+])
+def test_todo_interview_time_in_rome(db: Session, profile: Profile, now: datetime, interview: datetime,
+                                     shown: str) -> None:
+    """L'orario del colloquio (salvato in UTC) si mostra nell'ora di Roma (regola 57)."""
+    job = _job(db, profile, days_ago=1, score=80)
+    db.add(Application(profile_id=profile.id, job_id=job.id, status="colloquio", interview_at=interview))
+    db.commit()
+    out = dashboard(db, profile, days=30, pertinent_only=False, now=now)
+    assert any(f"Colloquio il {shown}" in t.text for t in out.todo), [t.text for t in out.todo]

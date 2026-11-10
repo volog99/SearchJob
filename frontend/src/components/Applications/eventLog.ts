@@ -1,0 +1,52 @@
+// Registro di una candidatura: dai codici del server a frasi leggibili, con gli orari nell'ora di Roma.
+import { formatDateTime, looksLikeDateTime } from "../../lib/dates"
+
+export const STATUS: Record<string, string> = {
+  inviata: "Inviata",
+  risposta: "Risposta",
+  colloquio: "Colloquio",
+  offerta: "Offerta",
+  rifiutata: "Rifiutata",
+  ritirata: "Ritirata",
+  serve_intervento: "Serve intervento",
+  preparazione: "In preparazione",
+  in_compilazione: "In compilazione",
+  pronta: "Da confermare",
+}
+
+const EVENTS: Record<string, string> = {
+  colloquio_fissato: "Colloquio fissato",
+  stato_manuale: "Stato cambiato a mano",
+  sollecito_proposto: "Sollecito pronto da inviare",
+  sollecito_inviato: "Sollecito inviato",
+  sollecito_non_riuscito: "Sollecito non inviato",
+  serve_intervento: "Serve il tuo intervento",
+  in_compilazione: "Compilazione del modulo",
+  invio_in_corso: "Invio in corso",
+  inviata: "Candidatura inviata",
+  pronta: "Pronta da confermare",
+  file_approvati: "File approvati",
+  screenshot: "Schermata del modulo",
+  richiesta_retribuzione: "Richiesta della retribuzione attuale",
+  risposta_colloquio: "Risposta: invito a colloquio",
+  risposta_rifiuto: "Risposta: rifiuto",
+  risposta_documenti: "Risposta: richiesta di documenti",
+  risposta_conferma: "Risposta: conferma di ricezione",
+  risposta_altro: "Risposta dell'azienda",
+}
+
+function label(kind: string): string {
+  if (EVENTS[kind]) return EVENTS[kind]
+  const words = kind.replace(/_/g, " ")
+  return words.charAt(0).toUpperCase() + words.slice(1)
+}
+
+function detailText(kind: string, detail: string): string {
+  if (kind === "stato_manuale") return STATUS[detail] ?? detail
+  return looksLikeDateTime(detail) ? formatDateTime(detail) : detail
+}
+
+/** «Colloquio fissato: 14/11/2026, 10:30» invece di «colloquio_fissato: 2026-11-14T09:30:00+00:00». */
+export function eventText(kind: string, detail?: string | null): string {
+  return detail ? `${label(kind)}: ${detailText(kind, detail)}` : label(kind)
+}
