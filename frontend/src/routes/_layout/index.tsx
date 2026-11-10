@@ -3,6 +3,9 @@ import { createFileRoute, Link } from "@tanstack/react-router"
 import { useState } from "react"
 
 import { DashboardService } from "@/client"
+import { NoProfile, PageLoading } from "@/components/Common/PageState"
+import ApiKeys from "@/components/Dashboard/ApiKeys"
+import Errors from "@/components/Dashboard/Errors"
 import Funnel from "@/components/Dashboard/Funnel"
 import Occupations from "@/components/Dashboard/Occupations"
 import SystemStatus from "@/components/Dashboard/SystemStatus"
@@ -12,6 +15,7 @@ import Totals from "@/components/Dashboard/Totals"
 import Trend from "@/components/Dashboard/Trend"
 import { Card, CardContent } from "@/components/ui/card"
 import useActiveProfile from "@/hooks/useActiveProfile"
+import useAuth from "@/hooks/useAuth"
 
 export const Route = createFileRoute("/_layout/")({
   component: Dashboard,
@@ -47,7 +51,8 @@ function save(value: { days: number; pertinent: boolean }) {
 }
 
 function Dashboard() {
-  const { active, isLoading } = useActiveProfile()
+  const { active, isLoading, isError } = useActiveProfile()
+  const { user } = useAuth()
   const [prefs, setPrefs] = useState(load)
   const update = (patch: Partial<typeof prefs>) => {
     const next = { ...prefs, ...patch }
@@ -67,18 +72,14 @@ function Dashboard() {
       }).then((r) => r.data),
     enabled: Boolean(id),
   })
-  if (isLoading) return null
+  if (isLoading) return <PageLoading />
   if (!active)
     return (
-      <Card data-testid="dashboard-senza-profilo">
-        <CardContent className="p-6">
-          Per iniziare crea il tuo profilo: la dashboard si riempie con annunci
-          e candidature.{" "}
-          <Link to="/profilo" className="text-primary underline">
-            Crea il profilo
-          </Link>
-        </CardContent>
-      </Card>
+      <NoProfile
+        testId="dashboard-senza-profilo"
+        error={isError}
+        what="La dashboard si riempie con annunci e candidature."
+      />
     )
   const d = data.data
   return (
@@ -134,9 +135,14 @@ function Dashboard() {
             pertinentOnly={prefs.pertinent}
             onToggle={(pertinent) => update({ pertinent })}
           />
-          <SystemStatus system={d.system} />
+          <Errors items={d.errors ?? []} />
         </>
       )}
+      {/* chiavi dell'amministratore: per gli altri utenti il riquadro non c'è */}
+      {user?.is_superuser && (
+        <ApiKeys keys={d?.keys} loading={data.isLoading} error={data.isError} />
+      )}
+      {d && <SystemStatus system={d.system} />}
     </div>
   )
 }

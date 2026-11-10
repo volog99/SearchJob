@@ -9,7 +9,7 @@ setup("authenticate", async ({ page }) => {
   await page.goto("/login")
   await page.getByTestId("email-input").fill(firstSuperuser)
   await page.getByTestId("password-input").fill(firstSuperuserPassword)
-  await page.getByRole("button", { name: "Log In" }).click()
+  await page.getByRole("button", { name: "Accedi", exact: true }).click()
   await page.waitForFunction(
     () => localStorage.getItem("access_token") !== null,
   )

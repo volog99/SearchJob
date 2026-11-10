@@ -1,0 +1,60 @@
+// Gestore globale degli errori delle richieste (QueryCache / MutationCache).
+// 401 = sessione non valida: si esce. Ogni altro errore diventa un avviso in italiano.
+import type { Mutation, Query } from "@tanstack/react-query"
+import { AxiosError } from "axios"
+import { toast } from "sonner"
+
+import { extractErrorMessage } from "@/utils"
+
+// `meta: { errorToast: false }` = l'errore è già mostrato nella pagina, niente avviso
+type ApiMeta = { errorToast?: boolean }
+
+declare module "@tanstack/react-query" {
+  interface Register {
+    queryMeta: ApiMeta
+    mutationMeta: ApiMeta
+  }
+}
+
+export function isSessionExpired(error: unknown): boolean {
+  return error instanceof AxiosError && error.response?.status === 401
+}
+
+// un errore 4xx non cambia riprovando: si ritenta solo se il server o la rete sono giù
+export function shouldRetry(failureCount: number, error: Error): boolean {
+  const status = error instanceof AxiosError ? error.response?.status : 0
+  if (status && status >= 400 && status < 500) return false
+  return failureCount < 3
+}
+
+function logout() {
+  localStorage.removeItem("access_token")
+  if (window.location.pathname !== "/login") window.location.href = "/login"
+}
+
+function notify(title: string, error: Error) {
+  const description = extractErrorMessage(error)
+  // stesso messaggio = stesso avviso: dieci richieste fallite non fanno dieci avvisi
+  toast.error(title, { description, id: `${title}:${description}` })
+}
+
+export function onQueryError(
+  error: Error,
+  query: Query<unknown, unknown, unknown>,
+) {
+  if (isSessionExpired(error)) return logout()
+  if (query.meta?.errorToast === false) return
+  notify("Impossibile caricare i dati", error)
+}
+
+export function onMutationError(
+  error: Error,
+  _variables: unknown,
+  _context: unknown,
+  mutation: Mutation<unknown, unknown, unknown, unknown>,
+) {
+  if (isSessionExpired(error)) return logout()
+  // un'azione con il suo onError mostra già l'avviso: niente doppioni
+  if (mutation.options.onError || mutation.meta?.errorToast === false) return
+  notify("Operazione non riuscita", error)
+}

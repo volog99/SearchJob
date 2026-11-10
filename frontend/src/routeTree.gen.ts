@@ -21,10 +21,13 @@ import { Route as LayoutAziendeRouteImport } from './routes/_layout/aziende'
 import { Route as LayoutCandidatureRouteImport } from './routes/_layout/candidature'
 import { Route as LayoutConnettoriRouteImport } from './routes/_layout/connettori'
 import { Route as LayoutContattiRouteImport } from './routes/_layout/contatti'
+import { Route as LayoutErroriRouteImport } from './routes/_layout/errori'
 import { Route as LayoutPreferenzeRouteImport } from './routes/_layout/preferenze'
 import { Route as LayoutProfiloRouteImport } from './routes/_layout/profilo'
 import { Route as LayoutRisultatiRouteImport } from './routes/_layout/risultati'
 import { Route as LayoutSettingsRouteImport } from './routes/_layout/settings'
+import { Route as LayoutSettingsIndexRouteImport } from './routes/_layout/settings.index'
+import { Route as LayoutSettingsSectionRouteImport } from './routes/_layout/settings.$section'
 
 const LayoutRoute = LayoutRouteImport.update({
   id: '/_layout',
@@ -85,6 +88,11 @@ const LayoutContattiRoute = LayoutContattiRouteImport.update({
   path: '/contatti',
   getParentRoute: () => LayoutRoute,
 } as any)
+const LayoutErroriRoute = LayoutErroriRouteImport.update({
+  id: '/errori',
+  path: '/errori',
+  getParentRoute: () => LayoutRoute,
+} as any)
 const LayoutPreferenzeRoute = LayoutPreferenzeRouteImport.update({
   id: '/preferenze',
   path: '/preferenze',
@@ -105,6 +113,16 @@ const LayoutSettingsRoute = LayoutSettingsRouteImport.update({
   path: '/settings',
   getParentRoute: () => LayoutRoute,
 } as any)
+const LayoutSettingsIndexRoute = LayoutSettingsIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => LayoutSettingsRoute,
+} as any)
+const LayoutSettingsSectionRoute = LayoutSettingsSectionRouteImport.update({
+  id: '/$section',
+  path: '/$section',
+  getParentRoute: () => LayoutSettingsRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof LayoutIndexRoute
@@ -118,10 +136,13 @@ export interface FileRoutesByFullPath {
   '/candidature': typeof LayoutCandidatureRoute
   '/connettori': typeof LayoutConnettoriRoute
   '/contatti': typeof LayoutContattiRoute
+  '/errori': typeof LayoutErroriRoute
   '/preferenze': typeof LayoutPreferenzeRoute
   '/profilo': typeof LayoutProfiloRoute
   '/risultati': typeof LayoutRisultatiRoute
-  '/settings': typeof LayoutSettingsRoute
+  '/settings': typeof LayoutSettingsRouteWithChildren
+  '/settings/$section': typeof LayoutSettingsSectionRoute
+  '/settings/': typeof LayoutSettingsIndexRoute
 }
 export interface FileRoutesByTo {
   '/login': typeof LoginRoute
@@ -134,11 +155,13 @@ export interface FileRoutesByTo {
   '/candidature': typeof LayoutCandidatureRoute
   '/connettori': typeof LayoutConnettoriRoute
   '/contatti': typeof LayoutContattiRoute
+  '/errori': typeof LayoutErroriRoute
   '/preferenze': typeof LayoutPreferenzeRoute
   '/profilo': typeof LayoutProfiloRoute
   '/risultati': typeof LayoutRisultatiRoute
-  '/settings': typeof LayoutSettingsRoute
   '/': typeof LayoutIndexRoute
+  '/settings/$section': typeof LayoutSettingsSectionRoute
+  '/settings': typeof LayoutSettingsIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -153,11 +176,14 @@ export interface FileRoutesById {
   '/_layout/candidature': typeof LayoutCandidatureRoute
   '/_layout/connettori': typeof LayoutConnettoriRoute
   '/_layout/contatti': typeof LayoutContattiRoute
+  '/_layout/errori': typeof LayoutErroriRoute
   '/_layout/preferenze': typeof LayoutPreferenzeRoute
   '/_layout/profilo': typeof LayoutProfiloRoute
   '/_layout/risultati': typeof LayoutRisultatiRoute
-  '/_layout/settings': typeof LayoutSettingsRoute
+  '/_layout/settings': typeof LayoutSettingsRouteWithChildren
   '/_layout/': typeof LayoutIndexRoute
+  '/_layout/settings/$section': typeof LayoutSettingsSectionRoute
+  '/_layout/settings/': typeof LayoutSettingsIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -173,10 +199,13 @@ export interface FileRouteTypes {
     | '/candidature'
     | '/connettori'
     | '/contatti'
+    | '/errori'
     | '/preferenze'
     | '/profilo'
     | '/risultati'
     | '/settings'
+    | '/settings/$section'
+    | '/settings/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/login'
@@ -189,11 +218,13 @@ export interface FileRouteTypes {
     | '/candidature'
     | '/connettori'
     | '/contatti'
+    | '/errori'
     | '/preferenze'
     | '/profilo'
     | '/risultati'
-    | '/settings'
     | '/'
+    | '/settings/$section'
+    | '/settings'
   id:
     | '__root__'
     | '/_layout'
@@ -207,11 +238,14 @@ export interface FileRouteTypes {
     | '/_layout/candidature'
     | '/_layout/connettori'
     | '/_layout/contatti'
+    | '/_layout/errori'
     | '/_layout/preferenze'
     | '/_layout/profilo'
     | '/_layout/risultati'
     | '/_layout/settings'
     | '/_layout/'
+    | '/_layout/settings/$section'
+    | '/_layout/settings/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -308,6 +342,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LayoutContattiRouteImport
       parentRoute: typeof LayoutRoute
     }
+    '/_layout/errori': {
+      id: '/_layout/errori'
+      path: '/errori'
+      fullPath: '/errori'
+      preLoaderRoute: typeof LayoutErroriRouteImport
+      parentRoute: typeof LayoutRoute
+    }
     '/_layout/preferenze': {
       id: '/_layout/preferenze'
       path: '/preferenze'
@@ -336,8 +377,36 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LayoutSettingsRouteImport
       parentRoute: typeof LayoutRoute
     }
+    '/_layout/settings/': {
+      id: '/_layout/settings/'
+      path: '/'
+      fullPath: '/settings/'
+      preLoaderRoute: typeof LayoutSettingsIndexRouteImport
+      parentRoute: typeof LayoutSettingsRoute
+    }
+    '/_layout/settings/$section': {
+      id: '/_layout/settings/$section'
+      path: '/$section'
+      fullPath: '/settings/$section'
+      preLoaderRoute: typeof LayoutSettingsSectionRouteImport
+      parentRoute: typeof LayoutSettingsRoute
+    }
   }
 }
+
+interface LayoutSettingsRouteChildren {
+  LayoutSettingsSectionRoute: typeof LayoutSettingsSectionRoute
+  LayoutSettingsIndexRoute: typeof LayoutSettingsIndexRoute
+}
+
+const LayoutSettingsRouteChildren: LayoutSettingsRouteChildren = {
+  LayoutSettingsSectionRoute: LayoutSettingsSectionRoute,
+  LayoutSettingsIndexRoute: LayoutSettingsIndexRoute,
+}
+
+const LayoutSettingsRouteWithChildren = LayoutSettingsRoute._addFileChildren(
+  LayoutSettingsRouteChildren,
+)
 
 interface LayoutRouteChildren {
   LayoutAdminRoute: typeof LayoutAdminRoute
@@ -346,10 +415,11 @@ interface LayoutRouteChildren {
   LayoutCandidatureRoute: typeof LayoutCandidatureRoute
   LayoutConnettoriRoute: typeof LayoutConnettoriRoute
   LayoutContattiRoute: typeof LayoutContattiRoute
+  LayoutErroriRoute: typeof LayoutErroriRoute
   LayoutPreferenzeRoute: typeof LayoutPreferenzeRoute
   LayoutProfiloRoute: typeof LayoutProfiloRoute
   LayoutRisultatiRoute: typeof LayoutRisultatiRoute
-  LayoutSettingsRoute: typeof LayoutSettingsRoute
+  LayoutSettingsRoute: typeof LayoutSettingsRouteWithChildren
   LayoutIndexRoute: typeof LayoutIndexRoute
 }
 
@@ -360,10 +430,11 @@ const LayoutRouteChildren: LayoutRouteChildren = {
   LayoutCandidatureRoute: LayoutCandidatureRoute,
   LayoutConnettoriRoute: LayoutConnettoriRoute,
   LayoutContattiRoute: LayoutContattiRoute,
+  LayoutErroriRoute: LayoutErroriRoute,
   LayoutPreferenzeRoute: LayoutPreferenzeRoute,
   LayoutProfiloRoute: LayoutProfiloRoute,
   LayoutRisultatiRoute: LayoutRisultatiRoute,
-  LayoutSettingsRoute: LayoutSettingsRoute,
+  LayoutSettingsRoute: LayoutSettingsRouteWithChildren,
   LayoutIndexRoute: LayoutIndexRoute,
 }
 

@@ -3,6 +3,12 @@ from collections.abc import Generator
 
 os.environ["DATABASE_URL"] = "sqlite:///./.test-searchjob.db"
 os.environ["START_WORKER"] = "false"
+os.environ["SERVER_LOG"] = "false"  # nessun file in data/logs durante i test
+# valori finti: i test girano anche senza .env (clone nuovo, worktree)
+os.environ.setdefault("SECRET_KEY", "test-secret-key-solo-per-i-test-0123456789")
+os.environ.setdefault("FIRST_SUPERUSER", "admin@example.com")
+os.environ.setdefault("FIRST_SUPERUSER_PASSWORD", "password-di-prova-123")
+os.environ.setdefault("FASTAPI_ENV", "development")  # route private usate dai test
 
 import pytest
 from fastapi.testclient import TestClient
@@ -77,3 +83,24 @@ def _no_real_dns(monkeypatch: pytest.MonkeyPatch) -> None:
     from searchjob.jobs import webpolicy
 
     monkeypatch.setattr(webpolicy, "resolve", lambda host: [])
+
+
+@pytest.fixture(autouse=True)
+def _no_real_key_checks(monkeypatch: pytest.MonkeyPatch) -> None:
+    """La verifica delle chiavi non esce mai in rete nei test: ogni richiesta trova «servizio non raggiungibile»."""
+    import httpx
+
+    from searchjob.ai import keycheck as ai_keycheck
+    from searchjob.ai.providers.base import ProviderError
+    from searchjob.jobs import keycheck as svc_keycheck
+
+    def _offline(request: httpx.Request) -> httpx.Response:
+        raise httpx.ConnectError("rete disabilitata nei test", request=request)
+
+    class _NoProvider:
+        def list_models(self) -> list[str]:
+            raise ProviderError("unavailable", "AI reale disabilitata nei test")
+
+    monkeypatch.setattr(svc_keycheck, "make_client", lambda: httpx.Client(transport=httpx.MockTransport(_offline)))
+    monkeypatch.setattr(ai_keycheck, "make_client", lambda: httpx.Client(transport=httpx.MockTransport(_offline)))
+    monkeypatch.setattr(ai_keycheck, "make_provider", lambda conn, key: _NoProvider())

@@ -1,9 +1,10 @@
 import uuid
-from datetime import date
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
 import httpx
+import pytest
 from sqlmodel import Session, select
 
 from searchjob.applications.models import MailAccount
@@ -120,7 +121,7 @@ def test_fetch_never_marks_seen(db: Session, monkeypatch: Any) -> None:
     assert log["mark_seen"] is False and log["readonly"] is True and log["folder"] == "Annunci"
     assert log["host"] == "imap.example.com" and log["port"] == 993 and log["initial_folder"] is None
     assert source.status == "attiva" and source.last_run_at is not None
-    assert source.last_run_at.date() == date.today()
+    assert source.last_run_at.date() == datetime.now(UTC).date()  # last_run_at è in UTC
 
 
 def test_wrong_credentials_sets_source_error(db: Session, monkeypatch: Any) -> None:
@@ -140,4 +141,33 @@ def test_other_users_mail_account_not_used(db: Session, monkeypatch: Any) -> Non
     db.commit()
     source.config = {"address": "altrui@example.com"}
     assert fetch_source(db, source, SearchQuery(), httpx.Client()) == []
-    assert source.status == "errore" and "host" not in _FakeBox.log
+    assert source.status == "da_configurare" and "host" not in _FakeBox.log  # nessun account proprio
+
+
+@pytest.mark.parametrize(("host", "expected"), [
+    ("imap.gmail.com", ["Gmail", "password per le app", "IMAP attivo"]),
+    ("outlook.office365.com", ["Outlook", "password"]),
+    ("imap.example.com", ["imap.example.com", "password"]),
+])
+def test_login_refused_message_is_specific(host: str, expected: list[str]) -> None:
+    message = imap.login_error_message(host)
+    assert all(part in message for part in expected)
+
+
+def test_login_refused_by_server_gives_clear_message(db: Session, monkeypatch: Any) -> None:
+    from imap_tools.errors import MailboxLoginError
+
+    source = _setup(db, monkeypatch, fail=False)
+    account = db.exec(select(MailAccount).where(MailAccount.address == source.config["address"])).one()
+    account.smtp_host = "smtp.gmail.com"
+    db.add(account)
+    db.commit()
+
+    def refuse(_self: _FakeBox, user: str, password: str, initial_folder: str | None = "INBOX") -> _FakeBox:
+        raise MailboxLoginError(("NO", [f"[AUTHENTICATIONFAILED] {user} {password} {initial_folder}".encode()]), "OK")
+
+    monkeypatch.setattr(_FakeBox, "login", refuse)
+    assert fetch_source(db, source, SearchQuery(), httpx.Client()) == []
+    error = source.last_error or ""
+    assert source.status == "errore" and "password per le app" in error and "Gmail" in error
+    assert "segreta-123" not in error and source.config["address"] not in error

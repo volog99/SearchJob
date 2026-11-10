@@ -7,9 +7,15 @@ from typing import Any
 
 import httpx
 
-from searchjob.core.vault import vault
+from searchjob.core import keys
 from searchjob.jobs.models import Source
-from searchjob.jobs.sources.base import RawJob, SearchQuery, html_text, search_terms
+from searchjob.jobs.sources.base import (
+    RawJob,
+    SearchQuery,
+    SourceNeedsSetup,
+    html_text,
+    search_terms,
+)
 
 URL = "https://api.adzuna.com/v1/api/jobs/it/search/1"
 
@@ -28,20 +34,14 @@ def _job(item: dict[str, Any], now: datetime) -> RawJob:
                   contract=contract, posted_at=item.get("created"), raw={"board": "adzuna"})
 
 
-def adzuna_keys() -> tuple[str, str]:
-    app_id, app_key = vault.get_secret("api:adzuna_id") or "", vault.get_secret("api:adzuna_key") or ""
-    if not (app_id or app_key):
-        app_id, _, app_key = (vault.get_secret("api:adzuna") or "").partition(":")
-    return app_id, app_key
-
-
 class AdzunaAdapter:
     kind = "adzuna"
 
     def fetch(self, source: Source, query: SearchQuery, *, client: httpx.Client) -> list[RawJob]:
-        app_id, app_key = adzuna_keys()
+        key = keys.get_key("adzuna") or {}
+        app_id, app_key = key.get("app_id", ""), key.get("app_key", "")
         if not (app_id and app_key):
-            raise ValueError("Adzuna: inserisci la chiave API (app_id e app_key) nelle impostazioni delle fonti")
+            raise SourceNeedsSetup("Adzuna: inserisci la chiave API gratuita (app_id e app_key) in Impostazioni → Chiavi API")
         now = datetime.now(UTC)
         jobs: list[RawJob] = []
         for term in search_terms(query):
@@ -54,6 +54,7 @@ class AdzunaAdapter:
                 if query.radius_km:
                     params["distance"] = query.radius_km
             try:
+                keys.record_use(key.get("_id"))
                 response = client.get(URL, params=params, timeout=30)
                 response.raise_for_status()
             except httpx.HTTPError as exc:

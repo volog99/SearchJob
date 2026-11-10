@@ -4,21 +4,42 @@ import { createUser } from "./utils/privateApi.ts"
 import { randomEmail, randomPassword } from "./utils/random"
 import { logInUser, logOutUser } from "./utils/user"
 
-const tabs = ["Provider AI", "Ruoli AI", "Account", "Password"]
+const sections = [
+  "Generale",
+  "Account e sicurezza",
+  "Intelligenza artificiale",
+  "Chiavi API",
+  "Ricerca annunci",
+  "Candidature",
+  "Connettori e plugin",
+  "Notifiche",
+  "Avanzate",
+]
 
-test("Provider AI tab is active by default", async ({ page }) => {
+test("Generale è la sezione mostrata all'apertura", async ({ page }) => {
   await page.goto("/settings")
-  await expect(page.getByRole("tab", { name: "Provider AI" })).toHaveAttribute(
-    "aria-selected",
-    "true",
-  )
+  await expect(page.getByRole("heading", { name: "Generale" })).toBeVisible()
 })
 
-test("All tabs are visible", async ({ page }) => {
+test("Tutte le sezioni sono nel menu", async ({ page }) => {
   await page.goto("/settings")
-  for (const tab of tabs) {
-    await expect(page.getByRole("tab", { name: tab })).toBeVisible()
+  const menu = page.getByRole("navigation", {
+    name: "Sezioni delle impostazioni",
+  })
+  for (const name of sections) {
+    await expect(menu.getByRole("link", { name, exact: true })).toBeVisible()
   }
+})
+
+test("Su telefono prima l'elenco, poi la sezione con «‹ Impostazioni»", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 800 })
+  await page.goto("/settings")
+  await page.getByRole("link", { name: "Notifiche", exact: true }).click()
+  await expect(page.getByRole("heading", { name: "Notifiche" })).toBeVisible()
+  await page.getByRole("link", { name: "‹ Impostazioni" }).click()
+  await expect(page).toHaveURL(/\/settings\/?$/)
 })
 
 test.describe("Edit user profile", () => {
@@ -34,18 +55,17 @@ test.describe("Edit user profile", () => {
 
   test.beforeEach(async ({ page }) => {
     await logInUser(page, email, password)
-    await page.goto("/settings")
-    await page.getByRole("tab", { name: "Account", exact: true }).click()
+    await page.goto("/settings/sicurezza")
   })
 
   test("Edit user name with a valid name", async ({ page }) => {
     const updatedName = "Test User 2"
 
-    await page.getByRole("button", { name: "Edit" }).click()
-    await page.getByLabel("Full name").fill(updatedName)
-    await page.getByRole("button", { name: "Save" }).click()
+    await page.getByRole("button", { name: "Modifica", exact: true }).click()
+    await page.getByLabel("Nome e cognome").fill(updatedName)
+    await page.getByRole("button", { name: "Salva", exact: true }).click()
 
-    await expect(page.getByText("User updated successfully")).toBeVisible()
+    await expect(page.getByText("Utente aggiornato")).toBeVisible()
     await expect(
       page.locator("form").getByText(updatedName, { exact: true }),
     ).toBeVisible()
@@ -54,11 +74,11 @@ test.describe("Edit user profile", () => {
   test("Edit user email with an invalid email shows error", async ({
     page,
   }) => {
-    await page.getByRole("button", { name: "Edit" }).click()
+    await page.getByRole("button", { name: "Modifica", exact: true }).click()
     await page.getByLabel("Email", { exact: true }).fill("")
     await page.locator("body").click()
 
-    await expect(page.getByText("Invalid email address")).toBeVisible()
+    await expect(page.getByText("Indirizzo email non valido")).toBeVisible()
   })
 })
 
@@ -72,14 +92,13 @@ test.describe("Edit user email", () => {
 
     await createUser({ email, password })
     await logInUser(page, email, password)
-    await page.goto("/settings")
-    await page.getByRole("tab", { name: "Account", exact: true }).click()
+    await page.goto("/settings/sicurezza")
 
-    await page.getByRole("button", { name: "Edit" }).click()
+    await page.getByRole("button", { name: "Modifica", exact: true }).click()
     await page.getByLabel("Email", { exact: true }).fill(updatedEmail)
-    await page.getByRole("button", { name: "Save" }).click()
+    await page.getByRole("button", { name: "Salva", exact: true }).click()
 
-    await expect(page.getByText("User updated successfully")).toBeVisible()
+    await expect(page.getByText("Utente aggiornato")).toBeVisible()
     await expect(
       page.locator("form").getByText(updatedEmail, { exact: true }),
     ).toBeVisible()
@@ -95,11 +114,13 @@ test.describe("Cancel edit actions", () => {
     const user = await createUser({ email, password })
 
     await logInUser(page, email, password)
-    await page.goto("/settings")
-    await page.getByRole("tab", { name: "Account", exact: true }).click()
-    await page.getByRole("button", { name: "Edit" }).click()
-    await page.getByLabel("Full name").fill("Test User")
-    await page.getByRole("button", { name: "Cancel" }).first().click()
+    await page.goto("/settings/sicurezza")
+    await page.getByRole("button", { name: "Modifica", exact: true }).click()
+    await page.getByLabel("Nome e cognome").fill("Test User")
+    await page
+      .getByRole("button", { name: "Annulla", exact: true })
+      .first()
+      .click()
 
     await expect(
       page.locator("form").getByText(user.full_name as string, { exact: true }),
@@ -112,11 +133,13 @@ test.describe("Cancel edit actions", () => {
     await createUser({ email, password })
 
     await logInUser(page, email, password)
-    await page.goto("/settings")
-    await page.getByRole("tab", { name: "Account", exact: true }).click()
-    await page.getByRole("button", { name: "Edit" }).click()
+    await page.goto("/settings/sicurezza")
+    await page.getByRole("button", { name: "Modifica", exact: true }).click()
     await page.getByLabel("Email", { exact: true }).fill(randomEmail())
-    await page.getByRole("button", { name: "Cancel" }).first().click()
+    await page
+      .getByRole("button", { name: "Annulla", exact: true })
+      .first()
+      .click()
 
     await expect(
       page.locator("form").getByText(email, { exact: true }),
@@ -135,14 +158,13 @@ test.describe("Change password", () => {
     await createUser({ email, password })
     await logInUser(page, email, password)
 
-    await page.goto("/settings")
-    await page.getByRole("tab", { name: "Password" }).click()
+    await page.goto("/settings/sicurezza")
     await page.getByTestId("current-password-input").fill(password)
     await page.getByTestId("new-password-input").fill(newPassword)
     await page.getByTestId("confirm-password-input").fill(newPassword)
-    await page.getByRole("button", { name: "Update Password" }).click()
+    await page.getByRole("button", { name: "Aggiorna password" }).click()
 
-    await expect(page.getByText("Password updated successfully")).toBeVisible()
+    await expect(page.getByText("Password aggiornata")).toBeVisible()
 
     await logOutUser(page)
     await logInUser(page, email, newPassword)
@@ -162,8 +184,7 @@ test.describe("Change password validation", () => {
 
   test.beforeEach(async ({ page }) => {
     await logInUser(page, email, password)
-    await page.goto("/settings")
-    await page.getByRole("tab", { name: "Password" }).click()
+    await page.goto("/settings/sicurezza")
   })
 
   test("Update password with weak passwords", async ({ page }) => {
@@ -172,10 +193,10 @@ test.describe("Change password validation", () => {
     await page.getByTestId("current-password-input").fill(password)
     await page.getByTestId("new-password-input").fill(weakPassword)
     await page.getByTestId("confirm-password-input").fill(weakPassword)
-    await page.getByRole("button", { name: "Update Password" }).click()
+    await page.getByRole("button", { name: "Aggiorna password" }).click()
 
     await expect(
-      page.getByText("Password must be at least 8 characters"),
+      page.getByText("La password deve avere almeno 8 caratteri"),
     ).toBeVisible()
   })
 
@@ -185,19 +206,19 @@ test.describe("Change password validation", () => {
     await page.getByTestId("current-password-input").fill(password)
     await page.getByTestId("new-password-input").fill(randomPassword())
     await page.getByTestId("confirm-password-input").fill(randomPassword())
-    await page.getByRole("button", { name: "Update Password" }).click()
+    await page.getByRole("button", { name: "Aggiorna password" }).click()
 
-    await expect(page.getByText("The passwords don't match")).toBeVisible()
+    await expect(page.getByText("Le password non coincidono")).toBeVisible()
   })
 
   test("Current password and new password are the same", async ({ page }) => {
     await page.getByTestId("current-password-input").fill(password)
     await page.getByTestId("new-password-input").fill(password)
     await page.getByTestId("confirm-password-input").fill(password)
-    await page.getByRole("button", { name: "Update Password" }).click()
+    await page.getByRole("button", { name: "Aggiorna password" }).click()
 
     await expect(
-      page.getByText("New password cannot be the same as the current one"),
+      page.getByText("La nuova password deve essere diversa da quella attuale"),
     ).toBeVisible()
   })
 })

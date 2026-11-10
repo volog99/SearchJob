@@ -3,7 +3,6 @@
 import json
 import uuid
 from collections.abc import Callable
-from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 from urllib.parse import urlsplit
@@ -12,6 +11,9 @@ import jsonschema
 from sqlalchemy import func
 from sqlmodel import Session, select
 
+from searchjob.agent_errors import service as agent_errors
+from searchjob.agent_errors.rules import rules_block
+from searchjob.ai import reserve, subscription
 from searchjob.ai import roles as roles_mod
 from searchjob.ai.catalog import ModelInfo, load_catalog
 from searchjob.ai.jsonutil import extract_json
@@ -21,17 +23,14 @@ from searchjob.ai.providers.base import Provider, ProviderError
 from searchjob.ai.providers.openai_compat import OpenAICompatProvider
 from searchjob.ai.recommend import recommend
 from searchjob.ai.roles import RoleSpec
+from searchjob.catalog.providers import default_url, local_ids
+from searchjob.core import clock
+from searchjob.core.actor import actor
 from searchjob.core.vault import vault
+from searchjob.notifications.service import notify
 from searchjob.privacy.pseudonymize import PiiMap, pseudonymize, restore
 
 ROLES_DIR = roles_mod.ROLES_DIR
-LOCAL_PROVIDERS = {"ollama", "lmstudio"}
-DEFAULT_URLS = {
-    "openai": "https://api.openai.com/v1", "openrouter": "https://openrouter.ai/api/v1",
-    "deepseek": "https://api.deepseek.com/v1", "mistral": "https://api.mistral.ai/v1",
-    "gemini": "https://generativelanguage.googleapis.com/v1beta/openai",
-    "ollama": "http://localhost:11434/v1", "lmstudio": "http://localhost:1234/v1",
-}
 
 
 LOCAL_HOSTS = {"localhost", "127.0.0.1", "::1", "host.docker.internal"}
@@ -39,10 +38,13 @@ LOCAL_HOSTS = {"localhost", "127.0.0.1", "::1", "host.docker.internal"}
 
 def is_local(conn: ProviderConnection) -> bool:
     """Locale solo per i provider locali (Ollama, LM Studio) il cui host è questa macchina."""
-    if conn.provider not in LOCAL_PROVIDERS:  # un proxy cloud su localhost (es. LiteLLM) resta cloud
+    if conn.provider not in local_ids():  # un proxy cloud su localhost (es. LiteLLM) resta cloud
         return False
-    url = conn.base_url or DEFAULT_URLS.get(conn.provider)
+    url = conn.base_url or default_url(conn.provider)
     return bool(url) and urlsplit(url).hostname in LOCAL_HOSTS
+
+
+MAX_TOKENS_CAP = 16384  # tetto del nuovo tentativo dopo una risposta troncata
 
 
 class AllModelsFailed(Exception):
@@ -53,11 +55,22 @@ class AllModelsFailed(Exception):
         self.reasons = reasons
 
 
+class ResponseTruncated(AllModelsFailed):
+    """La risposta resta troncata anche con il limite più alto: si ferma qui (niente altri modelli né cicli)."""
+
+    def __init__(self, limit: int) -> None:
+        super().__init__([f"La risposta dell'AI è stata troncata anche con il limite di {limit} token: "
+                          "riduci il testo da elaborare o dividilo in parti più piccole"])
+        self.limit = limit
+
+
 def build_provider(conn: ProviderConnection) -> Provider:
+    if subscription.is_subscription(conn):
+        return subscription.provider_for(conn)
     key = vault.get_secret(conn.secret_name) if conn.secret_name else None
     if conn.provider == "anthropic":
         return AnthropicProvider(key or "")
-    return OpenAICompatProvider(conn.base_url or DEFAULT_URLS.get(conn.provider, ""), key,
+    return OpenAICompatProvider(conn.base_url or default_url(conn.provider) or "", key,
                                 is_local=is_local(conn), name=conn.provider)
 
 
@@ -66,19 +79,43 @@ provider_factory: Callable[[ProviderConnection], Provider] = build_provider
 
 def catalog_for(conn: ProviderConnection) -> list[ModelInfo]:
     return [m for m in load_catalog() if m.provider == conn.provider
-            or (conn.provider in LOCAL_PROVIDERS and m.local)]
+            or (conn.provider in local_ids() and m.local)]
 
 
-def model_chain(session: Session, role: RoleSpec) -> list[tuple[ProviderConnection, str]]:
-    conns = list(session.exec(select(ProviderConnection)).all())
+def foreign_subscription(session: Session, setting: RoleSetting | None, user_id: uuid.UUID | None) -> bool:
+    """Ruolo fissato sull'abbonamento di un altro utente. `RoleSetting` vale per tutta l'istanza: per chi non
+    possiede l'abbonamento il ruolo è «auto» (niente chiave mancante, niente riserva segnata)."""
+    if not setting or setting.mode != "fisso" or not setting.connection_id:
+        return False
+    conn = session.get(ProviderConnection, setting.connection_id)
+    return conn is not None and not subscription.allowed(conn, user_id)
+
+
+def effective_setting(session: Session, role: str, user_id: uuid.UUID | None) -> RoleSetting | None:
+    setting = session.get(RoleSetting, role)
+    return None if foreign_subscription(session, setting, user_id) else setting
+
+
+def chosen_missing(session: Session, setting: RoleSetting | None, user_id: uuid.UUID | None = None) -> bool:
+    """Il ruolo ha un modello fisso, ma la sua chiave è stata eliminata (SET NULL) o il modello manca.
+    L'abbonamento di un altro utente non conta come mancante: per chi agisce il ruolo è «auto»."""
+    if not setting or setting.mode != "fisso" or foreign_subscription(session, setting, user_id):
+        return False
+    conn = session.get(ProviderConnection, setting.connection_id) if setting.connection_id else None
+    return not (setting.model and conn)
+
+
+def model_chain(session: Session, role: RoleSpec, level: str | None = None,
+                user_id: uuid.UUID | None = None) -> list[tuple[ProviderConnection, str]]:
+    """`user_id`: per chi lavora il ruolo. Un abbonamento entra solo per il suo proprietario."""
+    conns = [c for c in session.exec(select(ProviderConnection)).all() if subscription.allowed(c, user_id)]
     chain: list[tuple[ProviderConnection, str]] = []
-    setting = session.get(RoleSetting, role.name)
-    if setting and setting.mode == "fisso" and setting.connection_id and setting.model:
-        fixed = session.get(ProviderConnection, setting.connection_id)
-        if fixed:
-            chain.append((fixed, setting.model))
+    setting = effective_setting(session, role.name, user_id)
+    missing = chosen_missing(session, setting, user_id)
+    if setting and setting.mode == "fisso" and not missing:
+        chain.append((session.get(ProviderConnection, setting.connection_id), setting.model))  # type: ignore[arg-type]
     settings = session.get(AiSettings, 1)
-    level = role.requirements.level or (settings.level if settings else "bilanciato")
+    level = level or role.requirements.level or (settings.level if settings else "bilanciato")
     pairs = [(c, m) for c in conns for m in catalog_for(c)]
     rec = recommend(role.requirements, [m for _, m in pairs], level)  # type: ignore[arg-type]
     ordered = [x for x in (rec.best, rec.value, rec.free) if x] + [m for _, m in pairs]
@@ -86,14 +123,31 @@ def model_chain(session: Session, role: RoleSpec) -> list[tuple[ProviderConnecti
         for conn, m in pairs:
             if m.id == model.id and (conn, m.id) not in chain:
                 chain.append((conn, m.id))
-    return chain
+    return reserve.restrict(chain, reserve.fallback_of(setting), _local_link, chosen_missing=missing)
+
+
+def _local_link(link: tuple[ProviderConnection, str]) -> bool:
+    return is_local(link[0])
 
 
 def _month_spend(session: Session, conn_id: uuid.UUID) -> float:
-    start = datetime.now(UTC).replace(day=1, hour=0, minute=0, second=0, microsecond=0)
+    start = clock.month_start()  # mese di Roma (regola 57)
     q = select(func.coalesce(func.sum(AiCall.cost_eur), 0.0)).where(
         AiCall.connection_id == conn_id, AiCall.created_at >= start)
     return float(session.exec(q).one())
+
+
+def _alert(session: Session, profile_id: uuid.UUID, kind: str, title: str, body: str | None = None) -> None:
+    """Notifica sulle chiavi (§8.2); un profilo inesistente non ferma mai la chiamata."""
+    from searchjob.profiles.models import Profile
+
+    if session.get(Profile, profile_id) is not None:
+        notify(session, profile_id, kind, title, body, link="/settings/chiavi")
+
+
+def priced(model_id: str) -> bool:
+    """Il modello ha un prezzo nel catalogo? Se no la spesa stimata è incompleta (§6.5)."""
+    return any(m.id == model_id for m in load_catalog())
 
 
 def _cost(model_id: str, tokens_in: int, tokens_out: int) -> float:
@@ -149,19 +203,47 @@ def _unmask(value: Any, pii: PiiMap) -> Any:
     return value
 
 
+def _invalid_reason(exc: Exception) -> str:
+    """Motivo dell'output non valido senza il contenuto della risposta (che può avere dati personali)."""
+    if isinstance(exc, jsonschema.ValidationError):
+        where = "/".join(str(p) for p in exc.absolute_path) or "radice"
+        return f"schema non rispettato ({exc.validator}) in «{where}»"
+    return "risposta non in formato JSON"
+
+
+def acting_user(session: Session, profile_id: uuid.UUID, actor_id: uuid.UUID | None = None) -> uuid.UUID | None:
+    """Chi agisce: l'utente indicato o quello della richiesta in corso; solo in background (nessuna richiesta)
+    il proprietario del profilo. Un superuser sul profilo di un altro resta sé stesso."""
+    return actor_id or actor() or subscription.profile_owner(session, profile_id)
+
+
 def run_role(role: str, payload: dict, *, profile_id: uuid.UUID, session: Session,
-             skills: list[str] | None = None, roles_dir: Path | None = None) -> dict:
+             skills: list[str] | None = None, roles_dir: Path | None = None, level: str | None = None,
+             actor_id: uuid.UUID | None = None) -> dict:
+    """`level` forza il livello di qualità per questa chiamata (es. «economico» per i controlli di forma).
+    `actor_id`: chi agisce (vuoto = l'utente della richiesta, o in background il proprietario del profilo)."""
     spec = roles_mod.load_role(role, roles_dir or ROLES_DIR)
-    chain = model_chain(session, spec)
+    user_id = acting_user(session, profile_id, actor_id)
+    chain = model_chain(session, spec, level, user_id)
+    setting = effective_setting(session, spec.name, user_id)
+    foreign = setting is None and foreign_subscription(session, session.get(RoleSetting, spec.name), user_id)
+    fallback, missing = reserve.fallback_of(setting), chosen_missing(session, setting, user_id)
+    # chiave del modello scelto eliminata: tutta la catena è riserva e lo si dice
+    reasons: list[str] = ["la chiave scelta per questo ruolo non c'è più"] if missing else []
     if not chain:
-        raise AllModelsFailed(["Nessun provider AI collegato: aggiungine uno in Impostazioni"])
+        stop = reserve.stop_reasons(fallback, chain, _local_link, chosen_missing=missing) if missing else []
+        raise AllModelsFailed(reasons + stop or ["Nessun provider AI collegato: aggiungine uno in Impostazioni"])
     known = known_values(session, profile_id)
     system = spec.system_prompt + "".join(f"\n\n{spec.skills[s]}" for s in (skills or []) if s in spec.skills)
-    system += "\n\nRispondi SOLO con un oggetto JSON conforme a questo schema:\n" + json.dumps(spec.output_schema)
-    reasons: list[str] = []
-    for conn, model in chain:
+    rules = agent_errors.active_rules(session, spec.name)  # in fondo: le regole di sicurezza prevalgono
+    schema_note = "\n\nRispondi SOLO con un oggetto JSON conforme a questo schema:\n" + json.dumps(spec.output_schema)
+    for index, (conn, model) in enumerate(chain):
         budget = conn.monthly_budget_eur
-        if budget is not None and _month_spend(session, conn.id) >= budget:
+        spent = _month_spend(session, conn.id) if budget is not None else 0.0
+        if budget is not None and spent >= budget * 0.8:
+            state = "esaurito" if spent >= budget else "all'80%"
+            _alert(session, profile_id, "tetto_spesa", f"Budget del mese {state}: {conn.label}")
+        if budget is not None and spent >= budget:
             reasons.append(f"{conn.label}: budget mensile esaurito")
             continue
         try:
@@ -171,31 +253,53 @@ def run_role(role: str, payload: dict, *, profile_id: uuid.UUID, session: Sessio
             continue
         pii = PiiMap()
         content = payload if provider.is_local else _mask(payload, pii, known)
+        learned = rules if provider.is_local else [pseudonymize(r, pii, known) for r in rules]
+        full_system = system + rules_block(learned) + schema_note
         messages = [{"role": "user", "content": json.dumps(content, ensure_ascii=False)}]
-        for attempt in range(2):
+        limit, attempt, invalid = spec.max_tokens, 0, ""
+        while attempt < 2:  # al massimo: 1 nuovo tentativo per troncatura + 1 per output non valido
             try:
-                completion = provider.complete(messages, model=model, system=system, json_schema=spec.output_schema)
+                completion = provider.complete(messages, model=model, system=full_system, json_schema=spec.output_schema,
+                                               max_tokens=limit)
             except ProviderError as exc:
                 reasons.append(f"{conn.label}/{model}: {exc}")
+                if exc.kind == "auth":
+                    _alert(session, profile_id, "chiave", f"Chiave non valida: {conn.label}", str(exc)[:300])
                 _record(session, spec.name, model, conn.id, 0, 0, ok=False, error=str(exc), profile_id=profile_id)
                 break
-            cost = _cost(model, completion.usage.input_tokens, completion.usage.output_tokens)
+            cost = 0.0 if subscription.is_subscription(conn) else _cost(  # abbonamento: costo 0
+                model, completion.usage.input_tokens, completion.usage.output_tokens)
+            if completion.truncated:
+                _record(session, spec.name, model, conn.id, completion.usage.input_tokens,
+                        completion.usage.output_tokens, ok=False, error=f"Risposta troncata a {limit} token",
+                        cost=cost, profile_id=profile_id)
+                if limit >= min(spec.max_tokens * 2, MAX_TOKENS_CAP):
+                    raise ResponseTruncated(limit)
+                limit = min(limit * 2, MAX_TOKENS_CAP)
+                continue
             try:
                 result = extract_json(completion.text)
                 jsonschema.validate(result, spec.output_schema)
             except (ValueError, jsonschema.ValidationError) as exc:
                 _record(session, spec.name, model, conn.id, completion.usage.input_tokens,
                         completion.usage.output_tokens, ok=False, error=str(exc)[:500], cost=cost, profile_id=profile_id)
-                if attempt == 0:
+                attempt += 1
+                invalid = _invalid_reason(exc)
+                if attempt < 2:
                     messages += [{"role": "assistant", "content": completion.text},
                                  {"role": "user", "content": f"Output non valido: {str(exc)[:300]}. Correggi."}]
                     continue
+                agent_errors.record(session, spec.name, "output_fallito", f"{model}: {invalid}")
                 reasons.append(f"{conn.label}/{model}: output non valido")
                 break
             _record(session, spec.name, model, conn.id, completion.usage.input_tokens,
                     completion.usage.output_tokens, ok=True, cost=cost, profile_id=profile_id)
+            if attempt:  # corretto al secondo tentativo
+                agent_errors.record(session, spec.name, "output_non_valido", f"{model}: {invalid}")
+            if not foreign:  # la riserva è del proprietario dell'abbonamento, non di chi non lo usa
+                reserve.mark(session, spec.name, model, index + missing, reasons)
             return result if provider.is_local else _unmask(result, pii)
-    raise AllModelsFailed(reasons)
+    raise AllModelsFailed(reasons + reserve.stop_reasons(fallback, chain, _local_link, chosen_missing=missing))
 
 
 def _record(session: Session, role: str, model: str, conn_id: uuid.UUID, tin: int, tout: int, *,

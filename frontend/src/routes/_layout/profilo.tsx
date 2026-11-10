@@ -3,7 +3,9 @@ import { createFileRoute } from "@tanstack/react-router"
 import { useState } from "react"
 
 import { CvService, ProfilesService } from "@/client"
+import { NoProfile, PageLoading } from "@/components/Common/PageState"
 import Archive from "@/components/Profile/Archive"
+import CompletenessWarning from "@/components/Profile/CompletenessWarning"
 import CvQuality, { type Quality } from "@/components/Profile/CvQuality"
 import DropZone from "@/components/Profile/DropZone"
 import Gaps from "@/components/Profile/Gaps"
@@ -76,6 +78,7 @@ function GenerateCv({ profileId }: { profileId: string }) {
   const report = (make.data?.data.report ?? {}) as { qualita?: Quality }
   return (
     <div className="flex flex-col gap-2">
+      <CompletenessWarning profileId={profileId} purpose="cv" />
       <div className="flex gap-2">
         <Button
           onClick={() => make.mutate({ style: "moderno" })}
@@ -97,8 +100,9 @@ function GenerateCv({ profileId }: { profileId: string }) {
 }
 
 function Profilo() {
-  const { active, isLoading } = useActiveProfile()
-  if (isLoading) return null
+  const { active, isLoading, isError } = useActiveProfile()
+  if (isLoading) return <PageLoading />
+  if (isError && !active) return <NoProfile error />
   if (!active) return <NewProfile />
   const id = active.id ?? ""
   return (

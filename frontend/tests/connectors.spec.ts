@@ -93,10 +93,114 @@ async function mock(
   return calls
 }
 
+const GMAIL = {
+  id: "gmail",
+  label: "Gmail",
+  description: "Invia le candidature dalla tua casella Gmail.",
+  group: "Email",
+  icon: "mail",
+  tags: [],
+  data: {
+    tipo: "email",
+    avvertenze: "Serve la verifica in due passaggi.",
+    aiuto: "https://myaccount.google.com/apppasswords",
+    campi: [
+      { id: "indirizzo", etichetta: "Indirizzo email", tipo: "email" },
+      { id: "password", etichetta: "Password per le app", tipo: "segreto" },
+    ],
+  },
+}
+const JOBSPY = {
+  id: "jobspy",
+  label: "JobSpy (Indeed)",
+  description: "Legge gli annunci di Indeed Italia.",
+  group: "Portali di lavoro",
+  icon: "briefcase",
+  tags: ["Termini d'uso"],
+  data: {
+    tipo: "fonte",
+    campi: [],
+    termini: {
+      avviso: "I termini d'uso di Indeed vietano la lettura automatica.",
+    },
+  },
+}
+const CUSTOM = {
+  id: "personalizzato",
+  label: "Connettore personalizzato",
+  description: "Un server MCP non in libreria.",
+  group: "Altro",
+  icon: "wrench",
+  tags: [],
+  data: { tipo: "personalizzato", campi: [] },
+}
+
+/** Libreria dei connettori, «Verifica»/«Salva», «Cerca con il sistema» e scelte sulle proposte, simulati. */
+async function mockLibrary(page: Page) {
+  const calls: { url: string; body: unknown }[] = []
+  const record = (r: import("@playwright/test").Route) =>
+    calls.push({ url: r.request().url(), body: r.request().postDataJSON() })
+  await page.route(/\/api\/v1\/catalog\/connettori(\?|$)/, (r) =>
+    r.fulfill({
+      json: { items: [GMAIL, JOBSPY, CUSTOM], total: 3, system_search: "web" },
+    }),
+  )
+  await page.route("**/api/v1/catalog/connettori/*/verify", (r) => {
+    record(r)
+    return r.fulfill({
+      json: { ok: true, message: "Accesso riuscito a SMTP", tools: [] },
+    })
+  })
+  await page.route("**/api/v1/catalog/connettori/*/save", (r) => {
+    record(r)
+    return r.fulfill({
+      json: { kind: "email", id: "m1", message: "Account email salvato" },
+    })
+  })
+  await page.route("**/api/v1/catalog/connettori/system-search", (r) =>
+    r.fulfill({
+      json: {
+        mode: "web",
+        proposals: [
+          {
+            label: "Calendario MCP",
+            description: "Legge e crea eventi",
+            source: "https://github.com/esempio/calendario-mcp",
+            kind: "mcp_remoto",
+            permissions: ["lettura", "scrittura"],
+            risks: ["codice di terzi"],
+          },
+        ],
+      },
+    }),
+  )
+  await page.route("**/api/v1/catalog/connettori/proposals/*", (r) => {
+    record(r)
+    return r.fulfill({
+      json: {
+        id: "d1",
+        owner_id: "u1",
+        tipo: "connettori",
+        key: "x",
+        label: "Calendario MCP",
+        status: "accepted",
+      },
+    })
+  })
+  return calls
+}
+
+async function openLibrary(page: Page, search: string) {
+  await page.goto("/settings/connettori")
+  await page.getByLabel("Aggiungi connettore").click()
+  await page.getByRole("combobox", { name: "Cerca" }).fill(search)
+}
+
 test("collega e verifica connettore", async ({ page }) => {
   const calls = await mock(page)
-  await page.goto("/settings")
-  await page.getByRole("tab", { name: "Connettori e plugin" }).click()
+  await mockLibrary(page)
+  await openLibrary(page, "personalizzato")
+  await page.getByRole("option", { name: /Connettore personalizzato/ }).click()
   await page.getByLabel("Nome", { exact: true }).fill("Posta finta")
   await page.getByLabel("Indirizzo").fill("https://mcp.example.com/mcp")
   await page.getByRole("button", { name: "Collega e verifica" }).click()
@@ -141,8 +245,7 @@ test("strumento con effetti chiede conferma", async ({ page }) => {
 
 test("installa plugin ed esegui comando", async ({ page }) => {
   const calls = await mock(page, { plugins: [PLUGIN] })
-  await page.goto("/settings")
-  await page.getByRole("tab", { name: "Connettori e plugin" }).click()
+  await page.goto("/settings/connettori")
   await page.getByLabel("Installa plugin (.zip)").setInputFiles({
     name: "plugin.zip",
     mimeType: "application/zip",
@@ -171,10 +274,193 @@ test("utente non admin non vede comando locale", async ({ page }) => {
       },
     }),
   )
-  await page.goto("/settings")
-  await page.getByRole("tab", { name: "Connettori e plugin" }).click()
+  await mockLibrary(page)
+  await openLibrary(page, "personalizzato")
+  await page.getByRole("option", { name: /Connettore personalizzato/ }).click()
+  await expect(page.getByLabel("Indirizzo")).toBeVisible()
   await expect(
     page.getByRole("option", { name: "Locale (comando)" }),
   ).toHaveCount(0)
   await expect(page.getByLabel("Installa plugin (.zip)")).toHaveCount(0)
+})
+
+test("Gmail dalla libreria: solo i campi richiesti, Verifica poi Salva", async ({
+  page,
+}) => {
+  await mock(page)
+  const calls = await mockLibrary(page)
+  await openLibrary(page, "gmail")
+  await page.getByRole("option", { name: /Gmail/ }).click()
+  const card = page.getByTestId("scheda-connettore")
+  await expect(
+    card.getByText("Serve la verifica in due passaggi."),
+  ).toBeVisible()
+  await expect(card.locator("input")).toHaveCount(2) // solo i campi richiesti
+  await expect(card.getByLabel("Password per le app")).toHaveAttribute(
+    "type",
+    "password",
+  )
+  await card.getByLabel("Indirizzo email").fill("mario.rossi@example.com")
+  await card.getByLabel("Password per le app").fill("finta-password")
+  await card.getByRole("button", { name: "Verifica" }).click()
+  await expect(card.getByText("Accesso riuscito a SMTP")).toBeVisible()
+  expect(calls.some((c) => c.url.endsWith("/save"))).toBe(false)
+  await card.getByRole("button", { name: "Salva" }).click()
+  await expect(page.getByText("Account email salvato")).toBeVisible()
+  expect(calls.find((c) => c.url.endsWith("/gmail/save"))?.body).toMatchObject({
+    values: {
+      indirizzo: "mario.rossi@example.com",
+      password: "finta-password",
+    },
+  })
+})
+
+test("JobSpy chiede la conferma dei termini", async ({ page }) => {
+  await mock(page)
+  const calls = await mockLibrary(page)
+  await page.route(/\/api\/v1\/profiles\/?(\?.*)?$/, (r) =>
+    r.fulfill({ json: [{ id: "pr1", owner_id: "u1", name: "Profilo prova" }] }),
+  )
+  await openLibrary(page, "jobspy")
+  await page.getByRole("option", { name: /JobSpy/ }).click()
+  const card = page.getByTestId("scheda-connettore")
+  const save = card.getByRole("button", { name: "Salva" })
+  await expect(save).toBeDisabled()
+  await card.getByLabel(/vietano la lettura automatica/).check()
+  await save.click()
+  await expect
+    .poll(() => calls.find((c) => c.url.endsWith("/jobspy/save"))?.body)
+    .toMatchObject({ accept_terms: true, profile_id: "pr1" })
+})
+
+test("Cerca con il sistema: proposta aggiunta spenta", async ({ page }) => {
+  const calls = await mock(page)
+  const decisions = await mockLibrary(page)
+  await openLibrary(page, "calendario")
+  await page.getByRole("option", { name: "Cerca con il sistema" }).click()
+  await expect(page.getByText("Permessi: lettura, scrittura")).toBeVisible()
+  await expect(page.getByText("Rischi: codice di terzi")).toBeVisible()
+  await page.getByRole("button", { name: "Aggiungi alla mia libreria" }).click()
+  await expect(page.getByLabel("Nome", { exact: true })).toHaveValue(
+    "Calendario MCP",
+  )
+  expect(
+    decisions.find((c) => c.url.endsWith("/proposals/accept"))?.body,
+  ).toMatchObject({ proposal: { label: "Calendario MCP" } })
+  await page.getByLabel("Indirizzo").fill("https://mcp.example.com/mcp")
+  await page.getByRole("button", { name: "Collega e verifica" }).click()
+  await expect(page.getByText(/Connettore aggiunto spento/)).toBeVisible()
+  expect(
+    calls.find((c) => c.method === "POST" && c.url.endsWith("/connectors"))
+      ?.body,
+  ).toMatchObject({ name: "Calendario MCP", enabled: false })
+})
+
+/** Risposta lenta: il secondo clic arriva mentre la prima richiesta è ancora in corso. */
+async function slow(page: Page, url: string | RegExp, json: object) {
+  let count = 0
+  await page.route(url, async (r) => {
+    count += 1
+    await new Promise((done) => setTimeout(done, 400))
+    await r.fulfill({ json })
+  })
+  return () => count
+}
+
+test("doppio clic su Salva: una sola richiesta", async ({ page }) => {
+  await mock(page)
+  await mockLibrary(page)
+  const saves = await slow(page, "**/api/v1/catalog/connettori/*/save", {
+    kind: "email",
+    id: "m1",
+    message: "Account email salvato",
+  })
+  await openLibrary(page, "gmail")
+  await page.getByRole("option", { name: /Gmail/ }).click()
+  const card = page.getByTestId("scheda-connettore")
+  await card.getByLabel("Indirizzo email").fill("mario.rossi@example.com")
+  await card.getByLabel("Password per le app").fill("finta-password")
+  await card.getByRole("button", { name: "Salva" }).dblclick()
+  await expect(page.getByText("Account email salvato").first()).toBeVisible()
+  expect(saves()).toBe(1)
+})
+
+test("doppio clic su Installa e su Aggiungi: una sola richiesta", async ({
+  page,
+}) => {
+  await mock(page)
+  await mockLibrary(page)
+  await page.route(/\/api\/v1\/catalog\/plugin(\?|$)/, (r) =>
+    r.fulfill({
+      json: {
+        items: [
+          {
+            id: "testi",
+            label: "Testi",
+            description: "Comandi di testo",
+            group: null,
+            icon: null,
+            tags: [],
+            data: {},
+          },
+        ],
+        total: 1,
+        system_search: "web",
+      },
+    }),
+  )
+  const installs = await slow(page, "**/api/v1/plugins/library/*", PLUGIN)
+  await page.goto("/settings/connettori")
+  await page.getByLabel("Libreria dei plugin").click()
+  await page.getByRole("option", { name: /Testi/ }).click()
+  await page.getByRole("button", { name: "Installa", exact: true }).dblclick()
+  await expect(
+    page.getByText("Plugin installato dalla libreria").first(),
+  ).toBeVisible()
+  expect(installs()).toBe(1)
+
+  const decisions = await slow(
+    page,
+    "**/api/v1/catalog/connettori/proposals/*",
+    { id: "d1", status: "accepted" },
+  )
+  await page.keyboard.press("Escape")
+  await openLibrary(page, "calendario")
+  await page.getByRole("option", { name: "Cerca con il sistema" }).click()
+  await page
+    .getByRole("button", { name: "Aggiungi alla mia libreria" })
+    .dblclick()
+  await expect(page.getByLabel("Nome", { exact: true })).toHaveValue(
+    "Calendario MCP",
+  )
+  expect(decisions()).toBe(1)
+})
+
+test("connettore personalizzato: dopo un errore il modulo resta aperto", async ({
+  page,
+}) => {
+  await mock(page)
+  await mockLibrary(page)
+  await page.route("**/api/v1/connectors", (r) =>
+    r.fulfill({
+      status: 422,
+      json: {
+        detail: "Serve un indirizzo https pubblico oppure http://localhost",
+      },
+    }),
+  )
+  await openLibrary(page, "personalizzato")
+  await page.getByRole("option", { name: /Connettore personalizzato/ }).click()
+  await page.getByLabel("Nome", { exact: true }).fill("Posta finta")
+  await page.getByLabel("Indirizzo").fill("http://192.168.1.5/mcp")
+  await page.getByRole("button", { name: "Collega e verifica" }).click()
+  await expect(
+    page.getByText(/indirizzo https pubblico|Operazione non riuscita/).first(),
+  ).toBeVisible()
+  await expect(page.getByLabel("Nome", { exact: true })).toHaveValue(
+    "Posta finta",
+  )
+  await expect(page.getByLabel("Indirizzo")).toHaveValue(
+    "http://192.168.1.5/mcp",
+  )
 })

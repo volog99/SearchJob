@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test"
+import { expect, type Page, test } from "@playwright/test"
 
 const total = (value: number, change: number | null = null) => ({
   value,
@@ -139,4 +139,81 @@ test("il Profilo è su /profilo", async ({ page }) => {
   await expect(
     profile.or(page.getByRole("button", { name: "Crea profilo" })),
   ).toBeVisible()
+})
+
+const ME = (is_superuser: boolean) => ({
+  id: "u1",
+  email: "prova@example.com",
+  full_name: "Prova",
+  is_active: true,
+  is_superuser,
+})
+const KEYS = [
+  {
+    id: "k1",
+    label: "Personale",
+    service_name: "Anthropic",
+    balance: { source: "stima", value: 8, unit: "EUR" },
+    input_tokens: 8600,
+    output_tokens: 1200,
+  },
+  {
+    id: "k2",
+    label: "Fonte",
+    service_name: "Jooble",
+    balance: {},
+    input_tokens: 0,
+    output_tokens: 0,
+  },
+]
+
+type Reply = { status?: number; json: unknown }
+
+async function mockKeys(page: Page, admin: boolean, reply: () => Reply) {
+  await page.route("**/api/v1/users/me", (r) => r.fulfill({ json: ME(admin) }))
+  await page.route(/\/api\/v1\/profiles\/(\?.*)?$/, (r) =>
+    r.fulfill({ json: [{ id: "p1", name: "Prova", sheet: {} }] }),
+  )
+  await page.route("**/api/v1/dashboard?*", (r) => r.fulfill(reply()))
+}
+
+test("riquadro Chiavi API: saldo, stima, token e stati vuoti", async ({
+  page,
+}) => {
+  let reply: Reply = { json: { ...EMPTY, keys: KEYS } }
+  await mockKeys(page, true, () => reply)
+  await page.goto("/")
+  const box = page.getByTestId("dashboard-chiavi")
+  await expect(box).toContainText("Personale")
+  await expect(box).toContainText("8,00 € stimato")
+  await expect(box).toContainText("Input 8,6 k")
+  await expect(box).toContainText("Output 1,2 k")
+  await expect(box.getByTestId("saldo-chiave").nth(1)).toHaveText("—")
+  await expect(
+    box.getByRole("link", { name: "Gestisci chiavi" }),
+  ).toHaveAttribute("href", "/settings/chiavi")
+
+  reply = { json: { ...EMPTY, keys: [] } }
+  await page.reload()
+  await expect(box).toContainText(
+    "Nessuna chiave API: aggiungine una nelle Impostazioni",
+  )
+  await expect(
+    box.getByRole("link", { name: "aggiungine una nelle Impostazioni" }),
+  ).toHaveAttribute("href", "/settings/chiavi")
+
+  reply = { status: 500, json: { detail: "Errore di prova" } }
+  await page.reload()
+  await expect(box).toContainText("Non riesco a caricare le chiavi API", {
+    timeout: 15_000, // un 500 si riprova 3 volte (shouldRetry) prima dell'errore
+  })
+})
+
+test("riquadro Chiavi API assente per chi non è amministratore", async ({
+  page,
+}) => {
+  await mockKeys(page, false, () => ({ json: { ...EMPTY, keys: null } }))
+  await page.goto("/")
+  await expect(page.getByTestId("totali")).toBeVisible()
+  await expect(page.getByTestId("dashboard-chiavi")).toHaveCount(0)
 })

@@ -1,0 +1,13 @@
+name: correttore
+label: Correttore degli errori
+group: Assistente
+order: 125
+description: Propone una regola breve che impedisce a un agente di ripetere un errore già registrato
+requirements: {category: ragionamento, level: economico}
+max_tokens: 1024
+output_schema:
+  type: object
+  required: [regola, motivo]
+  properties:
+    regola: {type: string, minLength: 1, maxLength: 300}
+    motivo: {type: string, maxLength: 500}

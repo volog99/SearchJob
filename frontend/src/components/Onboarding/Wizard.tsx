@@ -4,7 +4,7 @@ import { useState } from "react"
 
 import { ProfilesService, VaultService } from "@/client"
 import DropZone from "@/components/Profile/DropZone"
-import ProvidersSection from "@/components/Settings/ProvidersSection"
+import KeysSection from "@/components/Settings/KeysSection"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -87,7 +87,7 @@ export default function Wizard() {
       )}
       {step === 1 && (
         <div className="flex flex-col gap-3">
-          <ProvidersSection />
+          <KeysSection only="ai" />
           <div className="flex gap-2">
             <Button onClick={next}>Continua</Button>
             <Button variant="ghost" onClick={next}>

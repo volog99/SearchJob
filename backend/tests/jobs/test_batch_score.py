@@ -7,6 +7,7 @@ from sqlmodel import Session, select
 from searchjob.ai import roles as roles_mod
 from searchjob.ai import runner
 from searchjob.ai.models import AiSettings, ProviderConnection, RoleSetting
+from searchjob.ai.providers.base import Completion, Usage
 from searchjob.ai.recommend import recommend
 from searchjob.jobs.models import Job, JobMatch
 from searchjob.jobs.score import deep_analyze, score_batch
@@ -158,3 +159,38 @@ def test_batch_requirements_and_origins_saved(db: Session, profile: Profile, mon
     [match] = score_batch(db, profile, jobs)
     assert match.score <= 50 and match.requirements[0]["stato"] == "missing"
     assert match.origins == {"pros": ["annuncio"], "gaps": ["stima"]}
+
+
+class _CutAbove(_Batches):
+    """Tronca la risposta (qualunque limite) quando il lotto supera `max_size` annunci."""
+
+    def __init__(self, max_size: int) -> None:
+        super().__init__()
+        self.max_size = max_size
+        self.sizes: list[tuple[int, int]] = []
+
+    def complete(self, messages: list[dict], *, model: str, system: str | None = None, **kw: Any) -> Any:
+        size = len(json.loads(messages[-1]["content"])["annunci"])
+        self.sizes.append((size, kw["max_tokens"]))
+        if size > self.max_size:
+            return Completion('{"results": [', Usage(10, kw["max_tokens"]), model, truncated=True)
+        return super().complete(messages, model=model, system=system)
+
+
+def test_truncated_batch_is_halved(db: Session, profile: Profile, monkeypatch: pytest.MonkeyPatch) -> None:
+    fake = _CutAbove(max_size=5)
+    monkeypatch.setattr(runner, "provider_factory", lambda conn: fake)
+    limit = roles_mod.load_role("valutatore_lotto").max_tokens
+    assert limit > 4096  # il ruolo con JSON lungo ha un limite più alto del predefinito
+    matches = score_batch(db, profile, _jobs(db, profile, 10))
+    assert len(matches) == 10
+    assert fake.sizes == [(10, limit), (10, min(limit * 2, runner.MAX_TOKENS_CAP)), (5, limit), (5, limit)]
+
+
+def test_always_truncated_stops_with_clear_error(db: Session, profile: Profile, monkeypatch: pytest.MonkeyPatch) -> None:
+    fake = _CutAbove(max_size=0)
+    monkeypatch.setattr(runner, "provider_factory", lambda conn: fake)
+    with pytest.raises(runner.ResponseTruncated) as info:
+        score_batch(db, profile, _jobs(db, profile, 10))
+    assert [s for s, _ in fake.sizes] == [10, 10, 5, 5, 2, 2, 1, 1]  # mai un ciclo infinito
+    assert "troncata" in str(info.value)

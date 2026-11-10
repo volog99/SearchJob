@@ -17,6 +17,8 @@ ENV PATH="/app/backend/.venv/bin:$PATH"
 COPY backend/pyproject.toml backend/uv.lock* ./
 RUN uv sync --no-install-project
 COPY ./backend ./
+# Registro degli errori di sviluppo, letto dalla pagina Errori (scheda «Sviluppo»)
+COPY docs/ottimizzazione/errori.md /app/docs/ottimizzazione/errori.md
 COPY --from=frontend-build /app/backend/searchjob/frontend ./searchjob/frontend
 RUN uv sync && (uv run playwright install --with-deps chromium || true)
 CMD ["bash", "-c", "bash scripts/prestart.sh && fastapi run --workers 1 searchjob/main.py"]

@@ -1,3 +1,4 @@
+import logging
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from pathlib import Path
@@ -8,9 +9,11 @@ from starlette.middleware.cors import CORSMiddleware
 
 from searchjob.api.main import api_router
 from searchjob.core.config import settings
+from searchjob.core.logs import setup_server_log
 from searchjob.core.tasks import start_worker
 
 FRONTEND_DIR = Path(__file__).parent / "frontend"
+logger = logging.getLogger("searchjob")
 
 
 def custom_generate_unique_id(route: APIRoute) -> str:
@@ -24,6 +27,9 @@ async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
     from searchjob.core.backup import apply_pending_restore
     from searchjob.core.files import FILES_DIR
 
+    if settings.SERVER_LOG:
+        setup_server_log()
+    logger.info("SearchJob acceso")
     apply_pending_restore(FILES_DIR.parent)
     if settings.START_WORKER:
         start_worker()
@@ -31,6 +37,7 @@ async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
 
     clear_pending(FILES_DIR.parent)  # l'app è partita: una personalizzazione appena applicata funziona
     yield
+    logger.info("SearchJob spento")
 
 
 app = FastAPI(

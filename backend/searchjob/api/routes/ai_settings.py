@@ -1,18 +1,25 @@
 import uuid
+from datetime import datetime
 from typing import Literal
 
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel
 from sqlmodel import select
 
-from searchjob.ai import runner
+from searchjob.ai import reserve, runner, subscription
+from searchjob.ai.catalog import load_catalog
+from searchjob.ai.keycheck import models_for_check, offers_for
 from searchjob.ai.models import AiSettings, ProviderConnection, RoleSetting
 from searchjob.ai.providers.base import ProviderError
-from searchjob.ai.recommend import Recommendation, recommend
-from searchjob.ai.roles import list_roles, load_role
+from searchjob.ai.recommend import Recommendation, RoleRequirements, recommend
+from searchjob.ai.role_status import role_warnings
+from searchjob.ai.roles import list_roles, ordered_roles
 from searchjob.api.deps import AdminUser, CurrentUser, SessionDep
+from searchjob.core import keys
+from searchjob.core.keys_models import KeyCheck, KeyStatus
 from searchjob.core.vault import VaultLocked, vault
 from searchjob.models import Message
+from searchjob.settings.keys import save_check
 
 router = APIRouter(prefix="/ai", tags=["ai"])
 Level = Literal["economico", "bilanciato", "qualita"]
@@ -41,27 +48,45 @@ class RoleSettingIn(BaseModel):
     mode: Literal["auto", "fisso"]
     connection_id: uuid.UUID | None = None
     model: str | None = None
+    fallback: reserve.Fallback | None = None  # None = resta la riserva scelta prima
+
+
+class RoleReserveOut(BaseModel):
+    model: str
+    reason: str
+    since: datetime | None
 
 
 class RoleOut(BaseModel):
     role: str
+    label: str
+    group: str
     description: str
+    requirements: RoleRequirements
     mode: str
     connection_id: uuid.UUID | None
     model: str | None
+    fallback: str
+    warnings: list[str]
+    in_reserve: RoleReserveOut | None
     recommendation: Recommendation
 
 
 @router.get("/connections", response_model=list[ProviderConnection])
-def list_connections(session: SessionDep, _: CurrentUser) -> list[ProviderConnection]:
-    return list(session.exec(select(ProviderConnection)).all())
+def list_connections(session: SessionDep, user: CurrentUser) -> list[ProviderConnection]:
+    """L'abbonamento compare solo al suo proprietario (uso personale)."""
+    return [c for c in session.exec(select(ProviderConnection)).all() if subscription.allowed(c, user.id)]
 
 
 @router.post("/connections", response_model=ProviderConnection)
-def create_connection(body: ConnectionIn, session: SessionDep, _: AdminUser) -> ProviderConnection:
+def create_connection(body: ConnectionIn, session: SessionDep, admin: AdminUser) -> ProviderConnection:
     conn = ProviderConnection(**body.model_dump(exclude={"api_key"}))
-    if body.api_key:
-        conn.secret_name = f"api:{conn.id}"
+    try:
+        subscription.claim(conn, admin.id)
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from None
+    if body.api_key and not subscription.is_subscription(conn):  # abbonamento: nessuna credenziale salvata
+        conn.secret_name = keys.ai_secret_name(conn.id)
         try:
             vault.put_secret(conn.secret_name, body.api_key)
         except VaultLocked:
@@ -73,26 +98,31 @@ def create_connection(body: ConnectionIn, session: SessionDep, _: AdminUser) -> 
 
 
 @router.delete("/connections/{conn_id}", response_model=Message)
-def delete_connection(conn_id: uuid.UUID, session: SessionDep, _: AdminUser) -> Message:
+def delete_connection(conn_id: uuid.UUID, session: SessionDep, admin: AdminUser) -> Message:
     conn = session.get(ProviderConnection, conn_id)
-    if conn is None:
+    if conn is None or not subscription.allowed(conn, admin.id):  # l'abbonamento di un altro admin non si tocca
         raise HTTPException(404, "Collegamento non trovato")
     if conn.secret_name:
         vault.delete_secret(conn.secret_name)
+    status = session.get(KeyStatus, str(conn.id))
+    if status:
+        session.delete(status)
     session.delete(conn)
     session.commit()
     return Message(message="Collegamento eliminato")
 
 
 @router.post("/connections/{conn_id}/verify", response_model=VerifyOut)
-def verify_connection(conn_id: uuid.UUID, session: SessionDep, _: AdminUser) -> VerifyOut:
+def verify_connection(conn_id: uuid.UUID, session: SessionDep, admin: AdminUser) -> VerifyOut:
     conn = session.get(ProviderConnection, conn_id)
-    if conn is None:
+    if conn is None or not subscription.allowed(conn, admin.id):
         raise HTTPException(404, "Collegamento non trovato")
     try:
-        models = runner.provider_factory(conn).list_models()
+        models = models_for_check(runner.provider_factory(conn))
     except (ProviderError, VaultLocked) as exc:
         return VerifyOut(ok=False, models=[], error=str(exc) or "Cassaforte bloccata")
+    reserve.clear_for_connection(session, conn.id)  # chiave di nuovo valida: i ruoli tornano al modello scelto
+    save_check(session, conn.id, KeyCheck(ok=True, offers=offers_for(models)))  # l'elenco resta salvato (§6.4)
     return VerifyOut(ok=True, models=models, error=None)
 
 
@@ -111,26 +141,57 @@ def set_level(body: LevelIn, session: SessionDep, _: AdminUser) -> AiSettings:
     return row
 
 
+def _warnings(session: SessionDep, setting: RoleSetting, req: RoleRequirements, rec: Recommendation) -> list[str]:
+    if setting.mode != "fisso" or not setting.model:
+        return []
+    if setting.connection_id is None or session.get(ProviderConnection, setting.connection_id) is None:
+        return ["La chiave scelta non c'è più: il ruolo usa il modello consigliato"]
+    chosen = next((m for m in load_catalog() if m.id == setting.model), None)
+    return role_warnings(req, chosen, setting.model, rec.best)
+
+
 @router.get("/roles", response_model=list[RoleOut])
-def list_role_settings(session: SessionDep, _: CurrentUser) -> list[RoleOut]:
-    conns = list(session.exec(select(ProviderConnection)).all())
+def list_role_settings(session: SessionDep, user: CurrentUser) -> list[RoleOut]:
+    conns = [c for c in session.exec(select(ProviderConnection)).all() if subscription.allowed(c, user.id)]
     available = [m for c in conns for m in runner.catalog_for(c)]
     level = (session.get(AiSettings, 1) or AiSettings()).level
     out = []
-    for name in list_roles(runner.ROLES_DIR):
-        spec = load_role(name, runner.ROLES_DIR)
-        setting = session.get(RoleSetting, name) or RoleSetting(role=name)
-        out.append(RoleOut(role=name, description=spec.description, mode=setting.mode,
-                           connection_id=setting.connection_id, model=setting.model,
-                           recommendation=recommend(spec.requirements, available, level)))  # type: ignore[arg-type]
+    for spec in ordered_roles(runner.ROLES_DIR):
+        setting = session.get(RoleSetting, spec.name) or RoleSetting(role=spec.name)
+        rec = recommend(spec.requirements, available, spec.requirements.level or level)  # type: ignore[arg-type]
+        in_reserve = (RoleReserveOut(model=setting.reserve_model, reason=setting.reserve_reason or "",
+                                     since=setting.reserve_since) if setting.reserve_model else None)
+        out.append(RoleOut(role=spec.name, label=spec.label, group=spec.group, description=spec.description,
+                           requirements=spec.requirements, mode=setting.mode, connection_id=setting.connection_id,
+                           model=setting.model, fallback=reserve.fallback_of(setting),
+                           warnings=_warnings(session, setting, spec.requirements, rec), in_reserve=in_reserve,
+                           recommendation=rec))
     return out
 
 
 @router.put("/roles/{role}", response_model=RoleSetting)
 def set_role(role: str, body: RoleSettingIn, session: SessionDep, _: AdminUser) -> RoleSetting:
+    if role not in list_roles(runner.ROLES_DIR):
+        raise HTTPException(404, "Ruolo non trovato")
     row = session.get(RoleSetting, role) or RoleSetting(role=role)
     row.mode, row.connection_id, row.model = body.mode, body.connection_id, body.model
+    if body.fallback:
+        row.fallback = body.fallback
+    elif body.mode == "auto":  # «Torna al consigliato»: anche la riserva torna quella predefinita
+        row.fallback = reserve.DEFAULT
+    reserve.clear(row)  # scelta nuova: la riserva si ricalcola alla prossima chiamata
     session.add(row)
     session.commit()
     session.refresh(row)
     return row
+
+
+@router.post("/roles/reset", response_model=Message)
+def reset_roles(session: SessionDep, _: AdminUser) -> Message:
+    """«Tutti al consigliato»: ogni ruolo torna su «Automatico» con la riserva predefinita."""
+    for row in session.exec(select(RoleSetting)).all():
+        row.mode, row.connection_id, row.model, row.fallback = "auto", None, None, reserve.DEFAULT
+        reserve.clear(row)
+        session.add(row)
+    session.commit()
+    return Message(message="Tutti i ruoli usano il modello consigliato")

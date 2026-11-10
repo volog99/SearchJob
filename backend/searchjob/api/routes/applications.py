@@ -8,7 +8,7 @@ from pydantic import AwareDatetime, BaseModel, EmailStr, Field
 from sqlmodel import select
 
 from searchjob.api.deps import CurrentUser, SessionDep
-from searchjob.applications import followup
+from searchjob.applications import followup, mail_accounts
 from searchjob.applications import interview as _interview  # noqa: F401  (registra interview.prep)
 from searchjob.applications import mailer as mailer_mod
 from searchjob.applications.forms import run as _form_run  # noqa: F401  (registra application.form)
@@ -115,17 +115,12 @@ def list_mail(session: SessionDep, user: CurrentUser) -> list[MailAccount]:
 
 @router.put("/settings/mail", response_model=MailAccount)
 def put_mail(body: MailIn, session: SessionDep, user: CurrentUser) -> MailAccount:
-    current = session.get(MailAccount, str(body.address))
-    if current and current.owner_id not in (None, user.id):
-        raise HTTPException(409, "Questo indirizzo è già configurato da un altro utente")
     try:
-        vault.put_secret(f"smtp:{body.address}", body.password)
+        return mail_accounts.save_account(session, user.id, body.model_dump(exclude={"password"}), body.password)
+    except mail_accounts.AccountTaken:
+        raise HTTPException(409, "Questo indirizzo è già configurato da un altro utente") from None
     except VaultLocked:
-        raise HTTPException(409, "Sblocca la cassaforte per salvare la password")
-    account = MailAccount(**body.model_dump(exclude={"password"}), owner_id=user.id)
-    session.merge(account)
-    session.commit()
-    return account
+        raise HTTPException(409, "Sblocca la cassaforte per salvare la password") from None
 
 
 @router.post("/settings/mail/{address}/test", response_model=Message)

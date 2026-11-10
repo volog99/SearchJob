@@ -134,8 +134,7 @@ test("interruttore delicato chiede conferma", async ({ page }) => {
     state.blocked_list = false
     return r.fulfill({ json: state })
   })
-  await page.goto("/settings")
-  await page.getByRole("tab", { name: "Fonti annunci" }).click()
+  await page.goto("/settings/ricerca")
   const box = page.getByRole("checkbox", {
     name: "Lista dei portali che vietano la lettura",
   })

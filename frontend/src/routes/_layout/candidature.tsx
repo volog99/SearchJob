@@ -7,6 +7,7 @@ import ApplicationDetail, {
   STATUS,
 } from "@/components/Applications/ApplicationDetail"
 import InterventionBanner from "@/components/Applications/InterventionBanner"
+import { NoProfile, PageLoading } from "@/components/Common/PageState"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
@@ -21,7 +22,7 @@ export const Route = createFileRoute("/_layout/candidature")({
 })
 
 function Candidature() {
-  const { active } = useActiveProfile()
+  const { active, isLoading, isError } = useActiveProfile()
   const id = active?.id ?? ""
   const { data } = useQuery({
     queryKey: ["applications", id],
@@ -46,7 +47,14 @@ function Candidature() {
     onSettled: () =>
       queryClient.invalidateQueries({ queryKey: ["applications", id] }),
   })
-  if (!active) return <p>Crea prima un profilo.</p>
+  if (isLoading) return <PageLoading />
+  if (!active)
+    return (
+      <NoProfile
+        error={isError}
+        what="Qui segui le candidature inviate: stato, risposte e prossimi passi."
+      />
+    )
   const blocked = (data ?? []).filter((a) => a.status === "serve_intervento")
   return (
     <div className="flex flex-col gap-5">

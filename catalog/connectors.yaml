@@ -1,0 +1,234 @@
+# Libreria dei connettori (spec Selezione rapida §5.1–5.2). Scritta e verificata a mano: verifica 2026-11-09.
+# Unica fonte dei server email (CatalogPicker `preset_email`, deduzione IMAP da SMTP in `mail/imap.py`) e della
+# tendina «Aggiungi connettore» in Impostazioni › Connettori e plugin. Lo schema è in `catalog/connectors.py`.
+# Valori email presi dalle pagine di aiuto dei gestori: da riprovare con un account reale.
+#
+# tipo: email | ricerca_web | fonte | mcp_remoto | mcp_locale | personalizzato
+# campi: id, etichetta, tipo (testo/email/url/numero/segreto), facoltativo. I campi `segreto` vanno solo nella
+#   cassaforte e non tornano mai al frontend; `cassaforte` è il nome del segreto (solo per ricerca_web).
+# mcp_*: `url` o `comando` modello con segnaposto {campo}. fonte: `adattatore` (modulo in jobs/sources/).
+# termini: vietano_automazione + avviso. Le voci con termini sono sempre `predefinito: spento`.
+# Nei testi niente «:» senza virgolette (regola 86).
+
+# --- Email ---
+gmail:
+  nome: Gmail
+  tipo: email
+  gruppo: Email personale
+  icona: mail
+  descrizione: Invia le candidature e legge le risposte dalla tua casella Gmail.
+  domini: [gmail.com, googlemail.com]
+  smtp: {host: smtp.gmail.com, porta: 587, sicurezza: starttls}
+  imap: {host: imap.gmail.com, porta: 993}
+  campi: &campi_email
+    - {id: indirizzo, etichetta: Indirizzo email, tipo: email}
+    - {id: password, etichetta: Password per le app, tipo: segreto}
+  aiuto: https://myaccount.google.com/apppasswords
+  avvertenze: Serve la verifica in due passaggi e una password per le app, IMAP attivo nelle impostazioni di Gmail.
+  predefinito: spento
+outlook:
+  nome: Outlook / Hotmail
+  tipo: email
+  gruppo: Email personale
+  icona: mail
+  descrizione: Account Microsoft personali (outlook, hotmail, live, msn).
+  domini: [outlook.com, outlook.it, hotmail.com, hotmail.it, live.com, live.it, msn.com]
+  smtp: {host: smtp.office365.com, porta: 587, sicurezza: starttls}
+  smtp_alternativi: [smtp-mail.outlook.com]
+  imap: {host: outlook.office365.com, porta: 993}
+  campi: [{id: indirizzo, etichetta: Indirizzo email, tipo: email}, {id: password, etichetta: Password, tipo: segreto}]
+  avvertenze: Microsoft sta togliendo l'accesso con password agli account personali, potrebbe servire l'accesso con Microsoft (non ancora supportato).
+  predefinito: spento
+libero:
+  nome: Libero Mail
+  tipo: email
+  gruppo: Email personale
+  icona: mail
+  descrizione: Caselle libero.it, inwind.it, iol.it e blu.it.
+  domini: [libero.it, inwind.it, iol.it, blu.it]
+  smtp: {host: smtp.libero.it, porta: 465, sicurezza: ssl}
+  imap: {host: imapmail.libero.it, porta: 993}
+  campi: [{id: indirizzo, etichetta: Indirizzo email, tipo: email}, {id: password, etichetta: Password, tipo: segreto}]
+  predefinito: spento
+virgilio:
+  nome: Virgilio Mail
+  tipo: email
+  gruppo: Email personale
+  icona: mail
+  descrizione: Caselle virgilio.it, alice.it e tim.it.
+  domini: [virgilio.it, alice.it, tim.it]
+  smtp: {host: out.virgilio.it, porta: 465, sicurezza: ssl}
+  imap: {host: in.virgilio.it, porta: 993}
+  campi: [{id: indirizzo, etichetta: Indirizzo email, tipo: email}, {id: password, etichetta: Password, tipo: segreto}]
+  predefinito: spento
+aruba:
+  nome: Aruba Mail
+  tipo: email
+  gruppo: Email di lavoro
+  icona: mail
+  descrizione: Caselle su dominio proprio ospitate da Aruba.
+  domini: [aruba.it]
+  smtp: {host: smtps.aruba.it, porta: 465, sicurezza: ssl}
+  imap: {host: imaps.aruba.it, porta: 993}
+  campi: [{id: indirizzo, etichetta: Indirizzo email, tipo: email}, {id: password, etichetta: Password, tipo: segreto}]
+  predefinito: spento
+aruba_pec:
+  nome: Aruba PEC
+  tipo: email
+  gruppo: Email di lavoro
+  icona: shield
+  descrizione: Posta certificata, ogni invio ha valore legale.
+  domini: [pec.it, arubapec.it]
+  smtp: {host: smtps.pec.aruba.it, porta: 465, sicurezza: ssl}
+  imap: {host: imaps.pec.aruba.it, porta: 993}
+  campi: [{id: indirizzo, etichetta: Indirizzo PEC, tipo: email}, {id: password, etichetta: Password, tipo: segreto}]
+  avvertenze: Con la PEC ogni candidatura inviata ha valore di raccomandata.
+  predefinito: spento
+yahoo:
+  nome: Yahoo Mail
+  tipo: email
+  gruppo: Email personale
+  icona: mail
+  descrizione: Serve una password per le app.
+  domini: [yahoo.com, yahoo.it]
+  smtp: {host: smtp.mail.yahoo.com, porta: 465, sicurezza: ssl}
+  imap: {host: imap.mail.yahoo.com, porta: 993}
+  campi: *campi_email
+  aiuto: https://login.yahoo.com/account/security
+  predefinito: spento
+icloud:
+  nome: iCloud Mail
+  tipo: email
+  gruppo: Email personale
+  icona: mail
+  descrizione: Serve una password specifica per le app.
+  domini: [icloud.com, me.com, mac.com]
+  smtp: {host: smtp.mail.me.com, porta: 587, sicurezza: starttls}
+  imap: {host: imap.mail.me.com, porta: 993}
+  campi: [{id: indirizzo, etichetta: Indirizzo email, tipo: email}, {id: password, etichetta: Password specifica per le app, tipo: segreto}]
+  aiuto: https://account.apple.com
+  predefinito: spento
+tiscali:
+  nome: Tiscali Mail
+  tipo: email
+  gruppo: Email personale
+  icona: mail
+  descrizione: Caselle tiscali.it.
+  domini: [tiscali.it]
+  smtp: {host: smtp.tiscali.it, porta: 465, sicurezza: ssl}
+  imap: {host: imap.tiscali.it, porta: 993}
+  campi: [{id: indirizzo, etichetta: Indirizzo email, tipo: email}, {id: password, etichetta: Password, tipo: segreto}]
+  predefinito: spento
+altro:
+  nome: Altro server
+  tipo: email
+  gruppo: Altro
+  icona: server
+  descrizione: Scrivi a mano server e porta indicati dal tuo gestore.
+  domini: []
+  campi:
+    - {id: indirizzo, etichetta: Indirizzo email, tipo: email}
+    - {id: password, etichetta: Password, tipo: segreto}
+    - {id: smtp_host, etichetta: Server di invio (SMTP), tipo: testo}
+    - {id: smtp_porta, etichetta: Porta di invio, tipo: numero, facoltativo: true}
+    - {id: imap_host, etichetta: Server di lettura (IMAP), tipo: testo, facoltativo: true}
+  predefinito: spento
+
+# --- Ricerca web: serve alla ricerca di nuove fonti e a «Cerca con il sistema» ---
+tavily:
+  nome: Tavily
+  tipo: ricerca_web
+  icona: search
+  descrizione: Ricerca web pensata per l'AI, piano gratuito con 1000 ricerche al mese.
+  campi:
+    - {id: chiave, etichetta: Chiave API (inizia con tvly-), tipo: segreto, cassaforte: "api:tavily"}
+  aiuto: https://app.tavily.com
+  predefinito: spento
+brave:
+  nome: Brave Search
+  tipo: ricerca_web
+  icona: search
+  descrizione: Indice web indipendente, piano gratuito con un tetto di ricerche al mese.
+  campi:
+    - {id: chiave, etichetta: Chiave API, tipo: segreto, cassaforte: "api:brave"}
+  aiuto: https://api-dashboard.search.brave.com
+  avvertenze: Anche il piano gratuito chiede una carta di credito alla registrazione.
+  predefinito: spento
+duckduckgo:
+  nome: DuckDuckGo
+  tipo: ricerca_web
+  icona: search
+  descrizione: Senza chiave e gratis, si usa quando non hai collegato Tavily o Brave.
+  campi: []
+  avvertenze: Può rallentare o bloccarsi dopo molte ricerche di seguito.
+  predefinito: spento
+
+# --- Portali di lavoro (fonti di annunci) ---
+jobspy:
+  nome: JobSpy (Indeed)
+  tipo: fonte
+  icona: briefcase
+  descrizione: Legge gli annunci di Indeed Italia con il metodo di JobSpy, senza account.
+  adattatore: jobspy
+  campi:
+    # facoltativa: la inserisce una volta l'amministratore (resta nella cassaforte), gli altri la lasciano vuota
+    - {id: chiave, etichetta: Chiave dell'app di Indeed (solo amministratore), tipo: segreto, facoltativo: true,
+       cassaforte: "api:indeed"}
+  avvertenze: Indeed resta escluso finché è accesa la «Lista dei portali che vietano la lettura» (Annunci › Limiti). LinkedIn e Google non si leggono mai.
+  termini:
+    vietano_automazione: true
+    avviso: I termini d'uso di Indeed vietano la lettura automatica degli annunci. Accendendo questa fonte ti assumi la responsabilità del suo uso, la scelta resta nel registro di audit.
+  aiuto: https://github.com/speedyapply/JobSpy
+  predefinito: spento
+
+# --- Strumenti MCP ---
+github:
+  nome: GitHub
+  tipo: mcp_remoto
+  icona: github
+  descrizione: Server MCP ufficiale di GitHub, legge repository, issue e pull request.
+  url: https://api.githubcopilot.com/mcp/
+  campi:
+    - {id: token, etichetta: Token personale di GitHub, tipo: segreto}
+  aiuto: https://github.com/settings/personal-access-tokens
+  avvertenze: Dai al token solo i permessi di lettura che ti servono.
+  predefinito: spento
+fetch:
+  nome: Lettura pagine web (Fetch)
+  tipo: mcp_locale
+  icona: globe
+  descrizione: Server MCP di riferimento che scarica una pagina web e la trasforma in testo.
+  comando: [uvx, "mcp-server-fetch==2026.11.4"]
+  campi: []
+  aiuto: https://github.com/modelcontextprotocol/servers/tree/main/src/fetch
+  avvertenze: Gira sul tuo PC e richiede uv. Non rispetta i limiti di lettura dei portali di SearchJob.
+  predefinito: spento
+filesystem:
+  nome: Cartella del PC (Filesystem)
+  tipo: mcp_locale
+  icona: folder
+  descrizione: Server MCP di riferimento che legge e scrive i file di una cartella scelta da te.
+  comando: [npx, -y, "@modelcontextprotocol/server-filesystem@2.2.0", "{cartella}"]
+  campi:
+    - {id: cartella, etichetta: Cartella da condividere, tipo: testo}
+  aiuto: https://github.com/modelcontextprotocol/servers/tree/main/src/filesystem
+  avvertenze: Gira sul tuo PC e richiede Node.js. Condividi una cartella dedicata, mai quella con i documenti d'identità.
+  predefinito: spento
+memory:
+  nome: Memoria (Memory)
+  tipo: mcp_locale
+  icona: brain
+  descrizione: Server MCP di riferimento che tiene appunti strutturati tra una conversazione e l'altra.
+  comando: [npx, -y, "@modelcontextprotocol/server-memory@2.1.0"]
+  campi: []
+  aiuto: https://github.com/modelcontextprotocol/servers/tree/main/src/memory
+  avvertenze: Gira sul tuo PC e richiede Node.js.
+  predefinito: spento
+
+# --- In fondo alla tendina ---
+personalizzato:
+  nome: Connettore personalizzato
+  tipo: personalizzato
+  icona: wrench
+  descrizione: Un server MCP non in libreria, con indirizzo o comando scritti a mano.
+  predefinito: spento

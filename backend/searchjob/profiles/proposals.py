@@ -25,6 +25,7 @@ from searchjob.profiles.sheet import (
 )
 
 MAX_TEXT = 30000
+CHECKS_DELAY = 5.0  # secondi dopo l'ultima proposta accettata: un solo controllo per una serie di accettazioni
 
 
 class Proposal(SQLModel, table=True):
@@ -126,7 +127,7 @@ def accept_proposal(session: Session, proposal: Proposal) -> Profile:
     session.commit()
     session.refresh(profile)
     if tasks.is_registered("profile.checks"):
-        tasks.submit("profile.checks", {"profile_id": str(profile.id)})
+        tasks.submit_debounced("profile.checks", {"profile_id": str(profile.id)}, delay=CHECKS_DELAY)
     return profile
 
 
@@ -136,4 +137,4 @@ def reject_proposal(session: Session, proposal: Proposal) -> None:
     session.commit()
 
 
-tasks.register("document.analyze", run_analyze)
+tasks.register("document.analyze", run_analyze, lane="interactive")

@@ -3,7 +3,16 @@ import { createFileRoute, Link } from "@tanstack/react-router"
 import { useEffect, useState } from "react"
 
 import { type Preferences, ProfileDataService } from "@/client"
+import CatalogPicker from "@/components/Common/CatalogPicker"
+import {
+  type CatalogValue,
+  fromLabel,
+  fromLabels,
+  toLabels,
+} from "@/components/Common/catalogValue"
+import { NoProfile, PageLoading } from "@/components/Common/PageState"
 import ProtectedCategory from "@/components/Profile/ProtectedCategory"
+import { typedNumber } from "@/components/Settings/numberInput"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
@@ -32,38 +41,49 @@ type ListKey =
   | "sectors_wanted"
   | "sectors_excluded"
   | "companies_excluded"
-
-const toList = (s: string) =>
-  s
-    .split(",")
-    .map((x) => x.trim())
-    .filter(Boolean)
+  | "agencies_excluded"
 
 function ListField({
   id,
   label,
   hint,
+  type,
+  systemSearch,
   value,
   onChange,
 }: {
   id: string
   label: string
   hint?: string
-  value: string[]
+  type: string | null
+  systemSearch?: boolean
+  value: string[] | string
   onChange: (v: string[]) => void
 }) {
-  const [text, setText] = useState(value.join(", "))
-  const joined = value.join(", ")
-  useEffect(() => setText(joined), [joined])
+  // valori locali: tengono il segno «personalizzato» finché la pagina è aperta
+  const [vals, setVals] = useState<CatalogValue[]>(fromLabels(value))
+  const saved = JSON.stringify(toLabels(fromLabels(value)))
+  useEffect(() => {
+    setVals((cur) =>
+      JSON.stringify(toLabels(cur)) === saved
+        ? cur
+        : fromLabels(JSON.parse(saved) as string[]),
+    )
+  }, [saved])
   return (
     <div className="flex flex-col gap-1">
       <Label htmlFor={id}>{label}</Label>
-      <Input
+      <CatalogPicker
         id={id}
-        value={text}
-        placeholder="separati da virgola"
-        onChange={(e) => setText(e.target.value)}
-        onBlur={() => onChange(toList(text))}
+        type={type}
+        multiple
+        systemSearch={systemSearch}
+        placeholder={type ? "Cerca o scrivi…" : "Scrivi un nome…"}
+        value={vals}
+        onChange={(v) => {
+          setVals(v)
+          onChange(toLabels(v))
+        }}
       />
       {hint && <span className="text-xs text-muted-foreground">{hint}</span>}
     </div>
@@ -106,7 +126,7 @@ function Checks({
 }
 
 function PreferenzePage() {
-  const { active } = useActiveProfile()
+  const { active, isLoading, isError } = useActiveProfile()
   const id = active?.id ?? ""
   const queryClient = useQueryClient()
   const { showSuccessToast, showErrorToast } = useCustomToast()
@@ -121,8 +141,8 @@ function PreferenzePage() {
   const [prefs, setPrefs] = useState<Preferences>({})
   useEffect(() => setPrefs(data ?? {}), [data])
   const set = (patch: Partial<Preferences>) => setPrefs({ ...prefs, ...patch })
-  const list = (k: ListKey) => (prefs[k] as string[] | undefined) ?? []
-  const num = (v: string) => (v === "" ? null : Number(v))
+  const list = (k: ListKey) => toLabels(fromLabels(prefs[k]))
+  const num = (v: string, previous?: number | null) => typedNumber(v, previous)
   const save = useMutation({
     mutationFn: (body: Preferences) =>
       ProfileDataService.dataPutPreferences({ path: { profile_id: id }, body }),
@@ -133,10 +153,17 @@ function PreferenzePage() {
         queryKey: ["profile", id, "preferences"],
       }),
   })
-  if (!active) return <p>Crea prima un profilo.</p>
+  if (isLoading) return <PageLoading />
+  if (!active)
+    return (
+      <NoProfile
+        error={isError}
+        what="Con le preferenze SearchJob scarta gli annunci che non vuoi e ordina gli altri."
+      />
+    )
   if (data === undefined)
     // prima i dati, poi il modulo: ciò che si scrive non viene cancellato dal caricamento
-    return <p className="text-sm text-muted-foreground">Caricamento…</p>
+    return <PageLoading />
   return (
     <div className="mx-auto flex max-w-4xl flex-col gap-5">
       <Link to="/profilo" className="text-sm text-primary">
@@ -177,12 +204,16 @@ function PreferenzePage() {
           <ListField
             id="rw"
             label="Ruoli che mi interessano"
+            type="ruoli"
+            systemSearch
             value={list("roles_wanted")}
             onChange={(v) => set({ roles_wanted: v })}
           />
           <ListField
             id="rx"
             label="Ruoli che NON mi interessano"
+            type="ruoli"
+            systemSearch
             hint="Gli annunci per questi ruoli non verranno mai proposti."
             value={list("roles_excluded")}
             onChange={(v) => set({ roles_excluded: v })}
@@ -201,7 +232,9 @@ function PreferenzePage() {
                 id="smin"
                 inputMode="numeric"
                 value={prefs.salary_min ?? ""}
-                onChange={(e) => set({ salary_min: num(e.target.value) })}
+                onChange={(e) =>
+                  set({ salary_min: num(e.target.value, prefs.salary_min) })
+                }
               />
             </div>
             <div className="flex flex-col gap-1">
@@ -210,7 +243,9 @@ function PreferenzePage() {
                 id="smax"
                 inputMode="numeric"
                 value={prefs.salary_max ?? ""}
-                onChange={(e) => set({ salary_max: num(e.target.value) })}
+                onChange={(e) =>
+                  set({ salary_max: num(e.target.value, prefs.salary_max) })
+                }
               />
             </div>
             <div className="flex flex-col gap-1">
@@ -240,11 +275,26 @@ function PreferenzePage() {
           </label>
           <div className="flex flex-col gap-1">
             <Label htmlFor="zona">Zona (comune)</Label>
-            <Input
-              id="zona"
-              value={prefs.zone ?? ""}
-              onChange={(e) => set({ zone: e.target.value || null })}
-            />
+            <div className="flex gap-2">
+              <div className="flex-1">
+                <CatalogPicker
+                  id="zona"
+                  type="comuni"
+                  systemSearch
+                  placeholder="Cerca un comune…"
+                  value={fromLabel(prefs.zone)}
+                  onChange={(v) => set({ zone: v[0]?.label ?? null })}
+                />
+              </div>
+              {prefs.zone && (
+                <Button
+                  variant="ghost"
+                  onClick={() => set({ zone: null, radius_km: null })}
+                >
+                  Togli
+                </Button>
+              )}
+            </div>
           </div>
           <div className="flex flex-col gap-1">
             <Label htmlFor="raggio">Raggio</Label>
@@ -252,7 +302,11 @@ function PreferenzePage() {
               id="raggio"
               className="h-9 rounded-md border bg-background px-2"
               value={prefs.radius_km ?? ""}
-              onChange={(e) => set({ radius_km: num(e.target.value) })}
+              disabled={!prefs.zone}
+              title={prefs.zone ? undefined : "Scegli prima una zona"}
+              onChange={(e) =>
+                set({ radius_km: num(e.target.value, prefs.radius_km) })
+              }
             >
               <option value="">Ovunque</option>
               <option value="10">+ 10 km</option>
@@ -290,20 +344,31 @@ function PreferenzePage() {
           <ListField
             id="sw"
             label="Settori preferiti"
+            type="settori"
             value={list("sectors_wanted")}
             onChange={(v) => set({ sectors_wanted: v })}
           />
           <ListField
             id="sx"
             label="Settori esclusi"
+            type="settori"
             value={list("sectors_excluded")}
             onChange={(v) => set({ sectors_excluded: v })}
           />
           <ListField
             id="cx"
             label="Aziende escluse"
+            type={null}
             value={list("companies_excluded")}
             onChange={(v) => set({ companies_excluded: v })}
+          />
+          <ListField
+            id="ax"
+            label="Agenzie escluse"
+            hint="Scegli dal catalogo o scrivi il nome: gli annunci di queste agenzie vengono scartati."
+            type="agenzie"
+            value={list("agencies_excluded")}
+            onChange={(v) => set({ agencies_excluded: v })}
           />
           <div className="flex flex-col gap-1">
             <Label htmlFor="pub">Pubblicati negli ultimi giorni</Label>
@@ -312,7 +377,12 @@ function PreferenzePage() {
               inputMode="numeric"
               value={prefs.published_within_days ?? ""}
               onChange={(e) =>
-                set({ published_within_days: num(e.target.value) })
+                set({
+                  published_within_days: num(
+                    e.target.value,
+                    prefs.published_within_days,
+                  ),
+                })
               }
             />
           </div>

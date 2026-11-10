@@ -69,6 +69,188 @@ export type ActivationOut = {
 };
 
 /**
+ * AgentErrorApplyIn
+ */
+export type AgentErrorApplyIn = {
+    /**
+     * Text
+     */
+    text: string;
+    /**
+     * Role
+     */
+    role?: string | null;
+};
+
+/**
+ * AgentErrorBadge
+ */
+export type AgentErrorBadge = {
+    /**
+     * Open Serious
+     */
+    open_serious: number;
+};
+
+/**
+ * AgentErrorDevItem
+ */
+export type AgentErrorDevItem = {
+    /**
+     * Number
+     */
+    number: number;
+    /**
+     * Severity
+     */
+    severity: string;
+    /**
+     * Phase
+     */
+    phase: string;
+    /**
+     * Error
+     */
+    error: string;
+    /**
+     * Rule
+     */
+    rule: string;
+};
+
+/**
+ * AgentErrorDevOut
+ */
+export type AgentErrorDevOut = {
+    /**
+     * Items
+     */
+    items: Array<AgentErrorDevItem>;
+    /**
+     * Warnings
+     */
+    warnings: Array<string>;
+    /**
+     * Missing
+     */
+    missing: boolean;
+};
+
+/**
+ * AgentErrorOut
+ */
+export type AgentErrorOut = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Role
+     */
+    role: string;
+    /**
+     * Kind
+     */
+    kind: string;
+    /**
+     * Kind Label
+     */
+    kind_label: string;
+    /**
+     * Severity
+     */
+    severity: string;
+    /**
+     * Status
+     */
+    status: string;
+    /**
+     * Count
+     */
+    count: number;
+    /**
+     * First At
+     */
+    first_at: string;
+    /**
+     * Last At
+     */
+    last_at: string;
+    /**
+     * Samples
+     */
+    samples: Array<string>;
+    /**
+     * Repeated After Rule
+     */
+    repeated_after_rule: boolean;
+    /**
+     * Proposal
+     */
+    proposal: string | null;
+    /**
+     * Proposal Reason
+     */
+    proposal_reason: string | null;
+    /**
+     * Proposal Problem
+     */
+    proposal_problem?: string | null;
+    /**
+     * Solution
+     */
+    solution: string | null;
+    /**
+     * Propose Tokens
+     */
+    propose_tokens: number;
+};
+
+/**
+ * AgentErrorRoleRules
+ */
+export type AgentErrorRoleRules = {
+    /**
+     * Role
+     */
+    role: string;
+    /**
+     * Count
+     */
+    count: number;
+    /**
+     * Tokens
+     */
+    tokens: number;
+    /**
+     * Rules
+     */
+    rules: Array<AgentErrorRuleOut>;
+};
+
+/**
+ * AgentErrorRuleOut
+ */
+export type AgentErrorRuleOut = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Text
+     */
+    text: string;
+    /**
+     * Agent Error Id
+     */
+    agent_error_id: string | null;
+    /**
+     * Created At
+     */
+    created_at: string;
+};
+
+/**
  * AiSettings
  */
 export type AiSettings = {
@@ -295,6 +477,10 @@ export type AppSettings = {
      */
     places_monthly_cap?: number;
     /**
+     * System Search Monthly Cap Eur
+     */
+    system_search_monthly_cap_eur?: number;
+    /**
      * Places Usage
      */
     places_usage?: {
@@ -320,6 +506,12 @@ export type AppSettings = {
      * Reviews Reddit
      */
     reviews_reddit?: boolean;
+    /**
+     * Notify Events
+     */
+    notify_events?: {
+        [key: string]: unknown;
+    };
 };
 
 /**
@@ -413,6 +605,10 @@ export type AppSettingsIn = {
      */
     places_monthly_cap?: number | null;
     /**
+     * System Search Monthly Cap Eur
+     */
+    system_search_monthly_cap_eur?: number | null;
+    /**
      * Spont Mode
      */
     spont_mode?: 'B' | 'C' | null;
@@ -456,6 +652,28 @@ export type AppSettingsIn = {
      * Ai Weekly Comment
      */
     ai_weekly_comment?: boolean | null;
+    /**
+     * Reviews Reddit
+     */
+    reviews_reddit?: boolean | null;
+    /**
+     * Notify Events
+     */
+    notify_events?: {
+        [key: string]: {
+            [key: string]: boolean;
+        };
+    } | null;
+};
+
+/**
+ * AppSettingsResetIn
+ */
+export type AppSettingsResetIn = {
+    /**
+     * Section
+     */
+    section: 'generale' | 'ai' | 'ricerca' | 'candidature' | 'notifiche' | 'avanzate';
 };
 
 /**
@@ -642,6 +860,208 @@ export type CallIn = {
     args?: {
         [key: string]: unknown;
     };
+};
+
+/**
+ * CatalogDecision
+ */
+export type CatalogDecision = {
+    /**
+     * Id
+     */
+    id?: string;
+    /**
+     * Owner Id
+     */
+    owner_id: string;
+    /**
+     * Tipo
+     */
+    tipo: string;
+    /**
+     * Key
+     */
+    key: string;
+    /**
+     * Label
+     */
+    label: string;
+    /**
+     * Data
+     */
+    data?: {
+        [key: string]: unknown;
+    };
+    /**
+     * Status
+     */
+    status: string;
+    /**
+     * Created At
+     */
+    created_at?: string;
+};
+
+/**
+ * CatalogDecisionIn
+ */
+export type CatalogDecisionIn = {
+    proposal: CatalogProposal;
+};
+
+/**
+ * CatalogItem
+ */
+export type CatalogItem = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Label
+     */
+    label: string;
+    /**
+     * Description
+     */
+    description?: string;
+    /**
+     * Group
+     */
+    group?: string | null;
+    /**
+     * Icon
+     */
+    icon?: string | null;
+    /**
+     * Tags
+     */
+    tags?: Array<string>;
+    /**
+     * Data
+     */
+    data?: {
+        [key: string]: unknown;
+    };
+};
+
+/**
+ * CatalogPage
+ */
+export type CatalogPage = {
+    /**
+     * Items
+     */
+    items: Array<CatalogItem>;
+    /**
+     * Total
+     */
+    total: number;
+    /**
+     * System Search
+     */
+    system_search?: 'locale' | 'web' | 'fonti' | null;
+};
+
+/**
+ * CatalogProposal
+ */
+export type CatalogProposal = {
+    /**
+     * Label
+     */
+    label: string;
+    /**
+     * Description
+     */
+    description?: string;
+    /**
+     * Source
+     */
+    source?: string | null;
+    /**
+     * Kind
+     */
+    kind?: string | null;
+    /**
+     * Permissions
+     */
+    permissions?: Array<string>;
+    /**
+     * Risks
+     */
+    risks?: Array<string>;
+    /**
+     * License
+     */
+    license?: string | null;
+    item?: CatalogItem | null;
+};
+
+/**
+ * CatalogSearchOutcome
+ */
+export type CatalogSearchOutcome = {
+    /**
+     * Mode
+     */
+    mode: 'locale' | 'web' | 'fonti' | null;
+    /**
+     * Proposals
+     */
+    proposals?: Array<CatalogProposal>;
+    /**
+     * Ai Used
+     */
+    ai_used?: boolean;
+    /**
+     * Cap Reached
+     */
+    cap_reached?: boolean;
+    /**
+     * Cost Eur
+     */
+    cost_eur?: number;
+    /**
+     * Message
+     */
+    message?: string | null;
+};
+
+/**
+ * CatalogSearchStatus
+ */
+export type CatalogSearchStatus = {
+    /**
+     * Cap Eur
+     */
+    cap_eur: number;
+    /**
+     * Spent Eur
+     */
+    spent_eur: number;
+    /**
+     * Cap Reached
+     */
+    cap_reached: boolean;
+    /**
+     * Ai Available
+     */
+    ai_available: boolean;
+};
+
+/**
+ * CatalogSystemSearchIn
+ */
+export type CatalogSystemSearchIn = {
+    /**
+     * Q
+     */
+    q?: string;
+    /**
+     * Profile Id
+     */
+    profile_id?: string | null;
 };
 
 /**
@@ -951,6 +1371,10 @@ export type ConnectorIn = {
      * Token
      */
     token?: string | null;
+    /**
+     * Enabled
+     */
+    enabled?: boolean;
 };
 
 /**
@@ -1007,6 +1431,62 @@ export type ConnectorOut = {
      * Created At
      */
     created_at: string;
+};
+
+/**
+ * ConnectorSetupCheck
+ */
+export type ConnectorSetupCheck = {
+    /**
+     * Ok
+     */
+    ok: boolean;
+    /**
+     * Message
+     */
+    message: string;
+    /**
+     * Tools
+     */
+    tools?: Array<string>;
+};
+
+/**
+ * ConnectorSetupIn
+ */
+export type ConnectorSetupIn = {
+    /**
+     * Values
+     */
+    values?: {
+        [key: string]: string;
+    };
+    /**
+     * Profile Id
+     */
+    profile_id?: string | null;
+    /**
+     * Accept Terms
+     */
+    accept_terms?: boolean;
+};
+
+/**
+ * ConnectorSetupSaved
+ */
+export type ConnectorSetupSaved = {
+    /**
+     * Kind
+     */
+    kind: string;
+    /**
+     * Id
+     */
+    id?: string | null;
+    /**
+     * Message
+     */
+    message: string;
 };
 
 /**
@@ -1513,6 +1993,73 @@ export type CvIn = {
 };
 
 /**
+ * DashboardErrorSummary
+ *
+ * Riquadro «Errori» (spec Errori agenti §5.1): agenti AI per ultima occorrenza, poi sviluppo.
+ */
+export type DashboardErrorSummary = {
+    /**
+     * Source
+     */
+    source: string;
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Severity
+     */
+    severity: string;
+    /**
+     * Role
+     */
+    role: string;
+    /**
+     * Description
+     */
+    description: string;
+    /**
+     * Solution
+     */
+    solution: string | null;
+    /**
+     * Samples
+     */
+    samples?: Array<string>;
+    /**
+     * Last At
+     */
+    last_at?: string | null;
+};
+
+/**
+ * DashboardKeySummary
+ */
+export type DashboardKeySummary = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Label
+     */
+    label: string;
+    /**
+     * Service Name
+     */
+    service_name: string;
+    balance: KeyBalance;
+    /**
+     * Input Tokens
+     */
+    input_tokens?: number;
+    /**
+     * Output Tokens
+     */
+    output_tokens?: number;
+};
+
+/**
  * DashboardOut
  */
 export type DashboardOut = {
@@ -1536,6 +2083,14 @@ export type DashboardOut = {
     funnel: Funnel;
     occupations: Occupations;
     system: SystemStatus;
+    /**
+     * Errors
+     */
+    errors?: Array<DashboardErrorSummary>;
+    /**
+     * Keys
+     */
+    keys?: Array<DashboardKeySummary> | null;
 };
 
 /**
@@ -2384,6 +2939,274 @@ export type JobWithMatch = {
 };
 
 /**
+ * KeyBalance
+ */
+export type KeyBalance = {
+    /**
+     * Value
+     */
+    value?: number | null;
+    /**
+     * Unit
+     */
+    unit?: string | null;
+    /**
+     * Limit
+     */
+    limit?: number | null;
+    /**
+     * Source
+     */
+    source?: 'servizio' | 'stima' | 'gratis' | null;
+    /**
+     * Since
+     */
+    since?: string | null;
+    /**
+     * Below Zero
+     */
+    below_zero?: boolean;
+    /**
+     * Low
+     */
+    low?: boolean;
+};
+
+/**
+ * KeyCheck
+ *
+ * Esito di una verifica: mai il segreto né l'indirizzo chiamato nei messaggi.
+ */
+export type KeyCheck = {
+    /**
+     * Ok
+     */
+    ok: boolean | null;
+    /**
+     * Reason
+     */
+    reason?: string | null;
+    /**
+     * Offers
+     */
+    offers?: Array<{
+        [key: string]: unknown;
+    }>;
+    /**
+     * Credit
+     */
+    credit?: number | null;
+    /**
+     * Credit Limit
+     */
+    credit_limit?: number | null;
+    /**
+     * Credit Unit
+     */
+    credit_unit?: string | null;
+};
+
+/**
+ * KeyCreateIn
+ */
+export type KeyCreateIn = {
+    /**
+     * Service
+     */
+    service: string;
+    /**
+     * Values
+     */
+    values?: {
+        [key: string]: string;
+    };
+    /**
+     * Base Url
+     */
+    base_url?: string | null;
+    /**
+     * Label
+     */
+    label?: string | null;
+};
+
+/**
+ * KeyOut
+ */
+export type KeyOut = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Kind
+     */
+    kind: 'ai' | 'servizio';
+    /**
+     * Service
+     */
+    service: string;
+    /**
+     * Service Name
+     */
+    service_name: string;
+    /**
+     * Group
+     */
+    group: string;
+    /**
+     * Label
+     */
+    label: string;
+    /**
+     * Position
+     */
+    position?: number;
+    /**
+     * Local
+     */
+    local?: boolean;
+    /**
+     * Console
+     */
+    console?: string | null;
+    /**
+     * Base Url
+     */
+    base_url?: string | null;
+    /**
+     * Ok
+     */
+    ok?: boolean | null;
+    /**
+     * Reason
+     */
+    reason?: string | null;
+    /**
+     * Checked At
+     */
+    checked_at?: string | null;
+    /**
+     * Offers
+     */
+    offers?: Array<{
+        [key: string]: unknown;
+    }>;
+    balance: KeyBalance;
+    usage: KeyUsageOut;
+    /**
+     * Credit Loaded Eur
+     */
+    credit_loaded_eur?: number | null;
+    /**
+     * Credit Loaded At
+     */
+    credit_loaded_at?: string | null;
+    /**
+     * Monthly Budget Eur
+     */
+    monthly_budget_eur?: number | null;
+    /**
+     * Alert Below
+     */
+    alert_below?: number | null;
+    /**
+     * Subscription
+     */
+    subscription?: boolean;
+    /**
+     * Terms
+     */
+    terms?: string | null;
+};
+
+/**
+ * KeyPatchIn
+ *
+ * Campi assenti = invariati; `null` cancella (credito, budget, soglia).
+ */
+export type KeyPatchIn = {
+    /**
+     * Label
+     */
+    label?: string | null;
+    /**
+     * First
+     */
+    first?: boolean;
+    /**
+     * Credit Loaded Eur
+     */
+    credit_loaded_eur?: number | null;
+    /**
+     * Monthly Budget Eur
+     */
+    monthly_budget_eur?: number | null;
+    /**
+     * Alert Below
+     */
+    alert_below?: number | null;
+};
+
+/**
+ * KeyUsageOut
+ */
+export type KeyUsageOut = {
+    month: KeyUsagePeriod;
+    total: KeyUsagePeriod;
+};
+
+/**
+ * KeyUsagePeriod
+ */
+export type KeyUsagePeriod = {
+    /**
+     * Input Tokens
+     */
+    input_tokens?: number;
+    /**
+     * Output Tokens
+     */
+    output_tokens?: number;
+    /**
+     * Requests
+     */
+    requests?: number;
+    /**
+     * Calls
+     */
+    calls?: number;
+    /**
+     * Cost Eur
+     */
+    cost_eur?: number;
+    /**
+     * Unpriced Calls
+     */
+    unpriced_calls?: number;
+};
+
+/**
+ * KeyVerifyIn
+ */
+export type KeyVerifyIn = {
+    /**
+     * Service
+     */
+    service: string;
+    /**
+     * Values
+     */
+    values?: {
+        [key: string]: string;
+    };
+    /**
+     * Base Url
+     */
+    base_url?: string | null;
+};
+
+/**
  * LevelIn
  */
 export type LevelIn = {
@@ -3047,6 +3870,10 @@ export type Preferences = {
      */
     companies_excluded?: Array<string>;
     /**
+     * Agencies Excluded
+     */
+    agencies_excluded?: Array<string>;
+    /**
      * Company Size
      */
     company_size?: 'piccola' | 'media' | 'grande' | null;
@@ -3141,6 +3968,20 @@ export type Profile = {
 };
 
 /**
+ * ProfileCompletenessOut
+ */
+export type ProfileCompletenessOut = {
+    /**
+     * Missing
+     */
+    missing?: Array<ProfileMissingField>;
+    /**
+     * Message
+     */
+    message?: string | null;
+};
+
+/**
  * ProfileCreate
  */
 export type ProfileCreate = {
@@ -3148,6 +3989,24 @@ export type ProfileCreate = {
      * Name
      */
     name: string;
+};
+
+/**
+ * ProfileMissingField
+ */
+export type ProfileMissingField = {
+    /**
+     * Key
+     */
+    key: string;
+    /**
+     * Label
+     */
+    label: string;
+    /**
+     * Link
+     */
+    link: string;
 };
 
 /**
@@ -3259,6 +4118,18 @@ export type ProviderConnection = {
      */
     monthly_budget_eur?: number | null;
     /**
+     * Credit Loaded Eur
+     */
+    credit_loaded_eur?: number | null;
+    /**
+     * Credit Loaded At
+     */
+    credit_loaded_at?: string | null;
+    /**
+     * Owner Id
+     */
+    owner_id?: string | null;
+    /**
      * Created At
      */
     created_at?: string;
@@ -3338,6 +4209,81 @@ export type ReviewsIn = {
 };
 
 /**
+ * RoleConfigActivateOut
+ */
+export type RoleConfigActivateOut = {
+    config: RoleConfigOut;
+    /**
+     * Warnings
+     */
+    warnings: Array<string>;
+};
+
+/**
+ * RoleConfigIn
+ */
+export type RoleConfigIn = {
+    /**
+     * Name
+     */
+    name?: string | null;
+};
+
+/**
+ * RoleConfigOut
+ */
+export type RoleConfigOut = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Level
+     */
+    level: string;
+    /**
+     * Choices
+     */
+    choices: {
+        [key: string]: unknown;
+    };
+    /**
+     * Active
+     */
+    active: boolean;
+    /**
+     * Builtin
+     */
+    builtin: boolean;
+    /**
+     * Modified
+     */
+    modified: boolean;
+    /**
+     * Updated At
+     */
+    updated_at: string;
+};
+
+/**
+ * RoleConfigPatch
+ */
+export type RoleConfigPatch = {
+    /**
+     * Name
+     */
+    name?: string | null;
+    /**
+     * Update From Current
+     */
+    update_from_current?: boolean;
+};
+
+/**
  * RoleOut
  */
 export type RoleOut = {
@@ -3346,9 +4292,18 @@ export type RoleOut = {
      */
     role: string;
     /**
+     * Label
+     */
+    label: string;
+    /**
+     * Group
+     */
+    group: string;
+    /**
      * Description
      */
     description: string;
+    requirements: RoleRequirements;
     /**
      * Mode
      */
@@ -3361,7 +4316,64 @@ export type RoleOut = {
      * Model
      */
     model: string | null;
+    /**
+     * Fallback
+     */
+    fallback: string;
+    /**
+     * Warnings
+     */
+    warnings: Array<string>;
+    in_reserve: RoleReserveOut | null;
     recommendation: Recommendation;
+};
+
+/**
+ * RoleRequirements
+ */
+export type RoleRequirements = {
+    /**
+     * Category
+     */
+    category: string;
+    /**
+     * Vision
+     */
+    vision?: boolean;
+    /**
+     * Tool Use
+     */
+    tool_use?: boolean;
+    /**
+     * Web Search
+     */
+    web_search?: boolean;
+    /**
+     * Min Context
+     */
+    min_context?: number;
+    /**
+     * Level
+     */
+    level?: 'economico' | 'bilanciato' | 'qualita' | null;
+};
+
+/**
+ * RoleReserveOut
+ */
+export type RoleReserveOut = {
+    /**
+     * Model
+     */
+    model: string;
+    /**
+     * Reason
+     */
+    reason: string;
+    /**
+     * Since
+     */
+    since: string | null;
 };
 
 /**
@@ -3384,6 +4396,22 @@ export type RoleSetting = {
      * Model
      */
     model?: string | null;
+    /**
+     * Fallback
+     */
+    fallback?: string;
+    /**
+     * Reserve Model
+     */
+    reserve_model?: string | null;
+    /**
+     * Reserve Reason
+     */
+    reserve_reason?: string | null;
+    /**
+     * Reserve Since
+     */
+    reserve_since?: string | null;
 };
 
 /**
@@ -3402,6 +4430,10 @@ export type RoleSettingIn = {
      * Model
      */
     model?: string | null;
+    /**
+     * Fallback
+     */
+    fallback?: 'consigliato' | 'solo_locali' | 'fermati' | null;
 };
 
 /**
@@ -3584,30 +4616,6 @@ export type SourceIn = {
     config?: {
         [key: string]: unknown;
     };
-};
-
-/**
- * SourceKeysIn
- *
- * `None` lascia la chiave com'è, una stringa vuota la cancella.
- */
-export type SourceKeysIn = {
-    /**
-     * Adzuna App Id
-     */
-    adzuna_app_id?: string | null;
-    /**
-     * Adzuna App Key
-     */
-    adzuna_app_key?: string | null;
-    /**
-     * Jooble Key
-     */
-    jooble_key?: string | null;
-    /**
-     * Tavily Key
-     */
-    tavily_key?: string | null;
 };
 
 /**
@@ -5070,6 +6078,155 @@ export type aiSetRoleResponses = {
 
 export type aiSetRoleResponse = aiSetRoleResponses[keyof aiSetRoleResponses];
 
+export type aiResetRolesData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/ai/roles/reset';
+};
+
+export type aiResetRolesResponses = {
+    /**
+     * Successful Response
+     */
+    200: Message;
+};
+
+export type aiResetRolesResponse = aiResetRolesResponses[keyof aiResetRolesResponses];
+
+export type aiListRoleConfigsData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/ai/configs';
+};
+
+export type aiListRoleConfigsResponses = {
+    /**
+     * Response Ai-List Role Configs
+     *
+     * Successful Response
+     */
+    200: Array<RoleConfigOut>;
+};
+
+export type aiListRoleConfigsResponse = aiListRoleConfigsResponses[keyof aiListRoleConfigsResponses];
+
+export type aiCreateRoleConfigData = {
+    body: RoleConfigIn;
+    path?: never;
+    query?: never;
+    url: '/api/v1/ai/configs';
+};
+
+export type aiCreateRoleConfigErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type aiCreateRoleConfigError = aiCreateRoleConfigErrors[keyof aiCreateRoleConfigErrors];
+
+export type aiCreateRoleConfigResponses = {
+    /**
+     * Successful Response
+     */
+    200: RoleConfigOut;
+};
+
+export type aiCreateRoleConfigResponse = aiCreateRoleConfigResponses[keyof aiCreateRoleConfigResponses];
+
+export type aiDeleteRoleConfigData = {
+    body?: never;
+    path: {
+        /**
+         * Config Id
+         */
+        config_id: string;
+    };
+    query?: never;
+    url: '/api/v1/ai/configs/{config_id}';
+};
+
+export type aiDeleteRoleConfigErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type aiDeleteRoleConfigError = aiDeleteRoleConfigErrors[keyof aiDeleteRoleConfigErrors];
+
+export type aiDeleteRoleConfigResponses = {
+    /**
+     * Successful Response
+     */
+    200: Message;
+};
+
+export type aiDeleteRoleConfigResponse = aiDeleteRoleConfigResponses[keyof aiDeleteRoleConfigResponses];
+
+export type aiUpdateRoleConfigData = {
+    body: RoleConfigPatch;
+    path: {
+        /**
+         * Config Id
+         */
+        config_id: string;
+    };
+    query?: never;
+    url: '/api/v1/ai/configs/{config_id}';
+};
+
+export type aiUpdateRoleConfigErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type aiUpdateRoleConfigError = aiUpdateRoleConfigErrors[keyof aiUpdateRoleConfigErrors];
+
+export type aiUpdateRoleConfigResponses = {
+    /**
+     * Successful Response
+     */
+    200: RoleConfigOut;
+};
+
+export type aiUpdateRoleConfigResponse = aiUpdateRoleConfigResponses[keyof aiUpdateRoleConfigResponses];
+
+export type aiActivateRoleConfigData = {
+    body?: never;
+    path: {
+        /**
+         * Config Id
+         */
+        config_id: string;
+    };
+    query?: never;
+    url: '/api/v1/ai/configs/{config_id}/activate';
+};
+
+export type aiActivateRoleConfigErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type aiActivateRoleConfigError = aiActivateRoleConfigErrors[keyof aiActivateRoleConfigErrors];
+
+export type aiActivateRoleConfigResponses = {
+    /**
+     * Successful Response
+     */
+    200: RoleConfigActivateOut;
+};
+
+export type aiActivateRoleConfigResponse = aiActivateRoleConfigResponses[keyof aiActivateRoleConfigResponses];
+
 export type appSettingsReadAppSettingsData = {
     body?: never;
     path?: never;
@@ -5110,6 +6267,31 @@ export type appSettingsPutAppSettingsResponses = {
 };
 
 export type appSettingsPutAppSettingsResponse = appSettingsPutAppSettingsResponses[keyof appSettingsPutAppSettingsResponses];
+
+export type appSettingsResetAppSettingsData = {
+    body: AppSettingsResetIn;
+    path?: never;
+    query?: never;
+    url: '/api/v1/settings/app/reset';
+};
+
+export type appSettingsResetAppSettingsErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type appSettingsResetAppSettingsError = appSettingsResetAppSettingsErrors[keyof appSettingsResetAppSettingsErrors];
+
+export type appSettingsResetAppSettingsResponses = {
+    /**
+     * Successful Response
+     */
+    200: AppSettings;
+};
+
+export type appSettingsResetAppSettingsResponse = appSettingsResetAppSettingsResponses[keyof appSettingsResetAppSettingsResponses];
 
 export type documentsListDocumentsData = {
     body?: never;
@@ -5585,6 +6767,41 @@ export type profileDataPutPreferencesResponses = {
 };
 
 export type profileDataPutPreferencesResponse = profileDataPutPreferencesResponses[keyof profileDataPutPreferencesResponses];
+
+export type profileDataGetCompletenessData = {
+    body?: never;
+    path: {
+        /**
+         * Profile Id
+         */
+        profile_id: string;
+    };
+    query?: {
+        /**
+         * Purpose
+         */
+        purpose?: 'search' | 'cv';
+    };
+    url: '/api/v1/profiles/{profile_id}/completeness';
+};
+
+export type profileDataGetCompletenessErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type profileDataGetCompletenessError = profileDataGetCompletenessErrors[keyof profileDataGetCompletenessErrors];
+
+export type profileDataGetCompletenessResponses = {
+    /**
+     * Successful Response
+     */
+    200: ProfileCompletenessOut;
+};
+
+export type profileDataGetCompletenessResponse = profileDataGetCompletenessResponses[keyof profileDataGetCompletenessResponses];
 
 export type profileDataGetContactsData = {
     body?: never;
@@ -6202,55 +7419,6 @@ export type sourcesSetSourceStatusResponses = {
 };
 
 export type sourcesSetSourceStatusResponse = sourcesSetSourceStatusResponses[keyof sourcesSetSourceStatusResponses];
-
-export type sourcesGetSourceKeysData = {
-    body?: never;
-    path?: never;
-    query?: never;
-    url: '/api/v1/settings/sources/keys';
-};
-
-export type sourcesGetSourceKeysResponses = {
-    /**
-     * Response Sources-Get Source Keys
-     *
-     * Successful Response
-     */
-    200: {
-        [key: string]: boolean;
-    };
-};
-
-export type sourcesGetSourceKeysResponse = sourcesGetSourceKeysResponses[keyof sourcesGetSourceKeysResponses];
-
-export type sourcesPutSourceKeysData = {
-    body: SourceKeysIn;
-    path?: never;
-    query?: never;
-    url: '/api/v1/settings/sources/keys';
-};
-
-export type sourcesPutSourceKeysErrors = {
-    /**
-     * Validation Error
-     */
-    422: HTTPValidationError;
-};
-
-export type sourcesPutSourceKeysError = sourcesPutSourceKeysErrors[keyof sourcesPutSourceKeysErrors];
-
-export type sourcesPutSourceKeysResponses = {
-    /**
-     * Response Sources-Put Source Keys
-     *
-     * Successful Response
-     */
-    200: {
-        [key: string]: boolean;
-    };
-};
-
-export type sourcesPutSourceKeysResponse = sourcesPutSourceKeysResponses[keyof sourcesPutSourceKeysResponses];
 
 export type sourcesDiscoverSourcesData = {
     body?: never;
@@ -7356,6 +8524,41 @@ export type pluginsInstallPluginResponses = {
 };
 
 export type pluginsInstallPluginResponse = pluginsInstallPluginResponses[keyof pluginsInstallPluginResponses];
+
+export type pluginsInstallFromLibraryData = {
+    body?: never;
+    path: {
+        /**
+         * Item Id
+         */
+        item_id: string;
+    };
+    query?: {
+        /**
+         * Replace
+         */
+        replace?: boolean;
+    };
+    url: '/api/v1/plugins/library/{item_id}';
+};
+
+export type pluginsInstallFromLibraryErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type pluginsInstallFromLibraryError = pluginsInstallFromLibraryErrors[keyof pluginsInstallFromLibraryErrors];
+
+export type pluginsInstallFromLibraryResponses = {
+    /**
+     * Successful Response
+     */
+    200: PluginOut;
+};
+
+export type pluginsInstallFromLibraryResponse = pluginsInstallFromLibraryResponses[keyof pluginsInstallFromLibraryResponses];
 
 export type pluginsDeletePluginData = {
     body?: never;
@@ -8904,6 +10107,189 @@ export type insightsActResponses = {
 
 export type insightsActResponse = insightsActResponses[keyof insightsActResponses];
 
+export type catalogVerifyConnectorData = {
+    body: ConnectorSetupIn;
+    path: {
+        /**
+         * Item Id
+         */
+        item_id: string;
+    };
+    query?: never;
+    url: '/api/v1/catalog/connettori/{item_id}/verify';
+};
+
+export type catalogVerifyConnectorErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type catalogVerifyConnectorError = catalogVerifyConnectorErrors[keyof catalogVerifyConnectorErrors];
+
+export type catalogVerifyConnectorResponses = {
+    /**
+     * Successful Response
+     */
+    200: ConnectorSetupCheck;
+};
+
+export type catalogVerifyConnectorResponse = catalogVerifyConnectorResponses[keyof catalogVerifyConnectorResponses];
+
+export type catalogSaveConnectorData = {
+    body: ConnectorSetupIn;
+    path: {
+        /**
+         * Item Id
+         */
+        item_id: string;
+    };
+    query?: never;
+    url: '/api/v1/catalog/connettori/{item_id}/save';
+};
+
+export type catalogSaveConnectorErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type catalogSaveConnectorError = catalogSaveConnectorErrors[keyof catalogSaveConnectorErrors];
+
+export type catalogSaveConnectorResponses = {
+    /**
+     * Successful Response
+     */
+    200: ConnectorSetupSaved;
+};
+
+export type catalogSaveConnectorResponse = catalogSaveConnectorResponses[keyof catalogSaveConnectorResponses];
+
+export type catalogSystemSearchStatusData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/catalog/system-search/status';
+};
+
+export type catalogSystemSearchStatusResponses = {
+    /**
+     * Successful Response
+     */
+    200: CatalogSearchStatus;
+};
+
+export type catalogSystemSearchStatusResponse = catalogSystemSearchStatusResponses[keyof catalogSystemSearchStatusResponses];
+
+export type catalogReadCatalogData = {
+    body?: never;
+    path: {
+        /**
+         * Tipo
+         */
+        tipo: string;
+    };
+    query?: {
+        /**
+         * Q
+         */
+        q?: string;
+        /**
+         * Limit
+         */
+        limit?: number;
+        /**
+         * Provider
+         */
+        provider?: string | null;
+    };
+    url: '/api/v1/catalog/{tipo}';
+};
+
+export type catalogReadCatalogErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type catalogReadCatalogError = catalogReadCatalogErrors[keyof catalogReadCatalogErrors];
+
+export type catalogReadCatalogResponses = {
+    /**
+     * Successful Response
+     */
+    200: CatalogPage;
+};
+
+export type catalogReadCatalogResponse = catalogReadCatalogResponses[keyof catalogReadCatalogResponses];
+
+export type catalogRunSystemSearchData = {
+    body: CatalogSystemSearchIn;
+    path: {
+        /**
+         * Tipo
+         */
+        tipo: string;
+    };
+    query?: never;
+    url: '/api/v1/catalog/{tipo}/system-search';
+};
+
+export type catalogRunSystemSearchErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type catalogRunSystemSearchError = catalogRunSystemSearchErrors[keyof catalogRunSystemSearchErrors];
+
+export type catalogRunSystemSearchResponses = {
+    /**
+     * Successful Response
+     */
+    200: CatalogSearchOutcome;
+};
+
+export type catalogRunSystemSearchResponse = catalogRunSystemSearchResponses[keyof catalogRunSystemSearchResponses];
+
+export type catalogDecideProposalData = {
+    body: CatalogDecisionIn;
+    path: {
+        /**
+         * Tipo
+         */
+        tipo: string;
+        /**
+         * Decision
+         */
+        decision: 'accept' | 'dismiss';
+    };
+    query?: never;
+    url: '/api/v1/catalog/{tipo}/proposals/{decision}';
+};
+
+export type catalogDecideProposalErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type catalogDecideProposalError = catalogDecideProposalErrors[keyof catalogDecideProposalErrors];
+
+export type catalogDecideProposalResponses = {
+    /**
+     * Successful Response
+     */
+    200: CatalogDecision;
+};
+
+export type catalogDecideProposalResponse = catalogDecideProposalResponses[keyof catalogDecideProposalResponses];
+
 export type dashboardReadDashboardData = {
     body?: never;
     path?: never;
@@ -9211,6 +10597,357 @@ export type notesSearchTargetsResponses = {
 };
 
 export type notesSearchTargetsResponse = notesSearchTargetsResponses[keyof notesSearchTargetsResponses];
+
+export type agentErrorsListAgentErrorsData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/agent-errors';
+};
+
+export type agentErrorsListAgentErrorsResponses = {
+    /**
+     * Response Agent Errors-List Agent Errors
+     *
+     * Successful Response
+     */
+    200: Array<AgentErrorOut>;
+};
+
+export type agentErrorsListAgentErrorsResponse = agentErrorsListAgentErrorsResponses[keyof agentErrorsListAgentErrorsResponses];
+
+export type agentErrorsAgentErrorsBadgeData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/agent-errors/badge';
+};
+
+export type agentErrorsAgentErrorsBadgeResponses = {
+    /**
+     * Successful Response
+     */
+    200: AgentErrorBadge;
+};
+
+export type agentErrorsAgentErrorsBadgeResponse = agentErrorsAgentErrorsBadgeResponses[keyof agentErrorsAgentErrorsBadgeResponses];
+
+export type agentErrorsListDevErrorsData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/agent-errors/dev';
+};
+
+export type agentErrorsListDevErrorsResponses = {
+    /**
+     * Successful Response
+     */
+    200: AgentErrorDevOut;
+};
+
+export type agentErrorsListDevErrorsResponse = agentErrorsListDevErrorsResponses[keyof agentErrorsListDevErrorsResponses];
+
+export type agentErrorsListRoleRulesData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/agent-errors/rules';
+};
+
+export type agentErrorsListRoleRulesResponses = {
+    /**
+     * Response Agent Errors-List Role Rules
+     *
+     * Successful Response
+     */
+    200: Array<AgentErrorRoleRules>;
+};
+
+export type agentErrorsListRoleRulesResponse = agentErrorsListRoleRulesResponses[keyof agentErrorsListRoleRulesResponses];
+
+export type agentErrorsProposeRuleData = {
+    body?: never;
+    path: {
+        /**
+         * Error Id
+         */
+        error_id: string;
+    };
+    query: {
+        /**
+         * Profile Id
+         */
+        profile_id: string;
+    };
+    url: '/api/v1/agent-errors/{error_id}/propose';
+};
+
+export type agentErrorsProposeRuleErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type agentErrorsProposeRuleError = agentErrorsProposeRuleErrors[keyof agentErrorsProposeRuleErrors];
+
+export type agentErrorsProposeRuleResponses = {
+    /**
+     * Successful Response
+     */
+    200: AgentErrorOut;
+};
+
+export type agentErrorsProposeRuleResponse = agentErrorsProposeRuleResponses[keyof agentErrorsProposeRuleResponses];
+
+export type agentErrorsApplyRuleData = {
+    body: AgentErrorApplyIn;
+    path: {
+        /**
+         * Error Id
+         */
+        error_id: string;
+    };
+    query?: never;
+    url: '/api/v1/agent-errors/{error_id}/apply';
+};
+
+export type agentErrorsApplyRuleErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type agentErrorsApplyRuleError = agentErrorsApplyRuleErrors[keyof agentErrorsApplyRuleErrors];
+
+export type agentErrorsApplyRuleResponses = {
+    /**
+     * Successful Response
+     */
+    200: AgentErrorOut;
+};
+
+export type agentErrorsApplyRuleResponse = agentErrorsApplyRuleResponses[keyof agentErrorsApplyRuleResponses];
+
+export type agentErrorsCancelRuleData = {
+    body?: never;
+    path: {
+        /**
+         * Error Id
+         */
+        error_id: string;
+    };
+    query?: never;
+    url: '/api/v1/agent-errors/{error_id}/cancel';
+};
+
+export type agentErrorsCancelRuleErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type agentErrorsCancelRuleError = agentErrorsCancelRuleErrors[keyof agentErrorsCancelRuleErrors];
+
+export type agentErrorsCancelRuleResponses = {
+    /**
+     * Successful Response
+     */
+    200: AgentErrorOut;
+};
+
+export type agentErrorsCancelRuleResponse = agentErrorsCancelRuleResponses[keyof agentErrorsCancelRuleResponses];
+
+export type agentErrorsDeactivateRuleData = {
+    body?: never;
+    path: {
+        /**
+         * Rule Id
+         */
+        rule_id: string;
+    };
+    query?: never;
+    url: '/api/v1/agent-errors/rules/{rule_id}/deactivate';
+};
+
+export type agentErrorsDeactivateRuleErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type agentErrorsDeactivateRuleError = agentErrorsDeactivateRuleErrors[keyof agentErrorsDeactivateRuleErrors];
+
+export type agentErrorsDeactivateRuleResponses = {
+    /**
+     * Successful Response
+     */
+    200: AgentErrorRuleOut;
+};
+
+export type agentErrorsDeactivateRuleResponse = agentErrorsDeactivateRuleResponses[keyof agentErrorsDeactivateRuleResponses];
+
+export type keysListKeysData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/keys';
+};
+
+export type keysListKeysResponses = {
+    /**
+     * Response Keys-List Keys
+     *
+     * Successful Response
+     */
+    200: Array<KeyOut>;
+};
+
+export type keysListKeysResponse = keysListKeysResponses[keyof keysListKeysResponses];
+
+export type keysCreateKeyData = {
+    body: KeyCreateIn;
+    path?: never;
+    query?: never;
+    url: '/api/v1/keys';
+};
+
+export type keysCreateKeyErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type keysCreateKeyError = keysCreateKeyErrors[keyof keysCreateKeyErrors];
+
+export type keysCreateKeyResponses = {
+    /**
+     * Successful Response
+     */
+    200: KeyOut;
+};
+
+export type keysCreateKeyResponse = keysCreateKeyResponses[keyof keysCreateKeyResponses];
+
+export type keysVerifyNewKeyData = {
+    body: KeyVerifyIn;
+    path?: never;
+    query?: never;
+    url: '/api/v1/keys/verify';
+};
+
+export type keysVerifyNewKeyErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type keysVerifyNewKeyError = keysVerifyNewKeyErrors[keyof keysVerifyNewKeyErrors];
+
+export type keysVerifyNewKeyResponses = {
+    /**
+     * Successful Response
+     */
+    200: KeyCheck;
+};
+
+export type keysVerifyNewKeyResponse = keysVerifyNewKeyResponses[keyof keysVerifyNewKeyResponses];
+
+export type keysDeleteKeyData = {
+    body?: never;
+    path: {
+        /**
+         * Key Id
+         */
+        key_id: string;
+    };
+    query?: never;
+    url: '/api/v1/keys/{key_id}';
+};
+
+export type keysDeleteKeyErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type keysDeleteKeyError = keysDeleteKeyErrors[keyof keysDeleteKeyErrors];
+
+export type keysDeleteKeyResponses = {
+    /**
+     * Successful Response
+     */
+    200: Message;
+};
+
+export type keysDeleteKeyResponse = keysDeleteKeyResponses[keyof keysDeleteKeyResponses];
+
+export type keysPatchKeyData = {
+    body: KeyPatchIn;
+    path: {
+        /**
+         * Key Id
+         */
+        key_id: string;
+    };
+    query?: never;
+    url: '/api/v1/keys/{key_id}';
+};
+
+export type keysPatchKeyErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type keysPatchKeyError = keysPatchKeyErrors[keyof keysPatchKeyErrors];
+
+export type keysPatchKeyResponses = {
+    /**
+     * Successful Response
+     */
+    200: KeyOut;
+};
+
+export type keysPatchKeyResponse = keysPatchKeyResponses[keyof keysPatchKeyResponses];
+
+export type keysVerifySavedKeyData = {
+    body?: never;
+    path: {
+        /**
+         * Key Id
+         */
+        key_id: string;
+    };
+    query?: never;
+    url: '/api/v1/keys/{key_id}/verify';
+};
+
+export type keysVerifySavedKeyErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type keysVerifySavedKeyError = keysVerifySavedKeyErrors[keyof keysVerifySavedKeyErrors];
+
+export type keysVerifySavedKeyResponses = {
+    /**
+     * Successful Response
+     */
+    200: KeyOut;
+};
+
+export type keysVerifySavedKeyResponse = keysVerifySavedKeyResponses[keyof keysVerifySavedKeyResponses];
 
 export type privateCreateUserData = {
     body: PrivateUserCreate;

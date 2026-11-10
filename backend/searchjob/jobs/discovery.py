@@ -173,4 +173,4 @@ def run_discovery_task(payload: dict) -> dict:
         return {"proposte": len(run_discovery(session, profile))}
 
 
-tasks.register("discovery.run", run_discovery_task)
+tasks.register("discovery.run", run_discovery_task, lane="discovery")

@@ -1,5 +1,9 @@
 name: estrattore
+label: Lettore di pagine web
+group: Annunci
+order: 70
 description: Estrae gli annunci da una pagina web senza dati strutturati (agenzie, CPI, pagine "lavora con noi")
+max_tokens: 8192  # JSON lungo: con 4096 la risposta veniva troncata
 requirements: {category: ragionamento, level: economico}
 output_schema:
   type: object

@@ -2,10 +2,12 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { Search } from "lucide-react"
 
 import { JobsService } from "@/client"
+import CompletenessWarning from "@/components/Profile/CompletenessWarning"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import useCustomToast from "@/hooks/useCustomToast"
 import { waitTask } from "@/lib/waitTask"
+import { isFinishedRun } from "./searchRun"
 
 export default function SearchSummary({ profileId }: { profileId: string }) {
   const queryClient = useQueryClient()
@@ -37,6 +39,7 @@ export default function SearchSummary({ profileId }: { profileId: string }) {
   return (
     <Card>
       <CardContent className="flex flex-col gap-3 p-5">
+        <CompletenessWarning profileId={profileId} purpose="search" />
         <div className="flex flex-wrap items-center gap-3">
           <Button onClick={() => start.mutate()} disabled={running}>
             <Search className="size-4" />
@@ -46,7 +49,7 @@ export default function SearchSummary({ profileId }: { profileId: string }) {
             La ricerca parte anche da sola una volta al giorno.
           </span>
         </div>
-        {run && run.status !== "in_corso" && (
+        {run && isFinishedRun(run) && (
           <div data-testid="riepilogo-ricerca" className="text-sm">
             <p>
               Ultima ricerca: {run.collected} raccolti → {run.new} nuovi →{" "}

@@ -100,6 +100,33 @@ def test_todo_top_jobs_and_system(db: Session, profile: Profile) -> None:
     assert out.system.tokens_month == 1200
 
 
+def test_todo_source_to_configure(db: Session, profile: Profile) -> None:
+    db.add(Source(profile_id=profile.id, kind="jooble", name="Jooble", status="da_configurare",
+                  last_error="Jooble: inserisci la chiave API"))
+    db.commit()
+    out = dashboard(db, profile, days=30, pertinent_only=False, now=NOW)
+    [item] = [t for t in out.todo if "Jooble" in t.text]
+    assert "da configurare" in item.text and "errore" not in item.text and item.link == "/settings/chiavi?servizio=jooble"
+
+
+def test_todo_role_in_reserve_once_per_role(db: Session, profile: Profile) -> None:
+    from searchjob.ai.models import RoleSetting
+
+    db.add(RoleSetting(role="valutatore", reserve_model="claude-haiku-5-5", reserve_reason="Personale: credito finito",
+                       reserve_since=NOW - timedelta(hours=2)))
+    db.commit()
+    try:
+        out = dashboard(db, profile, days=30, pertinent_only=False, now=NOW)
+        assert [t for t in out.todo if t.kind == "riserva"] == []  # solo l'amministratore sceglie i modelli
+        out = dashboard(db, profile, days=30, pertinent_only=False, now=NOW, admin=True)
+        [item] = [t for t in out.todo if t.kind == "riserva"]
+        assert "Valutatore" in item.text and "claude-haiku-5-5" in item.text and "credito finito" in item.text
+        assert "valutatore" not in item.text  # niente nomi tecnici
+    finally:
+        db.delete(db.get(RoleSetting, "valutatore"))
+        db.commit()
+
+
 def test_empty_database(db: Session, profile: Profile) -> None:
     out = dashboard(db, profile, days=30, pertinent_only=False, now=NOW)
     assert out.totals.jobs.value == 0 and out.todo == [] and out.top_jobs == []
@@ -117,6 +144,7 @@ def test_api_and_ownership(client, superuser_token_headers: dict[str, str], norm
     url = f"{settings.API_V1_STR}/dashboard"
     r = client.get(url, headers=superuser_token_headers, params={"profile_id": str(p.id), "days": 7})
     assert r.status_code == 200 and r.json()["totals"]["jobs"]["value"] == 0
+    assert isinstance(r.json()["keys"], list)  # l'amministratore vede il riquadro «Chiavi API»
     r = client.get(url, headers=normal_user_token_headers, params={"profile_id": str(p.id)})
     assert r.status_code == 404
 
@@ -160,3 +188,107 @@ def test_query_count_does_not_grow_with_jobs(db: Session, profile: Profile) -> N
         event.remove(engine, "before_cursor_execute", count)
     assert out.totals.jobs.value == 40 and sum(d.jobs for d in out.trend) == 40
     assert len(queries) < 15
+
+
+def test_errors_panel_agents_first_then_development(db: Session, profile: Profile,
+                                                     monkeypatch: pytest.MonkeyPatch) -> None:
+    from searchjob.agent_errors import service as agent_errors
+    from searchjob.agent_errors.devlog import DevError
+    from searchjob.agent_errors.models import AgentError, RoleRule
+
+    db.exec(delete(RoleRule))  # type: ignore[call-overload]
+    db.exec(delete(AgentError))  # type: ignore[call-overload]
+    db.commit()
+    dev = [DevError(n, "medio", "Fase 1", f"errore {n}", f"regola {n}") for n in (3, 9, 5)]
+    monkeypatch.setattr(agent_errors, "dev_errors", lambda: dev)
+    assert [e.id for e in dashboard(db, profile, days=30, pertinent_only=False, now=NOW).errors] == ["9", "5", "3"]
+    agent_errors.record(db, "copywriter", "bozza_non_fedele", "Lettera: numero inventato")
+    out = dashboard(db, profile, days=30, pertinent_only=False, now=NOW).errors
+    assert [(e.source, e.role, e.severity) for e in out[:2]] == [("agenti", "copywriter", "grave"),
+                                                                ("sviluppo", "Sviluppo", "medio")]
+    assert out[0].solution is None and out[0].samples == ["Lettera: numero inventato"] and len(out) == 4
+    error = db.exec(select(AgentError)).one()
+    agent_errors.apply(db, error, "Cita solo i numeri presenti nel profilo.", created_by=None)
+    assert dashboard(db, profile, days=30, pertinent_only=False, now=NOW).errors[0].solution == \
+        "Cita solo i numeri presenti nel profilo."
+    db.exec(delete(RoleRule))  # type: ignore[call-overload]
+    monkeypatch.setattr(agent_errors, "dev_errors", lambda: [])
+    db.exec(delete(AgentError))  # type: ignore[call-overload]
+    db.commit()
+    assert dashboard(db, profile, days=30, pertinent_only=False, now=NOW).errors == []
+
+
+@pytest.fixture
+def no_keys(db: Session):  # noqa: ANN201
+    from searchjob.ai.models import ProviderConnection
+    from searchjob.core.keys_models import KeyStatus, KeyUsage, ServiceKey
+
+    def wipe() -> None:
+        for table in (AiCall, ProviderConnection, ServiceKey, KeyStatus, KeyUsage):
+            db.exec(delete(table))  # type: ignore[call-overload]
+        db.commit()
+
+    wipe()
+    yield
+    wipe()
+
+
+def _key(db: Session, label: str, **kw: object):  # noqa: ANN202
+    from searchjob.ai.models import ProviderConnection
+
+    conn = ProviderConnection(kind="api", provider="anthropic", label=label, **kw)  # type: ignore[arg-type]
+    db.add(conn)
+    db.commit()
+    db.refresh(conn)
+    return conn
+
+
+def test_keys_panel_balance_and_month_tokens(db: Session, profile: Profile, no_keys: None) -> None:
+    loaded = NOW - timedelta(days=3)
+    conn = _key(db, "Personale", credit_loaded_eur=10.0, credit_loaded_at=loaded)
+    _key(db, "Senza saldo")
+    db.add(AiCall(role="r", model="m", connection_id=conn.id, input_tokens=1200, output_tokens=300,
+                  cost_eur=2.0, created_at=NOW - timedelta(days=1)))
+    db.add(AiCall(role="r", model="m", connection_id=conn.id, input_tokens=999, output_tokens=999,
+                  created_at=NOW - timedelta(days=40)))  # mese scorso: non conta nei token del mese
+    db.commit()
+    out = dashboard(db, profile, days=30, pertinent_only=False, now=NOW, admin=True).keys
+    assert out is not None and [k.label for k in out] == ["Personale", "Senza saldo"]
+    first, second = out
+    assert (first.balance.source, first.balance.value) == ("stima", 8.0)
+    assert (first.input_tokens, first.output_tokens) == (1200, 300)
+    assert first.service_name.startswith("Anthropic")
+    assert second.balance.value is None and (second.input_tokens, second.output_tokens) == (0, 0)
+
+
+def test_keys_panel_empty_and_only_for_admin(db: Session, profile: Profile, no_keys: None) -> None:
+    assert dashboard(db, profile, days=30, pertinent_only=False, now=NOW, admin=True).keys == []
+    _key(db, "Personale")
+    assert dashboard(db, profile, days=30, pertinent_only=False, now=NOW).keys is None  # chiavi dell'amministratore
+
+
+def test_keys_panel_query_count_does_not_grow_with_keys(db: Session, profile: Profile, no_keys: None) -> None:
+    from sqlalchemy import event
+
+    from searchjob.core.db import engine
+
+    def run() -> int:
+        queries: list[str] = []
+
+        def count(*args) -> None:  # noqa: ANN002
+            queries.append(args[2])
+
+        event.listen(engine, "before_cursor_execute", count)
+        try:
+            dashboard(db, profile, days=30, pertinent_only=False, now=NOW, admin=True)
+        finally:
+            event.remove(engine, "before_cursor_execute", count)
+        return len(queries)
+
+    _key(db, "Una")
+    run()  # la prima chiamata crea le impostazioni predefinite: non conta
+    _key(db, "Due")
+    one = run()
+    for i in range(8):
+        _key(db, f"Altra {i}")
+    assert run() == one

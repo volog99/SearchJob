@@ -1,4 +1,7 @@
 name: copywriter
+label: Autore delle lettere
+group: Candidature
+order: 90
 description: Scrive lettere di presentazione brevi e vere, adattate all'annuncio
 requirements: {category: scrittura}
 output_schema:

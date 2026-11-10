@@ -5,6 +5,9 @@ from datetime import date, datetime
 from typing import Any
 
 from imap_tools import AND, MailBox, MailMessage
+from imap_tools.errors import MailboxLoginError
+
+from searchjob.catalog.email import imap_for_smtp
 
 MAX_MESSAGES = 200
 
@@ -42,19 +45,42 @@ def alert_from_bytes(raw: bytes) -> AlertMessage:
 
 
 TIMEOUT = 30
-_KNOWN_IMAP = {"smtp.office365.com": "outlook.office365.com", "smtp-mail.outlook.com": "outlook.office365.com"}
 
 
 def imap_host(account: Any) -> str:
-    """Server IMAP indicato, altrimenti ricavato da quello SMTP (smtp.x → imap.x, Outlook a parte)."""
+    """Server IMAP indicato, poi quello del gestore in catalogo, altrimenti smtp.x → imap.x."""
     smtp = (account.smtp_host or "").lower()
-    return account.imap_host or _KNOWN_IMAP.get(smtp) or smtp.replace("smtp.", "imap.", 1)
+    return account.imap_host or imap_for_smtp(smtp) or smtp.replace("smtp.", "imap.", 1)
+
+
+class ImapLoginRefused(Exception):
+    """Il server ha rifiutato l'accesso: il messaggio (in italiano, senza segreti) dice cosa controllare."""
+
+
+def login_error_message(host: str) -> str:
+    """Consiglio specifico per il server quando l'accesso IMAP è rifiutato."""
+    host = (host or "").lower()
+    if "gmail" in host or "googlemail" in host:
+        return ("Gmail ha rifiutato l'accesso IMAP: serve una password per le app (non la password normale, "
+                "richiede la verifica in due passaggi) e IMAP attivo nelle impostazioni di Gmail "
+                "(Impostazioni → Inoltro e POP/IMAP).")
+    if any(name in host for name in ("outlook", "office365", "hotmail", "live.com")):
+        return ("Outlook ha rifiutato l'accesso IMAP: controlla indirizzo e password; con la verifica in due "
+                "passaggi serve una password per le app, e IMAP deve essere attivo nelle impostazioni di Outlook "
+                "(Posta → Inoltro e IMAP).")
+    return (f"Il server {host or 'IMAP'} ha rifiutato l'accesso: controlla nome utente e password (molti "
+            "provider chiedono una password per le app) e che l'accesso IMAP sia attivo nella casella.")
 
 
 def fetch_messages(account: Any, password: str, folder: str, since: date) -> list[AlertMessage]:
     """Dai messaggi più recenti, con un tempo massimo: un server bloccato non ferma il worker."""
-    with MailBox(imap_host(account), account.imap_port, timeout=TIMEOUT).login(
-            account.username or account.address, password, initial_folder=None) as box:
+    host = imap_host(account)
+    try:
+        box = MailBox(host, account.imap_port, timeout=TIMEOUT).login(
+            account.username or account.address, password, initial_folder=None)
+    except MailboxLoginError:
+        raise ImapLoginRefused(login_error_message(host)) from None
+    with box:
         box.folder.set(folder, readonly=True)
         return [to_alert(m) for m in box.fetch(AND(date_gte=since), mark_seen=False, bulk=True,
                                                limit=MAX_MESSAGES, reverse=True)]

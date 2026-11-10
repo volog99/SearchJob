@@ -96,9 +96,6 @@ async function mockSearchPage(page: Page) {
       json: { id: "t-d", kind: "discovery.run", status: "queued", payload: {} },
     }),
   )
-  await page.route("**/api/v1/settings/sources/keys", (route) =>
-    route.fulfill({ json: { adzuna: false, jooble: false, tavily: false } }),
-  )
   await page.route("**/api/v1/profiles/*/jobs", (route) =>
     route.fulfill({ json: [JOB] }),
   )

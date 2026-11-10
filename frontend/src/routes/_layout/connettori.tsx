@@ -58,8 +58,12 @@ function Connettori() {
         <p className="text-sm text-muted-foreground">
           Usa gli strumenti dei servizi collegati e i comandi dei plugin. Si
           collegano e si installano in{" "}
-          <Link to="/settings" className="underline">
-            Impostazioni
+          <Link
+            to="/settings/$section"
+            params={{ section: "connettori" }}
+            className="underline"
+          >
+            Impostazioni › Connettori e plugin
           </Link>
           .
         </p>

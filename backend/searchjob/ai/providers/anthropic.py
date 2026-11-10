@@ -26,7 +26,7 @@ class AnthropicProvider:
         text = "".join(b.get("text", "") for b in data.get("content", []) if b.get("type") == "text")
         usage = data.get("usage", {})
         return Completion(text, Usage(usage.get("input_tokens", 0), usage.get("output_tokens", 0)),
-                          data.get("model", model))
+                          data.get("model", model), truncated=data.get("stop_reason") == "max_tokens")
 
     def list_models(self) -> list[str]:
         data = send(self._client, "GET", f"{API}/models", headers=self._headers).json()

@@ -1,5 +1,8 @@
 # Modello per un nuovo ruolo AI. Copia la cartella in roles/<nome_ruolo>/ (senza "_" iniziale).
 name: _template
+label: Nome mostrato all'utente  # in italiano semplice, senza trattini bassi
+group: Annunci  # Profilo e CV | Annunci | Candidature | Assistente
+order: 999  # posizione nell'elenco delle Impostazioni
 description: Cosa fa il ruolo, in una frase.
 # Requisiti del modello: category tra estrazione | ragionamento | scrittura | codice
 requirements: {category: ragionamento, vision: false, tool_use: false, web_search: false, min_context: 0}

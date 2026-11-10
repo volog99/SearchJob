@@ -1,6 +1,6 @@
 import { AxiosError } from "axios"
 
-function extractErrorMessage(err: Error): string {
+export function extractErrorMessage(err: Error): string {
   if (err instanceof AxiosError) {
     const errDetail = (err.response?.data as any)?.detail
     if (Array.isArray(errDetail) && errDetail.length > 0) {
@@ -9,9 +9,12 @@ function extractErrorMessage(err: Error): string {
     if (typeof errDetail === "string") {
       return errDetail
     }
-    return err.message
+    // il messaggio di axios è in inglese («Network Error», «Request failed…»)
+    return err.response
+      ? `Il server ha risposto con un errore (${err.response.status}).`
+      : "Impossibile contattare il server."
   }
-  return "Something went wrong."
+  return "Qualcosa è andato storto."
 }
 
 export const handleError = function (this: (msg: string) => void, err: Error) {

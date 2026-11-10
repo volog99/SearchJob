@@ -7,6 +7,8 @@ import {
   LayoutDashboard,
   Plug,
   Settings,
+  SlidersHorizontal,
+  TriangleAlert,
   UserRound,
   Users,
 } from "lucide-react"
@@ -26,12 +28,14 @@ import { User } from "./User"
 const baseItems: Item[] = [
   { icon: LayoutDashboard, title: "Dashboard", path: "/" },
   { icon: UserRound, title: "Profilo", path: "/profilo" },
+  { icon: SlidersHorizontal, title: "Preferenze", path: "/preferenze" },
   { icon: Briefcase, title: "Annunci", path: "/annunci" },
   { icon: ClipboardList, title: "Candidature", path: "/candidature" },
   { icon: Contact, title: "Contatti", path: "/contatti" },
   { icon: Building2, title: "Aziende", path: "/aziende" },
   { icon: ChartColumn, title: "Risultati", path: "/risultati" },
   { icon: Plug, title: "Connettori e plugin", path: "/connettori" },
+  { icon: TriangleAlert, title: "Errori", path: "/errori" },
   { icon: Settings, title: "Impostazioni", path: "/settings" },
 ]
 

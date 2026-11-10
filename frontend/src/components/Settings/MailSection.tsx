@@ -1,7 +1,9 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useState } from "react"
 
-import { ApplicationsService } from "@/client"
+import { ApplicationsService, type CatalogItem } from "@/client"
+import CatalogPicker from "@/components/Common/CatalogPicker"
+import { catalogQuery } from "@/components/Common/catalogQuery"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
@@ -9,19 +11,13 @@ import { Label } from "@/components/ui/label"
 import useCustomToast from "@/hooks/useCustomToast"
 import { handleError } from "@/utils"
 
-const PRESETS: Record<
-  string,
-  { host: string; port: number; security: "starttls" | "ssl" }
-> = {
-  "gmail.com": { host: "smtp.gmail.com", port: 587, security: "starttls" },
-  "outlook.com": {
-    host: "smtp.office365.com",
-    port: 587,
-    security: "starttls",
-  },
-  "hotmail.it": { host: "smtp.office365.com", port: 587, security: "starttls" },
-  "libero.it": { host: "smtp.libero.it", port: 465, security: "ssl" },
-}
+type Security = "starttls" | "ssl"
+type Server = { host?: string; porta?: number; sicurezza?: Security }
+
+// I server noti vengono dal catalogo (`catalog/connectors.yaml`, tipo `preset_email`).
+const smtpOf = (item?: CatalogItem | null) => (item?.data?.smtp ?? {}) as Server
+const imapOf = (item?: CatalogItem | null) => (item?.data?.imap ?? {}) as Server
+const domainsOf = (item: CatalogItem) => (item.data?.domini ?? []) as string[]
 
 export default function MailSection() {
   const queryClient = useQueryClient()
@@ -32,25 +28,46 @@ export default function MailSection() {
   const [password, setPassword] = useState("")
   const [imapHost, setImapHost] = useState("")
   const [folder, setFolder] = useState("Annunci")
+  const [security, setSecurity] = useState<Security>("starttls")
+  const [preset, setPreset] = useState<CatalogItem | null>(null)
+  const presets = useQuery(catalogQuery("preset_email", "", "", 200)).data
+  const applyPreset = (item: CatalogItem | null) => {
+    setPreset(item)
+    const smtp = smtpOf(item)
+    setHost(smtp.host ?? "")
+    setPort(String(smtp.porta ?? 587))
+    setSecurity(smtp.sicurezza ?? "starttls")
+    setImapHost(imapOf(item).host ?? "")
+  }
+  const presetFor = (value: string) => {
+    const domain = value.split("@")[1]?.toLowerCase() ?? ""
+    return presets?.items.find((i) => domainsOf(i).includes(domain)) ?? null
+  }
+  const onAddress = (value: string) => {
+    setAddress(value)
+    const match = presetFor(value)
+    // si compila da solo, ma non sovrascrive un server scritto a mano
+    if (match && match.id !== preset?.id && (!host || preset))
+      applyPreset(match)
+  }
   const { data } = useQuery({
     queryKey: ["mail"],
     queryFn: () => ApplicationsService.listMail().then((r) => r.data),
   })
   const save = useMutation({
-    mutationFn: () => {
-      const preset = PRESETS[address.split("@")[1] ?? ""]
-      return ApplicationsService.putMail({
+    mutationFn: () =>
+      ApplicationsService.putMail({
         body: {
           address,
-          smtp_host: host || preset?.host || "",
-          smtp_port: Number(port) || preset?.port || 587,
-          security: preset?.security ?? "starttls",
+          // indirizzo arrivato prima dei preset (autocompilazione): il server si ricava al salvataggio
+          smtp_host: host || smtpOf(presetFor(address)).host || "",
+          smtp_port: Number(port) || 587,
+          security,
           password,
-          imap_host: imapHost || null,
+          imap_host: imapHost || imapOf(presetFor(address)).host || null,
           alerts_folder: folder || "Annunci",
         },
-      })
-    },
+      }),
     onSuccess: () => {
       showSuccessToast("Account email salvato")
       setPassword("")
@@ -104,8 +121,24 @@ export default function MailSection() {
               id="m-addr"
               type="email"
               value={address}
-              onChange={(e) => setAddress(e.target.value)}
+              onChange={(e) => onAddress(e.target.value)}
             />
+          </div>
+          <div className="flex flex-col gap-1">
+            <Label htmlFor="m-preset">Servizio email</Label>
+            <CatalogPicker
+              id="m-preset"
+              type="preset_email"
+              allowCustom={false}
+              placeholder="Gmail, Outlook, Libero…"
+              value={preset ? [{ id: preset.id, label: preset.label }] : []}
+              onChange={(_, item) => applyPreset(item ?? null)}
+            />
+            {typeof preset?.data?.avvertenze === "string" && (
+              <span className="text-xs text-muted-foreground">
+                {preset.data.avvertenze}
+              </span>
+            )}
           </div>
           <div className="flex flex-col gap-1">
             <Label htmlFor="m-pass">Password per le app</Label>
@@ -118,7 +151,7 @@ export default function MailSection() {
           </div>
           <div className="flex flex-col gap-1">
             <Label htmlFor="m-host">
-              Server SMTP (facoltativo per Gmail/Outlook/Libero)
+              Server SMTP (si compila da solo per i servizi noti)
             </Label>
             <Input
               id="m-host"

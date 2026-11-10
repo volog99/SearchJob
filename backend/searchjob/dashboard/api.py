@@ -17,4 +17,4 @@ def read_dashboard(profile_id: uuid.UUID, session: SessionDep, user: CurrentUser
                    days: Annotated[int, Query(ge=0, le=3650, description="0 = tutto")] = 30,
                    pertinent_only: bool = False) -> DashboardOut:
     return dashboard(session, get_owned_profile(session, user, profile_id), days=days or None,
-                     pertinent_only=pertinent_only)
+                     pertinent_only=pertinent_only, admin=user.is_superuser)

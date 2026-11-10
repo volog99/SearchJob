@@ -43,7 +43,7 @@ task di sviluppo, ma solo nelle sezioni che servono.
 
 ## Convenzioni di codice
 - Backend in `backend/searchjob/<modulo>/` (moduli: core, privacy, ai, profiles, documents, cv,
-  jobs, applications, mail, assistant, settings). Ogni modulo espone un'interfaccia piccola;
+  jobs, applications, mail, assistant, settings, catalog). Ogni modulo espone un'interfaccia piccola;
   non si importano gli interni di un altro modulo.
 - Frontend in `frontend/src/{pages,components,api}`. Il testo dell'interfaccia è in italiano.
 - Identificatori nel codice in inglese, testi per l'utente in italiano.

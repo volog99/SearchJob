@@ -1,11 +1,15 @@
 from fastapi import APIRouter
 
+from searchjob.agent_errors import api as agent_errors_api
 from searchjob.api.routes import (
+    ai_configs,
     ai_settings,
     app_settings,
     applications,
     assistant,
     backup,
+    catalog,
+    catalog_setup,
     companies,
     connectors,
     contacts,
@@ -16,6 +20,7 @@ from searchjob.api.routes import (
     findings,
     insights,
     jobs,
+    keys,
     login,
     notifications,
     plugins,
@@ -36,10 +41,11 @@ from searchjob.dashboard import api as dashboard_api
 from searchjob.notes import api as notes_api
 
 api_router = APIRouter()
-for module in (login, users, utils, vault, tasks, profiles, ai_settings, app_settings, documents, proposals,
+for module in (login, users, utils, vault, tasks, profiles, ai_settings, ai_configs, app_settings, documents, proposals,
                findings, profile_data, cv, jobs, sources, notifications,
                applications, backup, assistant, connectors, plugins, devmode, sources_limits,
-               find_sources, stories, companies, contacts, insights, dashboard_api, notes_api):
+               find_sources, stories, companies, contacts, insights, catalog_setup, catalog, dashboard_api,
+               notes_api, agent_errors_api, keys):
     api_router.include_router(module.router)
 
 if settings.FASTAPI_ENV == "development":

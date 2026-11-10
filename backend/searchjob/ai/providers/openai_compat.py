@@ -24,10 +24,11 @@ class OpenAICompatProvider:
             body["response_format"] = {"type": "json_object"}
         data = send(self._client, "POST", f"{self._base}/chat/completions", json=body,
                     headers=self._headers).json()
-        text = (data.get("choices") or [{}])[0].get("message", {}).get("content") or ""
+        choice = (data.get("choices") or [{}])[0]
+        text = choice.get("message", {}).get("content") or ""
         usage = data.get("usage") or {}
         return Completion(text, Usage(usage.get("prompt_tokens", 0), usage.get("completion_tokens", 0)),
-                          data.get("model", model))
+                          data.get("model", model), truncated=choice.get("finish_reason") == "length")
 
     def list_models(self) -> list[str]:
         data = send(self._client, "GET", f"{self._base}/models", headers=self._headers).json()

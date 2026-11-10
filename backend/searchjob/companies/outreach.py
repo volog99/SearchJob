@@ -295,6 +295,10 @@ def handle_reply(session: Session, profile: Any, msg: AlertMessage) -> str | Non
                                                           Company.profile_id == profile.id)):
                     session.delete(contact)
                 session.commit()
+                from searchjob.agent_errors import service as agent_errors
+
+                agent_errors.record(session, None, "destinatario_rimbalzato",
+                                    "Candidatura spontanea inviata a un indirizzo rimbalzato", profile_id=profile.id)
                 return "rimbalzo"
         return None
     address = address.lower()

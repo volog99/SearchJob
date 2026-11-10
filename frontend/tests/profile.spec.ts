@@ -77,16 +77,23 @@ test("carica cv e accetta proposta", async ({ page }) => {
 test("preferenze azzera tutto e salva", async ({ page }) => {
   await newProfile(page, `Pref ${Date.now()}`)
   await page.getByRole("link", { name: "Modifica preferenze" }).click()
-  await page
-    .getByLabel("Ruoli che mi interessano")
-    .fill("Magazziniere, Carrellista")
-  await page.getByLabel("Ruoli che mi interessano").blur()
-  await page.getByRole("button", { name: "Salva" }).click()
+  // CatalogPicker: si cerca, si sceglie la voce (o il valore proprio), si chiude con Esc
+  await page.getByLabel("Ruoli che mi interessano").click()
+  for (const role of ["Magazziniere", "Carrellista"]) {
+    await page.getByRole("combobox", { name: "Cerca" }).fill(role)
+    await page
+      .getByRole("option", { name: new RegExp(role, "i") })
+      .first()
+      .click()
+  }
+  await page.keyboard.press("Escape")
+  await page.getByRole("button", { name: "Salva", exact: true }).click()
   await expect(page.getByText("Preferenze salvate")).toBeVisible()
   await page.reload()
-  await expect(page.getByLabel("Ruoli che mi interessano")).toHaveValue(
-    "Magazziniere, Carrellista",
-  )
+  for (const role of ["Magazziniere", "Carrellista"])
+    await expect(
+      page.getByRole("button", { name: new RegExp(`Rimuovi ${role}`, "i") }),
+    ).toBeVisible()
   await page.getByRole("button", { name: "Azzera tutto" }).click()
-  await expect(page.getByLabel("Ruoli che mi interessano")).toHaveValue("")
+  await expect(page.getByRole("button", { name: /^Rimuovi / })).toHaveCount(0)
 })

@@ -1,0 +1,20 @@
+# Eval del Cacciatore: riconosce le pagine di annunci, nel dubbio false. Dati finti.
+ruolo: cacciatore
+casi:
+  - nome: pagina di annunci
+    payload: {url: "https://lavora.esempio.it/offerte", testo: "Offerte di lavoro: Magazziniere - Bergamo; Autista - Milano"}
+    risposta: {is_job_listing: true, company: Esempio, reason: Elenco di offerte con titolo e città}
+    atteso:
+      valido: true
+      campi: {is_job_listing: true}
+      prompt_contiene: ["nel dubbio rispondi false"]
+
+  - nome: pagina qualsiasi
+    payload: {url: "https://www.esempio.it/chi-siamo", testo: "La nostra storia"}
+    risposta: {is_job_listing: false, reason: Pagina di presentazione aziendale}
+    atteso: {valido: true, campi: {is_job_listing: false}}
+
+  - nome: motivo mancante viene scartato
+    payload: {url: "https://www.esempio.it", testo: ""}
+    risposta: {is_job_listing: true}
+    atteso: {valido: false}

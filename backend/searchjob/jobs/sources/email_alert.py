@@ -16,7 +16,7 @@ from searchjob.applications.models import MailAccount
 from searchjob.core.db import engine
 from searchjob.core.vault import vault
 from searchjob.jobs.models import Source
-from searchjob.jobs.sources.base import RawJob, SearchQuery
+from searchjob.jobs.sources.base import RawJob, SearchQuery, SourceNeedsSetup
 from searchjob.mail import imap
 from searchjob.profiles.models import Profile
 
@@ -182,7 +182,7 @@ def _account(session: Session, source: Source) -> MailAccount:
         accounts = accounts.where(MailAccount.address == address)
     account = session.exec(accounts).first() if owner else None
     if account is None:
-        raise ValueError("Configura prima l'account email nelle impostazioni (Email candidature)")
+        raise SourceNeedsSetup("Configura prima l'account email in Impostazioni → Email candidature")
     return account
 
 
@@ -197,6 +197,8 @@ class EmailAlertAdapter:
         folder = source.config.get("folder") or account.alerts_folder
         try:
             messages = imap.fetch_alert_messages(account, password, folder, since)
+        except imap.ImapLoginRefused as exc:
+            raise RuntimeError(str(exc)) from None  # messaggio con il consiglio per il server, senza segreti
         except Exception as exc:
             raise RuntimeError(f"Lettura IMAP non riuscita ({type(exc).__name__}): controlla server, "
                                "cartella e password per app") from None

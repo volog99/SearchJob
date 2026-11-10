@@ -9,8 +9,13 @@ from pydantic import BaseModel
 from sqlalchemy import func
 from sqlmodel import Session, col, select
 
+from searchjob.agent_errors import service as agent_errors
+from searchjob.ai import reserve
 from searchjob.ai.models import AiCall
 from searchjob.applications.models import Application
+from searchjob.core import keys
+from searchjob.core.actor import actor
+from searchjob.dashboard.keys import DashboardKeySummary, key_summaries
 from searchjob.insights.metrics import outcome
 from searchjob.jobs.models import Job, JobMatch, SearchRun, Source
 from searchjob.jobs.occupation import normalize_title
@@ -21,6 +26,7 @@ from searchjob.settings.service import get_settings
 TOP = 10
 TOP_REQS = 3
 TOP_JOBS = 5
+TOP_ERRORS = 5
 
 
 class Total(BaseModel):
@@ -86,6 +92,18 @@ class SystemStatus(BaseModel):
     cost_month_eur: float | None
 
 
+class DashboardErrorSummary(BaseModel):
+    """Riquadro «Errori» (spec Errori agenti §5.1): agenti AI per ultima occorrenza, poi sviluppo."""
+    source: str  # agenti | sviluppo
+    id: str
+    severity: str
+    role: str
+    description: str
+    solution: str | None
+    samples: list[str] = []
+    last_at: datetime | None = None
+
+
 class DashboardOut(BaseModel):
     days: int | None
     totals: Totals
@@ -95,6 +113,8 @@ class DashboardOut(BaseModel):
     funnel: Funnel
     occupations: Occupations
     system: SystemStatus
+    errors: list[DashboardErrorSummary] = []
+    keys: list[DashboardKeySummary] | None = None  # None = utente non amministratore (le chiavi sono sue)
 
 
 def _aware(value: datetime) -> datetime:
@@ -121,7 +141,7 @@ def _totals(jobs: list, apps: list[Application], threshold: int, start: datetime
             "applications": sum(_within(a.sent_at, start, end) for a in apps)}
 
 
-def _todo(session: Session, profile: Any, apps: list[Application], now: datetime) -> list[TodoItem]:
+def _todo(session: Session, profile: Any, apps: list[Application], now: datetime, admin: bool) -> list[TodoItem]:
     items: list[TodoItem] = []
     for app in apps:
         job = session.get(Job, app.job_id)
@@ -136,9 +156,13 @@ def _todo(session: Session, profile: Any, apps: list[Application], now: datetime
             when = _aware(app.interview_at).strftime("%d/%m alle %H:%M")
             items.append(TodoItem(kind="colloquio", text=f"Colloquio il {when}: {title}", link=f"/candidature?app={app.id}"))
     for source in session.exec(select(Source).where(Source.profile_id == profile.id,
-                                                    col(Source.status).in_(("errore", "da_aggiornare")))):
-        state = "in errore" if source.status == "errore" else "da aggiornare"
-        items.append(TodoItem(kind="fonte", text=f"Fonte «{source.name or source.kind}» {state}", link="/annunci"))
+                                                    col(Source.status).in_(("errore", "da_aggiornare", "da_configurare")))):
+        state = {"errore": "in errore", "da_configurare": "da configurare"}.get(source.status, "da aggiornare")
+        link = (f"/settings/chiavi?servizio={source.kind}"  # manca la chiave: si apre «Aggiungi chiave»
+                if source.status == "da_configurare" and source.kind in keys.services() else "/annunci")
+        items.append(TodoItem(kind="fonte", text=f"Fonte «{source.name or source.kind}» {state}", link=link))
+    # ruoli AI in riserva (spec Selezione rapida §7.4): una voce per ruolo, solo a chi può cambiare i modelli
+    items += [TodoItem(kind="riserva", text=t, link="/settings/ai") for t in (reserve.notes(session) if admin else [])]
     from searchjob.contacts.reminders import (
         due_today,  # rubrica: promemoria della giornata italiana
     )
@@ -209,8 +233,20 @@ def _trend(jobs: list, apps: list[Application], threshold: int, now: datetime, s
                      applications=counts.get(d, Counter())["applications"]) for d in days]
 
 
+def _errors(session: Session) -> list[DashboardErrorSummary]:
+    out = [DashboardErrorSummary(source="agenti", id=str(e.id), severity=e.severity, role=e.role,
+                                 description=agent_errors.kind_label(e.kind), solution=solution,
+                                 samples=list(e.samples or []), last_at=e.last_at)
+           for e, solution in agent_errors.latest(session, TOP_ERRORS)]
+    if len(out) < TOP_ERRORS:
+        dev = sorted(agent_errors.dev_errors(), key=lambda x: -x.number)[:TOP_ERRORS - len(out)]
+        out += [DashboardErrorSummary(source="sviluppo", id=str(x.number), severity=x.severity, role="Sviluppo",
+                                      description=x.error, solution=x.rule) for x in dev]
+    return out
+
+
 def dashboard(session: Session, profile: Any, *, days: int | None, pertinent_only: bool,
-              now: datetime | None = None) -> DashboardOut:
+              now: datetime | None = None, admin: bool = False) -> DashboardOut:
     now = now or datetime.now(UTC)
     threshold = get_settings(session).score_threshold
     jobs = _jobs(session, profile)
@@ -232,8 +268,9 @@ def dashboard(session: Session, profile: Any, *, days: int | None, pertinent_onl
     period_jobs = [(j, m) for j, m in jobs if _within(j.created_at, start, now)
                    and (not pertinent_only or _pertinent(m, threshold))]
     return DashboardOut(
-        days=days, totals=totals, todo=_todo(session, profile, apps, now), trend=trend, funnel=funnel,
+        days=days, totals=totals, todo=_todo(session, profile, apps, now, admin), trend=trend, funnel=funnel,
         top_jobs=[TopJob(job_id=j.id, title=(j.data or {}).get("title"), company=(j.data or {}).get("company"),
                          score=m.score) for j, m in top],  # type: ignore[union-attr]
         occupations=_occupations(period_jobs, Sheet.model_validate(profile.sheet or {})),
-        system=_system(session, profile, now))
+        system=_system(session, profile, now), errors=_errors(session),
+        keys=key_summaries(session, now, viewer=actor() or profile.owner_id) if admin else None)

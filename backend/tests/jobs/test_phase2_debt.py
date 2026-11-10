@@ -9,7 +9,6 @@ import pytest
 from fastapi.testclient import TestClient
 
 from searchjob.core.config import settings
-from searchjob.core.vault import vault
 from searchjob.jobs import webpolicy
 from searchjob.jobs.manual import fetch_page
 from searchjob.jobs.sources import jsonld
@@ -90,23 +89,6 @@ def test_valid_source_config_normalized(client: TestClient, superuser_token_head
     r = client.post(f"{API}/profiles/{pid}/sources", headers=superuser_token_headers,
                     json={"kind": "ats", "config": {"url": "https://jobs.lever.co/acme"}}).json()
     assert r["config"] == {"url": "https://jobs.lever.co/acme", "vendor": "lever", "tenant": "acme"}
-
-
-def test_adzuna_partial_save_keeps_other_part(client: TestClient, superuser_token_headers: dict[str, str]) -> None:
-    from searchjob.jobs.sources.adzuna import adzuna_keys
-
-    vault.reset()
-    vault.setup("password-test")
-    url, h = f"{API}/settings/sources/keys", superuser_token_headers
-    client.put(url, json={"adzuna_app_id": "id1", "adzuna_app_key": "k1"}, headers=h)
-    client.put(url, json={"adzuna_app_key": "k2"}, headers=h)
-    assert adzuna_keys() == ("id1", "k2")
-    assert client.get(url, headers=h).json()["adzuna"] is True
-    client.put(url, json={"adzuna_app_id": ""}, headers=h)
-    assert adzuna_keys() == ("", "k2") and client.get(url, headers=h).json()["adzuna"] is False
-    vault.delete_secret("api:adzuna_key")
-    vault.put_secret("api:adzuna", "vecchio:formato")  # chiave salvata con la versione precedente
-    assert adzuna_keys() == ("vecchio", "formato")
 
 
 def test_private_urls_allowed_only_with_dev_flag(monkeypatch: pytest.MonkeyPatch) -> None:

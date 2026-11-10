@@ -1,4 +1,5 @@
 import json
+from datetime import UTC, datetime, timedelta
 
 import pytest
 from sqlmodel import Session, delete, select
@@ -98,3 +99,20 @@ def test_ai_unavailable_marks_document_da_verificare(db: Session, setup) -> None
     tasks.run_pending(ignore_schedule=True)
     db.refresh(doc)
     assert doc.status == "da_verificare" and "provider" in (doc.status_message or "").lower()
+
+
+def test_twenty_accepts_queue_one_postponed_check(db: Session, setup) -> None:  # type: ignore[no-untyped-def]
+    profile, _ = setup
+    props = [Proposal(profile_id=profile.id, patch={"op": "add", "path": "work",
+                                                    "value": {"name": f"Azienda {i}", "position": "Magazziniere"}})
+             for i in range(20)]
+    db.add_all(props)
+    db.commit()
+    for proposal in props:
+        accept_proposal(db, proposal)
+    checks = [t for t in db.exec(select(tasks.Task).where(tasks.Task.kind == "profile.checks")).all()
+              if t.payload.get("profile_id") == str(profile.id)]
+    assert len(checks) == 1 and checks[0].status == "queued"
+    run_after = checks[0].run_after if checks[0].run_after.tzinfo else checks[0].run_after.replace(tzinfo=UTC)
+    assert run_after > datetime.now(UTC) + timedelta(seconds=2)  # parte qualche secondo dopo l'ultima
+    assert tasks.run_pending(lane="background") == 0  # non ancora: si aspetta la fine delle accettazioni

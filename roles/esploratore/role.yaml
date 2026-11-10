@@ -1,0 +1,25 @@
+name: esploratore
+label: Esploratore
+group: Annunci
+order: 80
+description: Riassume i risultati web di «Cerca con il sistema» in proposte da confermare (connettori, plugin, portali, agenzie)
+requirements: {category: estrazione, level: economico}
+max_tokens: 1500
+output_schema:
+  type: object
+  required: [proposte]
+  properties:
+    proposte:
+      type: array
+      maxItems: 5
+      items:
+        type: object
+        required: [nome, fonte]
+        properties:
+          nome: {type: string, maxLength: 80}
+          descrizione: {type: string, maxLength: 240}
+          fonte: {type: string, maxLength: 500}
+          tipo: {type: string, maxLength: 30}
+          permessi: {type: array, maxItems: 6, items: {type: string, maxLength: 80}}
+          rischi: {type: array, maxItems: 6, items: {type: string, maxLength: 120}}
+          licenza: {type: [string, "null"], maxLength: 60}

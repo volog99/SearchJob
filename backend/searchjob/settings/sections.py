@@ -1,0 +1,48 @@
+"""Sezioni delle Impostazioni (spec Selezione rapida §8.3): dove sta ogni campo e cosa ripristina ogni sezione.
+
+«Ripristina predefiniti» tocca solo i campi della propria sezione: mai chiavi, account o connettori.
+"""
+
+from typing import Any
+
+from sqlmodel import Session
+
+from searchjob.ai.models import AiSettings
+from searchjob.settings.models import AppSettings
+from searchjob.settings.service import get_settings
+
+SECTION_FIELDS: dict[str, tuple[str, ...]] = {
+    "generale": (),  # tema e backup vivono nel browser e nei file: niente da ripristinare qui
+    "ai": ("system_search_monthly_cap_eur",),  # più il livello AI (AiSettings)
+    "ricerca": ("score_threshold", "search_every_hours", "discovery_every_days", "places_monthly_cap",
+                "moderate_rate", "confirm_ai_cost", "respect_robots", "blocked_list", "reviews_reddit",
+                "stale_days", "stale_malus", "repost_count", "repost_malus", "requirement_cap", "minimi_malus",
+                "protected_bonus"),
+    "candidature": ("followup_days", "daily_apply_cap", "min_apply_score", "portals", "keyword_cap",
+                    "style_max_rewritten", "style_max_length_delta", "privacy_clause", "spont_mode",
+                    "spont_auto_find", "spont_daily_cap", "spont_followup_days", "spont_recontact_months",
+                    "spont_radius_km", "experiments_enabled", "exp_min_n", "exp_threshold", "exp_cap"),
+    "notifiche": ("notify_above_threshold", "weekly_summary_email", "ai_weekly_comment", "notify_events"),
+    "avanzate": ("dev_mode",),
+}
+
+# gestiti dalle rispettive pagine, mai mostrati nelle Impostazioni
+INTERNAL_FIELDS = frozenset({"id", "spont_last_auto_find", "spont_paused_until", "places_usage", "default_variants",
+                             "default_send_window"})
+
+
+def reset_section(session: Session, section: str) -> AppSettings:
+    """Riporta ai predefiniti i campi della sezione e basta."""
+    current, defaults = get_settings(session), AppSettings()
+    for name in SECTION_FIELDS[section]:
+        value: Any = getattr(defaults, name)
+        setattr(current, name, dict(value) if isinstance(value, dict) else value)
+    session.add(current)
+    if section == "ai":
+        level = session.get(AiSettings, 1)
+        if level is not None:
+            level.level = AiSettings().level
+            session.add(level)
+    session.commit()
+    session.refresh(current)
+    return current

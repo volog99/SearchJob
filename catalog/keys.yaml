@@ -1,0 +1,64 @@
+# Chiavi API dei servizi non AI (spec Selezione rapida §6.3): unica fonte per nomi, campi e servizi.
+# Le chiavi dei provider AI vivono in `providers.yaml`. gruppo: annunci | aziende.
+# campi: `segreto: true` = mascherato nell'interfaccia. servizi: ciò che la chiave abilita.
+adzuna:
+  nome: Adzuna
+  gruppo: annunci
+  descrizione: Ricerca annunci in Italia, chiave gratuita.
+  console: https://developer.adzuna.com/signup
+  campi:
+    - {id: app_id, nome: App ID}
+    - {id: app_key, nome: App key, segreto: true}
+  servizi:
+    - {id: annunci, nome: Ricerca annunci in Italia}
+jooble:
+  nome: Jooble
+  gruppo: annunci
+  descrizione: Aggregatore di annunci, chiave gratuita.
+  console: https://jooble.org/api/about
+  campi:
+    - {id: api_key, nome: Chiave, segreto: true}
+  servizi:
+    - {id: annunci, nome: Ricerca annunci (aggregatore)}
+tavily:
+  nome: Tavily
+  gruppo: annunci
+  descrizione: Ricerca web per scoprire fonti e aziende.
+  prefisso_chiave: tvly-
+  console: https://app.tavily.com/home
+  campi:
+    - {id: api_key, nome: Chiave, segreto: true}
+  servizi:
+    - {id: web, nome: Ricerca web}
+    - {id: sistema, nome: Cerca con il sistema}
+brave:
+  nome: Brave Search
+  gruppo: annunci
+  descrizione: Ricerca web indipendente.
+  console: https://api-dashboard.search.brave.com/app/keys
+  campi:
+    - {id: api_key, nome: Chiave, segreto: true}
+  servizi:
+    - {id: web, nome: Ricerca web}
+google_places:
+  nome: Google Places
+  gruppo: aziende
+  descrizione: Trova aziende vicine per le candidature spontanee.
+  prefisso_chiave: AIza
+  console: https://console.cloud.google.com/apis/credentials
+  campi:
+    - {id: api_key, nome: Chiave, segreto: true}
+  servizi:
+    - {id: aziende, nome: Trova aziende vicine (candidature spontanee)}
+reddit:
+  nome: Reddit
+  gruppo: aziende
+  descrizione: Reputazione delle aziende dalle discussioni pubbliche.
+  console: https://www.reddit.com/prefs/apps
+  campi:
+    - {id: client_id, nome: Client ID}
+    - {id: client_secret, nome: Client secret, segreto: true}
+    - {id: username, nome: Utente}
+    - {id: password, nome: Password, segreto: true}
+  servizi:
+    - {id: reputazione, nome: Reputazione delle aziende}

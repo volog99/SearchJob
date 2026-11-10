@@ -8,7 +8,7 @@ from sqlmodel import col, select
 
 from searchjob.ai.runner import AllModelsFailed
 from searchjob.api.deps import AdminUser, CurrentUser, SessionDep
-from searchjob.plugins import install
+from searchjob.plugins import install, library
 from searchjob.plugins.commands import CommandError, run_command
 from searchjob.plugins.models import Plugin
 from searchjob.profiles.models import get_owned_profile
@@ -51,24 +51,25 @@ def list_plugins(session: SessionDep, _user: CurrentUser) -> list[Plugin]:
 @router.post("/plugins", response_model=PluginOut)
 def install_plugin(file: UploadFile, session: SessionDep, admin: AdminUser, replace: bool = False) -> Plugin:
     data = file.file.read(install.MAX_BYTES + 1)
-    if len(data) > install.MAX_BYTES:
-        raise HTTPException(422, "Plugin troppo grande (massimo 5 MB)")
     try:
-        meta, files = install.read_plugin(data)
-        existing = session.exec(select(Plugin).where(Plugin.name == meta["name"])).first()
-        if existing and not replace:
-            raise HTTPException(409, f"Il plugin «{meta['name']}» è già installato: scegli «Aggiorna»")
-        install.write_plugin(meta["name"], files)
+        return install.save_plugin(session, data, admin.id, replace=replace)
+    except install.PluginExists as exc:
+        raise HTTPException(409, str(exc)) from None
     except install.PluginError as exc:
         raise HTTPException(422, str(exc)) from None
-    plugin = existing or Plugin(name=meta["name"], installed_by=admin.id, version=meta["version"])
-    for key in ("version", "description", "author", "commands", "connectors"):
-        setattr(plugin, key, meta[key])
-    plugin.installed_by = admin.id
-    session.add(plugin)
-    session.commit()
-    session.refresh(plugin)
-    return plugin
+
+
+@router.post("/plugins/library/{item_id}", response_model=PluginOut)
+def install_from_library(item_id: str, session: SessionDep, admin: AdminUser, replace: bool = False) -> Plugin:
+    """Scarica il pacchetto della libreria, controlla l'hash SHA-256 e lo valida come un .zip caricato."""
+    try:
+        return library.install(session, item_id, admin.id, replace=replace)
+    except KeyError:
+        raise HTTPException(404, "Plugin non in libreria") from None
+    except install.PluginExists as exc:
+        raise HTTPException(409, str(exc)) from None
+    except install.PluginError as exc:
+        raise HTTPException(422, str(exc)) from None
 
 
 @router.put("/plugins/{plugin_id}", response_model=PluginOut)

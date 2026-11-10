@@ -1,4 +1,7 @@
 name: assistente
+label: Assistente
+group: Assistente
+order: 130
 description: Chat di aiuto in SearchJob - spiega l'app, consulta profilo, annunci e candidature in sola lettura e propone azioni che l'utente conferma
 requirements: {category: ragionamento}
 output_schema:

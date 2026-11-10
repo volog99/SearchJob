@@ -3,6 +3,7 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router"
 import { useState } from "react"
 
 import { ContactsService } from "@/client"
+import { NoProfile, PageLoading } from "@/components/Common/PageState"
 import AddContactDialog from "@/components/Contacts/AddContactDialog"
 import ContactFilters, {
   type ContactFilter,
@@ -33,7 +34,7 @@ export const Route = createFileRoute("/_layout/contatti")({
 })
 
 function Contatti() {
-  const { active } = useActiveProfile()
+  const { active, isLoading, isError } = useActiveProfile()
   const { filter, c } = Route.useSearch()
   const navigate = useNavigate({ from: Route.fullPath })
   const [q, setQ] = useState("")
@@ -47,7 +48,14 @@ function Contatti() {
       }).then((r) => r.data),
     enabled: Boolean(id),
   })
-  if (!active) return null
+  if (isLoading) return <PageLoading />
+  if (!active)
+    return (
+      <NoProfile
+        error={isError}
+        what="I contatti raccolgono i referenti di annunci e aziende, con storico e promemoria."
+      />
+    )
   return (
     <div className="flex flex-col gap-6" data-testid="contatti">
       <div className="flex flex-wrap items-end justify-between gap-3">

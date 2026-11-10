@@ -84,7 +84,14 @@ class TokenPayload(SQLModel):
 class NewPassword(SQLModel):
     token: str
     new_password: str = Field(min_length=8, max_length=128)
-from searchjob.ai.models import AiCall, AiSettings, ProviderConnection, RoleSetting  # noqa: E402,F401
+from searchjob.agent_errors.models import AgentError, RoleRule  # noqa: E402,F401
+from searchjob.ai.models import (  # noqa: E402,F401
+    AiCall,
+    AiSettings,
+    ProviderConnection,
+    RoleConfig,
+    RoleSetting,
+)
 from searchjob.applications.models import (  # noqa: E402,F401
     Application,
     ApplicationEvent,
@@ -95,6 +102,7 @@ from searchjob.applications.models import (  # noqa: E402,F401
 from searchjob.assistant.devmode.models import DevChange  # noqa: E402,F401
 from searchjob.assistant.feedback import Feedback  # noqa: E402,F401
 from searchjob.assistant.models import ChatMessage, Conversation  # noqa: E402,F401
+from searchjob.catalog.decisions import CatalogDecision  # noqa: E402,F401
 from searchjob.checks.models import Finding  # noqa: E402,F401
 from searchjob.companies.models import Company, CompanyBlock, CompanyContact, Outreach  # noqa: E402,F401
 from searchjob.connectors.models import Connector  # noqa: E402,F401
@@ -105,6 +113,7 @@ from searchjob.contacts.models import (  # noqa: E402,F401
     ContactReminder,
 )
 from searchjob.core.audit import Audit  # noqa: E402,F401
+from searchjob.core.keys_models import KeyStatus, KeyUsage, ServiceKey  # noqa: E402,F401
 from searchjob.core.tasks import Task  # noqa: E402,F401
 from searchjob.core.vault import Secret, VaultMeta  # noqa: E402,F401  (registra le tabelle)
 from searchjob.cv.models import CvTranslation, GeneratedCV  # noqa: E402,F401

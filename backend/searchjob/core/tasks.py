@@ -1,7 +1,6 @@
 """Operazioni lunghe in background con stato persistito (analisi, invii, ricerche)."""
 
 import threading
-import time
 import traceback
 import uuid
 from collections.abc import Callable
@@ -10,10 +9,19 @@ from typing import Any
 
 import httpx
 from sqlalchemy import JSON, Column
-from sqlmodel import Field, Session, SQLModel, select
+from sqlmodel import Field, Session, SQLModel, col, select, update
 
 MAX_ATTEMPTS = 3
+# Corsie: un thread ciascuna. Ciò che l'utente aspetta a schermo non attende i lavori lunghi di sfondo,
+# e la scoperta delle fonti (lunga, mensile) non blocca la ricerca annunci.
+LANES = ("interactive", "background", "discovery")
+DEFAULT_LANE = "background"
+QUEUED_TOO_LONG = timedelta(hours=6)
+ORPHAN_AFTER = timedelta(minutes=10)
 _registry: dict[str, Callable[[dict], dict]] = {}
+_lanes: dict[str, str] = {}
+_active: set[uuid.UUID] = set()  # task in esecuzione in questo processo
+_worker_started = datetime.min.replace(tzinfo=UTC)  # aggiornato da start_worker
 
 
 def _now() -> datetime:
@@ -34,8 +42,15 @@ class Task(SQLModel, table=True):
     updated_at: datetime = Field(default_factory=_now)
 
 
-def register(kind: str, fn: Callable[[dict], dict]) -> None:
+def register(kind: str, fn: Callable[[dict], dict], *, lane: str = DEFAULT_LANE) -> None:
+    if lane not in LANES:
+        raise ValueError(f"Corsia sconosciuta: {lane}")
     _registry[kind] = fn
+    _lanes[kind] = lane
+
+
+def lane_of(kind: str) -> str:
+    return _lanes.get(kind, DEFAULT_LANE)
 
 
 def is_registered(kind: str) -> bool:
@@ -48,9 +63,23 @@ def _engine() -> Any:
     return engine
 
 
-def submit(kind: str, payload: dict) -> Task:
+def submit(kind: str, payload: dict, *, delay: float = 0) -> Task:
     with Session(_engine()) as s:
-        task = Task(kind=kind, payload=payload)
+        task = Task(kind=kind, payload=payload, run_after=_now() + timedelta(seconds=delay))
+        s.add(task)
+        s.commit()
+        s.refresh(task)
+        return task
+
+
+def submit_debounced(kind: str, payload: dict, *, delay: float) -> Task:
+    """Un solo task in coda per tipo e payload: se c'è già, la sua partenza si sposta di `delay` secondi."""
+    with Session(_engine()) as s:
+        queued = s.exec(select(Task).where(Task.kind == kind, Task.status == "queued")).all()
+        task = next((t for t in queued if (t.payload or {}) == payload), None)
+        if task is None:
+            return submit(kind, payload, delay=delay)
+        task.run_after, task.updated_at = _now() + timedelta(seconds=delay), _now()
         s.add(task)
         s.commit()
         s.refresh(task)
@@ -86,13 +115,66 @@ def recover_interrupted() -> int:
     return len(stuck)
 
 
-def _run_one(task_id: uuid.UUID) -> None:
+def _aware(value: datetime) -> datetime:
+    return value if value.tzinfo else value.replace(tzinfo=UTC)
+
+
+def _fail_stuck(s: Session, task: Task, message: str) -> bool:
+    """Segna l'errore solo se il task è ancora com'era quando è stato letto (un thread può averlo appena preso
+    o finito): UPDATE condizionato, come in `_claim`."""
+    result = s.exec(update(Task).where(col(Task.id) == task.id, col(Task.status) == task.status,  # type: ignore[call-overload]
+                                       col(Task.updated_at) == task.updated_at)
+                    .values(status="error", error=f"{message} Premi «Riprova» per rimetterla in coda.",
+                            updated_at=_now()))
+    return bool(result.rowcount)
+
+
+def recover_stuck() -> int:
+    """Task che non partirebbero mai (tipo sconosciuto, in coda da ore, «running» senza nessun thread che li
+    esegue) diventano «error» con un messaggio chiaro, così «Riprova» li rimette in coda."""
+    now, count = _now(), 0
+    with Session(_engine()) as s:
+        for task in s.exec(select(Task).where(col(Task.status).in_(("queued", "running")))).all():
+            if task.status == "running":
+                if task.id in _active or _aware(task.updated_at) > now - ORPHAN_AFTER:
+                    continue
+                failed = _fail_stuck(s, task, "L'operazione si è interrotta senza risposta.")
+            elif not is_registered(task.kind):
+                failed = _fail_stuck(s, task, f"Operazione non disponibile in questa versione ({task.kind}).")
+            # le ore si contano da quando i worker sono partiti: un PC spento la notte non fa scadere la coda
+            elif max(_aware(task.run_after), _worker_started) < now - QUEUED_TOO_LONG:
+                failed = _fail_stuck(s, task, "L'operazione è rimasta in coda per più di 6 ore senza partire.")
+            else:
+                continue
+            count += failed
+        s.commit()
+    return count
+
+
+def _claim(task_id: uuid.UUID) -> bool:
+    """Prende il task in modo atomico: due thread non eseguono mai lo stesso task."""
+    with Session(_engine()) as s:
+        result = s.exec(update(Task).where(col(Task.id) == task_id, col(Task.status) == "queued")  # type: ignore[call-overload]
+                        .values(status="running", attempts=Task.attempts + 1, updated_at=_now()))
+        s.commit()
+        return bool(result.rowcount)
+
+
+def _run_one(task_id: uuid.UUID) -> bool:
+    if not _claim(task_id):
+        return False
+    _active.add(task_id)
+    try:
+        _execute(task_id)
+    finally:
+        _active.discard(task_id)
+    return True
+
+
+def _execute(task_id: uuid.UUID) -> None:
     with Session(_engine()) as s:
         task = s.get(Task, task_id)
         assert task is not None
-        task.status, task.attempts, task.updated_at = "running", task.attempts + 1, _now()
-        s.add(task)
-        s.commit()
         fn = _registry.get(task.kind)
         try:
             if fn is None:
@@ -112,16 +194,23 @@ def _run_one(task_id: uuid.UUID) -> None:
         s.commit()
 
 
-def run_pending(max_tasks: int | None = None, *, ignore_schedule: bool = False) -> int:
+def run_pending(max_tasks: int | None = None, *, ignore_schedule: bool = False, lane: str | None = None) -> int:
+    """Esegue i task in coda (di una sola corsia se indicata). Restituisce quanti ne ha eseguiti."""
     with Session(_engine()) as s:
         q = select(Task.id).where(Task.status == "queued")
         if not ignore_schedule:
             q = q.where(Task.run_after <= _now())
+        if lane == DEFAULT_LANE:  # anche i tipi mai registrati: falliscono con un messaggio chiaro
+            q = q.where(col(Task.kind).not_in([k for k, v in _lanes.items() if v != DEFAULT_LANE]))
+        elif lane is not None:
+            q = q.where(col(Task.kind).in_([k for k, v in _lanes.items() if v == lane]))
         ids = list(s.exec(q.order_by(Task.created_at)).all())  # type: ignore[arg-type]
-    ids = ids[:max_tasks] if max_tasks else ids
+    done = 0
     for task_id in ids:
-        _run_one(task_id)
-    return len(ids)
+        if max_tasks and done >= max_tasks:
+            break
+        done += _run_one(task_id)
+    return done
 
 
 _PERIODIC: list[Callable[[], None]] = []
@@ -142,21 +231,32 @@ def run_periodic() -> None:
             continue
 
 
-def start_worker(interval: float = 1.0) -> threading.Thread:
+def start_worker(interval: float = 1.0, stop: threading.Event | None = None) -> list[threading.Thread]:
+    """Un thread per corsia più uno per le pianificazioni e il recupero dei task bloccati."""
+    global _worker_started
+    _worker_started = _now()
     recover_interrupted()
+    stop = stop or threading.Event()
 
-    def loop() -> None:
-        last_periodic = time.monotonic()  # primo giro dopo un minuto, non all'avvio
-        while True:
+    def lane_loop(lane: str) -> None:
+        while not stop.is_set():
             try:
-                if time.monotonic() - last_periodic >= PERIODIC_EVERY:
-                    last_periodic = time.monotonic()
-                    run_periodic()
-                if run_pending(max_tasks=1) == 0:
-                    time.sleep(interval)
-            except Exception:
-                time.sleep(interval)
+                if run_pending(max_tasks=1, lane=lane) == 0:
+                    stop.wait(interval)
+            except Exception:  # noqa: BLE001 - un errore imprevisto non deve fermare la corsia
+                stop.wait(interval)
 
-    thread = threading.Thread(target=loop, name="searchjob-worker", daemon=True)
-    thread.start()
-    return thread
+    def periodic_loop() -> None:
+        while not stop.wait(PERIODIC_EVERY):  # primo giro dopo un minuto, non all'avvio
+            try:
+                recover_stuck()
+            except Exception:  # noqa: BLE001
+                pass
+            run_periodic()
+
+    threads = [threading.Thread(target=lane_loop, args=(lane,), name=f"searchjob-{lane}", daemon=True)
+               for lane in LANES]
+    threads.append(threading.Thread(target=periodic_loop, name="searchjob-periodic", daemon=True))
+    for thread in threads:
+        thread.start()
+    return threads

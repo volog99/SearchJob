@@ -144,11 +144,13 @@ test("notifiche lette", async ({ page }) => {
   await expect.poll(() => read).toBe(true)
 })
 
-test("impostazioni salvate", async ({ page }) => {
-  let saved: unknown = null
+test("impostazioni salvate da sole, «Salvato» dopo la risposta", async ({
+  page,
+}) => {
+  let saved: Record<string, unknown> = {}
   await page.route("**/api/v1/settings/app", (route) => {
     if (route.request().method() === "PUT")
-      saved = route.request().postDataJSON()
+      saved = { ...saved, ...route.request().postDataJSON() }
     return route.fulfill({
       json: {
         id: 1,
@@ -164,11 +166,13 @@ test("impostazioni salvate", async ({ page }) => {
       },
     })
   })
-  await page.goto("/settings")
-  await page.getByRole("tab", { name: "Ricerca e candidature" }).click()
-  await page.getByLabel("Soglia di punteggio").fill("80")
+  await page.goto("/settings/ricerca")
+  await page.getByLabel("Soglia di punteggio", { exact: true }).fill("80")
+  await page.getByLabel("Soglia di punteggio", { exact: true }).blur()
+  await expect(page.getByTestId("stato-salvataggio")).toHaveText("Salvato")
+  await page.goto("/settings/candidature")
   await page.getByLabel("Giorni prima del sollecito").fill("7")
-  await page.getByRole("button", { name: "Salva impostazioni" }).click()
+  await page.getByLabel("Giorni prima del sollecito").blur()
   await expect
     .poll(() => saved)
     .toMatchObject({ score_threshold: 80, followup_days: 7 })
@@ -199,9 +203,6 @@ test("ricerca in corso si aggiorna", async ({ page }) => {
     await page.route(`**/api/v1/profiles/*/${path}`, (route) =>
       route.fulfill({ json: [] }),
     )
-  await page.route("**/api/v1/settings/sources/keys", (route) =>
-    route.fulfill({ json: { adzuna: false, jooble: false, tavily: false } }),
-  )
   await page.goto("/annunci")
   await expect(
     page.getByRole("button", { name: "Ricerca in corso…" }),

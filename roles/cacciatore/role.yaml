@@ -1,4 +1,7 @@
 name: cacciatore
+label: Riconoscitore di siti
+group: Annunci
+order: 60
 description: Decide se una pagina trovata sul web è un elenco di annunci di lavoro leggibile come fonte
 requirements: {category: ragionamento, level: economico}
 output_schema:

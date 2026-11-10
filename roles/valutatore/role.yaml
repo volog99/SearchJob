@@ -1,4 +1,7 @@
 name: valutatore
+label: Valutatore
+group: Annunci
+order: 40
 description: Estrae i dati dell'annuncio e valuta l'affinità con il profilo (0-100)
 requirements: {category: ragionamento}
 output_schema:

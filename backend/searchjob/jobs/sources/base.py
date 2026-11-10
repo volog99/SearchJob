@@ -18,6 +18,11 @@ class SourcePaused(Exception):
     """La fonte va messa in pausa «da aggiornare» (ricetta non più valida): il messaggio va all'utente."""
 
 
+class SourceNeedsSetup(Exception):
+    """Manca una configurazione dell'utente (chiave API, account email): la fonte è «da configurare»,
+    non in errore. Va sollevata prima di qualunque chiamata di rete; il messaggio dice dove completarla."""
+
+
 class RawJob(JobPosting):
     """Annuncio come arriva dalla fonte. `raw` contiene solo metadati, mai il corpo di un'email."""
     source_kind: str

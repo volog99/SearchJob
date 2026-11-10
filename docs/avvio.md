@@ -14,7 +14,8 @@
 3. Nella procedura guidata scegli la **master password** e inserisci le **chiavi dei provider AI**.
 
 **Ogni avvio successivo:**
-- fa il backup dei dati in `data\backup`, tenendo le ultime 5 copie;
+- fa il backup dei dati in `data\backup`, tenendo le ultime 5 copie e, per ogni versione precedente del
+  database, l'ultima copia fatta prima dell'aggiornamento (non sparisce mai con i backup successivi);
 - se la cartella è un clone git, propone gli aggiornamenti («Aggiorno adesso? s/n»);
 - se SearchJob è già acceso, apre solo il browser.
 
@@ -26,7 +27,8 @@
 **Tesseract** (lettura dei documenti scansionati) è facoltativo:
 `winget install UB-Mannheim.TesseractOCR`.
 
-**Se qualcosa non va,** il registro è in `data\logs\avvio.log`.
+**Se qualcosa non va,** i registri sono in `data\logs`: `avvio.log` (avvio e spegnimento) e `server.log`
+(errori del server con i dettagli, a rotazione: 3 file da 2 MB).
 
 ## Con Docker (consigliato)
 

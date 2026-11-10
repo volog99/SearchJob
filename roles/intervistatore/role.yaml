@@ -1,4 +1,7 @@
 name: intervistatore
+label: Simulatore di colloquio
+group: Candidature
+order: 120
 description: Simula un colloquio di lavoro in italiano - una domanda alla volta, valutazione di ogni risposta, giudizio finale
 requirements: {category: ragionamento}
 output_schema:

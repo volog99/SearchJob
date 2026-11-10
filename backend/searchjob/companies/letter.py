@@ -14,6 +14,7 @@ from urllib.parse import urljoin, urlsplit
 
 from sqlmodel import Session
 
+from searchjob.agent_errors import service as agent_errors
 from searchjob.ai.roles import ROLES_DIR
 from searchjob.ai.runner import run_role
 from searchjob.companies.models import Company
@@ -93,6 +94,9 @@ def prepare_letter(session: Session, profile: Any, company: Company,
     body = "\n\n".join(paragraphs)
     if not body or (violations := check_fidelity(sheet, body)):
         detail = "; ".join(v.detail for v in violations) if body else "lettera vuota"
+        if body:
+            agent_errors.record(session, "copywriter", "bozza_non_fedele",
+                                "Lettera spontanea: " + agent_errors.describe(violations), profile_id=profile.id)
         return PreparedLetter("", None, False, f"Serve intervento: la lettera non supera la verifica ({detail})")
     sector = get_sector(company.sector or "")
     cv = _sector_cv(session, profile, f"Candidatura spontanea nel settore {sector.nome if sector else 'indicato'}. "

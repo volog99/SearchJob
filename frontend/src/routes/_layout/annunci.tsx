@@ -9,6 +9,7 @@ import {
   JobsService,
   type JobWithMatch,
 } from "@/client"
+import { NoProfile, PageLoading } from "@/components/Common/PageState"
 import AddJobDialog from "@/components/Jobs/AddJobDialog"
 import JobCard from "@/components/Jobs/JobCard"
 import SearchSummary from "@/components/Jobs/SearchSummary"
@@ -48,7 +49,7 @@ const FILTERS = {
 type Filter = keyof typeof FILTERS
 
 function Annunci() {
-  const { active } = useActiveProfile()
+  const { active, isLoading, isError } = useActiveProfile()
   const { mansione, giorni } = Route.useSearch() // dalla Dashboard: annunci di una mansione nel periodo
   const [filter, setFilter] = useState<Filter>("Tutti")
   const appSettings = useQuery({
@@ -71,7 +72,14 @@ function Annunci() {
       ),
     enabled: Boolean(id),
   })
-  if (!active) return <p>Crea prima un profilo.</p>
+  if (isLoading) return <PageLoading />
+  if (!active)
+    return (
+      <NoProfile
+        error={isError}
+        what="Con il profilo SearchJob cerca gli annunci adatti a te e li valuta."
+      />
+    )
   const sent = new Map(
     (apps.data ?? [])
       .filter((a) => a.status !== "serve_intervento" || a.sent_at)

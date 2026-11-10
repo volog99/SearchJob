@@ -5,13 +5,11 @@ from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel
 from sqlmodel import Session
 
-from searchjob.api.deps import AdminUser, CurrentUser, SessionDep
+from searchjob.api.deps import CurrentUser, SessionDep
 from searchjob.core import tasks
-from searchjob.core.vault import VaultLocked, vault
 from searchjob.jobs import discovery
 from searchjob.jobs.models import Source
 from searchjob.jobs.sources import ensure_default_sources, validate_source_config
-from searchjob.jobs.sources.adzuna import adzuna_keys
 from searchjob.jobs.sources.base import SourceKind
 from searchjob.models import Message
 from searchjob.profiles.models import get_owned_profile
@@ -73,48 +71,6 @@ def delete_source(source_id: uuid.UUID, session: SessionDep, user: CurrentUser) 
     session.delete(_owned_source(session, user, source_id))
     session.commit()
     return Message(message="Fonte eliminata")
-
-
-class SourceKeysIn(BaseModel):
-    """`None` lascia la chiave com'è, una stringa vuota la cancella."""
-    adzuna_app_id: str | None = None
-    adzuna_app_key: str | None = None
-    jooble_key: str | None = None
-    tavily_key: str | None = None
-
-
-def _keys_status() -> dict[str, bool]:
-    return {"adzuna": all(adzuna_keys()), **{n: vault.has_secret(f"api:{n}") for n in ("jooble", "tavily")}}
-
-
-def _store(name: str, value: str | None) -> None:
-    if value is None:
-        return
-    if value:
-        vault.put_secret(name, value)
-    else:
-        vault.delete_secret(name)
-
-
-@router.get("/settings/sources/keys")
-def get_source_keys(_: CurrentUser) -> dict[str, bool]:
-    return _keys_status()
-
-
-@router.put("/settings/sources/keys")
-def put_source_keys(body: SourceKeysIn, _: AdminUser) -> dict[str, bool]:
-    try:
-        if body.adzuna_app_id is not None or body.adzuna_app_key is not None:
-            current_id, current_key = adzuna_keys()  # migra il vecchio formato "id:chiave"
-            vault.delete_secret("api:adzuna")
-            for name, new, old in (("api:adzuna_id", body.adzuna_app_id, current_id),
-                                   ("api:adzuna_key", body.adzuna_app_key, current_key)):
-                _store(name, new.strip() if new is not None else (old or None))
-        for name, value in (("jooble", body.jooble_key), ("tavily", body.tavily_key)):
-            _store(f"api:{name}", None if value is None else value.strip())
-    except VaultLocked:
-        raise HTTPException(409, "Sblocca la cassaforte per salvare le chiavi") from None
-    return _keys_status()
 
 
 @router.post("/profiles/{profile_id}/sources/discover", response_model=tasks.Task)

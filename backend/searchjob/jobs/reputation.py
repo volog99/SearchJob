@@ -3,7 +3,6 @@
 Meno di 5 recensioni: «n.d.» senza AI. Cache di 30 giorni per dominio. Le recensioni vanno al Cacciatore
 come dati (passano da `run_role`, quindi da `pseudonymize()`)."""
 
-import json
 import uuid
 from collections import Counter
 from collections.abc import Callable
@@ -13,7 +12,8 @@ from datetime import UTC, datetime, timedelta
 from sqlmodel import Session, col, delete, select
 
 from searchjob.ai.runner import AllModelsFailed, run_role
-from searchjob.core.vault import VaultLocked, vault
+from searchjob.core import keys
+from searchjob.core.vault import VaultLocked
 from searchjob.jobs.limits import limits
 from searchjob.jobs.models import SourceReputation, SourceReview
 from searchjob.jobs.recipe_learn import NeedsCostConfirmation
@@ -41,16 +41,16 @@ def _default_collect(session: Session) -> Callable[[str], list[Review]]:
     reddit = None
     if get_settings(session).reviews_reddit:
         try:
-            raw = vault.get_secret("api:reddit")
+            creds = keys.get_key("reddit")
         except VaultLocked:
-            raw = None
-        if raw:
+            creds = None
+        if creds:
             import httpx
 
             from searchjob.jobs.sources.reddit import search_reddit
 
-            creds = json.loads(raw)
             def reddit(d: str) -> list:  # client aperto e chiuso a ogni ricerca
+                keys.record_use(creds.get("_id"), 2)  # token + ricerca (§6.5)
                 with httpx.Client(timeout=20) as client:
                     return search_reddit(d, client=client, creds=creds)
     return lambda domain: collect_reviews(domain, reddit=reddit)

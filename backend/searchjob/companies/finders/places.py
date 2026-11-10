@@ -9,16 +9,23 @@ from sqlmodel import Session
 
 from searchjob.companies.models import CompanyCandidate
 from searchjob.companies.sectors import Sector
-from searchjob.core.vault import VaultLocked, vault
+from searchjob.core import keys
+from searchjob.core.vault import VaultLocked
 from searchjob.settings.service import get_settings, update_settings
 
 URL = "https://places.googleapis.com/v1/places:searchText"
 FIELD_MASK = "places.id,places.displayName"
 
 
+_key_id: str | None = None  # chiave in uso, per contare le richieste del mese (§6.5)
+
+
 def api_key() -> str | None:
+    global _key_id
     try:
-        return vault.get_secret("api:google_places")
+        found = keys.get_key("google_places")
+        _key_id = found["_id"] if found else None
+        return found["api_key"] if found else None
     except VaultLocked:
         return None
 
@@ -38,6 +45,7 @@ def _count(session: Session, n: int) -> None:
     usage = get_settings(session).places_usage or {}
     used = usage.get("richieste", 0) if usage.get("mese") == this_month() else 0
     update_settings(session, {"places_usage": {"mese": this_month(), "richieste": used + n}})
+    keys.record_use(_key_id, n)
 
 
 def find(session: Session, sectors: list[Sector], comune: str, client: httpx.Client,
