@@ -88,3 +88,13 @@ def test_api_generate_edit_and_adapt(client, superuser_token_headers, db: Sessio
     assert state["letter"]["text"] == "Testo mio." and [a["job_id"] for a in state["adapted"]] == [str(job.id)]
     pdf = client.get(f"{API}/letters/{state['letter']['id']}/pdf", headers=h)
     assert pdf.status_code == 200 and pdf.content.startswith(b"%PDF")
+
+
+def test_generate_refused_on_an_empty_profile(client, superuser_token_headers, db: Session,  # type: ignore[no-untyped-def]
+                                              profile: Profile) -> None:
+    profile.sheet = {}
+    db.add(profile)
+    db.commit()
+    r = client.post(f"{API}/profiles/{profile.id}/letter/generate", headers=superuser_token_headers)
+    assert r.status_code == 409 and "Carica un documento" in r.json()["detail"]
+    assert db.exec(select(AiCall)).all() == []  # nessuna spesa per una lettera senza fatti

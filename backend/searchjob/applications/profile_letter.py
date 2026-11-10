@@ -152,7 +152,7 @@ def schedule(profile_id: Any) -> None:
         tasks.submit_debounced("letter.refresh", {"profile_id": str(profile_id)}, delay=REFRESH_DELAY)
 
 
-def run_refresh(payload: dict) -> dict:
+def run_refresh(payload: dict[str, Any]) -> dict[str, Any]:
     from searchjob.core.db import engine
 
     with Session(engine) as session:

@@ -67,7 +67,7 @@ def test_only_safe_proposals_enter_by_themselves(db: Session, profile: Profile) 
     assert [s["name"] for s in sheet["skills"]] == ["Muletto"] and sheet["basics"]["label"] == "Carrellista"
     assert len(sheet["languages"]) == 1 and sheet["basics"].get("name") is None
     note = db.exec(select(Notification).where(Notification.profile_id == profile.id)).all()[-1]
-    assert note.title == "Documento analizzato: 2 dati aggiunti, 2 da confermare"
+    assert note.title == "Documento analizzato: «cv.pdf», 2 dati aggiunti, 2 da confermare"
 
 
 def test_undo_removes_the_added_item_and_restores_basics(db: Session, profile: Profile) -> None:
@@ -84,3 +84,15 @@ def test_setting_off_keeps_everything_to_confirm(db: Session, profile: Profile, 
     monkeypatch.setattr(auto_accept, "enabled", lambda session: False)
     by_status = _analyze(db, profile)
     assert set(by_status) == {"in_attesa"} and len(by_status["in_attesa"]) == 5
+
+
+def test_each_analyzed_document_gets_its_notification(db: Session, profile: Profile, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    monkeypatch.setattr(auto_accept, "enabled", lambda session: False)  # stessi numeri per i due documenti
+    for name in ("cv.pdf", "attestato.pdf"):
+        ingest_upload(db, profile, name, make_pdf([name, "Magazziniere"]))
+        tasks.run_pending(ignore_schedule=True)
+        tasks.run_pending(ignore_schedule=True)
+    db.expire_all()
+    titles = [n.title for n in db.exec(select(Notification).where(Notification.profile_id == profile.id,
+                                                                  Notification.kind == "documento")).all()]
+    assert len(titles) == 2 and any("attestato.pdf" in t for t in titles)

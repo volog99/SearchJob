@@ -63,7 +63,7 @@ def submit_discovery(session: Session, profile_id: uuid.UUID, roles: list[str] |
         "discovery.run", payload)
 
 
-def run_discovery_task(payload: dict) -> dict:
+def run_discovery_task(payload: dict[str, Any]) -> dict[str, Any]:
     from searchjob.jobs.find_sources import SearchUnavailable
 
     with Session(engine) as session:

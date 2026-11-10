@@ -14,6 +14,7 @@ class GeneratedCV(SQLModel, table=True):
     lang: str = Field(default="it", max_length=5)
     version: int
     job_id: uuid.UUID | None = None
+    purpose: str = Field(default="generale", max_length=10)  # generale | annuncio | azienda (CV adattato)
     pdf_document_id: uuid.UUID | None = None
     docx_document_id: uuid.UUID | None = None
     sheet_hash: str | None = Field(default=None, max_length=64)  # impronta della scheda usata (CV «non aggiornato»)

@@ -73,7 +73,8 @@ def _fetch(session: Session) -> Callable[[str], str]:
         fetch_page,  # import ritardato: manual → score → contatti
     )
 
-    respect, robots = limits(session).respect_robots, {}  # un client per lettura, chiuso da fetch_page
+    respect = limits(session).respect_robots
+    robots: dict[str, Any] = {}  # un client per lettura, chiuso da fetch_page
     return lambda url: fetch_page(url, None, robots, respect_robots=respect)
 
 
@@ -108,7 +109,8 @@ def _classify(url: str, fetch: Callable[[str], str], lim: Any) -> tuple[Classifi
     except PermissionError:  # robots.txt lo vieta
         return classify_site(url, "", _Disallow(), lim), ""  # type: ignore[arg-type]
     except (httpx.HTTPError, ValueError, OSError):
-        return None
+        # pagina che non risponde: una piattaforma di selezione nota si riconosce già dall'indirizzo
+        return (first, "") if first.kind == "jsonld_ats" else None
     return classify_site(url, html, None, lim), html
 
 
@@ -220,7 +222,7 @@ def _activate_one(session: Session, profile: Any, source: Source, kind: str, con
         source.kind = "ats" if found else "jsonld"
         source.config = {**source.config, **({"vendor": found[0], "tenant": found[1]} if found else {})}
         source.status = "attiva"
-    elif kind == "endpoint_pubblico" and api.get("url") and api_catalog().get(api.get("vendor"), {}).get(
+    elif kind == "endpoint_pubblico" and api.get("url") and api_catalog().get(str(api.get("vendor")), {}).get(
             "formato", "json") == "json":
         params = dict(parse_qsl(urlsplit(api["url"]).query))
         source.kind, source.status = "public_endpoint", "attiva"

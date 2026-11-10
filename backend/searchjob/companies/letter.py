@@ -78,7 +78,7 @@ def _sector_cv(session: Session, profile: Any, sector_text: str) -> Any:
     from searchjob.cv.tailor import tailor_cv
 
     tailored = tailor_cv(session, profile, sector_text)
-    return generate_cv(session, profile, "moderno", sheet=tailored.sheet, report=tailored.report)
+    return generate_cv(session, profile, "moderno", sheet=tailored.sheet, report=tailored.report, purpose="azienda")
 
 
 def prepare_letter(session: Session, profile: Any, company: Company,

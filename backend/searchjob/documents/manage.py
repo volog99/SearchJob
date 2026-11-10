@@ -10,7 +10,6 @@ from searchjob.core.files import delete_file
 from searchjob.documents.models import Document
 
 SECTIONS = ("work", "education", "skills", "languages", "certificates", "patenti", "attestati")
-WAITING = ("queued", "sending", "requeued")  # candidature spontanee che allegheranno ancora il file
 
 
 class DocumentInUse(Exception):
@@ -18,15 +17,16 @@ class DocumentInUse(Exception):
 
 
 def _label(section: str, item: dict[str, Any]) -> str:
-    parts = {
+    table: dict[str, list[Any]] = {
         "work": [item.get("position"), item.get("name")],
         "education": [item.get("studyType") or item.get("area"), item.get("institution")],
         "skills": [item.get("name")],
         "languages": [item.get("language"), item.get("fluency")],
         "certificates": [item.get("name"), item.get("issuer")],
-        "patenti": [f"Patente {' '.join(item.get('categorie') or [])}".strip()],
+        "patenti": [f"Patente {' '.join(str(c) for c in item.get('categorie') or [])}".strip()],
         "attestati": [item.get("nome"), item.get("ente")],
-    }[section]
+    }
+    parts = table[section]
     return " — ".join(p for p in parts if p) or "voce senza nome"
 
 
@@ -55,14 +55,17 @@ def _clean_sheet(sheet: dict[str, Any], doc_id: uuid.UUID, keep_data: bool) -> d
 
 def delete_document(session: Session, doc: Document, *, keep_data: bool) -> None:
     from searchjob.companies.models import Outreach
+    from searchjob.companies.outreach import (
+        ACTIVE,  # candidature spontanee che allegheranno ancora il file
+    )
     from searchjob.cv.models import GeneratedCV
     from searchjob.profiles.models import Profile
     from searchjob.profiles.proposals import Proposal
 
     waiting = session.exec(select(Outreach).where(Outreach.cv_document_id == doc.id,
-                                                  col(Outreach.status).in_(WAITING))).first()
+                                                  col(Outreach.status).in_(ACTIVE))).first()
     if waiting is not None:
-        raise DocumentInUse("Questo CV è allegato a una candidatura spontanea ancora da inviare")
+        raise DocumentInUse("Questo file è allegato a una candidatura spontanea non ancora conclusa")
     for proposal in session.exec(select(Proposal).where(Proposal.document_id == doc.id)).all():
         session.delete(proposal)
     for task in session.exec(select(tasks.Task).where(tasks.Task.status == "queued")).all():

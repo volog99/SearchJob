@@ -2,6 +2,8 @@
 
 import html
 import uuid
+from collections.abc import Callable
+from typing import Any
 
 from fastapi import APIRouter, HTTPException, Response
 from pydantic import BaseModel, Field
@@ -12,6 +14,7 @@ from searchjob.applications import profile_letter as pl
 from searchjob.cv.fidelity import FidelityError
 from searchjob.jobs.models import Job
 from searchjob.profiles.models import get_owned_profile
+from searchjob.profiles.sheet import Sheet
 
 router = APIRouter(tags=["letters"])
 
@@ -33,7 +36,7 @@ class AdaptIn(BaseModel):
     job_id: uuid.UUID
 
 
-def _ai_errors(fn):  # type: ignore[no-untyped-def]
+def _ai_errors[T](fn: Callable[[], T]) -> T:
     try:
         return fn()
     except AllModelsFailed:
@@ -43,7 +46,7 @@ def _ai_errors(fn):  # type: ignore[no-untyped-def]
 
 
 @router.get("/profiles/{profile_id}/letter", response_model=LetterState)
-def state(profile_id: uuid.UUID, session: SessionDep, user: CurrentUser) -> dict:
+def state(profile_id: uuid.UUID, session: SessionDep, user: CurrentUser) -> dict[str, Any]:
     return pl.letter_status(session, get_owned_profile(session, user, profile_id))
 
 
@@ -51,6 +54,8 @@ def state(profile_id: uuid.UUID, session: SessionDep, user: CurrentUser) -> dict
 def generate(profile_id: uuid.UUID, session: SessionDep, user: CurrentUser) -> pl.ProfileLetter:
     """Al clic: non conta nel tetto delle chiamate automatiche."""
     profile = get_owned_profile(session, user, profile_id)
+    if not pl.has_data(Sheet.model_validate(profile.sheet or {})):
+        raise HTTPException(409, "Carica un documento o compila la scheda: la lettera usa solo i tuoi dati")
     return _ai_errors(lambda: pl.write_general(session, profile))
 
 

@@ -172,6 +172,7 @@ def _pipeline(session: Session, profile: Any, run: _Stats) -> None:
         run.errors.append(_ai_error("Valutazione AI non riuscita", exc))
         matches = list(getattr(exc, "partial", []))  # i lotti già valutati hanno comunque l'analisi
     run.scored = len(matches)
+    session.commit()  # i lotti già valutati restano anche se l'AI si è fermata a metà (regola 152)
     tasks.report(92, f"Valutati {run.scored} annunci: analizzo i migliori")
     app_settings = get_settings(session)
     threshold, notify_on = app_settings.score_threshold, app_settings.notify_above_threshold

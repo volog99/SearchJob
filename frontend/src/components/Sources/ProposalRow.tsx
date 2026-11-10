@@ -61,14 +61,25 @@ export default function ProposalRow({
           done.reason || "Il sito non si riesce a leggere in automatico",
         )
       if (done?.status === "proposta" && done.source_id) {
-        // sito imparato: anteprima degli annunci, poi si usa
+        // sito imparato: prima si guarda l'anteprima, poi si decide se usarlo
+        const titles = (done.preview ?? [])
+          .map((p) => (p as { title?: string }).title)
+          .filter(Boolean)
+          .slice(0, 3)
+          .join(" · ")
+        const use = await confirm({
+          title: `Ho letto ${done.preview?.length ?? 0} annunci di prova: usare questo sito?`,
+          description:
+            titles || "Nessun titolo letto: controlla il sito prima di usarlo.",
+          confirmLabel: "Usa questo sito",
+          destructive: false,
+        })
+        if (!use) return // resta tra le proposte
         await SourcesService.setSourceStatus({
           path: { source_id: done.source_id },
           body: { status: "attiva" },
         })
-        showSuccessToast(
-          `Sito imparato: ${done.preview?.length ?? 0} annunci di prova letti`,
-        )
+        showSuccessToast("Sito aggiunto alle fonti attive")
       }
       if (done?.guide) showSuccessToast(done.guide)
     },

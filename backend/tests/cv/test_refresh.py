@@ -84,3 +84,43 @@ def test_accepting_data_queues_the_cv_refresh(db: Session, profile: Profile) -> 
     accept_proposal(db, proposal)
     queued = db.exec(select(tasks.Task).where(tasks.Task.kind == "cv.refresh", tasks.Task.status == "queued")).all()
     assert any(t.payload == {"profile_id": str(profile.id)} for t in queued)
+
+
+def _company_draft(db: Session, profile: Profile, cv: GeneratedCV, status: str = "draft") -> None:
+    from searchjob.companies.models import Company, Outreach
+
+    company = Company(profile_id=profile.id, name="Azienda Finta")
+    db.add(company)
+    db.commit()
+    db.add(Outreach(company_id=company.id, profile_id=profile.id, cv_document_id=cv.pdf_document_id, status=status))
+    db.commit()
+
+
+def test_company_cv_is_not_a_general_cv(db: Session, profile: Profile) -> None:
+    general = generate_cv(db, profile, "moderno")
+    sector = generate_cv(db, profile, "moderno", purpose="azienda")
+    assert sector.purpose == "azienda" and cv_status(db, profile)["cv"].id == general.id
+    for i in range(KEEP_VERSIONS + 1):  # le versioni generali non cancellano il CV adattato all'azienda
+        _change(db, profile, f"Altro {i}")
+        generate_cv(db, profile, "moderno")
+    db.expire_all()
+    assert db.get(GeneratedCV, sector.id) is not None
+
+
+def test_prune_keeps_a_cv_of_a_draft_spontaneous_application(db: Session, profile: Profile) -> None:
+    first = generate_cv(db, profile, "moderno")
+    _company_draft(db, profile, first)
+    for i in range(KEEP_VERSIONS + 1):
+        _change(db, profile, f"Nuovo {i}")
+        generate_cv(db, profile, "moderno")
+    db.expire_all()
+    assert db.get(Document, first.pdf_document_id) is not None  # ancora allegato a una bozza
+
+
+def test_delete_refused_for_a_draft_spontaneous_application(db: Session, profile: Profile) -> None:
+    from searchjob.documents.manage import DocumentInUse, delete_document
+
+    cv = generate_cv(db, profile, "moderno")
+    _company_draft(db, profile, cv, status="intervento")
+    with pytest.raises(DocumentInUse):
+        delete_document(db, db.get(Document, cv.pdf_document_id), keep_data=True)  # type: ignore[arg-type]
