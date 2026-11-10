@@ -62,7 +62,7 @@ def prefill(session: Session, app: Application) -> OfferDetails:
     text = f"{p.title or ''} {p.description or ''}"
     found["mensilita"] = minimum_status(text, None)[2]
     for key, value in found.items():
-        if value is not None and getattr(offer, key) is None:
+        if value is not None and getattr(offer, key) is None and origin.get(key) != "manuale":
             setattr(offer, key, value)
             origin[key] = "annuncio"
     offer.origine = origin
@@ -80,6 +80,8 @@ def update_offer(session: Session, app: Application, changes: dict[str, Any]) ->
             continue
         if key == "scadenza_risposta" and isinstance(value, str):
             value = date.fromisoformat(value) if value else None
+        if getattr(offer, key) == value:
+            continue  # stesso valore: l'origine resta quella di prima
         setattr(offer, key, value)
         origin[key] = "manuale"
     offer.origine = origin
@@ -102,9 +104,17 @@ def _column(session: Session, profile: Any, app: Application, today: date) -> Of
         application_id=app.id, company=p.company, title=p.title, details=offer.model_dump(mode="json"),
         net_month=net_month, net_year=round(net_month * months, 2) if net_month is not None else None,
         ccnl=ccnl, ccnl_status=status, commute=commute,
-        welfare=sum(float(b.get("valore_mese") or 0) for b in offer.benefit or []),
+        welfare=sum(_euro(b.get("valore_mese")) for b in offer.benefit or [] if isinstance(b, dict)),
         real_net=round(net_month - cost, 2) if net_month is not None and cost is not None else None,
         expired=bool(offer.scadenza_risposta and offer.scadenza_risposta < today))
+
+
+def _euro(value: Any) -> float:
+    """Valore mensile di un benefit; uno non numerico (dati vecchi) vale 0 invece di rompere il confronto."""
+    try:
+        return max(0.0, float(value or 0))
+    except (TypeError, ValueError):
+        return 0.0
 
 
 def _best(columns: list[OfferColumn]) -> dict[str, uuid.UUID]:

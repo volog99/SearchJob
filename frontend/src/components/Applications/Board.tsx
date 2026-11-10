@@ -175,7 +175,6 @@ export default function Board({
       }),
     onMutate: async ({ app, to }) => {
       await queryClient.cancelQueries({ queryKey: key })
-      const before = queryClient.getQueryData<ApplicationOut[]>(key)
       queryClient.setQueryData<ApplicationOut[]>(key, (list) =>
         (list ?? []).map((a) =>
           a.id === app.id
@@ -187,10 +186,21 @@ export default function Board({
             : a,
         ),
       )
-      return { before }
+      return { previous: app.status, manual: app.status_manual }
     },
-    onError: (_err, _move, ctx) => {
-      queryClient.setQueryData(key, ctx?.before) // la scheda torna al suo posto
+    onError: (_err, { app }, ctx) => {
+      // torna al suo posto solo la scheda fallita: gli altri spostamenti in corso restano
+      queryClient.setQueryData<ApplicationOut[]>(key, (list) =>
+        (list ?? []).map((a) =>
+          a.id === app.id
+            ? {
+                ...a,
+                status: ctx?.previous ?? a.status,
+                status_manual: ctx?.manual,
+              }
+            : a,
+        ),
+      )
       showErrorToast(
         "Cambio di stato non riuscito: la candidatura resta dov'era",
       )

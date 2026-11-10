@@ -18,3 +18,8 @@
 - Il tragitto e la verifica delle chiavi non fanno richieste in test ed E2E (`ROUTING_ENABLED=false`, servizi finti).
 - La scheda annuncio chiede il tragitto solo al clic: niente N richieste per pagina.
 - Una PR per più milestone quando il check completo è uno solo (risparmio di ~10 minuti a check).
+
+## Problemi minori della revisione finale
+Tutti e 6 risolti (errori n. 141–146), ciascuno con un test che prima falliva: cache dei tragitti, benefit tipizzati,
+origine dei campi delle offerte, filtro delle regole apprese, spostamenti contemporanei nella Bacheca, comune di
+partenza del tragitto.

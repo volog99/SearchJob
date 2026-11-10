@@ -11,6 +11,7 @@ from dataclasses import dataclass
 from typing import Any
 
 import httpx
+from sqlalchemy.exc import IntegrityError
 from sqlmodel import Session
 
 from searchjob.commute.models import RouteCache
@@ -67,6 +68,16 @@ def _fetch(a: dict[str, Any], b: dict[str, Any], mode: str, base_url: str, clien
     return best["distance"] / 1000, best["duration"] / 60
 
 
+def _save(session: Session, *rows: RouteCache) -> None:
+    """Salva in cache; se un altro giro ha già salvato la stessa coppia (corsa), va bene così: niente 500."""
+    for row in rows:
+        session.merge(row)
+    try:
+        session.commit()
+    except IntegrityError:
+        session.rollback()
+
+
 def _road(session: Session, a: dict[str, Any], b: dict[str, Any], mode: str, base_url: str,
           client: httpx.Client) -> Route:
     cached = session.get(RouteCache, (a["cc"], b["cc"], mode))
@@ -79,8 +90,7 @@ def _road(session: Session, a: dict[str, Any], b: dict[str, Any], mode: str, bas
     except (httpx.HTTPError, KeyError, IndexError, ValueError):
         km = _haversine(a, b) * FALLBACK_FACTOR  # coordinate già risolte (omonimi: «Castro (LE)»)
         return Route(km=round(km, 1), minutes=round(km / FALLBACK_KMH[mode] * 60), estimate=True, mode=mode)
-    session.add(RouteCache(origin_cc=a["cc"], dest_cc=b["cc"], mode=mode, km=km, minutes=minutes))
-    session.commit()
+    _save(session, RouteCache(origin_cc=a["cc"], dest_cc=b["cc"], mode=mode, km=km, minutes=minutes))
     return Route(km=round(km, 1), minutes=round(minutes), estimate=False, mode=mode)
 
 
@@ -136,12 +146,11 @@ def table(session: Session, origin: str | None, dests: list[str | None], mode: s
                 durations, distances = body["durations"][0][1:], body["distances"][0][1:]
             except (httpx.HTTPError, KeyError, IndexError, ValueError):
                 break  # server occupato: si riprova al prossimo giro, la scheda usa la stima
-            for b, sec, metres in zip(part, durations, distances, strict=False):
-                if sec is not None and metres is not None:
-                    session.add(RouteCache(origin_cc=a["cc"], dest_cc=b["cc"], mode=road_mode, km=metres / 1000,
-                                           minutes=sec / 60))
-                    saved += 1
-            session.commit()
+            rows = [RouteCache(origin_cc=a["cc"], dest_cc=b["cc"], mode=road_mode, km=metres / 1000, minutes=sec / 60)
+                    for b, sec, metres in zip(part, durations, distances, strict=False)
+                    if sec is not None and metres is not None]
+            _save(session, *rows)
+            saved += len(rows)
     finally:
         if own:
             client.close()

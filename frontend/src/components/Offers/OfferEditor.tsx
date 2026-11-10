@@ -4,6 +4,7 @@ import { useState } from "react"
 
 import { OffersService } from "@/client"
 import { typedNumber } from "@/components/Settings/numberInput"
+import { errorReason } from "@/components/Settings/useAppSettings"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -20,6 +21,7 @@ export default function OfferEditor({
   onClose: () => void
 }) {
   const queryClient = useQueryClient()
+  const [error, setError] = useState<string | null>(null)
   const [form, setForm] = useState<Record<string, string>>({
     ral: details.ral != null ? String(details.ral) : "",
     prova_giorni:
@@ -38,23 +40,33 @@ export default function OfferEditor({
       const benefit =
         (details.benefit as { nome: string; valore_mese?: number }[]) ?? []
       const welfare = typedNumber(form.welfare, null)
+      const next: Record<string, unknown> = {
+        ral: typedNumber(form.ral, null),
+        prova_giorni: typedNumber(form.prova_giorni, null),
+        contratto: form.contratto || null,
+        orario: form.orario || null,
+        scadenza_risposta: form.scadenza_risposta || null,
+      }
+      // solo i campi cambiati: così gli altri restano «dall'annuncio»
+      const body = Object.fromEntries(
+        Object.entries(next).filter(([k, v]) => v !== (details[k] ?? null)),
+      )
+      const oldWelfare =
+        benefit.find((b) => b.nome === "Welfare")?.valore_mese ?? null
+      if ((welfare ?? null) !== oldWelfare)
+        // la voce «Welfare» si sostituisce, non si somma; vuota = tolta
+        body.benefit = [
+          ...benefit.filter((b) => b.nome !== "Welfare"),
+          ...(welfare ? [{ nome: "Welfare", valore_mese: welfare }] : []),
+        ]
       return OffersService.updateOffer({
         path: { application_id: appId },
-        body: {
-          ral: typedNumber(form.ral, null),
-          prova_giorni: typedNumber(form.prova_giorni, null),
-          contratto: form.contratto || null,
-          orario: form.orario || null,
-          scadenza_risposta: form.scadenza_risposta || null,
-          // la voce «Welfare» si sostituisce, non si somma; vuota = tolta
-          benefit: [
-            ...benefit.filter((b) => b.nome !== "Welfare"),
-            ...(welfare ? [{ nome: "Welfare", valore_mese: welfare }] : []),
-          ],
-        },
+        body,
       })
     },
+    onMutate: () => setError(null),
     onSuccess: onClose,
+    onError: (err) => setError(errorReason(err)),
     onSettled: () => queryClient.invalidateQueries({ queryKey: ["offers"] }),
   })
   const field = (key: string, label: string, type = "text") => (
@@ -81,6 +93,7 @@ export default function OfferEditor({
       {field("orario", "Orario")}
       {field("welfare", "Welfare (€/mese)")}
       {field("scadenza_risposta", "Rispondere entro", "date")}
+      {error && <p className="text-xs text-destructive">{error}</p>}
       <div className="flex gap-2">
         <Button
           size="sm"
