@@ -69,8 +69,15 @@ Usa "Invia prova" per controllare.
 ## Ricerca automatica (pagina Annunci)
 SearchJob cerca da solo una volta al giorno; con **Avvia ricerca**, accanto al titolo della pagina, parte subito.
 Sotto compare la barra con la fonte che sta leggendo, gli annunci raccolti e quelli valutati (anche per la
-ricerca partita da sola). Le fonti sono nel
-riquadro **Fonti**: spunta quelle da usare.
+ricerca partita da sola). Le fonti sono nella
+scheda **Fonti** della pagina Annunci:
+- **Cerca nuove fonti** (gratis, senza AI): mansioni e zona sono già compilate dalle Preferenze e si possono
+  cambiare; la barra mostra le ricerche fatte e i siti controllati. I siti trovati restano in «Proposte».
+- **Aggiungi a mano**: incolli un sito o una pagina «lavora con noi» e SearchJob la classifica.
+- **Proposte**: «Attiva» (annunci letti direttamente), «Impara» (sito da imparare con l'AI, una volta: chiede
+  prima il costo), «Usa gli avvisi email» (accende anche la fonte degli avvisi), «Scarta».
+- **Da sistemare**: chiave mancante, sito cambiato («Reimpara» o «Smetti di leggerlo»), errori.
+- **Fonti attive**: interruttore per leggerla o no, «Elimina» per i siti aggiunti.
 - **Avvisi email** (LinkedIn, Indeed, InfoJobs…): i portali non si leggono direttamente, ma i loro avvisi sì.
   1. Sui portali crea gli avvisi di lavoro, cioè le ricerche salvate con notifica via email.
   2. Nella tua email crea un filtro che sposta quegli avvisi nella cartella o etichetta **Annunci**.

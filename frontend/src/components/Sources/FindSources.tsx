@@ -1,0 +1,151 @@
+// «Cerca nuove fonti» (gratis, senza AI) con la barra, e «Aggiungi a mano» (spec Fase 10 §10.1).
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import { useEffect, useState } from "react"
+
+import { ProfileDataService, SourcesService, type Task } from "@/client"
+import TaskProgress, { type TaskState } from "@/components/Tasks/TaskProgress"
+import { Button } from "@/components/ui/button"
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { Input } from "@/components/ui/input"
+import { Label } from "@/components/ui/label"
+import useCustomToast from "@/hooks/useCustomToast"
+import { errorText } from "@/lib/errorText"
+import { waitTask } from "@/lib/waitTask"
+
+export default function FindSources({ profileId }: { profileId: string }) {
+  const queryClient = useQueryClient()
+  const { showSuccessToast, showErrorToast } = useCustomToast()
+  const prefs = useQuery({
+    queryKey: ["profile", profileId, "preferences"],
+    queryFn: () =>
+      ProfileDataService.dataGetPreferences({
+        path: { profile_id: profileId },
+      }).then((r) => r.data),
+  })
+  const [roles, setRoles] = useState("")
+  const [zone, setZone] = useState("")
+  useEffect(() => {
+    const p = (prefs.data ?? {}) as { roles_wanted?: string[]; zone?: string }
+    setRoles((p.roles_wanted ?? []).join(", "))
+    setZone(p.zone ?? "")
+  }, [prefs.data])
+  const [task, setTask] = useState<Task | null>(null)
+  const refresh = () =>
+    queryClient.invalidateQueries({ queryKey: ["sources", profileId] })
+  const find = useMutation({
+    mutationFn: async () => {
+      const res = await SourcesService.discoverSources({
+        path: { profile_id: profileId },
+        body: {
+          roles: roles
+            .split(",")
+            .map((r) => r.trim())
+            .filter(Boolean),
+          zone: zone.trim() || null,
+        },
+      })
+      setTask(res.data)
+      await waitTask(res.data.id ?? "", {
+        tries: 400,
+        label: "La ricerca di nuove fonti",
+        onProgress: setTask,
+      })
+    },
+    onSuccess: () =>
+      showSuccessToast("Ricerca finita: le proposte sono qui sotto"),
+    onError: (e) => showErrorToast(errorText(e)),
+    onSettled: () => {
+      setTask(null)
+      refresh()
+    },
+  })
+  const [url, setUrl] = useState("")
+  const add = useMutation({
+    mutationFn: () =>
+      SourcesService.addByHand({
+        path: { profile_id: profileId },
+        body: { url: url.trim() },
+      }),
+    onSuccess: () => {
+      setUrl("")
+      showSuccessToast("Sito aggiunto alle proposte")
+    },
+    onError: (e) => showErrorToast(errorText(e)),
+    onSettled: refresh,
+  })
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>Cerca nuove fonti</CardTitle>
+        <p className="text-sm text-muted-foreground">
+          Gratis: niente AI. L'AI serve solo per imparare un sito, e prima
+          chiede.
+        </p>
+      </CardHeader>
+      <CardContent className="flex flex-col gap-4">
+        <form
+          className="flex flex-wrap items-end gap-3"
+          onSubmit={(e) => {
+            e.preventDefault()
+            find.mutate()
+          }}
+        >
+          <div className="flex min-w-60 flex-1 flex-col gap-1">
+            <Label htmlFor="fonti-mansioni">Mansioni (dalle Preferenze)</Label>
+            <Input
+              id="fonti-mansioni"
+              placeholder="Magazziniere, Carrellista…"
+              value={roles}
+              onChange={(e) => setRoles(e.target.value)}
+            />
+          </div>
+          <div className="flex w-48 flex-col gap-1">
+            <Label htmlFor="fonti-zona">Zona</Label>
+            <Input
+              id="fonti-zona"
+              placeholder="Bergamo"
+              value={zone}
+              onChange={(e) => setZone(e.target.value)}
+            />
+          </div>
+          <Button type="submit" disabled={find.isPending}>
+            Cerca nuove fonti
+          </Button>
+        </form>
+        {find.isPending && (
+          <TaskProgress
+            task={task as TaskState | null}
+            label="Ricerca di nuove fonti"
+          />
+        )}
+        <form
+          className="flex flex-wrap items-end gap-3 border-t pt-4"
+          onSubmit={(e) => {
+            e.preventDefault()
+            add.mutate()
+          }}
+        >
+          <div className="flex min-w-60 flex-1 flex-col gap-1">
+            <Label htmlFor="fonti-mano">
+              Aggiungi a mano: sito o pagina «lavora con noi»
+            </Label>
+            <Input
+              id="fonti-mano"
+              type="url"
+              placeholder="https://www.azienda.it/lavora-con-noi"
+              value={url}
+              onChange={(e) => setUrl(e.target.value)}
+            />
+          </div>
+          <Button
+            type="submit"
+            variant="outline"
+            disabled={!url.trim() || add.isPending}
+          >
+            {add.isPending ? "Controllo il sito…" : "Aggiungi"}
+          </Button>
+        </form>
+      </CardContent>
+    </Card>
+  )
+}

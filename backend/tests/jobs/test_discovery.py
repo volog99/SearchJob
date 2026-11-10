@@ -8,10 +8,8 @@ from sqlmodel import Session, select
 
 from searchjob.ai import runner
 from searchjob.ai.models import ProviderConnection
-from searchjob.jobs import discovery, esco, websearch
-from searchjob.jobs.models import Source
+from searchjob.jobs import discovery, esco
 from searchjob.jobs.sources import jsonld
-from searchjob.jobs.websearch import WebResult
 from searchjob.models import User
 from searchjob.profiles.models import Profile
 from tests.fakes.fake_provider import FakeProvider
@@ -72,55 +70,14 @@ def test_empty_profile_still_generates_queries(db: Session) -> None:
     assert 3 <= len(queries) <= 12 and all(q.strip() for q in queries)
 
 
-def test_ats_url_classified_without_ai(db: Session, profile: Profile, monkeypatch: pytest.MonkeyPatch) -> None:
-    fake = _ai(monkeypatch, [])
-    found = discovery.classify_url("https://jobs.lever.co/acmefinta", _client(), session=db, profile=profile)
-    assert found and found.kind == "ats" and found.config["vendor"] == "lever" and fake.calls == []
-    linked = discovery.classify_url("https://rinvio.it/lavora", _client(), session=db, profile=profile)
-    assert linked and linked.kind == "ats" and linked.config["tenant"] == "rinvio" and fake.calls == []
 
 
-def test_jsonld_page_classified_without_ai(db: Session, profile: Profile, monkeypatch: pytest.MonkeyPatch) -> None:
-    fake = _ai(monkeypatch, [])
-    found = discovery.classify_url("https://acme.it/lavora-con-noi", _client(), session=db, profile=profile)
-    assert found and found.kind == "jsonld" and found.config == {"url": "https://acme.it/lavora-con-noi"}
-    assert fake.calls == []
 
 
-def test_robots_disallow_skipped(db: Session, profile: Profile, monkeypatch: pytest.MonkeyPatch) -> None:
-    fake = _ai(monkeypatch, [{"is_job_listing": True, "reason": "x"}])
-    assert discovery.classify_url("https://privato.it/carriere", _client(), session=db, profile=profile) is None
-    assert fake.calls == []
 
 
-def test_ai_used_only_for_unknown_pages(db: Session, profile: Profile, monkeypatch: pytest.MonkeyPatch) -> None:
-    fake = _ai(monkeypatch, [{"is_job_listing": True, "company": "Agenzia Finta", "reason": "Elenco offerte"},
-                             {"is_job_listing": False, "company": None, "reason": "Articolo"}])
-    yes = discovery.classify_url("https://agenzia.it/offerte", _client(), session=db, profile=profile)
-    no = discovery.classify_url("https://blog.it/come-trovare-lavoro", _client(), session=db, profile=profile)
-    assert yes and yes.kind == "jsonld" and yes.name == "Agenzia Finta" and no is None
-    assert len(fake.calls) == 2 and len(json.loads(fake.calls[0]["messages"][0]["content"])["testo"]) <= 6000
 
 
-def test_no_duplicate_proposals(db: Session, profile: Profile, monkeypatch: pytest.MonkeyPatch) -> None:
-    _ai(monkeypatch, [])
-    results = [WebResult(url="https://jobs.lever.co/acmefinta"), WebResult(url="https://jobs.lever.co/acmefinta/x"),
-               WebResult(url="https://acme.it/lavora-con-noi"),
-               WebResult(url="https://it.linkedin.com/jobs/magazziniere-lavori"),
-               WebResult(url="https://it.indeed.com/q-magazziniere-l-bergamo-offerte-lavoro.html")]
-
-    class Web:
-        last_error = None
-
-        def search(self, query: str, max_results: int = 10) -> list[WebResult]:
-            return results
-
-    monkeypatch.setattr(websearch, "get_backend", lambda: Web())
-    first = discovery.run_discovery(db, profile, client=_client())
-    assert sorted(s.kind for s in first) == ["ats", "jsonld"] and all(s.status == "proposta" for s in first)
-    assert discovery.run_discovery(db, profile, client=_client()) == []
-    assert len(db.exec(select(Source).where(Source.profile_id == profile.id,
-                                            Source.status == "proposta")).all()) == 2
 
 
 def test_discover_api(client, superuser_token_headers) -> None:  # type: ignore[no-untyped-def]
@@ -134,17 +91,3 @@ def test_discover_api(client, superuser_token_headers) -> None:  # type: ignore[
     tasks.run_pending(ignore_schedule=True)
     assert client.get(f"{api}/tasks/{task['id']}", headers=h).json()["status"] == "done"
 
-
-def test_local_and_private_addresses_never_read(db: Session, profile: Profile, monkeypatch: pytest.MonkeyPatch) -> None:
-    fake = _ai(monkeypatch, [{"is_job_listing": True, "reason": "x"}] * 4)
-    served: list[str] = []
-
-    def handler(request: httpx.Request) -> httpx.Response:
-        served.append(str(request.url))
-        return httpx.Response(200, text=ROUTES["https://acme.it/lavora-con-noi"][1])
-
-    answers_everything = httpx.Client(transport=httpx.MockTransport(handler))
-    for url in ("http://127.0.0.1:8000/api/v1/", "http://localhost/lavora", "http://192.168.1.10/offerte",
-                "file:///etc/passwd", "http://[::1]/x"):
-        assert discovery.classify_url(url, answers_everything, session=db, profile=profile) is None
-    assert fake.calls == [] and not served

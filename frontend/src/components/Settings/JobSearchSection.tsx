@@ -65,6 +65,9 @@ export default function JobSearchSection({ admin }: { admin: boolean }) {
       <SettingsGroup {...group("Frequenze")} />
       <SettingsGroup {...group("Regole di lettura")}>
         <LimitsSection />
+        <Link to="/annunci" className="text-sm text-primary underline">
+          Gestisci le fonti (pagina Annunci › Fonti)
+        </Link>
       </SettingsGroup>
       <SettingsGroup {...group("Aziende")} />
       <SettingsGroup {...group("Annunci affidabili")} />

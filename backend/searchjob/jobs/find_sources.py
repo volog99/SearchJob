@@ -112,14 +112,34 @@ def _classify(url: str, fetch: Callable[[str], str], lim: Any) -> tuple[Classifi
     return classify_site(url, html, None, lim), html
 
 
-def find_sites(session: Session, profile: Any) -> FindResult:
+class SearchUnavailable(Exception):
+    """La ricerca web non ha risposto: il motivo va mostrato in chiaro, non come errore 500."""
+
+
+def _site(session: Session, profile: Any, url: str, title: str, snippet: str, c: Classification,
+          html: str) -> FoundSite:
+    rep = session.get(SourceReputation, site_domain(url))
+    text = f"{title} {snippet} {_TAGS.sub(' ', html)}"
+    return FoundSite(domain=site_domain(url), name=title or site_domain(url), url=url, kind=c.kind, reason=c.reason,
+                     pertinence=pertinence(profile, text), score=rep.score if rep else None,
+                     summary=rep.summary if rep else "", cost=estimate_tokens(html) if c.kind == "layout" else 0,
+                     guide=c.guide)
+
+
+def find_sites(session: Session, profile: Any, roles: list[str] | None = None, zone: str | None = None) -> FindResult:
+    from searchjob.core import tasks
     from searchjob.jobs.discovery import discovery_queries
 
     lim, fetch, backend = limits(session), _fetch(session), websearch.get_backend()
     seen: set[str] = set()
     found: list[FoundSite] = []
-    for query in discovery_queries(profile):
-        for result in backend.search(query, max_results=10):
+    queries, answered = discovery_queries(profile, roles, zone), 0
+    for n, query in enumerate(queries):
+        tasks.report(5 + 85 * n // max(1, len(queries)),
+                     f"Ricerca {n + 1} di {len(queries)}: {len(seen)} siti controllati, {len(found)} utili")
+        results = backend.search(query, max_results=10)
+        answered += bool(results)
+        for result in results:
             domain = site_domain(result.url)
             if not domain or domain in seen or len(seen) >= MAX_CHECKED:
                 continue
@@ -128,18 +148,30 @@ def find_sites(session: Session, profile: Any) -> FindResult:
             if classified is None or classified[0].kind == "vietato":
                 continue
             c, html = classified
-            rep = session.get(SourceReputation, domain)
-            text = f"{result.title} {result.snippet} {_TAGS.sub(' ', html)}"
-            found.append(FoundSite(domain=domain, name=result.title or domain, url=result.url, kind=c.kind,
-                                   reason=c.reason, pertinence=pertinence(profile, text),
-                                   score=rep.score if rep else None, summary=rep.summary if rep else "",
-                                   cost=estimate_tokens(html) if c.kind == "layout" else 0, guide=c.guide))
+            found.append(_site(session, profile, result.url, result.title or "", result.snippet or "", c, html))
             _propose(session, profile.id, found[-1], c)
+    if not answered and backend.last_error:
+        raise SearchUnavailable(f"{backend.last_error}: controlla il servizio di ricerca web in Collegamenti")
     found.sort(key=lambda s: (s.pertinence is None, -(s.pertinence or 0)))
     top = found[:MAX_SITES]
     _drop_extra_proposals(session, profile.id, {s.domain for s in top})
     unreviewed = [s for s in top if session.get(SourceReputation, s.domain) is None]
     return FindResult(top, REVIEW_TOKENS * len(unreviewed))
+
+
+def add_by_hand(session: Session, profile: Any, url: str) -> Source:
+    """«Aggiungi a mano»: un sito o una pagina «lavora con noi» classificata come le altre proposte."""
+    classified = _classify(url, _fetch(session), limits(session))
+    if classified is None:
+        raise ValueError("Il sito non risponde: controlla l'indirizzo e riprova")
+    c, html = classified
+    if c.kind == "vietato":
+        raise ValueError(c.reason)
+    site = _site(session, profile, url, "", "", c, html)
+    _propose(session, profile.id, site, c)
+    source = _proposal(session, profile.id, site.domain)
+    assert source is not None
+    return source
 
 
 def _proposal(session: Session, profile_id: uuid.UUID, domain: str) -> Source | None:
@@ -176,8 +208,8 @@ def _portal_guide(domain: str, profile: Any) -> str:
             link = portal.get("ricerca", f"https://www.{domain}").format(
                 q=quote_plus(query.roles[0] if query.roles else ""), l=quote_plus(query.zone or ""))
             return (f"{portal['avviso_email']} Ricerca già compilata: {link}. Gli avvisi arrivano all'indirizzo "
-                    "collegato in Impostazioni → Posta, nella cartella indicata per gli avvisi.")
-    return f"Attiva gli avvisi email su {domain} e inoltrali all'indirizzo collegato in Impostazioni → Posta."
+                    "collegato in Collegamenti › Email, nella cartella indicata per gli avvisi.")
+    return f"Attiva gli avvisi email su {domain} e inoltrali all'indirizzo collegato in Collegamenti › Email."
 
 
 def _activate_one(session: Session, profile: Any, source: Source, kind: str, confirmed: bool) -> Activation:
@@ -197,11 +229,12 @@ def _activate_one(session: Session, profile: Any, source: Source, kind: str, con
     elif kind == "api_ufficiale":
         source.kind, source.status = "api", "in_attesa_chiave"
         guide = (f"Registrati come sviluppatore su {api.get('url') or domain}, richiedi una chiave di ricerca e "
-                 "incollala in Impostazioni → Fonti. Usa solo chiavi tue: mai chiavi trovate in rete.")
+                 "incollala in Collegamenti. Usa solo chiavi tue: mai chiavi trovate in rete.")
         source.config = {**source.config, "guida": guide}
     elif kind == "solo_email":
         source.kind, source.status = "portale", "solo_email"
         source.config = {**source.config, "guida": _portal_guide(domain, profile)}
+        _email_alerts_on(session, profile.id)
     else:  # layout (o un catalogo non JSON): si impara la ricetta
         try:
             learned = learn_recipe(session, profile.id, url, confirmed=confirmed, fetch_http=_fetch(session))
@@ -220,6 +253,28 @@ def _activate_one(session: Session, profile: Any, source: Source, kind: str, con
     session.add(source)
     session.commit()
     return Activation(domain, source.status, source.id, guide=source.config.get("guida"))
+
+
+def _email_alerts_on(session: Session, profile_id: uuid.UUID) -> None:
+    """«Solo avviso email» accende davvero la fonte degli avvisi (spec Fase 10 §10.1)."""
+    from searchjob.jobs.sources import ensure_default_sources
+
+    ensure_default_sources(session, profile_id)
+    alerts = session.exec(select(Source).where(Source.profile_id == profile_id, Source.kind == "email_alert")).first()
+    if alerts is not None and alerts.status != "attiva":
+        alerts.status = "attiva"
+        session.add(alerts)
+
+
+def relearn(session: Session, profile: Any, source: Source, *, confirmed: bool) -> Activation:
+    """«Reimpara» un sito letto con una ricetta che non funziona più; riuscito, la fonte torna attiva."""
+    source.config = {"domain": site_domain(source.config.get("url") or ""), **source.config}
+    done = _activate_one(session, profile, source, "layout", confirmed)
+    if done.status == "proposta":
+        source.status = "attiva"
+        session.add(source)
+        session.commit()
+    return done
 
 
 def activate(session: Session, profile: Any, items: list[tuple[str, str]], *, confirmed: bool) -> list[Activation]:
