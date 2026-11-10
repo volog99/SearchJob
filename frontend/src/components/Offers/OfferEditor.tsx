@@ -3,11 +3,13 @@ import { useMutation, useQueryClient } from "@tanstack/react-query"
 import { useState } from "react"
 
 import { OffersService } from "@/client"
+import PresetInput from "@/components/Common/PresetInput"
 import { typedNumber } from "@/components/Settings/numberInput"
 import { errorReason } from "@/components/Settings/useAppSettings"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
+import { CONTRACTS, SCHEDULES } from "@/lib/workOptions"
 
 type Details = Record<string, unknown>
 
@@ -85,12 +87,27 @@ export default function OfferEditor({
       />
     </div>
   )
+  // contratto e orario: le scelte delle Preferenze, più «Altro…» per scrivere a mano
+  const choice = (key: string, label: string, options: string[]) => (
+    <div className="flex flex-col gap-1">
+      <Label htmlFor={`offerta-${appId}-${key}`}>{label}</Label>
+      <PresetInput
+        id={`offerta-${appId}-${key}`}
+        value={form[key] ?? ""}
+        onChange={(v) => setForm({ ...form, [key]: v })}
+        presets={[
+          { value: "", label: "—" },
+          ...options.map((o) => ({ value: o, label: o })),
+        ]}
+      />
+    </div>
+  )
   return (
     <div className="flex flex-col gap-2 rounded-md border p-2">
       {field("ral", "RAL proposta (€)")}
-      {field("contratto", "Contratto")}
+      {choice("contratto", "Contratto", CONTRACTS)}
       {field("prova_giorni", "Prova (giorni)")}
-      {field("orario", "Orario")}
+      {choice("orario", "Orario", SCHEDULES)}
       {field("welfare", "Welfare (€/mese)")}
       {field("scadenza_risposta", "Rispondere entro", "date")}
       {error && <p className="text-xs text-destructive">{error}</p>}

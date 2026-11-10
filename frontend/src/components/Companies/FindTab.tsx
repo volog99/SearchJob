@@ -1,7 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
-import { useState } from "react"
+import { useEffect, useState } from "react"
 
-import { CompaniesService, type CompanyOut } from "@/client"
+import { CompaniesService, type CompanyOut, ProfileDataService } from "@/client"
+import PresetInput from "@/components/Common/PresetInput"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import useCustomToast from "@/hooks/useCustomToast"
@@ -30,6 +31,18 @@ export default function FindTab({
     warnings: string[]
     attribution: string
   }>()
+  // comune proposto dalla zona delle Preferenze, modificabile
+  const prefs = useQuery({
+    queryKey: ["profile", profileId, "preferences"],
+    queryFn: () =>
+      ProfileDataService.dataGetPreferences({
+        path: { profile_id: profileId },
+      }).then((r) => r.data),
+  })
+  useEffect(() => {
+    const zone = (prefs.data as { zone?: string } | undefined)?.zone
+    if (zone) setForm((f) => (f.comune ? f : { ...f, comune: zone }))
+  }, [prefs.data])
   const sectors = useQuery({
     queryKey: ["sectors"],
     queryFn: () => CompaniesService.listSectors().then((r) => r.data),
@@ -139,7 +152,23 @@ export default function FindTab({
           </select>
         </label>
         {field("comune", "Comune")}
-        {field("radius", "Raggio (km)")}
+        <div className="flex flex-col gap-1 text-sm">
+          <label htmlFor="az-radius">Raggio</label>
+          <PresetInput
+            id="az-radius"
+            inputMode="numeric"
+            placeholder="km"
+            value={form.radius}
+            onChange={(v) => setForm({ ...form, radius: v })}
+            presets={[
+              { value: "", label: "Dalle Preferenze" },
+              ...[10, 30, 50].map((k) => ({
+                value: String(k),
+                label: `${k} km`,
+              })),
+            ]}
+          />
+        </div>
       </div>
       <label className="flex flex-col gap-1 text-sm">
         Oppure incolla un elenco (una azienda per riga, anche con il sito)

@@ -150,6 +150,7 @@ test("un numero non valido non si salva e dice cosa correggere", async ({
     return route.continue()
   })
   await page.goto("/settings/ricerca")
+  await page.getByLabel("Soglia di punteggio").selectOption("altro")
   const field = page.getByLabel("Soglia di punteggio")
   await field.fill("7a")
   await field.blur()

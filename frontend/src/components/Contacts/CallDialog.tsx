@@ -2,6 +2,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query"
 import { useState } from "react"
 
 import { ContactsService } from "@/client"
+import QuickChoices from "@/components/Common/QuickChoices"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
@@ -49,6 +50,17 @@ export default function CallDialog({
         </DialogHeader>
         <div className="grid gap-1">
           <Label htmlFor="chiamata-esito">Esito</Label>
+          <QuickChoices
+            label="Esiti frequenti"
+            choices={[
+              "Non risponde",
+              "Richiamare",
+              "Colloquio fissato",
+              "Mandare il CV",
+              "Non interessati",
+            ]}
+            onPick={setEsito}
+          />
           <Input
             id="chiamata-esito"
             value={esito}

@@ -4,8 +4,14 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { createFileRoute } from "@tanstack/react-router"
 import { useState } from "react"
 
-import { type ObligationDue, ObligationsService, type Support } from "@/client"
+import {
+  type ObligationDue,
+  ObligationsService,
+  ProfileDataService,
+  type Support,
+} from "@/client"
 import { NoProfile, PageLoading } from "@/components/Common/PageState"
+import QuickChoices from "@/components/Common/QuickChoices"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
@@ -219,6 +225,15 @@ function SummonsForm({ profileId }: { profileId: string }) {
   const queryClient = useQueryClient()
   const { showSuccessToast, showErrorToast } = useCustomToast()
   const [form, setForm] = useState({ at: "", place: "", note: "" })
+  // «CPI di <zona>» proposto dalla zona delle Preferenze (spec Fase 10 §10.4)
+  const prefs = useQuery({
+    queryKey: ["profile", profileId, "preferences"],
+    queryFn: () =>
+      ProfileDataService.dataGetPreferences({
+        path: { profile_id: profileId },
+      }).then((r) => r.data),
+  })
+  const zone = (prefs.data as { zone?: string } | undefined)?.zone
   const add = useMutation({
     mutationFn: () =>
       ObligationsService.addSummons({
@@ -257,6 +272,13 @@ function SummonsForm({ profileId }: { profileId: string }) {
           value={form.place}
           onChange={(e) => setForm({ ...form, place: e.target.value })}
         />
+        {zone && !form.place && (
+          <QuickChoices
+            label="Luoghi frequenti"
+            choices={[`CPI di ${zone}`, `Agenzia per il lavoro di ${zone}`]}
+            onPick={(place) => setForm({ ...form, place })}
+          />
+        )}
       </div>
       <div className="flex flex-col gap-1">
         <Label htmlFor="convocazione-nota">Nota</Label>

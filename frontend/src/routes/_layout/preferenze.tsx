@@ -4,6 +4,7 @@ import { useEffect, useState } from "react"
 
 import { type Preferences, ProfileDataService } from "@/client"
 import CatalogPicker from "@/components/Common/CatalogPicker"
+import { useConfirm } from "@/components/Common/ConfirmProvider"
 import {
   type CatalogValue,
   fromLabel,
@@ -11,6 +12,7 @@ import {
   toLabels,
 } from "@/components/Common/catalogValue"
 import { NoProfile, PageLoading } from "@/components/Common/PageState"
+import PresetInput from "@/components/Common/PresetInput"
 import CommuteSection from "@/components/Preferences/CommuteSection"
 import ProtectedCategory from "@/components/Profile/ProtectedCategory"
 import { typedNumber } from "@/components/Settings/numberInput"
@@ -20,6 +22,7 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import useActiveProfile from "@/hooks/useActiveProfile"
 import useCustomToast from "@/hooks/useCustomToast"
+import { CONTRACTS, SCHEDULES } from "@/lib/workOptions"
 import { handleError } from "@/utils"
 
 export const Route = createFileRoute("/_layout/preferenze")({
@@ -27,15 +30,6 @@ export const Route = createFileRoute("/_layout/preferenze")({
   head: () => ({ meta: [{ title: "Preferenze di ricerca - SearchJob" }] }),
 })
 
-const CONTRACTS = [
-  "Tempo indeterminato",
-  "Tempo determinato",
-  "Somministrazione",
-  "Apprendistato",
-  "Stagionale",
-  "Partita IVA",
-]
-const SCHEDULES = ["Tempo pieno", "Part-time", "Turni", "Notturno", "Weekend"]
 type ListKey =
   | "roles_wanted"
   | "roles_excluded"
@@ -131,6 +125,7 @@ function PreferenzePage() {
   const id = active?.id ?? ""
   const queryClient = useQueryClient()
   const { showSuccessToast, showErrorToast } = useCustomToast()
+  const confirm = useConfirm()
   const { data } = useQuery({
     queryKey: ["profile", id, "preferences"],
     queryFn: () =>
@@ -180,7 +175,16 @@ function PreferenzePage() {
         <div className="flex gap-2">
           <Button
             variant="outline"
-            onClick={() => {
+            onClick={async () => {
+              if (
+                !(await confirm({
+                  title: "Azzerare tutte le preferenze?",
+                  description:
+                    "La ricerca userà i ruoli dedotti dal profilo, senza limiti.",
+                  confirmLabel: "Azzera tutto",
+                }))
+              )
+                return
               setPrefs({})
               save.mutate({})
             }}
@@ -387,16 +391,21 @@ function PreferenzePage() {
           />
           <div className="flex flex-col gap-1">
             <Label htmlFor="pub">Pubblicati negli ultimi giorni</Label>
-            <Input
+            <PresetInput
               id="pub"
               inputMode="numeric"
-              value={prefs.published_within_days ?? ""}
-              onChange={(e) =>
+              placeholder="giorni"
+              value={String(prefs.published_within_days ?? "")}
+              presets={[
+                { value: "", label: "Qualsiasi" },
+                ...[1, 3, 7, 14, 30].map((d) => ({
+                  value: String(d),
+                  label: d === 1 ? "Ultimo giorno" : `Ultimi ${d} giorni`,
+                })),
+              ]}
+              onChange={(v) =>
                 set({
-                  published_within_days: num(
-                    e.target.value,
-                    prefs.published_within_days,
-                  ),
+                  published_within_days: num(v, prefs.published_within_days),
                 })
               }
             />

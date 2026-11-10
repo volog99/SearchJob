@@ -95,5 +95,9 @@ test("preferenze azzera tutto e salva", async ({ page }) => {
       page.getByRole("button", { name: new RegExp(`Rimuovi ${role}`, "i") }),
     ).toBeVisible()
   await page.getByRole("button", { name: "Azzera tutto" }).click()
+  await page
+    .getByTestId("conferma")
+    .getByRole("button", { name: "Azzera tutto" })
+    .click()
   await expect(page.getByRole("button", { name: /^Rimuovi / })).toHaveCount(0)
 })

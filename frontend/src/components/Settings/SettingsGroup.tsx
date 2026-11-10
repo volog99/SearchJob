@@ -55,6 +55,16 @@ export function FieldRow({
   const id = fieldAnchor(field.key)
   const [text, setText] = useState(formatNumberInput(value))
   const [error, setError] = useState<string | null>(null)
+  // un valore salvato che non è tra quelli consigliati apre già «Altro…»
+  const [custom, setCustom] = useState(false)
+  useEffect(() => {
+    if (
+      field.presets &&
+      value != null &&
+      !field.presets.includes(Number(value))
+    )
+      setCustom(true)
+  }, [field.presets, value])
   useEffect(() => setText(formatNumberInput(value)), [value])
   const head = (
     <div className="flex flex-wrap items-center gap-2">
@@ -77,7 +87,26 @@ export function FieldRow({
       ) : (
         head
       )}
-      {field.kind === "number" && (
+      {field.kind === "number" && field.presets && !custom && (
+        <select
+          id={id}
+          className="h-9 w-40 rounded-md border bg-background px-2 text-sm"
+          value={String(value ?? "")}
+          disabled={disabled}
+          onChange={(e) => {
+            if (e.target.value === "altro") return setCustom(true)
+            save({ [field.key]: Number(e.target.value) })
+          }}
+        >
+          {field.presets.map((p) => (
+            <option key={p} value={String(p)}>
+              {String(p).replace(".", ",")}
+            </option>
+          ))}
+          <option value="altro">Altro…</option>
+        </select>
+      )}
+      {field.kind === "number" && (!field.presets || custom) && (
         <Input
           id={id}
           className="w-40"
