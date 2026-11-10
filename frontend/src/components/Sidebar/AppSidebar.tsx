@@ -66,6 +66,7 @@ export function AppSidebar() {
   // durante la procedura guidata i link non porterebbero da nessuna parte: spenti, con il motivo
   const lock = menuLockHint(useVaultStatus().data)
   const bottom: Group = {
+    label: "Sistema",
     items: [
       {
         icon: Plug,
@@ -82,7 +83,7 @@ export function AppSidebar() {
 
   return (
     <Sidebar collapsible="icon">
-      <SidebarHeader className="px-4 py-6 group-data-[collapsible=icon]:px-0 group-data-[collapsible=icon]:items-center">
+      <SidebarHeader className="h-16 justify-center px-4 group-data-[collapsible=icon]:items-center group-data-[collapsible=icon]:px-0">
         <Logo variant="responsive" />
       </SidebarHeader>
       <SidebarContent>

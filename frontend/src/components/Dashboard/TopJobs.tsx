@@ -3,7 +3,7 @@ import { Link } from "@tanstack/react-router"
 import type { TopJob } from "@/client"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 
-/** I 5 annunci proposti con il punteggio più alto non ancora usati, con «Candidatura veloce» in Annunci. */
+/** I migliori annunci nuovi: punteggio in mono, titolo e azienda, «Candidatura veloce» in Annunci. */
 export default function TopJobs({ jobs }: { jobs: TopJob[] }) {
   return (
     <Card>
@@ -14,32 +14,36 @@ export default function TopJobs({ jobs }: { jobs: TopJob[] }) {
         {jobs.length === 0 ? (
           <p className="text-muted-foreground">
             Nessun annuncio nuovo sopra soglia.{" "}
-            <Link to="/annunci" className="underline">
+            <Link to="/annunci" className="text-foreground underline">
               Avvia la ricerca
             </Link>
           </p>
         ) : (
-          <ul className="flex flex-col gap-2">
+          <ul className="flex flex-col divide-y">
             {jobs.map((j) => (
               <li
                 key={String(j.job_id)}
-                className="flex items-center justify-between gap-2"
+                className="flex items-center gap-3 py-2 first:pt-0 last:pb-0"
               >
-                <span>
-                  <span className="font-medium">{j.title ?? "Annuncio"}</span>
+                <span className="flex size-9 shrink-0 items-center justify-center rounded-md bg-primary-soft font-mono text-xs font-medium text-primary tabular-nums">
+                  {j.score}
+                </span>
+                <span className="flex min-w-0 flex-1 flex-col">
+                  <span className="truncate font-medium">
+                    {j.title ?? "Annuncio"}
+                  </span>
                   {j.company && (
-                    <span className="text-muted-foreground">
-                      {" "}
-                      · {j.company}
+                    <span className="truncate text-xs text-muted-foreground">
+                      {j.company}
                     </span>
                   )}
                 </span>
-                <span className="flex items-center gap-2 tabular-nums">
-                  {j.score}
-                  <Link to="/annunci" className="text-primary underline">
-                    Candidatura veloce
-                  </Link>
-                </span>
+                <Link
+                  to="/annunci"
+                  className="shrink-0 text-xs text-foreground-secondary underline underline-offset-4 touch:py-2.5"
+                >
+                  Candidatura veloce
+                </Link>
               </li>
             ))}
           </ul>

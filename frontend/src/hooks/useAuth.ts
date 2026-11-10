@@ -50,7 +50,7 @@ const useAuth = () => {
     onSuccess: () => {
       navigate({ to: "/" })
     },
-    onError: handleError.bind(showErrorToast),
+    meta: { errorToast: false }, // l'errore si legge nella pagina di accesso
   })
 
   const logout = () => {

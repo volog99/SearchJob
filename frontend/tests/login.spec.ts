@@ -31,6 +31,30 @@ test("Log In button is visible", async ({ page }) => {
   ).toBeVisible()
 })
 
+test("titolo «Accesso a SearchJob» e una sola colonna sul telefono", async ({
+  page,
+}) => {
+  await page.goto("/login")
+  await expect(
+    page.getByRole("heading", { name: "Accesso a SearchJob", level: 1 }),
+  ).toBeVisible()
+  await expect(page.getByText("Tutto resta su questo computer")).toBeVisible()
+  await page.setViewportSize({ width: 390, height: 844 })
+  await expect(page.getByText("Tutto resta su questo computer")).toBeHidden()
+  await expect(page.getByTestId("email-input")).toBeVisible()
+})
+
+test("con credenziali errate il messaggio resta nel modulo", async ({
+  page,
+}) => {
+  await page.goto("/login")
+  await fillForm(page, firstSuperuser, randomPassword())
+  await page.getByRole("button", { name: "Accedi", exact: true }).click()
+  const alert = page.getByRole("alert")
+  await expect(alert).toContainText("Email o password errati")
+  await expect(page).toHaveURL(/\/login/)
+})
+
 test("Forgot Password link is visible", async ({ page }) => {
   await page.goto("/login")
 

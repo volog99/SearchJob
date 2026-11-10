@@ -103,7 +103,6 @@ test("/ è il Pannello e una mansione apre gli Annunci filtrati", async ({
   await expect(page.getByTestId("mansioni")).toContainText(
     "? carrello elevatore 50%",
   )
-  await expect(page.getByTestId("stato-sistema")).toContainText("12000")
   await page
     .getByTestId("mansioni")
     .getByRole("link", { name: "magazziniere" })
@@ -179,43 +178,41 @@ async function mockKeys(page: Page, admin: boolean, reply: () => Reply) {
   await page.route("**/api/v1/dashboard?*", (r) => r.fulfill(reply()))
 }
 
-test("riquadro Chiavi API: saldo, stima, token e stati vuoti", async ({
+// Grafica M4: le chiavi vivono in Impostazioni › Sistema; nel Pannello resta un solo avviso se mancano.
+test("avviso «Manca la chiave AI» solo per l'amministratore senza chiavi", async ({
   page,
 }) => {
-  let reply: Reply = { json: { ...EMPTY, keys: KEYS } }
+  let reply: Reply = { json: { ...EMPTY, keys: [] } }
   await mockKeys(page, true, () => reply)
   await page.goto("/")
-  const box = page.getByTestId("dashboard-chiavi")
-  await expect(box).toContainText("Personale")
-  await expect(box).toContainText("8,00 € stimato")
-  await expect(box).toContainText("Input 8,6 k")
-  await expect(box).toContainText("Output 1,2 k")
-  await expect(box.getByTestId("saldo-chiave").nth(1)).toHaveText("—")
+  const warn = page.getByTestId("avviso-chiave")
+  await expect(warn).toContainText("Manca la chiave AI")
   await expect(
-    box.getByRole("link", { name: "Gestisci chiavi" }),
-  ).toHaveAttribute("href", "/settings/chiavi")
+    warn.getByRole("link", { name: "Aggiungi in Impostazioni" }),
+  ).toHaveAttribute("href", "/settings/sistema")
+  await expect(page.getByTestId("dashboard-chiavi")).toHaveCount(0)
+  await expect(page.getByTestId("stato-sistema")).toHaveCount(0)
 
-  reply = { json: { ...EMPTY, keys: [] } }
+  reply = { json: { ...EMPTY, keys: KEYS } }
   await page.reload()
-  await expect(box).toContainText(
-    "Nessuna chiave API: aggiungine una nelle Impostazioni",
-  )
-  await expect(
-    box.getByRole("link", { name: "aggiungine una nelle Impostazioni" }),
-  ).toHaveAttribute("href", "/settings/chiavi")
-
-  reply = { status: 500, json: { detail: "Errore di prova" } }
-  await page.reload()
-  await expect(box).toContainText("Non riesco a caricare le chiavi API", {
-    timeout: 15_000, // un 500 si riprova 3 volte (shouldRetry) prima dell'errore
-  })
+  await expect(page.getByTestId("totali")).toBeVisible()
+  await expect(warn).toHaveCount(0)
 })
 
-test("riquadro Chiavi API assente per chi non è amministratore", async ({
+test("nessun avviso sulle chiavi per chi non è amministratore", async ({
   page,
 }) => {
   await mockKeys(page, false, () => ({ json: { ...EMPTY, keys: null } }))
   await page.goto("/")
   await expect(page.getByTestId("totali")).toBeVisible()
-  await expect(page.getByTestId("dashboard-chiavi")).toHaveCount(0)
+  await expect(page.getByTestId("avviso-chiave")).toHaveCount(0)
+})
+
+test("Pannello vuoto: invita ad avviare la prima ricerca", async ({ page }) => {
+  await mockKeys(page, false, () => ({ json: { ...EMPTY, keys: null } }))
+  await page.goto("/")
+  await expect(page.getByTestId("dashboard-vuota")).toContainText(
+    "Avvia la prima ricerca",
+  )
+  await expect(page.getByTestId("da-fare")).toContainText("Tutto in ordine.")
 })

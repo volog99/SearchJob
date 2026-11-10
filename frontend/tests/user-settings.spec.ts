@@ -8,7 +8,7 @@ const sections = [
   "Generale",
   "Account e sicurezza",
   "Intelligenza artificiale",
-  "Chiavi API",
+  "Sistema",
   "Ricerca annunci",
   "Candidature",
   "Connettori e plugin",

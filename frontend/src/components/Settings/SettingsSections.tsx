@@ -5,12 +5,12 @@ import ApplicationsSection from "./ApplicationsSection"
 import AssistantSection from "./AssistantSection"
 import GeneralSection from "./GeneralSection"
 import JobSearchSection from "./JobSearchSection"
-import KeysSection from "./KeysSection"
 import MovedToLinks from "./MovedToLinks"
 import NotificationsSection from "./NotificationsSection"
 import SecuritySection from "./SecuritySection"
 import { SettingsGroup } from "./SettingsGroup"
 import { ResetDefaults, SectionHeader } from "./SettingsUi"
+import SystemSection from "./SystemSection"
 import { fieldAnchor, type SectionId } from "./settingsFields"
 
 function AdvancedSection({ admin }: { admin: boolean }) {
@@ -57,16 +57,8 @@ function Body({
       return <SecuritySection admin={admin} />
     case "ai":
       return <AiSection admin={admin} />
-    case "chiavi":
-      return admin ? (
-        <div id={fieldAnchor("chiavi_api")}>
-          <KeysSection service={service} />
-        </div>
-      ) : (
-        <p className="text-sm text-muted-foreground">
-          Le chiavi API le gestisce l'amministratore.
-        </p>
-      )
+    case "sistema":
+      return <SystemSection admin={admin} service={service} />
     case "ricerca":
       return <JobSearchSection admin={admin} />
     case "candidature":

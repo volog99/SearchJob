@@ -10,6 +10,7 @@ import {
   ChartTooltip,
   ChartTooltipContent,
 } from "@/components/ui/chart"
+import { formatDayMonth } from "@/lib/dates"
 
 const config = {
   jobs: { label: "Annunci rilevati", color: "var(--chart-2)" },
@@ -19,7 +20,7 @@ const config = {
 
 /** Andamento giornaliero di annunci rilevati, pertinenti e candidature. */
 export default function Trend({ days }: { days: TrendDay[] }) {
-  const data = days.map((d) => ({ ...d, label: String(d.day).slice(5) }))
+  const data = days.map((d) => ({ ...d, label: formatDayMonth(String(d.day)) }))
   return (
     <Card>
       <CardHeader>

@@ -4,7 +4,13 @@ import { expect, test } from "@playwright/test"
 test("menu a gruppi e schede di Candidature", async ({ page }) => {
   await page.goto("/")
   const menu = page.locator("[data-sidebar='sidebar']")
-  for (const group of ["Oggi", "La mia ricerca", "Io", "Persone e scadenze"])
+  for (const group of [
+    "Oggi",
+    "La mia ricerca",
+    "Io",
+    "Persone e scadenze",
+    "Sistema",
+  ])
     await expect(menu.getByText(group, { exact: true })).toBeVisible()
   await expect(menu.getByRole("link", { name: "Obblighi" })).toBeVisible()
   await expect(menu.getByRole("link", { name: "Collegamenti" })).toBeVisible()
@@ -20,4 +26,44 @@ test("menu a gruppi e schede di Candidature", async ({ page }) => {
   )
   await tabs.getByRole("link", { name: "Offerte" }).click()
   await expect(page.getByText("Nessuna offerta da confrontare")).toBeVisible()
+})
+
+// Grafica M4 §5: la barra laterale cambia modo con la larghezza.
+test("voce attiva evidenziata e barra intera sul desktop", async ({ page }) => {
+  await page.setViewportSize({ width: 1366, height: 768 })
+  await page.goto("/annunci")
+  const sidebar = page.locator("[data-slot='sidebar']")
+  await expect(sidebar).toHaveAttribute("data-state", "expanded")
+  await expect(
+    sidebar.getByRole("link", { name: "Annunci", exact: true }),
+  ).toHaveAttribute("data-active", "true")
+  await expect(
+    sidebar.getByRole("link", { name: "Pannello", exact: true }),
+  ).not.toHaveAttribute("data-active", "true")
+})
+
+test("sul tablet solo icone con il nome al passaggio del mouse", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 900, height: 768 })
+  await page.goto("/")
+  const sidebar = page.locator("[data-slot='sidebar']")
+  await expect(sidebar).toHaveAttribute("data-collapsible", "icon")
+  await expect(page.locator("[data-sidebar='trigger']")).toHaveCount(0)
+  await sidebar.getByRole("link", { name: "Annunci", exact: true }).hover()
+  await expect(page.getByRole("tooltip", { name: "Annunci" })).toBeVisible()
+})
+
+test("sul telefono un cassetto che si chiude con Esc", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto("/")
+  await expect(page.locator("[data-slot='sidebar']")).toHaveCount(0)
+  await page.locator("[data-sidebar='trigger']").click()
+  const drawer = page.locator("[data-mobile='true']")
+  await expect(drawer).toBeVisible()
+  await expect(drawer.getByRole("link", { name: "Annunci" })).toBeVisible()
+  await expect(drawer.getByRole("button", { name: "Chiudi" })).toBeVisible()
+  await page.keyboard.press("Escape")
+  await expect(drawer).toBeHidden()
+  await expect(page.locator("[data-sidebar='trigger']")).toBeFocused()
 })

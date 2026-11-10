@@ -10,6 +10,7 @@ import {
   SidebarMenuItem,
   useSidebar,
 } from "@/components/ui/sidebar"
+import { isActiveItem } from "./active"
 
 export type Item = {
   icon: LucideIcon
@@ -48,20 +49,21 @@ export function Main({
                   aria-describedby="menu-lock"
                 >
                   <item.icon />
-                  <span>{item.title}</span>
+                  <span className="group-data-[collapsible=icon]:sr-only">
+                    {item.title}
+                  </span>
                 </SidebarMenuButton>
               ) : (
                 <SidebarMenuButton
                   tooltip={item.title}
-                  isActive={
-                    currentPath === item.path ||
-                    (item.also ?? []).includes(currentPath)
-                  }
+                  isActive={isActiveItem(item, currentPath)}
                   asChild
                 >
                   <RouterLink to={item.path} onClick={handleMenuClick}>
                     <item.icon />
-                    <span>{item.title}</span>
+                    <span className="group-data-[collapsible=icon]:sr-only">
+                      {item.title}
+                    </span>
                   </RouterLink>
                 </SidebarMenuButton>
               )}

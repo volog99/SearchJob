@@ -9,7 +9,8 @@ import { useForm } from "react-hook-form"
 import { z } from "zod"
 
 import { LoginService } from "@/client"
-import { AuthLayout } from "@/components/Common/AuthLayout"
+import { AuthHeading, AuthLayout } from "@/components/Common/AuthLayout"
+import { Button } from "@/components/ui/button"
 import {
   Form,
   FormControl,
@@ -19,7 +20,6 @@ import {
   FormMessage,
 } from "@/components/ui/form"
 import { Input } from "@/components/ui/input"
-import { LoadingButton } from "@/components/ui/loading-button"
 import { isLoggedIn } from "@/hooks/useAuth"
 import useCustomToast from "@/hooks/useCustomToast"
 import { handleError } from "@/utils"
@@ -84,9 +84,10 @@ function RecoverPassword() {
           onSubmit={form.handleSubmit(onSubmit)}
           className="flex flex-col gap-6"
         >
-          <div className="flex flex-col items-center gap-2 text-center">
-            <h1 className="text-2xl font-bold">Recupero password</h1>
-          </div>
+          <AuthHeading
+            title="Recupero della password"
+            lead="Ti mandiamo un'email con il collegamento per sceglierne una nuova."
+          />
 
           <div className="grid gap-4">
             <FormField
@@ -108,18 +109,22 @@ function RecoverPassword() {
               )}
             />
 
-            <LoadingButton
+            <Button
               type="submit"
               className="w-full"
-              loading={mutation.isPending}
+              pendingLabel="Invio…"
+              pending={mutation.isPending}
             >
               Continua
-            </LoadingButton>
+            </Button>
           </div>
 
-          <div className="text-center text-sm">
+          <div className="text-center text-sm text-foreground-secondary">
             Ricordi la password?{" "}
-            <RouterLink to="/login" className="underline underline-offset-4">
+            <RouterLink
+              to="/login"
+              className="text-foreground underline underline-offset-4"
+            >
               Accedi
             </RouterLink>
           </div>

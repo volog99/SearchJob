@@ -6,7 +6,7 @@ export type SectionId =
   | "generale"
   | "sicurezza"
   | "ai"
-  | "chiavi"
+  | "sistema"
   | "ricerca"
   | "candidature"
   | "connettori"
@@ -39,12 +39,10 @@ export const SECTIONS: Section[] = [
     adminOnly: true,
   },
   {
-    id: "chiavi",
-    title: "Chiavi API",
-    description:
-      "Tutte le chiavi in un posto: verifica, saldo e uso del mese di ognuna.",
+    id: "sistema",
+    title: "Sistema",
+    description: "Stato della ricerca automatica, uso dell'AI e chiavi API.",
     sub: true,
-    adminOnly: true,
   },
   {
     id: "ricerca",
@@ -262,7 +260,7 @@ export const FIELDS: FieldDef[] = [
   // Chiavi API
   c(
     "chiavi_api",
-    "chiavi",
+    "sistema",
     "Chiavi",
     "Chiavi API",
     "Collega, verifica e controlla saldo e uso di ogni chiave.",

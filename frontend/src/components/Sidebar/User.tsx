@@ -35,7 +35,7 @@ export function UserInfo({ fullName, email, wrap }: UserInfoProps) {
           {getInitials(fullName || "Utente")}
         </AvatarFallback>
       </Avatar>
-      <div className="flex flex-col items-start min-w-0">
+      <div className="flex flex-col items-start min-w-0 group-data-[collapsible=icon]:hidden">
         <p
           className={`text-sm font-medium w-full ${wrap ? "break-words" : "truncate"}`}
         >
@@ -77,8 +77,13 @@ export function User({ user }: { user: any }) {
               className="data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground"
               data-testid="user-menu"
             >
-              <UserInfo fullName={user?.full_name} email={user?.email} />
-              <ChevronsUpDown className="ml-auto size-4 text-muted-foreground" />
+              {/* nel cassetto del telefono l'email lunga va a capo e si legge intera */}
+              <UserInfo
+                fullName={user?.full_name}
+                email={user?.email}
+                wrap={isMobile}
+              />
+              <ChevronsUpDown className="ml-auto size-4 text-muted-foreground group-data-[collapsible=icon]:hidden" />
             </SidebarMenuButton>
           </DropdownMenuTrigger>
           <DropdownMenuContent

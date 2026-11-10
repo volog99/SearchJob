@@ -30,12 +30,13 @@ test("un errore di lettura appare come avviso", async ({ page }) => {
     r.fulfill({ status: 500, json: { detail: "Errore di prova" } }),
   )
   await page.goto("/")
-  await expect(
-    page.getByText("Impossibile caricare i dati").first(),
-  ).toBeVisible({
+  // Pannello: riquadro in pagina con «Riprova», niente avviso a scomparsa (grafica M4)
+  const box = page.getByRole("alert")
+  await expect(box).toContainText("Non riesco a caricare il Pannello", {
     timeout: 15_000, // gli errori del server si ritentano prima dell'avviso
   })
-  await expect(page.getByText("Errore di prova")).toBeVisible()
+  await expect(box).toContainText("(500)")
+  await expect(box.getByRole("button", { name: "Riprova" })).toBeVisible()
 })
 
 test("un 403 mostra l'avviso senza far uscire l'utente", async ({ page }) => {
@@ -46,9 +47,7 @@ test("un 403 mostra l'avviso senza far uscire l'utente", async ({ page }) => {
     }),
   )
   await page.goto("/")
-  await expect(
-    page.getByText("Non hai i permessi per questa operazione"),
-  ).toBeVisible()
+  await expect(page.getByRole("alert")).toContainText("(403)")
   await expect(page).not.toHaveURL(/\/login/)
 })
 

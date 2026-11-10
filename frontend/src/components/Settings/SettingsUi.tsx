@@ -55,7 +55,7 @@ export function ResetDefaults({ section }: { section: SectionId }) {
   const reset = useMutation({
     mutationFn: () =>
       AppSettingsService.resetAppSettings({
-        body: { section: section === "chiavi" ? "ai" : section } as never,
+        body: { section: section === "sistema" ? "ai" : section } as never,
       }).then((r) => r.data),
     onMutate: () => setSaveState({ kind: "saving" }),
     onSuccess: (data) => {

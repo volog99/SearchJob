@@ -28,7 +28,7 @@ const ACTIONS: Record<string, { label: string; to?: string }> = {
     label: "Sblocca la cassaforte",
     to: "/settings/sicurezza",
   },
-  apri_chiavi: { label: "Apri le chiavi API", to: "/settings/chiavi" },
+  apri_chiavi: { label: "Apri le chiavi API", to: "/settings/sistema" },
   apri_fonti: { label: "Apri le fonti", to: "/annunci" },
   riprova: { label: "Chiudi e riprova" },
 }

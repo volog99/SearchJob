@@ -2,6 +2,7 @@ import {
   createFileRoute,
   Link,
   notFound,
+  redirect,
   useLocation,
 } from "@tanstack/react-router"
 import { useEffect } from "react"
@@ -17,7 +18,15 @@ export const Route = createFileRoute("/_layout/settings/$section")({
     typeof search.servizio === "string" && search.servizio
       ? { servizio: search.servizio }
       : {},
-  beforeLoad: ({ params }) => {
+  beforeLoad: ({ params, search }) => {
+    // Vecchio indirizzo «chiavi» (anche nei link del backend): ora vive in «Sistema».
+    if (params.section === "chiavi")
+      throw redirect({
+        to: "/settings/$section",
+        params: { section: "sistema" },
+        search,
+        replace: true,
+      })
     if (!sectionOf(params.section as SectionId)) throw notFound()
   },
 })

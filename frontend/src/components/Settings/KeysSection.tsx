@@ -113,7 +113,7 @@ export function KeysSummary({
       </span>
       <Link
         to="/settings/$section"
-        params={{ section: "chiavi" }}
+        params={{ section: "sistema" }}
         className="underline touch:py-2.5"
       >
         Gestisci chiavi

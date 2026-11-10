@@ -10,7 +10,8 @@ import { useForm } from "react-hook-form"
 import { z } from "zod"
 
 import { LoginService } from "@/client"
-import { AuthLayout } from "@/components/Common/AuthLayout"
+import { AuthHeading, AuthLayout } from "@/components/Common/AuthLayout"
+import { Button } from "@/components/ui/button"
 import {
   Form,
   FormControl,
@@ -19,7 +20,6 @@ import {
   FormLabel,
   FormMessage,
 } from "@/components/ui/form"
-import { LoadingButton } from "@/components/ui/loading-button"
 import { PasswordInput } from "@/components/ui/password-input"
 import { isLoggedIn } from "@/hooks/useAuth"
 import useCustomToast from "@/hooks/useCustomToast"
@@ -101,9 +101,10 @@ function ResetPassword() {
           onSubmit={form.handleSubmit(onSubmit)}
           className="flex flex-col gap-6"
         >
-          <div className="flex flex-col items-center gap-2 text-center">
-            <h1 className="text-2xl font-bold">Nuova password</h1>
-          </div>
+          <AuthHeading
+            title="Nuova password"
+            lead="Scegli la nuova password per il tuo account."
+          />
 
           <div className="grid gap-4">
             <FormField
@@ -142,18 +143,22 @@ function ResetPassword() {
               )}
             />
 
-            <LoadingButton
+            <Button
               type="submit"
               className="w-full"
-              loading={mutation.isPending}
+              pendingLabel="Salvo…"
+              pending={mutation.isPending}
             >
               Salva la nuova password
-            </LoadingButton>
+            </Button>
           </div>
 
-          <div className="text-center text-sm">
+          <div className="text-center text-sm text-foreground-secondary">
             Ricordi la password?{" "}
-            <RouterLink to="/login" className="underline underline-offset-4">
+            <RouterLink
+              to="/login"
+              className="text-foreground underline underline-offset-4"
+            >
               Accedi
             </RouterLink>
           </div>

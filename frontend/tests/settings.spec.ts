@@ -71,8 +71,11 @@ test("Chiavi API: accanto al nome saldo e token del mese abbreviati", async ({
       ? route.fulfill({ json: KEYS })
       : route.continue(),
   )
-  await page.goto("/settings/chiavi")
+  await page.goto("/settings/sistema")
   await expect(page.getByRole("heading", { name: "Chiavi API" })).toBeVisible()
+  await expect(page.getByTestId("stato-sistema")).toContainText(
+    "Ultima ricerca",
+  )
   const rows = page.getByTestId("riga-chiave")
   await expect(rows.nth(0)).toContainText("≈ 7,50 € (stima)")
   await expect(rows.nth(0)).toContainText("86 k in · 1,2 M out")
@@ -98,7 +101,7 @@ test("aggiunge un provider locale dalle Chiavi API e lo elimina", async ({
       json: { ok: true, reason: null, offers: [{ id: "qwen3:14b" }] },
     }),
   )
-  await page.goto("/settings/chiavi")
+  await page.goto("/settings/sistema")
   const label = `PC di casa ${Date.now()}`
   await page.getByRole("button", { name: "Aggiungi chiave" }).click()
   await page.getByLabel("Servizio", { exact: true }).click()
@@ -137,7 +140,9 @@ test("cambia il livello dei ruoli AI", async ({ page }) => {
 test("da configurare porta alle Chiavi API con il servizio già scelto", async ({
   page,
 }) => {
+  // il vecchio indirizzo «chiavi» (anche nei link del backend) porta a «Sistema» con il servizio
   await page.goto("/settings/chiavi?servizio=adzuna")
+  await expect(page).toHaveURL(/\/settings\/sistema\?servizio=adzuna$/)
   await expect(page.getByLabel("App ID")).toBeVisible()
 })
 
@@ -236,7 +241,7 @@ test("verifica di una chiave AI: icone, leggenda e «Cosa userebbe SearchJob»",
       },
     }),
   )
-  await page.goto("/settings/chiavi")
+  await page.goto("/settings/sistema")
   await page.getByRole("button", { name: "Aggiungi chiave" }).click()
   await page.getByLabel("Servizio", { exact: true }).click()
   await page.getByRole("option", { name: /Anthropic/ }).click()
@@ -258,7 +263,7 @@ test("verifica di una chiave AI: icone, leggenda e «Cosa userebbe SearchJob»",
 test("chiave nel campo sbagliato: suggerisce il servizio giusto", async ({
   page,
 }) => {
-  await page.goto("/settings/chiavi")
+  await page.goto("/settings/sistema")
   await page.getByRole("button", { name: "Aggiungi chiave" }).click()
   await page.getByLabel("Servizio", { exact: true }).click()
   await page

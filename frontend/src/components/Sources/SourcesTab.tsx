@@ -144,7 +144,7 @@ export default function SourcesTab({ profileId }: { profileId: string }) {
                       {s.key_missing ? (
                         <Link
                           to="/settings/$section"
-                          params={{ section: "chiavi" }}
+                          params={{ section: "sistema" }}
                         >
                           Apri Chiavi API
                         </Link>
@@ -203,7 +203,7 @@ export default function SourcesTab({ profileId }: { profileId: string }) {
                         />
                         <Link
                           to="/settings/$section"
-                          params={{ section: "chiavi" }}
+                          params={{ section: "sistema" }}
                           className="text-xs text-primary underline"
                         >
                           Apri Chiavi API

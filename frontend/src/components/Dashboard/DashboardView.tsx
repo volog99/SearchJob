@@ -1,0 +1,198 @@
+// Pannello (grafica 2026-11-10 §6): intestazione a due righe, tre riquadri, poi le schede in griglia.
+// Solo presentazione: i dati arrivano dalla route, così gli stati si provano senza rete.
+import { Link } from "@tanstack/react-router"
+import { AlertTriangle } from "lucide-react"
+import type { CSSProperties } from "react"
+
+import type { DashboardOut, TaskOut } from "@/client"
+import EmptyState from "@/components/Common/EmptyState"
+import PageHeader from "@/components/Common/PageHeader"
+import { PageError } from "@/components/Common/PageState"
+import Technical from "@/components/Common/Technical"
+import Activity from "@/components/Dashboard/Activity"
+import Errors from "@/components/Dashboard/Errors"
+import Funnel from "@/components/Dashboard/Funnel"
+import Occupations from "@/components/Dashboard/Occupations"
+import TodoList from "@/components/Dashboard/TodoList"
+import TopJobs from "@/components/Dashboard/TopJobs"
+import Totals from "@/components/Dashboard/Totals"
+import Trend from "@/components/Dashboard/Trend"
+import { Button } from "@/components/ui/button"
+import { Skeleton } from "@/components/ui/skeleton"
+import { formatDayMonthLong } from "@/lib/dates"
+
+export const PERIODS: [number, string][] = [
+  [7, "7 giorni"],
+  [30, "30 giorni"],
+  [90, "90 giorni"],
+  [0, "Tutto"],
+]
+
+function PeriodPicker({
+  days,
+  onDays,
+}: {
+  days: number
+  onDays: (days: number) => void
+}) {
+  return (
+    <fieldset
+      className="flex gap-0.5 rounded-md border bg-surface-2 p-0.5"
+      aria-label="Periodo"
+    >
+      {PERIODS.map(([value, label]) => (
+        <button
+          key={label}
+          type="button"
+          aria-pressed={days === value}
+          onClick={() => onDays(value)}
+          className={`rounded-[4px] px-3 py-1 text-sm transition-colors touch:py-2.5 ${
+            days === value
+              ? "bg-primary-soft text-primary font-medium"
+              : "text-foreground-secondary hover:text-foreground"
+          }`}
+        >
+          {label}
+        </button>
+      ))}
+    </fieldset>
+  )
+}
+
+/** Segnaposto del Pannello: tre riquadri e due schede, con le misure finali. */
+function DashboardSkeleton() {
+  return (
+    <div
+      className="flex flex-col gap-6"
+      aria-busy="true"
+      data-testid="pannello-in-caricamento"
+    >
+      <span className="sr-only">Carico il Pannello…</span>
+      <div className="grid gap-3 sm:grid-cols-3">
+        {[0, 1, 2].map((i) => (
+          <Skeleton key={i} className="h-24" />
+        ))}
+      </div>
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+        <Skeleton className="h-48" />
+        <Skeleton className="h-48" />
+      </div>
+    </div>
+  )
+}
+
+/** Un solo avviso in linea se manca la chiave AI (solo per chi la può aggiungere). */
+function KeyWarning() {
+  return (
+    <div
+      role="status"
+      data-testid="avviso-chiave"
+      className="flex flex-wrap items-center gap-x-2 gap-y-1 rounded-md border-l-[3px] border-warning bg-warning-soft px-3 py-2 text-sm text-warning"
+    >
+      <AlertTriangle className="size-4 shrink-0" aria-hidden="true" />
+      <span>
+        Manca la chiave AI: senza, l'analisi degli annunci resta ferma.
+      </span>
+      <Link
+        to="/settings/$section"
+        params={{ section: "sistema" }}
+        className="font-medium underline underline-offset-4"
+      >
+        Aggiungi in Impostazioni
+      </Link>
+    </div>
+  )
+}
+
+export default function DashboardView({
+  data,
+  loading,
+  error,
+  onRetry,
+  days,
+  onDays,
+  pertinent,
+  onPertinent,
+  tasks,
+  admin,
+  today = new Date(),
+}: {
+  data?: DashboardOut
+  loading: boolean
+  error?: unknown
+  onRetry: () => void
+  days: number
+  onDays: (days: number) => void
+  pertinent: boolean
+  onPertinent: (pertinent: boolean) => void
+  tasks: TaskOut[]
+  admin: boolean
+  today?: Date
+}) {
+  const empty =
+    data && data.totals.jobs.value === 0 && data.funnel.inviate === 0
+  const missingKey =
+    admin && Array.isArray(data?.keys) && data.keys.length === 0
+  const grid = (i: number) => ({ "--i": i }) as CSSProperties
+  return (
+    <div className="flex flex-col gap-6" data-testid="dashboard">
+      <PageHeader
+        title="Pannello"
+        subtitle={`Oggi, ${formatDayMonthLong(today)}`}
+        actions={<PeriodPicker days={days} onDays={onDays} />}
+        className="mb-0"
+      />
+      {missingKey && <KeyWarning />}
+      {loading && !data && <DashboardSkeleton />}
+      {error && !data ? (
+        <PageError what="il Pannello" error={error} onRetry={onRetry} />
+      ) : null}
+      {data && (
+        <>
+          <Totals totals={data.totals} />
+          {empty && (
+            <div data-testid="dashboard-vuota">
+              <EmptyState
+                title="Ancora nessun annuncio nel periodo"
+                description="Il Pannello si riempie con la prima ricerca di annunci."
+                action={
+                  <Button asChild>
+                    <Link to="/annunci">Avvia la prima ricerca</Link>
+                  </Button>
+                }
+              />
+            </div>
+          )}
+          <div className="grid grid-cols-1 gap-6 lg:grid-cols-2 [&>*]:min-w-0">
+            <div className="animate-list-in" style={grid(1)}>
+              <TodoList items={data.todo} />
+            </div>
+            <div className="animate-list-in" style={grid(2)}>
+              <Activity tasks={tasks} />
+            </div>
+            <div className="animate-list-in" style={grid(3)}>
+              <Trend days={data.trend} />
+            </div>
+            <div className="animate-list-in" style={grid(4)}>
+              <Funnel funnel={data.funnel} />
+            </div>
+            <div className="animate-list-in" style={grid(5)}>
+              <TopJobs jobs={data.top_jobs} />
+            </div>
+            <div className="animate-list-in" style={grid(6)}>
+              <Occupations
+                data={data.occupations}
+                days={days}
+                pertinentOnly={pertinent}
+                onToggle={onPertinent}
+              />
+            </div>
+          </div>
+          <Technical>
+            <Errors items={data.errors ?? []} />
+          </Technical>
+        </>
+      )}
+    </div>
+  )
+}

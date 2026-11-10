@@ -6,7 +6,8 @@ import {
 } from "@tanstack/react-router"
 import { useForm } from "react-hook-form"
 import { z } from "zod"
-import { AuthLayout } from "@/components/Common/AuthLayout"
+import { AuthHeading, AuthLayout } from "@/components/Common/AuthLayout"
+import { Button } from "@/components/ui/button"
 import {
   Form,
   FormControl,
@@ -16,7 +17,6 @@ import {
   FormMessage,
 } from "@/components/ui/form"
 import { Input } from "@/components/ui/input"
-import { LoadingButton } from "@/components/ui/loading-button"
 import { PasswordInput } from "@/components/ui/password-input"
 import useAuth, { isLoggedIn } from "@/hooks/useAuth"
 
@@ -84,9 +84,10 @@ function SignUp() {
           onSubmit={form.handleSubmit(onSubmit)}
           className="flex flex-col gap-6"
         >
-          <div className="flex flex-col items-center gap-2 text-center">
-            <h1 className="text-2xl font-bold">Crea un account</h1>
-          </div>
+          <AuthHeading
+            title="Crea il tuo account"
+            lead="Un account per tenere al sicuro profili e candidature."
+          />
 
           <div className="grid gap-4">
             <FormField
@@ -163,18 +164,22 @@ function SignUp() {
               )}
             />
 
-            <LoadingButton
+            <Button
               type="submit"
               className="w-full"
-              loading={signUpMutation.isPending}
+              pendingLabel="Registro…"
+              pending={signUpMutation.isPending}
             >
               Registrati
-            </LoadingButton>
+            </Button>
           </div>
 
-          <div className="text-center text-sm">
+          <div className="text-center text-sm text-foreground-secondary">
             Hai già un account?{" "}
-            <RouterLink to="/login" className="underline underline-offset-4">
+            <RouterLink
+              to="/login"
+              className="text-foreground underline underline-offset-4"
+            >
               Accedi
             </RouterLink>
           </div>
