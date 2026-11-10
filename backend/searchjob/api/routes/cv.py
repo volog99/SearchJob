@@ -2,18 +2,20 @@ import uuid
 from typing import Literal
 
 from fastapi import APIRouter, HTTPException
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from sqlmodel import select
 
 from searchjob.ai.runner import AllModelsFailed
 from searchjob.api.deps import CurrentUser, SessionDep
 from searchjob.core.vault import VaultLocked
+from searchjob.cv.ats import AtsReport, ats_report, target_from_job, target_from_text
 from searchjob.cv.fidelity import FidelityError
 from searchjob.cv.models import GeneratedCV
 from searchjob.cv.privacy_clause import needs_clause
 from searchjob.cv.refresh import cv_status
 from searchjob.cv.render import generate_cv
 from searchjob.cv.translate import translate_sheet
+from searchjob.jobs.models import Job
 from searchjob.profiles.models import get_owned_profile
 from searchjob.profiles.sheet import Sheet
 from searchjob.settings.service import get_settings
@@ -22,7 +24,7 @@ router = APIRouter(tags=["cv"])
 
 
 class CvIn(BaseModel):
-    style: Literal["moderno", "europass"] = "moderno"
+    style: Literal["ats", "moderno", "europass"] = "moderno"
     lang: Literal["it", "en"] = "it"
 
 
@@ -41,6 +43,29 @@ def create_cv(profile_id: uuid.UUID, body: CvIn, session: SessionDep, user: Curr
         raise HTTPException(409, f"Serve intervento: la traduzione non è fedele ({exc})"[:400]) from None
     except AllModelsFailed:
         raise HTTPException(502, "AI non disponibile: la versione inglese richiede un provider AI attivo") from None
+
+
+class AtsIn(BaseModel):
+    job_id: uuid.UUID | None = None
+    text: str | None = Field(default=None, max_length=50_000)
+
+
+@router.post("/profiles/{profile_id}/cv/ats", response_model=AtsReport)
+def ats(profile_id: uuid.UUID, body: AtsIn, session: SessionDep, user: CurrentUser) -> AtsReport:
+    """Come vede il CV un filtro online per questo annuncio (salvato o incollato), senza AI."""
+    profile = get_owned_profile(session, user, profile_id)
+    if body.job_id:
+        job = session.get(Job, body.job_id)
+        if job is None or job.profile_id != profile.id:
+            raise HTTPException(404, "Annuncio non trovato")
+        target = target_from_job(job.data or {})
+        if not target.keywords and job.raw_text:
+            target = target_from_text(job.raw_text).model_copy(update={"title": target.title})
+    elif body.text and body.text.strip():
+        target = target_from_text(body.text)
+    else:
+        raise HTTPException(422, "Scegli un annuncio salvato o incolla il testo dell'annuncio")
+    return ats_report(Sheet.model_validate(profile.sheet or {}), target)
 
 
 @router.get("/profiles/{profile_id}/cv", response_model=list[GeneratedCV])
