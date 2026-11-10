@@ -1,4 +1,5 @@
 import uuid
+import zipfile
 from datetime import date, datetime
 from urllib.parse import quote
 
@@ -12,7 +13,7 @@ from searchjob.core.files import read_file
 from searchjob.core.vault import VaultLocked
 from searchjob.documents.extract import extract_text
 from searchjob.documents.identity import merge_front_back_pdf
-from searchjob.documents.ingest import ingest_upload
+from searchjob.documents.ingest import ingest_many
 from searchjob.documents.manage import DocumentInUse, delete_document, linked_items
 from searchjob.documents.models import CATEGORIES, Document
 from searchjob.documents.naming import archive_warnings
@@ -35,6 +36,8 @@ class DocumentPublic(BaseModel):
     expiry: date | None
     status: str
     status_message: str | None
+    ocr_confidence: float | None = None
+    read_method: str | None = None
     phase: str | None = None
     progress: int = 0
     created_at: datetime
@@ -50,9 +53,11 @@ async def upload_documents(profile_id: uuid.UUID, files: list[UploadFile], sessi
         if len(data) > MAX_UPLOAD:
             raise HTTPException(413, f"{upload.filename}: file troppo grande (max 25 MB)")
         try:
-            out.append(ingest_upload(session, profile, upload.filename or "documento", data))
+            out += ingest_many(session, profile, upload.filename or "documento", data)
         except VaultLocked:
             raise HTTPException(409, "Sblocca la cassaforte per caricare documenti")
+        except (ValueError, zipfile.BadZipFile) as exc:  # ZIP o EML rovinati o sospetti: il motivo in chiaro
+            raise HTTPException(422, f"{upload.filename}: {exc}"[:300]) from None
     return out
 
 

@@ -312,6 +312,12 @@ compilazione di un modulo, controllo del profilo) compare una barra con la perce
 corso e quelli finiti negli ultimi minuti, così l'avanzamento si vede anche cambiando pagina.
 
 ## Documenti: vedere, eliminare, seguire l'analisi
+- **Formati:** PDF (anche misti con pagine scansionate e protetti solo contro la modifica), foto e immagini
+  (JPG, PNG, HEIC del telefono, TIFF su più pagine), Word (DOCX; DOC se è installato LibreOffice), OpenOffice
+  (ODT), RTF, testo, pagine web salvate, email `.eml` (gli allegati diventano documenti a sé) e archivi ZIP (un
+  documento per file, con i limiti di sicurezza).
+- **Foto e scansioni:** prima della lettura vengono raddrizzate, ritagliate e pulite sul PC (OCR Tesseract in
+  italiano); si tiene la lettura più sicura e se ne salva la qualità.
 - Nel Profilo, «Archivio documenti»: ogni file ha «Visualizza» (occhio), «Scarica» ed «Elimina» (cestino).
 - **Visualizza** apre un pannello con l'anteprima (PDF, immagini, testo di DOCX/TXT) e i «Dati estratti nel
   profilo» venuti da quel file. Il file decifrato resta nel browser e non va mai all'AI.

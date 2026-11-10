@@ -77,8 +77,9 @@ export default function DropZone({ profileId }: { profileId: string }) {
         <div className="font-semibold">Trascina qui i tuoi documenti</div>
         <div className="text-sm text-muted-foreground">
           CV, percorso lavoratore, attestati, carta d'identità e patente (fronte
-          e retro)… Il software li legge, li rinomina, li archivia e aggiorna il
-          profilo.
+          e retro)… In qualsiasi formato: PDF, foto del telefono (anche HEIC),
+          Word, OpenOffice, RTF, pagine web, email con allegati e archivi ZIP.
+          Il software li legge, li rinomina, li archivia e aggiorna il profilo.
         </div>
       </div>
       {sending && (
