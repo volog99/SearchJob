@@ -181,6 +181,12 @@ def _only_local(chain: list[tuple[ProviderConnection, str]], images: bool) -> li
             and (not images or bool((info := model_info(link[1])) and info.vision))]
 
 
+def local_vision_ready(session: Session, role: str, profile_id: uuid.UUID) -> bool:
+    """C'è un modello sul PC con la visione per questo ruolo? Nessuna chiamata, solo la catena."""
+    spec = roles_mod.load_role(role, ROLES_DIR)
+    return bool(_only_local(model_chain(session, spec, None, acting_user(session, profile_id)), True))
+
+
 def _user_message(content: Any, images: list[bytes] | None) -> dict:
     text = json.dumps(content, ensure_ascii=False)
     if not images:

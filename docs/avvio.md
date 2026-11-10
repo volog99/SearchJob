@@ -319,6 +319,8 @@ corso e quelli finiti negli ultimi minuti, così l'avanzamento si vede anche cam
 - **Foto e scansioni:** prima della lettura vengono raddrizzate, ritagliate e pulite sul PC (OCR Tesseract in
   italiano); si tiene la lettura più sicura e se ne salva la qualità. Se la foto si legge male e sul PC c'è un
   modello AI con la visione (es. `ollama pull qwen3-vl:8b`), la legge lui: le immagini non vanno mai al cloud.
+  Con lo stesso modello, ogni pagina scansionata di un PDF viene riletta dall'AI sul PC (al massimo 50 per
+  documento, anche senza Tesseract); senza modello locale resta l'OCR.
 - **Catalogo:** il tipo si riconosce sul PC, senza AI: cedolini, CU, estratto INPS (Previdenza); scheda SAP, DID,
   patto di servizio (Centro per l'Impiego); contratti e UNILAV; attestati (sicurezza, HACCP, carrelli), diplomi,
   CV. La scadenza si legge vicino a «Scadenza» o «Valido fino al». I verbali di invalidità e L. 68/99 vanno in

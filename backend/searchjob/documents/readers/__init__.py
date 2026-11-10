@@ -4,29 +4,21 @@
 contenuti (diventano documenti a sé).
 """
 
-from dataclasses import dataclass, field
 from pathlib import Path
 
 from searchjob.documents.readers import containers, images, office, pdf
+from searchjob.documents.readers.base import Extraction, ScannedWithoutOcr
 
 IMAGE_EXT = images.IMAGE_EXT
 OFFICE_EXT = office.OFFICE_EXT
 CONTAINER_EXT = containers.CONTAINER_EXT
-
-
-@dataclass
-class Extraction:
-    text: str
-    confidence: float | None = None  # media dell'OCR (0–100), None se il testo era già nel file
-    method: str = "testo"  # testo | ocr | testo+ocr | ai_locale
-    children: list[tuple[str, bytes]] = field(default_factory=list)  # allegati di EML, file di ZIP
+__all__ = ["CONTAINER_EXT", "IMAGE_EXT", "OFFICE_EXT", "Extraction", "ScannedWithoutOcr", "read"]
 
 
 def read(data: bytes, filename: str) -> Extraction:
     ext = Path(filename).suffix.lower()
     if ext == ".pdf":
-        text, conf, method = pdf.read_pdf(data)
-        return Extraction(text, conf, method)
+        return pdf.read_pdf(data)
     if ext in IMAGE_EXT:
         text, conf = images.read_image(data)
         return Extraction(text, conf, "ocr")
