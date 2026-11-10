@@ -94,3 +94,18 @@ def test_empty_profile_preview(client: TestClient, normal_user_token_headers) ->
     pid = client.post(f"{API}/profiles/", json={"name": "Vuoto"}, headers=normal_user_token_headers).json()["id"]
     r = client.post(f"{API}/profiles/{pid}/cv/preview", headers=normal_user_token_headers, json={"style": "ats"})
     assert r.status_code == 200 and "<html" in r.text and "None" not in r.text
+
+
+def test_known_skill_route(client: TestClient, normal_user_token_headers, pid) -> None:  # type: ignore[no-untyped-def]
+    url = f"{API}/profiles/{pid}/cv/known-skill"
+    sheet = client.post(url, headers=normal_user_token_headers, json={"name": "SAP"}).json()["sheet"]
+    assert [s["name"] for s in sheet["skills"]][-1] == "SAP"
+    assert client.post(url, headers=normal_user_token_headers, json={"name": " "}).status_code == 422
+
+
+def test_enrich_without_ai_says_why(client: TestClient, normal_user_token_headers, pid) -> None:  # type: ignore[no-untyped-def]
+    r = client.post(f"{API}/profiles/{pid}/cv/enrich/questions", headers=normal_user_token_headers)
+    assert r.status_code == 502 and "AI non disponibile" in r.json()["detail"]
+    empty = client.post(f"{API}/profiles/{pid}/cv/enrich/points", headers=normal_user_token_headers,
+                        json={"answers": []}).json()
+    assert empty == {"proposals": [], "discarded": 0}

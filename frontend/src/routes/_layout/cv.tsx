@@ -7,6 +7,7 @@ import { CvService } from "@/client"
 import { NoProfile, PageLoading } from "@/components/Common/PageState"
 import AtsPanel from "@/components/CvStudio/AtsPanel"
 import CvPreview from "@/components/CvStudio/CvPreview"
+import EnrichDialog from "@/components/CvStudio/EnrichDialog"
 import StudioEditor, {
   type Draft,
   type Settings,
@@ -91,6 +92,17 @@ function Studio({ profileId, sheet }: { profileId: string; sheet: Sheet }) {
     },
     onError: handleError.bind(showErrorToast),
   })
+  const know = useMutation({
+    mutationFn: (name: string) =>
+      CvService.knownSkill({ path: { profile_id: profileId }, body: { name } }),
+    onSuccess: (_r, name) => {
+      showSuccessToast(
+        `«${name}» aggiunta alle competenze: al colloquio preparati a dimostrarla`,
+      )
+      queryClient.invalidateQueries({ queryKey: ["profiles"] })
+    },
+    onError: handleError.bind(showErrorToast),
+  })
   const photo = useMutation({
     mutationFn: (file: File) =>
       CvService.uploadPhoto({
@@ -161,6 +173,17 @@ function Studio({ profileId, sheet }: { profileId: string; sheet: Sheet }) {
               }}
               onPhoto={(file) => photo.mutate(file)}
             />
+            <div className="mt-4">
+              <EnrichDialog
+                profileId={profileId}
+                beforeStart={save}
+                onAccepted={(p) => {
+                  const work = ((p.sheet ?? {}) as Sheet).work ?? []
+                  setDraft((d) => ({ ...d, work }))
+                  queryClient.invalidateQueries({ queryKey: ["profiles"] })
+                }}
+              />
+            </div>
           </CardContent>
         </Card>
         <CvPreview
@@ -173,6 +196,7 @@ function Studio({ profileId, sheet }: { profileId: string; sheet: Sheet }) {
           profileId={profileId}
           beforeCheck={save}
           pdfCheck={pdfCheck}
+          onKnow={(name) => know.mutate(name)}
         />
       </div>
     </div>

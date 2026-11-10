@@ -7,9 +7,18 @@ from typing import Any, Literal
 from fastapi import APIRouter, Body, HTTPException, Response, UploadFile
 from pydantic import BaseModel, ValidationError
 
+from searchjob.ai.runner import AllModelsFailed
 from searchjob.api.deps import CurrentUser, SessionDep
 from searchjob.core.files import save_file
 from searchjob.core.vault import VaultLocked
+from searchjob.cv.enrich import (
+    Answer,
+    EnrichResult,
+    Question,
+    add_known_skill,
+    ask_questions,
+    write_points,
+)
 from searchjob.cv.render import render_html
 from searchjob.cv.settings import CvSettings, load, photo_jpeg, photo_uri
 from searchjob.documents.models import Document
@@ -125,3 +134,43 @@ async def upload_photo(profile_id: uuid.UUID, file: UploadFile, session: Session
     session.add(profile)
     session.commit()
     return settings
+
+
+@router.post("/profiles/{profile_id}/cv/enrich/questions", response_model=list[Question])
+def enrich_questions(profile_id: uuid.UUID, session: SessionDep, user: CurrentUser) -> list[Question]:
+    """«Rafforza il CV»: al massimo 6 domande sulle esperienze vaghe (una chiamata AI, al clic)."""
+    profile = get_owned_profile(session, user, profile_id)
+    try:
+        return ask_questions(session, profile)
+    except AllModelsFailed as exc:
+        raise HTTPException(502, f"AI non disponibile: {exc}"[:300]) from None
+
+
+class AnswersIn(BaseModel):
+    answers: list[Answer]
+
+
+@router.post("/profiles/{profile_id}/cv/enrich/points", response_model=EnrichResult)
+def enrich_points(profile_id: uuid.UUID, body: AnswersIn, session: SessionDep, user: CurrentUser) -> EnrichResult:
+    """Punti nuovi scritti solo con le risposte: diventano proposte da accettare."""
+    profile = get_owned_profile(session, user, profile_id)
+    try:
+        return write_points(session, profile, body.answers)
+    except AllModelsFailed as exc:
+        raise HTTPException(502, f"AI non disponibile: {exc}"[:300]) from None
+
+
+class KnownSkillIn(BaseModel):
+    name: str
+
+
+@router.post("/profiles/{profile_id}/cv/known-skill", response_model=Profile)
+def known_skill(profile_id: uuid.UUID, body: KnownSkillIn, session: SessionDep, user: CurrentUser) -> Profile:
+    """«Lo so fare» su una parola mancante del controllo ATS."""
+    profile = get_owned_profile(session, user, profile_id)
+    try:
+        add_known_skill(session, profile, body.name)
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from None
+    session.refresh(profile)
+    return profile

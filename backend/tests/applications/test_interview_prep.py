@@ -112,3 +112,13 @@ def test_strengths_and_company_never_invented(env: dict[str, Any], monkeypatch: 
     db.add(profile)
     db.commit()
     assert prepare_interview(db, profile, app, regenerate=True).data["punti_forti"] == []  # nessun fatto
+
+
+def test_confirmed_ats_skills_passed_to_coach(env: dict[str, Any]) -> None:
+    db, profile = env["db"], env["profile"]
+    profile.cv_settings = {"confirmed": ["sap"]}
+    db.add(profile)
+    db.commit()
+    prepare_interview(db, profile, env["app"])
+    sent = json.loads(env["fake"].calls[0]["messages"][0]["content"])
+    assert sent["da_dimostrare"] == ["sap"]

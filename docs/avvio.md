@@ -356,6 +356,11 @@ corso e quelli finiti negli ultimi minuti, così l'avanzamento si vede anche cam
   ordine delle sezioni da trascinare con l'interruttore per nasconderle, punti delle esperienze e foto (facoltativa,
   mai nel modello ATS); al centro l'anteprima che segue la bozza; a destra il punteggio ATS. «Salva modifiche»
   scrive nella scheda come «inserito da te»; «Genera PDF e DOCX» salva e mostra il controllo finale del PDF.
+- **Rafforza il CV:** nello studio, al clic, l'AI fa al massimo 6 domande sulle esperienze vaghe. Con le
+  risposte scrive punti nuovi che usano solo quei fatti: numeri o attestati non scritti da te vengono scartati.
+  I punti si accettano o si rifiutano.
+- **«Lo so fare»:** su una parola mancante del pannello ATS la aggiunge alle competenze («inserita da te»). Il coach
+  dei colloqui propone come dimostrarla.
 - **Punteggio per annuncio** (`POST /profiles/{id}/cv/ats`, nello studio «Crea CV»): parole chiave 40%,
   competenze 20%, titolo 15%, sezioni 15%, date 10%, con le parole mancanti e i consigli.
 

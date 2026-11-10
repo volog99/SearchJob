@@ -15,6 +15,7 @@ from searchjob.applications.stories import match_stories
 from searchjob.core import tasks
 from searchjob.core.db import engine
 from searchjob.cv.fidelity import check_fidelity
+from searchjob.cv.settings import load as load_cv_settings
 from searchjob.jobs.legal import legal
 from searchjob.jobs.models import Job
 from searchjob.privacy.sanitize import sanitize_external
@@ -45,7 +46,8 @@ def prepare_interview(session: Session, profile: Any, app: Application, *, regen
     if posting.get("description"):
         posting["description"] = sanitize_external(posting["description"])[0][:6000]
     result = run_role("coach_colloquio", {"annuncio": posting, "scheda": sheet.model_dump(mode="json", exclude_none=True),
-                                          "stato": app.status}, profile_id=profile.id, session=session)
+                                          "stato": app.status, "da_dimostrare": load_cv_settings(profile).confirmed},
+                      profile_id=profile.id, session=session)
     has_facts = bool(sheet.work or sheet.education or sheet.skills or sheet.patenti)
     for item in result.get("domande") or []:
         trace = item.get("traccia")
