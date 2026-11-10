@@ -35,7 +35,9 @@ test("Preferenze del tragitto e riga con netto reale nella scheda", async ({
   )
   await page.getByLabel("Entro").selectOption("30")
   // salvataggio automatico: nessun pulsante «Salva»
-  await expect(page.getByTestId("stato-salvataggio")).toHaveText("Salvato ✓")
+  await expect(page.getByTestId("stato-salvataggio")).toContainText(
+    "Salvato alle",
+  )
   await page.reload()
   await expect(page.getByLabel("Consumo (litri ogni 100 km)")).toHaveValue(
     "6,5",
@@ -73,5 +75,7 @@ test("Preferenze del tragitto e riga con netto reale nella scheda", async ({
   await page.getByLabel("Consumo (litri ogni 100 km)").fill("")
   await page.getByLabel("Entro").selectOption("")
   // salvataggio automatico: nessun pulsante «Salva»
-  await expect(page.getByTestId("stato-salvataggio")).toHaveText("Salvato ✓")
+  await expect(page.getByTestId("stato-salvataggio")).toContainText(
+    "Salvato alle",
+  )
 })

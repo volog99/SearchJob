@@ -1,8 +1,10 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query"
-import { useState } from "react"
+import { useEffect, useState } from "react"
 
 import { AppSettingsService } from "@/client"
+import SaveIndicator from "@/components/Common/SaveIndicator"
 import { Button } from "@/components/ui/button"
+import { useSaveStatus } from "@/hooks/useSaveStatus"
 import { type SectionId, sectionOf } from "./settingsFields"
 import {
   APP_SETTINGS_KEY,
@@ -11,27 +13,19 @@ import {
   useSaveState,
 } from "./useAppSettings"
 
-/** «Salvataggio…» → «Salvato» solo dopo la risposta del server; errore con «Riprova». */
+/** «Salvataggio…» → «Salvato alle HH:MM» solo dopo la risposta del server; errore con «Riprova».
+ *  Lo stesso indicatore delle altre pagine (SaveIndicator), e la barra di stato in basso lo legge. */
 export function SaveStatus() {
   const state = useSaveState()
-  if (state.kind === "idle") return null
+  const { savedAt, mark } = useSaveStatus()
+  useEffect(() => mark(state.kind), [state.kind, mark])
   return (
-    <output
-      aria-live="polite"
-      data-testid="stato-salvataggio"
-      className="flex items-center gap-2 text-sm text-muted-foreground"
-    >
-      {state.kind === "saving" && "Salvataggio…"}
-      {state.kind === "saved" && "Salvato"}
-      {state.kind === "error" && (
-        <>
-          <span className="text-destructive">Non salvato: {state.reason}</span>
-          <Button size="sm" variant="outline" onClick={state.retry}>
-            Riprova
-          </Button>
-        </>
-      )}
-    </output>
+    <SaveIndicator
+      status={state.kind}
+      savedAt={savedAt}
+      reason={state.kind === "error" ? state.reason : undefined}
+      onRetry={state.kind === "error" ? state.retry : undefined}
+    />
   )
 }
 

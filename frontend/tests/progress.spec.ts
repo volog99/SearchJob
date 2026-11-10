@@ -58,7 +58,9 @@ test("la ricerca mostra la barra con la fase e il pannello Attività", async ({
   await expect(bar).toContainText("40%")
   await expect(bar).toContainText("Fonte 1 di 3: leggo InfoJobs")
   await page.getByRole("button", { name: /Attività in corso \(1\)/ }).click()
-  await expect(page.getByText("Ricerca annunci")).toBeVisible()
+  await expect(
+    page.getByText("Ricerca annunci", { exact: true }), // nel pannello; la barra di stato dice «Ricerca annunci · 40 %»
+  ).toBeVisible()
   await expect(page.getByRole("button", { name: "Avvia ricerca" })).toBeVisible(
     {
       timeout: 15000,

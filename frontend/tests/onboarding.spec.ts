@@ -41,7 +41,7 @@ test("completa wizard saltando provider e cv arriva al profilo", async ({
   await expect(page.getByRole("heading", { name, exact: true })).toBeVisible()
 })
 
-test("cassaforte bloccata mostra sblocca", async ({ page }) => {
+test("cassaforte chiusa: schermo di blocco e «Apri»", async ({ page }) => {
   let unlocked = false
   await page.route("**/api/v1/vault/status", (route) =>
     route.fulfill({ json: { initialized: true, unlocked } }),
@@ -51,9 +51,9 @@ test("cassaforte bloccata mostra sblocca", async ({ page }) => {
     return route.fulfill({ json: { initialized: true, unlocked: true } })
   })
   await page.goto("/")
-  await expect(page.getByText("Sblocca la cassaforte")).toBeVisible()
+  await expect(page.getByText("Cassaforte chiusa")).toBeVisible()
   await page.getByLabel("Master password").fill("password-sicura-1")
-  await page.getByRole("button", { name: "Sblocca" }).click()
+  await page.getByRole("button", { name: "Apri", exact: true }).click()
   await expect(
     page
       .getByTestId("dashboard")

@@ -1,31 +1,23 @@
+// Pagina 404 (spec 2026-11-10 §4): icona, «Pagina non trovata», il passo successivo.
 import { Link } from "@tanstack/react-router"
+import { FileQuestion } from "lucide-react"
+
+import EmptyState from "@/components/Common/EmptyState"
 import { Button } from "@/components/ui/button"
 
-const NotFound = () => {
+export default function NotFound() {
   return (
-    <div
-      className="flex min-h-screen items-center justify-center flex-col p-4"
-      data-testid="not-found"
-    >
-      <div className="flex items-center z-10">
-        <div className="flex flex-col ml-4 items-center justify-center p-4">
-          <span className="text-6xl md:text-8xl font-bold leading-none mb-4">
-            404
-          </span>
-          <span className="text-2xl font-bold mb-2">Ops!</span>
-        </div>
-      </div>
-
-      <p className="text-lg text-muted-foreground mb-4 text-center z-10">
-        La pagina che cerchi non esiste.
-      </p>
-      <div className="z-10">
-        <Link to="/">
-          <Button className="mt-4">Torna al Pannello</Button>
-        </Link>
-      </div>
+    <div className="mx-auto w-full max-w-2xl p-6" data-testid="not-found">
+      <EmptyState
+        icon={<FileQuestion className="size-5" aria-hidden="true" />}
+        title="Pagina non trovata"
+        description="L'indirizzo non corrisponde a nessuna pagina di SearchJob. Controlla il collegamento o riparti dal Pannello."
+        action={
+          <Button asChild>
+            <Link to="/">Torna al Pannello</Link>
+          </Button>
+        }
+      />
     </div>
   )
 }
-
-export default NotFound

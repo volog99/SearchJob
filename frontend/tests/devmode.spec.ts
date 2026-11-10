@@ -38,7 +38,7 @@ test("modifica proposta e applicata", async ({ page }) => {
     })
   })
   await page.goto("/")
-  await page.getByRole("button", { name: "Apri assistente" }).click()
+  await page.getByRole("button", { name: "Assistente", exact: true }).click()
   await page.getByRole("button", { name: "Modifica l'app" }).click()
   await expect(page.getByText("Test superati")).toBeVisible()
   await page.getByText("Cosa ha fatto l'agente").click()

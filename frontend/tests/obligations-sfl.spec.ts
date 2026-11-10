@@ -39,7 +39,9 @@ test("una preferenza cambiata resta dopo il ricaricamento senza premere nulla", 
   await newProfile(page, `Auto ${Date.now()}`)
   await page.goto("/preferenze")
   await page.getByLabel("Consumo (litri ogni 100 km)").fill("7")
-  await expect(page.getByTestId("stato-salvataggio")).toHaveText("Salvato ✓")
+  await expect(page.getByTestId("stato-salvataggio")).toContainText(
+    "Salvato alle",
+  )
   await page.reload()
   await expect(page.getByLabel("Consumo (litri ogni 100 km)")).toHaveValue("7")
 })

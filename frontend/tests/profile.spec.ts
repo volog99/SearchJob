@@ -92,7 +92,9 @@ test("preferenze si salvano da sole e si azzerano", async ({ page }) => {
       .click()
   }
   await page.keyboard.press("Escape")
-  await expect(page.getByTestId("stato-salvataggio")).toHaveText("Salvato ✓") // da solo
+  await expect(page.getByTestId("stato-salvataggio")).toContainText(
+    "Salvato alle",
+  ) // da solo
   await page.reload()
   for (const role of ["Magazziniere", "Carrellista"])
     await expect(

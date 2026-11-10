@@ -62,3 +62,67 @@ test("un 401 (sessione non valida) riporta al login", async ({ page }) => {
   await page.goto("/")
   await expect(page).toHaveURL(/\/login/)
 })
+
+// Grafica M3: niente pagina bianca neanche sul guscio; la rete assente è una striscia, non un muro.
+
+test("stato della cassaforte in errore: riquadro con «Riprova» che ricarica", async ({
+  page,
+}) => {
+  let broken = true
+  await page.route("**/api/v1/vault/status", (r) =>
+    broken
+      ? r.fulfill({ status: 500, json: { detail: "Errore di prova" } })
+      : r.fulfill({ json: { initialized: true, unlocked: true } }),
+  )
+  await page.goto("/")
+  const box = page.getByTestId("errore-pagina")
+  await expect(box).toContainText(
+    "Non riesco a caricare lo stato della cassaforte",
+    {
+      timeout: 15_000, // gli errori del server si ritentano prima del riquadro
+    },
+  )
+  broken = false
+  await box.getByRole("button", { name: "Riprova" }).click()
+  await expect(
+    page
+      .getByTestId("dashboard")
+      .or(page.getByTestId("dashboard-senza-profilo")),
+  ).toBeVisible()
+})
+
+test("password della cassaforte sbagliata: «Password non corretta», si resta lì", async ({
+  page,
+}) => {
+  await page.route("**/api/v1/vault/status", (r) =>
+    r.fulfill({ json: { initialized: true, unlocked: false } }),
+  )
+  await page.route("**/api/v1/vault/unlock", (r) =>
+    r.fulfill({ status: 400, json: { detail: "Password errata" } }),
+  )
+  await page.goto("/")
+  await page.getByLabel("Master password").fill("password-sbagliata-1")
+  await page.getByRole("button", { name: "Apri", exact: true }).click()
+  await expect(page.getByText("Password non corretta")).toBeVisible()
+  await expect(page.getByTestId("cassaforte-chiusa")).toBeVisible()
+  await expect(page).not.toHaveURL(/\/login/)
+})
+
+test("rete assente: striscia «Senza connessione», i dati restano, «Riprova ora» la toglie", async ({
+  page,
+}) => {
+  await page.goto("/")
+  const home = page
+    .getByTestId("dashboard")
+    .or(page.getByTestId("dashboard-senza-profilo"))
+  await expect(home).toBeVisible()
+  await page.route("**/api/**", (r) => r.abort())
+  await page.getByRole("link", { name: "Annunci", exact: true }).click()
+  const strip = page.getByRole("alert").filter({ hasText: "Senza connessione" })
+  await expect(strip).toBeVisible({ timeout: 20_000 }) // tre tentativi prima della striscia
+  await expect(strip).toContainText("Riprovo tra")
+  await page.unroute("**/api/**")
+  await strip.getByRole("button", { name: "Riprova ora" }).click()
+  await expect(strip).toBeHidden()
+  await expect(page.getByText("Connessione ripristinata")).toBeVisible()
+})

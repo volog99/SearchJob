@@ -165,6 +165,7 @@
   --animate-check-pop: check-pop 250ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
   --animate-pulse-dot: pulse-dot 1.2s ease-in-out infinite;
   --animate-drawer: drawer 250ms ease-out both;
+  --animate-global-bar: global-bar 600ms cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
 }
 
 /* Catalogo delle animazioni (spec §5): solo CSS, 150–300 ms, niente sfondi animati. */
@@ -226,11 +227,8 @@
   0% {
     transform: scaleX(0);
   }
-  75% {
-    transform: scaleX(0.8);
-  }
   100% {
-    transform: scaleX(1);
+    transform: scaleX(0.8);
   }
 }
 @keyframes pulse-dot {
@@ -314,6 +312,8 @@
   }
   html {
     color-scheme: dark;
+    /* la barra di stato è fissa in basso: chi scorre un campo in vista non ci finisce sotto */
+    scroll-padding-bottom: 2.5rem;
   }
   body {
     @apply bg-background text-foreground font-sans antialiased;

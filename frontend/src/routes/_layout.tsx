@@ -1,26 +1,36 @@
+// Guscio dell'app (spec 2026-11-10 §4 e §11): intestazione con barra globale, striscia «senza connessione»,
+// contenuto, barra di stato in basso; Assistente e Appunti in pannelli laterali aperti dalle icone.
 import { createFileRoute, Outlet, redirect } from "@tanstack/react-router"
-import { useEffect, useState } from "react"
+import { Bot } from "lucide-react"
+import { useEffect, useRef, useState } from "react"
 import ActionWatcher from "@/components/Actions/ActionWatcher"
 import ErrorsButton from "@/components/AgentErrors/ErrorsButton"
-import ChatButton from "@/components/Assistant/ChatButton"
-import { Footer } from "@/components/Common/Footer"
+import AssistantPanel from "@/components/Assistant/AssistantPanel"
+import ChatPanel from "@/components/Assistant/ChatPanel"
+import GlobalProgress from "@/components/Common/GlobalProgress"
+import NotFound from "@/components/Common/NotFound"
+import OfflineBanner from "@/components/Common/OfflineBanner"
 import ProfileSwitcher from "@/components/Common/ProfileSwitcher"
-import VaultGate from "@/components/Common/VaultGate"
+import StatusBar from "@/components/Common/StatusBar"
+import VaultGate, { useVaultLocked } from "@/components/Common/VaultGate"
 import { OPEN_NOTES } from "@/components/Notes/FromNotes"
 import NotesButton from "@/components/Notes/NotesButton"
 import NotesPanel from "@/components/Notes/NotesPanel"
 import Bell from "@/components/Notifications/Bell"
 import AppSidebar from "@/components/Sidebar/AppSidebar"
 import ActivityButton from "@/components/Tasks/ActivityButton"
+import { Button } from "@/components/ui/button"
 import {
   SidebarInset,
   SidebarProvider,
   SidebarTrigger,
 } from "@/components/ui/sidebar"
 import { isLoggedIn } from "@/hooks/useAuth"
+import { cn } from "@/lib/utils"
 
 export const Route = createFileRoute("/_layout")({
   component: Layout,
+  notFoundComponent: NotFound,
   beforeLoad: async () => {
     if (!isLoggedIn()) {
       throw redirect({
@@ -32,37 +42,61 @@ export const Route = createFileRoute("/_layout")({
 
 function Layout() {
   const [notesOpen, setNotesOpen] = useState(false)
+  const [assistantOpen, setAssistantOpen] = useState(false)
+  const assistantButton = useRef<HTMLButtonElement>(null)
+  const locked = useVaultLocked()
   useEffect(() => {
     const open = () => setNotesOpen(true) // «Apri negli appunti» dalle schede collegate
     window.addEventListener(OPEN_NOTES, open)
     return () => window.removeEventListener(OPEN_NOTES, open)
   }, [])
   return (
-    <SidebarProvider>
+    <SidebarProvider
+      // cassaforte chiusa: la barra laterale resta visibile ma attenuata
+      className={cn(locked && "[&_[data-slot=sidebar]]:opacity-60")}
+    >
       <AppSidebar />
       <SidebarInset className="min-w-0">
         <header className="sticky top-0 z-10 flex h-16 shrink-0 items-center gap-2 border-b bg-background px-4">
           <SidebarTrigger className="-ml-1 text-muted-foreground" />
           <ProfileSwitcher />
           <div className="ml-auto flex shrink-0 items-center gap-1">
+            <ActivityButton />
             <NotesButton
               open={notesOpen}
               onToggle={() => setNotesOpen((o) => !o)}
             />
-            <ActivityButton />
+            <Button
+              ref={assistantButton}
+              variant="ghost"
+              size="icon"
+              aria-label="Assistente"
+              aria-pressed={assistantOpen}
+              onClick={() => setAssistantOpen((o) => !o)}
+            >
+              <Bot className="size-5" />
+            </Button>
             <ErrorsButton />
             <Bell />
           </div>
+          <GlobalProgress />
         </header>
-        <main className="flex-1 p-6 pb-24 md:p-8">
+        <OfflineBanner />
+        <main className="flex-1 p-6 md:p-8">
           <div className="mx-auto max-w-7xl">
             <VaultGate>
               <Outlet />
             </VaultGate>
           </div>
         </main>
-        <Footer />
-        <ChatButton />
+        <StatusBar />
+        <AssistantPanel
+          open={assistantOpen}
+          onOpenChange={setAssistantOpen}
+          returnFocusTo={assistantButton}
+        >
+          <ChatPanel />
+        </AssistantPanel>
         <ActionWatcher />
         {notesOpen && <NotesPanel onClose={() => setNotesOpen(false)} />}
       </SidebarInset>

@@ -14,6 +14,7 @@ import { Toaster } from "./components/ui/sonner"
 import "@fontsource-variable/ibm-plex-sans"
 import "@fontsource/ibm-plex-mono/500.css"
 import "./index.css"
+import { configureOnline, reportSuccess } from "./hooks/useOnline"
 import { installActionLog } from "./lib/actionLog"
 import { onMutationError, onQueryError, shouldRetry } from "./lib/apiErrors"
 import { routeTree } from "./routeTree.gen"
@@ -25,10 +26,16 @@ client.setConfig({
 installActionLog(client.instance) // ogni azione registra il suo esito (spec Fase 9 §M)
 
 const queryClient = new QueryClient({
-  queryCache: new QueryCache({ onError: onQueryError }),
+  queryCache: new QueryCache({
+    onError: onQueryError,
+    onSuccess: reportSuccess,
+  }),
   mutationCache: new MutationCache({ onError: onMutationError }),
   defaultOptions: { queries: { retry: shouldRetry } },
 })
+
+// tornata la connessione, i dati si ricaricano da soli
+configureOnline({ onRestored: () => queryClient.invalidateQueries() })
 
 const router = createRouter({ routeTree })
 declare module "@tanstack/react-router" {

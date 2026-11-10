@@ -172,7 +172,9 @@ test("impostazioni salvate da sole, «Salvato» dopo la risposta", async ({
   await page
     .getByLabel("Soglia di punteggio", { exact: true })
     .selectOption("80") // valori consigliati in tendina (spec Fase 10 §10.4)
-  await expect(page.getByTestId("stato-salvataggio")).toHaveText("Salvato")
+  await expect(page.getByTestId("stato-salvataggio")).toContainText(
+    "Salvato alle",
+  )
   await page.goto("/settings/candidature")
   await page.locator("#campo-followup_days").selectOption("7")
   await expect

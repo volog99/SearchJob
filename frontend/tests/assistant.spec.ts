@@ -78,10 +78,25 @@ const answer = (proposta: object | null) => ({
 
 async function ask(page: Page, text: string) {
   await page.goto("/")
-  await page.getByRole("button", { name: "Apri assistente" }).click()
+  await page.getByRole("button", { name: "Assistente", exact: true }).click()
   await page.getByLabel("Scrivi all'assistente").fill(text)
   await page.getByRole("button", { name: "Invia" }).click()
 }
+
+test("pannello laterale: si apre dall'icona, Esc lo chiude, la pagina resta sotto", async ({
+  page,
+}) => {
+  await page.goto("/")
+  await page.getByRole("button", { name: "Assistente", exact: true }).click()
+  const panel = page.getByRole("dialog", { name: "Assistente" })
+  await expect(panel).toBeVisible()
+  await expect(panel.getByLabel("Scrivi all'assistente")).toBeVisible()
+  await page.keyboard.press("Escape")
+  await expect(panel).toBeHidden()
+  await expect(
+    page.getByRole("button", { name: "Assistente", exact: true }),
+  ).toBeFocused()
+})
 
 test("chat risponde con passi", async ({ page }) => {
   await mockChat(page, [

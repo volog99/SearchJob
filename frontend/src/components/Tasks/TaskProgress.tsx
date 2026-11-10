@@ -1,13 +1,27 @@
-// Barra di avanzamento unica per ogni attesa (spec Fase 9 §5b): percentuale, fase attuale e fasi fatte.
-import { Check } from "lucide-react"
-
+// Avanzamento di un'attività (spec 2026-11-10 §4): fase attuale con percentuale in mono, barra, fasi fatte come
+// elenco con spunte (Phases). Le prop non cambiano nome: `task` e `label`.
+import Phases, { type Phase } from "@/components/Common/Phases"
 import { Progress } from "@/components/ui/progress"
 
 export type TaskStep = { at?: string; progress?: number; detail?: string }
 export type TaskState = {
+  status?: string
   progress?: number | null
   detail?: string | null
   steps?: TaskStep[] | null
+}
+
+/** Le fasi del task: quelle registrate sono fatte, l'ultima (se è il dettaglio attuale) è in corso. */
+export function taskPhases(task?: TaskState | null): Phase[] {
+  const steps = (task?.steps ?? []).filter((s) => s.detail)
+  const done = task?.status === "done"
+  return steps.map((s, i) => ({
+    label: s.detail,
+    state:
+      !done && i === steps.length - 1 && s.detail === task?.detail
+        ? "running"
+        : "done",
+  }))
 }
 
 export default function TaskProgress({
@@ -18,26 +32,15 @@ export default function TaskProgress({
   label: string
 }) {
   const value = task?.progress ?? 0
-  const done = (task?.steps ?? []).slice(0, -1)
+  const phases = taskPhases(task)
   return (
-    <div className="flex flex-col gap-1.5" data-testid="avanzamento">
-      <div className="flex items-baseline justify-between gap-2 text-sm">
-        <span className="font-medium">
-          {task?.detail || `${label}: avvio…`}
-        </span>
-        <span className="tabular-nums text-muted-foreground">{value}%</span>
-      </div>
-      <Progress value={value} aria-label={`${label}: ${value}%`} />
-      {done.length > 0 && (
-        <ol className="flex flex-col gap-0.5 text-xs text-muted-foreground">
-          {done.map((s, i) => (
-            <li key={`${s.at}-${i}`} className="flex items-center gap-1">
-              <Check className="size-3" aria-hidden />
-              {s.detail}
-            </li>
-          ))}
-        </ol>
-      )}
+    <div className="flex flex-col gap-2" data-testid="avanzamento">
+      <Progress
+        value={value}
+        label={task?.detail || `${label}: avvio…`}
+        aria-label={`${label}: ${value}%`}
+      />
+      {phases.length > 0 && <Phases items={phases} className="text-xs" />}
     </div>
   )
 }

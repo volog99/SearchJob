@@ -4,8 +4,17 @@ import type { Mutation, Query } from "@tanstack/react-query"
 import { AxiosError } from "axios"
 import { toast } from "sonner"
 
+import { reportNetworkError, reportServerError } from "@/hooks/useOnline"
 import { markErrorShown } from "@/lib/notices"
 import { extractErrorMessage } from "@/utils"
+
+// rete assente o server irraggiungibile (502/503/504) ripetuto → striscia «Senza connessione».
+// Un 500 di una singola pagina non è «senza connessione»: resta un avviso o un riquadro con «Riprova».
+function reportConnection(error: Error) {
+  if (!(error instanceof AxiosError)) return
+  if (!error.response) return reportNetworkError()
+  if ([502, 503, 504].includes(error.response.status)) reportServerError()
+}
 
 // `meta: { errorToast: false }` = l'errore è già mostrato nella pagina, niente avviso
 type ApiMeta = { errorToast?: boolean }
@@ -45,6 +54,7 @@ export function onQueryError(
   query: Query<unknown, unknown, unknown>,
 ) {
   if (isSessionExpired(error)) return logout()
+  reportConnection(error)
   if (query.meta?.errorToast === false) return
   notify("Impossibile caricare i dati", error)
 }
@@ -56,6 +66,7 @@ export function onMutationError(
   mutation: Mutation<unknown, unknown, unknown, unknown>,
 ) {
   if (isSessionExpired(error)) return logout()
+  reportConnection(error)
   // un'azione con il suo onError mostra già l'avviso: niente doppioni
   if (mutation.options.onError || mutation.meta?.errorToast === false) return
   // le azioni non riuscite le mostra l'osservatore (ActionWatcher) con «Indaga»: qui solo se non è una richiesta HTTP
