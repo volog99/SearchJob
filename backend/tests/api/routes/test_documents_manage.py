@@ -1,5 +1,7 @@
 """Anteprima, dati collegati ed eliminazione di un documento dall'API (spec Fase 9 §1)."""
 
+import uuid
+
 from fastapi.testclient import TestClient
 
 from searchjob.core import files
@@ -14,7 +16,7 @@ def _setup(client: TestClient, h: dict[str, str], tmp_path, monkeypatch) -> str:
     monkeypatch.setattr(files, "FILES_DIR", tmp_path)
     vault.reset()
     vault.setup("password-test")
-    return client.post(f"{API}/profiles/", json={"name": "Vedi"}, headers=h).json()["id"]
+    return client.post(f"{API}/profiles/", json={"name": f"Vedi {uuid.uuid4().hex[:6]}"}, headers=h).json()["id"]
 
 
 def test_view_text_data_and_delete(client: TestClient, normal_user_token_headers: dict[str, str],  # type: ignore[no-untyped-def]

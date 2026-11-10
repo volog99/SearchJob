@@ -533,7 +533,9 @@ function SidebarMenuButton({
     />
   )
 
-  if (!tooltip) {
+  // Un tooltip solo nascosto resta un livello di Radix e si prende il primo Esc:
+  // con la barra aperta o sul telefono non si monta proprio.
+  if (!tooltip || state !== "collapsed" || isMobile) {
     return button
   }
 

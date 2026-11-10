@@ -77,7 +77,7 @@ def test_prep_api(client, superuser_token_headers, db: Session, monkeypatch: pyt
     db.exec(delete(tasks.Task))  # type: ignore[call-overload]  # solo il task di questo test
     db.commit()
     h = superuser_token_headers
-    pid = client.post(f"{API}/profiles/", json={"name": "Coach API"}, headers=h).json()["id"]
+    pid = client.post(f"{API}/profiles/", json={"name": f"Coach API {uuid.uuid4().hex[:6]}"}, headers=h).json()["id"]
     job = Job(profile_id=uuid.UUID(pid), data={"title": "Operaio"})
     db.add(job)
     db.commit()

@@ -1,5 +1,7 @@
 import { expect, type Page, test } from "@playwright/test"
 
+import { createFromSwitcher } from "./utils/profiles"
+
 async function newProfile(page: Page, name: string) {
   await page.goto("/profilo")
   const create = page.getByRole("button", { name: "Crea profilo" })
@@ -8,8 +10,7 @@ async function newProfile(page: Page, name: string) {
     await page.getByLabel("Nome e cognome").fill(name)
     await create.click()
   } else {
-    page.once("dialog", (d) => d.accept(name))
-    await page.getByLabel("Profilo attivo").selectOption("__new__")
+    await createFromSwitcher(page, name)
   }
   await expect(page.getByRole("heading", { name, exact: true })).toBeVisible()
 }

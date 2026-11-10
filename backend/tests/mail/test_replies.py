@@ -180,7 +180,7 @@ def test_body_not_stored(env: dict[str, Any], monkeypatch: pytest.MonkeyPatch) -
 
 def test_manual_status_endpoint_and_ownership(client: Any, superuser_token_headers: dict[str, str],
                                               normal_user_token_headers: dict[str, str], db: Session) -> None:
-    pid = client.post(f"{API}/profiles/", json={"name": "Stato manuale"}, headers=superuser_token_headers).json()["id"]
+    pid = client.post(f"{API}/profiles/", json={"name": f"Stato manuale {uuid.uuid4().hex[:6]}"}, headers=superuser_token_headers).json()["id"]
     job = Job(profile_id=uuid.UUID(pid), data={"title": "X"})
     db.add(job)
     db.commit()

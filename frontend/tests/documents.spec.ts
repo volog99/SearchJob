@@ -1,5 +1,7 @@
 import { expect, type Page, test } from "@playwright/test"
 
+import { createFromSwitcher } from "./utils/profiles"
+
 // Documenti (spec Fase 9 §1): invio con avanzamento, anteprima nella pagina ed eliminazione con scelta sui dati.
 async function newProfile(page: Page, name: string) {
   await page.goto("/profilo")
@@ -9,8 +11,7 @@ async function newProfile(page: Page, name: string) {
     await page.getByLabel("Nome e cognome").fill(name)
     await create.click()
   } else {
-    page.once("dialog", (d) => d.accept(name))
-    await page.getByLabel("Profilo attivo").selectOption("__new__")
+    await createFromSwitcher(page, name)
   }
   await expect(page.getByRole("heading", { name, exact: true })).toBeVisible()
 }

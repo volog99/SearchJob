@@ -3,6 +3,7 @@ from datetime import UTC, datetime
 from typing import Any, Literal
 
 from fastapi import HTTPException
+from pydantic import field_validator
 from sqlalchemy import JSON, Column
 from sqlmodel import Field, Session, SQLModel
 
@@ -22,13 +23,21 @@ class Profile(SQLModel, table=True):
     created_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
 
 
+def _strip(value: Any) -> Any:
+    return value.strip() if isinstance(value, str) else value
+
+
 class ProfileCreate(SQLModel):
-    name: str = Field(min_length=1, max_length=120)
+    name: str = Field(min_length=1, max_length=120)  # spazi ai lati tolti: solo spazi → 422
+
+    _strip_name = field_validator("name", mode="before")(_strip)
 
 
 class ProfileUpdate(SQLModel):
     name: str | None = Field(default=None, min_length=1, max_length=120)
     apply_mode: ApplyMode | None = None
+
+    _strip_name = field_validator("name", mode="before")(_strip)
 
 
 def get_owned_profile(session: Session, user: Any, profile_id: uuid.UUID) -> Profile:

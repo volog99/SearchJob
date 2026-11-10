@@ -25,7 +25,7 @@ def _offer(db: Session, pid: str, status: str = "offerta") -> Application:
 def test_offer_routes(client: TestClient, superuser_token_headers: dict[str, str],
                       normal_user_token_headers: dict[str, str], db: Session) -> None:
     h = superuser_token_headers
-    pid = client.post(f"{API}/profiles/", json={"name": "Offerte API"}, headers=h).json()["id"]
+    pid = client.post(f"{API}/profiles/", json={"name": f"Offerte API {uuid.uuid4().hex[:6]}"}, headers=h).json()["id"]
     a, b, sent = _offer(db, pid), _offer(db, pid), _offer(db, pid, status="inviata")
     saved = client.put(f"{API}/applications/{a.id}/offer", json={"ral": 27000, "prova_giorni": 60}, headers=h).json()
     assert saved["ral"] == 27000 and saved["origine"]["ral"] == "manuale"
@@ -43,7 +43,7 @@ def test_offer_contacts_for_email(client: TestClient, superuser_token_headers: d
     from searchjob.contacts.models import Contact, ContactLink
 
     h = superuser_token_headers
-    pid = client.post(f"{API}/profiles/", json={"name": "Offerte contatti"}, headers=h).json()["id"]
+    pid = client.post(f"{API}/profiles/", json={"name": f"Offerte contatti {uuid.uuid4().hex[:6]}"}, headers=h).json()["id"]
     app = _offer(db, pid)
     tag = uuid.uuid4().hex[:6]
     ok = Contact(profile_id=uuid.UUID(pid), name="Laura Finta", email=f"hr-{tag}@ditta-finta.it")

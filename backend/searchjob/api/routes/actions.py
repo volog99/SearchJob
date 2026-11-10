@@ -13,6 +13,7 @@ from searchjob.actions.models import ActionLog
 from searchjob.ai.runner import AllModelsFailed
 from searchjob.api.deps import CurrentUser, SessionDep
 from searchjob.models import Message
+from searchjob.profiles.models import Profile
 
 router = APIRouter(prefix="/actions", tags=["actions"])
 
@@ -35,7 +36,10 @@ class InvestigateOut(BaseModel):
 @router.post("/log", response_model=ActionLog)
 def log_action(body: LogIn, session: SessionDep, user: CurrentUser) -> ActionLog:
     """Chiamata dal frontend dopo ogni azione (POST/PUT/PATCH/DELETE) con il suo esito."""
-    return service.record(session, user_id=user.id, profile_id=body.profile_id, method=body.method,
+    # Dopo l'eliminazione di un profilo il suo id non esiste più: l'azione si registra senza profilo.
+    profile = session.get(Profile, body.profile_id) if body.profile_id else None
+    owned = profile is not None and (profile.owner_id == user.id or user.is_superuser)
+    return service.record(session, user_id=user.id, profile_id=body.profile_id if owned else None, method=body.method,
                           path=body.path, status=body.status, message=body.message)
 
 
