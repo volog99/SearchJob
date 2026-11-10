@@ -333,7 +333,25 @@ export type AiSettings = {
 /**
  * Answer
  */
-export type Answer = {
+export type Answer_Input = {
+    /**
+     * Esperienza
+     */
+    esperienza: string;
+    /**
+     * Domanda
+     */
+    domanda: string;
+    /**
+     * Risposta
+     */
+    risposta: string;
+};
+
+/**
+ * Answer
+ */
+export type Answer_Output = {
     /**
      * Id
      */
@@ -380,6 +398,16 @@ export type AnswerIn = {
      * Answer
      */
     answer: string;
+};
+
+/**
+ * AnswersIn
+ */
+export type AnswersIn = {
+    /**
+     * Answers
+     */
+    answers: Array<Answer_Input>;
 };
 
 /**
@@ -2334,6 +2362,10 @@ export type CvSettings = {
      * Photo Document Id
      */
     photo_document_id?: string | null;
+    /**
+     * Confirmed
+     */
+    confirmed?: Array<string>;
 };
 
 /**
@@ -2710,6 +2742,20 @@ export type EnabledIn = {
      * Enabled
      */
     enabled: boolean;
+};
+
+/**
+ * EnrichResult
+ */
+export type EnrichResult = {
+    /**
+     * Proposals
+     */
+    proposals: Array<Proposal>;
+    /**
+     * Discarded
+     */
+    discarded: number;
 };
 
 /**
@@ -3775,6 +3821,16 @@ export type KeyVerifyIn = {
      * Base Url
      */
     base_url?: string | null;
+};
+
+/**
+ * KnownSkillIn
+ */
+export type KnownSkillIn = {
+    /**
+     * Name
+     */
+    name: string;
 };
 
 /**
@@ -5135,6 +5191,28 @@ export type ProviderConnection = {
      * Created At
      */
     created_at?: string;
+};
+
+/**
+ * Question
+ */
+export type Question = {
+    /**
+     * Esperienza
+     */
+    esperienza: string;
+    /**
+     * Titolo
+     */
+    titolo: string;
+    /**
+     * Domanda
+     */
+    domanda: string;
+    /**
+     * Esempio
+     */
+    esempio?: string | null;
 };
 
 /**
@@ -8312,6 +8390,98 @@ export type cvUploadPhotoResponses = {
 
 export type cvUploadPhotoResponse = cvUploadPhotoResponses[keyof cvUploadPhotoResponses];
 
+export type cvEnrichQuestionsData = {
+    body?: never;
+    path: {
+        /**
+         * Profile Id
+         */
+        profile_id: string;
+    };
+    query?: never;
+    url: '/api/v1/profiles/{profile_id}/cv/enrich/questions';
+};
+
+export type cvEnrichQuestionsErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type cvEnrichQuestionsError = cvEnrichQuestionsErrors[keyof cvEnrichQuestionsErrors];
+
+export type cvEnrichQuestionsResponses = {
+    /**
+     * Response Cv-Enrich Questions
+     *
+     * Successful Response
+     */
+    200: Array<Question>;
+};
+
+export type cvEnrichQuestionsResponse = cvEnrichQuestionsResponses[keyof cvEnrichQuestionsResponses];
+
+export type cvEnrichPointsData = {
+    body: AnswersIn;
+    path: {
+        /**
+         * Profile Id
+         */
+        profile_id: string;
+    };
+    query?: never;
+    url: '/api/v1/profiles/{profile_id}/cv/enrich/points';
+};
+
+export type cvEnrichPointsErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type cvEnrichPointsError = cvEnrichPointsErrors[keyof cvEnrichPointsErrors];
+
+export type cvEnrichPointsResponses = {
+    /**
+     * Successful Response
+     */
+    200: EnrichResult;
+};
+
+export type cvEnrichPointsResponse = cvEnrichPointsResponses[keyof cvEnrichPointsResponses];
+
+export type cvKnownSkillData = {
+    body: KnownSkillIn;
+    path: {
+        /**
+         * Profile Id
+         */
+        profile_id: string;
+    };
+    query?: never;
+    url: '/api/v1/profiles/{profile_id}/cv/known-skill';
+};
+
+export type cvKnownSkillErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type cvKnownSkillError = cvKnownSkillErrors[keyof cvKnownSkillErrors];
+
+export type cvKnownSkillResponses = {
+    /**
+     * Successful Response
+     */
+    200: Profile;
+};
+
+export type cvKnownSkillResponse = cvKnownSkillResponses[keyof cvKnownSkillResponses];
+
 export type proposalsListProposalsData = {
     body?: never;
     path: {
@@ -8720,7 +8890,7 @@ export type profileDataListAnswersResponses = {
      *
      * Successful Response
      */
-    200: Array<Answer>;
+    200: Array<Answer_Output>;
 };
 
 export type profileDataListAnswersResponse = profileDataListAnswersResponses[keyof profileDataListAnswersResponses];
@@ -8750,7 +8920,7 @@ export type profileDataSaveAnswerResponses = {
     /**
      * Successful Response
      */
-    200: Answer;
+    200: Answer_Output;
 };
 
 export type profileDataSaveAnswerResponse = profileDataSaveAnswerResponses[keyof profileDataSaveAnswerResponses];

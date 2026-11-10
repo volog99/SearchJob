@@ -43,6 +43,11 @@ description: Use when starting, implementing or finishing any development task i
 - [ ] `roles/<ruolo>/skills/*.md`: procedure lunghe, caricate solo quando servono.
 - [ ] Eval in `backend/tests/evals/<ruolo>/` con casi attesi su dati finti.
 - [ ] Test con il provider finto: niente token consumati.
+- [ ] Un ruolo nuovo cambia due test che contano e ordinano i ruoli (`test_role_labels.py`,
+      `test_ai_roles_configs.py`): aggiornali nella stessa PR.
+- [ ] Il testo prodotto parla dell'utente? `check_fidelity`; i fatti dati dall'utente (risposte) si
+      aggiungono alla scheda di confronto solo per la verifica, e i numeri devono comparire nei fatti.
+- [ ] Immagini all'AI: solo `run_role(..., local_only=True, images=[...])` (modello sul PC con visione).
 
 ## Checklist: nuova fonte annunci
 - [ ] Adattatore `class XAdapter: kind = "x"` in `backend/searchjob/jobs/sources/<nome>.py` con
@@ -68,6 +73,9 @@ description: Use when starting, implementing or finishing any development task i
 - [ ] Un test con il provider finto che cerca il dato nel payload (`json.dumps(fake.calls)`).
 - [ ] Un ruolo con un compito nuovo: campo facoltativo nello schema di output e una skill dedicata
       (lo schema di un ruolo è uno solo).
+- [ ] Documenti riservati: le categorie in `documents.models.SENSITIVE` (identità, salute) non vanno mai al
+      cloud. Una categoria riservata nuova: `grep` di tutti i filtri su `"identita"` e un test «mai al
+      cloud» per ognuno (regola 154).
 
 ## Checklist: nuova pagina o route
 - [ ] File in `frontend/src/routes/_layout/`, poi `bunx vite build` una volta per rigenerare

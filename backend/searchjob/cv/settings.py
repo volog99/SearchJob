@@ -18,6 +18,7 @@ class CvSettings(BaseModel):
     highlight: list[str] = Field(default=[], max_length=MAX_HIGHLIGHT)  # competenze in evidenza
     photo: bool = False
     photo_document_id: uuid.UUID | None = None
+    confirmed: list[str] = []  # «Lo so fare» dal controllo ATS: il coach dei colloqui aiuta a dimostrarle
 
     @field_validator("order")
     @classmethod

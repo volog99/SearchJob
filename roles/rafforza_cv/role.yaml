@@ -1,0 +1,23 @@
+name: rafforza_cv
+label: Rafforza il CV
+group: Profilo e CV
+order: 31
+description: Trova i punti vaghi del CV, fa poche domande e scrive punti nuovi solo con le risposte dell'utente
+max_tokens: 4096
+requirements: {category: scrittura}
+output_schema:
+  type: object
+  properties:
+    domande:  # skill «domande»
+      type: [array, "null"]
+      items:
+        type: object
+        required: [esperienza, domanda]
+        properties:
+          esperienza: {type: string}
+          domanda: {type: string, maxLength: 200}
+          esempio: {type: [string, "null"], maxLength: 160}
+    punti:  # skill «punti»
+      type: [array, "null"]
+      maxItems: 4
+      items: {type: string, maxLength: 200}
