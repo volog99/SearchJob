@@ -6,9 +6,9 @@ from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel
 from sqlmodel import select
 
-from searchjob.ai import reserve, runner
+from searchjob.ai import reserve, runner, subscription
 from searchjob.ai.catalog import load_catalog
-from searchjob.ai.keycheck import offers_for
+from searchjob.ai.keycheck import models_for_check, offers_for
 from searchjob.ai.models import AiSettings, ProviderConnection, RoleSetting
 from searchjob.ai.providers.base import ProviderError
 from searchjob.ai.recommend import Recommendation, RoleRequirements, recommend
@@ -73,14 +73,19 @@ class RoleOut(BaseModel):
 
 
 @router.get("/connections", response_model=list[ProviderConnection])
-def list_connections(session: SessionDep, _: CurrentUser) -> list[ProviderConnection]:
-    return list(session.exec(select(ProviderConnection)).all())
+def list_connections(session: SessionDep, user: CurrentUser) -> list[ProviderConnection]:
+    """L'abbonamento compare solo al suo proprietario (uso personale)."""
+    return [c for c in session.exec(select(ProviderConnection)).all() if subscription.allowed(c, user.id)]
 
 
 @router.post("/connections", response_model=ProviderConnection)
-def create_connection(body: ConnectionIn, session: SessionDep, _: AdminUser) -> ProviderConnection:
+def create_connection(body: ConnectionIn, session: SessionDep, admin: AdminUser) -> ProviderConnection:
     conn = ProviderConnection(**body.model_dump(exclude={"api_key"}))
-    if body.api_key:
+    try:
+        subscription.claim(conn, admin.id)
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from None
+    if body.api_key and not subscription.is_subscription(conn):  # abbonamento: nessuna credenziale salvata
         conn.secret_name = keys.ai_secret_name(conn.id)
         try:
             vault.put_secret(conn.secret_name, body.api_key)
@@ -93,9 +98,9 @@ def create_connection(body: ConnectionIn, session: SessionDep, _: AdminUser) -> 
 
 
 @router.delete("/connections/{conn_id}", response_model=Message)
-def delete_connection(conn_id: uuid.UUID, session: SessionDep, _: AdminUser) -> Message:
+def delete_connection(conn_id: uuid.UUID, session: SessionDep, admin: AdminUser) -> Message:
     conn = session.get(ProviderConnection, conn_id)
-    if conn is None:
+    if conn is None or not subscription.allowed(conn, admin.id):  # l'abbonamento di un altro admin non si tocca
         raise HTTPException(404, "Collegamento non trovato")
     if conn.secret_name:
         vault.delete_secret(conn.secret_name)
@@ -108,12 +113,12 @@ def delete_connection(conn_id: uuid.UUID, session: SessionDep, _: AdminUser) -> 
 
 
 @router.post("/connections/{conn_id}/verify", response_model=VerifyOut)
-def verify_connection(conn_id: uuid.UUID, session: SessionDep, _: AdminUser) -> VerifyOut:
+def verify_connection(conn_id: uuid.UUID, session: SessionDep, admin: AdminUser) -> VerifyOut:
     conn = session.get(ProviderConnection, conn_id)
-    if conn is None:
+    if conn is None or not subscription.allowed(conn, admin.id):
         raise HTTPException(404, "Collegamento non trovato")
     try:
-        models = runner.provider_factory(conn).list_models()
+        models = models_for_check(runner.provider_factory(conn))
     except (ProviderError, VaultLocked) as exc:
         return VerifyOut(ok=False, models=[], error=str(exc) or "Cassaforte bloccata")
     reserve.clear_for_connection(session, conn.id)  # chiave di nuovo valida: i ruoli tornano al modello scelto
@@ -146,8 +151,8 @@ def _warnings(session: SessionDep, setting: RoleSetting, req: RoleRequirements, 
 
 
 @router.get("/roles", response_model=list[RoleOut])
-def list_role_settings(session: SessionDep, _: CurrentUser) -> list[RoleOut]:
-    conns = list(session.exec(select(ProviderConnection)).all())
+def list_role_settings(session: SessionDep, user: CurrentUser) -> list[RoleOut]:
+    conns = [c for c in session.exec(select(ProviderConnection)).all() if subscription.allowed(c, user.id)]
     available = [m for c in conns for m in runner.catalog_for(c)]
     level = (session.get(AiSettings, 1) or AiSettings()).level
     out = []

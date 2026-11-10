@@ -441,6 +441,8 @@ export class ProfilesService {
 export class AiService {
     /**
      * List Connections
+     *
+     * L'abbonamento compare solo al suo proprietario (uso personale).
      */
     public static listConnections<ThrowOnError extends boolean = true>(options?: Options<aiListConnectionsData, ThrowOnError>) {
         return (options?.client ?? client).get<aiListConnectionsResponses, unknown, ThrowOnError>({

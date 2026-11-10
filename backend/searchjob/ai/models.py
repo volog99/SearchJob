@@ -20,6 +20,8 @@ class ProviderConnection(SQLModel, table=True):
     monthly_budget_eur: float | None = None
     credit_loaded_eur: float | None = None  # «Credito caricato» per il saldo stimato (§6.5)
     credit_loaded_at: datetime | None = None
+    # abbonamento: l'amministratore che lo ha attivato, il solo che può usarlo (vuoto = nessuno)
+    owner_id: uuid.UUID | None = Field(default=None, foreign_key="user.id", ondelete="CASCADE")
     created_at: datetime = Field(default_factory=_now)
 
 

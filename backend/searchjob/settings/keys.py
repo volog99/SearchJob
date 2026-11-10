@@ -11,7 +11,7 @@ from pydantic import BaseModel
 from sqlalchemy import and_, case, func
 from sqlmodel import Session, col, select
 
-from searchjob.ai import runner
+from searchjob.ai import runner, subscription
 from searchjob.ai.models import AiCall, ProviderConnection
 from searchjob.catalog.files import load_yaml
 from searchjob.core import clock, keys
@@ -63,6 +63,8 @@ class KeyOut(BaseModel):
     credit_loaded_at: datetime | None = None
     monthly_budget_eur: float | None = None
     alert_below: float | None = None
+    subscription: bool = False  # abbonamento (uso personale, costo 0)
+    terms: str | None = None  # pagina dei termini d'uso dell'abbonamento
 
 
 def _aware(value: datetime | None) -> datetime | None:
@@ -161,8 +163,10 @@ def _untested(meta: dict[str, Any]) -> list[dict[str, Any]]:
             for s in meta.get("servizi") or [] if s.get("id")]
 
 
-def overview(session: Session, now: datetime | None = None) -> list[KeyOut]:
-    """Tutte le chiavi (AI e no), mai i segreti. Mese corrente secondo l'ora di Roma."""
+def overview(session: Session, now: datetime | None = None, viewer: uuid.UUID | None = None) -> list[KeyOut]:
+    """Tutte le chiavi (AI e no), mai i segreti. Mese corrente secondo l'ora di Roma.
+
+    Con `viewer` l'abbonamento di un altro utente non compare (uso personale)."""
     providers, services = load_yaml("providers.yaml"), keys.services()
     statuses = {s.key_ref: s for s in session.exec(select(KeyStatus)).all()}
     ai_usage = _ai_usage(session, clock.month_start(now))
@@ -170,6 +174,8 @@ def overview(session: Session, now: datetime | None = None) -> list[KeyOut]:
     empty = KeyUsageOut(month=KeyUsagePeriod(), total=KeyUsagePeriod())
     out: list[KeyOut] = []
     conns = session.exec(select(ProviderConnection).order_by(col(ProviderConnection.created_at))).all()
+    if viewer is not None:
+        conns = [c for c in conns if subscription.allowed(c, viewer)]
     for i, c in enumerate(conns):
         st, use = statuses.get(str(c.id)), ai_usage.get(c.id, {})
         local = runner.is_local(c)
@@ -184,7 +190,8 @@ def overview(session: Session, now: datetime | None = None) -> list[KeyOut]:
             usage=KeyUsageOut(month=use["month"].model_copy(update={"unpriced_calls": 0}) if local else use["month"],
                               total=use["total"]) if use else empty,
             credit_loaded_eur=c.credit_loaded_eur, credit_loaded_at=_aware(c.credit_loaded_at),
-            monthly_budget_eur=c.monthly_budget_eur, alert_below=st.alert_below if st else None))
+            monthly_budget_eur=c.monthly_budget_eur, alert_below=st.alert_below if st else None,
+            subscription=subscription.is_subscription(c), terms=meta.get("termini")))
     for k in keys.list_keys(session):
         st, meta = statuses.get(str(k.id)), services.get(k.service) or {}
         out.append(KeyOut(

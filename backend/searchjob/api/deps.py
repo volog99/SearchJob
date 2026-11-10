@@ -9,6 +9,7 @@ from pydantic import ValidationError
 from sqlmodel import Session
 
 from searchjob.core import security
+from searchjob.core.actor import set_actor
 from searchjob.core.config import settings
 from searchjob.core.db import engine
 from searchjob.models import TokenPayload, User
@@ -50,7 +51,13 @@ def get_current_user(session: SessionDep, token: TokenDep) -> User:
     return user
 
 
-CurrentUser = Annotated[User, Depends(get_current_user)]
+async def _acting_user(user: Annotated[User, Depends(get_current_user)]) -> User:
+    """Asincrona di proposito: il contesto impostato qui arriva all'endpoint (quello di un thread si perde)."""
+    set_actor(user.id)
+    return user
+
+
+CurrentUser = Annotated[User, Depends(_acting_user)]
 
 
 def get_current_active_superuser(current_user: CurrentUser) -> User:

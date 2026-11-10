@@ -13,7 +13,7 @@ from sqlmodel import Session, select
 
 from searchjob.agent_errors import service as agent_errors
 from searchjob.agent_errors.rules import rules_block
-from searchjob.ai import reserve
+from searchjob.ai import reserve, subscription
 from searchjob.ai import roles as roles_mod
 from searchjob.ai.catalog import ModelInfo, load_catalog
 from searchjob.ai.jsonutil import extract_json
@@ -25,6 +25,7 @@ from searchjob.ai.recommend import recommend
 from searchjob.ai.roles import RoleSpec
 from searchjob.catalog.providers import default_url, local_ids
 from searchjob.core import clock
+from searchjob.core.actor import actor
 from searchjob.core.vault import vault
 from searchjob.notifications.service import notify
 from searchjob.privacy.pseudonymize import PiiMap, pseudonymize, restore
@@ -64,6 +65,8 @@ class ResponseTruncated(AllModelsFailed):
 
 
 def build_provider(conn: ProviderConnection) -> Provider:
+    if subscription.is_subscription(conn):
+        return subscription.provider_for(conn)
     key = vault.get_secret(conn.secret_name) if conn.secret_name else None
     if conn.provider == "anthropic":
         return AnthropicProvider(key or "")
@@ -79,18 +82,36 @@ def catalog_for(conn: ProviderConnection) -> list[ModelInfo]:
             or (conn.provider in local_ids() and m.local)]
 
 
-def chosen_missing(session: Session, setting: RoleSetting | None) -> bool:
-    """Il ruolo ha un modello fisso, ma la sua chiave è stata eliminata (SET NULL) o il modello manca."""
-    if not setting or setting.mode != "fisso":
+def foreign_subscription(session: Session, setting: RoleSetting | None, user_id: uuid.UUID | None) -> bool:
+    """Ruolo fissato sull'abbonamento di un altro utente. `RoleSetting` vale per tutta l'istanza: per chi non
+    possiede l'abbonamento il ruolo è «auto» (niente chiave mancante, niente riserva segnata)."""
+    if not setting or setting.mode != "fisso" or not setting.connection_id:
         return False
-    return not (setting.model and setting.connection_id and session.get(ProviderConnection, setting.connection_id))
+    conn = session.get(ProviderConnection, setting.connection_id)
+    return conn is not None and not subscription.allowed(conn, user_id)
 
 
-def model_chain(session: Session, role: RoleSpec, level: str | None = None) -> list[tuple[ProviderConnection, str]]:
-    conns = list(session.exec(select(ProviderConnection)).all())
+def effective_setting(session: Session, role: str, user_id: uuid.UUID | None) -> RoleSetting | None:
+    setting = session.get(RoleSetting, role)
+    return None if foreign_subscription(session, setting, user_id) else setting
+
+
+def chosen_missing(session: Session, setting: RoleSetting | None, user_id: uuid.UUID | None = None) -> bool:
+    """Il ruolo ha un modello fisso, ma la sua chiave è stata eliminata (SET NULL) o il modello manca.
+    L'abbonamento di un altro utente non conta come mancante: per chi agisce il ruolo è «auto»."""
+    if not setting or setting.mode != "fisso" or foreign_subscription(session, setting, user_id):
+        return False
+    conn = session.get(ProviderConnection, setting.connection_id) if setting.connection_id else None
+    return not (setting.model and conn)
+
+
+def model_chain(session: Session, role: RoleSpec, level: str | None = None,
+                user_id: uuid.UUID | None = None) -> list[tuple[ProviderConnection, str]]:
+    """`user_id`: per chi lavora il ruolo. Un abbonamento entra solo per il suo proprietario."""
+    conns = [c for c in session.exec(select(ProviderConnection)).all() if subscription.allowed(c, user_id)]
     chain: list[tuple[ProviderConnection, str]] = []
-    setting = session.get(RoleSetting, role.name)
-    missing = chosen_missing(session, setting)
+    setting = effective_setting(session, role.name, user_id)
+    missing = chosen_missing(session, setting, user_id)
     if setting and setting.mode == "fisso" and not missing:
         chain.append((session.get(ProviderConnection, setting.connection_id), setting.model))  # type: ignore[arg-type]
     settings = session.get(AiSettings, 1)
@@ -190,13 +211,23 @@ def _invalid_reason(exc: Exception) -> str:
     return "risposta non in formato JSON"
 
 
+def acting_user(session: Session, profile_id: uuid.UUID, actor_id: uuid.UUID | None = None) -> uuid.UUID | None:
+    """Chi agisce: l'utente indicato o quello della richiesta in corso; solo in background (nessuna richiesta)
+    il proprietario del profilo. Un superuser sul profilo di un altro resta sé stesso."""
+    return actor_id or actor() or subscription.profile_owner(session, profile_id)
+
+
 def run_role(role: str, payload: dict, *, profile_id: uuid.UUID, session: Session,
-             skills: list[str] | None = None, roles_dir: Path | None = None, level: str | None = None) -> dict:
-    """`level` forza il livello di qualità per questa chiamata (es. «economico» per i controlli di forma)."""
+             skills: list[str] | None = None, roles_dir: Path | None = None, level: str | None = None,
+             actor_id: uuid.UUID | None = None) -> dict:
+    """`level` forza il livello di qualità per questa chiamata (es. «economico» per i controlli di forma).
+    `actor_id`: chi agisce (vuoto = l'utente della richiesta, o in background il proprietario del profilo)."""
     spec = roles_mod.load_role(role, roles_dir or ROLES_DIR)
-    chain = model_chain(session, spec, level)
-    setting = session.get(RoleSetting, spec.name)
-    fallback, missing = reserve.fallback_of(setting), chosen_missing(session, setting)
+    user_id = acting_user(session, profile_id, actor_id)
+    chain = model_chain(session, spec, level, user_id)
+    setting = effective_setting(session, spec.name, user_id)
+    foreign = setting is None and foreign_subscription(session, session.get(RoleSetting, spec.name), user_id)
+    fallback, missing = reserve.fallback_of(setting), chosen_missing(session, setting, user_id)
     # chiave del modello scelto eliminata: tutta la catena è riserva e lo si dice
     reasons: list[str] = ["la chiave scelta per questo ruolo non c'è più"] if missing else []
     if not chain:
@@ -236,7 +267,8 @@ def run_role(role: str, payload: dict, *, profile_id: uuid.UUID, session: Sessio
                     _alert(session, profile_id, "chiave", f"Chiave non valida: {conn.label}", str(exc)[:300])
                 _record(session, spec.name, model, conn.id, 0, 0, ok=False, error=str(exc), profile_id=profile_id)
                 break
-            cost = _cost(model, completion.usage.input_tokens, completion.usage.output_tokens)
+            cost = 0.0 if subscription.is_subscription(conn) else _cost(  # abbonamento: costo 0
+                model, completion.usage.input_tokens, completion.usage.output_tokens)
             if completion.truncated:
                 _record(session, spec.name, model, conn.id, completion.usage.input_tokens,
                         completion.usage.output_tokens, ok=False, error=f"Risposta troncata a {limit} token",
@@ -264,7 +296,8 @@ def run_role(role: str, payload: dict, *, profile_id: uuid.UUID, session: Sessio
                     completion.usage.output_tokens, ok=True, cost=cost, profile_id=profile_id)
             if attempt:  # corretto al secondo tentativo
                 agent_errors.record(session, spec.name, "output_non_valido", f"{model}: {invalid}")
-            reserve.mark(session, spec.name, model, index + missing, reasons)
+            if not foreign:  # la riserva è del proprietario dell'abbonamento, non di chi non lo usa
+                reserve.mark(session, spec.name, model, index + missing, reasons)
             return result if provider.is_local else _unmask(result, pii)
     raise AllModelsFailed(reasons + reserve.stop_reasons(fallback, chain, _local_link, chosen_missing=missing))
 

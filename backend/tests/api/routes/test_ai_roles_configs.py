@@ -35,7 +35,7 @@ def clean(db: Session):  # type: ignore[no-untyped-def]
 
 
 def _conn(client: TestClient, h: dict[str, str], provider: str = "anthropic", label: str = "Personale") -> str:
-    kind = "locale" if provider == "ollama" else "abbonamento"
+    kind = "locale" if provider == "ollama" else "api"
     return client.post(f"{URL}/connections", json={"kind": kind, "provider": provider, "label": label},
                        headers=h).json()["id"]
 

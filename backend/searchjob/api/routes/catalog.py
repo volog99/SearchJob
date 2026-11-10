@@ -27,8 +27,8 @@ class CatalogSystemSearchIn(BaseModel):
 
 
 @router.get("/system-search/status", response_model=CatalogSearchStatus)
-def system_search_status(session: SessionDep, _: CurrentUser) -> CatalogSearchStatus:
-    return system_search.status(session)
+def system_search_status(session: SessionDep, user: CurrentUser) -> CatalogSearchStatus:
+    return system_search.status(session, user.id)
 
 
 @router.get("/{tipo}", response_model=CatalogPage)

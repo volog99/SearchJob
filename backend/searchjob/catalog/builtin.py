@@ -24,10 +24,13 @@ def _yaml_items(name: str, icon: str, *, keep: Any = None) -> Iterator[Entry]:
 def providers() -> Iterator[Entry]:
     for key, raw in load_yaml("providers.yaml").items():
         v, local = raw or {}, (raw or {}).get("tipo") == "locale"
+        sub = v.get("tipo") == "abbonamento"  # uso personale dell'amministratore: gli altri non lo vedono
+        tags = ["Gratis"] if local else ["Non disponibile" if v.get("disponibile") is False else "Solo per te"] if sub \
+            else []
         item = CatalogItem(id=str(key), label=v.get("nome") or str(key), description=v.get("descrizione") or "",
-                           group="Sul tuo PC" if local else "Cloud", icon="monitor" if local else "cloud",
-                           tags=["Gratis"] if local else [], data={**v, "tipo": v.get("tipo") or "api"})
-        yield Entry(item, keywords=[str(key)])
+                           group="Sul tuo PC" if local else "Abbonamento" if sub else "Cloud",
+                           icon="monitor" if local else "cloud", tags=tags, data={**v, "tipo": v.get("tipo") or "api"})
+        yield Entry(item, keywords=[str(key)], admin_only=sub)
 
 
 def models() -> Iterator[Entry]:

@@ -3110,6 +3110,14 @@ export type KeyOut = {
      * Alert Below
      */
     alert_below?: number | null;
+    /**
+     * Subscription
+     */
+    subscription?: boolean;
+    /**
+     * Terms
+     */
+    terms?: string | null;
 };
 
 /**
@@ -4117,6 +4125,10 @@ export type ProviderConnection = {
      * Credit Loaded At
      */
     credit_loaded_at?: string | null;
+    /**
+     * Owner Id
+     */
+    owner_id?: string | null;
     /**
      * Created At
      */

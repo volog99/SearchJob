@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { KEYS_QUERY } from "./KeyRow"
+import SubscriptionNotice from "./SubscriptionNotice"
 import { errorReason } from "./useAppSettings"
 
 type Field = { id: string; nome?: string; segreto?: boolean }
@@ -20,7 +21,7 @@ function fieldsOf(item: CatalogItem | null): Field[] {
   if (!item) return []
   const data = (item.data ?? {}) as Record<string, unknown>
   if (data.tipo === "servizio") return (data.campi as Field[]) ?? []
-  if (data.tipo === "locale") return []
+  if (data.tipo === "locale" || data.tipo === "abbonamento") return [] // abbonamento: login nel terminale
   return AI_FIELDS
 }
 
@@ -46,6 +47,8 @@ export default function AddKeyForm({
   const [error, setError] = useState<string | null>(null)
   const data = (item?.data ?? {}) as Record<string, unknown>
   const local = data.tipo === "locale"
+  const subscription = data.tipo === "abbonamento"
+  const unavailable = subscription && data.disponibile === false
   const fields = fieldsOf(item)
   const prefix = data.prefisso_chiave as string | undefined
   const body = () => ({
@@ -122,14 +125,22 @@ export default function AddKeyForm({
                   rel="noreferrer"
                   className="underline"
                 >
-                  Dove si prende la chiave
+                  {subscription
+                    ? "Come installare Claude Code"
+                    : "Dove si prende la chiave"}
                 </a>
               </>
             )}
           </span>
         )}
       </div>
-      {item && (
+      {subscription && (
+        <SubscriptionNotice
+          terms={data.termini as string | undefined}
+          unavailable={unavailable}
+        />
+      )}
+      {item && !unavailable && (
         <>
           {fields.map((f) => (
             <div key={f.id} className="flex flex-col gap-1">

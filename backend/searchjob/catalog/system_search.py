@@ -75,12 +75,13 @@ def _month_spend(session: Session) -> float:
     return float(session.exec(q).one())
 
 
-def status(session: Session) -> CatalogSearchStatus:
+def status(session: Session, user_id: Any = None) -> CatalogSearchStatus:
+    """`user_id`: chi chiede; un abbonamento conta solo per il suo proprietario."""
     from searchjob.ai import roles, runner
     from searchjob.settings.service import get_settings
 
     cap, spent = get_settings(session).system_search_monthly_cap_eur, _month_spend(session)
-    available = bool(runner.model_chain(session, roles.load_role(ROLE, runner.ROLES_DIR)))
+    available = bool(runner.model_chain(session, roles.load_role(ROLE, runner.ROLES_DIR), user_id=user_id))
     return CatalogSearchStatus(cap_eur=cap, spent_eur=round(spent, 4), cap_reached=spent >= cap, ai_available=available)
 
 
@@ -131,11 +132,11 @@ def _links(results: list[dict[str, str]]) -> list[CatalogProposal]:
 
 
 def _ai_proposals(session: Session, tipo: str, q: str, results: list[dict[str, str]],
-                  profile_id: Any) -> list[CatalogProposal]:
+                  profile_id: Any, user_id: Any = None) -> list[CatalogProposal]:
     from searchjob.ai.runner import run_role
 
     out = run_role(ROLE, {"tipo": tipo, "richiesta": q, "risultati": results}, profile_id=profile_id,
-                   session=session, level="economico")
+                   session=session, level="economico", actor_id=user_id)
     urls = {r["url"] for r in results}
     return [CatalogProposal(label=p["nome"], description=p.get("descrizione") or "", source=p.get("fonte"),
                      kind=p.get("tipo"), permissions=p.get("permessi") or [], risks=p.get("rischi") or [],
@@ -143,28 +144,28 @@ def _ai_proposals(session: Session, tipo: str, q: str, results: list[dict[str, s
             for p in out.get("proposte") or [] if p.get("fonte") in urls][:MAX_PROPOSALS]
 
 
-def _web_search(session: Session, tipo: str, q: str, profile_id: Any) -> CatalogSearchOutcome:
+def _web_search(session: Session, tipo: str, q: str, profile_id: Any, user_id: Any = None) -> CatalogSearchOutcome:
 
     results = _web_results(tipo, q)
     outcome = CatalogSearchOutcome(mode="web", proposals=_links(results))
     if not results or profile_id is None:
         return outcome
     with _AI_LOCK:
-        return _ai_step(session, tipo, q, results, profile_id, outcome)
+        return _ai_step(session, tipo, q, results, profile_id, outcome, user_id)
 
 
 def _ai_step(session: Session, tipo: str, q: str, results: list[dict[str, str]], profile_id: Any,
-             outcome: CatalogSearchOutcome) -> CatalogSearchOutcome:
+             outcome: CatalogSearchOutcome, user_id: Any = None) -> CatalogSearchOutcome:
     from searchjob.ai.runner import AllModelsFailed
 
-    state = status(session)
+    state = status(session, user_id)
     outcome.cap_reached = state.cap_reached
     if state.cap_reached:
         outcome.message = f"Tetto del mese raggiunto ({state.cap_eur:g} €): alzalo nelle Impostazioni"
     if state.cap_reached or not state.ai_available:
         return outcome
     try:
-        outcome.proposals, outcome.ai_used = _ai_proposals(session, tipo, q, results, profile_id), True
+        outcome.proposals, outcome.ai_used = _ai_proposals(session, tipo, q, results, profile_id, user_id), True
     except (AllModelsFailed, ValueError, KeyError, TypeError):
         outcome.message = "L'AI non ha risposto: ecco i link trovati"
     outcome.cost_eur = round(_month_spend(session) - state.spent_eur, 4)
@@ -184,7 +185,7 @@ def _sources_search(session: Session, profile: Any) -> CatalogSearchOutcome:
 def search(session: Session, tipo: str, q: str, profile: Any = None, owner_id: Any = None) -> CatalogSearchOutcome:
     """Proposte per `q` nel catalogo `tipo`, senza quelle scartate da `owner_id` negli ultimi 90 giorni
     (KeyError se il tipo non esiste, NotSearchable se non previsto)."""
-    outcome = _search(session, tipo, q, profile)
+    outcome = _search(session, tipo, q, profile, owner_id)
     if owner_id is not None and outcome.proposals:
         from searchjob.catalog.decisions import dismissed_keys, proposal_key
 
@@ -193,7 +194,7 @@ def search(session: Session, tipo: str, q: str, profile: Any = None, owner_id: A
     return outcome
 
 
-def _search(session: Session, tipo: str, q: str, profile: Any) -> CatalogSearchOutcome:
+def _search(session: Session, tipo: str, q: str, profile: Any, user_id: Any = None) -> CatalogSearchOutcome:
     mode = system_search_mode(tipo)
     if mode is None:
         raise NotSearchable(tipo)
@@ -203,4 +204,4 @@ def _search(session: Session, tipo: str, q: str, profile: Any) -> CatalogSearchO
         return CatalogSearchOutcome(mode=mode, proposals=local_search(tipo, q))
     if mode == "fonti":
         return _sources_search(session, profile)
-    return _web_search(session, tipo, q.strip(), profile.id if profile else None)
+    return _web_search(session, tipo, q.strip(), profile.id if profile else None, user_id)

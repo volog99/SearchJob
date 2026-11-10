@@ -81,6 +81,10 @@ description: Use when starting, implementing or finishing any development task i
 - [ ] Voci in `catalog/models.yaml`: capacità, punteggi, prezzi.
 - [ ] Verifica della connessione ("Verifica") ed elenco modelli.
 - [ ] Gestione errori e limiti, che attiva il fallback.
+- [ ] Provider a programma esterno o abbonamento (modello: `providers/claude_cli.py`, `ai/subscription.py`):
+      niente shell, ambiente da elenco consentito, prompt su stdin, timeout, errori fissi in italiano;
+      `tipo: abbonamento` nel catalogo, `owner_id` dell'admin e router filtrato per proprietario;
+      test solo con sottoprocesso finto (mai il programma vero).
 
 ## Script da usare (zero token di ragionamento)
 - `scripts/sdd.sh start N` / `scripts/sdd.sh done N BASE -- <test>` / `scripts/sdd.sh note "Task N: Ruling: …"`

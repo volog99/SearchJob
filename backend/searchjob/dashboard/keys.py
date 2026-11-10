@@ -21,7 +21,9 @@ class DashboardKeySummary(BaseModel):
     output_tokens: int = 0
 
 
-def key_summaries(session: Session, now: datetime | None = None) -> list[DashboardKeySummary]:
+def key_summaries(session: Session, now: datetime | None = None,
+                  viewer: uuid.UUID | None = None) -> list[DashboardKeySummary]:
+    """`viewer`: chi guarda; l'abbonamento di un altro amministratore non compare."""
     return [DashboardKeySummary(id=k.id, label=k.label, service_name=k.service_name, balance=k.balance,
                                 input_tokens=k.usage.month.input_tokens, output_tokens=k.usage.month.output_tokens)
-            for k in overview(session, now)]
+            for k in overview(session, now, viewer=viewer)]

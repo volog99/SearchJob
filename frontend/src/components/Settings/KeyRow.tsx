@@ -22,6 +22,7 @@ import {
   unpricedText,
 } from "./keysFormat"
 import { formatNumberInput, parseNumberInput } from "./numberInput"
+import SubscriptionNotice from "./SubscriptionNotice"
 import { errorReason, setSaveState } from "./useAppSettings"
 
 type Offer = {
@@ -249,6 +250,7 @@ export default function KeyRow({
       {open && (
         <div id={panel} className="flex flex-col gap-4 border-t p-3">
           <OfferList offers={offers} />
+          {k.subscription && <SubscriptionNotice terms={k.terms} />}
           <div className="grid gap-1 text-sm sm:grid-cols-3">
             {k.kind === "ai" ? (
               <>
@@ -274,7 +276,7 @@ export default function KeyRow({
               </span>
             )}
           </div>
-          {k.kind === "ai" && !k.local && (
+          {k.kind === "ai" && !k.local && !k.subscription && (
             <div className="flex flex-wrap items-end gap-2">
               <div className="flex flex-col gap-1">
                 <Label htmlFor={`credito-${k.id}`}>Credito caricato (€)</Label>
@@ -309,7 +311,7 @@ export default function KeyRow({
               value={k.alert_below}
               onSave={(v) => patch.mutate({ alert_below: v })}
             />
-            {k.kind === "ai" && !k.local && (
+            {k.kind === "ai" && !k.local && !k.subscription && (
               <NumberSetting
                 id={`budget-${k.id}`}
                 label="Budget del mese (€)"

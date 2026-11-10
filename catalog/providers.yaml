@@ -53,3 +53,23 @@ lmstudio:
   descrizione: Modelli sul tuo PC con interfaccia grafica.
   url: http://localhost:1234/v1
   console: https://lmstudio.ai
+# Abbonamenti (spec §4.1, termini in docs/riuso/2026-11-10-termini-abbonamento.md): solo l'amministratore che
+# lo attiva, solo per sé. `disponibile: false` = elencato ma senza adattatore.
+claude_abbonamento:
+  nome: Claude (abbonamento)
+  tipo: abbonamento
+  descrizione: Il tuo abbonamento Claude Pro o Max tramite il programma ufficiale Claude Code, solo per te.
+  termini: https://code.claude.com/docs/en/legal-and-compliance
+  console: https://code.claude.com/docs/en/setup
+codex_abbonamento:
+  nome: ChatGPT (abbonamento, Codex)
+  tipo: abbonamento
+  disponibile: false
+  descrizione: Non disponibile, termini d'uso incerti.
+  termini: https://learn.chatgpt.com/docs/auth
+gemini_abbonamento:
+  nome: Gemini (abbonamento, CLI)
+  tipo: abbonamento
+  disponibile: false
+  descrizione: Non disponibile, termini d'uso incerti.
+  termini: https://geminicli.com/docs/resources/tos-privacy

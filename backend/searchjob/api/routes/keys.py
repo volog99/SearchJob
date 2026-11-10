@@ -11,6 +11,7 @@ from pydantic import BaseModel, Field
 from sqlmodel import Session, select
 
 from searchjob.ai import keycheck as ai_keycheck
+from searchjob.ai import subscription
 from searchjob.ai.models import ProviderConnection
 from searchjob.api.deps import AdminUser, SessionDep
 from searchjob.catalog.files import load_yaml
@@ -66,50 +67,57 @@ def _throttle(slot: str) -> None:
     _last_verify[slot] = now
 
 
-def _draft_conn(body: KeyVerifyIn) -> ProviderConnection:
+def _draft_conn(body: KeyVerifyIn, user_id: uuid.UUID) -> ProviderConnection:
     meta = load_yaml("providers.yaml").get(body.service) or {}
-    return ProviderConnection(kind=meta.get("tipo") or "api", provider=body.service,
+    conn = ProviderConnection(kind=meta.get("tipo") or "api", provider=body.service,
                               label=meta.get("nome") or body.service, base_url=(body.base_url or "").strip() or None)
+    try:
+        subscription.claim(conn, user_id)  # abbonamento: solo per l'amministratore che lo attiva
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from None
+    return conn
 
 
-def _check(body: KeyVerifyIn) -> KeyCheck:
+def _check(body: KeyVerifyIn, user_id: uuid.UUID) -> KeyCheck:
     if _is_ai(body.service):
-        return ai_keycheck.check_ai(_draft_conn(body), (body.values.get("api_key") or "").strip() or None)
+        conn = _draft_conn(body, user_id)
+        key = None if subscription.is_subscription(conn) else (body.values.get("api_key") or "").strip() or None
+        return ai_keycheck.check_ai(conn, key)
     return svc_keycheck.check_service(body.service, body.values)
 
 
-def _find(session: Session, key_id: uuid.UUID) -> ProviderConnection | ServiceKey:
+def _find(session: Session, key_id: uuid.UUID, user_id: uuid.UUID) -> ProviderConnection | ServiceKey:
     found = session.get(ProviderConnection, key_id) or session.get(ServiceKey, key_id)
-    if found is None:
+    if found is None or (isinstance(found, ProviderConnection) and not subscription.allowed(found, user_id)):
         raise HTTPException(404, "Chiave non trovata")
     return found
 
 
-def _one(session: Session, key_id: uuid.UUID) -> KeyOut:
-    return next(k for k in overview_mod.overview(session) if k.id == key_id)
+def _one(session: Session, key_id: uuid.UUID, user_id: uuid.UUID) -> KeyOut:
+    return next(k for k in overview_mod.overview(session, viewer=user_id) if k.id == key_id)
 
 
 @router.get("", response_model=list[KeyOut])
-def list_keys(session: SessionDep, _: AdminUser) -> list[KeyOut]:
-    return overview_mod.overview(session)
+def list_keys(session: SessionDep, admin: AdminUser) -> list[KeyOut]:
+    return overview_mod.overview(session, viewer=admin.id)
 
 
 @router.post("/verify", response_model=KeyCheck)
-def verify_new_key(body: KeyVerifyIn, _: AdminUser) -> KeyCheck:
+def verify_new_key(body: KeyVerifyIn, admin: AdminUser) -> KeyCheck:
     """Verifica senza salvare: l'esito resta in memoria e si salva con la chiave."""
     if not _is_ai(body.service) and body.service not in keys.services():
         raise HTTPException(422, "Servizio sconosciuto")
     _throttle(f"nuova:{body.service}")
-    result = _check(body)
+    result = _check(body, admin.id)
     _pending[_fingerprint(body)] = result
     return result
 
 
 @router.post("", response_model=KeyOut)
-def create_key(body: KeyCreateIn, session: SessionDep, _: AdminUser) -> KeyOut:
+def create_key(body: KeyCreateIn, session: SessionDep, admin: AdminUser) -> KeyOut:
     try:
         if _is_ai(body.service):
-            conn = _draft_conn(body)
+            conn = _draft_conn(body, admin.id)
             labels = {c.label for c in session.exec(select(ProviderConnection)).all()}
             conn.label = (body.label or "").strip() or keys.DEFAULT_LABEL
             n = 2
@@ -117,7 +125,7 @@ def create_key(body: KeyCreateIn, session: SessionDep, _: AdminUser) -> KeyOut:
             while conn.label in labels:
                 conn.label, n = f"{base} {n}", n + 1
             secret = (body.values.get("api_key") or "").strip()
-            if secret:
+            if secret and not subscription.is_subscription(conn):  # abbonamento: mai credenziali salvate
                 conn.secret_name = keys.ai_secret_name(conn.id)
                 vault.put_secret(conn.secret_name, secret)
             session.add(conn)
@@ -132,12 +140,12 @@ def create_key(body: KeyCreateIn, session: SessionDep, _: AdminUser) -> KeyOut:
     pending = _pending.pop(_fingerprint(body), None)
     if pending is not None:  # l'esito della «Verifica» resta salvato con la chiave (§6.4)
         overview_mod.save_check(session, key_id, pending)
-    return _one(session, key_id)
+    return _one(session, key_id, admin.id)
 
 
 @router.patch("/{key_id}", response_model=KeyOut)
-def patch_key(key_id: uuid.UUID, body: KeyPatchIn, session: SessionDep, _: AdminUser) -> KeyOut:
-    found = _find(session, key_id)
+def patch_key(key_id: uuid.UUID, body: KeyPatchIn, session: SessionDep, admin: AdminUser) -> KeyOut:
+    found = _find(session, key_id, admin.id)
     sent = body.model_fields_set
     if body.label is not None and body.label.strip():
         found.label = body.label.strip()[:80]
@@ -156,12 +164,12 @@ def patch_key(key_id: uuid.UUID, body: KeyPatchIn, session: SessionDep, _: Admin
         status.alert_below = body.alert_below
         session.add(status)
         session.commit()
-    return _one(session, key_id)
+    return _one(session, key_id, admin.id)
 
 
 @router.delete("/{key_id}", response_model=Message)
-def delete_key(key_id: uuid.UUID, session: SessionDep, _: AdminUser) -> Message:
-    found = _find(session, key_id)
+def delete_key(key_id: uuid.UUID, session: SessionDep, admin: AdminUser) -> Message:
+    found = _find(session, key_id, admin.id)
     if isinstance(found, ServiceKey):
         keys.delete_key(session, found)
     else:
@@ -176,9 +184,9 @@ def delete_key(key_id: uuid.UUID, session: SessionDep, _: AdminUser) -> Message:
 
 
 @router.post("/{key_id}/verify", response_model=KeyOut)
-def verify_saved_key(key_id: uuid.UUID, session: SessionDep, _: AdminUser) -> KeyOut:
+def verify_saved_key(key_id: uuid.UUID, session: SessionDep, admin: AdminUser) -> KeyOut:
     """«Verifica di nuovo»: aggiorna l'elenco salvato di modelli o servizi."""
-    found = _find(session, key_id)
+    found = _find(session, key_id, admin.id)
     _throttle(str(key_id))
     try:
         if isinstance(found, ProviderConnection):
@@ -189,4 +197,4 @@ def verify_saved_key(key_id: uuid.UUID, session: SessionDep, _: AdminUser) -> Ke
     except VaultLocked:
         raise HTTPException(409, "Sblocca la cassaforte per verificare la chiave") from None
     overview_mod.save_check(session, key_id, result)
-    return _one(session, key_id)
+    return _one(session, key_id, admin.id)

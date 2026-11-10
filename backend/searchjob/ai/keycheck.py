@@ -7,7 +7,7 @@ from typing import Any
 
 import httpx
 
-from searchjob.ai import runner
+from searchjob.ai import runner, subscription
 from searchjob.ai.catalog import ModelInfo, load_catalog
 from searchjob.ai.models import ProviderConnection
 from searchjob.ai.providers.anthropic import AnthropicProvider
@@ -26,12 +26,22 @@ TASKS = ("estrazione", "ragionamento", "scrittura", "codice")
 LONG_CONTEXT = 100_000
 
 
-def make_provider(conn: ProviderConnection, api_key: str | None) -> Provider:
-    """Provider per la verifica (sostituito nei test: niente rete)."""
+def build_check_provider(conn: ProviderConnection, api_key: str | None) -> Provider:
+    if subscription.is_subscription(conn):
+        return subscription.provider_for(conn)
     if conn.provider == "anthropic":
         return AnthropicProvider(api_key or "")
     return OpenAICompatProvider(conn.base_url or default_url(conn.provider) or "", api_key,
                                 is_local=runner.is_local(conn), name=conn.provider)
+
+
+make_provider = build_check_provider  # provider per la verifica (sostituito nei test: niente rete)
+
+
+def models_for_check(provider: Provider) -> list[str]:
+    """«Verifica»: l'abbonamento fa anche una chiamata minima (prova il login); gli altri solo l'elenco modelli."""
+    verify = getattr(provider, "verify", None)
+    return verify() if callable(verify) else provider.list_models()
 
 
 def make_client() -> httpx.Client:
@@ -84,9 +94,10 @@ def _openrouter_credit(conn: ProviderConnection, api_key: str | None) -> dict[st
 def check_ai(conn: ProviderConnection, api_key: str | None) -> KeyCheck:
     """Prova la chiave chiedendo l'elenco dei modelli. Il motivo è sempre un testo fisso: mai chiave o URL."""
     try:
-        models = make_provider(conn, api_key).list_models()
-    except ProviderError as exc:
-        return KeyCheck(ok=None if exc.kind == "unavailable" else False, reason=REASONS.get(exc.kind))
+        models = models_for_check(make_provider(conn, api_key))
+    except ProviderError as exc:  # abbonamento: i suoi messaggi sono già fissi e dicono come accedere
+        reason = str(exc) if subscription.is_subscription(conn) else REASONS.get(exc.kind)
+        return KeyCheck(ok=None if exc.kind == "unavailable" else False, reason=reason)
     except Exception:  # noqa: BLE001 - rete o risposta strana: non è colpa della chiave
         return KeyCheck(ok=None, reason=REASONS["unavailable"])
     credit = _openrouter_credit(conn, api_key) if conn.provider == "openrouter" else {}
