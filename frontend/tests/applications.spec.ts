@@ -171,8 +171,8 @@ test("impostazioni salvate da sole, «Salvato» dopo la risposta", async ({
   await page.getByLabel("Soglia di punteggio", { exact: true }).blur()
   await expect(page.getByTestId("stato-salvataggio")).toHaveText("Salvato")
   await page.goto("/settings/candidature")
-  await page.getByLabel("Giorni prima del sollecito").fill("7")
-  await page.getByLabel("Giorni prima del sollecito").blur()
+  await page.locator("#campo-followup_days").fill("7")
+  await page.locator("#campo-followup_days").blur()
   await expect
     .poll(() => saved)
     .toMatchObject({ score_threshold: 80, followup_days: 7 })

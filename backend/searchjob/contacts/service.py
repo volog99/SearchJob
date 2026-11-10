@@ -246,3 +246,18 @@ def _owner_profiles(session: Session, profile_id: uuid.UUID) -> list[uuid.UUID]:
         return [profile_id]
     ids = list(session.exec(select(Profile.id).where(Profile.owner_id == profile.owner_id)))
     return [profile_id, *(i for i in ids if i != profile_id)]
+
+
+def for_application(session: Session, profile_id: uuid.UUID, application_id: uuid.UUID,
+                    job_id: uuid.UUID | None) -> list[Contact]:
+    """Contatti con email legati a una candidatura o al suo annuncio (per «Scrivi email» dal confronto offerte).
+
+    Esclusi quelli segnati «Non contattare»."""
+    conds = [col(ContactLink.application_id) == application_id]
+    if job_id:
+        conds.append(col(ContactLink.job_id) == job_id)
+    ids = {link.contact_id for cond in conds for link in session.exec(select(ContactLink).where(cond))}
+    if not ids:
+        return []
+    found = session.exec(select(Contact).where(Contact.profile_id == profile_id, col(Contact.id).in_(ids))).all()
+    return [c for c in found if c.email and c.status != "do_not_contact"]

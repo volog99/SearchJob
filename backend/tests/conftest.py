@@ -3,6 +3,7 @@ from collections.abc import Generator
 
 os.environ["DATABASE_URL"] = "sqlite:///./.test-searchjob.db"
 os.environ["START_WORKER"] = "false"
+os.environ["ROUTING_ENABLED"] = "false"  # nessuna richiesta OSRM vera nei test (i test del tragitto la riaccendono)
 os.environ["SERVER_LOG"] = "false"  # nessun file in data/logs durante i test
 # valori finti: i test girano anche senza .env (clone nuovo, worktree)
 os.environ.setdefault("SECRET_KEY", "test-secret-key-solo-per-i-test-0123456789")

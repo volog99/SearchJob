@@ -29,6 +29,7 @@ class AppSettingsIn(BaseModel):
     repost_malus: Annotated[int, Field(ge=0, le=50)] | None = None
     requirement_cap: Annotated[int, Field(ge=0, le=100)] | None = None
     minimi_malus: Annotated[int, Field(ge=0, le=50)] | None = None
+    routing_url: Annotated[str, Field(max_length=300)] | None = None  # server OSRM proprio (vuoto = FOSSGIS)
     protected_bonus: Annotated[int, Field(ge=0, le=30)] | None = None
     keyword_cap: Annotated[int, Field(ge=0, le=15)] | None = None
     style_max_rewritten: Annotated[int, Field(ge=10, le=100)] | None = None
@@ -50,6 +51,16 @@ class AppSettingsIn(BaseModel):
     reviews_reddit: bool | None = None
     notify_events: dict[str, dict[str, bool]] | None = None  # {evento: {app, email}}; vuoto = tutto acceso
 
+
+    @field_validator("routing_url")
+    @classmethod
+    def _http_url(cls, value: str | None) -> str | None:
+        if value is None or not value.strip():
+            return None
+        value = value.strip().rstrip("/")
+        if not value.startswith(("http://", "https://")):
+            raise ValueError("Indirizzo del server dei percorsi: deve iniziare con http:// o https://")
+        return value
 
     @field_validator("portals")
     @classmethod

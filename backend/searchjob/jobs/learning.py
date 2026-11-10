@@ -227,6 +227,9 @@ def _courses_for(skill: str, zone: str | None) -> list[Course]:
             for c in chosen]
 
 
+courses_for = _courses_for  # interfaccia pubblica: elenco generale dei corsi (ripiego dei Corsi gratuiti)
+
+
 def _gap_key(gap: str) -> tuple[str, str]:
     text = re.sub(r"^(manca|mancano)\s*:\s*", "", gap.strip(), flags=re.I)
     label = skill_group(text) or text

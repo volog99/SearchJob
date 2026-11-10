@@ -19,6 +19,7 @@ from searchjob.companies.outreach import handle_reply
 from searchjob.core import tasks
 from searchjob.core.config import settings
 from searchjob.core.db import engine
+from searchjob.core.itdates import future_dates as _dates
 from searchjob.core.vault import VaultLocked, vault
 from searchjob.jobs.legal import current_salary_request
 from searchjob.jobs.models import Job
@@ -49,8 +50,6 @@ _RULES: list[tuple[Category, re.Pattern[str]]] = [(c, re.compile(rx, re.I)) for 
     ("conferma", r"abbiamo ricevuto|ricevuto il tuo cv|conferma (automatica )?di ricezione|e stata ricevuta|"
                  r"we have received|thank you for applying|grazie per aver applicato"),
 ]]
-_MONTHS = {m: i + 1 for i, m in enumerate(["gennaio", "febbraio", "marzo", "aprile", "maggio", "giugno", "luglio",
-                                           "agosto", "settembre", "ottobre", "novembre", "dicembre"])}
 _STATUS: dict[str, str] = {"colloquio": "colloquio", "rifiuto": "rifiutata", "altro": "risposta"}
 _RANK = {"inviata": 0, "risposta": 1, "colloquio": 2, "offerta": 3}
 _last_poll = 0.0
@@ -67,28 +66,6 @@ def message_text(msg: imap.AlertMessage) -> str:
     if not raw.strip() and msg.html:
         raw = sanitize_external(msg.html)[0]
     return sanitize_external(raw)[0]
-
-
-def _dates(t: str, sent: datetime) -> list[tuple[int, datetime]]:
-    """(posizione, data) di ogni data futura nel testo; le date passate (es. «candidatura del 03/11») si scartano."""
-    found: list[tuple[int, int, int, int | None]] = []
-    for m in re.finditer(r"\b(\d{1,2})[/.-](\d{1,2})(?:[/.-](\d{2,4}))?\b", t):
-        found.append((m.start(), int(m.group(1)), int(m.group(2)), int(m.group(3)) if m.group(3) else None))
-    for m in re.finditer(r"\b(\d{1,2}) (" + "|".join(_MONTHS) + r")\b(?: (\d{4}))?", t):
-        found.append((m.start(), int(m.group(1)), _MONTHS[m.group(2)], int(m.group(3)) if m.group(3) else None))
-    out = []
-    for pos, day, month, year in found:
-        try:
-            when = datetime((year + 2000 if year and year < 100 else year) or sent.year, month, day, tzinfo=ROME)
-        except ValueError:
-            continue
-        if when.date() < sent.date() and year is None:
-            when = when.replace(year=when.year + 1)  # «3 gennaio» scritto a dicembre
-            if when - sent > timedelta(days=120):
-                continue  # data passata: si parla d'altro
-        if when.date() >= sent.date():
-            out.append((pos, when))
-    return out
 
 
 def parse_interview_at(text: str, sent: datetime) -> datetime | None:

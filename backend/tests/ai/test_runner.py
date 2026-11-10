@@ -139,3 +139,19 @@ def test_unknown_profile_id_still_pseudonymizes_patterns(env) -> None:  # type: 
     env["fakes"]["cloud"] = FakeProvider(['{"risposta": "ok"}'])
     runner.run_role("prova", {"testo": "scrivi a x@y.it"}, profile_id=uuid.uuid4(), session=env["db"])
     assert "x@y.it" not in json.dumps(env["fakes"]["cloud"].calls)
+
+
+def test_model_chain_is_linear_with_many_connections(env) -> None:  # type: ignore[no-untyped-def]
+    """Errore n. 136: la catena era cubica (confronti pydantic in liste): con molte chiavi il worker si bloccava."""
+    import time
+
+    from searchjob.ai.roles import load_role
+
+    db = env["db"]
+    for i in range(120):
+        _conn(db, f"chiave {i}", provider="openai")
+    start = time.monotonic()
+    chain = runner.model_chain(db, load_role("prova", runner.ROLES_DIR))
+    assert time.monotonic() - start < 2
+    assert len(chain) == len({(c.id, m) for c, m in chain})  # nessun doppione
+    assert chain[0][1] == chain[1][1]  # stesso modello migliore, una chiave dopo l'altra

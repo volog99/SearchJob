@@ -28,7 +28,11 @@ def get_preferences(profile_id: uuid.UUID, session: SessionDep, user: CurrentUse
 @router.put("/profiles/{profile_id}/preferences", response_model=Preferences)
 def put_preferences(profile_id: uuid.UUID, body: Preferences, session: SessionDep, user: CurrentUser) -> Preferences:
     profile = get_owned_profile(session, user, profile_id)
+    stored = profile.preferences or {}
     profile.preferences = body.model_dump(mode="json")
+    # i sostegni NASpI/ADI si cambiano solo dalla pagina Obblighi: «Azzera tutto» o una pagina vecchia non li tocca
+    profile.preferences["sostegni"] = stored.get("sostegni", [])
+    body = Preferences.model_validate(profile.preferences)
     session.add(profile)
     session.commit()
     return body

@@ -378,6 +378,14 @@ export const FIELDS: FieldDef[] = [
     15,
     { max: 50, advanced: true },
   ),
+  c(
+    "routing_url",
+    "ricerca",
+    "Tragitto",
+    "Server dei percorsi (OSRM)",
+    "Vuoto = server pubblico gratuito di OpenStreetMap (FOSSGIS). Indica un tuo server OSRM solo se ne hai uno.",
+    ["osrm", "tragitto", "percorso", "minuti", "viaggio"],
+  ),
   n(
     "protected_bonus",
     "ricerca",

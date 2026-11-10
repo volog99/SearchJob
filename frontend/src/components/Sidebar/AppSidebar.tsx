@@ -1,6 +1,8 @@
+import { useQuery } from "@tanstack/react-query"
 import {
   Briefcase,
   Building2,
+  CalendarCheck,
   ChartColumn,
   ClipboardList,
   Contact,
@@ -12,7 +14,7 @@ import {
   UserRound,
   Users,
 } from "lucide-react"
-
+import { ObligationsService } from "@/client"
 import { SidebarAppearance } from "@/components/Common/Appearance"
 import { Logo } from "@/components/Common/Logo"
 import {
@@ -21,6 +23,7 @@ import {
   SidebarFooter,
   SidebarHeader,
 } from "@/components/ui/sidebar"
+import useActiveProfile from "@/hooks/useActiveProfile"
 import useAuth from "@/hooks/useAuth"
 import { type Item, Main } from "./Main"
 import { User } from "./User"
@@ -41,10 +44,26 @@ const baseItems: Item[] = [
 
 export function AppSidebar() {
   const { user: currentUser } = useAuth()
-
-  const items = currentUser?.is_superuser
-    ? [...baseItems, { icon: Users, title: "Utenti", path: "/admin" }]
+  const { active } = useActiveProfile()
+  const supports = useQuery({
+    queryKey: ["supports", active?.id],
+    queryFn: () =>
+      ObligationsService.getSupports({
+        path: { profile_id: active?.id ?? "" },
+      }).then((r) => r.data),
+    enabled: Boolean(active?.id),
+  })
+  // «Obblighi» sotto Contatti solo con un sostegno attivo (spec Obblighi §3); sempre raggiungibile dalle Preferenze
+  const withObligations = (supports.data ?? []).length
+    ? baseItems.flatMap((i) =>
+        i.path === "/contatti"
+          ? [i, { icon: CalendarCheck, title: "Obblighi", path: "/obblighi" }]
+          : [i],
+      )
     : baseItems
+  const items = currentUser?.is_superuser
+    ? [...withObligations, { icon: Users, title: "Utenti", path: "/admin" }]
+    : withObligations
 
   return (
     <Sidebar collapsible="icon">

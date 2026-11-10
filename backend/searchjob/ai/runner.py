@@ -119,10 +119,15 @@ def model_chain(session: Session, role: RoleSpec, level: str | None = None,
     pairs = [(c, m) for c in conns for m in catalog_for(c)]
     rec = recommend(role.requirements, [m for _, m in pairs], level)  # type: ignore[arg-type]
     ordered = [x for x in (rec.best, rec.value, rec.free) if x] + [m for _, m in pairs]
-    for model in ordered:
-        for conn, m in pairs:
-            if m.id == model.id and (conn, m.id) not in chain:
-                chain.append((conn, m.id))
+    by_model: dict[str, list[ProviderConnection]] = {}
+    for conn, m in pairs:
+        by_model.setdefault(m.id, []).append(conn)
+    seen = {(c.id, mid) for c, mid in chain if c}  # lineare: niente confronti tra oggetti pydantic in una lista (n. 136)
+    for model_id in dict.fromkeys(m.id for m in ordered):
+        for conn in by_model.get(model_id, []):
+            if (conn.id, model_id) not in seen:
+                seen.add((conn.id, model_id))
+                chain.append((conn, model_id))
     return reserve.restrict(chain, reserve.fallback_of(setting), _local_link, chosen_missing=missing)
 
 

@@ -2,7 +2,7 @@
 
 import { type Client, formDataBodySerializer, type Options as Options2, type TDataShape, urlSearchParamsBodySerializer } from './client';
 import { client } from './client.gen';
-import type { agentErrorsAgentErrorsBadgeData, agentErrorsAgentErrorsBadgeResponses, agentErrorsApplyRuleData, agentErrorsApplyRuleErrors, agentErrorsApplyRuleResponses, agentErrorsCancelRuleData, agentErrorsCancelRuleErrors, agentErrorsCancelRuleResponses, agentErrorsDeactivateRuleData, agentErrorsDeactivateRuleErrors, agentErrorsDeactivateRuleResponses, agentErrorsListAgentErrorsData, agentErrorsListAgentErrorsResponses, agentErrorsListDevErrorsData, agentErrorsListDevErrorsResponses, agentErrorsListRoleRulesData, agentErrorsListRoleRulesResponses, agentErrorsProposeRuleData, agentErrorsProposeRuleErrors, agentErrorsProposeRuleResponses, aiActivateRoleConfigData, aiActivateRoleConfigErrors, aiActivateRoleConfigResponses, aiCreateConnectionData, aiCreateConnectionErrors, aiCreateConnectionResponses, aiCreateRoleConfigData, aiCreateRoleConfigErrors, aiCreateRoleConfigResponses, aiDeleteConnectionData, aiDeleteConnectionErrors, aiDeleteConnectionResponses, aiDeleteRoleConfigData, aiDeleteRoleConfigErrors, aiDeleteRoleConfigResponses, aiGetLevelData, aiGetLevelResponses, aiListConnectionsData, aiListConnectionsResponses, aiListRoleConfigsData, aiListRoleConfigsResponses, aiListRoleSettingsData, aiListRoleSettingsResponses, aiResetRolesData, aiResetRolesResponses, aiSetLevelData, aiSetLevelErrors, aiSetLevelResponses, aiSetRoleData, aiSetRoleErrors, aiSetRoleResponses, aiUpdateRoleConfigData, aiUpdateRoleConfigErrors, aiUpdateRoleConfigResponses, aiVerifyConnectionData, aiVerifyConnectionErrors, aiVerifyConnectionResponses, applicationsApplyData, applicationsApplyErrors, applicationsApplyResponses, applicationsConfirmData, applicationsConfirmErrors, applicationsConfirmResponses, applicationsEventScreenshotData, applicationsEventScreenshotErrors, applicationsEventScreenshotResponses, applicationsInterviewCalendarData, applicationsInterviewCalendarErrors, applicationsInterviewCalendarResponses, applicationsListApplicationsData, applicationsListApplicationsErrors, applicationsListApplicationsResponses, applicationsListEventsData, applicationsListEventsErrors, applicationsListEventsResponses, applicationsListMailData, applicationsListMailResponses, applicationsPutMailData, applicationsPutMailErrors, applicationsPutMailResponses, applicationsReadInterviewPrepData, applicationsReadInterviewPrepErrors, applicationsReadInterviewPrepResponses, applicationsRequestInterviewPrepData, applicationsRequestInterviewPrepErrors, applicationsRequestInterviewPrepResponses, applicationsSendFollowupRouteData, applicationsSendFollowupRouteErrors, applicationsSendFollowupRouteResponses, applicationsSetInterviewData, applicationsSetInterviewErrors, applicationsSetInterviewResponses, applicationsSetStatusData, applicationsSetStatusErrors, applicationsSetStatusResponses, applicationsTestMailData, applicationsTestMailErrors, applicationsTestMailResponses, appSettingsPutAppSettingsData, appSettingsPutAppSettingsErrors, appSettingsPutAppSettingsResponses, appSettingsPutLimitsData, appSettingsPutLimitsErrors, appSettingsPutLimitsResponses, appSettingsReadAppSettingsData, appSettingsReadAppSettingsResponses, appSettingsReadLimitsData, appSettingsReadLimitsResponses, appSettingsResetAppSettingsData, appSettingsResetAppSettingsErrors, appSettingsResetAppSettingsResponses, assistantAnswerSimulationData, assistantAnswerSimulationErrors, assistantAnswerSimulationResponses, assistantConfirmProposalData, assistantConfirmProposalErrors, assistantConfirmProposalResponses, assistantCreateConversationData, assistantCreateConversationErrors, assistantCreateConversationResponses, assistantDeleteConversationData, assistantDeleteConversationErrors, assistantDeleteConversationResponses, assistantListConversationsData, assistantListConversationsErrors, assistantListConversationsResponses, assistantListFeedbackData, assistantListFeedbackResponses, assistantListMessagesData, assistantListMessagesErrors, assistantListMessagesResponses, assistantSendMessageData, assistantSendMessageErrors, assistantSendMessageResponses, assistantStartSimulationData, assistantStartSimulationErrors, assistantStartSimulationResponses, backupCreateBackupData, backupCreateBackupErrors, backupCreateBackupResponses, backupRestoreData, backupRestoreErrors, backupRestoreResponses, catalogDecideProposalData, catalogDecideProposalErrors, catalogDecideProposalResponses, catalogReadCatalogData, catalogReadCatalogErrors, catalogReadCatalogResponses, catalogRunSystemSearchData, catalogRunSystemSearchErrors, catalogRunSystemSearchResponses, catalogSaveConnectorData, catalogSaveConnectorErrors, catalogSaveConnectorResponses, catalogSystemSearchStatusData, catalogSystemSearchStatusResponses, catalogVerifyConnectorData, catalogVerifyConnectorErrors, catalogVerifyConnectorResponses, companiesApproveOutreachData, companiesApproveOutreachErrors, companiesApproveOutreachResponses, companiesBlockCompanyData, companiesBlockCompanyErrors, companiesBlockCompanyResponses, companiesCompanyReputationData, companiesCompanyReputationErrors, companiesCompanyReputationResponses, companiesFindContactsData, companiesFindContactsErrors, companiesFindContactsResponses, companiesFindData, companiesFindErrors, companiesFindResponses, companiesListCompaniesData, companiesListCompaniesErrors, companiesListCompaniesResponses, companiesListOutreachData, companiesListOutreachErrors, companiesListOutreachResponses, companiesListSectorsData, companiesListSectorsResponses, companiesManualOutcomeData, companiesManualOutcomeErrors, companiesManualOutcomeResponses, companiesPrepareOutreachData, companiesPrepareOutreachErrors, companiesPrepareOutreachResponses, connectorsCallToolData, connectorsCallToolErrors, connectorsCallToolResponses, connectorsCreateConnectorData, connectorsCreateConnectorErrors, connectorsCreateConnectorResponses, connectorsDeleteConnectorData, connectorsDeleteConnectorErrors, connectorsDeleteConnectorResponses, connectorsListConnectorsData, connectorsListConnectorsResponses, connectorsSetEnabledData, connectorsSetEnabledErrors, connectorsSetEnabledResponses, connectorsTrustToolData, connectorsTrustToolErrors, connectorsTrustToolResponses, connectorsVerifyConnectorData, connectorsVerifyConnectorErrors, connectorsVerifyConnectorResponses, contactsAddReminderData, contactsAddReminderErrors, contactsAddReminderResponses, contactsCreateContactData, contactsCreateContactErrors, contactsCreateContactResponses, contactsDeleteContactData, contactsDeleteContactErrors, contactsDeleteContactResponses, contactsDeleteReminderData, contactsDeleteReminderErrors, contactsDeleteReminderResponses, contactsDismissMergeProposalData, contactsDismissMergeProposalErrors, contactsDismissMergeProposalResponses, contactsDraftContactEmailData, contactsDraftContactEmailErrors, contactsDraftContactEmailResponses, contactsListContactsData, contactsListContactsErrors, contactsListContactsResponses, contactsListMergeProposalsData, contactsListMergeProposalsErrors, contactsListMergeProposalsResponses, contactsLogContactCallData, contactsLogContactCallErrors, contactsLogContactCallResponses, contactsMergeContactsData, contactsMergeContactsErrors, contactsMergeContactsResponses, contactsReadContactData, contactsReadContactErrors, contactsReadContactResponses, contactsSendContactEmailData, contactsSendContactEmailErrors, contactsSendContactEmailResponses, contactsUpdateContactData, contactsUpdateContactErrors, contactsUpdateContactResponses, contactsUpdateReminderData, contactsUpdateReminderErrors, contactsUpdateReminderResponses, cvCreateCvData, cvCreateCvErrors, cvCreateCvResponses, cvListCvData, cvListCvErrors, cvListCvResponses, dashboardReadDashboardData, dashboardReadDashboardErrors, dashboardReadDashboardResponses, devmodeApplyChangeData, devmodeApplyChangeErrors, devmodeApplyChangeResponses, devmodeCreateChangeData, devmodeCreateChangeErrors, devmodeCreateChangeResponses, devmodeDiscardChangeData, devmodeDiscardChangeErrors, devmodeDiscardChangeResponses, devmodeListChangesData, devmodeListChangesResponses, devmodeReadChangeData, devmodeReadChangeErrors, devmodeReadChangeResponses, devmodeReadDevModeData, devmodeReadDevModeResponses, devmodeSetDevModeData, devmodeSetDevModeErrors, devmodeSetDevModeResponses, devmodeUndoChangeData, devmodeUndoChangeErrors, devmodeUndoChangeResponses, documentsArchiveData, documentsArchiveErrors, documentsArchiveResponses, documentsDownloadData, documentsDownloadErrors, documentsDownloadResponses, documentsGroupPdfData, documentsGroupPdfErrors, documentsGroupPdfResponses, documentsListDocumentsData, documentsListDocumentsErrors, documentsListDocumentsResponses, documentsPairData, documentsPairErrors, documentsPairResponses, documentsReanalyzeData, documentsReanalyzeErrors, documentsReanalyzeResponses, documentsUploadDocumentsData, documentsUploadDocumentsErrors, documentsUploadDocumentsResponses, findingsListFindingsData, findingsListFindingsErrors, findingsListFindingsResponses, findingsRerunData, findingsRerunErrors, findingsRerunResponses, findingsSetStatusData, findingsSetStatusErrors, findingsSetStatusResponses, insightsActData, insightsActErrors, insightsActResponses, insightsInsightsData, insightsInsightsErrors, insightsInsightsResponses, insightsProposalsData, insightsProposalsErrors, insightsProposalsResponses, jobsAddJobData, jobsAddJobErrors, jobsAddJobResponses, jobsExportJobsFileData, jobsExportJobsFileErrors, jobsExportJobsFileResponses, jobsGetGapsData, jobsGetGapsErrors, jobsGetGapsResponses, jobsGetSuggestionsData, jobsGetSuggestionsErrors, jobsGetSuggestionsResponses, jobsLastSearchData, jobsLastSearchErrors, jobsLastSearchResponses, jobsListJobsData, jobsListJobsErrors, jobsListJobsResponses, jobsSetJobStatusData, jobsSetJobStatusErrors, jobsSetJobStatusResponses, jobsStartSearchData, jobsStartSearchErrors, jobsStartSearchResponses, keysCreateKeyData, keysCreateKeyErrors, keysCreateKeyResponses, keysDeleteKeyData, keysDeleteKeyErrors, keysDeleteKeyResponses, keysListKeysData, keysListKeysResponses, keysPatchKeyData, keysPatchKeyErrors, keysPatchKeyResponses, keysVerifyNewKeyData, keysVerifyNewKeyErrors, keysVerifyNewKeyResponses, keysVerifySavedKeyData, keysVerifySavedKeyErrors, keysVerifySavedKeyResponses, loginLoginAccessTokenData, loginLoginAccessTokenErrors, loginLoginAccessTokenResponses, loginRecoverPasswordData, loginRecoverPasswordErrors, loginRecoverPasswordHtmlContentData, loginRecoverPasswordHtmlContentErrors, loginRecoverPasswordHtmlContentResponses, loginRecoverPasswordResponses, loginResetPasswordData, loginResetPasswordErrors, loginResetPasswordResponses, loginTestTokenData, loginTestTokenResponses, notesCreateLinkData, notesCreateLinkErrors, notesCreateLinkResponses, notesDeleteLinkData, notesDeleteLinkErrors, notesDeleteLinkResponses, notesListVersionsData, notesListVersionsErrors, notesListVersionsResponses, notesReadLinksData, notesReadLinksErrors, notesReadLinksResponses, notesReadNoteData, notesReadNoteErrors, notesReadNoteResponses, notesRestoreVersionData, notesRestoreVersionErrors, notesRestoreVersionResponses, notesSaveNoteData, notesSaveNoteErrors, notesSaveNoteResponses, notesSearchTargetsData, notesSearchTargetsErrors, notesSearchTargetsResponses, notificationsListNotificationsData, notificationsListNotificationsErrors, notificationsListNotificationsResponses, notificationsMarkAllReadData, notificationsMarkAllReadErrors, notificationsMarkAllReadResponses, notificationsMarkReadData, notificationsMarkReadErrors, notificationsMarkReadResponses, pluginsDeletePluginData, pluginsDeletePluginErrors, pluginsDeletePluginResponses, pluginsInstallFromLibraryData, pluginsInstallFromLibraryErrors, pluginsInstallFromLibraryResponses, pluginsInstallPluginData, pluginsInstallPluginErrors, pluginsInstallPluginResponses, pluginsListPluginsData, pluginsListPluginsResponses, pluginsRunPluginCommandData, pluginsRunPluginCommandErrors, pluginsRunPluginCommandResponses, pluginsSetEnabledData, pluginsSetEnabledErrors, pluginsSetEnabledResponses, privateCreateUserData, privateCreateUserErrors, privateCreateUserResponses, profileDataGetCompletenessData, profileDataGetCompletenessErrors, profileDataGetCompletenessResponses, profileDataGetContactsData, profileDataGetContactsErrors, profileDataGetContactsResponses, profileDataGetPreferencesData, profileDataGetPreferencesErrors, profileDataGetPreferencesResponses, profileDataGetProtectedData, profileDataGetProtectedErrors, profileDataGetProtectedResponses, profileDataListAnswersData, profileDataListAnswersErrors, profileDataListAnswersResponses, profileDataPutContactsData, profileDataPutContactsErrors, profileDataPutContactsResponses, profileDataPutPreferencesData, profileDataPutPreferencesErrors, profileDataPutPreferencesResponses, profileDataPutProtectedData, profileDataPutProtectedErrors, profileDataPutProtectedResponses, profileDataSaveAnswerData, profileDataSaveAnswerErrors, profileDataSaveAnswerResponses, profilesCreateProfileData, profilesCreateProfileErrors, profilesCreateProfileResponses, profilesDeleteProfileData, profilesDeleteProfileErrors, profilesDeleteProfileResponses, profilesListProfilesData, profilesListProfilesResponses, profilesReadProfileData, profilesReadProfileErrors, profilesReadProfileResponses, profilesUpdateProfileData, profilesUpdateProfileErrors, profilesUpdateProfileResponses, proposalsAcceptData, proposalsAcceptErrors, proposalsAcceptResponses, proposalsListProposalsData, proposalsListProposalsErrors, proposalsListProposalsResponses, proposalsRejectData, proposalsRejectErrors, proposalsRejectResponses, sourcesActivateSelectedData, sourcesActivateSelectedErrors, sourcesActivateSelectedResponses, sourcesAddSourceData, sourcesAddSourceErrors, sourcesAddSourceResponses, sourcesConfirmFallbackData, sourcesConfirmFallbackErrors, sourcesConfirmFallbackResponses, sourcesDeleteSourceData, sourcesDeleteSourceErrors, sourcesDeleteSourceResponses, sourcesDiscoverSourcesData, sourcesDiscoverSourcesErrors, sourcesDiscoverSourcesResponses, sourcesFindData, sourcesFindErrors, sourcesFindResponses, sourcesListReviewsData, sourcesListReviewsErrors, sourcesListReviewsResponses, sourcesListSourcesData, sourcesListSourcesErrors, sourcesListSourcesResponses, sourcesReviewsData, sourcesReviewsErrors, sourcesReviewsResponses, sourcesSetSourceStatusData, sourcesSetSourceStatusErrors, sourcesSetSourceStatusResponses, storiesAddDebriefData, storiesAddDebriefErrors, storiesAddDebriefResponses, storiesCreateStoryData, storiesCreateStoryErrors, storiesCreateStoryResponses, storiesDeleteStoryData, storiesDeleteStoryErrors, storiesDeleteStoryResponses, storiesListDebriefsData, storiesListDebriefsErrors, storiesListDebriefsResponses, storiesListStoriesData, storiesListStoriesErrors, storiesListStoriesResponses, storiesProposeData, storiesProposeErrors, storiesProposeResponses, storiesUpdateStoryData, storiesUpdateStoryErrors, storiesUpdateStoryResponses, tasksGetTaskData, tasksGetTaskErrors, tasksGetTaskResponses, tasksRetryTaskData, tasksRetryTaskErrors, tasksRetryTaskResponses, usersCreateUserData, usersCreateUserErrors, usersCreateUserResponses, usersDeleteUserData, usersDeleteUserErrors, usersDeleteUserMeData, usersDeleteUserMeResponses, usersDeleteUserResponses, usersReadUserByIdData, usersReadUserByIdErrors, usersReadUserByIdResponses, usersReadUserMeData, usersReadUserMeResponses, usersReadUsersData, usersReadUsersErrors, usersReadUsersResponses, usersRegisterUserData, usersRegisterUserErrors, usersRegisterUserResponses, usersUpdatePasswordMeData, usersUpdatePasswordMeErrors, usersUpdatePasswordMeResponses, usersUpdateUserData, usersUpdateUserErrors, usersUpdateUserMeData, usersUpdateUserMeErrors, usersUpdateUserMeResponses, usersUpdateUserResponses, utilsHealthCheckData, utilsHealthCheckResponses, utilsTestEmailData, utilsTestEmailErrors, utilsTestEmailResponses, vaultLockData, vaultLockResponses, vaultSetupData, vaultSetupErrors, vaultSetupResponses, vaultStatusData, vaultStatusResponses, vaultUnlockData, vaultUnlockErrors, vaultUnlockResponses } from './types.gen';
+import type { agentErrorsAgentErrorsBadgeData, agentErrorsAgentErrorsBadgeResponses, agentErrorsApplyRuleData, agentErrorsApplyRuleErrors, agentErrorsApplyRuleResponses, agentErrorsCancelRuleData, agentErrorsCancelRuleErrors, agentErrorsCancelRuleResponses, agentErrorsDeactivateRuleData, agentErrorsDeactivateRuleErrors, agentErrorsDeactivateRuleResponses, agentErrorsListAgentErrorsData, agentErrorsListAgentErrorsResponses, agentErrorsListDevErrorsData, agentErrorsListDevErrorsResponses, agentErrorsListRoleRulesData, agentErrorsListRoleRulesResponses, agentErrorsProposeRuleData, agentErrorsProposeRuleErrors, agentErrorsProposeRuleResponses, aiActivateRoleConfigData, aiActivateRoleConfigErrors, aiActivateRoleConfigResponses, aiCreateConnectionData, aiCreateConnectionErrors, aiCreateConnectionResponses, aiCreateRoleConfigData, aiCreateRoleConfigErrors, aiCreateRoleConfigResponses, aiDeleteConnectionData, aiDeleteConnectionErrors, aiDeleteConnectionResponses, aiDeleteRoleConfigData, aiDeleteRoleConfigErrors, aiDeleteRoleConfigResponses, aiGetLevelData, aiGetLevelResponses, aiListConnectionsData, aiListConnectionsResponses, aiListRoleConfigsData, aiListRoleConfigsResponses, aiListRoleSettingsData, aiListRoleSettingsResponses, aiResetRolesData, aiResetRolesResponses, aiSetLevelData, aiSetLevelErrors, aiSetLevelResponses, aiSetRoleData, aiSetRoleErrors, aiSetRoleResponses, aiUpdateRoleConfigData, aiUpdateRoleConfigErrors, aiUpdateRoleConfigResponses, aiVerifyConnectionData, aiVerifyConnectionErrors, aiVerifyConnectionResponses, applicationsApplyData, applicationsApplyErrors, applicationsApplyResponses, applicationsConfirmData, applicationsConfirmErrors, applicationsConfirmResponses, applicationsEventScreenshotData, applicationsEventScreenshotErrors, applicationsEventScreenshotResponses, applicationsInterviewCalendarData, applicationsInterviewCalendarErrors, applicationsInterviewCalendarResponses, applicationsListApplicationsData, applicationsListApplicationsErrors, applicationsListApplicationsResponses, applicationsListEventsData, applicationsListEventsErrors, applicationsListEventsResponses, applicationsListMailData, applicationsListMailResponses, applicationsPutMailData, applicationsPutMailErrors, applicationsPutMailResponses, applicationsReadInterviewPrepData, applicationsReadInterviewPrepErrors, applicationsReadInterviewPrepResponses, applicationsRequestInterviewPrepData, applicationsRequestInterviewPrepErrors, applicationsRequestInterviewPrepResponses, applicationsSendFollowupRouteData, applicationsSendFollowupRouteErrors, applicationsSendFollowupRouteResponses, applicationsSetInterviewData, applicationsSetInterviewErrors, applicationsSetInterviewResponses, applicationsSetStatusData, applicationsSetStatusErrors, applicationsSetStatusResponses, applicationsTestMailData, applicationsTestMailErrors, applicationsTestMailResponses, appSettingsPutAppSettingsData, appSettingsPutAppSettingsErrors, appSettingsPutAppSettingsResponses, appSettingsPutLimitsData, appSettingsPutLimitsErrors, appSettingsPutLimitsResponses, appSettingsReadAppSettingsData, appSettingsReadAppSettingsResponses, appSettingsReadLimitsData, appSettingsReadLimitsResponses, appSettingsResetAppSettingsData, appSettingsResetAppSettingsErrors, appSettingsResetAppSettingsResponses, assistantAnswerSimulationData, assistantAnswerSimulationErrors, assistantAnswerSimulationResponses, assistantConfirmProposalData, assistantConfirmProposalErrors, assistantConfirmProposalResponses, assistantCreateConversationData, assistantCreateConversationErrors, assistantCreateConversationResponses, assistantDeleteConversationData, assistantDeleteConversationErrors, assistantDeleteConversationResponses, assistantListConversationsData, assistantListConversationsErrors, assistantListConversationsResponses, assistantListFeedbackData, assistantListFeedbackResponses, assistantListMessagesData, assistantListMessagesErrors, assistantListMessagesResponses, assistantSendMessageData, assistantSendMessageErrors, assistantSendMessageResponses, assistantStartSimulationData, assistantStartSimulationErrors, assistantStartSimulationResponses, backupCreateBackupData, backupCreateBackupErrors, backupCreateBackupResponses, backupRestoreData, backupRestoreErrors, backupRestoreResponses, catalogDecideProposalData, catalogDecideProposalErrors, catalogDecideProposalResponses, catalogReadCatalogData, catalogReadCatalogErrors, catalogReadCatalogResponses, catalogRunSystemSearchData, catalogRunSystemSearchErrors, catalogRunSystemSearchResponses, catalogSaveConnectorData, catalogSaveConnectorErrors, catalogSaveConnectorResponses, catalogSystemSearchStatusData, catalogSystemSearchStatusResponses, catalogVerifyConnectorData, catalogVerifyConnectorErrors, catalogVerifyConnectorResponses, companiesApproveOutreachData, companiesApproveOutreachErrors, companiesApproveOutreachResponses, companiesBlockCompanyData, companiesBlockCompanyErrors, companiesBlockCompanyResponses, companiesCompanyReputationData, companiesCompanyReputationErrors, companiesCompanyReputationResponses, companiesFindContactsData, companiesFindContactsErrors, companiesFindContactsResponses, companiesFindData, companiesFindErrors, companiesFindResponses, companiesListCompaniesData, companiesListCompaniesErrors, companiesListCompaniesResponses, companiesListOutreachData, companiesListOutreachErrors, companiesListOutreachResponses, companiesListSectorsData, companiesListSectorsResponses, companiesManualOutcomeData, companiesManualOutcomeErrors, companiesManualOutcomeResponses, companiesPrepareOutreachData, companiesPrepareOutreachErrors, companiesPrepareOutreachResponses, connectorsCallToolData, connectorsCallToolErrors, connectorsCallToolResponses, connectorsCreateConnectorData, connectorsCreateConnectorErrors, connectorsCreateConnectorResponses, connectorsDeleteConnectorData, connectorsDeleteConnectorErrors, connectorsDeleteConnectorResponses, connectorsListConnectorsData, connectorsListConnectorsResponses, connectorsSetEnabledData, connectorsSetEnabledErrors, connectorsSetEnabledResponses, connectorsTrustToolData, connectorsTrustToolErrors, connectorsTrustToolResponses, connectorsVerifyConnectorData, connectorsVerifyConnectorErrors, connectorsVerifyConnectorResponses, contactsAddReminderData, contactsAddReminderErrors, contactsAddReminderResponses, contactsCreateContactData, contactsCreateContactErrors, contactsCreateContactResponses, contactsDeleteContactData, contactsDeleteContactErrors, contactsDeleteContactResponses, contactsDeleteReminderData, contactsDeleteReminderErrors, contactsDeleteReminderResponses, contactsDismissMergeProposalData, contactsDismissMergeProposalErrors, contactsDismissMergeProposalResponses, contactsDraftContactEmailData, contactsDraftContactEmailErrors, contactsDraftContactEmailResponses, contactsListContactsData, contactsListContactsErrors, contactsListContactsResponses, contactsListMergeProposalsData, contactsListMergeProposalsErrors, contactsListMergeProposalsResponses, contactsLogContactCallData, contactsLogContactCallErrors, contactsLogContactCallResponses, contactsMergeContactsData, contactsMergeContactsErrors, contactsMergeContactsResponses, contactsReadContactData, contactsReadContactErrors, contactsReadContactResponses, contactsSendContactEmailData, contactsSendContactEmailErrors, contactsSendContactEmailResponses, contactsUpdateContactData, contactsUpdateContactErrors, contactsUpdateContactResponses, contactsUpdateReminderData, contactsUpdateReminderErrors, contactsUpdateReminderResponses, coursesListTakenData, coursesListTakenErrors, coursesListTakenResponses, coursesMarkTakenData, coursesMarkTakenErrors, coursesMarkTakenResponses, coursesSearchCoursesData, coursesSearchCoursesErrors, coursesSearchCoursesResponses, coursesSummarizeCourseData, coursesSummarizeCourseErrors, coursesSummarizeCourseResponses, cvCreateCvData, cvCreateCvErrors, cvCreateCvResponses, cvListCvData, cvListCvErrors, cvListCvResponses, dashboardReadDashboardData, dashboardReadDashboardErrors, dashboardReadDashboardResponses, devmodeApplyChangeData, devmodeApplyChangeErrors, devmodeApplyChangeResponses, devmodeCreateChangeData, devmodeCreateChangeErrors, devmodeCreateChangeResponses, devmodeDiscardChangeData, devmodeDiscardChangeErrors, devmodeDiscardChangeResponses, devmodeListChangesData, devmodeListChangesResponses, devmodeReadChangeData, devmodeReadChangeErrors, devmodeReadChangeResponses, devmodeReadDevModeData, devmodeReadDevModeResponses, devmodeSetDevModeData, devmodeSetDevModeErrors, devmodeSetDevModeResponses, devmodeUndoChangeData, devmodeUndoChangeErrors, devmodeUndoChangeResponses, documentsArchiveData, documentsArchiveErrors, documentsArchiveResponses, documentsDownloadData, documentsDownloadErrors, documentsDownloadResponses, documentsGroupPdfData, documentsGroupPdfErrors, documentsGroupPdfResponses, documentsListDocumentsData, documentsListDocumentsErrors, documentsListDocumentsResponses, documentsPairData, documentsPairErrors, documentsPairResponses, documentsReanalyzeData, documentsReanalyzeErrors, documentsReanalyzeResponses, documentsUploadDocumentsData, documentsUploadDocumentsErrors, documentsUploadDocumentsResponses, findingsListFindingsData, findingsListFindingsErrors, findingsListFindingsResponses, findingsRerunData, findingsRerunErrors, findingsRerunResponses, findingsSetStatusData, findingsSetStatusErrors, findingsSetStatusResponses, insightsActData, insightsActErrors, insightsActResponses, insightsInsightsData, insightsInsightsErrors, insightsInsightsResponses, insightsProposalsData, insightsProposalsErrors, insightsProposalsResponses, jobsAddJobData, jobsAddJobErrors, jobsAddJobResponses, jobsExportJobsFileData, jobsExportJobsFileErrors, jobsExportJobsFileResponses, jobsFuelPricesData, jobsFuelPricesResponses, jobsGetGapsData, jobsGetGapsErrors, jobsGetGapsResponses, jobsGetSuggestionsData, jobsGetSuggestionsErrors, jobsGetSuggestionsResponses, jobsJobCommuteData, jobsJobCommuteErrors, jobsJobCommuteResponses, jobsLastSearchData, jobsLastSearchErrors, jobsLastSearchResponses, jobsListJobsData, jobsListJobsErrors, jobsListJobsResponses, jobsSetJobStatusData, jobsSetJobStatusErrors, jobsSetJobStatusResponses, jobsStartSearchData, jobsStartSearchErrors, jobsStartSearchResponses, keysCreateKeyData, keysCreateKeyErrors, keysCreateKeyResponses, keysDeleteKeyData, keysDeleteKeyErrors, keysDeleteKeyResponses, keysListKeysData, keysListKeysResponses, keysPatchKeyData, keysPatchKeyErrors, keysPatchKeyResponses, keysVerifyNewKeyData, keysVerifyNewKeyErrors, keysVerifyNewKeyResponses, keysVerifySavedKeyData, keysVerifySavedKeyErrors, keysVerifySavedKeyResponses, loginLoginAccessTokenData, loginLoginAccessTokenErrors, loginLoginAccessTokenResponses, loginRecoverPasswordData, loginRecoverPasswordErrors, loginRecoverPasswordHtmlContentData, loginRecoverPasswordHtmlContentErrors, loginRecoverPasswordHtmlContentResponses, loginRecoverPasswordResponses, loginResetPasswordData, loginResetPasswordErrors, loginResetPasswordResponses, loginTestTokenData, loginTestTokenResponses, notesCreateLinkData, notesCreateLinkErrors, notesCreateLinkResponses, notesDeleteLinkData, notesDeleteLinkErrors, notesDeleteLinkResponses, notesListVersionsData, notesListVersionsErrors, notesListVersionsResponses, notesReadLinksData, notesReadLinksErrors, notesReadLinksResponses, notesReadNoteData, notesReadNoteErrors, notesReadNoteResponses, notesRestoreVersionData, notesRestoreVersionErrors, notesRestoreVersionResponses, notesSaveNoteData, notesSaveNoteErrors, notesSaveNoteResponses, notesSearchTargetsData, notesSearchTargetsErrors, notesSearchTargetsResponses, notificationsListNotificationsData, notificationsListNotificationsErrors, notificationsListNotificationsResponses, notificationsMarkAllReadData, notificationsMarkAllReadErrors, notificationsMarkAllReadResponses, notificationsMarkReadData, notificationsMarkReadErrors, notificationsMarkReadResponses, obligationsAddSummonsData, obligationsAddSummonsErrors, obligationsAddSummonsResponses, obligationsGetJournalData, obligationsGetJournalErrors, obligationsGetJournalResponses, obligationsGetObligationsData, obligationsGetObligationsErrors, obligationsGetObligationsResponses, obligationsGetSupportsData, obligationsGetSupportsErrors, obligationsGetSupportsResponses, obligationsListSummonsData, obligationsListSummonsErrors, obligationsListSummonsResponses, obligationsMarkDoneData, obligationsMarkDoneErrors, obligationsMarkDoneResponses, obligationsPutSupportsData, obligationsPutSupportsErrors, obligationsPutSupportsResponses, obligationsSummonsDoneData, obligationsSummonsDoneErrors, obligationsSummonsDoneResponses, obligationsUndoDoneData, obligationsUndoDoneErrors, obligationsUndoDoneResponses, offersCompareOffersData, offersCompareOffersErrors, offersCompareOffersResponses, offersDraftReplyData, offersDraftReplyErrors, offersDraftReplyResponses, offersOfferContactsData, offersOfferContactsErrors, offersOfferContactsResponses, offersUpdateOfferData, offersUpdateOfferErrors, offersUpdateOfferResponses, pluginsDeletePluginData, pluginsDeletePluginErrors, pluginsDeletePluginResponses, pluginsInstallFromLibraryData, pluginsInstallFromLibraryErrors, pluginsInstallFromLibraryResponses, pluginsInstallPluginData, pluginsInstallPluginErrors, pluginsInstallPluginResponses, pluginsListPluginsData, pluginsListPluginsResponses, pluginsRunPluginCommandData, pluginsRunPluginCommandErrors, pluginsRunPluginCommandResponses, pluginsSetEnabledData, pluginsSetEnabledErrors, pluginsSetEnabledResponses, privateCreateUserData, privateCreateUserErrors, privateCreateUserResponses, profileDataGetCompletenessData, profileDataGetCompletenessErrors, profileDataGetCompletenessResponses, profileDataGetContactsData, profileDataGetContactsErrors, profileDataGetContactsResponses, profileDataGetPreferencesData, profileDataGetPreferencesErrors, profileDataGetPreferencesResponses, profileDataGetProtectedData, profileDataGetProtectedErrors, profileDataGetProtectedResponses, profileDataListAnswersData, profileDataListAnswersErrors, profileDataListAnswersResponses, profileDataPutContactsData, profileDataPutContactsErrors, profileDataPutContactsResponses, profileDataPutPreferencesData, profileDataPutPreferencesErrors, profileDataPutPreferencesResponses, profileDataPutProtectedData, profileDataPutProtectedErrors, profileDataPutProtectedResponses, profileDataSaveAnswerData, profileDataSaveAnswerErrors, profileDataSaveAnswerResponses, profilesCreateProfileData, profilesCreateProfileErrors, profilesCreateProfileResponses, profilesDeleteProfileData, profilesDeleteProfileErrors, profilesDeleteProfileResponses, profilesListProfilesData, profilesListProfilesResponses, profilesReadProfileData, profilesReadProfileErrors, profilesReadProfileResponses, profilesUpdateProfileData, profilesUpdateProfileErrors, profilesUpdateProfileResponses, proposalsAcceptData, proposalsAcceptErrors, proposalsAcceptResponses, proposalsListProposalsData, proposalsListProposalsErrors, proposalsListProposalsResponses, proposalsRejectData, proposalsRejectErrors, proposalsRejectResponses, sourcesActivateSelectedData, sourcesActivateSelectedErrors, sourcesActivateSelectedResponses, sourcesAddSourceData, sourcesAddSourceErrors, sourcesAddSourceResponses, sourcesConfirmFallbackData, sourcesConfirmFallbackErrors, sourcesConfirmFallbackResponses, sourcesDeleteSourceData, sourcesDeleteSourceErrors, sourcesDeleteSourceResponses, sourcesDiscoverSourcesData, sourcesDiscoverSourcesErrors, sourcesDiscoverSourcesResponses, sourcesFindData, sourcesFindErrors, sourcesFindResponses, sourcesListReviewsData, sourcesListReviewsErrors, sourcesListReviewsResponses, sourcesListSourcesData, sourcesListSourcesErrors, sourcesListSourcesResponses, sourcesReviewsData, sourcesReviewsErrors, sourcesReviewsResponses, sourcesSetSourceStatusData, sourcesSetSourceStatusErrors, sourcesSetSourceStatusResponses, storiesAddDebriefData, storiesAddDebriefErrors, storiesAddDebriefResponses, storiesCreateStoryData, storiesCreateStoryErrors, storiesCreateStoryResponses, storiesDeleteStoryData, storiesDeleteStoryErrors, storiesDeleteStoryResponses, storiesListDebriefsData, storiesListDebriefsErrors, storiesListDebriefsResponses, storiesListStoriesData, storiesListStoriesErrors, storiesListStoriesResponses, storiesProposeData, storiesProposeErrors, storiesProposeResponses, storiesUpdateStoryData, storiesUpdateStoryErrors, storiesUpdateStoryResponses, tasksGetTaskData, tasksGetTaskErrors, tasksGetTaskResponses, tasksRetryTaskData, tasksRetryTaskErrors, tasksRetryTaskResponses, usersCreateUserData, usersCreateUserErrors, usersCreateUserResponses, usersDeleteUserData, usersDeleteUserErrors, usersDeleteUserMeData, usersDeleteUserMeResponses, usersDeleteUserResponses, usersReadUserByIdData, usersReadUserByIdErrors, usersReadUserByIdResponses, usersReadUserMeData, usersReadUserMeResponses, usersReadUsersData, usersReadUsersErrors, usersReadUsersResponses, usersRegisterUserData, usersRegisterUserErrors, usersRegisterUserResponses, usersUpdatePasswordMeData, usersUpdatePasswordMeErrors, usersUpdatePasswordMeResponses, usersUpdateUserData, usersUpdateUserErrors, usersUpdateUserMeData, usersUpdateUserMeErrors, usersUpdateUserMeResponses, usersUpdateUserResponses, utilsHealthCheckData, utilsHealthCheckResponses, utilsTestEmailData, utilsTestEmailErrors, utilsTestEmailResponses, vaultLockData, vaultLockResponses, vaultSetupData, vaultSetupErrors, vaultSetupResponses, vaultStatusData, vaultStatusResponses, vaultUnlockData, vaultUnlockErrors, vaultUnlockResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -1069,6 +1069,34 @@ export class JobsService {
                 'Content-Type': 'application/json',
                 ...options.headers
             }
+        });
+    }
+    
+    /**
+     * Fuel Prices
+     *
+     * Medie nazionali MASE della settimana: suggerimento nel campo «Prezzo carburante» delle Preferenze.
+     */
+    public static fuelPrices<ThrowOnError extends boolean = true>(options?: Options<jobsFuelPricesData, ThrowOnError>) {
+        return (options?.client ?? client).get<jobsFuelPricesResponses, unknown, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/commute/fuel-prices',
+            ...options
+        });
+    }
+    
+    /**
+     * Job Commute
+     *
+     * Tragitto reale per la scheda annuncio (spec Tragitto reale §3): calcolato e salvato alla prima apertura.
+     */
+    public static jobCommute<ThrowOnError extends boolean = true>(options: Options<jobsJobCommuteData, ThrowOnError>) {
+        return (options.client ?? client).get<jobsJobCommuteResponses, jobsJobCommuteErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/profiles/{profile_id}/jobs/{job_id}/commute',
+            ...options
         });
     }
     
@@ -2439,6 +2467,260 @@ export class ContactsService {
                 'Content-Type': 'application/json',
                 ...options.headers
             }
+        });
+    }
+}
+
+export class CoursesService {
+    /**
+     * Search Courses
+     *
+     * Solo al clic: una ricerca web per lacuna (lacuna e regione, mai dati personali), poi 30 giorni in cache.
+     */
+    public static searchCourses<ThrowOnError extends boolean = true>(options: Options<coursesSearchCoursesData, ThrowOnError>) {
+        return (options.client ?? client).post<coursesSearchCoursesResponses, coursesSearchCoursesErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/profiles/{profile_id}/courses/search',
+            ...options,
+            headers: {
+                'Content-Type': 'application/json',
+                ...options.headers
+            }
+        });
+    }
+    
+    /**
+     * List Taken
+     */
+    public static listTaken<ThrowOnError extends boolean = true>(options: Options<coursesListTakenData, ThrowOnError>) {
+        return (options.client ?? client).get<coursesListTakenResponses, coursesListTakenErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/profiles/{profile_id}/courses/taken',
+            ...options
+        });
+    }
+    
+    /**
+     * Mark Taken
+     *
+     * «Segna come seguito»: entra nel registro delle attività di ricerca (spec Obblighi §3).
+     */
+    public static markTaken<ThrowOnError extends boolean = true>(options: Options<coursesMarkTakenData, ThrowOnError>) {
+        return (options.client ?? client).post<coursesMarkTakenResponses, coursesMarkTakenErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/profiles/{profile_id}/courses/taken',
+            ...options,
+            headers: {
+                'Content-Type': 'application/json',
+                ...options.headers
+            }
+        });
+    }
+    
+    /**
+     * Summarize Course
+     *
+     * «Riassumi con l'AI»: solo al clic (costo mostrato prima), una volta sola per corso.
+     */
+    public static summarizeCourse<ThrowOnError extends boolean = true>(options: Options<coursesSummarizeCourseData, ThrowOnError>) {
+        return (options.client ?? client).post<coursesSummarizeCourseResponses, coursesSummarizeCourseErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/profiles/{profile_id}/courses/{course_id}/summary',
+            ...options
+        });
+    }
+}
+
+export class ObligationsService {
+    /**
+     * Get Supports
+     */
+    public static getSupports<ThrowOnError extends boolean = true>(options: Options<obligationsGetSupportsData, ThrowOnError>) {
+        return (options.client ?? client).get<obligationsGetSupportsResponses, obligationsGetSupportsErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/profiles/{profile_id}/supports',
+            ...options
+        });
+    }
+    
+    /**
+     * Put Supports
+     *
+     * Solo i sostegni: le altre preferenze restano come sono.
+     */
+    public static putSupports<ThrowOnError extends boolean = true>(options: Options<obligationsPutSupportsData, ThrowOnError>) {
+        return (options.client ?? client).put<obligationsPutSupportsResponses, obligationsPutSupportsErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/profiles/{profile_id}/supports',
+            ...options,
+            headers: {
+                'Content-Type': 'application/json',
+                ...options.headers
+            }
+        });
+    }
+    
+    /**
+     * Get Obligations
+     */
+    public static getObligations<ThrowOnError extends boolean = true>(options: Options<obligationsGetObligationsData, ThrowOnError>) {
+        return (options.client ?? client).get<obligationsGetObligationsResponses, obligationsGetObligationsErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/profiles/{profile_id}/obligations',
+            ...options
+        });
+    }
+    
+    /**
+     * Mark Done
+     */
+    public static markDone<ThrowOnError extends boolean = true>(options: Options<obligationsMarkDoneData, ThrowOnError>) {
+        return (options.client ?? client).post<obligationsMarkDoneResponses, obligationsMarkDoneErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/profiles/{profile_id}/obligations/done',
+            ...options,
+            headers: {
+                'Content-Type': 'application/json',
+                ...options.headers
+            }
+        });
+    }
+    
+    /**
+     * Undo Done
+     */
+    public static undoDone<ThrowOnError extends boolean = true>(options: Options<obligationsUndoDoneData, ThrowOnError>) {
+        return (options.client ?? client).post<obligationsUndoDoneResponses, obligationsUndoDoneErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/profiles/{profile_id}/obligations/undo',
+            ...options,
+            headers: {
+                'Content-Type': 'application/json',
+                ...options.headers
+            }
+        });
+    }
+    
+    /**
+     * List Summons
+     */
+    public static listSummons<ThrowOnError extends boolean = true>(options: Options<obligationsListSummonsData, ThrowOnError>) {
+        return (options.client ?? client).get<obligationsListSummonsResponses, obligationsListSummonsErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/profiles/{profile_id}/summons',
+            ...options
+        });
+    }
+    
+    /**
+     * Add Summons
+     */
+    public static addSummons<ThrowOnError extends boolean = true>(options: Options<obligationsAddSummonsData, ThrowOnError>) {
+        return (options.client ?? client).post<obligationsAddSummonsResponses, obligationsAddSummonsErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/profiles/{profile_id}/summons',
+            ...options,
+            headers: {
+                'Content-Type': 'application/json',
+                ...options.headers
+            }
+        });
+    }
+    
+    /**
+     * Summons Done
+     */
+    public static summonsDone<ThrowOnError extends boolean = true>(options: Options<obligationsSummonsDoneData, ThrowOnError>) {
+        return (options.client ?? client).post<obligationsSummonsDoneResponses, obligationsSummonsDoneErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/summons/{summons_id}/done',
+            ...options
+        });
+    }
+    
+    /**
+     * Get Journal
+     *
+     * Registro delle attività di ricerca: l'export avviene solo su richiesta (spec Obblighi §5).
+     */
+    public static getJournal<ThrowOnError extends boolean = true>(options: Options<obligationsGetJournalData, ThrowOnError>) {
+        return (options.client ?? client).get<obligationsGetJournalResponses, obligationsGetJournalErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/profiles/{profile_id}/journal',
+            ...options
+        });
+    }
+}
+
+export class OffersService {
+    /**
+     * Compare Offers
+     */
+    public static compareOffers<ThrowOnError extends boolean = true>(options: Options<offersCompareOffersData, ThrowOnError>) {
+        return (options.client ?? client).get<offersCompareOffersResponses, offersCompareOffersErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/profiles/{profile_id}/offers/compare',
+            ...options
+        });
+    }
+    
+    /**
+     * Update Offer
+     */
+    public static updateOffer<ThrowOnError extends boolean = true>(options: Options<offersUpdateOfferData, ThrowOnError>) {
+        return (options.client ?? client).put<offersUpdateOfferResponses, offersUpdateOfferErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/applications/{application_id}/offer',
+            ...options,
+            headers: {
+                'Content-Type': 'application/json',
+                ...options.headers
+            }
+        });
+    }
+    
+    /**
+     * Draft Reply
+     */
+    public static draftReply<ThrowOnError extends boolean = true>(options: Options<offersDraftReplyData, ThrowOnError>) {
+        return (options.client ?? client).post<offersDraftReplyResponses, offersDraftReplyErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/applications/{application_id}/offer/draft',
+            ...options,
+            headers: {
+                'Content-Type': 'application/json',
+                ...options.headers
+            }
+        });
+    }
+    
+    /**
+     * Offer Contacts
+     *
+     * Destinatari possibili per «Scrivi email»: contatti della rubrica legati alla candidatura o all'annuncio.
+     */
+    public static offerContacts<ThrowOnError extends boolean = true>(options: Options<offersOfferContactsData, ThrowOnError>) {
+        return (options.client ?? client).get<offersOfferContactsResponses, offersOfferContactsErrors, ThrowOnError>({
+            responseType: 'json',
+            security: [{ scheme: 'bearer', type: 'http' }],
+            url: '/api/v1/applications/{application_id}/offer/contacts',
+            ...options
         });
     }
 }

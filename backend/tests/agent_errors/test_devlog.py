@@ -59,3 +59,10 @@ def test_cache_follows_modification_time(tmp_path: Path) -> None:
 def test_real_register_is_readable() -> None:
     log = devlog.read()
     assert len(log.errors) > 50 and not log.missing
+
+
+def test_real_register_has_severity_column() -> None:
+    text = devlog.DEV_LOG.read_text(encoding="utf-8")
+    assert "| # | Errore | Gravità |" in text  # ogni riga nuova dichiara la gravità
+    levels = {e.severity for e in devlog.read().errors}
+    assert {"banale", "medio", "grave", "critico"} <= levels

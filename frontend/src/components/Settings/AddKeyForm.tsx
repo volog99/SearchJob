@@ -9,6 +9,8 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { KEYS_QUERY } from "./KeyRow"
+import { cleanKey, guessServices } from "./keyGuess"
+import { type Offer, OfferList, RoleRecommendation } from "./ModelOffers"
 import SubscriptionNotice from "./SubscriptionNotice"
 import { errorReason } from "./useAppSettings"
 
@@ -53,7 +55,9 @@ export default function AddKeyForm({
   const prefix = data.prefisso_chiave as string | undefined
   const body = () => ({
     service: item?.id ?? "",
-    values,
+    values: Object.fromEntries(
+      Object.entries(values).map(([k, v]) => [k, cleanKey(v)]),
+    ),
     base_url: local ? baseUrl.trim() || null : null,
   })
   const reset = () => {
@@ -93,7 +97,15 @@ export default function AddKeyForm({
     (only === "servizio") ===
       ((i.data as { tipo?: string })?.tipo === "servizio")
   const filled = fields.every((f) => (values[f.id] ?? "").trim())
+  const guessed = guessServices(values.api_key ?? "")
+  const elsewhere =
+    item && guessed.length && !guessed.includes(item.id)
+      ? guessed
+          .map((id) => catalog?.items.find((i) => i.id === id))
+          .filter((i): i is CatalogItem => !!i && kindOk(i))
+      : []
   const prefixWarn =
+    !elsewhere.length &&
     prefix &&
     values.api_key?.trim() &&
     !values.api_key.trim().startsWith(prefix)
@@ -158,6 +170,27 @@ export default function AddKeyForm({
               />
             </div>
           ))}
+          {elsewhere.length > 0 && (
+            <div className="flex flex-wrap items-center gap-2 text-xs text-amber-700">
+              <span>
+                Sembra una chiave {elsewhere.map((i) => i.label).join(" o ")}:
+                vuoi usarla lì?
+              </span>
+              {elsewhere.map((i) => (
+                <Button
+                  key={i.id}
+                  size="sm"
+                  variant="outline"
+                  onClick={() => {
+                    setPicked(i)
+                    setCheck(null)
+                  }}
+                >
+                  Usala per {i.label}
+                </Button>
+              ))}
+            </div>
+          )}
           {prefixWarn && (
             <span className="text-xs text-amber-700">
               Di solito queste chiavi iniziano con «{prefix}»: controlla di aver
@@ -204,6 +237,12 @@ export default function AddKeyForm({
                 </span>
               )}
             </div>
+          )}
+          {check?.ok && data.tipo !== "servizio" && (
+            <>
+              <OfferList offers={(check.offers ?? []) as Offer[]} models />
+              <RoleRecommendation rows={check.would_use ?? []} />
+            </>
           )}
           {error && <span className="text-sm text-destructive">{error}</span>}
           <div className="flex flex-wrap gap-2">

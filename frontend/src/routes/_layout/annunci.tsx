@@ -8,6 +8,7 @@ import {
   AppSettingsService,
   JobsService,
   type JobWithMatch,
+  ProfileDataService,
 } from "@/client"
 import { NoProfile, PageLoading } from "@/components/Common/PageState"
 import AddJobDialog from "@/components/Jobs/AddJobDialog"
@@ -58,6 +59,14 @@ function Annunci() {
   })
   THRESHOLD = appSettings.data?.score_threshold ?? 70
   const id = active?.id ?? ""
+  const prefs = useQuery({
+    queryKey: ["profile", id, "preferences"],
+    queryFn: () =>
+      ProfileDataService.dataGetPreferences({ path: { profile_id: id } }).then(
+        (r) => r.data,
+      ),
+    enabled: Boolean(id),
+  })
   const jobs = useQuery({
     queryKey: ["jobs", id],
     queryFn: () =>
@@ -92,9 +101,13 @@ function Annunci() {
       j.job.active !== false,
   )
   const since = giorni ? Date.now() - giorni * 86_400_000 : 0
+  const maxMinutes = prefs.data?.max_travel_minutes // «entro N minuti»: senza tempo calcolato resta visibile
   const visible = shown.filter(
     (j) =>
       FILTERS[filter](j) &&
+      (!maxMinutes ||
+        j.commute_minutes == null ||
+        j.commute_minutes <= maxMinutes) &&
       (!mansione || j.job.occupation_label === mansione) &&
       (!since || new Date(j.job.created_at ?? 0).getTime() >= since),
   )

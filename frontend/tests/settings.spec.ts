@@ -85,7 +85,7 @@ test("Chiavi API: accanto al nome saldo e token del mese abbreviati", async ({
     .nth(0)
     .getByRole("button", { name: /Anthropic/ })
     .click()
-  await expect(rows.nth(0).getByText("nuovo")).toBeVisible()
+  await expect(rows.nth(0).getByText("nuovo", { exact: true })).toBeVisible()
   await expect(rows.nth(0)).toContainText("Chiamate del mese: 3")
   await expect(rows.nth(0)).toContainText("Spesa del mese: 1,25 €")
 })
@@ -206,4 +206,68 @@ test.describe("utente non amministratore", () => {
     ).toBeVisible()
     expect(keyCalls).toBe(0)
   })
+})
+
+test("verifica di una chiave AI: icone, leggenda e «Cosa userebbe SearchJob»", async ({
+  page,
+}) => {
+  await page.route("**/api/v1/keys/verify", (route) =>
+    route.fulfill({
+      json: {
+        ok: true,
+        reason: null,
+        offers: [
+          {
+            id: "claude-opus-5-5",
+            ok: true,
+            in_catalog: true,
+            caps: ["visione", "strumenti"],
+            cost: "€€€",
+            best_for: ["scrittura"],
+            star: ["scrittura"],
+          },
+          { id: "modello-x", ok: true, in_catalog: false, caps: [] },
+        ],
+        would_use: [{ role: "Copywriter", model: "claude-opus-5-5" }],
+      },
+    }),
+  )
+  await page.goto("/settings/chiavi")
+  await page.getByRole("button", { name: "Aggiungi chiave" }).click()
+  await page.getByLabel("Servizio", { exact: true }).click()
+  await page.getByRole("option", { name: /Anthropic/ }).click()
+  await page.getByLabel("Chiave", { exact: true }).fill("sk-ant-finta")
+  await page.getByRole("button", { name: "Verifica", exact: true }).click()
+  await expect(page.getByText("Leggenda:")).toBeVisible()
+  await expect(
+    page.getByRole("img", {
+      name: "Scrivere lettere e CV (il migliore dell'elenco)",
+    }),
+  ).toBeVisible()
+  await expect(page.getByText("caratteristiche non note")).toBeVisible()
+  await expect(
+    page.getByText("Cosa userebbe SearchJob con questa chiave"),
+  ).toBeVisible()
+  await expect(page.getByText("Copywriter")).toBeVisible()
+})
+
+test("chiave nel campo sbagliato: suggerisce il servizio giusto", async ({
+  page,
+}) => {
+  await page.goto("/settings/chiavi")
+  await page.getByRole("button", { name: "Aggiungi chiave" }).click()
+  await page.getByLabel("Servizio", { exact: true }).click()
+  await page
+    .getByRole("option", { name: /OpenAI/ })
+    .first()
+    .click()
+  await page
+    .getByLabel("Chiave", { exact: true })
+    .fill(" 'sk-ant-api03-finta'\n")
+  await expect(page.getByText(/Sembra una chiave Anthropic/)).toBeVisible()
+  await page.getByRole("button", { name: /Usala per Anthropic/ }).click()
+  await expect(page.getByText(/Sembra una chiave/)).toHaveCount(0)
+  await expect(page.getByLabel("Chiave", { exact: true })).toHaveValue(
+    /sk-ant-api03-finta/,
+  ) // il valore resta: si sposta solo il servizio
 })

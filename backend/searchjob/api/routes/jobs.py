@@ -7,6 +7,9 @@ from pydantic import BaseModel, Field, model_validator
 from sqlmodel import select
 
 from searchjob.api.deps import CurrentUser, SessionDep
+from searchjob.commute import fuel
+from searchjob.commute.fuel import FuelAverage
+from searchjob.commute.service import CommuteOut, commute_for, minutes_for
 from searchjob.core import tasks
 from searchjob.jobs import (
     learning,
@@ -14,7 +17,7 @@ from searchjob.jobs import (
     search,
 )
 from searchjob.jobs.export import export_jobs
-from searchjob.jobs.models import Job, JobContact, JobMatch, SearchRun
+from searchjob.jobs.models import Job, JobContact, JobMatch, JobPosting, SearchRun
 from searchjob.profiles.models import get_owned_profile
 
 router = APIRouter(tags=["jobs"])
@@ -35,6 +38,7 @@ class JobIn(BaseModel):
 class JobWithMatch(BaseModel):
     job: Job
     match: JobMatch | None
+    commute_minutes: int | None = None  # tempo di viaggio già calcolato (filtro «entro N minuti»); None = non calcolato
 
 
 class JobStatusIn(BaseModel):
@@ -59,7 +63,9 @@ def add_job(profile_id: uuid.UUID, body: JobIn, session: SessionDep, user: Curre
 def list_jobs(profile_id: uuid.UUID, session: SessionDep, user: CurrentUser) -> list[JobWithMatch]:
     profile = get_owned_profile(session, user, profile_id)
     jobs = session.exec(select(Job).where(Job.profile_id == profile.id, Job.source != "spontanea")).all()
-    out = [JobWithMatch(job=j, match=session.get(JobMatch, j.id)) for j in jobs]  # le spontanee non sono annunci
+    minutes = minutes_for(session, profile, {j.id: JobPosting.model_validate(j.data or {}) for j in jobs})
+    out = [JobWithMatch(job=j, match=session.get(JobMatch, j.id), commute_minutes=minutes.get(j.id))
+           for j in jobs]  # le spontanee non sono annunci
     from searchjob.jobs.staleness import refresh_labels
     from searchjob.settings.service import get_settings
 
@@ -69,6 +75,22 @@ def list_jobs(profile_id: uuid.UUID, session: SessionDep, user: CurrentUser) -> 
         session.add_all(changed)
         session.commit()
     return sorted(out, key=lambda x: -(x.match.score if x.match else -1))
+
+
+@router.get("/commute/fuel-prices", response_model=list[FuelAverage])
+def fuel_prices(session: SessionDep, _: CurrentUser) -> list[FuelAverage]:
+    """Medie nazionali MASE della settimana: suggerimento nel campo «Prezzo carburante» delle Preferenze."""
+    return [a for f in ("benzina", "gasolio", "gpl", "metano") if (a := fuel.average(session, f))]
+
+
+@router.get("/profiles/{profile_id}/jobs/{job_id}/commute", response_model=CommuteOut)
+def job_commute(profile_id: uuid.UUID, job_id: uuid.UUID, session: SessionDep, user: CurrentUser) -> CommuteOut:
+    """Tragitto reale per la scheda annuncio (spec Tragitto reale §3): calcolato e salvato alla prima apertura."""
+    profile = get_owned_profile(session, user, profile_id)
+    job = session.get(Job, job_id)
+    if job is None or job.profile_id != profile.id:
+        raise HTTPException(404, "Annuncio non trovato")
+    return commute_for(session, profile, JobPosting.model_validate(job.data or {}))
 
 
 @router.get("/profiles/{profile_id}/jobs/export", response_class=Response,

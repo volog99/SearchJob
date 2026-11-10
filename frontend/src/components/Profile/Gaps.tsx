@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import useCustomToast from "@/hooks/useCustomToast"
 import { handleError } from "@/utils"
+import FreeCourses from "./FreeCourses"
 
 type Prefs = Record<string, unknown>
 
@@ -84,6 +85,9 @@ export default function Gaps({ profileId }: { profileId: string }) {
                 </li>
               ))}
             </ul>
+            <div className="mt-2">
+              <FreeCourses profileId={profileId} gap={g.skill} />
+            </div>
           </div>
         ))}
         {tips.map((s) => (

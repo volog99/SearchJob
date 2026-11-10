@@ -13,6 +13,8 @@ from searchjob.ai.models import ProviderConnection
 from searchjob.ai.providers.anthropic import AnthropicProvider
 from searchjob.ai.providers.base import Provider, ProviderError
 from searchjob.ai.providers.openai_compat import OpenAICompatProvider
+from searchjob.ai.recommend import recommend
+from searchjob.ai.roles import ordered_roles
 from searchjob.catalog.providers import default_url
 from searchjob.core.keys_models import KeyCheck
 
@@ -102,3 +104,14 @@ def check_ai(conn: ProviderConnection, api_key: str | None) -> KeyCheck:
         return KeyCheck(ok=None, reason=REASONS["unavailable"])
     credit = _openrouter_credit(conn, api_key) if conn.provider == "openrouter" else {}
     return KeyCheck(ok=True, offers=offers_for(models), **credit)
+
+
+def would_use(model_ids: list[str], level: str) -> list[dict[str, str | None]]:
+    """Per ogni ruolo, il modello che SearchJob sceglierebbe con i soli modelli di questa chiave. Non salva nulla."""
+    ids = set(model_ids)
+    available = [m for m in load_catalog() if m.id in ids]
+    out: list[dict[str, str | None]] = []
+    for spec in ordered_roles(runner.ROLES_DIR):
+        rec = recommend(spec.requirements, available, spec.requirements.level or level)  # type: ignore[arg-type]
+        out.append({"role": spec.label, "model": rec.best.id if rec.best else None})
+    return out

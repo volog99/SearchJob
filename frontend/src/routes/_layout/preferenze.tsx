@@ -11,6 +11,7 @@ import {
   toLabels,
 } from "@/components/Common/catalogValue"
 import { NoProfile, PageLoading } from "@/components/Common/PageState"
+import CommuteSection from "@/components/Preferences/CommuteSection"
 import ProtectedCategory from "@/components/Profile/ProtectedCategory"
 import { typedNumber } from "@/components/Settings/numberInput"
 import { Button } from "@/components/ui/button"
@@ -314,6 +315,20 @@ function PreferenzePage() {
               <option value="50">+ 50 km</option>
             </select>
           </div>
+        </CardContent>
+      </Card>
+      <CommuteSection prefs={prefs} set={set} />
+      <Card>
+        <CardHeader>
+          <CardTitle>Sostegni al reddito</CardTitle>
+        </CardHeader>
+        <CardContent className="text-sm">
+          NASpI e ADI: scadenze, convocazioni e registro delle attività sono
+          nella pagina{" "}
+          <Link to="/obblighi" className="underline">
+            Obblighi
+          </Link>
+          . Restano solo su questo computer.
         </CardContent>
       </Card>
       <Card>

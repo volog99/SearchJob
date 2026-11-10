@@ -1,0 +1,98 @@
+// Correzione a mano dei dati di un'offerta (spec Confronto offerte §2): l'origine diventa «a mano».
+import { useMutation, useQueryClient } from "@tanstack/react-query"
+import { useState } from "react"
+
+import { OffersService } from "@/client"
+import { typedNumber } from "@/components/Settings/numberInput"
+import { Button } from "@/components/ui/button"
+import { Input } from "@/components/ui/input"
+import { Label } from "@/components/ui/label"
+
+type Details = Record<string, unknown>
+
+export default function OfferEditor({
+  appId,
+  details,
+  onClose,
+}: {
+  appId: string
+  details: Details
+  onClose: () => void
+}) {
+  const queryClient = useQueryClient()
+  const [form, setForm] = useState<Record<string, string>>({
+    ral: details.ral != null ? String(details.ral) : "",
+    prova_giorni:
+      details.prova_giorni != null ? String(details.prova_giorni) : "",
+    contratto: (details.contratto as string) ?? "",
+    orario: (details.orario as string) ?? "",
+    scadenza_risposta: (details.scadenza_risposta as string) ?? "",
+    welfare: String(
+      (
+        (details.benefit as { nome?: string; valore_mese?: number }[]) ?? []
+      ).find((b) => b.nome === "Welfare")?.valore_mese ?? "",
+    ),
+  })
+  const save = useMutation({
+    mutationFn: () => {
+      const benefit =
+        (details.benefit as { nome: string; valore_mese?: number }[]) ?? []
+      const welfare = typedNumber(form.welfare, null)
+      return OffersService.updateOffer({
+        path: { application_id: appId },
+        body: {
+          ral: typedNumber(form.ral, null),
+          prova_giorni: typedNumber(form.prova_giorni, null),
+          contratto: form.contratto || null,
+          orario: form.orario || null,
+          scadenza_risposta: form.scadenza_risposta || null,
+          // la voce «Welfare» si sostituisce, non si somma; vuota = tolta
+          benefit: [
+            ...benefit.filter((b) => b.nome !== "Welfare"),
+            ...(welfare ? [{ nome: "Welfare", valore_mese: welfare }] : []),
+          ],
+        },
+      })
+    },
+    onSuccess: onClose,
+    onSettled: () => queryClient.invalidateQueries({ queryKey: ["offers"] }),
+  })
+  const field = (key: string, label: string, type = "text") => (
+    <div className="flex flex-col gap-1">
+      <Label htmlFor={`offerta-${appId}-${key}`}>{label}</Label>
+      <Input
+        id={`offerta-${appId}-${key}`}
+        type={type}
+        inputMode={
+          type === "text" && key !== "contratto" && key !== "orario"
+            ? "decimal"
+            : undefined
+        }
+        value={form[key]}
+        onChange={(e) => setForm({ ...form, [key]: e.target.value })}
+      />
+    </div>
+  )
+  return (
+    <div className="flex flex-col gap-2 rounded-md border p-2">
+      {field("ral", "RAL proposta (€)")}
+      {field("contratto", "Contratto")}
+      {field("prova_giorni", "Prova (giorni)")}
+      {field("orario", "Orario")}
+      {field("welfare", "Welfare (€/mese)")}
+      {field("scadenza_risposta", "Rispondere entro", "date")}
+      <div className="flex gap-2">
+        <Button
+          size="sm"
+          onClick={() => save.mutate()}
+          disabled={save.isPending}
+        >
+          Salva
+        </Button>
+        <Button size="sm" variant="ghost" onClick={onClose}>
+          Annulla
+        </Button>
+      </div>
+    </div>
+  )
+}

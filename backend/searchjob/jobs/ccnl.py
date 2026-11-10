@@ -94,3 +94,22 @@ def ccnl_labels(text: str, ral: float | None, cfg: Any) -> list[dict[str, Any]]:
     if ral and minimum and ral < float(minimum) * int(table.get("mensilita", match.months)):
         return [{"kind": "sotto_minimi", "text": "⚠ Sotto i minimi contrattuali", "malus": cfg.minimi_malus}]
     return []
+
+
+def minimum_status(text: str, ral: float | None) -> tuple[str, str | None, int | None]:
+    """Per il confronto offerte: (etichetta del CCNL, «sopra»|«al minimo»|«sotto»|None, mensilità).
+
+    None se il CCNL è sconosciuto, manca la RAL o il livello, o l'orario è part-time (minimi a tempo pieno)."""
+    if not mentions_ccnl(text):
+        return "CCNL non indicato", None, None
+    match = match_ccnl(text)
+    if match is None:
+        return "CCNL non presente nell'archivio CNEL", None, None
+    label = f"{match.name}" + (f", livello {match.level}" if match.level else "")
+    table = _minimi().get(match.code) or {}
+    minimum = (table.get("livelli") or {}).get(match.level or "")
+    if not ral or not minimum or _PART_TIME.search(_fold_text(text)):
+        return label, None, match.months
+    yearly = float(minimum) * int(table.get("mensilita", match.months))
+    status = "sotto" if ral < yearly * 0.99 else "al minimo" if ral <= yearly * 1.02 else "sopra"
+    return label, status, match.months

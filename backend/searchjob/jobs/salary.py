@@ -183,3 +183,17 @@ def forfettario(revenue: float | None, group: str, *, startup: bool = False,
     tax = max(0.0, income - contributions) * (f["aliquota_startup"] if startup else f["aliquota"])
     return NetResult(round((revenue - contributions - tax) / 12, 2), used,
                      ["stima indicativa (regime forfettario, contributi dedotti nell'anno)"])
+
+
+def posting_net(posting: Any) -> NetResult | None:
+    """Netto mensile stimato di un annuncio con RAL (mensilità dal CCNL, se riconosciuto), come nel punteggio."""
+    from searchjob.jobs.ccnl import match_ccnl
+
+    ral = posting.salary_max or posting.salary_min
+    if not ral or not (posting.salary_unit == "ral" or ral >= 10_000):
+        return None
+    contract = match_ccnl(f"{posting.title or ''} {posting.description or ''}")
+    net = net_monthly(ral, comune=posting.comune or posting.location, months=contract.months if contract else 13)
+    if net and contract:
+        net.notes.append(f"{contract.months} mensilità ({contract.name})")
+    return net

@@ -141,4 +141,4 @@ description: Use when starting, implementing or finishing any development task i
 3. Fai il commit, il push e apri la PR.
 4. Fai il merge su `main` quando è verde e cancella il branch.
 5. Se hai ripetuto a mano una procedura, aggiungila a questa skill o creane una nuova.
-6. Errore commesso? Aggiungilo a `docs/ottimizzazione/errori.md` con la regola. Poi push subito.
+6. Errore commesso? Aggiungilo a `docs/ottimizzazione/errori.md` con la gravità (Banale, Medio, Grave, Critico) e la regola. Poi push subito.

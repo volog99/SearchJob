@@ -48,7 +48,7 @@ _CAT = r"(?:[A-E]{1,2}[0-9]?|CQC)"
 _PATENTE_RE = re.compile(rf"\bpatent[ei]\s+({_CAT}(?:\s*(?:,|/|\be\b)\s*{_CAT})*)\b", re.I)
 _YEARS_RE = re.compile(r"\b(\d{1,2})\s+anni\s+di\s+esperienza|\besperienza\s+(?:di|da)\s+(\d{1,2})\s+anni", re.I)
 _CERT_RE = re.compile(
-    r"\b(certificazion[ei]|attestat[oi]|patentino|corso)\s+(?:di\s+|in\s+|per\s+|del\s+|della\s+|sulla\s+)?"
+    r"\b(certificazion[ei]|attestat[oi]|patentino|corso|laurea|diploma|master|dottorato)\s+(?:di\s+|in\s+|per\s+|del\s+|della\s+|sulla\s+)?"
     r"([\wÀ-ÿ][\wÀ-ÿ\- ]{2,40}?)(?=[,.;:]|\s+e\s|\s+con\s|\s+per\s|$)", re.I)
 
 

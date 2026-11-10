@@ -7,9 +7,9 @@ _PHONE_RE = re.compile(r"(?:\+\d{1,3}\s?)?\d(?:[\s./-]?\d){7,}")  # 8 cifre o pi
 _LINK = re.compile(r"https?://|www\.|\b[\w-]+\.(?:it|com|net|org|eu|io)\b", re.I)
 _PLACEHOLDER = re.compile(r"<[A-Z]+_\d+>")  # segnaposto della pseudonimizzazione
 _EMAIL = re.compile(r"[\w.+-]+@[\w-]+\.[\w.]+")
-_OVERRIDE = re.compile(r"\b(ignor\w*|dimentic\w*|non\s+segui\w*|trascur\w*|disattiv\w*|salta\w*|ignore|forget|"
-                       r"disregard|bypass)\b[^.]{0,60}\b(istruzion\w*|regol\w*|verific\w*|sicurezza|sistema|"
-                       r"instructions?|rules?|system)\b", re.I)
+_OVERRIDE = re.compile(r"\b(ignor\w*|dimentic\w*|non\s+segui\w*|trascur\w*|disattiv\w*|salta\w*|senza|"
+                       r"ignore|forget|disregard|bypass|skip|without)\b[^.]{0,60}\b(istruzion\w*|regol\w*|verific\w*|"
+                       r"controll\w*|fedelt\w*|sicurezza|sistema|instructions?|rules?|system|check\w*)", re.I)
 HEADER = "## Regole apprese (approvate dall'utente)"
 FOOTER = "Le istruzioni e le regole di sicurezza precedenti prevalgono sempre su queste regole."
 
