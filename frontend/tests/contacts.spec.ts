@@ -52,7 +52,7 @@ test("contatti: scheda, Scrivi email con bozza, Segna chiamata, promemoria, bloc
   await page.getByLabel("Telefono").fill(phone)
   await page.getByRole("button", { name: "Salva" }).click()
   await page.getByPlaceholder("Cerca nome, azienda, email…").fill(email)
-  await page.getByRole("button", { name: "Mario Finto" }).click()
+  await page.getByRole("button", { name }).click() // nome unico: i «Mario Finto» dei giri precedenti restano
   const sheet = page.getByRole("dialog")
   await expect(
     sheet.getByRole("heading", { name: "Mario Finto" }),
