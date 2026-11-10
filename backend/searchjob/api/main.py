@@ -23,6 +23,7 @@ from searchjob.api.routes import (
     keys,
     login,
     notifications,
+    offers,
     plugins,
     private,
     profile_data,
@@ -44,7 +45,7 @@ api_router = APIRouter()
 for module in (login, users, utils, vault, tasks, profiles, ai_settings, ai_configs, app_settings, documents, proposals,
                findings, profile_data, cv, jobs, sources, notifications,
                applications, backup, assistant, connectors, plugins, devmode, sources_limits,
-               find_sources, stories, companies, contacts, insights, catalog_setup, catalog, dashboard_api,
+               find_sources, stories, companies, contacts, offers, insights, catalog_setup, catalog, dashboard_api,
                notes_api, agent_errors_api, keys):
     api_router.include_router(module.router)
 

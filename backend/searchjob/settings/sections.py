@@ -16,7 +16,7 @@ SECTION_FIELDS: dict[str, tuple[str, ...]] = {
     "ai": ("system_search_monthly_cap_eur",),  # più il livello AI (AiSettings)
     "ricerca": ("score_threshold", "search_every_hours", "discovery_every_days", "places_monthly_cap",
                 "moderate_rate", "confirm_ai_cost", "respect_robots", "blocked_list", "reviews_reddit",
-                "stale_days", "stale_malus", "repost_count", "repost_malus", "requirement_cap", "minimi_malus",
+                "stale_days", "stale_malus", "repost_count", "repost_malus", "requirement_cap", "minimi_malus", "routing_url",
                 "protected_bonus"),
     "candidature": ("followup_days", "daily_apply_cap", "min_apply_score", "portals", "keyword_cap",
                     "style_max_rewritten", "style_max_length_delta", "privacy_clause", "spont_mode",

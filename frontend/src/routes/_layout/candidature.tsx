@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
-import { createFileRoute } from "@tanstack/react-router"
+import { createFileRoute, Link } from "@tanstack/react-router"
 import { Fragment, useEffect, useState } from "react"
 
 import { ApplicationsService } from "@/client"
@@ -56,9 +56,29 @@ function Candidature() {
       />
     )
   const blocked = (data ?? []).filter((a) => a.status === "serve_intervento")
+  const offers = (data ?? []).filter((a) => a.status === "offerta")
   return (
     <div className="flex flex-col gap-5">
-      <h1 className="text-2xl font-bold">Candidature</h1>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="text-2xl font-bold">Candidature</h1>
+        {offers.length > 0 && (
+          <Button asChild variant="outline">
+            <Link
+              to="/offerte"
+              search={{
+                ids: offers
+                  .slice(0, 4)
+                  .map((a) => a.id)
+                  .join(","),
+              }}
+            >
+              {offers.length > 1
+                ? `Confronta offerte (${Math.min(offers.length, 4)})`
+                : "Vedi l'offerta"}
+            </Link>
+          </Button>
+        )}
+      </div>
       {blocked.map((a) => (
         <InterventionBanner key={a.id} app={a} profileId={id} />
       ))}

@@ -1,0 +1,76 @@
+"""Confronto offerte e trattativa (spec Confronto offerte)."""
+
+import uuid
+from datetime import date
+from typing import Any
+
+from fastapi import APIRouter, HTTPException, Query
+from pydantic import BaseModel, Field
+
+from searchjob.ai.runner import AllModelsFailed
+from searchjob.api.deps import CurrentUser, SessionDep
+from searchjob.applications.models import Application
+from searchjob.cv.fidelity import FidelityError
+from searchjob.offers import negotiate, service
+from searchjob.offers.models import OfferDetails
+from searchjob.profiles.models import get_owned_profile
+
+router = APIRouter(tags=["offers"])
+
+
+class OfferIn(BaseModel):
+    ral: float | None = Field(default=None, ge=0)
+    mensilita: int | None = Field(default=None, ge=12, le=16)
+    contratto: str | None = Field(default=None, max_length=80)
+    durata_mesi: int | None = Field(default=None, ge=0)
+    prova_giorni: int | None = Field(default=None, ge=0)
+    orario: str | None = Field(default=None, max_length=120)
+    benefit: list[dict[str, Any]] | None = None
+    scadenza_risposta: date | None = None
+
+
+class DraftIn(BaseModel):
+    cite_others: bool = False
+
+
+class DraftOut(BaseModel):
+    text: str
+
+
+def _app(session: Any, user: Any, app_id: uuid.UUID) -> tuple[Any, Application]:
+    app = session.get(Application, app_id)
+    if app is None:
+        raise HTTPException(404, "Candidatura non trovata")
+    profile = get_owned_profile(session, user, app.profile_id)
+    if app.status != "offerta":
+        raise HTTPException(409, "La candidatura non è in stato «offerta»")
+    return profile, app
+
+
+@router.get("/profiles/{profile_id}/offers/compare", response_model=service.Comparison)
+def compare_offers(profile_id: uuid.UUID, session: SessionDep, user: CurrentUser,
+                   ids: list[uuid.UUID] = Query(default=[])) -> service.Comparison:
+    profile = get_owned_profile(session, user, profile_id)
+    try:
+        return service.compare(session, profile, ids)
+    except LookupError as exc:
+        raise HTTPException(404, str(exc)) from None
+
+
+@router.put("/applications/{application_id}/offer", response_model=OfferDetails)
+def update_offer(application_id: uuid.UUID, body: OfferIn, session: SessionDep, user: CurrentUser) -> OfferDetails:
+    _, app = _app(session, user, application_id)
+    return service.update_offer(session, app, body.model_dump(exclude_unset=True))
+
+
+@router.post("/applications/{application_id}/offer/draft", response_model=DraftOut)
+def draft_reply(application_id: uuid.UUID, body: DraftIn, session: SessionDep, user: CurrentUser) -> DraftOut:
+    profile, app = _app(session, user, application_id)
+    try:
+        return DraftOut(text=negotiate.draft(session, profile, app.id, cite_others=body.cite_others))
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from None
+    except FidelityError:
+        raise HTTPException(422, "La bozza non è fedele alla tua scheda: scrivi il testo a mano") from None
+    except AllModelsFailed:
+        raise HTTPException(502, "AI non disponibile: scrivi il testo a mano") from None

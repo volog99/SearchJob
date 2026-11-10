@@ -1,10 +1,43 @@
 import { Link } from "@tanstack/react-router"
+import { useEffect, useState } from "react"
 
 import LimitsSection from "@/components/Sources/LimitsSection"
+import { Input } from "@/components/ui/input"
+import { Label } from "@/components/ui/label"
 import { KeysSummary } from "./KeysSection"
 import { SettingsGroup } from "./SettingsGroup"
 import { ResetDefaults } from "./SettingsUi"
 import { useAppSettings } from "./useAppSettings"
+
+function RoutingUrl({
+  value,
+  disabled,
+  onSave,
+}: {
+  value: string
+  disabled: boolean
+  onSave: (v: string) => void
+}) {
+  const [text, setText] = useState(value)
+  useEffect(() => setText(value), [value])
+  return (
+    <div className="flex flex-col gap-1">
+      <Label htmlFor="routing-url">Server dei percorsi (OSRM)</Label>
+      <Input
+        id="routing-url"
+        placeholder="https://routing.openstreetmap.de"
+        value={text}
+        disabled={disabled}
+        onChange={(e) => setText(e.target.value)}
+        onBlur={() => text !== value && onSave(text)}
+      />
+      <span className="text-xs text-muted-foreground">
+        Vuoto = server pubblico gratuito di OpenStreetMap (FOSSGIS). Si inviano
+        solo le coordinate dei comuni.
+      </span>
+    </div>
+  )
+}
 
 export default function JobSearchSection({ admin }: { admin: boolean }) {
   const { data, save } = useAppSettings()
@@ -35,6 +68,13 @@ export default function JobSearchSection({ admin }: { admin: boolean }) {
       </SettingsGroup>
       <SettingsGroup {...group("Aziende")} />
       <SettingsGroup {...group("Annunci affidabili")} />
+      <SettingsGroup {...group("Tragitto")}>
+        <RoutingUrl
+          value={(data?.routing_url as string | null) ?? ""}
+          disabled={!admin}
+          onSave={(v) => save({ routing_url: v.trim() || null })}
+        />
+      </SettingsGroup>
       {admin && <ResetDefaults section="ricerca" />}
     </>
   )

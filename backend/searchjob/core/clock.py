@@ -1,6 +1,6 @@
 """Ora italiana per i conteggi «del mese» (regola 57): il mese inizia a mezzanotte di Roma, non in UTC."""
 
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 from zoneinfo import ZoneInfo
 
 ROME = ZoneInfo("Europe/Rome")
@@ -15,3 +15,8 @@ def month_start(now: datetime | None = None) -> datetime:
 def month_key(now: datetime | None = None) -> str:
     """Mese corrente a Roma come «AAAA-MM»."""
     return (now or datetime.now(UTC)).astimezone(ROME).strftime("%Y-%m")
+
+
+def today_rome(now: datetime | None = None) -> date:
+    """Data di oggi in Italia (regola 57): alle 23:30 UTC in Italia è già domani."""
+    return (now or datetime.now(UTC)).astimezone(ROME).date()

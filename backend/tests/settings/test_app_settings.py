@@ -96,3 +96,11 @@ def test_null_resets_default(client: TestClient, superuser_token_headers: dict[s
     r = client.put(API, data=json.dumps({"followup_days": None, "daily_apply_cap": None}),
                    headers={**h, "Content-Type": "application/json"}).json()
     assert r["followup_days"] == 10 and r["daily_apply_cap"] is None
+
+
+def test_routing_url_only_http(client: TestClient, superuser_token_headers: dict[str, str]) -> None:
+    h = superuser_token_headers
+    assert client.put(API, json={"routing_url": "ftp://server.finto"}, headers=h).status_code == 422
+    assert client.put(API, json={"routing_url": "https://osrm.finto.it/"}, headers=h).json()["routing_url"] == \
+        "https://osrm.finto.it"
+    assert client.put(API, json={"routing_url": None}, headers=h).json()["routing_url"] is None

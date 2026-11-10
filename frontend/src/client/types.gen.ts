@@ -1354,6 +1354,22 @@ export type CompanyReputationIn = {
 };
 
 /**
+ * Comparison
+ */
+export type Comparison = {
+    /**
+     * Columns
+     */
+    columns: Array<OfferColumn>;
+    /**
+     * Best
+     */
+    best: {
+        [key: string]: string;
+    };
+};
+
+/**
  * ConfirmIn
  */
 export type ConfirmIn = {
@@ -2313,6 +2329,26 @@ export type DocumentPublic = {
      * Created At
      */
     created_at: string;
+};
+
+/**
+ * DraftIn
+ */
+export type DraftIn = {
+    /**
+     * Cite Others
+     */
+    cite_others?: boolean;
+};
+
+/**
+ * DraftOut
+ */
+export type DraftOut = {
+    /**
+     * Text
+     */
+    text: string;
 };
 
 /**
@@ -3710,6 +3746,149 @@ export type Occupations = {
      * Without Requirements
      */
     without_requirements: Array<OccupationRow>;
+};
+
+/**
+ * OfferColumn
+ */
+export type OfferColumn = {
+    /**
+     * Application Id
+     */
+    application_id: string;
+    /**
+     * Company
+     */
+    company: string | null;
+    /**
+     * Title
+     */
+    title: string | null;
+    /**
+     * Details
+     */
+    details: {
+        [key: string]: unknown;
+    };
+    /**
+     * Net Month
+     */
+    net_month?: number | null;
+    /**
+     * Net Year
+     */
+    net_year?: number | null;
+    /**
+     * Ccnl
+     */
+    ccnl?: string;
+    /**
+     * Ccnl Status
+     */
+    ccnl_status?: string | null;
+    /**
+     * Welfare
+     */
+    welfare?: number;
+    commute?: CommuteOut | null;
+    /**
+     * Real Net
+     */
+    real_net?: number | null;
+    /**
+     * Expired
+     */
+    expired?: boolean;
+};
+
+/**
+ * OfferDetails
+ */
+export type OfferDetails = {
+    /**
+     * Application Id
+     */
+    application_id: string;
+    /**
+     * Ral
+     */
+    ral?: number | null;
+    /**
+     * Mensilita
+     */
+    mensilita?: number | null;
+    /**
+     * Contratto
+     */
+    contratto?: string | null;
+    /**
+     * Durata Mesi
+     */
+    durata_mesi?: number | null;
+    /**
+     * Prova Giorni
+     */
+    prova_giorni?: number | null;
+    /**
+     * Orario
+     */
+    orario?: string | null;
+    /**
+     * Benefit
+     */
+    benefit?: Array<{
+        [key: string]: unknown;
+    }>;
+    /**
+     * Scadenza Risposta
+     */
+    scadenza_risposta?: string | null;
+    /**
+     * Origine
+     */
+    origine?: {
+        [key: string]: string;
+    };
+};
+
+/**
+ * OfferIn
+ */
+export type OfferIn = {
+    /**
+     * Ral
+     */
+    ral?: number | null;
+    /**
+     * Mensilita
+     */
+    mensilita?: number | null;
+    /**
+     * Contratto
+     */
+    contratto?: string | null;
+    /**
+     * Durata Mesi
+     */
+    durata_mesi?: number | null;
+    /**
+     * Prova Giorni
+     */
+    prova_giorni?: number | null;
+    /**
+     * Orario
+     */
+    orario?: string | null;
+    /**
+     * Benefit
+     */
+    benefit?: Array<{
+        [key: string]: unknown;
+    }> | null;
+    /**
+     * Scadenza Risposta
+     */
+    scadenza_risposta?: string | null;
 };
 
 /**
@@ -10127,6 +10306,101 @@ export type contactsDismissMergeProposalResponses = {
 };
 
 export type contactsDismissMergeProposalResponse = contactsDismissMergeProposalResponses[keyof contactsDismissMergeProposalResponses];
+
+export type offersCompareOffersData = {
+    body?: never;
+    path: {
+        /**
+         * Profile Id
+         */
+        profile_id: string;
+    };
+    query?: {
+        /**
+         * Ids
+         */
+        ids?: Array<string>;
+    };
+    url: '/api/v1/profiles/{profile_id}/offers/compare';
+};
+
+export type offersCompareOffersErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type offersCompareOffersError = offersCompareOffersErrors[keyof offersCompareOffersErrors];
+
+export type offersCompareOffersResponses = {
+    /**
+     * Successful Response
+     */
+    200: Comparison;
+};
+
+export type offersCompareOffersResponse = offersCompareOffersResponses[keyof offersCompareOffersResponses];
+
+export type offersUpdateOfferData = {
+    body: OfferIn;
+    path: {
+        /**
+         * Application Id
+         */
+        application_id: string;
+    };
+    query?: never;
+    url: '/api/v1/applications/{application_id}/offer';
+};
+
+export type offersUpdateOfferErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type offersUpdateOfferError = offersUpdateOfferErrors[keyof offersUpdateOfferErrors];
+
+export type offersUpdateOfferResponses = {
+    /**
+     * Successful Response
+     */
+    200: OfferDetails;
+};
+
+export type offersUpdateOfferResponse = offersUpdateOfferResponses[keyof offersUpdateOfferResponses];
+
+export type offersDraftReplyData = {
+    body: DraftIn;
+    path: {
+        /**
+         * Application Id
+         */
+        application_id: string;
+    };
+    query?: never;
+    url: '/api/v1/applications/{application_id}/offer/draft';
+};
+
+export type offersDraftReplyErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type offersDraftReplyError = offersDraftReplyErrors[keyof offersDraftReplyErrors];
+
+export type offersDraftReplyResponses = {
+    /**
+     * Successful Response
+     */
+    200: DraftOut;
+};
+
+export type offersDraftReplyResponse = offersDraftReplyResponses[keyof offersDraftReplyResponses];
 
 export type insightsInsightsData = {
     body?: never;
