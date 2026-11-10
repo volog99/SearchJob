@@ -10,11 +10,13 @@ from searchjob.api.deps import CurrentUser, SessionDep
 from searchjob.core import tasks
 from searchjob.core.files import read_file
 from searchjob.core.vault import VaultLocked
+from searchjob.documents.extract import extract_text
 from searchjob.documents.identity import merge_front_back_pdf
 from searchjob.documents.ingest import ingest_upload
+from searchjob.documents.manage import DocumentInUse, delete_document, linked_items
 from searchjob.documents.models import CATEGORIES, Document
 from searchjob.documents.naming import archive_warnings
-from searchjob.profiles.models import get_owned_profile
+from searchjob.profiles.models import Profile, get_owned_profile
 
 router = APIRouter(tags=["documents"])
 MAX_UPLOAD = 25 * 1024 * 1024
@@ -33,6 +35,8 @@ class DocumentPublic(BaseModel):
     expiry: date | None
     status: str
     status_message: str | None
+    phase: str | None = None
+    progress: int = 0
     created_at: datetime
 
 
@@ -107,7 +111,7 @@ def _disposition(name: str) -> str:
 @router.post("/documents/{document_id}/analyze", response_model=tasks.Task)
 def reanalyze(document_id: uuid.UUID, session: SessionDep, user: CurrentUser) -> tasks.Task:
     doc = _owned_doc(session, user, document_id)
-    doc.status, doc.status_message = "caricato", None
+    doc.status, doc.status_message, doc.phase, doc.progress = "caricato", None, "caricato", 5
     session.add(doc)
     session.commit()
     return tasks.submit("document.extract", {"document_id": str(doc.id)})
@@ -123,6 +127,65 @@ def download(document_id: uuid.UUID, session: SessionDep, user: CurrentUser) -> 
     name = doc.archive_name or doc.original_name
     return Response(data, media_type=doc.mime or "application/octet-stream",
                     headers={"Content-Disposition": _disposition(name)})
+
+
+def _read(doc: Document, action: str) -> bytes:
+    try:
+        return read_file(doc.storage_path)
+    except VaultLocked:
+        raise HTTPException(409, f"Sblocca la cassaforte per {action}")
+    except FileNotFoundError:
+        raise HTTPException(404, "File non trovato nell'archivio")
+
+
+@router.get("/documents/{document_id}/view")
+def view(document_id: uuid.UUID, session: SessionDep, user: CurrentUser) -> Response:
+    """Il file per l'anteprima nella pagina: resta nel browser locale, mai all'AI."""
+    doc = _owned_doc(session, user, document_id)
+    data = _read(doc, "vedere il documento")
+    disposition = _disposition(doc.archive_name or doc.original_name).replace("attachment", "inline", 1)
+    return Response(data, media_type=doc.mime or "application/octet-stream",
+                    headers={"Content-Disposition": disposition, "Cache-Control": "no-store"})
+
+
+class DocumentText(BaseModel):
+    text: str
+
+
+@router.get("/documents/{document_id}/text", response_model=DocumentText)
+def text(document_id: uuid.UUID, session: SessionDep, user: CurrentUser) -> DocumentText:
+    """Testo per l'anteprima dei formati che il browser non mostra (DOCX, TXT, MD)."""
+    doc = _owned_doc(session, user, document_id)
+    try:
+        return DocumentText(text=extract_text(_read(doc, "vedere il documento"), doc.original_name))
+    except ValueError as exc:
+        raise HTTPException(415, str(exc))
+    except Exception:  # noqa: BLE001 - file rovinato: l'anteprima lo dice, il resto continua
+        raise HTTPException(422, "Il testo di questo file non si può mostrare: prova a scaricarlo")
+
+
+class LinkedItem(BaseModel):
+    section: str
+    index: int
+    label: str
+
+
+@router.get("/documents/{document_id}/data", response_model=list[LinkedItem])
+def linked_data(document_id: uuid.UUID, session: SessionDep, user: CurrentUser) -> list[dict]:
+    """Le voci del profilo venute da questo documento («Dati estratti» e dialogo di eliminazione)."""
+    doc = _owned_doc(session, user, document_id)
+    profile = session.get(Profile, doc.profile_id)
+    return linked_items(profile.sheet if profile else None, doc.id)
+
+
+@router.delete("/documents/{document_id}")
+def delete(document_id: uuid.UUID, session: SessionDep, user: CurrentUser, keep_data: bool = True) -> dict:
+    doc = _owned_doc(session, user, document_id)
+    try:
+        delete_document(session, doc, keep_data=keep_data)
+    except DocumentInUse as exc:
+        raise HTTPException(409, str(exc))
+    return {"ok": True}
 
 
 class PairIn(BaseModel):

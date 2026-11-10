@@ -1,11 +1,15 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
-import { Download, FileText } from "lucide-react"
+import { Download, Eye, FileText, Trash2 } from "lucide-react"
 import { useState } from "react"
 
 import { DocumentsService } from "@/client"
 import { Badge } from "@/components/ui/badge"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
+import { Progress } from "@/components/ui/progress"
+import DeleteDocumentDialog from "./DeleteDocumentDialog"
+import DocumentPreview, { type PreviewDoc } from "./DocumentPreview"
+import { isAnalyzing } from "./documentKind"
 
 const CATEGORY: Record<string, string> = {
   identita: "Identità",
@@ -30,6 +34,8 @@ async function download(id: string, name: string) {
 
 export default function Archive({ profileId }: { profileId: string }) {
   const [q, setQ] = useState("")
+  const [preview, setPreview] = useState<PreviewDoc | null>(null)
+  const [toDelete, setToDelete] = useState<PreviewDoc | null>(null)
   const queryClient = useQueryClient()
   const reanalyze = useMutation({
     mutationFn: (id: string) =>
@@ -44,7 +50,11 @@ export default function Archive({ profileId }: { profileId: string }) {
         path: { profile_id: profileId },
         query: { q: q || null },
       }).then((r) => r.data),
-    refetchInterval: 5000,
+    // ogni secondo solo mentre un documento è in analisi (fasi visibili)
+    refetchInterval: (query) =>
+      (query.state.data ?? []).some((g) => g.documents.some(isAnalyzing))
+        ? 1000
+        : 5000,
   })
   return (
     <Card>
@@ -72,10 +82,25 @@ export default function Archive({ profileId }: { profileId: string }) {
                   className="size-4 text-muted-foreground"
                   aria-hidden="true"
                 />
-                <span className="flex-1 truncate">
-                  {d.archive_name ?? d.original_name}
+                <span className="flex min-w-0 flex-1 flex-col">
+                  <span className="truncate">
+                    {d.archive_name ?? d.original_name}
+                  </span>
+                  {isAnalyzing(d) && (
+                    <span
+                      className="flex items-center gap-2 text-xs text-muted-foreground"
+                      data-testid="fase-documento"
+                    >
+                      <Progress
+                        value={d.progress}
+                        className="h-1.5 w-24"
+                        aria-label={`Analisi: ${d.progress}%`}
+                      />
+                      {d.phase}…
+                    </span>
+                  )}
                 </span>
-                {d.status !== "analizzato" && (
+                {d.status !== "analizzato" && !isAnalyzing(d) && (
                   <Badge
                     variant="outline"
                     title={d.status_message ?? undefined}
@@ -100,6 +125,20 @@ export default function Archive({ profileId }: { profileId: string }) {
                 ))}
                 <button
                   type="button"
+                  aria-label={`Visualizza ${d.archive_name ?? d.original_name}`}
+                  className="rounded p-2 hover:bg-muted"
+                  onClick={() =>
+                    setPreview({
+                      id: d.id,
+                      name: d.archive_name ?? d.original_name,
+                      category: d.category,
+                    })
+                  }
+                >
+                  <Eye className="size-4" />
+                </button>
+                <button
+                  type="button"
                   aria-label={`Scarica ${d.archive_name ?? d.original_name}`}
                   className="rounded p-2 hover:bg-muted"
                   onClick={() =>
@@ -107,6 +146,19 @@ export default function Archive({ profileId }: { profileId: string }) {
                   }
                 >
                   <Download className="size-4" />
+                </button>
+                <button
+                  type="button"
+                  aria-label={`Elimina ${d.archive_name ?? d.original_name}`}
+                  className="rounded p-2 text-destructive hover:bg-muted"
+                  onClick={() =>
+                    setToDelete({
+                      id: d.id,
+                      name: d.archive_name ?? d.original_name,
+                    })
+                  }
+                >
+                  <Trash2 className="size-4" />
                 </button>
               </div>
             ))}
@@ -118,6 +170,18 @@ export default function Archive({ profileId }: { profileId: string }) {
           </p>
         )}
       </CardContent>
+      <DocumentPreview
+        doc={preview}
+        onClose={() => setPreview(null)}
+        onDownload={(p) => download(p.id, p.name)}
+        onDelete={(p) => setToDelete(p)}
+      />
+      <DeleteDocumentDialog
+        doc={toDelete}
+        profileId={profileId}
+        onClose={() => setToDelete(null)}
+        onDeleted={() => setPreview(null)}
+      />
     </Card>
   )
 }

@@ -4,6 +4,7 @@ import { useRef, useState } from "react"
 
 import { DocumentsService } from "@/client"
 import { Button } from "@/components/ui/button"
+import { Progress } from "@/components/ui/progress"
 import useCustomToast from "@/hooks/useCustomToast"
 import { handleError } from "@/utils"
 
@@ -12,19 +13,46 @@ export default function DropZone({ profileId }: { profileId: string }) {
   const [over, setOver] = useState(false)
   const queryClient = useQueryClient()
   const { showSuccessToast, showErrorToast } = useCustomToast()
+  const [sending, setSending] = useState<{
+    name: string
+    index: number
+    total: number
+    percent: number
+  } | null>(null)
   const upload = useMutation({
-    mutationFn: (files: File[]) =>
-      DocumentsService.uploadDocuments({
-        path: { profile_id: profileId },
-        body: { files },
-      }),
-    onSuccess: (res) =>
+    // un file per richiesta: così si vede l'avanzamento in byte di ognuno
+    mutationFn: async (files: File[]) => {
+      for (const [index, file] of files.entries()) {
+        setSending({ name: file.name, index, total: files.length, percent: 0 })
+        await DocumentsService.uploadDocuments({
+          path: { profile_id: profileId },
+          body: { files: [file] },
+          onUploadProgress: (e) =>
+            setSending(
+              (s) =>
+                s && {
+                  ...s,
+                  percent: Math.round(
+                    (100 * e.loaded) / (e.total || file.size || 1),
+                  ),
+                },
+            ),
+        })
+        await queryClient.invalidateQueries({
+          queryKey: ["profile", profileId],
+        })
+      }
+      return files.length
+    },
+    onSuccess: (count) =>
       showSuccessToast(
-        `${res.data.length} documenti caricati: analisi in corso`,
+        `${count} documenti caricati: segui l'analisi nell'archivio`,
       ),
     onError: handleError.bind(showErrorToast),
-    onSettled: () =>
-      queryClient.invalidateQueries({ queryKey: ["profile", profileId] }),
+    onSettled: () => {
+      setSending(null)
+      queryClient.invalidateQueries({ queryKey: ["profile", profileId] })
+    },
   })
   const send = (list: FileList | null) =>
     list?.length && upload.mutate(Array.from(list))
@@ -53,6 +81,15 @@ export default function DropZone({ profileId }: { profileId: string }) {
           profilo.
         </div>
       </div>
+      {sending && (
+        <div className="flex w-full flex-col gap-1" data-testid="invio-file">
+          <span className="text-sm">
+            Invio {sending.index + 1} di {sending.total}: {sending.name} —{" "}
+            {sending.percent}%
+          </span>
+          <Progress value={sending.percent} aria-label="Invio del file" />
+        </div>
+      )}
       <input
         ref={input}
         type="file"

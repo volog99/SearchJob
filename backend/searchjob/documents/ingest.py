@@ -14,6 +14,7 @@ from searchjob.documents.extract import extract_text
 from searchjob.documents.models import Document
 from searchjob.documents.ocr import OcrUnavailable
 
+PHASE_AFTER_EXTRACT = {"testo_estratto": ("analisi AI", 60), "da_verificare": ("da verificare", 100)}
 MANUAL_MESSAGE = "Testo non leggibile automaticamente: installa Tesseract o inserisci i dati a mano"
 
 
@@ -47,7 +48,10 @@ def run_extract(payload: dict) -> dict:
         doc = session.get(Document, uuid.UUID(payload["document_id"]))
         if doc is None:
             return {"skipped": True}
-        tasks.report(20, f"Leggo il testo di {doc.original_name}")
+        doc.phase, doc.progress = "lettura del testo", 25
+        session.add(doc)
+        session.commit()
+        tasks.report(25, f"Leggo il testo di {doc.original_name} (anche con l'OCR se è una scansione)")
         try:
             doc.text = extract_text(read_file(doc.storage_path), doc.original_name)
             doc.status, doc.status_message = "testo_estratto", None
@@ -59,6 +63,7 @@ def run_extract(payload: dict) -> dict:
             doc.status, doc.status_message = "errore", (
                 f"File non leggibile ({type(exc).__name__}): se è protetto da password o rovinato, "
                 "caricane una copia senza protezione oppure inserisci i dati a mano")
+        doc.phase, doc.progress = PHASE_AFTER_EXTRACT.get(doc.status, ("errore", 100))
         session.add(doc)
         session.commit()
         if doc.status == "testo_estratto" and tasks.is_registered("document.analyze"):

@@ -1,0 +1,16 @@
+// Come mostrare un documento nell'anteprima: il PDF in un iframe, le immagini con <img>, il resto come testo.
+export type PreviewKind = "pdf" | "image" | "text"
+
+const IMAGES = ["png", "jpg", "jpeg", "webp", "gif", "bmp", "tif", "tiff"]
+
+export function previewKind(name: string): PreviewKind {
+  const ext = name.split(".").pop()?.toLowerCase() ?? ""
+  if (ext === "pdf") return "pdf"
+  return IMAGES.includes(ext) ? "image" : "text"
+}
+
+/** Fasi dell'analisi in ordine (spec Fase 9 §1): servono allo stepper. */
+export const PHASES = ["caricato", "lettura del testo", "analisi AI", "fatto"]
+
+export const isAnalyzing = (d: { phase?: string | null; progress?: number }) =>
+  Boolean(d.phase) && (d.progress ?? 100) < 100

@@ -27,3 +27,8 @@ def read_file(rel_path: str) -> bytes:
     if raw.startswith(_MAGIC):
         return decrypt(vault.key(), raw[len(_MAGIC):])
     return raw
+
+
+def delete_file(rel_path: str) -> None:
+    """Cancella un file dell'archivio; un file già mancante non è un errore."""
+    _safe_path(rel_path).unlink(missing_ok=True)

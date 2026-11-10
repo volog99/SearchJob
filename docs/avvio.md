@@ -291,6 +291,15 @@ compilazione di un modulo, controllo del profilo) compare una barra con la perce
 (es. «Fonte 2 di 5: leggo Indeed») e le fasi già fatte. L'icona «Attività» in alto elenca tutti i lavori in
 corso e quelli finiti negli ultimi minuti, così l'avanzamento si vede anche cambiando pagina.
 
+## Documenti: vedere, eliminare, seguire l'analisi
+- Nel Profilo, «Archivio documenti»: ogni file ha «Visualizza» (occhio), «Scarica» ed «Elimina» (cestino).
+- **Visualizza** apre un pannello con l'anteprima (PDF, immagini, testo di DOCX/TXT) e i «Dati estratti nel
+  profilo» venuti da quel file. Il file decifrato resta nel browser e non va mai all'AI.
+- **Elimina** mostra i dati del profilo venuti da quel file e chiede ogni volta: «Tieni i dati nel profilo» oppure
+  «Togli anche questi dati». Un CV allegato a una candidatura spontanea ancora da inviare non si può eliminare.
+- Durante il caricamento si vede l'invio di ogni file in percentuale; poi, accanto al documento, la fase
+  dell'analisi (lettura del testo → analisi AI → fatto) con la barra.
+
 ## Categorie protette (L. 68/99)
 
 Per candidarsi agli annunci riservati serve l'iscrizione al **collocamento mirato** presso il Centro per
