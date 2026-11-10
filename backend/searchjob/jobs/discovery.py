@@ -137,7 +137,11 @@ def run_discovery(session: Session, profile: Any, client: httpx.Client | None = 
 def _discover(session: Session, profile: Any, client: httpx.Client, backend: Any, existing: set[str]) -> list[Source]:
     budget, checked, created = _Budget(), 0, []
     seen_hosts: set[str] = set()
-    for query in discovery_queries(profile):
+    queries = list(discovery_queries(profile))
+    for n, query in enumerate(queries):
+        session.commit()  # niente scritture aperte mentre l'avanzamento scrive (SQLite)
+        tasks.report(5 + 90 * n // max(1, len(queries)),
+                     f"Ricerca {n + 1} di {len(queries)}: {checked} siti controllati, {len(created)} proposte")
         for result in backend.search(query, max_results=RESULTS_PER_QUERY):
             host = _host(result.url)
             if checked >= MAX_CLASSIFIED or (host in seen_hosts and not detect_ats(result.url)):

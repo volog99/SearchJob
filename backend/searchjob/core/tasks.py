@@ -1,5 +1,6 @@
 """Operazioni lunghe in background con stato persistito (analisi, invii, ricerche)."""
 
+import contextvars
 import logging
 import threading
 import traceback
@@ -35,6 +36,8 @@ class Task(SQLModel, table=True):
     payload: dict[str, Any] = Field(default_factory=dict, sa_column=Column(JSON))
     status: str = Field(default="queued", index=True, max_length=20)
     progress: int = 0
+    detail: str | None = Field(default=None, max_length=300)  # fase attuale, scritta da tasks.report
+    steps: list[dict[str, Any]] = Field(default_factory=list, sa_column=Column(JSON))  # fasi fatte, con l'ora
     error: str | None = None
     attempts: int = 0
     result: dict[str, Any] | None = Field(default=None, sa_column=Column(JSON))
@@ -44,6 +47,28 @@ class Task(SQLModel, table=True):
 
 
 _failure_hooks: list[Callable[[Any], None]] = []
+_current: contextvars.ContextVar[uuid.UUID | None] = contextvars.ContextVar("task_corrente", default=None)
+MAX_STEPS = 30
+
+
+def report(progress: int, detail: str) -> None:
+    """Avanzamento del lavoro in corso (barra con i dettagli). Fuori da un task non fa nulla; mai un'eccezione."""
+    task_id = _current.get()
+    if task_id is None:
+        return
+    try:
+        with Session(_engine()) as s:
+            task = s.get(Task, task_id)
+            if task is None:
+                return
+            task.progress, task.detail = max(0, min(99, int(progress))), detail[:300]
+            task.steps = [*(task.steps or []), {"at": _now().isoformat(), "progress": task.progress,
+                                                "detail": task.detail}][-MAX_STEPS:]
+            task.updated_at = _now()
+            s.add(task)
+            s.commit()
+    except Exception:  # noqa: BLE001 - l'avanzamento non deve mai fermare il lavoro
+        logging.getLogger("searchjob").exception("Avanzamento del task")
 
 
 def on_failure(fn: Callable[[Any], None]) -> None:
@@ -189,7 +214,14 @@ def _execute(task_id: uuid.UUID) -> None:
         try:
             if fn is None:
                 raise LookupError(f"Tipo di operazione sconosciuto: {task.kind}")
-            task.result, task.status, task.progress = fn(dict(task.payload)), "done", 100
+            token = _current.set(task.id)
+            try:
+                result = fn(dict(task.payload))
+            finally:
+                _current.reset(token)
+            s.refresh(task)  # le fasi scritte da report() durante il lavoro
+            task.result, task.status, task.progress, task.detail = result, "done", 100, "Fatto"
+            task.steps = [*(task.steps or []), {"at": _now().isoformat(), "progress": 100, "detail": "Fatto"}]
         except httpx.TransportError as exc:
             if task.attempts < MAX_ATTEMPTS:
                 task.status = "queued"

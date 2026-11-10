@@ -1,10 +1,14 @@
 import uuid
+from datetime import UTC, datetime, timedelta
+from typing import Any
 
 from fastapi import APIRouter, HTTPException
-from sqlmodel import Session
+from pydantic import BaseModel
+from sqlmodel import Session, col, select
 
 from searchjob.api.deps import CurrentUser
 from searchjob.core.db import engine
+from searchjob.core.task_labels import label_of
 from searchjob.core.tasks import Task, requeue
 from searchjob.documents.models import Document
 from searchjob.profiles.models import Profile
@@ -34,6 +38,32 @@ def _visible_task(task_id: uuid.UUID, user: CurrentUser) -> Task:
         if task is None or (not user.is_superuser and _owner_id(s, task) != user.id):
             raise HTTPException(404, NOT_FOUND)
     return task
+
+
+class TaskOut(BaseModel):
+    id: uuid.UUID
+    kind: str
+    label: str
+    status: str
+    progress: int
+    detail: str | None
+    steps: list[dict[str, Any]]
+    error: str | None
+    updated_at: datetime
+
+
+@router.get("/active", response_model=list[TaskOut])
+def active_tasks(user: CurrentUser) -> list[TaskOut]:
+    """Pannello «Attività»: lavori in coda o in corso dell'utente, più quelli finiti negli ultimi 2 minuti."""
+    recent = datetime.now(UTC) - timedelta(minutes=2)
+    with Session(engine) as s:
+        rows = s.exec(select(Task).where(col(Task.status).in_(("queued", "running")) | (col(Task.updated_at) >= recent))
+                      .order_by(col(Task.created_at).desc()).limit(50)).all()
+        mine = [t for t in rows if user.is_superuser and _owner_id(s, t) in (user.id, None)
+                or _owner_id(s, t) == user.id]
+    return [TaskOut(id=t.id, kind=t.kind, label=label_of(t.kind), status=t.status, progress=t.progress,
+                    detail=t.detail, steps=t.steps or [], error=(t.error or "").split("\n")[0] or None,
+                    updated_at=t.updated_at) for t in mine]
 
 
 @router.get("/{task_id}", response_model=Task)

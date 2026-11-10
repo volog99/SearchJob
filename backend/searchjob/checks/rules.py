@@ -143,6 +143,7 @@ def run_checks_task(payload: dict) -> dict:
         profile = session.get(Profile, uuid.UUID(payload["profile_id"]))
         if profile is None:
             return {"skipped": True}
+        tasks.report(10, "Controllo scadenze e dati mancanti del profilo")
         return {"new": len(run_checks(session, profile))}
 
 

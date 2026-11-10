@@ -47,6 +47,7 @@ def run_extract(payload: dict) -> dict:
         doc = session.get(Document, uuid.UUID(payload["document_id"]))
         if doc is None:
             return {"skipped": True}
+        tasks.report(20, f"Leggo il testo di {doc.original_name}")
         try:
             doc.text = extract_text(read_file(doc.storage_path), doc.original_name)
             doc.status, doc.status_message = "testo_estratto", None

@@ -5610,6 +5610,16 @@ export type Task = {
      */
     progress?: number;
     /**
+     * Detail
+     */
+    detail?: string | null;
+    /**
+     * Steps
+     */
+    steps?: Array<{
+        [key: string]: unknown;
+    }>;
+    /**
      * Error
      */
     error?: string | null;
@@ -5635,6 +5645,50 @@ export type Task = {
      * Updated At
      */
     updated_at?: string;
+};
+
+/**
+ * TaskOut
+ */
+export type TaskOut = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Kind
+     */
+    kind: string;
+    /**
+     * Label
+     */
+    label: string;
+    /**
+     * Status
+     */
+    status: string;
+    /**
+     * Progress
+     */
+    progress: number;
+    /**
+     * Detail
+     */
+    detail: string | null;
+    /**
+     * Steps
+     */
+    steps: Array<{
+        [key: string]: unknown;
+    }>;
+    /**
+     * Error
+     */
+    error: string | null;
+    /**
+     * Updated At
+     */
+    updated_at: string;
 };
 
 /**
@@ -6626,6 +6680,24 @@ export type vaultLockResponses = {
 };
 
 export type vaultLockResponse = vaultLockResponses[keyof vaultLockResponses];
+
+export type tasksActiveTasksData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/tasks/active';
+};
+
+export type tasksActiveTasksResponses = {
+    /**
+     * Response Tasks-Active Tasks
+     *
+     * Successful Response
+     */
+    200: Array<TaskOut>;
+};
+
+export type tasksActiveTasksResponse = tasksActiveTasksResponses[keyof tasksActiveTasksResponses];
 
 export type tasksGetTaskData = {
     body?: never;

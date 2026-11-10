@@ -1,8 +1,10 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { Search } from "lucide-react"
+import { useState } from "react"
 
-import { JobsService } from "@/client"
+import { JobsService, type Task } from "@/client"
 import CompletenessWarning from "@/components/Profile/CompletenessWarning"
+import TaskProgress, { type TaskState } from "@/components/Tasks/TaskProgress"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import useCustomToast from "@/hooks/useCustomToast"
@@ -12,6 +14,7 @@ import { isFinishedRun } from "./searchRun"
 export default function SearchSummary({ profileId }: { profileId: string }) {
   const queryClient = useQueryClient()
   const { showErrorToast } = useCustomToast()
+  const [task, setTask] = useState<Task | null>(null)
   const last = useQuery({
     queryKey: ["search-last", profileId],
     queryFn: () =>
@@ -26,10 +29,16 @@ export default function SearchSummary({ profileId }: { profileId: string }) {
       const res = await JobsService.startSearch({
         path: { profile_id: profileId },
       })
-      await waitTask(res.data.id ?? "", { tries: 600, label: "La ricerca" })
+      setTask(res.data)
+      await waitTask(res.data.id ?? "", {
+        tries: 600,
+        label: "La ricerca",
+        onProgress: setTask,
+      })
     },
     onError: (e: Error) => showErrorToast(e.message),
     onSettled: () => {
+      setTask(null)
       for (const key of ["search-last", "jobs", "sources"])
         queryClient.invalidateQueries({ queryKey: [key, profileId] })
     },
@@ -49,6 +58,9 @@ export default function SearchSummary({ profileId }: { profileId: string }) {
             La ricerca parte anche da sola una volta al giorno.
           </span>
         </div>
+        {start.isPending && (
+          <TaskProgress task={task as TaskState | null} label="Ricerca" />
+        )}
         {run && isFinishedRun(run) && (
           <div data-testid="riepilogo-ricerca" className="text-sm">
             <p>

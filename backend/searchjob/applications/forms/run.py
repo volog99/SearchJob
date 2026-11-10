@@ -225,6 +225,7 @@ def run_form_task(payload: dict) -> dict:
         if app is None or app.status != "in_compilazione":
             return {"saltata": True}
         try:
+            tasks.report(10, "Apro il modulo dell'azienda e lo compilo con i tuoi dati")
             app = run_form(session, app, bool(payload.get("submit")))
         except Exception as exc:  # noqa: BLE001 - la candidatura resta gestibile, mai bloccata
             session.rollback()

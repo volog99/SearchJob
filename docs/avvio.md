@@ -285,6 +285,12 @@ avviso «Non riuscito: …» con due pulsanti:
 Il registro resta solo su questo computer per 30 giorni, senza password né email. Gli errori compaiono anche nella
 pagina Errori.
 
+## Avanzamento dei lavori: «Attività»
+Quando SearchJob lavora in background (ricerca annunci, analisi di un documento, scoperta delle fonti,
+compilazione di un modulo, controllo del profilo) compare una barra con la percentuale, la fase attuale
+(es. «Fonte 2 di 5: leggo Indeed») e le fasi già fatte. L'icona «Attività» in alto elenca tutti i lavori in
+corso e quelli finiti negli ultimi minuti, così l'avanzamento si vede anche cambiando pagina.
+
 ## Categorie protette (L. 68/99)
 
 Per candidarsi agli annunci riservati serve l'iscrizione al **collocamento mirato** presso il Centro per
