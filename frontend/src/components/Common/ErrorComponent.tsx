@@ -20,7 +20,7 @@ const ErrorComponent = () => {
         Qualcosa è andato storto. Riprova.
       </p>
       <Link to="/">
-        <Button>Torna alla Dashboard</Button>
+        <Button>Torna al Pannello</Button>
       </Link>
     </div>
   )

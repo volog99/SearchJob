@@ -10,6 +10,11 @@ import {
 import { useTheme } from "@/components/theme-provider"
 import { Toaster as Sonner, type ToasterProps } from "sonner"
 
+// La X degli avvisi è da 20px (stile di sonner, fuori dai layer): sul telefono va a 40px con `!`.
+export const toastOptions = {
+  classNames: { closeButton: "touch:size-10!" },
+} satisfies ToasterProps["toastOptions"]
+
 const Toaster = ({ ...props }: ToasterProps) => {
   const { theme } = useTheme()
 
@@ -17,6 +22,7 @@ const Toaster = ({ ...props }: ToasterProps) => {
     <Sonner
       theme={theme}
       className="toaster group"
+      toastOptions={toastOptions}
       icons={{
         success: <CircleCheckIcon className="size-4" />,
         info: <InfoIcon className="size-4" />,

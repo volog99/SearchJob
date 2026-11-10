@@ -30,7 +30,7 @@ import { User } from "./User"
 const GROUPS: Group[] = [
   {
     label: "Oggi",
-    items: [{ icon: LayoutDashboard, title: "Dashboard", path: "/" }],
+    items: [{ icon: LayoutDashboard, title: "Pannello", path: "/" }],
   },
   {
     label: "La mia ricerca",

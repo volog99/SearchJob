@@ -55,7 +55,7 @@ export const SECTIONS: Section[] = [
   {
     id: "candidature",
     title: "Candidature",
-    description: "Email, limiti, portali, spontanee, CV ed esperimenti.",
+    description: "Posta, limiti, portali, spontanee, CV ed esperimenti.",
     adminOnly: true,
   },
   {
@@ -429,8 +429,8 @@ export const FIELDS: FieldDef[] = [
   c(
     "email_candidature",
     "candidature",
-    "Email",
-    "Email per le candidature",
+    "Posta",
+    "Posta per le candidature",
     "L'indirizzo da cui partono le candidature e da cui leggere le risposte.",
     ["smtp", "imap", "gmail", "posta"],
   ),

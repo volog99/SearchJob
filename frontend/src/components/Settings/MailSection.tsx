@@ -99,7 +99,7 @@ export default function MailSection() {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Email per le candidature</CardTitle>
+        <CardTitle>Posta per le candidature</CardTitle>
         <p className="text-sm text-muted-foreground">
           Usa una "password per le app" (Gmail, Outlook…), non la password
           normale. Resta cifrata sul tuo PC.

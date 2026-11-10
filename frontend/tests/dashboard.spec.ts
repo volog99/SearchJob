@@ -79,7 +79,7 @@ const JOB = (id: string, label: string) => ({
   },
 })
 
-test("/ è la Dashboard e una mansione apre gli Annunci filtrati", async ({
+test("/ è il Pannello e una mansione apre gli Annunci filtrati", async ({
   page,
 }) => {
   await page.route("**/api/v1/dashboard?*", (r) => r.fulfill({ json: FULL }))
