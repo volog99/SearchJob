@@ -4571,6 +4571,14 @@ export type OfferDetails = {
     origine?: {
         [key: string]: string;
     };
+    /**
+     * Bozza
+     */
+    bozza?: string | null;
+    /**
+     * Bozza At
+     */
+    bozza_at?: string | null;
 };
 
 /**
@@ -4609,6 +4617,10 @@ export type OfferIn = {
      * Scadenza Risposta
      */
     scadenza_risposta?: string | null;
+    /**
+     * Bozza
+     */
+    bozza?: string | null;
 };
 
 /**

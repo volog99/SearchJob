@@ -1,10 +1,10 @@
 """Dettagli di un'offerta (spec Confronto offerte §3): una riga per candidatura in stato «offerta»."""
 
 import uuid
-from datetime import date
+from datetime import date, datetime
 from typing import Any
 
-from sqlalchemy import JSON, Column
+from sqlalchemy import JSON, Column, Text
 from sqlmodel import Field, SQLModel
 
 
@@ -21,3 +21,5 @@ class OfferDetails(SQLModel, table=True):
     benefit: list[dict[str, Any]] = Field(default_factory=list, sa_column=Column(JSON))  # {nome, valore_mese}
     scadenza_risposta: date | None = None
     origine: dict[str, str] = Field(default_factory=dict, sa_column=Column(JSON))  # campo → annuncio | manuale
+    bozza: str | None = Field(default=None, sa_column=Column(Text))  # risposta all'azienda: mai all'AI
+    bozza_at: datetime | None = None

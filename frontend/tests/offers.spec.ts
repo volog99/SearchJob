@@ -70,6 +70,13 @@ test("due offerte: confronto, migliore evidenziato, bozza e copia", async ({
       },
     }),
   )
+  // «Scrivi con l'AI» compare solo con una connessione AI; la bozza si salva con il PUT dell'offerta
+  await page.route("**/api/v1/ai/connections", (route) =>
+    route.fulfill({ json: [{ id: "k1", provider: "finto" }] }),
+  )
+  await page.route("**/api/v1/applications/o1/offer", (route) =>
+    route.fulfill({ json: { application_id: "o1", origine: {} } }),
+  )
   await page.route("**/api/v1/applications/o1/offer/contacts", (route) =>
     route.fulfill({
       json: [{ id: "c1", name: "Laura Finta", email: "hr@ditta-finta.it" }],
@@ -91,8 +98,8 @@ test("due offerte: confronto, migliore evidenziato, bozza e copia", async ({
   await expect(page.getByText(/scaduta il 0?5\/11\/2026/)).toBeVisible()
   await expect(page.getByText("inserito da te").first()).toBeVisible()
   await page.getByRole("button", { name: "Prepara risposta" }).first().click()
-  await page.getByRole("button", { name: "Prepara la bozza" }).click()
-  await expect(page.getByLabel("Bozza (modificabile)")).toHaveValue(
+  await page.getByRole("button", { name: "Scrivi con l'AI" }).click()
+  await expect(page.getByLabel("La tua risposta")).toHaveValue(
     /revisione dopo sei mesi/,
   )
   await expect(page.getByLabel("A", { exact: true })).toContainText(

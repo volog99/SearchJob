@@ -1,7 +1,7 @@
 """Tabella del confronto offerte (spec Confronto offerte §2, §5): nessun voto complessivo, decide l'utente."""
 
 import uuid
-from datetime import date
+from datetime import UTC, date, datetime
 from typing import Any
 
 from pydantic import BaseModel
@@ -15,7 +15,9 @@ from searchjob.jobs.models import Job, JobPosting
 from searchjob.jobs.salary import net_monthly
 from searchjob.offers.models import OfferDetails
 
-EDITABLE = ("ral", "mensilita", "contratto", "durata_mesi", "prova_giorni", "orario", "benefit", "scadenza_risposta")
+EDITABLE = ("ral", "mensilita", "contratto", "durata_mesi", "prova_giorni", "orario", "benefit", "scadenza_risposta",
+            "bozza")
+NOT_OFFER_DATA = ("bozza",)  # testo dell'utente, non un dato dell'offerta: niente «origine»
 MAX_COLUMNS = 4
 
 
@@ -78,12 +80,17 @@ def update_offer(session: Session, app: Application, changes: dict[str, Any]) ->
     for key, value in changes.items():
         if key not in EDITABLE:
             continue
+        if key == "bozza":
+            value = value.strip() if isinstance(value, str) and value.strip() else None
         if key == "scadenza_risposta" and isinstance(value, str):
             value = date.fromisoformat(value) if value else None
         if getattr(offer, key) == value:
             continue  # stesso valore: l'origine resta quella di prima
         setattr(offer, key, value)
-        origin[key] = "manuale"
+        if key in NOT_OFFER_DATA:
+            offer.bozza_at = datetime.now(UTC)
+        else:
+            origin[key] = "manuale"
     offer.origine = origin
     session.add(offer)
     session.commit()

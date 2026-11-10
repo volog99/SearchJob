@@ -12,15 +12,10 @@ import {
 } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
+import { REASON_LABELS } from "./discarded"
 
 type Reason = NonNullable<JobStatusIn["reason"]>
-const REASONS: [Reason, string][] = [
-  ["troppo lontano", "Troppo lontano"],
-  ["stipendio", "Stipendio"],
-  ["ruolo", "Ruolo"],
-  ["azienda", "Azienda"],
-  ["altro", "Altro"],
-]
+const REASONS = Object.entries(REASON_LABELS) as [Reason, string][]
 
 export default function DiscardDialog({
   onDiscard,
