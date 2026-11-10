@@ -2,7 +2,9 @@
 
 import uuid
 from datetime import UTC, date, datetime
+from typing import Any
 
+from sqlalchemy import JSON, Column
 from sqlmodel import Field, SQLModel
 
 
@@ -22,6 +24,7 @@ class CourseResult(SQLModel, table=True):
     free: bool = False  # gratuito o finanziato
     deadline: date | None = None  # scadenza delle iscrizioni, se scritta
     fallback: bool = False  # dall'elenco generale (corsi.yaml)
+    summary: dict[str, Any] | None = Field(default=None, sa_column=Column(JSON))  # riassunto AI, chiesto al clic
     found_at: datetime = Field(default_factory=_now)
 
 

@@ -8,6 +8,39 @@ import { Button } from "@/components/ui/button"
 import useCustomToast from "@/hooks/useCustomToast"
 import { handleError } from "@/utils"
 
+function CourseSummary({ data }: { data: Record<string, unknown> }) {
+  const rows: [string, unknown][] = [
+    ["Durata", data.durata],
+    ["Sede", data.sede],
+    ["Costo", data.costo],
+    ["Iscrizioni entro", data.scadenza_iscrizioni],
+  ]
+  const req = (data.requisiti as string[] | undefined) ?? []
+  return (
+    <div
+      className="w-full rounded-md border p-2 text-xs"
+      data-testid="riassunto-corso"
+    >
+      <p>{String(data.riassunto ?? "")}</p>
+      {rows
+        .filter(([, v]) => v)
+        .map(([k, v]) => (
+          <p key={k}>
+            <b>{k}:</b> {String(v)}
+          </p>
+        ))}
+      {req.length > 0 && (
+        <p>
+          <b>Requisiti:</b> {req.join("; ")}
+        </p>
+      )}
+      <p className="text-muted-foreground">
+        Riassunto dell'AI: controlla sulla pagina del corso.
+      </p>
+    </div>
+  )
+}
+
 export default function FreeCourses({
   profileId,
   gap,
@@ -18,6 +51,17 @@ export default function FreeCourses({
   const { showSuccessToast, showErrorToast } = useCustomToast()
   const [out, setOut] = useState<CoursesOut | null>(null)
   const [done, setDone] = useState<string[]>([])
+  const [summaries, setSummaries] = useState<
+    Record<string, Record<string, unknown>>
+  >({})
+  const summarize = useMutation({
+    mutationFn: (id: string) =>
+      CoursesService.summarizeCourse({
+        path: { profile_id: profileId, course_id: id },
+      }).then((r) => r.data),
+    onSuccess: (data, id) => setSummaries({ ...summaries, [id]: data }),
+    onError: handleError.bind(showErrorToast),
+  })
   const find = useMutation({
     mutationFn: () =>
       CoursesService.searchCourses({
@@ -80,6 +124,23 @@ export default function FreeCourses({
                 iscrizioni entro{" "}
                 {new Date(String(c.deadline)).toLocaleDateString("it-IT")}
               </span>
+            )}
+            {c.id && !c.fallback && !(c.summary || summaries[c.id]) && (
+              <Button
+                size="sm"
+                variant="outline"
+                disabled={summarize.isPending}
+                onClick={() => c.id && summarize.mutate(c.id)}
+              >
+                Riassumi con l'AI (al massimo ~
+                {new Intl.NumberFormat("it-IT").format(out.summary_tokens ?? 0)}{" "}
+                token)
+              </Button>
+            )}
+            {c.id && (c.summary || summaries[c.id]) && (
+              <CourseSummary
+                data={(c.summary ?? summaries[c.id]) as Record<string, unknown>}
+              />
             )}
             <Button
               size="sm"

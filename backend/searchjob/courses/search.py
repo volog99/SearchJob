@@ -12,6 +12,7 @@ from sqlmodel import Session, col, delete, select
 
 from searchjob.core.itdates import ROME, future_dates
 from searchjob.courses.models import CourseResult
+from searchjob.courses.summary import ESTIMATE_TOKENS
 from searchjob.jobs import webpolicy
 from searchjob.jobs.geo import region_of
 from searchjob.jobs.learning import courses_for
@@ -32,12 +33,14 @@ class CourseItem(BaseModel):
     free: bool = False
     deadline: date | None = None
     fallback: bool = False
+    summary: dict[str, Any] | None = None  # riassunto AI già chiesto
 
 
 class CoursesOut(BaseModel):
     items: list[CourseItem]
     fallback: bool = False
     notice: str | None = None
+    summary_tokens: int = 0  # tetto di token per «Riassumi con l'AI» (mostrato prima del clic)
 
 
 def _town(profile: Any) -> str | None:
@@ -91,5 +94,6 @@ def search(session: Session, profile: Any, gap: str, *, backend: SearchBackend |
         notice = f"Nessun corso gratuito trovato in {region or 'Italia'}: ecco l'elenco generale" + (
             f". {notice}" if notice else "")
     return CoursesOut(items=[CourseItem(id=i.id, title=i.title, provider=i.provider, url=i.url, free=i.free,
-                                        deadline=i.deadline, fallback=i.fallback) for i in items],
-                      fallback=fallback, notice=notice)
+                                        deadline=i.deadline, fallback=i.fallback,
+                                        summary=i.summary) for i in items],
+                      fallback=fallback, notice=notice, summary_tokens=ESTIMATE_TOKENS)

@@ -2084,6 +2084,12 @@ export type CourseItem = {
      * Fallback
      */
     fallback?: boolean;
+    /**
+     * Summary
+     */
+    summary?: {
+        [key: string]: unknown;
+    } | null;
 };
 
 /**
@@ -2140,6 +2146,10 @@ export type CoursesOut = {
      * Notice
      */
     notice?: string | null;
+    /**
+     * Summary Tokens
+     */
+    summary_tokens?: number;
 };
 
 /**
@@ -10738,6 +10748,44 @@ export type coursesMarkTakenResponses = {
 };
 
 export type coursesMarkTakenResponse = coursesMarkTakenResponses[keyof coursesMarkTakenResponses];
+
+export type coursesSummarizeCourseData = {
+    body?: never;
+    path: {
+        /**
+         * Profile Id
+         */
+        profile_id: string;
+        /**
+         * Course Id
+         */
+        course_id: string;
+    };
+    query?: never;
+    url: '/api/v1/profiles/{profile_id}/courses/{course_id}/summary';
+};
+
+export type coursesSummarizeCourseErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type coursesSummarizeCourseError = coursesSummarizeCourseErrors[keyof coursesSummarizeCourseErrors];
+
+export type coursesSummarizeCourseResponses = {
+    /**
+     * Response Courses-Summarize Course
+     *
+     * Successful Response
+     */
+    200: {
+        [key: string]: unknown;
+    };
+};
+
+export type coursesSummarizeCourseResponse = coursesSummarizeCourseResponses[keyof coursesSummarizeCourseResponses];
 
 export type obligationsGetSupportsData = {
     body?: never;

@@ -1,0 +1,17 @@
+name: lettore_corsi
+label: Lettore dei corsi
+group: Profilo e CV
+order: 35
+description: Riassume la pagina di un corso di formazione (requisiti, durata, sede, costo) quando lo chiedi
+requirements: {category: estrazione, level: economico}
+max_tokens: 1024
+output_schema:
+  type: object
+  required: [riassunto]
+  properties:
+    riassunto: {type: string, minLength: 1, maxLength: 600}
+    requisiti: {type: array, maxItems: 8, items: {type: string, maxLength: 200}}
+    durata: {type: [string, "null"], maxLength: 120}
+    sede: {type: [string, "null"], maxLength: 160}
+    costo: {type: [string, "null"], maxLength: 160}
+    scadenza_iscrizioni: {type: [string, "null"], maxLength: 60}

@@ -2,12 +2,15 @@
 
 import uuid
 from datetime import date
+from typing import Any
 
-from fastapi import APIRouter
+from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
 from sqlmodel import col, select
 
+from searchjob.ai.runner import AllModelsFailed
 from searchjob.api.deps import CurrentUser, SessionDep
+from searchjob.courses import summary
 from searchjob.courses.models import CourseTaken
 from searchjob.courses.search import CoursesOut, search
 from searchjob.profiles.models import get_owned_profile
@@ -49,3 +52,17 @@ def mark_taken(profile_id: uuid.UUID, body: TakenIn, session: SessionDep, user: 
     session.commit()
     session.refresh(taken)
     return taken
+
+
+@router.post("/profiles/{profile_id}/courses/{course_id}/summary", response_model=dict[str, Any])
+def summarize_course(profile_id: uuid.UUID, course_id: uuid.UUID, session: SessionDep, user: CurrentUser) -> dict:
+    """«Riassumi con l'AI»: solo al clic (costo mostrato prima), una volta sola per corso."""
+    profile = get_owned_profile(session, user, profile_id)
+    try:
+        return summary.summarize(session, profile, course_id)
+    except LookupError:
+        raise HTTPException(404, "Corso non trovato") from None
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from None
+    except AllModelsFailed:
+        raise HTTPException(502, "AI non disponibile: apri il link del corso") from None
