@@ -50,7 +50,7 @@ export default function ProposalRow({
       if (done?.status === "conferma_costo") {
         const ok = await confirm({
           title: "Imparare questo sito con l'AI?",
-          description: `Si fa una volta sola. Costo stimato: ${await costOf("cacciatore")}.`,
+          description: `Si fa una volta sola. Costo stimato: ${(await costOf("cacciatore")) ?? `circa ${done.estimate} token`}.`,
           confirmLabel: "Impara",
           destructive: false,
         })
