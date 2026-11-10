@@ -4,6 +4,7 @@ import type { LucideIcon } from "lucide-react"
 import {
   SidebarGroup,
   SidebarGroupContent,
+  SidebarGroupLabel,
   SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,
@@ -14,47 +15,42 @@ export type Item = {
   icon: LucideIcon
   title: string
   path: string
+  also?: string[] // altre pagine che accendono questa voce (es. le schede di Candidature)
 }
 
-interface MainProps {
-  items: Item[]
-}
+export type Group = { label?: string; items: Item[] }
 
-export function Main({ items }: MainProps) {
+// Menu a gruppi (spec Fase 10 §10.2), dal blocco shadcn sidebar-02 (MIT): etichetta per gruppo
+export function Main({ groups }: { groups: Group[] }) {
   const { isMobile, setOpenMobile } = useSidebar()
-  const router = useRouterState()
-  const currentPath = router.location.pathname
-
+  const currentPath = useRouterState().location.pathname
   const handleMenuClick = () => {
-    if (isMobile) {
-      setOpenMobile(false)
-    }
+    if (isMobile) setOpenMobile(false)
   }
-
-  return (
-    <SidebarGroup>
+  return groups.map((group) => (
+    <SidebarGroup key={group.label ?? group.items[0]?.path}>
+      {group.label && <SidebarGroupLabel>{group.label}</SidebarGroupLabel>}
       <SidebarGroupContent>
         <SidebarMenu>
-          {items.map((item) => {
-            const isActive = currentPath === item.path
-
-            return (
-              <SidebarMenuItem key={item.title}>
-                <SidebarMenuButton
-                  tooltip={item.title}
-                  isActive={isActive}
-                  asChild
-                >
-                  <RouterLink to={item.path} onClick={handleMenuClick}>
-                    <item.icon />
-                    <span>{item.title}</span>
-                  </RouterLink>
-                </SidebarMenuButton>
-              </SidebarMenuItem>
-            )
-          })}
+          {group.items.map((item) => (
+            <SidebarMenuItem key={item.title}>
+              <SidebarMenuButton
+                tooltip={item.title}
+                isActive={
+                  currentPath === item.path ||
+                  (item.also ?? []).includes(currentPath)
+                }
+                asChild
+              >
+                <RouterLink to={item.path} onClick={handleMenuClick}>
+                  <item.icon />
+                  <span>{item.title}</span>
+                </RouterLink>
+              </SidebarMenuButton>
+            </SidebarMenuItem>
+          ))}
         </SidebarMenu>
       </SidebarGroupContent>
     </SidebarGroup>
-  )
+  ))
 }

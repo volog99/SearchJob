@@ -1,20 +1,16 @@
-import { useQuery } from "@tanstack/react-query"
 import {
   Briefcase,
   Building2,
   CalendarCheck,
-  ChartColumn,
   ClipboardList,
   Contact,
   LayoutDashboard,
   Plug,
   Settings,
   SlidersHorizontal,
-  TriangleAlert,
   UserRound,
   Users,
 } from "lucide-react"
-import { ObligationsService } from "@/client"
 import { SidebarAppearance } from "@/components/Common/Appearance"
 import { Logo } from "@/components/Common/Logo"
 import {
@@ -23,47 +19,55 @@ import {
   SidebarFooter,
   SidebarHeader,
 } from "@/components/ui/sidebar"
-import useActiveProfile from "@/hooks/useActiveProfile"
 import useAuth from "@/hooks/useAuth"
-import { type Item, Main } from "./Main"
+import { type Group, Main } from "./Main"
 import { User } from "./User"
 
-const baseItems: Item[] = [
-  { icon: LayoutDashboard, title: "Dashboard", path: "/" },
-  { icon: UserRound, title: "Profilo", path: "/profilo" },
-  { icon: SlidersHorizontal, title: "Preferenze", path: "/preferenze" },
-  { icon: Briefcase, title: "Annunci", path: "/annunci" },
-  { icon: ClipboardList, title: "Candidature", path: "/candidature" },
-  { icon: Contact, title: "Contatti", path: "/contatti" },
-  { icon: Building2, title: "Aziende", path: "/aziende" },
-  { icon: ChartColumn, title: "Risultati", path: "/risultati" },
-  { icon: Plug, title: "Connettori e plugin", path: "/connettori" },
-  { icon: TriangleAlert, title: "Errori", path: "/errori" },
-  { icon: Settings, title: "Impostazioni", path: "/settings" },
+const GROUPS: Group[] = [
+  {
+    label: "Oggi",
+    items: [{ icon: LayoutDashboard, title: "Dashboard", path: "/" }],
+  },
+  {
+    label: "La mia ricerca",
+    items: [
+      { icon: Briefcase, title: "Annunci", path: "/annunci" },
+      {
+        icon: ClipboardList,
+        title: "Candidature",
+        path: "/candidature",
+        also: ["/risultati", "/offerte"],
+      },
+      { icon: Building2, title: "Aziende", path: "/aziende" },
+    ],
+  },
+  {
+    label: "Io",
+    items: [
+      { icon: UserRound, title: "Profilo", path: "/profilo" },
+      { icon: SlidersHorizontal, title: "Preferenze", path: "/preferenze" },
+    ],
+  },
+  {
+    label: "Persone e scadenze",
+    items: [
+      { icon: Contact, title: "Contatti", path: "/contatti" },
+      { icon: CalendarCheck, title: "Obblighi", path: "/obblighi" },
+    ],
+  },
 ]
 
 export function AppSidebar() {
   const { user: currentUser } = useAuth()
-  const { active } = useActiveProfile()
-  const supports = useQuery({
-    queryKey: ["supports", active?.id],
-    queryFn: () =>
-      ObligationsService.getSupports({
-        path: { profile_id: active?.id ?? "" },
-      }).then((r) => r.data),
-    enabled: Boolean(active?.id),
-  })
-  // «Obblighi» sotto Contatti solo con un sostegno attivo (spec Obblighi §3); sempre raggiungibile dalle Preferenze
-  const withObligations = (supports.data ?? []).length
-    ? baseItems.flatMap((i) =>
-        i.path === "/contatti"
-          ? [i, { icon: CalendarCheck, title: "Obblighi", path: "/obblighi" }]
-          : [i],
-      )
-    : baseItems
-  const items = currentUser?.is_superuser
-    ? [...withObligations, { icon: Users, title: "Utenti", path: "/admin" }]
-    : withObligations
+  const bottom: Group = {
+    items: [
+      { icon: Plug, title: "Collegamenti", path: "/connettori" },
+      { icon: Settings, title: "Impostazioni", path: "/settings" },
+      ...(currentUser?.is_superuser
+        ? [{ icon: Users, title: "Utenti", path: "/admin" }]
+        : []),
+    ],
+  }
 
   return (
     <Sidebar collapsible="icon">
@@ -71,7 +75,10 @@ export function AppSidebar() {
         <Logo variant="responsive" />
       </SidebarHeader>
       <SidebarContent>
-        <Main items={items} />
+        <Main groups={GROUPS} />
+        <div className="mt-auto">
+          <Main groups={[bottom]} />
+        </div>
       </SidebarContent>
       <SidebarFooter>
         <SidebarAppearance />

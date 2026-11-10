@@ -6,6 +6,7 @@ import { ApplicationsService } from "@/client"
 import ApplicationDetail, {
   STATUS,
 } from "@/components/Applications/ApplicationDetail"
+import ApplicationsTabs from "@/components/Applications/ApplicationsTabs"
 import Board from "@/components/Applications/Board"
 import InterventionBanner from "@/components/Applications/InterventionBanner"
 import { NoProfile, PageLoading } from "@/components/Common/PageState"
@@ -80,6 +81,7 @@ function Candidature() {
   const offers = (data ?? []).filter((a) => a.status === "offerta")
   return (
     <div className="flex flex-col gap-5">
+      <ApplicationsTabs />
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl font-bold">Candidature</h1>
         <fieldset className="flex">

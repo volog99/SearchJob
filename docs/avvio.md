@@ -43,6 +43,12 @@
 L'immagine include Tesseract (OCR in italiano) e Chromium (PDF dei CV). I dati restano nella cartella
 `data/` (database, documenti cifrati): **fai backup regolari** da ⚙ Impostazioni o con `POST /api/v1/backup`.
 
+## Menu
+Il menu a sinistra è diviso in gruppi: **Oggi** (Dashboard), **La mia ricerca** (Annunci, Candidature, Aziende),
+**Io** (Profilo, Preferenze), **Persone e scadenze** (Contatti, Obblighi) e in fondo Collegamenti, Impostazioni e
+Utenti. Risultati e Confronto offerte sono schede della sezione Candidature; gli Errori si aprono dall'icona in
+alto.
+
 ## Primo avvio
 
 1. Entra con l'account amministratore.
