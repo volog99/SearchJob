@@ -57,7 +57,7 @@ export default function ApplicationsSection({ admin }: { admin: boolean }) {
   })
   return (
     <>
-      <SettingsGroup {...group("Email")}>
+      <SettingsGroup {...group("Posta")}>
         <MovedToLinks what="Gli account email per le candidature" />
       </SettingsGroup>
       <SettingsGroup

@@ -164,7 +164,7 @@ function Candidature() {
                       </td>
                       <td className="p-3">
                         {a.channel === "email"
-                          ? "Email"
+                          ? "Posta"
                           : a.channel === "form"
                             ? "Modulo"
                             : a.channel}

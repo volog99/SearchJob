@@ -128,7 +128,7 @@ function Toggle({ control, spec }: Props) {
       control={control}
       name={spec.name}
       render={({ field }) => (
-        <FormItem className="flex items-center gap-2">
+        <FormItem className="flex items-center gap-2 touch:min-h-10">
           <FormControl>
             {spec.kind === "switch" ? (
               <Switch
@@ -142,7 +142,9 @@ function Toggle({ control, spec }: Props) {
               />
             )}
           </FormControl>
-          <FormLabel className="font-normal">{spec.label}</FormLabel>
+          <FormLabel className="font-normal touch:min-h-10 touch:flex-1">
+            {spec.label}
+          </FormLabel>
         </FormItem>
       )}
     />

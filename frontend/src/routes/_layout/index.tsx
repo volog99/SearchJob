@@ -20,7 +20,7 @@ import useAuth from "@/hooks/useAuth"
 
 export const Route = createFileRoute("/_layout/")({
   component: Dashboard,
-  head: () => ({ meta: [{ title: "Dashboard - SearchJob" }] }),
+  head: () => ({ meta: [{ title: "Pannello - SearchJob" }] }),
 })
 
 const PERIODS: [number, string][] = [
@@ -87,7 +87,7 @@ function Dashboard() {
     <div className="flex flex-col gap-6" data-testid="dashboard">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold">Dashboard</h1>
+          <h1 className="text-2xl font-bold">Pannello</h1>
           <p className="text-muted-foreground">
             La tua ricerca di lavoro a colpo d'occhio.
           </p>

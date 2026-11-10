@@ -25,3 +25,32 @@ describe("testi dell'interfaccia", () => {
     expect(found).toEqual([])
   })
 })
+
+function* sources(dir: string): Generator<string> {
+  for (const name of readdirSync(dir)) {
+    const path = join(dir, name)
+    if (statSync(path).isDirectory()) {
+      if (name !== "client") yield* sources(path)
+    } else if (/\.tsx?$/.test(name)) yield path
+  }
+}
+
+describe("«Dashboard» ed «Email» come nomi di sezione", () => {
+  test("nessun testo visibile «Dashboard» né sezione o canale «Email»", () => {
+    const found: string[] = []
+    for (const f of sources(SRC)) {
+      const code = readFileSync(f, "utf8")
+        .split("\n")
+        .filter((l) => !/^\s*(import|\/\/|\*)|from "/.test(l))
+        .join("\n")
+      if (
+        /["'>`][^"'<>`\n]*\bDashboard\b[^"'<>`\n]*["'<`]/.test(code) ||
+        /group\("Email"\)|\? "Email"|[">]Email per le candidature|"Email,/.test(
+          code,
+        )
+      )
+        found.push(f.slice(SRC.length))
+    }
+    expect(found).toEqual([])
+  })
+})

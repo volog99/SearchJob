@@ -22,9 +22,12 @@ import { getInitials } from "@/utils"
 interface UserInfoProps {
   fullName?: string
   email?: string
+  /** Nel menu aperto nome ed email vanno a capo e si leggono interi. */
+  wrap?: boolean
 }
 
-function UserInfo({ fullName, email }: UserInfoProps) {
+export function UserInfo({ fullName, email, wrap }: UserInfoProps) {
+  const fit = wrap ? "break-all" : "truncate"
   return (
     <div className="flex items-center gap-2.5 w-full min-w-0">
       <Avatar className="size-8">
@@ -33,8 +36,17 @@ function UserInfo({ fullName, email }: UserInfoProps) {
         </AvatarFallback>
       </Avatar>
       <div className="flex flex-col items-start min-w-0">
-        <p className="text-sm font-medium truncate w-full">{fullName}</p>
-        <p className="text-xs text-muted-foreground truncate w-full">{email}</p>
+        <p
+          className={`text-sm font-medium w-full ${wrap ? "break-words" : "truncate"}`}
+        >
+          {fullName}
+        </p>
+        <p
+          className={`text-xs text-muted-foreground w-full ${fit}`}
+          title={email}
+        >
+          {email}
+        </p>
       </div>
     </div>
   )
@@ -76,7 +88,7 @@ export function User({ user }: { user: any }) {
             sideOffset={4}
           >
             <DropdownMenuLabel className="p-0 font-normal">
-              <UserInfo fullName={user?.full_name} email={user?.email} />
+              <UserInfo fullName={user?.full_name} email={user?.email} wrap />
             </DropdownMenuLabel>
             <DropdownMenuSeparator />
             <RouterLink to="/settings" onClick={handleMenuClick}>

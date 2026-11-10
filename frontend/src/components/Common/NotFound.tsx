@@ -21,7 +21,7 @@ const NotFound = () => {
       </p>
       <div className="z-10">
         <Link to="/">
-          <Button className="mt-4">Torna alla Dashboard</Button>
+          <Button className="mt-4">Torna al Pannello</Button>
         </Link>
       </div>
     </div>

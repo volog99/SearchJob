@@ -3,6 +3,7 @@ import { describe, expect, test } from "bun:test"
 import { readdirSync, readFileSync, statSync } from "node:fs"
 import { join } from "node:path"
 import { renderToStaticMarkup } from "react-dom/server"
+import { useForm } from "react-hook-form"
 
 import DisabledHint from "../../src/components/Common/DisabledHint"
 import {
@@ -14,10 +15,18 @@ import {
   prepareHint,
 } from "../../src/components/Common/disabledReasons"
 import { ProfileSelect } from "../../src/components/Common/ProfileSelect"
+import SheetFieldInputs from "../../src/components/Profile/SheetFieldInputs"
+import {
+  FIELDS,
+  type FormValues,
+} from "../../src/components/Profile/sheetFields"
+import { UserInfo } from "../../src/components/Sidebar/User"
+import { Form } from "../../src/components/ui/form"
 import {
   SidebarMenuButton,
   SidebarProvider,
 } from "../../src/components/ui/sidebar"
+import { toastOptions } from "../../src/components/ui/sonner"
 
 const SRC = join(import.meta.dir, "../../src")
 
@@ -194,5 +203,57 @@ describe("tooltip dei pulsanti della barra laterale", () => {
 
   test("barra chiusa: il tooltip c'è", () => {
     expect(render(false)).toContain('data-state="closed"')
+  })
+})
+
+function CurrentToggle() {
+  const form = useForm<FormValues>({ defaultValues: { current: false } })
+  return (
+    <Form {...form}>
+      <SheetFieldInputs
+        control={form.control}
+        fields={FIELDS.work.filter((f) => f.kind === "current")}
+        initial={{}}
+      />
+    </Form>
+  )
+}
+
+describe("ritocchi finali: aree tattili da 40px sul telefono", () => {
+  const ui = (name: string) =>
+    readFileSync(join(SRC, "components/ui", name), "utf8").replace(/\s+/g, " ")
+
+  test("la X di chiusura di finestre e pannelli ha touch:size-10", () => {
+    for (const name of ["dialog.tsx", "sheet.tsx"]) {
+      const closes = [...ui(name).matchAll(/<\w+Primitive\.Close\b[^>]*>/g)]
+        .map((m) => m[0])
+        .filter((tag) => tag.includes("absolute"))
+      expect(closes.length).toBeGreaterThan(0)
+      for (const tag of closes) expect(tag).toContain("touch:size-10")
+    }
+  })
+
+  test("la X degli avvisi (toast) arriva a 40px sul telefono", () => {
+    expect(toastOptions.classNames?.closeButton).toContain("touch:size-10!")
+  })
+
+  test("«Lavoro qui ancora»: casella con etichetta cliccabile alta 40px", () => {
+    const html = renderToStaticMarkup(<CurrentToggle />)
+    expect(html).toMatch(/<label[^>]*touch:min-h-10[^>]*>Lavoro qui ancora/)
+    expect(html).toMatch(
+      /<div[^>]*touch:min-h-10[^>]*><button[^>]*role="checkbox"/,
+    )
+  })
+
+  test("l'email nel menu dell'utente si vede intera", () => {
+    const html = renderToStaticMarkup(
+      <UserInfo
+        fullName="Mario Rossi"
+        email="nome.lunghissimo@dominio-finto.it"
+        wrap
+      />,
+    )
+    expect(html).toContain("break-all")
+    expect(html).not.toMatch(/truncate[^>]*>nome\.lunghissimo/)
   })
 })
