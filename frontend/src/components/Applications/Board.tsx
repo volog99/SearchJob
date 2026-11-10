@@ -1,0 +1,282 @@
+// Bacheca delle candidature (spec Bacheca §2, §4): trascina una scheda o usa «Sposta in…».
+// Idee su annunci e tastiera da Georgegriff/react-dnd-kit-tailwind-shadcn-ui (MIT), vedi third_party/.
+import {
+  DndContext,
+  type DragEndEvent,
+  KeyboardSensor,
+  PointerSensor,
+  useDraggable,
+  useDroppable,
+  useSensor,
+  useSensors,
+} from "@dnd-kit/core"
+import { CSS } from "@dnd-kit/utilities"
+import { useMutation, useQueryClient } from "@tanstack/react-query"
+import { CalendarClock, MailWarning, TriangleAlert } from "lucide-react"
+import { useRef, useState } from "react"
+
+import { type ApplicationOut, ApplicationsService } from "@/client"
+import { Badge } from "@/components/ui/badge"
+import { Button } from "@/components/ui/button"
+import useCustomToast from "@/hooks/useCustomToast"
+import {
+  COLUMNS,
+  type ColumnId,
+  canDrop,
+  columnOf,
+  columnTitle,
+  needsConfirm,
+  statusFor,
+} from "./board"
+
+type Move = { app: ApplicationOut; to: ColumnId }
+
+function Card({
+  app,
+  onMove,
+  onOpen,
+}: {
+  app: ApplicationOut
+  onMove: (to: ColumnId) => void
+  onOpen: () => void
+}) {
+  const { attributes, listeners, setNodeRef, transform, isDragging } =
+    useDraggable({ id: app.id, data: { app } })
+  const from = columnOf(app.status)
+  return (
+    <article
+      ref={setNodeRef}
+      style={{ transform: CSS.Translate.toString(transform) }}
+      className={`flex flex-col gap-1 rounded-lg border bg-background p-2 text-sm ${isDragging ? "opacity-60 shadow-lg" : ""}`}
+      data-testid="scheda-candidatura"
+    >
+      <button
+        type="button"
+        className="cursor-grab text-left font-medium"
+        aria-label={`Trascina ${app.title ?? "candidatura"}`}
+        {...listeners}
+        {...attributes}
+      >
+        {app.title ?? "Candidatura"}
+      </button>
+      <span className="text-muted-foreground">
+        {app.company ?? "Azienda non indicata"}
+        {app.sent_at &&
+          ` · ${new Date(app.sent_at).toLocaleDateString("it-IT")}`}
+      </span>
+      <div className="flex flex-wrap items-center gap-1 text-muted-foreground">
+        {app.kind === "spontaneous" && (
+          <Badge variant="outline">Spontanea</Badge>
+        )}
+        {app.status === "serve_intervento" && (
+          <TriangleAlert
+            className="size-4 text-destructive"
+            aria-label="Serve intervento"
+          />
+        )}
+        {app.followup_draft && !app.followup_sent_at && (
+          <MailWarning className="size-4" aria-label="Sollecito pronto" />
+        )}
+        {app.interview_at && (
+          <CalendarClock className="size-4" aria-label="Colloquio fissato" />
+        )}
+      </div>
+      <div className="flex gap-1">
+        <label className="sr-only" htmlFor={`sposta-${app.id}`}>
+          Sposta in
+        </label>
+        <select
+          id={`sposta-${app.id}`}
+          className="h-8 flex-1 rounded-md border bg-background px-1 text-xs"
+          value=""
+          onChange={(e) => e.target.value && onMove(e.target.value as ColumnId)}
+        >
+          <option value="">Sposta in…</option>
+          {COLUMNS.filter((c) => canDrop(from, c.id)).map((c) => (
+            <option key={c.id} value={c.id}>
+              {c.title}
+            </option>
+          ))}
+        </select>
+        <Button size="sm" variant="ghost" className="h-8" onClick={onOpen}>
+          Dettagli
+        </Button>
+      </div>
+    </article>
+  )
+}
+
+function Column({
+  id,
+  apps,
+  children,
+}: {
+  id: ColumnId
+  apps: ApplicationOut[]
+  children: React.ReactNode
+}) {
+  const { setNodeRef, isOver } = useDroppable({ id })
+  const [open, setOpen] = useState(id !== "chiusa") // «Chiusa» compressa
+  return (
+    <section
+      ref={setNodeRef}
+      aria-label={columnTitle(id)}
+      className={`flex shrink-0 flex-col gap-2 rounded-lg border p-2 ${open ? "w-60" : "w-36"} ${isOver ? "bg-accent" : "bg-muted/40"}`}
+    >
+      <header className="flex items-center justify-between gap-2">
+        <h2 className="text-sm font-semibold">{columnTitle(id)}</h2>
+        <Badge variant="secondary">{apps.length}</Badge>
+      </header>
+      {!open ? (
+        <Button size="sm" variant="outline" onClick={() => setOpen(true)}>
+          Mostra
+        </Button>
+      ) : apps.length ? (
+        children
+      ) : (
+        <p className="text-xs text-muted-foreground">Nessuna candidatura</p>
+      )}
+    </section>
+  )
+}
+
+export default function Board({
+  profileId,
+  apps,
+  onOpen,
+}: {
+  profileId: string
+  apps: ApplicationOut[]
+  onOpen: (id: string) => void
+}) {
+  const queryClient = useQueryClient()
+  const { showErrorToast } = useCustomToast()
+  const [pending, setPending] = useState<Move | null>(null)
+  const busy = useRef(new Set<string>()) // un cambio alla volta per scheda (regola 51)
+  const key = ["applications", profileId]
+  const sensors = useSensors(
+    useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
+    useSensor(KeyboardSensor),
+  )
+  const move = useMutation({
+    mutationFn: ({ app, to }: Move) =>
+      ApplicationsService.setStatus({
+        path: { application_id: app.id },
+        body: { status: statusFor(to as Exclude<ColumnId, "da_preparare">) },
+      }),
+    onMutate: async ({ app, to }) => {
+      await queryClient.cancelQueries({ queryKey: key })
+      const before = queryClient.getQueryData<ApplicationOut[]>(key)
+      queryClient.setQueryData<ApplicationOut[]>(key, (list) =>
+        (list ?? []).map((a) =>
+          a.id === app.id
+            ? {
+                ...a,
+                status: statusFor(to as Exclude<ColumnId, "da_preparare">),
+                status_manual: true,
+              }
+            : a,
+        ),
+      )
+      return { before }
+    },
+    onError: (_err, _move, ctx) => {
+      queryClient.setQueryData(key, ctx?.before) // la scheda torna al suo posto
+      showErrorToast(
+        "Cambio di stato non riuscito: la candidatura resta dov'era",
+      )
+    },
+    onSettled: (_d, _e, { app }) => {
+      busy.current.delete(app.id)
+      queryClient.invalidateQueries({ queryKey: key })
+    },
+  })
+  const request = (app: ApplicationOut, to: ColumnId) => {
+    if (!canDrop(columnOf(app.status), to) || busy.current.has(app.id)) return
+    if (needsConfirm(to)) return setPending({ app, to })
+    busy.current.add(app.id)
+    move.mutate({ app, to })
+  }
+  const onDragEnd = ({ active, over }: DragEndEvent) => {
+    const app = (active.data.current as { app?: ApplicationOut })?.app
+    if (app && over) request(app, over.id as ColumnId)
+  }
+  const title = (id: string | number) =>
+    apps.find((a) => a.id === id)?.title ?? "la candidatura"
+  return (
+    <div className="flex flex-col gap-3">
+      <DndContext
+        sensors={sensors}
+        onDragEnd={onDragEnd}
+        accessibility={{
+          screenReaderInstructions: {
+            draggable:
+              "Per spostare la candidatura premi spazio o invio, usa le frecce e premi di nuovo spazio o invio. Esc per annullare.",
+          },
+          announcements: {
+            onDragStart: ({ active }) => `Hai preso ${title(active.id)}.`,
+            onDragOver: ({ active, over }) =>
+              over
+                ? `${title(active.id)} è sopra la colonna ${columnTitle(over.id as ColumnId)}.`
+                : `${title(active.id)} non è sopra una colonna.`,
+            onDragEnd: ({ active, over }) =>
+              over
+                ? `${title(active.id)} lasciata nella colonna ${columnTitle(over.id as ColumnId)}.`
+                : `${title(active.id)} lasciata al suo posto.`,
+            onDragCancel: ({ active }) =>
+              `Spostamento di ${title(active.id)} annullato.`,
+          },
+        }}
+      >
+        <div className="flex gap-3 overflow-x-auto pb-2">
+          {COLUMNS.map((c) => {
+            const list = apps.filter((a) => columnOf(a.status) === c.id)
+            return (
+              <Column key={c.id} id={c.id} apps={list}>
+                {list.map((a) => (
+                  <Card
+                    key={a.id}
+                    app={a}
+                    onMove={(to) => request(a, to)}
+                    onOpen={() => onOpen(a.id)}
+                  />
+                ))}
+              </Column>
+            )
+          })}
+        </div>
+      </DndContext>
+      {pending && (
+        <div
+          role="alertdialog"
+          aria-label="Conferma lo spostamento"
+          className="flex max-w-md flex-col gap-2 rounded-lg border p-3"
+        >
+          <b>
+            Spostare «{pending.app.title ?? "candidatura"}» in{" "}
+            {columnTitle(pending.to)}?
+          </b>
+          <span className="text-sm text-muted-foreground">
+            {pending.to === "chiusa"
+              ? "Lo stato diventa «rifiutata». Puoi cambiarlo di nuovo quando vuoi."
+              : "Lo stato diventa «offerta»."}
+          </span>
+          <div className="flex gap-2">
+            <Button
+              onClick={() => {
+                busy.current.add(pending.app.id)
+                move.mutate(pending)
+                setPending(null)
+              }}
+            >
+              Sposta
+            </Button>
+            <Button variant="ghost" onClick={() => setPending(null)}>
+              Annulla
+            </Button>
+          </div>
+        </div>
+      )}
+    </div>
+  )
+}

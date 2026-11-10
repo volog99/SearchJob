@@ -1,0 +1,80 @@
+import { expect, type Page, test } from "@playwright/test"
+
+// Bacheca delle candidature (spec Bacheca §5): dati simulati, nessuna candidatura vera toccata.
+const BASE = {
+  job_id: "j",
+  company: "Ditta Finta",
+  recipient: null,
+  channel: "email",
+  reason: null,
+  sent_at: "2026-11-03T08:00:00Z",
+  attachments: [],
+}
+
+async function setup(page: Page, fail = false) {
+  const apps = [
+    { ...BASE, id: "b1", title: "Magazziniere", status: "inviata" },
+    { ...BASE, id: "b2", title: "Commesso", status: "inviata" },
+  ]
+  const sent: { id: string; status: string }[] = []
+  await page.route("**/api/v1/profiles/*/applications", (route) =>
+    route.fulfill({ json: apps }),
+  )
+  await page.route("**/api/v1/applications/*/status", async (route) => {
+    const id = route.request().url().split("/").at(-2) ?? ""
+    const { status } = route.request().postDataJSON()
+    sent.push({ id, status })
+    if (fail)
+      return route.fulfill({ status: 500, json: { detail: "Errore finto" } })
+    const app = apps.find((a) => a.id === id)
+    if (app) Object.assign(app, { status, status_manual: true })
+    return route.fulfill({ json: { ...app } })
+  })
+  await page.goto("/candidature")
+  return sent
+}
+
+const column = (page: Page, name: string) =>
+  page.getByRole("region", { name, exact: true })
+
+test.describe.configure({ mode: "serial" })
+
+test("Bacheca: scelta ricordata, trascinamento, conferma, tastiera", async ({
+  page,
+}) => {
+  const sent = await setup(page)
+  await page.getByRole("button", { name: "Bacheca" }).click()
+  await page.reload()
+  await expect(column(page, "Inviata")).toContainText("Magazziniere")
+  // trascinamento da Inviata a Colloquio
+  const from = await page
+    .getByRole("button", { name: "Trascina Magazziniere" })
+    .boundingBox()
+  const to = await column(page, "Colloquio").boundingBox()
+  if (!from || !to) throw new Error("bacheca non visibile")
+  await page.mouse.move(from.x + 10, from.y + 5)
+  await page.mouse.down()
+  await page.mouse.move(to.x + to.width / 2, to.y + 40, { steps: 15 }) // dnd-kit parte dopo 5 px
+  await page.mouse.up()
+  await expect(column(page, "Colloquio")).toContainText("Magazziniere")
+  expect(sent).toContainEqual({ id: "b1", status: "colloquio" })
+  // «Sposta in…» da tastiera verso Chiusa: chiede conferma
+  await page.locator("#sposta-b2").selectOption("chiusa")
+  await expect(page.getByRole("alertdialog")).toContainText(
+    "Spostare «Commesso» in Chiusa?",
+  )
+  await page.getByRole("button", { name: "Sposta", exact: true }).click()
+  expect(sent).toContainEqual({ id: "b2", status: "rifiutata" })
+  await page.getByRole("button", { name: "Elenco" }).click() // si torna alla vista predefinita
+})
+
+test("Bacheca: un errore riporta la scheda al suo posto", async ({ page }) => {
+  await setup(page, true)
+  await page.getByRole("button", { name: "Bacheca" }).click()
+  await page.getByLabel("Sposta in").first().selectOption("risposta")
+  await expect(page.getByText("Cambio di stato non riuscito")).toBeVisible({
+    timeout: 15_000,
+  })
+  await expect(column(page, "Inviata")).toContainText("Magazziniere")
+  await page.getByRole("button", { name: "Elenco" }).click()
+})
