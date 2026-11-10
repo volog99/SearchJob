@@ -7,6 +7,7 @@ import { CvService, ProfilesService } from "@/client"
 import { NoProfile, PageLoading } from "@/components/Common/PageState"
 import Archive from "@/components/Profile/Archive"
 import CompletenessWarning from "@/components/Profile/CompletenessWarning"
+import CvAtsCheck, { type AtsPdf } from "@/components/Profile/CvAtsCheck"
 import CvQuality, { type Quality } from "@/components/Profile/CvQuality"
 import DropZone from "@/components/Profile/DropZone"
 import { OPEN_DOCUMENT } from "@/components/Profile/documentKind"
@@ -62,16 +63,18 @@ function NewProfile() {
   )
 }
 
+type CvStyle = "ats" | "moderno" | "europass"
+
 function GenerateCv({ profileId }: { profileId: string }) {
   const queryClient = useQueryClient()
-  const [style, setStyle] = useState<"moderno" | "europass">("moderno")
+  const [style, setStyle] = useState<CvStyle>("ats")
   const [lang, setLang] = useState<"it" | "en">("it")
   const make = useMutation({
     mutationFn: ({
       style,
       lang = "it",
     }: {
-      style: "moderno" | "europass"
+      style: CvStyle
       lang?: "it" | "en"
     }) =>
       CvService.createCv({
@@ -88,7 +91,10 @@ function GenerateCv({ profileId }: { profileId: string }) {
     refetchInterval: 10000, // si accorge del CV rigenerato da solo
   })
   const latest = status.data?.cv
-  const report = (make.data?.data.report ?? {}) as { qualita?: Quality }
+  const report = (make.data?.data.report ?? {}) as {
+    qualita?: Quality
+    ats_pdf?: AtsPdf
+  }
   return (
     <div className="flex flex-col gap-2">
       <CompletenessWarning profileId={profileId} purpose="cv" />
@@ -100,10 +106,13 @@ function GenerateCv({ profileId }: { profileId: string }) {
           id="cv-stile"
           className="h-9 rounded-md border bg-background px-2 text-sm"
           value={style}
-          onChange={(e) => setStyle(e.target.value as "moderno" | "europass")}
+          onChange={(e) => setStyle(e.target.value as CvStyle)}
         >
+          <option value="ats">Stile: ATS essenziale (consigliato)</option>
           <option value="moderno">Stile: Moderno</option>
-          <option value="europass">Stile: Europass</option>
+          <option value="europass">
+            Stile: Europass (meno adatto ai filtri online)
+          </option>
         </select>
         <label className="sr-only" htmlFor="cv-lingua">
           Lingua del CV
@@ -149,6 +158,13 @@ function GenerateCv({ profileId }: { profileId: string }) {
             : " La versione inglese si rigenera a mano."}
         </span>
       )}
+      {style === "europass" && (
+        <span className="text-xs text-warning">
+          Europass ha due colonne: molti filtri online lo leggono male. Usalo
+          solo se l'annuncio lo chiede.
+        </span>
+      )}
+      <CvAtsCheck check={report.ats_pdf} />
       <CvQuality quality={report.qualita} />
     </div>
   )

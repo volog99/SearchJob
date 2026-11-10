@@ -863,6 +863,48 @@ export type ArchiveGroup = {
 };
 
 /**
+ * AtsIn
+ */
+export type AtsIn = {
+    /**
+     * Job Id
+     */
+    job_id?: string | null;
+    /**
+     * Text
+     */
+    text?: string | null;
+};
+
+/**
+ * AtsReport
+ */
+export type AtsReport = {
+    /**
+     * Score
+     */
+    score: number;
+    /**
+     * Parts
+     */
+    parts: {
+        [key: string]: number | null;
+    };
+    /**
+     * Matched
+     */
+    matched: Array<string>;
+    /**
+     * Missing
+     */
+    missing: Array<string>;
+    /**
+     * Tips
+     */
+    tips: Array<string>;
+};
+
+/**
  * BackupIn
  */
 export type BackupIn = {
@@ -2251,7 +2293,7 @@ export type CvIn = {
     /**
      * Style
      */
-    style?: 'moderno' | 'europass';
+    style?: 'ats' | 'moderno' | 'europass';
     /**
      * Lang
      */
@@ -8616,6 +8658,36 @@ export type cvCreateCvResponses = {
 };
 
 export type cvCreateCvResponse = cvCreateCvResponses[keyof cvCreateCvResponses];
+
+export type cvAtsData = {
+    body: AtsIn;
+    path: {
+        /**
+         * Profile Id
+         */
+        profile_id: string;
+    };
+    query?: never;
+    url: '/api/v1/profiles/{profile_id}/cv/ats';
+};
+
+export type cvAtsErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type cvAtsError = cvAtsErrors[keyof cvAtsErrors];
+
+export type cvAtsResponses = {
+    /**
+     * Successful Response
+     */
+    200: AtsReport;
+};
+
+export type cvAtsResponse = cvAtsResponses[keyof cvAtsResponses];
 
 export type cvStatusData = {
     body?: never;

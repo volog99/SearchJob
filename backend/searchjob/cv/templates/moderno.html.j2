@@ -18,7 +18,7 @@
   {% if basics.summary %}<div class="section"><div class="section-title">{{ t.summary }}</div>
     <div class="summary-text">{{ basics.summary }}</div></div>{% endif %}
   {% if competencies %}<div class="section"><div class="section-title">{{ t.competencies }}</div>
-    <div class="competencies-grid">{% for c in competencies %}<span class="competency-tag">{{ c }}</span>{% endfor %}</div></div>{% endif %}
+    <div class="summary-text">{{ competencies | join(", ") }}</div></div>{% endif %}{# testo con virgole: le «chip» si attaccano nell'estrazione #}
   {% if work %}<div class="section"><div class="section-title">{{ t.experience }}</div>
     {% for w in work %}<div class="job">
       <div class="job-header"><span class="job-company">{{ w.name or "" }}</span><span class="job-period">{{ w.period }}</span></div>

@@ -15,6 +15,7 @@ from pypdf import PdfReader
 from sqlmodel import Session, func, select
 
 from searchjob.core.files import save_file
+from searchjob.cv.ats_pdf import check_pdf
 from searchjob.cv.docx import render_docx as _render_docx
 from searchjob.cv.models import GeneratedCV
 from searchjob.cv.privacy_clause import clause_text
@@ -25,7 +26,9 @@ from searchjob.profiles.contacts import Contacts, effective_contacts
 from searchjob.profiles.dates import parse_it_date
 from searchjob.profiles.sheet import Sheet, split_name
 
-Style = Literal["moderno", "europass"]
+Style = Literal["ats", "moderno", "europass"]
+STYLE_LABEL = {"ats": "ATS", "moderno": "Moderno", "europass": "Europass"}
+SECTION_ORDER = ["summary", "skills", "work", "education", "certs", "languages"]
 _ENV = Environment(loader=FileSystemLoader(Path(__file__).parent / "templates"),
                    autoescape=select_autoescape(["html", "j2"]), trim_blocks=True, lstrip_blocks=True)
 TITLES = {
@@ -49,7 +52,7 @@ def _fmt(raw: str | None) -> str:
 
 def _period(start: str | None, end: str | None, now: str) -> str:
     a, b = _fmt(start), _fmt(end) if end else now
-    return f"{a} – {b}" if a else (b if end else "")
+    return f"{a} - {b}" if a else (b if end else "")  # trattino semplice: i filtri lo leggono sempre
 
 
 def build_context(sheet: Sheet, contacts: Contacts, lang: str = "it", privacy: bool = False) -> dict[str, Any]:
@@ -59,7 +62,7 @@ def build_context(sheet: Sheet, contacts: Contacts, lang: str = "it", privacy: b
     certs += [{"title": a.nome, "org": a.ente or "", "year": _fmt(a.data)} for a in sheet.attestati if a.nome]
     certs += [{"title": c.name, "org": c.issuer or "", "year": _fmt(c.date)} for c in sheet.certificates if c.name]
     return {
-        "lang": lang, "t": t, "basics": sheet.basics, "contacts": contacts,
+        "lang": lang, "t": t, "basics": sheet.basics, "contacts": contacts, "order": SECTION_ORDER,
         "privacy": clause_text(lang) if privacy else None,
         "work": [{**w.model_dump(), "period": _period(w.startDate, w.endDate, t["now"])} for w in sheet.work],
         "education": [{**e.model_dump(), "period": _period(e.startDate, e.endDate, t["now"]) if e.startDate
@@ -133,10 +136,12 @@ def generate_cv(session: Session, profile: Any, style: Style, lang: str = "it", 
     checked = quality(sheet, unescape(re.sub(r"<[^>]+>", " ", html)))  # testo finale, con i contatti veri
     report = {**(report or {}), "qualita": {"score": checked.score,
                                             "suggestions": [asdict(x) for x in checked.suggestions]}}
+    pdf_name = archive_name("cv_generati", STYLE_LABEL[style], surname, detail, None, "pdf")
+    report["ats_pdf"] = check_pdf(pdf, sheet.model_copy(update={"basics": sheet.basics.model_copy(
+        update={"email": contacts.email, "phone": contacts.phone})}), pdf_name).model_dump()
     docx = render_docx(sheet, contacts, style, lang, privacy)
-    pdf_doc = _store(session, profile.id, pdf, archive_name("cv_generati", style.capitalize(), surname, detail, None, "pdf"),
-                     "application/pdf")
-    docx_doc = _store(session, profile.id, docx, archive_name("cv_generati", style.capitalize(), surname, detail, None, "docx"),
+    pdf_doc = _store(session, profile.id, pdf, pdf_name, "application/pdf")
+    docx_doc = _store(session, profile.id, docx, archive_name("cv_generati", STYLE_LABEL[style], surname, detail, None, "docx"),
                       "application/vnd.openxmlformats-officedocument.wordprocessingml.document")
     from searchjob.cv.refresh import prune, sheet_hash
 

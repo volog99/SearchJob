@@ -1,0 +1,38 @@
+{# Modello «ATS essenziale» (spec Fase 11 §D.3): una colonna, solo testo, titoli standard, competenze con virgole.
+   Regole da career-ops/templates/ats-rules.yml (MIT): niente tabelle, icone o legature; date MM/AAAA con «-». #}
+<!DOCTYPE html>
+<html lang="{{ lang }}">
+<head><meta charset="utf-8"><title>{{ basics.name or "CV" }} - CV</title>
+<style>
+  @page { margin: 16mm 18mm; }
+  * { margin: 0; padding: 0; font-variant-ligatures: none; font-feature-settings: "liga" 0, "clig" 0; }
+  body { font-family: "Liberation Sans", Arial, Helvetica, sans-serif; font-size: 11pt; line-height: 1.4; color: #111; }
+  h1 { font-size: 18pt; }
+  h2 { font-size: 11.5pt; text-transform: uppercase; letter-spacing: .04em; margin: 12pt 0 4pt;
+       border-bottom: 1px solid #999; padding-bottom: 1pt; }
+  .label { font-size: 12pt; font-weight: bold; }
+  .item { margin-bottom: 6pt; }
+  ul { margin: 2pt 0 0 14pt; }
+  .consent { font-size: 9pt; margin-top: 14pt; }
+</style></head>
+<body>
+  <h1>{{ basics.name or "" }}</h1>
+  {% if basics.label %}<p class="label">{{ basics.label }}</p>{% endif %}
+  <p>{{ [contacts.email, contacts.phone, basics.location.city] | select | join(" | ") }}</p>
+  {% for section in order %}
+  {% if section == "summary" and basics.summary %}<h2>{{ t.summary }}</h2><p>{{ basics.summary }}</p>
+  {% elif section == "skills" and competencies %}<h2>{{ t.competencies }}</h2><p>{{ competencies | join(", ") }}</p>
+  {% elif section == "work" and work %}<h2>{{ t.experience }}</h2>
+    {% for w in work %}<div class="item"><p><b>{{ w.position or "" }}</b>{% if w.name %} - {{ w.name }}{% endif %}{% if w.location %} - {{ w.location }}{% endif %}{% if w.period %} | {{ w.period }}{% endif %}</p>
+      {% if w.summary %}<p>{{ w.summary }}</p>{% endif %}
+      {% if w.highlights %}<ul>{% for h in w.highlights %}<li>{{ h }}</li>{% endfor %}</ul>{% endif %}</div>{% endfor %}
+  {% elif section == "education" and education %}<h2>{{ t.education }}</h2>
+    {% for e in education %}<div class="item"><p><b>{{ e.studyType or "" }}{% if e.area %} - {{ e.area }}{% endif %}</b>{% if e.institution %} - {{ e.institution }}{% endif %}{% if e.period %} | {{ e.period }}{% endif %}</p></div>{% endfor %}
+  {% elif section == "certs" and certs %}<h2>{{ t.certifications }}</h2>
+    {% for c in certs %}<p>{{ c.title }}{% if c.org %} - {{ c.org }}{% endif %}{% if c.year %} | {{ c.year }}{% endif %}</p>{% endfor %}
+  {% elif section == "languages" and languages %}<h2>{{ t.languages }}</h2><p>{{ languages | join(", ") }}</p>
+  {% endif %}
+  {% endfor %}
+  {% if privacy %}<p class="consent">{{ privacy }}</p>{% endif %}
+</body>
+</html>

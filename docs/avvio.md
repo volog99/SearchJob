@@ -346,6 +346,15 @@ corso e quelli finiti negli ultimi minuti, così l'avanzamento si vede anche cam
 - Durante il caricamento si vede l'invio di ogni file in percentuale; poi, accanto al documento, la fase
   dell'analisi (lettura del testo → analisi AI → fatto) con la barra.
 
+## CV per i filtri online (ATS)
+- **Stili:** «ATS essenziale» (consigliato: una colonna, solo testo, titoli standard, competenze con virgole),
+  «Moderno» (competenze in testo, non in riquadri) ed «Europass» (due colonne: meno adatto ai filtri, avvisa).
+- **Controllo finale:** ogni CV generato viene riletto come fa un filtro. Il punteggio scende se manca il testo
+  (10), se il testo è su due colonne (55), se nome, email o telefono non si leggono (50) o se le esperienze non hanno
+  date (60). Avvisi: trattini lunghi nelle date, caratteri rotti, corpo piccolo, troppe pagine, nome del file.
+- **Punteggio per annuncio** (`POST /profiles/{id}/cv/ats`, nello studio «Crea CV»): parole chiave 40%,
+  competenze 20%, titolo 15%, sezioni 15%, date 10%, con le parole mancanti e i consigli.
+
 ## CV sempre aggiornato
 - «Visualizza CV», accanto a «Genera CV» nel Profilo, apre l'anteprima dell'ultimo CV generale.
 - Quando entrano dati nuovi nel profilo, il CV risulta «non aggiornato» e si rigenera da solo dopo pochi secondi,

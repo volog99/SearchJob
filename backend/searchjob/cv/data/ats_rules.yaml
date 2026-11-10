@@ -1,0 +1,28 @@
+# Controllo finale del PDF come lo rilegge un filtro online (spec Fase 11 §E.2).
+# Idee da Reactive Resume v6 (MIT, ats-pdf: blocchi che limitano il punteggio), career-ops (MIT, ats-rules.yml)
+# e ai-job-search (MIT, tools/verify_pdf.py).
+blocchi:  # il punteggio non supera il limite più basso tra quelli scattati
+  testo:
+    limite: 10
+    messaggio: "Il PDF non ha testo leggibile: un filtro lo vede vuoto. Rigeneralo da SearchJob, non da una foto o una stampa."
+  colonne:
+    limite: 55
+    messaggio: "Testo su due colonne: molti filtri leggono le righe di traverso e mescolano le sezioni. Usa il modello «ATS essenziale»."
+  contatti:
+    limite: 50
+    messaggio: "Nome, email o telefono non si leggono nel testo (es. email spezzata o dentro un'immagine): il filtro non sa chi contattare."
+  date:
+    limite: 60
+    messaggio: "Le esperienze non hanno date leggibili (MM/AAAA): il filtro non conta gli anni di esperienza."
+controlli:  # cosa si mostra come «✓» quando il blocco non scatta
+  testo: Testo leggibile dai filtri
+  colonne: Colonna singola, ordine di lettura corretto
+  contatti: Nome, email e telefono leggibili
+  date: Esperienze con le date
+avvisi:
+  trattini: "Date con il trattino lungo (–): alcuni filtri leggono meglio il trattino semplice (-)."
+  caratteri: "Caratteri rotti o legature (es. «ﬁ») nel testo: alcune parole non saranno trovate."
+  corpo_piccolo: "Testo sotto i 9 punti: difficile da leggere anche per chi seleziona."
+  troppi_caratteri: "Più di 3 caratteri tipografici: un CV semplice si legge meglio."
+  pagine: "Più di 2 pagine: per la maggior parte degli annunci ne bastano 1–2."
+  nome_file: "Metti il cognome nel nome del file (es. CV_Bianchi.pdf): chi riceve molti CV lo ritrova subito."

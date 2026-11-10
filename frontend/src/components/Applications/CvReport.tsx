@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query"
 
 import { CvService } from "@/client"
+import CvAtsCheck, { type AtsPdf } from "@/components/Profile/CvAtsCheck"
 import CvQuality, { type Quality } from "@/components/Profile/CvQuality"
 
 type Style = {
@@ -29,6 +30,7 @@ export default function CvReport({
     parole_chiave?: string[]
     stile?: Style
     qualita?: Quality
+    ats_pdf?: AtsPdf
   }
   const keywords = report.parole_chiave ?? []
   const style = report.stile
@@ -57,6 +59,7 @@ export default function CvReport({
           . Controllalo prima di inviarlo.
         </p>
       )}
+      <CvAtsCheck check={report.ats_pdf} />
       <CvQuality quality={report.qualita} />
     </div>
   )

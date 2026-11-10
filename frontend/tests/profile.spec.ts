@@ -105,3 +105,41 @@ test("preferenze azzera tutto e salva", async ({ page }) => {
     .click()
   await expect(page.getByRole("button", { name: /^Rimuovi / })).toHaveCount(0)
 })
+
+test("genera CV: stile ATS consigliato e controllo dei filtri online", async ({
+  page,
+}) => {
+  let sent: { style?: string } = {}
+  await page.route("**/api/v1/profiles/*/cv", (route) => {
+    if (route.request().method() !== "POST") return route.continue()
+    sent = route.request().postDataJSON()
+    return route.fulfill({
+      json: {
+        id: "c1",
+        profile_id: "x",
+        style: "ats",
+        version: 1,
+        report: {
+          ats_pdf: {
+            score: 100,
+            caps: [],
+            warnings: [
+              "Metti il cognome nel nome del file (es. CV_Bianchi.pdf).",
+            ],
+            checks: [{ text: "Testo leggibile dai filtri", ok: true }],
+          },
+        },
+      },
+    })
+  })
+  await newProfile(page, `Ats ${Date.now()}`)
+  await expect(page.getByLabel("Stile del CV")).toHaveValue("ats")
+  await page.getByLabel("Stile del CV").selectOption("europass")
+  await expect(page.getByText("Europass ha due colonne")).toBeVisible()
+  await page.getByLabel("Stile del CV").selectOption("ats")
+  await page.getByRole("button", { name: "Genera CV" }).click()
+  const check = page.getByTestId("controllo-ats")
+  await expect(check).toContainText("100/100")
+  await expect(check).toContainText("✓ Testo leggibile dai filtri")
+  expect(sent.style).toBe("ats")
+})
