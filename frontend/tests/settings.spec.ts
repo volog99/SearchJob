@@ -250,3 +250,24 @@ test("verifica di una chiave AI: icone, leggenda e «Cosa userebbe SearchJob»",
   ).toBeVisible()
   await expect(page.getByText("Copywriter")).toBeVisible()
 })
+
+test("chiave nel campo sbagliato: suggerisce il servizio giusto", async ({
+  page,
+}) => {
+  await page.goto("/settings/chiavi")
+  await page.getByRole("button", { name: "Aggiungi chiave" }).click()
+  await page.getByLabel("Servizio", { exact: true }).click()
+  await page
+    .getByRole("option", { name: /OpenAI/ })
+    .first()
+    .click()
+  await page
+    .getByLabel("Chiave", { exact: true })
+    .fill(" 'sk-ant-api03-finta'\n")
+  await expect(page.getByText(/Sembra una chiave Anthropic/)).toBeVisible()
+  await page.getByRole("button", { name: /Usala per Anthropic/ }).click()
+  await expect(page.getByText(/Sembra una chiave/)).toHaveCount(0)
+  await expect(page.getByLabel("Chiave", { exact: true })).toHaveValue(
+    /sk-ant-api03-finta/,
+  ) // il valore resta: si sposta solo il servizio
+})
