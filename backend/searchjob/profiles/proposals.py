@@ -105,6 +105,7 @@ def run_analyze(payload: dict) -> dict:
         doc = session.get(Document, uuid.UUID(payload["document_id"]))
         if doc is None:
             return {"skipped": True}
+        tasks.report(40, f"Analizzo {doc.original_name} e preparo i dati per il profilo")
         try:
             analyze_document(session, doc)
         except Exception as exc:  # l'utente vede il motivo e può rianalizzare

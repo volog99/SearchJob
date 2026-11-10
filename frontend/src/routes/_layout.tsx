@@ -11,6 +11,7 @@ import NotesButton from "@/components/Notes/NotesButton"
 import NotesPanel from "@/components/Notes/NotesPanel"
 import Bell from "@/components/Notifications/Bell"
 import AppSidebar from "@/components/Sidebar/AppSidebar"
+import ActivityButton from "@/components/Tasks/ActivityButton"
 import {
   SidebarInset,
   SidebarProvider,
@@ -48,6 +49,7 @@ function Layout() {
               open={notesOpen}
               onToggle={() => setNotesOpen((o) => !o)}
             />
+            <ActivityButton />
             <ErrorsButton />
             <Bell />
           </div>

@@ -117,11 +117,14 @@ def _pipeline(session: Session, profile: Any, run: _Stats) -> None:
                 if find_sources.fallback_allowed(session, s)]  # ripiego AI solo dopo la conferma del costo
     new_jobs: list[Job] = []
     with httpx.Client(timeout=30, headers={"User-Agent": USER_AGENT}) as client:
-        for source in sources:
+        total = len(sources) + len(outdated)
+        for i, source in enumerate(sources):
             try:
                 get_adapter(source.kind)
             except KeyError:
                 continue  # es. "manual": annunci aggiunti a mano, niente da raccogliere
+            name = source.name or source.kind
+            tasks.report(5 + 75 * i // max(1, total), f"Fonte {i + 1} di {total}: leggo {name}")
             raws = fetch_source(session, source, query, client)
             if source.status == "errore":
                 run.errors.append(f"{source.name or source.kind}: {source.last_error}")
@@ -134,7 +137,8 @@ def _pipeline(session: Session, profile: Any, run: _Stats) -> None:
                     job.active = False
                     session.add(job)
             new_jobs += new
-        for source in outdated:
+        for j, source in enumerate(outdated, start=len(sources)):
+            tasks.report(5 + 75 * j // max(1, total), f"Fonte {j + 1} di {total}: leggo {source.name} con l'AI")
             try:
                 raws = find_sources.fallback_fetch(session, source, query, client)
             except Exception as exc:  # noqa: BLE001 - il ripiego non deve fermare la ricerca
@@ -161,12 +165,14 @@ def _pipeline(session: Session, profile: Any, run: _Stats) -> None:
     session.commit()
     to_score += _left_unscored(session, profile.id, {j.id for j in new_jobs})
     to_score = sorted(to_score, key=_recency, reverse=True)[:MAX_SCORED_PER_RUN]  # gli altri alla prossima
+    tasks.report(80, f"Raccolti {run.collected} annunci ({run.new} nuovi): ne valuto {len(to_score)}")
     try:
         matches = score_batch(session, profile, to_score) if to_score else []
     except AllModelsFailed as exc:
         run.errors.append(_ai_error("Valutazione AI non riuscita", exc))
         matches = list(getattr(exc, "partial", []))  # i lotti già valutati hanno comunque l'analisi
     run.scored = len(matches)
+    tasks.report(92, f"Valutati {run.scored} annunci: analizzo i migliori")
     app_settings = get_settings(session)
     threshold, notify_on = app_settings.score_threshold, app_settings.notify_above_threshold
     for match in matches:
