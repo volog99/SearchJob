@@ -56,5 +56,7 @@ export function onMutationError(
   if (isSessionExpired(error)) return logout()
   // un'azione con il suo onError mostra già l'avviso: niente doppioni
   if (mutation.options.onError || mutation.meta?.errorToast === false) return
+  // le azioni non riuscite le mostra l'osservatore (ActionWatcher) con «Indaga»: qui solo se non è una richiesta HTTP
+  if (error instanceof AxiosError && error.response) return
   notify("Operazione non riuscita", error)
 }

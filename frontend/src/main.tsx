@@ -11,6 +11,7 @@ import { client } from "./client/client.gen"
 import { ThemeProvider } from "./components/theme-provider"
 import { Toaster } from "./components/ui/sonner"
 import "./index.css"
+import { installActionLog } from "./lib/actionLog"
 import { onMutationError, onQueryError, shouldRetry } from "./lib/apiErrors"
 import { routeTree } from "./routeTree.gen"
 
@@ -18,6 +19,7 @@ client.setConfig({
   baseURL: import.meta.env.VITE_API_URL ?? "",
   auth: () => localStorage.getItem("access_token") || "",
 })
+installActionLog(client.instance) // ogni azione registra il suo esito (spec Fase 9 §M)
 
 const queryClient = new QueryClient({
   queryCache: new QueryCache({ onError: onQueryError }),

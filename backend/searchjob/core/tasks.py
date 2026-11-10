@@ -1,5 +1,6 @@
 """Operazioni lunghe in background con stato persistito (analisi, invii, ricerche)."""
 
+import logging
 import threading
 import traceback
 import uuid
@@ -40,6 +41,15 @@ class Task(SQLModel, table=True):
     run_after: datetime = Field(default_factory=_now)
     created_at: datetime = Field(default_factory=_now)
     updated_at: datetime = Field(default_factory=_now)
+
+
+_failure_hooks: list[Callable[[Any], None]] = []
+
+
+def on_failure(fn: Callable[[Any], None]) -> None:
+    """Chiamata quando un task finisce in errore (registro delle azioni): un guasto della funzione non conta."""
+    if fn not in _failure_hooks:
+        _failure_hooks.append(fn)
 
 
 def register(kind: str, fn: Callable[[dict], dict], *, lane: str = DEFAULT_LANE) -> None:
@@ -192,6 +202,12 @@ def _execute(task_id: uuid.UUID) -> None:
         task.updated_at = _now()
         s.add(task)
         s.commit()
+        if task.status == "error":
+            for hook in list(_failure_hooks):
+                try:
+                    hook(task)
+                except Exception:  # noqa: BLE001 - il registro non cambia l'esito del task
+                    logging.getLogger("searchjob").exception("Aggancio per i task non riusciti")
 
 
 def run_pending(max_tasks: int | None = None, *, ignore_schedule: bool = False, lane: str | None = None) -> int:
