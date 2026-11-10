@@ -258,3 +258,7 @@ dipendenze), LaVague (inattivo).
 
 Lavoro comune propedeutico (inizio Fase 3): **tool use e streaming** nei provider AI (`ai/providers`), che
 servono sia ai form sia all'assistente.
+
+## Ricerche successive
+- Fase 9–10: `docs/riuso/2026-11-10-ricerca-fase-9.md`.
+- Fase 11 (CV per i filtri ATS, lettura di documenti e foto): `docs/riuso/2026-11-11-ricerca-cv-documenti.md`.
