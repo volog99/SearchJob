@@ -4,6 +4,7 @@ import { Copy, Download, Loader2 } from "lucide-react"
 import { useEffect, useState } from "react"
 
 import { JobsService, LettersService } from "@/client"
+import { useAiCost } from "@/components/Common/AiCost"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import useCustomToast from "@/hooks/useCustomToast"
@@ -77,7 +78,8 @@ export default function ProfileLetter({ profileId }: { profileId: string }) {
       }),
     onSettled: refresh,
   })
-  const cost = euro(state.data?.estimate_eur ?? 0.01)
+  const estimate = useAiCost("copywriter")
+  const cost = estimate || euro(state.data?.estimate_eur ?? 0.01)
   const copy = (value: string) =>
     navigator.clipboard
       ?.writeText(value)

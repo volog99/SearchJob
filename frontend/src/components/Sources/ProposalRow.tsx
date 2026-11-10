@@ -1,7 +1,8 @@
 // Una proposta di fonte: cosa è in chiaro, «Attiva»/«Impara» (con il costo), recensioni, «Scarta».
-import { useMutation } from "@tanstack/react-query"
 
+import { useMutation } from "@tanstack/react-query"
 import { type Source, SourcesService } from "@/client"
+import { costOf } from "@/components/Common/AiCost"
 import { useConfirm } from "@/components/Common/ConfirmProvider"
 import Technical from "@/components/Common/Technical"
 import { Button } from "@/components/ui/button"
@@ -49,7 +50,7 @@ export default function ProposalRow({
       if (done?.status === "conferma_costo") {
         const ok = await confirm({
           title: "Imparare questo sito con l'AI?",
-          description: `Si fa una volta sola. Costo stimato: circa ${done.estimate} token.`,
+          description: `Si fa una volta sola. Costo stimato: ${await costOf("cacciatore")}.`,
           confirmLabel: "Impara",
           destructive: false,
         })

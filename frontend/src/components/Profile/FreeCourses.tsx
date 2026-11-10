@@ -3,6 +3,7 @@ import { useMutation } from "@tanstack/react-query"
 import { useState } from "react"
 
 import { type CoursesOut, CoursesService } from "@/client"
+import { useAiCost } from "@/components/Common/AiCost"
 import Technical from "@/components/Common/Technical"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -55,6 +56,7 @@ export default function FreeCourses({
   const [summaries, setSummaries] = useState<
     Record<string, Record<string, unknown>>
   >({})
+  const cost = useAiCost("lettore_corsi")
   const summarize = useMutation({
     mutationFn: (id: string) =>
       CoursesService.summarizeCourse({
@@ -133,7 +135,7 @@ export default function FreeCourses({
                 disabled={summarize.isPending}
                 onClick={() => c.id && summarize.mutate(c.id)}
               >
-                Riassumi con l'AI
+                Riassumi con l'AI {cost && `(${cost})`}
                 <Technical>
                   {" "}
                   (al massimo ~

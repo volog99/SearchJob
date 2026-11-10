@@ -4,6 +4,7 @@ import { Eye } from "lucide-react"
 import { useState } from "react"
 
 import { CvService, ProfilesService } from "@/client"
+import { useAiCost } from "@/components/Common/AiCost"
 import { NoProfile, PageLoading } from "@/components/Common/PageState"
 import Archive from "@/components/Profile/Archive"
 import CompletenessWarning from "@/components/Profile/CompletenessWarning"
@@ -75,6 +76,7 @@ function GenerateCv({ profileId }: { profileId: string }) {
   const queryClient = useQueryClient()
   const [style, setStyle] = useState<CvStyle>("ats")
   const [lang, setLang] = useState<"it" | "en">("it")
+  const englishCost = useAiCost("redattore_cv")
   const make = useMutation({
     mutationFn: ({
       style,
@@ -130,7 +132,9 @@ function GenerateCv({ profileId }: { profileId: string }) {
           onChange={(e) => setLang(e.target.value as "it" | "en")}
         >
           <option value="it">Italiano</option>
-          <option value="en">Inglese (usa l'AI)</option>
+          <option value="en">
+            Inglese (usa l'AI: {englishCost || "a pagamento"})
+          </option>
         </select>
         <Button
           onClick={() => make.mutate({ style, lang })}

@@ -10,6 +10,7 @@ import {
   ProposalsService,
   type Question,
 } from "@/client"
+import { useAiCost } from "@/components/Common/AiCost"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
@@ -33,6 +34,7 @@ export default function EnrichDialog({
   onAccepted: (profile: Profile) => void
 }) {
   const { showErrorToast } = useCustomToast()
+  const cost = useAiCost("rafforza_cv", 2) // domande + punti
   const [open, setOpen] = useState(false)
   const [replies, setReplies] = useState<Record<number, string>>({})
   const [done, setDone] = useState<Record<string, string>>({})
@@ -81,7 +83,7 @@ export default function EnrichDialog({
   return (
     <>
       <Button variant="outline" onClick={start}>
-        Rafforza il CV: fino a 6 domande (usa l'AI, pochi centesimi)
+        Rafforza il CV: fino a 6 domande ({cost || "usa l'AI"})
       </Button>
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">

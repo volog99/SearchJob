@@ -196,6 +196,11 @@ def _user_message(content: Any, images: list[bytes] | None) -> dict:
     return {"role": "user", "content": [{"type": "text", "text": text}, *parts]}
 
 
+def priced_cost(model_id: str, tokens_in: int, tokens_out: int) -> float:
+    """Costo in euro dal prezzo del catalogo (0 se il modello non c'è)."""
+    return _cost(model_id, tokens_in, tokens_out)
+
+
 def _cost(model_id: str, tokens_in: int, tokens_out: int) -> float:
     info = model_info(model_id)
     return (info.price_in * tokens_in + info.price_out * tokens_out) / 1e6 if info else 0.0

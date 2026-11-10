@@ -25,7 +25,7 @@ test("azione non riuscita: avviso con Indaga e spiegazione dell'Assistente", asy
   const toast = page.getByText("Non riuscito: Avvia ricerca")
   await expect(toast).toBeVisible()
   await page.getByRole("button", { name: "Indaga" }).first().click()
-  await page.getByRole("button", { name: /Indaga \(circa/ }).click()
+  await page.getByRole("button", { name: /^Indaga \(/ }).click() // con la stima del costo
   await expect(page.getByTestId("indagine")).toContainText(
     "Il servizio di ricerca non ha risposto.",
   )

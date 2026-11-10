@@ -4,6 +4,7 @@ import { useNavigate } from "@tanstack/react-router"
 import { ExternalLink } from "lucide-react"
 
 import { type ActionLog, ActionsService } from "@/client"
+import { useAiCost } from "@/components/Common/AiCost"
 import { errorReason } from "@/components/Settings/useAppSettings"
 import { Button } from "@/components/ui/button"
 import {
@@ -40,6 +41,7 @@ export default function InvestigateDialog({
   onClose: () => void
 }) {
   const navigate = useNavigate()
+  const cost = useAiCost("indagatore")
   const run = useMutation({
     mutationFn: () =>
       ActionsService.investigate({ path: { log_id: row.id ?? "" } }).then(
@@ -65,7 +67,7 @@ export default function InvestigateDialog({
               web.
             </p>
             <Button onClick={() => run.mutate()} disabled={run.isPending}>
-              {run.isPending ? "Indago…" : "Indaga (circa 1 centesimo)"}
+              {run.isPending ? "Indago…" : `Indaga (${cost || "usa l'AI"})`}
             </Button>
             {run.isError && (
               <p className="text-destructive">{errorReason(run.error)}</p>
