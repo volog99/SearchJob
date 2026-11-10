@@ -21,7 +21,7 @@ import { Skeleton } from "@/components/ui/skeleton"
 import CatalogIcon from "./CatalogIcon"
 import CatalogSystemSearch from "./CatalogSystemSearch"
 import { catalogQuery } from "./catalogQuery"
-import type { CatalogValue } from "./catalogValue"
+import { type CatalogValue, highlightValue } from "./catalogValue"
 
 // Selettore unico della selezione rapida (spec Selezione rapida §2): cerca nei cataloghi del backend.
 type Props = {
@@ -118,6 +118,14 @@ export default function CatalogPicker({
   const typed = text.trim()
   const canCustom =
     allowCustom && typed && !items.some((i) => fold(i.label) === fold(typed))
+  // Voce evidenziata guidata da noi: con la ricerca sul server cmdk la perde all'arrivo dei risultati
+  // e Invio non sceglieva nulla (o il testo scritto al posto del comune).
+  const [active, setActive] = useState("")
+  const stale = list.isPlaceholderData || q !== text
+  const ids = items.map((i) => i.id).join("\n")
+  useEffect(() => {
+    setActive(highlightValue(ids ? ids.split("\n") : [], !!canCustom, stale))
+  }, [ids, canCustom, stale])
   const noList = type === null || (list.isSuccess && !q && items.length === 0)
   const pills = showAll ? value : value.slice(0, MAX_PILLS)
 
@@ -145,7 +153,12 @@ export default function CatalogPicker({
           </Button>
         </PopoverTrigger>
         <PopoverContent className="w-(--radix-popover-trigger-width) min-w-72 p-0">
-          <Command shouldFilter={false}>
+          <Command
+            label="Cerca"
+            shouldFilter={false}
+            value={active}
+            onValueChange={setActive}
+          >
             <CommandInput
               value={text}
               onValueChange={setText}

@@ -203,3 +203,16 @@ def test_prepare_without_ai_is_a_clear_error(client, superuser_token_headers: di
     assert r.status_code == 502
     assert "AI non disponibile" in r.json()["detail"]
     assert db.exec(select(Outreach).where(Outreach.company_id == c.id)).first() is None
+
+
+@pytest.mark.parametrize("local", ["lavora-con-noi", "lavoraconnoi", "lavora_con_noi", "lavora.con.noi",
+                                   "Lavora-Con-Noi", "lavoro"])
+def test_work_with_us_box_is_a_jobs_box(local: str) -> None:
+    assert out_mod._rank(f"{local}@acme.it", "acme.it") == 0
+
+
+@pytest.mark.parametrize("local", ["mario.rossi", "lavorazioni", "lavorazioni-meccaniche",
+                                   "lavora-con-noi-pec"])
+def test_other_boxes_are_not_jobs_boxes(local: str) -> None:
+    # una persona o un reparto produttivo non sono caselle per le candidature
+    assert out_mod._rank(f"{local}@acme.it", "acme.it") is None

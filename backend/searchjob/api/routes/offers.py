@@ -5,7 +5,8 @@ from datetime import date
 from typing import Any
 
 from fastapi import APIRouter, HTTPException, Query
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
+from pydantic_core import PydanticCustomError
 
 from searchjob.ai.runner import AllModelsFailed
 from searchjob.api.deps import CurrentUser, SessionDep
@@ -17,6 +18,7 @@ from searchjob.offers.models import OfferDetails
 from searchjob.profiles.models import get_owned_profile
 
 router = APIRouter(tags=["offers"])
+MAX_REPLY = 5000
 
 
 class Benefit(BaseModel):
@@ -33,6 +35,14 @@ class OfferIn(BaseModel):
     orario: str | None = Field(default=None, max_length=120)
     benefit: list[Benefit] | None = Field(default=None, max_length=20)
     scadenza_risposta: date | None = None
+    bozza: str | None = None  # risposta all'azienda scritta dall'utente (o dall'AI e poi corretta)
+
+    @field_validator("bozza")
+    @classmethod
+    def _short_draft(cls, value: str | None) -> str | None:
+        if value is not None and len(value) > MAX_REPLY:
+            raise PydanticCustomError("too_long", "Testo troppo lungo (massimo 5.000 caratteri)")
+        return value
 
 
 class DraftIn(BaseModel):

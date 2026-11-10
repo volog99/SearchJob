@@ -25,7 +25,16 @@ test("completa wizard saltando provider e cv arriva al profilo", async ({
   await page.getByRole("button", { name: "Crea profilo" }).click()
   await expect(page.getByText("Passo 4 di 5: Cosa cerchi e dove")).toBeVisible()
   await page.getByLabel("Mansioni (separate da virgola)").fill("Magazziniere")
-  await page.getByLabel("Zona").fill("Bergamo")
+  // la zona è un comune scelto con la ricerca delle Preferenze; Invio sceglie la voce evidenziata
+  const zone = page.getByRole("combobox", { name: "Zona (comune)" })
+  await zone.click()
+  await page.getByLabel("Cerca", { exact: true }).fill("Bergamo")
+  // Invio vale solo sulla voce evidenziata, cioè quando i risultati sono della ricerca appena scritta
+  await expect(
+    page.getByRole("option", { name: /Bergamo/ }).first(),
+  ).toHaveAttribute("aria-selected", "true")
+  await page.keyboard.press("Enter")
+  await expect(zone).toContainText("Bergamo")
   await page.getByRole("button", { name: "Continua" }).click()
   await expect(page.getByText("Passo 5 di 5: Il tuo CV")).toBeVisible()
   await page.getByRole("button", { name: "Salta" }).click()

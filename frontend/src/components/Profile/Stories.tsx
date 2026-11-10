@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useState } from "react"
 
 import { StoriesService, type Story } from "@/client"
+import { useConfirm } from "@/components/Common/ConfirmProvider"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
@@ -19,6 +20,7 @@ const FIELDS = [
 function StoryForm({ story, onDone }: { story: Story; onDone: () => void }) {
   const { showErrorToast } = useCustomToast()
   const [draft, setDraft] = useState(story)
+  const confirm = useConfirm()
   const save = useMutation({
     mutationFn: (confermata: boolean) =>
       StoriesService.updateStory({
@@ -39,7 +41,7 @@ function StoryForm({ story, onDone }: { story: Story; onDone: () => void }) {
       <div className="flex flex-wrap items-center gap-2">
         <input
           aria-label="Titolo della storia"
-          className="flex-1 rounded-md border px-2 py-1 font-medium"
+          className="flex-1 rounded-md border px-2 py-1 font-medium touch:min-h-10"
           value={draft.titolo ?? ""}
           onChange={(e) => setDraft({ ...draft, titolo: e.target.value })}
         />
@@ -61,7 +63,22 @@ function StoryForm({ story, onDone }: { story: Story; onDone: () => void }) {
         <Button size="sm" onClick={() => save.mutate(true)}>
           Conferma storia
         </Button>
-        <Button size="sm" variant="outline" onClick={() => remove.mutate()}>
+        <Button
+          size="sm"
+          variant="outline"
+          disabled={remove.isPending}
+          onClick={async () => {
+            const title = story.titolo?.trim()
+            const ok = await confirm({
+              title: title
+                ? `Eliminare la storia «${title}»?`
+                : "Eliminare questa storia?",
+              description: "La storia sparisce dal profilo e non si recupera.",
+              confirmLabel: "Elimina",
+            })
+            if (ok) remove.mutate()
+          }}
+        >
           Elimina
         </Button>
       </span>

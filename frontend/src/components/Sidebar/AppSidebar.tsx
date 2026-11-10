@@ -13,7 +13,10 @@ import {
   Users,
 } from "lucide-react"
 import { SidebarAppearance } from "@/components/Common/Appearance"
+import DisabledHint from "@/components/Common/DisabledHint"
+import { menuLockHint } from "@/components/Common/disabledReasons"
 import { Logo } from "@/components/Common/Logo"
+import { useVaultStatus } from "@/components/Common/VaultGate"
 import {
   Sidebar,
   SidebarContent,
@@ -61,6 +64,8 @@ const GROUPS: Group[] = [
 
 export function AppSidebar() {
   const { user: currentUser } = useAuth()
+  // durante la procedura guidata i link non porterebbero da nessuna parte: spenti, con il motivo
+  const lock = menuLockHint(useVaultStatus().data)
   const bottom: Group = {
     items: [
       {
@@ -82,9 +87,14 @@ export function AppSidebar() {
         <Logo variant="responsive" />
       </SidebarHeader>
       <SidebarContent>
-        <Main groups={GROUPS} />
+        {lock && (
+          <div className="px-4 group-data-[collapsible=icon]:hidden">
+            <DisabledHint id="menu-lock" reason={lock} />
+          </div>
+        )}
+        <Main groups={GROUPS} locked={!!lock} />
         <div className="mt-auto">
-          <Main groups={[bottom]} />
+          <Main groups={[bottom]} locked={!!lock} />
         </div>
       </SidebarContent>
       <SidebarFooter>

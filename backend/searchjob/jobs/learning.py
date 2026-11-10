@@ -230,8 +230,30 @@ def _courses_for(skill: str, zone: str | None) -> list[Course]:
 courses_for = _courses_for  # interfaccia pubblica: elenco generale dei corsi (ripiego dei Corsi gratuiti)
 
 
-def _gap_key(gap: str) -> tuple[str, str]:
-    text = re.sub(r"^(manca|mancano)\s*:\s*", "", gap.strip(), flags=re.I)
+# Le lacune arrivano come frasi («manca la certificazione haccp richiesta come preferenziale»): si tiene solo
+# il nome della competenza, senza AI. Una frase che resta lunga non è una competenza e non si mostra.
+_GAP_LEAD = re.compile(r"^(?:manca(?:no)?|mancanza|assenza|non\s+(?:ha|possiede|indica|risulta|cita)|nessun[ao]?)"
+                       r"\b[\s:,-]*(?:(?:di|del|della|dello|dei|delle|degli)\s+)?", re.I)
+_GAP_ARTICLE = re.compile(r"^(?:(?:il|lo|la|i|gli|le|un|uno|una)\s+|l['’]\s*)", re.I)
+_GAP_TAIL = re.compile(r"\s*(?:[,;(.]|\b(?:richiest|preferenzial|preferibil|gradit|obbligatori|necessari|"
+                       r"indispensabil|come\b|che\b|in\s+quanto\b)).*$", re.I)
+MAX_SKILL_WORDS = 4
+
+
+def short_skill(gap: str) -> str | None:
+    """Nome breve della competenza in una lacuna; `None` se resta una frase intera o è vuota."""
+    text = _GAP_LEAD.sub("", (gap or "").strip())
+    text = _GAP_ARTICLE.sub("", _GAP_TAIL.sub("", text)).strip(" :-")
+    words = text.split()
+    if not words or len(words) > MAX_SKILL_WORDS:
+        return None
+    return " ".join(words).lower()
+
+
+def _gap_key(gap: str) -> tuple[str, str] | None:
+    text = short_skill(gap)
+    if text is None:
+        return None
     label = skill_group(text) or text
     key = " ".join(w for w in re.findall(r"[a-z0-9]+", _fold(label)) if w not in {"del", "della", "di", "il", "la"})
     return key, label.strip().lower()
@@ -245,7 +267,7 @@ def recurring_gaps(session: Session, profile: Any, min_count: int = SUGGEST_AFTE
     counts: Counter[str] = Counter()
     labels: dict[str, str] = {}
     for match, _ in rows:
-        for key, label in {_gap_key(g) for g in match.gaps if g.strip()}:
+        for key, label in {k for g in match.gaps if (k := _gap_key(g))}:
             counts[key] += 1
             labels.setdefault(key, label)
     zone = Preferences.model_validate(profile.preferences or {}).zone

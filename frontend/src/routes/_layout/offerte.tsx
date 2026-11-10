@@ -181,6 +181,8 @@ function Offerte() {
           key={replyTo.application_id}
           appId={replyTo.application_id}
           company={replyTo.company}
+          initialText={replyTo.details.bozza as string | null | undefined}
+          onClose={() => setReplyTo(null)}
         />
       )}
     </div>

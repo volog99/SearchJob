@@ -1,4 +1,5 @@
 import uuid
+from datetime import datetime
 from typing import Any, Literal
 
 from fastapi import APIRouter, HTTPException
@@ -9,7 +10,12 @@ from searchjob.api.deps import CurrentUser, SessionDep
 from searchjob.core import tasks
 from searchjob.jobs import discovery, find_sources
 from searchjob.jobs.models import Source
-from searchjob.jobs.sources import ensure_default_sources, validate_source_config
+from searchjob.jobs.sources import (
+    KEY_SOURCES,
+    ensure_default_sources,
+    missing_key,
+    validate_source_config,
+)
 from searchjob.jobs.sources.base import SourceKind
 from searchjob.models import Message
 from searchjob.profiles.models import get_owned_profile
@@ -35,10 +41,26 @@ def _owned_source(session: Session, user: Any, source_id: uuid.UUID) -> Source:
     return source
 
 
-@router.get("/profiles/{profile_id}/sources", response_model=list[Source])
-def list_sources(profile_id: uuid.UUID, session: SessionDep, user: CurrentUser) -> list[Source]:
+class SourceOut(BaseModel):
+    """Fonte con il motivo per cui non si può accendere (`key_missing`: manca la chiave API)."""
+    id: uuid.UUID
+    profile_id: uuid.UUID
+    kind: str
+    name: str
+    config: dict[str, Any]
+    status: str
+    last_error: str | None
+    last_run_at: datetime | None
+    created_at: datetime
+    key_missing: str | None = None
+
+
+@router.get("/profiles/{profile_id}/sources", response_model=list[SourceOut])
+def list_sources(profile_id: uuid.UUID, session: SessionDep, user: CurrentUser) -> list[SourceOut]:
     profile = get_owned_profile(session, user, profile_id)
-    return ensure_default_sources(session, profile.id)
+    reasons = {kind: missing_key(kind) for kind in KEY_SOURCES}
+    return [SourceOut(**s.model_dump(), key_missing=reasons.get(s.kind))
+            for s in ensure_default_sources(session, profile.id)]
 
 
 @router.post("/profiles/{profile_id}/sources", response_model=Source)
@@ -59,6 +81,8 @@ def add_source(profile_id: uuid.UUID, body: SourceIn, session: SessionDep, user:
 def set_source_status(source_id: uuid.UUID, body: SourceStatusIn, session: SessionDep,
                       user: CurrentUser) -> Source:
     source = _owned_source(session, user, source_id)
+    if body.status == "attiva" and (reason := missing_key(source.kind)):
+        raise HTTPException(409, reason)  # senza chiave l'interruttore resta spento
     source.status, source.last_error = body.status, None
     session.add(source)
     session.commit()

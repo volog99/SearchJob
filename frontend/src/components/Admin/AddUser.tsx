@@ -6,6 +6,7 @@ import { useForm } from "react-hook-form"
 import { z } from "zod"
 
 import { type UserCreate, UsersService } from "@/client"
+import { ADD_USER_DEFAULTS } from "@/components/Admin/addUserDefaults"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
 import {
@@ -59,14 +60,7 @@ const AddUser = () => {
     resolver: zodResolver(formSchema),
     mode: "onBlur",
     criteriaMode: "all",
-    defaultValues: {
-      email: "",
-      full_name: "",
-      password: "",
-      confirm_password: "",
-      is_superuser: false,
-      is_active: false,
-    },
+    defaultValues: ADD_USER_DEFAULTS,
   })
 
   const mutation = useMutation({

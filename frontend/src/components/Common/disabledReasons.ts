@@ -43,3 +43,23 @@ export function applyRuleHint(
       : "Non riesco a caricare l'elenco dei ruoli: ricarica la pagina."
   return null
 }
+
+/** Menu laterale durante la procedura guidata: spento finché la cassaforte non è pronta. */
+export const menuLockHint = (vault: { initialized: boolean } | undefined) =>
+  vault && !vault.initialized
+    ? "Il menu si attiva alla fine della procedura guidata."
+    : null
+
+/** Interruttore di una fonte: spento e bloccato se manca la chiave API, con il motivo. */
+export function sourceSwitch(s: {
+  kind: string
+  status: string
+  key_missing?: string | null
+}) {
+  const reason = s.key_missing || null
+  return {
+    checked: s.status !== "disattiva" && !reason,
+    disabled: s.kind === "manual" || s.status === "solo_email" || !!reason,
+    reason,
+  }
+}

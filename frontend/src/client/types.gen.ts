@@ -4571,6 +4571,14 @@ export type OfferDetails = {
     origine?: {
         [key: string]: string;
     };
+    /**
+     * Bozza
+     */
+    bozza?: string | null;
+    /**
+     * Bozza At
+     */
+    bozza_at?: string | null;
 };
 
 /**
@@ -4609,6 +4617,10 @@ export type OfferIn = {
      * Scadenza Risposta
      */
     scadenza_risposta?: string | null;
+    /**
+     * Bozza
+     */
+    bozza?: string | null;
 };
 
 /**
@@ -5722,6 +5734,56 @@ export type SourceIn = {
     config?: {
         [key: string]: unknown;
     };
+};
+
+/**
+ * SourceOut
+ *
+ * Fonte con il motivo per cui non si può accendere (`key_missing`: manca la chiave API).
+ */
+export type SourceOut = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Profile Id
+     */
+    profile_id: string;
+    /**
+     * Kind
+     */
+    kind: string;
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Config
+     */
+    config: {
+        [key: string]: unknown;
+    };
+    /**
+     * Status
+     */
+    status: string;
+    /**
+     * Last Error
+     */
+    last_error: string | null;
+    /**
+     * Last Run At
+     */
+    last_run_at: string | null;
+    /**
+     * Created At
+     */
+    created_at: string;
+    /**
+     * Key Missing
+     */
+    key_missing?: string | null;
 };
 
 /**
@@ -9453,7 +9515,7 @@ export type sourcesListSourcesResponses = {
      *
      * Successful Response
      */
-    200: Array<Source>;
+    200: Array<SourceOut>;
 };
 
 export type sourcesListSourcesResponse = sourcesListSourcesResponses[keyof sourcesListSourcesResponses];

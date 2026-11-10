@@ -115,3 +115,34 @@ def test_discard_api_requires_known_reason(client, superuser_token_headers, db: 
     assert client.post(url, json={"status": "salvato"}, headers=h).json()["status"] == "salvato"
     assert client.get(f"{api}/profiles/{pid}/suggestions", headers=h).json() == []
     assert client.get(f"{api}/profiles/{pid}/gaps", headers=h).json() == []
+
+
+@pytest.mark.parametrize(("gap", "short"), [
+    ("manca la certificazione haccp richiesta come preferenziale", "certificazione haccp"),
+    ("Manca: patentino muletto", "patentino muletto"),
+    ("Mancano: Inglese B2 (preferibile)", "inglese b2"),
+    ("non possiede la patente C, richiesta per le consegne", "patente c"),
+    ("Esperienza di almeno tre anni nella gestione di un magazzino con più turni", None),
+    ("", None),
+    ("   ", None),
+])
+def test_gap_becomes_short_skill(gap: str, short: str | None, monkeypatch: pytest.MonkeyPatch,
+                                 tmp_path: Path) -> None:
+    from searchjob.jobs.learning import short_skill
+
+    monkeypatch.setattr(esco, "ESCO_DIR", tmp_path)  # senza ESCO: solo il testo
+    esco.load_index.cache_clear()
+    assert short_skill(gap) == short
+
+
+def test_recurring_gaps_show_short_skills_only(db: Session, profile: Profile, monkeypatch: pytest.MonkeyPatch,
+                                              tmp_path: Path) -> None:
+    monkeypatch.setattr(esco, "ESCO_DIR", tmp_path)
+    esco.load_index.cache_clear()
+    long_gap = "Esperienza di almeno tre anni nella gestione di un magazzino con più turni"
+    for gap in ("manca la certificazione haccp richiesta come preferenziale", "Certificazione HACCP",
+                "manca la certificazione HACCP (gradita)"):
+        _match(db, profile, gaps=[gap, long_gap], title="Cuoco", company="Z")
+    skills = [g.skill for g in recurring_gaps(db, profile)]
+    assert "certificazione haccp" in skills
+    assert all(len(s.split()) <= 4 for s in skills)  # niente frasi intere

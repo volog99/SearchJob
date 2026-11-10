@@ -37,6 +37,16 @@ export function rangeError(
   return null
 }
 
+/** Coppia minimo–massimo (es. stipendio): errore solo se entrambi ci sono e il minimo è più alto. */
+export function minMaxError(
+  min: number | null | undefined,
+  max: number | null | undefined,
+): string | null {
+  return min != null && max != null && min > max
+    ? "Il minimo non può superare il massimo"
+    : null
+}
+
 /** Campo numerico controllato: vuoto = null; testo non valido = resta il valore di prima (mai NaN). */
 export function typedNumber(
   text: string,

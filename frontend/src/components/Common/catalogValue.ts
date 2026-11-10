@@ -21,3 +21,14 @@ export const toLabels = (values: CatalogValue[]) => values.map((v) => v.label)
 /** Un solo testo (es. la zona) → al massimo un valore. */
 export const fromLabel = (saved: string | null | undefined) =>
   fromLabels(saved ? [saved] : [])
+
+/** Voce evidenziata nel selettore, così Invio la sceglie: la prima del catalogo, poi «usa il testo».
+ * Con l'elenco della ricerca precedente (`stale`) nessuna, per non scegliere una voce sbagliata. */
+export function highlightValue(
+  itemIds: string[],
+  canCustom: boolean,
+  stale: boolean,
+) {
+  if (stale) return ""
+  return itemIds[0] ?? (canCustom ? "__custom" : "")
+}

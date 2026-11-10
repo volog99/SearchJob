@@ -35,7 +35,8 @@ FOLLOWUP_DAYS = 14
 _EMAIL = re.compile(r"[\w.+-]+@[\w-]+\.[\w.-]+")
 ROME = ZoneInfo("Europe/Rome")
 # Solo caselle per candidature o generali, sul dominio dell'azienda (spec §124): mai PEC né persone.
-_JOBS_BOX = re.compile(r"^(?:lavora\w*|lavoro|jobs?|careers?|carriere|hr|risorse\.?umane|personale|selezione|"
+# «lavora-con-noi», «lavora_con_noi», «lavoraconnoi»: separatori ammessi, ma non «lavorazioni» (un reparto).
+_JOBS_BOX = re.compile(r"^(?:lavora(?:[-_.]?(?:con|insieme)[-_.]?(?:a[-_.]?)?noi)?|lavoro|jobs?|careers?|carriere|hr|risorse\.?umane|personale|selezione|"
                        r"recruit\w*|candidature|curricul\w*|cv)$")
 _GENERAL_BOX = re.compile(r"^(?:info\w*|contatt\w*|contact\w*|segreteria|ufficio|office|amministrazione|"
                           r"azienda|direzione|mail|hello|ciao)$")

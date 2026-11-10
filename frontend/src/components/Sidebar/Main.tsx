@@ -21,7 +21,14 @@ export type Item = {
 export type Group = { label?: string; items: Item[] }
 
 // Menu a gruppi (spec Fase 10 §10.2), dal blocco shadcn sidebar-02 (MIT): etichetta per gruppo
-export function Main({ groups }: { groups: Group[] }) {
+// `locked`: voci spente con il motivo (id del testo «menu-lock»), es. durante la procedura guidata.
+export function Main({
+  groups,
+  locked = false,
+}: {
+  groups: Group[]
+  locked?: boolean
+}) {
   const { isMobile, setOpenMobile } = useSidebar()
   const currentPath = useRouterState().location.pathname
   const handleMenuClick = () => {
@@ -34,19 +41,30 @@ export function Main({ groups }: { groups: Group[] }) {
         <SidebarMenu>
           {group.items.map((item) => (
             <SidebarMenuItem key={item.title}>
-              <SidebarMenuButton
-                tooltip={item.title}
-                isActive={
-                  currentPath === item.path ||
-                  (item.also ?? []).includes(currentPath)
-                }
-                asChild
-              >
-                <RouterLink to={item.path} onClick={handleMenuClick}>
+              {locked ? (
+                <SidebarMenuButton
+                  tooltip={item.title}
+                  disabled
+                  aria-describedby="menu-lock"
+                >
                   <item.icon />
                   <span>{item.title}</span>
-                </RouterLink>
-              </SidebarMenuButton>
+                </SidebarMenuButton>
+              ) : (
+                <SidebarMenuButton
+                  tooltip={item.title}
+                  isActive={
+                    currentPath === item.path ||
+                    (item.also ?? []).includes(currentPath)
+                  }
+                  asChild
+                >
+                  <RouterLink to={item.path} onClick={handleMenuClick}>
+                    <item.icon />
+                    <span>{item.title}</span>
+                  </RouterLink>
+                </SidebarMenuButton>
+              )}
             </SidebarMenuItem>
           ))}
         </SidebarMenu>

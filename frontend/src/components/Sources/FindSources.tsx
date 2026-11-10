@@ -1,8 +1,14 @@
 // «Cerca nuove fonti» (gratis, senza AI) con la barra, e «Aggiungi a mano» (spec Fase 10 §10.1).
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
-import { useEffect, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 
-import { ProfileDataService, SourcesService, type Task } from "@/client"
+import {
+  ProfileDataService,
+  SourcesService,
+  type Task,
+  TasksService,
+} from "@/client"
+import { runningTaskOf } from "@/components/Tasks/runningTask"
 import TaskProgress, { type TaskState } from "@/components/Tasks/TaskProgress"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
@@ -59,6 +65,21 @@ export default function FindSources({ profileId }: { profileId: string }) {
       refresh()
     },
   })
+  // stessa query del pannello «Attività»: la barra resta anche se la ricerca è partita prima
+  // (cambio di pagina o di scheda) e il pulsante non ne avvia una seconda
+  const active = useQuery({
+    queryKey: ["tasks-active"],
+    queryFn: () => TasksService.activeTasks().then((r) => r.data),
+    refetchInterval: (q) =>
+      runningTaskOf(q.state.data, "discovery.run") ? 1500 : false,
+  })
+  const background = runningTaskOf(active.data, "discovery.run")
+  const running = find.isPending || Boolean(background)
+  const wasRunning = useRef(false)
+  useEffect(() => {
+    if (wasRunning.current && !background) refresh() // finita in background: proposte aggiornate
+    wasRunning.current = Boolean(background)
+  })
   const [url, setUrl] = useState("")
   const add = useMutation({
     mutationFn: () =>
@@ -108,13 +129,13 @@ export default function FindSources({ profileId }: { profileId: string }) {
               onChange={(e) => setZone(e.target.value)}
             />
           </div>
-          <Button type="submit" disabled={find.isPending}>
-            Cerca nuove fonti
+          <Button type="submit" disabled={running}>
+            {running ? "Ricerca in corso…" : "Cerca nuove fonti"}
           </Button>
         </form>
-        {find.isPending && (
+        {running && (
           <TaskProgress
-            task={task as TaskState | null}
+            task={(task ?? background ?? null) as TaskState | null}
             label="Ricerca di nuove fonti"
           />
         )}

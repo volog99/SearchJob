@@ -4,6 +4,8 @@ import { Link } from "@tanstack/react-router"
 
 import { type Source, SourcesService } from "@/client"
 import { useConfirm } from "@/components/Common/ConfirmProvider"
+import DisabledHint from "@/components/Common/DisabledHint"
+import { sourceSwitch } from "@/components/Common/disabledReasons"
 import EmptyState from "@/components/Common/EmptyState"
 import Technical from "@/components/Common/Technical"
 import { Button } from "@/components/ui/button"
@@ -139,7 +141,16 @@ export default function SourcesTab({ profileId }: { profileId: string }) {
                   {(s.status === "in_attesa_chiave" ||
                     s.status === "da_configurare") && (
                     <Button size="sm" variant="outline" asChild>
-                      <Link to="/collegamenti">Apri Collegamenti</Link>
+                      {s.key_missing ? (
+                        <Link
+                          to="/settings/$section"
+                          params={{ section: "chiavi" }}
+                        >
+                          Apri Chiavi API
+                        </Link>
+                      ) : (
+                        <Link to="/collegamenti">Apri Collegamenti</Link>
+                      )}
                     </Button>
                   )}
                 </li>
@@ -167,8 +178,11 @@ export default function SourcesTab({ profileId }: { profileId: string }) {
                 >
                   <Switch
                     aria-label={`Leggi ${name(s)}`}
-                    checked={s.status !== "disattiva"}
-                    disabled={s.kind === "manual" || s.status === "solo_email"}
+                    checked={sourceSwitch(s).checked}
+                    disabled={sourceSwitch(s).disabled}
+                    aria-describedby={
+                      s.key_missing ? `chiave-${s.id}` : undefined
+                    }
                     onCheckedChange={(on) =>
                       toggle.mutate({ id: s.id ?? "", on })
                     }
@@ -181,6 +195,21 @@ export default function SourcesTab({ profileId }: { profileId: string }) {
                       {when(s.last_run_at)}
                       <Technical> · {s.kind}</Technical>
                     </span>
+                    {s.key_missing && (
+                      <span className="flex flex-wrap items-center gap-2">
+                        <DisabledHint
+                          id={`chiave-${s.id}`}
+                          reason={s.key_missing}
+                        />
+                        <Link
+                          to="/settings/$section"
+                          params={{ section: "chiavi" }}
+                          className="text-xs text-primary underline"
+                        >
+                          Apri Chiavi API
+                        </Link>
+                      </span>
+                    )}
                     {typeof s.config?.guida === "string" && (
                       <span className="block text-muted-foreground">
                         {s.config.guida}

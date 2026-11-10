@@ -13,6 +13,7 @@ import {
 import EmptyState from "@/components/Common/EmptyState"
 import { NoProfile, PageLoading } from "@/components/Common/PageState"
 import AddJobDialog from "@/components/Jobs/AddJobDialog"
+import { splitDiscarded } from "@/components/Jobs/discarded"
 import JobCard from "@/components/Jobs/JobCard"
 import SearchButton from "@/components/Jobs/SearchButton"
 import SearchSummary from "@/components/Jobs/SearchSummary"
@@ -50,6 +51,7 @@ const FILTERS = {
   "Sopra soglia": (j: JobWithMatch) => (j.match?.score ?? 0) >= THRESHOLD,
   Nuovi: (j: JobWithMatch) => (j.match?.status ?? "nuovo") === "nuovo",
   Salvati: (j: JobWithMatch) => j.match?.status === "salvato",
+  Scartati: () => true, // lo stato lo sceglie splitDiscarded
 } as const
 type Filter = keyof typeof FILTERS
 
@@ -104,11 +106,12 @@ function Annunci() {
       .filter((a) => a.status !== "serve_intervento" || a.sent_at)
       .map((a) => [a.job_id, a.status]),
   )
-  const shown = (jobs.data ?? []).filter(
-    (j) =>
-      j.match?.status !== "scartato" &&
-      !(j.match?.excluded_reasons ?? []).length &&
-      j.job.active !== false,
+  const { shown, discarded } = splitDiscarded(
+    (jobs.data ?? []).filter(
+      (j) =>
+        !(j.match?.excluded_reasons ?? []).length && j.job.active !== false,
+    ),
+    filter === "Scartati",
   )
   const since = giorni ? Date.now() - giorni * 86_400_000 : 0
   const maxMinutes = prefs.data?.max_travel_minutes // «entro N minuti»: senza tempo calcolato resta visibile
@@ -178,24 +181,28 @@ function Annunci() {
               <TabsList>
                 {Object.keys(FILTERS).map((f) => (
                   <TabsTrigger key={f} value={f}>
-                    {f}
+                    {f === "Scartati" ? `${f} (${discarded.length})` : f}
                   </TabsTrigger>
                 ))}
               </TabsList>
             </Tabs>
           </div>
-          {visible.length === 0 && (
-            <EmptyState
-              title="Nessun annuncio ancora."
-              description="Premi «Avvia ricerca» o incolla un annuncio che hai trovato."
-            />
-          )}
+          {visible.length === 0 &&
+            (filter === "Scartati" ? (
+              <EmptyState title="Nessun annuncio scartato." />
+            ) : (
+              <EmptyState
+                title="Nessun annuncio ancora."
+                description="Premi «Avvia ricerca» o incolla un annuncio che hai trovato."
+              />
+            ))}
           {visible.map((item) => (
             <JobCard
               key={item.job.id}
               item={item}
               profileId={id}
               applied={sent.get(item.job.id ?? "")}
+              discarded={filter === "Scartati"}
             />
           ))}
         </TabsContent>

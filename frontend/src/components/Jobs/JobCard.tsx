@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query"
 import { Zap } from "lucide-react"
 import { useRef } from "react"
+import { toast } from "sonner"
 import {
   ApplicationsService,
   type JobStatusIn,
@@ -12,8 +13,10 @@ import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import useCustomToast from "@/hooks/useCustomToast"
+import { errorText } from "@/lib/errorText"
 import CommuteLine from "./CommuteLine"
 import DiscardDialog from "./DiscardDialog"
+import { discardedLine } from "./discarded"
 
 type Posting = {
   title?: string
@@ -34,10 +37,12 @@ export default function JobCard({
   item,
   profileId,
   applied,
+  discarded = false,
 }: {
   item: JobWithMatch
   profileId: string
   applied?: string
+  discarded?: boolean // nel filtro «Scartati»: solo «Ripristina»
 }) {
   const queryClient = useQueryClient()
   const { showSuccessToast, showErrorToast } = useCustomToast()
@@ -65,12 +70,43 @@ export default function JobCard({
     sending.current = true
     apply.mutate()
   }
+  const refresh = () =>
+    queryClient.invalidateQueries({ queryKey: ["jobs", profileId] })
+  // «Annulla» vive nell'avviso: la scheda scartata non c'è più, quindi niente useMutation qui
+  const undo = (previous: JobStatusIn["status"]) =>
+    JobsService.setJobStatus({
+      path: { job_id: jobId },
+      body: { status: previous },
+    })
+      .catch((err) => showErrorToast(errorText(err)))
+      .finally(refresh)
+  const changing = useRef(false) // doppio clic su «Ripristina», «Scarta» o «Salva»
   const setStatus = useMutation({
     mutationFn: (body: JobStatusIn) =>
       JobsService.setJobStatus({ path: { job_id: jobId }, body }),
-    onSettled: () =>
-      queryClient.invalidateQueries({ queryKey: ["jobs", profileId] }),
+    meta: { errorToast: false }, // l'errore resta nella scheda
+    onSuccess: (_res, body) => {
+      if (body.status === "scartato") {
+        const previous = previousRef.current
+        toast("Annuncio scartato", {
+          duration: 8000,
+          action: { label: "Annulla", onClick: () => undo(previous) },
+        })
+      } else if (discarded) toast.success("Annuncio ripristinato")
+    },
+    onSettled: () => {
+      changing.current = false
+      refresh()
+    },
   })
+  const previousRef = useRef<JobStatusIn["status"]>("nuovo")
+  const changeStatus = (body: JobStatusIn) => {
+    if (changing.current) return
+    changing.current = true
+    // lo stato da rimettere con «Annulla» si legge prima della mutazione
+    previousRef.current = m?.status === "salvato" ? "salvato" : "nuovo"
+    setStatus.mutate(body)
+  }
   const saved = m?.status === "salvato"
   const link = item.job.url ?? job.apply_url
   return (
@@ -154,7 +190,20 @@ export default function JobCard({
           ))}
         </div>
         <div className="flex w-52 flex-col gap-2">
-          {applied ? (
+          {discarded ? (
+            <>
+              <p className="text-sm text-muted-foreground">
+                {discardedLine(m?.discard_reason, m?.discarded_at)}
+              </p>
+              <Button
+                variant="outline"
+                disabled={setStatus.isPending}
+                onClick={() => changeStatus({ status: "nuovo" })}
+              >
+                Ripristina
+              </Button>
+            </>
+          ) : applied ? (
             <div className="rounded-md bg-success-soft p-2 text-center text-sm font-semibold text-success">
               ✓ Candidatura {applied}
             </div>
@@ -165,28 +214,38 @@ export default function JobCard({
             </Button>
           )}
           <div className="flex gap-2">
-            {link && (
+            {link && !discarded && (
               <Button asChild variant="outline" className="flex-1">
                 <a href={link} target="_blank" rel="noreferrer">
                   Vedi
                 </a>
               </Button>
             )}
-            <DiscardDialog
-              onDiscard={(reason, note) =>
-                setStatus.mutate({ status: "scartato", reason, note })
-              }
-            />
+            {!discarded && (
+              <DiscardDialog
+                onDiscard={(reason, note) =>
+                  changeStatus({ status: "scartato", reason, note })
+                }
+              />
+            )}
           </div>
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={() =>
-              setStatus.mutate({ status: saved ? "nuovo" : "salvato" })
-            }
-          >
-            {saved ? "★ Salvato" : "☆ Salva"}
-          </Button>
+          {!discarded && (
+            <Button
+              variant="ghost"
+              size="sm"
+              disabled={setStatus.isPending}
+              onClick={() =>
+                changeStatus({ status: saved ? "nuovo" : "salvato" })
+              }
+            >
+              {saved ? "★ Salvato" : "☆ Salva"}
+            </Button>
+          )}
+          {setStatus.isError && (
+            <p role="alert" className="text-sm text-destructive">
+              {errorText(setStatus.error)}
+            </p>
+          )}
         </div>
         <FromNotes kind="job" targetId={jobId} />
       </CardContent>
