@@ -158,7 +158,11 @@ export default function ManageProfilesDialog({
   const onlyOne = deleteHint(profiles.length)
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-lg">
+      <DialogContent
+        className="sm:max-w-lg"
+        // Radix ascolta Esc sul documento prima del campo: durante la rinomina Esc annulla solo quella
+        onEscapeKeyDown={(e) => renaming && e.preventDefault()}
+      >
         <DialogHeader>
           <DialogTitle>Gestisci profili</DialogTitle>
           <DialogDescription>

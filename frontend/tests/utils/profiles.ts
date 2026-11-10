@@ -5,7 +5,8 @@ export async function createFromSwitcher(page: Page, name: string) {
   await page.getByLabel("Profilo attivo").selectOption("__manage__")
   const dialog = page.getByRole("dialog", { name: "Gestisci profili" })
   await dialog.getByLabel("Nome del nuovo profilo").fill(name)
-  await dialog.getByRole("button", { name: "Crea profilo" }).click()
+  // Invio dal campo: con molti profili di prova la finestra è lunga e il pulsante in fondo non è mai «stabile»
+  await dialog.getByLabel("Nome del nuovo profilo").press("Enter")
   await expect(dialog.getByText(name, { exact: true })).toBeVisible()
   await page.keyboard.press("Escape")
   await expect(dialog).toBeHidden()
