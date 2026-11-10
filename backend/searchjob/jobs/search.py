@@ -21,7 +21,13 @@ from searchjob.jobs.manual import USER_AGENT
 from searchjob.jobs.models import Job, JobMatch, JobPosting, SearchRun, Source
 from searchjob.jobs.rules import hard_exclusions
 from searchjob.jobs.score import deep_analyze, score_batch
-from searchjob.jobs.sources import SearchQuery, fetch_source, get_adapter, jsonld
+from searchjob.jobs.sources import (
+    SearchQuery,
+    fetch_source,
+    get_adapter,
+    jsonld,
+    missing_key,
+)
 from searchjob.jobs.webpolicy import never_read
 from searchjob.notifications.service import notify
 from searchjob.profiles.models import Profile
@@ -31,7 +37,7 @@ from searchjob.settings.service import get_settings
 
 LOCK_MINUTES = 30
 MAX_SCORED_PER_RUN = 100  # tetto di annunci valutati dall'AI per ricerca
-RUNNABLE = ("attiva", "errore", "da_configurare")  # si riprova alla ricerca dopo (senza chiave: nessuna rete)
+RUNNABLE = ("attiva", "errore", "da_configurare", "in_attesa_chiave")  # si riprova alla ricerca dopo (senza chiave: nessuna rete)
 LINK_CHECK_KINDS = {"email_alert"}  # gli avvisi possono essere vecchi; API e pagine sono appena lette
 _locks: dict[uuid.UUID, threading.Lock] = {}
 _locks_guard = threading.Lock()
@@ -124,6 +130,11 @@ def _pipeline(session: Session, profile: Any, run: _Stats) -> None:
                 get_adapter(source.kind)
             except KeyError:
                 continue  # es. "manual": annunci aggiunti a mano, niente da raccogliere
+            if reason := missing_key(source.kind):  # senza chiave: saltata, con il motivo, non «errore»
+                source.status, source.last_error = "in_attesa_chiave", reason
+                session.add(source)
+                session.commit()
+                continue
             name = source.name or source.kind
             tasks.report(5 + 75 * i // max(1, total), f"Fonte {i + 1} di {total}: leggo {name}")
             raws = fetch_source(session, source, query, client)

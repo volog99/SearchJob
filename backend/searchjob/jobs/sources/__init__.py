@@ -8,6 +8,7 @@ import httpx
 from sqlalchemy.exc import IntegrityError
 from sqlmodel import Session, select
 
+from searchjob.core import keys
 from searchjob.core.errors import friendly
 from searchjob.jobs.geo import find_comune
 from searchjob.jobs.manual import parse_salary_it
@@ -20,7 +21,8 @@ from searchjob.jobs.sources.base import (
     SourcePaused,
 )
 
-__all__ = ["RawJob", "SearchQuery", "SourceAdapter", "ensure_default_sources", "fetch_source", "get_adapter", "normalize", "register_adapter"]
+__all__ = ["RawJob", "SearchQuery", "SourceAdapter", "ensure_default_sources", "fetch_source", "get_adapter", "missing_key", "normalize",
+           "register_adapter"]
 
 _ADAPTERS: dict[str, SourceAdapter] = {}
 
@@ -79,6 +81,18 @@ def ensure_default_sources(session: Session, profile_id: uuid.UUID) -> list[Sour
     return sorted(existing, key=lambda s: s.created_at)
 
 
+# Fonti che senza la chiave API non possono leggere nulla: restano spente o vengono saltate, mai «errore».
+KEY_SOURCES = {"adzuna": "Adzuna", "jooble": "Jooble"}
+
+
+def missing_key(kind: str) -> str | None:
+    """Motivo da mostrare se la fonte ha bisogno di una chiave che non c'è; `None` se può leggere."""
+    name = KEY_SOURCES.get(kind)
+    if name is None or keys.has_key(kind):
+        return None
+    return f"Serve la chiave {name}: inseriscila in Impostazioni → Chiavi API."
+
+
 def fetch_source(session: Session, source: Source, query: SearchQuery, client: httpx.Client) -> list[RawJob]:
     """Esegue una fonte. Un errore la marca «errore» con il messaggio e non blocca le altre fonti;
     `last_run_at` avanza solo in caso di successo, così nessun annuncio va perso."""
@@ -94,7 +108,8 @@ def fetch_source(session: Session, source: Source, query: SearchQuery, client: h
         source.status, source.last_error = "errore", friendly(exc, ours=True)[:500]
         jobs = []
     else:
-        source.status = "attiva" if source.status in ("errore", "da_configurare") else source.status
+        source.status = ("attiva" if source.status in ("errore", "da_configurare", "in_attesa_chiave")
+                         else source.status)
         source.last_error, source.last_run_at = None, datetime.now(UTC)
     session.add(source)
     session.commit()

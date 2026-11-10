@@ -138,3 +138,22 @@ def test_known_platform_is_proposed_even_if_the_page_does_not_answer(db: Session
     monkeypatch.setattr(find_sources, "_fetch", lambda session: down)
     source = find_sources.add_by_hand(db, profile, "https://jobs.lever.co/acmefinta")
     assert source.status == "proposta" and source.config["classe"] == "jsonld_ats"
+
+
+def test_key_source_stays_off_without_key(client, superuser_token_headers,  # type: ignore[no-untyped-def]
+                                          monkeypatch: pytest.MonkeyPatch) -> None:
+    from searchjob.core import keys
+
+    monkeypatch.setattr(keys, "has_key", lambda service: False)
+    api, h = settings.API_V1_STR, superuser_token_headers
+    pid = client.post(f"{api}/profiles/", json={"name": "SenzaChiave"}, headers=h).json()["id"]
+    listed = client.get(f"{api}/profiles/{pid}/sources", headers=h).json()
+    adzuna = next(s for s in listed if s["kind"] == "adzuna")
+    assert adzuna["key_missing"].startswith("Serve la chiave Adzuna")
+    assert next(s for s in listed if s["kind"] == "manual")["key_missing"] is None
+    on = client.patch(f"{api}/sources/{adzuna['id']}", json={"status": "attiva"}, headers=h)
+    assert on.status_code == 409 and "Serve la chiave Adzuna" in on.json()["detail"]
+    off = client.patch(f"{api}/sources/{adzuna['id']}", json={"status": "disattiva"}, headers=h)
+    assert off.status_code == 200 and off.json()["status"] == "disattiva"  # spegnere si può sempre
+    monkeypatch.setattr(keys, "has_key", lambda service: True)
+    assert client.patch(f"{api}/sources/{adzuna['id']}", json={"status": "attiva"}, headers=h).status_code == 200

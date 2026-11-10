@@ -126,6 +126,23 @@ def test_source_to_configure_is_not_an_error_and_is_retried(env: dict[str, Any])
     assert again.new == 1 and waiting.status == "attiva" and waiting.last_error is None
 
 
+def test_key_source_without_key_is_skipped_with_a_clear_status(env: dict[str, Any],
+                                                               monkeypatch: pytest.MonkeyPatch) -> None:
+    from searchjob.core import keys
+    from searchjob.jobs import sources
+
+    db, profile = env["db"], env["profile"]
+    monkeypatch.setattr(keys, "has_key", lambda service: False)
+    monkeypatch.setitem(sources._ADAPTERS, "adzuna", _FakeAdapter("adzuna", [JOBS[0]]))
+    adzuna = _source(db, profile, "adzuna")
+    run = search.run_search(db, profile)
+    assert run.errors == [] and run.new == 0 and run.status == "completata"  # saltata, non letta
+    assert adzuna.status == "in_attesa_chiave" and "Serve la chiave Adzuna" in (adzuna.last_error or "")
+    monkeypatch.setattr(keys, "has_key", lambda service: True)  # chiave inserita: alla ricerca dopo riparte
+    again = search.run_search(db, profile)
+    assert again.new == 1 and adzuna.status == "attiva" and adzuna.last_error is None
+
+
 def test_concurrent_search_runs_once(env: dict[str, Any]) -> None:
     db, profile = env["db"], env["profile"]
     slow = _FakeAdapter("t_lenta", [JOBS[0]], delay=0.5)

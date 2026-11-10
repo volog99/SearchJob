@@ -7,15 +7,15 @@ import CatalogPicker from "@/components/Common/CatalogPicker"
 import { useConfirm } from "@/components/Common/ConfirmProvider"
 import {
   type CatalogValue,
-  fromLabel,
   fromLabels,
   toLabels,
 } from "@/components/Common/catalogValue"
 import { NoProfile, PageLoading } from "@/components/Common/PageState"
 import PresetInput from "@/components/Common/PresetInput"
+import ZonePicker from "@/components/Common/ZonePicker"
 import CommuteSection from "@/components/Preferences/CommuteSection"
 import ProtectedCategory from "@/components/Profile/ProtectedCategory"
-import { typedNumber } from "@/components/Settings/numberInput"
+import { minMaxError, typedNumber } from "@/components/Settings/numberInput"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
@@ -139,6 +139,7 @@ function PreferenzePage() {
   const set = (patch: Partial<Preferences>) => setPrefs({ ...prefs, ...patch })
   const list = (k: ListKey) => toLabels(fromLabels(prefs[k]))
   const num = (v: string, previous?: number | null) => typedNumber(v, previous)
+  const salaryError = minMaxError(prefs.salary_min, prefs.salary_max)
   const save = useMutation({
     mutationFn: (body: Preferences) =>
       ProfileDataService.dataPutPreferences({ path: { profile_id: id }, body }),
@@ -191,7 +192,11 @@ function PreferenzePage() {
           >
             Azzera tutto
           </Button>
-          <Button onClick={() => save.mutate(prefs)} disabled={save.isPending}>
+          <Button
+            onClick={() => save.mutate(prefs)}
+            disabled={save.isPending || !!salaryError}
+            aria-describedby={salaryError ? "smax-err" : undefined}
+          >
             Salva
           </Button>
         </div>
@@ -248,10 +253,21 @@ function PreferenzePage() {
                 id="smax"
                 inputMode="numeric"
                 value={prefs.salary_max ?? ""}
+                aria-invalid={!!salaryError}
+                aria-describedby={salaryError ? "smax-err" : undefined}
                 onChange={(e) =>
                   set({ salary_max: num(e.target.value, prefs.salary_max) })
                 }
               />
+              {salaryError && (
+                <p
+                  id="smax-err"
+                  role="alert"
+                  className="text-xs text-destructive"
+                >
+                  {salaryError}
+                </p>
+              )}
             </div>
             <div className="flex flex-col gap-1">
               <Label htmlFor="sunit">Unità</Label>
@@ -282,13 +298,10 @@ function PreferenzePage() {
             <Label htmlFor="zona">Zona (comune)</Label>
             <div className="flex gap-2">
               <div className="flex-1">
-                <CatalogPicker
+                <ZonePicker
                   id="zona"
-                  type="comuni"
-                  systemSearch
-                  placeholder="Cerca un comune…"
-                  value={fromLabel(prefs.zone)}
-                  onChange={(v) => set({ zone: v[0]?.label ?? null })}
+                  value={prefs.zone}
+                  onChange={(zone) => set({ zone })}
                 />
               </div>
               {prefs.zone && (

@@ -3,6 +3,8 @@ import { useNavigate } from "@tanstack/react-router"
 import { useState } from "react"
 
 import { ProfileDataService, ProfilesService, VaultService } from "@/client"
+import ZonePicker from "@/components/Common/ZonePicker"
+import { wishesBody } from "@/components/Onboarding/wishes"
 import DropZone from "@/components/Profile/DropZone"
 import KeysSection from "@/components/Settings/KeysSection"
 import { Button } from "@/components/ui/button"
@@ -27,7 +29,7 @@ export default function Wizard() {
   const [name, setName] = useState("")
   const [profileId, setProfileId] = useState<string | null>(null)
   const [roles, setRoles] = useState("")
-  const [zone, setZone] = useState("")
+  const [zone, setZone] = useState<string | null>(null)
   const queryClient = useQueryClient()
   const next = () => setStep((s) => s + 1)
   const navigate = useNavigate()
@@ -56,13 +58,7 @@ export default function Wizard() {
     mutationFn: () =>
       ProfileDataService.dataPutPreferences({
         path: { profile_id: profileId ?? "" },
-        body: {
-          roles_wanted: roles
-            .split(",")
-            .map((r) => r.trim())
-            .filter(Boolean),
-          zone: zone.trim() || null,
-        },
+        body: wishesBody(roles, zone),
       }),
     onSettled: next, // anche se il salvataggio non riesce: si completa dopo dalle Preferenze
   })
@@ -168,13 +164,8 @@ export default function Wizard() {
             value={roles}
             onChange={(e) => setRoles(e.target.value)}
           />
-          <Label htmlFor="wzone">Zona</Label>
-          <Input
-            id="wzone"
-            placeholder="Es. Bergamo"
-            value={zone}
-            onChange={(e) => setZone(e.target.value)}
-          />
+          <Label htmlFor="wzone">Zona (comune)</Label>
+          <ZonePicker id="wzone" value={zone} onChange={setZone} />
           <div className="flex gap-2">
             <Button type="submit" disabled={wishes.isPending}>
               Continua

@@ -65,7 +65,10 @@ export default function JobSearchSection({ admin }: { admin: boolean }) {
       <SettingsGroup {...group("Frequenze")} />
       <SettingsGroup {...group("Regole di lettura")}>
         <LimitsSection />
-        <Link to="/annunci" className="text-sm text-primary underline">
+        <Link
+          to="/annunci"
+          className="inline-flex items-center self-start text-sm text-primary underline touch:min-h-10 touch:py-2.5"
+        >
           Gestisci le fonti (pagina Annunci › Fonti)
         </Link>
       </SettingsGroup>
