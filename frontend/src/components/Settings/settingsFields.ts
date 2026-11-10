@@ -242,6 +242,19 @@ export const FIELDS: FieldDef[] = [
     1,
     { max: 100, step: 0.5, keywords: ["tetto", "spesa", "budget"] },
   ),
+  n(
+    "auto_ai_monthly_cap_eur",
+    "ai",
+    "Spesa",
+    "Tetto mensile dell'AI automatica (€)",
+    "Quanto può spendere al mese l'AI che lavora da sola (es. la lettera aggiornata dopo un documento). Superato il tetto, chiede prima.",
+    2,
+    {
+      max: 100,
+      step: 0.5,
+      keywords: ["tetto", "spesa", "lettera", "automatica"],
+    },
+  ),
   // Chiavi API
   c(
     "chiavi_api",

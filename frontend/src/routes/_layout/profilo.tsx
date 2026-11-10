@@ -11,6 +11,7 @@ import CvQuality, { type Quality } from "@/components/Profile/CvQuality"
 import DropZone from "@/components/Profile/DropZone"
 import { OPEN_DOCUMENT } from "@/components/Profile/documentKind"
 import Gaps from "@/components/Profile/Gaps"
+import ProfileLetter from "@/components/Profile/ProfileLetter"
 import ProfileSheet from "@/components/Profile/ProfileSheet"
 import Proposals from "@/components/Profile/Proposals"
 import RecentAdditions from "@/components/Profile/RecentAdditions"
@@ -167,6 +168,7 @@ function Profilo() {
           <Archive profileId={id} />
         </div>
       </div>
+      <ProfileLetter profileId={id} />
     </div>
   )
 }

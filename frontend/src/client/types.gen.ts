@@ -125,6 +125,16 @@ export type ActivationOut = {
 };
 
 /**
+ * AdaptIn
+ */
+export type AdaptIn = {
+    /**
+     * Job Id
+     */
+    job_id: string;
+};
+
+/**
  * AgentErrorApplyIn
  */
 export type AgentErrorApplyIn = {
@@ -540,6 +550,10 @@ export type AppSettings = {
      * Places Monthly Cap
      */
     places_monthly_cap?: number;
+    /**
+     * Auto Ai Monthly Cap Eur
+     */
+    auto_ai_monthly_cap_eur?: number;
     /**
      * System Search Monthly Cap Eur
      */
@@ -3626,6 +3640,43 @@ export type KeyVerifyIn = {
 };
 
 /**
+ * LetterState
+ */
+export type LetterState = {
+    letter: ProfileLetter | null;
+    /**
+     * Adapted
+     */
+    adapted: Array<ProfileLetter>;
+    /**
+     * Has Data
+     */
+    has_data: boolean;
+    /**
+     * Outdated
+     */
+    outdated: boolean;
+    /**
+     * Cap Reached
+     */
+    cap_reached: boolean;
+    /**
+     * Estimate Eur
+     */
+    estimate_eur: number;
+};
+
+/**
+ * LetterText
+ */
+export type LetterText = {
+    /**
+     * Text
+     */
+    text: string;
+};
+
+/**
  * LevelIn
  */
 export type LevelIn = {
@@ -4707,6 +4758,48 @@ export type ProfileCreate = {
      * Name
      */
     name: string;
+};
+
+/**
+ * ProfileLetter
+ */
+export type ProfileLetter = {
+    /**
+     * Id
+     */
+    id?: string;
+    /**
+     * Profile Id
+     */
+    profile_id: string;
+    /**
+     * Kind
+     */
+    kind?: string;
+    /**
+     * Job Id
+     */
+    job_id?: string | null;
+    /**
+     * Text
+     */
+    text?: string;
+    /**
+     * Edited
+     */
+    edited?: boolean;
+    /**
+     * Sheet Hash
+     */
+    sheet_hash?: string | null;
+    /**
+     * Created At
+     */
+    created_at?: string;
+    /**
+     * Updated At
+     */
+    updated_at?: string;
 };
 
 /**
@@ -12839,6 +12932,154 @@ export type keysVerifySavedKeyResponses = {
 };
 
 export type keysVerifySavedKeyResponse = keysVerifySavedKeyResponses[keyof keysVerifySavedKeyResponses];
+
+export type lettersStateData = {
+    body?: never;
+    path: {
+        /**
+         * Profile Id
+         */
+        profile_id: string;
+    };
+    query?: never;
+    url: '/api/v1/profiles/{profile_id}/letter';
+};
+
+export type lettersStateErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type lettersStateError = lettersStateErrors[keyof lettersStateErrors];
+
+export type lettersStateResponses = {
+    /**
+     * Successful Response
+     */
+    200: LetterState;
+};
+
+export type lettersStateResponse = lettersStateResponses[keyof lettersStateResponses];
+
+export type lettersEditData = {
+    body: LetterText;
+    path: {
+        /**
+         * Profile Id
+         */
+        profile_id: string;
+    };
+    query?: never;
+    url: '/api/v1/profiles/{profile_id}/letter';
+};
+
+export type lettersEditErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type lettersEditError = lettersEditErrors[keyof lettersEditErrors];
+
+export type lettersEditResponses = {
+    /**
+     * Successful Response
+     */
+    200: ProfileLetter;
+};
+
+export type lettersEditResponse = lettersEditResponses[keyof lettersEditResponses];
+
+export type lettersGenerateData = {
+    body?: never;
+    path: {
+        /**
+         * Profile Id
+         */
+        profile_id: string;
+    };
+    query?: never;
+    url: '/api/v1/profiles/{profile_id}/letter/generate';
+};
+
+export type lettersGenerateErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type lettersGenerateError = lettersGenerateErrors[keyof lettersGenerateErrors];
+
+export type lettersGenerateResponses = {
+    /**
+     * Successful Response
+     */
+    200: ProfileLetter;
+};
+
+export type lettersGenerateResponse = lettersGenerateResponses[keyof lettersGenerateResponses];
+
+export type lettersAdaptData = {
+    body: AdaptIn;
+    path: {
+        /**
+         * Profile Id
+         */
+        profile_id: string;
+    };
+    query?: never;
+    url: '/api/v1/profiles/{profile_id}/letter/adapt';
+};
+
+export type lettersAdaptErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type lettersAdaptError = lettersAdaptErrors[keyof lettersAdaptErrors];
+
+export type lettersAdaptResponses = {
+    /**
+     * Successful Response
+     */
+    200: ProfileLetter;
+};
+
+export type lettersAdaptResponse = lettersAdaptResponses[keyof lettersAdaptResponses];
+
+export type lettersPdfData = {
+    body?: never;
+    path: {
+        /**
+         * Letter Id
+         */
+        letter_id: string;
+    };
+    query?: never;
+    url: '/api/v1/letters/{letter_id}/pdf';
+};
+
+export type lettersPdfErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type lettersPdfError = lettersPdfErrors[keyof lettersPdfErrors];
+
+export type lettersPdfResponses = {
+    /**
+     * Successful Response
+     */
+    200: unknown;
+};
 
 export type privateCreateUserData = {
     body: PrivateUserCreate;
