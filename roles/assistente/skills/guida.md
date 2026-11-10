@@ -79,3 +79,10 @@ dell'annuncio (dati insufficienti sotto le 15 candidature), gli esperimenti A/B 
 In ⚙ Impostazioni: provider AI e budget, ruoli AI e livello di qualità, cassaforte, fonti e chiavi, email
 (SMTP/IMAP), soglia e frequenza della ricerca, giorni prima del sollecito, notifiche e riepilogo
 settimanale, utenti della famiglia, backup.
+
+## Tragitto, offerte, corsi, obblighi
+- Tempo di viaggio e netto reale: Preferenze › Tragitto, poi «Tragitto e netto reale» nella scheda annuncio.
+- Confronto offerte: Candidature › «Confronta offerte»; «Prepara risposta» scrive la bozza per trattare.
+- Bacheca: Candidature › «Bacheca», trascina o usa «Sposta in…».
+- Corsi gratuiti: Profilo › competenze richieste spesso › «Cerca corsi gratuiti».
+- Obblighi NASpI/ADI e registro per il CPI: pagina Obblighi (dati solo in locale, mai all'AI).
