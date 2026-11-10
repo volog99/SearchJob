@@ -5,19 +5,27 @@ import { toast } from "sonner"
 
 import { type ActionLog, ActionsService } from "@/client"
 import { ACTION_FAILED } from "@/lib/actionLog"
+import { errorShownRecently, markErrorShown } from "@/lib/notices"
 import InvestigateDialog from "./InvestigateDialog"
+
+// Un solo avviso alla volta: il nuovo sostituisce il vecchio e si chiude da solo (resta nella campanella).
+const TOAST_ID = "azione-fallita"
+const TOAST_MS = 15_000
 
 export default function ActionWatcher() {
   const since = useRef(new Date().toISOString())
   const shown = useRef(new Set<string>())
   const [open, setOpen] = useState<ActionLog | null>(null)
-  const show = (row: ActionLog) => {
+  const show = (row: ActionLog, fromClick = false) => {
     if (!row.id || shown.current.has(row.id)) return
     shown.current.add(row.id)
+    // la pagina ha già mostrato il suo errore per questo clic: niente secondo avviso
+    if (fromClick && errorShownRecently()) return
+    markErrorShown()
     toast.error(`Non riuscito: ${row.action}`, {
-      id: `azione-${row.id}`,
+      id: TOAST_ID,
       description: row.message ?? "L'azione non ha dato il risultato atteso.",
-      duration: Number.POSITIVE_INFINITY,
+      duration: TOAST_MS,
       action: { label: "Indaga", onClick: () => setOpen(row) },
       cancel: {
         label: "Ignora",
@@ -30,7 +38,8 @@ export default function ActionWatcher() {
     })
   }
   useEffect(() => {
-    const handler = (e: Event) => show((e as CustomEvent<ActionLog>).detail)
+    const handler = (e: Event) =>
+      show((e as CustomEvent<ActionLog>).detail, true)
     window.addEventListener(ACTION_FAILED, handler)
     return () => window.removeEventListener(ACTION_FAILED, handler)
   })

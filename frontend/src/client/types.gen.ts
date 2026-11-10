@@ -778,6 +778,18 @@ export type AppSettingsIn = {
             [key: string]: boolean;
         };
     } | null;
+    /**
+     * Show Technical
+     */
+    show_technical?: boolean | null;
+    /**
+     * Auto Accept Proposals
+     */
+    auto_accept_proposals?: boolean | null;
+    /**
+     * Auto Ai Monthly Cap Eur
+     */
+    auto_ai_monthly_cap_eur?: number | null;
 };
 
 /**
@@ -2150,6 +2162,10 @@ export type ContactRow = {
      * Expires At
      */
     expires_at: string | null;
+    /**
+     * Next Reminder
+     */
+    next_reminder?: string | null;
 };
 
 /**

@@ -9,6 +9,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
+import { deadlineText } from "./contactRows"
 
 const day = (value?: string | null) =>
   value ? new Date(value).toLocaleDateString("it-IT") : "—"
@@ -76,7 +77,7 @@ export default function ContactsTable({
             </TableCell>
             <TableCell>{r.phone ?? "—"}</TableCell>
             <TableCell>{day(r.last_contact)}</TableCell>
-            <TableCell>{day(r.expires_at)}</TableCell>
+            <TableCell>{deadlineText(r)}</TableCell>
           </TableRow>
         ))}
       </TableBody>

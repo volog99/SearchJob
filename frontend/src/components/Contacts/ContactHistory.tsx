@@ -1,4 +1,5 @@
 import type { ContactDetail } from "@/client"
+import { formatDateTime } from "@/lib/dates"
 
 const ORIGIN: Record<string, string> = {
   annuncio: "Annuncio",
@@ -13,7 +14,7 @@ const EVENT: Record<string, string> = {
   colloquio: "Colloquio",
   nota: "Nota",
 }
-const when = (v: string) => new Date(v).toLocaleString("it-IT")
+const when = (v: string) => formatDateTime(v)
 
 /** Da dove viene il contatto (origine di ogni dato) e storico dei contatti. */
 export default function ContactHistory({ detail }: { detail: ContactDetail }) {

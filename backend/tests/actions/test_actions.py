@@ -26,7 +26,7 @@ def _user(db: Session) -> User:
 def test_labels_are_italian() -> None:
     assert service.label_for("POST", "/api/v1/profiles/abc/search") == "Avvia ricerca"
     assert service.label_for("POST", "/api/v1/catalog/connettori/gmail/verify") == "Verifica di un collegamento"
-    assert service.label_for("PATCH", "/api/v1/sconosciuto/123") == "Operazione (PATCH sconosciuto)"
+    assert service.label_for("PATCH", "/api/v1/sconosciuto/123") == "Modifica"
 
 
 def test_log_api_records_and_lists_failures(client: TestClient, superuser_token_headers: dict[str, str],

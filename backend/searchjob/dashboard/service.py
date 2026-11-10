@@ -13,7 +13,7 @@ from searchjob.agent_errors import service as agent_errors
 from searchjob.ai import reserve
 from searchjob.ai.models import AiCall
 from searchjob.applications.models import Application
-from searchjob.core import keys
+from searchjob.core import clock, keys
 from searchjob.core.actor import actor
 from searchjob.dashboard.keys import DashboardKeySummary, key_alerts, key_summaries
 from searchjob.insights.metrics import outcome
@@ -155,7 +155,7 @@ def _todo(session: Session, profile: Any, apps: list[Application], now: datetime
             items.append(TodoItem(kind="sollecito", text=f"Sollecito pronto da inviare: {title}",
                                   link=f"/candidature?app={app.id}"))
         if app.interview_at and now <= _aware(app.interview_at) <= now + timedelta(days=7):
-            when = _aware(app.interview_at).strftime("%d/%m alle %H:%M")
+            when = _aware(app.interview_at).astimezone(clock.ROME).strftime("%d/%m alle %H:%M")  # ora di Roma (regola 57)
             items.append(TodoItem(kind="colloquio", text=f"Colloquio il {when}: {title}", link=f"/candidature?app={app.id}"))
     for source in session.exec(select(Source).where(Source.profile_id == profile.id,
                                                     col(Source.status).in_(("errore", "da_aggiornare", "da_configurare")))):

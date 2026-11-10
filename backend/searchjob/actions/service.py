@@ -2,30 +2,43 @@
 (ruolo «app», tipo «azione_fallita») e una notifica: l'utente lo vede subito e può chiedere all'Assistente di indagare.
 Non fa mai fallire chi lo chiama."""
 
+import json
 import logging
 import re
 import uuid
 from datetime import UTC, datetime, timedelta
 from typing import Any
+from urllib.parse import urlsplit
 
 from sqlmodel import Session, col, delete, select
 
 from searchjob.actions.models import ActionLog
+from searchjob.core.errors import friendly
 from searchjob.privacy.pseudonymize import PiiMap, pseudonymize
 
 log = logging.getLogger("searchjob")
 KEEP = timedelta(days=30)
 _ID = re.compile(r"/[0-9a-f]{8}-[0-9a-f-]{27,}|/[0-9a-f]{32}|/\d+(?=/|$)", re.I)
-_SECRET = re.compile(r"(password|passw\w*|pwd|token|chiave|key)(\s*[:=]?\s*)\S+", re.I)
+# solo valori veri: «chiave=valore», «"password": "…"», «Bearer …» e token dall'aspetto tecnico.
+# «Password errata» o «Il token è scaduto» restano come sono.
+_SECRET = re.compile(
+    r"""((?:password|passw\w*|pwd|secret|token|chiave|api[_-]?key|key)["']?\s*[:=]\s*["']?)[^\s"',;]+""", re.I)
+_BEARER = re.compile(r"(Bearer\s+)\S+", re.I)
+_TOKEN = re.compile(r"\b(?:sk|pk|rk|ghp|gho|ghs|github_pat|xox[abp]|AIza)[-_A-Za-z0-9]{10,}")
+_EXC = r"(?:[\w.]+\.)?([A-Z]\w*(?:Error|Exception|Locked|Timeout))"
+_EXC_PAREN = re.compile(rf"\s*\({_EXC}\)")
+_EXC_LEAD = re.compile(rf"^{_EXC}:.*$", re.S)
 _EMAIL = re.compile(r"[\w.+-]+@[\w-]+\.[\w.-]+")
 # (metodo, frammento del percorso) → nome dell'azione; il primo che corrisponde vince
 LABELS: list[tuple[str, str, str]] = [
+    ("POST", "/agent-errors/{id}/apply", "Applica la regola proposta"),
+    ("POST", "/dev-changes/{id}/apply", "Applica la modifica"), ("POST", "/jobs/{id}/apply", "Candidatura veloce"),
     ("POST", "/search", "Avvia ricerca"), ("POST", "/sources/find", "Cerca nuove fonti"),
     ("POST", "/sources/activate", "Attiva fonti"), ("POST", "/sources/discover", "Scoperta delle fonti"),
     ("POST", "/connettori/", "Verifica di un collegamento"), ("PUT", "/settings/mail", "Salva l'account email"),
     ("POST", "/settings/mail/", "Verifica dell'email"), ("POST", "/documents", "Carica documenti"),
     ("DELETE", "/documents/", "Elimina un documento"), ("POST", "/cv", "Genera CV"),
-    ("POST", "/apply", "Candidatura veloce"), ("POST", "/confirm", "Conferma invio"),
+    ("POST", "/confirm", "Conferma invio"),
     ("POST", "/followup", "Invia sollecito"), ("PUT", "/status", "Cambia stato della candidatura"),
     ("PUT", "/preferences", "Salva preferenze"), ("POST", "/keys", "Chiave API"),
     ("POST", "/proposals/", "Proposta del profilo"), ("POST", "/companies", "Aziende"),
@@ -39,25 +52,65 @@ TASK_LABELS = {
 }
 
 
+VERBS = {"POST": "Operazione", "PUT": "Salvataggio", "PATCH": "Modifica", "DELETE": "Eliminazione"}
+AREAS = {"profiles": "profilo", "settings": "impostazioni", "agent-errors": "errori", "documents": "documenti",
+         "applications": "candidature", "jobs": "annunci", "vault": "cassaforte", "catalog": "catalogo",
+         "notifications": "notifiche", "dev-changes": "modalità sviluppatore"}
+_ISSUES = {"greater_than_equal": "deve essere almeno {ge}", "less_than_equal": "deve essere al massimo {le}",
+           "int_parsing": "deve essere un numero intero", "float_parsing": "deve essere un numero",
+           "extra_forbidden": "campo non riconosciuto"}
+
+
+def _path(path: str) -> str:
+    """Solo il percorso dell'API: niente schema, host, query né «/api/v1» (il client manda anche URL completi)."""
+    return _ID.sub("/{id}", urlsplit(path or "").path.removeprefix("/api/v1"))
+
+
 def endpoint_of(method: str, path: str) -> str:
-    path = (path or "").split("?")[0].removeprefix("/api/v1")
-    return f"{method.upper()} {_ID.sub('/{id}', path)}"[:200]
+    return f"{method.upper()} {_path(path)}"[:200]
 
 
 def label_for(method: str, path: str) -> str:
-    method = method.upper()
+    method, path = method.upper(), _path(path)
     for m, fragment, label in LABELS:
         if m == method and fragment in path:
             return label
-    first = (path.split("?")[0].removeprefix("/api/v1").strip("/").split("/") or [""])[0]
-    return f"Operazione ({method} {first})"
+    first = (path.strip("/").split("/") or [""])[0]
+    verb = VERBS.get(method, "Operazione")
+    return f"{verb} in {AREAS[first]}" if first in AREAS else verb
+
+
+def _issue(item: dict[str, Any]) -> str:
+    if item.get("type") == "value_error":
+        return str(item.get("msg", "")).removeprefix("Value error, ")
+    text = _ISSUES.get(str(item.get("type")), "controlla il campo")
+    return "Valore non valido: " + text.format_map({"ge": "", "le": "", **(item.get("ctx") or {})})
+
+
+def friendly_name(name: str) -> str:
+    """Dal solo nome di un'eccezione (finito in un testo) alla frase di `core.errors.friendly`."""
+    return friendly(type(name, (Exception,), {})())
+
+
+def _readable(text: str) -> str:
+    """JSON di validazione e nomi di eccezioni → frasi in italiano (il dettaglio tecnico resta nel log)."""
+    if text.startswith("[{"):
+        try:
+            issues = [i for i in json.loads(text) if isinstance(i, dict)]
+            return "; ".join(dict.fromkeys(_issue(i) for i in issues)) or text
+        except (ValueError, TypeError):
+            pass
+    if match := _EXC_LEAD.match(text):
+        return friendly_name(match.group(1))
+    return _EXC_PAREN.sub(lambda m: f": {friendly_name(m.group(1))}", text)
 
 
 def clean_message(text: str | None) -> str | None:
-    """Corto, pseudonimizzato, senza password, chiavi né email."""
+    """Corto, in italiano, pseudonimizzato, senza password, chiavi né email."""
     if not text:
         return None
-    text = _SECRET.sub(r"\1\2•••", " ".join(str(text).split()))
+    text = _readable(" ".join(str(text).split()))
+    text = _TOKEN.sub("•••", _BEARER.sub(r"\1•••", _SECRET.sub(r"\1•••", text)))
     text = _EMAIL.sub("<EMAIL>", text)
     return pseudonymize(text, PiiMap(), {})[:500]
 

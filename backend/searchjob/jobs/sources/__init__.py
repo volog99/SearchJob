@@ -8,6 +8,7 @@ import httpx
 from sqlalchemy.exc import IntegrityError
 from sqlmodel import Session, select
 
+from searchjob.core.errors import friendly
 from searchjob.jobs.geo import find_comune
 from searchjob.jobs.manual import parse_salary_it
 from searchjob.jobs.models import JobPosting, Source
@@ -90,7 +91,7 @@ def fetch_source(session: Session, source: Source, query: SearchQuery, client: h
         source.status, source.last_error = "da_configurare", str(exc)[:500]
         jobs = []
     except Exception as exc:  # noqa: BLE001 - qualunque guasto della fonte va mostrato all'utente
-        source.status, source.last_error = "errore", (str(exc) or type(exc).__name__)[:500]
+        source.status, source.last_error = "errore", friendly(exc, ours=True)[:500]
         jobs = []
     else:
         source.status = "attiva" if source.status in ("errore", "da_configurare") else source.status

@@ -9,6 +9,7 @@ from urllib.parse import urlparse
 import httpx
 
 from searchjob.catalog.files import load_yaml
+from searchjob.core.errors import friendly
 from searchjob.plugins.install import MAX_BYTES, PluginError, save_plugin
 
 TIMEOUT = 30.0
@@ -28,7 +29,7 @@ def download(url: str) -> bytes:
                     raise PluginError("Plugin troppo grande (massimo 5 MB)")
             return bytes(data)
     except httpx.HTTPError as exc:
-        raise PluginError(f"Download non riuscito ({type(exc).__name__})") from None
+        raise PluginError(f"Download non riuscito: {friendly(exc)}") from None
 
 
 def install(session: Any, item_id: str, installed_by: uuid.UUID, *, replace: bool = False) -> Any:

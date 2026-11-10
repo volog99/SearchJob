@@ -85,6 +85,16 @@ def test_draft_only_never_auto_sent(env: dict[str, Any]) -> None:
     assert a.id not in _due_ids(db)  # bozza già pronta: non si rigenera
 
 
+def test_draft_uses_sent_day_in_rome(env: dict[str, Any], monkeypatch: pytest.MonkeyPatch) -> None:
+    """Inviata alle 23:30 UTC del 14/01 = 00:30 del 15/01 a Roma (regola 57)."""
+    fake = FakeProvider([json.dumps(DRAFT)] * 3)
+    monkeypatch.setattr(runner, "provider_factory", lambda conn: fake)
+    a = env["app"](12)
+    a.sent_at = datetime(2026, 1, 14, 23, 30, tzinfo=UTC)
+    followup.draft_followup(env["db"], env["profile"], a)
+    assert "15/01/2026" in json.dumps(fake.calls)
+
+
 def test_send_once_409_on_second(env: dict[str, Any]) -> None:
     db, client, h = env["db"], env["client"], env["h"]
     a = env["app"](12)

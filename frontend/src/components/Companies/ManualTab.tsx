@@ -4,6 +4,7 @@ import { CompaniesService } from "@/client"
 import { Button } from "@/components/ui/button"
 import useCustomToast from "@/hooks/useCustomToast"
 import { handleError } from "@/utils"
+import { outcomeText } from "./companyText"
 
 type Outcome =
   | "contattata"
@@ -72,7 +73,7 @@ export default function ManualTab({ profileId }: { profileId: string }) {
                 (c?.company.domain
                   ? `Sito: ${c.company.domain}`
                   : "Nessun contatto trovato")}
-              {o.outcome ? ` · ${o.outcome}` : ""}
+              {o.outcome ? ` · ${outcomeText(o.outcome)}` : ""}
             </div>
             <span className="mt-1 flex flex-wrap gap-2">
               {OUTCOMES.map(([outcome, label]) => (

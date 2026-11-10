@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useEffect, useState } from "react"
+import { toast } from "sonner"
 
 import { CompaniesService, type CompanyOut, ProfileDataService } from "@/client"
 import DisabledHint from "@/components/Common/DisabledHint"
@@ -8,7 +9,9 @@ import PresetInput from "@/components/Common/PresetInput"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import useCustomToast from "@/hooks/useCustomToast"
+import { plural } from "@/lib/italian"
 import { handleError } from "@/utils"
+import { foundBy, preparedSummary } from "./companyText"
 
 /** Scheda «Trova»: aziende del settore nel raggio, escluse quelle da non contattare. */
 export default function FindTab({
@@ -18,7 +21,7 @@ export default function FindTab({
 }: {
   profileId: string
   mode: "B" | "C"
-  onPrepared: () => void
+  onPrepared: (tab: "invio" | "mano") => void
 }) {
   const queryClient = useQueryClient()
   const { showSuccessToast, showErrorToast } = useCustomToast()
@@ -79,11 +82,15 @@ export default function FindTab({
         path: { profile_id: profileId },
         body: { company_ids: [...chosen], mode },
       }),
-    onSuccess: () => {
-      showSuccessToast("Lettere e CV pronti: controllali in «Da inviare»")
+    onSuccess: (r) => {
+      // il messaggio nasce da ciò che il server ha fatto davvero (regola errori.md)
+      const done = preparedSummary(r.data ?? [])
+      if (done.kind === "success") showSuccessToast(done.text)
+      else if (done.kind === "warning") toast.warning(done.text)
+      else showErrorToast(done.text)
       setChosen(new Set())
       queryClient.invalidateQueries({ queryKey: ["outreach", profileId] })
-      onPrepared()
+      if (done.tab) onPrepared(done.tab)
     },
     onError: handleError.bind(showErrorToast),
   })
@@ -114,13 +121,13 @@ export default function FindTab({
           )}
         </td>
         <td className="p-1">{c.company.municipality ?? ""}</td>
-        <td className="p-1">{(c.company.found_by ?? []).join(", ")}</td>
+        <td className="p-1">{foundBy(c.company.found_by ?? [])}</td>
         <td className="p-1 tabular-nums">{c.score ?? "n.d."}</td>
         <td className="p-1">
           {c.excluded ? (
             <span className="text-muted-foreground">{c.excluded}</span>
           ) : (
-            `${c.contacts.length} contatti`
+            plural(c.contacts.length, "contatto", "contatti")
           )}
         </td>
       </tr>

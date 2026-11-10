@@ -12,6 +12,7 @@ from html import unescape
 from typing import Any
 from urllib.parse import urljoin, urlsplit
 
+import httpx
 from sqlmodel import Session
 
 from searchjob.agent_errors import service as agent_errors
@@ -50,6 +51,10 @@ def _text(html: str) -> str:
     return re.sub(r"\s+", " ", unescape(re.sub(r"<[^>]+>", " ", plain))).strip()
 
 
+# sito che non si legge (robots, rete assente, DNS, timeout, HTTP 4xx/5xx): la lettera si fa senza
+_UNREADABLE = (PermissionError, OSError, ValueError, httpx.HTTPError)
+
+
 def site_extract(domain: str | None, fetch: Callable[[str], str]) -> str | None:
     """Testo pubblico della home e della pagina «Chi siamo», senza contatti né istruzioni nascoste."""
     if not domain:
@@ -57,7 +62,7 @@ def site_extract(domain: str | None, fetch: Callable[[str], str]) -> str | None:
     home_url = f"https://{domain}/"
     try:
         home = fetch(home_url)
-    except (PermissionError, OSError, ValueError):
+    except _UNREADABLE:
         return None
     about = next((urljoin(home_url, h) for h, label in _ABOUT.findall(home or "")
                   if _ABOUT_WORDS.search(f"{label} {h}") and urlsplit(urljoin(home_url, h)).hostname == domain), None)
@@ -65,7 +70,7 @@ def site_extract(domain: str | None, fetch: Callable[[str], str]) -> str | None:
     if about:
         try:
             pages.append(fetch(about))
-        except (PermissionError, OSError, ValueError):
+        except _UNREADABLE:
             pass
     text = strip_contacts(" ".join(_text(p) for p in pages if p))
     clean, _flags = sanitize_external(text)

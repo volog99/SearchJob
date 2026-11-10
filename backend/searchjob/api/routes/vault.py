@@ -1,8 +1,9 @@
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
 
-from searchjob.api.deps import CurrentUser
+from searchjob.api.deps import CurrentUser, SessionDep
 from searchjob.core.vault import vault
+from searchjob.documents import ingest
 
 router = APIRouter(prefix="/vault", tags=["vault"])
 
@@ -30,9 +31,10 @@ def setup(body: PasswordIn, _: CurrentUser) -> VaultStatus:
 
 
 @router.post("/unlock", response_model=VaultStatus)
-def unlock(body: PasswordIn, _: CurrentUser) -> VaultStatus:
+def unlock(body: PasswordIn, session: SessionDep, _: CurrentUser) -> VaultStatus:
     if not vault.unlock(body.password):
         raise HTTPException(400, "Password errata")
+    ingest.resume_after_unlock(session)  # i documenti rimasti in attesa della cassaforte ripartono
     return status(_)
 
 

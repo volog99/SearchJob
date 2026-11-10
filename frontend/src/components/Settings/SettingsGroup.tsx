@@ -6,7 +6,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Switch } from "@/components/ui/switch"
-import { formatNumberInput, parseNumberInput } from "./numberInput"
+import { formatNumberInput, parseNumberInput, rangeError } from "./numberInput"
 import {
   type FieldDef,
   fieldAnchor,
@@ -119,6 +119,8 @@ export function FieldRow({
           onBlur={() => {
             const parsed = parseNumberInput(text)
             if ("error" in parsed) return setError(parsed.error) // niente salvataggio
+            const outside = rangeError(parsed.value, field.min, field.max)
+            if (outside) return setError(outside) // il server lo rifiuterebbe: lo diciamo qui
             setError(null)
             if (parsed.value === (value ?? null)) return
             save({ [field.key]: parsed.value })

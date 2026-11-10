@@ -14,6 +14,7 @@ from sqlmodel import Session, select
 
 from searchjob.applications.models import MailAccount
 from searchjob.core.db import engine
+from searchjob.core.errors import friendly
 from searchjob.core.vault import vault
 from searchjob.jobs.models import Source
 from searchjob.jobs.sources.base import RawJob, SearchQuery, SourceNeedsSetup
@@ -200,6 +201,6 @@ class EmailAlertAdapter:
         except imap.ImapLoginRefused as exc:
             raise RuntimeError(str(exc)) from None  # messaggio con il consiglio per il server, senza segreti
         except Exception as exc:
-            raise RuntimeError(f"Lettura IMAP non riuscita ({type(exc).__name__}): controlla server, "
+            raise RuntimeError(f"Lettura IMAP non riuscita ({friendly(exc)}). Controlla server, "
                                "cartella e password per app") from None
         return [job for msg in messages for job in parse_alert(msg)]

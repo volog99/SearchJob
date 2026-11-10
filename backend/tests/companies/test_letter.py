@@ -2,6 +2,7 @@ import json
 import uuid
 from types import SimpleNamespace
 
+import httpx
 import pytest
 from sqlmodel import Session, select
 
@@ -79,6 +80,19 @@ def test_letter_without_site_uses_template_only(db: Session, profile: Profile, m
                                                 no_cv: list[str]) -> None:
     fake = _fake(monkeypatch, GOOD)
     result = prepare_letter(db, profile, _company(db, profile, None), fetch=lambda u: pytest.fail("nessun sito"))
+    assert result.fidelity_ok and result.text.endswith(FOOTER)
+    assert json.loads(fake.calls[0]["messages"][-1]["content"])["sito"] is None
+
+
+def test_unreachable_site_does_not_block_letter(db: Session, profile: Profile, monkeypatch: pytest.MonkeyPatch,
+                                                no_cv: list[str]) -> None:
+    """Sito irraggiungibile (rete assente, DNS, timeout): lettera senza sito, mai un 500."""
+    fake = _fake(monkeypatch, GOOD)
+
+    def down(url: str) -> str:
+        raise httpx.ConnectError("rifiutata")
+
+    result = prepare_letter(db, profile, _company(db, profile, "logisticarossi.it"), fetch=down)
     assert result.fidelity_ok and result.text.endswith(FOOTER)
     assert json.loads(fake.calls[0]["messages"][-1]["content"])["sito"] is None
 

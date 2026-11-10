@@ -5,25 +5,17 @@ import FromNotes from "@/components/Notes/FromNotes"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import useCustomToast from "@/hooks/useCustomToast"
+import { formatDateTime } from "@/lib/dates"
 import { saveBlob } from "@/lib/download"
 import { handleError } from "@/utils"
 import CvReport from "./CvReport"
 import Debrief from "./Debrief"
+import { eventText, STATUS } from "./eventLog"
 import FollowupCard from "./FollowupCard"
 import InterviewPrep from "./InterviewPrep"
 
-export const STATUS: Record<string, string> = {
-  inviata: "Inviata",
-  risposta: "Risposta",
-  colloquio: "Colloquio",
-  offerta: "Offerta",
-  rifiutata: "Rifiutata",
-  ritirata: "Ritirata",
-  serve_intervento: "Serve intervento",
-  preparazione: "In preparazione",
-  in_compilazione: "In compilazione",
-  pronta: "Da confermare",
-}
+export { STATUS }
+
 const MANUAL = [
   "inviata",
   "risposta",
@@ -162,8 +154,7 @@ export default function ApplicationDetail({
         <ul className="ml-4 list-disc">
           {(events.data ?? []).map((e) => (
             <li key={e.id}>
-              {new Date(e.created_at).toLocaleString("it-IT")} — {e.kind}
-              {e.detail ? `: ${e.detail}` : ""}
+              {formatDateTime(e.created_at)} — {eventText(e.kind, e.detail)}
               {e.screenshot && (
                 <Button variant="link" size="sm" onClick={() => shot(e.id)}>
                   schermata

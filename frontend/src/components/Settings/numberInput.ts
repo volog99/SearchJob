@@ -23,6 +23,20 @@ export function parseNumberInput(text: string): ParsedNumber {
   return { value: Number(plain) }
 }
 
+/** Limiti del campo: un valore fuori dai limiti non si salva e il messaggio compare vicino al campo. */
+export function rangeError(
+  value: number | null,
+  min: number | undefined,
+  max: number | undefined,
+): string | null {
+  if (value == null) return null // vuoto = predefinito
+  if (min != null && value < min)
+    return `Il valore minimo è ${String(min).replace(".", ",")}`
+  if (max != null && value > max)
+    return `Il valore massimo è ${String(max).replace(".", ",")}`
+  return null
+}
+
 /** Campo numerico controllato: vuoto = null; testo non valido = resta il valore di prima (mai NaN). */
 export function typedNumber(
   text: string,

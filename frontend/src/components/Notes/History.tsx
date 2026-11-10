@@ -1,5 +1,4 @@
 import { useMutation, useQuery } from "@tanstack/react-query"
-
 import { NotesService } from "@/client"
 import { useConfirm } from "@/components/Common/ConfirmProvider"
 import { Button } from "@/components/ui/button"
@@ -10,6 +9,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog"
 import useCustomToast from "@/hooks/useCustomToast"
+import { serverDate } from "@/lib/dates"
 import { handleError } from "@/utils"
 
 const label = (day: string) =>
@@ -65,7 +65,7 @@ export default function History({
               <span className="font-medium">
                 {label(v.day)}
                 {v.kind === "prima_del_ripristino" &&
-                  ` · prima del ripristino delle ${new Date(v.created_at).toLocaleTimeString("it-IT", { hour: "2-digit", minute: "2-digit" })}`}
+                  ` · prima del ripristino delle ${serverDate(v.created_at).toLocaleTimeString("it-IT", { timeZone: "Europe/Rome", hour: "2-digit", minute: "2-digit" })}`}
               </span>
               <Button
                 size="sm"

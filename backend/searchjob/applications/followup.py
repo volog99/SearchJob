@@ -12,7 +12,7 @@ from searchjob.agent_errors import service as agent_errors
 from searchjob.ai.runner import AllModelsFailed, run_role
 from searchjob.applications import mailer as mailer_mod
 from searchjob.applications.models import Application, ApplicationEvent, MailAccount
-from searchjob.core import tasks
+from searchjob.core import clock, tasks
 from searchjob.core.config import settings
 from searchjob.core.db import engine
 from searchjob.core.vault import vault
@@ -49,10 +49,15 @@ def due_followups(session: Session, now: datetime) -> list[Application]:
         Application.followup_sent_at == None)).all())  # noqa: E711
 
 
+def _rome(value: datetime) -> datetime:
+    """Giorno di invio nell'ora di Roma (salvato in UTC; SQLite lo rende senza fuso)."""
+    return (value if value.tzinfo else value.replace(tzinfo=UTC)).astimezone(clock.ROME)
+
+
 def draft_followup(session: Session, profile: Any, app: Application) -> str:
     job = session.get(Job, app.job_id)
     sheet = Sheet.model_validate(profile.sheet or {})
-    sent = app.sent_at.strftime("%d/%m/%Y") if app.sent_at else None
+    sent = _rome(app.sent_at).strftime("%d/%m/%Y") if app.sent_at else None
     result = run_role("copywriter", {"compito": "sollecito", "annuncio": (job.data if job else {}),
                                      "inviata_il": sent, "profilo": {"basics": sheet.basics.model_dump(exclude_none=True)}},
                       profile_id=profile.id, session=session, skills=["sollecito"])

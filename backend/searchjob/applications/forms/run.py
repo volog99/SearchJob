@@ -21,6 +21,7 @@ from searchjob.catalog.portals import portal_for_host
 from searchjob.core import tasks
 from searchjob.core.browser import launch_chromium
 from searchjob.core.db import engine
+from searchjob.core.errors import friendly
 from searchjob.core.files import read_file, save_file
 from searchjob.core.vault import VaultLocked
 from searchjob.cv.fidelity import FidelityError
@@ -229,7 +230,7 @@ def run_form_task(payload: dict) -> dict:
             app = run_form(session, app, bool(payload.get("submit")))
         except Exception as exc:  # noqa: BLE001 - la candidatura resta gestibile, mai bloccata
             session.rollback()
-            app = _set(session, app, "serve_intervento", f"Errore durante la compilazione: {type(exc).__name__}")
+            app = _set(session, app, "serve_intervento", f"Errore durante la compilazione: {friendly(exc)}")
         return {"status": app.status}
 
 

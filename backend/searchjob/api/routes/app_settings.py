@@ -1,7 +1,7 @@
 from typing import Annotated, Literal
 
 from fastapi import APIRouter
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from searchjob.api.deps import AdminUser, CurrentUser, SessionDep
 from searchjob.catalog.portals import portal_ids
@@ -50,7 +50,11 @@ class AppSettingsIn(BaseModel):
     ai_weekly_comment: bool | None = None
     reviews_reddit: bool | None = None
     notify_events: dict[str, dict[str, bool]] | None = None  # {evento: {app, email}}; vuoto = tutto acceso
-
+    show_technical: bool | None = None
+    auto_accept_proposals: bool | None = None
+    auto_ai_monthly_cap_eur: Annotated[float, Field(ge=0, le=100)] | None = None  # vuoto = 2 €
+    # un campo sconosciuto è un errore: mai un 200 che non salva nulla (falso «Salvato»)
+    model_config = ConfigDict(extra="forbid")
 
     @field_validator("routing_url")
     @classmethod

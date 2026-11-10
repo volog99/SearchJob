@@ -3,6 +3,7 @@
 import type { AxiosError, AxiosInstance, AxiosResponse } from "axios"
 
 import { ActionsService } from "@/client"
+import { errorText } from "./errorText"
 
 export const ACTION_FAILED = "searchjob:action-failed"
 const WRITE = new Set(["post", "put", "patch", "delete"])
@@ -64,14 +65,8 @@ export function installActionLog(instance: AxiosInstance) {
       const { method, url } = error.config ?? {}
       const status = error.response?.status ?? null
       if (status !== 401 && relevant(method, url)) {
-        const detail = error.response?.data?.detail
-        const message =
-          typeof detail === "string"
-            ? detail
-            : detail
-              ? JSON.stringify(detail)
-              : error.message
-        send(method as string, url, status, message)
+        // mai JSON grezzo nella campanella: la stessa frase in italiano dei messaggi della pagina
+        send(method as string, url, status, errorText(error))
       }
       return Promise.reject(error)
     },

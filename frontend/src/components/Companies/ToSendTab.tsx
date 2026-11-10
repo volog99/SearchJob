@@ -7,6 +7,7 @@ import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import useCustomToast from "@/hooks/useCustomToast"
 import { handleError } from "@/utils"
+import { outcomeText } from "./companyText"
 
 const STATUS: Record<string, string> = {
   draft: "Da approvare",
@@ -16,6 +17,8 @@ const STATUS: Record<string, string> = {
   sent: "Inviata",
   skipped: "Saltata",
   intervento: "Serve intervento",
+  manual: "Da contattare a mano",
+  closed: "Chiusa",
 }
 
 /** Scheda «Da inviare»: bozze da approvare (modalità B) e stato della coda. */
@@ -95,7 +98,9 @@ export default function ToSendTab({ profileId }: { profileId: string }) {
                 <span className="text-muted-foreground">{o.recipient}</span>
               )}
             </div>
-            {o.outcome && <p className="text-muted-foreground">{o.outcome}</p>}
+            {o.outcome && (
+              <p className="text-muted-foreground">{outcomeText(o.outcome)}</p>
+            )}
             {o.letter && (
               <details>
                 <summary className="cursor-pointer">

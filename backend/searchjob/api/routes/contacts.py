@@ -54,6 +54,7 @@ class ContactRow(BaseModel):
     email_bounced: bool
     last_contact: datetime | None
     expires_at: datetime | None
+    next_reminder: datetime | None = None  # promemoria aperto più vicino
 
 
 class ContactLinkOut(BaseModel):
@@ -150,9 +151,14 @@ def list_contacts(profile_id: uuid.UUID, session: SessionDep, user: CurrentUser,
                              .where(col(ContactEvent.contact_id).in_([c.id for c in contacts]))
                              .group_by(col(ContactEvent.contact_id))).all() if contacts else []
     last = {row[0]: row[1] for row in rows_last}  # Row non è una coppia per dict()
+    rows_next = session.exec(select(ContactReminder.contact_id, func.min(ContactReminder.due_at))
+                             .where(col(ContactReminder.contact_id).in_([c.id for c in contacts]),
+                                    ContactReminder.done == False)  # noqa: E712
+                             .group_by(col(ContactReminder.contact_id))).all() if contacts else []
+    nxt = {row[0]: row[1] for row in rows_next}
     rows = [ContactRow(id=c.id, title=title(c), name=c.name, role=c.role, company_name=c.company_name, email=c.email,
                        phone=c.phone, status=c.status, email_bounced=c.email_bounced, last_contact=last.get(c.id),
-                       expires_at=c.expires_at) for c in contacts]
+                       expires_at=c.expires_at, next_reminder=nxt.get(c.id)) for c in contacts]
     return sorted(rows, key=lambda r: r.title.lower())
 
 
