@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useRef, useState } from "react"
 
 import { AiService, OffersService } from "@/client"
+import AiCost from "@/components/Common/AiCost"
 import { useConfirm } from "@/components/Common/ConfirmProvider"
 import { errorReason } from "@/components/Settings/useAppSettings"
 import { Button } from "@/components/ui/button"
@@ -109,6 +110,7 @@ export default function Negotiate({
             <Button onClick={writeWithAi} disabled={draft.isPending}>
               {draft.isPending ? "Scrivo…" : "Scrivi con l'AI"}
             </Button>
+            <AiCost aiRole="copywriter" />
           </div>
         </>
       ) : (

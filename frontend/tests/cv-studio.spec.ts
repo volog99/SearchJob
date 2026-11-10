@@ -110,7 +110,22 @@ test("rafforza il CV con le domande e «Lo so fare» dal controllo ATS", async (
   })
   await newProfile(page, `Rafforza ${Date.now()}`)
   await page.goto("/cv")
-  await page.getByRole("button", { name: /Rafforza il CV/ }).click()
+  await page.route("**/api/v1/ai/estimate*", (route) =>
+    route.fulfill({
+      json: {
+        eur: 0.02,
+        local: false,
+        available: true,
+        text: "circa 2 centesimi",
+      },
+    }),
+  )
+  await page.reload()
+  await page
+    .getByRole("button", {
+      name: "Rafforza il CV: fino a 6 domande (circa 2 centesimi)",
+    })
+    .click()
   const dialog = page.getByRole("dialog", { name: "Rafforza il CV" })
   await dialog
     .getByLabel("Quanti pallet movimentavi in un turno?")

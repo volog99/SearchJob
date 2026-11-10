@@ -361,6 +361,8 @@ corso e quelli finiti negli ultimi minuti, così l'avanzamento si vede anche cam
 - **Rafforza il CV:** nello studio, al clic, l'AI fa al massimo 6 domande sulle esperienze vaghe. Con le
   risposte scrive punti nuovi che usano solo quei fatti: numeri o attestati non scritti da te vengono scartati.
   I punti si accettano o si rifiutano.
+- **Costo prima del clic:** ogni pulsante che usa l'AI mostra la stima («gratis, sul PC», «circa 2 centesimi»,
+  «incluso nell'abbonamento»): media delle ultime chiamate di quel ruolo o prezzo del catalogo.
 - **«Lo so fare»:** su una parola mancante del pannello ATS la aggiunge alle competenze («inserita da te»). Il coach
   dei colloqui propone come dimostrarla.
 - **Punteggio per annuncio** (`POST /profiles/{id}/cv/ats`, nello studio «Crea CV»): parole chiave 40%,

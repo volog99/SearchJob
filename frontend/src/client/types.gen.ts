@@ -2781,6 +2781,28 @@ export type EnrichResult = {
 };
 
 /**
+ * Estimate
+ */
+export type Estimate = {
+    /**
+     * Eur
+     */
+    eur: number;
+    /**
+     * Local
+     */
+    local?: boolean;
+    /**
+     * Available
+     */
+    available?: boolean;
+    /**
+     * Text
+     */
+    text: string;
+};
+
+/**
  * EventOut
  */
 export type EventOut = {
@@ -8605,6 +8627,40 @@ export type documentsUploadSummaryResponses = {
 };
 
 export type documentsUploadSummaryResponse = documentsUploadSummaryResponses[keyof documentsUploadSummaryResponses];
+
+export type aiReadEstimateData = {
+    body?: never;
+    path?: never;
+    query: {
+        /**
+         * Role
+         */
+        role: string;
+        /**
+         * Calls
+         */
+        calls?: number;
+    };
+    url: '/api/v1/ai/estimate';
+};
+
+export type aiReadEstimateErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type aiReadEstimateError = aiReadEstimateErrors[keyof aiReadEstimateErrors];
+
+export type aiReadEstimateResponses = {
+    /**
+     * Successful Response
+     */
+    200: Estimate;
+};
+
+export type aiReadEstimateResponse = aiReadEstimateResponses[keyof aiReadEstimateResponses];
 
 export type cvReadSettingsData = {
     body?: never;

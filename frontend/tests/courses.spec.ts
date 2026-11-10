@@ -51,7 +51,7 @@ test("lacuna → Cerca corsi gratuiti → risultati → Segna come seguito", asy
   await expect(page.getByText(/iscrizioni entro 1?5\/12\/2026/)).toBeVisible()
   await page
     .getByRole("button", {
-      name: /Riassumi con l'AI \(al massimo ~2400 token\)/,
+      name: /Riassumi con l'AI.*\(al massimo ~2400 token\)/, // con la stima del costo
     })
     .click()
   await expect(page.getByTestId("riassunto-corso")).toContainText("12 ore")
