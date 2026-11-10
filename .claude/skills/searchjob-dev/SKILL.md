@@ -92,6 +92,9 @@ description: Use when starting, implementing or finishing any development task i
 - [ ] `report`, `tasks.submit` e `submit_debounced` scrivono con una sessione propria: chiamali solo dopo il
       `commit()` del lavoro, mai con scritture aperte (errori 148–149: SQLite aspetta 30 s).
 - [ ] Un test che dura molto più del solito è quasi sempre un blocco SQLite: cercalo prima di andare avanti.
+- [ ] Anche nei rami d'errore (`except`) si fa `commit()` prima di `report` (errore 152).
+- [ ] Titoli delle notifiche con l'oggetto (nome del documento, annuncio…): `notify` non ripete un titolo uguale
+      nelle 24 ore (errore 153).
 - [ ] Chiamate AI automatiche (non da un clic): dentro `runner.automatic()`, così contano nel tetto mensile.
 
 ## Checklist: nuovo provider AI

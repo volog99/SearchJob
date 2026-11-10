@@ -64,3 +64,35 @@ def test_search_reports_its_phases(db: Session) -> None:
     db.expire_all()
     details = [s["detail"] for s in db.get(tasks.Task, task.id).steps]  # type: ignore[union-attr]
     assert any(d.startswith("Raccolti 0 annunci") for d in details) and details[-1] == "Fatto"
+
+
+def test_partial_scoring_failure_does_not_lock_the_progress(db: Session, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    import time
+
+    from searchjob.ai.runner import AllModelsFailed
+    from searchjob.jobs import search
+    from searchjob.jobs.models import Job, JobMatch
+
+    owner = db.exec(select(User).where(User.is_superuser)).first()
+    profile = Profile(owner_id=owner.id, name="Valutazione a metà")  # type: ignore[union-attr]
+    db.add(profile)
+    db.commit()
+    job = Job(profile_id=profile.id, data={"title": "Magazziniere"}, status="in_analisi")
+    db.add(job)
+    db.commit()
+
+    def half_scored(session, profile, jobs):  # type: ignore[no-untyped-def]
+        match = session.merge(JobMatch(job_id=jobs[0].id, profile_id=profile.id, score=40))
+        session.flush()  # scrittura aperta, come i lotti già valutati
+        exc = AllModelsFailed(["AI non raggiungibile"])
+        exc.partial = [match]  # type: ignore[attr-defined]
+        raise exc
+
+    monkeypatch.setattr(search, "score_batch", half_scored)
+    task = tasks.submit("search.run", {"profile_id": str(profile.id)})
+    start = time.monotonic()
+    tasks._execute(task.id)
+    assert time.monotonic() - start < 5  # senza il commit l'avanzamento aspettava 30 s il blocco di SQLite
+    db.expire_all()
+    details = [s["detail"] for s in db.get(tasks.Task, task.id).steps]  # type: ignore[union-attr]
+    assert any(d.startswith("Valutati 1 annunci") for d in details)

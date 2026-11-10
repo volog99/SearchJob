@@ -36,7 +36,7 @@ def sheet_hash(sheet: Sheet) -> str:
 
 def latest_general(session: Session, profile_id: uuid.UUID) -> GeneratedCV | None:
     return session.exec(select(GeneratedCV).where(GeneratedCV.profile_id == profile_id,
-                                                  col(GeneratedCV.job_id).is_(None))
+                                                  GeneratedCV.purpose == "generale")
                         .order_by(col(GeneratedCV.created_at).desc(), col(GeneratedCV.version).desc())).first()
 
 
@@ -59,7 +59,7 @@ def prune(session: Session, profile_id: uuid.UUID, style: str) -> None:
     from searchjob.documents.models import Document
 
     old = session.exec(select(GeneratedCV).where(GeneratedCV.profile_id == profile_id, GeneratedCV.style == style,
-                                                 col(GeneratedCV.job_id).is_(None))
+                                                 GeneratedCV.purpose == "generale")
                        .order_by(col(GeneratedCV.version).desc())).all()[KEEP_VERSIONS:]
     for cv in old:
         docs = [session.get(Document, d) for d in (cv.pdf_document_id, cv.docx_document_id) if d]
@@ -73,7 +73,7 @@ def prune(session: Session, profile_id: uuid.UUID, style: str) -> None:
             session.commit()
 
 
-def run_refresh(payload: dict) -> dict:
+def run_refresh(payload: dict[str, Any]) -> dict[str, Any]:
     from searchjob.core.db import engine
     from searchjob.cv.privacy_clause import needs_clause
     from searchjob.cv.render import generate_cv
@@ -93,7 +93,7 @@ def run_refresh(payload: dict) -> dict:
             return {"skipped": "versione inglese: si rigenera a mano (usa l'AI)"}
         tasks.report(30, f"Rigenero il CV ({cv.style}) con i dati nuovi del profilo")
         privacy = needs_clause("", get_settings(session).privacy_clause)
-        fresh = generate_cv(session, profile, cv.style, "it", privacy=privacy)  # type: ignore[arg-type]
+        fresh = generate_cv(session, profile, cv.style, "it", privacy=privacy)
         return {"version": fresh.version}
 
 

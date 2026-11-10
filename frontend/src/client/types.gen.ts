@@ -2849,6 +2849,10 @@ export type GeneratedCV = {
      */
     job_id?: string | null;
     /**
+     * Purpose
+     */
+    purpose?: string;
+    /**
      * Pdf Document Id
      */
     pdf_document_id?: string | null;

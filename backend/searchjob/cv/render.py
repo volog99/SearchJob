@@ -120,7 +120,8 @@ def _store(session: Session, profile_id: uuid.UUID, data: bytes, name: str, mime
 
 def generate_cv(session: Session, profile: Any, style: Style, lang: str = "it", *,
                 sheet: Sheet | None = None, job_id: uuid.UUID | None = None,
-                report: dict[str, Any] | None = None, privacy: bool = False) -> GeneratedCV:
+                report: dict[str, Any] | None = None, privacy: bool = False,
+                purpose: str | None = None) -> GeneratedCV:
     sheet = sheet or Sheet.model_validate(profile.sheet or {})
     contacts = effective_contacts(profile)
     version = 1 + (session.exec(select(func.max(GeneratedCV.version)).where(
@@ -139,12 +140,13 @@ def generate_cv(session: Session, profile: Any, style: Style, lang: str = "it", 
                       "application/vnd.openxmlformats-officedocument.wordprocessingml.document")
     from searchjob.cv.refresh import prune, sheet_hash
 
-    record = GeneratedCV(profile_id=profile.id, style=style, lang=lang, version=version, job_id=job_id,
+    purpose = purpose or ("annuncio" if job_id else "generale")
+    record = GeneratedCV(profile_id=profile.id, style=style, lang=lang, version=version, job_id=job_id, purpose=purpose,
                          report=report, sheet_hash=sheet_hash(Sheet.model_validate(profile.sheet or {})),
                          pdf_document_id=pdf_doc.id, docx_document_id=docx_doc.id)
     session.add(record)
     session.commit()
-    if job_id is None:
+    if purpose == "generale":
         prune(session, profile.id, style)
     session.refresh(record)
     return record

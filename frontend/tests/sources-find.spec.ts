@@ -70,7 +70,10 @@ test("scheda Fonti: cerca, impara con conferma del costo e aggiungi a mano", asy
               domain: "alto-voto.it",
               status: "proposta",
               source_id: "s-layout",
-              preview: [{}, {}],
+              preview: [
+                { title: "Magazziniere notturno" },
+                { title: "Carrellista" },
+              ],
             }
           : {
               domain: "alto-voto.it",
@@ -110,6 +113,18 @@ test("scheda Fonti: cerca, impara con conferma del costo e aggiungi a mano", asy
   await page
     .getByTestId("conferma")
     .getByRole("button", { name: "Impara" })
+    .click()
+  // anteprima prima di usare il sito (revisione Fasi 9–10, errore 5)
+  await expect(page.getByTestId("conferma")).toContainText(
+    "Ho letto 2 annunci di prova",
+  )
+  await expect(page.getByTestId("conferma")).toContainText(
+    "Magazziniere notturno",
+  )
+  expect(calls.some((c) => c.url.endsWith("/sources/s-layout"))).toBe(false)
+  await page
+    .getByTestId("conferma")
+    .getByRole("button", { name: "Usa questo sito" })
     .click()
   await expect
     .poll(() => calls.some((c) => c.url.endsWith("/sources/s-layout")))

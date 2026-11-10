@@ -126,3 +126,15 @@ def test_relearn_asks_for_the_cost_first(client, superuser_token_headers, db: Se
         pytest.skip("conferma del costo spenta nelle impostazioni di prova")
     r = client.post(f"{API}/sources/{source.id}/relearn", headers=superuser_token_headers, json={})
     assert r.status_code == 409 and "token" in r.json()["detail"]
+
+
+def test_known_platform_is_proposed_even_if_the_page_does_not_answer(db: Session, profile: Profile,
+                                                                     monkeypatch: pytest.MonkeyPatch) -> None:
+    import httpx
+
+    def down(url: str) -> str:
+        raise httpx.ConnectError("sito irraggiungibile")
+
+    monkeypatch.setattr(find_sources, "_fetch", lambda session: down)
+    source = find_sources.add_by_hand(db, profile, "https://jobs.lever.co/acmefinta")
+    assert source.status == "proposta" and source.config["classe"] == "jsonld_ats"

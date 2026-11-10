@@ -94,9 +94,9 @@ def analyze_document(session: Session, doc: Document) -> int:
     session.add_all(created)
     added, pending = auto_accept.apply_safe(session, profile, created)
     if created:
-        notify(session, profile.id, "documento",
-               f"Documento analizzato: {added} dati aggiunti, {pending} da confermare",
-               doc.original_name, link="/profilo")
+        notify(session, profile.id, "documento",  # il nome nel titolo: una notifica per documento (regola 153)
+               f"Documento analizzato: «{doc.original_name}», {added} dati aggiunti, {pending} da confermare",
+               link="/profilo")
     doc.status, doc.status_message = "analizzato", None
     _set_archive_name(doc, profile)
     return added
