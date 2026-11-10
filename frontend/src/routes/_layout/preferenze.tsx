@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import { useQuery } from "@tanstack/react-query"
 import { createFileRoute, Link } from "@tanstack/react-router"
 import { useEffect, useState } from "react"
 
@@ -12,6 +12,7 @@ import {
 } from "@/components/Common/catalogValue"
 import { NoProfile, PageLoading } from "@/components/Common/PageState"
 import PresetInput from "@/components/Common/PresetInput"
+import SaveStatus from "@/components/Common/SaveStatus"
 import ZonePicker from "@/components/Common/ZonePicker"
 import CommuteSection from "@/components/Preferences/CommuteSection"
 import ProtectedCategory from "@/components/Profile/ProtectedCategory"
@@ -21,9 +22,8 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import useActiveProfile from "@/hooks/useActiveProfile"
-import useCustomToast from "@/hooks/useCustomToast"
+import useAutosave from "@/hooks/useAutosave"
 import { CONTRACTS, SCHEDULES } from "@/lib/workOptions"
-import { handleError } from "@/utils"
 
 export const Route = createFileRoute("/_layout/preferenze")({
   component: PreferenzePage,
@@ -123,8 +123,6 @@ function Checks({
 function PreferenzePage() {
   const { active, isLoading, isError } = useActiveProfile()
   const id = active?.id ?? ""
-  const queryClient = useQueryClient()
-  const { showSuccessToast, showErrorToast } = useCustomToast()
   const confirm = useConfirm()
   const { data } = useQuery({
     queryKey: ["profile", id, "preferences"],
@@ -136,20 +134,24 @@ function PreferenzePage() {
   })
   const [prefs, setPrefs] = useState<Preferences>({})
   useEffect(() => setPrefs(data ?? {}), [data])
-  const set = (patch: Partial<Preferences>) => setPrefs({ ...prefs, ...patch })
+  // salvataggio automatico (lavori rimandati R4): si salva da solo poco dopo l'ultima modifica
+  const auto = useAutosave(
+    (json) =>
+      ProfileDataService.dataPutPreferences({
+        path: { profile_id: id },
+        body: JSON.parse(json) as Preferences,
+      }), // niente nuova lettura qui: coprirebbe ciò che si sta scrivendo
+    800,
+  )
+  const set = (patch: Partial<Preferences>) => {
+    const next = { ...prefs, ...patch }
+    setPrefs(next)
+    if (!minMaxError(next.salary_min, next.salary_max))
+      auto.change(JSON.stringify(next)) // con il minimo oltre il massimo non si salva
+  }
   const list = (k: ListKey) => toLabels(fromLabels(prefs[k]))
   const num = (v: string, previous?: number | null) => typedNumber(v, previous)
   const salaryError = minMaxError(prefs.salary_min, prefs.salary_max)
-  const save = useMutation({
-    mutationFn: (body: Preferences) =>
-      ProfileDataService.dataPutPreferences({ path: { profile_id: id }, body }),
-    onSuccess: () => showSuccessToast("Preferenze salvate"),
-    onError: handleError.bind(showErrorToast),
-    onSettled: () =>
-      queryClient.invalidateQueries({
-        queryKey: ["profile", id, "preferences"],
-      }),
-  })
   if (isLoading) return <PageLoading />
   if (!active)
     return (
@@ -187,18 +189,17 @@ function PreferenzePage() {
               )
                 return
               setPrefs({})
-              save.mutate({})
+              auto.change("{}")
+              auto.flush() // subito, senza aspettare la pausa
             }}
           >
             Azzera tutto
           </Button>
-          <Button
-            onClick={() => save.mutate(prefs)}
-            disabled={save.isPending || !!salaryError}
-            aria-describedby={salaryError ? "smax-err" : undefined}
-          >
-            Salva
-          </Button>
+          <SaveStatus
+            state={auto.state}
+            onRetry={() => auto.change(JSON.stringify(prefs))}
+            blocked={Boolean(salaryError)}
+          />
         </div>
       </div>
       <p className="rounded-lg bg-primary/5 p-3 text-sm">
@@ -434,28 +435,13 @@ function PreferenzePage() {
             Escludi annunci che richiedono patenti o titoli che non ho
           </label>
           <ProtectedCategory profileId={id} />
-          <label className="flex items-center gap-2 text-sm">
-            <input
-              type="checkbox"
-              checked={prefs.sfl_attivo ?? false}
-              onChange={(e) => set({ sfl_attivo: e.target.checked })}
-            />
-            Ricevo il Supporto Formazione e Lavoro (promemoria per la conferma
-            su SIISL ogni 90 giorni)
-          </label>
-          {prefs.sfl_attivo && (
-            <label className="flex flex-col gap-1 text-sm">
-              Data dell'ultima conferma su SIISL
-              <input
-                type="date"
-                className="w-48 rounded-md border px-2 py-1"
-                value={prefs.sfl_ultima_conferma ?? ""}
-                onChange={(e) =>
-                  set({ sfl_ultima_conferma: e.target.value || null })
-                }
-              />
-            </label>
-          )}
+          <p className="text-sm text-muted-foreground">
+            Il Supporto Formazione e Lavoro (promemoria SIISL) è in{" "}
+            <Link to="/obblighi" className="text-primary underline">
+              Obblighi
+            </Link>
+            .
+          </p>
         </div>
       </details>
     </div>

@@ -116,6 +116,13 @@ description: Use when starting, implementing or finishing any development task i
       `tipo: abbonamento` nel catalogo, `owner_id` dell'admin e router filtrato per proprietario;
       test solo con sottoprocesso finto (mai il programma vero).
 
+## Checklist: moduli che si salvano da soli
+- [ ] `hooks/useAutosave` (uno alla volta, «Salvato» solo dopo il server, invio di ciò che resta all'uscita) e
+      `components/Common/SaveStatus` per lo stato; niente nuova lettura dei dati mentre si scrive.
+- [ ] Un valore non valido (es. minimo oltre il massimo) blocca il salvataggio e lo dice.
+- [ ] Caselle e interruttori cambiano subito sullo schermo (stato locale), poi si salvano.
+- [ ] Un pulsante AI al clic mostra la stima con `<AiCost aiRole=…/>` o `useAiCost`.
+
 ## Script da usare (zero token di ragionamento)
 - Prima di ogni PR: `git fetch origin main && git merge FETCH_HEAD` (altre sessioni lavorano su `main`); il
   conflitto su `errori.md` si risolve con `python3 -I scripts/merge_errori.py` (rinumera le nostre righe).
