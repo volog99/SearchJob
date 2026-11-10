@@ -166,6 +166,11 @@ def _todo(session: Session, profile: Any, apps: list[Application], now: datetime
     # ruoli AI in riserva (spec Selezione rapida §7.4): una voce per ruolo, solo a chi può cambiare i modelli
     items += [TodoItem(kind="riserva", text=t, link="/settings/ai") for t in (reserve.notes(session) if admin else [])]
     items += [TodoItem(**alert.model_dump()) for alert in key_alerts(key_rows or [])]  # chiavi: solo amministratore
+    from searchjob.obligations.service import (
+        todo as obligation_todo,  # NASpI/ADI: 7, 1 e 0 giorni prima
+    )
+
+    items += [TodoItem(kind="obbligo", text=text, link=link) for text, link in obligation_todo(session, profile, now)]
     from searchjob.contacts.reminders import (
         due_today,  # rubrica: promemoria della giornata italiana
     )

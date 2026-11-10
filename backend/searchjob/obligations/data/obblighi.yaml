@@ -1,0 +1,93 @@
+# Obblighi di chi riceve NASpI o ADI (spec Obblighi del disoccupato §2). Valori verificati il 2026-11-09 sulle fonti
+# indicate (ricerca riuso Fase 8). `incerto: true` = da confermare con il CPI o il CAF: l'interfaccia lo dice.
+# da: domanda | inizio | rinnovo | pad | psp | attivabile | servizi_sociali. giorni: termine dall'evento (null = senza
+# scadenza in giorni). ogni_giorni: obbligo che si ripete.
+naspi:
+  - chiave: did
+    titolo: "DID: Dichiarazione di immediata disponibilità (vale la domanda NASpI)"
+    da: domanda
+    giorni: 0
+    dove: INPS
+    fonte: https://www.normattiva.it/uri-res/N2Ls?urn:nir:stato:decreto.legislativo:2015-09-14;150~art21
+    verificato_il: 2026-11-09
+  - chiave: contatto_cpi
+    titolo: "Contatta il Centro per l'impiego per il Patto di servizio"
+    da: domanda
+    giorni: 15
+    dove: Centro per l'impiego
+    fonte: https://www.normattiva.it/uri-res/N2Ls?urn:nir:stato:decreto.legislativo:2015-09-14;150~art21
+    verificato_il: 2026-11-09
+  - chiave: siisl
+    titolo: "Iscriviti su SIISL, carica il CV e firma il Patto di attivazione digitale"
+    da: inizio
+    giorni: 15
+    dove: SIISL (siisl.lavoro.gov.it)
+    fonte: https://www.inps.it/it/it/inps-comunica/notizie/dettaglio-news-page.news.2024.11.piattaforma-siisl-iscrizione-dei-percettori-naspi-e-dis-coll.html
+    verificato_il: 2026-11-09
+  - chiave: convocazione_cpi
+    titolo: "Convocazione del CPI se il Patto di servizio non è ancora firmato"
+    da: domanda
+    giorni: 90
+    dove: Centro per l'impiego
+    fonte: https://www.normattiva.it/uri-res/N2Ls?urn:nir:stato:decreto.legislativo:2015-09-14;150~art21
+    verificato_il: 2026-11-09
+    incerto: true
+adi:
+  - chiave: pad
+    titolo: "Firma il Patto di attivazione digitale del nucleo (PAD) su SIISL"
+    da: domanda
+    giorni: 0
+    dove: SIISL
+    fonte: https://www.lavoro.gov.it/adi/siisl-e-patto-di-attivazione-digitale/siisl
+    verificato_il: 2026-11-09
+  - chiave: padi
+    titolo: "Firma il Patto di attivazione individuale (PADI) su SIISL"
+    da: attivabile
+    giorni: 30
+    dove: SIISL
+    fonte: https://www.lavoro.gov.it/adi/il-percorso-del-cittadino/tempistiche-obblighi-sanzioni
+    verificato_il: 2026-11-09
+  - chiave: psp
+    titolo: "Firma il Patto di servizio al Centro per l'impiego"
+    da: attivabile
+    giorni: 60
+    dove: Centro per l'impiego
+    fonte: https://www.normattiva.it/uri-res/N2Ls?urn:nir:stato:decreto.legge:2023-05-04;48~art4
+    verificato_il: 2026-11-09
+  - chiave: aggiornamento_cpi
+    titolo: "Presentati al CPI per l'aggiornamento (ogni 90 giorni)"
+    da: psp
+    giorni: 90
+    ogni_giorni: 90
+    dove: Centro per l'impiego o ente accreditato
+    fonte: https://www.normattiva.it/uri-res/N2Ls?urn:nir:stato:decreto.legge:2023-05-04;48~art4
+    verificato_il: 2026-11-09
+  - chiave: servizi_sociali
+    titolo: "Primo incontro con i servizi sociali"
+    da: pad
+    giorni: 120
+    dove: Servizi sociali del comune
+    fonte: https://www.normattiva.it/uri-res/N2Ls?urn:nir:stato:decreto.legge:2023-05-04;48~art4
+    verificato_il: 2026-11-09
+  - chiave: conferma_servizi
+    titolo: "Conferma ai servizi sociali o al patronato (ogni 90 giorni)"
+    da: servizi_sociali
+    giorni: 90
+    ogni_giorni: 90
+    dove: Servizi sociali o patronato
+    fonte: https://www.lavoro.gov.it/adi/il-percorso-del-cittadino/tempistiche-obblighi-sanzioni
+    verificato_il: 2026-11-09
+  - chiave: rinnovo
+    titolo: "Rinnovo dell'ADI dopo 18 mesi (domanda dal mese dopo l'ultimo pagamento)"
+    da: domanda
+    giorni: 548
+    dove: INPS
+    fonte: https://www.inps.it/it/it/inps-comunica/notizie/dettaglio-news-page.news.2026.03.assegno-di-inclusione-addio-al-mese-di-stop.html
+    verificato_il: 2026-11-09
+  - chiave: servizi_dopo_rinnovo
+    titolo: "Incontro con i servizi sociali dopo il rinnovo"
+    da: rinnovo
+    giorni: 120
+    dove: Servizi sociali del comune
+    fonte: https://www.lavoro.gov.it/adi/il-percorso-del-cittadino/tempistiche-obblighi-sanzioni
+    verificato_il: 2026-11-09

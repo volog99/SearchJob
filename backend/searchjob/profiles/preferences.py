@@ -6,6 +6,20 @@ from typing import Any, ClassVar, Literal
 from pydantic import BaseModel, ConfigDict, field_validator
 
 
+class Support(BaseModel):
+    """Sostegno al reddito attivo (spec Obblighi §4): dati privati, mai all'AI. Tutte le date facoltative."""
+
+    kind: Literal["naspi", "adi"]
+    domanda: date | None = None  # domanda (NASpI: vale come DID)
+    inizio: date | None = None  # inizio della prestazione
+    rinnovo: date | None = None  # domanda di rinnovo (ADI)
+    pad: date | None = None  # firma del PAD del nucleo (ADI)
+    attivabile: date | None = None  # dichiarato «attivabile» (ADI)
+    psp: date | None = None  # firma del Patto di servizio al CPI
+    servizi_sociali: date | None = None  # ultimo incontro con i servizi sociali (ADI)
+    fine: date | None = None  # sostegno terminato
+
+
 class Preferences(BaseModel):
     model_config = ConfigDict(extra="ignore")
     roles_wanted: list[str] = []
@@ -38,7 +52,8 @@ class Preferences(BaseModel):
     sfl_attivo: bool | None = None  # Supporto Formazione e Lavoro (spec Fonti pubbliche §4)
     sfl_ultima_conferma: date | None = None
     # dati che non vanno mai al provider AI (sostegno al reddito). L'iscrizione L. 68/99 sta nella cassaforte
-    PRIVATE: ClassVar[tuple[str, ...]] = ("sfl_attivo", "sfl_ultima_conferma")
+    sostegni: list[Support] = []  # NASpI e ADI (spec Obblighi del disoccupato)
+    PRIVATE: ClassVar[tuple[str, ...]] = ("sfl_attivo", "sfl_ultima_conferma", "sostegni")
 
     @field_validator("roles_wanted", "roles_excluded", "contracts", "schedules", "sectors_wanted",
                      "sectors_excluded", "companies_excluded", "agencies_excluded", mode="before")

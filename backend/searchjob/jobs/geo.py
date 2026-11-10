@@ -65,3 +65,20 @@ def resolve_comune(name: str | None) -> dict[str, Any] | None:
     if prov:
         found = [c for c in found if c["p"] == prov.group(1).upper()]
     return found[0] if len(found) == 1 else None
+
+
+_REGION_NAMES = {"emilia_romagna": "Emilia-Romagna", "friuli_vg": "Friuli-Venezia Giulia", "valle_aosta": "Valle d'Aosta",
+                 "bolzano": "Provincia di Bolzano", "trento": "Provincia di Trento"}
+
+
+def region_of(comune: str | None) -> str | None:
+    """Regione del comune (dalla sigla della provincia e dalle tabelle fiscali), per le ricerche dei corsi."""
+    found = resolve_comune(comune) or find_comune(comune)
+    if not found:
+        return None
+    import yaml
+
+    table = Path(__file__).resolve().parent / "data" / "fisco_2026.yaml"
+    regions = (yaml.safe_load(table.read_text(encoding="utf-8")) or {}).get("regione_provincia") or {}
+    key = next((r for r, provs in regions.items() if found["p"] in provs), None)
+    return (_REGION_NAMES.get(key) or key.replace("_", " ").title()) if key else None

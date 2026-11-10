@@ -1,0 +1,43 @@
+import { expect, test } from "@playwright/test"
+
+// Corsi gratuiti (spec Corsi gratuiti §7): lacune e ricerca simulate, nessuna ricerca web vera.
+test("lacuna → Cerca corsi gratuiti → risultati → Segna come seguito", async ({
+  page,
+}) => {
+  await page.route("**/api/v1/profiles/*/gaps", (route) =>
+    route.fulfill({ json: [{ skill: "haccp", count: 4, courses: [] }] }),
+  )
+  await page.route("**/api/v1/profiles/*/courses/search", (route) =>
+    route.fulfill({
+      json: {
+        items: [
+          {
+            id: null,
+            title: "Corso HACCP gratuito GOL",
+            provider: "regione.lombardia.it",
+            url: "https://www.regione.lombardia.it/corso-haccp",
+            free: true,
+            deadline: "2026-12-15",
+            fallback: false,
+          },
+        ],
+        fallback: false,
+        notice: null,
+      },
+    }),
+  )
+  let taken = false
+  await page.route("**/api/v1/profiles/*/courses/taken", (route) => {
+    taken = true
+    return route.fulfill({
+      json: { id: "t", profile_id: "p", title: "Corso HACCP gratuito GOL" },
+    })
+  })
+  await page.goto("/profilo")
+  await page.getByRole("button", { name: "Cerca corsi gratuiti" }).click()
+  await expect(page.getByText("gratuito/finanziato")).toBeVisible()
+  await expect(page.getByText(/iscrizioni entro 1?5\/12\/2026/)).toBeVisible()
+  await page.getByRole("button", { name: "Segna come seguito" }).click()
+  await expect(page.getByRole("button", { name: "Seguito ✓" })).toBeVisible()
+  expect(taken).toBe(true)
+})

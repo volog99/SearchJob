@@ -117,6 +117,7 @@ from searchjob.core.audit import Audit  # noqa: E402,F401
 from searchjob.core.keys_models import KeyStatus, KeyUsage, ServiceKey  # noqa: E402,F401
 from searchjob.core.tasks import Task  # noqa: E402,F401
 from searchjob.core.vault import Secret, VaultMeta  # noqa: E402,F401  (registra le tabelle)
+from searchjob.courses.models import CourseResult, CourseTaken  # noqa: E402,F401
 from searchjob.cv.models import CvTranslation, GeneratedCV  # noqa: E402,F401
 from searchjob.documents.models import Document  # noqa: E402,F401
 from searchjob.insights.models import ApplicationVariant, Experiment, InsightProposal  # noqa: E402,F401
@@ -124,6 +125,7 @@ from searchjob.jobs.models import Job, JobMatch  # noqa: E402,F401
 from searchjob.mail.models import MailSeen  # noqa: E402,F401
 from searchjob.notes.models import Note, NoteLink, NoteVersion  # noqa: E402,F401
 from searchjob.notifications.models import Notification  # noqa: E402,F401
+from searchjob.obligations.models import ObligationDone, ObligationNotice, Summons  # noqa: E402,F401
 from searchjob.offers.models import OfferDetails  # noqa: E402,F401
 from searchjob.plugins.models import Plugin  # noqa: E402,F401
 from searchjob.profiles.answers import Answer  # noqa: E402,F401

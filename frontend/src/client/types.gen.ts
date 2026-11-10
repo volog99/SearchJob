@@ -585,6 +585,10 @@ export type AppSettingsIn = {
      */
     minimi_malus?: number | null;
     /**
+     * Routing Url
+     */
+    routing_url?: string | null;
+    /**
      * Protected Bonus
      */
     protected_bonus?: number | null;
@@ -2049,6 +2053,96 @@ export type Course = {
 };
 
 /**
+ * CourseItem
+ */
+export type CourseItem = {
+    /**
+     * Id
+     */
+    id?: string | null;
+    /**
+     * Title
+     */
+    title: string;
+    /**
+     * Provider
+     */
+    provider?: string | null;
+    /**
+     * Url
+     */
+    url: string;
+    /**
+     * Free
+     */
+    free?: boolean;
+    /**
+     * Deadline
+     */
+    deadline?: string | null;
+    /**
+     * Fallback
+     */
+    fallback?: boolean;
+};
+
+/**
+ * CourseTaken
+ */
+export type CourseTaken = {
+    /**
+     * Id
+     */
+    id?: string;
+    /**
+     * Profile Id
+     */
+    profile_id: string;
+    /**
+     * Title
+     */
+    title: string;
+    /**
+     * Url
+     */
+    url?: string | null;
+    /**
+     * Started On
+     */
+    started_on?: string | null;
+    /**
+     * Ended On
+     */
+    ended_on?: string | null;
+    /**
+     * Certificate
+     */
+    certificate?: string | null;
+    /**
+     * Created At
+     */
+    created_at?: string;
+};
+
+/**
+ * CoursesOut
+ */
+export type CoursesOut = {
+    /**
+     * Items
+     */
+    items: Array<CourseItem>;
+    /**
+     * Fallback
+     */
+    fallback?: boolean;
+    /**
+     * Notice
+     */
+    notice?: string | null;
+};
+
+/**
  * CvIn
  */
 export type CvIn = {
@@ -2332,6 +2426,28 @@ export type DocumentPublic = {
 };
 
 /**
+ * DoneIn
+ */
+export type DoneIn = {
+    /**
+     * Kind
+     */
+    kind: 'naspi' | 'adi';
+    /**
+     * Key
+     */
+    key: string;
+    /**
+     * Due On
+     */
+    due_on: string;
+    /**
+     * Done On
+     */
+    done_on?: string | null;
+};
+
+/**
  * DraftIn
  */
 export type DraftIn = {
@@ -2525,6 +2641,16 @@ export type Gap = {
      * Courses
      */
     courses: Array<Course>;
+};
+
+/**
+ * GapIn
+ */
+export type GapIn = {
+    /**
+     * Gap
+     */
+    gap: string;
 };
 
 /**
@@ -3030,6 +3156,36 @@ export type JobWithMatch = {
      * Commute Minutes
      */
     commute_minutes?: number | null;
+};
+
+/**
+ * JournalRow
+ */
+export type JournalRow = {
+    /**
+     * Day
+     */
+    day: string;
+    /**
+     * Kind
+     */
+    kind: string;
+    /**
+     * Who
+     */
+    who: string;
+    /**
+     * Channel
+     */
+    channel: string;
+    /**
+     * Outcome
+     */
+    outcome: string;
+    /**
+     * Link
+     */
+    link?: string | null;
 };
 
 /**
@@ -3717,6 +3873,44 @@ export type Notification = {
 };
 
 /**
+ * ObligationDue
+ */
+export type ObligationDue = {
+    /**
+     * Kind
+     */
+    kind: string;
+    /**
+     * Key
+     */
+    key: string;
+    /**
+     * Title
+     */
+    title: string;
+    /**
+     * Due On
+     */
+    due_on: string;
+    /**
+     * Where
+     */
+    where: string;
+    /**
+     * Source
+     */
+    source: string;
+    /**
+     * Uncertain
+     */
+    uncertain?: boolean;
+    /**
+     * State
+     */
+    state: 'da_fare' | 'fatto' | 'in_ritardo';
+};
+
+/**
  * OccupationRow
  */
 export type OccupationRow = {
@@ -4164,6 +4358,10 @@ export type Preferences = {
      * Sfl Ultima Conferma
      */
     sfl_ultima_conferma?: string | null;
+    /**
+     * Sostegni
+     */
+    sostegni?: Array<Support>;
 };
 
 /**
@@ -5046,6 +5244,104 @@ export type Suggestion = {
 };
 
 /**
+ * Summons
+ *
+ * Convocazione (CPI, servizi sociali): diventa promemoria e voce del registro.
+ */
+export type Summons = {
+    /**
+     * Id
+     */
+    id?: string;
+    /**
+     * Profile Id
+     */
+    profile_id: string;
+    /**
+     * At
+     */
+    at: string;
+    /**
+     * Place
+     */
+    place?: string | null;
+    /**
+     * Note
+     */
+    note?: string | null;
+    /**
+     * Done
+     */
+    done?: boolean;
+    /**
+     * Created At
+     */
+    created_at?: string;
+};
+
+/**
+ * SummonsIn
+ */
+export type SummonsIn = {
+    /**
+     * At
+     */
+    at: string;
+    /**
+     * Place
+     */
+    place?: string | null;
+    /**
+     * Note
+     */
+    note?: string | null;
+};
+
+/**
+ * Support
+ *
+ * Sostegno al reddito attivo (spec Obblighi §4): dati privati, mai all'AI. Tutte le date facoltative.
+ */
+export type Support = {
+    /**
+     * Kind
+     */
+    kind: 'naspi' | 'adi';
+    /**
+     * Domanda
+     */
+    domanda?: string | null;
+    /**
+     * Inizio
+     */
+    inizio?: string | null;
+    /**
+     * Rinnovo
+     */
+    rinnovo?: string | null;
+    /**
+     * Pad
+     */
+    pad?: string | null;
+    /**
+     * Attivabile
+     */
+    attivabile?: string | null;
+    /**
+     * Psp
+     */
+    psp?: string | null;
+    /**
+     * Servizi Sociali
+     */
+    servizi_sociali?: string | null;
+    /**
+     * Fine
+     */
+    fine?: string | null;
+};
+
+/**
  * SystemStatus
  */
 export type SystemStatus = {
@@ -5065,6 +5361,32 @@ export type SystemStatus = {
      * Cost Month Eur
      */
     cost_month_eur: number | null;
+};
+
+/**
+ * TakenIn
+ */
+export type TakenIn = {
+    /**
+     * Title
+     */
+    title: string;
+    /**
+     * Url
+     */
+    url?: string | null;
+    /**
+     * Started On
+     */
+    started_on?: string | null;
+    /**
+     * Ended On
+     */
+    ended_on?: string | null;
+    /**
+     * Certificate
+     */
+    certificate?: string | null;
 };
 
 /**
@@ -10306,6 +10628,394 @@ export type contactsDismissMergeProposalResponses = {
 };
 
 export type contactsDismissMergeProposalResponse = contactsDismissMergeProposalResponses[keyof contactsDismissMergeProposalResponses];
+
+export type coursesSearchCoursesData = {
+    body: GapIn;
+    path: {
+        /**
+         * Profile Id
+         */
+        profile_id: string;
+    };
+    query?: never;
+    url: '/api/v1/profiles/{profile_id}/courses/search';
+};
+
+export type coursesSearchCoursesErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type coursesSearchCoursesError = coursesSearchCoursesErrors[keyof coursesSearchCoursesErrors];
+
+export type coursesSearchCoursesResponses = {
+    /**
+     * Successful Response
+     */
+    200: CoursesOut;
+};
+
+export type coursesSearchCoursesResponse = coursesSearchCoursesResponses[keyof coursesSearchCoursesResponses];
+
+export type coursesListTakenData = {
+    body?: never;
+    path: {
+        /**
+         * Profile Id
+         */
+        profile_id: string;
+    };
+    query?: never;
+    url: '/api/v1/profiles/{profile_id}/courses/taken';
+};
+
+export type coursesListTakenErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type coursesListTakenError = coursesListTakenErrors[keyof coursesListTakenErrors];
+
+export type coursesListTakenResponses = {
+    /**
+     * Response Courses-List Taken
+     *
+     * Successful Response
+     */
+    200: Array<CourseTaken>;
+};
+
+export type coursesListTakenResponse = coursesListTakenResponses[keyof coursesListTakenResponses];
+
+export type coursesMarkTakenData = {
+    body: TakenIn;
+    path: {
+        /**
+         * Profile Id
+         */
+        profile_id: string;
+    };
+    query?: never;
+    url: '/api/v1/profiles/{profile_id}/courses/taken';
+};
+
+export type coursesMarkTakenErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type coursesMarkTakenError = coursesMarkTakenErrors[keyof coursesMarkTakenErrors];
+
+export type coursesMarkTakenResponses = {
+    /**
+     * Successful Response
+     */
+    200: CourseTaken;
+};
+
+export type coursesMarkTakenResponse = coursesMarkTakenResponses[keyof coursesMarkTakenResponses];
+
+export type obligationsGetSupportsData = {
+    body?: never;
+    path: {
+        /**
+         * Profile Id
+         */
+        profile_id: string;
+    };
+    query?: never;
+    url: '/api/v1/profiles/{profile_id}/supports';
+};
+
+export type obligationsGetSupportsErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type obligationsGetSupportsError = obligationsGetSupportsErrors[keyof obligationsGetSupportsErrors];
+
+export type obligationsGetSupportsResponses = {
+    /**
+     * Response Obligations-Get Supports
+     *
+     * Successful Response
+     */
+    200: Array<Support>;
+};
+
+export type obligationsGetSupportsResponse = obligationsGetSupportsResponses[keyof obligationsGetSupportsResponses];
+
+export type obligationsPutSupportsData = {
+    /**
+     * Body
+     */
+    body: Array<Support>;
+    path: {
+        /**
+         * Profile Id
+         */
+        profile_id: string;
+    };
+    query?: never;
+    url: '/api/v1/profiles/{profile_id}/supports';
+};
+
+export type obligationsPutSupportsErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type obligationsPutSupportsError = obligationsPutSupportsErrors[keyof obligationsPutSupportsErrors];
+
+export type obligationsPutSupportsResponses = {
+    /**
+     * Response Obligations-Put Supports
+     *
+     * Successful Response
+     */
+    200: Array<Support>;
+};
+
+export type obligationsPutSupportsResponse = obligationsPutSupportsResponses[keyof obligationsPutSupportsResponses];
+
+export type obligationsGetObligationsData = {
+    body?: never;
+    path: {
+        /**
+         * Profile Id
+         */
+        profile_id: string;
+    };
+    query?: never;
+    url: '/api/v1/profiles/{profile_id}/obligations';
+};
+
+export type obligationsGetObligationsErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type obligationsGetObligationsError = obligationsGetObligationsErrors[keyof obligationsGetObligationsErrors];
+
+export type obligationsGetObligationsResponses = {
+    /**
+     * Response Obligations-Get Obligations
+     *
+     * Successful Response
+     */
+    200: Array<ObligationDue>;
+};
+
+export type obligationsGetObligationsResponse = obligationsGetObligationsResponses[keyof obligationsGetObligationsResponses];
+
+export type obligationsMarkDoneData = {
+    body: DoneIn;
+    path: {
+        /**
+         * Profile Id
+         */
+        profile_id: string;
+    };
+    query?: never;
+    url: '/api/v1/profiles/{profile_id}/obligations/done';
+};
+
+export type obligationsMarkDoneErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type obligationsMarkDoneError = obligationsMarkDoneErrors[keyof obligationsMarkDoneErrors];
+
+export type obligationsMarkDoneResponses = {
+    /**
+     * Successful Response
+     */
+    200: Message;
+};
+
+export type obligationsMarkDoneResponse = obligationsMarkDoneResponses[keyof obligationsMarkDoneResponses];
+
+export type obligationsUndoDoneData = {
+    body: DoneIn;
+    path: {
+        /**
+         * Profile Id
+         */
+        profile_id: string;
+    };
+    query?: never;
+    url: '/api/v1/profiles/{profile_id}/obligations/undo';
+};
+
+export type obligationsUndoDoneErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type obligationsUndoDoneError = obligationsUndoDoneErrors[keyof obligationsUndoDoneErrors];
+
+export type obligationsUndoDoneResponses = {
+    /**
+     * Successful Response
+     */
+    200: Message;
+};
+
+export type obligationsUndoDoneResponse = obligationsUndoDoneResponses[keyof obligationsUndoDoneResponses];
+
+export type obligationsListSummonsData = {
+    body?: never;
+    path: {
+        /**
+         * Profile Id
+         */
+        profile_id: string;
+    };
+    query?: never;
+    url: '/api/v1/profiles/{profile_id}/summons';
+};
+
+export type obligationsListSummonsErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type obligationsListSummonsError = obligationsListSummonsErrors[keyof obligationsListSummonsErrors];
+
+export type obligationsListSummonsResponses = {
+    /**
+     * Response Obligations-List Summons
+     *
+     * Successful Response
+     */
+    200: Array<Summons>;
+};
+
+export type obligationsListSummonsResponse = obligationsListSummonsResponses[keyof obligationsListSummonsResponses];
+
+export type obligationsAddSummonsData = {
+    body: SummonsIn;
+    path: {
+        /**
+         * Profile Id
+         */
+        profile_id: string;
+    };
+    query?: never;
+    url: '/api/v1/profiles/{profile_id}/summons';
+};
+
+export type obligationsAddSummonsErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type obligationsAddSummonsError = obligationsAddSummonsErrors[keyof obligationsAddSummonsErrors];
+
+export type obligationsAddSummonsResponses = {
+    /**
+     * Successful Response
+     */
+    200: Summons;
+};
+
+export type obligationsAddSummonsResponse = obligationsAddSummonsResponses[keyof obligationsAddSummonsResponses];
+
+export type obligationsSummonsDoneData = {
+    body?: never;
+    path: {
+        /**
+         * Summons Id
+         */
+        summons_id: string;
+    };
+    query?: never;
+    url: '/api/v1/summons/{summons_id}/done';
+};
+
+export type obligationsSummonsDoneErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type obligationsSummonsDoneError = obligationsSummonsDoneErrors[keyof obligationsSummonsDoneErrors];
+
+export type obligationsSummonsDoneResponses = {
+    /**
+     * Successful Response
+     */
+    200: Summons;
+};
+
+export type obligationsSummonsDoneResponse = obligationsSummonsDoneResponses[keyof obligationsSummonsDoneResponses];
+
+export type obligationsGetJournalData = {
+    body?: never;
+    path: {
+        /**
+         * Profile Id
+         */
+        profile_id: string;
+    };
+    query?: {
+        /**
+         * Start
+         */
+        start?: string | null;
+        /**
+         * End
+         */
+        end?: string | null;
+        /**
+         * Fmt
+         */
+        fmt?: 'json' | 'csv' | 'pdf';
+    };
+    url: '/api/v1/profiles/{profile_id}/journal';
+};
+
+export type obligationsGetJournalErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type obligationsGetJournalError = obligationsGetJournalErrors[keyof obligationsGetJournalErrors];
+
+export type obligationsGetJournalResponses = {
+    /**
+     * Response Obligations-Get Journal
+     *
+     * Successful Response
+     */
+    200: Array<JournalRow>;
+};
+
+export type obligationsGetJournalResponse = obligationsGetJournalResponses[keyof obligationsGetJournalResponses];
 
 export type offersCompareOffersData = {
     body?: never;
