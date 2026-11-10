@@ -14,3 +14,6 @@ export const PHASES = ["caricato", "lettura del testo", "analisi AI", "fatto"]
 
 export const isAnalyzing = (d: { phase?: string | null; progress?: number }) =>
   Boolean(d.phase) && (d.progress ?? 100) < 100
+
+/** Apre l'anteprima di un documento da un'altra parte del Profilo (es. «da: CV.pdf»). */
+export const OPEN_DOCUMENT = "searchjob:open-document"

@@ -3,24 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { ProposalsService } from "@/client"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-
-const LABELS: Record<string, string> = {
-  work: "Aggiungi esperienza",
-  education: "Aggiungi titolo di studio",
-  skills: "Aggiungi competenza",
-  languages: "Aggiungi lingua",
-  attestati: "Aggiungi attestato",
-  patenti: "Aggiungi patente",
-  certificates: "Aggiungi certificazione",
-  basics: "Aggiorna dati personali",
-}
-
-function summarize(value: Record<string, unknown>): string {
-  return Object.entries(value)
-    .filter(([k, v]) => k !== "source" && v && typeof v !== "object")
-    .map(([, v]) => String(v))
-    .join(" · ")
-}
+import { LABELS, summarize } from "./proposalText"
 
 export default function Proposals({ profileId }: { profileId: string }) {
   const queryClient = useQueryClient()

@@ -297,6 +297,13 @@ corso e quelli finiti negli ultimi minuti, così l'avanzamento si vede anche cam
   profilo» venuti da quel file. Il file decifrato resta nel browser e non va mai all'AI.
 - **Elimina** mostra i dati del profilo venuti da quel file e chiede ogni volta: «Tieni i dati nel profilo» oppure
   «Togli anche questi dati». Un CV allegato a una candidatura spontanea ancora da inviare non si può eliminare.
+- I dati nuovi letti da un documento entrano da soli nel profilo e compaiono in «Ultimi dati aggiunti dai
+  documenti», ognuno con «Annulla». Restano «da confermare» i dati in conflitto con quelli già presenti, il nome
+  e la data di nascita; un dato identico a uno già presente non si ripete. Si spegne in Impostazioni › Generale ›
+  «Dati dei documenti nel profilo da soli».
+- La scheda del Profilo mostra tutte le sezioni (dati personali, esperienze, istruzione, competenze, lingue,
+  patenti, attestati, certificazioni, disponibilità); ogni voce dice da dove viene («da: CV.pdf», che apre
+  l'anteprima, oppure «inserito da te»).
 - Durante il caricamento si vede l'invio di ogni file in percentuale; poi, accanto al documento, la fase
   dell'analisi (lettura del testo → analisi AI → fatto) con la barra.
 

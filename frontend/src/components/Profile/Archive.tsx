@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { Download, Eye, FileText, Trash2 } from "lucide-react"
-import { useState } from "react"
+import { useEffect, useState } from "react"
 
 import { DocumentsService } from "@/client"
 import { Badge } from "@/components/ui/badge"
@@ -9,7 +9,7 @@ import { Input } from "@/components/ui/input"
 import { Progress } from "@/components/ui/progress"
 import DeleteDocumentDialog from "./DeleteDocumentDialog"
 import DocumentPreview, { type PreviewDoc } from "./DocumentPreview"
-import { isAnalyzing } from "./documentKind"
+import { isAnalyzing, OPEN_DOCUMENT } from "./documentKind"
 
 const CATEGORY: Record<string, string> = {
   identita: "Identità",
@@ -36,6 +36,11 @@ export default function Archive({ profileId }: { profileId: string }) {
   const [q, setQ] = useState("")
   const [preview, setPreview] = useState<PreviewDoc | null>(null)
   const [toDelete, setToDelete] = useState<PreviewDoc | null>(null)
+  useEffect(() => {
+    const open = (e: Event) => setPreview((e as CustomEvent<PreviewDoc>).detail)
+    window.addEventListener(OPEN_DOCUMENT, open)
+    return () => window.removeEventListener(OPEN_DOCUMENT, open)
+  }, [])
   const queryClient = useQueryClient()
   const reanalyze = useMutation({
     mutationFn: (id: string) =>

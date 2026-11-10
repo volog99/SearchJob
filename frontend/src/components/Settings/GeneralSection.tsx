@@ -16,7 +16,7 @@ import {
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { SettingsGroup } from "./SettingsGroup"
-import { errorReason } from "./useAppSettings"
+import { errorReason, useAppSettings } from "./useAppSettings"
 
 const THEMES: [Theme, string][] = [
   ["light", "Chiaro"],
@@ -163,6 +163,7 @@ function Backup({ admin }: { admin: boolean }) {
 }
 
 export default function GeneralSection({ admin }: { admin: boolean }) {
+  const { data, save } = useAppSettings()
   return (
     <>
       <SettingsGroup section="generale" group="Aspetto" admin={admin}>
@@ -175,7 +176,13 @@ export default function GeneralSection({ admin }: { admin: boolean }) {
           </span>
         </div>
       </SettingsGroup>
-      <SettingsGroup section="generale" group="Dati e backup" admin={admin}>
+      <SettingsGroup
+        section="generale"
+        group="Dati e backup"
+        admin={admin}
+        data={data}
+        save={save}
+      >
         <Backup admin={admin} />
       </SettingsGroup>
     </>
