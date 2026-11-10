@@ -83,6 +83,13 @@ description: Use when starting, implementing or finishing any development task i
       ogni vincolo; `alembic upgrade head`, `downgrade -1` e di nuovo `upgrade head`.
 - [ ] Tabella nuova: controlla che il nome non esista già (es. `proposal`).
 
+## Checklist: lavoro in background (task)
+- [ ] Fasi per la barra: `tasks.report(percentuale, "Fase leggibile")` nei punti lenti (spec Fase 9 §5b).
+- [ ] `report`, `tasks.submit` e `submit_debounced` scrivono con una sessione propria: chiamali solo dopo il
+      `commit()` del lavoro, mai con scritture aperte (errori 148–149: SQLite aspetta 30 s).
+- [ ] Un test che dura molto più del solito è quasi sempre un blocco SQLite: cercalo prima di andare avanti.
+- [ ] Chiamate AI automatiche (non da un clic): dentro `runner.automatic()`, così contano nel tetto mensile.
+
 ## Checklist: nuovo provider AI
 - [ ] Adattatore in `backend/searchjob/ai/providers/` che implementa
       `complete(messages, tools?, schema?)` e restituisce l'uso dei token.
