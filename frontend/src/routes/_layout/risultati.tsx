@@ -3,6 +3,7 @@ import { createFileRoute } from "@tanstack/react-router"
 import { useState } from "react"
 
 import { type InsightGroupRate, InsightsService } from "@/client"
+import ApplicationsTabs from "@/components/Applications/ApplicationsTabs"
 import { NoProfile, PageLoading } from "@/components/Common/PageState"
 import Proposals from "@/components/Insights/Proposals"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
@@ -79,6 +80,7 @@ function Risultati() {
   )
   return (
     <div className="flex flex-col gap-6">
+      <ApplicationsTabs />
       <div>
         <h1 className="text-2xl font-bold">Risultati</h1>
         <p className="text-muted-foreground">

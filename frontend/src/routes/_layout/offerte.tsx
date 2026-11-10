@@ -1,10 +1,11 @@
 // Confronto offerte (spec Confronto offerte §2): 2–4 offerte affiancate, il migliore di ogni riga evidenziato.
 import { useQuery } from "@tanstack/react-query"
-import { createFileRoute, Link } from "@tanstack/react-router"
+import { createFileRoute } from "@tanstack/react-router"
 import { Pencil } from "lucide-react"
 import { useState } from "react"
 
-import { type OfferColumn, OffersService } from "@/client"
+import { ApplicationsService, type OfferColumn, OffersService } from "@/client"
+import ApplicationsTabs from "@/components/Applications/ApplicationsTabs"
 import { NoProfile, PageLoading } from "@/components/Common/PageState"
 import Negotiate from "@/components/Offers/Negotiate"
 import OfferEditor from "@/components/Offers/OfferEditor"
@@ -30,12 +31,26 @@ const ORIGIN: Record<string, string> = {
 function Offerte() {
   const { active, isLoading, isError } = useActiveProfile()
   const { ids } = Route.useSearch()
-  const list = (ids ?? "").split(",").filter(Boolean)
   const id = active?.id ?? ""
+  // dalla scheda «Offerte» senza scelta: le candidature in stato «offerta» (al massimo 4)
+  const apps = useQuery({
+    queryKey: ["applications", id],
+    queryFn: () =>
+      ApplicationsService.listApplications({ path: { profile_id: id } }).then(
+        (r) => r.data,
+      ),
+    enabled: Boolean(id) && !ids,
+  })
+  const list = ids
+    ? ids.split(",").filter(Boolean)
+    : (apps.data ?? [])
+        .filter((a) => a.status === "offerta")
+        .slice(0, 4)
+        .map((a) => a.id ?? "")
   const [editing, setEditing] = useState<string | null>(null)
   const [replyTo, setReplyTo] = useState<OfferColumn | null>(null)
   const cmp = useQuery({
-    queryKey: ["offers", id, ids],
+    queryKey: ["offers", id, list.join(",")],
     queryFn: () =>
       OffersService.compareOffers({
         path: { profile_id: id },
@@ -52,6 +67,7 @@ function Offerte() {
   const best = (cmp.data?.best ?? {}) as Record<string, string>
   return (
     <div className="flex flex-col gap-5">
+      <ApplicationsTabs />
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-2xl font-bold">Confronto offerte</h1>
@@ -60,13 +76,11 @@ function Offerte() {
             complessivo: decidi tu.
           </p>
         </div>
-        <Button asChild variant="outline">
-          <Link to="/candidature">← Candidature</Link>
-        </Button>
       </div>
       {list.length === 0 && (
         <p className="text-sm text-muted-foreground">
-          Scegli le offerte da confrontare dalla pagina Candidature.
+          Nessuna offerta da confrontare: quando una candidatura passa allo
+          stato «offerta» compare qui.
         </p>
       )}
       {cmp.isError && (
