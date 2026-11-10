@@ -39,7 +39,7 @@ test("carica cv e accetta proposta", async ({ page }) => {
     },
     status: "in_attesa",
   }
-  await page.route("**/api/v1/profiles/*/documents", (route) =>
+  await page.route("**/api/v1/profiles/*/documents*", (route) =>
     route.request().method() === "POST"
       ? route.fulfill({
           json: [
@@ -52,6 +52,10 @@ test("carica cv e accetta proposta", async ({ page }) => {
           ],
         })
       : route.continue(),
+  )
+  // la finestra «Dati trovati» resta chiusa: qui si prova l'elenco delle proposte nel Profilo
+  await page.route("**/api/v1/profiles/*/uploads/*", (route) =>
+    route.fulfill({ json: { done: false, documents: [] } }),
   )
   await page.route("**/api/v1/profiles/*/proposals*", (route) =>
     route.fulfill({ json: accepted ? [] : [proposal] }),

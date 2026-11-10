@@ -2535,6 +2535,10 @@ export type DocumentPublic = {
      */
     group_id: string | null;
     /**
+     * Upload Batch
+     */
+    upload_batch?: string | null;
+    /**
      * Expiry
      */
     expiry: string | null;
@@ -2754,6 +2758,32 @@ export type FollowupIn = {
      * Text
      */
     text?: string | null;
+};
+
+/**
+ * FoundItem
+ */
+export type FoundItem = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Status
+     */
+    status: string;
+    /**
+     * Patch
+     */
+    patch: {
+        [key: string]: unknown;
+    };
+    /**
+     * Conflict
+     */
+    conflict?: Array<{
+        [key: string]: unknown;
+    }> | null;
 };
 
 /**
@@ -3667,6 +3697,16 @@ export type KeyVerifyIn = {
      * Base Url
      */
     base_url?: string | null;
+};
+
+/**
+ * LatestUpload
+ */
+export type LatestUpload = {
+    /**
+     * Batch
+     */
+    batch: string | null;
 };
 
 /**
@@ -6019,6 +6059,94 @@ export type UpdatePassword = {
 };
 
 /**
+ * UploadSummary
+ */
+export type UploadSummary = {
+    /**
+     * Done
+     */
+    done: boolean;
+    /**
+     * Documents
+     */
+    documents: Array<UploadedDocument>;
+};
+
+/**
+ * UploadedDocument
+ */
+export type UploadedDocument = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Original Name
+     */
+    original_name: string;
+    /**
+     * Archive Name
+     */
+    archive_name: string | null;
+    /**
+     * Category
+     */
+    category: string | null;
+    /**
+     * Doc Type
+     */
+    doc_type: string | null;
+    /**
+     * Side
+     */
+    side: string | null;
+    /**
+     * Group Id
+     */
+    group_id: string | null;
+    /**
+     * Upload Batch
+     */
+    upload_batch?: string | null;
+    /**
+     * Expiry
+     */
+    expiry: string | null;
+    /**
+     * Status
+     */
+    status: string;
+    /**
+     * Status Message
+     */
+    status_message: string | null;
+    /**
+     * Ocr Confidence
+     */
+    ocr_confidence?: number | null;
+    /**
+     * Read Method
+     */
+    read_method?: string | null;
+    /**
+     * Phase
+     */
+    phase?: string | null;
+    /**
+     * Progress
+     */
+    progress?: number;
+    /**
+     * Created At
+     */
+    created_at: string;
+    /**
+     * Proposals
+     */
+    proposals?: Array<FoundItem>;
+};
+
+/**
  * UserCreate
  */
 export type UserCreate = {
@@ -7543,7 +7671,16 @@ export type documentsUploadDocumentsData = {
          */
         profile_id: string;
     };
-    query?: never;
+    query?: {
+        /**
+         * Batch
+         */
+        batch?: string | null;
+        /**
+         * Merge Images
+         */
+        merge_images?: boolean;
+    };
     url: '/api/v1/profiles/{profile_id}/documents';
 };
 
@@ -7850,6 +7987,70 @@ export type documentsGroupPdfResponses = {
      */
     200: unknown;
 };
+
+export type documentsLatestUploadData = {
+    body?: never;
+    path: {
+        /**
+         * Profile Id
+         */
+        profile_id: string;
+    };
+    query?: never;
+    url: '/api/v1/profiles/{profile_id}/uploads/latest';
+};
+
+export type documentsLatestUploadErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type documentsLatestUploadError = documentsLatestUploadErrors[keyof documentsLatestUploadErrors];
+
+export type documentsLatestUploadResponses = {
+    /**
+     * Successful Response
+     */
+    200: LatestUpload;
+};
+
+export type documentsLatestUploadResponse = documentsLatestUploadResponses[keyof documentsLatestUploadResponses];
+
+export type documentsUploadSummaryData = {
+    body?: never;
+    path: {
+        /**
+         * Profile Id
+         */
+        profile_id: string;
+        /**
+         * Batch
+         */
+        batch: string;
+    };
+    query?: never;
+    url: '/api/v1/profiles/{profile_id}/uploads/{batch}';
+};
+
+export type documentsUploadSummaryErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type documentsUploadSummaryError = documentsUploadSummaryErrors[keyof documentsUploadSummaryErrors];
+
+export type documentsUploadSummaryResponses = {
+    /**
+     * Successful Response
+     */
+    200: UploadSummary;
+};
+
+export type documentsUploadSummaryResponse = documentsUploadSummaryResponses[keyof documentsUploadSummaryResponses];
 
 export type proposalsListProposalsData = {
     body?: never;

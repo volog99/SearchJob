@@ -15,6 +15,7 @@ from searchjob.documents.extract import extract_text
 from searchjob.documents.identity import merge_front_back_pdf
 from searchjob.documents.ingest import ingest_many
 from searchjob.documents.manage import DocumentInUse, delete_document, linked_items
+from searchjob.documents.merge import images_to_pdf
 from searchjob.documents.models import CATEGORIES, Document
 from searchjob.documents.naming import archive_warnings
 from searchjob.profiles.models import Profile, get_owned_profile
@@ -33,6 +34,7 @@ class DocumentPublic(BaseModel):
     doc_type: str | None
     side: str | None
     group_id: uuid.UUID | None
+    upload_batch: uuid.UUID | None = None
     expiry: date | None
     status: str
     status_message: str | None
@@ -45,19 +47,29 @@ class DocumentPublic(BaseModel):
 
 @router.post("/profiles/{profile_id}/documents", response_model=list[DocumentPublic])
 async def upload_documents(profile_id: uuid.UUID, files: list[UploadFile], session: SessionDep,
-                           user: CurrentUser) -> list[Document]:
+                           user: CurrentUser, batch: uuid.UUID | None = None,
+                           merge_images: bool = False) -> list[Document]:
+    """`batch`: id del caricamento (finestra «Dati trovati»); `merge_images`: le foto diventano un solo PDF."""
     profile = get_owned_profile(session, user, profile_id)
-    out = []
+    items = []
     for upload in files:
         data = await upload.read()
         if len(data) > MAX_UPLOAD:
             raise HTTPException(413, f"{upload.filename}: file troppo grande (max 25 MB)")
+        items.append((upload.filename or "documento", data))
+    if merge_images:
         try:
-            out += ingest_many(session, profile, upload.filename or "documento", data)
+            items = [images_to_pdf(items)]
+        except ValueError as exc:
+            raise HTTPException(422, f"Unione delle pagine: {exc}") from None
+    out = []
+    for filename, data in items:
+        try:
+            out += ingest_many(session, profile, filename, data, batch=batch)
         except VaultLocked:
             raise HTTPException(409, "Sblocca la cassaforte per caricare documenti")
         except (ValueError, zipfile.BadZipFile) as exc:  # ZIP o EML rovinati o sospetti: il motivo in chiaro
-            raise HTTPException(422, f"{upload.filename}: {exc}"[:300]) from None
+            raise HTTPException(422, f"{filename}: {exc}"[:300]) from None
     return out
 
 

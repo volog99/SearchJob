@@ -4,15 +4,28 @@ import { useRef, useState } from "react"
 
 import { DocumentsService } from "@/client"
 import { Button } from "@/components/ui/button"
+import { Label } from "@/components/ui/label"
 import { Progress } from "@/components/ui/progress"
+import { Switch } from "@/components/ui/switch"
 import useCustomToast from "@/hooks/useCustomToast"
 import { handleError } from "@/utils"
+import UploadSummaryDialog from "./UploadSummaryDialog"
+
+const IMAGE = /\.(jpe?g|png|heic|heif|webp|tiff?|bmp|gif)$/i
+
+/** Le foto vanno unite in un PDF solo se sono almeno due e sono tutte immagini. */
+export const canMerge = (names: string[]) =>
+  names.length > 1 && names.every((n) => IMAGE.test(n))
 
 export default function DropZone({ profileId }: { profileId: string }) {
   const input = useRef<HTMLInputElement>(null)
   const [over, setOver] = useState(false)
   const queryClient = useQueryClient()
   const { showSuccessToast, showErrorToast } = useCustomToast()
+  const [merge, setMerge] = useState(false)
+  const [shown, setShown] = useState<{ batch: string; known: string[] } | null>(
+    null,
+  )
   const [sending, setSending] = useState<{
     name: string
     index: number
@@ -22,11 +35,17 @@ export default function DropZone({ profileId }: { profileId: string }) {
   const upload = useMutation({
     // un file per richiesta: così si vede l'avanzamento in byte di ognuno
     mutationFn: async (files: File[]) => {
-      for (const [index, file] of files.entries()) {
-        setSending({ name: file.name, index, total: files.length, percent: 0 })
-        await DocumentsService.uploadDocuments({
+      const batch = crypto.randomUUID()
+      const known: string[] = []
+      const together = merge && canMerge(files.map((f) => f.name))
+      const groups = together ? [files] : files.map((f) => [f])
+      for (const [index, group] of groups.entries()) {
+        const file = group[0]
+        setSending({ name: file.name, index, total: groups.length, percent: 0 })
+        const { data } = await DocumentsService.uploadDocuments({
           path: { profile_id: profileId },
-          body: { files: [file] },
+          query: { batch, merge_images: together },
+          body: { files: group },
           onUploadProgress: (e) =>
             setSending(
               (s) =>
@@ -38,15 +57,18 @@ export default function DropZone({ profileId }: { profileId: string }) {
                 },
             ),
         })
+        for (const doc of data ?? [])
+          if (doc.upload_batch !== batch) known.push(doc.original_name)
         await queryClient.invalidateQueries({
           queryKey: ["profile", profileId],
         })
       }
-      return files.length
+      setShown({ batch, known })
+      return groups.length
     },
     onSuccess: (count) =>
       showSuccessToast(
-        `${count} documenti caricati: segui l'analisi nell'archivio`,
+        `${count} documenti caricati: alla fine dell'analisi vedrai i dati trovati`,
       ),
     onError: handleError.bind(showErrorToast),
     onSettled: () => {
@@ -105,6 +127,22 @@ export default function DropZone({ profileId }: { profileId: string }) {
       >
         Scegli file
       </Button>
+      <div className="flex w-full items-center gap-2 text-sm">
+        <Switch id="unisci-foto" checked={merge} onCheckedChange={setMerge} />
+        <Label htmlFor="unisci-foto" className="font-normal">
+          Più foto dello stesso documento: uniscile in un solo PDF (una pagina
+          per foto)
+        </Label>
+      </div>
+      {shown && (
+        <UploadSummaryDialog
+          key={shown.batch}
+          profileId={profileId}
+          batch={shown.batch}
+          known={shown.known}
+          onClose={() => setShown(null)}
+        />
+      )}
     </section>
   )
 }
