@@ -18,7 +18,7 @@
   {% if contacts.phone %}<div class="row"><div class="label">{{ t.phone }}</div><div>{{ contacts.phone }}</div></div>{% endif %}
   {% if contacts.email %}<div class="row"><div class="label">Email</div><div>{{ contacts.email }}</div></div>{% endif %}
   {% if basics.location.city %}<div class="row"><div class="label">{{ t.address }}</div><div>{{ basics.location.city }}</div></div>{% endif %}
-  {% if basics.summary %}<h2>{{ t.summary }}</h2><div>{{ basics.summary }}</div>{% endif %}
+  {% if summary %}<h2>{{ t.summary }}</h2><div>{{ summary }}</div>{% endif %}
   {% if work %}<h2>{{ t.experience }}</h2>{% for w in work %}<div class="row"><div class="label">{{ w.period }}</div>
     <div><b>{{ w.position or "" }}</b>{% if w.name %} — {{ w.name }}{% endif %}{% if w.location %} <span class="muted">({{ w.location }})</span>{% endif %}
     {% if w.summary %}<div>{{ w.summary }}</div>{% endif %}

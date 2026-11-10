@@ -22,6 +22,7 @@ import { Route as LayoutCandidatureRouteImport } from './routes/_layout/candidat
 import { Route as LayoutCollegamentiRouteImport } from './routes/_layout/collegamenti'
 import { Route as LayoutConnettoriRouteImport } from './routes/_layout/connettori'
 import { Route as LayoutContattiRouteImport } from './routes/_layout/contatti'
+import { Route as LayoutCvRouteImport } from './routes/_layout/cv'
 import { Route as LayoutErroriRouteImport } from './routes/_layout/errori'
 import { Route as LayoutObblighiRouteImport } from './routes/_layout/obblighi'
 import { Route as LayoutOfferteRouteImport } from './routes/_layout/offerte'
@@ -96,6 +97,11 @@ const LayoutContattiRoute = LayoutContattiRouteImport.update({
   path: '/contatti',
   getParentRoute: () => LayoutRoute,
 } as any)
+const LayoutCvRoute = LayoutCvRouteImport.update({
+  id: '/cv',
+  path: '/cv',
+  getParentRoute: () => LayoutRoute,
+} as any)
 const LayoutErroriRoute = LayoutErroriRouteImport.update({
   id: '/errori',
   path: '/errori',
@@ -155,6 +161,7 @@ export interface FileRoutesByFullPath {
   '/collegamenti': typeof LayoutCollegamentiRoute
   '/connettori': typeof LayoutConnettoriRoute
   '/contatti': typeof LayoutContattiRoute
+  '/cv': typeof LayoutCvRoute
   '/errori': typeof LayoutErroriRoute
   '/obblighi': typeof LayoutObblighiRoute
   '/offerte': typeof LayoutOfferteRoute
@@ -177,6 +184,7 @@ export interface FileRoutesByTo {
   '/collegamenti': typeof LayoutCollegamentiRoute
   '/connettori': typeof LayoutConnettoriRoute
   '/contatti': typeof LayoutContattiRoute
+  '/cv': typeof LayoutCvRoute
   '/errori': typeof LayoutErroriRoute
   '/obblighi': typeof LayoutObblighiRoute
   '/offerte': typeof LayoutOfferteRoute
@@ -201,6 +209,7 @@ export interface FileRoutesById {
   '/_layout/collegamenti': typeof LayoutCollegamentiRoute
   '/_layout/connettori': typeof LayoutConnettoriRoute
   '/_layout/contatti': typeof LayoutContattiRoute
+  '/_layout/cv': typeof LayoutCvRoute
   '/_layout/errori': typeof LayoutErroriRoute
   '/_layout/obblighi': typeof LayoutObblighiRoute
   '/_layout/offerte': typeof LayoutOfferteRoute
@@ -227,6 +236,7 @@ export interface FileRouteTypes {
     | '/collegamenti'
     | '/connettori'
     | '/contatti'
+    | '/cv'
     | '/errori'
     | '/obblighi'
     | '/offerte'
@@ -249,6 +259,7 @@ export interface FileRouteTypes {
     | '/collegamenti'
     | '/connettori'
     | '/contatti'
+    | '/cv'
     | '/errori'
     | '/obblighi'
     | '/offerte'
@@ -272,6 +283,7 @@ export interface FileRouteTypes {
     | '/_layout/collegamenti'
     | '/_layout/connettori'
     | '/_layout/contatti'
+    | '/_layout/cv'
     | '/_layout/errori'
     | '/_layout/obblighi'
     | '/_layout/offerte'
@@ -385,6 +397,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LayoutContattiRouteImport
       parentRoute: typeof LayoutRoute
     }
+    '/_layout/cv': {
+      id: '/_layout/cv'
+      path: '/cv'
+      fullPath: '/cv'
+      preLoaderRoute: typeof LayoutCvRouteImport
+      parentRoute: typeof LayoutRoute
+    }
     '/_layout/errori': {
       id: '/_layout/errori'
       path: '/errori'
@@ -473,6 +492,7 @@ interface LayoutRouteChildren {
   LayoutCollegamentiRoute: typeof LayoutCollegamentiRoute
   LayoutConnettoriRoute: typeof LayoutConnettoriRoute
   LayoutContattiRoute: typeof LayoutContattiRoute
+  LayoutCvRoute: typeof LayoutCvRoute
   LayoutErroriRoute: typeof LayoutErroriRoute
   LayoutObblighiRoute: typeof LayoutObblighiRoute
   LayoutOfferteRoute: typeof LayoutOfferteRoute
@@ -491,6 +511,7 @@ const LayoutRouteChildren: LayoutRouteChildren = {
   LayoutCollegamentiRoute: LayoutCollegamentiRoute,
   LayoutConnettoriRoute: LayoutConnettoriRoute,
   LayoutContattiRoute: LayoutContattiRoute,
+  LayoutCvRoute: LayoutCvRoute,
   LayoutErroriRoute: LayoutErroriRoute,
   LayoutObblighiRoute: LayoutObblighiRoute,
   LayoutOfferteRoute: LayoutOfferteRoute,

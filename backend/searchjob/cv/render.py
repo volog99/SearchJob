@@ -20,6 +20,8 @@ from searchjob.cv.docx import render_docx as _render_docx
 from searchjob.cv.models import GeneratedCV
 from searchjob.cv.privacy_clause import clause_text
 from searchjob.cv.quality import quality
+from searchjob.cv.settings import CvSettings, photo_uri
+from searchjob.cv.settings import load as load_settings
 from searchjob.documents.models import Document
 from searchjob.documents.naming import archive_name
 from searchjob.profiles.contacts import Contacts, effective_contacts
@@ -28,7 +30,6 @@ from searchjob.profiles.sheet import Sheet, split_name
 
 Style = Literal["ats", "moderno", "europass"]
 STYLE_LABEL = {"ats": "ATS", "moderno": "Moderno", "europass": "Europass"}
-SECTION_ORDER = ["summary", "skills", "work", "education", "certs", "languages"]
 _ENV = Environment(loader=FileSystemLoader(Path(__file__).parent / "templates"),
                    autoescape=select_autoescape(["html", "j2"]), trim_blocks=True, lstrip_blocks=True)
 TITLES = {
@@ -43,6 +44,10 @@ TITLES = {
 }
 
 
+_CTX_KEY = {"summary": "summary", "skills": "competencies", "work": "work", "education": "education",
+            "certs": "certs", "languages": "languages"}
+
+
 def _fmt(raw: str | None) -> str:
     d = parse_it_date(raw)
     if d is None or d.year is None:
@@ -55,27 +60,37 @@ def _period(start: str | None, end: str | None, now: str) -> str:
     return f"{a} - {b}" if a else (b if end else "")  # trattino semplice: i filtri lo leggono sempre
 
 
-def build_context(sheet: Sheet, contacts: Contacts, lang: str = "it", privacy: bool = False) -> dict[str, Any]:
+def build_context(sheet: Sheet, contacts: Contacts, lang: str = "it", privacy: bool = False,
+                  settings: CvSettings | None = None, photo: str | None = None) -> dict[str, Any]:
+    """`settings`: ordine, sezioni nascoste e competenze in evidenza dello studio; `photo`: data URI o None."""
+    settings = settings or CvSettings()
     t = TITLES[lang]
     certs = [{"title": f"Patente {', '.join(p.categorie)}{' + CQC' if p.cqc else ''}", "org": "",
               "year": _fmt(p.scadenza) and f"scad. {_fmt(p.scadenza)}"} for p in sheet.patenti if p.categorie]
     certs += [{"title": a.nome, "org": a.ente or "", "year": _fmt(a.data)} for a in sheet.attestati if a.nome]
     certs += [{"title": c.name, "org": c.issuer or "", "year": _fmt(c.date)} for c in sheet.certificates if c.name]
-    return {
-        "lang": lang, "t": t, "basics": sheet.basics, "contacts": contacts, "order": SECTION_ORDER,
+    ctx: dict[str, Any] = {
+        "lang": lang, "t": t, "basics": sheet.basics, "contacts": contacts, "photo": photo,
+        "order": [x for x in settings.order if x not in settings.hidden],
         "privacy": clause_text(lang) if privacy else None,
+        "summary": sheet.basics.summary,
         "work": [{**w.model_dump(), "period": _period(w.startDate, w.endDate, t["now"])} for w in sheet.work],
         "education": [{**e.model_dump(), "period": _period(e.startDate, e.endDate, t["now"]) if e.startDate
                        else _fmt(e.endDate)} for e in sheet.education],
-        "competencies": [s.name for s in sheet.skills if s.name],
+        "competencies": settings.highlight or [s.name for s in sheet.skills if s.name],
         "certs": certs,
         "languages": [f"{lg.language} ({lg.fluency})" if lg.fluency else lg.language
                       for lg in sheet.languages if lg.language],
     }
+    for section in settings.hidden:  # una sezione nascosta sparisce da tutti i modelli e dal DOCX
+        ctx[_CTX_KEY[section]] = None if section == "summary" else []
+    return ctx
 
 
-def render_html(sheet: Sheet, contacts: Contacts, style: Style, lang: str = "it", privacy: bool = False) -> str:
-    return _ENV.get_template(f"{style}.html.j2").render(**build_context(sheet, contacts, lang, privacy))
+def render_html(sheet: Sheet, contacts: Contacts, style: Style, lang: str = "it", privacy: bool = False,
+                settings: CvSettings | None = None, photo: str | None = None) -> str:
+    ctx = build_context(sheet, contacts, lang, privacy, settings, photo)
+    return _ENV.get_template(f"{style}.html.j2").render(**ctx)
 
 
 def render_letter_html(sheet: Sheet, contacts: Contacts, paragraphs: list[str], company: str | None,
@@ -106,8 +121,9 @@ def pdf_has_text(pdf: bytes, min_chars: int = 40) -> bool:
     return len(text.strip()) >= min_chars
 
 
-def render_docx(sheet: Sheet, contacts: Contacts, style: Style, lang: str = "it", privacy: bool = False) -> bytes:
-    return _render_docx(build_context(sheet, contacts, lang, privacy), style)
+def render_docx(sheet: Sheet, contacts: Contacts, style: Style, lang: str = "it", privacy: bool = False,
+                settings: CvSettings | None = None) -> bytes:
+    return _render_docx(build_context(sheet, contacts, lang, privacy, settings), style)
 
 
 def _store(session: Session, profile_id: uuid.UUID, data: bytes, name: str, mime: str) -> Document:
@@ -131,7 +147,8 @@ def generate_cv(session: Session, profile: Any, style: Style, lang: str = "it", 
         GeneratedCV.profile_id == profile.id, GeneratedCV.style == style)).one() or 0)
     surname = split_name(sheet.basics.name)[1]
     detail = f"v{version}" + ("-adattato" if job_id else "")
-    html = render_html(sheet, contacts, style, lang, privacy)
+    cv_settings = load_settings(profile)
+    html = render_html(sheet, contacts, style, lang, privacy, cv_settings, photo_uri(session, cv_settings, style))
     pdf = html_to_pdf(html)
     checked = quality(sheet, unescape(re.sub(r"<[^>]+>", " ", html)))  # testo finale, con i contatti veri
     report = {**(report or {}), "qualita": {"score": checked.score,
@@ -139,7 +156,7 @@ def generate_cv(session: Session, profile: Any, style: Style, lang: str = "it", 
     pdf_name = archive_name("cv_generati", STYLE_LABEL[style], surname, detail, None, "pdf")
     report["ats_pdf"] = check_pdf(pdf, sheet.model_copy(update={"basics": sheet.basics.model_copy(
         update={"email": contacts.email, "phone": contacts.phone})}), pdf_name).model_dump()
-    docx = render_docx(sheet, contacts, style, lang, privacy)
+    docx = render_docx(sheet, contacts, style, lang, privacy, cv_settings)
     pdf_doc = _store(session, profile.id, pdf, pdf_name, "application/pdf")
     docx_doc = _store(session, profile.id, docx, archive_name("cv_generati", STYLE_LABEL[style], surname, detail, None, "docx"),
                       "application/vnd.openxmlformats-officedocument.wordprocessingml.document")

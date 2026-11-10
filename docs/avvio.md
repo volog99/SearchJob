@@ -352,6 +352,10 @@ corso e quelli finiti negli ultimi minuti, così l'avanzamento si vede anche cam
 - **Controllo finale:** ogni CV generato viene riletto come fa un filtro. Il punteggio scende se manca il testo
   (10), se il testo è su due colonne (55), se nome, email o telefono non si leggono (50) o se le esperienze non hanno
   date (60). Avvisi: trattini lunghi nelle date, caratteri rotti, corpo piccolo, troppe pagine, nome del file.
+- **Studio «Crea CV»** (menu «Io» → «Crea CV»): a sinistra titolo, profilo, competenze in evidenza (max 12),
+  ordine delle sezioni da trascinare con l'interruttore per nasconderle, punti delle esperienze e foto (facoltativa,
+  mai nel modello ATS); al centro l'anteprima che segue la bozza; a destra il punteggio ATS. «Salva modifiche»
+  scrive nella scheda come «inserito da te»; «Genera PDF e DOCX» salva e mostra il controllo finale del PDF.
 - **Punteggio per annuncio** (`POST /profiles/{id}/cv/ats`, nello studio «Crea CV»): parole chiave 40%,
   competenze 20%, titolo 15%, sezioni 15%, date 10%, con le parole mancanti e i consigli.
 

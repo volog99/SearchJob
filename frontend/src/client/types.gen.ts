@@ -943,6 +943,16 @@ export type Body_backup_restore = {
 };
 
 /**
+ * Body_cv-upload_photo
+ */
+export type Body_cv_upload_photo = {
+    /**
+     * File
+     */
+    file: Blob | File;
+};
+
+/**
  * Body_documents-upload_documents
  */
 export type Body_documents_upload_documents = {
@@ -2298,6 +2308,32 @@ export type CvIn = {
      * Lang
      */
     lang?: 'it' | 'en';
+};
+
+/**
+ * CvSettings
+ */
+export type CvSettings = {
+    /**
+     * Order
+     */
+    order?: Array<string>;
+    /**
+     * Hidden
+     */
+    hidden?: Array<string>;
+    /**
+     * Highlight
+     */
+    highlight?: Array<string>;
+    /**
+     * Photo
+     */
+    photo?: boolean;
+    /**
+     * Photo Document Id
+     */
+    photo_document_id?: string | null;
 };
 
 /**
@@ -4787,6 +4823,27 @@ export type Preferences = {
 };
 
 /**
+ * PreviewIn
+ */
+export type PreviewIn = {
+    /**
+     * Style
+     */
+    style?: 'ats' | 'moderno' | 'europass';
+    /**
+     * Lang
+     */
+    lang?: 'it' | 'en';
+    /**
+     * Sheet
+     */
+    sheet?: {
+        [key: string]: unknown;
+    } | null;
+    settings?: CvSettings | null;
+};
+
+/**
  * PrivateUserCreate
  */
 export type PrivateUserCreate = {
@@ -4850,6 +4907,12 @@ export type Profile = {
      * Learned
      */
     learned?: {
+        [key: string]: unknown;
+    };
+    /**
+     * Cv Settings
+     */
+    cv_settings?: {
         [key: string]: unknown;
     };
     /**
@@ -8093,6 +8156,161 @@ export type documentsUploadSummaryResponses = {
 };
 
 export type documentsUploadSummaryResponse = documentsUploadSummaryResponses[keyof documentsUploadSummaryResponses];
+
+export type cvReadSettingsData = {
+    body?: never;
+    path: {
+        /**
+         * Profile Id
+         */
+        profile_id: string;
+    };
+    query?: never;
+    url: '/api/v1/profiles/{profile_id}/cv/settings';
+};
+
+export type cvReadSettingsErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type cvReadSettingsError = cvReadSettingsErrors[keyof cvReadSettingsErrors];
+
+export type cvReadSettingsResponses = {
+    /**
+     * Successful Response
+     */
+    200: CvSettings;
+};
+
+export type cvReadSettingsResponse = cvReadSettingsResponses[keyof cvReadSettingsResponses];
+
+export type cvSaveSettingsData = {
+    body: CvSettings;
+    path: {
+        /**
+         * Profile Id
+         */
+        profile_id: string;
+    };
+    query?: never;
+    url: '/api/v1/profiles/{profile_id}/cv/settings';
+};
+
+export type cvSaveSettingsErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type cvSaveSettingsError = cvSaveSettingsErrors[keyof cvSaveSettingsErrors];
+
+export type cvSaveSettingsResponses = {
+    /**
+     * Successful Response
+     */
+    200: CvSettings;
+};
+
+export type cvSaveSettingsResponse = cvSaveSettingsResponses[keyof cvSaveSettingsResponses];
+
+export type cvEditSectionData = {
+    /**
+     * Value
+     */
+    body: unknown;
+    path: {
+        /**
+         * Profile Id
+         */
+        profile_id: string;
+        /**
+         * Section
+         */
+        section: string;
+    };
+    query?: never;
+    url: '/api/v1/profiles/{profile_id}/sheet/{section}';
+};
+
+export type cvEditSectionErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type cvEditSectionError = cvEditSectionErrors[keyof cvEditSectionErrors];
+
+export type cvEditSectionResponses = {
+    /**
+     * Successful Response
+     */
+    200: Profile;
+};
+
+export type cvEditSectionResponse = cvEditSectionResponses[keyof cvEditSectionResponses];
+
+export type cvPreviewData = {
+    body: PreviewIn;
+    path: {
+        /**
+         * Profile Id
+         */
+        profile_id: string;
+    };
+    query?: never;
+    url: '/api/v1/profiles/{profile_id}/cv/preview';
+};
+
+export type cvPreviewErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type cvPreviewError = cvPreviewErrors[keyof cvPreviewErrors];
+
+export type cvPreviewResponses = {
+    /**
+     * Successful Response
+     */
+    200: unknown;
+};
+
+export type cvUploadPhotoData = {
+    body: Body_cv_upload_photo;
+    path: {
+        /**
+         * Profile Id
+         */
+        profile_id: string;
+    };
+    query?: never;
+    url: '/api/v1/profiles/{profile_id}/cv/photo';
+};
+
+export type cvUploadPhotoErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type cvUploadPhotoError = cvUploadPhotoErrors[keyof cvUploadPhotoErrors];
+
+export type cvUploadPhotoResponses = {
+    /**
+     * Successful Response
+     */
+    200: CvSettings;
+};
+
+export type cvUploadPhotoResponse = cvUploadPhotoResponses[keyof cvUploadPhotoResponses];
 
 export type proposalsListProposalsData = {
     body?: never;
