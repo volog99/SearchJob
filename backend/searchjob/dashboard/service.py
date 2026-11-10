@@ -15,12 +15,13 @@ from searchjob.ai.models import AiCall
 from searchjob.applications.models import Application
 from searchjob.core import keys
 from searchjob.core.actor import actor
-from searchjob.dashboard.keys import DashboardKeySummary, key_summaries
+from searchjob.dashboard.keys import DashboardKeySummary, key_alerts, key_summaries
 from searchjob.insights.metrics import outcome
 from searchjob.jobs.models import Job, JobMatch, SearchRun, Source
 from searchjob.jobs.occupation import normalize_title
 from searchjob.jobs.requirements import compare
 from searchjob.profiles.sheet import Sheet
+from searchjob.settings.keys import KeyOut, overview
 from searchjob.settings.service import get_settings
 
 TOP = 10
@@ -141,7 +142,8 @@ def _totals(jobs: list, apps: list[Application], threshold: int, start: datetime
             "applications": sum(_within(a.sent_at, start, end) for a in apps)}
 
 
-def _todo(session: Session, profile: Any, apps: list[Application], now: datetime, admin: bool) -> list[TodoItem]:
+def _todo(session: Session, profile: Any, apps: list[Application], now: datetime, admin: bool,
+          key_rows: list[KeyOut] | None = None) -> list[TodoItem]:
     items: list[TodoItem] = []
     for app in apps:
         job = session.get(Job, app.job_id)
@@ -163,6 +165,7 @@ def _todo(session: Session, profile: Any, apps: list[Application], now: datetime
         items.append(TodoItem(kind="fonte", text=f"Fonte «{source.name or source.kind}» {state}", link=link))
     # ruoli AI in riserva (spec Selezione rapida §7.4): una voce per ruolo, solo a chi può cambiare i modelli
     items += [TodoItem(kind="riserva", text=t, link="/settings/ai") for t in (reserve.notes(session) if admin else [])]
+    items += [TodoItem(**alert.model_dump()) for alert in key_alerts(key_rows or [])]  # chiavi: solo amministratore
     from searchjob.contacts.reminders import (
         due_today,  # rubrica: promemoria della giornata italiana
     )
@@ -267,10 +270,11 @@ def dashboard(session: Session, profile: Any, *, days: int | None, pertinent_onl
                   and j.id not in applied], key=lambda x: -x[1].score)[:TOP_JOBS]  # type: ignore[union-attr]
     period_jobs = [(j, m) for j, m in jobs if _within(j.created_at, start, now)
                    and (not pertinent_only or _pertinent(m, threshold))]
+    key_rows = overview(session, now, viewer=actor() or profile.owner_id) if admin else []  # letto una volta sola
     return DashboardOut(
-        days=days, totals=totals, todo=_todo(session, profile, apps, now, admin), trend=trend, funnel=funnel,
+        days=days, totals=totals, todo=_todo(session, profile, apps, now, admin, key_rows), trend=trend, funnel=funnel,
         top_jobs=[TopJob(job_id=j.id, title=(j.data or {}).get("title"), company=(j.data or {}).get("company"),
                          score=m.score) for j, m in top],  # type: ignore[union-attr]
         occupations=_occupations(period_jobs, Sheet.model_validate(profile.sheet or {})),
         system=_system(session, profile, now), errors=_errors(session),
-        keys=key_summaries(session, now, viewer=actor() or profile.owner_id) if admin else None)
+        keys=key_summaries(session, now, rows=key_rows) if admin else None)

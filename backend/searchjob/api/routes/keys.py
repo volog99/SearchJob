@@ -21,6 +21,7 @@ from searchjob.core.vault import VaultLocked, vault
 from searchjob.jobs import keycheck as svc_keycheck
 from searchjob.models import Message
 from searchjob.settings import keys as overview_mod
+from searchjob.settings import keys_daily as _keys_daily  # noqa: F401  (registra il controllo giornaliero)
 from searchjob.settings.keys import KeyOut
 
 router = APIRouter(prefix="/keys", tags=["keys"])
