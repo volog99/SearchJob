@@ -2,7 +2,7 @@
 
 - **Data:** 2026-11-08
 - **Stato:** in revisione
-- **Anteprima UI:** https://claude.ai/artifact/Wuuuofy6MsRDQ1S9Byktgn (mockup con dati di esempio)
+- **Anteprima UI:** https://claude.ai/artifact/DUav8gvnioRtboeQ89ztnE (mockup del rifacimento grafico, direzione A; storico: https://claude.ai/artifact/Wuuuofy6MsRDQ1S9Byktgn)
 
 ## 1. Obiettivo
 

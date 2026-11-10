@@ -1,53 +1,82 @@
 # Guida di stile — SearchJob
 
-Stile "sobrio professionale" approvato il 2026-11-09 sul mockup (vedi `Anteprima UI` nello spec
-principale). Vale per tutto il frontend; il mockup è il riferimento visivo.
+Direzione A «Grafite e ambra», approvata dal proprietario il 10/11/2026. Solo tema scuro. Questo file è il
+riferimento breve: i dettagli (contrasti, ogni pagina, ogni attesa) sono nella spec
+`docs/superpowers/specs/2026-11-10-rifacimento-grafica.md`; il mockup è l'«Anteprima UI» nello spec principale.
 
 ## Principi
-- Un solo colore d'accento (blu notte); tutto il resto è neutro caldo.
-- Molto spazio, bordi sottili, ombre appena percettibili; nessun gradiente, nessuna emoji come icona.
-- Numeri allineati (`tabular-nums`) in tabelle, punteggi e Dashboard.
-- Contrasto testo ≥ 4.5:1; aree cliccabili ≥ 44 px.
+- Un solo colore d'azione (ambra); il verdeacqua è la voce dell'AI; i colori di stato hanno sempre icona o testo.
+- Profondità con le superfici (fondo → 1 → 2 → 3) e bordi sottili, non con le ombre. Ombra solo su finestre,
+  popover, menu e pannelli laterali.
+- Densità da strumento usato ogni giorno: righe 44 px, schede con 20 px interni, titolo e contenuto a 12 px.
+- L'utente sa sempre cosa sta succedendo: ogni attesa ha un segnale, un testo in italiano e uno stato finale (spec §4).
+- Nessun campo obbligatorio: il vuoto è un valore valido e ha il suo stato vuoto con un'azione.
 
-## Colori (variabili shadcn in `frontend/src/index.css`, tema chiaro)
+## Colori (token in `frontend/src/index.css`, esadecimali: spec §2.1 per la tabella completa e i contrasti)
 
-| Ruolo | Hex | Variabile → valore |
+| Ruolo | Hex | Token |
 |---|---|---|
-| Sfondo pagina | `#FAFAF9` | `--background: oklch(0.985 0.001 106.4)` |
-| Superfici (schede, pannelli) | `#FFFFFF` | `--card`, `--popover: oklch(1 0 0)` |
-| Testo | `#0F1115` | `--foreground`, `--card-foreground: oklch(0.177 0.009 264.3)` |
-| Testo secondario | `#5F6368` | `--muted-foreground: oklch(0.498 0.009 253.9)` |
-| Accento | `#1F3A68` | `--primary: oklch(0.353 0.087 260.4)`, `--ring` |
-| Accento hover | `#172C50` | (hover di `bg-primary`) `oklch(0.296 0.071 260.5)` |
-| Testo su accento | `#FFFFFF` | `--primary-foreground: oklch(1 0 0)` |
-| Tinta accento (selezioni, info) | `#EEF1F6` | `--accent: oklch(0.957 0.007 260.7)` |
-| Neutro chiaro (hover, secondario) | `#F4F3F0` | `--secondary`, `--muted: oklch(0.964 0.004 91.4)` |
-| Bordi | `#E8E6E1` | `--border: oklch(0.925 0.007 88.6)` |
-| Bordi dei campi | `#DCD9D3` | `--input: oklch(0.886 0.009 84.6)` |
-| Errore / truffa | `#A3271B` su `#FAEBE9` | `--destructive: oklch(0.472 0.162 29.8)` |
-| Successo | `#1E6B43` su `#E8F3EC` | — |
-| Avviso | `#8A4B0C` su `#FAF1E3` | — |
-| Spontanea (etichetta) | `#5B2DB0` su `#F1EAFE` | — |
+| Fondo | `#141311` | `--background` |
+| Superfici 1 / 2 / 3 | `#1B1A17` / `#222120` / `#2A2927` | `--card` / `--surface-2` / `--surface-3` |
+| Bordo sottile / forte | `#383631` / `#6B675E` | `--border` / `--border-strong` |
+| Testo primario / secondario / muto | `#F2EEE6` / `#B8B2A6` / `#8F8A7E` | `--foreground` / `--foreground-secondary` / `--muted-foreground` |
+| Azione (ambra), hover, attivo, tenue | `#E9A83B`, `#F2B856`, `#D9962A`, `#3A2C14` | `--primary`, `--primary-hover`, `--primary-active`, `--primary-soft` |
+| Testo su azione | `#1A1206` | `--primary-foreground` |
+| AI (tenue) | `#5CC9BE` (`#163431`) | `--ai` (`--ai-soft`) |
+| Successo / attenzione / errore / info | `#7FD3A4` / `#F0CF5E` / `#F28B82` / `#8AB4F8` (tenui: `#16301F` / `#3A3110` / `#3D1A17` / `#16243A`) | `--success`, `--warning`, `--destructive`, `--info` (+ `-soft`) |
+| Grafici, serie 1 / 2 / 3 | `#BE861C` / `#22A094` / `#9B78D8` | `--chart-1/2/3` |
 
-Il tema scuro resta quello di shadcn finché non viene progettato.
+Contrasto: testo ≥ 4,5:1, testo grande, icone e bordi dei campi ≥ 3:1. Focus: anello primario 2 px, offset 2 px.
 
 ## Tipografia
-- **Inter** (variabile, asse `opsz`), unico carattere: `Inter:opsz,wght@14..32,400..700`.
-- Titoli: peso 600, `letter-spacing: -0.02em` (h1 `-0.03em`). h1 28 px, h2 18 px, h3 14–15 px.
-- Testo: 14 px; secondario 13 px; etichette di tabella 11 px maiuscolo, `letter-spacing: .06em`.
-- Numeri grandi della Dashboard: 40 px, peso 600, `tabular-nums`.
+- **IBM Plex Sans** (variabile, `@fontsource-variable/ibm-plex-sans`) per tutto; **IBM Plex Mono** 500 per orari,
+  importi, codici, conteggi e stati tecnici. Nel bundle, mai da CDN.
+- Scala: numero grande 32/36 (600), h1 24/30 (600, `-0.02em`), h2 17/24 (600), h3 15/20 (600), testo 14/20,
+  secondario 13/18, etichette 12/16 (500; maiuscolo spaziato `0.04em` solo per intestazioni di tabella e gruppi).
+- Pesi 400, 500, 600; mai 700; niente sotto i 12 px. Cifre tabulari ovunque ci sono numeri.
+- Date in italiano: «12 ott», «14 nov, 10:30»; «06/11/2026» solo nelle tabelle.
 
-## Forme e profondità
-- Raggio: schede 14 px, pulsanti e campi 9 px, etichette (chip) a pillola.
-- Ombra delle schede: `0 1px 2px rgba(15,17,21,.04), 0 1px 1px rgba(15,17,21,.02)`.
-- Pannelli sovrapposti (Appunti, Assistente): `0 8px 24px rgba(15,17,21,.12)`.
+## Spazi, raggi, griglia
+- Griglia di 4 px: 4, 8, 12, 16, 20, 24, 32, 40, 48, 64. Margine di pagina 24 px (16 sul telefono); 32 tra sezioni,
+  16 tra schede; moduli: etichetta → campo 6, tra campi 16, tra gruppi 24.
+- Raggi per ruolo: chip e badge 4 px, pulsanti, campi e linguette 6 px, schede, finestre e popover 10 px.
+- Contenuto `max-width` 1280 px; moduli lunghi 760 px; testo 65ch. Elenco + dettaglio: 7 + 5 colonne da `lg`.
+- Barra laterale 240 px; icone (56 px, tooltip) tra `md` e `lg`; cassetto di 300 px sotto `md`.
+- Punti di rottura: `sm` 640, `md` 768, `lg` 1024, `xl` 1280. Verifica a **1366×768** e **390×844**.
+- Aree tattili ≥ 40 px sul telefono (`touch:`); righe cliccabili 48 px.
 
-## Componenti
-- **Intestazione:** fissa in alto, bianco all'86% con sfocatura dello sfondo; marchio quadrato scuro
-  "S" + "SearchJob"; voce di menu attiva su fondo `#0F1115` con testo bianco.
-- **Pulsante primario:** fondo accento, testo bianco, ombra `0 1px 2px rgba(31,58,104,.25)`;
-  hover `#172C50`. **Secondario:** bianco con bordo `#DCD9D3`, hover `#F4F3F0`.
-- **Selettori a segmenti** (periodo, filtri): voce attiva su fondo `#0F1115`.
-- **Etichette di stato:** testo scuro del colore su fondo chiaro dello stesso colore (tabella sopra).
-- **Grafici:** accento per la serie principale, `#B4C0D4` per la serie di confronto, `#C2410C`
-  tratteggiato per la terza.
+## Componenti (spec §3)
+- **Pulsanti:** primario (ambra, testo scuro), secondario (superficie 2 + bordo forte), fantasma, distruttivo
+  (con conferma), link. Misure 32/36/40 px. Stato **in attesa**: spinner 14 px + gerundio («Salvo…»), larghezza fissa.
+  Un solo primario per vista; disabilitato sempre con il motivo (`DisabledHint`).
+- **Campi:** etichetta sopra (12/500), aiuto sotto in muto, errore con icona; larghi quanto il dato; salvataggio
+  automatico con «Salvato alle 14:32».
+- **Schede:** titolo h2 e azione sulla stessa riga, contenuto subito sotto; mai vuote (stato vuoto con azione).
+- **Tabelle:** intestazioni 12 px maiuscole mute, righe 44 px, numeri a destra in mono; sotto `md` diventano
+  elenchi a due righe. **Badge:** 22 px, raggio 4, tenue + testo colorato + icona o puntino; badge «AI» verdeacqua.
+- **Finestre** max 560 px, **pannelli laterali** 480 px (tutto schermo sotto `lg`), Esc chiude, focus intrappolato.
+- **Avvisi:** inline con bordo sinistro 3 px e «Riprova»; toast (sonner) in basso a destra, 4 s, un'azione.
+- **Intestazione:** selettore del profilo a sinistra; a destra Attività (anello + conteggio), Appunti, Assistente,
+  Notifiche. **Barra di stato** in basso (24 px): «Pronto» o l'attività in corso, ultimo salvataggio, connessione.
+
+## Stati di attesa («sai sempre cosa succede», spec §4)
+Navigazione → barra globale 2 px; dati → skeleton (dopo 150 ms, almeno 300 ms); salvataggio → «Salvataggio…» /
+«Salvato alle 14:32» / «Non salvato · Riprova»; ricerca annunci → scheda in cima con conteggi che crescono;
+analisi AI e CV → elenco di fasi con spunte e costo in mono; email → badge «Invio…» e toast «Apri»; rete →
+striscia «Senza connessione al server · Riprovo tra 5 s»; cassaforte → schermo di blocco con campo password;
+errore di pagina → riquadro con causa e «Riprova». Mai un'attesa senza testo.
+
+## Animazioni (spec §5)
+150–300 ms, curva `cubic-bezier(.2,.8,.2,1)`: `fade-in` 150, `rise` 200, `list-in` 200 + 30 ms a riga (max 8),
+`count-up` 600, `bar-fill` 400, `press` 100, `check-pop` 250, `shimmer` 1,6 s, `pulse-dot` 1,2 s, `drawer` 250,
+`tab-indicator` 200, cambio pagina 150. Con `prefers-reduced-motion` tutto a 0,01 ms e valore finale subito.
+Niente sfondi animati, particelle, parallasse, gradienti in movimento.
+
+## Regole contro l'«effetto AI» (spec §7)
+Niente gradienti di colore (solo anello e shimmer), niente bagliori o `blur`, niente ombre gonfie, niente emoji
+come icone (solo `lucide-react` 16/18/20 px), niente schede tutte uguali con l'icona nel quadratino colorato,
+niente «Benvenuto», «Nessun dato», «Inserisci qui», «✨». Al loro posto: superfici piatte, raggi per ruolo, testi
+concreti con il passo successivo («Nessun annuncio ancora. Avvia la prima ricerca: ci vogliono 2–3 minuti»),
+orari e importi in mono, «Salvato alle 14:32» invece di una spunta muta.
+Controllo: `grep -rn "gradient\|shadow-xl\|shadow-2xl\|dark:\|Nessun dato\|Inserisci qui" frontend/src` → 0 fuori
+da `skeleton.tsx`.
