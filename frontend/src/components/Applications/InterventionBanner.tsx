@@ -48,10 +48,10 @@ export default function InterventionBanner({
       queryClient.invalidateQueries({ queryKey: ["applications", profileId] }),
   })
   return (
-    <div className="flex flex-col gap-3 rounded-lg bg-red-50 p-4 text-sm dark:bg-red-950/30">
+    <div className="flex flex-col gap-3 rounded-lg bg-destructive-soft p-4 text-sm">
       <div>
-        <b className="text-red-700">Serve il tuo intervento:</b> {app.title} —{" "}
-        {app.reason}
+        <b className="text-destructive">Serve il tuo intervento:</b> {app.title}{" "}
+        — {app.reason}
       </div>
       {needsId && (
         <fieldset className="flex flex-col gap-1">

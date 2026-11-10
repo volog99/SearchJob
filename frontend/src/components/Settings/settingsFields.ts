@@ -146,11 +146,6 @@ const c = (
 
 export const FIELDS: FieldDef[] = [
   // Generale
-  c("tema", "generale", "Aspetto", "Tema", "Chiaro, scuro o come il sistema.", [
-    "scuro",
-    "chiaro",
-    "colori",
-  ]),
   s(
     "show_technical",
     "generale",

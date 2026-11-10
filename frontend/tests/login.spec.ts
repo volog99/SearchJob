@@ -123,3 +123,19 @@ test("Redirects to /login when token is wrong", async ({ page }) => {
   await page.waitForURL("/login")
   await expect(page).toHaveURL("/login")
 })
+
+// Solo tema scuro (spec 2026-11-10 §9.2): anche con il sistema in modalità chiara l'app resta scura, senza classe `dark`.
+test.describe("tema", () => {
+  test.use({ colorScheme: "light" })
+
+  test("l'app resta scura con il sistema in modalità chiara", async ({
+    page,
+  }) => {
+    await page.goto("/login")
+    await expect(page.locator("body")).toHaveCSS(
+      "background-color",
+      "rgb(20, 19, 17)",
+    )
+    await expect(page.locator("html")).not.toHaveClass(/dark/)
+  })
+})

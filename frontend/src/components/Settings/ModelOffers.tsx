@@ -74,10 +74,7 @@ function Icon({
         >
           <I className="size-4" aria-hidden />
           {star && (
-            <Star
-              className="size-3 fill-amber-500 text-amber-500"
-              aria-hidden
-            />
+            <Star className="size-3 fill-warning text-warning" aria-hidden />
           )}
         </span>
       </TooltipTrigger>
@@ -98,7 +95,7 @@ export function ModelLegend() {
         </span>
       ))}
       <span className="inline-flex items-center gap-1">
-        <Star className="size-3.5 fill-amber-500 text-amber-500" aria-hidden />
+        <Star className="size-3.5 fill-warning text-warning" aria-hidden />
         Il migliore dell'elenco per quel compito
       </span>
       <span>€ · €€ · €€€ costo indicativo</span>

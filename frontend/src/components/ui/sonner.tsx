@@ -7,7 +7,7 @@ import {
   OctagonXIcon,
   TriangleAlertIcon,
 } from "lucide-react"
-import { useTheme } from "@/components/theme-provider"
+import { useIsMobile } from "@/hooks/useMobile"
 import { Toaster as Sonner, type ToasterProps } from "sonner"
 
 // La X degli avvisi è da 20px (stile di sonner, fuori dai layer): sul telefono va a 40px con `!`.
@@ -16,11 +16,13 @@ export const toastOptions = {
 } satisfies ToasterProps["toastOptions"]
 
 const Toaster = ({ ...props }: ToasterProps) => {
-  const { theme } = useTheme()
+  // solo tema scuro; sul telefono gli avvisi stanno in alto, sotto il pollice che scrive
+  const mobile = useIsMobile()
 
   return (
     <Sonner
-      theme={theme}
+      theme="dark"
+      position={mobile ? "top-center" : "bottom-right"}
       className="toaster group"
       toastOptions={toastOptions}
       icons={{

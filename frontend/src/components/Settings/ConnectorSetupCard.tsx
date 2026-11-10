@@ -157,7 +157,7 @@ export default function ConnectorSetupCard({
         </div>
       )}
       {spec.termini && (
-        <label className="flex items-start gap-2 rounded-md border border-amber-500 p-2">
+        <label className="flex items-start gap-2 rounded-md border border-warning p-2">
           <input
             type="checkbox"
             checked={accept}

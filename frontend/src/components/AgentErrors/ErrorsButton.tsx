@@ -25,7 +25,7 @@ export default function ErrorsButton() {
         <TriangleAlert className="size-5" />
         {count > 0 && (
           <span
-            className="absolute -right-0.5 -top-0.5 rounded-full bg-red-600 px-1 text-[10px] text-white"
+            className="absolute -right-0.5 -top-0.5 rounded-full bg-destructive px-1 text-xs text-background"
             data-testid="errori-aperti"
           >
             {count}

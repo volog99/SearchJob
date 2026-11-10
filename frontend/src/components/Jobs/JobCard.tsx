@@ -29,7 +29,7 @@ type Posting = {
 
 function scoreColor(score: number) {
   if (score >= 80) return "bg-success-soft text-success"
-  if (score >= 60) return "bg-blue-100 text-blue-800"
+  if (score >= 60) return "bg-info-soft text-info"
   return "bg-muted text-foreground"
 }
 

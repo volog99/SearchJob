@@ -12,7 +12,6 @@ import {
   UserRound,
   Users,
 } from "lucide-react"
-import { SidebarAppearance } from "@/components/Common/Appearance"
 import DisabledHint from "@/components/Common/DisabledHint"
 import { menuLockHint } from "@/components/Common/disabledReasons"
 import { Logo } from "@/components/Common/Logo"
@@ -98,7 +97,6 @@ export function AppSidebar() {
         </div>
       </SidebarContent>
       <SidebarFooter>
-        <SidebarAppearance />
         <User user={currentUser} />
       </SidebarFooter>
     </Sidebar>

@@ -19,7 +19,7 @@ const link = (href: string, text: string) => (
 export default function GmailGuide() {
   return (
     <div
-      className="flex flex-col gap-1 rounded-md border border-amber-300 bg-warning-soft p-3 text-sm text-warning"
+      className="flex flex-col gap-1 rounded-md border border-warning/40 bg-warning-soft p-3 text-sm text-warning"
       data-testid="guida-gmail"
     >
       <b>

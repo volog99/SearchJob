@@ -4,7 +4,6 @@ import { useRef, useState } from "react"
 import { BackupService } from "@/client"
 import DisabledHint from "@/components/Common/DisabledHint"
 import { backupHint } from "@/components/Common/disabledReasons"
-import { type Theme, useTheme } from "@/components/theme-provider"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
@@ -19,36 +18,6 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { SettingsGroup } from "./SettingsGroup"
 import { errorReason, useAppSettings } from "./useAppSettings"
-
-const THEMES: [Theme, string][] = [
-  ["light", "Chiaro"],
-  ["dark", "Scuro"],
-  ["system", "Come il sistema"],
-]
-
-function ThemeChoice() {
-  const { theme, setTheme } = useTheme()
-  return (
-    <div className="flex flex-col gap-1">
-      <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Tema">
-        {THEMES.map(([value, label]) => (
-          <Button
-            key={value}
-            role="radio"
-            aria-checked={theme === value}
-            variant={theme === value ? "default" : "outline"}
-            onClick={() => setTheme(value)}
-          >
-            {label}
-          </Button>
-        ))}
-      </div>
-      <span className="text-xs text-muted-foreground">
-        Si applica subito, solo su questo browser.
-      </span>
-    </div>
-  )
-}
 
 /** Backup: crea ora (scaricato, cifrato con una password) e ripristina (solo amministratore). */
 function Backup({ admin }: { admin: boolean }) {
@@ -179,7 +148,6 @@ export default function GeneralSection({ admin }: { admin: boolean }) {
         data={data}
         save={save}
       >
-        <ThemeChoice />
         <div className="flex flex-col gap-1">
           <span className="text-sm font-medium">Lingua</span>
           <span className="text-sm">Italiano</span>

@@ -193,7 +193,9 @@ describe("tooltip dei pulsanti della barra laterale", () => {
   const render = (open: boolean) =>
     renderToStaticMarkup(
       <SidebarProvider defaultOpen={open}>
-        <SidebarMenuButton tooltip="Aspetto">Aspetto</SidebarMenuButton>
+        <SidebarMenuButton tooltip="Impostazioni">
+          Impostazioni
+        </SidebarMenuButton>
       </SidebarProvider>,
     )
 

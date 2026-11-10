@@ -9,8 +9,10 @@ import { StrictMode } from "react"
 import ReactDOM from "react-dom/client"
 import { client } from "./client/client.gen"
 import { ConfirmProvider } from "./components/Common/ConfirmProvider"
-import { ThemeProvider } from "./components/theme-provider"
 import { Toaster } from "./components/ui/sonner"
+// caratteri nel bundle, mai da CDN (spec 2026-11-10 §2.2)
+import "@fontsource-variable/ibm-plex-sans"
+import "@fontsource/ibm-plex-mono/500.css"
 import "./index.css"
 import { installActionLog } from "./lib/actionLog"
 import { onMutationError, onQueryError, shouldRetry } from "./lib/apiErrors"
@@ -37,13 +39,11 @@ declare module "@tanstack/react-router" {
 
 ReactDOM.createRoot(document.getElementById("root")!).render(
   <StrictMode>
-    <ThemeProvider defaultTheme="dark" storageKey="vite-ui-theme">
-      <QueryClientProvider client={queryClient}>
-        <ConfirmProvider>
-          <RouterProvider router={router} />
-        </ConfirmProvider>
-        <Toaster richColors closeButton />
-      </QueryClientProvider>
-    </ThemeProvider>
+    <QueryClientProvider client={queryClient}>
+      <ConfirmProvider>
+        <RouterProvider router={router} />
+      </ConfirmProvider>
+      <Toaster richColors closeButton />
+    </QueryClientProvider>
   </StrictMode>,
 )

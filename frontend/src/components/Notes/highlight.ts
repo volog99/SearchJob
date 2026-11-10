@@ -26,7 +26,7 @@ export const LinkedHighlight = Extension.create({
                 while (s && i >= 0) {
                   marks.push(
                     Decoration.inline(pos + i, pos + i + s.length, {
-                      class: "rounded bg-yellow-100 dark:bg-yellow-900/40",
+                      class: "rounded bg-warning-soft",
                     }),
                   )
                   i = node.text.indexOf(s, i + s.length)

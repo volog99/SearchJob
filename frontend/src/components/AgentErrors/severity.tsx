@@ -12,7 +12,7 @@ const STYLE: Record<string, string> = {
   banale: "bg-muted text-muted-foreground",
   medio: "bg-warning-soft text-warning",
   grave: "bg-destructive-soft text-destructive",
-  critico: "bg-destructive text-white",
+  critico: "bg-destructive text-background",
 }
 
 export const severityLabel = (value: string) => LABEL[value] ?? value

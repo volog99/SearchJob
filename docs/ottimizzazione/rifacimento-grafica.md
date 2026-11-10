@@ -11,7 +11,8 @@ Un solo subagente (art director) ha fatto audit, ricerca, spec e mockup; nessun 
 | Fase 2 · spec | ~20 | 90k | la tabella dei contrasti è generata da `contrasti.mjs`, non scritta a mano |
 | Fase 3 · mockup (15 tavole) | ~45 | 150k | 14 tavole generate da un unico `gen.mjs`; Pannello scritto a mano |
 | Fase 4 · decisioni, guida di stile, piano | ~20 | 60k | spec aggiornata con `head`/`sed -n`/`cat` in un file nuovo e `cp` (il sandbox del worktree rifiuta `sed Nr`, variabili e comandi composti) |
-| Totale | ~125 | ~400k | |
+| M1 · fondamenta e token (sessione a parte, compattata una volta) | ~95 | ~350k | T1.3 fatta con un solo script Python su 30 file (niente Edit uno per uno); 47 schermate «dopo» con `screenshot.mjs`, guardate solo per 9 pagine chiave; E2E rifatti 3 volte per le variabili dell'ambiente di prova (regola 203) |
+| Totale | ~220 | ~750k | |
 
 ## Sprechi trovati e regole applicate
 
