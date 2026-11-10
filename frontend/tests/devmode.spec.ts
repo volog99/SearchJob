@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test"
+import { expect, type Page, test } from "@playwright/test"
 
 const CHANGE = {
   id: "d1",
@@ -70,4 +70,41 @@ test("modalità non disponibile mostra il motivo", async ({ page }) => {
   await page.goto("/settings/avanzate")
   await expect(page.getByText("Serve una copia git del progetto")).toBeVisible()
   await expect(page.getByLabel("Modalità sviluppatore")).toBeDisabled()
+})
+
+async function withTechnical(page: Page, on: boolean) {
+  await page.route("**/api/v1/settings/app", async (route) => {
+    if (route.request().method() !== "GET") return route.continue()
+    const real = await (await route.fetch()).json()
+    return route.fulfill({ json: { ...real, show_technical: on } })
+  })
+}
+
+test("tavola /componenti con «dettagli tecnici» accesi", async ({ page }) => {
+  await withTechnical(page, true)
+  await page.goto("/componenti")
+  await expect(
+    page.getByRole("heading", { level: 1, name: "Componenti" }),
+  ).toBeVisible()
+  await expect(
+    page.getByRole("button", { name: "In attesa…" }),
+  ).toHaveAttribute("aria-busy", "true")
+  await expect(page.getByText("Senza stato")).toHaveCount(0)
+})
+
+test("senza «dettagli tecnici» /componenti rimanda alla pagina principale", async ({
+  page,
+}) => {
+  await withTechnical(page, false)
+  await page.goto("/componenti")
+  await expect(page).not.toHaveURL(/componenti/)
+})
+
+test.describe("riduci movimento", () => {
+  test.use({ reducedMotion: "reduce" })
+  test("il numero che sale è subito completo", async ({ page }) => {
+    await withTechnical(page, true)
+    await page.goto("/componenti")
+    await expect(page.getByTestId("conteggio")).toHaveText("1.234")
+  })
 })

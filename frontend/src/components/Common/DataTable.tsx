@@ -1,3 +1,4 @@
+// Tabella dati (spec 2026-11-10 §3): intestazioni 12 px maiuscole, righe 44 px; sotto md diventa un elenco a due righe.
 import {
   type ColumnDef,
   createPaginatedRowModel,
@@ -30,6 +31,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
+import { useIsMobile } from "@/hooks/useMobile"
 
 const dataTableFeatures = tableFeatures({
   rowPaginationFeature,
@@ -43,6 +45,8 @@ interface DataTableProps<TData extends RowData> {
   data: TData[]
 }
 
+const EMPTY = "Nessuna riga."
+
 export function DataTable<TData extends RowData>({
   columns,
   data,
@@ -52,15 +56,49 @@ export function DataTable<TData extends RowData>({
     data,
     columns,
   })
+  const mobile = useIsMobile()
+  const rows = table.getRowModel().rows
 
   return (
     <div className="flex flex-col gap-4">
-      <Table>
-        <TableHeader>
-          {table.getHeaderGroups().map((headerGroup) => (
-            <TableRow key={headerGroup.id} className="hover:bg-transparent">
-              {headerGroup.headers.map((header) => {
-                return (
+      {mobile ? (
+        <ul className="divide-row-divider divide-y" data-slot="data-list">
+          {rows.length ? (
+            rows.map((row) => {
+              const [first, ...rest] = row.getAllCells()
+              return (
+                <li key={row.id} className="flex flex-col gap-0.5 py-3">
+                  <div className="text-sm font-medium">
+                    {flexRender(
+                      first.column.columnDef.cell,
+                      first.getContext(),
+                    )}
+                  </div>
+                  <div className="text-muted-foreground flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px]">
+                    {rest.map((cell) => (
+                      <span key={cell.id}>
+                        {flexRender(
+                          cell.column.columnDef.cell,
+                          cell.getContext(),
+                        )}
+                      </span>
+                    ))}
+                  </div>
+                </li>
+              )
+            })
+          ) : (
+            <li className="text-muted-foreground py-8 text-center text-sm">
+              {EMPTY}
+            </li>
+          )}
+        </ul>
+      ) : (
+        <Table>
+          <TableHeader className="bg-surface-2">
+            {table.getHeaderGroups().map((headerGroup) => (
+              <TableRow key={headerGroup.id} className="hover:bg-transparent">
+                {headerGroup.headers.map((header) => (
                   <TableHead key={header.id}>
                     {header.isPlaceholder
                       ? null
@@ -69,39 +107,42 @@ export function DataTable<TData extends RowData>({
                           header.getContext(),
                         )}
                   </TableHead>
-                )
-              })}
-            </TableRow>
-          ))}
-        </TableHeader>
-        <TableBody>
-          {table.getRowModel().rows.length ? (
-            table.getRowModel().rows.map((row) => (
-              <TableRow key={row.id}>
-                {row.getAllCells().map((cell) => (
-                  <TableCell key={cell.id}>
-                    {flexRender(cell.column.columnDef.cell, cell.getContext())}
-                  </TableCell>
                 ))}
               </TableRow>
-            ))
-          ) : (
-            <TableRow className="hover:bg-transparent">
-              <TableCell
-                colSpan={columns.length}
-                className="h-32 text-center text-muted-foreground"
-              >
-                Nessun risultato.
-              </TableCell>
-            </TableRow>
-          )}
-        </TableBody>
-      </Table>
+            ))}
+          </TableHeader>
+          <TableBody>
+            {rows.length ? (
+              rows.map((row) => (
+                <TableRow key={row.id}>
+                  {row.getAllCells().map((cell) => (
+                    <TableCell key={cell.id}>
+                      {flexRender(
+                        cell.column.columnDef.cell,
+                        cell.getContext(),
+                      )}
+                    </TableCell>
+                  ))}
+                </TableRow>
+              ))
+            ) : (
+              <TableRow className="hover:bg-transparent">
+                <TableCell
+                  colSpan={columns.length}
+                  className="text-muted-foreground h-32 text-center"
+                >
+                  {EMPTY}
+                </TableCell>
+              </TableRow>
+            )}
+          </TableBody>
+        </Table>
+      )}
 
       {table.getPageCount() > 1 && (
-        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 p-4 border-t bg-muted/20">
-          <div className="flex flex-col sm:flex-row sm:items-center gap-4">
-            <div className="text-sm text-muted-foreground">
+        <div className="flex flex-col items-start justify-between gap-4 border-t p-4 sm:flex-row sm:items-center">
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
+            <div className="text-muted-foreground text-sm">
               Righe{" "}
               {table.state.pagination.pageIndex *
                 table.state.pagination.pageSize +
@@ -113,17 +154,17 @@ export function DataTable<TData extends RowData>({
                 data.length,
               )}{" "}
               di{" "}
-              <span className="font-medium text-foreground">{data.length}</span>
+              <span className="text-foreground font-medium">{data.length}</span>
             </div>
             <div className="flex items-center gap-x-2">
-              <p className="text-sm text-muted-foreground">Righe per pagina</p>
+              <p className="text-muted-foreground text-sm">Righe per pagina</p>
               <Select
                 value={`${table.state.pagination.pageSize}`}
                 onValueChange={(value) => {
                   table.setPageSize(Number(value))
                 }}
               >
-                <SelectTrigger className="h-8 w-[70px]">
+                <SelectTrigger size="sm" className="w-[70px]">
                   <SelectValue placeholder={table.state.pagination.pageSize} />
                 </SelectTrigger>
                 <SelectContent side="top">
@@ -138,13 +179,13 @@ export function DataTable<TData extends RowData>({
           </div>
 
           <div className="flex items-center gap-x-6">
-            <div className="flex items-center gap-x-1 text-sm text-muted-foreground">
+            <div className="text-muted-foreground flex items-center gap-x-1 text-sm">
               <span>Pagina</span>
-              <span className="font-medium text-foreground">
+              <span className="text-foreground font-medium">
                 {table.state.pagination.pageIndex + 1}
               </span>
               <span>di</span>
-              <span className="font-medium text-foreground">
+              <span className="text-foreground font-medium">
                 {table.getPageCount()}
               </span>
             </div>
@@ -152,43 +193,39 @@ export function DataTable<TData extends RowData>({
             <div className="flex items-center gap-x-1">
               <Button
                 variant="outline"
-                size="sm"
-                className="h-8 w-8 p-0"
+                size="icon-sm"
+                aria-label="Prima pagina"
                 onClick={() => table.setPageIndex(0)}
                 disabled={!table.getCanPreviousPage()}
               >
-                <span className="sr-only">Prima pagina</span>
-                <ChevronsLeft className="h-4 w-4" />
+                <ChevronsLeft />
               </Button>
               <Button
                 variant="outline"
-                size="sm"
-                className="h-8 w-8 p-0"
+                size="icon-sm"
+                aria-label="Pagina precedente"
                 onClick={() => table.previousPage()}
                 disabled={!table.getCanPreviousPage()}
               >
-                <span className="sr-only">Pagina precedente</span>
-                <ChevronLeft className="h-4 w-4" />
+                <ChevronLeft />
               </Button>
               <Button
                 variant="outline"
-                size="sm"
-                className="h-8 w-8 p-0"
+                size="icon-sm"
+                aria-label="Pagina successiva"
                 onClick={() => table.nextPage()}
                 disabled={!table.getCanNextPage()}
               >
-                <span className="sr-only">Pagina successiva</span>
-                <ChevronRight className="h-4 w-4" />
+                <ChevronRight />
               </Button>
               <Button
                 variant="outline"
-                size="sm"
-                className="h-8 w-8 p-0"
+                size="icon-sm"
+                aria-label="Ultima pagina"
                 onClick={() => table.setPageIndex(table.getPageCount() - 1)}
                 disabled={!table.getCanNextPage()}
               >
-                <span className="sr-only">Ultima pagina</span>
-                <ChevronsRight className="h-4 w-4" />
+                <ChevronsRight />
               </Button>
             </div>
           </div>

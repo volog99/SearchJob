@@ -280,6 +280,18 @@
   transform-origin: left;
   animation: bar-fill 400ms ease-out both;
 }
+/* Avanzamento indeterminato: un segmento scorre da sinistra a destra. */
+@keyframes indeterminate {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(300%);
+  }
+}
+@utility animate-indeterminate {
+  animation: indeterminate 1.4s ease-in-out infinite;
+}
 
 /* Con «riduci movimento»: nessuna animazione, valore finale subito, scorrimento immediato. */
 @media (prefers-reduced-motion: reduce) {

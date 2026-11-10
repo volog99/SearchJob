@@ -1,5 +1,6 @@
 // Screenshot di ogni route × 1366/390 (profilo pieno, o vuoto con --vuoto) con l'ambiente di prova di env-design.sh.
 // Uso: source scripts/design/env-design.sh && node scripts/design/screenshot.mjs --out=<cartella> [--only=/annunci,/cv] [--vuoto]
+// --only accetta anche pagine fuori elenco (es. /componenti, che richiede «dettagli tecnici» attivi).
 // Per ogni schermata stampa overflow, testi tagliati senza `title`, altezza, errori in console e caratteri Plex caricati.
 import { createRequire } from "node:module"
 import fs from "node:fs"
@@ -105,7 +106,9 @@ try {
     watch(page, errors)
     await page.goto(WEB + "/"); await settle(page)
     if (profile) await page.evaluate((id) => localStorage.setItem("searchjob.activeProfile", id), profile.id)
-    for (const r of LAYOUT) if (!only || only.includes(r)) {
+    // Con --only si possono chiedere anche pagine fuori elenco (es. /componenti, visibile solo con «dettagli tecnici»).
+    const extra = (only ?? []).filter((r) => !PUBLIC.includes(r) && !LAYOUT.includes(r))
+    for (const r of LAYOUT.concat(extra)) if (!only || only.includes(r)) {
       try {
         await page.goto(WEB + r, { waitUntil: "load", timeout: 30000 }); await settle(page); await shot(page, errors, slug(r), vp, r)
         if (r === "/annunci") {

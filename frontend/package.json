@@ -65,6 +65,7 @@
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.3",
+    "@happy-dom/global-registrator": "^21.0.4",
     "@hey-api/openapi-ts": "0.97.3",
     "@playwright/test": "1.64.1",
     "@tanstack/router-devtools": "^1.167.2",

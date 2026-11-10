@@ -12,7 +12,8 @@ Un solo subagente (art director) ha fatto audit, ricerca, spec e mockup; nessun 
 | Fase 3 · mockup (15 tavole) | ~45 | 150k | 14 tavole generate da un unico `gen.mjs`; Pannello scritto a mano |
 | Fase 4 · decisioni, guida di stile, piano | ~20 | 60k | spec aggiornata con `head`/`sed -n`/`cat` in un file nuovo e `cp` (il sandbox del worktree rifiuta `sed Nr`, variabili e comandi composti) |
 | M1 · fondamenta e token (sessione a parte, compattata una volta) | ~95 | ~350k | T1.3 fatta con un solo script Python su 30 file (niente Edit uno per uno); 47 schermate «dopo» con `screenshot.mjs`, guardate solo per 9 pagine chiave; E2E rifatti 3 volte per le variabili dell'ambiente di prova (regola 203) |
-| Totale | ~220 | ~750k | |
+| M2 · componenti base e tavola `/componenti` (sessione a parte, compattata una volta) | ~140 | ~420k | 4 commit di codice da un solo giro di lettura; test DOM con `@happy-dom/global-registrator` e orologio finto (niente Playwright per CountUp/Phases). Sprechi: suite E2E in background uccisa per RAM bassa (17 file crollati, rifatti a blocchi di 4-5 in primo piano); 4 rossi preesistenti dimostrati su `main` con `git checkout origin/main -- frontend/src` nello stesso ambiente; 4 tentativi su regex/formatter/tipi (regole 204-207) |
+| Totale | ~360 | ~1.170k | |
 
 ## Sprechi trovati e regole applicate
 

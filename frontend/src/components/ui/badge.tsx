@@ -1,45 +1,73 @@
-import * as React from "react"
+// Badge e chip (spec 2026-11-10 §3): raggio 4 px, 22 px, tenue + testo colorato; tono AI con scintilla; conteggio in mono.
 import { Slot } from "@radix-ui/react-slot"
 import { cva, type VariantProps } from "class-variance-authority"
+import { Sparkles } from "lucide-react"
+import type * as React from "react"
 
 import { cn } from "@/lib/utils"
 
 const badgeVariants = cva(
-  "inline-flex items-center justify-center rounded-full border px-2 py-0.5 text-xs font-medium w-fit whitespace-nowrap shrink-0 [&>svg]:size-3 gap-1 [&>svg]:pointer-events-none focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px] aria-invalid:ring-destructive/40 aria-invalid:border-destructive transition-[color,box-shadow] overflow-hidden",
+  "inline-flex h-[22px] items-center justify-center gap-1 rounded-sm border border-transparent px-1.5 text-xs font-medium w-fit whitespace-nowrap shrink-0 [&>svg]:size-3 [&>svg]:pointer-events-none focus-visible:ring-2 focus-visible:ring-ring/50 aria-invalid:ring-destructive/40 aria-invalid:border-destructive transition-[color,box-shadow] overflow-hidden",
   {
     variants: {
       variant: {
-        default:
-          "border-transparent bg-primary text-primary-foreground [a&]:hover:bg-primary/90",
+        default: "bg-primary-soft text-primary [a&]:hover:bg-primary/20",
         secondary:
-          "border-transparent bg-secondary text-secondary-foreground [a&]:hover:bg-secondary/90",
+          "bg-surface-3 text-foreground-secondary [a&]:hover:bg-surface-2",
         destructive:
-          "border-transparent bg-destructive text-background [a&]:hover:bg-destructive/90 focus-visible:ring-destructive/40",
+          "bg-destructive-soft text-destructive [a&]:hover:bg-destructive/20 focus-visible:ring-destructive/40",
         outline:
-          "text-foreground [a&]:hover:bg-accent [a&]:hover:text-accent-foreground",
+          "border-border-strong text-foreground [a&]:hover:bg-surface-2",
+        count:
+          "bg-surface-3 text-foreground-secondary font-mono tabular-nums px-1.5",
       },
     },
     defaultVariants: {
       variant: "default",
     },
-  }
+  },
 )
+
+export type BadgeTone =
+  | "neutral"
+  | "info"
+  | "primary"
+  | "success"
+  | "warning"
+  | "destructive"
+  | "ai"
+
+const TONES: Record<BadgeTone, string> = {
+  neutral: "bg-surface-3 text-foreground-secondary",
+  info: "bg-info-soft text-info",
+  primary: "bg-primary-soft text-primary",
+  success: "bg-success-soft text-success",
+  warning: "bg-warning-soft text-warning",
+  destructive: "bg-destructive-soft text-destructive",
+  ai: "bg-ai-soft text-ai",
+}
 
 function Badge({
   className,
   variant,
+  tone,
   asChild = false,
+  children,
   ...props
 }: React.ComponentProps<"span"> &
-  VariantProps<typeof badgeVariants> & { asChild?: boolean }) {
+  VariantProps<typeof badgeVariants> & { asChild?: boolean; tone?: BadgeTone }) {
   const Comp = asChild ? Slot : "span"
 
   return (
     <Comp
       data-slot="badge"
-      className={cn(badgeVariants({ variant }), className)}
+      data-tone={tone}
+      className={cn(badgeVariants({ variant }), tone && TONES[tone], className)}
       {...props}
-    />
+    >
+      {tone === "ai" && <Sparkles aria-hidden="true" />}
+      {children}
+    </Comp>
   )
 }
 

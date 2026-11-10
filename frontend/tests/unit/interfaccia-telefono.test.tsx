@@ -21,7 +21,9 @@ import {
   type FormValues,
 } from "../../src/components/Profile/sheetFields"
 import { UserInfo } from "../../src/components/Sidebar/User"
+import { Button } from "../../src/components/ui/button"
 import { Form } from "../../src/components/ui/form"
+import { Input } from "../../src/components/ui/input"
 import {
   SidebarMenuButton,
   SidebarProvider,
@@ -221,10 +223,10 @@ function CurrentToggle() {
   )
 }
 
-describe("ritocchi finali: aree tattili da 40px sul telefono", () => {
-  const ui = (name: string) =>
-    readFileSync(join(SRC, "components/ui", name), "utf8").replace(/\s+/g, " ")
+const ui = (name: string) =>
+  readFileSync(join(SRC, "components/ui", name), "utf8").replace(/\s+/g, " ")
 
+describe("ritocchi finali: aree tattili da 40px sul telefono", () => {
   test("la X di chiusura di finestre e pannelli ha touch:size-10", () => {
     for (const name of ["dialog.tsx", "sheet.tsx"]) {
       const closes = [...ui(name).matchAll(/<\w+Primitive\.Close\b[^>]*>/g)]
@@ -257,5 +259,27 @@ describe("ritocchi finali: aree tattili da 40px sul telefono", () => {
     )
     expect(html).toContain("break-all")
     expect(html).not.toMatch(/truncate[^>]*>nome\.lunghissimo/)
+  })
+})
+
+// Rifacimento grafico M2: ogni controllo di ui/* arriva a 40px sul telefono con la variante touch:.
+describe("componenti base: aree tattili da 40px sul telefono", () => {
+  test("pulsanti sm, md e icona", () => {
+    const sizes = ["sm", "default", "icon", "icon-sm"] as const
+    for (const size of sizes) {
+      const html = renderToStaticMarkup(
+        <Button size={size} aria-label="x">
+          x
+        </Button>,
+      )
+      expect(html).toMatch(/touch:(min-h-10|size-10|h-10)/)
+    }
+  })
+
+  test("campi di testo e selettori", () => {
+    expect(renderToStaticMarkup(<Input aria-label="Nome" />)).toContain(
+      "touch:h-10",
+    )
+    expect(ui("select.tsx")).toContain("touch:")
   })
 })
