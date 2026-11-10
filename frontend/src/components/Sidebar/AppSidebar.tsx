@@ -4,6 +4,7 @@ import {
   CalendarCheck,
   ClipboardList,
   Contact,
+  FileText,
   LayoutDashboard,
   Plug,
   Settings,
@@ -45,6 +46,7 @@ const GROUPS: Group[] = [
     label: "Io",
     items: [
       { icon: UserRound, title: "Profilo", path: "/profilo" },
+      { icon: FileText, title: "Crea CV", path: "/cv" },
       { icon: SlidersHorizontal, title: "Preferenze", path: "/preferenze" },
     ],
   },

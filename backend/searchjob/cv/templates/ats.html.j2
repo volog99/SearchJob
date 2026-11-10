@@ -20,7 +20,7 @@
   {% if basics.label %}<p class="label">{{ basics.label }}</p>{% endif %}
   <p>{{ [contacts.email, contacts.phone, basics.location.city] | select | join(" | ") }}</p>
   {% for section in order %}
-  {% if section == "summary" and basics.summary %}<h2>{{ t.summary }}</h2><p>{{ basics.summary }}</p>
+  {% if section == "summary" and summary %}<h2>{{ t.summary }}</h2><p>{{ summary }}</p>
   {% elif section == "skills" and competencies %}<h2>{{ t.competencies }}</h2><p>{{ competencies | join(", ") }}</p>
   {% elif section == "work" and work %}<h2>{{ t.experience }}</h2>
     {% for w in work %}<div class="item"><p><b>{{ w.position or "" }}</b>{% if w.name %} - {{ w.name }}{% endif %}{% if w.location %} - {{ w.location }}{% endif %}{% if w.period %} | {{ w.period }}{% endif %}</p>

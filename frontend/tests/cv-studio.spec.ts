@@ -1,0 +1,67 @@
+import { expect, type Page, test } from "@playwright/test"
+
+// Studio «Crea CV» (spec Fase 11 §D–E): anteprima mentre si scrive, sezioni nascoste e riordinate, punteggio ATS.
+async function newProfile(page: Page, name: string) {
+  await page.goto("/profilo")
+  const create = page.getByRole("button", { name: "Crea profilo" })
+  await expect(create.or(page.getByLabel("Profilo attivo"))).toBeVisible()
+  if (await create.isVisible()) {
+    await page.getByLabel("Nome e cognome").fill(name)
+    await create.click()
+  } else {
+    page.once("dialog", (d) => d.accept(name))
+    await page.getByLabel("Profilo attivo").selectOption("__new__")
+  }
+  await expect(page.getByRole("heading", { name, exact: true })).toBeVisible()
+}
+
+test("studio CV: anteprima, sezioni, salvataggio e punteggio ATS", async ({
+  page,
+}) => {
+  await newProfile(page, `Studio ${Date.now()}`)
+  await page.getByRole("link", { name: "Crea CV" }).click()
+  await expect(page.getByRole("heading", { name: "Crea CV" })).toBeVisible()
+  const preview = page.frameLocator('[data-testid="anteprima-cv"]')
+  await page.getByLabel("Titolo", { exact: true }).fill("Carrellista")
+  await page
+    .getByLabel("Profilo", { exact: true })
+    .fill("Carrellista con patentino")
+  await expect(preview.getByText("Carrellista con patentino")).toBeVisible()
+  // «Profilo» trascinato sotto «Competenze», poi nascosto
+  const from = await page
+    .getByRole("button", { name: "Sposta Profilo" })
+    .boundingBox()
+  const to = await page.getByTestId("sezione-cv").nth(1).boundingBox()
+  if (!from || !to) throw new Error("sezioni non visibili")
+  await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2)
+  await page.mouse.down()
+  await page.mouse.move(from.x + from.width / 2, to.y + to.height / 2, {
+    steps: 12,
+  })
+  await page.mouse.up()
+  await expect(page.getByTestId("sezione-cv").nth(1)).toContainText("Profilo")
+  // dnd-kit scarta il clic che arriva subito dopo un trascinamento: si clicca finché non è spento
+  const show = page.getByRole("switch", { name: "Mostra Profilo" })
+  await expect(async () => {
+    if ((await show.getAttribute("aria-checked")) === "true") await show.click()
+    await expect(show).not.toBeChecked({ timeout: 500 })
+  }).toPass()
+  await expect(preview.getByText("Carrellista con patentino")).toBeHidden()
+  await page.getByRole("button", { name: "Salva modifiche" }).click()
+  await expect(page.getByRole("button", { name: "Salvato" })).toBeVisible()
+  await page.getByLabel("Confronta con un annuncio").selectOption("__testo__")
+  await page
+    .getByLabel("Testo dell'annuncio")
+    .fill("Carrellista\nRequisiti:\n- WMS\n- Patente C")
+  await page.getByRole("button", { name: "Calcola la corrispondenza" }).click()
+  const score = page.getByTestId("punteggio-ats")
+  await expect(score).toContainText("Corrispondenza")
+  await expect(score).toContainText("wms")
+  await page.reload()
+  await expect(page.getByLabel("Titolo", { exact: true })).toHaveValue(
+    "Carrellista",
+  )
+  await expect(
+    page.getByRole("switch", { name: "Mostra Profilo" }),
+  ).not.toBeChecked()
+})

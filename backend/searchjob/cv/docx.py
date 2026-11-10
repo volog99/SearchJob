@@ -26,9 +26,9 @@ def render_docx(ctx: dict[str, Any], _style: str) -> bytes:  # stesso impianto p
     contact = " · ".join(x for x in (contacts.phone, contacts.email, basics.location.city) if x)
     if contact:
         doc.add_paragraph(contact)
-    if basics.summary:
+    if ctx.get("summary"):
         _heading(doc, t["summary"])
-        doc.add_paragraph(basics.summary)
+        doc.add_paragraph(ctx["summary"])
     if ctx["work"]:
         _heading(doc, t["experience"])
         for w in ctx["work"]:
