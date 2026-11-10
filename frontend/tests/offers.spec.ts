@@ -70,6 +70,18 @@ test("due offerte: confronto, migliore evidenziato, bozza e copia", async ({
       },
     }),
   )
+  await page.route("**/api/v1/applications/o1/offer/contacts", (route) =>
+    route.fulfill({
+      json: [{ id: "c1", name: "Laura Finta", email: "hr@ditta-finta.it" }],
+    }),
+  )
+  let mailed: { subject?: string; body?: string } = {}
+  await page.route("**/api/v1/contacts/c1/email", (route) => {
+    mailed = route.request().postDataJSON()
+    return route.fulfill({
+      json: { id: "e", contact_id: "c1", kind: "email_inviata" },
+    })
+  })
   await page.goto("/candidature")
   await page.getByRole("link", { name: "Confronta offerte (2)" }).click()
   await expect(
@@ -83,4 +95,11 @@ test("due offerte: confronto, migliore evidenziato, bozza e copia", async ({
   await expect(page.getByLabel("Bozza (modificabile)")).toHaveValue(
     /revisione dopo sei mesi/,
   )
+  await expect(page.getByLabel("A", { exact: true })).toContainText(
+    "Laura Finta",
+  )
+  await page.getByRole("button", { name: "Scrivi email" }).click()
+  await expect(page.getByRole("button", { name: "Inviata" })).toBeVisible()
+  expect(mailed.body).toContain("revisione dopo sei mesi")
+  expect(mailed.subject).toContain("Orobica Food")
 })

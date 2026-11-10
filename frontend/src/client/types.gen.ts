@@ -3996,6 +3996,24 @@ export type OfferColumn = {
 };
 
 /**
+ * OfferContact
+ */
+export type OfferContact = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Email
+     */
+    email: string;
+};
+
+/**
  * OfferDetails
  */
 export type OfferDetails = {
@@ -11111,6 +11129,38 @@ export type offersDraftReplyResponses = {
 };
 
 export type offersDraftReplyResponse = offersDraftReplyResponses[keyof offersDraftReplyResponses];
+
+export type offersOfferContactsData = {
+    body?: never;
+    path: {
+        /**
+         * Application Id
+         */
+        application_id: string;
+    };
+    query?: never;
+    url: '/api/v1/applications/{application_id}/offer/contacts';
+};
+
+export type offersOfferContactsErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type offersOfferContactsError = offersOfferContactsErrors[keyof offersOfferContactsErrors];
+
+export type offersOfferContactsResponses = {
+    /**
+     * Response Offers-Offer Contacts
+     *
+     * Successful Response
+     */
+    200: Array<OfferContact>;
+};
+
+export type offersOfferContactsResponse = offersOfferContactsResponses[keyof offersOfferContactsResponses];
 
 export type insightsInsightsData = {
     body?: never;

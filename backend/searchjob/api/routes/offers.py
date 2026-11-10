@@ -10,6 +10,7 @@ from pydantic import BaseModel, Field
 from searchjob.ai.runner import AllModelsFailed
 from searchjob.api.deps import CurrentUser, SessionDep
 from searchjob.applications.models import Application
+from searchjob.contacts import service as contacts_service
 from searchjob.cv.fidelity import FidelityError
 from searchjob.offers import negotiate, service
 from searchjob.offers.models import OfferDetails
@@ -74,3 +75,17 @@ def draft_reply(application_id: uuid.UUID, body: DraftIn, session: SessionDep, u
         raise HTTPException(422, "La bozza non è fedele alla tua scheda: scrivi il testo a mano") from None
     except AllModelsFailed:
         raise HTTPException(502, "AI non disponibile: scrivi il testo a mano") from None
+
+
+class OfferContact(BaseModel):
+    id: uuid.UUID
+    name: str
+    email: str
+
+
+@router.get("/applications/{application_id}/offer/contacts", response_model=list[OfferContact])
+def offer_contacts(application_id: uuid.UUID, session: SessionDep, user: CurrentUser) -> list[OfferContact]:
+    """Destinatari possibili per «Scrivi email»: contatti della rubrica legati alla candidatura o all'annuncio."""
+    profile, app = _app(session, user, application_id)
+    found = contacts_service.for_application(session, profile.id, app.id, app.job_id)
+    return [OfferContact(id=c.id, name=contacts_service.title(c), email=c.email or "") for c in found]
