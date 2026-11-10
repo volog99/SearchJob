@@ -41,11 +41,21 @@ def daily_check(session: Session, now: datetime | None = None) -> int:
             if subscription.is_subscription(conn) or not _due(session, conn.id, now):
                 continue
             secret = vault.get_secret(conn.secret_name) if conn.secret_name else None
-            save_check(session, conn.id, ai_keycheck.check_ai(conn, secret), now)
+            try:
+                save_check(session, conn.id, ai_keycheck.check_ai(conn, secret), now)
+            except Exception:  # noqa: BLE001 - una chiave con problemi non ferma il controllo delle altre
+                session.rollback()
+                continue
             done += 1
         for key in session.exec(select(ServiceKey).where(col(ServiceKey.service).in_(FREE_SERVICES))):
             if _due(session, key.id, now):
-                save_check(session, key.id, svc_keycheck.check_service(key.service, keys.key_values(key)), now)
+                try:
+                    save_check(session, key.id, svc_keycheck.check_service(key.service, keys.key_values(key)), now)
+                except VaultLocked:
+                    raise
+                except Exception:  # noqa: BLE001 - come sopra
+                    session.rollback()
+                    continue
                 done += 1
     except VaultLocked:
         return done

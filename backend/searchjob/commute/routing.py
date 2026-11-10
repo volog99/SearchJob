@@ -5,6 +5,7 @@ dimostrativo di OSRM ignora il profilo (ricerca riuso Fase 8). Al massimo 1 rich
 Mezzi pubblici: sempre una stima dai km in auto. Errore o limite del server: linea d'aria × 1,3, «stima», non salvata.
 """
 
+import math
 import time
 from dataclasses import dataclass
 from typing import Any
@@ -14,7 +15,7 @@ from sqlmodel import Session
 
 from searchjob.commute.models import RouteCache
 from searchjob.core.config import settings
-from searchjob.jobs.geo import distance_km, resolve_comune
+from searchjob.jobs.geo import resolve_comune
 
 DEFAULT_URL = "https://routing.openstreetmap.de"
 PROFILES = {"auto": "routed-car", "bici": "routed-bike", "piedi": "routed-foot"}
@@ -41,6 +42,12 @@ class Route:
 
 def make_client() -> httpx.Client:
     return httpx.Client(timeout=10, headers={"User-Agent": USER_AGENT})
+
+
+def _haversine(a: dict[str, Any], b: dict[str, Any]) -> float:
+    lat1, lon1, lat2, lon2 = map(math.radians, (a["lat"], a["lon"], b["lat"], b["lon"]))
+    h = math.sin((lat2 - lat1) / 2) ** 2 + math.cos(lat1) * math.cos(lat2) * math.sin((lon2 - lon1) / 2) ** 2
+    return 2 * 6371 * math.asin(math.sqrt(h))
 
 
 def _throttle() -> None:
@@ -70,7 +77,7 @@ def _road(session: Session, a: dict[str, Any], b: dict[str, Any], mode: str, bas
             raise ValueError("routing spento")
         km, minutes = _fetch(a, b, mode, base_url, client)
     except (httpx.HTTPError, KeyError, IndexError, ValueError):
-        km = (distance_km(a["n"], b["n"]) or 0.0) * FALLBACK_FACTOR
+        km = _haversine(a, b) * FALLBACK_FACTOR  # coordinate già risolte (omonimi: «Castro (LE)»)
         return Route(km=round(km, 1), minutes=round(km / FALLBACK_KMH[mode] * 60), estimate=True, mode=mode)
     session.add(RouteCache(origin_cc=a["cc"], dest_cc=b["cc"], mode=mode, km=km, minutes=minutes))
     session.commit()
@@ -104,10 +111,14 @@ def table(session: Session, origin: str | None, dests: list[str | None], mode: s
     a = resolve_comune(origin)
     if a is None or road_mode not in PROFILES or not settings.ROUTING_ENABLED:
         return 0
+    from sqlmodel import col, select
+
+    cached = set(session.exec(select(RouteCache.dest_cc).where(RouteCache.origin_cc == a["cc"],
+                                                               col(RouteCache.mode) == road_mode)))
     todo: dict[str, dict[str, Any]] = {}
     for name in dests:
         b = resolve_comune(name)
-        if b and b["cc"] not in todo and session.get(RouteCache, (a["cc"], b["cc"], road_mode)) is None:
+        if b and b["cc"] not in todo and b["cc"] not in cached:  # una query sola (regola 61)
             todo[b["cc"]] = b
     targets, saved = list(todo.values()), 0
     own = client is None

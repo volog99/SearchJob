@@ -26,9 +26,9 @@ def upgrade():
     sa.Column('title', sqlmodel.sql.sqltypes.AutoString(length=300), nullable=False),
     sa.Column('provider', sqlmodel.sql.sqltypes.AutoString(length=200), nullable=True),
     sa.Column('url', sqlmodel.sql.sqltypes.AutoString(length=1000), nullable=False),
-    sa.Column('free', sa.Boolean(), nullable=False),
+    sa.Column('free', sa.Boolean(), nullable=False, server_default=sa.false()),
     sa.Column('deadline', sa.Date(), nullable=True),
-    sa.Column('fallback', sa.Boolean(), nullable=False),
+    sa.Column('fallback', sa.Boolean(), nullable=False, server_default=sa.false()),
     sa.Column('found_at', sqlmodel.sql.sqltypes.UTCDateTime(), nullable=False),
     sa.ForeignKeyConstraint(['profile_id'], ['profile.id'], name='fk_course_result_profile', ondelete='CASCADE'),
     sa.PrimaryKeyConstraint('id')

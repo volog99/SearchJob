@@ -1,9 +1,9 @@
 """Preferenze di ricerca: tutte facoltative. Campo vuoto = nessun limite."""
 
 from datetime import date
-from typing import Any, ClassVar, Literal
+from typing import Annotated, Any, ClassVar, Literal
 
-from pydantic import BaseModel, ConfigDict, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 
 class Support(BaseModel):
@@ -43,12 +43,12 @@ class Preferences(BaseModel):
     exclude_missing_requirements: bool = False
     # tragitto (spec Tragitto reale §3): tutti facoltativi
     commute_mode: Literal["auto", "mezzi", "bici", "piedi"] | None = None
-    fuel_per_100km: float | None = None  # litri (o kWh) ogni 100 km
-    fuel_price: float | None = None  # € al litro (o al kWh)
-    transit_pass_eur: float | None = None  # abbonamento mensile ai mezzi
-    tolls_parking_eur: float | None = None  # pedaggi e parcheggio al mese
-    work_days_month: int | None = None  # vuoto = 21
-    max_travel_minutes: int | None = None  # filtro «entro N minuti»
+    fuel_per_100km: Annotated[float, Field(ge=0)] | None = None  # litri (o kWh) ogni 100 km
+    fuel_price: Annotated[float, Field(ge=0)] | None = None  # € al litro (o al kWh)
+    transit_pass_eur: Annotated[float, Field(ge=0)] | None = None  # abbonamento mensile ai mezzi
+    tolls_parking_eur: Annotated[float, Field(ge=0)] | None = None  # pedaggi e parcheggio al mese
+    work_days_month: Annotated[int, Field(ge=1, le=31)] | None = None  # vuoto = 21
+    max_travel_minutes: Annotated[int, Field(ge=1)] | None = None  # filtro «entro N minuti»
     sfl_attivo: bool | None = None  # Supporto Formazione e Lavoro (spec Fonti pubbliche §4)
     sfl_ultima_conferma: date | None = None
     # dati che non vanno mai al provider AI (sostegno al reddito). L'iscrizione L. 68/99 sta nella cassaforte

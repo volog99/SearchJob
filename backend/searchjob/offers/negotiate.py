@@ -34,7 +34,8 @@ def build_payload(session: Session, profile: Any, app: Application, *, cite_othe
     payload: dict[str, Any] = {
         "compito": "trattativa",
         "offerta": {"azienda": p.company, "ruolo": p.title, "ral_proposta": offer.ral, "contratto": offer.contratto},
-        "ral_desiderata": prefs.salary_min if prefs.salary_unit == "ral" else None,
+        "ral_desiderata": wanted if (wanted := prefs.salary_min if prefs.salary_unit == "ral" else None)
+        and wanted > offer.ral else None,  # una RAL minima sotto l'offerta non si propone mai
         "minimi_ccnl": {"contratto": ccnl, "confronto": status},
         "punti_di_forza": _strengths(sheet),
         "profilo": {"basics": sheet.basics.model_dump(exclude_none=True)},
@@ -60,4 +61,4 @@ def draft(session: Session, profile: Any, app_id: uuid.UUID, *, cite_others: boo
             agent_errors.record(session, "copywriter", "bozza_non_fedele", "Trattativa: " + agent_errors.describe(violations),
                                 profile_id=profile.id)
         raise FidelityError(violations if body else [])
-    return body
+    return f"Buongiorno,\n\n{body}"  # il saluto lo aggiunge SearchJob (skill «trattativa»)

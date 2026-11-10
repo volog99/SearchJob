@@ -30,8 +30,9 @@ export function canDrop(from: ColumnId, to: ColumnId): boolean {
   return to !== from && to !== "da_preparare"
 }
 
-export function needsConfirm(to: ColumnId): boolean {
-  return to === "offerta" || to === "chiusa"
+/** Conferma per Offerta e Chiusa, e per ogni scheda non ancora inviata: lo stato a mano avvia il sollecito. */
+export function needsConfirm(to: ColumnId, from?: ColumnId): boolean {
+  return to === "offerta" || to === "chiusa" || from === "da_preparare"
 }
 
 export function statusFor(to: Exclude<ColumnId, "da_preparare">): ManualStatus {

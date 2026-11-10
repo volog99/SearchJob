@@ -32,7 +32,7 @@ export const ROWS: Row[] = [
     label: "Periodo di prova",
     origin: "prova_giorni",
     value: (c) =>
-      d(c, "prova_giorni") ? `${d(c, "prova_giorni")} giorni` : "—",
+      d(c, "prova_giorni") != null ? `${d(c, "prova_giorni")} giorni` : "—",
   },
   {
     key: "orario",

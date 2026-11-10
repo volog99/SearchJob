@@ -6,7 +6,7 @@ import {
   columnOf,
   needsConfirm,
   statusFor,
-} from "../../src/components/Applications/board"
+} from "../../src/components/Applications/boardColumns"
 
 describe("colonne della Bacheca", () => {
   test("ogni stato ha la sua colonna", () => {
@@ -31,6 +31,9 @@ describe("colonne della Bacheca", () => {
     expect(needsConfirm("offerta")).toBe(true)
     expect(needsConfirm("chiusa")).toBe(true)
     expect(needsConfirm("colloquio")).toBe(false)
+    // una candidatura non ancora inviata non diventa «inviata» senza conferma (revisione Fase 8)
+    expect(needsConfirm("inviata", "da_preparare")).toBe(true)
+    expect(needsConfirm("colloquio", "inviata")).toBe(false)
     expect(statusFor("chiusa")).toBe("rifiutata")
     expect(statusFor("colloquio")).toBe("colloquio")
   })

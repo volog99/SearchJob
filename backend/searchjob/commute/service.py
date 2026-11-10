@@ -13,7 +13,7 @@ from searchjob.settings.service import get_settings
 
 WORK_DAYS = 21
 _REMOTE = re.compile(r"\b(full[\s-]?remote|100\s?%\s?(da\s)?remot\w*|completamente\s+da\s+remoto|"
-                     r"lavoro\s+da\s+remoto|telelavoro)\b", re.I)
+                     r"interamente\s+da\s+remoto|solo\s+da\s+remoto)\b", re.I)  # «anche da remoto 2 giorni» = ibrido
 
 
 class CommuteOut(BaseModel):

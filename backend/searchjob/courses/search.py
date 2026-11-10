@@ -10,7 +10,7 @@ from typing import Any
 from pydantic import BaseModel
 from sqlmodel import Session, col, delete, select
 
-from searchjob.core.itdates import future_dates
+from searchjob.core.itdates import ROME, future_dates
 from searchjob.courses.models import CourseResult
 from searchjob.jobs import webpolicy
 from searchjob.jobs.geo import region_of
@@ -80,15 +80,12 @@ def search(session: Session, profile: Any, gap: str, *, backend: SearchBackend |
             text = f"{r.title} {r.snippet}"
             session.add(CourseResult(profile_id=profile.id, gap=key, title=r.title[:300] or r.url, url=r.url[:1000],
                                      provider=webpolicy.host(r.url).removeprefix("www."), free=bool(_FREE.search(text)),
-                                     deadline=_deadline(text, now), found_at=now))
-        if not any(not webpolicy.never_read(r.url) for r in results):
-            for c in courses_for(gap, town):
-                session.add(CourseResult(profile_id=profile.id, gap=key, title=c.name, url=c.url, fallback=True,
-                                         found_at=now))
-        session.commit()
+                                     deadline=_deadline(text, now.astimezone(ROME)), found_at=now))
+        session.commit()  # senza risultati non si salva nulla: al prossimo clic si cerca di nuovo
         fresh = session.exec(select(CourseResult).where(CourseResult.profile_id == profile.id,
                                                         CourseResult.gap == key)).all()
-    items = sorted(fresh, key=_rank)
+    items = sorted(fresh, key=_rank) or [CourseResult(profile_id=profile.id, gap=key, title=c.name, url=c.url,
+                                                      fallback=True) for c in courses_for(gap, town)]
     fallback = all(i.fallback for i in items) and bool(items)
     if fallback:
         notice = f"Nessun corso gratuito trovato in {region or 'Italia'}: ecco l'elenco generale" + (

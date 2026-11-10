@@ -53,7 +53,7 @@ def upgrade():
     sa.Column('at', sqlmodel.sql.sqltypes.UTCDateTime(), nullable=False),
     sa.Column('place', sqlmodel.sql.sqltypes.AutoString(length=200), nullable=True),
     sa.Column('note', sqlmodel.sql.sqltypes.AutoString(length=500), nullable=True),
-    sa.Column('done', sa.Boolean(), nullable=False),
+    sa.Column('done', sa.Boolean(), nullable=False, server_default=sa.false()),
     sa.Column('created_at', sqlmodel.sql.sqltypes.UTCDateTime(), nullable=False),
     sa.ForeignKeyConstraint(['profile_id'], ['profile.id'], name='fk_summons_profile', ondelete='CASCADE'),
     sa.PrimaryKeyConstraint('id')

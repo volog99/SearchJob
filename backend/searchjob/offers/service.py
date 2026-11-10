@@ -110,7 +110,8 @@ def _column(session: Session, profile: Any, app: Application, today: date) -> Of
 def _best(columns: list[OfferColumn]) -> dict[str, uuid.UUID]:
     rows = {"net_month": (lambda c: c.net_month, max), "real_net": (lambda c: c.real_net, max),
             "welfare": (lambda c: c.welfare, max),
-            "minutes": (lambda c: c.commute.minutes if c.commute else None, min),
+            "minutes": (lambda c: 0 if c.commute and c.commute.remote else c.commute.minutes if c.commute else None,
+                        min),
             "prova_giorni": (lambda c: c.details.get("prova_giorni"), min)}
     best = {}
     for row, (get, pick) in rows.items():

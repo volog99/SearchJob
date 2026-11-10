@@ -1,7 +1,7 @@
 # Obblighi di chi riceve NASpI o ADI (spec Obblighi del disoccupato §2). Valori verificati il 2026-11-09 sulle fonti
 # indicate (ricerca riuso Fase 8). `incerto: true` = da confermare con il CPI o il CAF: l'interfaccia lo dice.
 # da: domanda | inizio | rinnovo | pad | psp | attivabile | servizi_sociali. giorni: termine dall'evento (null = senza
-# scadenza in giorni). ogni_giorni: obbligo che si ripete.
+# scadenza in giorni). ogni_giorni: obbligo che si ripete. salvo: data che rende l'obbligo superato.
 naspi:
   - chiave: did
     titolo: "DID: Dichiarazione di immediata disponibilità (vale la domanda NASpI)"
@@ -13,6 +13,7 @@ naspi:
   - chiave: contatto_cpi
     titolo: "Contatta il Centro per l'impiego per il Patto di servizio"
     da: domanda
+    salvo: psp  # non serve più se il Patto di servizio è già firmato
     giorni: 15
     dove: Centro per l'impiego
     fonte: https://www.normattiva.it/uri-res/N2Ls?urn:nir:stato:decreto.legislativo:2015-09-14;150~art21
@@ -27,6 +28,7 @@ naspi:
   - chiave: convocazione_cpi
     titolo: "Convocazione del CPI se il Patto di servizio non è ancora firmato"
     da: domanda
+    salvo: psp  # non serve più se il Patto di servizio è già firmato
     giorni: 90
     dove: Centro per l'impiego
     fonte: https://www.normattiva.it/uri-res/N2Ls?urn:nir:stato:decreto.legislativo:2015-09-14;150~art21

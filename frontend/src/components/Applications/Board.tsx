@@ -27,7 +27,7 @@ import {
   columnTitle,
   needsConfirm,
   statusFor,
-} from "./board"
+} from "./boardColumns"
 
 type Move = { app: ApplicationOut; to: ColumnId }
 
@@ -193,7 +193,7 @@ export default function Board({
   })
   const request = (app: ApplicationOut, to: ColumnId) => {
     if (!canDrop(columnOf(app.status), to) || busy.current.has(app.id)) return
-    if (needsConfirm(to)) return setPending({ app, to })
+    if (needsConfirm(to, columnOf(app.status))) return setPending({ app, to })
     busy.current.add(app.id)
     move.mutate({ app, to })
   }
@@ -257,9 +257,11 @@ export default function Board({
             {columnTitle(pending.to)}?
           </b>
           <span className="text-sm text-muted-foreground">
-            {pending.to === "chiusa"
-              ? "Lo stato diventa «rifiutata». Puoi cambiarlo di nuovo quando vuoi."
-              : "Lo stato diventa «offerta»."}
+            {columnOf(pending.app.status) === "da_preparare"
+              ? "La candidatura non risulta inviata da SearchJob: spostala solo se l'hai inviata tu (ad esempio dal portale). Parte il conto per il sollecito."
+              : pending.to === "chiusa"
+                ? "Lo stato diventa «rifiutata». Puoi cambiarlo di nuovo quando vuoi."
+                : "Lo stato diventa «offerta»."}
           </span>
           <div className="flex gap-2">
             <Button

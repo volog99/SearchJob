@@ -81,7 +81,8 @@ def send_reminders(session: Session, profile: Any, now: datetime | None = None) 
         except IntegrityError:
             session.rollback()  # già inviato
             continue
-        notify(session, profile.id, "obbligo", "Scadenza di un obbligo", f"{text}: {day:%d/%m/%Y}", link=link)
+        notify(session, profile.id, "obbligo", f"{text[:150]} — {day:%d/%m}", f"{text}: {day:%d/%m/%Y}",
+               link=f"{link}#{ref}")  # titolo e link per scadenza: la deduplica delle 24 ore non li accorpa
         sent += 1
     return sent
 
@@ -112,9 +113,12 @@ def poll_reminders() -> None:
 
     with Session(engine) as session:
         for profile in session.exec(select(Profile)).all():
-            if (profile.preferences or {}).get("sostegni") or session.exec(
-                    select(Summons).where(Summons.profile_id == profile.id)).first():
-                send_reminders(session, profile)
+            try:
+                if (profile.preferences or {}).get("sostegni") or session.exec(
+                        select(Summons).where(Summons.profile_id == profile.id)).first():
+                    send_reminders(session, profile)
+            except Exception:  # noqa: BLE001 - un profilo con dati strani non ferma i promemoria degli altri
+                session.rollback()
 
 
 def _register() -> None:

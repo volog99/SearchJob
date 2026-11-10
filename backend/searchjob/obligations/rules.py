@@ -51,7 +51,7 @@ def schedule(supports: list[Support], done: Done, today: date) -> list[Obligatio
             continue
         for rule in load_rules().get(s.kind, []):
             start = getattr(s, rule["da"], None)
-            if start is None or rule.get("giorni") is None:
+            if start is None or rule.get("giorni") is None or (rule.get("salvo") and getattr(s, rule["salvo"], None)):
                 continue
             for due in _dates(rule, start, today):
                 state = ("fatto" if (s.kind, rule["chiave"], due) in done

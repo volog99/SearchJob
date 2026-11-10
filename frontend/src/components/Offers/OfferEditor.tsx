@@ -27,7 +27,11 @@ export default function OfferEditor({
     contratto: (details.contratto as string) ?? "",
     orario: (details.orario as string) ?? "",
     scadenza_risposta: (details.scadenza_risposta as string) ?? "",
-    welfare: "",
+    welfare: String(
+      (
+        (details.benefit as { nome?: string; valore_mese?: number }[]) ?? []
+      ).find((b) => b.nome === "Welfare")?.valore_mese ?? "",
+    ),
   })
   const save = useMutation({
     mutationFn: () => {
@@ -42,14 +46,11 @@ export default function OfferEditor({
           contratto: form.contratto || null,
           orario: form.orario || null,
           scadenza_risposta: form.scadenza_risposta || null,
-          ...(welfare
-            ? {
-                benefit: [
-                  ...benefit,
-                  { nome: "Welfare", valore_mese: welfare },
-                ],
-              }
-            : {}),
+          // la voce «Welfare» si sostituisce, non si somma; vuota = tolta
+          benefit: [
+            ...benefit.filter((b) => b.nome !== "Welfare"),
+            ...(welfare ? [{ nome: "Welfare", valore_mese: welfare }] : []),
+          ],
         },
       })
     },
@@ -78,7 +79,7 @@ export default function OfferEditor({
       {field("contratto", "Contratto")}
       {field("prova_giorni", "Prova (giorni)")}
       {field("orario", "Orario")}
-      {field("welfare", "Welfare in più (€/mese)")}
+      {field("welfare", "Welfare (€/mese)")}
       {field("scadenza_risposta", "Rispondere entro", "date")}
       <div className="flex gap-2">
         <Button
