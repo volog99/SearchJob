@@ -1,10 +1,13 @@
 // Bacheca delle candidature (spec Bacheca §2, §4): trascina una scheda o usa «Sposta in…».
 // Idee su annunci e tastiera da Georgegriff/react-dnd-kit-tailwind-shadcn-ui (MIT), vedi third_party/.
 import {
+  type CollisionDetection,
   DndContext,
   type DragEndEvent,
   KeyboardSensor,
   PointerSensor,
+  pointerWithin,
+  rectIntersection,
   useDraggable,
   useDroppable,
   useSensor,
@@ -30,6 +33,12 @@ import {
 } from "./boardColumns"
 
 type Move = { app: ApplicationOut; to: ColumnId }
+
+/** La colonna sotto il puntatore; da tastiera (senza puntatore) quella più coperta dalla scheda. */
+const columnUnder: CollisionDetection = (args) => {
+  const hits = pointerWithin(args)
+  return hits.length ? hits : rectIntersection(args)
+}
 
 function Card({
   app,
@@ -207,6 +216,7 @@ export default function Board({
     <div className="flex flex-col gap-3">
       <DndContext
         sensors={sensors}
+        collisionDetection={columnUnder}
         onDragEnd={onDragEnd}
         accessibility={{
           screenReaderInstructions: {
