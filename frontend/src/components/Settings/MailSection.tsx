@@ -10,6 +10,7 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import useCustomToast from "@/hooks/useCustomToast"
 import { handleError } from "@/utils"
+import GmailGuide, { isGmail } from "./GmailGuide"
 
 type Security = "starttls" | "ssl"
 type Server = { host?: string; porta?: number; sicurezza?: Security }
@@ -75,6 +76,18 @@ export default function MailSection() {
     onError: handleError.bind(showErrorToast),
     onSettled: () => queryClient.invalidateQueries({ queryKey: ["mail"] }),
   })
+  const [checks, setChecks] = useState<
+    Record<string, { ok: boolean; message: string }>
+  >({})
+  const verify = useMutation({
+    mutationFn: (addr: string) =>
+      ApplicationsService.verifyMail({ path: { address: addr } }).then(
+        (r) => r.data,
+      ),
+    onSuccess: (r, addr) => setChecks({ ...checks, [addr]: r }),
+    onError: handleError.bind(showErrorToast),
+  })
+  const gmail = isGmail(address, preset?.id)
   const test = useMutation({
     mutationFn: (addr: string) =>
       ApplicationsService.testMail({ path: { address: addr } }),
@@ -99,13 +112,33 @@ export default function MailSection() {
             <span>
               <b>{a.address}</b> · {a.smtp_host}:{a.smtp_port}
             </span>
-            <Button
-              variant="outline"
-              onClick={() => test.mutate(a.address)}
-              disabled={test.isPending}
-            >
-              Invia prova
-            </Button>
+            <span className="flex gap-2">
+              <Button
+                variant="outline"
+                onClick={() => verify.mutate(a.address)}
+                disabled={verify.isPending}
+              >
+                {verify.isPending && verify.variables === a.address
+                  ? "Verifico invio e lettura…"
+                  : "Verifica"}
+              </Button>
+              <Button
+                variant="outline"
+                onClick={() => test.mutate(a.address)}
+                disabled={test.isPending}
+              >
+                Invia prova
+              </Button>
+            </span>
+            {checks[a.address] && (
+              <p
+                data-testid="esito-email"
+                className={`w-full ${checks[a.address].ok ? "text-emerald-700" : "text-destructive"}`}
+              >
+                {checks[a.address].ok ? "✓ " : "✗ "}
+                {checks[a.address].message}
+              </p>
+            )}
           </div>
         ))}
         <form
@@ -140,8 +173,17 @@ export default function MailSection() {
               </span>
             )}
           </div>
+          {gmail && (
+            <div className="sm:col-span-2">
+              <GmailGuide />
+            </div>
+          )}
           <div className="flex flex-col gap-1">
-            <Label htmlFor="m-pass">Password per le app</Label>
+            <Label htmlFor="m-pass">
+              {gmail
+                ? "Password per le app (16 lettere)"
+                : "Password per le app"}
+            </Label>
             <Input
               id="m-pass"
               type="password"
@@ -149,43 +191,53 @@ export default function MailSection() {
               onChange={(e) => setPassword(e.target.value)}
             />
           </div>
-          <div className="flex flex-col gap-1">
-            <Label htmlFor="m-host">
-              Server SMTP (si compila da solo per i servizi noti)
-            </Label>
-            <Input
-              id="m-host"
-              value={host}
-              onChange={(e) => setHost(e.target.value)}
-            />
-          </div>
-          <div className="flex flex-col gap-1">
-            <Label htmlFor="m-port">Porta</Label>
-            <Input
-              id="m-port"
-              inputMode="numeric"
-              value={port}
-              onChange={(e) => setPort(e.target.value)}
-            />
-          </div>
-          <div className="flex flex-col gap-1">
-            <Label htmlFor="m-folder">
-              Cartella o etichetta degli avvisi di lavoro
-            </Label>
-            <Input
-              id="m-folder"
-              value={folder}
-              onChange={(e) => setFolder(e.target.value)}
-            />
-          </div>
-          <div className="flex flex-col gap-1">
-            <Label htmlFor="m-imap">Server IMAP (facoltativo)</Label>
-            <Input
-              id="m-imap"
-              value={imapHost}
-              onChange={(e) => setImapHost(e.target.value)}
-            />
-          </div>
+          <details
+            className="rounded-md border p-2 sm:col-span-2"
+            open={!preset}
+          >
+            <summary className="cursor-pointer text-sm font-medium">
+              Impostazioni manuali (server e porta)
+            </summary>
+            <div className="mt-2 grid gap-3 sm:grid-cols-2">
+              <div className="flex flex-col gap-1">
+                <Label htmlFor="m-host">
+                  Server SMTP (si compila da solo per i servizi noti)
+                </Label>
+                <Input
+                  id="m-host"
+                  value={host}
+                  onChange={(e) => setHost(e.target.value)}
+                />
+              </div>
+              <div className="flex flex-col gap-1">
+                <Label htmlFor="m-port">Porta</Label>
+                <Input
+                  id="m-port"
+                  inputMode="numeric"
+                  value={port}
+                  onChange={(e) => setPort(e.target.value)}
+                />
+              </div>
+              <div className="flex flex-col gap-1">
+                <Label htmlFor="m-folder">
+                  Cartella o etichetta degli avvisi di lavoro
+                </Label>
+                <Input
+                  id="m-folder"
+                  value={folder}
+                  onChange={(e) => setFolder(e.target.value)}
+                />
+              </div>
+              <div className="flex flex-col gap-1">
+                <Label htmlFor="m-imap">Server IMAP (facoltativo)</Label>
+                <Input
+                  id="m-imap"
+                  value={imapHost}
+                  onChange={(e) => setImapHost(e.target.value)}
+                />
+              </div>
+            </div>
+          </details>
           <p className="text-sm text-muted-foreground sm:col-span-2">
             Crea nella tua email un filtro che sposta gli avvisi di LinkedIn,
             Indeed e InfoJobs in questa cartella: SearchJob la legge senza

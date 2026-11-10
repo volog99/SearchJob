@@ -9,6 +9,7 @@ import { Label } from "@/components/ui/label"
 import useActiveProfile from "@/hooks/useActiveProfile"
 import useCustomToast from "@/hooks/useCustomToast"
 import { errorText } from "./errorText"
+import GmailGuide from "./GmailGuide"
 
 type Field = {
   id: string
@@ -97,7 +98,11 @@ export default function ConnectorSetupCard({
       {spec.descrizione && (
         <p className="text-muted-foreground">{spec.descrizione}</p>
       )}
-      {spec.avvertenze && <p className="text-amber-700">{spec.avvertenze}</p>}
+      {item.id === "gmail" ? (
+        <GmailGuide />
+      ) : (
+        spec.avvertenze && <p className="text-amber-700">{spec.avvertenze}</p>
+      )}
       {spec.aiuto && (
         <a
           href={spec.aiuto}

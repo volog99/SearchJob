@@ -87,3 +87,10 @@ def fetch_messages(account: Any, password: str, folder: str, since: date) -> lis
 
 
 fetch_alert_messages = fetch_messages  # nome storico usato dagli avvisi dei portali
+
+
+def check_login(account: Any, password: str) -> None:
+    """Solo accesso e uscita (la «Verifica» dell'account): MailboxLoginError se il server rifiuta."""
+    box = MailBox(imap_host(account), account.imap_port, timeout=TIMEOUT).login(
+        account.username or account.address, password, initial_folder=None)
+    box.logout()

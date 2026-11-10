@@ -293,7 +293,7 @@ test("Gmail dalla libreria: solo i campi richiesti, Verifica poi Salva", async (
   await page.getByRole("option", { name: /Gmail/ }).click()
   const card = page.getByTestId("scheda-connettore")
   await expect(
-    card.getByText("Serve la verifica in due passaggi."),
+    card.getByTestId("guida-gmail"), // per Gmail la guida in 3 passi sostituisce l'avviso
   ).toBeVisible()
   await expect(card.locator("input")).toHaveCount(2) // solo i campi richiesti
   await expect(card.getByLabel("Password per le app")).toHaveAttribute(

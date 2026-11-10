@@ -112,23 +112,20 @@ def _mail_data(spec: ConnectorSpec, values: dict[str, str]) -> dict[str, Any]:
 
 
 def _verify_email(spec: ConnectorSpec, values: dict[str, str]) -> ConnectorSetupCheck:
-    from searchjob.applications import mailer
+    from searchjob.applications import mail_check
     from searchjob.applications.models import MailAccount
 
-    account = MailAccount(**_mail_data(spec, values))
-    try:
-        mailer.check_login(account, values["password"])
-    except Exception as exc:  # noqa: BLE001 - qualunque rifiuto del server diventa un messaggio
-        message = _short(exc).replace(values["password"], "•••")
-        return ConnectorSetupCheck(ok=False, message=f"Accesso non riuscito: {message}")
-    return ConnectorSetupCheck(ok=True, message="Accesso riuscito: l'invio delle candidature funziona")
+    result = mail_check.check_account(MailAccount(**_mail_data(spec, values)), values["password"])  # invio e lettura
+    return ConnectorSetupCheck(ok=result.ok, message=result.message)
 
 
 def _save_email(session: Session, user: Any, spec: ConnectorSpec, values: dict[str, str]) -> ConnectorSetupSaved:
-    from searchjob.applications import mail_accounts
+    from searchjob.applications import mail_accounts, mail_check
 
     try:
-        account = mail_accounts.save_account(session, user.id, _mail_data(spec, values), values["password"])
+        data = _mail_data(spec, values)
+        account = mail_accounts.save_account(session, user.id, data,
+                                             mail_check.clean_password(values["password"], data["smtp_host"]))
     except mail_accounts.AccountTaken:
         raise SetupError(409, "Questo indirizzo è già configurato da un altro utente") from None
     return ConnectorSetupSaved(kind="email", id=account.address,
