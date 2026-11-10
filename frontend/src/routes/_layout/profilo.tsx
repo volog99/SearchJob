@@ -23,6 +23,10 @@ import useActiveProfile, { setActiveProfile } from "@/hooks/useActiveProfile"
 
 export const Route = createFileRoute("/_layout/profilo")({
   component: Profilo,
+  // ?modifica=basics|work|…: apre subito il modulo della scheda (link della completezza, documenti illeggibili)
+  validateSearch: (s: Record<string, unknown>): { modifica?: string } => ({
+    modifica: typeof s.modifica === "string" ? s.modifica : undefined,
+  }),
   head: () => ({ meta: [{ title: "Profilo - SearchJob" }] }),
 })
 
@@ -31,7 +35,9 @@ function NewProfile() {
   const queryClient = useQueryClient()
   const create = useMutation({
     mutationFn: () =>
-      ProfilesService.createProfile({ body: { name: name.trim() } }),
+      ProfilesService.createProfile({
+        body: { name: name.trim(), full_name: name.trim() }, // nome e cognome anche nella scheda
+      }),
     onSuccess: (res) => {
       if (res.data.id) setActiveProfile(res.data.id)
       queryClient.invalidateQueries({ queryKey: ["profiles"] })

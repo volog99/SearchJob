@@ -4,7 +4,7 @@ from datetime import date, datetime
 from urllib.parse import quote
 
 from fastapi import APIRouter, HTTPException, Response, UploadFile
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, computed_field
 from sqlmodel import select
 
 from searchjob.api.deps import CurrentUser, SessionDep
@@ -13,7 +13,7 @@ from searchjob.core.files import read_file
 from searchjob.core.vault import VaultLocked
 from searchjob.documents.extract import extract_text
 from searchjob.documents.identity import merge_front_back_pdf
-from searchjob.documents.ingest import ingest_many
+from searchjob.documents.ingest import MANUAL_MESSAGE, ingest_many
 from searchjob.documents.manage import DocumentInUse, delete_document, linked_items
 from searchjob.documents.merge import images_to_pdf
 from searchjob.documents.models import CATEGORIES, Document
@@ -43,6 +43,12 @@ class DocumentPublic(BaseModel):
     phase: str | None = None
     progress: int = 0
     created_at: datetime
+
+    @computed_field  # type: ignore[prop-decorator]
+    @property
+    def needs_manual(self) -> bool:
+        """Testo non leggibile: l'Archivio offre «Inserisci i dati a mano» (il frontend non confronta testi)."""
+        return self.status_message == MANUAL_MESSAGE
 
 
 @router.post("/profiles/{profile_id}/documents", response_model=list[DocumentPublic])

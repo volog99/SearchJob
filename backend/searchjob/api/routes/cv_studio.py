@@ -9,6 +9,7 @@ from pydantic import BaseModel, ValidationError
 
 from searchjob.ai.runner import AllModelsFailed
 from searchjob.api.deps import CurrentUser, SessionDep
+from searchjob.api.routes import sheet_items
 from searchjob.core.files import save_file
 from searchjob.core.vault import VaultLocked
 from searchjob.cv.enrich import (
@@ -22,12 +23,12 @@ from searchjob.cv.enrich import (
 from searchjob.cv.render import render_html
 from searchjob.cv.settings import CvSettings, load, photo_jpeg, photo_uri
 from searchjob.documents.models import Document
+from searchjob.profiles import manual
 from searchjob.profiles.contacts import effective_contacts
 from searchjob.profiles.models import Profile, get_owned_profile
 from searchjob.profiles.sheet import Sheet
 
 router = APIRouter(tags=["cv"])
-SECTIONS = ("basics", "work", "education", "skills", "languages", "certificates", "patenti", "attestati")
 MAX_PHOTO = 15 * 1024 * 1024
 
 
@@ -45,42 +46,12 @@ def save_settings(profile_id: uuid.UUID, body: CvSettings, session: SessionDep, 
     return body
 
 
-def _mark_manual(items: list[Any]) -> list[Any]:
-    """Voci scritte nello studio: «inserito da te», salvo quelle che vengono da un documento."""
-    out = []
-    for item in items:
-        if isinstance(item, dict):
-            source = item.get("source") or {}
-            if not source.get("document_id"):
-                item = {**item, "source": {**source, "manual": True}}
-        out.append(item)
-    return out
-
-
 @router.put("/profiles/{profile_id}/sheet/{section}", response_model=Profile)
 def edit_section(profile_id: uuid.UUID, section: str, session: SessionDep, user: CurrentUser,
                  value: Any = Body(...)) -> Profile:
     """Sostituisce una sezione della scheda (per «basics» si cambiano solo i campi inviati)."""
     profile = get_owned_profile(session, user, profile_id)
-    if section not in SECTIONS:
-        raise HTTPException(404, "Sezione della scheda sconosciuta")
-    current = dict(profile.sheet or {})
-    if section == "basics":
-        if not isinstance(value, dict):
-            raise HTTPException(422, "I dati personali vanno inviati come oggetto")
-        current["basics"] = {**(current.get("basics") or {}), **value}
-    else:
-        if not isinstance(value, list):
-            raise HTTPException(422, "Questa sezione è un elenco")
-        current[section] = _mark_manual(value)
-    try:
-        sheet = Sheet.model_validate(current)
-    except ValidationError as exc:
-        raise HTTPException(422, f"Dati non validi: {exc.errors()[0]['msg']}") from None
-    profile.sheet = sheet.model_dump(mode="json", exclude_none=True)
-    session.add(profile)
-    session.commit()
-    session.refresh(profile)
+    sheet_items.save(session, profile, lambda s: manual.replace_section(s, section, value))
     return profile
 
 

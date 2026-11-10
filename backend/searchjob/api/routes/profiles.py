@@ -8,6 +8,7 @@ from searchjob.api.deps import CurrentUser, SessionDep
 from searchjob.models import Message
 from searchjob.profiles import delete as removal
 from searchjob.profiles.delete import ProfileDeleteSummary
+from searchjob.profiles.manual import initial_sheet
 from searchjob.profiles.models import (
     Profile,
     ProfileCreate,
@@ -26,7 +27,7 @@ def list_profiles(session: SessionDep, user: CurrentUser) -> list[Profile]:
 @router.post("/", response_model=Profile)
 def create_profile(body: ProfileCreate, session: SessionDep, user: CurrentUser) -> Profile:
     removal.check_unique_name(session, user.id, body.name)
-    profile = Profile(owner_id=user.id, name=body.name)
+    profile = Profile(owner_id=user.id, name=body.name, sheet=initial_sheet(body.full_name))
     session.add(profile)
     session.commit()
     session.refresh(profile)

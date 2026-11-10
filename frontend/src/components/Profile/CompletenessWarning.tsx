@@ -3,10 +3,7 @@ import { Link, useRouterState } from "@tanstack/react-router"
 
 import { ProfileDataService } from "@/client"
 import { Alert, AlertDescription } from "@/components/ui/alert"
-import {
-  completenessLinks,
-  COMPLETENESS_PAGES as PAGES,
-} from "./completenessLinks"
+import { completenessLinks } from "./completenessLinks"
 
 /** Avviso non bloccante: dice cosa manca a profilo e preferenze prima di una ricerca o di un CV. */
 export default function CompletenessWarning({
@@ -34,11 +31,12 @@ export default function CompletenessWarning({
         <span className="flex flex-wrap gap-3">
           {links.map((link) => (
             <Link
-              key={link}
-              to={link}
+              key={link.to}
+              to={link.to}
+              search={link.search}
               className="underline touch:inline-block touch:py-2.5"
             >
-              {PAGES[link]}
+              {link.label}
             </Link>
           ))}
         </span>

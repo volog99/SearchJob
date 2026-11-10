@@ -19,7 +19,7 @@ def test_empty_profile_lists_everything_for_search(empty: Any, sheet: Any) -> No
     out = completeness(empty, sheet, "search")
     assert [m.key for m in out.missing] == ["roles", "zone", "work", "skills"]
     assert out.message == "Mancano: ruoli cercati, zona, esperienze, competenze — i punteggi degli annunci saranno bassi."
-    assert {m.link for m in out.missing} == {"/preferenze", "/profilo"}
+    assert {m.link for m in out.missing} == {"/preferenze", "/profilo?modifica=work", "/profilo?modifica=skills"}
 
 
 def test_blank_strings_and_empty_items_count_as_missing() -> None:

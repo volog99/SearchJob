@@ -4,6 +4,7 @@ import { useEffect, useState } from "react"
 
 import { DocumentsService } from "@/client"
 import EmptyState from "@/components/Common/EmptyState"
+import Technical from "@/components/Common/Technical"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
@@ -12,6 +13,7 @@ import { Progress } from "@/components/ui/progress"
 import DeleteDocumentDialog from "./DeleteDocumentDialog"
 import DocumentPreview, { type PreviewDoc } from "./DocumentPreview"
 import { CATEGORY, isAnalyzing, OPEN_DOCUMENT } from "./documentKind"
+import ManualEntryChooser from "./ManualEntryChooser"
 import UploadSummaryDialog from "./UploadSummaryDialog"
 
 async function download(id: string, name: string) {
@@ -32,6 +34,7 @@ export default function Archive({ profileId }: { profileId: string }) {
   const [preview, setPreview] = useState<PreviewDoc | null>(null)
   const [toDelete, setToDelete] = useState<PreviewDoc | null>(null)
   const [lastBatch, setLastBatch] = useState<string | null>(null)
+  const [chooser, setChooser] = useState(false)
   const openLast = async () => {
     const { data } = await DocumentsService.latestUpload({
       path: { profile_id: profileId },
@@ -120,11 +123,34 @@ export default function Archive({ profileId }: { profileId: string }) {
                       {d.phase}…
                     </span>
                   )}
+                  {d.needs_manual && (
+                    <span
+                      className="flex flex-wrap items-center gap-x-2 text-xs text-muted-foreground"
+                      data-testid="documento-illeggibile"
+                    >
+                      Non riesco a leggere il testo di questo file.
+                      <button
+                        type="button"
+                        className="text-primary hover:underline touch:min-h-10"
+                        onClick={() => setChooser(true)}
+                      >
+                        Inserisci i dati a mano
+                      </button>
+                      <Technical>
+                        Per le scansioni serve Tesseract (lettura del testo
+                        nelle immagini) sul computer.
+                      </Technical>
+                    </span>
+                  )}
                 </span>
                 {d.status !== "analizzato" && !isAnalyzing(d) && (
                   <Badge
                     variant="outline"
-                    title={d.status_message ?? undefined}
+                    title={
+                      d.needs_manual
+                        ? undefined
+                        : (d.status_message ?? undefined)
+                    }
                   >
                     {d.status.replace("_", " ")}
                   </Badge>
@@ -192,6 +218,7 @@ export default function Archive({ profileId }: { profileId: string }) {
           />
         )}
       </CardContent>
+      <ManualEntryChooser open={chooser} onClose={() => setChooser(false)} />
       <DocumentPreview
         doc={preview}
         onClose={() => setPreview(null)}

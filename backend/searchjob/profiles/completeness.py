@@ -48,12 +48,12 @@ def completeness(preferences: Any, sheet: Any, purpose: Purpose) -> ProfileCompl
                    ("zone", "zona", "/preferenze",
                     _filled(prefs.get("zone")) or _filled(_dict(basics.get("location")).get("city")))]
     else:
-        checks.append(("name", "nome", "/profilo", _filled(basics.get("name"))))
-    checks.append(("work", "esperienze", "/profilo", _has_item(sheet.get("work"), "position", "name")))
+        checks.append(("name", "nome", "/profilo?modifica=basics", _filled(basics.get("name"))))
+    checks.append(("work", "esperienze", "/profilo?modifica=work", _has_item(sheet.get("work"), "position", "name")))
     if purpose == "cv":
-        checks.append(("education", "studi", "/profilo",
+        checks.append(("education", "studi", "/profilo?modifica=education",
                        _has_item(sheet.get("education"), "institution", "area", "studyType")))
-    checks.append(("skills", "competenze", "/profilo", _has_item(sheet.get("skills"), "name", "keywords")))
+    checks.append(("skills", "competenze", "/profilo?modifica=skills", _has_item(sheet.get("skills"), "name", "keywords")))
     missing = [ProfileMissingField(key=k, label=label, link=link) for k, label, link, ok in checks if not ok]
     if not missing:
         return ProfileCompletenessOut()

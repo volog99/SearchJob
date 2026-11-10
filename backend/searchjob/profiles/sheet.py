@@ -36,6 +36,7 @@ class Basics(BaseModel):
     summary: str | None = None
     birthDate: str | None = None
     location: Location = Field(default_factory=Location)
+    manual_fields: list[str] = []  # campi scritti a mano («inserito da te»); `location.city` per il comune
 
 
 class WorkItem(_Item):
@@ -133,8 +134,9 @@ def apply_patch(sheet: Sheet, patch: Patch) -> Sheet:
     if patch.op == "add" and patch.path in _LISTS:
         data[patch.path].append({**patch.value, "source": source})
     elif patch.op == "update" and patch.path == "basics":
-        location = {**data["basics"].get("location", {}), **patch.value.get("location", {})}
-        data["basics"] = {**data["basics"], **patch.value, "location": location}
+        value = {k: v for k, v in patch.value.items() if k != "manual_fields" or patch.source.manual}
+        location = {**data["basics"].get("location", {}), **value.get("location", {})}
+        data["basics"] = {**data["basics"], **value, "location": location}
     elif patch.op == "update" and "/" in patch.path:
         name, index = patch.path.split("/", 1)
         data[name][int(index)] = {**data[name][int(index)], **patch.value, "source": source}

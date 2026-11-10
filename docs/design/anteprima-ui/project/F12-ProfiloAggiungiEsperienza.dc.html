@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<title>SearchJob – Aggiungi esperienza</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:Inter,system-ui,sans-serif;color:#0F1115;background:#FAFAF9;-webkit-font-smoothing:antialiased}
+h1,h2,h3{margin:0;font-weight:600;letter-spacing:-0.02em}
+.btn{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:0 12px;border-radius:9px;border:1px solid #DCD9D3;background:#fff;color:#0F1115;font:550 13px Inter,sans-serif;cursor:pointer;box-sizing:border-box}
+.btn-p{background:#1F3A68;border-color:#1F3A68;color:#fff}
+.btn-d{color:#A3271B;border-color:#F0CFCB;background:#FAEBE9}
+.btn-s{min-height:30px;padding:0 10px;font-size:12px}
+.chip{display:inline-flex;align-items:center;padding:2px 9px;border-radius:999px;font-size:12px;font-weight:550}
+.mine{background:#EEF1F6;color:#1F3A68}
+.muted{color:#5F6368}
+.row{display:flex;flex-wrap:wrap;align-items:center;gap:8px;min-height:40px;border-top:1px solid #F1EFEB;font-size:14px}
+.card{background:#fff;border:1px solid #E8E6E1;border-radius:12px;padding:16px;display:flex;flex-direction:column;gap:4px}
+.head{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:4px}
+.lbl{display:flex;flex-direction:column;gap:4px;font-size:13px;font-weight:550}
+.in{min-height:36px;border:1px solid #DCD9D3;border-radius:8px;padding:0 10px;font:400 14px Inter,sans-serif;background:#fff;box-sizing:border-box;width:100%}
+.area{min-height:72px;padding:8px 10px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.pt{display:flex;gap:6px;align-items:center}
+.pencil{border:0;background:none;color:#5F6368;cursor:pointer;font-size:14px;min-width:32px;min-height:32px}
+</style>
+</helmet>
+<div style="display: flex; gap: 40px; padding: 32px; align-items: flex-start; box-sizing: border-box">
+<!-- Desktop: scheda del profilo con la finestra «Aggiungi esperienza» aperta -->
+<div style="position: relative; flex: 1; min-width: 0; border: 1px solid #E8E6E1; border-radius: 14px; overflow: hidden; background: #FAFAF9; min-height: 1300px">
+<div style="padding: 24px; display: flex; flex-direction: column; gap: 14px">
+<div><h1 style="font-size: 22px">Mario Bianchi</h1><p class="muted" style="margin: 4px 0 0">Scheda completa · i dati scritti da te restano tuoi: l'AI non li cambia.</p></div>
+<section class="card">
+<div class="head"><h2 style="font-size: 16px">Dati personali</h2><button class="btn btn-s" type="button" aria-label="Modifica dati personali">✎ Modifica</button></div>
+<div class="row"><span class="muted" style="width: 120px">Telefono</span><span style="flex: 1">333 0000000</span><span class="chip mine">inserito da te</span></div>
+<div class="row"><span class="muted" style="width: 120px">Città</span><span style="flex: 1">Bergamo</span></div>
+</section>
+<section class="card">
+<div class="head"><h2 style="font-size: 16px">Esperienze</h2><button class="btn btn-s" type="button" aria-label="Aggiungi esperienza">+ Aggiungi</button></div>
+<sc-for list="{{work}}" as="w" hint-placeholder-count="2">
+<div class="row"><span style="flex: 1"><b>{{w.title}}</b> <span class="muted">· {{w.dates}}</span></span><span class="chip mine" style="display: {{w.mineShow}}">inserito da te</span><button class="pencil" type="button" aria-label="Modifica voce">✎</button></div>
+</sc-for>
+</section>
+<section class="card">
+<div class="head"><h2 style="font-size: 16px">Patenti</h2><button class="btn btn-s" type="button" aria-label="Aggiungi patente">+ Aggiungi</button></div>
+<div class="row"><span style="flex: 1">Patente B + CQC</span><span class="chip mine">inserito da te</span><button class="pencil" type="button" aria-label="Modifica voce">✎</button></div>
+</section>
+</div>
+<div style="position: absolute; inset: 0; background: rgba(15,17,21,.45); display: flex; justify-content: center; align-items: flex-start; padding: 40px 16px; box-sizing: border-box">
+<section role="dialog" aria-modal="true" aria-labelledby="titolo-esperienza" style="width: 100%; max-width: 620px; background: #fff; border-radius: 14px; box-shadow: 0 16px 48px rgba(15,17,21,.25); padding: 24px; display: flex; flex-direction: column; gap: 14px">
+<div style="display: flex; justify-content: space-between; gap: 12px; align-items: flex-start">
+<div><h1 id="titolo-esperienza" style="font-size: 20px">Aggiungi esperienza</h1><p class="muted" style="margin: 4px 0 0; font-size: 13px">Nessun campo è obbligatorio: scrivi quello che ricordi.</p></div>
+<button class="btn" type="button" aria-label="Chiudi">✕</button>
+</div>
+<div class="grid">
+<label class="lbl">Azienda<input class="in" value="Logistica Nord Srl"></label>
+<label class="lbl">Ruolo<input class="in" value="Carrellista"></label>
+<label class="lbl">Luogo<input class="in" value="Bergamo"></label>
+<label class="lbl">Tipo di contratto<select class="in"><option>Tempo indeterminato</option></select></label>
+<label class="lbl">Dal<input class="in" type="month" value="2022-03"></label>
+<label class="lbl">Al<input class="in" type="month" disabled></label>
+</div>
+<label style="display: flex; gap: 8px; align-items: center; font-size: 14px"><input type="checkbox" checked> Lavoro qui ancora</label>
+<label class="lbl">Descrizione<textarea class="in area">Magazzino conto terzi, turni su tre fasce.</textarea></label>
+<fieldset style="border: 0; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 6px">
+<legend style="font-size: 13px; font-weight: 550; margin-bottom: 4px">Cosa facevi</legend>
+<sc-for list="{{points}}" as="p" hint-placeholder-count="2">
+<div class="pt"><input class="in" value="{{p.text}}" aria-label="Cosa facevi {{p.n}}"><button class="btn btn-s" type="button" aria-label="Togli punto {{p.n}}">✕</button></div>
+</sc-for>
+<button class="btn btn-s" type="button" style="align-self: flex-start">+ Aggiungi punto</button>
+</fieldset>
+<div style="display: flex; flex-wrap: wrap; gap: 8px; justify-content: space-between; border-top: 1px solid #F1EFEB; padding-top: 14px">
+<div style="display: flex; gap: 8px"><button class="btn btn-p" type="button" style="min-height: 44px">Salva</button><button class="btn" type="button" style="min-height: 44px">Annulla</button></div>
+<button class="btn btn-d" type="button" style="min-height: 44px">Elimina questa voce</button>
+</div>
+</section>
+</div>
+</div>
+<!-- Telefono: lo stesso modulo occupa tutto lo schermo -->
+<div style="width: 390px; flex: none">
+<p class="muted" style="margin: 0 0 8px; font-size: 13px">Al telefono (390 px) il modulo è a tutto schermo</p>
+<section role="dialog" aria-label="Aggiungi esperienza (telefono)" style="width: 390px; height: 844px; border: 1px solid #DCD9D3; border-radius: 28px; overflow: hidden; background: #fff; display: flex; flex-direction: column; box-sizing: border-box">
+<div style="display: flex; justify-content: space-between; align-items: center; padding: 18px 16px 12px; border-bottom: 1px solid #F1EFEB"><h2 style="font-size: 18px">Aggiungi esperienza</h2><button class="btn" type="button" aria-label="Chiudi" style="min-height: 44px; min-width: 44px; justify-content: center">✕</button></div>
+<div style="flex: 1; overflow: hidden; padding: 16px; display: flex; flex-direction: column; gap: 12px">
+<label class="lbl">Azienda<input class="in" style="min-height: 44px" value="Logistica Nord Srl"></label>
+<label class="lbl">Ruolo<input class="in" style="min-height: 44px" value="Carrellista"></label>
+<label class="lbl">Luogo<input class="in" style="min-height: 44px" value="Bergamo"></label>
+<label class="lbl">Dal<input class="in" style="min-height: 44px" type="month" value="2022-03"></label>
+<label style="display: flex; gap: 8px; align-items: center; font-size: 14px; min-height: 44px"><input type="checkbox" checked> Lavoro qui ancora</label>
+<div class="lbl">Cosa facevi<div class="pt"><input class="in" style="min-height: 44px" value="Carico e scarico merci"></div></div>
+<button class="btn" type="button" style="align-self: flex-start; min-height: 44px">+ Aggiungi punto</button>
+</div>
+<div style="padding: 12px 16px 20px; border-top: 1px solid #F1EFEB; display: flex; gap: 8px"><button class="btn btn-p" type="button" style="flex: 1; justify-content: center; min-height: 48px">Salva</button><button class="btn" type="button" style="flex: 1; justify-content: center; min-height: 48px">Annulla</button></div>
+</section>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1400}}'>
+class Component extends DCLogic {
+renderVals() {
+return {
+work: [
+{ title: 'Carrellista — Logistica Nord Srl', dates: '2022-03 – oggi', mineShow: 'inline-flex' },
+{ title: 'Magazziniere — Distribuzione Orobica', dates: '2019-05 – 2021-12', mineShow: 'none' }
+],
+points: [
+{ n: 1, text: 'Carico e scarico merci' },
+{ n: 2, text: 'Inventario mensile' }
+]
+};
+}
+}
+</script>
+</body>
+</html>
