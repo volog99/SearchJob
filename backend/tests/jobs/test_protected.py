@@ -142,6 +142,9 @@ def test_profile_deletion_removes_category_and_translation(client, superuser_tok
     key = uuid.uuid4().hex
     db.add(CvTranslation(source_hash=key, profile_id=p.id, sheet={"basics": {"name": "Mario Finto"}}))
     db.commit()
-    assert client.delete(f"{settings.API_V1_STR}/profiles/{pid}", headers=superuser_token_headers).status_code == 200
+    db.add(Profile(owner_id=owner.id, name=f"Resta {uuid.uuid4().hex[:4]}"))  # non è l'unico profilo
+    db.commit()
+    assert client.delete(f"{settings.API_V1_STR}/profiles/{pid}", params={"confirm": p.name},
+                         headers=superuser_token_headers).status_code == 200
     db.expire_all()
     assert get_category(pid) is None and db.get(CvTranslation, key) is None

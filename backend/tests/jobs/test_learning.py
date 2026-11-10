@@ -104,7 +104,7 @@ def test_discard_api_requires_known_reason(client, superuser_token_headers, db: 
     from searchjob.core.config import settings
 
     api, h = settings.API_V1_STR, superuser_token_headers
-    pid = client.post(f"{api}/profiles/", json={"name": "ApiScarti"}, headers=h).json()["id"]
+    pid = client.post(f"{api}/profiles/", json={"name": f"ApiScarti {uuid.uuid4().hex[:6]}"}, headers=h).json()["id"]
     profile = db.get(Profile, uuid.UUID(pid))
     match = _match(db, profile, title="Operaio", company="Z")  # type: ignore[arg-type]
     url = f"{api}/jobs/{match.job_id}/status"

@@ -25,7 +25,7 @@ def pid(client: TestClient, normal_user_token_headers: dict[str, str], db: Sessi
     monkeypatch.setattr(files, "FILES_DIR", tmp_path)
     vault.reset()
     vault.setup("password-test")
-    pid = client.post(f"{API}/profiles/", json={"name": "Studio"}, headers=normal_user_token_headers).json()["id"]
+    pid = client.post(f"{API}/profiles/", json={"name": f"Studio {uuid.uuid4().hex[:6]}"}, headers=normal_user_token_headers).json()["id"]
     profile = db.get(Profile, uuid.UUID(pid))
     profile.sheet = SHEET  # type: ignore[union-attr]
     db.add(profile)
@@ -91,7 +91,7 @@ def test_photo_only_in_styles_with_photo(client: TestClient, normal_user_token_h
 
 
 def test_empty_profile_preview(client: TestClient, normal_user_token_headers) -> None:  # type: ignore[no-untyped-def]
-    pid = client.post(f"{API}/profiles/", json={"name": "Vuoto"}, headers=normal_user_token_headers).json()["id"]
+    pid = client.post(f"{API}/profiles/", json={"name": f"Vuoto {uuid.uuid4().hex[:6]}"}, headers=normal_user_token_headers).json()["id"]
     r = client.post(f"{API}/profiles/{pid}/cv/preview", headers=normal_user_token_headers, json={"style": "ats"})
     assert r.status_code == 200 and "<html" in r.text and "None" not in r.text
 

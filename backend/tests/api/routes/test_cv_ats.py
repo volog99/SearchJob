@@ -17,7 +17,7 @@ SHEET = {"basics": {"label": "Carrellista", "email": "m@esempio.it", "summary": 
 def _profile(client: TestClient, h: dict[str, str], db: Session) -> str:
     from searchjob.profiles.models import Profile
 
-    pid = client.post(f"{API}/profiles/", json={"name": "Ats"}, headers=h).json()["id"]
+    pid = client.post(f"{API}/profiles/", json={"name": f"Ats {uuid.uuid4().hex[:6]}"}, headers=h).json()["id"]
     profile = db.get(Profile, uuid.UUID(pid))
     profile.sheet = SHEET  # type: ignore[union-attr]
     db.add(profile)
@@ -48,7 +48,7 @@ def test_ats_needs_ad_and_hides_other_profiles_jobs(client: TestClient, normal_u
                                                      superuser_token_headers: dict[str, str], db: Session) -> None:
     pid = _profile(client, normal_user_token_headers, db)
     assert client.post(f"{API}/profiles/{pid}/cv/ats", headers=normal_user_token_headers, json={}).status_code == 422
-    other = client.post(f"{API}/profiles/", json={"name": "Altro"}, headers=superuser_token_headers).json()["id"]
+    other = client.post(f"{API}/profiles/", json={"name": f"Altro {uuid.uuid4().hex[:6]}"}, headers=superuser_token_headers).json()["id"]
     job = Job(profile_id=uuid.UUID(other), data={"title": "Segreto"})
     db.add(job)
     db.commit()
@@ -57,6 +57,6 @@ def test_ats_needs_ad_and_hides_other_profiles_jobs(client: TestClient, normal_u
 
 
 def test_ats_on_empty_profile(client: TestClient, normal_user_token_headers: dict[str, str]) -> None:
-    pid = client.post(f"{API}/profiles/", json={"name": "Vuoto"}, headers=normal_user_token_headers).json()["id"]
+    pid = client.post(f"{API}/profiles/", json={"name": f"Vuoto {uuid.uuid4().hex[:6]}"}, headers=normal_user_token_headers).json()["id"]
     r = client.post(f"{API}/profiles/{pid}/cv/ats", headers=normal_user_token_headers, json={"text": "Carrellista"})
     assert r.status_code == 200 and r.json()["tips"]

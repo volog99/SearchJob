@@ -1,3 +1,5 @@
+import uuid
+
 from fastapi.testclient import TestClient
 
 from searchjob.core import files
@@ -13,7 +15,7 @@ def test_upload_and_list(client: TestClient, normal_user_token_headers: dict[str
     vault.reset()
     vault.setup("password-test")
     h = normal_user_token_headers
-    pid = client.post(f"{API}/profiles/", json={"name": "Up"}, headers=h).json()["id"]
+    pid = client.post(f"{API}/profiles/", json={"name": f"Up {uuid.uuid4().hex[:6]}"}, headers=h).json()["id"]
     r = client.post(f"{API}/profiles/{pid}/documents", headers=h,
                     files=[("files", ("cv.pdf", make_pdf(["Ciao"]), "application/pdf")),
                            ("files", ("altro.pdf", make_pdf(["Due"]), "application/pdf"))])
@@ -25,7 +27,7 @@ def test_upload_and_list(client: TestClient, normal_user_token_headers: dict[str
 
 def test_upload_requires_unlocked_vault(client: TestClient, normal_user_token_headers: dict[str, str]) -> None:
     h = normal_user_token_headers
-    pid = client.post(f"{API}/profiles/", json={"name": "Locked"}, headers=h).json()["id"]
+    pid = client.post(f"{API}/profiles/", json={"name": f"Locked {uuid.uuid4().hex[:6]}"}, headers=h).json()["id"]
     vault.lock()
     r = client.post(f"{API}/profiles/{pid}/documents", headers=h, files=[("files", ("cv.pdf", b"%PDF", "application/pdf"))])
     assert r.status_code == 409
@@ -35,7 +37,7 @@ def test_proposal_endpoints_ownership(client: TestClient, normal_user_token_head
     from searchjob.profiles.proposals import Proposal
 
     h = normal_user_token_headers
-    pid = client.post(f"{API}/profiles/", json={"name": "Prop"}, headers=h).json()["id"]
+    pid = client.post(f"{API}/profiles/", json={"name": f"Prop {uuid.uuid4().hex[:6]}"}, headers=h).json()["id"]
     import uuid as _uuid
 
     prop = Proposal(profile_id=_uuid.UUID(pid), patch={"op": "add", "path": "skills", "value": {"name": "WMS"},
@@ -56,7 +58,7 @@ def test_archive_download_and_pair(client: TestClient, normal_user_token_headers
     vault.reset()
     vault.setup("password-test")
     h = normal_user_token_headers
-    pid = client.post(f"{API}/profiles/", json={"name": "Arch"}, headers=h).json()["id"]
+    pid = client.post(f"{API}/profiles/", json={"name": f"Arch {uuid.uuid4().hex[:6]}"}, headers=h).json()["id"]
     a, b = client.post(f"{API}/profiles/{pid}/documents", headers=h, files=[
         ("files", ("fronte.png", make_png(), "image/png")),
         ("files", ("retro.pdf", make_pdf(["retro"]), "application/pdf"))]).json()

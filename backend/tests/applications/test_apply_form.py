@@ -176,7 +176,7 @@ def test_events_and_screenshot_api(client, superuser_token_headers, normal_user_
     vault.reset()
     vault.setup("password-test")
     h = superuser_token_headers
-    pid = client.post(f"{settings.API_V1_STR}/profiles/", json={"name": "Registro"}, headers=h).json()["id"]
+    pid = client.post(f"{settings.API_V1_STR}/profiles/", json={"name": f"Registro {uuid.uuid4().hex[:6]}"}, headers=h).json()["id"]
     job = Job(profile_id=uuid.UUID(pid), data={"title": "X"})
     db.add(job)
     db.commit()

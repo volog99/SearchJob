@@ -1,4 +1,5 @@
 import json
+import uuid
 
 import pytest
 from sqlmodel import Session, select
@@ -122,7 +123,7 @@ def test_jobs_api_flow(client, normal_user_token_headers, monkeypatch) -> None: 
     fake = FakeProvider([json.dumps(ANSWER)] * 3)
     monkeypatch.setattr(runner, "provider_factory", lambda conn: fake)
     api, h = settings.API_V1_STR, normal_user_token_headers
-    pid = client.post(f"{api}/profiles/", json={"name": "Api"}, headers=h).json()["id"]
+    pid = client.post(f"{api}/profiles/", json={"name": f"Api {uuid.uuid4().hex[:6]}"}, headers=h).json()["id"]
     assert client.post(f"{api}/profiles/{pid}/jobs", json={}, headers=h).status_code == 422
     task = client.post(f"{api}/profiles/{pid}/jobs", json={"text": "Cercasi carrellista"}, headers=h).json()
     tasks.run_pending(ignore_schedule=True)

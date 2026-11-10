@@ -1,3 +1,5 @@
+import uuid
+
 import pytest
 from fastapi.testclient import TestClient
 from sqlmodel import Session, select
@@ -20,7 +22,7 @@ API = settings.API_V1_STR
 def test_empty_preferences_valid_and_roundtrip(client: TestClient, normal_user_token_headers: dict[str, str]) -> None:
     assert Preferences.model_validate({}).include_no_salary is True
     h = normal_user_token_headers
-    pid = client.post(f"{API}/profiles/", json={"name": "Pref"}, headers=h).json()["id"]
+    pid = client.post(f"{API}/profiles/", json={"name": f"Pref {uuid.uuid4().hex[:6]}"}, headers=h).json()["id"]
     assert client.put(f"{API}/profiles/{pid}/preferences", json={}, headers=h).status_code == 200
     body = {"roles_wanted": ["Magazziniere"], "radius_km": 30, "zone": "Bergamo", "salary_min": 1400}
     out = client.put(f"{API}/profiles/{pid}/preferences", json=body, headers=h).json()

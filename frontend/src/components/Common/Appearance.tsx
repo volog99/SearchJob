@@ -31,7 +31,7 @@ export const SidebarAppearance = () => {
     <SidebarMenuItem>
       <DropdownMenu modal={false}>
         <DropdownMenuTrigger asChild>
-          <SidebarMenuButton tooltip="Appearance" data-testid="theme-button">
+          <SidebarMenuButton tooltip="Aspetto" data-testid="theme-button">
             <Icon className="size-4 text-muted-foreground" />
             <span>Aspetto</span>
             <span className="sr-only">Cambia tema</span>

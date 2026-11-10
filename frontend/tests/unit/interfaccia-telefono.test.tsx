@@ -14,6 +14,10 @@ import {
   prepareHint,
 } from "../../src/components/Common/disabledReasons"
 import { ProfileSelect } from "../../src/components/Common/ProfileSelect"
+import {
+  SidebarMenuButton,
+  SidebarProvider,
+} from "../../src/components/ui/sidebar"
 
 const SRC = join(import.meta.dir, "../../src")
 
@@ -156,5 +160,23 @@ describe("«Applica» in /errori spiega perché è spento", () => {
   test("tutto pronto: nessun motivo", () => {
     expect(applyRuleHint("regola", true, "cv_writer", 3)).toBeNull()
     expect(applyRuleHint("regola", false, "", 0)).toBeNull()
+  })
+})
+
+// Un tooltip nascosto resta un livello di Radix e si prende il primo Esc: la barra sul telefono non si chiudeva.
+describe("tooltip dei pulsanti della barra laterale", () => {
+  const render = (open: boolean) =>
+    renderToStaticMarkup(
+      <SidebarProvider defaultOpen={open}>
+        <SidebarMenuButton tooltip="Aspetto">Aspetto</SidebarMenuButton>
+      </SidebarProvider>,
+    )
+
+  test("barra aperta (o telefono): niente tooltip montato", () => {
+    expect(render(true)).not.toContain("data-state=")
+  })
+
+  test("barra chiusa: il tooltip c'è", () => {
+    expect(render(false)).toContain('data-state="closed"')
   })
 })

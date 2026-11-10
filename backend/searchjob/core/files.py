@@ -1,5 +1,6 @@
 """Archivio file su disco (data/files), cifrati con la chiave della cassaforte quando richiesto."""
 
+import shutil
 from pathlib import Path
 
 from searchjob.core.vault import decrypt, encrypt, vault
@@ -32,3 +33,13 @@ def read_file(rel_path: str) -> bytes:
 def delete_file(rel_path: str) -> None:
     """Cancella un file dell'archivio; un file già mancante non è un errore."""
     _safe_path(rel_path).unlink(missing_ok=True)
+
+
+def delete_dir(rel_path: str) -> None:
+    """Cancella una cartella dell'archivio con il contenuto: mai fuori da `FILES_DIR`, mai `FILES_DIR` stessa.
+
+    Una cartella già mancante non è un errore.
+    """
+    path = _safe_path(rel_path)
+    if path.is_dir():
+        shutil.rmtree(path, ignore_errors=True)

@@ -66,7 +66,12 @@ def test_install_valid_plugin_and_run_command(env: dict[str, Any], monkeypatch: 
     assert r.status_code == 200, r.text
     plugin = r.json()
     assert plugin["commands"][0]["id"] == "riassumi" and plugin["connectors"][0]["nome"] == "Calendario"
-    pid = client.post(f"{API}/profiles/", json={"name": "Lucia Verdi"}, headers=h).json()["id"]
+    # nel DB condiviso altri test hanno già un «Lucia Verdi» (nome doppio → 409 dall'API): si crea a mano
+    me = uuid.UUID(client.get(f"{API}/users/me", headers=h).json()["id"])
+    profile = Profile(owner_id=me, name="Lucia Verdi")
+    db.add(profile)
+    db.commit()
+    pid = str(profile.id)
     db.add(ProviderConnection(kind="api", provider="anthropic", label="cloud"))
     db.commit()
     fake = FakeProvider([json.dumps({"testo": "Riassunto pronto."})])
@@ -96,7 +101,7 @@ def test_disabled_plugin_command_refused(env: dict[str, Any]) -> None:
     client, h = env["client"], env["h"]
     plugin = env["upload"](_zip(_valid())).json()
     assert client.put(f"{API}/plugins/{plugin['id']}", json={"enabled": False}, headers=h).json()["enabled"] is False
-    pid = client.post(f"{API}/profiles/", json={"name": "Spento"}, headers=h).json()["id"]
+    pid = client.post(f"{API}/profiles/", json={"name": f"Spento {uuid.uuid4().hex[:6]}"}, headers=h).json()["id"]
     r = client.post(f"{API}/profiles/{pid}/plugins/{plugin['id']}/commands/riassumi", json={"inputs": {}}, headers=h)
     assert r.status_code == 409
 

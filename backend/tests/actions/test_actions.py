@@ -46,6 +46,15 @@ def test_log_api_records_and_lists_failures(client: TestClient, superuser_token_
     assert client.get(f"{API}/actions/failures", params={"after": since}, headers=normal_user_token_headers).json() == []
 
 
+def test_log_after_profile_deleted_keeps_the_action(client: TestClient, superuser_token_headers: dict[str, str]) -> None:
+    # Il frontend registra «Eliminazione in profilo» con l'id appena cancellato: prima era un 500 (chiave esterna).
+    gone = str(uuid.uuid4())
+    row = client.post(f"{API}/actions/log", json={"method": "DELETE", "path": f"/api/v1/profiles/{gone}",
+                                                   "status": 200, "profile_id": gone}, headers=superuser_token_headers)
+    assert row.status_code == 200
+    assert row.json()["profile_id"] is None
+
+
 def test_failed_task_becomes_missed_outcome(db: Session) -> None:
     user = _user(db)
 

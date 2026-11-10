@@ -5030,6 +5030,28 @@ export type ProfileCreate = {
 };
 
 /**
+ * ProfileDeleteSummary
+ */
+export type ProfileDeleteSummary = {
+    /**
+     * Jobs
+     */
+    jobs: number;
+    /**
+     * Applications
+     */
+    applications: number;
+    /**
+     * Documents
+     */
+    documents: number;
+    /**
+     * Contacts
+     */
+    contacts: number;
+};
+
+/**
  * ProfileLetter
  */
 export type ProfileLetter = {
@@ -7403,7 +7425,12 @@ export type profilesDeleteProfileData = {
          */
         profile_id: string;
     };
-    query?: never;
+    query?: {
+        /**
+         * Confirm
+         */
+        confirm?: string | null;
+    };
     url: '/api/v1/profiles/{profile_id}';
 };
 
@@ -7484,6 +7511,36 @@ export type profilesUpdateProfileResponses = {
 };
 
 export type profilesUpdateProfileResponse = profilesUpdateProfileResponses[keyof profilesUpdateProfileResponses];
+
+export type profilesDeleteSummaryData = {
+    body?: never;
+    path: {
+        /**
+         * Profile Id
+         */
+        profile_id: string;
+    };
+    query?: never;
+    url: '/api/v1/profiles/{profile_id}/delete-summary';
+};
+
+export type profilesDeleteSummaryErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type profilesDeleteSummaryError = profilesDeleteSummaryErrors[keyof profilesDeleteSummaryErrors];
+
+export type profilesDeleteSummaryResponses = {
+    /**
+     * Successful Response
+     */
+    200: ProfileDeleteSummary;
+};
+
+export type profilesDeleteSummaryResponse = profilesDeleteSummaryResponses[keyof profilesDeleteSummaryResponses];
 
 export type aiListConnectionsData = {
     body?: never;

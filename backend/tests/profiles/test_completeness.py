@@ -1,3 +1,4 @@
+import uuid
 from typing import Any
 
 import pytest
@@ -49,7 +50,7 @@ def test_cv_message() -> None:
 def test_api_owner_only(client: TestClient, normal_user_token_headers: dict[str, str],
                         superuser_token_headers: dict[str, str]) -> None:
     h = superuser_token_headers
-    pid = client.post(f"{API}/profiles/", json={"name": "Vuoto"}, headers=h).json()["id"]
+    pid = client.post(f"{API}/profiles/", json={"name": f"Vuoto {uuid.uuid4().hex[:6]}"}, headers=h).json()["id"]
     r = client.get(f"{API}/profiles/{pid}/completeness", params={"purpose": "search"}, headers=h)
     assert r.status_code == 200 and [m["key"] for m in r.json()["missing"]] == ["roles", "zone", "work", "skills"]
     other = client.get(f"{API}/profiles/{pid}/completeness", params={"purpose": "cv"}, headers=normal_user_token_headers)

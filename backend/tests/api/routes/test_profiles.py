@@ -48,9 +48,12 @@ def test_list_returns_only_own(client: TestClient, db: Session) -> None:
     assert names == ["A1"]
 
 
-def test_update_and_delete_profile(client: TestClient, normal_user_token_headers: dict[str, str]) -> None:
-    pid = client.post(URL + "/", json={"name": "Temp"}, headers=normal_user_token_headers).json()["id"]
-    r = client.patch(f"{URL}/{pid}", json={"name": "Nuovo", "apply_mode": "approvazione"}, headers=normal_user_token_headers)
+def test_update_and_delete_profile(client: TestClient, db: Session) -> None:
+    h = _user_headers(client, db)  # utente nuovo: i nomi fissi non urtano quelli degli altri test
+    client.post(URL + "/", json={"name": "Resta"}, headers=h)  # l'unico profilo non si elimina
+    pid = client.post(URL + "/", json={"name": "Temp"}, headers=h).json()["id"]
+    r = client.patch(f"{URL}/{pid}", json={"name": "Nuovo", "apply_mode": "approvazione"}, headers=h)
     assert r.json()["name"] == "Nuovo" and r.json()["apply_mode"] == "approvazione"
-    assert client.delete(f"{URL}/{pid}", headers=normal_user_token_headers).status_code == 200
-    assert client.get(f"{URL}/{pid}", headers=normal_user_token_headers).status_code == 404
+    # la conferma col nome è obbligatoria (spec 2026-11-10 §2)
+    assert client.delete(f"{URL}/{pid}", params={"confirm": "Nuovo"}, headers=h).status_code == 200
+    assert client.get(f"{URL}/{pid}", headers=h).status_code == 404

@@ -1,7 +1,9 @@
-type Option = { id?: string | null; name?: string | null }
+import {
+  profileLabel as label,
+  MANAGE,
+} from "@/components/Common/profileManage"
 
-const NO_NAME = "Profilo senza nome"
-const label = (p?: Option) => p?.name?.trim() || NO_NAME
+type Option = { id?: string | null; name?: string | null }
 
 /** Selettore del profilo nella barra in alto: il nome lungo si tronca, intero nel `title`. */
 export function ProfileSelect({
@@ -31,7 +33,7 @@ export function ProfileSelect({
             {label(p)}
           </option>
         ))}
-        <option value="__new__">+ Nuovo profilo…</option>
+        <option value={MANAGE}>Gestisci profili…</option>
       </select>
     </label>
   )
