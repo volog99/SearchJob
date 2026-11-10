@@ -42,7 +42,9 @@ const STATE: Record<string, { label: string; tone: string }> = {
 
 export function readingQuality(d: UploadedDocument): string {
   if (d.status === "errore") return "Non letto"
-  if (d.read_method === "ai_locale") return "Foto letta con l'AI locale"
+  if (d.read_method === "ai_locale") return "Letto con l'AI locale"
+  if (d.read_method === "testo+ai_locale")
+    return "Pagine scansionate lette con l'AI locale"
   if (d.ocr_confidence == null)
     return d.status === "da_verificare" ? "Da verificare" : "Lettura buona"
   if (d.ocr_confidence >= 75) return "Lettura buona"

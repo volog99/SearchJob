@@ -80,7 +80,7 @@ test("senza AI: si scrive, si salva da solo, si ritrova e si copia", async ({
   expect(state.puts.at(-1)).toEqual({ bozza: "Grazie, accetto a 28.000 €." })
   await page.getByRole("button", { name: "Copia" }).click()
   await expect(page.getByRole("button", { name: "Copiato" })).toBeVisible()
-  await page.getByRole("button", { name: "Chiudi" }).click()
+  await page.getByRole("button", { name: "Chiudi", exact: true }).click()
   await expect(field).toHaveCount(0)
   await page.getByRole("button", { name: "Prepara risposta" }).click()
   await expect(page.getByLabel("La tua risposta")).toHaveValue(

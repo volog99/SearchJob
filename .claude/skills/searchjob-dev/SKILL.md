@@ -117,6 +117,8 @@ description: Use when starting, implementing or finishing any development task i
       test solo con sottoprocesso finto (mai il programma vero).
 
 ## Script da usare (zero token di ragionamento)
+- Prima di ogni PR: `git fetch origin main && git merge FETCH_HEAD` (altre sessioni lavorano su `main`); il
+  conflitto su `errori.md` si risolve con `python3 -I scripts/merge_errori.py` (rinumera le nostre righe).
 - `scripts/sdd.sh start N` / `scripts/sdd.sh done N BASE -- <test>` / `scripts/sdd.sh note "Task N: Ruling: …"`
   (piano attivo in `.superpowers/sdd/ACTIVE`).
 - `scripts/commit.sh "messaggio" [percorsi]`: commit con il trailer (da `.git/searchjob-trailer`) e push.

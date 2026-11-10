@@ -24,7 +24,9 @@ async function mockApplications(page: Page, apps: object[]) {
   await page.route("**/api/v1/applications/**", (route) => {
     const url = route.request().url()
     calls.push({ url, body: route.request().postDataJSON?.() ?? null })
-    if (url.endsWith("/events")) return route.fulfill({ json: [] })
+    // elenchi: un oggetto al posto di un elenco romperebbe il dettaglio (es. Debrief)
+    if (url.endsWith("/events") || url.endsWith("/debrief"))
+      return route.fulfill({ json: [] })
     if (url.endsWith("/interview/prep")) return route.fulfill({ json: null })
     if (url.endsWith("interview.ics"))
       return route.fulfill({

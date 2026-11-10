@@ -5,6 +5,7 @@ Solo provider locali con la «visione» (es. qwen3-vl su Ollama): l'immagine non
 
 import io
 import logging
+from typing import Any
 
 from PIL import ImageOps
 from sqlmodel import Session
@@ -20,6 +21,12 @@ log = logging.getLogger(__name__)
 
 def needs_help(confidence: float | None) -> bool:
     return confidence is None or confidence < MIN_CONFIDENCE
+
+
+def available(session: Session, profile_id: Any) -> bool:
+    from searchjob.ai.runner import local_vision_ready
+
+    return local_vision_ready(session, ROLE, profile_id)
 
 
 def as_jpeg(data: bytes) -> bytes:

@@ -15,10 +15,12 @@ from searchjob.core.vault import VaultLocked
 from searchjob.documents import vision
 from searchjob.documents.models import Document
 from searchjob.documents.ocr import OcrUnavailable
-from searchjob.documents.readers import IMAGE_EXT, read
+from searchjob.documents.readers import IMAGE_EXT, Extraction, ScannedWithoutOcr, read
+from searchjob.documents.readers import pdf as readers_pdf
 from searchjob.documents.readers.containers import read_container
 
 PHASE_AFTER_EXTRACT = {"testo_estratto": ("analisi AI", 60), "da_verificare": ("da verificare", 100)}
+MAX_VISION_PAGES = 50  # pagine scansionate rilette dall'AI locale per documento
 MANUAL_MESSAGE = "Testo non leggibile automaticamente: installa Tesseract o inserisci i dati a mano"
 VAULT_WAIT = "in attesa della cassaforte"
 VAULT_MESSAGE = "La cassaforte è chiusa. Sblocca la cassaforte e riprova: il documento riparte da solo"
@@ -106,10 +108,14 @@ def run_extract(payload: dict) -> dict:
             data = read_file(doc.storage_path)
         except VaultLocked:  # dopo un riavvio: il file è cifrato e la cassaforte non è ancora aperta
             return _wait_for_vault(session, doc)
+        result: Extraction | None = None
         try:
             result = read(data, doc.original_name)
             doc.text, doc.ocr_confidence, doc.read_method = result.text, result.confidence, result.method
             doc.status, doc.status_message = "testo_estratto", None
+        except ScannedWithoutOcr as exc:  # PDF solo scansionato senza Tesseract: resta l'AI locale
+            result = exc.extraction
+            doc.status, doc.status_message = "da_verificare", MANUAL_MESSAGE
         except OcrUnavailable:
             doc.status, doc.status_message = "da_verificare", MANUAL_MESSAGE
         except VaultLocked:  # cassaforte chiusa a metà lettura (es. un allegato cifrato)
@@ -122,6 +128,8 @@ def run_extract(payload: dict) -> dict:
                 "caricane una copia senza protezione oppure inserisci i dati a mano")
         if _is_image(doc.original_name) and doc.status != "errore" and vision.needs_help(doc.ocr_confidence):
             _read_with_local_ai(session, doc, data)
+        elif result is not None and result.scanned and vision.available(session, doc.profile_id):
+            _read_pages_with_local_ai(session, doc, data, result)
         doc.phase, doc.progress = PHASE_AFTER_EXTRACT.get(doc.status, ("errore", 100))
         session.add(doc)
         session.commit()
@@ -144,6 +152,32 @@ def _read_with_local_ai(session: Session, doc: Document, data: bytes) -> None:
     if text:
         doc.text, doc.read_method = text, "ai_locale"
         doc.status, doc.status_message = "testo_estratto", None
+
+
+def _read_pages_with_local_ai(session: Session, doc: Document, data: bytes, result: Extraction) -> None:
+    """Pagine scansionate di un PDF rilette dal modello AI sul PC con la visione (lavori rimandati R1)."""
+    pages, targets = list(result.pages), result.scanned[:MAX_VISION_PAGES]
+    read_pages = 0
+    for n, index in enumerate(targets, 1):
+        doc.phase, doc.progress = "lettura con l'AI locale", 30 + round(25 * n / len(targets))
+        session.add(doc)
+        session.commit()  # prima del report (regola 148)
+        tasks.report(doc.progress, f"{doc.original_name}: pagina {n} di {len(targets)} con l'AI sul PC")
+        try:
+            image = readers_pdf.render_page(data, index)
+        except Exception:  # noqa: BLE001 - una pagina che non si disegna resta all'OCR
+            continue
+        text = vision.read_locally(session, doc, image, pages[index] if index < len(pages) else "")
+        if text and index < len(pages):
+            pages[index], read_pages = text, read_pages + 1
+    if not read_pages:
+        return
+    doc.text = "\n\n".join(p for p in pages if p).strip()
+    doc.read_method = "ai_locale" if len(result.scanned) == len(pages) else "testo+ai_locale"
+    doc.status, doc.status_message = "testo_estratto", None
+    if len(result.scanned) > MAX_VISION_PAGES:
+        doc.status_message = (f"Lette con l'AI sul PC le prime {MAX_VISION_PAGES} pagine scansionate: "
+                              "le altre con l'OCR")
 
 
 tasks.register("document.extract", run_extract, lane="interactive")

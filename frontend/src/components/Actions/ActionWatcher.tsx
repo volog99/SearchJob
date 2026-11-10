@@ -5,7 +5,7 @@ import { toast } from "sonner"
 
 import { type ActionLog, ActionsService } from "@/client"
 import { ACTION_FAILED } from "@/lib/actionLog"
-import { errorShownRecently, markErrorShown } from "@/lib/notices"
+import { errorShownRecently, markErrorShown, recentNotice } from "@/lib/notices"
 import InvestigateDialog from "./InvestigateDialog"
 
 // Un solo avviso alla volta: il nuovo sostituisce il vecchio e si chiude da solo (resta nella campanella).
@@ -19,12 +19,16 @@ export default function ActionWatcher() {
   const show = (row: ActionLog, fromClick = false) => {
     if (!row.id || shown.current.has(row.id)) return
     shown.current.add(row.id)
-    // la pagina ha già mostrato il suo errore per questo clic: niente secondo avviso
-    if (fromClick && errorShownRecently()) return
+    // la pagina ha già mostrato il suo errore per questo clic: niente secondo avviso, si completa il suo
+    const page = fromClick ? recentNotice() : null
+    if (fromClick && !page && errorShownRecently()) return
     markErrorShown()
     toast.error(`Non riuscito: ${row.action}`, {
-      id: TOAST_ID,
-      description: row.message ?? "L'azione non ha dato il risultato atteso.",
+      id: page?.id ?? TOAST_ID,
+      description:
+        page?.description ??
+        row.message ??
+        "L'azione non ha dato il risultato atteso.",
       duration: TOAST_MS,
       action: { label: "Indaga", onClick: () => setOpen(row) },
       cancel: {
