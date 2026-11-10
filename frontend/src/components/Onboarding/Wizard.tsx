@@ -2,7 +2,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query"
 import { useNavigate } from "@tanstack/react-router"
 import { useState } from "react"
 
-import { ProfilesService, VaultService } from "@/client"
+import { ProfileDataService, ProfilesService, VaultService } from "@/client"
 import DropZone from "@/components/Profile/DropZone"
 import KeysSection from "@/components/Settings/KeysSection"
 import { Button } from "@/components/ui/button"
@@ -11,7 +11,14 @@ import { Label } from "@/components/ui/label"
 import { PasswordInput } from "@/components/ui/password-input"
 import { setActiveProfile } from "@/hooks/useActiveProfile"
 
-const STEPS = ["Master password", "Provider AI", "Profilo", "Curriculum"]
+// Passi in italiano semplice (spec Fase 10 §10.5)
+const STEPS = [
+  "Proteggi i tuoi dati",
+  "Collega l'AI",
+  "Il tuo profilo",
+  "Cosa cerchi e dove",
+  "Il tuo CV",
+]
 
 export default function Wizard() {
   const [step, setStep] = useState(0)
@@ -19,6 +26,8 @@ export default function Wizard() {
   const [confirm, setConfirm] = useState("")
   const [name, setName] = useState("")
   const [profileId, setProfileId] = useState<string | null>(null)
+  const [roles, setRoles] = useState("")
+  const [zone, setZone] = useState("")
   const queryClient = useQueryClient()
   const next = () => setStep((s) => s + 1)
   const navigate = useNavigate()
@@ -43,6 +52,21 @@ export default function Wizard() {
     },
   })
 
+  const wishes = useMutation({
+    mutationFn: () =>
+      ProfileDataService.dataPutPreferences({
+        path: { profile_id: profileId ?? "" },
+        body: {
+          roles_wanted: roles
+            .split(",")
+            .map((r) => r.trim())
+            .filter(Boolean),
+          zone: zone.trim() || null,
+        },
+      }),
+    onSettled: next, // anche se il salvataggio non riesce: si completa dopo dalle Preferenze
+  })
+
   return (
     <div className="mx-auto flex max-w-2xl flex-col gap-6 p-6">
       <div>
@@ -60,8 +84,9 @@ export default function Wizard() {
           }}
         >
           <p className="text-sm">
-            Scegli una master password: protegge documenti, chiavi API e
-            password. Non si può recuperare, conservala bene.
+            Scegli una password solo tua: chiude a chiave i tuoi documenti e le
+            password dei servizi. Non si può recuperare: scrivila in un posto
+            sicuro.
           </p>
           <Label htmlFor="mp1">Master password (almeno 8 caratteri)</Label>
           <PasswordInput
@@ -87,6 +112,11 @@ export default function Wizard() {
       )}
       {step === 1 && (
         <div className="flex flex-col gap-3">
+          <p className="text-sm">
+            L'AI legge i documenti, valuta gli annunci e scrive le lettere.
+            Incolla una chiave (es. Anthropic) o usa un modello sul tuo PC. Puoi
+            farlo anche dopo.
+          </p>
           <KeysSection only="ai" />
           <div className="flex gap-2">
             <Button onClick={next}>Continua</Button>
@@ -104,6 +134,9 @@ export default function Wizard() {
             create.mutate()
           }}
         >
+          <p className="text-sm">
+            Come ti chiami? Il resto lo prendiamo dai tuoi documenti.
+          </p>
           <Label htmlFor="pname">Nome e cognome</Label>
           <Input
             id="pname"
@@ -116,8 +149,48 @@ export default function Wizard() {
           </Button>
         </form>
       )}
-      {step === 3 && profileId && (
+      {step === 3 && (
+        <form
+          className="flex flex-col gap-3"
+          onSubmit={(e) => {
+            e.preventDefault()
+            wishes.mutate()
+          }}
+        >
+          <p className="text-sm">
+            Che lavoro cerchi e dove? Serve alla ricerca degli annunci; puoi
+            cambiarlo quando vuoi nelle Preferenze.
+          </p>
+          <Label htmlFor="wroles">Mansioni (separate da virgola)</Label>
+          <Input
+            id="wroles"
+            placeholder="Es. Magazziniere, Carrellista"
+            value={roles}
+            onChange={(e) => setRoles(e.target.value)}
+          />
+          <Label htmlFor="wzone">Zona</Label>
+          <Input
+            id="wzone"
+            placeholder="Es. Bergamo"
+            value={zone}
+            onChange={(e) => setZone(e.target.value)}
+          />
+          <div className="flex gap-2">
+            <Button type="submit" disabled={wishes.isPending}>
+              Continua
+            </Button>
+            <Button type="button" variant="ghost" onClick={next}>
+              Salta
+            </Button>
+          </div>
+        </form>
+      )}
+      {step === 4 && profileId && (
         <div className="flex flex-col gap-3">
+          <p className="text-sm">
+            Carica il tuo CV o altri documenti: SearchJob li legge e compila il
+            profilo da solo.
+          </p>
           <DropZone profileId={profileId} />
           <div className="flex gap-2">
             <Button onClick={finish}>Fine</Button>

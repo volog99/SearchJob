@@ -52,11 +52,13 @@ alto.
 ## Primo avvio
 
 1. Entra con l'account amministratore.
-2. La procedura guidata chiede:
-   - **master password**: protegge documenti, chiavi e password. Non si recupera: conservala;
-   - **provider AI**: chiave API (es. Anthropic) oppure un modello locale (Ollama). Si può saltare;
-   - **profilo**: basta un nome;
-   - **CV**: trascinalo; puoi saltare e caricarlo dopo.
+2. La procedura guidata ha 5 passi:
+   - **Proteggi i tuoi dati**: la master password protegge documenti, chiavi e password. Non si recupera:
+     conservala;
+   - **Collega l'AI**: chiave API (es. Anthropic) oppure un modello locale (Ollama). Si può saltare;
+   - **Il tuo profilo**: basta un nome;
+   - **Cosa cerchi e dove**: mansioni e zona, salvate nelle Preferenze. Si può saltare;
+   - **Il tuo CV**: trascinalo; puoi saltare e caricarlo dopo.
 3. Dopo ogni riavvio SearchJob chiede di **sbloccare la cassaforte** con la master password.
 
 ## Email per le candidature
