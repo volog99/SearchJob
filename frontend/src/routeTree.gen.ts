@@ -19,6 +19,7 @@ import { Route as LayoutAdminRouteImport } from './routes/_layout/admin'
 import { Route as LayoutAnnunciRouteImport } from './routes/_layout/annunci'
 import { Route as LayoutAziendeRouteImport } from './routes/_layout/aziende'
 import { Route as LayoutCandidatureRouteImport } from './routes/_layout/candidature'
+import { Route as LayoutCollegamentiRouteImport } from './routes/_layout/collegamenti'
 import { Route as LayoutConnettoriRouteImport } from './routes/_layout/connettori'
 import { Route as LayoutContattiRouteImport } from './routes/_layout/contatti'
 import { Route as LayoutErroriRouteImport } from './routes/_layout/errori'
@@ -78,6 +79,11 @@ const LayoutAziendeRoute = LayoutAziendeRouteImport.update({
 const LayoutCandidatureRoute = LayoutCandidatureRouteImport.update({
   id: '/candidature',
   path: '/candidature',
+  getParentRoute: () => LayoutRoute,
+} as any)
+const LayoutCollegamentiRoute = LayoutCollegamentiRouteImport.update({
+  id: '/collegamenti',
+  path: '/collegamenti',
   getParentRoute: () => LayoutRoute,
 } as any)
 const LayoutConnettoriRoute = LayoutConnettoriRouteImport.update({
@@ -146,6 +152,7 @@ export interface FileRoutesByFullPath {
   '/annunci': typeof LayoutAnnunciRoute
   '/aziende': typeof LayoutAziendeRoute
   '/candidature': typeof LayoutCandidatureRoute
+  '/collegamenti': typeof LayoutCollegamentiRoute
   '/connettori': typeof LayoutConnettoriRoute
   '/contatti': typeof LayoutContattiRoute
   '/errori': typeof LayoutErroriRoute
@@ -167,6 +174,7 @@ export interface FileRoutesByTo {
   '/annunci': typeof LayoutAnnunciRoute
   '/aziende': typeof LayoutAziendeRoute
   '/candidature': typeof LayoutCandidatureRoute
+  '/collegamenti': typeof LayoutCollegamentiRoute
   '/connettori': typeof LayoutConnettoriRoute
   '/contatti': typeof LayoutContattiRoute
   '/errori': typeof LayoutErroriRoute
@@ -190,6 +198,7 @@ export interface FileRoutesById {
   '/_layout/annunci': typeof LayoutAnnunciRoute
   '/_layout/aziende': typeof LayoutAziendeRoute
   '/_layout/candidature': typeof LayoutCandidatureRoute
+  '/_layout/collegamenti': typeof LayoutCollegamentiRoute
   '/_layout/connettori': typeof LayoutConnettoriRoute
   '/_layout/contatti': typeof LayoutContattiRoute
   '/_layout/errori': typeof LayoutErroriRoute
@@ -215,6 +224,7 @@ export interface FileRouteTypes {
     | '/annunci'
     | '/aziende'
     | '/candidature'
+    | '/collegamenti'
     | '/connettori'
     | '/contatti'
     | '/errori'
@@ -236,6 +246,7 @@ export interface FileRouteTypes {
     | '/annunci'
     | '/aziende'
     | '/candidature'
+    | '/collegamenti'
     | '/connettori'
     | '/contatti'
     | '/errori'
@@ -258,6 +269,7 @@ export interface FileRouteTypes {
     | '/_layout/annunci'
     | '/_layout/aziende'
     | '/_layout/candidature'
+    | '/_layout/collegamenti'
     | '/_layout/connettori'
     | '/_layout/contatti'
     | '/_layout/errori'
@@ -350,6 +362,13 @@ declare module '@tanstack/react-router' {
       path: '/candidature'
       fullPath: '/candidature'
       preLoaderRoute: typeof LayoutCandidatureRouteImport
+      parentRoute: typeof LayoutRoute
+    }
+    '/_layout/collegamenti': {
+      id: '/_layout/collegamenti'
+      path: '/collegamenti'
+      fullPath: '/collegamenti'
+      preLoaderRoute: typeof LayoutCollegamentiRouteImport
       parentRoute: typeof LayoutRoute
     }
     '/_layout/connettori': {
@@ -451,6 +470,7 @@ interface LayoutRouteChildren {
   LayoutAnnunciRoute: typeof LayoutAnnunciRoute
   LayoutAziendeRoute: typeof LayoutAziendeRoute
   LayoutCandidatureRoute: typeof LayoutCandidatureRoute
+  LayoutCollegamentiRoute: typeof LayoutCollegamentiRoute
   LayoutConnettoriRoute: typeof LayoutConnettoriRoute
   LayoutContattiRoute: typeof LayoutContattiRoute
   LayoutErroriRoute: typeof LayoutErroriRoute
@@ -468,6 +488,7 @@ const LayoutRouteChildren: LayoutRouteChildren = {
   LayoutAnnunciRoute: LayoutAnnunciRoute,
   LayoutAziendeRoute: LayoutAziendeRoute,
   LayoutCandidatureRoute: LayoutCandidatureRoute,
+  LayoutCollegamentiRoute: LayoutCollegamentiRoute,
   LayoutConnettoriRoute: LayoutConnettoriRoute,
   LayoutContattiRoute: LayoutContattiRoute,
   LayoutErroriRoute: LayoutErroriRoute,

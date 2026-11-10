@@ -32,7 +32,7 @@ test("Gmail: guida per la password per le app e verifica con il motivo", async (
       },
     }),
   )
-  await page.goto("/settings/candidature")
+  await page.goto("/collegamenti")
   await page.getByLabel("Indirizzo email").fill("altro.finto@gmail.com")
   await expect(page.getByTestId("guida-gmail")).toContainText(
     "password per le app",

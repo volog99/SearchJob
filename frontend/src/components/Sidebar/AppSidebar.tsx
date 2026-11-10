@@ -61,7 +61,12 @@ export function AppSidebar() {
   const { user: currentUser } = useAuth()
   const bottom: Group = {
     items: [
-      { icon: Plug, title: "Collegamenti", path: "/connettori" },
+      {
+        icon: Plug,
+        title: "Collegamenti",
+        path: "/collegamenti",
+        also: ["/connettori"],
+      },
       { icon: Settings, title: "Impostazioni", path: "/settings" },
       ...(currentUser?.is_superuser
         ? [{ icon: Users, title: "Utenti", path: "/admin" }]

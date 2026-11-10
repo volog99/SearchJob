@@ -191,7 +191,7 @@ async function mockLibrary(page: Page) {
 }
 
 async function openLibrary(page: Page, search: string) {
-  await page.goto("/settings/connettori")
+  await page.goto("/collegamenti")
   await page.getByLabel("Aggiungi connettore").click()
   await page.getByRole("combobox", { name: "Cerca" }).fill(search)
 }
@@ -202,7 +202,9 @@ test("collega e verifica connettore", async ({ page }) => {
   await openLibrary(page, "personalizzato")
   await page.getByRole("option", { name: /Connettore personalizzato/ }).click()
   await page.getByLabel("Nome", { exact: true }).fill("Posta finta")
-  await page.getByLabel("Indirizzo").fill("https://mcp.example.com/mcp")
+  await page
+    .getByLabel("Indirizzo", { exact: true })
+    .fill("https://mcp.example.com/mcp")
   await page.getByRole("button", { name: "Collega e verifica" }).click()
   await expect(
     page.getByText("Connettore collegato: 2 strumenti"),
@@ -219,7 +221,7 @@ test("collega e verifica connettore", async ({ page }) => {
 
 test("prova strumento in sola lettura", async ({ page }) => {
   const calls = await mock(page, { connectors: [CONN] })
-  await page.goto("/connettori")
+  await page.goto("/collegamenti?tab=usa")
   await page.locator("#cerca-testo").fill("colloquio")
   await page.getByRole("button", { name: "Prova" }).click()
   await expect(page.getByTestId("risultato-strumento")).toHaveText(
@@ -232,7 +234,7 @@ test("prova strumento in sola lettura", async ({ page }) => {
 
 test("strumento con effetti chiede conferma", async ({ page }) => {
   const calls = await mock(page, { connectors: [CONN] })
-  await page.goto("/connettori")
+  await page.goto("/collegamenti?tab=usa")
   await page.getByRole("button", { name: "Esegui" }).click()
   await page
     .getByTestId("conferma")
@@ -251,7 +253,7 @@ test("strumento con effetti chiede conferma", async ({ page }) => {
 
 test("installa plugin ed esegui comando", async ({ page }) => {
   const calls = await mock(page, { plugins: [PLUGIN] })
-  await page.goto("/settings/connettori")
+  await page.goto("/collegamenti")
   await page.getByLabel("Installa plugin (.zip)").setInputFiles({
     name: "plugin.zip",
     mimeType: "application/zip",
@@ -261,7 +263,7 @@ test("installa plugin ed esegui comando", async ({ page }) => {
   expect(
     calls.some((c) => c.method === "POST" && c.url.includes("/plugins")),
   ).toBe(true)
-  await page.goto("/connettori")
+  await page.goto("/collegamenti?tab=usa")
   await page.getByLabel("Testo").fill("Un testo lungo da riassumere.")
   await page.getByRole("button", { name: "Esegui" }).click()
   await expect(page.getByText('"testo": "Riassunto pronto."')).toBeVisible()
@@ -283,14 +285,14 @@ test("utente non admin non vede comando locale", async ({ page }) => {
   await mockLibrary(page)
   await openLibrary(page, "personalizzato")
   await page.getByRole("option", { name: /Connettore personalizzato/ }).click()
-  await expect(page.getByLabel("Indirizzo")).toBeVisible()
+  await expect(page.getByLabel("Indirizzo", { exact: true })).toBeVisible()
   await expect(
     page.getByRole("option", { name: "Locale (comando)" }),
   ).toHaveCount(0)
   await expect(page.getByLabel("Installa plugin (.zip)")).toHaveCount(0)
 })
 
-test("Gmail dalla libreria: solo i campi richiesti, Verifica poi Salva", async ({
+test("Gmail dalla libreria: solo i campi richiesti, un solo «Collega»", async ({
   page,
 }) => {
   await mock(page)
@@ -308,11 +310,10 @@ test("Gmail dalla libreria: solo i campi richiesti, Verifica poi Salva", async (
   )
   await card.getByLabel("Indirizzo email").fill("mario.rossi@example.com")
   await card.getByLabel("Password per le app").fill("finta-password")
-  await card.getByRole("button", { name: "Verifica" }).click()
-  await expect(card.getByText("Accesso riuscito a SMTP")).toBeVisible()
-  expect(calls.some((c) => c.url.endsWith("/save"))).toBe(false)
-  await card.getByRole("button", { name: "Salva" }).click()
-  await expect(page.getByText("Account email salvato")).toBeVisible()
+  await card.getByRole("button", { name: "Collega" }).click()
+  await expect(page.getByText("Account email salvato").first()).toBeVisible()
+  const order = calls.map((c) => c.url.split("/").pop())
+  expect(order.indexOf("verify")).toBeLessThan(order.indexOf("save")) // prima la verifica
   expect(calls.find((c) => c.url.endsWith("/gmail/save"))?.body).toMatchObject({
     values: {
       indirizzo: "mario.rossi@example.com",
@@ -330,7 +331,7 @@ test("JobSpy chiede la conferma dei termini", async ({ page }) => {
   await openLibrary(page, "jobspy")
   await page.getByRole("option", { name: /JobSpy/ }).click()
   const card = page.getByTestId("scheda-connettore")
-  const save = card.getByRole("button", { name: "Salva" })
+  const save = card.getByRole("button", { name: "Collega" })
   await expect(save).toBeDisabled()
   await card.getByLabel(/vietano la lettura automatica/).check()
   await save.click()
@@ -353,7 +354,9 @@ test("Cerca con il sistema: proposta aggiunta spenta", async ({ page }) => {
   expect(
     decisions.find((c) => c.url.endsWith("/proposals/accept"))?.body,
   ).toMatchObject({ proposal: { label: "Calendario MCP" } })
-  await page.getByLabel("Indirizzo").fill("https://mcp.example.com/mcp")
+  await page
+    .getByLabel("Indirizzo", { exact: true })
+    .fill("https://mcp.example.com/mcp")
   await page.getByRole("button", { name: "Collega e verifica" }).click()
   await expect(page.getByText(/Connettore aggiunto spento/)).toBeVisible()
   expect(
@@ -373,7 +376,7 @@ async function slow(page: Page, url: string | RegExp, json: object) {
   return () => count
 }
 
-test("doppio clic su Salva: una sola richiesta", async ({ page }) => {
+test("doppio clic su Collega: una sola richiesta", async ({ page }) => {
   await mock(page)
   await mockLibrary(page)
   const saves = await slow(page, "**/api/v1/catalog/connettori/*/save", {
@@ -386,7 +389,7 @@ test("doppio clic su Salva: una sola richiesta", async ({ page }) => {
   const card = page.getByTestId("scheda-connettore")
   await card.getByLabel("Indirizzo email").fill("mario.rossi@example.com")
   await card.getByLabel("Password per le app").fill("finta-password")
-  await card.getByRole("button", { name: "Salva" }).dblclick()
+  await card.getByRole("button", { name: "Collega" }).dblclick()
   await expect(page.getByText("Account email salvato").first()).toBeVisible()
   expect(saves()).toBe(1)
 })
@@ -416,7 +419,7 @@ test("doppio clic su Installa e su Aggiungi: una sola richiesta", async ({
     }),
   )
   const installs = await slow(page, "**/api/v1/plugins/library/*", PLUGIN)
-  await page.goto("/settings/connettori")
+  await page.goto("/collegamenti")
   await page.getByLabel("Libreria dei plugin").click()
   await page.getByRole("option", { name: /Testi/ }).click()
   await page.getByRole("button", { name: "Installa", exact: true }).dblclick()
@@ -458,7 +461,9 @@ test("connettore personalizzato: dopo un errore il modulo resta aperto", async (
   await openLibrary(page, "personalizzato")
   await page.getByRole("option", { name: /Connettore personalizzato/ }).click()
   await page.getByLabel("Nome", { exact: true }).fill("Posta finta")
-  await page.getByLabel("Indirizzo").fill("http://192.168.1.5/mcp")
+  await page
+    .getByLabel("Indirizzo", { exact: true })
+    .fill("http://192.168.1.5/mcp")
   await page.getByRole("button", { name: "Collega e verifica" }).click()
   await expect(
     page.getByText(/indirizzo https pubblico|Operazione non riuscita/).first(),
@@ -466,7 +471,7 @@ test("connettore personalizzato: dopo un errore il modulo resta aperto", async (
   await expect(page.getByLabel("Nome", { exact: true })).toHaveValue(
     "Posta finta",
   )
-  await expect(page.getByLabel("Indirizzo")).toHaveValue(
+  await expect(page.getByLabel("Indirizzo", { exact: true })).toHaveValue(
     "http://192.168.1.5/mcp",
   )
 })

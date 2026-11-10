@@ -3,10 +3,10 @@ import { Link } from "@tanstack/react-router"
 import AiSection from "./AiSection"
 import ApplicationsSection from "./ApplicationsSection"
 import AssistantSection from "./AssistantSection"
-import ConnectorsSection from "./ConnectorsSection"
 import GeneralSection from "./GeneralSection"
 import JobSearchSection from "./JobSearchSection"
 import KeysSection from "./KeysSection"
+import MovedToLinks from "./MovedToLinks"
 import NotificationsSection from "./NotificationsSection"
 import SecuritySection from "./SecuritySection"
 import { SettingsGroup } from "./SettingsGroup"
@@ -74,7 +74,7 @@ function Body({
     case "connettori":
       return (
         <div id={fieldAnchor("connettori")}>
-          <ConnectorsSection />
+          <MovedToLinks what="Servizi, strumenti AI e plugin" />
         </div>
       )
     case "notifiche":
