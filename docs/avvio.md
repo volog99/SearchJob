@@ -256,13 +256,16 @@ Questi dati restano sul computer e non vengono mai mandati al provider AI.
 - **Tragitto reale:** in Preferenze › Tragitto scegli il mezzo, il consumo o l'abbonamento e «Entro N minuti». Nella
   scheda di un annuncio, «Tragitto e netto reale» mostra minuti, km, costo al mese e netto reale. I tempi arrivano dal
   server gratuito di OpenStreetMap (FOSSGIS), al massimo una richiesta al secondo; si inviano solo le coordinate dei
-  comuni. Un tuo server OSRM si indica in Impostazioni › Ricerca annunci › Tragitto.
+  comuni. Un tuo server OSRM si indica in Impostazioni › Ricerca annunci › Tragitto. Se lasci vuoto il prezzo del
+  carburante si usa la media nazionale della settimana (MASE, scaricata da sola una volta a settimana).
 - **Confronto offerte:** con almeno un'offerta, in Candidature compare «Confronta offerte». La tabella mostra netto,
   minimi CCNL, welfare, tragitto e netto reale; il migliore di ogni riga è evidenziato. «Prepara risposta» scrive una
-  bozza per trattare: mai la retribuzione attuale, le altre offerte solo come cifra e solo se lo spunti.
+  bozza per trattare: mai la retribuzione attuale, le altre offerte solo come cifra e solo se lo spunti. «Scrivi
+  email» la invia a un contatto della rubrica legato alla candidatura.
 - **Bacheca:** in Candidature, «Bacheca» mostra le colonne per fase; trascina una scheda o usa «Sposta in…».
 - **Corsi gratuiti:** nel Profilo, sotto le competenze richieste spesso, «Cerca corsi gratuiti» fa una ricerca web
-  (solo lacuna e regione) e salva i risultati 30 giorni. «Segna come seguito» lo aggiunge al registro delle attività.
+  (solo lacuna e regione) e salva i risultati 30 giorni. «Riassumi con l'AI» (al clic, con il tetto di token)
+  legge la pagina del corso e dice requisiti, durata, sede e costo. «Segna come seguito» lo aggiunge al registro.
 - **Obblighi NASpI e ADI:** pagina Obblighi (nel menu quando un sostegno è attivo, sempre dalle Preferenze): date dei
   sostegni, scadenze con la fonte ufficiale, convocazioni e registro delle attività da scaricare in PDF o CSV. I valori
   segnati «stima» vanno confermati con il CPI o il CAF. Questi dati non vanno mai all'AI.

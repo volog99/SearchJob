@@ -44,7 +44,8 @@ class Preferences(BaseModel):
     # tragitto (spec Tragitto reale §3): tutti facoltativi
     commute_mode: Literal["auto", "mezzi", "bici", "piedi"] | None = None
     fuel_per_100km: Annotated[float, Field(ge=0)] | None = None  # litri (o kWh) ogni 100 km
-    fuel_price: Annotated[float, Field(ge=0)] | None = None  # € al litro (o al kWh)
+    fuel_type: Literal["benzina", "gasolio", "gpl", "metano", "elettrico"] | None = None  # vuoto = benzina
+    fuel_price: Annotated[float, Field(ge=0)] | None = None  # € al litro (o al kWh); vuoto = media MASE
     transit_pass_eur: Annotated[float, Field(ge=0)] | None = None  # abbonamento mensile ai mezzi
     tolls_parking_eur: Annotated[float, Field(ge=0)] | None = None  # pedaggi e parcheggio al mese
     work_days_month: Annotated[int, Field(ge=1, le=31)] | None = None  # vuoto = 21

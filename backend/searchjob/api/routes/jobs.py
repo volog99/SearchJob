@@ -7,6 +7,8 @@ from pydantic import BaseModel, Field, model_validator
 from sqlmodel import select
 
 from searchjob.api.deps import CurrentUser, SessionDep
+from searchjob.commute import fuel
+from searchjob.commute.fuel import FuelAverage
 from searchjob.commute.service import CommuteOut, commute_for, minutes_for
 from searchjob.core import tasks
 from searchjob.jobs import (
@@ -73,6 +75,12 @@ def list_jobs(profile_id: uuid.UUID, session: SessionDep, user: CurrentUser) -> 
         session.add_all(changed)
         session.commit()
     return sorted(out, key=lambda x: -(x.match.score if x.match else -1))
+
+
+@router.get("/commute/fuel-prices", response_model=list[FuelAverage])
+def fuel_prices(session: SessionDep, _: CurrentUser) -> list[FuelAverage]:
+    """Medie nazionali MASE della settimana: suggerimento nel campo «Prezzo carburante» delle Preferenze."""
+    return [a for f in ("benzina", "gasolio", "gpl", "metano") if (a := fuel.average(session, f))]
 
 
 @router.get("/profiles/{profile_id}/jobs/{job_id}/commute", response_model=CommuteOut)

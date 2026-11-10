@@ -2614,6 +2614,28 @@ export type FollowupIn = {
 };
 
 /**
+ * FuelAverage
+ */
+export type FuelAverage = {
+    /**
+     * Fuel
+     */
+    fuel: string;
+    /**
+     * Price
+     */
+    price: number;
+    /**
+     * Week
+     */
+    week: string;
+    /**
+     * Source
+     */
+    source?: string;
+};
+
+/**
  * Funnel
  */
 export type Funnel = {
@@ -4358,6 +4380,10 @@ export type Preferences = {
      * Fuel Per 100Km
      */
     fuel_per_100km?: number | null;
+    /**
+     * Fuel Type
+     */
+    fuel_type?: 'benzina' | 'gasolio' | 'gpl' | 'metano' | 'elettrico' | null;
     /**
      * Fuel Price
      */
@@ -7729,6 +7755,24 @@ export type jobsAddJobResponses = {
 };
 
 export type jobsAddJobResponse = jobsAddJobResponses[keyof jobsAddJobResponses];
+
+export type jobsFuelPricesData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/commute/fuel-prices';
+};
+
+export type jobsFuelPricesResponses = {
+    /**
+     * Response Jobs-Fuel Prices
+     *
+     * Successful Response
+     */
+    200: Array<FuelAverage>;
+};
+
+export type jobsFuelPricesResponse = jobsFuelPricesResponses[keyof jobsFuelPricesResponses];
 
 export type jobsJobCommuteData = {
     body?: never;

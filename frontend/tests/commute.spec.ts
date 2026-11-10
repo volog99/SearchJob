@@ -16,8 +16,19 @@ const JOB = {
 test("Preferenze del tragitto e riga con netto reale nella scheda", async ({
   page,
 }) => {
+  await page.route("**/api/v1/commute/fuel-prices", (route) =>
+    route.fulfill({
+      json: [
+        { fuel: "benzina", price: 2.001, week: "2026-11-02", source: "MASE" },
+      ],
+    }),
+  )
   await page.goto("/preferenze")
   await page.getByLabel("Mezzo abituale").selectOption("auto")
+  await expect(page.getByLabel("Prezzo (€/l)")).toHaveAttribute(
+    "placeholder",
+    /media nazionale 2,001 €\/l \(MASE/,
+  )
   await page.getByLabel("Consumo (litri ogni 100 km)").fill("6,5")
   await expect(page.getByLabel("Consumo (litri ogni 100 km)")).toHaveValue(
     "6,5",

@@ -6,7 +6,7 @@ from typing import Any
 from pydantic import BaseModel
 from sqlmodel import Session
 
-from searchjob.commute import routing
+from searchjob.commute import fuel, routing
 from searchjob.jobs.salary import posting_net
 from searchjob.profiles.preferences import Preferences
 from searchjob.settings.service import get_settings
@@ -30,16 +30,17 @@ class CommuteOut(BaseModel):
     attribution: str = routing.ATTRIBUTION
 
 
-def monthly_cost(route: routing.Route, prefs: Preferences) -> float | None:
+def monthly_cost(route: routing.Route, prefs: Preferences, fuel_avg: float | None = None) -> float | None:
     """€ al mese andata e ritorno; None se mancano i dati per calcolarlo (consumo, prezzo o abbonamento)."""
     days = prefs.work_days_month or WORK_DAYS
     if route.mode in ("bici", "piedi"):
         return 0.0
     if route.mode == "mezzi":
         return prefs.transit_pass_eur
-    if prefs.fuel_per_100km is None or prefs.fuel_price is None:
+    price = prefs.fuel_price if prefs.fuel_price is not None else fuel_avg  # a mano, altrimenti media MASE
+    if prefs.fuel_per_100km is None or price is None:
         return None
-    return round(route.km * 2 * days * prefs.fuel_per_100km / 100 * prefs.fuel_price + (prefs.tolls_parking_eur or 0), 2)
+    return round(route.km * 2 * days * prefs.fuel_per_100km / 100 * price + (prefs.tolls_parking_eur or 0), 2)
 
 
 def real_net(net: float | None, cost: float | None) -> float | None:
@@ -71,7 +72,8 @@ def commute_for(session: Session, profile: Any, posting: Any, *, base_url: str |
                           base_url=base_url or get_settings(session).routing_url, client=client)
     if route is None:
         return CommuteOut(net=net, mode=mode, reason="Tempo non calcolato: comune sconosciuto")
-    cost = monthly_cost(route, prefs)
+    avg = None if prefs.fuel_type == "elettrico" else fuel.average(session, prefs.fuel_type)
+    cost = monthly_cost(route, prefs, fuel_avg=avg.price if avg else None)
     days = prefs.work_days_month or WORK_DAYS
     return CommuteOut(minutes=route.minutes, km=route.km, mode=mode, estimate=route.estimate, monthly_cost=cost,
                       net=net, real_net=real_net(net, cost), monthly_hours=round(route.minutes * 2 * days / 60, 1))

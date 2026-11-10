@@ -1,7 +1,8 @@
 // Preferenze del tragitto (spec Tragitto reale §3): tutte facoltative.
+import { useQuery } from "@tanstack/react-query"
 import { useEffect, useState } from "react"
 
-import type { Preferences } from "@/client"
+import { JobsService, type Preferences } from "@/client"
 import {
   formatNumberInput,
   typedNumber,
@@ -59,6 +60,19 @@ export default function CommuteSection({
   set: (patch: Partial<Preferences>) => void
 }) {
   const mode = prefs.commute_mode ?? ""
+  const prices = useQuery({
+    queryKey: ["fuel-prices"],
+    queryFn: () => JobsService.fuelPrices().then((r) => r.data),
+    staleTime: 3_600_000,
+  })
+  const fuelType = prefs.fuel_type ?? "benzina"
+  const avg = (prices.data ?? []).find((p) => p.fuel === fuelType)
+  const unit = fuelType === "metano" ? "€/kg" : "€/l"
+  const priceHint = avg
+    ? `vuoto = media nazionale ${avg.price.toLocaleString("it-IT")} ${unit} (MASE, ${new Date(avg.week).toLocaleDateString("it-IT")})`
+    : fuelType === "elettrico"
+      ? "es. 0,30 €/kWh"
+      : "es. 2,00"
   const field = (key: NumKey, label: string, hint?: string) => (
     <NumberField
       id={`tragitto-${key}`}
@@ -124,11 +138,37 @@ export default function CommuteSection({
         <div className="flex flex-wrap gap-4">
           {(mode === "" || mode === "auto") && (
             <>
-              {field("fuel_per_100km", "Consumo (litri ogni 100 km)", "es. 6")}
+              <div className="flex flex-col gap-1">
+                <Label htmlFor="tragitto-carburante">Carburante</Label>
+                <select
+                  id="tragitto-carburante"
+                  className="h-9 rounded-md border bg-background px-2"
+                  value={prefs.fuel_type ?? ""}
+                  onChange={(e) =>
+                    set({
+                      fuel_type: (e.target.value ||
+                        null) as Preferences["fuel_type"],
+                    })
+                  }
+                >
+                  <option value="">Benzina</option>
+                  <option value="gasolio">Gasolio</option>
+                  <option value="gpl">GPL</option>
+                  <option value="metano">Metano</option>
+                  <option value="elettrico">Elettrico</option>
+                </select>
+              </div>
+              {field(
+                "fuel_per_100km",
+                fuelType === "elettrico"
+                  ? "Consumo (kWh ogni 100 km)"
+                  : "Consumo (litri ogni 100 km)",
+                "es. 6",
+              )}
               {field(
                 "fuel_price",
-                "Prezzo carburante (€/l)",
-                "media nazionale 2,00 (MASE 02/11/2026)",
+                `Prezzo (${fuelType === "elettrico" ? "€/kWh" : unit})`,
+                priceHint,
               )}
               {field("tolls_parking_eur", "Pedaggi e parcheggio (€/mese)")}
             </>
