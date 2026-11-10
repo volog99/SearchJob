@@ -63,21 +63,26 @@ export default function ConnectorSetupCard({
     profile_id: isSource ? profile || null : null,
     accept_terms: accept,
   }
-  const check = useMutation({
-    mutationFn: () =>
-      CatalogService.verifyConnector({
-        path: { item_id: item.id },
-        body,
-      }).then((r) => r.data),
-  })
   const saving = useRef(false) // blocco sincrono contro il doppio clic (regola 51)
-  const save = useMutation({
-    mutationFn: () =>
-      CatalogService.saveConnector({ path: { item_id: item.id }, body }).then(
-        (r) => r.data,
-      ),
+  // un solo «Collega» (spec Fase 10 §10.3): prima la verifica, si salva solo se funziona
+  const link = useMutation({
+    mutationFn: async () => {
+      const check = (
+        await CatalogService.verifyConnector({
+          path: { item_id: item.id },
+          body,
+        })
+      ).data
+      if (!check?.ok)
+        return { ok: false, message: check?.message ?? "Non funziona" }
+      const saved = (
+        await CatalogService.saveConnector({ path: { item_id: item.id }, body })
+      ).data
+      return { ok: true, message: saved?.message ?? "Collegato" }
+    },
     onSuccess: (r) => {
-      showSuccessToast(r?.message ?? "Salvato")
+      if (!r.ok) return
+      showSuccessToast(r.message)
       onSaved()
     },
     onError: (e) => showErrorToast(errorText(e)),
@@ -87,7 +92,7 @@ export default function ConnectorSetupCard({
   })
   const set = (id: string, v: string) => {
     setValues({ ...values, [id]: v })
-    check.reset()
+    link.reset()
   }
   return (
     <div
@@ -161,43 +166,31 @@ export default function ConnectorSetupCard({
           <span>{spec.termini.avviso}</span>
         </label>
       )}
-      {check.data && (
+      {link.data && (
         <p
           role="status"
-          className={check.data.ok ? "text-green-700" : "text-destructive"}
+          className={link.data.ok ? "text-success" : "text-destructive"}
         >
-          {check.data.message}
+          {link.data.ok ? "✓ " : "✗ "}
+          {link.data.message}
         </p>
       )}
-      {check.isError && (
-        <p role="status" className="text-destructive">
-          {errorText(check.error)}
-        </p>
-      )}
-      <div className="flex gap-2">
-        <Button
-          variant="outline"
-          disabled={missing || check.isPending}
-          onClick={() => check.mutate()}
-        >
-          {check.isPending ? "Verifico…" : "Verifica"}
-        </Button>
-        <Button
-          disabled={
-            missing ||
-            save.isPending ||
-            (Boolean(spec.termini) && !accept) ||
-            (isSource && !profile)
-          }
-          onClick={() => {
-            if (saving.current) return
-            saving.current = true
-            save.mutate()
-          }}
-        >
-          {save.isPending ? "Salvo…" : "Salva"}
-        </Button>
-      </div>
+      <Button
+        className="self-start"
+        disabled={
+          missing ||
+          link.isPending ||
+          (Boolean(spec.termini) && !accept) ||
+          (isSource && !profile)
+        }
+        onClick={() => {
+          if (saving.current) return
+          saving.current = true
+          link.mutate()
+        }}
+      >
+        {link.isPending ? "Verifico e collego…" : "Collega"}
+      </Button>
     </div>
   )
 }

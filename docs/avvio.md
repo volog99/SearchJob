@@ -61,7 +61,7 @@ alto.
 
 ## Email per le candidature
 
-⚙ Impostazioni → **Email candidature**: indirizzo e **password per le app** (non la password normale):
+Pagina **Collegamenti** (menu in basso), sezione Email: indirizzo e **password per le app** (non la password normale):
 - Gmail: Account Google → Sicurezza → Verifica in due passaggi → Password per le app;
 - Outlook/Hotmail: account Microsoft → Sicurezza → Password per le app.
 Usa "Invia prova" per controllare.
@@ -81,7 +81,7 @@ scheda **Fonti** della pagina Annunci:
 - **Avvisi email** (LinkedIn, Indeed, InfoJobs…): i portali non si leggono direttamente, ma i loro avvisi sì.
   1. Sui portali crea gli avvisi di lavoro, cioè le ricerche salvate con notifica via email.
   2. Nella tua email crea un filtro che sposta quegli avvisi nella cartella o etichetta **Annunci**.
-  3. In ⚙ Impostazioni → **Email candidature** controlla il nome della cartella. Il server IMAP si ricava
+  3. In **Collegamenti** › Email controlla il nome della cartella. Il server IMAP si ricava
      da quello SMTP.
   4. In Annunci → Fonti attiva **Avvisi email**. SearchJob legge la cartella senza segnare niente come
      letto e non conserva il testo delle email.
@@ -133,10 +133,13 @@ scheda **Fonti** della pagina Annunci:
   una valutazione dopo ogni risposta. Le risposte d'esempio usano solo fatti del tuo profilo.
 - Il modello si sceglie in ⚙ Impostazioni → Ruoli AI (ruoli «assistente» e «intervistatore»).
 
-## Connettori e plugin
+## Collegamenti (connettori e plugin)
+Una sola pagina, **Collegamenti**, per email, servizi, strumenti AI e plugin. Scegli il servizio, compila solo i
+campi richiesti e premi **Collega**: SearchJob prima verifica che funzioni e solo allora lo salva e lo accende.
+La scheda **Usa** prova gli strumenti dei servizi collegati e i comandi dei plugin.
 
 - **Connettori (MCP):** collegano servizi esterni come posta, calendario o documenti. Si aggiungono in
-  ⚙ Impostazioni → Connettori e plugin:
+  Collegamenti:
   - indirizzo `https://…` (o `http://localhost`) più un token facoltativo, che resta nella cassaforte;
   - per l'amministratore anche un comando locale, ad esempio
     `npx -y @modelcontextprotocol/server-filesystem /cartella`.

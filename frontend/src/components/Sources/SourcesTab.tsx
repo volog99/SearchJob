@@ -139,7 +139,7 @@ export default function SourcesTab({ profileId }: { profileId: string }) {
                   {(s.status === "in_attesa_chiave" ||
                     s.status === "da_configurare") && (
                     <Button size="sm" variant="outline" asChild>
-                      <Link to="/connettori">Apri Collegamenti</Link>
+                      <Link to="/collegamenti">Apri Collegamenti</Link>
                     </Button>
                   )}
                 </li>

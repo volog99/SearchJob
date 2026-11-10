@@ -3,7 +3,7 @@ import { useQuery } from "@tanstack/react-query"
 import { catalogQuery } from "@/components/Common/catalogQuery"
 import { Label } from "@/components/ui/label"
 import { Switch } from "@/components/ui/switch"
-import MailSection from "./MailSection"
+import MovedToLinks from "./MovedToLinks"
 import { SettingsGroup } from "./SettingsGroup"
 import { ResetDefaults } from "./SettingsUi"
 import { useAppSettings } from "./useAppSettings"
@@ -58,7 +58,7 @@ export default function ApplicationsSection({ admin }: { admin: boolean }) {
   return (
     <>
       <SettingsGroup {...group("Email")}>
-        <MailSection />
+        <MovedToLinks what="Gli account email per le candidature" />
       </SettingsGroup>
       <SettingsGroup
         {...group("Limiti e portali")}
