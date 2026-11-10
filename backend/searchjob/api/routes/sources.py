@@ -2,12 +2,12 @@ import uuid
 from typing import Any, Literal
 
 from fastapi import APIRouter, HTTPException
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from sqlmodel import Session
 
 from searchjob.api.deps import CurrentUser, SessionDep
 from searchjob.core import tasks
-from searchjob.jobs import discovery
+from searchjob.jobs import discovery, find_sources
 from searchjob.jobs.models import Source
 from searchjob.jobs.sources import ensure_default_sources, validate_source_config
 from searchjob.jobs.sources.base import SourceKind
@@ -73,8 +73,47 @@ def delete_source(source_id: uuid.UUID, session: SessionDep, user: CurrentUser) 
     return Message(message="Fonte eliminata")
 
 
+class DiscoverIn(BaseModel):
+    roles: list[str] = []  # vuoto: le mansioni delle Preferenze
+    zone: str | None = None
+
+
 @router.post("/profiles/{profile_id}/sources/discover", response_model=tasks.Task)
-def discover_sources(profile_id: uuid.UUID, session: SessionDep, user: CurrentUser) -> tasks.Task:
-    """Cerca nuove fonti sul web; quelle trovate restano «proposta» finché non le attivi."""
+def discover_sources(profile_id: uuid.UUID, session: SessionDep, user: CurrentUser,
+                     body: DiscoverIn | None = None) -> tasks.Task:
+    """«Cerca nuove fonti» in background, senza AI; quelle trovate restano «proposta» finché non le attivi."""
     profile = get_owned_profile(session, user, profile_id)
-    return discovery.submit_discovery(session, profile.id)
+    body = body or DiscoverIn()
+    return discovery.submit_discovery(session, profile.id, roles=body.roles[:5] or None, zone=body.zone or None)
+
+
+class ManualSourceIn(BaseModel):
+    url: str = Field(pattern=r"^https?://[^\s/$.?#].[^\s]*$", max_length=500)
+
+
+@router.post("/profiles/{profile_id}/sources/manual", response_model=Source)
+def add_by_hand(profile_id: uuid.UUID, body: ManualSourceIn, session: SessionDep, user: CurrentUser) -> Source:
+    """«Aggiungi a mano»: incolli un sito o una pagina «lavora con noi» e SearchJob la classifica."""
+    profile = get_owned_profile(session, user, profile_id)
+    try:
+        return find_sources.add_by_hand(session, profile, body.url)
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from None
+
+
+class RelearnIn(BaseModel):
+    confirmed: bool = False
+
+
+@router.post("/sources/{source_id}/relearn", response_model=Source)
+def relearn(source_id: uuid.UUID, body: RelearnIn, session: SessionDep, user: CurrentUser) -> Source:
+    """«Reimpara» un sito cambiato: nuova ricetta con l'AI, dopo la conferma del costo."""
+    source = _owned_source(session, user, source_id)
+    profile = get_owned_profile(session, user, source.profile_id)
+    done = find_sources.relearn(session, profile, source, confirmed=body.confirmed)
+    if done.status == "conferma_costo":
+        raise HTTPException(409, f"Reimparare il sito costa circa {done.estimate} token: confermi?")
+    if done.status == "non_leggibile":
+        raise HTTPException(422, done.reason or "Il sito non si riesce a leggere in automatico")
+    session.refresh(source)
+    return source

@@ -1,32 +1,30 @@
 import { expect, test } from "@playwright/test"
-import { withExpert } from "./utils/expert"
 
-const SITE = {
-  name: "Lavora con noi",
-  url: "https://a.it/lavora",
-  kind: "jsonld_ats",
-  reason: "Annunci strutturati",
-  summary: "",
-  cost: 0,
-  guide: null,
+const PROPOSAL = {
+  id: "s-layout",
+  profile_id: "p",
+  kind: "sito",
+  name: "Magazzini Bianchi",
+  status: "proposta",
+  config: {
+    domain: "alto-voto.it",
+    url: "https://alto-voto.it/lavora",
+    classe: "layout",
+    pertinenza: 70,
+  },
 }
-const FOUND = {
-  review_cost_estimate: 18000,
-  sites: [
-    { ...SITE, domain: "alta-pertinenza.it", pertinence: 100, score: 3 },
-    {
-      ...SITE,
-      domain: "alto-voto.it",
-      pertinence: 30,
-      score: 9,
-      kind: "layout",
-      cost: 4200,
-    },
-  ],
+const BROKEN = {
+  id: "s-err",
+  profile_id: "p",
+  kind: "jooble",
+  name: "Jooble",
+  status: "errore",
+  last_error: "Jooble: inserisci la chiave API nelle impostazioni delle fonti",
+  config: {},
 }
 
 async function emptyJobsPage(page: import("@playwright/test").Page) {
-  for (const path of ["sources", "applications", "jobs"])
+  for (const path of ["applications", "jobs"])
     await page.route(`**/api/v1/profiles/*/${path}`, (r) =>
       r.fulfill({ json: [] }),
     )
@@ -35,70 +33,98 @@ async function emptyJobsPage(page: import("@playwright/test").Page) {
   )
 }
 
-test("siti trovati: ordinamento, recensioni e attivazione", async ({
+test("scheda Fonti: cerca, impara con conferma del costo e aggiungi a mano", async ({
   page,
 }) => {
   await emptyJobsPage(page)
-  await page.route("**/api/v1/profiles/*/sources/find", (r) =>
-    r.fulfill({ json: FOUND }),
+  const calls: { url: string; body: unknown }[] = []
+  let sources = [BROKEN]
+  await page.route("**/api/v1/profiles/*/sources", (r) =>
+    r.fulfill({ json: sources }),
   )
-  await page.route("**/api/v1/sources/reviews/alto-voto.it", (r) =>
+  await page.route("**/api/v1/profiles/*/sources/discover", (r) => {
+    calls.push({ url: r.request().url(), body: r.request().postDataJSON() })
+    sources = [BROKEN, PROPOSAL]
+    return r.fulfill({
+      json: { id: "t-d", kind: "discovery.run", status: "queued", payload: {} },
+    })
+  })
+  await page.route("**/api/v1/tasks/t-d", (r) =>
     r.fulfill({
-      json: [
-        {
-          id: "r1",
-          domain: "alto-voto.it",
-          origin_site: "forum-finto.it",
-          published_at: "2026-10-01",
-          excerpt: "Annunci veri, mi hanno richiamato",
-          tone: "positivo",
-          url: "https://forum-finto.it/1",
-        },
-      ],
+      json: {
+        id: "t-d",
+        kind: "discovery.run",
+        status: "done",
+        progress: 100,
+        payload: {},
+      },
     }),
   )
-  let activateBody: unknown
   await page.route("**/api/v1/profiles/*/sources/activate", (r) => {
-    activateBody = r.request().postDataJSON()
-    r.fulfill({
+    const body = r.request().postDataJSON()
+    calls.push({ url: r.request().url(), body })
+    return r.fulfill({
       json: [
-        {
-          domain: "alto-voto.it",
-          status: "conferma_costo",
-          estimate: 4200,
-          preview: [],
-          reason: "",
-        },
+        body.confirmed
+          ? {
+              domain: "alto-voto.it",
+              status: "proposta",
+              source_id: "s-layout",
+              preview: [{}, {}],
+            }
+          : {
+              domain: "alto-voto.it",
+              status: "conferma_costo",
+              estimate: 4200,
+            },
       ],
     })
   })
-  await withExpert(page)
-  await page.goto("/annunci")
-  await page.getByRole("button", { name: "Trova fonti" }).click()
-  const rows = page.getByTestId("siti-trovati").locator("tbody tr")
-  await expect(rows.first()).toContainText("alta-pertinenza.it")
-  await page.getByRole("button", { name: "Ordina per voto" }).click()
-  await expect(rows.first()).toContainText("alto-voto.it")
-  await expect(rows.first()).toContainText("Layout da imparare")
-
-  await page.getByRole("button", { name: "Recensioni di alto-voto.it" }).click()
-  await expect(page.getByRole("dialog")).toContainText(
-    "Annunci veri, mi hanno richiamato",
-  )
-  await page.keyboard.press("Escape")
-
-  await page.getByRole("checkbox", { name: "Seleziona alto-voto.it" }).check()
-  await page.getByRole("button", { name: "Attiva selezionati" }).click()
-  await expect(page.getByTestId("esito-attivazione")).toContainText(
-    "circa 4200 token",
-  )
-  expect(activateBody).toEqual({
-    items: [{ domain: "alto-voto.it", kind: "layout" }],
-    confirmed: false,
+  await page.route("**/api/v1/sources/s-layout", (r) => {
+    calls.push({ url: r.request().url(), body: r.request().postDataJSON() })
+    return r.fulfill({ json: { ...PROPOSAL, status: "attiva" } })
   })
-  await expect(
-    page.getByRole("button", { name: "Confermo il costo e imparo i siti" }),
-  ).toBeVisible()
+  await page.route("**/api/v1/profiles/*/sources/manual", (r) => {
+    calls.push({ url: r.request().url(), body: r.request().postDataJSON() })
+    return r.fulfill({
+      json: { ...PROPOSAL, id: "s-mano", name: "Azienda a mano" },
+    })
+  })
+  await page.route("**/api/v1/sources/reviews/*", (r) =>
+    r.fulfill({ json: [] }),
+  )
+  await page.goto("/annunci")
+  await page.getByRole("tab", { name: /Fonti/ }).click()
+  const tab = page.getByTestId("scheda-fonti")
+  await expect(tab).toContainText("Da sistemare")
+  await expect(tab).toContainText("inserisci la chiave API")
+  await tab.getByLabel("Mansioni (dalle Preferenze)").fill("Carrellista")
+  await tab.getByLabel("Zona").fill("Brescia")
+  await tab.getByRole("button", { name: "Cerca nuove fonti" }).click()
+  await expect(tab.getByTestId("proposte-fonti")).toContainText(
+    "Sito da imparare",
+  )
+  expect(calls[0].body).toEqual({ roles: ["Carrellista"], zone: "Brescia" })
+  await tab.getByRole("button", { name: "Impara Magazzini Bianchi" }).click()
+  await expect(page.getByTestId("conferma")).toContainText("4200 token")
+  await page
+    .getByTestId("conferma")
+    .getByRole("button", { name: "Impara" })
+    .click()
+  await expect
+    .poll(() => calls.some((c) => c.url.endsWith("/sources/s-layout")))
+    .toBe(true)
+  const activations = calls.filter((c) => c.url.endsWith("/activate"))
+  expect(
+    activations.map((c) => (c.body as { confirmed: boolean }).confirmed),
+  ).toEqual([false, true])
+  await tab
+    .getByLabel(/Aggiungi a mano/)
+    .fill("https://www.azienda.it/lavora-con-noi")
+  await tab.getByRole("button", { name: "Aggiungi" }).click()
+  await expect
+    .poll(() => calls.find((c) => c.url.endsWith("/sources/manual"))?.body)
+    .toEqual({ url: "https://www.azienda.it/lavora-con-noi" })
 })
 
 test("download degli annunci in Excel", async ({ page }) => {

@@ -16,10 +16,11 @@ import AddJobDialog from "@/components/Jobs/AddJobDialog"
 import JobCard from "@/components/Jobs/JobCard"
 import SearchButton from "@/components/Jobs/SearchButton"
 import SearchSummary from "@/components/Jobs/SearchSummary"
-import SourcesPanel from "@/components/Jobs/SourcesPanel"
 import useSearchRun from "@/components/Jobs/useSearchRun"
+import SourcesTab, { useSources } from "@/components/Sources/SourcesTab"
+import { NEEDS_FIX } from "@/components/Sources/sourceLabels"
 import { Button } from "@/components/ui/button"
-import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import useActiveProfile from "@/hooks/useActiveProfile"
 import { saveBlob } from "@/lib/download"
 
@@ -63,6 +64,11 @@ function Annunci() {
   THRESHOLD = appSettings.data?.score_threshold ?? 70
   const id = active?.id ?? ""
   const search = useSearchRun(id)
+  const sourcesList = useSources(id).data ?? []
+  const activeSources = sourcesList.filter((s) => s.status === "attiva").length
+  const sourcesToFix = sourcesList.filter((s) =>
+    NEEDS_FIX.has(s.status ?? ""),
+  ).length
   const prefs = useQuery({
     queryKey: ["profile", id, "preferences"],
     queryFn: () =>
@@ -130,54 +136,73 @@ function Annunci() {
           onStart={() => search.start.mutate()}
         />
       </div>
-      <SearchSummary
-        profileId={id}
-        running={search.running}
-        task={search.task}
-        run={search.last}
-      />
-      <SourcesPanel profileId={id} />
-      <AddJobDialog profileId={id} />
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="text-xl font-semibold">
-          Annunci proposti{mansione ? ` · ${mansione}` : ""}
-        </h2>
-        <span className="flex gap-2">
-          {(["xlsx", "csv"] as const).map((fmt) => (
-            <Button
-              key={fmt}
-              size="sm"
-              variant="outline"
-              onClick={() => exportJobs(id, fmt)}
-            >
-              Scarica {fmt === "xlsx" ? "Excel" : "CSV"}
-            </Button>
+      <Tabs defaultValue="annunci">
+        <TabsList>
+          <TabsTrigger value="annunci">Annunci</TabsTrigger>
+          <TabsTrigger value="fonti">
+            Fonti · {activeSources} attive
+            {sourcesToFix > 0 && (
+              <span
+                className="ml-1 inline-block size-2 rounded-full bg-destructive"
+                role="img"
+                aria-label={`${sourcesToFix} da sistemare`}
+              />
+            )}
+          </TabsTrigger>
+        </TabsList>
+        <TabsContent value="annunci" className="flex flex-col gap-6 pt-4">
+          <SearchSummary
+            profileId={id}
+            running={search.running}
+            task={search.task}
+            run={search.last}
+          />
+          <AddJobDialog profileId={id} />
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h2 className="text-xl font-semibold">
+              Annunci proposti{mansione ? ` · ${mansione}` : ""}
+            </h2>
+            <span className="flex gap-2">
+              {(["xlsx", "csv"] as const).map((fmt) => (
+                <Button
+                  key={fmt}
+                  size="sm"
+                  variant="outline"
+                  onClick={() => exportJobs(id, fmt)}
+                >
+                  Scarica {fmt === "xlsx" ? "Excel" : "CSV"}
+                </Button>
+              ))}
+            </span>
+            <Tabs value={filter} onValueChange={(v) => setFilter(v as Filter)}>
+              <TabsList>
+                {Object.keys(FILTERS).map((f) => (
+                  <TabsTrigger key={f} value={f}>
+                    {f}
+                  </TabsTrigger>
+                ))}
+              </TabsList>
+            </Tabs>
+          </div>
+          {visible.length === 0 && (
+            <EmptyState
+              title="Nessun annuncio ancora."
+              description="Premi «Avvia ricerca» o incolla un annuncio che hai trovato."
+            />
+          )}
+          {visible.map((item) => (
+            <JobCard
+              key={item.job.id}
+              item={item}
+              profileId={id}
+              applied={sent.get(item.job.id ?? "")}
+            />
           ))}
-        </span>
-        <Tabs value={filter} onValueChange={(v) => setFilter(v as Filter)}>
-          <TabsList>
-            {Object.keys(FILTERS).map((f) => (
-              <TabsTrigger key={f} value={f}>
-                {f}
-              </TabsTrigger>
-            ))}
-          </TabsList>
-        </Tabs>
-      </div>
-      {visible.length === 0 && (
-        <EmptyState
-          title="Nessun annuncio ancora."
-          description="Premi «Avvia ricerca» o incolla un annuncio che hai trovato."
-        />
-      )}
-      {visible.map((item) => (
-        <JobCard
-          key={item.job.id}
-          item={item}
-          profileId={id}
-          applied={sent.get(item.job.id ?? "")}
-        />
-      ))}
+        </TabsContent>
+        <TabsContent value="fonti" className="pt-4">
+          <SourcesTab profileId={id} />
+        </TabsContent>
+      </Tabs>
     </div>
   )
 }

@@ -10,7 +10,7 @@ from sqlmodel import col, select
 
 from searchjob.api.deps import CurrentUser, SessionDep
 from searchjob.api.routes.sources import _owned_source
-from searchjob.jobs.find_sources import activate, find_sites
+from searchjob.jobs.find_sources import SearchUnavailable, activate, find_sites
 from searchjob.jobs.models import Source, SourceReview
 from searchjob.jobs.recipe_learn import NeedsCostConfirmation
 from searchjob.jobs.reputation import reputation
@@ -77,7 +77,10 @@ class FallbackIn(BaseModel):
 @router.post("/profiles/{profile_id}/sources/find", response_model=FindOut)
 def find(profile_id: uuid.UUID, session: SessionDep, user: CurrentUser) -> FindOut:
     profile = get_owned_profile(session, user, profile_id)
-    result = find_sites(session, profile)
+    try:
+        result = find_sites(session, profile)
+    except SearchUnavailable as exc:
+        raise HTTPException(502, str(exc)) from None
     return FindOut(sites=[SiteOut(**asdict(s)) for s in result.sites], review_cost_estimate=result.review_cost_estimate)
 
 

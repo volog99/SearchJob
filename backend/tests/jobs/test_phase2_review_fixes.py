@@ -1,6 +1,5 @@
 """Regressioni per i problemi trovati dalla revisione finale della Fase 2."""
 
-import json
 import uuid
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
@@ -14,7 +13,7 @@ from sqlmodel import Session, delete, select
 from searchjob.ai import runner
 from searchjob.ai.models import ProviderConnection
 from searchjob.core import tasks
-from searchjob.jobs import dedup, discovery, learning, search
+from searchjob.jobs import dedup, learning, search
 from searchjob.jobs.models import Job, JobMatch, JobPosting, SearchRun, Source
 from searchjob.jobs.rules import soft_adjustment
 from searchjob.jobs.scam import ANONYMOUS, scam_signals
@@ -198,24 +197,18 @@ def test_ats_company_filled_and_fallback_not_anonymous() -> None:
     assert ANONYMOUS in scam_signals(JobPosting(title="Magazziniere", description="Cerchiamo magazziniere"), "x")
 
 
-# 10 — la scoperta propone solo pagine con annunci leggibili (prova di estrazione)
-def test_discovery_requires_trial_extraction(db: Session, profile: Profile, monkeypatch: pytest.MonkeyPatch) -> None:
+# 10 — una pagina senza dati strutturati si legge solo con l'Estrattore AI (la scoperta non usa più l'AI)
+def test_unstructured_page_needs_the_ai_extractor(db: Session, profile: Profile, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(jsonld, "limiter", jsonld.DomainRateLimiter(0))
-    sitemap = ('<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'
-               '<url><loc>https://negozio.it/offerte-volantino</loc></url></urlset>')
-    routes = {"https://negozio.it/": "<html><p>Benvenuti</p></html>", "https://negozio.it/sitemap.xml": sitemap,
-              "https://negozio.it/offerte-volantino": "<html><p>Sconti</p></html>"}
+    routes = {"https://negozio.it/": "<html><p>Benvenuti</p></html>"}
     client = httpx.Client(transport=httpx.MockTransport(
         lambda r: httpx.Response(200, text=routes[str(r.url)]) if str(r.url) in routes else httpx.Response(404)))
     db.add(ProviderConnection(kind="api", provider="anthropic", label="cloud"))
     db.commit()
     from tests.fakes.fake_provider import FakeProvider
-    fake = FakeProvider([json.dumps({"is_job_listing": True, "company": "Negozio", "reason": "offerte"})])
-    monkeypatch.setattr(runner, "provider_factory", lambda conn: fake)
-    found = discovery.classify_url("https://negozio.it/", client, session=db, profile=profile)
-    assert found is not None and found.config.get("non_strutturata") is True  # solo il Cacciatore l'ha approvata
-    source = Source(profile_id=profile.id, kind="jsonld", config=found.config)
-    with pytest.raises(runner.AllModelsFailed):  # ora la pagina si legge con l'Estrattore AI (qui senza risposte)
+    monkeypatch.setattr(runner, "provider_factory", lambda conn: FakeProvider([]))
+    source = Source(profile_id=profile.id, kind="jsonld", config={"url": "https://negozio.it/", "non_strutturata": True})
+    with pytest.raises(runner.AllModelsFailed):  # la pagina si legge con l'Estrattore AI (qui senza risposte)
         get_adapter("jsonld").fetch(source, SearchQuery(), client=client)
 
 

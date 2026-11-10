@@ -1,0 +1,235 @@
+// Scheda «Fonti» di Annunci (spec Fase 10 §10.1): Cerca, Da sistemare, Attive, Proposte.
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import { Link } from "@tanstack/react-router"
+
+import { type Source, SourcesService } from "@/client"
+import { useConfirm } from "@/components/Common/ConfirmProvider"
+import EmptyState from "@/components/Common/EmptyState"
+import Technical from "@/components/Common/Technical"
+import { Button } from "@/components/ui/button"
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { Switch } from "@/components/ui/switch"
+import useCustomToast from "@/hooks/useCustomToast"
+import { errorText } from "@/lib/errorText"
+import FindSources from "./FindSources"
+import ProposalRow from "./ProposalRow"
+import { KIND_LABEL, NEEDS_FIX } from "./sourceLabels"
+
+const when = (iso?: string | null) =>
+  iso ? new Date(iso).toLocaleDateString("it-IT") : "mai"
+
+export function useSources(profileId: string) {
+  return useQuery({
+    queryKey: ["sources", profileId],
+    queryFn: () =>
+      SourcesService.listSources({ path: { profile_id: profileId } }).then(
+        (r) => r.data,
+      ),
+    enabled: Boolean(profileId),
+  })
+}
+
+export default function SourcesTab({ profileId }: { profileId: string }) {
+  const queryClient = useQueryClient()
+  const confirm = useConfirm()
+  const { showSuccessToast, showErrorToast } = useCustomToast()
+  const sources = useSources(profileId)
+  const refresh = () =>
+    queryClient.invalidateQueries({ queryKey: ["sources", profileId] })
+  const toggle = useMutation({
+    mutationFn: ({ id, on }: { id: string; on: boolean }) =>
+      SourcesService.setSourceStatus({
+        path: { source_id: id },
+        body: { status: on ? "attiva" : "disattiva" },
+      }),
+    onError: (e) => showErrorToast(errorText(e)),
+    onSettled: refresh,
+  })
+  const remove = useMutation({
+    mutationFn: (id: string) =>
+      SourcesService.deleteSource({ path: { source_id: id } }),
+    onSettled: refresh,
+  })
+  const relearn = useMutation({
+    mutationFn: async (s: Source) => {
+      try {
+        await SourcesService.relearn({
+          path: { source_id: s.id ?? "" },
+          body: {},
+        })
+      } catch (e) {
+        const msg = errorText(e)
+        if (!msg.includes("token")) throw e
+        if (
+          await confirm({
+            title: "Reimparare il sito?",
+            description: msg,
+            destructive: false,
+            confirmLabel: "Reimpara",
+          })
+        )
+          await SourcesService.relearn({
+            path: { source_id: s.id ?? "" },
+            body: { confirmed: true },
+          })
+      }
+    },
+    onSuccess: () => showSuccessToast("Sito reimparato"),
+    onError: (e) => showErrorToast(errorText(e)),
+    onSettled: refresh,
+  })
+  const stopAi = useMutation({
+    mutationFn: (id: string) =>
+      SourcesService.setSourceStatus({
+        path: { source_id: id },
+        body: { status: "disattiva" },
+      }),
+    onSettled: refresh,
+  })
+  const all = sources.data ?? []
+  const fix = all.filter((s) => NEEDS_FIX.has(s.status ?? ""))
+  const proposals = all.filter((s) => s.status === "proposta")
+  const active = all.filter(
+    (s) => !NEEDS_FIX.has(s.status ?? "") && s.status !== "proposta",
+  )
+  const name = (s: Source) => s.name || KIND_LABEL[s.kind] || s.kind
+  return (
+    <div className="flex flex-col gap-5" data-testid="scheda-fonti">
+      <FindSources profileId={profileId} />
+      {fix.length > 0 && (
+        <Card>
+          <CardHeader>
+            <CardTitle>Da sistemare</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <ul className="flex flex-col">
+              {fix.map((s) => (
+                <li
+                  key={s.id}
+                  className="flex flex-wrap items-center gap-3 border-t py-3 text-sm"
+                >
+                  <span className="min-w-60 flex-1">
+                    <b>{name(s)}</b>
+                    <br />
+                    <span className="text-muted-foreground">
+                      {s.last_error ||
+                        (typeof s.config?.guida === "string"
+                          ? s.config.guida
+                          : "")}
+                    </span>
+                  </span>
+                  {s.status === "da_aggiornare" && (
+                    <>
+                      <Button
+                        size="sm"
+                        disabled={relearn.isPending}
+                        onClick={() => relearn.mutate(s)}
+                      >
+                        Reimpara
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => stopAi.mutate(s.id ?? "")}
+                      >
+                        Smetti di leggerlo
+                      </Button>
+                    </>
+                  )}
+                  {(s.status === "in_attesa_chiave" ||
+                    s.status === "da_configurare") && (
+                    <Button size="sm" variant="outline" asChild>
+                      <Link to="/connettori">Apri Collegamenti</Link>
+                    </Button>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </CardContent>
+        </Card>
+      )}
+      <Card>
+        <CardHeader>
+          <CardTitle>Fonti attive</CardTitle>
+        </CardHeader>
+        <CardContent>
+          {active.length === 0 ? (
+            <EmptyState
+              title="Nessuna fonte attiva."
+              description="Cerca nuove fonti qui sopra o attiva una proposta."
+            />
+          ) : (
+            <ul className="flex flex-col">
+              {active.map((s) => (
+                <li
+                  key={s.id}
+                  className="flex flex-wrap items-center gap-3 border-t py-3 text-sm"
+                >
+                  <Switch
+                    aria-label={`Leggi ${name(s)}`}
+                    checked={s.status !== "disattiva"}
+                    disabled={s.kind === "manual" || s.status === "solo_email"}
+                    onCheckedChange={(on) =>
+                      toggle.mutate({ id: s.id ?? "", on })
+                    }
+                  />
+                  <span className="min-w-60 flex-1">
+                    <b>{name(s)}</b>
+                    <br />
+                    <span className="text-muted-foreground">
+                      {KIND_LABEL[s.kind] ?? "Sito"} · letta{" "}
+                      {when(s.last_run_at)}
+                      <Technical> · {s.kind}</Technical>
+                    </span>
+                    {typeof s.config?.guida === "string" && (
+                      <span className="block text-muted-foreground">
+                        {s.config.guida}
+                      </span>
+                    )}
+                  </span>
+                  {s.kind !== "manual" &&
+                    !["email_alert", "adzuna", "jooble"].includes(s.kind) && (
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        className="text-destructive"
+                        onClick={async () =>
+                          (await confirm(`Eliminare la fonte «${name(s)}»?`)) &&
+                          remove.mutate(s.id ?? "")
+                        }
+                      >
+                        Elimina
+                      </Button>
+                    )}
+                </li>
+              ))}
+            </ul>
+          )}
+        </CardContent>
+      </Card>
+      <Card>
+        <CardHeader>
+          <CardTitle>Proposte da confermare</CardTitle>
+        </CardHeader>
+        <CardContent>
+          {proposals.length === 0 ? (
+            <p className="text-sm text-muted-foreground">
+              Nessuna proposta: premi «Cerca nuove fonti».
+            </p>
+          ) : (
+            <ul className="flex flex-col" data-testid="proposte-fonti">
+              {proposals.map((s) => (
+                <ProposalRow
+                  key={s.id}
+                  source={s}
+                  profileId={profileId}
+                  onDone={refresh}
+                />
+              ))}
+            </ul>
+          )}
+        </CardContent>
+      </Card>
+    </div>
+  )
+}

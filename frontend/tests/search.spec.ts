@@ -121,15 +121,14 @@ test("avvia ricerca mostra riepilogo", async ({ page }) => {
 
 test("attiva fonte proposta", async ({ page }) => {
   const { patched } = await mockSearchPage(page)
-  await expect(page.getByText("Proposta nuova")).toBeVisible()
+  await page.getByRole("tab", { name: /Fonti/ }).click()
+  await expect(page.getByTestId("proposte-fonti")).toContainText("acmefinta")
   await expect(
     page.getByText("inserisci la chiave API nelle impostazioni delle fonti"),
   ).toBeVisible()
   await page.getByRole("button", { name: "Attiva acmefinta (lever)" }).click()
   await expect.poll(() => patched.length).toBe(1)
   expect(JSON.parse(patched[0])).toEqual({ status: "attiva" })
-  // «Trova fonti» (nuovo flusso senza AI) è provato in sources-find.spec.ts
-  await expect(page.getByRole("button", { name: "Trova fonti" })).toBeVisible()
 })
 
 test("scarta con motivo", async ({ page }) => {

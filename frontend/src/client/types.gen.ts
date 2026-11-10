@@ -2489,6 +2489,20 @@ export type DevModeOut = {
 };
 
 /**
+ * DiscoverIn
+ */
+export type DiscoverIn = {
+    /**
+     * Roles
+     */
+    roles?: Array<string>;
+    /**
+     * Zone
+     */
+    zone?: string | null;
+};
+
+/**
  * DocumentPublic
  */
 export type DocumentPublic = {
@@ -3933,6 +3947,16 @@ export type ManualDoneIn = {
 };
 
 /**
+ * ManualSourceIn
+ */
+export type ManualSourceIn = {
+    /**
+     * Url
+     */
+    url: string;
+};
+
+/**
  * Message
  */
 export type Message = {
@@ -4967,6 +4991,16 @@ export type Recommendation = {
      * Reason
      */
     reason: string;
+};
+
+/**
+ * RelearnIn
+ */
+export type RelearnIn = {
+    /**
+     * Confirmed
+     */
+    confirmed?: boolean;
 };
 
 /**
@@ -8826,7 +8860,10 @@ export type sourcesSetSourceStatusResponses = {
 export type sourcesSetSourceStatusResponse = sourcesSetSourceStatusResponses[keyof sourcesSetSourceStatusResponses];
 
 export type sourcesDiscoverSourcesData = {
-    body?: never;
+    /**
+     * Body
+     */
+    body?: DiscoverIn | null;
     path: {
         /**
          * Profile Id
@@ -8854,6 +8891,66 @@ export type sourcesDiscoverSourcesResponses = {
 };
 
 export type sourcesDiscoverSourcesResponse = sourcesDiscoverSourcesResponses[keyof sourcesDiscoverSourcesResponses];
+
+export type sourcesAddByHandData = {
+    body: ManualSourceIn;
+    path: {
+        /**
+         * Profile Id
+         */
+        profile_id: string;
+    };
+    query?: never;
+    url: '/api/v1/profiles/{profile_id}/sources/manual';
+};
+
+export type sourcesAddByHandErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type sourcesAddByHandError = sourcesAddByHandErrors[keyof sourcesAddByHandErrors];
+
+export type sourcesAddByHandResponses = {
+    /**
+     * Successful Response
+     */
+    200: Source;
+};
+
+export type sourcesAddByHandResponse = sourcesAddByHandResponses[keyof sourcesAddByHandResponses];
+
+export type sourcesRelearnData = {
+    body: RelearnIn;
+    path: {
+        /**
+         * Source Id
+         */
+        source_id: string;
+    };
+    query?: never;
+    url: '/api/v1/sources/{source_id}/relearn';
+};
+
+export type sourcesRelearnErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type sourcesRelearnError = sourcesRelearnErrors[keyof sourcesRelearnErrors];
+
+export type sourcesRelearnResponses = {
+    /**
+     * Successful Response
+     */
+    200: Source;
+};
+
+export type sourcesRelearnResponse = sourcesRelearnResponses[keyof sourcesRelearnResponses];
 
 export type notificationsListNotificationsData = {
     body?: never;
