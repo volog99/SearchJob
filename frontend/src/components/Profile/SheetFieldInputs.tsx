@@ -1,8 +1,12 @@
 // Campi di un modulo della scheda, dalla tabella di `sheetFields.ts` (spec 2026-11-10 §1).
 // Nessun campo è obbligatorio; i valori già salvati in un formato diverso restano visibili.
+import { useQuery } from "@tanstack/react-query"
 import { Plus, X } from "lucide-react"
 import { type Control, useFieldArray, useWatch } from "react-hook-form"
 
+import CatalogPicker from "@/components/Common/CatalogPicker"
+import { catalogQuery } from "@/components/Common/catalogQuery"
+import { fromLabel } from "@/components/Common/catalogValue"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
 import {
@@ -83,6 +87,13 @@ function Points({ control, spec }: Props) {
 }
 
 function Categories({ control, spec }: Props) {
+  const described = useQuery({
+    ...catalogQuery(spec.catalog ?? "", "", "", 100),
+    enabled: Boolean(spec.catalog),
+  })
+  const info = new Map(
+    (described.data?.items ?? []).map((i) => [i.id, i.description ?? ""]),
+  )
   return (
     <FormField
       control={control}
@@ -110,7 +121,12 @@ function Categories({ control, spec }: Props) {
                       checked={value.includes(o)}
                       onCheckedChange={(c) => toggle(o, c === true)}
                     />
-                    <label htmlFor={`${spec.name}-${o}`}>{o}</label>
+                    <label
+                      htmlFor={`${spec.name}-${o}`}
+                      title={info.get(o) || undefined}
+                    >
+                      {o}
+                    </label>
                   </div>
                 ))}
               </div>
@@ -118,6 +134,31 @@ function Categories({ control, spec }: Props) {
           </FormItem>
         )
       }}
+    />
+  )
+}
+
+/** Un valore dal catalogo (es. le lingue), o scritto a mano se non c'è. */
+function CatalogField({ control, spec }: Props) {
+  return (
+    <FormField
+      control={control}
+      name={spec.name}
+      render={({ field }) => (
+        <FormItem>
+          <FormLabel>{spec.label}</FormLabel>
+          <FormControl>
+            <CatalogPicker
+              type={spec.catalog ?? null}
+              value={fromLabel(String(field.value ?? ""))}
+              onChange={(values) => field.onChange(values[0]?.label ?? "")}
+              allowCustom
+              placeholder={`Cerca ${spec.label.toLowerCase()}…`}
+            />
+          </FormControl>
+          <FormMessage />
+        </FormItem>
+      )}
     />
   )
 }
@@ -213,6 +254,8 @@ export default function SheetFieldInputs({
           <Points key={spec.name} control={control} spec={spec} />
         ) : spec.kind === "categories" ? (
           <Categories key={spec.name} control={control} spec={spec} />
+        ) : spec.kind === "catalog" ? (
+          <CatalogField key={spec.name} control={control} spec={spec} />
         ) : spec.kind === "switch" || spec.kind === "current" ? (
           <Toggle key={spec.name} control={control} spec={spec} />
         ) : (

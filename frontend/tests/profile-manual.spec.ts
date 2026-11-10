@@ -145,3 +145,28 @@ test("al telefono il modulo è a tutto schermo", async ({ page }) => {
   await expect.poll(async () => (await dialog.boundingBox())?.width).toBe(375)
   await expect.poll(async () => (await dialog.boundingBox())?.height).toBe(740)
 })
+
+test("lingua dal catalogo e patente con le categorie dell'art. 116", async ({
+  page,
+}) => {
+  await newProfile(page, `Lingue ${Date.now()}`)
+  const sheet = page.getByTestId("scheda-completa")
+  await sheet.getByRole("button", { name: "Aggiungi lingua" }).click()
+  const lingua = page.getByTestId("modulo-languages")
+  await lingua.getByLabel("Lingua").click()
+  await page.getByRole("combobox", { name: "Cerca" }).fill("English")
+  await page
+    .getByRole("option", { name: /Inglese/ })
+    .first()
+    .click()
+  await lingua.getByLabel("Livello").selectOption("B2")
+  await lingua.getByRole("button", { name: "Salva" }).click()
+  await expect(sheet).toContainText("Inglese")
+  await sheet.getByRole("button", { name: "Aggiungi patente" }).click()
+  const patente = page.getByTestId("modulo-patenti")
+  await expect(patente.getByLabel("D1E")).toBeVisible() // categorie complete
+  await patente.getByLabel("C", { exact: true }).click()
+  await patente.getByLabel("CQC").click()
+  await patente.getByRole("button", { name: "Salva" }).click()
+  await expect(sheet).toContainText("Patente C + CQC")
+})
