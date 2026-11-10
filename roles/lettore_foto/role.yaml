@@ -1,0 +1,12 @@
+name: lettore_foto
+label: Lettore di foto
+group: Profilo e CV
+order: 11
+description: Legge le foto dei documenti quando l'OCR non basta (solo con un modello AI sul PC, con la visione)
+max_tokens: 4096
+requirements: {category: estrazione, vision: true}
+output_schema:
+  type: object
+  required: [testo]
+  properties:
+    testo: {type: string}

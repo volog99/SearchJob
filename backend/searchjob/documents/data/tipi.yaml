@@ -1,0 +1,65 @@
+# Tipi di documento riconosciuti sul PC, senza AI (spec Fase 11 §B.1). I documenti d'identità restano in identity.py.
+# Confronto senza accenti né punteggiatura, in maiuscolo, con tolleranza agli errori dell'OCR (parole lunghe).
+#   titoli: contano doppio, solo nelle prime righe;  segni: +1 ciascuno, ovunque;
+#   richiesti: almeno uno deve esserci;  min_segni: senza titolo servono almeno questi segni (default 3).
+# Idee di regole da Paperless-ngx (GPL): solo il concetto, nessun codice.
+tipi:
+  - tipo: Curriculum vitae
+    categoria: lavoro
+    titoli: [CURRICULUM VITAE, CURRICULUM, EUROPASS, RESUME]
+    segni: [ESPERIENZA PROFESSIONALE, ESPERIENZE LAVORATIVE, ESPERIENZE PROFESSIONALI, ISTRUZIONE, COMPETENZE,
+            LINGUE, WORK EXPERIENCE, EDUCATION, SKILLS, CAPACITA E COMPETENZE]
+  - tipo: Cedolino paga
+    categoria: previdenza
+    titoli: [CEDOLINO PAGA, CEDOLINO, BUSTA PAGA, PROSPETTO PAGA, LIBRO UNICO DEL LAVORO]
+    segni: [RETRIBUZIONE, NETTO IN BUSTA, NETTO DEL MESE, TRATTENUTE, IMPONIBILE, MATRICOLA, QUALIFICA, LIVELLO,
+            CONTRIBUTI INPS, IRPEF]
+  - tipo: Certificazione Unica
+    categoria: previdenza
+    titoli: [CERTIFICAZIONE UNICA]
+    segni: [SOSTITUTO D'IMPOSTA, REDDITI DI LAVORO DIPENDENTE, PERCIPIENTE, AGENZIA DELLE ENTRATE, CU]
+  - tipo: Estratto conto contributivo INPS
+    categoria: previdenza
+    titoli: [ESTRATTO CONTO CONTRIBUTIVO, ESTRATTO CONTRIBUTIVO, ESTRATTO CONTO CERTIFICATIVO]
+    segni: [INPS, CONTRIBUTI, SETTIMANE, FONDO PENSIONI LAVORATORI DIPENDENTI, GESTIONE SEPARATA]
+  - tipo: Scheda anagrafica professionale (SAP)
+    categoria: impiego
+    titoli: [SCHEDA ANAGRAFICA PROFESSIONALE, SCHEDA ANAGRAFICO PROFESSIONALE, SCHEDA ANAGRAFICA]
+    segni: [CENTRO PER L'IMPIEGO, ESPERIENZE LAVORATIVE, TITOLI DI STUDIO, SAP]
+  - tipo: Dichiarazione di immediata disponibilità (DID)
+    categoria: impiego
+    titoli: [DICHIARAZIONE DI IMMEDIATA DISPONIBILITA, DID ONLINE]
+    segni: [STATO DI DISOCCUPAZIONE, ANPAL, CENTRO PER L'IMPIEGO, 150/2015]
+  - tipo: Patto di servizio
+    categoria: impiego
+    titoli: [PATTO DI SERVIZIO PERSONALIZZATO, PATTO DI SERVIZIO]
+    segni: [CENTRO PER L'IMPIEGO, POLITICHE ATTIVE, PROFILAZIONE, PROGRAMMA GOL]
+  - tipo: Contratto di lavoro (UNILAV)
+    categoria: lavoro
+    titoli: [UNILAV, COMUNICAZIONE OBBLIGATORIA, CONTRATTO DI LAVORO, LETTERA DI ASSUNZIONE]
+    segni: [DATORE DI LAVORO, DATA INIZIO, TIPOLOGIA CONTRATTUALE, CCNL, ASSUNZIONE, QUALIFICA]
+  - tipo: Attestato sicurezza sul lavoro
+    categoria: formazione
+    titoli: [ATTESTATO, CERTIFICATO]
+    richiesti: [81/08, 81/2008, SICUREZZA SUL LAVORO, FORMAZIONE GENERALE, FORMAZIONE SPECIFICA, PRIMO SOCCORSO,
+                ANTINCENDIO]
+    segni: [LAVORATORI, RISCHIO BASSO, RISCHIO MEDIO, RISCHIO ALTO, ART 37]
+  - tipo: Attestato HACCP
+    categoria: formazione
+    titoli: [ATTESTATO, CERTIFICATO]
+    richiesti: [HACCP, ALIMENTARISTA, ALIMENTARISTI, IGIENE DEGLI ALIMENTI]
+    segni: [IGIENE, ALIMENTI, MANIPOLAZIONE]
+  - tipo: Attestato carrelli elevatori
+    categoria: formazione
+    titoli: [ATTESTATO, CERTIFICATO, ABILITAZIONE]
+    richiesti: [CARRELLI ELEVATORI, CARRELLO ELEVATORE, MULETTO, CARRELLI SEMOVENTI]
+    segni: [CONDUZIONE, ACCORDO STATO REGIONI, CONDUCENTE A BORDO]
+  - tipo: Diploma o titolo di studio
+    categoria: formazione
+    titoli: [DIPLOMA, LAUREA, ATTESTATO DI QUALIFICA, TITOLO DI STUDIO, CERTIFICATO DI COMPETENZE]
+    segni: [ISTITUTO, CONSEGUITO, ESAME DI STATO, VOTAZIONE, ANNO SCOLASTICO, UNIVERSITA]
+  - tipo: Verbale di invalidità / L. 68/99
+    categoria: salute
+    sensibile: true  # dato sanitario (GDPR art. 9): mai all'AI cloud
+    titoli: [VERBALE DI ACCERTAMENTO, INVALIDITA CIVILE, COLLOCAMENTO MIRATO]
+    segni: [INVALIDITA, 68/99, 68/1999, LEGGE 104, COMMISSIONE MEDICA, PERCENTUALE, HANDICAP, DISABILITA]

@@ -1,5 +1,6 @@
 """Esegue un ruolo AI: scelta del modello, pseudonimizzazione, validazione, fallback, costi."""
 
+import base64
 import contextlib
 import contextvars
 import json
@@ -170,8 +171,27 @@ def priced(model_id: str) -> bool:
     return any(m.id == model_id for m in load_catalog())
 
 
+def model_info(model_id: str) -> ModelInfo | None:
+    return next((m for m in load_catalog() if m.id == model_id), None)
+
+
+def _only_local(chain: list[tuple[ProviderConnection, str]], images: bool) -> list[tuple[ProviderConnection, str]]:
+    """Dati sanitari e immagini: solo modelli sul PC; con le immagini solo quelli con la visione."""
+    return [link for link in chain if _local_link(link)
+            and (not images or bool((info := model_info(link[1])) and info.vision))]
+
+
+def _user_message(content: Any, images: list[bytes] | None) -> dict:
+    text = json.dumps(content, ensure_ascii=False)
+    if not images:
+        return {"role": "user", "content": text}
+    parts = [{"type": "image_url", "image_url": {"url": "data:image/jpeg;base64," + base64.b64encode(img).decode()}}
+             for img in images]
+    return {"role": "user", "content": [{"type": "text", "text": text}, *parts]}
+
+
 def _cost(model_id: str, tokens_in: int, tokens_out: int) -> float:
-    info = next((m for m in load_catalog() if m.id == model_id), None)
+    info = model_info(model_id)
     return (info.price_in * tokens_in + info.price_out * tokens_out) / 1e6 if info else 0.0
 
 
@@ -239,12 +259,19 @@ def acting_user(session: Session, profile_id: uuid.UUID, actor_id: uuid.UUID | N
 
 def run_role(role: str, payload: dict, *, profile_id: uuid.UUID, session: Session,
              skills: list[str] | None = None, roles_dir: Path | None = None, level: str | None = None,
-             actor_id: uuid.UUID | None = None) -> dict:
-    """`level` forza il livello di qualità per questa chiamata (es. «economico» per i controlli di forma).
+             actor_id: uuid.UUID | None = None, local_only: bool = False,
+             images: list[bytes] | None = None) -> dict:
+    """`local_only`: solo modelli sul PC (dati sanitari); `images` (JPEG) vanno solo a un modello locale con visione.
+    `level` forza il livello di qualità per questa chiamata (es. «economico» per i controlli di forma).
     `actor_id`: chi agisce (vuoto = l'utente della richiesta, o in background il proprietario del profilo)."""
     spec = roles_mod.load_role(role, roles_dir or ROLES_DIR)
     user_id = acting_user(session, profile_id, actor_id)
     chain = model_chain(session, spec, level, user_id)
+    if local_only or images:
+        chain = _only_local(chain, bool(images))
+        if not chain:
+            need = "con la visione " if images else ""
+            raise AllModelsFailed([f"Serve un modello AI locale {need}(es. Ollama sul PC): i dati non vanno al cloud"])
     setting = effective_setting(session, spec.name, user_id)
     foreign = setting is None and foreign_subscription(session, session.get(RoleSetting, spec.name), user_id)
     fallback, missing = reserve.fallback_of(setting), chosen_missing(session, setting, user_id)
@@ -275,7 +302,9 @@ def run_role(role: str, payload: dict, *, profile_id: uuid.UUID, session: Sessio
         content = payload if provider.is_local else _mask(payload, pii, known)
         learned = rules if provider.is_local else [pseudonymize(r, pii, known) for r in rules]
         full_system = system + rules_block(learned) + schema_note
-        messages = [{"role": "user", "content": json.dumps(content, ensure_ascii=False)}]
+        if images and not provider.is_local:  # difesa in più: un'immagine non lascia mai il PC
+            continue
+        messages = [_user_message(content, images)]
         limit, attempt, invalid = spec.max_tokens, 0, ""
         while attempt < 2:  # al massimo: 1 nuovo tentativo per troncatura + 1 per output non valido
             try:

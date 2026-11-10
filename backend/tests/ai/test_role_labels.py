@@ -8,13 +8,13 @@ GROUPS = ["Profilo e CV", "Annunci", "Candidature", "Assistente"]
 def test_every_role_has_italian_label_and_group() -> None:
     ordered = roles.ordered_roles()
     names = [r.name for r in ordered]
-    assert len(names) == 16 and "esploratore" in names and "correttore" in names and "indagatore" in names
+    assert len(names) == 17 and "lettore_foto" in names and "esploratore" in names and "correttore" in names and "indagatore" in names
     for spec in ordered:
         assert spec.label and spec.label != spec.name and "_" not in spec.label
         assert spec.group in GROUPS
     groups = list(dict.fromkeys(r.group for r in ordered))
     assert groups == GROUPS
-    assert names[:3] == ["analista_documenti", "revisore", "redattore_cv"]
+    assert names[:4] == ["analista_documenti", "lettore_foto", "revisore", "redattore_cv"]
     assert names[-1] == "assistente"
 
 

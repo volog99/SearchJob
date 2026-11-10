@@ -16,6 +16,9 @@ const CATEGORY: Record<string, string> = {
   identita: "Identità",
   lavoro: "Lavoro",
   formazione: "Formazione",
+  previdenza: "Previdenza (buste paga, CU, INPS)",
+  impiego: "Centro per l'Impiego",
+  salute: "Salute (solo sul PC)",
   cv_generati: "CV generati",
   altro: "Altro",
 }

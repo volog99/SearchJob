@@ -5,8 +5,10 @@ lettera di referenze o altro) e restituisci:
 
 - `doc_type`: tipo breve, per esempio "CV", "Percorso lavoratore", "Estratto INPS", "Diploma",
   "Attestato muletto", "Referenze".
-- `category`: `lavoro` (CV, percorso lavoratore, INPS, referenze), `formazione` (titoli, attestati,
-  corsi) oppure `altro`.
+- `category`: `lavoro` (CV, contratto, referenze), `formazione` (titoli, attestati, corsi),
+  `previdenza` (cedolino, Certificazione Unica, estratto INPS), `impiego` (scheda del Centro per l'Impiego,
+  DID, patto di servizio) oppure `altro`.
+- Se c'è `tipo_riconosciuto`, il tipo l'ha già riconosciuto SearchJob: usalo come `doc_type` e concentrati sui dati.
 - `expiry`: data di scadenza del documento o dell'attestato (AAAA-MM o AAAA-MM-GG), altrimenti null.
 - `patches`: le informazioni da aggiungere alla scheda, nel formato JSON Resume:
   - `{"op":"update","path":"basics","value":{"name","label","email","phone","summary","location":{"city","address"}}}`

@@ -104,3 +104,22 @@ def test_empty_profile_check_makes_no_ai_call(db: Session, monkeypatch: pytest.M
     db.add(profile)
     db.commit()
     assert run_checks(db, profile) == [] and fake.calls == []
+
+
+def test_form_check_never_sends_identity_or_health_documents(db: Session, monkeypatch: pytest.MonkeyPatch) -> None:
+    from searchjob.documents.models import Document
+
+    fake = FakeProvider(['{"findings": []}'])
+    monkeypatch.setattr(runner, "provider_factory", lambda conn: fake)
+    owner = db.exec(select(User)).first()
+    profile = Profile(owner_id=owner.id, name="Riservati",  # type: ignore[union-attr]
+                      sheet={"work": [{"name": "A", "startDate": "2019-01"}]})
+    db.add(profile)
+    db.commit()
+    for cat, text in (("lavoro", "testo del cv"), ("salute", "verbale sanitario"), ("identita", "carta segreta")):
+        db.add(Document(profile_id=profile.id, sha256=cat, original_name=f"{cat}.pdf", storage_path="x",
+                        category=cat, text=text))
+    db.commit()
+    run_checks(db, profile)
+    sent = str(fake.calls)
+    assert "testo del cv" in sent and "verbale" not in sent and "carta segreta" not in sent

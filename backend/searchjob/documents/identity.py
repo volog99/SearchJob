@@ -18,6 +18,12 @@ def _plain(text: str) -> str:
     return "".join(c for c in s if not unicodedata.combining(c)).replace("'", "").replace("’", "")
 
 
+def has_mrz(text: str | None) -> bool:
+    """La zona a lettura ottica (righe con «<<») del retro della CIE o del passaporto."""
+    plain = _plain(text or "").replace(" ", "")
+    return any("<<" in line for line in _MRZ_LINE.findall(plain))
+
+
 def detect_identity(text: str | None) -> str | None:
     """Tipo di documento d'identità se il testo lo è chiaramente, altrimenti None.
 
@@ -27,8 +33,8 @@ def detect_identity(text: str | None) -> str | None:
     if not text:
         return None
     plain = _plain(text)
-    has_mrz = any("<<" in line for line in _MRZ_LINE.findall(plain.replace(" ", "")))
-    if has_mrz:
+    mrz = has_mrz(text)
+    if mrz:
         head = plain
     elif len(plain) < 2500:
         head = plain[:400]
@@ -37,7 +43,7 @@ def detect_identity(text: str | None) -> str | None:
     for keys, label in _KEYWORDS:
         if any(k in head for k in keys):
             return label
-    return "Documento d'identità" if has_mrz else None
+    return "Documento d'identità" if mrz else None
 
 
 def _to_pdf_page(data: bytes) -> bytes:
