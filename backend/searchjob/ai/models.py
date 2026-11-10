@@ -71,4 +71,5 @@ class AiCall(SQLModel, table=True):
     cost_eur: float = 0.0
     ok: bool = True
     error: str | None = None
+    auto: bool = False  # chiamata automatica (non da un clic): conta nel tetto `auto_ai_monthly_cap_eur`
     created_at: datetime = Field(default_factory=_now, index=True)

@@ -314,6 +314,16 @@ corso e quelli finiti negli ultimi minuti, così l'avanzamento si vede anche cam
 - Si tengono le ultime 5 versioni per stile; le più vecchie si cancellano, tranne quelle allegate a una
   candidatura spontanea ancora da inviare.
 
+## Lettera di presentazione (Profilo)
+- In fondo al Profilo c'è la lettera generale: si scrive da sola quando un documento porta dati utili e si
+  aggiorna quando il profilo cambia. Contiene solo fatti del profilo (verifica di fedeltà).
+- Si può modificare, copiare e scaricare in PDF. Una lettera modificata a mano non si cambia più da sola:
+  compare «Ci sono dati nuovi» con «Rigenera».
+- «Adatta a un annuncio»: scegli un annuncio salvato e la lettera viene riscritta per quell'annuncio, salvata
+  a parte (la lettera generale resta).
+- L'AI che lavora da sola ha un tetto mensile (Impostazioni › AI › Spesa, predefinito 2 €). Superato il tetto,
+  la lettera aspetta il tuo clic, con il costo stimato.
+
 ## Categorie protette (L. 68/99)
 
 Per candidarsi agli annunci riservati serve l'iscrizione al **collocamento mirato** presso il Centro per

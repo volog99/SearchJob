@@ -100,6 +100,7 @@ from searchjob.applications.models import (  # noqa: E402,F401
     InterviewPrep,
     MailAccount,
 )
+from searchjob.applications.profile_letter import ProfileLetter  # noqa: E402,F401
 from searchjob.assistant.devmode.models import DevChange  # noqa: E402,F401
 from searchjob.assistant.feedback import Feedback  # noqa: E402,F401
 from searchjob.assistant.models import ChatMessage, Conversation  # noqa: E402,F401

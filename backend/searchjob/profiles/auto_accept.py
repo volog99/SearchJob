@@ -75,9 +75,11 @@ def schedule_checks(profile_id: Any) -> None:
     """Controllo del profilo dopo i dati entrati da soli: da chiamare dopo il commit (regola 148)."""
     if tasks.is_registered("profile.checks"):
         tasks.submit_debounced("profile.checks", {"profile_id": str(profile_id)}, delay=CHECKS_DELAY)
+    from searchjob.applications import profile_letter
     from searchjob.cv import refresh
 
     refresh.schedule(profile_id)
+    profile_letter.schedule(profile_id)
 
 
 def undo(session: Session, proposal: Any) -> Profile:

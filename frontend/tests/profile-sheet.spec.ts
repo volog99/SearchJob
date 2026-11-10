@@ -96,3 +96,70 @@ test("«Visualizza CV» apre l'anteprima e avvisa se il CV non è aggiornato", a
     "CV moderno v2",
   )
 })
+
+test("lettera di presentazione: modifica, dati nuovi e «Adatta a un annuncio»", async ({
+  page,
+}) => {
+  const letter = {
+    id: "l1",
+    profile_id: "p",
+    kind: "generale",
+    text: "Gentili responsabili,\n\nlavoro come carrellista.",
+    edited: true,
+    created_at: "2026-11-10T08:00:00Z",
+    updated_at: "2026-11-10T08:00:00Z",
+  }
+  let adapted: unknown[] = []
+  await page.route("**/api/v1/profiles/*/letter", (route) =>
+    route.fulfill({
+      json: {
+        letter,
+        adapted,
+        has_data: true,
+        outdated: true,
+        cap_reached: false,
+        estimate_eur: 0.01,
+      },
+    }),
+  )
+  await page.route("**/api/v1/profiles/*/jobs", (route) =>
+    route.fulfill({
+      json: [
+        {
+          job: {
+            id: "j1",
+            profile_id: "p",
+            source: "manuale",
+            status: "pronto",
+            data: { title: "Carrellista", company: "Ditta Finta" },
+          },
+          match: null,
+        },
+      ],
+    }),
+  )
+  await page.route("**/api/v1/profiles/*/letter/adapt", (route) => {
+    adapted = [
+      {
+        ...letter,
+        id: "l2",
+        kind: "annuncio",
+        job_id: "j1",
+        text: "Per Ditta Finta.",
+      },
+    ]
+    return route.fulfill({ json: adapted[0] })
+  })
+  await newProfile(page, `Lettera ${Date.now()}`)
+  const card = page.getByTestId("lettera-profilo")
+  await expect(card.getByLabel("Testo della lettera")).toHaveValue(
+    /carrellista/,
+  )
+  await expect(card).toContainText(
+    "la lettera modificata da te non si cambia da sola",
+  )
+  await expect(card.getByRole("button", { name: /Rigenera/ })).toBeVisible()
+  await card.getByLabel("Adatta a un annuncio").selectOption("j1")
+  await card.getByRole("button", { name: /^Adatta/ }).click()
+  await expect(card).toContainText("Per: Carrellista — Ditta Finta")
+})

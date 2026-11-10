@@ -1,8 +1,10 @@
 """Esegue un ruolo AI: scelta del modello, pseudonimizzazione, validazione, fallback, costi."""
 
+import contextlib
+import contextvars
 import json
 import uuid
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 from pathlib import Path
 from typing import Any
 from urllib.parse import urlsplit
@@ -42,6 +44,19 @@ def is_local(conn: ProviderConnection) -> bool:
         return False
     url = conn.base_url or default_url(conn.provider)
     return bool(url) and urlsplit(url).hostname in LOCAL_HOSTS
+
+
+_automatic: contextvars.ContextVar[bool] = contextvars.ContextVar("ai_automatic", default=False)
+
+
+@contextlib.contextmanager
+def automatic() -> Iterator[None]:
+    """Le chiamate AI qui dentro sono automatiche (non partite da un clic): contano nel tetto mensile."""
+    token = _automatic.set(True)
+    try:
+        yield
+    finally:
+        _automatic.reset(token)
 
 
 MAX_TOKENS_CAP = 16384  # tetto del nuovo tentativo dopo una risposta troncata
@@ -310,5 +325,5 @@ def run_role(role: str, payload: dict, *, profile_id: uuid.UUID, session: Sessio
 def _record(session: Session, role: str, model: str, conn_id: uuid.UUID, tin: int, tout: int, *,
             ok: bool, error: str | None = None, cost: float = 0.0, profile_id: uuid.UUID | None = None) -> None:
     session.add(AiCall(role=role, model=model, connection_id=conn_id, profile_id=profile_id, input_tokens=tin,
-                       output_tokens=tout, cost_eur=cost, ok=ok, error=error))
+                       output_tokens=tout, cost_eur=cost, ok=ok, error=error, auto=_automatic.get()))
     session.commit()
