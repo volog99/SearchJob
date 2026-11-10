@@ -317,7 +317,14 @@ corso e quelli finiti negli ultimi minuti, così l'avanzamento si vede anche cam
   (ODT), RTF, testo, pagine web salvate, email `.eml` (gli allegati diventano documenti a sé) e archivi ZIP (un
   documento per file, con i limiti di sicurezza).
 - **Foto e scansioni:** prima della lettura vengono raddrizzate, ritagliate e pulite sul PC (OCR Tesseract in
-  italiano); si tiene la lettura più sicura e se ne salva la qualità.
+  italiano); si tiene la lettura più sicura e se ne salva la qualità. Se la foto si legge male e sul PC c'è un
+  modello AI con la visione (es. `ollama pull qwen3-vl:8b`), la legge lui: le immagini non vanno mai al cloud.
+- **Catalogo:** il tipo si riconosce sul PC, senza AI: cedolini, CU, estratto INPS (Previdenza); scheda SAP, DID,
+  patto di servizio (Centro per l'Impiego); contratti e UNILAV; attestati (sicurezza, HACCP, carrelli), diplomi,
+  CV. La scadenza si legge vicino a «Scadenza» o «Valido fino al». I verbali di invalidità e L. 68/99 vanno in
+  «Salute»: dati sensibili, restano sul PC e non vanno all'AI cloud.
+- **Fronte e retro** di un documento d'identità caricati a breve distanza (15 minuti) si uniscono da soli: il retro
+  è quello con la zona MRZ. Si possono separare a mano.
 - Nel Profilo, «Archivio documenti»: ogni file ha «Visualizza» (occhio), «Scarica» ed «Elimina» (cestino).
 - **Visualizza** apre un pannello con l'anteprima (PDF, immagini, testo di DOCX/TXT) e i «Dati estratti nel
   profilo» venuti da quel file. Il file decifrato resta nel browser e non va mai all'AI.

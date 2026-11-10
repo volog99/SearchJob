@@ -95,3 +95,8 @@ def test_empty_state_and_sources_to_fix(env: dict[str, Any]) -> None:
     db.commit()
     [source] = _status(env)["fonti_da_sistemare"]
     assert source == {"fonte": "Jooble", "stato": "da configurare", "messaggio": "Jooble: inserisci la chiave API"}
+
+
+def test_health_documents_are_not_named(env: dict[str, Any]) -> None:
+    _doc(env["db"], env["mine"], "verbale-invalidita-mario.pdf", "testo_estratto", category="salute")
+    assert _status(env)["documenti"][0]["nome"] == "documento sanitario"

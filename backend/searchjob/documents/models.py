@@ -5,7 +5,8 @@ from typing import Any
 from sqlalchemy import JSON, Column, UniqueConstraint
 from sqlmodel import Field, SQLModel
 
-CATEGORIES = ("identita", "lavoro", "formazione", "cv_generati", "altro")
+CATEGORIES = ("identita", "lavoro", "formazione", "previdenza", "impiego", "salute", "cv_generati", "altro")
+SENSITIVE = ("identita", "salute")  # mai al cloud (regole non negoziabili; GDPR art. 9)
 
 
 class Document(SQLModel, table=True):

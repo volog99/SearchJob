@@ -45,7 +45,8 @@ def _first_line(text: str | None) -> str | None:
 
 
 def _doc_name(doc: Document) -> str:
-    return "documento d'identità" if doc.category == "identita" else doc.original_name[:120]
+    hidden = {"identita": "documento d'identità", "salute": "documento sanitario"}  # il nome può dire troppo
+    return hidden.get(doc.category or "", doc.original_name[:120])
 
 
 def _owner_of(task: Task, profiles: dict[str, str], docs: dict[str, Document], apps: dict[str, str]) -> str | None:

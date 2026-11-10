@@ -5,6 +5,7 @@ import unicodedata
 from datetime import date
 
 CATEGORY_LABEL = {"identita": "Identita", "lavoro": "Lavoro", "formazione": "Formazione",
+                  "previdenza": "Previdenza", "impiego": "Impiego", "salute": "Salute",
                   "cv_generati": "CV", "altro": "Altro"}
 EXPIRING_DAYS = 60
 

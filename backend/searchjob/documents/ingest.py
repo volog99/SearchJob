@@ -10,9 +10,10 @@ from sqlmodel import Session, select
 
 from searchjob.core import tasks
 from searchjob.core.files import read_file, save_file
+from searchjob.documents import vision
 from searchjob.documents.models import Document
 from searchjob.documents.ocr import OcrUnavailable
-from searchjob.documents.readers import read
+from searchjob.documents.readers import IMAGE_EXT, read
 from searchjob.documents.readers.containers import read_container
 
 PHASE_AFTER_EXTRACT = {"testo_estratto": ("analisi AI", 60), "da_verificare": ("da verificare", 100)}
@@ -70,8 +71,9 @@ def run_extract(payload: dict) -> dict:
         session.add(doc)
         session.commit()
         tasks.report(25, f"Leggo il testo di {doc.original_name} (anche con l'OCR se è una scansione)")
+        data = read_file(doc.storage_path)
         try:
-            result = read(read_file(doc.storage_path), doc.original_name)
+            result = read(data, doc.original_name)
             doc.text, doc.ocr_confidence, doc.read_method = result.text, result.confidence, result.method
             doc.status, doc.status_message = "testo_estratto", None
         except OcrUnavailable:
@@ -82,12 +84,30 @@ def run_extract(payload: dict) -> dict:
             doc.status, doc.status_message = "errore", (
                 f"File non leggibile ({type(exc).__name__}): se è protetto da password o rovinato, "
                 "caricane una copia senza protezione oppure inserisci i dati a mano")
+        if _is_image(doc.original_name) and doc.status != "errore" and vision.needs_help(doc.ocr_confidence):
+            _read_with_local_ai(session, doc, data)
         doc.phase, doc.progress = PHASE_AFTER_EXTRACT.get(doc.status, ("errore", 100))
         session.add(doc)
         session.commit()
         if doc.status == "testo_estratto" and tasks.is_registered("document.analyze"):
             tasks.submit("document.analyze", {"document_id": str(doc.id)})
         return {"status": doc.status}
+
+
+def _is_image(filename: str) -> bool:
+    return "." in filename and "." + filename.rsplit(".", 1)[-1].lower() in IMAGE_EXT
+
+
+def _read_with_local_ai(session: Session, doc: Document, data: bytes) -> None:
+    """OCR incerto o assente: prova il modello AI sul PC con la visione (mai il cloud)."""
+    doc.phase, doc.progress = "lettura con l'AI locale", 40
+    session.add(doc)
+    session.commit()  # prima del report (regola 148)
+    tasks.report(40, f"La foto {doc.original_name} si legge male: la legge l'AI sul PC")
+    text = vision.read_locally(session, doc, data, doc.text or "")
+    if text:
+        doc.text, doc.read_method = text, "ai_locale"
+        doc.status, doc.status_message = "testo_estratto", None
 
 
 tasks.register("document.extract", run_extract, lane="interactive")

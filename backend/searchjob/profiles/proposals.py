@@ -10,9 +10,11 @@ from sqlmodel import Field, Session, SQLModel
 
 from searchjob.ai.runner import AllModelsFailed, run_role
 from searchjob.core import tasks
-from searchjob.documents.identity import detect_identity, parse_mrz_text
+from searchjob.documents.classify import classify, find_expiry
+from searchjob.documents.identity import detect_identity, has_mrz, parse_mrz_text
 from searchjob.documents.models import Document
 from searchjob.documents.naming import archive_name
+from searchjob.documents.pairing import auto_pair
 from searchjob.notifications.service import notify
 from searchjob.profiles import auto_accept
 from searchjob.profiles.dates import parse_it_date
@@ -67,22 +69,27 @@ def analyze_document(session: Session, doc: Document) -> int:
     assert profile is not None
     identity = detect_identity(doc.text)
     if identity:
-        doc.category, doc.doc_type, doc.status = "identita", identity, "analizzato"
-        mrz = parse_mrz_text(doc.text or "")
-        if mrz and mrz.get("expiration_date"):
-            doc.expiry = date.fromisoformat(mrz["expiration_date"])
-        doc.text = None  # il testo di un documento d'identità non resta in chiaro nel database
+        _archive_identity(session, doc, profile, identity)
+        return 0
+    found, expiry = classify(doc.text), find_expiry(doc.text)
+    if found and found.sensitive:  # dati sanitari (GDPR art. 9): restano sul PC, niente AI cloud
+        doc.category, doc.doc_type, doc.expiry, doc.status = found.category, found.doc_type, expiry, "analizzato"
         _set_archive_name(doc, profile)
         return 0
+    payload = {"tipo_file": doc.original_name.rsplit(".", 1)[-1].lower(), "testo": (doc.text or "")[:MAX_TEXT]}
+    if found:
+        payload["tipo_riconosciuto"] = found.doc_type
     try:
-        result = run_role("analista_documenti",
-                          {"tipo_file": doc.original_name.rsplit(".", 1)[-1].lower(), "testo": (doc.text or "")[:MAX_TEXT]},
-                          profile_id=profile.id, session=session)
+        result = run_role("analista_documenti", payload, profile_id=profile.id, session=session)
     except AllModelsFailed as exc:
         doc.status, doc.status_message = "da_verificare", f"Analisi AI non disponibile: {exc}"
+        if found:  # il tipo riconosciuto sul PC basta per archiviarlo bene
+            doc.category, doc.doc_type, doc.expiry = found.category, found.doc_type, expiry
+            _set_archive_name(doc, profile)
         return 0
-    doc.category, doc.doc_type = result.get("category"), result.get("doc_type")
-    doc.expiry, doc.extracted = _parse_expiry(result.get("expiry")), result
+    doc.category = found.category if found else result.get("category")
+    doc.doc_type = found.doc_type if found else result.get("doc_type")
+    doc.expiry, doc.extracted = expiry or _parse_expiry(result.get("expiry")), result
     sheet = Sheet.model_validate(profile.sheet or {})
     created: list[Proposal] = []
     for raw in result.get("patches", []):
@@ -100,6 +107,19 @@ def analyze_document(session: Session, doc: Document) -> int:
     doc.status, doc.status_message = "analizzato", None
     _set_archive_name(doc, profile)
     return added
+
+
+def _archive_identity(session: Session, doc: Document, profile: Profile, identity: str) -> None:
+    doc.category, doc.doc_type, doc.status = "identita", identity, "analizzato"
+    mrz = parse_mrz_text(doc.text or "")
+    if mrz and mrz.get("expiration_date"):
+        doc.expiry = date.fromisoformat(mrz["expiration_date"])
+    doc.expiry = doc.expiry or find_expiry(doc.text)
+    doc.extracted = {"mrz": has_mrz(doc.text), "len": len(doc.text or "")}  # per riconoscere il retro
+    doc.text = None  # il testo di un documento d'identità non resta in chiaro nel database
+    other = auto_pair(session, doc)
+    for side in (doc, other) if other else (doc,):
+        _set_archive_name(side, profile)
 
 
 def _set_archive_name(doc: Document, profile: Profile) -> None:

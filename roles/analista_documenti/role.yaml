@@ -10,7 +10,7 @@ output_schema:
   required: [doc_type, category, patches]
   properties:
     doc_type: {type: string}
-    category: {type: string, enum: [lavoro, formazione, altro]}
+    category: {type: string, enum: [lavoro, formazione, previdenza, impiego, altro]}
     expiry: {type: [string, "null"]}
     patches:
       type: array

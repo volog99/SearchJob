@@ -1,0 +1,68 @@
+from datetime import date
+
+import pytest
+
+from searchjob.documents.classify import classify, find_expiry
+
+CASES = [
+    ("CEDOLINO PAGA Novembre 2025\nMatricola 0042 Qualifica Operaio Livello 4\nRetribuzione 1.850,00\n"
+     "Trattenute 412,00\nNetto in busta 1.438,00", "Cedolino paga", "previdenza"),
+    ("CERTIFICAZIONE UNICA 2025\nDati relativi al sostituto d'imposta\nRedditi di lavoro dipendente",
+     "Certificazione Unica", "previdenza"),
+    ("INPS\nESTRATTO CONTO CONTRIBUTIVO\nPeriodo dal 01/03/2019 al 31/08/2021 settimane 130 contributi",
+     "Estratto conto contributivo INPS", "previdenza"),
+    ("Regione Lombardia\nSCHEDA ANAGRAFICA PROFESSIONALE\nCentro per l'impiego di Bergamo\nEsperienze lavorative",
+     "Scheda anagrafica professionale (SAP)", "impiego"),
+    ("ANPAL - Dichiarazione di immediata disponibilità al lavoro\nStato di disoccupazione dal 01/01/2025",
+     "Dichiarazione di immediata disponibilità (DID)", "impiego"),
+    ("PATTO DI SERVIZIO PERSONALIZZATO\nCentro per l'impiego di Brescia\nPolitiche attive del lavoro",
+     "Patto di servizio", "impiego"),
+    ("Modello UNILAV\nDatore di lavoro: Logistica Nord S.r.l.\nData inizio 01/03/2022\nTipologia contrattuale",
+     "Contratto di lavoro (UNILAV)", "lavoro"),
+    ("ATTESTATO DI FORMAZIONE\nFormazione generale e specifica dei lavoratori\nart. 37 D.Lgs. 81/08 rischio basso",
+     "Attestato sicurezza sul lavoro", "formazione"),
+    ("ATTESTATO\nCorso HACCP per alimentaristi\nIgiene degli alimenti", "Attestato HACCP", "formazione"),
+    ("ATTESTATO DI ABILITAZIONE\nConduzione di carrelli elevatori semoventi con conducente a bordo\n"
+     "Accordo Stato-Regioni 22/02/2012", "Attestato carrelli elevatori", "formazione"),
+    ("DIPLOMA DI ISTRUZIONE SECONDARIA SUPERIORE\nIstituto tecnico\nEsame di Stato conseguito con votazione 80/100",
+     "Diploma o titolo di studio", "formazione"),
+    ("CURRICULUM VITAE\nMarco Bianchi\nEsperienza professionale\nIstruzione e formazione\nCompetenze\nLingue",
+     "Curriculum vitae", "lavoro"),
+    ("VERBALE DI ACCERTAMENTO\nCommissione medica per l'invalidità civile\nPercentuale 67%\nL. 68/99",
+     "Verbale di invalidità / L. 68/99", "salute"),
+]
+
+
+@pytest.mark.parametrize(("text", "doc_type", "category"), CASES)
+def test_classify_recognizes_italian_documents(text: str, doc_type: str, category: str) -> None:
+    found = classify(text)
+    assert found is not None and (found.doc_type, found.category) == (doc_type, category)
+    assert found.sensitive is (category == "salute")
+
+
+def test_classify_tolerates_ocr_errors() -> None:
+    found = classify("CEDOLIN0 PAGA Marzo\nRetribuzlone lorda\nTrattenute\nNetto in busta 1.200,00")
+    assert found is not None and found.doc_type == "Cedolino paga"
+
+
+def test_classify_cv_mentioning_payslips_stays_a_cv() -> None:
+    cv = ("CURRICULUM VITAE\nAddetta paghe\nElaborazione di cedolini e buste paga, trattenute e retribuzioni\n"
+          "Esperienza professionale\nIstruzione\nCompetenze\nLingue")
+    found = classify(cv)
+    assert found is not None and found.doc_type == "Curriculum vitae"
+
+
+@pytest.mark.parametrize("text", [None, "", "Lista della spesa: pane, latte, uova", "SAPONE e detersivi"])
+def test_classify_unknown_returns_none(text: str | None) -> None:
+    assert classify(text) is None
+
+
+@pytest.mark.parametrize(("text", "expected"), [
+    ("ATTESTATO carrelli\nData di scadenza: 15/05/2026", date(2026, 5, 15)),
+    ("Valido fino al 31.12.2027", date(2027, 12, 31)),
+    ("SCADENZA 03/2031", date(2031, 3, 31)),
+    ("Corso del 12/01/2020, nessun termine", None),
+    (None, None),
+])
+def test_find_expiry_reads_date_near_keyword(text: str | None, expected: date | None) -> None:
+    assert find_expiry(text) == expected

@@ -46,7 +46,7 @@ def _roles(client: TestClient, h: dict[str, str]) -> dict[str, dict]:
 
 def test_roles_listed_in_order_with_italian_names(client: TestClient, superuser_token_headers: dict[str, str]) -> None:
     roles = client.get(f"{URL}/roles", headers=superuser_token_headers).json()
-    assert [r["role"] for r in roles][:2] == ["analista_documenti", "revisore"]
+    assert [r["role"] for r in roles][:3] == ["analista_documenti", "lettore_foto", "revisore"]
     first = roles[0]
     assert first["label"] == "Lettore di documenti" and first["group"] == "Profilo e CV"
     assert first["fallback"] == "consigliato" and first["warnings"] == [] and first["in_reserve"] is None

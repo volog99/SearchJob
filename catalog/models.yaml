@@ -27,6 +27,8 @@ models:
      quality: {estrazione: 6, ragionamento: 6, scrittura: 6, codice: 6}, price_in: 0, price_out: 0, local: true}
   - {id: "llama3.1:8b", provider: ollama, vision: false, tool_use: true, web_search: false, context: 128000,
      quality: {estrazione: 5, ragionamento: 5, scrittura: 5, codice: 4}, price_in: 0, price_out: 0, local: true}
+  - {id: "qwen3-vl:8b", provider: ollama, vision: true, tool_use: true, web_search: false, context: 256000,
+     quality: {estrazione: 6, ragionamento: 5, scrittura: 5, codice: 4}, price_in: 0, price_out: 0, local: true}
   # --- DeepSeek, Mistral, OpenRouter: aggiunti il 2026-11-10, dati letti lo stesso giorno da pagine ufficiali.
   # Prezzi: listino in USD convertito in € con lo stesso criterio delle voci sopra (circa USD x 0,95,
   # arrotondato); dove il listino ha più tariffe si usa la più alta (DeepSeek: fascia di punta;
