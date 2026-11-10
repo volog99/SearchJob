@@ -11,6 +11,7 @@ from searchjob.core.vault import VaultLocked
 from searchjob.cv.fidelity import FidelityError
 from searchjob.cv.models import GeneratedCV
 from searchjob.cv.privacy_clause import needs_clause
+from searchjob.cv.refresh import cv_status
 from searchjob.cv.render import generate_cv
 from searchjob.cv.translate import translate_sheet
 from searchjob.profiles.models import get_owned_profile
@@ -47,3 +48,14 @@ def list_cv(profile_id: uuid.UUID, session: SessionDep, user: CurrentUser) -> li
     profile = get_owned_profile(session, user, profile_id)
     return list(session.exec(select(GeneratedCV).where(GeneratedCV.profile_id == profile.id)
                              .order_by(GeneratedCV.created_at.desc())).all())  # type: ignore[attr-defined]
+
+
+class CvStatus(BaseModel):
+    cv: GeneratedCV | None
+    outdated: bool
+
+
+@router.get("/profiles/{profile_id}/cv/status", response_model=CvStatus)
+def status(profile_id: uuid.UUID, session: SessionDep, user: CurrentUser) -> dict:
+    """L'ultimo CV generale e se la scheda è cambiata dopo («Visualizza CV», «non aggiornato»)."""
+    return cv_status(session, get_owned_profile(session, user, profile_id))

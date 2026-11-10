@@ -2241,6 +2241,17 @@ export type CvIn = {
 };
 
 /**
+ * CvStatus
+ */
+export type CvStatus = {
+    cv: GeneratedCV | null;
+    /**
+     * Outdated
+     */
+    outdated: boolean;
+};
+
+/**
  * DashboardErrorSummary
  *
  * Riquadro «Errori» (spec Errori agenti §5.1): agenti AI per ultima occorrenza, poi sviluppo.
@@ -2813,6 +2824,10 @@ export type GeneratedCV = {
      * Docx Document Id
      */
     docx_document_id?: string | null;
+    /**
+     * Sheet Hash
+     */
+    sheet_hash?: string | null;
     /**
      * Report
      */
@@ -8257,6 +8272,36 @@ export type cvCreateCvResponses = {
 };
 
 export type cvCreateCvResponse = cvCreateCvResponses[keyof cvCreateCvResponses];
+
+export type cvStatusData = {
+    body?: never;
+    path: {
+        /**
+         * Profile Id
+         */
+        profile_id: string;
+    };
+    query?: never;
+    url: '/api/v1/profiles/{profile_id}/cv/status';
+};
+
+export type cvStatusErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type cvStatusError = cvStatusErrors[keyof cvStatusErrors];
+
+export type cvStatusResponses = {
+    /**
+     * Successful Response
+     */
+    200: CvStatus;
+};
+
+export type cvStatusResponse = cvStatusResponses[keyof cvStatusResponses];
 
 export type jobsListJobsData = {
     body?: never;

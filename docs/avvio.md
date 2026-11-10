@@ -307,6 +307,13 @@ corso e quelli finiti negli ultimi minuti, così l'avanzamento si vede anche cam
 - Durante il caricamento si vede l'invio di ogni file in percentuale; poi, accanto al documento, la fase
   dell'analisi (lettura del testo → analisi AI → fatto) con la barra.
 
+## CV sempre aggiornato
+- «Visualizza CV», accanto a «Genera CV» nel Profilo, apre l'anteprima dell'ultimo CV generale.
+- Quando entrano dati nuovi nel profilo, il CV risulta «non aggiornato» e si rigenera da solo dopo pochi secondi,
+  nello stesso stile dell'ultimo, senza AI (non costa nulla). La versione inglese usa l'AI e si rigenera a mano.
+- Si tengono le ultime 5 versioni per stile; le più vecchie si cancellano, tranne quelle allegate a una
+  candidatura spontanea ancora da inviare.
+
 ## Categorie protette (L. 68/99)
 
 Per candidarsi agli annunci riservati serve l'iscrizione al **collocamento mirato** presso il Centro per
