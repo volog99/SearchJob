@@ -25,6 +25,8 @@ class Document(SQLModel, table=True):
     encrypted: bool = True
     status: str = Field(default="caricato", max_length=20)
     status_message: str | None = None
+    phase: str | None = Field(default="caricato", max_length=30)  # fase dell'analisi mostrata all'utente
+    progress: int = Field(default=5, sa_column_kwargs={"server_default": "0"})
     text: str | None = None
     extracted: dict[str, Any] | None = Field(default=None, sa_column=Column(JSON))
     created_at: datetime = Field(default_factory=lambda: datetime.now(UTC))

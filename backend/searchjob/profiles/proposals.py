@@ -105,7 +105,10 @@ def run_analyze(payload: dict) -> dict:
         doc = session.get(Document, uuid.UUID(payload["document_id"]))
         if doc is None:
             return {"skipped": True}
-        tasks.report(40, f"Analizzo {doc.original_name} e preparo i dati per il profilo")
+        doc.phase, doc.progress = "analisi AI", 60
+        session.add(doc)
+        session.commit()
+        tasks.report(60, f"Analizzo {doc.original_name} e preparo i dati per il profilo")
         try:
             analyze_document(session, doc)
         except Exception as exc:  # l'utente vede il motivo e può rianalizzare
@@ -113,6 +116,7 @@ def run_analyze(payload: dict) -> dict:
             doc = session.get(Document, uuid.UUID(payload["document_id"]))
             assert doc is not None
             doc.status, doc.status_message = "da_verificare", f"Analisi non riuscita: {exc}"
+        doc.phase, doc.progress = ("fatto", 100) if doc.status == "analizzato" else ("da verificare", 100)
         session.add(doc)
         session.commit()
         return {"status": doc.status}

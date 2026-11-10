@@ -2500,9 +2500,27 @@ export type DocumentPublic = {
      */
     status_message: string | null;
     /**
+     * Phase
+     */
+    phase?: string | null;
+    /**
+     * Progress
+     */
+    progress?: number;
+    /**
      * Created At
      */
     created_at: string;
+};
+
+/**
+ * DocumentText
+ */
+export type DocumentText = {
+    /**
+     * Text
+     */
+    text: string;
 };
 
 /**
@@ -3674,6 +3692,24 @@ export type LinkView = {
      * Created At
      */
     created_at: string;
+};
+
+/**
+ * LinkedItem
+ */
+export type LinkedItem = {
+    /**
+     * Section
+     */
+    section: string;
+    /**
+     * Index
+     */
+    index: number;
+    /**
+     * Label
+     */
+    label: string;
 };
 
 /**
@@ -7457,6 +7493,135 @@ export type documentsDownloadResponses = {
      */
     200: unknown;
 };
+
+export type documentsViewData = {
+    body?: never;
+    path: {
+        /**
+         * Document Id
+         */
+        document_id: string;
+    };
+    query?: never;
+    url: '/api/v1/documents/{document_id}/view';
+};
+
+export type documentsViewErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type documentsViewError = documentsViewErrors[keyof documentsViewErrors];
+
+export type documentsViewResponses = {
+    /**
+     * Successful Response
+     */
+    200: unknown;
+};
+
+export type documentsTextData = {
+    body?: never;
+    path: {
+        /**
+         * Document Id
+         */
+        document_id: string;
+    };
+    query?: never;
+    url: '/api/v1/documents/{document_id}/text';
+};
+
+export type documentsTextErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type documentsTextError = documentsTextErrors[keyof documentsTextErrors];
+
+export type documentsTextResponses = {
+    /**
+     * Successful Response
+     */
+    200: DocumentText;
+};
+
+export type documentsTextResponse = documentsTextResponses[keyof documentsTextResponses];
+
+export type documentsLinkedDataData = {
+    body?: never;
+    path: {
+        /**
+         * Document Id
+         */
+        document_id: string;
+    };
+    query?: never;
+    url: '/api/v1/documents/{document_id}/data';
+};
+
+export type documentsLinkedDataErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type documentsLinkedDataError = documentsLinkedDataErrors[keyof documentsLinkedDataErrors];
+
+export type documentsLinkedDataResponses = {
+    /**
+     * Response Documents-Linked Data
+     *
+     * Successful Response
+     */
+    200: Array<LinkedItem>;
+};
+
+export type documentsLinkedDataResponse = documentsLinkedDataResponses[keyof documentsLinkedDataResponses];
+
+export type documentsDeleteData = {
+    body?: never;
+    path: {
+        /**
+         * Document Id
+         */
+        document_id: string;
+    };
+    query?: {
+        /**
+         * Keep Data
+         */
+        keep_data?: boolean;
+    };
+    url: '/api/v1/documents/{document_id}';
+};
+
+export type documentsDeleteErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type documentsDeleteError = documentsDeleteErrors[keyof documentsDeleteErrors];
+
+export type documentsDeleteResponses = {
+    /**
+     * Response Documents-Delete
+     *
+     * Successful Response
+     */
+    200: {
+        [key: string]: unknown;
+    };
+};
+
+export type documentsDeleteResponse = documentsDeleteResponses[keyof documentsDeleteResponses];
 
 export type documentsPairData = {
     body: PairIn;
