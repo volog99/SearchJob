@@ -14,6 +14,7 @@ import DisabledHint from "@/components/Common/DisabledHint"
 import { convocationHint } from "@/components/Common/disabledReasons"
 import { NoProfile, PageLoading } from "@/components/Common/PageState"
 import QuickChoices from "@/components/Common/QuickChoices"
+import SummonsList from "@/components/Obligations/SummonsList"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
@@ -253,7 +254,10 @@ function SummonsForm({ profileId }: { profileId: string }) {
       )
     },
     onError: handleError.bind(showErrorToast),
-    onSettled: () => queryClient.invalidateQueries({ queryKey: ["journal"] }),
+    onSettled: () => {
+      queryClient.invalidateQueries({ queryKey: ["journal"] })
+      queryClient.invalidateQueries({ queryKey: ["summons", profileId] })
+    },
   })
   return (
     <div className="flex flex-wrap items-end gap-3">
@@ -440,6 +444,8 @@ function Obblighi() {
         </CardHeader>
         <CardContent className="flex flex-col gap-4">
           <Calendar profileId={id} rows={due.data ?? []} />
+          <h3 className="font-medium">Convocazioni</h3>
+          <SummonsList profileId={id} />
           <SummonsForm profileId={id} />
         </CardContent>
       </Card>

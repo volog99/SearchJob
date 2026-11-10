@@ -10,6 +10,13 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { CONTRACTS, SCHEDULES } from "@/lib/workOptions"
+import {
+  type Benefit,
+  benefitsText,
+  parseBenefits,
+  presetValue,
+  sameText,
+} from "./offerForm"
 
 type Details = Record<string, unknown>
 
@@ -24,24 +31,21 @@ export default function OfferEditor({
 }) {
   const queryClient = useQueryClient()
   const [error, setError] = useState<string | null>(null)
+  const savedBenefits = Array.isArray(details.benefit)
+    ? (details.benefit as Benefit[])
+    : []
   const [form, setForm] = useState<Record<string, string>>({
     ral: details.ral != null ? String(details.ral) : "",
     prova_giorni:
       details.prova_giorni != null ? String(details.prova_giorni) : "",
-    contratto: (details.contratto as string) ?? "",
-    orario: (details.orario as string) ?? "",
+    // «tempo indeterminato» dall'annuncio = la scelta «Tempo indeterminato», non «Altro…»
+    contratto: presetValue((details.contratto as string) ?? "", CONTRACTS),
+    orario: presetValue((details.orario as string) ?? "", SCHEDULES),
     scadenza_risposta: (details.scadenza_risposta as string) ?? "",
-    welfare: String(
-      (
-        (details.benefit as { nome?: string; valore_mese?: number }[]) ?? []
-      ).find((b) => b.nome === "Welfare")?.valore_mese ?? "",
-    ),
+    benefit: benefitsText(savedBenefits),
   })
   const save = useMutation({
     mutationFn: () => {
-      const benefit =
-        (details.benefit as { nome: string; valore_mese?: number }[]) ?? []
-      const welfare = typedNumber(form.welfare, null)
       const next: Record<string, unknown> = {
         ral: typedNumber(form.ral, null),
         prova_giorni: typedNumber(form.prova_giorni, null),
@@ -51,16 +55,13 @@ export default function OfferEditor({
       }
       // solo i campi cambiati: così gli altri restano «dall'annuncio»
       const body = Object.fromEntries(
-        Object.entries(next).filter(([k, v]) => v !== (details[k] ?? null)),
+        Object.entries(next).filter(
+          ([k, v]) => !sameText(v, details[k] ?? null),
+        ),
       )
-      const oldWelfare =
-        benefit.find((b) => b.nome === "Welfare")?.valore_mese ?? null
-      if ((welfare ?? null) !== oldWelfare)
-        // la voce «Welfare» si sostituisce, non si somma; vuota = tolta
-        body.benefit = [
-          ...benefit.filter((b) => b.nome !== "Welfare"),
-          ...(welfare ? [{ nome: "Welfare", valore_mese: welfare }] : []),
-        ]
+      // l'elenco si sostituisce intero, e solo se è cambiato; vuoto = tolti tutti
+      if (form.benefit.trim() !== benefitsText(savedBenefits).trim())
+        body.benefit = parseBenefits(form.benefit)
       return OffersService.updateOffer({
         path: { application_id: appId },
         body,
@@ -108,7 +109,19 @@ export default function OfferEditor({
       {choice("contratto", "Contratto", CONTRACTS)}
       {field("prova_giorni", "Prova (giorni)")}
       {choice("orario", "Orario", SCHEDULES)}
-      {field("welfare", "Welfare (€/mese)")}
+      <div className="flex flex-col gap-1">
+        <Label htmlFor={`offerta-${appId}-benefit`}>Welfare e benefit</Label>
+        <textarea
+          id={`offerta-${appId}-benefit`}
+          className="min-h-16 rounded-md border px-2 py-1 text-sm"
+          placeholder={"Uno per riga, es.\nBuoni pasto: 8\nWelfare: 50"}
+          value={form.benefit}
+          onChange={(e) => setForm({ ...form, benefit: e.target.value })}
+        />
+        <p className="text-xs text-muted-foreground">
+          Uno per riga; il numero dopo i due punti è il valore in € al mese.
+        </p>
+      </div>
       {field("scadenza_risposta", "Rispondere entro", "date")}
       {error && <p className="text-xs text-destructive">{error}</p>}
       <div className="flex gap-2">

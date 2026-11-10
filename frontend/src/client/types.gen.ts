@@ -2162,6 +2162,10 @@ export type ContactRow = {
      * Expires At
      */
     expires_at: string | null;
+    /**
+     * Next Reminder
+     */
+    next_reminder?: string | null;
 };
 
 /**

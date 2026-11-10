@@ -182,3 +182,24 @@ def test_spontaneous_followup_once_at_14_days(db: Session, profile: Profile) -> 
     assert app not in due_followups(db, NOW + timedelta(days=13))
     assert app.id in {a.id for a in due_followups(db, NOW + timedelta(days=15))}
     _ = SimpleNamespace
+
+
+def test_prepare_without_ai_is_a_clear_error(client, superuser_token_headers: dict[str, str], db: Session,  # noqa: ANN001
+                                             profile: Profile, monkeypatch: pytest.MonkeyPatch) -> None:
+    """«Prepara selezionate» senza AI: errore chiaro, non un falso successo (prova guidata, 10/11/2026)."""
+    from searchjob.ai.runner import AllModelsFailed
+    from searchjob.core.config import settings
+
+    def no_ai(session, profile, company):  # noqa: ANN001, ANN202
+        raise AllModelsFailed(["Nessun provider AI collegato: aggiungine uno in Impostazioni"])
+
+    monkeypatch.setattr(out_mod, "prepare_letter", no_ai)
+    profile.owner_id = db.exec(select(User).where(User.email == settings.FIRST_SUPERUSER)).one().id
+    db.add(profile)
+    db.commit()
+    [c] = _companies(db, profile, 1)
+    r = client.post(f"{settings.API_V1_STR}/profiles/{profile.id}/outreach",
+                    json={"company_ids": [str(c.id)], "mode": "B"}, headers=superuser_token_headers)
+    assert r.status_code == 502
+    assert "AI non disponibile" in r.json()["detail"]
+    assert db.exec(select(Outreach).where(Outreach.company_id == c.id)).first() is None

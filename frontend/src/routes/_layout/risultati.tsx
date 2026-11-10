@@ -5,6 +5,7 @@ import { useState } from "react"
 import { type InsightGroupRate, InsightsService } from "@/client"
 import ApplicationsTabs from "@/components/Applications/ApplicationsTabs"
 import { NoProfile, PageLoading } from "@/components/Common/PageState"
+import { groupsNote } from "@/components/Insights/groupsNote"
 import Proposals from "@/components/Insights/Proposals"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import useActiveProfile from "@/hooks/useActiveProfile"
@@ -68,6 +69,8 @@ function Risultati() {
       </p>
     )
   const { funnel, groups, experiments } = data.data
+  // «Inviate» conta tutte; i gruppi solo quelle già valutabili: lo si dice
+  const note = groupsNote(funnel.inviate, groups)
   const rows = [...groups].sort(
     (a, b) => (b[sort] as number) - (a[sort] as number),
   )
@@ -141,6 +144,14 @@ function Risultati() {
               </select>
             </CardHeader>
             <CardContent className="overflow-x-auto">
+              {note && (
+                <p
+                  className="mb-2 text-sm text-muted-foreground"
+                  data-testid="nota-gruppi"
+                >
+                  {note}
+                </p>
+              )}
               <table
                 className="w-full text-sm tabular-nums"
                 data-testid="tabella-gruppi"

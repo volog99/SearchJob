@@ -4,7 +4,14 @@ import { useState } from "react"
 import { StoriesService } from "@/client"
 import { Button } from "@/components/ui/button"
 import useCustomToast from "@/hooks/useCustomToast"
+import { formatDate } from "@/lib/dates"
 import { handleError } from "@/utils"
+
+/** La Banca risposte si cita solo se c'erano domande da portarci. */
+export const debriefSaved = (questions: number) =>
+  questions > 0
+    ? "Riflessione salvata: le domande nuove sono nella Banca risposte"
+    : "Riflessione salvata"
 
 /** Scheda di riflessione dopo il colloquio: le domande nuove diventano bozze nella Banca risposte. */
 export default function Debrief({
@@ -25,24 +32,31 @@ export default function Debrief({
         (r) => r.data,
       ),
   })
+  const saved = useQuery({
+    queryKey: ["debriefs", appId],
+    queryFn: () =>
+      StoriesService.listDebriefs({ path: { application_id: appId } }).then(
+        (r) => r.data,
+      ),
+  })
+  const questions = () => form.domande.split("\n").filter((q) => q.trim())
   const save = useMutation({
     mutationFn: () =>
       StoriesService.addDebrief({
         path: { application_id: appId },
         body: {
-          domande: form.domande.split("\n").filter((q) => q.trim()),
+          domande: questions(),
           bene: form.bene,
           migliorare: form.migliorare,
           storie_usate: used,
         },
       }),
     onSuccess: () => {
-      showSuccessToast(
-        "Riflessione salvata: le domande nuove sono nella Banca risposte",
-      )
+      showSuccessToast(debriefSaved(questions().length))
       setForm({ domande: "", bene: "", migliorare: "" })
       setUsed([])
       queryClient.invalidateQueries({ queryKey: ["answers", profileId] })
+      queryClient.invalidateQueries({ queryKey: ["debriefs", appId] })
     },
     onError: handleError.bind(showErrorToast),
   })
@@ -63,6 +77,23 @@ export default function Debrief({
         Riflessione dopo il colloquio
       </summary>
       <div className="mt-2 flex flex-col gap-2">
+        {(saved.data ?? []).map((d) => (
+          <div key={d.id} className="rounded-md border px-3 py-2">
+            {d.created_at && (
+              <p className="text-muted-foreground">
+                Salvata il {formatDate(d.created_at)}
+              </p>
+            )}
+            {(d.domande ?? []).length > 0 && (
+              <p>Domande: {(d.domande ?? []).join(" · ")}</p>
+            )}
+            {d.bene && <p>Bene: {d.bene}</p>}
+            {d.migliorare && <p>Da migliorare: {d.migliorare}</p>}
+            {(d.storie_usate ?? []).length > 0 && (
+              <p>Storie usate: {(d.storie_usate ?? []).join(", ")}</p>
+            )}
+          </div>
+        ))}
         {area("domande", "Domande ricevute (una per riga)")}
         {area("bene", "Cosa è andato bene")}
         {area("migliorare", "Cosa migliorare")}

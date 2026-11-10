@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
-import { createFileRoute, Link } from "@tanstack/react-router"
-import { Fragment, useEffect, useState } from "react"
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router"
+import { Fragment, useState } from "react"
 import { ApplicationsService } from "@/client"
 import ApplicationDetail, {
   STATUS,
@@ -55,11 +55,12 @@ function Candidature() {
     enabled: Boolean(id),
   })
   const queryClient = useQueryClient()
-  const { app: fromLink } = Route.useSearch()
-  const [open, setOpen] = useState<string | null>(fromLink ?? null)
-  useEffect(() => {
-    if (fromLink) setOpen(fromLink) // clic su una notifica: si apre quella candidatura
-  }, [fromLink])
+  // Il dettaglio aperto sta nell'URL (?app=…): «Indietro» del browser lo chiude,
+  // e un clic su una notifica apre quella candidatura.
+  const { app: open } = Route.useSearch()
+  const navigate = useNavigate({ from: Route.fullPath })
+  const setOpen = (app: string | null) =>
+    navigate({ search: (s) => ({ ...s, app: app ?? undefined }) })
   const confirm = useMutation({
     mutationFn: (appId: string) =>
       ApplicationsService.confirm({

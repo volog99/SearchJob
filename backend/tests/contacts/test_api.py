@@ -107,3 +107,22 @@ def test_other_users_contacts_are_404(client, superuser_token_headers: dict[str,
         assert r.status_code == 404
     r = client.patch(f"{API}/contacts/{ids['candidato']}", headers=normal_user_token_headers, json={"name": "X"})
     assert r.status_code == 404
+
+
+def test_list_shows_next_open_reminder(client, superuser_token_headers: dict[str, str], db: Session) -> None:  # noqa: ANN001
+    """La colonna «Scadenza» usa il promemoria aperto più vicino (prova guidata, 10/11/2026)."""
+    from datetime import UTC, datetime, timedelta
+
+    p = _profile(db)
+    ids = _rubrica(db, p)
+    cid = ids["promemoria"]
+    later = datetime.now(UTC) + timedelta(days=14)
+    db.add_all([ContactReminder(contact_id=cid, due_at=later, text="Scrivi"),
+                ContactReminder(contact_id=cid, due_at=datetime(2026, 1, 1, 9, tzinfo=UTC), done=True)])
+    db.commit()
+    rows = {r["id"]: r for r in client.get(f"{API}/profiles/{p.id}/address-book",
+                                           headers=superuser_token_headers).json()}
+    nxt = rows[str(cid)]["next_reminder"]
+    assert nxt is not None and not nxt.startswith("2026-01-01")  # quello già fatto non conta
+    assert nxt[:10] < later.date().isoformat()  # il più vicino (quello di _rubrica, oggi)
+    assert rows[str(ids["candidato"])]["next_reminder"] is None

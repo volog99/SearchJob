@@ -25,5 +25,18 @@ export function formatDateTime(iso: string): string {
   return Number.isNaN(d.getTime()) ? iso : DATE_TIME.format(d)
 }
 
+const DATE = new Intl.DateTimeFormat("it-IT", {
+  timeZone: "Europe/Rome",
+  day: "2-digit",
+  month: "2-digit",
+  year: "numeric",
+})
+
+/** «24/11/2026» nel giorno di Roma; un testo non leggibile resta com'è. */
+export function formatDate(iso: string): string {
+  const d = serverDate(iso)
+  return Number.isNaN(d.getTime()) ? iso : DATE.format(d)
+}
+
 export const looksLikeDateTime = (text: string) =>
   /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(text.trim())

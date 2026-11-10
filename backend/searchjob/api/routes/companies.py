@@ -7,6 +7,7 @@ from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel
 from sqlmodel import col, select
 
+from searchjob.ai.runner import AllModelsFailed
 from searchjob.api.deps import CurrentUser, SessionDep
 from searchjob.companies import auto_find as _auto_find  # noqa: F401  (registra la ricerca automatica)
 from searchjob.companies.exclusions import block, excluded, save_companies
@@ -140,7 +141,13 @@ class ManualDoneIn(BaseModel):
 @router.post("/profiles/{profile_id}/outreach", response_model=list[Outreach])
 def prepare_outreach(profile_id: uuid.UUID, body: OutreachIn, session: SessionDep, user: CurrentUser) -> list[Outreach]:
     """«Prepara selezionate»: lettera e CV per ogni azienda (B: bozze da approvare, C: in coda)."""
-    return enqueue(session, get_owned_profile(session, user, profile_id), body.company_ids, body.mode)
+    profile = get_owned_profile(session, user, profile_id)
+    try:
+        return enqueue(session, profile, body.company_ids, body.mode)
+    except AllModelsFailed:  # senza AI niente lettere: errore chiaro, non un falso successo
+        session.rollback()
+        raise HTTPException(502, "AI non disponibile: collega un provider in Impostazioni › AI "
+                                 "per preparare le lettere") from None
 
 
 @router.get("/profiles/{profile_id}/outreach", response_model=list[Outreach])

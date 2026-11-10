@@ -18,6 +18,7 @@ import useCustomToast from "@/hooks/useCustomToast"
 import { handleError } from "@/utils"
 import CallDialog from "./CallDialog"
 import ContactHistory from "./ContactHistory"
+import { forgetContact } from "./contactRows"
 import Reminders from "./Reminders"
 import WriteEmailDialog from "./WriteEmailDialog"
 
@@ -80,9 +81,12 @@ export default function ContactSheet({
     mutationFn: () =>
       ContactsService.deleteContact({ path: { contact_id: contactId ?? "" } }),
     onSuccess: () => {
-      refresh()
+      // la scheda non si ricarica: il contatto non esiste più («Contatto non trovato»)
+      if (contactId) forgetContact(queryClient, contactId)
+      showSuccessToast("Contatto eliminato")
       onClose()
     },
+    onError: handleError.bind(showErrorToast),
   })
   const blocked = detail.data?.blocked_reason
   return (

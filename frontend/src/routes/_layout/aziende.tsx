@@ -50,11 +50,7 @@ function Aziende() {
           <TabsTrigger value="mano">Da contattare a mano</TabsTrigger>
         </TabsList>
         <TabsContent value="trova">
-          <FindTab
-            profileId={id}
-            mode={mode}
-            onPrepared={() => setTab("invio")}
-          />
+          <FindTab profileId={id} mode={mode} onPrepared={setTab} />
         </TabsContent>
         <TabsContent value="invio">
           <ToSendTab profileId={id} />
