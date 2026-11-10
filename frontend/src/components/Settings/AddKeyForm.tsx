@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { KEYS_QUERY } from "./KeyRow"
+import { type Offer, OfferList, RoleRecommendation } from "./ModelOffers"
 import SubscriptionNotice from "./SubscriptionNotice"
 import { errorReason } from "./useAppSettings"
 
@@ -204,6 +205,12 @@ export default function AddKeyForm({
                 </span>
               )}
             </div>
+          )}
+          {check?.ok && data.tipo !== "servizio" && (
+            <>
+              <OfferList offers={(check.offers ?? []) as Offer[]} models />
+              <RoleRecommendation rows={check.would_use ?? []} />
+            </>
           )}
           {error && <span className="text-sm text-destructive">{error}</span>}
           <div className="flex flex-wrap gap-2">

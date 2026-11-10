@@ -21,20 +21,10 @@ import {
   formatDate,
   unpricedText,
 } from "./keysFormat"
+import { type Offer, OfferList } from "./ModelOffers"
 import { formatNumberInput, parseNumberInput } from "./numberInput"
 import SubscriptionNotice from "./SubscriptionNotice"
 import { errorReason, setSaveState } from "./useAppSettings"
-
-type Offer = {
-  id: string
-  label?: string
-  ok?: boolean | null
-  caps?: string[]
-  cost?: string | null
-  best_for?: string[]
-  new?: boolean
-  missing?: boolean
-}
 
 export const KEYS_QUERY = ["keys"]
 
@@ -76,45 +66,6 @@ function Status({ k }: { k: KeyOut }) {
     return <Badge variant="destructive">{k.reason ?? "Non valida"}</Badge>
   if (k.reason) return <Badge variant="outline">{k.reason}</Badge>
   return <Badge variant="outline">Da verificare</Badge>
-}
-
-function OfferList({ offers }: { offers: Offer[] }) {
-  if (!offers.length)
-    return (
-      <p className="text-sm text-muted-foreground">
-        Premi «Verifica di nuovo» per vedere cosa offre questa chiave.
-      </p>
-    )
-  return (
-    <ul className="flex flex-col gap-1 text-sm">
-      {offers.map((o) => (
-        <li key={o.id} className="flex flex-wrap items-center gap-2">
-          <span aria-hidden>
-            {o.missing ? "–" : o.ok === false ? "✗" : o.ok ? "✓" : "?"}
-          </span>
-          <span className={o.missing ? "line-through" : ""}>
-            {o.label ?? o.id}
-          </span>
-          {o.new && <Badge>nuovo</Badge>}
-          {o.missing && <Badge variant="outline">non più disponibile</Badge>}
-          {o.ok == null && !o.missing && (
-            <span className="text-muted-foreground">da provare</span>
-          )}
-          {(o.caps ?? []).map((c) => (
-            <Badge key={c} variant="outline" className="text-xs">
-              {c}
-            </Badge>
-          ))}
-          {o.cost && <span className="text-muted-foreground">{o.cost}</span>}
-          {o.best_for?.length ? (
-            <span className="text-muted-foreground">
-              ottimo per: {o.best_for.join(", ")}
-            </span>
-          ) : null}
-        </li>
-      ))}
-    </ul>
-  )
 }
 
 function NumberSetting({
@@ -249,7 +200,7 @@ export default function KeyRow({
       </div>
       {open && (
         <div id={panel} className="flex flex-col gap-4 border-t p-3">
-          <OfferList offers={offers} />
+          <OfferList offers={offers} models={k.kind === "ai"} />
           {k.subscription && <SubscriptionNotice terms={k.terms} />}
           <div className="grid gap-1 text-sm sm:grid-cols-3">
             {k.kind === "ai" ? (

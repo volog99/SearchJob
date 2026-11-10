@@ -3004,6 +3004,12 @@ export type KeyCheck = {
      * Credit Unit
      */
     credit_unit?: string | null;
+    /**
+     * Would Use
+     */
+    would_use?: Array<{
+        [key: string]: unknown;
+    }>;
 };
 
 /**
