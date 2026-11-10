@@ -4,6 +4,7 @@ from fastapi import APIRouter, HTTPException
 from sqlmodel import select
 
 from searchjob.api.deps import CurrentUser, SessionDep
+from searchjob.profiles import auto_accept
 from searchjob.profiles.models import Profile, get_owned_profile
 from searchjob.profiles.proposals import Proposal, accept_proposal, reject_proposal
 
@@ -41,3 +42,12 @@ def reject(proposal_id: uuid.UUID, session: SessionDep, user: CurrentUser) -> Pr
     proposal = _owned(session, user, proposal_id)
     reject_proposal(session, proposal)
     return proposal
+
+
+@router.post("/proposals/{proposal_id}/undo", response_model=Profile)
+def undo(proposal_id: uuid.UUID, session: SessionDep, user: CurrentUser) -> Profile:
+    """«Annulla» su un dato entrato da solo nella scheda."""
+    proposal = _owned(session, user, proposal_id)
+    if proposal.status != "automatica":
+        raise HTTPException(409, "Si annullano solo i dati entrati da soli")
+    return auto_accept.undo(session, proposal)

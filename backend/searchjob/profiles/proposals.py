@@ -13,6 +13,8 @@ from searchjob.core import tasks
 from searchjob.documents.identity import detect_identity, parse_mrz_text
 from searchjob.documents.models import Document
 from searchjob.documents.naming import archive_name
+from searchjob.notifications.service import notify
+from searchjob.profiles import auto_accept
 from searchjob.profiles.dates import parse_it_date
 from searchjob.profiles.models import Profile
 from searchjob.profiles.sheet import (
@@ -34,7 +36,8 @@ class Proposal(SQLModel, table=True):
     document_id: uuid.UUID | None = Field(default=None, foreign_key="document.id", ondelete="CASCADE")
     patch: dict[str, Any] = Field(sa_column=Column(JSON))
     conflict: list[dict[str, Any]] | None = Field(default=None, sa_column=Column(JSON))
-    status: str = Field(default="in_attesa", max_length=12)
+    status: str = Field(default="in_attesa", max_length=12)  # in_attesa|accettata|rifiutata|automatica|annullata|doppione
+    previous: dict[str, Any] | None = Field(default=None, sa_column=Column(JSON))  # per «Annulla» di un aggiornamento
     created_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
 
 
@@ -59,7 +62,8 @@ def _parse_expiry(value: str | None) -> date | None:
     return date(parsed.year, parsed.month or 12, 1 if parsed.month else 31)
 
 
-def analyze_document(session: Session, doc: Document) -> None:
+def analyze_document(session: Session, doc: Document) -> int:
+    """Analizza il documento e crea le proposte; restituisce quanti dati sono entrati da soli."""
     profile = session.get(Profile, doc.profile_id)
     assert profile is not None
     identity = detect_identity(doc.text)
@@ -70,25 +74,33 @@ def analyze_document(session: Session, doc: Document) -> None:
             doc.expiry = date.fromisoformat(mrz["expiration_date"])
         doc.text = None  # il testo di un documento d'identità non resta in chiaro nel database
         _set_archive_name(doc, profile)
-        return
+        return 0
     try:
         result = run_role("analista_documenti",
                           {"tipo_file": doc.original_name.rsplit(".", 1)[-1].lower(), "testo": (doc.text or "")[:MAX_TEXT]},
                           profile_id=profile.id, session=session)
     except AllModelsFailed as exc:
         doc.status, doc.status_message = "da_verificare", f"Analisi AI non disponibile: {exc}"
-        return
+        return 0
     doc.category, doc.doc_type = result.get("category"), result.get("doc_type")
     doc.expiry, doc.extracted = _parse_expiry(result.get("expiry")), result
     sheet = Sheet.model_validate(profile.sheet or {})
+    created: list[Proposal] = []
     for raw in result.get("patches", []):
         patch = Patch(op=raw["op"], path=raw["path"], value=_normalize_dates(raw["value"]),
                       source=Source(document_id=doc.id))
         found = [c.model_dump(mode="json") for c in conflicts(sheet, patch)]
-        session.add(Proposal(profile_id=profile.id, document_id=doc.id,
-                             patch=patch.model_dump(mode="json"), conflict=found or None))
+        created.append(Proposal(profile_id=profile.id, document_id=doc.id,
+                                patch=patch.model_dump(mode="json"), conflict=found or None))
+    session.add_all(created)
+    added, pending = auto_accept.apply_safe(session, profile, created)
+    if created:
+        notify(session, profile.id, "documento",
+               f"Documento analizzato: {added} dati aggiunti, {pending} da confermare",
+               doc.original_name, link="/profilo")
     doc.status, doc.status_message = "analizzato", None
     _set_archive_name(doc, profile)
+    return added
 
 
 def _set_archive_name(doc: Document, profile: Profile) -> None:
@@ -109,8 +121,9 @@ def run_analyze(payload: dict) -> dict:
         session.add(doc)
         session.commit()
         tasks.report(60, f"Analizzo {doc.original_name} e preparo i dati per il profilo")
+        added = 0
         try:
-            analyze_document(session, doc)
+            added = analyze_document(session, doc)
         except Exception as exc:  # l'utente vede il motivo e può rianalizzare
             session.rollback()
             doc = session.get(Document, uuid.UUID(payload["document_id"]))
@@ -119,6 +132,8 @@ def run_analyze(payload: dict) -> dict:
         doc.phase, doc.progress = ("fatto", 100) if doc.status == "analizzato" else ("da verificare", 100)
         session.add(doc)
         session.commit()
+        if added:
+            auto_accept.schedule_checks(doc.profile_id)
         return {"status": doc.status}
 
 

@@ -11,6 +11,7 @@ import DropZone from "@/components/Profile/DropZone"
 import Gaps from "@/components/Profile/Gaps"
 import ProfileSheet from "@/components/Profile/ProfileSheet"
 import Proposals from "@/components/Profile/Proposals"
+import RecentAdditions from "@/components/Profile/RecentAdditions"
 import Stories from "@/components/Profile/Stories"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -118,6 +119,7 @@ function Profilo() {
       </div>
       <DropZone profileId={id} />
       <Proposals profileId={id} />
+      <RecentAdditions profileId={id} />
       <Gaps profileId={id} />
       <Stories profileId={id} />
       <div className="grid gap-6 lg:grid-cols-5">

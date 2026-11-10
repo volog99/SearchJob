@@ -153,6 +153,14 @@ export const FIELDS: FieldDef[] = [
   c("lingua", "generale", "Aspetto", "Lingua", "SearchJob è in italiano.", [
     "italiano",
   ]),
+  s(
+    "auto_accept_proposals",
+    "generale",
+    "Dati e backup",
+    "Dati dei documenti nel profilo da soli",
+    "I dati nuovi letti dai documenti entrano nel profilo senza chiedere; si possono annullare. Quelli in conflitto, il nome e la data di nascita chiedono sempre conferma.",
+    true,
+  ),
   c(
     "backup",
     "generale",

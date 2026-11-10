@@ -16,6 +16,7 @@ class AppSettings(SQLModel, table=True):
     min_apply_score: int | None = None
     portals: dict[str, Any] = Field(default_factory=dict, sa_column=Column(JSON))  # tutti disattivati
     notify_above_threshold: bool = True
+    auto_accept_proposals: bool = True  # i dati senza conflitto dei documenti entrano da soli (spec Fase 9 §2)
     weekly_summary_email: bool = False
     dev_mode: bool = False  # modalità sviluppatore (spec §9): solo amministratore, spenta di default
     stale_days: int = 45  # annunci fantasma (spec Annunci affidabili §3)

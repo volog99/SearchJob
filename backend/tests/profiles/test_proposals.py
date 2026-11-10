@@ -10,6 +10,7 @@ from searchjob.core import files, tasks
 from searchjob.core.vault import vault
 from searchjob.documents.ingest import ingest_upload
 from searchjob.models import User
+from searchjob.profiles import auto_accept
 from searchjob.profiles.models import Profile
 from searchjob.profiles.proposals import Proposal, accept_proposal, reject_proposal
 from searchjob.profiles.sheet import Sheet
@@ -37,6 +38,7 @@ def setup(db: Session, tmp_path, monkeypatch):  # type: ignore[no-untyped-def]
     db.refresh(profile)
     fake = FakeProvider([CV_ANSWER] * 5)
     monkeypatch.setattr(runner, "provider_factory", lambda conn: fake)
+    monkeypatch.setattr(auto_accept, "enabled", lambda session: False)  # qui si prova la conferma a mano
     return profile, fake
 
 

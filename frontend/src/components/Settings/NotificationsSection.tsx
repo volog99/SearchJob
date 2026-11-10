@@ -8,6 +8,7 @@ type Channels = { app?: boolean; email?: boolean }
 // Eventi delle notifiche (spec §8.2), solo quelli che l'app emette davvero. Vuoto = tutti accesi.
 const EVENTS: [string, string][] = [
   ["sopra_soglia", "Annuncio sopra soglia"],
+  ["documento", "Documento analizzato"],
   ["risposta", "Risposta di un'azienda"],
   ["sollecito", "Sollecito da fare"],
   ["serve_intervento", "Una candidatura ha bisogno di te"],

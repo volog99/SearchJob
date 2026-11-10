@@ -415,6 +415,10 @@ export type AppSettings = {
      */
     notify_above_threshold?: boolean;
     /**
+     * Auto Accept Proposals
+     */
+    auto_accept_proposals?: boolean;
+    /**
      * Weekly Summary Email
      */
     weekly_summary_email?: boolean;
@@ -4755,6 +4759,12 @@ export type Proposal = {
      */
     status?: string;
     /**
+     * Previous
+     */
+    previous?: {
+        [key: string]: unknown;
+    } | null;
+    /**
      * Created At
      */
     created_at?: string;
@@ -7779,6 +7789,36 @@ export type proposalsRejectResponses = {
 };
 
 export type proposalsRejectResponse = proposalsRejectResponses[keyof proposalsRejectResponses];
+
+export type proposalsUndoData = {
+    body?: never;
+    path: {
+        /**
+         * Proposal Id
+         */
+        proposal_id: string;
+    };
+    query?: never;
+    url: '/api/v1/proposals/{proposal_id}/undo';
+};
+
+export type proposalsUndoErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type proposalsUndoError = proposalsUndoErrors[keyof proposalsUndoErrors];
+
+export type proposalsUndoResponses = {
+    /**
+     * Successful Response
+     */
+    200: Profile;
+};
+
+export type proposalsUndoResponse = proposalsUndoResponses[keyof proposalsUndoResponses];
 
 export type findingsListFindingsData = {
     body?: never;
