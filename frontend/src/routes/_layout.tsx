@@ -1,5 +1,6 @@
 import { createFileRoute, Outlet, redirect } from "@tanstack/react-router"
 import { useEffect, useState } from "react"
+import ActionWatcher from "@/components/Actions/ActionWatcher"
 import ErrorsButton from "@/components/AgentErrors/ErrorsButton"
 import ChatButton from "@/components/Assistant/ChatButton"
 import { Footer } from "@/components/Common/Footer"
@@ -60,6 +61,7 @@ function Layout() {
         </main>
         <Footer />
         <ChatButton />
+        <ActionWatcher />
         {notesOpen && <NotesPanel onClose={() => setNotesOpen(false)} />}
       </SidebarInset>
     </SidebarProvider>

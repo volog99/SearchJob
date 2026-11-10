@@ -273,6 +273,18 @@ Questi dati restano sul computer e non vengono mai mandati al provider AI.
   campo sbagliato viene riconosciuta. Le chiavi gratuite (OpenRouter, Ollama, LM Studio, Reddit) si ricontrollano da
   sole ogni giorno; una chiave che non funziona più compare in «Da fare oggi».
 
+## Quando qualcosa non va: «Indaga»
+Ogni azione (un clic che salva, invia, cerca, verifica…) viene registrata con il suo esito. Se non dà il risultato
+atteso, anche quando un lavoro in background finisce in errore o una ricerca non raccoglie annunci, compare subito un
+avviso «Non riuscito: …» con due pulsanti:
+- **Indaga:** l'Assistente spiega in parole semplici perché è successo e cosa fare. Se il problema è di un servizio
+  esterno (es. Gmail), cerca anche la soluzione sul web e ti dà i link. Costa circa un centesimo e si paga una volta
+  sola.
+- **Ignora:** chiude l'avviso.
+
+Il registro resta solo su questo computer per 30 giorni, senza password né email. Gli errori compaiono anche nella
+pagina Errori.
+
 ## Categorie protette (L. 68/99)
 
 Per candidarsi agli annunci riservati serve l'iscrizione al **collocamento mirato** presso il Centro per

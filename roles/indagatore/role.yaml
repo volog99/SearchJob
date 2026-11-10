@@ -1,0 +1,25 @@
+name: indagatore
+label: Indagatore degli errori
+group: Assistente
+order: 126
+description: Quando un'azione non dà il risultato atteso, spiega la causa in parole semplici e propone la soluzione
+requirements: {category: ragionamento, level: economico}
+max_tokens: 1200
+output_schema:
+  type: object
+  required: [causa, soluzione]
+  properties:
+    causa: {type: string, minLength: 1, maxLength: 600}
+    soluzione: {type: string, minLength: 1, maxLength: 900}
+    azione:
+      type: [string, "null"]
+      enum: [apri_collegamenti, apri_email, sblocca_cassaforte, apri_chiavi, apri_fonti, riprova, null]
+    fonti:
+      type: array
+      maxItems: 5
+      items:
+        type: object
+        required: [titolo, url]
+        properties:
+          titolo: {type: string, maxLength: 200}
+          url: {type: string, maxLength: 500}

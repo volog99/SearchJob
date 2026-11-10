@@ -24,3 +24,7 @@ destinatario_rimbalzato:
   livello: critico
   ruolo:
   titolo: Email inviata a un indirizzo che poi è rimbalzato
+azione_fallita:
+  livello: medio
+  ruolo: app
+  titolo: Un'azione dell'app non ha dato il risultato atteso (es. ricerca senza annunci, accesso email rifiutato)

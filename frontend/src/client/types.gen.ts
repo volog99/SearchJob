@@ -5,6 +5,62 @@ export type ClientOptions = {
 };
 
 /**
+ * ActionLog
+ */
+export type ActionLog = {
+    /**
+     * Id
+     */
+    id?: string;
+    /**
+     * User Id
+     */
+    user_id?: string | null;
+    /**
+     * Profile Id
+     */
+    profile_id?: string | null;
+    /**
+     * Action
+     */
+    action: string;
+    /**
+     * Endpoint
+     */
+    endpoint: string;
+    /**
+     * Outcome
+     */
+    outcome: string;
+    /**
+     * Http Status
+     */
+    http_status?: number | null;
+    /**
+     * Message
+     */
+    message?: string | null;
+    /**
+     * Task Id
+     */
+    task_id?: string | null;
+    /**
+     * Seen
+     */
+    seen?: boolean;
+    /**
+     * Investigation
+     */
+    investigation?: {
+        [key: string]: unknown;
+    } | null;
+    /**
+     * At
+     */
+    at?: string;
+};
+
+/**
  * ActivateIn
  */
 export type ActivateIn = {
@@ -2993,6 +3049,30 @@ export type InterviewPrep = {
 };
 
 /**
+ * InvestigateOut
+ */
+export type InvestigateOut = {
+    /**
+     * Causa
+     */
+    causa: string;
+    /**
+     * Soluzione
+     */
+    soluzione: string;
+    /**
+     * Azione
+     */
+    azione?: string | null;
+    /**
+     * Fonti
+     */
+    fonti?: Array<{
+        [key: string]: unknown;
+    }>;
+};
+
+/**
  * Job
  */
 export type Job = {
@@ -3594,6 +3674,32 @@ export type LinkView = {
      * Created At
      */
     created_at: string;
+};
+
+/**
+ * LogIn
+ */
+export type LogIn = {
+    /**
+     * Method
+     */
+    method: string;
+    /**
+     * Path
+     */
+    path: string;
+    /**
+     * Status
+     */
+    status?: number | null;
+    /**
+     * Message
+     */
+    message?: string | null;
+    /**
+     * Profile Id
+     */
+    profile_id?: string | null;
 };
 
 /**
@@ -5861,6 +5967,153 @@ export type searchjob__api__routes__findings__StatusIn = {
      */
     status: 'aperta' | 'risolta' | 'ignorata';
 };
+
+export type actionsLogActionData = {
+    body: LogIn;
+    path?: never;
+    query?: never;
+    url: '/api/v1/actions/log';
+};
+
+export type actionsLogActionErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type actionsLogActionError = actionsLogActionErrors[keyof actionsLogActionErrors];
+
+export type actionsLogActionResponses = {
+    /**
+     * Successful Response
+     */
+    200: ActionLog;
+};
+
+export type actionsLogActionResponse = actionsLogActionResponses[keyof actionsLogActionResponses];
+
+export type actionsListFailuresData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * After
+         */
+        after?: string | null;
+    };
+    url: '/api/v1/actions/failures';
+};
+
+export type actionsListFailuresErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type actionsListFailuresError = actionsListFailuresErrors[keyof actionsListFailuresErrors];
+
+export type actionsListFailuresResponses = {
+    /**
+     * Response Actions-List Failures
+     *
+     * Successful Response
+     */
+    200: Array<ActionLog>;
+};
+
+export type actionsListFailuresResponse = actionsListFailuresResponses[keyof actionsListFailuresResponses];
+
+export type actionsMarkSeenData = {
+    body?: never;
+    path: {
+        /**
+         * Log Id
+         */
+        log_id: string;
+    };
+    query?: never;
+    url: '/api/v1/actions/{log_id}/seen';
+};
+
+export type actionsMarkSeenErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type actionsMarkSeenError = actionsMarkSeenErrors[keyof actionsMarkSeenErrors];
+
+export type actionsMarkSeenResponses = {
+    /**
+     * Successful Response
+     */
+    200: Message;
+};
+
+export type actionsMarkSeenResponse = actionsMarkSeenResponses[keyof actionsMarkSeenResponses];
+
+export type actionsGetActionData = {
+    body?: never;
+    path: {
+        /**
+         * Log Id
+         */
+        log_id: string;
+    };
+    query?: never;
+    url: '/api/v1/actions/{log_id}';
+};
+
+export type actionsGetActionErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type actionsGetActionError = actionsGetActionErrors[keyof actionsGetActionErrors];
+
+export type actionsGetActionResponses = {
+    /**
+     * Successful Response
+     */
+    200: ActionLog;
+};
+
+export type actionsGetActionResponse = actionsGetActionResponses[keyof actionsGetActionResponses];
+
+export type actionsInvestigateData = {
+    body?: never;
+    path: {
+        /**
+         * Log Id
+         */
+        log_id: string;
+    };
+    query?: never;
+    url: '/api/v1/actions/{log_id}/investigate';
+};
+
+export type actionsInvestigateErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type actionsInvestigateError = actionsInvestigateErrors[keyof actionsInvestigateErrors];
+
+export type actionsInvestigateResponses = {
+    /**
+     * Successful Response
+     */
+    200: InvestigateOut;
+};
+
+export type actionsInvestigateResponse = actionsInvestigateResponses[keyof actionsInvestigateResponses];
 
 export type loginLoginAccessTokenData = {
     body: Body_login_login_access_token;

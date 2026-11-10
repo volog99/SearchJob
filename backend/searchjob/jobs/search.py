@@ -277,6 +277,12 @@ def run_search_task(payload: dict) -> dict:
         if profile is None:
             return {"saltata": "profilo eliminato"}
         run = run_search(session, profile)
+        from searchjob.actions.service import (
+            expect_search,  # ricerca riuscita ma senza annunci: va segnalato
+        )
+
+        expect_search(session, user_id=profile.owner_id, profile_id=profile.id, collected=run.collected,
+                      errors=list(run.errors or []))
         if run.status == "completata" and settings.SCHEDULE_SEARCH:
             _precompute_commute(session, profile)
         return {"search_run_id": str(run.id), "status": run.status}

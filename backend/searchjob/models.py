@@ -84,6 +84,7 @@ class TokenPayload(SQLModel):
 class NewPassword(SQLModel):
     token: str
     new_password: str = Field(min_length=8, max_length=128)
+from searchjob.actions.models import ActionLog  # noqa: E402,F401
 from searchjob.agent_errors.models import AgentError, RoleRule  # noqa: E402,F401
 from searchjob.ai.models import (  # noqa: E402,F401
     AiCall,
