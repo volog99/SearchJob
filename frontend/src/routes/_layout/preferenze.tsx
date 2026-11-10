@@ -11,6 +11,7 @@ import {
   toLabels,
 } from "@/components/Common/catalogValue"
 import { NoProfile, PageLoading } from "@/components/Common/PageState"
+import CommuteSection from "@/components/Preferences/CommuteSection"
 import ProtectedCategory from "@/components/Profile/ProtectedCategory"
 import { typedNumber } from "@/components/Settings/numberInput"
 import { Button } from "@/components/ui/button"
@@ -316,6 +317,7 @@ function PreferenzePage() {
           </div>
         </CardContent>
       </Card>
+      <CommuteSection prefs={prefs} set={set} />
       <Card>
         <CardHeader>
           <CardTitle>Contratto e orario</CardTitle>

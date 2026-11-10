@@ -12,6 +12,7 @@ import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import useCustomToast from "@/hooks/useCustomToast"
+import CommuteLine from "./CommuteLine"
 import DiscardDialog from "./DiscardDialog"
 
 type Posting = {
@@ -111,6 +112,11 @@ export default function JobCard({
               .filter(Boolean)
               .join(" · ")}
           </div>
+          <CommuteLine
+            profileId={profileId}
+            jobId={jobId}
+            minutes={item.commute_minutes}
+          />
           {(m?.labels ?? []).length > 0 && (
             <div
               className="flex flex-wrap gap-1"

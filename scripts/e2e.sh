@@ -8,7 +8,7 @@ export UV_SYSTEM_CERTS=1
 health=http://localhost:8000/api/v1/utils/health-check/
 if ! curl -sf "$health" >/dev/null; then
   (cd backend && uv run alembic upgrade head >/dev/null 2>&1; uv run python searchjob/initial_data.py >/dev/null 2>&1)
-  (cd backend && SCHEDULE_SEARCH=false exec uv run fastapi run searchjob/main.py --port 8000 >/tmp/searchjob-e2e-api.log 2>&1) &
+  (cd backend && SCHEDULE_SEARCH=false ROUTING_ENABLED=false exec uv run fastapi run searchjob/main.py --port 8000 >/tmp/searchjob-e2e-api.log 2>&1) &
   api_pid=$!
   # alla fine si ferma il backend e si aspetta che sia davvero spento: un'esecuzione subito dopo non deve
   # trovare un server che sta morendo (il login di setup fallirebbe a metà)

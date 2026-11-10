@@ -1,0 +1,161 @@
+"""Tempi e km su strada con OSRM (spec Tragitto reale §2). Si inviano solo le coordinate del centro dei comuni.
+
+Server predefinito: FOSSGIS (routing.openstreetmap.de), che ha profili veri per auto, bici e a piedi; il server
+dimostrativo di OSRM ignora il profilo (ricerca riuso Fase 8). Al massimo 1 richiesta al secondo, cache permanente.
+Mezzi pubblici: sempre una stima dai km in auto. Errore o limite del server: linea d'aria × 1,3, «stima», non salvata.
+"""
+
+import time
+from dataclasses import dataclass
+from typing import Any
+
+import httpx
+from sqlmodel import Session
+
+from searchjob.commute.models import RouteCache
+from searchjob.core.config import settings
+from searchjob.jobs.geo import distance_km, resolve_comune
+
+DEFAULT_URL = "https://routing.openstreetmap.de"
+PROFILES = {"auto": "routed-car", "bici": "routed-bike", "piedi": "routed-foot"}
+MODES = ("auto", "bici", "piedi", "mezzi")
+ATTRIBUTION = "© OpenStreetMap contributors · percorsi FOSSGIS/OSRM"
+USER_AGENT = "SearchJob/1.0 (uso personale)"
+MIN_GAP_S = 1.0
+FALLBACK_FACTOR = 1.3
+FALLBACK_KMH = {"auto": 50, "bici": 15, "piedi": 4.5}
+TRANSIT_KMH_CITY, TRANSIT_KMH_OUT, TRANSIT_WAIT_MIN = 25, 40, 10
+
+sleep = time.sleep  # sostituiti nei test (regola 5: modulo.variabile)
+clock = time.monotonic
+_last_request = 0.0
+
+
+@dataclass(frozen=True)
+class Route:
+    km: float
+    minutes: int
+    estimate: bool
+    mode: str
+
+
+def make_client() -> httpx.Client:
+    return httpx.Client(timeout=10, headers={"User-Agent": USER_AGENT})
+
+
+def _throttle() -> None:
+    global _last_request
+    wait = MIN_GAP_S - (clock() - _last_request) if _last_request else 0.0
+    if wait > 0:
+        sleep(wait)
+    _last_request = clock()
+
+
+def _fetch(a: dict[str, Any], b: dict[str, Any], mode: str, base_url: str, client: httpx.Client) -> tuple[float, float]:
+    _throttle()
+    url = f"{base_url.rstrip('/')}/{PROFILES[mode]}/route/v1/driving/{a['lon']},{a['lat']};{b['lon']},{b['lat']}"
+    resp = client.get(url, params={"overview": "false"})
+    resp.raise_for_status()
+    best = resp.json()["routes"][0]
+    return best["distance"] / 1000, best["duration"] / 60
+
+
+def _road(session: Session, a: dict[str, Any], b: dict[str, Any], mode: str, base_url: str,
+          client: httpx.Client) -> Route:
+    cached = session.get(RouteCache, (a["cc"], b["cc"], mode))
+    if cached:
+        return Route(km=round(cached.km, 1), minutes=round(cached.minutes), estimate=False, mode=mode)
+    try:
+        if not settings.ROUTING_ENABLED:  # E2E: nessuna richiesta di rete, solo la stima
+            raise ValueError("routing spento")
+        km, minutes = _fetch(a, b, mode, base_url, client)
+    except (httpx.HTTPError, KeyError, IndexError, ValueError):
+        km = (distance_km(a["n"], b["n"]) or 0.0) * FALLBACK_FACTOR
+        return Route(km=round(km, 1), minutes=round(km / FALLBACK_KMH[mode] * 60), estimate=True, mode=mode)
+    session.add(RouteCache(origin_cc=a["cc"], dest_cc=b["cc"], mode=mode, km=km, minutes=minutes))
+    session.commit()
+    return Route(km=round(km, 1), minutes=round(minutes), estimate=False, mode=mode)
+
+
+def route(session: Session, origin: str | None, dest: str | None, mode: str, *, base_url: str | None = None,
+          client: httpx.Client | None = None) -> Route | None:
+    """Percorso tra due comuni; None se uno dei due manca, è sconosciuto o ambiguo (mai un numero inventato)."""
+    a, b = resolve_comune(origin), resolve_comune(dest)
+    if a is None or b is None or mode not in MODES:
+        return None
+    own = client is None
+    client = client or make_client()
+    try:
+        road = _road(session, a, b, "auto" if mode == "mezzi" else mode, base_url or DEFAULT_URL, client)
+    finally:
+        if own:
+            client.close()
+    if mode != "mezzi":
+        return road
+    speed = TRANSIT_KMH_CITY if a["cc"] == b["cc"] else TRANSIT_KMH_OUT
+    return Route(km=road.km, minutes=round(road.km / speed * 60 + TRANSIT_WAIT_MIN), estimate=True, mode="mezzi")
+
+
+def table(session: Session, origin: str | None, dests: list[str | None], mode: str, *, base_url: str | None = None,
+          client: httpx.Client | None = None, max_requests: int = 30, chunk: int = 50) -> int:
+    """Calcolo in blocco a fine ricerca: un comune di partenza verso i comuni non ancora in cache, con `/table`
+    (una richiesta ogni `chunk` destinazioni, al massimo `max_requests`, 1 al secondo). Restituisce i percorsi salvati."""
+    road_mode = "auto" if mode == "mezzi" else mode
+    a = resolve_comune(origin)
+    if a is None or road_mode not in PROFILES or not settings.ROUTING_ENABLED:
+        return 0
+    todo: dict[str, dict[str, Any]] = {}
+    for name in dests:
+        b = resolve_comune(name)
+        if b and b["cc"] not in todo and session.get(RouteCache, (a["cc"], b["cc"], road_mode)) is None:
+            todo[b["cc"]] = b
+    targets, saved = list(todo.values()), 0
+    own = client is None
+    client = client or make_client()
+    try:
+        for start in range(0, min(len(targets), chunk * max_requests), chunk):
+            part = targets[start:start + chunk]
+            coords = ";".join(f"{c['lon']},{c['lat']}" for c in [a, *part])
+            _throttle()
+            try:
+                resp = client.get(f"{(base_url or DEFAULT_URL).rstrip('/')}/{PROFILES[road_mode]}/table/v1/driving/{coords}",
+                                  params={"sources": "0", "annotations": "duration,distance"})
+                resp.raise_for_status()
+                body = resp.json()
+                durations, distances = body["durations"][0][1:], body["distances"][0][1:]
+            except (httpx.HTTPError, KeyError, IndexError, ValueError):
+                break  # server occupato: si riprova al prossimo giro, la scheda usa la stima
+            for b, sec, metres in zip(part, durations, distances, strict=False):
+                if sec is not None and metres is not None:
+                    session.add(RouteCache(origin_cc=a["cc"], dest_cc=b["cc"], mode=road_mode, km=metres / 1000,
+                                           minutes=sec / 60))
+                    saved += 1
+            session.commit()
+    finally:
+        if own:
+            client.close()
+    return saved
+
+
+def cached_minutes(session: Session, origin: str | None, dests: dict[Any, str | None], mode: str) -> dict[Any, int | None]:
+    """Minuti già in cache per ogni destinazione (una sola query): None se non calcolati. Mezzi: stima dai km."""
+    from sqlmodel import col, select
+
+    road_mode = "auto" if mode == "mezzi" else mode
+    a = resolve_comune(origin)
+    if a is None:
+        return dict.fromkeys(dests)
+    rows = {r.dest_cc: r for r in session.exec(select(RouteCache).where(
+        RouteCache.origin_cc == a["cc"], col(RouteCache.mode) == road_mode))}
+    out: dict[Any, int | None] = {}
+    for key, name in dests.items():
+        b = resolve_comune(name)
+        row = rows.get(b["cc"]) if b else None
+        if row is None:
+            out[key] = None
+        elif mode == "mezzi":
+            speed = TRANSIT_KMH_CITY if a["cc"] == b["cc"] else TRANSIT_KMH_OUT  # type: ignore[index]
+            out[key] = round(round(row.km, 1) / speed * 60 + TRANSIT_WAIT_MIN)
+        else:
+            out[key] = round(row.minutes)
+    return out

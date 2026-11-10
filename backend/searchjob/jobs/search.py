@@ -277,7 +277,20 @@ def run_search_task(payload: dict) -> dict:
         if profile is None:
             return {"saltata": "profilo eliminato"}
         run = run_search(session, profile)
+        if run.status == "completata" and settings.SCHEDULE_SEARCH:
+            _precompute_commute(session, profile)
         return {"search_run_id": str(run.id), "status": run.status}
+
+
+def _precompute_commute(session: Session, profile: Any) -> None:
+    """Tempi di viaggio in blocco per gli annunci nuovi (spec Tragitto reale §4): mai un errore per la ricerca."""
+    from searchjob.commute.service import precompute
+
+    try:
+        jobs = session.exec(select(Job).where(Job.profile_id == profile.id, Job.source != "spontanea")).all()
+        precompute(session, profile, [JobPosting.model_validate(j.data or {}) for j in jobs])
+    except Exception:  # noqa: BLE001 - il tragitto è un di più: la ricerca resta riuscita
+        session.rollback()
 
 
 tasks.register("search.run", run_search_task)

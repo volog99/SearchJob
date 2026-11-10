@@ -27,6 +27,7 @@ class Settings(BaseSettings):
     START_WORKER: bool = True
     SERVER_LOG: bool = True  # registro a rotazione in data/logs/server.log (spento nei test)
     SCHEDULE_SEARCH: bool = True  # ricerca giornaliera e scoperta fonti automatiche (spente negli E2E)
+    ROUTING_ENABLED: bool = True  # tragitti su strada via OSRM (spenti negli E2E: si usa la stima)
     RESTART_ON_APPLY: bool = False  # vero solo con scripts/avvio.sh: dopo «Applica» l'app esce con codice 3 e riparte
     ALLOW_PRIVATE_URLS: bool = False  # solo per prove locali: consente pagine su localhost/rete di casa
     DATABASE_URL: str = "sqlite:///../data/searchjob.db"

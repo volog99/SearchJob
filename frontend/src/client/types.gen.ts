@@ -391,6 +391,10 @@ export type AppSettings = {
      */
     minimi_malus?: number;
     /**
+     * Routing Url
+     */
+    routing_url?: string | null;
+    /**
      * Protected Bonus
      */
     protected_bonus?: number;
@@ -1112,6 +1116,56 @@ export type CommandIn = {
     inputs?: {
         [key: string]: unknown;
     };
+};
+
+/**
+ * CommuteOut
+ */
+export type CommuteOut = {
+    /**
+     * Minutes
+     */
+    minutes?: number | null;
+    /**
+     * Km
+     */
+    km?: number | null;
+    /**
+     * Mode
+     */
+    mode?: string | null;
+    /**
+     * Estimate
+     */
+    estimate?: boolean;
+    /**
+     * Remote
+     */
+    remote?: boolean;
+    /**
+     * Monthly Cost
+     */
+    monthly_cost?: number | null;
+    /**
+     * Net
+     */
+    net?: number | null;
+    /**
+     * Real Net
+     */
+    real_net?: number | null;
+    /**
+     * Monthly Hours
+     */
+    monthly_hours?: number | null;
+    /**
+     * Reason
+     */
+    reason?: string | null;
+    /**
+     * Attribution
+     */
+    attribution?: string;
 };
 
 /**
@@ -2936,6 +2990,10 @@ export type JobStatusIn = {
 export type JobWithMatch = {
     job: Job;
     match: JobMatch | null;
+    /**
+     * Commute Minutes
+     */
+    commute_minutes?: number | null;
 };
 
 /**
@@ -3891,6 +3949,34 @@ export type Preferences = {
      * Exclude Missing Requirements
      */
     exclude_missing_requirements?: boolean;
+    /**
+     * Commute Mode
+     */
+    commute_mode?: 'auto' | 'mezzi' | 'bici' | 'piedi' | null;
+    /**
+     * Fuel Per 100Km
+     */
+    fuel_per_100km?: number | null;
+    /**
+     * Fuel Price
+     */
+    fuel_price?: number | null;
+    /**
+     * Transit Pass Eur
+     */
+    transit_pass_eur?: number | null;
+    /**
+     * Tolls Parking Eur
+     */
+    tolls_parking_eur?: number | null;
+    /**
+     * Work Days Month
+     */
+    work_days_month?: number | null;
+    /**
+     * Max Travel Minutes
+     */
+    max_travel_minutes?: number | null;
     /**
      * Sfl Attivo
      */
@@ -7114,6 +7200,40 @@ export type jobsAddJobResponses = {
 };
 
 export type jobsAddJobResponse = jobsAddJobResponses[keyof jobsAddJobResponses];
+
+export type jobsJobCommuteData = {
+    body?: never;
+    path: {
+        /**
+         * Profile Id
+         */
+        profile_id: string;
+        /**
+         * Job Id
+         */
+        job_id: string;
+    };
+    query?: never;
+    url: '/api/v1/profiles/{profile_id}/jobs/{job_id}/commute';
+};
+
+export type jobsJobCommuteErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type jobsJobCommuteError = jobsJobCommuteErrors[keyof jobsJobCommuteErrors];
+
+export type jobsJobCommuteResponses = {
+    /**
+     * Successful Response
+     */
+    200: CommuteOut;
+};
+
+export type jobsJobCommuteResponse = jobsJobCommuteResponses[keyof jobsJobCommuteResponses];
 
 export type jobsExportJobsFileData = {
     body?: never;

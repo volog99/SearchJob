@@ -27,6 +27,14 @@ class Preferences(BaseModel):
     company_size: Literal["piccola", "media", "grande"] | None = None
     published_within_days: int | None = None
     exclude_missing_requirements: bool = False
+    # tragitto (spec Tragitto reale §3): tutti facoltativi
+    commute_mode: Literal["auto", "mezzi", "bici", "piedi"] | None = None
+    fuel_per_100km: float | None = None  # litri (o kWh) ogni 100 km
+    fuel_price: float | None = None  # € al litro (o al kWh)
+    transit_pass_eur: float | None = None  # abbonamento mensile ai mezzi
+    tolls_parking_eur: float | None = None  # pedaggi e parcheggio al mese
+    work_days_month: int | None = None  # vuoto = 21
+    max_travel_minutes: int | None = None  # filtro «entro N minuti»
     sfl_attivo: bool | None = None  # Supporto Formazione e Lavoro (spec Fonti pubbliche §4)
     sfl_ultima_conferma: date | None = None
     # dati che non vanno mai al provider AI (sostegno al reddito). L'iscrizione L. 68/99 sta nella cassaforte

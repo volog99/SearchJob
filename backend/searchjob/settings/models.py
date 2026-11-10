@@ -24,6 +24,7 @@ class AppSettings(SQLModel, table=True):
     repost_malus: int = 5
     requirement_cap: int = 50  # punteggio massimo con un requisito obbligatorio mancante
     minimi_malus: int = 15  # RAL sotto i minimi del CCNL
+    routing_url: str | None = Field(default=None, max_length=300)  # server OSRM proprio (vuoto = FOSSGIS)
     protected_bonus: int = 10  # annunci L. 68/99 compatibili con l'iscrizione dell'utente
     keyword_cap: int = 5  # parole chiave dell'annuncio che il Redattore può aggiungere (spec CV e colloqui §2)
     style_max_rewritten: int = 70  # % di frasi riscritte oltre cui si avvisa
