@@ -2547,6 +2547,14 @@ export type DocumentPublic = {
      */
     status_message: string | null;
     /**
+     * Ocr Confidence
+     */
+    ocr_confidence?: number | null;
+    /**
+     * Read Method
+     */
+    read_method?: string | null;
+    /**
      * Phase
      */
     phase?: string | null;

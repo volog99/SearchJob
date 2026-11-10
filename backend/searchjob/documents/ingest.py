@@ -10,9 +10,10 @@ from sqlmodel import Session, select
 
 from searchjob.core import tasks
 from searchjob.core.files import read_file, save_file
-from searchjob.documents.extract import extract_text
 from searchjob.documents.models import Document
 from searchjob.documents.ocr import OcrUnavailable
+from searchjob.documents.readers import read
+from searchjob.documents.readers.containers import read_container
 
 PHASE_AFTER_EXTRACT = {"testo_estratto": ("analisi AI", 60), "da_verificare": ("da verificare", 100)}
 MANUAL_MESSAGE = "Testo non leggibile automaticamente: installa Tesseract o inserisci i dati a mano"
@@ -37,6 +38,23 @@ def ingest_upload(session: Session, profile: Any, filename: str, data: bytes) ->
     return doc
 
 
+MAX_DEPTH = 2  # ZIP dentro ZIP: al massimo due livelli
+
+
+def ingest_many(session: Session, profile: Any, filename: str, data: bytes, depth: int = 0) -> list[Document]:
+    """Un file caricato → i suoi documenti: lo ZIP diventa un documento per file, l'EML resta e porta i suoi allegati."""
+    ext = filename.rsplit(".", 1)[-1].lower() if "." in filename else ""
+    if ext not in ("zip", "eml"):
+        return [ingest_upload(session, profile, filename, data)]
+    if depth >= MAX_DEPTH:
+        raise ValueError(f"{filename}: archivi uno dentro l'altro troppo profondi")
+    _, children = read_container(data, f".{ext}")
+    docs = [ingest_upload(session, profile, filename, data)] if ext == "eml" else []
+    for name, content in children:
+        docs += ingest_many(session, profile, name, content, depth + 1)
+    return docs
+
+
 def _engine() -> Any:
     from searchjob.core.db import engine
 
@@ -53,7 +71,8 @@ def run_extract(payload: dict) -> dict:
         session.commit()
         tasks.report(25, f"Leggo il testo di {doc.original_name} (anche con l'OCR se è una scansione)")
         try:
-            doc.text = extract_text(read_file(doc.storage_path), doc.original_name)
+            result = read(read_file(doc.storage_path), doc.original_name)
+            doc.text, doc.ocr_confidence, doc.read_method = result.text, result.confidence, result.method
             doc.status, doc.status_message = "testo_estratto", None
         except OcrUnavailable:
             doc.status, doc.status_message = "da_verificare", MANUAL_MESSAGE
