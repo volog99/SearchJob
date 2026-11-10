@@ -12,7 +12,7 @@ from sqlmodel import Session, select
 
 from searchjob.ai import keycheck as ai_keycheck
 from searchjob.ai import subscription
-from searchjob.ai.models import ProviderConnection
+from searchjob.ai.models import AiSettings, ProviderConnection
 from searchjob.api.deps import AdminUser, SessionDep
 from searchjob.catalog.files import load_yaml
 from searchjob.core import keys
@@ -103,12 +103,15 @@ def list_keys(session: SessionDep, admin: AdminUser) -> list[KeyOut]:
 
 
 @router.post("/verify", response_model=KeyCheck)
-def verify_new_key(body: KeyVerifyIn, admin: AdminUser) -> KeyCheck:
+def verify_new_key(body: KeyVerifyIn, session: SessionDep, admin: AdminUser) -> KeyCheck:
     """Verifica senza salvare: l'esito resta in memoria e si salva con la chiave."""
     if not _is_ai(body.service) and body.service not in keys.services():
         raise HTTPException(422, "Servizio sconosciuto")
     _throttle(f"nuova:{body.service}")
     result = _check(body, admin.id)
+    if _is_ai(body.service) and result.ok:
+        level = (session.get(AiSettings, 1) or AiSettings()).level
+        result.would_use = ai_keycheck.would_use([o["id"] for o in result.offers], level)
     _pending[_fingerprint(body)] = result
     return result
 

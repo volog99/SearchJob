@@ -255,3 +255,16 @@ def test_merge_offers_marks_new_only_after_first_check() -> None:
     now = datetime(2026, 11, 9, tzinfo=UTC)
     first = merge_offers([], [{"id": "a"}], now)
     assert first[0]["new"] is False and first[0]["first_seen"] == now.isoformat()
+
+
+def test_verify_new_ai_key_says_what_searchjob_would_use(client: TestClient, superuser_token_headers: dict[str, str],
+                                                         monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(ai_keycheck, "make_provider",
+                        lambda conn, key: FakeProvider([], models=["claude-haiku-5-5", "claude-sonnet-5-5"]))
+    keys_route._last_verify.clear()
+    before = len(client.get(API, headers=superuser_token_headers).json())
+    out = client.post(f"{API}/verify", json={"service": "anthropic", "values": {"api_key": "sk-ant-finta"}},
+                      headers=superuser_token_headers).json()
+    assert out["would_use"] and {r["model"] for r in out["would_use"]} <= {"claude-haiku-5-5", "claude-sonnet-5-5",
+                                                                           None}
+    assert len(client.get(API, headers=superuser_token_headers).json()) == before  # la verifica non salva

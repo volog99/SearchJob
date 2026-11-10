@@ -57,3 +57,4 @@ class KeyCheck(BaseModel):
     credit: float | None = None
     credit_limit: float | None = None
     credit_unit: str | None = None
+    would_use: list[dict[str, Any]] = []  # per ruolo, il modello che SearchJob sceglierebbe (solo verifica)
