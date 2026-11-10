@@ -47,7 +47,7 @@ export default function ContactFilters({
             type="button"
             aria-pressed={filter === value}
             onClick={() => onFilter(value)}
-            className={`rounded-md px-3 py-1 text-sm ${filter === value ? "bg-foreground text-background" : ""}`}
+            className={`rounded-md px-3 py-1 text-sm touch:py-2.5 ${filter === value ? "bg-foreground text-background" : ""}`}
           >
             {label}
           </button>

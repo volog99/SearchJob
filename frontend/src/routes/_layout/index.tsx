@@ -102,7 +102,7 @@ function Dashboard() {
               type="button"
               aria-pressed={prefs.days === days}
               onClick={() => update({ days })}
-              className={`rounded-md px-3 py-1 text-sm ${prefs.days === days ? "bg-foreground text-background" : ""}`}
+              className={`rounded-md px-3 py-1 text-sm touch:py-2.5 ${prefs.days === days ? "bg-foreground text-background" : ""}`}
             >
               {label}
             </button>
@@ -122,11 +122,11 @@ function Dashboard() {
               </CardContent>
             </Card>
           )}
-          <div className="grid gap-6 lg:grid-cols-2">
+          <div className="grid grid-cols-1 gap-6 lg:grid-cols-2 [&>*]:min-w-0">
             <TodoList items={d.todo} />
             <TopJobs jobs={d.top_jobs} />
           </div>
-          <div className="grid gap-6 lg:grid-cols-2">
+          <div className="grid grid-cols-1 gap-6 lg:grid-cols-2 [&>*]:min-w-0">
             <Trend days={d.trend} />
             <Funnel funnel={d.funnel} />
           </div>

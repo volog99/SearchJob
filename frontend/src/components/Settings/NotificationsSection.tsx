@@ -3,7 +3,7 @@ import { SettingsGroup } from "./SettingsGroup"
 import { ResetDefaults } from "./SettingsUi"
 import { useAppSettings } from "./useAppSettings"
 
-type Channels = { app?: boolean; email?: boolean }
+type Channels = { app?: boolean; email?: boolean } // email: salvata, non ancora usata dal server
 
 // Eventi delle notifiche (spec §8.2), solo quelli che l'app emette davvero. Vuoto = tutti accesi.
 const EVENTS: [string, string][] = [
@@ -33,7 +33,6 @@ function EventTable({
           <tr className="text-left text-muted-foreground">
             <th className="py-1 font-normal">Evento</th>
             <th className="w-20 py-1 font-normal">In app</th>
-            <th className="w-24 py-1 font-normal">Email</th>
           </tr>
         </thead>
         <tbody>
@@ -51,14 +50,13 @@ function EventTable({
                   }
                 />
               </td>
-              <td className="text-xs text-muted-foreground">in arrivo</td>
             </tr>
           ))}
         </tbody>
       </table>
       <span className="text-xs text-muted-foreground">
-        Le notifiche via email per singolo evento arriveranno in una prossima
-        versione.
+        Gli eventi accesi compaiono nella campanella in alto. Per email arriva
+        solo il riepilogo settimanale, se lo attivi qui sotto.
       </span>
     </div>
   )

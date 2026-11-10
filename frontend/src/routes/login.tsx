@@ -107,7 +107,7 @@ function Login() {
                     <FormLabel>Password</FormLabel>
                     <RouterLink
                       to="/recover-password"
-                      className="ml-auto text-sm underline-offset-4 hover:underline"
+                      className="ml-auto text-sm underline-offset-4 hover:underline touch:py-2.5"
                     >
                       Password dimenticata?
                     </RouterLink>

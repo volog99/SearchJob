@@ -61,7 +61,12 @@ export default function AnswerBank({ profileId }: { profileId: string }) {
                 setDrafts({ ...drafts, [a.id ?? ""]: e.target.value })
               }
             />
-            <Button size="sm" variant="outline" type="submit">
+            <Button
+              size="sm"
+              variant="outline"
+              type="submit"
+              aria-label={`Salva la risposta: ${a.question}`}
+            >
               Salva
             </Button>
           </form>

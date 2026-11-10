@@ -2,6 +2,8 @@ import { useMutation, useQueryClient } from "@tanstack/react-query"
 import { useState } from "react"
 
 import { JobsService } from "@/client"
+import DisabledHint from "@/components/Common/DisabledHint"
+import { jobInputHint } from "@/components/Common/disabledReasons"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
@@ -31,6 +33,7 @@ export default function AddJobDialog({ profileId }: { profileId: string }) {
     onSettled: () =>
       queryClient.invalidateQueries({ queryKey: ["jobs", profileId] }),
   })
+  const hint = jobInputHint(url, text)
   return (
     <Card>
       <CardHeader>
@@ -67,9 +70,11 @@ export default function AddJobDialog({ profileId }: { profileId: string }) {
             type="submit"
             className="self-start"
             disabled={add.isPending || !(url || text.trim())}
+            aria-describedby={hint ? "job-hint" : undefined}
           >
             {add.isPending ? "Analisi in corso…" : "Analizza annuncio"}
           </Button>
+          <DisabledHint id="job-hint" reason={hint} />
         </form>
       </CardContent>
     </Card>

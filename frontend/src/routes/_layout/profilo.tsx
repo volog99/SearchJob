@@ -192,7 +192,7 @@ function Profilo() {
       <RecentAdditions profileId={id} />
       <Gaps profileId={id} />
       <Stories profileId={id} />
-      <div className="grid gap-6 lg:grid-cols-5">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-5 [&>*]:min-w-0">
         <div className="lg:col-span-3">
           <ProfileSheet profile={active} />
         </div>

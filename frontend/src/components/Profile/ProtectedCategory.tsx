@@ -44,7 +44,7 @@ export default function ProtectedCategory({
     <label className="flex flex-col gap-1 text-sm">
       Iscrizione alle categorie protette (L. 68/99)
       <select
-        className="w-72 rounded-md border px-2 py-1"
+        className="w-full max-w-72 rounded-md border px-2 py-1"
         aria-label="Iscrizione alle categorie protette"
         value={current.data?.categoria ?? ""}
         disabled={Boolean(locked) || save.isPending}

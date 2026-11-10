@@ -24,18 +24,27 @@ export default function AssistantSection() {
   })
   if (!state.data)
     return <p className="text-sm text-muted-foreground">Caricamento…</p>
+  // spenta e non disponibile: il motivo del server dice cosa manca
+  const locked = !state.data.available && !state.data.enabled
   return (
     <div className="flex max-w-2xl flex-col gap-3 text-sm">
       <div className="flex items-center gap-2 font-medium">
         <Switch
           id="modalita-sviluppatore"
           checked={state.data.enabled}
-          disabled={!state.data.available && !state.data.enabled}
+          disabled={locked}
+          title={locked ? (state.data.reason ?? undefined) : undefined}
+          aria-describedby={locked ? "modalita-sviluppatore-motivo" : undefined}
           onCheckedChange={(on) => toggle.mutate(on)}
         />
         <label htmlFor="modalita-sviluppatore">Modalità sviluppatore</label>
       </div>
-      {state.data.reason && <p className="text-warning">{state.data.reason}</p>}
+      {state.data.reason && (
+        <p id="modalita-sviluppatore-motivo" className="text-warning">
+          {locked ? "Non si può attivare: " : ""}
+          {state.data.reason}
+        </p>
+      )}
       <p className="text-muted-foreground">
         Con la modalità attiva, dal pannello dell'assistente puoi chiedere
         modifiche all'app. L'agente lavora su una copia separata, esegue tutti i

@@ -16,7 +16,10 @@ export default function Funnel({ funnel }: { funnel: FunnelData }) {
     <Card>
       <CardHeader className="flex flex-row items-center justify-between">
         <CardTitle>Imbuto</CardTitle>
-        <Link to="/risultati" className="text-sm text-primary underline">
+        <Link
+          to="/risultati"
+          className="text-sm text-primary underline touch:inline-block touch:py-2.5"
+        >
           Risultati
         </Link>
       </CardHeader>

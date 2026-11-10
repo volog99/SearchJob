@@ -11,7 +11,7 @@ function SettingsLink({ children }: { children: string }) {
     <Link
       to="/settings/$section"
       params={{ section: "chiavi" }}
-      className="text-sm text-primary underline"
+      className="text-sm text-primary underline touch:py-2.5"
     >
       {children}
     </Link>

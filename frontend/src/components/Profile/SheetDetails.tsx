@@ -135,11 +135,13 @@ export default function SheetDetails({
         <h3 className="mb-1 text-sm font-semibold text-muted-foreground">
           Dati personali
         </h3>
-        <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-0.5 text-sm">
+        <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-0.5 text-sm">
           {personal.map(([label, value]) => (
             <div key={label} className="contents">
               <dt className="text-muted-foreground">{label}</dt>
-              <dd>{value ? String(value) : "—"}</dd>
+              <dd className="min-w-0 break-words">
+                {value ? String(value) : "—"}
+              </dd>
             </div>
           ))}
         </dl>
@@ -160,7 +162,9 @@ export default function SheetDetails({
                     key={`${key}-${n}`}
                     className="flex flex-wrap items-baseline gap-x-2"
                   >
-                    <span>{line(i) || "—"}</span>
+                    <span className="min-w-0 break-words">
+                      {line(i) || "—"}
+                    </span>
                     <Origin source={i.source} names={names} />
                   </li>
                 ))}

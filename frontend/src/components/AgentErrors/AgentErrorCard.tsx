@@ -2,6 +2,8 @@ import { useMutation, useQueryClient } from "@tanstack/react-query"
 import { useEffect, useRef, useState } from "react"
 
 import { type AgentErrorOut, AgentErrorsService } from "@/client"
+import DisabledHint from "@/components/Common/DisabledHint"
+import { applyRuleHint } from "@/components/Common/disabledReasons"
 import Technical from "@/components/Common/Technical"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
@@ -68,6 +70,8 @@ export default function AgentErrorCard({
   })
   const solved = error.status === "risolto"
   const needsRole = error.role === UNKNOWN_ROLE
+  const applyHint = applyRuleHint(text, needsRole, role, roles.length)
+  const applyHintId = `applica-motivo-${error.id}`
   return (
     <Card data-testid="errore-agente">
       <CardContent className="flex flex-col gap-3 p-5 text-sm">
@@ -119,7 +123,7 @@ export default function AgentErrorCard({
           />
         </label>
         {needsRole && admin && !solved && (
-          <label className="flex items-center gap-2">
+          <label className="flex flex-wrap items-center gap-2">
             <span>Ruolo a cui applicarla</span>
             <select
               className="rounded-md border bg-background p-1"
@@ -151,11 +155,15 @@ export default function AgentErrorCard({
           {admin && !solved && (
             <Button
               size="sm"
-              disabled={!text.trim() || (needsRole && !role) || apply.isPending}
+              disabled={Boolean(applyHint) || apply.isPending}
+              aria-describedby={applyHint ? applyHintId : undefined}
               onClick={once(() => apply.mutate())}
             >
               Applica
             </Button>
+          )}
+          {admin && !solved && (
+            <DisabledHint id={applyHintId} reason={applyHint} />
           )}
           {admin && solved && (
             <Button

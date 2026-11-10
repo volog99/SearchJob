@@ -40,11 +40,11 @@ function Layout() {
   return (
     <SidebarProvider>
       <AppSidebar />
-      <SidebarInset>
+      <SidebarInset className="min-w-0">
         <header className="sticky top-0 z-10 flex h-16 shrink-0 items-center gap-2 border-b bg-background px-4">
           <SidebarTrigger className="-ml-1 text-muted-foreground" />
           <ProfileSwitcher />
-          <div className="ml-auto flex items-center gap-1">
+          <div className="ml-auto flex shrink-0 items-center gap-1">
             <NotesButton
               open={notesOpen}
               onToggle={() => setNotesOpen((o) => !o)}
@@ -54,7 +54,7 @@ function Layout() {
             <Bell />
           </div>
         </header>
-        <main className="flex-1 p-6 md:p-8">
+        <main className="flex-1 p-6 pb-24 md:p-8">
           <div className="mx-auto max-w-7xl">
             <VaultGate>
               <Outlet />

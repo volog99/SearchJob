@@ -2,6 +2,12 @@
 @import "tw-animate-css";
 
 @custom-variant dark (&:is(.dark *));
+/* Schermi stretti o tattili: aree cliccabili più grandi (guida di stile: ≥ 44 px), desktop invariato. */
+@custom-variant touch {
+  @media (width < 48rem), (pointer: coarse) {
+    @slot;
+  }
+}
 
 @theme inline {
   --radius-sm: calc(var(--radius) - 4px);
@@ -144,5 +150,16 @@
   button,
   [role="button"] {
     cursor: pointer;
+  }
+  summary {
+    @variant touch {
+      padding-block: 0.625rem;
+    }
+  }
+  /* Select nativi: sul telefono almeno 40px di altezza, come i pulsanti. */
+  select {
+    @variant touch {
+      min-height: 2.5rem;
+    }
   }
 }

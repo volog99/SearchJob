@@ -2,6 +2,8 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useEffect, useState } from "react"
 
 import { CompaniesService, type CompanyOut, ProfileDataService } from "@/client"
+import DisabledHint from "@/components/Common/DisabledHint"
+import { prepareHint } from "@/components/Common/disabledReasons"
 import PresetInput from "@/components/Common/PresetInput"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -89,19 +91,21 @@ export default function FindTab({
     const id = c.company.id ?? ""
     return (
       <tr key={id} className="border-t">
-        <td className="p-1">
-          <input
-            type="checkbox"
-            className="size-4"
-            aria-label={`Seleziona ${c.company.name || c.company.domain}`}
-            disabled={Boolean(c.excluded)}
-            checked={chosen.has(id)}
-            onChange={(e) => {
-              const next = new Set(chosen)
-              e.target.checked ? next.add(id) : next.delete(id)
-              setChosen(next)
-            }}
-          />
+        <td className="p-0">
+          <label className="flex cursor-pointer items-center justify-center p-1 touch:p-3">
+            <input
+              type="checkbox"
+              className="size-4"
+              aria-label={`Seleziona ${c.company.name || c.company.domain}`}
+              disabled={Boolean(c.excluded)}
+              checked={chosen.has(id)}
+              onChange={(e) => {
+                const next = new Set(chosen)
+                e.target.checked ? next.add(id) : next.delete(id)
+                setChosen(next)
+              }}
+            />
+          </label>
         </td>
         <td className="p-1 font-medium">
           {c.company.name || "Azienda da Google Maps"}
@@ -210,10 +214,14 @@ export default function FindTab({
           <Button
             className="self-start"
             disabled={chosen.size === 0 || prepare.isPending}
+            aria-describedby={
+              prepareHint(chosen.size) ? "prepara-hint" : undefined
+            }
             onClick={() => prepare.mutate()}
           >
             Prepara selezionate
           </Button>
+          <DisabledHint id="prepara-hint" reason={prepareHint(chosen.size)} />
           <p className="text-xs text-muted-foreground">
             {info?.attribution || "© OpenStreetMap contributors"}
           </p>

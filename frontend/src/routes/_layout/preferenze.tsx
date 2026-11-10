@@ -162,7 +162,7 @@ function PreferenzePage() {
     return <PageLoading />
   return (
     <div className="mx-auto flex max-w-4xl flex-col gap-5">
-      <Link to="/profilo" className="text-sm text-primary">
+      <Link to="/profilo" className="text-sm text-primary touch:py-2.5">
         ← Torna al profilo
       </Link>
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -205,7 +205,7 @@ function PreferenzePage() {
         <CardHeader>
           <CardTitle>Ruoli</CardTitle>
         </CardHeader>
-        <CardContent className="grid gap-4 sm:grid-cols-2">
+        <CardContent className="grid grid-cols-1 gap-4 sm:grid-cols-2 [&>*]:min-w-0">
           <ListField
             id="rw"
             label="Ruoli che mi interessano"
@@ -229,9 +229,9 @@ function PreferenzePage() {
         <CardHeader>
           <CardTitle>Stipendio e luogo</CardTitle>
         </CardHeader>
-        <CardContent className="grid gap-4 sm:grid-cols-2">
-          <div className="flex gap-2">
-            <div className="flex flex-col gap-1">
+        <CardContent className="grid grid-cols-1 gap-4 sm:grid-cols-2 [&>*]:min-w-0">
+          <div className="flex flex-wrap gap-2">
+            <div className="flex min-w-24 flex-1 flex-col gap-1">
               <Label htmlFor="smin">Minimo €</Label>
               <Input
                 id="smin"
@@ -242,7 +242,7 @@ function PreferenzePage() {
                 }
               />
             </div>
-            <div className="flex flex-col gap-1">
+            <div className="flex min-w-24 flex-1 flex-col gap-1">
               <Label htmlFor="smax">Massimo €</Label>
               <Input
                 id="smax"
@@ -359,7 +359,7 @@ function PreferenzePage() {
       </Card>
       <details className="rounded-xl border p-4">
         <summary className="cursor-pointer font-semibold">Altri filtri</summary>
-        <div className="mt-4 grid gap-4 sm:grid-cols-2">
+        <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 [&>*]:min-w-0">
           <ListField
             id="sw"
             label="Settori preferiti"

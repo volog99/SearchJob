@@ -10,6 +10,8 @@ import {
   ProfileDataService,
   type Support,
 } from "@/client"
+import DisabledHint from "@/components/Common/DisabledHint"
+import { convocationHint } from "@/components/Common/disabledReasons"
 import { NoProfile, PageLoading } from "@/components/Common/PageState"
 import QuickChoices from "@/components/Common/QuickChoices"
 import { Badge } from "@/components/ui/badge"
@@ -188,7 +190,7 @@ function Calendar({
                   href={d.source}
                   target="_blank"
                   rel="noreferrer"
-                  className="block text-xs underline"
+                  className="block text-xs underline touch:py-2.5"
                 >
                   fonte ufficiale
                 </a>
@@ -288,9 +290,21 @@ function SummonsForm({ profileId }: { profileId: string }) {
           onChange={(e) => setForm({ ...form, note: e.target.value })}
         />
       </div>
-      <Button onClick={() => add.mutate()} disabled={!form.at || add.isPending}>
-        Aggiungi convocazione
-      </Button>
+      <div className="flex flex-col gap-1">
+        <Button
+          onClick={() => add.mutate()}
+          disabled={!form.at || add.isPending}
+          aria-describedby={
+            convocationHint(form.at) ? "convocazione-hint" : undefined
+          }
+        >
+          Aggiungi convocazione
+        </Button>
+        <DisabledHint
+          id="convocazione-hint"
+          reason={convocationHint(form.at)}
+        />
+      </div>
     </div>
   )
 }

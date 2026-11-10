@@ -73,7 +73,11 @@ function Risultati() {
   )
   const head = (key: SortKey, label: string) => (
     <th className="p-1 text-left">
-      <button type="button" className="underline" onClick={() => setSort(key)}>
+      <button
+        type="button"
+        className="underline touch:py-2.5"
+        onClick={() => setSort(key)}
+      >
         {label}
       </button>
     </th>
@@ -136,7 +140,7 @@ function Risultati() {
                 ))}
               </select>
             </CardHeader>
-            <CardContent>
+            <CardContent className="overflow-x-auto">
               <table
                 className="w-full text-sm tabular-nums"
                 data-testid="tabella-gruppi"

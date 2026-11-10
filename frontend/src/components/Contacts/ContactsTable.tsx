@@ -50,10 +50,10 @@ export default function ContactsTable({
             className="cursor-pointer"
             onClick={() => onOpen(r.id)}
           >
-            <TableCell className="font-medium">
+            <TableCell className="min-w-40 whitespace-normal font-medium">
               <button
                 type="button"
-                className="text-left hover:underline"
+                className="text-left hover:underline touch:py-2.5"
                 onClick={() => onOpen(r.id)}
               >
                 {r.title}

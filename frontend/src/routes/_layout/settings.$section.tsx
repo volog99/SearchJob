@@ -38,7 +38,7 @@ function SettingsSectionPage() {
   }, [hash])
   return (
     <div className="flex flex-col gap-4">
-      <Link to="/settings" className="text-sm underline md:hidden">
+      <Link to="/settings" className="text-sm underline md:hidden touch:py-2.5">
         ‹ Impostazioni
       </Link>
       <SettingsSection

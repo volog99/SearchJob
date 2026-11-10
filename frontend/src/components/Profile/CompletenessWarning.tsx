@@ -33,7 +33,11 @@ export default function CompletenessWarning({
         <span>{data.message}</span>
         <span className="flex flex-wrap gap-3">
           {links.map((link) => (
-            <Link key={link} to={link} className="underline">
+            <Link
+              key={link}
+              to={link}
+              className="underline touch:inline-block touch:py-2.5"
+            >
               {PAGES[link]}
             </Link>
           ))}

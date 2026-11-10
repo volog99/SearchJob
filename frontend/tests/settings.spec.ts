@@ -180,9 +180,12 @@ test("il ripristino del backup chiede conferma e dice cosa sovrascrive", async (
   expect(restores).toBe(0)
 })
 
-test("notifiche: la colonna Email è segnata «in arrivo»", async ({ page }) => {
+test("notifiche: solo il canale in app, nessun segnaposto «in arrivo»", async ({
+  page,
+}) => {
   await page.goto("/settings/notifiche")
-  await expect(page.getByText("in arrivo").first()).toBeVisible()
+  await expect(page.getByText("Gli eventi accesi compaiono")).toBeVisible()
+  await expect(page.getByText("in arrivo")).toHaveCount(0)
   await expect(
     page.getByRole("switch", { name: "Chiave API non valida: in app" }),
   ).toBeVisible()

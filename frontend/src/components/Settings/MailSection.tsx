@@ -4,6 +4,8 @@ import { useState } from "react"
 import { ApplicationsService, type CatalogItem } from "@/client"
 import CatalogPicker from "@/components/Common/CatalogPicker"
 import { catalogQuery } from "@/components/Common/catalogQuery"
+import DisabledHint from "@/components/Common/DisabledHint"
+import { mailAccountHint } from "@/components/Common/disabledReasons"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
@@ -248,9 +250,16 @@ export default function MailSection() {
             type="submit"
             className="self-start"
             disabled={!address || !password || save.isPending}
+            aria-describedby={
+              mailAccountHint(address, password) ? "account-hint" : undefined
+            }
           >
             Salva account
           </Button>
+          <DisabledHint
+            id="account-hint"
+            reason={mailAccountHint(address, password)}
+          />
         </form>
       </CardContent>
     </Card>

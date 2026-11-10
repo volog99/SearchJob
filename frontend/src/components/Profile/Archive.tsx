@@ -101,7 +101,10 @@ export default function Archive({ profileId }: { profileId: string }) {
                   aria-hidden="true"
                 />
                 <span className="flex min-w-0 flex-1 flex-col">
-                  <span className="truncate">
+                  <span
+                    className="truncate"
+                    title={d.archive_name ?? d.original_name ?? undefined}
+                  >
                     {d.archive_name ?? d.original_name}
                   </span>
                   {isAnalyzing(d) && (
@@ -129,7 +132,7 @@ export default function Archive({ profileId }: { profileId: string }) {
                 {(d.status === "da_verificare" || d.status === "errore") && (
                   <button
                     type="button"
-                    className="rounded px-2 text-xs text-primary hover:underline"
+                    className="rounded px-2 text-xs text-primary hover:underline touch:min-h-10"
                     onClick={() => reanalyze.mutate(d.id)}
                     disabled={reanalyze.isPending}
                   >

@@ -2,6 +2,8 @@ import { useMutation } from "@tanstack/react-query"
 import { useRef, useState } from "react"
 
 import { BackupService } from "@/client"
+import DisabledHint from "@/components/Common/DisabledHint"
+import { backupHint } from "@/components/Common/disabledReasons"
 import { type Theme, useTheme } from "@/components/theme-provider"
 import { Button } from "@/components/ui/button"
 import {
@@ -89,6 +91,7 @@ function Backup({ admin }: { admin: boolean }) {
         Il backup lo fa l'amministratore.
       </p>
     )
+  const hint = backupHint(password, Boolean(file))
   return (
     <div className="flex flex-col gap-3">
       <div className="flex flex-col gap-1">
@@ -109,6 +112,7 @@ function Backup({ admin }: { admin: boolean }) {
         <Button
           variant="outline"
           disabled={!password || create.isPending}
+          aria-describedby={hint ? "backup-hint" : undefined}
           onClick={() => create.mutate()}
         >
           {create.isPending ? "Creo il backup…" : "Crea backup ora"}
@@ -123,11 +127,13 @@ function Backup({ admin }: { admin: boolean }) {
         <Button
           variant="outline"
           disabled={!password || !file || restore.isPending}
+          aria-describedby={hint ? "backup-hint" : undefined}
           onClick={() => setConfirming(true)}
         >
           Ripristina
         </Button>
       </div>
+      <DisabledHint id="backup-hint" reason={hint} />
       <Dialog open={confirming} onOpenChange={setConfirming}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>

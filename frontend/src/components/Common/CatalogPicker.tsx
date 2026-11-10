@@ -122,7 +122,7 @@ export default function CatalogPicker({
   const pills = showAll ? value : value.slice(0, MAX_PILLS)
 
   return (
-    <div className="flex flex-col gap-2">
+    <div className="flex min-w-0 flex-col gap-2">
       <Popover open={open} onOpenChange={setOpen}>
         <PopoverTrigger asChild>
           <Button
@@ -132,9 +132,9 @@ export default function CatalogPicker({
             role="combobox"
             aria-expanded={open}
             disabled={disabled}
-            className="w-full justify-between font-normal"
+            className="w-full min-w-0 justify-between font-normal"
           >
-            <span className="truncate">
+            <span className="min-w-0 truncate">
               {!multiple && value[0] ? (
                 value[0].label
               ) : (
@@ -247,17 +247,21 @@ export default function CatalogPicker({
         </PopoverContent>
       </Popover>
       {multiple && value.length > 0 && (
-        <ul className="flex flex-wrap gap-1" aria-label="Scelti">
+        <ul className="flex min-w-0 flex-wrap gap-1" aria-label="Scelti">
           {pills.map((v) => (
-            <li key={v.label}>
-              <Badge variant="secondary" className="gap-1">
-                {v.label}
+            <li key={v.label} className="min-w-0 max-w-full">
+              <Badge
+                variant="secondary"
+                className="h-auto max-w-full shrink gap-1 whitespace-normal text-left touch:min-h-10 touch:py-0 touch:pr-0"
+              >
+                <span className="min-w-0 break-words">{v.label}</span>
                 {v.custom && (
                   <span className="text-xs opacity-70">personalizzato</span>
                 )}
                 <button
                   type="button"
                   aria-label={`Rimuovi ${v.label}`}
+                  className="flex shrink-0 items-center justify-center rounded-full touch:size-10"
                   onClick={() => remove(v.label)}
                   disabled={disabled}
                 >
