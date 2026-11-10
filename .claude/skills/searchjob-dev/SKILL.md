@@ -5,6 +5,14 @@ description: Use when starting, implementing or finishing any development task i
 
 # Sviluppo SearchJob
 
+## Richiesta nuova dell'utente (sempre, prima del codice)
+1. Idee: esplora il codice (Explore) e fai le domande con opzioni (AskUserQuestion), una consigliata.
+2. Spec in `docs/superpowers/specs/AAAA-MM-GG-<nome>-design.md` con le scelte dell'utente.
+3. Ricerca di riuso (un subagente, solo lettura): `docs/riuso/AAAA-MM-GG-ricerca-<fase>.md` — dipendenze, file da
+   copiare con licenza, solo idee, da non usare.
+4. Piano a milestone (una PR ciascuna) e approvazione esplicita; nuove richieste a metà si aggiungono allo stesso piano.
+5. Regole del check: niente modifiche al codice mentre `check.sh` gira; suite ferma → `uvx py-spy dump --pid`.
+
 ## Avvio task (sempre)
 1. `git fetch origin main && git checkout -b <tipo>/<breve-nome> origin/main`
 2. Rileggi `docs/ottimizzazione/errori.md` (errori già commessi e regole).

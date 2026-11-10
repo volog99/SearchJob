@@ -4,6 +4,13 @@ Tool personale di ricerca lavoro con AI, in locale. Il design è in
 `docs/superpowers/specs/2026-11-08-searchjob-design.md`: è la fonte di verità e va letto prima di ogni
 task di sviluppo, ma solo nelle sezioni che servono.
 
+## Flusso per ogni richiesta nuova (regola dell'utente, 10/11/2026)
+Prima di scrivere codice, sempre in quest'ordine e con un'approvazione esplicita alla fine:
+1. **Idee:** domande di chiarimento con opzioni e una consigliata; si esplora il codice esistente.
+2. **Spec:** in `docs/superpowers/specs/`, con le scelte dell'utente.
+3. **Ricerca di riuso:** online e in `third_party/`, per accelerare e consumare meno (`docs/riuso/`).
+4. **Piano:** milestone con una PR ciascuna, poi si aspetta l'approvazione dell'utente.
+
 ## Flusso di lavoro di ogni task
 1. Parti da `main` aggiornato e crea un branch per la task.
 2. Leggi la sezione dello spec e il piano della fase (`docs/superpowers/plans/`) che riguardano la task.

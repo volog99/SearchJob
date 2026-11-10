@@ -795,6 +795,20 @@ export type BackupIn = {
 };
 
 /**
+ * Benefit
+ */
+export type Benefit = {
+    /**
+     * Nome
+     */
+    nome: string;
+    /**
+     * Valore Mese
+     */
+    valore_mese?: number | null;
+};
+
+/**
  * Body_backup-restore
  */
 export type Body_backup_restore = {
@@ -3629,6 +3643,28 @@ export type MailAccount = {
 };
 
 /**
+ * MailCheckOut
+ */
+export type MailCheckOut = {
+    /**
+     * Ok
+     */
+    ok: boolean;
+    /**
+     * Smtp Ok
+     */
+    smtp_ok: boolean;
+    /**
+     * Imap Ok
+     */
+    imap_ok: boolean;
+    /**
+     * Message
+     */
+    message: string;
+};
+
+/**
  * MailIn
  */
 export type MailIn = {
@@ -4126,9 +4162,7 @@ export type OfferIn = {
     /**
      * Benefit
      */
-    benefit?: Array<{
-        [key: string]: unknown;
-    }> | null;
+    benefit?: Array<Benefit> | null;
     /**
      * Scadenza Risposta
      */
@@ -8388,6 +8422,36 @@ export type applicationsPutMailResponses = {
 };
 
 export type applicationsPutMailResponse = applicationsPutMailResponses[keyof applicationsPutMailResponses];
+
+export type applicationsVerifyMailData = {
+    body?: never;
+    path: {
+        /**
+         * Address
+         */
+        address: string;
+    };
+    query?: never;
+    url: '/api/v1/settings/mail/{address}/verify';
+};
+
+export type applicationsVerifyMailErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type applicationsVerifyMailError = applicationsVerifyMailErrors[keyof applicationsVerifyMailErrors];
+
+export type applicationsVerifyMailResponses = {
+    /**
+     * Successful Response
+     */
+    200: MailCheckOut;
+};
+
+export type applicationsVerifyMailResponse = applicationsVerifyMailResponses[keyof applicationsVerifyMailResponses];
 
 export type applicationsTestMailData = {
     body?: never;

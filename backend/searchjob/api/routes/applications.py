@@ -8,7 +8,7 @@ from pydantic import AwareDatetime, BaseModel, EmailStr, Field
 from sqlmodel import select
 
 from searchjob.api.deps import CurrentUser, SessionDep
-from searchjob.applications import followup, mail_accounts
+from searchjob.applications import followup, mail_accounts, mail_check
 from searchjob.applications import interview as _interview  # noqa: F401  (registra interview.prep)
 from searchjob.applications import mailer as mailer_mod
 from searchjob.applications.forms import run as _form_run  # noqa: F401  (registra application.form)
@@ -116,11 +116,33 @@ def list_mail(session: SessionDep, user: CurrentUser) -> list[MailAccount]:
 @router.put("/settings/mail", response_model=MailAccount)
 def put_mail(body: MailIn, session: SessionDep, user: CurrentUser) -> MailAccount:
     try:
-        return mail_accounts.save_account(session, user.id, body.model_dump(exclude={"password"}), body.password)
+        return mail_accounts.save_account(session, user.id, body.model_dump(exclude={"password"}),
+                                          mail_check.clean_password(body.password, body.smtp_host))
     except mail_accounts.AccountTaken:
         raise HTTPException(409, "Questo indirizzo è già configurato da un altro utente") from None
     except VaultLocked:
         raise HTTPException(409, "Sblocca la cassaforte per salvare la password") from None
+
+
+class MailCheckOut(BaseModel):
+    ok: bool
+    smtp_ok: bool
+    imap_ok: bool
+    message: str
+
+
+@router.post("/settings/mail/{address}/verify", response_model=MailCheckOut)
+def verify_mail(address: str, session: SessionDep, user: CurrentUser) -> MailCheckOut:
+    """«Verifica di nuovo»: invio e lettura dell'account salvato, con il motivo in italiano se qualcosa non va."""
+    account = session.get(MailAccount, address)
+    if account is None or account.owner_id != user.id:
+        raise HTTPException(404, "Account non trovato")
+    try:
+        password = vault.get_secret(f"smtp:{address}") or ""
+    except VaultLocked:
+        raise HTTPException(409, "Sblocca la cassaforte") from None
+    result = mail_check.check_account(account, password)
+    return MailCheckOut(**result.__dict__)
 
 
 @router.post("/settings/mail/{address}/test", response_model=Message)

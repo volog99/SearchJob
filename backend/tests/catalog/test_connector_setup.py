@@ -1,6 +1,7 @@
 """«Aggiungi connettore» dalla libreria: Verifica senza salvare, poi Salva (spec Selezione rapida §5.3)."""
 
 import json
+import smtplib
 import uuid
 from collections.abc import Iterator
 from typing import Any
@@ -115,23 +116,28 @@ def test_email_from_library_is_the_same_account_list(client: TestClient, monkeyp
                                                      normal_user_token_headers: dict[str, str]) -> None:
     tried: list[tuple[str, int, str]] = []
     monkeypatch.setattr(mailer, "check_login", lambda a, p: tried.append((a.smtp_host, a.smtp_port, p)))
+    from searchjob.mail import imap
+
+    monkeypatch.setattr(imap, "check_login", lambda a, p: tried.append((imap.imap_host(a), a.imap_port, p)))
     body = {"values": {"indirizzo": MAIL, "password": FAKE_PASSWORD}}
     r = client.post(f"{API}/gmail/verify", json=body, headers=normal_user_token_headers)
-    assert r.json()["ok"] is True and tried == [("smtp.gmail.com", 587, FAKE_PASSWORD)]
+    assert r.json()["ok"] is True  # invio e lettura verificati, con la password senza spazi
+    assert tried == [("smtp.gmail.com", 587, FAKE_PASSWORD.replace(" ", "")), ("imap.gmail.com", 993,
+                                                                             FAKE_PASSWORD.replace(" ", ""))]
     assert db.get(MailAccount, MAIL) is None
     saved = client.post(f"{API}/gmail/save", json=body, headers=normal_user_token_headers)
     assert saved.status_code == 200 and FAKE_PASSWORD not in saved.text
     accounts = client.get(f"{settings.API_V1_STR}/settings/mail", headers=normal_user_token_headers).json()
     gmail = next(a for a in accounts if a["address"] == MAIL)
     assert gmail["smtp_host"] == "smtp.gmail.com" and gmail["imap_host"] == "imap.gmail.com"
-    assert vault.get_secret(f"smtp:{MAIL}") == FAKE_PASSWORD
+    assert vault.get_secret(f"smtp:{MAIL}") == FAKE_PASSWORD.replace(" ", "")
 
     def refuse(_a: Any, _p: str) -> None:
-        raise OSError("535 credenziali non valide")
+        raise smtplib.SMTPAuthenticationError(535, b"credenziali non valide")
 
     monkeypatch.setattr(mailer, "check_login", refuse)
     bad = client.post(f"{API}/gmail/verify", json=body, headers=normal_user_token_headers).json()
-    assert bad["ok"] is False and "535" in bad["message"] and FAKE_PASSWORD not in json.dumps(bad)
+    assert bad["ok"] is False and "password per le app" in bad["message"] and FAKE_PASSWORD not in json.dumps(bad)
 
 
 def test_remote_mcp_saved_off_with_token_in_vault(client: TestClient, monkeypatch: pytest.MonkeyPatch, db: Session,
