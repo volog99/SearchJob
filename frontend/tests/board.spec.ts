@@ -82,3 +82,38 @@ test("Bacheca: un errore riporta la scheda al suo posto", async ({ page }) => {
   await expect(column(page, "Inviata")).toContainText("Magazziniere")
   await page.getByRole("button", { name: "Elenco" }).click()
 })
+
+test("Bacheca: uno spostamento fallito non annulla quello riuscito", async ({
+  page,
+}) => {
+  const apps = [
+    { ...BASE, id: "c1", title: "Magazziniere", status: "inviata" },
+    { ...BASE, id: "c2", title: "Commesso", status: "inviata" },
+  ]
+  let reads = 0
+  await page.route("**/api/v1/profiles/*/applications", async (route) => {
+    reads += 1
+    if (reads > 1) await new Promise((r) => setTimeout(r, 6000)) // rilettura lenta: si vede lo stato locale
+    return route.fulfill({ json: apps })
+  })
+  await page.route("**/api/v1/applications/*/status", async (route) => {
+    const id = route.request().url().split("/").at(-2)
+    if (id === "c2") {
+      await new Promise((r) => setTimeout(r, 1500))
+      return route.fulfill({ status: 500, json: { detail: "Errore finto" } })
+    }
+    const app = apps.find((a) => a.id === id)
+    if (app) Object.assign(app, { status: "risposta", status_manual: true })
+    return route.fulfill({ json: { ...app } })
+  })
+  await page.goto("/candidature")
+  await page.getByRole("button", { name: "Bacheca" }).click()
+  await page.locator("#sposta-c2").selectOption("risposta") // lento e poi fallisce
+  await page.locator("#sposta-c1").selectOption("risposta") // riesce subito
+  await expect(page.getByText("Cambio di stato non riuscito")).toBeVisible()
+  await expect(column(page, "Risposta")).toContainText("Magazziniere", {
+    timeout: 1000,
+  }) // subito, prima della rilettura
+  await expect(column(page, "Inviata")).toContainText("Commesso") // torna indietro
+  await page.getByRole("button", { name: "Elenco" }).click()
+})

@@ -54,7 +54,7 @@ def is_remote(posting: Any) -> bool:
 def origin_of(profile: Any) -> str | None:
     prefs = Preferences.model_validate(profile.preferences or {})
     location = ((profile.sheet or {}).get("basics") or {}).get("location") or {}
-    return prefs.zone or location.get("city")
+    return location.get("city") or prefs.zone  # il comune dell'utente; la zona di ricerca solo come ripiego
 
 
 def commute_for(session: Session, profile: Any, posting: Any, *, base_url: str | None = None,
@@ -68,10 +68,12 @@ def commute_for(session: Session, profile: Any, posting: Any, *, base_url: str |
     if not origin:
         return CommuteOut(net=net, reason="Indica il tuo comune nella scheda o nelle Preferenze")
     mode = prefs.commute_mode or "auto"
+    if routing.resolve_comune(origin) is None:
+        return CommuteOut(net=net, mode=mode, reason="Il tuo comune non è riconosciuto: controllalo nella scheda")
     route = routing.route(session, origin, posting.comune or posting.location, mode,
                           base_url=base_url or get_settings(session).routing_url, client=client)
     if route is None:
-        return CommuteOut(net=net, mode=mode, reason="Tempo non calcolato: comune sconosciuto")
+        return CommuteOut(net=net, mode=mode, reason="Tempo non calcolato: comune dell'annuncio non riconosciuto")
     avg = None if prefs.fuel_type == "elettrico" else fuel.average(session, prefs.fuel_type)
     cost = monthly_cost(route, prefs, fuel_avg=avg.price if avg else None)
     days = prefs.work_days_month or WORK_DAYS

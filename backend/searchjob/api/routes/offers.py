@@ -19,6 +19,11 @@ from searchjob.profiles.models import get_owned_profile
 router = APIRouter(tags=["offers"])
 
 
+class Benefit(BaseModel):
+    nome: str = Field(min_length=1, max_length=80)
+    valore_mese: float | None = Field(default=None, ge=0)
+
+
 class OfferIn(BaseModel):
     ral: float | None = Field(default=None, ge=0)
     mensilita: int | None = Field(default=None, ge=12, le=16)
@@ -26,7 +31,7 @@ class OfferIn(BaseModel):
     durata_mesi: int | None = Field(default=None, ge=0)
     prova_giorni: int | None = Field(default=None, ge=0)
     orario: str | None = Field(default=None, max_length=120)
-    benefit: list[dict[str, Any]] | None = None
+    benefit: list[Benefit] | None = Field(default=None, max_length=20)
     scadenza_risposta: date | None = None
 
 
@@ -61,7 +66,7 @@ def compare_offers(profile_id: uuid.UUID, session: SessionDep, user: CurrentUser
 @router.put("/applications/{application_id}/offer", response_model=OfferDetails)
 def update_offer(application_id: uuid.UUID, body: OfferIn, session: SessionDep, user: CurrentUser) -> OfferDetails:
     _, app = _app(session, user, application_id)
-    return service.update_offer(session, app, body.model_dump(exclude_unset=True))
+    return service.update_offer(session, app, body.model_dump(mode="json", exclude_unset=True))
 
 
 @router.post("/applications/{application_id}/offer/draft", response_model=DraftOut)
