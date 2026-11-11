@@ -15,6 +15,7 @@ Piano: `docs/superpowers/plans/2026-11-11-qualita-velocita-funzioni.md`.
 | T1 · sicurezza e privacy (17 voci) | ~75 | 0 | 3 | fatta senza subagenti; 7 commit, 40 test nuovi, 3 guardie verificate con una mutazione |
 | T2 · bug del backend (19 voci) | ~110 | 0 | 6 | fatta senza subagenti; 7 commit; backend 1849 verdi, E2E 177 verdi al primo giro; 60 test nuovi (rossi prima della correzione); helper nuovi: `applications.accounts.pick_account`, `clock.day_start`/`local_date`, `providers.base.readable`, `tests/utils/locks.write_lock_free` |
 | T3 · bug del frontend e accessibilità (17 voci) | ~100 | 0 | 8 | fatta senza subagenti; 6 commit; 6 file di test unitari nuovi (33 test, rossi prima), 1 E2E nuovo (4 test); E2E 177/181 al primo giro: 3 rossi veri (lettera, appunti, barra di stato) corretti e verificati con un giro mirato; helper nuovi: `lib/queryKeys`, `lib/drafts`, `lib/cancel`, `runDownload`, `romeDay`/`romeInputValue`/`romeInputToIso`, `onboardingState`, `chatSession` |
+| T4 · velocità (P1–P12) | ~120 | 0 | 4 | fatta dal coordinatore senza subagenti; 4 commit; 12 test nuovi (rossi prima); script nuovi `scripts/misure.sh` + `scripts/design/misure.mjs` e `scripts/prepr.sh`; recharts sostituito da un grafico SVG; misure prima/dopo in `velocita-t4.md` |
 
 ## Sprechi trovati e ottimizzazioni applicate
 

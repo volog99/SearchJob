@@ -1,4 +1,4 @@
-import { useQuery } from "@tanstack/react-query"
+import { keepPreviousData, useQuery } from "@tanstack/react-query"
 import { createFileRoute, useNavigate } from "@tanstack/react-router"
 import { useState } from "react"
 
@@ -14,6 +14,7 @@ import ContactSheet from "@/components/Contacts/ContactSheet"
 import ContactsTable from "@/components/Contacts/ContactsTable"
 import MergeProposals from "@/components/Contacts/MergeProposals"
 import useActiveProfile from "@/hooks/useActiveProfile"
+import { useDebounced } from "@/hooks/useDebounced"
 
 const KINDS: ContactFilter[] = [
   "candidato",
@@ -41,14 +42,16 @@ function Contatti() {
   const navigate = useNavigate({ from: Route.fullPath })
   const [q, setQ] = useState("")
   const id = active?.id ?? ""
+  const query = useDebounced(q) // una richiesta per pausa, non per tasto (P5)
   const rows = useQuery({
-    queryKey: ["contacts", id, q, filter],
+    queryKey: ["contacts", id, query, filter],
     queryFn: () =>
       ContactsService.listContacts({
         path: { profile_id: id },
-        query: { q: q || undefined, filter },
+        query: { q: query || undefined, filter },
       }).then((r) => r.data),
     enabled: Boolean(id),
+    placeholderData: keepPreviousData, // i risultati di prima restano a schermo
   })
   if (isLoading) return <PageLoading />
   if (!active)

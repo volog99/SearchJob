@@ -243,8 +243,7 @@ class JsonLdAdapter:
             return self._with_ai(source, query, fetch_page(url, client, robots), url)
         jobs: list[RawJob] = []
         pages = list(dict.fromkeys([url, *listing_urls(url, client)]))  # la pagina configurata sempre per prima
-        for page in pages:
-            limiter.wait(page)
+        for page in pages:  # l'attesa per dominio la fa già fetch_page: una sola per pagina (P9)
             try:
                 jobs.extend(extract_jobpostings(fetch_page(page, client, robots), page))
             except PermissionError:

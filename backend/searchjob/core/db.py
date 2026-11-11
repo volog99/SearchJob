@@ -19,7 +19,19 @@ if _is_sqlite:
         cursor = dbapi_connection.cursor()
         cursor.execute("PRAGMA journal_mode=WAL")
         cursor.execute("PRAGMA foreign_keys=ON")
+        # con WAL «NORMAL» è sicuro e molto più veloce di FULL; attese, cache e temporanei in memoria (P7)
+        cursor.execute("PRAGMA synchronous=NORMAL")
+        cursor.execute("PRAGMA busy_timeout=30000")
+        cursor.execute("PRAGMA cache_size=-20000")
+        cursor.execute("PRAGMA temp_store=MEMORY")
         cursor.close()
+
+
+def optimize_db() -> None:
+    """All'avvio: SQLite aggiorna le statistiche degli indici che servono (P7)."""
+    if _is_sqlite:
+        with engine.connect() as conn:
+            conn.exec_driver_sql("PRAGMA optimize")
 
 
 # make sure all SQLModel models are imported (searchjob.models) before initializing DB

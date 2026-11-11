@@ -22,15 +22,33 @@ def _open(data: bytes) -> PdfReader:
     return reader
 
 
-def _tables(data: bytes, page_index: int) -> list[str]:
-    """Tabelle (es. estratto INPS, scheda anagrafica): ogni riga diventa «intestazione: valore; …»."""
-    try:
-        import pdfplumber
+class _Tables:
+    """Tabelle (es. estratto INPS, scheda anagrafica): ogni riga diventa «intestazione: valore; …».
+    Il PDF si apre con pdfplumber una volta sola, alla prima pagina che serve (P11)."""
 
-        with pdfplumber.open(io.BytesIO(data), password="") as doc:
-            tables = doc.pages[page_index].extract_tables()
-    except Exception:  # noqa: BLE001 - le tabelle sono un aiuto, mai un errore
-        return []
+    def __init__(self, data: bytes) -> None:
+        self.data, self.failed = data, False
+        self.doc: Any = None
+
+    def close(self) -> None:
+        if self.doc is not None:
+            self.doc.close()
+
+    def __call__(self, page_index: int) -> list[str]:
+        try:
+            if self.doc is None and not self.failed:
+                import pdfplumber
+
+                self.doc = pdfplumber.open(io.BytesIO(self.data), password="")
+            if self.doc is None:
+                return []
+            return _table_lines(self.doc.pages[page_index].extract_tables())
+        except Exception:  # noqa: BLE001 - le tabelle sono un aiuto, mai un errore
+            self.failed = self.doc is None
+            return []
+
+
+def _table_lines(tables: list[Any]) -> list[str]:
     lines: list[str] = []
     for table in tables:
         if len(table) < 2:
@@ -66,6 +84,14 @@ def render_page(data: bytes, index: int) -> bytes:
 
 def read_pdf(data: bytes) -> Extraction:
     reader = _open(data)
+    tables = _Tables(data)
+    try:
+        return _read_pages(reader, data, tables)
+    finally:
+        tables.close()
+
+
+def _read_pages(reader: PdfReader, data: bytes, tables: _Tables) -> Extraction:
     pages: list[str] = []
     scanned: list[int] = []
     confidences: list[float] = []
@@ -74,7 +100,7 @@ def read_pdf(data: bytes) -> Extraction:
         text = (page.extract_text() or "").strip()
         if len(text) >= MIN_PAGE_TEXT:
             text_pages += 1
-            pages.append("\n".join([text, *_tables(data, index)]))
+            pages.append("\n".join([text, *tables(index)]))
             continue
         scanned.append(index)
         try:

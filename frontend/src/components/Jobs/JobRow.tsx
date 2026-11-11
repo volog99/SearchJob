@@ -1,6 +1,7 @@
 // Riga compatta dell'annuncio (grafica 2026-11-10 §6): 56 px, punteggio in un quadrato 36 px mono, titolo su una
 // riga (due sotto lg), azienda · comune, stato a destra. Il clic apre il dettaglio accanto.
 import { Star, TriangleAlert } from "lucide-react"
+import { memo } from "react"
 
 import type { JobWithMatch } from "@/client"
 import { Badge } from "@/components/ui/badge"
@@ -27,7 +28,8 @@ export function moneyLabel(item: JobWithMatch): string | undefined {
   return found ? String(found.text) : undefined
 }
 
-export default function JobRow({
+/** Memoizzata con un gestore stabile: un clic ridisegna solo le due righe che cambiano (P6). */
+export default memo(function JobRow({
   item,
   threshold,
   selected,
@@ -38,7 +40,7 @@ export default function JobRow({
   threshold: number
   selected: boolean
   applied?: string
-  onSelect: () => void
+  onSelect: (id: string) => void
 }) {
   const job = item.job.data as Posting
   const m = item.match
@@ -47,11 +49,16 @@ export default function JobRow({
   const money = moneyLabel(item)
   const title = job.title ?? "Annuncio"
   return (
-    <li data-testid="riga-annuncio" data-job-id={item.job.id}>
+    <li
+      data-testid="riga-annuncio"
+      data-job-id={item.job.id}
+      // fuori schermo il browser rimanda il disegno: elenchi lunghi senza librerie (P6)
+      className="[content-visibility:auto] [contain-intrinsic-size:auto_56px]"
+    >
       <button
         type="button"
         aria-pressed={selected}
-        onClick={onSelect}
+        onClick={() => onSelect(item.job.id ?? "")}
         className={cn(
           "relative flex w-full items-center gap-3 px-3 py-2 text-left transition-colors duration-150 lg:min-h-14",
           "hover:bg-surface-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset",
@@ -105,4 +112,4 @@ export default function JobRow({
       </button>
     </li>
   )
-}
+})

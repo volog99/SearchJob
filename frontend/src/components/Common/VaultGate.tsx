@@ -1,7 +1,7 @@
 // Guardia della cassaforte: wizard se non è inizializzata, schermo di blocco se è chiusa, riquadro di errore
 // con «Riprova» se lo stato non si legge. Mai una pagina bianca.
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
-import type { ReactNode } from "react"
+import { lazy, type ReactNode, Suspense } from "react"
 
 import { VaultService } from "@/client"
 import LockScreen from "@/components/Common/LockScreen"
@@ -10,9 +10,11 @@ import {
   useOnboarding,
   vaultView,
 } from "@/components/Onboarding/onboardingState"
-import Wizard from "@/components/Onboarding/Wizard"
 import useAuth from "@/hooks/useAuth"
 import { errorText } from "@/lib/errorText"
+
+// il primo avvio serve una volta sola: fuori dall'ingresso (P2)
+const Wizard = lazy(() => import("@/components/Onboarding/Wizard"))
 
 export function useVaultStatus() {
   return useQuery({
@@ -69,7 +71,12 @@ export default function VaultGate({ children }: { children: ReactNode }) {
   const { data, isError, error, refetch } = useVaultStatus()
   const onboarding = useOnboarding()
   const view = vaultView({ data, isError, user, onboarding })
-  if (view === "wizard") return <Wizard /> // resta fino a «Fine», anche a cassaforte già creata (F5)
+  if (view === "wizard")
+    return (
+      <Suspense fallback={<PageLoading />}>
+        <Wizard />
+      </Suspense>
+    ) // resta fino a «Fine», anche a cassaforte già creata (F5)
   if (view === "error")
     return (
       <PageError

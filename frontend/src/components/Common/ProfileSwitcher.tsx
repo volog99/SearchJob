@@ -1,9 +1,13 @@
-import { useState } from "react"
+import { lazy, Suspense, useState } from "react"
 
-import ManageProfilesDialog from "@/components/Common/ManageProfilesDialog"
 import { ProfileSelect } from "@/components/Common/ProfileSelect"
 import { MANAGE } from "@/components/Common/profileManage"
 import useActiveProfile, { setActiveProfile } from "@/hooks/useActiveProfile"
+
+// il dialogo (con zod) si scarica solo quando si gestiscono i profili (P2)
+const ManageProfilesDialog = lazy(
+  () => import("@/components/Common/ManageProfilesDialog"),
+)
 
 export default function ProfileSwitcher() {
   const { profiles, active } = useActiveProfile()
@@ -20,12 +24,16 @@ export default function ProfileSwitcher() {
           else setActiveProfile(value)
         }}
       />
-      <ManageProfilesDialog
-        open={managing}
-        onOpenChange={setManaging}
-        profiles={profiles}
-        activeId={active?.id}
-      />
+      {managing && (
+        <Suspense fallback={null}>
+          <ManageProfilesDialog
+            open={managing}
+            onOpenChange={setManaging}
+            profiles={profiles}
+            activeId={active?.id}
+          />
+        </Suspense>
+      )}
     </>
   )
 }

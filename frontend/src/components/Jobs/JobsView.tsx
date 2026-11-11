@@ -102,6 +102,8 @@ export default function JobsView(p: JobsViewProps) {
   const visible = shown.filter(filterPredicate(filter, p.threshold))
   const selected = visible.find((j) => j.job.id === selectedId) ?? null
 
+  const select = useCallback((id: string) => setSelectedId(id || null), [])
+
   const close = useCallback(() => {
     const id = selectedId
     setSelectedId(null)
@@ -222,7 +224,7 @@ export default function JobsView(p: JobsViewProps) {
                           threshold={p.threshold}
                           selected={item.job.id === selectedId}
                           applied={sent.get(item.job.id ?? "")}
-                          onSelect={() => setSelectedId(item.job.id ?? null)}
+                          onSelect={select}
                         />
                       ))}
                     </ul>

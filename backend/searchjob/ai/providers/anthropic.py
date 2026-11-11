@@ -2,7 +2,7 @@
 
 import httpx
 
-from searchjob.ai.providers.base import Completion, Usage, readable, send
+from searchjob.ai.providers.base import Completion, Usage, readable, send, shared_client
 
 API = "https://api.anthropic.com/v1"
 
@@ -12,7 +12,7 @@ class AnthropicProvider:
     is_local = False
 
     def __init__(self, api_key: str, client: httpx.Client | None = None) -> None:
-        self._client = client or httpx.Client(timeout=120)
+        self._client = client or shared_client(120)
         self._headers = {"x-api-key": api_key, "anthropic-version": "2023-06-01"}
 
     def complete(

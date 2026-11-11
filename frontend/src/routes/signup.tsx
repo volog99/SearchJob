@@ -5,7 +5,10 @@ import {
   redirect,
 } from "@tanstack/react-router"
 import { useForm } from "react-hook-form"
-import { z } from "zod"
+import {
+  type SignupForm as FormData,
+  signupSchema as formSchema,
+} from "@/components/Auth/authSchemas"
 import { AuthHeading, AuthLayout } from "@/components/Common/AuthLayout"
 import { Button } from "@/components/ui/button"
 import {
@@ -20,23 +23,6 @@ import { Input } from "@/components/ui/input"
 import { PasswordInput } from "@/components/ui/password-input"
 import useAuth, { isLoggedIn } from "@/hooks/useAuth"
 import { useSignupOpen } from "@/hooks/useSignupOpen"
-
-const formSchema = z
-  .object({
-    email: z.email({ message: "Indirizzo email non valido" }),
-    full_name: z.string().min(1, { message: "Il nome è obbligatorio" }),
-    password: z
-      .string()
-      .min(1, { message: "La password è obbligatoria" })
-      .min(8, { message: "La password deve avere almeno 8 caratteri" }),
-    confirm_password: z.string().min(1, { message: "Conferma la password" }),
-  })
-  .refine((data) => data.password === data.confirm_password, {
-    message: "Le password non coincidono",
-    path: ["confirm_password"],
-  })
-
-type FormData = z.infer<typeof formSchema>
 
 export const Route = createFileRoute("/signup")({
   component: SignUp,

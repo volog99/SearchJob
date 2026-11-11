@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 
 import { ProposalsService } from "@/client"
+import { useBusyPoll } from "@/components/Tasks/useActiveTasks"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { profileKey, refreshProfile } from "@/lib/queryKeys"
@@ -8,13 +9,14 @@ import { LABELS, summarize } from "./proposalText"
 
 export default function Proposals({ profileId }: { profileId: string }) {
   const queryClient = useQueryClient()
+  const poll = useBusyPoll(5000) // solo mentre lavora qualcosa (P4)
   const { data } = useQuery({
     queryKey: profileKey(profileId, "proposals"),
     queryFn: () =>
       ProposalsService.listProposals({ path: { profile_id: profileId } }).then(
         (r) => r.data,
       ),
-    refetchInterval: 5000,
+    refetchInterval: poll,
   })
   const act = useMutation({
     mutationFn: async ({ id, ok }: { id: string; ok: boolean }) => {

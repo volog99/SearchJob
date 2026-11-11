@@ -4,11 +4,11 @@ Registro per riprendere il lavoro in una sessione nuova (comando `/avvia-lavoro`
 Piano: `docs/superpowers/plans/2026-11-11-qualita-velocita-funzioni.md`.
 
 ## Come si lavora
-- Un subagente per tappa, uno alla volta, sul branch di lavoro della sessione. Il coordinatore non scrive codice:
-  controlla il rapporto, apre la PR, la unisce (squash) e riparte da `main`.
-- Modello dei subagenti: **Opus** (Sonnet ha il limite settimanale esaurito fino al 13/11/2026 alle 15:00 UTC; dopo
-  quella data le tappe già specificate voce per voce possono tornare a Sonnet).
-- Al massimo tre subagenti insieme (regola 233); per le tappe di codice sempre uno solo.
+- Da T4 il coordinatore esegue le tappe direttamente (scelta dell'utente, 11/11/2026): niente subagenti per il
+  codice, una tappa alla volta sul branch della sessione, PR unita (squash) e ripartenza da `main`.
+- Regole operative: `docs/ottimizzazione/processo-di-lavoro.md` (tetti contro i loop, prove contro le
+  allucinazioni, briefing a cascata, `scripts/prepr.sh` prima della PR).
+- Subagenti solo per ricerche ampie o revisioni indipendenti, al massimo tre insieme (regola 233).
 - E2E nel container: serve `.env` alla radice (copia di `.env.example`) e
   `VITE_API_URL=http://localhost:8000 scripts/e2e.sh` (regola 236). Sporadici sotto carico, non legati alle tappe:
   `devmode.spec.ts:95`, `notes.spec.ts:59`.
@@ -20,8 +20,8 @@ Piano: `docs/superpowers/plans/2026-11-11-qualita-velocita-funzioni.md`.
 | Analisi, ricerca, spec, piano | unita | #114 |
 | T1 Sicurezza e privacy (S1–S17, B9) | unita | #115 |
 | T2 Bug del backend (B1–B8, B10–B20) | unita | #117 |
-| T3 Bug del frontend e accessibilità | da fare | — |
-| T4 Velocità | da fare | — |
+| T3 Bug del frontend e accessibilità | unita | #118 |
+| T4 Velocità (+ chiavi degli altri ambiti in `queryKeys.ts`, resto di F1/F11) | da fare | — |
 | T5 Grafica dal vivo | da fare | — |
 | T6 Ricerca veloce e comandi | da fare | — |
 | T7 Affinità in locale | da fare | — |

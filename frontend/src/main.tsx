@@ -31,13 +31,14 @@ const queryClient = new QueryClient({
     onSuccess: reportSuccess,
   }),
   mutationCache: new MutationCache({ onError: onMutationError }),
-  defaultOptions: { queries: { retry: shouldRetry } },
+  // dati letti da meno di 30 s: al cambio di pagina nessuna nuova richiesta (P3)
+  defaultOptions: { queries: { retry: shouldRetry, staleTime: 30_000 } },
 })
 
 // tornata la connessione, i dati si ricaricano da soli
 configureOnline({ onRestored: () => queryClient.invalidateQueries() })
 
-const router = createRouter({ routeTree })
+const router = createRouter({ routeTree, defaultPreload: "intent" })
 declare module "@tanstack/react-router" {
   interface Register {
     router: typeof router

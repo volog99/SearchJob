@@ -43,7 +43,7 @@ class Task(SQLModel, table=True):
     result: dict[str, Any] | None = Field(default=None, sa_column=Column(JSON))
     run_after: datetime = Field(default_factory=_now)
     created_at: datetime = Field(default_factory=_now)
-    updated_at: datetime = Field(default_factory=_now)
+    updated_at: datetime = Field(default_factory=_now, index=True)  # attività recenti (P10)
 
 
 _failure_hooks: list[Callable[[Any], None]] = []
@@ -136,6 +136,18 @@ def running_count() -> int:
     """Task in esecuzione in questo momento (per un riavvio che non li interrompa)."""
     with Session(_engine()) as s:
         return len(s.exec(select(Task.id).where(Task.status == "running")).all())
+
+
+def prune_finished(days: int = 30) -> int:
+    """Toglie i task conclusi da più di `days` giorni: l'elenco delle attività resta piccolo e veloce (P10)."""
+    limit = _now() - timedelta(days=days)
+    with Session(_engine()) as s:
+        old = s.exec(select(Task).where(col(Task.status).not_in(("queued", "running")),
+                                        col(Task.updated_at) < limit)).all()
+        for task in old:
+            s.delete(task)
+        s.commit()
+    return len(old)
 
 
 def recover_interrupted() -> int:
@@ -283,6 +295,7 @@ def start_worker(interval: float = 1.0, stop: threading.Event | None = None) -> 
     global _worker_started
     _worker_started = _now()
     recover_interrupted()
+    prune_finished()
     stop = stop or threading.Event()
 
     def lane_loop(lane: str) -> None:

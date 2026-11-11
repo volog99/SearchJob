@@ -176,13 +176,23 @@ def valid_url(url: str | None) -> str | None:
     return url if parts.scheme in ("http", "https") and parts.hostname else None
 
 
+class KnownJobs(list[_Known]):
+    """Annunci già noti del profilo, caricati una volta per ricerca e condivisi fra le fonti (P9)."""
+
+    loaded: bool = False
+
+
 def upsert_jobs(session: Session, profile: Any, raws: list[RawJob],
-                source_id: Any = None) -> tuple[list[Job], int]:
+                source_id: Any = None, known: KnownJobs | None = None) -> tuple[list[Job], int]:
     """Inserisce gli annunci nuovi e unisce i doppioni (anche con quelli già salvati).
-    Prima si cercano chiavi uguali su tutti, poi somiglianza e SimHash (già calcolato e salvato)."""
-    jobs = list(session.exec(select(Job).where(Job.profile_id == profile.id)).all())
-    known = [_Known(j, JobPosting(**j.data), set(j.data.get("keys") or []), _to_unsigned(j.fingerprint))
-             for j in jobs]
+    Prima si cercano chiavi uguali su tutti, poi somiglianza e SimHash (già calcolato e salvato).
+    `known`: elenco condiviso fra più chiamate della stessa ricerca, così gli annunci si leggono una volta."""
+    known = known if known is not None else KnownJobs()
+    if not known.loaded:
+        jobs = session.exec(select(Job).where(Job.profile_id == profile.id)).all()
+        known.extend(_Known(j, JobPosting(**j.data), set(j.data.get("keys") or []), _to_unsigned(j.fingerprint))
+                     for j in jobs)
+        known.loaded = True
     new: list[Job] = []
     merged = 0
     for raw in raws:

@@ -2,7 +2,7 @@
 
 import httpx
 
-from searchjob.ai.providers.base import Completion, Usage, readable, send
+from searchjob.ai.providers.base import Completion, Usage, readable, send, shared_client
 
 
 class OpenAICompatProvider:
@@ -11,7 +11,7 @@ class OpenAICompatProvider:
         self.name = name
         self.is_local = is_local
         self._base = base_url.rstrip("/")
-        self._client = client or httpx.Client(timeout=300 if is_local else 120)
+        self._client = client or shared_client(300 if is_local else 120)
         self._headers = {"Authorization": f"Bearer {api_key}"} if api_key else {}
 
     def complete(

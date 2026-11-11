@@ -6,9 +6,11 @@ import {
   redirect,
 } from "@tanstack/react-router"
 import { useForm } from "react-hook-form"
-import { z } from "zod"
-
 import { LoginService } from "@/client"
+import {
+  type RecoverForm as FormData,
+  recoverSchema as formSchema,
+} from "@/components/Auth/authSchemas"
 import { AuthHeading, AuthLayout } from "@/components/Common/AuthLayout"
 import { Button } from "@/components/ui/button"
 import {
@@ -23,12 +25,6 @@ import { Input } from "@/components/ui/input"
 import { isLoggedIn } from "@/hooks/useAuth"
 import useCustomToast from "@/hooks/useCustomToast"
 import { handleError } from "@/utils"
-
-const formSchema = z.object({
-  email: z.email({ message: "Indirizzo email non valido" }),
-})
-
-type FormData = z.infer<typeof formSchema>
 
 export const Route = createFileRoute("/recover-password")({
   component: RecoverPassword,

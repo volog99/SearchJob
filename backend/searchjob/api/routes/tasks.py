@@ -59,8 +59,8 @@ def active_tasks(user: CurrentUser) -> list[TaskOut]:
     with Session(engine) as s:
         rows = s.exec(select(Task).where(col(Task.status).in_(("queued", "running")) | (col(Task.updated_at) >= recent))
                       .order_by(col(Task.created_at).desc()).limit(50)).all()
-        mine = [t for t in rows if user.is_superuser and _owner_id(s, t) in (user.id, None)
-                or _owner_id(s, t) == user.id]
+        owners = {t.id: _owner_id(s, t) for t in rows}  # un proprietario per task, non due (P10)
+        mine = [t for t in rows if owners[t.id] == user.id or user.is_superuser and owners[t.id] is None]
     return [TaskOut(id=t.id, kind=t.kind, label=label_of(t.kind), status=t.status, progress=t.progress,
                     detail=t.detail, steps=t.steps or [], error=(t.error or "").split("\n")[0] or None,
                     updated_at=t.updated_at) for t in mine]

@@ -96,7 +96,7 @@ function useSlowPage() {
 }
 
 export default function StatusBar() {
-  const { running } = useActiveTasks()
+  const { running } = useActiveTasks({ refreshOnFinish: true })
   const { savedAt } = useSaveStatus()
   const { online } = useOnline()
   const pageLoading = useSlowPage()

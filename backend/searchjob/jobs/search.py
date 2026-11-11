@@ -15,7 +15,7 @@ from searchjob.core.db import engine
 from searchjob.core.errors import friendly
 from searchjob.jobs import find_sources, webpolicy
 from searchjob.jobs.contacts import save_contacts
-from searchjob.jobs.dedup import upsert_jobs
+from searchjob.jobs.dedup import KnownJobs, upsert_jobs
 from searchjob.jobs.geo import distance_km
 from searchjob.jobs.manual import USER_AGENT
 from searchjob.jobs.models import Job, JobMatch, JobPosting, SearchRun, Source
@@ -123,6 +123,7 @@ def _pipeline(session: Session, profile: Any, run: _Stats) -> None:
                                                              Source.status == "da_aggiornare")).all()
                 if find_sources.fallback_allowed(session, s)]  # ripiego AI solo dopo la conferma del costo
     new_jobs: list[Job] = []
+    known = KnownJobs()  # annunci del profilo letti una volta per tutta la ricerca (P9)
     with httpx.Client(timeout=30, headers={"User-Agent": USER_AGENT}) as client:
         total = len(sources) + len(outdated)
         for i, source in enumerate(sources):
@@ -141,7 +142,7 @@ def _pipeline(session: Session, profile: Any, run: _Stats) -> None:
             if source.status == "errore":
                 run.errors.append(f"{source.name or source.kind}: {source.last_error}")
             run.collected += len(raws)
-            new, merged = upsert_jobs(session, profile, raws, source_id=source.id)
+            new, merged = upsert_jobs(session, profile, raws, source_id=source.id, known=known)
             run.merged += merged
             fallback = {r.url for r in raws if r.raw.get("ripiego")}  # «oggetto + primo link»: link non affidabile
             for job in new:
@@ -158,7 +159,7 @@ def _pipeline(session: Session, profile: Any, run: _Stats) -> None:
                 run.errors.append(f"{source.name}: ripiego non riuscito: {friendly(exc)}")
                 continue
             run.collected += len(raws)
-            new, merged = upsert_jobs(session, profile, raws, source_id=source.id)
+            new, merged = upsert_jobs(session, profile, raws, source_id=source.id, known=known)
             run.merged += merged
             new_jobs += new
     for job in new_jobs:

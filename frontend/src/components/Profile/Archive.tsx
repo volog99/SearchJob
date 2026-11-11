@@ -1,15 +1,22 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import {
+  keepPreviousData,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query"
 import { Download, Eye, FileText, Trash2 } from "lucide-react"
 import { useEffect, useState } from "react"
 
 import { DocumentsService } from "@/client"
 import EmptyState from "@/components/Common/EmptyState"
 import Technical from "@/components/Common/Technical"
+import { useBusyPoll } from "@/components/Tasks/useActiveTasks"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Progress } from "@/components/ui/progress"
+import { useDebounced } from "@/hooks/useDebounced"
 import { downloadDocument as download } from "@/lib/download"
 import { profileKey, refreshProfile } from "@/lib/queryKeys"
 import DeleteDocumentDialog from "./DeleteDocumentDialog"
@@ -41,18 +48,21 @@ export default function Archive({ profileId }: { profileId: string }) {
       DocumentsService.reanalyze({ path: { document_id: id } }),
     onSettled: () => refreshProfile(queryClient, profileId),
   })
+  const poll = useBusyPoll(5000) // solo mentre lavora qualcosa (P4)
+  const query = useDebounced(q) // una richiesta per pausa, non per tasto (P5)
   const { data } = useQuery({
-    queryKey: profileKey(profileId, "archive", q),
+    queryKey: profileKey(profileId, "archive", query),
     queryFn: () =>
       DocumentsService.archive({
         path: { profile_id: profileId },
-        query: { q: q || null },
+        query: { q: query || null },
       }).then((r) => r.data),
+    placeholderData: keepPreviousData, // i risultati di prima restano a schermo
     // ogni secondo solo mentre un documento è in analisi (fasi visibili)
     refetchInterval: (query) =>
       (query.state.data ?? []).some((g) => g.documents.some(isAnalyzing))
         ? 1000
-        : 5000,
+        : poll,
   })
   return (
     <Card>

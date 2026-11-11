@@ -3,9 +3,16 @@
 from collections.abc import Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass
+from functools import lru_cache
 from typing import Literal, Protocol
 
 import httpx
+
+
+@lru_cache(maxsize=4)
+def shared_client(timeout: float) -> httpx.Client:
+    """Un client HTTP per durata d'attesa, riusato da tutti i provider: connessioni tenute aperte (P8)."""
+    return httpx.Client(timeout=timeout)
 
 ErrorKind = Literal["auth", "rate_limit", "unavailable", "bad_request"]
 

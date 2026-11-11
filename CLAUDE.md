@@ -4,12 +4,23 @@ Tool personale di ricerca lavoro con AI, in locale. Il design è in
 `docs/superpowers/specs/2026-11-08-searchjob-design.md`: è la fonte di verità e va letto prima di ogni
 task di sviluppo, ma solo nelle sezioni che servono.
 
-## Flusso per ogni richiesta nuova (regola dell'utente, 10/11/2026)
-Prima di scrivere codice, sempre in quest'ordine e con un'approvazione esplicita alla fine:
-1. **Idee:** domande di chiarimento con opzioni e una consigliata; si esplora il codice esistente.
-2. **Spec:** in `docs/superpowers/specs/`, con le scelte dell'utente.
-3. **Ricerca di riuso:** online e in `third_party/`, per accelerare e consumare meno (`docs/riuso/`).
-4. **Piano:** milestone con una PR ciascuna, poi si aspetta l'approvazione dell'utente.
+## Flusso per ogni richiesta nuova (regola dell'utente, 11/11/2026)
+Sei fasi, in quest'ordine; idea, spec e piano finiscono con un ok esplicito dell'utente. Dettagli e passi
+tecnici in `docs/ottimizzazione/processo-di-lavoro.md`.
+1. **Sviluppo dell'idea:** domande di chiarimento con opzioni e una consigliata; si esplora il codice.
+2. **Ricerca del materiale di riuso:** progetto, `third_party/`, online senza limiti di fonte
+   (`docs/riuso/`). Nessuna dipendenza nuova: si copia e si adatta, licenza annotata.
+3. **Spec:** in `docs/superpowers/specs/`, con le scelte dell'utente e i pezzi di riuso.
+4. **Piano:** tappe con una PR ciascuna e registro di avanzamento; si aspetta l'approvazione.
+5. **Esecuzione:** il coordinatore esegue le tappe direttamente, una PR unita a `main` per tappa.
+6. **Progetto finito:** `check.sh` completo, prova reale, documenti, retrospettiva, niente in sospeso.
+
+## Stop e prove (contro loop, blocchi e allucinazioni)
+- Stesso rosso 3 volte con correzioni diverse → stop e `superpowers:systematic-debugging`.
+- Due giri senza un test verde in più o un commit → si scrive cosa blocca e si cambia approccio.
+- `timeout` sui comandi lunghi; mai `sleep` per aspettare (background e notifica).
+- API di librerie e simboli del progetto si verificano (`grep`, tipi installati), mai a memoria.
+- «Verde» solo con il numero uscito dal comando; prima della PR `scripts/prepr.sh`.
 
 ## Flusso di lavoro di ogni task
 1. Parti da `main` aggiornato e crea un branch per la task.
@@ -33,7 +44,8 @@ Prima di scrivere codice, sempre in quest'ordine e con un'approvazione esplicita
 - Risposte brevi: niente riassunti di ciò che l'utente vede già.
 - Le spiegazioni lunghe vanno nei documenti (`docs/`), non ripetute in chat.
 - Struttura prima del corpo: `scripts/outline.sh <file>`, poi solo le righe che servono (`sed -n A,Bp`).
-- Procedura ripetuta = script (`scripts/`): commit.sh, sdd.sh, mig.sh, mutate.sh, quick.sh/check.sh.
+- Procedura ripetuta = script (`scripts/`): commit.sh, sdd.sh, mig.sh, mutate.sh, quick.sh/check.sh,
+  prepr.sh (prima della PR), misure.sh (velocità: JS iniziale e richieste).
   Uno script costa zero token di ragionamento; scriverlo una volta è meglio che ripeterlo a mano.
 - L'output costa ~5× l'input: niente riscritture di file interi, sostituzioni con l'ancora minima, PR e
   risposte brevi. Non cambiare modello o livello di ragionamento a metà task (rompe la cache).

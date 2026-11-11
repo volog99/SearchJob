@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react"
 import { toast } from "sonner"
 
 import { type ActionLog, ActionsService } from "@/client"
+import { useBusyPoll } from "@/components/Tasks/useActiveTasks"
 import { ACTION_FAILED } from "@/lib/actionLog"
 import { errorShownRecently, markErrorShown, recentNotice } from "@/lib/notices"
 import InvestigateDialog from "./InvestigateDialog"
@@ -48,13 +49,14 @@ export default function ActionWatcher() {
     return () => window.removeEventListener(ACTION_FAILED, handler)
   })
   // anche gli esiti mancati dei lavori in background, mentre l'app è aperta
+  const poll = useBusyPoll(10000) // solo mentre lavora qualcosa (P4)
   const failures = useQuery({
     queryKey: ["action-failures"],
     queryFn: () =>
       ActionsService.listFailures({ query: { after: since.current } }).then(
         (r) => r.data,
       ),
-    refetchInterval: 10_000,
+    refetchInterval: poll,
     meta: { errorToast: false },
   })
   useEffect(() => {

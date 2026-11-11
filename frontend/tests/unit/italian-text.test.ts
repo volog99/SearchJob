@@ -41,7 +41,7 @@ describe("«Dashboard» ed «Email» come nomi di sezione", () => {
     for (const f of sources(SRC)) {
       const code = readFileSync(f, "utf8")
         .split("\n")
-        .filter((l) => !/^\s*(import|\/\/|\*)|from "/.test(l))
+        .filter((l) => !/^\s*(import|\/\/|\*)|from "|import\("/.test(l)) // anche gli import pigri
         .join("\n")
       if (
         /["'>`][^"'<>`\n]*\bDashboard\b[^"'<>`\n]*["'<`]/.test(code) ||

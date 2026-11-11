@@ -2,11 +2,10 @@
 // contenuto, barra di stato in basso; Assistente e Appunti in pannelli laterali aperti dalle icone.
 import { createFileRoute, Outlet, redirect } from "@tanstack/react-router"
 import { Bot } from "lucide-react"
-import { useEffect, useRef, useState } from "react"
+import { lazy, Suspense, useEffect, useRef, useState } from "react"
 import ActionWatcher from "@/components/Actions/ActionWatcher"
 import ErrorsButton from "@/components/AgentErrors/ErrorsButton"
 import AssistantPanel from "@/components/Assistant/AssistantPanel"
-import ChatPanel from "@/components/Assistant/ChatPanel"
 import { useChatSession } from "@/components/Assistant/chatSession"
 import GlobalProgress from "@/components/Common/GlobalProgress"
 import NotFound from "@/components/Common/NotFound"
@@ -16,7 +15,6 @@ import StatusBar from "@/components/Common/StatusBar"
 import VaultGate, { useVaultLocked } from "@/components/Common/VaultGate"
 import { OPEN_NOTES } from "@/components/Notes/FromNotes"
 import NotesButton from "@/components/Notes/NotesButton"
-import NotesPanel from "@/components/Notes/NotesPanel"
 import Bell from "@/components/Notifications/Bell"
 import AppSidebar from "@/components/Sidebar/AppSidebar"
 import ActivityButton from "@/components/Tasks/ActivityButton"
@@ -28,6 +26,10 @@ import {
 } from "@/components/ui/sidebar"
 import { isLoggedIn } from "@/hooks/useAuth"
 import { cn } from "@/lib/utils"
+
+// pesanti e aperti di rado: si scaricano solo al primo uso (P1)
+const ChatPanel = lazy(() => import("@/components/Assistant/ChatPanel"))
+const NotesPanel = lazy(() => import("@/components/Notes/NotesPanel"))
 
 export const Route = createFileRoute("/_layout")({
   component: Layout,
@@ -97,10 +99,16 @@ function Layout() {
           onOpenChange={setAssistantOpen}
           returnFocusTo={assistantButton}
         >
-          <ChatPanel session={chat} />
+          <Suspense fallback={null}>
+            <ChatPanel session={chat} />
+          </Suspense>
         </AssistantPanel>
         <ActionWatcher />
-        {notesOpen && <NotesPanel onClose={() => setNotesOpen(false)} />}
+        {notesOpen && (
+          <Suspense fallback={null}>
+            <NotesPanel onClose={() => setNotesOpen(false)} />
+          </Suspense>
+        )}
       </SidebarInset>
     </SidebarProvider>
   )

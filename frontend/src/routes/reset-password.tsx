@@ -7,9 +7,11 @@ import {
   useNavigate,
 } from "@tanstack/react-router"
 import { useForm } from "react-hook-form"
-import { z } from "zod"
-
 import { LoginService } from "@/client"
+import {
+  type ResetForm as FormData,
+  resetSchema as formSchema,
+} from "@/components/Auth/authSchemas"
 import { AuthHeading, AuthLayout } from "@/components/Common/AuthLayout"
 import { Button } from "@/components/ui/button"
 import {
@@ -25,28 +27,14 @@ import { isLoggedIn } from "@/hooks/useAuth"
 import useCustomToast from "@/hooks/useCustomToast"
 import { handleError } from "@/utils"
 
-const searchSchema = z.object({
-  token: z.string().catch(""),
+// senza zod: la validazione del parametro resta nel bundle d'ingresso, zod no (P2)
+const validateSearch = (s: Record<string, unknown>): { token: string } => ({
+  token: typeof s.token === "string" ? s.token : "",
 })
-
-const formSchema = z
-  .object({
-    new_password: z
-      .string()
-      .min(1, { message: "La password è obbligatoria" })
-      .min(8, { message: "La password deve avere almeno 8 caratteri" }),
-    confirm_password: z.string().min(1, { message: "Conferma la password" }),
-  })
-  .refine((data) => data.new_password === data.confirm_password, {
-    message: "Le password non coincidono",
-    path: ["confirm_password"],
-  })
-
-type FormData = z.infer<typeof formSchema>
 
 export const Route = createFileRoute("/reset-password")({
   component: ResetPassword,
-  validateSearch: searchSchema,
+  validateSearch,
   beforeLoad: async ({ search }) => {
     if (isLoggedIn()) {
       throw redirect({ to: "/" })

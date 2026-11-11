@@ -1,6 +1,6 @@
 // Barra globale di avanzamento (spec 2026-11-10 §4): 2 px in primario sotto l'intestazione, accesa durante il
 // cambio di pagina e le richieste (useIsFetching); 0 → 80 % in 600 ms, 100 % all'arrivo, poi sparisce.
-import { useIsFetching } from "@tanstack/react-query"
+import { type Query, useIsFetching } from "@tanstack/react-query"
 import { useRouterState } from "@tanstack/react-router"
 import { useEffect, useState } from "react"
 
@@ -42,9 +42,12 @@ export function GlobalProgressBar({ active }: { active: boolean }) {
   )
 }
 
+/** Solo i caricamenti che l'utente aspetta (nessun dato a schermo): le riletture di fondo non la accendono. */
+export const isForegroundFetch = (q: Query) => q.state.data === undefined
+
 /** Collegata al router e alle query: da montare dentro l'intestazione (position: relative). */
 export default function GlobalProgress() {
-  const fetching = useIsFetching() > 0
+  const fetching = useIsFetching({ predicate: isForegroundFetch }) > 0
   const navigating = useRouterState({ select: (s) => s.status === "pending" })
   return <GlobalProgressBar active={fetching || navigating} />
 }

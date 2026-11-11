@@ -31,6 +31,9 @@ async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
         setup_server_log()
     logger.info("SearchJob acceso")
     apply_pending_restore(FILES_DIR.parent)
+    from searchjob.core.db import optimize_db
+
+    optimize_db()
     if settings.START_WORKER:
         start_worker()
     from searchjob.assistant.devmode.rollback import clear_pending

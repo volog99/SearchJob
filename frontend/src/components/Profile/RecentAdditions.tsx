@@ -2,6 +2,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 
 import { ProposalsService } from "@/client"
+import { useBusyPoll } from "@/components/Tasks/useActiveTasks"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { profileKey, refreshProfile } from "@/lib/queryKeys"
@@ -11,6 +12,7 @@ const SHOWN = 10
 
 export default function RecentAdditions({ profileId }: { profileId: string }) {
   const queryClient = useQueryClient()
+  const poll = useBusyPoll(5000) // solo mentre lavora qualcosa (P4)
   const { data } = useQuery({
     queryKey: profileKey(profileId, "proposals", "automatica"),
     queryFn: () =>
@@ -18,7 +20,7 @@ export default function RecentAdditions({ profileId }: { profileId: string }) {
         path: { profile_id: profileId },
         query: { status: "automatica" },
       }).then((r) => r.data),
-    refetchInterval: 5000,
+    refetchInterval: poll,
   })
   const undo = useMutation({
     mutationFn: (id: string) =>

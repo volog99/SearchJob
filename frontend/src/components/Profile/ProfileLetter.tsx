@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react"
 
 import { JobsService, LettersService } from "@/client"
 import { useAiCost } from "@/components/Common/AiCost"
+import { useBusyPoll } from "@/components/Tasks/useActiveTasks"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import useCustomToast from "@/hooks/useCustomToast"
@@ -39,13 +40,14 @@ export default function ProfileLetter({ profileId }: { profileId: string }) {
   const queryClient = useQueryClient()
   const { showSuccessToast } = useCustomToast()
   const key = profileKey(profileId, "letter")
+  const poll = useBusyPoll(10000) // solo mentre lavora qualcosa (P4)
   const state = useQuery({
     queryKey: key,
     queryFn: () =>
       LettersService.state({ path: { profile_id: profileId } }).then(
         (r) => r.data,
       ),
-    refetchInterval: 10000, // si accorge della lettera riscritta da sola
+    refetchInterval: poll, // si accorge della lettera riscritta da sola
   })
   const jobs = useQuery({
     queryKey: ["jobs", profileId],

@@ -189,6 +189,8 @@ description: Use when starting, implementing or finishing any development task i
 - Milestone piccole: una PR sola per due milestone (ogni PR costa ~12k token di notifiche).
 
 ## Fine milestone (prima della PR)
+- `scripts/prepr.sh`: niente residui di debug nel diff; il rapporto si confronta con `git diff --stat`.
+- Regole di stop, prove e token: `docs/ottimizzazione/processo-di-lavoro.md`.
 - Revisione leggera del diff della milestone (sicurezza tra utenti, privacy, termini d'uso).
 - **Prova reale via API** sul server avviato (`SCHEDULE_SEARCH=false uv run fastapi run searchjob/main.py`):
   il flusso principale della milestone con dati serviti in locale (es. `python3 -m http.server` sulle fixture).

@@ -19,6 +19,7 @@ import ProfileSheet from "@/components/Profile/ProfileSheet"
 import Proposals from "@/components/Profile/Proposals"
 import RecentAdditions from "@/components/Profile/RecentAdditions"
 import Stories from "@/components/Profile/Stories"
+import { useBusyPoll } from "@/components/Tasks/useActiveTasks"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import useActiveProfile, { setActiveProfile } from "@/hooks/useActiveProfile"
@@ -93,11 +94,12 @@ function GenerateCv({ profileId }: { profileId: string }) {
       }),
     onSettled: () => refreshProfile(queryClient, profileId),
   })
+  const poll = useBusyPoll(10000) // solo mentre lavora qualcosa (P4)
   const status = useQuery({
     queryKey: profileKey(profileId, "cv-status"),
     queryFn: () =>
       CvService.status({ path: { profile_id: profileId } }).then((r) => r.data),
-    refetchInterval: 10000, // si accorge del CV rigenerato da solo
+    refetchInterval: poll, // si accorge del CV rigenerato da solo
   })
   const latest = status.data?.cv
   const report = (make.data?.data.report ?? {}) as {
