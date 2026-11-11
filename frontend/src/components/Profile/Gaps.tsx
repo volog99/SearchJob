@@ -5,6 +5,7 @@ import { JobsService, ProfileDataService, type Suggestion } from "@/client"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import useCustomToast from "@/hooks/useCustomToast"
+import { profileKey } from "@/lib/queryKeys"
 import { handleError } from "@/utils"
 import FreeCourses from "./FreeCourses"
 
@@ -26,14 +27,14 @@ export default function Gaps({ profileId }: { profileId: string }) {
   const { showSuccessToast, showErrorToast } = useCustomToast()
   const [hidden, setHidden] = useState<string[]>([])
   const gaps = useQuery({
-    queryKey: ["gaps", profileId],
+    queryKey: profileKey(profileId, "gaps"),
     queryFn: () =>
       JobsService.getGaps({ path: { profile_id: profileId } }).then(
         (r) => r.data,
       ),
   })
   const suggestions = useQuery({
-    queryKey: ["suggestions", profileId],
+    queryKey: profileKey(profileId, "suggestions"),
     queryFn: () =>
       JobsService.getSuggestions({ path: { profile_id: profileId } }).then(
         (r) => r.data,
@@ -51,8 +52,8 @@ export default function Gaps({ profileId }: { profileId: string }) {
     onSuccess: () => showSuccessToast("Preferenze aggiornate"),
     onError: handleError.bind(showErrorToast),
     onSettled: () => {
-      for (const key of ["suggestions", "preferences"])
-        queryClient.invalidateQueries({ queryKey: [key, profileId] })
+      for (const part of ["suggestions", "preferences", "gaps"])
+        queryClient.invalidateQueries({ queryKey: profileKey(profileId, part) })
     },
   })
   const tips = (suggestions.data ?? []).filter(
@@ -93,7 +94,11 @@ export default function Gaps({ profileId }: { profileId: string }) {
         {tips.map((s) => (
           <div key={s.message} className="flex flex-wrap items-center gap-2">
             <span className="flex-1">{s.message}</span>
-            <Button size="sm" onClick={() => apply.mutate(s)}>
+            <Button
+              disabled={apply.isPending}
+              size="sm"
+              onClick={() => apply.mutate(s)}
+            >
               Applica
             </Button>
             <Button

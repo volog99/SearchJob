@@ -1,9 +1,13 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query"
 import { useNavigate } from "@tanstack/react-router"
-import { useState } from "react"
+import { useEffect, useState } from "react"
 
 import { ProfileDataService, ProfilesService, VaultService } from "@/client"
 import ZonePicker from "@/components/Common/ZonePicker"
+import {
+  endOnboarding,
+  startOnboarding,
+} from "@/components/Onboarding/onboardingState"
 import { wishesBody } from "@/components/Onboarding/wishes"
 import DropZone from "@/components/Profile/DropZone"
 import KeysSection from "@/components/Settings/KeysSection"
@@ -12,6 +16,7 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { PasswordInput } from "@/components/ui/password-input"
 import { setActiveProfile } from "@/hooks/useActiveProfile"
+import { PROFILES_KEY } from "@/lib/queryKeys"
 
 // Passi in italiano semplice (spec Fase 10 §10.5)
 const STEPS = [
@@ -33,9 +38,11 @@ export default function Wizard() {
   const queryClient = useQueryClient()
   const next = () => setStep((s) => s + 1)
   const navigate = useNavigate()
+  useEffect(startOnboarding, []) // il giro resta a schermo fino a «Fine» (F5)
   const finish = () => {
+    endOnboarding()
     queryClient.setQueryData(["vault"], { initialized: true, unlocked: true })
-    queryClient.invalidateQueries({ queryKey: ["profiles"] })
+    queryClient.invalidateQueries({ queryKey: PROFILES_KEY })
     navigate({ to: "/profilo" }) // il nuovo utente completa la scheda nel Profilo
   }
   const setup = useMutation({

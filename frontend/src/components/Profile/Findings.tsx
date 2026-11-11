@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 
 import { FindingsService } from "@/client"
 import { Button } from "@/components/ui/button"
+import { profileKey } from "@/lib/queryKeys"
 
 const KIND: Record<string, string> = {
   incongruenza: "Incongruenza",
@@ -14,7 +15,7 @@ const KIND: Record<string, string> = {
 export default function Findings({ profileId }: { profileId: string }) {
   const queryClient = useQueryClient()
   const { data } = useQuery({
-    queryKey: ["profile", profileId, "findings"],
+    queryKey: profileKey(profileId, "findings"),
     queryFn: () =>
       FindingsService.listFindings({ path: { profile_id: profileId } }).then(
         (r) => r.data,
@@ -31,7 +32,7 @@ export default function Findings({ profileId }: { profileId: string }) {
       FindingsService.setStatus({ path: { finding_id: id }, body: { status } }),
     onSettled: () =>
       queryClient.invalidateQueries({
-        queryKey: ["profile", profileId, "findings"],
+        queryKey: profileKey(profileId, "findings"),
       }),
   })
   if (!data?.length) return null

@@ -298,6 +298,7 @@ export default function KeyRow({
             </Button>
             {canMoveFirst && (
               <Button
+                disabled={patch.isPending}
                 variant="outline"
                 onClick={() => patch.mutate({ first: true })}
               >
@@ -318,6 +319,7 @@ export default function KeyRow({
               <span className="flex items-center gap-2 text-sm">
                 Eliminare la chiave?
                 <Button
+                  disabled={remove.isPending}
                   size="sm"
                   variant="destructive"
                   onClick={() => remove.mutate()}

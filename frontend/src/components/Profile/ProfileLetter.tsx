@@ -1,30 +1,30 @@
 // Lettera di presentazione nel profilo (spec Fase 9 §5): generale, aggiornata da sola, adattabile a un annuncio.
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { Copy, Download, Loader2 } from "lucide-react"
-import { useEffect, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 
 import { JobsService, LettersService } from "@/client"
 import { useAiCost } from "@/components/Common/AiCost"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import useCustomToast from "@/hooks/useCustomToast"
+import { runDownload, saveBlob } from "@/lib/download"
+import { keepDraft } from "@/lib/drafts"
+import { profileKey } from "@/lib/queryKeys"
 
 const euro = (v: number) =>
   new Intl.NumberFormat("it-IT", { style: "currency", currency: "EUR" }).format(
     v,
   )
 
-async function downloadPdf(id: string) {
-  const res = await LettersService.pdf({
-    path: { letter_id: id },
-    responseType: "blob",
+function downloadPdf(id: string) {
+  return runDownload(`lettera:${id}`, async () => {
+    const res = await LettersService.pdf({
+      path: { letter_id: id },
+      responseType: "blob",
+    })
+    saveBlob(res.data, "Lettera_di_presentazione.pdf")
   })
-  const url = URL.createObjectURL(res.data as unknown as Blob)
-  const a = document.createElement("a")
-  a.href = url
-  a.download = "Lettera_di_presentazione.pdf"
-  a.click()
-  URL.revokeObjectURL(url)
 }
 
 function Busy({ label }: { label: string }) {
@@ -38,7 +38,7 @@ function Busy({ label }: { label: string }) {
 export default function ProfileLetter({ profileId }: { profileId: string }) {
   const queryClient = useQueryClient()
   const { showSuccessToast } = useCustomToast()
-  const key = ["profile", profileId, "letter"]
+  const key = profileKey(profileId, "letter")
   const state = useQuery({
     queryKey: key,
     queryFn: () =>
@@ -57,11 +57,21 @@ export default function ProfileLetter({ profileId }: { profileId: string }) {
   const letter = state.data?.letter
   const [text, setText] = useState("")
   const [jobId, setJobId] = useState("")
-  useEffect(() => setText(letter?.text ?? ""), [letter?.text])
+  const server = useRef<string | null>(null) // ultimo testo letto dal server
+  useEffect(() => {
+    // il testo modificato e non salvato non si sovrascrive con la rilettura (F13)
+    const next = letter?.text ?? ""
+    const before = server.current // letto ora: l'aggiornamento di stato gira dopo (regola 242)
+    setText((cur) => keepDraft(cur, before ?? cur, next))
+    server.current = next
+  }, [letter?.text])
   const refresh = () => queryClient.invalidateQueries({ queryKey: key })
   const generate = useMutation({
     mutationFn: () =>
       LettersService.generate({ path: { profile_id: profileId } }),
+    onSuccess: () => {
+      server.current = null // lettera riscritta su richiesta: il testo nuovo sostituisce la bozza
+    },
     onSettled: refresh,
   })
   const save = useMutation({
@@ -102,7 +112,11 @@ export default function ProfileLetter({ profileId }: { profileId: string }) {
           </p>
         )}
         {state.data?.has_data && !letter && !generate.isPending && (
-          <Button className="self-start" onClick={() => generate.mutate()}>
+          <Button
+            disabled={generate.isPending}
+            className="self-start"
+            onClick={() => generate.mutate()}
+          >
             Scrivi la lettera (costo stimato {cost})
           </Button>
         )}

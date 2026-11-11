@@ -15,6 +15,7 @@ import {
   AlertTitle,
 } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
+import { profileKey } from "@/lib/queryKeys"
 
 export default function InterventionBanner({
   app,
@@ -29,7 +30,7 @@ export default function InterventionBanner({
   const scam = app.reason?.includes("truffa") ?? false
   const maybeSent = app.reason?.includes("già stata inviata") ?? false
   const archive = useQuery({
-    queryKey: ["profile", profileId, "archive", ""],
+    queryKey: profileKey(profileId, "archive", ""),
     queryFn: () =>
       DocumentsService.archive({ path: { profile_id: profileId } }).then(
         (r) => r.data,

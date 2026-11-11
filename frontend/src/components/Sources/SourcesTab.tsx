@@ -139,6 +139,7 @@ export default function SourcesTab({ profileId }: { profileId: string }) {
                         Reimpara
                       </Button>
                       <Button
+                        disabled={stopAi.isPending}
                         size="sm"
                         variant="outline"
                         onClick={() => stopAi.mutate(s.id ?? "")}

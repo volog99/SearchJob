@@ -6,6 +6,7 @@ import { useConfirm } from "@/components/Common/ConfirmProvider"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import useCustomToast from "@/hooks/useCustomToast"
+import { errorText } from "@/lib/errorText"
 
 const LABELS: Record<string, string> = {
   in_corso: "in corso",
@@ -15,13 +16,6 @@ const LABELS: Record<string, string> = {
   applicata: "applicata",
   scartata: "scartata",
   annullata: "annullata",
-}
-
-function errorText(e: unknown) {
-  return (
-    (e as { body?: { detail?: string } })?.body?.detail ??
-    "Operazione non riuscita"
-  )
 }
 
 /** Modalità sviluppatore: richieste di modifica, esito dei test, Applica (manuale), Scarta, Annulla. */
@@ -179,6 +173,7 @@ export default function DevChanges() {
             )}
             {["pronta", "test_rossi", "errore"].includes(c.status) && (
               <Button
+                disabled={act.isPending}
                 size="sm"
                 variant="outline"
                 onClick={() => act.mutate({ id: c.id, action: "discard" })}

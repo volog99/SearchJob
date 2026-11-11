@@ -3,12 +3,13 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { ProposalsService } from "@/client"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { profileKey, refreshProfile } from "@/lib/queryKeys"
 import { LABELS, summarize } from "./proposalText"
 
 export default function Proposals({ profileId }: { profileId: string }) {
   const queryClient = useQueryClient()
   const { data } = useQuery({
-    queryKey: ["profile", profileId, "proposals"],
+    queryKey: profileKey(profileId, "proposals"),
     queryFn: () =>
       ProposalsService.listProposals({ path: { profile_id: profileId } }).then(
         (r) => r.data,
@@ -20,8 +21,7 @@ export default function Proposals({ profileId }: { profileId: string }) {
       if (ok) await ProposalsService.accept({ path: { proposal_id: id } })
       else await ProposalsService.reject({ path: { proposal_id: id } })
     },
-    onSettled: () =>
-      queryClient.invalidateQueries({ queryKey: ["profile", profileId] }),
+    onSettled: () => refreshProfile(queryClient, profileId),
   })
   if (!data?.length) return null
   return (
@@ -51,12 +51,14 @@ export default function Proposals({ profileId }: { profileId: string }) {
               </div>
               <div className="flex gap-2">
                 <Button
+                  disabled={act.isPending}
                   size="sm"
                   onClick={() => act.mutate({ id: p.id ?? "", ok: true })}
                 >
                   Accetta
                 </Button>
                 <Button
+                  disabled={act.isPending}
                   size="sm"
                   variant="outline"
                   onClick={() => act.mutate({ id: p.id ?? "", ok: false })}

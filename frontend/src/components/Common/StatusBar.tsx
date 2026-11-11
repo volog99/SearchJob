@@ -24,14 +24,22 @@ export function StatusBarView({
   pageLoading: boolean
 }) {
   const first = running[0]
+  // al lettore di schermo solo il cambio di stato, non ogni percentuale (A3)
+  const announce = pageLoading
+    ? "Caricamento della pagina…"
+    : running.length > 1
+      ? `${running.length} attività in corso`
+      : (first?.label ?? "Pronto")
   return (
     <div
-      role="status"
       data-slot="status-bar"
       data-testid="barra-di-stato"
       className="bg-card text-muted-foreground sticky bottom-0 z-10 hidden md:flex h-6 shrink-0 items-center gap-4 border-t px-4 text-xs"
     >
-      <span className="min-w-0 flex-1 truncate">
+      <span role="status" className="sr-only">
+        {announce}
+      </span>
+      <span aria-hidden="true" className="min-w-0 flex-1 truncate">
         {pageLoading ? (
           "Caricamento della pagina…"
         ) : running.length > 1 ? (

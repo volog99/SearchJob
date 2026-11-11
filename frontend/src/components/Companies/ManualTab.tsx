@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 
 import { CompaniesService } from "@/client"
+import QueryState from "@/components/Common/QueryState"
 import { Button } from "@/components/ui/button"
 import useCustomToast from "@/hooks/useCustomToast"
 import { handleError } from "@/utils"
@@ -48,6 +49,18 @@ export default function ManualTab({ profileId }: { profileId: string }) {
     onError: handleError.bind(showErrorToast),
   })
   const items = (outreach.data ?? []).filter((o) => o.status === "manual")
+  // «Niente da contattare» solo a dati letti (F12)
+  if (outreach.isLoading || outreach.isError)
+    return (
+      <QueryState
+        what="le aziende da contattare"
+        loading={outreach.isLoading}
+        error={outreach.error}
+        onRetry={() => outreach.refetch()}
+      >
+        {null}
+      </QueryState>
+    )
   if (items.length === 0)
     return (
       <p className="text-sm text-muted-foreground">
@@ -78,6 +91,7 @@ export default function ManualTab({ profileId }: { profileId: string }) {
             <span className="mt-1 flex flex-wrap gap-2">
               {OUTCOMES.map(([outcome, label]) => (
                 <Button
+                  disabled={done.isPending}
                   key={outcome}
                   size="sm"
                   variant="outline"

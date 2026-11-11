@@ -60,7 +60,11 @@ function StoryForm({ story, onDone }: { story: Story; onDone: () => void }) {
         </label>
       ))}
       <span className="flex gap-2">
-        <Button size="sm" onClick={() => save.mutate(true)}>
+        <Button
+          disabled={save.isPending}
+          size="sm"
+          onClick={() => save.mutate(true)}
+        >
           Conferma storia
         </Button>
         <Button
@@ -126,7 +130,12 @@ export default function Stories({ profileId }: { profileId: string }) {
           >
             {propose.isPending ? "Preparo le storie…" : "Proponi storie"}
           </Button>
-          <Button size="sm" variant="outline" onClick={() => add.mutate()}>
+          <Button
+            disabled={add.isPending}
+            size="sm"
+            variant="outline"
+            onClick={() => add.mutate()}
+          >
             Nuova storia
           </Button>
         </span>

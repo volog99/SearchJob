@@ -49,6 +49,8 @@ export default function useNoteSync(profileId: string) {
   const [content, setContent] = useState<string | null>(null)
   const [state, setState] = useState<SaveState>("saved")
   const [rejected, setRejected] = useState<string | null>(null)
+  const [loadError, setLoadError] = useState(false) // lettura fallita: messaggio e «Riprova» (F13)
+  const [attempt, setAttempt] = useState(0)
   const version = useRef(0)
   const pending = useRef<string | null>(null)
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined)
@@ -117,29 +119,35 @@ export default function useNoteSync(profileId: string) {
   }, [profileId])
 
   useEffect(() => {
-    if (!profileId) return
+    // `attempt` letto qui: una nuova lettura a ogni «Riprova» (il lint toglie le dipendenze non usate, regola 243)
+    if (!profileId || attempt < 0) return
     let alive = true
-    NotesService.readNote({ path: { profile_id: profileId } }).then((r) => {
-      if (!alive || !r.data) return
-      if (pending.current !== null) return // testo locale non ancora salvato: non si sovrascrive
-      version.current = r.data.version
-      const draft = readDraft(profileId)
-      const saved = readRejected(profileId)
-      if (saved !== null) setRejected(saved)
-      if (draft && draft.base === r.data.version) {
-        setContent(draft.content) // bozza rimasta nel browser: si invia ora
-        pending.current = draft.content
-        void save()
-      } else {
-        if (draft && draft.content !== r.data.content) {
-          // bozza nata su una versione vecchia: non si sovrascrive il foglio, si mostra da copiare
-          setRejected(draft.content)
-          keepRejected(profileId, draft.content)
+    NotesService.readNote({ path: { profile_id: profileId } })
+      .then((r) => {
+        if (!alive || !r.data) return
+        setLoadError(false)
+        if (pending.current !== null) return // testo locale non ancora salvato: non si sovrascrive
+        version.current = r.data.version
+        const draft = readDraft(profileId)
+        const saved = readRejected(profileId)
+        if (saved !== null) setRejected(saved)
+        if (draft && draft.base === r.data.version) {
+          setContent(draft.content) // bozza rimasta nel browser: si invia ora
+          pending.current = draft.content
+          void save()
+        } else {
+          if (draft && draft.content !== r.data.content) {
+            // bozza nata su una versione vecchia: non si sovrascrive il foglio, si mostra da copiare
+            setRejected(draft.content)
+            keepRejected(profileId, draft.content)
+          }
+          writeDraft(profileId, null)
+          setContent(r.data.content)
         }
-        writeDraft(profileId, null)
-        setContent(r.data.content)
-      }
-    })
+      })
+      .catch(() => {
+        if (alive) setLoadError(true)
+      })
     const online = () => void save()
     window.addEventListener("online", online)
     return () => {
@@ -148,7 +156,7 @@ export default function useNoteSync(profileId: string) {
       clearTimeout(retry.current)
       if (pending.current !== null) void save() // mai perdere una modifica in attesa
     }
-  }, [profileId, save])
+  }, [profileId, save, attempt])
 
   const change = (text: string) => {
     pending.current = text
@@ -167,6 +175,8 @@ export default function useNoteSync(profileId: string) {
     content,
     state,
     rejected,
+    loadError,
+    retryLoad: () => setAttempt((n) => n + 1),
     clearRejected: () => {
       setRejected(null)
       keepRejected(profileId, null)

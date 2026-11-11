@@ -116,6 +116,14 @@ function NotesSheet({
           Cronologia
         </Button>
       </div>
+      {sync.loadError && sync.content === null && (
+        <div role="alert" className="flex items-center gap-2 text-sm">
+          Non riesco a leggere gli appunti.
+          <Button size="sm" variant="outline" onClick={sync.retryLoad}>
+            Riprova
+          </Button>
+        </div>
+      )}
       {sync.content !== null && (
         <NotesEditor
           value={sync.content}

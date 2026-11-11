@@ -3,6 +3,7 @@ import { useState } from "react"
 
 import { CompaniesService } from "@/client"
 import EmptyState from "@/components/Common/EmptyState"
+import QueryState from "@/components/Common/QueryState"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import useCustomToast from "@/hooks/useCustomToast"
@@ -60,6 +61,18 @@ export default function ToSendTab({ profileId }: { profileId: string }) {
     onError: handleError.bind(showErrorToast),
   })
   const items = (outreach.data ?? []).filter((o) => o.status !== "manual")
+  // «Nessuna candidatura» solo a dati letti: non mentre caricano o se la lettura fallisce (F12)
+  if (outreach.isLoading || outreach.isError)
+    return (
+      <QueryState
+        what="le candidature spontanee"
+        loading={outreach.isLoading}
+        error={outreach.error}
+        onRetry={() => outreach.refetch()}
+      >
+        {null}
+      </QueryState>
+    )
   if (items.length === 0)
     return (
       <EmptyState

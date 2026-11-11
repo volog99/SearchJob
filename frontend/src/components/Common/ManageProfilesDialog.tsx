@@ -24,6 +24,7 @@ import { Label } from "@/components/ui/label"
 import { LoadingButton } from "@/components/ui/loading-button"
 import { setActiveProfile } from "@/hooks/useActiveProfile"
 import { errorText } from "@/lib/errorText"
+import { PROFILES_KEY } from "@/lib/queryKeys"
 
 function RenameRow({
   profile,
@@ -45,7 +46,7 @@ function RenameRow({
         body: { name: name.trim() },
       }),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["profiles"] })
+      queryClient.invalidateQueries({ queryKey: PROFILES_KEY })
       onDone()
     },
   })
@@ -104,7 +105,7 @@ function CreateForm({ profiles }: { profiles: Profile[] }) {
       ProfilesService.createProfile({ body: { name: name.trim() } }),
     onSuccess: (res) => {
       if (res.data.id) setActiveProfile(res.data.id) // il nuovo profilo diventa attivo, come prima
-      queryClient.invalidateQueries({ queryKey: ["profiles"] })
+      queryClient.invalidateQueries({ queryKey: PROFILES_KEY })
       setName("")
       setTouched(false)
     },

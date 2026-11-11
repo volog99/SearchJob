@@ -9,6 +9,7 @@ import { PageError } from "@/components/Common/PageState"
 import type { TaskState } from "@/components/Tasks/TaskProgress"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
+import { serverDate } from "@/lib/dates"
 import AddJobDialog from "./AddJobDialog"
 import { splitDiscarded } from "./discarded"
 import JobDetailPanel from "./JobDetailPanel"
@@ -83,7 +84,7 @@ export default function JobsView(p: JobsViewProps) {
       j.commute_minutes == null ||
       j.commute_minutes <= p.maxMinutes) && // «entro N minuti»: senza tempo calcolato resta visibile
     (!p.mansione || j.job.occupation_label === p.mansione) &&
-    (!since || new Date(j.job.created_at ?? 0).getTime() >= since)
+    (!since || serverDate(j.job.created_at ?? "1970-01-01").getTime() >= since)
   const { shown, discarded } = splitDiscarded(
     usable.filter(inScope),
     filter === "Scartati",

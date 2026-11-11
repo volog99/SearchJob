@@ -69,3 +69,54 @@ export function formatDayMonth(day: string): string {
 export function formatDayMonthLong(date: Date): string {
   return `${date.getDate()} ${MONTHS_IT[date.getMonth()]}`
 }
+
+// Parti numeriche nell'ora di Roma (indipendenti dalla lingua di Intl).
+const ROME_PARTS = new Intl.DateTimeFormat("en-GB", {
+  timeZone: "Europe/Rome",
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+  hour: "2-digit",
+  minute: "2-digit",
+  hourCycle: "h23",
+})
+
+function romeParts(d: Date) {
+  const p = Object.fromEntries(
+    ROME_PARTS.formatToParts(d).map((x) => [x.type, x.value]),
+  )
+  return {
+    day: `${p.year}-${p.month}-${p.day}`,
+    time: `${p.hour}:${p.minute}`,
+  }
+}
+
+/** Il giorno di Roma «2026-11-11» (non quello UTC: vicino a mezzanotte cambiano). */
+export const romeDay = (d: Date) => romeParts(d).day
+
+/** Orario del server → valore di un campo `datetime-local` nell'ora di Roma. */
+export function romeInputValue(iso?: string | null): string {
+  if (!iso) return ""
+  const d = serverDate(iso)
+  if (Number.isNaN(d.getTime())) return ""
+  const p = romeParts(d)
+  return `${p.day}T${p.time}`
+}
+
+/** Valore di un campo `datetime-local` (ora di Roma) → ISO in UTC per il server. */
+export function romeInputToIso(value: string): string | null {
+  const m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/.exec(value)
+  if (!m) return null
+  const [y, mo, d, h, mi] = m.slice(1).map(Number)
+  const wanted = Date.UTC(y, mo - 1, d, h, mi)
+  let guess = wanted
+  for (let i = 0; i < 2; i++) {
+    // differenza tra l'ora di Roma dell'istante provato e quella voluta (gestisce l'ora legale)
+    const shown = romeInputValue(new Date(guess).toISOString())
+    const [sd, st] = shown.split("T")
+    const [sy, smo, sdd] = sd.split("-").map(Number)
+    const [sh, smi] = st.split(":").map(Number)
+    guess += wanted - Date.UTC(sy, smo - 1, sdd, sh, smi)
+  }
+  return new Date(guess).toISOString()
+}

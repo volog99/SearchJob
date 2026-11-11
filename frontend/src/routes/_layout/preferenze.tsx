@@ -24,6 +24,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import useActiveProfile from "@/hooks/useActiveProfile"
+import { profileKey } from "@/lib/queryKeys"
 import { CONTRACTS, SCHEDULES } from "@/lib/workOptions"
 
 const EMPTY: Preferences = {} // identità stabile: niente reset della bozza a ogni render
@@ -128,7 +129,7 @@ function PreferenzePage() {
   const id = active?.id ?? ""
   const confirm = useConfirm()
   const { data } = useQuery({
-    queryKey: ["profile", id, "preferences"],
+    queryKey: profileKey(id, "preferences"),
     queryFn: () =>
       ProfileDataService.dataGetPreferences({ path: { profile_id: id } }).then(
         (r) => r.data,

@@ -12,6 +12,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog"
 import useCustomToast from "@/hooks/useCustomToast"
+import { refreshProfile } from "@/lib/queryKeys"
 
 export default function DeleteDocumentDialog({
   doc,
@@ -45,8 +46,7 @@ export default function DeleteDocumentDialog({
       onDeleted?.()
       onClose()
     },
-    onSettled: () =>
-      queryClient.invalidateQueries({ queryKey: ["profile", profileId] }),
+    onSettled: () => refreshProfile(queryClient, profileId),
   })
   const list = items.data ?? []
   return (

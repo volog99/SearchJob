@@ -1,3 +1,4 @@
+import { sessionSignal } from "@/lib/cancel"
 /** Legge uno stream SSE da una POST autenticata (EventSource non supporta POST né l'header Authorization). */
 export type ChatEvent = {
   type: "step" | "message" | "error"
@@ -22,6 +23,7 @@ export async function postStream(
       Authorization: `Bearer ${localStorage.getItem("access_token") ?? ""}`,
     },
     body: JSON.stringify(body),
+    signal: sessionSignal(), // all'uscita la lettura si ferma (F14)
   })
   if (!res.ok || !res.body) {
     const detail = await res.json().catch(() => null)

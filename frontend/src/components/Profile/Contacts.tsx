@@ -6,13 +6,14 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import useCustomToast from "@/hooks/useCustomToast"
+import { profileKey } from "@/lib/queryKeys"
 import { handleError } from "@/utils"
 
 export default function Contacts({ profileId }: { profileId: string }) {
   const queryClient = useQueryClient()
   const { showSuccessToast, showErrorToast } = useCustomToast()
   const { data } = useQuery({
-    queryKey: ["profile", profileId, "contacts"],
+    queryKey: profileKey(profileId, "contacts"),
     queryFn: () =>
       ProfileDataService.dataGetContacts({
         path: { profile_id: profileId },
@@ -34,7 +35,7 @@ export default function Contacts({ profileId }: { profileId: string }) {
     onError: handleError.bind(showErrorToast),
     onSettled: () =>
       queryClient.invalidateQueries({
-        queryKey: ["profile", profileId, "contacts"],
+        queryKey: profileKey(profileId, "contacts"),
       }),
   })
   const missing = !data?.email || !data?.phone

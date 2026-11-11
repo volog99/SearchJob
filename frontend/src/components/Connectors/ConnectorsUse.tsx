@@ -85,7 +85,12 @@ export default function ConnectorsUse() {
       {proposed.map((c) => (
         <div key={c.url} className="flex items-center gap-2 text-sm">
           Proposto da un plugin: <b>{c.nome}</b> ({c.url})
-          <Button size="sm" variant="outline" onClick={() => link.mutate(c)}>
+          <Button
+            disabled={link.isPending}
+            size="sm"
+            variant="outline"
+            onClick={() => link.mutate(c)}
+          >
             Collega
           </Button>
         </div>

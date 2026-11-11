@@ -10,6 +10,7 @@ import {
   SheetTitle,
   SheetTrigger,
 } from "@/components/ui/sheet"
+import { errorText as baseErrorText } from "@/lib/errorText"
 
 type Evaluation = {
   punti_forti?: string[]
@@ -17,10 +18,8 @@ type Evaluation = {
   risposta_modello?: string | null
 }
 
-function errorText(e: unknown) {
-  const detail = (e as { body?: { detail?: string } })?.body?.detail
-  return detail ?? "Simulazione non disponibile: controlla il provider AI"
-}
+const errorText = (e: unknown) =>
+  baseErrorText(e, "Simulazione non disponibile: controlla il provider AI")
 
 /** Colloquio di prova: una domanda alla volta, valutazione di ogni risposta, giudizio finale. */
 export default function InterviewSimulation({ appId }: { appId: string }) {

@@ -14,6 +14,7 @@ Piano: `docs/superpowers/plans/2026-11-11-qualita-velocita-funzioni.md`.
 | Spec, piano, domande | ~25 | 0 | 0 | quattro domande di scelta e una di approvazione |
 | T1 · sicurezza e privacy (17 voci) | ~75 | 0 | 3 | fatta senza subagenti; 7 commit, 40 test nuovi, 3 guardie verificate con una mutazione |
 | T2 · bug del backend (19 voci) | ~110 | 0 | 6 | fatta senza subagenti; 7 commit; backend 1849 verdi, E2E 177 verdi al primo giro; 60 test nuovi (rossi prima della correzione); helper nuovi: `applications.accounts.pick_account`, `clock.day_start`/`local_date`, `providers.base.readable`, `tests/utils/locks.write_lock_free` |
+| T3 · bug del frontend e accessibilità (17 voci) | ~100 | 0 | 8 | fatta senza subagenti; 6 commit; 6 file di test unitari nuovi (33 test, rossi prima), 1 E2E nuovo (4 test); E2E 177/181 al primo giro: 3 rossi veri (lettera, appunti, barra di stato) corretti e verificati con un giro mirato; helper nuovi: `lib/queryKeys`, `lib/drafts`, `lib/cancel`, `runDownload`, `romeDay`/`romeInputValue`/`romeInputToIso`, `onboardingState`, `chatSession` |
 
 ## Sprechi trovati e ottimizzazioni applicate
 
@@ -26,3 +27,8 @@ Piano: `docs/superpowers/plans/2026-11-11-qualita-velocita-funzioni.md`.
 - **Helper unici al posto di correzioni sparse:** `jobs.clean` (testo esterno), `core.throttle` (tentativi),
   `webpolicy.guard_requests` (browser), `profiles.delete.owner_cleanup` (file e segreti). La skill li elenca nella
   checklist nuova «sicurezza delle rotte», così la prossima funzione li riusa senza cercarli.
+- **T3: sostituzioni in blocco con script ad ancore** (chiavi di cache in 28 file, `disabled` in 26) invece di Edit uno per
+  uno; ma uno scanner di tag JSX che si fermava al primo `>` (quello di `=>`) ha inserito doppioni: due tentativi in più
+  (regola 244). Asserzioni su sorgenti intere con `includes()` e `toBe(true)`, non `toContain` (regola 241).
+- **T3: `scripts/commit.sh` fa sempre il push**: ora `NO_PUSH=1 scripts/commit.sh …` committa soltanto (regola 245).
+

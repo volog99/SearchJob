@@ -8,6 +8,7 @@ import { Label } from "@/components/ui/label"
 import { Progress } from "@/components/ui/progress"
 import { Switch } from "@/components/ui/switch"
 import useCustomToast from "@/hooks/useCustomToast"
+import { refreshProfile } from "@/lib/queryKeys"
 import { handleError } from "@/utils"
 import UploadSummaryDialog from "./UploadSummaryDialog"
 
@@ -59,9 +60,7 @@ export default function DropZone({ profileId }: { profileId: string }) {
         })
         for (const doc of data ?? [])
           if (doc.upload_batch !== batch) known.push(doc.original_name)
-        await queryClient.invalidateQueries({
-          queryKey: ["profile", profileId],
-        })
+        await refreshProfile(queryClient, profileId)
       }
       setShown({ batch, known })
       return groups.length
@@ -73,7 +72,7 @@ export default function DropZone({ profileId }: { profileId: string }) {
     onError: handleError.bind(showErrorToast),
     onSettled: () => {
       setSending(null)
-      queryClient.invalidateQueries({ queryKey: ["profile", profileId] })
+      refreshProfile(queryClient, profileId)
     },
   })
   const send = (list: FileList | null) =>

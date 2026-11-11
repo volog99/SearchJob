@@ -14,15 +14,18 @@ import CompletenessWarning from "@/components/Profile/CompletenessWarning"
 import SourcesTab, { useSources } from "@/components/Sources/SourcesTab"
 import { NEEDS_FIX } from "@/components/Sources/sourceLabels"
 import useActiveProfile from "@/hooks/useActiveProfile"
-import { saveBlob } from "@/lib/download"
+import { runDownload, saveBlob } from "@/lib/download"
+import { profileKey } from "@/lib/queryKeys"
 
-async function exportJobs(profileId: string, fmt: "xlsx" | "csv") {
-  const res = await JobsService.exportJobsFile({
-    path: { profile_id: profileId },
-    query: { fmt },
-    responseType: "blob",
+function exportJobs(profileId: string, fmt: "xlsx" | "csv") {
+  return runDownload(`annunci:${fmt}`, async () => {
+    const res = await JobsService.exportJobsFile({
+      path: { profile_id: profileId },
+      query: { fmt },
+      responseType: "blob",
+    })
+    saveBlob(res.data, `annunci.${fmt}`)
   })
-  saveBlob(res.data, `annunci.${fmt}`)
 }
 
 type AnnunciSearch = { mansione?: string; giorni?: number }
@@ -47,7 +50,7 @@ function Annunci() {
   const search = useSearchRun(id)
   const sourcesList = useSources(id).data ?? []
   const prefs = useQuery({
-    queryKey: ["profile", id, "preferences"],
+    queryKey: profileKey(id, "preferences"),
     queryFn: () =>
       ProfileDataService.dataGetPreferences({ path: { profile_id: id } }).then(
         (r) => r.data,

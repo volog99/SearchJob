@@ -11,6 +11,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Progress } from "@/components/ui/progress"
 import { downloadDocument as download } from "@/lib/download"
+import { profileKey, refreshProfile } from "@/lib/queryKeys"
 import DeleteDocumentDialog from "./DeleteDocumentDialog"
 import DocumentPreview, { type PreviewDoc } from "./DocumentPreview"
 import { CATEGORY, isAnalyzing, OPEN_DOCUMENT } from "./documentKind"
@@ -38,11 +39,10 @@ export default function Archive({ profileId }: { profileId: string }) {
   const reanalyze = useMutation({
     mutationFn: (id: string) =>
       DocumentsService.reanalyze({ path: { document_id: id } }),
-    onSettled: () =>
-      queryClient.invalidateQueries({ queryKey: ["profile", profileId] }),
+    onSettled: () => refreshProfile(queryClient, profileId),
   })
   const { data } = useQuery({
-    queryKey: ["profile", profileId, "archive", q],
+    queryKey: profileKey(profileId, "archive", q),
     queryFn: () =>
       DocumentsService.archive({
         path: { profile_id: profileId },

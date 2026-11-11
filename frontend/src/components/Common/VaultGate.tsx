@@ -6,6 +6,10 @@ import type { ReactNode } from "react"
 import { VaultService } from "@/client"
 import LockScreen from "@/components/Common/LockScreen"
 import { PageError, PageLoading } from "@/components/Common/PageState"
+import {
+  useOnboarding,
+  vaultView,
+} from "@/components/Onboarding/onboardingState"
 import Wizard from "@/components/Onboarding/Wizard"
 import useAuth from "@/hooks/useAuth"
 import { errorText } from "@/lib/errorText"
@@ -62,8 +66,11 @@ function WaitForAdmin() {
 
 export default function VaultGate({ children }: { children: ReactNode }) {
   const { user } = useAuth()
-  const { data, isLoading, isError, error, refetch } = useVaultStatus()
-  if (isError)
+  const { data, isError, error, refetch } = useVaultStatus()
+  const onboarding = useOnboarding()
+  const view = vaultView({ data, isError, user, onboarding })
+  if (view === "wizard") return <Wizard /> // resta fino a «Fine», anche a cassaforte già creata (F5)
+  if (view === "error")
     return (
       <PageError
         what="lo stato della cassaforte"
@@ -71,12 +78,9 @@ export default function VaultGate({ children }: { children: ReactNode }) {
         onRetry={() => refetch()}
       />
     )
-  if (isLoading || !data) return <PageLoading />
-  if (!data.initialized) {
-    // la cassaforte è unica per tutta l'installazione: la crea solo l'amministratore
-    if (!user) return <PageLoading />
-    return user.is_superuser ? <Wizard /> : <WaitForAdmin />
-  }
-  if (!data.unlocked) return <Unlock />
+  if (view === "loading") return <PageLoading />
+  // la cassaforte è unica per tutta l'installazione: la crea solo l'amministratore
+  if (view === "wait") return <WaitForAdmin />
+  if (view === "unlock") return <Unlock />
   return <>{children}</>
 }

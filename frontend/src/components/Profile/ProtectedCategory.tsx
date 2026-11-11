@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 
 import { ProfileDataService } from "@/client"
 import useCustomToast from "@/hooks/useCustomToast"
+import { profileKey } from "@/lib/queryKeys"
 import { handleError } from "@/utils"
 
 const OPTIONS: [string, string][] = [
@@ -18,7 +19,7 @@ export default function ProtectedCategory({
 }) {
   const queryClient = useQueryClient()
   const { showSuccessToast, showErrorToast } = useCustomToast()
-  const key = ["profile", profileId, "protected"]
+  const key = profileKey(profileId, "protected")
   const current = useQuery({
     queryKey: key,
     queryFn: () =>

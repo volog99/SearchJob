@@ -22,6 +22,7 @@ import Stories from "@/components/Profile/Stories"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import useActiveProfile, { setActiveProfile } from "@/hooks/useActiveProfile"
+import { PROFILES_KEY, profileKey, refreshProfile } from "@/lib/queryKeys"
 
 export const Route = createFileRoute("/_layout/profilo")({
   component: Profilo,
@@ -42,7 +43,7 @@ function NewProfile() {
       }),
     onSuccess: (res) => {
       if (res.data.id) setActiveProfile(res.data.id)
-      queryClient.invalidateQueries({ queryKey: ["profiles"] })
+      queryClient.invalidateQueries({ queryKey: PROFILES_KEY })
     },
   })
   return (
@@ -90,11 +91,10 @@ function GenerateCv({ profileId }: { profileId: string }) {
         path: { profile_id: profileId },
         body: { style, lang },
       }),
-    onSettled: () =>
-      queryClient.invalidateQueries({ queryKey: ["profile", profileId] }),
+    onSettled: () => refreshProfile(queryClient, profileId),
   })
   const status = useQuery({
-    queryKey: ["profile", profileId, "cv-status"],
+    queryKey: profileKey(profileId, "cv-status"),
     queryFn: () =>
       CvService.status({ path: { profile_id: profileId } }).then((r) => r.data),
     refetchInterval: 10000, // si accorge del CV rigenerato da solo

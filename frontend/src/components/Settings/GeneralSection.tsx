@@ -17,6 +17,8 @@ import {
 } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
+import { romeDay } from "@/lib/dates"
+import { saveBlob } from "@/lib/download"
 import { SettingsGroup } from "./SettingsGroup"
 import { errorReason, useAppSettings } from "./useAppSettings"
 
@@ -34,12 +36,11 @@ function Backup({ admin }: { admin: boolean }) {
         parseAs: "blob",
       } as never).then((r) => r.data as unknown as Blob),
     onSuccess: (blob) => {
-      const url = URL.createObjectURL(blob)
-      const link = document.createElement("a")
-      link.href = url
-      link.download = `searchjob-backup-${new Date().toISOString().slice(0, 10).replace(/-/g, "")}.sjbak`
-      link.click()
-      URL.revokeObjectURL(url)
+      // il link resta valido finché il browser avvia lo scaricamento (F14); data nel giorno di Roma
+      saveBlob(
+        blob,
+        `searchjob-backup-${romeDay(new Date()).replace(/-/g, "")}.sjbak`,
+      )
       setMessage("Backup scaricato.")
     },
     onError: (err) => setMessage(`Backup non riuscito: ${errorReason(err)}`),

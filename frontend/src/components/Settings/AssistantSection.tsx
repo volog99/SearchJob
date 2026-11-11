@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { DevmodeService } from "@/client"
 import { Switch } from "@/components/ui/switch"
 import useCustomToast from "@/hooks/useCustomToast"
+import { errorText } from "@/lib/errorText"
 
 /** ⚙ Assistente: modalità sviluppatore (solo amministratore, spenta di default). */
 export default function AssistantSection() {
@@ -15,11 +16,7 @@ export default function AssistantSection() {
   const toggle = useMutation({
     mutationFn: (enabled: boolean) =>
       DevmodeService.setDevMode({ body: { enabled } }),
-    onError: (e) =>
-      showErrorToast(
-        (e as { body?: { detail?: string } })?.body?.detail ??
-          "Operazione non riuscita",
-      ),
+    onError: (e) => showErrorToast(errorText(e)),
     onSettled: () => queryClient.invalidateQueries({ queryKey: ["dev-mode"] }),
   })
   if (!state.data)

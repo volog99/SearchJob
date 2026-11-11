@@ -28,7 +28,12 @@ function Vault({ admin }: { admin: boolean }) {
               : "Bloccata."}
       </span>
       {admin && status?.unlocked && (
-        <Button variant="outline" size="sm" onClick={() => lock.mutate()}>
+        <Button
+          disabled={lock.isPending}
+          variant="outline"
+          size="sm"
+          onClick={() => lock.mutate()}
+        >
           Blocca ora
         </Button>
       )}

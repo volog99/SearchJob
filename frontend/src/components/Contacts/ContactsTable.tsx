@@ -9,10 +9,10 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
+import { formatDate } from "@/lib/dates"
 import { deadlineText } from "./contactRows"
 
-const day = (value?: string | null) =>
-  value ? new Date(value).toLocaleDateString("it-IT") : "—"
+const day = (value?: string | null) => (value ? formatDate(value) : "—")
 
 /** Tabella della rubrica: un clic apre la scheda del contatto. */
 export default function ContactsTable({

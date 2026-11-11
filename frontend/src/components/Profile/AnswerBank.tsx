@@ -4,11 +4,12 @@ import { useState } from "react"
 import { ProfileDataService } from "@/client"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
+import { profileKey } from "@/lib/queryKeys"
 
 export default function AnswerBank({ profileId }: { profileId: string }) {
   const queryClient = useQueryClient()
   const { data } = useQuery({
-    queryKey: ["profile", profileId, "answers"],
+    queryKey: profileKey(profileId, "answers"),
     queryFn: () =>
       ProfileDataService.dataListAnswers({
         path: { profile_id: profileId },
@@ -23,7 +24,7 @@ export default function AnswerBank({ profileId }: { profileId: string }) {
       }),
     onSettled: () =>
       queryClient.invalidateQueries({
-        queryKey: ["profile", profileId, "answers"],
+        queryKey: profileKey(profileId, "answers"),
       }),
   })
   const answers = data ?? []

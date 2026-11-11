@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import useCustomToast from "@/hooks/useCustomToast"
 import { plural } from "@/lib/italian"
+import { profileKey } from "@/lib/queryKeys"
 import { handleError } from "@/utils"
 import { foundBy, preparedSummary } from "./companyText"
 
@@ -38,7 +39,7 @@ export default function FindTab({
   }>()
   // comune proposto dalla zona delle Preferenze, modificabile
   const prefs = useQuery({
-    queryKey: ["profile", profileId, "preferences"],
+    queryKey: profileKey(profileId, "preferences"),
     queryFn: () =>
       ProfileDataService.dataGetPreferences({
         path: { profile_id: profileId },

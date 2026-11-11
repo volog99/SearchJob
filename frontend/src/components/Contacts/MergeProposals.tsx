@@ -66,6 +66,7 @@ export default function MergeProposals({ profileId }: { profileId: string }) {
                 Tieni {b.email ?? b.phone}
               </Button>
               <Button
+                disabled={dismiss.isPending}
                 size="sm"
                 variant="ghost"
                 aria-label={`Non sono la stessa persona: ${a.title}`}

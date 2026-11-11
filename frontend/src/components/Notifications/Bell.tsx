@@ -58,6 +58,7 @@ export default function Bell() {
         )}
         {list.map((n) => (
           <DropdownMenuItem
+            disabled={read.isPending}
             key={n.id}
             asChild
             onSelect={() => read.mutate(n.id ?? "")}

@@ -7,6 +7,7 @@ import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
+import { errorText } from "@/lib/errorText"
 
 type Prop = { type?: string; description?: string; enum?: string[] }
 type Tool = {
@@ -14,13 +15,6 @@ type Tool = {
   description?: string
   read_only?: boolean
   input_schema?: { properties?: Record<string, Prop>; required?: string[] }
-}
-
-function errorText(e: unknown) {
-  return (
-    (e as { body?: { detail?: string } })?.body?.detail ??
-    "Operazione non riuscita"
-  )
 }
 
 function convert(value: string, prop: Prop): unknown {

@@ -57,6 +57,7 @@ export default function FromNotes({
             </Button>
             {l.status !== "ok" && (
               <Button
+                disabled={remove.isPending}
                 size="sm"
                 variant="ghost"
                 className="h-auto p-0 text-destructive"

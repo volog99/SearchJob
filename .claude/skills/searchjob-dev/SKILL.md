@@ -91,6 +91,12 @@ description: Use when starting, implementing or finishing any development task i
       `errorText()` di `@/lib/errorText`, liste vuote con `EmptyState`, interruttori con `Switch`,
       colori con i token (`text-warning`, `bg-success-soft`…, mai esadecimali), dettagli tecnici
       (token, nomi interni) dentro `<Technical>`; negli E2E `withExpert(page)` li accende.
+- [ ] Helper del frontend (Qualità T3): chiavi di cache solo da `@/lib/queryKeys` (`profileKey`, `PROFILES_KEY`,
+      `refreshProfile` dopo ogni modifica al profilo); bozze con `keepDraft`/`createRevision` di `@/lib/drafts`;
+      scaricamenti con `runDownload` di `@/lib/download`; date con `formatDate`, `romeDay`, `romeInputValue`/
+      `romeInputToIso` di `@/lib/dates` (mai `toLocaleDateString` né `toISOString().slice(0, 10)`); pulsanti che
+      inviano un'azione con `disabled={x.isPending}`; letture che possono fallire con `QueryState`.
+- [ ] Dopo `bun run lint` ricontrolla gli effetti: Biome toglie le dipendenze che il corpo non legge (regola 243).
 
 ## Checklist: migrazione
 - [ ] `scripts/mig.sh NNNN nome`, poi `server_default` per ogni colonna NOT NULL e nome esplicito per

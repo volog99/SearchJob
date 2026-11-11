@@ -8,6 +8,7 @@ import PageHeader from "@/components/Common/PageHeader"
 import {
   errorCause,
   NoProfile,
+  PageError,
   PageLoading,
 } from "@/components/Common/PageState"
 import Phases from "@/components/Common/Phases"
@@ -27,6 +28,8 @@ import useActiveProfile from "@/hooks/useActiveProfile"
 import useAutosave from "@/hooks/useAutosave"
 import useCustomToast from "@/hooks/useCustomToast"
 import { downloadDocument } from "@/lib/download"
+import { createRevision } from "@/lib/drafts"
+import { PROFILES_KEY, profileKey, refreshProfile } from "@/lib/queryKeys"
 import { handleError } from "@/utils"
 
 export const Route = createFileRoute("/_layout/cv")({
@@ -41,7 +44,7 @@ function Studio({ profileId, sheet }: { profileId: string; sheet: Sheet }) {
   const queryClient = useQueryClient()
   const { showSuccessToast, showErrorToast } = useCustomToast()
   const saved = useQuery({
-    queryKey: ["profile", profileId, "cv-settings"],
+    queryKey: profileKey(profileId, "cv-settings"),
     queryFn: () =>
       CvService.readSettings({ path: { profile_id: profileId } }).then(
         (r) => r.data as Settings,
@@ -52,14 +55,15 @@ function Studio({ profileId, sheet }: { profileId: string; sheet: Sheet }) {
     work: sheet.work ?? [],
   })
   const [settings, setSettings] = useState<Settings | null>(null)
-  const [dirty, setDirty] = useState(false)
+  const [rev] = useState(createRevision) // F2: modifiche fatte durante il salvataggio non si perdono
   const [style, setStyle] = useState<Style>("ats")
   const [pdfCheck, setPdfCheck] = useState<AtsPdf>()
   useEffect(() => {
     if (saved.data && !settings) setSettings(saved.data)
   }, [saved.data, settings])
   const save = async () => {
-    if (!dirty || !settings) return
+    if (!rev.dirty() || !settings) return
+    const saving = rev.begin()
     const path = { profile_id: profileId }
     await CvService.editSection({
       path: { ...path, section: "basics" },
@@ -79,13 +83,13 @@ function Studio({ profileId, sheet }: { profileId: string; sheet: Sheet }) {
         highlight: settings.highlight.filter((h) => h.trim()),
       },
     })
-    setDirty(false)
-    await queryClient.invalidateQueries({ queryKey: ["profiles"] })
+    rev.done(saving)
+    await queryClient.invalidateQueries({ queryKey: PROFILES_KEY })
   }
   // si salva da solo poco dopo l'ultima modifica (piano M6): niente pulsante «Salva»
   const auto = useAutosave(() => save(), 1000)
   const touch = () => {
-    setDirty(true)
+    rev.touch()
     auto.change(String(Date.now()))
   }
   const generate = useMutation({
@@ -99,7 +103,7 @@ function Studio({ profileId, sheet }: { profileId: string; sheet: Sheet }) {
     onSuccess: (cv) => {
       setPdfCheck((cv.report as { ats_pdf?: AtsPdf }).ats_pdf)
       showSuccessToast("CV generato: lo trovi nell'archivio, in «CV generati»")
-      queryClient.invalidateQueries({ queryKey: ["profile", profileId] })
+      refreshProfile(queryClient, profileId)
     },
     onError: handleError.bind(showErrorToast),
   })
@@ -110,7 +114,7 @@ function Studio({ profileId, sheet }: { profileId: string; sheet: Sheet }) {
       showSuccessToast(
         `«${name}» aggiunta alle competenze: al colloquio preparati a dimostrarla`,
       )
-      queryClient.invalidateQueries({ queryKey: ["profiles"] })
+      queryClient.invalidateQueries({ queryKey: PROFILES_KEY })
     },
     onError: handleError.bind(showErrorToast),
   })
@@ -128,6 +132,14 @@ function Studio({ profileId, sheet }: { profileId: string; sheet: Sheet }) {
     cv: generate.data,
     error: generate.error ? errorCause(generate.error) : undefined,
   })
+  if (saved.isError && !settings)
+    return (
+      <PageError
+        what="le impostazioni del CV"
+        error={saved.error}
+        onRetry={() => saved.refetch()}
+      />
+    )
   if (!settings) return <PageLoading />
   return (
     <div className="flex flex-col gap-4">
@@ -238,7 +250,7 @@ function Studio({ profileId, sheet }: { profileId: string; sheet: Sheet }) {
                 onAccepted={(p) => {
                   const work = ((p.sheet ?? {}) as Sheet).work ?? []
                   setDraft((d) => ({ ...d, work }))
-                  queryClient.invalidateQueries({ queryKey: ["profiles"] })
+                  queryClient.invalidateQueries({ queryKey: PROFILES_KEY })
                 }}
               />
             </div>

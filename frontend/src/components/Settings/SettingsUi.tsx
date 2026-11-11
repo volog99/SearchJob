@@ -1,7 +1,8 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query"
-import { useEffect, useState } from "react"
+import { useEffect } from "react"
 
 import { AppSettingsService } from "@/client"
+import { useConfirm } from "@/components/Common/ConfirmProvider"
 import SaveIndicator from "@/components/Common/SaveIndicator"
 import { Button } from "@/components/ui/button"
 import { useSaveStatus } from "@/hooks/useSaveStatus"
@@ -51,7 +52,7 @@ export function SectionHeader({
 /** «Ripristina predefiniti» in fondo alla sezione: solo i campi della sezione, con conferma. */
 export function ResetDefaults({ section }: { section: SectionId }) {
   const queryClient = useQueryClient()
-  const [asking, setAsking] = useState(false)
+  const confirm = useConfirm()
   const reset = useMutation({
     mutationFn: () =>
       AppSettingsService.resetAppSettings({
@@ -62,7 +63,6 @@ export function ResetDefaults({ section }: { section: SectionId }) {
       queryClient.setQueryData(APP_SETTINGS_KEY, data)
       queryClient.invalidateQueries() // anche i riquadri ospitati (regole di lettura, livello AI)
       setSaveState({ kind: "saved" })
-      setAsking(false)
     },
     onError: (err) =>
       setSaveState({
@@ -71,30 +71,23 @@ export function ResetDefaults({ section }: { section: SectionId }) {
         retry: () => reset.mutate(),
       }),
   })
-  if (!asking)
-    return (
-      <div className="border-t pt-4">
-        <Button variant="outline" onClick={() => setAsking(true)}>
-          Ripristina predefiniti
-        </Button>
-      </div>
-    )
   return (
-    <div className="flex flex-wrap items-center gap-2 border-t pt-4 text-sm">
-      <span>
-        Riporto ai valori consigliati i campi di questa sezione? Chiavi, account
-        e connettori restano come sono.
-      </span>
+    <div className="border-t pt-4">
       <Button
-        variant="destructive"
-        size="sm"
+        variant="outline"
         disabled={reset.isPending}
-        onClick={() => reset.mutate()}
+        onClick={async () => {
+          // dialogo vero con fuoco, Esc e trappola (A1)
+          const ok = await confirm({
+            title: "Ripristinare i valori consigliati?",
+            description:
+              "Riporto ai valori consigliati i campi di questa sezione. Chiavi, account e connettori restano come sono.",
+            confirmLabel: "Sì, ripristina",
+          })
+          if (ok) reset.mutate()
+        }}
       >
-        Sì, ripristina
-      </Button>
-      <Button variant="ghost" size="sm" onClick={() => setAsking(false)}>
-        Annulla
+        Ripristina predefiniti
       </Button>
     </div>
   )

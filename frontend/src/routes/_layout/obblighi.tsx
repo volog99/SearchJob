@@ -25,7 +25,9 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import useActiveProfile from "@/hooks/useActiveProfile"
 import useCustomToast from "@/hooks/useCustomToast"
-import { saveBlob } from "@/lib/download"
+import { formatDate, romeDay } from "@/lib/dates"
+import { runDownload, saveBlob } from "@/lib/download"
+import { profileKey } from "@/lib/queryKeys"
 import { handleError } from "@/utils"
 
 export const Route = createFileRoute("/_layout/obblighi")({
@@ -60,7 +62,7 @@ const STATE: Record<string, [string, "secondary" | "outline" | "destructive"]> =
     fatto: ["fatto", "secondary"],
     in_ritardo: ["in ritardo", "destructive"],
   }
-const it = (d: string) => new Date(d).toLocaleDateString("it-IT")
+const it = (d: string) => formatDate(d) // giorno di Roma, non del browser (F10)
 
 function Supports({
   profileId,
@@ -256,7 +258,7 @@ function SummonsForm({ profileId }: { profileId: string }) {
   const [form, setForm] = useState({ at: "", place: "", note: "" })
   // «CPI di <zona>» proposto dalla zona delle Preferenze (spec Fase 10 §10.4)
   const prefs = useQuery({
-    queryKey: ["profile", profileId, "preferences"],
+    queryKey: profileKey(profileId, "preferences"),
     queryFn: () =>
       ProfileDataService.dataGetPreferences({
         path: { profile_id: profileId },
@@ -343,7 +345,7 @@ function Journal({ profileId }: { profileId: string }) {
   const [days, setDays] = useState(30)
   const end = new Date()
   const start = new Date(end.getTime() - days * 86_400_000)
-  const iso = (d: Date) => d.toISOString().slice(0, 10)
+  const iso = romeDay
   const query = { start: iso(start), end: iso(end) }
   const rows = useQuery({
     queryKey: ["journal", profileId, days],
@@ -362,14 +364,15 @@ function Journal({ profileId }: { profileId: string }) {
           }[],
       ),
   })
-  const download = async (fmt: "csv" | "pdf") => {
-    const res = await ObligationsService.getJournal({
-      path: { profile_id: profileId },
-      query: { ...query, fmt },
-      responseType: "blob",
+  const download = (fmt: "csv" | "pdf") =>
+    runDownload(`registro:${fmt}`, async () => {
+      const res = await ObligationsService.getJournal({
+        path: { profile_id: profileId },
+        query: { ...query, fmt },
+        responseType: "blob",
+      })
+      saveBlob(res.data as unknown as Blob, `registro-attivita.${fmt}`)
     })
-    saveBlob(res.data as unknown as Blob, `registro-attivita.${fmt}`)
-  }
   return (
     <Card>
       <CardHeader>

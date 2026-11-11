@@ -1,4 +1,5 @@
 import { type Task, TasksService } from "@/client"
+import { sessionSignal } from "@/lib/cancel"
 
 /** Avvisa il pannello «Attività» che è partito un lavoro. */
 export const TASK_STARTED = "searchjob:task-started"
@@ -13,13 +14,26 @@ export async function waitTask(
   }: { tries?: number; label?: string; onProgress?: (t: Task) => void } = {},
 ): Promise<void> {
   window.dispatchEvent(new Event(TASK_STARTED))
+  const signal = sessionSignal() // all'uscita l'attesa si ferma (F14)
+  const stopped = () => new Error("Attesa annullata")
   for (let i = 0; i < tries; i++) {
+    if (signal.aborted) throw stopped()
     const { data } = await TasksService.getTask({ path: { task_id: id } })
     onProgress?.(data)
     if (data.status === "done") return
     if (data.status === "error")
       throw new Error((data.error ?? `${label} non è riuscita`).split("\n")[0])
-    await new Promise((r) => setTimeout(r, 1500))
+    await new Promise<void>((resolve, reject) => {
+      const timer = setTimeout(resolve, 1500)
+      signal.addEventListener(
+        "abort",
+        () => {
+          clearTimeout(timer)
+          reject(stopped())
+        },
+        { once: true },
+      )
+    })
   }
   throw new Error(`${label} sta impiegando troppo: riprova più tardi`)
 }

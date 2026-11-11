@@ -8,6 +8,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import useCustomToast from "@/hooks/useCustomToast"
+import { profileKey } from "@/lib/queryKeys"
 import { handleError } from "@/utils"
 
 const PERIOD_DAYS = 90 // conferma su SIISL ogni 90 giorni
@@ -25,7 +26,7 @@ export function nextConfirmation(
 export default function SflCard({ profileId }: { profileId: string }) {
   const queryClient = useQueryClient()
   const { showErrorToast } = useCustomToast()
-  const key = ["profile", profileId, "preferences"]
+  const key = profileKey(profileId, "preferences")
   const { data } = useQuery({
     queryKey: key,
     queryFn: () =>

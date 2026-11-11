@@ -8,6 +8,7 @@ import { useState } from "react"
 import { DocumentsService } from "@/client"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
+import { profileKey } from "@/lib/queryKeys"
 import { OPEN_DOCUMENT } from "./documentKind"
 import SheetEditor from "./SheetEditor"
 import {
@@ -163,7 +164,7 @@ export default function SheetDetails({
     if (search.modifica) navigate({ to: "/profilo", search: {}, replace: true })
   }
   const docs = useQuery({
-    queryKey: ["profile", profileId, "documents"],
+    queryKey: profileKey(profileId, "documents"),
     queryFn: () =>
       DocumentsService.listDocuments({ path: { profile_id: profileId } }).then(
         (r) => r.data,

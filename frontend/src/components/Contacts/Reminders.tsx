@@ -70,6 +70,7 @@ export default function Reminders({
             {new Date(r.due_at).toLocaleDateString("it-IT")} — {r.text}
           </span>
           <Button
+            disabled={remove.isPending}
             size="sm"
             variant="ghost"
             aria-label={`Elimina promemoria ${r.text}`}
@@ -87,6 +88,7 @@ export default function Reminders({
       />
       <div className="flex flex-wrap items-center gap-2">
         <Button
+          disabled={add.isPending}
           size="sm"
           variant="outline"
           onClick={() => add.mutate(new Date().toISOString())}
@@ -94,6 +96,7 @@ export default function Reminders({
           Per oggi
         </Button>
         <Button
+          disabled={add.isPending}
           size="sm"
           variant="outline"
           onClick={() => add.mutate(at9(twoWeeks))}

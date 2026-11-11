@@ -8,6 +8,7 @@ import {
   type UserRegister,
   UsersService,
 } from "@/client"
+import { cancelWaits } from "@/lib/cancel"
 import { handleError } from "@/utils"
 import useCustomToast from "./useCustomToast"
 
@@ -55,6 +56,8 @@ const useAuth = () => {
 
   const logout = () => {
     localStorage.removeItem("access_token")
+    cancelWaits() // attese e letture in corso si fermano
+    queryClient.clear() // i dati dell'utente uscito non restano in memoria (F14)
     navigate({ to: "/login" })
   }
 

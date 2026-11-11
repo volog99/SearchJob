@@ -7,6 +7,7 @@ import ActionWatcher from "@/components/Actions/ActionWatcher"
 import ErrorsButton from "@/components/AgentErrors/ErrorsButton"
 import AssistantPanel from "@/components/Assistant/AssistantPanel"
 import ChatPanel from "@/components/Assistant/ChatPanel"
+import { useChatSession } from "@/components/Assistant/chatSession"
 import GlobalProgress from "@/components/Common/GlobalProgress"
 import NotFound from "@/components/Common/NotFound"
 import OfflineBanner from "@/components/Common/OfflineBanner"
@@ -43,6 +44,7 @@ export const Route = createFileRoute("/_layout")({
 function Layout() {
   const [notesOpen, setNotesOpen] = useState(false)
   const [assistantOpen, setAssistantOpen] = useState(false)
+  const chat = useChatSession() // la conversazione sopravvive alla chiusura del pannello (F4)
   const assistantButton = useRef<HTMLButtonElement>(null)
   const locked = useVaultLocked()
   useEffect(() => {
@@ -95,7 +97,7 @@ function Layout() {
           onOpenChange={setAssistantOpen}
           returnFocusTo={assistantButton}
         >
-          <ChatPanel />
+          <ChatPanel session={chat} />
         </AssistantPanel>
         <ActionWatcher />
         {notesOpen && <NotesPanel onClose={() => setNotesOpen(false)} />}

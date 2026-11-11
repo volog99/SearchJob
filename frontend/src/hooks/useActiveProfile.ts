@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query"
 import { useEffect, useState } from "react"
 
 import { ProfilesService } from "@/client"
+import { PROFILES_KEY } from "@/lib/queryKeys"
 
 const KEY = "searchjob.activeProfile"
 const EVENT = "searchjob:profile"
@@ -31,7 +32,7 @@ export default function useActiveProfile() {
     return () => window.removeEventListener(EVENT, update)
   }, [])
   const profiles = useQuery({
-    queryKey: ["profiles"],
+    queryKey: PROFILES_KEY,
     queryFn: () => ProfilesService.listProfiles().then((r) => r.data),
   })
   const list = profiles.data ?? []

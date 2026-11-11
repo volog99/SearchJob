@@ -69,7 +69,6 @@ export function onMutationError(
   reportConnection(error)
   // un'azione con il suo onError mostra già l'avviso: niente doppioni
   if (mutation.options.onError || mutation.meta?.errorToast === false) return
-  // le azioni non riuscite le mostra l'osservatore (ActionWatcher) con «Indaga»: qui solo se non è una richiesta HTTP
-  if (error instanceof AxiosError && error.response) return
+  // sempre un avviso (F6): l'osservatore delle azioni (ActionWatcher) lo completa con «Indaga», senza doppioni
   notify("Operazione non riuscita", error)
 }

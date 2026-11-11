@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { ProposalsService } from "@/client"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { profileKey, refreshProfile } from "@/lib/queryKeys"
 import { LABELS, summarize } from "./proposalText"
 
 const SHOWN = 10
@@ -11,7 +12,7 @@ const SHOWN = 10
 export default function RecentAdditions({ profileId }: { profileId: string }) {
   const queryClient = useQueryClient()
   const { data } = useQuery({
-    queryKey: ["profile", profileId, "proposals", "automatica"],
+    queryKey: profileKey(profileId, "proposals", "automatica"),
     queryFn: () =>
       ProposalsService.listProposals({
         path: { profile_id: profileId },
@@ -22,8 +23,7 @@ export default function RecentAdditions({ profileId }: { profileId: string }) {
   const undo = useMutation({
     mutationFn: (id: string) =>
       ProposalsService.undo({ path: { proposal_id: id } }),
-    onSettled: () =>
-      queryClient.invalidateQueries({ queryKey: ["profile", profileId] }),
+    onSettled: () => refreshProfile(queryClient, profileId),
   })
   const recent = (data ?? []).slice(-SHOWN).reverse()
   if (!recent.length) return null

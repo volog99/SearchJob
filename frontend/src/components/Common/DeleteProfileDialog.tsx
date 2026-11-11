@@ -26,6 +26,7 @@ import { Label } from "@/components/ui/label"
 import { LoadingButton } from "@/components/ui/loading-button"
 import { setActiveProfile } from "@/hooks/useActiveProfile"
 import { errorText } from "@/lib/errorText"
+import { PROFILES_KEY } from "@/lib/queryKeys"
 
 type Named = { id?: string | null; name?: string | null }
 
@@ -59,7 +60,7 @@ export default function DeleteProfileDialog({
     queryClient.removeQueries({
       predicate: (q) => q.queryKey.includes(profile.id),
     })
-    queryClient.invalidateQueries({ queryKey: ["profiles"] })
+    queryClient.invalidateQueries({ queryKey: PROFILES_KEY })
     toast.success(`Profilo «${label}» eliminato`)
     onClose()
   }

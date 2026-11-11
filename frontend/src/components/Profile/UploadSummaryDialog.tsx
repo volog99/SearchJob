@@ -17,6 +17,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
+import { profileKey, refreshProfile } from "@/lib/queryKeys"
 import { CATEGORY, OPEN_DOCUMENT } from "./documentKind"
 import { summarize } from "./proposalText"
 
@@ -187,7 +188,7 @@ export default function UploadSummaryDialog({
   onClose: () => void
 }) {
   const queryClient = useQueryClient()
-  const key = ["profile", profileId, "upload", batch]
+  const key = profileKey(profileId, "upload", batch)
   const { data } = useQuery({
     queryKey: key,
     queryFn: () =>
@@ -198,8 +199,7 @@ export default function UploadSummaryDialog({
   })
   const docs = data?.documents ?? []
   const open = Boolean(data?.done) && (docs.length > 0 || known.length > 0)
-  const refresh = () =>
-    queryClient.invalidateQueries({ queryKey: ["profile", profileId] })
+  const refresh = () => refreshProfile(queryClient, profileId)
   return (
     <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
       <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-3xl">

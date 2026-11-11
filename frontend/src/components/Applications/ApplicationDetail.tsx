@@ -5,8 +5,8 @@ import FromNotes from "@/components/Notes/FromNotes"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import useCustomToast from "@/hooks/useCustomToast"
-import { formatDateTime } from "@/lib/dates"
-import { saveBlob } from "@/lib/download"
+import { formatDateTime, romeInputToIso, romeInputValue } from "@/lib/dates"
+import { runDownload, saveBlob } from "@/lib/download"
 import { handleError } from "@/utils"
 import CvReport from "./CvReport"
 import Debrief from "./Debrief"
@@ -26,13 +26,7 @@ const MANUAL = [
 ] as const
 type Manual = (typeof MANUAL)[number]
 
-function localInput(iso?: string | null) {
-  if (!iso) return ""
-  const d = new Date(iso)
-  return new Date(d.getTime() - d.getTimezoneOffset() * 60000)
-    .toISOString()
-    .slice(0, 16)
-}
+const localInput = romeInputValue // il campo mostra l'ora di Roma (F10)
 
 export default function ApplicationDetail({
   app,
@@ -68,7 +62,7 @@ export default function ApplicationDetail({
       ApplicationsService.setInterview({
         path: { application_id: app.id },
         body: {
-          interview_at: new Date(when).toISOString(),
+          interview_at: romeInputToIso(when) ?? new Date(when).toISOString(),
           location: where || null,
         },
       }),
@@ -76,20 +70,22 @@ export default function ApplicationDetail({
     onError: handleError.bind(showErrorToast),
     onSettled: refresh,
   })
-  const ics = async () => {
-    const res = await ApplicationsService.interviewCalendar({
-      path: { application_id: app.id },
-      responseType: "blob",
+  const ics = () =>
+    runDownload(`ics:${app.id}`, async () => {
+      const res = await ApplicationsService.interviewCalendar({
+        path: { application_id: app.id },
+        responseType: "blob",
+      })
+      saveBlob(res.data, `Colloquio_${app.company ?? "azienda"}.ics`)
     })
-    saveBlob(res.data, `Colloquio_${app.company ?? "azienda"}.ics`)
-  }
-  const shot = async (id: string) => {
-    const res = await ApplicationsService.eventScreenshot({
-      path: { event_id: id },
-      responseType: "blob",
+  const shot = (id: string) =>
+    runDownload(`schermata:${id}`, async () => {
+      const res = await ApplicationsService.eventScreenshot({
+        path: { event_id: id },
+        responseType: "blob",
+      })
+      window.open(URL.createObjectURL(res.data as unknown as Blob), "_blank")
     })
-    window.open(URL.createObjectURL(res.data as unknown as Blob), "_blank")
-  }
   return (
     <div className="flex flex-col gap-4 bg-muted/30 p-4 text-sm">
       <label className="flex items-center gap-2">

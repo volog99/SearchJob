@@ -16,13 +16,14 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import useCustomToast from "@/hooks/useCustomToast"
 import { errorText } from "@/lib/errorText"
+import { profileKey } from "@/lib/queryKeys"
 import { waitTask } from "@/lib/waitTask"
 
 export default function FindSources({ profileId }: { profileId: string }) {
   const queryClient = useQueryClient()
   const { showSuccessToast, showErrorToast } = useCustomToast()
   const prefs = useQuery({
-    queryKey: ["profile", profileId, "preferences"],
+    queryKey: profileKey(profileId, "preferences"),
     queryFn: () =>
       ProfileDataService.dataGetPreferences({
         path: { profile_id: profileId },

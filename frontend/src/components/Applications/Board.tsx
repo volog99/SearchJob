@@ -19,9 +19,11 @@ import { CalendarClock, MailWarning, TriangleAlert } from "lucide-react"
 import { useRef, useState } from "react"
 
 import { type ApplicationOut, ApplicationsService } from "@/client"
+import { useConfirm } from "@/components/Common/ConfirmProvider"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import useCustomToast from "@/hooks/useCustomToast"
+import { formatDate } from "@/lib/dates"
 import {
   COLUMNS,
   type ColumnId,
@@ -70,8 +72,7 @@ function Card({
       </button>
       <span className="text-muted-foreground">
         {app.company ?? "Azienda non indicata"}
-        {app.sent_at &&
-          ` · ${new Date(app.sent_at).toLocaleDateString("it-IT")}`}
+        {app.sent_at && ` · ${formatDate(app.sent_at)}`}
       </span>
       <div className="flex flex-wrap items-center gap-1 text-muted-foreground">
         {app.kind === "spontaneous" && (
@@ -160,7 +161,7 @@ export default function Board({
 }) {
   const queryClient = useQueryClient()
   const { showErrorToast } = useCustomToast()
-  const [pending, setPending] = useState<Move | null>(null)
+  const confirm = useConfirm() // dialogo vero: fuoco, Esc, trappola (A1)
   const busy = useRef(new Set<string>()) // un cambio alla volta per scheda (regola 51)
   const key = ["applications", profileId]
   const sensors = useSensors(
@@ -210,9 +211,22 @@ export default function Board({
       queryClient.invalidateQueries({ queryKey: key })
     },
   })
-  const request = (app: ApplicationOut, to: ColumnId) => {
+  const request = async (app: ApplicationOut, to: ColumnId) => {
     if (!canDrop(columnOf(app.status), to) || busy.current.has(app.id)) return
-    if (needsConfirm(to, columnOf(app.status))) return setPending({ app, to })
+    if (needsConfirm(to, columnOf(app.status))) {
+      const ok = await confirm({
+        title: `Spostare «${app.title ?? "candidatura"}» in ${columnTitle(to)}?`,
+        description:
+          columnOf(app.status) === "da_preparare"
+            ? "La candidatura non risulta inviata da SearchJob: spostala solo se l'hai inviata tu (ad esempio dal portale). Parte il conto per il sollecito."
+            : to === "chiusa"
+              ? "Lo stato diventa «rifiutata». Puoi cambiarlo di nuovo quando vuoi."
+              : "Lo stato diventa «offerta».",
+        confirmLabel: "Sposta",
+        destructive: false,
+      })
+      if (!ok || busy.current.has(app.id)) return
+    }
     busy.current.add(app.id)
     move.mutate({ app, to })
   }
@@ -266,39 +280,6 @@ export default function Board({
           })}
         </div>
       </DndContext>
-      {pending && (
-        <div
-          role="alertdialog"
-          aria-label="Conferma lo spostamento"
-          className="flex max-w-md flex-col gap-2 rounded-lg border p-3"
-        >
-          <b>
-            Spostare «{pending.app.title ?? "candidatura"}» in{" "}
-            {columnTitle(pending.to)}?
-          </b>
-          <span className="text-sm text-muted-foreground">
-            {columnOf(pending.app.status) === "da_preparare"
-              ? "La candidatura non risulta inviata da SearchJob: spostala solo se l'hai inviata tu (ad esempio dal portale). Parte il conto per il sollecito."
-              : pending.to === "chiusa"
-                ? "Lo stato diventa «rifiutata». Puoi cambiarlo di nuovo quando vuoi."
-                : "Lo stato diventa «offerta»."}
-          </span>
-          <div className="flex gap-2">
-            <Button
-              onClick={() => {
-                busy.current.add(pending.app.id)
-                move.mutate(pending)
-                setPending(null)
-              }}
-            >
-              Sposta
-            </Button>
-            <Button variant="ghost" onClick={() => setPending(null)}>
-              Annulla
-            </Button>
-          </div>
-        </div>
-      )}
     </div>
   )
 }

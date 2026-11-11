@@ -1,8 +1,12 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useNavigate } from "@tanstack/react-router"
-import { useState } from "react"
+import { useEffect, useRef, useState } from "react"
 
 import { AssistantService, DevmodeService } from "@/client"
+import {
+  type ChatSession,
+  chatConversation,
+} from "@/components/Assistant/chatSession"
 import DevChanges from "@/components/Assistant/DevChanges"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -17,12 +21,16 @@ type Proposal = {
   dettaglio?: string
 }
 
-export default function ChatPanel() {
+export default function ChatPanel({ session }: { session: ChatSession }) {
   const { active } = useActiveProfile()
   const queryClient = useQueryClient()
   const navigate = useNavigate()
-  const [conversation, setConversation] = useState<string | null>(null)
-  const [text, setText] = useState("")
+  const conversation = chatConversation(session.state, active?.id)
+  const setConversation = (id: string | null) =>
+    session.setState({ conversation: id, profileId: active?.id ?? null })
+  const text = session.draft
+  const setText = session.setDraft
+  const log = useRef<HTMLDivElement>(null)
   const [pending, setPending] = useState<string | null>(null)
   const [steps, setSteps] = useState<string[]>([])
   const [error, setError] = useState<string | null>(null)
@@ -42,6 +50,12 @@ export default function ChatPanel() {
       }).then((r) => r.data),
     enabled: Boolean(conversation),
   })
+  // la risposta nuova resta in vista (A2): l'area scorre all'ultimo messaggio
+  const count = (messages.data?.length ?? 0) + steps.length
+  useEffect(() => {
+    if (log.current && count >= 0)
+      log.current.scrollTop = log.current.scrollHeight
+  }, [count])
   const confirm = useMutation({
     mutationFn: (id: string) =>
       AssistantService.confirmProposal({ path: { message_id: id } }),
@@ -63,6 +77,7 @@ export default function ChatPanel() {
     setSteps([])
     setPending(question)
     setText("")
+    const restore = (q: string) => setText((cur) => cur || q) // invio fallito: la domanda torna (F13)
     try {
       let id = conversation
       if (!id) {
@@ -84,6 +99,7 @@ export default function ChatPanel() {
       )
     } catch (e) {
       setError((e as Error).message)
+      restore(question)
     } finally {
       setPending(null)
       setBusy(false)
@@ -128,6 +144,10 @@ export default function ChatPanel() {
       ) : (
         <>
           <div
+            ref={log}
+            role="log"
+            aria-live="polite"
+            aria-label="Conversazione con l'assistente"
             className="flex flex-1 flex-col gap-2 overflow-y-auto text-sm"
             data-testid="chat-messaggi"
           >

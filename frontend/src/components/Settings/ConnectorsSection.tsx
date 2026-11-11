@@ -168,6 +168,7 @@ export default function ConnectorsSection() {
               Attivo
             </span>
             <Button
+              disabled={verify.isPending}
               size="sm"
               variant="outline"
               onClick={() => verify.mutate(c.id)}
