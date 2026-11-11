@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input"
 import useCustomToast from "@/hooks/useCustomToast"
 import { formatDateTime, romeInputToIso, romeInputValue } from "@/lib/dates"
 import { runDownload, saveBlob } from "@/lib/download"
+import { K } from "@/lib/queryKeys"
 import { handleError } from "@/utils"
 import CvReport from "./CvReport"
 import Debrief from "./Debrief"
@@ -40,9 +41,9 @@ export default function ApplicationDetail({
   const [when, setWhen] = useState(localInput(app.interview_at))
   const [where, setWhere] = useState(app.interview_location ?? "")
   const refresh = () =>
-    queryClient.invalidateQueries({ queryKey: ["applications", profileId] })
+    queryClient.invalidateQueries({ queryKey: [K.applications, profileId] })
   const events = useQuery({
-    queryKey: ["events", app.id],
+    queryKey: [K.events, app.id],
     queryFn: () =>
       ApplicationsService.listEvents({ path: { application_id: app.id } }).then(
         (r) => r.data,

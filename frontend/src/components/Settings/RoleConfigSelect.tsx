@@ -7,6 +7,7 @@ import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import useCustomToast from "@/hooks/useCustomToast"
+import { K } from "@/lib/queryKeys"
 import { handleError } from "@/utils"
 
 type Editing = null | "new" | "rename"
@@ -19,7 +20,7 @@ export default function RoleConfigSelect() {
   const [confirmDelete, setConfirmDelete] = useState(false)
   const [warnings, setWarnings] = useState<string[]>([])
   const { data } = useQuery({
-    queryKey: ["ai", "configs"],
+    queryKey: [K.ai, "configs"],
     queryFn: () => AiService.listRoleConfigs().then((r) => r.data),
   })
   const configs = data ?? []
@@ -32,7 +33,7 @@ export default function RoleConfigSelect() {
   }
   const done = () => {
     busy.current = false
-    return queryClient.invalidateQueries({ queryKey: ["ai"] })
+    return queryClient.invalidateQueries({ queryKey: [K.ai] })
   }
   const onError = handleError.bind(showErrorToast)
 

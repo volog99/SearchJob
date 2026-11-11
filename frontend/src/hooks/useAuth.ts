@@ -9,6 +9,7 @@ import {
   UsersService,
 } from "@/client"
 import { cancelWaits } from "@/lib/cancel"
+import { K } from "@/lib/queryKeys"
 import { handleError } from "@/utils"
 import useCustomToast from "./useCustomToast"
 
@@ -22,7 +23,7 @@ const useAuth = () => {
   const { showErrorToast } = useCustomToast()
 
   const { data: user } = useQuery<UserPublic | null, Error>({
-    queryKey: ["currentUser"],
+    queryKey: [K.currentUser],
     queryFn: async () => (await UsersService.readUserMe()).data,
     enabled: isLoggedIn(),
   })
@@ -35,7 +36,7 @@ const useAuth = () => {
     },
     onError: handleError.bind(showErrorToast),
     onSettled: () => {
-      queryClient.invalidateQueries({ queryKey: ["users"] })
+      queryClient.invalidateQueries({ queryKey: [K.users] })
     },
   })
 

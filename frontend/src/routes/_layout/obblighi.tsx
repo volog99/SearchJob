@@ -25,9 +25,9 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import useActiveProfile from "@/hooks/useActiveProfile"
 import useCustomToast from "@/hooks/useCustomToast"
-import { formatDate, romeDay } from "@/lib/dates"
+import { formatDate, overdueText, romeDay } from "@/lib/dates"
 import { runDownload, saveBlob } from "@/lib/download"
-import { profileKey } from "@/lib/queryKeys"
+import { K, profileKey } from "@/lib/queryKeys"
 import { handleError } from "@/utils"
 
 export const Route = createFileRoute("/_layout/obblighi")({
@@ -187,7 +187,7 @@ function Calendar({
     },
     onError: handleError.bind(showErrorToast),
     onSettled: () =>
-      queryClient.invalidateQueries({ queryKey: ["obligations"] }),
+      queryClient.invalidateQueries({ queryKey: [K.obligations] }),
   })
   if (!rows.length)
     return (
@@ -197,8 +197,9 @@ function Calendar({
     )
   return (
     <div className="overflow-x-auto rounded-lg border">
-      <table className="w-full min-w-[640px] text-sm">
-        <thead>
+      {/* sotto md ogni riga diventa un blocco a capo: niente scorrimento interno (G4) */}
+      <table className="w-full text-sm md:min-w-[640px]">
+        <thead className="max-md:hidden">
           <tr className="border-b text-left text-[12px] font-medium tracking-wide text-muted-foreground uppercase">
             <th className="p-3">Obbligo</th>
             <th className="p-3">Entro</th>
@@ -207,13 +208,13 @@ function Calendar({
             <th className="p-3" />
           </tr>
         </thead>
-        <tbody>
+        <tbody className="max-md:block">
           {rows.map((d) => (
             <tr
               key={`${d.kind}-${d.key}-${d.due_on}`}
-              className="h-11 border-b"
+              className="h-11 border-b max-md:flex max-md:h-auto max-md:flex-wrap max-md:items-center max-md:gap-x-2 max-md:px-2 max-md:py-2 [&>td]:max-md:p-1"
             >
-              <td className="p-3">
+              <td className="p-3 max-md:w-full">
                 <b className="font-medium">{d.title}</b>
                 <a
                   href={d.source}
@@ -229,7 +230,15 @@ function Calendar({
                   </span>
                 )}
               </td>
-              <td className="p-3">{it(d.due_on)}</td>
+              <td className="p-3">
+                {it(d.due_on)}
+                {d.state !== "fatto" &&
+                  overdueText(d.due_on, romeDay(new Date())) && (
+                    <span className="block text-xs text-destructive">
+                      {overdueText(d.due_on, romeDay(new Date()))}
+                    </span>
+                  )}
+              </td>
               <td className="p-3 text-muted-foreground">{d.where}</td>
               <td className="p-3">
                 <Badge variant={STATE[d.state][1]}>{STATE[d.state][0]}</Badge>
@@ -283,8 +292,8 @@ function SummonsForm({ profileId }: { profileId: string }) {
     },
     onError: handleError.bind(showErrorToast),
     onSettled: () => {
-      queryClient.invalidateQueries({ queryKey: ["journal"] })
-      queryClient.invalidateQueries({ queryKey: ["summons", profileId] })
+      queryClient.invalidateQueries({ queryKey: [K.journal] })
+      queryClient.invalidateQueries({ queryKey: [K.summons, profileId] })
     },
   })
   return (
@@ -336,6 +345,12 @@ function SummonsForm({ profileId }: { profileId: string }) {
           id="convocazione-hint"
           reason={convocationHint(form.at)}
         />
+        {form.at && new Date(form.at).getTime() < Date.now() && (
+          <p className="text-xs text-warning" role="status">
+            La data è già passata: la convocazione resta nel diario, senza
+            promemoria.
+          </p>
+        )}
       </div>
     </div>
   )
@@ -348,7 +363,7 @@ function Journal({ profileId }: { profileId: string }) {
   const iso = romeDay
   const query = { start: iso(start), end: iso(end) }
   const rows = useQuery({
-    queryKey: ["journal", profileId, days],
+    queryKey: [K.journal, profileId, days],
     queryFn: () =>
       ObligationsService.getJournal({
         path: { profile_id: profileId },
@@ -430,7 +445,7 @@ function Obblighi() {
   const { active, isLoading, isError } = useActiveProfile()
   const id = active?.id ?? ""
   const supports = useQuery({
-    queryKey: ["supports", id],
+    queryKey: [K.supports, id],
     queryFn: () =>
       ObligationsService.getSupports({ path: { profile_id: id } }).then(
         (r) => r.data,
@@ -438,7 +453,7 @@ function Obblighi() {
     enabled: Boolean(id),
   })
   const due = useQuery({
-    queryKey: ["obligations", id],
+    queryKey: [K.obligations, id],
     queryFn: () =>
       ObligationsService.getObligations({ path: { profile_id: id } }).then(
         (r) => r.data,

@@ -15,7 +15,7 @@ import {
   AlertTitle,
 } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
-import { profileKey } from "@/lib/queryKeys"
+import { K, profileKey } from "@/lib/queryKeys"
 
 export default function InterventionBanner({
   app,
@@ -54,7 +54,7 @@ export default function InterventionBanner({
             path: { profile_id: profileId, job_id: app.job_id },
           }),
     onSettled: () =>
-      queryClient.invalidateQueries({ queryKey: ["applications", profileId] }),
+      queryClient.invalidateQueries({ queryKey: [K.applications, profileId] }),
   })
   return (
     <Alert variant="warning">

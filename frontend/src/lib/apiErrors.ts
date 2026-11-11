@@ -34,7 +34,7 @@ export function isSessionExpired(error: unknown): boolean {
 export function shouldRetry(failureCount: number, error: Error): boolean {
   const status = error instanceof AxiosError ? error.response?.status : 0
   if (status && status >= 400 && status < 500) return false
-  return failureCount < 3
+  return failureCount < 1 // un solo nuovo tentativo: l'errore compare in ~1 s, non dopo 8 (G7)
 }
 
 function logout() {

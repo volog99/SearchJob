@@ -11,7 +11,11 @@ import {
   toLabels,
 } from "@/components/Common/catalogValue"
 import PageHeader from "@/components/Common/PageHeader"
-import { NoProfile, PageLoading } from "@/components/Common/PageState"
+import {
+  NoProfile,
+  PageError,
+  PageLoading,
+} from "@/components/Common/PageState"
 import PresetInput from "@/components/Common/PresetInput"
 import ZonePicker from "@/components/Common/ZonePicker"
 import CommuteSection from "@/components/Preferences/CommuteSection"
@@ -128,7 +132,7 @@ function PreferenzePage() {
   const { active, isLoading, isError } = useActiveProfile()
   const id = active?.id ?? ""
   const confirm = useConfirm()
-  const { data } = useQuery({
+  const { data, error, refetch } = useQuery({
     queryKey: profileKey(id, "preferences"),
     queryFn: () =>
       ProfileDataService.dataGetPreferences({ path: { profile_id: id } }).then(
@@ -161,11 +165,13 @@ function PreferenzePage() {
         what="Con le preferenze SearchJob scarta gli annunci che non vuoi e ordina gli altri."
       />
     )
+  if (error && data === undefined)
+    return <PageError what="le preferenze" error={error} onRetry={refetch} /> // G1
   if (data === undefined)
     // prima i dati, poi il modulo: ciò che si scrive non viene cancellato dal caricamento
     return <PageLoading />
   return (
-    <div className="mx-auto flex max-w-[760px] flex-col gap-5">
+    <div className="flex max-w-[760px] flex-col gap-5">
       <PageHeader
         title="Preferenze di ricerca"
         subtitle="Tutto è facoltativo. Un campo vuoto significa «nessun limite»."

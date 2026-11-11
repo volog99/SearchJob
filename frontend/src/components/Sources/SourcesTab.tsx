@@ -15,6 +15,7 @@ import { Switch } from "@/components/ui/switch"
 import useCustomToast from "@/hooks/useCustomToast"
 import { formatDate } from "@/lib/dates"
 import { errorText } from "@/lib/errorText"
+import { K } from "@/lib/queryKeys"
 import FindSources from "./FindSources"
 import ProposalRow from "./ProposalRow"
 import SourceStatusBadge from "./SourceStatusBadge"
@@ -28,7 +29,7 @@ const LastRun = ({ iso }: { iso?: string | null }) => (
 
 export function useSources(profileId: string) {
   return useQuery({
-    queryKey: ["sources", profileId],
+    queryKey: [K.sources, profileId],
     queryFn: () =>
       SourcesService.listSources({ path: { profile_id: profileId } }).then(
         (r) => r.data,
@@ -43,7 +44,7 @@ export default function SourcesTab({ profileId }: { profileId: string }) {
   const { showSuccessToast, showErrorToast } = useCustomToast()
   const sources = useSources(profileId)
   const refresh = () =>
-    queryClient.invalidateQueries({ queryKey: ["sources", profileId] })
+    queryClient.invalidateQueries({ queryKey: [K.sources, profileId] })
   const toggle = useMutation({
     mutationFn: ({ id, on }: { id: string; on: boolean }) =>
       SourcesService.setSourceStatus({

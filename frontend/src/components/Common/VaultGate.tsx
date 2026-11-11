@@ -12,13 +12,14 @@ import {
 } from "@/components/Onboarding/onboardingState"
 import useAuth from "@/hooks/useAuth"
 import { errorText } from "@/lib/errorText"
+import { K } from "@/lib/queryKeys"
 
 // il primo avvio serve una volta sola: fuori dall'ingresso (P2)
 const Wizard = lazy(() => import("@/components/Onboarding/Wizard"))
 
 export function useVaultStatus() {
   return useQuery({
-    queryKey: ["vault"],
+    queryKey: [K.vault],
     queryFn: () => VaultService.status().then((r) => r.data),
     meta: { errorToast: false }, // l'errore lo mostra VaultGate con «Riprova»
   })

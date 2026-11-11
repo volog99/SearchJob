@@ -10,6 +10,7 @@ import {
 } from "@/components/ui/dialog"
 import useCustomToast from "@/hooks/useCustomToast"
 import { serverDate } from "@/lib/dates"
+import { K } from "@/lib/queryKeys"
 import { handleError } from "@/utils"
 
 const label = (day: string) =>
@@ -30,7 +31,7 @@ export default function History({
   const confirm = useConfirm()
   const { showErrorToast } = useCustomToast()
   const days = useQuery({
-    queryKey: ["note-versions", profileId],
+    queryKey: [K.noteVersions, profileId],
     queryFn: () =>
       NotesService.listVersions({ path: { profile_id: profileId } }).then(
         (r) => r.data,

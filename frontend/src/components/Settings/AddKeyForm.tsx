@@ -8,6 +8,7 @@ import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
+import { K } from "@/lib/queryKeys"
 import { KEYS_QUERY } from "./KeyRow"
 import { cleanKey, guessServices } from "./keyGuess"
 import { type Offer, OfferList, RoleRecommendation } from "./ModelOffers"
@@ -89,7 +90,7 @@ export default function AddKeyForm({
     onSettled: () => {
       saving.current = false
       queryClient.invalidateQueries({ queryKey: KEYS_QUERY })
-      queryClient.invalidateQueries({ queryKey: ["ai"] })
+      queryClient.invalidateQueries({ queryKey: [K.ai] })
     },
   })
   const kindOk = (i: CatalogItem) =>

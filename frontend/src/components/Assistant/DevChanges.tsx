@@ -7,6 +7,7 @@ import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import useCustomToast from "@/hooks/useCustomToast"
 import { errorText } from "@/lib/errorText"
+import { K } from "@/lib/queryKeys"
 
 const LABELS: Record<string, string> = {
   in_corso: "in corso",
@@ -26,13 +27,13 @@ export default function DevChanges() {
   const [task, setTask] = useState("")
   const [open, setOpen] = useState<string | null>(null)
   const list = useQuery({
-    queryKey: ["dev-changes"],
+    queryKey: [K.devChanges],
     queryFn: () => DevmodeService.listChanges().then((r) => r.data),
     refetchInterval: (q) =>
       (q.state.data ?? []).some((c) => c.status === "in_corso") ? 3000 : false,
   })
   const detail = useQuery({
-    queryKey: ["dev-change", open],
+    queryKey: [K.devChange, open],
     queryFn: () =>
       DevmodeService.readChange({ path: { change_id: open ?? "" } }).then(
         (r) => r.data,
@@ -40,7 +41,7 @@ export default function DevChanges() {
     enabled: Boolean(open),
   })
   const refresh = () =>
-    queryClient.invalidateQueries({ queryKey: ["dev-changes"] })
+    queryClient.invalidateQueries({ queryKey: [K.devChanges] })
   const create = useMutation({
     mutationFn: () => DevmodeService.createChange({ body: { task } }),
     onSuccess: () => {

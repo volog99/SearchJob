@@ -8,6 +8,7 @@ import DashboardView from "@/components/Dashboard/DashboardView"
 import { useActiveTasks } from "@/components/Tasks/useActiveTasks"
 import useActiveProfile from "@/hooks/useActiveProfile"
 import useAuth from "@/hooks/useAuth"
+import { K } from "@/lib/queryKeys"
 
 export const Route = createFileRoute("/_layout/")({
   component: Dashboard,
@@ -48,7 +49,7 @@ function Dashboard() {
   }
   const id = active?.id ?? ""
   const data = useQuery({
-    queryKey: ["dashboard", id, prefs.days, prefs.pertinent],
+    queryKey: [K.dashboard, id, prefs.days, prefs.pertinent],
     queryFn: () =>
       DashboardService.readDashboard({
         query: {

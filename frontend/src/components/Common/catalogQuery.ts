@@ -1,4 +1,5 @@
 import { CatalogService } from "@/client"
+import { K } from "@/lib/queryKeys"
 
 // Una sola chiave di cache per elenco, condivisa da CatalogPicker e dalle pagine che leggono le voci.
 export const catalogQuery = (
@@ -7,7 +8,7 @@ export const catalogQuery = (
   provider = "",
   limit = 50,
 ) => ({
-  queryKey: ["catalog", type, q, provider, limit],
+  queryKey: [K.catalog, type, q, provider, limit],
   queryFn: () =>
     CatalogService.readCatalog({
       path: { tipo: type },

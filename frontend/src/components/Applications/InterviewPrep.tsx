@@ -5,6 +5,7 @@ import InterviewSimulation from "@/components/Assistant/InterviewSimulation"
 import AiCost from "@/components/Common/AiCost"
 import { Button } from "@/components/ui/button"
 import useCustomToast from "@/hooks/useCustomToast"
+import { K } from "@/lib/queryKeys"
 import { waitTask } from "@/lib/waitTask"
 
 type Prep = {
@@ -24,7 +25,7 @@ export default function InterviewPrep({ appId }: { appId: string }) {
   const queryClient = useQueryClient()
   const { showErrorToast } = useCustomToast()
   const prep = useQuery({
-    queryKey: ["prep", appId],
+    queryKey: [K.prep, appId],
     queryFn: () =>
       ApplicationsService.readInterviewPrep({
         path: { application_id: appId },
@@ -39,7 +40,7 @@ export default function InterviewPrep({ appId }: { appId: string }) {
     },
     onError: (e: Error) => showErrorToast(e.message),
     onSettled: () =>
-      queryClient.invalidateQueries({ queryKey: ["prep", appId] }),
+      queryClient.invalidateQueries({ queryKey: [K.prep, appId] }),
   })
   const data = (prep.data?.data ?? null) as Prep | null
   return (

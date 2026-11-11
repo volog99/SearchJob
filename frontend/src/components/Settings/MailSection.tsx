@@ -11,6 +11,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import useCustomToast from "@/hooks/useCustomToast"
+import { K } from "@/lib/queryKeys"
 import { handleError } from "@/utils"
 import GmailGuide, { isGmail } from "./GmailGuide"
 
@@ -54,7 +55,7 @@ export default function MailSection() {
       applyPreset(match)
   }
   const { data } = useQuery({
-    queryKey: ["mail"],
+    queryKey: [K.mail],
     queryFn: () => ApplicationsService.listMail().then((r) => r.data),
   })
   const save = useMutation({
@@ -76,7 +77,7 @@ export default function MailSection() {
       setPassword("")
     },
     onError: handleError.bind(showErrorToast),
-    onSettled: () => queryClient.invalidateQueries({ queryKey: ["mail"] }),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: [K.mail] }),
   })
   const [checks, setChecks] = useState<
     Record<string, { ok: boolean; message: string }>

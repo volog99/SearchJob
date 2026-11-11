@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import useAuth from "@/hooks/useAuth"
 import useCustomToast from "@/hooks/useCustomToast"
+import { K } from "@/lib/queryKeys"
 import { handleError } from "@/utils"
 import RoleConfigSelect from "./RoleConfigSelect"
 import RoleModelRow from "./RoleModelRow"
@@ -42,20 +43,20 @@ export default function RolesSection() {
   const { user } = useAuth()
   const canEdit = !!user?.is_superuser
   const level = useQuery({
-    queryKey: ["ai", "level"],
+    queryKey: [K.ai, "level"],
     queryFn: () => AiService.getLevel().then((r) => r.data),
   })
   const roles = useQuery({
-    queryKey: ["ai", "roles"],
+    queryKey: [K.ai, "roles"],
     queryFn: () => AiService.listRoleSettings().then((r) => r.data),
   })
   const connections = useQuery({
-    queryKey: ["ai", "connections"],
+    queryKey: [K.ai, "connections"],
     queryFn: () => AiService.listConnections().then((r) => r.data),
   })
   const { showSuccessToast, showErrorToast } = useCustomToast()
   const onError = handleError.bind(showErrorToast)
-  const refresh = () => queryClient.invalidateQueries({ queryKey: ["ai"] })
+  const refresh = () => queryClient.invalidateQueries({ queryKey: [K.ai] })
   const setLevel = useMutation({
     mutationFn: (value: (typeof LEVELS)[number]["id"]) =>
       AiService.setLevel({ body: { level: value } }),

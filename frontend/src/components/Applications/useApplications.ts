@@ -2,10 +2,11 @@
 import { useQuery } from "@tanstack/react-query"
 
 import { ApplicationsService } from "@/client"
+import { K } from "@/lib/queryKeys"
 
 export default function useApplications(profileId: string) {
   return useQuery({
-    queryKey: ["applications", profileId],
+    queryKey: [K.applications, profileId],
     queryFn: () =>
       ApplicationsService.listApplications({
         path: { profile_id: profileId },

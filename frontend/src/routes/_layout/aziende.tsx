@@ -10,6 +10,7 @@ import ManualTab from "@/components/Companies/ManualTab"
 import ToSendTab from "@/components/Companies/ToSendTab"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import useActiveProfile from "@/hooks/useActiveProfile"
+import { K } from "@/lib/queryKeys"
 
 export const Route = createFileRoute("/_layout/aziende")({
   component: Aziende,
@@ -20,7 +21,7 @@ function Aziende() {
   const { active, isLoading, isError } = useActiveProfile()
   const [tab, setTab] = useState("trova")
   const settings = useQuery({
-    queryKey: ["app-settings"],
+    queryKey: [K.appSettings],
     queryFn: () => AppSettingsService.readAppSettings().then((r) => r.data),
   })
   if (isLoading) return <PageLoading />

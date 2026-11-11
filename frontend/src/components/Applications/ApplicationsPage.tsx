@@ -7,6 +7,7 @@ import type { ApplicationOut } from "@/client"
 import EmptyState from "@/components/Common/EmptyState"
 import PageHeader from "@/components/Common/PageHeader"
 import { PageError } from "@/components/Common/PageState"
+import StatusBadge from "@/components/Common/StatusBadge"
 import { Button } from "@/components/ui/button"
 import {
   Sheet,
@@ -155,10 +156,16 @@ export default function ApplicationsPage({
           className="overflow-y-auto p-4 pt-12"
           data-testid="dettaglio-candidatura"
         >
-          <SheetTitle className="sr-only">Dettaglio candidatura</SheetTitle>
-          <SheetDescription className="sr-only">
-            Eventi, sollecito e stato della candidatura scelta.
-          </SheetDescription>
+          {/* intestazione visibile: si sa subito di quale annuncio si parla (G17) */}
+          <div className="mb-4 flex flex-col gap-1 border-b pb-3">
+            <SheetTitle className="text-lg leading-6">
+              {opened?.title || "Candidatura"}
+            </SheetTitle>
+            <SheetDescription className="flex flex-wrap items-center gap-2">
+              <span>{opened?.company || "Azienda non indicata"}</span>
+              {opened && <StatusBadge status={opened.status} />}
+            </SheetDescription>
+          </div>
           {opened && (
             <ApplicationDetail
               key={opened.id}

@@ -16,6 +16,7 @@ import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import useCustomToast from "@/hooks/useCustomToast"
 import { errorText } from "@/lib/errorText"
+import { K } from "@/lib/queryKeys"
 import { cn } from "@/lib/utils"
 import CommuteLine from "./CommuteLine"
 import DiscardDialog from "./DiscardDialog"
@@ -88,7 +89,7 @@ export default function JobDetail({
         : showErrorToast(`Serve il tuo intervento: ${res.data.reason}`),
     onSettled: () => {
       sending.current = false
-      queryClient.invalidateQueries({ queryKey: ["applications", profileId] })
+      queryClient.invalidateQueries({ queryKey: [K.applications, profileId] })
     },
   })
   const applyOnce = () => {
@@ -97,7 +98,7 @@ export default function JobDetail({
     apply.mutate()
   }
   const refresh = () =>
-    queryClient.invalidateQueries({ queryKey: ["jobs", profileId] })
+    queryClient.invalidateQueries({ queryKey: [K.jobs, profileId] })
   // «Annulla» vive nell'avviso: l'annuncio scartato non è più nell'elenco, quindi niente useMutation qui
   const undo = (previous: JobStatusIn["status"]) =>
     JobsService.setJobStatus({

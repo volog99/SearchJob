@@ -4,6 +4,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { useEffect, useRef, useState } from "react"
 
 import { type TaskOut, TasksService } from "@/client"
+import { K } from "@/lib/queryKeys"
 import { TASK_STARTED } from "@/lib/waitTask"
 
 export const isRunning = (s: string) => s === "queued" || s === "running"
@@ -13,7 +14,7 @@ export const pollWhileBusy = (busy: boolean, ms: number): number | false =>
   busy ? ms : false
 
 const activeTasksQuery = {
-  queryKey: ["tasks-active"],
+  queryKey: [K.tasksActive],
   queryFn: () => TasksService.activeTasks().then((r) => r.data),
   // veloce solo mentre qualcosa lavora; altrimenti un controllo ogni tanto
   refetchInterval: (q: { state: { data?: TaskOut[] } }) =>

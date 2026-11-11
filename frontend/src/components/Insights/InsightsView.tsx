@@ -7,6 +7,7 @@ import { type InsightGroupRate, InsightsService } from "@/client"
 import CountUp from "@/components/Common/CountUp"
 import { PageError, PageLoading } from "@/components/Common/PageState"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { K } from "@/lib/queryKeys"
 import { cn } from "@/lib/utils"
 import { groupsNote } from "./groupsNote"
 import Proposals from "./Proposals"
@@ -37,7 +38,7 @@ export default function InsightsView({ profileId }: { profileId: string }) {
   const [by, setBy] = useState("fonte")
   const [sort, setSort] = useState<SortKey>("positive_rate")
   const data = useQuery({
-    queryKey: ["insights", profileId, by],
+    queryKey: [K.insights, profileId, by],
     queryFn: () =>
       InsightsService.insights({
         path: { profile_id: profileId },

@@ -54,4 +54,17 @@ describe("chiavi di cache del profilo", () => {
       .map(([f, n]) => `${f.replace(src, "")}:${n}`)
     expect(bad).toEqual([])
   })
+
+  test("nessuna chiave radice scritta a mano: tutte da K (F1)", () => {
+    const src = join(import.meta.dir, "../../src")
+    const bad = files(src)
+      .filter((f) => !f.endsWith("queryKeys.ts") && !f.includes("/client/"))
+      .filter((f) =>
+        /(queryKey:|QueryData(<[^>]*>)?\()\s*\[\s*"[a-z]/.test(
+          readFileSync(f, "utf8"),
+        ),
+      )
+      .map((f) => f.replace(src, ""))
+    expect(bad).toEqual([])
+  })
 })

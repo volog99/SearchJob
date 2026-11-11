@@ -13,6 +13,7 @@ import StatusBadge from "@/components/Common/StatusBadge"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { formatDateTime } from "@/lib/dates"
+import { K } from "@/lib/queryKeys"
 
 const CHANNEL: Record<string, [typeof Mail, string]> = {
   email: [Mail, "Posta"],
@@ -36,7 +37,7 @@ export default function ApplicationsTable({
         body: {},
       }),
     onSettled: () =>
-      queryClient.invalidateQueries({ queryKey: ["applications", profileId] }),
+      queryClient.invalidateQueries({ queryKey: [K.applications, profileId] }),
   })
   const columns: ColumnDef<DataTableFeatures, ApplicationOut>[] = [
     {
@@ -123,7 +124,7 @@ export default function ApplicationsTable({
   ]
   return (
     <div data-testid="vista-elenco">
-      <DataTable columns={columns} data={apps} />
+      <DataTable columns={columns} data={apps} listBelow={1280} /> {/* G3 */}
     </div>
   )
 }

@@ -31,7 +31,16 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
-import { useIsMobile } from "@/hooks/useMobile"
+import { useWidthBelow } from "@/hooks/useMobile"
+import { cn } from "@/lib/utils"
+
+declare module "@tanstack/react-table" {
+  // biome-ignore lint/correctness/noUnusedVariables: firma imposta dalla libreria
+  interface ColumnMeta<TFeatures, TData, TValue> {
+    /** Nell'elenco compatto la cella si nasconde quando è vuota. */
+    optional?: boolean
+  }
+}
 
 const dataTableFeatures = tableFeatures({
   rowPaginationFeature,
@@ -43,20 +52,30 @@ export type DataTableFeatures = typeof dataTableFeatures
 interface DataTableProps<TData extends RowData> {
   columns: ColumnDef<DataTableFeatures, TData>[]
   data: TData[]
+  /** Sotto questa larghezza della finestra la tabella diventa un elenco a due righe (G3, G4). */
+  listBelow?: number
+  /** Clic sulla riga (tabella ed elenco): apre il dettaglio. */
+  onRowClick?: (row: TData) => void
 }
+
+/** Celle vuote fuori dall'elenco compatto: niente file di «—». */
+const filled = (v: unknown) =>
+  v !== null && v !== undefined && v !== "" && v !== "—"
 
 const EMPTY = "Nessuna riga."
 
 export function DataTable<TData extends RowData>({
   columns,
   data,
+  listBelow = 768,
+  onRowClick,
 }: DataTableProps<TData>) {
   const table = useTable({
     features: dataTableFeatures,
     data,
     columns,
   })
-  const mobile = useIsMobile()
+  const mobile = useWidthBelow(listBelow)
   const rows = table.getRowModel().rows
 
   return (
@@ -67,7 +86,14 @@ export function DataTable<TData extends RowData>({
             rows.map((row) => {
               const [first, ...rest] = row.getAllCells()
               return (
-                <li key={row.id} className="flex flex-col gap-0.5 py-3">
+                <li
+                  key={row.id}
+                  className={cn(
+                    "flex flex-col gap-0.5 py-3",
+                    onRowClick && "cursor-pointer",
+                  )}
+                  onClick={onRowClick && (() => onRowClick(row.original))}
+                >
                   <div className="text-sm font-medium">
                     {flexRender(
                       first.column.columnDef.cell,
@@ -75,14 +101,20 @@ export function DataTable<TData extends RowData>({
                     )}
                   </div>
                   <div className="text-muted-foreground flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px]">
-                    {rest.map((cell) => (
-                      <span key={cell.id}>
-                        {flexRender(
-                          cell.column.columnDef.cell,
-                          cell.getContext(),
-                        )}
-                      </span>
-                    ))}
+                    {rest
+                      .filter(
+                        (cell) =>
+                          !cell.column.columnDef.meta?.optional ||
+                          filled(cell.getValue()),
+                      )
+                      .map((cell) => (
+                        <span key={cell.id}>
+                          {flexRender(
+                            cell.column.columnDef.cell,
+                            cell.getContext(),
+                          )}
+                        </span>
+                      ))}
                   </div>
                 </li>
               )
@@ -114,7 +146,11 @@ export function DataTable<TData extends RowData>({
           <TableBody>
             {rows.length ? (
               rows.map((row) => (
-                <TableRow key={row.id}>
+                <TableRow
+                  key={row.id}
+                  className={cn(onRowClick && "cursor-pointer")}
+                  onClick={onRowClick && (() => onRowClick(row.original))}
+                >
                   {row.getAllCells().map((cell) => (
                     <TableCell key={cell.id}>
                       {flexRender(

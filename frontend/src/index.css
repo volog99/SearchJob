@@ -291,8 +291,20 @@
   animation: indeterminate 1.4s ease-in-out infinite;
 }
 
+/* Passaggio di pagina (spec 2026-11-11 §4): dissolvenza breve, mai lunga. */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 150ms;
+  animation-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
 /* Con «riduci movimento»: nessuna animazione, valore finale subito, scorrimento immediato. */
 @media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
   *,
   ::before,
   ::after {

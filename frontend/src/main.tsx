@@ -38,7 +38,11 @@ const queryClient = new QueryClient({
 // tornata la connessione, i dati si ricaricano da soli
 configureOnline({ onRestored: () => queryClient.invalidateQueries() })
 
-const router = createRouter({ routeTree, defaultPreload: "intent" })
+const router = createRouter({
+  routeTree,
+  defaultPreload: "intent",
+  defaultViewTransition: true, // passaggio di pagina di 150 ms, spento con «riduci movimento» (index.css)
+})
 declare module "@tanstack/react-router" {
   interface Register {
     router: typeof router

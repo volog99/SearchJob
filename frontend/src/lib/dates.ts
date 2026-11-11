@@ -57,6 +57,22 @@ const MONTHS_IT = [
   "dicembre",
 ]
 
+/** «apr 2018» da «2018-04» o «2018-04-15»; un anno solo o un testo libero restano come sono (G20). */
+export function formatMonthYear(value: string): string {
+  const m = /^(\d{4})-(\d{2})/.exec(value.trim())
+  const month = m ? MONTHS_IT[Number(m[2]) - 1] : undefined
+  return m && month ? `${month.slice(0, 3)} ${m[1]}` : value
+}
+
+/** Periodo di un'esperienza: «apr 2018 – giu 2026», senza fine «– oggi»; vuoto se non c'è nulla. */
+export function formatPeriod(
+  start?: string | null,
+  end?: string | null,
+): string {
+  if (!start && !end) return ""
+  return `${start ? formatMonthYear(start) : "?"} – ${end ? formatMonthYear(end) : "oggi"}`
+}
+
 /** «10 nov» da un giorno «2026-11-10» (senza fuso: è già il giorno giusto). */
 export function formatDayMonth(day: string): string {
   const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(day)
@@ -119,4 +135,13 @@ export function romeInputToIso(value: string): string | null {
     guess += wanted - Date.UTC(sy, smo - 1, sdd, sh, smi)
   }
   return new Date(guess).toISOString()
+}
+
+/** «Scaduta da N giorni» per un giorno «AAAA-MM-GG» prima di `today` (stesso formato); altrimenti vuoto (G24). */
+export function overdueText(day: string, today: string): string {
+  const a = Date.parse(`${day.slice(0, 10)}T00:00:00Z`)
+  const b = Date.parse(`${today.slice(0, 10)}T00:00:00Z`)
+  if (Number.isNaN(a) || Number.isNaN(b) || a >= b) return ""
+  const n = Math.round((b - a) / 86_400_000)
+  return `Scaduta da ${n} ${n === 1 ? "giorno" : "giorni"}`
 }

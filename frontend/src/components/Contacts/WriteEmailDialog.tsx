@@ -14,6 +14,7 @@ import {
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import useCustomToast from "@/hooks/useCustomToast"
+import { K } from "@/lib/queryKeys"
 import { handleError } from "@/utils"
 
 /** «Scrivi email»: bozza facoltativa del Copywriter, invio con l'account del profilo. */
@@ -52,7 +53,7 @@ export default function WriteEmailDialog({
       showSuccessToast("Email inviata")
       onOpenChange(false)
       setBody("")
-      queryClient.invalidateQueries({ queryKey: ["contact", contactId] })
+      queryClient.invalidateQueries({ queryKey: [K.contact, contactId] })
     },
     onError: handleError.bind(showErrorToast),
     onSettled: () => {

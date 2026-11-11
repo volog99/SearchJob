@@ -5,6 +5,7 @@ import { type ContactReminder, ContactsService } from "@/client"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import useCustomToast from "@/hooks/useCustomToast"
+import { K } from "@/lib/queryKeys"
 import { handleError } from "@/utils"
 
 const at9 = (d: Date) => {
@@ -25,7 +26,7 @@ export default function Reminders({
   const queryClient = useQueryClient()
   const { showErrorToast } = useCustomToast()
   const refresh = () =>
-    queryClient.invalidateQueries({ queryKey: ["contact", contactId] })
+    queryClient.invalidateQueries({ queryKey: [K.contact, contactId] })
   const add = useMutation({
     mutationFn: (due: string) =>
       ContactsService.addReminder({

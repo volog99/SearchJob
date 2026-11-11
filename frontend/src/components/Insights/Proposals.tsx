@@ -4,6 +4,7 @@ import { type InsightProposal, InsightsService } from "@/client"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import useCustomToast from "@/hooks/useCustomToast"
+import { K } from "@/lib/queryKeys"
 import { handleError } from "@/utils"
 
 const TITLE: Record<string, string> = {
@@ -27,7 +28,7 @@ export default function Proposals({ profileId }: { profileId: string }) {
   const queryClient = useQueryClient()
   const { showErrorToast } = useCustomToast()
   const proposals = useQuery({
-    queryKey: ["insight-proposals", profileId],
+    queryKey: [K.insightProposals, profileId],
     queryFn: () =>
       InsightsService.proposals({ path: { profile_id: profileId } }).then(
         (r) => r.data,
@@ -43,7 +44,7 @@ export default function Proposals({ profileId }: { profileId: string }) {
     }) => InsightsService.act({ path: { proposal_id: id, action } }),
     onSettled: () =>
       queryClient.invalidateQueries({
-        queryKey: ["insight-proposals", profileId],
+        queryKey: [K.insightProposals, profileId],
       }),
     onError: handleError.bind(showErrorToast),
   })

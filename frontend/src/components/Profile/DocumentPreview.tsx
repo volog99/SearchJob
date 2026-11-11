@@ -12,6 +12,7 @@ import {
   SheetHeader,
   SheetTitle,
 } from "@/components/ui/sheet"
+import { K } from "@/lib/queryKeys"
 import { previewKind } from "./documentKind"
 
 export type PreviewDoc = { id: string; name: string; category?: string | null }
@@ -57,7 +58,7 @@ export default function DocumentPreview({
   const kind = previewKind(doc?.name ?? "")
   const blob = useBlobUrl(doc?.id ?? "", Boolean(doc) && kind !== "text")
   const text = useQuery({
-    queryKey: ["document-text", doc?.id],
+    queryKey: [K.documentText, doc?.id],
     queryFn: () =>
       DocumentsService.text({ path: { document_id: doc?.id ?? "" } }).then(
         (r) => r.data.text,
@@ -66,7 +67,7 @@ export default function DocumentPreview({
     retry: false,
   })
   const items = useQuery({
-    queryKey: ["document-data", doc?.id],
+    queryKey: [K.documentData, doc?.id],
     queryFn: () =>
       DocumentsService.linkedData({
         path: { document_id: doc?.id ?? "" },

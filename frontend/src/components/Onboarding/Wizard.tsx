@@ -16,7 +16,7 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { PasswordInput } from "@/components/ui/password-input"
 import { setActiveProfile } from "@/hooks/useActiveProfile"
-import { PROFILES_KEY } from "@/lib/queryKeys"
+import { K, PROFILES_KEY } from "@/lib/queryKeys"
 
 // Passi in italiano semplice (spec Fase 10 §10.5)
 const STEPS = [
@@ -41,7 +41,7 @@ export default function Wizard() {
   useEffect(startOnboarding, []) // il giro resta a schermo fino a «Fine» (F5)
   const finish = () => {
     endOnboarding()
-    queryClient.setQueryData(["vault"], { initialized: true, unlocked: true })
+    queryClient.setQueryData([K.vault], { initialized: true, unlocked: true })
     queryClient.invalidateQueries({ queryKey: PROFILES_KEY })
     navigate({ to: "/profilo" }) // il nuovo utente completa la scheda nel Profilo
   }

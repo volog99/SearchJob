@@ -66,6 +66,14 @@ analisi AI e CV → elenco di fasi con spunte e costo in mono; email → badge �
 striscia «Senza connessione al server · Riprovo tra 5 s»; cassaforte → schermo di blocco con campo password;
 errore di pagina → riquadro con causa e «Riprova». Mai un'attesa senza testo.
 
+Rifinitura (spec 2026-11-11 §4):
+- scheletri con la forma del contenuto, mostrati dopo 200 ms e per almeno 400 ms (`Skeleton`, `PageLoading`);
+- numeri in colonna sempre con `tabular-nums` (conteggi, importi, punteggi, date in mono);
+- passaggi di pagina con `defaultViewTransition` (150 ms), spenti con `prefers-reduced-motion`;
+- ogni pagina con dati ha il suo stato d'errore con «Riprova» (`PageError`), mai uno scheletro senza fine;
+- tabelle: un solo componente (`DataTable`); sotto la larghezza in cui non entrano diventano un elenco a due righe;
+- un solo pulsante primario per vista; il primo Tab porta a «Salta al contenuto».
+
 ## Animazioni (spec §5)
 150–300 ms, curva `cubic-bezier(.2,.8,.2,1)`: `fade-in` 150, `rise` 200, `list-in` 200 + 30 ms a riga (max 8),
 `count-up` 600, `bar-fill` 400, `press` 100, `check-pop` 250, `shimmer` 1,6 s, `pulse-dot` 1,2 s, `drawer` 250,

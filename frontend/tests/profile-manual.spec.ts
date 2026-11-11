@@ -34,7 +34,7 @@ test("«+ Aggiungi» un'esperienza con due punti e «Lavoro qui ancora»", async
   await expect(form).toHaveCount(0)
   await expect(page.getByText("Salvato")).toBeVisible()
   await expect(sheet).toContainText("Magazziniere — Alfa Srl")
-  await expect(sheet).toContainText("2022-03 – oggi")
+  await expect(sheet).toContainText("mar 2022 – oggi") // date italiane (G20)
   await expect(sheet.getByText("inserito da te").first()).toBeVisible()
 })
 

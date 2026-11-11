@@ -7,17 +7,18 @@ import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import useActiveProfile from "@/hooks/useActiveProfile"
+import { K } from "@/lib/queryKeys"
 
 /** Scheda «Usa» di Collegamenti: strumenti dei servizi collegati e comandi dei plugin. */
 export default function ConnectorsUse() {
   const { active } = useActiveProfile()
   const queryClient = useQueryClient()
   const connectors = useQuery({
-    queryKey: ["connectors"],
+    queryKey: [K.connectors],
     queryFn: () => ConnectorsService.listConnectors().then((r) => r.data),
   })
   const plugins = useQuery({
-    queryKey: ["plugins"],
+    queryKey: [K.plugins],
     queryFn: () => PluginsService.listPlugins().then((r) => r.data),
   })
   const link = useMutation({
@@ -30,7 +31,7 @@ export default function ConnectorsUse() {
         }),
       ),
     onSettled: () =>
-      queryClient.invalidateQueries({ queryKey: ["connectors"] }),
+      queryClient.invalidateQueries({ queryKey: [K.connectors] }),
   })
   const trust = useMutation({
     mutationFn: (v: { id: string; tool: string; trusted: boolean }) =>
@@ -39,7 +40,7 @@ export default function ConnectorsUse() {
         body: { trusted: v.trusted },
       }),
     onSettled: () =>
-      queryClient.invalidateQueries({ queryKey: ["connectors"] }),
+      queryClient.invalidateQueries({ queryKey: [K.connectors] }),
   })
   const known = new Set((connectors.data ?? []).map((c) => c.url))
   const proposed = (plugins.data ?? [])

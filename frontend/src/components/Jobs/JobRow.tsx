@@ -4,7 +4,7 @@ import { Star, TriangleAlert } from "lucide-react"
 import { memo } from "react"
 
 import type { JobWithMatch } from "@/client"
-import { Badge } from "@/components/ui/badge"
+import StatusBadge from "@/components/Common/StatusBadge"
 import { cn } from "@/lib/utils"
 
 export type Posting = {
@@ -83,15 +83,29 @@ export default memo(function JobRow({
           >
             {title}
           </span>
-          <span className="truncate text-[13px] text-muted-foreground">
-            {[job.company ?? "Azienda non indicata", job.comune ?? job.location]
-              .filter(Boolean)
-              .join(" · ")}
+          <span className="flex min-w-0 items-center gap-2 text-[13px] text-muted-foreground">
+            <span className="truncate">
+              {[
+                job.company ?? "Azienda non indicata",
+                job.comune ?? job.location,
+              ]
+                .filter(Boolean)
+                .join(" · ")}
+            </span>
+            {/* sotto xl importo e stato vanno qui: il titolo tiene la sua larghezza (G2, G12) */}
+            {money && (
+              <span className="shrink-0 font-mono text-xs tabular-nums xl:hidden">
+                {money.replace(/\s*\(stima\)$/, "")}
+              </span>
+            )}
+            {applied && (
+              <StatusBadge status={applied} className="shrink-0 xl:hidden" />
+            )}
           </span>
         </span>
-        <span className="flex shrink-0 items-center gap-2 max-md:hidden">
+        <span className="flex shrink-0 items-center gap-2">
           {money && (
-            <span className="font-mono text-xs text-foreground-secondary tabular-nums">
+            <span className="font-mono text-xs text-foreground-secondary tabular-nums max-xl:hidden">
               {money.replace(/\s*\(stima\)$/, "")}
             </span>
           )}
@@ -101,7 +115,9 @@ export default memo(function JobRow({
               aria-label="Possibile truffa"
             />
           )}
-          {applied && <Badge tone="info">Candidatura {applied}</Badge>}
+          {applied && (
+            <StatusBadge status={applied} className="max-xl:hidden" /> // G11
+          )}
           {m?.status === "salvato" && (
             <Star
               className="size-4 fill-current text-primary"

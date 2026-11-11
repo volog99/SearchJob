@@ -12,6 +12,7 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import useActiveProfile from "@/hooks/useActiveProfile"
 import useAuth from "@/hooks/useAuth"
+import { K } from "@/lib/queryKeys"
 import { postStream } from "@/lib/sse"
 
 type Proposal = {
@@ -38,12 +39,12 @@ export default function ChatPanel({ session }: { session: ChatSession }) {
   const [dev, setDev] = useState(false)
   const { user } = useAuth()
   const devMode = useQuery({
-    queryKey: ["dev-mode"],
+    queryKey: [K.devMode],
     queryFn: () => DevmodeService.readDevMode().then((r) => r.data),
     enabled: Boolean(user?.is_superuser),
   })
   const messages = useQuery({
-    queryKey: ["chat", conversation],
+    queryKey: [K.chat, conversation],
     queryFn: () =>
       AssistantService.listMessages({
         path: { conversation_id: conversation ?? "" },
@@ -60,7 +61,7 @@ export default function ChatPanel({ session }: { session: ChatSession }) {
     mutationFn: (id: string) =>
       AssistantService.confirmProposal({ path: { message_id: id } }),
     onSettled: () =>
-      queryClient.invalidateQueries({ queryKey: ["chat", conversation] }),
+      queryClient.invalidateQueries({ queryKey: [K.chat, conversation] }),
   })
   if (!active)
     return (
@@ -103,7 +104,7 @@ export default function ChatPanel({ session }: { session: ChatSession }) {
     } finally {
       setPending(null)
       setBusy(false)
-      await queryClient.invalidateQueries({ queryKey: ["chat"] })
+      await queryClient.invalidateQueries({ queryKey: [K.chat] })
     }
   }
 

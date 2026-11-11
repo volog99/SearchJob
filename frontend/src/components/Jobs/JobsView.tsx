@@ -44,6 +44,10 @@ export type JobsViewProps = {
   sourcesPanel: ReactNode
   completeness?: ReactNode
   onExport?: (fmt: "xlsx" | "csv") => void
+  /** Stato iniziale dall'URL e aggiornamenti verso l'URL (G13). */
+  filter?: string
+  selectedId?: string
+  onState?: (s: { filtro?: string; annuncio?: string }) => void
 }
 
 const ROW_SELECTOR = "[data-testid=riga-annuncio] button[aria-pressed]"
@@ -66,8 +70,24 @@ function LoadingRows() {
 
 export default function JobsView(p: JobsViewProps) {
   const [tab, setTab] = useState<"annunci" | "fonti">("annunci")
-  const [filter, setFilter] = useState<Filter>("Tutti")
-  const [selectedId, setSelectedId] = useState<string | null>(null)
+  const [filter, setFilterState] = useState<Filter>(
+    (FILTER_NAMES as readonly string[]).includes(p.filter ?? "")
+      ? (p.filter as Filter)
+      : "Tutti",
+  )
+  const [selectedId, setSelectedState] = useState<string | null>(
+    p.selectedId ?? null,
+  )
+  const onState = useRef(p.onState)
+  onState.current = p.onState
+  const setFilter = (f: Filter) => {
+    setFilterState(f)
+    onState.current?.({ filtro: f === "Tutti" ? undefined : f })
+  }
+  const setSelectedId = useCallback((id: string | null) => {
+    setSelectedState(id)
+    onState.current?.({ annuncio: id ?? undefined })
+  }, [])
   const listRef = useRef<HTMLUListElement>(null)
 
   const sent = new Map(
@@ -102,7 +122,10 @@ export default function JobsView(p: JobsViewProps) {
   const visible = shown.filter(filterPredicate(filter, p.threshold))
   const selected = visible.find((j) => j.job.id === selectedId) ?? null
 
-  const select = useCallback((id: string) => setSelectedId(id || null), [])
+  const select = useCallback(
+    (id: string) => setSelectedId(id || null),
+    [setSelectedId],
+  )
 
   const close = useCallback(() => {
     const id = selectedId
@@ -111,7 +134,7 @@ export default function JobsView(p: JobsViewProps) {
       listRef.current
         ?.querySelector<HTMLButtonElement>(`[data-job-id="${id}"] button`)
         ?.focus()
-  }, [selectedId])
+  }, [selectedId, setSelectedId])
 
   const onKeyDown = (e: React.KeyboardEvent<HTMLUListElement>) => {
     if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return

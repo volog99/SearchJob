@@ -5,12 +5,13 @@ import { toast } from "sonner"
 import { CompaniesService, type CompanyOut, ProfileDataService } from "@/client"
 import DisabledHint from "@/components/Common/DisabledHint"
 import { prepareHint } from "@/components/Common/disabledReasons"
+import { PageError } from "@/components/Common/PageState"
 import PresetInput from "@/components/Common/PresetInput"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import useCustomToast from "@/hooks/useCustomToast"
 import { plural } from "@/lib/italian"
-import { profileKey } from "@/lib/queryKeys"
+import { K, profileKey } from "@/lib/queryKeys"
 import { handleError } from "@/utils"
 import { foundBy, preparedSummary } from "./companyText"
 
@@ -50,11 +51,11 @@ export default function FindTab({
     if (zone) setForm((f) => (f.comune ? f : { ...f, comune: zone }))
   }, [prefs.data])
   const sectors = useQuery({
-    queryKey: ["sectors"],
+    queryKey: [K.sectors],
     queryFn: () => CompaniesService.listSectors().then((r) => r.data),
   })
   const companies = useQuery({
-    queryKey: ["companies", profileId],
+    queryKey: [K.companies, profileId],
     queryFn: () =>
       CompaniesService.listCompanies({ path: { profile_id: profileId } }).then(
         (r) => r.data,
@@ -73,7 +74,7 @@ export default function FindTab({
       }).then((r) => r.data),
     onSuccess: (data) => {
       setInfo({ warnings: data.warnings, attribution: data.attribution })
-      queryClient.invalidateQueries({ queryKey: ["companies", profileId] })
+      queryClient.invalidateQueries({ queryKey: [K.companies, profileId] })
     },
     onError: handleError.bind(showErrorToast),
   })
@@ -90,7 +91,7 @@ export default function FindTab({
       else if (done.kind === "warning") toast.warning(done.text)
       else showErrorToast(done.text)
       setChosen(new Set())
-      queryClient.invalidateQueries({ queryKey: ["outreach", profileId] })
+      queryClient.invalidateQueries({ queryKey: [K.outreach, profileId] })
       if (done.tab) onPrepared(done.tab)
     },
     onError: handleError.bind(showErrorToast),
@@ -98,7 +99,10 @@ export default function FindTab({
   const row = (c: CompanyOut) => {
     const id = c.company.id ?? ""
     return (
-      <tr key={id} className="border-t">
+      <tr
+        key={id}
+        className="border-t max-md:flex max-md:flex-wrap max-md:items-center max-md:gap-x-2 max-md:py-2"
+      >
         <td className="p-0">
           <label className="flex cursor-pointer items-center justify-center p-1 touch:p-3">
             <input
@@ -202,12 +206,20 @@ export default function FindTab({
           {w}
         </p>
       ))}
+      {companies.isError && (
+        <PageError
+          what="le aziende salvate"
+          error={companies.error}
+          onRetry={companies.refetch}
+        />
+      )}
       {(companies.data ?? []).length > 0 && (
         <>
           <div className="overflow-x-auto">
             <table className="w-full text-sm" data-testid="aziende-trovate">
-              <thead>
-                <tr className="text-left">
+              {/* stesso stile delle altre tabelle (G22); sotto md righe a blocchi (G4) */}
+              <thead className="max-md:hidden">
+                <tr className="border-b text-left text-[12px] font-medium tracking-wide text-muted-foreground uppercase">
                   <th className="p-1" />
                   <th className="p-1">Azienda</th>
                   <th className="p-1">Comune</th>
@@ -216,7 +228,9 @@ export default function FindTab({
                   <th className="p-1">Stato</th>
                 </tr>
               </thead>
-              <tbody>{(companies.data ?? []).map(row)}</tbody>
+              <tbody className="max-md:block">
+                {(companies.data ?? []).map(row)}
+              </tbody>
             </table>
           </div>
           <Button

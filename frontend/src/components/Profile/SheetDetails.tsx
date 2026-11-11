@@ -8,6 +8,7 @@ import { useState } from "react"
 import { DocumentsService } from "@/client"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
+import { formatPeriod } from "@/lib/dates"
 import { profileKey } from "@/lib/queryKeys"
 import { OPEN_DOCUMENT } from "./documentKind"
 import SheetEditor from "./SheetEditor"
@@ -52,10 +53,9 @@ function Title({
 
 const join = (...parts: unknown[]) =>
   parts.filter((p) => p !== undefined && p !== null && p !== "").join(" · ")
-const period = (i: Item) =>
-  i.startDate || i.endDate
-    ? `${i.startDate ?? "?"} – ${i.endDate ?? "oggi"}`
-    : ""
+const text = (v: unknown) =>
+  v === undefined || v === null || v === "" ? null : String(v)
+const period = (i: Item) => formatPeriod(text(i.startDate), text(i.endDate)) // date italiane (G20)
 
 const SECTIONS: {
   key: ListSection

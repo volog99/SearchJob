@@ -3,6 +3,7 @@ import type { QueryClient } from "@tanstack/react-query"
 
 import type { ContactRow } from "@/client"
 import { formatDate } from "@/lib/dates"
+import { K } from "@/lib/queryKeys"
 
 /** Prima il promemoria aperto più vicino, poi la cancellazione automatica. */
 export function deadlineText(row: ContactRow): string {
@@ -16,5 +17,5 @@ export function forgetContact(queryClient: QueryClient, contactId: string) {
   const key = ["contact", contactId]
   queryClient.cancelQueries({ queryKey: key, exact: true })
   queryClient.removeQueries({ queryKey: key, exact: true })
-  queryClient.invalidateQueries({ queryKey: ["contacts"] })
+  queryClient.invalidateQueries({ queryKey: [K.contacts] })
 }

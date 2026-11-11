@@ -6,6 +6,7 @@ import { useState } from "react"
 
 import { type CommuteOut, JobsService } from "@/client"
 import { Button } from "@/components/ui/button"
+import { K } from "@/lib/queryKeys"
 
 const MODE: Record<string, string> = {
   auto: "in auto",
@@ -41,7 +42,7 @@ export default function CommuteLine({
 }) {
   const [asked, setAsked] = useState(false)
   const detail = useQuery({
-    queryKey: ["commute", profileId, jobId],
+    queryKey: [K.commute, profileId, jobId],
     queryFn: () =>
       JobsService.jobCommute({
         path: { profile_id: profileId, job_id: jobId },

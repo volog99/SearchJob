@@ -7,6 +7,7 @@ import CatalogPicker from "@/components/Common/CatalogPicker"
 import { catalogQuery } from "@/components/Common/catalogQuery"
 import { Button } from "@/components/ui/button"
 import useCustomToast from "@/hooks/useCustomToast"
+import { K } from "@/lib/queryKeys"
 import { handleError } from "@/utils"
 
 const FALLBACKS = [
@@ -54,7 +55,7 @@ export default function RoleModelRow({
     mutationFn: (body: Choice) =>
       AiService.setRole({ path: { role: role.role }, body }),
     onError: handleError.bind(showErrorToast),
-    onSettled: () => queryClient.invalidateQueries({ queryKey: ["ai"] }),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: [K.ai] }),
   })
   const connection = connections.find((c) => c.id === connectionId)
   const fixed = role.mode === "fisso" && !!role.model

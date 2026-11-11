@@ -26,7 +26,7 @@ import { Label } from "@/components/ui/label"
 import { LoadingButton } from "@/components/ui/loading-button"
 import { setActiveProfile } from "@/hooks/useActiveProfile"
 import { errorText } from "@/lib/errorText"
-import { PROFILES_KEY } from "@/lib/queryKeys"
+import { K, PROFILES_KEY } from "@/lib/queryKeys"
 
 type Named = { id?: string | null; name?: string | null }
 
@@ -45,7 +45,7 @@ export default function DeleteProfileDialog({
   const [typed, setTyped] = useState("")
   const label = profileLabel(profile)
   const summary = useQuery({
-    queryKey: ["profile-delete-summary", profile.id],
+    queryKey: [K.profileDeleteSummary, profile.id],
     queryFn: () =>
       ProfilesService.deleteSummary({ path: { profile_id: profile.id } }).then(
         (r) => r.data,

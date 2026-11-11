@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query"
 import { CvService } from "@/client"
 import CvAtsCheck, { type AtsPdf } from "@/components/Profile/CvAtsCheck"
 import CvQuality, { type Quality } from "@/components/Profile/CvQuality"
+import { K } from "@/lib/queryKeys"
 
 type Style = {
   rewritten_pct?: number
@@ -20,7 +21,7 @@ export default function CvReport({
   jobId?: string | null
 }) {
   const cvs = useQuery({
-    queryKey: ["cv", profileId],
+    queryKey: [K.cv, profileId],
     queryFn: () =>
       CvService.listCv({ path: { profile_id: profileId } }).then((r) => r.data),
     enabled: Boolean(jobId),

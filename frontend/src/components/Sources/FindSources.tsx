@@ -16,7 +16,7 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import useCustomToast from "@/hooks/useCustomToast"
 import { errorText } from "@/lib/errorText"
-import { profileKey } from "@/lib/queryKeys"
+import { K, profileKey } from "@/lib/queryKeys"
 import { waitTask } from "@/lib/waitTask"
 
 export default function FindSources({ profileId }: { profileId: string }) {
@@ -38,7 +38,7 @@ export default function FindSources({ profileId }: { profileId: string }) {
   }, [prefs.data])
   const [task, setTask] = useState<Task | null>(null)
   const refresh = () =>
-    queryClient.invalidateQueries({ queryKey: ["sources", profileId] })
+    queryClient.invalidateQueries({ queryKey: [K.sources, profileId] })
   const find = useMutation({
     mutationFn: async () => {
       const res = await SourcesService.discoverSources({
@@ -69,7 +69,7 @@ export default function FindSources({ profileId }: { profileId: string }) {
   // stessa query del pannello «Attività»: la barra resta anche se la ricerca è partita prima
   // (cambio di pagina o di scheda) e il pulsante non ne avvia una seconda
   const active = useQuery({
-    queryKey: ["tasks-active"],
+    queryKey: [K.tasksActive],
     queryFn: () => TasksService.activeTasks().then((r) => r.data),
     refetchInterval: (q) =>
       runningTaskOf(q.state.data, "discovery.run") ? 1500 : false,

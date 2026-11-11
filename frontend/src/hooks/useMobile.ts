@@ -32,3 +32,16 @@ export function useViewportMode(): ViewportMode {
 export function useIsMobile() {
   return useViewportMode() === "phone"
 }
+
+/** Vero quando la finestra è più stretta di `px` (aggiornato a ogni ridimensionamento). */
+export function useWidthBelow(px: number) {
+  const below = () => typeof window !== "undefined" && window.innerWidth < px
+  const [value, setValue] = React.useState(below)
+  React.useEffect(() => {
+    const onChange = () => setValue(window.innerWidth < px)
+    window.addEventListener("resize", onChange)
+    onChange()
+    return () => window.removeEventListener("resize", onChange)
+  }, [px])
+  return value
+}

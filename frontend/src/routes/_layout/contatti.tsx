@@ -15,6 +15,7 @@ import ContactsTable from "@/components/Contacts/ContactsTable"
 import MergeProposals from "@/components/Contacts/MergeProposals"
 import useActiveProfile from "@/hooks/useActiveProfile"
 import { useDebounced } from "@/hooks/useDebounced"
+import { K } from "@/lib/queryKeys"
 
 const KINDS: ContactFilter[] = [
   "candidato",
@@ -44,7 +45,7 @@ function Contatti() {
   const id = active?.id ?? ""
   const query = useDebounced(q) // una richiesta per pausa, non per tasto (P5)
   const rows = useQuery({
-    queryKey: ["contacts", id, query, filter],
+    queryKey: [K.contacts, id, query, filter],
     queryFn: () =>
       ContactsService.listContacts({
         path: { profile_id: id },

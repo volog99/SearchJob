@@ -1,5 +1,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query"
-import { useState } from "react"
+import { useNavigate } from "@tanstack/react-router"
+import { useRef, useState } from "react"
+import { toast } from "sonner"
 
 import { ContactsService } from "@/client"
 import { Button } from "@/components/ui/button"
@@ -13,6 +15,8 @@ import {
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import useCustomToast from "@/hooks/useCustomToast"
+import { serverDate } from "@/lib/dates"
+import { K } from "@/lib/queryKeys"
 import { handleError } from "@/utils"
 
 const FIELDS: [string, string][] = [
@@ -29,18 +33,31 @@ export default function AddContactDialog({ profileId }: { profileId: string }) {
   const [values, setValues] = useState<Record<string, string>>({})
   const queryClient = useQueryClient()
   const { showErrorToast } = useCustomToast()
+  const navigate = useNavigate()
+  const started = useRef(0)
   const save = useMutation({
-    mutationFn: () =>
-      ContactsService.createContact({
+    mutationFn: () => {
+      started.current = Date.now()
+      return ContactsService.createContact({
         path: { profile_id: profileId },
         body: Object.fromEntries(
           Object.entries(values).filter(([, v]) => v.trim()),
         ),
-      }),
-    onSuccess: () => {
+      })
+    },
+    onSuccess: ({ data }) => {
       setOpen(false)
       setValues({})
-      queryClient.invalidateQueries({ queryKey: ["contacts", profileId] })
+      queryClient.invalidateQueries({ queryKey: [K.contacts, profileId] })
+      // stessa email o telefono: il server restituisce il contatto che c'era già (G9)
+      if (serverDate(data.created_at ?? "").getTime() < started.current - 5000)
+        toast.info(`Esiste già: ${data.name || data.email || data.phone}`, {
+          action: {
+            label: "Apri",
+            onClick: () =>
+              navigate({ to: "/contatti", search: { c: data.id } }),
+          },
+        })
     },
     onError: handleError.bind(showErrorToast),
   })

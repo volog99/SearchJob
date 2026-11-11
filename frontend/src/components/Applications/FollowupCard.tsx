@@ -4,6 +4,7 @@ import { useState } from "react"
 import { type ApplicationOut, ApplicationsService } from "@/client"
 import { Button } from "@/components/ui/button"
 import useCustomToast from "@/hooks/useCustomToast"
+import { K } from "@/lib/queryKeys"
 import { handleError } from "@/utils"
 
 export default function FollowupCard({
@@ -25,7 +26,7 @@ export default function FollowupCard({
     onSuccess: () => showSuccessToast("Sollecito inviato"),
     onError: handleError.bind(showErrorToast),
     onSettled: () =>
-      queryClient.invalidateQueries({ queryKey: ["applications", profileId] }),
+      queryClient.invalidateQueries({ queryKey: [K.applications, profileId] }),
   })
   if (app.followup_sent_at || send.isSuccess)
     return <p className="text-sm text-success">✓ Sollecito inviato</p>

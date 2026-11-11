@@ -12,6 +12,7 @@ import { Label } from "@/components/ui/label"
 import { Switch } from "@/components/ui/switch"
 import useAuth from "@/hooks/useAuth"
 import useCustomToast from "@/hooks/useCustomToast"
+import { K } from "@/lib/queryKeys"
 import ConnectorSetupCard from "./ConnectorSetupCard"
 import CustomConnectorForm from "./CustomConnectorForm"
 import { errorText } from "./errorText"
@@ -31,11 +32,11 @@ export default function ConnectorsSection() {
   const queryClient = useQueryClient()
   const { showSuccessToast, showErrorToast } = useCustomToast()
   const connectors = useQuery({
-    queryKey: ["connectors"],
+    queryKey: [K.connectors],
     queryFn: () => ConnectorsService.listConnectors().then((r) => r.data),
   })
   const plugins = useQuery({
-    queryKey: ["plugins"],
+    queryKey: [K.plugins],
     queryFn: () => PluginsService.listPlugins().then((r) => r.data),
   })
   const [choice, setChoice] = useState<Choice>({ value: [] })

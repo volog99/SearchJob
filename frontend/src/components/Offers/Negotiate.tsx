@@ -11,6 +11,7 @@ import { Button } from "@/components/ui/button"
 import { Label } from "@/components/ui/label"
 import useAutosave from "@/hooks/useAutosave"
 import { useCopyToClipboard } from "@/hooks/useCopyToClipboard"
+import { K } from "@/lib/queryKeys"
 import SendReply from "./SendReply"
 
 const MAX_REPLY = 5000 // come il limite del server
@@ -40,7 +41,7 @@ export default function Negotiate({
     }).then(
       () => {
         setSaveError(null)
-        queryClient.invalidateQueries({ queryKey: ["offers"] }) // riaprendo, la bozza c'è
+        queryClient.invalidateQueries({ queryKey: [K.offers] }) // riaprendo, la bozza c'è
       },
       (err) => {
         setSaveError(errorReason(err))
@@ -53,7 +54,7 @@ export default function Negotiate({
     autosave.change(value)
   }
   const connections = useQuery({
-    queryKey: ["ai", "connections"],
+    queryKey: [K.ai, "connections"],
     queryFn: () => AiService.listConnections().then((r) => r.data),
   })
   const hasAi = (connections.data ?? []).length > 0

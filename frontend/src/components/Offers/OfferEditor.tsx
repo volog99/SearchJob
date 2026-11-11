@@ -9,6 +9,7 @@ import { errorReason } from "@/components/Settings/useAppSettings"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
+import { K } from "@/lib/queryKeys"
 import { CONTRACTS, SCHEDULES } from "@/lib/workOptions"
 import {
   type Benefit,
@@ -70,7 +71,7 @@ export default function OfferEditor({
     onMutate: () => setError(null),
     onSuccess: onClose,
     onError: (err) => setError(errorReason(err)),
-    onSettled: () => queryClient.invalidateQueries({ queryKey: ["offers"] }),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: [K.offers] }),
   })
   const field = (key: string, label: string, type = "text") => (
     <div className="flex flex-col gap-1">

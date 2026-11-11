@@ -15,6 +15,7 @@ import {
   SheetTitle,
 } from "@/components/ui/sheet"
 import useCustomToast from "@/hooks/useCustomToast"
+import { K } from "@/lib/queryKeys"
 import { handleError } from "@/utils"
 import CallDialog from "./CallDialog"
 import ContactHistory from "./ContactHistory"
@@ -47,7 +48,7 @@ export default function ContactSheet({
   const [writing, setWriting] = useState(false)
   const [calling, setCalling] = useState(false)
   const detail = useQuery({
-    queryKey: ["contact", contactId],
+    queryKey: [K.contact, contactId],
     queryFn: () =>
       ContactsService.readContact({
         path: { contact_id: contactId ?? "" },
@@ -62,8 +63,8 @@ export default function ContactSheet({
       )
   }, [c])
   const refresh = () => {
-    queryClient.invalidateQueries({ queryKey: ["contact", contactId] })
-    queryClient.invalidateQueries({ queryKey: ["contacts"] })
+    queryClient.invalidateQueries({ queryKey: [K.contact, contactId] })
+    queryClient.invalidateQueries({ queryKey: [K.contacts] })
   }
   const patch = useMutation({
     mutationFn: (body: ContactPatch) =>

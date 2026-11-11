@@ -5,6 +5,7 @@ import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import useCustomToast from "@/hooks/useCustomToast"
 import { formatDateTime, serverDate } from "@/lib/dates"
+import { K } from "@/lib/queryKeys"
 import { handleError } from "@/utils"
 
 const isPast = (at: string) => serverDate(at).getTime() < Date.now()
@@ -22,7 +23,7 @@ export default function SummonsList({ profileId }: { profileId: string }) {
   const queryClient = useQueryClient()
   const { showSuccessToast, showErrorToast } = useCustomToast()
   const list = useQuery({
-    queryKey: ["summons", profileId],
+    queryKey: [K.summons, profileId],
     queryFn: () =>
       ObligationsService.listSummons({ path: { profile_id: profileId } }).then(
         (r) => r.data,
@@ -39,7 +40,7 @@ export default function SummonsList({ profileId }: { profileId: string }) {
       ),
     onError: handleError.bind(showErrorToast),
     onSettled: () =>
-      queryClient.invalidateQueries({ queryKey: ["summons", profileId] }),
+      queryClient.invalidateQueries({ queryKey: [K.summons, profileId] }),
   })
   const rows = list.data ?? []
   if (!rows.length)

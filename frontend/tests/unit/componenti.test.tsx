@@ -303,19 +303,19 @@ describe("skeleton", () => {
   beforeAll(registerDom)
   afterAll(unregisterDom)
 
-  test("compare dopo 150 ms e resta almeno 300 ms", () => {
+  test("compare dopo 200 ms e resta almeno 400 ms (spec 2026-11-11 §4)", () => {
     const clock = fakeClock()
     try {
       const view = mount(<Skeleton className="h-4 w-20" />)
       const count = () =>
         view.container.querySelectorAll("[data-slot=skeleton]").length
       expect(count()).toBe(0)
-      clock.advance(149)
+      clock.advance(199)
       expect(count()).toBe(0)
       clock.advance(1)
       expect(count()).toBe(1)
       view.rerender(<Skeleton className="h-4 w-20" loading={false} />)
-      clock.advance(200)
+      clock.advance(300)
       expect(count()).toBe(1)
       clock.advance(100)
       expect(count()).toBe(0)

@@ -6,6 +6,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Skeleton } from "@/components/ui/skeleton"
 import useActiveProfile from "@/hooks/useActiveProfile"
 import { formatDateTime } from "@/lib/dates"
+import { K } from "@/lib/queryKeys"
 import KeysSection from "./KeysSection"
 import { fieldAnchor } from "./settingsFields"
 
@@ -39,7 +40,7 @@ function SystemCard() {
   const { active } = useActiveProfile()
   const id = active?.id ?? ""
   const q = useQuery({
-    queryKey: ["dashboard-system", id],
+    queryKey: [K.dashboardSystem, id],
     queryFn: () =>
       DashboardService.readDashboard({
         query: { profile_id: id, days: 0 },

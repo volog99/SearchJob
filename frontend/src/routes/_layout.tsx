@@ -59,6 +59,17 @@ function Layout() {
       // cassaforte chiusa: la barra laterale resta visibile ma attenuata
       className={cn(locked && "[&_[data-slot=sidebar]]:opacity-60")}
     >
+      {/* primo elemento con Tab: si salta menu e intestazione (G14) */}
+      <a
+        href="#contenuto"
+        onClick={(e) => {
+          e.preventDefault() // il fuoco va davvero al contenuto, non solo il punto di partenza
+          document.getElementById("contenuto")?.focus()
+        }}
+        className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded-md focus:bg-background focus:px-3 focus:py-2 focus:text-sm focus:shadow focus:ring-2 focus:ring-ring"
+      >
+        Salta al contenuto
+      </a>
       <AppSidebar />
       <SidebarInset className="min-w-0">
         <header className="sticky top-0 z-10 flex h-16 shrink-0 items-center gap-2 border-b bg-background px-4">
@@ -86,7 +97,11 @@ function Layout() {
           <GlobalProgress />
         </header>
         <OfflineBanner />
-        <main className="flex-1 p-6 md:p-8">
+        <main
+          id="contenuto"
+          tabIndex={-1}
+          className="flex-1 p-6 outline-none md:p-8"
+        >
           <div className="mx-auto max-w-7xl">
             <VaultGate>
               <Outlet />

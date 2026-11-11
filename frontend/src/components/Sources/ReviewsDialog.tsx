@@ -9,6 +9,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog"
+import { K } from "@/lib/queryKeys"
 
 const TONE: Record<string, string> = {
   positivo: "positivo",
@@ -19,7 +20,7 @@ const TONE: Record<string, string> = {
 /** Ultime 50 recensioni di un sito, dalla più recente (spec Fonti intelligenti §6). */
 export default function ReviewsDialog({ domain }: { domain: string }) {
   const reviews = useQuery({
-    queryKey: ["reviews", domain],
+    queryKey: [K.reviews, domain],
     queryFn: () =>
       SourcesService.listReviews({ path: { domain } }).then((r) => r.data),
   })

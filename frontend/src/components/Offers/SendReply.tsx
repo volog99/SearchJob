@@ -7,6 +7,7 @@ import { errorReason } from "@/components/Settings/useAppSettings"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
+import { K } from "@/lib/queryKeys"
 
 export default function SendReply({
   appId,
@@ -23,7 +24,7 @@ export default function SendReply({
   )
   const [sent, setSent] = useState(false)
   const contacts = useQuery({
-    queryKey: ["offer-contacts", appId],
+    queryKey: [K.offerContacts, appId],
     queryFn: () =>
       OffersService.offerContacts({ path: { application_id: appId } }).then(
         (r) => r.data,

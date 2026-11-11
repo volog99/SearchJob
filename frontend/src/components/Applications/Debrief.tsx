@@ -5,7 +5,7 @@ import { StoriesService } from "@/client"
 import { Button } from "@/components/ui/button"
 import useCustomToast from "@/hooks/useCustomToast"
 import { formatDate } from "@/lib/dates"
-import { profileKey } from "@/lib/queryKeys"
+import { K, profileKey } from "@/lib/queryKeys"
 import { handleError } from "@/utils"
 
 /** La Banca risposte si cita solo se c'erano domande da portarci. */
@@ -27,14 +27,14 @@ export default function Debrief({
   const [form, setForm] = useState({ domande: "", bene: "", migliorare: "" })
   const [used, setUsed] = useState<string[]>([])
   const stories = useQuery({
-    queryKey: ["stories", profileId],
+    queryKey: [K.stories, profileId],
     queryFn: () =>
       StoriesService.listStories({ path: { profile_id: profileId } }).then(
         (r) => r.data,
       ),
   })
   const saved = useQuery({
-    queryKey: ["debriefs", appId],
+    queryKey: [K.debriefs, appId],
     queryFn: () =>
       StoriesService.listDebriefs({ path: { application_id: appId } }).then(
         (r) => r.data,
@@ -59,7 +59,7 @@ export default function Debrief({
       queryClient.invalidateQueries({
         queryKey: profileKey(profileId, "answers"),
       })
-      queryClient.invalidateQueries({ queryKey: ["debriefs", appId] })
+      queryClient.invalidateQueries({ queryKey: [K.debriefs, appId] })
     },
     onError: handleError.bind(showErrorToast),
   })

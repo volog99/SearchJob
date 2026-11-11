@@ -8,12 +8,13 @@ import { DataTable } from "@/components/Common/DataTable"
 import PageHeader from "@/components/Common/PageHeader"
 import QueryState from "@/components/Common/QueryState"
 import useAuth from "@/hooks/useAuth"
+import { K } from "@/lib/queryKeys"
 
 function getUsersQueryOptions() {
   return {
     queryFn: async () =>
       (await UsersService.readUsers({ query: { skip: 0, limit: 100 } })).data,
-    queryKey: ["users"],
+    queryKey: [K.users],
   }
 }
 

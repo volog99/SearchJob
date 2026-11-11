@@ -11,6 +11,7 @@ import {
   SheetTrigger,
 } from "@/components/ui/sheet"
 import { errorText as baseErrorText } from "@/lib/errorText"
+import { K } from "@/lib/queryKeys"
 
 type Evaluation = {
   punti_forti?: string[]
@@ -27,7 +28,7 @@ export default function InterviewSimulation({ appId }: { appId: string }) {
   const [conversation, setConversation] = useState<string | null>(null)
   const [text, setText] = useState("")
   const messages = useQuery({
-    queryKey: ["simulation", conversation],
+    queryKey: [K.simulation, conversation],
     queryFn: () =>
       AssistantService.listMessages({
         path: { conversation_id: conversation ?? "" },
@@ -51,7 +52,7 @@ export default function InterviewSimulation({ appId }: { appId: string }) {
       }),
     onSuccess: () => {
       setText("")
-      queryClient.invalidateQueries({ queryKey: ["simulation", conversation] })
+      queryClient.invalidateQueries({ queryKey: [K.simulation, conversation] })
     },
   })
   const list = messages.data ?? []

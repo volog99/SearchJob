@@ -4,6 +4,7 @@ import { NotesService } from "@/client"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import useActiveProfile from "@/hooks/useActiveProfile"
+import { K } from "@/lib/queryKeys"
 
 export const OPEN_NOTES = "searchjob:open-notes"
 
@@ -19,7 +20,7 @@ export default function FromNotes({
   const profileId = active?.id ?? ""
   const queryClient = useQueryClient()
   const links = useQuery({
-    queryKey: ["note-links", profileId, kind, targetId],
+    queryKey: [K.noteLinks, profileId, kind, targetId],
     queryFn: () =>
       NotesService.readLinks({
         path: { profile_id: profileId },
@@ -30,8 +31,7 @@ export default function FromNotes({
   const remove = useMutation({
     mutationFn: (id: string) =>
       NotesService.deleteLink({ path: { link_id: id } }),
-    onSuccess: () =>
-      queryClient.invalidateQueries({ queryKey: ["note-links"] }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: [K.noteLinks] }),
   })
   if (!links.data?.length) return null
   return (

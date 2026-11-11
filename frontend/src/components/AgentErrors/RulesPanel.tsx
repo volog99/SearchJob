@@ -5,6 +5,7 @@ import Technical from "@/components/Common/Technical"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import useCustomToast from "@/hooks/useCustomToast"
+import { K } from "@/lib/queryKeys"
 import { handleError } from "@/utils"
 
 /** Riquadro «Regole attive»: per ruolo quante regole, i token aggiunti a ogni chiamata, «Disattiva». */
@@ -12,7 +13,7 @@ export default function RulesPanel({ admin }: { admin: boolean }) {
   const queryClient = useQueryClient()
   const { showErrorToast } = useCustomToast()
   const rules = useQuery({
-    queryKey: ["agent-errors", "rules"],
+    queryKey: [K.agentErrors, "rules"],
     queryFn: () => AgentErrorsService.listRoleRules().then((r) => r.data),
   })
   const deactivate = useMutation({
@@ -20,7 +21,7 @@ export default function RulesPanel({ admin }: { admin: boolean }) {
       AgentErrorsService.deactivateRule({ path: { rule_id: id } }),
     onError: handleError.bind(showErrorToast),
     onSettled: () =>
-      queryClient.invalidateQueries({ queryKey: ["agent-errors"] }),
+      queryClient.invalidateQueries({ queryKey: [K.agentErrors] }),
   })
   const roles = rules.data ?? []
   return (

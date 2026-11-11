@@ -7,6 +7,7 @@ import CvAtsCheck, { type AtsPdf } from "@/components/Profile/CvAtsCheck"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Progress } from "@/components/ui/progress"
+import { K } from "@/lib/queryKeys"
 
 const PASTE = "__testo__"
 const PART_LABEL: Record<string, string> = {
@@ -31,7 +32,7 @@ export default function AtsPanel({
   const [choice, setChoice] = useState("")
   const [text, setText] = useState("")
   const jobs = useQuery({
-    queryKey: ["jobs", profileId],
+    queryKey: [K.jobs, profileId],
     queryFn: () =>
       JobsService.listJobs({ path: { profile_id: profileId } }).then(
         (r) => r.data,

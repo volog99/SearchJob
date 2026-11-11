@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query"
-import { createFileRoute } from "@tanstack/react-router"
+import { createFileRoute, useNavigate } from "@tanstack/react-router"
 
 import {
   ApplicationsService,
@@ -15,7 +15,7 @@ import SourcesTab, { useSources } from "@/components/Sources/SourcesTab"
 import { NEEDS_FIX } from "@/components/Sources/sourceLabels"
 import useActiveProfile from "@/hooks/useActiveProfile"
 import { runDownload, saveBlob } from "@/lib/download"
-import { profileKey } from "@/lib/queryKeys"
+import { K, profileKey } from "@/lib/queryKeys"
 
 function exportJobs(profileId: string, fmt: "xlsx" | "csv") {
   return runDownload(`annunci:${fmt}`, async () => {
@@ -28,22 +28,31 @@ function exportJobs(profileId: string, fmt: "xlsx" | "csv") {
   })
 }
 
-type AnnunciSearch = { mansione?: string; giorni?: number }
+// filtro e annuncio aperto nell'URL: ricarica e «Indietro» li tengono (G13)
+type AnnunciSearch = {
+  mansione?: string
+  giorni?: number
+  filtro?: string
+  annuncio?: string
+}
 
 export const Route = createFileRoute("/_layout/annunci")({
   component: Annunci,
   validateSearch: (search: Record<string, unknown>): AnnunciSearch => ({
     mansione: typeof search.mansione === "string" ? search.mansione : undefined,
     giorni: Number(search.giorni) > 0 ? Number(search.giorni) : undefined,
+    filtro: typeof search.filtro === "string" ? search.filtro : undefined,
+    annuncio: typeof search.annuncio === "string" ? search.annuncio : undefined,
   }),
   head: () => ({ meta: [{ title: "Annunci - SearchJob" }] }),
 })
 
 function Annunci() {
   const { active, isLoading, isError } = useActiveProfile()
-  const { mansione, giorni } = Route.useSearch() // dalla Dashboard: annunci di una mansione nel periodo
+  const { mansione, giorni, filtro, annuncio } = Route.useSearch()
+  const navigate = useNavigate({ from: Route.fullPath }) // dalla Dashboard: annunci di una mansione nel periodo
   const appSettings = useQuery({
-    queryKey: ["app-settings"],
+    queryKey: [K.appSettings],
     queryFn: () => AppSettingsService.readAppSettings().then((r) => r.data),
   })
   const id = active?.id ?? ""
@@ -58,13 +67,13 @@ function Annunci() {
     enabled: Boolean(id),
   })
   const jobs = useQuery({
-    queryKey: ["jobs", id],
+    queryKey: [K.jobs, id],
     queryFn: () =>
       JobsService.listJobs({ path: { profile_id: id } }).then((r) => r.data),
     enabled: Boolean(id),
   })
   const apps = useQuery({
-    queryKey: ["applications", id],
+    queryKey: [K.applications, id],
     queryFn: () =>
       ApplicationsService.listApplications({ path: { profile_id: id } }).then(
         (r) => r.data,
@@ -91,6 +100,11 @@ function Annunci() {
       maxMinutes={prefs.data?.max_travel_minutes}
       mansione={mansione}
       giorni={giorni}
+      filter={filtro}
+      selectedId={annuncio}
+      onState={(s) =>
+        navigate({ search: (prev) => ({ ...prev, ...s }), replace: true })
+      }
       search={{
         running: search.running,
         task: search.task,

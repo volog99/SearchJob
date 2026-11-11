@@ -9,6 +9,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Switch } from "@/components/ui/switch"
 import useAuth from "@/hooks/useAuth"
 import useCustomToast from "@/hooks/useCustomToast"
+import { K } from "@/lib/queryKeys"
 import { handleError } from "@/utils"
 
 type Key = keyof LimitsOut
@@ -29,7 +30,7 @@ export default function LimitsSection() {
   const { showSuccessToast, showErrorToast } = useCustomToast()
   const [pending, setPending] = useState<{ body: LimitsIn; warning: string }>()
   const limits = useQuery({
-    queryKey: ["sources-limits"],
+    queryKey: [K.sourcesLimits],
     queryFn: () => AppSettingsService.readLimits().then((r) => r.data),
   })
   const save = useMutation({
@@ -37,7 +38,7 @@ export default function LimitsSection() {
     onSuccess: () => {
       setPending(undefined)
       showSuccessToast("Limiti salvati")
-      queryClient.invalidateQueries({ queryKey: ["sources-limits"] })
+      queryClient.invalidateQueries({ queryKey: [K.sourcesLimits] })
     },
     onError: (err: Error, body) => {
       if (err instanceof AxiosError && err.response?.status === 409) {

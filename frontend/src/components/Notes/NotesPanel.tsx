@@ -1,9 +1,10 @@
 import { useQuery } from "@tanstack/react-query"
-import { useRef, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 
 import { NotesService } from "@/client"
 import { Button } from "@/components/ui/button"
 import useActiveProfile from "@/hooks/useActiveProfile"
+import { K } from "@/lib/queryKeys"
 import History from "./History"
 import LinkDialog from "./LinkDialog"
 import NotesEditor from "./NotesEditor"
@@ -38,7 +39,7 @@ function NotesSheet({
   const [linking, setLinking] = useState(false)
   const [history, setHistory] = useState(false)
   const links = useQuery({
-    queryKey: ["note-links", profileId, "all"],
+    queryKey: [K.noteLinks, profileId, "all"],
     queryFn: () =>
       NotesService.readLinks({ path: { profile_id: profileId } }).then(
         (r) => r.data,
@@ -52,6 +53,16 @@ function NotesSheet({
     sync.flush() // alla chiusura si salva subito
     onClose()
   }
+  // Esc chiude come gli altri pannelli (G16); `close` cambia a ogni disegno, si legge dal ref
+  const closeRef = useRef(close)
+  closeRef.current = close
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape" && !e.defaultPrevented) closeRef.current()
+    }
+    window.addEventListener("keydown", onKey)
+    return () => window.removeEventListener("keydown", onKey)
+  }, [])
   return (
     <aside
       data-testid="notes-panel"

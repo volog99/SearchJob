@@ -4,6 +4,7 @@ import { useState } from "react"
 
 import { JobsService, type Task, TasksService } from "@/client"
 import useCustomToast from "@/hooks/useCustomToast"
+import { K } from "@/lib/queryKeys"
 import { waitTask } from "@/lib/waitTask"
 
 export default function useSearchRun(profileId: string) {
@@ -11,7 +12,7 @@ export default function useSearchRun(profileId: string) {
   const { showErrorToast } = useCustomToast()
   const [task, setTask] = useState<Task | null>(null)
   const last = useQuery({
-    queryKey: ["search-last", profileId],
+    queryKey: [K.searchLast, profileId],
     queryFn: () =>
       JobsService.lastSearch({ path: { profile_id: profileId } }).then(
         (r) => r.data,
@@ -22,7 +23,7 @@ export default function useSearchRun(profileId: string) {
   })
   // stessa query del pannello «Attività»: la barra c'è anche per la ricerca partita da sola
   const active = useQuery({
-    queryKey: ["tasks-active"],
+    queryKey: [K.tasksActive],
     queryFn: () => TasksService.activeTasks().then((r) => r.data),
   })
   const start = useMutation({

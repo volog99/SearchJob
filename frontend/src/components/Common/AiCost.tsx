@@ -2,11 +2,12 @@
 import { useQuery } from "@tanstack/react-query"
 
 import { AiService } from "@/client"
+import { K } from "@/lib/queryKeys"
 
 /** Testo della stima per `role` (× `calls` chiamate); vuoto finché non arriva. */
 export function useAiCost(role: string, calls = 1): string {
   const { data } = useQuery({
-    queryKey: ["ai-estimate", role, calls],
+    queryKey: [K.aiEstimate, role, calls],
     queryFn: () =>
       AiService.readEstimate({ query: { role, calls } }).then((r) => r.data),
     staleTime: 60_000,

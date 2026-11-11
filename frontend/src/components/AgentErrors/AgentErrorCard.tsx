@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import useCustomToast from "@/hooks/useCustomToast"
 import { formatDateTime } from "@/lib/dates"
+import { K } from "@/lib/queryKeys"
 import { handleError } from "@/utils"
 import { SeverityBadge } from "./severity"
 
@@ -32,7 +33,7 @@ export default function AgentErrorCard({
   const [role, setRole] = useState("")
   useEffect(() => setText(error.solution ?? ""), [error.solution])
   const refresh = () =>
-    queryClient.invalidateQueries({ queryKey: ["agent-errors"] })
+    queryClient.invalidateQueries({ queryKey: [K.agentErrors] })
   const sending = useRef(false) // blocco immediato: «disabled» arriva solo al render successivo
   const options = {
     onError: handleError.bind(showErrorToast),

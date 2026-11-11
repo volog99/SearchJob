@@ -3,6 +3,7 @@ import { Link, useRouterState } from "@tanstack/react-router"
 
 import { ProfileDataService } from "@/client"
 import { Alert, AlertDescription } from "@/components/ui/alert"
+import { K } from "@/lib/queryKeys"
 import { completenessLinks } from "./completenessLinks"
 
 /** Avviso non bloccante: dice cosa manca a profilo e preferenze prima di una ricerca o di un CV. */
@@ -15,7 +16,7 @@ export default function CompletenessWarning({
 }) {
   const pathname = useRouterState({ select: (s) => s.location.pathname })
   const { data } = useQuery({
-    queryKey: ["completeness", profileId, purpose],
+    queryKey: [K.completeness, profileId, purpose],
     queryFn: () =>
       ProfileDataService.dataGetCompleteness({
         path: { profile_id: profileId },

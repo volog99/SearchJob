@@ -4,11 +4,12 @@ import { TriangleAlert } from "lucide-react"
 
 import { AgentErrorsService } from "@/client"
 import { Button } from "@/components/ui/button"
+import { K } from "@/lib/queryKeys"
 
 /** Icona «Errori» nell'intestazione: il pallino rosso conta gli errori aperti Gravi o Critici. */
 export default function ErrorsButton() {
   const badge = useQuery({
-    queryKey: ["agent-errors", "badge"],
+    queryKey: [K.agentErrors, "badge"],
     queryFn: () => AgentErrorsService.agentErrorsBadge().then((r) => r.data),
     refetchInterval: 60000,
   })

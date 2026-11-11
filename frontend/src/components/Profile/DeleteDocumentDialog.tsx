@@ -12,7 +12,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog"
 import useCustomToast from "@/hooks/useCustomToast"
-import { refreshProfile } from "@/lib/queryKeys"
+import { K, refreshProfile } from "@/lib/queryKeys"
 
 export default function DeleteDocumentDialog({
   doc,
@@ -28,7 +28,7 @@ export default function DeleteDocumentDialog({
   const queryClient = useQueryClient()
   const { showSuccessToast } = useCustomToast()
   const items = useQuery({
-    queryKey: ["document-data", doc?.id],
+    queryKey: [K.documentData, doc?.id],
     queryFn: () =>
       DocumentsService.linkedData({
         path: { document_id: doc?.id ?? "" },

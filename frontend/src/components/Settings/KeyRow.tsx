@@ -12,6 +12,7 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip"
+import { K } from "@/lib/queryKeys"
 import {
   abbrev,
   alertUnit,
@@ -144,7 +145,7 @@ export default function KeyRow({
     mutationFn: () => KeysService.deleteKey({ path: { key_id: k.id } }),
     onSettled: () => {
       refresh()
-      queryClient.invalidateQueries({ queryKey: ["ai"] })
+      queryClient.invalidateQueries({ queryKey: [K.ai] })
     },
   })
   const balance = balanceText(k)

@@ -15,6 +15,7 @@ import { Input } from "@/components/ui/input"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import useActiveProfile from "@/hooks/useActiveProfile"
 import useAuth from "@/hooks/useAuth"
+import { K } from "@/lib/queryKeys"
 
 export const Route = createFileRoute("/_layout/errori")({
   component: ErrorsPage,
@@ -35,15 +36,15 @@ function ErrorsPage() {
   const [status, setStatus] = useState("")
   const [search, setSearch] = useState("")
   const errors = useQuery({
-    queryKey: ["agent-errors", "list"],
+    queryKey: [K.agentErrors, "list"],
     queryFn: () => AgentErrorsService.listAgentErrors().then((r) => r.data),
   })
   const dev = useQuery({
-    queryKey: ["agent-errors", "dev"],
+    queryKey: [K.agentErrors, "dev"],
     queryFn: () => AgentErrorsService.listDevErrors().then((r) => r.data),
   })
   const roles = useQuery({
-    queryKey: ["ai-roles"],
+    queryKey: [K.aiRoles],
     queryFn: () => AiService.listRoleSettings().then((r) => r.data),
     enabled: admin,
   })

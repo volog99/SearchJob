@@ -10,6 +10,7 @@ import {
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
+import { K } from "@/lib/queryKeys"
 
 type NumKey =
   | "fuel_per_100km"
@@ -61,7 +62,7 @@ export default function CommuteSection({
 }) {
   const mode = prefs.commute_mode ?? ""
   const prices = useQuery({
-    queryKey: ["fuel-prices"],
+    queryKey: [K.fuelPrices],
     queryFn: () => JobsService.fuelPrices().then((r) => r.data),
     staleTime: 3_600_000,
   })

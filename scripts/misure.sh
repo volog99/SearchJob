@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Misure di velocità (T4): build di produzione, preview su :5173 (origine ammessa dal CORS del backend), backend su :8000 se non risponde.
 # Uso: scripts/misure.sh   (IDLE_MS=60000 di default; credenziali da .env). Stampa una riga JSON.
+#      SCRIPT=scatti.mjs PAGES=/a,/b WIDTHS=390,1024 OUT=dir scripts/misure.sh   (schermate)
 set -euo pipefail
 cd "$(dirname "$0")/.."
 set -a; . ./.env; set +a
@@ -19,4 +20,4 @@ VITE_API_URL=$API bun run build 2>&1 | grep -E "error TS|^error" || true
 (exec bunx vite preview --port 5173 --strictPort >/tmp/searchjob-misure-web.log 2>&1) &
 pids+=($!)
 for _ in $(seq 1 20); do curl -sf "$WEB" >/dev/null && break; sleep 0.5; done
-PW_CHROMIUM="${PW_CHROMIUM:-/opt/pw-browsers/chromium}" timeout 300 node ../scripts/design/misure.mjs
+PW_CHROMIUM="${PW_CHROMIUM:-/opt/pw-browsers/chromium}" timeout 300 node "../scripts/design/${SCRIPT:-misure.mjs}"

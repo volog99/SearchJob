@@ -6,7 +6,7 @@ import { toast } from "sonner"
 
 import { errorText } from "@/lib/errorText"
 import { markErrorShown } from "@/lib/notices"
-import { PROFILES_KEY } from "@/lib/queryKeys"
+import { K, PROFILES_KEY } from "@/lib/queryKeys"
 import type { FormValues } from "./sheetFields"
 
 export default function useSheetSave(
@@ -17,7 +17,7 @@ export default function useSheetSave(
   return {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: PROFILES_KEY })
-      queryClient.invalidateQueries({ queryKey: ["completeness"] })
+      queryClient.invalidateQueries({ queryKey: [K.completeness] })
       toast.success("Salvato")
       onClose()
     },

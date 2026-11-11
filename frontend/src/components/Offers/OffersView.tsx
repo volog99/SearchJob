@@ -8,6 +8,7 @@ import { type ApplicationOut, type OfferColumn, OffersService } from "@/client"
 import EmptyState from "@/components/Common/EmptyState"
 import { PageError, PageLoading } from "@/components/Common/PageState"
 import { Button } from "@/components/ui/button"
+import { K } from "@/lib/queryKeys"
 import { cn } from "@/lib/utils"
 import Negotiate from "./Negotiate"
 import OfferEditor from "./OfferEditor"
@@ -37,7 +38,7 @@ export default function OffersView({
   const [editing, setEditing] = useState<string | null>(null)
   const [replyTo, setReplyTo] = useState<OfferColumn | null>(null)
   const cmp = useQuery({
-    queryKey: ["offers", profileId, list.join(",")],
+    queryKey: [K.offers, profileId, list.join(",")],
     queryFn: () =>
       OffersService.compareOffers({
         path: { profile_id: profileId },

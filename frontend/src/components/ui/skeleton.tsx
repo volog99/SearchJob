@@ -1,4 +1,4 @@
-// Segnaposto di caricamento (spec 2026-11-10 §3): compare dopo 150 ms, resta almeno 300 ms, luccichio lento.
+// Segnaposto di caricamento (spec 2026-11-11 §4): compare dopo 200 ms, resta almeno 400 ms, luccichio lento.
 import * as React from "react"
 
 import { cn } from "@/lib/utils"
@@ -14,8 +14,8 @@ type SkeletonProps = React.ComponentProps<"div"> & {
 
 function Skeleton({
   className,
-  delay = 150,
-  minVisible = 300,
+  delay = 200,
+  minVisible = 400,
   loading = true,
   ...props
 }: SkeletonProps) {

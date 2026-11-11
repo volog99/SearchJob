@@ -7,6 +7,7 @@ import { type ActionLog, ActionsService } from "@/client"
 import { useBusyPoll } from "@/components/Tasks/useActiveTasks"
 import { ACTION_FAILED } from "@/lib/actionLog"
 import { errorShownRecently, markErrorShown, recentNotice } from "@/lib/notices"
+import { K } from "@/lib/queryKeys"
 import InvestigateDialog from "./InvestigateDialog"
 
 // Un solo avviso alla volta: il nuovo sostituisce il vecchio e si chiude da solo (resta nella campanella).
@@ -51,7 +52,7 @@ export default function ActionWatcher() {
   // anche gli esiti mancati dei lavori in background, mentre l'app è aperta
   const poll = useBusyPoll(10000) // solo mentre lavora qualcosa (P4)
   const failures = useQuery({
-    queryKey: ["action-failures"],
+    queryKey: [K.actionFailures],
     queryFn: () =>
       ActionsService.listFailures({ query: { after: since.current } }).then(
         (r) => r.data,

@@ -11,6 +11,7 @@ import {
 } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import useCustomToast from "@/hooks/useCustomToast"
+import { K } from "@/lib/queryKeys"
 import { handleError } from "@/utils"
 
 const KIND: Record<string, string> = {
@@ -37,7 +38,7 @@ export default function LinkDialog({
   const queryClient = useQueryClient()
   const { showErrorToast, showSuccessToast } = useCustomToast()
   const found = useQuery({
-    queryKey: ["note-targets", profileId, q],
+    queryKey: [K.noteTargets, profileId, q],
     queryFn: () =>
       NotesService.searchTargets({
         path: { profile_id: profileId },
@@ -53,7 +54,7 @@ export default function LinkDialog({
       }),
     onSuccess: () => {
       showSuccessToast("Collegato")
-      queryClient.invalidateQueries({ queryKey: ["note-links"] })
+      queryClient.invalidateQueries({ queryKey: [K.noteLinks] })
       setQ("")
       onOpenChange(false)
     },

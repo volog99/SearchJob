@@ -7,6 +7,7 @@ import QueryState from "@/components/Common/QueryState"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import useCustomToast from "@/hooks/useCustomToast"
+import { K } from "@/lib/queryKeys"
 import { handleError } from "@/utils"
 import { outcomeText } from "./companyText"
 
@@ -28,14 +29,14 @@ export default function ToSendTab({ profileId }: { profileId: string }) {
   const { showSuccessToast, showErrorToast } = useCustomToast()
   const [chosen, setChosen] = useState<Set<string>>(new Set())
   const outreach = useQuery({
-    queryKey: ["outreach", profileId],
+    queryKey: [K.outreach, profileId],
     queryFn: () =>
       CompaniesService.listOutreach({ path: { profile_id: profileId } }).then(
         (r) => r.data,
       ),
   })
   const companies = useQuery({
-    queryKey: ["companies", profileId],
+    queryKey: [K.companies, profileId],
     queryFn: () =>
       CompaniesService.listCompanies({ path: { profile_id: profileId } }).then(
         (r) => r.data,
@@ -56,7 +57,7 @@ export default function ToSendTab({ profileId }: { profileId: string }) {
     onSuccess: () => {
       showSuccessToast("In coda: l'invio rispetta il tetto giornaliero")
       setChosen(new Set())
-      queryClient.invalidateQueries({ queryKey: ["outreach", profileId] })
+      queryClient.invalidateQueries({ queryKey: [K.outreach, profileId] })
     },
     onError: handleError.bind(showErrorToast),
   })

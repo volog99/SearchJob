@@ -4,20 +4,21 @@ import { DevmodeService } from "@/client"
 import { Switch } from "@/components/ui/switch"
 import useCustomToast from "@/hooks/useCustomToast"
 import { errorText } from "@/lib/errorText"
+import { K } from "@/lib/queryKeys"
 
 /** ⚙ Assistente: modalità sviluppatore (solo amministratore, spenta di default). */
 export default function AssistantSection() {
   const queryClient = useQueryClient()
   const { showErrorToast } = useCustomToast()
   const state = useQuery({
-    queryKey: ["dev-mode"],
+    queryKey: [K.devMode],
     queryFn: () => DevmodeService.readDevMode().then((r) => r.data),
   })
   const toggle = useMutation({
     mutationFn: (enabled: boolean) =>
       DevmodeService.setDevMode({ body: { enabled } }),
     onError: (e) => showErrorToast(errorText(e)),
-    onSettled: () => queryClient.invalidateQueries({ queryKey: ["dev-mode"] }),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: [K.devMode] }),
   })
   if (!state.data)
     return <p className="text-sm text-muted-foreground">Caricamento…</p>

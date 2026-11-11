@@ -18,6 +18,7 @@ import {
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import useCustomToast from "@/hooks/useCustomToast"
+import { K } from "@/lib/queryKeys"
 import { waitTask } from "@/lib/waitTask"
 
 export default function AddJobDialog({ profileId }: { profileId: string }) {
@@ -42,7 +43,7 @@ export default function AddJobDialog({ profileId }: { profileId: string }) {
     },
     onError: (e: Error) => showErrorToast(e.message),
     onSettled: () =>
-      queryClient.invalidateQueries({ queryKey: ["jobs", profileId] }),
+      queryClient.invalidateQueries({ queryKey: [K.jobs, profileId] }),
   })
   const hint = jobInputHint(url, text)
   return (

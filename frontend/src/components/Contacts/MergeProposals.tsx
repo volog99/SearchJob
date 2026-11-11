@@ -5,6 +5,7 @@ import { useConfirm } from "@/components/Common/ConfirmProvider"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import useCustomToast from "@/hooks/useCustomToast"
+import { K } from "@/lib/queryKeys"
 import { handleError } from "@/utils"
 
 const who = (c: ContactRow) => `${c.title} (${c.email ?? c.phone})`
@@ -15,14 +16,14 @@ export default function MergeProposals({ profileId }: { profileId: string }) {
   const queryClient = useQueryClient()
   const { showErrorToast, showSuccessToast } = useCustomToast()
   const pairs = useQuery({
-    queryKey: ["contacts", profileId, "merge"],
+    queryKey: [K.contacts, profileId, "merge"],
     queryFn: () =>
       ContactsService.listMergeProposals({
         path: { profile_id: profileId },
       }).then((r) => r.data),
   })
   const refresh = () =>
-    queryClient.invalidateQueries({ queryKey: ["contacts"] })
+    queryClient.invalidateQueries({ queryKey: [K.contacts] })
   const merge = useMutation({
     mutationFn: ([keep, drop]: [string, string]) =>
       ContactsService.mergeContacts({ body: { keep_id: keep, drop_id: drop } }),

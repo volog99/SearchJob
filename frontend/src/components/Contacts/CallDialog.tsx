@@ -14,6 +14,7 @@ import {
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import useCustomToast from "@/hooks/useCustomToast"
+import { K } from "@/lib/queryKeys"
 import { handleError } from "@/utils"
 
 /** «Segna chiamata»: l'esito diventa un evento dello storico. */
@@ -38,7 +39,7 @@ export default function CallDialog({
     onSuccess: () => {
       onOpenChange(false)
       setEsito("")
-      queryClient.invalidateQueries({ queryKey: ["contact", contactId] })
+      queryClient.invalidateQueries({ queryKey: [K.contact, contactId] })
     },
     onError: handleError.bind(showErrorToast),
   })

@@ -11,7 +11,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import useCustomToast from "@/hooks/useCustomToast"
 import { runDownload, saveBlob } from "@/lib/download"
 import { keepDraft } from "@/lib/drafts"
-import { profileKey } from "@/lib/queryKeys"
+import { K, profileKey } from "@/lib/queryKeys"
 
 const euro = (v: number) =>
   new Intl.NumberFormat("it-IT", { style: "currency", currency: "EUR" }).format(
@@ -50,7 +50,7 @@ export default function ProfileLetter({ profileId }: { profileId: string }) {
     refetchInterval: poll, // si accorge della lettera riscritta da sola
   })
   const jobs = useQuery({
-    queryKey: ["jobs", profileId],
+    queryKey: [K.jobs, profileId],
     queryFn: () =>
       JobsService.listJobs({ path: { profile_id: profileId } }).then(
         (r) => r.data,

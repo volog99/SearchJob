@@ -6,6 +6,7 @@ import ChangePassword from "@/components/UserSettings/ChangePassword"
 import DeleteAccount from "@/components/UserSettings/DeleteAccount"
 import UserInformation from "@/components/UserSettings/UserInformation"
 import { Button } from "@/components/ui/button"
+import { K } from "@/lib/queryKeys"
 import { SettingsGroup } from "./SettingsGroup"
 import { useAppSettings } from "./useAppSettings"
 
@@ -14,7 +15,7 @@ function Vault({ admin }: { admin: boolean }) {
   const status = useVaultStatus().data
   const lock = useMutation({
     mutationFn: () => VaultService.lock(),
-    onSettled: () => queryClient.invalidateQueries({ queryKey: ["vault"] }),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: [K.vault] }),
   })
   return (
     <div className="flex flex-wrap items-center gap-3 text-sm">

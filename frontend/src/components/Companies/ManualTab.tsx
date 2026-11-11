@@ -4,6 +4,7 @@ import { CompaniesService } from "@/client"
 import QueryState from "@/components/Common/QueryState"
 import { Button } from "@/components/ui/button"
 import useCustomToast from "@/hooks/useCustomToast"
+import { K } from "@/lib/queryKeys"
 import { handleError } from "@/utils"
 import { outcomeText } from "./companyText"
 
@@ -24,14 +25,14 @@ export default function ManualTab({ profileId }: { profileId: string }) {
   const queryClient = useQueryClient()
   const { showErrorToast } = useCustomToast()
   const outreach = useQuery({
-    queryKey: ["outreach", profileId],
+    queryKey: [K.outreach, profileId],
     queryFn: () =>
       CompaniesService.listOutreach({ path: { profile_id: profileId } }).then(
         (r) => r.data,
       ),
   })
   const companies = useQuery({
-    queryKey: ["companies", profileId],
+    queryKey: [K.companies, profileId],
     queryFn: () =>
       CompaniesService.listCompanies({ path: { profile_id: profileId } }).then(
         (r) => r.data,
@@ -45,7 +46,7 @@ export default function ManualTab({ profileId }: { profileId: string }) {
         body: { outcome },
       }),
     onSettled: () =>
-      queryClient.invalidateQueries({ queryKey: ["outreach", profileId] }),
+      queryClient.invalidateQueries({ queryKey: [K.outreach, profileId] }),
     onError: handleError.bind(showErrorToast),
   })
   const items = (outreach.data ?? []).filter((o) => o.status === "manual")

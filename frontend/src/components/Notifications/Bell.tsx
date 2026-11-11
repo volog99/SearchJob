@@ -11,13 +11,14 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 import useActiveProfile from "@/hooks/useActiveProfile"
+import { K } from "@/lib/queryKeys"
 
 export default function Bell() {
   const { active } = useActiveProfile()
   const queryClient = useQueryClient()
   const id = active?.id ?? ""
   const notes = useQuery({
-    queryKey: ["notifications", id],
+    queryKey: [K.notifications, id],
     queryFn: () =>
       NotificationsService.listNotifications({
         path: { profile_id: id },
@@ -30,7 +31,7 @@ export default function Bell() {
     mutationFn: (nid: string) =>
       NotificationsService.markRead({ path: { notification_id: nid } }),
     onSettled: () =>
-      queryClient.invalidateQueries({ queryKey: ["notifications", id] }),
+      queryClient.invalidateQueries({ queryKey: [K.notifications, id] }),
   })
   const list = notes.data ?? []
   return (
