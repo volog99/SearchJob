@@ -1,46 +1,48 @@
+// Riepilogo dell'ultima ricerca (grafica 2026-11-10 §6): una riga sotto il titolo, «Ultima ricerca: oggi 08:10 ·
+// 40 raccolti · 12 nuovi · 2 sopra soglia»; gli errori in ambra sulla riga dopo. Solo span: vive in un <p>.
 import type { SearchRun } from "@/client"
-import CompletenessWarning from "@/components/Profile/CompletenessWarning"
-import TaskProgress, { type TaskState } from "@/components/Tasks/TaskProgress"
-import { Card, CardContent } from "@/components/ui/card"
+import { formatDateTime, serverDate } from "@/lib/dates"
 import { isFinishedRun } from "./searchRun"
 
-export default function SearchSummary({
-  profileId,
-  running,
-  task,
-  run,
-}: {
-  profileId: string
-  running: boolean
-  task: TaskState | null
-  run?: SearchRun | null
-}) {
+const ROME = "Europe/Rome"
+const day = (d: Date) => d.toLocaleDateString("sv-SE", { timeZone: ROME })
+
+/** «oggi 08:10», «ieri 18:02» oppure la data intera. */
+export function searchWhen(iso: string, now = new Date()): string {
+  const d = serverDate(iso)
+  if (Number.isNaN(d.getTime())) return iso
+  const time = d.toLocaleTimeString("it-IT", {
+    timeZone: ROME,
+    hour: "2-digit",
+    minute: "2-digit",
+  })
+  if (day(d) === day(now)) return `oggi ${time}`
+  if (day(d) === day(new Date(now.getTime() - 86_400_000)))
+    return `ieri ${time}`
+  return formatDateTime(iso)
+}
+
+export default function SearchSummary({ run }: { run?: SearchRun | null }) {
+  if (!run?.status)
+    return <>La ricerca parte anche da sola una volta al giorno.</>
+  const live = !isFinishedRun(run)
+  const at = run.finished_at ?? run.started_at
+  const parts = [
+    live
+      ? "Ricerca in corso"
+      : `Ultima ricerca${at ? `: ${searchWhen(at)}` : ""}`,
+    `${run.collected ?? 0} raccolti`,
+    `${run.new ?? 0} nuovi`,
+    ...(live ? [] : [`${run.above_threshold ?? 0} sopra soglia`]),
+  ]
   return (
-    <Card>
-      <CardContent className="flex flex-col gap-3 p-5">
-        <CompletenessWarning profileId={profileId} purpose="search" />
-        {running ? (
-          <TaskProgress task={task} label="Ricerca" />
-        ) : (
-          <span className="text-sm text-muted-foreground">
-            La ricerca parte anche da sola una volta al giorno.
-          </span>
-        )}
-        {run && isFinishedRun(run) && (
-          <div data-testid="riepilogo-ricerca" className="text-sm">
-            <p>
-              Ultima ricerca: {run.collected} raccolti → {run.new} nuovi →{" "}
-              {run.excluded} esclusi → {run.scored} valutati →{" "}
-              <b>{run.above_threshold} sopra soglia</b>
-            </p>
-            {(run.errors ?? []).map((e) => (
-              <p key={e} className="text-warning">
-                △ {e}
-              </p>
-            ))}
-          </div>
-        )}
-      </CardContent>
-    </Card>
+    <span data-testid="riepilogo-ricerca">
+      {parts.join(" · ")}
+      {(run.errors ?? []).map((e) => (
+        <span key={e} className="block text-warning">
+          {e}
+        </span>
+      ))}
+    </span>
   )
 }

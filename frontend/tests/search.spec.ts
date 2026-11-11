@@ -133,7 +133,13 @@ test("attiva fonte proposta", async ({ page }) => {
 
 test("scarta con motivo", async ({ page }) => {
   const { statuses } = await mockSearchPage(page)
-  await page.getByRole("button", { name: "Scarta" }).click()
+  await page
+    .getByTestId("riga-annuncio")
+    .first()
+    .getByRole("button")
+    .first()
+    .click() // apre il dettaglio
+  await page.getByRole("button", { name: "Scarta", exact: true }).click()
   const dialog = page.getByRole("dialog")
   await dialog.getByLabel("Troppo lontano").check()
   await dialog.getByLabel("Nota (facoltativa)").fill("Più di un'ora di strada")

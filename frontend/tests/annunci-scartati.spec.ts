@@ -63,13 +63,23 @@ test("lo scarto mostra «Annulla», che rimette lo stato precedente", async ({
 }) => {
   const sent = await mockJobs(page, [job("salvato")])
   await page.goto("/annunci")
+  await page
+    .getByTestId("riga-annuncio")
+    .first()
+    .getByRole("button")
+    .first()
+    .click() // apre il dettaglio
   await page.getByRole("button", { name: "Scarta", exact: true }).click()
   await page.getByLabel("Ruolo").check()
   await page.getByRole("button", { name: "Scarta annuncio" }).click()
   await expect(page.getByText("Annuncio scartato")).toBeVisible()
-  await expect(page.getByText("Magazziniere finto")).toBeHidden()
+  await expect(
+    page.getByTestId("riga-annuncio").getByText("Magazziniere finto"),
+  ).toBeHidden()
   await page.getByRole("button", { name: "Annulla" }).click()
-  await expect(page.getByText("Magazziniere finto")).toBeVisible()
+  await expect(
+    page.getByTestId("riga-annuncio").getByText("Magazziniere finto"),
+  ).toBeVisible()
   expect(sent.at(-1)).toEqual({ status: "salvato" })
 })
 
@@ -81,8 +91,16 @@ test("«Scartati (N)» mostra motivo, data e «Ripristina»", async ({ page }) =
     }),
   ])
   await page.goto("/annunci")
-  await expect(page.getByText("Magazziniere finto")).toBeHidden()
-  await page.getByRole("tab", { name: "Scartati (1)" }).click()
+  await expect(
+    page.getByTestId("riga-annuncio").getByText("Magazziniere finto"),
+  ).toBeHidden()
+  await page.getByRole("tab", { name: "Scartati 1" }).click()
+  await page
+    .getByTestId("riga-annuncio")
+    .first()
+    .getByRole("button")
+    .first()
+    .click() // apre il dettaglio
   await expect(page.getByText("Scartato: Ruolo · oggi")).toBeVisible()
   await expect(
     page.getByRole("button", { name: "Scarta", exact: true }),
@@ -91,12 +109,14 @@ test("«Scartati (N)» mostra motivo, data e «Ripristina»", async ({ page }) =
   await expect(page.getByText("Annuncio ripristinato")).toBeVisible()
   expect(sent.at(-1)).toEqual({ status: "nuovo" })
   await page.getByRole("tab", { name: "Tutti" }).click()
-  await expect(page.getByText("Magazziniere finto")).toBeVisible()
+  await expect(
+    page.getByTestId("riga-annuncio").getByText("Magazziniere finto"),
+  ).toBeVisible()
 })
 
 test("senza scartati compare l'elenco vuoto", async ({ page }) => {
   await mockJobs(page, [job("nuovo")])
   await page.goto("/annunci")
-  await page.getByRole("tab", { name: "Scartati (0)" }).click()
+  await page.getByRole("tab", { name: "Scartati 0" }).click()
   await expect(page.getByText("Nessun annuncio scartato.")).toBeVisible()
 })

@@ -51,19 +51,26 @@ async function setup(
   )
   await page.route("**/api/v1/profiles/*/jobs/*/apply", apply)
   await page.goto("/annunci")
+  await page.getByRole("button", { name: "Aggiungi annuncio" }).click()
   await page
     .getByLabel("Oppure incolla il testo")
     .fill("Cercasi carrellista a Dalmine, inviare CV a hr@brembo.it")
   await page.getByRole("button", { name: "Analizza annuncio" }).click()
   await expect(page.getByText("Annuncio analizzato")).toBeVisible()
+  await page
+    .getByTestId("riga-annuncio")
+    .first()
+    .getByRole("button")
+    .first()
+    .click() // apre il dettaglio
 }
 
 test("incolla annuncio mostra punteggio", async ({ page }) => {
   await setup(page, (r) => r.fulfill({ json: {} }))
   await expect(
-    page.getByRole("img", { name: "Affinità 87 su 100" }),
+    page.getByRole("img", { name: "Affinità 87 su 100" }).first(),
   ).toBeVisible()
-  await expect(page.getByText("✓ Patentino muletto")).toBeVisible()
+  await expect(page.getByText("Patentino muletto")).toBeVisible()
 })
 
 test("candidatura veloce senza email configurata mostra serve intervento", async ({

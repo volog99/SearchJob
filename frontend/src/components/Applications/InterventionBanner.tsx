@@ -1,3 +1,5 @@
+// «Serve il tuo intervento» (grafica 2026-11-10 §6): avviso in linea con tono di attenzione e l'azione che
+// sblocca la candidatura (riprova, invia di nuovo, conferma, allega i documenti).
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useState } from "react"
 
@@ -6,6 +8,12 @@ import {
   ApplicationsService,
   DocumentsService,
 } from "@/client"
+import {
+  Alert,
+  AlertAction,
+  AlertDescription,
+  AlertTitle,
+} from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 
 export default function InterventionBanner({
@@ -48,13 +56,13 @@ export default function InterventionBanner({
       queryClient.invalidateQueries({ queryKey: ["applications", profileId] }),
   })
   return (
-    <div className="flex flex-col gap-3 rounded-lg bg-destructive-soft p-4 text-sm">
-      <div>
-        <b className="text-destructive">Serve il tuo intervento:</b> {app.title}{" "}
-        — {app.reason}
-      </div>
+    <Alert variant="warning">
+      <AlertTitle>Serve il tuo intervento</AlertTitle>
+      <AlertDescription>
+        {app.title} — {app.reason}
+      </AlertDescription>
       {needsId && (
-        <fieldset className="flex flex-col gap-1">
+        <fieldset className="col-start-2 mt-2 flex flex-col gap-1">
           <legend className="mb-1">
             Scegli i documenti da allegare. Verranno inviati a{" "}
             <b>{app.recipient ?? "destinatario sconosciuto"}</b>.
@@ -82,9 +90,10 @@ export default function InterventionBanner({
           )}
         </fieldset>
       )}
-      <div className="flex flex-wrap gap-2">
+      <AlertAction>
         {!app.sent_at && !maybeSent && (
           <Button
+            size="sm"
             variant="outline"
             disabled={run.isPending}
             onClick={() => run.mutate({})}
@@ -94,6 +103,7 @@ export default function InterventionBanner({
         )}
         {!app.sent_at && maybeSent && (
           <Button
+            size="sm"
             variant="outline"
             disabled={run.isPending}
             onClick={() => run.mutate({ resend: true })}
@@ -103,6 +113,7 @@ export default function InterventionBanner({
         )}
         {scam && (
           <Button
+            size="sm"
             variant="outline"
             disabled={run.isPending}
             onClick={() => run.mutate({ accept_risk: true })}
@@ -112,13 +123,14 @@ export default function InterventionBanner({
         )}
         {needsId && (
           <Button
+            size="sm"
             disabled={run.isPending || chosen.length === 0}
             onClick={() => run.mutate({ identity_document_ids: chosen })}
           >
             Allega e invia
           </Button>
         )}
-      </div>
-    </div>
+      </AlertAction>
+    </Alert>
   )
 }

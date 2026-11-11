@@ -248,7 +248,7 @@ export default function Board({
           },
         }}
       >
-        <div className="flex gap-3 overflow-x-auto pb-2">
+        <div className="relative flex gap-3 overflow-x-auto pb-2">
           {COLUMNS.map((c) => {
             const list = apps.filter((a) => columnOf(a.status) === c.id)
             return (

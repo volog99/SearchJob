@@ -51,6 +51,12 @@ test("etichette, netto e origine dei motivi", async ({ page }) => {
     r.fulfill({ json: null }),
   )
   await page.goto("/annunci")
+  await page
+    .getByTestId("riga-annuncio")
+    .first()
+    .getByRole("button")
+    .first()
+    .click() // apre il dettaglio
   const labels = page.getByTestId("etichette-annuncio")
   await expect(labels).toContainText("≈ 1.802 € netti al mese (stima)")
   await expect(labels).toContainText("Sotto i minimi contrattuali")

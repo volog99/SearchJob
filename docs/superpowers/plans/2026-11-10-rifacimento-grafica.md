@@ -305,29 +305,29 @@ con «Scartati 2»; viste delle Candidature come linguette); `tests/unit/{pagine
 annunci-scartati.test.ts,board.test.ts}`.
 
 ### T5.1 Annunci: elenco denso e dettaglio
-- [ ] E2E `jobs.spec.ts`: 10 annunci stanno in 768 px di altezza senza scorrere la pagina (l'elenco scorre da sé);
+- [x] E2E `jobs.spec.ts`: 10 annunci stanno in 768 px di altezza senza scorrere la pagina (l'elenco scorre da sé);
   il clic sulla riga apre il dettaglio a destra (1366) o a tutto schermo (390) con «Candidatura veloce», «Scarta»,
   «Apri l'annuncio»; un titolo di 90 caratteri a 390 px va a capo (`inspect` → nessun testo tagliato); «Aggiungi
   annuncio» apre una finestra.
-- [ ] Implementa righe, pannello, filtri, finestra; `annunci.tsx` con `PageHeader` («Ultima ricerca: oggi 08:10 · 12 nuovi»).
-- [ ] `scripts/e2e.sh jobs annunci-scartati jobs-labels` → verde. Commit «Rifacimento grafica M5: Annunci, elenco e dettaglio».
+- [x] Implementa righe, pannello, filtri, finestra; `annunci.tsx` con `PageHeader` («Ultima ricerca: oggi 08:10 · 12 nuovi»).
+- [x] `scripts/e2e.sh jobs annunci-scartati jobs-labels` → verde. Commit «Rifacimento grafica M5: Annunci, elenco e dettaglio».
 
 ### T5.2 Ricerca in corso e fonti
-- [ ] E2E `search.spec.ts`: dopo «Avvia ricerca» la scheda «Ricerca in corso» in cima mostra «fonti 1 di N» e i
+- [x] E2E `search.spec.ts`: dopo «Avvia ricerca» la scheda «Ricerca in corso» in cima mostra «fonti 1 di N» e i
   conteggi che cambiano (provider finti), poi il toast «Ricerca finita: … nuovi» con «Vedi»; `sources-find.spec.ts`:
   la linguetta «Fonti» elenca nome, stato, ultimo giro in mono e interruttore.
-- [ ] Implementa la scheda con `CountUp` e `Progress`, la linguetta «Fonti».
-- [ ] `scripts/e2e.sh search sources-find` → verde. Commit «Rifacimento grafica M5: ricerca in corso e fonti».
+- [x] Implementa la scheda con `CountUp` e `Progress`, la linguetta «Fonti».
+- [x] `scripts/e2e.sh search sources-find` → verde. Commit «Rifacimento grafica M5: ricerca in corso e fonti».
 
 ### T5.3 Candidature con quattro viste
-- [ ] E2E `applications.spec.ts`: h1 «Candidature», riga muta «N inviate · N risposte · N colloqui», linguette
+- [x] E2E `applications.spec.ts`: h1 «Candidature», riga muta «N inviate · N risposte · N colloqui», linguette
   `role="tab"` Elenco · Bacheca · Risultati · Offerte; la colonna «Inviata il» è in mono senza andare a capo a 1366;
   gli stati hanno badge con colori diversi (`StatusBadge`); «Serve il tuo intervento» è un avviso con tono attenzione e
   un'azione; `/risultati` e `/offerte` aprono la vista giusta.
-- [ ] Implementa `ApplicationsPage` con `DataTable`, viste, dettaglio in `Sheet`, bacheca con contatori, offerte a
+- [x] Implementa `ApplicationsPage` con `DataTable`, viste, dettaglio in `Sheet`, bacheca con contatori, offerte a
   schede di confronto (due per riga).
-- [ ] `scripts/e2e.sh applications board offers offerte-bozza insights actions` → verde; `scripts/check.sh`.
-- [ ] Commit «Rifacimento grafica M5: Candidature con quattro viste».
+- [x] `scripts/e2e.sh applications board offers offerte-bozza insights actions` → verde; `scripts/check.sh`.
+- [x] Commit «Rifacimento grafica M5: Candidature con quattro viste».
 
 **Verifica nel browser:** `screenshot.mjs --only=/annunci,/candidature,/offerte` a 1366 e 390 (+ una ricerca in corso)
 contro «Annunci», «Candidature», «Tel-Annunci»; altezza di `/annunci` a 1366 ≤ 2000 px (prima 5633).
@@ -336,6 +336,8 @@ al `git merge main` i conflitti non sono banali si divide in due PR (5a Annunci,
 navigano a `/annunci/<id>` cambiano in apertura del pannello.
 
 ## M6 — Pagine, gruppo C: Profilo, Crea CV, Preferenze (PR 6)
+
+> M6 e M7 unite in un'unica PR su decisione del proprietario, 11/11/2026.
 
 **File:** `routes/_layout/profilo.tsx`, `components/Profile/*` (completezza con `bar-fill` e «Mancano: …», avviso «CV
 non aggiornato» con «Rigenera», scheda a sezioni con righe 48 px e badge «da te»/«AI», archivio a destra con zona di
@@ -379,6 +381,8 @@ e classi, non la logica dei dati, e la PR si unisce lo stesso giorno; l'autosalv
 comportamento (niente «Salva»): i test che premevano «Salva» vanno letti uno per uno.
 
 ## M7 — Pagine restanti e verifica visiva finale (PR 7)
+
+> M6 e M7 unite in un'unica PR su decisione del proprietario, 11/11/2026.
 
 **File:** `routes/_layout/{aziende,contatti,obblighi,settings,settings.index,settings.$section,collegamenti,
 connettori,admin,errori}.tsx` con `components/{Companies,Contacts,Obligations,Settings,Connectors,Admin,

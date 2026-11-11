@@ -1,0 +1,247 @@
+// Pagina Annunci (grafica 2026-11-10 §6): testata con riepilogo e azioni, linguette Annunci/Fonti, «Ricerca in
+// corso» in cima, filtri con conteggi, elenco compatto a sinistra (7/12) e dettaglio a destra (5/12) da lg.
+import { type ReactNode, useCallback, useRef, useState } from "react"
+
+import type { ApplicationOut, JobWithMatch, SearchRun } from "@/client"
+import EmptyState from "@/components/Common/EmptyState"
+import PageHeader from "@/components/Common/PageHeader"
+import { PageError } from "@/components/Common/PageState"
+import type { TaskState } from "@/components/Tasks/TaskProgress"
+import { Skeleton } from "@/components/ui/skeleton"
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
+import AddJobDialog from "./AddJobDialog"
+import { splitDiscarded } from "./discarded"
+import JobDetailPanel from "./JobDetailPanel"
+import JobFilters, {
+  FILTER_NAMES,
+  type Filter,
+  filterPredicate,
+} from "./JobFilters"
+import JobRow from "./JobRow"
+import SearchButton from "./SearchButton"
+import SearchStatus from "./SearchStatus"
+import SearchSummary from "./SearchSummary"
+
+export type JobsViewProps = {
+  profileId: string
+  jobs: JobWithMatch[] | undefined
+  loading: boolean
+  error: unknown
+  onRetry: () => void
+  applications: ApplicationOut[]
+  threshold: number
+  maxMinutes?: number | null
+  mansione?: string
+  giorni?: number
+  search: {
+    running: boolean
+    task: TaskState | null
+    last?: SearchRun | null
+    onStart: () => void
+  }
+  sources: { active: number; toFix: number }
+  sourcesPanel: ReactNode
+  completeness?: ReactNode
+  onExport?: (fmt: "xlsx" | "csv") => void
+}
+
+const ROW_SELECTOR = "[data-testid=riga-annuncio] button[aria-pressed]"
+
+function LoadingRows() {
+  return (
+    <ul className="divide-y divide-row-divider" aria-busy="true">
+      {Array.from({ length: 6 }, (_, i) => (
+        <li key={i} className="flex items-center gap-3 px-3 py-2">
+          <Skeleton className="size-9 rounded-[6px]" />
+          <span className="flex flex-1 flex-col gap-1.5">
+            <Skeleton className="h-4 w-2/3" />
+            <Skeleton className="h-3 w-1/3" />
+          </span>
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+export default function JobsView(p: JobsViewProps) {
+  const [tab, setTab] = useState<"annunci" | "fonti">("annunci")
+  const [filter, setFilter] = useState<Filter>("Tutti")
+  const [selectedId, setSelectedId] = useState<string | null>(null)
+  const listRef = useRef<HTMLUListElement>(null)
+
+  const sent = new Map(
+    p.applications
+      .filter((a) => a.status !== "serve_intervento" || a.sent_at)
+      .map((a) => [a.job_id, a.status]),
+  )
+  const usable = (p.jobs ?? []).filter(
+    (j) => !(j.match?.excluded_reasons ?? []).length && j.job.active !== false,
+  )
+  const since = p.giorni ? Date.now() - p.giorni * 86_400_000 : 0
+  const inScope = (j: JobWithMatch) =>
+    (!p.maxMinutes ||
+      j.commute_minutes == null ||
+      j.commute_minutes <= p.maxMinutes) && // «entro N minuti»: senza tempo calcolato resta visibile
+    (!p.mansione || j.job.occupation_label === p.mansione) &&
+    (!since || new Date(j.job.created_at ?? 0).getTime() >= since)
+  const { shown, discarded } = splitDiscarded(
+    usable.filter(inScope),
+    filter === "Scartati",
+  )
+  const counts = Object.fromEntries(
+    FILTER_NAMES.map((f) => [
+      f,
+      f === "Scartati"
+        ? discarded.length
+        : splitDiscarded(usable.filter(inScope), false).shown.filter(
+            filterPredicate(f, p.threshold),
+          ).length,
+    ]),
+  ) as Record<Filter, number>
+  const visible = shown.filter(filterPredicate(filter, p.threshold))
+  const selected = visible.find((j) => j.job.id === selectedId) ?? null
+
+  const close = useCallback(() => {
+    const id = selectedId
+    setSelectedId(null)
+    if (id)
+      listRef.current
+        ?.querySelector<HTMLButtonElement>(`[data-job-id="${id}"] button`)
+        ?.focus()
+  }, [selectedId])
+
+  const onKeyDown = (e: React.KeyboardEvent<HTMLUListElement>) => {
+    if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return
+    const rows = Array.from(
+      listRef.current?.querySelectorAll<HTMLButtonElement>(ROW_SELECTOR) ?? [],
+    )
+    const i = rows.indexOf(e.target as HTMLButtonElement)
+    if (i < 0) return
+    e.preventDefault()
+    rows[
+      Math.max(
+        0,
+        Math.min(rows.length - 1, i + (e.key === "ArrowDown" ? 1 : -1)),
+      )
+    ]?.focus()
+  }
+
+  const empty = !p.loading && !p.error && usable.length === 0
+
+  return (
+    <div className="flex flex-col">
+      <PageHeader
+        title="Annunci"
+        subtitle={<SearchSummary run={p.search.last} />}
+        actions={
+          <>
+            <AddJobDialog profileId={p.profileId} />
+            <SearchButton
+              running={p.search.running}
+              onStart={p.search.onStart}
+            />
+          </>
+        }
+        tabs={
+          <Tabs
+            variant="underline"
+            value={tab}
+            onValueChange={(v) => setTab(v as typeof tab)}
+          >
+            <TabsList>
+              <TabsTrigger value="annunci">Annunci</TabsTrigger>
+              <TabsTrigger value="fonti">
+                Fonti · {p.sources.active} attive
+                {p.sources.toFix > 0 && (
+                  <span
+                    className="ml-1 inline-block size-2 rounded-full bg-destructive"
+                    role="img"
+                    aria-label={`${p.sources.toFix} da sistemare`}
+                  />
+                )}
+              </TabsTrigger>
+            </TabsList>
+          </Tabs>
+        }
+      />
+      {tab === "fonti" ? (
+        p.sourcesPanel
+      ) : (
+        <div className="flex flex-col gap-4">
+          {p.completeness}
+          {p.search.running && (
+            <SearchStatus task={p.search.task} run={p.search.last} />
+          )}
+          {p.error ? (
+            <PageError what="gli annunci" error={p.error} onRetry={p.onRetry} />
+          ) : empty ? (
+            <>
+              <JobFilters
+                filter={filter}
+                counts={counts}
+                onChange={setFilter}
+                onExport={p.onExport}
+              />
+              <EmptyState
+                title="Nessun annuncio ancora."
+                description="Premi «Avvia ricerca» o aggiungi un annuncio che hai trovato."
+              />
+            </>
+          ) : (
+            <>
+              <JobFilters
+                filter={filter}
+                counts={counts}
+                onChange={setFilter}
+                onExport={p.onExport}
+              />
+              <div className="grid gap-4 lg:grid-cols-12">
+                <div className="min-w-0 lg:col-span-7">
+                  {p.loading ? (
+                    <LoadingRows />
+                  ) : visible.length === 0 ? (
+                    <EmptyState
+                      title={
+                        filter === "Scartati"
+                          ? "Nessun annuncio scartato."
+                          : "Nessun annuncio con questo filtro."
+                      }
+                    />
+                  ) : (
+                    <ul
+                      ref={listRef}
+                      aria-label="Annunci"
+                      onKeyDown={onKeyDown}
+                      className="divide-y divide-row-divider rounded-[10px] border bg-card lg:max-h-[calc(100dvh-280px)] lg:overflow-y-auto animate-list-in"
+                    >
+                      {visible.map((item) => (
+                        <JobRow
+                          key={item.job.id}
+                          item={item}
+                          threshold={p.threshold}
+                          selected={item.job.id === selectedId}
+                          applied={sent.get(item.job.id ?? "")}
+                          onSelect={() => setSelectedId(item.job.id ?? null)}
+                        />
+                      ))}
+                    </ul>
+                  )}
+                </div>
+                <div className="min-w-0 lg:col-span-5">
+                  <JobDetailPanel
+                    item={selected}
+                    profileId={p.profileId}
+                    threshold={p.threshold}
+                    applied={sent.get(selected?.job.id ?? "")}
+                    discarded={filter === "Scartati"}
+                    onClose={close}
+                  />
+                </div>
+              </div>
+            </>
+          )}
+        </div>
+      )}
+    </div>
+  )
+}

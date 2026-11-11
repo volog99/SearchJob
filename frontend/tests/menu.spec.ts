@@ -17,14 +17,15 @@ test("menu a gruppi e schede di Candidature", async ({ page }) => {
   for (const gone of ["Risultati", "Errori"])
     await expect(menu.getByRole("link", { name: gone })).toHaveCount(0)
   await menu.getByRole("link", { name: "Candidature" }).click()
-  const tabs = page.getByRole("navigation", { name: "Sezione candidature" })
-  await tabs.getByRole("link", { name: "Risultati" }).click()
+  // grafica M5: Risultati e Offerte sono linguette della pagina Candidature
+  const tabs = page.getByRole("tablist", { name: "Vista delle candidature" })
+  await tabs.getByRole("tab", { name: "Risultati" }).click()
   await expect(page).toHaveURL(/\/risultati$/)
-  await expect(tabs.getByRole("link", { name: "Risultati" })).toHaveAttribute(
-    "aria-current",
-    "page",
+  await expect(tabs.getByRole("tab", { name: "Risultati" })).toHaveAttribute(
+    "aria-selected",
+    "true",
   )
-  await tabs.getByRole("link", { name: "Offerte" }).click()
+  await tabs.getByRole("tab", { name: "Offerte" }).click()
   await expect(page.getByText("Nessuna offerta da confrontare")).toBeVisible()
 })
 

@@ -43,7 +43,7 @@ test("Bacheca: scelta ricordata, trascinamento, conferma, tastiera", async ({
   page,
 }) => {
   const sent = await setup(page)
-  await page.getByRole("button", { name: "Bacheca" }).click()
+  await page.getByRole("tab", { name: "Bacheca" }).click()
   await page.reload()
   await expect(column(page, "Inviata")).toContainText("Magazziniere")
   // trascinamento da Inviata a Colloquio
@@ -69,18 +69,18 @@ test("Bacheca: scelta ricordata, trascinamento, conferma, tastiera", async ({
   )
   await page.getByRole("button", { name: "Sposta", exact: true }).click()
   expect(sent).toContainEqual({ id: "b2", status: "rifiutata" })
-  await page.getByRole("button", { name: "Elenco" }).click() // si torna alla vista predefinita
+  await page.getByRole("tab", { name: "Elenco" }).click() // si torna alla vista predefinita
 })
 
 test("Bacheca: un errore riporta la scheda al suo posto", async ({ page }) => {
   await setup(page, true)
-  await page.getByRole("button", { name: "Bacheca" }).click()
+  await page.getByRole("tab", { name: "Bacheca" }).click()
   await page.getByLabel("Sposta in").first().selectOption("risposta")
   await expect(page.getByText("Cambio di stato non riuscito")).toBeVisible({
     timeout: 15_000,
   })
   await expect(column(page, "Inviata")).toContainText("Magazziniere")
-  await page.getByRole("button", { name: "Elenco" }).click()
+  await page.getByRole("tab", { name: "Elenco" }).click()
 })
 
 test("Bacheca: uno spostamento fallito non annulla quello riuscito", async ({
@@ -107,7 +107,7 @@ test("Bacheca: uno spostamento fallito non annulla quello riuscito", async ({
     return route.fulfill({ json: { ...app } })
   })
   await page.goto("/candidature")
-  await page.getByRole("button", { name: "Bacheca" }).click()
+  await page.getByRole("tab", { name: "Bacheca" }).click()
   await page.locator("#sposta-c2").selectOption("risposta") // lento e poi fallisce
   await page.locator("#sposta-c1").selectOption("risposta") // riesce subito
   await expect(page.getByText("Cambio di stato non riuscito")).toBeVisible()
@@ -115,5 +115,5 @@ test("Bacheca: uno spostamento fallito non annulla quello riuscito", async ({
     timeout: 1000,
   }) // subito, prima della rilettura
   await expect(column(page, "Inviata")).toContainText("Commesso") // torna indietro
-  await page.getByRole("button", { name: "Elenco" }).click()
+  await page.getByRole("tab", { name: "Elenco" }).click()
 })

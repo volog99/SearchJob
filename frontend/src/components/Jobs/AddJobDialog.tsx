@@ -1,17 +1,27 @@
+// «Aggiungi annuncio» (grafica 2026-11-10 §6): un pulsante nella testata apre la finestra con link o testo.
 import { useMutation, useQueryClient } from "@tanstack/react-query"
+import { Plus } from "lucide-react"
 import { useState } from "react"
 
 import { JobsService } from "@/client"
 import DisabledHint from "@/components/Common/DisabledHint"
 import { jobInputHint } from "@/components/Common/disabledReasons"
 import { Button } from "@/components/ui/button"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import useCustomToast from "@/hooks/useCustomToast"
 import { waitTask } from "@/lib/waitTask"
 
 export default function AddJobDialog({ profileId }: { profileId: string }) {
+  const [open, setOpen] = useState(false)
   const [url, setUrl] = useState("")
   const [text, setText] = useState("")
   const queryClient = useQueryClient()
@@ -28,6 +38,7 @@ export default function AddJobDialog({ profileId }: { profileId: string }) {
       showSuccessToast("Annuncio analizzato")
       setUrl("")
       setText("")
+      setOpen(false)
     },
     onError: (e: Error) => showErrorToast(e.message),
     onSettled: () =>
@@ -35,11 +46,21 @@ export default function AddJobDialog({ profileId }: { profileId: string }) {
   })
   const hint = jobInputHint(url, text)
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>Aggiungi annuncio</CardTitle>
-      </CardHeader>
-      <CardContent>
+    <Dialog open={open} onOpenChange={setOpen}>
+      <DialogTrigger asChild>
+        <Button variant="secondary">
+          <Plus className="size-4" aria-hidden="true" />
+          Aggiungi annuncio
+        </Button>
+      </DialogTrigger>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>Aggiungi annuncio</DialogTitle>
+          <DialogDescription>
+            Incolla il link o il testo: lo analizziamo e ti diciamo quanto è
+            adatto a te.
+          </DialogDescription>
+        </DialogHeader>
         <form
           className="flex flex-col gap-3"
           onSubmit={(e) => {
@@ -61,7 +82,7 @@ export default function AddJobDialog({ profileId }: { profileId: string }) {
             <Label htmlFor="job-text">Oppure incolla il testo</Label>
             <textarea
               id="job-text"
-              className="min-h-28 rounded-md border bg-background p-2 text-sm"
+              className="min-h-28 rounded-[6px] border bg-background p-2 text-sm"
               value={text}
               onChange={(e) => setText(e.target.value)}
             />
@@ -76,7 +97,7 @@ export default function AddJobDialog({ profileId }: { profileId: string }) {
           </Button>
           <DisabledHint id="job-hint" reason={hint} />
         </form>
-      </CardContent>
-    </Card>
+      </DialogContent>
+    </Dialog>
   )
 }

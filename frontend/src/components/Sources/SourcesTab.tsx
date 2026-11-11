@@ -1,4 +1,5 @@
-// Scheda «Fonti» di Annunci (spec Fase 10 §10.1): Cerca, Da sistemare, Attive, Proposte.
+// Linguetta «Fonti» di Annunci (spec Fase 10 §10.1, grafica 2026-11-10 §6): Cerca, Da sistemare, Attive,
+// Proposte. Ogni riga: interruttore, nome, stato come badge, ultimo giro in mono.
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { Link } from "@tanstack/react-router"
 
@@ -12,13 +13,18 @@ import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Switch } from "@/components/ui/switch"
 import useCustomToast from "@/hooks/useCustomToast"
+import { formatDate } from "@/lib/dates"
 import { errorText } from "@/lib/errorText"
 import FindSources from "./FindSources"
 import ProposalRow from "./ProposalRow"
+import SourceStatusBadge from "./SourceStatusBadge"
 import { KIND_LABEL, NEEDS_FIX } from "./sourceLabels"
 
-const when = (iso?: string | null) =>
-  iso ? new Date(iso).toLocaleDateString("it-IT") : "mai"
+const LastRun = ({ iso }: { iso?: string | null }) => (
+  <span className="font-mono text-[12px] text-foreground-secondary tabular-nums">
+    {iso ? formatDate(iso) : "mai"}
+  </span>
+)
 
 export function useSources(profileId: string) {
   return useQuery({
@@ -108,12 +114,15 @@ export default function SourcesTab({ profileId }: { profileId: string }) {
               {fix.map((s) => (
                 <li
                   key={s.id}
-                  className="flex flex-wrap items-center gap-3 border-t py-3 text-sm"
+                  className="flex flex-wrap items-center gap-3 border-t border-row-divider py-3 text-sm"
                 >
                   <span className="min-w-60 flex-1">
-                    <b>{name(s)}</b>
-                    <br />
-                    <span className="text-muted-foreground">
+                    <span className="flex flex-wrap items-center gap-2">
+                      <span className="font-medium">{name(s)}</span>
+                      <SourceStatusBadge status={s.status} />
+                      <LastRun iso={s.last_run_at} />
+                    </span>
+                    <span className="block text-[13px] text-muted-foreground">
                       {s.last_error ||
                         (typeof s.config?.guida === "string"
                           ? s.config.guida
@@ -174,7 +183,7 @@ export default function SourcesTab({ profileId }: { profileId: string }) {
               {active.map((s) => (
                 <li
                   key={s.id}
-                  className="flex flex-wrap items-center gap-3 border-t py-3 text-sm"
+                  className="flex flex-wrap items-center gap-3 border-t border-row-divider py-3 text-sm"
                 >
                   <Switch
                     aria-label={`Leggi ${name(s)}`}
@@ -188,11 +197,13 @@ export default function SourcesTab({ profileId }: { profileId: string }) {
                     }
                   />
                   <span className="min-w-60 flex-1">
-                    <b>{name(s)}</b>
-                    <br />
-                    <span className="text-muted-foreground">
+                    <span className="flex flex-wrap items-center gap-2">
+                      <span className="font-medium">{name(s)}</span>
+                      <SourceStatusBadge status={s.status} />
+                    </span>
+                    <span className="block text-[13px] text-muted-foreground">
                       {KIND_LABEL[s.kind] ?? "Sito"} · letta{" "}
-                      {when(s.last_run_at)}
+                      <LastRun iso={s.last_run_at} />
                       <Technical> · {s.kind}</Technical>
                     </span>
                     {s.key_missing && (
