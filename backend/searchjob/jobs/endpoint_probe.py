@@ -116,6 +116,7 @@ def probe(url: str) -> list[Endpoint]:  # pragma: no cover - serve il browser; l
         browser = launch_chromium(p)
         try:
             page = browser.new_page()
+            webpolicy.guard_requests(page, url)  # redirect, iframe e script non escono verso la rete di casa
             page.on("response", on_response)
             page.goto(url, wait_until="networkidle", timeout=30_000)
             html = page.content()

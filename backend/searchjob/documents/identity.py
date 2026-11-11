@@ -3,13 +3,21 @@
 import re
 import unicodedata
 
+from rapidfuzz import fuzz
+
 _KEYWORDS = [
     (("CARTA DIDENTITA", "IDENTITY CARD", "CARTA DI IDENTITA"), "Carta d'identità"),
     (("PATENTE DI GUIDA", "DRIVING LICENCE"), "Patente"),
     (("PASSAPORTO", "PASSPORT"), "Passaporto"),
     (("PERMESSO DI SOGGIORNO", "RESIDENCE PERMIT"), "Permesso di soggiorno"),
     (("TESSERA SANITARIA", "TESSERA EUROPEA"), "Tessera sanitaria"),
+    (("TESSERINO DEL CODICE FISCALE", "TESSERA DEL CODICE FISCALE", "TESSERINO CODICE FISCALE"), "Codice fiscale"),
 ]
+# Segni che ha solo un documento d'identità (un CV parla di nascita e cittadinanza, non di rilascio e statura).
+_SIGNS = re.compile(r"RILASCIAT[AO] (?:DA|IL)|ISSUED BY|ISSUING AUTHORITY|DATA DI SCADENZA|DATE OF EXPIRY|STATURA\b"
+                    r"|FIRMA DEL TITOLARE|HOLDERS SIGNATURE|COMUNE DI RILASCIO|\b[A-Z]{2}\d{5}[A-Z]{2}\b")
+_CV_HEAD = ("CURRICULUM", "EUROPASS", "RESUME")
+HEAD_CHARS, SCAN_CHARS, FUZZY_SCORE, MIN_SIGNS = 400, 6000, 85, 2
 _MRZ_LINE = re.compile(r"^[A-Z0-9<]{25,44}$", re.M)
 
 
@@ -24,24 +32,36 @@ def has_mrz(text: str | None) -> bool:
     return any("<<" in line for line in _MRZ_LINE.findall(plain))
 
 
+def _label(area: str, *, fuzzy: bool) -> str | None:
+    for keys, label in _KEYWORDS:
+        if any(k in area for k in keys):
+            return label
+    if fuzzy:  # l'OCR sbaglia una o due lettere («CARTA Dl IDENTlTA»)
+        for keys, label in _KEYWORDS:
+            if any(len(k) >= 8 and fuzz.partial_ratio(k, area) >= FUZZY_SCORE for k in keys):
+                return label
+    return None
+
+
 def detect_identity(text: str | None) -> str | None:
     """Tipo di documento d'identità se il testo lo è chiaramente, altrimenti None.
 
-    Un CV che cita "patente di guida B" non deve essere scambiato per un documento d'identità:
-    la parola chiave conta solo in testa a un testo breve, oppure se c'è una zona MRZ.
+    Un CV che cita "patente di guida B" non deve essere scambiato per un documento d'identità: la parola chiave
+    conta in testa a un testo breve, con una zona MRZ, oppure ovunque se ci sono almeno due segni propri di un
+    documento d'identità (rilascio, scadenza, statura, numero) e il testo non comincia come un CV.
     """
     if not text:
         return None
     plain = _plain(text)
     mrz = has_mrz(text)
     if mrz:
-        head = plain
-    elif len(plain) < 2500:
-        head = plain[:400]
-    else:
-        return None
-    for keys, label in _KEYWORDS:
-        if any(k in head for k in keys):
+        if label := _label(plain, fuzzy=False):
+            return label
+    elif len(plain) < 2500 and (label := _label(plain[:HEAD_CHARS], fuzzy=True)):
+        return label
+    elif not any(word in plain[:HEAD_CHARS] for word in _CV_HEAD):
+        area = plain[:SCAN_CHARS]
+        if len(set(_SIGNS.findall(area))) >= MIN_SIGNS and (label := _label(area, fuzzy=True)):
             return label
     return "Documento d'identità" if mrz else None
 

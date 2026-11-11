@@ -1,6 +1,8 @@
 import uuid
+from collections.abc import Iterator
 from unittest.mock import patch
 
+import pytest
 from fastapi.testclient import TestClient
 from sqlmodel import Session, select
 
@@ -8,6 +10,7 @@ from searchjob import crud
 from searchjob.core.config import settings
 from searchjob.core.security import verify_password
 from searchjob.models import User, UserCreate
+from searchjob.settings.service import update_settings
 from tests.utils.user import create_random_user
 from tests.utils.utils import random_email, random_lower_string
 
@@ -221,47 +224,28 @@ def test_update_user_me(
     assert user_db.full_name == full_name
 
 
-def test_update_password_me(
-    client: TestClient, superuser_token_headers: dict[str, str], db: Session
-) -> None:
-    new_password = random_lower_string()
-    data = {
-        "current_password": settings.FIRST_SUPERUSER_PASSWORD,
-        "new_password": new_password,
-    }
-    r = client.patch(
-        f"{settings.API_V1_STR}/users/me/password",
-        headers=superuser_token_headers,
-        json=data,
-    )
-    assert r.status_code == 200
-    updated_user = r.json()
-    assert updated_user["message"] == "Password aggiornata"
+def test_update_password_me(client: TestClient, db: Session) -> None:
+    """Cambio password: il token di prima non vale più, quello restituito tiene aperta la sessione (analisi S13)."""
+    email, old, new = random_email(), random_lower_string(), random_lower_string()
+    user = crud.create_user(session=db, user_create=UserCreate(email=email, password=old))
+    login = client.post(f"{settings.API_V1_STR}/login/access-token", data={"username": email, "password": old})
+    before = {"Authorization": f"Bearer {login.json()['access_token']}"}
+    r = client.patch(f"{settings.API_V1_STR}/users/me/password", headers=before,
+                     json={"current_password": old, "new_password": new})
+    assert r.status_code == 200 and r.json()["message"] == "Password aggiornata"
+    db.refresh(user)
+    assert verify_password(new, user.hashed_password)[0]
+    assert client.get(f"{settings.API_V1_STR}/users/me", headers=before).status_code == 401
+    after = {"Authorization": f"Bearer {r.json()['access_token']}"}
+    assert client.get(f"{settings.API_V1_STR}/users/me", headers=after).json()["email"] == email
 
-    user_query = select(User).where(User.email == settings.FIRST_SUPERUSER)
-    user_db = db.exec(user_query).first()
-    assert user_db
-    assert user_db.email == settings.FIRST_SUPERUSER
-    verified, _ = verify_password(new_password, user_db.hashed_password)
-    assert verified
 
-    # Revert to the old password to keep consistency in test
-    old_data = {
-        "current_password": new_password,
-        "new_password": settings.FIRST_SUPERUSER_PASSWORD,
-    }
-    r = client.patch(
-        f"{settings.API_V1_STR}/users/me/password",
-        headers=superuser_token_headers,
-        json=old_data,
-    )
-    db.refresh(user_db)
-
-    assert r.status_code == 200
-    verified, _ = verify_password(
-        settings.FIRST_SUPERUSER_PASSWORD, user_db.hashed_password
-    )
-    assert verified
+def test_password_recovery_without_mail_is_the_same_for_everyone(client: TestClient) -> None:
+    """Senza posta configurata: nessun 500 che riveli quali email sono registrate (analisi S12)."""
+    with patch("searchjob.core.config.settings.SMTP_HOST", None):
+        known = client.post(f"{settings.API_V1_STR}/password-recovery/{settings.FIRST_SUPERUSER}")
+        unknown = client.post(f"{settings.API_V1_STR}/password-recovery/{random_email()}")
+    assert known.status_code == unknown.status_code == 200 and known.json() == unknown.json()
 
 
 def test_update_password_me_incorrect_password(
@@ -316,7 +300,34 @@ def test_update_password_me_same_password_error(
     )
 
 
-def test_register_user(client: TestClient, db: Session) -> None:
+@pytest.fixture()
+def open_signup(db: Session) -> Iterator[None]:
+    """Registrazione aperta per la durata del test (di default è chiusa: analisi S3)."""
+    update_settings(db, {"allow_signup": True})
+    yield
+    update_settings(db, {"allow_signup": False})
+
+
+def test_signup_closed_by_default(client: TestClient, db: Session) -> None:
+    update_settings(db, {"allow_signup": None})  # predefinito
+    assert client.get(f"{settings.API_V1_STR}/users/signup-open").json() == {"open": False}
+    email = random_email()
+    r = client.post(f"{settings.API_V1_STR}/users/signup",
+                    json={"email": email, "password": random_lower_string(), "full_name": "Finto"})
+    assert r.status_code == 403 and "registrazione è chiusa" in r.json()["detail"]
+    assert crud.get_user_by_email(session=db, email=email) is None
+
+
+def test_signup_open_is_public(client: TestClient, open_signup: None) -> None:
+    assert client.get(f"{settings.API_V1_STR}/users/signup-open").json() == {"open": True}
+
+
+def test_only_admin_opens_signup(client: TestClient, normal_user_token_headers: dict[str, str]) -> None:
+    r = client.put(f"{settings.API_V1_STR}/settings/app", headers=normal_user_token_headers, json={"allow_signup": True})
+    assert r.status_code == 403
+
+
+def test_register_user(client: TestClient, db: Session, open_signup: None) -> None:
     username = random_email()
     password = random_lower_string()
     full_name = random_lower_string()
@@ -339,7 +350,7 @@ def test_register_user(client: TestClient, db: Session) -> None:
     assert verified
 
 
-def test_register_user_already_exists_error(client: TestClient) -> None:
+def test_register_user_already_exists_error(client: TestClient, open_signup: None) -> None:
     password = random_lower_string()
     full_name = random_lower_string()
     data = {
@@ -519,3 +530,37 @@ def test_delete_user_without_privileges(
     )
     assert r.status_code == 403
     assert r.json()["detail"] == "Non hai i permessi per questa operazione"
+
+
+def test_delete_user_removes_files_and_secrets(client: TestClient, db: Session,
+                                               superuser_token_headers: dict[str, str]) -> None:
+    """Con l'utente spariscono anche i file dei suoi profili e i suoi segreti nella cassaforte (analisi S9)."""
+    from searchjob.ai.models import ProviderConnection
+    from searchjob.applications.models import MailAccount
+    from searchjob.connectors.models import Connector
+    from searchjob.core import files
+    from searchjob.core.vault import vault
+    from searchjob.profiles.models import Profile
+
+    vault.reset()
+    vault.setup("password-test")
+    try:
+        user = crud.create_user(session=db, user_create=UserCreate(email=random_email(), password=random_lower_string()))
+        profile = Profile(owner_id=user.id, name="Da eliminare")
+        connector = Connector(owner_id=user.id, name="finto", transport="http", url="https://mcp.esempio-finto.it")
+        address = f"{uuid.uuid4().hex[:8]}@esempio-finto.it"
+        mail = MailAccount(address=address, owner_id=user.id, smtp_host="smtp.esempio-finto.it")
+        ai = ProviderConnection(kind="api", provider="anthropic", label="sua", owner_id=user.id,
+                                secret_name=f"ai:{uuid.uuid4().hex}")
+        db.add_all([profile, connector, mail, ai])
+        db.commit()
+        files.save_file(f"{profile.id}/carta.txt", b"documento finto", encrypted=False)
+        names = [f"l68:{profile.id}", f"connector:{connector.id}", f"smtp:{address}", ai.secret_name]
+        for name in names:
+            vault.put_secret(name, "segreto-finto")
+        r = client.delete(f"{settings.API_V1_STR}/users/{user.id}", headers=superuser_token_headers)
+        assert r.status_code == 200
+        assert not files._safe_path(str(profile.id)).exists()
+        assert [n for n in names if vault.has_secret(n)] == []
+    finally:
+        vault.reset()

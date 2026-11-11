@@ -465,6 +465,10 @@ export type AppSettings = {
      */
     weekly_summary_email?: boolean;
     /**
+     * Allow Signup
+     */
+    allow_signup?: boolean;
+    /**
      * Dev Mode
      */
     dev_mode?: boolean;
@@ -782,6 +786,10 @@ export type AppSettingsIn = {
      * Show Technical
      */
     show_technical?: boolean | null;
+    /**
+     * Allow Signup
+     */
+    allow_signup?: boolean | null;
     /**
      * Auto Accept Proposals
      */
@@ -5721,6 +5729,16 @@ export type SectorOut = {
 };
 
 /**
+ * SignupOpen
+ */
+export type SignupOpen = {
+    /**
+     * Open
+     */
+    open: boolean;
+};
+
+/**
  * SiteOut
  */
 export type SiteOut = {
@@ -6536,6 +6554,20 @@ export type UserCreate = {
 };
 
 /**
+ * UserPasswordChanged
+ */
+export type UserPasswordChanged = {
+    /**
+     * Message
+     */
+    message: string;
+    /**
+     * Access Token
+     */
+    access_token: string;
+};
+
+/**
  * UserPublic
  */
 export type UserPublic = {
@@ -7304,10 +7336,26 @@ export type usersUpdatePasswordMeResponses = {
     /**
      * Successful Response
      */
-    200: Message;
+    200: UserPasswordChanged;
 };
 
 export type usersUpdatePasswordMeResponse = usersUpdatePasswordMeResponses[keyof usersUpdatePasswordMeResponses];
+
+export type usersSignupOpenData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/users/signup-open';
+};
+
+export type usersSignupOpenResponses = {
+    /**
+     * Successful Response
+     */
+    200: SignupOpen;
+};
+
+export type usersSignupOpenResponse = usersSignupOpenResponses[keyof usersSignupOpenResponses];
 
 export type usersRegisterUserData = {
     body: UserRegister;

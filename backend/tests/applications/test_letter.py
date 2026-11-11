@@ -53,3 +53,14 @@ def test_answers_only_from_bank_missing_become_pending(db: Session, profile: Pro
     assert found == {"Disponibilità a turni?": "Sì, anche notturni"} and missing == ["Preavviso richiesto?"]
     pending = db.exec(select(Answer).where(Answer.profile_id == profile.id, Answer.pending == True)).all()  # noqa: E712
     assert [a.question for a in pending] == ["Preavviso richiesto?"]
+
+
+def test_letter_posting_cleaned_before_ai(db: Session, profile: Profile, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Testo nascosto, caratteri invisibili e referenti dell'annuncio non arrivano al Copywriter (analisi S2)."""
+    from tests.fakes.hostile import HOSTILE, leaks
+
+    fake = _fake(monkeypatch, ["Gentili responsabili,", "sono carrellista con patente B."])
+    write_letter(db, profile, JobPosting(title="Carrellista", company="Logistica Brembo", description=HOSTILE,
+                                         apply_email="giada.verdoni@aziendafinta.it"))
+    assert leaks(fake.calls) == []
+    assert "giada.verdoni" not in json.dumps(fake.calls)

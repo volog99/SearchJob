@@ -1,5 +1,6 @@
 import json
 
+import httpx
 import pytest
 from sqlmodel import Session, delete, select
 
@@ -163,3 +164,25 @@ def test_sent_application_goes_to_contact_history(env) -> None:  # type: ignore[
                                                    Contact.email == "hr@azienda.it")).one()
     [ev] = env["db"].exec(select(ContactEvent).where(ContactEvent.contact_id == contact.id)).all()
     assert ev.kind == "email_inviata" and ev.application_id == app.id
+
+
+def test_link_alive_uses_the_search_rules(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Analisi S5 e B9: niente lettura diretta; vivo salvo 404/410; portali vietati e reti interne mai chiamati."""
+    from searchjob.jobs import search, webpolicy
+
+    asked: list[str] = []
+    codes = {"https://azienda-finta.it/403": 403, "https://azienda-finta.it/404": 404,
+             "https://azienda-finta.it/429": 429}
+
+    def fake_get(client, url, **kwargs):  # type: ignore[no-untyped-def]
+        asked.append(url)
+        return httpx.Response(codes[url], request=httpx.Request("GET", url))
+
+    monkeypatch.setattr(webpolicy, "safe_get", fake_get)
+    monkeypatch.setattr(search.jsonld.limiter, "wait", lambda url: None)
+    assert [qa.link_alive(u) for u in codes] == [True, False, True]
+    asked.clear()
+    assert qa.link_alive("https://www.linkedin.com/jobs/view/1") is True  # mai letto: resta da confermare all'utente
+    assert qa.link_alive("http://192.168.1.1/annuncio") is True
+    assert qa.link_alive("http://[abc") is True  # link malformato: non blocca e non va in errore
+    assert asked == []

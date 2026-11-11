@@ -66,3 +66,36 @@ def test_classify_unknown_returns_none(text: str | None) -> None:
 ])
 def test_find_expiry_reads_date_near_keyword(text: str | None, expected: date | None) -> None:
     assert find_expiry(text) == expected
+
+
+# Documenti sanitari riconosciuti sul PC (analisi S1): (nome del tipo, righe del documento finto)
+HEALTH_CASES = [
+    ("Certificato medico o di malattia", ["CERTIFICATO DI MALATTIA", "Il medico curante dott. Finti attesta",
+                                          "Prognosi di giorni 5", "Inizio malattia 03/11/2026"]),
+    ("Idoneità alla mansione", ["GIUDIZIO DI IDONEITA ALLA MANSIONE", "Il medico competente, sorveglianza sanitaria",
+                                "D.Lgs. 81/2008: idoneo con limitazioni"]),
+    ("Referto o cartella clinica", ["REFERTO", "Paziente: Mario Finti", "Anamnesi e diagnosi", "Terapia consigliata"]),
+    ("Prescrizione medica", ["RICETTA ELETTRONICA", "Servizio Sanitario Nazionale", "Assistito: Mario Finti",
+                             "Posologia: una compressa al giorno"]),
+    ("Esenzione ticket", ["ATTESTATO DI ESENZIONE", "Azienda sanitaria locale", "Codice esenzione 048",
+                          "Esenzione per patologia"]),
+    ("Certificato di gravidanza", ["CERTIFICATO DI GRAVIDANZA", "Data presunta del parto 10/04/2027",
+                                   "Settimana di gravidanza 18"]),
+    ("Certificato di infortunio INAIL", ["CERTIFICATO DI INFORTUNIO", "INAIL sede di Bergamo",
+                                         "Prognosi di giorni 20", "Lesione alla mano destra"]),
+    ("Certificato vaccinale", ["CERTIFICATO VACCINALE", "Vaccinazione antitetanica", "Dose di richiamo, lotto AB123",
+                               "Somministrazione presso ASL"]),
+]
+
+
+@pytest.mark.parametrize(("doc_type", "lines"), HEALTH_CASES)
+def test_classify_health_documents_are_sensitive(doc_type: str, lines: list[str]) -> None:
+    found = classify("\n".join(lines))
+    assert found is not None and (found.doc_type, found.category, found.sensitive) == (doc_type, "salute", True)
+
+
+def test_classify_health_words_in_a_cv_stay_a_cv() -> None:
+    cv = ("CURRICULUM VITAE\nMarco Bianchi\nEsperienza professionale\nOperatore socio sanitario: assistenza al paziente, "
+          "terapia e somministrazione dei farmaci in reparto\nIstruzione\nCompetenze\nLingue")
+    found = classify(cv)
+    assert found is not None and found.doc_type == "Curriculum vitae" and not found.sensitive

@@ -79,6 +79,7 @@ class Token(SQLModel):
 # Contents of JWT token
 class TokenPayload(SQLModel):
     sub: uuid.UUID | None = None
+    pwd: str | None = None  # impronta della password al momento dell'accesso
 
 
 class NewPassword(SQLModel):

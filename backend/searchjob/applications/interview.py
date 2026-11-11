@@ -16,9 +16,9 @@ from searchjob.core import tasks
 from searchjob.core.db import engine
 from searchjob.cv.fidelity import check_fidelity
 from searchjob.cv.settings import load as load_cv_settings
+from searchjob.jobs.clean import posting_for_ai
 from searchjob.jobs.legal import legal
 from searchjob.jobs.models import Job
-from searchjob.privacy.sanitize import sanitize_external
 from searchjob.profiles.models import Profile
 from searchjob.profiles.sheet import Sheet
 from searchjob.profiles.stories import Story
@@ -42,9 +42,7 @@ def prepare_interview(session: Session, profile: Any, app: Application, *, regen
         return current  # una sola chiamata AI per candidatura, salvo rigenerazione esplicita
     job = session.get(Job, app.job_id)
     sheet = Sheet.model_validate(profile.sheet or {})
-    posting = dict(job.data) if job else {}
-    if posting.get("description"):
-        posting["description"] = sanitize_external(posting["description"])[0][:6000]
+    posting = posting_for_ai(job.data if job else None, max_description=6000)
     result = run_role("coach_colloquio", {"annuncio": posting, "scheda": sheet.model_dump(mode="json", exclude_none=True),
                                           "stato": app.status, "da_dimostrare": load_cv_settings(profile).confirmed},
                       profile_id=profile.id, session=session)

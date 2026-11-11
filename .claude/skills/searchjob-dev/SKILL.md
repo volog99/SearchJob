@@ -38,8 +38,10 @@ description: Use when starting, implementing or finishing any development task i
       min_context), strumenti consentiti, schema di output, livello di qualità per categoria.
 - [ ] `roles/<ruolo>/system.md`: compito, regola di fedeltà, formato di output.
 - [ ] Ruolo chiamato in massa (lotti, classificazioni)? `requirements.level: economico` nel role.yaml.
-- [ ] Testo esterno (annunci, pagine, email) sempre passato da `sanitize_external` prima di `run_role`;
-      i segnali trovati finiscono in `scam_flags`.
+- [ ] Testo esterno prima di `run_role`: un annuncio passa da `jobs.clean.posting_for_ai(job.data)` (ripulito,
+      senza contatti dell'azienda), un testo libero da `jobs.clean.clean_text`, l'HTML di una pagina da
+      `privacy.sanitize.strip_hidden`; mai `job.data` o `model_dump()` grezzi. I segnali trovati finiscono in
+      `scam_flags`. Test: `tests/fakes/hostile.py` (`HOSTILE`, `leaks(fake.calls) == []`).
 - [ ] `roles/<ruolo>/skills/*.md`: procedure lunghe, caricate solo quando servono.
 - [ ] Eval in `backend/tests/evals/<ruolo>/` con casi attesi su dati finti.
 - [ ] Test con il provider finto: niente token consumati.
@@ -123,6 +125,14 @@ description: Use when starting, implementing or finishing any development task i
 - [ ] Caselle e interruttori cambiano subito sullo schermo (stato locale), poi si salvano.
 - [ ] Un pulsante AI al clic mostra la stima con `<AiCost aiRole=…/>` o `useAiCost`.
 
+## Checklist: sicurezza delle rotte
+- [ ] Ciò che è unico per tutta l'installazione (cassaforte, impostazioni, registrazione) si cambia solo con `AdminUser`.
+- [ ] Tentativi su una password: `core.throttle.Attempts` (attesa che raddoppia), controllata prima del calcolo costoso.
+- [ ] Il browser automatico apre pagine solo dopo `webpolicy.guard_requests(page, url)`; le letture HTTP passano da
+      `webpolicy.safe_get`; un controllo di link riusa `jobs.search.link_dead` (morto solo con 404/410).
+- [ ] Eliminare un utente o un profilo: file e segreti non vanno via in CASCADE (`profiles.delete.owner_cleanup`).
+- [ ] Nei test che cambiano password o permessi si usa un utente creato apposta, mai i fixture condivisi.
+
 ## Script da usare (zero token di ragionamento)
 - Prima di ogni PR: `git fetch origin main && git merge FETCH_HEAD` (altre sessioni lavorano su `main`); il
   conflitto su `errori.md` si risolve con `python3 -I scripts/merge_errori.py` (rinumera le nostre righe).
@@ -140,7 +150,8 @@ description: Use when starting, implementing or finishing any development task i
 - Mai `bun run lint` (`biome --write --unsafe`) su tutto il repo da Windows: riscrive i fine riga e toglie gli
   `!important`; lint solo sui file toccati, diff vero con `git -c core.safecrlf=false diff -w --stat` (regola 222).
 - E2E in blocchi con uno script che salva il log su file e stampa solo le righe `N) …` e il riepilogo.
-- Prima di simulare un errore con `page.route`, leggi l'URL vero in `src/client/sdk.gen.ts` (regola 226).
+- Prima di simulare un errore con `page.route`, leggi l'URL vero in `src/client/sdk.gen.ts` (regola 226),
+  sempre con `grep -o` o `| cut -c1-200`: il file ha righe da 20 KB (regola 228).
 - Se togli un testo visibile, `grep -rn "<testo>" frontend/tests` nello stesso commit (regola 227).
 - Il comando di verifica del registro va senza pipe, perché il codice di uscita deve essere quello vero.
 - Migrazioni: `DATABASE_URL=sqlite:///<tmp> uv run alembic upgrade head` poi

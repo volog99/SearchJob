@@ -3,6 +3,7 @@
 import json
 from datetime import date
 
+import pytest
 from sqlmodel import Session, delete
 
 from searchjob.ai.models import ProviderConnection
@@ -10,6 +11,7 @@ from searchjob.core import tasks
 from searchjob.documents.ingest import ingest_upload
 from searchjob.documents.models import Document
 from searchjob.profiles.models import Profile
+from tests.documents.test_classify import HEALTH_CASES
 from tests.profiles.test_proposals import setup  # noqa: F401  (fixture condivisa)
 from tests.utils.docs import make_pdf
 
@@ -73,3 +75,12 @@ def test_identity_of_different_types_not_paired(db: Session, setup) -> None:  # 
     second = _analyzed(db, profile, "pass.pdf", ["PASSAPORTO", "Repubblica Italiana", "Bianchi Marco"])
     db.refresh(first)
     assert first.group_id is None and second.group_id is None
+
+
+@pytest.mark.parametrize(("doc_type", "lines"), HEALTH_CASES)
+def test_every_health_type_never_sent_to_ai(db: Session, setup, doc_type: str, lines: list[str]) -> None:  # type: ignore[no-untyped-def]  # noqa: F811
+    """Ogni tipo sanitario riconosciuto sul PC resta sul PC (analisi S1, regola 154)."""
+    profile, fake = setup
+    doc = _analyzed(db, profile, "salute.pdf", lines)
+    assert fake.calls == []
+    assert (doc.category, doc.doc_type) == ("salute", doc_type)

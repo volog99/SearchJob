@@ -17,6 +17,7 @@ from searchjob.core.config import settings
 from searchjob.core.db import engine
 from searchjob.core.vault import vault
 from searchjob.cv.fidelity import check_fidelity
+from searchjob.jobs.clean import posting_for_ai
 from searchjob.jobs.models import Job
 from searchjob.notifications.service import notify
 from searchjob.profiles.models import Profile
@@ -58,7 +59,7 @@ def draft_followup(session: Session, profile: Any, app: Application) -> str:
     job = session.get(Job, app.job_id)
     sheet = Sheet.model_validate(profile.sheet or {})
     sent = _rome(app.sent_at).strftime("%d/%m/%Y") if app.sent_at else None
-    result = run_role("copywriter", {"compito": "sollecito", "annuncio": (job.data if job else {}),
+    result = run_role("copywriter", {"compito": "sollecito", "annuncio": posting_for_ai(job.data if job else None),
                                      "inviata_il": sent, "profilo": {"basics": sheet.basics.model_dump(exclude_none=True)}},
                       profile_id=profile.id, session=session, skills=["sollecito"])
     text = "\n\n".join(p.strip() for p in result.get("paragraphs", []) if p.strip())

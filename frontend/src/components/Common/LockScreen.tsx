@@ -11,10 +11,13 @@ export default function LockScreen({
   onUnlock,
   pending = false,
   error = false,
+  message,
 }: {
   onUnlock: (password: string) => void
   pending?: boolean
   error?: boolean
+  /** Testo al posto di «Password non corretta» (es. troppi tentativi: quanto aspettare). */
+  message?: string
 }) {
   const [password, setPassword] = useState("")
   return (
@@ -52,7 +55,7 @@ export default function LockScreen({
           />
           {error && (
             <p id="master-errore" className="text-destructive text-[13px]">
-              Password non corretta
+              {message ?? "Password non corretta"}
             </p>
           )}
         </div>

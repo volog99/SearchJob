@@ -48,6 +48,8 @@ def get_current_user(session: SessionDep, token: TokenDep) -> User:
     user = session.get(User, token_data.sub)
     if not user or not user.is_active:  # utente cancellato o disattivato: il token non vale più
         raise _invalid_session()
+    if token_data.pwd and token_data.pwd != security.password_mark(user.hashed_password):
+        raise _invalid_session()  # password cambiata dopo l'accesso: quel token non vale più
     return user
 
 

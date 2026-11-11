@@ -19,6 +19,9 @@ ESTIMATE_TOKENS = 2500
 EXTERNAL = re.compile(r"gmail|google|outlook|hotmail|office365|imap|smtp|tavily|brave|osrm|openstreetmap|openrouter|"
                       r"anthropic|openai|gemini|adzuna|jooble|\b[45]\d\d\b|ssl|certificate|timed? ?out", re.I)
 
+# righe che continuano la precedente: rientrate, «Traceback…», oppure «NomeErrore: testo»
+_CONTINUATION = re.compile(r"\s|Traceback\b|[\w.]+(Error|Exception|Warning)\b")
+
 
 def _log_lines(endpoint: str, limit: int = 12) -> list[str]:
     from searchjob.core.logs import LOG_PATH
@@ -28,7 +31,17 @@ def _log_lines(endpoint: str, limit: int = 12) -> list[str]:
     except OSError:
         return []
     path = endpoint.split(" ", 1)[-1].split("{")[0].rstrip("/")
-    picked = [ln for ln in lines if (path and path in ln) or "ERROR" in ln or "Traceback" in ln]
+    if not path:
+        return []
+    picked: list[str] = []
+    ours = False  # dentro il blocco di una riga dell'azione: le righe di seguito (traceback) sono sue
+    for line in lines:
+        if path in line:
+            ours = True
+        elif not _CONTINUATION.match(line):
+            ours = False  # riga di un'altra richiesta: può parlare di un altro utente, non va all'AI
+        if ours:
+            picked.append(line)
     return [clean_message(ln) or "" for ln in picked[-limit:]]
 
 

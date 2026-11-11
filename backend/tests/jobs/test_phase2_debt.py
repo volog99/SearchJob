@@ -276,3 +276,9 @@ def test_short_role_names_match_exact_words() -> None:
     assert matches_roles("Cercasi ASA per RSA", ["ASA"])
     assert not matches_roles("Magazziniere", ["OSS"])
     assert not matches_roles("Rossi srl cerca contabile", ["OSS"])  # parola intera, non pezzo di parola
+
+
+def test_shared_address_space_is_private() -> None:
+    """100.64.0.0/10 (reti dell'operatore, Tailscale) non è Internet: mai letto (analisi S15)."""
+    assert webpolicy.private("http://100.64.1.2/admin")
+    assert webpolicy.private("http://192.168.1.1/") and not webpolicy.private("https://93.184.216.34/")

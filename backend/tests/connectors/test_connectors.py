@@ -93,3 +93,13 @@ def test_result_cut_while_reading(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(mcp_client, "streamable_http_client", lambda url, **kw: seen.update(kw) or object())
     mcp_client._server(Connector(owner_id=uuid.uuid4(), name="x", transport="http", url="https://x/mcp"), None)
     assert seen["max_sse_event_size"] == mcp_client.MAX_EVENT
+
+
+def test_url_checked_again_at_every_call() -> None:
+    """Un indirizzo che ora punta alla rete di casa viene rifiutato anche se era valido alla creazione (analisi S14)."""
+    from searchjob.connectors import mcp_client
+    from searchjob.connectors.models import Connector
+
+    conn = Connector(owner_id=uuid.uuid4(), name="finto", transport="http", url="https://192.168.1.10/mcp")
+    with pytest.raises(mcp_client.ConnectorError, match="https pubblico"):
+        mcp_client._server(conn, None)

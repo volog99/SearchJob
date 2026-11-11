@@ -2,6 +2,7 @@
 
 import ipaddress
 import socket
+from typing import Any
 from urllib.parse import urljoin, urlsplit
 
 import httpx
@@ -28,7 +29,9 @@ def _ip_private(value: str) -> bool:
         ip = ipaddress.ip_address(value.split("%")[0])
     except ValueError:
         return False
-    return ip.is_private or ip.is_loopback or ip.is_link_local or ip.is_reserved or ip.is_multicast
+    # `not is_global` copre anche 100.64.0.0/10 (reti dell'operatore, Tailscale), che `is_private` non segna
+    return (ip.is_private or ip.is_loopback or ip.is_link_local or ip.is_reserved or ip.is_multicast
+            or not ip.is_global)
 
 
 def private(url: str) -> bool:
@@ -97,3 +100,28 @@ def safe_get(client: httpx.Client, url: str, *, max_redirects: int = 5,
         response.close()
         url = urljoin(url, response.headers.get("location", ""))
     raise PermissionError("Troppi reindirizzamenti")
+
+
+def guard_requests(page: Any, start_url: str) -> None:
+    """Il browser resta su Internet: niente rete di casa (redirect, iframe, script) né portali vietati."""
+    start, cache = host(start_url), {}
+
+    def allowed(url: str, navigation: bool) -> bool:
+        if urlsplit(url).scheme in ("data", "blob", "about"):
+            return True
+        name = host(url)
+        if name == start:
+            return True
+        if (name, navigation) not in cache:
+            cache[(name, navigation)] = not (never_read(url) if navigation else private(url))
+        return cache[(name, navigation)]
+
+    def handle(route: Any) -> None:
+        request = route.request
+        navigation = request.is_navigation_request() and request.frame == page.main_frame
+        if allowed(request.url, navigation):
+            route.continue_()
+        else:
+            route.abort("blockedbyclient")
+
+    page.route("**/*", handle)

@@ -257,3 +257,19 @@ def test_approval_sends_approved_files_and_risk_still_reviewed(env: dict[str, An
     quick_apply(db, profile, risky.id, accept_risk=True, confirmed=True)
     _run_tasks(db)
     assert db.get(Application, first.id).status != "inviata"  # type: ignore[union-attr]  # prima la revisione «pronta»
+
+
+def test_temp_files_deleted_even_without_browser(env: dict[str, Any], tmp_path: Path,
+                                                 monkeypatch: pytest.MonkeyPatch) -> None:
+    """Senza Playwright il tentativo fallisce, ma CV e lettera in chiaro non restano sul disco (analisi S17)."""
+    import sys
+
+    db, profile = env["db"], env["profile"]
+    folder = tmp_path / "temporanea"
+    folder.mkdir()
+    (folder / "CV.pdf").write_bytes(b"%PDF-1.4 finto")
+    monkeypatch.setattr(form_run, "prepare_files", lambda session, p, job: {"cv": str(folder / "CV.pdf")})
+    monkeypatch.setitem(sys.modules, "playwright.sync_api", None)  # l'import fallisce come se mancasse
+    quick_apply(db, profile, _job(env, "greenhouse.html").id)
+    _run_tasks(db)
+    assert not folder.exists()

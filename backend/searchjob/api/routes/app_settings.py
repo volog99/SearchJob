@@ -51,6 +51,7 @@ class AppSettingsIn(BaseModel):
     reviews_reddit: bool | None = None
     notify_events: dict[str, dict[str, bool]] | None = None  # {evento: {app, email}}; vuoto = tutto acceso
     show_technical: bool | None = None
+    allow_signup: bool | None = None
     auto_accept_proposals: bool | None = None
     auto_ai_monthly_cap_eur: Annotated[float, Field(ge=0, le=100)] | None = None  # vuoto = 2 €
     # un campo sconosciuto è un errore: mai un 200 che non salva nulla (falso «Salvato»)

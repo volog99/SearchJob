@@ -6,7 +6,6 @@ from collections.abc import Callable
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
-import httpx
 from sqlalchemy import update
 from sqlalchemy.exc import IntegrityError
 from sqlmodel import Session, select
@@ -35,11 +34,18 @@ ID_REQUEST = re.compile(r"(copia|foto|scansione|allegare|inviare)[^.]{0,50}(docu
 
 
 def link_alive(url: str) -> bool:
+    """Vivo salvo 404/410, letto con le regole della ricerca: mai i portali vietati né gli indirizzi interni.
+
+    Un sito che risponde 403/429 ai programmi, o che non si può leggere, non ferma la candidatura.
+    """
+    from searchjob.jobs import search, webpolicy
+
     try:
-        r = httpx.get(url, timeout=15, follow_redirects=True, headers={"User-Agent": "SearchJob/1.0"})
-        return r.status_code < 400
-    except httpx.HTTPError:
-        return False
+        if webpolicy.never_read(url):
+            return True
+    except ValueError:  # link malformato
+        return True
+    return not search.link_dead(url)
 
 
 link_checker: Callable[[str], bool] = link_alive

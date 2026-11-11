@@ -7,6 +7,7 @@ import {
 import LoginForm from "@/components/Auth/LoginForm"
 import { AuthHeading, AuthLayout } from "@/components/Common/AuthLayout"
 import useAuth, { isLoggedIn } from "@/hooks/useAuth"
+import { useSignupOpen } from "@/hooks/useSignupOpen"
 import { extractErrorMessage } from "@/utils"
 
 export const Route = createFileRoute("/login")({
@@ -29,6 +30,7 @@ export const Route = createFileRoute("/login")({
 
 function Login() {
   const { loginMutation } = useAuth()
+  const { data: signupOpen } = useSignupOpen()
   const error = loginMutation.error
     ? extractErrorMessage(loginMutation.error)
     : undefined
@@ -44,15 +46,17 @@ function Login() {
         error={error}
         onSubmit={(data) => loginMutation.mutate(data)}
       />
-      <p className="text-center text-sm text-foreground-secondary">
-        Non hai ancora un account?{" "}
-        <RouterLink
-          to="/signup"
-          className="text-foreground underline underline-offset-4"
-        >
-          Registrati
-        </RouterLink>
-      </p>
+      {signupOpen && (
+        <p className="text-center text-sm text-foreground-secondary">
+          Non hai ancora un account?{" "}
+          <RouterLink
+            to="/signup"
+            className="text-foreground underline underline-offset-4"
+          >
+            Registrati
+          </RouterLink>
+        </p>
+      )}
     </AuthLayout>
   )
 }

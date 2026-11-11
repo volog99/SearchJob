@@ -169,3 +169,19 @@ def test_followup_goes_to_contact_history(env: dict[str, Any]) -> None:
     contact = db.exec(select(Contact).where(Contact.profile_id == a.profile_id, Contact.email == "hr@acmefinta.it")).one()
     kinds = [e.kind for e in db.exec(select(ContactEvent).where(ContactEvent.contact_id == contact.id))]
     assert "email_inviata" in kinds
+
+
+def test_followup_posting_cleaned_before_ai(env: dict[str, Any], monkeypatch: pytest.MonkeyPatch) -> None:
+    """Il sollecito non porta all'AI testo nascosto, referenti né l'email dell'azienda (analisi S2)."""
+    from tests.fakes.hostile import HOSTILE, leaks
+
+    fake = FakeProvider([json.dumps(DRAFT)] * 3)
+    monkeypatch.setattr(runner, "provider_factory", lambda conn: fake)
+    a = env["app"](12)
+    job = env["db"].get(Job, a.job_id)
+    job.data = {**job.data, "description": HOSTILE}
+    env["db"].add(job)
+    env["db"].commit()
+    followup.draft_followup(env["db"], env["profile"], a)
+    assert fake.calls and leaks(fake.calls) == []
+    assert "hr@acmefinta.it" not in json.dumps(fake.calls)

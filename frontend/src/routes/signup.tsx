@@ -19,6 +19,7 @@ import {
 import { Input } from "@/components/ui/input"
 import { PasswordInput } from "@/components/ui/password-input"
 import useAuth, { isLoggedIn } from "@/hooks/useAuth"
+import { useSignupOpen } from "@/hooks/useSignupOpen"
 
 const formSchema = z
   .object({
@@ -57,6 +58,7 @@ export const Route = createFileRoute("/signup")({
 
 function SignUp() {
   const { signUpMutation } = useAuth()
+  const { data: signupOpen } = useSignupOpen()
   const form = useForm<FormData>({
     resolver: zodResolver(formSchema),
     mode: "onBlur",
@@ -76,6 +78,22 @@ function SignUp() {
     const { confirm_password: _confirm_password, ...submitData } = data
     signUpMutation.mutate(submitData)
   }
+
+  if (signupOpen === false)
+    return (
+      <AuthLayout>
+        <AuthHeading
+          title="La registrazione è chiusa"
+          lead="Chiedi all'amministratore di SearchJob di crearti un utente dalla pagina Utenti."
+        />
+        <RouterLink
+          to="/login"
+          className="text-center text-sm underline underline-offset-4"
+        >
+          Torna all'accesso
+        </RouterLink>
+      </AuthLayout>
+    )
 
   return (
     <AuthLayout>

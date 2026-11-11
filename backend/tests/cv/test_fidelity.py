@@ -72,3 +72,14 @@ def test_tailor_raises_on_violation(db: Session, profile: Profile, monkeypatch: 
     with pytest.raises(FidelityError) as exc:
         tailor_sheet(db, profile, "annuncio")
     assert exc.value.violations
+
+
+def test_job_text_cleaned_before_ai(db: Session, profile: Profile, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Il testo dell'annuncio arriva al Redattore ripulito (analisi S2)."""
+    from tests.fakes.hostile import HOSTILE, leaks
+
+    fake = FakeProvider([json.dumps({"label": "Carrellista", "summary": "Carrellista.", "skills_order": [],
+                                     "highlights": {}})] * 4)
+    monkeypatch.setattr(runner, "provider_factory", lambda conn: fake)
+    tailor_sheet(db, profile, HOSTILE)
+    assert fake.calls and leaks(fake.calls) == []

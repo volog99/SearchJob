@@ -126,3 +126,16 @@ def test_unknown_format_is_explained() -> None:
 
 def test_extraction_defaults() -> None:
     assert Extraction(text="x").children == [] and Extraction(text="x").method == "testo"
+
+
+def test_office_zip_bomb_is_refused(monkeypatch: pytest.MonkeyPatch) -> None:
+    """DOCX e ODT con un testo interno enorme non si decomprimono in memoria (analisi S16)."""
+    from searchjob.documents.readers import office
+
+    monkeypatch.setattr(office, "MAX_XML", 1000)
+    for inner, name in (("word/document.xml", "bomba.docx"), ("content.xml", "bomba.odt")):
+        buf = io.BytesIO()
+        with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as z:
+            z.writestr(inner, "<w:p>" + "A" * 5000 + "</w:p>")
+        with pytest.raises(ValueError, match="troppo grande"):
+            read(buf.getvalue(), name)

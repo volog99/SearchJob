@@ -18,11 +18,13 @@ from searchjob.jobs.limits import limits
 from searchjob.jobs.models import SourceReputation, SourceReview
 from searchjob.jobs.recipe_learn import NeedsCostConfirmation
 from searchjob.jobs.reviews import Review, collect_reviews
+from searchjob.privacy.sanitize import sanitize_external
 from searchjob.settings.service import get_settings
 
 MIN_REVIEWS = 5
 CACHE_DAYS = 30
 KEEP = 50
+DISCARDED = "[estratto scartato: conteneva istruzioni rivolte all'AI]"
 NA = "n.d.: meno di 5 recensioni trovate"
 
 
@@ -72,12 +74,20 @@ def _save(session: Session, domain: str, reviews: list[Review], result: Reputati
     return result
 
 
+def _clean(reviews: list[Review]) -> list[Review]:
+    """Estratti ripuliti; uno che contiene istruzioni rivolte all'AI resta nel conteggio ma senza il suo testo."""
+    for review in reviews:
+        text, flags = sanitize_external(review.excerpt or "")
+        review.excerpt = DISCARDED if any("istruzione" in f for f in flags) else text
+    return reviews
+
+
 def reputation(session: Session, domain: str, *, confirmed: bool, profile_id: uuid.UUID,
                collect: Callable[[str], list[Review]] | None = None) -> Reputation:
     row = session.get(SourceReputation, domain)
     if row and datetime.now(UTC) - _aware(row.updated_at) < timedelta(days=CACHE_DAYS):
         return _cached(session, row)
-    reviews = (collect or _default_collect(session))(domain)[:KEEP]
+    reviews = _clean((collect or _default_collect(session))(domain))[:KEEP]
     if len(reviews) < MIN_REVIEWS:
         return _save(session, domain, reviews, Reputation(None, NA))
     if limits(session).confirm_cost and not confirmed:

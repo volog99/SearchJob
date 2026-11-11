@@ -172,6 +172,15 @@ export const FIELDS: FieldDef[] = [
     ["copia", "ripristina", "esporta"],
   ),
   // Account e sicurezza
+  s(
+    "allow_signup",
+    "sicurezza",
+    "Utenti",
+    "Registrazione aperta",
+    "Acceso: chiunque raggiunga SearchJob dalla tua rete può registrarsi da solo e usare le tue chiavi AI. Spento: i nuovi utenti li crei tu dalla pagina Utenti.",
+    false,
+    { keywords: ["registrati", "nuovo utente", "iscrizione", "signup"] },
+  ),
   c(
     "account",
     "sicurezza",

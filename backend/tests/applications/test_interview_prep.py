@@ -122,3 +122,15 @@ def test_confirmed_ats_skills_passed_to_coach(env: dict[str, Any]) -> None:
     prepare_interview(db, profile, env["app"])
     sent = json.loads(env["fake"].calls[0]["messages"][0]["content"])
     assert sent["da_dimostrare"] == ["sap"]
+
+
+def test_posting_cleaned_before_ai(env: dict[str, Any]) -> None:
+    """Titolo, requisiti e descrizione arrivano al Coach ripuliti (analisi S2, S8)."""
+    from tests.fakes.hostile import HOSTILE, leaks
+
+    job = env["db"].get(Job, env["app"].job_id)
+    job.data = {"title": "Carrellista​", "company": "Acme Finta", "requirements": [HOSTILE], "description": HOSTILE}
+    env["db"].add(job)
+    env["db"].commit()
+    prepare_interview(env["db"], env["profile"], env["app"])
+    assert env["fake"].calls and leaks(env["fake"].calls) == []

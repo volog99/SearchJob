@@ -1,3 +1,4 @@
+import hashlib
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
@@ -19,9 +20,16 @@ password_hash = PasswordHash(
 ALGORITHM = "HS256"
 
 
-def create_access_token(subject: str | Any, expires_delta: timedelta) -> str:
+def password_mark(hashed_password: str) -> str:
+    """Impronta della password attuale, messa nel token: cambiata la password, i token di prima non valgono più."""
+    return hashlib.sha256(hashed_password.encode()).hexdigest()[:16]
+
+
+def create_access_token(subject: str | Any, expires_delta: timedelta, hashed_password: str | None = None) -> str:
     expire = datetime.now(UTC) + expires_delta
-    to_encode = {"exp": expire, "sub": str(subject)}
+    to_encode: dict[str, Any] = {"exp": expire, "sub": str(subject)}
+    if hashed_password:
+        to_encode["pwd"] = password_mark(hashed_password)
     encoded_jwt = jwt.encode(to_encode, settings.SECRET_KEY, algorithm=ALGORITHM)
     return encoded_jwt
 

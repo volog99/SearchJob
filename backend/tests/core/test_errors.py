@@ -53,3 +53,20 @@ def test_no_exception_name_in_user_messages() -> None:
         if "type(exc).__name__" in line and not re.search(r"\blog\w*\.", line)
     ]
     assert found == []
+
+
+def test_log_line_never_carries_the_query_string(caplog: pytest.LogCaptureFixture) -> None:
+    """La chiave di un servizio passata nell'indirizzo non finisce nel registro (analisi S10)."""
+    import logging
+
+    import httpx
+
+    from searchjob.core import errors
+
+    request = httpx.Request("GET", "https://api.adzuna.com/v1/api/jobs/it/search/1?app_id=ID-FINTO&app_key=CHIAVE-FINTA")
+    exc = httpx.HTTPStatusError("Client error '401 Unauthorized' for url '" + str(request.url) + "'",
+                                request=request, response=httpx.Response(401, request=request))
+    with caplog.at_level(logging.INFO):
+        errors.friendly(exc)
+    assert "api.adzuna.com/v1/api/jobs/it/search/1" in caplog.text
+    assert "CHIAVE-FINTA" not in caplog.text and "ID-FINTO" not in caplog.text

@@ -52,7 +52,9 @@ const ChangePassword = () => {
   const mutation = useMutation({
     mutationFn: (data: UpdatePassword) =>
       UsersService.updatePasswordMe({ body: data }),
-    onSuccess: () => {
+    onSuccess: ({ data }) => {
+      // i token di prima non valgono più: quello nuovo tiene aperta questa sessione
+      localStorage.setItem("access_token", data.access_token)
       showSuccessToast("Password aggiornata")
       form.reset()
     },

@@ -7,6 +7,8 @@ import { VaultService } from "@/client"
 import LockScreen from "@/components/Common/LockScreen"
 import { PageError, PageLoading } from "@/components/Common/PageState"
 import Wizard from "@/components/Onboarding/Wizard"
+import useAuth from "@/hooks/useAuth"
+import { errorText } from "@/lib/errorText"
 
 export function useVaultStatus() {
   return useQuery({
@@ -30,16 +32,36 @@ function Unlock() {
     onSuccess: () => queryClient.invalidateQueries(),
     meta: { errorToast: false }, // «Password non corretta» sotto il campo
   })
+  const tooMany =
+    (unlock.error as { response?: { status?: number } } | null)?.response
+      ?.status === 429
   return (
     <LockScreen
       onUnlock={(password) => unlock.mutate(password)}
       pending={unlock.isPending}
       error={unlock.isError}
+      message={tooMany ? errorText(unlock.error) : undefined}
     />
   )
 }
 
+function WaitForAdmin() {
+  return (
+    <div
+      role="status"
+      className="mx-auto mt-10 flex max-w-sm flex-col gap-2 text-center text-sm"
+    >
+      <p className="font-medium">La cassaforte non è ancora stata creata</p>
+      <p className="text-foreground-secondary">
+        Chiedi all'amministratore di SearchJob di completare il primo avvio, poi
+        ricarica la pagina.
+      </p>
+    </div>
+  )
+}
+
 export default function VaultGate({ children }: { children: ReactNode }) {
+  const { user } = useAuth()
   const { data, isLoading, isError, error, refetch } = useVaultStatus()
   if (isError)
     return (
@@ -50,7 +72,11 @@ export default function VaultGate({ children }: { children: ReactNode }) {
       />
     )
   if (isLoading || !data) return <PageLoading />
-  if (!data.initialized) return <Wizard />
+  if (!data.initialized) {
+    // la cassaforte è unica per tutta l'installazione: la crea solo l'amministratore
+    if (!user) return <PageLoading />
+    return user.is_superuser ? <Wizard /> : <WaitForAdmin />
+  }
   if (!data.unlocked) return <Unlock />
   return <>{children}</>
 }

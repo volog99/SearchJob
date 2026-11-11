@@ -67,7 +67,7 @@ def link_dead(url: str, client: httpx.Client | None = None) -> bool:
     jsonld.limiter.wait(url)
     try:
         return webpolicy.safe_get(client, url).status_code in (404, 410)
-    except (httpx.HTTPError, PermissionError):
+    except (httpx.HTTPError, httpx.InvalidURL, PermissionError, ValueError):  # anche link malformati o troppo grandi
         return False
     finally:
         if owned:

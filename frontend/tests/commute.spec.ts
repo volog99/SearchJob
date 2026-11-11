@@ -62,6 +62,7 @@ test("Preferenze del tragitto e riga con netto reale nella scheda", async ({
     }),
   )
   await page.goto("/annunci")
+  await page.getByRole("button", { name: /Magazziniere/ }).click()
   await expect(page.getByText("≈ 25 min di viaggio")).toBeVisible()
   await page.getByRole("button", { name: "Tragitto e netto reale" }).click()
   await expect(page.getByTestId("tragitto")).toContainText(

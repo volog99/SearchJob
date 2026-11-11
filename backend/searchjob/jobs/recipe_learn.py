@@ -15,6 +15,7 @@ from searchjob.ai.runner import run_role
 from searchjob.jobs.htmlreduce import reduce_html
 from searchjob.jobs.limits import limits
 from searchjob.jobs.recipe import Recipe, run_recipe, validate_run
+from searchjob.privacy.sanitize import strip_hidden
 
 Fetch = Callable[[str], str]
 PREVIEW = 3  # annunci di prova
@@ -75,7 +76,7 @@ def learn_recipe(session: Session, profile_id: uuid.UUID, url: str, *, confirmed
                  fetch_http: Fetch | None = None, fetch_browser: Fetch | None = None) -> LearnResult:
     fetch_http = fetch_http or _default_http(session)
     render, html = _pick_render(url, fetch_http, fetch_browser or _default_browser)
-    reduced = reduce_html(html)
+    reduced = reduce_html(strip_hidden(html))  # il testo nascosto della pagina non arriva all'AI
     if limits(session).confirm_cost and not confirmed:
         raise NeedsCostConfirmation(estimate_tokens(html))
     fetch = fetch_browser if render == "browser" and fetch_browser else fetch_http

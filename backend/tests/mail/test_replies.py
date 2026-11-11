@@ -288,3 +288,11 @@ def test_automatic_acknowledgement_does_not_create_contact(env: dict[str, Any], 
              "Acme Careers <noreply@acmefinta.it>", "ack1")])
     replies.process_replies(db, profile)
     assert db.exec(select(Contact).where(Contact.profile_id == profile.id)).all() == []
+
+
+def test_subject_cleaned_before_ai(env: dict[str, Any], monkeypatch: pytest.MonkeyPatch) -> None:
+    """Anche l'oggetto dell'email arriva allo Smistatore ripulito (analisi S8)."""
+    fake = FakeProvider([json.dumps({"category": "altro"})])
+    monkeypatch.setattr(runner, "provider_factory", lambda conn: fake)
+    replies.classify_reply(env["db"], env["profile"].id, _msg("Novità​ per lei", "Un saluto dal nostro ufficio."))
+    assert fake.calls and "\\u200b" not in json.dumps(fake.calls)

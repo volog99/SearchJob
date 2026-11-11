@@ -1,8 +1,47 @@
-import { expect, type Page, test } from "@playwright/test"
+import {
+  type APIRequestContext,
+  expect,
+  type Page,
+  test,
+} from "@playwright/test"
 
+import { firstSuperuser, firstSuperuserPassword } from "./config.ts"
 import { randomEmail, randomPassword } from "./utils/random"
 
 test.use({ storageState: { cookies: [], origins: [] } })
+// la registrazione è chiusa di default: questo file la apre per i suoi test e la richiude alla fine,
+// quindi i test girano in fila nello stesso worker
+test.describe.configure({ mode: "serial" })
+
+const API = `${process.env.VITE_API_URL}/api/v1`
+
+async function setSignup(request: APIRequestContext, open: boolean) {
+  const login = await request.post(`${API}/login/access-token`, {
+    form: { username: firstSuperuser, password: firstSuperuserPassword },
+  })
+  const { access_token } = await login.json()
+  const saved = await request.put(`${API}/settings/app`, {
+    headers: { Authorization: `Bearer ${access_token}` },
+    data: { allow_signup: open },
+  })
+  expect(saved.ok()).toBeTruthy()
+}
+
+test.beforeAll(async ({ request }) => setSignup(request, true))
+test.afterAll(async ({ request }) => setSignup(request, false))
+
+test("Registrazione chiusa: la pagina lo dice e non mostra il modulo", async ({
+  page,
+}) => {
+  await page.route("**/api/v1/users/signup-open", (route) =>
+    route.fulfill({ json: { open: false } }),
+  )
+  await page.goto("/signup")
+  await expect(
+    page.getByRole("heading", { name: "La registrazione è chiusa" }),
+  ).toBeVisible()
+  await expect(page.getByTestId("email-input")).toHaveCount(0)
+})
 
 const fillForm = async (
   page: Page,

@@ -8,7 +8,6 @@ import uuid
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
-from urllib.parse import urlsplit
 
 from sqlmodel import Session, col, select
 
@@ -31,7 +30,7 @@ from searchjob.cv.tailor import tailor_cv
 from searchjob.cv.translate import is_english, translate_sheet
 from searchjob.documents.models import Document
 from searchjob.jobs.models import Job, JobPosting
-from searchjob.jobs.webpolicy import host, never_read, private
+from searchjob.jobs.webpolicy import guard_requests, host, never_read
 from searchjob.notifications.service import notify
 from searchjob.profiles.answers import add_pending_question
 from searchjob.profiles.contacts import effective_contacts
@@ -79,31 +78,6 @@ def start_form_application(session: Session, app: Application, job: Job, *, subm
     app = _set(session, app, "in_compilazione", None)
     tasks.submit("application.form", {"application_id": str(app.id), "submit": submit})
     return app
-
-
-def guard_requests(page: Any, start_url: str) -> None:
-    """Il browser resta su Internet: niente rete di casa (redirect, iframe, script) né portali vietati."""
-    start, cache = host(start_url), {}
-
-    def allowed(url: str, navigation: bool) -> bool:
-        if urlsplit(url).scheme in ("data", "blob", "about"):
-            return True
-        name = host(url)
-        if name == start:
-            return True
-        if (name, navigation) not in cache:
-            cache[(name, navigation)] = not (never_read(url) if navigation else private(url))
-        return cache[(name, navigation)]
-
-    def handle(route: Any) -> None:
-        request = route.request
-        navigation = request.is_navigation_request() and request.frame == page.main_frame
-        if allowed(request.url, navigation):
-            route.continue_()
-        else:
-            route.abort("blockedbyclient")
-
-    page.route("**/*", handle)
 
 
 def _keep_approved(session: Session, app: Application, files: dict[str, str]) -> None:
@@ -189,9 +163,11 @@ def run_form(session: Session, app: Application, submit: bool) -> Application:
         _event(session, app, "invio_in_corso")
         session.commit()
 
-    from playwright.sync_api import sync_playwright
-
     try:
+        from playwright.sync_api import (
+            sync_playwright,  # dentro il try: senza Playwright i file si cancellano lo stesso
+        )
+
         with sync_playwright() as p:
             browser = launch_chromium(p)
             try:

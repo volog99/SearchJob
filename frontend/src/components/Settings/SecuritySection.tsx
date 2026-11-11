@@ -7,6 +7,7 @@ import DeleteAccount from "@/components/UserSettings/DeleteAccount"
 import UserInformation from "@/components/UserSettings/UserInformation"
 import { Button } from "@/components/ui/button"
 import { SettingsGroup } from "./SettingsGroup"
+import { useAppSettings } from "./useAppSettings"
 
 function Vault({ admin }: { admin: boolean }) {
   const queryClient = useQueryClient()
@@ -36,8 +37,18 @@ function Vault({ admin }: { admin: boolean }) {
 }
 
 export default function SecuritySection({ admin }: { admin: boolean }) {
+  const { data, save } = useAppSettings()
   return (
     <>
+      {admin && (
+        <SettingsGroup
+          section="sicurezza"
+          group="Utenti"
+          admin={admin}
+          data={data}
+          save={save}
+        />
+      )}
       <SettingsGroup section="sicurezza" group="Account" admin={admin}>
         <UserInformation />
       </SettingsGroup>

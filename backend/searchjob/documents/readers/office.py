@@ -20,15 +20,24 @@ def _xml_paragraphs(xml: str, paragraph_end: str) -> str:
     return "\n".join(line for line in lines if line)
 
 
+MAX_XML = 50 * 1024 * 1024  # il testo di un documento vero pesa pochi MB: oltre è un archivio costruito per riempire la memoria
+
+
+def _member(z: zipfile.ZipFile, name: str) -> str:
+    if z.getinfo(name).file_size > MAX_XML:
+        raise ValueError("Documento troppo grande da leggere: il testo al suo interno supera i 50 MB")
+    return z.read(name).decode("utf-8", errors="ignore")
+
+
 def _docx(data: bytes) -> str:
     with zipfile.ZipFile(io.BytesIO(data)) as z:
-        xml = z.read("word/document.xml").decode("utf-8", errors="ignore")
+        xml = _member(z, "word/document.xml")
     return _xml_paragraphs(xml, r"</w:p>")
 
 
 def _odt(data: bytes) -> str:
     with zipfile.ZipFile(io.BytesIO(data)) as z:
-        xml = z.read("content.xml").decode("utf-8", errors="ignore")
+        xml = _member(z, "content.xml")
     return _xml_paragraphs(xml, r"</text:(?:p|h)>")
 
 

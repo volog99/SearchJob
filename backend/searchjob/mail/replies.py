@@ -92,7 +92,7 @@ def classify_reply(session: Session, profile_id: uuid.UUID, msg: imap.AlertMessa
     if len(found) == 1:
         return found[0], parse_interview_at(text, sent) if found[0] == "colloquio" else None
     try:  # nessun segnale o segnali in conflitto (es. conferma automatica che cita il colloquio): decide l'AI
-        result = run_role("smistatore", {"oggetto": msg.subject, "testo": text[:AI_TEXT]},
+        result = run_role("smistatore", {"oggetto": sanitize_external(msg.subject or "")[0], "testo": text[:AI_TEXT]},
                           profile_id=profile_id, session=session)
     except AllModelsFailed:
         return ("conferma" if "conferma" in found else "altro"), None

@@ -32,6 +32,12 @@ def _server(conn: Connector, token: str | None) -> Any:
         if not command:
             raise ConnectorError("Comando del connettore mancante")
         return StdioServerParameters(command=command[0], args=command[1:])  # ambiente minimo: niente segreti
+    from searchjob.connectors.service import check_url
+
+    try:  # il nome può puntare altrove rispetto a quando il connettore è stato creato
+        check_url(conn.url or "")
+    except ValueError as exc:
+        raise ConnectorError(str(exc)) from exc
     headers = {"Authorization": f"Bearer {token}"} if token else {}
     return streamable_http_client(conn.url or "", http_client=httpx2.AsyncClient(headers=headers, timeout=TIMEOUT),
                                   max_sse_event_size=MAX_EVENT)

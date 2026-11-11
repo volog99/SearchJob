@@ -2,6 +2,7 @@
 Si riconosce dal nome della classe (anche delle superclassi): così non servono gli import di httpx, ddgs, imaplib."""
 
 import logging
+import re
 
 log = logging.getLogger("searchjob")
 
@@ -37,11 +38,14 @@ def _status_text(exc: BaseException) -> str | None:
     return f"il servizio ha rifiutato la richiesta (codice {code})"
 
 
+_QUERY = re.compile(r"(https?://[^\s'\"?#]+)\?[^\s'\"]*")  # la parte dopo «?» può contenere chiavi (Adzuna)
+
+
 def friendly(exc: BaseException, *, ours: bool = False) -> str:
     """Frase breve senza nomi di classi. Le eccezioni definite in searchjob hanno già il messaggio in italiano:
     resta quello. `ours=True` vale anche per i RuntimeError/ValueError semplici (chi chiama sa che li solleviamo noi);
     altrimenti il loro testo, che viene da una libreria, non arriva all'utente."""
-    log.info("errore tecnico %s: %s", type(exc).__name__, exc)
+    log.info("errore tecnico %s: %s", type(exc).__name__, _QUERY.sub(r"\1?…", str(exc)))  # mai chiavi nel registro
     names = [cls.__name__ for cls in type(exc).__mro__]
     if "HTTPStatusError" in names and (text := _status_text(exc)):
         return text

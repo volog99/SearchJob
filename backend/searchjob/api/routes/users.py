@@ -1,7 +1,9 @@
 import uuid
+from datetime import timedelta
 from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException
+from pydantic import BaseModel
 from sqlmodel import col, func, select
 
 from searchjob import crud
@@ -11,7 +13,11 @@ from searchjob.api.deps import (
     get_current_active_superuser,
 )
 from searchjob.core.config import settings
-from searchjob.core.security import get_password_hash, verify_password
+from searchjob.core.security import (
+    create_access_token,
+    get_password_hash,
+    verify_password,
+)
 from searchjob.models import (
     Message,
     UpdatePassword,
@@ -23,6 +29,8 @@ from searchjob.models import (
     UserUpdate,
     UserUpdateMe,
 )
+from searchjob.profiles.delete import owner_cleanup
+from searchjob.settings.service import get_settings
 from searchjob.utils import generate_new_account_email, send_email
 
 router = APIRouter(prefix="/users", tags=["users"])
@@ -99,7 +107,12 @@ def update_user_me(
     return current_user
 
 
-@router.patch("/me/password", response_model=Message)
+class UserPasswordChanged(BaseModel):
+    message: str
+    access_token: str  # i token di prima non valgono più: questo tiene aperta la sessione di chi ha cambiato
+
+
+@router.patch("/me/password", response_model=UserPasswordChanged)
 def update_password_me(
     *, session: SessionDep, body: UpdatePassword, current_user: CurrentUser
 ) -> Any:
@@ -117,7 +130,9 @@ def update_password_me(
     current_user.hashed_password = hashed_password
     session.add(current_user)
     session.commit()
-    return Message(message="Password aggiornata")
+    token = create_access_token(current_user.id, timedelta(minutes=settings.ACCESS_TOKEN_EXPIRE_MINUTES),
+                                hashed_password=hashed_password)
+    return UserPasswordChanged(message="Password aggiornata", access_token=token)
 
 
 @router.get("/me", response_model=UserPublic)
@@ -137,16 +152,28 @@ def delete_user_me(session: SessionDep, current_user: CurrentUser) -> Any:
         raise HTTPException(
             status_code=403, detail="L'amministratore non può eliminare il proprio account"
         )
+    cleanup = owner_cleanup(session, current_user.id)
     session.delete(current_user)
     session.commit()
+    cleanup()  # file e segreti dei suoi profili: non vanno via con le righe
     return Message(message="Utente eliminato")
+
+
+class SignupOpen(BaseModel):
+    open: bool
+
+
+@router.get("/signup-open", response_model=SignupOpen)
+def signup_open(session: SessionDep) -> SignupOpen:
+    """Pubblica: dice alla pagina di accesso se la registrazione è aperta."""
+    return SignupOpen(open=get_settings(session).allow_signup)
 
 
 @router.post("/signup", response_model=UserPublic)
 def register_user(session: SessionDep, user_in: UserRegister) -> Any:
-    """
-    Create new user without the need to be logged in.
-    """
+    """Registrazione libera: solo se l'amministratore l'ha aperta nelle Impostazioni."""
+    if not get_settings(session).allow_signup:
+        raise HTTPException(status_code=403, detail="La registrazione è chiusa: chiedi all'amministratore di crearti un utente")
     user = crud.get_user_by_email(session=session, email=user_in.email)
     if user:
         raise HTTPException(
@@ -224,6 +251,8 @@ def delete_user(
         raise HTTPException(
             status_code=403, detail="L'amministratore non può eliminare il proprio account"
         )
+    cleanup = owner_cleanup(session, user.id)
     session.delete(user)
     session.commit()
+    cleanup()  # file e segreti dei suoi profili: non vanno via con le righe
     return Message(message="Utente eliminato")

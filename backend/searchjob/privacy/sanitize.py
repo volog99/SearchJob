@@ -28,6 +28,11 @@ _INSTRUCTIONS = [re.compile(p, re.I | re.M) for p in (
 )]
 
 
+def strip_hidden(markup: str) -> str:
+    """HTML senza gli elementi invisibili (display:none, hidden, aria-hidden): la struttura resta intatta."""
+    return _HIDDEN_ELEMENT.sub(" ", markup or "")
+
+
 def sanitize_external(text: str) -> tuple[str, list[str]]:
     flags: list[str] = []
     if re.search(r"<\s*(html|body|div|p|span)\b", text, re.I):

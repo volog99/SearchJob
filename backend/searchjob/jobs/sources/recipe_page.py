@@ -33,6 +33,7 @@ def _browser_page(url: str) -> str:
         browser = launch_chromium(p)
         try:
             page = browser.new_page()
+            webpolicy.guard_requests(page, url)  # redirect, iframe e script non escono verso la rete di casa
             page.goto(url, wait_until="networkidle", timeout=30_000)
             return page.content()
         finally:

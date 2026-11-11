@@ -2,6 +2,7 @@
 
 import logging
 import uuid
+from collections.abc import Callable
 from typing import Any
 
 from fastapi import HTTPException
@@ -93,3 +94,32 @@ def _remove_files(profile_id: uuid.UUID, app_ids: list[uuid.UUID]) -> None:
             files.delete_dir(rel)
         except (OSError, ValueError):
             log.warning("Cartella del profilo eliminato non cancellata: %s", rel)
+
+
+def owner_cleanup(session: Session, owner_id: uuid.UUID) -> Callable[[], None]:
+    """Da chiamare PRIMA di eliminare un utente: restituisce la pulizia di file e segreti da eseguire dopo il commit.
+
+    Le righe vanno via in CASCADE, ma i file dei profili (documenti d'identità compresi) e i segreti nella cassaforte no.
+    """
+    from searchjob.ai.models import ProviderConnection
+    from searchjob.applications.models import MailAccount
+    from searchjob.connectors.models import Connector
+    from searchjob.core.vault import vault
+    from searchjob.profiles.protected import set_category
+
+    profiles = session.exec(select(Profile.id).where(Profile.owner_id == owner_id)).all()
+    apps = {p: list(session.exec(select(Application.id).where(Application.profile_id == p)).all()) for p in profiles}
+    secrets = [f"connector:{c}" for c in session.exec(select(Connector.id).where(Connector.owner_id == owner_id)).all()]
+    secrets += [f"smtp:{a}" for a in
+                session.exec(select(MailAccount.address).where(MailAccount.owner_id == owner_id)).all()]
+    secrets += [n for n in session.exec(select(ProviderConnection.secret_name)
+                                        .where(ProviderConnection.owner_id == owner_id)).all() if n]
+
+    def run() -> None:
+        for profile_id, app_ids in apps.items():
+            _remove_files(profile_id, app_ids)
+            set_category(profile_id, None)
+        for name in secrets:
+            vault.delete_secret(name)
+
+    return run

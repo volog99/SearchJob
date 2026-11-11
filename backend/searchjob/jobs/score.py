@@ -9,6 +9,7 @@ from sqlmodel import Session
 from searchjob.ai.runner import AllModelsFailed, ResponseTruncated, run_role
 from searchjob.jobs.ats import ats_score
 from searchjob.jobs.ccnl import ccnl_labels
+from searchjob.jobs.clean import clean_posting
 from searchjob.jobs.contacts import extract_contacts, strip_contacts
 from searchjob.jobs.legal import legal
 from searchjob.jobs.models import Job, JobMatch, JobPosting
@@ -89,22 +90,7 @@ def _brief(job_id: str, posting: JobPosting) -> dict[str, Any]:
     return {"id": job_id, **data, "description": (posting.description or "")[:1500]}
 
 
-def _sanitized(posting: JobPosting) -> tuple[JobPosting, list[str]]:
-    """Testo esterno ripulito (caratteri invisibili, istruzioni nascoste) prima di mandarlo all'AI."""
-    flags: list[str] = []
-    data = posting.model_dump()
-    for key in ("title", "company", "location", "description"):
-        if data.get(key):
-            data[key], found = sanitize_external(data[key])
-            flags += found
-    data["description"] = strip_contacts(data.get("description") or "") or None  # dati di terzi: mai all'AI
-    cleaned = []
-    for item in data.get("requirements") or []:
-        text, found = sanitize_external(item)
-        cleaned.append(text)
-        flags += found
-    data["requirements"] = cleaned
-    return JobPosting(**data), list(dict.fromkeys(flags))
+_sanitized = clean_posting  # nome storico usato in questo file
 
 
 def _save_match(session: Session, match: JobMatch) -> JobMatch:
