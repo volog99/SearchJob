@@ -427,6 +427,24 @@ export const FIELDS: FieldDef[] = [
     10,
     { max: 30, advanced: true },
   ),
+  s(
+    "affinity_prefilter",
+    "ricerca",
+    "Affinità in locale",
+    "Prefiltro prima della valutazione AI",
+    "Gli annunci poco affini al profilo non vengono valutati dall'AI (niente token) e restano tra gli scartati con il motivo. Serve il modello locale.",
+    false,
+    { keywords: ["affinità", "prefiltro", "token", "modello"] },
+  ),
+  n(
+    "affinity_threshold",
+    "ricerca",
+    "Affinità in locale",
+    "Soglia di affinità (%)",
+    "Sotto questa affinità l'annuncio non va all'AI. Da misurare sui tuoi annunci prima di alzarla.",
+    25,
+    { max: 100, presets: [15, 25, 35, 45] },
+  ),
   // Candidature
   c(
     "email_candidature",

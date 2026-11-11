@@ -18,6 +18,7 @@ Piano: `docs/superpowers/plans/2026-11-11-qualita-velocita-funzioni.md`.
 | T4 · velocità (P1–P12) | ~120 | 0 | 4 | fatta dal coordinatore senza subagenti; 4 commit; 12 test nuovi (rossi prima); script nuovi `scripts/misure.sh` + `scripts/design/misure.mjs` e `scripts/prepr.sh`; recharts sostituito da un grafico SVG; misure prima/dopo in `velocita-t4.md` |
 | T5 · grafica dal vivo (G, resto di F1) | ~110 | 0 | 5 | fatta dal coordinatore; 13 commit; fatte G1–G5, G7, G9, G11–G14, G16, G17, G20, G22, G24, G29, G35 e regole di rifinitura; tutte le chiavi radice in `K`; 7 E2E e 8 test unitari nuovi (rossi prima); script nuovo `scripts/design/scatti.mjs` (schermate e scorrimenti orizzontali) |
 | T6 · ricerca veloce e comandi | ~95 | 0 | 5 | fatta dal coordinatore; FTS5 per tipo con trigger e ricostruzione all'avvio, API con test di separazione e conteggio delle query, palette Ctrl+K, scorciatoie, interruttore; tavola nel mockup; 7 test backend, 5 unitari, 3 E2E nuovi |
+| T7 · affinità in locale | ~70 | 0 | 2 | fatta dal coordinatore dopo la scelta dell'utente sulle dipendenze; prova del modello in un ambiente a parte; solo model2vec (niente sqlite-vec); 9 test backend e 2 E2E nuovi |
 
 ## Sprechi trovati e ottimizzazioni applicate
 

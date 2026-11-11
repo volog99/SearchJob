@@ -1,0 +1,50 @@
+"""API dell'affinità in locale: stato del modello, scaricamento su richiesta, annunci simili."""
+
+import uuid
+
+from fastapi import APIRouter, HTTPException
+from pydantic import BaseModel
+
+from searchjob.affinity import model
+from searchjob.affinity.service import similar
+from searchjob.api.deps import CurrentUser, SessionDep
+from searchjob.core import tasks
+from searchjob.jobs.models import Job
+from searchjob.profiles.models import get_owned_profile
+
+router = APIRouter(tags=["affinity"])
+tasks.register("affinita.scarica", model.download, lane="background")
+tasks.register_periodic(model.release_idle)
+
+
+class AffinityStatus(BaseModel):
+    available: bool
+    size_mb: int
+
+
+class SimilarJob(BaseModel):
+    id: str
+    title: str
+    company: str = ""
+    affinity: int
+    duplicate: bool = False
+
+
+@router.get("/affinity/status", response_model=AffinityStatus)
+def affinity_status(_user: CurrentUser) -> AffinityStatus:
+    return AffinityStatus(available=model.available(), size_mb=model.size_mb())
+
+
+@router.post("/affinity/download", response_model=tasks.Task)
+def affinity_download(_user: CurrentUser) -> tasks.Task:
+    """Scarica il modello (circa 500 MB) una sola volta: arriva solo il modello, nessun dato esce dal PC."""
+    return tasks.submit("affinita.scarica", {})
+
+
+@router.get("/profiles/{profile_id}/jobs/{job_id}/similar", response_model=list[SimilarJob])
+def similar_jobs(profile_id: uuid.UUID, job_id: uuid.UUID, session: SessionDep, user: CurrentUser) -> list[SimilarJob]:
+    profile = get_owned_profile(session, user, profile_id)
+    job = session.get(Job, job_id)
+    if job is None or job.profile_id != profile.id:
+        raise HTTPException(404, "Annuncio non trovato")
+    return [SimilarJob(**r) for r in similar(session, job.id)]

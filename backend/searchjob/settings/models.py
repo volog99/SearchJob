@@ -16,6 +16,9 @@ class AppSettings(SQLModel, table=True):
     min_apply_score: int | None = None
     portals: dict[str, Any] = Field(default_factory=dict, sa_column=Column(JSON))  # tutti disattivati
     notify_above_threshold: bool = True
+    # affinità in locale (spec 2026-11-11 §5.2): prefiltro spento finché non si misura sui dati veri
+    affinity_prefilter: bool = False
+    affinity_threshold: int = 25
     show_technical: bool = False  # «Mostra dettagli tecnici»: token, scheda Sviluppo, stato del sistema (spec Fase 10 §10.5)
     auto_accept_proposals: bool = True  # i dati senza conflitto dei documenti entrano da soli (spec Fase 9 §2)
     weekly_summary_email: bool = False

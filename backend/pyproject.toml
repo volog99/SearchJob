@@ -39,6 +39,7 @@ dependencies = [
     "opencv-python-headless>=5.0.0.93",
     "pi-heif>=1.4.0",
     "striprtf>=0.0.35",
+    "model2vec>=0.10.0",
 ]
 
 [project.optional-dependencies]

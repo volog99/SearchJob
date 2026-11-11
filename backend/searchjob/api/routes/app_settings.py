@@ -22,6 +22,8 @@ class AppSettingsIn(BaseModel):
     min_apply_score: Annotated[int, Field(ge=0, le=100)] | None = None
     portals: dict[str, bool] | None = None
     notify_above_threshold: bool | None = None
+    affinity_prefilter: bool | None = None  # affinità in locale (spec 2026-11-11 §5.2)
+    affinity_threshold: Annotated[int, Field(ge=0, le=100)] | None = None
     weekly_summary_email: bool | None = None
     stale_days: Positive | None = None  # annunci affidabili (spec AA §3–6)
     stale_malus: Annotated[int, Field(ge=0, le=50)] | None = None

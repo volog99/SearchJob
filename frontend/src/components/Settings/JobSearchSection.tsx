@@ -4,6 +4,7 @@ import { useEffect, useState } from "react"
 import LimitsSection from "@/components/Sources/LimitsSection"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
+import AffinityModelCard from "./AffinityModelCard"
 import { KeysSummary } from "./KeysSection"
 import { SettingsGroup } from "./SettingsGroup"
 import { ResetDefaults } from "./SettingsUi"
@@ -71,6 +72,9 @@ export default function JobSearchSection({ admin }: { admin: boolean }) {
         >
           Gestisci le fonti (pagina Annunci › Fonti)
         </Link>
+      </SettingsGroup>
+      <SettingsGroup {...group("Affinità in locale")}>
+        <AffinityModelCard />
       </SettingsGroup>
       <SettingsGroup {...group("Aziende")} />
       <SettingsGroup {...group("Annunci affidabili")} />

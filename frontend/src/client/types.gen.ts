@@ -135,6 +135,20 @@ export type AdaptIn = {
 };
 
 /**
+ * AffinityStatus
+ */
+export type AffinityStatus = {
+    /**
+     * Available
+     */
+    available: boolean;
+    /**
+     * Size Mb
+     */
+    size_mb: number;
+};
+
+/**
  * AgentErrorApplyIn
  */
 export type AgentErrorApplyIn = {
@@ -453,6 +467,14 @@ export type AppSettings = {
      */
     notify_above_threshold?: boolean;
     /**
+     * Affinity Prefilter
+     */
+    affinity_prefilter?: boolean;
+    /**
+     * Affinity Threshold
+     */
+    affinity_threshold?: number;
+    /**
      * Show Technical
      */
     show_technical?: boolean;
@@ -666,6 +688,14 @@ export type AppSettingsIn = {
      * Notify Above Threshold
      */
     notify_above_threshold?: boolean | null;
+    /**
+     * Affinity Prefilter
+     */
+    affinity_prefilter?: boolean | null;
+    /**
+     * Affinity Threshold
+     */
+    affinity_threshold?: number | null;
     /**
      * Weekly Summary Email
      */
@@ -5772,6 +5802,32 @@ export type SignupOpen = {
      * Open
      */
     open: boolean;
+};
+
+/**
+ * SimilarJob
+ */
+export type SimilarJob = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Title
+     */
+    title: string;
+    /**
+     * Company
+     */
+    company?: string;
+    /**
+     * Affinity
+     */
+    affinity: number;
+    /**
+     * Duplicate
+     */
+    duplicate?: boolean;
 };
 
 /**
@@ -14522,6 +14578,74 @@ export type lettersPdfResponses = {
      */
     200: unknown;
 };
+
+export type affinityAffinityStatusData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/affinity/status';
+};
+
+export type affinityAffinityStatusResponses = {
+    /**
+     * Successful Response
+     */
+    200: AffinityStatus;
+};
+
+export type affinityAffinityStatusResponse = affinityAffinityStatusResponses[keyof affinityAffinityStatusResponses];
+
+export type affinityAffinityDownloadData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/affinity/download';
+};
+
+export type affinityAffinityDownloadResponses = {
+    /**
+     * Successful Response
+     */
+    200: Task;
+};
+
+export type affinityAffinityDownloadResponse = affinityAffinityDownloadResponses[keyof affinityAffinityDownloadResponses];
+
+export type affinitySimilarJobsData = {
+    body?: never;
+    path: {
+        /**
+         * Profile Id
+         */
+        profile_id: string;
+        /**
+         * Job Id
+         */
+        job_id: string;
+    };
+    query?: never;
+    url: '/api/v1/profiles/{profile_id}/jobs/{job_id}/similar';
+};
+
+export type affinitySimilarJobsErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type affinitySimilarJobsError = affinitySimilarJobsErrors[keyof affinitySimilarJobsErrors];
+
+export type affinitySimilarJobsResponses = {
+    /**
+     * Response Affinity-Similar Jobs
+     *
+     * Successful Response
+     */
+    200: Array<SimilarJob>;
+};
+
+export type affinitySimilarJobsResponse = affinitySimilarJobsResponses[keyof affinitySimilarJobsResponses];
 
 export type privateCreateUserData = {
     body: PrivateUserCreate;

@@ -20,6 +20,8 @@ export function refreshProfile(queryClient: QueryClient, id: Id) {
 
 /** Radici delle chiavi degli altri ambiti (F1): chi legge e chi invalida usano lo stesso nome. */
 export const K = {
+  affinityStatus: "affinity-status",
+  similarJobs: "similar-jobs",
   quickSearch: "quick-search",
   currentUser: "currentUser",
   actionFailures: "action-failures",

@@ -43,6 +43,24 @@ _locks: dict[uuid.UUID, threading.Lock] = {}
 _locks_guard = threading.Lock()
 
 
+
+def _affinity_prefilter(session: Session, profile: Any, jobs: list[Job]) -> list[Job]:
+    """Prefiltro locale (spec 2026-11-11 §5.2), spento di serie: gli annunci poco affini non vanno al Valutatore
+    e restano visibili tra gli scartati con il motivo. Senza modello o con il profilo vuoto passano tutti."""
+    app = get_settings(session)
+    if not app.affinity_prefilter or not jobs:
+        return jobs
+    from searchjob.affinity.service import prefilter
+
+    keep, low = prefilter(session, profile, jobs, app.affinity_threshold)
+    for job, pct in low:
+        session.merge(JobMatch(job_id=job.id, profile_id=profile.id,
+                               excluded_reasons=[f"Poco affine al profilo (affinità locale {pct}%): non valutato dall'AI"]))
+        job.status = "pronto"
+        session.add(job)
+    session.commit()
+    return keep
+
 def build_query(profile: Any) -> SearchQuery:
     """Ruoli e zona dalle preferenze, altrimenti dalla scheda; tutto vuoto → ricerca ampia."""
     prefs = Preferences.model_validate(profile.preferences or {})
@@ -179,6 +197,7 @@ def _pipeline(session: Session, profile: Any, run: _Stats) -> None:
     session.commit()
     to_score += _left_unscored(session, profile.id, {j.id for j in new_jobs})
     to_score = sorted(to_score, key=_recency, reverse=True)[:MAX_SCORED_PER_RUN]  # gli altri alla prossima
+    to_score = _affinity_prefilter(session, profile, to_score)
     tasks.report(80, f"Raccolti {run.collected} annunci ({run.new} nuovi): ne valuto {len(to_score)}")
     try:
         matches = score_batch(session, profile, to_score) if to_score else []
