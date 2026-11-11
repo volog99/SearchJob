@@ -68,6 +68,27 @@ description: Use when starting, implementing or finishing any development task i
 - [ ] Fonte predefinita? Aggiungi il tipo a `DEFAULT_SOURCES` e a `DEFAULT_KINDS_SQL` con una migrazione
       scritta a mano dell'indice unico, e aggiorna i due test che elencano le fonti predefinite.
 - [ ] Letture limitate per giro (es. `MAX_DETAILS`) e id già visti in `source.config["visti"]`.
+- [ ] «Spenta di serie» = in `DEFAULT_SOURCES` con stato `disattiva` (aggiorna i due test che le elencano).
+- [ ] Bacheche mondiali: filtri di `sources/remote_common.py` (Italia/Europa, lingua, ruoli); link e citazione
+      della fonte in `raw["attribution"]` se i termini lo chiedono.
+
+## Checklist: prima di una funzione che parla con l'AI
+- [ ] L'annuncio passa da `jobs.clean.posting_for_ai()` (ripulito, senza contatti dell'azienda): mai `job.data` grezzo.
+- [ ] Il resto del testo passa da `privacy.pseudonymize()`; documenti d'identità mai.
+- [ ] Prima chiedersi se serve l'AI: regole locali, FTS5 (`quicksearch`) o affinità locale (`affinity`) costano zero
+      token. Il prefiltro `affinity` (spento di serie) toglie al Valutatore gli annunci poco affini.
+- [ ] Nei test: provider finto (`tests/fakes/fake_provider.py`) con risposte che rispettano l'`output_schema`
+      del ruolo (regola 240); codificatore finto per l'affinità (`tests/fakes/fake_encoder.py`).
+
+## Checklist: dati del frontend (cache e richieste)
+- [ ] Chiavi di cache solo da `lib/queryKeys.ts`: `K.<ambito>`, `profileKey(id, …)`, `PROFILES_KEY`; dopo una
+      modifica al profilo `refreshProfile()`. Un test vieta le chiavi scritte a mano.
+- [ ] Dati validi 30 s (`staleTime` globale): niente rilettura al cambio di pagina; dopo una modifica si invalida.
+- [ ] Riletture a intervallo solo mentre lavora qualcosa: `refetchInterval: useBusyPoll(ms)`.
+- [ ] Ricerca nei campi: `useDebounced(q)` + `placeholderData: keepPreviousData`.
+- [ ] Componenti pesanti o aperti di rado con `lazy()`; nei file di rotta niente schemi zod a livello di modulo
+      (finiscono nell'ingresso, regola 247).
+- [ ] Tabelle con `DataTable` (`listBelow`, `pageSize`, `onRowClick`); un elenco da scorrere tutto passa `pageSize`.
 
 ## Checklist: dati sensibili e AI
 - [ ] Nessun dato di terzi (contatti, referenti) né dato sensibile (L. 68/99, sostegni al reddito) nei
@@ -151,6 +172,10 @@ description: Use when starting, implementing or finishing any development task i
 - `scripts/mutate.sh <file> <originale> <mutato> -- <test>`; `scripts/outline.sh <file>`.
 - `scripts/client.sh`: dopo ogni modifica alle API rigenera `openapi.json` e il client del frontend.
 - `scripts/quick.sh` (senza i test `browser`), `scripts/check.sh` (tutto, E2E compresi).
+- `scripts/prepr.sh`: prima della PR, niente residui di debug nel diff.
+- `scripts/misure.sh`: velocità (JS del primo caricamento, richieste a pagina ferma e al ritorno);
+  `SCRIPT=scatti.mjs PAGES=/a,/b WIDTHS=390,1024 scripts/misure.sh`: schermate e scorrimenti orizzontali.
+- Con una pipe prima di `&&` (`quick.sh | tail && commit.sh`) si scrive `set -o pipefail;` (regola 257).
 
 ## Durante la task (risparmio token)
 - Dopo ogni modifica esegui `scripts/quick.sh`; mai la suite E2E completa a metà task.

@@ -26,10 +26,18 @@ Piano: `docs/superpowers/plans/2026-11-11-qualita-velocita-funzioni.md`.
 | T6 Ricerca veloce e comandi | unita | #122 |
 | T7 Affinità in locale | unita | #123 |
 | T8 Annuncio fantasma e nuove fonti | unita | #124 |
-| Fine (check completo, documenti, skill) | da fare | — |
+| Fine (check completo, documenti, skill) | unita | #125 |
 
 ## Scelte dell'utente già prese
 T7 (11/11/2026): eccezione alla regola «nessuna dipendenza» per `model2vec` e `sqlite-vec`, come nello spec.
 Tutto a tappe; registrazione chiusa con interruttore; documenti non riconosciuti come oggi ma con più tipi; funzioni
 nuove: ricerca veloce e comandi, affinità in locale, annuncio fantasma e fonti (niente estensione del browser); piano
 approvato; esecuzione affidata a subagenti con il modello adatto.
+
+## Chiusura (11/11/2026)
+- `scripts/check.sh` completo su `main` dopo T8: backend 1908 verdi (test del browser compresi), lint e build verdi,
+  E2E 192/193. L'unico rosso è `onboarding.spec.ts:3` (Invio sulla zona mentre l'elenco si aggiorna), sporadico sotto
+  carico e verde 6/6 da solo: resta aperto come voce da rendere robusta (gara tra l'attesa della ricerca e l'Invio
+  in `CatalogPicker`).
+- Voci rimandate di T5 con il motivo: `docs/ottimizzazione/grafica-t5.md`. JS iniziale 734 kB contro l'obiettivo 700:
+  serve un client API a funzioni singole (`docs/ottimizzazione/velocita-t4.md`).

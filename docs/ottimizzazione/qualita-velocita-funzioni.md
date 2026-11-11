@@ -37,3 +37,17 @@ Piano: `docs/superpowers/plans/2026-11-11-qualita-velocita-funzioni.md`.
   (regola 244). Asserzioni su sorgenti intere con `includes()` e `toBe(true)`, non `toContain` (regola 241).
 - **T3: `scripts/commit.sh` fa sempre il push**: ora `NO_PUSH=1 scripts/commit.sh …` committa soltanto (regola 245).
 
+- **Da T4: lavoro diretto senza subagenti** (scelta dell'utente). T3 con un subagente: 246k token e 142 chiamate per 17
+  voci; da T4 niente briefing ripetuti né riletture di CLAUDE.md, piano e rapporto a ogni tappa.
+- **T4: misurare il «prima» con lo stesso script** prima di fidarsi del «dopo»: due misure sbagliate (CORS su `:4173`,
+  navigazione finta con `popstate`) sono state scoperte così (regole 246, 249). `scripts/misure.sh` ora è riusabile.
+- **Push falliti in silenzio dopo lo squash** (7 commit solo in locale, PR #119 unita vuota): `commit.sh` unisce da solo
+  la storia remota con `merge -s ours` e segnala il push non riuscito (regole 250, 252). Il force push è bloccato.
+- **Esiti di comandi nascosti** (`; ` al posto di `&&`, pipe senza `pipefail`): un errore di lint è entrato in `main` con
+  T5 (regole 256, 257). Ora `set -o pipefail;` e `echo lint=$?` quando l'output si scarta.
+- **Mai toccare l'albero mentre gira l'E2E** (regola 251): il tempo di attesa si usa per leggere la tappa dopo, scaricare
+  fixture o fare prove in un ambiente a parte (T7: model2vec provato nello scratchpad prima di aggiungerlo).
+- **Regressioni trovate dal giro E2E completo, non dai test mirati** (rubrica a pagine, «Cerca» ambiguo, elenco annunci
+  senza `id`): il giro completo a fine tappa resta obbligatorio (regole 261, 262, 264).
+- **Dipendenze:** l'affinità usa solo `model2vec` (eccezione approvata); `sqlite-vec` e `@tanstack/react-virtual`
+  evitati con numpy e `content-visibility`; tolte 6 dipendenze inutilizzate del frontend e recharts.
