@@ -4,6 +4,7 @@ import { useRef, useState } from "react"
 import { BackupService } from "@/client"
 import DisabledHint from "@/components/Common/DisabledHint"
 import { backupHint } from "@/components/Common/disabledReasons"
+import FilePicker from "@/components/Common/FilePicker"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
@@ -86,13 +87,7 @@ function Backup({ admin }: { admin: boolean }) {
         >
           {create.isPending ? "Creo il backup…" : "Crea backup ora"}
         </Button>
-        <Input
-          type="file"
-          accept=".sjbak"
-          className="w-64"
-          aria-label="File di backup"
-          onChange={(e) => setFile(e.target.files?.[0] ?? null)}
-        />
+        <FilePicker label="File di backup" accept=".sjbak" onFile={setFile} />
         <Button
           variant="outline"
           disabled={!password || !file || restore.isPending}

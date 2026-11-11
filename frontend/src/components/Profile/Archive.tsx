@@ -10,24 +10,12 @@ import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Progress } from "@/components/ui/progress"
+import { downloadDocument as download } from "@/lib/download"
 import DeleteDocumentDialog from "./DeleteDocumentDialog"
 import DocumentPreview, { type PreviewDoc } from "./DocumentPreview"
 import { CATEGORY, isAnalyzing, OPEN_DOCUMENT } from "./documentKind"
 import ManualEntryChooser from "./ManualEntryChooser"
 import UploadSummaryDialog from "./UploadSummaryDialog"
-
-async function download(id: string, name: string) {
-  const res = await DocumentsService.download({
-    path: { document_id: id },
-    responseType: "blob",
-  })
-  const url = URL.createObjectURL(res.data as unknown as Blob)
-  const a = document.createElement("a")
-  a.href = url
-  a.download = name
-  a.click()
-  URL.revokeObjectURL(url)
-}
 
 export default function Archive({ profileId }: { profileId: string }) {
   const [q, setQ] = useState("")

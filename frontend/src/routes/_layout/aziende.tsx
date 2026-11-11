@@ -3,6 +3,7 @@ import { createFileRoute } from "@tanstack/react-router"
 import { useState } from "react"
 
 import { AppSettingsService } from "@/client"
+import PageHeader from "@/components/Common/PageHeader"
 import { NoProfile, PageLoading } from "@/components/Common/PageState"
 import FindTab from "@/components/Companies/FindTab"
 import ManualTab from "@/components/Companies/ManualTab"
@@ -34,15 +35,11 @@ function Aziende() {
   const mode = (settings.data?.spont_mode === "C" ? "C" : "B") as "B" | "C"
   return (
     <div className="flex flex-col gap-6">
-      <div>
-        <h1 className="text-2xl font-bold">Aziende</h1>
-        <p className="text-muted-foreground">
-          Candidature spontanee alle aziende del tuo settore vicino a casa: al
-          massimo {settings.data?.spont_daily_cap ?? 15} al giorno, mai due
-          volte in {settings.data?.spont_recontact_months ?? 6} mesi alla stessa
-          azienda.
-        </p>
-      </div>
+      <PageHeader
+        className="mb-0"
+        title="Aziende"
+        subtitle={`Candidature spontanee alle aziende del tuo settore vicino a casa: al massimo ${settings.data?.spont_daily_cap ?? 15} al giorno, mai due volte in ${settings.data?.spont_recontact_months ?? 6} mesi alla stessa azienda.`}
+      />
       <Tabs value={tab} onValueChange={setTab}>
         <TabsList>
           <TabsTrigger value="trova">Trova</TabsTrigger>

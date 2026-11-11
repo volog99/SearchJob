@@ -108,9 +108,9 @@ test("/ è il Pannello e una mansione apre gli Annunci filtrati", async ({
     .getByRole("link", { name: "magazziniere" })
     .click()
   await expect(page).toHaveURL(/annunci\?.*mansione=magazziniere/)
-  await expect(
-    page.getByRole("heading", { name: "Annunci proposti · magazziniere" }),
-  ).toBeVisible()
+  // Da M5 il titolo è solo «Annunci»: il filtro per mansione si vede dalla lista.
+  await expect(page.getByRole("heading", { name: "Annunci" })).toBeVisible()
+  await expect(page.getByText("Magazziniere", { exact: true })).toBeVisible()
   await expect(page.getByText("Cameriere", { exact: true })).toHaveCount(0)
 })
 

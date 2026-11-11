@@ -5,6 +5,7 @@ import { useState } from "react"
 
 import { CvService, ProfilesService } from "@/client"
 import { useAiCost } from "@/components/Common/AiCost"
+import PageHeader from "@/components/Common/PageHeader"
 import { NoProfile, PageLoading } from "@/components/Common/PageState"
 import Archive from "@/components/Profile/Archive"
 import CompletenessWarning from "@/components/Profile/CompletenessWarning"
@@ -188,15 +189,12 @@ function Profilo() {
   const id = active.id ?? ""
   return (
     <div data-testid="pagina-profilo" className="flex flex-col gap-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-bold">{active.name}</h1>
-          <p className="text-muted-foreground">
-            Documenti, scheda personale e CV
-          </p>
-        </div>
-        <GenerateCv profileId={id} />
-      </div>
+      <PageHeader
+        className="mb-0"
+        title={active.name}
+        subtitle="Documenti, scheda personale e CV"
+        actions={<GenerateCv profileId={id} />}
+      />
       <DropZone profileId={id} />
       <Proposals profileId={id} />
       <RecentAdditions profileId={id} />

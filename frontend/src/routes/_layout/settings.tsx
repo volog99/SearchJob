@@ -1,5 +1,6 @@
 import { createFileRoute, Outlet } from "@tanstack/react-router"
 
+import PageHeader from "@/components/Common/PageHeader"
 import { PageLoading } from "@/components/Common/PageState"
 import SectionMenu from "@/components/Settings/SectionMenu"
 import SettingsSearch from "@/components/Settings/SettingsSearch"
@@ -22,14 +23,16 @@ function SettingsLayout() {
   if (!user) return <PageLoading />
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-bold tracking-tight">Impostazioni</h1>
-        <SaveStatus />
-      </div>
+      <PageHeader
+        className="mb-0"
+        title="Impostazioni"
+        subtitle="Si salvano da sole: cambia un valore e basta."
+        actions={<SaveStatus />}
+      />
       <SettingsSearch />
       <div className="flex gap-8">
         <SectionMenu className="hidden w-56 shrink-0 md:block" />
-        <div className="min-w-0 flex-1">
+        <div className="min-w-0 max-w-[760px] flex-1">
           <Outlet />
         </div>
       </div>

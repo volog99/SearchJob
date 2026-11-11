@@ -17,6 +17,7 @@
     "enabled": true,
     "rules": {
       "preset": "recommended",
+      "complexity": { "noImportantStyles": "off" },
       "suspicious": {
         "noExplicitAny": "off",
         "noArrayIndexKey": "off"

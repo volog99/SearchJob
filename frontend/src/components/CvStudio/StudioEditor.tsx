@@ -2,6 +2,7 @@
 // esperienze e foto. Le modifiche restano in bozza finché non si salva (spec Fase 11 §D.1).
 import { Plus, Trash2 } from "lucide-react"
 
+import FilePicker from "@/components/Common/FilePicker"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -156,12 +157,10 @@ export default function StudioEditor({
           usa mai)
         </Label>
         {settings.photo && (
-          <Input
-            type="file"
+          <FilePicker
+            label="Carica la foto"
             accept="image/*"
-            aria-label="Carica la foto"
-            className="max-w-64"
-            onChange={(e) => e.target.files?.[0] && onPhoto(e.target.files[0])}
+            onFile={onPhoto}
           />
         )}
       </div>

@@ -352,27 +352,27 @@ Preferenze → salvataggio automatico e «Annulla modifiche»); `tests/unit/{sch
 procedura-preferenze-fonti.test.tsx,pages-logic.test.ts}`.
 
 ### T6.1 Profilo
-- [ ] E2E `profile.spec.ts`: h1 = nome del profilo, ruolo in riga muta; barra di completezza con «Mancano: …»; ogni
+- [x] E2E `profile.spec.ts`: h1 = nome del profilo, ruolo in riga muta; barra di completezza con «Mancano: …»; ogni
   sezione ha «Modifica» e «+ Aggiungi»; con un profilo vuoto ogni sezione mostra lo stato vuoto con un'azione e la
   console non ha errori (`page.on("pageerror")`); a 390 px archivio sotto la scheda, `overflow: no`.
-- [ ] Implementa la disposizione di §6 (due colonne da `lg`, righe 48 px, badge di provenienza, archivio).
-- [ ] `scripts/e2e.sh profile profile-sheet profile-manual documents manage-profiles` → verde.
-- [ ] Commit «Rifacimento grafica M6: Profilo».
+- [x] Implementa la disposizione di §6 (due colonne da `lg`, righe 48 px, badge di provenienza, archivio).
+- [x] `scripts/e2e.sh profile profile-sheet profile-manual documents manage-profiles` → verde.
+- [x] Commit «Rifacimento grafica M6: Profilo».
 
 ### T6.2 Crea CV
-- [ ] E2E `cv-studio.spec.ts`: a 1366 `document.documentElement.scrollWidth === clientWidth` (prima 2221 px); accanto
+- [x] E2E `cv-studio.spec.ts`: a 1366 `document.documentElement.scrollWidth === clientWidth` (prima 2221 px); accanto
   all'h1 «Crea CV» c'è «Salvato alle HH:MM» dopo una modifica; «Genera PDF e DOCX» mostra le fasi «Impagino»,
   «Controllo di fedeltà», «PDF», «DOCX» e alla fine «Pronto: … · Scarica»; a 390 px le tre colonne sono una sotto l'altra.
-- [ ] Implementa le colonne con `min-width` e `flex-wrap`, l'anteprima in scala (`transform: scale()` su un foglio
+- [x] Implementa le colonne con `min-width` e `flex-wrap`, l'anteprima in scala (`transform: scale()` su un foglio
   di 794 px), `SaveIndicator`, `Phases`.
-- [ ] `scripts/e2e.sh cv-studio presets` → verde. Commit «Rifacimento grafica M6: Crea CV».
+- [x] `scripts/e2e.sh cv-studio presets` → verde. Commit «Rifacimento grafica M6: Crea CV».
 
 ### T6.3 Preferenze
-- [ ] E2E `commute.spec.ts`/`onboarding.spec.ts` (dove toccano le Preferenze): cambiare un campo mostra «Salvataggio…»
+- [x] E2E `commute.spec.ts`/`onboarding.spec.ts` (dove toccano le Preferenze): cambiare un campo mostra «Salvataggio…»
   poi «Salvato alle …» senza premere nulla; «Annulla modifiche» riporta i valori; con preferenze vuote nessun campo è
   segnato come obbligatorio e la pagina si salva lo stesso; a 390 px `overflow: no`.
-- [ ] Implementa la griglia dei campi, i chip di scelta, l'autosalvataggio (debounce 800 ms) con `useSaveStatus`.
-- [ ] `scripts/e2e.sh commute onboarding courses` → verde; `scripts/check.sh`. Commit «Rifacimento grafica M6: Preferenze».
+- [x] Implementa la griglia dei campi, i chip di scelta, l'autosalvataggio (debounce 800 ms) con `useSaveStatus`.
+- [x] `scripts/e2e.sh commute onboarding courses` → verde; `scripts/check.sh`. Commit «Rifacimento grafica M6: Preferenze».
 
 **Verifica nel browser:** `screenshot.mjs --only=/profilo,/cv,/preferenze` a 1366 e 390, pieno e `--vuoto`, contro
 «Profilo», «Crea CV», «Tel-Profilo».
@@ -395,22 +395,22 @@ rifacimento-grafica.md` (consumo delle 7 PR), `docs/ottimizzazione/errori.md` (e
 notes}.spec.ts`; `tests/unit/{settings-logic.test.ts,italian-text.test.ts,messages.test.ts}`.
 
 ### T7.1 Pagine di servizio
-- [ ] E2E (uno per pagina, nel file esistente): h1 e riga muta presenti; il controllo nativo `input[type=file]` delle
+- [x] E2E (uno per pagina, nel file esistente): h1 e riga muta presenti; il controllo nativo `input[type=file]` delle
   Impostazioni non è visibile e c'è il pulsante «Scegli file»; nel menu delle Impostazioni la voce attiva ha
   `aria-current="page"`; «Prepara 2 selezionate» con il conteggio e il motivo quando è disabilitato; Obblighi con il
   riquadro «Prossima scadenza» in mono; a 390 px `overflow: no` su tutte.
-- [ ] Implementa pagina per pagina (le più piccole prima: 404, Errori, Utenti, Collegamenti, Connettori, poi Contatti,
+- [x] Implementa pagina per pagina (le più piccole prima: 404, Errori, Utenti, Collegamenti, Connettori, poi Contatti,
   Obblighi, Aziende, Impostazioni), un commit per pagina.
-- [ ] `scripts/e2e.sh companies contacts obligations settings user-settings connectors admin expert devmode` → verde.
+- [x] `scripts/e2e.sh companies contacts obligations settings user-settings connectors admin expert devmode` → verde.
 
 ### T7.2 Verifica visiva finale
-- [ ] `screenshot.mjs --out=tmp/audit/design-dopo/finale` (tutte le route, pieno e `--vuoto`): `overflow: no` ovunque,
+- [x] `screenshot.mjs --out=tmp/audit/design-dopo/finale` (tutte le route, pieno e `--vuoto`): `overflow: no` ovunque,
   nessun testo tagliato senza `title`, altezze ragionevoli (nessuna pagina > 3× la finestra a 1366 se non per elenchi).
-- [ ] Grep anti-AI (vedi «Strumenti») → 0; `node scripts/design/contrasti.mjs` → tutte «ok»; `grep -rn "shadow-\[" frontend/src` → 0.
-- [ ] Test unitario nuovo `tests/unit/anti-ai.test.ts` che esegue gli stessi grep sui sorgenti (così la regola resta).
-- [ ] `docs/design/verifica-rifacimento.md`: per ogni pagina una riga con «prima» (`design-prima/`), tavola del mockup,
+- [x] Grep anti-AI (vedi «Strumenti») → 0; `node scripts/design/contrasti.mjs` → tutte «ok»; `grep -rn "shadow-\[" frontend/src` → 0.
+- [x] Test unitario nuovo `tests/unit/anti-ai.test.ts` che esegue gli stessi grep sui sorgenti (così la regola resta).
+- [x] `docs/design/verifica-rifacimento.md`: per ogni pagina una riga con «prima» (`design-prima/`), tavola del mockup,
   «dopo» (selezione in `docs/design/verifica/`), differenze volute; lista di controllo §7 e §8 con esito.
-- [ ] `scripts/check.sh` completo → verde. Commit «Rifacimento grafica M7: pagine di servizio e verifica finale».
+- [x] `scripts/check.sh` completo → verde. Commit «Rifacimento grafica M7: pagine di servizio e verifica finale».
 
 **Verifica nel browser:** tutte le route a 1366 e 390 (è la verifica finale); confronto con tutte le tavole.
 **Rischi:** la verifica finale può scoprire regressioni nelle pagine di M4–M6 (es. dopo i merge della cloud): si

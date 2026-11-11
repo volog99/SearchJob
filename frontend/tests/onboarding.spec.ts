@@ -12,7 +12,7 @@ test("completa wizard saltando provider e cv arriva al profilo", async ({
     return route.fulfill({ json: { initialized: true, unlocked: true } })
   })
   await page.goto("/")
-  await expect(page.getByText("Benvenuto in SearchJob")).toBeVisible()
+  await expect(page.getByText("Iniziamo con SearchJob")).toBeVisible()
   await page
     .getByLabel("Master password (almeno 8 caratteri)")
     .fill("password-sicura-1")

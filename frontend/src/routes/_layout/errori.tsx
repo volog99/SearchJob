@@ -7,7 +7,9 @@ import AgentErrorCard from "@/components/AgentErrors/AgentErrorCard"
 import DevErrors from "@/components/AgentErrors/DevErrors"
 import RulesPanel from "@/components/AgentErrors/RulesPanel"
 import { SEVERITIES, severityLabel } from "@/components/AgentErrors/severity"
+import PageHeader from "@/components/Common/PageHeader"
 import { NoProfile, PageLoading } from "@/components/Common/PageState"
+import QueryState from "@/components/Common/QueryState"
 import Technical from "@/components/Common/Technical"
 import { Input } from "@/components/ui/input"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
@@ -57,16 +59,14 @@ function ErrorsPage() {
   if (isLoading || errors.isLoading) return <PageLoading />
   return (
     <div className="flex flex-col gap-6" data-testid="pagina-errori">
-      <div>
-        <h1 className="text-2xl font-bold">Errori</h1>
-        <p className="text-muted-foreground">
-          Gli errori degli agenti AI e quelli dello sviluppo, con la regola che
-          li evita.
-        </p>
-      </div>
+      <PageHeader
+        className="mb-0"
+        title="Errori"
+        subtitle="Gli errori degli agenti AI e quelli dello sviluppo, con la regola che li evita."
+      />
       <div className="flex flex-wrap gap-2">
         <select
-          className="rounded-md border bg-background px-2 py-1 text-sm"
+          className="h-9 rounded-md border bg-background px-2 text-sm"
           value={severity}
           onChange={(e) => setSeverity(e.target.value)}
           aria-label="Livello"
@@ -78,18 +78,18 @@ function ErrorsPage() {
             </option>
           ))}
         </select>
-        <select
-          className="rounded-md border bg-background px-2 py-1 text-sm"
+        <Tabs
           value={status}
-          onChange={(e) => setStatus(e.target.value)}
-          aria-label="Stato"
+          onValueChange={(v) => v !== status && setStatus(v)}
         >
-          {STATUSES.map(([value, label]) => (
-            <option key={label} value={value}>
-              {label}
-            </option>
-          ))}
-        </select>
+          <TabsList aria-label="Filtra per stato">
+            {STATUSES.map(([value, label]) => (
+              <TabsTrigger key={label} value={value}>
+                {label}
+              </TabsTrigger>
+            ))}
+          </TabsList>
+        </Tabs>
         <Input
           className="max-w-xs"
           placeholder="Cerca negli errori"
@@ -109,26 +109,24 @@ function ErrorsPage() {
           {!active && (
             <NoProfile what="Il profilo serve per chiedere al Correttore una proposta di regola." />
           )}
-          {errors.isError && (
-            <p className="text-sm text-destructive" role="alert">
-              Impossibile leggere gli errori degli agenti. Riprova ricaricando
-              la pagina.
-            </p>
-          )}
-          {errors.data && agents.length === 0 && (
-            <p className="text-sm text-muted-foreground">
-              Nessun errore registrato.
-            </p>
-          )}
-          {agents.map((e) => (
-            <AgentErrorCard
-              key={e.id}
-              error={e}
-              admin={admin}
-              profileId={active?.id ?? ""}
-              roles={(roles.data ?? []).map((r) => r.role)}
-            />
-          ))}
+          <QueryState
+            what="gli errori registrati"
+            error={errors.error}
+            onRetry={() => errors.refetch()}
+            empty={Boolean(errors.data) && agents.length === 0}
+            emptyTitle="Nessun errore registrato."
+            emptyDescription="Quando un agente AI sbaglia, l'errore compare qui con la regola che lo evita."
+          >
+            {agents.map((e) => (
+              <AgentErrorCard
+                key={e.id}
+                error={e}
+                admin={admin}
+                profileId={active?.id ?? ""}
+                roles={(roles.data ?? []).map((r) => r.role)}
+              />
+            ))}
+          </QueryState>
           <RulesPanel admin={admin} />
         </TabsContent>
         <TabsContent value="sviluppo" className="pt-4">

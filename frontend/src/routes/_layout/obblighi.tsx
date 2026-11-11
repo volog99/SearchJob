@@ -12,7 +12,9 @@ import {
 } from "@/client"
 import DisabledHint from "@/components/Common/DisabledHint"
 import { convocationHint } from "@/components/Common/disabledReasons"
+import PageHeader from "@/components/Common/PageHeader"
 import { NoProfile, PageLoading } from "@/components/Common/PageState"
+import QueryState from "@/components/Common/QueryState"
 import QuickChoices from "@/components/Common/QuickChoices"
 import SflCard from "@/components/Obligations/SflCard"
 import SummonsList from "@/components/Obligations/SummonsList"
@@ -140,6 +142,26 @@ function Supports({
   )
 }
 
+/** Riquadro «Prossima scadenza»: la prima non ancora fatta, con la data in mono. */
+function NextDue({ rows }: { rows: ObligationDue[] }) {
+  const next = rows
+    .filter((d) => d.state !== "fatto")
+    .sort((a, b) => a.due_on.localeCompare(b.due_on))[0]
+  if (!next) return null
+  return (
+    <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1 rounded-[10px] border border-border-strong bg-surface-2 px-4 py-3">
+      <span className="text-[12px] font-medium tracking-wide text-muted-foreground uppercase">
+        Prossima scadenza
+      </span>
+      <span className="font-mono text-lg tabular-nums">{it(next.due_on)}</span>
+      <span className="text-sm">{next.title}</span>
+      {next.where && (
+        <span className="text-[13px] text-muted-foreground">{next.where}</span>
+      )}
+    </div>
+  )
+}
+
 function Calendar({
   profileId,
   rows,
@@ -175,7 +197,7 @@ function Calendar({
     <div className="overflow-x-auto rounded-lg border">
       <table className="w-full min-w-[640px] text-sm">
         <thead>
-          <tr className="border-b text-left text-xs text-muted-foreground">
+          <tr className="border-b text-left text-[12px] font-medium tracking-wide text-muted-foreground uppercase">
             <th className="p-3">Obbligo</th>
             <th className="p-3">Entro</th>
             <th className="p-3">Dove</th>
@@ -185,7 +207,10 @@ function Calendar({
         </thead>
         <tbody>
           {rows.map((d) => (
-            <tr key={`${d.kind}-${d.key}-${d.due_on}`} className="border-b">
+            <tr
+              key={`${d.kind}-${d.key}-${d.due_on}`}
+              className="h-11 border-b"
+            >
               <td className="p-3">
                 <b className="font-medium">{d.title}</b>
                 <a
@@ -427,13 +452,11 @@ function Obblighi() {
     )
   return (
     <div className="flex flex-col gap-5">
-      <div>
-        <h1 className="text-2xl font-bold">Obblighi</h1>
-        <p className="text-muted-foreground">
-          Scadenze di NASpI e ADI con promemoria. Restano solo su questo
-          computer e non vanno mai all'AI.
-        </p>
-      </div>
+      <PageHeader
+        className="mb-0"
+        title="Obblighi"
+        subtitle="Scadenze di NASpI e ADI con promemoria. Restano solo su questo computer e non vanno mai all'AI."
+      />
       <SflCard profileId={id} />
       <Supports
         key={JSON.stringify(supports.data)}
@@ -445,7 +468,15 @@ function Obblighi() {
           <CardTitle>Calendario</CardTitle>
         </CardHeader>
         <CardContent className="flex flex-col gap-4">
-          <Calendar profileId={id} rows={due.data ?? []} />
+          <QueryState
+            what="gli obblighi"
+            loading={due.isLoading}
+            error={due.error}
+            onRetry={() => due.refetch()}
+          >
+            <NextDue rows={due.data ?? []} />
+            <Calendar profileId={id} rows={due.data ?? []} />
+          </QueryState>
           <h3 className="font-medium">Convocazioni</h3>
           <SummonsList profileId={id} />
           <SummonsForm profileId={id} />

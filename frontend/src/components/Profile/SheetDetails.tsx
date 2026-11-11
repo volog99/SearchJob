@@ -6,6 +6,7 @@ import { Pencil, Plus } from "lucide-react"
 import { useState } from "react"
 
 import { DocumentsService } from "@/client"
+import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { OPEN_DOCUMENT } from "./documentKind"
 import SheetEditor from "./SheetEditor"
@@ -124,22 +125,22 @@ function Origin({
   const id = source?.document_id
   if (!id)
     return (
-      <span className="text-xs text-muted-foreground">
+      <Badge tone="neutral">
         {source?.manual ? "inserito da te" : "documento eliminato"}
-      </span>
+      </Badge>
     )
   const name = names[id] ?? "documento"
   return (
     <button
       type="button"
-      className="text-xs text-primary hover:underline"
+      className="inline-flex items-center gap-1 text-xs text-primary hover:underline"
       onClick={() =>
         window.dispatchEvent(
           new CustomEvent(OPEN_DOCUMENT, { detail: { id, name } }),
         )
       }
     >
-      da: {name}
+      <Badge tone="ai">AI</Badge> da: {name}
     </button>
   )
 }

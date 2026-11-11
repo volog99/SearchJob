@@ -42,5 +42,12 @@ export function createAutosaver(
     timer = setTimeout(run, delay)
   }
 
-  return { change, flush }
+  // scarta ciò che è in attesa (es. «Annulla modifiche»): niente invio, stato di nuovo inattivo
+  const cancel = () => {
+    clearTimeout(timer)
+    pending = null
+    if (!inFlight) onState("idle")
+  }
+
+  return { change, flush, cancel }
 }

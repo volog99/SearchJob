@@ -68,7 +68,7 @@ export default function Wizard() {
   return (
     <div className="mx-auto flex max-w-2xl flex-col gap-6 p-6">
       <div>
-        <h1 className="text-2xl font-bold">Benvenuto in SearchJob</h1>
+        <h1 className="text-2xl font-bold">Iniziamo con SearchJob</h1>
         <p className="text-muted-foreground">
           Passo {step + 1} di {STEPS.length}: {STEPS[step]}
         </p>

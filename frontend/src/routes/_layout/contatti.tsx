@@ -3,7 +3,9 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router"
 import { useState } from "react"
 
 import { ContactsService } from "@/client"
+import PageHeader from "@/components/Common/PageHeader"
 import { NoProfile, PageLoading } from "@/components/Common/PageState"
+import QueryState from "@/components/Common/QueryState"
 import AddContactDialog from "@/components/Contacts/AddContactDialog"
 import ContactFilters, {
   type ContactFilter,
@@ -58,16 +60,12 @@ function Contatti() {
     )
   return (
     <div className="flex flex-col gap-6" data-testid="contatti">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-bold">Contatti</h1>
-          <p className="text-muted-foreground">
-            Referenti di annunci e aziende, con storico e promemoria. Restano
-            sul tuo computer.
-          </p>
-        </div>
-        <AddContactDialog profileId={id} />
-      </div>
+      <PageHeader
+        className="mb-0"
+        title="Contatti"
+        subtitle="Referenti di annunci e aziende, con storico e promemoria. Restano sul tuo computer."
+        actions={<AddContactDialog profileId={id} />}
+      />
       <ContactFilters
         q={q}
         filter={filter}
@@ -75,10 +73,17 @@ function Contatti() {
         onFilter={(f) => navigate({ search: (s) => ({ ...s, filter: f }) })}
       />
       <MergeProposals profileId={id} />
-      <ContactsTable
-        rows={rows.data ?? []}
-        onOpen={(open) => navigate({ search: (s) => ({ ...s, c: open }) })}
-      />
+      <QueryState
+        what="i contatti"
+        loading={rows.isLoading}
+        error={rows.error}
+        onRetry={() => rows.refetch()}
+      >
+        <ContactsTable
+          rows={rows.data ?? []}
+          onOpen={(open) => navigate({ search: (s) => ({ ...s, c: open }) })}
+        />
+      </QueryState>
       <ContactSheet
         contactId={c}
         onClose={() => navigate({ search: (s) => ({ ...s, c: undefined }) })}

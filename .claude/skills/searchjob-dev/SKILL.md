@@ -137,6 +137,11 @@ description: Use when starting, implementing or finishing any development task i
 ## Durante la task (risparmio token)
 - Dopo ogni modifica esegui `scripts/quick.sh`; mai la suite E2E completa a metà task.
 - Prima di patchare un file già formattato, rileggi solo le righe da cambiare (dopo ruff/biome).
+- Mai `bun run lint` (`biome --write --unsafe`) su tutto il repo da Windows: riscrive i fine riga e toglie gli
+  `!important`; lint solo sui file toccati, diff vero con `git -c core.safecrlf=false diff -w --stat` (regola 222).
+- E2E in blocchi con uno script che salva il log su file e stampa solo le righe `N) …` e il riepilogo.
+- Prima di simulare un errore con `page.route`, leggi l'URL vero in `src/client/sdk.gen.ts` (regola 226).
+- Se togli un testo visibile, `grep -rn "<testo>" frontend/tests` nello stesso commit (regola 227).
 - Il comando di verifica del registro va senza pipe, perché il codice di uscita deve essere quello vero.
 - Migrazioni: `DATABASE_URL=sqlite:///<tmp> uv run alembic upgrade head` poi
   `revision --autogenerate --rev-id 00NN`; dai un nome alle FK, `server_default` alle colonne NOT NULL

@@ -48,8 +48,7 @@ test("studio CV: anteprima, sezioni, salvataggio e punteggio ATS", async ({
     await expect(show).not.toBeChecked({ timeout: 500 })
   }).toPass()
   await expect(preview.getByText("Carrellista con patentino")).toBeHidden()
-  await page.getByRole("button", { name: "Salva modifiche" }).click()
-  await expect(page.getByRole("button", { name: "Salvato" })).toBeVisible()
+  await expect(page.getByText(/Salvato alle/)).toBeVisible() // si salva da solo
   await page.getByLabel("Confronta con un annuncio").selectOption("__testo__")
   await page
     .getByLabel("Testo dell'annuncio")

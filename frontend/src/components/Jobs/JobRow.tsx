@@ -53,9 +53,10 @@ export default function JobRow({
         aria-pressed={selected}
         onClick={onSelect}
         className={cn(
-          "flex w-full items-center gap-3 px-3 py-2 text-left transition-colors duration-150 lg:min-h-14",
+          "relative flex w-full items-center gap-3 px-3 py-2 text-left transition-colors duration-150 lg:min-h-14",
           "hover:bg-surface-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset",
-          selected && "bg-surface-2 shadow-[inset_3px_0_0_0_var(--primary)]",
+          selected &&
+            "bg-surface-2 before:absolute before:inset-y-0 before:left-0 before:w-[3px] before:bg-primary",
         )}
       >
         <span

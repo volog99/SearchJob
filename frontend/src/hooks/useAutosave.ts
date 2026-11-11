@@ -15,5 +15,10 @@ export default function useAutosave(
     createAutosaver((value) => saveRef.current(value), setState, delay),
   )
   useEffect(() => () => saver.flush(), [saver])
-  return { state, change: saver.change, flush: saver.flush }
+  return {
+    state,
+    change: saver.change,
+    flush: saver.flush,
+    cancel: saver.cancel,
+  }
 }

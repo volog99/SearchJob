@@ -10,11 +10,13 @@ import {
   fromLabels,
   toLabels,
 } from "@/components/Common/catalogValue"
+import PageHeader from "@/components/Common/PageHeader"
 import { NoProfile, PageLoading } from "@/components/Common/PageState"
 import PresetInput from "@/components/Common/PresetInput"
-import SaveStatus from "@/components/Common/SaveStatus"
 import ZonePicker from "@/components/Common/ZonePicker"
 import CommuteSection from "@/components/Preferences/CommuteSection"
+import PrefsActions from "@/components/Preferences/PrefsActions"
+import usePrefsDraft from "@/components/Preferences/usePrefsDraft"
 import ProtectedCategory from "@/components/Profile/ProtectedCategory"
 import { minMaxError, typedNumber } from "@/components/Settings/numberInput"
 import { Button } from "@/components/ui/button"
@@ -22,8 +24,9 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import useActiveProfile from "@/hooks/useActiveProfile"
-import useAutosave from "@/hooks/useAutosave"
 import { CONTRACTS, SCHEDULES } from "@/lib/workOptions"
+
+const EMPTY: Preferences = {} // identità stabile: niente reset della bozza a ogni render
 
 export const Route = createFileRoute("/_layout/preferenze")({
   component: PreferenzePage,
@@ -102,7 +105,7 @@ function Checks({
       {options.map((o) => (
         <label
           key={o}
-          className="flex min-h-10 cursor-pointer items-center gap-2 rounded-md border px-3 text-sm"
+          className="flex min-h-9 cursor-pointer items-center gap-2 rounded-[4px] border px-3 text-[13px] text-foreground-secondary transition-colors duration-150 has-[:checked]:border-primary has-[:checked]:bg-primary-soft has-[:checked]:text-foreground"
         >
           <input
             type="checkbox"
@@ -132,22 +135,19 @@ function PreferenzePage() {
       ),
     enabled: Boolean(id),
   })
-  const [prefs, setPrefs] = useState<Preferences>({})
-  useEffect(() => setPrefs(data ?? {}), [data])
-  // salvataggio automatico (lavori rimandati R4): si salva da solo poco dopo l'ultima modifica
-  const auto = useAutosave(
-    (json) =>
-      ProfileDataService.dataPutPreferences({
-        path: { profile_id: id },
-        body: JSON.parse(json) as Preferences,
-      }), // niente nuova lettura qui: coprirebbe ciò che si sta scrivendo
-    800,
-  )
+  // salvataggio automatico (piano M6): si salva da solo poco dopo l'ultima modifica;
+  // niente nuova lettura dopo il salvataggio: coprirebbe ciò che si sta scrivendo
+  const draft = usePrefsDraft<Preferences>({
+    initial: data ?? EMPTY,
+    save: (body) =>
+      ProfileDataService.dataPutPreferences({ path: { profile_id: id }, body }),
+  })
+  const { prefs } = draft
   const set = (patch: Partial<Preferences>) => {
     const next = { ...prefs, ...patch }
-    setPrefs(next)
-    if (!minMaxError(next.salary_min, next.salary_max))
-      auto.change(JSON.stringify(next)) // con il minimo oltre il massimo non si salva
+    draft.set(patch, {
+      blocked: Boolean(minMaxError(next.salary_min, next.salary_max)), // minimo oltre il massimo: non si salva
+    })
   }
   const list = (k: ListKey) => toLabels(fromLabels(prefs[k]))
   const num = (v: string, previous?: number | null) => typedNumber(v, previous)
@@ -164,21 +164,19 @@ function PreferenzePage() {
     // prima i dati, poi il modulo: ciò che si scrive non viene cancellato dal caricamento
     return <PageLoading />
   return (
-    <div className="mx-auto flex max-w-4xl flex-col gap-5">
-      <Link to="/profilo" className="text-sm text-primary touch:py-2.5">
-        ← Torna al profilo
-      </Link>
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-bold">Preferenze di ricerca</h1>
-          <p className="text-muted-foreground">
-            Tutto è facoltativo. Un campo vuoto significa «nessun limite».
-          </p>
-        </div>
-        <div className="flex gap-2">
-          <Button
-            variant="outline"
-            onClick={async () => {
+    <div className="mx-auto flex max-w-[760px] flex-col gap-5">
+      <PageHeader
+        title="Preferenze di ricerca"
+        subtitle="Tutto è facoltativo. Un campo vuoto significa «nessun limite»."
+        className="mb-0"
+        actions={
+          <PrefsActions
+            state={draft.state}
+            dirty={draft.dirty}
+            blocked={draft.blocked}
+            onRetry={draft.retry}
+            onDiscard={draft.discard}
+            onReset={async () => {
               if (
                 !(await confirm({
                   title: "Azzerare tutte le preferenze?",
@@ -188,21 +186,15 @@ function PreferenzePage() {
                 }))
               )
                 return
-              setPrefs({})
-              auto.change("{}")
-              auto.flush() // subito, senza aspettare la pausa
+              draft.replace({})
             }}
-          >
-            Azzera tutto
-          </Button>
-          <SaveStatus
-            state={auto.state}
-            onRetry={() => auto.change(JSON.stringify(prefs))}
-            blocked={Boolean(salaryError)}
           />
-        </div>
-      </div>
-      <p className="rounded-lg bg-primary/5 p-3 text-sm">
+        }
+      />
+      <Link to="/profilo" className="-mt-2 text-sm text-primary touch:py-2.5">
+        ← Torna al profilo
+      </Link>
+      <p className="border-l-[3px] border-info pl-3 text-[13px] text-foreground-secondary">
         Nessuna preferenza? Va benissimo: la ricerca usa i ruoli dedotti dal
         profilo. Le esclusioni scartano sempre l'annuncio; tutto il resto alza o
         abbassa solo il punteggio.
@@ -237,7 +229,7 @@ function PreferenzePage() {
         </CardHeader>
         <CardContent className="grid grid-cols-1 gap-4 sm:grid-cols-2 [&>*]:min-w-0">
           <div className="flex flex-wrap gap-2">
-            <div className="flex min-w-24 flex-1 flex-col gap-1">
+            <div className="flex w-32 flex-col gap-1">
               <Label htmlFor="smin">Minimo €</Label>
               <Input
                 id="smin"
@@ -248,7 +240,7 @@ function PreferenzePage() {
                 }
               />
             </div>
-            <div className="flex min-w-24 flex-1 flex-col gap-1">
+            <div className="flex w-32 flex-col gap-1">
               <Label htmlFor="smax">Massimo €</Label>
               <Input
                 id="smax"

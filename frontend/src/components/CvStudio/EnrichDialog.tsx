@@ -82,7 +82,11 @@ export default function EnrichDialog({
   const list = questions.data ?? []
   return (
     <>
-      <Button variant="outline" onClick={start}>
+      <Button
+        variant="outline"
+        className="h-auto min-h-9 whitespace-normal"
+        onClick={start}
+      >
         Rafforza il CV: fino a 6 domande ({cost || "usa l'AI"})
       </Button>
       <Dialog open={open} onOpenChange={setOpen}>

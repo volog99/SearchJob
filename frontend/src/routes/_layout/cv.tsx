@@ -4,7 +4,14 @@ import { createFileRoute } from "@tanstack/react-router"
 import { useEffect, useState } from "react"
 
 import { CvService } from "@/client"
-import { NoProfile, PageLoading } from "@/components/Common/PageState"
+import PageHeader from "@/components/Common/PageHeader"
+import {
+  errorCause,
+  NoProfile,
+  PageLoading,
+} from "@/components/Common/PageState"
+import Phases from "@/components/Common/Phases"
+import SaveStatus from "@/components/Common/SaveStatus"
 import AtsPanel from "@/components/CvStudio/AtsPanel"
 import CvPreview from "@/components/CvStudio/CvPreview"
 import EnrichDialog from "@/components/CvStudio/EnrichDialog"
@@ -12,11 +19,14 @@ import StudioEditor, {
   type Draft,
   type Settings,
 } from "@/components/CvStudio/StudioEditor"
+import { cvPhases } from "@/components/CvStudio/sheet"
 import type { AtsPdf } from "@/components/Profile/CvAtsCheck"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import useActiveProfile from "@/hooks/useActiveProfile"
+import useAutosave from "@/hooks/useAutosave"
 import useCustomToast from "@/hooks/useCustomToast"
+import { downloadDocument } from "@/lib/download"
 import { handleError } from "@/utils"
 
 export const Route = createFileRoute("/_layout/cv")({
@@ -72,11 +82,12 @@ function Studio({ profileId, sheet }: { profileId: string; sheet: Sheet }) {
     setDirty(false)
     await queryClient.invalidateQueries({ queryKey: ["profiles"] })
   }
-  const saving = useMutation({
-    mutationFn: save,
-    onSuccess: () => showSuccessToast("Modifiche salvate nella scheda"),
-    onError: handleError.bind(showErrorToast),
-  })
+  // si salva da solo poco dopo l'ultima modifica (piano M6): niente pulsante «Salva»
+  const auto = useAutosave(() => save(), 1000)
+  const touch = () => {
+    setDirty(true)
+    auto.change(String(Date.now()))
+  }
   const generate = useMutation({
     mutationFn: async () => {
       await save()
@@ -112,50 +123,97 @@ function Studio({ profileId, sheet }: { profileId: string; sheet: Sheet }) {
     onSuccess: (s) => setSettings((cur) => ({ ...(cur ?? s), ...s })),
     onError: handleError.bind(showErrorToast),
   })
+  const phases = cvPhases({
+    status: generate.status,
+    cv: generate.data,
+    error: generate.error ? errorCause(generate.error) : undefined,
+  })
   if (!settings) return <PageLoading />
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-semibold">Crea CV</h1>
-          <p className="text-muted-foreground">
-            Modifica, guarda l'anteprima e controlla come lo leggono i filtri
-            online.
-          </p>
+      <PageHeader
+        className="mb-0"
+        title={
+          <span className="flex flex-wrap items-center gap-x-4 gap-y-1">
+            Crea CV
+            <SaveStatus
+              state={auto.state}
+              onRetry={() => auto.change(String(Date.now()))}
+            />
+          </span>
+        }
+        subtitle="Modifica, guarda l'anteprima e controlla come lo leggono i filtri online."
+        actions={
+          <div className="flex flex-wrap items-center gap-2">
+            <label htmlFor="studio-modello" className="sr-only">
+              Modello
+            </label>
+            <select
+              id="studio-modello"
+              className="h-9 max-w-full rounded-md border bg-background px-2 text-sm"
+              value={style}
+              onChange={(e) => setStyle(e.target.value as Style)}
+            >
+              <option value="ats">Modello: ATS essenziale</option>
+              <option value="moderno">Modello: Moderno</option>
+              <option value="europass">
+                Modello: Europass (meno adatto ai filtri)
+              </option>
+            </select>
+            <Button
+              disabled={generate.isPending}
+              onClick={() => generate.mutate()}
+            >
+              {generate.isPending ? "Genero…" : "Genera PDF e DOCX"}
+            </Button>
+          </div>
+        }
+      />
+      {phases.length > 0 && (
+        <div className="flex flex-col gap-2 rounded-[10px] border bg-card p-3">
+          <Phases items={phases} />
+          {generate.data && (
+            <p className="flex flex-wrap items-center gap-2 text-[13px]">
+              <span className="font-medium">
+                Pronto: CV {generate.data.style} v{generate.data.version}
+              </span>
+              <span className="text-muted-foreground">·</span>
+              {generate.data.pdf_document_id && (
+                <Button
+                  variant="link"
+                  size="sm"
+                  className="h-auto p-0"
+                  onClick={() =>
+                    downloadDocument(
+                      generate.data.pdf_document_id ?? "",
+                      `CV ${generate.data.style} v${generate.data.version}.pdf`,
+                    )
+                  }
+                >
+                  Scarica PDF
+                </Button>
+              )}
+              {generate.data.docx_document_id && (
+                <Button
+                  variant="link"
+                  size="sm"
+                  className="h-auto p-0"
+                  onClick={() =>
+                    downloadDocument(
+                      generate.data.docx_document_id ?? "",
+                      `CV ${generate.data.style} v${generate.data.version}.docx`,
+                    )
+                  }
+                >
+                  Scarica DOCX
+                </Button>
+              )}
+            </p>
+          )}
         </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <label htmlFor="studio-modello" className="sr-only">
-            Modello
-          </label>
-          <select
-            id="studio-modello"
-            className="h-11 rounded-md border bg-background px-2 text-sm"
-            value={style}
-            onChange={(e) => setStyle(e.target.value as Style)}
-          >
-            <option value="ats">Modello: ATS essenziale</option>
-            <option value="moderno">Modello: Moderno</option>
-            <option value="europass">
-              Modello: Europass (meno adatto ai filtri)
-            </option>
-          </select>
-          <Button
-            variant="outline"
-            disabled={!dirty || saving.isPending}
-            onClick={() => saving.mutate()}
-          >
-            {dirty ? "Salva modifiche" : "Salvato"}
-          </Button>
-          <Button
-            disabled={generate.isPending}
-            onClick={() => generate.mutate()}
-          >
-            {generate.isPending ? "Genero…" : "Genera PDF e DOCX"}
-          </Button>
-        </div>
-      </div>
-      <div className="grid items-start gap-4 lg:grid-cols-[5fr_6fr_4fr]">
-        <Card>
+      )}
+      <div className="flex flex-wrap items-start gap-4 xl:flex-nowrap">
+        <Card className="w-full min-w-0 lg:w-[360px] lg:shrink-0">
           <CardHeader>
             <CardTitle>Contenuto</CardTitle>
           </CardHeader>
@@ -165,11 +223,11 @@ function Studio({ profileId, sheet }: { profileId: string; sheet: Sheet }) {
               settings={settings}
               onDraft={(d) => {
                 setDraft(d)
-                setDirty(true)
+                touch()
               }}
               onSettings={(s) => {
                 setSettings(s)
-                setDirty(true)
+                touch()
               }}
               onPhoto={(file) => photo.mutate(file)}
             />
@@ -186,18 +244,22 @@ function Studio({ profileId, sheet }: { profileId: string; sheet: Sheet }) {
             </div>
           </CardContent>
         </Card>
-        <CvPreview
-          profileId={profileId}
-          style={style}
-          sheet={{ ...sheet, ...draft }}
-          settings={settings}
-        />
-        <AtsPanel
-          profileId={profileId}
-          beforeCheck={save}
-          pdfCheck={pdfCheck}
-          onKnow={(name) => know.mutate(name)}
-        />
+        <div className="min-w-0 flex-1 basis-[360px]">
+          <CvPreview
+            profileId={profileId}
+            style={style}
+            sheet={{ ...sheet, ...draft }}
+            settings={settings}
+          />
+        </div>
+        <div className="w-full min-w-0 xl:w-[320px] xl:shrink-0">
+          <AtsPanel
+            profileId={profileId}
+            beforeCheck={save}
+            pdfCheck={pdfCheck}
+            onKnow={(name) => know.mutate(name)}
+          />
+        </div>
       </div>
     </div>
   )

@@ -92,7 +92,7 @@ export default function DropZone({ profileId }: { profileId: string }) {
         setOver(false)
         send(e.dataTransfer.files)
       }}
-      className={`flex flex-wrap items-center gap-4 rounded-xl border-2 border-dashed p-5 ${over ? "border-primary bg-primary/5" : "border-primary/40 bg-primary/5"}`}
+      className={`flex flex-wrap items-center gap-4 rounded-[10px] border border-dashed p-5 transition-colors duration-150 ${over ? "border-primary bg-primary-soft" : "border-border-strong bg-surface-2"}`}
     >
       <Upload className="size-7 text-primary" aria-hidden="true" />
       <div className="min-w-60 flex-1">

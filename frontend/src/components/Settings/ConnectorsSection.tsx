@@ -5,9 +5,9 @@ import { type CatalogItem, ConnectorsService, PluginsService } from "@/client"
 import CatalogPicker from "@/components/Common/CatalogPicker"
 import { useConfirm } from "@/components/Common/ConfirmProvider"
 import type { CatalogValue } from "@/components/Common/catalogValue"
+import FilePicker from "@/components/Common/FilePicker"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Switch } from "@/components/ui/switch"
 import useAuth from "@/hooks/useAuth"
@@ -197,15 +197,10 @@ export default function ConnectorsSection() {
           <>
             <PluginLibrary replace={replace} onInstalled={refresh} />
             <Label htmlFor="plugin-file">Installa plugin (.zip)</Label>
-            <Input
+            <FilePicker
               id="plugin-file"
-              type="file"
               accept=".zip"
-              onChange={(e) => {
-                const file = e.target.files?.[0]
-                if (file) install.mutate(file)
-                e.target.value = ""
-              }}
+              onFile={(file) => install.mutate(file)}
             />
             <label className="flex items-center gap-2">
               <input
