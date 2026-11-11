@@ -212,7 +212,7 @@ def _system(session: Session, profile: Any, now: datetime) -> SystemStatus:
     run = session.exec(select(SearchRun).where(SearchRun.profile_id == profile.id)
                        .order_by(col(SearchRun.started_at).desc())).first()
     every = timedelta(hours=get_settings(session).search_every_hours)
-    month = now.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
+    month = clock.month_start(now)
     try:
         tokens, cost = session.exec(select(func.coalesce(func.sum(AiCall.input_tokens + AiCall.output_tokens), 0),
                                            func.coalesce(func.sum(AiCall.cost_eur), 0.0))

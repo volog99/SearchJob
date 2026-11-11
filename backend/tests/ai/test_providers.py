@@ -93,3 +93,38 @@ def test_openai_compat_reports_truncation(reason: str | None, cut: bool) -> None
 
     p = OpenAICompatProvider("https://api.example.com/v1", "k", is_local=False, client=_client(handler))
     assert p.complete([{"role": "user", "content": "x"}], model="gpt-x").truncated is cut
+
+
+def _raise(exc: Exception):  # type: ignore[no-untyped-def]
+    def handler(_req: httpx.Request) -> httpx.Response:
+        raise exc
+    return handler
+
+
+@pytest.mark.parametrize(("handler", "models_too"), [
+    (lambda r: httpx.Response(200, text="<html>non json</html>"), True),
+    (lambda r: httpx.Response(200, json=["elenco", "non oggetto"]), True),
+    (lambda r: httpx.Response(200, json={"content": "testo", "choices": "x", "usage": [1]}), False),
+    (lambda r: httpx.Response(200, json={"content": [None], "choices": [None], "usage": {"input_tokens": "x"}}), False),
+    (_raise(httpx.TooManyRedirects("troppi")), True),
+    (_raise(httpx.DecodingError("gzip rotto")), True),
+])
+@pytest.mark.parametrize("make", [
+    lambda c: AnthropicProvider("k", client=c),
+    lambda c: OpenAICompatProvider("http://x/v1", "k", is_local=False, client=c),
+])
+def test_malformed_response_is_provider_error(handler, models_too, make) -> None:  # type: ignore[no-untyped-def]
+    """B5: ogni risposta illeggibile diventa ProviderError, così il runner passa al modello successivo."""
+    p = make(_client(handler))
+    with pytest.raises(ProviderError):
+        p.complete([{"role": "user", "content": "x"}], model="m")
+    if models_too:
+        with pytest.raises(ProviderError):
+            p.list_models()
+
+
+@pytest.mark.parametrize("body", [{"data": [{"nome": "senza id"}]}, {"data": "x"}, ["x"]])
+def test_list_models_malformed_is_provider_error(body) -> None:  # type: ignore[no-untyped-def]
+    p = OpenAICompatProvider("http://x/v1", None, is_local=True, client=_client(lambda r: httpx.Response(200, json=body)))
+    with pytest.raises(ProviderError):
+        p.list_models()

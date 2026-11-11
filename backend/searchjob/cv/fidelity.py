@@ -8,6 +8,8 @@ import unicodedata
 from dataclasses import dataclass
 from datetime import date
 
+from rapidfuzz import fuzz, utils
+
 from searchjob.profiles.dates import PartialDate, months_between, parse_it_date
 from searchjob.profiles.sheet import Sheet, normalize_name
 
@@ -73,6 +75,30 @@ def _check_text(master: Sheet, text: str) -> list[Violation]:
     return out
 
 
+TITLE_MIN = 80  # somiglianza minima (token_set_ratio) tra il titolo riscritto e una posizione della scheda
+_NUM_RE = re.compile(r"\d+")
+
+
+def title_refs(master: Sheet) -> list[str]:
+    """Titoli a cui il titolo del CV può somigliare: quello già presente e le posizioni della scheda."""
+    return [t for t in [master.basics.label, *(w.position for w in master.work)] if t and t.strip()]
+
+
+def _check_title(master: Sheet, label: str | None) -> list[Violation]:
+    if not label or _plain(label) == _plain(master.basics.label or ""):
+        return []
+    if any(fuzz.token_set_ratio(label, ref, processor=utils.default_process) >= TITLE_MIN for ref in title_refs(master)):
+        return []
+    return [Violation("titolo", f"Titolo «{label}» diverso dalle posizioni della scheda")]
+
+
+def _check_numbers(options: list, highlights: list[str]) -> list[Violation]:
+    """I numeri dei punti riscritti devono comparire nella voce d'origine (punti, date, descrizione)."""
+    origin = set(_NUM_RE.findall(" ".join(o.model_dump_json() for o in options)))
+    invented = sorted({n for h in highlights for n in _NUM_RE.findall(h)} - origin)
+    return [Violation("numeri", f"Numeri {', '.join(invented)} non presenti nella voce d'origine")] if invented else []
+
+
 def _check_sheet(master: Sheet, cand: Sheet) -> list[Violation]:
     out: list[Violation] = []
     by_company: dict[str, list] = {}
@@ -87,6 +113,7 @@ def _check_sheet(master: Sheet, cand: Sheet) -> list[Violation]:
             out.append(Violation("ruolo", f"Ruolo «{w.position}» presso «{w.name}» diverso dalla scheda"))
         if not any((o.startDate, o.endDate) == (w.startDate, w.endDate) for o in options):
             out.append(Violation("date", f"Date di «{w.name}» diverse dalla scheda"))
+        out += _check_numbers(options, w.highlights)
     institutions = {normalize_name(e.institution) for e in master.education}
     out += [Violation("istruzione", f"Istituto «{e.institution}» non presente") for e in cand.education
             if normalize_name(e.institution) not in institutions]
@@ -95,6 +122,7 @@ def _check_sheet(master: Sheet, cand: Sheet) -> list[Violation]:
     corpus = _master_text(master)
     names = [a.nome for a in cand.attestati] + [c.name for c in cand.certificates] + [s.name for s in cand.skills]
     out += [Violation("certificazione", f"«{n}» non risulta dalla scheda") for n in names if n and _plain(n) not in corpus]
+    out += _check_title(master, cand.basics.label)
     texts = [cand.basics.summary or "", cand.basics.label or ""] + [h for w in cand.work for h in w.highlights]
     out += _check_text(master, "\n".join(t for t in texts if t))
     return out

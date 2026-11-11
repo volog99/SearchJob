@@ -122,15 +122,14 @@ def submit_debounced(kind: str, payload: dict, *, delay: float) -> Task:
 
 
 def requeue(task_id: uuid.UUID) -> Task | None:
+    """«Riprova»: solo un task finito in errore, in un'unica UPDATE (mai uno in corso o già riuscito)."""
     with Session(_engine()) as s:
-        task = s.get(Task, task_id)
-        if task is None:
-            return None
-        task.status, task.error, task.attempts, task.run_after = "queued", None, 0, _now()
-        s.add(task)
+        result = s.exec(update(Task).where(col(Task.id) == task_id, col(Task.status) == "error")  # type: ignore[call-overload]
+                        .values(status="queued", error=None, attempts=0, run_after=_now()))
         s.commit()
-        s.refresh(task)
-        return task
+        if result.rowcount != 1:
+            return None
+        return s.get(Task, task_id)
 
 
 def running_count() -> int:
@@ -276,7 +275,7 @@ def run_periodic() -> None:
         try:
             fn()
         except Exception:  # noqa: BLE001 - una pianificazione rotta non deve fermare il worker
-            continue
+            logging.getLogger("searchjob").exception("Pianificazione %s non riuscita", getattr(fn, "__name__", fn))
 
 
 def start_worker(interval: float = 1.0, stop: threading.Event | None = None) -> list[threading.Thread]:
@@ -298,8 +297,8 @@ def start_worker(interval: float = 1.0, stop: threading.Event | None = None) -> 
         while not stop.wait(PERIODIC_EVERY):  # primo giro dopo un minuto, non all'avvio
             try:
                 recover_stuck()
-            except Exception:  # noqa: BLE001
-                pass
+            except Exception:  # noqa: BLE001 - il recupero riprova al giro successivo
+                logging.getLogger("searchjob").exception("Recupero dei task bloccati")
             run_periodic()
 
     threads = [threading.Thread(target=lane_loop, args=(lane,), name=f"searchjob-{lane}", daemon=True)

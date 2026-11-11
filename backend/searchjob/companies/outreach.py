@@ -137,6 +137,7 @@ def enqueue(session: Session, profile: Any, company_ids: list[uuid.UUID], mode: 
                             status=("draft" if mode == "B" else "queued") if letter.fidelity_ok else "intervento",
                             outcome=None if letter.fidelity_ok else letter.reason[:30])
         session.add(item)
+        session.commit()  # la lettera dell'azienda successiva (AI) si prepara senza scritture aperte
         created.append(item)
     queued = [o for o in created if o.status == "queued"]
     _schedule(queued, now, rng)
@@ -193,12 +194,12 @@ def _record_application(session: Session, item: Outreach, company: Company, now:
 
 def default_send(session: Session, profile: Any, item: Outreach, to: str) -> None:
     from searchjob.applications import mailer as mailer_mod
-    from searchjob.applications.models import MailAccount
+    from searchjob.applications.accounts import pick_account
     from searchjob.core.files import read_file
     from searchjob.core.vault import VaultLocked, vault
     from searchjob.documents.models import Document
 
-    account = session.exec(select(MailAccount).where(MailAccount.owner_id == profile.owner_id)).first()
+    account = pick_account(session, profile)
     try:
         password = vault.get_secret(f"smtp:{account.address}") if account else None
     except VaultLocked:
@@ -217,10 +218,28 @@ def default_send(session: Session, profile: Any, item: Outreach, to: str) -> Non
         raise SendError(str(exc)[:200]) from None
 
 
+STUCK = timedelta(minutes=30)
+
+
+def _recover_stuck(session: Session, now: datetime) -> None:
+    """Un invio rimasto «sending» (crash a metà) va all'utente: potrebbe essere partito, mai un secondo invio."""
+    stuck = session.exec(select(Outreach).where(Outreach.status == "sending",
+                                                Outreach.claimed_at < now - STUCK)).all()  # type: ignore[operator]
+    for item in stuck:
+        item.status, item.outcome = "intervento", "invio interrotto: verifica"
+        session.add(item)
+    if stuck:
+        session.commit()
+        for profile_id in {i.profile_id for i in stuck}:
+            notify(session, profile_id, "serve_intervento", "Candidature spontanee interrotte durante l'invio",
+                   "Controlla nella posta inviata se sono partite prima di riprovare.", link="/aziende")
+
+
 def send_due(session: Session, now: datetime | None = None, *, send: Any = None) -> int:
     from searchjob.profiles.models import Profile
 
     now, send = _now(now), send or default_send
+    _recover_stuck(session, now)
     cfg = get_settings(session)
     if cfg.spont_paused_until and _aware(cfg.spont_paused_until) > now:
         return 0

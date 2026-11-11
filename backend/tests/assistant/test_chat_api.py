@@ -92,3 +92,29 @@ def test_message_without_proposal_cannot_be_confirmed(client: Any, chat: dict[st
     chat["answers"]({"risposta": "Ciao.", "proposta": None})
     mid = _events(_say(client, chat, "Ciao").text)[-1][1]["message"]["id"]
     assert client.post(f"{API}/chat-messages/{mid}/confirm", headers=chat["h"]).status_code == 409
+
+
+def test_confirm_atomic_against_concurrent_click(client: Any, chat: dict[str, Any], db: Session,
+                                                 monkeypatch: pytest.MonkeyPatch) -> None:
+    """B18: se un altro clic conferma tra la lettura e il salvataggio, questa richiesta risponde 409."""
+    from searchjob.api.routes import assistant as routes
+    from searchjob.assistant.models import ChatMessage
+    from searchjob.core.db import engine
+
+    chat["answers"]({"risposta": "La invio.", "proposta": {"tipo": "segnalazione", "etichetta": "Invia",
+                                                           "testo": "Doppio clic finto"}})
+    mid = _events(_say(client, chat, "Segnala").text)[-1][1]["message"]["id"]
+    real = routes.owned_conversation
+
+    def racing(session: Session, user: Any, conv_id: uuid.UUID) -> Any:
+        conv = real(session, user, conv_id)
+        with Session(engine) as other:  # l'altro clic arriva qui e conferma per primo
+            row = other.get(ChatMessage, uuid.UUID(mid))
+            row.data = {**row.data, "confermata_il": "2026-11-11T10:00:00+00:00"}  # type: ignore[union-attr]
+            other.add(row)
+            other.commit()
+        return conv
+
+    monkeypatch.setattr(routes, "owned_conversation", racing)
+    assert client.post(f"{API}/chat-messages/{mid}/confirm", headers=chat["h"]).status_code == 409
+    assert db.exec(select(Feedback).where(Feedback.text == "Doppio clic finto")).all() == []

@@ -173,6 +173,10 @@ def list_role_settings(session: SessionDep, user: CurrentUser) -> list[RoleOut]:
 def set_role(role: str, body: RoleSettingIn, session: SessionDep, _: AdminUser) -> RoleSetting:
     if role not in list_roles(runner.ROLES_DIR):
         raise HTTPException(404, "Ruolo non trovato")
+    if body.connection_id is not None and session.get(ProviderConnection, body.connection_id) is None:
+        raise HTTPException(422, "Collegamento AI non trovato")
+    if body.mode == "fisso" and not (body.model or "").strip():
+        raise HTTPException(422, "Scegli il modello da usare per questo ruolo")
     row = session.get(RoleSetting, role) or RoleSetting(role=role)
     row.mode, row.connection_id, row.model = body.mode, body.connection_id, body.model
     if body.fallback:

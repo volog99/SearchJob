@@ -70,3 +70,31 @@ def test_level_and_role_setting(client: TestClient, superuser_token_headers: dic
                       headers=h).json()["id"]
     r = client.put(f"{URL}/roles/valutatore", json={"mode": "fisso", "connection_id": cid, "model": "qwen3:14b"}, headers=h)
     assert r.status_code == 200 and r.json()["model"] == "qwen3:14b"
+
+
+def test_verify_malformed_answer_is_not_500(client: TestClient, superuser_token_headers: dict[str, str],
+                                           monkeypatch: pytest.MonkeyPatch) -> None:
+    """B5: una risposta illeggibile del servizio dà «ok: false», mai un errore 500."""
+    import httpx
+
+    from searchjob.ai.providers.openai_compat import OpenAICompatProvider
+
+    h = superuser_token_headers
+    cid = client.post(f"{URL}/connections", json={"kind": "locale", "provider": "ollama", "label": "PC"},
+                      headers=h).json()["id"]
+    bad = httpx.Client(transport=httpx.MockTransport(lambda r: httpx.Response(200, text="<html>")))
+    monkeypatch.setattr(runner, "provider_factory",
+                        lambda conn: OpenAICompatProvider("http://x/v1", None, is_local=True, client=bad))
+    r = client.post(f"{URL}/connections/{cid}/verify", headers=h)
+    assert r.status_code == 200 and r.json()["ok"] is False
+
+
+@pytest.mark.parametrize("body", [
+    {"mode": "fisso", "connection_id": "00000000-0000-0000-0000-000000000001", "model": "m"},  # collegamento inesistente
+    {"mode": "fisso", "model": None},  # «fisso» senza modello
+    {"mode": "fisso", "model": "  "},
+])
+def test_set_role_validates(client: TestClient, superuser_token_headers: dict[str, str], body: dict) -> None:
+    """B20: un ruolo fisso vuole un modello e un collegamento esistente."""
+    r = client.put(f"{URL}/roles/valutatore", json=body, headers=superuser_token_headers)
+    assert r.status_code == 422

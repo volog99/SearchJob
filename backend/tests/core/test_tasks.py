@@ -1,4 +1,5 @@
 import httpx
+import pytest
 from fastapi.testclient import TestClient
 from sqlmodel import Session
 
@@ -54,3 +55,17 @@ def test_retry_endpoint_requeues(client: TestClient, superuser_token_headers: di
     assert r.status_code == 200 and r.json()["status"] == "queued"
     g = client.get(f"{settings.API_V1_STR}/tasks/{t.id}", headers=superuser_token_headers)
     assert g.json()["status"] == "queued"
+
+
+def test_periodic_error_is_logged(caplog: pytest.LogCaptureFixture) -> None:
+    """B20: una pianificazione rotta non ferma il worker ma lascia traccia nel registro."""
+    def broken() -> None:
+        raise RuntimeError("pianificazione rotta")
+
+    tasks.register_periodic(broken)
+    try:
+        with caplog.at_level("ERROR", logger="searchjob"):
+            tasks.run_periodic()
+    finally:
+        tasks._PERIODIC.remove(broken)
+    assert any("pianificazione rotta" in (r.exc_text or "") or r.exc_info for r in caplog.records)

@@ -67,3 +67,13 @@ def test_ai_down_sets_source_error(db: Session, profile: Profile) -> None:
     db.commit()
     assert fetch_source(db, source, SearchQuery(), _client()) == []
     assert source.status == "errore" and source.last_error
+
+
+def test_same_title_different_places_not_merged(db: Session, profile: Profile, monkeypatch: pytest.MonkeyPatch) -> None:
+    """B17: due annunci con lo stesso titolo in luoghi diversi hanno chiavi diverse."""
+    page = "<h2>Magazziniere</h2><p>Bergamo</p><h2>Magazziniere</h2><p>Treviglio</p>"
+    answer = {"postings": [{"title": "Magazziniere", "company": None, "location": loc, "description": None,
+                            "url": None, "apply_email": None} for loc in ("Bergamo", "Treviglio")]}
+    monkeypatch.setattr(runner, "provider_factory", lambda conn: FakeProvider([json.dumps(answer)]))
+    jobs = extract_postings(db, profile.id, page, URL)
+    assert len(jobs) == 2 and jobs[0].external_id != jobs[1].external_id

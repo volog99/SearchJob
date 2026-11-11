@@ -83,6 +83,16 @@ def _fold(text: str) -> str:
     return "".join(c for c in s if not unicodedata.combining(c)).strip()
 
 
+_CHECK_YES = {"si", "yes", "true", "1"}
+_CHECK_NO = {"no", "false", "0"}
+
+
+def checkbox_state(value: str | None) -> bool | None:
+    """Casella di spunta: True spuntata, False no, None se la risposta non è chiara (decide l'utente)."""
+    folded = _fold(value or "").strip()
+    return True if folded in _CHECK_YES else False if folded in _CHECK_NO else None
+
+
 def _pick(options: list[str], value: str) -> str | None:
     """Valore di un menu o di una scelta: l'opzione che corrisponde alla risposta, altrimenti None."""
     if not options:
@@ -142,7 +152,9 @@ def plan_fill(session: Session, profile: Any, fields: list[FormField]) -> FillPl
             if value is None and kind in ("aperta", "lettera"):
                 plan.open.append(f)
                 continue
-        if value is not None and (picked := _pick(f.options, value)) is not None:
+        if f.kind == "checkbox" and value is not None and checkbox_state(value) is None:
+            plan.human.append(f.label)  # risposta non chiara per una casella: decide l'utente
+        elif value is not None and (picked := _pick(f.options, value)) is not None:
             plan.values[f.ref] = picked
         elif f.required:
             plan.human.append(f.label)

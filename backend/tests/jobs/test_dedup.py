@@ -127,3 +127,15 @@ def test_upsert_date_only_posted_at(db: Session) -> None:
             _raw("adzuna", title="Operaio", company="Gamma", posted_at="2026-11-02T08:00:00")]
     new, _ = upsert_jobs(db, profile, raws)
     assert [j.posted_at.tzinfo is not None if j.posted_at else None for j in new] == [True, None, True]
+
+
+def test_malformed_url_dropped_not_fatal(db: Session) -> None:
+    """B11: un link malformato (es. da un avviso email) non interrompe la ricerca: l'URL si scarta."""
+    owner = db.exec(select(User)).first()
+    assert owner is not None
+    profile = Profile(owner_id=owner.id, name="Link rotto")
+    db.add(profile)
+    db.commit()
+    new, _ = upsert_jobs(db, profile, [_raw("email_alert", title="Magazziniere", url="http://[rotto/annuncio"),
+                                       _raw("email_alert", title="Carrellista", url="https://finta.it/a/1")])
+    assert [j.url for j in new] == [None, "https://finta.it/a/1"]

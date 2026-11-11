@@ -10,6 +10,7 @@ from html import unescape
 from typing import Literal
 from urllib.parse import quote_plus, urljoin, urlsplit
 
+import httpx
 import phonenumbers
 from pydantic import BaseModel
 from sqlmodel import Session, col, delete
@@ -108,7 +109,7 @@ def company_site_contacts(domain: str, fetch=None) -> list[ContactIn]:  # noqa: 
     home = f"https://{domain.strip().strip('/')}/"
     try:
         html = fetch(home)
-    except (PermissionError, OSError, ValueError):
+    except (PermissionError, OSError, ValueError, httpx.HTTPError):  # sito che non risponde: niente contatti
         return []
     pages: list[str] = []
     for href, label in _FORM.findall(html or ""):
@@ -119,7 +120,7 @@ def company_site_contacts(domain: str, fetch=None) -> list[ContactIn]:  # noqa: 
     for url in list(dict.fromkeys(pages))[:MAX_SITE_PAGES]:
         try:
             page = fetch(url)
-        except (PermissionError, OSError, ValueError):
+        except (PermissionError, OSError, ValueError, httpx.HTTPError):  # sito che non risponde: niente contatti
             continue
         found += [c.model_copy(update={"origin": "sito_azienda", "source_url": url})
                   for c in extract_contacts("", page or "", base=url)]  # anche i moduli «Candidati»

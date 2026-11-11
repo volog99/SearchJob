@@ -6,7 +6,12 @@ from sqlmodel import select
 from searchjob.api.deps import CurrentUser, SessionDep
 from searchjob.profiles import auto_accept
 from searchjob.profiles.models import Profile, get_owned_profile
-from searchjob.profiles.proposals import Proposal, accept_proposal, reject_proposal
+from searchjob.profiles.proposals import (
+    Proposal,
+    ProposalHandled,
+    accept_proposal,
+    reject_proposal,
+)
 
 router = APIRouter(tags=["proposals"])
 
@@ -34,13 +39,19 @@ def accept(proposal_id: uuid.UUID, session: SessionDep, user: CurrentUser) -> Pr
     proposal = _owned(session, user, proposal_id)
     if proposal.status != "in_attesa":
         raise HTTPException(409, "Proposta già gestita")
-    return accept_proposal(session, proposal)
+    try:
+        return accept_proposal(session, proposal)
+    except ProposalHandled:
+        raise HTTPException(409, "Proposta già gestita") from None
 
 
 @router.post("/proposals/{proposal_id}/reject", response_model=Proposal)
 def reject(proposal_id: uuid.UUID, session: SessionDep, user: CurrentUser) -> Proposal:
     proposal = _owned(session, user, proposal_id)
-    reject_proposal(session, proposal)
+    try:
+        reject_proposal(session, proposal)
+    except ProposalHandled:
+        raise HTTPException(409, "Proposta già gestita") from None
     return proposal
 
 

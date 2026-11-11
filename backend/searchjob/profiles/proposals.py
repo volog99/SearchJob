@@ -5,7 +5,8 @@ import uuid
 from datetime import UTC, date, datetime
 from typing import Any
 
-from sqlalchemy import JSON, Column
+from pydantic import ValidationError
+from sqlalchemy import JSON, Column, update
 from sqlmodel import Field, Session, SQLModel
 
 from searchjob.ai.runner import AllModelsFailed, run_role
@@ -93,8 +94,11 @@ def analyze_document(session: Session, doc: Document) -> int:
     sheet = Sheet.model_validate(profile.sheet or {})
     created: list[Proposal] = []
     for raw in result.get("patches", []):
-        patch = Patch(op=raw["op"], path=raw["path"], value=_normalize_dates(raw["value"]),
-                      source=Source(document_id=doc.id))
+        try:
+            patch = Patch(op=raw["op"], path=raw["path"], value=_normalize_dates(raw["value"]),
+                          source=Source(document_id=doc.id))
+        except (ValidationError, KeyError, TypeError):  # patch non valida (es. `update` su un elenco): si scarta
+            continue
         found = [c.model_dump(mode="json") for c in conflicts(sheet, patch)]
         created.append(Proposal(profile_id=profile.id, document_id=doc.id,
                                 patch=patch.model_dump(mode="json"), conflict=found or None))
@@ -156,7 +160,21 @@ def run_analyze(payload: dict) -> dict:
         return {"status": doc.status}
 
 
+class ProposalHandled(Exception):
+    """La proposta non è più in attesa (già accettata o rifiutata, anche da un altro clic)."""
+
+
+def _claim(session: Session, proposal: Proposal, status: str) -> None:
+    """Cambia stato solo se la proposta è ancora in attesa, in un'unica UPDATE: un doppio clic agisce una volta."""
+    result = session.execute(update(Proposal).where(Proposal.id == proposal.id, Proposal.status == "in_attesa")  # type: ignore[arg-type]
+                             .values(status=status))
+    if result.rowcount != 1:  # type: ignore[attr-defined]
+        session.rollback()
+        raise ProposalHandled
+
+
 def accept_proposal(session: Session, proposal: Proposal) -> Profile:
+    _claim(session, proposal, "accettata")
     profile = session.get(Profile, proposal.profile_id)
     assert profile is not None
     sheet = apply_patch(Sheet.model_validate(profile.sheet or {}), Patch.model_validate(proposal.patch))
@@ -170,6 +188,7 @@ def accept_proposal(session: Session, proposal: Proposal) -> Profile:
 
 
 def reject_proposal(session: Session, proposal: Proposal) -> None:
+    _claim(session, proposal, "rifiutata")
     proposal.status = "rifiutata"
     session.add(proposal)
     session.commit()

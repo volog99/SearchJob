@@ -106,8 +106,11 @@ def import_manual(session: Session, profile: Any, url: str | None, text: str | N
                       profile_id=profile.id, session=session)
     posting_data = dict(result.get("posting") or {})
     smin, smax, unit = parse_salary_it(posting_data.pop("salary_text", None))
+    description = posting_data.pop("description", None) or clean[:4000]
+    for key in ("salary_min", "salary_max", "salary_unit", "url"):  # campi decisi qui, non dall'AI
+        posting_data.pop(key, None)
     posting = JobPosting(**posting_data, salary_min=smin, salary_max=smax, salary_unit=unit, url=url,
-                         description=posting_data.get("description") or clean[:4000])
+                         description=description)
     job = Job(profile_id=profile.id, url=url, raw_text=clean, data=posting.model_dump(), status="pronto")
     enrich(job)  # mansione e requisiti, una sola volta e senza AI
     session.add(job)

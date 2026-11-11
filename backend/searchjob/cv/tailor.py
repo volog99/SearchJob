@@ -7,7 +7,7 @@ from sqlmodel import Session
 
 from searchjob.agent_errors import service as agent_errors
 from searchjob.ai.runner import run_role
-from searchjob.cv.fidelity import FidelityError, check_fidelity
+from searchjob.cv.fidelity import FidelityError, check_fidelity, title_refs
 from searchjob.cv.keywords import added_keywords, allowed_keywords, style_report
 from searchjob.jobs.clean import clean_text
 from searchjob.profiles.sheet import Sheet
@@ -39,7 +39,7 @@ def tailor_cv(session: Session, profile: Any, job_description: str, variante: st
                                        "annuncio": clean_text(job_description)[0][:15000], "parole_chiave_ammesse": allowed},
                       profile_id=profile.id, session=session)
     data = master.model_dump(mode="json")
-    if result.get("label"):
+    if result.get("label") and title_refs(master):  # profilo senza titoli: nessun titolo inventato dall'AI
         data["basics"]["label"] = result["label"]
     if result.get("summary"):
         data["basics"]["summary"] = result["summary"]

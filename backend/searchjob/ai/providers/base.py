@@ -1,5 +1,7 @@
 """Interfaccia comune dei provider AI."""
 
+from collections.abc import Iterator
+from contextlib import contextmanager
 from dataclasses import dataclass
 from typing import Literal, Protocol
 
@@ -55,6 +57,17 @@ def send(client: httpx.Client, method: str, url: str, **kwargs: object) -> httpx
         response = client.request(method, url, **kwargs)  # type: ignore[arg-type]
     except httpx.TransportError as exc:
         raise ProviderError("unavailable", f"Impossibile raggiungere il servizio: {exc}") from exc
+    except (httpx.HTTPError, httpx.InvalidURL) as exc:  # redirect infiniti, risposta compressa rotta…
+        raise ProviderError("unavailable", f"Risposta del servizio non valida: {exc}") from exc
     if response.status_code >= 400:
         raise error_from_status(response.status_code, response.text)
     return response
+
+
+@contextmanager
+def readable() -> Iterator[None]:
+    """Risposta illeggibile (non JSON, campi mancanti o del tipo sbagliato) → ProviderError: il runner passa oltre."""
+    try:
+        yield
+    except (ValueError, TypeError, KeyError, AttributeError, IndexError) as exc:
+        raise ProviderError("unavailable", "Risposta del servizio non leggibile") from exc

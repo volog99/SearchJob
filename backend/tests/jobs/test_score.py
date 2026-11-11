@@ -139,3 +139,14 @@ def test_referent_name_not_sent_to_ai(db: Session, profile: Profile, monkeypatch
     monkeypatch.setattr(runner, "provider_factory", lambda conn: fake)
     import_manual(db, profile, None, "Cercasi carrellista a Dalmine. Referente: Mario Rossi, hr@brembo-logistica.it")
     assert "Mario Rossi" not in fake.calls[0]["messages"][-1]["content"]
+
+
+def test_import_manual_ai_description_and_url_no_type_error(db: Session, profile: Profile,
+                                                            monkeypatch: pytest.MonkeyPatch) -> None:
+    """B1: se l'AI restituisce `description` (o `url`) l'importazione non va in errore."""
+    answer = {**ANSWER, "posting": {**ANSWER["posting"], "description": "Descrizione dell'AI",
+                                    "url": "https://finto.example/x", "salary_min": 1}}
+    fake = FakeProvider([json.dumps(answer)] * 3)
+    monkeypatch.setattr(runner, "provider_factory", lambda conn: fake)
+    job, _ = import_manual(db, profile, None, "Cercasi carrellista a Dalmine")
+    assert job.data["description"] == "Descrizione dell'AI" and job.data["url"] is None

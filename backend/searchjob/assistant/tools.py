@@ -16,6 +16,7 @@ from searchjob.applications.models import Application
 from searchjob.assistant.status import user_status
 from searchjob.connectors import service as connector_service
 from searchjob.connectors.models import Connector
+from searchjob.core import clock
 from searchjob.jobs.models import Job, JobMatch
 from searchjob.plugins.commands import run_command
 from searchjob.plugins.models import Plugin
@@ -98,12 +99,12 @@ def _applications(session: Session, profile: Profile, args: dict) -> list[dict]:
         data = (session.get(Job, app.job_id).data if session.get(Job, app.job_id) else {}) or {}
         out.append({"id": str(app.id), "job_id": str(app.job_id), "titolo": data.get("title"),
                     "azienda": data.get("company"), "stato": app.status, "motivo": app.reason,
-                    "inviata_il": app.sent_at.date().isoformat() if app.sent_at else None})
+                    "inviata_il": clock.local_date(app.sent_at).isoformat() if app.sent_at else None})
     return out
 
 
 def _settings(session: Session, profile: Profile, args: dict) -> dict:
-    return get_settings(session).model_dump(exclude={"id"})
+    return get_settings(session).model_dump(mode="json", exclude={"id"})
 
 
 def _guide(session: Session, profile: Profile, args: dict) -> dict:

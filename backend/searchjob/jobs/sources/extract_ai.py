@@ -40,7 +40,9 @@ def extract_postings(session: Session, profile_id: uuid.UUID, html: str, page_ur
         url, email = item.get("url"), item.get("apply_email")
         if not _present(title, page) or (url and not _present(url, page)) or (email and not _present(email, page)):
             continue  # inventato o non verificabile: scartato
-        ident = hashlib.sha1(_fold(title).encode()).hexdigest()[:10]
+        place = url or item.get("location") or ""  # stesso titolo in luoghi diversi: annunci diversi
+        key = f"{title}|{place}" if place else title  # senza luogo la chiave resta quella di prima
+        ident = hashlib.sha1(_fold(key).encode()).hexdigest()[:10]
         jobs.append(RawJob(source_kind="jsonld", fetched_at=now, title=title, company=item.get("company"),
                            location=item.get("location"), description=item.get("description"), url=url,
                            apply_url=url or page_url, apply_email=email,

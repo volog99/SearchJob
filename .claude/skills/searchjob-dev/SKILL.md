@@ -103,6 +103,8 @@ description: Use when starting, implementing or finishing any development task i
       `commit()` del lavoro, mai con scritture aperte (errori 148–149: SQLite aspetta 30 s).
 - [ ] Un test che dura molto più del solito è quasi sempre un blocco SQLite: cercalo prima di andare avanti.
 - [ ] Anche nei rami d'errore (`except`) si fa `commit()` prima di `report` (errore 152).
+- [ ] Test: dentro il finto della chiamata esterna (AI, rete) `tests/utils/locks.write_lock_free()` deve dare True.
+- [ ] Casella email del profilo: sempre `applications.accounts.pick_account`; «oggi» e «mese» con `core.clock` (`day_start`, `month_start`, `local_date`).
 - [ ] Titoli delle notifiche con l'oggetto (nome del documento, annuncio…): `notify` non ripete un titolo uguale
       nelle 24 ore (errore 153).
 - [ ] Chiamate AI automatiche (non da un clic): dentro `runner.automatic()`, così contano nel tetto mensile.

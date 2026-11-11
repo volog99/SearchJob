@@ -166,6 +166,16 @@ class _Known:
         self.job, self.posting, self.keys, self.fp = job, posting, keys, fp
 
 
+def valid_url(url: str | None) -> str | None:
+    """L'URL se è un indirizzo web leggibile, altrimenti None (un link malformato non ferma la ricerca)."""
+    try:
+        parts = urlsplit(url or "")
+        _ = parts.port  # porta non numerica: ValueError
+    except ValueError:
+        return None
+    return url if parts.scheme in ("http", "https") and parts.hostname else None
+
+
 def upsert_jobs(session: Session, profile: Any, raws: list[RawJob],
                 source_id: Any = None) -> tuple[list[Job], int]:
     """Inserisce gli annunci nuovi e unisce i doppioni (anche con quelli già salvati).
@@ -176,6 +186,8 @@ def upsert_jobs(session: Session, profile: Any, raws: list[RawJob],
     new: list[Job] = []
     merged = 0
     for raw in raws:
+        if raw.url and valid_url(raw.url) is None:
+            raw = raw.model_copy(update={"url": None})
         posting = normalize(raw)
         ordered = [k for k in (raw.external_id, native_id(raw.url), canonical_key(raw.url)) if k]
         posting_keys = set(ordered)

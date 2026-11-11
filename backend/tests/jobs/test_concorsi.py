@@ -132,3 +132,11 @@ def test_inpa_backlog_read_in_later_runs_and_archive_skipped() -> None:
     second = inpa._new_ids(sitemap, {"vecchio", *(cid for _, cid in first)})
     assert len(first) + len(second) == 150  # gli arretrati arrivano al giro dopo
     assert not [cid for _, cid in first + second if cid.startswith("id1")  and len(cid) == 6]  # archivio mai letto
+
+
+def test_inpa_sitemap_read_past_500k_chars() -> None:
+    """B13: la sitemap si legge per intero (resta il tetto di 10 MB): i bandi oltre il vecchio taglio ci sono."""
+    big = SITEMAP.replace("<url>", "<!--" + "x" * 600_000 + "--><url>", 1)
+    with _client(_inpa_routes(**{inpa.SITEMAP: httpx.Response(200, text=big)})) as client:
+        jobs = get_adapter("inpa").fetch(_source(visti=[IDS[0]]), SearchQuery(), client=client)
+    assert len(jobs) == 2

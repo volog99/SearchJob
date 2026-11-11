@@ -102,7 +102,8 @@ class InpaAdapter:
     def fetch(self, source: Source, query: SearchQuery, *, client: httpx.Client) -> list[RawJob]:
         robots: dict = {}
         seen = list(source.config.get("visti") or [])
-        todo = _new_ids(fetch_page(SITEMAP, client, robots), set(seen))
+        sitemap = fetch_response(SITEMAP, client, robots).text  # per intero: resta il tetto di 10 MB
+        todo = _new_ids(sitemap, set(seen))
         roles = expand_roles(query.roles)
         jobs: list[RawJob] = []
         for url, cid in todo:

@@ -11,7 +11,8 @@ from sqlmodel import Session, select
 from searchjob.agent_errors import service as agent_errors
 from searchjob.ai.runner import AllModelsFailed, run_role
 from searchjob.applications import mailer as mailer_mod
-from searchjob.applications.models import Application, ApplicationEvent, MailAccount
+from searchjob.applications.accounts import pick_account
+from searchjob.applications.models import Application, ApplicationEvent
 from searchjob.core import clock, tasks
 from searchjob.core.config import settings
 from searchjob.core.db import engine
@@ -103,7 +104,7 @@ def send_followup(session: Session, app: Application, text: str | None = None) -
     if not body:
         raise FollowupError(409, "Nessuna bozza di sollecito da inviare")
     profile = session.get(Profile, app.profile_id)
-    account = session.exec(select(MailAccount).where(MailAccount.owner_id == profile.owner_id)).first() if profile else None
+    account = pick_account(session, profile) if profile else None
     if account is None:
         raise FollowupError(409, "Configura l'account email in Impostazioni")
     claimed = session.execute(update(Application).where(Application.id == app.id,

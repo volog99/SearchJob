@@ -60,6 +60,8 @@ def restore_backup(blob: bytes, password: str, data_dir: Path) -> None:
 def apply_pending_restore(data_dir: Path) -> bool:
     pending = data_dir / RESTORE_DB
     if pending.exists():
+        for suffix in ("-wal", "-shm"):  # file del database vecchio: SQLite li riapplicherebbe al nuovo
+            (data_dir / f"searchjob.db{suffix}").unlink(missing_ok=True)
         pending.replace(data_dir / "searchjob.db")
         return True
     return False

@@ -7,6 +7,7 @@ from typing import Any, Literal
 from fastapi import APIRouter, HTTPException, Response
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field, model_validator
+from sqlalchemy import func, update
 from sqlmodel import Session, col, delete, select
 
 from searchjob.ai.runner import AllModelsFailed
@@ -149,9 +150,14 @@ def confirm_proposal(message_id: uuid.UUID, session: SessionDep, user: CurrentUs
     if data.get("confermata_il"):
         raise HTTPException(409, "Azione già confermata")
     data["confermata_il"] = datetime.now(UTC).isoformat()
-    msg.data = data
-    session.add(msg)
+    claimed = session.execute(  # atomico: un doppio clic conferma una sola volta
+        update(ChatMessage).where(col(ChatMessage.id) == msg.id,
+                                  func.json_extract(ChatMessage.data, "$.confermata_il").is_(None))
+        .values(data=data))
     session.commit()
+    if claimed.rowcount != 1:  # type: ignore[attr-defined]
+        raise HTTPException(409, "Azione già confermata")
+    session.refresh(msg)
     profile = get_owned_profile(session, user, conv.profile_id)
     try:
         return _run_proposal(session, user, profile, proposal)

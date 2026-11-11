@@ -7,7 +7,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Any, Literal
 
-from searchjob.applications.forms.fields import FillPlan, FormField
+from searchjob.applications.forms.fields import FillPlan, FormField, checkbox_state
 from searchjob.applications.forms.snapshot import NEXT, Snapshot, read_fields
 
 CONFIRMED = re.compile(r"grazie|candidatura (è stata )?(inviata|ricevuta)|application (was )?(submitted|received)|"
@@ -62,7 +62,9 @@ def _fill(page: Any, snap: Snapshot, plan: FillPlan, files: dict[str, str], fill
         if f.kind == "radio":
             page.get_by_ref(snap.option_refs[ref][value]).check(timeout=ms)
         elif f.kind == "checkbox":
-            el.check(timeout=ms) if value == "true" else el.uncheck(timeout=ms)
+            if (state := checkbox_state(value)) is None:
+                continue  # risposta non chiara: la casella resta all'utente
+            el.check(timeout=ms) if state else el.uncheck(timeout=ms)
         elif f.kind == "select":
             el.select_option(label=value, timeout=ms)
         else:

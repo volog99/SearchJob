@@ -47,3 +47,32 @@ def test_backup_requires_unlocked_vault(client: TestClient, superuser_token_head
     vault.unlock("password-test")
     bad = client.post(f"{settings.API_V1_STR}/backup", json={"password": "altra-password"}, headers=superuser_token_headers)
     assert bad.status_code == 400
+
+
+def test_pending_restore_drops_old_wal_and_shm(tmp_path: Path) -> None:
+    """B8: il ripristino toglie i file -wal/-shm del database vecchio (dati mescolati)."""
+    from searchjob.core.backup import apply_pending_restore
+
+    src = _data_dir(tmp_path / "a")
+    dest = tmp_path / "b" / "data"
+    restore_backup(make_backup(src, "password-master"), "password-master", dest)
+    (dest / "searchjob.db").write_bytes(b"vecchio")
+    for suffix in ("-wal", "-shm"):
+        (dest / f"searchjob.db{suffix}").write_bytes(b"vecchio")
+    assert apply_pending_restore(dest)
+    assert not (dest / "searchjob.db-wal").exists() and not (dest / "searchjob.db-shm").exists()
+    con = sqlite3.connect(dest / "searchjob.db")
+    assert con.execute("select x from t").fetchone() == ("ok",)
+    con.close()
+
+
+def test_engine_disposed_at_shutdown(monkeypatch: pytest.MonkeyPatch) -> None:
+    """B8: allo spegnimento si chiudono le connessioni (il -wal si riversa nel database)."""
+    from searchjob.core.db import engine
+    from searchjob.main import app
+
+    calls: list[bool] = []
+    monkeypatch.setattr(engine, "dispose", lambda *a, **k: calls.append(True))
+    with TestClient(app):
+        pass
+    assert calls == [True]

@@ -216,3 +216,34 @@ def test_work_with_us_box_is_a_jobs_box(local: str) -> None:
 def test_other_boxes_are_not_jobs_boxes(local: str) -> None:
     # una persona o un reparto produttivo non sono caselle per le candidature
     assert out_mod._rank(f"{local}@acme.it", "acme.it") is None
+
+
+def test_stuck_sending_recovered_to_intervento(db: Session, profile: Profile) -> None:
+    """B3: un invio rimasto «sending» dopo un crash passa a «intervento» (mai una seconda email da solo)."""
+    old, fresh = _companies(db, profile, 2)
+    stuck = Outreach(company_id=old.id, profile_id=profile.id, status="sending", recipient="hr@x.it",
+                     claimed_at=NOW - timedelta(hours=1))
+    busy = Outreach(company_id=fresh.id, profile_id=profile.id, status="sending", recipient="hr@y.it",
+                    claimed_at=NOW - timedelta(minutes=2))
+    db.add_all([stuck, busy])
+    db.commit()
+    sender = _Sender()
+    send_due(db, NOW, send=sender)
+    db.refresh(stuck)
+    db.refresh(busy)
+    assert stuck.status == "intervento" and stuck.outcome and busy.status == "sending" and sender.sent == []
+
+
+def test_letter_ai_runs_without_open_writes(db: Session, profile: Profile, monkeypatch: pytest.MonkeyPatch) -> None:
+    """B15: la lettera (AI) di ogni azienda si prepara senza scritture SQLite aperte."""
+    from tests.utils.locks import write_lock_free
+
+    free: list[bool] = []
+
+    def spy(session, prof, company):  # type: ignore[no-untyped-def]
+        free.append(write_lock_free())
+        return PreparedLetter(f"Lettera per {company.name}", uuid.uuid4(), True)
+
+    monkeypatch.setattr(out_mod, "prepare_letter", spy)
+    enqueue(db, profile, [c.id for c in _companies(db, profile, 3)], "C", now=NOW)
+    assert free == [True, True, True]

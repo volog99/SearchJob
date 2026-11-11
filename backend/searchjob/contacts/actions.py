@@ -50,7 +50,7 @@ def draft_email(session: Session, profile: Any, contact: Contact, motivo: str) -
 
 def send_email(session: Session, profile: Any, contact: Contact, subject: str, body: str) -> ContactEvent:
     from searchjob.applications import mailer as mailer_mod
-    from searchjob.applications.models import MailAccount
+    from searchjob.applications.accounts import pick_account
     from searchjob.core.vault import VaultLocked, vault
 
     if reason := blocked_reason(session, profile.id, email=contact.email, phone=contact.phone):
@@ -59,7 +59,7 @@ def send_email(session: Session, profile: Any, contact: Contact, subject: str, b
         raise ActionError(409, "Questo contatto non ha un'email")
     if not body.strip():
         raise ActionError(422, "Scrivi il testo dell'email")
-    account = session.exec(select(MailAccount).where(MailAccount.owner_id == profile.owner_id)).first()
+    account = pick_account(session, profile)
     try:
         password = vault.get_secret(f"smtp:{account.address}") if account else None
     except VaultLocked:

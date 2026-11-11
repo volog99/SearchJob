@@ -296,3 +296,23 @@ def test_subject_cleaned_before_ai(env: dict[str, Any], monkeypatch: pytest.Monk
     monkeypatch.setattr(runner, "provider_factory", lambda conn: fake)
     replies.classify_reply(env["db"], env["profile"].id, _msg("Novità​ per lei", "Un saluto dal nostro ufficio."))
     assert fake.calls and "\\u200b" not in json.dumps(fake.calls)
+
+
+def test_ai_classification_runs_without_open_writes(env: dict[str, Any], monkeypatch: pytest.MonkeyPatch) -> None:
+    """B15: durante la chiamata AI non restano scritture SQLite aperte (gli altri non aspettano 30 s)."""
+    from tests.utils.locks import write_lock_free
+
+    db, profile = env["db"], env["profile"]
+    _account(db, profile)
+    env["app_for"]("Acme Finta Srl", "hr@acmefinta.it", None)
+    free: list[bool] = []
+
+    def spy(session, profile_id, msg):  # type: ignore[no-untyped-def]
+        free.append(write_lock_free())
+        return "colloquio", None
+
+    monkeypatch.setattr(replies, "classify_reply", spy)
+    inbox = [_msg("Colloquio", "La invitiamo a un colloquio.", mid=f"lock-{uuid.uuid4().hex}")]
+    monkeypatch.setattr(replies, "fetch_inbox", lambda account, password, since: inbox)
+    replies.process_replies(db, profile)
+    assert free == [True]

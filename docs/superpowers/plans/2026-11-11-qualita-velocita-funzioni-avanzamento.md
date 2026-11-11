@@ -19,7 +19,7 @@ Piano: `docs/superpowers/plans/2026-11-11-qualita-velocita-funzioni.md`.
 |---|---|---|
 | Analisi, ricerca, spec, piano | unita | #114 |
 | T1 Sicurezza e privacy (S1–S17, B9) | unita | #115 |
-| T2 Bug del backend (B1–B8, B10–B20) | in corso: affidata a un subagente Opus l'11/11 alle 17:05 UTC | — |
+| T2 Bug del backend (B1–B8, B10–B20) | unita | #117 |
 | T3 Bug del frontend e accessibilità | da fare | — |
 | T4 Velocità | da fare | — |
 | T5 Grafica dal vivo | da fare | — |

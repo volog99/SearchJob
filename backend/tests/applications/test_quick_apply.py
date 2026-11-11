@@ -186,3 +186,35 @@ def test_link_alive_uses_the_search_rules(monkeypatch: pytest.MonkeyPatch) -> No
     assert qa.link_alive("http://192.168.1.1/annuncio") is True
     assert qa.link_alive("http://[abc") is True  # link malformato: non blocca e non va in errore
     assert asked == []
+
+
+def test_email_send_marked_in_progress_before_sending(env, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    """B2: l'evento «invio_in_corso» è già salvato quando parte l'email."""
+    db = env["db"]
+    _account(db, env["profile"].owner_id)
+    seen: list[bool] = []
+
+    class _Spy(FakeMailer):
+        def send(self, account, password, to, subject, body, attachments) -> None:  # type: ignore[no-untyped-def]
+            with Session(db.get_bind()) as other:
+                app = other.exec(select(Application).where(Application.job_id == env["job"].id)).one()
+                seen.append(other.exec(select(ApplicationEvent).where(
+                    ApplicationEvent.application_id == app.id,
+                    ApplicationEvent.kind == "invio_in_corso")).first() is not None)
+            super().send(account, password, to, subject, body, attachments)
+
+    monkeypatch.setattr(qa.mailer_mod, "mailer", _Spy())
+    assert qa.quick_apply(db, env["profile"], env["job"].id).status == "inviata" and seen == [True]
+
+
+def test_error_after_send_never_resends(env, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    """B2: un errore dopo l'invio (rubrica, registro) non permette una seconda candidatura."""
+    from searchjob.contacts import ingest
+
+    db = env["db"]
+    _account(db, env["profile"].owner_id)
+    monkeypatch.setattr(ingest, "record_sent", lambda *a, **k: (_ for _ in ()).throw(RuntimeError("rubrica")))
+    assert qa.quick_apply(db, env["profile"], env["job"].id).status == "inviata"
+    for resend in (False, True):
+        qa.quick_apply(db, env["profile"], env["job"].id, resend=resend)
+    assert len(env["mail"].sent) == 1

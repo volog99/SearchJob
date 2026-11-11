@@ -83,3 +83,67 @@ def test_job_text_cleaned_before_ai(db: Session, profile: Profile, monkeypatch: 
     monkeypatch.setattr(runner, "provider_factory", lambda conn: fake)
     tailor_sheet(db, profile, HOSTILE)
     assert fake.calls and leaks(fake.calls) == []
+
+
+def _with(label: str | None = None, highlights: list[str] | None = None, master: Sheet = MASTER) -> Sheet:
+    data = master.model_dump(mode="json")
+    if label is not None:
+        data["basics"]["label"] = label
+    if highlights is not None:
+        data["work"][0]["highlights"] = highlights
+    return Sheet.model_validate(data)
+
+
+@pytest.mark.parametrize("label", ["Responsabile della logistica", "Team leader di magazzino", "Store manager"])
+def test_inflated_title_flagged(label: str) -> None:
+    """B10: un titolo che non somiglia a nessuna posizione della scheda non passa."""
+    assert "titolo" in {v.kind for v in check_fidelity(MASTER, _with(label=label))}
+
+
+@pytest.mark.parametrize("label", ["Carrellista esperto", "Carrellista", "Magazziniere", "Carrellista e magazziniere"])
+def test_legit_title_passes(label: str) -> None:
+    assert check_fidelity(MASTER, _with(label=label)) == []
+
+
+def test_title_kept_from_master_passes() -> None:
+    master = Sheet.model_validate({"basics": {"label": "Operatore logistico"}})
+    assert check_fidelity(master, _with(label="Operatore logistico", master=master)) == []
+
+
+def test_title_on_empty_master_flagged() -> None:
+    assert "titolo" in {v.kind for v in check_fidelity(Sheet(), _with(label="Direttore", master=Sheet()))}
+
+
+def test_invented_number_in_highlights_flagged() -> None:
+    """B10: i numeri dei punti riscritti devono comparire nella voce d'origine."""
+    kinds = {v.kind for v in check_fidelity(MASTER, _with(highlights=["Coordinato 12 colleghi", "Ridotto i tempi del 30%"]))}
+    assert "numeri" in kinds
+
+
+def test_numbers_from_origin_entry_pass() -> None:
+    master = Sheet.model_validate({**MASTER.model_dump(mode="json"), "work": [
+        {"name": "Logistica Nord S.r.l.", "position": "Carrellista", "startDate": "2022-03",
+         "highlights": ["Gestione di 3 linee di carico"]}]})
+    assert check_fidelity(master, _with(highlights=["Seguite 3 linee di carico dal 2022"], master=master)) == []
+
+
+def test_tailor_inflated_title_refused_and_recorded(db: Session, profile: Profile,
+                                                    monkeypatch: pytest.MonkeyPatch) -> None:
+    from searchjob.agent_errors.models import AgentError
+
+    _fake(monkeypatch, {"label": "Direttore di stabilimento", "summary": "Carrellista.", "skills_order": [],
+                        "highlights": {}})
+    with pytest.raises(FidelityError):
+        tailor_sheet(db, profile, "annuncio")
+    row = db.exec(select(AgentError).where(AgentError.role == "redattore_cv", AgentError.kind == "cv_non_fedele")).one()
+    assert any("titolo" in x for x in row.samples)
+
+
+def test_tailor_empty_profile_ignores_ai_title(db: Session, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Profilo vuoto: nessun titolo da confrontare, il CV resta senza titolo invece di bloccarsi."""
+    owner = db.exec(select(User)).first()
+    empty = Profile(owner_id=owner.id, name="Vuoto", sheet={})  # type: ignore[union-attr]
+    db.add(empty)
+    db.commit()
+    _fake(monkeypatch, {"label": "Magazziniere", "summary": "", "skills_order": [], "highlights": {}})
+    assert tailor_sheet(db, empty, "annuncio").basics.label is None

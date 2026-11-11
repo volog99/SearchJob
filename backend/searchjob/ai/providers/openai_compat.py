@@ -2,7 +2,7 @@
 
 import httpx
 
-from searchjob.ai.providers.base import Completion, Usage, send
+from searchjob.ai.providers.base import Completion, Usage, readable, send
 
 
 class OpenAICompatProvider:
@@ -22,14 +22,16 @@ class OpenAICompatProvider:
         body: dict = {"model": model, "messages": msgs, "max_tokens": max_tokens}
         if json_schema is not None:
             body["response_format"] = {"type": "json_object"}
-        data = send(self._client, "POST", f"{self._base}/chat/completions", json=body,
-                    headers=self._headers).json()
-        choice = (data.get("choices") or [{}])[0]
-        text = choice.get("message", {}).get("content") or ""
-        usage = data.get("usage") or {}
-        return Completion(text, Usage(usage.get("prompt_tokens", 0), usage.get("completion_tokens", 0)),
-                          data.get("model", model), truncated=choice.get("finish_reason") == "length")
+        response = send(self._client, "POST", f"{self._base}/chat/completions", json=body, headers=self._headers)
+        with readable():
+            data = response.json()
+            choice = (data.get("choices") or [{}])[0]
+            text = choice.get("message", {}).get("content") or ""
+            usage = data.get("usage") or {}
+            return Completion(text, Usage(int(usage.get("prompt_tokens", 0)), int(usage.get("completion_tokens", 0))),
+                              data.get("model", model), truncated=choice.get("finish_reason") == "length")
 
     def list_models(self) -> list[str]:
-        data = send(self._client, "GET", f"{self._base}/models", headers=self._headers).json()
-        return [m["id"] for m in data.get("data", [])]
+        response = send(self._client, "GET", f"{self._base}/models", headers=self._headers)
+        with readable():
+            return [str(m["id"]) for m in response.json().get("data", [])]

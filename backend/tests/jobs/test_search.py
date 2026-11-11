@@ -284,3 +284,26 @@ def test_unscored_jobs_retried_and_errors_short(env: dict[str, Any], monkeypatch
     monkeypatch.setattr(runner, "provider_factory", lambda conn: scorer)
     second = search.run_search(db, profile)
     assert second.new == 0 and second.scored == 1
+
+
+def test_fallback_alert_link_not_checked(env: dict[str, Any], monkeypatch: pytest.MonkeyPatch) -> None:
+    """B20: l'annuncio nato dal ripiego «oggetto + primo link» non viene spento dal controllo del link."""
+    db, profile = env["db"], env["profile"]
+    asked: list[str] = []
+    register_adapter(_FakeAdapter("email_alert_finta", [{**JOBS[0], "raw": {"ripiego": True}}]))
+    monkeypatch.setattr(search, "LINK_CHECK_KINDS", {"email_alert_finta"})
+    monkeypatch.setattr(search, "link_dead", lambda url, client=None: asked.append(url) or True)
+    _source(db, profile, "email_alert_finta")
+    search.run_search(db, profile)
+    job = db.exec(select(Job).where(Job.profile_id == profile.id)).one()
+    assert job.active is True and asked == []
+
+
+def test_long_search_with_running_task_not_closed(env: dict[str, Any]) -> None:
+    """B20: una ricerca lunga, con il suo task ancora in esecuzione, non si chiude come «interrotta»."""
+    db, profile = env["db"], env["profile"]
+    db.exec(delete(tasks.Task))  # type: ignore[call-overload]
+    db.add(tasks.Task(kind="search.run", payload={"profile_id": str(profile.id)}, status="running"))
+    db.add(SearchRun(profile_id=profile.id, status="in_corso", started_at=datetime.now(UTC) - timedelta(hours=2)))
+    db.commit()
+    assert search.last_run(db, profile.id).status == "in_corso"  # type: ignore[union-attr]

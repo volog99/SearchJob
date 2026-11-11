@@ -152,3 +152,20 @@ def test_contacts_not_in_provider_payload(db: Session, profile: Profile, monkeyp
     score_batch(db, profile, [job])
     sent = json.dumps(fake.calls[0]["messages"])
     assert "giulia.rossi" not in sent and "1234567" not in sent and "Giulia Rossi" not in sent
+
+
+def test_company_site_unreachable_is_empty_not_500() -> None:
+    """B16: «Trova contatti» con il sito dell'azienda che non risponde: nessun contatto, nessun errore."""
+    import httpx
+
+    def down(url: str) -> str:
+        raise httpx.ConnectTimeout("nessuna risposta")
+
+    assert company_site_contacts("dittafinta.it", down) == []
+
+    def half(url: str) -> str:
+        if url.endswith("/"):
+            return '<a href="/lavora-con-noi">Lavora con noi</a>'
+        raise httpx.ReadTimeout("lenta")
+
+    assert company_site_contacts("dittafinta.it", half) == []

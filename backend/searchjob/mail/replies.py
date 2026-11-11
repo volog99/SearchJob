@@ -192,7 +192,9 @@ def fetch_inbox(account: MailAccount, password: str, since: date) -> list[imap.A
 
 def process_replies(session: Session, profile: Any) -> int:
     """Legge le risposte e aggiorna le candidature abbinate con certezza; restituisce quante ne ha aggiornate."""
-    account = session.exec(select(MailAccount).where(MailAccount.owner_id == profile.owner_id)).first()
+    from searchjob.applications.accounts import pick_account
+
+    account = pick_account(session, profile)
     if account is None:
         return 0
     try:
@@ -230,6 +232,7 @@ def process_replies(session: Session, profile: Any) -> int:
                                              detail=f"{found['avviso']} Risposta suggerita: {found['risposta']}"[:1000]))
                 notify(session, profile.id, "serve_intervento", "L'azienda chiede la retribuzione attuale",
                        found["avviso"], link=f"/candidature?app={app.id}")
+            session.commit()  # niente scritture aperte durante la chiamata AI (regole 148–149)
             category, when = classify_reply(session, profile.id, msg)
             if category != "conferma" and not _NOREPLY.search(parseaddr(msg.sender)[1]):
                 from searchjob.contacts.ingest import (

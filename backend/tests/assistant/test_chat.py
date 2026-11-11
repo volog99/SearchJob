@@ -112,3 +112,18 @@ def test_guide_and_settings_tools(env: dict[str, Any]) -> None:
     sent = json.dumps(fake.calls, ensure_ascii=False)
     assert "master password" in sent.lower() and "score_threshold" in sent
     assert uuid  # import usato
+
+
+def test_settings_tool_with_dates_is_json(env: dict[str, Any]) -> None:
+    """B4: lo strumento «impostazioni» funziona anche con date nelle impostazioni."""
+    from datetime import UTC, datetime
+
+    from searchjob.assistant.tools import _settings
+    from searchjob.settings.service import update_settings
+
+    db = env["db"]
+    update_settings(db, {"spont_paused_until": datetime(2026, 11, 12, 9, tzinfo=UTC)})
+    try:
+        assert "2026-11-12" in json.dumps(_settings(db, None, {}))  # type: ignore[arg-type]
+    finally:
+        update_settings(db, {"spont_paused_until": None})

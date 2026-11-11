@@ -194,7 +194,11 @@ def extract_jobpostings(html: str, url: str) -> list[RawJob]:
                 data = json.loads(strip_json_comments(block))
             except json.JSONDecodeError:
                 continue
-        jobs.extend(_posting(n, url) for n in _nodes(data) if _is_job(n))
+        for node in (n for n in _nodes(data) if _is_job(n)):
+            try:
+                jobs.append(_posting(node, url))
+            except (ValueError, TypeError, AttributeError):  # un elemento anomalo non ferma gli altri
+                continue
     return jobs
 
 

@@ -37,6 +37,9 @@ async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
 
     clear_pending(FILES_DIR.parent)  # l'app è partita: una personalizzazione appena applicata funziona
     yield
+    from searchjob.core.db import engine
+
+    engine.dispose()  # connessioni chiuse: il -wal si riversa nel database prima di un ripristino
     logger.info("SearchJob spento")
 
 

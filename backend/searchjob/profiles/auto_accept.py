@@ -82,6 +82,21 @@ def schedule_checks(profile_id: Any) -> None:
     profile_letter.schedule(profile_id)
 
 
+def _restore(current: Any, before: Any, patch: Patch) -> Any:
+    """Rimette com'erano solo le chiavi che la proposta ha cambiato: le correzioni fatte dopo restano."""
+    if not isinstance(current, dict) or not isinstance(before, dict):
+        return before
+    out = dict(current)
+    for key in patch.value:
+        if key == "location" and isinstance(patch.value[key], dict):
+            old = before.get("location") or {}
+            out["location"] = {**(current.get("location") or {}),
+                               **{k: old.get(k) for k in patch.value["location"]}}
+        else:
+            out[key] = before.get(key)
+    return out
+
+
 def undo(session: Session, proposal: Any) -> Profile:
     """Toglie dalla scheda un dato entrato da solo (o rimette com'era un aggiornamento)."""
     profile = session.get(Profile, proposal.profile_id)
@@ -100,9 +115,9 @@ def undo(session: Session, proposal: Any) -> Profile:
         before = proposal.previous.get("value")
         if "/" in patch.path:
             name, index = patch.path.split("/", 1)
-            data[name][int(index)] = before
+            data[name][int(index)] = _restore(data[name][int(index)], before, patch)
         else:
-            data[patch.path] = before
+            data[patch.path] = _restore(data.get(patch.path), before, patch)
     profile.sheet = Sheet.model_validate(data).model_dump(mode="json", exclude_none=True)
     proposal.status = "annullata"
     session.add_all([profile, proposal])

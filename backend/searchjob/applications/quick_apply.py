@@ -1,5 +1,6 @@
 """Candidatura veloce via email: un clic, ma si ferma in «serve intervento» se qualcosa non è sicuro."""
 
+import logging
 import re
 import uuid
 from collections.abc import Callable
@@ -12,10 +13,11 @@ from sqlmodel import Session, select
 
 from searchjob.ai.runner import AllModelsFailed
 from searchjob.applications import mailer as mailer_mod
+from searchjob.applications.accounts import pick_account
 from searchjob.applications.letter import write_letter
 from searchjob.applications.mailer import Attachment
-from searchjob.applications.models import Application, ApplicationEvent, MailAccount
-from searchjob.core import audit
+from searchjob.applications.models import Application, ApplicationEvent
+from searchjob.core import audit, clock
 from searchjob.core.files import read_file
 from searchjob.core.vault import VaultLocked, vault
 from searchjob.cv.fidelity import FidelityError
@@ -66,12 +68,7 @@ def _stop(session: Session, app: Application, reason: str) -> Application:
     return app
 
 
-def _account(session: Session, owner_id: uuid.UUID, preferred: str | None) -> MailAccount | None:
-    """Solo gli account dell'utente proprietario del profilo: mai la casella di un altro familiare."""
-    accounts = session.exec(select(MailAccount).where(MailAccount.owner_id == owner_id)).all()
-    return next((a for a in accounts if a.address == preferred), accounts[0] if accounts else None)
-
-
+log = logging.getLogger(__name__)
 STALE = timedelta(minutes=10)
 
 
@@ -135,6 +132,10 @@ def quick_apply(session: Session, profile: Any, job_id: uuid.UUID, *, user_email
         return _run(session, profile, app, job, user_email, accept_risk, identity_document_ids, approved)
     except Exception as exc:  # qualsiasi errore imprevisto lascia la candidatura gestibile, mai bloccata
         session.rollback()
+        session.refresh(app)
+        if app.sent_at is not None:  # l'email è partita: resta «inviata», l'errore è solo nel registro
+            log.exception("Candidatura inviata, errore nel registro")
+            return app
         return _stop(session, app, f"Errore imprevisto: {exc}")
 
 
@@ -144,7 +145,7 @@ def _limit_reason(session: Session, profile: Any, app: Application, match: JobMa
     if app_settings.min_apply_score is not None and (match is None or match.score < app_settings.min_apply_score):
         return f"Punteggio sotto la soglia minima per candidarsi ({app_settings.min_apply_score})"
     if app_settings.daily_apply_cap is not None:
-        today = datetime.now(UTC).replace(hour=0, minute=0, second=0, microsecond=0)
+        today = clock.day_start()  # mezzanotte di Roma, non UTC (regola 57)
         sent = session.exec(select(Application).where(Application.profile_id == profile.id,
                                                       Application.id != app.id,
                                                       Application.sent_at >= today)).all()  # type: ignore[operator]
@@ -170,7 +171,7 @@ def _run(session: Session, profile: Any, app: Application, job: Job, user_email:
     if posting.apply_channel != "email" or not posting.apply_email:
         return _stop(session, app, "Annuncio senza email di candidatura: candidati dal link dell'annuncio")
     contacts = effective_contacts(profile)
-    account = _account(session, profile.owner_id, contacts.email)
+    account = pick_account(session, profile)
     if account is None:
         return _stop(session, app, "Configura l'account email in Impostazioni")
     if ID_REQUEST.search(job.raw_text or "") and not identity_document_ids:
@@ -213,13 +214,19 @@ def _run(session: Session, profile: Any, app: Application, job: Job, user_email:
         strength = next((x for x in [*(s.name for s in sheet.skills), *(w.position for w in sheet.work)] if x), None)
         if strength:
             subject = f"Candidatura: {posting.title or 'posizione aperta'} — {strength}" + (f" — {name}" if name else "")
+    marker = ApplicationEvent(application_id=app.id, kind="invio_in_corso")  # salvato prima dell'invio
+    session.add(marker)
+    session.commit()
     try:
         mailer_mod.mailer.send(account, password, posting.apply_email, subject, body, attachments)
-    except Exception as exc:  # errori SMTP: la candidatura resta da gestire, con il motivo
+    except Exception as exc:  # errori SMTP: l'email non è partita, la candidatura resta da gestire
+        session.delete(marker)
         return _stop(session, app, f"Invio email non riuscito: {exc}")
     app.status, app.reason, app.sent_at = "inviata", None, datetime.now(UTC)
     app.updated_at = app.sent_at
     app.attachments = [a.filename for a in attachments]
+    session.add(app)
+    session.commit()  # inviata: un errore dopo questo punto non permette un secondo invio
     _event(session, app, "inviata", f"Email a {posting.apply_email}")
     from searchjob.contacts.ingest import record_sent  # storico della rubrica
 

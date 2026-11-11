@@ -143,8 +143,9 @@ def _pipeline(session: Session, profile: Any, run: _Stats) -> None:
             run.collected += len(raws)
             new, merged = upsert_jobs(session, profile, raws, source_id=source.id)
             run.merged += merged
+            fallback = {r.url for r in raws if r.raw.get("ripiego")}  # «oggetto + primo link»: link non affidabile
             for job in new:
-                if (source.kind in LINK_CHECK_KINDS and job.url and _should_check_link(job.url)
+                if (source.kind in LINK_CHECK_KINDS and job.url and job.url not in fallback and _should_check_link(job.url)
                         and link_dead(job.url, client)):
                     job.active = False
                     session.add(job)
@@ -241,13 +242,19 @@ def last_run(session: Session, profile_id: uuid.UUID) -> SearchRun | None:
     run = session.exec(select(SearchRun).where(SearchRun.profile_id == profile_id)
                        .order_by(col(SearchRun.started_at).desc())).first()
     stale = datetime.now(UTC) - timedelta(minutes=LOCK_MINUTES)
-    if run and run.status == "in_corso" and _aware(run.started_at) < stale:
+    if (run and run.status == "in_corso" and _aware(run.started_at) < stale
+            and not _running_search(session, profile_id)):  # una ricerca lunga ancora in corso non è interrotta
         run.status, run.finished_at = "errore", datetime.now(UTC)
         run.errors = [*run.errors, "Ricerca interrotta (SearchJob è stato chiuso o riavviato)"]
         session.add(run)
         session.commit()
         session.refresh(run)
     return run
+
+
+def _running_search(session: Session, profile_id: uuid.UUID) -> bool:
+    running = session.exec(select(tasks.Task).where(tasks.Task.kind == "search.run", tasks.Task.status == "running")).all()
+    return any(t.payload.get("profile_id") == str(profile_id) for t in running)
 
 
 def _pending_task(session: Session, kind: str, profile_id: uuid.UUID) -> tasks.Task | None:

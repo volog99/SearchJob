@@ -2,7 +2,7 @@
 
 import httpx
 
-from searchjob.ai.providers.base import Completion, Usage, send
+from searchjob.ai.providers.base import Completion, Usage, readable, send
 
 API = "https://api.anthropic.com/v1"
 
@@ -22,12 +22,15 @@ class AnthropicProvider:
         body: dict = {"model": model, "max_tokens": max_tokens, "messages": messages}
         if system:
             body["system"] = system
-        data = send(self._client, "POST", f"{API}/messages", json=body, headers=self._headers).json()
-        text = "".join(b.get("text", "") for b in data.get("content", []) if b.get("type") == "text")
-        usage = data.get("usage", {})
-        return Completion(text, Usage(usage.get("input_tokens", 0), usage.get("output_tokens", 0)),
-                          data.get("model", model), truncated=data.get("stop_reason") == "max_tokens")
+        response = send(self._client, "POST", f"{API}/messages", json=body, headers=self._headers)
+        with readable():
+            data = response.json()
+            text = "".join(b.get("text", "") for b in data.get("content", []) if b.get("type") == "text")
+            usage = data.get("usage") or {}
+            return Completion(text, Usage(int(usage.get("input_tokens", 0)), int(usage.get("output_tokens", 0))),
+                              data.get("model", model), truncated=data.get("stop_reason") == "max_tokens")
 
     def list_models(self) -> list[str]:
-        data = send(self._client, "GET", f"{API}/models", headers=self._headers).json()
-        return [m["id"] for m in data.get("data", [])]
+        response = send(self._client, "GET", f"{API}/models", headers=self._headers)
+        with readable():
+            return [str(m["id"]) for m in response.json().get("data", [])]

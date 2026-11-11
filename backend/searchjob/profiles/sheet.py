@@ -4,7 +4,7 @@ import re
 import uuid
 from typing import Any, Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 
 class Source(BaseModel):
@@ -113,6 +113,13 @@ class Patch(BaseModel):
     path: str
     value: dict[str, Any]
     source: Source = Field(default_factory=Source)
+
+    @model_validator(mode="after")
+    def _no_update_on_whole_list(self) -> Patch:
+        """Un `update` su un elenco intero (work, skills…) lo azzererebbe: serve l'indice («work/0»)."""
+        if self.op == "update" and self.path in _LISTS:
+            raise ValueError(f"Aggiornamento dell'elenco «{self.path}» senza indice")
+        return self
 
 
 class Conflict(BaseModel):

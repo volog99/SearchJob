@@ -13,6 +13,7 @@ Piano: `docs/superpowers/plans/2026-11-11-qualita-velocita-funzioni.md`.
 | Analisi · interfaccia dal vivo | 86 | 333k | 1 ripresa | 35 voci con schermate e misure; ha dovuto scrivere da sé l'avvio su Linux e i dati finti |
 | Spec, piano, domande | ~25 | 0 | 0 | quattro domande di scelta e una di approvazione |
 | T1 · sicurezza e privacy (17 voci) | ~75 | 0 | 3 | fatta senza subagenti; 7 commit, 40 test nuovi, 3 guardie verificate con una mutazione |
+| T2 · bug del backend (19 voci) | ~110 | 0 | 6 | fatta senza subagenti; 7 commit; backend 1849 verdi, E2E 177 verdi al primo giro; 60 test nuovi (rossi prima della correzione); helper nuovi: `applications.accounts.pick_account`, `clock.day_start`/`local_date`, `providers.base.readable`, `tests/utils/locks.write_lock_free` |
 
 ## Sprechi trovati e ottimizzazioni applicate
 

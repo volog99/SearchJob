@@ -7,9 +7,10 @@ from typing import Any
 from sqlmodel import Session, col, select
 
 from searchjob.applications import mailer as mailer_mod
+from searchjob.applications.accounts import pick_account
 from searchjob.applications.ics import ROME
-from searchjob.applications.models import Application, ApplicationEvent, MailAccount
-from searchjob.core import tasks
+from searchjob.applications.models import Application, ApplicationEvent
+from searchjob.core import clock, tasks
 from searchjob.core.config import settings
 from searchjob.core.db import engine
 from searchjob.core.vault import VaultLocked, vault
@@ -72,7 +73,7 @@ def send_weekly_summaries(session: Session) -> int:
             text += "\n\nOsservazioni:\n" + "\n".join(f"- {line}" for line in comment)
         notify(session, profile.id, "riepilogo", "Riepilogo della settimana", text, link="/candidature")
         sent += 1
-        account = session.exec(select(MailAccount).where(MailAccount.owner_id == profile.owner_id)).first()
+        account = pick_account(session, profile)
         if email and account:
             try:
                 mailer_mod.mailer.send(account, vault.get_secret(f"smtp:{account.address}") or "", account.address,
@@ -85,7 +86,7 @@ def send_weekly_summaries(session: Session) -> int:
 def poll_weekly() -> None:
     """Il lunedì dalle 8: il controllo dei 6 giorni evita doppi invii."""
     global _last_check
-    now = datetime.now(UTC)
+    now = datetime.now(UTC).astimezone(clock.ROME)  # lunedì alle 8 in Italia (regola 57)
     if now.weekday() != 0 or now.hour < 8 or time.monotonic() - _last_check < 3600:
         return
     _last_check = time.monotonic()

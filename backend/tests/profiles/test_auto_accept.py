@@ -96,3 +96,38 @@ def test_each_analyzed_document_gets_its_notification(db: Session, profile: Prof
     titles = [n.title for n in db.exec(select(Notification).where(Notification.profile_id == profile.id,
                                                                   Notification.kind == "documento")).all()]
     assert len(titles) == 2 and any("attestato.pdf" in t for t in titles)
+
+
+def test_undo_keeps_later_edits_to_other_keys(db: Session, profile: Profile) -> None:
+    """B6: «Annulla» rimette solo le chiavi toccate dalla proposta, non le correzioni fatte dopo."""
+    autos = {p.patch["path"]: p for p in _analyze(db, profile)["automatica"]}
+    row = db.get(Profile, profile.id)
+    row.sheet = {**row.sheet, "basics": {**row.sheet["basics"], "email": "nuova@finta.it", "summary": "Scritto dopo"}}  # type: ignore[union-attr]
+    db.add(row)
+    db.commit()
+    auto_accept.undo(db, autos["basics"])
+    db.expire_all()
+    basics = db.get(Profile, profile.id).sheet["basics"]  # type: ignore[union-attr]
+    assert basics.get("label") is None and basics["email"] == "nuova@finta.it" and basics["summary"] == "Scritto dopo"
+
+
+def test_update_on_list_path_rejected_analysis_goes_on(db: Session, profile: Profile, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    """B7: una patch `update` su un elenco intero non azzera l'elenco né blocca l'analisi."""
+    answer = json.dumps({"doc_type": "CV", "category": "lavoro", "expiry": None, "patches": [
+        {"op": "update", "path": "work", "value": {"name": "Altro"}},
+        {"op": "update", "path": "skills", "value": {"value": []}},
+        {"op": "add", "path": "skills", "value": {"name": "Muletto"}}]})
+    monkeypatch.setattr(runner, "provider_factory", lambda conn: FakeProvider([answer] * 3))
+    _analyze(db, profile)
+    sheet = db.get(Profile, profile.id).sheet  # type: ignore[union-attr]
+    assert [w["name"] for w in sheet["work"]] == ["Logistica Nord"] and [s["name"] for s in sheet["skills"]] == ["Muletto"]
+
+
+def test_patch_model_rejects_update_on_whole_list() -> None:
+    from pydantic import ValidationError
+
+    from searchjob.profiles.sheet import Patch
+
+    with pytest.raises(ValidationError):
+        Patch(op="update", path="skills", value={"value": []})
+    assert Patch(op="update", path="skills/0", value={"name": "x"}).path == "skills/0"

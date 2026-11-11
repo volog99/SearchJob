@@ -76,5 +76,5 @@ def retry_task(task_id: uuid.UUID, user: CurrentUser) -> Task:
     _visible_task(task_id, user)
     task = requeue(task_id)
     if task is None:
-        raise HTTPException(404, NOT_FOUND)
+        raise HTTPException(409, "Si riprova solo un'attività non riuscita")
     return task

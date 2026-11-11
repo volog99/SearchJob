@@ -101,3 +101,13 @@ def test_adapter_reads_configured_page_and_respects_robots(monkeypatch) -> None:
         pass
     else:
         raise AssertionError("robots.txt ignorato")
+
+
+def test_one_odd_item_does_not_break_the_page() -> None:
+    """B12: un elemento anomalo si scarta, gli altri annunci della pagina restano."""
+    import json as _json
+
+    odd = {"@type": "JobPosting", "title": "Strano", "jobLocation": {"address": {"addressLocality": {"x": 1}}}}
+    good = {"@type": "JobPosting", "title": "Magazziniere"}
+    html = "".join(f'<script type="application/ld+json">{_json.dumps(n)}</script>' for n in (odd, good))
+    assert [j.title for j in extract_jobpostings(html, "https://finta.it/a")] == ["Magazziniere"]
