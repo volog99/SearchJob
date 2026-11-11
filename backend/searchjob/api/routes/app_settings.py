@@ -29,6 +29,10 @@ class AppSettingsIn(BaseModel):
     stale_malus: Annotated[int, Field(ge=0, le=50)] | None = None
     repost_count: Annotated[int, Field(ge=2, le=20)] | None = None
     repost_malus: Annotated[int, Field(ge=0, le=50)] | None = None
+    ghost_no_deadline_malus: Annotated[int, Field(ge=0, le=50)] | None = None  # annuncio fantasma (T8)
+    ghost_unstructured_malus: Annotated[int, Field(ge=0, le=50)] | None = None
+    ghost_gone_malus: Annotated[int, Field(ge=0, le=50)] | None = None
+    ghost_multicity_malus: Annotated[int, Field(ge=0, le=50)] | None = None
     requirement_cap: Annotated[int, Field(ge=0, le=100)] | None = None
     minimi_malus: Annotated[int, Field(ge=0, le=50)] | None = None
     routing_url: Annotated[str, Field(max_length=300)] | None = None  # server OSRM proprio (vuoto = FOSSGIS)

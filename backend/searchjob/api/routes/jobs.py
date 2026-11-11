@@ -66,15 +66,21 @@ def list_jobs(profile_id: uuid.UUID, session: SessionDep, user: CurrentUser) -> 
     minutes = minutes_for(session, profile, {j.id: JobPosting.model_validate(j.data or {}) for j in jobs})
     out = [JobWithMatch(job=j, match=session.get(JobMatch, j.id), commute_minutes=minutes.get(j.id))
            for j in jobs]  # le spontanee non sono annunci
-    from searchjob.jobs.staleness import refresh_labels
+    from searchjob.jobs.staleness import refresh_labels, same_text_cities
     from searchjob.settings.service import get_settings
 
     cfg, now = get_settings(session), datetime.now(UTC)
-    changed = [x.match for x in out if x.match and refresh_labels(x.match, x.job.data or {}, now, cfg)]
+    cities = same_text_cities([x.job.data or {} for x in out])  # stesso testo in più città (T8)
+    changed = [x.match for x, n in zip(out, cities, strict=True)
+               if x.match and refresh_labels(x.match, x.job.data or {}, now, cfg, active=x.job.active,
+                                             source=x.job.source, cities=n)]
+    result = sorted(out, key=lambda x: -(x.match.score if x.match else -1))
     if changed:
+        payload = [x.model_dump() for x in result]  # prima del commit: dopo, gli oggetti scaduti perdono i campi
         session.add_all(changed)
         session.commit()
-    return sorted(out, key=lambda x: -(x.match.score if x.match else -1))
+        return [JobWithMatch.model_validate(p) for p in payload]
+    return result
 
 
 @router.get("/commute/fuel-prices", response_model=list[FuelAverage])

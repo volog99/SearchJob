@@ -14,6 +14,9 @@ export const KIND_LABEL: Record<string, string> = {
   gu_concorsi: "Gazzetta Ufficiale, concorsi",
   agency: "Agenzie per il lavoro",
   jobspy: "Indeed Italia",
+  arbeitnow: "Arbeitnow (da remoto)",
+  remotive: "Remotive (da remoto)",
+  remoteok: "Remote OK (da remoto)",
 }
 
 /** Classe del classificatore (`classify_site`) → cosa vuol dire per chi usa l'app. */

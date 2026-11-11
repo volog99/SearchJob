@@ -81,3 +81,53 @@ def test_labels_refreshed_when_list_is_shown(client, superuser_token_headers: di
     assert any(lbl["kind"] == "fantasma" for lbl in row["match"]["labels"]) and row["match"]["score"] < 80
     [again] = client.get(f"{settings.API_V1_STR}/profiles/{p.id}/jobs", headers=superuser_token_headers).json()
     assert again["match"]["score"] == row["match"]["score"]  # il malus si applica una volta sola
+
+
+# --- Segnali di annuncio fantasma validi in Italia (T8, spec 2026-11-11 §5.3) ---
+from searchjob.jobs.staleness import ghost_signals, refresh_labels, same_text_cities  # noqa: E402
+
+
+def test_ghost_signals_each_with_weight_and_explanation() -> None:
+    cfg = AppSettings()
+    labels = ghost_signals({"description": "x"}, active=False, source="extract_ai", cities=3, cfg=cfg)
+    kinds = {lbl["kind"]: lbl for lbl in labels}
+    assert set(kinds) == {"senza_scadenza", "senza_dati", "sparito", "piu_citta"}
+    assert kinds["sparito"]["malus"] == cfg.ghost_gone_malus
+    assert all(lbl["help"] for lbl in labels)  # spiegazione leggibile nel dettaglio
+
+
+def test_ghost_signals_absent_on_a_healthy_posting() -> None:
+    data = {"expires_at": "2026-12-31", "description": "x"}
+    assert ghost_signals(data, active=True, source="jsonld", cities=1, cfg=AppSettings()) == []
+
+
+def test_ghost_signals_empty_fields_do_not_break() -> None:
+    assert ghost_signals({}, active=None, source=None, cities=0, cfg=AppSettings()) == [
+        {"kind": "senza_scadenza", "text": "Senza data di scadenza", "malus": 2,
+         "help": "Molti annunci veri indicano entro quando candidarsi; da solo non basta per dirlo fantasma."}]
+
+
+def test_weight_zero_turns_a_signal_off() -> None:
+    cfg = AppSettings(ghost_no_deadline_malus=0)
+    assert ghost_signals({}, active=True, source="jsonld", cities=1, cfg=cfg) == []
+
+
+def test_same_text_cities_counts_distinct_places() -> None:
+    long = "Cerchiamo magazziniere con esperienza. " * 5
+    jobs = [{"description": long, "location": "Bergamo"}, {"description": long, "location": "Milano"},
+            {"description": long, "location": "Brescia"}, {"description": "altro", "location": "Roma"}]
+    counts = same_text_cities(jobs)
+    assert counts[0] == 3 and counts[3] == 0  # testo corto: nessun confronto
+    assert same_text_cities([{}])[0] == 0  # senza testo nessun conteggio
+
+
+def test_refresh_labels_applies_ghost_malus_once() -> None:
+    class M:
+        score, labels = 80, []
+
+    m, cfg = M(), AppSettings()
+    extra = {"active": False, "source": "jsonld", "cities": 1}
+    assert refresh_labels(m, {"expires_at": "2026-12-31"}, NOW, cfg, **extra) is True
+    assert m.score == 80 - cfg.ghost_gone_malus
+    assert refresh_labels(m, {"expires_at": "2026-12-31"}, NOW, cfg, **extra) is False  # nessun doppio malus
+    assert m.score == 80 - cfg.ghost_gone_malus

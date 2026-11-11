@@ -25,7 +25,7 @@ Piano: `docs/superpowers/plans/2026-11-11-qualita-velocita-funzioni.md`.
 | T5 Grafica dal vivo (+ chiavi in `queryKeys.ts`) | unita | #121 |
 | T6 Ricerca veloce e comandi | unita | #122 |
 | T7 Affinità in locale | unita | #123 |
-| T8 Annuncio fantasma e nuove fonti | da fare | — |
+| T8 Annuncio fantasma e nuove fonti | unita | #124 |
 | Fine (check completo, documenti, skill) | da fare | — |
 
 ## Scelte dell'utente già prese

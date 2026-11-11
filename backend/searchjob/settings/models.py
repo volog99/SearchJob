@@ -28,6 +28,11 @@ class AppSettings(SQLModel, table=True):
     stale_malus: int = 10
     repost_count: int = 3
     repost_malus: int = 5
+    # segnali di annuncio fantasma (spec 2026-11-11 §5.3): 0 = spento
+    ghost_no_deadline_malus: int = 2
+    ghost_unstructured_malus: int = 3
+    ghost_gone_malus: int = 15
+    ghost_multicity_malus: int = 5
     requirement_cap: int = 50  # punteggio massimo con un requisito obbligatorio mancante
     minimi_malus: int = 15  # RAL sotto i minimi del CCNL
     routing_url: str | None = Field(default=None, max_length=300)  # server OSRM proprio (vuoto = FOSSGIS)

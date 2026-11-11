@@ -195,6 +195,7 @@ export default function JobDetail({
           {(m?.labels ?? []).map((l) => (
             <Badge
               key={`${l.kind}-${l.text}`}
+              title={l.help ? String(l.help) : undefined} // perché il segnale conta (T8)
               variant={
                 l.kind === "sotto_minimi" || l.kind === "requisito_mancante"
                   ? "destructive"
@@ -205,6 +206,18 @@ export default function JobDetail({
             </Badge>
           ))}
         </div>
+      )}
+      {(m?.labels ?? []).some((l) => l.help) && (
+        <ul className="flex flex-col gap-0.5 text-xs text-muted-foreground">
+          {(m?.labels ?? [])
+            .filter((l) => l.help)
+            .map((l) => (
+              <li key={`${l.kind}-perche`}>
+                <span className="font-medium">{String(l.text)}:</span>{" "}
+                {String(l.help)}
+              </li>
+            ))}
+        </ul>
       )}
       <Points
         items={(m?.pros ?? []).slice(0, 3)}

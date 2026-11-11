@@ -19,6 +19,7 @@ Piano: `docs/superpowers/plans/2026-11-11-qualita-velocita-funzioni.md`.
 | T5 · grafica dal vivo (G, resto di F1) | ~110 | 0 | 5 | fatta dal coordinatore; 13 commit; fatte G1–G5, G7, G9, G11–G14, G16, G17, G20, G22, G24, G29, G35 e regole di rifinitura; tutte le chiavi radice in `K`; 7 E2E e 8 test unitari nuovi (rossi prima); script nuovo `scripts/design/scatti.mjs` (schermate e scorrimenti orizzontali) |
 | T6 · ricerca veloce e comandi | ~95 | 0 | 5 | fatta dal coordinatore; FTS5 per tipo con trigger e ricostruzione all'avvio, API con test di separazione e conteggio delle query, palette Ctrl+K, scorciatoie, interruttore; tavola nel mockup; 7 test backend, 5 unitari, 3 E2E nuovi |
 | T7 · affinità in locale | ~70 | 0 | 2 | fatta dal coordinatore dopo la scelta dell'utente sulle dipendenze; prova del modello in un ambiente a parte; solo model2vec (niente sqlite-vec); 9 test backend e 2 E2E nuovi |
+| T8 · annuncio fantasma e fonti nuove | ~75 | 0 | 3 | fatta dal coordinatore; 4 segnali con pesi e spiegazione (migrazione 0088); 3 adattatori con fixture da risposte vere; trovato e corretto un bug latente dell'elenco annunci (oggetti scaduti dopo il commit); 14 test backend e 1 E2E nuovi |
 
 ## Sprechi trovati e ottimizzazioni applicate
 

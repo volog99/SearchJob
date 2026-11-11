@@ -511,6 +511,22 @@ export type AppSettings = {
      */
     repost_malus?: number;
     /**
+     * Ghost No Deadline Malus
+     */
+    ghost_no_deadline_malus?: number;
+    /**
+     * Ghost Unstructured Malus
+     */
+    ghost_unstructured_malus?: number;
+    /**
+     * Ghost Gone Malus
+     */
+    ghost_gone_malus?: number;
+    /**
+     * Ghost Multicity Malus
+     */
+    ghost_multicity_malus?: number;
+    /**
      * Requirement Cap
      */
     requirement_cap?: number;
@@ -716,6 +732,22 @@ export type AppSettingsIn = {
      * Repost Malus
      */
     repost_malus?: number | null;
+    /**
+     * Ghost No Deadline Malus
+     */
+    ghost_no_deadline_malus?: number | null;
+    /**
+     * Ghost Unstructured Malus
+     */
+    ghost_unstructured_malus?: number | null;
+    /**
+     * Ghost Gone Malus
+     */
+    ghost_gone_malus?: number | null;
+    /**
+     * Ghost Multicity Malus
+     */
+    ghost_multicity_malus?: number | null;
     /**
      * Requirement Cap
      */

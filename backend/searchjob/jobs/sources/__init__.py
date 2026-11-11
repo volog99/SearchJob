@@ -58,7 +58,11 @@ DEFAULT_SOURCES = (("email_alert", "Avvisi email dei portali", "disattiva"),
                    ("jooble", "Jooble (serve una chiave gratuita)", "disattiva"),
                    ("inpa", "Concorsi pubblici (inPA)", "disattiva"),
                    ("gu_concorsi", "Gazzetta Ufficiale · Concorsi", "disattiva"),
-                   ("agency", "Agenzie per il lavoro (Randstad, Gi Group, Manpower, Adecco, Umana)", "disattiva"))
+                   ("agency", "Agenzie per il lavoro (Randstad, Gi Group, Manpower, Adecco, Umana)", "disattiva"),
+                   # lavoro da remoto aperto all'Italia (T8): API pubbliche senza chiave, spente di serie
+                   ("arbeitnow", "Arbeitnow (da remoto, Europa)", "disattiva"),
+                   ("remotive", "Remotive (da remoto)", "disattiva"),
+                   ("remoteok", "Remote OK (da remoto)", "disattiva"))
 
 
 def ensure_default_sources(session: Session, profile_id: uuid.UUID) -> list[Source]:
@@ -151,6 +155,7 @@ def validate_source_config(kind: str, config: dict) -> dict:
 def _register_builtin() -> None:
     from searchjob.jobs.sources.adzuna import AdzunaAdapter
     from searchjob.jobs.sources.agency_jsonld import AgencyAdapter
+    from searchjob.jobs.sources.arbeitnow import ArbeitnowAdapter
     from searchjob.jobs.sources.ats import AtsAdapter
     from searchjob.jobs.sources.email_alert import EmailAlertAdapter
     from searchjob.jobs.sources.gu_concorsi import GuConcorsiAdapter
@@ -160,10 +165,12 @@ def _register_builtin() -> None:
     from searchjob.jobs.sources.jsonld import JsonLdAdapter
     from searchjob.jobs.sources.public_endpoint import PublicEndpointAdapter
     from searchjob.jobs.sources.recipe_page import RecipePageAdapter
+    from searchjob.jobs.sources.remoteok import RemoteOkAdapter
+    from searchjob.jobs.sources.remotive import RemotiveAdapter
 
     for adapter in (EmailAlertAdapter(), JsonLdAdapter(), AdzunaAdapter(), JoobleAdapter(), AtsAdapter(),
                     RecipePageAdapter(), PublicEndpointAdapter(), InpaAdapter(), GuConcorsiAdapter(),
-                    AgencyAdapter(), JobSpyAdapter()):
+                    AgencyAdapter(), JobSpyAdapter(), ArbeitnowAdapter(), RemotiveAdapter(), RemoteOkAdapter()):
         register_adapter(adapter)
 
 
