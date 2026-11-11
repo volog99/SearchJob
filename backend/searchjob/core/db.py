@@ -30,7 +30,10 @@ if _is_sqlite:
 def optimize_db() -> None:
     """All'avvio: SQLite aggiorna le statistiche degli indici che servono (P7)."""
     if _is_sqlite:
-        with engine.connect() as conn:
+        from searchjob.quicksearch.index import install
+
+        with engine.begin() as conn:
+            install(conn)  # indice della ricerca veloce allineato anche dopo un ripristino (T6)
             conn.exec_driver_sql("PRAGMA optimize")
 
 

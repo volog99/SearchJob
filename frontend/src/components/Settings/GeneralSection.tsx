@@ -19,6 +19,7 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { romeDay } from "@/lib/dates"
 import { saveBlob } from "@/lib/download"
+import { setShortcutsEnabled, shortcutsEnabled } from "@/lib/shortcuts"
 import { SettingsGroup } from "./SettingsGroup"
 import { errorReason, useAppSettings } from "./useAppSettings"
 
@@ -133,6 +134,31 @@ function Backup({ admin }: { admin: boolean }) {
   )
 }
 
+/** Scorciatoie da tastiera (spec 2026-11-11 §5.1): accese di serie, la scelta resta in questo browser. */
+function ShortcutsToggle() {
+  const [on, setOn] = useState(shortcutsEnabled)
+  return (
+    <label className="flex items-start gap-2 text-sm">
+      <input
+        type="checkbox"
+        className="mt-0.5 size-4"
+        checked={on}
+        onChange={(e) => {
+          setShortcutsEnabled(e.target.checked)
+          setOn(e.target.checked)
+        }}
+      />
+      <span className="flex flex-col gap-0.5">
+        <span className="font-medium">Scorciatoie da tastiera</span>
+        <span className="text-xs text-muted-foreground">
+          «g» poi una lettera per le pagine, «/» per cercare, «?» per l'elenco.
+          Ctrl K resta sempre attivo.
+        </span>
+      </span>
+    </label>
+  )
+}
+
 export default function GeneralSection({ admin }: { admin: boolean }) {
   const { data, save } = useAppSettings()
   return (
@@ -151,6 +177,7 @@ export default function GeneralSection({ admin }: { admin: boolean }) {
             Per ora l'app è solo in italiano.
           </span>
         </div>
+        <ShortcutsToggle />
       </SettingsGroup>
       <SettingsGroup
         section="generale"

@@ -1,7 +1,7 @@
 // Guscio dell'app (spec 2026-11-10 §4 e §11): intestazione con barra globale, striscia «senza connessione»,
 // contenuto, barra di stato in basso; Assistente e Appunti in pannelli laterali aperti dalle icone.
 import { createFileRoute, Outlet, redirect } from "@tanstack/react-router"
-import { Bot } from "lucide-react"
+import { Bot, Search } from "lucide-react"
 import { lazy, Suspense, useEffect, useRef, useState } from "react"
 import ActionWatcher from "@/components/Actions/ActionWatcher"
 import ErrorsButton from "@/components/AgentErrors/ErrorsButton"
@@ -16,6 +16,8 @@ import VaultGate, { useVaultLocked } from "@/components/Common/VaultGate"
 import { OPEN_NOTES } from "@/components/Notes/FromNotes"
 import NotesButton from "@/components/Notes/NotesButton"
 import Bell from "@/components/Notifications/Bell"
+import CommandPalette from "@/components/Palette/CommandPalette"
+import { ShortcutsHelp, useShortcuts } from "@/components/Palette/Shortcuts"
 import AppSidebar from "@/components/Sidebar/AppSidebar"
 import ActivityButton from "@/components/Tasks/ActivityButton"
 import { Button } from "@/components/ui/button"
@@ -25,6 +27,7 @@ import {
   SidebarTrigger,
 } from "@/components/ui/sidebar"
 import { isLoggedIn } from "@/hooks/useAuth"
+import { OPEN_ASSISTANT, OPEN_PALETTE } from "@/lib/shortcuts"
 import { cn } from "@/lib/utils"
 
 // pesanti e aperti di rado: si scaricano solo al primo uso (P1)
@@ -54,12 +57,19 @@ function Layout() {
     window.addEventListener(OPEN_NOTES, open)
     return () => window.removeEventListener(OPEN_NOTES, open)
   }, [])
+  useEffect(() => {
+    const open = () => setAssistantOpen(true) // dalla palette dei comandi
+    window.addEventListener(OPEN_ASSISTANT, open)
+    return () => window.removeEventListener(OPEN_ASSISTANT, open)
+  }, [])
+  useShortcuts() // Ctrl+K, «g» + lettera, «/», «?» (spec 2026-11-11 §5.1)
   return (
     <SidebarProvider
       // cassaforte chiusa: la barra laterale resta visibile ma attenuata
       className={cn(locked && "[&_[data-slot=sidebar]]:opacity-60")}
     >
       {/* primo elemento con Tab: si salta menu e intestazione (G14) */}
+      {/* biome-ignore lint/a11y/useValidAnchor: il link di salto resta un link; il clic sposta anche il fuoco */}
       <a
         href="#contenuto"
         onClick={(e) => {
@@ -75,6 +85,22 @@ function Layout() {
         <header className="sticky top-0 z-10 flex h-16 shrink-0 items-center gap-2 border-b bg-background px-4">
           <SidebarTrigger className="-ml-1 text-muted-foreground" />
           <ProfileSwitcher />
+          <Button
+            variant="outline"
+            size="sm"
+            aria-label="Cerca ovunque" // nome diverso dai campi «Cerca» delle pagine
+            className="ml-2 gap-2 text-muted-foreground max-sm:px-2"
+            onClick={() => window.dispatchEvent(new CustomEvent(OPEN_PALETTE))}
+          >
+            <Search className="size-4" />
+            <span className="max-sm:hidden">Cerca</span>
+            <kbd
+              aria-hidden
+              className="rounded border bg-surface-2 px-1 font-mono text-[11px] max-md:hidden"
+            >
+              Ctrl K
+            </kbd>
+          </Button>
           <div className="ml-auto flex shrink-0 items-center gap-1">
             <ActivityButton />
             <NotesButton
@@ -119,6 +145,8 @@ function Layout() {
           </Suspense>
         </AssistantPanel>
         <ActionWatcher />
+        <CommandPalette />
+        <ShortcutsHelp />
         {notesOpen && (
           <Suspense fallback={null}>
             <NotesPanel onClose={() => setNotesOpen(false)} />

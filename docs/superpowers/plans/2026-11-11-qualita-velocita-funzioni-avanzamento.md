@@ -23,12 +23,13 @@ Piano: `docs/superpowers/plans/2026-11-11-qualita-velocita-funzioni.md`.
 | T3 Bug del frontend e accessibilità | unita | #118 |
 | T4 Velocità | unita | #120 |
 | T5 Grafica dal vivo (+ chiavi in `queryKeys.ts`) | unita | #121 |
-| T6 Ricerca veloce e comandi | da fare | — |
+| T6 Ricerca veloce e comandi | unita | #122 |
 | T7 Affinità in locale | da fare | — |
 | T8 Annuncio fantasma e nuove fonti | da fare | — |
 | Fine (check completo, documenti, skill) | da fare | — |
 
 ## Scelte dell'utente già prese
+T7 (11/11/2026): eccezione alla regola «nessuna dipendenza» per `model2vec` e `sqlite-vec`, come nello spec.
 Tutto a tappe; registrazione chiusa con interruttore; documenti non riconosciuti come oggi ma con più tipi; funzioni
 nuove: ricerca veloce e comandi, affinità in locale, annuncio fantasma e fonti (niente estensione del browser); piano
 approvato; esecuzione affidata a subagenti con il modello adatto.

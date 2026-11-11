@@ -1,0 +1,75 @@
+// Ricerca veloce e comandi (T6): solo tastiera — apri, cerca, vai al risultato; scorciatoie e loro elenco.
+import { expect, test } from "@playwright/test"
+
+const ready = async (page: import("@playwright/test").Page) =>
+  expect(page.getByRole("button", { name: "Appunti" }).first()).toBeVisible()
+
+test("Ctrl+K, cerco un annuncio e con Invio lo apro", async ({ page }) => {
+  await page.route("**/api/v1/profiles/*/search?q=*", (route) =>
+    route.fulfill({
+      json: {
+        jobs: [
+          {
+            id: "job-finto-1",
+            title: "Magazziniere notturno",
+            subtitle: "Ditta Finta · Bergamo",
+          },
+        ],
+        companies: [],
+        contacts: [],
+      },
+    }),
+  )
+  await page.goto("/")
+  await ready(page)
+  await page.keyboard.press("Control+k")
+  const input = page.getByPlaceholder(
+    "Cerca pagine, azioni, annunci, aziende, contatti…",
+  )
+  await expect(input).toBeFocused()
+  await input.fill("magazz")
+  await expect(
+    page.getByRole("option", { name: /Magazziniere notturno/ }),
+  ).toBeVisible()
+  await page.keyboard.press("Enter")
+  await expect(page).toHaveURL(/\/annunci\?.*annuncio=job-finto-1/)
+})
+
+test("dalla palette si va a una pagina e si apre l'assistente", async ({
+  page,
+}) => {
+  await page.goto("/")
+  await ready(page)
+  await page.getByRole("button", { name: "Cerca ovunque" }).click()
+  await page.keyboard.type("contatti")
+  await page.getByRole("option", { name: "Contatti" }).first().click()
+  await expect(page).toHaveURL(/\/contatti/)
+  await page.keyboard.press("Control+k")
+  await expect(
+    page.getByPlaceholder("Cerca pagine, azioni, annunci, aziende, contatti…"),
+  ).toBeFocused()
+  await page.keyboard.type("assistente")
+  await page.keyboard.press("Enter")
+  await expect(page.getByRole("dialog", { name: "Assistente" })).toBeVisible()
+})
+
+test("g poi a porta agli Annunci; ? mostra l'elenco; nei campi non scattano", async ({
+  page,
+}) => {
+  await page.goto("/")
+  await ready(page)
+  await page.keyboard.press("g")
+  await page.keyboard.press("a")
+  await expect(page).toHaveURL(/\/annunci/)
+  await page.keyboard.type("?")
+  await expect(
+    page.getByRole("dialog", { name: "Scorciatoie da tastiera" }),
+  ).toBeVisible()
+  await page.keyboard.press("Escape")
+  await page.goto("/contatti")
+  const search = page.getByPlaceholder("Cerca nome, azienda, email…")
+  await search.click()
+  await page.keyboard.type("ga")
+  await expect(page).toHaveURL(/\/contatti/)
+  await expect(search).toHaveValue("ga")
+})

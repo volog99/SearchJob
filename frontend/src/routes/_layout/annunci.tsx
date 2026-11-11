@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query"
 import { createFileRoute, useNavigate } from "@tanstack/react-router"
+import { useEffect, useRef } from "react"
 
 import {
   ApplicationsService,
@@ -34,6 +35,7 @@ type AnnunciSearch = {
   giorni?: number
   filtro?: string
   annuncio?: string
+  avvia?: boolean // «Avvia ricerca» dalla palette dei comandi
 }
 
 export const Route = createFileRoute("/_layout/annunci")({
@@ -43,13 +45,14 @@ export const Route = createFileRoute("/_layout/annunci")({
     giorni: Number(search.giorni) > 0 ? Number(search.giorni) : undefined,
     filtro: typeof search.filtro === "string" ? search.filtro : undefined,
     annuncio: typeof search.annuncio === "string" ? search.annuncio : undefined,
+    avvia: search.avvia === true || search.avvia === "true" ? true : undefined,
   }),
   head: () => ({ meta: [{ title: "Annunci - SearchJob" }] }),
 })
 
 function Annunci() {
   const { active, isLoading, isError } = useActiveProfile()
-  const { mansione, giorni, filtro, annuncio } = Route.useSearch()
+  const { mansione, giorni, filtro, annuncio, avvia } = Route.useSearch()
   const navigate = useNavigate({ from: Route.fullPath }) // dalla Dashboard: annunci di una mansione nel periodo
   const appSettings = useQuery({
     queryKey: [K.appSettings],
@@ -57,6 +60,13 @@ function Annunci() {
   })
   const id = active?.id ?? ""
   const search = useSearchRun(id)
+  const started = useRef(false)
+  useEffect(() => {
+    if (!avvia || !id || started.current) return
+    started.current = true // una sola volta, poi il parametro sparisce dall'URL
+    if (!search.running) search.start.mutate()
+    navigate({ search: (s) => ({ ...s, avvia: undefined }), replace: true })
+  }, [avvia, id, search.running, search.start, navigate])
   const sourcesList = useSources(id).data ?? []
   const prefs = useQuery({
     queryKey: profileKey(id, "preferences"),

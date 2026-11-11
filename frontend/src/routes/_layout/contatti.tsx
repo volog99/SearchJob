@@ -24,12 +24,13 @@ const KINDS: ContactFilter[] = [
   "non_contattare",
   "promemoria",
 ]
-type ContattiSearch = { c?: string; filter?: ContactFilter }
+type ContattiSearch = { c?: string; filter?: ContactFilter; nuovo?: boolean }
 
 export const Route = createFileRoute("/_layout/contatti")({
   component: Contatti,
   validateSearch: (search: Record<string, unknown>): ContattiSearch => ({
     c: typeof search.c === "string" ? search.c : undefined,
+    nuovo: search.nuovo === true || search.nuovo === "true" ? true : undefined, // dalla palette
     filter: KINDS.includes(search.filter as ContactFilter)
       ? (search.filter as ContactFilter)
       : undefined,
@@ -39,7 +40,7 @@ export const Route = createFileRoute("/_layout/contatti")({
 
 function Contatti() {
   const { active, isLoading, isError } = useActiveProfile()
-  const { filter, c } = Route.useSearch()
+  const { filter, c, nuovo } = Route.useSearch()
   const navigate = useNavigate({ from: Route.fullPath })
   const [q, setQ] = useState("")
   const id = active?.id ?? ""
@@ -68,7 +69,18 @@ function Contatti() {
         className="mb-0"
         title="Contatti"
         subtitle="Referenti di annunci e aziende, con storico e promemoria. Restano sul tuo computer."
-        actions={<AddContactDialog profileId={id} />}
+        actions={
+          <AddContactDialog
+            profileId={id}
+            startOpen={nuovo}
+            onOpened={() =>
+              navigate({
+                search: (s) => ({ ...s, nuovo: undefined }),
+                replace: true,
+              })
+            }
+          />
+        }
       />
       <ContactFilters
         q={q}

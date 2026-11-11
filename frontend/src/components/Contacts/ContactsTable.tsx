@@ -102,6 +102,7 @@ export default function ContactsTable({
       columns={columns}
       data={rows}
       listBelow={1280}
+      pageSize={500} // la rubrica si scorre tutta, come prima: un contatto nuovo non finisce a pagina 2
       onRowClick={(r) => onOpen(r.id)}
     />
   )

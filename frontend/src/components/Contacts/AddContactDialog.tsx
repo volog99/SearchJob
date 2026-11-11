@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query"
 import { useNavigate } from "@tanstack/react-router"
-import { useRef, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import { toast } from "sonner"
 
 import { ContactsService } from "@/client"
@@ -28,8 +28,22 @@ const FIELDS: [string, string][] = [
 ]
 
 /** Inserimento a mano: basta un'email o un telefono (spec Contatti §4). */
-export default function AddContactDialog({ profileId }: { profileId: string }) {
-  const [open, setOpen] = useState(false)
+export default function AddContactDialog({
+  profileId,
+  startOpen,
+  onOpened,
+}: {
+  profileId: string
+  /** Aperta subito («Nuovo contatto» dalla palette); `onOpened` toglie il parametro dall'URL. */
+  startOpen?: boolean
+  onOpened?: () => void
+}) {
+  const [open, setOpen] = useState(Boolean(startOpen))
+  useEffect(() => {
+    if (!startOpen) return
+    setOpen(true)
+    onOpened?.()
+  }, [startOpen, onOpened])
   const [values, setValues] = useState<Record<string, string>>({})
   const queryClient = useQueryClient()
   const { showErrorToast } = useCustomToast()

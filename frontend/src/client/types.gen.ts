@@ -3101,6 +3101,24 @@ export type HTTPValidationError = {
 };
 
 /**
+ * Hit
+ */
+export type Hit = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Title
+     */
+    title: string;
+    /**
+     * Subtitle
+     */
+    subtitle?: string;
+};
+
+/**
  * InsightExperiment
  */
 export type InsightExperiment = {
@@ -5345,6 +5363,24 @@ export type Question = {
      * Esempio
      */
     esempio?: string | null;
+};
+
+/**
+ * QuickSearchOut
+ */
+export type QuickSearchOut = {
+    /**
+     * Jobs
+     */
+    jobs: Array<Hit>;
+    /**
+     * Companies
+     */
+    companies: Array<Hit>;
+    /**
+     * Contacts
+     */
+    contacts: Array<Hit>;
 };
 
 /**
@@ -9880,6 +9916,41 @@ export type jobsSetJobStatusResponses = {
 };
 
 export type jobsSetJobStatusResponse = jobsSetJobStatusResponses[keyof jobsSetJobStatusResponses];
+
+export type quicksearchQuickSearchData = {
+    body?: never;
+    path: {
+        /**
+         * Profile Id
+         */
+        profile_id: string;
+    };
+    query?: {
+        /**
+         * Q
+         */
+        q?: string;
+    };
+    url: '/api/v1/profiles/{profile_id}/search';
+};
+
+export type quicksearchQuickSearchErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type quicksearchQuickSearchError = quicksearchQuickSearchErrors[keyof quicksearchQuickSearchErrors];
+
+export type quicksearchQuickSearchResponses = {
+    /**
+     * Successful Response
+     */
+    200: QuickSearchOut;
+};
+
+export type quicksearchQuickSearchResponse = quicksearchQuickSearchResponses[keyof quicksearchQuickSearchResponses];
 
 export type jobsStartSearchData = {
     body?: never;

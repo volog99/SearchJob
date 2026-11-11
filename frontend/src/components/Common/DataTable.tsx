@@ -35,7 +35,6 @@ import { useWidthBelow } from "@/hooks/useMobile"
 import { cn } from "@/lib/utils"
 
 declare module "@tanstack/react-table" {
-  // biome-ignore lint/correctness/noUnusedVariables: firma imposta dalla libreria
   interface ColumnMeta<TFeatures, TData, TValue> {
     /** Nell'elenco compatto la cella si nasconde quando è vuota. */
     optional?: boolean
@@ -54,6 +53,8 @@ interface DataTableProps<TData extends RowData> {
   data: TData[]
   /** Sotto questa larghezza della finestra la tabella diventa un elenco a due righe (G3, G4). */
   listBelow?: number
+  /** Righe per pagina (di serie 10); un elenco da scorrere tutto (rubrica) ne passa di più. */
+  pageSize?: number
   /** Clic sulla riga (tabella ed elenco): apre il dettaglio. */
   onRowClick?: (row: TData) => void
 }
@@ -68,9 +69,13 @@ export function DataTable<TData extends RowData>({
   columns,
   data,
   listBelow = 768,
+  pageSize,
   onRowClick,
 }: DataTableProps<TData>) {
   const table = useTable({
+    ...(pageSize
+      ? { initialState: { pagination: { pageIndex: 0, pageSize } } }
+      : {}),
     features: dataTableFeatures,
     data,
     columns,
@@ -93,6 +98,10 @@ export function DataTable<TData extends RowData>({
                     onRowClick && "cursor-pointer",
                   )}
                   onClick={onRowClick && (() => onRowClick(row.original))}
+                  onKeyDown={
+                    onRowClick &&
+                    ((e) => e.key === "Enter" && onRowClick(row.original))
+                  }
                 >
                   <div className="text-sm font-medium">
                     {flexRender(

@@ -56,6 +56,11 @@ def run_migrations_offline():
         context.run_migrations()
 
 
+def _include_object(obj, name, type_, reflected, compare_to):  # type: ignore[no-untyped-def]
+    """Le tabelle FTS5 della ricerca veloce (e le loro tabelle interne) non sono modelli: alembic le ignora."""
+    return not (type_ == "table" and name and "_fts" in name)
+
+
 def run_migrations_online():
     """Run migrations in 'online' mode.
 
@@ -78,6 +83,7 @@ def run_migrations_online():
             target_metadata=target_metadata,
             compare_type=True,
             render_as_batch=True,
+            include_object=_include_object,
         )
 
         with context.begin_transaction():
