@@ -16,8 +16,7 @@ import VaultGate, { useVaultLocked } from "@/components/Common/VaultGate"
 import { OPEN_NOTES } from "@/components/Notes/FromNotes"
 import NotesButton from "@/components/Notes/NotesButton"
 import Bell from "@/components/Notifications/Bell"
-import CommandPalette from "@/components/Palette/CommandPalette"
-import { ShortcutsHelp, useShortcuts } from "@/components/Palette/Shortcuts"
+import useShortcuts from "@/components/Palette/useShortcuts"
 import AppSidebar from "@/components/Sidebar/AppSidebar"
 import ActivityButton from "@/components/Tasks/ActivityButton"
 import { Button } from "@/components/ui/button"
@@ -27,12 +26,26 @@ import {
   SidebarTrigger,
 } from "@/components/ui/sidebar"
 import { isLoggedIn } from "@/hooks/useAuth"
-import { OPEN_ASSISTANT, OPEN_PALETTE } from "@/lib/shortcuts"
+import { OPEN_ASSISTANT, OPEN_PALETTE, OPEN_SHORTCUTS } from "@/lib/shortcuts"
 import { cn } from "@/lib/utils"
 
 // pesanti e aperti di rado: si scaricano solo al primo uso (P1)
 const ChatPanel = lazy(() => import("@/components/Assistant/ChatPanel"))
 const NotesPanel = lazy(() => import("@/components/Notes/NotesPanel"))
+// palette ed elenco delle scorciatoie: si scaricano al primo uso, non all'apertura dell'app
+const CommandPalette = lazy(() => import("@/components/Palette/CommandPalette"))
+const ShortcutsHelp = lazy(() => import("@/components/Palette/Shortcuts"))
+
+/** Vero dal primo evento `name` in poi: il componente pigro si monta lì e ascolta da solo i successivi. */
+function useMountedOn(name: string) {
+  const [mounted, setMounted] = useState(false)
+  useEffect(() => {
+    const on = () => setMounted(true)
+    window.addEventListener(name, on)
+    return () => window.removeEventListener(name, on)
+  }, [name])
+  return mounted
+}
 
 export const Route = createFileRoute("/_layout")({
   component: Layout,
@@ -63,6 +76,8 @@ function Layout() {
     return () => window.removeEventListener(OPEN_ASSISTANT, open)
   }, [])
   useShortcuts() // Ctrl+K, «g» + lettera, «/», «?» (spec 2026-11-11 §5.1)
+  const paletteMounted = useMountedOn(OPEN_PALETTE)
+  const shortcutsMounted = useMountedOn(OPEN_SHORTCUTS)
   return (
     <SidebarProvider
       // cassaforte chiusa: la barra laterale resta visibile ma attenuata
@@ -145,8 +160,10 @@ function Layout() {
           </Suspense>
         </AssistantPanel>
         <ActionWatcher />
-        <CommandPalette />
-        <ShortcutsHelp />
+        <Suspense fallback={null}>
+          {paletteMounted && <CommandPalette defaultOpen />}
+          {shortcutsMounted && <ShortcutsHelp defaultOpen />}
+        </Suspense>
         {notesOpen && (
           <Suspense fallback={null}>
             <NotesPanel onClose={() => setNotesOpen(false)} />

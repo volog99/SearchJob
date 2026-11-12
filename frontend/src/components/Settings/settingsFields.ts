@@ -2,78 +2,14 @@
 // Serve a disegnare le sezioni e alla ricerca. Un test del backend controlla che ogni campo di
 // AppSettings abbia qui il suo posto (`backend/tests/settings/test_sections.py`).
 
-export type SectionId =
-  | "generale"
-  | "sicurezza"
-  | "ai"
-  | "sistema"
-  | "ricerca"
-  | "candidature"
-  | "connettori"
-  | "notifiche"
-  | "avanzate"
+import type { SectionId } from "./settingsSections"
 
-export type Section = {
-  id: SectionId
-  title: string
-  description: string
-  sub?: boolean // sottovoce rientrata (Chiavi API sotto Intelligenza artificiale)
-  adminOnly?: boolean // per gli altri utenti: sola lettura
-}
-
-export const SECTIONS: Section[] = [
-  {
-    id: "generale",
-    title: "Generale",
-    description: "Aspetto, lingua, dati e backup.",
-  },
-  {
-    id: "sicurezza",
-    title: "Account e sicurezza",
-    description: "Il tuo account, la password, la cassaforte e la privacy.",
-  },
-  {
-    id: "ai",
-    title: "Intelligenza artificiale",
-    description: "Livello di qualità, ruoli e spesa dell'AI.",
-    adminOnly: true,
-  },
-  {
-    id: "sistema",
-    title: "Sistema",
-    description: "Stato della ricerca automatica, uso dell'AI e chiavi API.",
-    sub: true,
-  },
-  {
-    id: "ricerca",
-    title: "Ricerca annunci",
-    description: "Fonti, valutazione, frequenze e regole di lettura dei siti.",
-    adminOnly: true,
-  },
-  {
-    id: "candidature",
-    title: "Candidature",
-    description: "Posta, limiti, portali, spontanee, CV ed esperimenti.",
-    adminOnly: true,
-  },
-  {
-    id: "connettori",
-    title: "Connettori e plugin",
-    description: "Servizi collegati e plugin installati.",
-  },
-  {
-    id: "notifiche",
-    title: "Notifiche",
-    description: "Quali eventi ti avvisano e il riepilogo settimanale.",
-    adminOnly: true, // le impostazioni dell'app sono comuni a tutti gli utenti
-  },
-  {
-    id: "avanzate",
-    title: "Avanzate",
-    description: "Modalità sviluppatore e utenti.",
-    adminOnly: true,
-  },
-]
+export {
+  SECTIONS,
+  type Section,
+  type SectionId,
+  sectionOf,
+} from "./settingsSections"
 
 export type FieldKind = "number" | "switch" | "select" | "custom"
 
@@ -477,9 +413,9 @@ export const FIELDS: FieldDef[] = [
     "ricerca",
     "Affinità in locale",
     "Soglia di affinità (%)",
-    "Sotto questa affinità l'annuncio non va all'AI. Da misurare sui tuoi annunci prima di alzarla.",
-    25,
-    { max: 100, presets: [15, 25, 35, 45] },
+    "Sotto questa affinità l'annuncio non va all'AI. A 15 % resta quasi ogni annuncio pertinente; più in alto si risparmia di più ma se ne perde qualcuno.",
+    15,
+    { max: 100, presets: [10, 15, 20, 25] },
   ),
   // Candidature
   c(
@@ -718,8 +654,6 @@ export const FIELDS: FieldDef[] = [
     ["admin", "amministratore"],
   ),
 ]
-
-export const sectionOf = (id: string) => SECTIONS.find((x) => x.id === id)
 
 export const fieldsOf = (section: SectionId, group: string) =>
   FIELDS.filter((f) => f.section === section && f.group === group)

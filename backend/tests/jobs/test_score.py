@@ -116,9 +116,13 @@ def test_anonymous_posting_flagged(db: Session, profile: Profile, monkeypatch: p
     assert any("anonimo" in f for f in match.scam_flags) and any("WhatsApp" in f for f in match.scam_flags)
 
 
-def test_jobs_api_flow(client, normal_user_token_headers, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+def test_jobs_api_flow(client, normal_user_token_headers, monkeypatch, db) -> None:  # type: ignore[no-untyped-def]
     from searchjob.core import tasks
     from searchjob.core.config import settings
+
+    if db.exec(select(ProviderConnection)).first() is None:  # autonomo: non dipende dai test che lo creano prima
+        db.add(ProviderConnection(kind="api", provider="anthropic", label="cloud"))
+        db.commit()
 
     fake = FakeProvider([json.dumps(ANSWER)] * 3)
     monkeypatch.setattr(runner, "provider_factory", lambda conn: fake)

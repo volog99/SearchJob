@@ -2,7 +2,9 @@
 Annunci simili, doppioni della stessa azienda e prefiltro prima del Valutatore. Senza modello: tutto spento."""
 
 import hashlib
+import re
 import uuid
+from difflib import SequenceMatcher
 from typing import Any
 
 import numpy as np
@@ -14,6 +16,7 @@ from searchjob.jobs.clean import posting_for_ai
 from searchjob.jobs.models import Job
 
 DUPLICATE = 0.93  # somiglianza oltre la quale due annunci della stessa azienda sono proposti come doppione
+DUPLICATE_TITLE = 0.9  # e titoli quasi uguali: stesso testo con livello diverso («Staff» / «Senior») non è un doppione
 SIMILAR = 5
 
 
@@ -81,6 +84,15 @@ def _company(job: Job) -> str:
     return " ".join(str((job.data or {}).get("company") or "").lower().split())
 
 
+def _title(job: Job) -> str:
+    text = re.sub(r"\(.*?\)", " ", str((job.data or {}).get("title") or "").lower())
+    return " ".join(re.findall(r"[a-z0-9àèéìòù]+", text))
+
+
+def _same_role(a: Job, b: Job) -> bool:
+    return SequenceMatcher(None, _title(a), _title(b)).ratio() >= DUPLICATE_TITLE
+
+
 def similar(session: Session, job_id: uuid.UUID, k: int = SIMILAR) -> list[dict[str, Any]]:
     """Annunci dello stesso profilo più vicini a questo; «duplicate» se della stessa azienda e quasi uguali."""
     job = session.get(Job, job_id)
@@ -105,7 +117,8 @@ def similar(session: Session, job_id: uuid.UUID, k: int = SIMILAR) -> list[dict[
             continue
         out.append({"id": str(other.id), "title": (other.data or {}).get("title") or "Annuncio",
                     "company": (other.data or {}).get("company") or "", "affinity": round(float(sim) * 100),
-                    "duplicate": bool(float(sim) >= DUPLICATE and _company(other) and _company(other) == _company(job))})
+                    "duplicate": bool(float(sim) >= DUPLICATE and _company(other) and _company(other) == _company(job)
+                                      and _same_role(other, job))})
     return out
 
 

@@ -5,13 +5,14 @@ import threading
 import time
 from collections.abc import Callable
 from pathlib import Path
+from typing import Any
 
 import numpy as np
 
 from searchjob.core.files import FILES_DIR
 
 MODEL_ID = "minishlab/potion-multilingual-128M"
-IDLE_SECONDS = 600  # dopo 10 minuti senza uso il modello esce dalla memoria (~0,5 GB, ~1,9 GB al caricamento)
+IDLE_SECONDS = 600  # dopo 10 minuti senza uso il modello esce dalla memoria (~1,4 GB al caricamento, vettori su disco)
 
 Encoder = Callable[[list[str]], np.ndarray]
 _override: Encoder | None = None
@@ -47,13 +48,36 @@ def encode(texts: list[str]) -> np.ndarray:
     else:
         with _lock:
             if _loaded is None:
-                from model2vec import StaticModel  # import pesante: solo quando serve
-
-                _loaded = StaticModel.from_pretrained(str(model_dir()))
+                _loaded = load_static(model_dir())
             _last_used = time.monotonic()
             vectors = np.asarray(_loaded.encode(texts), dtype=np.float32)  # type: ignore[attr-defined]
     norms = np.linalg.norm(vectors, axis=1, keepdims=True)
     return vectors / np.where(norms == 0, 1, norms)
+
+
+def load_static(folder: Path) -> Any:
+    """Carica il modello con la tabella dei vettori mappata dal file (np.memmap): resta su disco e in memoria
+    entrano solo le righe usate. Misurato: stessi vettori di `from_pretrained`, ~0,5 GB in meno al caricamento.
+    Se il file non ha la forma attesa si torna al caricamento normale."""
+    import json
+    import struct
+
+    from model2vec import StaticModel  # import pesante: solo quando serve
+    from tokenizers import Tokenizer
+
+    try:
+        path = folder / "model.safetensors"
+        with path.open("rb") as f:
+            size = struct.unpack("<Q", f.read(8))[0]
+            info = json.loads(f.read(size))["embeddings"]
+        dtype = {"F32": np.float32, "F16": np.float16}[info["dtype"]]
+        vectors = np.memmap(path, dtype=dtype, mode="r", offset=8 + size + info["data_offsets"][0],
+                            shape=tuple(info["shape"]))
+        config = json.loads((folder / "config.json").read_text(encoding="utf-8"))
+        return StaticModel(vectors=vectors, tokenizer=Tokenizer.from_file(str(folder / "tokenizer.json")),
+                           normalize=config.get("normalize"))
+    except (KeyError, ValueError, OSError):
+        return StaticModel.from_pretrained(str(folder))
 
 
 def release_idle() -> None:

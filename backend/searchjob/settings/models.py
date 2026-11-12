@@ -18,7 +18,7 @@ class AppSettings(SQLModel, table=True):
     notify_above_threshold: bool = True
     # affinità in locale (spec 2026-11-11 §5.2): prefiltro spento finché non si misura sui dati veri
     affinity_prefilter: bool = False
-    affinity_threshold: int = 25
+    affinity_threshold: int = 15  # tarata su ~400 annunci veri: a 15 % resta il 98–100 % dei pertinenti
     show_technical: bool = False  # «Mostra dettagli tecnici»: token, scheda Sviluppo, stato del sistema (spec Fase 10 §10.5)
     auto_accept_proposals: bool = True  # i dati senza conflitto dei documenti entrano da soli (spec Fase 9 §2)
     weekly_summary_email: bool = False

@@ -9,7 +9,10 @@ import { useEffect } from "react"
 
 import SettingsSection from "@/components/Settings/SettingsSections"
 import { focusField } from "@/components/Settings/SettingsUi"
-import { type SectionId, sectionOf } from "@/components/Settings/settingsFields"
+import {
+  type SectionId,
+  sectionOf,
+} from "@/components/Settings/settingsSections"
 import useAuth from "@/hooks/useAuth"
 
 export const Route = createFileRoute("/_layout/settings/$section")({

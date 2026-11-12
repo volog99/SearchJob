@@ -126,6 +126,15 @@ export default function CatalogPicker({
   useEffect(() => {
     setActive(highlightValue(ids ? ids.split("\n") : [], !!canCustom, stale))
   }, [ids, canCustom, stale])
+  // Invio mentre l'elenco si aggiorna: si ricorda e vale appena arrivano i risultati (prima andava perso)
+  const [pendingEnter, setPendingEnter] = useState(false)
+  useEffect(() => {
+    if (!pendingEnter || stale) return
+    setPendingEnter(false)
+    const first = items[0]
+    if (first) pick({ id: first.id, label: first.label }, first)
+    else if (canCustom) pick({ id: null, label: typed, custom: true })
+  })
   const noList = type === null || (list.isSuccess && !q && items.length === 0)
   const pills = showAll ? value : value.slice(0, MAX_PILLS)
 
@@ -158,10 +167,18 @@ export default function CatalogPicker({
             shouldFilter={false}
             value={active}
             onValueChange={setActive}
+            onKeyDown={(e) => {
+              if (e.key !== "Enter" || (!stale && active)) return
+              e.preventDefault() // cmdk non sceglie: lo fa l'effetto qui sopra a risultati arrivati
+              if (text.trim()) setPendingEnter(true)
+            }}
           >
             <CommandInput
               value={text}
-              onValueChange={setText}
+              onValueChange={(v) => {
+                setText(v)
+                setPendingEnter(false) // si sta ancora scrivendo
+              }}
               placeholder="Cerca…"
               aria-label="Cerca"
             />

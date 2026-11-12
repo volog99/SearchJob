@@ -149,3 +149,34 @@ def test_search_prefilter_only_when_enabled(db: Session, encoder: None) -> None:
         s.affinity_prefilter = False
         db.add(s)
         db.commit()
+
+
+def test_model_loads_embeddings_without_copying(tmp_path) -> None:  # type: ignore[no-untyped-def]
+    """Il modello si legge con la mappatura in memoria: la tabella dei vettori resta su disco (meno RAM)."""
+    import json
+    import struct
+
+    import numpy as np
+    from tokenizers import Tokenizer, models, pre_tokenizers
+
+    vocab = {"[UNK]": 0, "[PAD]": 1, "magazziniere": 2, "cuoco": 3}
+    tok = Tokenizer(models.WordLevel(vocab, unk_token="[UNK]"))
+    tok.pre_tokenizer = pre_tokenizers.Whitespace()
+    tok.save(str(tmp_path / "tokenizer.json"))
+    emb = np.eye(4, 8, dtype=np.float32)
+    header = json.dumps({"embeddings": {"dtype": "F32", "shape": [4, 8], "data_offsets": [0, emb.nbytes]}}).encode()
+    (tmp_path / "model.safetensors").write_bytes(struct.pack("<Q", len(header)) + header + emb.tobytes())
+    (tmp_path / "config.json").write_text(json.dumps({"normalize": True}))
+    loaded = model.load_static(tmp_path)
+    assert isinstance(loaded.embedding, np.memmap)
+    out = loaded.encode(["magazziniere", "cuoco"])
+    assert out.shape == (2, 8) and float(out[0] @ out[1]) == 0.0
+
+
+def test_same_text_but_different_role_is_not_a_duplicate(db: Session, encoder: None) -> None:
+    """Misurato su annunci veri: «Staff Product Engineer» e «Product Engineer» hanno lo stesso testo ma sono posti diversi."""
+    p = _profile(db)
+    a = _job(db, p, "Staff Product Engineer", description="build product features with the team daily")
+    _job(db, p, "Product Engineer", description="build product features with the team daily")
+    refresh(db, p)
+    assert [r["duplicate"] for r in similar(db, a.id)] == [False]

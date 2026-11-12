@@ -25,11 +25,15 @@ E2E, profilo finto con annunci e documenti). «Prima» = `main` prima di T4 (com
   ricerca (`KnownJobs`); indice su `task.updated_at` e pulizia dei task conclusi da più di 30 giorni; PDF aperto una
   volta da pdfplumber.
 
-## Cosa resta sopra l'obiettivo del JS
-Mancano 34 kB (13 kB gzip). Il pezzo più grande è il client API generato con axios (111 kB): `sdk.gen.ts` usa classi
-con metodi statici (`strategy: "byTags"`), che non si possono alleggerire togliendo il codice inutilizzato. Per scendere
-sotto l'obiettivo serve generare funzioni singole e cambiare le 287 chiamate `XService.metodo(...)`: è un lavoro a sé,
-da valutare in una tappa dedicata.
+## Cosa resta sopra l'obiettivo del JS (verificato il 12/11/2026)
+Dopo T6 la palette dei comandi aveva riportato il primo caricamento a 752 kB: ora palette ed elenco delle scorciatoie si
+caricano al primo uso, e le sezioni delle Impostazioni stanno in un modulo piccolo (la rotta le usava in `beforeLoad`,
+che resta nell'ingresso). Si torna a **733 kB (243 gzip)**.
+
+L'ipotesi del 11/11 era sbagliata: un client API a funzioni singole (`strategy: "flat"`) fa risparmiare solo 3 kB,
+perché tutte le 262 funzioni sono usate da qualche pagina e il bundler non divide un modulo tra più pezzi. Provato e
+annullato (126 file cambiati per 3 kB). Il pezzo che manca davvero è axios (~35 kB): toglierlo vuol dire passare al
+client `fetch`, che però non sa mostrare l'avanzamento dei caricamenti dei documenti. È una scelta dell'utente.
 
 ## Non fatto, con il motivo
 - Chunk separato dei vendor: in locale non migliora nulla (nessuna cache da preservare tra versioni).

@@ -46,8 +46,13 @@ export const fold = (s: string) =>
 
 type Entry = { id: string; label: string; icon: ReactNode; run: () => void }
 
-export default function CommandPalette() {
-  const [open, setOpen] = useState(false)
+/** Caricata al primo Ctrl+K (lazy): `defaultOpen` la apre subito. */
+export default function CommandPalette({
+  defaultOpen = false,
+}: {
+  defaultOpen?: boolean
+}) {
+  const [open, setOpen] = useState(defaultOpen)
   const [q, setQ] = useState("")
   const query = useDebounced(q.trim(), 150)
   const navigate = useNavigate()
