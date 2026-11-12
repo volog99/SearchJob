@@ -9,6 +9,7 @@ from sqlmodel import col, func, select
 from searchjob import crud
 from searchjob.api.deps import (
     CurrentUser,
+    MultiUserOnly,
     SessionDep,
     get_current_active_superuser,
 )
@@ -38,7 +39,7 @@ router = APIRouter(prefix="/users", tags=["users"])
 
 @router.get(
     "/",
-    dependencies=[Depends(get_current_active_superuser)],
+    dependencies=[Depends(get_current_active_superuser), MultiUserOnly],
     response_model=UsersPublic,
 )
 def read_users(session: SessionDep, skip: int = 0, limit: int = 100) -> Any:
@@ -59,7 +60,7 @@ def read_users(session: SessionDep, skip: int = 0, limit: int = 100) -> Any:
 
 
 @router.post(
-    "/", dependencies=[Depends(get_current_active_superuser)], response_model=UserPublic
+    "/", dependencies=[Depends(get_current_active_superuser), MultiUserOnly], response_model=UserPublic
 )
 def create_user(*, session: SessionDep, user_in: UserCreate) -> Any:
     """
@@ -112,7 +113,7 @@ class UserPasswordChanged(BaseModel):
     access_token: str  # i token di prima non valgono più: questo tiene aperta la sessione di chi ha cambiato
 
 
-@router.patch("/me/password", response_model=UserPasswordChanged)
+@router.patch("/me/password", response_model=UserPasswordChanged, dependencies=[MultiUserOnly])
 def update_password_me(
     *, session: SessionDep, body: UpdatePassword, current_user: CurrentUser
 ) -> Any:
@@ -143,7 +144,7 @@ def read_user_me(current_user: CurrentUser) -> Any:
     return current_user
 
 
-@router.delete("/me", response_model=Message)
+@router.delete("/me", response_model=Message, dependencies=[MultiUserOnly])
 def delete_user_me(session: SessionDep, current_user: CurrentUser) -> Any:
     """
     Delete own user.
@@ -166,10 +167,11 @@ class SignupOpen(BaseModel):
 @router.get("/signup-open", response_model=SignupOpen)
 def signup_open(session: SessionDep) -> SignupOpen:
     """Pubblica: dice alla pagina di accesso se la registrazione è aperta."""
-    return SignupOpen(open=get_settings(session).allow_signup)
+    app = get_settings(session)
+    return SignupOpen(open=app.allow_signup and app.multi_user)  # utente unico: registrazione chiusa
 
 
-@router.post("/signup", response_model=UserPublic)
+@router.post("/signup", response_model=UserPublic, dependencies=[MultiUserOnly])
 def register_user(session: SessionDep, user_in: UserRegister) -> Any:
     """Registrazione libera: solo se l'amministratore l'ha aperta nelle Impostazioni."""
     if not get_settings(session).allow_signup:
@@ -185,7 +187,7 @@ def register_user(session: SessionDep, user_in: UserRegister) -> Any:
     return user
 
 
-@router.get("/{user_id}", response_model=UserPublic)
+@router.get("/{user_id}", response_model=UserPublic, dependencies=[MultiUserOnly])
 def read_user_by_id(
     user_id: uuid.UUID, session: SessionDep, current_user: CurrentUser
 ) -> Any:
@@ -207,7 +209,7 @@ def read_user_by_id(
 
 @router.patch(
     "/{user_id}",
-    dependencies=[Depends(get_current_active_superuser)],
+    dependencies=[Depends(get_current_active_superuser), MultiUserOnly],
     response_model=UserPublic,
 )
 def update_user(
@@ -237,7 +239,7 @@ def update_user(
     return db_user
 
 
-@router.delete("/{user_id}", dependencies=[Depends(get_current_active_superuser)])
+@router.delete("/{user_id}", dependencies=[Depends(get_current_active_superuser), MultiUserOnly])
 def delete_user(
     session: SessionDep, current_user: CurrentUser, user_id: uuid.UUID
 ) -> Message:

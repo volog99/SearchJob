@@ -6,6 +6,7 @@ import ChangePassword from "@/components/UserSettings/ChangePassword"
 import DeleteAccount from "@/components/UserSettings/DeleteAccount"
 import UserInformation from "@/components/UserSettings/UserInformation"
 import { Button } from "@/components/ui/button"
+import useMultiUser from "@/hooks/useMultiUser"
 import { K } from "@/lib/queryKeys"
 import { SettingsGroup } from "./SettingsGroup"
 import { useAppSettings } from "./useAppSettings"
@@ -43,6 +44,7 @@ function Vault({ admin }: { admin: boolean }) {
 }
 
 export default function SecuritySection({ admin }: { admin: boolean }) {
+  const multiUser = useMultiUser()
   const { data, save } = useAppSettings()
   return (
     <>
@@ -58,9 +60,11 @@ export default function SecuritySection({ admin }: { admin: boolean }) {
       <SettingsGroup section="sicurezza" group="Account" admin={admin}>
         <UserInformation />
       </SettingsGroup>
-      <SettingsGroup section="sicurezza" group="Password" admin={admin}>
-        <ChangePassword />
-      </SettingsGroup>
+      {multiUser && ( // utente unico: niente password da cambiare (spec 2026-11-12)
+        <SettingsGroup section="sicurezza" group="Password" admin={admin}>
+          <ChangePassword />
+        </SettingsGroup>
+      )}
       <SettingsGroup section="sicurezza" group="Cassaforte" admin={admin}>
         <Vault admin={admin} />
       </SettingsGroup>
@@ -71,7 +75,7 @@ export default function SecuritySection({ admin }: { admin: boolean }) {
           tuo PC e non si allegano senza la tua conferma.
         </p>
       </SettingsGroup>
-      {!admin && (
+      {!admin && multiUser && (
         <SettingsGroup
           section="sicurezza"
           group="Elimina account"

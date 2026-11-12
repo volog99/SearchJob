@@ -487,6 +487,10 @@ export type AppSettings = {
      */
     weekly_summary_email?: boolean;
     /**
+     * Multi User
+     */
+    multi_user?: boolean;
+    /**
      * Allow Signup
      */
     allow_signup?: boolean;
@@ -704,6 +708,10 @@ export type AppSettingsIn = {
      * Notify Above Threshold
      */
     notify_above_threshold?: boolean | null;
+    /**
+     * Multi User
+     */
+    multi_user?: boolean | null;
     /**
      * Affinity Prefilter
      */
@@ -5961,7 +5969,7 @@ export type SourceIn = {
     /**
      * Kind
      */
-    kind: 'email_alert' | 'manual' | 'jsonld' | 'adzuna' | 'jooble' | 'ats' | 'recipe_page' | 'public_endpoint' | 'inpa' | 'gu_concorsi' | 'agency';
+    kind: 'email_alert' | 'manual' | 'jsonld' | 'adzuna' | 'jooble' | 'ats' | 'recipe_page' | 'public_endpoint' | 'inpa' | 'gu_concorsi' | 'agency' | 'arbeitnow' | 'remotive' | 'remoteok';
     /**
      * Name
      */
@@ -7222,6 +7230,22 @@ export type loginLoginAccessTokenResponses = {
 };
 
 export type loginLoginAccessTokenResponse = loginLoginAccessTokenResponses[keyof loginLoginAccessTokenResponses];
+
+export type loginLoginAutoData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/login/auto';
+};
+
+export type loginLoginAutoResponses = {
+    /**
+     * Successful Response
+     */
+    200: Token;
+};
+
+export type loginLoginAutoResponse = loginLoginAutoResponses[keyof loginLoginAutoResponses];
 
 export type loginTestTokenData = {
     body?: never;

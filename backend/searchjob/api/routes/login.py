@@ -6,7 +6,12 @@ from fastapi.responses import HTMLResponse
 from fastapi.security import OAuth2PasswordRequestForm
 
 from searchjob import crud
-from searchjob.api.deps import CurrentUser, SessionDep, get_current_active_superuser
+from searchjob.api.deps import (
+    CurrentUser,
+    MultiUserOnly,
+    SessionDep,
+    get_current_active_superuser,
+)
 from searchjob.core import security
 from searchjob.core.config import settings
 from searchjob.models import Message, NewPassword, Token, UserPublic, UserUpdate
@@ -42,6 +47,24 @@ def login_access_token(
     )
 
 
+@router.post("/login/auto", response_model=Token)
+def login_auto(session: SessionDep) -> Token:
+    """Utente unico (spec 2026-11-12): il token arriva senza password. Con «più utenti» acceso non esiste."""
+    from sqlmodel import select
+
+    from searchjob.models import User
+    from searchjob.settings.service import get_settings
+
+    if get_settings(session).multi_user:
+        raise HTTPException(404, "Accesso con password attivo")
+    user = session.exec(select(User).where(User.email == settings.FIRST_SUPERUSER)).first()
+    if user is None or not user.is_active:
+        raise HTTPException(503, "Utente principale mancante: riavvia SearchJob")
+    return Token(access_token=security.create_access_token(
+        user.id, expires_delta=timedelta(minutes=settings.ACCESS_TOKEN_EXPIRE_MINUTES),
+        hashed_password=user.hashed_password))
+
+
 @router.post("/login/test-token", response_model=UserPublic)
 def test_token(current_user: CurrentUser) -> Any:
     """
@@ -50,7 +73,7 @@ def test_token(current_user: CurrentUser) -> Any:
     return current_user
 
 
-@router.post("/password-recovery/{email}")
+@router.post("/password-recovery/{email}", dependencies=[MultiUserOnly])
 def recover_password(email: str, session: SessionDep) -> Message:
     """
     Password Recovery
@@ -74,7 +97,7 @@ def recover_password(email: str, session: SessionDep) -> Message:
     )
 
 
-@router.post("/reset-password/")
+@router.post("/reset-password/", dependencies=[MultiUserOnly])
 def reset_password(session: SessionDep, body: NewPassword) -> Message:
     """
     Reset password
@@ -99,7 +122,7 @@ def reset_password(session: SessionDep, body: NewPassword) -> Message:
 
 @router.post(
     "/password-recovery-html-content/{email}",
-    dependencies=[Depends(get_current_active_superuser)],
+    dependencies=[Depends(get_current_active_superuser), MultiUserOnly],
     response_class=HTMLResponse,
 )
 def recover_password_html_content(email: str, session: SessionDep) -> Any:

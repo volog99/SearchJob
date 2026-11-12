@@ -23,6 +23,7 @@ import {
   SidebarHeader,
 } from "@/components/ui/sidebar"
 import useAuth from "@/hooks/useAuth"
+import useMultiUser from "@/hooks/useMultiUser"
 import { type Group, Main } from "./Main"
 import { User } from "./User"
 
@@ -63,6 +64,7 @@ const GROUPS: Group[] = [
 
 export function AppSidebar() {
   const { user: currentUser } = useAuth()
+  const multiUser = useMultiUser() // utente unico: niente pagina Utenti (spec 2026-11-12)
   // durante la procedura guidata i link non porterebbero da nessuna parte: spenti, con il motivo
   const lock = menuLockHint(useVaultStatus().data)
   const bottom: Group = {
@@ -75,7 +77,7 @@ export function AppSidebar() {
         also: ["/connettori"],
       },
       { icon: Settings, title: "Impostazioni", path: "/settings" },
-      ...(currentUser?.is_superuser
+      ...(currentUser?.is_superuser && multiUser
         ? [{ icon: Users, title: "Utenti", path: "/admin" }]
         : []),
     ],

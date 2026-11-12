@@ -1,0 +1,23 @@
+// Avvio senza password (spec 2026-11-12): senza token si entra dritti nel Pannello, nessuna pagina di accesso.
+import { expect, test } from "@playwright/test"
+
+test.use({ storageState: { cookies: [], origins: [] } })
+
+test("primo avvio senza token: si apre il Pannello, pronto all'uso", async ({
+  page,
+}) => {
+  await page.goto("/")
+  await expect(page).toHaveURL(/\/$/)
+  await expect(page.getByRole("heading", { name: "Pannello" })).toBeVisible()
+  await expect(page.getByTestId("email-input")).toHaveCount(0)
+})
+
+test("le pagine di accesso portano al Pannello e gli account sono nascosti", async ({
+  page,
+}) => {
+  for (const path of ["/login", "/signup", "/recover-password", "/admin"]) {
+    await page.goto(path)
+    await expect(page).toHaveURL(/\/$/)
+  }
+  await expect(page.getByRole("link", { name: "Utenti" })).toHaveCount(0)
+})

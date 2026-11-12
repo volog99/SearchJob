@@ -12,7 +12,7 @@ from searchjob.settings.models import AppSettings
 from searchjob.settings.service import get_settings
 
 SECTION_FIELDS: dict[str, tuple[str, ...]] = {
-    "generale": ("auto_accept_proposals", "show_technical", "allow_signup"),  # tema e backup vivono nel browser e nei file
+    "generale": ("auto_accept_proposals", "show_technical", "allow_signup", "multi_user"),  # tema e backup vivono nel browser e nei file
     "ai": ("system_search_monthly_cap_eur", "auto_ai_monthly_cap_eur"),  # più il livello AI (AiSettings)
     "ricerca": ("score_threshold", "search_every_hours", "discovery_every_days", "places_monthly_cap",
                 "moderate_rate", "confirm_ai_cost", "respect_robots", "blocked_list", "reviews_reddit",

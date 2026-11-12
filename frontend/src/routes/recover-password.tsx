@@ -22,14 +22,15 @@ import {
   FormMessage,
 } from "@/components/ui/form"
 import { Input } from "@/components/ui/input"
-import { isLoggedIn } from "@/hooks/useAuth"
+import { autoLogin, isLoggedIn } from "@/hooks/useAuth"
 import useCustomToast from "@/hooks/useCustomToast"
 import { handleError } from "@/utils"
 
 export const Route = createFileRoute("/recover-password")({
   component: RecoverPassword,
   beforeLoad: async () => {
-    if (isLoggedIn()) {
+    if (isLoggedIn() || (await autoLogin())) {
+      // utente unico: niente pagina di accesso
       throw redirect({
         to: "/",
       })

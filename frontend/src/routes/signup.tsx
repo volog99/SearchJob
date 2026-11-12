@@ -21,13 +21,14 @@ import {
 } from "@/components/ui/form"
 import { Input } from "@/components/ui/input"
 import { PasswordInput } from "@/components/ui/password-input"
-import useAuth, { isLoggedIn } from "@/hooks/useAuth"
+import useAuth, { autoLogin, isLoggedIn } from "@/hooks/useAuth"
 import { useSignupOpen } from "@/hooks/useSignupOpen"
 
 export const Route = createFileRoute("/signup")({
   component: SignUp,
   beforeLoad: async () => {
-    if (isLoggedIn()) {
+    if (isLoggedIn() || (await autoLogin())) {
+      // utente unico: niente pagina di accesso
       throw redirect({
         to: "/",
       })

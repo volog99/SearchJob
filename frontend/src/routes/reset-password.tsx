@@ -23,7 +23,7 @@ import {
   FormMessage,
 } from "@/components/ui/form"
 import { PasswordInput } from "@/components/ui/password-input"
-import { isLoggedIn } from "@/hooks/useAuth"
+import { autoLogin, isLoggedIn } from "@/hooks/useAuth"
 import useCustomToast from "@/hooks/useCustomToast"
 import { handleError } from "@/utils"
 
@@ -36,7 +36,8 @@ export const Route = createFileRoute("/reset-password")({
   component: ResetPassword,
   validateSearch,
   beforeLoad: async ({ search }) => {
-    if (isLoggedIn()) {
+    if (isLoggedIn() || (await autoLogin())) {
+      // utente unico: niente pagina di accesso
       throw redirect({ to: "/" })
     }
     if (!search.token) {

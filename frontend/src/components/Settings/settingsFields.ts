@@ -109,6 +109,15 @@ export const FIELDS: FieldDef[] = [
   ),
   // Account e sicurezza
   s(
+    "multi_user",
+    "sicurezza",
+    "Utenti",
+    "Più utenti e accesso con password",
+    "Spento: SearchJob si apre direttamente sul Pannello, senza password né pagina di accesso (uso da una persona sola). Acceso: torna l'accesso con email e password, con la pagina Utenti e il cambio password.",
+    false,
+    { keywords: ["login", "accesso", "password", "utenti", "utente unico"] },
+  ),
+  s(
     "allow_signup",
     "sicurezza",
     "Utenti",

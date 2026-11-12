@@ -1,6 +1,9 @@
 import { defineConfig, devices } from '@playwright/test';
 import 'dotenv/config'
 
+// test della modalità classica (più utenti, password): girano per ultimi, vedi i progetti «classico»
+const CLASSIC = /(login|sign-up|admin|user-settings|settings-utenti)\.spec\.ts/
+
 const baseURL = process.env.PLAYWRIGHT_BASE_URL ?? 'http://localhost:5173'
 
 /**
@@ -44,11 +47,24 @@ export default defineConfig({
 
     {
       name: 'chromium',
+      testIgnore: ['**/unit/**', CLASSIC],
       use: {
         ...devices['Desktop Chrome'],
         storageState: 'playwright/.auth/user.json',
       },
       dependencies: ['setup'],
+    },
+    // accesso con password, registrazione, utenti: dopo tutti gli altri, con «più utenti» acceso e poi spento
+    { name: 'classico-on', testMatch: /classico\.attiva\.ts/, dependencies: ['chromium'], teardown: 'classico-off' },
+    { name: 'classico-off', testMatch: /classico\.spegni\.ts/ },
+    {
+      name: 'classico',
+      testMatch: CLASSIC,
+      use: {
+        ...devices['Desktop Chrome'],
+        storageState: 'playwright/.auth/user.json',
+      },
+      dependencies: ['classico-on'],
     },
 
     // {

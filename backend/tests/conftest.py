@@ -35,6 +35,20 @@ def db() -> Generator[Session]:
         session.commit()
 
 
+@pytest.fixture(autouse=True)
+def classic_mode() -> None:
+    """La suite prova la modalità classica (login, utenti, password): «più utenti» acceso prima di ogni test,
+    anche se un test precedente ha riportato le impostazioni ai valori di serie. Scrive solo se serve."""
+    from searchjob.settings.service import get_settings
+
+    with Session(engine) as session:
+        app_settings = get_settings(session)
+        if not app_settings.multi_user:
+            app_settings.multi_user = True
+            session.add(app_settings)
+            session.commit()
+
+
 @pytest.fixture(scope="module")
 def client() -> Generator[TestClient]:
     with TestClient(app) as c:

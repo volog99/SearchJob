@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query"
 import { createFileRoute, redirect } from "@tanstack/react-router"
 
-import { type UserPublic, UsersService } from "@/client"
+import { AppSettingsService, type UserPublic, UsersService } from "@/client"
 import AddUser from "@/components/Admin/AddUser"
 import { columns, type UserTableData } from "@/components/Admin/columns"
 import { DataTable } from "@/components/Common/DataTable"
@@ -22,7 +22,9 @@ export const Route = createFileRoute("/_layout/admin")({
   component: Admin,
   beforeLoad: async () => {
     const { data: user } = await UsersService.readUserMe()
-    if (!user.is_superuser) {
+    const { data: app } = await AppSettingsService.readAppSettings()
+    if (!user.is_superuser || !app.multi_user) {
+      // utente unico: la pagina Utenti non c'è (spec 2026-11-12)
       throw redirect({
         to: "/",
       })

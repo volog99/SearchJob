@@ -71,3 +71,14 @@ def get_current_active_superuser(current_user: CurrentUser) -> User:
 
 
 AdminUser = Annotated[User, Depends(get_current_active_superuser)]
+
+
+def require_multi_user(session: SessionDep) -> None:
+    """Rotte degli account (registrazione, password, utenti): esistono solo con «più utenti» acceso."""
+    from searchjob.settings.service import get_settings
+
+    if not get_settings(session).multi_user:
+        raise HTTPException(404, "Non disponibile: SearchJob è usato da una persona sola, senza password")
+
+
+MultiUserOnly = Depends(require_multi_user)

@@ -6,14 +6,15 @@ import {
 
 import LoginForm from "@/components/Auth/LoginForm"
 import { AuthHeading, AuthLayout } from "@/components/Common/AuthLayout"
-import useAuth, { isLoggedIn } from "@/hooks/useAuth"
+import useAuth, { autoLogin, isLoggedIn } from "@/hooks/useAuth"
 import { useSignupOpen } from "@/hooks/useSignupOpen"
 import { extractErrorMessage } from "@/utils"
 
 export const Route = createFileRoute("/login")({
   component: Login,
   beforeLoad: async () => {
-    if (isLoggedIn()) {
+    if (isLoggedIn() || (await autoLogin())) {
+      // utente unico: niente pagina di accesso
       throw redirect({
         to: "/",
       })

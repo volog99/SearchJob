@@ -17,6 +17,17 @@ const isLoggedIn = () => {
   return localStorage.getItem("access_token") !== null
 }
 
+/** Utente unico (spec 2026-11-12): il token arriva senza password. Falso se è acceso «più utenti» (404). */
+export async function autoLogin(): Promise<boolean> {
+  try {
+    const r = await LoginService.loginAuto()
+    localStorage.setItem("access_token", r.data.access_token)
+    return true
+  } catch {
+    return false
+  }
+}
+
 const useAuth = () => {
   const navigate = useNavigate()
   const queryClient = useQueryClient()

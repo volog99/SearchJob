@@ -25,7 +25,7 @@ import {
   SidebarProvider,
   SidebarTrigger,
 } from "@/components/ui/sidebar"
-import { isLoggedIn } from "@/hooks/useAuth"
+import { autoLogin, isLoggedIn } from "@/hooks/useAuth"
 import { OPEN_ASSISTANT, OPEN_PALETTE, OPEN_SHORTCUTS } from "@/lib/shortcuts"
 import { cn } from "@/lib/utils"
 
@@ -51,7 +51,8 @@ export const Route = createFileRoute("/_layout")({
   component: Layout,
   notFoundComponent: NotFound,
   beforeLoad: async () => {
-    if (!isLoggedIn()) {
+    // utente unico: si entra dritti nel Pannello, il token arriva senza password (spec 2026-11-12)
+    if (!isLoggedIn() && !(await autoLogin())) {
       throw redirect({
         to: "/login",
       })

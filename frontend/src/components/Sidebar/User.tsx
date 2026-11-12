@@ -17,6 +17,7 @@ import {
   useSidebar,
 } from "@/components/ui/sidebar"
 import useAuth from "@/hooks/useAuth"
+import useMultiUser from "@/hooks/useMultiUser"
 import { getInitials } from "@/utils"
 
 interface UserInfoProps {
@@ -54,6 +55,7 @@ export function UserInfo({ fullName, email, wrap }: UserInfoProps) {
 
 export function User({ user }: { user: any }) {
   const { logout } = useAuth()
+  const multiUser = useMultiUser()
   const { isMobile, setOpenMobile } = useSidebar()
 
   if (!user) return null
@@ -102,10 +104,12 @@ export function User({ user }: { user: any }) {
                 Impostazioni
               </DropdownMenuItem>
             </RouterLink>
-            <DropdownMenuItem onClick={handleLogout}>
-              <LogOut />
-              Esci
-            </DropdownMenuItem>
+            {multiUser && ( // utente unico: non c'è nulla da cui uscire (spec 2026-11-12)
+              <DropdownMenuItem onClick={handleLogout}>
+                <LogOut />
+                Esci
+              </DropdownMenuItem>
+            )}
           </DropdownMenuContent>
         </DropdownMenu>
       </SidebarMenuItem>

@@ -188,7 +188,7 @@ while ($true) {
     uv run python searchjob/initial_data.py  # account amministratore da .env (solo se manca)
     if ($LASTEXITCODE -ne 0) { Pop-Location; Fail "Creazione dell'account amministratore non riuscita." }
     Say "SearchJob è acceso su http://localhost:$Port  -  per spegnerlo: «Ferma SearchJob.bat»"
-    if ($BindHost -eq "0.0.0.0") { Warn "Accesso dalla rete di casa attivo (ACCESSO_RETE=true in .env)." }
+    if ($BindHost -eq "0.0.0.0") { Warn "Accesso dalla rete di casa attivo (ACCESSO_RETE=true in .env): senza password, chiunque nella rete vede i tuoi dati. Spegnilo se non ti serve." }
     $proc = Start-Process -FilePath "uv" -ArgumentList @("run", "fastapi", "run", "searchjob/main.py", "--host", $BindHost, "--port", $Port) -NoNewWindow -PassThru
     $null = $proc.Handle  # serve per leggere il codice d'uscita
     $script:Started = $true

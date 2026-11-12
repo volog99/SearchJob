@@ -35,6 +35,9 @@ perché tutte le 262 funzioni sono usate da qualche pagina e il bundler non divi
 annullato (126 file cambiati per 3 kB). Il pezzo che manca davvero è axios (~35 kB): toglierlo vuol dire passare al
 client `fetch`, che però non sa mostrare l'avanzamento dei caricamenti dei documenti. È una scelta dell'utente.
 
+**Scelta dell'utente (12/11/2026):** si tiene axios e la barra di avanzamento dei caricamenti; l'obiettivo dei 700 kB
+resta mancato di 33 kB e la voce è chiusa.
+
 ## Non fatto, con il motivo
 - Chunk separato dei vendor: in locale non migliora nulla (nessuna cache da preservare tra versioni).
 - Riuso di Chromium fra un PDF e l'altro: Playwright sincrono è legato al thread e i lavori girano su più corsie;
