@@ -1,10 +1,20 @@
-"""Provider Anthropic (API Messages) via httpx, senza SDK."""
+"""Provider Anthropic (API Messages) via httpx, senza SDK. Il system va in cache (spec connettori §2.1) e lo schema
+JSON diventa `output_config.format`; un modello che non lo accetta si ricorda e si interroga senza."""
 
 import httpx
 
-from searchjob.ai.providers.base import Completion, Usage, readable, send, shared_client
+from searchjob.ai.providers.base import (
+    Completion,
+    ProviderError,
+    Usage,
+    readable,
+    send,
+    shared_client,
+)
+from searchjob.ai.providers.schema_strict import strict_schema
 
 API = "https://api.anthropic.com/v1"
+_NO_FORMAT: set[str] = set()  # modelli che hanno rifiutato gli structured outputs (400)
 
 
 class AnthropicProvider:
@@ -20,15 +30,25 @@ class AnthropicProvider:
         json_schema: dict | None = None, max_tokens: int = 4096,
     ) -> Completion:
         body: dict = {"model": model, "max_tokens": max_tokens, "messages": messages}
-        if system:
-            body["system"] = system
-        response = send(self._client, "POST", f"{API}/messages", json=body, headers=self._headers)
+        if system:  # prefisso stabile del ruolo: in cache (sotto la soglia del modello semplicemente non scatta)
+            body["system"] = [{"type": "text", "text": system, "cache_control": {"type": "ephemeral"}}]
+        if json_schema and model not in _NO_FORMAT:
+            body["output_config"] = {"format": {"type": "json_schema", "schema": strict_schema(json_schema)}}
+        try:
+            response = send(self._client, "POST", f"{API}/messages", json=body, headers=self._headers)
+        except ProviderError as exc:
+            if exc.kind != "bad_request" or "output_config" not in body:
+                raise
+            _NO_FORMAT.add(model)  # modello senza structured outputs: lo schema resta nel system e nella validazione
+            del body["output_config"]
+            response = send(self._client, "POST", f"{API}/messages", json=body, headers=self._headers)
         with readable():
             data = response.json()
             text = "".join(b.get("text", "") for b in data.get("content", []) if b.get("type") == "text")
-            usage = data.get("usage") or {}
-            return Completion(text, Usage(int(usage.get("input_tokens", 0)), int(usage.get("output_tokens", 0))),
-                              data.get("model", model), truncated=data.get("stop_reason") == "max_tokens")
+            u = data.get("usage") or {}
+            usage = Usage(int(u.get("input_tokens") or 0), int(u.get("output_tokens") or 0),
+                          int(u.get("cache_creation_input_tokens") or 0), int(u.get("cache_read_input_tokens") or 0))
+            return Completion(text, usage, data.get("model", model), truncated=data.get("stop_reason") == "max_tokens")
 
     def list_models(self) -> list[str]:
         response = send(self._client, "GET", f"{API}/models", headers=self._headers)

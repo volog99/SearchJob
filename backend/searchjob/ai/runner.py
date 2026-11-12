@@ -22,7 +22,7 @@ from searchjob.ai.catalog import ModelInfo, load_catalog
 from searchjob.ai.jsonutil import extract_json
 from searchjob.ai.models import AiCall, AiSettings, ProviderConnection, RoleSetting
 from searchjob.ai.providers.anthropic import AnthropicProvider
-from searchjob.ai.providers.base import Provider, ProviderError
+from searchjob.ai.providers.base import Provider, ProviderError, Usage
 from searchjob.ai.providers.openai_compat import OpenAICompatProvider
 from searchjob.ai.recommend import recommend
 from searchjob.ai.roles import RoleSpec
@@ -196,14 +196,20 @@ def _user_message(content: Any, images: list[bytes] | None) -> dict:
     return {"role": "user", "content": [{"type": "text", "text": text}, *parts]}
 
 
-def priced_cost(model_id: str, tokens_in: int, tokens_out: int) -> float:
-    """Costo in euro dal prezzo del catalogo (0 se il modello non c'è)."""
-    return _cost(model_id, tokens_in, tokens_out)
+CACHE_WRITE_FACTOR = 1.25  # scrittura in cache con durata di 5 minuti
 
 
-def _cost(model_id: str, tokens_in: int, tokens_out: int) -> float:
+def priced_cost(model_id: str, tokens_in: int, tokens_out: int, *, cache_write: int = 0, cache_read: int = 0) -> float:
+    """Costo in euro dal prezzo del catalogo (0 se il modello non c'è); `tokens_in` è l'input fuori dalla cache."""
+    return _cost(model_id, tokens_in, tokens_out, cache_write, cache_read)
+
+
+def _cost(model_id: str, tokens_in: int, tokens_out: int, cache_write: int = 0, cache_read: int = 0) -> float:
     info = model_info(model_id)
-    return (info.price_in * tokens_in + info.price_out * tokens_out) / 1e6 if info else 0.0
+    if not info:
+        return 0.0
+    billed_in = tokens_in + CACHE_WRITE_FACTOR * cache_write + info.cache_read_factor * cache_read
+    return (info.price_in * billed_in + info.price_out * tokens_out) / 1e6
 
 
 def known_values(session: Session, profile_id: uuid.UUID) -> dict[str, str]:
@@ -327,11 +333,11 @@ def run_role(role: str, payload: dict, *, profile_id: uuid.UUID, session: Sessio
                     _alert(session, profile_id, "chiave", f"Chiave non valida: {conn.label}", str(exc)[:300])
                 _record(session, spec.name, model, conn.id, 0, 0, ok=False, error=str(exc), profile_id=profile_id)
                 break
+            u = completion.usage
             cost = 0.0 if subscription.is_subscription(conn) else _cost(  # abbonamento: costo 0
-                model, completion.usage.input_tokens, completion.usage.output_tokens)
+                model, u.input_tokens, u.output_tokens, u.cache_write_tokens, u.cache_read_tokens)
             if completion.truncated:
-                _record(session, spec.name, model, conn.id, completion.usage.input_tokens,
-                        completion.usage.output_tokens, ok=False, error=f"Risposta troncata a {limit} token",
+                _record(session, spec.name, model, conn.id, u.prompt_tokens, u.output_tokens, usage=u, ok=False, error=f"Risposta troncata a {limit} token",
                         cost=cost, profile_id=profile_id)
                 if limit >= min(spec.max_tokens * 2, MAX_TOKENS_CAP):
                     raise ResponseTruncated(limit)
@@ -341,8 +347,7 @@ def run_role(role: str, payload: dict, *, profile_id: uuid.UUID, session: Sessio
                 result = extract_json(completion.text)
                 jsonschema.validate(result, spec.output_schema)
             except (ValueError, jsonschema.ValidationError) as exc:
-                _record(session, spec.name, model, conn.id, completion.usage.input_tokens,
-                        completion.usage.output_tokens, ok=False, error=str(exc)[:500], cost=cost, profile_id=profile_id)
+                _record(session, spec.name, model, conn.id, u.prompt_tokens, u.output_tokens, usage=u, ok=False, error=str(exc)[:500], cost=cost, profile_id=profile_id)
                 attempt += 1
                 invalid = _invalid_reason(exc)
                 if attempt < 2:
@@ -352,8 +357,7 @@ def run_role(role: str, payload: dict, *, profile_id: uuid.UUID, session: Sessio
                 agent_errors.record(session, spec.name, "output_fallito", f"{model}: {invalid}")
                 reasons.append(f"{conn.label}/{model}: output non valido")
                 break
-            _record(session, spec.name, model, conn.id, completion.usage.input_tokens,
-                    completion.usage.output_tokens, ok=True, cost=cost, profile_id=profile_id)
+            _record(session, spec.name, model, conn.id, u.prompt_tokens, u.output_tokens, usage=u, ok=True, cost=cost, profile_id=profile_id)
             if attempt:  # corretto al secondo tentativo
                 agent_errors.record(session, spec.name, "output_non_valido", f"{model}: {invalid}")
             if not foreign:  # la riserva è del proprietario dell'abbonamento, non di chi non lo usa
@@ -363,7 +367,10 @@ def run_role(role: str, payload: dict, *, profile_id: uuid.UUID, session: Sessio
 
 
 def _record(session: Session, role: str, model: str, conn_id: uuid.UUID, tin: int, tout: int, *,
-            ok: bool, error: str | None = None, cost: float = 0.0, profile_id: uuid.UUID | None = None) -> None:
+            ok: bool, error: str | None = None, cost: float = 0.0, profile_id: uuid.UUID | None = None,
+            usage: Usage | None = None) -> None:
     session.add(AiCall(role=role, model=model, connection_id=conn_id, profile_id=profile_id, input_tokens=tin,
-                       output_tokens=tout, cost_eur=cost, ok=ok, error=error, auto=_automatic.get()))
+                       output_tokens=tout, cost_eur=cost, ok=ok, error=error, auto=_automatic.get(),
+                       cache_read_tokens=usage.cache_read_tokens if usage else 0,
+                       cache_write_tokens=usage.cache_write_tokens if usage else 0))
     session.commit()

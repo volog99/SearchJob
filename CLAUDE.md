@@ -10,7 +10,8 @@ tecnici in `docs/ottimizzazione/processo-di-lavoro.md`.
 1. **Sviluppo dell'idea:** domande di chiarimento con opzioni e una consigliata; si esplora il codice.
 2. **Ricerca del materiale di riuso:** progetto, `third_party/`, online senza limiti di fonte
    (`docs/riuso/`). Nessuna dipendenza nuova: si copia e si adatta, licenza annotata.
-   Eccezioni approvate dall'utente: `model2vec` per l'affinità in locale (11/11/2026). Un'eccezione nuova si chiede.
+   Eccezioni approvate dall'utente: `model2vec` per l'affinità in locale (11/11/2026),
+   Leaflet (BSD-2, copiato nel progetto) per la mappa degli annunci (12/11/2026). Un'eccezione nuova si chiede.
 3. **Spec:** in `docs/superpowers/specs/`, con le scelte dell'utente e i pezzi di riuso.
 4. **Piano:** tappe con una PR ciascuna e registro di avanzamento; si aspetta l'approvazione.
 5. **Esecuzione:** il coordinatore esegue le tappe direttamente, una PR unita a `main` per tappa.

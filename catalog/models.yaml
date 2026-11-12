@@ -3,9 +3,9 @@
 # aggiornati da models.dev il 2026-11-10, cambio BCE 1.1193 $/€ del 2026-11-09).
 models:
   - {id: claude-opus-5-5, provider: anthropic, vision: true, tool_use: true, web_search: true, context: 1000000,
-     quality: {estrazione: 10, ragionamento: 10, scrittura: 10, codice: 10}, price_in: 3.574, price_out: 17.868, local: false}
+     quality: {estrazione: 10, ragionamento: 10, scrittura: 10, codice: 10}, price_in: 3.574, price_out: 17.868, local: false, cache_read_factor: 0.05}
   - {id: claude-sonnet-5-5, provider: anthropic, vision: true, tool_use: true, web_search: true, context: 1000000,
-     quality: {estrazione: 9, ragionamento: 9, scrittura: 9, codice: 9}, price_in: 1.787, price_out: 8.934, local: false}
+     quality: {estrazione: 9, ragionamento: 9, scrittura: 9, codice: 9}, price_in: 1.787, price_out: 8.934, local: false, cache_read_factor: 0.05}
   - {id: claude-haiku-5-5, provider: anthropic, vision: true, tool_use: true, web_search: true, context: 1000000,
      quality: {estrazione: 8, ragionamento: 7, scrittura: 7, codice: 7}, price_in: 0.089, price_out: 0.447, local: false}
   # Abbonamento Claude (`claude -p`): alias del programma, costo 0 (consuma i limiti del piano), nessuno strumento.

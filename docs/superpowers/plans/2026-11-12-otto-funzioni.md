@@ -1,0 +1,35 @@
+# Otto funzioni + connettori e carriera — piano
+
+Spec: `docs/superpowers/specs/2026-11-12-otto-funzioni-design.md` (T1–T8) e
+`docs/superpowers/specs/2026-11-12-connettori-carriera-design.md` (T0, T9–T17). Una PR per tappa, unita a `main` con `quick.sh` ed E2E
+verdi. T0 per prima (abbassa il costo di tutto ciò che segue), poi dalle più piccole alle più delicate.
+«C §» = spec connettori e carriera; le altre righe rimandano allo spec delle otto funzioni.
+
+| Tappa | Contenuto | Spec |
+|---|---|---|
+| T0 | Costi AI: cache dei prompt e costi giusti, JSON imposto (citazioni tolte, routing già presente) | C §2.1 |
+| T0b | Lotti notturni a metà prezzo per l'analisi degli annunci | C §2.1 |
+| T1 | Annunci in scadenza: impostazione `deadline_days`, voce in «Da fare oggi» | §2.1 |
+| T2 | Salva da qualunque sito: pagina `/importa`, bookmarklet in Impostazioni, JSON-LD → `expires_at` | §2.2 |
+| T3 | Ricerche salvate: filtri nuovi nell'URL, tabella `saved_search`, linguette con i nuovi, Pannello e palette; mockup | §2.3 |
+| T4 | Confronto annunci: selezione a 3, vista affiancata, «Chiedi all'AI» con costo e verifica; mockup | §2.4 |
+| T5 | Registro completo: risposte, solleciti, annunci salvati (interruttore), palette e link dalle Candidature | §2.5 |
+| T6 | Manutenzione: sezione in Sistema, attività mensile, controllo e compattazione, pulizia proposta con conferma | §2.6 |
+| T7 | Aggiornamento con un clic: controllo dal backend, avviso, codice 4 in `avvia.ps1` con ritorno indietro | §2.7 |
+| T8 | Avvio più rapido: tempi per passo in `avvio.log`, passi saltati se nulla è cambiato, misura prima/dopo | §2.8 |
+| T9 | Lettore sitemap + JSON-LD (6 agenzie) e Openjobmetis | C §2.2 |
+| T10 | EURES con URI ESCO | C §2.2 |
+| T11 | ATS nuovi (Ashby, Recruitee, Teamtailor, Workable, Breezy, BambooHR, Pinpoint, Manatal) e remoti (Jobicy, Himalayas, WWR, HN) | C §2.2 |
+| T12 | Server MCP con invio confermato | C §2.3 |
+| T13 | Profilo dall'archivio LinkedIn ed Europass | C §2.4 |
+| T14 | Revisione di LinkedIn e ruoli vicini (ESCO) | C §2.4–2.5 |
+| T15 | Contatti come CRM e richiesta di segnalazione | C §2.6 |
+| T16 | Mappa degli annunci (Leaflet, eccezione approvata) | C §2.7 |
+| T17 | Servizi pubblici, avvisi normativi, raccordi CP2021/ATECO | C §2.8 |
+| Fine | `check.sh`, documenti, errori nuovi, skill se nasce una procedura, retrospettiva | — |
+
+Ogni tappa: test prima (TDD), campi vuoti provati, `prepr.sh`, PR in italiano, unione e ripartenza da `main`.
+
+## Registro
+| Tappa | PR | Esito |
+|---|---|---|

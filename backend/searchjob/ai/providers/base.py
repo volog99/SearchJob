@@ -19,8 +19,14 @@ ErrorKind = Literal["auth", "rate_limit", "unavailable", "bad_request"]
 
 @dataclass
 class Usage:
-    input_tokens: int
+    input_tokens: int  # solo la parte non in cache (come l'API): il totale è `prompt_tokens`
     output_tokens: int
+    cache_write_tokens: int = 0  # scritti in cache (costano 1,25× l'input)
+    cache_read_tokens: int = 0  # letti dalla cache (costano 0,1×, 0,05× sui modelli 5.5)
+
+    @property
+    def prompt_tokens(self) -> int:
+        return self.input_tokens + self.cache_write_tokens + self.cache_read_tokens
 
 
 @dataclass

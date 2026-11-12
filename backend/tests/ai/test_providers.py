@@ -32,7 +32,7 @@ def test_anthropic_parses_text_and_usage_and_sends_system() -> None:
     out = AnthropicProvider("sk-x", client=_client(handler)).complete(
         [{"role": "user", "content": "ciao"}], model="claude-x", system="sei utile")
     assert out.text == "ciao!" and out.usage.input_tokens == 10 and out.usage.output_tokens == 3
-    assert seen["system"] == "sei utile" and seen["key"] == "sk-x"
+    assert seen["system"][0]["text"] == "sei utile" and seen["key"] == "sk-x"
 
 
 def test_openai_compat_parses_usage() -> None:

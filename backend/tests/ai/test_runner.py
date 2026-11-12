@@ -155,3 +155,19 @@ def test_model_chain_is_linear_with_many_connections(env) -> None:  # type: igno
     assert time.monotonic() - start < 2
     assert len(chain) == len({(c.id, m) for c, m in chain})  # nessun doppione
     assert chain[0][1] == chain[1][1]  # stesso modello migliore, una chiave dopo l'altra
+
+
+def test_aicall_records_cache_tokens_and_cheaper_cost(env) -> None:  # type: ignore[no-untyped-def]
+    from searchjob.ai.providers.base import Completion, Usage
+
+    _conn(env["db"], "cloud")
+    env["fakes"]["cloud"] = FakeProvider(['{"risposta": "ok"}'])
+    _run(env)
+    full = env["db"].exec(__import__("sqlmodel").select(AiCall)).one()
+    env["db"].delete(full)
+    env["db"].commit()
+    env["fakes"]["cloud"] = FakeProvider([Completion('{"risposta": "ok"}', Usage(10, 50, 0, 90), "x")])
+    _run(env)
+    cached = env["db"].exec(__import__("sqlmodel").select(AiCall)).one()
+    assert cached.input_tokens == 100 and cached.cache_read_tokens == 90 and cached.cache_write_tokens == 0
+    assert 0 < cached.cost_eur < full.cost_eur  # stessi 100 token di input, 90 letti dalla cache

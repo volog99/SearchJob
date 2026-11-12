@@ -19,6 +19,7 @@ class ModelInfo(BaseModel):
     quality: dict[str, int]
     price_in: float = 0.0
     price_out: float = 0.0
+    cache_read_factor: float = 0.1  # prezzo della lettura dalla cache rispetto all'input (0,05 sui modelli 5.5)
     local: bool = False
 
 
