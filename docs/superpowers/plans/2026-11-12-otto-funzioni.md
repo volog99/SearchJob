@@ -37,3 +37,4 @@ Ogni tappa: test prima (TDD), campi vuoti provati, `prepr.sh`, PR in italiano, u
 | T1 | #133 | unita; quick 1912, E2E 213 |
 | T2 | #134 | unita; quick 1914, E2E 216; build rigenera le rotte (errore 285) |
 | T3 | #135 | unita; quick 1931, E2E 217; errori 286-287 |
+| T4 | #136 | unita; quick 1934, E2E 219; ruolo Consigliere |

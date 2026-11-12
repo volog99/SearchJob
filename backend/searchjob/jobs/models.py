@@ -134,6 +134,7 @@ class JobMatch(SQLModel, table=True):
     deep: bool = False  # analisi approfondita già fatta: non si ripete
     discard_note: str | None = Field(default=None, max_length=500)
     discarded_at: datetime | None = None
+    saved_at: datetime | None = None  # quando è diventato «salvato» (Registro delle attività, otto funzioni T5)
     discard_snapshot: dict[str, Any] = Field(default_factory=dict, sa_column=Column(JSON))  # cosa ha appreso
 
 

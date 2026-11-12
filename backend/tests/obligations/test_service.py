@@ -82,3 +82,30 @@ def test_no_support_no_reminders(db: Session) -> None:
     db.add(empty)
     db.commit()
     assert service.calendar(db, empty) == [] and service.todo(db, empty) == []
+
+
+def test_journal_has_replies_followups_and_saved_jobs_on_request(db: Session, profile: Profile) -> None:
+    from searchjob.applications.models import ApplicationEvent
+    from searchjob.jobs.models import JobMatch
+
+    job = Job(profile_id=profile.id, source="manuale", data={"title": "Carrellista", "company": "Logistica Finta"})
+    saved = Job(profile_id=profile.id, source="manuale", data={"title": "Mulettista", "company": "Ditta Salvata"})
+    db.add_all([job, saved])
+    db.commit()
+    app = Application(profile_id=profile.id, job_id=job.id, status="risposta", channel="email",
+                      sent_at=datetime(2026, 11, 3, 9, tzinfo=UTC), followup_sent_at=datetime(2026, 11, 10, 9, tzinfo=UTC))
+    db.add(app)
+    db.add(JobMatch(job_id=saved.id, profile_id=profile.id, status="salvato", saved_at=datetime(2026, 11, 4, tzinfo=UTC)))
+    db.commit()
+    db.add_all([ApplicationEvent(application_id=app.id, kind="risposta_colloquio", detail="Vi invitiamo",
+                                 created_at=datetime(2026, 11, 11, 15, tzinfo=UTC)),
+                ApplicationEvent(application_id=app.id, kind="risposta_altro", detail="?",
+                                 created_at=datetime(2026, 12, 20, tzinfo=UTC))])  # fuori periodo
+    db.commit()
+    rows = journal_mod.journal(db, profile, date(2026, 11, 1), date(2026, 11, 30))
+    got = {(r.kind, r.who, r.outcome) for r in rows}
+    assert ("Risposta", "Logistica Finta", "invito al colloquio") in got
+    assert ("Sollecito", "Logistica Finta", "inviato") in got
+    assert not any(r.kind == "Annuncio salvato" for r in rows)  # solo su richiesta (spento per il CPI)
+    with_saved = journal_mod.journal(db, profile, date(2026, 11, 1), date(2026, 11, 30), saved_jobs=True)
+    assert ("Annuncio salvato", "Ditta Salvata", "salvato") in {(r.kind, r.who, r.outcome) for r in with_saved}

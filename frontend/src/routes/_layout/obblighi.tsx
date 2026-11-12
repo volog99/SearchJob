@@ -24,6 +24,7 @@ import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
+import { Switch } from "@/components/ui/switch"
 import useActiveProfile from "@/hooks/useActiveProfile"
 import useAutosave from "@/hooks/useAutosave"
 import useCustomToast from "@/hooks/useCustomToast"
@@ -355,12 +356,13 @@ function SummonsForm({ profileId }: { profileId: string }) {
 
 function Journal({ profileId }: { profileId: string }) {
   const [days, setDays] = useState(30)
+  const [saved, setSaved] = useState(false) // spento: il PDF per il Centro per l'impiego resta essenziale
   const end = new Date()
   const start = new Date(end.getTime() - days * 86_400_000)
   const iso = romeDay
-  const query = { start: iso(start), end: iso(end) }
+  const query = { start: iso(start), end: iso(end), saved_jobs: saved }
   const rows = useQuery({
-    queryKey: [K.journal, profileId, days],
+    queryKey: [K.journal, profileId, days, saved],
     queryFn: () =>
       ObligationsService.getJournal({
         path: { profile_id: profileId },
@@ -386,7 +388,7 @@ function Journal({ profileId }: { profileId: string }) {
       saveBlob(res.data as unknown as Blob, `registro-attivita.${fmt}`)
     })
   return (
-    <Card>
+    <Card id="registro">
       <CardHeader>
         <CardTitle>Registro delle attività di ricerca</CardTitle>
       </CardHeader>
@@ -407,6 +409,16 @@ function Journal({ profileId }: { profileId: string }) {
               <option value={90}>Ultimi 3 mesi</option>
               <option value={365}>Ultimo anno</option>
             </select>
+          </div>
+          <div className="flex h-9 items-center gap-2">
+            <Switch
+              id="registro-salvati"
+              checked={saved}
+              onCheckedChange={setSaved}
+            />
+            <Label htmlFor="registro-salvati">
+              Mostra anche gli annunci salvati
+            </Label>
           </div>
           <Button variant="outline" onClick={() => download("pdf")}>
             Scarica PDF

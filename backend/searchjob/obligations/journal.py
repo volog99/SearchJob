@@ -11,10 +11,10 @@ from typing import Any
 from pydantic import BaseModel
 from sqlmodel import Session, col, select
 
-from searchjob.applications.models import Application
+from searchjob.applications.models import Application, ApplicationEvent
 from searchjob.core import clock
 from searchjob.courses.models import CourseTaken
-from searchjob.jobs.models import Job
+from searchjob.jobs.models import Job, JobMatch
 from searchjob.obligations.models import ObligationDone, Summons
 from searchjob.obligations.rules import load_rules
 
@@ -39,7 +39,13 @@ def _day(value: datetime | None) -> date | None:
     return clock.today_rome(value if value.tzinfo else value.replace(tzinfo=UTC))
 
 
-def journal(session: Session, profile: Any, start: date, end: date) -> list[JournalRow]:
+_REPLY = {"risposta_rifiuto": "non selezionato", "risposta_colloquio": "invito al colloquio",
+          "risposta_documenti": "richiesta di informazioni o documenti", "risposta_conferma": "conferma di ricezione",
+          "risposta_altro": "risposta"}
+
+
+def journal(session: Session, profile: Any, start: date, end: date, saved_jobs: bool = False) -> list[JournalRow]:
+    """`saved_jobs`: anche gli annunci salvati (interruttore, spento nel PDF per il Centro per l'impiego)."""
     rows: list[JournalRow] = []
     apps = session.exec(select(Application).where(Application.profile_id == profile.id)).all()
     jobs = {j.id: j for j in session.exec(select(Job).where(col(Job.id).in_([a.job_id for a in apps])))} if apps else {}
@@ -50,9 +56,29 @@ def journal(session: Session, profile: Any, start: date, end: date) -> list[Jour
             kind = "Candidatura spontanea" if a.kind == "spontaneous" else "Candidatura"
             rows.append(JournalRow(day=d, kind=kind, who=who, channel={"email": "email", "form": "modulo online"}.get(
                 a.channel, a.channel), outcome=_STATUS.get(a.status, a.status), link=data.get("url")))
+        if (d := _day(a.followup_sent_at)) and start <= d <= end:
+            rows.append(JournalRow(day=d, kind="Sollecito", who=who, channel="email", outcome="inviato",
+                                   link=data.get("url")))
         if (d := _day(a.interview_at)) and start <= d <= end:
             rows.append(JournalRow(day=d, kind="Colloquio", who=who, channel=a.interview_location or "—",
                                    outcome="fissato"))
+    by_app = {a.id: a for a in apps}
+    events = session.exec(select(ApplicationEvent).where(col(ApplicationEvent.application_id).in_(list(by_app)),
+                                                         col(ApplicationEvent.kind).in_(list(_REPLY)))).all() if apps else []
+    for e in events:  # risposte delle aziende (lette dalle email)
+        if (d := _day(e.created_at)) and start <= d <= end:
+            data = (jobs[by_app[e.application_id].job_id].data if by_app[e.application_id].job_id in jobs else None) or {}
+            rows.append(JournalRow(day=d, kind="Risposta", who=data.get("company") or data.get("title") or
+                                   "Azienda non indicata", channel="email", outcome=_REPLY[e.kind], link=data.get("url")))
+    if saved_jobs:
+        for match, job in session.exec(select(JobMatch, Job).where(JobMatch.profile_id == profile.id,
+                                                                   JobMatch.job_id == Job.id,
+                                                                   JobMatch.status == "salvato")).all():
+            if (d := _day(match.saved_at)) and start <= d <= end:
+                data = job.data or {}
+                rows.append(JournalRow(day=d, kind="Annuncio salvato", who=data.get("company") or data.get("title")
+                                       or "Azienda non indicata", channel=job.source, outcome="salvato",
+                                       link=data.get("url") or job.url))
     for c in session.exec(select(CourseTaken).where(CourseTaken.profile_id == profile.id)):
         d = c.started_on or _day(c.created_at)
         if d and start <= d <= end:

@@ -101,12 +101,13 @@ def summons_done(summons_id: uuid.UUID, session: SessionDep, user: CurrentUser) 
 @router.get("/profiles/{profile_id}/journal", response_model=list[journal_mod.JournalRow],
             responses={200: {"content": {"text/csv": {}, "application/pdf": {}}}})
 def get_journal(profile_id: uuid.UUID, session: SessionDep, user: CurrentUser, start: date | None = None,
-                end: date | None = None, fmt: Literal["json", "csv", "pdf"] = "json") -> Response | list:
+                end: date | None = None, fmt: Literal["json", "csv", "pdf"] = "json",
+                saved_jobs: bool = False) -> Response | list:
     """Registro delle attività di ricerca: l'export avviene solo su richiesta (spec Obblighi §5)."""
     profile = get_owned_profile(session, user, profile_id)
     first, last = journal_mod.default_period()
     start, end = start or first, end or last
-    rows = journal_mod.journal(session, profile, start, end)
+    rows = journal_mod.journal(session, profile, start, end, saved_jobs=saved_jobs)
     if fmt == "json":
         return rows
     name = ((profile.sheet or {}).get("basics") or {}).get("name") or profile.name

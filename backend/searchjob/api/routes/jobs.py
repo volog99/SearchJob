@@ -130,6 +130,8 @@ def set_job_status(job_id: uuid.UUID, body: JobStatusIn, session: SessionDep, us
         return learning.record_discard(session, match, body.reason or "altro", body.note)
     if match.status == "scartato":
         learning.revert_discard(session, match)
+    if body.status == "salvato" and match.status != "salvato":
+        match.saved_at = datetime.now(UTC)
     match.status, match.discard_reason, match.discard_note, match.discarded_at = body.status, None, None, None
     session.add(match)
     session.commit()

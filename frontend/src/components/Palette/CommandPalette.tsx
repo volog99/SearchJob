@@ -110,6 +110,12 @@ export default function CommandPalette({
       run: () => navigate({ to: "/annunci", search: { avvia: true } }),
     },
     {
+      id: "registro",
+      label: "Registro delle attività di ricerca",
+      icon: <NotebookPen aria-hidden />,
+      run: () => navigate({ to: "/obblighi", hash: "registro" }),
+    },
+    {
       id: "nuovo-contatto",
       label: "Nuovo contatto",
       icon: <UserPlus aria-hidden />,

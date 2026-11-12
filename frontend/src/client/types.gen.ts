@@ -3726,6 +3726,10 @@ export type JobMatch = {
      */
     discarded_at?: string | null;
     /**
+     * Saved At
+     */
+    saved_at?: string | null;
+    /**
      * Discard Snapshot
      */
     discard_snapshot?: {
@@ -13515,6 +13519,10 @@ export type obligationsGetJournalData = {
          * Fmt
          */
         fmt?: 'json' | 'csv' | 'pdf';
+        /**
+         * Saved Jobs
+         */
+        saved_jobs?: boolean;
     };
     url: '/api/v1/profiles/{profile_id}/journal';
 };

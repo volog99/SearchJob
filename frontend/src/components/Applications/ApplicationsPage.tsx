@@ -115,23 +115,30 @@ export default function ApplicationsPage({
             : applicationsSummary(list)
         } // mai «0 inviate» in attesa (G32)
         actions={
-          offers.length > 0 && (
-            <Button asChild variant="outline">
-              <Link
-                to="/offerte"
-                search={{
-                  ids: offers
-                    .slice(0, 4)
-                    .map((a) => a.id)
-                    .join(","),
-                }}
-              >
-                {offers.length > 1
-                  ? `Confronta offerte (${Math.min(offers.length, 4)})`
-                  : "Vedi l'offerta"}
+          <>
+            <Button asChild variant="ghost">
+              <Link to="/obblighi" hash="registro">
+                Registro delle attività
               </Link>
             </Button>
-          )
+            {offers.length > 0 && (
+              <Button asChild variant="outline">
+                <Link
+                  to="/offerte"
+                  search={{
+                    ids: offers
+                      .slice(0, 4)
+                      .map((a) => a.id)
+                      .join(","),
+                  }}
+                >
+                  {offers.length > 1
+                    ? `Confronta offerte (${Math.min(offers.length, 4)})`
+                    : "Vedi l'offerta"}
+                </Link>
+              </Button>
+            )}
+          </>
         }
         tabs={
           <Tabs
