@@ -2,7 +2,7 @@ import TaskItem from "@tiptap/extension-task-item"
 import TaskList from "@tiptap/extension-task-list"
 import { EditorContent, useEditor } from "@tiptap/react"
 import StarterKit from "@tiptap/starter-kit"
-import { useEffect } from "react"
+import { useEffect, useRef } from "react"
 import { Markdown } from "tiptap-markdown"
 
 import { Button } from "@/components/ui/button"
@@ -22,6 +22,9 @@ export default function NotesEditor({
   onSelect?: (text: string, anchor: number) => void
   highlights?: string[]
 }) {
+  // ultimo testo noto: le normalizzazioni dell'editor (es. il paragrafo finale di TrailingNode dopo una lista)
+  // non cambiano il markdown e non sono modifiche dell'utente (niente salvataggi né falsi conflitti, errore 284)
+  const last = useRef(value)
   const editor = useEditor({
     extensions: [
       StarterKit.configure({
@@ -50,10 +53,14 @@ export default function NotesEditor({
         "aria-label": "Testo degli appunti",
       },
     },
-    onUpdate: ({ editor: e }) =>
-      onChange(
-        (e.storage as unknown as MarkdownStorage).markdown.getMarkdown(),
-      ),
+    onUpdate: ({ editor: e }) => {
+      const md = (
+        e.storage as unknown as MarkdownStorage
+      ).markdown.getMarkdown()
+      if (md === last.current) return
+      last.current = md
+      onChange(md)
+    },
     onSelectionUpdate: ({ editor: e }) => {
       const { from, to } = e.state.selection
       const text = e.state.doc.textBetween(from, to, "\n")
@@ -63,6 +70,7 @@ export default function NotesEditor({
   })
   useEffect(() => {
     if (!editor) return
+    last.current = value
     const current = (
       editor.storage as unknown as MarkdownStorage
     ).markdown.getMarkdown()

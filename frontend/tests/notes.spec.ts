@@ -7,6 +7,9 @@ const openNotes = async (page: Page) => {
   await page.getByRole("button", { name: "Appunti" }).click()
   const panel = page.getByTestId("notes-panel")
   await expect(panel).toBeVisible()
+  // foglio letto (l'editor nasce dopo la lettura): senza, con la macchina carica la seconda scheda leggeva
+  // la versione già salvata dalla prima e il conflitto non c'era (errore 283)
+  await expect(panel.locator(".ProseMirror")).toBeVisible()
   return panel
 }
 

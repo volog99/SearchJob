@@ -21,3 +21,10 @@ con `quick.sh` e l'E2E verdi.
 
 ## Fine
 `check.sh`, documenti, errori nuovi in `errori.md`, skill se nasce una procedura.
+
+## Registro
+| Tappa | PR | Esito |
+|---|---|---|
+| T1 | #129 | unita; E2E 212 |
+| T2 | #130 | unita; E2E 213, mypy 644 (base) |
+| Fine | #131 | `check.sh` verde (backend 1925, E2E 213); errori 277–284: `e2e.sh` con `VITE_API_URL` di serie, falso salvataggio degli appunti corretto |

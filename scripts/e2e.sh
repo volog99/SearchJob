@@ -5,6 +5,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 export UV_SYSTEM_CERTS=1
+export VITE_API_URL="${VITE_API_URL:-http://localhost:8000}"  # senza, il frontend non trova il backend (errore 236)
 health=http://localhost:8000/api/v1/utils/health-check/
 if ! curl -sf "$health" >/dev/null; then
   (cd backend && uv run alembic upgrade head >/dev/null 2>&1; uv run python searchjob/initial_data.py >/dev/null 2>&1)

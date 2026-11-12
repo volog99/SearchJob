@@ -1,5 +1,7 @@
 # Avvio senza password — spec (12/11/2026)
 
+**Stato:** completato il 12/11/2026 (PR #129 accesso automatico, #130 cassaforte senza password).
+
 SearchJob è usato da una persona sola: all'avvio si apre direttamente il Pannello, pronto all'uso. Niente pagina di
 accesso, niente registrazione, niente master password della cassaforte.
 
