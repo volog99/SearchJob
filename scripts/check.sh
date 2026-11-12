@@ -9,6 +9,7 @@ export UV_SYSTEM_CERTS=1
 ign=$(git status --porcelain --ignored backend/searchjob roles frontend/src | grep '^!!' | grep -v -e __pycache__ -e 'searchjob/frontend/' || true)
 if [ -n "$ign" ]; then echo "File del codice ignorati da git:"; echo "$ign"; exit 1; fi
 (cd backend && uv run ruff check searchjob tests && uv run pytest -q)
+scripts/mypy.sh  # errori di tipo: mai più di backend/mypy-base.txt
 (cd frontend && bun run lint >/dev/null && bun run build >/dev/null && echo "frontend: lint e build ok")
 if [ -z "${SKIP_E2E:-}" ]; then
   scripts/e2e.sh

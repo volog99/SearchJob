@@ -73,9 +73,9 @@ def refresh(session: Session, profile: Any) -> int:
     if not text and current is not None:
         session.delete(current)
     elif text and (current is None or current.digest != _digest(text)):
-        row = current or ProfileVector(profile_id=profile.id, digest="", vec=b"")
-        row.digest, row.vec = _digest(text), model.encode([text])[0].astype(np.float32).tobytes()
-        session.add(row)
+        pv = current or ProfileVector(profile_id=profile.id, digest="", vec=b"")
+        pv.digest, pv.vec = _digest(text), model.encode([text])[0].astype(np.float32).tobytes()
+        session.add(pv)
     session.commit()
     return len(todo)
 

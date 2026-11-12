@@ -16,7 +16,7 @@ IDLE_SECONDS = 600  # dopo 10 minuti senza uso il modello esce dalla memoria (~1
 
 Encoder = Callable[[list[str]], np.ndarray]
 _override: Encoder | None = None
-_loaded: object | None = None
+_loaded: Any = None  # StaticModel, importato solo quando serve
 _last_used = 0.0
 _lock = threading.Lock()
 
@@ -50,7 +50,7 @@ def encode(texts: list[str]) -> np.ndarray:
             if _loaded is None:
                 _loaded = load_static(model_dir())
             _last_used = time.monotonic()
-            vectors = np.asarray(_loaded.encode(texts), dtype=np.float32)  # type: ignore[attr-defined]
+            vectors = np.asarray(_loaded.encode(texts), dtype=np.float32)
     norms = np.linalg.norm(vectors, axis=1, keepdims=True)
     return vectors / np.where(norms == 0, 1, norms)
 
@@ -88,7 +88,7 @@ def release_idle() -> None:
             _loaded = None
 
 
-def download(_payload: dict) -> dict:
+def download(_payload: dict[str, Any]) -> dict[str, Any]:
     """Task «affinita.scarica»: solo il modello arriva dalla rete (Hugging Face), nessun dato dell'utente esce."""
     from huggingface_hub import snapshot_download
 

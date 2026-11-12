@@ -172,7 +172,8 @@ description: Use when starting, implementing or finishing any development task i
 - `scripts/mutate.sh <file> <originale> <mutato> -- <test>`; `scripts/outline.sh <file>`.
 - `scripts/client.sh`: dopo ogni modifica alle API rigenera `openapi.json` e il client del frontend.
 - `scripts/quick.sh` (senza i test `browser`), `scripts/check.sh` (tutto, E2E compresi).
-- `scripts/prepr.sh`: prima della PR, niente residui di debug nel diff.
+- `scripts/prepr.sh`: prima della PR, niente residui di debug nel diff, e `scripts/mypy.sh`: gli errori di tipo non
+  crescono rispetto a `backend/mypy-base.txt` (codice nuovo pulito; se scendono, `--aggiorna`).
 - `scripts/misure.sh`: velocità (JS del primo caricamento, richieste a pagina ferma e al ritorno);
   `SCRIPT=scatti.mjs PAGES=/a,/b WIDTHS=390,1024 scripts/misure.sh`: schermate e scorrimenti orizzontali.
 - Con una pipe prima di `&&` (`quick.sh | tail && commit.sh`) si scrive `set -o pipefail;` (regola 257).

@@ -46,7 +46,7 @@ tecnici in `docs/ottimizzazione/processo-di-lavoro.md`.
 - Le spiegazioni lunghe vanno nei documenti (`docs/`), non ripetute in chat.
 - Struttura prima del corpo: `scripts/outline.sh <file>`, poi solo le righe che servono (`sed -n A,Bp`).
 - Procedura ripetuta = script (`scripts/`): commit.sh, sdd.sh, mig.sh, mutate.sh, quick.sh/check.sh,
-  prepr.sh (prima della PR), misure.sh (velocità: JS iniziale e richieste).
+  prepr.sh (prima della PR, con mypy.sh: gli errori di tipo non crescono), misure.sh (velocità: JS iniziale e richieste).
   Uno script costa zero token di ragionamento; scriverlo una volta è meglio che ripeterlo a mano.
 - L'output costa ~5× l'input: niente riscritture di file interi, sostituzioni con l'ancora minima, PR e
   risposte brevi. Non cambiare modello o livello di ragionamento a metà task (rompe la cache).
