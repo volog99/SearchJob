@@ -38,7 +38,11 @@ for (const w of widths) {
       const els = [...document.querySelectorAll("main *")].filter(
         (e) => e.scrollWidth > e.clientWidth + 2 && getComputedStyle(e).overflowX !== "visible",
       )
-      return { page: document.documentElement.scrollWidth - innerWidth, inner: els.length }
+      // il primo elemento che esce a destra della finestra (per trovare chi allarga la pagina)
+      const wide = [...document.querySelectorAll("body *")].find((e) => e.getBoundingClientRect().right > innerWidth + 2)
+      const tag = (e) => `${e.tagName.toLowerCase()}${e.id ? "#" + e.id : ""}[${(e.getAttribute("class") ?? "").slice(0, 50)}]`
+      const who = wide ? `${tag(wide)} < ${tag(wide.parentElement)} right=${Math.round(wide.getBoundingClientRect().right)}` : ""
+      return { page: document.documentElement.scrollWidth - innerWidth, inner: els.length, wide: who }
     })
     const file = `${OUT}/${path.replace(/\W+/g, "_") || "home"}-${w}.png`
     await page.screenshot({ path: file, fullPage: false })

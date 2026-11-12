@@ -20,7 +20,8 @@ function Change({ value }: { value?: number | null }) {
       <Icon className="size-3.5 shrink-0" aria-hidden="true" />
       <span>
         {sign}
-        {value} rispetto al periodo precedente
+        {value}
+        <span className="max-sm:sr-only"> rispetto al periodo precedente</span>
       </span>
     </span>
   )
@@ -34,20 +35,20 @@ export default function Totals({ totals }: { totals: TotalsData }) {
     ["Candidature inviate", totals.applications],
   ]
   return (
-    <div className="grid gap-3 sm:grid-cols-3" data-testid="totali">
+    <div className="grid grid-cols-3 gap-2 sm:gap-3" data-testid="totali">
       {cards.map(([label, t], i) => (
         <Card
           key={label}
-          className="animate-list-in"
+          className="animate-list-in max-sm:gap-0 max-sm:py-0"
           style={{ "--i": i } as React.CSSProperties}
         >
-          <CardContent className="flex min-h-24 flex-col justify-between gap-1 px-5 py-4">
+          <CardContent className="flex flex-col justify-between gap-0.5 px-3 py-2 sm:min-h-24 sm:gap-1 sm:px-5 sm:py-4">
             <span className="text-xs font-medium text-muted-foreground">
               {label}
             </span>
             <CountUp
               value={t.value}
-              className="font-mono text-[32px] font-semibold leading-9"
+              className="font-mono text-[22px] font-semibold leading-7 sm:text-[32px] sm:leading-9"
             />
             <Change value={t.change} />
           </CardContent>

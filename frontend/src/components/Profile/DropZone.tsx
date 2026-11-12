@@ -121,6 +121,7 @@ export default function DropZone({ profileId }: { profileId: string }) {
         data-testid="file-input"
       />
       <Button
+        variant="outline"
         onClick={() => input.current?.click()}
         disabled={upload.isPending}
       >

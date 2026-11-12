@@ -21,11 +21,23 @@ scorrimenti orizzontali a 390, 768, 1024, 1366 px) e con `frontend/tests/grafica
 | G29 | Preferenze allineate a sinistra come le altre pagine |
 | Rifinitura | Scheletri dopo 200 ms per almeno 400; passaggi di pagina; regole nella guida di stile |
 
-## Rimandate (motivo)
-| Voce | Motivo |
+## Voci rimandate, chiuse il 12/11/2026
+Verificate con `frontend/tests/grafica-rimandate.spec.ts` (ogni test rosso prima della correzione, salvo dove detto).
+
+| Voce | Correzione |
 |---|---|
-| G6, G8 | Gli scheletri esistono già (`PageLoading`, `LoadingRows`); il falso stato vuoto del Profilo con API lente va rivisto pagina per pagina: tappa a parte |
-| G10 | Il cassetto dei contatti va portato al salvataggio automatico come le Preferenze (`usePrefsDraft`): cambio di flusso, non di stile |
-| G15 | La restituzione del fuoco va verificata finestra per finestra con un test di tastiera dedicato |
-| G18 | Nell'app reale (stessa origine) il server spento dà un errore di rete e la barra passa a «Senza connessione»; il caso del rapporto nasceva dal proxy dell'ambiente di prova |
-| G19, G21, G23, G28, G30–G34 | Ritocchi di gerarchia e coerenza visiva senza difetti funzionali: si fanno con un giro di schermate dedicato |
+| G6 | Contatti del Profilo: scheletro finché i dati non arrivano, niente avviso e «Salva» a vuoto |
+| G8 | Già a posto (scheletri di Pannello e Annunci): resta un test di guardia |
+| G10 | Scheda contatto: Esc o clic fuori con modifiche non salvate chiedono conferma |
+| G15 | Il fuoco torna a chi ha aperto la finestra (`hooks/useFocusReturn.ts`): aggiungi contatto, scheda contatto, palette |
+| G18 | Già a posto nell'app reale: con il server irraggiungibile la barra dice «Senza connessione»; test di guardia |
+| G19 | Un solo primario per pagina (Profilo, CV, Obblighi); `data-variant` sui pulsanti per contarli nei test |
+| G21 | Anteprima del CV larga a 1366 px (pannello ATS sotto fino a 1536) e avviso per il CV quasi vuoto |
+| G23 | Filtri segmentati uguali (Annunci, Contatti, Pannello: «pillola su superficie 3» come dice lo spec); viste con linguette sottolineate (Aziende, Collegamenti) |
+| G25 | Email controllata sul campo all'uscita, «Salva» bloccato finché non è valida |
+| G28 | Non riprodotta (select e campi hanno la stessa misura); test di guardia |
+| G30 | Sostegni degli Obblighi con salvataggio automatico e indicatore |
+| G31 | «Salva account» largo quanto il testo |
+| G32 | Niente «0 inviate» in caricamento; «Nessun risultato per …» nella ricerca dei contatti |
+| G33 | Tre numeri del Pannello compatti sul telefono (e l'Andamento non allarga più la pagina) |
+| G34 | Contatti: titolo della finestra uguale al pulsante, avviso anche alla creazione |

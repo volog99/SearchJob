@@ -16,6 +16,7 @@ import PageHeader from "@/components/Common/PageHeader"
 import { NoProfile, PageLoading } from "@/components/Common/PageState"
 import QueryState from "@/components/Common/QueryState"
 import QuickChoices from "@/components/Common/QuickChoices"
+import SaveIndicator from "@/components/Common/SaveIndicator"
 import SflCard from "@/components/Obligations/SflCard"
 import SummonsList from "@/components/Obligations/SummonsList"
 import { Badge } from "@/components/ui/badge"
@@ -24,6 +25,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import useActiveProfile from "@/hooks/useActiveProfile"
+import useAutosave from "@/hooks/useAutosave"
 import useCustomToast from "@/hooks/useCustomToast"
 import { formatDate, overdueText, romeDay } from "@/lib/dates"
 import { runDownload, saveBlob } from "@/lib/download"
@@ -72,21 +74,20 @@ function Supports({
   value: Support[]
 }) {
   const queryClient = useQueryClient()
-  const { showSuccessToast, showErrorToast } = useCustomToast()
-  const [draft, setDraft] = useState<Support[]>(value)
-  const save = useMutation({
-    mutationFn: () =>
-      ObligationsService.putSupports({
-        path: { profile_id: profileId },
-        body: draft,
-      }),
-    onSuccess: () => showSuccessToast("Sostegni salvati"),
-    onError: handleError.bind(showErrorToast),
-    onSettled: () => {
-      for (const key of ["supports", "obligations"])
-        queryClient.invalidateQueries({ queryKey: [key] })
-    },
-  })
+  const [draft, setDraftState] = useState<Support[]>(value)
+  // si salva da solo poco dopo l'ultima modifica, come le Preferenze (G30): niente «Salva sostegni»
+  const auto = useAutosave(async (json) => {
+    await ObligationsService.putSupports({
+      path: { profile_id: profileId },
+      body: JSON.parse(json) as Support[],
+    })
+    for (const key of [K.supports, K.obligations])
+      queryClient.invalidateQueries({ queryKey: [key] })
+  }, 600)
+  const setDraft = (next: Support[]) => {
+    setDraftState(next)
+    auto.change(JSON.stringify(next))
+  }
   const find = (k: string) => draft.find((s) => s.kind === k)
   const toggle = (k: "naspi" | "adi") =>
     setDraft(
@@ -97,7 +98,7 @@ function Supports({
       draft.map((s) => (s.kind === k ? { ...s, [field]: v || null } : s)),
     )
   return (
-    <Card>
+    <Card data-testid="sostegni">
       <CardHeader>
         <CardTitle>Sostegni attivi</CardTitle>
       </CardHeader>
@@ -134,11 +135,7 @@ function Supports({
             )}
           </div>
         ))}
-        <div>
-          <Button onClick={() => save.mutate()} disabled={save.isPending}>
-            Salva sostegni
-          </Button>
-        </div>
+        <SaveIndicator status={auto.state} onRetry={() => auto.flush()} />
       </CardContent>
     </Card>
   )
@@ -476,11 +473,11 @@ function Obblighi() {
         subtitle="Scadenze di NASpI e ADI con promemoria. Restano solo su questo computer e non vanno mai all'AI."
       />
       <SflCard profileId={id} />
-      <Supports
-        key={JSON.stringify(supports.data)}
-        profileId={id}
-        value={supports.data ?? []}
-      />
+      {/* montato a dati letti e solo al cambio di profilo: col salvataggio automatico una chiave legata ai dati
+          lo rimonterebbe a ogni salvataggio, perdendo l'indicatore e ciò che si sta scrivendo (G30) */}
+      {supports.data && (
+        <Supports key={id} profileId={id} value={supports.data} />
+      )}
       <Card>
         <CardHeader>
           <CardTitle>Calendario</CardTitle>

@@ -249,7 +249,7 @@ export default function MailSection() {
           </p>
           <Button
             type="submit"
-            className="self-start"
+            className="w-fit self-start justify-self-start" // in una griglia si allargava a tutta la colonna (G31)
             disabled={!address || !password || save.isPending}
             aria-describedby={
               mailAccountHint(address, password) ? "account-hint" : undefined

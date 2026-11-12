@@ -75,6 +75,7 @@ function Button({
     <Comp
       ref={ref}
       data-slot="button"
+      data-variant={variant ?? "default"} // un solo primario per vista: si conta dai test (G19)
       className={cn(buttonVariants({ variant, size, className }))}
       aria-busy={busy || undefined}
       disabled={busy || disabled}

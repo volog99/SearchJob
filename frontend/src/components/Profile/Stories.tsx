@@ -124,6 +124,7 @@ export default function Stories({ profileId }: { profileId: string }) {
         <CardTitle>Storie per i colloqui</CardTitle>
         <span className="flex gap-2">
           <Button
+            variant="outline"
             size="sm"
             onClick={() => propose.mutate()}
             disabled={propose.isPending}

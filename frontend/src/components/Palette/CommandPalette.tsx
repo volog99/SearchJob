@@ -32,6 +32,7 @@ import {
 } from "@/components/ui/dialog"
 import useActiveProfile from "@/hooks/useActiveProfile"
 import { useDebounced } from "@/hooks/useDebounced"
+import { useFocusReturn } from "@/hooks/useFocusReturn"
 import { K } from "@/lib/queryKeys"
 import {
   GO,
@@ -53,6 +54,7 @@ export default function CommandPalette({
   defaultOpen?: boolean
 }) {
   const [open, setOpen] = useState(defaultOpen)
+  const returnFocus = useFocusReturn(open)
   const [q, setQ] = useState("")
   const query = useDebounced(q.trim(), 150)
   const navigate = useNavigate()
@@ -142,7 +144,7 @@ export default function CommandPalette({
         onCloseAutoFocus={(e) => {
           const fn = pending.current
           pending.current = null
-          if (!fn) return
+          if (!fn) return returnFocus(e) // chiusa senza scegliere: il fuoco torna a chi l'ha aperta
           e.preventDefault() // il fuoco lo decide l'azione (pagina o pannello)
           fn()
         }}

@@ -87,6 +87,7 @@ export default function AtsPanel({
           />
         )}
         <Button
+          variant="outline"
           onClick={() => check.mutate()}
           disabled={
             !choice || (choice === PASTE && !text.trim()) || check.isPending

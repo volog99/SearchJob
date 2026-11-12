@@ -28,6 +28,7 @@ function Collegamenti() {
         subtitle="Posta elettronica, ricerca web, siti di lavoro, strumenti AI e plugin: tutto quello che SearchJob usa, in un posto solo."
       />
       <Tabs
+        variant="underline"
         value={tab ?? "collega"}
         onValueChange={(v) =>
           navigate({

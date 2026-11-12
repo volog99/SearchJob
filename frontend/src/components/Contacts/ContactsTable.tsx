@@ -83,10 +83,20 @@ const columns: ColumnDef<DataTableFeatures, ContactRow>[] = [
 export default function ContactsTable({
   rows,
   onOpen,
+  query,
 }: {
   rows: ContactRow[]
   onOpen: (id: string) => void
+  /** Ricerca in corso: con zero righe si dice che la ricerca non ha trovato nulla (G32). */
+  query?: string
 }) {
+  if (!rows.length && query?.trim())
+    return (
+      <EmptyState
+        title={`Nessun risultato per «${query.trim()}».`}
+        description="Prova con meno parole o con il nome dell'azienda."
+      />
+    )
   if (!rows.length)
     return (
       <div data-testid="contatti-vuoti">

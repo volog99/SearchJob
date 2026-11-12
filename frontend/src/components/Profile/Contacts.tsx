@@ -5,6 +5,7 @@ import { ProfileDataService } from "@/client"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
+import { Skeleton } from "@/components/ui/skeleton"
 import useCustomToast from "@/hooks/useCustomToast"
 import { profileKey } from "@/lib/queryKeys"
 import { handleError } from "@/utils"
@@ -12,7 +13,7 @@ import { handleError } from "@/utils"
 export default function Contacts({ profileId }: { profileId: string }) {
   const queryClient = useQueryClient()
   const { showSuccessToast, showErrorToast } = useCustomToast()
-  const { data } = useQuery({
+  const { data, isPending } = useQuery({
     queryKey: profileKey(profileId, "contacts"),
     queryFn: () =>
       ProfileDataService.dataGetContacts({
@@ -39,6 +40,19 @@ export default function Contacts({ profileId }: { profileId: string }) {
       }),
   })
   const missing = !data?.email || !data?.phone
+  if (isPending)
+    // in attesa: lo scheletro, non campi vuoti con l'avviso e «Salva» attivo (G6)
+    return (
+      <div
+        className="flex flex-col gap-3 rounded-lg border p-4"
+        aria-busy="true"
+      >
+        <span className="sr-only">Carico i contatti…</span>
+        <Skeleton className="h-4 w-48" />
+        <Skeleton className="h-9 w-full" />
+        <Skeleton className="h-9 w-full" />
+      </div>
+    )
   return (
     <form
       className="flex flex-col gap-3 rounded-lg border p-4"

@@ -55,11 +55,21 @@ export default function CvPreview({
     return () => ro.disconnect()
   }, [])
   const scale = sheetScale(width)
+  // CV quasi vuoto (profilo nuovo): si dice cosa manca invece di mostrare un foglio bianco (G21)
+  const list = (k: string) =>
+    Array.isArray(sheet[k]) ? (sheet[k] as unknown[]).length : 0
+  const almostEmpty = !list("work") && !list("skills") && !list("education")
   return (
     <section className="flex min-w-0 flex-col gap-2">
       <span className="text-[13px] text-muted-foreground">
         Anteprima (si aggiorna mentre scrivi)
       </span>
+      {almostEmpty && (
+        <span className="text-[13px] text-muted-foreground">
+          Il CV è quasi vuoto: aggiungi esperienze, competenze e studi nel
+          Profilo (o carica un documento) e l'anteprima si riempie.
+        </span>
+      )}
       {error && (
         <span className="text-[13px] text-warning">
           Anteprima non disponibile: controlla i dati inseriti.

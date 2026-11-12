@@ -109,7 +109,11 @@ export default function ApplicationsPage({
     <div className="flex flex-col gap-4">
       <PageHeader
         title="Candidature"
-        subtitle={applicationsSummary(list)}
+        subtitle={
+          loading && !apps
+            ? "Carico le candidature…"
+            : applicationsSummary(list)
+        } // mai «0 inviate» in attesa (G32)
         actions={
           offers.length > 0 && (
             <Button asChild variant="outline">

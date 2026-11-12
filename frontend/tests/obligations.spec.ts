@@ -7,10 +7,20 @@ test("attivazione NASpI → calendario → fatto → registro CSV", async ({
   page,
 }) => {
   await page.goto("/obblighi")
+  // un giro interrotto può aver lasciato la NASpI attiva: si riparte da pulito (il salvataggio è automatico)
+  if (await page.getByLabel("NASpI").isChecked()) {
+    await page.getByLabel("NASpI").uncheck()
+    await expect(
+      page.getByTestId("sostegni").getByText(/Salvato/),
+    ).toBeVisible()
+  }
   await page.getByLabel("NASpI").check()
   await page.locator("#naspi-domanda").fill("2026-11-01")
-  await page.getByRole("button", { name: "Salva sostegni" }).click()
-  await expect(page.getByText("Sostegni salvati")).toBeVisible()
+  // si salva da solo (G30): niente pulsante, l'indicatore dice «Salvato»
+  await expect(
+    page.getByRole("button", { name: "Salva sostegni" }),
+  ).toHaveCount(0)
+  await expect(page.getByTestId("sostegni").getByText(/Salvato/)).toBeVisible()
   const row = page
     .getByRole("row")
     .filter({ hasText: "Patto di servizio" })
@@ -25,6 +35,5 @@ test("attivazione NASpI → calendario → fatto → registro CSV", async ({
   // pulizia (errore n. 46): nessun sostegno resta nel profilo di prova
   await row.getByRole("button", { name: "Annulla" }).click()
   await page.getByLabel("NASpI").uncheck()
-  await page.getByRole("button", { name: "Salva sostegni" }).click()
   await expect(page.getByText("Nessuna scadenza")).toBeVisible()
 })

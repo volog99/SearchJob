@@ -38,7 +38,7 @@ export default function ContactFilters({
         className="max-w-sm"
       />
       <fieldset
-        className="flex flex-wrap gap-1 rounded-lg border p-1"
+        className="flex w-fit flex-wrap gap-0.5 rounded-lg bg-muted p-[3px] text-muted-foreground" // segmentato: pillola su superficie 3, come le linguette dei filtri (G23)
         aria-label="Filtri"
       >
         {FILTERS.map(([value, label]) => (
@@ -47,7 +47,7 @@ export default function ContactFilters({
             type="button"
             aria-pressed={filter === value}
             onClick={() => onFilter(value)}
-            className={`rounded-md px-3 py-1 text-sm touch:py-2.5 ${filter === value ? "bg-foreground text-background" : ""}`}
+            className={`rounded-md px-3 py-1 text-sm font-medium transition-colors touch:py-2.5 ${filter === value ? "bg-surface-3 text-foreground" : "hover:text-foreground"}`}
           >
             {label}
           </button>

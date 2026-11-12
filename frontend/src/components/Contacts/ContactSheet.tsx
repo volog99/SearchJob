@@ -15,6 +15,7 @@ import {
   SheetTitle,
 } from "@/components/ui/sheet"
 import useCustomToast from "@/hooks/useCustomToast"
+import { useFocusReturn } from "@/hooks/useFocusReturn"
 import { K } from "@/lib/queryKeys"
 import { handleError } from "@/utils"
 import CallDialog from "./CallDialog"
@@ -42,6 +43,7 @@ export default function ContactSheet({
   onClose: () => void
 }) {
   const confirm = useConfirm()
+  const returnFocus = useFocusReturn(Boolean(contactId))
   const queryClient = useQueryClient()
   const { showErrorToast, showSuccessToast } = useCustomToast()
   const [values, setValues] = useState<Record<string, string>>({})
@@ -91,8 +93,28 @@ export default function ContactSheet({
   })
   const blocked = detail.data?.blocked_reason
   return (
-    <Sheet open={Boolean(contactId)} onOpenChange={(o) => !o && onClose()}>
+    <Sheet
+      open={Boolean(contactId)}
+      onOpenChange={async (o) => {
+        if (o) return
+        // modifiche non salvate: Esc o il clic fuori non le buttano via in silenzio (G10)
+        const dirty =
+          c &&
+          FIELDS.some(([k]) => (values[k] ?? "") !== ((c[k] as string) ?? ""))
+        if (
+          dirty &&
+          !(await confirm({
+            title: "Uscire con modifiche non salvate?",
+            description: "Le modifiche ai campi del contatto andranno perse.",
+            confirmLabel: "Esci senza salvare",
+          }))
+        )
+          return
+        onClose()
+      }}
+    >
       <SheetContent
+        onCloseAutoFocus={returnFocus}
         className="w-full overflow-y-auto sm:max-w-lg"
         aria-describedby={undefined}
       >

@@ -37,7 +37,7 @@ function PeriodPicker({
 }) {
   return (
     <fieldset
-      className="flex gap-0.5 rounded-md border bg-surface-2 p-0.5"
+      className="flex gap-0.5 rounded-lg bg-muted p-[3px] text-muted-foreground" // segmentato come i filtri (G23)
       aria-label="Periodo"
     >
       {PERIODS.map(([value, label]) => (
@@ -46,10 +46,10 @@ function PeriodPicker({
           type="button"
           aria-pressed={days === value}
           onClick={() => onDays(value)}
-          className={`rounded-[4px] px-3 py-1 text-sm transition-colors touch:py-2.5 ${
+          className={`rounded-md px-3 py-1 text-sm font-medium transition-colors touch:py-2.5 ${
             days === value
-              ? "bg-primary-soft text-primary font-medium"
-              : "text-foreground-secondary hover:text-foreground"
+              ? "bg-surface-3 text-foreground"
+              : "hover:text-foreground"
           }`}
         >
           {label}

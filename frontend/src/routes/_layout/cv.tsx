@@ -224,7 +224,7 @@ function Studio({ profileId, sheet }: { profileId: string; sheet: Sheet }) {
           )}
         </div>
       )}
-      <div className="flex flex-wrap items-start gap-4 xl:flex-nowrap">
+      <div className="flex flex-wrap items-start gap-4 2xl:flex-nowrap">
         <Card className="w-full min-w-0 lg:w-[360px] lg:shrink-0">
           <CardHeader>
             <CardTitle>Contenuto</CardTitle>
@@ -264,7 +264,8 @@ function Studio({ profileId, sheet }: { profileId: string; sheet: Sheet }) {
             settings={settings}
           />
         </div>
-        <div className="w-full min-w-0 xl:w-[320px] xl:shrink-0">
+        {/* il pannello ATS va a lato solo da 1536 px: sotto, l'anteprima resterebbe larga 350 px (G21) */}
+        <div className="w-full min-w-0 2xl:w-[320px] 2xl:shrink-0">
           <AtsPanel
             profileId={profileId}
             beforeCheck={save}

@@ -1,0 +1,274 @@
+// Voci grafiche rimandate di T5 (G6, G10, G25, G28, G33): verifiche dal vivo.
+import { expect, test } from "@playwright/test"
+
+test("Profilo con API lente: niente falso stato vuoto nei contatti (G6)", async ({
+  page,
+}) => {
+  await page.route("**/api/v1/profiles/*/contacts", async (route) => {
+    if (route.request().method() !== "GET") return route.continue()
+    await new Promise((r) => setTimeout(r, 2500))
+    return route.continue()
+  })
+  await page.goto("/profilo")
+  await expect(page.getByTestId("pagina-profilo")).toBeVisible()
+  await expect(
+    page.getByText("Aggiungi email e telefono per le candidature"),
+  ).toHaveCount(0)
+  await expect(
+    page.getByRole("button", { name: "Salva contatti" }),
+  ).toHaveCount(0)
+  await expect(
+    page.getByRole("button", { name: "Salva contatti" }),
+  ).toBeVisible({ timeout: 6000 })
+})
+
+test("email non valida segnalata sul campo, prima dell'invio (G25)", async ({
+  page,
+}) => {
+  await page.goto("/contatti")
+  await page.getByRole("button", { name: "Aggiungi contatto" }).click()
+  const email = page.locator("#nuovo-email")
+  await email.fill("mario@")
+  await email.blur()
+  await expect(page.getByText("Email non valida")).toBeVisible()
+  await expect(page.getByRole("button", { name: "Salva" })).toBeDisabled()
+  await email.fill("mario@finto.it")
+  await expect(page.getByText("Email non valida")).toHaveCount(0)
+})
+
+test("scheda contatto: Esc con modifiche non salvate chiede conferma (G10)", async ({
+  page,
+}) => {
+  const ts = Date.now()
+  await page.goto("/contatti")
+  await page.getByRole("button", { name: "Aggiungi contatto" }).click()
+  await page.getByLabel("Nome").fill(`Esc Prova ${ts}`)
+  await page.locator("#nuovo-email").fill(`esc.${ts}@ditta-finta.it`)
+  await page.getByRole("button", { name: "Salva" }).click()
+  await page.getByRole("button", { name: `Esc Prova ${ts}` }).click()
+  const sheet = page.getByRole("dialog").last()
+  await sheet.getByLabel("Ruolo").fill("Responsabile magazzino")
+  await page.keyboard.press("Escape")
+  await expect(page.getByRole("alertdialog")).toContainText("non salvate")
+  await page.getByRole("button", { name: "Annulla" }).click()
+  await expect(sheet.getByLabel("Ruolo")).toHaveValue("Responsabile magazzino")
+})
+
+test("Pannello sul telefono: i tre numeri restano compatti (G33)", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto("/")
+  const cards = page.getByTestId("totali").locator("[data-slot=card]")
+  await expect(cards.first()).toBeVisible()
+  for (const box of await cards.evaluateAll((els) =>
+    els.map((e) => e.getBoundingClientRect().height),
+  ))
+    expect(box).toBeLessThan(110)
+})
+
+test("select nativi grandi come i campi di testo (G28)", async ({ page }) => {
+  await page.goto("/preferenze")
+  const sizes = await page.evaluate(() => {
+    const s = document.querySelector("main select")
+    const i = document.querySelector(
+      "main input:not([type=checkbox]):not([type=radio])",
+    )
+    return [
+      s && getComputedStyle(s).fontSize,
+      i && getComputedStyle(i).fontSize,
+    ]
+  })
+  expect(sizes[0]).toBe(sizes[1])
+})
+
+test("un solo pulsante primario per pagina (G19)", async ({ page }) => {
+  for (const path of [
+    "/",
+    "/annunci",
+    "/aziende",
+    "/profilo",
+    "/cv",
+    "/contatti",
+    "/obblighi",
+    "/collegamenti",
+  ]) {
+    await page.goto(path)
+    await page.waitForLoadState("networkidle")
+    const primaries = await page
+      .locator("main [data-slot=button][data-variant=default]")
+      .evaluateAll((els) =>
+        els
+          .filter((e) => e.getBoundingClientRect().width > 0)
+          .map((e) => e.textContent?.trim()),
+      )
+    expect(
+      primaries.length,
+      `${path}: ${primaries.join(", ")}`,
+    ).toBeLessThanOrEqual(1)
+  }
+})
+
+test("Pannello con API lenta: scheletro, non pagina vuota (G8)", async ({
+  page,
+}) => {
+  await page.route("**/api/v1/dashboard*", async (route) => {
+    await new Promise((r) => setTimeout(r, 2500))
+    return route.continue()
+  })
+  await page.goto("/")
+  await expect(page.locator("[data-slot=skeleton]").first()).toBeVisible({
+    timeout: 2000,
+  })
+})
+
+test("anteprima del CV larga abbastanza da leggere a 1366 px (G21)", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1366, height: 900 })
+  await page.goto("/cv")
+  const preview = page.getByTestId("anteprima-cv").locator("xpath=..")
+  await expect(preview).toBeVisible()
+  expect((await preview.boundingBox())?.width ?? 0).toBeGreaterThan(500)
+})
+
+test("alla chiusura con Esc il fuoco torna a chi ha aperto (G15)", async ({
+  page,
+}) => {
+  const results: string[] = []
+  const check = async (
+    path: string,
+    name: string,
+    opener: import("@playwright/test").Locator,
+  ) => {
+    await page.goto(path)
+    await opener.first().focus()
+    await page.keyboard.press("Enter")
+    await expect(
+      page.getByRole("dialog").first(),
+      `${name}: non si apre`,
+    ).toBeVisible()
+    await page.keyboard.press("Escape")
+    await expect(page.getByRole("dialog")).toHaveCount(0)
+    const back = await opener
+      .first()
+      .evaluate((el) => el === document.activeElement)
+    if (!back) results.push(name)
+  }
+  await check(
+    "/contatti",
+    "Aggiungi contatto",
+    page.getByRole("button", { name: "Aggiungi contatto" }),
+  )
+  await check(
+    "/",
+    "Cerca ovunque",
+    page.getByRole("button", { name: "Cerca ovunque" }),
+  )
+  await check(
+    "/",
+    "Assistente",
+    page.getByRole("button", { name: "Assistente" }),
+  )
+  await check(
+    "/contatti",
+    "riga contatto",
+    page
+      .getByTestId("data-list")
+      .or(page.locator("table"))
+      .getByRole("button")
+      .first(),
+  )
+  await check(
+    "/annunci",
+    "Aggiungi annuncio",
+    page.getByRole("button", { name: "Aggiungi annuncio" }),
+  )
+  expect(results, `il fuoco non torna: ${results.join(", ")}`).toEqual([])
+})
+
+test("stati vuoti veri: niente «0 inviate» in caricamento, «Nessun risultato per …» in ricerca (G32)", async ({
+  page,
+}) => {
+  await page.route("**/api/v1/profiles/*/applications", async (route) => {
+    await new Promise((r) => setTimeout(r, 2000))
+    return route.continue()
+  })
+  await page.goto("/candidature")
+  await expect(page.getByText(/^0 inviate/)).toHaveCount(0)
+  await page.goto("/contatti")
+  await page
+    .getByPlaceholder("Cerca nome, azienda, email…")
+    .fill("zzqqxx-nessuno")
+  await expect(
+    page.getByText("Nessun risultato per «zzqqxx-nessuno»."),
+  ).toBeVisible()
+})
+
+test("filtri segmentati uguali ovunque, viste con linguette sottolineate (G23)", async ({
+  page,
+}) => {
+  const activeBg = async (selector: string) =>
+    page
+      .locator(selector)
+      .first()
+      .evaluate((el) => getComputedStyle(el).backgroundColor)
+  await page.goto("/annunci")
+  const jobs = await activeBg(
+    "[role=tablist][aria-label='Filtra gli annunci'] [data-state=active]",
+  )
+  await page.goto("/contatti")
+  const contacts = await activeBg(
+    "fieldset[aria-label=Filtri] [aria-pressed=true]",
+  )
+  await page.goto("/")
+  const period = await activeBg(
+    "fieldset[aria-label=Periodo] [aria-pressed=true]",
+  )
+  expect(new Set([jobs, contacts, period]).size).toBe(1)
+  for (const path of ["/aziende", "/collegamenti"]) {
+    await page.goto(path)
+    await expect(
+      page.locator("[data-slot=tabs-underline]").first(),
+    ).toBeAttached()
+  }
+})
+
+test("«Salva account» largo quanto il testo, non mezza pagina (G31)", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1366, height: 900 })
+  await page.goto("/collegamenti")
+  const button = page.getByRole("button", { name: "Salva account" })
+  await expect(button).toBeVisible()
+  expect((await button.boundingBox())?.width ?? 999).toBeLessThan(250)
+})
+
+test("contatti: titolo uguale al pulsante e avviso anche alla creazione (G34)", async ({
+  page,
+}) => {
+  const ts = Date.now()
+  await page.goto("/contatti")
+  await page.getByRole("button", { name: "Aggiungi contatto" }).click()
+  await expect(
+    page.getByRole("dialog", { name: "Aggiungi contatto" }),
+  ).toBeVisible()
+  await page.locator("#nuovo-email").fill(`avviso.${ts}@ditta-finta.it`)
+  await page.getByRole("button", { name: "Salva" }).click()
+  await expect(page.getByText("Contatto aggiunto")).toBeVisible()
+})
+
+test("server irraggiungibile: la barra di stato non dice più «Collegato» (G18)", async ({
+  page,
+}) => {
+  await page.goto("/")
+  await expect(
+    page.getByRole("button", { name: "Appunti" }).first(),
+  ).toBeVisible()
+  await page.route("**/api/v1/**", (route) => route.abort("connectionrefused"))
+  await page.getByRole("link", { name: "Contatti" }).first().click() // una lettura nuova
+  await expect(page.getByTestId("barra-di-stato")).not.toContainText(
+    "Collegato",
+    { timeout: 8000 },
+  )
+})

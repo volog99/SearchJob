@@ -58,7 +58,7 @@ export default function Trend({ days }: { days: TrendDay[] }) {
                 }
                 viewBox={`0 0 ${W} ${H}`}
                 preserveAspectRatio="none"
-                className="h-full flex-1 overflow-visible"
+                className="h-full w-full min-w-0 flex-1 overflow-visible" // senza min-w-0 la larghezza naturale (600) allarga la pagina sul telefono
               >
                 {[0, H / 2, H].map((y) => (
                   <line

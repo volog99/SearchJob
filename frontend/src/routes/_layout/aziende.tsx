@@ -41,7 +41,7 @@ function Aziende() {
         title="Aziende"
         subtitle={`Candidature spontanee alle aziende del tuo settore vicino a casa: al massimo ${settings.data?.spont_daily_cap ?? 15} al giorno, mai due volte in ${settings.data?.spont_recontact_months ?? 6} mesi alla stessa azienda.`}
       />
-      <Tabs value={tab} onValueChange={setTab}>
+      <Tabs value={tab} onValueChange={setTab} variant="underline">
         <TabsList>
           <TabsTrigger value="trova">Trova</TabsTrigger>
           <TabsTrigger value="invio">Da inviare</TabsTrigger>

@@ -97,6 +97,7 @@ function Contatti() {
       >
         <ContactsTable
           rows={rows.data ?? []}
+          query={query}
           onOpen={(open) => navigate({ search: (s) => ({ ...s, c: open }) })}
         />
       </QueryState>
