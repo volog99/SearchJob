@@ -8,7 +8,6 @@ verdi. T0 per prima (abbassa il costo di tutto ciò che segue), poi dalle più p
 | Tappa | Contenuto | Spec |
 |---|---|---|
 | T0 | Costi AI: cache dei prompt e costi giusti, JSON imposto (citazioni tolte, routing già presente) | C §2.1 |
-| T0b | Lotti notturni a metà prezzo per l'analisi degli annunci | C §2.1 |
 | T1 | Annunci in scadenza: impostazione `deadline_days`, voce in «Da fare oggi» | §2.1 |
 | T2 | Salva da qualunque sito: pagina `/importa`, bookmarklet in Impostazioni, JSON-LD → `expires_at` | §2.2 |
 | T3 | Ricerche salvate: filtri nuovi nell'URL, tabella `saved_search`, linguette con i nuovi, Pannello e palette; mockup | §2.3 |
@@ -33,3 +32,5 @@ Ogni tappa: test prima (TDD), campi vuoti provati, `prepr.sh`, PR in italiano, u
 ## Registro
 | Tappa | PR | Esito |
 |---|---|---|
+| T0 | #132 | unita; quick 1909, E2E 213; citazioni tolte, routing già presente |
+| T0b | — | tolta dall'utente (12/11/2026): risparmio ~0,20 €/mese con Haiku 5.5, punteggi in ritardo |

@@ -470,6 +470,15 @@ export const FIELDS: FieldDef[] = [
     10,
     { min: 1, presets: [5, 7, 10, 14] },
   ),
+  n(
+    "deadline_days",
+    "candidature",
+    "Scadenze",
+    "Avviso per gli annunci in scadenza (giorni)",
+    "Gli annunci salvati o in preparazione che chiudono entro questi giorni compaiono in «Da fare oggi». 0 = spento.",
+    3,
+    { max: 60, presets: [0, 3, 7] },
+  ),
   {
     key: "spont_mode",
     section: "candidature",

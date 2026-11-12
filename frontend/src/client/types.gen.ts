@@ -449,6 +449,10 @@ export type AppSettings = {
      */
     followup_days?: number;
     /**
+     * Deadline Days
+     */
+    deadline_days?: number | null;
+    /**
      * Daily Apply Cap
      */
     daily_apply_cap?: number | null;
@@ -694,6 +698,10 @@ export type AppSettingsIn = {
      * Followup Days
      */
     followup_days?: number | null;
+    /**
+     * Deadline Days
+     */
+    deadline_days?: number | null;
     /**
      * Daily Apply Cap
      */
@@ -4384,6 +4392,10 @@ export type ModelInfo = {
      * Price Out
      */
     price_out?: number;
+    /**
+     * Cache Read Factor
+     */
+    cache_read_factor?: number;
     /**
      * Local
      */

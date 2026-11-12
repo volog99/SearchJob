@@ -18,7 +18,8 @@ Non scelti: telefono e Windows, colloqui, offerta e soldi, backup su cloud e str
   `cache_creation_input_tokens` e `cache_read_input_tokens` in `Usage`, con costi stimati giusti (moltiplicatori del
   catalogo modelli). Si usa solo se il system supera la soglia minima del modello.
 - Structured outputs: `json_schema` passato al provider Anthropic come formato imposto; `jsonutil` resta per gli altri.
-- Message Batches (tappa T0b, PR a parte: cambia il flusso della ricerca): i lavori in background non urgenti (analisi e affinità degli annunci della ricerca notturna) vanno in
+- ~~Message Batches~~ (**tolti** il 12/11/2026, scelta dell'utente: l'analisi notturna usa già Haiku 5.5, risparmio
+  ~0,20 €/mese contro punteggi in ritardo; da riprendere solo con un modello caro): i lavori in background non urgenti (analisi e affinità degli annunci della ricerca notturna) vanno in
   un lotto con lo sconto; risultati letti dall'attività periodica; se il lotto non finisce in 24 h si ripiega sulle
   chiamate normali. Interruttore «Lavori notturni a metà prezzo» (acceso).
 - ~~Citations nella verifica di fedeltà~~: **tolte** (12/11/2026). L'API non le accetta insieme a

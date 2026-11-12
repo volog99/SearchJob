@@ -19,7 +19,7 @@ SECTION_FIELDS: dict[str, tuple[str, ...]] = {
                 "stale_days", "stale_malus", "repost_count", "repost_malus", "requirement_cap", "minimi_malus", "routing_url",
                 "protected_bonus", "affinity_prefilter", "affinity_threshold",
                 "ghost_no_deadline_malus", "ghost_unstructured_malus", "ghost_gone_malus", "ghost_multicity_malus"),
-    "candidature": ("followup_days", "daily_apply_cap", "min_apply_score", "portals", "keyword_cap",
+    "candidature": ("followup_days", "deadline_days", "daily_apply_cap", "min_apply_score", "portals", "keyword_cap",
                     "style_max_rewritten", "style_max_length_delta", "privacy_clause", "spont_mode",
                     "spont_auto_find", "spont_daily_cap", "spont_followup_days", "spont_recontact_months",
                     "spont_radius_km", "experiments_enabled", "exp_min_n", "exp_threshold", "exp_cap"),

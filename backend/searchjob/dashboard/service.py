@@ -171,6 +171,11 @@ def _todo(session: Session, profile: Any, apps: list[Application], now: datetime
     )
 
     items += [TodoItem(kind="obbligo", text=text, link=link) for text, link in obligation_todo(session, profile, now)]
+    from searchjob.jobs.deadlines import (
+        deadline_todo,  # annunci salvati in scadenza (spec otto funzioni §2.1)
+    )
+
+    items += [TodoItem(**d.model_dump()) for d in deadline_todo(session, profile, now, get_settings(session).deadline_days)]
     from searchjob.contacts.reminders import (
         due_today,  # rubrica: promemoria della giornata italiana
     )

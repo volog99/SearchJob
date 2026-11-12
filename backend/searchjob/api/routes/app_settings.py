@@ -18,6 +18,7 @@ class AppSettingsIn(BaseModel):
     search_every_hours: Positive | None = None
     discovery_every_days: Positive | None = None
     followup_days: Positive | None = None
+    deadline_days: Annotated[int, Field(ge=0, le=60)] | None = None
     daily_apply_cap: Positive | None = None
     min_apply_score: Annotated[int, Field(ge=0, le=100)] | None = None
     portals: dict[str, bool] | None = None

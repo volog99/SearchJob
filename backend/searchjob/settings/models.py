@@ -12,6 +12,7 @@ class AppSettings(SQLModel, table=True):
     search_every_hours: int = 24
     discovery_every_days: int = 30
     followup_days: int = 10
+    deadline_days: int | None = 3  # annunci salvati che scadono entro N giorni in «Da fare oggi» (0/vuoto = spento)
     daily_apply_cap: int | None = None  # limiti disattivati di default (spec §8.4)
     min_apply_score: int | None = None
     portals: dict[str, Any] = Field(default_factory=dict, sa_column=Column(JSON))  # tutti disattivati
