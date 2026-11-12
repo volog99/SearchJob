@@ -1,10 +1,17 @@
 import { Link } from "@tanstack/react-router"
 
-import type { TopJob } from "@/client"
+import type { SavedSearchOut, TopJob } from "@/client"
+import { newLabel } from "@/components/Jobs/SavedSearchTabs"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 
 /** I migliori annunci nuovi: punteggio in mono, titolo e azienda, «Candidatura veloce» in Annunci. */
-export default function TopJobs({ jobs }: { jobs: TopJob[] }) {
+export default function TopJobs({
+  jobs,
+  saved = [],
+}: {
+  jobs: TopJob[]
+  saved?: SavedSearchOut[]
+}) {
   return (
     <Card>
       <CardHeader>
@@ -47,6 +54,24 @@ export default function TopJobs({ jobs }: { jobs: TopJob[] }) {
               </li>
             ))}
           </ul>
+        )}
+        {saved.length > 0 && (
+          <div
+            className="mt-3 flex flex-wrap gap-2 border-t pt-3"
+            data-testid="ricerche-salvate-pannello"
+          >
+            {saved.slice(0, 3).map((s) => (
+              <Link
+                key={s.id}
+                to="/annunci"
+                search={s.filters as never}
+                className="rounded-full border px-3 py-1 text-xs hover:bg-muted"
+              >
+                {s.name}
+                {(s.new_count ?? 0) > 0 && ` · ${newLabel(s.new_count ?? 0)}`}
+              </Link>
+            ))}
+          </div>
         )}
       </CardContent>
     </Card>

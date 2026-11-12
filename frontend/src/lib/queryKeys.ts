@@ -53,6 +53,7 @@ export const K = {
   insightProposals: "insight-proposals",
   insights: "insights",
   jobs: "jobs",
+  savedSearches: "saved-searches",
   journal: "journal",
   mail: "mail",
   noteLinks: "note-links",

@@ -9,6 +9,7 @@ import {
   ProfileDataService,
 } from "@/client"
 import { NoProfile, PageLoading } from "@/components/Common/PageState"
+import JobsSearchBar from "@/components/Jobs/JobsSearchBar"
 import JobsView from "@/components/Jobs/JobsView"
 import useSearchRun from "@/components/Jobs/useSearchRun"
 import CompletenessWarning from "@/components/Profile/CompletenessWarning"
@@ -16,6 +17,7 @@ import SourcesTab, { useSources } from "@/components/Sources/SourcesTab"
 import { NEEDS_FIX } from "@/components/Sources/sourceLabels"
 import useActiveProfile from "@/hooks/useActiveProfile"
 import { runDownload, saveBlob } from "@/lib/download"
+import { type JobFilters, readFilters } from "@/lib/jobFilters"
 import { K, profileKey } from "@/lib/queryKeys"
 
 function exportJobs(profileId: string, fmt: "xlsx" | "csv") {
@@ -30,9 +32,7 @@ function exportJobs(profileId: string, fmt: "xlsx" | "csv") {
 }
 
 // filtro e annuncio aperto nell'URL: ricarica e «Indietro» li tengono (G13)
-type AnnunciSearch = {
-  mansione?: string
-  giorni?: number
+type AnnunciSearch = JobFilters & {
   filtro?: string
   annuncio?: string
   avvia?: boolean // «Avvia ricerca» dalla palette dei comandi
@@ -41,8 +41,7 @@ type AnnunciSearch = {
 export const Route = createFileRoute("/_layout/annunci")({
   component: Annunci,
   validateSearch: (search: Record<string, unknown>): AnnunciSearch => ({
-    mansione: typeof search.mansione === "string" ? search.mansione : undefined,
-    giorni: Number(search.giorni) > 0 ? Number(search.giorni) : undefined,
+    ...readFilters(search), // barra dei filtri, mansione e giorni (spec otto funzioni §2.3)
     filtro: typeof search.filtro === "string" ? search.filtro : undefined,
     annuncio: typeof search.annuncio === "string" ? search.annuncio : undefined,
     avvia: search.avvia === true || search.avvia === "true" ? true : undefined,
@@ -52,7 +51,9 @@ export const Route = createFileRoute("/_layout/annunci")({
 
 function Annunci() {
   const { active, isLoading, isError } = useActiveProfile()
-  const { mansione, giorni, filtro, annuncio, avvia } = Route.useSearch()
+  const urlSearch = Route.useSearch()
+  const { mansione, giorni, filtro, annuncio, avvia } = urlSearch
+  const filters = readFilters(urlSearch)
   const navigate = useNavigate({ from: Route.fullPath }) // dalla Dashboard: annunci di una mansione nel periodo
   const appSettings = useQuery({
     queryKey: [K.appSettings],
@@ -127,6 +128,28 @@ function Annunci() {
       }}
       sourcesPanel={<SourcesTab profileId={id} />}
       completeness={<CompletenessWarning profileId={id} purpose="search" />}
+      filters={filters}
+      filtersBar={
+        <JobsSearchBar
+          profileId={id}
+          filters={filters}
+          sources={[
+            ...new Set((jobs.data ?? []).map((j) => j.job.source ?? "")),
+          ]
+            .filter(Boolean)
+            .sort()}
+          onFilters={(f) =>
+            navigate({
+              search: (prev) => ({
+                filtro: prev.filtro,
+                annuncio: prev.annuncio,
+                ...f,
+              }),
+              replace: true,
+            })
+          }
+        />
+      }
       onExport={(fmt) => exportJobs(id, fmt)}
     />
   )

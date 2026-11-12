@@ -33,6 +33,7 @@ import {
 import useActiveProfile from "@/hooks/useActiveProfile"
 import { useDebounced } from "@/hooks/useDebounced"
 import { useFocusReturn } from "@/hooks/useFocusReturn"
+import useSavedSearches from "@/hooks/useSavedSearches"
 import { K } from "@/lib/queryKeys"
 import {
   GO,
@@ -60,6 +61,7 @@ export default function CommandPalette({
   const navigate = useNavigate()
   const { active } = useActiveProfile()
   const id = active?.id ?? ""
+  const savedSearches = useSavedSearches(id, open)
 
   useEffect(() => {
     const toggle = () => setOpen((o) => !o)
@@ -95,6 +97,12 @@ export default function CommandPalette({
     run: () => navigate({ to: g.path }),
   }))
   const actions: Entry[] = [
+    ...(savedSearches.list.data ?? []).map((s) => ({
+      id: `ricerca-${s.id}`,
+      label: `Ricerca salvata: ${s.name}`,
+      icon: <Search aria-hidden />,
+      run: () => navigate({ to: "/annunci", search: s.filters as never }),
+    })),
     {
       id: "avvia-ricerca",
       label: "Avvia ricerca",

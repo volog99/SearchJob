@@ -35,3 +35,4 @@ Ogni tappa: test prima (TDD), campi vuoti provati, `prepr.sh`, PR in italiano, u
 | T0 | #132 | unita; quick 1909, E2E 213; citazioni tolte, routing già presente |
 | T0b | — | tolta dall'utente (12/11/2026): risparmio ~0,20 €/mese con Haiku 5.5, punteggi in ritardo |
 | T1 | #133 | unita; quick 1912, E2E 213 |
+| T2 | #134 | unita; quick 1914, E2E 216; build rigenera le rotte (errore 285) |

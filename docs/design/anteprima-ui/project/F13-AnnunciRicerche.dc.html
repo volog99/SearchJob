@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<title>Annunci: filtri e ricerche salvate</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@500&display=swap">
+<style>
+body{margin:0;background:#141311;color:#f2eee6;font:14px/20px "IBM Plex Sans",system-ui,sans-serif}
+.wrap{padding:32px;display:flex;flex-direction:column;gap:16px}
+h1{font-size:24px;line-height:30px;font-weight:600;margin:0}
+.saved{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.chip{height:32px;padding:0 12px;border:1px solid #383631;border-radius:999px;display:flex;align-items:center;gap:8px;background:#1b1a17}
+.chip.on{background:#3a2c14;border-color:#e9a83b}
+.n{font:500 12px "IBM Plex Mono",monospace;background:#e9a83b;color:#141311;border-radius:999px;padding:0 6px}
+.bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:12px;border:1px solid #383631;border-radius:12px;background:#1b1a17}
+.f{height:36px;padding:0 10px;border:1px solid #383631;border-radius:8px;display:flex;align-items:center;gap:6px;color:#b8b2a6;background:#141311}
+.f b{color:#f2eee6;font-weight:500}
+.btn{height:36px;padding:0 14px;border-radius:8px;display:flex;align-items:center;font-weight:500}
+.pri{background:#e9a83b;color:#141311}
+.sec{border:1px solid #383631}
+.tabs{display:flex;gap:4px;padding:4px;background:#222120;border-radius:999px;width:fit-content}
+.tab{padding:4px 12px;border-radius:999px;color:#b8b2a6}
+.tab.on{background:#3a3833;color:#f2eee6}
+.row{display:flex;align-items:center;gap:12px;padding:12px;border:1px solid #383631;border-radius:10px;background:#1b1a17}
+.row .t{display:flex;flex-direction:column;flex:1}
+.s{font-size:12px;color:#8f8a7e}
+.score{font:500 13px "IBM Plex Mono",monospace}
+.box{width:18px;height:18px;border:1px solid #6b665d;border-radius:4px}
+.box.on{background:#e9a83b;border-color:#e9a83b}
+.cmp{position:absolute;left:50%;bottom:24px;transform:translateX(-50%);display:flex;align-items:center;gap:12px;padding:10px 14px;background:#222120;border:1px solid #383631;border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.4)}
+.note{font-size:13px;color:#b8b2a6;max-width:760px}
+</style>
+</helmet>
+<div style="position:relative;width:1366px;height:900px;overflow:hidden">
+  <div class="wrap">
+    <h1>Annunci</h1>
+    <div class="saved" aria-label="Ricerche salvate">
+      <span class="chip on">Bergamo, magazzino <span class="n">3 nuovi</span></span>
+      <span class="chip">Remoto, ≥ 30k <span class="n">1 nuovo</span></span>
+      <span class="chip">Concorsi Lombardia</span>
+      <span class="s">⋯ rinomina · aggiorna · elimina</span>
+    </div>
+    <div class="bar" aria-label="Filtri">
+      <span class="f">Cerca: <b>magazzino</b></span>
+      <span class="f">Luogo: <b>Bergamo</b></span>
+      <span class="f">Tragitto ≤ <b>40 min</b></span>
+      <span class="f">Solo remoto</span>
+      <span class="f">Stipendio ≥ <b>— € l'anno</b></span>
+      <span class="f">Punteggio ≥ <b>70</b></span>
+      <span class="f">Fonte: <b>tutte</b></span>
+      <span class="btn sec">Azzera</span>
+      <span class="btn sec">Salva ricerca</span>
+    </div>
+    <div class="tabs"><span class="tab on">Tutti 24</span><span class="tab">Sopra soglia 9</span><span class="tab">Nuovi 3</span><span class="tab">Salvati 4</span><span class="tab">Scartati 2</span></div>
+    <div class="row"><span class="box on"></span><span class="t">Magazziniere notturno<span class="s">Logistica Finta · Bergamo · 25 min · Scade tra 2 giorni</span></span><span class="score">86</span></div>
+    <div class="row"><span class="box on"></span><span class="t">Carrellista<span class="s">Ditta Finta · Seriate · 35 min</span></span><span class="score">78</span></div>
+    <div class="row"><span class="box"></span><span class="t">Addetto picking<span class="s">Magazzini Finti Srl · Dalmine · 30 min</span></span><span class="score">71</span></div>
+    <p class="note">Spec otto funzioni §2.3–2.4: i filtri vivono nell'URL; «Salva ricerca» chiede un nome; le ricerche salvate sono linguette con il numero di annunci arrivati dopo l'ultima apertura. La casella su ogni riga sceglie fino a 3 annunci da confrontare.</p>
+  </div>
+  <div class="cmp"><span>2 annunci scelti</span><span class="btn pri">Confronta (2)</span><span class="btn sec">Annulla</span></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1366,"height":900}}'>
+class Component extends DCLogic {}
+</script>
+</body>
+</html>

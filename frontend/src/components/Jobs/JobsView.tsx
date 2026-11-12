@@ -10,6 +10,7 @@ import type { TaskState } from "@/components/Tasks/TaskProgress"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { serverDate } from "@/lib/dates"
+import { type JobFilters as Filters, matchesFilters } from "@/lib/jobFilters"
 import AddJobDialog from "./AddJobDialog"
 import { splitDiscarded } from "./discarded"
 import JobDetailPanel from "./JobDetailPanel"
@@ -43,6 +44,9 @@ export type JobsViewProps = {
   sources: { active: number; toFix: number }
   sourcesPanel: ReactNode
   completeness?: ReactNode
+  /** Filtri della barra (testo, luogo, tragitto, remoto, stipendio, punteggio, fonte) e la barra stessa. */
+  filters?: Filters
+  filtersBar?: ReactNode
   onExport?: (fmt: "xlsx" | "csv") => void
   /** Stato iniziale dall'URL e aggiornamenti verso l'URL (G13). */
   filter?: string
@@ -98,13 +102,24 @@ export default function JobsView(p: JobsViewProps) {
   const usable = (p.jobs ?? []).filter(
     (j) => !(j.match?.excluded_reasons ?? []).length && j.job.active !== false,
   )
-  const since = p.giorni ? Date.now() - p.giorni * 86_400_000 : 0
+  const scope: Filters = {
+    mansione: p.mansione,
+    giorni: p.giorni,
+    ...p.filters,
+    minuti: p.filters?.minuti ?? p.maxMinutes ?? undefined, // «entro N minuti» delle preferenze, se la barra non lo dice
+  }
   const inScope = (j: JobWithMatch) =>
-    (!p.maxMinutes ||
-      j.commute_minutes == null ||
-      j.commute_minutes <= p.maxMinutes) && // «entro N minuti»: senza tempo calcolato resta visibile
-    (!p.mansione || j.job.occupation_label === p.mansione) &&
-    (!since || serverDate(j.job.created_at ?? "1970-01-01").getTime() >= since)
+    matchesFilters(
+      {
+        source: j.job.source,
+        created_at: serverDate(j.job.created_at ?? "1970-01-01").toISOString(),
+        occupation_label: j.job.occupation_label,
+        data: j.job.data,
+        score: j.match?.score,
+        commute_minutes: j.commute_minutes,
+      },
+      scope,
+    )
   const { shown, discarded } = splitDiscarded(
     usable.filter(inScope),
     filter === "Scartati",
@@ -195,6 +210,7 @@ export default function JobsView(p: JobsViewProps) {
       ) : (
         <div className="flex flex-col gap-4">
           {p.completeness}
+          {p.filtersBar}
           {p.search.running && (
             <SearchStatus task={p.search.task} run={p.search.last} />
           )}

@@ -1,0 +1,65 @@
+{
+  "now": "2026-11-12T12:00:00Z",
+  "jobs": {
+    "magazzino": {
+      "source": "jobspy",
+      "created_at": "2026-11-11T08:00:00Z",
+      "occupation_label": "Magazziniere",
+      "data": {
+        "title": "Magazziniere notturno",
+        "company": "Logistica Finta",
+        "location": "Bergamo (BG)",
+        "comune": "Bergamo",
+        "description": "Turni di notte, carrello elevatore",
+        "salary_min": 1500,
+        "salary_max": 1700,
+        "salary_unit": "netto_mese"
+      },
+      "score": 82,
+      "commute_minutes": 25
+    },
+    "remoto": {
+      "source": "remotive",
+      "created_at": "2026-11-01T08:00:00Z",
+      "occupation_label": "Sviluppatore",
+      "data": {
+        "title": "Sviluppatore Python",
+        "company": "Ditta Finta",
+        "location": "Full remote",
+        "description": "Lavoro da remoto in tutta Italia",
+        "salary_min": 35000,
+        "salary_max": 42000,
+        "salary_unit": "ral"
+      },
+      "score": 64,
+      "commute_minutes": null
+    },
+    "vuoto": {
+      "source": "manuale",
+      "created_at": "2026-11-12T09:00:00Z",
+      "occupation_label": null,
+      "data": {},
+      "score": null,
+      "commute_minutes": null
+    }
+  },
+  "cases": [
+    { "filters": {}, "match": ["magazzino", "remoto", "vuoto"] },
+    { "filters": { "q": "MAGAZZINIERE notte" }, "match": ["magazzino"] },
+    { "filters": { "q": "carrello" }, "match": ["magazzino"] },
+    { "filters": { "luogo": "bergamo" }, "match": ["magazzino"] },
+    { "filters": { "minuti": 20 }, "match": ["remoto", "vuoto"] },
+    { "filters": { "minuti": 30 }, "match": ["magazzino", "remoto", "vuoto"] },
+    { "filters": { "remoto": true }, "match": ["remoto"] },
+    { "filters": { "ral": 20000 }, "match": ["magazzino", "remoto"] },
+    { "filters": { "ral": 30000 }, "match": ["remoto"] },
+    { "filters": { "punteggio": 70 }, "match": ["magazzino"] },
+    { "filters": { "fonte": "remotive" }, "match": ["remoto"] },
+    { "filters": { "mansione": "Magazziniere" }, "match": ["magazzino"] },
+    { "filters": { "giorni": 3 }, "match": ["magazzino", "vuoto"] },
+    {
+      "filters": { "q": "", "luogo": "", "ral": null, "remoto": false },
+      "match": ["magazzino", "remoto", "vuoto"]
+    }
+  ]
+}

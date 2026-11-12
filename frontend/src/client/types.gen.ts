@@ -5789,6 +5789,66 @@ export type RoleSettingIn = {
 };
 
 /**
+ * SavedSearchIn
+ */
+export type SavedSearchIn = {
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Filters
+     */
+    filters?: {
+        [key: string]: unknown;
+    };
+};
+
+/**
+ * SavedSearchOut
+ */
+export type SavedSearchOut = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Filters
+     */
+    filters: {
+        [key: string]: unknown;
+    };
+    /**
+     * New Count
+     */
+    new_count?: number;
+};
+
+/**
+ * SavedSearchPatch
+ */
+export type SavedSearchPatch = {
+    /**
+     * Name
+     */
+    name?: string | null;
+    /**
+     * Filters
+     */
+    filters?: {
+        [key: string]: unknown;
+    } | null;
+    /**
+     * Seen
+     */
+    seen?: boolean;
+};
+
+/**
  * SearchRun
  *
  * Riepilogo di una ricerca: raccolti → nuovi → esclusi → valutati → sopra soglia.
@@ -14726,6 +14786,136 @@ export type affinitySimilarJobsResponses = {
 };
 
 export type affinitySimilarJobsResponse = affinitySimilarJobsResponses[keyof affinitySimilarJobsResponses];
+
+export type savedSearchesListSavedData = {
+    body?: never;
+    path: {
+        /**
+         * Profile Id
+         */
+        profile_id: string;
+    };
+    query?: never;
+    url: '/api/v1/profiles/{profile_id}/saved-searches';
+};
+
+export type savedSearchesListSavedErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type savedSearchesListSavedError = savedSearchesListSavedErrors[keyof savedSearchesListSavedErrors];
+
+export type savedSearchesListSavedResponses = {
+    /**
+     * Response Saved-Searches-List Saved
+     *
+     * Successful Response
+     */
+    200: Array<SavedSearchOut>;
+};
+
+export type savedSearchesListSavedResponse = savedSearchesListSavedResponses[keyof savedSearchesListSavedResponses];
+
+export type savedSearchesCreateSavedData = {
+    body: SavedSearchIn;
+    path: {
+        /**
+         * Profile Id
+         */
+        profile_id: string;
+    };
+    query?: never;
+    url: '/api/v1/profiles/{profile_id}/saved-searches';
+};
+
+export type savedSearchesCreateSavedErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type savedSearchesCreateSavedError = savedSearchesCreateSavedErrors[keyof savedSearchesCreateSavedErrors];
+
+export type savedSearchesCreateSavedResponses = {
+    /**
+     * Successful Response
+     */
+    200: SavedSearchOut;
+};
+
+export type savedSearchesCreateSavedResponse = savedSearchesCreateSavedResponses[keyof savedSearchesCreateSavedResponses];
+
+export type savedSearchesDeleteSavedData = {
+    body?: never;
+    path: {
+        /**
+         * Profile Id
+         */
+        profile_id: string;
+        /**
+         * Search Id
+         */
+        search_id: string;
+    };
+    query?: never;
+    url: '/api/v1/profiles/{profile_id}/saved-searches/{search_id}';
+};
+
+export type savedSearchesDeleteSavedErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type savedSearchesDeleteSavedError = savedSearchesDeleteSavedErrors[keyof savedSearchesDeleteSavedErrors];
+
+export type savedSearchesDeleteSavedResponses = {
+    /**
+     * Successful Response
+     */
+    200: Message;
+};
+
+export type savedSearchesDeleteSavedResponse = savedSearchesDeleteSavedResponses[keyof savedSearchesDeleteSavedResponses];
+
+export type savedSearchesUpdateSavedData = {
+    body: SavedSearchPatch;
+    path: {
+        /**
+         * Profile Id
+         */
+        profile_id: string;
+        /**
+         * Search Id
+         */
+        search_id: string;
+    };
+    query?: never;
+    url: '/api/v1/profiles/{profile_id}/saved-searches/{search_id}';
+};
+
+export type savedSearchesUpdateSavedErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type savedSearchesUpdateSavedError = savedSearchesUpdateSavedErrors[keyof savedSearchesUpdateSavedErrors];
+
+export type savedSearchesUpdateSavedResponses = {
+    /**
+     * Successful Response
+     */
+    200: SavedSearchOut;
+};
+
+export type savedSearchesUpdateSavedResponse = savedSearchesUpdateSavedResponses[keyof savedSearchesUpdateSavedResponses];
 
 export type privateCreateUserData = {
     body: PrivateUserCreate;

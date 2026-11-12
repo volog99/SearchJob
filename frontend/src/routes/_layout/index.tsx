@@ -8,6 +8,7 @@ import DashboardView from "@/components/Dashboard/DashboardView"
 import { useActiveTasks } from "@/components/Tasks/useActiveTasks"
 import useActiveProfile from "@/hooks/useActiveProfile"
 import useAuth from "@/hooks/useAuth"
+import useSavedSearches from "@/hooks/useSavedSearches"
 import { K } from "@/lib/queryKeys"
 
 export const Route = createFileRoute("/_layout/")({
@@ -48,6 +49,7 @@ function Dashboard() {
     save(next)
   }
   const id = active?.id ?? ""
+  const saved = useSavedSearches(id)
   const data = useQuery({
     queryKey: [K.dashboard, id, prefs.days, prefs.pertinent],
     queryFn: () =>
@@ -82,6 +84,7 @@ function Dashboard() {
       onPertinent={(pertinent) => update({ pertinent })}
       tasks={running}
       admin={Boolean(user?.is_superuser)}
+      saved={saved.list.data}
     />
   )
 }

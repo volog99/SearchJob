@@ -4,7 +4,7 @@ import { Link } from "@tanstack/react-router"
 import { AlertTriangle } from "lucide-react"
 import type { CSSProperties } from "react"
 
-import type { DashboardOut, TaskOut } from "@/client"
+import type { DashboardOut, SavedSearchOut, TaskOut } from "@/client"
 import EmptyState from "@/components/Common/EmptyState"
 import PageHeader from "@/components/Common/PageHeader"
 import { PageError } from "@/components/Common/PageState"
@@ -115,9 +115,11 @@ export default function DashboardView({
   onPertinent,
   tasks,
   admin,
+  saved,
   today = new Date(),
 }: {
   data?: DashboardOut
+  saved?: SavedSearchOut[]
   loading: boolean
   error?: unknown
   onRetry: () => void
@@ -177,7 +179,7 @@ export default function DashboardView({
               <Funnel funnel={data.funnel} />
             </div>
             <div className="animate-list-in" style={grid(5)}>
-              <TopJobs jobs={data.top_jobs} />
+              <TopJobs jobs={data.top_jobs} saved={saved} />
             </div>
             <div className="animate-list-in" style={grid(6)}>
               <Occupations

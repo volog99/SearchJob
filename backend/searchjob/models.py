@@ -126,6 +126,7 @@ from searchjob.cv.models import CvTranslation, GeneratedCV  # noqa: E402,F401
 from searchjob.documents.models import Document  # noqa: E402,F401
 from searchjob.insights.models import ApplicationVariant, Experiment, InsightProposal  # noqa: E402,F401
 from searchjob.jobs.models import Job, JobMatch  # noqa: E402,F401
+from searchjob.jobs.saved_search import SavedSearch  # noqa: E402,F401
 from searchjob.mail.models import MailSeen  # noqa: E402,F401
 from searchjob.notes.models import Note, NoteLink, NoteVersion  # noqa: E402,F401
 from searchjob.notifications.models import Notification  # noqa: E402,F401
