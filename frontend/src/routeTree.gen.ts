@@ -32,6 +32,7 @@ import { Route as LayoutPreferenzeRouteImport } from './routes/_layout/preferenz
 import { Route as LayoutProfiloRouteImport } from './routes/_layout/profilo'
 import { Route as LayoutRisultatiRouteImport } from './routes/_layout/risultati'
 import { Route as LayoutSettingsRouteImport } from './routes/_layout/settings'
+import { Route as LayoutAnnunciConfrontaRouteImport } from './routes/_layout/annunci_.confronta'
 import { Route as LayoutSettingsIndexRouteImport } from './routes/_layout/settings.index'
 import { Route as LayoutSettingsSectionRouteImport } from './routes/_layout/settings.$section'
 
@@ -149,6 +150,11 @@ const LayoutSettingsRoute = LayoutSettingsRouteImport.update({
   path: '/settings',
   getParentRoute: () => LayoutRoute,
 } as any)
+const LayoutAnnunciConfrontaRoute = LayoutAnnunciConfrontaRouteImport.update({
+  id: '/annunci_/confronta',
+  path: '/annunci/confronta',
+  getParentRoute: () => LayoutRoute,
+} as any)
 const LayoutSettingsIndexRoute = LayoutSettingsIndexRouteImport.update({
   id: '/',
   path: '/',
@@ -183,6 +189,7 @@ export interface FileRoutesByFullPath {
   '/profilo': typeof LayoutProfiloRoute
   '/risultati': typeof LayoutRisultatiRoute
   '/settings': typeof LayoutSettingsRouteWithChildren
+  '/annunci/confronta': typeof LayoutAnnunciConfrontaRoute
   '/settings/$section': typeof LayoutSettingsSectionRoute
   '/settings/': typeof LayoutSettingsIndexRoute
 }
@@ -208,6 +215,7 @@ export interface FileRoutesByTo {
   '/profilo': typeof LayoutProfiloRoute
   '/risultati': typeof LayoutRisultatiRoute
   '/': typeof LayoutIndexRoute
+  '/annunci/confronta': typeof LayoutAnnunciConfrontaRoute
   '/settings/$section': typeof LayoutSettingsSectionRoute
   '/settings': typeof LayoutSettingsIndexRoute
 }
@@ -236,6 +244,7 @@ export interface FileRoutesById {
   '/_layout/risultati': typeof LayoutRisultatiRoute
   '/_layout/settings': typeof LayoutSettingsRouteWithChildren
   '/_layout/': typeof LayoutIndexRoute
+  '/_layout/annunci_/confronta': typeof LayoutAnnunciConfrontaRoute
   '/_layout/settings/$section': typeof LayoutSettingsSectionRoute
   '/_layout/settings/': typeof LayoutSettingsIndexRoute
 }
@@ -264,6 +273,7 @@ export interface FileRouteTypes {
     | '/profilo'
     | '/risultati'
     | '/settings'
+    | '/annunci/confronta'
     | '/settings/$section'
     | '/settings/'
   fileRoutesByTo: FileRoutesByTo
@@ -289,6 +299,7 @@ export interface FileRouteTypes {
     | '/profilo'
     | '/risultati'
     | '/'
+    | '/annunci/confronta'
     | '/settings/$section'
     | '/settings'
   id:
@@ -316,6 +327,7 @@ export interface FileRouteTypes {
     | '/_layout/risultati'
     | '/_layout/settings'
     | '/_layout/'
+    | '/_layout/annunci_/confronta'
     | '/_layout/settings/$section'
     | '/_layout/settings/'
   fileRoutesById: FileRoutesById
@@ -492,6 +504,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LayoutSettingsRouteImport
       parentRoute: typeof LayoutRoute
     }
+    '/_layout/annunci_/confronta': {
+      id: '/_layout/annunci_/confronta'
+      path: '/annunci/confronta'
+      fullPath: '/annunci/confronta'
+      preLoaderRoute: typeof LayoutAnnunciConfrontaRouteImport
+      parentRoute: typeof LayoutRoute
+    }
     '/_layout/settings/': {
       id: '/_layout/settings/'
       path: '/'
@@ -541,6 +560,7 @@ interface LayoutRouteChildren {
   LayoutRisultatiRoute: typeof LayoutRisultatiRoute
   LayoutSettingsRoute: typeof LayoutSettingsRouteWithChildren
   LayoutIndexRoute: typeof LayoutIndexRoute
+  LayoutAnnunciConfrontaRoute: typeof LayoutAnnunciConfrontaRoute
 }
 
 const LayoutRouteChildren: LayoutRouteChildren = {
@@ -561,6 +581,7 @@ const LayoutRouteChildren: LayoutRouteChildren = {
   LayoutRisultatiRoute: LayoutRisultatiRoute,
   LayoutSettingsRoute: LayoutSettingsRouteWithChildren,
   LayoutIndexRoute: LayoutIndexRoute,
+  LayoutAnnunciConfrontaRoute: LayoutAnnunciConfrontaRoute,
 }
 
 const LayoutRouteWithChildren =

@@ -7,6 +7,7 @@ import EmptyState from "@/components/Common/EmptyState"
 import PageHeader from "@/components/Common/PageHeader"
 import { PageError } from "@/components/Common/PageState"
 import type { TaskState } from "@/components/Tasks/TaskProgress"
+import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { serverDate } from "@/lib/dates"
@@ -47,6 +48,8 @@ export type JobsViewProps = {
   /** Filtri della barra (testo, luogo, tragitto, remoto, stipendio, punteggio, fonte) e la barra stessa. */
   filters?: Filters
   filtersBar?: ReactNode
+  /** «Confronta (N)»: apre il confronto con gli annunci scelti (al massimo 3). */
+  onCompare?: (ids: string[]) => void
   onExport?: (fmt: "xlsx" | "csv") => void
   /** Stato iniziale dall'URL e aggiornamenti verso l'URL (G13). */
   filter?: string
@@ -72,6 +75,8 @@ function LoadingRows() {
   )
 }
 
+export const MAX_COMPARE = 3
+
 export default function JobsView(p: JobsViewProps) {
   const [tab, setTab] = useState<"annunci" | "fonti">("annunci")
   const [filter, setFilterState] = useState<Filter>(
@@ -93,6 +98,19 @@ export default function JobsView(p: JobsViewProps) {
     onState.current?.({ annuncio: id ?? undefined })
   }, [])
   const listRef = useRef<HTMLUListElement>(null)
+  const [compare, setCompare] = useState<string[]>([])
+  const [compareFull, setCompareFull] = useState(false)
+  const toggleCompare = useCallback((id: string) => {
+    setCompare((ids) => {
+      if (ids.includes(id)) return ids.filter((x) => x !== id)
+      if (ids.length >= MAX_COMPARE) {
+        setCompareFull(true)
+        return ids
+      }
+      setCompareFull(false)
+      return [...ids, id]
+    })
+  }, [])
 
   const sent = new Map(
     p.applications
@@ -264,6 +282,8 @@ export default function JobsView(p: JobsViewProps) {
                           selected={item.job.id === selectedId}
                           applied={sent.get(item.job.id ?? "")}
                           onSelect={select}
+                          compared={compare.includes(item.job.id ?? "")}
+                          onCompare={p.onCompare ? toggleCompare : undefined}
                         />
                       ))}
                     </ul>
@@ -283,6 +303,35 @@ export default function JobsView(p: JobsViewProps) {
             </>
           )}
         </div>
+      )}
+      {p.onCompare && compare.length > 0 && (
+        <section
+          aria-label="Confronto"
+          className="sticky bottom-4 z-10 mx-auto mt-4 flex items-center gap-3 rounded-xl border bg-card px-4 py-2 shadow-lg"
+        >
+          <span className="text-sm">
+            {compare.length === 1
+              ? "1 annuncio scelto: scegline almeno un altro"
+              : `${compare.length} annunci scelti`}
+            {compareFull && ` (al massimo ${MAX_COMPARE})`}
+          </span>
+          <Button
+            variant="secondary"
+            disabled={compare.length < 2}
+            onClick={() => p.onCompare?.(compare)}
+          >
+            Confronta ({compare.length})
+          </Button>
+          <Button
+            variant="ghost"
+            onClick={() => {
+              setCompare([])
+              setCompareFull(false)
+            }}
+          >
+            Annulla
+          </Button>
+        </section>
       )}
     </div>
   )

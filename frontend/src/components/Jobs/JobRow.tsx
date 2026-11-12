@@ -5,6 +5,7 @@ import { memo } from "react"
 
 import type { JobWithMatch } from "@/client"
 import StatusBadge from "@/components/Common/StatusBadge"
+import { Checkbox } from "@/components/ui/checkbox"
 import { cn } from "@/lib/utils"
 
 export type Posting = {
@@ -35,12 +36,17 @@ export default memo(function JobRow({
   selected,
   applied,
   onSelect,
+  compared,
+  onCompare,
 }: {
   item: JobWithMatch
   threshold: number
   selected: boolean
   applied?: string
   onSelect: (id: string) => void
+  /** Casella «Confronta» (spec otto funzioni §2.4): fino a 3 annunci. */
+  compared?: boolean
+  onCompare?: (id: string) => void
 }) {
   const job = item.job.data as Posting
   const m = item.match
@@ -53,8 +59,16 @@ export default memo(function JobRow({
       data-testid="riga-annuncio"
       data-job-id={item.job.id}
       // fuori schermo il browser rimanda il disegno: elenchi lunghi senza librerie (P6)
-      className="[content-visibility:auto] [contain-intrinsic-size:auto_56px]"
+      className="flex items-center [content-visibility:auto] [contain-intrinsic-size:auto_56px]"
     >
+      {onCompare && (
+        <Checkbox
+          className="ml-3"
+          checked={Boolean(compared)}
+          onCheckedChange={() => onCompare(item.job.id ?? "")}
+          aria-label={`Confronta «${title}»`}
+        />
+      )}
       <button
         type="button"
         aria-pressed={selected}

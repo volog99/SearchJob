@@ -1636,6 +1636,48 @@ export type CompanyReputationIn = {
 };
 
 /**
+ * CompareIn
+ */
+export type CompareIn = {
+    /**
+     * Job Ids
+     */
+    job_ids: Array<string>;
+};
+
+/**
+ * CompareOut
+ */
+export type CompareOut = {
+    /**
+     * Scelta
+     */
+    scelta: string;
+    /**
+     * Motivi
+     */
+    motivi: Array<CompareReason>;
+};
+
+/**
+ * CompareReason
+ */
+export type CompareReason = {
+    /**
+     * Job Id
+     */
+    job_id: string;
+    /**
+     * Campo
+     */
+    campo: string;
+    /**
+     * Testo
+     */
+    testo: string;
+};
+
+/**
  * Comparison
  */
 export type Comparison = {
@@ -14916,6 +14958,36 @@ export type savedSearchesUpdateSavedResponses = {
 };
 
 export type savedSearchesUpdateSavedResponse = savedSearchesUpdateSavedResponses[keyof savedSearchesUpdateSavedResponses];
+
+export type jobsCompareData = {
+    body: CompareIn;
+    path: {
+        /**
+         * Profile Id
+         */
+        profile_id: string;
+    };
+    query?: never;
+    url: '/api/v1/profiles/{profile_id}/jobs/compare';
+};
+
+export type jobsCompareErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type jobsCompareError = jobsCompareErrors[keyof jobsCompareErrors];
+
+export type jobsCompareResponses = {
+    /**
+     * Successful Response
+     */
+    200: CompareOut;
+};
+
+export type jobsCompareResponse = jobsCompareResponses[keyof jobsCompareResponses];
 
 export type privateCreateUserData = {
     body: PrivateUserCreate;

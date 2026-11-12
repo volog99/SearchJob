@@ -129,6 +129,9 @@ function Annunci() {
       sourcesPanel={<SourcesTab profileId={id} />}
       completeness={<CompletenessWarning profileId={id} purpose="search" />}
       filters={filters}
+      onCompare={(ids) =>
+        navigate({ to: "/annunci/confronta", search: { ids: ids.join(",") } })
+      }
       filtersBar={
         <JobsSearchBar
           profileId={id}

@@ -1,0 +1,21 @@
+name: consigliere
+label: Consigliere del confronto
+group: Annunci
+order: 45
+description: Confronta 2 o 3 annunci con i soli dati della tabella e dice quale conviene e perché
+requirements: {category: ragionamento, level: economico}
+output_schema:
+  type: object
+  required: [scelta, motivi]
+  properties:
+    scelta: {type: string, description: "id dell'annuncio che conviene di più"}
+    motivi:
+      type: array
+      maxItems: 6
+      items:
+        type: object
+        required: [annuncio, campo, testo]
+        properties:
+          annuncio: {type: string}
+          campo: {type: string, enum: [punteggio, affinita, tragitto_minuti, stipendio, contratto, luogo, scadenza, punti_forti, lacune, stato]}
+          testo: {type: string}
