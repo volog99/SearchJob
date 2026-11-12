@@ -1,0 +1,77 @@
+"""Chiave della cassaforte senza password (spec 2026-11-12 §2): salvata protetta dall'account del sistema.
+Windows: DPAPI (`CryptProtectData` di crypt32, con ctypes: nessuna libreria nuova), legata all'utente Windows.
+Altri sistemi: file leggibile solo dall'utente (permessi 600). All'avvio la cassaforte si apre da sola."""
+
+import ctypes
+import os
+import sys
+from pathlib import Path
+from typing import Any
+
+from searchjob.core.files import FILES_DIR
+
+KEY_FILE = "vault.key"
+
+
+def data_dir() -> Path:
+    return FILES_DIR.parent
+
+
+class _Blob(ctypes.Structure):
+    _fields_ = [("cbData", ctypes.c_uint32), ("pbData", ctypes.POINTER(ctypes.c_char))]
+
+
+def _dpapi(data: bytes, protect: bool) -> bytes:
+    crypt32 = ctypes.windll.crypt32  # type: ignore[attr-defined]
+    kernel32 = ctypes.windll.kernel32  # type: ignore[attr-defined]
+    buf = ctypes.create_string_buffer(data, len(data))
+    src, out = _Blob(len(data), ctypes.cast(buf, ctypes.POINTER(ctypes.c_char))), _Blob()
+    fn = crypt32.CryptProtectData if protect else crypt32.CryptUnprotectData
+    if not fn(ctypes.byref(src), None, None, None, None, 0x01, ctypes.byref(out)):  # 0x01: niente finestre
+        raise OSError("DPAPI: chiave non leggibile da questo account")
+    try:
+        return ctypes.string_at(out.pbData, out.cbData)
+    finally:
+        kernel32.LocalFree(out.pbData)
+
+
+def _protect(data: bytes) -> bytes:
+    return _dpapi(data, True) if sys.platform == "win32" else data
+
+
+def _unprotect(blob: bytes) -> bytes:
+    return _dpapi(blob, False) if sys.platform == "win32" else blob
+
+
+def save_key(key: bytes, folder: Path | None = None) -> None:
+    path = (folder or data_dir()) / KEY_FILE
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_bytes(_protect(key))
+    if sys.platform != "win32":
+        os.chmod(path, 0o600)
+
+
+def load_key(folder: Path | None = None) -> bytes | None:
+    path = (folder or data_dir()) / KEY_FILE
+    try:
+        return _unprotect(path.read_bytes()) if path.exists() else None
+    except OSError:
+        return None  # altro PC o altro account: si torna alla master password o al ripristino
+
+
+def auto_unlock(vault: Any) -> bool:
+    """All'avvio: apre la cassaforte con la chiave protetta; installazione nuova → chiave casuale, salvata."""
+    if vault.is_unlocked:
+        return True
+    key = load_key()
+    if key is not None:
+        return bool(vault.unlock_with_key(key))
+    if not vault.is_initialized():
+        save_key(vault.setup_with_key(os.urandom(32)))
+        return True
+    return False  # cassaforte con master password: la si chiede una volta sola, poi `remember`
+
+
+def remember(vault: Any) -> None:
+    """Dopo l'ultima apertura con la master password: la chiave resta protetta e non serve più."""
+    save_key(vault.key())

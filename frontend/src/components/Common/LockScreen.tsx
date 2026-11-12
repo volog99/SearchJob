@@ -33,7 +33,8 @@ export default function LockScreen({
           Cassaforte chiusa
         </h1>
         <p className="text-foreground-secondary text-sm">
-          La cassaforte è chiusa. Inserisci la password per vedere i tuoi dati.
+          Inserisci la master password un'ultima volta: da qui in poi la
+          cassaforte si apre da sola, legata al tuo account del computer.
         </p>
       </div>
       <form

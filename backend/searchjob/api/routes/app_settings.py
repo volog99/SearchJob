@@ -22,7 +22,8 @@ class AppSettingsIn(BaseModel):
     min_apply_score: Annotated[int, Field(ge=0, le=100)] | None = None
     portals: dict[str, bool] | None = None
     notify_above_threshold: bool | None = None
-    multi_user: bool | None = None  # utente unico senza password quando è spento (spec 2026-11-12)
+    multi_user: bool | None = None
+    onboarding_done: bool | None = None  # utente unico senza password quando è spento (spec 2026-11-12)
     affinity_prefilter: bool | None = None  # affinità in locale (spec 2026-11-11 §5.2)
     affinity_threshold: Annotated[int, Field(ge=0, le=100)] | None = None
     weekly_summary_email: bool | None = None

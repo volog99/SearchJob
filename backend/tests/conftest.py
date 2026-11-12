@@ -24,6 +24,18 @@ from tests.utils.utils import get_superuser_token_headers
 
 
 @pytest.fixture(scope="session", autouse=True)
+def vault_key_dir(tmp_path_factory: pytest.TempPathFactory) -> Generator[None]:
+    """La chiave protetta della cassaforte (core/keyguard) nei test va in una cartella temporanea, mai in data/."""
+    from searchjob.core import keyguard
+
+    folder = tmp_path_factory.mktemp("chiave-cassaforte")
+    original = keyguard.data_dir
+    keyguard.data_dir = lambda: folder  # type: ignore[assignment]
+    yield
+    keyguard.data_dir = original  # type: ignore[assignment]
+
+
+@pytest.fixture(scope="session", autouse=True)
 def db() -> Generator[Session]:
     SQLModel.metadata.drop_all(engine)  # schema sempre allineato ai modelli
     SQLModel.metadata.create_all(engine)

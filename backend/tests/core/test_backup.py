@@ -45,8 +45,9 @@ def test_backup_requires_unlocked_vault(client: TestClient, superuser_token_head
     r = client.post(f"{settings.API_V1_STR}/backup", json={"password": "password-test"}, headers=superuser_token_headers)
     assert r.status_code == 409
     vault.unlock("password-test")
-    bad = client.post(f"{settings.API_V1_STR}/backup", json={"password": "altra-password"}, headers=superuser_token_headers)
-    assert bad.status_code == 400
+    # senza master password (spec 2026-11-12) la password del backup è libera e il file porta la chiave
+    ok = client.post(f"{settings.API_V1_STR}/backup", json={"password": "altra-password"}, headers=superuser_token_headers)
+    assert ok.status_code == 200 and vault.key() not in ok.content
 
 
 def test_pending_restore_drops_old_wal_and_shm(tmp_path: Path) -> None:

@@ -2,7 +2,12 @@ import { useMutation, useQueryClient } from "@tanstack/react-query"
 import { useNavigate } from "@tanstack/react-router"
 import { useEffect, useState } from "react"
 
-import { ProfileDataService, ProfilesService, VaultService } from "@/client"
+import {
+  AppSettingsService,
+  ProfileDataService,
+  ProfilesService,
+  VaultService,
+} from "@/client"
 import ZonePicker from "@/components/Common/ZonePicker"
 import {
   endOnboarding,
@@ -27,8 +32,14 @@ const STEPS = [
   "Il tuo CV",
 ]
 
-export default function Wizard() {
-  const [step, setStep] = useState(0)
+/** `vaultReady`: la cassaforte si è già aperta da sola (spec 2026-11-12), il passo della master password si salta. */
+export default function Wizard({
+  vaultReady = false,
+}: {
+  vaultReady?: boolean
+}) {
+  const [step, setStep] = useState(vaultReady ? 1 : 0)
+  const first = vaultReady ? 1 : 0
   const [password, setPassword] = useState("")
   const [confirm, setConfirm] = useState("")
   const [name, setName] = useState("")
@@ -41,6 +52,14 @@ export default function Wizard() {
   useEffect(startOnboarding, []) // il giro resta a schermo fino a «Fine» (F5)
   const finish = () => {
     endOnboarding()
+    // giro fatto: non si ripresenta (prima lo diceva la cassaforte creata con la password)
+    queryClient.setQueryData([K.appSettings], (d: object | undefined) => ({
+      ...d,
+      onboarding_done: true,
+    }))
+    void AppSettingsService.putAppSettings({
+      body: { onboarding_done: true },
+    }).catch(() => {})
     queryClient.setQueryData([K.vault], { initialized: true, unlocked: true })
     queryClient.invalidateQueries({ queryKey: PROFILES_KEY })
     navigate({ to: "/profilo" }) // il nuovo utente completa la scheda nel Profilo
@@ -77,7 +96,7 @@ export default function Wizard() {
       <div>
         <h1 className="text-2xl font-bold">Iniziamo con SearchJob</h1>
         <p className="text-muted-foreground">
-          Passo {step + 1} di {STEPS.length}: {STEPS[step]}
+          Passo {step + 1 - first} di {STEPS.length - first}: {STEPS[step]}
         </p>
       </div>
       {step === 0 && (

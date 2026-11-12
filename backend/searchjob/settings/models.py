@@ -24,6 +24,7 @@ class AppSettings(SQLModel, table=True):
     weekly_summary_email: bool = False
     # spento = utente unico senza password (spec 2026-11-12): token automatico, pagine degli account nascoste
     multi_user: bool = False
+    onboarding_done: bool = False  # giro iniziale finito (prima lo segnava la cassaforte creata con la password)
     allow_signup: bool = False  # registrazione di nuovi utenti: chiusa di default, la apre solo l'amministratore
     dev_mode: bool = False  # modalità sviluppatore (spec §9): solo amministratore, spenta di default
     stale_days: int = 45  # annunci fantasma (spec Annunci affidabili §3)

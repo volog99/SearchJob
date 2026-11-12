@@ -169,7 +169,7 @@ test("il ripristino del backup chiede conferma e dice cosa sovrascrive", async (
     return route.fulfill({ json: { ok: true } })
   })
   await page.goto("/settings/generale")
-  await page.getByLabel("Master password").fill("password-finta")
+  await page.getByLabel("Password del backup").fill("password-finta")
   await page.getByLabel("File di backup").setInputFiles({
     name: "finto.sjbak",
     mimeType: "application/octet-stream",

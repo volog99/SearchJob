@@ -3,7 +3,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { lazy, type ReactNode, Suspense } from "react"
 
-import { VaultService } from "@/client"
+import { AppSettingsService, VaultService } from "@/client"
 import LockScreen from "@/components/Common/LockScreen"
 import { PageError, PageLoading } from "@/components/Common/PageState"
 import {
@@ -71,11 +71,16 @@ export default function VaultGate({ children }: { children: ReactNode }) {
   const { user } = useAuth()
   const { data, isError, error, refetch } = useVaultStatus()
   const onboarding = useOnboarding()
-  const view = vaultView({ data, isError, user, onboarding })
+  const app = useQuery({
+    queryKey: [K.appSettings], // stessa chiave di useAppSettings: una sola lettura
+    queryFn: () => AppSettingsService.readAppSettings().then((r) => r.data),
+  })
+  const firstRun = app.data?.onboarding_done === false
+  const view = vaultView({ data, isError, user, onboarding, firstRun })
   if (view === "wizard")
     return (
       <Suspense fallback={<PageLoading />}>
-        <Wizard />
+        <Wizard vaultReady={Boolean(data?.initialized)} />
       </Suspense>
     ) // resta fino a «Fine», anche a cassaforte già creata (F5)
   if (view === "error")

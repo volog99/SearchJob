@@ -4,7 +4,7 @@ from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
 
 from searchjob.api.deps import AdminUser, CurrentUser, SessionDep
-from searchjob.core import throttle
+from searchjob.core import keyguard, throttle
 from searchjob.core.vault import vault
 from searchjob.documents import ingest
 
@@ -31,6 +31,7 @@ def setup(body: PasswordIn, admin: AdminUser) -> VaultStatus:
     if vault.is_initialized():
         raise HTTPException(409, "La cassaforte è già stata creata")
     vault.setup(body.password)
+    keyguard.remember(vault)  # da qui in poi si apre da sola (spec 2026-11-12)
     return status(admin)
 
 
@@ -43,6 +44,7 @@ def unlock(body: PasswordIn, session: SessionDep, user: CurrentUser) -> VaultSta
         throttle.unlock_attempts.fail(key)
         raise HTTPException(400, "Password errata")
     throttle.unlock_attempts.ok(key)
+    keyguard.remember(vault)  # ultima volta con la master password: poi la cassaforte si apre da sola
     ingest.resume_after_unlock(session)  # i documenti rimasti in attesa della cassaforte ripartono
     return status(user)
 

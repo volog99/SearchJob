@@ -10,6 +10,7 @@ import {
   AppSettingsService,
 } from "@/client"
 import { errorText } from "@/lib/errorText"
+import { K } from "@/lib/queryKeys"
 import { createSaveQueue, mergeSettings } from "./saveQueue"
 
 // Stato del salvataggio in alto a destra (spec §8.1): «Salvato» solo dopo la risposta del server (regola 62).
@@ -41,7 +42,7 @@ export function errorReason(err: unknown): string {
   return errorText(err, "Connessione non riuscita")
 }
 
-export const APP_SETTINGS_KEY = ["app-settings"]
+export const APP_SETTINGS_KEY = [K.appSettings]
 
 /** Impostazioni dell'app con salvataggio automatico campo per campo. */
 export function useAppSettings() {

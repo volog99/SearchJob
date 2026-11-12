@@ -87,6 +87,28 @@ class Vault:
             self._key = key
         return ok
 
+    def unlock_with_key(self, key: bytes) -> bool:
+        """Apertura senza password (spec 2026-11-12): la chiave salvata protetta deve aprire il verificatore."""
+        with Session(self.engine) as s:
+            meta = s.get(VaultMeta, 1)
+        if meta is None:
+            return False
+        try:
+            ok = decrypt(key, meta.verifier) == _VERIFIER_PLAINTEXT
+        except Exception:
+            ok = False
+        if ok:
+            self._key = key
+        return ok
+
+    def setup_with_key(self, key: bytes) -> bytes:
+        """Installazione nuova senza password: la chiave è casuale e la custodisce `keyguard`."""
+        with Session(self.engine) as s:
+            s.merge(VaultMeta(id=1, salt=os.urandom(16), verifier=encrypt(key, _VERIFIER_PLAINTEXT)))
+            s.commit()
+        self._key = key
+        return key
+
     def lock(self) -> None:
         self._key = None
 

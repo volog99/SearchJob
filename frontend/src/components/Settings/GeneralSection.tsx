@@ -67,17 +67,23 @@ function Backup({ admin }: { admin: boolean }) {
   return (
     <div className="flex flex-col gap-3">
       <div className="flex flex-col gap-1">
-        <Label htmlFor="backup-password">Master password</Label>
+        <Label htmlFor="backup-password">Password del backup</Label>
         <Input
           id="backup-password"
           type="password"
           className="w-60"
-          autoComplete="current-password"
+          autoComplete="new-password"
           value={password}
           onChange={(e) => setPassword(e.target.value)}
+          aria-describedby="backup-password-help"
         />
-        <span className="text-xs text-muted-foreground">
-          La stessa della cassaforte: il file è cifrato con questa password.
+        <span
+          id="backup-password-help"
+          className="text-xs text-muted-foreground"
+        >
+          Sceglila adesso e conservala: il file è cifrato con questa password e
+          contiene anche la chiave della cassaforte. Per ripristinare su un
+          altro computer basta lei.
         </span>
       </div>
       <div className="flex flex-wrap items-center gap-2">

@@ -491,6 +491,10 @@ export type AppSettings = {
      */
     multi_user?: boolean;
     /**
+     * Onboarding Done
+     */
+    onboarding_done?: boolean;
+    /**
      * Allow Signup
      */
     allow_signup?: boolean;
@@ -712,6 +716,10 @@ export type AppSettingsIn = {
      * Multi User
      */
     multi_user?: boolean | null;
+    /**
+     * Onboarding Done
+     */
+    onboarding_done?: boolean | null;
     /**
      * Affinity Prefilter
      */

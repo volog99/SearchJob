@@ -35,13 +35,17 @@ export function vaultView({
   isError = false,
   user,
   onboarding = isOnboarding(),
+  firstRun = false,
 }: {
   data?: VaultData | null
   isError?: boolean
   user?: { is_superuser?: boolean } | null
   onboarding?: boolean
+  /** Giro iniziale non ancora fatto (cassaforte aperta da sola, senza master password: spec 2026-11-12). */
+  firstRun?: boolean
 }) {
   if (onboarding && user?.is_superuser) return "wizard"
+  if (firstRun && user?.is_superuser && data?.initialized) return "wizard"
   if (isError) return "error"
   if (!data) return "loading"
   if (!data.initialized) {

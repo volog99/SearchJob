@@ -21,12 +21,9 @@ class BackupIn(BaseModel):
 def create_backup(body: BackupIn) -> Response:
     if not vault.is_unlocked:
         raise HTTPException(409, "Sblocca la cassaforte per creare il backup")
-    current = vault.key()
-    if not vault.unlock(body.password):
-        vault._key = current  # noqa: SLF001  (la cassaforte resta sbloccata)
-        raise HTTPException(400, "Master password errata")
+    # password scelta per questo backup (non c'è più la master password): il file porta anche la chiave
     name = f"searchjob-backup-{date.today():%Y%m%d}.sjbak"
-    return Response(make_backup(DATA_DIR, body.password), media_type="application/octet-stream",
+    return Response(make_backup(DATA_DIR, body.password, vault_key=vault.key()), media_type="application/octet-stream",
                     headers={"Content-Disposition": f'attachment; filename="{name}"'})
 
 

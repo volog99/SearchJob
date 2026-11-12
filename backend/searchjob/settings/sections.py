@@ -28,7 +28,7 @@ SECTION_FIELDS: dict[str, tuple[str, ...]] = {
 }
 
 # gestiti dalle rispettive pagine, mai mostrati nelle Impostazioni
-INTERNAL_FIELDS = frozenset({"id", "spont_last_auto_find", "spont_paused_until", "places_usage", "default_variants",
+INTERNAL_FIELDS = frozenset({"id", "onboarding_done", "spont_last_auto_find", "spont_paused_until", "places_usage", "default_variants",
                              "default_send_window"})
 
 

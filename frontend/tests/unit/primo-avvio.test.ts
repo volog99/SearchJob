@@ -56,3 +56,24 @@ test("la guardia e il wizard usano lo stato del giro", () => {
     wizard.includes("startOnboarding") && wizard.includes("endOnboarding()"),
   ).toBe(true)
 })
+
+describe("giro iniziale senza master password (spec 2026-11-12)", () => {
+  test("cassaforte già aperta da sola ma giro non fatto: il wizard", () => {
+    expect(
+      vaultView({
+        data: { initialized: true, unlocked: true },
+        user: { is_superuser: true },
+        firstRun: true,
+      }),
+    ).toBe("wizard")
+  })
+  test("giro già fatto: l'app", () => {
+    expect(
+      vaultView({
+        data: { initialized: true, unlocked: true },
+        user: { is_superuser: true },
+        firstRun: false,
+      }),
+    ).toBe("app")
+  })
+})
