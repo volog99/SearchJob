@@ -1,6 +1,6 @@
 import uuid
 from datetime import UTC, datetime
-from typing import Literal
+from typing import Annotated, Literal
 
 from fastapi import APIRouter, HTTPException, Response
 from pydantic import BaseModel, Field, model_validator
@@ -26,7 +26,8 @@ XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
 
 class JobIn(BaseModel):
     url: str | None = None
-    text: str | None = None
+    text: str | None = Field(default=None, max_length=200_000)
+    jsonld: list[Annotated[str, Field(max_length=100_000)]] | None = Field(default=None, max_length=20)  # dal bookmarklet
 
     @model_validator(mode="after")
     def _one(self) -> JobIn:
@@ -56,7 +57,8 @@ class JobStatusIn(BaseModel):
 @router.post("/profiles/{profile_id}/jobs", response_model=tasks.Task)
 def add_job(profile_id: uuid.UUID, body: JobIn, session: SessionDep, user: CurrentUser) -> tasks.Task:
     profile = get_owned_profile(session, user, profile_id)
-    return tasks.submit("job.import", {"profile_id": str(profile.id), "url": body.url, "text": body.text})
+    return tasks.submit("job.import", {"profile_id": str(profile.id), "url": body.url, "text": body.text,
+                                       "jsonld": body.jsonld})
 
 
 @router.get("/profiles/{profile_id}/jobs", response_model=list[JobWithMatch])

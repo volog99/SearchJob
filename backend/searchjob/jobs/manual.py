@@ -91,7 +91,17 @@ def fetch_page(url: str, client: httpx.Client | None = None,
     return fetch_response(url, client, robots_cache, respect_robots=respect_robots, lim=lim).text[:500_000]
 
 
-def import_manual(session: Session, profile: Any, url: str | None, text: str | None) -> tuple[Job, JobMatch]:
+def _structured(jsonld: list[str] | None, url: str | None) -> dict[str, Any]:
+    """Primo JobPosting dei blocchi JSON-LD mandati dal pulsante dei preferiti (spec otto funzioni §2.2)."""
+    from searchjob.jobs.sources.jsonld import extract_jobpostings
+
+    page = "".join(f'<script type="application/ld+json">{b}</script>' for b in (jsonld or [])[:20])
+    found = extract_jobpostings(page, url or "") if page else []
+    return found[0].model_dump(include=set(JobPosting.model_fields)) if found else {}
+
+
+def import_manual(session: Session, profile: Any, url: str | None, text: str | None,
+                  jsonld: list[str] | None = None) -> tuple[Job, JobMatch]:
     raw = text or fetch_page(url or "")
     clean, flags = sanitize_external(raw)
     from searchjob.jobs.contacts import (
@@ -111,6 +121,9 @@ def import_manual(session: Session, profile: Any, url: str | None, text: str | N
         posting_data.pop(key, None)
     posting = JobPosting(**posting_data, salary_min=smin, salary_max=smax, salary_unit=unit, url=url,
                          description=description)
+    for key, value in _structured(jsonld, url).items():  # dati strutturati della pagina: riempiono i vuoti
+        if value not in (None, "", []) and (key == "expires_at" or getattr(posting, key) in (None, "", [])):
+            setattr(posting, key, value)  # la scadenza della pagina vale più di quella letta dall'AI
     job = Job(profile_id=profile.id, url=url, raw_text=clean, data=posting.model_dump(), status="pronto")
     enrich(job)  # mansione e requisiti, una sola volta e senza AI
     session.add(job)
@@ -138,7 +151,7 @@ def run_import_task(payload: dict) -> dict:
         profile = session.get(Profile, uuid.UUID(payload["profile_id"]))
         if profile is None:
             return {"skipped": True}
-        job, match = import_manual(session, profile, payload.get("url"), payload.get("text"))
+        job, match = import_manual(session, profile, payload.get("url"), payload.get("text"), payload.get("jsonld"))
         return {"job_id": str(job.id), "score": match.score}
 
 

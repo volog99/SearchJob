@@ -5,6 +5,7 @@ import { BackupService } from "@/client"
 import DisabledHint from "@/components/Common/DisabledHint"
 import { backupHint } from "@/components/Common/disabledReasons"
 import FilePicker from "@/components/Common/FilePicker"
+import SaveFromSite from "@/components/Settings/SaveFromSite"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
@@ -184,6 +185,7 @@ export default function GeneralSection({ admin }: { admin: boolean }) {
           </span>
         </div>
         <ShortcutsToggle />
+        <SaveFromSite />
       </SettingsGroup>
       <SettingsGroup
         section="generale"

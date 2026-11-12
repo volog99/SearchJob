@@ -3599,6 +3599,10 @@ export type JobIn = {
      * Text
      */
     text?: string | null;
+    /**
+     * Jsonld
+     */
+    jsonld?: Array<string> | null;
 };
 
 /**

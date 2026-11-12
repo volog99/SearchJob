@@ -154,3 +154,25 @@ def test_import_manual_ai_description_and_url_no_type_error(db: Session, profile
     monkeypatch.setattr(runner, "provider_factory", lambda conn: fake)
     job, _ = import_manual(db, profile, None, "Cercasi carrellista a Dalmine")
     assert job.data["description"] == "Descrizione dell'AI" and job.data["url"] is None
+
+
+LD = json.dumps({"@context": "https://schema.org", "@type": "JobPosting", "title": "Carrellista notturno",
+                 "hiringOrganization": {"@type": "Organization", "name": "Ditta Finta Spa"},
+                 "validThrough": "2026-12-01T23:59:00+01:00", "description": "Turni notturni"})
+
+
+def test_bookmarklet_import_uses_jsonld_for_deadline_and_blanks(db: Session, profile: Profile,
+                                                                monkeypatch: pytest.MonkeyPatch) -> None:
+    blank = {**ANSWER, "posting": {**ANSWER["posting"], "title": None, "company": None, "expires_at": None}}
+    monkeypatch.setattr(runner, "provider_factory", lambda conn: FakeProvider([json.dumps(blank)] * 3))
+    job, _ = import_manual(db, profile, "https://portale.example/annuncio/1", "Testo della pagina con login",
+                           jsonld=["non è json", LD])
+    assert job.data["title"] == "Carrellista notturno" and job.data["company"] == "Ditta Finta Spa"
+    assert job.data["expires_at"] == "2026-12-01T23:59:00+01:00"
+    assert job.raw_text and "Testo della pagina" in job.raw_text  # il testo del browser, nessun download
+
+
+def test_jsonld_empty_or_missing_changes_nothing(db: Session, profile: Profile, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(runner, "provider_factory", lambda conn: FakeProvider([json.dumps(ANSWER)] * 3))
+    job, _ = import_manual(db, profile, None, "Cercasi carrellista a Dalmine", jsonld=[])
+    assert job.data["title"] == ANSWER["posting"]["title"]
