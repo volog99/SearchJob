@@ -11,27 +11,23 @@ Com'è fatto il sistema: [`architettura.md`](architettura.md). Regole: [`../AGEN
   - fasi 1–11 e i piani successivi: miglioramento, rifacimento grafico, lavori rimandati, profilo a mano,
     qualità e velocità, avvio senza password;
   - riepilogo per piano in `superpowers/plans/` (registro in fondo a ciascuno).
-- **In corso:** [Otto funzioni + connettori e carriera](superpowers/plans/2026-11-12-otto-funzioni.md), tappe T0–T5 unite.
+- **Priorità attuale (decisione dell'utente, 02/12/2026):** niente funzioni nuove senza richiesta esplicita.
+  Si fa ordine, si corregge e si migliora l'esistente. Il piano di qualità nasce dall'inventario dei problemi
+  e, una volta approvato, va in `superpowers/plans/`.
+- **Sospeso:** [Otto funzioni + connettori e carriera](superpowers/plans/2026-11-12-otto-funzioni.md), con T0–T5
+  unite; le tappe T6–T17 ripartono solo se l'utente lo chiede.
 - **Ultimo intervento:**
   - PR #2: l'avvio su Windows ricompila di nuovo l'interfaccia;
   - un file con lo stesso nome a meno delle maiuscole bloccava la build (errore 290);
   - per questo l'accesso automatico non arrivava all'utente.
 
 ## Prossimi passi (in ordine)
-Piano in corso, una PR per tappa; il dettaglio è nella tabella del piano.
-- [ ] T6 Manutenzione del database (sezione in Sistema, pulizia con conferma)
-- [ ] T7 Aggiornamento con un clic
-- [ ] T8 Avvio più rapido (tempi per passo, passi saltati se nulla è cambiato)
-- [ ] T9 Lettore sitemap + JSON-LD (agenzie) e Openjobmetis
-- [ ] T10 EURES con URI ESCO
-- [ ] T11 ATS nuovi e fonti remote
-- [ ] T12 Server MCP con invio confermato
-- [ ] T13 Profilo dall'archivio LinkedIn ed Europass
-- [ ] T14 Revisione di LinkedIn e ruoli vicini
-- [ ] T15 Contatti come CRM e richiesta di segnalazione
-- [ ] T16 Mappa degli annunci (Leaflet)
-- [ ] T17 Servizi pubblici, avvisi normativi, raccordi CP2021/ATECO
-- [ ] Fine del piano: `check.sh`, documenti, retrospettiva
+- [ ] Inventario dei problemi (tipi, lint, file troppo lunghi, confini tra moduli, test instabili, bundle, documenti).
+- [ ] Piano di qualità a tappe, una PR ciascuna, approvato dall'utente.
+- [ ] Esecuzione del piano; i debiti qui sotto ne fanno parte.
+
+Tappe sospese del piano «Otto funzioni»: T6 manutenzione, T7 aggiornamento con un clic, T8 avvio più rapido,
+T9–T11 fonti nuove, T12 server MCP, T13–T14 LinkedIn/Europass, T15 CRM contatti, T16 mappa, T17 servizi pubblici.
 
 ## Debiti noti
 Da sistemare quando si tocca la zona, oppure con una task apposta.
