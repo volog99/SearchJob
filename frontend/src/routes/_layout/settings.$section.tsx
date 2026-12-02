@@ -12,7 +12,7 @@ import { focusField } from "@/components/Settings/SettingsUi"
 import {
   type SectionId,
   sectionOf,
-} from "@/components/Settings/settingsSections"
+} from "@/components/Settings/settingsSectionList"
 import useAuth from "@/hooks/useAuth"
 
 export const Route = createFileRoute("/_layout/settings/$section")({
