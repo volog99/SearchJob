@@ -1,20 +1,8 @@
-import { expect, type Page, test } from "@playwright/test"
+import { expect, test } from "@playwright/test"
 
-import { createFromSwitcher } from "./utils/profiles"
+import { newProfile } from "./utils/profiles"
 
 // Studio «Crea CV» (spec Fase 11 §D–E): anteprima mentre si scrive, sezioni nascoste e riordinate, punteggio ATS.
-async function newProfile(page: Page, name: string) {
-  await page.goto("/profilo")
-  const create = page.getByRole("button", { name: "Crea profilo" })
-  await expect(create.or(page.getByLabel("Profilo attivo"))).toBeVisible()
-  if (await create.isVisible()) {
-    await page.getByLabel("Nome e cognome").fill(name)
-    await create.click()
-  } else {
-    await createFromSwitcher(page, name)
-  }
-  await expect(page.getByRole("heading", { name, exact: true })).toBeVisible()
-}
 
 test("studio CV: anteprima, sezioni, salvataggio e punteggio ATS", async ({
   page,

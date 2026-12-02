@@ -45,7 +45,8 @@ flowchart LR
     `privacy.pseudonymize()`;
   - i 20 ruoli, con prompt e skill, sono in `roles/`;
   - nei test i provider sono finti (`backend/tests/fakes/`).
-- **Dati:** tutto in `data/`, che non si committa mai: database, cassaforte, documenti e log.
+- **Dati:** tutto in `data/`, che non si committa mai: database, cassaforte, documenti e log. La cartella si
+  sposta con `SEARCHJOB_DATA_DIR` (`core/paths.py`), il database con `DATABASE_URL`.
 
 ## Moduli del backend (`backend/searchjob/`)
 Ognuno espone un'interfaccia piccola; non si importano gli interni di un altro modulo.
@@ -87,6 +88,10 @@ Ognuno espone un'interfaccia piccola; non si importano gli interni di un altro m
 - **Controlli:**
   - `scripts/quick.sh`: test, lint e build, durante la task;
   - `scripts/check.sh`: con gli E2E, a fine task;
+  - `scripts/e2e.sh`: gli E2E con backend, interfaccia (porte 8010 e 5180), database e `data/` propri in una
+    cartella temporanea, mai l'app vera; il setup chiude il giro iniziale e crea un profilo;
+  - i test del backend usano un database in una cartella temporanea per processo: due suite insieme non si
+    toccano;
   - `scripts/prepr.sh`: residui di debug, tipi, avviso sulla roadmap.
 - **Altro:**
   - `third_party/`: progetti open source da cui si copia e si adatta, mai importati a runtime;

@@ -34,6 +34,25 @@ setup("authenticate", async ({ page }) => {
         `Cassaforte: ${action} fallito (${res.status()}). Imposta E2E_VAULT_PASSWORD.`,
       )
   }
+  // database nuovo di scripts/e2e.sh: giro iniziale già fatto, come per un utente che usa l'app (S3)
+  const done = await page.request.put(`${API}/api/v1/settings/app`, {
+    headers,
+    data: { onboarding_done: true },
+  })
+  if (!done.ok())
+    throw new Error(`Giro iniziale non chiuso (${done.status()}).`)
+  // e almeno un profilo: le pagine che lo richiedono (appunti, annunci…) non dipendono dall'ordine dei test
+  const profiles = await (
+    await page.request.get(`${API}/api/v1/profiles/`, { headers })
+  ).json()
+  if (profiles.length === 0) {
+    const made = await page.request.post(`${API}/api/v1/profiles/`, {
+      headers,
+      data: { name: "Profilo E2E", full_name: "Profilo E2E" },
+    })
+    if (!made.ok())
+      throw new Error(`Profilo di base non creato (${made.status()}).`)
+  }
   await page.goto("/")
   await page.waitForURL("/")
   await page.context().storageState({ path: authFile })

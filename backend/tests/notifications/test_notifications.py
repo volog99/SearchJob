@@ -100,17 +100,22 @@ def test_summary_email_only_when_enabled(db: Session, profile: Profile, monkeypa
     db.commit()
     mail = FakeMailer()
     monkeypatch.setattr(mailer_mod, "mailer", mail)
-    send_weekly_summaries(db)
-    assert mail.sent == [] and _notes(db, profile, "riepilogo")
-    update_settings(db, {"weekly_summary_email": True})
-    db.exec(__import__("sqlmodel").delete(Notification))  # type: ignore[call-overload]
-    db.commit()
-    send_weekly_summaries(db)
-    mine = [m for m in mail.sent if profile.name in m["subject"]]  # nel DB dei test ci sono altri profili
-    assert len(mine) == 1 and "riepilogo" in mine[0]["subject"].lower()
-    send_weekly_summaries(db)  # già inviato questa settimana
-    assert len([m for m in mail.sent if profile.name in m["subject"]]) == 1
-    update_settings(db, {"weekly_summary_email": None})
+    # qui si prova l'email, non il commento dell'Assistente (tests/insights): acceso, per ognuno dei ~1200 profili
+    # lasciati dagli altri test provava tutta la catena dei modelli, 155 s su 387 della suite (S3, misura cProfile)
+    update_settings(db, {"ai_weekly_comment": False})
+    try:
+        send_weekly_summaries(db)
+        assert mail.sent == [] and _notes(db, profile, "riepilogo")
+        update_settings(db, {"weekly_summary_email": True})
+        db.exec(__import__("sqlmodel").delete(Notification))  # type: ignore[call-overload]
+        db.commit()
+        send_weekly_summaries(db)
+        mine = [m for m in mail.sent if profile.name in m["subject"]]  # nel DB dei test ci sono altri profili
+        assert len(mine) == 1 and "riepilogo" in mine[0]["subject"].lower()
+        send_weekly_summaries(db)  # già inviato questa settimana
+        assert len([m for m in mail.sent if profile.name in m["subject"]]) == 1
+    finally:
+        update_settings(db, {"weekly_summary_email": None, "ai_weekly_comment": True})
 
 
 def test_empty_profile_summary_no_crash(db: Session, profile: Profile) -> None:

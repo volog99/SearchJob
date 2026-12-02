@@ -4,7 +4,10 @@ import 'dotenv/config'
 // test della modalità classica (più utenti, password): girano per ultimi, vedi i progetti «classico»
 const CLASSIC = /(login|sign-up|admin|user-settings|settings-utenti)\.spec\.ts/
 
-const baseURL = process.env.PLAYWRIGHT_BASE_URL ?? 'http://localhost:5173'
+// scripts/e2e.sh imposta una porta propria (5180): l'interfaccia delle prove non è mai quella dell'app vera
+const webPort = process.env.E2E_WEB_PORT
+const baseURL =
+  process.env.PLAYWRIGHT_BASE_URL ?? `http://localhost:${webPort ?? '5173'}`
 
 /**
  * Read environment variables from file.
@@ -110,8 +113,11 @@ export default defineConfig({
   webServer: process.env.PLAYWRIGHT_BASE_URL
     ? undefined
     : {
-        command: 'bun run dev',
+        command: webPort
+          ? `bun run dev --port ${webPort} --strictPort`
+          : 'bun run dev',
         url: baseURL,
-        reuseExistingServer: !process.env.CI,
+        // con la porta delle prove mai riusare un server già acceso: potrebbe parlare con i dati veri
+        reuseExistingServer: !process.env.CI && !webPort,
       },
 });

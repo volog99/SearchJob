@@ -44,11 +44,15 @@ test("appunti: pannello aperto tra le pagine, salvataggio, liste di controllo", 
   await page.keyboard.press("Enter")
   await page.getByRole("button", { name: "Lista di controllo" }).click()
   await page.keyboard.type("chiamare Mario")
+  // si aspetta il salvataggio della spunta (parte dopo 1 secondo di pausa), non un tempo fisso
+  const saved = page.waitForResponse(
+    (r) =>
+      r.url().includes("/api/v1/notes/") &&
+      r.request().method() === "PUT" &&
+      (r.request().postData() ?? "").includes("[x] chiamare Mario"), // Markdown della spunta
+  )
   await editor.locator('input[type="checkbox"]').first().check()
-  await expect(
-    page.getByTestId("notes-panel").getByText("Salvato", { exact: true }),
-  ).toBeVisible()
-  await page.waitForTimeout(1500) // il salvataggio parte dopo 1 secondo di pausa
+  await saved
   await expect(
     page.getByTestId("notes-panel").getByText("Salvato", { exact: true }),
   ).toBeVisible()
@@ -168,8 +172,12 @@ test("appunti: un salvataggio lento non crea un falso conflitto", async ({
   await page.goto("/")
   const panel = await openNotes(page)
   const ts = Date.now()
+  // il primo salvataggio parte ed è ancora in corso (la risposta è ritardata di 1,8 s)
+  const started = page.waitForRequest(
+    (r) => r.url().includes("/api/v1/notes/") && r.method() === "PUT",
+  )
   await write(page, `Lento ${ts}`)
-  await page.waitForTimeout(1300) // il primo salvataggio è partito ed è ancora in corso
+  await started
   await page.keyboard.type(" e poi altro")
   await expect(panel.getByText("Salvato", { exact: true })).toBeVisible({
     timeout: 10_000,
