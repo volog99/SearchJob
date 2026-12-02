@@ -1,0 +1,89 @@
+# SearchJob — regole per gli agenti AI
+
+Valgono per qualunque assistente (Claude, Codex, Gemini…). Tool personale di ricerca lavoro con AI, in locale.
+Design (fonte di verità, da leggere prima di ogni task, solo nelle sezioni utili):
+`docs/superpowers/specs/2026-11-08-searchjob-design.md`. Stato e prossimi passi: `docs/roadmap.md`.
+Com'è fatto: `docs/architettura.md`.
+
+## Come lavorare con l'utente
+- Onestà prima di tutto, soprattutto quando fa risparmiare tempo, soldi o fatica. Se un'idea esiste già
+  (prodotto, libreria, funzione del progetto) si dice subito.
+- Per ogni idea: aiutare a svilupparla e dire se vale la pena per lo scopo dichiarato (guadagno o uso personale).
+- Mai la strada più breve se non è la migliore. I token si spendono dove cambiano la qualità (ricerca, verifica,
+  test) e si tagliano dove non la cambiano (riletture, output lunghi, riassunti).
+- Il lavoro deve poter riprendere dopo un'interruzione o con un altro provider: stato, decisioni e prossimi passi
+  stanno nel repo (piano con registro, roadmap), non solo in chat o nella memoria dell'assistente.
+
+## Flusso per ogni richiesta nuova (regola dell'utente, 11/11/2026)
+Sei fasi in ordine; idea, spec e piano finiscono con un ok esplicito dell'utente.
+Dettagli: `docs/ottimizzazione/processo-di-lavoro.md`.
+1. **Idea:** domande di chiarimento con opzioni e una consigliata; si esplora il codice.
+2. **Riuso:** progetto, `third_party/`, online senza limiti di fonte (`docs/riuso/`). Nessuna dipendenza nuova:
+   si copia e si adatta, licenza annotata. Eccezioni approvate: `model2vec` per l'affinità in locale (11/11/2026),
+   Leaflet (BSD-2, copiato) per la mappa degli annunci (12/11/2026). Un'eccezione nuova si chiede.
+3. **Spec** in `docs/superpowers/specs/`, con le scelte dell'utente e i pezzi di riuso; solo dopo domande e ok.
+4. **Piano:** tappe con una PR ciascuna e registro di avanzamento; si aspetta l'approvazione.
+5. **Esecuzione:** il coordinatore esegue le tappe direttamente, una PR unita a `main` per tappa.
+6. **Fine:** `check.sh` completo, prova reale, documenti (anche roadmap e architettura), retrospettiva, niente in sospeso.
+
+## Ogni task
+1. Da `main` aggiornato, un branch per la task. Leggi la sezione dello spec, il piano della fase
+   (`docs/superpowers/plans/`) e `docs/ottimizzazione/errori.md`; ogni errore nuovo va lì con la regola che lo evita.
+2. TDD: prima il test, poi il codice minimo che lo fa passare.
+3. Durante la task `scripts/quick.sh` (test del modulo toccato e lint) prima di ogni commit;
+   `scripts/check.sh` (con E2E) una volta sola a fine task.
+4. Commit piccoli e descrittivi; prima della PR `scripts/prepr.sh` (con `mypy.sh`: gli errori di tipo non crescono).
+5. Con i test verdi la PR si unisce a `main` e il branch si cancella. A fine task `main` locale = GitHub, nessun
+   branch o worktree rimasto; `main` resta sempre funzionante e pulito.
+6. Aggiorna `docs/roadmap.md` (e `docs/architettura.md` se cambia la struttura). Una procedura ripetibile diventa
+   script (`scripts/`) o skill (`.claude/skills/`).
+
+## Stop e prove (contro loop, blocchi e allucinazioni)
+- Stesso rosso 3 volte con correzioni diverse → stop e debug sistematico (prima la causa, poi la correzione).
+- Due giri senza un test verde in più o un commit → si scrive cosa blocca e si cambia approccio.
+- `timeout` sui comandi lunghi; mai `sleep` per aspettare (background e notifica).
+- API di librerie e simboli del progetto si verificano (`grep`, tipi installati), mai a memoria.
+- «Verde» solo con il numero uscito dal comando.
+
+## Risparmio token
+- Struttura prima del corpo: Grep/Glob o `scripts/outline.sh <file>`, poi solo le righe utili (`sed -n A,Bp`).
+  Niente riletture di file appena scritti.
+- Chiamate indipendenti in una sola risposta; subagent solo per ricerche ampie o lavoro parallelo vero.
+- Output dei comandi ridotto (`| tail`, `grep` sugli errori); mai log completi nel contesto.
+- L'output costa ~5× l'input: sostituzioni con l'ancora minima, niente riscritture di file interi, PR e risposte
+  brevi, niente riassunti di ciò che l'utente vede già. Le spiegazioni lunghe vanno in `docs/`.
+- Procedura ripetuta = script, che costa zero ragionamento: commit.sh, sdd.sh, mig.sh, mutate.sh, quick.sh/check.sh,
+  prepr.sh, misure.sh (velocità: JS iniziale e richieste).
+- Non cambiare modello o livello di ragionamento a metà task (rompe la cache).
+- A fine blocco (milestone) `docs/ottimizzazione/<fase>.md`: consumo per task (token dei subagent, chiamate,
+  tentativi ripetuti), sprechi e ottimizzazioni, applicate subito a regole, script o skill. Retrospettiva con numeri:
+  `python3 -I scripts/token_audit.py <sessione>.jsonl` (`docs/ottimizzazione/sessione-token.md`).
+
+## Lingua e codice
+- Ciò che l'utente vede è in italiano: interfaccia, messaggi, descrizioni dei comandi, titoli di PR e commit.
+  Identificatori nel codice in inglese.
+- Backend in `backend/searchjob/<modulo>/` (elenco in `docs/architettura.md`): ogni modulo espone un'interfaccia
+  piccola, mai gli interni di un altro modulo. Frontend in `frontend/src/{pages,components,api}`.
+- Ruoli AI in `roles/<ruolo>/` (role.yaml, system.md, skills/): nessun prompt nel codice Python.
+- File brevi con una sola responsabilità; se cresce troppo si divide.
+
+## Mockup e spec
+- Il mockup UI è l'artefatto collegato in cima allo spec principale (`Anteprima UI`); grafica (colori, caratteri,
+  componenti) da `docs/design/guida-stile.md`.
+- Nel mockup solo ciò che cambia percorso o disposizione (pagine nuove, flussi, schermate usate spesso);
+  etichette, campi o interruttori in più su pagine già disegnate restano nello spec.
+
+## Riuso open source
+- Prima di un prompt, uno scanner, un template o un componente: mappa in
+  `docs/riuso/2026-11-08-progetti-open-source.md`, spesso esiste già in `third_party/`.
+- `third_party/` non si importa mai a runtime: il pezzo si porta nel modulo giusto, si adatta e si testa, con in cima
+  al file `# Adattato da <progetto>/<percorso>`.
+
+## Regole non negoziabili
+- Nessun testo verso un provider AI cloud senza `privacy.pseudonymize()`.
+- I documenti d'identità non vanno mai al cloud e non si allegano mai senza conferma dell'utente.
+- L'AI non inventa fatti sull'utente: CV e risposte superano la verifica di fedeltà.
+- Mai committare `data/`, segreti, chiavi o documenti reali; nei test solo dati finti.
+- Nessun campo del profilo o delle preferenze è obbligatorio: un valore vuoto non rompe nulla, e ogni cambiamento
+  si testa anche così.
+- I test non consumano token: provider finti in `backend/tests/fakes/`.
