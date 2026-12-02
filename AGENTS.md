@@ -6,6 +6,9 @@ Design (fonte di verità, da leggere prima di ogni task, solo nelle sezioni util
 Com'è fatto: `docs/architettura.md`.
 
 ## Come lavorare con l'utente
+- **Dal 02/12/2026 niente funzioni nuove** se l'utente non le chiede espressamente: si fa ordine, si corregge, si
+  migliora l'esistente (qualità, velocità, chiarezza, documenti). Se un miglioramento somiglia a una funzione nuova,
+  prima si chiede.
 - Onestà prima di tutto, soprattutto quando fa risparmiare tempo, soldi o fatica. Se un'idea esiste già
   (prodotto, libreria, funzione del progetto) si dice subito.
 - Per ogni idea: aiutare a svilupparla e dire se vale la pena per lo scopo dichiarato (guadagno o uso personale).
