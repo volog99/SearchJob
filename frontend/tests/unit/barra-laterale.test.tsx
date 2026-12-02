@@ -118,7 +118,7 @@ describe("voce attiva", () => {
     expect(isActiveItem(item, "/candidature")).toBe(true)
     expect(isActiveItem(item, "/risultati")).toBe(true)
     expect(isActiveItem(item, "/annunci")).toBe(false)
-    expect(isActiveItem({ title: "Pannello", path: "/" }, "/")).toBe(true)
+    expect(isActiveItem({ path: "/" }, "/")).toBe(true)
   })
 
   test("la voce attiva ha sfondo primario tenue e barra a sinistra", () => {

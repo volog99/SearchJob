@@ -23,7 +23,7 @@ describe("pulsante dei preferiti", () => {
     window.open = ((u: string) => {
       opened = u
       return popup
-    }) as typeof window.open
+    }) as unknown as typeof window.open
     const code = bookmarkletCode("http://localhost:8000")
     expect(code.startsWith("javascript:")).toBe(true)
     new Function(decodeURIComponent(code.slice("javascript:".length)))()

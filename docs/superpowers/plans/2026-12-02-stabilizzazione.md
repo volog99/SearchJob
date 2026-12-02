@@ -1,6 +1,6 @@
 # Stabilizzazione e contratti — piano
 
-**Stato:** proposta del 02/12/2026, in attesa dell'ok dell'utente.
+**Stato:** approvato dall'utente il 02/12/2026 (sera), in esecuzione: una PR per tappa, registro in fondo.
 **Fonte:** `docs/ottimizzazione/inventario-2026-12-02.md` (misure, prove con file:riga, gravità).
 **Decisione dell'utente (02/12/2026):** prima tutti i problemi e gli errori risolti e SearchJob stabile, poi si
 riprendono le tappe T6–T17 del piano «Otto funzioni». Ogni lavoro lascia contratti espliciti, così le funzioni e i
@@ -48,3 +48,4 @@ sezione dei contratti.
 ## Registro
 | Tappa | PR | Esito |
 |---|---|---|
+| S1 | vedi titolo «S1 strumenti» | mypy 273 su Windows e Linux (era 644/270); biome 0 senza `--write` (`lint` verifica, `lint:fix` scrive); `tsc -p .` 0 errori anche in `tests/` (era 95) con `tests/bun-test.d.ts` al posto di `@types/bun`; i 358 test unitari del frontend non giravano in nessuno script: ora in `quick.sh` e `check.sh`, in ordine casuale, verdi 7 volte su 7 dopo il preload del DOM (errore 293); un pulsante solo icona di 32 px sul telefono corretto (`SavedSearchTabs`); `mutate.sh`, `e2e.sh`, `misure.sh` funzionano su Windows; `scripts/fine-riga.py` porta in LF le copie di lavoro esistenti |

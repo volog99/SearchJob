@@ -24,7 +24,7 @@ describe("isForegroundFetch", () => {
     const empty = qc.getQueryCache().build(qc, { queryKey: ["vuota"] })
     const withData = qc.getQueryCache().find({ queryKey: ["con-dati"] })!
     expect(isForegroundFetch(withData)).toBe(false)
-    expect(isForegroundFetch(empty)).toBe(true)
+    expect(isForegroundFetch(empty as unknown as typeof withData)).toBe(true)
   })
 })
 

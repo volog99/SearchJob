@@ -54,7 +54,7 @@ export default function SavedSearchTabs(p: Props) {
                 <Button
                   variant="ghost"
                   size="icon"
-                  className="size-8 rounded-full"
+                  className="size-8 rounded-full touch:size-10"
                   aria-label={`Azioni per «${s.name}»`}
                 >
                   <MoreHorizontal className="size-4" aria-hidden="true" />

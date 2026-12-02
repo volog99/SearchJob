@@ -4,7 +4,11 @@ import { act } from "react"
 import { renderToStaticMarkup } from "react-dom/server"
 
 import SaveIndicator from "../../src/components/Common/SaveIndicator"
-import { formatTime, useSaveStatus } from "../../src/hooks/useSaveStatus"
+import {
+  formatTime,
+  resetSaveStatus,
+  useSaveStatus,
+} from "../../src/hooks/useSaveStatus"
 import { mount, registerDom, unregisterDom } from "./dom"
 
 const AT = new Date("2026-11-10T13:32:00Z") // 14:32 a Roma (ora solare)
@@ -61,6 +65,7 @@ describe("SaveIndicator con DOM", () => {
   })
 
   test("useSaveStatus: mark(saved) registra l'ora per tutta l'app", () => {
+    resetSaveStatus() // lo stato è globale: un altro file di test può averlo lasciato a «saving»
     const view = mount(<Probe />)
     expect(api?.status).toBe("idle")
     act(() => api?.mark("saving"))

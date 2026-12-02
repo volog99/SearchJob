@@ -17,4 +17,6 @@ if ! curl -sf "$health" >/dev/null; then
         for _ in $(seq 1 40); do curl -sf "$health" >/dev/null || break; sleep 0.25; done' EXIT
   for _ in $(seq 1 30); do curl -sf "$health" >/dev/null && break; sleep 1; done
 fi
-cd frontend && PW_CHROMIUM="${PW_CHROMIUM:-/opt/pw-browsers/chromium}" bunx playwright test --trace off --reporter=line "$@"
+# Chromium già installato (immagini Linux con /opt/pw-browsers); altrove quello scaricato da Playwright
+if [ -z "${PW_CHROMIUM:-}" ] && [ -x /opt/pw-browsers/chromium ]; then export PW_CHROMIUM=/opt/pw-browsers/chromium; fi
+cd frontend && bunx playwright test --trace off --reporter=line "$@"

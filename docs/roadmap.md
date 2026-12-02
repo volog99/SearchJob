@@ -23,8 +23,11 @@ Com'è fatto il sistema: [`architettura.md`](architettura.md). Regole: [`../AGEN
 
 ## Prossimi passi (in ordine)
 - [x] Inventario dei problemi: `ottimizzazione/inventario-2026-12-02.md`.
-- [ ] Piano [Stabilizzazione e contratti](superpowers/plans/2026-12-02-stabilizzazione.md), proposto e in attesa
-  dell'ok: S1 strumenti, S2 avvio, S3 test, S4 contratti, S5 pulizia, S6 documenti e prova reale.
+- [ ] Piano [Stabilizzazione e contratti](superpowers/plans/2026-12-02-stabilizzazione.md), approvato il
+  02/12/2026, in esecuzione: [x] S1 strumenti, [ ] S2 avvio, [ ] S3 test, [ ] S4 contratti, [ ] S5 pulizia,
+  [ ] S6 documenti e prova reale.
+  - Dopo il merge di S1, nel checkout principale su Windows: `py -3 -I scripts/fine-riga.py` (una volta) porta
+    in LF i file estratti prima di `.gitattributes`; senza, biome segna i CRLF.
 - [ ] Ripresa del piano «Otto funzioni»: T6 manutenzione del database, T7 aggiornamento con un clic, T8 avvio più
   rapido, T9 sitemap + JSON-LD e Openjobmetis, T10 EURES con ESCO, T11 ATS nuovi e fonti remote, T12 server MCP,
   T13 profilo da LinkedIn/Europass, T14 revisione LinkedIn e ruoli vicini, T15 contatti come CRM, T16 mappa,
