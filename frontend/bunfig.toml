@@ -1,0 +1,5 @@
+# Test unitari: il DOM finto (happy-dom) si registra prima di ogni import, una volta per tutta l'esecuzione.
+# Radix decide all'import se c'è un `document` e Bun condivide i moduli fra i file: senza preload l'esito di un
+# test dipendeva dall'ordine dei file (errori 208 e 293).
+[test]
+preload = ["./tests/unit/preload.ts"]

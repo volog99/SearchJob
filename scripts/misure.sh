@@ -20,4 +20,6 @@ VITE_API_URL=$API bun run build 2>&1 | grep -E "error TS|^error" || true
 (exec bunx vite preview --port 5173 --strictPort >/tmp/searchjob-misure-web.log 2>&1) &
 pids+=($!)
 for _ in $(seq 1 20); do curl -sf "$WEB" >/dev/null && break; sleep 0.5; done
-PW_CHROMIUM="${PW_CHROMIUM:-/opt/pw-browsers/chromium}" timeout 300 node "../scripts/design/${SCRIPT:-misure.mjs}"
+# Chromium già installato (immagini Linux con /opt/pw-browsers); altrove quello scaricato da Playwright
+if [ -z "${PW_CHROMIUM:-}" ] && [ -x /opt/pw-browsers/chromium ]; then export PW_CHROMIUM=/opt/pw-browsers/chromium; fi
+timeout 300 node "../scripts/design/${SCRIPT:-misure.mjs}"

@@ -6,12 +6,14 @@
   "scripts": {
     "dev": "vite",
     "build": "bun scripts/routes.mjs && tsc -p tsconfig.build.json && vite build",
-    "lint": "biome check --write --unsafe --no-errors-on-unmatched --files-ignore-unknown=true ./",
+    "lint": "biome check --no-errors-on-unmatched --files-ignore-unknown=true ./",
+    "lint:fix": "biome check --write --unsafe --no-errors-on-unmatched --files-ignore-unknown=true ./",
+    "typecheck": "tsc --noEmit -p .",
     "preview": "vite preview",
     "generate-client": "openapi-ts",
     "test": "bunx playwright test",
     "test:ui": "bunx playwright test --ui",
-    "test:unit": "bun test ./tests/unit"
+    "test:unit": "bun test --randomize ./tests/unit"
   },
   "dependencies": {
     "@dnd-kit/core": "6.3.1",

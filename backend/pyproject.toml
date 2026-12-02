@@ -66,6 +66,11 @@ build-backend = "hatchling.build"
 strict = true
 exclude = ["venv", ".venv", "alembic"]
 
+# Codice adattato da PassportEye (come per ruff): non si tipizza, si tiene uguale all'originale.
+[[tool.mypy.overrides]]
+module = "searchjob.documents.mrz.*"
+ignore_errors = true
+
 [tool.ruff]
 extend-exclude = ["searchjob/documents/mrz"]
 target-version = "py314"

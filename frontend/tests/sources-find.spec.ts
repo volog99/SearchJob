@@ -38,7 +38,7 @@ test("scheda Fonti: cerca, impara con conferma del costo e aggiungi a mano", asy
 }) => {
   await emptyJobsPage(page)
   const calls: { url: string; body: unknown }[] = []
-  let sources = [BROKEN]
+  let sources: object[] = [BROKEN]
   await page.route("**/api/v1/profiles/*/sources", (r) =>
     r.fulfill({ json: sources }),
   )

@@ -117,7 +117,7 @@ description: Use when starting, implementing or finishing any development task i
       scaricamenti con `runDownload` di `@/lib/download`; date con `formatDate`, `romeDay`, `romeInputValue`/
       `romeInputToIso` di `@/lib/dates` (mai `toLocaleDateString` né `toISOString().slice(0, 10)`); pulsanti che
       inviano un'azione con `disabled={x.isPending}`; letture che possono fallire con `QueryState`.
-- [ ] Dopo `bun run lint` ricontrolla gli effetti: Biome toglie le dipendenze che il corpo non legge (regola 243).
+- [ ] Dopo `bun run lint:fix` ricontrolla gli effetti: Biome toglie le dipendenze che il corpo non legge (regola 243).
 
 ## Checklist: migrazione
 - [ ] `scripts/mig.sh NNNN nome`, poi `server_default` per ogni colonna NOT NULL e nome esplicito per
@@ -164,7 +164,7 @@ description: Use when starting, implementing or finishing any development task i
 
 ## Script da usare (zero token di ragionamento)
 - Prima di ogni PR: `git fetch origin main && git merge FETCH_HEAD` (altre sessioni lavorano su `main`); il
-  conflitto su `errori.md` si risolve con `python3 -I scripts/merge_errori.py` (rinumera le nostre righe).
+  conflitto su `errori.md` si risolve con `python3 -I scripts/merge_errori.py` (su Windows `py -3 -I`) (rinumera le nostre righe).
 - `scripts/sdd.sh start N` / `scripts/sdd.sh done N BASE -- <test>` / `scripts/sdd.sh note "Task N: Ruling: …"`
   (piano attivo in `.superpowers/sdd/ACTIVE`).
 - `scripts/commit.sh "messaggio" [percorsi]`: commit con il trailer (da `.git/searchjob-trailer`) e push.
@@ -181,8 +181,11 @@ description: Use when starting, implementing or finishing any development task i
 ## Durante la task (risparmio token)
 - Dopo ogni modifica esegui `scripts/quick.sh`; mai la suite E2E completa a metà task.
 - Prima di patchare un file già formattato, rileggi solo le righe da cambiare (dopo ruff/biome).
-- Mai `bun run lint` (`biome --write --unsafe`) su tutto il repo da Windows: riscrive i fine riga e toglie gli
-  `!important`; lint solo sui file toccati, diff vero con `git -c core.safecrlf=false diff -w --stat` (regola 222).
+- `bun run lint` verifica soltanto; `bun run lint:fix` (`--write --unsafe`) scrive e può togliere gli
+  `!important` (regola 222): dopo, diff dei soli file toccati. Dal 02/12/2026 il repo è LF ovunque
+  (`.gitattributes`), quindi biome non vede più CRLF; un checkout vecchio si sistema con `scripts/fine-riga.py`.
+- Test unitari del frontend: `bun run test:unit` (ordine casuale; un rosso si riproduce con `--seed=N`). Il DOM
+  si registra nel preload di `bunfig.toml`, mai a metà file (errore 293).
 - E2E in blocchi con uno script che salva il log su file e stampa solo le righe `N) …` e il riepilogo.
 - Prima di simulare un errore con `page.route`, leggi l'URL vero in `src/client/sdk.gen.ts` (regola 226),
   sempre con `grep -o` o `| cut -c1-200`: il file ha righe da 20 KB (regola 228).

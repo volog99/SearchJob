@@ -16,7 +16,12 @@ const files = (dir: string): string[] =>
     return /\.tsx?$/.test(n) ? [p] : []
   })
 const sources = files(SRC).map(
-  (f) => [f.replace(SRC, ""), readFileSync(f, "utf8")] as const,
+  // su Windows i percorsi hanno `\`: si confrontano sempre con `/`
+  (f) =>
+    [
+      f.replace(SRC, "").replaceAll("\\", "/"),
+      readFileSync(f, "utf8"),
+    ] as const,
 )
 
 const serverError = () =>

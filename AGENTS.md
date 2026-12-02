@@ -63,7 +63,7 @@ Dettagli: `docs/ottimizzazione/processo-di-lavoro.md`.
 - Non cambiare modello o livello di ragionamento a metà task (rompe la cache).
 - A fine blocco (milestone) `docs/ottimizzazione/<fase>.md`: consumo per task (token dei subagent, chiamate,
   tentativi ripetuti), sprechi e ottimizzazioni, applicate subito a regole, script o skill. Retrospettiva con numeri:
-  `python3 -I scripts/token_audit.py <sessione>.jsonl` (`docs/ottimizzazione/sessione-token.md`).
+  `python3 -I scripts/token_audit.py <sessione>.jsonl` (Windows: `py -3 -I`) (`docs/ottimizzazione/sessione-token.md`).
 
 ## Lingua e codice
 - Ciò che l'utente vede è in italiano: interfaccia, messaggi, descrizioni dei comandi, titoli di PR e commit.

@@ -6,13 +6,30 @@ import { createRoot } from "react-dom/client"
 type Timer = { id: number; at: number; fn: (t: number) => void }
 type Globals = Record<string, unknown>
 
+let pristine: { width: number; matchMedia: typeof window.matchMedia } | null =
+  null
+
 export function registerDom() {
   if (!GlobalRegistrator.isRegistered) GlobalRegistrator.register()
   ;(globalThis as Globals).IS_REACT_ACT_ENVIRONMENT = true
+  pristine ??= { width: window.innerWidth, matchMedia: window.matchMedia }
 }
 
+/** Il DOM resta registrato per tutta l'esecuzione (preload in bunfig.toml): toglierlo a metà lascia i moduli
+ * importati in quel momento senza `document` (Radix) e React legato al documento vecchio (errore 293). A fine
+ * file si azzera solo lo stato che i test cambiano: nodi, storage, larghezza della finestra, matchMedia. */
 export function unregisterDom() {
-  if (GlobalRegistrator.isRegistered) GlobalRegistrator.unregister()
+  if (!pristine) return
+  document.body.innerHTML = ""
+  localStorage.clear()
+  sessionStorage.clear()
+  Object.defineProperty(window, "innerWidth", {
+    value: pristine.width,
+    configurable: true,
+    writable: true,
+  })
+  window.matchMedia = pristine.matchMedia
+  window.dispatchEvent(new Event("resize"))
 }
 
 /** «Riduci movimento» acceso o spento per i test (window.matchMedia). */

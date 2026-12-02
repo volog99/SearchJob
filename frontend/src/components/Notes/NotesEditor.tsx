@@ -78,7 +78,6 @@ export default function NotesEditor({
       editor.commands.setContent(value, { emitUpdate: false })
   }, [editor, value])
   const key = highlights.join("\u0000")
-  // biome-ignore lint/correctness/useExhaustiveDependencies: la chiave riassume l'elenco dei pezzi
   useEffect(() => {
     if (editor && !editor.isDestroyed)
       editor.view.dispatch(

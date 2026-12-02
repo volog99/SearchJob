@@ -46,7 +46,7 @@ describe("OfflineBanner", () => {
       await act(async () => {})
       expect(checks).toBe(2)
       expect(text()).toBe("")
-      const last = toast.getHistory().at(-1)
+      const last = toast.getHistory().at(-1) as { title?: unknown } | undefined
       expect(String(last?.title)).toBe("Connessione ripristinata")
       view.unmount()
     } finally {
