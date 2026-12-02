@@ -1,3 +1,6 @@
+# Testo sempre LF nel repo e nelle copie di lavoro, anche su Windows con core.autocrlf=true: biome e gli
+# strumenti vedono gli stessi byte su ogni sistema (inventario 02/12/2026, 425 errori di lint dovuti ai CRLF).
+* text=auto eol=lf
 *.bat text eol=crlf
 *.ps1 text eol=crlf
 *.sh text eol=lf
