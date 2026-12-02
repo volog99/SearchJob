@@ -1,0 +1,50 @@
+# Stabilizzazione e contratti — piano
+
+**Stato:** proposta del 02/12/2026, in attesa dell'ok dell'utente.
+**Fonte:** `docs/ottimizzazione/inventario-2026-12-02.md` (misure, prove con file:riga, gravità).
+**Decisione dell'utente (02/12/2026):** prima tutti i problemi e gli errori risolti e SearchJob stabile, poi si
+riprendono le tappe T6–T17 del piano «Otto funzioni». Ogni lavoro lascia contratti espliciti, così le funzioni e i
+collegamenti nuovi si aggiungono senza toccare gli interni.
+
+Non c'è uno spec a parte perché il piano non aggiunge comportamenti all'app. L'unica eccezione è l'avviso di build
+fallita (S2), descritto qui.
+
+## Obiettivo: cosa vuol dire «stabile»
+- `quick.sh`, `prepr.sh` e `check.sh` verdi su Windows senza eccezioni a memoria: mypy alla base, lint a 0,
+  `tsc` a 0 anche nei test.
+- Avvio su Windows: nessun errore nascosto (build, backup, ambiente Python). Se qualcosa fallisce, l'utente lo vede.
+- Test deterministici: nessuno dipende dal tempo reale o dall'ordine dei thread, e gli E2E passano 3 volte di fila.
+- Contratti verificati da test: fonti, provider AI, client dell'interfaccia, confini tra moduli.
+- Documenti veri: piani, roadmap e architettura descrivono lo stato reale.
+
+## Tappe (una PR ciascuna, in ordine)
+
+| Tappa | Contenuto | Voci dell'inventario | Sforzo |
+|---|---|---|---|
+| S1 | **Strumenti affidabili.** I 3 errori mypy che compaiono solo su Windows (`claude_cli.py:108` killpg, `keyguard.py:25-26` windll) si correggono con controlli `sys.platform` che mypy capisce, non spegnendo Windows. Override mypy per il codice adattato `documents/mrz/*` (375 errori), con la base riscritta. `mypy.sh` accetta anche i percorsi con `\`. `.gitattributes` con `* text=auto eol=lf` e rinormalizzazione (un commit solo per i fine riga). `bun run lint` diventa di sola verifica (`lint:fix` per scrivere). Tipi `bun:test` per `frontend/tests` (95 errori di tsc). `python3` → interprete trovato da sé in `mutate.sh` e nella skill; `/opt/pw-browsers` solo come ripiego in `e2e.sh` e `misure.sh` | 1, 2, 3, 11, 13 | S–M |
+| S2 | **Avvio senza errori nascosti.** `avvia.ps1`: crash di `setup_env.py` (riga 46), backup non controllato (184-187) e `Py env` (101) diventano errori espliciti. Una build fallita scrive un segnale in `data/` e l'app mostra un avviso «interfaccia non aggiornata, vedi `data/logs/avvio.log`» (rimedio all'errore 290). Test Pester o Python sugli esiti dello script dove possibile | 4, 5 | M |
+| S3 | **Test stabili e veloci.** Test della catena delle 95 migrazioni (upgrade → check → downgrade base → upgrade). Causa misurata dei 98 s di `test_summary_email_only_when_enabled`, poi la correzione. `test_form_deadline.py:32` e `test_search.py:149` senza tempo reale. I 6 `if (await x.isVisible())` degli E2E con attesa esplicita (errore 199). Infine `check.sh` 3 volte: ogni E2E che fallisce anche una sola volta si corregge alla causa | 6, 7, 8, 9 | M |
+| S4 | **Contratti.** Test di contratto unico su ogni fonte registrata (`SourceAdapter`: `kind` unico, `fetch` con client finto e fixture → `RawJob` validi, errore di rete gestito) e su ogni provider AI (`Provider` con trasporto finto). Controllo che il client TypeScript generato sia allineato all'OpenAPI del backend (in `prepr.sh`). Interfacce pubbliche dichiarate per `profiles.sheet`, `profiles.preferences`, `cv.fidelity` e `privacy.sanitize`. Test dei confini (cricchetto: 216 import interni, il numero non può crescere). Sezione «Contratti e punti di estensione» in `architettura.md`: come si aggiungono una fonte, un provider, un connettore, un ruolo | 14 + richiesta dell'utente | M |
+| S5 | **Pulizia.** Codice morto (`manual_items`, `read_mrz_image`). Dipendenze inutili (`@radix-ui/react-radio-group`, `@radix-ui/react-scroll-area`, `ty`). Radix da una sola fonte. `utils.py:57` non scrive più la risposta SMTP nel log (privacy). `obblighi.tsx`, `preferenze.tsx` e `settingsFields.ts` divisi per sezione. Chunk `NotesPanel` (543 kB, caricato a richiesta) diviso, se costa poco | 12, 15, §3 | M |
+| S6 | **Documenti e prova reale.** Stato e caselle dei piani delle fasi 1–8 e del rifacimento grafico. Roadmap senza i due debiti falsi (mypy dovuto alla piattaforma, JS iniziale già chiuso il 12/11). Prova reale: avvio da `Avvia SearchJob.bat`, ricerca vera sulle fonti attive, numero della misura di anonimizzazione già presente (`test_pseudonymize.py:40`, almeno il 98% trovato) riportato nella retrospettiva. `check.sh` completo, retrospettiva in `docs/ottimizzazione/stabilizzazione.md` | 10 + debiti noti | S–M |
+
+Stima totale: 6–9 ore di lavoro, più il tempo dell'utente per la prova reale.
+
+## Scelte fatte (cambiabili dall'utente)
+- **mypy:** si corregge il codice per Windows invece di controllare come se fosse Linux. L'app gira su Windows,
+  quindi quei rami vanno controllati.
+- **Fini riga:** LF per tutto il repo. È la causa provata dei 425 errori di biome e dei file «modificati» dopo ogni
+  build.
+- **Avviso di build fallita:** è l'unico cambiamento visibile. Lo considero una correzione, perché oggi l'errore resta
+  nascosto (errore 290).
+- **Confini tra moduli:** niente riscrittura generale, che sarebbe lunga e rischiosa. Interfacce dichiarate e
+  cricchetto, poi si riduce il numero zona per zona durante T6–T17.
+
+## Dopo la stabilizzazione
+Si riprende il piano `2026-11-12-otto-funzioni.md` da T6. Ogni tappa usa i contratti di S4: una fonte nuova
+(T9–T11, T17) passa il test di contratto delle fonti; il server MCP (T12) e i connettori li aggiungono alla
+sezione dei contratti.
+
+## Registro
+| Tappa | PR | Esito |
+|---|---|---|
