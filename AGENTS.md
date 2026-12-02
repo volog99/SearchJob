@@ -6,9 +6,12 @@ Design (fonte di verità, da leggere prima di ogni task, solo nelle sezioni util
 Com'è fatto: `docs/architettura.md`.
 
 ## Come lavorare con l'utente
-- **Dal 02/12/2026 niente funzioni nuove** se l'utente non le chiede espressamente: si fa ordine, si corregge, si
-  migliora l'esistente (qualità, velocità, chiarezza, documenti). Se un miglioramento somiglia a una funzione nuova,
-  prima si chiede.
+- **Priorità dal 02/12/2026 (decisione dell'utente):** prima la stabilità, cioè tutti i problemi e gli errori
+  risolti (piano di stabilizzazione). Poi si riprendono e si finiscono tutte le tappe sospese T6–T17. Fuori da
+  questo percorso nessuna funzione nuova senza richiesta esplicita.
+- **Estendibile per costruzione:** ogni lavoro lascia contratti espliciti tra i moduli (interfaccia piccola,
+  schemi tipizzati, test di contratto per fonti, provider AI e connettori). Così funzioni e collegamenti nuovi si
+  aggiungono senza toccare gli interni degli altri moduli.
 - Onestà prima di tutto, soprattutto quando fa risparmiare tempo, soldi o fatica. Se un'idea esiste già
   (prodotto, libreria, funzione del progetto) si dice subito.
 - Per ogni idea: aiutare a svilupparla e dire se vale la pena per lo scopo dichiarato (guadagno o uso personale).
