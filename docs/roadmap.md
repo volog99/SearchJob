@@ -11,23 +11,26 @@ Com'è fatto il sistema: [`architettura.md`](architettura.md). Regole: [`../AGEN
   - fasi 1–11 e i piani successivi: miglioramento, rifacimento grafico, lavori rimandati, profilo a mano,
     qualità e velocità, avvio senza password;
   - riepilogo per piano in `superpowers/plans/` (registro in fondo a ciascuno).
-- **Priorità attuale (decisione dell'utente, 02/12/2026):** niente funzioni nuove senza richiesta esplicita.
-  Si fa ordine, si corregge e si migliora l'esistente. Il piano di qualità nasce dall'inventario dei problemi
-  e, una volta approvato, va in `superpowers/plans/`.
-- **Sospeso:** [Otto funzioni + connettori e carriera](superpowers/plans/2026-11-12-otto-funzioni.md), con T0–T5
-  unite; le tappe T6–T17 ripartono solo se l'utente lo chiede.
+- **Priorità (decisione dell'utente, 02/12/2026):**
+  1. Stabilizzazione: tutti i problemi e gli errori risolti, contratti espliciti tra i moduli. Il piano nasce
+     dall'inventario e, una volta approvato, va in `superpowers/plans/`.
+  2. Poi si riprendono tutte le tappe T6–T17 del piano
+     [Otto funzioni + connettori e carriera](superpowers/plans/2026-11-12-otto-funzioni.md) (T0–T5 unite).
 - **Ultimo intervento:**
   - PR #2: l'avvio su Windows ricompila di nuovo l'interfaccia;
   - un file con lo stesso nome a meno delle maiuscole bloccava la build (errore 290);
   - per questo l'accesso automatico non arrivava all'utente.
 
 ## Prossimi passi (in ordine)
-- [ ] Inventario dei problemi (tipi, lint, file troppo lunghi, confini tra moduli, test instabili, bundle, documenti).
-- [ ] Piano di qualità a tappe, una PR ciascuna, approvato dall'utente.
-- [ ] Esecuzione del piano; i debiti qui sotto ne fanno parte.
-
-Tappe sospese del piano «Otto funzioni»: T6 manutenzione, T7 aggiornamento con un clic, T8 avvio più rapido,
-T9–T11 fonti nuove, T12 server MCP, T13–T14 LinkedIn/Europass, T15 CRM contatti, T16 mappa, T17 servizi pubblici.
+- [ ] Inventario dei problemi (tipi, lint, file lunghi, confini tra moduli, test instabili, bundle, documenti).
+- [ ] Piano di stabilizzazione a tappe, una PR ciascuna, approvato dall'utente; dentro ci sono i debiti qui sotto e
+  i contratti tra moduli.
+- [ ] Esecuzione del piano di stabilizzazione e prova reale.
+- [ ] Ripresa del piano «Otto funzioni»: T6 manutenzione del database, T7 aggiornamento con un clic, T8 avvio più
+  rapido, T9 sitemap + JSON-LD e Openjobmetis, T10 EURES con ESCO, T11 ATS nuovi e fonti remote, T12 server MCP,
+  T13 profilo da LinkedIn/Europass, T14 revisione LinkedIn e ruoli vicini, T15 contatti come CRM, T16 mappa,
+  T17 servizi pubblici, avvisi normativi e raccordi CP2021/ATECO.
+- [ ] Fine del piano: `check.sh`, documenti, retrospettiva.
 
 ## Debiti noti
 Da sistemare quando si tocca la zona, oppure con una task apposta.
