@@ -2,14 +2,14 @@
 // Serve a disegnare le sezioni e alla ricerca. Un test del backend controlla che ogni campo di
 // AppSettings abbia qui il suo posto (`backend/tests/settings/test_sections.py`).
 
-import type { SectionId } from "./settingsSections"
+import type { SectionId } from "./settingsSectionList"
 
 export {
   SECTIONS,
   type Section,
   type SectionId,
   sectionOf,
-} from "./settingsSections"
+} from "./settingsSectionList"
 
 export type FieldKind = "number" | "switch" | "select" | "custom"
 
