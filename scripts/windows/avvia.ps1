@@ -41,7 +41,7 @@ function Test-Up([string]$port) {
 function Py { & uv run --no-project --quiet python (Join-Path $Root "scripts\setup_env.py") @args }
 function Build-Frontend {
     Py frontend-stale
-    if ($LASTEXITCODE -ne 0) { return }  # interfaccia già aggiornata
+    if ($LASTEXITCODE -eq 10) { return }  # aggiornata; 0 = da ricompilare, altro (crash) = si ricompila per sicurezza
     Say "Preparo l'interfaccia (solo quando è cambiata)..."
     Push-Location (Join-Path $Root "frontend")
     bun install --frozen-lockfile
@@ -50,7 +50,8 @@ function Build-Frontend {
     Pop-Location
     if ($result -ne 0) {
         if (Test-Path (Join-Path $Root "backend\searchjob\frontend\index.html")) {
-            Warn "Interfaccia non ricompilata: resta la versione precedente."
+            Py frontend-failed  # l'app mostra «interfaccia non aggiornata» finché una build non riesce
+            Warn "Interfaccia non ricompilata: resta la versione precedente (dettagli in data\logs\avvio.log)."
             return
         }
         Fail "Compilazione dell'interfaccia non riuscita."
@@ -99,6 +100,7 @@ if ($LASTEXITCODE -eq 2) { Fail "Risolvi il problema indicato sopra e riapri il 
 
 # 3. Configurazione automatica al primo avvio (.env con segreti casuali, mai sovrascritto).
 Py env
+if ($LASTEXITCODE -ne 0) { Fail "Configurazione automatica (.env) non riuscita: vedi il messaggio sopra." }
 
 # 4. Aggiornamenti con un clic (solo se la cartella è un clone git).
 if ((Get-Command git -ErrorAction SilentlyContinue) -and (Test-Path (Join-Path $Root ".git"))) {
@@ -181,7 +183,8 @@ $proc = $null
 # finally: la riga «spento alle» e la pulizia arrivano anche con Ctrl+C, «Ferma SearchJob.bat» o un errore
 try {
 while ($true) {
-    Py backup
+    Py backup  # senza copia dei dati il database non si aggiorna: una migrazione fallita non avrebbe ritorno
+    if ($LASTEXITCODE -ne 0) { Fail "Backup dei dati non riuscito: per sicurezza il database non viene aggiornato." }
     Push-Location (Join-Path $Root "backend")
     uv run alembic upgrade head
     if ($LASTEXITCODE -ne 0) { Pop-Location; Fail "Aggiornamento del database non riuscito: i tuoi dati sono al sicuro in data\backup." }

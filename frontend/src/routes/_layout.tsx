@@ -11,6 +11,7 @@ import GlobalProgress from "@/components/Common/GlobalProgress"
 import NotFound from "@/components/Common/NotFound"
 import OfflineBanner from "@/components/Common/OfflineBanner"
 import ProfileSwitcher from "@/components/Common/ProfileSwitcher"
+import StaleInterfaceBanner from "@/components/Common/StaleInterfaceBanner"
 import StatusBar from "@/components/Common/StatusBar"
 import VaultGate, { useVaultLocked } from "@/components/Common/VaultGate"
 import { OPEN_NOTES } from "@/components/Notes/FromNotes"
@@ -139,6 +140,7 @@ function Layout() {
           <GlobalProgress />
         </header>
         <OfflineBanner />
+        <StaleInterfaceBanner />
         <main
           id="contenuto"
           tabIndex={-1}

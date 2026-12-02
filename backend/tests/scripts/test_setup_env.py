@@ -174,3 +174,61 @@ def test_host_follows_network_setting(root: Path) -> None:
     (root / ".env").write_text((root / ".env").read_text(encoding="utf-8").replace("ACCESSO_RETE=false",
                                                                                   "ACCESSO_RETE=true"), encoding="utf-8")
     assert setup_env.host(root) == "0.0.0.0"
+
+
+# --- Avvio senza errori nascosti (piano di stabilizzazione, S2) ---
+
+
+def test_frontend_stale_exit_codes_distinguish_up_to_date_from_crash(root: Path) -> None:
+    """«Aggiornata» ha un codice suo (10): un crash di Python (1) porta a ricompilare, mai a saltare."""
+    assert setup_env.main(["setup_env.py", "frontend-stale"], root=root) == 0
+    _built(root)
+    setup_env.mark_frontend_built(root)
+    assert setup_env.main(["setup_env.py", "frontend-stale"], root=root) == setup_env.UP_TO_DATE == 10
+
+
+def test_failed_build_leaves_signal_until_next_good_build(root: Path) -> None:
+    signal = root / "data" / setup_env.STALE_SIGNAL
+    assert setup_env.main(["setup_env.py", "frontend-failed"], root=root) == 0
+    assert signal.is_file()
+    _built(root)
+    assert setup_env.main(["setup_env.py", "frontend-done"], root=root) == 0
+    assert not signal.exists()
+
+
+def test_backup_failure_is_reported(root: Path, monkeypatch: pytest.MonkeyPatch,
+                                    capsys: pytest.CaptureFixture[str]) -> None:
+    def broken(_root: Path) -> None:
+        raise OSError("disco pieno")
+
+    monkeypatch.setattr(setup_env, "backup_data", broken)
+    assert setup_env.main(["setup_env.py", "backup"], root=root) == 1
+    assert "Backup dei dati non riuscito" in capsys.readouterr().out
+
+
+def test_env_failure_is_reported(root: Path, monkeypatch: pytest.MonkeyPatch,
+                                 capsys: pytest.CaptureFixture[str]) -> None:
+    def broken(_root: Path) -> bool:
+        raise PermissionError("sola lettura")
+
+    monkeypatch.setattr(setup_env, "ensure_env", broken)
+    assert setup_env.main(["setup_env.py", "env"], root=root) == 1
+    assert "Configurazione non riuscita" in capsys.readouterr().out
+
+
+def test_signal_name_matches_backend() -> None:
+    """Contratto fra lo script di avvio (solo libreria standard) e il backend che mostra l'avviso."""
+    from searchjob.core import startup
+
+    assert setup_env.STALE_SIGNAL == startup.STALE_SIGNAL
+
+
+def test_launcher_checks_every_step() -> None:
+    """avvia.ps1: ogni passo che può fallire controlla l'esito (errore 290, inventario 4 e 5)."""
+    ps1 = (Path(__file__).parents[3] / "scripts" / "windows" / "avvia.ps1").read_text(encoding="utf-8")
+    lines = [line.strip() for line in ps1.splitlines()]
+    for step in ("Py env", "Py backup", "Py frontend-stale"):
+        i = next(n for n, line in enumerate(lines) if line.split("#")[0].strip() == step)
+        assert "$LASTEXITCODE" in lines[i + 1], f"{step}: esito non controllato"
+    assert "Py frontend-stale" in ps1 and "-eq 10" in ps1
+    assert "Py frontend-failed" in ps1

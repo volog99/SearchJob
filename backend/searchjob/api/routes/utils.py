@@ -2,6 +2,8 @@ from fastapi import APIRouter, Depends
 from pydantic.networks import EmailStr
 
 from searchjob.api.deps import get_current_active_superuser
+from searchjob.core import startup
+from searchjob.core.startup import StartupStatus
 from searchjob.models import Message
 from searchjob.utils import generate_test_email, send_email
 
@@ -29,3 +31,9 @@ def test_email(email_to: EmailStr) -> Message:
 @router.get("/health-check/")
 async def health_check() -> bool:
     return True
+
+
+@router.get("/startup-status/")
+def startup_status() -> StartupStatus:
+    """Esito dell'ultimo avvio: `interface_stale` se la build dell'interfaccia è fallita (resta la precedente)."""
+    return startup.startup_status()
