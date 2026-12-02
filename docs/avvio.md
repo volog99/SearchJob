@@ -6,12 +6,13 @@
 2. Doppio clic su **`Avvia SearchJob.bat`**. Il primo avvio richiede qualche minuto e fa tutto da solo:
    - installa, solo per il tuo utente e senza permessi di amministratore, `uv` (Python), `bun`
      (interfaccia) e Chromium (PDF dei CV);
-   - crea `.env` con segreti casuali e l'account amministratore. Email e password compaiono a schermo e
-     restano in `data\primo-accesso.txt`: cambia la password dal profilo e poi cancella il file;
+   - crea `.env` con segreti casuali e l'account interno. Non serve accedere: SearchJob entra da solo
+     (la password in `data\primo-accesso.txt` serve solo con l'interruttore «Più utenti»);
    - prepara l'interfaccia e il database, poi apre il browser su `http://localhost:8000`, oppure sulla
      prima porta libera;
    - crea il collegamento **SearchJob** sul Desktop.
-3. Nella procedura guidata scegli la **master password** e inserisci le **chiavi dei provider AI**.
+3. Nella procedura guidata inserisci le **chiavi dei provider AI** (niente master password: la cassaforte
+   si apre da sola con una chiave legata al tuo account Windows, in `data\vault.key`).
 
 **Ogni avvio successivo:**
 - fa il backup dei dati in `data\backup`, tenendo le ultime 5 copie e, per ogni versione precedente del
@@ -51,15 +52,15 @@ alto.
 
 ## Primo avvio
 
-1. Entra con l'account amministratore.
-2. La procedura guidata ha 5 passi:
-   - **Proteggi i tuoi dati**: la master password protegge documenti, chiavi e password. Non si recupera:
-     conservala;
+1. SearchJob si apre già dentro, senza schermata di accesso.
+2. La procedura guidata ha 4 passi (quello della master password compare solo su installazioni vecchie,
+   una volta sola, per passare alla chiave automatica):
    - **Collega l'AI**: chiave API (es. Anthropic) oppure un modello locale (Ollama). Si può saltare;
    - **Il tuo profilo**: basta un nome;
    - **Cosa cerchi e dove**: mansioni e zona, salvate nelle Preferenze. Si può saltare;
    - **Il tuo CV**: trascinalo; puoi saltare e caricarlo dopo.
-3. Dopo ogni riavvio SearchJob chiede di **sbloccare la cassaforte** con la master password.
+3. Dopo un riavvio non serve sbloccare nulla: la cassaforte si apre da sola. Copia `data\vault.key` insieme ai
+   backup di `data\`, perché senza di essa documenti e chiavi salvati non si leggono.
 
 ## Email per le candidature
 

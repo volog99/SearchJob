@@ -1,0 +1,91 @@
+# Architettura
+
+Schema di SearchJob per chi riprende il lavoro. I dettagli e i perché sono nello spec principale:
+[`superpowers/specs/2026-11-08-searchjob-design.md`](superpowers/specs/2026-11-08-searchjob-design.md).
+Lo stato e i prossimi passi sono in [`roadmap.md`](roadmap.md). Questo file si aggiorna quando cambia la struttura.
+
+## Schema
+```mermaid
+flowchart LR
+  U[Browser dell'utente] -->|http://localhost:8000| F[Interfaccia React<br/>frontend/src]
+  F -->|API REST, token automatico| A[FastAPI<br/>backend/searchjob/api]
+  A --> M[Moduli di dominio<br/>backend/searchjob/*]
+  M --> DB[(SQLite WAL<br/>data/, migrazioni Alembic)]
+  M --> V[Cassaforte<br/>chiave in data/vault.key]
+  M --> R[ai/runner.py]
+  R -->|privacy.pseudonymize prima| P{Provider AI}
+  P --> P1[anthropic]
+  P --> P2[openai_compat<br/>anche Ollama locale]
+  P --> P3[claude_cli]
+  R -.->|prompt| RO[roles/&lt;ruolo&gt;/]
+  M --> J[Fonti annunci<br/>jobs/sources, ATS]
+  M --> X[Connettori MCP, mail, OSRM]
+```
+
+## Pezzi principali
+- **Avvio:** `Avvia SearchJob.bat` lancia `scripts/windows/avvia.ps1`, che:
+  - prepara `uv`, `bun` e Chromium;
+  - ricompila l'interfaccia solo se è cambiata (impronta in `data/.interfaccia`) e la mette in
+    `backend/searchjob/frontend`;
+  - aggiorna il database e apre il browser.
+
+  Il log dell'avvio è in `data/logs/avvio.log`. Se la build fallisce resta la versione precedente: l'avviso va
+  sempre letto nel log (errore 290).
+- **Accesso:** utente unico con login automatico (`POST /login/auto`). Con l'interruttore «Più utenti» tornano le
+  pagine di accesso.
+- **Backend:** FastAPI e SQLModel su SQLite in modalità WAL (`core/db.py`), migrazioni in
+  `backend/searchjob/alembic/versions`.
+- **Frontend:**
+  - React 19, Vite e TanStack Router (rotte in `src/routes`, `routeTree.gen.ts` generato);
+  - client API generato in `src/client`.
+- **AI:**
+  - `ai/runner.py` è l'unico punto di uscita verso i provider (`ai/providers/`) e passa ogni testo da
+    `privacy.pseudonymize()`;
+  - i 20 ruoli, con prompt e skill, sono in `roles/`;
+  - nei test i provider sono finti (`backend/tests/fakes/`).
+- **Dati:** tutto in `data/`, che non si committa mai: database, cassaforte, documenti e log.
+
+## Moduli del backend (`backend/searchjob/`)
+Ognuno espone un'interfaccia piccola; non si importano gli interni di un altro modulo.
+
+| Modulo | Cosa fa |
+|---|---|
+| core | configurazione, database, sicurezza, cassaforte |
+| privacy | pseudonimizzazione e ripristino dei dati personali prima del cloud |
+| ai | runner, provider, ruoli, stima dei costi, chiavi |
+| profiles | profili dell'utente e preferenze |
+| documents | documenti caricati (quelli d'identità mai al cloud) |
+| cv | CV su misura, render HTML→PDF, verifica di fedeltà |
+| jobs | annunci: fonti, ATS, deduplica, classificazione, scadenze, confronto |
+| applications | candidature, registro, solleciti |
+| mail | lettura e invio della posta (password per le app) |
+| assistant | chat con strumenti in sola lettura, simulazione di colloquio |
+| settings | impostazioni globali dell'app |
+| catalog | cataloghi per la selezione rapida |
+| quicksearch | ricerca veloce FTS5 su annunci, aziende e contatti |
+| affinity | affinità annuncio-profilo calcolata in locale (`model2vec`) |
+| actions | controllo delle azioni e indagine sugli esiti mancati |
+| agent_errors | errori degli agenti con le regole che li evitano |
+| checks | controlli sulla scheda profilo (date, buchi, scadenze) più il Revisore AI |
+| commute | tragitto reale casa-lavoro (OSRM, costi) |
+| companies | candidature spontanee alle aziende vicine |
+| connectors | connettori MCP verso servizi esterni |
+| contacts | rubrica dei contatti |
+| courses | corsi gratuiti e finanziati per le lacune |
+| dashboard | panoramica in sola lettura, senza token |
+| insights | analisi dei risultati delle candidature |
+| notes | appunti, solo locali, mai all'AI |
+| notifications | notifiche in app |
+| obligations | obblighi NASpI/ADI e registro delle ricerche |
+| offers | confronto offerte e trattativa |
+| plugins | plugin dichiarativi (ruoli, comandi, connettori) |
+| api | rotte FastAPI che collegano i moduli all'interfaccia |
+
+## Strumenti di sviluppo
+- **Controlli:**
+  - `scripts/quick.sh`: test, lint e build, durante la task;
+  - `scripts/check.sh`: con gli E2E, a fine task;
+  - `scripts/prepr.sh`: residui di debug, tipi, avviso sulla roadmap.
+- **Altro:**
+  - `third_party/`: progetti open source da cui si copia e si adatta, mai importati a runtime;
+  - mappa dei progetti in `riuso/`.

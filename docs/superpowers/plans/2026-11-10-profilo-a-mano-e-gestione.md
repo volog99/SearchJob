@@ -2,7 +2,7 @@
 
 Spec: `docs/superpowers/specs/2026-11-10-profilo-a-mano-e-gestione.md`.
 Riuso: `docs/riuso/2026-11-10-profilo-a-mano.md`.
-**Stato:** in attesa dell'approvazione dell'utente. Il codice si scrive solo dopo l'ok.
+**Stato:** approvato ed eseguito (#99 annunci scartati e bozza offerta, #101 gestione profili, #102 profilo a mano).
 
 ## Vincoli
 - **Sessione cloud parallela** (PR #92 «studio Crea CV», branch `ccr-c386e9c0-gq46gy`):

@@ -123,7 +123,10 @@ def test_smtp_error_pauses_until_tomorrow(db: Session, profile: Profile) -> None
 
 
 def test_concurrent_send_due_respects_cap(db: Session, profile: Profile) -> None:
-    update_settings(db, {"spont_daily_cap": 2})
+    # Tetto 1: qualunque ordine prendano i worker, parte un solo invio. Con tetto 2 il risultato dipendeva
+    # dall'ordine: dopo un invio `_respace` sposta in avanti gli altri e il secondo worker trovava la coda vuota
+    # (errore 292).
+    update_settings(db, {"spont_daily_cap": 1})
     enqueue(db, profile, [c.id for c in _companies(db, profile, 5)], "C", now=NOW)
     sender = _Sender()
     results: list[int] = []
@@ -132,12 +135,12 @@ def test_concurrent_send_due_respects_cap(db: Session, profile: Profile) -> None
         with Session(engine) as s:
             results.append(send_due(s, NOW + timedelta(hours=2), send=sender))
 
-    threads = [threading.Thread(target=worker) for _ in range(2)]
+    threads = [threading.Thread(target=worker) for _ in range(3)]
     for t in threads:
         t.start()
     for t in threads:
         t.join()
-    assert sum(results) == 2 and len(sender.sent) == 2
+    assert sorted(results) == [0, 0, 1] and len(sender.sent) == 1
 
 
 def test_company_without_email_goes_to_manual_queue(db: Session, profile: Profile) -> None:

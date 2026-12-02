@@ -1,16 +1,15 @@
 # SearchJob
 Tool personale di ricerca lavoro con AI, eseguito in locale.
 
-- **Avvio:** [`docs/avvio.md`](docs/avvio.md) — `docker compose up -d --build`, poi http://localhost:8000
-- Design: [`docs/superpowers/specs/2026-11-08-searchjob-design.md`](docs/superpowers/specs/2026-11-08-searchjob-design.md)
-- Piano Fase 1: [`docs/superpowers/plans/2026-11-08-fase-1-profilo-e-prima-candidatura.md`](docs/superpowers/plans/2026-11-08-fase-1-profilo-e-prima-candidatura.md)
-- Piano Fase 2: [`docs/superpowers/plans/2026-11-08-fase-2-ricerca-automatica.md`](docs/superpowers/plans/2026-11-08-fase-2-ricerca-automatica.md)
-- Piano Fase 3: [`docs/superpowers/plans/2026-11-09-fase-3-candidature-avanzate.md`](docs/superpowers/plans/2026-11-09-fase-3-candidature-avanzate.md)
-- Piano Fase 4: [`docs/superpowers/plans/2026-11-09-fase-4-assistente.md`](docs/superpowers/plans/2026-11-09-fase-4-assistente.md)
-- Piano Fase 5: [`docs/superpowers/plans/2026-11-09-fase-5-estensioni.md`](docs/superpowers/plans/2026-11-09-fase-5-estensioni.md) · prove reali: [`docs/prove/fase-5.md`](docs/prove/fase-5.md)
-- Regole di sviluppo: [`CLAUDE.md`](CLAUDE.md) · Riuso open source: [`docs/riuso/`](docs/riuso/2026-11-08-progetti-open-source.md)
+- **Avvio:** su Windows doppio clic su `Avvia SearchJob.bat`, oppure Docker. Istruzioni in
+  [`docs/avvio.md`](docs/avvio.md); poi http://localhost:8000.
+- **Stato e prossimi passi:** [`docs/roadmap.md`](docs/roadmap.md) · **Com'è fatto:** [`docs/architettura.md`](docs/architettura.md)
+- **Design:** [`docs/superpowers/specs/2026-11-08-searchjob-design.md`](docs/superpowers/specs/2026-11-08-searchjob-design.md)
+  · piani con registro in [`docs/superpowers/plans/`](docs/superpowers/plans/)
+- **Regole per chi sviluppa (persone e agenti AI):** [`AGENTS.md`](AGENTS.md) · Riuso open source:
+  [`docs/riuso/`](docs/riuso/2026-11-08-progetti-open-source.md)
 
-Stato: **Fase 4** (sviluppo iniziale completo).
+Funzioni principali, per fase (le fasi successive alla 5 sono nella roadmap e nei piani):
 - Fase 1: profili, documenti, scheda, controlli, preferenze, CV, annuncio incollato con punteggio,
   candidatura veloce via email.
 - Fase 2: ricerca automatica giornaliera, che prende gli annunci da:
