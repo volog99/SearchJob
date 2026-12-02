@@ -105,7 +105,8 @@ def _kill_tree(proc: subprocess.Popen[str]) -> None:
             subprocess.run(["taskkill", "/T", "/F", "/PID", str(proc.pid)], capture_output=True,
                            timeout=KILL_WAIT_S, check=False)
         else:
-            os.killpg(proc.pid, getattr(signal, "SIGKILL", 9))
+            killpg = getattr(os, "killpg")  # noqa: B009 — solo POSIX: così mypy dà lo stesso esito su Windows e Linux
+            killpg(proc.pid, getattr(signal, "SIGKILL", 9))
     except (OSError, subprocess.SubprocessError):
         proc.kill()
 

@@ -22,8 +22,10 @@ class _Blob(ctypes.Structure):
 
 
 def _dpapi(data: bytes, protect: bool) -> bytes:
-    crypt32 = ctypes.windll.crypt32  # type: ignore[attr-defined]
-    kernel32 = ctypes.windll.kernel32  # type: ignore[attr-defined]
+    if sys.platform != "win32":  # mypy controlla il resto solo dove `windll` esiste
+        raise OSError("DPAPI esiste solo su Windows")
+    crypt32 = ctypes.windll.crypt32
+    kernel32 = ctypes.windll.kernel32
     buf = ctypes.create_string_buffer(data, len(data))
     src, out = _Blob(len(data), ctypes.cast(buf, ctypes.POINTER(ctypes.c_char))), _Blob()
     fn = crypt32.CryptProtectData if protect else crypt32.CryptUnprotectData
