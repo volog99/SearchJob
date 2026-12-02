@@ -27,10 +27,12 @@ flowchart LR
   - prepara `uv`, `bun` e Chromium;
   - ricompila l'interfaccia solo se è cambiata (impronta in `data/.interfaccia`) e la mette in
     `backend/searchjob/frontend`;
-  - aggiorna il database e apre il browser.
+  - fa il backup di `data/` e solo se riesce aggiorna il database, poi apre il browser.
 
-  Il log dell'avvio è in `data/logs/avvio.log`. Se la build fallisce resta la versione precedente: l'avviso va
-  sempre letto nel log (errore 290).
+  Il log dell'avvio è in `data/logs/avvio.log`; ogni passo che può fallire ferma l'avvio con un messaggio. Se la
+  build fallisce resta la versione precedente e `setup_env.py frontend-failed` lascia
+  `data/.interfaccia-non-aggiornata`: l'app lo mostra sotto l'intestazione (`GET /utils/startup-status/`,
+  `core/startup.py`) finché una build non riesce (errore 290).
 - **Accesso:** utente unico con login automatico (`POST /login/auto`). Con l'interruttore «Più utenti» tornano le
   pagine di accesso.
 - **Backend:** FastAPI e SQLModel su SQLite in modalità WAL (`core/db.py`), migrazioni in

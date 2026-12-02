@@ -6207,6 +6207,20 @@ export type SourceStatusIn = {
 };
 
 /**
+ * StartupStatus
+ */
+export type StartupStatus = {
+    /**
+     * Interface Stale
+     */
+    interface_stale: boolean;
+    /**
+     * Since
+     */
+    since?: string | null;
+};
+
+/**
  * Story
  */
 export type Story = {
@@ -7797,6 +7811,22 @@ export type utilsHealthCheckResponses = {
 };
 
 export type utilsHealthCheckResponse = utilsHealthCheckResponses[keyof utilsHealthCheckResponses];
+
+export type utilsStartupStatusData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/utils/startup-status/';
+};
+
+export type utilsStartupStatusResponses = {
+    /**
+     * Successful Response
+     */
+    200: StartupStatus;
+};
+
+export type utilsStartupStatusResponse = utilsStartupStatusResponses[keyof utilsStartupStatusResponses];
 
 export type vaultStatusData = {
     body?: never;

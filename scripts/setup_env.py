@@ -4,8 +4,9 @@
 Solo libreria standard: si esegue con `uv run --no-project python scripts/setup_env.py <comando>` prima
 che le dipendenze del backend siano installate. Comandi:
   env             crea .env con segreti casuali (mai sovrascritto); la password va solo in data/primo-accesso.txt
-  frontend-stale  esce con 0 se l'interfaccia va ricompilata, con 1 se è aggiornata
-  frontend-done   registra che l'interfaccia è stata ricompilata
+  frontend-stale  esce con 0 se l'interfaccia va ricompilata, con 10 se è aggiornata (un crash, 1, ricompila)
+  frontend-done   registra che l'interfaccia è stata ricompilata e toglie il segnale di build fallita
+  frontend-failed lascia in data/ il segnale di build fallita: l'app mostra un avviso
   backup          copia data/ in data/backup/<data-ora> (le ultime 5 e l'ultima di ogni schema precedente)
   preflight       stampa i problemi tipici; esce con 2 se uno blocca l'avvio
   port [inizio]   stampa la prima porta libera da `inizio` (8000)
@@ -28,6 +29,8 @@ KEEP_SCHEMAS = 10  # versioni precedenti del database di cui resta l'ultimo back
 MIN_FREE = 2 * 1024**3  # 2 GB: dipendenze, Chromium e dati
 MAX_PATH = 200  # Windows ha problemi oltre ~260 caratteri; le dipendenze aggiungono molti livelli
 SKIP_IN_BACKUP = {"backup", "logs"}
+UP_TO_DATE = 10  # codice di «interfaccia aggiornata»: diverso da 1, che è il codice di un crash
+STALE_SIGNAL = ".interfaccia-non-aggiornata"  # stesso nome in backend/searchjob/core/startup.py
 
 
 def ensure_env(root: Path = ROOT) -> str | None:
@@ -81,6 +84,13 @@ def frontend_stale(root: Path = ROOT) -> bool:
 def mark_frontend_built(root: Path = ROOT) -> None:
     (root / "data").mkdir(exist_ok=True)
     (root / "data" / ".interfaccia").write_text(_frontend_hash(root), encoding="utf-8")
+    (root / "data" / STALE_SIGNAL).unlink(missing_ok=True)
+
+
+def mark_frontend_failed(root: Path = ROOT) -> None:
+    """La build è fallita e resta la versione precedente: il backend lo segnala nell'app (errore 290)."""
+    (root / "data").mkdir(exist_ok=True)
+    (root / "data" / STALE_SIGNAL).write_text(datetime.now().isoformat(timespec="seconds"), encoding="utf-8")
 
 
 def _schema_version(db: Path) -> str | None:
@@ -180,16 +190,28 @@ def host(root: Path = ROOT) -> str:
 def main(argv: list[str], root: Path = ROOT) -> int:
     command = argv[1] if len(argv) > 1 else ""
     if command == "env":
-        if ensure_env(root):  # la password resta solo nel file: l'uscita finisce nel registro di avvio
+        try:
+            created = ensure_env(root)
+        except OSError as exc:
+            print(f"Configurazione non riuscita (file .env): {exc}")
+            return 1
+        if created:  # la password resta solo nel file: l'uscita finisce nel registro di avvio
             print(f"Account amministratore creato: {ADMIN} (password in data\\primo-accesso.txt)")
         return 0
     if command == "frontend-stale":
-        return 0 if frontend_stale(root) else 1
+        return 0 if frontend_stale(root) else UP_TO_DATE
     if command == "frontend-done":
         mark_frontend_built(root)
         return 0
+    if command == "frontend-failed":
+        mark_frontend_failed(root)
+        return 0
     if command == "backup":
-        target = backup_data(root)
+        try:
+            target = backup_data(root)
+        except OSError as exc:
+            print(f"Backup dei dati non riuscito: {exc}")
+            return 1
         print(f"Backup dei dati: {target}" if target else "Nessun dato da salvare (primo avvio)")
         return 0
     if command == "preflight":
