@@ -28,6 +28,7 @@ class Settings(BaseSettings):
     SERVER_LOG: bool = True  # registro a rotazione in data/logs/server.log (spento nei test)
     SCHEDULE_SEARCH: bool = True  # ricerca giornaliera e scoperta fonti automatiche (spente negli E2E)
     ROUTING_ENABLED: bool = True  # tragitti su strada via OSRM (spenti negli E2E: si usa la stima)
+    SOURCES_ONLINE: bool = True  # le fonti di una ricerca leggono in rete (spente nei test e negli E2E: client finto)
     RESTART_ON_APPLY: bool = False  # vero solo con scripts/avvio.sh: dopo «Applica» l'app esce con codice 3 e riparte
     UPDATE_ON_EXIT: bool = False  # vero solo con avvia.ps1: controlla le versioni nuove, «Aggiorna» esce con codice 4
     ALLOW_PRIVATE_URLS: bool = False  # solo per prove locali: consente pagine su localhost/rete di casa

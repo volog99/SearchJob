@@ -35,14 +35,18 @@ esplicito dell'utente; dall'esecuzione si procede da soli fino alla fine, ferman
    2. per ogni voce: test rosso → correzione minima → test verde → lint (`&&`), con i tetti della sezione 1;
    3. a fine gruppo `scripts/quick.sh` e commit con `scripts/commit.sh`;
    4. a fine tappa: E2E una volta, controllo pre-PR del diff, revisione leggera, consumi e errori nuovi
-      nei documenti di `docs/ottimizzazione/`;
+      in `docs/ottimizzazione/errori-<tappa>.md` (o nella descrizione della PR), mai in `errori.md`;
    5. PR in italiano, unione squash a `main` con i test verdi, ripartenza da `main`, registro aggiornato;
    6. procedura ripetuta → script o skill, subito.
 6. **Progetto finito**
    - `scripts/check.sh` completo su `main`; prova reale dell'app sui flussi nuovi;
    - documenti aggiornati (spec con lo stato, guida utente se cambia l'uso);
    - retrospettiva con numeri (`scripts/token_audit.py`), regole nuove in `CLAUDE.md`/skill;
-   - registro chiuso, branch puliti, nessuna PR aperta; riepilogo all'utente in poche righe.
+   - registro chiuso, branch puliti, nessuna PR aperta; riepilogo all'utente in poche righe;
+   - la PR di chiusura del blocco riunisce gli errori (`scripts/riunisci_errori.py`: accoda, numera, cancella i
+     file per tappa; le voci rimaste nelle descrizioni delle PR si copiano prima in un file per tappa), le righe di
+     registro e roadmap scritte nelle descrizioni delle PR, e i token per tappa (`scripts/token_audit.py`, una riga
+     per subagent).
 
 ## 1. Stop e tetti (contro loop e blocchi)
 - **Regola dei 3 tentativi:** lo stesso test o comando rosso per 3 volte di fila con correzioni diverse →
@@ -54,8 +58,11 @@ esplicito dell'utente; dall'esecuzione si procede da soli fino alla fine, ferman
   900 s, installazioni 600 s). Un comando che supera il tetto si indaga, non si rilancia uguale.
 - **Mai `sleep` per aspettare:** i comandi lunghi vanno in background e si aspetta la notifica; per una
   condizione esterna si usa un ciclo con `until` e un tetto.
-- **Un errore che torna** (stesso messaggio due volte nella stessa tappa) va in `errori.md` subito, non a
-  fine tappa.
+- **Un errore che torna** (stesso messaggio due volte nella stessa tappa) va scritto subito, non a fine tappa,
+  nel file `errori-<tappa>.md` della tappa.
+- **Niente conflitti fra PR parallele** (dal 03/12/2026): 59 giri di CI su 85 del blocco «otto funzioni» partivano
+  da un'unione di `main` causata da `errori.md`, registro e roadmap. Ogni tappa scrive solo file suoi; i documenti
+  comuni li aggiorna la PR di chiusura. La pagina «Errori» dell'app legge solo `errori.md`.
 
 ## 2. Prove, non memoria (contro le allucinazioni)
 - **API esterne:** prima di usare una funzione di una libreria si controlla la versione installata
@@ -86,7 +93,7 @@ esplicito dell'utente; dall'esecuzione si procede da soli fino alla fine, ferman
 - **Regia e subagent nuovi** (dal 03/12/2026, sostituisce «coordinatore = esecutore»): la sessione principale
   non legge log né file interi. Ogni tappa va a un subagent nuovo in worktree, mai a un agente riusato: un agente
   longevo accumula contesto e perde dettagli quando viene compattato. Lo stato vero sta nel repo. Incarico con
-  obiettivo, file vietati, numeri di `errori.md` riservati, stop dopo 3 rossi uguali e consegna con numeri.
+  obiettivo, file vietati, nome del file `errori-<tappa>.md`, stop dopo 3 rossi uguali e consegna con numeri.
   Agenti in parallelo solo su file disgiunti.
 - **Verifiche in CI, PC libero:** in locale solo il test TDD e il lint; il resto su GitHub Actions. Il coordinatore
   ricontrolla una volta `gh pr checks`; revisione indipendente (solo il diff, Sonnet se piccolo) solo per codice

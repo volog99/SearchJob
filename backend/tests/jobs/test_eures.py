@@ -266,6 +266,6 @@ def test_nuts_table_covers_every_province() -> None:
     assert {sigla for _, sigla in table.values()} == {c["p"] for c in geo.comuni()}
 
 
-def test_off_by_default_and_registered() -> None:
-    status = {kind: st for kind, _, st in DEFAULT_SOURCES}
-    assert status["eures"] == "disattiva" and get_adapter("eures").kind == "eures"
+def test_on_by_default_and_registered() -> None:
+    status = {kind: st for kind, _, st in DEFAULT_SOURCES}  # accesa su richiesta dell'utente (03/12/2026)
+    assert status["eures"] == "attiva" and get_adapter("eures").kind == "eures"

@@ -198,9 +198,9 @@ def test_unexpected_feed_or_json_is_a_readable_error(url: str, body: str, vendor
         _ats_with(url, lambda request: httpx.Response(200, text=body))
 
 
-def test_new_remote_sources_are_off_by_default() -> None:
-    status = {kind: st for kind, _name, st in DEFAULT_SOURCES}
-    assert all(status[k] == "disattiva" for k in NEW_REMOTE)
+def test_new_remote_sources_are_on_by_default() -> None:
+    status = {kind: st for kind, _name, st in DEFAULT_SOURCES}  # accese su richiesta dell'utente (03/12/2026)
+    assert all(status[k] == "attiva" for k in NEW_REMOTE)
 
 
 def test_jobicy_italy_filter_salary_and_hourly_limit() -> None:
