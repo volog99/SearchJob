@@ -1,0 +1,688 @@
+# Fonti dell'elenco dell'utente (spec 2026-12-03-estrazione-locale-design.md §3; elenco ripulito in
+# 2026-12-03-estrazione-locale-elenco.md). `indirizzo: null` = non dato dall'utente: non si indovina.
+# `esito` (uno di `jobs.classify.Kind`, o null se il sito non si è letto) e `verificato_il` li scrive
+# scripts/classifica_fonti.py; il motivo di ogni esito è nel rapporto docs/fonti/.
+indeed:
+  nome: Indeed
+  indirizzo: indeed.com
+  categoria: Generalisti e aggregatori
+  esito: null
+  verificato_il: null
+linkedin_jobs:
+  nome: LinkedIn Jobs
+  indirizzo: linkedin.com
+  categoria: Generalisti e aggregatori
+  esito: null
+  verificato_il: null
+infojobs:
+  nome: InfoJobs
+  indirizzo: infojobs.it
+  categoria: Generalisti e aggregatori
+  esito: null
+  verificato_il: null
+monster:
+  nome: Monster
+  indirizzo: monster.it
+  categoria: Generalisti e aggregatori
+  esito: null
+  verificato_il: null
+jooble:
+  nome: Jooble
+  indirizzo: jooble.org
+  categoria: Generalisti e aggregatori
+  esito: null
+  verificato_il: null
+glassdoor:
+  nome: Glassdoor
+  indirizzo: glassdoor.it
+  categoria: Generalisti e aggregatori
+  esito: null
+  verificato_il: null
+subito_it_lavoro:
+  nome: Subito.it Lavoro
+  indirizzo: subito.it
+  categoria: Generalisti e aggregatori
+  esito: null
+  verificato_il: null
+bakeca_it_lavoro:
+  nome: Bakeca.it Lavoro
+  indirizzo: bakeca.it
+  categoria: Generalisti e aggregatori
+  esito: null
+  verificato_il: null
+trovolavoro:
+  nome: Trovolavoro
+  indirizzo: trovolavoro.com
+  categoria: Generalisti e aggregatori
+  esito: null
+  verificato_il: null
+repubblica_lavoro:
+  nome: Repubblica Lavoro
+  indirizzo: repubblica.it
+  categoria: Generalisti e aggregatori
+  esito: null
+  verificato_il: null
+adzuna:
+  nome: Adzuna
+  indirizzo: adzuna.it
+  categoria: Generalisti e aggregatori
+  esito: null
+  verificato_il: null
+careerjet:
+  nome: Careerjet
+  indirizzo: careerjet.it
+  categoria: Generalisti e aggregatori
+  esito: null
+  verificato_il: null
+talent_com:
+  nome: Talent.com
+  indirizzo: talent.com
+  categoria: Generalisti e aggregatori
+  esito: null
+  verificato_il: null
+jora:
+  nome: Jora
+  indirizzo: jora.com
+  categoria: Generalisti e aggregatori
+  esito: null
+  verificato_il: null
+kitlavoro:
+  nome: KitLavoro
+  indirizzo: kitlavoro.it
+  categoria: Generalisti e aggregatori
+  esito: null
+  verificato_il: null
+lavoro_org:
+  nome: Lavoro.org
+  indirizzo: lavoro.org
+  categoria: Generalisti e aggregatori
+  esito: null
+  verificato_il: null
+helplavoro:
+  nome: Helplavoro
+  indirizzo: helplavoro.it
+  categoria: Generalisti e aggregatori
+  esito: null
+  verificato_il: null
+cercolavoro:
+  nome: Cercolavoro
+  indirizzo: cercolavoro.com
+  categoria: Generalisti e aggregatori
+  esito: null
+  verificato_il: null
+biancolavoro:
+  nome: Biancolavoro
+  indirizzo: biancolavoro.it
+  categoria: Generalisti e aggregatori
+  esito: null
+  verificato_il: null
+almalaurea:
+  nome: AlmaLaurea
+  indirizzo: almalaurea.it
+  categoria: Stage, tirocini e neolaureati
+  esito: null
+  verificato_il: null
+joinrs:
+  nome: Joinrs
+  indirizzo: joinrs.com
+  categoria: Stage, tirocini e neolaureati
+  esito: null
+  verificato_il: null
+jobteaser:
+  nome: JobTeaser
+  indirizzo: jobteaser.com
+  categoria: Stage, tirocini e neolaureati
+  esito: null
+  verificato_il: null
+repubblica_degli_stagisti:
+  nome: Repubblica degli Stagisti
+  indirizzo: repubblicadeglistagisti.it
+  categoria: Stage, tirocini e neolaureati
+  esito: null
+  verificato_il: null
+stage4eu:
+  nome: Stage4eu
+  indirizzo: stage4eu.it
+  categoria: Stage, tirocini e neolaureati
+  esito: null
+  verificato_il: null
+career_service_delle_universita:
+  nome: Career service delle università
+  indirizzo: null
+  categoria: Stage, tirocini e neolaureati
+  esito: null
+  verificato_il: null
+politiche_giovanili:
+  nome: Politiche Giovanili
+  indirizzo: politichegiovanili.gov.it
+  categoria: Volontariato, terzo settore, servizio civile
+  esito: null
+  verificato_il: null
+scelgo_il_servizio_civile:
+  nome: Scelgo il Servizio Civile
+  indirizzo: scelgoilserviziocivile.gov.it
+  categoria: Volontariato, terzo settore, servizio civile
+  esito: null
+  verificato_il: null
+vita_it:
+  nome: Vita.it
+  indirizzo: vita.it
+  categoria: Volontariato, terzo settore, servizio civile
+  esito: null
+  verificato_il: null
+lavoro_nel_sociale:
+  nome: Lavoro nel Sociale
+  indirizzo: lavoronelsociale.it
+  categoria: Volontariato, terzo settore, servizio civile
+  esito: null
+  verificato_il: null
+csvnet:
+  nome: CSVnet
+  indirizzo: csvnet.it
+  categoria: Volontariato, terzo settore, servizio civile
+  esito: null
+  verificato_il: null
+idee_in_rete:
+  nome: Idee in Rete
+  indirizzo: ideeinrete.coop
+  categoria: Volontariato, terzo settore, servizio civile
+  esito: null
+  verificato_il: null
+happyangel:
+  nome: HappyAngel
+  indirizzo: happyangel.it
+  categoria: Volontariato, terzo settore, servizio civile
+  esito: null
+  verificato_il: null
+workaway:
+  nome: Workaway
+  indirizzo: workaway.info
+  categoria: Volontariato, terzo settore, servizio civile
+  esito: null
+  verificato_il: null
+wwoof_italia:
+  nome: WWOOF Italia
+  indirizzo: wwoof.it
+  categoria: Volontariato, terzo settore, servizio civile
+  esito: null
+  verificato_il: null
+worldpackers:
+  nome: Worldpackers
+  indirizzo: worldpackers.com
+  categoria: Volontariato, terzo settore, servizio civile
+  esito: null
+  verificato_il: null
+corpo_europeo_di_solidarieta:
+  nome: Corpo Europeo di Solidarietà
+  indirizzo: europa.eu
+  categoria: Volontariato, terzo settore, servizio civile
+  esito: null
+  verificato_il: null
+volabo:
+  nome: Volabo
+  indirizzo: volabo.it
+  categoria: Volontariato, terzo settore, servizio civile
+  esito: null
+  verificato_il: null
+infocooperazione:
+  nome: InfoCooperazione
+  indirizzo: infocooperazione.it
+  categoria: Volontariato, terzo settore, servizio civile
+  esito: null
+  verificato_il: null
+scambieuropei:
+  nome: Scambieuropei
+  indirizzo: scambieuropei.info
+  categoria: Volontariato, terzo settore, servizio civile
+  esito: null
+  verificato_il: null
+portale_dei_giovani:
+  nome: Portale dei Giovani
+  indirizzo: portaledeigiovani.it
+  categoria: Volontariato, terzo settore, servizio civile
+  esito: null
+  verificato_il: null
+informagiovani:
+  nome: Informagiovani
+  indirizzo: null
+  categoria: Volontariato, terzo settore, servizio civile
+  esito: null
+  verificato_il: null
+adecco:
+  nome: Adecco
+  indirizzo: adecco.com
+  categoria: Agenzie per il lavoro
+  esito: null
+  verificato_il: null
+randstad:
+  nome: Randstad
+  indirizzo: randstad.it
+  categoria: Agenzie per il lavoro
+  esito: null
+  verificato_il: null
+gi_group:
+  nome: Gi Group
+  indirizzo: mygigroup.com
+  categoria: Agenzie per il lavoro
+  esito: null
+  verificato_il: null
+manpower:
+  nome: Manpower
+  indirizzo: manpower.it
+  categoria: Agenzie per il lavoro
+  esito: null
+  verificato_il: null
+umana:
+  nome: Umana
+  indirizzo: umana.it
+  categoria: Agenzie per il lavoro
+  esito: null
+  verificato_il: null
+synergie:
+  nome: Synergie
+  indirizzo: synergie-italia.it
+  categoria: Agenzie per il lavoro
+  esito: null
+  verificato_il: null
+openjobmetis:
+  nome: Openjobmetis
+  indirizzo: openjobmetis.it
+  categoria: Agenzie per il lavoro
+  esito: null
+  verificato_il: null
+maw:
+  nome: Maw
+  indirizzo: maw.it
+  categoria: Agenzie per il lavoro
+  esito: null
+  verificato_il: null
+lavoropiu:
+  nome: Lavoropiù
+  indirizzo: lavoropiu.it
+  categoria: Agenzie per il lavoro
+  esito: null
+  verificato_il: null
+etjca:
+  nome: Etjca
+  indirizzo: etjca.it
+  categoria: Agenzie per il lavoro
+  esito: null
+  verificato_il: null
+orienta:
+  nome: Orienta
+  indirizzo: orienta.net
+  categoria: Agenzie per il lavoro
+  esito: null
+  verificato_il: null
+kelly_services:
+  nome: Kelly Services
+  indirizzo: kellyservices.it
+  categoria: Agenzie per il lavoro
+  esito: null
+  verificato_il: null
+page_personnel:
+  nome: Page Personnel
+  indirizzo: pagepersonnel.it
+  categoria: Agenzie per il lavoro
+  esito: null
+  verificato_il: null
+michael_page:
+  nome: Michael Page
+  indirizzo: michaelpage.it
+  categoria: Agenzie per il lavoro
+  esito: null
+  verificato_il: null
+hays:
+  nome: Hays
+  indirizzo: hays.it
+  categoria: Agenzie per il lavoro
+  esito: null
+  verificato_il: null
+humangest:
+  nome: Humangest
+  indirizzo: humangest.it
+  categoria: Agenzie per il lavoro
+  esito: null
+  verificato_il: null
+tempor:
+  nome: Tempor
+  indirizzo: tempor.it
+  categoria: Agenzie per il lavoro
+  esito: null
+  verificato_il: null
+ali_lavoro:
+  nome: Ali Lavoro
+  indirizzo: alilavoro.it
+  categoria: Agenzie per il lavoro
+  esito: null
+  verificato_il: null
+during:
+  nome: During
+  indirizzo: during.it
+  categoria: Agenzie per il lavoro
+  esito: null
+  verificato_il: null
+quanta:
+  nome: Quanta
+  indirizzo: quanta.com
+  categoria: Agenzie per il lavoro
+  esito: null
+  verificato_il: null
+articolo1:
+  nome: Articolo1
+  indirizzo: articolo1.it
+  categoria: Agenzie per il lavoro
+  esito: null
+  verificato_il: null
+e_work:
+  nome: e-work
+  indirizzo: e-workspa.it
+  categoria: Agenzie per il lavoro
+  esito: null
+  verificato_il: null
+in_job:
+  nome: In Job
+  indirizzo: injob.com
+  categoria: Agenzie per il lavoro
+  esito: null
+  verificato_il: null
+inpa:
+  nome: inPA
+  indirizzo: inpa.gov.it
+  categoria: Pubblica amministrazione e istituzionali
+  esito: null
+  verificato_il: null
+cliclavoro:
+  nome: Cliclavoro
+  indirizzo: cliclavoro.gov.it
+  categoria: Pubblica amministrazione e istituzionali
+  esito: null
+  verificato_il: null
+eures:
+  nome: EURES
+  indirizzo: europa.eu
+  categoria: Pubblica amministrazione e istituzionali
+  esito: null
+  verificato_il: null
+gazzetta_ufficiale:
+  nome: Gazzetta Ufficiale
+  indirizzo: gazzettaufficiale.it
+  categoria: Pubblica amministrazione e istituzionali
+  esito: null
+  verificato_il: null
+concorsi_it:
+  nome: Concorsi.it
+  indirizzo: concorsi.it
+  categoria: Pubblica amministrazione e istituzionali
+  esito: null
+  verificato_il: null
+concorsando:
+  nome: Concorsando
+  indirizzo: concorsando.it
+  categoria: Pubblica amministrazione e istituzionali
+  esito: null
+  verificato_il: null
+portali_regionali_cpi_lavoro_per_te_sintesi_porta_futuro:
+  nome: Portali regionali CPI (Lavoro per Te, Sintesi, Porta Futuro…)
+  indirizzo: null
+  categoria: Pubblica amministrazione e istituzionali
+  esito: null
+  verificato_il: null
+welcome_to_the_jungle:
+  nome: Welcome to the Jungle
+  indirizzo: welcometothejungle.com
+  categoria: Startup, tech, digitale, remoto
+  esito: null
+  verificato_il: null
+wellfound:
+  nome: Wellfound
+  indirizzo: wellfound.com
+  categoria: Startup, tech, digitale, remoto
+  esito: null
+  verificato_il: null
+techcompenso:
+  nome: Techcompenso
+  indirizzo: techcompenso.com
+  categoria: Startup, tech, digitale, remoto
+  esito: null
+  verificato_il: null
+remote_co:
+  nome: Remote.co
+  indirizzo: remote.co
+  categoria: Startup, tech, digitale, remoto
+  esito: null
+  verificato_il: null
+we_work_remotely:
+  nome: We Work Remotely
+  indirizzo: weworkremotely.com
+  categoria: Startup, tech, digitale, remoto
+  esito: null
+  verificato_il: null
+remotive:
+  nome: Remotive
+  indirizzo: remotive.com
+  categoria: Startup, tech, digitale, remoto
+  esito: null
+  verificato_il: null
+working_nomads:
+  nome: Working Nomads
+  indirizzo: workingnomads.com
+  categoria: Startup, tech, digitale, remoto
+  esito: null
+  verificato_il: null
+otta:
+  nome: Otta
+  indirizzo: otta.com
+  categoria: Startup, tech, digitale, remoto
+  esito: null
+  verificato_il: null
+iprogrammatori:
+  nome: IProgrammatori
+  indirizzo: iprogrammatori.it
+  categoria: Startup, tech, digitale, remoto
+  esito: null
+  verificato_il: null
+italian_tech_alliance:
+  nome: Italian Tech Alliance
+  indirizzo: italiantechalliance.com
+  categoria: Startup, tech, digitale, remoto
+  esito: null
+  verificato_il: null
+full_remote:
+  nome: Full Remote
+  indirizzo: fullremote.it
+  categoria: Startup, tech, digitale, remoto
+  esito: null
+  verificato_il: null
+remote_work_italia:
+  nome: Remote Work Italia
+  indirizzo: remoteworkitalia.com
+  categoria: Startup, tech, digitale, remoto
+  esito: null
+  verificato_il: null
+developers_italia:
+  nome: Developers Italia
+  indirizzo: developers.italia.it
+  categoria: Startup, tech, digitale, remoto
+  esito: null
+  verificato_il: null
+talent_garden:
+  nome: Talent Garden
+  indirizzo: talentgarden.org
+  categoria: Startup, tech, digitale, remoto
+  esito: null
+  verificato_il: null
+xing:
+  nome: Xing
+  indirizzo: xing.com
+  categoria: Startup, tech, digitale, remoto
+  esito: null
+  verificato_il: null
+product_management_italia:
+  nome: Product Management Italia
+  indirizzo: null
+  categoria: Startup, tech, digitale, remoto
+  esito: null
+  verificato_il: null
+marketers:
+  nome: Marketers
+  indirizzo: null
+  categoria: Startup, tech, digitale, remoto
+  esito: null
+  verificato_il: null
+growth_hacking_italia:
+  nome: Growth Hacking Italia
+  indirizzo: null
+  categoria: Startup, tech, digitale, remoto
+  esito: null
+  verificato_il: null
+reddit_r_italiacareeradvice_e_r_italyinformatica:
+  nome: Reddit r/ItaliaCareerAdvice e r/ItalyInformatica
+  indirizzo: null
+  categoria: Startup, tech, digitale, remoto
+  esito: null
+  verificato_il: null
+hosco:
+  nome: Hosco
+  indirizzo: hosco.com
+  categoria: Settori specifici
+  esito: null
+  verificato_il: null
+turismolavoro:
+  nome: Turismolavoro
+  indirizzo: turismolavoro.it
+  categoria: Settori specifici
+  esito: null
+  verificato_il: null
+job_in_tourism:
+  nome: Job in Tourism
+  indirizzo: jobintourism.it
+  categoria: Settori specifici
+  esito: null
+  verificato_il: null
+fashionjobs:
+  nome: FashionJobs
+  indirizzo: fashionjobs.com
+  categoria: Settori specifici
+  esito: null
+  verificato_il: null
+nurse24:
+  nome: Nurse24
+  indirizzo: nurse24.it
+  categoria: Settori specifici
+  esito: null
+  verificato_il: null
+edilportale:
+  nome: Edilportale
+  indirizzo: edilportale.com
+  categoria: Settori specifici
+  esito: null
+  verificato_il: null
+agrilavoro:
+  nome: AgriLavoro
+  indirizzo: agrilavoro.it
+  categoria: Settori specifici
+  esito: null
+  verificato_il: null
+gambero_rosso:
+  nome: Gambero Rosso
+  indirizzo: gamberorosso.it
+  categoria: Settori specifici
+  esito: null
+  verificato_il: null
+artribune:
+  nome: Artribune
+  indirizzo: artribune.com
+  categoria: Settori specifici
+  esito: null
+  verificato_il: null
+exibart:
+  nome: Exibart
+  indirizzo: exibart.com
+  categoria: Settori specifici
+  esito: null
+  verificato_il: null
+trasporti_italia_lavoro_autisti:
+  nome: Trasporti-Italia / Lavoro Autisti
+  indirizzo: null
+  categoria: Settori specifici
+  esito: null
+  verificato_il: null
+animazione_turistica_obiettivo_tropici_samarcanda_peter_pan_art_show:
+  nome: Animazione turistica (Obiettivo Tropici, Samarcanda, Peter Pan, Art & Show)
+  indirizzo: null
+  categoria: Settori specifici
+  esito: null
+  verificato_il: null
+romagna_creative_district:
+  nome: Romagna Creative District
+  indirizzo: null
+  categoria: Settori specifici
+  esito: null
+  verificato_il: null
+freelancer_com:
+  nome: Freelancer.com
+  indirizzo: freelancer.com
+  categoria: Freelance e lavori occasionali
+  esito: null
+  verificato_il: null
+malt:
+  nome: Malt
+  indirizzo: malt.it
+  categoria: Freelance e lavori occasionali
+  esito: null
+  verificato_il: null
+addlance:
+  nome: AddLance
+  indirizzo: addlance.com
+  categoria: Freelance e lavori occasionali
+  esito: null
+  verificato_il: null
+starofservice:
+  nome: StarOfService
+  indirizzo: starofservice.it
+  categoria: Freelance e lavori occasionali
+  esito: null
+  verificato_il: null
+prontopro:
+  nome: ProntoPro
+  indirizzo: prontopro.it
+  categoria: Freelance e lavori occasionali
+  esito: null
+  verificato_il: null
+cronoshare:
+  nome: Cronoshare
+  indirizzo: cronoshare.it
+  categoria: Freelance e lavori occasionali
+  esito: null
+  verificato_il: null
+sitly:
+  nome: Sitly
+  indirizzo: sitly.it
+  categoria: Freelance e lavori occasionali
+  esito: null
+  verificato_il: null
+superprof:
+  nome: Superprof
+  indirizzo: superprof.it
+  categoria: Freelance e lavori occasionali
+  esito: null
+  verificato_il: null
+cambiare_vita_mollo_tutto:
+  nome: Cambiare Vita / Mollo Tutto
+  indirizzo: null
+  categoria: Magazine e comunità all'estero
+  esito: null
+  verificato_il: null
+expat_com:
+  nome: Expat.com
+  indirizzo: expat.com
+  categoria: Magazine e comunità all'estero
+  esito: null
+  verificato_il: null
+italiani_it:
+  nome: Italiani.it
+  indirizzo: null
+  categoria: Magazine e comunità all'estero
+  esito: null
+  verificato_il: null
