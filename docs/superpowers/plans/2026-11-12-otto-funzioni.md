@@ -51,3 +51,4 @@ Ogni tappa: test prima (TDD), campi vuoti provati, `prepr.sh`, PR in italiano, u
 | T15 | #18 | unita (03/12/2026); forza del legame e «risentirsi ogni N settimane», voce in «Da fare oggi», «Chi conosco in questa azienda», bozza di segnalazione pseudonimizzata con verifica di fedeltà; `mig.sh` su Windows (errore 400) |
 | T16 | #19 | unita (03/12/2026); vista Mappa negli Annunci, Leaflet 1.9.4 copiato e caricato a richiesta (JS iniziale 259,77 kB), nessuna rete per i tragitti; errori 410–412 |
 | T17 | #30 | unita (03/12/2026); servizi pubblici e avvisi negli Obblighi, modulo `classifications` (CP2021/ISCO, ATECO 2025, CCNL indicativo); errori 480-482 |
+| Fine | #35 | documenti, misure (`ottimizzazione/velocita-sviluppo.md`), retrospettiva (`ottimizzazione/otto-funzioni-retrospettiva.md`) e proposta per il lavoro nuovo; la prova reale passa alla fase 6 (prove a mano dell'utente) |

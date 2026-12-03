@@ -20,7 +20,7 @@ Com'è fatto il sistema: [`architettura.md`](architettura.md). Regole: [`../AGEN
   richiesta: le idee per dopo sono in [`proposte/2026-12-03-dopo-otto-funzioni.md`](proposte/2026-12-03-dopo-otto-funzioni.md),
   nessuna approvata.
 - **Ultimo intervento:**
-  - PR «Chiusura del blocco: registro, misure, retrospettiva, proposta» (03/12/2026): registri dei due piani,
+  - PR #35 «Chiusura del blocco: registro, misure, retrospettiva, proposta» (03/12/2026): registri dei due piani,
     colonna nuova in `ottimizzazione/velocita-sviluppo.md`, retrospettiva, tre regole in `processo-di-lavoro.md` §4,
     proposta per il lavoro nuovo, prove a mano completate con «Sposta in…» e aggiornamento con riavvio;
   - `errori.md` riordinato: il secondo 195 (AiCost, R2) diventa 533, 500–501 prima di 510, ricucite la riga 389
