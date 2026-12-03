@@ -83,6 +83,7 @@ Ognuno espone un'interfaccia piccola; non si importano gli interni di un altro m
 | offers | confronto offerte e trattativa |
 | plugins | plugin dichiarativi (ruoli, comandi, connettori) |
 | api | rotte FastAPI che collegano i moduli all'interfaccia |
+| api/mcp_server | server MCP (`python -m searchjob mcp`, stdio) per Claude Desktop: stesse funzioni delle rotte, uscite pseudonimizzate, invii solo con `confirm: true` |
 
 ## Contratti e punti di estensione
 Una cosa nuova si aggiunge senza toccare gli interni degli altri moduli; un test di contratto la obbliga a
@@ -103,6 +104,12 @@ comportarsi come le altre.
   `profiles`, `cv`, `privacy`); pubblici anche `models`, `service`, `api`, `schemas` e `ai.runner`.
   `tests/test_boundaries.py` conta gli import di file interni di un altro modulo: non possono superare il numero
   in `backend/confini-base.txt` e, quando scendono, la base si abbassa.
+- **Strumento MCP:** funzione in `api/mcp_server/{read,write,send}_tools.py` che riceve la sessione e restituisce
+  `(profilo, dati)`, registrata in `TOOLS` di `server.py` con il tipo (`lettura`, `modifica`, `invio`) che ne fissa
+  le annotazioni; il server maschera ogni uscita con `privacy.pseudonymize()`. Gli strumenti `invio` hanno
+  `confirm: bool = False` (senza: solo il riepilogo) e mai rischi accettati o documenti d'identità.
+  `tests/mcp_server/test_mcp_contract.py` controlla nomi, annotazioni, conferma e che il pacchetto importi solo
+  interfacce pubbliche.
 - **Client TypeScript:** generato da `scripts/client.sh` dall'OpenAPI del backend; `prepr.sh` lo rigenera
   (`--verifica`) e si ferma se differisce da quello committato.
 
