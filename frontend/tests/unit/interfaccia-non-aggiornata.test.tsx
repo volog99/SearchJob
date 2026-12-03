@@ -36,6 +36,16 @@ describe("StaleInterfaceBanner", () => {
     expect(html).toContain("Interfaccia non aggiornata")
   })
 
+  test("ripristino con lo schema vecchio → chiede di riavviare (errore 451)", () => {
+    const html = render({
+      interface_stale: false,
+      since: null,
+      restore_incomplete: true,
+    })
+    expect(html).toContain("Riavvia SearchJob per completare il ripristino")
+    expect(html).not.toContain("Interfaccia non aggiornata")
+  })
+
   test("interfaccia aggiornata o stato non ancora arrivato → niente", () => {
     expect(render({ interface_stale: false, since: null })).toBe("")
     expect(render(undefined)).toBe("")

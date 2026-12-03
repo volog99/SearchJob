@@ -453,6 +453,10 @@ export type AppSettings = {
      */
     deadline_days?: number | null;
     /**
+     * Cleanup Months
+     */
+    cleanup_months?: number | null;
+    /**
      * Daily Apply Cap
      */
     daily_apply_cap?: number | null;
@@ -702,6 +706,10 @@ export type AppSettingsIn = {
      * Deadline Days
      */
     deadline_days?: number | null;
+    /**
+     * Cleanup Months
+     */
+    cleanup_months?: number | null;
     /**
      * Daily Apply Cap
      */
@@ -1396,6 +1404,42 @@ export type ChatMessageOut = {
      * Created At
      */
     created_at: string;
+};
+
+/**
+ * CleanupIn
+ */
+export type CleanupIn = {
+    /**
+     * Months
+     */
+    months?: number | null;
+    /**
+     * Confirm
+     */
+    confirm: true;
+};
+
+/**
+ * CleanupReport
+ */
+export type CleanupReport = {
+    /**
+     * Months
+     */
+    months: number;
+    /**
+     * Jobs
+     */
+    jobs?: number;
+    /**
+     * Files
+     */
+    files?: number;
+    /**
+     * Bytes
+     */
+    bytes?: number;
 };
 
 /**
@@ -4548,6 +4592,52 @@ export type MailIn = {
 };
 
 /**
+ * MaintenanceStatus
+ */
+export type MaintenanceStatus = {
+    /**
+     * Last At
+     */
+    last_at?: string | null;
+    /**
+     * Ok
+     */
+    ok?: boolean | null;
+    /**
+     * Problem
+     */
+    problem?: string | null;
+    /**
+     * Error
+     */
+    error?: string | null;
+    /**
+     * Freed Bytes
+     */
+    freed_bytes?: number;
+    /**
+     * Backup
+     */
+    backup?: string | null;
+    /**
+     * Database Bytes
+     */
+    database_bytes?: number;
+    /**
+     * Files Bytes
+     */
+    files_bytes?: number;
+    /**
+     * Backup Bytes
+     */
+    backup_bytes?: number;
+    /**
+     * Restore Pending
+     */
+    restore_pending?: boolean;
+};
+
+/**
  * ManualDoneIn
  */
 export type ManualDoneIn = {
@@ -5824,6 +5914,16 @@ export type RequirementShare = {
 };
 
 /**
+ * RestoreOut
+ */
+export type RestoreOut = {
+    /**
+     * Backup
+     */
+    backup: string;
+};
+
+/**
  * ReviewsIn
  */
 export type ReviewsIn = {
@@ -6449,6 +6549,10 @@ export type StartupStatus = {
      * Since
      */
     since?: string | null;
+    /**
+     * Restore Incomplete
+     */
+    restore_incomplete?: boolean;
 };
 
 /**
@@ -15483,6 +15587,109 @@ export type jobmapJobMapResponses = {
 };
 
 export type jobmapJobMapResponse = jobmapJobMapResponses[keyof jobmapJobMapResponses];
+
+export type maintenanceMaintenanceStatusData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/maintenance';
+};
+
+export type maintenanceMaintenanceStatusResponses = {
+    /**
+     * Successful Response
+     */
+    200: MaintenanceStatus;
+};
+
+export type maintenanceMaintenanceStatusResponse = maintenanceMaintenanceStatusResponses[keyof maintenanceMaintenanceStatusResponses];
+
+export type maintenanceRunMaintenanceData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/maintenance/run';
+};
+
+export type maintenanceRunMaintenanceResponses = {
+    /**
+     * Successful Response
+     */
+    200: MaintenanceStatus;
+};
+
+export type maintenanceRunMaintenanceResponse = maintenanceRunMaintenanceResponses[keyof maintenanceRunMaintenanceResponses];
+
+export type maintenanceCleanupPreviewData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Months
+         */
+        months?: number | null;
+    };
+    url: '/api/v1/maintenance/cleanup';
+};
+
+export type maintenanceCleanupPreviewErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type maintenanceCleanupPreviewError = maintenanceCleanupPreviewErrors[keyof maintenanceCleanupPreviewErrors];
+
+export type maintenanceCleanupPreviewResponses = {
+    /**
+     * Successful Response
+     */
+    200: CleanupReport;
+};
+
+export type maintenanceCleanupPreviewResponse = maintenanceCleanupPreviewResponses[keyof maintenanceCleanupPreviewResponses];
+
+export type maintenanceCleanupApplyData = {
+    body: CleanupIn;
+    path?: never;
+    query?: never;
+    url: '/api/v1/maintenance/cleanup';
+};
+
+export type maintenanceCleanupApplyErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type maintenanceCleanupApplyError = maintenanceCleanupApplyErrors[keyof maintenanceCleanupApplyErrors];
+
+export type maintenanceCleanupApplyResponses = {
+    /**
+     * Successful Response
+     */
+    200: CleanupReport;
+};
+
+export type maintenanceCleanupApplyResponse = maintenanceCleanupApplyResponses[keyof maintenanceCleanupApplyResponses];
+
+export type maintenanceRestoreGoodBackupData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/maintenance/restore';
+};
+
+export type maintenanceRestoreGoodBackupResponses = {
+    /**
+     * Successful Response
+     */
+    200: RestoreOut;
+};
+
+export type maintenanceRestoreGoodBackupResponse = maintenanceRestoreGoodBackupResponses[keyof maintenanceRestoreGoodBackupResponses];
 
 export type updatesReadUpdateStatusData = {
     body?: never;

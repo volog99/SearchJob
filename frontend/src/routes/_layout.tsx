@@ -8,6 +8,7 @@ import ErrorsButton from "@/components/AgentErrors/ErrorsButton"
 import AssistantPanel from "@/components/Assistant/AssistantPanel"
 import { useChatSession } from "@/components/Assistant/chatSession"
 import GlobalProgress from "@/components/Common/GlobalProgress"
+import MaintenanceBanner from "@/components/Common/MaintenanceBanner"
 import NotFound from "@/components/Common/NotFound"
 import OfflineBanner from "@/components/Common/OfflineBanner"
 import ProfileSwitcher from "@/components/Common/ProfileSwitcher"
@@ -143,6 +144,7 @@ function Layout() {
         <OfflineBanner />
         <StaleInterfaceBanner />
         <UpdateBanner />
+        <MaintenanceBanner />
         <main
           id="contenuto"
           tabIndex={-1}
