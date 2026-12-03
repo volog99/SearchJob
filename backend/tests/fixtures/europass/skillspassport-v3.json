@@ -1,0 +1,43 @@
+{
+  "SkillsPassport": {
+    "Locale": "it",
+    "LearnerInfo": {
+      "Identification": {
+        "PersonName": {"FirstName": "Anna", "Surname": "Neri"},
+        "ContactInfo": {
+          "Address": {"Contact": {"AddressLine": "Via Finta 2", "PostalCode": "10100", "Municipality": "Torino",
+                                  "Country": {"Code": "IT", "Label": "Italia"}}},
+          "Email": {"Contact": "anna.neri@example.com"},
+          "Telephone": [{"Contact": "+39 011 0000000", "Use": {"Code": "work"}}],
+          "Website": [{"Contact": "https://example.com/anna"}]
+        },
+        "Demographics": {"Birthdate": {"Year": 1988, "Month": 3, "Day": 10}}
+      },
+      "Headline": {"Type": {"Code": "position"}, "Description": {"Label": "Cuoca"}},
+      "WorkExperience": [{
+        "Period": {"From": {"Year": 2016, "Month": 4}, "Current": true},
+        "Position": {"Label": "Capo partita"},
+        "Activities": "<p>Primi piatti e dolci.</p>",
+        "Employer": {"Name": "Trattoria Finta",
+                     "ContactInfo": {"Address": {"Contact": {"Municipality": "Torino"}}}}
+      }],
+      "Education": [{
+        "Period": {"From": {"Year": 2002}, "To": {"Year": 2007}},
+        "Title": "Diploma alberghiero",
+        "Organisation": {"Name": "IPSSAR Esempio"},
+        "Level": {"Code": "4"}
+      }],
+      "Skills": {
+        "Linguistic": {
+          "MotherTongue": [{"Description": {"Code": "it", "Label": "Italiano"}}],
+          "ForeignLanguage": [{
+            "Description": {"Code": "fr", "Label": "Francese"},
+            "ProficiencyLevel": {"Listening": "B1", "Reading": "B1", "SpokenInteraction": "A2",
+                                 "SpokenProduction": "A2", "Writing": "A2"}
+          }]
+        },
+        "Driving": {"Description": ["B"]}
+      }
+    }
+  }
+}
