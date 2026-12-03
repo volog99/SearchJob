@@ -63,13 +63,14 @@ DEFAULT_SOURCES = (("email_alert", "Avvisi email dei portali", "disattiva"),
                    ("arbeitnow", "Arbeitnow (da remoto, Europa)", "disattiva"),
                    ("remotive", "Remotive (da remoto)", "disattiva"),
                    ("remoteok", "Remote OK (da remoto)", "disattiva"),
-                   # centri per l'impiego italiani e UE (T10): API pubblica senza chiave, spenta di serie
-                   ("eures", "EURES (centri per l'impiego italiani e UE)", "disattiva"),
-                   # lavoro da remoto aperto all'Italia (T11): API e feed pubblici senza chiave, spenti di serie
-                   ("jobicy", "Jobicy (da remoto, Italia)", "disattiva"),
-                   ("himalayas", "Himalayas (da remoto, Italia)", "disattiva"),
-                   ("weworkremotely", "We Work Remotely (da remoto)", "disattiva"),
-                   ("hn_hiring", "Hacker News, «Who is hiring?» (da remoto o in Italia)", "disattiva"))
+                   # centri per l'impiego italiani e UE (T10) e lavoro da remoto aperto all'Italia (T11): API e
+                   # feed pubblici senza chiave, accesi di serie su richiesta dell'utente (03/12/2026). Nei test e
+                   # negli E2E non escono in rete: SOURCES_ONLINE=false (search.sources_client)
+                   ("eures", "EURES (centri per l'impiego italiani e UE)", "attiva"),
+                   ("jobicy", "Jobicy (da remoto, Italia)", "attiva"),
+                   ("himalayas", "Himalayas (da remoto, Italia)", "attiva"),
+                   ("weworkremotely", "We Work Remotely (da remoto)", "attiva"),
+                   ("hn_hiring", "Hacker News, «Who is hiring?» (da remoto o in Italia)", "attiva"))
 
 
 def ensure_default_sources(session: Session, profile_id: uuid.UUID) -> list[Source]:

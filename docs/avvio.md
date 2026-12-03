@@ -231,6 +231,9 @@ Il calcolo avviene sul PC, senza rete. Senza ESCO tutto funziona lo stesso e il 
   registro di audit. La rete di casa resta sempre bloccata.
 - **Concorsi e agenzie:** «Concorsi pubblici (inPA)», «Gazzetta Ufficiale» e «Agenzie per il lavoro»
   compaiono tra le fonti, spente: attivale se ti servono.
+- **EURES e fonti da remoto:** EURES, Jobicy, Himalayas, We Work Remotely e Hacker News «Who is hiring?» sono
+  accese di serie nei profili nuovi. In un profilo creato prima del 03/12/2026 possono essere rimaste spente:
+  **Annunci → Fonti**, interruttore «Leggi …» accanto a ciascuna.
 - **Netto e addizionali comunali:** per il netto preciso del tuo comune scarica una volta le tabelle
   MEF con `python3 scripts/fisco_download.py` (restano in `data/fisco/`, fuori dal repository).
 - **Aziende** (candidature spontanee): «Trova aziende» → «Prepara selezionate» → «Invia selezionate».

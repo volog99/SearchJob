@@ -42,6 +42,17 @@ _locks: dict[uuid.UUID, threading.Lock] = {}
 _locks_guard = threading.Lock()
 
 
+def _offline(request: httpx.Request) -> httpx.Response:
+    raise httpx.ConnectError("Rete delle fonti spenta (SOURCES_ONLINE=false: test o E2E)", request=request)
+
+
+def sources_client() -> httpx.Client:
+    """Client delle fonti per una ricerca. Con SOURCES_ONLINE spento (test, E2E) nessuna richiesta esce in rete:
+    le fonti accese di serie (EURES, Jobicy…) finiscono in «errore» invece di chiamare i servizi veri."""
+    transport = None if settings.SOURCES_ONLINE else httpx.MockTransport(_offline)
+    return httpx.Client(timeout=30, headers={"User-Agent": USER_AGENT}, transport=transport)
+
+
 
 def _affinity_prefilter(session: Session, profile: Any, jobs: list[Job]) -> list[Job]:
     """Prefiltro locale (spec 2026-11-11 §5.2), spento di serie: gli annunci poco affini non vanno al Valutatore
@@ -141,7 +152,7 @@ def _pipeline(session: Session, profile: Any, run: _Stats) -> None:
                 if find_sources.fallback_allowed(session, s)]  # ripiego AI solo dopo la conferma del costo
     new_jobs: list[Job] = []
     known = KnownJobs()  # annunci del profilo letti una volta per tutta la ricerca (P9)
-    with httpx.Client(timeout=30, headers={"User-Agent": USER_AGENT}) as client:
+    with sources_client() as client:
         total = len(sources) + len(outdated)
         for i, source in enumerate(sources):
             try:
