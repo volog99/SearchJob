@@ -1137,6 +1137,16 @@ export type Body_plugins_install_plugin = {
 };
 
 /**
+ * Body_profiles-preview_import
+ */
+export type Body_profiles_preview_import = {
+    /**
+     * File
+     */
+    file: Blob | File;
+};
+
+/**
  * CallIn
  */
 export type CallIn = {
@@ -3264,6 +3274,115 @@ export type Hit = {
      * Subtitle
      */
     subtitle?: string;
+};
+
+/**
+ * ImportApplyIn
+ */
+export type ImportApplyIn = {
+    /**
+     * Format
+     */
+    format: 'linkedin' | 'europass';
+    /**
+     * Choices
+     */
+    choices: Array<ImportChoice>;
+};
+
+/**
+ * ImportApplyOut
+ */
+export type ImportApplyOut = {
+    summary: ImportSummary;
+    /**
+     * Sheet
+     */
+    sheet: {
+        [key: string]: unknown;
+    };
+};
+
+/**
+ * ImportChoice
+ */
+export type ImportChoice = {
+    /**
+     * Path
+     */
+    path: string;
+    /**
+     * Value
+     */
+    value: {
+        [key: string]: unknown;
+    };
+    /**
+     * Replace
+     */
+    replace?: boolean;
+};
+
+/**
+ * ImportPreviewItem
+ */
+export type ImportPreviewItem = {
+    /**
+     * Path
+     */
+    path: string;
+    /**
+     * Value
+     */
+    value: {
+        [key: string]: unknown;
+    };
+    /**
+     * Status
+     */
+    status: 'nuovo' | 'doppione' | 'conflitto';
+    /**
+     * Current
+     */
+    current?: {
+        [key: string]: unknown;
+    } | null;
+};
+
+/**
+ * ImportPreviewOut
+ */
+export type ImportPreviewOut = {
+    /**
+     * Format
+     */
+    format: 'linkedin' | 'europass' | 'edc';
+    /**
+     * Items
+     */
+    items?: Array<ImportPreviewItem>;
+    /**
+     * Notes
+     */
+    notes?: Array<string>;
+};
+
+/**
+ * ImportSummary
+ */
+export type ImportSummary = {
+    /**
+     * Added
+     */
+    added?: number;
+    /**
+     * Replaced
+     */
+    replaced?: number;
+    /**
+     * Skipped
+     */
+    skipped?: number;
 };
 
 /**
@@ -9498,6 +9617,94 @@ export type profilesRemoveItemResponses = {
 };
 
 export type profilesRemoveItemResponse = profilesRemoveItemResponses[keyof profilesRemoveItemResponses];
+
+export type profilesPreviewImportData = {
+    body: Body_profiles_preview_import;
+    path: {
+        /**
+         * Profile Id
+         */
+        profile_id: string;
+    };
+    query?: never;
+    url: '/api/v1/profiles/{profile_id}/import';
+};
+
+export type profilesPreviewImportErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type profilesPreviewImportError = profilesPreviewImportErrors[keyof profilesPreviewImportErrors];
+
+export type profilesPreviewImportResponses = {
+    /**
+     * Successful Response
+     */
+    200: ImportPreviewOut;
+};
+
+export type profilesPreviewImportResponse = profilesPreviewImportResponses[keyof profilesPreviewImportResponses];
+
+export type profilesApplyImportData = {
+    body: ImportApplyIn;
+    path: {
+        /**
+         * Profile Id
+         */
+        profile_id: string;
+    };
+    query?: never;
+    url: '/api/v1/profiles/{profile_id}/import/apply';
+};
+
+export type profilesApplyImportErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type profilesApplyImportError = profilesApplyImportErrors[keyof profilesApplyImportErrors];
+
+export type profilesApplyImportResponses = {
+    /**
+     * Successful Response
+     */
+    200: ImportApplyOut;
+};
+
+export type profilesApplyImportResponse = profilesApplyImportResponses[keyof profilesApplyImportResponses];
+
+export type profilesExportEuropassData = {
+    body?: never;
+    path: {
+        /**
+         * Profile Id
+         */
+        profile_id: string;
+    };
+    query?: never;
+    url: '/api/v1/profiles/{profile_id}/europass.xml';
+};
+
+export type profilesExportEuropassErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type profilesExportEuropassError = profilesExportEuropassErrors[keyof profilesExportEuropassErrors];
+
+export type profilesExportEuropassResponses = {
+    /**
+     * Successful Response
+     */
+    200: unknown;
+};
 
 export type proposalsListProposalsData = {
     body?: never;

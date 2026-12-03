@@ -37,6 +37,7 @@ from searchjob.api.routes import (
     plugins,
     private,
     profile_data,
+    profile_import,
     profiles,
     proposals,
     saved_searches,
@@ -56,7 +57,7 @@ from searchjob.notes import api as notes_api
 from searchjob.quicksearch import api as quicksearch_api
 
 api_router = APIRouter()
-for module in (actions, login, users, utils, vault, tasks, profiles, ai_settings, ai_configs, app_settings, documents, uploads, ai_estimate, cv_studio, sheet_items, proposals,
+for module in (actions, login, users, utils, vault, tasks, profiles, ai_settings, ai_configs, app_settings, documents, uploads, ai_estimate, cv_studio, sheet_items, profile_import, proposals,
                findings, profile_data, cv, jobs, sources, notifications,
                applications, backup, assistant, connectors, plugins, devmode, sources_limits,
                find_sources, stories, companies, contacts, contacts_crm, courses, obligations, offers, insights, catalog_setup, catalog, dashboard_api,
