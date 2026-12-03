@@ -29,17 +29,21 @@ Dettagli: `docs/ottimizzazione/processo-di-lavoro.md`.
    Leaflet (BSD-2, copiato) per la mappa degli annunci (12/11/2026). Un'eccezione nuova si chiede.
 3. **Spec** in `docs/superpowers/specs/`, con le scelte dell'utente e i pezzi di riuso; solo dopo domande e ok.
 4. **Piano:** tappe con una PR ciascuna e registro di avanzamento; si aspetta l'approvazione.
-5. **Esecuzione:** il coordinatore esegue le tappe direttamente, una PR unita a `main` per tappa.
+5. **Esecuzione:** la sessione principale fa da regia: ogni tappa va a un subagent nuovo in un worktree, con un
+   incarico chiuso. Agenti in parallelo solo su file disgiunti. Una PR unita a `main` per tappa, dopo un
+   ricontrollo della CI e, se tocca il codice dell'app, una revisione indipendente del diff (03/12/2026).
 6. **Fine:** `check.sh` completo, prova reale, documenti (anche roadmap e architettura), retrospettiva, niente in sospeso.
 
 ## Ogni task
 1. Da `main` aggiornato, un branch per la task. Leggi la sezione dello spec, il piano della fase
    (`docs/superpowers/plans/`) e `docs/ottimizzazione/errori.md`; ogni errore nuovo va lì con la regola che lo evita.
 2. TDD: prima il test, poi il codice minimo che lo fa passare.
-3. Durante la task `scripts/quick.sh` (test del modulo toccato e lint) prima di ogni commit;
-   `scripts/check.sh` (con E2E) una volta sola a fine task.
-4. Commit piccoli e descrittivi; prima della PR `scripts/prepr.sh` (con `mypy.sh`: gli errori di tipo non crescono).
-5. Con i test verdi la PR si unisce a `main` e il branch si cancella. A fine task `main` locale = GitHub, nessun
+3. Il PC resta libero (decisione dell'utente, 03/12/2026): in locale solo il file di test che si sta scrivendo e
+   il lint dei file toccati. `check.sh` e `prepr.sh` li esegue GitHub Actions su ogni PR (8 controlli: Linux e
+   Windows, 3 giri di E2E ciascuno; repo pubblico, minuti gratis). Niente suite né E2E in locale.
+4. Commit piccoli e descrittivi; push e verifica in CI (`gh pr checks <n> --watch`). `mypy.sh`: gli errori di
+   tipo non crescono; `scripts/e2e-schemi.sh`: niente schemi fragili negli E2E.
+5. Con 8 controlli verdi su 8 la PR si unisce a `main` e il branch si cancella. A fine task `main` locale = GitHub, nessun
    branch o worktree rimasto; `main` resta sempre funzionante e pulito.
 6. Aggiorna `docs/roadmap.md` (e `docs/architettura.md` se cambia la struttura). Una procedura ripetibile diventa
    script (`scripts/`) o skill (`.claude/skills/`).

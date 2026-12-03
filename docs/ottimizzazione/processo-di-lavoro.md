@@ -83,8 +83,14 @@ esplicito dell'utente; dall'esecuzione si procede da soli fino alla fine, ferman
 
 ## 4. Velocità
 - **Chiamate indipendenti insieme** in un solo messaggio (letture, `grep`, controlli git).
-- **Lavoro diretto per le tappe di codice** (coordinatore = esecutore): evita il briefing e le riletture
-  di ogni subagente. Subagenti solo per ricerche ampie o revisioni indipendenti, al massimo tre.
+- **Regia e subagent nuovi** (dal 03/12/2026, sostituisce «coordinatore = esecutore»): la sessione principale
+  non legge log né file interi. Ogni tappa va a un subagent nuovo in worktree, mai a un agente riusato: un agente
+  longevo accumula contesto e perde dettagli quando viene compattato. Lo stato vero sta nel repo. Incarico con
+  obiettivo, file vietati, numeri di `errori.md` riservati, stop dopo 3 rossi uguali e consegna con numeri.
+  Agenti in parallelo solo su file disgiunti.
+- **Verifiche in CI, PC libero:** in locale solo il test TDD e il lint; il resto su GitHub Actions. Il coordinatore
+  ricontrolla una volta `gh pr checks`; revisione indipendente (solo il diff, Sonnet se piccolo) solo per codice
+  dell'app. Niente controlli che non cambiano la decisione. Tempi misurati in `velocita-sviluppo.md`.
 - **Procedura alla seconda ripetizione = script** (`scripts/`), alla terza = skill.
 - **Registro aggiornato dopo ogni PR**, così una ripresa o una compattazione non rifà lavoro.
 
