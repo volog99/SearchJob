@@ -36,13 +36,17 @@ describe("StaleInterfaceBanner", () => {
     expect(html).toContain("Interfaccia non aggiornata")
   })
 
-  test("ripristino con lo schema vecchio → chiede di riavviare (errore 451)", () => {
+  test("ripristino da completare → chiede di riavviare (errori 451 e 455)", () => {
     const html = render({
       interface_stale: false,
       since: null,
       restore_incomplete: true,
     })
-    expect(html).toContain("Riavvia SearchJob per completare il ripristino")
+    // un testo che vale sia per lo schema vecchio sia per il database rimasto in attesa
+    expect(html).toContain(
+      "Riavvia SearchJob per completare il ripristino del database.",
+    )
+    expect(html).not.toContain("va aggiornato alla versione")
     expect(html).not.toContain("Interfaccia non aggiornata")
   })
 

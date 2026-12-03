@@ -1,5 +1,6 @@
 // Avviso «interfaccia non aggiornata» (stabilizzazione S2, errore 290): all'avvio la build è fallita e resta la
-// versione precedente. Stessa barra per «riavvia per completare il ripristino» (errore 451). I segnali cambiano solo
+// versione precedente. Stessa barra per «riavvia per completare il ripristino» (errori 451 e 455: un
+// testo solo, perché l'API non distingue schema vecchio e database rimasto in attesa). I segnali cambiano solo
 // a un nuovo avvio, quindi basta una lettura per caricamento.
 import { useQuery } from "@tanstack/react-query"
 import { TriangleAlert } from "lucide-react"
@@ -21,8 +22,7 @@ export default function StaleInterfaceBanner() {
     <>
       {data.restore_incomplete && (
         <Bar slot="restore-incomplete-banner">
-          Riavvia SearchJob per completare il ripristino: il database
-          ripristinato va aggiornato alla versione del programma.
+          Riavvia SearchJob per completare il ripristino del database.
         </Bar>
       )}
       {data.interface_stale && (
