@@ -21,6 +21,10 @@ class ModelInfo(BaseModel):
     price_out: float = 0.0
     cache_read_factor: float = 0.1  # prezzo della lettura dalla cache rispetto all'input (0,05 sui modelli 5.5)
     local: bool = False
+    roles: list[str] = []  # se non vuoto, il modello entra nella catena solo di questi ruoli (es. NuExtract)
+
+    def serves(self, role: str) -> bool:
+        return not self.roles or role in self.roles
 
 
 @lru_cache

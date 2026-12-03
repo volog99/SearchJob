@@ -1,0 +1,8 @@
+# Modello locale per il ruolo Estrattore: NuExtract3 (NuMind, Apache-2.0) con un contesto che sta in 8 GB di VRAM.
+# Installazione (una volta):
+#   ollama pull numind/nuextract3:q4_k_m
+#   ollama create nuextract3-searchjob -f roles/estrattore/nuextract.Modelfile
+# L'originale imposta num_ctx 131072: la cache non entra in una GPU da 8 GB.
+FROM numind/nuextract3:q4_k_m
+PARAMETER num_ctx 16384
+PARAMETER temperature 0.2

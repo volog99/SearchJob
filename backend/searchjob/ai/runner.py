@@ -23,6 +23,7 @@ from searchjob.ai.jsonutil import extract_json
 from searchjob.ai.models import AiCall, AiSettings, ProviderConnection, RoleSetting
 from searchjob.ai.providers.anthropic import AnthropicProvider
 from searchjob.ai.providers.base import Provider, ProviderError, Usage
+from searchjob.ai.providers.nuextract import NuExtractProvider, is_nuextract
 from searchjob.ai.providers.openai_compat import OpenAICompatProvider
 from searchjob.ai.recommend import recommend
 from searchjob.ai.roles import RoleSpec
@@ -86,8 +87,9 @@ def build_provider(conn: ProviderConnection) -> Provider:
     key = vault.get_secret(conn.secret_name) if conn.secret_name else None
     if conn.provider == "anthropic":
         return AnthropicProvider(key or "")
-    return OpenAICompatProvider(conn.base_url or default_url(conn.provider) or "", key,
-                                is_local=is_local(conn), name=conn.provider)
+    compat = OpenAICompatProvider(conn.base_url or default_url(conn.provider) or "", key,
+                                  is_local=is_local(conn), name=conn.provider)
+    return NuExtractProvider(compat) if conn.provider == "ollama" else compat  # NuExtract: formato suo
 
 
 provider_factory: Callable[[ProviderConnection], Provider] = build_provider
@@ -132,7 +134,7 @@ def model_chain(session: Session, role: RoleSpec, level: str | None = None,
         chain.append((session.get(ProviderConnection, setting.connection_id), setting.model))  # type: ignore[arg-type]
     settings = session.get(AiSettings, 1)
     level = level or role.requirements.level or (settings.level if settings else "bilanciato")
-    pairs = [(c, m) for c in conns for m in catalog_for(c)]
+    pairs = [(c, m) for c in conns for m in catalog_for(c) if m.serves(role.name)]
     rec = recommend(role.requirements, [m for _, m in pairs], level)  # type: ignore[arg-type]
     ordered = [x for x in (rec.best, rec.value, rec.free) if x] + [m for _, m in pairs]
     by_model: dict[str, list[ProviderConnection]] = {}
@@ -319,6 +321,8 @@ def run_role(role: str, payload: dict, *, profile_id: uuid.UUID, session: Sessio
         content = payload if provider.is_local else _mask(payload, pii, known)
         learned = rules if provider.is_local else [pseudonymize(r, pii, known) for r in rules]
         full_system = system + rules_block(learned) + schema_note
+        if is_nuextract(model):  # NuExtract non segue un system lungo: solo le istruzioni brevi del ruolo
+            full_system = spec.skills.get("nuextract", "")
         if images and not provider.is_local:  # difesa in più: un'immagine non lascia mai il PC
             continue
         messages = [_user_message(content, images)]

@@ -158,7 +158,8 @@ def list_role_settings(session: SessionDep, user: CurrentUser) -> list[RoleOut]:
     out = []
     for spec in ordered_roles(runner.ROLES_DIR):
         setting = session.get(RoleSetting, spec.name) or RoleSetting(role=spec.name)
-        rec = recommend(spec.requirements, available, spec.requirements.level or level)  # type: ignore[arg-type]
+        rec = recommend(spec.requirements, [m for m in available if m.serves(spec.name)],
+                        spec.requirements.level or level)  # type: ignore[arg-type]
         in_reserve = (RoleReserveOut(model=setting.reserve_model, reason=setting.reserve_reason or "",
                                      since=setting.reserve_since) if setting.reserve_model else None)
         out.append(RoleOut(role=spec.name, label=spec.label, group=spec.group, description=spec.description,
