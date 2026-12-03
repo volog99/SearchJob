@@ -112,8 +112,14 @@ comportarsi come le altre.
   `invio` hanno `confirm: bool = False` e `codice_conferma: str | None = None`: la prima chiamata dà il riepilogo
   (azienda, dominio del destinatario, lettera e CV già preparati) e un codice monouso di 10 minuti legato a invio e
   contenuto (`codes.py`, in memoria); si invia solo con `confirm: true` più quel codice, proprio il materiale
-  mostrato (`applications.service.send_prepared`). Mai rischi accettati o documenti d'identità; i testi esterni
-  passano da `sanitize_external` e i segnali arrivano come `avvisi`.
+  mostrato (`applications.service.send_prepared`). L'impronta copre annuncio, rischi, scheda del profilo e
+  impostazioni che entrano in CV e lettera: se cambiano, il codice non vale più. Se l'invio fallisce, il codice è
+  consumato ma il materiale resta per il riepilogo successivo (niente PDF rigenerati). **Limite:** il codice ferma
+  un `confirm` alla cieca, non un client AI compromesso da un'iniezione, che può chiedere il riepilogo e poi
+  confermare da sé; la barriera resta l'approvazione dello strumento nel client e il riepilogo mostrato
+  all'utente (le istruzioni del server chiedono di aspettare il suo «sì»). Mai rischi accettati o documenti
+  d'identità; i testi esterni (anche lettera, bozza, motivi ed errori) passano da `sanitize_external` e i segnali
+  arrivano come `avvisi`.
   `tests/mcp_server/test_mcp_contract.py` controlla nomi, annotazioni, conferma e che il pacchetto importi solo
   interfacce pubbliche.
 - **Librerie copiate nel frontend:** `frontend/src/vendor/<libreria>/` con LICENSE e SOURCE.md (origine, versione,
