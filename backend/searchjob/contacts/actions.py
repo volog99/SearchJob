@@ -36,7 +36,7 @@ def draft_email(session: Session, profile: Any, contact: Contact, motivo: str) -
     return faithful_draft(session, profile, contact, payload, "contatto", "Email della rubrica")
 
 
-def faithful_draft(session: Session, profile: Any, contact: Contact, payload: dict, skill: str, what: str) -> str:
+def faithful_draft(session: Session, profile: Any, contact: Contact, payload: dict[str, Any], skill: str, what: str) -> str:
     """Bozza del Copywriter che supera la verifica di fedeltà; il saluto con il nome si aggiunge in locale."""
     from searchjob.ai.runner import run_role
     from searchjob.cv import check_fidelity
