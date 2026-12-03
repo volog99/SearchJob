@@ -159,6 +159,8 @@ presente per l'XML dentro il PDF).
 - **Import Europass:** formato «Candidate» dal 2020 (XML, anche `attachment.xml` dentro il PDF dell'editor) da J0ker98 e
   Raskolny/europass-cv `research/europass-candidate-format.md` (MIT); vecchio v3 «SkillsPassport» XML/JSON solo come
   formato dagli esempi di europass/ewa-cedefop (codice AGPL/EUPL: non copiato). Il formato attuale non ha JSON.
+- **XML sicuro senza dipendenze:** rifiuto di DTD ed entità adattato da defusedxml `expatreader.py` (PSF-2.0):
+  gestori di expat che rifiutano, in qualunque codifica.
 - **Archivio LinkedIn:** intestazioni dei CSV da export pubblicati in cgdops/project-clearspace e remixed2/linkedin-zip-parser
   (MIT). Si leggono solo Profile, Positions, Education, Skills, Languages, Certifications, Email Addresses e PhoneNumbers:
   mai collegamenti, messaggi o altri dati di terzi.
