@@ -16,57 +16,83 @@ L'utente ha dato un elenco di circa 150 siti di lavoro. SearchJob deve:
 | Cosa costruire | Importare e classificare l'elenco con il motore che esiste già, più un modello locale specializzato |
 | Modello | NuExtract (NuMind), via Ollama; non qwen3 generico |
 | Siti non leggibili | Tolti dall'elenco: gruppi Facebook, Telegram, Discord, Upwork, Fiverr, TaskRabbit, GitHub Jobs, Stack Overflow Jobs, doppioni |
+| Revisione dello spec | Approvate 5 correzioni e 4 migliorie (§3, §4, §4b, §5, §8): esiti e funzioni che esistono già, prova rapida in E2, niente download dall'app, NuExtract anche come alternativa alla ricetta, tetto per giro |
 
 ## 3. Parte A — Elenco e classificazione
-- **Dati:** l'elenco ripulito diventa `backend/searchjob/catalog/user_sites.yaml` (nome, indirizzo, categoria). I siti
-  senza indirizzo restano con `indirizzo: null` e il motivo; non si indovinano domini.
-- **Classificazione:** uno script `scripts/classifica_fonti.py` chiama per ogni indirizzo `find_sources._classify` (la
-  stessa funzione di «Trova fonti»), con `limiter` (1 richiesta ogni 2 s per dominio) e robots.txt. Per i domini
-  generici (`subito.it`, `repubblica.it`, `europa.eu`…) prova prima la pagina della sezione lavoro trovata da
-  `discovery`. Esito per sito, uno solo: `adattatore_esistente` (adzuna, jooble, eures, inpa, gu_concorsi, remotive,
-  weworkremotely, agency…), `api`, `endpoint_pubblico`, `jsonld`, `ricetta`, `avviso_email` (in `blocked_portals.yaml`),
-  `non_leggibile` (con motivo: login, captcha, nessun annuncio, sito chiuso, reindirizza a un altro sito dell'elenco).
+- **Dati:** l'elenco ripulito diventa `backend/searchjob/catalog/user_sites.yaml` (nome, indirizzo, categoria). File a
+  parte, non `catalog/portals.yaml`: quello riconosce i portali dal dominio e 150 voci in più cambierebbero comportamenti
+  esistenti. I siti senza indirizzo restano con `indirizzo: null`; non si indovinano domini.
+- **Classificazione:** uno script `scripts/classifica_fonti.py` scarica la pagina con `fetch_page` (robots.txt e
+  `limiter`, 1 richiesta ogni 2 s per dominio) e chiama l'interfaccia pubblica `jobs.classify.classify_site(url, html,
+  robots, lim)`, la stessa di «Trova fonti». Per i domini generici (`subito.it`, `repubblica.it`, `europa.eu`…) prova
+  prima la pagina della sezione lavoro trovata da `discovery`. Esiti: quelli che esistono già in `classify.Kind`
+  (`api_ufficiale`, `endpoint_pubblico`, `jsonld_ats`, `layout`, `solo_email`, `vietato`), più, solo nel rapporto, il
+  motivo di chi non si legge (indirizzo mancante, sito chiuso o irraggiungibile, reindirizza a un altro sito dell'elenco)
+  e l'adattatore dedicato se c'è già (adzuna, jooble, eures, inpa, gu_concorsi, remotive, weworkremotely, agency…).
+  Nessun tipo nuovo di esito nel codice.
 - **Rapporto:** `docs/fonti/2026-12-03-classificazione.md`, una riga per sito, con il numero di annunci letti nella prova.
-- **Attivazione:** nessuna in automatico. Nella pagina Fonti l'utente vede l'elenco classificato e attiva quelli che vuole
-  con «Attiva selezionati» (rotta `sources/activate` esistente). Nessuna pagina nuova: solo un filtro «Dal tuo elenco».
+  L'esito si salva anche in `user_sites.yaml` (`esito`, `verificato_il`), che è un dato generico sui siti, non personale.
+- **Attivazione:** nessuna in automatico. Nella pagina Fonti un filtro «Dal tuo elenco» mostra i siti classificati;
+  l'utente li attiva con «Attiva selezionati» (rotta `sources/activate` esistente). Nessuna pagina nuova.
 
 ## 4. Parte B — Provider NuExtract
 - **Modello:** `numind/nuextract3:q4_k_m` (Apache-2.0, 3,4 GB, base Qwen3.5-4B) dalla libreria ufficiale di Ollama. Un
   Modelfile derivato in `roles/estrattore/nuextract.Modelfile` fissa `num_ctx` 16384 e temperature 0.2 (l'originale ha
-  131072, troppo per gli 8 GB della GPU). Il download lo fa l'utente con un pulsante e la stima della dimensione.
+  131072, troppo per gli 8 GB della GPU).
+- **Installazione:** nessun download dall'app (sarebbe un endpoint nuovo che scarica GB). Una guida nelle impostazioni AI
+  con i due comandi (`ollama pull numind/nuextract3:q4_k_m` e `ollama create … -f nuextract.Modelfile`); la «Verifica»
+  del provider Ollama, che esiste già, dice se il modello c'è.
 - **Adattatore:** `backend/searchjob/ai/providers/nuextract.py`, stessa interfaccia `complete()`, riusa
   `OpenAICompatProvider`. Converte l'`output_schema` del ruolo in template NuExtract (stringhe → `verbatim-string`,
   liste → `[{…}]`), manda i messaggi `template`, `instructions` (brevi, da `roles/estrattore/skills/nuextract.md`),
-  `user` (solo il testo), con `reasoning_effort: "none"` e senza `response_format`.
-- **Instradamento:** il catalogo (`catalog/models.yaml`) ha la voce `nuextract3` con `tipo: locale`; nelle impostazioni
-  AI il ruolo Estrattore si assegna a quel modello. Se Ollama non risponde, l'estrattore torna al provider di prima e lo dice.
-- **Pagine lunghe:** oltre ~12.000 token il testo si spezza in finestre con sovrapposizione; ogni finestra riceve
-  `previous_output` e alla fine si tolgono i doppioni con `jobs.dedup`. Logica di spezzatura adattata da Crawl4AI
-  (Apache-2.0), riscritta: nessuna dipendenza nuova.
+  `user` (solo il testo), con `reasoning_effort: "none"` e senza `response_format`. Il template reale si verifica con
+  `ollama show` prima di scrivere il convertitore.
+- **Instradamento:** voce in `catalog/models.yaml` nello stesso formato dei modelli Ollama già presenti
+  (`{id: "numind/nuextract3:q4_k_m", provider: ollama, …}`); il ruolo Estrattore si assegna a quel modello nelle
+  impostazioni AI. Se Ollama non risponde vale la catena di riserva del runner che esiste già (`reserve`,
+  `_local_link`): nessuna logica di ripiego nuova.
+- **Pagine lunghe:** oltre ~8.000 token il testo si spezza in finestre con sovrapposizione (così restano spazio per
+  template, istruzioni e risposta: 20 annunci ≈ 3.000 token); ogni finestra riceve `previous_output` e alla fine si
+  tolgono i doppioni con `jobs.dedup`. Logica di spezzatura adattata da Crawl4AI (Apache-2.0), riscritta: nessuna
+  dipendenza nuova.
 - **Cosa non cambia:** `run_role`, `extract_ai.py`, `strip_people` prima dell'AI, verifica di fedeltà (si tiene solo ciò
   che compare nella pagina). Con il modello locale `pseudonymize` non è obbligatorio, ma il testo esce già ripulito.
-- **Differenze dal ruolo attuale:** NuExtract copia, non riassume: `description` diventa un estratto copiato; il limite
-  di 20 annunci per pagina si applica nel codice; `MAX_TEXT` sale per il solo modello locale.
+- **Differenze dal ruolo attuale:** NuExtract copia, non riassume: `description` diventa un estratto copiato, con un
+  tetto di lunghezza; il limite di 20 annunci per pagina si applica nel codice; `MAX_TEXT` sale per il solo modello locale.
 
-## 5. Accettazione (misura, non scelta)
-Prova reale su 20 pagine dell'elenco classificate `ricetta`: annunci trovati, annunci scartati dalla verifica di
-fedeltà, secondi per pagina. Confronto con l'estrattore attuale sulle stesse pagine. I numeri vanno nel rapporto; se
-NuExtract trova meno della metà degli annunci, lo si dice all'utente prima di renderlo predefinito.
+## 4b. Dove si usa NuExtract
+- **Fonti senza dati strutturati** (`non_strutturata`): oggi l'Estrattore legge a ogni giro; con NuExtract lo fa sul PC.
+- **Siti `layout`:** oggi il Cacciatore scrive una ricetta una volta e la lettura non usa AI. NuExtract non sa scrivere
+  ricette: diventa un'**alternativa scelta per sito** («Leggi con il modello locale»). La ricetta è veloce ma si rompe
+  quando il sito cambia; NuExtract regge i cambi ma occupa la GPU. Di serie resta la ricetta.
+- **Tetto per giro:** il costo vero è il tempo della GPU, non il denaro (stima non misurata: ~1 min per una pagina con
+  20 annunci). Un limite di pagine lette con il modello locale per giro, nei limiti esistenti (`jobs.limits`), regolabile
+  in Impostazioni → Fonti annunci → Limiti; superato il tetto, le pagine restanti aspettano il giro dopo.
+
+## 5. Prove
+- **Prova rapida all'inizio di E2** (dopo l'ok dell'utente al download): 3 pagine vere di agenzie dall'elenco, NuExtract
+  contro l'estrattore attuale. Se NuExtract non estrae annunci corretti in italiano, ci si ferma e si chiede all'utente
+  prima di costruire E3.
+- **Accettazione in E4:** 20 pagine `layout` o `non_strutturata`: annunci trovati, scartati dalla verifica di fedeltà,
+  secondi per pagina, confronto con l'estrattore attuale. Se NuExtract trova meno della metà degli annunci, lo si dice
+  all'utente prima di renderlo predefinito.
 
 ## 6. Test
 - Provider finto con risposte nel formato NuExtract: conversione schema → template, ruoli dei messaggi, niente
-  `response_format`, spezzatura e unione, Ollama spento → ritorno al provider di prima.
-- Test di contratto: `nuextract.py` rispetta l'interfaccia dei provider come gli altri.
-- Classificazione con fixture HTML e `respx`: un esito per ogni tipo, nessuna rete vera.
+  `response_format`, spezzatura e unione, tetto per giro.
+- Test di contratto: `nuextract.py` rispetta l'interfaccia dei provider come gli altri (`test_provider_contract.py`).
+- Catena di riserva: Ollama spento → il runner passa al modello successivo (test sul runner esistente, caso in più).
+- Classificazione con fixture HTML e `respx`: un caso per ogni `Kind`, nessuna rete vera.
 - Elenco vuoto, sito senza indirizzo, sito che reindirizza: niente errori.
 
 ## 7. Fuori ambito
-Lettura di gruppi social, chat o siti con accesso; registrazioni automatiche; sostituire le ricette con l'AI a ogni
-lettura; modelli locali diversi da NuExtract.
+Lettura di gruppi social, chat o siti con accesso; registrazioni automatiche; download di modelli dall'app; modelli
+locali diversi da NuExtract; NuExtract che scrive ricette.
 
 ## 8. Tappe proposte (dettaglio nel piano)
 1. **E1** Elenco in `user_sites.yaml` + script di classificazione + rapporto (nessuna AI).
-2. **E2** Provider NuExtract + Modelfile + voce di catalogo + test con provider finto.
-3. **E3** Spezzatura delle pagine lunghe + filtro «Dal tuo elenco» nella pagina Fonti.
-4. **E4** Prova reale (§5), documenti, roadmap, retrospettiva.
-E1 ed E2 toccano file disgiunti: possono andare in parallelo.
+2. **E2** Prova rapida (§5) + provider NuExtract + Modelfile + voce di catalogo + guida + test con provider finto.
+3. **E3a** Backend: spezzatura delle pagine lunghe, tetto per giro, scelta «Leggi con il modello locale» per i siti `layout`.
+4. **E3b** Interfaccia: filtro «Dal tuo elenco», interruttore per sito, guida all'installazione.
+5. **E4** Prova di accettazione (§5), documenti, roadmap, retrospettiva.
+E1 ed E2 toccano file disgiunti: possono andare in parallelo. E3a ed E3b in sequenza (l'interfaccia usa le API di E3a).
