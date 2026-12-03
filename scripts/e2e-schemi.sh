@@ -9,6 +9,11 @@
 # 2. setTimeout o waitForTimeout nei test: finestre a tempo che scadono prima o dopo a seconda del PC.
 #    Si tiene in sospeso l'API con holdApi (tests/utils/held.ts) (errore 319).
 # 3. timeout più corto dei 5 s di default: su un PC lento scade prima che la pagina risponda (errore 319).
+# 4. clic su un'opzione di un menù a comparsa (getByRole("option")) dopo goto/reload senza un locator.waitFor() in
+#    mezzo, nello stesso test: se la pagina sopra il menù carica ancora, il menù si sposta fuori dallo schermo e il
+#    clic aspetta fino al timeout («element is outside of the viewport», errore 521). Si aspetta prima l'ultimo pezzo
+#    che carica sopra il menù (o settled(), tests/utils/settled.ts); un menù dentro un dialogo non si sposta
+#    (eccezione motivata).
 # Eccezione motivata: un commento «e2e-schemi: ok, <motivo>» sulla riga.
 set -euo pipefail
 cd "$(dirname "$0")/../frontend"
@@ -27,7 +32,7 @@ awk '
     st = 0
   }
   BEGIN { READ = "\\.(evaluate|evaluateAll|evaluateHandle|boundingBox|getAttribute|textContent|innerText|innerHTML|inputValue|allTextContents|allInnerTexts|count|isVisible|isHidden|isChecked|isDisabled|isEnabled)\\(" }
-  FNR == 1 { flush(); g = 0; for (h in helper) delete helper[h]; for (h in safe) delete safe[h]; hn = ""; fname = FILENAME }
+  FNR == 1 { flush(); g = 0; og = 0; for (h in helper) delete helper[h]; for (h in safe) delete safe[h]; hn = ""; fname = FILENAME }
   {
     match($0, /^[ ]*/); ind = RLENGTH
     if (st && !($0 ~ /^[ ]*$/) && (ind > si || $0 ~ /^[ ]*[)\]}]/)) { stmt = stmt " " $0; if ($0 ~ /e2e-schemi: ok/) sok = 1 }
@@ -43,6 +48,12 @@ awk '
     }
   }
   /^[[:space:]]*\/\// || /e2e-schemi: ok/ { next }
+  /^(test|async function|function|const [A-Za-z0-9_]+ = )/ { og = 0 }
+  /page\.(goto|reload)\(/ { og = FNR }
+  /\.waitFor\(|(^|[^A-Za-z0-9_.])settled\(/ { og = 0 }
+  og && /getByRole\("option"/ && /\.(click|dblclick|check)\(/ {
+    print FILENAME ":" FNR ": clic su un menù a comparsa dopo goto/reload (riga " og ") senza locator.waitFor(): la pagina può ancora spostarlo fuori dallo schermo (errore 521)"; n++
+  }
   /page\.(goto|reload)\(|waitForEvent\("page"\)/ { g = 1; gl = FNR }
   g && /await / && !/page\.(goto|reload)\(/ {
     if ($0 ~ /await expect\(/ && $0 !~ /expect\.poll/) {

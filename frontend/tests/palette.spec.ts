@@ -42,7 +42,7 @@ test("dalla palette si va a una pagina e si apre l'assistente", async ({
   await ready(page)
   await page.getByRole("button", { name: "Cerca ovunque" }).click()
   await page.keyboard.type("contatti")
-  await page.getByRole("option", { name: "Contatti" }).first().click()
+  await page.getByRole("option", { name: "Contatti" }).first().click() // e2e-schemi: ok, la palette è un dialogo fisso: la pagina sotto non la sposta
   await expect(page).toHaveURL(/\/contatti/)
   await page.keyboard.press("Control+k")
   await expect(
