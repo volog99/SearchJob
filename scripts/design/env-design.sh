@@ -20,6 +20,7 @@ export VAULT_PASSWORD="${AUDIT_VAULT_PASSWORD:-$AUDIT_PASSWORD}"
 export START_WORKER=false      # nessun task in coda eseguito (niente AI, niente invii)
 export SCHEDULE_SEARCH=false   # niente ricerche pianificate
 export ROUTING_ENABLED=false   # niente OSRM
+export SOURCES_ONLINE=false    # niente letture vere delle fonti (EURES, Jobicy… accese di serie)
 export SERVER_LOG=false        # niente file in data/logs
 export API=http://localhost:8010
 export WEB=http://localhost:5174

@@ -41,7 +41,8 @@ else
 fi
 (cd backend && uv run alembic upgrade head >/dev/null && uv run python searchjob/initial_data.py >/dev/null)
 # FASTAPI_ENV=development: la rotta /private serve ai test «classici» per creare gli utenti (errore 307)
-(cd backend && SCHEDULE_SEARCH=false ROUTING_ENABLED=false FASTAPI_ENV=development \
+# SOURCES_ONLINE=false: EURES e le fonti remote sono accese di serie, ma una ricerca delle prove non esce in rete
+(cd backend && SCHEDULE_SEARCH=false ROUTING_ENABLED=false SOURCES_ONLINE=false FASTAPI_ENV=development \
   exec uv run fastapi run searchjob/main.py --port "$api_port" >"$work/api.log" 2>&1) &
 api_pid=$!
 # alla fine si ferma il backend e si aspetta che sia davvero spento: un'esecuzione subito dopo non deve

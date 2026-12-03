@@ -51,6 +51,8 @@ def test_recovery_password(
     client: TestClient, normal_user_token_headers: dict[str, str]
 ) -> None:
     with (
+        # invio finto: prima il test apriva davvero una connessione SMTP verso smtp.example.com (guardia di rete)
+        patch("searchjob.api.routes.login.send_email", return_value=None) as sent,
         patch("searchjob.core.config.settings.SMTP_HOST", "smtp.example.com"),
         patch("searchjob.core.config.settings.SMTP_USER", "admin@example.com"),
         patch(
@@ -66,6 +68,7 @@ def test_recovery_password(
         assert r.json() == {
             "message": "Se l'email è registrata, ti abbiamo inviato un link per recuperare la password"
         }
+        sent.assert_called_once()
 
 
 def test_recovery_password_user_not_exits(

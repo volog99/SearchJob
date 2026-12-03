@@ -59,6 +59,10 @@ flowchart LR
     `privacy.pseudonymize()`;
   - i 21 ruoli, con prompt e skill, sono in `roles/`;
   - nei test i provider sono finti (`backend/tests/fakes/`).
+- **Niente rete vera nelle prove:** in pytest la guardia `_no_real_network` (`tests/conftest.py`) fa fallire il
+  test che apre una connessione fuori da questo PC; `SOURCES_ONLINE=false` (pytest, `scripts/e2e.sh`) dà alle
+  ricerche un client delle fonti senza rete (`jobs/search.py`, `sources_client`), perché EURES e le fonti remote
+  sono accese di serie.
 - **Dati:** tutto in `data/`, che non si committa mai: database, cassaforte, documenti e log. La cartella si
   sposta con `SEARCHJOB_DATA_DIR` (`core/paths.py`), il database con `DATABASE_URL`.
 
@@ -115,7 +119,7 @@ comportarsi come le altre.
   novità per `lastmod` (data dell'ultima visita legata ai filtri della ricerca), rispetta robots.txt e il suo
   Crawl-delay con un tetto di 60 s per agenzia che conta anche le sitemap, e filtra per mansione e zona dall'indirizzo
   (`jobs/sources/url_place.py`). Prima di aggiungerla: prova con lo User-Agent del progetto e `webpolicy.never_read`.
-- **EURES (API pubblica senza chiave, T10):** `jobs/sources/eures.py` cerca per URI ESCO del mestiere
+- **EURES (API pubblica senza chiave, T10, accesa di serie dal 03/12/2026):** `jobs/sources/eures.py` cerca per URI ESCO del mestiere
   (`esco.occupation_uri`, se i file ESCO ci sono) o per parola chiave, per paese (`config.paesi`, di serie `it`) e
   per regione NUTS-2, l'unico livello che l'API filtra; la provincia si controlla qui con la tabella ISTAT
   `jobs/data/nuts3_it.yaml`. Una richiesta ogni 10 s (Crawl-delay di europa.eu), tetto di 60 s, solo novità
@@ -124,7 +128,7 @@ comportarsi come le altre.
   aggiunta dall'utente (riconosciuti da `detect.py` per sottodominio o primo pezzo del percorso): Ashby, Recruitee,
   Workable, Breezy, Pinpoint, Manatal (API pubbliche JSON), Teamtailor (feed RSS), BambooHR (`/careers/list`, non
   documentato: fragile). `ats/common.py` ha luogo e timeout comuni; `sources/pay.py` tiene lo stipendio come RAL
-  solo se è in euro e annuo, altrimenti resta in `raw["stipendio"]`. Fonti remote, tutte spente di serie e con la
+  solo se è in euro e annuo, altrimenti resta in `raw["stipendio"]`. Fonti remote, tutte accese di serie (03/12/2026) e con la
   citazione in `raw["attribution"]`: `jobicy` (API, `geo=italy`, al massimo una lettura l'ora come chiedono i
   termini), `himalayas` (API, `country=IT`, solo la prima pagina perché robots.txt vieta `page=`, niente annunci
   scaduti, link di candidatura invariato), `weworkremotely` (feed RSS ufficiale, solo annunci aperti al mondo o

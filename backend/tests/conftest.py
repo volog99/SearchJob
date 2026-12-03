@@ -3,6 +3,7 @@ import shutil
 import tempfile
 from collections.abc import Generator
 from pathlib import Path
+from typing import Any
 
 # una cartella temporanea per processo: due pytest nello stesso checkout non si cancellano più il database a
 # vicenda (errore 72), e nel repo non resta nessun file
@@ -10,6 +11,7 @@ os.environ["SEARCHJOB_TEST_DIR"] = tempfile.mkdtemp(prefix="searchjob-test-")
 os.environ["DATABASE_URL"] = f"sqlite:///{Path(os.environ['SEARCHJOB_TEST_DIR'], 'test.db').as_posix()}"
 os.environ["START_WORKER"] = "false"
 os.environ["ROUTING_ENABLED"] = "false"  # nessuna richiesta OSRM vera nei test (i test del tragitto la riaccendono)
+os.environ["SOURCES_ONLINE"] = "false"  # le fonti accese di serie (EURES, Jobicy…) leggono da un client senza rete
 os.environ["SERVER_LOG"] = "false"  # nessun file in data/logs durante i test
 # valori finti: i test girano anche senza .env (clone nuovo, worktree)
 os.environ.setdefault("SECRET_KEY", "test-secret-key-solo-per-i-test-0123456789")
@@ -121,6 +123,31 @@ def _no_real_web(monkeypatch: pytest.MonkeyPatch) -> None:
             return []
 
     monkeypatch.setattr(websearch, "get_backend", lambda: _NoWeb())
+
+
+LOOPBACK = {"127.0.0.1", "::1", "localhost"}
+
+
+@pytest.fixture(autouse=True)
+def _no_real_network(monkeypatch: pytest.MonkeyPatch) -> Generator[list[str]]:
+    """Guardia: nessun test apre connessioni vere fuori da questo PC (fonti, siti, API). Ogni tentativo trova
+    «rete vera disabilitata» e a fine test lo fa fallire con l'indirizzo: serve un trasporto finto
+    (`httpx.MockTransport`, respx) o la funzione da sostituire. I server locali dei test restano raggiungibili."""
+    import socket
+
+    real, attempts = socket.create_connection, []
+
+    def _guarded(address: tuple[str, int], *args: Any, **kwargs: Any) -> socket.socket:
+        host, port = address[0], address[1]
+        if str(host) in LOOPBACK:
+            return real(address, *args, **kwargs)
+        attempts.append(f"{host}:{port}")
+        raise ConnectionRefusedError(f"rete vera disabilitata nei test: {host}:{port}")
+
+    monkeypatch.setattr(socket, "create_connection", _guarded)
+    yield attempts
+    if attempts:
+        pytest.fail(f"Il test è uscito in rete senza un trasporto finto: {', '.join(attempts[:5])}")
 
 
 @pytest.fixture(autouse=True)
