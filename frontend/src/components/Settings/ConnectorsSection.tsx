@@ -16,6 +16,7 @@ import { K } from "@/lib/queryKeys"
 import ConnectorSetupCard from "./ConnectorSetupCard"
 import CustomConnectorForm from "./CustomConnectorForm"
 import { errorText } from "./errorText"
+import McpServerCard from "./McpServerCard"
 import PluginLibrary from "./PluginLibrary"
 
 type Choice = {
@@ -189,6 +190,7 @@ export default function ConnectorsSection() {
           </div>
         ))}
       </section>
+      <McpServerCard />
       <section className="flex flex-col gap-3">
         <h3 className="font-semibold">Plugin</h3>
         <p className="text-muted-foreground">

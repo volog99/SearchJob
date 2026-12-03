@@ -17,7 +17,10 @@
 **Ogni avvio successivo:**
 - fa il backup dei dati in `data\backup`, tenendo le ultime 5 copie e, per ogni versione precedente del
   database, l'ultima copia fatta prima dell'aggiornamento (non sparisce mai con i backup successivi);
-- se la cartella è un clone git, propone gli aggiornamenti («Aggiorno adesso? s/n»);
+- se la cartella è un clone git, l'app controlla da sola (all'avvio e ogni 6 ore) se su GitHub c'è una versione
+  nuova: sotto l'intestazione compare **«C'è una versione nuova di SearchJob»** e in Impostazioni → Sistema,
+  scheda **Aggiornamenti**, ci sono i titoli delle novità e il pulsante **Aggiorna** (il controllo scarica solo
+  la storia di git: nessun dato tuo esce dal PC);
 - se SearchJob è già acceso, apre solo il browser.
 
 **Per spegnerlo:** doppio clic su **`Ferma SearchJob.bat`**.
@@ -33,6 +36,11 @@
 - Se l'interfaccia non si ricompila, SearchJob parte con la versione precedente e mostra sotto l'intestazione
   l'avviso giallo **«Interfaccia non aggiornata»** con la data: i dettagli sono in `avvio.log`, al prossimo
   avvio si riprova e l'avviso sparisce da solo.
+- **Aggiorna** chiede conferma, poi SearchJob si chiude e `avvia.ps1` fa backup di `data`, `git pull`,
+  dipendenze, migrazioni e interfaccia, poi riparte da capo con la versione nuova. Se un passo non riesce
+  (anche la compilazione dell'interfaccia: una build fallita annulla l'aggiornamento) torna da solo alla versione e ai
+  dati di prima e l'app mostra **«Aggiornamento non riuscito»** (si chiude con «Chiudi»; dettagli in
+  `avvio.log`). Con file di SearchJob modificati a mano l'aggiornamento con un clic non parte.
 - Se il backup dei dati non riesce, l'avvio si ferma con un messaggio e il database **non** viene aggiornato:
   i dati restano come prima.
 
@@ -429,8 +437,12 @@ cd frontend && bun install && bun run dev     # interfaccia su :5173
 scripts/check.sh                              # test backend, lint, build e E2E (scripts/e2e.sh)
 ```
 
-- Gli E2E (`scripts/e2e.sh`) avviano backend e interfaccia propri sulle porte 8010 e 5180, con database e `data/`
-  in una cartella temporanea: l'app vera non viene toccata. La cassaforte di prova usa `E2E_VAULT_PASSWORD`
+- Gli E2E (`scripts/e2e.sh`) compilano l'interfaccia (`vite build`, in `backend/searchjob/frontend` come
+  l'avvio) e avviano un backend proprio sulla porta 8010 che la serve, come l'app vera, con database e `data/`
+  in una cartella temporanea: i dati dell'app vera non vengono toccati (la build sì, rifatta dallo stesso codice,
+  come fa già `check.sh`). Mentre si scrive un test, `scripts/e2e.sh --dev
+  tests/<file>.spec.ts` salta la build e usa il server di sviluppo di Vite su :5180 (su Windows ogni tanto
+  rifiuta un modulo e la pagina resta vuota, errore 420: in CI gira la build). La cassaforte di prova usa `E2E_VAULT_PASSWORD`
   (predefinita `password-e2e-123`).
 - La verifica completa gira su GitHub Actions a ogni PR verso `main` (`.github/workflows/check.yml`: `check.sh`
   senza E2E e 3 giri di E2E, su Linux e su Windows). In locale si lancia solo il file di test che si sta scrivendo

@@ -1,7 +1,8 @@
 ﻿# SearchJob: avvio con doppio clic su Windows, senza Docker (docs/avvio.md, «Windows: doppio clic»).
 # Installa gli strumenti mancanti solo per l'utente (nessun permesso di amministratore), configura .env al
 # primo avvio, prepara backend e interfaccia, fa il backup dei dati, aggiorna il database e avvia SearchJob.
-# Riparte da solo dopo «Applica» della modalità sviluppatore (codice 3). Registro: data\logs\avvio.log
+# Riparte da solo dopo «Applica» della modalità sviluppatore (codice 3) e dopo «Aggiorna» (codice 4). Registro: data\logs\avvio.log
+param([int]$Relaunch = 0)  # rilanci dopo un aggiornamento riuscito (Invoke-Relaunch in aggiorna.ps1)
 $ErrorActionPreference = "Continue"
 $Root = (Resolve-Path (Join-Path $PSScriptRoot "..\..")).Path
 Set-Location $Root
@@ -102,25 +103,9 @@ if ($LASTEXITCODE -eq 2) { Fail "Risolvi il problema indicato sopra e riapri il 
 Py env
 if ($LASTEXITCODE -ne 0) { Fail "Configurazione automatica (.env) non riuscita: vedi il messaggio sopra." }
 
-# 4. Aggiornamenti con un clic (solo se la cartella è un clone git).
-if ((Get-Command git -ErrorAction SilentlyContinue) -and (Test-Path (Join-Path $Root ".git"))) {
-    # con "Continue" un 2>$null su un comando nativo scrive comunque l'errore nel registro
-    $ErrorActionPreference = "SilentlyContinue"
-    git fetch --quiet 2>$null
-    $fetched = $LASTEXITCODE
-    $behind = $null
-    if ($fetched -eq 0) { $behind = git rev-list --count "HEAD..@{u}" 2>$null }  # senza ramo remoto: vuoto
-    $ErrorActionPreference = "Continue"
-    if ($fetched -eq 0) {
-        if ($behind -and [int]$behind -gt 0) {
-            $answer = Read-Host "C'è una versione nuova di SearchJob ($behind modifiche). Aggiorno adesso? (s/n)"
-            if ($answer -match "^[sS]") {
-                git pull --ff-only
-                if ($LASTEXITCODE -ne 0) { Warn "Aggiornamento non riuscito: si continua con la versione attuale." }
-            }
-        }
-    }
-}
+# 4. Aggiornamenti con un clic: li controlla l'app (avviso nel Pannello); «Aggiorna» fa uscire il server
+#    con il codice 4 e qui Update-SearchJob aggiorna, oppure torna alla versione di prima (aggiorna.ps1).
+. (Join-Path $PSScriptRoot "aggiorna.ps1")
 
 # 5. Backend e Chromium (per i PDF dei CV).
 Say "Preparo il backend (il primo avvio richiede qualche minuto)..."
@@ -166,6 +151,7 @@ $Port = "$(Py port 8000)".Trim()
 $BindHost = "$(Py host)".Trim()
 Set-Content -Path $PortFile -Value $Port
 $env:RESTART_ON_APPLY = "true"
+$env:UPDATE_ON_EXIT = "true"
 $StopFlag = Join-Path $Root "data\stop.flag"
 Remove-Item $StopFlag -ErrorAction SilentlyContinue
 Start-Job -ArgumentList $Port -ScriptBlock {
@@ -202,6 +188,7 @@ while ($true) {
     Pop-Location
     if (Test-Path $StopFlag) { Remove-Item $StopFlag -ErrorAction SilentlyContinue; break }
     if ($code -eq 3) { Say "Riavvio con la personalizzazione applicata..."; Build-Frontend; continue }
+    if ($code -eq 4) { if (Update-SearchJob $Root | Select-Object -Last 1) { Invoke-Relaunch $PSCommandPath $Relaunch }; continue }
     Push-Location (Join-Path $Root "backend")
     uv run python -m searchjob.assistant.devmode.rollback
     $rolled = $LASTEXITCODE

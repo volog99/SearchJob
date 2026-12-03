@@ -39,4 +39,5 @@ Ogni tappa: test prima (TDD), campi vuoti provati, `prepr.sh`, PR in italiano, u
 | T3 | #135 | unita; quick 1931, E2E 217; errori 286-287 |
 | T4 | #136 | unita; quick 1934, E2E 219; ruolo Consigliere |
 | T5 | #137 | unita; numeri dei test non annotati (registro completato il 02/12/2026) |
-| T10 | #26 (nuovo repo) | in revisione; fonte `eures` spenta di serie, 16 test nuovi + contratto; errori 460-462 |
+| T7 | #27 | PR aperta; 29 test backend (controllo su repo git finti, servizio, `aggiorna.ps1` eseguito da PowerShell su un clone finto: ritorno indietro di codice e dati, build fallita, rilancio di `avvia.ps1`), 7 unitari, 2 E2E; errori 470–472 |
+| T10 | #26 (nuovo repo) | in revisione; fonte `eures` spenta di serie, 17 test nuovi + contratto; errori 460-462 |
