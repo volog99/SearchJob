@@ -22,6 +22,7 @@ import CommuteLine from "./CommuteLine"
 import DiscardDialog from "./DiscardDialog"
 import { discardedLine } from "./discarded"
 import { type Posting, scoreTone } from "./JobRow"
+import KnownContacts from "./KnownContacts"
 import SimilarJobs from "./SimilarJobs"
 
 function Points({
@@ -295,6 +296,7 @@ export default function JobDetail({
           </p>
         )}
       </div>
+      <KnownContacts profileId={profileId} jobId={jobId} jobTitle={job.title} />
       <SimilarJobs profileId={profileId} jobId={jobId} />
       <FromNotes kind="job" targetId={jobId} />
     </div>

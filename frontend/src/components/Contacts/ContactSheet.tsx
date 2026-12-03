@@ -21,6 +21,7 @@ import { handleError } from "@/utils"
 import CallDialog from "./CallDialog"
 import ContactHistory from "./ContactHistory"
 import { forgetContact } from "./contactRows"
+import Relationship from "./Relationship"
 import Reminders from "./Reminders"
 import WriteEmailDialog from "./WriteEmailDialog"
 
@@ -213,6 +214,7 @@ export default function ContactSheet({
                 Salva modifiche
               </Button>
             </form>
+            <Relationship contact={c} lastContact={detail.data.events[0]?.at} />
             <FromNotes kind="contact" targetId={c.id ?? ""} />
             <ContactHistory detail={detail.data} />
             <Reminders contactId={c.id ?? ""} items={detail.data.reminders} />
