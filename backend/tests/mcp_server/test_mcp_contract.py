@@ -48,6 +48,11 @@ def test_send_tools_ask_confirm_false_by_default() -> None:
             assert "confirm: true" in (tool.description or "")
         else:
             assert "confirm" not in props
+        if tool.name in SEND:  # l'invio vuole anche il codice del riepilogo appena mostrato
+            assert props["codice_conferma"]["default"] is None and "codice_conferma" not in required
+            assert "codice_conferma" in (tool.description or "")
+        else:
+            assert "codice_conferma" not in props
         assert not {"accept_risk", "identity_document_ids", "resend"} & set(props)  # mai da un client esterno
 
 

@@ -64,12 +64,20 @@ def owner_of(session: Session, profile: Profile) -> User:
 
 
 def masked(session: Session, profile_id: uuid.UUID | None, value: Any) -> Any:
-    """Maschera ricorsiva di testi, dizionari e liste con i valori noti del profilo e i riconoscitori generici."""
-    known = known_values(session, profile_id) if profile_id else {}
+    """Maschera ricorsiva di testi, dizionari e liste con i valori noti del profilo e i riconoscitori generici.
+
+    Senza profilo (elenco dei profili, errori prima di sapere quale) valgono i valori noti di tutti i profili."""
+    ids = [profile_id] if profile_id else list(session.exec(select(Profile.id)).all())
+    knowns = [known_values(session, pid) for pid in ids] or [{}]
+
+    def text(v: str) -> str:
+        for known in knowns:  # un giro per profilo: le chiavi dei valori noti si ripetono tra profili
+            v = pseudonymize(v, _PII, known)
+        return v
 
     def walk(v: Any) -> Any:
         if isinstance(v, str):
-            return pseudonymize(v, _PII, known)
+            return text(v)
         if isinstance(v, dict):
             return {k: walk(x) for k, x in v.items()}
         if isinstance(v, list | tuple):

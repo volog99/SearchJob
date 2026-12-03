@@ -34,6 +34,19 @@ def _fold(text: str | None) -> str:
     return "".join(c for c in s if not unicodedata.combining(c))
 
 
+def clean(text: Any, flags: list[str] | None = None) -> Any:
+    """Testo esterno (annunci, aziende, contatti) senza parti nascoste né caratteri invisibili; i segnali (testo
+    nascosto, istruzioni rivolte all'AI) si aggiungono a `flags` e arrivano al client come «avvisi»."""
+    if isinstance(text, list):
+        return [clean(t, flags) for t in text]
+    if not isinstance(text, str):
+        return text
+    out, found = sanitize_external(text)
+    if flags is not None:
+        flags.extend(f for f in found if f not in flags)
+    return out
+
+
 def _rows(limite: int) -> int:
     return max(1, min(limite, MAX_ROWS))
 
@@ -74,67 +87,82 @@ def cerca_annunci(s: Session, testo: str | None = None,
             continue
         if stato and (match.status if match else "nuovo") != stato:
             continue
-        out.append({"id": str(job.id), "titolo": data.get("title"), "azienda": data.get("company"),
-                    "luogo": data.get("location"), "punteggio": match.score if match else None,
-                    "stato": match.status if match else "nuovo", "attivo": job.active})
+        flags: list[str] = []
+        out.append({"id": str(job.id), "titolo": clean(data.get("title"), flags),
+                    "azienda": clean(data.get("company"), flags), "luogo": clean(data.get("location"), flags),
+                    "punteggio": match.score if match else None, "stato": match.status if match else "nuovo",
+                    "attivo": job.active, "avvisi": flags})
     return profile.id, sorted(out, key=lambda j: j["punteggio"] or 0, reverse=True)[:_rows(limite)]
 
 
 def leggi_annuncio(s: Session, annuncio: str) -> Out:
     job, profile = owned_job(s, annuncio)
     data, match = job.data or {}, s.get(JobMatch, job.id)
+    flags: list[str] = []
     return profile.id, {
-        "id": str(job.id), "titolo": data.get("title"), "azienda": data.get("company"),
-        "luogo": data.get("location"), "link": job.url, "requisiti": data.get("requirements"),
-        "descrizione": sanitize_external(data.get("description") or job.raw_text or "")[0][:4000],
+        "id": str(job.id), "titolo": clean(data.get("title"), flags), "azienda": clean(data.get("company"), flags),
+        "luogo": clean(data.get("location"), flags), "link": job.url,
+        "requisiti": clean(data.get("requirements"), flags),
+        "descrizione": clean(data.get("description") or job.raw_text or "", flags)[:4000],
         "canale": data.get("apply_channel"), "scade_il": data.get("expires_at"),
-        "punteggio": match.score if match else None, "pro": match.pros if match else [],
-        "lacune": match.gaps if match else [], "rischi": match.scam_flags if match else [],
-        "stato": match.status if match else "nuovo"}
+        "punteggio": match.score if match else None, "pro": clean(match.pros if match else [], flags),
+        "lacune": clean(match.gaps if match else [], flags), "rischi": match.scam_flags if match else [],
+        "stato": match.status if match else "nuovo", "avvisi": flags}
 
 
-def _application(app: Any) -> dict[str, Any]:
-    return {"id": str(app.id), "annuncio": str(app.job_id), "titolo": app.title, "azienda": app.company,
+def _application(app: Any, flags: list[str]) -> dict[str, Any]:
+    return {"id": str(app.id), "annuncio": str(app.job_id), "titolo": clean(app.title, flags),
+            "azienda": clean(app.company, flags),
             "canale": app.channel, "stato": app.status, "motivo": app.reason,
             "inviata_il": app.sent_at.isoformat() if app.sent_at else None,
             "bozza_sollecito": bool(app.followup_draft), "sollecito_inviato_il":
                 app.followup_sent_at.isoformat() if app.followup_sent_at else None,
-            "spontanea": app.kind == "spontaneous"}  # niente nomi degli allegati: potrebbero essere documenti
+            "spontanea": app.kind == "spontaneous", "avvisi": flags}  # niente nomi degli allegati (documenti)
 
 
 def candidature(s: Session, stato: str | None = None, limite: int = 20, profilo: str | None = None) -> Out:
     profile = profile_for(s, profilo)
     apps = list_applications(profile.id, s, owner_of(s, profile))
-    return profile.id, [_application(a) for a in apps if not stato or a.status == stato][:_rows(limite)]
+    return profile.id, [_application(a, []) for a in apps if not stato or a.status == stato][:_rows(limite)]
 
 
 def leggi_candidatura(s: Session, candidatura: str) -> Out:
     app, profile = owned_application(s, candidatura)
     user = owner_of(s, profile)
     row = next(a for a in list_applications(profile.id, s, user) if a.id == app.id)
-    events = [{"quando": e.created_at.isoformat(), "evento": e.kind, "dettaglio": e.detail}
+    flags: list[str] = []
+    events = [{"quando": e.created_at.isoformat(), "evento": e.kind, "dettaglio": clean(e.detail, flags)}
               for e in list_events(app.id, s, user)]
-    return profile.id, {**_application(row), "registro": events, "bozza_sollecito": app.followup_draft}
+    return profile.id, {**_application(row, flags), "registro": events,
+                        "bozza_sollecito": clean(app.followup_draft, flags)}
 
 
 def aziende(s: Session, testo: str | None = None, limite: int = 20, profilo: str | None = None) -> Out:
     profile = profile_for(s, profilo)
     wanted = _fold(testo)
-    out = [{"id": str(c.company.id), "nome": c.company.name, "comune": c.company.municipality,
-            "settore": c.company.sector, "sito": c.company.domain, "esclusa": c.excluded, "punteggio": c.score,
-            "riassunto": c.summary}
-           for c in list_companies(profile.id, s, owner_of(s, profile))
-           if not wanted or wanted in _fold(f"{c.company.name} {c.company.municipality} {c.company.sector}")]
-    return profile.id, out[:_rows(limite)]
+    rows = [c for c in list_companies(profile.id, s, owner_of(s, profile))
+            if not wanted or wanted in _fold(f"{c.company.name} {c.company.municipality} {c.company.sector}")]
+    out = []
+    for c in rows[:_rows(limite)]:
+        flags: list[str] = []
+        out.append({"id": str(c.company.id), "nome": clean(c.company.name, flags),
+                    "comune": clean(c.company.municipality, flags), "settore": clean(c.company.sector, flags),
+                    "sito": clean(c.company.domain, flags), "esclusa": c.excluded, "punteggio": c.score,
+                    "riassunto": clean(c.summary, flags), "avvisi": flags})
+    return profile.id, out
 
 
 def contatti(s: Session, testo: str | None = None, limite: int = 20, profilo: str | None = None) -> Out:
     profile = profile_for(s, profilo)
     rows = list_contacts(profile.id, s, owner_of(s, profile), q=testo or None)
-    return profile.id, [{"id": str(c.id), "nome": c.title, "ruolo": c.role, "azienda": c.company_name,
-                         "email": c.email, "telefono": c.phone, "da_non_contattare": c.status == "do_not_contact",
-                         "ultimo_contatto": c.last_contact.isoformat() if c.last_contact else None}
-                        for c in rows][:_rows(limite)]
+    out = []
+    for c in rows[:_rows(limite)]:
+        flags: list[str] = []
+        out.append({"id": str(c.id), "nome": clean(c.title, flags), "ruolo": clean(c.role, flags),
+                    "azienda": clean(c.company_name, flags), "email": clean(c.email, flags),
+                    "telefono": clean(c.phone, flags), "da_non_contattare": c.status == "do_not_contact",
+                    "ultimo_contatto": c.last_contact.isoformat() if c.last_contact else None, "avvisi": flags})
+    return profile.id, out
 
 
 def appunti(s: Session, confirm: bool = False, profilo: str | None = None) -> Out:
