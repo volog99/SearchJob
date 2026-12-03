@@ -3345,10 +3345,6 @@ export type ImportPreviewOut = {
      * Notes
      */
     notes?: Array<string>;
-    /**
-     * Document Id
-     */
-    document_id?: string | null;
 };
 
 /**

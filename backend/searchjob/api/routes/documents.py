@@ -69,11 +69,12 @@ async def upload_documents(profile_id: uuid.UUID, files: list[UploadFile], sessi
             items = [images_to_pdf(items)]
         except ValueError as exc:
             raise HTTPException(422, f"Unione delle pagine: {exc}") from None
-    out = []
-    for filename, data in items:
+    for filename, data in items:  # prima si controllano tutti: un rifiuto non lascia salvati i file precedenti
         if filename.lower().endswith(".zip") and is_linkedin_archive(data):  # altrimenti diventa tanti CSV illeggibili
             raise HTTPException(422, f"{filename}: è l'archivio di LinkedIn. Per portarlo nel profilo usa "
                                      "«Importa da LinkedIn o Europass» nella pagina Profilo")
+    out = []
+    for filename, data in items:
         try:
             out += ingest_many(session, profile, filename, data, batch=batch)
         except VaultLocked:

@@ -1,7 +1,8 @@
 """Profilo dall'archivio LinkedIn o da un CV Europass, ed export Europass (spec C §2.4, tappa T13).
 
 Due passi: `import` legge il file e risponde con l'anteprima (nulla si salva); `import/apply` salva solo le voci
-scelte. Una credenziale digitale europea (EDC, JSON) non è un CV: va nei Documenti come gli altri attestati.
+scelte. Una credenziale digitale europea (EDC, JSON) non è un CV: l'anteprima la riconosce e la finestra, con la
+conferma dell'utente, la carica nei Documenti con la loro rotta.
 """
 
 import json
@@ -13,21 +14,20 @@ from fastapi import APIRouter, HTTPException, Response, UploadFile
 from pydantic import BaseModel, ConfigDict
 
 from searchjob.api.deps import CurrentUser, SessionDep
-from searchjob.core.vault import VaultLocked
-from searchjob.documents.ingest import ingest_upload
-from searchjob.documents.readers.credentials import is_edc
+from searchjob.documents import is_edc
 from searchjob.profiles import Sheet, auto_accept, imports
 from searchjob.profiles.models import get_owned_profile
 
 router = APIRouter(tags=["profiles"])
 MAX_IMPORT = 25 * 1024 * 1024
+CHUNK = 1024 * 1024
+EDC_NOTE = "È una credenziale digitale europea: non va nel profilo ma si conserva nei Documenti"
 
 
 class ImportPreviewOut(BaseModel):
-    format: Literal["linkedin", "europass", "edc"]
+    format: Literal["linkedin", "europass", "edc"]  # «edc»: credenziale, da confermare nei Documenti
     items: list[imports.ImportPreviewItem] = []
     notes: list[str] = []
-    document_id: uuid.UUID | None = None  # solo per la credenziale EDC salvata nei Documenti
 
 
 class ImportApplyIn(BaseModel):
@@ -54,19 +54,18 @@ async def preview_import(profile_id: uuid.UUID, file: UploadFile, session: Sessi
                          user: CurrentUser) -> ImportPreviewOut:
     """Anteprima delle voci del file, ognuna con «nuovo», «doppione» o «conflitto»: non salva nulla."""
     profile = get_owned_profile(session, user, profile_id)
-    data = await file.read()
     filename = file.filename or "file"
-    if len(data) > MAX_IMPORT:
-        raise HTTPException(413, f"{filename}: file troppo grande (max 25 MB)")
-    if filename.lower().endswith((".json", ".jsonld")) and _edc(data):
-        try:
-            document = ingest_upload(session, profile, filename, data)
-        except VaultLocked:
-            raise HTTPException(409, "Sblocca la cassaforte per salvare la credenziale") from None
-        return ImportPreviewOut(format="edc", document_id=document.id,
-                                notes=["Credenziale digitale europea salvata nei Documenti"])
+    data = bytearray()
+    while chunk := await file.read(CHUNK):  # a pezzi: un file enorme si ferma al tetto, non resta tutto in memoria
+        data += chunk
+        if len(data) > MAX_IMPORT:
+            raise HTTPException(413, f"{filename}: file troppo grande per un CV o un archivio del profilo")
+    if filename.lower().endswith((".json", ".jsonld")) and _edc(bytes(data)):
+        # Spec §2.4: le credenziali si conservano nei Documenti. L'anteprima non salva: la finestra chiede conferma
+        # e carica il file con la rotta dei Documenti, che lo legge e lo cifra come gli altri attestati.
+        return ImportPreviewOut(format="edc", notes=[EDC_NOTE])
     try:
-        result = imports.read_import(filename, data)
+        result = imports.read_import(filename, bytes(data))
     except imports.UnsupportedImport as exc:
         raise HTTPException(422, f"{filename}: {exc}"[:300]) from None
     sheet = Sheet.model_validate(profile.sheet or {})

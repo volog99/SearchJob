@@ -4,6 +4,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query"
 import { useState } from "react"
 
 import {
+  DocumentsService,
   type ImportPreviewItem,
   type ImportPreviewOut,
   ProfilesService,
@@ -49,6 +50,7 @@ const FIELD: Record<string, string> = {
 const FORMAT: Record<string, string> = {
   linkedin: "archivio LinkedIn",
   europass: "CV Europass",
+  edc: "file della credenziale europea",
 }
 
 /** Testo breve di una voce: elenchi e indirizzo appiattiti; i dati personali col nome del campo. */
@@ -207,6 +209,40 @@ function Preview({
   )
 }
 
+/** Credenziale EDC: l'anteprima non salva; con la conferma il file va nei Documenti con la loro rotta. */
+function SaveCredential({
+  profileId,
+  file,
+  onDone,
+}: {
+  profileId: string
+  file: File
+  onDone: () => void
+}) {
+  const queryClient = useQueryClient()
+  const { showSuccessToast, showErrorToast } = useCustomToast()
+  const save = useMutation({
+    mutationFn: () =>
+      DocumentsService.uploadDocuments({
+        path: { profile_id: profileId },
+        body: { files: [file] },
+      }),
+    onSuccess: async () => {
+      showSuccessToast("Credenziale digitale europea salvata nei Documenti")
+      await refreshProfile(queryClient, profileId)
+      onDone()
+    },
+    onError: handleError.bind(showErrorToast),
+  })
+  return (
+    <DialogFooter>
+      <Button onClick={() => save.mutate()} disabled={save.isPending}>
+        Salva nei Documenti
+      </Button>
+    </DialogFooter>
+  )
+}
+
 export function exportEuropass(profileId: string) {
   return runDownload(`europass:${profileId}`, async () => {
     const res = await ProfilesService.exportEuropass({
@@ -220,23 +256,25 @@ export function exportEuropass(profileId: string) {
 export default function ImportDialog({ profileId }: { profileId: string }) {
   const [open, setOpen] = useState(false)
   const [preview, setPreview] = useState<ImportPreviewOut>()
-  const { showSuccessToast, showErrorToast } = useCustomToast()
+  const [file, setFile] = useState<File>()
+  const { showErrorToast } = useCustomToast()
   const read = useMutation({
     mutationFn: (file: File) =>
       ProfilesService.previewImport({
         path: { profile_id: profileId },
         body: { file },
       }),
-    onSuccess: ({ data }) => {
-      if (data.format === "edc") {
-        showSuccessToast("Credenziale digitale europea salvata nei Documenti")
-        setOpen(false)
-        return
-      }
+    onSuccess: ({ data }, file) => {
+      setFile(file)
       setPreview(data)
     },
     onError: handleError.bind(showErrorToast),
   })
+  const close = () => {
+    setOpen(false)
+    setPreview(undefined)
+    setFile(undefined)
+  }
   return (
     <>
       <div className="flex flex-wrap gap-2">
@@ -247,13 +285,7 @@ export default function ImportDialog({ profileId }: { profileId: string }) {
           Esporta in formato Europass (XML)
         </Button>
       </div>
-      <Dialog
-        open={open}
-        onOpenChange={(o) => {
-          setOpen(o)
-          if (!o) setPreview(undefined)
-        }}
-      >
+      <Dialog open={open} onOpenChange={(o) => (o ? setOpen(true) : close())}>
         <DialogContent className="sm:max-w-2xl">
           <DialogHeader>
             <DialogTitle>
@@ -267,15 +299,17 @@ export default function ImportDialog({ profileId }: { profileId: string }) {
                 : "Niente AI e nessun accesso a LinkedIn: si legge solo il file che scegli."}
             </DialogDescription>
           </DialogHeader>
-          {preview ? (
-            <Preview
-              profileId={profileId}
-              preview={preview}
-              onDone={() => {
-                setOpen(false)
-                setPreview(undefined)
-              }}
-            />
+          {preview?.format === "edc" && file ? (
+            <>
+              <p>{preview.notes?.[0]}</p>
+              <SaveCredential
+                profileId={profileId}
+                file={file}
+                onDone={close}
+              />
+            </>
+          ) : preview ? (
+            <Preview profileId={profileId} preview={preview} onDone={close} />
           ) : (
             <div className="flex flex-col gap-3">
               <ul className="list-disc pl-5 text-sm">
