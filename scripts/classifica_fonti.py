@@ -5,7 +5,7 @@ Scrive `esito` e `verificato_il` nell'elenco e il rapporto `docs/fonti/<giorno>-
 Rete vera: robots.txt rispettato, 1 richiesta ogni 2 s per dominio, portali vietati mai letti. Nessun sito si attiva.
 La logica sta in `backend/searchjob/jobs/site_survey.py` (testata); qui solo l'avvio. Uso, dalla cartella backend:
   uv run python ../scripts/classifica_fonti.py              # tutti i siti
-  uv run python ../scripts/classifica_fonti.py indeed jooble   # solo questi id (l'elenco resta intero)
+  uv run python ../scripts/classifica_fonti.py indeed jooble   # solo questi id: rapporto <giorno>-classificazione-parziale.md
 """
 
 import sys
@@ -34,7 +34,8 @@ def main(only: list[str]) -> int:
         rows = site_survey.survey(chosen, client, progress=progress)
     save_user_sites(site_survey.apply_outcomes(sites, rows, day))
     REPORTS.mkdir(parents=True, exist_ok=True)
-    out = REPORTS / f"{day}-classificazione.md"
+    # un giro parziale non sovrascrive il rapporto completo: va in un file a parte
+    out = REPORTS / f"{day}-classificazione{'-parziale' if only else ''}.md"
     out.write_text(site_survey.report(rows, day), encoding="utf-8", newline="\n")
     print(f"Rapporto: {out}")  # noqa: T201
     return 0

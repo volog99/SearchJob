@@ -264,6 +264,24 @@ def test_requirements_sanitized(db: Session, profile: Profile, monkeypatch: pyte
     assert "​" not in json.dumps(fake.calls, ensure_ascii=False)
 
 
+def test_redirect_checks_robots_of_the_new_host_before_reading(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Revisione PR #42: dopo un redirect verso un altro host si legge prima il suo robots.txt, col ritmo per dominio."""
+    monkeypatch.setattr(settings, "ALLOW_PRIVATE_URLS", True)
+    seen: list[str] = []
+    routes = {"https://esempio.it/lavora": httpx.Response(301, headers={"location": "https://www.esempio.it/lavora"}),
+              "https://esempio.it/robots.txt": httpx.Response(200, text=""),
+              "https://www.esempio.it/robots.txt": httpx.Response(200, text="User-agent: *\nDisallow: /\n"),
+              "https://www.esempio.it/lavora": httpx.Response(200, text="pagina")}
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen.append(str(request.url))
+        return routes.get(str(request.url), httpx.Response(404))
+
+    with httpx.Client(transport=httpx.MockTransport(handler)) as client, pytest.raises(PermissionError):
+        fetch_page("https://esempio.it/lavora", client)
+    assert "https://www.esempio.it/lavora" not in seen
+
+
 def test_redirect_to_forbidden_portal_blocked() -> None:
     client = _client({"https://esempio.it/lavora": httpx.Response(302, headers={"location": "https://www.linkedin.com/jobs/1"}),
                       "https://www.linkedin.com/jobs/1": httpx.Response(200, text="portale")})

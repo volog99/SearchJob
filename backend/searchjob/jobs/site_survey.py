@@ -17,10 +17,15 @@ import httpx
 from searchjob.catalog import UserSite
 from searchjob.jobs.classify import Classification, Kind, classify_site
 from searchjob.jobs.limits import Limits
-from searchjob.jobs.manual import USER_AGENT, fetch_response, robots_for
+from searchjob.jobs.manual import (
+    USER_AGENT,
+    RobotsDisallowed,
+    fetch_response,
+    robots_for,
+)
 from searchjob.jobs.sources.agency_jsonld import agencies
 from searchjob.jobs.sources.jsonld import extract_jobpostings
-from searchjob.jobs.webpolicy import host
+from searchjob.jobs.webpolicy import ForbiddenRedirect, host
 
 MAX_PAGE = 500_000  # come fetch_page
 # Adattatori dedicati già presenti in `jobs/sources/` (valori di `SourceKind`); le agenzie si leggono da agencies.yaml
@@ -80,10 +85,13 @@ def job_section(html: str, url: str) -> str | None:
     """Collegamento alla sezione lavoro dello stesso sito (testo o percorso con parole del lavoro), il migliore."""
     best: tuple[int, str] | None = None
     for href, inner in _LINK.findall(html or ""):
-        link = urljoin(url, href.strip())
-        parts = urlsplit(link)
-        if (parts.scheme not in ("http", "https") or not _same_site(link, url) or link.rstrip("/") == url.rstrip("/")
-                or _ARTICLE.search(parts.path)):
+        try:
+            link = urljoin(url, href.strip())
+            parts = urlsplit(link)
+            if (parts.scheme not in ("http", "https") or not _same_site(link, url)
+                    or link.rstrip("/") == url.rstrip("/") or _ARTICLE.search(parts.path)):
+                continue
+        except ValueError:  # indirizzo scritto male nella pagina (es. «http://[x»): si salta il collegamento
             continue
         text = " ".join(_TAG.sub(" ", inner).split())
         path = re.sub(r"[/_\-.]+", " ", f"{parts.hostname} {parts.path}")
@@ -99,6 +107,7 @@ class _Read:
     html: str = ""
     final: str = ""
     problem: str = ""
+    fetched: bool = False  # pagina scaricata davvero
 
 
 def _read(url: str, client: httpx.Client, lim: Limits, cache: Robots) -> _Read:
@@ -107,21 +116,22 @@ def _read(url: str, client: httpx.Client, lim: Limits, cache: Robots) -> _Read:
         return _Read(first, final=url)  # portali vietati: nessuna richiesta
     fallback = first if first.kind == "jsonld_ats" else None  # piattaforma nota: si riconosce dall'indirizzo
     try:
-        robots = robots_for(url, client, cache)
-        if lim.respect_robots and not robots.can_fetch(USER_AGENT, url):
-            return _Read(classify_site(url, "", robots, lim), final=url)
+        # robots.txt e ritmo per dominio anche dopo ogni redirect: li controlla fetch_response
         response = fetch_response(url, client, cache, respect_robots=lim.respect_robots, lim=lim)
         final = str(response.url)
-        if host(final) != host(url):
-            robots = robots_for(final, client, cache)
-    except PermissionError as exc:  # redirect verso un sito vietato o una rete privata
+        robots = robots_for(final, client, cache)  # già letto da fetch_response: nessuna richiesta in più
+    except RobotsDisallowed as exc:
+        return _Read(classify_site(exc.url, "", robots_for(exc.url, client, cache), lim), final=exc.url)
+    except ForbiddenRedirect as exc:
         return _Read(Classification("vietato", str(exc)), final=url)
+    except PermissionError as exc:  # troppi reindirizzamenti, rete privata: non letto, con il motivo
+        return _Read(fallback, final=url, problem=f"non letto: {exc}")
     except httpx.HTTPStatusError as exc:
         return _Read(fallback, final=url, problem=f"risponde HTTP {exc.response.status_code}")
     except (httpx.HTTPError, ValueError, OSError) as exc:
         return _Read(fallback, final=url, problem=f"irraggiungibile ({type(exc).__name__})")
     html = response.text[:MAX_PAGE]
-    return _Read(classify_site(final, html, robots, lim), html, final)
+    return _Read(classify_site(final, html, robots, lim), html, final, fetched=True)
 
 
 def _moved_to(final: str, site: UserSite, others: list[UserSite]) -> UserSite | None:
@@ -148,7 +158,7 @@ def survey_site(site: UserSite, client: httpx.Client, others: list[UserSite], li
     c = read.classification
     if c is not None and c.kind == "layout" and (section := job_section(read.html, read.final)):
         tried = _read(section, client, lim, cache)
-        if tried.classification is not None:
+        if tried.fetched and tried.classification is not None:  # sezione vietata o giù: resta l'esito della home
             read, page, note = tried, tried.final, f" (letta la sezione lavoro {urlsplit(tried.final).path})"
             c = tried.classification
     if c is None:
@@ -163,7 +173,10 @@ def survey(sites: list[UserSite], client: httpx.Client, lim: Limits | None = Non
     cache: Robots = {}
     rows = []
     for site in sites:
-        row = survey_site(site, client, sites, lim, cache)
+        try:
+            row = survey_site(site, client, sites, lim, cache)
+        except Exception as exc:  # noqa: BLE001 — l'errore di un sito resta su quel sito, il giro continua
+            row = SurveyRow(site, None, f"errore nella classificazione ({type(exc).__name__})")
         rows.append(row)
         if progress:
             progress(row)

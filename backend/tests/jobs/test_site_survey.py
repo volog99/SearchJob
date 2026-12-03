@@ -142,6 +142,68 @@ def test_bare_domain_down_retries_with_www() -> None:
     assert row.kind == "jsonld_ats" and row.page == "https://www.gazzettafinta.it/"
 
 
+def test_broken_link_in_page_does_not_stop_the_run() -> None:
+    broken = httpx.Response(200, text='<html><body><a href="http://[x">Lavoro</a></body></html>')
+    row, _ = _one(_site("rotto.it"), {"https://rotto.it/": broken})
+    assert row.kind == "layout"
+    assert site_survey.job_section('<a href="http://[x">Lavoro</a>', "https://rotto.it/") is None
+
+
+def test_one_site_exploding_does_not_stop_the_others(monkeypatch: pytest.MonkeyPatch) -> None:
+    real = site_survey.extract_jobpostings
+
+    def flaky(html: str, url: str) -> list:  # type: ignore[type-arg]
+        if "esplode" in url:
+            raise RuntimeError("pagina strana")
+        return real(html, url)
+
+    monkeypatch.setattr(site_survey, "extract_jobpostings", flaky)
+    sites = [_site("esplode.it", sid="a"), _site("dittafinta.it", sid="b")]
+    with _web({"https://esplode.it/": _html("jsonld.html"), "https://dittafinta.it/": _html("jsonld.html")}, []) as c:
+        rows = site_survey.survey(sites, c)
+    assert rows[0].kind is None and "RuntimeError" in rows[0].reason
+    assert rows[1].kind == "jsonld_ats"
+
+
+def test_redirect_reads_robots_of_the_final_host_first() -> None:
+    moved = httpx.Response(301, headers={"location": "https://www.dittafinta.it/"})
+    row, calls = _one(_site("dittafinta.it"), {
+        "https://dittafinta.it/": moved,
+        "https://www.dittafinta.it/robots.txt": httpx.Response(200, text="User-agent: *\nDisallow: /\n"),
+        "https://www.dittafinta.it/": _html("jsonld.html")})
+    assert row.kind == "solo_email" and "robots" in row.reason
+    assert "https://www.dittafinta.it/" not in calls  # pagina mai scaricata
+
+
+def test_redirect_waits_the_limiter_for_the_new_host(monkeypatch: pytest.MonkeyPatch) -> None:
+    waited: list[str] = []
+
+    class Recorder(jsonld.DomainRateLimiter):
+        def wait(self, url: str) -> None:
+            waited.append(url)
+
+    monkeypatch.setattr(jsonld, "limiter", Recorder(0))
+    moved = httpx.Response(301, headers={"location": "https://www.dittafinta.it/"})
+    _one(_site("dittafinta.it"), {"https://dittafinta.it/": moved, "https://www.dittafinta.it/": _html("jsonld.html")})
+    assert waited.index("https://www.dittafinta.it/robots.txt") < waited.index("https://www.dittafinta.it/")
+
+
+def test_too_many_redirects_is_not_read_not_forbidden() -> None:
+    loop = httpx.Response(302, headers={"location": "https://giro.it/"})
+    row, _ = _one(_site("giro.it"), {"https://giro.it/": loop})
+    assert row.kind is None and "reindirizzamenti" in row.reason
+
+
+def test_job_section_forbidden_by_robots_keeps_the_home_outcome() -> None:
+    robots = httpx.Response(200, text="User-agent: *\nDisallow: /annunci/\n")
+    row, calls = _one(_site("quotidianofinto.it"), {
+        "https://quotidianofinto.it/robots.txt": robots,
+        "https://quotidianofinto.it/": _html("home_generica.html"),
+        "https://quotidianofinto.it/annunci/lavoro": _html("jsonld.html")})
+    assert row.kind == "layout" and row.page == "https://quotidianofinto.it/" and "sezione" not in row.reason
+    assert "https://quotidianofinto.it/annunci/lavoro" not in calls
+
+
 def test_empty_list() -> None:
     assert site_survey.survey([], httpx.Client(transport=httpx.MockTransport(lambda r: httpx.Response(500)))) == []
     assert "| Sito |" in site_survey.report([], "2026-12-03")

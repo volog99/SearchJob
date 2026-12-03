@@ -67,6 +67,14 @@ def robots_for(url: str, client: httpx.Client,
     return robots
 
 
+class RobotsDisallowed(PermissionError):
+    """robots.txt vieta la pagina `url` (anche quella raggiunta con un redirect)."""
+
+    def __init__(self, url: str) -> None:
+        super().__init__("Il sito non consente la lettura automatica di questa pagina: incolla il testo dell'annuncio")
+        self.url = url
+
+
 def fetch_response(url: str, client: httpx.Client | None = None,
                    robots_cache: dict[str, urllib.robotparser.RobotFileParser] | None = None, *,
                    respect_robots: bool = True, lim: Limits | None = None,
@@ -84,12 +92,16 @@ def fetch_response(url: str, client: httpx.Client | None = None,
                               "incolla il testo dell'annuncio")
     owned = client is None
     client = client or httpx.Client(timeout=20, headers={"User-Agent": USER_AGENT})
+    cache = robots_cache if robots_cache is not None else {}
+
+    def allowed_then_wait(target: str) -> None:  # anche a ogni redirect: robots.txt del nuovo host prima della pagina
+        if respect_robots and not robots_for(target, client, cache).can_fetch(USER_AGENT, target):
+            raise RobotsDisallowed(target)
+        jsonld.limiter.wait(target)
+
     try:
-        if respect_robots and not robots_for(url, client, robots_cache).can_fetch(USER_AGENT, url):
-            raise PermissionError("Il sito non consente la lettura automatica di questa pagina: "
-                                  "incolla il testo dell'annuncio")
-        jsonld.limiter.wait(url)
-        response = webpolicy.safe_get(client, url, headers=headers)
+        allowed_then_wait(url)
+        response = webpolicy.safe_get(client, url, headers=headers, before_redirect=allowed_then_wait)
         response.raise_for_status()
         return response
     finally:
