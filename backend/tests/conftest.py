@@ -19,7 +19,7 @@ os.environ.setdefault("FASTAPI_ENV", "development")  # route private usate dai t
 
 import pytest
 from fastapi.testclient import TestClient
-from sqlmodel import Session, SQLModel, delete
+from sqlmodel import Session, SQLModel, col, delete, update
 
 from searchjob.core.config import settings
 from searchjob.core.db import engine, init_db
@@ -63,6 +63,19 @@ def db(test_db_file: None) -> Generator[Session]:
         yield session
         statement = delete(User)
         session.execute(statement)
+        session.commit()
+
+
+@pytest.fixture(scope="module", autouse=True)
+def _no_tasks_across_files(db: Session) -> Generator[None]:
+    """A fine file i task rimasti in coda si chiudono: il `run_pending()` di un altro file nello stesso processo
+    (pytest -n) non li esegue più, né con le sue AI finte né con richieste vere a fonti inventate."""
+    yield
+    from searchjob.core.tasks import Task
+
+    with Session(engine) as session:
+        session.exec(update(Task).where(col(Task.status) == "queued")  # type: ignore[call-overload]
+                     .values(status="error", error="Lasciato in coda da un altro file di test"))
         session.commit()
 
 
