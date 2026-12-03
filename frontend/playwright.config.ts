@@ -119,5 +119,8 @@ export default defineConfig({
         url: baseURL,
         // con la porta delle prove mai riusare un server già acceso: potrebbe parlare con i dati veri
         reuseExistingServer: !process.env.CI && !webPort,
+        // in CI si stampa anche l'uscita di Vite: se il server cade a metà (ERR_CONNECTION_REFUSED) il motivo
+        // resta nel log del job (errore 323); in locale resta in silenzio
+        stdout: process.env.CI ? 'pipe' : 'ignore',
       },
 });
