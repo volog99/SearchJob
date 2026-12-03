@@ -14,7 +14,11 @@ _(nessuno ancora)_
 
 ## Modifiche piccole
 
-_(nessuna ancora)_
+### M1. Chiavi delle fonti dentro Fonti — decisa il 03/12/2026 (parte di S3)
+**Pagina:** Annunci → Fonti. Oggi le fonti senza chiave mostrano «Serve la chiave» con un link a
+Impostazioni → Sistema (Adzuna, Jooble, Reddit, ricerca web Tavily/Brave/Google). Proposta accettata: sezione
+«Chiavi delle fonti» nella linguetta, con stato (mancante / valida / non valida), «Prova la chiave» e il link per
+ottenerla; resta anche in Impostazioni (stessi dati, nessun doppione di salvataggio).
 
 ## Funzioni nuove
 
@@ -47,6 +51,20 @@ contesto di moltissimi modelli: utile per B e per i prezzi di C. Per la qualità
 
 **Vincoli:** nessun campo obbligatorio (ruolo senza soglia = comportamento attuale); nessuna dipendenza nuova;
 test con provider finti; privacy invariata (DeepSeek è cloud: `pseudonymize()` vale già).
+
+### S2. Report in tempo reale di «Trova fonti» — decisa il 03/12/2026 (parte di S3)
+Oggi si vede solo che la ricerca gira (task in background) e le proposte arrivano alla fine. Richiesta: vedere
+cosa sta facendo e cosa trova mentre lavora. Proposta accettata: pannello che si aggiorna in diretta, una riga per
+passo (query inviata e motore, risultati; per ogni sito: tipo riconosciuto — ATS noto, dati strutturati, JSON del
+sito, layout da imparare —, pertinenza, proposto o scartato e perché, costo stimato se serve l'AI); le proposte
+compaiono man mano; il resoconto dell'ultima ricerca resta consultabile.
+
+### S3. Rifare la linguetta Fonti: più chiara e facile — decisa il 03/12/2026
+L'utente ha visto «Aggiungi a mano», «Impara» e «Trova fonti», ma vuole la pagina ripensata: migliore, più
+comprensibile, più facile da usare. Comprende M1 (chiavi) e S2 (report in diretta). Cambia la disposizione:
+serve il mockup (Anteprima UI, linguetta Fonti) approvato dall'utente prima del codice.
+Funziona già e va conservato: aggiunta a mano con classificazione, «Impara» con costo e anteprima, «Da reimparare»,
+interruttori per fonte, limiti, recensioni, proposte da attivare o scartare.
 
 ## Dubbi
 
