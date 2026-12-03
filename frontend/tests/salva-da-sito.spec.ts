@@ -39,6 +39,7 @@ test("riceve l'annuncio dalla pagina che l'ha aperta e lo salva", async ({
   const [popup] = await Promise.all([
     context.waitForEvent("page"),
     page.evaluate(() => {
+      // e2e-schemi: ok, apre solo la finestra e manda un messaggio: serve il documento, non l'interfaccia
       const w = window.open("/importa", "searchjob")
       window.addEventListener("message", (e) => {
         if (e.source === w && e.data === "searchjob-ready")
