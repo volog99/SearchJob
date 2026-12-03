@@ -65,6 +65,8 @@ TOOLS: list[tuple[Callable[..., r.Out], Kind, str]] = [
      "confirm: true e quel codice; senza il codice giusto non parte nulla."),
 ]
 KIND = {fn.__name__: kind for fn, kind, _ in TOOLS}
+# Campi che escono senza maschera: solo il link pubblico dell'annuncio, non un dato dell'utente (errore 522)
+PUBLIC_FIELDS: dict[str, tuple[str, ...]] = {"leggi_annuncio": ("link",)}
 
 
 GENERIC = "Errore imprevisto in SearchJob: riprova o controlla l'app"
@@ -103,7 +105,7 @@ def call(fn: Callable[..., r.Out], **kwargs: Any) -> str:
     with open_session() as session:
         try:
             profile_id, data = fn(session, **kwargs)
-            return _dump(masked(session, profile_id, data))
+            return _dump(masked(session, profile_id, data, PUBLIC_FIELDS.get(fn.__name__, ())))
         except Exception as exc:
             if error_text(exc) in (GENERIC, NO_DB):
                 log.exception("Strumento MCP %s", fn.__name__)
