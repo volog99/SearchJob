@@ -130,7 +130,7 @@ def merge(session: Session, keep: Contact, drop: Contact) -> Contact:  # noqa: P
         if value and getattr(keep, key) and getattr(keep, key) != value and value not in alt:
             alt.append(value)
     keep.alt_values = alt
-    for key in FIELDS:
+    for key in (*FIELDS, "tie_strength", "recontact_weeks"):  # CRM compreso: il promemoria «risentirsi» resta
         if not getattr(keep, key) and getattr(drop, key):
             setattr(keep, key, getattr(drop, key))
     from searchjob.notes.service import move_links
