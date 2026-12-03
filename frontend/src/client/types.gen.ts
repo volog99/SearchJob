@@ -7159,6 +7159,48 @@ export type UpdatePassword = {
 };
 
 /**
+ * UpdateStatus
+ */
+export type UpdateStatus = {
+    /**
+     * Enabled
+     */
+    enabled: boolean;
+    /**
+     * Available
+     */
+    available?: boolean;
+    /**
+     * Can Update
+     */
+    can_update?: boolean;
+    /**
+     * Behind
+     */
+    behind?: number;
+    /**
+     * Commits
+     */
+    commits?: Array<string>;
+    /**
+     * Problem
+     */
+    problem?: string | null;
+    /**
+     * Checked At
+     */
+    checked_at?: string | null;
+    /**
+     * Failed At
+     */
+    failed_at?: string | null;
+    /**
+     * Updating
+     */
+    updating?: boolean;
+};
+
+/**
  * UploadSummary
  */
 export type UploadSummary = {
@@ -15792,6 +15834,70 @@ export type maintenanceRestoreGoodBackupResponses = {
 };
 
 export type maintenanceRestoreGoodBackupResponse = maintenanceRestoreGoodBackupResponses[keyof maintenanceRestoreGoodBackupResponses];
+
+export type updatesReadUpdateStatusData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/updates/';
+};
+
+export type updatesReadUpdateStatusResponses = {
+    /**
+     * Successful Response
+     */
+    200: UpdateStatus;
+};
+
+export type updatesReadUpdateStatusResponse = updatesReadUpdateStatusResponses[keyof updatesReadUpdateStatusResponses];
+
+export type updatesCheckUpdatesData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/updates/check';
+};
+
+export type updatesCheckUpdatesResponses = {
+    /**
+     * Successful Response
+     */
+    200: UpdateStatus;
+};
+
+export type updatesCheckUpdatesResponse = updatesCheckUpdatesResponses[keyof updatesCheckUpdatesResponses];
+
+export type updatesApplyUpdateData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/updates/apply';
+};
+
+export type updatesApplyUpdateResponses = {
+    /**
+     * Successful Response
+     */
+    200: UpdateStatus;
+};
+
+export type updatesApplyUpdateResponse = updatesApplyUpdateResponses[keyof updatesApplyUpdateResponses];
+
+export type updatesDismissUpdateFailureData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/updates/failure';
+};
+
+export type updatesDismissUpdateFailureResponses = {
+    /**
+     * Successful Response
+     */
+    200: UpdateStatus;
+};
+
+export type updatesDismissUpdateFailureResponse = updatesDismissUpdateFailureResponses[keyof updatesDismissUpdateFailureResponses];
 
 export type mcpMcpConfigData = {
     body?: never;

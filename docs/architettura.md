@@ -33,9 +33,20 @@ flowchart LR
   build fallisce resta la versione precedente e `setup_env.py frontend-failed` lascia
   `data/.interfaccia-non-aggiornata`: l'app lo mostra sotto l'intestazione (`GET /utils/startup-status/`,
   `core/startup.py`) finché una build non riesce (errore 290).
+
   Il backup all'avvio ruota solo le proprie cartelle (5 più l'ultima per schema) e non ruota se la copia del
   database non è sana (errore 450). Un ripristino con uno schema più vecchio lascia `data/.ripristino-da-completare`:
   la stessa barra chiede di riavviare finché la migrazione non l'ha aggiornato (errore 451).
+
+  Aggiornamento con un clic (T7): con `UPDATE_ON_EXIT` (lo mette solo `avvia.ps1`) il modulo `updates` fa
+  `git fetch` all'avvio e ogni 6 ore e confronta con il ramo seguito; «Aggiorna» (`POST /updates/apply`) fa
+  uscire il server con il **codice 4** (`core/restart.py`, come il codice 3 della modalità sviluppatore).
+  `avvia.ps1` chiama `Update-SearchJob` di `scripts/windows/aggiorna.ps1`: commit annotato, backup di `data/`,
+  `git pull --ff-only`, `uv sync`, migrazioni, interfaccia; se un passo fallisce `git reset --hard` al commit
+  annotato, `data/` ripristinata dal backup e segnale `data/.aggiornamento-non-riuscito` (avviso nell'app).
+  Se riesce, `Invoke-Relaunch` chiude il registro e rilancia `avvia.ps1` (`-Relaunch n`, al massimo 3) così
+  passi di avvio e funzioni della versione nuova valgono subito; dentro l'aggiornamento `Fail` della build
+  diventa un passo non riuscito, non un'uscita.
 - **Accesso:** utente unico con login automatico (`POST /login/auto`). Con l'interruttore «Più utenti» tornano le
   pagine di accesso.
 - **Backend:** FastAPI e SQLModel su SQLite in modalità WAL (`core/db.py`), migrazioni in
@@ -88,6 +99,7 @@ Ognuno espone un'interfaccia piccola; non si importano gli interni di un altro m
 | obligations | obblighi NASpI/ADI e registro delle ricerche; `public_services.py`: servizi pubblici e avvisi normativi da `data/servizi.yaml` (fonte e data), scelti con regione ed età facoltative |
 | offers | confronto offerte e trattativa |
 | plugins | plugin dichiarativi (ruoli, comandi, connettori) |
+| updates | controllo delle versioni nuove su GitHub (solo git, nessun dato dell'utente), richiesta di aggiornamento (codice 4) e avviso di aggiornamento non riuscito |
 | api | rotte FastAPI che collegano i moduli all'interfaccia |
 | api/mcp_server | server MCP (`python -m searchjob mcp`, stdio) per Claude Desktop: stesse funzioni delle rotte, uscite pseudonimizzate, invii solo con `confirm: true` e il codice del riepilogo |
 

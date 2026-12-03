@@ -45,6 +45,7 @@ export const K = {
   appSettings: "app-settings",
   maintenance: "maintenance",
   startupStatus: "startup-status",
+  updates: "updates",
   applications: "applications",
   catalog: "catalog",
   chat: "chat",
