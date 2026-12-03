@@ -10,6 +10,7 @@ import { K } from "@/lib/queryKeys"
 import KeysSection from "./KeysSection"
 import MaintenanceCard from "./MaintenanceCard"
 import { fieldAnchor } from "./settingsFields"
+import UpdateCard from "./UpdateCard"
 import { useAppSettings } from "./useAppSettings"
 
 const when = (value?: string | null) => (value ? formatDateTime(value) : "n.d.")
@@ -77,6 +78,7 @@ export default function SystemSection({
   return (
     <div className="flex flex-col gap-6">
       <SystemCard />
+      <UpdateCard admin={admin} />
       {admin && <MaintenanceCard data={data} save={save} />}
       {admin ? (
         <div id={fieldAnchor("chiavi_api")} className="flex flex-col gap-4">
