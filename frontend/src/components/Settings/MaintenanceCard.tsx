@@ -129,6 +129,7 @@ export default function MaintenanceCard({
         description:
           `${preview.jobs} annunci scartati o scaduti da più di ${preview.months} mesi, senza candidatura, ` +
           `e ${preview.files} file non più usati: circa ${mb(preview.bytes)}. ` +
+          "Se una fonte ripropone un annuncio scartato e cancellato, torna come nuovo. " +
           "Prima faccio un backup del database e dei file.",
         confirmLabel: "Pulisci",
         destructive: true,

@@ -48,6 +48,7 @@ test("la pulizia mostra cosa cancella e senza conferma non cancella nulla", asyn
   await expect(dialog).toContainText("3 file")
   await expect(dialog).toContainText("5,0 MB")
   await expect(dialog).toContainText("Prima faccio un backup")
+  await expect(dialog).toContainText("torna come nuovo")
   await dialog.getByRole("button", { name: "Annulla" }).click()
   await expect(dialog).toBeHidden()
   expect(applied).toBe(false)
