@@ -10,7 +10,7 @@ from collections.abc import Callable, Iterator
 from datetime import UTC, datetime
 from html.parser import HTMLParser
 from typing import Any
-from urllib.parse import urlsplit
+from urllib.parse import urljoin, urlsplit
 
 import httpx
 
@@ -30,17 +30,23 @@ _UNITS = {"YEAR": "ral", "MONTH": "mese", "WEEK": "settimana", "DAY": "giorno", 
 
 
 class DomainRateLimiter:
-    """Al massimo una richiesta ogni `interval` secondi per dominio."""
+    """Al massimo una richiesta ogni `interval` secondi per dominio (di più dove `slow_down` lo chiede)."""
 
     def __init__(self, interval: float = 2.0, clock: Callable[[], float] = time.monotonic,
                  sleep: Callable[[float], None] = time.sleep) -> None:
         self.interval, self.clock, self.sleep = interval, clock, sleep
         self._last: dict[str, float] = {}
+        self._slow: dict[str, float] = {}
+
+    def slow_down(self, url: str, seconds: float) -> None:
+        """Intervallo più lungo per un dominio, es. il Crawl-delay di robots.txt."""
+        host = urlsplit(url).netloc
+        self._slow[host] = max(seconds, self._slow.get(host, 0.0))
 
     def wait(self, url: str) -> None:
         host = urlsplit(url).netloc
         if (last := self._last.get(host)) is not None:
-            delay = last + self.interval - self.clock()
+            delay = last + max(self.interval, self._slow.get(host, 0.0)) - self.clock()
             if delay > 0:
                 self.sleep(delay)
         self._last[host] = self.clock()
@@ -144,7 +150,7 @@ def _identifier(value: Any, page: str) -> str | None:
 
 def _posting(node: dict[str, Any], url: str) -> RawJob:
     low, high, unit = _salary(node.get("baseSalary"))
-    own_url = node.get("url") if isinstance(node.get("url"), str) else None
+    own_url = urljoin(url, node["url"].strip()) if isinstance(node.get("url"), str) and node["url"].strip() else None
     return RawJob(source_kind="jsonld", fetched_at=datetime.now(UTC), title=_text(node.get("title")),
                   company=_text(node.get("hiringOrganization")), location=_location(node.get("jobLocation")),
                   description=_text(node.get("description")), contract=_text(node.get("employmentType")),
@@ -202,10 +208,27 @@ def extract_jobpostings(html: str, url: str) -> list[RawJob]:
     return jobs
 
 
+def _entries(root: ET.Element) -> list[tuple[str, str | None]]:
+    """Coppie (indirizzo, lastmod) degli elementi `url`/`sitemap`; lastmod solo se è una data ISO."""
+    out: list[tuple[str, str | None]] = []
+    for item in root:
+        loc = next((el.text.strip() for el in item if el.tag.rsplit("}", 1)[-1] == "loc" and el.text), None)
+        mod = next((el.text.strip() for el in item if el.tag.endswith("lastmod") and el.text), None)
+        if loc:
+            out.append((loc, mod if mod and re.match(r"\d{4}-\d{2}-\d{2}", mod) else None))
+    return out
+
+
 def _sitemap_locs(url: str, client: httpx.Client, depth: int = 0, child: str | None = None,
                   strict: bool = False) -> list[str]:
-    """Indirizzi della sitemap (e delle sottomappe). Con `strict` una sitemap irraggiungibile (rete giù) solleva
-    l'errore invece di sembrare vuota: serve a chi la usa come elenco principale degli annunci."""
+    """Indirizzi della sitemap (vedi `sitemap_entries`)."""
+    return [loc for loc, _ in sitemap_entries(url, client, depth, child, strict)]
+
+
+def sitemap_entries(url: str, client: httpx.Client, depth: int = 0, child: str | None = None,
+                    strict: bool = False) -> list[tuple[str, str | None]]:
+    """(indirizzo, lastmod) della sitemap e delle sottomappe. Con `strict` una sitemap irraggiungibile (rete giù)
+    solleva l'errore invece di sembrare vuota: serve a chi la usa come elenco principale degli annunci."""
     from searchjob.jobs import (
         webpolicy,  # import ritardato (webpolicy → dedup → sources)
     )
@@ -222,11 +245,11 @@ def _sitemap_locs(url: str, client: httpx.Client, depth: int = 0, child: str | N
         return []
     except (httpx.HTTPError, ET.ParseError, PermissionError):
         return []
-    locs = [el.text.strip() for el in root.iter() if el.tag.endswith("loc") and el.text]
+    entries = _entries(root)
     if root.tag.endswith("sitemapindex") and depth < 2:
-        subs = [u for u in locs if not child or re.search(child, u)]  # solo le sottomappe degli annunci
-        return [u for sub in subs[:20] for u in _sitemap_locs(sub, client, depth + 1, child)]
-    return locs
+        subs = [u for u, _ in entries if not child or re.search(child, u)]  # solo le sottomappe degli annunci
+        return [e for sub in subs[:20] for e in sitemap_entries(sub, client, depth + 1, child)]
+    return entries
 
 
 def listing_urls(base_url: str, client: httpx.Client) -> list[str]:
