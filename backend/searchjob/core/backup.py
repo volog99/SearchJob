@@ -6,6 +6,7 @@ import os
 import sqlite3
 import tempfile
 import zipfile
+from collections.abc import Iterable
 from datetime import datetime
 from pathlib import Path
 
@@ -104,22 +105,32 @@ def apply_pending_restore(data_dir: Path) -> bool:
         if signal.exists() and schema_version(db) == code_head():
             signal.unlink(missing_ok=True)  # riavvio fatto: lo schema è aggiornato
         return False
-    if not _keep_current(data_dir):
+    try:
+        kept = _keep_current(data_dir)
+    except OSError:
         return False
-    (data_dir / "searchjob.db-shm").unlink(missing_ok=True)
-    pending.replace(db)
+    try:
+        (data_dir / "searchjob.db-shm").unlink(missing_ok=True)
+        pending.replace(db)
+    except OSError:  # errore 456: il database attuale torna al suo posto, il ripristino aspetta il prossimo avvio
+        log.exception("Database ripristinato non messo al suo posto: il ripristino si riprova al prossimo avvio")
+        if kept is not None:
+            _put_back(kept, kept.iterdir(), data_dir)
+        return False
     if schema_version(db) != code_head():
-        signal.write_text(datetime.now().isoformat(timespec="seconds"), encoding="utf-8")
+        _ask_restart(data_dir)
+    else:
+        signal.unlink(missing_ok=True)  # chiesto da un ritorno indietro fallito (errore 455): ora è completo
     return True
 
 
-def _keep_current(data_dir: Path) -> bool:
+def _keep_current(data_dir: Path) -> Path | None:
     """Sposta il database attuale con il suo -wal (SQLite lo riapplicherebbe al nuovo) in una sola cartella di
-    data/backup. Se uno dei due non si sposta, quello già spostato torna al suo posto e il ripristino aspetta il
-    prossimo avvio (errore 452)."""
+    data/backup e la restituisce (None se non c'era nulla). Se uno dei due non si sposta, quello già spostato torna
+    al suo posto, il ripristino aspetta il prossimo avvio (errore 452) e l'OSError risale."""
     current = [data_dir / f"searchjob.db{s}" for s in ("", "-wal") if (data_dir / f"searchjob.db{s}").exists()]
     if not current:
-        return True
+        return None
     stem = datetime.now().strftime("%Y-%m-%d_%H-%M-%S")  # ora locale, come setup_env.py
     folder, n = data_dir / "backup" / f"{stem}{BEFORE_RESTORE}", 1
     while folder.exists():
@@ -130,11 +141,36 @@ def _keep_current(data_dir: Path) -> bool:
     try:
         for path in current:
             path.replace(folder / path.name)
-            moved.append(path)
+            moved.append(folder / path.name)
     except OSError:
         log.exception("Database attuale non spostato: il ripristino si riprova al prossimo avvio")
-        for path in reversed(moved):
-            (folder / path.name).replace(path)
+        _put_back(folder, reversed(moved), data_dir)
+        raise
+    return folder
+
+
+def _put_back(folder: Path, files: Iterable[Path], data_dir: Path) -> None:
+    """Ritorno indietro che non blocca mai l'avvio (errore 455): ogni file prova a tornare in data/; se uno resta
+    nella cartella del backup l'app chiede un riavvio, che completa il ripristino ancora in attesa."""
+    stuck: list[Path] = []
+    for path in list(files):
+        try:
+            path.replace(data_dir / path.name)
+        except OSError:
+            log.exception("%s non tornato al suo posto", path.name)
+            stuck.append(path)
+    if stuck:
+        log.error("Database fuori posto: resta in %s; al prossimo avvio il ripristino si completa", folder)
+        _ask_restart(data_dir)
+        return
+    try:
         folder.rmdir()
-        return False
-    return True
+    except OSError:
+        log.warning("Cartella %s non rimossa", folder)
+
+
+def _ask_restart(data_dir: Path) -> None:
+    try:
+        (data_dir / RESTORE_SIGNAL).write_text(datetime.now().isoformat(timespec="seconds"), encoding="utf-8")
+    except OSError:
+        log.exception("Avviso di riavvio non scritto: riavvia SearchJob per completare il ripristino")
