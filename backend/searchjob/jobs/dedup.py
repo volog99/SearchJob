@@ -17,7 +17,7 @@ from sqlmodel import Session, select
 from searchjob.jobs.models import Job, JobPosting
 from searchjob.jobs.sources import normalize
 from searchjob.jobs.sources.base import RawJob
-from searchjob.profiles.sheet import normalize_name
+from searchjob.profiles import normalize_name
 
 AGGREGATORS = Path(__file__).resolve().parents[3] / "data-static" / "aggregator-domains.txt"
 TITLE_SIMILARITY = 0.85

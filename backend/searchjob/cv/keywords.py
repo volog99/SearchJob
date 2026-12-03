@@ -11,7 +11,7 @@ from difflib import SequenceMatcher
 
 import simplemma
 
-from searchjob.profiles.sheet import Sheet
+from searchjob.profiles import Sheet
 
 DEFAULT_LIMIT = 5
 MAX_REWRITTEN = 70  # % di frasi riscritte oltre cui si avvisa

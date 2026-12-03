@@ -10,7 +10,7 @@ from searchjob.ai.runner import run_role
 from searchjob.cv.fidelity import FidelityError, check_fidelity, title_refs
 from searchjob.cv.keywords import added_keywords, allowed_keywords, style_report
 from searchjob.jobs.clean import clean_text
-from searchjob.profiles.sheet import Sheet
+from searchjob.profiles import Sheet
 from searchjob.settings.service import get_settings
 
 

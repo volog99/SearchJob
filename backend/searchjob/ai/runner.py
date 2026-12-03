@@ -222,7 +222,7 @@ def known_values(session: Session, profile_id: uuid.UUID) -> dict[str, str]:
     contacts = profile.contacts or {}
     known: dict[str, str] = {}
     from searchjob.models import User
-    from searchjob.profiles.sheet import split_name
+    from searchjob.profiles import split_name
 
     owner = session.get(User, profile.owner_id)
     for i, full in enumerate(n for n in (basics.get("name"), profile.name, owner.full_name if owner else None) if n):

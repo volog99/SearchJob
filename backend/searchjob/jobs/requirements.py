@@ -10,9 +10,9 @@ from typing import Any
 
 import yaml
 
-from searchjob.cv.fidelity import experience_years
+from searchjob.cv import experience_years
 from searchjob.jobs.requirements_check import Status, check_requirement
-from searchjob.profiles.sheet import Sheet
+from searchjob.profiles import Sheet
 
 RULES = Path(__file__).parent / "data" / "requirements_rules.yaml"
 WINDOW = 80  # caratteri prima del requisito in cui cercare «richiesto» o «gradito»

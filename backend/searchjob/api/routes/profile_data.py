@@ -6,6 +6,7 @@ from sqlmodel import select
 
 from searchjob.api.deps import CurrentUser, SessionDep
 from searchjob.core.vault import VaultLocked, vault
+from searchjob.profiles import Preferences
 from searchjob.profiles.answers import Answer, seed_from_sheet, upsert_answer
 from searchjob.profiles.completeness import (
     ProfileCompletenessOut,
@@ -14,7 +15,6 @@ from searchjob.profiles.completeness import (
 )
 from searchjob.profiles.contacts import Contacts
 from searchjob.profiles.models import get_owned_profile
-from searchjob.profiles.preferences import Preferences
 from searchjob.profiles.protected import Category, get_category, set_category
 
 router = APIRouter(tags=["profile-data"])

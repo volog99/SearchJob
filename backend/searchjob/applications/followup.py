@@ -17,12 +17,12 @@ from searchjob.core import clock, tasks
 from searchjob.core.config import settings
 from searchjob.core.db import engine
 from searchjob.core.vault import vault
-from searchjob.cv.fidelity import check_fidelity
+from searchjob.cv import check_fidelity
 from searchjob.jobs.clean import posting_for_ai
 from searchjob.jobs.models import Job
 from searchjob.notifications.service import notify
+from searchjob.profiles import Sheet
 from searchjob.profiles.models import Profile
-from searchjob.profiles.sheet import Sheet
 from searchjob.settings.service import get_settings
 
 _last_check = 0.0

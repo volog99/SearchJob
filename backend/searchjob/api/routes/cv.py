@@ -8,16 +8,16 @@ from sqlmodel import select
 from searchjob.ai.runner import AllModelsFailed
 from searchjob.api.deps import CurrentUser, SessionDep
 from searchjob.core.vault import VaultLocked
+from searchjob.cv import FidelityError
 from searchjob.cv.ats import AtsReport, ats_report, target_from_job, target_from_text
-from searchjob.cv.fidelity import FidelityError
 from searchjob.cv.models import GeneratedCV
 from searchjob.cv.privacy_clause import needs_clause
 from searchjob.cv.refresh import cv_status
 from searchjob.cv.render import generate_cv
 from searchjob.cv.translate import translate_sheet
 from searchjob.jobs.models import Job
+from searchjob.profiles import Sheet
 from searchjob.profiles.models import get_owned_profile
-from searchjob.profiles.sheet import Sheet
 from searchjob.settings.service import get_settings
 
 router = APIRouter(tags=["cv"])

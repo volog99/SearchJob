@@ -14,13 +14,13 @@ from searchjob.applications.models import Application, InterviewPrep
 from searchjob.applications.stories import match_stories
 from searchjob.core import tasks
 from searchjob.core.db import engine
-from searchjob.cv.fidelity import check_fidelity
+from searchjob.cv import check_fidelity
 from searchjob.cv.settings import load as load_cv_settings
 from searchjob.jobs.clean import posting_for_ai
 from searchjob.jobs.legal import legal
 from searchjob.jobs.models import Job
+from searchjob.profiles import Sheet
 from searchjob.profiles.models import Profile
-from searchjob.profiles.sheet import Sheet
 from searchjob.profiles.stories import Story
 
 

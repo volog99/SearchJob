@@ -5,7 +5,7 @@ import re
 import unicodedata
 from typing import Any, Literal
 
-from searchjob.profiles.sheet import Sheet
+from searchjob.profiles import Sheet
 
 Status = Literal["ok", "missing", "unknown"]
 # patenti che ne includono altre (chi ha la C ha anche la B)

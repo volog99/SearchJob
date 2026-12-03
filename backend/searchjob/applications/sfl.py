@@ -13,8 +13,8 @@ from searchjob.core import tasks
 from searchjob.core.config import settings
 from searchjob.core.db import engine
 from searchjob.notifications.service import notify
+from searchjob.profiles import Preferences
 from searchjob.profiles.models import Profile
-from searchjob.profiles.preferences import Preferences
 
 PERIOD = 90
 REMIND_AT = PERIOD - 7

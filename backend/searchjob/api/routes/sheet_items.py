@@ -11,9 +11,8 @@ from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, ConfigDict
 
 from searchjob.api.deps import CurrentUser, SessionDep
-from searchjob.profiles import manual
+from searchjob.profiles import Sheet, manual
 from searchjob.profiles.models import Profile, get_owned_profile
-from searchjob.profiles.sheet import Sheet
 
 router = APIRouter(tags=["profiles"])
 

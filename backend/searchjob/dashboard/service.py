@@ -20,7 +20,7 @@ from searchjob.insights.metrics import outcome
 from searchjob.jobs.models import Job, JobMatch, SearchRun, Source
 from searchjob.jobs.occupation import normalize_title
 from searchjob.jobs.requirements import compare
-from searchjob.profiles.sheet import Sheet
+from searchjob.profiles import Sheet
 from searchjob.settings.keys import KeyOut, overview
 from searchjob.settings.service import get_settings
 

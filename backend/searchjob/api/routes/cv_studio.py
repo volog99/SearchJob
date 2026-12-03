@@ -23,10 +23,9 @@ from searchjob.cv.enrich import (
 from searchjob.cv.render import render_html
 from searchjob.cv.settings import CvSettings, load, photo_jpeg, photo_uri
 from searchjob.documents.models import Document
-from searchjob.profiles import manual
+from searchjob.profiles import Sheet, manual
 from searchjob.profiles.contacts import effective_contacts
 from searchjob.profiles.models import Profile, get_owned_profile
-from searchjob.profiles.sheet import Sheet
 
 router = APIRouter(tags=["cv"])
 MAX_PHOTO = 15 * 1024 * 1024

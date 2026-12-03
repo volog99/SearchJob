@@ -13,7 +13,7 @@ import pdfplumber
 import yaml
 from pydantic import BaseModel
 
-from searchjob.profiles.sheet import Sheet, split_name
+from searchjob.profiles import Sheet, split_name
 
 RULES_PATH = Path(__file__).parent / "data" / "ats_rules.yaml"
 MIN_TEXT = 40

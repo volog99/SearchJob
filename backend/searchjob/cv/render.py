@@ -24,9 +24,9 @@ from searchjob.cv.settings import CvSettings, photo_uri
 from searchjob.cv.settings import load as load_settings
 from searchjob.documents.models import Document
 from searchjob.documents.naming import archive_name
+from searchjob.profiles import Sheet, split_name
 from searchjob.profiles.contacts import Contacts, effective_contacts
 from searchjob.profiles.dates import parse_it_date
-from searchjob.profiles.sheet import Sheet, split_name
 
 Style = Literal["ats", "moderno", "europass"]
 STYLE_LABEL = {"ats": "ATS", "moderno": "Moderno", "europass": "Europass"}

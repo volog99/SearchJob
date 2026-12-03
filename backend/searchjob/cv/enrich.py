@@ -11,8 +11,8 @@ from sqlmodel import Session
 from searchjob.ai.runner import run_role
 from searchjob.cv.fidelity import check_fidelity
 from searchjob.cv.settings import load
+from searchjob.profiles import Patch, Sheet, Skill, Source
 from searchjob.profiles.proposals import Proposal
-from searchjob.profiles.sheet import Patch, Sheet, Skill, Source
 
 ROLE = "rafforza_cv"
 MAX_QUESTIONS, MAX_POINTS = 6, 4

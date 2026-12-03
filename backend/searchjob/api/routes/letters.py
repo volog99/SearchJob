@@ -11,10 +11,10 @@ from pydantic import BaseModel, Field
 from searchjob.ai.runner import AllModelsFailed
 from searchjob.api.deps import CurrentUser, SessionDep
 from searchjob.applications import profile_letter as pl
-from searchjob.cv.fidelity import FidelityError
+from searchjob.cv import FidelityError
 from searchjob.jobs.models import Job
+from searchjob.profiles import Sheet
 from searchjob.profiles.models import get_owned_profile
-from searchjob.profiles.sheet import Sheet
 
 router = APIRouter(tags=["letters"])
 

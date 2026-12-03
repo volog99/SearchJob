@@ -8,7 +8,7 @@ from typing import Any
 
 from searchjob.jobs.contacts import strip_contacts
 from searchjob.jobs.models import JobPosting
-from searchjob.privacy.sanitize import sanitize_external
+from searchjob.privacy import sanitize_external
 
 _TEXT_FIELDS = ("title", "company", "location", "comune", "contract", "schedule", "salary_unit", "description")
 _THIRD_PARTY = {"apply_email"}  # contatto dell'azienda: serve per inviare, non all'AI

@@ -14,8 +14,7 @@ from searchjob.companies.models import CompanyCandidate
 from searchjob.companies.sectors import sector as get_sector
 from searchjob.companies.sectors import sectors_for
 from searchjob.jobs.geo import find_comune
-from searchjob.profiles.preferences import Preferences
-from searchjob.profiles.sheet import Sheet
+from searchjob.profiles import Preferences, Sheet
 
 DEFAULT_RADIUS = 15
 

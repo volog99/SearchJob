@@ -27,9 +27,9 @@ from searchjob.jobs.scam import official_domain_violation
 from searchjob.mail import imap
 from searchjob.mail.models import MailSeen
 from searchjob.notifications.service import notify
-from searchjob.privacy.sanitize import sanitize_external
+from searchjob.privacy import sanitize_external
+from searchjob.profiles import normalize_name
 from searchjob.profiles.models import Profile
-from searchjob.profiles.sheet import normalize_name
 
 _NOREPLY = re.compile(r"no-?reply|do-?not-?reply|mailer-daemon|notifications?@", re.I)
 Category = Literal["colloquio", "rifiuto", "documenti", "conferma", "altro"]

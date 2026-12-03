@@ -18,8 +18,7 @@ from searchjob.jobs.esco import skill_group
 from searchjob.jobs.geo import distance_km
 from searchjob.jobs.models import Job, JobMatch, JobPosting
 from searchjob.jobs.rules import monthly_net
-from searchjob.profiles.preferences import Preferences
-from searchjob.profiles.sheet import normalize_name
+from searchjob.profiles import Preferences, normalize_name
 
 DISCARD_REASONS = ("troppo lontano", "stipendio", "ruolo", "azienda", "altro")
 COURSES = Path(__file__).resolve().parents[3] / "data-static" / "corsi.yaml"

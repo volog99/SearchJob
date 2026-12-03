@@ -8,7 +8,7 @@ from sqlmodel import Session
 
 from searchjob.commute import fuel, routing
 from searchjob.jobs.salary import posting_net
-from searchjob.profiles.preferences import Preferences
+from searchjob.profiles import Preferences
 from searchjob.settings.service import get_settings
 
 WORK_DAYS = 21

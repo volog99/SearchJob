@@ -12,7 +12,7 @@ from searchjob.ai.runner import AllModelsFailed
 from searchjob.api.deps import CurrentUser, SessionDep
 from searchjob.applications.models import Application
 from searchjob.contacts import service as contacts_service
-from searchjob.cv.fidelity import FidelityError
+from searchjob.cv import FidelityError
 from searchjob.offers import negotiate, service
 from searchjob.offers.models import OfferDetails
 from searchjob.profiles.models import get_owned_profile

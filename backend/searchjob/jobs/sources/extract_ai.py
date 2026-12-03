@@ -12,7 +12,7 @@ from sqlmodel import Session
 
 from searchjob.ai.runner import run_role
 from searchjob.jobs.sources.base import RawJob, html_text
-from searchjob.privacy.sanitize import sanitize_external
+from searchjob.privacy import sanitize_external
 
 MAX_TEXT = 12_000
 

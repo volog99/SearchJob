@@ -12,7 +12,7 @@ from typing import Any
 
 import yaml
 
-from searchjob.profiles.sheet import Sheet
+from searchjob.profiles import Sheet
 
 RULES = Path(__file__).parent / "data" / "quality_rules.yaml"
 _EMAIL = re.compile(r"[\w.+-]+@[\w-]+\.[\w.-]+")

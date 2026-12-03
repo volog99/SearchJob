@@ -13,8 +13,8 @@ from sqlmodel import Session, col, select
 
 from searchjob.core import tasks
 from searchjob.cv.models import GeneratedCV
+from searchjob.profiles import Sheet
 from searchjob.profiles.models import Profile
-from searchjob.profiles.sheet import Sheet
 
 KEEP_VERSIONS = 5
 REFRESH_DELAY = 8.0  # secondi dopo l'ultimo dato aggiunto: una sola rigenerazione per una serie

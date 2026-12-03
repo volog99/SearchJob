@@ -9,9 +9,9 @@ from typing import Any
 
 from sqlmodel import Session
 
+from searchjob.profiles import Sheet, split_name
 from searchjob.profiles.answers import find_answer
 from searchjob.profiles.contacts import effective_contacts
-from searchjob.profiles.sheet import Sheet, split_name
 
 # L'ordine conta: prima ciò che non va mai compilato in automatico
 _PATTERNS: list[tuple[str, re.Pattern[str]]] = [(kind, re.compile(rx, re.I)) for kind, rx in [

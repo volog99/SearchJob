@@ -16,8 +16,8 @@ from searchjob.obligations import journal as journal_mod
 from searchjob.obligations import service
 from searchjob.obligations.models import Summons
 from searchjob.obligations.rules import ObligationDue
+from searchjob.profiles import Preferences, Support
 from searchjob.profiles.models import get_owned_profile
-from searchjob.profiles.preferences import Preferences, Support
 
 router = APIRouter(tags=["obligations"])
 

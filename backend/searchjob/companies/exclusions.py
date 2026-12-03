@@ -12,8 +12,7 @@ from searchjob.applications.models import Application
 from searchjob.companies.dedup import SIMILAR, normalize_name
 from searchjob.companies.models import Company, CompanyBlock, CompanyCandidate, Outreach
 from searchjob.jobs.models import Job
-from searchjob.profiles.preferences import Preferences
-from searchjob.profiles.sheet import Sheet
+from searchjob.profiles import Preferences, Sheet
 from searchjob.settings.service import get_settings
 
 REASONS = {"do_not_contact": "Bloccata: non contattare (lo ha chiesto l'azienda)",
