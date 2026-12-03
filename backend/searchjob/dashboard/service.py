@@ -178,11 +178,17 @@ def _todo(session: Session, profile: Any, apps: list[Application], now: datetime
     items += [TodoItem(**d.model_dump()) for d in deadline_todo(session, profile, now, get_settings(session).deadline_days)]
     from searchjob.contacts.reminders import (
         due_today,  # rubrica: promemoria della giornata italiana
+        recontact_due,  # CRM: «risentirsi ogni N settimane»
     )
+    from searchjob.contacts.service import title as contact_title_of
 
     for reminder, contact_title in due_today(session, profile.id, now):
         items.append(TodoItem(kind="promemoria", text=f"{reminder.text or 'Promemoria'}: {contact_title}",
                               link=f"/contatti?c={reminder.contact_id}"))
+    for contact, weeks in recontact_due(session, profile.id, now):
+        every = "ogni settimana" if weeks == 1 else f"ogni {weeks} settimane"
+        items.append(TodoItem(kind="risentirsi", text=f"Risentiti con {contact_title_of(contact)} ({every})",
+                              link=f"/contatti?c={contact.id}"))
     return items
 
 

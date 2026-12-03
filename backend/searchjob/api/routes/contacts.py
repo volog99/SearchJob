@@ -6,7 +6,7 @@ from datetime import UTC, datetime
 from typing import Literal
 
 from fastapi import APIRouter, HTTPException
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from sqlmodel import Session, col, func, select
 
 from searchjob.api.deps import CurrentUser, SessionDep
@@ -39,6 +39,7 @@ from searchjob.profiles.models import Profile, get_owned_profile
 
 router = APIRouter(tags=["contacts"])
 _EMAIL = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+CRM_FIELDS = ("tie_strength", "recontact_weeks")
 Filter = Literal["candidato", "risposta", "solo_annuncio", "non_contattare", "promemoria"]
 
 
@@ -55,6 +56,7 @@ class ContactRow(BaseModel):
     last_contact: datetime | None
     expires_at: datetime | None
     next_reminder: datetime | None = None  # promemoria aperto più vicino
+    tie_strength: int | None = None
 
 
 class ContactLinkOut(BaseModel):
@@ -86,6 +88,8 @@ class ContactPatch(BaseModel):
     linkedin_url: str | None = None
     notes: str | None = None
     status: Literal["normal", "do_not_contact"] | None = None
+    tie_strength: int | None = Field(default=None, ge=1, le=3)  # CRM: vuoto = non indicato
+    recontact_weeks: int | None = Field(default=None, ge=1, le=104)
 
 
 class ContactMergeIn(BaseModel):
@@ -158,7 +162,8 @@ def list_contacts(profile_id: uuid.UUID, session: SessionDep, user: CurrentUser,
     nxt = {row[0]: row[1] for row in rows_next}
     rows = [ContactRow(id=c.id, title=title(c), name=c.name, role=c.role, company_name=c.company_name, email=c.email,
                        phone=c.phone, status=c.status, email_bounced=c.email_bounced, last_contact=last.get(c.id),
-                       expires_at=c.expires_at, next_reminder=nxt.get(c.id)) for c in contacts]
+                       expires_at=c.expires_at, next_reminder=nxt.get(c.id), tie_strength=c.tie_strength)
+            for c in contacts]
     return sorted(rows, key=lambda r: r.title.lower())
 
 
@@ -204,6 +209,9 @@ def update_contact(contact_id: uuid.UUID, body: ContactPatch, session: SessionDe
     contact, profile = owned_contact(session, user, contact_id)
     values = body.model_dump(exclude_unset=True)
     status = values.pop("status", None)
+    for key in CRM_FIELDS:  # anche None: l'utente toglie il valore
+        if key in values:
+            setattr(contact, key, values.pop(key))
     _check_email(values.get("email"))
     _check_phone(values.get("phone"))
     if "phone" in values and values["phone"]:

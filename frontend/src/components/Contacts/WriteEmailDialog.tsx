@@ -17,29 +17,42 @@ import useCustomToast from "@/hooks/useCustomToast"
 import { K } from "@/lib/queryKeys"
 import { handleError } from "@/utils"
 
-/** «Scrivi email»: bozza facoltativa del Copywriter, invio con l'account del profilo. */
+/** «Scrivi email»: bozza facoltativa del Copywriter, invio con l'account del profilo. Con `jobId` è la richiesta
+ * di segnalazione per quell'annuncio (spec connettori e carriera §2.6): l'AI scrive solo la bozza, invia l'utente. */
 export default function WriteEmailDialog({
   contactId,
   bounced,
   open,
   onOpenChange,
+  jobId,
+  jobTitle,
 }: {
   contactId: string
   bounced: boolean
   open: boolean
   onOpenChange: (open: boolean) => void
+  jobId?: string
+  jobTitle?: string | null
 }) {
-  const [subject, setSubject] = useState("Candidatura")
+  const [subject, setSubject] = useState(
+    jobId ? `Segnalazione${jobTitle ? `: ${jobTitle}` : ""}` : "Candidatura",
+  )
   const [body, setBody] = useState("")
   const sending = useRef(false) // blocco sincrono contro il doppio clic (regola 51)
   const queryClient = useQueryClient()
   const { showErrorToast, showSuccessToast } = useCustomToast()
   const draft = useMutation({
     mutationFn: () =>
-      ContactsService.draftContactEmail({
-        path: { contact_id: contactId },
-        body: { motivo: subject },
-      }).then((r) => r.data),
+      (jobId
+        ? ContactsService.referralDraft({
+            path: { contact_id: contactId },
+            body: { job_id: jobId },
+          })
+        : ContactsService.draftContactEmail({
+            path: { contact_id: contactId },
+            body: { motivo: subject },
+          })
+      ).then((r) => r.data),
     onSuccess: (d) => d && setBody(d.text),
     onError: handleError.bind(showErrorToast),
   })
@@ -64,7 +77,9 @@ export default function WriteEmailDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent aria-describedby={undefined}>
         <DialogHeader>
-          <DialogTitle>Scrivi email</DialogTitle>
+          <DialogTitle>
+            {jobId ? "Chiedi una segnalazione" : "Scrivi email"}
+          </DialogTitle>
         </DialogHeader>
         {bounced && (
           <Alert>

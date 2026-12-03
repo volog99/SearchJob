@@ -187,7 +187,7 @@ def test_query_count_does_not_grow_with_jobs(db: Session, profile: Profile) -> N
     finally:
         event.remove(engine, "before_cursor_execute", count)
     assert out.totals.jobs.value == 40 and sum(d.jobs for d in out.trend) == 40
-    assert len(queries) < 17  # +2 fisse: annunci in scadenza e loro impostazione (otto funzioni T1), uguali con 5 o 40 annunci
+    assert len(queries) < 18  # fisse: +2 annunci in scadenza e loro impostazione (T1), +1 «risentirsi» (T15); uguali con 5 o 40 annunci
 
 
 def test_errors_panel_agents_first_then_development(db: Session, profile: Profile,

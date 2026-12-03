@@ -1,7 +1,7 @@
 """mesi per la pulizia dei dati vecchi
 
-Revision ID: 0096
-Revises: 0095
+Revision ID: 0097
+Revises: 0096
 Create Date: 2026-12-03 11:01:56.120409
 
 """
@@ -11,8 +11,8 @@ import sqlmodel.sql.sqltypes
 
 
 # revision identifiers, used by Alembic.
-revision = '0096'
-down_revision = '0095'
+revision = '0097'
+down_revision = '0096'
 branch_labels = None
 depends_on = None
 

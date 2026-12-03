@@ -34,6 +34,7 @@ export async function refetchAfterWrite(
 export const K = {
   affinityStatus: "affinity-status",
   similarJobs: "similar-jobs",
+  knownContacts: "known-contacts", // CRM: chi conosco nell'azienda dell'annuncio
   quickSearch: "quick-search",
   currentUser: "currentUser",
   actionFailures: "action-failures",

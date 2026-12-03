@@ -75,7 +75,7 @@ Ognuno espone un'interfaccia piccola; non si importano gli interni di un altro m
 | companies | candidature spontanee alle aziende vicine |
 | jobmap | punti della mappa degli annunci: comuni e aziende con i minuti già in cache, senza rete |
 | connectors | connettori MCP verso servizi esterni |
-| contacts | rubrica dei contatti |
+| contacts | rubrica dei contatti; `crm.py`: legame, «risentirsi ogni N settimane» (in «Da fare oggi»), chi conosco nell'azienda di un annuncio e bozza di segnalazione (fedele, invio solo dall'utente) |
 | courses | corsi gratuiti e finanziati per le lacune |
 | dashboard | panoramica in sola lettura, senza token |
 | insights | analisi dei risultati delle candidature |

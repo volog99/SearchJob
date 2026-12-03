@@ -3,10 +3,8 @@
 # Uso: scripts/mig.sh 0024 nome_breve
 set -euo pipefail
 cd "$(dirname "$0")/../backend"
-db=$(mktemp -u --suffix=.db)
-# su Windows Python non capisce /tmp/… dentro DATABASE_URL (Git Bash non lo converte): percorso C:/… (errore 380)
-if command -v cygpath >/dev/null; then db=$(cygpath -m "$db"); fi
-export DATABASE_URL="sqlite:///$db"
+# percorso relativo: su Windows un /tmp di Git Bash dentro l URL non arriva a Python (errore 400)
+db=".mig-$$.db"; export DATABASE_URL="sqlite:///./$db"
 # senza .env (container nuovo) le impostazioni obbligatorie mancano e alembic fallisce in silenzio: valori di prova
 export SECRET_KEY="${SECRET_KEY:-chiave-di-prova-per-le-migrazioni-0123456789}"
 export FIRST_SUPERUSER="${FIRST_SUPERUSER:-admin@example.com}" FIRST_SUPERUSER_PASSWORD="${FIRST_SUPERUSER_PASSWORD:-password-di-prova-123}"

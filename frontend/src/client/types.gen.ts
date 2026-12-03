@@ -1992,6 +1992,14 @@ export type Contact = {
      */
     email_bounced?: boolean;
     /**
+     * Tie Strength
+     */
+    tie_strength?: number | null;
+    /**
+     * Recontact Weeks
+     */
+    recontact_weeks?: number | null;
+    /**
      * Alt Values
      */
     alt_values?: Array<string>;
@@ -2244,6 +2252,14 @@ export type ContactPatch = {
      * Status
      */
     status?: 'normal' | 'do_not_contact' | null;
+    /**
+     * Tie Strength
+     */
+    tie_strength?: number | null;
+    /**
+     * Recontact Weeks
+     */
+    recontact_weeks?: number | null;
 };
 
 /**
@@ -2356,6 +2372,10 @@ export type ContactRow = {
      * Next Reminder
      */
     next_reminder?: string | null;
+    /**
+     * Tie Strength
+     */
+    tie_strength?: number | null;
 };
 
 /**
@@ -4235,6 +4255,44 @@ export type KeyVerifyIn = {
 };
 
 /**
+ * KnownContact
+ */
+export type KnownContact = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Title
+     */
+    title: string;
+    /**
+     * Role
+     */
+    role: string | null;
+    /**
+     * Company Name
+     */
+    company_name: string | null;
+    /**
+     * Email
+     */
+    email: string | null;
+    /**
+     * Email Bounced
+     */
+    email_bounced: boolean;
+    /**
+     * Tie Strength
+     */
+    tie_strength: number | null;
+    /**
+     * Last Contact
+     */
+    last_contact: string | null;
+};
+
+/**
  * KnownSkillIn
  */
 export type KnownSkillIn = {
@@ -5787,6 +5845,16 @@ export type Recommendation = {
      * Reason
      */
     reason: string;
+};
+
+/**
+ * ReferralDraftIn
+ */
+export type ReferralDraftIn = {
+    /**
+     * Job Id
+     */
+    job_id: string;
 };
 
 /**
@@ -13497,6 +13565,72 @@ export type contactsDismissMergeProposalResponses = {
 };
 
 export type contactsDismissMergeProposalResponse = contactsDismissMergeProposalResponses[keyof contactsDismissMergeProposalResponses];
+
+export type contactsKnownContactsData = {
+    body?: never;
+    path: {
+        /**
+         * Profile Id
+         */
+        profile_id: string;
+        /**
+         * Job Id
+         */
+        job_id: string;
+    };
+    query?: never;
+    url: '/api/v1/profiles/{profile_id}/jobs/{job_id}/known-contacts';
+};
+
+export type contactsKnownContactsErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type contactsKnownContactsError = contactsKnownContactsErrors[keyof contactsKnownContactsErrors];
+
+export type contactsKnownContactsResponses = {
+    /**
+     * Response Contacts-Known Contacts
+     *
+     * Successful Response
+     */
+    200: Array<KnownContact>;
+};
+
+export type contactsKnownContactsResponse = contactsKnownContactsResponses[keyof contactsKnownContactsResponses];
+
+export type contactsReferralDraftData = {
+    body: ReferralDraftIn;
+    path: {
+        /**
+         * Contact Id
+         */
+        contact_id: string;
+    };
+    query?: never;
+    url: '/api/v1/contacts/{contact_id}/referral-draft';
+};
+
+export type contactsReferralDraftErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type contactsReferralDraftError = contactsReferralDraftErrors[keyof contactsReferralDraftErrors];
+
+export type contactsReferralDraftResponses = {
+    /**
+     * Successful Response
+     */
+    200: ContactDraftOut;
+};
+
+export type contactsReferralDraftResponse = contactsReferralDraftResponses[keyof contactsReferralDraftResponses];
 
 export type coursesSearchCoursesData = {
     body: GapIn;
