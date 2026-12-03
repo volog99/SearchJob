@@ -4,6 +4,7 @@ import { describe, expect, test } from "bun:test"
 import {
   copyText,
   parseSkills,
+  toCheckText,
 } from "../../src/components/Profile/LinkedInReview"
 import { addRole, isWanted } from "../../src/components/Profile/RelatedRoles"
 
@@ -46,5 +47,16 @@ describe("revisione di LinkedIn", () => {
     expect(copyText(p, "competenze")).toBe("A\nB")
     expect(copyText(p, "titolo")).toBe("Carrellista")
     expect(copyText(p, "informazioni")).toBe("")
+  })
+
+  test("un'azienda che non risulta dal profilo non passa senza avviso", () => {
+    const p = { ruolo: "Carrellista", da_verificare: ["Amazon Italia"] }
+    expect(toCheckText(p)).toBe(
+      "Da verificare prima di copiare: «Amazon Italia» non risulta dal tuo profilo. Toglilo se non è vero.",
+    )
+    expect(
+      toCheckText({ ruolo: "Carrellista", da_verificare: ["A", "B"] }),
+    ).toContain("non risultano")
+    expect(toCheckText({ ruolo: "Carrellista" })).toBe("")
   })
 })

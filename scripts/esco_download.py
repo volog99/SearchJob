@@ -7,6 +7,11 @@ Il portale ESCO genera il pacchetto su richiesta, quindi lo scaricamento è un p
 
 Dallo zip vengono copiati solo occupations_it.csv, skills_it.csv e, per i ruoli vicini (T14),
 occupationSkillRelations_it.csv (facoltativo: senza, i ruoli vicini chiedono di reinstallare). Solo libreria standard.
+
+Licenza: ESCO è della Commissione europea e si riusa gratis per qualunque scopo secondo la decisione 2011/833/UE
+sul riutilizzo dei documenti della Commissione (FAQ ESCO, verificata il 03/12/2026). Condizioni: citare la fonte
+(«Questo servizio usa la classificazione ESCO della Commissione europea», con link a https://ec.europa.eu/esco: è nel
+riquadro dei ruoli vicini) e indicare come tali le versioni modificate. Qui i file si copiano senza modifiche.
 """
 
 import shutil

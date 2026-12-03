@@ -82,6 +82,28 @@ def test_invented_facts_are_removed_and_explained(db: Session, owner: User, monk
     assert [e.kind for e in errors] == ["bozza_non_fedele"]
 
 
+def test_invented_company_or_role_never_passes_as_fact(db: Session, owner: User,
+                                                       monkeypatch: pytest.MonkeyPatch) -> None:
+    sheet = {**SHEET, "basics": {**SHEET["basics"], "location": {"city": "Bergamo"}}}  # il comune è un fatto noto
+    profile = _profile(db, owner, sheet, PREFS)
+    _fake(monkeypatch, {"proposte": [
+        _proposal(informazioni="In Ditta Finta ho lavorato come magazziniere a Bergamo. Ho lavorato anche per Amazon Italia."),
+        _proposal(ruolo="Addetto spedizioni", titolo="Addetto spedizioni | Magazziniere",
+                  informazioni="Ho lavorato come capo reparto per anni. Cerco lavoro come addetto spedizioni.")]})
+    first, second = review(db, profile, LinkedInIn()).proposte
+    assert first.informazioni and first.da_verificare == ["Amazon Italia"]  # mostrato come «da verificare»
+    assert second.informazioni == "" and second.titolo  # mansione inventata: il testo si toglie
+
+
+def test_skills_match_whole_words_of_skills_work_and_education(db: Session, owner: User,
+                                                              monkeypatch: pytest.MonkeyPatch) -> None:
+    sheet = {**SHEET, "skills": [{"name": "Patentino muletto", "level": "Buono"}, {"name": "Google Sheets"}]}
+    _fake(monkeypatch, {"proposte": [_proposal(competenze=["Go", "level", "name", "Google Sheets", "muletto"])]})
+    out = review(db, _profile(db, owner, sheet, PREFS), LinkedInIn())
+    assert out.proposte[0].competenze == ["Google Sheets", "muletto"]
+    assert "«Go»" in " ".join(out.tolti) and "«level»" in " ".join(out.tolti)
+
+
 @pytest.mark.parametrize(("sheet", "prefs", "what"), [
     (None, None, "professione"),
     ({}, {}, "professione"),

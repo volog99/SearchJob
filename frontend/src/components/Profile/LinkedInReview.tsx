@@ -37,6 +37,14 @@ export function copyText(
     : (p[part] ?? "")
 }
 
+/** Avviso sui nomi che non risultano dal profilo (aziende, luoghi, prodotti): vuoto se non ce ne sono. */
+export function toCheckText(p: LinkedInProposal): string {
+  const names = p.da_verificare ?? []
+  if (!names.length) return ""
+  const list = names.map((n) => `«${n}»`).join(", ")
+  return `Da verificare prima di copiare: ${list} non ${names.length > 1 ? "risultano" : "risulta"} dal tuo profilo. Toglilo se non è vero.`
+}
+
 function Proposal({
   p,
   copy,
@@ -52,6 +60,14 @@ function Proposal({
   return (
     <div className="rounded-md border p-3" data-testid="proposta-linkedin">
       <b>Per «{p.ruolo}»</b>
+      {toCheckText(p) && (
+        <p
+          className="mt-1 rounded-md border border-warning p-2 text-warning"
+          data-testid="linkedin-da-verificare"
+        >
+          {toCheckText(p)}
+        </p>
+      )}
       {parts.map(([part, label]) => {
         const text = copyText(p, part)
         if (!text) return null

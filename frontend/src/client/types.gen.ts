@@ -4513,6 +4513,10 @@ export type LinkedInProposal = {
      * Competenze
      */
     competenze?: Array<string>;
+    /**
+     * Da Verificare
+     */
+    da_verificare?: Array<string>;
 };
 
 /**

@@ -122,8 +122,17 @@ export default function RelatedRoles({ profileId }: { profileId: string }) {
       </CardHeader>
       <CardContent className="flex flex-col gap-3 text-sm">
         <p className="text-muted-foreground">
-          Mestieri che chiedono molte competenze che hai già, dalla
-          classificazione europea ESCO. Il calcolo avviene sul tuo PC.
+          Mestieri che chiedono molte competenze che hai già. Il calcolo avviene
+          sul tuo PC. Questo servizio usa la{" "}
+          <a
+            className="text-primary underline"
+            href="https://ec.europa.eu/esco"
+            target="_blank"
+            rel="noreferrer"
+          >
+            classificazione ESCO
+          </a>{" "}
+          della Commissione europea.
         </p>
         {candidates.length > 1 && (
           <label className="flex flex-wrap items-center gap-2">
