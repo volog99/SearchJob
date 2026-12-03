@@ -126,7 +126,7 @@ def test_unreachable_and_http_errors_have_a_reason() -> None:
 
     with httpx.Client(transport=httpx.MockTransport(down)) as client:
         [row] = site_survey.survey([_site("spento.it")], client)
-    assert row.kind is None and "irraggiungibile" in row.reason
+    assert row.kind is None and row.reason == "irraggiungibile (connessione non riuscita)"
     row, _ = _one(_site("chiuso.it"), {"https://chiuso.it/": httpx.Response(503)})
     assert row.kind is None and "503" in row.reason
 
@@ -161,7 +161,8 @@ def test_one_site_exploding_does_not_stop_the_others(monkeypatch: pytest.MonkeyP
     sites = [_site("esplode.it", sid="a"), _site("dittafinta.it", sid="b")]
     with _web({"https://esplode.it/": _html("jsonld.html"), "https://dittafinta.it/": _html("jsonld.html")}, []) as c:
         rows = site_survey.survey(sites, c)
-    assert rows[0].kind is None and "RuntimeError" in rows[0].reason
+    assert rows[0].kind is None and "errore imprevisto" in rows[0].reason
+    assert "RuntimeError" not in rows[0].reason  # il nome della classe resta nel log (regola 165)
     assert rows[1].kind == "jsonld_ats"
 
 

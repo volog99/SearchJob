@@ -6,6 +6,7 @@ Per ogni sito: robots.txt e pagina con `manual.fetch_response` (ritmo per domini
 Esiti solo di `classify.Kind`; i motivi di chi non si legge (indirizzo mancante, irraggiungibile, reindirizza a un altro
 sito dell'elenco) stanno solo nel rapporto."""
 
+import logging
 import re
 import urllib.robotparser
 from collections.abc import Callable
@@ -27,6 +28,7 @@ from searchjob.jobs.sources.agency_jsonld import agencies
 from searchjob.jobs.sources.jsonld import extract_jobpostings
 from searchjob.jobs.webpolicy import ForbiddenRedirect, host
 
+log = logging.getLogger(__name__)
 MAX_PAGE = 500_000  # come fetch_page
 # Adattatori dedicati già presenti in `jobs/sources/` (valori di `SourceKind`); le agenzie si leggono da agencies.yaml
 ADAPTERS = {"adzuna.it": "adzuna", "jooble.org": "jooble", "inpa.gov.it": "inpa", "gazzettaufficiale.it": "gu_concorsi",
@@ -128,8 +130,12 @@ def _read(url: str, client: httpx.Client, lim: Limits, cache: Robots) -> _Read:
         return _Read(fallback, final=url, problem=f"non letto: {exc}")
     except httpx.HTTPStatusError as exc:
         return _Read(fallback, final=url, problem=f"risponde HTTP {exc.response.status_code}")
-    except (httpx.HTTPError, ValueError, OSError) as exc:
-        return _Read(fallback, final=url, problem=f"irraggiungibile ({type(exc).__name__})")
+    except httpx.TimeoutException:
+        return _Read(fallback, final=url, problem="irraggiungibile (tempo scaduto)")
+    except (httpx.HTTPError, OSError):
+        return _Read(fallback, final=url, problem="irraggiungibile (connessione non riuscita)")
+    except ValueError:  # risposta oltre il tetto o indirizzo non valido
+        return _Read(fallback, final=url, problem="irraggiungibile (risposta non leggibile)")
     html = response.text[:MAX_PAGE]
     return _Read(classify_site(final, html, robots, lim), html, final, fetched=True)
 
@@ -175,8 +181,9 @@ def survey(sites: list[UserSite], client: httpx.Client, lim: Limits | None = Non
     for site in sites:
         try:
             row = survey_site(site, client, sites, lim, cache)
-        except Exception as exc:  # noqa: BLE001 — l'errore di un sito resta su quel sito, il giro continua
-            row = SurveyRow(site, None, f"errore nella classificazione ({type(exc).__name__})")
+        except Exception:  # noqa: BLE001 — l'errore di un sito resta su quel sito, il giro continua
+            log.warning("Classificazione di %s non riuscita", site.id, exc_info=True)  # il dettaglio solo nel log
+            row = SurveyRow(site, None, "errore imprevisto nella classificazione")
         rows.append(row)
         if progress:
             progress(row)
