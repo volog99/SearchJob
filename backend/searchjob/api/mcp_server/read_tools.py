@@ -101,10 +101,10 @@ def leggi_annuncio(s: Session, annuncio: str) -> Out:
     flags: list[str] = []
     return profile.id, {
         "id": str(job.id), "titolo": clean(data.get("title"), flags), "azienda": clean(data.get("company"), flags),
-        "luogo": clean(data.get("location"), flags), "link": job.url,
+        "luogo": clean(data.get("location"), flags), "link": clean(job.url, flags),
         "requisiti": clean(data.get("requirements"), flags),
         "descrizione": clean(data.get("description") or job.raw_text or "", flags)[:4000],
-        "canale": data.get("apply_channel"), "scade_il": data.get("expires_at"),
+        "canale": data.get("apply_channel"), "scade_il": clean(data.get("expires_at"), flags),
         "punteggio": match.score if match else None, "pro": clean(match.pros if match else [], flags),
         "lacune": clean(match.gaps if match else [], flags), "rischi": match.scam_flags if match else [],
         "stato": match.status if match else "nuovo", "avvisi": flags}
@@ -113,7 +113,7 @@ def leggi_annuncio(s: Session, annuncio: str) -> Out:
 def _application(app: Any, flags: list[str]) -> dict[str, Any]:
     return {"id": str(app.id), "annuncio": str(app.job_id), "titolo": clean(app.title, flags),
             "azienda": clean(app.company, flags),
-            "canale": app.channel, "stato": app.status, "motivo": app.reason,
+            "canale": app.channel, "stato": app.status, "motivo": clean(app.reason, flags),
             "inviata_il": app.sent_at.isoformat() if app.sent_at else None,
             "bozza_sollecito": bool(app.followup_draft), "sollecito_inviato_il":
                 app.followup_sent_at.isoformat() if app.followup_sent_at else None,
@@ -183,5 +183,6 @@ def stato_importazione(s: Session, operazione: str) -> Out:
         raise McpError("Operazione non trovata")
     profile_id = uuid.UUID(str(task.payload.get("profile_id")))
     result = task.result or {}
-    return profile_id, {"stato": task.status, "errore": (task.error or "").split("\n")[0] or None,
-                        "annuncio": result.get("job_id"), "già_presente": bool(result.get("skipped"))}
+    flags: list[str] = []  # l'errore può riportare testo della pagina importata
+    return profile_id, {"stato": task.status, "errore": clean((task.error or "").split("\n")[0] or None, flags),
+                        "annuncio": result.get("job_id"), "già_presente": bool(result.get("skipped")), "avvisi": flags}

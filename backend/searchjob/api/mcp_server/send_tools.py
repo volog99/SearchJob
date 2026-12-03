@@ -25,6 +25,7 @@ from searchjob.core.vault import vault
 from searchjob.cv import FidelityError, check_fidelity
 from searchjob.jobs.models import Job, JobMatch
 from searchjob.profiles import Sheet
+from searchjob.settings.service import get_settings
 
 TTL = timedelta(minutes=10)  # il codice vale poco: il riepilogo deve essere appena stato mostrato
 NO_ID = "Nessun documento d'identità viene allegato da qui: se l'annuncio lo chiede, si conferma in SearchJob"
@@ -63,11 +64,15 @@ def _cv(sheet: Sheet) -> dict[str, Any]:
             "file": "CV su misura in PDF, salvato nei Documenti di SearchJob"}
 
 
-def _content(job: Job, app: Application | None, match: JobMatch | None) -> str:
-    """Impronta di ciò che decide l'invio: se cambia dopo il riepilogo, il codice non vale più."""
-    data = job.data or {}
+def _content(s: Session, profile: Any, job: Job, app: Application | None, match: JobMatch | None) -> str:
+    """Impronta di ciò che decide l'invio e il materiale: annuncio, rischi, scheda del profilo e impostazioni che
+    entrano in CV e lettera. Se cambia dopo il riepilogo, il codice non vale più e il materiale si rifà."""
+    data, cfg = job.data or {}, get_settings(s)
     return codes.digest(data.get("apply_channel"), data.get("apply_email"), data.get("apply_url"), job.raw_text,
-                        data.get("description"), match.scam_flags if match else [], app.status if app else None)
+                        data.get("description"), match.scam_flags if match else [],
+                        app is not None and app.status == "pronta",
+                        profile.name, profile.sheet, profile.contacts, profile.cv_settings,
+                        cfg.privacy_clause, cfg.keyword_cap, cfg.style_max_rewritten, cfg.style_max_length_delta)
 
 
 def _summary(s: Session, profile: Any, job: Job, app: Application | None, match: JobMatch | None, target: str,
@@ -85,10 +90,12 @@ def _summary(s: Session, profile: Any, job: Job, app: Application | None, match:
             except FidelityError:
                 problem = FAITHLESS
     code = None if problem else codes.issue(target, content, prepared, TTL)
+    warnings: list[str] = []  # titolo, azienda e lettera nascono da testo esterno (l'annuncio)
     return {
-        "inviato": False, "annuncio": clean(data.get("title")), "azienda": clean(data.get("company")),
-        "canale": channel, "destinatario": email, "dominio_destinatario": _domain(email),
-        "lettera": "\n\n".join(prepared.letter) if prepared else None,
+        "inviato": False, "annuncio": clean(data.get("title"), warnings),
+        "azienda": clean(data.get("company"), warnings), "canale": channel,
+        "destinatario": clean(email, warnings), "dominio_destinatario": _domain(email),
+        "lettera": clean("\n\n".join(prepared.letter), warnings) if prepared else None,
         "cv": _cv(prepared.sheet) if prepared else None,
         "allegati": ("il CV qui sopra in PDF + la lettera nel testo dell'email, verificati contro la scheda"
                      if prepared else None),
@@ -96,7 +103,7 @@ def _summary(s: Session, profile: Any, job: Job, app: Application | None, match:
         "nota": ("Il modulo è già compilato e aspetta l'approvazione: rivedilo in SearchJob → Candidature"
                  if status == "pronta" else None),
         "problema": problem, "codice_conferma": code,
-        "istruzioni": _ask(code) if code else "Niente da inviare: risolvi il problema indicato"}
+        "istruzioni": _ask(code) if code else "Niente da inviare: risolvi il problema indicato", "avvisi": warnings}
 
 
 def _send(s: Session, profile: Any, job: Job, app: Application | None, prepared: Prepared | None) -> dict[str, Any]:
@@ -113,7 +120,7 @@ def _send(s: Session, profile: Any, job: Job, app: Application | None, prepared:
         app_id, status, reason, to = out.id, out.status, out.reason, out.recipient
     record(s, profile.id, "mcp_invia_candidatura", application_id=app_id, to=to,
            detail=f"Invio confermato da Claude Desktop: {status}")
-    return {"inviato": status == "inviata", "candidatura": str(app_id), "stato": status, "motivo": reason}
+    return {"inviato": status == "inviata", "candidatura": str(app_id), "stato": status, "motivo": clean(reason)}
 
 
 def invia_candidatura(s: Session, annuncio: str, confirm: bool = False, codice_conferma: str | None = None) -> Out:
@@ -124,11 +131,19 @@ def invia_candidatura(s: Session, annuncio: str, confirm: bool = False, codice_c
     if app is not None and app.sent_at is not None:
         return profile.id, {"inviato": False, "candidatura": str(app.id), "stato": app.status,
                             "motivo": f"Candidatura già inviata il {_day(app.sent_at)}: nessun nuovo invio"}
-    target, content = f"candidatura:{job.id}", _content(job, app, match)
+    target, content = f"candidatura:{job.id}", _content(s, profile, job, app, match)
     if confirm:
-        ok, prepared = codes.take(target, codice_conferma, content)
+        ok, prepared = codes.take(target, codice_conferma, content)  # consumato prima dell'invio: niente doppi
         if ok:
-            return profile.id, _send(s, profile, job, app, prepared)
+            try:
+                out = _send(s, profile, job, app, prepared)
+            except Exception:
+                if prepared is not None:  # il prossimo riepilogo riusa lettera e CV già fatti (niente PDF orfani)
+                    codes.keep(target, content, prepared, TTL)
+                raise
+            if prepared is not None and out["stato"] != "inviata":
+                codes.keep(target, content, prepared, TTL)
+            return profile.id, out
     summary = _summary(s, profile, job, app, match, target, content)
     return profile.id, ({**summary, "nota_conferma": RETRY} if confirm else summary)
 
@@ -153,7 +168,8 @@ def invia_sollecito(s: Session, candidatura: str, confirm: bool = False, codice_
     job = s.get(Job, app.job_id)
     data = (job.data if job else None) or {}
     code = codes.issue(target, content, None, TTL)
-    return profile.id, {"inviato": False, "candidatura": str(app.id), "azienda": clean(data.get("company")),
-                        "dominio_destinatario": _domain(data.get("apply_email")), "bozza": draft,
-                        "codice_conferma": code, "istruzioni": _ask(code), **({"nota_conferma": RETRY} if confirm
-                                                                              else {})}
+    warnings: list[str] = []
+    return profile.id, {"inviato": False, "candidatura": str(app.id), "azienda": clean(data.get("company"), warnings),
+                        "dominio_destinatario": _domain(data.get("apply_email")), "bozza": clean(draft, warnings),
+                        "codice_conferma": code, "istruzioni": _ask(code), "avvisi": warnings,
+                        **({"nota_conferma": RETRY} if confirm else {})}
