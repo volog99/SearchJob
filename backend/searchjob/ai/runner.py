@@ -96,8 +96,10 @@ provider_factory: Callable[[ProviderConnection], Provider] = build_provider
 
 
 def catalog_for(conn: ProviderConnection) -> list[ModelInfo]:
+    """I modelli del provider; per un provider locale anche gli altri modelli locali, tranne NuExtract, che ha il
+    formato suo e l'adattatore solo su Ollama (`build_provider`)."""
     return [m for m in load_catalog() if m.provider == conn.provider
-            or (conn.provider in local_ids() and m.local)]
+            or (conn.provider in local_ids() and m.local and not is_nuextract(m.id))]
 
 
 def foreign_subscription(session: Session, setting: RoleSetting | None, user_id: uuid.UUID | None) -> bool:
@@ -321,8 +323,9 @@ def run_role(role: str, payload: dict, *, profile_id: uuid.UUID, session: Sessio
         content = payload if provider.is_local else _mask(payload, pii, known)
         learned = rules if provider.is_local else [pseudonymize(r, pii, known) for r in rules]
         full_system = system + rules_block(learned) + schema_note
-        if is_nuextract(model):  # NuExtract non segue un system lungo: solo le istruzioni brevi del ruolo
-            full_system = spec.skills.get("nuextract", "")
+        if is_nuextract(model):  # NuExtract non segue un system lungo né le procedure (`skills`) dei modelli di
+            # chat: riceve le istruzioni brevi del ruolo e, come tutti, le regole apprese (sicurezza)
+            full_system = spec.skills.get("nuextract", "") + rules_block(learned)
         if images and not provider.is_local:  # difesa in più: un'immagine non lascia mai il PC
             continue
         messages = [_user_message(content, images)]
@@ -347,12 +350,14 @@ def run_role(role: str, payload: dict, *, profile_id: uuid.UUID, session: Sessio
                     raise ResponseTruncated(limit)
                 limit = min(limit * 2, MAX_TOKENS_CAP)
                 continue
+            if completion.adjusted:  # voci tolte dall'adattatore per rispettare lo schema: solo i conteggi
+                agent_errors.record(session, spec.name, "output_adattato", f"{model}: {completion.adjusted}")
             try:
                 result = extract_json(completion.text)
                 jsonschema.validate(result, spec.output_schema)
             except (ValueError, jsonschema.ValidationError) as exc:
                 _record(session, spec.name, model, conn.id, u.prompt_tokens, u.output_tokens, usage=u, ok=False, error=str(exc)[:500], cost=cost, profile_id=profile_id)
-                attempt += 1
+                attempt += 2 if is_nuextract(model) else 1  # NuExtract non conversa: niente «Correggi», riserva
                 invalid = _invalid_reason(exc)
                 if attempt < 2:
                     messages += [{"role": "assistant", "content": completion.text},

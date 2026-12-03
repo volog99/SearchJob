@@ -8,6 +8,10 @@ output_fallito:
   livello: medio
   ruolo:
   titolo: Risposta in un formato sbagliato anche al secondo tentativo
+output_adattato:
+  livello: banale
+  ruolo:
+  titolo: Voci della risposta scartate o tagliate per rispettare lo schema (modello locale di estrazione)
 bozza_non_fedele:
   livello: grave
   ruolo: copywriter

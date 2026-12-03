@@ -6,7 +6,8 @@ import jsonschema
 import pytest
 
 from searchjob.ai import roles as roles_mod
-from searchjob.ai.catalog import load_catalog
+from searchjob.ai.catalog import ModelInfo, load_catalog
+from searchjob.ai.keycheck import offers_for, would_use
 from searchjob.ai.models import ProviderConnection
 from searchjob.ai.providers.nuextract import (
     NuExtractProvider,
@@ -15,10 +16,10 @@ from searchjob.ai.providers.nuextract import (
     to_template,
 )
 from searchjob.ai.providers.openai_compat import OpenAICompatProvider
-from searchjob.ai.runner import build_provider
+from searchjob.ai.runner import build_provider, catalog_for
 from tests.fakes.fake_nuextract import FakeNuExtractServer
 
-MODEL = "nuextract3-searchjob"
+MODEL = "nuextract3-searchjob:latest"
 SCHEMA = roles_mod.load_role("estrattore").output_schema
 
 
@@ -124,11 +125,57 @@ def test_factory_wraps_only_ollama(provider: str, wrapped: bool) -> None:
     assert isinstance(built, NuExtractProvider) is wrapped
 
 
-def test_catalog_entry_serves_only_the_extractor() -> None:
+def test_model_serves_only_the_roles_it_declares() -> None:
+    anyone = ModelInfo(id="generico", provider="ollama", quality={})
+    extractor = ModelInfo(id="specializzato", provider="ollama", quality={}, roles=["estrattore"])
+    assert anyone.serves("redattore_cv") and anyone.serves("estrattore")
+    assert extractor.serves("estrattore") and not extractor.serves("redattore_cv")
+
+
+def test_catalog_entry_is_the_ollama_model_with_its_tag_for_the_extractor_only() -> None:
     entry = next(m for m in load_catalog() if is_nuextract(m.id))
-    assert entry.provider == "ollama" and entry.local and entry.price_out == 0
-    assert entry.roles == ["estrattore"] and entry.serves("estrattore") and not entry.serves("redattore_cv")
-    assert all(m.serves("redattore_cv") for m in load_catalog() if not m.roles)
+    assert entry.id == "nuextract3-searchjob:latest"  # come lo elenca Ollama: la «Verifica» lo riconosce
+    assert entry.provider == "ollama" and entry.local and entry.price_out == 0 and entry.roles == ["estrattore"]
+    assert offers_for([entry.id])[0]["in_catalog"] is True
+
+
+def test_nuextract_only_on_ollama_connections() -> None:
+    def ids(provider: str) -> list[str]:
+        return [m.id for m in catalog_for(ProviderConnection(kind="locale", provider=provider, label="pc"))]
+    assert any(is_nuextract(i) for i in ids("ollama"))
+    assert not any(is_nuextract(i) for i in ids("lmstudio"))  # senza l'adattatore il formato sarebbe sbagliato
+    assert "qwen3:14b" in ids("lmstudio")  # gli altri modelli locali restano
+
+
+def test_would_use_offers_nuextract_only_to_the_extractor() -> None:
+    rows = {r["role"]: r["model"] for r in would_use(["nuextract3-searchjob:latest"], "economico")}
+    label = roles_mod.load_role("estrattore").label
+    assert rows[label] == "nuextract3-searchjob:latest"
+    assert all(model is None for role, model in rows.items() if role != label)
+
+
+def test_dropped_and_cut_items_are_reported() -> None:
+    item = {"title": "Autista", "company": None, "location": None, "description": None, "url": None,
+            "apply_email": None}
+    reply = {"postings": [{**item, "title": None}] + [dict(item, title=f"Autista {i}") for i in range(25)]}
+    out = _provider(FakeNuExtractServer([reply])).complete(_payload("t"), model=MODEL, json_schema=SCHEMA)
+    assert out.adjusted == "1 voci scartate (campi obbligatori mancanti), 5 tagliate oltre il limite"
+    clean = _provider(FakeNuExtractServer([{"postings": [item]}])).complete(_payload("t"), model=MODEL,
+                                                                          json_schema=SCHEMA)
+    assert clean.adjusted == ""
+
+
+def test_all_items_dropped_is_an_invalid_reply() -> None:
+    """Se c'erano voci e nessuna regge lo schema, resta la risposta grezza: il runner la scarta e passa alla
+    riserva, invece di prendere una lista vuota per «nessun annuncio nella pagina»."""
+    reply = {"postings": [{"title": None}, {"title": None}]}
+    out = _provider(FakeNuExtractServer([reply])).complete(_payload("t"), model=MODEL, json_schema=SCHEMA)
+    with pytest.raises(jsonschema.ValidationError):
+        jsonschema.validate(json.loads(out.text), SCHEMA)
+    assert out.adjusted == "2 voci scartate (campi obbligatori mancanti)"
+    empty = _provider(FakeNuExtractServer([{"postings": []}])).complete(_payload("t"), model=MODEL,
+                                                                      json_schema=SCHEMA)
+    assert json.loads(empty.text) == {"postings": []} and empty.adjusted == ""  # pagina senza annunci: valida
 
 
 def test_extractor_has_short_nuextract_instructions() -> None:

@@ -7,6 +7,7 @@ modelli dello stesso Ollama passano invariati al provider compatibile OpenAI.
 """
 
 import json
+from dataclasses import dataclass
 from typing import Any
 
 import jsonschema  # type: ignore[import-untyped]
@@ -44,9 +45,24 @@ def to_template(schema: dict[str, Any]) -> Any:
     return _FORMATS.get(schema.get("format", ""), "verbatim-string")  # copia dal testo: regge la verifica di fedeltà
 
 
-def fit(value: Any, schema: dict[str, Any]) -> Any:
-    """Adatta la risposta ai limiti dello schema che il template non esprime: lunghezze, numero di elementi, voci
-    senza i campi obbligatori (scartate), lista mancante (vuota). Il resto lo valida il runner come sempre."""
+@dataclass
+class FitReport:
+    received: int = 0  # voci arrivate nelle liste
+    dropped: int = 0  # scartate perché non reggono lo schema (es. titolo null)
+    cut: int = 0  # tagliate oltre `maxItems`
+
+    def text(self) -> str:
+        """Solo i conteggi, mai dati della pagina: finisce negli errori degli agenti."""
+        parts = [f"{self.dropped} voci scartate (campi obbligatori mancanti)"] if self.dropped else []
+        return ", ".join(parts + ([f"{self.cut} tagliate oltre il limite"] if self.cut else []))
+
+
+def fit(value: Any, schema: dict[str, Any], report: FitReport | None = None) -> Any:
+    """Adatta la risposta ai limiti dello schema che il template non esprime: taglia i testi oltre `maxLength` e le
+    liste oltre `maxItems`, scarta le voci di una lista che non reggono lo schema (es. titolo null), e una lista
+    `null` diventa vuota. Una chiave assente resta assente: la segnala il runner validando lo schema come sempre.
+    `report` conta le voci scartate e tagliate."""
+    report = report if report is not None else FitReport()
     kind = _type(schema)
     if kind == "array":
         if value is None and "null" not in (schema.get("type") or []):
@@ -54,12 +70,16 @@ def fit(value: Any, schema: dict[str, Any]) -> Any:
         if not isinstance(value, list):
             return value
         items = schema.get("items") or {}
-        kept = [fit(v, items) for v in value]
-        kept = [v for v in kept if jsonschema.Draft202012Validator(items).is_valid(v)]
-        return kept[: schema["maxItems"]] if "maxItems" in schema else kept
+        fitted = [fit(v, items, report) for v in value]
+        kept = [v for v in fitted if jsonschema.Draft202012Validator(items).is_valid(v)]
+        limit = schema.get("maxItems", len(kept))
+        report.received += len(value)
+        report.dropped += len(fitted) - len(kept)
+        report.cut += max(0, len(kept) - limit)
+        return kept[:limit]
     if isinstance(value, dict):
         props = schema.get("properties") or {}
-        return {k: fit(v, props[k]) if k in props else v for k, v in value.items()}
+        return {k: fit(v, props[k], report) if k in props else v for k, v in value.items()}
     if isinstance(value, str) and "maxLength" in schema:
         return value[: schema["maxLength"]]
     return value
@@ -100,9 +120,16 @@ class NuExtractProvider:
         out = self._inner.complete(msgs, model=model, max_tokens=max_tokens, extra={"reasoning_effort": "none"})
         if json_schema:
             try:
-                out.text = json.dumps(fit(extract_json(out.text), json_schema), ensure_ascii=False)
+                raw = extract_json(out.text)
             except ValueError:
-                pass  # JSON rotto: lo segnala il runner come output non valido
+                return out  # JSON rotto: lo segnala il runner come output non valido
+            report = FitReport()
+            fitted = fit(raw, json_schema, report)
+            out.adjusted = report.text()
+            if not (report.received and report.dropped == report.received):
+                out.text = json.dumps(fitted, ensure_ascii=False)
+            # altrimenti resta la risposta grezza, non valida: c'erano voci e nessuna regge lo schema, quindi il
+            # runner passa alla riserva invece di leggere una lista vuota come «nessun annuncio»
         return out
 
     def list_models(self) -> list[str]:
