@@ -11,6 +11,7 @@ from sqlmodel import Session
 
 from searchjob.applications.models import Application
 from searchjob.contacts.models import Contact, ContactLink
+from searchjob.cv.models import GeneratedCV
 from searchjob.documents.models import Document
 from searchjob.jobs.models import Job, JobMatch
 from searchjob.maintenance import (
@@ -20,6 +21,7 @@ from searchjob.maintenance import (
     orphan_files,
     preview_cleanup,
 )
+from searchjob.maintenance.service import backup_database
 from searchjob.notes.models import Note, NoteLink
 from tests.maintenance.helpers import data_with_db, make_profile
 
@@ -67,8 +69,10 @@ def _scenario(s: Session) -> tuple[set[uuid.UUID], set[uuid.UUID]]:
     s.add(note)
     s.commit()
     s.add(NoteLink(note_id=note.id, target_kind="job", target_id=with_note, snippet="appunto"))
+    with_cv = _job(s, p.id, "Scartato con CV adattato", status="scartato", discarded_at=OLD)
+    s.add(GeneratedCV(profile_id=p.id, style="classico", version=1, job_id=with_cv, purpose="annuncio"))
     s.commit()
-    return gone, kept | {with_app, with_contact, with_note}
+    return gone, kept | {with_app, with_contact, with_note, with_cv}
 
 
 def test_old_jobs_are_only_the_unused_ones(tmp_path: Path) -> None:
@@ -147,3 +151,33 @@ def test_apply_refuses_without_a_database_to_back_up(tmp_path: Path) -> None:
         with pytest.raises(RuntimeError):
             apply_cleanup(s, nowhere, 6, NOW)
         assert len(old_job_ids(s, 6, NOW)) == 3  # nulla cancellato
+
+
+def test_a_job_used_while_the_backup_runs_is_kept(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """La proposta si rifà dopo il backup: una candidatura nata nel frattempo salva il suo annuncio."""
+    with data_with_db(tmp_path) as (loc, engine), Session(engine) as s:
+        gone, _kept = _scenario(s)
+        used = sorted(gone)[0]
+        real = backup_database
+
+        def backup_while_the_user_applies(src: Path, folder: Path) -> None:
+            real(src, folder)
+            with Session(engine) as other:
+                job = other.get(Job, used)
+                assert job is not None
+                other.add(Application(profile_id=job.profile_id, job_id=used))
+                other.commit()
+
+        monkeypatch.setattr("searchjob.maintenance.cleanup.backup_database", backup_while_the_user_applies)
+        done = apply_cleanup(s, loc, 6, NOW)
+        s.expire_all()
+        assert s.get(Job, used) is not None and done.jobs == 2
+
+
+def test_cleanup_backups_keep_the_last_three(tmp_path: Path) -> None:
+    with data_with_db(tmp_path) as (loc, engine), Session(engine) as s:
+        for i in range(4):
+            _file(loc.files_dir, f"forms/{uuid.uuid4()}/cv.pdf")
+            assert apply_cleanup(s, loc, 6, NOW + timedelta(minutes=i)).files == 1
+    left = list(loc.backup_dir.iterdir())
+    assert len(left) == 3 and all(p.name.endswith("_pulizia") and (p / ".ok").is_file() for p in left)
