@@ -26,18 +26,16 @@ test("Inputs are visible, empty and editable", async ({ page }) => {
 test("Log In button is visible", async ({ page }) => {
   await page.goto("/login")
 
-  await expect(
-    page.getByRole("button", { name: "Accedi", exact: true }),
-  ).toBeVisible()
+  await page.getByRole("button", { name: "Accedi", exact: true }).waitFor()
 })
 
 test("titolo «Accesso a SearchJob» e una sola colonna sul telefono", async ({
   page,
 }) => {
   await page.goto("/login")
-  await expect(
-    page.getByRole("heading", { name: "Accesso a SearchJob", level: 1 }),
-  ).toBeVisible()
+  await page
+    .getByRole("heading", { name: "Accesso a SearchJob", level: 1 })
+    .waitFor()
   await expect(page.getByText("Tutto resta su questo computer")).toBeVisible()
   await page.setViewportSize({ width: 390, height: 844 })
   await expect(page.getByText("Tutto resta su questo computer")).toBeHidden()
@@ -58,9 +56,7 @@ test("con credenziali errate il messaggio resta nel modulo", async ({
 test("Forgot Password link is visible", async ({ page }) => {
   await page.goto("/login")
 
-  await expect(
-    page.getByRole("link", { name: "Password dimenticata?" }),
-  ).toBeVisible()
+  await page.getByRole("link", { name: "Password dimenticata?" }).waitFor()
 })
 
 test("Log in with valid email and password ", async ({ page }) => {
@@ -156,6 +152,9 @@ test.describe("tema", () => {
     page,
   }) => {
     await page.goto("/login")
+    await page
+      .getByRole("heading", { name: "Accesso a SearchJob", level: 1 })
+      .waitFor()
     await expect(page.locator("body")).toHaveCSS(
       "background-color",
       "rgb(20, 19, 17)",

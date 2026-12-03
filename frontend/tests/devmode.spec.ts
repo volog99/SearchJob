@@ -68,7 +68,7 @@ test("modalità non disponibile mostra il motivo", async ({ page }) => {
     }),
   )
   await page.goto("/settings/avanzate")
-  await expect(page.getByText("Serve una copia git del progetto")).toBeVisible()
+  await page.getByText("Serve una copia git del progetto").waitFor()
   await expect(page.getByLabel("Modalità sviluppatore")).toBeDisabled()
 })
 
@@ -83,9 +83,7 @@ async function withTechnical(page: Page, on: boolean) {
 test("tavola /componenti con «dettagli tecnici» accesi", async ({ page }) => {
   await withTechnical(page, true)
   await page.goto("/componenti")
-  await expect(
-    page.getByRole("heading", { level: 1, name: "Componenti" }),
-  ).toBeVisible()
+  await page.getByRole("heading", { level: 1, name: "Componenti" }).waitFor()
   await expect(
     page.getByRole("button", { name: "In attesa…" }),
   ).toHaveAttribute("aria-busy", "true")
@@ -97,7 +95,7 @@ test("senza «dettagli tecnici» /componenti rimanda alla pagina principale", as
 }) => {
   await withTechnical(page, false)
   await page.goto("/componenti")
-  await expect(page).not.toHaveURL(/componenti/)
+  await page.waitForURL((url) => !url.pathname.includes("componenti"))
 })
 
 test.describe("riduci movimento", () => {
@@ -105,6 +103,7 @@ test.describe("riduci movimento", () => {
   test("il numero che sale è subito completo", async ({ page }) => {
     await withTechnical(page, true)
     await page.goto("/componenti")
+    await page.getByTestId("conteggio").waitFor()
     await expect(page.getByTestId("conteggio")).toHaveText("1.234")
   })
 })

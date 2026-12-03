@@ -20,7 +20,7 @@ export async function createFromSwitcher(page: Page, name: string) {
 export async function newProfile(page: Page, name: string) {
   await page.goto("/profilo")
   const create = page.getByRole("button", { name: "Crea profilo" })
-  await expect(create.or(page.getByLabel("Profilo attivo"))).toBeVisible()
+  await create.or(page.getByLabel("Profilo attivo")).waitFor()
   if (await create.isVisible()) {
     await page.getByLabel("Nome e cognome").fill(name)
     await create.click()

@@ -4,6 +4,8 @@ import {
   type CollisionDetection,
   DndContext,
   type DragEndEvent,
+  DragOverlay,
+  type DragStartEvent,
   KeyboardSensor,
   PointerSensor,
   pointerWithin,
@@ -13,7 +15,6 @@ import {
   useSensor,
   useSensors,
 } from "@dnd-kit/core"
-import { CSS } from "@dnd-kit/utilities"
 import { useMutation, useQueryClient } from "@tanstack/react-query"
 import { CalendarClock, MailWarning, TriangleAlert } from "lucide-react"
 import { useRef, useState } from "react"
@@ -51,13 +52,17 @@ function Card({
   onMove: (to: ColumnId) => void
   onOpen: () => void
 }) {
-  const { attributes, listeners, setNodeRef, transform, isDragging } =
-    useDraggable({ id: app.id, data: { app } })
+  // l'originale resta fermo al suo posto: si muove la copia in DragOverlay, fuori dalla bacheca che scorre.
+  // Con il transform sull'originale la scheda allargava la bacheca verso il bordo e l'auto-scorrimento
+  // correva nel vuoto (errore 322)
+  const { attributes, listeners, setNodeRef, isDragging } = useDraggable({
+    id: app.id,
+    data: { app },
+  })
   const from = columnOf(app.status)
   return (
     <article
       ref={setNodeRef}
-      style={{ transform: CSS.Translate.toString(transform) }}
       className={`flex flex-col gap-1 rounded-lg border bg-background p-2 text-sm ${isDragging ? "opacity-60 shadow-lg" : ""}`}
       data-testid="scheda-candidatura"
     >
@@ -230,7 +235,11 @@ export default function Board({
     busy.current.add(app.id)
     move.mutate({ app, to })
   }
+  const [dragged, setDragged] = useState<ApplicationOut | null>(null)
+  const onDragStart = ({ active }: DragStartEvent) =>
+    setDragged((active.data.current as { app?: ApplicationOut })?.app ?? null)
   const onDragEnd = ({ active, over }: DragEndEvent) => {
+    setDragged(null)
     const app = (active.data.current as { app?: ApplicationOut })?.app
     if (app && over) request(app, over.id as ColumnId)
   }
@@ -241,7 +250,12 @@ export default function Board({
       <DndContext
         sensors={sensors}
         collisionDetection={columnUnder}
+        onDragStart={onDragStart}
         onDragEnd={onDragEnd}
+        onDragCancel={() => setDragged(null)}
+        // fascia di auto-scorrimento orizzontale stretta (10 % per lato invece del 20 %): la bacheca scorre
+        // solo quando il puntatore è proprio vicino al bordo (errori 316 e 322)
+        autoScroll={{ threshold: { x: 0.1, y: 0.2 } }}
         accessibility={{
           screenReaderInstructions: {
             draggable:
@@ -279,6 +293,18 @@ export default function Board({
             )
           })}
         </div>
+        <DragOverlay>
+          {dragged && (
+            <div className="flex cursor-grabbing flex-col gap-1 rounded-lg border bg-background p-2 text-sm shadow-lg">
+              <span className="font-medium">
+                {dragged.title ?? "Candidatura"}
+              </span>
+              <span className="text-muted-foreground">
+                {dragged.company ?? "Azienda non indicata"}
+              </span>
+            </div>
+          )}
+        </DragOverlay>
       </DndContext>
     </div>
   )

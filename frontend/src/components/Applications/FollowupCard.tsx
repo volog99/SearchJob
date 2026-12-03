@@ -25,8 +25,12 @@ export default function FollowupCard({
       }),
     onSuccess: () => showSuccessToast("Sollecito inviato"),
     onError: handleError.bind(showErrorToast),
-    onSettled: () =>
-      queryClient.invalidateQueries({ queryKey: [K.applications, profileId] }),
+    // senza attendere la rilettura: altrimenti il «✓» arriva solo dopo di lei (errore 321)
+    onSettled: () => {
+      void queryClient.invalidateQueries({
+        queryKey: [K.applications, profileId],
+      })
+    },
   })
   if (app.followup_sent_at || send.isSuccess)
     return <p className="text-sm text-success">✓ Sollecito inviato</p>

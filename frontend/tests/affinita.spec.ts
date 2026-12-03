@@ -83,6 +83,7 @@ test("senza modello: niente riquadro e nelle Impostazioni il pulsante per scaric
   ).toHaveCount(0)
   await page.goto("/settings/ricerca")
   const card = page.getByTestId("modello-affinita")
+  await card.waitFor()
   await expect(card).toContainText("Non ancora scaricato")
   await expect(
     card.getByRole("button", { name: "Scarica il modello" }),
