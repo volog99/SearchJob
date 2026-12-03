@@ -73,8 +73,3 @@ def ocr_best(image: Image.Image, psm: int = PSM_PAGE) -> tuple[str, float]:
     upright = _rotate_upright(image)
     results = [_ocr_variant(variant, psm) for variant in preprocess.variants(upright)]
     return max(results, key=lambda r: r[1])
-
-
-def ocr_image(data: bytes) -> str:
-    """Compatibilità: solo il testo di un'immagine (usato dal controllo dei documenti d'identità)."""
-    return ocr_best(open_image(data))[0]

@@ -54,7 +54,8 @@ def send_email(
     if settings.SMTP_PASSWORD:
         smtp_options["password"] = settings.SMTP_PASSWORD
     response = message.send(to=email_to, smtp=smtp_options)
-    logger.info(f"send email result: {response}")
+    # solo l'esito: la risposta SMTP completa può contenere l'indirizzo del destinatario (privacy)
+    logger.info("send email status: %s", getattr(response, "status_code", None))
 
 
 def generate_test_email(email_to: str) -> EmailData:

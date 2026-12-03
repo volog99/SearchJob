@@ -118,13 +118,3 @@ def _mrz_date(value: str | None, *, past: bool = False) -> str | None:
     yy, mm, dd = int(value[:2]), value[2:4], value[4:]
     century = 1900 if (past and yy > 30) else 2000
     return f"{century + yy}-{mm}-{dd}"
-
-
-def read_mrz_image(data: bytes) -> dict | None:
-    """MRZ da immagine: richiede Tesseract; se manca restituisce None."""
-    from searchjob.documents.ocr import OcrUnavailable, ocr_image
-
-    try:
-        return parse_mrz_text(ocr_image(data))
-    except OcrUnavailable:
-        return None

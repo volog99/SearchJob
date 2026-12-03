@@ -1,5 +1,5 @@
 // Linguette (spec 2026-11-10 §3): «segmented» (sfondo) e «underline» (riga ambra che scorre sotto la voce attiva).
-import * as TabsPrimitive from "@radix-ui/react-tabs"
+import { Tabs as TabsPrimitive } from "radix-ui"
 import * as React from "react"
 
 import { cn } from "@/lib/utils"
