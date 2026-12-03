@@ -17,9 +17,16 @@ Com'è fatto il sistema: [`architettura.md`](architettura.md). Regole: [`../AGEN
   - riepilogo per piano in `superpowers/plans/` (registro in fondo a ciascuno).
 - **Priorità (decisione dell'utente, 02/12/2026):** prima la stabilità, poi tutte le tappe T6–T17. Fatte entrambe
   nel codice; restano le prove a mano dell'utente. Fuori da questo percorso nessuna funzione nuova senza
-  richiesta: le idee per dopo sono in [`proposte/2026-12-03-dopo-otto-funzioni.md`](proposte/2026-12-03-dopo-otto-funzioni.md),
-  nessuna approvata.
+  richiesta. Il blocco della [proposta del 03/12/2026](proposte/2026-12-03-dopo-otto-funzioni.md) è chiuso: voci
+  1, 2, 3, 4 e 7 fatte, 5 e 6 rimandate, 8–10 non si fanno (decisione dell'utente, 03/12/2026).
 - **Ultimo intervento:**
+  - chiusura del blocco dopo le otto funzioni (03/12/2026): voci delle descrizioni di #36, #37 e #38 riunite in
+    `errori.md` (534–537), riga di #36 in `ottimizzazione/velocita-sviluppo.md`, stato in cima alla proposta;
+  - #38 (03/12/2026): EURES, Jobicy, Himalayas, We Work Remotely e HN «Who is hiring?» accese di serie (richiesta
+    dell'utente); prove senza rete vera con `SOURCES_ONLINE=false` e la guardia `_no_real_network`;
+  - #37 (03/12/2026): errori per tappa (`errori-<tappa>.md`, chiusura con `scripts/riunisci_errori.py`) e token per
+    subagent in `token_audit.py` (proposta, voci 1 e 4);
+  - #36 (03/12/2026): `check.sh` con `pytest-xdist` (`-n auto --dist loadfile`, proposta voce 2);
   - PR #35 «Chiusura del blocco: registro, misure, retrospettiva, proposta» (03/12/2026): registri dei due piani,
     colonna nuova in `ottimizzazione/velocita-sviluppo.md`, retrospettiva, tre regole in `processo-di-lavoro.md` §4,
     proposta per il lavoro nuovo, prove a mano completate con «Sposta in…» e aggiornamento con riavvio;
@@ -37,21 +44,26 @@ Com'è fatto il sistema: [`architettura.md`](architettura.md). Regole: [`../AGEN
     in LF i file estratti prima di `.gitattributes`; senza, biome segna i CRLF.
 - [x] Otto funzioni T6–T17: #23 T6, #27 T7, #29 T8, #17 T9, #26 T10, #33 T11, #20 T12, #22 T13, #32 T14,
   #18 T15, #19 T16, #30 T17. Ogni PR dell'app con revisione indipendente del diff in parallelo alla CI.
-- [ ] **Fase 6 del processo — prova reale (tocca all'utente):** i passi sono in
+- [x] **Proposta** [`proposte/2026-12-03-dopo-otto-funzioni.md`](proposte/2026-12-03-dopo-otto-funzioni.md)
+  (decisione dell'utente, 03/12/2026):
+  - fatte: 1 errori per tappa e 4 token per subagent (#37), 2 `check.sh` con `pytest-xdist` (#36), 3 vista Mappa nel
+    mockup (artefatto aggiornato, nessuna PR), 7 EURES e fonti remote accese di serie (#38);
+  - rimandate: 5 rossi E2E casuali su Windows (si osservano i prossimi giri, traccia a mano alla ricomparsa) e
+    6 email codificata `%40` nei link (con la prossima PR di `privacy`);
+  - non si fanno: 8, 9 e 10.
+- [ ] **Prossimo passo — prova reale dell'utente sul PC (fase 6 del processo):** i passi sono in
   [`prove/stabilizzazione.md`](prove/stabilizzazione.md): 1 avvio da `Avvia SearchJob.bat`, 2 ricerca vera sulle
   fonti attive, 3 bacheca da tastiera e frecce su «Sposta in…» chiuso (in Chrome su Windows possono spostare la
   scheda?), 4 aggiornamento con un clic e riavvio su Windows. Esito nella tabella in fondo al file; ogni difetto
-  diventa una voce di `ottimizzazione/errori.md` e una PR.
-- [ ] **Poi la proposta** [`proposte/2026-12-03-dopo-otto-funzioni.md`](proposte/2026-12-03-dopo-otto-funzioni.md):
-  l'utente sceglie le voci; in cima, file di errori per tappa contro i conflitti, `check.sh` Windows più veloce
-  (serve l'ok per `pytest-xdist`) e vista Mappa nel mockup. Nulla parte senza ok.
+  diventa una voce di `ottimizzazione/errori.md` e una PR. L'utente annota anche i cambiamenti e i miglioramenti
+  che vuole.
+- [ ] **Poi si riprende il piano:** dopo la prova reale, i cambiamenti e i miglioramenti annotati dall'utente
+  diventano voci del piano o PR, con il flusso a sei fasi.
 
 ## Debiti noti
-Nessun debito aperto in `errori.md`. Restano da osservare o da decidere, con costo e raccomandazione nella
-proposta: rossi E2E casuali su Windows (`settings.spec.ts`, `admin.spec.ts:168`, `notes.spec.ts:191`,
-`user-settings.spec.ts:87`), `check.sh` Windows come job più lento (10,7–13,0 min), email codificata `%40` nei link
-degli annunci non mascherata dall'MCP (rischio basso), vista Mappa assente dal mockup, EURES e fonti remote spente
-di serie.
+Nessun debito aperto in `errori.md`. Rimandati per decisione dell'utente (03/12/2026), con costo e raccomandazione
+nella proposta: rossi E2E casuali su Windows (`settings.spec.ts`, `admin.spec.ts:168`, `notes.spec.ts:191`,
+`user-settings.spec.ts:87`) ed email codificata `%40` nei link degli annunci non mascherata dall'MCP (rischio basso).
 
 ## Checklist di ogni task
 - [ ] Branch da `main` aggiornato; lette la sezione dello spec, la tappa del piano e `ottimizzazione/errori.md`.

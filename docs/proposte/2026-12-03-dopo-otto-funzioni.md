@@ -1,5 +1,15 @@
 # Proposta — lavoro dopo le tappe T6–T17 (03/12/2026)
 
+**Stato (03/12/2026): blocco chiuso.**
+- 1 errori per tappa: **fatta** (#37).
+- 2 `check.sh` più veloce con `pytest-xdist`: **fatta** (#36).
+- 3 vista Mappa nel mockup: **fatta** (artefatto aggiornato, nessuna PR).
+- 4 token per tappa: **fatta** (#37).
+- 5 rossi E2E casuali su Windows: **rimandata**.
+- 6 email codificata `%40` nei link: **rimandata**.
+- 7 EURES e fonti remote: **fatta**, accese di serie (#38).
+- 8, 9 e 10: **non si fanno** (decisione dell'utente, 03/12/2026).
+
 **Decisioni dell'utente (03/12/2026):** voci 1–4 **approvate** (la 2 con l'eccezione `pytest-xdist`, MIT, solo
 come dipendenza di sviluppo, registrata in `AGENTS.md`); 5 e 6 **rimandate**; 7: EURES e fonti remote **accese**
 (lo fa una PR a parte); 8–10 **non si fanno**. Voci 1 e 4 nella PR «Processo: errori per tappa e token per subagent».
