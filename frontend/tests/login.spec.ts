@@ -137,6 +137,7 @@ test("Logged-out user cannot access protected routes", async ({ page }) => {
 test("Redirects to /login when token is wrong", async ({ page }) => {
   await page.goto("/settings")
   await page.evaluate(() => {
+    // e2e-schemi: ok, scrive solo nel localStorage: serve il documento, non l'interfaccia
     localStorage.setItem("access_token", "invalid_token")
   })
   await page.goto("/settings")
