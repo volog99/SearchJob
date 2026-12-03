@@ -4,8 +4,10 @@ Prima di scaricare una pagina si scartano i percorsi vietati (anche quelli con `
 cui indirizzo non contiene la mansione cercata e quelli il cui luogo nell'indirizzo è troppo lontano. Si leggono solo
 le novità: `lastmod` (in UTC) dalla data dell'ultima visita con gli stessi filtri, le più recenti per prime. Ritmo del
 limitatore esistente, allungato dal Crawl-delay di robots.txt o del catalogo; al massimo 15 pagine nuove per agenzia a
-ogni ricerca, meno se sitemap e pagine non stanno in CRAWL_BUDGET_S (agenzia saltata, con avviso nel log, se non ci sta
-nemmeno una pagina). La data della visita avanza solo quando non resta nulla da leggere, sottomappe comprese."""
+ogni ricerca, meno se le richieste (robots.txt, sitemap, pagine, attese comprese) non stanno in CRAWL_BUDGET_S (agenzia
+saltata, con avviso nel log, se non ci stanno nemmeno la sitemap e una pagina). La data della visita avanza solo quando
+non resta nulla da leggere, sottomappe comprese (quelle con lastmod precedente alla visita contano come lette). Caso
+noto: più di 20 sottomappe nuove a ogni giro tengono ferma la data, senza perdere annunci (errori.md 381)."""
 
 import logging
 import re
@@ -28,7 +30,7 @@ from searchjob.jobs.sources.base import RawJob, SearchQuery, expand_roles, match
 DATA = Path(__file__).parents[1] / "data" / "agencies.yaml"
 MAX_PER_AGENCY = 15
 KEEP_SEEN = 5_000
-CRAWL_BUDGET_S = 60  # attesa massima per agenzia dovuta al Crawl-delay (sitemap e pagine), a ogni ricerca
+CRAWL_BUDGET_S = 60  # tempo massimo per agenzia a ogni ricerca (scadenza sull'orologio del limitatore)
 
 log = logging.getLogger(__name__)
 Robots = dict[str, urllib.robotparser.RobotFileParser]
@@ -69,7 +71,7 @@ def _candidates(cfg: dict[str, Any], entries: list[tuple[str, str | None]], quer
              if re.search(cfg["annunci"], urlsplit(u).path) and not forbidden(u, cfg.get("vietati", []))
              and u not in seen and (not since or not mod or jsonld.utc_day(mod) >= since)
              and matches_roles(_slug_words(u), roles) and not url_place.too_far(u, cfg, start, query.radius_km)]
-    fresh.sort(key=lambda e: e[1] or "", reverse=True)  # le più recenti per prime; senza data in fondo
+    fresh.sort(key=lambda e: jsonld.utc_stamp(e[1]) if e[1] else "", reverse=True)  # recenti prima; senza data in fondo
     return [u for u, _ in fresh]
 
 
@@ -92,30 +94,38 @@ class AgencyAdapter:
             cfg = data.get(name) or {}
             if not cfg.get("sitemap") or cfg.get("solo_email"):
                 continue
-            tried += 1
             last = visits.get(name)
             since = last.get("data") if isinstance(last, dict) and last.get("filtri") == key else None
+            # Scadenza per agenzia sull'orologio del limitatore: ogni richiesta (robots.txt, sitemap, pagine) parte
+            # solo se, attesa compresa, ci sta; il limitatore ricorda anche le richieste dei giri precedenti.
+            deadline = jsonld.limiter.clock() + CRAWL_BUDGET_S
             try:
                 delay = _crawl_delay(cfg, client, robots)
-                # Con un Crawl-delay lungo ogni richiesta allo stesso sito aspetta: sitemap e pagine stanno nel budget
-                budget = int(CRAWL_BUDGET_S // delay) if delay > jsonld.limiter.interval else None
-                if budget is not None and budget < 2:
+                pace = max(delay, jsonld.limiter.interval)
+                if 2 * pace > CRAWL_BUDGET_S:  # non ci stanno nemmeno la sitemap e una pagina
                     log.warning("%s saltata in questo giro: Crawl-delay di %g s, più del budget di %g s per agenzia",
                                 cfg.get("nome", name), delay, CRAWL_BUDGET_S)
-                    continue
-                if budget is not None:
+                    continue  # non conta tra le agenzie provate: con la rete giù l'errore deve emergere
+                tried += 1
+                if delay > jsonld.limiter.interval:
                     jsonld.limiter.slow_down(cfg["sitemap"], delay)
-                read = jsonld.read_sitemap(cfg["sitemap"], client, cfg.get("sottomappe"), strict=True,
-                                           max_maps=budget - 1 if budget else 21)
+                read = jsonld.read_sitemap(cfg["sitemap"], client, cfg.get("sottomappe"), strict=True, since=since,
+                                           deadline=deadline - pace)  # resta il tempo per almeno una pagina
                 candidates = _candidates(cfg, read.entries, query, roles, known, since)
             except httpx.TransportError as exc:
                 down.append(exc)  # un'agenzia irraggiungibile non ferma le altre
                 continue
             except PermissionError:
                 continue  # sito non leggibile in automatico (rete privata, portale escluso)
-            cap = min(MAX_PER_AGENCY, budget - read.maps) if budget else MAX_PER_AGENCY
-            complete = read.complete and len(candidates) <= cap
-            for url in candidates[:cap]:
+            except Exception:  # dati del sito inattesi: si salta solo questa agenzia
+                log.warning("%s saltata in questo giro: errore nella lettura della sitemap", cfg.get("nome", name),
+                            exc_info=True)
+                continue
+            complete = read.complete and len(candidates) <= MAX_PER_AGENCY
+            for url in candidates[:MAX_PER_AGENCY]:
+                if not jsonld.limiter.fits(url, deadline):
+                    complete = False  # tempo finito: le altre al prossimo giro
+                    break
                 try:
                     page = fetch_page(url, client, robots)
                 except PermissionError:

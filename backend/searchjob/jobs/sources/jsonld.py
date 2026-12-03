@@ -44,13 +44,21 @@ class DomainRateLimiter:
         host = urlsplit(url).netloc
         self._slow[host] = max(seconds, self._slow.get(host, 0.0))
 
-    def wait(self, url: str) -> None:
+    def pending(self, url: str) -> float:
+        """Secondi che `wait` aspetterebbe adesso per questo dominio."""
         host = urlsplit(url).netloc
-        if (last := self._last.get(host)) is not None:
-            delay = last + max(self.interval, self._slow.get(host, 0.0)) - self.clock()
-            if delay > 0:
-                self.sleep(delay)
-        self._last[host] = self.clock()
+        if (last := self._last.get(host)) is None:
+            return 0.0
+        return max(0.0, last + max(self.interval, self._slow.get(host, 0.0)) - self.clock())
+
+    def fits(self, url: str, deadline: float | None) -> bool:
+        """La prossima richiesta, attesa compresa, parte entro la scadenza (senza scadenza: sempre)."""
+        return deadline is None or self.clock() + self.pending(url) <= deadline
+
+    def wait(self, url: str) -> None:
+        if (delay := self.pending(url)) > 0:
+            self.sleep(delay)
+        self._last[urlsplit(url).netloc] = self.clock()
 
 
 limiter = DomainRateLimiter()
@@ -211,13 +219,21 @@ def extract_jobpostings(html: str, url: str) -> list[RawJob]:
     return jobs
 
 
-def utc_day(lastmod: str) -> str:
-    """Giorno (AAAA-MM-GG) in UTC di un `lastmod` ISO; con fuso diverso il giorno può cambiare."""
+def utc_stamp(lastmod: str) -> str:
+    """`lastmod` ISO portato in UTC (senza fuso), confrontabile come testo; se non si converte resta com'è.
+    Il valore viene dal sito: una data assurda (`0001-01-01T00:00:00+05:00`) non deve sollevare errori."""
     try:
         stamp = datetime.fromisoformat(lastmod)
-    except ValueError:
-        return lastmod[:10]
-    return stamp.astimezone(UTC).date().isoformat() if stamp.tzinfo else lastmod[:10]
+        if stamp.tzinfo:
+            stamp = stamp.astimezone(UTC).replace(tzinfo=None)
+    except (ValueError, OverflowError):
+        return lastmod
+    return stamp.isoformat()
+
+
+def utc_day(lastmod: str) -> str:
+    """Giorno (AAAA-MM-GG) in UTC di un `lastmod` ISO; con fuso diverso il giorno può cambiare."""
+    return utc_stamp(lastmod)[:10]
 
 
 def _entries(root: ET.Element) -> list[tuple[str, str | None]]:
@@ -233,10 +249,17 @@ def _entries(root: ET.Element) -> list[tuple[str, str | None]]:
 
 @dataclass
 class SitemapRead:
-    """Esito della lettura: `complete` è falso se una sitemap o sottomappa non è stata letta (errore o limite)."""
+    """Esito della lettura: `complete` è falso se una sitemap o sottomappa non è stata letta (errore o scadenza)."""
     entries: list[tuple[str, str | None]] = field(default_factory=list)
     complete: bool = True
-    maps: int = 0  # sitemap scaricate, per chi conta le attese
+
+
+@dataclass(frozen=True)
+class _Plan:
+    child: str | None  # filtro dei figli di un indice
+    strict: bool
+    since: str | None  # sottomappe con lastmod precedente: già lette
+    deadline: float | None  # orologio del limitatore
 
 
 def _sitemap_locs(url: str, client: httpx.Client, child: str | None = None) -> list[str]:
@@ -245,21 +268,23 @@ def _sitemap_locs(url: str, client: httpx.Client, child: str | None = None) -> l
 
 
 def read_sitemap(url: str, client: httpx.Client, child: str | None = None, *, strict: bool = False,
-                 max_maps: int = 21) -> SitemapRead:
-    """(indirizzo, lastmod) della sitemap e delle sottomappe (al massimo `max_maps` file). Con `strict` una sitemap
-    principale irraggiungibile (rete giù) solleva l'errore invece di sembrare vuota."""
+                 since: str | None = None, deadline: float | None = None) -> SitemapRead:
+    """(indirizzo, lastmod) della sitemap e delle sottomappe (al massimo 20 per indice, le più recenti per prime; con
+    `since` si saltano quelle con lastmod precedente). Nessuna richiesta oltre `deadline` (orologio del limitatore,
+    attesa compresa). Con `strict` una sitemap principale irraggiungibile solleva l'errore invece di sembrare vuota."""
     out = SitemapRead()
-    _read_into(out, url, client, child, 0, strict, max_maps)
+    _read_into(out, url, client, _Plan(child, strict, since, deadline), 0)
     return out
 
 
-def _read_into(out: SitemapRead, url: str, client: httpx.Client, child: str | None, depth: int, strict: bool,
-               max_maps: int) -> None:
+def _read_into(out: SitemapRead, url: str, client: httpx.Client, plan: _Plan, depth: int) -> None:
     from searchjob.jobs import (
         webpolicy,  # import ritardato (webpolicy → dedup → sources)
     )
 
-    out.maps += 1
+    if not limiter.fits(url, plan.deadline):
+        out.complete = False  # tempo finito: le altre al prossimo giro
+        return
     limiter.wait(url)
     try:
         r = webpolicy.safe_get(client, url)
@@ -268,7 +293,7 @@ def _read_into(out: SitemapRead, url: str, client: httpx.Client, child: str | No
             return
         root = ET.fromstring(r.content)
     except httpx.TransportError:
-        if strict and depth == 0:
+        if plan.strict and depth == 0:
             raise
         out.complete = False
         return
@@ -279,12 +304,11 @@ def _read_into(out: SitemapRead, url: str, client: httpx.Client, child: str | No
     if not (root.tag.endswith("sitemapindex") and depth < 2):
         out.entries += entries
         return
-    subs = [u for u, _ in entries if not child or re.search(child, u)]  # solo le sottomappe degli annunci
-    for sub in subs[:20]:
-        if out.maps >= max_maps:
-            out.complete = False  # limite di file o di tempo: le altre al prossimo giro
-            return
-        _read_into(out, sub, client, child, depth + 1, strict, max_maps)
+    subs = [(u, m) for u, m in entries if (not plan.child or re.search(plan.child, u))  # solo quelle degli annunci
+            and not (plan.since and m and utc_day(m) < plan.since)]  # invariate dall'ultima visita: già lette
+    subs.sort(key=lambda e: utc_stamp(e[1]) if e[1] else "", reverse=True)  # le più recenti per prime
+    for sub, _ in subs[:20]:
+        _read_into(out, sub, client, plan, depth + 1)
     if len(subs) > 20:
         out.complete = False
 

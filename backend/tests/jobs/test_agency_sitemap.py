@@ -16,6 +16,7 @@ from searchjob.jobs.sources import (
     agency_jsonld,
     get_adapter,
     jsonld,
+    url_place,
 )
 from searchjob.jobs.sources.jsonld import extract_jobpostings
 
@@ -60,9 +61,15 @@ def _source(*names: str, **config: object) -> Source:
 
 @pytest.fixture
 def waits(monkeypatch: pytest.MonkeyPatch) -> list[float]:
-    """Limitatore senza attese vere: ogni attesa richiesta finisce nell'elenco."""
+    """Limitatore senza attese vere: ogni attesa finisce nell'elenco e fa avanzare un orologio finto."""
     recorded: list[float] = []
-    monkeypatch.setattr(jsonld, "limiter", jsonld.DomainRateLimiter(0, clock=lambda: 0.0, sleep=recorded.append))
+    now = [0.0]
+
+    def sleep(seconds: float) -> None:
+        recorded.append(seconds)
+        now[0] += seconds
+
+    monkeypatch.setattr(jsonld, "limiter", jsonld.DomainRateLimiter(0, clock=lambda: now[0], sleep=sleep))
     return recorded
 
 
@@ -193,6 +200,89 @@ def test_lastmod_with_offset_is_compared_in_utc(fetch: Fetch) -> None:
     routes: dict[str, str | int] = {SYN_MAP: _sitemap((late, "2026-11-30T23:30:00-05:00")), late: _page("Operaio")}
     _, asked, _ = fetch(routes, _source("synergie", ultime_visite=_since("2026-12-01")))
     assert late in asked
+
+
+def test_time_budget_holds_without_crawl_delay(fetch: Fetch, waits: list[float]) -> None:
+    jsonld.limiter.interval = 2  # ritmo normale: 1 index + 20 sottomappe + 15 pagine sarebbero 72 s
+    maps = [f"{SYN}/sitemap-jobs-{n}.xml" for n in range(20)]
+    routes: dict[str, str | int] = {SYN_MAP: _index(*maps)}
+    routes |= {m: _sitemap(*((_job("operaio", n * 10 + k), "2026-12-02") for k in range(2))) for n, m in enumerate(maps)}
+    routes |= {_job("operaio", n): _page("Operaio") for n in range(200)}
+    _, asked, source = fetch(routes, _source("synergie"))
+    assert sum(waits) <= agency_jsonld.CRAWL_BUDGET_S
+    assert any("/offerte-di-lavoro/" in u for u in asked) and "ultime_visite" not in source.config
+
+
+def test_time_budget_holds_for_an_agency_just_visited(fetch: Fetch, waits: list[float]) -> None:
+    jobs = [_job("operaio", n) for n in range(1, 4)]
+    routes: dict[str, str | int] = {SYN + "/robots.txt": "User-agent: *\nCrawl-delay: 30\n",
+                                    SYN_MAP: _sitemap(*((u, "2026-12-02") for u in jobs))}
+    routes |= {u: _page("Operaio") for u in jobs}
+    fetch(routes, _source("synergie"))
+    before = len(waits)
+    fetch(routes, _source("synergie"))  # il limitatore ricorda l'ultima richiesta: anche robots.txt aspetta
+    assert sum(waits[before:]) <= agency_jsonld.CRAWL_BUDGET_S
+
+
+def test_sitemap_index_lastmod_skips_old_submaps_and_reads_newest_first(fetch: Fetch) -> None:
+    old, new, newer = (f"{SYN}/sitemap-jobs-{n}.xml" for n in (1, 2, 3))
+    index = ('<?xml version="1.0"?><sitemapindex xmlns="https://www.sitemaps.org/schemas/sitemap/0.9">'
+             f"<sitemap><loc>{old}</loc><lastmod>2026-11-01</lastmod></sitemap>"
+             f"<sitemap><loc>{new}</loc><lastmod>2026-12-02</lastmod></sitemap>"
+             f"<sitemap><loc>{newer}</loc><lastmod>2026-12-03T08:00:00+01:00</lastmod></sitemap></sitemapindex>")
+    routes: dict[str, str | int] = {SYN_MAP: index, new: _sitemap(), newer: _sitemap()}
+    _, asked, source = fetch(routes, _source("synergie", ultime_visite=_since("2026-12-01")))
+    assert [u for u in asked if "sitemap-jobs-" in u] == [newer, new]  # la vecchia non si scarica
+    assert source.config["ultime_visite"] == _since(TODAY)  # e conta come letta
+
+
+def test_absurd_lastmod_does_not_stop_the_source(fetch: Fetch) -> None:
+    url = _job("operaio", 1)
+    routes: dict[str, str | int] = {SYN_MAP: _sitemap((url, "0001-01-01T00:00:00+05:00")), url: _page("Operaio")}
+    jobs, _, _ = fetch(routes, _source("synergie", ultime_visite=_since("2026-12-01")))
+    assert jobs == []  # data prima del 2026-12-01: pagina non nuova, nessun errore
+
+
+def test_unexpected_error_skips_only_that_agency(fetch: Fetch, monkeypatch: pytest.MonkeyPatch,
+                                                 caplog: pytest.LogCaptureFixture) -> None:
+    other = "https://www.altrafinta.it"
+    cfg = agency_jsonld.agencies()["synergie"]
+    monkeypatch.setattr(agency_jsonld, "agencies", lambda: {
+        "synergie": cfg, "altra": {**cfg, "nome": "Altra", "sitemap": other + "/sitemap-jobs.xml"}})
+
+    def broken(url: str, *args: object) -> bool:
+        if "synergie" in url:
+            raise RuntimeError("dato del sito inatteso")
+        return False
+
+    monkeypatch.setattr(url_place, "too_far", broken)
+    a, b = _job("operaio", 1), other + "/candidato/offerte-di-lavoro/operaio-2"
+    routes: dict[str, str | int] = {SYN_MAP: _sitemap((a, None)), other + "/sitemap-jobs.xml": _sitemap((b, None)),
+                                    a: _page("A"), b: _page("B")}
+    with caplog.at_level("WARNING"):
+        jobs, _, _ = fetch(routes, _source("synergie", "altra"))
+    assert [j.title for j in jobs] == ["B"] and "Synergie" in caplog.text
+
+
+def test_agency_skipped_for_budget_does_not_hide_network_down(monkeypatch: pytest.MonkeyPatch,
+                                                              waits: list[float]) -> None:
+    cfg = agency_jsonld.agencies()["synergie"]
+    monkeypatch.setattr(agency_jsonld, "agencies", lambda: {
+        "lenta": {**cfg, "crawl_delay": 3600}, "altra": {**cfg, "sitemap": "https://www.altrafinta.it/sitemap.xml"}})
+
+    def down(request: httpx.Request) -> httpx.Response:
+        raise httpx.ConnectError("rete giù", request=request)
+
+    with httpx.Client(transport=httpx.MockTransport(down)) as client, pytest.raises(httpx.ConnectError):
+        get_adapter("agency").fetch(_source("lenta", "altra"), SearchQuery(), client=client)
+
+
+def test_newest_first_compares_lastmod_in_utc(fetch: Fetch) -> None:
+    west, utc = _job("operaio", 1), _job("operaio", 2)  # 1/12 20:00 a Los Angeles = 2/12 04:00 UTC
+    routes: dict[str, str | int] = {SYN_MAP: _sitemap((utc, "2026-12-01T22:00:00Z"), (west, "2026-12-01T20:00:00-08:00")),
+                                    west: _page("W"), utc: _page("U")}
+    _, asked, _ = fetch(routes, _source("synergie"))
+    assert [u for u in asked if "/offerte-di-lavoro/" in u] == [west, utc]
 
 
 def test_jsonld_url_with_other_scheme_is_dropped() -> None:
