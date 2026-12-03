@@ -29,6 +29,7 @@ from searchjob.api.routes import (
     keys,
     letters,
     login,
+    maintenance,
     notifications,
     obligations,
     offers,
@@ -58,7 +59,8 @@ for module in (actions, login, users, utils, vault, tasks, profiles, ai_settings
                findings, profile_data, cv, jobs, sources, notifications,
                applications, backup, assistant, connectors, plugins, devmode, sources_limits,
                find_sources, stories, companies, contacts, courses, obligations, offers, insights, catalog_setup, catalog, dashboard_api,
-               notes_api, agent_errors_api, keys, letters, quicksearch_api, affinity_api, saved_searches, job_compare):
+               notes_api, agent_errors_api, keys, letters, quicksearch_api, affinity_api, saved_searches, job_compare,
+               maintenance):
     api_router.include_router(module.router)
 
 if settings.FASTAPI_ENV == "development":
