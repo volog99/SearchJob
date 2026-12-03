@@ -1,6 +1,7 @@
 // Mappa degli annunci (spec connettori e carriera §2.7): fasce di colore per tempo di tragitto e punti raggruppati
 // per comune. Logica pura, senza Leaflet: la provano i test unitari.
 import type { JobWithMatch, MapPoint } from "@/client"
+import type { Posting } from "@/components/Jobs/JobRow"
 
 export type Band = "vicino" | "medio" | "lontano" | "ignoto"
 export const DEFAULT_MAX_MINUTES = 30 // senza «entro N minuti» nelle Preferenze (campo facoltativo)
@@ -70,4 +71,51 @@ export function groupJobs(
       })
   }
   return { places: [...places.values()], missing }
+}
+
+/** Ordine dei punti: le aziende sotto, gli annunci sopra, l'annuncio scelto sopra tutti. */
+export function markerZ(kind: "azienda" | "annuncio" | "scelto"): number {
+  return { azienda: -1000, annuncio: 0, scelto: 1000 }[kind]
+}
+
+/**
+ * Un'azienda senza coordinate sta al centro del comune, spesso sul punto di un annuncio: `shift` (0 = al suo
+ * posto) dice di quante posizioni spostarla di lato, così annuncio e aziende restano visibili e cliccabili.
+ */
+export function layoutCompanies(
+  companies: MapPoint[],
+  places: JobPlace[],
+): { point: MapPoint; shift: number }[] {
+  const taken = new Map(places.map((p) => [`${p.lat},${p.lon}`, 1]))
+  return companies.map((point) => {
+    const key = `${point.lat},${point.lon}`
+    const shift = taken.get(key) ?? 0
+    taken.set(key, shift + 1)
+    return { point, shift }
+  })
+}
+
+export const titleOf = (j: JobWithMatch) =>
+  (j.job.data as Posting | undefined)?.title || "Annuncio senza titolo"
+
+export const minutesText = (m: number | null | undefined) =>
+  m == null ? "tempo non calcolato" : `${m} min di tragitto`
+
+/** Etichetta letta del punto di un luogo: titolo o numero di annunci, minuti, e se contiene l'annuncio scelto. */
+export function placeLabel(p: JobPlace, selectedId: string | null): string {
+  const count = p.jobs.length
+  const what = count === 1 ? titleOf(p.jobs[0]) : `${count} annunci`
+  const chosen = p.jobs.some((j) => j.job.id === selectedId)
+  const tail = chosen
+    ? count === 1
+      ? ", selezionato"
+      : ", uno selezionato"
+    : ""
+  return `${p.place}: ${what}, ${minutesText(p.minutes)}${tail}`
+}
+
+/** Etichetta letta di un'azienda, senza parti vuote quando mancano nome o comune. */
+export function companyLabel(c: MapPoint): string {
+  const head = ["Azienda", c.name].filter(Boolean).join(" ")
+  return `${[head, c.place].filter(Boolean).join(", ")}: ${minutesText(c.minutes)}`
 }

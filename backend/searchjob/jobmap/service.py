@@ -18,7 +18,9 @@ class MapPoint(BaseModel):
     id: str
     lat: float
     lon: float
-    place: str  # comune riconosciuto
+    # nome del comune riconosciuto; per un'azienda con coordinate proprie e comune non riconosciuto, il testo
+    # scritto nella scheda (anche vuoto)
+    place: str
     minutes: int | None = None  # tempo di tragitto già calcolato; None = non calcolato
     name: str | None = None  # solo per le aziende
 

@@ -11,7 +11,18 @@ import { useEffect, useMemo, useRef, useState } from "react"
 import { JobmapService, type JobWithMatch, type MapPoint } from "@/client"
 import { PageError } from "@/components/Common/PageState"
 import { Button } from "@/components/ui/button"
-import { type Band, bandLabels, commuteBand, groupJobs } from "@/lib/jobMap"
+import {
+  type Band,
+  bandLabels,
+  commuteBand,
+  companyLabel,
+  groupJobs,
+  layoutCompanies,
+  markerZ,
+  minutesText,
+  placeLabel,
+  titleOf,
+} from "@/lib/jobMap"
 import { K } from "@/lib/queryKeys"
 import * as L from "@/vendor/leaflet/leaflet-src.esm.js"
 import type { Posting } from "./JobRow"
@@ -33,7 +44,16 @@ type Chosen =
   | { kind: "company"; point: MapPoint }
   | null
 
-function pin(text: string, band: Band, square: boolean, selected: boolean) {
+const NONE: MapPoint[] = []
+const SHIFT_PX = 24 // spostamento a destra di un'azienda sovrapposta (layoutCompanies)
+
+function pin(
+  text: string,
+  band: Band,
+  square: boolean,
+  selected: boolean,
+  shift = 0,
+) {
   const shape = square ? "rounded-[4px]" : "rounded-full"
   const ring = selected
     ? " ring-2 ring-primary ring-offset-2 ring-offset-background"
@@ -43,15 +63,9 @@ function pin(text: string, band: Band, square: boolean, selected: boolean) {
     // solo numeri nel markup: nomi e luoghi vanno in aria-label con setAttribute, mai come HTML
     html: `<span class="flex size-7 items-center justify-center ${shape} font-mono text-xs font-medium shadow ${BAND_CLASS[band]}${ring}">${text}</span>`,
     iconSize: [28, 28],
-    iconAnchor: [14, 14],
+    iconAnchor: [14 - shift * SHIFT_PX, 14],
   })
 }
-
-const titleOf = (j: JobWithMatch) =>
-  (j.job.data as Posting | undefined)?.title || "Annuncio senza titolo"
-
-const minutesText = (m: number | null | undefined) =>
-  m == null ? "tempo non calcolato" : `${m} min di tragitto`
 
 export default function JobsMap({
   profileId,
@@ -87,7 +101,11 @@ export default function JobsMap({
     () => groupJobs(jobs, points.data?.jobs),
     [jobs, points.data],
   )
-  const companies = showCompanies ? (points.data?.companies ?? []) : []
+  // stesso array tra un render e l'altro: l'effetto dei punti riparte solo quando cambiano davvero
+  const companies = useMemo(
+    () => (showCompanies ? (points.data?.companies ?? NONE) : NONE),
+    [showCompanies, points.data],
+  )
   const labels = bandLabels(maxMinutes)
 
   useEffect(() => {
@@ -124,7 +142,7 @@ export default function JobsMap({
         ),
         keyboard: true,
         riseOnHover: true,
-        zIndexOffset: selected ? 1000 : 0,
+        zIndexOffset: markerZ(selected ? "scelto" : "annuncio"),
       })
         .on("click", () => {
           if (count === 1) {
@@ -133,29 +151,28 @@ export default function JobsMap({
           } else setChosen({ kind: "place", key: p.key })
         })
         .addTo(group)
-      m.getElement()?.setAttribute(
-        "aria-label",
-        `${p.place}: ${count === 1 ? titleOf(p.jobs[0]) : `${count} annunci`}, ${minutesText(p.minutes)}`,
-      )
+      const el = m.getElement()
+      el?.setAttribute("aria-label", placeLabel(p, selectedId))
+      // un solo annuncio: il punto è un interruttore come le righe dell'elenco
+      if (count === 1) el?.setAttribute("aria-pressed", String(selected))
       all.push([p.lat, p.lon])
     }
-    for (const c of companies) {
+    for (const { point: c, shift } of layoutCompanies(companies, places)) {
       const m = L.marker([c.lat, c.lon], {
         icon: pin(
           c.minutes == null ? "?" : String(c.minutes),
           commuteBand(c.minutes, maxMinutes),
           true,
           false,
+          shift,
         ),
         keyboard: true,
         riseOnHover: true,
+        zIndexOffset: markerZ("azienda"),
       })
         .on("click", () => setChosen({ kind: "company", point: c }))
         .addTo(group)
-      m.getElement()?.setAttribute(
-        "aria-label",
-        `Azienda ${c.name ?? ""}, ${c.place}: ${minutesText(c.minutes)}`,
-      )
+      m.getElement()?.setAttribute("aria-label", companyLabel(c))
       all.push([c.lat, c.lon])
     }
     if (!fitted.current && all.length && points.data) {
@@ -253,7 +270,9 @@ export default function JobsMap({
         <div className="flex flex-wrap items-center gap-3 rounded-[10px] border bg-card p-3">
           <span className="font-medium">{chosen.point.name || "Azienda"}</span>
           <span className="text-[13px] text-foreground-secondary">
-            {chosen.point.place} · {minutesText(chosen.point.minutes)}
+            {[chosen.point.place, minutesText(chosen.point.minutes)]
+              .filter(Boolean)
+              .join(" · ")}
           </span>
           <Button asChild variant="link" className="ml-auto">
             <Link to="/aziende">Apri Aziende</Link>

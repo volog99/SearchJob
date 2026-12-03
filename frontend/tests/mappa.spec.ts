@@ -90,6 +90,13 @@ test("mappa: punti colorati per tragitto, clic → scheda, tessere senza dati de
   await expect(page.getByTestId("dettaglio-annuncio")).toContainText(
     "Saldatore finto",
   )
+  // il punto scelto lo dice anche a chi usa un lettore di schermo
+  await expect(
+    map.getByRole("button", { name: /^Brescia: Saldatore finto/ }),
+  ).toHaveAttribute("aria-pressed", "true")
+  await expect(
+    map.getByRole("button", { name: /^Brescia: Saldatore finto/ }),
+  ).toHaveAccessibleName(/selezionato$/)
 
   // due annunci nello stesso comune → elenco sotto la mappa
   await map.getByRole("button", { name: /^Bergamo: 2 annunci/ }).click()
