@@ -7,10 +7,11 @@ import time
 import urllib.robotparser
 import xml.etree.ElementTree as ET
 from collections.abc import Callable, Iterator
+from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from html.parser import HTMLParser
 from typing import Any
-from urllib.parse import urlsplit
+from urllib.parse import urljoin, urlsplit
 
 import httpx
 
@@ -30,20 +31,34 @@ _UNITS = {"YEAR": "ral", "MONTH": "mese", "WEEK": "settimana", "DAY": "giorno", 
 
 
 class DomainRateLimiter:
-    """Al massimo una richiesta ogni `interval` secondi per dominio."""
+    """Al massimo una richiesta ogni `interval` secondi per dominio (di più dove `slow_down` lo chiede)."""
 
     def __init__(self, interval: float = 2.0, clock: Callable[[], float] = time.monotonic,
                  sleep: Callable[[float], None] = time.sleep) -> None:
         self.interval, self.clock, self.sleep = interval, clock, sleep
         self._last: dict[str, float] = {}
+        self._slow: dict[str, float] = {}
+
+    def slow_down(self, url: str, seconds: float) -> None:
+        """Intervallo più lungo per un dominio, es. il Crawl-delay di robots.txt."""
+        host = urlsplit(url).netloc
+        self._slow[host] = max(seconds, self._slow.get(host, 0.0))
+
+    def pending(self, url: str) -> float:
+        """Secondi che `wait` aspetterebbe adesso per questo dominio."""
+        host = urlsplit(url).netloc
+        if (last := self._last.get(host)) is None:
+            return 0.0
+        return max(0.0, last + max(self.interval, self._slow.get(host, 0.0)) - self.clock())
+
+    def fits(self, url: str, deadline: float | None) -> bool:
+        """La prossima richiesta, attesa compresa, parte entro la scadenza (senza scadenza: sempre)."""
+        return deadline is None or self.clock() + self.pending(url) <= deadline
 
     def wait(self, url: str) -> None:
-        host = urlsplit(url).netloc
-        if (last := self._last.get(host)) is not None:
-            delay = last + self.interval - self.clock()
-            if delay > 0:
-                self.sleep(delay)
-        self._last[host] = self.clock()
+        if (delay := self.pending(url)) > 0:
+            self.sleep(delay)
+        self._last[urlsplit(url).netloc] = self.clock()
 
 
 limiter = DomainRateLimiter()
@@ -144,7 +159,9 @@ def _identifier(value: Any, page: str) -> str | None:
 
 def _posting(node: dict[str, Any], url: str) -> RawJob:
     low, high, unit = _salary(node.get("baseSalary"))
-    own_url = node.get("url") if isinstance(node.get("url"), str) else None
+    own_url = urljoin(url, node["url"].strip()) if isinstance(node.get("url"), str) and node["url"].strip() else None
+    if own_url and urlsplit(own_url).scheme not in ("http", "https"):
+        own_url = None  # javascript:, data:… non sono un annuncio
     return RawJob(source_kind="jsonld", fetched_at=datetime.now(UTC), title=_text(node.get("title")),
                   company=_text(node.get("hiringOrganization")), location=_location(node.get("jobLocation")),
                   description=_text(node.get("description")), contract=_text(node.get("employmentType")),
@@ -202,31 +219,98 @@ def extract_jobpostings(html: str, url: str) -> list[RawJob]:
     return jobs
 
 
-def _sitemap_locs(url: str, client: httpx.Client, depth: int = 0, child: str | None = None,
-                  strict: bool = False) -> list[str]:
-    """Indirizzi della sitemap (e delle sottomappe). Con `strict` una sitemap irraggiungibile (rete giù) solleva
-    l'errore invece di sembrare vuota: serve a chi la usa come elenco principale degli annunci."""
+def utc_stamp(lastmod: str) -> str:
+    """`lastmod` ISO portato in UTC (senza fuso), confrontabile come testo; se non si converte resta com'è.
+    Il valore viene dal sito: una data assurda (`0001-01-01T00:00:00+05:00`) non deve sollevare errori."""
+    try:
+        stamp = datetime.fromisoformat(lastmod)
+        if stamp.tzinfo:
+            stamp = stamp.astimezone(UTC).replace(tzinfo=None)
+    except (ValueError, OverflowError):
+        return lastmod
+    return stamp.isoformat()
+
+
+def utc_day(lastmod: str) -> str:
+    """Giorno (AAAA-MM-GG) in UTC di un `lastmod` ISO; con fuso diverso il giorno può cambiare."""
+    return utc_stamp(lastmod)[:10]
+
+
+def _entries(root: ET.Element) -> list[tuple[str, str | None]]:
+    """Coppie (indirizzo, lastmod) degli elementi `url`/`sitemap`; lastmod solo se è una data ISO."""
+    out: list[tuple[str, str | None]] = []
+    for item in root:
+        loc = next((el.text.strip() for el in item if el.tag.rsplit("}", 1)[-1] == "loc" and el.text), None)
+        mod = next((el.text.strip() for el in item if el.tag.endswith("lastmod") and el.text), None)
+        if loc:
+            out.append((loc, mod if mod and re.match(r"\d{4}-\d{2}-\d{2}", mod) else None))
+    return out
+
+
+@dataclass
+class SitemapRead:
+    """Esito della lettura: `complete` è falso se una sitemap o sottomappa non è stata letta (errore o scadenza)."""
+    entries: list[tuple[str, str | None]] = field(default_factory=list)
+    complete: bool = True
+
+
+@dataclass(frozen=True)
+class _Plan:
+    child: str | None  # filtro dei figli di un indice
+    strict: bool
+    since: str | None  # sottomappe con lastmod precedente: già lette
+    deadline: float | None  # orologio del limitatore
+
+
+def _sitemap_locs(url: str, client: httpx.Client, child: str | None = None) -> list[str]:
+    """Indirizzi della sitemap (vedi `read_sitemap`)."""
+    return [loc for loc, _ in read_sitemap(url, client, child).entries]
+
+
+def read_sitemap(url: str, client: httpx.Client, child: str | None = None, *, strict: bool = False,
+                 since: str | None = None, deadline: float | None = None) -> SitemapRead:
+    """(indirizzo, lastmod) della sitemap e delle sottomappe (al massimo 20 per indice, le più recenti per prime; con
+    `since` si saltano quelle con lastmod precedente). Nessuna richiesta oltre `deadline` (orologio del limitatore,
+    attesa compresa). Con `strict` una sitemap principale irraggiungibile solleva l'errore invece di sembrare vuota."""
+    out = SitemapRead()
+    _read_into(out, url, client, _Plan(child, strict, since, deadline), 0)
+    return out
+
+
+def _read_into(out: SitemapRead, url: str, client: httpx.Client, plan: _Plan, depth: int) -> None:
     from searchjob.jobs import (
         webpolicy,  # import ritardato (webpolicy → dedup → sources)
     )
 
+    if not limiter.fits(url, plan.deadline):
+        out.complete = False  # tempo finito: le altre al prossimo giro
+        return
     limiter.wait(url)
     try:
         r = webpolicy.safe_get(client, url)
         if r.status_code != 200:
-            return []
+            out.complete = False
+            return
         root = ET.fromstring(r.content)
     except httpx.TransportError:
-        if strict:
+        if plan.strict and depth == 0:
             raise
-        return []
+        out.complete = False
+        return
     except (httpx.HTTPError, ET.ParseError, PermissionError):
-        return []
-    locs = [el.text.strip() for el in root.iter() if el.tag.endswith("loc") and el.text]
-    if root.tag.endswith("sitemapindex") and depth < 2:
-        subs = [u for u in locs if not child or re.search(child, u)]  # solo le sottomappe degli annunci
-        return [u for sub in subs[:20] for u in _sitemap_locs(sub, client, depth + 1, child)]
-    return locs
+        out.complete = False
+        return
+    entries = _entries(root)
+    if not (root.tag.endswith("sitemapindex") and depth < 2):
+        out.entries += entries
+        return
+    subs = [(u, m) for u, m in entries if (not plan.child or re.search(plan.child, u))  # solo quelle degli annunci
+            and not (plan.since and m and utc_day(m) < plan.since)]  # invariate dall'ultima visita: già lette
+    subs.sort(key=lambda e: utc_stamp(e[1]) if e[1] else "", reverse=True)  # le più recenti per prime
+    for sub, _ in subs[:20]:
+        _read_into(out, sub, client, plan, depth + 1)
+    if len(subs) > 20:
+        out.complete = False
 
 
 def listing_urls(base_url: str, client: httpx.Client) -> list[str]:

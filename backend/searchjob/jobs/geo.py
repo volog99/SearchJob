@@ -40,8 +40,11 @@ def find_comune(name: str | None) -> dict[str, Any] | None:
 
 def distance_km(comune_a: str | None, comune_b: str | None) -> float | None:
     a, b = find_comune(comune_a), find_comune(comune_b)
-    if not a or not b:
-        return None
+    return km_between(a, b) if a and b else None
+
+
+def km_between(a: dict[str, Any], b: dict[str, Any]) -> float:
+    """Distanza in linea d'aria tra due comuni già trovati (`find_comune`/`resolve_comune`)."""
     lat1, lon1, lat2, lon2 = map(math.radians, (a["lat"], a["lon"], b["lat"], b["lon"]))
     h = math.sin((lat2 - lat1) / 2) ** 2 + math.cos(lat1) * math.cos(lat2) * math.sin((lon2 - lon1) / 2) ** 2
     return 2 * 6371 * math.asin(math.sqrt(h))
