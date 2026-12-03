@@ -4476,6 +4476,64 @@ export type LinkView = {
 };
 
 /**
+ * LinkedInIn
+ */
+export type LinkedInIn = {
+    /**
+     * Titolo
+     */
+    titolo?: string;
+    /**
+     * Informazioni
+     */
+    informazioni?: string;
+    /**
+     * Competenze
+     */
+    competenze?: Array<string>;
+};
+
+/**
+ * LinkedInProposal
+ */
+export type LinkedInProposal = {
+    /**
+     * Ruolo
+     */
+    ruolo: string;
+    /**
+     * Titolo
+     */
+    titolo?: string;
+    /**
+     * Informazioni
+     */
+    informazioni?: string;
+    /**
+     * Competenze
+     */
+    competenze?: Array<string>;
+};
+
+/**
+ * LinkedInReview
+ */
+export type LinkedInReview = {
+    /**
+     * Ruoli
+     */
+    ruoli: Array<string>;
+    /**
+     * Proposte
+     */
+    proposte: Array<LinkedInProposal>;
+    /**
+     * Tolti
+     */
+    tolti?: Array<string>;
+};
+
+/**
  * LinkedItem
  */
 export type LinkedItem = {
@@ -5969,6 +6027,70 @@ export type ReferralDraftIn = {
      * Job Id
      */
     job_id: string;
+};
+
+/**
+ * RelatedRole
+ */
+export type RelatedRole = {
+    /**
+     * Label
+     */
+    label: string;
+    /**
+     * Uri
+     */
+    uri: string;
+    /**
+     * Isco
+     */
+    isco?: string;
+    /**
+     * Affinity
+     */
+    affinity: number;
+    /**
+     * Shared
+     */
+    shared?: Array<string>;
+    /**
+     * Missing
+     */
+    missing?: Array<string>;
+    /**
+     * Courses
+     */
+    courses?: Array<Course>;
+};
+
+/**
+ * RelatedRoles
+ */
+export type RelatedRoles = {
+    /**
+     * Status
+     */
+    status: 'ok' | 'no_esco' | 'no_relations' | 'no_role' | 'unknown_role';
+    /**
+     * Message
+     */
+    message?: string;
+    /**
+     * Role
+     */
+    role?: string | null;
+    /**
+     * Occupation
+     */
+    occupation?: string | null;
+    /**
+     * Candidates
+     */
+    candidates?: Array<string>;
+    /**
+     * Items
+     */
+    items?: Array<RelatedRole>;
 };
 
 /**
@@ -15914,6 +16036,71 @@ export type mcpMcpConfigResponses = {
 };
 
 export type mcpMcpConfigResponse = mcpMcpConfigResponses[keyof mcpMcpConfigResponses];
+
+export type careerGetRelatedRolesData = {
+    body?: never;
+    path: {
+        /**
+         * Profile Id
+         */
+        profile_id: string;
+    };
+    query?: {
+        /**
+         * Role
+         */
+        role?: string | null;
+    };
+    url: '/api/v1/profiles/{profile_id}/related-roles';
+};
+
+export type careerGetRelatedRolesErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type careerGetRelatedRolesError = careerGetRelatedRolesErrors[keyof careerGetRelatedRolesErrors];
+
+export type careerGetRelatedRolesResponses = {
+    /**
+     * Successful Response
+     */
+    200: RelatedRoles;
+};
+
+export type careerGetRelatedRolesResponse = careerGetRelatedRolesResponses[keyof careerGetRelatedRolesResponses];
+
+export type careerLinkedinReviewData = {
+    body: LinkedInIn;
+    path: {
+        /**
+         * Profile Id
+         */
+        profile_id: string;
+    };
+    query?: never;
+    url: '/api/v1/profiles/{profile_id}/linkedin-review';
+};
+
+export type careerLinkedinReviewErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type careerLinkedinReviewError = careerLinkedinReviewErrors[keyof careerLinkedinReviewErrors];
+
+export type careerLinkedinReviewResponses = {
+    /**
+     * Successful Response
+     */
+    200: LinkedInReview;
+};
+
+export type careerLinkedinReviewResponse = careerLinkedinReviewResponses[keyof careerLinkedinReviewResponses];
 
 export type privateCreateUserData = {
     body: PrivateUserCreate;

@@ -217,16 +217,21 @@ def _courses() -> dict[str, Any]:
     return yaml.safe_load(COURSES.read_text(encoding="utf-8")) or {}
 
 
-def _courses_for(skill: str, zone: str | None) -> list[Course]:
+def _courses_for(skill: str, zone: str | None, *, general: bool = True) -> list[Course]:
     data, key = _courses(), _fold(skill)
     specific = [c for word, items in (data.get("competenze") or {}).items() if word in key for c in items]
-    chosen = list({c["nome"]: c for c in [*specific, *(data.get("generali") or [])]}.values())
+    chosen = list({c["nome"]: c for c in [*specific, *((data.get("generali") or []) if general else [])]}.values())
     q, z = quote_plus(skill), quote_plus(zone or "")
     return [Course(name=c["nome"], url=c["url"].replace("{q}", q).replace("{zona}", z).replace("++", "+"))
             for c in chosen]
 
 
 courses_for = _courses_for  # interfaccia pubblica: elenco generale dei corsi (ripiego dei Corsi gratuiti)
+
+
+def known_courses(skill: str, zone: str | None) -> list[Course]:
+    """Solo i corsi dell'elenco legati alla competenza, senza i generali (ruoli vicini)."""
+    return _courses_for(skill, zone, general=False)
 
 
 # Le lacune arrivano come frasi («manca la certificazione haccp richiesta come preferenziale»): si tiene solo

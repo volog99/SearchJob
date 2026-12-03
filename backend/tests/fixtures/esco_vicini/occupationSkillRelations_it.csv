@@ -1,0 +1,16 @@
+occupationUri,relationType,skillType,skillUri
+http://data.europa.eu/esco/occupation/finto-mag,essential,skill/competence,http://data.europa.eu/esco/skill/finto-s1
+http://data.europa.eu/esco/occupation/finto-mag,essential,skill/competence,http://data.europa.eu/esco/skill/finto-s3
+http://data.europa.eu/esco/occupation/finto-mag,essential,skill/competence,http://data.europa.eu/esco/skill/finto-s4
+http://data.europa.eu/esco/occupation/finto-mag,optional,knowledge,http://data.europa.eu/esco/skill/finto-s9
+http://data.europa.eu/esco/occupation/finto-car,essential,skill/competence,http://data.europa.eu/esco/skill/finto-s1
+http://data.europa.eu/esco/occupation/finto-car,essential,skill/competence,http://data.europa.eu/esco/skill/finto-s2
+http://data.europa.eu/esco/occupation/finto-car,essential,skill/competence,http://data.europa.eu/esco/skill/finto-s4
+http://data.europa.eu/esco/occupation/finto-spe,essential,skill/competence,http://data.europa.eu/esco/skill/finto-s3
+http://data.europa.eu/esco/occupation/finto-spe,essential,skill/competence,http://data.europa.eu/esco/skill/finto-s4
+http://data.europa.eu/esco/occupation/finto-spe,essential,skill/competence,http://data.europa.eu/esco/skill/finto-s5
+http://data.europa.eu/esco/occupation/finto-spe,essential,knowledge,http://data.europa.eu/esco/skill/finto-s9
+http://data.europa.eu/esco/occupation/finto-cuo,essential,skill/competence,http://data.europa.eu/esco/skill/finto-s6
+http://data.europa.eu/esco/occupation/finto-cuo,essential,knowledge,http://data.europa.eu/esco/skill/finto-s8
+http://data.europa.eu/esco/occupation/finto-aut,essential,skill/competence,http://data.europa.eu/esco/skill/finto-s7
+http://data.europa.eu/esco/occupation/finto-aut,essential,skill/competence,http://data.europa.eu/esco/skill/finto-s5

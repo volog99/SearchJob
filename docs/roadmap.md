@@ -56,7 +56,7 @@ Com'è fatto il sistema: [`architettura.md`](architettura.md). Regole: [`../AGEN
   T17 servizi pubblici, avvisi normativi e raccordi CP2021/ATECO.
   - Dal 03/12/2026, su richiesta dell'utente, in parallelo a S6 per corsie di moduli disgiunti (al massimo
     3 PR insieme: la CI ha 20 job): fonti T9 → T10 → T11; MCP T12; sistema T6 → T7 → T8 (T7 e T8 dopo S6,
-    toccano `avvia.ps1`); poi T13, T14 (dopo T10), T15, T16, T17. Partite: T9, T10, T12, T13, T15, T16; T6 dopo la PR #14.
+    toccano `avvia.ps1`); poi T13, T14 (dopo T10), T15, T16, T17. Partite: T9, T10, T12, T13, T14, T15, T16; T6 dopo la PR #14.
     Si prepara in parallelo, si unisce una PR alla volta (ognuna con la sua CI).
 - [ ] Fine del piano: `check.sh`, documenti, retrospettiva.
 

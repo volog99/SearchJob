@@ -15,10 +15,12 @@ import DropZone from "@/components/Profile/DropZone"
 import { OPEN_DOCUMENT } from "@/components/Profile/documentKind"
 import Gaps from "@/components/Profile/Gaps"
 import ImportDialog from "@/components/Profile/ImportDialog"
+import LinkedInReview from "@/components/Profile/LinkedInReview"
 import ProfileLetter from "@/components/Profile/ProfileLetter"
 import ProfileSheet from "@/components/Profile/ProfileSheet"
 import Proposals from "@/components/Profile/Proposals"
 import RecentAdditions from "@/components/Profile/RecentAdditions"
+import RelatedRoles from "@/components/Profile/RelatedRoles"
 import Stories from "@/components/Profile/Stories"
 import { useBusyPoll } from "@/components/Tasks/useActiveTasks"
 import { Button } from "@/components/ui/button"
@@ -203,7 +205,9 @@ function Profilo() {
       <Proposals profileId={id} />
       <RecentAdditions profileId={id} />
       <Gaps profileId={id} />
+      <RelatedRoles profileId={id} />
       <Stories profileId={id} />
+      <LinkedInReview profileId={id} />
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-5 [&>*]:min-w-0">
         <div className="lg:col-span-3">
           <ProfileSheet profile={active} />
