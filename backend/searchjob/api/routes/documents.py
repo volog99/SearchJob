@@ -18,6 +18,7 @@ from searchjob.documents.manage import DocumentInUse, delete_document, linked_it
 from searchjob.documents.merge import images_to_pdf
 from searchjob.documents.models import CATEGORIES, Document
 from searchjob.documents.naming import archive_warnings
+from searchjob.profiles.imports import is_linkedin_archive
 from searchjob.profiles.models import Profile, get_owned_profile
 
 router = APIRouter(tags=["documents"])
@@ -70,6 +71,9 @@ async def upload_documents(profile_id: uuid.UUID, files: list[UploadFile], sessi
             raise HTTPException(422, f"Unione delle pagine: {exc}") from None
     out = []
     for filename, data in items:
+        if filename.lower().endswith(".zip") and is_linkedin_archive(data):  # altrimenti diventa tanti CSV illeggibili
+            raise HTTPException(422, f"{filename}: è l'archivio di LinkedIn. Per portarlo nel profilo usa "
+                                     "«Importa da LinkedIn o Europass» nella pagina Profilo")
         try:
             out += ingest_many(session, profile, filename, data, batch=batch)
         except VaultLocked:

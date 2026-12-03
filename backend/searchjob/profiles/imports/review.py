@@ -15,16 +15,16 @@ from searchjob.profiles.sheet import Patch, Sheet, Source, apply_patch, conflict
 Status = Literal["nuovo", "doppione", "conflitto"]
 
 
-class PreviewItem(ImportItem):
+class ImportPreviewItem(ImportItem):
     status: Status
     current: dict[str, Any] | None = None  # la voce o il dato che verrebbe sostituito
 
 
-class Choice(ImportItem):
+class ImportChoice(ImportItem):
     replace: bool = False  # l'utente ha confermato di sostituire il dato già presente
 
 
-class Applied(BaseModel):
+class ImportSummary(BaseModel):
     added: int = 0
     replaced: int = 0
     skipped: int = 0  # doppioni, conflitti non confermati, voci vuote
@@ -62,11 +62,11 @@ def classify(sheet: Sheet, item: ImportItem) -> tuple[Status, str | None, dict[s
     return "nuovo", None, None
 
 
-def preview(sheet: Sheet, items: list[ImportItem]) -> list[PreviewItem]:
+def preview(sheet: Sheet, items: list[ImportItem]) -> list[ImportPreviewItem]:
     out = []
     for item in items:
         status, _, current = classify(sheet, item)
-        out.append(PreviewItem(path=item.path, value=item.value, status=status, current=current))
+        out.append(ImportPreviewItem(path=item.path, value=item.value, status=status, current=current))
     return out
 
 
@@ -78,10 +78,10 @@ def _fill_empty(sheet: Sheet, value: dict[str, Any]) -> dict[str, Any]:
     return {**out, "location": location} if location else out
 
 
-def apply_choices(sheet: Sheet, origin: Origin, choices: list[Choice]) -> tuple[Sheet, Applied]:
+def apply_choices(sheet: Sheet, origin: Origin, choices: list[ImportChoice]) -> tuple[Sheet, ImportSummary]:
     """Applica le voci scelte. I conflitti si cercano nella scheda com'era prima dell'importazione (due posti
     nella stessa ditta dallo stesso file non si escludono a vicenda), i doppioni anche tra le voci appena entrate."""
-    original, summary, source = sheet, Applied(), Source(origin=origin)
+    original, summary, source = sheet, ImportSummary(), Source(origin=origin)
     for choice in choices:
         value = clean({k: v for k, v in choice.value.items() if k not in ("source", "manual_fields")})
         _check(choice.path)

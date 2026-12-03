@@ -18,14 +18,14 @@ from searchjob.profiles.imports.europass_export import to_europass_xml
 from searchjob.profiles.imports.europass_v3 import read_skillspassport, xml_to_dict
 from searchjob.profiles.imports.linkedin import is_linkedin_archive, read_archive
 from searchjob.profiles.imports.review import (
-    Applied,
-    Choice,
-    PreviewItem,
+    ImportChoice,
+    ImportPreviewItem,
+    ImportSummary,
     apply_choices,
     preview,
 )
 
-__all__ = ["Applied", "Choice", "ImportItem", "ImportResult", "Origin", "PreviewItem", "UnsupportedImport",
+__all__ = ["ImportSummary", "ImportChoice", "ImportItem", "ImportResult", "Origin", "ImportPreviewItem", "UnsupportedImport",
            "apply_choices", "is_linkedin_archive", "preview", "read_import", "to_europass_xml"]
 
 EXTENSIONS = (".zip", ".xml", ".pdf", ".json")

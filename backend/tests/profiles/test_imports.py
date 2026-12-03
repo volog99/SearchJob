@@ -13,7 +13,7 @@ import pytest
 from pypdf import PdfWriter
 
 from searchjob.profiles import Sheet, imports
-from searchjob.profiles.imports import Choice, UnsupportedImport
+from searchjob.profiles.imports import ImportChoice, UnsupportedImport
 
 FIXTURES = Path(__file__).parents[1] / "fixtures"
 LINKEDIN = FIXTURES / "linkedin"
@@ -176,10 +176,10 @@ def test_preview_marks_new_duplicate_and_conflict() -> None:
 
 def test_apply_never_overwrites_without_confirmation() -> None:
     sheet = _sheet()
-    choices = [Choice(path="basics", value={"email": "mario.rossi@example.com"}),
-               Choice(path="work", value={"name": "Logistica Finta Srl", "position": "Capo magazzino"}),
-               Choice(path="skills", value={"name": "Muletto"}),
-               Choice(path="skills", value={"name": "Inventario"})]
+    choices = [ImportChoice(path="basics", value={"email": "mario.rossi@example.com"}),
+               ImportChoice(path="work", value={"name": "Logistica Finta Srl", "position": "Capo magazzino"}),
+               ImportChoice(path="skills", value={"name": "Muletto"}),
+               ImportChoice(path="skills", value={"name": "Inventario"})]
     after, summary = imports.apply_choices(sheet, "linkedin", choices)
     assert after.basics.email == "altra@example.com" and after.work[0].position == "Operaio"
     assert [s.name for s in after.skills] == ["Muletto", "Inventario"]
@@ -196,11 +196,11 @@ def test_apply_on_empty_sheet_and_empty_values() -> None:
     after, summary = imports.apply_choices(Sheet(), "europass", [])
     assert after == Sheet() and (summary.added, summary.skipped) == (0, 0)
     after, summary = imports.apply_choices(Sheet(), "europass", [
-        Choice(path="basics", value={"email": "", "location": {}}), Choice(path="skills", value={"name": ""}),
-        Choice(path="work", value={"name": "Ditta", "position": None})])
+        ImportChoice(path="basics", value={"email": "", "location": {}}), ImportChoice(path="skills", value={"name": ""}),
+        ImportChoice(path="work", value={"name": "Ditta", "position": None})])
     assert after.basics.email is None and after.skills == [] and [w.name for w in after.work] == ["Ditta"]
     with pytest.raises(ValueError):
-        imports.apply_choices(Sheet(), "europass", [Choice(path="disponibilita", value={"value": "x"})])
+        imports.apply_choices(Sheet(), "europass", [ImportChoice(path="disponibilita", value={"value": "x"})])
 
 
 def test_export_round_trip() -> None:
