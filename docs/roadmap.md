@@ -41,6 +41,8 @@ Com'è fatto il sistema: [`architettura.md`](architettura.md). Regole: [`../AGEN
       un E2E fallito lascia ora la traccia con rete e console (errore 420). Rimedio possibile, da decidere con la
       traccia: E2E sull'interfaccia compilata (`vite preview`) invece del server di sviluppo. Osservati anche
       `notes.spec.ts:191` e `user-settings.spec.ts:87` (PR #17), non analizzati;
+    - `settings.spec.ts:138` (Windows, PR #24): «App ID» oltre i 5 s con la pagina caricata, osservato. La traccia
+      non veniva registrata per `--trace off` in `e2e.sh` (errore 423): corretto, si verifica al prossimo rosso;
     - `test_outreach_respects_send_window` falliva 1 volta su 128 per gli id casuali: test con id fissi (errore 422);
     - pytest è il 76–78 % del job `check.sh` su Windows (263 s): proposta di `pytest-xdist` con i numeri in
       `ottimizzazione/stabilizzazione.md`, **serve l'ok dell'utente** (dipendenza nuova; guadagno per PR 0,3–1 min);

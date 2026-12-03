@@ -37,6 +37,9 @@ L'anonimizzazione al 100 % vale sui casi finti: sono 10 testi scritti per il tes
     sarebbe una correzione a caso, e cambia cosa provano gli E2E (serve l'ok).
 - Sulla PR #17 anche `notes.spec.ts:191` e `user-settings.spec.ts:87` (attesa scaduta su `fill`), solo su Windows:
   annotati come osservati, non analizzati.
+- Sulla PR #24 (run 47093739390, Windows giro 2) `settings.spec.ts:138`, test di T6: la pagina Sistema era caricata
+  ma «App ID» è comparso dopo i 5 s di `expect` (la schermata lo mostra in fondo). Non è la pagina vuota; osservato.
+  Lo stesso rosso ha mostrato che la traccia non veniva mai registrata (`--trace off` in `e2e.sh`, errore 423), ora corretto.
 - Un rosso del backend su Linux, `test_outreach_respects_send_window`: con 8 aziende a id casuali 1 volta su 128
   finivano tutte nella stessa variante. Il codice è giusto; il test ora usa id fissi, 4 in A e 4 in B (errore 422).
 - I rossi ripetuti in ogni giro (bacheca su schermo stretto, SFL, numero di query del Pannello) venivano da
