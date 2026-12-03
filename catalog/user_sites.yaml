@@ -336,7 +336,7 @@ hays:
   nome: Hays
   indirizzo: hays.it
   categoria: Agenzie per il lavoro
-  esito: solo_email
+  esito: layout
   verificato_il: '2026-12-03'
 humangest:
   nome: Humangest
@@ -438,7 +438,7 @@ wellfound:
   nome: Wellfound
   indirizzo: wellfound.com
   categoria: Startup, tech, digitale, remoto
-  esito: solo_email
+  esito: layout
   verificato_il: '2026-12-03'
 techcompenso:
   nome: Techcompenso
@@ -648,7 +648,7 @@ prontopro:
   nome: ProntoPro
   indirizzo: prontopro.it
   categoria: Freelance e lavori occasionali
-  esito: solo_email
+  esito: layout
   verificato_il: '2026-12-03'
 cronoshare:
   nome: Cronoshare
