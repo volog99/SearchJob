@@ -31,4 +31,3 @@ def test_send_email_non_scrive_la_risposta_smtp_nel_log(monkeypatch, caplog):
     assert "destinatario@example.com" not in caplog.text
     assert "SMTPResponse" not in caplog.text
     assert "250" in caplog.text  # resta l'esito, utile per capire se l'invio è riuscito
-
