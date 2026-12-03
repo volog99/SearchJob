@@ -1,5 +1,6 @@
 """Siti di selezione (ATS) pubblici: un modulo per piattaforma, un solo adattatore `ats`."""
 
+import xml.etree.ElementTree as ET
 from collections.abc import Callable
 
 import httpx
@@ -44,7 +45,9 @@ class AtsAdapter:
             vendor, tenant = detected
         try:
             jobs = VENDORS[vendor](tenant, query, client)
-        except (httpx.HTTPError, ValueError, KeyError, PermissionError) as exc:
+        # feed rotto o JSON di forma inattesa (TypeError/AttributeError) → messaggio leggibile, non un 500
+        except (httpx.HTTPError, ValueError, KeyError, PermissionError, ET.ParseError, TypeError,
+                AttributeError) as exc:
             raise RuntimeError(f"{vendor}: lettura non riuscita: {friendly(exc)}") from None
         roles = expand_roles(query.roles)
         company = source.name or tenant.split(".")[0].split("/")[0].split(":")[-1]

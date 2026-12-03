@@ -2,6 +2,7 @@
 Le pagine si seguono col campo `next`, al più `MAX_PAGES` per giro."""
 
 from datetime import UTC, datetime
+from urllib.parse import urlsplit
 
 import httpx
 
@@ -9,10 +10,19 @@ from searchjob.jobs.sources.ats.common import TIMEOUT, place
 from searchjob.jobs.sources.base import RawJob, SearchQuery, html_text
 
 MAX_PAGES = 5
+API_HOST = "api.manatal.com"
+
+
+def _next_page(nxt: object) -> str | None:
+    """Pagina seguente solo sull'host dell'API, in https: il campo `next` viene dalla risposta e non si segue altrove."""
+    if not isinstance(nxt, str):
+        return None
+    parts = urlsplit(nxt)
+    return nxt if parts.scheme == "https" and parts.hostname == API_HOST and parts.port is None else None
 
 
 def fetch(tenant: str, _query: SearchQuery, client: httpx.Client) -> list[RawJob]:
-    url: str | None = f"https://api.manatal.com/open/v3/career-page/{tenant}/jobs/"
+    url: str | None = f"https://{API_HOST}/open/v3/career-page/{tenant}/jobs/"
     now = datetime.now(UTC)
     jobs: list[RawJob] = []
     for _ in range(MAX_PAGES):
@@ -32,6 +42,5 @@ def fetch(tenant: str, _query: SearchQuery, client: httpx.Client) -> list[RawJob
                                               remote=bool(j.get("is_remote"))),
                                contract=j.get("contract_details") or None, description=html_text(j.get("description")),
                                url=link, apply_url=link, apply_channel="form", raw={"board": "manatal"}))
-        nxt = data.get("next")
-        url = nxt if isinstance(nxt, str) and nxt.startswith("https://") and ".manatal.com/" in nxt else None
+        url = _next_page(data.get("next"))
     return jobs

@@ -159,6 +159,45 @@ def test_bamboohr_unknown_company_is_an_error() -> None:
         get_adapter("ats").fetch(source, SearchQuery(), client=httpx.Client(transport=httpx.MockTransport(handler)))
 
 
+def _ats_with(url: str, handler: object) -> list:  # type: ignore[type-arg]
+    source = Source(profile_id=uuid.uuid4(), kind="ats", config={"url": url})
+    return get_adapter("ats").fetch(source, SearchQuery(),
+                                    client=httpx.Client(transport=httpx.MockTransport(handler)))  # type: ignore[arg-type]
+
+
+@pytest.mark.parametrize("nxt", ["https://evil.tld/.manatal.com/", "https://localhost/x?.manatal.com/",
+                                 "http://api.manatal.com/open/v3/career-page/acmefinta/jobs/?page=2"])
+def test_manatal_next_page_only_on_the_api_host(nxt: str) -> None:
+    seen: list[str] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen.append(str(request.url))
+        return httpx.Response(200, json={"next": nxt, "results": [{"id": 1, "hash": "h1", "position_name": "Cuoco"}]})
+    jobs = _ats_with("https://www.careers-page.com/acmefinta", handler)
+    assert [j.title for j in jobs] == ["Cuoco"]
+    assert seen == ["https://api.manatal.com/open/v3/career-page/acmefinta/jobs/"]
+
+
+def test_manatal_follows_next_page_on_the_api_host() -> None:
+    page2 = "https://api.manatal.com/open/v3/career-page/acmefinta/jobs/?page=2"
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        first = str(request.url) != page2
+        return httpx.Response(200, json={"next": page2 if first else None,
+                                         "results": [{"id": 1 if first else 2, "position_name": "Cuoco" if first else "Barista"}]})
+    assert [j.title for j in _ats_with("https://www.careers-page.com/acmefinta", handler)] == ["Cuoco", "Barista"]
+
+
+@pytest.mark.parametrize(("url", "body", "vendor"), [
+    ("https://acmefinta.teamtailor.com/jobs", "<rss><channel><item><title>Rotto", "teamtailor"),
+    ("https://acmefinta.breezy.hr/", '{"errore": "non è una lista"}', "breezy"),
+    ("https://acmefinta.breezy.hr/", '[1, 2]', "breezy"),
+])
+def test_unexpected_feed_or_json_is_a_readable_error(url: str, body: str, vendor: str) -> None:
+    with pytest.raises(RuntimeError, match=f"{vendor}: lettura non riuscita"):
+        _ats_with(url, lambda request: httpx.Response(200, text=body))
+
+
 def test_new_remote_sources_are_off_by_default() -> None:
     status = {kind: st for kind, _name, st in DEFAULT_SOURCES}
     assert all(status[k] == "disattiva" for k in NEW_REMOTE)
