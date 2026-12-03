@@ -159,8 +159,9 @@ test.describe("schermo più stretto della bacheca", () => {
     const start = await handle.boundingBox()
     if (!start) throw new Error("scheda non visibile")
     await page.mouse.move(start.x + 40, start.y + 5, { steps: 5 }) // dnd-kit parte dopo 5 px
+    // trascinamento partito: l'annuncio «Hai preso…» è subito sostituito da quello sulla colonna di partenza
     await page
-      .getByText("Hai preso Magazziniere.")
+      .getByText("Magazziniere è sopra la colonna Inviata.")
       .waitFor({ state: "attached" })
     await page.mouse.move(box.x + box.width - 4, box.y + 60, { steps: 20 })
     // il puntatore è arrivato sul bordo: dnd-kit annuncia una colonna diversa da quella di partenza

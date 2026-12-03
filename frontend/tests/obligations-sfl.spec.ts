@@ -19,7 +19,7 @@ test("SFL in Obblighi con la prossima scadenza; le Preferenze rimandano lì", as
   // la prima scrittura arriva al server per ultima: non deve cancellare la data scritta dopo (S3)
   let puts = 0
   let first = true
-  const firstPut = gate() // trattenuta finché la seconda non ha risposto (errore 319)
+  const firstPut = gate() // trattenuta finché la data non è cambiata, senza ritardi fissi (errore 320)
   await page.route("**/api/v1/profiles/*/preferences", async (route) => {
     if (route.request().method() !== "PUT") return route.continue()
     if (first) {
@@ -35,8 +35,10 @@ test("SFL in Obblighi con la prossima scadenza; le Preferenze rimandano lì", as
   const sfl = page.getByTestId("sfl")
   await sfl.getByLabel(/Ricevo il Supporto Formazione e Lavoro/).check()
   await sfl.getByLabel("Data dell'ultima conferma su SIISL").fill("2026-11-01")
+  // la prima scrittura è in viaggio (trattenuta) mentre si cambia la data; l'app mette la seconda in fila
+  // (`scope` della mutazione) e la manda dopo la prima: alla fine le scritture sono due
+  await firstPut.requested
   await expect(page.getByTestId("sfl-scadenza")).toContainText("30/01/2027")
-  await expect.poll(() => puts).toBe(1) // la seconda scrittura è arrivata
   firstPut.release()
   await expect.poll(() => puts).toBe(2) // ricaricare prima perderebbe un salvataggio ancora in viaggio
   await page.reload()
