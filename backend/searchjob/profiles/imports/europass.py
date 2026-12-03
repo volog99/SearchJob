@@ -6,6 +6,7 @@ europass.europa.eu) e su research/europass-candidate-format.md di Raskolny/europ
 """
 
 import io
+import logging
 import xml.etree.ElementTree as ET
 from xml.parsers import expat
 
@@ -27,6 +28,7 @@ from searchjob.profiles.imports.common import (
 NS = {"e": "http://www.europass.eu/1.0", "hr": "http://www.hr-xml.org/3",
       "oa": "http://www.openapplications.org/oagis/9", "eures": "http://www.europass_eures.eu/1.0"}
 MAX_XML = 5 * 1024 * 1024
+logger = logging.getLogger(__name__)
 
 
 class _Forbidden(Exception):
@@ -74,8 +76,9 @@ def xml_from_pdf(data: bytes) -> bytes:
         for name in attachments:
             if name.lower().endswith(".xml") and attachments[name]:
                 return attachments[name][0]
-    except Exception as exc:  # noqa: BLE001 - un PDF rovinato fa uscire di tutto da pypdf (ricorsione, zlib, indici)
-        raise UnsupportedImport(f"PDF non leggibile ({type(exc).__name__})") from None
+    except Exception:  # noqa: BLE001 - un PDF rovinato fa uscire di tutto da pypdf (ricorsione, zlib, indici)
+        logger.warning("PDF Europass non leggibile", exc_info=True)  # la classe dell'errore resta nel log
+        raise UnsupportedImport("PDF non leggibile: il file è rovinato. Riscaricalo dall'editor Europass") from None
     raise UnsupportedImport("Questo PDF non è un CV Europass: manca il file XML che l'editor Europass mette "
                             "dentro il PDF. Scarica il CV da Europass in formato XML o PDF e riprova.")
 
