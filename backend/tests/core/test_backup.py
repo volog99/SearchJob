@@ -1,12 +1,16 @@
+import io
+import os
 import sqlite3
+import zipfile
 from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
 
-from searchjob.core.backup import BackupError, make_backup, restore_backup
+from searchjob.core.backup import MAGIC, BackupError, make_backup, restore_backup
 from searchjob.core.config import settings
-from searchjob.core.vault import vault
+from searchjob.core.dbcheck import code_head
+from searchjob.core.vault import derive_key, encrypt, vault
 
 
 def _data_dir(tmp: Path) -> Path:
@@ -16,6 +20,10 @@ def _data_dir(tmp: Path) -> Path:
     con = sqlite3.connect(d / "searchjob.db")
     con.execute("create table t(x)")
     con.execute("insert into t values ('ok')")
+    for table in ("job", "profile"):  # le tabelle principali che il ripristino controlla
+        con.execute(f"create table {table}(id)")
+    con.execute("create table alembic_version(version_num)")
+    con.execute("insert into alembic_version values (?)", (code_head(),))
     con.commit()
     con.close()
     return d
@@ -65,6 +73,114 @@ def test_pending_restore_drops_old_wal_and_shm(tmp_path: Path) -> None:
     con = sqlite3.connect(dest / "searchjob.db")
     assert con.execute("select x from t").fetchone() == ("ok",)
     con.close()
+
+
+def test_pending_restore_keeps_the_current_database_in_backup(tmp_path: Path) -> None:
+    """Il database sostituito non si perde: resta in data/backup con il suo -wal (anche fuori da avvia.ps1)."""
+    from searchjob.core.backup import BEFORE_RESTORE, apply_pending_restore
+
+    dest = tmp_path / "data"
+    restore_backup(make_backup(_data_dir(tmp_path / "a"), "password-master"), "password-master", dest)
+    (dest / "searchjob.db").write_bytes(b"attuale")
+    (dest / "searchjob.db-wal").write_bytes(b"attuale-wal")
+    assert apply_pending_restore(dest)
+    [saved] = list((dest / "backup").iterdir())
+    assert saved.name.endswith(BEFORE_RESTORE)
+    assert (saved / "searchjob.db").read_bytes() == b"attuale"
+    assert (saved / "searchjob.db-wal").read_bytes() == b"attuale-wal"
+
+
+def test_pending_restore_without_a_current_database(tmp_path: Path) -> None:
+    from searchjob.core.backup import apply_pending_restore
+
+    dest = tmp_path / "data"
+    restore_backup(make_backup(_data_dir(tmp_path / "a"), "password-master"), "password-master", dest)
+    assert apply_pending_restore(dest) and not (dest / "backup").exists()
+
+
+def test_restore_from_file_never_stages_a_broken_database(tmp_path: Path) -> None:
+    """Errore 453: il database del file .sjbak passa dalla stessa verifica del ripristino dai backup automatici."""
+    raw = io.BytesIO()
+    with zipfile.ZipFile(raw, "w") as z:  # file .sjbak con un database rotto (make_backup non lo farebbe)
+        z.writestr("searchjob.db", b"non sono un database" * 100)
+        z.writestr("files/p1/cv.pdf", b"CIFRATO")
+    salt = os.urandom(16)
+    blob = MAGIC + salt + encrypt(derive_key("password-master", salt), raw.getvalue())
+    dest = tmp_path / "b" / "data"
+    dest.mkdir(parents=True)
+    (dest / "searchjob.restore.db-wal").write_bytes(b"rimasto")
+    with pytest.raises(BackupError):
+        restore_backup(blob, "password-master", dest)
+    assert not (dest / "searchjob.restore.db").exists()
+    assert not (dest / "searchjob.restore.db.tmp").exists()
+    assert not (dest / "files").exists()  # niente file a metà se il database è rotto
+
+
+def test_restore_from_file_drops_a_leftover_wal(tmp_path: Path) -> None:
+    dest = tmp_path / "b" / "data"
+    dest.mkdir(parents=True)
+    (dest / "searchjob.restore.db-wal").write_bytes(b"rimasto")
+    restore_backup(make_backup(_data_dir(tmp_path / "a"), "password-master"), "password-master", dest)
+    assert (dest / "searchjob.restore.db").is_file()
+    assert not (dest / "searchjob.restore.db-wal").exists()
+
+
+def test_pending_restore_waits_if_the_wal_cannot_be_moved(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Errore 452: se il -wal non si sposta, il database torna al suo posto e il ripristino aspetta."""
+    from searchjob.core.backup import RESTORE_DB, apply_pending_restore
+
+    dest = tmp_path / "data"
+    restore_backup(make_backup(_data_dir(tmp_path / "a"), "password-master"), "password-master", dest)
+    (dest / "searchjob.db").write_bytes(b"attuale")
+    (dest / "searchjob.db-wal").write_bytes(b"attuale-wal")
+    real = Path.replace
+
+    def locked(self: Path, target: str | Path) -> Path:
+        if self.name == "searchjob.db-wal":
+            raise PermissionError("file in uso")
+        return real(self, target)
+
+    monkeypatch.setattr(Path, "replace", locked)
+    assert apply_pending_restore(dest) is False
+    assert (dest / "searchjob.db").read_bytes() == b"attuale"
+    assert (dest / "searchjob.db-wal").read_bytes() == b"attuale-wal"
+    assert (dest / RESTORE_DB).is_file()
+    assert not any((dest / "backup").iterdir()) if (dest / "backup").exists() else True
+
+
+def _set_version(db: Path, version: str) -> None:
+    con = sqlite3.connect(db)
+    with con:
+        con.execute("update alembic_version set version_num = ?", (version,))
+    con.close()
+
+
+def test_restore_of_an_older_schema_asks_for_a_restart(tmp_path: Path) -> None:
+    """Errore 451: il database messo dopo `alembic upgrade` di avvia.ps1 ha lo schema vecchio: si avvisa di
+    riavviare, e l'avviso sparisce quando al riavvio lo schema è aggiornato."""
+    from searchjob.core import startup
+    from searchjob.core.backup import RESTORE_DB, apply_pending_restore
+
+    dest = tmp_path / "data"
+    restore_backup(make_backup(_data_dir(tmp_path / "a"), "password-master"), "password-master", dest)
+    _set_version(dest / RESTORE_DB, "0001")
+    assert apply_pending_restore(dest)
+    assert (dest / startup.RESTORE_SIGNAL).is_file()
+    assert apply_pending_restore(dest) is False  # riavvio senza migrazione: l'avviso resta
+    assert (dest / startup.RESTORE_SIGNAL).is_file()
+    _set_version(dest / "searchjob.db", str(code_head()))  # avvia.ps1 ha migrato
+    apply_pending_restore(dest)
+    assert not (dest / startup.RESTORE_SIGNAL).exists()
+
+
+def test_restore_of_the_current_schema_needs_no_restart(tmp_path: Path) -> None:
+    from searchjob.core import startup
+    from searchjob.core.backup import apply_pending_restore
+
+    dest = tmp_path / "data"
+    restore_backup(make_backup(_data_dir(tmp_path / "a"), "password-master"), "password-master", dest)
+    assert apply_pending_restore(dest)
+    assert not (dest / startup.RESTORE_SIGNAL).exists()
 
 
 def test_engine_disposed_at_shutdown(monkeypatch: pytest.MonkeyPatch) -> None:

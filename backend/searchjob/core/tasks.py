@@ -132,10 +132,11 @@ def requeue(task_id: uuid.UUID) -> Task | None:
         return s.get(Task, task_id)
 
 
-def running_count() -> int:
-    """Task in esecuzione in questo momento (per un riavvio che non li interrompa)."""
+def running_count(kind: str | None = None) -> int:
+    """Task in esecuzione in questo momento (per un riavvio che non li interrompa), anche di un solo tipo."""
     with Session(_engine()) as s:
-        return len(s.exec(select(Task.id).where(Task.status == "running")).all())
+        query = select(Task.id).where(Task.status == "running")
+        return len(s.exec(query.where(Task.kind == kind) if kind else query).all())
 
 
 def prune_finished(days: int = 30) -> int:
