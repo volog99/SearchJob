@@ -35,16 +35,11 @@ jobs:
       - uses: oven-sh/setup-bun@v2
         with:
           bun-version: "1.4.4"
-      # Cache: uv la salva già setup-uv@v6 (enable-cache "auto" sui runner GitHub); qui bun e i browser Playwright.
+      # Cache: uv la salva già setup-uv@v6, il binario di bun setup-bun; la cache dei pacchetti bun non serve (su Windows ripristinarla costa più di installarli). Qui i browser Playwright. Su Windows `--with-deps` installa Media Foundation (~160 s) e non serve a Chromium headless.
       - name: Versione di Playwright (chiave della cache dei browser)
         id: pw
         run: |
           echo "v=$(grep -o '"@playwright/test": "[^"]*"' frontend/package.json | grep -o '[0-9][0-9.]*')-$(grep -m1 -A1 '^name = "playwright"$' backend/uv.lock | grep -o '[0-9][0-9.]*')" >> "$GITHUB_OUTPUT"
-      - uses: actions/cache@v4
-        with:
-          path: ~/.bun/install/cache
-          key: bun-${{ runner.os }}-${{ hashFiles('frontend/bun.lock') }}
-          restore-keys: bun-${{ runner.os }}-
       - uses: actions/cache@v4
         with:
           path: ${{ runner.os == 'Windows' && '~/AppData/Local/ms-playwright' || '~/.cache/ms-playwright' }}
@@ -54,7 +49,7 @@ jobs:
       # PDF di CV e lettere, compilazione dei form: il backend usa Playwright per Python con il suo Chromium.
       # Sta nella cache di ms-playwright, non nel .venv: il uv sync di check.sh non lo perde (errore 314)
       - name: Browser del backend
-        run: cd backend && uv sync --quiet && uv run playwright install --with-deps chromium
+        run: cd backend && uv sync --quiet && uv run playwright install ${{ runner.os == 'Linux' && '--with-deps' || '' }} chromium
       - name: check.sh senza E2E
         run: SKIP_E2E=1 scripts/check.sh
       # Residui nel diff (console.log, .only…) e client TypeScript allineato all'API; uguale su Windows, quindi solo su Linux.
@@ -78,23 +73,18 @@ jobs:
       - uses: oven-sh/setup-bun@v2
         with:
           bun-version: "1.4.4"
-      # Cache: uv la salva già setup-uv@v6 (enable-cache "auto" sui runner GitHub); qui bun e i browser Playwright.
+      # Cache: uv la salva già setup-uv@v6, il binario di bun setup-bun; la cache dei pacchetti bun non serve (su Windows ripristinarla costa più di installarli). Qui i browser Playwright. Su Windows `--with-deps` installa Media Foundation (~160 s) e non serve a Chromium headless.
       - name: Versione di Playwright (chiave della cache dei browser)
         id: pw
         run: |
           echo "v=$(grep -o '"@playwright/test": "[^"]*"' frontend/package.json | grep -o '[0-9][0-9.]*')-$(grep -m1 -A1 '^name = "playwright"$' backend/uv.lock | grep -o '[0-9][0-9.]*')" >> "$GITHUB_OUTPUT"
       - uses: actions/cache@v4
         with:
-          path: ~/.bun/install/cache
-          key: bun-${{ runner.os }}-${{ hashFiles('frontend/bun.lock') }}
-          restore-keys: bun-${{ runner.os }}-
-      - uses: actions/cache@v4
-        with:
           path: ${{ runner.os == 'Windows' && '~/AppData/Local/ms-playwright' || '~/.cache/ms-playwright' }}
           key: playwright-${{ runner.os }}-${{ steps.pw.outputs.v }}
       - name: Dipendenze
         run: |
-          cd frontend && bun install --frozen-lockfile && bunx playwright install --with-deps chromium
+          cd frontend && bun install --frozen-lockfile && bunx playwright install ${{ runner.os == 'Linux' && '--with-deps' || '' }} chromium
           cd ../backend && uv sync --quiet && uv run playwright install chromium  # quello del backend, se diverso
       - name: E2E isolati
         run: scripts/e2e.sh --retries=0 --workers=4
