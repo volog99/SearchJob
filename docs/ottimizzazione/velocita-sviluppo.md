@@ -19,15 +19,15 @@ I numeri vengono da `gh run list` / `gh run view --json jobs` / `gh pr view` e d
 | 03/12/2026 | E2E Windows stabili (errori 314–319) | #12 |
 | 03/12/2026 | Tutte le verifiche in CI; sul PC solo il singolo test TDD e il lint (decisione dell'utente) | questa |
 | 03/12/2026 | Regia + subagent nuovi per tappa, in parallelo su file disgiunti | questa |
-| 03/12/2026 | CI con cache (uv, bun, browser) e giri vecchi annullati; `prepr.sh` in CI | da misurare |
+| 03/12/2026 | CI: niente `--with-deps` su Windows (Media Foundation, ~3 min a job), cache dei browser, `prepr.sh` in CI (uv e annullo dei giri vecchi c'erano già) | #13 |
 | 03/12/2026 | ~55 punti fragili negli E2E corretti (S5 parte A) | da misurare |
 
 ## Confronto
 | Misura | Partenza (PR #9–#12, 03/12) | Dopo cache e E2E robusti |
 |---|---|---|
 | CI per giro verde | mediana 10 min (9, 10, 10, 11, 16) | |
-| Job più lento | codice Windows 9,7 min; E2E Windows 8,3–9,3 | |
-| Job veloci | codice Linux 4,7 min; E2E Linux 4–5 | |
+| Job più lento | codice Windows 9,7 min; E2E Windows 8,3–9,3 | dopo #13 (run 47073115767): codice Windows 6,4 min; E2E Windows 4,7–7,0 |
+| Job veloci | codice Linux 4,7 min; E2E Linux 4–5 | dopo #13: invariati (4,6 con `prepr.sh` in più; 3,9–5,2) |
 | Giri per PR | #10: 3 (1 ok, 1 ko, 1 annullato); #11: 3 (1 ok, 2 ko); #12: 2 (1 ok, 1 ko) | |
 | Giri rossi su giri finiti | 4 su 8 | |
 | PR aperta → unita | #10: 47 min; #11: 94 min; #12: 27 min; #9 (senza CI): 62 min | |
