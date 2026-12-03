@@ -194,6 +194,7 @@ def local_vision_ready(session: Session, role: str, profile_id: uuid.UUID) -> bo
 class FirstModel(NamedTuple):
     model: str
     local: bool
+    nuextract: bool  # formato NuExtract: pagine lunghe a finestre con `previous_output`
 
 
 def first_model(session: Session, role: str, profile_id: uuid.UUID, *, local_only: bool = False) -> FirstModel | None:
@@ -202,7 +203,7 @@ def first_model(session: Session, role: str, profile_id: uuid.UUID, *, local_onl
     spec = roles_mod.load_role(role, ROLES_DIR)
     chain = model_chain(session, spec, None, acting_user(session, profile_id))
     chain = _only_local(chain, False) if local_only else chain
-    return FirstModel(chain[0][1], is_local(chain[0][0])) if chain else None
+    return FirstModel(chain[0][1], is_local(chain[0][0]), is_nuextract(chain[0][1])) if chain else None
 
 
 def _user_message(content: Any, images: list[bytes] | None) -> dict:

@@ -205,6 +205,7 @@ def test_cap_is_in_the_limits_api(client: TestClient, superuser_token_headers: d
     assert client.get(path, headers=superuser_token_headers).json()["local_pages_per_run"] == 10
     r = client.put(path, headers=superuser_token_headers, json={"local_pages_per_run": 3})
     assert r.status_code == 200 and r.json()["local_pages_per_run"] == 3
+    db.expire_all()  # la riga delle impostazioni l'ha cambiata la richiesta, con un'altra sessione
     assert limits.limits(db).local_pages_per_run == 3
     assert client.put(path, headers=superuser_token_headers, json={"local_pages_per_run": -1}).status_code == 422
     assert client.put(path, headers=superuser_token_headers, json={}).json()["local_pages_per_run"] == 3

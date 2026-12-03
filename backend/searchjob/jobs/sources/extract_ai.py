@@ -18,7 +18,6 @@ from urllib.parse import urlsplit
 from sqlmodel import Session
 
 from searchjob.ai import runner
-from searchjob.ai.providers.nuextract import is_nuextract
 from searchjob.ai.runner import AllModelsFailed, run_role
 from searchjob.jobs import limits
 from searchjob.jobs.sources import windows
@@ -106,7 +105,7 @@ def extract_postings(session: Session, profile_id: uuid.UUID, html: str, page_ur
     first = runner.first_model(session, "estrattore", profile_id, local_only=local_only)
     if first is not None and first.local and not limits.take_local_page():
         raise SourceDeferred(DEFERRED)
-    parts = windows.split(text[:MAX_TEXT_LOCAL]) if first and is_nuextract(first.model) else [text[:MAX_TEXT]]
+    parts = windows.split(text[:MAX_TEXT_LOCAL]) if first and first.nuextract else [text[:MAX_TEXT]]
     page = _fold(html)  # anche i link e gli indirizzi presenti solo negli attributi HTML
     host = (urlsplit(page_url).hostname or "").removeprefix("www.")
     jobs: list[RawJob] = []
