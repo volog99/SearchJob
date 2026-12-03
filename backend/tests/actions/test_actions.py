@@ -2,7 +2,7 @@
 
 import json
 import uuid
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, datetime
 
 import pytest
 from fastapi.testclient import TestClient
@@ -31,6 +31,8 @@ def test_labels_are_italian() -> None:
 
 def test_log_api_records_and_lists_failures(client: TestClient, superuser_token_headers: dict[str, str],
                                             normal_user_token_headers: dict[str, str]) -> None:
+    # solo gli errori di questo test: altri file nello stesso processo (pytest -n) ne registrano poco prima
+    since = datetime.now(UTC).isoformat()
     h = superuser_token_headers
     ok = client.post(f"{API}/actions/log", json={"method": "POST", "path": "/api/v1/profiles/x/search",
                                                   "status": 200}, headers=h).json()
@@ -40,7 +42,6 @@ def test_log_api_records_and_lists_failures(client: TestClient, superuser_token_
         "message": "Accesso rifiutato per mario.finto@gmail.com con password Segreta123"}, headers=h).json()
     assert bad["outcome"] == "errore" and bad["action"] == "Verifica di un collegamento"
     assert "mario.finto@gmail.com" not in bad["message"]  # niente dati personali nel registro
-    since = (datetime.now(UTC) - timedelta(minutes=1)).isoformat()
     failures = client.get(f"{API}/actions/failures", params={"after": since}, headers=h).json()
     assert [f["id"] for f in failures] == [bad["id"]]
     assert client.get(f"{API}/actions/failures", params={"after": since}, headers=normal_user_token_headers).json() == []
