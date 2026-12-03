@@ -1,4 +1,5 @@
 import { expect, type Page, test } from "@playwright/test"
+import { gate } from "./utils/held"
 
 const JOB = {
   job: {
@@ -101,9 +102,10 @@ test("candidatura veloce senza email configurata mostra serve intervento", async
 
 test("doppio click crea una sola candidatura", async ({ page }) => {
   let calls = 0
+  const held = gate() // risposta in sospeso: il secondo clic arriva di sicuro durante la prima (errore 319)
   await setup(page, async (r) => {
     calls++
-    await new Promise((res) => setTimeout(res, 800))
+    await held.wait()
     await r.fulfill({
       json: {
         id: "a1",
@@ -121,6 +123,7 @@ test("doppio click crea una sola candidatura", async ({ page }) => {
   const button = page.getByRole("button", { name: "Candidatura veloce" })
   await button.click()
   await button.click({ force: true }).catch(() => {})
+  held.release()
   await expect(page.getByText("Candidatura inviata")).toBeVisible()
   expect(calls).toBe(1)
 })

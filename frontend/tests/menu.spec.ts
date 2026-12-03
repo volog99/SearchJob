@@ -11,7 +11,7 @@ test("menu a gruppi e schede di Candidature", async ({ page }) => {
     "Persone e scadenze",
     "Sistema",
   ])
-    await expect(menu.getByText(group, { exact: true })).toBeVisible()
+    await menu.getByText(group, { exact: true }).waitFor()
   await expect(menu.getByRole("link", { name: "Obblighi" })).toBeVisible()
   await expect(menu.getByRole("link", { name: "Collegamenti" })).toBeVisible()
   for (const gone of ["Risultati", "Errori"])
@@ -34,6 +34,7 @@ test("voce attiva evidenziata e barra intera sul desktop", async ({ page }) => {
   await page.setViewportSize({ width: 1366, height: 768 })
   await page.goto("/annunci")
   const sidebar = page.locator("[data-slot='sidebar']")
+  await sidebar.waitFor()
   await expect(sidebar).toHaveAttribute("data-state", "expanded")
   await expect(
     sidebar.getByRole("link", { name: "Annunci", exact: true }),
@@ -49,6 +50,7 @@ test("sul tablet solo icone con il nome al passaggio del mouse", async ({
   await page.setViewportSize({ width: 900, height: 768 })
   await page.goto("/")
   const sidebar = page.locator("[data-slot='sidebar']")
+  await sidebar.waitFor()
   await expect(sidebar).toHaveAttribute("data-collapsible", "icon")
   await expect(page.locator("[data-sidebar='trigger']")).toHaveCount(0)
   await sidebar.getByRole("link", { name: "Annunci", exact: true }).hover()
@@ -58,8 +60,10 @@ test("sul tablet solo icone con il nome al passaggio del mouse", async ({
 test("sul telefono un cassetto che si chiude con Esc", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
   await page.goto("/")
+  const trigger = page.locator("[data-sidebar='trigger']")
+  await trigger.waitFor() // «nessuna barra laterale» vale solo a pagina caricata (errore 320)
   await expect(page.locator("[data-slot='sidebar']")).toHaveCount(0)
-  await page.locator("[data-sidebar='trigger']").click()
+  await trigger.click()
   const drawer = page.locator("[data-mobile='true']")
   await expect(drawer).toBeVisible()
   await expect(drawer.getByRole("link", { name: "Annunci" })).toBeVisible()

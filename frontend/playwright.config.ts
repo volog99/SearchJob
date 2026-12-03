@@ -38,6 +38,9 @@ export default defineConfig({
 
     /* Collect trace when retrying the failed test. See https://playwright.dev/docs/trace-viewer */
     trace: 'on-first-retry',
+    // senza ripetizioni la traccia non c'è mai: una schermata del test fallito costa poco e finisce negli
+    // artefatti della CI (una pagina rimasta vuota non lascia neanche l'albero ARIA in error-context.md)
+    screenshot: 'only-on-failure',
     // Chromium già installato nel sistema (es. PW_CHROMIUM=/opt/pw-browsers/chromium)
     launchOptions: process.env.PW_CHROMIUM
       ? { executablePath: process.env.PW_CHROMIUM }
@@ -119,5 +122,8 @@ export default defineConfig({
         url: baseURL,
         // con la porta delle prove mai riusare un server già acceso: potrebbe parlare con i dati veri
         reuseExistingServer: !process.env.CI && !webPort,
+        // in CI si stampa anche l'uscita di Vite: se il server cade a metà (ERR_CONNECTION_REFUSED) il motivo
+        // resta nel log del job (errore 323); in locale resta in silenzio
+        stdout: process.env.CI ? 'pipe' : 'ignore',
       },
 });

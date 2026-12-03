@@ -7,7 +7,7 @@ test("primo avvio senza token: si apre il Pannello, pronto all'uso", async ({
   page,
 }) => {
   await page.goto("/")
-  await expect(page).toHaveURL(/\/$/)
+  await page.waitForURL(/\/$/)
   await expect(page.getByRole("heading", { name: "Pannello" })).toBeVisible()
   await expect(page.getByTestId("email-input")).toHaveCount(0)
 })
@@ -17,7 +17,7 @@ test("le pagine di accesso portano al Pannello e gli account sono nascosti", asy
 }) => {
   for (const path of ["/login", "/signup", "/recover-password", "/admin"]) {
     await page.goto(path)
-    await expect(page).toHaveURL(/\/$/)
+    await page.waitForURL(/\/$/)
   }
   await expect(page.getByRole("link", { name: "Utenti" })).toHaveCount(0)
 })
@@ -26,7 +26,7 @@ test("la cassaforte è già aperta: nessuna master password all'avvio", async ({
   page,
 }) => {
   await page.goto("/")
-  await expect(page.getByRole("heading", { name: "Pannello" })).toBeVisible()
+  await page.getByRole("heading", { name: "Pannello" }).waitFor()
   await expect(page.getByText("Cassaforte chiusa")).toHaveCount(0)
   await expect(page.getByLabel("Master password")).toHaveCount(0)
 })

@@ -18,7 +18,7 @@ test("senza profilo le pagine mostrano l'invito a crearlo", async ({
   )
   for (const path of ["/aziende", "/contatti", "/risultati"]) {
     await page.goto(path)
-    await expect(page.getByTestId("senza-profilo")).toBeVisible()
+    await page.getByTestId("senza-profilo").waitFor()
     await expect(
       page.getByRole("link", { name: "Crea il profilo" }),
     ).toBeVisible()
@@ -32,6 +32,7 @@ test("un errore di lettura appare come avviso", async ({ page }) => {
   await page.goto("/")
   // Pannello: riquadro in pagina con «Riprova», niente avviso a scomparsa (grafica M4)
   const box = page.getByRole("alert")
+  await box.waitFor()
   await expect(box).toContainText("Non riesco a caricare il Pannello", {
     timeout: 15_000, // gli errori del server si ritentano prima dell'avviso
   })
@@ -47,6 +48,7 @@ test("un 403 mostra l'avviso senza far uscire l'utente", async ({ page }) => {
     }),
   )
   await page.goto("/")
+  await page.getByRole("alert").waitFor()
   await expect(page.getByRole("alert")).toContainText("(403)")
   await expect(page).not.toHaveURL(/\/login/)
 })
@@ -59,7 +61,7 @@ test("un 401 (sessione non valida) riporta al login", async ({ page }) => {
     }),
   )
   await page.goto("/")
-  await expect(page).toHaveURL(/\/login/)
+  await page.waitForURL(/\/login/)
 })
 
 // Grafica M3: niente pagina bianca neanche sul guscio; la rete assente è una striscia, non un muro.
@@ -75,6 +77,7 @@ test("stato della cassaforte in errore: riquadro con «Riprova» che ricarica", 
   )
   await page.goto("/")
   const box = page.getByTestId("errore-pagina")
+  await box.waitFor()
   await expect(box).toContainText(
     "Non riesco a caricare lo stato della cassaforte",
     {
@@ -114,7 +117,7 @@ test("rete assente: striscia «Senza connessione», i dati restano, «Riprova or
   const home = page
     .getByTestId("dashboard")
     .or(page.getByTestId("dashboard-senza-profilo"))
-  await expect(home).toBeVisible()
+  await home.waitFor()
   await page.route("**/api/**", (r) => r.abort())
   await page.getByRole("link", { name: "Annunci", exact: true }).click()
   const strip = page.getByRole("alert").filter({ hasText: "Senza connessione" })

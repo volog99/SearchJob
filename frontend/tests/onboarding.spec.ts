@@ -12,7 +12,7 @@ test("completa wizard saltando provider e cv arriva al profilo", async ({
     return route.fulfill({ json: { initialized: true, unlocked: true } })
   })
   await page.goto("/")
-  await expect(page.getByText("Iniziamo con SearchJob")).toBeVisible()
+  await page.getByText("Iniziamo con SearchJob").waitFor()
   await page
     .getByLabel("Master password (almeno 8 caratteri)")
     .fill("password-sicura-1")
@@ -51,7 +51,7 @@ test("cassaforte chiusa: schermo di blocco e «Apri»", async ({ page }) => {
     return route.fulfill({ json: { initialized: true, unlocked: true } })
   })
   await page.goto("/")
-  await expect(page.getByText("Cassaforte chiusa")).toBeVisible()
+  await page.getByText("Cassaforte chiusa").waitFor()
   await page.getByLabel("Master password").fill("password-sicura-1")
   await page.getByRole("button", { name: "Apri", exact: true }).click()
   await expect(

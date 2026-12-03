@@ -17,7 +17,7 @@ const sections = [
 
 test("Generale è la sezione mostrata all'apertura", async ({ page }) => {
   await page.goto("/settings")
-  await expect(page.getByRole("heading", { name: "Generale" })).toBeVisible()
+  await page.getByRole("heading", { name: "Generale" }).waitFor()
 })
 
 test("Tutte le sezioni sono nel menu", async ({ page }) => {
@@ -26,7 +26,7 @@ test("Tutte le sezioni sono nel menu", async ({ page }) => {
     name: "Sezioni delle impostazioni",
   })
   for (const name of sections) {
-    await expect(menu.getByRole("link", { name, exact: true })).toBeVisible()
+    await menu.getByRole("link", { name, exact: true }).waitFor()
   }
 })
 

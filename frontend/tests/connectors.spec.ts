@@ -1,4 +1,5 @@
 import { expect, type Page, test } from "@playwright/test"
+import { gate } from "./utils/held"
 
 const TOOLS = [
   {
@@ -365,15 +366,17 @@ test("Cerca con il sistema: proposta aggiunta spenta", async ({ page }) => {
   ).toMatchObject({ name: "Calendario MCP", enabled: false })
 })
 
-/** Risposta lenta: il secondo clic arriva mentre la prima richiesta è ancora in corso. */
+/** Risposta in sospeso finché il test non chiama `release()`: il secondo clic arriva di sicuro mentre la prima
+ * richiesta è ancora in corso, senza ritardi fissi (errore 319). */
 async function slow(page: Page, url: string | RegExp, json: object) {
   let count = 0
+  const held = gate()
   await page.route(url, async (r) => {
     count += 1
-    await new Promise((done) => setTimeout(done, 400))
+    await held.wait()
     await r.fulfill({ json })
   })
-  return () => count
+  return { count: () => count, release: held.release }
 }
 
 test("doppio clic su Collega: una sola richiesta", async ({ page }) => {
@@ -390,8 +393,9 @@ test("doppio clic su Collega: una sola richiesta", async ({ page }) => {
   await card.getByLabel("Indirizzo email").fill("mario.rossi@example.com")
   await card.getByLabel("Password per le app").fill("finta-password")
   await card.getByRole("button", { name: "Collega" }).dblclick()
+  saves.release()
   await expect(page.getByText("Account email salvato").first()).toBeVisible()
-  expect(saves()).toBe(1)
+  expect(saves.count()).toBe(1)
 })
 
 test("doppio clic su Installa e su Aggiungi: una sola richiesta", async ({
@@ -423,10 +427,11 @@ test("doppio clic su Installa e su Aggiungi: una sola richiesta", async ({
   await page.getByLabel("Libreria dei plugin").click()
   await page.getByRole("option", { name: /Testi/ }).click()
   await page.getByRole("button", { name: "Installa", exact: true }).dblclick()
+  installs.release()
   await expect(
     page.getByText("Plugin installato dalla libreria").first(),
   ).toBeVisible()
-  expect(installs()).toBe(1)
+  expect(installs.count()).toBe(1)
 
   const decisions = await slow(
     page,
@@ -439,10 +444,11 @@ test("doppio clic su Installa e su Aggiungi: una sola richiesta", async ({
   await page
     .getByRole("button", { name: "Aggiungi alla mia libreria" })
     .dblclick()
+  decisions.release()
   await expect(page.getByLabel("Nome", { exact: true })).toHaveValue(
     "Calendario MCP",
   )
-  expect(decisions()).toBe(1)
+  expect(decisions.count()).toBe(1)
 })
 
 test("connettore personalizzato: dopo un errore il modulo resta aperto", async ({

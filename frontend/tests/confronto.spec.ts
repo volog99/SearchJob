@@ -83,5 +83,5 @@ test("sceglie fino a 3 annunci, li confronta e chiede all'AI", async ({
 
 test("con meno di 2 annunci spiega cosa fare", async ({ page }) => {
   await page.goto("/annunci/confronta?ids=solo-uno")
-  await expect(page.getByText("Servono almeno 2 annunci.")).toBeVisible()
+  await page.getByText("Servono almeno 2 annunci.").waitFor()
 })

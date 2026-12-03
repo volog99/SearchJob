@@ -200,6 +200,7 @@ test("lacune con corsi nel profilo", async ({ page }) => {
   })
   await page.goto("/profilo")
   const box = page.getByTestId("lacune")
+  await box.waitFor()
   await expect(box).toContainText("patentino muletto")
   await expect(box).toContainText("4 annunci")
   await expect(

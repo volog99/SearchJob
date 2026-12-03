@@ -1,4 +1,5 @@
 import { expect, type Page, test } from "@playwright/test"
+import { gate } from "./utils/held"
 import { newProfile } from "./utils/profiles"
 
 // un solo foglio per profilo: ogni test ha il suo profilo, così nessun altro test tocca il suo foglio (errore 304)
@@ -12,10 +13,12 @@ test.beforeEach(async ({ page }) => {
 const openNotes = async (page: Page) => {
   await page.getByRole("button", { name: "Appunti" }).click()
   const panel = page.getByTestId("notes-panel")
-  await expect(panel).toBeVisible()
+  // il pannello è un pezzo caricato a parte (oltre 500 kB in sviluppo): sul runner Windows può comparire dopo
+  // più di 5 s, quindi si aspetta con waitFor e non con expect (errore 320)
+  await panel.waitFor()
   // foglio letto (l'editor nasce dopo la lettura): senza, con la macchina carica la seconda scheda leggeva
   // la versione già salvata dalla prima e il conflitto non c'era (errore 283)
-  await expect(panel.locator(".ProseMirror")).toBeVisible()
+  await panel.locator(".ProseMirror").waitFor()
   return panel
 }
 
@@ -188,24 +191,21 @@ test("appunti: Collega a… un contatto, riquadro Dagli appunti, cronologia", as
 test("appunti: un salvataggio lento non crea un falso conflitto", async ({
   page,
 }) => {
+  const firstSave = gate() // il primo salvataggio resta in viaggio finché il test non lo lascia andare (errore 319)
   await page.route("**/api/v1/notes/*", async (r) => {
-    if (r.request().method() === "PUT")
-      await new Promise((ok) => setTimeout(ok, 1800))
+    if (r.request().method() === "PUT") await firstSave.wait()
     await r.continue()
   })
   await page.goto("/")
   const panel = await openNotes(page)
   const ts = Date.now()
-  // il primo salvataggio parte ed è ancora in corso (la risposta è ritardata di 1,8 s)
-  const started = page.waitForRequest(
-    (r) => r.url().includes("/api/v1/notes/") && r.method() === "PUT",
-  )
+  // il primo salvataggio parte ed è ancora in corso mentre si scrive altro
   await write(page, `Lento ${ts}`)
-  await started
+  await firstSave.requested
   await page.keyboard.type(" e poi altro")
-  await expect(panel.getByText("Salvato", { exact: true })).toBeVisible({
-    timeout: 10_000,
-  })
+  await expect(panel.locator(".ProseMirror")).toContainText("e poi altro")
+  firstSave.release()
+  await expect(panel.getByText("Salvato", { exact: true })).toBeVisible()
   await expect(page.getByText("Testo non salvato")).toHaveCount(0)
   await page.unroute("**/api/v1/notes/*")
   await page.reload()

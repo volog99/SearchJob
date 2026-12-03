@@ -95,6 +95,7 @@ test("/ è il Pannello e una mansione apre gli Annunci filtrati", async ({
   )
   await withExpert(page)
   await page.goto("/")
+  await page.getByTestId("totali").waitFor()
   await expect(page.getByTestId("totali")).toContainText("42")
   await expect(page.getByTestId("totali")).toContainText(
     "+5 rispetto al periodo precedente",
@@ -121,6 +122,7 @@ test("periodo ricordato e stati vuoti", async ({ page }) => {
     return r.fulfill({ json: EMPTY })
   })
   await page.goto("/")
+  await page.getByTestId("dashboard-vuota").waitFor()
   await expect(page.getByTestId("dashboard-vuota")).toContainText(
     "Avvia la prima ricerca",
   )
@@ -128,6 +130,7 @@ test("periodo ricordato e stati vuoti", async ({ page }) => {
   await page.getByRole("button", { name: "7 giorni" }).click()
   await expect.poll(() => asked.some((u) => u.includes("days=7"))).toBe(true)
   await page.reload()
+  await page.getByRole("button", { name: "7 giorni" }).waitFor()
   await expect(page.getByRole("button", { name: "7 giorni" })).toHaveAttribute(
     "aria-pressed",
     "true",
@@ -137,9 +140,7 @@ test("periodo ricordato e stati vuoti", async ({ page }) => {
 test("il Profilo è su /profilo", async ({ page }) => {
   await page.goto("/profilo")
   const profile = page.getByTestId("pagina-profilo")
-  await expect(
-    profile.or(page.getByRole("button", { name: "Crea profilo" })),
-  ).toBeVisible()
+  await profile.or(page.getByRole("button", { name: "Crea profilo" })).waitFor()
 })
 
 const ME = (is_superuser: boolean) => ({
@@ -186,6 +187,7 @@ test("avviso «Manca la chiave AI» solo per l'amministratore senza chiavi", asy
   await mockKeys(page, true, () => reply)
   await page.goto("/")
   const warn = page.getByTestId("avviso-chiave")
+  await warn.waitFor()
   await expect(warn).toContainText("Manca la chiave AI")
   await expect(
     warn.getByRole("link", { name: "Aggiungi in Impostazioni" }),
@@ -195,7 +197,7 @@ test("avviso «Manca la chiave AI» solo per l'amministratore senza chiavi", asy
 
   reply = { json: { ...EMPTY, keys: KEYS } }
   await page.reload()
-  await expect(page.getByTestId("totali")).toBeVisible()
+  await page.getByTestId("totali").waitFor()
   await expect(warn).toHaveCount(0)
 })
 
@@ -204,13 +206,14 @@ test("nessun avviso sulle chiavi per chi non è amministratore", async ({
 }) => {
   await mockKeys(page, false, () => ({ json: { ...EMPTY, keys: null } }))
   await page.goto("/")
-  await expect(page.getByTestId("totali")).toBeVisible()
+  await page.getByTestId("totali").waitFor()
   await expect(page.getByTestId("avviso-chiave")).toHaveCount(0)
 })
 
 test("Pannello vuoto: invita ad avviare la prima ricerca", async ({ page }) => {
   await mockKeys(page, false, () => ({ json: { ...EMPTY, keys: null } }))
   await page.goto("/")
+  await page.getByTestId("dashboard-vuota").waitFor()
   await expect(page.getByTestId("dashboard-vuota")).toContainText(
     "Avvia la prima ricerca",
   )

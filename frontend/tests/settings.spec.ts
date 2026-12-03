@@ -69,7 +69,7 @@ test("Chiavi API: accanto al nome saldo e token del mese abbreviati", async ({
       : route.continue(),
   )
   await page.goto("/settings/sistema")
-  await expect(page.getByRole("heading", { name: "Chiavi API" })).toBeVisible()
+  await page.getByRole("heading", { name: "Chiavi API" }).waitFor()
   await expect(page.getByTestId("stato-sistema")).toContainText(
     "Ultima ricerca",
   )
@@ -140,7 +140,7 @@ test("da configurare porta alle Chiavi API con il servizio già scelto", async (
 }) => {
   // il vecchio indirizzo «chiavi» (anche nei link del backend) porta a «Sistema» con il servizio
   await page.goto("/settings/chiavi?servizio=adzuna")
-  await expect(page).toHaveURL(/\/settings\/sistema\?servizio=adzuna$/)
+  await page.waitForURL(/\/settings\/sistema\?servizio=adzuna$/)
   await expect(page.getByLabel("App ID")).toBeVisible()
 })
 
@@ -187,7 +187,7 @@ test("notifiche: solo il canale in app, nessun segnaposto «in arrivo»", async 
   page,
 }) => {
   await page.goto("/settings/notifiche")
-  await expect(page.getByText("Gli eventi accesi compaiono")).toBeVisible()
+  await page.getByText("Gli eventi accesi compaiono").waitFor()
   await expect(page.getByText("in arrivo")).toHaveCount(0)
   await expect(
     page.getByRole("switch", { name: "Chiave API non valida: in app" }),

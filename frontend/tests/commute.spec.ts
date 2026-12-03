@@ -42,6 +42,7 @@ test("Preferenze del tragitto e riga con netto reale nella scheda", async ({
     "Salvato alle",
   )
   await page.reload()
+  await page.getByLabel("Consumo (litri ogni 100 km)").waitFor()
   await expect(page.getByLabel("Consumo (litri ogni 100 km)")).toHaveValue(
     "6,5",
   )

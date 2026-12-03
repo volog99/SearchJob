@@ -5,6 +5,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 export UV_SYSTEM_CERTS=1
 (cd backend && uv run ruff check --fix -q searchjob tests && uv run ruff check -q searchjob tests && uv run pytest -q -x -m "not browser" 2>&1 | tail -3)  # browser: in check.sh
+scripts/e2e-schemi.sh  # schemi E2E fragili (errori 319-320)
 # lint del frontend: se fallisce si mostrano gli errori e lo script esce con errore (regola 55)
 (cd frontend && if ! bun run lint >/dev/null 2>&1; then bun run lint 2>&1 | grep -E "━|×" | head -10; exit 1; fi
  if ! bun run typecheck >/dev/null 2>&1; then bun run typecheck 2>&1 | grep "error TS" | head -10; exit 1; fi  # anche tests/
