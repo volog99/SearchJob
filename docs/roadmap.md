@@ -25,15 +25,24 @@ Com'è fatto il sistema: [`architettura.md`](architettura.md). Regole: [`../AGEN
 - [x] Inventario dei problemi: `ottimizzazione/inventario-2026-12-02.md`.
 - [ ] Piano [Stabilizzazione e contratti](superpowers/plans/2026-12-02-stabilizzazione.md), approvato il
   02/12/2026, in esecuzione: [x] S1 strumenti, [x] S2 avvio, [x] S3 test, [x] S4 contratti, [x] S5 pulizia
-  (PR #13 CI più veloce, #15 E2E robusti e bacheca, #14 pulizia, #16 scanner E2E), [ ] S6 documenti e prova reale.
+  (PR #13 CI più veloce, #15 E2E robusti e bacheca, #14 pulizia, #16 scanner E2E), [ ] S6 documenti e prova reale
+  (documenti fatti, retrospettiva in `ottimizzazione/stabilizzazione.md`; manca la prova a mano dell'utente).
   - Dal 03/12/2026 ogni PR verso `main` passa la verifica su GitHub Actions (`.github/workflows/check.yml`,
     PR #10): `check.sh` senza E2E e 3 giri di E2E, su Linux e su Windows. Si unisce solo con 8 controlli su 8.
     Tutte le verifiche girano in CI, il PC resta libero (AGENTS.md, Ogni task). La PR #12 ha reso stabili gli E2E
     su Windows (errori 314–319); la #15 ne ha corretti altri 103 punti e `scripts/e2e-schemi.sh` li blocca.
-  - Da fare in S6, oltre al piano: prova a mano della bacheca da tastiera (scorre fino alle colonne fuori vista?);
-    `board.spec.ts:90` visto vuoto 1 volta su Windows (ora i fallimenti lasciano una schermata);
-    `admin.spec.ts:168` con `ERR_CONNECTION_REFUSED` (ora l'output di Vite è nel log della CI: leggerlo al
-    prossimo caso, poi correggere); su Windows `check.sh` resta il job più lento (pytest in parallelo?).
+  - S6, esito delle voci aggiunte (03/12/2026):
+    - prova a mano della bacheca da tastiera, dell'avvio da `Avvia SearchJob.bat` e di una ricerca vera: passi per
+      l'utente in [`prove/stabilizzazione.md`](prove/stabilizzazione.md), **da fare**;
+    - rossi isolati su Windows, mai su Linux: `ERR_CONNECTION_REFUSED` (`admin.spec.ts:168`, `sign-up.spec.ts:112`) e
+      pagina vuota dopo `goto` (`board.spec.ts:90`, `dashboard.spec.ts:213`, `grafica-rimandate.spec.ts:73`). Causa
+      comune ristretta: il browser non riceve i file dal server Vite di sviluppo (la pagina vuota non ha neanche il
+      CSS dell'app); quale richiesta e perché non è provato. **Osservati, non riprodotti**, nessuna correzione a caso:
+      un E2E fallito lascia ora la traccia con rete e console (errore 420). Rimedio possibile, da decidere con la
+      traccia: E2E sull'interfaccia compilata (`vite preview`) invece del server di sviluppo;
+    - pytest è il 76–78 % del job `check.sh` su Windows (263 s): proposta di `pytest-xdist` con i numeri in
+      `ottimizzazione/stabilizzazione.md`, **serve l'ok dell'utente** (dipendenza nuova; guadagno per PR 0,3–1 min);
+    - da verificare: nella bacheca il menu «Sposta in…» chiuso cambia stato con le sole frecce in Chrome su Windows?
   - Dopo il merge di S1, nel checkout principale su Windows: `py -3 -I scripts/fine-riga.py` (una volta) porta
     in LF i file estratti prima di `.gitattributes`; senza, biome segna i CRLF.
 - [ ] Ripresa del piano «Otto funzioni»: T6 manutenzione del database, T7 aggiornamento con un clic, T8 avvio più
