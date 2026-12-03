@@ -64,6 +64,7 @@ Ognuno espone un'interfaccia piccola; non si importano gli interni di un altro m
 | mail | lettura e invio della posta (password per le app) |
 | assistant | chat con strumenti in sola lettura, simulazione di colloquio |
 | settings | impostazioni globali dell'app |
+| maintenance | manutenzione del database: ogni mese backup, `quick_check`, VACUUM e optimize (stato in `data/manutenzione.json`, backup in `data/backup/*_manutenzione`, ne restano 3); pulizia dei dati vecchi solo proposta e confermata, con backup prima; ripristino dell'ultimo backup buono |
 | catalog | cataloghi per la selezione rapida |
 | quicksearch | ricerca veloce FTS5 su annunci, aziende e contatti |
 | affinity | affinità annuncio-profilo calcolata in locale (`model2vec`) |
