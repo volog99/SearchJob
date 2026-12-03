@@ -1,6 +1,10 @@
 # Proposta — lavoro dopo le tappe T6–T17 (03/12/2026)
 
-**Stato:** proposta, **nessuna voce è approvata**. Viene dopo la fase 6 (prove a mano dell'utente in
+**Decisioni dell'utente (03/12/2026):** voci 1–4 **approvate** (la 2 con l'eccezione `pytest-xdist`, MIT, solo
+come dipendenza di sviluppo, registrata in `AGENTS.md`); 5 e 6 **rimandate**; 7: EURES e fonti remote **accese**
+(lo fa una PR a parte); 8–10 **non si fanno**. Voci 1 e 4 nella PR «Processo: errori per tappa e token per subagent».
+
+**Stato prima della decisione:** proposta. Viene dopo la fase 6 (prove a mano dell'utente in
 [`../prove/stabilizzazione.md`](../prove/stabilizzazione.md)): un difetto trovato lì passa davanti a tutto.
 Fonti: `ottimizzazione/errori.md` (nessuna voce dichiarata aperta: `grep -n -i "aperta\|da fare\|non risolt"` trova
 solo regole), roadmap, [`../ottimizzazione/stabilizzazione.md`](../ottimizzazione/stabilizzazione.md),
