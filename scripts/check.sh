@@ -9,7 +9,10 @@ export UV_SYSTEM_CERTS=1
 # File di codice o di regole esclusi per sbaglio da .gitignore (errore 49)
 ign=$(git status --porcelain --ignored backend/searchjob roles frontend/src | grep '^!!' | grep -v -e __pycache__ -e 'searchjob/frontend/' || true)
 if [ -n "$ign" ]; then echo "File del codice ignorati da git:"; echo "$ign"; exit 1; fi
-(cd backend && uv run ruff check searchjob tests && uv run pytest -q)
+# pytest in parallelo (pytest-xdist): un processo per CPU, ognuno con la sua cartella e il suo database (conftest.py).
+# loadfile: i test di un file restano nello stesso processo e nel loro ordine, come in serie (fixture di modulo).
+# --durations e faulthandler_timeout: i 5 test più lenti e lo stack di un test fermo da più di 2 minuti.
+(cd backend && uv run ruff check searchjob tests && uv run pytest -q -n auto --dist loadfile --durations=5 -o faulthandler_timeout=120)
 scripts/mypy.sh  # errori di tipo: mai più di backend/mypy-base.txt
 scripts/e2e-schemi.sh  # schemi E2E fragili (errori 319-320)
 (cd frontend && bun run lint >/dev/null && bun run typecheck >/dev/null && bun run test:unit 2>&1 | grep -E "^ *[0-9]+ (pass|fail)|seed|^\(fail\)" && bun run build >/dev/null && echo "frontend: lint, tipi, test unitari e build ok")

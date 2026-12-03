@@ -31,7 +31,8 @@ def fake(monkeypatch: pytest.MonkeyPatch) -> FakeProvider:
 
 
 def _new(client: TestClient, h: dict[str, str], **extra: Any) -> dict[str, Any]:
-    r = client.post(f"{API}/profiles/", headers=h, json={"name": f"Scheda {uuid.uuid4().hex[:8]}", **extra})
+    # mai una parola comune come primo nome: diventa un nome noto e la si maschera nei testi di altri test
+    r = client.post(f"{API}/profiles/", headers=h, json={"name": f"ProvaScheda {uuid.uuid4().hex[:8]}", **extra})
     assert r.status_code == 200
     return r.json()  # type: ignore[no-any-return]
 
