@@ -1,4 +1,5 @@
 import { expect, type Page, test } from "@playwright/test"
+import { gate } from "./utils/held"
 
 // Bacheca delle candidature (spec Bacheca §5): dati simulati, nessuna candidatura vera toccata.
 const BASE = {
@@ -49,6 +50,7 @@ test("Bacheca: scelta ricordata, trascinamento, conferma, tastiera", async ({
   const sent = await setup(page)
   await page.getByRole("tab", { name: "Bacheca" }).click()
   await page.reload()
+  await column(page, "Inviata").waitFor()
   await expect(column(page, "Inviata")).toContainText("Magazziniere")
   // trascinamento da Inviata a Colloquio
   const from = await page
@@ -89,9 +91,7 @@ test("Bacheca: un errore riporta la scheda al suo posto", async ({ page }) => {
   await setup(page, true)
   await page.getByRole("tab", { name: "Bacheca" }).click()
   await page.getByLabel("Sposta in").first().selectOption("risposta")
-  await expect(page.getByText("Cambio di stato non riuscito")).toBeVisible({
-    timeout: 15_000,
-  })
+  await expect(page.getByText("Cambio di stato non riuscito")).toBeVisible()
   await expect(column(page, "Inviata")).toContainText("Magazziniere")
   await page.getByRole("tab", { name: "Elenco" }).click()
 })
@@ -103,16 +103,20 @@ test("Bacheca: uno spostamento fallito non annulla quello riuscito", async ({
     { ...BASE, id: "c1", title: "Magazziniere", status: "inviata" },
     { ...BASE, id: "c2", title: "Commesso", status: "inviata" },
   ]
+  // niente ritardi fissi (errore 319): le riletture restano in sospeso fino alla fine, così si vede lo stato
+  // locale, e lo spostamento di c2 fallisce solo dopo che quello di c1 è riuscito
   let reads = 0
+  const reread = gate()
+  const failing = gate()
   await page.route("**/api/v1/profiles/*/applications", async (route) => {
     reads += 1
-    if (reads > 1) await new Promise((r) => setTimeout(r, 6000)) // rilettura lenta: si vede lo stato locale
+    if (reads > 1) await reread.wait()
     return route.fulfill({ json: apps })
   })
   await page.route("**/api/v1/applications/*/status", async (route) => {
     const id = route.request().url().split("/").at(-2)
     if (id === "c2") {
-      await new Promise((r) => setTimeout(r, 1500))
+      await failing.wait()
       return route.fulfill({ status: 500, json: { detail: "Errore finto" } })
     }
     const app = apps.find((a) => a.id === id)
@@ -121,12 +125,52 @@ test("Bacheca: uno spostamento fallito non annulla quello riuscito", async ({
   })
   await page.goto("/candidature")
   await page.getByRole("tab", { name: "Bacheca" }).click()
-  await page.locator("#sposta-c2").selectOption("risposta") // lento e poi fallisce
+  await page.locator("#sposta-c2").selectOption("risposta") // in sospeso, poi fallisce
+  await failing.requested
   await page.locator("#sposta-c1").selectOption("risposta") // riesce subito
+  await reread.requested // c1 ha risposto e la bacheca rilegge: la rilettura resta in sospeso
+  failing.release()
   await expect(page.getByText("Cambio di stato non riuscito")).toBeVisible()
-  await expect(column(page, "Risposta")).toContainText("Magazziniere", {
-    timeout: 1000,
-  }) // subito, prima della rilettura
+  await expect(column(page, "Risposta")).toContainText("Magazziniere") // stato locale, prima della rilettura
   await expect(column(page, "Inviata")).toContainText("Commesso") // torna indietro
+  reread.release()
   await page.getByRole("tab", { name: "Elenco" }).click()
+})
+
+test.describe("schermo più stretto della bacheca", () => {
+  test.use({ viewport: { width: 1280, height: 800 } })
+
+  test("Bacheca: trascinando verso il bordo la bacheca non si allarga", async ({
+    page,
+  }) => {
+    // la scheda trascinata si muoveva con un transform dentro la bacheca: verso il bordo la allargava
+    // (scrollWidth da 1404 a 2287) e l'auto-scorrimento correva nel vuoto (errore 322)
+    await setup(page)
+    await page.getByRole("tab", { name: "Bacheca" }).click()
+    const handle = page.getByRole("button", { name: "Trascina Magazziniere" })
+    await handle.waitFor()
+    const board = column(page, "Inviata").locator("..")
+    const box = await board.boundingBox()
+    if (!box) throw new Error("bacheca non visibile")
+    const width = () => board.evaluate((el) => el.scrollWidth)
+    const before = await width()
+    await handle.hover({ position: { x: 10, y: 5 } }) // errore 306
+    await page.mouse.down()
+    const start = await handle.boundingBox()
+    if (!start) throw new Error("scheda non visibile")
+    await page.mouse.move(start.x + 40, start.y + 5, { steps: 5 }) // dnd-kit parte dopo 5 px
+    await page
+      .getByText("Hai preso Magazziniere.")
+      .waitFor({ state: "attached" })
+    await page.mouse.move(box.x + box.width - 4, box.y + 60, { steps: 20 })
+    // il puntatore è arrivato sul bordo: dnd-kit annuncia una colonna diversa da quella di partenza
+    await page
+      .getByText(/Magazziniere è sopra la colonna (?!Inviata)/)
+      .waitFor({ state: "attached" })
+    expect(await width()).toBe(before)
+    await page.keyboard.press("Escape")
+    await page.mouse.up()
+    await expect(column(page, "Inviata")).toContainText("Magazziniere")
+    await page.getByRole("tab", { name: "Elenco" }).click()
+  })
 })
