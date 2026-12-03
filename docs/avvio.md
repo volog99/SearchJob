@@ -434,6 +434,7 @@ scripts/check.sh                              # test backend, lint, build e E2E 
   (predefinita `password-e2e-123`).
 - La verifica completa gira su GitHub Actions a ogni PR verso `main` (`.github/workflows/check.yml`: `check.sh`
   senza E2E e 3 giri di E2E, su Linux e su Windows). In locale si lancia solo il file di test che si sta scrivendo
-  e il lint dei file toccati (AGENTS.md, «Ogni task»). Un E2E fallito lascia schermata e traccia negli artefatti
-  del job (`bunx playwright show-trace <trace.zip>`).
+  e il lint dei file toccati (AGENTS.md, «Ogni task»). Un E2E fallito lascia la schermata negli artefatti del
+  job; per capire un rosso raro si lancia un giro con `scripts/e2e.sh --trace retain-on-failure` e si apre la
+  traccia con `bunx playwright show-trace <trace.zip>` (sempre accesa appesantisce gli E2E su Windows).
 - Dopo una modifica ai modelli: `uv run alembic revision --autogenerate -m <nome>`.

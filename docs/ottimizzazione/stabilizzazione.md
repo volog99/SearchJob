@@ -34,16 +34,17 @@ L'anonimizzazione al 100 % vale sui casi finti: sono 10 testi scritti per il tes
     `profile-sheet.spec.ts:89` e `commute.spec.ts:17`): la console del browser ha `net::ERR_CONNECTION_REFUSED` su
     un solo modulo (`src/components/ui/sonner.tsx`, `/@react-refresh`) mentre Vite rispondeva al resto; senza quel
     modulo l'app non parte. Non provato il meccanismo (Node, Vite o la rete di Windows).
-  - Prima: **osservati, non riprodotti**, perché la traccia mancava. Da S6 un test fallito
-    lascia la traccia con rete e console (errore 420): al prossimo caso si legge la richiesta fallita. Se è sempre
-    il server di sviluppo, il rimedio di struttura è far girare gli E2E sull'interfaccia compilata (`vite build` +
+  - Prima: **osservati, non riprodotti**, perché la traccia mancava. In S6 la traccia
+    accesa in ogni test ha mostrato la richiesta fallita (errore 420), ma ha anche fatto fallire 4 giri Windows su 6
+    contro 0 su 57 delle altre PR nelle stesse ore: ora è spenta e si accende a mano su un giro (errore 424).
+    Con il server di sviluppo come causa, il rimedio di struttura è far girare gli E2E sull'interfaccia compilata (`vite build` +
     `vite preview`: pochi file invece di centinaia di moduli per pagina). Oppure, meglio ancora, l'interfaccia compilata servita
     dal backend come nell'app vera. Non applicato in S6: cambia l'infrastruttura degli E2E di tutte le PR (serve l'ok).
 - Sulla PR #17 anche `notes.spec.ts:191` e `user-settings.spec.ts:87` (attesa scaduta su `fill`), solo su Windows:
   annotati come osservati, non analizzati.
 - Sulla PR #24 (run 47093739390, Windows giro 2) `settings.spec.ts:138`, test di T6: la pagina Sistema era caricata
   ma «App ID» è comparso dopo i 5 s di `expect` (la schermata lo mostra in fondo). Non è la pagina vuota; osservato.
-  Lo stesso rosso ha mostrato che la traccia non veniva mai registrata (`--trace off` in `e2e.sh`, errore 423), ora corretto.
+  Lo stesso rosso ha mostrato che la traccia non veniva mai registrata (`--trace off` in `e2e.sh`, errore 423): tolto il valore fisso.
 - Un rosso del backend su Linux, `test_outreach_respects_send_window`: con 8 aziende a id casuali 1 volta su 128
   finivano tutte nella stessa variante. Il codice è giusto; il test ora usa id fissi, 4 in A e 4 in B (errore 422).
 - I rossi ripetuti in ogni giro (bacheca su schermo stretto, SFL, numero di query del Pannello) venivano da
@@ -73,8 +74,9 @@ Il consumo per tappa (token dei subagent, chiamate, tentativi) si misura sulla s
 subagent non vedono la sessione principale.
 
 ## Sprechi e regole nuove
-- Un rosso raro senza traccia non si può spiegare: da S6 la traccia leggera resta per ogni test fallito
-  (errore 420). Regola: si corregge solo dopo averla letta.
+- Un rosso raro senza traccia non si può spiegare: si accende la traccia su un giro (`scripts/e2e.sh --trace
+  retain-on-failure`) e si corregge solo dopo averla letta (errore 420). Accesa in ogni test pesa troppo su Windows
+  (errore 424): uno strumento che gira in ogni test si misura sui 3 giri Windows prima di lasciarlo acceso.
 - La guida d'uso descriveva ancora la verifica solo in locale: una regola di lavoro nuova si cerca in tutti i
   documenti (errore 421).
 

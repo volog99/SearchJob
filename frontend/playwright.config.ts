@@ -36,15 +36,11 @@ export default defineConfig({
     /* Base URL to use in actions like `await page.goto('/')`. */
     baseURL,
 
-    // traccia leggera tenuta solo per i test falliti: richieste di rete e console del browser, senza
-    // istantanee né schermate (costano tempo a ogni azione). Serve per la pagina rimasta vuota su Windows
-    // (board, dashboard, grafica-rimandate, 1 giro su ~25): la schermata da sola non dice perché (errore 420)
-    trace: {
-      mode: 'retain-on-failure',
-      snapshots: false,
-      screenshots: false,
-      sources: false,
-    },
+    // traccia spenta: registrata in ogni test (retain-on-failure) ha provato la causa della pagina vuota su
+    // Windows (Vite di sviluppo che rifiuta un modulo, errore 420), ma il carico in più ha fatto fallire 4 giri
+    // Windows su 6 contro 0 su 57 delle altre PR nelle stesse ore (errore 424). Per una diagnosi si accende a mano su un giro:
+    // scripts/e2e.sh --trace retain-on-failure
+    trace: 'off',
     // senza ripetizioni la traccia non c'è mai: una schermata del test fallito costa poco e finisce negli
     // artefatti della CI (una pagina rimasta vuota non lascia neanche l'albero ARIA in error-context.md)
     screenshot: 'only-on-failure',

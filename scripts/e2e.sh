@@ -35,6 +35,6 @@ for _ in $(seq 1 30); do curl -sf "$health" >/dev/null && break; sleep 1; done
 curl -sf "$health" >/dev/null || { echo "Il backend degli E2E non parte: $work/api.log" >&2; tail -20 "$work/api.log" >&2; exit 1; }
 # Chromium già installato (immagini Linux con /opt/pw-browsers); altrove quello scaricato da Playwright
 if [ -z "${PW_CHROMIUM:-}" ] && [ -x /opt/pw-browsers/chromium ]; then export PW_CHROMIUM=/opt/pw-browsers/chromium; fi
-# la traccia la decide playwright.config.ts (solo test falliti, rete e console): un `--trace` qui la sovrascriverebbe
-# e negli artefatti non ci sarebbe (errore 423)
+# la traccia la decide playwright.config.ts (spenta, errore 424); niente `--trace` fisso qui, che la sovrascriverebbe
+# senza dirlo (errore 423). Per una diagnosi: scripts/e2e.sh --trace retain-on-failure
 cd frontend && bunx playwright test --reporter=line "$@"

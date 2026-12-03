@@ -42,7 +42,8 @@ Com'è fatto il sistema: [`architettura.md`](architettura.md). Regole: [`../AGEN
       sviluppo. Osservati anche
       `notes.spec.ts:191` e `user-settings.spec.ts:87` (PR #17), non analizzati;
     - `settings.spec.ts:138` (Windows, PR #24): «App ID» oltre i 5 s con la pagina caricata, osservato. La traccia
-      non veniva registrata per `--trace off` in `e2e.sh` (errore 423): corretto, si verifica al prossimo rosso;
+      non veniva registrata per `--trace off` in `e2e.sh` (errore 423); accesa ha provato la causa ma appesantiva
+      Windows (4 giri rossi su 6), quindi resta spenta e si accende a mano per una diagnosi (errore 424);
     - `test_outreach_respects_send_window` falliva 1 volta su 128 per gli id casuali: test con id fissi (errore 422);
     - pytest è il 76–78 % del job `check.sh` su Windows (263 s): proposta di `pytest-xdist` con i numeri in
       `ottimizzazione/stabilizzazione.md`, **serve l'ok dell'utente** (dipendenza nuova; guadagno per PR 0,3–1 min);
