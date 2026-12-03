@@ -40,6 +40,9 @@ Com'è fatto il sistema: [`architettura.md`](architettura.md). Regole: [`../AGEN
   rapido, T9 sitemap + JSON-LD e Openjobmetis, T10 EURES con ESCO, T11 ATS nuovi e fonti remote, T12 server MCP,
   T13 profilo da LinkedIn/Europass, T14 revisione LinkedIn e ruoli vicini, T15 contatti come CRM, T16 mappa,
   T17 servizi pubblici, avvisi normativi e raccordi CP2021/ATECO.
+  - Dal 03/12/2026, su richiesta dell'utente, in parallelo a S6 per corsie di moduli disgiunti (al massimo
+    3 PR insieme: la CI ha 20 job): fonti T9 → T10 → T11; MCP T12; sistema T6 → T7 → T8 (T7 e T8 dopo S6,
+    toccano `avvia.ps1`); poi T13, T14 (dopo T10), T15, T16, T17. Partite: T9, T12; T6 dopo la PR #14.
 - [ ] Fine del piano: `check.sh`, documenti, retrospettiva.
 
 ## Debiti noti
