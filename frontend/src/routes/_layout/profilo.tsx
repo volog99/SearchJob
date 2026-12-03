@@ -14,6 +14,7 @@ import CvQuality, { type Quality } from "@/components/Profile/CvQuality"
 import DropZone from "@/components/Profile/DropZone"
 import { OPEN_DOCUMENT } from "@/components/Profile/documentKind"
 import Gaps from "@/components/Profile/Gaps"
+import ImportDialog from "@/components/Profile/ImportDialog"
 import ProfileLetter from "@/components/Profile/ProfileLetter"
 import ProfileSheet from "@/components/Profile/ProfileSheet"
 import Proposals from "@/components/Profile/Proposals"
@@ -198,6 +199,7 @@ function Profilo() {
         actions={<GenerateCv profileId={id} />}
       />
       <DropZone profileId={id} />
+      <ImportDialog profileId={id} />
       <Proposals profileId={id} />
       <RecentAdditions profileId={id} />
       <Gaps profileId={id} />
