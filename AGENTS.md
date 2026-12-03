@@ -26,7 +26,8 @@ Dettagli: `docs/ottimizzazione/processo-di-lavoro.md`.
 1. **Idea:** domande di chiarimento con opzioni e una consigliata; si esplora il codice.
 2. **Riuso:** progetto, `third_party/`, online senza limiti di fonte (`docs/riuso/`). Nessuna dipendenza nuova:
    si copia e si adatta, licenza annotata. Eccezioni approvate: `model2vec` per l'affinità in locale (11/11/2026),
-   Leaflet (BSD-2, copiato) per la mappa degli annunci (12/11/2026). Un'eccezione nuova si chiede.
+   Leaflet (BSD-2, copiato) per la mappa degli annunci (12/11/2026), `pytest-xdist` (MIT) solo come dipendenza di
+   sviluppo per `check.sh` (03/12/2026). Un'eccezione nuova si chiede.
 3. **Spec** in `docs/superpowers/specs/`, con le scelte dell'utente e i pezzi di riuso; solo dopo domande e ok.
 4. **Piano:** tappe con una PR ciascuna e registro di avanzamento; si aspetta l'approvazione.
 5. **Esecuzione:** la sessione principale fa da regia: ogni tappa va a un subagent nuovo in un worktree, con un
@@ -36,7 +37,9 @@ Dettagli: `docs/ottimizzazione/processo-di-lavoro.md`.
 
 ## Ogni task
 1. Da `main` aggiornato, un branch per la task. Leggi la sezione dello spec, il piano della fase
-   (`docs/superpowers/plans/`) e `docs/ottimizzazione/errori.md`; ogni errore nuovo va lì con la regola che lo evita.
+   (`docs/superpowers/plans/`) e `docs/ottimizzazione/errori.md`. Ogni errore nuovo, con la regola che lo evita, va
+   in `docs/ottimizzazione/errori-<tappa>.md` (stesse colonne, numero libero) o nella descrizione della PR, mai in
+   `errori.md`: le PR in parallelo non si contendono la stessa riga.
 2. TDD: prima il test, poi il codice minimo che lo fa passare.
 3. Il PC resta libero (decisione dell'utente, 03/12/2026): in locale solo il file di test che si sta scrivendo e
    il lint dei file toccati. `check.sh` e `prepr.sh` li esegue GitHub Actions su ogni PR (8 controlli: Linux e
@@ -45,7 +48,9 @@ Dettagli: `docs/ottimizzazione/processo-di-lavoro.md`.
    tipo non crescono; `scripts/e2e-schemi.sh`: niente schemi fragili negli E2E.
 5. Con 8 controlli verdi su 8 la PR si unisce a `main` e il branch si cancella. A fine task `main` locale = GitHub, nessun
    branch o worktree rimasto; `main` resta sempre funzionante e pulito.
-6. Aggiorna `docs/roadmap.md` (e `docs/architettura.md` se cambia la struttura). Una procedura ripetibile diventa
+6. Aggiorna `docs/roadmap.md` (e `docs/architettura.md` se cambia la struttura); in un blocco in parallelo la riga
+   della roadmap e del registro va nella descrizione della PR. La PR di chiusura del blocco riunisce tutto:
+   `py -3 -I scripts/riunisci_errori.py` accoda e numera le voci in `errori.md` e cancella i file per tappa. Una procedura ripetibile diventa
    script (`scripts/`) o skill (`.claude/skills/`).
 
 ## Stop e prove (contro loop, blocchi e allucinazioni)

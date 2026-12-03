@@ -37,6 +37,17 @@ in ogni momento. Stima: 3,5 caratteri = 1 token.
 6. **Qualità senza token in più:** si dà più peso a ciò che i controlli deterministici trovano da soli
    (mutazioni, avvisi delle migrazioni, prova reale via API) prima della revisione AI.
 
+## Token per tappa (dal 03/12/2026)
+In fondo allo stesso comando, la sezione «Token per subagent» legge i token veri (campo `usage` dell'API, non la
+stima) della sessione e di ogni file in `<sessione>/subagents/` accanto al `.jsonl`: una riga per subagent (la
+descrizione e il tipo dal suo `.meta.json`, altrimenti il nome del file) con risposte, chiamate agli strumenti,
+token di ingresso, cache scritta, cache letta e uscita, poi il totale. Ogni risposta conta una volta anche se la
+trascrizione la scrive su più righe. Con una tappa per subagent è il consumo per tappa della retrospettiva:
+
+```bash
+py -3 -I scripts/token_audit.py ~/.claude/projects/<progetto>/<sessione>.jsonl | sed -n '/Token per subagent/,$p'
+```
+
 ## Regole nuove (in `CLAUDE.md` e nella skill `searchjob-dev`)
 - Struttura prima, corpo poi: `scripts/outline.sh`, poi solo le righe necessarie.
 - Una procedura ripetuta per la seconda volta diventa uno script in `scripts/`.

@@ -163,8 +163,10 @@ description: Use when starting, implementing or finishing any development task i
 - [ ] Nei test che cambiano password o permessi si usa un utente creato apposta, mai i fixture condivisi.
 
 ## Script da usare (zero token di ragionamento)
-- Prima di ogni PR: `git fetch origin main && git merge FETCH_HEAD` (altre sessioni lavorano su `main`); il
-  conflitto su `errori.md` si risolve con `python3 -I scripts/merge_errori.py` (su Windows `py -3 -I`) (rinumera le nostre righe).
+- Prima di ogni PR: `git fetch origin main && git merge FETCH_HEAD` (altre sessioni lavorano su `main`). Un
+  conflitto su `errori.md` (vecchio flusso) si risolve con `python3 -I scripts/merge_errori.py` (rinumera le nostre).
+- Chiusura di un blocco: `python3 -I scripts/riunisci_errori.py` (su Windows `py -3 -I`) accoda e numera in
+  `errori.md` le voci dei file `errori-<tappa>.md` e li cancella; token per tappa con `scripts/token_audit.py`.
 - `scripts/sdd.sh start N` / `scripts/sdd.sh done N BASE -- <test>` / `scripts/sdd.sh note "Task N: Ruling: …"`
   (piano attivo in `.superpowers/sdd/ACTIVE`).
 - `scripts/commit.sh "messaggio" [percorsi]`: commit con il trailer (da `.git/searchjob-trailer`) e push.
@@ -235,4 +237,6 @@ description: Use when starting, implementing or finishing any development task i
 3. Fai il commit, il push e apri la PR.
 4. Fai il merge su `main` quando è verde e cancella il branch.
 5. Se hai ripetuto a mano una procedura, aggiungila a questa skill o creane una nuova.
-6. Errore commesso? Aggiungilo a `docs/ottimizzazione/errori.md` con la gravità (Banale, Medio, Grave, Critico) e la regola. Poi push subito.
+6. Errore commesso? Aggiungilo a `docs/ottimizzazione/errori-<tappa>.md` (stesse colonne di `errori.md`, numero
+   libero) o alla descrizione della PR, con la gravità (Banale, Medio, Grave, Critico) e la regola. Poi push subito.
+   `errori.md` lo tocca solo la PR di chiusura del blocco (`scripts/riunisci_errori.py`).
