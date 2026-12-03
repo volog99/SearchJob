@@ -24,7 +24,7 @@ Com'è fatto il sistema: [`architettura.md`](architettura.md). Regole: [`../AGEN
 ## Prossimi passi (in ordine)
 - [x] Inventario dei problemi: `ottimizzazione/inventario-2026-12-02.md`.
 - [ ] Piano [Stabilizzazione e contratti](superpowers/plans/2026-12-02-stabilizzazione.md), approvato il
-  02/12/2026, in esecuzione: [x] S1 strumenti, [x] S2 avvio, [ ] S3 test, [ ] S4 contratti, [ ] S5 pulizia,
+  02/12/2026, in esecuzione: [x] S1 strumenti, [x] S2 avvio, [x] S3 test, [ ] S4 contratti, [ ] S5 pulizia,
   [ ] S6 documenti e prova reale.
   - Dopo il merge di S1, nel checkout principale su Windows: `py -3 -I scripts/fine-riga.py` (una volta) porta
     in LF i file estratti prima di `.gitattributes`; senza, biome segna i CRLF.

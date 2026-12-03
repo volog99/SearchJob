@@ -90,6 +90,7 @@ Ognuno espone un'interfaccia piccola; non si importano gli interni di un altro m
   - `scripts/check.sh`: con gli E2E, a fine task;
   - `scripts/e2e.sh`: gli E2E con backend, interfaccia (porte 8010 e 5180), database e `data/` propri in una
     cartella temporanea, mai l'app vera; il setup chiude il giro iniziale e crea un profilo;
+  - `scripts/ci/check.yml`: verifica su GitHub Actions (check.sh senza E2E + 3 giri di E2E), pronta ma non attiva finché il token di `gh` non ha lo scope `workflow`.
   - i test del backend usano un database in una cartella temporanea per processo: due suite insieme non si
     toccano;
   - `scripts/prepr.sh`: residui di debug, tipi, avviso sulla roadmap.
