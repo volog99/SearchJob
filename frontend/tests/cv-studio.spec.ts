@@ -22,7 +22,8 @@ test("studio CV: anteprima, sezioni, salvataggio e punteggio ATS", async ({
     .boundingBox()
   const to = await page.getByTestId("sezione-cv").nth(1).boundingBox()
   if (!from || !to) throw new Error("sezioni non visibili")
-  await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2)
+  // hover() aspetta che la maniglia riceva davvero il puntatore (errore 306)
+  await page.getByRole("button", { name: "Sposta Profilo" }).hover()
   await page.mouse.down()
   await page.mouse.move(from.x + from.width / 2, to.y + to.height / 2, {
     steps: 12,
