@@ -1,6 +1,6 @@
 # Estrazione locale con NuExtract ed elenco fonti dell'utente — design
 
-**Stato:** bozza da approvare (03/12/2026). Ricerca di riuso: `docs/riuso/2026-12-03-ricerca-estrazione-locale.md`.
+**Stato:** approvato dall'utente (03/12/2026). Ricerca di riuso: `docs/riuso/2026-12-03-ricerca-estrazione-locale.md`.
 Elenco delle fonti: `2026-12-03-estrazione-locale-elenco.md` (accanto a questo file).
 Si appoggia a [Fonti intelligenti](2026-11-09-fonti-intelligenti-design.md): metodi, ricette e portali vietati non cambiano.
 
