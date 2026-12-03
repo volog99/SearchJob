@@ -1,0 +1,76 @@
+# Servizi pubblici per chi cerca lavoro e avvisi normativi (T17, spec connettori e carriera §2.8).
+# Informazioni generali, non consulenza. Link e testi verificati sulle fonti indicate alla data `verificato_il`:
+# si cambiano qui, senza toccare il codice. `incerto: true` = da confermare con il Centro per l'impiego.
+# Facoltativi: `eta_max` (età massima compresa), `{regione}` nel testo (sostituito con «della tua Regione (X)»).
+servizi:
+  - chiave: siisl
+    titolo: "SIISL: il portale pubblico per cercare lavoro"
+    testo: "Piattaforma del Ministero del Lavoro aperta a tutti i cittadini, con SPID o CIE: CV, offerte, corsi e
+      Patto di attivazione digitale. Per chi riceve ADI o SFL è il punto di partenza del percorso."
+    link: https://siisl.lavoro.gov.it/
+    fonte: https://www.lavoro.gov.it/adi/siisl-e-patto-di-attivazione-digitale/siisl
+    verificato_il: 2026-12-03
+  - chiave: cliclavoro
+    titolo: "Cliclavoro: notizie e guide del Ministero del Lavoro"
+    testo: "Il portale del Ministero con guide su contratti, tirocini e politiche attive."
+    link: https://www.cliclavoro.gov.it/
+    fonte: https://www.cliclavoro.gov.it/
+    verificato_il: 2026-12-03
+  - chiave: gol
+    titolo: "GOL: orientamento e corsi gratuiti"
+    testo: "Il programma GOL offre orientamento, corsi gratuiti e accompagnamento al lavoro a chi è disoccupato o
+      riceve un sostegno. Si attiva al Centro per l'impiego {regione}. Durante un corso può spettare un'indennità
+      di partecipazione (ad esempio l'SFL): chiedi al CPI."
+    link: https://www.lavoro.gov.it/temi-e-priorita/occupazione/focus/programma-gol/pagine/gol-nelle-regioni
+    fonte: https://www.lavoro.gov.it/temi-e-priorita/occupazione/focus/pagine/programma-gol
+    verificato_il: 2026-12-03
+  - chiave: garanzia_giovani
+    titolo: "Garanzia Giovani (fino a 29 anni)"
+    testo: "Per chi ha meno di 30 anni e non studia né lavora: orientamento, tirocini e incentivi. Continua dentro il
+      programma nazionale Giovani, donne e lavoro 2021-2027; le modalità di adesione cambiano da Regione a Regione:
+      chiedi al Centro per l'impiego {regione}."
+    link: https://lavoro.gov.it/pn-giovani-donne-lavoro/
+    fonte: https://lavoro.gov.it/pn-giovani-donne-lavoro/
+    verificato_il: 2026-12-03
+    eta_max: 29
+    incerto: true
+  - chiave: its
+    titolo: "ITS Academy: corsi tecnici post diploma"
+    testo: "Percorsi di 2 o 3 anni (1.800-2.000 ore) con molte ore in azienda, in 10 aree tecnologiche. Servono il
+      diploma o un titolo equivalente; i bandi escono in estate sui siti delle fondazioni {regione}."
+    link: https://www.indire.it/progetto/its-istituti-tecnici-superiori/
+    fonte: https://www.indire.it/progetto/its-istituti-tecnici-superiori/
+    verificato_il: 2026-12-03
+  - chiave: excelsior
+    titolo: "Excelsior: quali profili cercano le imprese"
+    testo: "Indagine di Unioncamere sulle assunzioni previste dalle imprese, mese per mese: scegli la tua provincia
+      per vedere professioni e titoli più richiesti."
+    link: https://excelsior.unioncamere.net/
+    fonte: https://excelsior.unioncamere.net/
+    verificato_il: 2026-12-03
+
+avvisi:
+  - chiave: dimissioni_fc
+    titolo: "Assenze ingiustificate: si può perdere la NASpI"
+    testo: "Se non ti presenti al lavoro senza giustificazione oltre il termine del tuo CCNL o, se manca, per più di
+      15 giorni, il datore di lavoro può considerare il rapporto chiuso per tue dimissioni («dimissioni per fatti
+      concludenti»): in quel caso la NASpI di norma non spetta. Se pensi di lasciare un lavoro, chiedi prima a un
+      patronato o a un sindacato quale strada ti tutela (ad esempio le dimissioni per giusta causa)."
+    norma: "L. 203/2024, art. 19; circolare INPS n. 154/2025"
+    data_norma: 2024-12-13
+    fonte: https://www.inps.it/it/it/inps-comunica/notizie/dettaglio-news-page.news.2025.12.naspi-chiarimenti-sulla-gestione-delle-assenze-ingiustificate.html
+    verificato_il: 2026-12-03
+  - chiave: collocamento_mirato
+    titolo: "Collocamento mirato (L. 68/1999)"
+    testo: "Chi ha una disabilità riconosciuta o appartiene alle categorie protette può iscriversi al collocamento
+      mirato del Centro per l'impiego: le aziende con almeno 15 dipendenti e molti concorsi riservano dei posti. Se
+      vuoi, indicalo nelle Preferenze: il dato resta cifrato sul tuo computer, non va mai all'AI cloud e serve solo
+      a evidenziare gli annunci riservati."
+    norma: "L. 68/1999"
+    data_norma: 1999-03-12
+    fonte: https://www.normattiva.it/uri-res/N2Ls?urn:nir:stato:legge:1999-03-12;68
+    verificato_il: 2026-12-03
+    link_app: /preferenze
+
+avvertenza: "Informazioni generali, non consulenza: le regole cambiano. Verifica sempre sulla fonte indicata o con
+  il Centro per l'impiego, un patronato o un CAF."
