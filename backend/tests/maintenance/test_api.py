@@ -14,6 +14,7 @@ from searchjob.core.config import settings
 from searchjob.core.tasks import Task
 from searchjob.jobs.models import Job, JobMatch
 from searchjob.maintenance import Locations, schedule, service
+from searchjob.maintenance.service import search_running as real_search_running
 from searchjob.models import User
 from searchjob.notifications.models import Notification
 from searchjob.profiles.models import Profile
@@ -128,7 +129,8 @@ def test_monthly_run_warns_about_a_damaged_database(db: Session, admin_profile: 
 
 
 def test_no_maintenance_while_a_search_runs(client: TestClient, superuser_token_headers: dict[str, str],
-                                            db: Session, loc: Locations) -> None:
+                                            db: Session, loc: Locations, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(service, "search_running", real_search_running)  # qui il controllo vero, sui task
     task = Task(kind="search.run", status="running")
     db.add(task)
     db.commit()
