@@ -1,5 +1,7 @@
 # Rifacimento grafico — piano di implementazione (2026-11-10)
 
+**Stato:** eseguito. M1–M7 unite a `main` il 10 e l'11/11/2026 (ultimo commit: `157ea03`, M6+M7), voci rimandate G6–G34 chiuse il 12/11/2026 (`a15591d`); retrospettive in `docs/ottimizzazione/rifacimento-grafica.md` e `grafica-t5.md`. Le caselle qui sotto non sono state spuntate a posteriori: fa fede questa riga (inventario del 02/12/2026, punto 9).
+
 > **Per chi esegue (agenti):** SOTTO-SKILL RICHIESTA: `superpowers:subagent-driven-development` (consigliata) o
 > `superpowers:executing-plans`, una task alla volta. I passi usano le caselle `- [ ]`.
 

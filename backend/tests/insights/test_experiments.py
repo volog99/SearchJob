@@ -103,16 +103,18 @@ def test_advance_to_next_experiment(db: Session, profile: Profile) -> None:
 
 def test_outreach_respects_send_window(db: Session, profile: Profile, monkeypatch: pytest.MonkeyPatch) -> None:
     from searchjob.companies import outreach as out_mod
-    from searchjob.companies.exclusions import save_companies
     from searchjob.companies.letter import PreparedLetter
-    from searchjob.companies.models import CompanyCandidate, CompanyContact
+    from searchjob.companies.models import Company, CompanyContact
 
     for key in ("lettera", "oggetto", "cv_sommario"):  # «fascia» diventa l'esperimento attivo
         db.add(Experiment(key=key, status="done"))
     db.commit()
     monkeypatch.setattr(out_mod, "prepare_letter", lambda s, p, c: PreparedLetter("Lettera", None, True))
-    companies = save_companies(db, profile, [CompanyCandidate(name=f"Ditta {i}", domain=f"fascia{i}-{uuid.uuid4().hex[:12]}.it",
-                                                              found_by=["web"]) for i in range(8)])
+    # id fissi: la variante viene dall'hash dell'id, e con id casuali 1 volta su 128 finivano tutte nella stessa
+    companies = [Company(id=uuid.uuid5(uuid.NAMESPACE_URL, f"searchjob-test/fascia/{i}"), profile_id=profile.id,
+                         name=f"Ditta {i}", name_norm=f"ditta {i}", domain=f"fascia{i}-{uuid.uuid4().hex[:12]}.it",
+                         found_by=["web"]) for i in range(8)]
+    db.add_all(companies)
     for c in companies:
         db.add(CompanyContact(company_id=c.id, kind="email", value=f"hr@{c.domain}"))
     db.commit()
