@@ -59,6 +59,15 @@ def test_apply_exits_with_code_four(client: TestClient, superuser_token_headers:
     assert env["exits"] == [4]
 
 
+def test_second_click_while_updating_is_ignored(client: TestClient, superuser_token_headers: dict[str, str],
+                                                env: dict[str, list]) -> None:
+    client.post(f"{URL}check", headers=superuser_token_headers)
+    client.post(f"{URL}apply", headers=superuser_token_headers)
+    response = client.post(f"{URL}apply", headers=superuser_token_headers)
+    assert response.status_code == 200 and response.json()["updating"] is True
+    assert env["exits"] == [4]  # una sola uscita, un solo thread in attesa
+
+
 def test_apply_without_new_version_is_refused(client: TestClient, superuser_token_headers: dict[str, str],
                                               env: dict[str, list], monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(service, "checker", lambda repo: UpdateCheck(ok=True))

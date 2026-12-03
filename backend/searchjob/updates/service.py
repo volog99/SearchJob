@@ -115,11 +115,14 @@ def poll_updates(now: Callable[[], float] = time.monotonic, background: bool = T
 def request_update() -> UpdateStatus:
     """Il server esce con il codice 4 (finiti i task in corso); ValueError se non si può aggiornare."""
     current = status()
+    if current.updating:  # secondo clic: l'uscita è già in programma
+        return current
     if not current.can_update:
         raise ValueError(current.problem or "Non c'è una versione nuova da installare.")
     with _lock:
-        _state.updating = True
-    restart.exit_later(UPDATE_EXIT_CODE)
+        already, _state.updating = _state.updating, True
+    if not already:
+        restart.exit_later(UPDATE_EXIT_CODE)
     return status()
 
 

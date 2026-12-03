@@ -44,6 +44,9 @@ flowchart LR
   `avvia.ps1` chiama `Update-SearchJob` di `scripts/windows/aggiorna.ps1`: commit annotato, backup di `data/`,
   `git pull --ff-only`, `uv sync`, migrazioni, interfaccia; se un passo fallisce `git reset --hard` al commit
   annotato, `data/` ripristinata dal backup e segnale `data/.aggiornamento-non-riuscito` (avviso nell'app).
+  Se riesce, `Invoke-Relaunch` chiude il registro e rilancia `avvia.ps1` (`-Relaunch n`, al massimo 3) così
+  passi di avvio e funzioni della versione nuova valgono subito; dentro l'aggiornamento `Fail` della build
+  diventa un passo non riuscito, non un'uscita.
 - **Accesso:** utente unico con login automatico (`POST /login/auto`). Con l'interruttore «Più utenti» tornano le
   pagine di accesso.
 - **Backend:** FastAPI e SQLModel su SQLite in modalità WAL (`core/db.py`), migrazioni in

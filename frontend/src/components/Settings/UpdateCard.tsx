@@ -136,7 +136,7 @@ export default function UpdateCard({ admin }: { admin: boolean }) {
     const ok = await confirm({
       title: "Aggiornare SearchJob adesso?",
       description:
-        "SearchJob si chiude, salva una copia dei dati, scarica la versione nuova e riparte: può volerci qualche minuto. Se un passo non riesce torna da solo alla versione di prima.",
+        "SearchJob si chiude, salva una copia dei dati, scarica la versione nuova e riparte: può volerci qualche minuto. Se un passo non riesce (anche la compilazione dell'interfaccia) l'aggiornamento si annulla e SearchJob torna da solo alla versione di prima.",
       confirmLabel: "Aggiorna",
     })
     if (ok) apply.mutate()

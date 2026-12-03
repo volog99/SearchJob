@@ -37,7 +37,8 @@
   l'avviso giallo **«Interfaccia non aggiornata»** con la data: i dettagli sono in `avvio.log`, al prossimo
   avvio si riprova e l'avviso sparisce da solo.
 - **Aggiorna** chiede conferma, poi SearchJob si chiude e `avvia.ps1` fa backup di `data`, `git pull`,
-  dipendenze, migrazioni e interfaccia, poi riparte. Se un passo non riesce torna da solo alla versione e ai
+  dipendenze, migrazioni e interfaccia, poi riparte da capo con la versione nuova. Se un passo non riesce
+  (anche la compilazione dell'interfaccia: una build fallita annulla l'aggiornamento) torna da solo alla versione e ai
   dati di prima e l'app mostra **«Aggiornamento non riuscito»** (si chiude con «Chiudi»; dettagli in
   `avvio.log`). Con file di SearchJob modificati a mano l'aggiornamento con un clic non parte.
 - Se il backup dei dati non riesce, l'avvio si ferma con un messaggio e il database **non** viene aggiornato:

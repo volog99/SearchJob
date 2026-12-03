@@ -2,6 +2,7 @@
 # Installa gli strumenti mancanti solo per l'utente (nessun permesso di amministratore), configura .env al
 # primo avvio, prepara backend e interfaccia, fa il backup dei dati, aggiorna il database e avvia SearchJob.
 # Riparte da solo dopo «Applica» della modalità sviluppatore (codice 3) e dopo «Aggiorna» (codice 4). Registro: data\logs\avvio.log
+param([int]$Relaunch = 0)  # rilanci dopo un aggiornamento riuscito (Invoke-Relaunch in aggiorna.ps1)
 $ErrorActionPreference = "Continue"
 $Root = (Resolve-Path (Join-Path $PSScriptRoot "..\..")).Path
 Set-Location $Root
@@ -187,7 +188,7 @@ while ($true) {
     Pop-Location
     if (Test-Path $StopFlag) { Remove-Item $StopFlag -ErrorAction SilentlyContinue; break }
     if ($code -eq 3) { Say "Riavvio con la personalizzazione applicata..."; Build-Frontend; continue }
-    if ($code -eq 4) { Update-SearchJob $Root; continue }
+    if ($code -eq 4) { if (Update-SearchJob $Root | Select-Object -Last 1) { Invoke-Relaunch $PSCommandPath $Relaunch }; continue }
     Push-Location (Join-Path $Root "backend")
     uv run python -m searchjob.assistant.devmode.rollback
     $rolled = $LASTEXITCODE
