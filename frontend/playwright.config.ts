@@ -36,8 +36,15 @@ export default defineConfig({
     /* Base URL to use in actions like `await page.goto('/')`. */
     baseURL,
 
-    /* Collect trace when retrying the failed test. See https://playwright.dev/docs/trace-viewer */
-    trace: 'on-first-retry',
+    // traccia leggera tenuta solo per i test falliti: richieste di rete e console del browser, senza
+    // istantanee né schermate (costano tempo a ogni azione). Serve per la pagina rimasta vuota su Windows
+    // (board, dashboard, grafica-rimandate, 1 giro su ~25): la schermata da sola non dice perché (errore 420)
+    trace: {
+      mode: 'retain-on-failure',
+      snapshots: false,
+      screenshots: false,
+      sources: false,
+    },
     // senza ripetizioni la traccia non c'è mai: una schermata del test fallito costa poco e finisce negli
     // artefatti della CI (una pagina rimasta vuota non lascia neanche l'albero ARIA in error-context.md)
     screenshot: 'only-on-failure',
