@@ -1,0 +1,149 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<!-- Dati finti. Struttura adattata da europass-cv/examples/full.xml (J0ker98, CC-BY-4.0). -->
+<Candidate xmlns="http://www.europass.eu/1.0" xmlns:oa="http://www.openapplications.org/oagis/9" xmlns:eures="http://www.europass_eures.eu/1.0" xmlns:hr="http://www.hr-xml.org/3" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.europass.eu/1.0 Candidate.xsd">
+  <hr:DocumentID schemeID="example" schemeName="DocumentIdentifier" schemeAgencyName="EUROPASS" schemeVersionID="4.0"/>
+  <CandidatePerson>
+    <PersonName>
+      <oa:GivenName>Giulia</oa:GivenName>
+      <hr:FamilyName>Verdi</hr:FamilyName>
+    </PersonName>
+    <Communication>
+      <ChannelCode>Email</ChannelCode>
+      <oa:URI>giulia.verdi@example.com</oa:URI>
+    </Communication>
+    <Communication>
+      <ChannelCode>Social Media</ChannelCode>
+      <UseCode>linkedin</UseCode>
+      <oa:URI>https://www.linkedin.com/in/giulia-verdi-finta</oa:URI>
+    </Communication>
+    <Communication>
+      <ChannelCode>Web</ChannelCode>
+      <oa:URI>https://example.com/giulia</oa:URI>
+    </Communication>
+    <Communication>
+      <ChannelCode>Telephone</ChannelCode>
+      <UseCode>mobile</UseCode>
+      <CountryDialing>39</CountryDialing>
+      <oa:DialNumber>3330000001</oa:DialNumber>
+      <CountryCode>it</CountryCode>
+    </Communication>
+    <Communication>
+      <UseCode>home</UseCode>
+      <Address type="home">
+        <oa:AddressLine>Via di Prova 1</oa:AddressLine>
+        <oa:CityName>Bologna</oa:CityName>
+        <CountryCode>it</CountryCode>
+        <oa:PostalCode>40100</oa:PostalCode>
+      </Address>
+    </Communication>
+    <NationalityCode>it</NationalityCode>
+    <hr:BirthDate>1990-05-12</hr:BirthDate>
+    <PrimaryLanguageCode name="NORMAL">ita</PrimaryLanguageCode>
+  </CandidatePerson>
+  <CandidateProfile languageCode="it">
+    <hr:ExecutiveSummary>&lt;p&gt;&lt;strong&gt;Impiegata amministrativa&lt;/strong&gt;&lt;/p&gt;&lt;p&gt;Fatture, prima nota &amp;amp; scadenzari.&lt;/p&gt;</hr:ExecutiveSummary>
+    <EmploymentHistory>
+      <EmployerHistory>
+        <hr:OrganizationName>Meccanica Finta Srl</hr:OrganizationName>
+        <PositionHistory>
+          <PositionTitle typeCode="FREETEXT">Impiegata amministrativa</PositionTitle>
+          <eures:EmploymentPeriod>
+            <eures:StartDate>
+              <hr:FormattedDateTime>2019-09</hr:FormattedDateTime>
+            </eures:StartDate>
+            <hr:CurrentIndicator>true</hr:CurrentIndicator>
+          </eures:EmploymentPeriod>
+          <oa:Description>&lt;p&gt;Contabilità generale.&lt;/p&gt;&lt;ul&gt;&lt;li&gt;Registrare le fatture.&lt;/li&gt;&lt;li&gt;Riconciliare gli estratti conto.&lt;/li&gt;&lt;/ul&gt;</oa:Description>
+          <City>Bologna</City>
+          <Country>it</Country>
+        </PositionHistory>
+      </EmployerHistory>
+      <EmployerHistory>
+        <hr:OrganizationName>Studio Esempio</hr:OrganizationName>
+        <PositionHistory>
+          <PositionTitle typeCode="FREETEXT">Addetta alla contabilità</PositionTitle>
+          <eures:EmploymentPeriod>
+            <eures:StartDate>
+              <hr:FormattedDateTime>2015-03</hr:FormattedDateTime>
+            </eures:StartDate>
+            <eures:EndDate>
+              <hr:FormattedDateTime>2019-08-31</hr:FormattedDateTime>
+            </eures:EndDate>
+            <hr:CurrentIndicator>false</hr:CurrentIndicator>
+          </eures:EmploymentPeriod>
+        </PositionHistory>
+      </EmployerHistory>
+    </EmploymentHistory>
+    <EducationHistory>
+      <EducationOrganizationAttendance>
+        <hr:OrganizationName>Università Finta</hr:OrganizationName>
+        <AttendancePeriod>
+          <StartDate>
+            <hr:FormattedDateTime>2010</hr:FormattedDateTime>
+          </StartDate>
+          <EndDate>
+            <hr:FormattedDateTime>2014</hr:FormattedDateTime>
+          </EndDate>
+          <Ongoing>false</Ongoing>
+        </AttendancePeriod>
+        <EducationDegree>
+          <hr:DegreeName>Laurea triennale in Economia aziendale</hr:DegreeName>
+          <FinalGrade>
+            <hr:ScoreText>105/110</hr:ScoreText>
+          </FinalGrade>
+        </EducationDegree>
+        <EducationLevelCode>6</EducationLevelCode>
+      </EducationOrganizationAttendance>
+    </EducationHistory>
+    <eures:Licenses>
+      <eures:License>
+        <hr:LicenseTypeCode>B</hr:LicenseTypeCode>
+      </eures:License>
+      <eures:License>
+        <hr:LicenseTypeCode>AM</hr:LicenseTypeCode>
+      </eures:License>
+    </eures:Licenses>
+    <Certifications/>
+    <PersonQualifications>
+      <PersonCompetency>
+        <CompetencyID schemeName="NORMAL">eng</CompetencyID>
+        <hr:TaxonomyID>language</hr:TaxonomyID>
+        <eures:CompetencyDimension>
+          <hr:CompetencyDimensionTypeCode>CEF-Understanding-Listening</hr:CompetencyDimensionTypeCode>
+          <eures:Score>
+            <hr:ScoreText>B2</hr:ScoreText>
+          </eures:Score>
+        </eures:CompetencyDimension>
+        <eures:CompetencyDimension>
+          <hr:CompetencyDimensionTypeCode>CEF-Speaking-Production</hr:CompetencyDimensionTypeCode>
+          <eures:Score>
+            <hr:ScoreText>B1</hr:ScoreText>
+          </eures:Score>
+        </eures:CompetencyDimension>
+        <eures:CompetencyDimension>
+          <hr:CompetencyDimensionTypeCode>CEF-Writing-Production</hr:CompetencyDimensionTypeCode>
+          <eures:Score>
+            <hr:ScoreText>B2</hr:ScoreText>
+          </eures:Score>
+        </eures:CompetencyDimension>
+      </PersonCompetency>
+      <PersonCompetency>
+        <CompetencyID schemeName="FREE_TEXT">Lingua dei segni</CompetencyID>
+        <hr:TaxonomyID>language</hr:TaxonomyID>
+      </PersonCompetency>
+    </PersonQualifications>
+    <Skills>
+      <PersonCompetency>
+        <hr:TaxonomyID>Digital_Skill</hr:TaxonomyID>
+        <hr:CompetencyName>Excel avanzato</hr:CompetencyName>
+      </PersonCompetency>
+      <SkillsGroup>
+        <Title>Gestionali</Title>
+        <PersonCompetency>
+          <hr:TaxonomyID>Digital_Skill</hr:TaxonomyID>
+          <hr:CompetencyName>SAP FI</hr:CompetencyName>
+        </PersonCompetency>
+      </SkillsGroup>
+    </Skills>
+  </CandidateProfile>
+</Candidate>

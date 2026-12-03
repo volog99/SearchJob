@@ -20,7 +20,12 @@ import {
   manualKey,
 } from "./sheetFields"
 
-type Source = { document_id?: string | null; manual?: boolean }
+type Source = {
+  document_id?: string | null
+  manual?: boolean
+  origin?: "linkedin" | "europass" | null
+}
+const ORIGIN = { linkedin: "da LinkedIn", europass: "da Europass" }
 type Item = Record<string, unknown> & { source?: Source }
 type Sheet = Record<string, unknown> & {
   basics?: Record<string, unknown> & {
@@ -127,7 +132,11 @@ function Origin({
   if (!id)
     return (
       <Badge tone="neutral">
-        {source?.manual ? "inserito da te" : "documento eliminato"}
+        {source?.origin
+          ? ORIGIN[source.origin]
+          : source?.manual
+            ? "inserito da te"
+            : "documento eliminato"}
       </Badge>
     )
   const name = names[id] ?? "documento"
