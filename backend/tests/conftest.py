@@ -53,7 +53,9 @@ def vault_key_dir(tmp_path_factory: pytest.TempPathFactory) -> Generator[None]:
 
 
 @pytest.fixture(scope="session", autouse=True)
-def db() -> Generator[Session]:
+def db(test_db_file: None) -> Generator[Session]:
+    # dipende da test_db_file: si chiude prima che la cartella del database venga cancellata, anche quando
+    # un file di test chiede `db` per primo (prima «unable to open database file» a fine file, errore 332)
     SQLModel.metadata.drop_all(engine)  # schema sempre allineato ai modelli
     SQLModel.metadata.create_all(engine)
     with Session(engine) as session:

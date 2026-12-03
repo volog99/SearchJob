@@ -72,12 +72,12 @@ test("Pannello sul telefono: i tre numeri restano compatti (G33)", async ({
 
 test("select nativi grandi come i campi di testo (G28)", async ({ page }) => {
   await page.goto("/preferenze")
-  // locator.evaluate aspetta il modulo: misurare subito dava null = null finché le preferenze caricavano (errore 318)
-  const fontSize = (css: string) =>
-    page
-      .locator(css)
-      .first()
-      .evaluate((e) => getComputedStyle(e).fontSize)
+  // si misura solo dopo che l'elemento c'è: misurare subito dava null = null finché le preferenze caricavano (errori 318, 324)
+  const fontSize = async (css: string) => {
+    const el = page.locator(css).first()
+    await el.waitFor()
+    return el.evaluate((e) => getComputedStyle(e).fontSize)
+  }
   const select = await fontSize("main select")
   expect(select).toBe(
     await fontSize("main input:not([type=checkbox]):not([type=radio])"),
@@ -213,11 +213,12 @@ test("stati vuoti veri: niente «0 inviate» in caricamento, «Nessun risultato 
 test("filtri segmentati uguali ovunque, viste con linguette sottolineate (G23)", async ({
   page,
 }) => {
-  const activeBg = async (selector: string) =>
-    page
-      .locator(selector)
-      .first()
-      .evaluate((el) => getComputedStyle(el).backgroundColor)
+  // aspetta l'elemento prima di misurare: in sviluppo la pagina può comparire dopo più di 30 s su un PC lento (errore 324)
+  const activeBg = async (selector: string) => {
+    const el = page.locator(selector).first()
+    await el.waitFor()
+    return el.evaluate((e) => getComputedStyle(e).backgroundColor)
+  }
   await page.goto("/annunci")
   const jobs = await activeBg(
     "[role=tablist][aria-label='Filtra gli annunci'] [data-state=active]",
