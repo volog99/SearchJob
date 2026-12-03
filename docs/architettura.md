@@ -91,6 +91,10 @@ comportarsi come le altre.
   registrato in `_register_builtin`, `kind` aggiunto a `SourceKind`. In `tests/jobs/test_source_contract.py` un
   `Case` con le fixture: `fetch` con `httpx.MockTransport` → `RawJob` validi; rete giù → fonte «errore», niente
   eccezione. Senza caso (o esenzione scritta con il motivo) il test fallisce.
+- **Sito da sitemap + JSON-LD (agenzie):** una voce in `jobs/data/agencies.yaml` (`sitemap`, `annunci`, `vietati`,
+  facoltativi `sottomappe`, `luogo`/`luogo_tipo`, `crawl_delay`), nessun codice: l'adattatore `agency` legge solo le
+  novità per `lastmod`, rispetta robots.txt e il suo Crawl-delay e filtra per mansione e zona dall'indirizzo
+  (`jobs/sources/url_place.py`). Prima di aggiungerla: prova con lo User-Agent del progetto e `webpolicy.never_read`.
 - **Provider AI:** classe in `ai/providers/` con `name`, `is_local`, `complete`, `list_models` (interfaccia
   `Provider` in `base.py`; HTTP con `send()` e `readable()`, errori con `error_from_status`), costruita in
   `ai/runner.py` (`build_provider`). In `tests/ai/test_provider_contract.py` uno `Spec` con la risposta valida: lo
