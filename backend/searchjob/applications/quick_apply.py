@@ -21,10 +21,7 @@ from searchjob.core import audit, clock
 from searchjob.core.files import read_file
 from searchjob.core.vault import VaultLocked, vault
 from searchjob.cv import FidelityError
-from searchjob.cv.privacy_clause import needs_clause
-from searchjob.cv.render import generate_cv
-from searchjob.cv.tailor import tailor_cv
-from searchjob.cv.translate import is_english, translate_sheet
+from searchjob.cv.service import tailored_cv
 from searchjob.documents.models import Document
 from searchjob.insights.experiments import assign, param_for
 from searchjob.jobs.models import Job, JobMatch, JobPosting
@@ -182,13 +179,11 @@ def _run(session: Session, profile: Any, app: Application, job: Job, user_email:
         password = vault.get_secret(f"smtp:{account.address}")
         ad_text = posting.description or job.raw_text or ""
         variant = assign(session, app)  # esperimento A/B attivo (una variante per candidatura)
-        tailored = tailor_cv(session, profile, ad_text, variante=param_for(session, variant, "cv_sommario"))
-        lang = "en" if is_english(ad_text) else "it"  # annuncio in inglese → CV in inglese, verificato
-        cv_sheet = translate_sheet(session, profile, tailored.sheet) if lang == "en" else tailored.sheet
+        made = tailored_cv(session, profile, ad_text, job_id=job_id,  # in inglese se l'annuncio è in inglese
+                           variante=param_for(session, variant, "cv_sommario"))
+        tailored, cv = made.tailored, made.cv
         letter = write_letter(session, profile, posting,
                               variante=param_for(session, variant, "lettera"))
-        cv = generate_cv(session, profile, "moderno", lang, sheet=cv_sheet, job_id=job_id,
-                         report=tailored.report, privacy=needs_clause(ad_text, get_settings(session).privacy_clause))
         cv_doc = session.get(Document, cv.pdf_document_id)
         assert cv_doc is not None
         attachments = [Attachment(cv_doc.archive_name or "CV.pdf", read_file(cv_doc.storage_path))]
