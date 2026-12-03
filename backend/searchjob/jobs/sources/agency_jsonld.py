@@ -7,7 +7,7 @@ limitatore esistente, allungato dal Crawl-delay di robots.txt o del catalogo; al
 ogni ricerca, meno se le richieste (robots.txt, sitemap, pagine, attese comprese) non stanno in CRAWL_BUDGET_S (agenzia
 saltata, con avviso nel log, se non ci stanno nemmeno la sitemap e una pagina). La data della visita avanza solo quando
 non resta nulla da leggere, sottomappe comprese (quelle con lastmod precedente alla visita contano come lette). Caso
-noto: più di 20 sottomappe nuove a ogni giro tengono ferma la data, senza perdere annunci (errori.md 381)."""
+noto: più di 20 sottomappe nuove a ogni giro tengono ferma la data, senza perdere annunci (errori.md 414)."""
 
 import logging
 import re
