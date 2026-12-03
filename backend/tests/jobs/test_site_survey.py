@@ -131,6 +131,17 @@ def test_unreachable_and_http_errors_have_a_reason() -> None:
     assert row.kind is None and "503" in row.reason
 
 
+def test_bare_domain_down_retries_with_www() -> None:
+    def handler(request: httpx.Request) -> httpx.Response:
+        if request.url.host == "gazzettafinta.it":
+            raise httpx.ConnectError("nessun server sul dominio nudo", request=request)
+        return httpx.Response(200, text="" if request.url.path == "/robots.txt" else _page("jsonld.html"))
+
+    with httpx.Client(transport=httpx.MockTransport(handler)) as client:
+        [row] = site_survey.survey([_site("gazzettafinta.it")], client)
+    assert row.kind == "jsonld_ats" and row.page == "https://www.gazzettafinta.it/"
+
+
 def test_empty_list() -> None:
     assert site_survey.survey([], httpx.Client(transport=httpx.MockTransport(lambda r: httpx.Response(500)))) == []
     assert "| Sito |" in site_survey.report([], "2026-12-03")

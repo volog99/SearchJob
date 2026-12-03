@@ -138,6 +138,9 @@ def survey_site(site: UserSite, client: httpx.Client, others: list[UserSite], li
         return SurveyRow(site, None, "indirizzo mancante")
     home = site_url(site.address)
     read = _read(home, client, lim, cache)
+    if read.problem.startswith("irraggiungibile") and not urlsplit(home).netloc.startswith("www."):
+        # molti siti rispondono solo su www.<dominio>: stesso dominio, nessun indirizzo indovinato
+        read = _read(home.replace("://", "://www.", 1), client, lim, cache)
     adapter = dedicated_adapter(site, read.final)
     if (moved := _moved_to(read.final, site, others)) is not None:
         return SurveyRow(site, None, f"reindirizza a {moved.name} ({moved.address})", adapter)
