@@ -19,6 +19,18 @@
   database, l'ultima copia fatta prima dell'aggiornamento (non sparisce mai con i backup successivi);
 - se la cartella è un clone git, propone gli aggiornamenti («Aggiorno adesso? s/n»);
 - se SearchJob è già acceso, apre solo il browser.
+- salta i passi che non servono: le dipendenze del backend (`uv sync`) e dell'interfaccia (`bun install`) solo
+  se `uv.lock`/`pyproject.toml` o `bun.lock`/`package.json` sono cambiati, Chromium solo se manca la versione
+  chiesta da Playwright, migrazioni e account solo se il database non è all'ultima versione o l'account manca;
+- apre il browser appena il server risponde.
+
+**Tempi dell'avvio.** In `data\logs\avvio.log` ogni passo scrive una riga `[tempo] <passo>: <secondi> s`, con
+«(saltato: non è cambiato nulla)» se non serviva, e alla fine `[tempo] pronto: <secondi> s dall'avvio`.
+Un passo si salta solo se l'impronta dei suoi file d'ingresso, salvata dentro il risultato (`.venv`,
+`node_modules`) **dopo** che il passo è riuscito, è uguale a quella di adesso e il risultato c'è ancora;
+con qualunque dubbio il passo si esegue (`scripts/avvio_passi.py`). Per rifare tutto come una volta:
+`set AVVIO_COMPLETO=1` in una finestra di comando, poi `Avvia SearchJob.bat` dalla stessa finestra.
+La CI misura l'avvio su Windows con `avvia.ps1 -Misura` (niente browser, server spento appena risponde).
 
 **Per spegnerlo:** doppio clic su **`Ferma SearchJob.bat`**.
 
