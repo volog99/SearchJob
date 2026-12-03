@@ -114,7 +114,7 @@ Legenda: ✔ provato dal vivo · ~ solo fonti secondarie · **Dip.** = serve una
 | GOL, Garanzia Giovani, assegno formazione, ITS Academy | Promemoria per regione ed età, link ai cataloghi | Siti/PDF regionali |
 | Excelsior Unioncamere | Professioni richieste nella provincia | Cruscotto |
 | ISTAT CP2021 + raccordo ISCO ✔, ATECO 2025 ✔ | Ponte tra mansione, azienda e CCNL | xlsx statici |
-| Europass (CV, credenziali EDC) | Import/export del CV europeo | Formato da verificare |
+| Europass (CV, credenziali EDC) | Import/export del CV europeo | Formato verificato in T13 (sotto) |
 | Atlante del Lavoro (INAPP) | Qualificazioni certificabili | Solo consultazione |
 
 ## I. Backup e dati
@@ -147,3 +147,21 @@ Legenda: ✔ provato dal vivo · ~ solo fonti secondarie · **Dip.** = serve una
 Prezzi dei prodotti e importi 2026 (IRPEF, NASpI, bonus) vengono da fonti secondarie: vanno verificati su fonti ufficiali
 prima di scriverli nel codice. Non coperti per fine del budget di ricerca: JazzHR/Jobvite/Taleo, InfoJobs API, feed di
 università e ASL, formato Europass.
+
+## T13: archivio LinkedIn ed Europass (verificato il 03/12/2026)
+Codice in `backend/searchjob/profiles/imports/`; nessuna dipendenza nuova (stdlib `csv`, `zipfile`, `xml.etree`; `pypdf` già
+presente per l'XML dentro il PDF).
+- **Export Europass:** adattato da firedigger/linkedin-resume-parser `linkedin_resume_parser/europass.py` (Unlicense),
+  corretto secondo J0ker98/europass-cv `docs/format.md` e `codifications.md` (CC-BY-4.0, verificati sull'importatore di
+  europass.europa.eu): `Communication` con `CountryDialing` obbligatorio, date con la loro precisione, testo HTML
+  escapato, competenze senza doppioni, `SectionsOrder` (senza, l'editor nasconde le sezioni), certificazioni come
+  `Others` (gli elementi `Certification` l'editor li ignora).
+- **Import Europass:** formato «Candidate» dal 2020 (XML, anche `attachment.xml` dentro il PDF dell'editor) da J0ker98 e
+  Raskolny/europass-cv `research/europass-candidate-format.md` (MIT); vecchio v3 «SkillsPassport» XML/JSON solo come
+  formato dagli esempi di europass/ewa-cedefop (codice AGPL/EUPL: non copiato). Il formato attuale non ha JSON.
+- **Archivio LinkedIn:** intestazioni dei CSV da export pubblicati in cgdops/project-clearspace e remixed2/linkedin-zip-parser
+  (MIT). Si leggono solo Profile, Positions, Education, Skills, Languages, Certifications, Email Addresses e PhoneNumbers:
+  mai collegamenti, messaggi o altri dati di terzi.
+- **Credenziali EDC:** JSON-LD del modello ELM 3 (`http://data.europa.eu/snb/model/context/edc-ap`), verificato su
+  dc4eu/educational-pilot `euhed-unsigned.json`; chiavi con prefisso e testi per lingua. Le vecchie EDC in XML firmato
+  non si leggono.
