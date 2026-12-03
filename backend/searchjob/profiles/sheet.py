@@ -10,6 +10,7 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 class Source(BaseModel):
     document_id: uuid.UUID | None = None
     manual: bool = False
+    origin: Literal["linkedin", "europass"] | None = None  # importato da un file scelto dall'utente (spec C §2.4)
 
 
 class _Item(BaseModel):
