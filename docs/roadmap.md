@@ -4,7 +4,7 @@ Stato del progetto in un posto solo, per chi riprende il lavoro: persona o agent
 Si aggiorna a ogni task (`scripts/prepr.sh` avvisa se cambia il codice ma non questo file).
 Com'è fatto il sistema: [`architettura.md`](architettura.md). Regole: [`../AGENTS.md`](../AGENTS.md).
 
-**Ultimo aggiornamento:** 02/12/2026.
+**Ultimo aggiornamento:** 03/12/2026.
 
 ## Dove siamo
 - **Fatto:**
@@ -25,7 +25,7 @@ Com'è fatto il sistema: [`architettura.md`](architettura.md). Regole: [`../AGEN
 - [x] Inventario dei problemi: `ottimizzazione/inventario-2026-12-02.md`.
 - [ ] Piano [Stabilizzazione e contratti](superpowers/plans/2026-12-02-stabilizzazione.md), approvato il
   02/12/2026, in esecuzione: [x] S1 strumenti, [x] S2 avvio, [x] S3 test, [x] S4 contratti, [x] S5 pulizia
-  (PR #13 CI più veloce, #15 E2E robusti e bacheca, #14 pulizia), [ ] S6 documenti e prova reale.
+  (PR #13 CI più veloce, #15 E2E robusti e bacheca, #14 pulizia, #16 scanner E2E), [ ] S6 documenti e prova reale.
   - Dal 03/12/2026 ogni PR verso `main` passa la verifica su GitHub Actions (`.github/workflows/check.yml`,
     PR #10): `check.sh` senza E2E e 3 giri di E2E, su Linux e su Windows. Si unisce solo con 8 controlli su 8.
     Tutte le verifiche girano in CI, il PC resta libero (AGENTS.md, Ogni task). La PR #12 ha reso stabili gli E2E
