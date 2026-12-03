@@ -78,6 +78,7 @@ export function MaintenanceProblem({
             size="sm"
             variant="outline"
             pending={pending}
+            disabled={pending}
             onClick={onRestore}
           >
             Ripristina l'ultimo backup buono

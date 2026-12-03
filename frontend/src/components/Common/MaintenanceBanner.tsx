@@ -35,6 +35,7 @@ export default function MaintenanceBanner() {
         size="sm"
         variant="outline"
         pending={restore.isPending}
+        disabled={restore.isPending}
         onClick={() => restore.mutate()}
       >
         Ripristina l'ultimo backup buono
