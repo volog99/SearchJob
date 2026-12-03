@@ -93,7 +93,8 @@ comportarsi come le altre.
   eccezione. Senza caso (o esenzione scritta con il motivo) il test fallisce.
 - **Sito da sitemap + JSON-LD (agenzie):** una voce in `jobs/data/agencies.yaml` (`sitemap`, `annunci`, `vietati`,
   facoltativi `sottomappe`, `luogo`/`luogo_tipo`, `crawl_delay`), nessun codice: l'adattatore `agency` legge solo le
-  novità per `lastmod`, rispetta robots.txt e il suo Crawl-delay e filtra per mansione e zona dall'indirizzo
+  novità per `lastmod` (data dell'ultima visita legata ai filtri della ricerca), rispetta robots.txt e il suo
+  Crawl-delay con un tetto di 60 s per agenzia che conta anche le sitemap, e filtra per mansione e zona dall'indirizzo
   (`jobs/sources/url_place.py`). Prima di aggiungerla: prova con lo User-Agent del progetto e `webpolicy.never_read`.
 - **Provider AI:** classe in `ai/providers/` con `name`, `is_local`, `complete`, `list_models` (interfaccia
   `Provider` in `base.py`; HTTP con `send()` e `readable()`, errori con `error_from_status`), costruita in

@@ -49,6 +49,11 @@ def _client(routes: dict[str, str | int], asked: list[str]) -> httpx.Client:
     return httpx.Client(transport=httpx.MockTransport(handler))
 
 
+def _since(day: str, query: SearchQuery | None = None) -> dict[str, dict[str, str]]:
+    """`ultime_visite` di Synergie come la scrive l'adattatore: data e firma dei filtri della ricerca."""
+    return {"synergie": {"data": day, "filtri": agency_jsonld.filters_key(query or SearchQuery())}}
+
+
 def _source(*names: str, **config: object) -> Source:
     return Source(profile_id=uuid.uuid4(), kind="agency", name="Agenzie", config={"agenzie": list(names), **config})
 
@@ -89,10 +94,10 @@ def test_only_pages_newer_than_last_visit_newest_first(fetch: Fetch) -> None:
     routes: dict[str, str | int] = {SYN_MAP: _sitemap((old, "2026-11-20"), (new, "2026-12-01T08:00:00Z"), (undated, None),
                                                      (newest, "2026-12-02"))}
     routes |= {u: _page(f"Operaio {i}") for i, u in enumerate((old, new, undated, newest))}
-    _, asked, source = fetch(routes, _source("synergie", ultime_visite={"synergie": "2026-12-01"}))
+    _, asked, source = fetch(routes, _source("synergie", ultime_visite=_since("2026-12-01")))
     pages = [u for u in asked if "/offerte-di-lavoro/" in u]
     assert pages == [newest, new, undated]  # la vecchia non si scarica; le più recenti per prime
-    assert source.config["ultime_visite"] == {"synergie": TODAY}
+    assert source.config["ultime_visite"] == _since(TODAY)
 
 
 def test_visit_date_waits_when_pages_are_left_or_broken(fetch: Fetch, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -102,7 +107,7 @@ def test_visit_date_waits_when_pages_are_left_or_broken(fetch: Fetch, monkeypatc
     _, asked, source = fetch(routes, _source("synergie"))
     assert b not in asked and "ultime_visite" not in source.config  # una pagina rimasta: la data non avanza
     _, asked, source = fetch(routes, source)
-    assert b in asked and source.config["ultime_visite"] == {"synergie": TODAY}  # la seconda volta tocca a lei
+    assert b in asked and source.config["ultime_visite"] == _since(TODAY)  # la seconda volta tocca a lei
 
     _, _, broken = fetch({SYN_MAP: _sitemap((a, "2026-12-02")), a: 500}, _source("synergie"))
     assert "ultime_visite" not in broken.config  # pagina rotta: si riprova alla prossima ricerca
@@ -115,8 +120,86 @@ def test_crawl_delay_of_robots_is_respected_within_a_time_budget(fetch: Fetch, w
     routes |= {u: _page("Operaio") for u in jobs}
     _, asked, source = fetch(routes, _source("synergie"))
     assert waits and min(waits) >= 30  # ogni richiesta allo stesso sito aspetta il Crawl-delay
-    assert len([u for u in asked if "/offerte-di-lavoro/" in u]) == agency_jsonld.CRAWL_BUDGET_S // 30
+    assert sum(waits) <= agency_jsonld.CRAWL_BUDGET_S  # anche l'attesa della sitemap sta nel budget
+    assert len([u for u in asked if "/offerte-di-lavoro/" in u]) == 1  # 30 s sitemap + 30 s una pagina
     assert "ultime_visite" not in source.config
+
+
+def _index(*maps: str) -> str:
+    body = "".join(f"<sitemap><loc>{u}</loc></sitemap>" for u in maps)
+    return f'<?xml version="1.0"?><sitemapindex xmlns="https://www.sitemaps.org/schemas/sitemap/0.9">{body}</sitemapindex>'
+
+
+def test_sitemap_index_waits_count_in_the_budget(fetch: Fetch, waits: list[float]) -> None:
+    maps = [f"{SYN}/sitemap-jobs-{n}.xml" for n in range(20)]
+    routes: dict[str, str | int] = {SYN + "/robots.txt": "User-agent: *\nCrawl-delay: 15\n", SYN_MAP: _index(*maps)}
+    routes |= {m: _sitemap((_job("operaio", n), "2026-12-02")) for n, m in enumerate(maps)}
+    routes |= {_job("operaio", n): _page("Operaio") for n in range(20)}
+    _, asked, source = fetch(routes, _source("synergie"))
+    assert sum(waits) <= agency_jsonld.CRAWL_BUDGET_S  # 20 sottomappe da 15 s non stanno in 60 s
+    assert any("/offerte-di-lavoro/" in u for u in asked)  # almeno una pagina resta nel budget
+    assert "ultime_visite" not in source.config  # sottomappe non lette: si riprova
+
+
+def test_agency_with_crawl_delay_beyond_budget_is_skipped_and_logged(fetch: Fetch, waits: list[float],
+                                                                     caplog: pytest.LogCaptureFixture) -> None:
+    url = _job("operaio", 1)
+    routes: dict[str, str | int] = {SYN + "/robots.txt": "User-agent: *\nCrawl-delay: 3600\n",
+                                    SYN_MAP: _sitemap((url, "2026-12-02")), url: _page("Operaio")}
+    with caplog.at_level("WARNING"):
+        jobs, asked, source = fetch(routes, _source("synergie"))
+    assert jobs == [] and sum(waits) == 0 and asked == [SYN + "/robots.txt"]
+    assert "Synergie" in caplog.text and "3600" in caplog.text
+    assert "ultime_visite" not in source.config
+
+
+def test_broken_submap_keeps_the_visit_date_back(fetch: Fetch) -> None:
+    good, bad = f"{SYN}/sitemap-jobs-1.xml", f"{SYN}/sitemap-jobs-2.xml"
+    url = _job("operaio", 1)
+    for broken in (503, "<urlset><url><loc>rotto"):
+        _, _, source = fetch({SYN_MAP: _index(good, bad), good: _sitemap((url, "2026-12-02")), bad: broken,
+                              url: _page("Operaio")}, _source("synergie"))
+        assert "ultime_visite" not in source.config  # sottomappa non letta: le sue pagine si cercano di nuovo
+
+
+def test_dead_page_counts_as_read(fetch: Fetch) -> None:
+    dead, alive = _job("operaio", 1), _job("operaio", 2)
+    for status in (404, 410):
+        _, _, source = fetch({SYN_MAP: _sitemap((dead, "2026-12-02"), (alive, "2026-12-01")), dead: status,
+                              alive: _page("Operaio")}, _source("synergie"))
+        assert dead in source.config["visti"]  # annuncio tolto: non occupa un posto a ogni giro
+        assert source.config["ultime_visite"] == _since(TODAY)
+
+
+def test_visit_date_applies_only_to_the_same_filters(fetch: Fetch) -> None:
+    cook, old = _job("cuoco", 1), _job("cuoco", 2)
+    routes: dict[str, str | int] = {SYN_MAP: _sitemap((cook, TODAY), (old, "2026-11-20")), cook: _page("Cuoco"),
+                                    old: _page("Cuoco")}
+    _, asked, source = fetch(routes, _source("synergie"), SearchQuery(roles=["magazziniere"]))
+    assert not any("/offerte-di-lavoro/" in u for u in asked) and "ultime_visite" in source.config
+    _, asked, _ = fetch(routes, source, SearchQuery(roles=["cuoco"]))
+    assert old in asked  # mansione nuova: le pagine scartate prima si leggono
+    key = agency_jsonld.filters_key
+    base = SearchQuery(roles=["Cuoco ", "aiuto cuoco"], zone="Bergamo", radius_km=20)
+    assert key(base) == key(SearchQuery(roles=["aiuto cuoco", "cuoco"], zone=" bergamo", radius_km=20))
+    assert key(base) != key(base.model_copy(update={"zone": "Brescia"}))  # zona o raggio cambiati: la data non vale
+    assert key(base) != key(base.model_copy(update={"radius_km": 50}))
+    _, asked, _ = fetch(routes, _source("synergie", ultime_visite={"synergie": "2026-12-01"}), SearchQuery())
+    assert old in asked  # data del vecchio formato, senza filtri: non vale
+
+
+def test_lastmod_with_offset_is_compared_in_utc(fetch: Fetch) -> None:
+    late = _job("operaio", 1)  # 30/11 alle 23:30 a New York = 1/12 in UTC
+    routes: dict[str, str | int] = {SYN_MAP: _sitemap((late, "2026-11-30T23:30:00-05:00")), late: _page("Operaio")}
+    _, asked, _ = fetch(routes, _source("synergie", ultime_visite=_since("2026-12-01")))
+    assert late in asked
+
+
+def test_jsonld_url_with_other_scheme_is_dropped() -> None:
+    html = ('<script type="application/ld+json">{"@type": "JobPosting", "title": "Magazziniere", '
+            '"url": "javascript:alert(1)"}</script>')
+    [job] = extract_jobpostings(html, "https://www.sitofinto.it/annuncio/7")
+    assert job.url is None and job.apply_url == "https://www.sitofinto.it/annuncio/7"
 
 
 def test_crawl_delay_from_the_catalog_when_robots_has_none(fetch: Fetch, waits: list[float],

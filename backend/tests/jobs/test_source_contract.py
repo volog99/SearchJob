@@ -102,7 +102,7 @@ CASES: dict[str, list[Case]] = {
                     {"agenzie": ["umana"]}),
                Case({"https://www.synergie-italia.it/sitemap-jobs.xml": SYNERGIE_MAP,
                      SYNERGIE_JOB: _f("agencies/synergie.html")},
-                    {"agenzie": ["synergie"], "ultime_visite": {"synergie": "2026-12-01"}},
+                    {"agenzie": ["synergie"], "ultime_visite": {"synergie": {"data": "2026-12-01", "filtri": "saldatore|aprilia|30"}}},
                     SearchQuery(roles=["saldatore"], zone="Aprilia", radius_km=30))],
     "jobspy": [Case({"https://apis.indeed.com/graphql": _f("sources/indeed.json")}, query=SearchQuery(roles=["magazziniere"]))],
     "arbeitnow": [Case({"https://www.arbeitnow.com/api/job-board-api": _f("sources/arbeitnow.json")})],

@@ -7,6 +7,7 @@ import time
 import urllib.robotparser
 import xml.etree.ElementTree as ET
 from collections.abc import Callable, Iterator
+from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from html.parser import HTMLParser
 from typing import Any
@@ -151,6 +152,8 @@ def _identifier(value: Any, page: str) -> str | None:
 def _posting(node: dict[str, Any], url: str) -> RawJob:
     low, high, unit = _salary(node.get("baseSalary"))
     own_url = urljoin(url, node["url"].strip()) if isinstance(node.get("url"), str) and node["url"].strip() else None
+    if own_url and urlsplit(own_url).scheme not in ("http", "https"):
+        own_url = None  # javascript:, data:… non sono un annuncio
     return RawJob(source_kind="jsonld", fetched_at=datetime.now(UTC), title=_text(node.get("title")),
                   company=_text(node.get("hiringOrganization")), location=_location(node.get("jobLocation")),
                   description=_text(node.get("description")), contract=_text(node.get("employmentType")),
@@ -208,6 +211,15 @@ def extract_jobpostings(html: str, url: str) -> list[RawJob]:
     return jobs
 
 
+def utc_day(lastmod: str) -> str:
+    """Giorno (AAAA-MM-GG) in UTC di un `lastmod` ISO; con fuso diverso il giorno può cambiare."""
+    try:
+        stamp = datetime.fromisoformat(lastmod)
+    except ValueError:
+        return lastmod[:10]
+    return stamp.astimezone(UTC).date().isoformat() if stamp.tzinfo else lastmod[:10]
+
+
 def _entries(root: ET.Element) -> list[tuple[str, str | None]]:
     """Coppie (indirizzo, lastmod) degli elementi `url`/`sitemap`; lastmod solo se è una data ISO."""
     out: list[tuple[str, str | None]] = []
@@ -219,37 +231,62 @@ def _entries(root: ET.Element) -> list[tuple[str, str | None]]:
     return out
 
 
-def _sitemap_locs(url: str, client: httpx.Client, depth: int = 0, child: str | None = None,
-                  strict: bool = False) -> list[str]:
-    """Indirizzi della sitemap (vedi `sitemap_entries`)."""
-    return [loc for loc, _ in sitemap_entries(url, client, depth, child, strict)]
+@dataclass
+class SitemapRead:
+    """Esito della lettura: `complete` è falso se una sitemap o sottomappa non è stata letta (errore o limite)."""
+    entries: list[tuple[str, str | None]] = field(default_factory=list)
+    complete: bool = True
+    maps: int = 0  # sitemap scaricate, per chi conta le attese
 
 
-def sitemap_entries(url: str, client: httpx.Client, depth: int = 0, child: str | None = None,
-                    strict: bool = False) -> list[tuple[str, str | None]]:
-    """(indirizzo, lastmod) della sitemap e delle sottomappe. Con `strict` una sitemap irraggiungibile (rete giù)
-    solleva l'errore invece di sembrare vuota: serve a chi la usa come elenco principale degli annunci."""
+def _sitemap_locs(url: str, client: httpx.Client, child: str | None = None) -> list[str]:
+    """Indirizzi della sitemap (vedi `read_sitemap`)."""
+    return [loc for loc, _ in read_sitemap(url, client, child).entries]
+
+
+def read_sitemap(url: str, client: httpx.Client, child: str | None = None, *, strict: bool = False,
+                 max_maps: int = 21) -> SitemapRead:
+    """(indirizzo, lastmod) della sitemap e delle sottomappe (al massimo `max_maps` file). Con `strict` una sitemap
+    principale irraggiungibile (rete giù) solleva l'errore invece di sembrare vuota."""
+    out = SitemapRead()
+    _read_into(out, url, client, child, 0, strict, max_maps)
+    return out
+
+
+def _read_into(out: SitemapRead, url: str, client: httpx.Client, child: str | None, depth: int, strict: bool,
+               max_maps: int) -> None:
     from searchjob.jobs import (
         webpolicy,  # import ritardato (webpolicy → dedup → sources)
     )
 
+    out.maps += 1
     limiter.wait(url)
     try:
         r = webpolicy.safe_get(client, url)
         if r.status_code != 200:
-            return []
+            out.complete = False
+            return
         root = ET.fromstring(r.content)
     except httpx.TransportError:
-        if strict:
+        if strict and depth == 0:
             raise
-        return []
+        out.complete = False
+        return
     except (httpx.HTTPError, ET.ParseError, PermissionError):
-        return []
+        out.complete = False
+        return
     entries = _entries(root)
-    if root.tag.endswith("sitemapindex") and depth < 2:
-        subs = [u for u, _ in entries if not child or re.search(child, u)]  # solo le sottomappe degli annunci
-        return [e for sub in subs[:20] for e in sitemap_entries(sub, client, depth + 1, child)]
-    return entries
+    if not (root.tag.endswith("sitemapindex") and depth < 2):
+        out.entries += entries
+        return
+    subs = [u for u, _ in entries if not child or re.search(child, u)]  # solo le sottomappe degli annunci
+    for sub in subs[:20]:
+        if out.maps >= max_maps:
+            out.complete = False  # limite di file o di tempo: le altre al prossimo giro
+            return
+        _read_into(out, sub, client, child, depth + 1, strict, max_maps)
+    if len(subs) > 20:
+        out.complete = False
 
 
 def listing_urls(base_url: str, client: httpx.Client) -> list[str]:
