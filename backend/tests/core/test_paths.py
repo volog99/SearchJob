@@ -7,7 +7,7 @@ from pathlib import Path
 
 PRINT = (
     "from searchjob.core.files import FILES_DIR; from searchjob.core.logs import LOG_PATH; "
-    "from searchjob.core.paths import DATA_DIR; print(DATA_DIR); print(FILES_DIR); print(LOG_PATH)"
+    "from searchjob.core.paths import DATA_DIR; print(DATA_DIR); print(FILES_DIR); print(LOG_PATH)"  # prepr: ok, processo figlio
 )
 BACKEND = Path(__file__).parents[2]
 
