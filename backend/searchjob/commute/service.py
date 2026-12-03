@@ -93,9 +93,18 @@ def precompute(session: Session, profile: Any, postings: list[Any], *, max_reque
 
 def minutes_for(session: Session, profile: Any, postings: dict[Any, Any]) -> dict[Any, int | None]:
     """Minuti già calcolati per ogni annuncio (per il filtro «entro N minuti»): nessuna richiesta di rete."""
-    prefs = Preferences.model_validate(profile.preferences or {})
     remote = {k for k, p in postings.items() if is_remote(p)}
-    found = routing.cached_minutes(session, origin_of(profile),
-                                   {k: p.comune or p.location for k, p in postings.items() if k not in remote},
-                                   prefs.commute_mode or "auto")
+    found = minutes_to(session, profile, {k: p.comune or p.location for k, p in postings.items() if k not in remote})
     return {**found, **dict.fromkeys(remote, 0)}
+
+
+def minutes_to(session: Session, profile: Any, places: dict[Any, str | None]) -> dict[Any, int | None]:
+    """Minuti già in cache dal comune dell'utente verso ogni comune (annunci, aziende): nessuna richiesta di rete."""
+    prefs = Preferences.model_validate(profile.preferences or {})
+    return routing.cached_minutes(session, origin_of(profile), places, prefs.commute_mode or "auto")
+
+
+def place_of(name: str | None) -> tuple[str, float, float] | None:
+    """Nome, latitudine e longitudine del centro del comune («Bologna, Interporto» → Bologna); omonimi senza sigla:
+    None, come per il tragitto."""
+    return routing.place_of(name)

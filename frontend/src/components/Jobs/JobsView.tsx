@@ -1,6 +1,13 @@
 // Pagina Annunci (grafica 2026-11-10 §6): testata con riepilogo e azioni, linguette Annunci/Fonti, «Ricerca in
 // corso» in cima, filtri con conteggi, elenco compatto a sinistra (7/12) e dettaglio a destra (5/12) da lg.
-import { type ReactNode, useCallback, useRef, useState } from "react"
+import {
+  lazy,
+  type ReactNode,
+  Suspense,
+  useCallback,
+  useRef,
+  useState,
+} from "react"
 
 import type { ApplicationOut, JobWithMatch, SearchRun } from "@/client"
 import EmptyState from "@/components/Common/EmptyState"
@@ -57,6 +64,33 @@ export type JobsViewProps = {
   onState?: (s: { filtro?: string; annuncio?: string }) => void
 }
 
+// Leaflet pesa: la mappa si carica solo quando si sceglie «Mappa» (spec connettori e carriera §2.7)
+const JobsMap = lazy(() => import("./JobsMap"))
+
+function ViewSwitch({
+  view,
+  onChange,
+}: {
+  view: "elenco" | "mappa"
+  onChange: (v: "elenco" | "mappa") => void
+}) {
+  return (
+    <fieldset aria-label="Vista" className="flex gap-1">
+      {(["elenco", "mappa"] as const).map((v) => (
+        <Button
+          key={v}
+          size="sm"
+          variant={view === v ? "secondary" : "ghost"}
+          aria-pressed={view === v}
+          onClick={() => onChange(v)}
+        >
+          {v === "elenco" ? "Elenco" : "Mappa"}
+        </Button>
+      ))}
+    </fieldset>
+  )
+}
+
 const ROW_SELECTOR = "[data-testid=riga-annuncio] button[aria-pressed]"
 
 function LoadingRows() {
@@ -79,6 +113,7 @@ export const MAX_COMPARE = 3
 
 export default function JobsView(p: JobsViewProps) {
   const [tab, setTab] = useState<"annunci" | "fonti">("annunci")
+  const [view, setView] = useState<"elenco" | "mappa">("elenco")
   const [filter, setFilterState] = useState<Filter>(
     (FILTER_NAMES as readonly string[]).includes(p.filter ?? "")
       ? (p.filter as Filter)
@@ -254,10 +289,26 @@ export default function JobsView(p: JobsViewProps) {
                 counts={counts}
                 onChange={setFilter}
                 onExport={p.onExport}
-              />
+              >
+                <ViewSwitch view={view} onChange={setView} />
+              </JobFilters>
               <div className="grid gap-4 lg:grid-cols-12">
                 <div className="min-w-0 lg:col-span-7">
-                  {p.loading ? (
+                  {view === "mappa" ? (
+                    <Suspense
+                      fallback={
+                        <Skeleton className="h-[420px] rounded-[10px]" />
+                      }
+                    >
+                      <JobsMap
+                        profileId={p.profileId}
+                        jobs={visible}
+                        maxMinutes={p.maxMinutes}
+                        selectedId={selectedId}
+                        onSelect={select}
+                      />
+                    </Suspense>
+                  ) : p.loading ? (
                     <LoadingRows />
                   ) : visible.length === 0 ? (
                     <EmptyState
