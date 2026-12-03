@@ -5,6 +5,7 @@ Nessuna rete né modello vero: Ollama finto (`FakeNuExtractServer`) e provider c
 import json
 import uuid
 from collections.abc import Iterator
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
 import httpx
@@ -16,6 +17,7 @@ from searchjob.ai import runner
 from searchjob.ai.models import AiCall, ProviderConnection, RoleSetting
 from searchjob.ai.providers.nuextract import NuExtractProvider
 from searchjob.ai.providers.openai_compat import OpenAICompatProvider
+from searchjob.ai.runner import AllModelsFailed
 from searchjob.core.config import settings
 from searchjob.jobs import limits
 from searchjob.jobs.models import Source
@@ -77,15 +79,35 @@ def _conn(db: Session, label: str, provider: str, kind: str = "api") -> Provider
 
 
 def _nuextract(db: Session, env: dict[str, Any], replies: list[dict | str],
-               fallback: str = "consigliato") -> FakeNuExtractServer:
-    """Estrattore assegnato a NuExtract su un Ollama finto sul PC."""
+               fallback: str = "consigliato", down: bool = False) -> FakeNuExtractServer:
+    """Estrattore assegnato a NuExtract su un Ollama finto sul PC (`down`: Ollama spento)."""
     pc = _conn(db, "pc", "ollama", kind="locale")
     db.add(RoleSetting(role="estrattore", mode="fisso", connection_id=pc.id, model=MODEL, fallback=fallback))
     db.commit()
     server = FakeNuExtractServer(replies)
+    client = httpx.Client(transport=httpx.MockTransport(_down)) if down else server.client()
     env["fakes"]["pc"] = NuExtractProvider(OpenAICompatProvider("http://localhost:11434/v1", None, is_local=True,
-                                                                name="ollama", client=server.client()))
+                                                                name="ollama", client=client))
     return server
+
+
+def _down(request: httpx.Request) -> httpx.Response:
+    raise httpx.ConnectError("Ollama spento", request=request)
+
+
+def _serving(monkeypatch: pytest.MonkeyPatch, pages: dict[str, str]) -> list[str]:
+    """Client delle fonti del giro vero: serve solo `pages` e registra ogni richiesta."""
+    from searchjob.jobs import search
+
+    seen: list[str] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen.append(str(request.url))
+        page = pages.get(str(request.url))
+        return httpx.Response(200, text=page) if page is not None else httpx.Response(404)
+
+    monkeypatch.setattr(search, "sources_client", lambda: httpx.Client(transport=httpx.MockTransport(handler)))
+    return seen
 
 
 def _cloud(db: Session, env: dict[str, Any], replies: list[str]) -> FakeProvider:
@@ -165,24 +187,77 @@ def test_empty_page_and_empty_fields(db: Session, env: dict[str, Any]) -> None:
 
 # --- tetto per giro ------------------------------------------------------------------------------------------
 
-def test_round_cap_leaves_the_other_pages_for_the_next_round(db: Session, env: dict[str, Any]) -> None:
+def test_search_round_reads_the_oldest_first_and_notes_the_deferred(db: Session, env: dict[str, Any],
+                                                                   monkeypatch: pytest.MonkeyPatch) -> None:
+    """Giro vero (`run_search`): tetto 1, prima la fonte mai letta; l'altra non si scarica, resta senza errore e con
+    la data di prima, e il giro lo dice in una nota. Al giro dopo tocca a lei."""
+    from searchjob.jobs import search
+
     update_settings(db, {"local_pages_per_run": 1})
-    server = _nuextract(db, env, [{"postings": [_item("Saldatore")]}] * 3)
-    first = Source(profile_id=env["profile"].id, kind="jsonld", config={"url": URL, "non_strutturata": True})
-    second = Source(profile_id=env["profile"].id, kind="jsonld", config={"url": URL, "non_strutturata": True})
-    db.add_all([first, second])
+    server = _nuextract(db, env, [{"postings": [_item("Saldatore")]}] * 4)
+    other = URL.replace("offerte", "altre")
+    seen = _serving(monkeypatch, {URL: SHORT, other: SHORT})
+    profile = env["profile"]
+    profile.preferences = {"roles_wanted": ["cuoco"]}  # il Saldatore non passa il filtro: niente valutazione AI
+    old = Source(profile_id=profile.id, kind="jsonld", name="vecchia", config={"url": other, "non_strutturata": True},
+                 last_run_at=datetime.now(UTC) - timedelta(days=2))
+    db.add_all([profile, old])
+    db.commit()  # la vecchia entra per prima: senza ordine sarebbe letta lei
+    new = Source(profile_id=profile.id, kind="jsonld", name="nuova", config={"url": URL, "non_strutturata": True})
+    db.add(new)
     db.commit()
-    client = httpx.Client(transport=httpx.MockTransport(
-        lambda r: httpx.Response(200, text=SHORT) if str(r.url) == URL else httpx.Response(404)))
-    with limits.search_round(db):
-        assert [j.title for j in fetch_source(db, first, SearchQuery(), client)] == ["Saldatore"]
-        assert fetch_source(db, second, SearchQuery(), client) == []
-    assert len(server.bodies) == 1
-    assert first.last_run_at is not None
-    assert second.status == "attiva" and second.last_error is None and second.last_run_at is None  # senza errore
-    with limits.search_round(db):  # giro dopo: tocca alla seconda
-        assert [j.title for j in fetch_source(db, second, SearchQuery(), client)] == ["Saldatore"]
-    assert extract_postings(db, env["profile"].id, SHORT, URL)  # fuori da un giro (anteprima): nessun tetto
+    first = search.run_search(db, profile)
+    assert len(server.bodies) == 1 and URL in seen and other not in seen  # la rinviata non si scarica
+    db.refresh(old)
+    db.refresh(new)
+    assert old.status == "attiva" and old.last_error is None and old.last_run_at < new.last_run_at  # type: ignore[operator]
+    assert first.errors == [] and len(first.notes) == 1 and "vecchia" in first.notes[0] and "1 pagin" in first.notes[0]
+    second = search.run_search(db, profile)
+    assert len(server.bodies) == 2 and other in seen
+    db.refresh(old)
+    db.refresh(new)
+    assert old.last_run_at > new.last_run_at  # type: ignore[operator]
+    assert second.errors == [] and "nuova" in second.notes[0]
+
+
+def test_zero_cap_in_the_round_says_local_reading_is_off(db: Session, env: dict[str, Any],
+                                                         monkeypatch: pytest.MonkeyPatch) -> None:
+    from searchjob.jobs import search
+
+    update_settings(db, {"local_pages_per_run": 0})
+    server = _nuextract(db, env, [])
+    seen = _serving(monkeypatch, {URL: SHORT})
+    pid = env["profile"].id
+    db.add_all([Source(profile_id=pid, kind="jsonld", name="agenzia", config={"url": URL, "non_strutturata": True}),
+                Source(profile_id=pid, kind="recipe_page", name="rotta", status="da_aggiornare",
+                       config={"url": URL, "ripiego_confermato": True})])
+    db.commit()
+    run = search.run_search(db, env["profile"])
+    assert server.bodies == [] and seen == []  # né modello né download
+    assert run.errors == [] and len(run.notes) == 1
+    assert "spenta" in run.notes[0] and "agenzia" in run.notes[0] and "rotta" in run.notes[0]
+
+
+def test_ollama_down_without_site_option_reads_once_with_the_normal_chain(db: Session, env: dict[str, Any]) -> None:
+    """Senza Ollama le finestre non vanno al cloud: una sola chiamata come prima, e il tetto non scende."""
+    update_settings(db, {"local_pages_per_run": 1})
+    _nuextract(db, env, [], down=True)
+    fake = _cloud(db, env, [json.dumps({"postings": [_item("Saldatore", "Lodi")]})])
+    with limits.search_round(db) as rnd:
+        jobs = extract_postings(db, env["profile"].id, LONG, URL)
+        assert rnd.used == 0  # il modello locale non ha lavorato
+    assert [j.title for j in jobs] == ["Saldatore"] and len(fake.calls) == 1
+    payload = json.loads(fake.calls[0]["messages"][0]["content"])
+    assert set(payload) == {"url", "testo"} and len(payload["testo"]) == MAX_TEXT
+
+
+def test_a_page_read_locally_counts_once(db: Session, env: dict[str, Any]) -> None:
+    update_settings(db, {"local_pages_per_run": 5})
+    _nuextract(db, env, [{"postings": []}] * 3)
+    with limits.search_round(db) as rnd:
+        extract_postings(db, env["profile"].id, LONG, URL)  # due finestre, una pagina
+        assert rnd.used == 1
+    assert extract_postings(db, env["profile"].id, SHORT, URL) == []  # fuori da un giro (anteprima): nessun tetto
 
 
 def test_cloud_pages_do_not_count_in_the_local_cap(db: Session, env: dict[str, Any]) -> None:
@@ -245,15 +320,20 @@ def test_site_option_off_keeps_the_recipe(db: Session, env: dict[str, Any], monk
     assert server.bodies == []
 
 
+@pytest.mark.parametrize("ollama", ["assente", "spento"])
 def test_site_option_without_a_local_model_never_goes_to_the_cloud(db: Session, env: dict[str, Any],
-                                                                   monkeypatch: pytest.MonkeyPatch) -> None:
+                                                                   monkeypatch: pytest.MonkeyPatch,
+                                                                   ollama: str) -> None:
     monkeypatch.setattr(recipe_page, "fetch_page", lambda url, client, robots=None, **kw: SHORT)
+    if ollama == "spento":
+        _nuextract(db, env, [], down=True)
     fake = _cloud(db, env, [json.dumps({"postings": [_item("Saldatore")]})])
     source = _recipe_source(db, env, True)
     with httpx.Client() as client:
         assert fetch_source(db, source, SearchQuery(), client) == []
-    assert source.status == "errore" and "locale" in (source.last_error or "")
-    assert fake.calls == []
+    assert source.status == "errore" and fake.calls == []
+    if ollama == "assente":
+        assert "locale" in (source.last_error or "")
 
 
 def test_site_option_api_owner_only(client: TestClient, superuser_token_headers: dict[str, str], db: Session) -> None:
@@ -275,41 +355,36 @@ def test_site_option_api_owner_only(client: TestClient, superuser_token_headers:
     assert client.patch(f"{API}/sources/{sid}", json={"status": "disattiva"}, headers=h).json()["status"] == "disattiva"
 
 
-def test_search_round_caps_local_pages_and_a_deferred_source_is_not_an_error(db: Session, env: dict[str, Any],
-                                                                             monkeypatch: pytest.MonkeyPatch) -> None:
-    from searchjob.jobs import find_sources, search
-    from searchjob.jobs.sources import get_adapter, register_adapter
+def test_site_option_on_a_paused_recipe_turns_it_back_on(client: TestClient, superuser_token_headers: dict[str, str],
+                                                         db: Session) -> None:
+    """La ricetta rotta mette la fonte in pausa: accendere la lettura locale la rimette attiva (solo quella pausa)."""
+    h = superuser_token_headers
+    pid = client.post(f"{API}/profiles/", json={"name": "Ricetta rotta"}, headers=h).json()["id"]
+    ids = [client.post(f"{API}/profiles/{pid}/sources", json={"kind": "recipe_page", "config": {"url": URL}},
+                       headers=h).json()["id"] for _ in range(2)]
+    paused, broken = (db.get(Source, uuid.UUID(i)) for i in ids)
+    paused.status, paused.last_error = "da_aggiornare", "Da aggiornare: il sito è cambiato"  # type: ignore[union-attr]
+    broken.status, broken.last_error = "errore", "Rete giù"  # type: ignore[union-attr]
+    db.add_all([paused, broken])
+    db.commit()
+    r = client.patch(f"{API}/sources/{ids[0]}", json={"local_reading": True}, headers=h)
+    assert r.json()["status"] == "attiva" and r.json()["last_error"] is None
+    r = client.patch(f"{API}/sources/{ids[1]}", json={"local_reading": True}, headers=h)
+    assert r.json()["status"] == "errore"  # un altro stato non cambia
 
-    update_settings(db, {"local_pages_per_run": 1})
-    read: list[str] = []
 
-    class _LocalAdapter:
-        kind = "recipe_page"
+@pytest.mark.parametrize("local", [True, False])
+def test_fallback_with_site_option_stays_on_the_pc(db: Session, env: dict[str, Any], local: bool) -> None:
+    from searchjob.jobs import find_sources
 
-        def fetch(self, source: Source, query: object, *, client: httpx.Client) -> list:
-            if not limits.take_local_page():
-                raise SourceDeferred("al giro dopo")
-            read.append(source.name)
-            return []
-
-    def _deferred(*a: object, **k: object) -> list:
-        raise SourceDeferred("al giro dopo")
-
-    monkeypatch.setattr(find_sources, "fallback_fetch", _deferred)
-    original = get_adapter("recipe_page")
-    register_adapter(_LocalAdapter())  # type: ignore[arg-type]
-    try:
-        pid = env["profile"].id
-        sites = [Source(profile_id=pid, kind="recipe_page", name=n, config={"url": URL}) for n in ("uno", "due")]
-        old = Source(profile_id=pid, kind="recipe_page", name="vecchia", status="da_aggiornare",
-                     config={"url": URL, "ripiego_confermato": True})
-        db.add_all([*sites, old])
-        db.commit()
-        run = search.run_search(db, env["profile"])
-    finally:
-        register_adapter(original)
-    assert len(read) == 1  # tetto 1: la seconda pagina aspetta il giro dopo
-    later = next(s for s in sites if s.name not in read)
-    db.refresh(later)
-    assert later.status == "attiva" and later.last_error is None and later.last_run_at is None
-    assert run.errors == []  # né la fonte rinviata né il ripiego rinviato sono errori
+    fake = _cloud(db, env, [json.dumps({"postings": [_item("Saldatore")]})])
+    source = _recipe_source(db, env, local)
+    source.status = "da_aggiornare"
+    client = httpx.Client(transport=httpx.MockTransport(
+        lambda r: httpx.Response(200, text=SHORT) if str(r.url) == URL else httpx.Response(404)))
+    if local:
+        with pytest.raises(AllModelsFailed):
+            find_sources.fallback_fetch(db, source, SearchQuery(), client)
+        assert fake.calls == []  # con la lettura locale accesa il ripiego non va al cloud
+    else:
+        assert [j.title for j in find_sources.fallback_fetch(db, source, SearchQuery(), client)] == ["Saldatore"]

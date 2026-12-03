@@ -118,7 +118,10 @@ def fetch_source(session: Session, source: Source, query: SearchQuery, client: h
         source.status, source.last_error = "da_configurare", str(exc)[:500]
         jobs = []
     except SourceDeferred:
-        jobs = []  # al giro dopo: stato, errore e data della visita restano come sono
+        jobs = []  # al giro dopo: stato, errore e data della visita restano come sono; lo dice la nota del giro
+        from searchjob.jobs import limits  # import ritardato: limits → settings
+
+        limits.defer(source.name or source.kind)
     except Exception as exc:  # noqa: BLE001 - qualunque guasto della fonte va mostrato all'utente
         source.status, source.last_error = "errore", friendly(exc, ours=True)[:500]
         jobs = []

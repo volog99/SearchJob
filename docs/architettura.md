@@ -142,6 +142,16 @@ comportarsi come le altre.
 - **Modelli specializzati:** `ai/providers/nuextract.py` avvolge il provider Ollama e cambia formato solo per i
   modelli NuExtract (template dallo schema, istruzioni da `roles/<ruolo>/skills/nuextract.md`, limiti dello schema
   applicati alla risposta). `roles:` in `catalog/models.yaml` limita un modello ai ruoli che sa fare.
+- **Estrattore con NuExtract (E3a, 04/12/2026):** `jobs/sources/extract_ai.py` chiede a `runner.first_model` chi legge
+  per primo. Con NuExtract sul PC il testo si spezza in finestre (`jobs/sources/windows.py`: 8.000 token stimati a 3,5
+  caratteri, sovrapposizione 10%, al massimo 3 finestre per pagina) mandate solo ai modelli locali (`local_only`), con
+  `previous_output` dalla seconda; i doppioni si uniscono con le chiavi di `dedup`. Se nessun modello locale risponde,
+  una sola lettura come prima (12.000 caratteri, catena normale), salvo la scelta per sito «Leggi con il modello
+  locale» (`config["modello_locale"]` sulle fonti `recipe_page`, `PATCH /sources/{id}` con `local_reading`), che non
+  va mai al cloud. Tetto per giro e per profilo in `jobs/limits.py` (`local_pages_per_run`, di serie 10, `search_round`):
+  `local_turn` lo controlla prima di scaricare la pagina, conta solo una pagina letta davvero dal modello locale, e oltre
+  il tetto `SourceDeferred` lascia la fonte al giro dopo senza errore né data di visita; le fonti si leggono dalla meno
+  recente e il rinvio finisce nelle note del giro (`SearchRun.notes`).
 - **Connettore:** voce in `catalog/connectors.yaml` (schema in `catalog/connectors.py`), verificata da
   `tests/catalog/test_connectors_library.py`; segreti solo nella cassaforte.
 - **Elenco delle fonti dell'utente (E1, 03/12/2026):** `catalog/user_sites.yaml` (nome, indirizzo o null, categoria,

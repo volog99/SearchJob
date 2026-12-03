@@ -90,6 +90,8 @@ def set_source_status(source_id: uuid.UUID, body: SourceStatusIn, session: Sessi
         if source.kind != "recipe_page":
             raise HTTPException(422, "Il modello locale si sceglie solo per i siti letti con una ricetta")
         source.config = {**source.config, LOCAL_READING: body.local_reading}
+        if body.local_reading and source.status == "da_aggiornare":  # pausa per ricetta rotta: ora non serve più
+            source.status, source.last_error = "attiva", None
     if body.status is not None:
         source.status, source.last_error = body.status, None
     session.add(source)

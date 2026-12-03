@@ -5,7 +5,7 @@ Il blocco della rete privata e i limiti delle API restano sempre attivi: qui non
 from collections.abc import Iterator
 from contextlib import contextmanager
 from contextvars import ContextVar
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from functools import lru_cache
 from pathlib import Path
 from typing import Any
@@ -55,29 +55,69 @@ def update_limits(session: Session, changes: dict[str, Any], *, who: str, confir
     return limits(session)
 
 
-_local_left: ContextVar[list[int] | None] = ContextVar("local_pages_left", default=None)
+LIMITS_PLACE = "Impostazioni → Fonti annunci → Limiti"
+
+
+@dataclass
+class Round:
+    """Un giro di ricerca di un profilo: pagine lette con il modello locale e fonti rinviate al giro dopo."""
+    cap: int
+    used: int = 0
+    deferred: list[str] = field(default_factory=list)
+
+    def deferred_reason(self) -> str:
+        if self.cap <= 0:
+            return f"Lettura con il modello locale spenta (tetto 0 in {LIMITS_PLACE})"
+        return f"Tetto di {self.cap} pagine lette con il modello locale raggiunto in questo giro"
+
+    def note(self) -> str | None:
+        """Riga informativa del giro (non un errore): quali fonti aspettano e perché."""
+        if not self.deferred:
+            return None
+        names = ", ".join(self.deferred)
+        if self.cap <= 0:
+            return f"{self.deferred_reason()}: non lette {names}"
+        return f"{self.deferred_reason()}: al prossimo giro {names}"
+
+
+_round: ContextVar[Round | None] = ContextVar("local_pages_round", default=None)
 
 
 @contextmanager
-def search_round(session: Session) -> Iterator[None]:
-    """Un giro di ricerca: da qui si contano le pagine lette con il modello locale (tetto `local_pages_per_run`)."""
-    token = _local_left.set([max(0, limits(session).local_pages_per_run)])
+def search_round(session: Session) -> Iterator[Round]:
+    """Un giro di ricerca: da qui si contano le pagine lette con il modello locale (tetto `local_pages_per_run`,
+    per profilo e per giro)."""
+    current = Round(cap=max(0, limits(session).local_pages_per_run))
+    token = _round.set(current)
     try:
-        yield
+        yield current
     finally:
-        _local_left.reset(token)
+        _round.reset(token)
 
 
-def take_local_page() -> bool:
-    """Prenota una pagina da leggere con il modello locale in questo giro. False se il tetto è raggiunto: la pagina
-    aspetta il giro dopo. Fuori da un giro di ricerca (anteprime, letture a mano) non c'è tetto."""
-    left = _local_left.get()
-    if left is None:
-        return True
-    if left[0] <= 0:
-        return False
-    left[0] -= 1
-    return True
+def local_room() -> bool:
+    """C'è posto per un'altra pagina con il modello locale? Fuori da un giro (anteprime, letture a mano) sempre."""
+    current = _round.get()
+    return current is None or current.used < current.cap
+
+
+def deferred_reason() -> str:
+    current = _round.get()
+    return current.deferred_reason() if current else ""
+
+
+def use_local_page() -> None:
+    """Il modello locale ha letto davvero una pagina: conta nel tetto del giro."""
+    current = _round.get()
+    if current is not None:
+        current.used += 1
+
+
+def defer(name: str) -> None:
+    """Una fonte rinviata al giro dopo: finisce nella nota del giro."""
+    current = _round.get()
+    if current is not None:
+        current.deferred.append(name)
 
 
 @lru_cache(maxsize=1)

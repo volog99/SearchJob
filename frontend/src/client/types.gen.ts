@@ -6532,6 +6532,10 @@ export type SearchRun = {
      */
     errors?: Array<string>;
     /**
+     * Notes
+     */
+    notes?: Array<string>;
+    /**
      * Status
      */
     status?: string;

@@ -331,7 +331,7 @@ class JsonLdAdapter:
             raise ValueError("Indica l'indirizzo della pagina degli annunci")
         robots: dict[str, urllib.robotparser.RobotFileParser] = {}
         if source.config.get("non_strutturata"):  # niente JSON-LD: lettura con l'Estrattore AI
-            return self._with_ai(source, query, fetch_page(url, client, robots), url)
+            return self._with_ai(source, query, client, robots, url)
         jobs: list[RawJob] = []
         pages = list(dict.fromkeys([url, *listing_urls(url, client)]))  # la pagina configurata sempre per prima
         broken: list[httpx.HTTPError] = []
@@ -349,12 +349,16 @@ class JsonLdAdapter:
         return [j for j in jobs if matches_roles(j.title, roles)]
 
     @staticmethod
-    def _with_ai(source: Source, query: SearchQuery, html: str, url: str) -> list[RawJob]:
+    def _with_ai(source: Source, query: SearchQuery, client: httpx.Client,
+                 robots: dict[str, urllib.robotparser.RobotFileParser], url: str) -> list[RawJob]:
         from sqlmodel import Session
 
         from searchjob.core.db import engine
-        from searchjob.jobs.sources.extract_ai import extract_postings
+        from searchjob.jobs.sources.extract_ai import extract_postings, local_turn
 
+        with Session(engine) as session:
+            local_turn(session, source.profile_id)  # tetto del modello locale pieno: la pagina non si scarica
+        html = fetch_page(url, client, robots)  # fuori dalla sessione: nessuna lettura aperta durante la rete
         with Session(engine) as session:
             jobs = extract_postings(session, source.profile_id, html, url)
         roles = expand_roles(query.roles)

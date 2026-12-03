@@ -70,7 +70,7 @@ export const RICERCA_FIELDS: FieldDef[] = [
     "ricerca",
     "Regole di lettura",
     "Pagine lette con il modello locale a ogni giro",
-    "Le altre pagine aspettano il giro dopo: il modello sul PC occupa la scheda video.",
+    "Vale per ogni profilo a ogni giro; le altre pagine aspettano il giro dopo (il modello sul PC occupa la scheda video). Con 0 la lettura con il modello locale è spenta.",
   ),
   n(
     "places_monthly_cap",

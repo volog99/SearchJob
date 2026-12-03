@@ -107,13 +107,14 @@ class RecipePageAdapter:
     def _with_local_model(source: Source, query: SearchQuery, client: httpx.Client) -> list[RawJob]:
         """La pagina la legge l'Estrattore con un modello sul PC (NuExtract) invece della ricetta: regge i cambi del
         sito ma occupa la GPU, e conta nel tetto di pagine per giro. Senza modello locale la fonte va in errore."""
-        from searchjob.jobs.sources.extract_ai import extract_postings
+        from searchjob.jobs.sources.extract_ai import extract_postings, local_turn
 
         url = source.config.get("url")
         if not url:
             raise ValueError("Indica l'indirizzo della pagina degli annunci")
         with Session(engine) as session:
             row = session.exec(select(SourceRecipe).where(SourceRecipe.source_id == source.id)).first()
+            local_turn(session, source.profile_id, local_only=True)  # tetto pieno: la pagina non si scarica
             lim = limits(session)
             html = fetch_page(url, client, {}, respect_robots=lim.respect_robots, lim=lim)
             if row is not None and Recipe.model_validate(row.recipe).render == "browser":

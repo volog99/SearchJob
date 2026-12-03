@@ -293,13 +293,16 @@ def activate(session: Session, profile: Any, items: list[tuple[str, str]], *, co
 def fallback_fetch(session: Session, source: Source, query: SearchQuery, client: httpx.Client) -> list[RawJob]:
     """Ripiego temporaneo con l'Estrattore AI per una fonte «da aggiornare» (solo dopo la conferma)."""
     from searchjob.jobs.manual import fetch_page
-    from searchjob.jobs.sources.extract_ai import extract_postings
+    from searchjob.jobs.sources.extract_ai import extract_postings, local_turn
+    from searchjob.jobs.sources.recipe_page import LOCAL_READING
 
     url = source.config.get("url") or ""
+    local_only = bool(source.config.get(LOCAL_READING))  # «Leggi con il modello locale»: mai il cloud
+    local_turn(session, source.profile_id, local_only=local_only)  # tetto pieno: la pagina non si scarica
     lim = limits(session)
     html = fetch_page(url, client, respect_robots=lim.respect_robots, lim=lim)
     roles = expand_roles(query.roles)
-    return [j for j in extract_postings(session, source.profile_id, html, url)
+    return [j for j in extract_postings(session, source.profile_id, html, url, local_only=local_only)
             if not roles or any(r.lower() in (j.title or "").lower() for r in roles)]
 
 

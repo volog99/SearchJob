@@ -1,6 +1,17 @@
 """Spezzatura delle pagine lunghe per NuExtract (spec estrazione locale §4, Pagine lunghe)."""
 
+import pytest
+
 from searchjob.jobs.sources import windows
+
+
+@pytest.mark.parametrize("word", [1, 9, 400, 2799])
+def test_longest_local_text_fits_in_three_windows(word: int) -> None:
+    """Il taglio su uno spazio può accorciare ogni finestra di una sovrapposizione: `MAX_TEXT_LOCAL` ne tiene conto."""
+    from searchjob.jobs.sources.extract_ai import MAX_TEXT_LOCAL
+
+    text = " ".join(["x" * word] * (MAX_TEXT_LOCAL // (word + 1) + 2))[:MAX_TEXT_LOCAL]
+    assert len(windows.split(text)) <= 3
 
 
 def test_short_text_is_one_window() -> None:

@@ -3,8 +3,10 @@ si tiene solo ciò che compare davvero nella pagina.
 
 Con NuExtract (modello locale, spec estrazione locale §4) il testo può essere più lungo: oltre una finestra si spezza
 (`windows.split`), ogni finestra dopo la prima riceve in `previous_output` gli annunci già trovati, e alla fine i
-doppioni si uniscono con `jobs.dedup`. Le pagine lette con il modello locale contano nel tetto per giro
-(`limits.take_local_page`): oltre il tetto la fonte aspetta il giro dopo (`SourceDeferred`)."""
+doppioni si uniscono con `jobs.dedup`. Le finestre vanno solo al modello sul PC (`local_only`): se nessun modello
+locale risponde, senza la scelta per sito si fa una sola chiamata come prima. Le pagine lette davvero dal modello locale
+contano nel tetto per giro (`jobs.limits`): oltre il tetto la fonte aspetta il giro dopo (`SourceDeferred`), e chi
+scarica la pagina lo controlla prima con `local_turn`."""
 
 import hashlib
 import logging
@@ -27,10 +29,11 @@ from searchjob.privacy import sanitize_external
 log = logging.getLogger(__name__)
 
 MAX_TEXT = 12_000  # modelli di chat (cloud o locali generici): come prima
-MAX_TEXT_LOCAL = 3 * windows.WINDOW_CHARS  # NuExtract: al massimo 3 finestre (~3 min di GPU) per pagina
+# NuExtract: al massimo 3 finestre (~3 min di GPU) per pagina. Ogni finestra dopo la prima avanza almeno di
+# WINDOW_CHARS - 2 * OVERLAP_CHARS (taglio su uno spazio più sovrapposizione): 72.800 caratteri
+MAX_TEXT_LOCAL = windows.WINDOW_CHARS + 2 * (windows.WINDOW_CHARS - 2 * windows.OVERLAP_CHARS)
 MAX_POSTINGS = 20  # come `maxItems` del ruolo: NuExtract non lo conosce e le finestre si sommano
 PREVIOUS_DESCRIPTION = 300  # in `previous_output` la descrizione si accorcia: il contesto resta per la pagina
-DEFERRED = "Tetto di pagine lette con il modello locale raggiunto: questa fonte si legge al prossimo giro"
 
 
 def _fold(text: str | None) -> str:
@@ -95,6 +98,35 @@ def _previous(jobs: list[RawJob]) -> dict[str, Any]:
                           "apply_email": j.apply_email} for j in jobs]}
 
 
+def local_turn(session: Session, profile_id: uuid.UUID, *, local_only: bool = False) -> runner.FirstModel | None:
+    """Prima di scaricare la pagina: il primo modello dell'Estrattore. Se è sul PC e il tetto del giro è pieno solleva
+    `SourceDeferred` (la pagina non si scarica nemmeno)."""
+    first = runner.first_model(session, "estrattore", profile_id, local_only=local_only)
+    if first is not None and first.local and not limits.local_room():
+        raise SourceDeferred(limits.deferred_reason())
+    return first
+
+
+def _read_local(session: Session, profile_id: uuid.UUID, text: str, page: str, page_url: str, host: str,
+                windowed: bool) -> list[RawJob]:
+    """Lettura con i soli modelli sul PC; con NuExtract a finestre con `previous_output`."""
+    parts = windows.split(text[:MAX_TEXT_LOCAL]) if windowed else [text[:MAX_TEXT]]
+    jobs: list[RawJob] = []
+    for index, part in enumerate(parts):
+        payload: dict[str, Any] = {"url": page_url, "testo": part}
+        if jobs:
+            payload["previous_output"] = _previous(jobs)
+        try:
+            result = run_role("estrattore", payload, profile_id=profile_id, session=session, local_only=True)
+        except AllModelsFailed:
+            if not index:
+                raise
+            log.warning("Pagina lunga letta a metà: finestra %d di %d non riuscita", index + 1, len(parts))
+            break  # gli annunci delle finestre lette restano; la pagina si rilegge intera al giro dopo
+        jobs = _unique(jobs + _verified(result.get("postings") or [], page, page_url, host))
+    return jobs
+
+
 def extract_postings(session: Session, profile_id: uuid.UUID, html: str, page_url: str, *,
                      local_only: bool = False) -> list[RawJob]:
     """`local_only`: la pagina si legge solo con un modello sul PC (scelta per sito «Leggi con il modello locale»)."""
@@ -102,23 +134,19 @@ def extract_postings(session: Session, profile_id: uuid.UUID, html: str, page_ur
     from searchjob.jobs.contacts import strip_people
 
     text = strip_people(html_text(text) or "")  # i referenti non vanno all'AI
-    first = runner.first_model(session, "estrattore", profile_id, local_only=local_only)
-    if first is not None and first.local and not limits.take_local_page():
-        raise SourceDeferred(DEFERRED)
-    parts = windows.split(text[:MAX_TEXT_LOCAL]) if first and first.nuextract else [text[:MAX_TEXT]]
+    first = local_turn(session, profile_id, local_only=local_only)
     page = _fold(html)  # anche i link e gli indirizzi presenti solo negli attributi HTML
     host = (urlsplit(page_url).hostname or "").removeprefix("www.")
-    jobs: list[RawJob] = []
-    for index, part in enumerate(parts):
-        payload: dict[str, Any] = {"url": page_url, "testo": part}
-        if jobs:
-            payload["previous_output"] = _previous(jobs)
+    if first is not None and first.local:
         try:
-            result = run_role("estrattore", payload, profile_id=profile_id, session=session, local_only=local_only)
+            jobs = _read_local(session, profile_id, text, page, page_url, host, first.nuextract)
         except AllModelsFailed:
-            if not index:
+            if local_only:
                 raise
-            log.warning("Pagina lunga letta a metà: finestra %d di %d non riuscita", index + 1, len(parts))
-            break  # gli annunci delle finestre lette restano; la pagina si rilegge intera al giro dopo
-        jobs = _unique(jobs + _verified(result.get("postings") or [], page, page_url, host))
-    return jobs[:MAX_POSTINGS]
+            log.warning("Nessun modello sul PC ha letto la pagina: una sola lettura con la catena normale")
+        else:
+            limits.use_local_page()
+            return jobs[:MAX_POSTINGS]
+    result = run_role("estrattore", {"url": page_url, "testo": text[:MAX_TEXT]}, profile_id=profile_id,
+                      session=session, local_only=local_only)
+    return _unique(_verified(result.get("postings") or [], page, page_url, host))[:MAX_POSTINGS]
