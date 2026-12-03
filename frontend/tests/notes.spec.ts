@@ -1,7 +1,13 @@
 import { expect, type Page, test } from "@playwright/test"
+import { newProfile } from "./utils/profiles"
 
-// un solo foglio per profilo: i test di questo file non possono girare in parallelo
-test.describe.configure({ mode: "serial" })
+// un solo foglio per profilo: ogni test ha il suo profilo, così nessun altro test tocca il suo foglio (errore 304)
+test.beforeEach(async ({ page }) => {
+  await newProfile(
+    page,
+    `Appunti E2E ${Date.now()}-${Math.random().toString(16).slice(2, 8)}`,
+  )
+})
 
 const openNotes = async (page: Page) => {
   await page.getByRole("button", { name: "Appunti" }).click()
@@ -41,8 +47,26 @@ test("appunti: pannello aperto tra le pagine, salvataggio, liste di controllo", 
   const editor = page.getByTestId("notes-panel").locator(".ProseMirror")
   await editor.click()
   await page.keyboard.press("End")
+  // l'editor legge il cursore spostato da End con «selectionchange», che arriva dopo: sotto carico un Invio
+  // immediato dividerebbe la riga all'inizio, quindi si aspetta che l'editor abbia il cursore in fondo (errore 309)
+  await expect
+    .poll(() =>
+      editor.evaluate(
+        (el) =>
+          (
+            el as unknown as {
+              editor: {
+                state: { selection: { $head: { parentOffset: number } } }
+              }
+            }
+          ).editor.state.selection.$head.parentOffset,
+      ),
+    )
+    .toBe(text.length)
   await page.keyboard.press("Enter")
   await page.getByRole("button", { name: "Lista di controllo" }).click()
+  // il pulsante ridà il focus all'editor al frame dopo: prima i tasti andrebbero persi (errore 309)
+  await expect(editor).toBeFocused()
   await page.keyboard.type("chiamare Mario")
   // si aspetta il salvataggio della spunta (parte dopo 1 secondo di pausa), non un tempo fisso
   const saved = page.waitForResponse(

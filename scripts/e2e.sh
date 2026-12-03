@@ -23,7 +23,8 @@ export FIRST_SUPERUSER="admin@example.com" FIRST_SUPERUSER_PASSWORD="password-di
 export FRONTEND_HOST="http://localhost:$E2E_WEB_PORT"
 export VITE_API_URL="http://localhost:$api_port"  # senza, il frontend non trova il backend (errore 236)
 (cd backend && uv run alembic upgrade head >/dev/null && uv run python searchjob/initial_data.py >/dev/null)
-(cd backend && SCHEDULE_SEARCH=false ROUTING_ENABLED=false \
+# FASTAPI_ENV=development: la rotta /private serve ai test «classici» per creare gli utenti (errore 307)
+(cd backend && SCHEDULE_SEARCH=false ROUTING_ENABLED=false FASTAPI_ENV=development \
   exec uv run fastapi run searchjob/main.py --port "$api_port" >"$work/api.log" 2>&1) &
 api_pid=$!
 # alla fine si ferma il backend e si aspetta che sia davvero spento: un'esecuzione subito dopo non deve

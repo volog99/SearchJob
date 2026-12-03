@@ -9,6 +9,7 @@ from datetime import UTC, date, datetime, timedelta
 from zoneinfo import ZoneInfo
 
 from sqlalchemy import update
+from sqlalchemy.exc import IntegrityError
 from sqlmodel import Session, col, delete, select
 
 from searchjob.notes.models import Note, NoteVersion
@@ -33,7 +34,11 @@ def get_note(session: Session, profile_id: uuid.UUID) -> Note:
     if note is None:
         note = Note(profile_id=profile_id)
         session.add(note)
-        session.commit()
+        try:
+            session.commit()
+        except IntegrityError:  # un'altra richiesta l'ha appena creato (due letture insieme): si usa il suo (errore 308)
+            session.rollback()
+            return session.exec(select(Note).where(Note.profile_id == profile_id)).one()
         session.refresh(note)
     return note
 
