@@ -120,6 +120,16 @@ comportarsi come le altre.
   per regione NUTS-2, l'unico livello che l'API filtra; la provincia si controlla qui con la tabella ISTAT
   `jobs/data/nuts3_it.yaml`. Una richiesta ogni 10 s (Crawl-delay di europa.eu), tetto di 60 s, solo novità
   (`publicationPeriod`) dall'ultima visita con gli stessi filtri. Escono solo parole chiave e codici.
+- **ATS nuovi e fonti remote (T11):** in `jobs/sources/ats/` otto fornitori in più, letti dalla pagina carriere
+  aggiunta dall'utente (riconosciuti da `detect.py` per sottodominio o primo pezzo del percorso): Ashby, Recruitee,
+  Workable, Breezy, Pinpoint, Manatal (API pubbliche JSON), Teamtailor (feed RSS), BambooHR (`/careers/list`, non
+  documentato: fragile). `ats/common.py` ha luogo e timeout comuni; `sources/pay.py` tiene lo stipendio come RAL
+  solo se è in euro e annuo, altrimenti resta in `raw["stipendio"]`. Fonti remote, tutte spente di serie e con la
+  citazione in `raw["attribution"]`: `jobicy` (API, `geo=italy`, al massimo una lettura l'ora come chiedono i
+  termini), `himalayas` (API, `country=IT`, solo la prima pagina perché robots.txt vieta `page=`, niente annunci
+  scaduti, link di candidatura invariato), `weworkremotely` (feed RSS ufficiale, solo annunci aperti al mondo o
+  all'Europa), `hn_hiring` (API Algolia di HN: il filone «Who is hiring?» del mese, intestazione letta con regole,
+  senza AI). SmartRecruiters: il robots.txt dell'API vieta i bot tranne LinkedInBot (nota nel file).
 - **Provider AI:** classe in `ai/providers/` con `name`, `is_local`, `complete`, `list_models` (interfaccia
   `Provider` in `base.py`; HTTP con `send()` e `readable()`, errori con `error_from_status`), costruita in
   `ai/runner.py` (`build_provider`). In `tests/ai/test_provider_contract.py` uno `Spec` con la risposta valida: lo

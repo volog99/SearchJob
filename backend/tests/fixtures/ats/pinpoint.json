@@ -1,0 +1,14 @@
+{"data": [
+  {"id": "7", "title": "Magazziniere", "url": "https://acmefinta.pinpointhq.com/en/postings/0000-magazziniere",
+   "path": "/en/postings/0000-magazziniere", "description": "<p>Gestione del magazzino.</p>",
+   "key_responsibilities": "<p>Carico e scarico.</p>", "skills_knowledge_expertise": null, "benefits": null,
+   "compensation": "€28.000 - €32.000", "compensation_minimum": 28000, "compensation_maximum": 32000,
+   "compensation_currency": "EUR", "compensation_frequency": "year", "compensation_visible": true,
+   "deadline_at": "2026-12-31T23:59:00.000Z", "employment_type": "full_time", "employment_type_text": "Full Time",
+   "workplace_type": "onsite", "workplace_type_text": "On-site", "job": {"department": {"name": "Logistica"}},
+   "location": {"id": "1", "city": "Bergamo", "name": "Bergamo", "province": "BG", "postal_code": null}},
+  {"id": "8", "title": "Sviluppatore web", "url": "https://acmefinta.pinpointhq.com/en/postings/0001-sviluppatore",
+   "description": null, "compensation_minimum": 50000, "compensation_maximum": 60000, "compensation_currency": "GBP",
+   "compensation_frequency": "year", "compensation_visible": true, "deadline_at": null, "employment_type_text": null,
+   "workplace_type": "remote", "workplace_type_text": "Remote", "location": null}
+]}

@@ -1,0 +1,14 @@
+{"apiVersion": "3", "jobCount": 3, "nextCursor": null, "hasMore": false, "success": true, "jobs": [
+  {"id": 1001, "url": "https://jobicy.com/jobs/1001-data-analyst", "jobSlug": "1001-data-analyst",
+   "jobTitle": "Data analyst", "companyName": "Acme Finta", "jobIndustry": ["Data Science"], "jobType": ["Full-Time"],
+   "jobGeo": "Italy", "jobLevel": "Midweight", "jobExcerpt": "We are looking for a data analyst.",
+   "jobDescription": "<p>We are looking for a data analyst to join the team and build reports for you.</p>",
+   "pubDate": "2026-11-20T09:00:00+00:00", "expiryDate": "2026-12-20T23:59:59+00:00",
+   "salaryMin": 40000, "salaryMax": 50000, "salaryCurrency": "EUR", "salaryPeriod": "yearly"},
+  {"id": 1002, "url": "https://jobicy.com/jobs/1002-account-manager", "jobTitle": "Account manager",
+   "companyName": "Beta Finta", "jobType": [], "jobGeo": "USA", "jobDescription": "<p>The role is for the US team.</p>",
+   "pubDate": "2026-11-21T09:00:00+00:00"},
+  {"id": 1003, "url": "https://jobicy.com/jobs/1003-entwickler", "jobTitle": "Entwickler", "companyName": "Gamma Finta",
+   "jobGeo": "Europe", "jobDescription": "<p>Wir suchen für unser Team einen Entwickler und die Kollegen sind mit dir bei uns.</p>",
+   "pubDate": "2026-11-22T09:00:00+00:00", "salaryMin": 60000, "salaryCurrency": "USD", "salaryPeriod": "yearly"}
+]}

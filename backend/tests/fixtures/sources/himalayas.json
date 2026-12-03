@@ -1,0 +1,18 @@
+{"comments": "Dati finti", "offset": 0, "limit": 20, "totalCount": 3, "jobs": [
+  {"title": "Data analyst", "excerpt": "Report e cruscotti.", "companyName": "Acme Finta", "companySlug": "acme-finta",
+   "employmentType": "Full Time", "minSalary": 40000, "maxSalary": 50000, "salaryPeriod": "annual", "currency": "EUR",
+   "seniority": ["Mid-level"], "locationRestrictions": ["Italy"], "timezoneRestrictions": [1],
+   "categories": ["Data-Analyst"], "description": "<p>We are looking for a data analyst to join the team.</p>",
+   "pubDate": 1795000000, "expiryDate": 4102444800,
+   "applicationLink": "https://himalayas.app/companies/acme-finta/jobs/data-analyst",
+   "guid": "https://himalayas.app/companies/acme-finta/jobs/data-analyst"},
+  {"title": "Support agent", "companyName": "Beta Finta", "minSalary": 1200, "maxSalary": 1500,
+   "salaryPeriod": "monthly", "currency": "USD", "locationRestrictions": [], "description": "<p>Help our customers.</p>",
+   "pubDate": 1795000000, "expiryDate": 4102444800,
+   "applicationLink": "https://himalayas.app/companies/beta-finta/jobs/support-agent",
+   "guid": "https://himalayas.app/companies/beta-finta/jobs/support-agent"},
+  {"title": "Annuncio scaduto", "companyName": "Gamma Finta", "locationRestrictions": ["Italy"],
+   "pubDate": 1690000000, "expiryDate": 1700000000,
+   "applicationLink": "https://himalayas.app/companies/gamma-finta/jobs/scaduto",
+   "guid": "https://himalayas.app/companies/gamma-finta/jobs/scaduto"}
+]}

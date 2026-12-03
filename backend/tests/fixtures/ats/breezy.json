@@ -1,0 +1,11 @@
+[
+  {"id": "f1a2b3c4d5e6", "friendly_id": "f1a2b3c4d5e6-magazziniere", "name": "Magazziniere",
+   "url": "https://acmefinta.breezy.hr/p/f1a2b3c4d5e6-magazziniere", "published_date": "2026-11-01T09:00:00.000Z",
+   "type": {"id": "fullTime", "name": "Full-Time"},
+   "location": {"country": {"name": "Italy", "id": "IT"}, "state": {"id": "BG", "name": "Bergamo"}, "city": "Bergamo",
+                "name": "Bergamo, IT", "is_remote": false},
+   "department": "Logistica", "salary": "€26.000 - €30.000 RAL", "company": {"name": "Acme Finta"}},
+  {"id": "a9b8c7d6e5f4", "friendly_id": "a9b8c7d6e5f4-sales", "name": "Sales manager",
+   "url": "https://acmefinta.breezy.hr/p/a9b8c7d6e5f4-sales", "published_date": null, "type": null,
+   "location": {"name": "", "is_remote": true}, "salary": "$90,000 - $120,000", "company": null}
+]
