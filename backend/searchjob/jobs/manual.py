@@ -38,6 +38,35 @@ def parse_salary_it(text: str | None) -> tuple[float | None, float | None, str |
 
 
 # Ispirato a ai-job-search/tools/robots_check.py e fetch_page.py
+def robots_for(url: str, client: httpx.Client,
+               robots_cache: dict[str, urllib.robotparser.RobotFileParser] | None = None
+               ) -> urllib.robotparser.RobotFileParser:
+    """robots.txt del sito di `url` (letto una volta per sito con `robots_cache`). 401/403 vale come divieto;
+    un robots.txt irraggiungibile o assente consente tutto, come per i motori di ricerca."""
+    from searchjob.jobs import webpolicy
+    from searchjob.jobs.sources import (
+        jsonld,  # import ritardato: jsonld importa questo modulo
+    )
+
+    parts = urlsplit(url)
+    if (cached := (robots_cache or {}).get(parts.netloc)) is not None:
+        return cached
+    robots = urllib.robotparser.RobotFileParser()
+    robots_url = f"{parts.scheme}://{parts.netloc}/robots.txt"
+    jsonld.limiter.wait(robots_url)
+    try:
+        r = webpolicy.safe_get(client, robots_url)
+        lines = r.text.splitlines() if r.status_code == 200 else []
+        if r.status_code in (401, 403):
+            lines = ["User-agent: *", "Disallow: /"]
+    except httpx.HTTPError:
+        lines = []
+    robots.parse(lines)
+    if robots_cache is not None:
+        robots_cache[parts.netloc] = robots
+    return robots
+
+
 def fetch_response(url: str, client: httpx.Client | None = None,
                    robots_cache: dict[str, urllib.robotparser.RobotFileParser] | None = None, *,
                    respect_robots: bool = True, lim: Limits | None = None,
@@ -56,23 +85,7 @@ def fetch_response(url: str, client: httpx.Client | None = None,
     owned = client is None
     client = client or httpx.Client(timeout=20, headers={"User-Agent": USER_AGENT})
     try:
-        parts = urlsplit(url)
-        robots = (robots_cache or {}).get(parts.netloc) if respect_robots else None
-        if robots is None and respect_robots:
-            robots = urllib.robotparser.RobotFileParser()
-            robots_url = f"{parts.scheme}://{parts.netloc}/robots.txt"
-            jsonld.limiter.wait(robots_url)
-            try:
-                r = webpolicy.safe_get(client, robots_url)
-                lines = r.text.splitlines() if r.status_code == 200 else []
-                if r.status_code in (401, 403):
-                    lines = ["User-agent: *", "Disallow: /"]
-            except httpx.HTTPError:
-                lines = []
-            robots.parse(lines)
-            if robots_cache is not None:
-                robots_cache[parts.netloc] = robots
-        if robots is not None and not robots.can_fetch(USER_AGENT, url):
+        if respect_robots and not robots_for(url, client, robots_cache).can_fetch(USER_AGENT, url):
             raise PermissionError("Il sito non consente la lettura automatica di questa pagina: "
                                   "incolla il testo dell'annuncio")
         jsonld.limiter.wait(url)
