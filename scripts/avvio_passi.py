@@ -26,10 +26,13 @@ FULL_START = "AVVIO_COMPLETO"  # =1: nessun passo saltato (in caso di dubbi e pe
 DEFAULT_DB_URL = "sqlite:///../data/searchjob.db"  # stesso valore in backend/searchjob/core/config.py
 CHROMIUM = ("chromium", "chromium-headless-shell")  # quelli che scarica `playwright install chromium`
 
-# passo -> (ingressi obbligatori, ingressi facoltativi, cartella del risultato), relativi alla radice
+# passo -> (ingressi obbligatori, ingressi facoltativi, cartella del risultato), relativi alla radice.
+# Facoltativi: configurazioni che cambiano cosa si installa; contano anche quando compaiono o spariscono.
 STAMPED: dict[str, tuple[tuple[str, ...], tuple[str, ...], str]] = {
-    "uv": (("backend/uv.lock", "backend/pyproject.toml"), ("backend/.python-version",), "backend/.venv"),
-    "bun": (("frontend/bun.lock", "frontend/package.json"), (), "frontend/node_modules"),
+    "uv": (("backend/uv.lock", "backend/pyproject.toml"),
+           ("backend/.python-version", "backend/uv.toml", "uv.toml"), "backend/.venv"),
+    "bun": (("frontend/bun.lock", "frontend/package.json"),
+            ("frontend/bunfig.toml", "frontend/.npmrc", ".npmrc"), "frontend/node_modules"),
 }
 
 

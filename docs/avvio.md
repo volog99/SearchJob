@@ -40,7 +40,7 @@ La CI misura l'avvio su Windows con `avvia.ps1 -Misura` (niente browser, server 
 **Tesseract** (lettura dei documenti scansionati) è facoltativo:
 `winget install UB-Mannheim.TesseractOCR`.
 
-**Se qualcosa non va,** i registri sono in `data\logs`: `avvio.log` (avvio e spegnimento) e `server.log`
+**Se qualcosa non va,** i registri sono in `data\logs`: `avvio.log` (avvio e spegnimento; oltre 1 MB diventa `avvio.log.old`) e `server.log`
 (errori del server con i dettagli, a rotazione: 3 file da 2 MB).
 - Se l'interfaccia non si ricompila, SearchJob parte con la versione precedente e mostra sotto l'intestazione
   l'avviso giallo **«Interfaccia non aggiornata»** con la data: i dettagli sono in `avvio.log`, al prossimo

@@ -56,6 +56,19 @@ def test_changed_input_reruns_step(root: Path, step: str, lock: str) -> None:
     assert _decisions(root, step) == {step: True}
 
 
+@pytest.mark.parametrize(("step", "config"), [("uv", "backend/uv.toml"), ("uv", "uv.toml"),
+                                              ("uv", "backend/.python-version"), ("bun", "frontend/bunfig.toml"),
+                                              ("bun", "frontend/.npmrc"), ("bun", ".npmrc")])
+def test_optional_config_added_or_changed_reruns_step(root: Path, step: str, config: str) -> None:
+    passi.save_stamp(root, step)  # senza il file di configurazione
+    (root / config).write_text("a = 1", encoding="utf-8")
+    assert _decisions(root, step) == {step: True}
+    passi.save_stamp(root, step)
+    assert _decisions(root, step) == {step: False}
+    (root / config).write_text("a = 2", encoding="utf-8")
+    assert _decisions(root, step) == {step: True}
+
+
 @pytest.mark.parametrize(("step", "output"), [("uv", "backend/.venv/Scripts/python.exe"),
                                               ("uv", "backend/.venv/bin/python"),
                                               ("bun", "frontend/node_modules/vite"),

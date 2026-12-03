@@ -9,6 +9,13 @@ $script:StepName = $null
 $script:StepClock = $null
 $script:StepNote = ""
 
+# Registro che cresce senza limite (Start-Transcript -Append): oltre $MaxBytes diventa <nome>.old, al posto del vecchio.
+function Limit-Log([string]$Path, [long]$MaxBytes = 1MB) {
+    $log = Get-Item -LiteralPath $Path -ErrorAction SilentlyContinue
+    if (-not $log -or $log.Length -le $MaxBytes) { return }
+    Move-Item -LiteralPath $Path -Destination "$Path.old" -Force -ErrorAction SilentlyContinue  # se fallisce, si allunga ancora
+}
+
 function Steps { & uv run --no-project --quiet python (Join-Path $Root "scripts\avvio_passi.py") @args }
 
 # Chiude il passo precedente (riga col tempo) e ne apre uno nuovo.

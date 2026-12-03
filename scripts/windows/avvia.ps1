@@ -8,9 +8,10 @@ $ErrorActionPreference = "Continue"
 $Root = (Resolve-Path (Join-Path $PSScriptRoot "..\..")).Path
 Set-Location $Root
 New-Item -ItemType Directory -Force -Path "data\logs" | Out-Null
+. (Join-Path $PSScriptRoot "passi.ps1")  # tempi e salti dei passi
+Limit-Log (Join-Path $Root "data\logs\avvio.log")  # oltre 1 MB diventa avvio.log.old
 Start-Transcript -Path "data\logs\avvio.log" -Append | Out-Null
 $PortFile = Join-Path $Root "data\porta.txt"
-. (Join-Path $PSScriptRoot "passi.ps1")  # tempi e salti dei passi
 
 function Say([string]$msg) { Write-Host $msg -ForegroundColor Cyan }
 function Warn([string]$msg) { Write-Host $msg -ForegroundColor Yellow }

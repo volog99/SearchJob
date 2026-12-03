@@ -32,6 +32,7 @@ switch ($Action) {
     "backend" { Install-Backend }
     "frontend" { Start-Step "interfaccia"; $r = Install-FrontendDeps; Write-Host "esito $r" }
     "database" { Update-Database }
+    "log" { Limit-Log (Join-Path (Join-Path (Join-Path $Root "data") "logs") "avvio.log") 1000 }
     "server" {
         $p = Start-Process -FilePath $Python -ArgumentList @("-c", "__import__('time').sleep(60)") -PassThru
         Wait-Server $p "8000"
@@ -185,3 +186,26 @@ def test_server_ready_time_logged_and_stopped_in_measure_mode(app: Path) -> None
     output, _ = _run(app, "server")
     assert "[tempo] pronto:" in output
     assert (app / "data" / "stop.flag").is_file()  # avvia.ps1 esce dal ciclo senza riavviare
+
+
+def test_log_rotated_when_too_big(app: Path) -> None:
+    logs = app / "data" / "logs"
+    logs.mkdir()
+    log, old = logs / "avvio.log", logs / "avvio.log.old"
+    log.write_text("piccolo", encoding="utf-8")
+    _run(app, "log")
+    assert log.read_text(encoding="utf-8") == "piccolo" and not old.exists()  # sotto il limite resta
+    old.write_text("vecchissimo", encoding="utf-8")
+    log.write_text("x" * 2000, encoding="utf-8")
+    _run(app, "log")
+    assert not log.exists() and old.read_text(encoding="utf-8") == "x" * 2000  # il vecchio .old è sostituito
+
+
+def test_log_rotation_without_log(app: Path) -> None:
+    output, _ = _run(app, "log")  # primo avvio: nessun registro, nessun errore
+    assert "Exception" not in output and not (app / "data" / "logs" / "avvio.log.old").exists()
+
+
+def test_launcher_rotates_log_before_transcript() -> None:
+    text = (REPO / "scripts" / "windows" / "avvia.ps1").read_text(encoding="utf-8-sig")
+    assert -1 < text.index("Limit-Log") < text.index("Start-Transcript")
