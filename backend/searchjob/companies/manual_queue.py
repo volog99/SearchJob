@@ -5,16 +5,12 @@ import uuid
 from datetime import UTC, datetime
 from typing import Any, Literal
 
-from sqlmodel import Session, select
+from sqlmodel import Session
 
 from searchjob.companies.exclusions import block
 from searchjob.companies.models import Company, Outreach
 
 Outcome = Literal["contattata", "non_interessata", "da_richiamare", "non_contattare"]
-
-
-def manual_items(session: Session, profile: Any) -> list[Outreach]:
-    return list(session.exec(select(Outreach).where(Outreach.profile_id == profile.id, Outreach.status == "manual")))
 
 
 def manual_done(session: Session, profile: Any, outreach_id: uuid.UUID, outcome: Outcome,
