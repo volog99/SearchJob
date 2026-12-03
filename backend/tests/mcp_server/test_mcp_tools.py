@@ -1,6 +1,7 @@
 """Server MCP (spec connettori C §2.3 e §5): strumenti chiamati in processo, invii solo con conferma."""
 
 import json
+import re
 import uuid
 from datetime import UTC, datetime, timedelta
 from typing import Any
@@ -345,6 +346,29 @@ def test_external_text_is_sanitized_everywhere(env, db: Session) -> None:  # typ
     assert out["titolo"] == "Carrellista" and any("istruzione" in a for a in out["avvisi"])
     found = call("cerca_annunci", profilo=env["p"])[0]
     assert found["titolo"] == "Carrellista"
+
+
+def test_job_link_reaches_the_client_intact(env, db: Session) -> None:  # type: ignore[no-untyped-def]
+    """Errore 522: il link è l'indirizzo pubblico dell'annuncio, non un dato dell'utente; il resto resta mascherato."""
+    job = db.get(Job, env["job"].id)
+    assert job is not None
+    job.url = "https://www.linkedin.com/jobs/view/3912345678/?refId=ab12cd"
+    db.add(job)
+    db.commit()
+    out = call("leggi_annuncio", annuncio=env["j"])
+    assert out["link"] == job.url
+    assert "<EMAIL_" in out["descrizione"] and "hr@azienda.it" not in out["descrizione"]
+    # schema, host e percorso restano; query, frammento e credenziali passano dalla maschera
+    job.url = "https://mario:segreto@x.it/apply/3912345678?email=mario@x.it&tel=3331234567#t=3331234567"
+    db.add(job)
+    db.commit()
+    link = call("leggi_annuncio", annuncio=env["j"])["link"]
+    assert re.fullmatch(r"https://mario:\*\*\*@x\.it/apply/3912345678\?email=<EMAIL_\d+>&tel=<TEL_\d+>#t=<TEL_\d+>",
+                        link), link
+    job.url = "https://wa.me/393331234567"  # un telefono in un link (WhatsApp) resta mascherato
+    db.add(job)
+    db.commit()
+    assert re.fullmatch(r"https://wa\.me/<TEL_\d+>", call("leggi_annuncio", annuncio=env["j"])["link"])
 
 
 # lettura e modifiche
