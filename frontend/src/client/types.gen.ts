@@ -4391,6 +4391,50 @@ export type ManualSourceIn = {
 };
 
 /**
+ * MapOut
+ */
+export type MapOut = {
+    /**
+     * Jobs
+     */
+    jobs: Array<MapPoint>;
+    /**
+     * Companies
+     */
+    companies: Array<MapPoint>;
+};
+
+/**
+ * MapPoint
+ */
+export type MapPoint = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Lat
+     */
+    lat: number;
+    /**
+     * Lon
+     */
+    lon: number;
+    /**
+     * Place
+     */
+    place: string;
+    /**
+     * Minutes
+     */
+    minutes?: number | null;
+    /**
+     * Name
+     */
+    name?: string | null;
+};
+
+/**
  * McpConfigOut
  */
 export type McpConfigOut = {
@@ -15042,6 +15086,36 @@ export type jobsCompareResponses = {
 };
 
 export type jobsCompareResponse = jobsCompareResponses[keyof jobsCompareResponses];
+
+export type jobmapJobMapData = {
+    body?: never;
+    path: {
+        /**
+         * Profile Id
+         */
+        profile_id: string;
+    };
+    query?: never;
+    url: '/api/v1/profiles/{profile_id}/map';
+};
+
+export type jobmapJobMapErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type jobmapJobMapError = jobmapJobMapErrors[keyof jobmapJobMapErrors];
+
+export type jobmapJobMapResponses = {
+    /**
+     * Successful Response
+     */
+    200: MapOut;
+};
+
+export type jobmapJobMapResponse = jobmapJobMapResponses[keyof jobmapJobMapResponses];
 
 export type mcpMcpConfigData = {
     body?: never;
