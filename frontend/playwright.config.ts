@@ -4,7 +4,8 @@ import 'dotenv/config'
 // test della modalità classica (più utenti, password): girano per ultimi, vedi i progetti «classico»
 const CLASSIC = /(login|sign-up|admin|user-settings|settings-utenti)\.spec\.ts/
 
-// scripts/e2e.sh imposta una porta propria (5180): l'interfaccia delle prove non è mai quella dell'app vera
+// scripts/e2e.sh dà PLAYWRIGHT_BASE_URL (il suo backend su :8010, che serve l'interfaccia compilata) oppure, con
+// --dev, una porta propria per Vite (5180): l'interfaccia delle prove non è mai quella dell'app vera
 const webPort = process.env.E2E_WEB_PORT
 const baseURL =
   process.env.PLAYWRIGHT_BASE_URL ?? `http://localhost:${webPort ?? '5173'}`
@@ -115,7 +116,8 @@ export default defineConfig({
     // },
   ],
 
-  /* Run your local dev server before starting the tests */
+  // server di sviluppo di Vite solo senza PLAYWRIGHT_BASE_URL (scripts/e2e.sh --dev o playwright lanciato a mano);
+  // in CI l'interfaccia è la build servita dal backend (errori 420 e 424)
   webServer: process.env.PLAYWRIGHT_BASE_URL
     ? undefined
     : {
