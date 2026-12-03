@@ -109,12 +109,15 @@ def test_routing_url_only_http(client: TestClient, superuser_token_headers: dict
     assert client.put(API, json={"routing_url": None}, headers=h).json()["routing_url"] is None
 
 
-FIELDS_TS = Path(__file__).parents[3] / "frontend" / "src" / "components" / "Settings" / "settingsFields.ts"
+SETTINGS_TS = Path(__file__).parents[3] / "frontend" / "src" / "components" / "Settings"
+# indice dei campi: settingsFields.ts e un file per sezione in fields/
+FIELDS_TEXT = " ".join(p.read_text(encoding="utf-8")
+                        for p in [SETTINGS_TS / "settingsFields.ts", *sorted((SETTINGS_TS / "fields").glob("*.ts"))])
 
 
 def test_every_frontend_field_is_accepted_by_the_api() -> None:
     """Ogni numero o interruttore delle Impostazioni si salva con PUT /settings/app (falsi «Salvato»)."""
-    keys = set(re.findall(r'\b[ns]\(\s*"([a-z_]+)"', FIELDS_TS.read_text(encoding="utf-8")))
+    keys = set(re.findall(r'\b[ns]\(\s*"([a-z_]+)"', FIELDS_TEXT))
     missing = keys - set(AppSettingsIn.model_fields)
     assert keys and not missing, sorted(missing)
 
