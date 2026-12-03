@@ -84,6 +84,28 @@ Ognuno espone un'interfaccia piccola; non si importano gli interni di un altro m
 | plugins | plugin dichiarativi (ruoli, comandi, connettori) |
 | api | rotte FastAPI che collegano i moduli all'interfaccia |
 
+## Contratti e punti di estensione
+Una cosa nuova si aggiunge senza toccare gli interni degli altri moduli; un test di contratto la obbliga a
+comportarsi come le altre.
+- **Fonte di annunci:** adattatore in `jobs/sources/` (`kind`, `fetch(source, query, *, client) -> list[RawJob]`),
+  registrato in `_register_builtin`, `kind` aggiunto a `SourceKind`. In `tests/jobs/test_source_contract.py` un
+  `Case` con le fixture: `fetch` con `httpx.MockTransport` → `RawJob` validi; rete giù → fonte «errore», niente
+  eccezione. Senza caso (o esenzione scritta con il motivo) il test fallisce.
+- **Provider AI:** classe in `ai/providers/` con `name`, `is_local`, `complete`, `list_models` (interfaccia
+  `Provider` in `base.py`; HTTP con `send()` e `readable()`, errori con `error_from_status`), costruita in
+  `ai/runner.py` (`build_provider`). In `tests/ai/test_provider_contract.py` uno `Spec` con la risposta valida: lo
+  stesso controllo di 401/403/429/5xx/400, rete giù e risposta illeggibile → `ProviderError` del tipo giusto.
+- **Connettore:** voce in `catalog/connectors.yaml` (schema in `catalog/connectors.py`), verificata da
+  `tests/catalog/test_connectors_library.py`; segreti solo nella cassaforte.
+- **Ruolo AI:** cartella `roles/<ruolo>/` copiata da `roles/_template/` (`role.yaml`, `system.md`, eventuali `skills/`),
+  chiamata con `ai.runner.run_role`; `tests/ai/test_role_labels.py` vuole etichetta e gruppo in italiano.
+- **Confini tra moduli:** ogni modulo espone i nomi usati dagli altri nel suo `__init__.py` (già fatto per
+  `profiles`, `cv`, `privacy`); pubblici anche `models`, `service`, `api`, `schemas` e `ai.runner`.
+  `tests/test_boundaries.py` conta gli import di file interni di un altro modulo: non possono superare il numero
+  in `backend/confini-base.txt` e, quando scendono, la base si abbassa.
+- **Client TypeScript:** generato da `scripts/client.sh` dall'OpenAPI del backend; `prepr.sh` lo rigenera
+  (`--verifica`) e si ferma se differisce da quello committato.
+
 ## Strumenti di sviluppo
 - **Controlli:**
   - `scripts/quick.sh`: test, lint e build, durante la task;
@@ -93,7 +115,7 @@ Ognuno espone un'interfaccia piccola; non si importano gli interni di un altro m
   - `scripts/ci/check.yml`: verifica su GitHub Actions (check.sh senza E2E + 3 giri di E2E), pronta ma non attiva finché il token di `gh` non ha lo scope `workflow`.
   - i test del backend usano un database in una cartella temporanea per processo: due suite insieme non si
     toccano;
-  - `scripts/prepr.sh`: residui di debug, tipi, avviso sulla roadmap.
+  - `scripts/prepr.sh`: residui di debug, client TypeScript allineato all'API, tipi, avviso sulla roadmap.
 - **Altro:**
   - `third_party/`: progetti open source da cui si copia e si adatta, mai importati a runtime;
   - mappa dei progetti in `riuso/`.
