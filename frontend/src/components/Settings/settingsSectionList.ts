@@ -40,7 +40,8 @@ export const SECTIONS: Section[] = [
   {
     id: "sistema",
     title: "Sistema",
-    description: "Stato della ricerca automatica, uso dell'AI e chiavi API.",
+    description:
+      "Stato della ricerca automatica, uso dell'AI, manutenzione del database e chiavi API.",
     sub: true,
   },
   {

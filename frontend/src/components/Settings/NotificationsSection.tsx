@@ -15,6 +15,7 @@ const EVENTS: [string, string][] = [
   ["chiave", "Chiave API non valida"],
   ["ricerca_errori", "Ricerca finita con errori"],
   ["tetto_spesa", "Budget AI del mese all'80% o esaurito"],
+  ["manutenzione", "Manutenzione del database (problemi o spazio da liberare)"],
 ]
 
 function EventTable({

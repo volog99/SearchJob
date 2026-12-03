@@ -33,6 +33,9 @@ flowchart LR
   build fallisce resta la versione precedente e `setup_env.py frontend-failed` lascia
   `data/.interfaccia-non-aggiornata`: l'app lo mostra sotto l'intestazione (`GET /utils/startup-status/`,
   `core/startup.py`) finché una build non riesce (errore 290).
+  Il backup all'avvio ruota solo le proprie cartelle (5 più l'ultima per schema) e non ruota se la copia del
+  database non è sana (errore 450). Un ripristino con uno schema più vecchio lascia `data/.ripristino-da-completare`:
+  la stessa barra chiede di riavviare finché la migrazione non l'ha aggiornato (errore 451).
 - **Accesso:** utente unico con login automatico (`POST /login/auto`). Con l'interruttore «Più utenti» tornano le
   pagine di accesso.
 - **Backend:** FastAPI e SQLModel su SQLite in modalità WAL (`core/db.py`), migrazioni in
@@ -64,6 +67,7 @@ Ognuno espone un'interfaccia piccola; non si importano gli interni di un altro m
 | mail | lettura e invio della posta (password per le app) |
 | assistant | chat con strumenti in sola lettura, simulazione di colloquio |
 | settings | impostazioni globali dell'app |
+| maintenance | manutenzione del database: ogni mese backup, `quick_check`, VACUUM e optimize (stato in `data/manutenzione.json`, backup verificati con marcatore `.ok` in `data/backup/*_manutenzione`, ne restano 3; salta se è in corso una ricerca); pulizia dei dati vecchi solo proposta e confermata, con backup verificato prima (`*_pulizia`, ne restano 3); ripristino dell'ultimo backup buono con schema non più nuovo del codice (al riavvio il database sostituito va in `data/backup/*_prima-del-ripristino`; controlli dei file SQLite in `core/dbcheck.py`, condivisi con il ripristino da `.sjbak`) |
 | catalog | cataloghi per la selezione rapida |
 | quicksearch | ricerca veloce FTS5 su annunci, aziende e contatti |
 | affinity | affinità annuncio-profilo calcolata in locale (`model2vec`) |
