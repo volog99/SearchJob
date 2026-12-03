@@ -56,7 +56,7 @@ Ognuno espone un'interfaccia piccola; non si importano gli interni di un altro m
 | core | configurazione, database, sicurezza, cassaforte |
 | privacy | pseudonimizzazione e ripristino dei dati personali prima del cloud |
 | ai | runner, provider, ruoli, stima dei costi, chiavi |
-| profiles | profili dell'utente e preferenze |
+| profiles | profili dell'utente e preferenze; `profiles.imports`: archivio LinkedIn e CV Europass (anteprima, scelta, export XML) |
 | documents | documenti caricati (quelli d'identità mai al cloud) |
 | cv | CV su misura, render HTML→PDF, verifica di fedeltà |
 | jobs | annunci: fonti, ATS, deduplica, classificazione, scadenze, confronto |
