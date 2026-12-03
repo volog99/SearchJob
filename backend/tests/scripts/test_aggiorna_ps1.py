@@ -28,6 +28,7 @@ if ($RealInstall) {
     # Install-Version vero, strumenti finti: uv riesce; con rompe-build.txt la build esce con Fail come in avvia.ps1
     # quando manca index.html.
     function uv { Add-Content -Path $Calls -Value "uv"; $global:LASTEXITCODE = 0 }
+    function Invoke-UvSync { uv sync; return $LASTEXITCODE }  # passi.ps1, provato in test_passi_ps1.py
     function Build-Frontend {
         if (Test-Path (Join-Path $Root "rompe-build.txt")) { Fail "manca index.html" }
         Add-Content -Path $Calls -Value "build"
@@ -192,5 +193,6 @@ def test_relaunch_stops_after_the_limit(tmp_path: Path) -> None:
 def test_launcher_relaunches_only_after_a_successful_update() -> None:
     """Contratto con avvia.ps1: parametro del rilancio e rilancio solo se Update-SearchJob riesce."""
     text = (REPO / "scripts" / "windows" / "avvia.ps1").read_text(encoding="utf-8-sig")
-    assert "param([int]$Relaunch = 0)" in text
+    assert "[int]$Relaunch = 0)" in text  # param([switch]$Misura, [int]$Relaunch = 0) dopo T8
+    assert "Invoke-UvSync" in (REPO / "scripts" / "windows" / "passi.ps1").read_text(encoding="utf-8-sig")
     assert "if (Update-SearchJob $Root | Select-Object -Last 1) { Invoke-Relaunch $PSCommandPath $Relaunch }" in text

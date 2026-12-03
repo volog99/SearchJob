@@ -1,12 +1,16 @@
 ﻿# SearchJob: avvio con doppio clic su Windows, senza Docker (docs/avvio.md, «Windows: doppio clic»).
 # Installa gli strumenti mancanti solo per l'utente (nessun permesso di amministratore), configura .env al
 # primo avvio, prepara backend e interfaccia, fa il backup dei dati, aggiorna il database e avvia SearchJob.
-# Riparte da solo dopo «Applica» della modalità sviluppatore (codice 3) e dopo «Aggiorna» (codice 4). Registro: data\logs\avvio.log
-param([int]$Relaunch = 0)  # rilanci dopo un aggiornamento riuscito (Invoke-Relaunch in aggiorna.ps1)
+# Riparte da solo dopo «Applica» della modalità sviluppatore (codice 3) e dopo «Aggiorna» (codice 4). Registro:
+# data\logs\avvio.log, con il tempo di ogni passo (passi.ps1). -Misura (CI): niente browser né collegamento,
+# server spento appena pronto. -Relaunch: rilanci dopo un aggiornamento riuscito (Invoke-Relaunch in aggiorna.ps1).
+param([switch]$Misura, [int]$Relaunch = 0)
 $ErrorActionPreference = "Continue"
 $Root = (Resolve-Path (Join-Path $PSScriptRoot "..\..")).Path
 Set-Location $Root
 New-Item -ItemType Directory -Force -Path "data\logs" | Out-Null
+. (Join-Path $PSScriptRoot "passi.ps1")  # tempi e salti dei passi
+Limit-Log (Join-Path $Root "data\logs\avvio.log")  # oltre 1 MB diventa avvio.log.old
 Start-Transcript -Path "data\logs\avvio.log" -Append | Out-Null
 $PortFile = Join-Path $Root "data\porta.txt"
 
@@ -16,6 +20,7 @@ $script:Logging = $true
 $script:Started = $false
 # Chiude il registro una volta sola; se il server era partito scrive l'ora dello spegnimento.
 function Stop-Log {
+    Stop-Step
     if ($script:Started) { $script:Started = $false; Say "SearchJob spento alle $(Get-Date -Format 'HH:mm')." }
     if ($script:Logging) { $script:Logging = $false; Stop-Transcript | Out-Null }
 }
@@ -42,11 +47,10 @@ function Test-Up([string]$port) {
 function Py { & uv run --no-project --quiet python (Join-Path $Root "scripts\setup_env.py") @args }
 function Build-Frontend {
     Py frontend-stale
-    if ($LASTEXITCODE -eq 10) { return }  # aggiornata; 0 = da ricompilare, altro (crash) = si ricompila per sicurezza
+    if ($LASTEXITCODE -eq 10) { Skip-Step; return }  # aggiornata; 0 = da ricompilare, altro (crash) = si ricompila per sicurezza
     Say "Preparo l'interfaccia (solo quando è cambiata)..."
     Push-Location (Join-Path $Root "frontend")
-    bun install --frozen-lockfile
-    $result = $LASTEXITCODE
+    $result = Install-FrontendDeps  # bun install solo se bun.lock o package.json sono cambiati
     if ($result -eq 0) { bun run build; $result = $LASTEXITCODE }
     Pop-Location
     if ($result -ne 0) {
@@ -79,6 +83,7 @@ if (Test-Path $PortFile) {
     Remove-Item $PortFile, (Join-Path $Root "data\server.pid") -ErrorAction SilentlyContinue
 }
 
+Start-Step "strumenti (uv e bun)"
 # 1. Strumenti (solo per l'utente, senza permessi di amministratore).
 if (-not (Get-Command uv -ErrorAction SilentlyContinue)) {
     Say "Installo uv (porta con sé Python)..."
@@ -95,10 +100,12 @@ if (-not (Get-Command bun -ErrorAction SilentlyContinue)) {
     if (-not (Get-Command bun -ErrorAction SilentlyContinue)) { Fail "bun installato ma non trovato: chiudi e riapri il file." }
 }
 
+Start-Step "controlli di Windows"
 # 2. Problemi tipici di Windows (OneDrive, percorso lungo, spazio su disco).
 Py preflight
 if ($LASTEXITCODE -eq 2) { Fail "Risolvi il problema indicato sopra e riapri il file." }
 
+Start-Step "configurazione (.env)"
 # 3. Configurazione automatica al primo avvio (.env con segreti casuali, mai sovrascritto).
 Py env
 if ($LASTEXITCODE -ne 0) { Fail "Configurazione automatica (.env) non riuscita: vedi il messaggio sopra." }
@@ -107,27 +114,14 @@ if ($LASTEXITCODE -ne 0) { Fail "Configurazione automatica (.env) non riuscita: 
 #    con il codice 4 e qui Update-SearchJob aggiorna, oppure torna alla versione di prima (aggiorna.ps1).
 . (Join-Path $PSScriptRoot "aggiorna.ps1")
 
-# 5. Backend e Chromium (per i PDF dei CV).
-Say "Preparo il backend (il primo avvio richiede qualche minuto)..."
-Push-Location (Join-Path $Root "backend")
-uv sync --quiet
-$synced = $LASTEXITCODE
-Pop-Location
-if ($synced -ne 0) { Fail "Installazione delle dipendenze del backend non riuscita." }
-$ChromiumMark = Join-Path $Root "data\.chromium"
-if (-not (Test-Path $ChromiumMark)) {
-    Say "Installo Chromium per i PDF dei CV..."
-    Push-Location (Join-Path $Root "backend")
-    uv run --quiet playwright install chromium
-    $chromium = $LASTEXITCODE
-    Pop-Location
-    if ($chromium -eq 0) { New-Item -ItemType File -Force -Path $ChromiumMark | Out-Null }
-    else { Warn "Chromium non installato: i PDF dei CV non si potranno generare. Riprova al prossimo avvio." }
-}
+# 5. Backend e Chromium (per i PDF dei CV), solo se le dipendenze sono cambiate.
+Install-Backend
 
 # 6. Interfaccia.
+Start-Step "interfaccia"
 Build-Frontend
 
+Start-Step "Tesseract e collegamento sul Desktop"
 # 7. Facoltativo: Tesseract per leggere i documenti scansionati.
 if (-not (Get-Command tesseract -ErrorAction SilentlyContinue)) {
     Warn "Nota: Tesseract (lettura dei documenti scansionati) non è installato. Facoltativo: winget install UB-Mannheim.TesseractOCR"
@@ -135,7 +129,7 @@ if (-not (Get-Command tesseract -ErrorAction SilentlyContinue)) {
 
 # 8. Collegamento «SearchJob» sul Desktop (una volta).
 $Shortcut = Join-Path ([Environment]::GetFolderPath("Desktop")) "SearchJob.lnk"
-if (-not (Test-Path $Shortcut)) {
+if (-not $Misura -and -not (Test-Path $Shortcut)) {
     try {
         $shell = New-Object -ComObject WScript.Shell
         $link = $shell.CreateShortcut($Shortcut)
@@ -146,6 +140,7 @@ if (-not (Test-Path $Shortcut)) {
     } catch { Warn "Collegamento sul Desktop non creato: si può avviare sempre da questo file." }
 }
 
+Start-Step "porta"
 # 9. Avvio, apertura del browser e riavvio dopo «Applica» della modalità sviluppatore.
 $Port = "$(Py port 8000)".Trim()
 $BindHost = "$(Py host)".Trim()
@@ -154,46 +149,34 @@ $env:RESTART_ON_APPLY = "true"
 $env:UPDATE_ON_EXIT = "true"
 $StopFlag = Join-Path $Root "data\stop.flag"
 Remove-Item $StopFlag -ErrorAction SilentlyContinue
-Start-Job -ArgumentList $Port -ScriptBlock {
-    param($p)
-    for ($i = 0; $i -lt 180; $i++) {
-        try {
-            Invoke-WebRequest -UseBasicParsing -TimeoutSec 2 "http://127.0.0.1:$p/api/v1/utils/health-check/" | Out-Null
-            Start-Process "http://localhost:$p"
-            return
-        } catch { Start-Sleep -Seconds 1 }
-    }
-} | Out-Null
-
 $proc = $null
 # finally: la riga «spento alle» e la pulizia arrivano anche con Ctrl+C, «Ferma SearchJob.bat» o un errore
 try {
 while ($true) {
+    Start-Step "backup dei dati"
     Py backup  # senza copia dei dati il database non si aggiorna: una migrazione fallita non avrebbe ritorno
     if ($LASTEXITCODE -ne 0) { Fail "Backup dei dati non riuscito: per sicurezza il database non viene aggiornato." }
+    Update-Database  # migrazioni e account solo se il database non è all'ultima versione
     Push-Location (Join-Path $Root "backend")
-    uv run alembic upgrade head
-    if ($LASTEXITCODE -ne 0) { Pop-Location; Fail "Aggiornamento del database non riuscito: i tuoi dati sono al sicuro in data\backup." }
-    uv run python searchjob/initial_data.py  # account amministratore da .env (solo se manca)
-    if ($LASTEXITCODE -ne 0) { Pop-Location; Fail "Creazione dell'account amministratore non riuscita." }
     Say "SearchJob è acceso su http://localhost:$Port  -  per spegnerlo: «Ferma SearchJob.bat»"
     if ($BindHost -eq "0.0.0.0") { Warn "Accesso dalla rete di casa attivo (ACCESSO_RETE=true in .env): senza password, chiunque nella rete vede i tuoi dati. Spegnilo se non ti serve." }
     $proc = Start-Process -FilePath "uv" -ArgumentList @("run", "fastapi", "run", "searchjob/main.py", "--host", $BindHost, "--port", $Port) -NoNewWindow -PassThru
     $null = $proc.Handle  # serve per leggere il codice d'uscita
     $script:Started = $true
     Set-Content -Path (Join-Path $Root "data\server.pid") -Value $proc.Id
-    while (-not $proc.WaitForExit(500)) { }  # attesa a passi brevi: Ctrl+C viene gestito subito
+    Wait-Server $proc $Port  # apre il browser appena il server risponde
     $proc.WaitForExit()
     $code = $proc.ExitCode
     Pop-Location
     if (Test-Path $StopFlag) { Remove-Item $StopFlag -ErrorAction SilentlyContinue; break }
-    if ($code -eq 3) { Say "Riavvio con la personalizzazione applicata..."; Build-Frontend; continue }
-    if ($code -eq 4) { if (Update-SearchJob $Root | Select-Object -Last 1) { Invoke-Relaunch $PSCommandPath $Relaunch }; continue }
+    if ($code -eq 3) { Say "Riavvio con la personalizzazione applicata..."; Start-Step "interfaccia"; Build-Frontend; continue }
+    # dopo il rilancio ogni passo ricalcola impronte e controlli: niente è dato per buono dall'avvio di prima
+    if ($code -eq 4) { Start-Step "aggiornamento"; if (Update-SearchJob $Root | Select-Object -Last 1) { Invoke-Relaunch $PSCommandPath $Relaunch }; continue }
     Push-Location (Join-Path $Root "backend")
     uv run python -m searchjob.assistant.devmode.rollback
     $rolled = $LASTEXITCODE
     Pop-Location
-    if ($rolled -eq 0) { Warn "La personalizzazione non partiva: ripristinata la versione precedente."; Build-Frontend; continue }
+    if ($rolled -eq 0) { Warn "La personalizzazione non partiva: ripristinata la versione precedente."; Start-Step "interfaccia"; Build-Frontend; continue }
     Fail "SearchJob si è fermato (codice $code)."
 }
 } finally {
