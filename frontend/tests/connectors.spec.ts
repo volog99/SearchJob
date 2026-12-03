@@ -424,6 +424,9 @@ test("doppio clic su Installa e su Aggiungi: una sola richiesta", async ({
   )
   const installs = await slow(page, "**/api/v1/plugins/library/*", PLUGIN)
   await page.goto("/collegamenti")
+  // La scheda MCP sopra la libreria si riempie dopo: prima che la pagina smetta di spostarsi, il menù resterebbe
+  // fuori dallo schermo (errore 521)
+  await page.getByText('"mcpServers"').waitFor()
   await page.getByLabel("Libreria dei plugin").click()
   await page.getByRole("option", { name: /Testi/ }).click()
   await page.getByRole("button", { name: "Installa", exact: true }).dblclick()
