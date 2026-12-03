@@ -1,0 +1,11 @@
+{"name": "Acme Finta", "description": "Azienda finta.", "jobs": [
+  {"title": "Magazziniere", "shortcode": "AB12CD34", "code": "", "employment_type": "Full-time",
+   "telecommuting": false, "department": "Logistica", "url": "https://apply.workable.com/j/AB12CD34",
+   "shortlink": "https://apply.workable.com/j/AB12CD34", "application_url": "https://apply.workable.com/j/AB12CD34/apply",
+   "published_on": "2026-11-01", "created_at": "2026-10-30", "country": "Italy", "city": "Milano", "state": "Lombardia",
+   "education": "", "experience": "", "function": "", "industry": "", "locations": [],
+   "description": "<p>Gestione del magazzino.</p>"},
+  {"title": "Sviluppatore web", "shortcode": "EF56GH78", "employment_type": "", "telecommuting": true,
+   "url": "https://apply.workable.com/j/EF56GH78", "application_url": null, "published_on": null,
+   "country": "", "city": "", "state": "", "description": null}
+]}

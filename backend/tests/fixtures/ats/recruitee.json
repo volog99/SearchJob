@@ -1,0 +1,16 @@
+{"offers": [
+  {"id": 101, "slug": "magazziniere", "title": "Magazziniere", "status": "published",
+   "careers_url": "https://acmefinta.recruitee.com/o/magazziniere",
+   "careers_apply_url": "https://acmefinta.recruitee.com/o/magazziniere/c/new",
+   "location": "Bergamo, Italia", "city": "Bergamo", "country": "Italia", "country_code": "IT",
+   "remote": false, "hybrid": false, "on_site": true,
+   "description": "<p>Gestione del magazzino.</p>", "requirements": "<p>Patentino del muletto.</p>",
+   "employment_type_code": "fulltime_permanent", "published_at": "2026-11-01 09:00:00 UTC",
+   "salary": {"min": "26000", "max": "30000", "period": "year", "currency": "EUR"},
+   "department": "Logistica", "company_name": "Acme Finta", "mailbox_email": "finto@esempio.it"},
+  {"id": 102, "slug": "addetta-paghe", "title": "Addetta paghe", "status": "published",
+   "careers_url": "https://acmefinta.recruitee.com/o/addetta-paghe", "careers_apply_url": null,
+   "location": "", "city": null, "country": null, "remote": true, "description": null, "requirements": null,
+   "employment_type_code": null, "published_at": null,
+   "salary": {"min": "2000", "max": null, "period": "month", "currency": "EUR"}, "company_name": null}
+]}

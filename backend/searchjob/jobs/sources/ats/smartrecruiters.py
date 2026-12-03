@@ -1,4 +1,7 @@
 # Adattato da career-ops/providers/smartrecruiters.mjs
+# Nota (T11, verificato il 03/12/2026): il robots.txt di api.smartrecruiters.com permette /v1/companies/ solo a
+# LinkedInBot e vieta tutto agli altri. La Posting API resta quella pubblica e documentata per le pagine carriere:
+# si legge solo la pagina di un'azienda aggiunta a mano da chi usa l'app, mai in giro su altri tenant.
 from datetime import UTC, datetime
 
 import httpx

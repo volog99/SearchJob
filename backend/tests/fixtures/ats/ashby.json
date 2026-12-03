@@ -1,0 +1,23 @@
+{"apiVersion": "1", "jobs": [
+  {"id": "0a000000-0000-4000-8000-000000000001", "title": "Magazziniere", "department": "Logistica", "team": "Magazzino",
+   "employmentType": "FullTime", "location": "Bergamo, Italia", "secondaryLocations": [{"location": "Brescia"}],
+   "publishedAt": "2026-11-02T09:00:00.000+00:00", "isListed": true, "isRemote": false, "workplaceType": "OnSite",
+   "jobUrl": "https://jobs.ashbyhq.com/acmefinta/0a000000-0000-4000-8000-000000000001",
+   "applyUrl": "https://jobs.ashbyhq.com/acmefinta/0a000000-0000-4000-8000-000000000001/application",
+   "descriptionPlain": "Gestione del magazzino.",
+   "compensation": {"compensationTierSummary": "€28K – €32K", "compensationTiers": [{"components": [
+     {"compensationType": "EquityPercentage", "interval": "NONE", "currencyCode": null, "minValue": null, "maxValue": null},
+     {"compensationType": "Salary", "interval": "1 YEAR", "currencyCode": "EUR", "minValue": 28000, "maxValue": 32000,
+      "summary": "€28K – €32K"}]}]}},
+  {"id": "0a000000-0000-4000-8000-000000000002", "title": "Data engineer", "employmentType": "FullTime",
+   "location": "Remote (EU)", "secondaryLocations": [], "publishedAt": "2026-11-03T09:00:00.000+00:00",
+   "isListed": true, "isRemote": true, "workplaceType": "Remote",
+   "jobUrl": "https://jobs.ashbyhq.com/acmefinta/0a000000-0000-4000-8000-000000000002",
+   "applyUrl": "https://jobs.ashbyhq.com/acmefinta/0a000000-0000-4000-8000-000000000002/application",
+   "descriptionPlain": "Pipeline di dati.",
+   "compensation": {"compensationTiers": [{"components": [
+     {"compensationType": "Salary", "interval": "1 YEAR", "currencyCode": "USD", "minValue": 90000, "maxValue": 120000,
+      "summary": "$90K – $120K"}]}]}},
+  {"id": "0a000000-0000-4000-8000-000000000003", "title": "Annuncio non pubblico", "isListed": false,
+   "jobUrl": "https://jobs.ashbyhq.com/acmefinta/0a000000-0000-4000-8000-000000000003"}
+]}

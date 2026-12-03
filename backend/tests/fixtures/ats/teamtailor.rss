@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:tt="https://teamtailor.com/locations">
+  <channel>
+    <title>Acme Finta</title>
+    <link>https://acmefinta.teamtailor.com/jobs</link>
+    <item>
+      <title>Magazziniere</title>
+      <description>&lt;p&gt;Gestione del magazzino.&lt;/p&gt;</description>
+      <pubDate>Mon, 02 Nov 2026 10:00:00 +0100</pubDate>
+      <link>https://acmefinta.teamtailor.com/jobs/1001-magazziniere</link>
+      <remoteStatus>none</remoteStatus>
+      <guid>00000000-0000-4000-8000-00000000a001</guid>
+      <tt:locations>
+        <tt:location><tt:name>Sede di Bergamo</tt:name><tt:city>Bergamo</tt:city><tt:country>Italia</tt:country></tt:location>
+      </tt:locations>
+      <tt:department>Logistica</tt:department>
+    </item>
+    <item>
+      <title>Sviluppatore web</title>
+      <description>&lt;p&gt;Sviluppo del sito.&lt;/p&gt;</description>
+      <pubDate>Tue, 03 Nov 2026 10:00:00 +0100</pubDate>
+      <link>https://acmefinta.teamtailor.com/jobs/1002-sviluppatore-web</link>
+      <remoteStatus>fully</remoteStatus>
+      <guid>00000000-0000-4000-8000-00000000a002</guid>
+      <tt:locations/>
+    </item>
+  </channel>
+</rss>
