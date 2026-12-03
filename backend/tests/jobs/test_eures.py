@@ -110,6 +110,19 @@ def test_missing_fields_never_break_the_vacancy() -> None:
 
 
 @pytest.mark.usefixtures("waits")
+def test_strange_values_never_drop_the_source() -> None:
+    odd = [{"id": f"U1RSQU5P{i}", "title": "magazziniere", "creationDate": date} for i, date in
+           enumerate((10**30, -5, 1796122837847000, 1e300, "ieri"))]
+    odd.append({"id": "U1RSQU5PX", "title": "magazziniere", "positionScheduleCodes": [["fulltime"], 3, None],
+                "employer": {"name": 42}, "positionOfferingCode": ["temporary"]})
+    odd.append({"id": "U1RSQU5PY", "title": "magazziniere", "employer": {"name": "  <b>Ditta</b> &amp; Figli  "}})
+    jobs, _ = _run(_source(), SearchQuery(), lambda _b: httpx.Response(200, json={"numberRecords": 7, "jvs": odd}))
+    assert len(jobs) == 7 and all(j.posted_at is None for j in jobs[:5])
+    assert jobs[5].schedule is None and jobs[5].company is None and jobs[5].contract is None
+    assert jobs[6].company == "Ditta & Figli"
+
+
+@pytest.mark.usefixtures("waits")
 def test_vacancy_without_id_or_title_is_skipped() -> None:
     broken = [{"title": "senza id"}, {"id": "QUJD"}, {"id": "a/../b", "title": "x"}, "non un oggetto"]
     good = {"id": "QUJDRA", "title": "magazziniere"}

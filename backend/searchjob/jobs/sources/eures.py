@@ -157,6 +157,16 @@ def _place_label(places: list[tuple[str, str | None]]) -> str | None:
     return _COUNTRIES.get(places[0][0], places[0][0])
 
 
+def _day(millis: Any) -> str | None:
+    """Giorno UTC da millisecondi dall'epoca; valori strani (enormi, negativi, testo) → nessuna data."""
+    if not isinstance(millis, int | float) or isinstance(millis, bool) or millis <= 0:
+        return None
+    try:
+        return datetime.fromtimestamp(millis / 1000, UTC).date().isoformat()
+    except (ValueError, OverflowError, OSError):
+        return None
+
+
 def _job(item: Any, nearby: set[str] | None, now: datetime) -> RawJob | None:
     if not isinstance(item, dict):
         return None
@@ -166,19 +176,19 @@ def _job(item: Any, nearby: set[str] | None, now: datetime) -> RawJob | None:
     places = _places(item)
     if not _wanted(places, nearby):
         return None
-    created = item.get("creationDate")
-    posted = (datetime.fromtimestamp(created / 1000, UTC).date().isoformat()
-              if isinstance(created, int | float) and not isinstance(created, bool) and created > 0 else None)
     employer = item["employer"] if isinstance(item.get("employer"), dict) else {}
-    schedules = [s for s in item.get("positionScheduleCodes") or [] if s in _SCHEDULE]
+    name = employer.get("name")
+    codes = item.get("positionScheduleCodes")
+    schedules = [s for s in codes if isinstance(s, str) and s in _SCHEDULE] if isinstance(codes, list) else []
+    offering = item.get("positionOfferingCode")
     categories = item.get("jobCategoriesCodes") or []
     return RawJob(
         source_kind="eures", external_id=f"eures:{vid}", fetched_at=now, title=title,
-        company=(employer.get("name") or "").strip() or None, location=_place_label(places),
-        url=DETAIL.format(quote(vid, safe="")), posted_at=posted,
+        company=html_text(name) if isinstance(name, str) else None, location=_place_label(places),
+        url=DETAIL.format(quote(vid, safe="")), posted_at=_day(item.get("creationDate")),
         description=html_text(item.get("description")) if isinstance(item.get("description"), str) else None,
         schedule=_SCHEDULE[schedules[0]] if schedules else None,
-        contract=_CONTRACT.get(str(item.get("positionOfferingCode") or "")),
+        contract=_CONTRACT.get(offering) if isinstance(offering, str) else None,
         raw={"board": "eures", "attribution": "via EURES", "posti": item.get("numberOfPosts"),
              "esco": [c for c in categories if isinstance(c, str) and "/esco/occupation/" in c]})
 
