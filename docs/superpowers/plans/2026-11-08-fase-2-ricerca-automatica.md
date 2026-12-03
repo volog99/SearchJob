@@ -1,5 +1,7 @@
 # Fase 2 — Ricerca automatica: piano di implementazione
 
+**Stato:** eseguito. Unito a `main` il 09/11/2026 (ultimo commit della fase: `b401017`, correzioni della revisione finale); retrospettiva in `docs/ottimizzazione/fase-2.md`. Le caselle qui sotto non sono state spuntate a posteriori: fa fede questa riga (inventario del 02/12/2026, punto 9).
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Quando l'utente preme "Avvia ricerca", o una volta al giorno in automatico, SearchJob:

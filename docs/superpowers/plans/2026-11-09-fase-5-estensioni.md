@@ -1,5 +1,7 @@
 # Fase 5 — Estensioni (7 spec aggiuntivi): piano di implementazione
 
+**Stato:** eseguito. Unito a `main` il 09/11/2026 (ultimo commit della fase: `ea0fbc5`, i 18 problemi minori rinviati); retrospettiva in `docs/ottimizzazione/fase-5.md`, prove a mano in `docs/prove/fase-5.md`. Le caselle qui sotto non sono state spuntate a posteriori: fa fede questa riga (inventario del 02/12/2026, punto 9).
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Implementare i 7 spec aggiuntivi in un'unica fase: annunci affidabili, fonti intelligenti, fonti
