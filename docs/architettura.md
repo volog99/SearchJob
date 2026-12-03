@@ -72,6 +72,7 @@ Ognuno espone un'interfaccia piccola; non si importano gli interni di un altro m
 | checks | controlli sulla scheda profilo (date, buchi, scadenze) più il Revisore AI |
 | commute | tragitto reale casa-lavoro (OSRM, costi) |
 | companies | candidature spontanee alle aziende vicine |
+| jobmap | punti della mappa degli annunci: comuni e aziende con i minuti già in cache, senza rete |
 | connectors | connettori MCP verso servizi esterni |
 | contacts | rubrica dei contatti; `crm.py`: legame, «risentirsi ogni N settimane» (in «Da fare oggi»), chi conosco nell'azienda di un annuncio e bozza di segnalazione (fedele, invio solo dall'utente) |
 | courses | corsi gratuiti e finanziati per le lacune |
@@ -103,6 +104,9 @@ comportarsi come le altre.
   `profiles`, `cv`, `privacy`); pubblici anche `models`, `service`, `api`, `schemas` e `ai.runner`.
   `tests/test_boundaries.py` conta gli import di file interni di un altro modulo: non possono superare il numero
   in `backend/confini-base.txt` e, quando scendono, la base si abbassa.
+- **Librerie copiate nel frontend:** `frontend/src/vendor/<libreria>/` con LICENSE e SOURCE.md (origine, versione,
+  integrità, modifiche), esclusa da Biome; tipi minimi scritti a mano accanto. Oggi solo Leaflet 1.9.4 (BSD-2),
+  caricata a richiesta dalla vista «Mappa» degli Annunci.
 - **Client TypeScript:** generato da `scripts/client.sh` dall'OpenAPI del backend; `prepr.sh` lo rigenera
   (`--verifica`) e si ferma se differisce da quello committato.
 

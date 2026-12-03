@@ -45,6 +45,11 @@ def make_client() -> httpx.Client:
     return httpx.Client(timeout=10, headers={"User-Agent": USER_AGENT})
 
 
+def place_of(name: str | None) -> tuple[str, float, float] | None:
+    found = resolve_comune(name)
+    return (found["n"], found["lat"], found["lon"]) if found else None
+
+
 def _haversine(a: dict[str, Any], b: dict[str, Any]) -> float:
     lat1, lon1, lat2, lon2 = map(math.radians, (a["lat"], a["lon"], b["lat"], b["lon"]))
     h = math.sin((lat2 - lat1) / 2) ** 2 + math.cos(lat1) * math.cos(lat2) * math.sin((lon2 - lon1) / 2) ** 2
