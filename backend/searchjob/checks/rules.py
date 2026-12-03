@@ -10,9 +10,9 @@ from sqlmodel import Session, select
 from searchjob.checks.models import Finding
 from searchjob.core import tasks
 from searchjob.documents.models import SENSITIVE, Document
+from searchjob.profiles import Sheet, normalize_name
 from searchjob.profiles.dates import PartialDate, months_between, parse_it_date
 from searchjob.profiles.models import Profile
-from searchjob.profiles.sheet import Sheet, normalize_name
 
 MIN_GAP_MONTHS = 3
 WARN_DAYS = 60

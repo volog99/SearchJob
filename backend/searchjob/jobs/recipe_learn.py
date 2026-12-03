@@ -15,7 +15,7 @@ from searchjob.ai.runner import run_role
 from searchjob.jobs.htmlreduce import reduce_html
 from searchjob.jobs.limits import limits
 from searchjob.jobs.recipe import Recipe, run_recipe, validate_run
-from searchjob.privacy.sanitize import strip_hidden
+from searchjob.privacy import strip_hidden
 
 Fetch = Callable[[str], str]
 PREVIEW = 3  # annunci di prova

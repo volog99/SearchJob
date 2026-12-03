@@ -16,7 +16,7 @@ from sqlmodel import Session, col, select
 from searchjob.applications.models import Application, ApplicationEvent
 from searchjob.jobs.geo import distance_km
 from searchjob.jobs.models import Job, JobMatch
-from searchjob.profiles.sheet import Sheet
+from searchjob.profiles import Sheet
 
 WAIT_DAYS = 30
 POSITIVE_STATUS = {"colloquio", "offerta"}

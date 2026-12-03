@@ -28,8 +28,8 @@ def _job_title(session: Session, contact: Contact) -> str | None:
 
 def draft_email(session: Session, profile: Any, contact: Contact, motivo: str) -> str:
     from searchjob.ai.runner import run_role
-    from searchjob.cv.fidelity import check_fidelity
-    from searchjob.profiles.sheet import Sheet
+    from searchjob.cv import check_fidelity
+    from searchjob.profiles import Sheet
 
     sheet = Sheet.model_validate(profile.sheet or {})
     payload = {"compito": "email_contatto", "azienda": contact.company_name, "ruolo": contact.role,

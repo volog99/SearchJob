@@ -13,8 +13,8 @@ from searchjob.core.db import engine
 from searchjob.jobs.esco import synonyms
 from searchjob.jobs.models import Source
 from searchjob.jobs.search import build_query
+from searchjob.profiles import Preferences
 from searchjob.profiles.models import Profile
-from searchjob.profiles.preferences import Preferences
 
 MAX_QUERIES = 12
 

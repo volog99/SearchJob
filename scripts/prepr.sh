@@ -12,4 +12,5 @@ hits=$(git diff origin/main...HEAD -- backend/searchjob frontend/src frontend/te
 git diff --quiet origin/main...HEAD -- backend/searchjob frontend/src roles \
   || ! git diff --quiet origin/main...HEAD -- docs/roadmap.md \
   || echo "prepr: avviso, codice cambiato ma docs/roadmap.md no (aggiornalo se cambia lo stato)"
+"$(dirname "$0")/client.sh" --verifica || exit 1  # il client TypeScript segue l'API del backend (S4)
 "$(dirname "$0")/mypy.sh" || exit 1  # i tipi non peggiorano (base in backend/mypy-base.txt)

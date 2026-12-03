@@ -17,11 +17,10 @@ from searchjob.ai.models import AiCall
 from searchjob.ai.runner import AllModelsFailed, automatic, run_role
 from searchjob.core import tasks
 from searchjob.core.errors import friendly
-from searchjob.cv.fidelity import FidelityError, check_fidelity
+from searchjob.cv import FidelityError, check_fidelity
 from searchjob.cv.refresh import sheet_hash
+from searchjob.profiles import Preferences, Sheet
 from searchjob.profiles.models import Profile
-from searchjob.profiles.preferences import Preferences
-from searchjob.profiles.sheet import Sheet
 
 DEFAULT_ESTIMATE_EUR = 0.01
 REFRESH_DELAY = 10.0

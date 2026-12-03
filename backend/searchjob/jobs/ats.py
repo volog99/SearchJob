@@ -7,7 +7,7 @@ import unicodedata
 from pydantic import BaseModel
 
 from searchjob.jobs.models import JobPosting
-from searchjob.profiles.sheet import Sheet
+from searchjob.profiles import Sheet
 
 _STOP = {"di", "del", "della", "con", "per", "e", "in", "il", "la", "le", "un", "una", "a", "da", "o", "the", "and"}
 

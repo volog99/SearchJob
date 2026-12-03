@@ -9,11 +9,11 @@ from sqlmodel import Session, col, select
 from searchjob.ai.runner import run_role
 from searchjob.applications.models import Application, InterviewPrep
 from searchjob.assistant.models import ChatMessage, Conversation
-from searchjob.cv.fidelity import check_fidelity
+from searchjob.cv import check_fidelity
 from searchjob.jobs.models import Job
-from searchjob.privacy.sanitize import sanitize_external
+from searchjob.privacy import sanitize_external
+from searchjob.profiles import Sheet
 from searchjob.profiles.models import Profile
-from searchjob.profiles.sheet import Sheet
 from searchjob.profiles.stories import Story
 
 MAX_QUESTIONS = 8

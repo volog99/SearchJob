@@ -17,7 +17,7 @@ from searchjob.jobs import webpolicy
 from searchjob.jobs.geo import region_of
 from searchjob.jobs.learning import courses_for
 from searchjob.jobs.websearch import SearchBackend, get_backend
-from searchjob.profiles.preferences import Preferences
+from searchjob.profiles import Preferences
 
 KEEP = timedelta(days=30)
 _FREE = re.compile(r"gratuit|finanziat|\bgol\b|fse\s?\+|\bfse\b|voucher|garanzia giovani|senza costi|a costo zero", re.I)

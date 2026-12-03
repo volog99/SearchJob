@@ -23,7 +23,7 @@ from searchjob.core.db import engine
 from searchjob.core.errors import friendly
 from searchjob.core.files import read_file, save_file
 from searchjob.core.vault import VaultLocked
-from searchjob.cv.fidelity import FidelityError
+from searchjob.cv import FidelityError
 from searchjob.cv.privacy_clause import needs_clause
 from searchjob.cv.render import generate_cv, html_to_pdf, render_letter_html
 from searchjob.cv.tailor import tailor_cv

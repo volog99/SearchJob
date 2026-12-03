@@ -20,10 +20,10 @@ from searchjob.ai.roles import ROLES_DIR
 from searchjob.ai.runner import run_role
 from searchjob.companies.models import Company
 from searchjob.companies.sectors import sector as get_sector
-from searchjob.cv.fidelity import check_fidelity
+from searchjob.cv import check_fidelity
 from searchjob.jobs.contacts import strip_contacts
-from searchjob.privacy.sanitize import sanitize_external
-from searchjob.profiles.sheet import Sheet
+from searchjob.privacy import sanitize_external
+from searchjob.profiles import Sheet
 
 FOOTER = "Se preferisce non essere ricontattata, basta rispondere a questa email."
 TEMPLATES = ROLES_DIR / "copywriter" / "templates" / "spontanea"

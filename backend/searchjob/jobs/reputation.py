@@ -18,7 +18,7 @@ from searchjob.jobs.limits import limits
 from searchjob.jobs.models import SourceReputation, SourceReview
 from searchjob.jobs.recipe_learn import NeedsCostConfirmation
 from searchjob.jobs.reviews import Review, collect_reviews
-from searchjob.privacy.sanitize import sanitize_external
+from searchjob.privacy import sanitize_external
 from searchjob.settings.service import get_settings
 
 MIN_REVIEWS = 5

@@ -7,11 +7,11 @@ from sqlmodel import Session
 
 from searchjob.agent_errors import service as agent_errors
 from searchjob.ai.runner import run_role
-from searchjob.cv.fidelity import FidelityError, check_fidelity
+from searchjob.cv import FidelityError, check_fidelity
 from searchjob.jobs.clean import posting_for_ai
 from searchjob.jobs.models import JobPosting
+from searchjob.profiles import Sheet
 from searchjob.profiles.answers import add_pending_question, find_answer
-from searchjob.profiles.sheet import Sheet
 
 _LEFTOVER = re.compile(r"\s*<[A-Z]+_\d+>")
 

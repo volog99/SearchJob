@@ -11,10 +11,10 @@ from sqlmodel import Session, select
 
 from searchjob.ai.runner import run_role
 from searchjob.applications.models import Application, InterviewDebrief
-from searchjob.cv.fidelity import check_fidelity
+from searchjob.cv import check_fidelity
 from searchjob.cv.keywords import _lemmas
+from searchjob.profiles import Sheet
 from searchjob.profiles.answers import Answer, normalize_question
-from searchjob.profiles.sheet import Sheet
 from searchjob.profiles.stories import Story
 
 FIELDS = ("situazione", "compito", "azione", "risultato", "riflessione")

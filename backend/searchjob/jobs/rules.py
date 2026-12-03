@@ -7,8 +7,7 @@ from urllib.parse import urlsplit
 
 from searchjob.jobs.geo import distance_km
 from searchjob.jobs.models import JobPosting
-from searchjob.profiles.preferences import Preferences
-from searchjob.profiles.sheet import Sheet
+from searchjob.profiles import Preferences, Sheet
 
 MIN_ADJ, MAX_ADJ = -20, 10
 

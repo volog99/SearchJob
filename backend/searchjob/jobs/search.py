@@ -30,9 +30,8 @@ from searchjob.jobs.sources import (
 )
 from searchjob.jobs.webpolicy import never_read
 from searchjob.notifications.service import notify
+from searchjob.profiles import Preferences, Sheet
 from searchjob.profiles.models import Profile
-from searchjob.profiles.preferences import Preferences
-from searchjob.profiles.sheet import Sheet
 from searchjob.settings.service import get_settings
 
 LOCK_MINUTES = 30

@@ -20,9 +20,9 @@ from searchjob.core import clock
 from searchjob.jobs.models import Job, JobMatch
 from searchjob.plugins.commands import run_command
 from searchjob.plugins.models import Plugin
-from searchjob.privacy.sanitize import sanitize_external
+from searchjob.privacy import sanitize_external
+from searchjob.profiles import Preferences
 from searchjob.profiles.models import Profile
-from searchjob.profiles.preferences import Preferences
 from searchjob.settings.service import get_settings
 
 NOT_FOUND = {"errore": "non trovato"}

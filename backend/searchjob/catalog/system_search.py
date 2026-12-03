@@ -114,7 +114,7 @@ def local_search(tipo: str, q: str) -> list[CatalogProposal]:
 
 def _web_results(tipo: str, q: str) -> list[dict[str, str]]:
     from searchjob.jobs import websearch
-    from searchjob.privacy.sanitize import sanitize_external
+    from searchjob.privacy import sanitize_external
 
     out = []
     for r in websearch.get_backend().search(f"{q} {WEB_HINTS.get(tipo, '')}".strip(), WEB_RESULTS):

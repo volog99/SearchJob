@@ -202,7 +202,10 @@ def extract_jobpostings(html: str, url: str) -> list[RawJob]:
     return jobs
 
 
-def _sitemap_locs(url: str, client: httpx.Client, depth: int = 0, child: str | None = None) -> list[str]:
+def _sitemap_locs(url: str, client: httpx.Client, depth: int = 0, child: str | None = None,
+                  strict: bool = False) -> list[str]:
+    """Indirizzi della sitemap (e delle sottomappe). Con `strict` una sitemap irraggiungibile (rete giù) solleva
+    l'errore invece di sembrare vuota: serve a chi la usa come elenco principale degli annunci."""
     from searchjob.jobs import (
         webpolicy,  # import ritardato (webpolicy → dedup → sources)
     )
@@ -213,6 +216,10 @@ def _sitemap_locs(url: str, client: httpx.Client, depth: int = 0, child: str | N
         if r.status_code != 200:
             return []
         root = ET.fromstring(r.content)
+    except httpx.TransportError:
+        if strict:
+            raise
+        return []
     except (httpx.HTTPError, ET.ParseError, PermissionError):
         return []
     locs = [el.text.strip() for el in root.iter() if el.tag.endswith("loc") and el.text]
@@ -243,14 +250,17 @@ class JsonLdAdapter:
             return self._with_ai(source, query, fetch_page(url, client, robots), url)
         jobs: list[RawJob] = []
         pages = list(dict.fromkeys([url, *listing_urls(url, client)]))  # la pagina configurata sempre per prima
+        broken: list[httpx.HTTPError] = []
         for page in pages:  # l'attesa per dominio la fa già fetch_page: una sola per pagina (P9)
             try:
                 jobs.extend(extract_jobpostings(fetch_page(page, client, robots), page))
             except PermissionError:
                 if page == url:
                     raise
-            except httpx.HTTPError:
-                continue  # una pagina rotta non ferma le altre
+            except httpx.HTTPError as exc:
+                broken.append(exc)  # una pagina rotta non ferma le altre
+        if len(broken) == len(pages):
+            raise broken[0]  # nessuna pagina leggibile (rete giù): la fonte va in errore, non «0 annunci»
         roles = expand_roles(query.roles)
         return [j for j in jobs if matches_roles(j.title, roles)]
 

@@ -11,7 +11,7 @@ from searchjob.core import clock
 from searchjob.notifications.service import notify
 from searchjob.obligations.models import ObligationDone, ObligationNotice, Summons
 from searchjob.obligations.rules import ObligationDue, schedule
-from searchjob.profiles.preferences import Preferences
+from searchjob.profiles import Preferences
 
 OFFSETS = (7, 1, 0)
 

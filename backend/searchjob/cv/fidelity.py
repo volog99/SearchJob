@@ -10,8 +10,8 @@ from datetime import date
 
 from rapidfuzz import fuzz, utils
 
+from searchjob.profiles import Sheet, normalize_name
 from searchjob.profiles.dates import PartialDate, months_between, parse_it_date
-from searchjob.profiles.sheet import Sheet, normalize_name
 
 
 @dataclass(frozen=True)

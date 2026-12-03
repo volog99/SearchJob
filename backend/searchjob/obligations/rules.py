@@ -8,7 +8,7 @@ from typing import Any, Literal
 import yaml
 from pydantic import BaseModel
 
-from searchjob.profiles.preferences import Support
+from searchjob.profiles import Support
 
 __all__ = ["ObligationDue", "Support", "load_rules", "schedule"]
 

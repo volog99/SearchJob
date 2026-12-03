@@ -12,12 +12,12 @@ from searchjob.ai.runner import run_role
 from searchjob.jobs.backfill import enrich
 from searchjob.jobs.models import Job, JobMatch, JobPosting
 from searchjob.jobs.score import scam_signals, score_job
-from searchjob.privacy.sanitize import sanitize_external
-from searchjob.profiles.preferences import Preferences
+from searchjob.privacy import sanitize_external
+from searchjob.profiles import Preferences
 
 if TYPE_CHECKING:
     from searchjob.jobs.limits import Limits
-from searchjob.profiles.sheet import Sheet
+from searchjob.profiles import Sheet
 from searchjob.settings.service import get_settings
 
 USER_AGENT = "SearchJob/1.0 (uso personale)"

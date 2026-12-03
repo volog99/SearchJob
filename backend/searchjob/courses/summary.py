@@ -15,7 +15,7 @@ from searchjob.courses.models import CourseResult
 from searchjob.jobs import webpolicy
 from searchjob.jobs.contacts import strip_people
 from searchjob.jobs.sources.base import html_text
-from searchjob.privacy.sanitize import sanitize_external
+from searchjob.privacy import sanitize_external
 
 MAX_TEXT = 6000
 ESTIMATE_TOKENS = MAX_TEXT // 4 + 900  # testo massimo + istruzioni + risposta: un tetto, non una media

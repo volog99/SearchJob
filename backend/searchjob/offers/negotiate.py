@@ -11,12 +11,11 @@ from sqlmodel import Session, select
 from searchjob.agent_errors import service as agent_errors
 from searchjob.ai.runner import run_role
 from searchjob.applications.models import Application
-from searchjob.cv.fidelity import FidelityError, check_fidelity
+from searchjob.cv import FidelityError, check_fidelity
 from searchjob.jobs.ccnl import minimum_status
 from searchjob.jobs.legal import current_salary_request
 from searchjob.offers.service import _offer_app, _posting, prefill
-from searchjob.profiles.preferences import Preferences
-from searchjob.profiles.sheet import Sheet
+from searchjob.profiles import Preferences, Sheet
 
 
 def _strengths(sheet: Sheet) -> list[str]:

@@ -40,7 +40,7 @@ def _slug_words(url: str) -> str:
 
 
 def _candidates(cfg: dict[str, Any], client: httpx.Client, roles: list[str], seen: set[str]) -> list[str]:
-    locs = jsonld._sitemap_locs(cfg["sitemap"], client, child=cfg.get("sottomappe"))
+    locs = jsonld._sitemap_locs(cfg["sitemap"], client, child=cfg.get("sottomappe"), strict=True)
     out = [u for u in locs if re.search(cfg["annunci"], urlsplit(u).path) and not forbidden(u, cfg.get("vietati", []))
            and u not in seen and matches_roles(_slug_words(u), roles)]
     return out[:MAX_PER_AGENCY]
@@ -56,11 +56,18 @@ class AgencyAdapter:
         seen = list(source.config.get("visti") or [])
         known, robots = set(seen), {}
         jobs: list[RawJob] = []
+        tried, down = 0, list[httpx.TransportError]()
         for name in names:
             cfg = data.get(name) or {}
             if not cfg.get("sitemap") or cfg.get("solo_email"):
                 continue
-            for url in _candidates(cfg, client, roles, known):
+            tried += 1
+            try:
+                candidates = _candidates(cfg, client, roles, known)
+            except httpx.TransportError as exc:
+                down.append(exc)  # un'agenzia irraggiungibile non ferma le altre
+                continue
+            for url in candidates:
                 try:
                     page = fetch_page(url, client, robots)
                 except (httpx.HTTPError, PermissionError):
@@ -71,5 +78,7 @@ class AgencyAdapter:
                     jobs.append(job)
                 seen.append(url)
                 known.add(url)
+        if down and len(down) == tried:
+            raise down[0]  # nessuna agenzia raggiungibile (rete giù): la fonte va in errore, non «0 annunci»
         source.config = {**source.config, "visti": seen[-KEEP_SEEN:]}
         return jobs

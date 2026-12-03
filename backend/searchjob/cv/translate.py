@@ -15,7 +15,7 @@ from searchjob.agent_errors import service as agent_errors
 from searchjob.ai.runner import run_role
 from searchjob.cv.fidelity import FidelityError, Violation
 from searchjob.cv.models import CvTranslation
-from searchjob.profiles.sheet import Sheet
+from searchjob.profiles import Sheet
 
 _NUM = re.compile(r"\d+(?:[.,]\d+)?")
 _EN = {"the", "and", "with", "for", "our", "you", "we", "are", "of", "is", "experience", "will", "your", "looking"}

@@ -19,10 +19,9 @@ from searchjob.jobs.rules import hard_exclusions, soft_adjustment
 from searchjob.jobs.salary import posting_net
 from searchjob.jobs.scam import scam_signals  # noqa: F401  (alias storico)
 from searchjob.jobs.staleness import staleness
-from searchjob.privacy.sanitize import sanitize_external
-from searchjob.profiles.preferences import Preferences
+from searchjob.privacy import sanitize_external
+from searchjob.profiles import Preferences, Sheet
 from searchjob.profiles.protected import get_category
-from searchjob.profiles.sheet import Sheet
 from searchjob.settings.models import AppSettings
 from searchjob.settings.service import get_settings
 

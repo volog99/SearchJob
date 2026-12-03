@@ -20,7 +20,7 @@ from searchjob.applications.models import Application, ApplicationEvent
 from searchjob.core import audit, clock
 from searchjob.core.files import read_file
 from searchjob.core.vault import VaultLocked, vault
-from searchjob.cv.fidelity import FidelityError
+from searchjob.cv import FidelityError
 from searchjob.cv.privacy_clause import needs_clause
 from searchjob.cv.render import generate_cv
 from searchjob.cv.tailor import tailor_cv

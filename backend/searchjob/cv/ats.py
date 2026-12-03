@@ -6,7 +6,7 @@ import unicodedata
 
 from pydantic import BaseModel
 
-from searchjob.profiles.sheet import Sheet
+from searchjob.profiles import Sheet
 
 WEIGHTS = {"parole": 0.40, "competenze": 0.20, "titolo": 0.15, "sezioni": 0.15, "date": 0.10}
 TITLE_IN_HEADLINE, TITLE_IN_SUMMARY, TITLE_OVERLAP_MAX = 100.0, 75.0, 50.0
