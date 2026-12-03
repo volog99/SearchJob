@@ -97,7 +97,7 @@ Legenda: ✔ provato dal vivo · ~ solo fonti secondarie · **Dip.** = serve una
 | Rubrica come CRM (forza del legame, ogni quanto risentirsi) | Careerflow | Estende i promemoria dei contatti |
 | Analisi di rifiuti e silenzi + diario dell'umore | Steady | Solo in locale |
 | Registro delle referenze | Notion | Dati di terzi |
-| Mappa di annunci e aziende per tempo di tragitto | Huntr | Leaflet da copiare |
+| Mappa di annunci e aziende per tempo di tragitto | Huntr | Leaflet 1.9.4 copiato in `frontend/src/vendor/leaflet/` (BSD-2, T16) |
 | Ricerca a parole libere → filtri | LinkedIn AI | Da verificare con l'assistente |
 | Rapporto per mentore o operatore del CPI | Huntr Advisor | Estende il Registro |
 | Avviso subito sugli annunci molto affini | LinkedIn, Jobright | Con ntfy o email |

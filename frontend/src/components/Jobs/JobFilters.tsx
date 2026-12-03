@@ -1,5 +1,6 @@
 // Filtri degli annunci (grafica 2026-11-10 §6): linguette segmentate con il conteggio in mono, esportazione a destra.
 import { Download } from "lucide-react"
+import type { ReactNode } from "react"
 
 import type { JobWithMatch } from "@/client"
 import { Badge } from "@/components/ui/badge"
@@ -33,11 +34,14 @@ export default function JobFilters({
   counts,
   onChange,
   onExport,
+  children,
 }: {
   filter: Filter
   counts: Record<Filter, number>
   onChange: (f: Filter) => void
   onExport?: (fmt: "xlsx" | "csv") => void
+  /** A destra, prima degli scaricamenti (scelta Elenco/Mappa). */
+  children?: ReactNode
 }) {
   return (
     <div className="flex flex-wrap items-center justify-between gap-3">
@@ -57,19 +61,21 @@ export default function JobFilters({
           ))}
         </TabsList>
       </Tabs>
-      {onExport && (
-        <span className="flex gap-1">
-          {(["xlsx", "csv"] as const).map((fmt) => (
-            <Button
-              key={fmt}
-              size="sm"
-              variant="ghost"
-              onClick={() => onExport(fmt)}
-            >
-              <Download className="size-4" aria-hidden="true" />
-              Scarica {fmt === "xlsx" ? "Excel" : "CSV"}
-            </Button>
-          ))}
+      {(onExport || children) && (
+        <span className="flex flex-wrap items-center gap-1">
+          {children}
+          {onExport &&
+            (["xlsx", "csv"] as const).map((fmt) => (
+              <Button
+                key={fmt}
+                size="sm"
+                variant="ghost"
+                onClick={() => onExport(fmt)}
+              >
+                <Download className="size-4" aria-hidden="true" />
+                Scarica {fmt === "xlsx" ? "Excel" : "CSV"}
+              </Button>
+            ))}
         </span>
       )}
     </div>
