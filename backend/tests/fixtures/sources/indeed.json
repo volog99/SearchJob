@@ -1,0 +1,5 @@
+{"data": {"jobSearch": {"pageInfo": {"nextCursor": null}, "results": [
+  {"job": {"key": "abc123", "title": "Magazziniere <b>carrellista</b>", "sourceEmployerName": "Logistica Finta Srl",
+           "dateOnIndeed": 1762646400000, "description": {"html": "<p>Turni su <b>due</b> giorni.</p>"},
+           "location": {"countryCode": "IT", "admin1Code": "VR", "city": "Verona"}, "employer": null}}
+]}}}
