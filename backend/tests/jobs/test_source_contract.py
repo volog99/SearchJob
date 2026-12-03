@@ -42,6 +42,9 @@ RECIPE = {"version": 1, "start_url": RECIPE_SITE + "/lavora?q={query}&loc={locat
                      "location": {"css": ".place", "attr": "text"}, "date": {"css": "time", "attr": "datetime"}},
           "pagination": {"next": "a[rel=next]", "max_pages": 3}}
 UMANA_JOB = "https://www.umana.it/per-le-persone/offerte-di-lavoro/operaio-di-produzione/316366/"
+SYNERGIE_JOB = "https://www.synergie-italia.it/candidato/offerte-di-lavoro/saldatoretrice-tig-900001"
+SYNERGIE_MAP = ('<?xml version="1.0"?><urlset xmlns="https://www.sitemaps.org/schemas/sitemap/0.9"><url>'
+                f"<loc>{SYNERGIE_JOB}</loc><lastmod>2026-12-02</lastmod></url></urlset>")
 
 
 def _sitemap(*urls: str) -> str:
@@ -96,7 +99,11 @@ CASES: dict[str, list[Case]] = {
                    "https://inpa.gov.it/bandi-e-avvisi/dettaglio-bando-avviso/": _f("concorsi/inpa_bando.html")})],
     "gu_concorsi": [Case({"https://www.gazzettaufficiale.it/rss/S4": _f("concorsi/gu_s4.xml")})],
     "agency": [Case({"https://www.umana.it/jobs-sitemap.xml": _sitemap(UMANA_JOB), UMANA_JOB: _f("agencies/umana.html")},
-                    {"agenzie": ["umana"]})],
+                    {"agenzie": ["umana"]}),
+               Case({"https://www.synergie-italia.it/sitemap-jobs.xml": SYNERGIE_MAP,
+                     SYNERGIE_JOB: _f("agencies/synergie.html")},
+                    {"agenzie": ["synergie"], "ultime_visite": {"synergie": {"data": "2026-12-01", "filtri": "saldatore|aprilia|30"}}},
+                    SearchQuery(roles=["saldatore"], zone="Aprilia", radius_km=30))],
     "jobspy": [Case({"https://apis.indeed.com/graphql": _f("sources/indeed.json")}, query=SearchQuery(roles=["magazziniere"]))],
     "arbeitnow": [Case({"https://www.arbeitnow.com/api/job-board-api": _f("sources/arbeitnow.json")})],
     "remotive": [Case({"https://remotive.com/api/remote-jobs": _f("sources/remotive.json")})],

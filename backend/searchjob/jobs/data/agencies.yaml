@@ -2,17 +2,22 @@
 # sitemap, presenza di JobPosting JSON-LD e robots.txt. `vietati`: percorsi di robots.txt, anche con `*`
 # (robotparser di Python non gestisce i caratteri jolly, quindi si controllano qui prima di scaricare).
 # `annunci`: espressione sul percorso delle pagine di dettaglio. `sottomappe`: filtro dei figli di un indice.
+# T9 (03/12/2026): `luogo` = espressione con il gruppo `luogo` per il filtro per zona prima di scaricare
+# (`luogo_tipo`: comune all'inizio del gruppo, o provincia alla fine; vedi jobs/sources/url_place.py);
+# `crawl_delay`: secondi tra due richieste se il sito li chiede fuori da robots.txt (robots.txt si legge comunque).
 randstad:
   nome: Randstad
   sitemap: https://www.randstad.it/sitemap.xml
   sottomappe: sitemap-jobdetails
   annunci: "^/offerte-lavoro/[^/]+_[^/]+/?$"
+  luogo: "_(?P<luogo>[^_/]+)_[^_/]+/?$"  # …-fmnb_prata-di-pordenone_<id>/
   vietati: ["/job-redirect/*", "/offerte-lavoro/*/km-*", "/offerte-lavoro/*/postcode-*", "/offerte-lavoro/*/sh-*",
             "/offerte-lavoro/*/sd-*", "/offerte-lavoro/*/sw-*", "/offerte-lavoro/*/sm-*", "/offerte-lavoro/*/sa-*"]
 gigroup:
   nome: Gi Group
   sitemap: https://www.gigroup.it/offerte-sitemap.xml
   annunci: "^/offerte-lavoro-dettaglio/"
+  luogo: "^/offerte-lavoro-dettaglio/(?P<luogo>[^/]+)/"  # castel-maggiore-bologna-capo-reparto/<id>/
   vietati: ["/wp-admin/*", "*?*vt=*", "*?*section=*", "*offerta=*", "*regurl=*"]
 manpower:
   nome: Manpower
@@ -23,12 +28,21 @@ adecco:
   nome: Adecco
   sitemap: https://www.adecco.com/sitemap-jobs-italy-it.xml
   annunci: "^/it-it/cerca-lavoro/"
+  luogo: "^/it-it/cerca-lavoro/(?P<luogo>[^/]+)/"  # addetto-al-magazzino-lesmo-monza-e-brianza/<id>
+  luogo_tipo: provincia
   vietati: ["/data/*", "/infos/*", "/sitecore*", "/App_*", "/temp/*", "/upload/*", "/xsl/*"]
 umana:
   nome: Umana
   sitemap: https://www.umana.it/jobs-sitemap.xml
   annunci: "/offerte-di-lavoro/"
   vietati: ["/wp-admin/*"]
+synergie:  # verificata il 2026-12-03: sitemap con lastmod, JobPosting con RAL; nessun luogo nell'indirizzo
+  nome: Synergie
+  sitemap: https://www.synergie-italia.it/sitemap-jobs.xml
+  annunci: "^/candidato/offerte-di-lavoro/[^/]+-[0-9]+/?$"
+  vietati: ["*?distance*"]
 openjobmetis:
   nome: Openjobmetis
-  solo_email: true  # pagine bloccate da Imperva: si usano gli avvisi email del portale
+  # pagine bloccate da Imperva: si usano gli avvisi email del portale. Riverificato il 2026-12-03: anche robots.txt
+  # e sitemap.xml rispondono con la pagina di Incapsula, quindi un lettore HTML dedicato non ha nulla da leggere.
+  solo_email: true
