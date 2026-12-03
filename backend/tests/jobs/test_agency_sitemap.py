@@ -346,6 +346,33 @@ def test_relative_url_in_jsonld_is_made_absolute() -> None:
     assert job.url == job.apply_url == "https://www.sitofinto.it/offerta-di-lavoro-a-bergamo/7.html"
 
 
+def test_redirect_hop_beyond_the_budget_is_left_for_the_next_round(waits: list[float]) -> None:
+    """Revisione PR #42: un salto verso un altro host costa robots.txt e attesa; se non ci sta, la pagina resta."""
+    cdn = "https://cdn.altrohost.it"
+    jobs = [_job("operaio", n) for n in range(1, 3)]
+    jsonld.limiter.slow_down(cdn + "/", 50)
+    jsonld.limiter.wait(cdn + "/riscaldamento")  # usato appena prima: il prossimo accesso tra 50 s
+    asked: list[str] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        url = str(request.url)
+        asked.append(url)
+        if url == SYN_MAP:
+            return httpx.Response(200, text=_sitemap(*((u, "2026-12-02") for u in jobs)))
+        if url in jobs:
+            return httpx.Response(301, headers={"location": cdn + "/annuncio-" + url.rsplit("-", 1)[1]})
+        if url.startswith(cdn) and not url.endswith("/robots.txt"):
+            return httpx.Response(200, text=_page("Operaio"))
+        return httpx.Response(200, text="") if url.endswith("/robots.txt") else httpx.Response(404)
+
+    source = _source("synergie")
+    with httpx.Client(transport=httpx.MockTransport(handler)) as client:
+        get_adapter("agency").fetch(source, SearchQuery(), client=client)
+    assert sum(waits) <= agency_jsonld.CRAWL_BUDGET_S
+    assert not any(u.startswith(cdn + "/annuncio") for u in asked)
+    assert "ultime_visite" not in source.config  # pagine rimaste: si riprova al giro dopo
+
+
 def test_openjobmetis_stays_on_email_alerts() -> None:
     """Riverificato il 03/12/2026: robots.txt e sitemap rispondono con la pagina di Imperva/Incapsula."""
     assert agency_jsonld.agencies()["openjobmetis"].get("solo_email") is True

@@ -22,7 +22,7 @@ from urllib.parse import urlsplit
 import httpx
 import yaml
 
-from searchjob.jobs.manual import USER_AGENT, fetch_page, robots_for
+from searchjob.jobs.manual import USER_AGENT, DeadlineReached, fetch_page, robots_for
 from searchjob.jobs.models import Source
 from searchjob.jobs.sources import jsonld, url_place
 from searchjob.jobs.sources.base import RawJob, SearchQuery, expand_roles, matches_roles
@@ -127,7 +127,10 @@ class AgencyAdapter:
                     complete = False  # tempo finito: le altre al prossimo giro
                     break
                 try:
-                    page = fetch_page(url, client, robots)
+                    page = fetch_page(url, client, robots, deadline=deadline)
+                except DeadlineReached:
+                    complete = False  # un redirect verso un altro host non ci sta più: al prossimo giro
+                    break
                 except PermissionError:
                     continue  # vietata da robots.txt: non cambierà alla prossima visita
                 except httpx.HTTPStatusError as exc:

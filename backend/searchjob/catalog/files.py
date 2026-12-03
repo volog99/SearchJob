@@ -30,3 +30,9 @@ def load_yaml(name: str) -> dict[str, Any]:
     data = data if isinstance(data, dict) else {}
     _cache[path] = (mtime, data)
     return data
+
+
+def save_yaml(name: str, data: dict[str, Any], header: str = "") -> None:
+    """Scrive `catalog/<name>`: intestazione di commenti + YAML nell'ordine dato, a capo LF."""
+    body = yaml.safe_dump(data, allow_unicode=True, sort_keys=False, width=120)
+    (CATALOG_DIR / name).write_text(header + body, encoding="utf-8", newline="\n")

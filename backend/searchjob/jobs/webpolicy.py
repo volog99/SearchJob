@@ -2,6 +2,7 @@
 
 import ipaddress
 import socket
+from collections.abc import Callable
 from typing import Any
 from urllib.parse import urljoin, urlsplit
 
@@ -83,16 +84,24 @@ def _read_capped(response: httpx.Response, max_bytes: int) -> httpx.Response:
     return httpx.Response(response.status_code, headers=headers, content=b"".join(chunks), request=response.request)
 
 
+class ForbiddenRedirect(PermissionError):
+    """Redirect verso un portale o aggregatore che SearchJob non legge."""
+
+
 def safe_get(client: httpx.Client, url: str, *, max_redirects: int = 5,
-             headers: dict[str, str] | None = None, max_bytes: int = MAX_BYTES) -> httpx.Response:
+             headers: dict[str, str] | None = None, max_bytes: int = MAX_BYTES,
+             before_redirect: Callable[[str], None] | None = None) -> httpx.Response:
     """GET che segue i redirect a mano e rifiuta ogni passo verso indirizzi non pubblici o, dopo un redirect,
-    verso portali e aggregatori vietati. Limite noto: tra il controllo DNS e la richiesta httpx risolve di nuovo
-    il nome (un DNS ostile potrebbe cambiare risposta); accettabile per un tool personale in locale."""
+    verso portali e aggregatori vietati. `before_redirect(url)` parte prima di ogni passo dopo il primo (robots.txt
+    e ritmo del nuovo host in `manual.fetch_response`). Limite noto: tra il controllo DNS e la richiesta httpx
+    risolve di nuovo il nome (un DNS ostile potrebbe cambiare risposta); accettabile per un tool personale."""
     for hop in range(max_redirects + 1):
         if private(url):
             raise PermissionError("Indirizzo non pubblico: lettura non consentita")
         if hop and never_read(url):
-            raise PermissionError("Redirect verso un sito che SearchJob non legge")
+            raise ForbiddenRedirect("Redirect verso un sito che SearchJob non legge")
+        if hop and before_redirect is not None:
+            before_redirect(url)
         request = client.build_request("GET", url, headers=headers if not hop else None)
         response = client.send(request, stream=True, follow_redirects=False)
         if not response.is_redirect:

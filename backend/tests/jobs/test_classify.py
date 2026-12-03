@@ -93,6 +93,12 @@ def test_unsafe_or_missing_slug_rejected(url: str) -> None:
     assert catalog_api(url) is None
 
 
+def test_broken_link_in_page_is_skipped() -> None:
+    """Revisione PR #42: un href scritto male («http://[x») non deve far saltare la classificazione."""
+    page = '<a href="http://[x">Lavoro</a><a href="https://jobs.ashbyhq.com/dittafinta">Posizioni</a>'
+    assert classify_site("https://dittafinta.it/lavora", page, None).kind == "endpoint_pubblico"
+
+
 def test_catalog_subdomain_vendor() -> None:
     assert catalog_api("https://dittafinta.recruitee.com/o/magazziniere") == {
         "vendor": "recruitee", "slug": "dittafinta", "url": "https://dittafinta.recruitee.com/api/offers"}

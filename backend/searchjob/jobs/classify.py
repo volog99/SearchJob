@@ -61,7 +61,15 @@ def _listed_guide(url: str) -> str | None:
 
 
 def _links(html: str, base: str) -> list[tuple[str, str]]:
-    return [(urljoin(base, href), text.strip()) for href, text in _HREF.findall(html or "")]
+    out = []
+    for href, text in _HREF.findall(html or ""):
+        try:
+            link = urljoin(base, href)
+            urlsplit(link).hostname  # noqa: B018 — un indirizzo scritto male («http://[x») solleva qui
+        except ValueError:
+            continue  # collegamento rotto nella pagina: si salta, la classificazione continua
+        out.append((link, text.strip()))
+    return out
 
 
 def classify_site(url: str, html: str, robots: urllib.robotparser.RobotFileParser | None,
