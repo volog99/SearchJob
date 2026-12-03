@@ -9,7 +9,15 @@ _CF_RE = re.compile(
     r"\b[A-Z]{6}[0-9LMNPQRSTUV]{2}[A-EHLMPR-T][0-9LMNPQRSTUV]{2}[A-Z][0-9LMNPQRSTUV]{3}[A-Z]\b", re.I)
 _IBAN_RE = re.compile(r"\b[A-Z]{2}\d{2}(?: ?[A-Z0-9]){11,32}", re.I)
 _IBAN_LEN = {"IT": 27, "SM": 27, "FR": 27, "DE": 22, "ES": 24, "GB": 22, "CH": 21, "AT": 20, "BE": 16, "NL": 18}
-_PHONE_RE = re.compile(r"(?<![\w+])(?:\+39|0039)? ?(?:3\d{2}|0\d{1,3})(?:[ .-]?\d){5,8}\b")
+# Fissi e cellulari, con o senza +39/0039; poi 39 senza «+» solo davanti a un cellulare 3xx di 9-10 cifre
+# (`393331234567`, `wa.me/39…`, errore 523). Mai dentro un numero più lungo (`1.350.000.000`)
+_PHONE_RE = re.compile(r"(?<![\w+])(?<!\d[.,])(?:(?:(?:\+39|0039) ?)?(?:3\d{2}|0\d{1,3})(?:[ .-]?\d){5,8}"
+                       r"|39[ .-]?3[1-9]\d(?:[ .-]?\d){6,7})\b")
+# Hanno la forma di un telefono ma non lo sono: date gg.mm.aaaa, importi in migliaia con la valuta accanto
+_DATE_RE = re.compile(r"(?:0[1-9]|[12]\d|3[01])([.-])(?:0[1-9]|1[0-2])\1(?:19|20)\d{2}")
+_THOUSANDS_RE = re.compile(r"\d{1,3}(?:\.\d{3})+")
+_CURRENCY_AFTER_RE = re.compile(r"(?:,\d{1,2})?\s*(?:di\s+)?(?:€|euro\b|eur\b)", re.I)
+_CURRENCY_BEFORE_RE = re.compile(r"(?:€|\beuro|\beur)\s*$", re.I)
 # Gli identificatori (UUID 8-4-4-4-12) non sono dati personali: le loro cifre non sono telefoni né altro
 _UUID_RE = re.compile(r"(?<![\w-])[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}(?![\w-])", re.I)
 _EMAIL_RE = re.compile(r"\b[\w.+-]+@[\w-]+(?:\.[\w-]+)+\b")
@@ -75,6 +83,25 @@ def _iban_spans(text: str) -> list[Span]:
     return spans
 
 
+def _piva_valid(digits: str) -> bool:
+    """Cifra di controllo della partita IVA (11 cifre, algoritmo di Luhn)."""
+    total = sum(int(c) if i % 2 == 0 else (2 * int(c) - 9 if int(c) > 4 else 2 * int(c))
+                for i, c in enumerate(digits[:10]))
+    return (10 - total % 10) % 10 == int(digits[10])
+
+
+def _not_a_phone(text: str, m: re.Match[str]) -> bool:
+    """Date, partite IVA e importi con la forma di un telefono (guardia dell'errore 523)."""
+    raw = m.group(0)
+    if _DATE_RE.fullmatch(raw):
+        return True
+    # i cellulari (3xx) non hanno mai 11 cifre; un fisso di 11 cifre attaccate passa il controllo 1 volta su 10
+    if len(raw) == 11 and raw.isdigit() and raw[0] != "3" and _piva_valid(raw):
+        return True
+    return bool(_THOUSANDS_RE.fullmatch(raw)) and bool(
+        _CURRENCY_AFTER_RE.match(text, m.end()) or _CURRENCY_BEFORE_RE.search(text, 0, m.start()))
+
+
 def fold(text: str) -> str:
     """Minuscole senza accenti, apostrofi tipografici normalizzati; stessa lunghezza del testo."""
     return "".join(unicodedata.normalize("NFD", c)[0].lower() if c not in "’‘`´" else "'" for c in text)
@@ -115,7 +142,7 @@ def find_pii(text: str, known: dict[str, str]) -> list[Span]:
     spans += [Span(m.start(1), m.end(1), "NOME") for m in _LABELLED_NAME_RE.finditer(text)]
     spans += [Span(m.start(), m.end(), "CF") for m in _CF_RE.finditer(text) if cf_valid(m.group(0))]
     spans += [Span(m.start(), m.end(), "EMAIL") for m in _EMAIL_RE.finditer(text)]
-    spans += [Span(m.start(), m.end(), "TEL") for m in _PHONE_RE.finditer(text)]
+    spans += [Span(m.start(), m.end(), "TEL") for m in _PHONE_RE.finditer(text) if not _not_a_phone(text, m)]
     spans += [Span(m.start(), m.end(), "DOC") for r in _DOC_RES for m in r.finditer(text)]
     spans += [Span(m.start(1), m.end(1), "NASCITA") for m in _BIRTH_RE.finditer(text)]
     spans += [Span(m.start(), m.end(), "INDIRIZZO") for m in _ADDRESS_RE.finditer(text)]

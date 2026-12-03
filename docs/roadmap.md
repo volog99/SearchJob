@@ -47,6 +47,8 @@ Com'è fatto il sistema: [`architettura.md`](architettura.md). Regole: [`../AGEN
     - `test_outreach_respects_send_window` falliva 1 volta su 128 per gli id casuali: test con id fissi (errore 422);
     - pytest è il 76–78 % del job `check.sh` su Windows (263 s): proposta di `pytest-xdist` con i numeri in
       `ottimizzazione/stabilizzazione.md`, **serve l'ok dell'utente** (dipendenza nuova; guadagno per PR 0,3–1 min);
+    - privacy e MCP (PR `stab-privacy-mcp`): cellulari `39…` senza `+` mascherati, partite IVA, date e importi non
+      più presi per telefoni, `link` dell'annuncio intatto nel server MCP (errori 522, 523, 530);
     - da verificare: nella bacheca il menu «Sposta in…» chiuso cambia stato con le sole frecce in Chrome su Windows?
   - Dopo il merge di S1, nel checkout principale su Windows: `py -3 -I scripts/fine-riga.py` (una volta) porta
     in LF i file estratti prima di `.gitattributes`; senza, biome segna i CRLF.
