@@ -6,7 +6,6 @@ import os
 import sqlite3
 import tempfile
 import zipfile
-from collections.abc import Iterable
 from datetime import datetime
 from pathlib import Path
 
@@ -115,7 +114,7 @@ def apply_pending_restore(data_dir: Path) -> bool:
     except OSError:  # errore 456: il database attuale torna al suo posto, il ripristino aspetta il prossimo avvio
         log.exception("Database ripristinato non messo al suo posto: il ripristino si riprova al prossimo avvio")
         if kept is not None:
-            _put_back(kept, kept.iterdir(), data_dir)
+            _put_back(kept, data_dir)
         return False
     if schema_version(db) != code_head():
         _ask_restart(data_dir)
@@ -144,22 +143,28 @@ def _keep_current(data_dir: Path) -> Path | None:
             moved.append(folder / path.name)
     except OSError:
         log.exception("Database attuale non spostato: il ripristino si riprova al prossimo avvio")
-        _put_back(folder, reversed(moved), data_dir)
+        _put_back(folder, data_dir)  # nella cartella c'è solo ciò che è stato spostato
         raise
     return folder
 
 
-def _put_back(folder: Path, files: Iterable[Path], data_dir: Path) -> None:
-    """Ritorno indietro che non blocca mai l'avvio (errore 455): ogni file prova a tornare in data/; se uno resta
-    nella cartella del backup l'app chiede un riavvio, che completa il ripristino ancora in attesa."""
-    stuck: list[Path] = []
-    for path in list(files):
-        try:
-            path.replace(data_dir / path.name)
-        except OSError:
-            log.exception("%s non tornato al suo posto", path.name)
-            stuck.append(path)
-    if stuck:
+def _put_back(folder: Path, data_dir: Path) -> None:
+    """Ritorno indietro che non blocca mai l'avvio (errore 455). Prima il -wal, poi il database: il database torna
+    solo insieme al suo -wal, mai senza le ultime transazioni (errore 457). Se uno resta bloccato restano insieme
+    nella cartella e l'app chiede un riavvio, che completa il ripristino ancora in attesa."""
+    back: list[Path] = []
+    try:
+        for name in ("searchjob.db-wal", "searchjob.db"):
+            if (folder / name).exists():
+                (folder / name).replace(data_dir / name)
+                back.append(data_dir / name)
+    except OSError:
+        log.exception("Database attuale non tornato al suo posto")
+        for path in back:  # il -wal tornato da solo rientra accanto al suo database
+            try:
+                path.replace(folder / path.name)
+            except OSError:
+                log.exception("%s rimasto in data/ senza il suo database", path.name)
         log.error("Database fuori posto: resta in %s; al prossimo avvio il ripristino si completa", folder)
         _ask_restart(data_dir)
         return
