@@ -21,7 +21,19 @@
   nuova: sotto l'intestazione compare **«C'è una versione nuova di SearchJob»** e in Impostazioni → Sistema,
   scheda **Aggiornamenti**, ci sono i titoli delle novità e il pulsante **Aggiorna** (il controllo scarica solo
   la storia di git: nessun dato tuo esce dal PC);
-- se SearchJob è già acceso, apre solo il browser.
+- se SearchJob è già acceso, apre solo il browser;
+- salta i passi che non servono: le dipendenze del backend (`uv sync`) e dell'interfaccia (`bun install`) solo
+  se `uv.lock`/`pyproject.toml` o `bun.lock`/`package.json` (o `uv.toml`, `bunfig.toml`, `.npmrc`) sono cambiati, Chromium solo se manca la versione
+  chiesta da Playwright, migrazioni e account solo se il database non è all'ultima versione o l'account manca;
+- apre il browser appena il server risponde.
+
+**Tempi dell'avvio.** In `data\logs\avvio.log` ogni passo scrive una riga `[tempo] <passo>: <secondi> s`, con
+«(saltato: non è cambiato nulla)» se non serviva, e alla fine `[tempo] pronto: <secondi> s dall'avvio`.
+Un passo si salta solo se l'impronta dei suoi file d'ingresso, salvata dentro il risultato (`.venv`,
+`node_modules`) **dopo** che il passo è riuscito, è uguale a quella di adesso e il risultato c'è ancora;
+con qualunque dubbio il passo si esegue (`scripts/avvio_passi.py`). Per rifare tutto come una volta:
+`set AVVIO_COMPLETO=1` in una finestra di comando, poi `Avvia SearchJob.bat` dalla stessa finestra.
+La CI misura l'avvio su Windows con `avvia.ps1 -Misura` (niente browser, server spento appena risponde).
 
 **Per spegnerlo:** doppio clic su **`Ferma SearchJob.bat`**.
 
@@ -31,7 +43,7 @@
 **Tesseract** (lettura dei documenti scansionati) è facoltativo:
 `winget install UB-Mannheim.TesseractOCR`.
 
-**Se qualcosa non va,** i registri sono in `data\logs`: `avvio.log` (avvio e spegnimento) e `server.log`
+**Se qualcosa non va,** i registri sono in `data\logs`: `avvio.log` (avvio e spegnimento; oltre 1 MB diventa `avvio.log.old`) e `server.log`
 (errori del server con i dettagli, a rotazione: 3 file da 2 MB).
 - Se l'interfaccia non si ricompila, SearchJob parte con la versione precedente e mostra sotto l'intestazione
   l'avviso giallo **«Interfaccia non aggiornata»** con la data: i dettagli sono in `avvio.log`, al prossimo

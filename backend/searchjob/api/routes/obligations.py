@@ -11,12 +11,13 @@ from sqlmodel import col, select
 from searchjob.api.deps import CurrentUser, SessionDep
 from searchjob.core import clock
 from searchjob.cv import html_to_pdf
+from searchjob.jobs.geo import region_of
 from searchjob.models import Message
 from searchjob.obligations import journal as journal_mod
-from searchjob.obligations import service
+from searchjob.obligations import public_services, service
 from searchjob.obligations.models import Summons
 from searchjob.obligations.rules import ObligationDue
-from searchjob.profiles import Preferences, Support
+from searchjob.profiles import Preferences, Sheet, Support
 from searchjob.profiles.models import get_owned_profile
 
 router = APIRouter(tags=["obligations"])
@@ -50,6 +51,14 @@ def put_supports(profile_id: uuid.UUID, body: list[Support], session: SessionDep
     session.add(profile)
     session.commit()
     return body
+
+
+@router.get("/profiles/{profile_id}/public-services", response_model=public_services.PublicServicesOut)
+def get_public_services(profile_id: uuid.UUID, session: SessionDep, user: CurrentUser) -> public_services.PublicServicesOut:
+    """Servizi pubblici e avvisi (T17): regione dal profilo o dal comune, età dalla data di nascita; tutto facoltativo."""
+    basics = Sheet.model_validate(get_owned_profile(session, user, profile_id).sheet or {}).basics
+    region = basics.location.region or region_of(basics.location.city)
+    return public_services.services_for(region, basics.birthDate, clock.today_rome())
 
 
 @router.get("/profiles/{profile_id}/obligations", response_model=list[ObligationDue])

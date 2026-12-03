@@ -9,6 +9,7 @@ import QueryState from "@/components/Common/QueryState"
 import ActivityJournal from "@/components/Obligations/ActivityJournal"
 import NextDue from "@/components/Obligations/NextDue"
 import ObligationsCalendar from "@/components/Obligations/ObligationsCalendar"
+import PublicServicesCard from "@/components/Obligations/PublicServicesCard"
 import SflCard from "@/components/Obligations/SflCard"
 import SummonsForm from "@/components/Obligations/SummonsForm"
 import SummonsList from "@/components/Obligations/SummonsList"
@@ -82,6 +83,7 @@ function Obblighi() {
         </CardContent>
       </Card>
       <ActivityJournal profileId={id} />
+      <PublicServicesCard profileId={id} />
     </div>
   )
 }
