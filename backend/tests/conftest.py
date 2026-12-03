@@ -42,6 +42,12 @@ def test_db_file() -> Generator[None]:
     shutil.rmtree(TEST_DIR, ignore_errors=True)
 
 
+def pytest_sessionfinish(session: pytest.Session) -> None:
+    """Con pytest -n anche il processo che coordina i worker importa questo file e crea la sua cartella, ma non
+    esegue test né `test_db_file`: la si cancella qui. In serie è già stata cancellata e non succede nulla."""
+    shutil.rmtree(TEST_DIR, ignore_errors=True)
+
+
 @pytest.fixture(scope="session", autouse=True)
 def vault_key_dir(tmp_path_factory: pytest.TempPathFactory) -> Generator[None]:
     """La chiave protetta della cassaforte (core/keyguard) nei test va in una cartella temporanea, mai in data/."""
