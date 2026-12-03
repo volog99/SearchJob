@@ -26,6 +26,7 @@ I numeri vengono da `gh run list` / `gh run view --json jobs` / `gh pr view` e d
 | 03/12/2026 | Revisione indipendente del diff avviata appena la PR è aperta, in parallelo alla CI | #17–#34 |
 | 03/12/2026 | Una PR CLEAN con 8 su 8 si unisce subito, senza riallinearla a `main` | #17–#34 |
 | 03/12/2026 | Riallineamento a `main` di una PR alla volta, non di tutte dopo ogni unione | #17–#34 |
+| 03/12/2026 | `check.sh` con `pytest-xdist` (`-n auto --dist loadfile`): job `check.sh` Windows da 10,0–13,7 a 4,8–6,2 min, Linux da 5,2–7,7 a 3,2–3,6 min; pytest Windows da 543–595 a 146–178 s (5 run di `main` prima, 2 giri dopo sullo stesso commit) | #36 |
 
 ## Confronto
 | Misura | Partenza (PR #9–#12, 03/12) | Dopo cache e E2E robusti (PR #13–#16, 03/12) | Tappe T6–T17 e stabilità (PR #17–#34, 03/12) |
