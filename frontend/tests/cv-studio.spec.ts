@@ -37,7 +37,10 @@ test("studio CV: anteprima, sezioni, salvataggio e punteggio ATS", async ({
     await expect(show).not.toBeChecked({ timeout: 500 })
   }).toPass()
   await expect(preview.getByText("Carrellista con patentino")).toBeHidden()
-  await expect(page.getByText(/Salvato alle/)).toBeVisible() // si salva da solo
+  // si salva da solo; «Salvato alle» compare anche nella barra di stato: si guarda solo l'indicatore (errore 315)
+  await expect(page.getByTestId("stato-salvataggio")).toContainText(
+    "Salvato alle",
+  )
   await page.getByLabel("Confronta con un annuncio").selectOption("__testo__")
   await page
     .getByLabel("Testo dell'annuncio")

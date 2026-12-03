@@ -35,6 +35,10 @@ jobs:
           bun-version: "1.4.4"
       - name: Dipendenze del frontend
         run: cd frontend && bun install --frozen-lockfile
+      # PDF di CV e lettere, compilazione dei form: il backend usa Playwright per Python con il suo Chromium.
+      # Sta nella cache di ms-playwright, non nel .venv: il uv sync di check.sh non lo perde (errore 314)
+      - name: Browser del backend
+        run: cd backend && uv sync --quiet && uv run playwright install --with-deps chromium
       - name: check.sh senza E2E
         run: SKIP_E2E=1 scripts/check.sh
 
@@ -56,7 +60,7 @@ jobs:
       - name: Dipendenze
         run: |
           cd frontend && bun install --frozen-lockfile && bunx playwright install --with-deps chromium
-          cd ../backend && uv sync --quiet
+          cd ../backend && uv sync --quiet && uv run playwright install chromium  # quello del backend, se diverso
       - name: E2E isolati
         run: scripts/e2e.sh --retries=0 --workers=4
       - name: Pagine dei test falliti
