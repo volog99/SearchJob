@@ -83,7 +83,7 @@ Ognuno espone un'interfaccia piccola; non si importano gli interni di un altro m
 | offers | confronto offerte e trattativa |
 | plugins | plugin dichiarativi (ruoli, comandi, connettori) |
 | api | rotte FastAPI che collegano i moduli all'interfaccia |
-| api/mcp_server | server MCP (`python -m searchjob mcp`, stdio) per Claude Desktop: stesse funzioni delle rotte, uscite pseudonimizzate, invii solo con `confirm: true` |
+| api/mcp_server | server MCP (`python -m searchjob mcp`, stdio) per Claude Desktop: stesse funzioni delle rotte, uscite pseudonimizzate, invii solo con `confirm: true` e il codice del riepilogo |
 
 ## Contratti e punti di estensione
 Una cosa nuova si aggiunge senza toccare gli interni degli altri moduli; un test di contratto la obbliga a
@@ -106,8 +106,13 @@ comportarsi come le altre.
   in `backend/confini-base.txt` e, quando scendono, la base si abbassa.
 - **Strumento MCP:** funzione in `api/mcp_server/{read,write,send}_tools.py` che riceve la sessione e restituisce
   `(profilo, dati)`, registrata in `TOOLS` di `server.py` con il tipo (`lettura`, `modifica`, `invio`) che ne fissa
-  le annotazioni; il server maschera ogni uscita con `privacy.pseudonymize()`. Gli strumenti `invio` hanno
-  `confirm: bool = False` (senza: solo il riepilogo) e mai rischi accettati o documenti d'identità.
+  le annotazioni; il server maschera ogni uscita con `privacy.pseudonymize()` (errori compresi: senza profilo noto,
+  con i valori di tutti i profili) e traduce le eccezioni in messaggi italiani distinti (`error_text`). Gli strumenti
+  `invio` hanno `confirm: bool = False` e `codice_conferma: str | None = None`: la prima chiamata dà il riepilogo
+  (azienda, dominio del destinatario, lettera e CV già preparati) e un codice monouso di 10 minuti legato a invio e
+  contenuto (`codes.py`, in memoria); si invia solo con `confirm: true` più quel codice, proprio il materiale
+  mostrato (`applications.service.send_prepared`). Mai rischi accettati o documenti d'identità; i testi esterni
+  passano da `sanitize_external` e i segnali arrivano come `avvisi`.
   `tests/mcp_server/test_mcp_contract.py` controlla nomi, annotazioni, conferma e che il pacchetto importi solo
   interfacce pubbliche.
 - **Client TypeScript:** generato da `scripts/client.sh` dall'OpenAPI del backend; `prepr.sh` lo rigenera
