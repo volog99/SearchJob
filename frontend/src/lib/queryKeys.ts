@@ -71,6 +71,7 @@ export const K = {
   savedSearches: "saved-searches",
   journal: "journal",
   mail: "mail",
+  mcpConfig: "mcp-config",
   noteLinks: "note-links",
   noteTargets: "note-targets",
   noteVersions: "note-versions",

@@ -4,6 +4,7 @@ import logging
 import re
 import uuid
 from collections.abc import Callable
+from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
@@ -21,14 +22,12 @@ from searchjob.core import audit, clock
 from searchjob.core.files import read_file
 from searchjob.core.vault import VaultLocked, vault
 from searchjob.cv import FidelityError
-from searchjob.cv.privacy_clause import needs_clause
-from searchjob.cv.render import generate_cv
-from searchjob.cv.tailor import tailor_cv
-from searchjob.cv.translate import is_english, translate_sheet
+from searchjob.cv.service import draft_cv, save_cv
 from searchjob.documents.models import Document
-from searchjob.insights.experiments import assign, param_for
+from searchjob.insights.experiments import Variant, assign, param_for
 from searchjob.jobs.models import Job, JobMatch, JobPosting
 from searchjob.notifications.service import notify
+from searchjob.profiles import Sheet
 from searchjob.profiles.contacts import effective_contacts
 from searchjob.settings.service import get_settings
 
@@ -93,9 +92,33 @@ def _maybe_sent(session: Session, app: Application) -> bool:
                                                        ApplicationEvent.kind == "invio_in_corso")).first() is not None
 
 
+@dataclass(frozen=True)
+class Prepared:
+    """Lettera e CV di una candidatura via email, già verificati (fedeltà) e salvati."""
+    letter: list[str]  # paragrafi, senza firma
+    sheet: Sheet  # scheda adattata: firma e oggetto dell'email
+    cv_document_id: uuid.UUID  # il PDF del CV nei documenti del profilo
+
+
+def prepare_material(session: Session, profile: Any, job: Job, variant: Variant | None = None) -> Prepared:
+    """Lettera e CV su misura per l'annuncio. La lettera si scrive prima del PDF del CV: se fallisce (fedeltà, AI)
+    non resta nessun CV orfano. Solleva `FidelityError`, `AllModelsFailed` o `VaultLocked`."""
+    posting = JobPosting.model_validate(job.data)
+    ad_text = posting.description or job.raw_text or ""
+    draft = draft_cv(session, profile, ad_text,  # in inglese se l'annuncio è in inglese
+                     variante=param_for(session, variant, "cv_sommario"))
+    letter = write_letter(session, profile, posting, variante=param_for(session, variant, "lettera"))
+    cv = save_cv(session, profile, draft, job_id=job.id)
+    if cv.pdf_document_id is None:
+        raise RuntimeError("Il PDF del CV non è stato salvato")
+    return Prepared(letter, draft.tailored.sheet, cv.pdf_document_id)
+
+
 def quick_apply(session: Session, profile: Any, job_id: uuid.UUID, *, user_email: str = "utente",
                 accept_risk: bool = False, identity_document_ids: list[uuid.UUID] | None = None,
-                confirmed: bool = False, resend: bool = False) -> Application:
+                confirmed: bool = False, resend: bool = False, prepared: Prepared | None = None) -> Application:
+    """`prepared`: lettera e CV già mostrati all'utente (anteprima del server MCP); si inviano questi, senza
+    prepararne altri, e la candidatura resta fuori dagli esperimenti A/B."""
     previous: str | None = None
     existing = session.exec(select(Application).where(Application.profile_id == profile.id,
                                                       Application.job_id == job_id)).first()
@@ -129,7 +152,7 @@ def quick_apply(session: Session, profile: Any, job_id: uuid.UUID, *, user_email
     try:
         # l'approvazione vale solo per un modulo «pronto» già rivisto: accettare un rischio non salta la revisione
         approved = confirmed and previous == "pronta"
-        return _run(session, profile, app, job, user_email, accept_risk, identity_document_ids, approved)
+        return _run(session, profile, app, job, user_email, accept_risk, identity_document_ids, approved, prepared)
     except Exception as exc:  # qualsiasi errore imprevisto lascia la candidatura gestibile, mai bloccata
         session.rollback()
         session.refresh(app)
@@ -155,7 +178,8 @@ def _limit_reason(session: Session, profile: Any, app: Application, match: JobMa
 
 
 def _run(session: Session, profile: Any, app: Application, job: Job, user_email: str, accept_risk: bool,
-         identity_document_ids: list[uuid.UUID] | None, confirmed: bool = False) -> Application:
+         identity_document_ids: list[uuid.UUID] | None, confirmed: bool = False,
+         prepared: Prepared | None = None) -> Application:
     job_id = job.id
     posting = JobPosting.model_validate(job.data)
     match = session.get(JobMatch, job_id)
@@ -180,17 +204,15 @@ def _run(session: Session, profile: Any, app: Application, job: Job, user_email:
         return _stop(session, app, "L'annuncio non è più raggiungibile: verifica che sia ancora attivo")
     try:
         password = vault.get_secret(f"smtp:{account.address}")
-        ad_text = posting.description or job.raw_text or ""
-        variant = assign(session, app)  # esperimento A/B attivo (una variante per candidatura)
-        tailored = tailor_cv(session, profile, ad_text, variante=param_for(session, variant, "cv_sommario"))
-        lang = "en" if is_english(ad_text) else "it"  # annuncio in inglese → CV in inglese, verificato
-        cv_sheet = translate_sheet(session, profile, tailored.sheet) if lang == "en" else tailored.sheet
-        letter = write_letter(session, profile, posting,
-                              variante=param_for(session, variant, "lettera"))
-        cv = generate_cv(session, profile, "moderno", lang, sheet=cv_sheet, job_id=job_id,
-                         report=tailored.report, privacy=needs_clause(ad_text, get_settings(session).privacy_clause))
-        cv_doc = session.get(Document, cv.pdf_document_id)
-        assert cv_doc is not None
+        if prepared is None:
+            variant = assign(session, app)  # esperimento A/B attivo (una variante per candidatura)
+            prepared = prepare_material(session, profile, job, variant)
+        else:
+            variant = None  # lettera e CV già mostrati all'utente: si inviano quelli, fuori dagli esperimenti
+        letter, sheet = prepared.letter, prepared.sheet
+        cv_doc = session.get(Document, prepared.cv_document_id)
+        if cv_doc is None or cv_doc.profile_id != profile.id:
+            return _stop(session, app, "Il CV preparato non c'è più: preparane uno nuovo")
         attachments = [Attachment(cv_doc.archive_name or "CV.pdf", read_file(cv_doc.storage_path))]
         for doc_id in identity_document_ids or []:
             doc = session.get(Document, doc_id)
@@ -205,12 +227,11 @@ def _run(session: Session, profile: Any, app: Application, job: Job, user_email:
         return _stop(session, app, f"AI non disponibile: {exc}")
     if not password:
         return _stop(session, app, "Manca la password dell'account email: inseriscila in Impostazioni")
-    name = (tailored.sheet.basics.name or "").strip()
+    name = (sheet.basics.name or "").strip()
     signature = "\n".join(x for x in (name, contacts.phone, contacts.email) if x)
     body = "\n\n".join(letter) + (f"\n\n{signature}" if signature else "")
     subject = f"Candidatura: {posting.title or 'posizione aperta'}" + (f" — {name}" if name else "")
     if param_for(session, variant, "oggetto") == "ruolo_forza":
-        sheet = tailored.sheet
         strength = next((x for x in [*(s.name for s in sheet.skills), *(w.position for w in sheet.work)] if x), None)
         if strength:
             subject = f"Candidatura: {posting.title or 'posizione aperta'} — {strength}" + (f" — {name}" if name else "")

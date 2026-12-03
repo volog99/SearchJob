@@ -134,7 +134,7 @@ def test_unexpected_error_becomes_serve_intervento(apply_env, monkeypatch) -> No
     def boom(*_a, **_k):  # type: ignore[no-untyped-def]
         raise RuntimeError("Chromium non trovato")
 
-    monkeypatch.setattr(qa, "generate_cv", boom)
+    monkeypatch.setattr(qa, "save_cv", boom)  # PDF del CV (cv.service)
     app = qa.quick_apply(db, apply_env["profile"], apply_env["job"].id, accept_risk=True)
     assert app.status == "serve_intervento" and "Chromium" in (app.reason or "")
 

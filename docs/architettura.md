@@ -88,6 +88,7 @@ Ognuno espone un'interfaccia piccola; non si importano gli interni di un altro m
 | offers | confronto offerte e trattativa |
 | plugins | plugin dichiarativi (ruoli, comandi, connettori) |
 | api | rotte FastAPI che collegano i moduli all'interfaccia |
+| api/mcp_server | server MCP (`python -m searchjob mcp`, stdio) per Claude Desktop: stesse funzioni delle rotte, uscite pseudonimizzate, invii solo con `confirm: true` e il codice del riepilogo |
 
 ## Contratti e punti di estensione
 Una cosa nuova si aggiunge senza toccare gli interni degli altri moduli; un test di contratto la obbliga a
@@ -113,6 +114,23 @@ comportarsi come le altre.
   `profiles`, `cv`, `privacy`); pubblici anche `models`, `service`, `api`, `schemas` e `ai.runner`.
   `tests/test_boundaries.py` conta gli import di file interni di un altro modulo: non possono superare il numero
   in `backend/confini-base.txt` e, quando scendono, la base si abbassa.
+- **Strumento MCP:** funzione in `api/mcp_server/{read,write,send}_tools.py` che riceve la sessione e restituisce
+  `(profilo, dati)`, registrata in `TOOLS` di `server.py` con il tipo (`lettura`, `modifica`, `invio`) che ne fissa
+  le annotazioni; il server maschera ogni uscita con `privacy.pseudonymize()` (errori compresi: senza profilo noto,
+  con i valori di tutti i profili) e traduce le eccezioni in messaggi italiani distinti (`error_text`). Gli strumenti
+  `invio` hanno `confirm: bool = False` e `codice_conferma: str | None = None`: la prima chiamata dà il riepilogo
+  (azienda, dominio del destinatario, lettera e CV già preparati) e un codice monouso di 10 minuti legato a invio e
+  contenuto (`codes.py`, in memoria); si invia solo con `confirm: true` più quel codice, proprio il materiale
+  mostrato (`applications.service.send_prepared`). L'impronta copre annuncio, rischi, scheda del profilo e
+  impostazioni che entrano in CV e lettera: se cambiano, il codice non vale più. Se l'invio fallisce, il codice è
+  consumato ma il materiale resta per il riepilogo successivo (niente PDF rigenerati). **Limite:** il codice ferma
+  un `confirm` alla cieca, non un client AI compromesso da un'iniezione, che può chiedere il riepilogo e poi
+  confermare da sé; la barriera resta l'approvazione dello strumento nel client e il riepilogo mostrato
+  all'utente (le istruzioni del server chiedono di aspettare il suo «sì»). Mai rischi accettati o documenti
+  d'identità; i testi esterni (anche lettera, bozza, motivi ed errori) passano da `sanitize_external` e i segnali
+  arrivano come `avvisi`.
+  `tests/mcp_server/test_mcp_contract.py` controlla nomi, annotazioni, conferma e che il pacchetto importi solo
+  interfacce pubbliche.
 - **Librerie copiate nel frontend:** `frontend/src/vendor/<libreria>/` con LICENSE e SOURCE.md (origine, versione,
   integrità, modifiche), esclusa da Biome; tipi minimi scritti a mano accanto. Oggi solo Leaflet 1.9.4 (BSD-2),
   caricata a richiesta dalla vista «Mappa» degli Annunci.
