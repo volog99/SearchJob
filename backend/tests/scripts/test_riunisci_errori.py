@@ -4,6 +4,8 @@ voce 1). Solo dati finti."""
 import importlib.util
 from pathlib import Path
 
+import pytest
+
 SCRIPT = Path(__file__).resolve().parents[3] / "scripts" / "riunisci_errori.py"
 spec = importlib.util.spec_from_file_location("riunisci_errori", SCRIPT)
 assert spec and spec.loader
@@ -55,3 +57,45 @@ def test_empty_registry_starts_from_one(tmp_path: Path) -> None:
     (tmp_path / "errori-t1.md").write_text("| x | Voce | Banale | T1 | Regola |\n", encoding="utf-8")
     riunisci.merge(tmp_path)
     assert (tmp_path / "errori.md").read_text(encoding="utf-8").endswith("| 1 | Voce | Banale | T1 | Regola |\n")
+
+
+def test_tappa_order_is_natural(tmp_path: Path) -> None:
+    (tmp_path / "errori.md").write_text(HEAD, encoding="utf-8")
+    for n in (10, 2, 1):
+        (tmp_path / f"errori-t{n}.md").write_text(f"| ? | Da T{n} | Banale | T{n} | Regola |\n", encoding="utf-8")
+    riunisci.merge(tmp_path)
+    rows = (tmp_path / "errori.md").read_text(encoding="utf-8").splitlines()[-3:]
+    assert [r.split(" | ")[1] for r in rows] == ["Da T1", "Da T2", "Da T10"]
+
+
+def test_failed_replace_leaves_everything_in_place(tmp_path: Path, monkeypatch) -> None:
+    folder = _folder(tmp_path)
+    before = (folder / "errori.md").read_text(encoding="utf-8")
+
+    def broken(*_args: object) -> None:
+        raise OSError("disco pieno finto")
+
+    monkeypatch.setattr(riunisci.os, "replace", broken)
+    with pytest.raises(OSError):
+        riunisci.merge(folder)
+    assert (folder / "errori.md").read_text(encoding="utf-8") == before
+    assert sorted(p.name for p in folder.iterdir()) == ["errori-t20.md", "errori-t21.md", "errori.md"]
+
+
+def test_file_without_rows_kept_with_warning(tmp_path: Path, capsys) -> None:
+    folder = _folder(tmp_path)
+    (folder / "errori-t3.md").write_text("Errore senza tabella, da sistemare a mano\n", encoding="utf-8")
+    assert riunisci.merge(folder) == 3
+    assert sorted(p.name for p in folder.iterdir()) == ["errori-t3.md", "errori.md"]
+    assert "errori-t3.md" in capsys.readouterr().err
+
+
+def test_second_run_after_failed_delete_adds_nothing(tmp_path: Path) -> None:
+    folder = _folder(tmp_path)
+    kept = (folder / "errori-t20.md").read_text(encoding="utf-8")
+    riunisci.merge(folder)
+    (folder / "errori-t20.md").write_text(kept, encoding="utf-8")  # come se la cancellazione fosse fallita
+    after_first = (folder / "errori.md").read_text(encoding="utf-8")
+    assert riunisci.merge(folder) == 0
+    assert (folder / "errori.md").read_text(encoding="utf-8") == after_first
+    assert not (folder / "errori-t20.md").exists()
