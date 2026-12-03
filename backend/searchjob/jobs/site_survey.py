@@ -30,8 +30,10 @@ ADAPTERS = {"adzuna.it": "adzuna", "jooble.org": "jooble", "inpa.gov.it": "inpa"
 _NAME_NEEDED = {"europa.eu": "eures"}  # dominio condiviso: l'adattatore vale solo per il sito con questo nome
 _LINK = re.compile(r"<a\b[^>]*?href=[\"']([^\"']+)[\"'][^>]*>(.*?)</a>", re.I | re.S)
 _TAG = re.compile(r"<[^>]+>")
-_JOB = re.compile(r"\b(?:lavor\w*|offert\w* di lavoro|careers?|carriere|jobs?|concorsi|bandi|posizioni aperte|"
-                  r"tirocini|stage)\b", re.I)
+_JOB = re.compile(r"\b(?:lavoro|lavora con noi|offerte|careers?|carriere|jobs?|concorsi|bandi|posizioni aperte|"
+                   r"tirocini|stage)\b", re.I)  # «lavoro», non «lavori» (cantieri nelle notizie)
+# notizie e dettagli (date, id, percorsi lunghi, titoli come slug): non sono sezioni
+_ARTICLE = re.compile(r"\d{4,}|(?:/[^/]+){4,}|[^/-]+(?:-[^/-]+){4,}")
 Robots = dict[str, urllib.robotparser.RobotFileParser]
 
 
@@ -80,7 +82,8 @@ def job_section(html: str, url: str) -> str | None:
     for href, inner in _LINK.findall(html or ""):
         link = urljoin(url, href.strip())
         parts = urlsplit(link)
-        if parts.scheme not in ("http", "https") or not _same_site(link, url) or link.rstrip("/") == url.rstrip("/"):
+        if (parts.scheme not in ("http", "https") or not _same_site(link, url) or link.rstrip("/") == url.rstrip("/")
+                or _ARTICLE.search(parts.path)):
             continue
         text = " ".join(_TAG.sub(" ", inner).split())
         path = re.sub(r"[/_\-.]+", " ", f"{parts.hostname} {parts.path}")
@@ -140,8 +143,7 @@ def survey_site(site: UserSite, client: httpx.Client, others: list[UserSite], li
         return SurveyRow(site, None, f"reindirizza a {moved.name} ({moved.address})", adapter)
     page, note = read.final, ""
     c = read.classification
-    if c is not None and c.kind == "layout" and urlsplit(read.final).path in ("", "/") and (
-            section := job_section(read.html, read.final)):
+    if c is not None and c.kind == "layout" and (section := job_section(read.html, read.final)):
         tried = _read(section, client, lim, cache)
         if tried.classification is not None:
             read, page, note = tried, tried.final, f" (letta la sezione lavoro {urlsplit(tried.final).path})"
