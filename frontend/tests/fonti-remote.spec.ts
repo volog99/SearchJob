@@ -17,9 +17,7 @@ test("le fonti da remoto ci sono e sono spente finché non le accendi", async ({
   }
 })
 
-test("EURES e le fonti remote nuove sono accese di serie", async ({
-  page,
-}) => {
+test("EURES e le fonti remote nuove sono accese di serie", async ({ page }) => {
   await page.goto("/annunci")
   await page.getByRole("tab", { name: /Fonti/ }).click()
   for (const name of [
