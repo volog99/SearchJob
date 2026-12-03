@@ -23,6 +23,7 @@ from searchjob.ai.jsonutil import extract_json
 from searchjob.ai.models import AiCall, AiSettings, ProviderConnection, RoleSetting
 from searchjob.ai.providers.anthropic import AnthropicProvider
 from searchjob.ai.providers.base import Provider, ProviderError, Usage
+from searchjob.ai.providers.nuextract import NuExtractProvider, is_nuextract
 from searchjob.ai.providers.openai_compat import OpenAICompatProvider
 from searchjob.ai.recommend import recommend
 from searchjob.ai.roles import RoleSpec
@@ -86,16 +87,19 @@ def build_provider(conn: ProviderConnection) -> Provider:
     key = vault.get_secret(conn.secret_name) if conn.secret_name else None
     if conn.provider == "anthropic":
         return AnthropicProvider(key or "")
-    return OpenAICompatProvider(conn.base_url or default_url(conn.provider) or "", key,
-                                is_local=is_local(conn), name=conn.provider)
+    compat = OpenAICompatProvider(conn.base_url or default_url(conn.provider) or "", key,
+                                  is_local=is_local(conn), name=conn.provider)
+    return NuExtractProvider(compat) if conn.provider == "ollama" else compat  # NuExtract: formato suo
 
 
 provider_factory: Callable[[ProviderConnection], Provider] = build_provider
 
 
 def catalog_for(conn: ProviderConnection) -> list[ModelInfo]:
+    """I modelli del provider; per un provider locale anche gli altri modelli locali, tranne NuExtract, che ha il
+    formato suo e l'adattatore solo su Ollama (`build_provider`)."""
     return [m for m in load_catalog() if m.provider == conn.provider
-            or (conn.provider in local_ids() and m.local)]
+            or (conn.provider in local_ids() and m.local and not is_nuextract(m.id))]
 
 
 def foreign_subscription(session: Session, setting: RoleSetting | None, user_id: uuid.UUID | None) -> bool:
@@ -132,7 +136,7 @@ def model_chain(session: Session, role: RoleSpec, level: str | None = None,
         chain.append((session.get(ProviderConnection, setting.connection_id), setting.model))  # type: ignore[arg-type]
     settings = session.get(AiSettings, 1)
     level = level or role.requirements.level or (settings.level if settings else "bilanciato")
-    pairs = [(c, m) for c in conns for m in catalog_for(c)]
+    pairs = [(c, m) for c in conns for m in catalog_for(c) if m.serves(role.name)]
     rec = recommend(role.requirements, [m for _, m in pairs], level)  # type: ignore[arg-type]
     ordered = [x for x in (rec.best, rec.value, rec.free) if x] + [m for _, m in pairs]
     by_model: dict[str, list[ProviderConnection]] = {}
@@ -319,6 +323,9 @@ def run_role(role: str, payload: dict, *, profile_id: uuid.UUID, session: Sessio
         content = payload if provider.is_local else _mask(payload, pii, known)
         learned = rules if provider.is_local else [pseudonymize(r, pii, known) for r in rules]
         full_system = system + rules_block(learned) + schema_note
+        if is_nuextract(model):  # NuExtract non segue un system lungo né le procedure (`skills`) dei modelli di
+            # chat: riceve le istruzioni brevi del ruolo e, come tutti, le regole apprese (sicurezza)
+            full_system = spec.skills.get("nuextract", "") + rules_block(learned)
         if images and not provider.is_local:  # difesa in più: un'immagine non lascia mai il PC
             continue
         messages = [_user_message(content, images)]
@@ -343,12 +350,14 @@ def run_role(role: str, payload: dict, *, profile_id: uuid.UUID, session: Sessio
                     raise ResponseTruncated(limit)
                 limit = min(limit * 2, MAX_TOKENS_CAP)
                 continue
+            if completion.adjusted:  # voci tolte dall'adattatore per rispettare lo schema: solo i conteggi
+                agent_errors.record(session, spec.name, "output_adattato", f"{model}: {completion.adjusted}")
             try:
                 result = extract_json(completion.text)
                 jsonschema.validate(result, spec.output_schema)
             except (ValueError, jsonschema.ValidationError) as exc:
                 _record(session, spec.name, model, conn.id, u.prompt_tokens, u.output_tokens, usage=u, ok=False, error=str(exc)[:500], cost=cost, profile_id=profile_id)
-                attempt += 1
+                attempt += 2 if is_nuextract(model) else 1  # NuExtract non conversa: niente «Correggi», riserva
                 invalid = _invalid_reason(exc)
                 if attempt < 2:
                     messages += [{"role": "assistant", "content": completion.text},

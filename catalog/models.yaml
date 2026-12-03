@@ -29,6 +29,13 @@ models:
      quality: {estrazione: 5, ragionamento: 5, scrittura: 5, codice: 4}, price_in: 0, price_out: 0, local: true}
   - {id: "qwen3-vl:8b", provider: ollama, vision: true, tool_use: true, web_search: false, context: 256000,
      quality: {estrazione: 6, ragionamento: 5, scrittura: 5, codice: 4}, price_in: 0, price_out: 0, local: true}
+  # NuExtract3 (NuMind, Apache-2.0): solo estrazione, serve il solo Estrattore e si sceglie a mano nelle impostazioni
+  # AI. Id del modello derivato da roles/estrattore/nuextract.Modelfile (contesto 16384 al posto di 131072, che non
+  # sta in 8 GB di VRAM). Punteggi: stima dalla prova del 03/12/2026 (3 pagine di agenzie, 57 annunci giusti su 70);
+  # ragionamento e scrittura bassi apposta, così la raccomandazione automatica non lo sceglie.
+  - {id: "nuextract3-searchjob:latest", provider: ollama, vision: false, tool_use: false, web_search: false, context: 16384,
+     quality: {estrazione: 6, ragionamento: 3, scrittura: 1, codice: 1}, price_in: 0, price_out: 0, local: true,
+     roles: [estrattore]}
   # --- DeepSeek, Mistral, OpenRouter: aggiunti il 2026-11-10, dati letti lo stesso giorno da pagine ufficiali.
   # Prezzi: listino in USD convertito in € con lo stesso criterio delle voci sopra (circa USD x 0,95,
   # arrotondato); dove il listino ha più tariffe si usa la più alta (DeepSeek: fascia di punta;
