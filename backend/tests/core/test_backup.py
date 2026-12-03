@@ -183,6 +183,109 @@ def test_restore_of_the_current_schema_needs_no_restart(tmp_path: Path) -> None:
     assert not (dest / startup.RESTORE_SIGNAL).exists()
 
 
+BOTH = ("searchjob.db", "searchjob.db-wal")
+
+
+def _lock(monkeypatch: pytest.MonkeyPatch, *, source: str = "", back: tuple[str, ...] = ()) -> None:
+    """File bloccati su Windows: `Path.replace` fallisce per il file `source` e per i file `back` quando tornano dalla
+    cartella `_prima-del-ripristino` a data/."""
+    from searchjob.core.backup import BEFORE_RESTORE
+
+    real = Path.replace
+
+    def locked(self: Path, target: str | Path) -> Path:
+        if self.name == source or (self.name in back and BEFORE_RESTORE in self.parent.name):
+            raise PermissionError("file in uso")
+        return real(self, target)
+
+    monkeypatch.setattr(Path, "replace", locked)
+
+
+def _current(dest: Path) -> None:
+    restore_backup(make_backup(_data_dir(dest.parent / "a"), "password-master"), "password-master", dest)
+    (dest / "searchjob.db").write_bytes(b"attuale")
+    (dest / "searchjob.db-wal").write_bytes(b"attuale-wal")
+
+
+def test_pending_restore_starts_even_if_the_database_cannot_go_back(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Errore 455: se il ritorno indietro fallisce l'avvio prosegue, il database resta in data/backup e l'app chiede
+    un riavvio; al riavvio il ripristino si completa e l'avviso sparisce."""
+    from searchjob.core import startup
+    from searchjob.core.backup import RESTORE_DB, apply_pending_restore
+
+    dest = tmp_path / "data"
+    _current(dest)
+    _lock(monkeypatch, source="searchjob.db-wal", back=BOTH)
+    assert apply_pending_restore(dest) is False
+    [saved] = list((dest / "backup").iterdir())
+    assert (saved / "searchjob.db").read_bytes() == b"attuale"  # non perso
+    assert (dest / RESTORE_DB).is_file() and (dest / startup.RESTORE_SIGNAL).is_file()
+    monkeypatch.undo()
+    assert apply_pending_restore(dest)
+    con = sqlite3.connect(dest / "searchjob.db")
+    assert con.execute("select x from t").fetchone() == ("ok",)
+    con.close()
+    assert not (dest / startup.RESTORE_SIGNAL).exists()
+
+
+def test_pending_restore_puts_the_database_back_if_the_swap_fails(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Errore 456: se il database preparato non va al suo posto, quello attuale torna dalla cartella del backup e il
+    ripristino aspetta il prossimo avvio."""
+    from searchjob.core import startup
+    from searchjob.core.backup import RESTORE_DB, apply_pending_restore
+
+    dest = tmp_path / "data"
+    _current(dest)
+    _lock(monkeypatch, source=RESTORE_DB)
+    assert apply_pending_restore(dest) is False
+    assert (dest / "searchjob.db").read_bytes() == b"attuale"
+    assert (dest / "searchjob.db-wal").read_bytes() == b"attuale-wal"
+    assert (dest / RESTORE_DB).is_file() and not (dest / startup.RESTORE_SIGNAL).exists()
+    assert not any((dest / "backup").iterdir())
+
+
+def test_pending_restore_starts_even_if_swap_and_put_back_fail(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from searchjob.core import startup
+    from searchjob.core.backup import RESTORE_DB, apply_pending_restore
+
+    dest = tmp_path / "data"
+    _current(dest)
+    _lock(monkeypatch, source=RESTORE_DB, back=BOTH)
+    assert apply_pending_restore(dest) is False
+    [saved] = list((dest / "backup").iterdir())
+    assert (saved / "searchjob.db").read_bytes() == b"attuale"
+    assert (dest / RESTORE_DB).is_file() and (dest / startup.RESTORE_SIGNAL).is_file()
+
+
+def test_pending_restore_never_puts_the_database_back_without_its_wal(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Errore 457: se il -wal non torna, il database resta con lui nella cartella (niente transazioni perse) e il
+    ripristino si completa al riavvio; db e -wal vecchi restano insieme."""
+    from searchjob.core import startup
+    from searchjob.core.backup import RESTORE_DB, apply_pending_restore
+
+    dest = tmp_path / "data"
+    _current(dest)
+    _lock(monkeypatch, source=RESTORE_DB, back=("searchjob.db-wal",))
+    assert apply_pending_restore(dest) is False
+    assert not (dest / "searchjob.db").exists() and not (dest / "searchjob.db-wal").exists()
+    [saved] = list((dest / "backup").iterdir())
+    assert (saved / "searchjob.db").read_bytes() == b"attuale"
+    assert (saved / "searchjob.db-wal").read_bytes() == b"attuale-wal"
+    assert (dest / RESTORE_DB).is_file() and (dest / startup.RESTORE_SIGNAL).is_file()
+    monkeypatch.undo()
+    assert apply_pending_restore(dest)
+    assert sorted(p.name for p in saved.iterdir()) == ["searchjob.db", "searchjob.db-wal"]
+    assert not (dest / startup.RESTORE_SIGNAL).exists()
+
+
 def test_engine_disposed_at_shutdown(monkeypatch: pytest.MonkeyPatch) -> None:
     """B8: allo spegnimento si chiudono le connessioni (il -wal si riversa nel database)."""
     from searchjob.core.db import engine
