@@ -29,6 +29,8 @@ jobs:
         os: [ubuntu-latest, windows-latest]
     steps:
       - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0  # prepr.sh confronta con origin/main
       - uses: astral-sh/setup-uv@v6
       - uses: oven-sh/setup-bun@v2
         with:
@@ -55,6 +57,11 @@ jobs:
         run: cd backend && uv sync --quiet && uv run playwright install --with-deps chromium
       - name: check.sh senza E2E
         run: SKIP_E2E=1 scripts/check.sh
+      # Residui nel diff (console.log, .only…) e client TypeScript allineato all'API; uguale su Windows, quindi solo su Linux.
+      # (rifà girare mypy.sh, già in check.sh)
+      - name: prepr.sh (residui e client)
+        if: runner.os == 'Linux'
+        run: scripts/prepr.sh
 
   e2e:
     name: E2E ${{ matrix.os }} (giro ${{ matrix.giro }})
