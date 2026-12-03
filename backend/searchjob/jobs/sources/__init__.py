@@ -62,7 +62,9 @@ DEFAULT_SOURCES = (("email_alert", "Avvisi email dei portali", "disattiva"),
                    # lavoro da remoto aperto all'Italia (T8): API pubbliche senza chiave, spente di serie
                    ("arbeitnow", "Arbeitnow (da remoto, Europa)", "disattiva"),
                    ("remotive", "Remotive (da remoto)", "disattiva"),
-                   ("remoteok", "Remote OK (da remoto)", "disattiva"))
+                   ("remoteok", "Remote OK (da remoto)", "disattiva"),
+                   # centri per l'impiego italiani e UE (T10): API pubblica senza chiave, spenta di serie
+                   ("eures", "EURES (centri per l'impiego italiani e UE)", "disattiva"))
 
 
 def ensure_default_sources(session: Session, profile_id: uuid.UUID) -> list[Source]:
@@ -158,6 +160,7 @@ def _register_builtin() -> None:
     from searchjob.jobs.sources.arbeitnow import ArbeitnowAdapter
     from searchjob.jobs.sources.ats import AtsAdapter
     from searchjob.jobs.sources.email_alert import EmailAlertAdapter
+    from searchjob.jobs.sources.eures import EuresAdapter
     from searchjob.jobs.sources.gu_concorsi import GuConcorsiAdapter
     from searchjob.jobs.sources.inpa import InpaAdapter
     from searchjob.jobs.sources.jobspy import JobSpyAdapter
@@ -170,7 +173,8 @@ def _register_builtin() -> None:
 
     for adapter in (EmailAlertAdapter(), JsonLdAdapter(), AdzunaAdapter(), JoobleAdapter(), AtsAdapter(),
                     RecipePageAdapter(), PublicEndpointAdapter(), InpaAdapter(), GuConcorsiAdapter(),
-                    AgencyAdapter(), JobSpyAdapter(), ArbeitnowAdapter(), RemotiveAdapter(), RemoteOkAdapter()):
+                    AgencyAdapter(), JobSpyAdapter(), ArbeitnowAdapter(), RemotiveAdapter(), RemoteOkAdapter(),
+                    EuresAdapter()):
         register_adapter(adapter)
 
 

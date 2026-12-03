@@ -241,8 +241,8 @@ def test_default_sources_unique_under_race(db: Session, profile: Profile, monkey
     with Session(db.get_bind()) as s:
         sources = ensure_default_sources(s, profile.id)
     kinds = [x.kind for x in sources]
-    assert sorted(kinds) == ["adzuna", "agency", "arbeitnow", "email_alert", "gu_concorsi", "inpa", "jooble", "manual",
-                            "remoteok", "remotive"]
+    assert sorted(kinds) == ["adzuna", "agency", "arbeitnow", "email_alert", "eures", "gu_concorsi", "inpa", "jooble",
+                            "manual", "remoteok", "remotive"]
 
 
 def test_italian_basesalary() -> None:

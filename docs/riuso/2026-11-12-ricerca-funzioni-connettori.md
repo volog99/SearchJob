@@ -23,7 +23,7 @@ Legenda: ✔ provato dal vivo · ~ solo fonti secondarie · **Dip.** = serve una
 | Fonte | Cosa porta | Come | Note |
 |---|---|---|---|
 | **Lettore generico sitemap + JSON-LD** ✔ | Randstad, Adecco (6.660), Gi Group (4.336), Helplavoro (~11.000), Umana (1.271), Synergie: >30.000 annunci IT | sitemap con `lastmod` + lettore JSON-LD esistente | Rispettare Crawl-delay (Gi Group 120 s → solo novità) |
-| **EURES** ✔ | Offerte dei CPI italiani (4.672) e di tutta la UE, filtro per URI ESCO | API JSON pubblica non documentata, senza chiave | Ritmo lento (10 s), adattatore robusto |
+| **EURES** ✔ | Offerte dei CPI italiani (4.672) e di tutta la UE, filtro per URI ESCO | API JSON pubblica non documentata, senza chiave | Ritmo lento (10 s), adattatore robusto. Fatto in T10: schema da rorar/EURES-API-Documentation (MIT, non ufficiale), province NUTS-3 da ISTAT «Elenco dei comuni» (CC BY 4.0); riuso dei dati consentito citando la fonte («via EURES») |
 | ATS Ashby ✔, Recruitee ✔, Teamtailor ✔ (RSS), Workable | Lavori per azienda (Ashby anche RAL) | API pubbliche come gli ATS già presenti | Workable con rate limit stretto |
 | ATS Breezy, BambooHR, Pinpoint, Manatal, HireHive, Rippling, Gem, Polymer ~ | Lavori delle aziende seguite | JSON per azienda | Non documentati: fragili |
 | Jobicy ✔ (`geo=italy`), Himalayas ✔ (`country=IT`) | Remoti per l'Italia | API gratuite | Citare la fonte; Jobicy max 1/ora |

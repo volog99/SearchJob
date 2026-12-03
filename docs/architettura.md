@@ -97,6 +97,11 @@ comportarsi come le altre.
   novità per `lastmod` (data dell'ultima visita legata ai filtri della ricerca), rispetta robots.txt e il suo
   Crawl-delay con un tetto di 60 s per agenzia che conta anche le sitemap, e filtra per mansione e zona dall'indirizzo
   (`jobs/sources/url_place.py`). Prima di aggiungerla: prova con lo User-Agent del progetto e `webpolicy.never_read`.
+- **EURES (API pubblica senza chiave, T10):** `jobs/sources/eures.py` cerca per URI ESCO del mestiere
+  (`esco.occupation_uri`, se i file ESCO ci sono) o per parola chiave, per paese (`config.paesi`, di serie `it`) e
+  per regione NUTS-2, l'unico livello che l'API filtra; la provincia si controlla qui con la tabella ISTAT
+  `jobs/data/nuts3_it.yaml`. Una richiesta ogni 10 s (Crawl-delay di europa.eu), tetto di 60 s, solo novità
+  (`publicationPeriod`) dall'ultima visita con gli stessi filtri. Escono solo parole chiave e codici.
 - **Provider AI:** classe in `ai/providers/` con `name`, `is_local`, `complete`, `list_models` (interfaccia
   `Provider` in `base.py`; HTTP con `send()` e `readable()`, errori con `error_from_status`), costruita in
   `ai/runner.py` (`build_provider`). In `tests/ai/test_provider_contract.py` uno `Spec` con la risposta valida: lo
