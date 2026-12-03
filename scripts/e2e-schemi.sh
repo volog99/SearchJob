@@ -4,6 +4,8 @@
 # 1. dopo goto/reload (o una finestra nuova, waitForEvent("page")) la prima attesa è un expect (5 s): l'interfaccia
 #    in sviluppo può comparire dopo più di 5 s.
 #    Il primo controllo aspetta il caricamento con locator.waitFor() o page.waitForURL() (errore 320).
+#    Vale anche per una lettura che non aspetta (evaluate, boundingBox, getAttribute, textContent, innerText,
+#    count, isVisible…), pure dentro una funzione d'appoggio del file: prima un locator.waitFor() (errore 324).
 # 2. setTimeout o waitForTimeout nei test: finestre a tempo che scadono prima o dopo a seconda del PC.
 #    Si tiene in sospeso l'API con holdApi (tests/utils/held.ts) (errore 319).
 # 3. timeout più corto dei 5 s di default: su un PC lento scade prima che la pagina risponda (errore 319).
@@ -12,13 +14,40 @@ set -euo pipefail
 cd "$(dirname "$0")/../frontend"
 if [ $# -eq 0 ]; then set -- tests/*.ts tests/utils/*.ts; fi
 awk '
-  FNR == 1 { g = 0 }
+  function flush(   h) {
+    if (st && !sok) {
+      if (stmt ~ READ) {
+        print fname ":" sl ": lettura subito dopo goto/reload (riga " gl "): prima locator.waitFor() o un expect positivo su un elemento (errore 324)"; n++
+      } else {
+        for (h in helper) if (!(h in safe) && stmt ~ ("(^|[^A-Za-z0-9_.])" h "\\(")) {
+          print fname ":" sl ": " h "() legge la pagina subito dopo goto/reload (riga " gl "): prima locator.waitFor() (errore 324)"; n++; break
+        }
+      }
+    }
+    st = 0
+  }
+  BEGIN { READ = "\\.(evaluate|evaluateAll|evaluateHandle|boundingBox|getAttribute|textContent|innerText|innerHTML|inputValue|allTextContents|allInnerTexts|count|isVisible|isHidden|isChecked|isDisabled|isEnabled)\\(" }
+  FNR == 1 { flush(); g = 0; for (h in helper) delete helper[h]; for (h in safe) delete safe[h]; hn = ""; fname = FILENAME }
+  {
+    match($0, /^[ ]*/); ind = RLENGTH
+    if (st && !($0 ~ /^[ ]*$/) && (ind > si || $0 ~ /^[ ]*[)\]}]/)) { stmt = stmt " " $0; if ($0 ~ /e2e-schemi: ok/) sok = 1 }
+    else if (st) flush()
+    if (hn != "") {
+      if (!($0 ~ /^[ ]*$/) && ind <= hi && $0 !~ /^[ ]*[)\]}]/) hn = ""
+      else if ($0 ~ /\.waitFor\(/) safe[hn] = 1
+      else if ($0 ~ READ) helper[hn] = 1
+    }
+    if (match($0, /const [A-Za-z0-9_]+ = (async )?\(/)) {
+      hn = substr($0, RSTART + 6); sub(/ .*/, "", hn); hi = ind
+      if ($0 ~ READ) helper[hn] = 1
+    }
+  }
   /^[[:space:]]*\/\// || /e2e-schemi: ok/ { next }
   /page\.(goto|reload)\(|waitForEvent\("page"\)/ { g = 1; gl = FNR }
   g && /await / && !/page\.(goto|reload)\(/ {
     if ($0 ~ /await expect\(/ && $0 !~ /expect\.poll/) {
       print FILENAME ":" FNR ": expect subito dopo goto/reload (riga " gl "): prima locator.waitFor() o page.waitForURL() (errore 320)"; n++
-    }
+    } else { st = 1; sok = 0; si = ind; sl = FNR; stmt = $0 }
     g = 0
   }
   /setTimeout\(|waitForTimeout\(/ && FILENAME !~ /held\.ts$/ {
@@ -28,5 +57,5 @@ awk '
     v = substr($0, RSTART, RLENGTH); gsub(/[^0-9]/, "", v)
     if (v + 0 < 5000) { print FILENAME ":" FNR ": timeout di " v " ms, più corto del default: scade su un PC lento (errore 319)"; n++ }
   }
-  END { if (n) { print n " schemi E2E fragili"; exit 1 } }
+  END { flush(); if (n) { print n " schemi E2E fragili"; exit 1 } }
 ' "$@"

@@ -8,6 +8,7 @@ test("attivazione NASpI → calendario → fatto → registro CSV", async ({
 }) => {
   await page.goto("/obblighi")
   // un giro interrotto può aver lasciato la NASpI attiva: si riparte da pulito (il salvataggio è automatico)
+  await page.getByLabel("NASpI").waitFor() // isChecked non aspetta il caricamento (errore 324)
   if (await page.getByLabel("NASpI").isChecked()) {
     await page.getByLabel("NASpI").uncheck()
     await expect(
