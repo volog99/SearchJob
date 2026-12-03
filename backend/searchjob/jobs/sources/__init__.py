@@ -58,7 +58,7 @@ DEFAULT_SOURCES = (("email_alert", "Avvisi email dei portali", "disattiva"),
                    ("jooble", "Jooble (serve una chiave gratuita)", "disattiva"),
                    ("inpa", "Concorsi pubblici (inPA)", "disattiva"),
                    ("gu_concorsi", "Gazzetta Ufficiale · Concorsi", "disattiva"),
-                   ("agency", "Agenzie per il lavoro (Randstad, Gi Group, Manpower, Adecco, Umana)", "disattiva"),
+                   ("agency", "Agenzie per il lavoro (Randstad, Gi Group, Manpower, Adecco, Umana, Synergie)", "disattiva"),
                    # lavoro da remoto aperto all'Italia (T8): API pubbliche senza chiave, spente di serie
                    ("arbeitnow", "Arbeitnow (da remoto, Europa)", "disattiva"),
                    ("remotive", "Remotive (da remoto)", "disattiva"),
