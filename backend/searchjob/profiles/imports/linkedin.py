@@ -8,6 +8,7 @@ import csv
 import io
 import re
 import zipfile
+import zlib
 from collections.abc import Callable
 from pathlib import PurePosixPath
 
@@ -34,22 +35,26 @@ PROFICIENCY = {
 }
 
 
-def _files(data: bytes) -> dict[str, zipfile.ZipInfo]:
-    """CSV dell'archivio per nome (senza cartella e senza maiuscole): alcuni export hanno una cartella in cima."""
+# ZIP rovinato (CRC, troncato), cifrato (RuntimeError) o con una compressione sconosciuta (NotImplementedError)
+ZIP_ERRORS = (zipfile.BadZipFile, zipfile.LargeZipFile, RuntimeError, NotImplementedError, EOFError, OSError,
+              ValueError, zlib.error)
+BROKEN = "L'archivio è rovinato o protetto da password: riscaricalo da LinkedIn → Impostazioni → Privacy dei dati"
+PROFILE_HEADERS = {"first name", "last name", "headline"}  # intestazioni di Profile.csv nell'export di LinkedIn
+
+
+def _open(data: bytes) -> tuple[zipfile.ZipFile, dict[str, zipfile.ZipInfo]] | None:
+    """CSV dell'archivio per nome (senza maiuscole), alla radice o dentro una sola cartella in cima."""
     try:
         archive = zipfile.ZipFile(io.BytesIO(data))
-    except zipfile.BadZipFile:
-        return {}
-    return {PurePosixPath(i.filename).name.lower(): i for i in archive.infolist()
-            if not i.is_dir() and i.filename.lower().endswith(".csv")}
+        infos = archive.infolist()
+    except ZIP_ERRORS:
+        return None
+    return archive, {PurePosixPath(i.filename).name.lower(): i for i in infos
+                     if not i.is_dir() and i.filename.lower().endswith(".csv")
+                     and len(PurePosixPath(i.filename).parts) <= 2}
 
 
-def is_linkedin_archive(data: bytes) -> bool:
-    names = _files(data)
-    return "profile.csv" in names and ("positions.csv" in names or "skills.csv" in names)
-
-
-def _rows(archive: zipfile.ZipFile, info: zipfile.ZipInfo) -> list[dict[str, str]]:
+def _reader(archive: zipfile.ZipFile, info: zipfile.ZipInfo) -> csv.DictReader[str]:
     if info.file_size > MAX_CSV:
         raise UnsupportedImport(f"{PurePosixPath(info.filename).name}: file troppo grande per un profilo LinkedIn")
     text = archive.read(info).decode("utf-8-sig", errors="replace").replace("\r\n", "\n")
@@ -57,8 +62,25 @@ def _rows(archive: zipfile.ZipFile, info: zipfile.ZipInfo) -> list[dict[str, str
     start = 0
     if lines and lines[0].lower().startswith("notes:"):  # preambolo di alcuni CSV: fino alla prima riga vuota
         start = next((i + 1 for i, line in enumerate(lines) if not line.strip()), len(lines))
-    reader = csv.DictReader(io.StringIO("".join(lines[start:])))
-    return [{(k or "").strip().lower(): (v or "").strip() for k, v in row.items()} for row in reader]
+    return csv.DictReader(io.StringIO("".join(lines[start:])))
+
+
+def is_linkedin_archive(data: bytes) -> bool:
+    """Lo ZIP di «Scarica i tuoi dati»: Profile.csv con le intestazioni di LinkedIn, più Positions o Skills."""
+    opened = _open(data)
+    if not opened or "profile.csv" not in opened[1] or not {"positions.csv", "skills.csv"} & opened[1].keys():
+        return False
+    try:
+        fields = _reader(opened[0], opened[1]["profile.csv"]).fieldnames or []
+    except (UnsupportedImport, csv.Error, *ZIP_ERRORS):
+        return False
+    return PROFILE_HEADERS <= {f.strip().lower() for f in fields}
+
+
+def _rows(archive: zipfile.ZipFile, info: zipfile.ZipInfo) -> list[dict[str, str]]:
+    # una riga con più colonne dell'intestazione mette il resto sotto la chiave None, in una lista: si scarta
+    return [{k.strip().lower(): v.strip() for k, v in row.items() if isinstance(k, str) and isinstance(v, str)}
+            for row in _reader(archive, info)]
 
 
 def _get(row: dict[str, str], *names: str) -> str:
@@ -144,11 +166,19 @@ _READERS: dict[str, Callable[[list[dict[str, str]], list[ImportItem]], None]] = 
 
 
 def read_archive(data: bytes) -> ImportResult:
-    files = _files(data)
-    if not any(name.lower() in files for name in SECTIONS):
+    opened = _open(data)
+    if not opened or not any(name.lower() in opened[1] for name in SECTIONS):
         raise UnsupportedImport("Non sembra l'archivio di LinkedIn: mancano Profile.csv, Positions.csv e gli altri "
                                 "file del profilo. Scaricalo da LinkedIn → Impostazioni → Privacy dei dati.")
-    archive = zipfile.ZipFile(io.BytesIO(data))
+    try:
+        return _read(*opened)
+    except csv.Error as exc:  # es. un campo oltre il limite del modulo csv
+        raise UnsupportedImport(f"Un file dell'archivio LinkedIn non è un CSV leggibile ({exc})") from None
+    except ZIP_ERRORS:
+        raise UnsupportedImport(BROKEN) from None
+
+
+def _read(archive: zipfile.ZipFile, files: dict[str, zipfile.ZipInfo]) -> ImportResult:
     items: list[ImportItem] = []
     notes: list[str] = []
     for name in SECTIONS:

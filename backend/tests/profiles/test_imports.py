@@ -6,6 +6,7 @@ Solo file finti in `tests/fixtures/linkedin` e `tests/fixtures/europass`; nessun
 import io
 import json
 import zipfile
+import zlib
 from pathlib import Path
 from typing import Any
 
@@ -13,7 +14,7 @@ import pytest
 from pypdf import PdfWriter
 
 from searchjob.profiles import Sheet, imports
-from searchjob.profiles.imports import ImportChoice, UnsupportedImport
+from searchjob.profiles.imports import ImportChoice, UnsupportedImport, europass
 
 FIXTURES = Path(__file__).parents[1] / "fixtures"
 LINKEDIN = FIXTURES / "linkedin"
@@ -241,3 +242,70 @@ def test_export_of_empty_sheet_is_valid() -> None:
     xml = imports.to_europass_xml(Sheet())
     assert b"PersonName" in xml and b'languageCode="it"' in xml
     assert imports.read_import("vuoto.xml", xml).items == []
+
+
+# --- Revisione della PR #22: file rovinati o ostili danno 422 con un messaggio, mai un 500 ---
+
+def _patch_zip(data: bytes, local_at: int, central_at: int, value: bytes) -> bytes:
+    """Cambia gli stessi byte in ogni intestazione locale (PK 03 04) e centrale (PK 01 02)."""
+    out = bytearray(data)
+    for sig, at in ((b"PK\x03\x04", local_at), (b"PK\x01\x02", central_at)):
+        start = out.find(sig)
+        while start != -1:
+            out[start + at:start + at + len(value)] = value
+            start = out.find(sig, start + 4)
+    return bytes(out)
+
+
+def _skills_zip(skills: bytes) -> bytes:
+    return linkedin_zip(only=["Profile.csv"], extra={"Skills.csv": skills})
+
+
+def _bad_crc() -> bytes:
+    return linkedin_zip(only=["Profile.csv"]).replace(b"Magazziniere", b"Magazzinierx", 1)
+
+
+def test_linkedin_row_with_more_columns_than_header() -> None:
+    result = imports.read_import("x.zip", _skills_zip(b"Name,Note\r\nMuletto,a,b,c\r\n"))
+    assert values(result, "skills") == [{"name": "Muletto"}]
+
+
+@pytest.mark.parametrize(("label", "build"), [
+    ("campo enorme", lambda: _skills_zip(b"Name\r\n" + b"x" * 200_000 + b"\r\n")),
+    ("CRC sbagliato", _bad_crc),
+    ("cifrato", lambda: _patch_zip(linkedin_zip(only=["Profile.csv"]), 6, 8, b"\x01")),
+    ("compressione sconosciuta", lambda: _patch_zip(linkedin_zip(only=["Profile.csv"]), 8, 10, b"\x63\x00")),
+])
+def test_broken_linkedin_archive_is_unsupported(label: str, build: Any) -> None:
+    with pytest.raises(UnsupportedImport, match="archivio"):
+        imports.read_import("x.zip", build())
+
+
+def test_linkedin_detection_needs_linkedin_headers() -> None:
+    other = io.BytesIO()
+    with zipfile.ZipFile(other, "w") as z:  # un gestionale qualsiasi con un profile.csv
+        z.writestr("profile.csv", "id,nome\n1,Mario\n")
+        z.writestr("positions.csv", "id,ruolo\n1,Magazziniere\n")
+    assert not imports.is_linkedin_archive(other.getvalue())
+    assert not imports.is_linkedin_archive(_bad_crc())
+    assert not imports.is_linkedin_archive(linkedin_zip(folder="a/b/c/"))  # non è più lo ZIP di LinkedIn com'era
+
+
+@pytest.mark.parametrize("data", [
+    '<?xml version="1.0" encoding="UTF-16"?><!DOCTYPE x [<!ENTITY a "aaaa">]><Candidate>&a;</Candidate>'.encode("utf-16"),
+    b'<!DOCTYPE Candidate SYSTEM "file:///etc/passwd"><Candidate/>',
+    b'<?xml version="1.0"?>\n<!DOCTYPE l [<!ENTITY a "aaaaaaaaaa"><!ENTITY b "&a;&a;&a;&a;&a;&a;&a;&a;">'
+    b'<!ENTITY c "&b;&b;&b;&b;&b;&b;&b;&b;">]><Candidate>&c;</Candidate>',
+])
+def test_xml_with_dtd_is_refused_in_any_encoding(data: bytes) -> None:
+    with pytest.raises(UnsupportedImport, match="DTD"):
+        imports.read_import("cv.xml", data)
+
+
+@pytest.mark.parametrize("error", [RecursionError, AttributeError, IndexError, zlib.error])
+def test_broken_pdf_is_unsupported(error: type[Exception], monkeypatch: pytest.MonkeyPatch) -> None:
+    def broken(*_: Any) -> Any:
+        raise error("rotto")
+    monkeypatch.setattr(europass, "PdfReader", broken)
+    with pytest.raises(UnsupportedImport, match="PDF non leggibile"):
+        imports.read_import("cv.pdf", b"%PDF-1.7")

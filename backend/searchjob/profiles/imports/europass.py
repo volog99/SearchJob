@@ -1,3 +1,4 @@
+# Adattato da defusedxml/defusedxml/expatreader.py (PSF-2.0): solo il rifiuto di DTD ed entità in `_check_no_dtd`
 """CV Europass dal 2020 (XML «Candidate», anche dentro il PDF dell'editor come `attachment.xml`).
 
 Formato verificato su docs/format.md di J0ker98/europass-cv (CC-BY-4.0, controllato sull'importatore di
@@ -5,11 +6,10 @@ europass.europa.eu) e su research/europass-candidate-format.md di Raskolny/europ
 """
 
 import io
-import re
 import xml.etree.ElementTree as ET
+from xml.parsers import expat
 
 from pypdf import PdfReader
-from pypdf.errors import PdfReadError
 
 from searchjob.profiles.imports.common import (
     NATIVE,
@@ -29,12 +29,38 @@ NS = {"e": "http://www.europass.eu/1.0", "hr": "http://www.hr-xml.org/3",
 MAX_XML = 5 * 1024 * 1024
 
 
+class _Forbidden(Exception):
+    pass
+
+
+def _forbid(*_: object) -> None:
+    raise _Forbidden
+
+
+def _check_no_dtd(data: bytes) -> None:
+    """Prima lettura con expat che si ferma a ogni DTD o entità, in qualunque codifica (UTF-16 compreso).
+
+    Adattato da defusedxml/defusedxml/expatreader.py e ElementTree.py (Christian Heimes, licenza PSF-2.0):
+    stessi gestori di expat (`StartDoctypeDeclHandler`, `EntityDeclHandler`, …) che rifiutano invece di espandere.
+    """
+    parser = expat.ParserCreate()
+    parser.StartDoctypeDeclHandler = _forbid
+    parser.EntityDeclHandler = _forbid
+    parser.UnparsedEntityDeclHandler = _forbid
+    parser.ExternalEntityRefHandler = _forbid  # type: ignore[assignment]
+    try:
+        parser.Parse(data, True)
+    except _Forbidden:
+        raise UnsupportedImport("Il file XML contiene una DTD: per sicurezza non si legge") from None
+    except expat.ExpatError as exc:
+        raise UnsupportedImport(f"Il file XML non è leggibile ({exc})") from None
+
+
 def parse_xml(data: bytes) -> ET.Element:
     """XML da un file dell'utente: niente DTD né entità (bomba di espansione, file esterni), niente file enormi."""
     if len(data) > MAX_XML:
         raise UnsupportedImport("File XML troppo grande per un CV")
-    if re.search(rb"<!(DOCTYPE|ENTITY)", data[:4096], flags=re.I) or b"<!ENTITY" in data:
-        raise UnsupportedImport("Il file XML contiene una DTD: per sicurezza non si legge")
+    _check_no_dtd(data)
     try:
         return ET.fromstring(data)
     except ET.ParseError as exc:
@@ -48,8 +74,8 @@ def xml_from_pdf(data: bytes) -> bytes:
         for name in attachments:
             if name.lower().endswith(".xml") and attachments[name]:
                 return attachments[name][0]
-    except (PdfReadError, ValueError, KeyError, TypeError) as exc:
-        raise UnsupportedImport(f"PDF non leggibile ({exc})") from None
+    except Exception as exc:  # noqa: BLE001 - un PDF rovinato fa uscire di tutto da pypdf (ricorsione, zlib, indici)
+        raise UnsupportedImport(f"PDF non leggibile ({type(exc).__name__})") from None
     raise UnsupportedImport("Questo PDF non è un CV Europass: manca il file XML che l'editor Europass mette "
                             "dentro il PDF. Scarica il CV da Europass in formato XML o PDF e riprova.")
 
