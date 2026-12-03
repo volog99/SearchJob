@@ -140,6 +140,10 @@ comportarsi come le altre.
   stesso controllo di 401/403/429/5xx/400, rete giù e risposta illeggibile → `ProviderError` del tipo giusto.
 - **Connettore:** voce in `catalog/connectors.yaml` (schema in `catalog/connectors.py`), verificata da
   `tests/catalog/test_connectors_library.py`; segreti solo nella cassaforte.
+- **Elenco delle fonti dell'utente (E1, 03/12/2026):** `catalog/user_sites.yaml` (nome, indirizzo o null, categoria,
+  `esito`, `verificato_il`), letto con `catalog.user_sites()`. `scripts/classifica_fonti.py` lo classifica senza AI con
+  `jobs/site_survey.py`: robots.txt e ritmo per dominio di `manual.fetch_response`, sezione lavoro dalla home sui siti
+  generici, poi `classify.classify_site`; esiti solo di `classify.Kind`, motivi e adattatori nel rapporto `docs/fonti/`.
 - **Carriera (T14):** API `api/routes/career.py`. I ruoli vicini (`jobs/related_roles.py`) si calcolano in locale
   dalle relazioni ESCO mestiere-competenza (`esco.load_relations`, file facoltativi in `data/esco/`), senza AI;
   la revisione di LinkedIn (`profiles/linkedin_review.py`, ruolo `revisore_linkedin`) toglie ogni parte che la
