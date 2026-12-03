@@ -1,0 +1,60 @@
+# DA ATTIVARE: copiare in .github/workflows/check.yml dopo `gh auth refresh -h github.com -s workflow`
+# (il token di gh in uso non ha lo scope «workflow» e GitHub rifiuta il push dei file di workflow).
+# Verifica completa su GitHub (Linux): gli stessi controlli di scripts/check.sh, per le PR verso main e quando il PC
+# non ha memoria per gli E2E. Gli E2E girano 3 volte, senza ripetizioni automatiche: un test instabile si vede subito.
+name: Verifica
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: verifica-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  codice:
+    name: Backend, tipi, lint e build
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - uses: astral-sh/setup-uv@v6
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: "1.4.4"
+      - name: Dipendenze del frontend
+        run: cd frontend && bun install --frozen-lockfile
+      - name: check.sh senza E2E
+        run: SKIP_E2E=1 scripts/check.sh
+
+  e2e:
+    name: E2E (giro ${{ matrix.giro }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        giro: [1, 2, 3]
+    steps:
+      - uses: actions/checkout@v5
+      - uses: astral-sh/setup-uv@v6
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: "1.4.4"
+      - name: Dipendenze
+        run: |
+          cd frontend && bun install --frozen-lockfile && bunx playwright install --with-deps chromium
+          cd ../backend && uv sync --quiet
+      - name: E2E isolati
+        run: scripts/e2e.sh --retries=0 --workers=4
+      - name: Pagine dei test falliti
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-giro-${{ matrix.giro }}
+          path: frontend/test-results/
+          retention-days: 7

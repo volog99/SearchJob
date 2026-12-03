@@ -6,9 +6,10 @@ logger; nei test è spento (SERVER_LOG=false in conftest.py).
 
 import logging
 from logging.handlers import RotatingFileHandler
-from pathlib import Path
 
-LOG_PATH = Path(__file__).resolve().parents[3] / "data" / "logs" / "server.log"
+from searchjob.core.paths import DATA_DIR
+
+LOG_PATH = DATA_DIR / "logs" / "server.log"
 MAX_BYTES = 2 * 1024**2
 BACKUPS = 2  # server.log + 2 file vecchi
 FORMAT = "%(asctime)s %(levelname)s %(name)s: %(message)s"

@@ -3,9 +3,10 @@
 import shutil
 from pathlib import Path
 
+from searchjob.core.paths import DATA_DIR
 from searchjob.core.vault import decrypt, encrypt, vault
 
-FILES_DIR = Path(__file__).resolve().parents[3] / "data" / "files"
+FILES_DIR = DATA_DIR / "files"
 _MAGIC = b"SJENC1"
 
 

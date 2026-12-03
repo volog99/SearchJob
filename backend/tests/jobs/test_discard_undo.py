@@ -16,7 +16,7 @@ BEFORE = {"far_km": [12.5], "salaries": [1400], "title_words": {"venditore": 1},
 
 
 def _job(client: TestClient, h: dict[str, str], db: Session, status: str = "nuovo") -> tuple[str, str]:
-    pid = client.post(f"{API}/profiles/", json={"name": f"Scarti {uuid.uuid4().hex[:4]}"}, headers=h).json()["id"]
+    pid = client.post(f"{API}/profiles/", json={"name": f"Scarti {uuid.uuid4().hex[:12]}"}, headers=h).json()["id"]
     prof = db.get(Profile, uuid.UUID(pid))
     prof.learned = deepcopy(BEFORE)  # type: ignore[union-attr]
     db.add(prof)

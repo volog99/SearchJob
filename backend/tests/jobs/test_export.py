@@ -63,7 +63,7 @@ def test_export_endpoint(client, superuser_token_headers: dict[str, str], db) ->
     from searchjob.profiles.models import Profile
 
     owner = db.exec(select(User).where(User.email == settings.FIRST_SUPERUSER)).one()
-    p = Profile(owner_id=owner.id, name=f"Export {uuid.uuid4().hex[:4]}")
+    p = Profile(owner_id=owner.id, name=f"Export {uuid.uuid4().hex[:12]}")
     db.add(p)
     db.commit()
     kept, gone = Job(profile_id=p.id, data={"title": "Tenuto"}), Job(profile_id=p.id, data={"title": "Scartato"})

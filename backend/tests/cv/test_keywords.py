@@ -79,7 +79,7 @@ def test_tailor_passes_cap_and_reports_added_keywords(db, monkeypatch) -> None: 
 
     owner = db.exec(select(User)).first()
     sheet = {**SHEET.model_dump(mode="json"), "basics": {"summary": "Magazziniere con esperienza."}}
-    profile = Profile(owner_id=owner.id, name=f"Kw {uuid.uuid4().hex[:4]}", sheet=sheet)
+    profile = Profile(owner_id=owner.id, name=f"Kw {uuid.uuid4().hex[:12]}", sheet=sheet)
     db.add_all([profile, ProviderConnection(kind="api", provider="anthropic", label="cloud")])
     db.commit()
     answer = {"label": "Magazziniere", "summary": "Magazziniere con esperienza in SAP ed Excel.",

@@ -30,7 +30,7 @@ ANSWER = {"postings": [
 def profile(db: Session, monkeypatch: pytest.MonkeyPatch) -> Profile:
     monkeypatch.setattr(jsonld, "limiter", jsonld.DomainRateLimiter(0))
     owner = db.exec(select(User)).first()
-    p = Profile(owner_id=owner.id, name=f"Estr {uuid.uuid4().hex[:4]}")  # type: ignore[union-attr]
+    p = Profile(owner_id=owner.id, name=f"Estr {uuid.uuid4().hex[:12]}")  # type: ignore[union-attr]
     db.add_all([p, ProviderConnection(kind="api", provider="anthropic", label="cloud")])
     db.commit()
     return p

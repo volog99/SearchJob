@@ -130,7 +130,8 @@ test("la ricerca apre la sezione ed evidenzia il campo", async ({ page }) => {
 
 test("cambia il livello dei ruoli AI", async ({ page }) => {
   await page.goto("/settings/ai")
-  await page.getByLabel("Massima qualità").check()
+  // il pulsante segue il livello salvato sul server: check() lo vedrebbe tornare indietro prima della risposta
+  await page.getByLabel("Massima qualità").click()
   await expect(page.getByLabel("Massima qualità")).toBeChecked()
 })
 

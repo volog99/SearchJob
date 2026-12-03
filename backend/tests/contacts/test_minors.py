@@ -32,7 +32,7 @@ API = settings.API_V1_STR
 
 def _profile(db: Session, owner: User | None = None) -> Profile:
     owner = owner or db.exec(select(User).where(User.email == settings.FIRST_SUPERUSER)).one()
-    p = Profile(owner_id=owner.id, name=f"Minori {uuid.uuid4().hex[:4]}")
+    p = Profile(owner_id=owner.id, name=f"Minori {uuid.uuid4().hex[:12]}")
     db.add(p)
     db.commit()
     return p

@@ -19,7 +19,7 @@ from searchjob.profiles.models import Profile
 def _setup(db: Session, text: str = "Referente: Mario Finto, hr@ditta-finta.it") -> tuple[Profile, Job, Contact]:
     owner = db.exec(select(User)).first()
     assert owner is not None
-    p = Profile(owner_id=owner.id, name=f"Pulizia {uuid.uuid4().hex[:4]}")
+    p = Profile(owner_id=owner.id, name=f"Pulizia {uuid.uuid4().hex[:12]}")
     db.add(p)
     db.commit()
     job = Job(profile_id=p.id, raw_text=text, data={"title": "Magazziniere", "company": "Ditta Finta"})
@@ -78,7 +78,7 @@ def test_contact_also_from_company_survives_forget_job(db: Session) -> None:
 def test_manual_contact_never_deleted(db: Session) -> None:
     owner = db.exec(select(User)).first()
     assert owner is not None
-    p = Profile(owner_id=owner.id, name=f"Manuale {uuid.uuid4().hex[:4]}")
+    p = Profile(owner_id=owner.id, name=f"Manuale {uuid.uuid4().hex[:12]}")
     db.add(p)
     db.commit()
     c = upsert_contact(db, p.id, ContactIn(phone="333 123 4567"), LinkIn(origin="manuale"))

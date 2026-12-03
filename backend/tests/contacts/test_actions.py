@@ -35,7 +35,7 @@ def env(client: Any, superuser_token_headers: dict[str, str], db: Session,
     db.exec(delete(MailAccount))  # type: ignore[call-overload]  # account condivisi tra i test (regola 37)
     db.commit()
     owner = db.exec(select(User).where(User.email == settings.FIRST_SUPERUSER)).one()
-    p = Profile(owner_id=owner.id, name=f"Azioni {uuid.uuid4().hex[:4]}", sheet={"basics": {"name": "Luca Finto"}})
+    p = Profile(owner_id=owner.id, name=f"Azioni {uuid.uuid4().hex[:12]}", sheet={"basics": {"name": "Luca Finto"}})
     address = f"finto-{uuid.uuid4().hex[:6]}@example.com"
     vault.put_secret(f"smtp:{address}", "segreta")
     db.add_all([p, MailAccount(address=address, owner_id=owner.id, smtp_host="smtp.example.com"),

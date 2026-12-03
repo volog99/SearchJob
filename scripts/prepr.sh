@@ -6,7 +6,8 @@ cd "$(dirname "$0")/.."
 git fetch -q origin main 2>/dev/null || true
 git diff --stat origin/main...HEAD | tail -1
 hits=$(git diff origin/main...HEAD -- backend/searchjob frontend/src frontend/tests backend/tests \
-  | grep -nE '^\+.*(console\.log|debugger|\.only\(|breakpoint\(\)|pdb\.set_trace|\bprint\()' | head -10)
+  | grep -nE '^\+.*(console\.log|debugger|\.only\(|breakpoint\(\)|pdb\.set_trace|\bprint\()' \
+  | grep -v 'prepr: ok' | head -10)  # «# prepr: ok, <motivo>» sulla riga: uso voluto (es. codice di un processo figlio)
 [ -z "$hits" ] && echo "prepr: nessun residuo" || { echo "prepr: residui nel diff:"; echo "$hits"; exit 1; }
 git diff --quiet origin/main...HEAD -- backend/searchjob frontend/src roles \
   || ! git diff --quiet origin/main...HEAD -- docs/roadmap.md \

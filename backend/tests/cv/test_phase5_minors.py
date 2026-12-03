@@ -29,7 +29,7 @@ def test_past_salary_questions_are_current_salary() -> None:
 
 def _profile(db: Session) -> Profile:
     owner = db.exec(select(User).where(User.email == settings.FIRST_SUPERUSER)).one()
-    p = Profile(owner_id=owner.id, name=f"M5cv {uuid.uuid4().hex[:4]}")
+    p = Profile(owner_id=owner.id, name=f"M5cv {uuid.uuid4().hex[:12]}")
     db.add(p)
     db.commit()
     return p

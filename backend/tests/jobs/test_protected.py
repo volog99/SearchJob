@@ -72,7 +72,7 @@ def unlocked() -> Generator[None]:
 def profile(db: Session) -> Profile:
     owner = db.exec(select(User)).first()
     assert owner is not None
-    p = Profile(owner_id=owner.id, name=f"L68 {uuid.uuid4().hex[:4]}",
+    p = Profile(owner_id=owner.id, name=f"L68 {uuid.uuid4().hex[:12]}",
                 sheet={"basics": {"name": "Mario Finto"}, "categorieProtette": True})  # dato vecchio in chiaro
     db.add_all([p, ProviderConnection(kind="api", provider="anthropic", label="cloud")])
     db.commit()
@@ -111,7 +111,7 @@ def test_api_locked_and_unlocked(client, superuser_token_headers: dict[str, str]
     from searchjob.core.config import settings
 
     owner = db.exec(select(User).where(User.email == settings.FIRST_SUPERUSER)).one()
-    p = Profile(owner_id=owner.id, name=f"Api68 {uuid.uuid4().hex[:4]}")
+    p = Profile(owner_id=owner.id, name=f"Api68 {uuid.uuid4().hex[:12]}")
     db.add(p)
     db.commit()
     url = f"{settings.API_V1_STR}/profiles/{p.id}/protected-category"
@@ -134,7 +134,7 @@ def test_profile_deletion_removes_category_and_translation(client, superuser_tok
     from searchjob.cv.models import CvTranslation
 
     owner = db.exec(select(User).where(User.email == settings.FIRST_SUPERUSER)).one()
-    p = Profile(owner_id=owner.id, name=f"Del {uuid.uuid4().hex[:4]}")
+    p = Profile(owner_id=owner.id, name=f"Del {uuid.uuid4().hex[:12]}")
     db.add(p)
     db.commit()
     pid = p.id
@@ -142,7 +142,7 @@ def test_profile_deletion_removes_category_and_translation(client, superuser_tok
     key = uuid.uuid4().hex
     db.add(CvTranslation(source_hash=key, profile_id=p.id, sheet={"basics": {"name": "Mario Finto"}}))
     db.commit()
-    db.add(Profile(owner_id=owner.id, name=f"Resta {uuid.uuid4().hex[:4]}"))  # non è l'unico profilo
+    db.add(Profile(owner_id=owner.id, name=f"Resta {uuid.uuid4().hex[:12]}"))  # non è l'unico profilo
     db.commit()
     assert client.delete(f"{settings.API_V1_STR}/profiles/{pid}", params={"confirm": p.name},
                          headers=superuser_token_headers).status_code == 200

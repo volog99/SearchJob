@@ -24,7 +24,7 @@ def profile(db: Session) -> Generator[Profile]:
     db.commit()
     owner = db.exec(select(User)).first()
     assert owner is not None
-    p = Profile(owner_id=owner.id, name=f"Prop {uuid.uuid4().hex[:4]}")
+    p = Profile(owner_id=owner.id, name=f"Prop {uuid.uuid4().hex[:12]}")
     db.add(p)
     db.commit()
     yield p
@@ -127,7 +127,7 @@ def test_api_insights_and_proposals(client, superuser_token_headers: dict[str, s
         db.exec(delete(model))  # type: ignore[call-overload]
     db.commit()
     owner = db.exec(select(User).where(User.email == settings.FIRST_SUPERUSER)).one()
-    p = Profile(owner_id=owner.id, name=f"ApiIns {uuid.uuid4().hex[:4]}")
+    p = Profile(owner_id=owner.id, name=f"ApiIns {uuid.uuid4().hex[:12]}")
     db.add(p)
     db.commit()
     src = _source(db, p)

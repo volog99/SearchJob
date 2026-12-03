@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Controllo completo locale (le GitHub Actions non si usano): test backend, lint, build ed E2E.
-# Uso: scripts/check.sh            (se il backend non risponde su :8000 lo avvia e lo ferma alla fine)
+# Uso: scripts/check.sh            (gli E2E hanno un backend e dati temporanei loro: vedi scripts/e2e.sh)
 #      SKIP_E2E=1 scripts/check.sh
 set -euo pipefail
 cd "$(dirname "$0")/.."

@@ -24,7 +24,7 @@ def owner(db: Session) -> User:
 
 
 def _profile(db: Session, owner: User, **prefs: object) -> Profile:
-    p = Profile(owner_id=owner.id, name=f"SFL {uuid.uuid4().hex[:4]}", preferences=dict(prefs))
+    p = Profile(owner_id=owner.id, name=f"SFL {uuid.uuid4().hex[:12]}", preferences=dict(prefs))
     db.add(p)
     db.commit()
     return p

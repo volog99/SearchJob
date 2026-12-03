@@ -1,19 +1,7 @@
-import { expect, type Page, test } from "@playwright/test"
-import { createFromSwitcher } from "./utils/profiles"
+import { expect, test } from "@playwright/test"
+import { newProfile } from "./utils/profiles"
 
 // Scheda compilata a mano (spec 2026-11-10 §1): moduli, «inserito da te», 409, documenti illeggibili.
-async function newProfile(page: Page, name: string) {
-  await page.goto("/profilo")
-  const create = page.getByRole("button", { name: "Crea profilo" })
-  await expect(create.or(page.getByLabel("Profilo attivo"))).toBeVisible()
-  if (await create.isVisible()) {
-    await page.getByLabel("Nome e cognome").fill(name)
-    await create.click()
-  } else {
-    await createFromSwitcher(page, name) // senza nome completo: «Usa "<nome>"» nei Dati personali
-  }
-  await expect(page.getByRole("heading", { name, exact: true })).toBeVisible()
-}
 
 test("«+ Aggiungi» un'esperienza con due punti e «Lavoro qui ancora»", async ({
   page,

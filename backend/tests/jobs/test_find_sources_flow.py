@@ -46,7 +46,7 @@ def profile(db: Session, monkeypatch: pytest.MonkeyPatch) -> Profile:
     db.exec(delete(AppSettings))  # type: ignore[call-overload]
     owner = db.exec(select(User)).first()
     assert owner is not None
-    p = Profile(owner_id=owner.id, name=f"Trova {uuid.uuid4().hex[:4]}",
+    p = Profile(owner_id=owner.id, name=f"Trova {uuid.uuid4().hex[:12]}",
                 preferences={"roles_wanted": ["Magazziniere"], "zone": "Bergamo"})
     db.add_all([p, ProviderConnection(kind="api", provider="anthropic", label="cloud")])
     db.commit()
@@ -100,7 +100,7 @@ def test_blocked_portal_and_layout_kinds(db: Session, profile: Profile, fake_ai:
 def test_empty_profile_generic_and_na(db: Session, fake_ai: FakeProvider, monkeypatch: pytest.MonkeyPatch) -> None:
     owner = db.exec(select(User)).first()
     assert owner is not None
-    empty = Profile(owner_id=owner.id, name=f"Vuoto {uuid.uuid4().hex[:4]}")
+    empty = Profile(owner_id=owner.id, name=f"Vuoto {uuid.uuid4().hex[:12]}")
     db.add(empty)
     db.commit()
     _serve(monkeypatch, _sites(3))
@@ -176,7 +176,7 @@ def test_api_find_activate_and_reviews(client, superuser_token_headers: dict[str
     from searchjob.jobs.reviews import Review
 
     owner = db.exec(select(User).where(User.email == settings.FIRST_SUPERUSER)).one()
-    p = Profile(owner_id=owner.id, name=f"Api {uuid.uuid4().hex[:4]}",
+    p = Profile(owner_id=owner.id, name=f"Api {uuid.uuid4().hex[:12]}",
                 preferences={"roles_wanted": ["Magazziniere"], "zone": "Bergamo"})
     db.add(p)
     db.commit()

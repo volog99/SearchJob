@@ -36,6 +36,8 @@ export default function SflCard({ profileId }: { profileId: string }) {
   })
   const [local, setLocal] = useState<Partial<Preferences>>({}) // la scelta si vede subito
   const save = useMutation({
+    // in fila: ogni scrittura riporta tutte le preferenze, una più vecchia arrivata dopo cancellerebbe la nuova
+    scope: { id: key.join("/") },
     mutationFn: (patch: Partial<Preferences>) =>
       ProfileDataService.dataPutPreferences({
         path: { profile_id: profileId },

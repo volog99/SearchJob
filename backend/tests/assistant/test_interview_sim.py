@@ -29,7 +29,7 @@ def _q(n: int, model: str | None = "Ho lavorato come magazziniere in Logistica F
 @pytest.fixture()
 def env(client: Any, superuser_token_headers: dict[str, str], db: Session) -> dict[str, Any]:
     h = superuser_token_headers
-    pid = uuid.UUID(client.post(f"{API}/profiles/", json={"name": f"Sim {uuid.uuid4().hex[:4]}"}, headers=h).json()["id"])
+    pid = uuid.UUID(client.post(f"{API}/profiles/", json={"name": f"Sim {uuid.uuid4().hex[:12]}"}, headers=h).json()["id"])
     profile = db.get(Profile, pid)
     profile.sheet = SHEET  # type: ignore[union-attr]
     db.add_all([profile, ProviderConnection(kind="api", provider="anthropic", label="cloud")])

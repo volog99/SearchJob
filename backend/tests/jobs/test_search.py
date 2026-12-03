@@ -146,7 +146,17 @@ def test_key_source_without_key_is_skipped_with_a_clear_status(env: dict[str, An
 
 def test_concurrent_search_runs_once(env: dict[str, Any]) -> None:
     db, profile = env["db"], env["profile"]
-    slow = _FakeAdapter("t_lenta", [JOBS[0]], delay=0.5)
+    # deterministico: la prima ricerca resta dentro la fonte finché la seconda non ha risposto (prima: 0,5 s
+    # di attesa e la speranza che il secondo thread arrivasse in tempo)
+    entered, release = threading.Event(), threading.Event()
+
+    class _Gate(_FakeAdapter):
+        def fetch(self, source: Source, query: SearchQuery, *, client: httpx.Client) -> list[RawJob]:
+            entered.set()
+            assert release.wait(10), "la seconda ricerca non ha risposto"
+            return super().fetch(source, query, client=client)
+
+    slow = _Gate("t_lenta", [JOBS[0]])
     register_adapter(slow)
     _source(db, profile, "t_lenta")
     results: list[SearchRun] = []
@@ -156,11 +166,12 @@ def test_concurrent_search_runs_once(env: dict[str, Any]) -> None:
         with Session(db.get_bind()) as s:
             results.append(search.run_search(s, s.get(Profile, pid)))  # type: ignore[arg-type]
 
-    threads = [threading.Thread(target=go) for _ in range(2)]
-    for t in threads:
-        t.start()
-    for t in threads:
-        t.join()
+    first = threading.Thread(target=go)
+    first.start()
+    assert entered.wait(10), "la prima ricerca non è partita"
+    go()  # seconda ricerca mentre la prima è in corso
+    release.set()
+    first.join(10)
     assert slow.calls == 1
     assert sorted(r.status for r in results) == ["completata", "in_corso"]
     assert len(db.exec(select(Job).where(Job.profile_id == profile.id)).all()) == 1

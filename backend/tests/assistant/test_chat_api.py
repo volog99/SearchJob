@@ -30,7 +30,7 @@ def chat(client: Any, superuser_token_headers: dict[str, str], db: Session,
     h = superuser_token_headers
     db.add(ProviderConnection(kind="api", provider="anthropic", label="cloud"))
     db.commit()
-    pid = client.post(f"{API}/profiles/", json={"name": f"Sse {uuid.uuid4().hex[:4]}"}, headers=h).json()["id"]
+    pid = client.post(f"{API}/profiles/", json={"name": f"Sse {uuid.uuid4().hex[:12]}"}, headers=h).json()["id"]
     cid = client.post(f"{API}/profiles/{pid}/conversations", json={}, headers=h).json()["id"]
 
     def answers(*items: dict) -> None:

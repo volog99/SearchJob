@@ -1,7 +1,13 @@
 import os
+import shutil
+import tempfile
 from collections.abc import Generator
+from pathlib import Path
 
-os.environ["DATABASE_URL"] = "sqlite:///./.test-searchjob.db"
+# una cartella temporanea per processo: due pytest nello stesso checkout non si cancellano più il database a
+# vicenda (errore 72), e nel repo non resta nessun file
+os.environ["SEARCHJOB_TEST_DIR"] = tempfile.mkdtemp(prefix="searchjob-test-")
+os.environ["DATABASE_URL"] = f"sqlite:///{Path(os.environ['SEARCHJOB_TEST_DIR'], 'test.db').as_posix()}"
 os.environ["START_WORKER"] = "false"
 os.environ["ROUTING_ENABLED"] = "false"  # nessuna richiesta OSRM vera nei test (i test del tragitto la riaccendono)
 os.environ["SERVER_LOG"] = "false"  # nessun file in data/logs durante i test
@@ -21,6 +27,17 @@ from searchjob.main import app
 from searchjob.models import User
 from tests.utils.user import authentication_token_from_email
 from tests.utils.utils import get_superuser_token_headers
+
+TEST_DIR = Path(os.environ["SEARCHJOB_TEST_DIR"])
+
+
+@pytest.fixture(scope="session", autouse=True)
+def test_db_file() -> Generator[None]:
+    """Prima fixture di sessione, quindi l'ultima a chiudersi: a fine suite la cartella del processo si
+    cancella (su Windows un file ancora aperto resta nella cartella temporanea del sistema, mai nel repo)."""
+    yield
+    engine.dispose()
+    shutil.rmtree(TEST_DIR, ignore_errors=True)
 
 
 @pytest.fixture(scope="session", autouse=True)

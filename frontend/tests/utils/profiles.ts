@@ -11,3 +11,21 @@ export async function createFromSwitcher(page: Page, name: string) {
   await page.keyboard.press("Escape")
   await expect(dialog).toBeHidden()
 }
+
+/**
+ * Nuovo profilo attivo da /profilo: dal modulo se non ce n'è nessuno, altrimenti dal selettore.
+ * Deterministico: si aspetta che la pagina abbia caricato i profili (compare uno dei due), e i due stati si
+ * escludono perché vengono dalla stessa richiesta (errore 199). Prima era copiata in 6 file.
+ */
+export async function newProfile(page: Page, name: string) {
+  await page.goto("/profilo")
+  const create = page.getByRole("button", { name: "Crea profilo" })
+  await expect(create.or(page.getByLabel("Profilo attivo"))).toBeVisible()
+  if (await create.isVisible()) {
+    await page.getByLabel("Nome e cognome").fill(name)
+    await create.click()
+  } else {
+    await createFromSwitcher(page, name) // senza nome completo: «Usa "<nome>"» nei Dati personali
+  }
+  await expect(page.getByRole("heading", { name, exact: true })).toBeVisible()
+}

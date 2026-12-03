@@ -53,7 +53,11 @@ test("Bacheca: scelta ricordata, trascinamento, conferma, tastiera", async ({
     .boundingBox()
   const to = await column(page, "Colloquio").boundingBox()
   if (!from || !to) throw new Error("bacheca non visibile")
-  await page.mouse.move(from.x + 10, from.y + 5)
+  // hover() aspetta che la maniglia riceva davvero il puntatore: subito dopo il reload, sotto carico, la pagina
+  // può non rispondere ancora e un mouse.down su coordinate fisse cade nel vuoto (errore 306)
+  await page
+    .getByRole("button", { name: "Trascina Magazziniere" })
+    .hover({ position: { x: 10, y: 5 } })
   await page.mouse.down()
   await page.mouse.move(from.x + 30, from.y + 5, { steps: 5 }) // dnd-kit parte dopo 5 px
   await page.mouse.move(to.x + to.width / 2, to.y + 40, { steps: 20 })

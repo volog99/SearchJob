@@ -25,7 +25,7 @@ DAY1 = datetime(2026, 11, 9, 10, tzinfo=UTC)
 def profile(db: Session) -> Profile:
     owner = db.exec(select(User)).first()
     assert owner is not None
-    p = Profile(owner_id=owner.id, name=f"Appunti {uuid.uuid4().hex[:4]}")
+    p = Profile(owner_id=owner.id, name=f"Appunti {uuid.uuid4().hex[:12]}")
     db.add(p)
     db.commit()
     return p
@@ -80,3 +80,28 @@ def test_restore_saves_current_first(db: Session, profile: Profile) -> None:
     assert n.content == "versione di ieri" and n.version == 3
     today = [v for v in versions(db, n, DAY1 + timedelta(days=1, hours=1)) if v.day == (DAY1 + timedelta(days=1)).date()]
     assert today and today[0].content == "testo di oggi"
+
+
+def test_read_survives_concurrent_creation(db: Session, profile: Profile, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Due letture insieme su un profilo nuovo (il pannello ne manda due): la seconda trovava il foglio appena creato
+    dalla prima, l'inserimento violava l'unicità e l'utente vedeva «Non riesco a leggere gli appunti» (errore 308)."""
+    from searchjob.core.db import engine
+    from searchjob.notes.models import Note
+
+    real_exec = db.exec
+    calls = {"n": 0}
+
+    def other_request_first(statement, *args, **kwargs):  # type: ignore[no-untyped-def]
+        calls["n"] += 1
+        if calls["n"] == 1:  # tra la nostra lettura (vuota) e l'inserimento arriva l'altra richiesta
+            with Session(engine) as other:
+                other.add(Note(profile_id=profile.id))
+                other.commit()
+            return real_exec(select(Note).where(Note.id == uuid.uuid4()))
+        return real_exec(statement, *args, **kwargs)
+
+    monkeypatch.setattr(db, "exec", other_request_first)
+    note = get_note(db, profile.id)
+    assert note.profile_id == profile.id
+    monkeypatch.undo()
+    assert len(db.exec(select(Note).where(Note.profile_id == profile.id)).all()) == 1

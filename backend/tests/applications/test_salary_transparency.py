@@ -29,7 +29,7 @@ def _f(label: str, kind: str = "text") -> FormField:
 @pytest.fixture()
 def profile(db: Session) -> Profile:
     owner = db.exec(select(User)).first()
-    p = Profile(owner_id=owner.id, name=f"Trasp {uuid.uuid4().hex[:4]}",  # type: ignore[union-attr]
+    p = Profile(owner_id=owner.id, name=f"Trasp {uuid.uuid4().hex[:12]}",  # type: ignore[union-attr]
                 preferences={"salary_min": 28000, "salary_unit": "ral"})
     db.add(p)
     db.commit()

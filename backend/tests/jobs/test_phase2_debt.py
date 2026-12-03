@@ -67,7 +67,7 @@ def test_robots_and_page_use_limiter(monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 def _profile(client: TestClient, h: dict[str, str]) -> str:
-    return client.post(f"{API}/profiles/", json={"name": f"Cfg {uuid.uuid4().hex[:4]}"}, headers=h).json()["id"]
+    return client.post(f"{API}/profiles/", json={"name": f"Cfg {uuid.uuid4().hex[:12]}"}, headers=h).json()["id"]
 
 
 @pytest.mark.parametrize("body", [
@@ -127,7 +127,7 @@ from tests.jobs.test_search import _FakeAdapter, _Scorer  # noqa: E402
 def profile(db: Session, monkeypatch: pytest.MonkeyPatch) -> Profile:
     owner = db.exec(select(User)).first()
     assert owner is not None
-    p = Profile(owner_id=owner.id, name=f"Debito {uuid.uuid4().hex[:4]}")
+    p = Profile(owner_id=owner.id, name=f"Debito {uuid.uuid4().hex[:12]}")
     db.add_all([p, ProviderConnection(kind="api", provider="anthropic", label="cloud")])
     db.commit()
     monkeypatch.setattr(search, "link_dead", lambda url, client=None: False)

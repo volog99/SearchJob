@@ -47,7 +47,7 @@ def test_bounce_deletes_contacts_only_of_this_profile(db: Session, profile: Prof
     send_due(db, NOW + timedelta(hours=1), send=_Sender())
     db.refresh(item)
     owner = db.exec(select(User)).first()
-    other = Profile(owner_id=owner.id, name=f"Altro {uuid.uuid4().hex[:4]}")  # type: ignore[union-attr]
+    other = Profile(owner_id=owner.id, name=f"Altro {uuid.uuid4().hex[:12]}")  # type: ignore[union-attr]
     db.add(other)
     db.commit()
     [theirs] = save_companies(db, other, [CompanyCandidate(name="Stessa", domain=item.recipient.split("@")[1],

@@ -15,6 +15,11 @@ export default defineConfig({
       "@": path.resolve(import.meta.dirname, "./src"),
     },
   },
+  // pagine trasformate all'avvio, non alla prima visita: gli E2E partono con un Vite nuovo e 8 processi
+  // che aprono pagine diverse insieme facevano scadere le attese brevi (S3)
+  server: {
+    warmup: { clientFiles: ["./src/main.tsx", "./src/routes/**/*.tsx"] },
+  },
   plugins: [
     tanstackRouter({
       target: "react",

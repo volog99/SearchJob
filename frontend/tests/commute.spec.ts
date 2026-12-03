@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test"
+import { newProfile } from "./utils/profiles"
 
 // Tragitto reale (spec Tragitto reale §3): elenco e percorso simulati, nessuna richiesta di rete vera.
 const JOB = {
@@ -16,6 +17,8 @@ const JOB = {
 test("Preferenze del tragitto e riga con netto reale nella scheda", async ({
   page,
 }) => {
+  // profilo proprio: le preferenze scritte qui non cambiano gli altri test (errore 304)
+  await newProfile(page, `Tragitto E2E ${Date.now()}`)
   await page.route("**/api/v1/commute/fuel-prices", (route) =>
     route.fulfill({
       json: [

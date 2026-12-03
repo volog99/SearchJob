@@ -29,7 +29,7 @@ def profile(db: Session) -> Generator[Profile]:
     db.commit()
     owner = db.exec(select(User)).first()
     assert owner is not None
-    p = Profile(owner_id=owner.id, name=f"Exp {uuid.uuid4().hex[:4]}")
+    p = Profile(owner_id=owner.id, name=f"Exp {uuid.uuid4().hex[:12]}")
     db.add(p)
     db.commit()
     yield p
@@ -111,7 +111,7 @@ def test_outreach_respects_send_window(db: Session, profile: Profile, monkeypatc
         db.add(Experiment(key=key, status="done"))
     db.commit()
     monkeypatch.setattr(out_mod, "prepare_letter", lambda s, p, c: PreparedLetter("Lettera", None, True))
-    companies = save_companies(db, profile, [CompanyCandidate(name=f"Ditta {i}", domain=f"fascia{i}-{uuid.uuid4().hex[:4]}.it",
+    companies = save_companies(db, profile, [CompanyCandidate(name=f"Ditta {i}", domain=f"fascia{i}-{uuid.uuid4().hex[:12]}.it",
                                                               found_by=["web"]) for i in range(8)])
     for c in companies:
         db.add(CompanyContact(company_id=c.id, kind="email", value=f"hr@{c.domain}"))

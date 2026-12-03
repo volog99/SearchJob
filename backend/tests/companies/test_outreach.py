@@ -37,7 +37,7 @@ def profile(db: Session, monkeypatch: pytest.MonkeyPatch) -> Profile:
     db.commit()
     owner = db.exec(select(User)).first()
     assert owner is not None
-    p = Profile(owner_id=owner.id, name=f"Out {uuid.uuid4().hex[:4]}", sheet={"basics": {"name": "Mario Finto"}})
+    p = Profile(owner_id=owner.id, name=f"Out {uuid.uuid4().hex[:12]}", sheet={"basics": {"name": "Mario Finto"}})
     db.add(p)
     db.commit()
     monkeypatch.setattr(out_mod, "prepare_letter", lambda session, profile, company: PreparedLetter(

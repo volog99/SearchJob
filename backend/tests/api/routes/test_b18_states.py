@@ -18,7 +18,7 @@ API = settings.API_V1_STR
 
 @pytest.fixture()
 def proposal(client: TestClient, superuser_token_headers: dict[str, str], db: Session) -> Proposal:
-    pid = client.post(f"{API}/profiles/", json={"name": f"B18 {uuid.uuid4().hex[:4]}"},
+    pid = client.post(f"{API}/profiles/", json={"name": f"B18 {uuid.uuid4().hex[:12]}"},
                       headers=superuser_token_headers).json()["id"]
     p = Proposal(profile_id=uuid.UUID(pid), patch={"op": "add", "path": "skills", "value": {"name": "Muletto"}})
     db.add(p)

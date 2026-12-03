@@ -103,7 +103,7 @@ def test_gu_feed_with_retry() -> None:
 def test_gu_dedup_with_inpa(db: Session) -> None:
     owner = db.exec(select(User)).first()
     assert owner is not None
-    profile = Profile(owner_id=owner.id, name=f"Concorsi {uuid.uuid4().hex[:4]}")
+    profile = Profile(owner_id=owner.id, name=f"Concorsi {uuid.uuid4().hex[:12]}")
     db.add(profile)
     db.commit()
     db.add(Job(profile_id=profile.id, source="inpa",

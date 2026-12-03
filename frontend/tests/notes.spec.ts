@@ -1,7 +1,13 @@
 import { expect, type Page, test } from "@playwright/test"
+import { newProfile } from "./utils/profiles"
 
-// un solo foglio per profilo: i test di questo file non possono girare in parallelo
-test.describe.configure({ mode: "serial" })
+// un solo foglio per profilo: ogni test ha il suo profilo, così nessun altro test tocca il suo foglio (errore 304)
+test.beforeEach(async ({ page }) => {
+  await newProfile(
+    page,
+    `Appunti E2E ${Date.now()}-${Math.random().toString(16).slice(2, 8)}`,
+  )
+})
 
 const openNotes = async (page: Page) => {
   await page.getByRole("button", { name: "Appunti" }).click()
@@ -41,14 +47,36 @@ test("appunti: pannello aperto tra le pagine, salvataggio, liste di controllo", 
   const editor = page.getByTestId("notes-panel").locator(".ProseMirror")
   await editor.click()
   await page.keyboard.press("End")
+  // l'editor legge il cursore spostato da End con «selectionchange», che arriva dopo: sotto carico un Invio
+  // immediato dividerebbe la riga all'inizio, quindi si aspetta che l'editor abbia il cursore in fondo (errore 309)
+  await expect
+    .poll(() =>
+      editor.evaluate(
+        (el) =>
+          (
+            el as unknown as {
+              editor: {
+                state: { selection: { $head: { parentOffset: number } } }
+              }
+            }
+          ).editor.state.selection.$head.parentOffset,
+      ),
+    )
+    .toBe(text.length)
   await page.keyboard.press("Enter")
   await page.getByRole("button", { name: "Lista di controllo" }).click()
+  // il pulsante ridà il focus all'editor al frame dopo: prima i tasti andrebbero persi (errore 309)
+  await expect(editor).toBeFocused()
   await page.keyboard.type("chiamare Mario")
+  // si aspetta il salvataggio della spunta (parte dopo 1 secondo di pausa), non un tempo fisso
+  const saved = page.waitForResponse(
+    (r) =>
+      r.url().includes("/api/v1/notes/") &&
+      r.request().method() === "PUT" &&
+      (r.request().postData() ?? "").includes("[x] chiamare Mario"), // Markdown della spunta
+  )
   await editor.locator('input[type="checkbox"]').first().check()
-  await expect(
-    page.getByTestId("notes-panel").getByText("Salvato", { exact: true }),
-  ).toBeVisible()
-  await page.waitForTimeout(1500) // il salvataggio parte dopo 1 secondo di pausa
+  await saved
   await expect(
     page.getByTestId("notes-panel").getByText("Salvato", { exact: true }),
   ).toBeVisible()
@@ -168,8 +196,12 @@ test("appunti: un salvataggio lento non crea un falso conflitto", async ({
   await page.goto("/")
   const panel = await openNotes(page)
   const ts = Date.now()
+  // il primo salvataggio parte ed è ancora in corso (la risposta è ritardata di 1,8 s)
+  const started = page.waitForRequest(
+    (r) => r.url().includes("/api/v1/notes/") && r.method() === "PUT",
+  )
   await write(page, `Lento ${ts}`)
-  await page.waitForTimeout(1300) // il primo salvataggio è partito ed è ancora in corso
+  await started
   await page.keyboard.type(" e poi altro")
   await expect(panel.getByText("Salvato", { exact: true })).toBeVisible({
     timeout: 10_000,

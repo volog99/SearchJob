@@ -39,7 +39,7 @@ def profile(db: Session) -> Profile:
     db.exec(delete(AppSettings))  # type: ignore[call-overload]
     owner = db.exec(select(User)).first()
     assert owner is not None
-    p = Profile(owner_id=owner.id, name=f"Az {uuid.uuid4().hex[:4]}",
+    p = Profile(owner_id=owner.id, name=f"Az {uuid.uuid4().hex[:12]}",
                 preferences={"roles_wanted": ["Magazziniere"], "zone": "Bergamo", "radius_km": 10})
     db.add(p)
     db.commit()
@@ -110,7 +110,7 @@ def test_sources_down_continue(db: Session, profile: Profile, monkeypatch: pytes
 def test_missing_role_or_town(db: Session, monkeypatch: pytest.MonkeyPatch) -> None:
     owner = db.exec(select(User)).first()
     assert owner is not None
-    empty = Profile(owner_id=owner.id, name=f"Vuoto {uuid.uuid4().hex[:4]}")
+    empty = Profile(owner_id=owner.id, name=f"Vuoto {uuid.uuid4().hex[:12]}")
     db.add(empty)
     db.commit()
     with pytest.raises(MissingInput, match="settore"):

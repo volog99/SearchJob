@@ -1,20 +1,8 @@
-import { expect, type Page, test } from "@playwright/test"
+import { expect, test } from "@playwright/test"
 
-import { createFromSwitcher } from "./utils/profiles"
+import { newProfile } from "./utils/profiles"
 
 // Studio «Crea CV» (spec Fase 11 §D–E): anteprima mentre si scrive, sezioni nascoste e riordinate, punteggio ATS.
-async function newProfile(page: Page, name: string) {
-  await page.goto("/profilo")
-  const create = page.getByRole("button", { name: "Crea profilo" })
-  await expect(create.or(page.getByLabel("Profilo attivo"))).toBeVisible()
-  if (await create.isVisible()) {
-    await page.getByLabel("Nome e cognome").fill(name)
-    await create.click()
-  } else {
-    await createFromSwitcher(page, name)
-  }
-  await expect(page.getByRole("heading", { name, exact: true })).toBeVisible()
-}
 
 test("studio CV: anteprima, sezioni, salvataggio e punteggio ATS", async ({
   page,
@@ -34,7 +22,8 @@ test("studio CV: anteprima, sezioni, salvataggio e punteggio ATS", async ({
     .boundingBox()
   const to = await page.getByTestId("sezione-cv").nth(1).boundingBox()
   if (!from || !to) throw new Error("sezioni non visibili")
-  await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2)
+  // hover() aspetta che la maniglia riceva davvero il puntatore (errore 306)
+  await page.getByRole("button", { name: "Sposta Profilo" }).hover()
   await page.mouse.down()
   await page.mouse.move(from.x + from.width / 2, to.y + to.height / 2, {
     steps: 12,

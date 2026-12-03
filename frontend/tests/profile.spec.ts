@@ -1,19 +1,6 @@
-import { expect, type Page, test } from "@playwright/test"
+import { expect, test } from "@playwright/test"
 
-import { createFromSwitcher } from "./utils/profiles"
-
-async function newProfile(page: Page, name: string) {
-  await page.goto("/profilo")
-  const create = page.getByRole("button", { name: "Crea profilo" })
-  await expect(create.or(page.getByLabel("Profilo attivo"))).toBeVisible()
-  if (await create.isVisible()) {
-    await page.getByLabel("Nome e cognome").fill(name)
-    await create.click()
-  } else {
-    await createFromSwitcher(page, name)
-  }
-  await expect(page.getByRole("heading", { name, exact: true })).toBeVisible()
-}
+import { newProfile } from "./utils/profiles"
 
 test("nuovo profilo vuoto mostra pagina senza errori e avviso contatti mancanti", async ({
   page,

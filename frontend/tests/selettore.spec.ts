@@ -1,10 +1,13 @@
 // Selettore del catalogo: Invio premuto mentre l'elenco si aggiorna sceglie la prima voce appena arriva
 // (prima la scelta andava persa: gara tra attesa della ricerca e tasto).
 import { expect, test } from "@playwright/test"
+import { newProfile } from "./utils/profiles"
 
 test("Invio prima dei risultati: la zona viene scelta quando arrivano", async ({
   page,
 }) => {
+  // profilo proprio: le preferenze scritte qui non cambiano gli altri test (errore 304)
+  await newProfile(page, `Zona E2E ${Date.now()}`)
   await page.route("**/api/v1/catalog/comuni?*", async (route) => {
     const q = new URL(route.request().url()).searchParams.get("q") ?? ""
     await new Promise((r) => setTimeout(r, q ? 900 : 0)) // ricerca lenta

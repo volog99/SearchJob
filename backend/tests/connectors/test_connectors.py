@@ -20,7 +20,7 @@ def env(client: Any, superuser_token_headers: dict[str, str], tmp_path: Path) ->
     vault.reset()
     vault.setup("password-test")
     log = tmp_path / "inviati.txt"
-    body = {"name": f"Posta finta {uuid.uuid4().hex[:4]}", "transport": "stdio",
+    body = {"name": f"Posta finta {uuid.uuid4().hex[:12]}", "transport": "stdio",
             "command": [sys.executable, SERVER, str(log)], "token": "segreto-finto-123"}
     created = client.post(f"{API}/connectors", json=body, headers=superuser_token_headers)
     assert created.status_code == 200, created.text
