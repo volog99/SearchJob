@@ -55,7 +55,8 @@ test("riceve l'annuncio dalla pagina che l'ha aperta e lo salva", async ({
       })
     }),
   ])
-  await expect(popup.getByText("Salvato in SearchJob")).toBeVisible()
+  // la finestra nuova carica l'app da zero: su Windows può superare i 5 s di expect (errore 320)
+  await popup.getByText("Salvato in SearchJob").waitFor()
   await expect(popup.getByRole("link", { name: "Apri" })).toHaveAttribute(
     "href",
     "/annunci?annuncio=annuncio-finto",

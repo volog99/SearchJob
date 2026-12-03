@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Schemi E2E che falliscono a caso su un PC lento (runner Windows): li trova prima che arrivino in CI.
 # Gira in quick.sh e check.sh (anche in CI). Uso: scripts/e2e-schemi.sh [file…]   (senza argomenti: tutti gli E2E)
-# 1. dopo goto/reload la prima attesa è un expect (5 s): l'interfaccia in sviluppo può comparire dopo più di 5 s.
+# 1. dopo goto/reload (o una finestra nuova, waitForEvent("page")) la prima attesa è un expect (5 s): l'interfaccia
+#    in sviluppo può comparire dopo più di 5 s.
 #    Il primo controllo aspetta il caricamento con locator.waitFor() o page.waitForURL() (errore 320).
 # 2. setTimeout o waitForTimeout nei test: finestre a tempo che scadono prima o dopo a seconda del PC.
 #    Si tiene in sospeso l'API con holdApi (tests/utils/held.ts) (errore 319).
@@ -13,7 +14,7 @@ if [ $# -eq 0 ]; then set -- tests/*.ts tests/utils/*.ts; fi
 awk '
   FNR == 1 { g = 0 }
   /^[[:space:]]*\/\// || /e2e-schemi: ok/ { next }
-  /page\.(goto|reload)\(/ { g = 1; gl = FNR }
+  /page\.(goto|reload)\(|waitForEvent\("page"\)/ { g = 1; gl = FNR }
   g && /await / && !/page\.(goto|reload)\(/ {
     if ($0 ~ /await expect\(/ && $0 !~ /expect\.poll/) {
       print FILENAME ":" FNR ": expect subito dopo goto/reload (riga " gl "): prima locator.waitFor() o page.waitForURL() (errore 320)"; n++
