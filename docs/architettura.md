@@ -112,7 +112,7 @@ comportarsi come le altre.
   - `scripts/check.sh`: con gli E2E, a fine task;
   - `scripts/e2e.sh`: gli E2E con backend, interfaccia (porte 8010 e 5180), database e `data/` propri in una
     cartella temporanea, mai l'app vera; il setup chiude il giro iniziale e crea un profilo;
-  - `scripts/ci/check.yml`: verifica su GitHub Actions (check.sh senza E2E + 3 giri di E2E), pronta ma non attiva finché il token di `gh` non ha lo scope `workflow`.
+  - `.github/workflows/check.yml`: verifica su GitHub Actions per ogni PR verso `main`, su Linux e Windows (check.sh senza E2E + 3 giri di E2E per sistema); gratuita perché il repo è pubblico. Si lancia anche a mano (`gh workflow run Verifica -R volog99/SearchJob --ref <branch>`), utile quando il PC non ha memoria per gli E2E.
   - i test del backend usano un database in una cartella temporanea per processo: due suite insieme non si
     toccano;
   - `scripts/prepr.sh`: residui di debug, client TypeScript allineato all'API, tipi, avviso sulla roadmap.

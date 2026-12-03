@@ -370,6 +370,7 @@ Sforzo: M.
 | 13 | Tipi `bun:test` nel tsconfig dei test (95 errori tsc tutti in `tests/`) | bassa | S | H |
 | 14 | Confini tra moduli: interfacce dichiarate (`profiles.sheet`, `profiles.preferences`, `cv.fidelity`, `privacy.sanitize`) e test-cricchetto sui 216 import incrociati | media | S (+L diluito) | I |
 | 15 | `NotesPanel` da 543 kB: controllare i linguaggi dell'evidenziatore e le estensioni tiptap importate | bassa | M | J |
+| 16 | Bacheca (aggiunto il 03/12, errore 316): la scheda trascinata si sposta con `transform` dentro il contenitore che scorre e lo allarga (`scrollWidth` da 1404 a 2287 px), così l'auto-scorrimento di dnd-kit corre nel vuoto finché il puntatore resta vicino al bordo e il rilascio cade nella colonna sbagliata. Possibile correzione: `DragOverlay` (la scheda non cambia la larghezza) e fascia di auto-scorrimento più stretta | media | S | da decidere |
 
 Tappe consigliate: A, B, C, D subito (i Windows e la sicurezza dei dati); poi E, F, G, H; I e J quando si toccano
 le zone.
