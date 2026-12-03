@@ -152,8 +152,14 @@ test.describe("schermo più stretto della bacheca", () => {
     const board = column(page, "Inviata").locator("..")
     const box = await board.boundingBox()
     if (!box) throw new Error("bacheca non visibile")
-    const width = () => board.evaluate((el) => el.scrollWidth)
-    const before = await width()
+    const size = () =>
+      board.evaluate((el) => ({
+        width: el.scrollWidth,
+        left: Math.round(el.scrollLeft),
+        max: el.scrollWidth - el.clientWidth,
+      }))
+    const before = await size()
+    expect(before.max, "a 1280 px la bacheca deve scorrere").toBeGreaterThan(0)
     await handle.hover({ position: { x: 10, y: 5 } }) // errore 306
     await page.mouse.down()
     const start = await handle.boundingBox()
@@ -164,11 +170,12 @@ test.describe("schermo più stretto della bacheca", () => {
       .getByText("Magazziniere è sopra la colonna Inviata.")
       .waitFor({ state: "attached" })
     await page.mouse.move(box.x + box.width - 4, box.y + 60, { steps: 20 })
-    // il puntatore è arrivato sul bordo: dnd-kit annuncia una colonna diversa da quella di partenza
-    await page
-      .getByText(/Magazziniere è sopra la colonna (?!Inviata)/)
-      .waitFor({ state: "attached" })
-    expect(await width()).toBe(before)
+    // puntatore fermo nella fascia di auto-scorrimento: la bacheca scorre fino alla fine della larghezza di
+    // prima e lì si ferma. Con il difetto la scheda la allargava mentre scorreva, e la fine non arrivava mai
+    // (un controllo puntuale passava se arrivava prima del disegno: si aspetta lo stato finale)
+    await expect
+      .poll(size)
+      .toEqual({ width: before.width, left: before.max, max: before.max })
     await page.keyboard.press("Escape")
     await page.mouse.up()
     await expect(column(page, "Inviata")).toContainText("Magazziniere")
