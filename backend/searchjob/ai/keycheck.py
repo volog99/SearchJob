@@ -112,6 +112,7 @@ def would_use(model_ids: list[str], level: str) -> list[dict[str, str | None]]:
     available = [m for m in load_catalog() if m.id in ids]
     out: list[dict[str, str | None]] = []
     for spec in ordered_roles(runner.ROLES_DIR):
-        rec = recommend(spec.requirements, available, spec.requirements.level or level)  # type: ignore[arg-type]
+        rec = recommend(spec.requirements, [m for m in available if m.serves(spec.name)],
+                        spec.requirements.level or level)  # type: ignore[arg-type]
         out.append({"role": spec.label, "model": rec.best.id if rec.best else None})
     return out

@@ -98,3 +98,19 @@ def test_set_role_validates(client: TestClient, superuser_token_headers: dict[st
     """B20: un ruolo fisso vuole un modello e un collegamento esistente."""
     r = client.put(f"{URL}/roles/valutatore", json=body, headers=superuser_token_headers)
     assert r.status_code == 422
+
+
+def test_roles_recommendation_offers_a_specialised_model_only_to_its_roles(
+        client: TestClient, superuser_token_headers: dict[str, str], db: Session,
+        monkeypatch: pytest.MonkeyPatch) -> None:
+    """NuExtract (`roles: [estrattore]`) non si raccomanda per scrivere un CV, anche se è l'unico modello."""
+    from searchjob.ai.catalog import load_catalog
+    from searchjob.ai.providers.nuextract import is_nuextract
+
+    db.add(ProviderConnection(kind="locale", provider="ollama", label="pc"))
+    db.commit()
+    only = [m for m in load_catalog() if is_nuextract(m.id)]
+    monkeypatch.setattr(runner, "catalog_for", lambda conn: only)
+    roles = {r["role"]: r for r in client.get(f"{URL}/roles", headers=superuser_token_headers).json()}
+    assert roles["estrattore"]["recommendation"]["best"]["id"] == only[0].id
+    assert all(r["recommendation"]["best"] is None for name, r in roles.items() if name != "estrattore")

@@ -35,6 +35,7 @@ class Completion:
     usage: Usage
     model: str
     truncated: bool = False  # risposta interrotta dal limite di token (JSON quasi sempre incompleto)
+    adjusted: str = ""  # cosa l'adattatore ha tolto per rispettare lo schema (solo conteggi, es. NuExtract)
 
 
 class ProviderError(Exception):

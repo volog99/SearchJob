@@ -1,5 +1,7 @@
 """Provider compatibili con l'API OpenAI: OpenAI, OpenRouter, DeepSeek, Mistral, Gemini, Ollama, LM Studio."""
 
+from typing import Any
+
 import httpx
 
 from searchjob.ai.providers.base import Completion, Usage, readable, send, shared_client
@@ -16,10 +18,11 @@ class OpenAICompatProvider:
 
     def complete(
         self, messages: list[dict], *, model: str, system: str | None = None,
-        json_schema: dict | None = None, max_tokens: int = 4096,
+        json_schema: dict | None = None, max_tokens: int = 4096, extra: dict[str, Any] | None = None,
     ) -> Completion:
+        """`extra`: campi in più nel corpo della richiesta (es. `reasoning_effort` per NuExtract)."""
         msgs = ([{"role": "system", "content": system}] if system else []) + messages
-        body: dict = {"model": model, "messages": msgs, "max_tokens": max_tokens}
+        body: dict = {"model": model, "messages": msgs, "max_tokens": max_tokens, **(extra or {})}
         if json_schema is not None:
             body["response_format"] = {"type": "json_object"}
         response = send(self._client, "POST", f"{self._base}/chat/completions", json=body, headers=self._headers)
