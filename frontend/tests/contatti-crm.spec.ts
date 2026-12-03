@@ -140,6 +140,7 @@ test("scheda contatto: forza del legame e «risentirsi ogni N settimane», anche
   const again = page
     .getByRole("dialog")
     .getByRole("region", { name: "Relazione" })
+  await again.waitFor() // dopo il reload la scheda si riapre dall'indirizzo (?c=): sul runner Windows può tardare
   await expect(again.getByLabel("Forza del legame")).toHaveValue("3")
   await expect(again.getByLabel("Risentirsi ogni (settimane)")).toHaveValue("4")
   await again
