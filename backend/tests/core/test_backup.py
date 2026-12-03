@@ -67,6 +67,29 @@ def test_pending_restore_drops_old_wal_and_shm(tmp_path: Path) -> None:
     con.close()
 
 
+def test_pending_restore_keeps_the_current_database_in_backup(tmp_path: Path) -> None:
+    """Il database sostituito non si perde: resta in data/backup con il suo -wal (anche fuori da avvia.ps1)."""
+    from searchjob.core.backup import BEFORE_RESTORE, apply_pending_restore
+
+    dest = tmp_path / "data"
+    restore_backup(make_backup(_data_dir(tmp_path / "a"), "password-master"), "password-master", dest)
+    (dest / "searchjob.db").write_bytes(b"attuale")
+    (dest / "searchjob.db-wal").write_bytes(b"attuale-wal")
+    assert apply_pending_restore(dest)
+    [saved] = list((dest / "backup").iterdir())
+    assert saved.name.endswith(BEFORE_RESTORE)
+    assert (saved / "searchjob.db").read_bytes() == b"attuale"
+    assert (saved / "searchjob.db-wal").read_bytes() == b"attuale-wal"
+
+
+def test_pending_restore_without_a_current_database(tmp_path: Path) -> None:
+    from searchjob.core.backup import apply_pending_restore
+
+    dest = tmp_path / "data"
+    restore_backup(make_backup(_data_dir(tmp_path / "a"), "password-master"), "password-master", dest)
+    assert apply_pending_restore(dest) and not (dest / "backup").exists()
+
+
 def test_engine_disposed_at_shutdown(monkeypatch: pytest.MonkeyPatch) -> None:
     """B8: allo spegnimento si chiudono le connessioni (il -wal si riversa nel database)."""
     from searchjob.core.db import engine

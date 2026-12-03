@@ -5,6 +5,7 @@ import os
 import sqlite3
 import tempfile
 import zipfile
+from datetime import datetime
 from pathlib import Path
 
 from searchjob.core.vault import decrypt, derive_key, encrypt
@@ -12,6 +13,7 @@ from searchjob.core.vault import decrypt, derive_key, encrypt
 MAGIC = b"SJBAK1"
 RESTORE_DB = "searchjob.restore.db"
 VAULT_KEY_ENTRY = "vault.key.raw"
+BEFORE_RESTORE = "_prima-del-ripristino"  # data/backup/<data-ora>_prima-del-ripristino: il database sostituito
 
 
 class BackupError(Exception):
@@ -69,9 +71,24 @@ def restore_backup(blob: bytes, password: str, data_dir: Path) -> None:
 
 def apply_pending_restore(data_dir: Path) -> bool:
     pending = data_dir / RESTORE_DB
-    if pending.exists():
-        for suffix in ("-wal", "-shm"):  # file del database vecchio: SQLite li riapplicherebbe al nuovo
-            (data_dir / f"searchjob.db{suffix}").unlink(missing_ok=True)
-        pending.replace(data_dir / "searchjob.db")
-        return True
-    return False
+    if not pending.exists():
+        return False
+    _keep_current(data_dir)
+    (data_dir / "searchjob.db-shm").unlink(missing_ok=True)
+    pending.replace(data_dir / "searchjob.db")
+    return True
+
+
+def _keep_current(data_dir: Path) -> None:
+    """Sposta il database attuale (con il -wal, che SQLite riapplicherebbe al nuovo) in data/backup."""
+    current = [data_dir / f"searchjob.db{s}" for s in ("", "-wal") if (data_dir / f"searchjob.db{s}").exists()]
+    if not current:
+        return
+    stem = datetime.now().strftime("%Y-%m-%d_%H-%M-%S")  # ora locale, come setup_env.py
+    folder, n = data_dir / "backup" / f"{stem}{BEFORE_RESTORE}", 1
+    while folder.exists():
+        n += 1
+        folder = data_dir / "backup" / f"{stem}{BEFORE_RESTORE}-{n}"
+    folder.mkdir(parents=True)
+    for path in current:
+        path.replace(folder / path.name)
