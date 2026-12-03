@@ -5,8 +5,6 @@ un dato generico sui siti, non personale. Nessun sito si attiva da qui: lo decid
 
 from dataclasses import asdict, dataclass
 
-import yaml
-
 from searchjob.catalog import files
 
 FILE = "user_sites.yaml"
@@ -35,13 +33,13 @@ def user_sites() -> list[UserSite]:
     out = []
     for sid, item in files.load_yaml(FILE).items():
         item = item or {}
-        values = {field: item.get(key) for field, key in _FIELDS.items()}
-        out.append(UserSite(id=str(sid), **{k: (None if v is None else str(v)) for k, v in values.items()}))
+        values = {field: (None if item.get(key) is None else str(item[key])) for field, key in _FIELDS.items()}
+        out.append(UserSite(str(sid), values["name"] or "", values["address"], values["category"] or "",
+                            values["outcome"], values["checked_on"]))
     return out
 
 
 def save_user_sites(sites: list[UserSite]) -> None:
     """Riscrive l'elenco (con l'intestazione); le chiavi restano quelle italiane del file."""
     data = {s.id: {_FIELDS[k]: v for k, v in asdict(s).items() if k != "id"} for s in sites}
-    body = yaml.safe_dump(data, allow_unicode=True, sort_keys=False, width=120)
-    (files.CATALOG_DIR / FILE).write_text(HEADER + body, encoding="utf-8")
+    files.save_yaml(FILE, data, HEADER)
