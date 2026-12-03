@@ -81,6 +81,7 @@ export const K = {
   outreach: "outreach",
   plugins: "plugins",
   prep: "prep",
+  publicServices: "public-services",
   profileDeleteSummary: "profile-delete-summary",
   reviews: "reviews",
   searchLast: "search-last",

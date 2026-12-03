@@ -74,6 +74,7 @@ Ognuno espone un'interfaccia piccola; non si importano gli interni di un altro m
 | actions | controllo delle azioni e indagine sugli esiti mancati |
 | agent_errors | errori degli agenti con le regole che li evitano |
 | checks | controlli sulla scheda profilo (date, buchi, scadenze) più il Revisore AI |
+| classifications | raccordi ISTAT in locale (CC BY 4.0): CP2021↔ISCO-08 e ATECO 2025 fino alla classe, più un abbinamento indicativo ATECO→CCNL; estratti rigenerati da `scripts/raccordi_istat.py` |
 | commute | tragitto reale casa-lavoro (OSRM, costi) |
 | companies | candidature spontanee alle aziende vicine |
 | jobmap | punti della mappa degli annunci: comuni e aziende con i minuti già in cache, senza rete |
@@ -84,7 +85,7 @@ Ognuno espone un'interfaccia piccola; non si importano gli interni di un altro m
 | insights | analisi dei risultati delle candidature |
 | notes | appunti, solo locali, mai all'AI |
 | notifications | notifiche in app |
-| obligations | obblighi NASpI/ADI e registro delle ricerche |
+| obligations | obblighi NASpI/ADI e registro delle ricerche; `public_services.py`: servizi pubblici e avvisi normativi da `data/servizi.yaml` (fonte e data), scelti con regione ed età facoltative |
 | offers | confronto offerte e trattativa |
 | plugins | plugin dichiarativi (ruoli, comandi, connettori) |
 | api | rotte FastAPI che collegano i moduli all'interfaccia |

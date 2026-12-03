@@ -4313,6 +4313,44 @@ export type LatestUpload = {
 };
 
 /**
+ * LegalNotice
+ */
+export type LegalNotice = {
+    /**
+     * Key
+     */
+    key: string;
+    /**
+     * Title
+     */
+    title: string;
+    /**
+     * Text
+     */
+    text: string;
+    /**
+     * Law
+     */
+    law: string;
+    /**
+     * Law Date
+     */
+    law_date?: string | null;
+    /**
+     * Source
+     */
+    source: string;
+    /**
+     * Verified On
+     */
+    verified_on: string;
+    /**
+     * App Link
+     */
+    app_link?: string | null;
+};
+
+/**
  * LetterState
  */
 export type LetterState = {
@@ -5792,6 +5830,66 @@ export type ProviderConnection = {
      * Created At
      */
     created_at?: string;
+};
+
+/**
+ * PublicService
+ */
+export type PublicService = {
+    /**
+     * Key
+     */
+    key: string;
+    /**
+     * Title
+     */
+    title: string;
+    /**
+     * Text
+     */
+    text: string;
+    /**
+     * Link
+     */
+    link: string;
+    /**
+     * Source
+     */
+    source: string;
+    /**
+     * Verified On
+     */
+    verified_on: string;
+    /**
+     * Uncertain
+     */
+    uncertain?: boolean;
+};
+
+/**
+ * PublicServicesOut
+ */
+export type PublicServicesOut = {
+    /**
+     * Region
+     */
+    region: string | null;
+    /**
+     * Age Known
+     */
+    age_known: boolean;
+    /**
+     * Services
+     */
+    services: Array<PublicService>;
+    /**
+     * Notices
+     */
+    notices: Array<LegalNotice>;
+    /**
+     * Disclaimer
+     */
+    disclaimer: string;
 };
 
 /**
@@ -13832,6 +13930,36 @@ export type obligationsPutSupportsResponses = {
 };
 
 export type obligationsPutSupportsResponse = obligationsPutSupportsResponses[keyof obligationsPutSupportsResponses];
+
+export type obligationsGetPublicServicesData = {
+    body?: never;
+    path: {
+        /**
+         * Profile Id
+         */
+        profile_id: string;
+    };
+    query?: never;
+    url: '/api/v1/profiles/{profile_id}/public-services';
+};
+
+export type obligationsGetPublicServicesErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type obligationsGetPublicServicesError = obligationsGetPublicServicesErrors[keyof obligationsGetPublicServicesErrors];
+
+export type obligationsGetPublicServicesResponses = {
+    /**
+     * Successful Response
+     */
+    200: PublicServicesOut;
+};
+
+export type obligationsGetPublicServicesResponse = obligationsGetPublicServicesResponses[keyof obligationsGetPublicServicesResponses];
 
 export type obligationsGetObligationsData = {
     body?: never;
