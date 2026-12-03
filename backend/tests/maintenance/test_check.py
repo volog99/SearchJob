@@ -1,9 +1,12 @@
 """Manutenzione mensile (spec otto funzioni §2.6): backup, quick_check, VACUUM, optimize; ultimo backup buono."""
 
+import os
 import sqlite3
+from collections.abc import Callable
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
+import pytest
 from sqlalchemy import text
 from sqlmodel import Session
 
@@ -17,6 +20,7 @@ from searchjob.maintenance import (
     quick_check,
     read_state,
     restore_last_good,
+    service,
     status,
     usage,
 )
@@ -134,3 +138,62 @@ def test_quick_check_on_a_file_that_is_not_a_database(tmp_path: Path) -> None:
     con.execute("CREATE TABLE t (a)")
     con.close()
     assert quick_check(tmp_path / "vero.db") is None
+
+
+def _half_copy_then_fail(_src: Path, dst: Path) -> None:
+    sqlite3.connect(dst).close()  # copia interrotta a metà: resta un database vuoto, che per quick_check è «ok»
+    raise OSError("disco pieno in C:/Users/persona-finta/segreto")
+
+
+def _silent_empty_copy(_src: Path, dst: Path) -> None:
+    sqlite3.connect(dst).close()  # nessun errore, ma la copia non ha le tabelle
+
+
+@pytest.mark.parametrize("copy", [_half_copy_then_fail, _silent_empty_copy])
+def test_failed_backup_is_removed_and_never_restored(tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+                                                     copy: Callable[[Path, Path], None]) -> None:
+    with data_with_db(tmp_path) as (loc, _engine):
+        first = check_and_compact(loc, NOW - timedelta(days=31))
+        monkeypatch.setattr(service, "copy_database", copy)
+        state = check_and_compact(loc, NOW)
+    assert state.error == "Backup non riuscito"  # messaggio fisso: il testo dell'eccezione resta nel log
+    assert state.last_at == first.last_at and is_due(loc, NOW)  # mese non segnato: si riprova all'ora dopo
+    assert state.backup is None and [p.name for p in loc.backup_dir.iterdir()] == [first.backup]
+    good = last_good_backup(loc)
+    assert good is not None and good.parent.name == first.backup
+
+
+def test_good_backup_needs_the_marker_and_the_main_tables(tmp_path: Path) -> None:
+    with data_with_db(tmp_path) as (loc, _engine):
+        first = check_and_compact(loc, NOW)
+    assert first.backup and (loc.backup_dir / first.backup / ".ok").is_file()
+    crashed = loc.backup_dir / "2099-01-01_00-00-00_manutenzione"  # interrotto prima del marcatore
+    crashed.mkdir()
+    sqlite3.connect(crashed / "searchjob.db").close()
+    no_tables = loc.backup_dir / "2099-01-02_00-00-00"  # backup dell'avvio con un database senza tabelle
+    no_tables.mkdir()
+    con = sqlite3.connect(no_tables / "searchjob.db")
+    con.execute("CREATE TABLE t (a)")
+    con.close()
+    good = last_good_backup(loc)
+    assert good is not None and good.parent.name == first.backup
+
+
+def test_rotation_follows_the_real_age_not_the_name(tmp_path: Path) -> None:
+    with data_with_db(tmp_path) as (loc, _engine):
+        first = check_and_compact(loc, NOW)
+        old = loc.backup_dir / "2099-12-31_23-59-59_manutenzione"  # nome «nuovo», cartella vecchia (ora legale, orologio)
+        (loc.backup_dir / str(first.backup)).rename(old)
+        os.utime(old, (946_684_800, 946_684_800))
+        names = [check_and_compact(loc, NOW + timedelta(days=31 * i)).backup for i in range(1, 4)]
+    assert sorted(p.name for p in loc.backup_dir.iterdir()) == sorted(str(n) for n in names)
+
+
+def test_compaction_error_keeps_raw_text_out_of_the_state(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    def broken(_db: Path) -> None:
+        raise sqlite3.OperationalError("disk I/O error in C:/Users/persona-finta")
+
+    monkeypatch.setattr(service, "_compact", broken)
+    with data_with_db(tmp_path) as (loc, _engine):
+        state = check_and_compact(loc, NOW)
+    assert state.error == "Compattazione non riuscita" and state.last_at == NOW

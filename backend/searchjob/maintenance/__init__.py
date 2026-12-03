@@ -13,6 +13,7 @@ from searchjob.maintenance.service import (
     MaintenanceBusy,
     MaintenanceStatus,
     NoGoodBackup,
+    SearchRunning,
     State,
     Usage,
     check_and_compact,
@@ -27,7 +28,7 @@ from searchjob.maintenance.service import (
 )
 
 __all__ = [
-    "DEFAULT_MONTHS", "CleanupReport", "Locations", "MaintenanceBusy", "NoGoodBackup", "State", "MaintenanceStatus", "Usage",
+    "DEFAULT_MONTHS", "CleanupReport", "Locations", "MaintenanceBusy", "NoGoodBackup", "SearchRunning", "State", "MaintenanceStatus", "Usage",
     "apply_cleanup", "check_and_compact", "is_due", "last_good_backup", "locations", "old_job_ids",
     "orphan_files", "preview_cleanup", "quick_check", "read_state", "restore_last_good", "status", "usage",
 ]

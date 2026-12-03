@@ -1,5 +1,7 @@
 """Rotte della manutenzione (solo amministratore) e attività mensile con l'avviso in app."""
 
+import shutil
+import sqlite3
 from collections.abc import Iterator
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
@@ -9,6 +11,7 @@ from fastapi.testclient import TestClient
 from sqlmodel import Session, select
 
 from searchjob.core.config import settings
+from searchjob.core.tasks import Task
 from searchjob.jobs.models import Job, JobMatch
 from searchjob.maintenance import Locations, schedule, service
 from searchjob.models import User
@@ -122,3 +125,38 @@ def test_monthly_run_warns_about_a_damaged_database(db: Session, admin_profile: 
     assert state is not None and state.problem
     notes = _notes(db, admin_profile)
     assert len(notes) == 1 and "database" in notes[0].title.lower()
+
+
+def test_no_maintenance_while_a_search_runs(client: TestClient, superuser_token_headers: dict[str, str],
+                                            db: Session, loc: Locations) -> None:
+    task = Task(kind="search.run", status="running")
+    db.add(task)
+    db.commit()
+    try:
+        r = client.post(f"{API}/run", headers=superuser_token_headers)
+        assert r.status_code == 409 and r.json()["detail"] == "È in corso una ricerca: riprova tra poco"
+        assert schedule.run_if_due(datetime.now(UTC)) is None
+        assert service.is_due(loc, datetime.now(UTC)) and not loc.backup_dir.exists()  # si riprova all'ora dopo
+    finally:
+        db.delete(task)
+        db.commit()
+
+
+def test_errors_reach_the_ui_without_raw_text(client: TestClient, superuser_token_headers: dict[str, str],
+                                              loc: Locations, monkeypatch: pytest.MonkeyPatch) -> None:
+    startup = loc.backup_dir / "2026-01-01_08-00-00"  # un backup buono da proporre
+    startup.mkdir(parents=True)
+    assert loc.db_path is not None
+    shutil.copy2(loc.db_path, startup / "searchjob.db")
+
+    def broken(_src: Path, dst: Path) -> None:  # copia interrotta a metà
+        dst.write_bytes(b"")
+        raise sqlite3.OperationalError("disk I/O error in C:/Users/persona-finta/segreto")
+
+    monkeypatch.setattr(service, "copy_database", broken)
+    run = client.post(f"{API}/run", headers=superuser_token_headers)
+    assert run.status_code == 200 and run.json()["error"] == "Backup non riuscito"
+    restore = client.post(f"{API}/restore", headers=superuser_token_headers)
+    assert restore.status_code == 500 and "segreto" not in restore.text
+    assert restore.json()["detail"] == "Ripristino non riuscito: i dettagli sono nel log"
+    assert service.status(loc).restore_pending is False  # nessun database a metà usato al prossimo avvio

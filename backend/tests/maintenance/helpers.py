@@ -7,7 +7,7 @@ from contextlib import contextmanager
 from pathlib import Path
 from typing import Any
 
-from sqlalchemy import event
+from sqlalchemy import event, text
 from sqlalchemy.engine import Engine
 from sqlmodel import Session, SQLModel, create_engine
 
@@ -25,6 +25,8 @@ def make_engine(db_path: Path) -> Engine:
         dbapi_connection.execute("PRAGMA journal_mode=WAL")
 
     SQLModel.metadata.create_all(engine)
+    with engine.begin() as con:  # come un database migrato: il backup controlla anche questa tabella
+        con.execute(text("CREATE TABLE IF NOT EXISTS alembic_version (version_num VARCHAR(32) NOT NULL)"))
     return engine
 
 

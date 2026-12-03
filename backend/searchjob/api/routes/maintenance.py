@@ -1,10 +1,13 @@
 """API della manutenzione (solo amministratore): stato, controllo, pulizia con conferma, ripristino."""
 
+import logging
+import sqlite3
 from datetime import UTC, datetime
 from typing import Annotated, Literal
 
 from fastapi import APIRouter, HTTPException, Query
 from pydantic import BaseModel, Field
+from sqlalchemy.exc import SQLAlchemyError
 from sqlmodel import Session
 
 from searchjob.api.deps import AdminUser, SessionDep
@@ -24,6 +27,8 @@ from searchjob.maintenance import (
 from searchjob.settings.service import get_settings
 
 router = APIRouter(prefix="/maintenance", tags=["maintenance"])
+log = logging.getLogger(__name__)
+FAILURES = (sqlite3.Error, OSError, SQLAlchemyError)  # il testo grezzo va nel log, all'interfaccia un messaggio fisso
 Months = Annotated[int, Field(ge=1, le=120)]
 
 
@@ -50,8 +55,11 @@ def run_maintenance(_user: AdminUser) -> MaintenanceStatus:
     loc = service.locations()
     try:
         check_and_compact(loc, datetime.now(UTC))
-    except MaintenanceBusy as exc:
+    except MaintenanceBusy as exc:  # anche «È in corso una ricerca»
         raise HTTPException(409, str(exc)) from None
+    except FAILURES:
+        log.exception("Manutenzione non riuscita")
+        raise HTTPException(500, "Manutenzione non riuscita: i dettagli sono nel log") from None
     return service.status(loc)
 
 
@@ -65,7 +73,12 @@ def cleanup_preview(session: SessionDep, _user: AdminUser,
 def cleanup_apply(body: CleanupIn, session: SessionDep, _user: AdminUser) -> CleanupReport:
     try:
         return apply_cleanup(session, service.locations(), _months(session, body.months), datetime.now(UTC))
-    except RuntimeError as exc:  # già in corso, o nessun database da salvare prima
+    except MaintenanceBusy as exc:
+        raise HTTPException(409, str(exc)) from None
+    except FAILURES + (service.BackupFailed,):
+        log.exception("Pulizia non riuscita")
+        raise HTTPException(500, "Pulizia non riuscita: i dettagli sono nel log") from None
+    except RuntimeError as exc:  # nessun database da salvare prima: messaggio nostro
         raise HTTPException(409, str(exc)) from None
 
 
@@ -75,4 +88,7 @@ def restore_good_backup(_user: AdminUser) -> RestoreOut:
         folder = restore_last_good(service.locations())
     except NoGoodBackup as exc:
         raise HTTPException(409, str(exc)) from None
+    except FAILURES + (service.BackupFailed,):
+        log.exception("Ripristino non riuscito")
+        raise HTTPException(500, "Ripristino non riuscito: i dettagli sono nel log") from None
     return RestoreOut(backup=folder.name)
