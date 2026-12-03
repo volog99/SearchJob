@@ -43,3 +43,30 @@ test("storie: proposta, completamento e conferma", async ({ page }) => {
   expect(saved?.riflessione).toBe("Coinvolgerei prima i colleghi")
   await expect(story).not.toContainText("Da confermare")
 })
+
+test("storie: la proposta arrivata mentre l'elenco si carica non si perde", async ({
+  page,
+}) => {
+  // la prima lettura dell'elenco parte vuota e risponde solo dopo la proposta (PC lento, errore 317)
+  let stories: (typeof PROPOSED)[] = []
+  let release = () => {}
+  const firstRead = new Promise<void>((r) => {
+    release = r
+  })
+  let reads = 0
+  await page.route("**/api/v1/profiles/*/stories", async (r) => {
+    const answer = stories
+    if (reads++ === 0) await firstRead
+    return r.fulfill({ json: answer })
+  })
+  await page.route("**/api/v1/profiles/*/stories/propose", (r) => {
+    stories = [PROPOSED]
+    return r.fulfill({ json: stories })
+  })
+  await page.goto("/profilo")
+  const proposed = page.waitForResponse("**/stories/propose")
+  await page.getByRole("button", { name: "Proponi storie" }).click()
+  await proposed
+  release()
+  await expect(page.getByTestId("storia")).toContainText("Da confermare")
+})

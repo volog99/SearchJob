@@ -53,7 +53,10 @@ test("nel dettaglio compaiono gli annunci simili con il possibile doppione", asy
       ],
     }),
   )
+  // si controlla dopo la risposta, non entro 5 s da goto: sul runner Windows l'avvio può superarli (errore 319)
+  const similar = page.waitForResponse("**/api/v1/profiles/*/jobs/*/similar")
   await page.goto(`/annunci?annuncio=${ID}`)
+  await similar
   const box = page.getByRole("region", { name: "Annunci simili" })
   await expect(box).toBeVisible()
   await expect(box.getByText("Possibile doppione")).toHaveCount(1)
@@ -69,7 +72,9 @@ test("senza modello: niente riquadro e nelle Impostazioni il pulsante per scaric
   await page.route("**/api/v1/affinity/status", (r) =>
     r.fulfill({ json: { available: false, size_mb: 0 } }),
   )
+  const similar = page.waitForResponse("**/api/v1/profiles/*/jobs/*/similar")
   await page.goto(`/annunci?annuncio=${ID}`)
+  await similar // errore 319; «niente riquadro» vale solo a risposta dei simili arrivata
   await expect(
     page.getByRole("heading", { name: "Magazziniere notturno" }),
   ).toBeVisible()

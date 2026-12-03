@@ -7,6 +7,7 @@ import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import useCustomToast from "@/hooks/useCustomToast"
+import { refetchAfterWrite } from "@/lib/queryKeys"
 import { handleError } from "@/utils"
 
 const FIELDS = [
@@ -102,7 +103,7 @@ export default function Stories({ profileId }: { profileId: string }) {
         (r) => r.data,
       ),
   })
-  const refresh = () => queryClient.invalidateQueries({ queryKey: key })
+  const refresh = () => refetchAfterWrite(queryClient, key) // anche a elenco ancora in caricamento
   const propose = useMutation({
     mutationFn: () =>
       StoriesService.propose({ path: { profile_id: profileId } }),

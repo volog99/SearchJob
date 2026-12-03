@@ -18,6 +18,18 @@ export function refreshProfile(queryClient: QueryClient, id: Id) {
   ])
 }
 
+/**
+ * Dopo una modifica: rilegge davvero da capo. `invalidateQueries` da solo, se la prima lettura è ancora in
+ * corso (nessun dato in cache), si accoda a quella e mostra la risposta di prima della modifica (errore 317).
+ */
+export async function refetchAfterWrite(
+  queryClient: QueryClient,
+  queryKey: readonly unknown[],
+) {
+  await queryClient.cancelQueries({ queryKey })
+  return queryClient.invalidateQueries({ queryKey })
+}
+
 /** Radici delle chiavi degli altri ambiti (F1): chi legge e chi invalida usano lo stesso nome. */
 export const K = {
   affinityStatus: "affinity-status",
