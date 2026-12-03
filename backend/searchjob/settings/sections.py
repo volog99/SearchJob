@@ -13,7 +13,8 @@ from searchjob.settings.service import get_settings
 
 SECTION_FIELDS: dict[str, tuple[str, ...]] = {
     "generale": ("auto_accept_proposals", "show_technical", "allow_signup", "multi_user"),  # tema e backup vivono nel browser e nei file
-    "ai": ("system_search_monthly_cap_eur", "auto_ai_monthly_cap_eur"),  # più il livello AI (AiSettings)
+    # anche la pagina Sistema (l'interfaccia ripristina «sistema» come «ai»): lì c'è Manutenzione → cleanup_months
+    "ai": ("system_search_monthly_cap_eur", "auto_ai_monthly_cap_eur", "cleanup_months"),  # più il livello AI (AiSettings)
     "ricerca": ("score_threshold", "search_every_hours", "discovery_every_days", "places_monthly_cap",
                 "moderate_rate", "confirm_ai_cost", "respect_robots", "blocked_list", "reviews_reddit",
                 "stale_days", "stale_malus", "repost_count", "repost_malus", "requirement_cap", "minimi_malus", "routing_url",
