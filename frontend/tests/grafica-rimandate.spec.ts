@@ -1,25 +1,28 @@
 // Voci grafiche rimandate di T5 (G6, G10, G25, G28, G33): verifiche dal vivo.
 import { expect, test } from "@playwright/test"
+import { holdApi } from "./utils/held"
 
 test("Profilo con API lente: niente falso stato vuoto nei contatti (G6)", async ({
   page,
 }) => {
-  await page.route("**/api/v1/profiles/*/contacts", async (route) => {
-    if (route.request().method() !== "GET") return route.continue()
-    await new Promise((r) => setTimeout(r, 2500))
-    return route.continue()
-  })
+  // contatti in caricamento finché il test non li lascia passare (errore 319)
+  const contacts = await holdApi(page, "**/api/v1/profiles/*/contacts")
   await page.goto("/profilo")
-  await expect(page.getByTestId("pagina-profilo")).toBeVisible()
-  await expect(
-    page.getByText("Aggiungi email e telefono per le candidature"),
-  ).toHaveCount(0)
+  await contacts.requested
+  try {
+    await expect(page.getByTestId("pagina-profilo")).toBeVisible()
+    await expect(
+      page.getByText("Aggiungi email e telefono per le candidature"),
+    ).toHaveCount(0)
+    await expect(
+      page.getByRole("button", { name: "Salva contatti" }),
+    ).toHaveCount(0)
+  } finally {
+    contacts.release()
+  }
   await expect(
     page.getByRole("button", { name: "Salva contatti" }),
-  ).toHaveCount(0)
-  await expect(
-    page.getByRole("button", { name: "Salva contatti" }),
-  ).toBeVisible({ timeout: 6000 })
+  ).toBeVisible()
 })
 
 test("email non valida segnalata sul campo, prima dell'invio (G25)", async ({
@@ -69,17 +72,16 @@ test("Pannello sul telefono: i tre numeri restano compatti (G33)", async ({
 
 test("select nativi grandi come i campi di testo (G28)", async ({ page }) => {
   await page.goto("/preferenze")
-  const sizes = await page.evaluate(() => {
-    const s = document.querySelector("main select")
-    const i = document.querySelector(
-      "main input:not([type=checkbox]):not([type=radio])",
-    )
-    return [
-      s && getComputedStyle(s).fontSize,
-      i && getComputedStyle(i).fontSize,
-    ]
-  })
-  expect(sizes[0]).toBe(sizes[1])
+  // locator.evaluate aspetta il modulo: misurare subito dava null = null finché le preferenze caricavano (errore 318)
+  const fontSize = (css: string) =>
+    page
+      .locator(css)
+      .first()
+      .evaluate((e) => getComputedStyle(e).fontSize)
+  const select = await fontSize("main select")
+  expect(select).toBe(
+    await fontSize("main input:not([type=checkbox]):not([type=radio])"),
+  )
 })
 
 test("un solo pulsante primario per pagina (G19)", async ({ page }) => {
@@ -112,14 +114,14 @@ test("un solo pulsante primario per pagina (G19)", async ({ page }) => {
 test("Pannello con API lenta: scheletro, non pagina vuota (G8)", async ({
   page,
 }) => {
-  await page.route("**/api/v1/dashboard*", async (route) => {
-    await new Promise((r) => setTimeout(r, 2500))
-    return route.continue()
-  })
+  const dashboard = await holdApi(page, "**/api/v1/dashboard*") // errore 319
   await page.goto("/")
-  await expect(page.locator("[data-slot=skeleton]").first()).toBeVisible({
-    timeout: 2000,
-  })
+  await dashboard.requested
+  try {
+    await expect(page.locator("[data-slot=skeleton]").first()).toBeVisible()
+  } finally {
+    dashboard.release()
+  }
 })
 
 test("anteprima del CV larga abbastanza da leggere a 1366 px (G21)", async ({
@@ -190,12 +192,15 @@ test("alla chiusura con Esc il fuoco torna a chi ha aperto (G15)", async ({
 test("stati vuoti veri: niente «0 inviate» in caricamento, «Nessun risultato per …» in ricerca (G32)", async ({
   page,
 }) => {
-  await page.route("**/api/v1/profiles/*/applications", async (route) => {
-    await new Promise((r) => setTimeout(r, 2000))
-    return route.continue()
-  })
+  // controllato a pagina montata e candidature ancora in caricamento, non prima dell'avvio (errore 319)
+  const apps = await holdApi(page, "**/api/v1/profiles/*/applications")
   await page.goto("/candidature")
-  await expect(page.getByText(/^0 inviate/)).toHaveCount(0)
+  await apps.requested
+  try {
+    await expect(page.getByText(/^0 inviate/)).toHaveCount(0)
+  } finally {
+    apps.release()
+  }
   await page.goto("/contatti")
   await page
     .getByPlaceholder("Cerca nome, azienda, email…")

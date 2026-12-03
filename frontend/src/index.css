@@ -339,8 +339,10 @@
       padding-block: 0.625rem;
     }
   }
-  /* Select nativi: sul telefono almeno 40px di altezza, come i pulsanti. */
+  /* Select nativi: testo come i campi (Input: 16px, 14px da md, G28); sul telefono almeno 40px di altezza,
+     come i pulsanti. Una classe text-* sul singolo select vince comunque (livello utilities). */
   select {
+    @apply text-base md:text-sm;
     @variant touch {
       min-height: 2.5rem;
     }
