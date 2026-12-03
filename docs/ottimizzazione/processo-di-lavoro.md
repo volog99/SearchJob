@@ -91,6 +91,9 @@ esplicito dell'utente; dall'esecuzione si procede da soli fino alla fine, ferman
 - **Verifiche in CI, PC libero:** in locale solo il test TDD e il lint; il resto su GitHub Actions. Il coordinatore
   ricontrolla una volta `gh pr checks`; revisione indipendente (solo il diff, Sonnet se piccolo) solo per codice
   dell'app. Niente controlli che non cambiano la decisione. Tempi misurati in `velocita-sviluppo.md`.
+- **Revisione in parallelo alla CI** (03/12/2026): la revisione indipendente parte appena la PR è aperta, non dopo il verde.
+- **Unione senza riallineare:** una PR CLEAN (nessun conflitto) con 8 controlli su 8 si unisce subito, senza aggiornarla a `main`.
+- **Riallineamento una PR alla volta:** dopo un'unione si riallinea solo la prossima da unire, non tutte (ogni riallineamento costa un giro di CI).
 - **Procedura alla seconda ripetizione = script** (`scripts/`), alla terza = skill.
 - **Registro aggiornato dopo ogni PR**, così una ripresa o una compattazione non rifà lavoro.
 
