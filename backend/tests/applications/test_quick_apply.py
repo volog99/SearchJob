@@ -218,3 +218,22 @@ def test_error_after_send_never_resends(env, monkeypatch) -> None:  # type: igno
     for resend in (False, True):
         qa.quick_apply(db, env["profile"], env["job"].id, resend=resend)
     assert len(env["mail"].sent) == 1
+
+
+def test_failed_letter_leaves_no_orphan_cv(env, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    """La lettera si scrive prima del PDF del CV: se fallisce, nessun CV né documento restano orfani."""
+    from searchjob.cv import FidelityError
+    from searchjob.cv.fidelity import Violation
+    from searchjob.cv.models import GeneratedCV
+    from searchjob.documents.models import Document
+
+    def unfaithful(*_a, **_k):  # type: ignore[no-untyped-def]
+        raise FidelityError([Violation("numero", "30 anni di esperienza")])
+
+    db = env["db"]
+    _account(db, env["profile"].owner_id)
+    monkeypatch.setattr(qa, "write_letter", unfaithful)
+    app = qa.quick_apply(db, env["profile"], env["job"].id)
+    assert app.status == "serve_intervento" and "fedeltà" in (app.reason or "") and env["mail"].sent == []
+    assert db.exec(select(GeneratedCV).where(GeneratedCV.profile_id == env["profile"].id)).first() is None
+    assert db.exec(select(Document).where(Document.profile_id == env["profile"].id)).first() is None
