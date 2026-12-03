@@ -38,33 +38,49 @@ def parse_salary_it(text: str | None) -> tuple[float | None, float | None, str |
 
 
 # Ispirato a ai-job-search/tools/robots_check.py e fetch_page.py
+class _Robots(urllib.robotparser.RobotFileParser):
+    refused = False  # robots.txt rifiutato (401/403, o rimandato a un sito che non si legge)
+
+
 def robots_for(url: str, client: httpx.Client,
-               robots_cache: dict[str, urllib.robotparser.RobotFileParser] | None = None
-               ) -> urllib.robotparser.RobotFileParser:
-    """robots.txt del sito di `url` (letto una volta per sito con `robots_cache`). 401/403 vale come divieto;
-    un robots.txt irraggiungibile o assente consente tutto, come per i motori di ricerca."""
+               robots_cache: dict[str, urllib.robotparser.RobotFileParser] | None = None, *,
+               redirected: bool = False) -> urllib.robotparser.RobotFileParser:
+    """robots.txt del sito di `url` (letto una volta per sito con `robots_cache`). Un robots.txt rifiutato (401/403,
+    o rimandato a un portale vietato o alla rete privata) vale come divieto, scelta del progetto; per un host
+    raggiunto con un redirect (`redirected`) non blocca, come dice RFC 9309 §2.3.1.3 per i 4xx. Un robots.txt
+    irraggiungibile o assente consente tutto, come per i motori di ricerca."""
     from searchjob.jobs import webpolicy
     from searchjob.jobs.sources import (
         jsonld,  # import ritardato: jsonld importa questo modulo
     )
 
     parts = urlsplit(url)
-    if (cached := (robots_cache or {}).get(parts.netloc)) is not None:
-        return cached
-    robots = urllib.robotparser.RobotFileParser()
-    robots_url = f"{parts.scheme}://{parts.netloc}/robots.txt"
-    jsonld.limiter.wait(robots_url)
-    try:
-        r = webpolicy.safe_get(client, robots_url)
-        lines = r.text.splitlines() if r.status_code == 200 else []
-        if r.status_code in (401, 403):
-            lines = ["User-agent: *", "Disallow: /"]
-    except httpx.HTTPError:
-        lines = []
-    robots.parse(lines)
-    if robots_cache is not None:
-        robots_cache[parts.netloc] = robots
+    robots = (robots_cache or {}).get(parts.netloc)
+    if robots is None:
+        robots = _Robots()
+        robots_url = f"{parts.scheme}://{parts.netloc}/robots.txt"
+        jsonld.limiter.wait(robots_url)
+        lines: list[str] = []
+        try:
+            r = webpolicy.safe_get(client, robots_url)
+            lines = r.text.splitlines() if r.status_code == 200 else []
+            robots.refused = r.status_code in (401, 403)
+        except PermissionError:  # rimandato a un portale vietato o alla rete privata
+            robots.refused = True
+        except (httpx.HTTPError, ValueError):  # irraggiungibile o troppo grande: come assente
+            pass
+        robots.parse(["User-agent: *", "Disallow: /"] if robots.refused else lines)
+        if robots_cache is not None:
+            robots_cache[parts.netloc] = robots
+    if redirected and getattr(robots, "refused", False):
+        free = urllib.robotparser.RobotFileParser()
+        free.parse([])
+        return free
     return robots
+
+
+class DeadlineReached(Exception):  # noqa: N818 — nome come nel resto del modulo (RobotsDisallowed)
+    """Il passo successivo di un redirect, attesa compresa, non sta nella scadenza: la pagina resta al giro dopo."""
 
 
 class RobotsDisallowed(PermissionError):
@@ -78,9 +94,10 @@ class RobotsDisallowed(PermissionError):
 def fetch_response(url: str, client: httpx.Client | None = None,
                    robots_cache: dict[str, urllib.robotparser.RobotFileParser] | None = None, *,
                    respect_robots: bool = True, lim: Limits | None = None,
-                   headers: dict[str, str] | None = None) -> httpx.Response:
+                   headers: dict[str, str] | None = None, deadline: float | None = None) -> httpx.Response:
     """GET di una pagina pubblica se robots.txt lo consente, con il ritmo per dominio (anche file binari).
-    robots.txt che risponde 401/403 vale come divieto. `robots_cache` evita di rileggerlo.
+    robots.txt che risponde 401/403 vale come divieto (non per gli host di un redirect, vedi `robots_for`).
+    `robots_cache` evita di rileggerlo. `deadline` (orologio del limitatore): un redirect che non ci sta → `DeadlineReached`.
     `respect_robots=False` solo se l'utente ha spento l'interruttore con conferma (Limiti delle fonti)."""
     from searchjob.jobs import webpolicy
     from searchjob.jobs.sources import (
@@ -94,14 +111,24 @@ def fetch_response(url: str, client: httpx.Client | None = None,
     client = client or httpx.Client(timeout=20, headers={"User-Agent": USER_AGENT})
     cache = robots_cache if robots_cache is not None else {}
 
-    def allowed_then_wait(target: str) -> None:  # anche a ogni redirect: robots.txt del nuovo host prima della pagina
-        if respect_robots and not robots_for(target, client, cache).can_fetch(USER_AGENT, target):
+    first_host = urlsplit(url).netloc
+
+    def allowed_then_wait(target: str, hop: bool = False) -> None:
+        """Anche a ogni redirect: scadenza, robots.txt del nuovo host prima della pagina, poi il ritmo per dominio."""
+        if hop and not jsonld.limiter.fits(target, deadline):
+            raise DeadlineReached(target)
+        redirected = urlsplit(target).netloc != first_host
+        if respect_robots and not robots_for(target, client, cache, redirected=redirected).can_fetch(USER_AGENT,
+                                                                                                    target):
             raise RobotsDisallowed(target)
+        if hop and not jsonld.limiter.fits(target, deadline):  # robots.txt letto: il tempo potrebbe non bastare più
+            raise DeadlineReached(target)
         jsonld.limiter.wait(target)
 
     try:
         allowed_then_wait(url)
-        response = webpolicy.safe_get(client, url, headers=headers, before_redirect=allowed_then_wait)
+        response = webpolicy.safe_get(client, url, headers=headers,
+                                      before_redirect=lambda target: allowed_then_wait(target, hop=True))
         response.raise_for_status()
         return response
     finally:
@@ -111,9 +138,10 @@ def fetch_response(url: str, client: httpx.Client | None = None,
 
 def fetch_page(url: str, client: httpx.Client | None = None,
                robots_cache: dict[str, urllib.robotparser.RobotFileParser] | None = None, *,
-               respect_robots: bool = True, lim: Limits | None = None) -> str:
+               respect_robots: bool = True, lim: Limits | None = None, deadline: float | None = None) -> str:
     """Testo di una pagina pubblica (vedi `fetch_response`)."""
-    return fetch_response(url, client, robots_cache, respect_robots=respect_robots, lim=lim).text[:500_000]
+    return fetch_response(url, client, robots_cache, respect_robots=respect_robots, lim=lim,
+                          deadline=deadline).text[:500_000]
 
 
 def _structured(jsonld: list[str] | None, url: str | None) -> dict[str, Any]:

@@ -121,7 +121,8 @@ def _read(url: str, client: httpx.Client, lim: Limits, cache: Robots) -> _Read:
         # robots.txt e ritmo per dominio anche dopo ogni redirect: li controlla fetch_response
         response = fetch_response(url, client, cache, respect_robots=lim.respect_robots, lim=lim)
         final = str(response.url)
-        robots = robots_for(final, client, cache)  # già letto da fetch_response: nessuna richiesta in più
+        # già letto da fetch_response (nessuna richiesta in più), con la stessa regola per l'host di un redirect
+        robots = robots_for(final, client, cache, redirected=urlsplit(final).netloc != urlsplit(url).netloc)
     except RobotsDisallowed as exc:
         return _Read(classify_site(exc.url, "", robots_for(exc.url, client, cache), lim), final=exc.url)
     except ForbiddenRedirect as exc:

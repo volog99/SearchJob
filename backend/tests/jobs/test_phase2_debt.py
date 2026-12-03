@@ -10,7 +10,7 @@ from fastapi.testclient import TestClient
 
 from searchjob.core.config import settings
 from searchjob.jobs import webpolicy
-from searchjob.jobs.manual import fetch_page
+from searchjob.jobs.manual import DeadlineReached, RobotsDisallowed, fetch_page
 from searchjob.jobs.sources import jsonld
 
 API = settings.API_V1_STR
@@ -277,9 +277,71 @@ def test_redirect_checks_robots_of_the_new_host_before_reading(monkeypatch: pyte
         seen.append(str(request.url))
         return routes.get(str(request.url), httpx.Response(404))
 
-    with httpx.Client(transport=httpx.MockTransport(handler)) as client, pytest.raises(PermissionError):
+    with httpx.Client(transport=httpx.MockTransport(handler)) as client, pytest.raises(RobotsDisallowed):
         fetch_page("https://esempio.it/lavora", client)
-    assert "https://www.esempio.it/lavora" not in seen
+    assert "https://www.esempio.it/robots.txt" in seen and "https://www.esempio.it/lavora" not in seen
+
+
+def _redirect_to_storage(storage_robots: httpx.Response, first_robots: httpx.Response | None = None
+                         ) -> tuple[httpx.Client, list[str]]:
+    """Bando inPA o pagina di agenzia che rimanda a uno storage (es. S3) con un robots.txt particolare."""
+    seen: list[str] = []
+    routes = {"https://bandi.it/b.pdf": httpx.Response(302, headers={"location": "https://storage.it/b.pdf"}),
+              "https://bandi.it/robots.txt": first_robots or httpx.Response(200, text=""),
+              "https://storage.it/robots.txt": storage_robots,
+              "https://storage.it/b.pdf": httpx.Response(200, text="bando"),
+              "https://www.linkedin.com/robots.txt": httpx.Response(200, text="")}
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen.append(str(request.url))
+        return routes.get(str(request.url), httpx.Response(404))
+
+    return httpx.Client(transport=httpx.MockTransport(handler)), seen
+
+
+def test_redirect_host_with_robots_403_is_read(monkeypatch: pytest.MonkeyPatch) -> None:
+    """RFC 9309 §2.3.1.3: per l'host raggiunto con un redirect un robots.txt 4xx non blocca."""
+    monkeypatch.setattr(settings, "ALLOW_PRIVATE_URLS", True)
+    client, _ = _redirect_to_storage(httpx.Response(403))
+    with client:
+        assert fetch_page("https://bandi.it/b.pdf", client) == "bando"
+
+
+def test_first_host_with_robots_403_stays_forbidden(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(settings, "ALLOW_PRIVATE_URLS", True)
+    client, seen = _redirect_to_storage(httpx.Response(200, text=""), first_robots=httpx.Response(403))
+    with client, pytest.raises(RobotsDisallowed):
+        fetch_page("https://bandi.it/b.pdf", client)
+    assert "https://bandi.it/b.pdf" not in seen
+
+
+def test_robots_redirecting_to_an_aggregator(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Un robots.txt che rimanda a un portale vietato: sull'host di un redirect non blocca, sul primo vale divieto."""
+    monkeypatch.setattr(settings, "ALLOW_PRIVATE_URLS", True)
+    to_portal = httpx.Response(302, headers={"location": "https://www.linkedin.com/robots.txt"})
+    client, _ = _redirect_to_storage(to_portal)
+    with client:
+        assert fetch_page("https://bandi.it/b.pdf", client) == "bando"
+    client, seen = _redirect_to_storage(httpx.Response(200, text=""), first_robots=to_portal)
+    with client, pytest.raises(RobotsDisallowed):
+        fetch_page("https://bandi.it/b.pdf", client)
+    assert "https://bandi.it/b.pdf" not in seen
+
+
+def test_redirect_hop_that_does_not_fit_the_deadline_is_left(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(settings, "ALLOW_PRIVATE_URLS", True)
+    now = [0.0]
+
+    def sleep(seconds: float) -> None:
+        now[0] += seconds
+
+    monkeypatch.setattr(jsonld, "limiter", jsonld.DomainRateLimiter(2, clock=lambda: now[0], sleep=sleep))
+    jsonld.limiter.slow_down("https://storage.it/", 50)
+    jsonld.limiter.wait("https://storage.it/x")  # appena usato: la prossima richiesta allo storage tra 50 s
+    client, seen = _redirect_to_storage(httpx.Response(200, text=""))
+    with client, pytest.raises(DeadlineReached):
+        fetch_page("https://bandi.it/b.pdf", client, deadline=now[0] + 10)
+    assert "https://storage.it/b.pdf" not in seen and now[0] <= 10
 
 
 def test_redirect_to_forbidden_portal_blocked() -> None:
