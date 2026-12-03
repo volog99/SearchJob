@@ -84,7 +84,7 @@ def test_put_notify_events_and_reviews(client: TestClient, superuser_token_heade
 
 def test_notify_respects_switched_off_event(db: Session) -> None:
     owner = db.exec(select(User)).first()
-    prof = Profile(owner_id=owner.id, name=f"Eventi {uuid.uuid4().hex[:4]}")  # type: ignore[union-attr]
+    prof = Profile(owner_id=owner.id, name=f"Eventi {uuid.uuid4().hex[:12]}")  # type: ignore[union-attr]
     db.add(prof)
     db.commit()
     profile_id = prof.id

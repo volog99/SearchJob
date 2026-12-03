@@ -42,7 +42,7 @@ def test_assistant_sent_day_in_rome(db: Session, now: datetime) -> None:
     from searchjob.profiles.models import Profile
 
     owner = db.exec(select(User)).first()
-    profile = Profile(owner_id=owner.id, name=f"Roma {uuid.uuid4().hex[:4]}")  # type: ignore[union-attr]
+    profile = Profile(owner_id=owner.id, name=f"Roma {uuid.uuid4().hex[:12]}")  # type: ignore[union-attr]
     db.add(profile)
     db.commit()
     job = Job(profile_id=profile.id, data={"title": "Magazziniere"})
@@ -64,7 +64,7 @@ def test_dashboard_month_starts_in_rome(db: Session, now: datetime) -> None:
     from searchjob.profiles.models import Profile
 
     owner = db.exec(select(User)).first()
-    profile = Profile(owner_id=owner.id, name=f"Mese {uuid.uuid4().hex[:4]}")  # type: ignore[union-attr]
+    profile = Profile(owner_id=owner.id, name=f"Mese {uuid.uuid4().hex[:12]}")  # type: ignore[union-attr]
     db.add(profile)
     db.commit()
     month = clock.month_start(now)
@@ -104,7 +104,7 @@ def test_daily_cap_counts_from_rome_midnight(db: Session, monkeypatch: pytest.Mo
     from searchjob.settings.service import update_settings
 
     owner = db.exec(select(User)).first()
-    profile = Profile(owner_id=owner.id, name=f"Tetto {uuid.uuid4().hex[:4]}")  # type: ignore[union-attr]
+    profile = Profile(owner_id=owner.id, name=f"Tetto {uuid.uuid4().hex[:12]}")  # type: ignore[union-attr]
     db.add(profile)
     db.commit()
     job = Job(profile_id=profile.id, data={"title": "Magazziniere"})

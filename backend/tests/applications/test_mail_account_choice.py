@@ -34,7 +34,7 @@ def env(db: Session, monkeypatch: pytest.MonkeyPatch):  # type: ignore[no-untype
     db.exec(delete(MailAccount))  # type: ignore[call-overload]
     owner = db.exec(select(User)).first()
     assert owner is not None
-    profile = Profile(owner_id=owner.id, name=f"Caselle {uuid.uuid4().hex[:4]}", contacts={"email": OWN})
+    profile = Profile(owner_id=owner.id, name=f"Caselle {uuid.uuid4().hex[:12]}", contacts={"email": OWN})
     db.add(profile)
     db.commit()
     for address in (OTHER, OWN):

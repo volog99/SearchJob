@@ -26,7 +26,7 @@ def profile(db: Session) -> Profile:
     db.commit()
     owner = db.exec(select(User)).first()
     assert owner is not None
-    p = Profile(owner_id=owner.id, name=f"Fr {uuid.uuid4().hex[:4]}")
+    p = Profile(owner_id=owner.id, name=f"Fr {uuid.uuid4().hex[:12]}")
     db.add(p)
     db.commit()
     return p
@@ -98,7 +98,7 @@ def test_global_proposals_need_admin(client, normal_user_token_headers: dict[str
 
     db.exec(delete(AppSettings))  # type: ignore[call-overload]
     user = db.exec(select(User).where(User.email == settings.EMAIL_TEST_USER)).one()
-    p = Profile(owner_id=user.id, name=f"Nonadmin {uuid.uuid4().hex[:4]}")
+    p = Profile(owner_id=user.id, name=f"Nonadmin {uuid.uuid4().hex[:12]}")
     db.add(p)
     db.commit()
     prop = InsightProposal(profile_id=p.id, kind="soglia", target="score_threshold", new_value={"score_threshold": 95})

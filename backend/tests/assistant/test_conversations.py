@@ -11,7 +11,7 @@ API = settings.API_V1_STR
 
 
 def _profile(client: Any, h: dict[str, str]) -> str:
-    return client.post(f"{API}/profiles/", json={"name": f"Chat {uuid.uuid4().hex[:4]}"}, headers=h).json()["id"]
+    return client.post(f"{API}/profiles/", json={"name": f"Chat {uuid.uuid4().hex[:12]}"}, headers=h).json()["id"]
 
 
 def test_conversation_crud_and_ownership(client: Any, superuser_token_headers: dict[str, str],

@@ -29,7 +29,7 @@ API = settings.API_V1_STR
 @pytest.fixture()
 def profile(db: Session) -> Profile:
     owner = db.exec(select(User)).first()
-    p = Profile(owner_id=owner.id, name=f"Notifiche {uuid.uuid4().hex[:4]}")  # type: ignore[union-attr]
+    p = Profile(owner_id=owner.id, name=f"Notifiche {uuid.uuid4().hex[:12]}")  # type: ignore[union-attr]
     db.add_all([p, ProviderConnection(kind="api", provider="anthropic", label="cloud")])
     db.commit()
     return p

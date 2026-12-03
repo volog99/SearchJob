@@ -48,7 +48,7 @@ def test_score_applies_malus(db: Session) -> None:
 
 def test_repost_dates_collected_on_merge(db: Session) -> None:
     owner = db.exec(select(User)).first()
-    profile = Profile(owner_id=owner.id, name=f"Ripubbl {uuid.uuid4().hex[:4]}")  # type: ignore[union-attr]
+    profile = Profile(owner_id=owner.id, name=f"Ripubbl {uuid.uuid4().hex[:12]}")  # type: ignore[union-attr]
     db.add(profile)
     db.commit()
     for days in (80, 40, 2, 2):  # l'ultima è la stessa data: non conta due volte
@@ -68,7 +68,7 @@ def test_labels_refreshed_when_list_is_shown(client, superuser_token_headers: di
     from searchjob.profiles.models import Profile
 
     owner = db.exec(select(User).where(User.email == settings.FIRST_SUPERUSER)).one()
-    p = Profile(owner_id=owner.id, name=f"Old {uuid.uuid4().hex[:4]}")
+    p = Profile(owner_id=owner.id, name=f"Old {uuid.uuid4().hex[:12]}")
     db.add(p)
     db.commit()
     old = (datetime.now(UTC) - timedelta(days=90)).date().isoformat()

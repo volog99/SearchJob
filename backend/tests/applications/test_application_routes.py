@@ -14,7 +14,7 @@ API = settings.API_V1_STR
 
 
 def _app(client: Any, h: dict[str, str], db: Session, **kw: Any) -> Application:
-    pid = uuid.UUID(client.post(f"{API}/profiles/", json={"name": f"Rotte {uuid.uuid4().hex[:4]}"}, headers=h).json()["id"])
+    pid = uuid.UUID(client.post(f"{API}/profiles/", json={"name": f"Rotte {uuid.uuid4().hex[:12]}"}, headers=h).json()["id"])
     job = Job(profile_id=pid, data={"title": "Magazziniere", "company": "Acme Finta"})
     db.add(job)
     db.commit()

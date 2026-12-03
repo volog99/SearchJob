@@ -25,7 +25,7 @@ DAY1 = datetime(2026, 11, 9, 10, tzinfo=UTC)
 def profile(db: Session) -> Profile:
     owner = db.exec(select(User)).first()
     assert owner is not None
-    p = Profile(owner_id=owner.id, name=f"Appunti {uuid.uuid4().hex[:4]}")
+    p = Profile(owner_id=owner.id, name=f"Appunti {uuid.uuid4().hex[:12]}")
     db.add(p)
     db.commit()
     return p

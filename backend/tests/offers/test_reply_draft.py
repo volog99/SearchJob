@@ -22,7 +22,7 @@ API = settings.API_V1_STR
 
 
 def _pid(client: TestClient, h: dict[str, str]) -> str:
-    return client.post(f"{API}/profiles/", json={"name": f"Bozza {uuid.uuid4().hex[:4]}"}, headers=h).json()["id"]
+    return client.post(f"{API}/profiles/", json={"name": f"Bozza {uuid.uuid4().hex[:12]}"}, headers=h).json()["id"]
 
 
 def test_reply_draft_saved_and_read_back(client: TestClient, superuser_token_headers: dict[str, str],

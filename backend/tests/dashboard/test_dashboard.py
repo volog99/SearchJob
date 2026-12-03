@@ -22,7 +22,7 @@ def profile(db: Session) -> Profile:
     db.commit()
     owner = db.exec(select(User)).first()
     assert owner is not None
-    p = Profile(owner_id=owner.id, name=f"Dash {uuid.uuid4().hex[:4]}", sheet=FULL_SHEET)
+    p = Profile(owner_id=owner.id, name=f"Dash {uuid.uuid4().hex[:12]}", sheet=FULL_SHEET)
     db.add(p)
     db.commit()
     return p
@@ -138,7 +138,7 @@ def test_api_and_ownership(client, superuser_token_headers: dict[str, str], norm
     from searchjob.core.config import settings
 
     owner = db.exec(select(User).where(User.email == settings.FIRST_SUPERUSER)).one()
-    p = Profile(owner_id=owner.id, name=f"ApiDash {uuid.uuid4().hex[:4]}")
+    p = Profile(owner_id=owner.id, name=f"ApiDash {uuid.uuid4().hex[:12]}")
     db.add(p)
     db.commit()
     url = f"{settings.API_V1_STR}/dashboard"
@@ -153,7 +153,7 @@ def test_api_all_period(client, superuser_token_headers: dict[str, str], db: Ses
     from searchjob.core.config import settings
 
     owner = db.exec(select(User).where(User.email == settings.FIRST_SUPERUSER)).one()
-    p = Profile(owner_id=owner.id, name=f"ApiAll {uuid.uuid4().hex[:4]}")
+    p = Profile(owner_id=owner.id, name=f"ApiAll {uuid.uuid4().hex[:12]}")
     db.add(p)
     db.commit()
     r = client.get(f"{settings.API_V1_STR}/dashboard", headers=superuser_token_headers,

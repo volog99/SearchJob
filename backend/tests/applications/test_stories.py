@@ -33,7 +33,7 @@ def owner(db: Session) -> User:
 
 
 def _profile(db: Session, owner: User, sheet: dict) -> Profile:
-    p = Profile(owner_id=owner.id, name=f"Storie {uuid.uuid4().hex[:4]}", sheet=sheet)
+    p = Profile(owner_id=owner.id, name=f"Storie {uuid.uuid4().hex[:12]}", sheet=sheet)
     db.add_all([p, ProviderConnection(kind="api", provider="anthropic", label="cloud")])
     db.commit()
     return p
@@ -103,7 +103,7 @@ def test_api_stories_crud_and_no_experience(client, superuser_token_headers: dic
     from searchjob.core.config import settings
 
     owner = db.exec(select(User).where(User.email == settings.FIRST_SUPERUSER)).one()
-    p = Profile(owner_id=owner.id, name=f"ApiSt {uuid.uuid4().hex[:4]}")
+    p = Profile(owner_id=owner.id, name=f"ApiSt {uuid.uuid4().hex[:12]}")
     db.add(p)
     db.commit()
     base = f"{settings.API_V1_STR}/profiles/{p.id}/stories"

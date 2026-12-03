@@ -29,7 +29,7 @@ def env(client: Any, superuser_token_headers: dict[str, str], db: Session,
         monkeypatch: pytest.MonkeyPatch) -> dict[str, Any]:
     vault.reset()
     vault.setup("password-test")
-    pid = client.post(f"{API}/profiles/", json={"name": f"Sollecito {uuid.uuid4().hex[:4]}"},
+    pid = client.post(f"{API}/profiles/", json={"name": f"Sollecito {uuid.uuid4().hex[:12]}"},
                       headers=superuser_token_headers).json()["id"]
     profile = db.get(Profile, uuid.UUID(pid))
     address = f"finto-{uuid.uuid4().hex[:6]}@example.com"

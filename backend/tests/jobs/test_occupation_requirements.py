@@ -94,7 +94,7 @@ def test_compare_full_and_empty_profile() -> None:
 def test_backfill_idempotent(db: Session, esco_index: None) -> None:
     owner = db.exec(select(User)).first()
     assert owner is not None
-    p = Profile(owner_id=owner.id, name=f"Bf {uuid.uuid4().hex[:4]}")
+    p = Profile(owner_id=owner.id, name=f"Bf {uuid.uuid4().hex[:12]}")
     db.add(p)
     db.commit()
     job = Job(profile_id=p.id, data={"title": "Magazziniere", "description": "Richiesta patente B"})

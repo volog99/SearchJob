@@ -28,7 +28,7 @@ NOW = datetime(2026, 11, 9, tzinfo=UTC)
 def profile(db: Session) -> Profile:
     owner = db.exec(select(User)).first()
     assert owner is not None
-    p = Profile(owner_id=owner.id, name=f"Escl {uuid.uuid4().hex[:4]}",
+    p = Profile(owner_id=owner.id, name=f"Escl {uuid.uuid4().hex[:12]}",
                 sheet={"work": [{"name": "Vecchio Datore S.p.A.", "position": "Magazziniere"}]},
                 preferences={"companies_excluded": ["Azienda Antipatica"]})
     db.add_all([p, ProviderConnection(kind="api", provider="anthropic", label="cloud")])
@@ -103,7 +103,7 @@ def test_reputation_needs_confirmation(client, superuser_token_headers: dict[str
     from searchjob.jobs.reviews import Review
 
     owner = db.exec(select(User).where(User.email == settings.FIRST_SUPERUSER)).one()
-    p = Profile(owner_id=owner.id, name=f"Rep {uuid.uuid4().hex[:4]}")
+    p = Profile(owner_id=owner.id, name=f"Rep {uuid.uuid4().hex[:12]}")
     db.add(p)
     db.commit()
     company = _company(db, p, "Ditta Recensita", f"recensita-{uuid.uuid4().hex[:6]}.it")
@@ -121,7 +121,7 @@ def test_api_find_needs_sector_or_list(client, superuser_token_headers: dict[str
     from searchjob.core.config import settings
 
     owner = db.exec(select(User).where(User.email == settings.FIRST_SUPERUSER)).one()
-    p = Profile(owner_id=owner.id, name=f"Api {uuid.uuid4().hex[:4]}")
+    p = Profile(owner_id=owner.id, name=f"Api {uuid.uuid4().hex[:12]}")
     db.add(p)
     db.commit()
     url = f"{settings.API_V1_STR}/profiles/{p.id}/companies/find"

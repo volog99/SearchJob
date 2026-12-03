@@ -28,7 +28,7 @@ def encoder() -> Iterator[None]:
 
 def _profile(db: Session, sheet: dict | None = None, prefs: dict | None = None) -> Profile:
     owner = db.exec(select(User).where(User.email == settings.FIRST_SUPERUSER)).one()
-    p = Profile(owner_id=owner.id, name=f"Affinità {uuid.uuid4().hex[:4]}", sheet=sheet or {},
+    p = Profile(owner_id=owner.id, name=f"Affinità {uuid.uuid4().hex[:12]}", sheet=sheet or {},
                 preferences=prefs or {})
     db.add(p)
     db.commit()

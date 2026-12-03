@@ -19,7 +19,7 @@ API = f"{settings.API_V1_STR}/agent-errors"
 
 def _profile(db: Session, email: str = settings.FIRST_SUPERUSER) -> Profile:
     owner = db.exec(select(User).where(User.email == email)).one()
-    p = Profile(owner_id=owner.id, name=f"Errori {uuid.uuid4().hex[:4]}",
+    p = Profile(owner_id=owner.id, name=f"Errori {uuid.uuid4().hex[:12]}",
                 sheet={"basics": {"name": "Giulia Verdi", "email": "giulia.verdi@esempio.it"}})
     db.add(p)
     db.commit()

@@ -48,7 +48,7 @@ def env(client: Any, superuser_token_headers: dict[str, str], db: Session, tmp_p
     conn = client.post(f"{API}/connectors", json={"name": "Posta", "transport": "stdio",
                                                   "command": [sys.executable, SERVER, str(log)]}, headers=h).json()
     client.post(f"{API}/connectors/{conn['id']}/verify", headers=h)
-    pid = client.post(f"{API}/profiles/", json={"name": f"Rev {uuid.uuid4().hex[:4]}"}, headers=h).json()["id"]
+    pid = client.post(f"{API}/profiles/", json={"name": f"Rev {uuid.uuid4().hex[:12]}"}, headers=h).json()["id"]
     cid = client.post(f"{API}/profiles/{pid}/conversations", json={}, headers=h).json()["id"]
 
     def say(*answers: Any) -> tuple[list[dict], FakeProvider]:

@@ -23,7 +23,7 @@ from searchjob.profiles.models import Profile
 def _profile(db: Session, name: str = "Rubrica") -> Profile:
     owner = db.exec(select(User)).first()
     assert owner is not None
-    p = Profile(owner_id=owner.id, name=f"{name} {uuid.uuid4().hex[:4]}")
+    p = Profile(owner_id=owner.id, name=f"{name} {uuid.uuid4().hex[:12]}")
     db.add(p)
     db.commit()
     return p

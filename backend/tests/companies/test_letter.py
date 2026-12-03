@@ -32,7 +32,7 @@ GOOD = {"paragraphs": ["Buongiorno, sono un magazziniere con esperienza nelle sp
 def profile(db: Session) -> Profile:
     owner = db.exec(select(User)).first()
     assert owner is not None
-    p = Profile(owner_id=owner.id, name=f"Lett {uuid.uuid4().hex[:4]}", sheet=SHEET)
+    p = Profile(owner_id=owner.id, name=f"Lett {uuid.uuid4().hex[:12]}", sheet=SHEET)
     db.add_all([p, ProviderConnection(kind="api", provider="anthropic", label="cloud")])
     db.commit()
     return p

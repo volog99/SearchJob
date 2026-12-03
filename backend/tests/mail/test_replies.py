@@ -34,7 +34,7 @@ def _msg(subject: str, text: str, sender: str = "Selezione <hr@acmefinta.it>", m
 def env(db: Session) -> dict[str, Any]:
     owner = db.exec(select(User)).first()
     assert owner is not None
-    profile = Profile(owner_id=owner.id, name=f"Risposte {uuid.uuid4().hex[:4]}")
+    profile = Profile(owner_id=owner.id, name=f"Risposte {uuid.uuid4().hex[:12]}")
     db.add_all([profile, ProviderConnection(kind="api", provider="anthropic", label="cloud")])
     db.commit()
 

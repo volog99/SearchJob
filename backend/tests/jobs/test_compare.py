@@ -20,7 +20,7 @@ from tests.fakes.fake_provider import FakeProvider
 @pytest.fixture()
 def profile(db: Session) -> Profile:
     owner = db.exec(select(User).where(User.email == settings.FIRST_SUPERUSER)).one()
-    p = Profile(owner_id=owner.id, name=f"Confronto {uuid.uuid4().hex[:4]}")
+    p = Profile(owner_id=owner.id, name=f"Confronto {uuid.uuid4().hex[:12]}")
     db.add_all([p, ProviderConnection(kind="api", provider="anthropic", label="cloud")])
     db.commit()
     return p

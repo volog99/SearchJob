@@ -34,7 +34,7 @@ def profile(db: Session) -> Profile:
     db.exec(delete(CvTranslation))  # type: ignore[call-overload]  # cache condivisa tra i test (regola 37)
     owner = db.exec(select(User)).first()
     assert owner is not None
-    p = Profile(owner_id=owner.id, name=f"Tr {uuid.uuid4().hex[:4]}", sheet=SHEET)
+    p = Profile(owner_id=owner.id, name=f"Tr {uuid.uuid4().hex[:12]}", sheet=SHEET)
     db.add_all([p, ProviderConnection(kind="api", provider="anthropic", label="cloud")])
     db.commit()
     return p

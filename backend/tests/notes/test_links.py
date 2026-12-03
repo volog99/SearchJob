@@ -29,7 +29,7 @@ TEXT = "Mario della Ditta Finta: richiamare lunedì per il colloquio.\n- [ ] pre
 
 def _profile(db: Session) -> Profile:
     owner = db.exec(select(User).where(User.email == settings.FIRST_SUPERUSER)).one()
-    p = Profile(owner_id=owner.id, name=f"Link {uuid.uuid4().hex[:4]}")
+    p = Profile(owner_id=owner.id, name=f"Link {uuid.uuid4().hex[:12]}")
     db.add(p)
     db.commit()
     return p

@@ -19,7 +19,7 @@ from tests.fakes.fake_provider import FakeProvider
 def profile(db: Session) -> Profile:
     owner = db.exec(select(User)).first()
     assert owner is not None
-    p = Profile(owner_id=owner.id, name=f"Wk {uuid.uuid4().hex[:4]}", sheet={"basics": {"name": "Mario Finto"}})
+    p = Profile(owner_id=owner.id, name=f"Wk {uuid.uuid4().hex[:12]}", sheet={"basics": {"name": "Mario Finto"}})
     db.add(p)
     db.commit()
     for i in range(3):
