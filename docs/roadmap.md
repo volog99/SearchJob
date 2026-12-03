@@ -26,6 +26,13 @@ Com'è fatto il sistema: [`architettura.md`](architettura.md). Regole: [`../AGEN
 - [ ] Piano [Stabilizzazione e contratti](superpowers/plans/2026-12-02-stabilizzazione.md), approvato il
   02/12/2026, in esecuzione: [x] S1 strumenti, [x] S2 avvio, [x] S3 test, [x] S4 contratti, [ ] S5 pulizia,
   [ ] S6 documenti e prova reale.
+  - Dal 03/12/2026 ogni PR verso `main` passa la verifica su GitHub Actions (`.github/workflows/check.yml`,
+    PR #10): `check.sh` senza E2E e 3 giri di E2E, su Linux e su Windows. Si unisce solo con 8 controlli su 8.
+    Con poca RAM sul PC gli E2E si lasciano alla CI. La PR #12 ha reso stabili gli E2E su Windows (errori 314–319).
+  - Da fare in S5, oltre al piano: bacheca che scorre nel vuoto durante il trascinamento (inventario, riga 16:
+    `DragOverlay` e fascia di auto-scorrimento più stretta); `admin.spec.ts:168` con `ERR_CONNECTION_REFUSED`
+    visto 1 volta su 12 giri (prima far stampare l'output di Vite in CI, poi correggere); circa 55 punti negli
+    E2E con «goto e subito expect», esposti come l'errore 319.
   - Dopo il merge di S1, nel checkout principale su Windows: `py -3 -I scripts/fine-riga.py` (una volta) porta
     in LF i file estratti prima di `.gitattributes`; senza, biome segna i CRLF.
 - [ ] Ripresa del piano «Otto funzioni»: T6 manutenzione del database, T7 aggiornamento con un clic, T8 avvio più
