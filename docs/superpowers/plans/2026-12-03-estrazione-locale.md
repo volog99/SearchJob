@@ -4,7 +4,7 @@ Spec: [`../specs/2026-12-03-estrazione-locale-design.md`](../specs/2026-12-03-es
 03/12/2026). Elenco: [`../specs/2026-12-03-estrazione-locale-elenco.md`](../specs/2026-12-03-estrazione-locale-elenco.md).
 Ricerca: [`../../riuso/2026-12-03-ricerca-estrazione-locale.md`](../../riuso/2026-12-03-ricerca-estrazione-locale.md).
 
-**Stato:** in attesa di approvazione. Chi riprende: leggi il registro in fondo, poi la prima tappa non fatta.
+**Stato:** approvato dall'utente (03/12/2026), in esecuzione. Chi riprende: leggi il registro in fondo, poi la prima tappa non fatta.
 
 ## Regole del piano
 - Ogni tappa: subagent nuovo in un worktree da `main`, TDD, una PR, 8 controlli verdi in CI, revisione indipendente
