@@ -94,6 +94,15 @@ def test_stamp_deleted_with_its_output(root: Path) -> None:
     assert (root / "frontend" / "node_modules" / passi.STEP_STAMP).is_file()
 
 
+def test_forget_drops_stamp_even_with_same_inputs(root: Path) -> None:
+    """Un passo eseguito comunque (es. uv sync dell'aggiornamento) perde l'impronta prima di partire."""
+    passi.save_stamp(root, "uv")
+    assert passi.main(["avvio_passi.py", "forget", "uv"], root) == 0
+    assert _decisions(root, "uv") == {"uv": True}
+    assert passi.main(["avvio_passi.py", "forget", "uv"], root) == 0  # già senza impronta: va bene
+    assert passi.main(["avvio_passi.py", "forget", "sconosciuto"], root) == 1
+
+
 def test_step_to_run_loses_its_stamp(root: Path) -> None:
     """Un passo da rifare perde subito l'impronta: se poi fallisce a metà, il prossimo avvio lo rifà."""
     passi.save_stamp(root, "uv")

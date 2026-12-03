@@ -82,18 +82,18 @@ def test_red_suite_cannot_apply_and_discard(env: dict[str, Any]) -> None:
 
 
 def test_apply_schedules_restart_only_with_launcher(env: dict[str, Any], monkeypatch: pytest.MonkeyPatch) -> None:
-    from searchjob.api.routes import devmode as routes
+    from searchjob.core import restart
 
     timers: list[tuple] = []
 
     class FakeThread:
-        def __init__(self, target: Any, daemon: bool) -> None:
-            timers.append((target, (3,)))
+        def __init__(self, target: Any, args: tuple, daemon: bool) -> None:
+            timers.append((target, args))
 
         def start(self) -> None:
             pass
     from types import SimpleNamespace
-    monkeypatch.setattr(routes, "threading", SimpleNamespace(Thread=FakeThread))  # solo il riavvio, non i thread delle modifiche
+    monkeypatch.setattr(restart, "threading", SimpleNamespace(Thread=FakeThread))  # solo il riavvio, non i thread delle modifiche
     first = _create(env)
     env["client"].post(f"{API}/dev-changes/{first}/apply", headers=env["h"])
     assert timers == []  # senza scripts/avvio.sh non si esce

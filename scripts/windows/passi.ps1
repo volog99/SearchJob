@@ -49,12 +49,7 @@ function Install-Backend {
     if ($skip -contains "uv") { Skip-Step }
     else {
         Say "Preparo il backend (il primo avvio richiede qualche minuto)..."
-        Push-Location (Join-Path $Root "backend")
-        uv sync --quiet
-        $synced = $LASTEXITCODE
-        Pop-Location
-        if ($synced -ne 0) { Fail "Installazione delle dipendenze del backend non riuscita." }
-        Steps stamp uv
+        if ((Invoke-UvSync) -ne 0) { Fail "Installazione delle dipendenze del backend non riuscita." }
         $skip = Get-SkippableSteps @("chromium")  # Playwright può essere cambiato: si ricontrolla
     }
     Start-Step "Chromium per i PDF"
@@ -65,6 +60,17 @@ function Install-Backend {
     $chromium = $LASTEXITCODE
     Pop-Location
     if ($chromium -ne 0) { Warn "Chromium non installato: i PDF dei CV non si potranno generare. Riprova al prossimo avvio." }
+}
+
+# uv sync nella cartella backend, anche da aggiorna.ps1: impronta tolta prima e salvata solo se riesce. 0 = riuscito.
+function Invoke-UvSync {
+    Steps forget uv | Out-Null
+    Push-Location (Join-Path $Root "backend")
+    uv sync --quiet | Out-Host
+    $synced = $LASTEXITCODE
+    Pop-Location
+    if ($synced -eq 0) { Steps stamp uv | Out-Null }
+    return $synced
 }
 
 # bun install nella cartella frontend (la chiama Build-Frontend): 0 se riuscito o non necessario.

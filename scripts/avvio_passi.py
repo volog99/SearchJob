@@ -7,6 +7,7 @@ il passo si esegue. Solo libreria standard: gira prima che le dipendenze del bac
   stale <passo>…  per ogni passo (uv, bun, chromium) stampa `<passo>=salta` o `<passo>=esegui`; un passo da
                   eseguire perde subito l'impronta, così se fallisce a metà il prossimo avvio lo rifà
   stamp <passo>   salva l'impronta degli ingressi dopo la riuscita del passo (uv, bun)
+  forget <passo>  toglie l'impronta di un passo eseguito comunque (uv sync dell'aggiornamento con un clic)
   db-ready        esce con 10 se il database è all'ultima migrazione e ha l'account di .env, altrimenti con 0
 """
 
@@ -142,6 +143,17 @@ def save_stamp(root: Path, step: str) -> bool:
     return True
 
 
+def forget_stamp(root: Path, step: str) -> bool:
+    """Toglie l'impronta di un passo che sta per essere eseguito comunque: se non riesce, il prossimo avvio lo rifà."""
+    if step not in STAMPED:
+        return False
+    try:
+        (root / STAMPED[step][2] / STEP_STAMP).unlink(missing_ok=True)
+    except OSError:
+        return False
+    return True
+
+
 def _dotenv(root: Path) -> dict[str, str]:
     env = root / ".env"
     values: dict[str, str] = {}
@@ -203,6 +215,8 @@ def main(argv: list[str], root: Path = ROOT) -> int:
         return 0
     if command == "stamp":
         return 0 if args and all(save_stamp(root, step) for step in args) else 1
+    if command == "forget":
+        return 0 if args and all(forget_stamp(root, step) for step in args) else 1
     if command == "db-ready":
         return UP_TO_DATE if database_ready(root) else 0
     print(__doc__)

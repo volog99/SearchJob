@@ -33,9 +33,20 @@ flowchart LR
   build fallisce resta la versione precedente e `setup_env.py frontend-failed` lascia
   `data/.interfaccia-non-aggiornata`: l'app lo mostra sotto l'intestazione (`GET /utils/startup-status/`,
   `core/startup.py`) finché una build non riesce (errore 290).
+
   Il backup all'avvio ruota solo le proprie cartelle (5 più l'ultima per schema) e non ruota se la copia del
   database non è sana (errore 450). Un ripristino con uno schema più vecchio lascia `data/.ripristino-da-completare`:
   la stessa barra chiede di riavviare finché la migrazione non l'ha aggiornato (errore 451).
+
+  Aggiornamento con un clic (T7): con `UPDATE_ON_EXIT` (lo mette solo `avvia.ps1`) il modulo `updates` fa
+  `git fetch` all'avvio e ogni 6 ore e confronta con il ramo seguito; «Aggiorna» (`POST /updates/apply`) fa
+  uscire il server con il **codice 4** (`core/restart.py`, come il codice 3 della modalità sviluppatore).
+  `avvia.ps1` chiama `Update-SearchJob` di `scripts/windows/aggiorna.ps1`: commit annotato, backup di `data/`,
+  `git pull --ff-only`, `uv sync`, migrazioni, interfaccia; se un passo fallisce `git reset --hard` al commit
+  annotato, `data/` ripristinata dal backup e segnale `data/.aggiornamento-non-riuscito` (avviso nell'app).
+  Se riesce, `Invoke-Relaunch` chiude il registro e rilancia `avvia.ps1` (`-Relaunch n`, al massimo 3) così
+  passi di avvio e funzioni della versione nuova valgono subito; dentro l'aggiornamento `Fail` della build
+  diventa un passo non riuscito, non un'uscita.
 - **Accesso:** utente unico con login automatico (`POST /login/auto`). Con l'interruttore «Più utenti» tornano le
   pagine di accesso.
 - **Backend:** FastAPI e SQLModel su SQLite in modalità WAL (`core/db.py`), migrazioni in
@@ -87,7 +98,9 @@ Ognuno espone un'interfaccia piccola; non si importano gli interni di un altro m
 | obligations | obblighi NASpI/ADI e registro delle ricerche |
 | offers | confronto offerte e trattativa |
 | plugins | plugin dichiarativi (ruoli, comandi, connettori) |
+| updates | controllo delle versioni nuove su GitHub (solo git, nessun dato dell'utente), richiesta di aggiornamento (codice 4) e avviso di aggiornamento non riuscito |
 | api | rotte FastAPI che collegano i moduli all'interfaccia |
+| api/mcp_server | server MCP (`python -m searchjob mcp`, stdio) per Claude Desktop: stesse funzioni delle rotte, uscite pseudonimizzate, invii solo con `confirm: true` e il codice del riepilogo |
 
 ## Contratti e punti di estensione
 Una cosa nuova si aggiunge senza toccare gli interni degli altri moduli; un test di contratto la obbliga a
@@ -113,6 +126,23 @@ comportarsi come le altre.
   `profiles`, `cv`, `privacy`); pubblici anche `models`, `service`, `api`, `schemas` e `ai.runner`.
   `tests/test_boundaries.py` conta gli import di file interni di un altro modulo: non possono superare il numero
   in `backend/confini-base.txt` e, quando scendono, la base si abbassa.
+- **Strumento MCP:** funzione in `api/mcp_server/{read,write,send}_tools.py` che riceve la sessione e restituisce
+  `(profilo, dati)`, registrata in `TOOLS` di `server.py` con il tipo (`lettura`, `modifica`, `invio`) che ne fissa
+  le annotazioni; il server maschera ogni uscita con `privacy.pseudonymize()` (errori compresi: senza profilo noto,
+  con i valori di tutti i profili) e traduce le eccezioni in messaggi italiani distinti (`error_text`). Gli strumenti
+  `invio` hanno `confirm: bool = False` e `codice_conferma: str | None = None`: la prima chiamata dà il riepilogo
+  (azienda, dominio del destinatario, lettera e CV già preparati) e un codice monouso di 10 minuti legato a invio e
+  contenuto (`codes.py`, in memoria); si invia solo con `confirm: true` più quel codice, proprio il materiale
+  mostrato (`applications.service.send_prepared`). L'impronta copre annuncio, rischi, scheda del profilo e
+  impostazioni che entrano in CV e lettera: se cambiano, il codice non vale più. Se l'invio fallisce, il codice è
+  consumato ma il materiale resta per il riepilogo successivo (niente PDF rigenerati). **Limite:** il codice ferma
+  un `confirm` alla cieca, non un client AI compromesso da un'iniezione, che può chiedere il riepilogo e poi
+  confermare da sé; la barriera resta l'approvazione dello strumento nel client e il riepilogo mostrato
+  all'utente (le istruzioni del server chiedono di aspettare il suo «sì»). Mai rischi accettati o documenti
+  d'identità; i testi esterni (anche lettera, bozza, motivi ed errori) passano da `sanitize_external` e i segnali
+  arrivano come `avvisi`.
+  `tests/mcp_server/test_mcp_contract.py` controlla nomi, annotazioni, conferma e che il pacchetto importi solo
+  interfacce pubbliche.
 - **Librerie copiate nel frontend:** `frontend/src/vendor/<libreria>/` con LICENSE e SOURCE.md (origine, versione,
   integrità, modifiche), esclusa da Biome; tipi minimi scritti a mano accanto. Oggi solo Leaflet 1.9.4 (BSD-2),
   caricata a richiesta dalla vista «Mappa» degli Annunci.

@@ -32,6 +32,7 @@ switch ($Action) {
     "backend" { Install-Backend }
     "frontend" { Start-Step "interfaccia"; $r = Install-FrontendDeps; Write-Host "esito $r" }
     "database" { Update-Database }
+    "uvsync" { $r = Invoke-UvSync; Write-Host "esito $r" }
     "log" { Limit-Log (Join-Path (Join-Path (Join-Path $Root "data") "logs") "avvio.log") 1000 }
     "server" {
         $p = Start-Process -FilePath $Python -ArgumentList @("-c", "__import__('time').sleep(60)") -PassThru
@@ -118,6 +119,20 @@ def test_failed_sync_stops_and_is_retried(app: Path) -> None:
     assert "[tempo] dipendenze del backend:" in output  # il tempo del passo fallito resta nel registro
     _, calls = _run(app, "backend")
     assert "uv sync --quiet" in calls
+
+
+def test_forced_sync_failing_with_same_inputs_is_retried(app: Path) -> None:
+    """uv sync dell'aggiornamento (aggiorna.ps1, anche nel ritorno indietro): se non riesce, il prossimo avvio
+    lo rifà anche con gli stessi ingressi dell'impronta, perché il .venv può essere di un'altra versione."""
+    _run(app, "backend")
+    output, calls = _run(app, "uvsync", uv=1)
+    assert calls == ["uv sync --quiet"] and "esito 1" in output
+    _, calls = _run(app, "backend")
+    assert "uv sync --quiet" in calls
+    output, calls = _run(app, "uvsync")
+    assert calls == ["uv sync --quiet"] and "esito 0" in output
+    _, calls = _run(app, "backend")
+    assert not any(c.startswith("uv sync") for c in calls)  # riuscito: impronta di nuovo valida
 
 
 def test_chromium_install_runs_until_present(app: Path) -> None:
