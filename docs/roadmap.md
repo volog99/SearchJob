@@ -39,7 +39,9 @@ Com'è fatto il sistema: [`architettura.md`](architettura.md). Regole: [`../AGEN
       comune ristretta: il browser non riceve i file dal server Vite di sviluppo (la pagina vuota non ha neanche il
       CSS dell'app); quale richiesta e perché non è provato. **Osservati, non riprodotti**, nessuna correzione a caso:
       un E2E fallito lascia ora la traccia con rete e console (errore 420). Rimedio possibile, da decidere con la
-      traccia: E2E sull'interfaccia compilata (`vite preview`) invece del server di sviluppo;
+      traccia: E2E sull'interfaccia compilata (`vite preview`) invece del server di sviluppo. Osservati anche
+      `notes.spec.ts:191` e `user-settings.spec.ts:87` (PR #17), non analizzati;
+    - `test_outreach_respects_send_window` falliva 1 volta su 128 per gli id casuali: test con id fissi (errore 422);
     - pytest è il 76–78 % del job `check.sh` su Windows (263 s): proposta di `pytest-xdist` con i numeri in
       `ottimizzazione/stabilizzazione.md`, **serve l'ok dell'utente** (dipendenza nuova; guadagno per PR 0,3–1 min);
     - da verificare: nella bacheca il menu «Sposta in…» chiuso cambia stato con le sole frecce in Chrome su Windows?

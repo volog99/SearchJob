@@ -35,6 +35,10 @@ L'anonimizzazione al 100 % vale sui casi finti: sono 10 testi scritti per il tes
     il server di sviluppo, il rimedio di struttura è far girare gli E2E sull'interfaccia compilata (`vite build` +
     `vite preview`: pochi file invece di centinaia di moduli per pagina). Non applicato adesso perché senza prova
     sarebbe una correzione a caso, e cambia cosa provano gli E2E (serve l'ok).
+- Sulla PR #17 anche `notes.spec.ts:191` e `user-settings.spec.ts:87` (attesa scaduta su `fill`), solo su Windows:
+  annotati come osservati, non analizzati.
+- Un rosso del backend su Linux, `test_outreach_respects_send_window`: con 8 aziende a id casuali 1 volta su 128
+  finivano tutte nella stessa variante. Il codice è giusto; il test ora usa id fissi, 4 in A e 4 in B (errore 422).
 - I rossi ripetuti in ogni giro (bacheca su schermo stretto, SFL, numero di query del Pannello) venivano da
   modifiche dei branch in lavorazione, non da instabilità dei test.
 
