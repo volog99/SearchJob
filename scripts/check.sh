@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Controllo completo locale (le GitHub Actions non si usano): test backend, lint, build ed E2E.
+# Controllo completo: test backend, lint, build ed E2E. Gira anche su GitHub Actions, Linux e Windows
+# (.github/workflows/check.yml), a ogni PR verso main.
 # Uso: scripts/check.sh            (gli E2E hanno un backend e dati temporanei loro: vedi scripts/e2e.sh)
 #      SKIP_E2E=1 scripts/check.sh
 set -euo pipefail
