@@ -36,10 +36,10 @@ Com'è fatto il sistema: [`architettura.md`](architettura.md). Regole: [`../AGEN
       l'utente in [`prove/stabilizzazione.md`](prove/stabilizzazione.md), **da fare**;
     - rossi isolati su Windows, mai su Linux: `ERR_CONNECTION_REFUSED` (`admin.spec.ts:168`, `sign-up.spec.ts:112`) e
       pagina vuota dopo `goto` (`board.spec.ts:90`, `dashboard.spec.ts:213`, `grafica-rimandate.spec.ts:73`). Causa
-      comune ristretta: il browser non riceve i file dal server Vite di sviluppo (la pagina vuota non ha neanche il
-      CSS dell'app); quale richiesta e perché non è provato. **Osservati, non riprodotti**, nessuna correzione a caso:
-      un E2E fallito lascia ora la traccia con rete e console (errore 420). Rimedio possibile, da decidere con la
-      traccia: E2E sull'interfaccia compilata (`vite preview`) invece del server di sviluppo. Osservati anche
+      comune **provata** dalla traccia (run 47095353350): il Vite di sviluppo rifiuta ogni tanto una connessione
+      (`ERR_CONNECTION_REFUSED` su un modulo) e l'app non parte; il meccanismo non è provato (errore 420).
+      **Da decidere:** E2E sull'interfaccia compilata (servita dal backend o da `vite preview`) invece del server di
+      sviluppo. Osservati anche
       `notes.spec.ts:191` e `user-settings.spec.ts:87` (PR #17), non analizzati;
     - `settings.spec.ts:138` (Windows, PR #24): «App ID» oltre i 5 s con la pagina caricata, osservato. La traccia
       non veniva registrata per `--trace off` in `e2e.sh` (errore 423): corretto, si verifica al prossimo rosso;

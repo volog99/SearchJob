@@ -30,11 +30,15 @@ L'anonimizzazione al 100 % vale sui casi finti: sono 10 testi scritti per il tes
     il CSS di `main.tsx`. Quindi non c'entrano le pagine provate.
   - Le righe dell'ottimizzatore di Vite («scanning/bundling dependencies») compaiono in 42 giri su 60 controllati (28 su 30 su Windows),
     verdi compresi e anche su Linux: non sono la causa.
-  - **Osservati, non riprodotti; causa precisa non provata** (quale richiesta manca e perché). Da S6 un test fallito
+  - **Causa comune provata il 03/12** con la prima traccia vera (run 47095353350, PR #24, giri 2 e 3 su Windows:
+    `profile-sheet.spec.ts:89` e `commute.spec.ts:17`): la console del browser ha `net::ERR_CONNECTION_REFUSED` su
+    un solo modulo (`src/components/ui/sonner.tsx`, `/@react-refresh`) mentre Vite rispondeva al resto; senza quel
+    modulo l'app non parte. Non provato il meccanismo (Node, Vite o la rete di Windows).
+  - Prima: **osservati, non riprodotti**, perché la traccia mancava. Da S6 un test fallito
     lascia la traccia con rete e console (errore 420): al prossimo caso si legge la richiesta fallita. Se è sempre
     il server di sviluppo, il rimedio di struttura è far girare gli E2E sull'interfaccia compilata (`vite build` +
-    `vite preview`: pochi file invece di centinaia di moduli per pagina). Non applicato adesso perché senza prova
-    sarebbe una correzione a caso, e cambia cosa provano gli E2E (serve l'ok).
+    `vite preview`: pochi file invece di centinaia di moduli per pagina). Oppure, meglio ancora, l'interfaccia compilata servita
+    dal backend come nell'app vera. Non applicato in S6: cambia l'infrastruttura degli E2E di tutte le PR (serve l'ok).
 - Sulla PR #17 anche `notes.spec.ts:191` e `user-settings.spec.ts:87` (attesa scaduta su `fill`), solo su Windows:
   annotati come osservati, non analizzati.
 - Sulla PR #24 (run 47093739390, Windows giro 2) `settings.spec.ts:138`, test di T6: la pagina Sistema era caricata
