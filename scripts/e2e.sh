@@ -1,14 +1,20 @@
 #!/usr/bin/env bash
-# E2E Playwright su un backend e un'interfaccia tutti loro: porte proprie (8010 e 5180), database e cartella
-# dati temporanei, credenziali finte. Mai l'app vera su :8000/:5173, anche se è accesa: prima la si riusava e
-# le prove scrivevano profili nei dati dell'utente (stabilizzazione S3).
-# Uso: scripts/e2e.sh                       (tutti)
-#      scripts/e2e.sh tests/search.spec.ts  (solo alcuni file)
+# E2E Playwright su un backend tutto loro: porta propria (8010), database e cartella dati temporanei, credenziali
+# finte. Mai l'app vera su :8000/:5173, anche se è accesa: prima la si riusava e le prove scrivevano profili nei
+# dati dell'utente (stabilizzazione S3).
+# Interfaccia: quella compilata (`vite build`, una volta per esecuzione) servita dal backend stesso, come nell'app
+# vera (main.py, `app.frontend`): il server di sviluppo di Vite su Windows rifiutava ogni tanto uno dei centinaia
+# di moduli di una pagina, che restava vuota (errori 420 e 424).
+# Uso: scripts/e2e.sh                        (tutti)
+#      scripts/e2e.sh tests/search.spec.ts   (solo alcuni file)
+#      scripts/e2e.sh --dev tests/x.spec.ts  (interfaccia dal server di sviluppo di Vite su :5180, senza build:
+#                                             utile mentre si scrive un test, ma in CI gira la build)
 set -euo pipefail
 cd "$(dirname "$0")/.."
 export UV_SYSTEM_CERTS=1
+dev=false
+if [ "${1:-}" = "--dev" ]; then dev=true; shift; fi
 api_port="${E2E_API_PORT:-8010}"
-export E2E_WEB_PORT="${E2E_WEB_PORT:-5180}"
 health="http://localhost:$api_port/api/v1/utils/health-check/"
 if curl -sf "$health" >/dev/null; then
   echo "Porta $api_port già occupata: chiudi l'altra esecuzione degli E2E o scegli E2E_API_PORT." >&2
@@ -20,8 +26,19 @@ native=$(cygpath -m "$work" 2>/dev/null || echo "$work")  # Git Bash: Python su 
 export SEARCHJOB_DATA_DIR="$native/data" DATABASE_URL="sqlite:///$native/e2e.db"
 export SECRET_KEY="chiave-di-prova-per-gli-e2e-0123456789abcdef"
 export FIRST_SUPERUSER="admin@example.com" FIRST_SUPERUSER_PASSWORD="password-di-prova-123"
-export FRONTEND_HOST="http://localhost:$E2E_WEB_PORT"
-export VITE_API_URL="http://localhost:$api_port"  # senza, il frontend non trova il backend (errore 236)
+export VITE_API_URL="http://localhost:$api_port"  # per le chiamate all'API dei test e per Vite di sviluppo (errore 236)
+if $dev; then
+  export E2E_WEB_PORT="${E2E_WEB_PORT:-5180}"  # playwright.config.ts avvia Vite su questa porta
+  export FRONTEND_HOST="http://localhost:$E2E_WEB_PORT"
+else
+  # build come quella dell'app vera: senza VITE_API_URL l'interfaccia chiama la propria origine, cioè il backend.
+  # Scrive in backend/searchjob/frontend (outDir in vite.config.ts), come avvio.sh e check.sh; va fatta prima di
+  # avviare il backend, che serve la cartella solo se esiste quando parte
+  (cd frontend && env -u VITE_API_URL bunx vite build >"$work/build.log" 2>&1) ||
+    { echo "Build dell'interfaccia per gli E2E non riuscita:" >&2; tail -20 "$work/build.log" >&2; exit 1; }
+  export PLAYWRIGHT_BASE_URL="http://localhost:$api_port"  # così playwright.config.ts non avvia Vite
+  export FRONTEND_HOST="$PLAYWRIGHT_BASE_URL"
+fi
 (cd backend && uv run alembic upgrade head >/dev/null && uv run python searchjob/initial_data.py >/dev/null)
 # FASTAPI_ENV=development: la rotta /private serve ai test «classici» per creare gli utenti (errore 307)
 (cd backend && SCHEDULE_SEARCH=false ROUTING_ENABLED=false FASTAPI_ENV=development \

@@ -4702,6 +4702,22 @@ export type MapPoint = {
 };
 
 /**
+ * McpConfigOut
+ */
+export type McpConfigOut = {
+    /**
+     * Config
+     */
+    config: {
+        [key: string]: unknown;
+    };
+    /**
+     * Command
+     */
+    command: string;
+};
+
+/**
  * Message
  */
 export type Message = {
@@ -15754,6 +15770,22 @@ export type updatesDismissUpdateFailureResponses = {
 };
 
 export type updatesDismissUpdateFailureResponse = updatesDismissUpdateFailureResponses[keyof updatesDismissUpdateFailureResponses];
+
+export type mcpMcpConfigData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/mcp/config';
+};
+
+export type mcpMcpConfigResponses = {
+    /**
+     * Successful Response
+     */
+    200: McpConfigOut;
+};
+
+export type mcpMcpConfigResponse = mcpMcpConfigResponses[keyof mcpMcpConfigResponses];
 
 export type privateCreateUserData = {
     body: PrivateUserCreate;

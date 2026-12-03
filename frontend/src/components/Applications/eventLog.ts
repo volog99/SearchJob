@@ -16,6 +16,7 @@ export const STATUS: Record<string, string> = {
 
 const EVENTS: Record<string, string> = {
   colloquio_fissato: "Colloquio fissato",
+  mcp: "Da Claude Desktop (MCP)",
   stato_manuale: "Stato cambiato a mano",
   sollecito_proposto: "Sollecito pronto da inviare",
   sollecito_inviato: "Sollecito inviato",

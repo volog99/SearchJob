@@ -437,8 +437,12 @@ cd frontend && bun install && bun run dev     # interfaccia su :5173
 scripts/check.sh                              # test backend, lint, build e E2E (scripts/e2e.sh)
 ```
 
-- Gli E2E (`scripts/e2e.sh`) avviano backend e interfaccia propri sulle porte 8010 e 5180, con database e `data/`
-  in una cartella temporanea: l'app vera non viene toccata. La cassaforte di prova usa `E2E_VAULT_PASSWORD`
+- Gli E2E (`scripts/e2e.sh`) compilano l'interfaccia (`vite build`, in `backend/searchjob/frontend` come
+  l'avvio) e avviano un backend proprio sulla porta 8010 che la serve, come l'app vera, con database e `data/`
+  in una cartella temporanea: i dati dell'app vera non vengono toccati (la build sì, rifatta dallo stesso codice,
+  come fa già `check.sh`). Mentre si scrive un test, `scripts/e2e.sh --dev
+  tests/<file>.spec.ts` salta la build e usa il server di sviluppo di Vite su :5180 (su Windows ogni tanto
+  rifiuta un modulo e la pagina resta vuota, errore 420: in CI gira la build). La cassaforte di prova usa `E2E_VAULT_PASSWORD`
   (predefinita `password-e2e-123`).
 - La verifica completa gira su GitHub Actions a ogni PR verso `main` (`.github/workflows/check.yml`: `check.sh`
   senza E2E e 3 giri di E2E, su Linux e su Windows). In locale si lancia solo il file di test che si sta scrivendo
