@@ -208,9 +208,7 @@ test("ricerca in corso si aggiorna", async ({ page }) => {
       route.fulfill({ json: [] }),
     )
   await page.goto("/annunci")
-  await expect(
-    page.getByRole("button", { name: "Ricerca in corso…" }),
-  ).toBeVisible()
+  await page.getByRole("button", { name: "Ricerca in corso…" }).waitFor()
   await expect(page.getByTestId("riepilogo-ricerca")).toContainText(
     "5 raccolti",
     { timeout: 10000 },
@@ -239,10 +237,12 @@ test("possibile doppio invio: solo con conferma esplicita", async ({
     },
   ])
   await page.goto("/candidature")
+  const resend = page.getByRole("button", {
+    name: "Non è arrivata: invia di nuovo",
+  })
+  await resend.waitFor() // «nessun Riprova» vale solo a elenco caricato (errore 320)
   await expect(page.getByRole("button", { name: "Riprova" })).toHaveCount(0)
-  await page
-    .getByRole("button", { name: "Non è arrivata: invia di nuovo" })
-    .click()
+  await resend.click()
   await expect
     .poll(() => calls.find((c) => c.url.endsWith("/a5/confirm"))?.body)
     .toEqual({ resend: true })
@@ -253,5 +253,5 @@ test("notifica apre la candidatura giusta", async ({ page }) => {
     { ...BASE, id: "a7", status: "inviata", followup_draft: "Bozza." },
   ])
   await page.goto("/candidature?app=a7")
-  await expect(page.getByLabel("Testo del sollecito")).toBeVisible()
+  await page.getByLabel("Testo del sollecito").waitFor()
 })

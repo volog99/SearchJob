@@ -6,13 +6,14 @@ test("il pulsante dei preferiti è in Impostazioni → Generale", async ({
 }) => {
   await page.goto("/settings/generale")
   const link = page.getByTestId("bookmarklet")
+  await link.waitFor()
   await expect(link).toHaveAttribute("href", /^javascript:/)
   await expect(page.getByText("Trascina il pulsante")).toBeVisible()
 })
 
 test("aperta a mano, /importa spiega da dove si usa", async ({ page }) => {
   await page.goto("/importa")
-  await expect(page.getByText(/si apre dal pulsante/)).toBeVisible()
+  await page.getByText(/si apre dal pulsante/).waitFor()
 })
 
 test("riceve l'annuncio dalla pagina che l'ha aperta e lo salva", async ({

@@ -84,9 +84,9 @@ test("preferenze si salvano da sole e si azzerano", async ({ page }) => {
   ) // da solo
   await page.reload()
   for (const role of ["Magazziniere", "Carrellista"])
-    await expect(
-      page.getByRole("button", { name: new RegExp(`Rimuovi ${role}`, "i") }),
-    ).toBeVisible()
+    await page
+      .getByRole("button", { name: new RegExp(`Rimuovi ${role}`, "i") })
+      .waitFor()
   await page.getByRole("button", { name: "Azzera tutto" }).click()
   await page
     .getByTestId("conferma")

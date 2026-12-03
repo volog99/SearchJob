@@ -63,7 +63,7 @@ test("Pannello sul telefono: i tre numeri restano compatti (G33)", async ({
   await page.setViewportSize({ width: 390, height: 844 })
   await page.goto("/")
   const cards = page.getByTestId("totali").locator("[data-slot=card]")
-  await expect(cards.first()).toBeVisible()
+  await cards.first().waitFor()
   for (const box of await cards.evaluateAll((els) =>
     els.map((e) => e.getBoundingClientRect().height),
   ))
@@ -130,7 +130,7 @@ test("anteprima del CV larga abbastanza da leggere a 1366 px (G21)", async ({
   await page.setViewportSize({ width: 1366, height: 900 })
   await page.goto("/cv")
   const preview = page.getByTestId("anteprima-cv").locator("xpath=..")
-  await expect(preview).toBeVisible()
+  await preview.waitFor()
   expect((await preview.boundingBox())?.width ?? 0).toBeGreaterThan(500)
 })
 
@@ -233,9 +233,10 @@ test("filtri segmentati uguali ovunque, viste con linguette sottolineate (G23)",
   expect(new Set([jobs, contacts, period]).size).toBe(1)
   for (const path of ["/aziende", "/collegamenti"]) {
     await page.goto(path)
-    await expect(
-      page.locator("[data-slot=tabs-underline]").first(),
-    ).toBeAttached()
+    await page
+      .locator("[data-slot=tabs-underline]")
+      .first()
+      .waitFor({ state: "attached" })
   }
 })
 
@@ -245,7 +246,7 @@ test("«Salva account» largo quanto il testo, non mezza pagina (G31)", async ({
   await page.setViewportSize({ width: 1366, height: 900 })
   await page.goto("/collegamenti")
   const button = page.getByRole("button", { name: "Salva account" })
-  await expect(button).toBeVisible()
+  await button.waitFor()
   expect((await button.boundingBox())?.width ?? 999).toBeLessThan(250)
 })
 
@@ -267,9 +268,7 @@ test("server irraggiungibile: la barra di stato non dice più «Collegato» (G18
   page,
 }) => {
   await page.goto("/")
-  await expect(
-    page.getByRole("button", { name: "Appunti" }).first(),
-  ).toBeVisible()
+  await page.getByRole("button", { name: "Appunti" }).first().waitFor()
   await page.route("**/api/v1/**", (route) => route.abort("connectionrefused"))
   await page.getByRole("link", { name: "Contatti" }).first().click() // una lettura nuova
   await expect(page.getByTestId("barra-di-stato")).not.toContainText(

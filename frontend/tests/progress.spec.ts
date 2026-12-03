@@ -82,9 +82,9 @@ test("una ricerca partita da sola mostra la barra e blocca il pulsante", async (
       route.fulfill({ json: [] }),
     )
   await page.goto("/annunci")
-  await expect(
-    page.getByRole("button", { name: "Ricerca in corso…" }),
-  ).toBeDisabled()
+  const running = page.getByRole("button", { name: "Ricerca in corso…" })
+  await running.waitFor()
+  await expect(running).toBeDisabled()
   await expect(page.getByTestId("avanzamento").first()).toContainText(
     "Fonte 2 di 3: leggo Indeed",
   )

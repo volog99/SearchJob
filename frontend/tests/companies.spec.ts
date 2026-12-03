@@ -127,5 +127,5 @@ test("etichetta Spontanea in Candidature", async ({ page }) => {
     }),
   )
   await page.goto("/candidature")
-  await expect(page.getByText("Spontanea", { exact: true })).toBeVisible()
+  await page.getByText("Spontanea", { exact: true }).waitFor()
 })

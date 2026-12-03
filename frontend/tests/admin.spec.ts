@@ -6,7 +6,7 @@ import { logInUser } from "./utils/user"
 
 test("Admin page is accessible and shows correct title", async ({ page }) => {
   await page.goto("/admin")
-  await expect(page.getByRole("heading", { name: "Utenti" })).toBeVisible()
+  await page.getByRole("heading", { name: "Utenti" }).waitFor()
   await expect(
     page.getByText("Gestisci gli account e i permessi degli utenti"),
   ).toBeVisible()
@@ -14,9 +14,7 @@ test("Admin page is accessible and shows correct title", async ({ page }) => {
 
 test("Add User button is visible", async ({ page }) => {
   await page.goto("/admin")
-  await expect(
-    page.getByRole("button", { name: "Aggiungi utente" }),
-  ).toBeVisible()
+  await page.getByRole("button", { name: "Aggiungi utente" }).waitFor()
 })
 
 test.describe("Admin user management", () => {
@@ -190,11 +188,9 @@ test.describe("Admin page access control", () => {
     await logInUser(page, email, password)
 
     await page.goto("/admin")
-
-    await expect(
-      page.getByRole("heading", { name: "Utenti" }),
-    ).not.toBeVisible()
-    await expect(page).not.toHaveURL(/\/admin/)
+    // chi non è amministratore viene rimandato altrove: si aspetta il rimando, poi si controlla
+    await page.waitForURL((url) => !url.pathname.startsWith("/admin"))
+    await expect(page.getByRole("heading", { name: "Utenti" })).toHaveCount(0)
   })
 
   test("Superuser can access admin page", async ({ page }) => {
@@ -202,6 +198,6 @@ test.describe("Admin page access control", () => {
 
     await page.goto("/admin")
 
-    await expect(page.getByRole("heading", { name: "Utenti" })).toBeVisible()
+    await page.getByRole("heading", { name: "Utenti" }).waitFor()
   })
 })

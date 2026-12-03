@@ -85,7 +85,10 @@ test("contatti: scheda, Scrivi email con bozza, Segna chiamata, promemoria, bloc
   ).toBeVisible()
 
   await page.goto("/")
-  await expect(page.getByText(/Sentire Mario/).first()).toBeVisible()
+  await page
+    .getByText(/Sentire Mario/)
+    .first()
+    .waitFor()
 
   // pulizia: i dati restano nel database di sviluppo tra un'esecuzione e l'altra
   await page.goto("/contatti")

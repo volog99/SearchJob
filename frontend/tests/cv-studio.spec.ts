@@ -28,14 +28,15 @@ test("studio CV: anteprima, sezioni, salvataggio e punteggio ATS", async ({
   await page.mouse.move(from.x + from.width / 2, to.y + to.height / 2, {
     steps: 12,
   })
+  // dnd-kit scarta i clic per 50 ms dopo il rilascio; l'anteprima riparte 500 ms dopo il cambio di ordine,
+  // quindi alla sua richiesta il blocco è già tolto e il clic arriva (prima si ripeteva il clic a tempo)
+  const previewAfterDrop = page.waitForRequest("**/cv/preview")
   await page.mouse.up()
   await expect(page.getByTestId("sezione-cv").nth(1)).toContainText("Profilo")
-  // dnd-kit scarta il clic che arriva subito dopo un trascinamento: si clicca finché non è spento
+  await previewAfterDrop
   const show = page.getByRole("switch", { name: "Mostra Profilo" })
-  await expect(async () => {
-    if ((await show.getAttribute("aria-checked")) === "true") await show.click()
-    await expect(show).not.toBeChecked({ timeout: 500 })
-  }).toPass()
+  await show.click()
+  await expect(show).not.toBeChecked()
   await expect(preview.getByText("Carrellista con patentino")).toBeHidden()
   // si salva da solo; «Salvato alle» compare anche nella barra di stato: si guarda solo l'indicatore (errore 315)
   await expect(page.getByTestId("stato-salvataggio")).toContainText(
@@ -50,6 +51,7 @@ test("studio CV: anteprima, sezioni, salvataggio e punteggio ATS", async ({
   await expect(score).toContainText("Corrispondenza")
   await expect(score).toContainText("wms")
   await page.reload()
+  await page.getByLabel("Titolo", { exact: true }).waitFor()
   await expect(page.getByLabel("Titolo", { exact: true })).toHaveValue(
     "Carrellista",
   )

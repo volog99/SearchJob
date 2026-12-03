@@ -58,13 +58,15 @@ test("?modifica=basics apre i Dati personali; il nome resta dell'utente", async 
   await page.goto("/profilo?modifica=basics")
   const form = page.getByTestId("modulo-basics")
   const use = form.getByRole("button", { name: `Usa "${name}"` })
-  // profilo creato dal selettore: nome vuoto e pulsante «Usa»; il modulo si carica un attimo dopo
-  await expect(async () => {
-    if (await use.isVisible()) await use.click()
-    await expect(form.getByLabel("Nome e cognome")).toHaveValue(name, {
-      timeout: 500,
-    })
-  }).toPass()
+  const field = form.getByLabel("Nome e cognome")
+  await field.waitFor()
+  // profilo creato dal selettore: nome vuoto e pulsante «Usa», che compare quando arriva il nome del profilo;
+  // dal modulo il nome c'è già. Si aspetta uno dei due stati, senza ripetere a tempo (errore 320)
+  await expect
+    .poll(async () => (await field.inputValue()) === name || use.isVisible())
+    .toBe(true)
+  if (await use.isVisible()) await use.click()
+  await expect(field).toHaveValue(name)
   await expect(use).toHaveCount(0)
   await form.getByLabel("Telefono").fill("333 0000000")
   await form.getByRole("button", { name: "Salva" }).click()
@@ -128,7 +130,7 @@ test("al telefono il modulo è a tutto schermo", async ({ page }) => {
   await newProfile(page, `Telefono ${Date.now()}`)
   await page.goto("/profilo?modifica=work")
   const dialog = page.getByRole("dialog")
-  await expect(dialog).toBeVisible()
+  await dialog.waitFor()
   // l'animazione d'apertura (zoom) cambia la misura per qualche frame: si aspetta quella finale
   await expect.poll(async () => (await dialog.boundingBox())?.width).toBe(375)
   await expect.poll(async () => (await dialog.boundingBox())?.height).toBe(740)
