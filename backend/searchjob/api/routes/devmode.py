@@ -1,5 +1,4 @@
 import os
-import threading
 import time
 import uuid
 from collections.abc import Callable
@@ -13,7 +12,7 @@ from sqlmodel import col, select
 from searchjob.api.deps import AdminUser, SessionDep
 from searchjob.assistant.devmode import available, rollback, run, worktree
 from searchjob.assistant.devmode.models import DevChange
-from searchjob.core import tasks
+from searchjob.core import restart
 from searchjob.core.config import settings
 from searchjob.settings.service import get_settings, update_settings
 
@@ -83,23 +82,15 @@ def _change(session: SessionDep, change_id: uuid.UUID) -> DevChange:
     return change
 
 
-RESTART_WAIT = 120  # secondi massimi di attesa dei task in corso prima del riavvio
-
-
 def _wait_and_exit(sleep: Callable[[float], None] = time.sleep, exit_fn: Callable[[int], Any] = os._exit,
-                   wait: int = RESTART_WAIT) -> None:
+                   wait: int = restart.RESTART_WAIT) -> None:
     """Esce con codice 3 (scripts/avvio.sh riavvia) solo quando i task in corso sono finiti, o dopo `wait` s."""
-    sleep(1.0)  # la risposta HTTP parte prima
-    for _ in range(wait):
-        if tasks.running_count() == 0:
-            break
-        sleep(1.0)
-    exit_fn(3)
+    restart.wait_and_exit(3, sleep, exit_fn, wait)
 
 
 def _restart_later() -> None:
     if settings.RESTART_ON_APPLY:  # scripts/avvio.sh riavvia l'app con il codice nuovo
-        threading.Thread(target=_wait_and_exit, daemon=True).start()
+        restart.exit_later(3)
 
 
 def _save(session: SessionDep, change: DevChange, **values: object) -> DevChange:

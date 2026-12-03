@@ -33,6 +33,13 @@ flowchart LR
   build fallisce resta la versione precedente e `setup_env.py frontend-failed` lascia
   `data/.interfaccia-non-aggiornata`: l'app lo mostra sotto l'intestazione (`GET /utils/startup-status/`,
   `core/startup.py`) finché una build non riesce (errore 290).
+
+  Aggiornamento con un clic (T7): con `UPDATE_ON_EXIT` (lo mette solo `avvia.ps1`) il modulo `updates` fa
+  `git fetch` all'avvio e ogni 6 ore e confronta con il ramo seguito; «Aggiorna» (`POST /updates/apply`) fa
+  uscire il server con il **codice 4** (`core/restart.py`, come il codice 3 della modalità sviluppatore).
+  `avvia.ps1` chiama `Update-SearchJob` di `scripts/windows/aggiorna.ps1`: commit annotato, backup di `data/`,
+  `git pull --ff-only`, `uv sync`, migrazioni, interfaccia; se un passo fallisce `git reset --hard` al commit
+  annotato, `data/` ripristinata dal backup e segnale `data/.aggiornamento-non-riuscito` (avviso nell'app).
 - **Accesso:** utente unico con login automatico (`POST /login/auto`). Con l'interruttore «Più utenti» tornano le
   pagine di accesso.
 - **Backend:** FastAPI e SQLModel su SQLite in modalità WAL (`core/db.py`), migrazioni in
@@ -83,6 +90,7 @@ Ognuno espone un'interfaccia piccola; non si importano gli interni di un altro m
 | obligations | obblighi NASpI/ADI e registro delle ricerche |
 | offers | confronto offerte e trattativa |
 | plugins | plugin dichiarativi (ruoli, comandi, connettori) |
+| updates | controllo delle versioni nuove su GitHub (solo git, nessun dato dell'utente), richiesta di aggiornamento (codice 4) e avviso di aggiornamento non riuscito |
 | api | rotte FastAPI che collegano i moduli all'interfaccia |
 
 ## Contratti e punti di estensione

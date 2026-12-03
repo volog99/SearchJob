@@ -17,7 +17,10 @@
 **Ogni avvio successivo:**
 - fa il backup dei dati in `data\backup`, tenendo le ultime 5 copie e, per ogni versione precedente del
   database, l'ultima copia fatta prima dell'aggiornamento (non sparisce mai con i backup successivi);
-- se la cartella è un clone git, propone gli aggiornamenti («Aggiorno adesso? s/n»);
+- se la cartella è un clone git, l'app controlla da sola (all'avvio e ogni 6 ore) se su GitHub c'è una versione
+  nuova: sotto l'intestazione compare **«C'è una versione nuova di SearchJob»** e in Impostazioni → Sistema,
+  scheda **Aggiornamenti**, ci sono i titoli delle novità e il pulsante **Aggiorna** (il controllo scarica solo
+  la storia di git: nessun dato tuo esce dal PC);
 - se SearchJob è già acceso, apre solo il browser.
 
 **Per spegnerlo:** doppio clic su **`Ferma SearchJob.bat`**.
@@ -33,6 +36,10 @@
 - Se l'interfaccia non si ricompila, SearchJob parte con la versione precedente e mostra sotto l'intestazione
   l'avviso giallo **«Interfaccia non aggiornata»** con la data: i dettagli sono in `avvio.log`, al prossimo
   avvio si riprova e l'avviso sparisce da solo.
+- **Aggiorna** chiede conferma, poi SearchJob si chiude e `avvia.ps1` fa backup di `data`, `git pull`,
+  dipendenze, migrazioni e interfaccia, poi riparte. Se un passo non riesce torna da solo alla versione e ai
+  dati di prima e l'app mostra **«Aggiornamento non riuscito»** (si chiude con «Chiudi»; dettagli in
+  `avvio.log`). Con file di SearchJob modificati a mano l'aggiornamento con un clic non parte.
 - Se il backup dei dati non riesce, l'avvio si ferma con un messaggio e il database **non** viene aggiornato:
   i dati restano come prima.
 

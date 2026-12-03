@@ -13,6 +13,7 @@ import OfflineBanner from "@/components/Common/OfflineBanner"
 import ProfileSwitcher from "@/components/Common/ProfileSwitcher"
 import StaleInterfaceBanner from "@/components/Common/StaleInterfaceBanner"
 import StatusBar from "@/components/Common/StatusBar"
+import UpdateBanner from "@/components/Common/UpdateBanner"
 import VaultGate, { useVaultLocked } from "@/components/Common/VaultGate"
 import { OPEN_NOTES } from "@/components/Notes/FromNotes"
 import NotesButton from "@/components/Notes/NotesButton"
@@ -141,6 +142,7 @@ function Layout() {
         </header>
         <OfflineBanner />
         <StaleInterfaceBanner />
+        <UpdateBanner />
         <main
           id="contenuto"
           tabIndex={-1}

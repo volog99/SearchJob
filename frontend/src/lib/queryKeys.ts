@@ -44,6 +44,7 @@ export const K = {
   aiRoles: "ai-roles",
   appSettings: "app-settings",
   startupStatus: "startup-status",
+  updates: "updates",
   applications: "applications",
   catalog: "catalog",
   chat: "chat",
