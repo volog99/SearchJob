@@ -27,22 +27,30 @@ def _job_title(session: Session, contact: Contact) -> str | None:
 
 
 def draft_email(session: Session, profile: Any, contact: Contact, motivo: str) -> str:
-    from searchjob.ai.runner import run_role
-    from searchjob.cv import check_fidelity
     from searchjob.profiles import Sheet
 
     sheet = Sheet.model_validate(profile.sheet or {})
     payload = {"compito": "email_contatto", "azienda": contact.company_name, "ruolo": contact.role,
                "annuncio": _job_title(session, contact), "motivo": (motivo or "")[:500],
                "profilo": {"basics": sheet.basics.model_dump(exclude_none=True)}}
-    result = run_role("copywriter", payload, profile_id=profile.id, session=session, skills=["contatto"])
+    return faithful_draft(session, profile, contact, payload, "contatto", "Email della rubrica")
+
+
+def faithful_draft(session: Session, profile: Any, contact: Contact, payload: dict[str, Any], skill: str, what: str) -> str:
+    """Bozza del Copywriter che supera la verifica di fedeltà; il saluto con il nome si aggiunge in locale."""
+    from searchjob.ai.runner import run_role
+    from searchjob.cv import check_fidelity
+    from searchjob.profiles import Sheet
+
+    sheet = Sheet.model_validate(profile.sheet or {})
+    result = run_role("copywriter", payload, profile_id=profile.id, session=session, skills=[skill])
     body = "\n\n".join(p.strip() for p in result.get("paragraphs", []) if p.strip())
     if not body or (violations := check_fidelity(sheet, body)):
         if body:
             from searchjob.agent_errors import service as agent_errors
 
             agent_errors.record(session, "copywriter", "bozza_non_fedele",
-                                "Email della rubrica: " + agent_errors.describe(violations), profile_id=profile.id)
+                                f"{what}: " + agent_errors.describe(violations), profile_id=profile.id)
         raise ActionError(422, "La bozza non è fedele alla tua scheda: scrivi il testo a mano")
     greeting = f"Gentile {contact.name}," if contact.name else "Buongiorno,"
     return f"{greeting}\n\n{body}"

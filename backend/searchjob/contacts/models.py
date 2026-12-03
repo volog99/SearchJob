@@ -25,6 +25,9 @@ class Contact(SQLModel, table=True):
     notes: str | None = Field(default=None, max_length=5000)
     status: str = Field(default="normal", max_length=20)  # normal | do_not_contact
     email_bounced: bool = False
+    # CRM (spec connettori e carriera §2.6): facoltativi, vuoti = non usati
+    tie_strength: int | None = Field(default=None, ge=1, le=3)  # forza del legame: 1 debole, 3 forte
+    recontact_weeks: int | None = Field(default=None, ge=1, le=104)  # «risentirsi ogni N settimane»
     # recapiti dei contatti uniti a questo (email minuscole, telefoni E.164): restano riconosciuti e bloccabili
     alt_values: list[str] = Field(default_factory=list, sa_column=Column(JSON, nullable=False, server_default="[]"))
     # contatti che l'utente ha detto non essere la stessa persona (proposta di unione scartata)
