@@ -16,6 +16,7 @@ from searchjob.api.routes import (
     companies,
     connectors,
     contacts,
+    contacts_crm,
     courses,
     cv,
     cv_studio,
@@ -59,7 +60,7 @@ api_router = APIRouter()
 for module in (actions, login, users, utils, vault, tasks, profiles, ai_settings, ai_configs, app_settings, documents, uploads, ai_estimate, cv_studio, sheet_items, profile_import, proposals,
                findings, profile_data, cv, jobs, sources, notifications,
                applications, backup, assistant, connectors, plugins, devmode, sources_limits,
-               find_sources, stories, companies, contacts, courses, obligations, offers, insights, catalog_setup, catalog, dashboard_api,
+               find_sources, stories, companies, contacts, contacts_crm, courses, obligations, offers, insights, catalog_setup, catalog, dashboard_api,
                notes_api, agent_errors_api, keys, letters, quicksearch_api, affinity_api, saved_searches, job_compare, jobmap):
     api_router.include_router(module.router)
 
