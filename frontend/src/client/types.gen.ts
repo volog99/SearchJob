@@ -4877,6 +4877,10 @@ export type ModelInfo = {
      * Local
      */
     local?: boolean;
+    /**
+     * Roles
+     */
+    roles?: Array<string>;
 };
 
 /**
