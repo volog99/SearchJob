@@ -108,6 +108,8 @@ CASES: dict[str, list[Case]] = {
     "arbeitnow": [Case({"https://www.arbeitnow.com/api/job-board-api": _f("sources/arbeitnow.json")})],
     "remotive": [Case({"https://remotive.com/api/remote-jobs": _f("sources/remotive.json")})],
     "remoteok": [Case({"https://remoteok.com/api": _f("sources/remoteok.json")})],
+    "eures": [Case({"https://europa.eu/eures/api/jv-searchengine/public/jv-search/search":
+                    _f("sources/eures_search.json")})],
 }
 
 EXEMPT = {

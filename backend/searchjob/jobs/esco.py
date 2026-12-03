@@ -77,6 +77,13 @@ def synonyms(role: str) -> list[str]:
     return [label for label in labels if _key(label) != _key(role)][:MAX_SYNONYMS]
 
 
+def occupation_uri(role: str) -> str | None:
+    """URI ESCO del mestiere (dall'etichetta o da un sinonimo), per le fonti che filtrano per codice (EURES)."""
+    index = load_index()
+    found = index.codes.get(_key(role or "")) if index else None
+    return found[0] or None if found else None
+
+
 def skill_group(skill: str) -> str | None:
     """Etichetta ESCO principale di una competenza (anche se scritta con un sinonimo)."""
     index = load_index()

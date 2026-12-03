@@ -41,4 +41,5 @@ Ogni tappa: test prima (TDD), campi vuoti provati, `prepr.sh`, PR in italiano, u
 | T5 | #137 | unita; numeri dei test non annotati (registro completato il 02/12/2026) |
 | T7 | #27 | PR aperta; 29 test backend (controllo su repo git finti, servizio, `aggiorna.ps1` eseguito da PowerShell su un clone finto: ritorno indietro di codice e dati, build fallita, rilancio di `avvia.ps1`), 7 unitari, 2 E2E; errori 470–472 |
 | T8 | #29 | in revisione; avvio su Windows in CI (avvia.ps1 -Misura): pronto in 7,7 s con tutti i passi (prima) e 4,1 s senza modifiche (dopo), primo avvio 21,9 s; database 3,0 s → 0,1 s; test 43 + 15; errori 490–491; uniti T7 (codice 4 e rilancio) e il controllo delle impronte nel suo uv sync |
+| T10 | #26 (nuovo repo) | in revisione; fonte `eures` spenta di serie, 17 test nuovi + contratto; errori 460-462 |
 | T17 | #30 | in revisione; servizi pubblici e avvisi negli Obblighi, modulo `classifications` (CP2021/ISCO, ATECO 2025, CCNL indicativo); errori 480-482 |
