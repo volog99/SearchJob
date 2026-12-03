@@ -87,7 +87,9 @@ test("annuncio: chi conosco in azienda, bozza di segnalazione e invio solo con Â
   await expect(box.getByText("Capo magazzino Â· Legame stretto")).toBeVisible()
   const ask = box.getByRole("button", { name: "Chiedi una segnalazione" })
   await expect(ask).toHaveCount(2)
-  await expect(ask.nth(1)).toBeDisabled() // Bruno non ha un'email
+  await expect(ask.nth(1)).toBeDisabled() // Bruno non ha un'email: il motivo si legge, non solo al passaggio
+  await expect(ask.nth(1)).toHaveAccessibleDescription("Senza email")
+  await expect(box.getByText("Senza email")).toBeVisible()
   await ask.first().click()
   const dialog = page.getByRole("dialog", { name: "Chiedi una segnalazione" })
   await expect(dialog.getByLabel("Oggetto")).toHaveValue(

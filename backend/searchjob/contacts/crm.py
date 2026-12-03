@@ -4,9 +4,10 @@ All'AI non vanno mai nome, email o telefono del contatto (come in `actions.draft
 contatto, annuncio e forza del legame. La bozza resta una bozza: l'invio lo fa l'utente da «Scrivi email»."""
 
 import uuid
-from datetime import datetime
+from datetime import UTC, datetime
 from typing import Any
 
+from sqlalchemy import and_, or_
 from sqlmodel import Session, col, func, select
 
 from searchjob.contacts.actions import ActionError, faithful_draft
@@ -16,20 +17,29 @@ from searchjob.contacts.service import _norm, blocked_reason, title
 TIES = {1: "conoscente", 2: "buona conoscenza", 3: "legame stretto"}
 
 
-def last_contacts(session: Session, ids: list[uuid.UUID]) -> dict[uuid.UUID, datetime]:
-    """Ultimo contatto di ciascuno, dagli eventi che esistono (email, chiamate, colloqui, note)."""
+def last_contacts(session: Session, ids: list[uuid.UUID], now: datetime | None = None) -> dict[uuid.UUID, datetime]:
+    """Ultimo contatto di ciascuno, dagli eventi che esistono (email, chiamate, colloqui, note). Gli eventi futuri
+    (un colloquio fissato) non sono un contatto già avvenuto."""
     if not ids:
         return {}
     rows = session.exec(select(ContactEvent.contact_id, func.max(ContactEvent.at))
-                        .where(col(ContactEvent.contact_id).in_(ids)).group_by(col(ContactEvent.contact_id))).all()
+                        .where(col(ContactEvent.contact_id).in_(ids), ContactEvent.at <= (now or datetime.now(UTC)))
+                        .group_by(col(ContactEvent.contact_id))).all()
     return {row[0]: row[1] for row in rows}
 
 
-def _company_names(session: Session, contact: Contact) -> list[str]:
+def _with_company(session: Session, profile_id: uuid.UUID, target: str) -> list[tuple[Contact, str | None]]:
+    """Una sola query: contatti del profilo con il nome dell'azienda collegata, già ristretti in SQL a chi ha nel
+    nome scritto o in quello dell'azienda tutte le parole del nome cercato. Il confronto esatto lo fa `known_at`."""
     from searchjob.companies.models import Company
 
-    company = session.get(Company, contact.company_id) if contact.company_id else None
-    return [n for n in (contact.company_name, company.name if company else None) if n]
+    words = [w for w in target.split() if w.isascii()]  # lower() di SQLite conosce solo l'ASCII
+    query = (select(Contact, Company.name).outerjoin(Company, col(Company.id) == col(Contact.company_id))
+             .where(Contact.profile_id == profile_id, Contact.status != "do_not_contact"))
+    if words:
+        query = query.where(or_(*(and_(*(func.lower(column).contains(w, autoescape=True) for w in words))
+                                  for column in (col(Contact.company_name), col(Company.name)))))
+    return [(c, name) for c, name in session.exec(query)]
 
 
 def known_at(session: Session, profile_id: uuid.UUID, company: str | None) -> list[tuple[Contact, datetime | None]]:
@@ -40,9 +50,8 @@ def known_at(session: Session, profile_id: uuid.UUID, company: str | None) -> li
     target = _norm(company)  # nome normalizzato senza forma giuridica (stesso confronto delle unioni)
     if not target:
         return []
-    found = [c for c in session.exec(select(Contact).where(Contact.profile_id == profile_id,
-                                                          Contact.status != "do_not_contact"))
-             if any(_norm(n) == target for n in _company_names(session, c))]
+    found = [c for c, company_name in _with_company(session, profile_id, target)
+             if any(_norm(n) == target for n in (c.company_name, company_name) if n)]
     ids = [c.id for c in found]
     last = last_contacts(session, ids)
     linked = set(session.exec(select(ContactLink.contact_id).where(col(ContactLink.contact_id).in_(ids),

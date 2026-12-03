@@ -57,12 +57,20 @@ export default function KnownContacts({
                 .filter(Boolean)
                 .join(" · ")}
             </span>
+            {!c.email && (
+              <span
+                id={`senza-email-${c.id}`}
+                className="ml-auto text-xs text-muted-foreground"
+              >
+                Senza email
+              </span>
+            )}
             <Button
               size="sm"
               variant="outline"
-              className="ml-auto"
+              className={c.email ? "ml-auto" : undefined}
               disabled={!c.email}
-              title={c.email ? undefined : "Questo contatto non ha un'email"}
+              aria-describedby={c.email ? undefined : `senza-email-${c.id}`}
               onClick={() => setAsking(c)}
             >
               Chiedi una segnalazione

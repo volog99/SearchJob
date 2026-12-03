@@ -31,7 +31,7 @@ def recontact_due(session: Session, profile_id: uuid.UUID, now: datetime) -> lis
     contacts = list(session.exec(select(Contact).where(Contact.profile_id == profile_id,
                                                        Contact.recontact_weeks != None,  # noqa: E711
                                                        Contact.status != "do_not_contact")))
-    last = last_contacts(session, [c.id for c in contacts])
+    last = last_contacts(session, [c.id for c in contacts], now)
     due = []
     for c in contacts:
         base = last.get(c.id) or c.created_at

@@ -13,8 +13,10 @@ from sqlmodel import Session, select
 from searchjob.ai import runner
 from searchjob.ai.models import ProviderConnection
 from searchjob.applications import mailer as mailer_mod
+from searchjob.companies.models import Company
+from searchjob.contacts.crm import last_contacts
 from searchjob.contacts.models import Contact, ContactEvent
-from searchjob.contacts.service import ContactIn, LinkIn, upsert_contact
+from searchjob.contacts.service import ContactIn, LinkIn, merge, upsert_contact
 from searchjob.core.config import settings
 from searchjob.dashboard.service import dashboard
 from searchjob.jobs.models import Job
@@ -139,3 +141,67 @@ def test_referral_blocked_contact(env: dict[str, Any]) -> None:
     r = env["client"].post(f"{API}/contacts/{c.id}/referral-draft", headers=env["h"],
                            json={"job_id": str(env["job"].id)})
     assert r.status_code == 409
+
+
+def test_merge_keeps_crm_fields(env: dict[str, Any]) -> None:
+    """Unione: frequenza e legame del contatto eliminato non si perdono se quello tenuto li ha vuoti (rev. PR #18)."""
+    db, p = env["db"], env["p"]
+    a = _contact(db, p, "Ditta Finta", name="Anna Finta")
+    b = _contact(db, p, "Ditta Finta", name="Anna Finta", recontact_weeks=4, tie_strength=3)
+    kept = merge(db, a, b)
+    assert kept.recontact_weeks == 4 and kept.tie_strength == 3
+    c = _contact(db, p, "Ditta Finta", name="Bruno Finto", tie_strength=1)
+    d = _contact(db, p, "Ditta Finta", name="Bruno Finto", tie_strength=3, recontact_weeks=2)
+    kept = merge(db, c, d)
+    assert kept.tie_strength == 1 and kept.recontact_weeks == 2  # i valori di chi resta vincono
+
+
+def test_last_contact_ignores_future_events(env: dict[str, Any]) -> None:
+    """«Sentito il» non conta un colloquio fissato nel futuro."""
+    db, p = env["db"], env["p"]
+    c = _contact(db, p, "Ditta Finta", name="Anna Finta", tie_strength=2)
+    past = datetime.now(UTC) - timedelta(days=5)
+    db.add_all([ContactEvent(contact_id=c.id, kind="chiamata", at=past),
+                ContactEvent(contact_id=c.id, kind="colloquio", at=datetime.now(UTC) + timedelta(days=7))])
+    db.commit()
+    got = last_contacts(db, [c.id])[c.id]
+    assert got.replace(tzinfo=None) == past.replace(tzinfo=None)
+
+
+def test_known_contacts_company_record_and_fixed_queries(env: dict[str, Any]) -> None:
+    """Il nome dell'azienda collegata vale come quello scritto; le query non crescono con i contatti."""
+    from sqlalchemy import event
+
+    from searchjob.core.db import engine
+
+    client, h, db, p, job = env["client"], env["h"], env["db"], env["p"], env["job"]
+    company = Company(profile_id=p.id, name="Ditta Finta SRL")
+    db.add(company)
+    db.commit()
+    linked = _contact(db, p, None, name="Gino Finto", tie_strength=2, company_id=company.id)
+    url = f"{API}/profiles/{p.id}/jobs/{job.id}/known-contacts"
+
+    def count_queries() -> int:
+        queries: list[str] = []
+
+        def count(*args: Any) -> None:
+            queries.append(args[2])
+
+        event.listen(engine, "before_cursor_execute", count)
+        try:
+            r = client.get(url, headers=h)
+        finally:
+            event.remove(engine, "before_cursor_execute", count)
+        assert r.status_code == 200, r.text
+        return len(queries)
+
+    few = count_queries()
+    assert str(linked.id) in [row["id"] for row in client.get(url, headers=h).json()]
+    for i in range(12):
+        other = Company(profile_id=p.id, name=f"Ditta Finta {i}")
+        db.add(other)
+        db.commit()
+        _contact(db, p, "Ditta Finta", name=f"Finto {i}", tie_strength=1)
+        _contact(db, p, None, name=f"Altro {i}", tie_strength=1, company_id=other.id)
+    assert count_queries() == few
+    assert len(client.get(url, headers=h).json()) == 13
