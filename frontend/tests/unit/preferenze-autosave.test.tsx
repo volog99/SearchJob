@@ -197,8 +197,11 @@ describe("Preferenze: pagina", () => {
     expect(page).not.toMatch(/>\s*Salva\s*</)
   })
   test("i campi numerici hanno larghezza fissa, non elastica", () => {
+    // retribuzione e luogo sono in una sezione a parte da S5 (pagina divisa)
+    const salary = source("components/Preferences/SalaryPlaceSection.tsx")
     expect(page).not.toContain("min-w-24 flex-1")
-    expect(page).toMatch(/id="smin"[\s\S]{0,400}className="[^"]*w-(28|32|36)/)
+    expect(salary).not.toContain("min-w-24 flex-1")
+    expect(salary).toMatch(/id="smin"[\s\S]{0,400}className="[^"]*w-(28|32|36)/)
   })
   test("«Azzera tutto» è un'azione discreta (ghost) e «Annulla modifiche» secondaria", () => {
     const actions = source("components/Preferences/PrefsActions.tsx")

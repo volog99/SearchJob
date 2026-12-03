@@ -42,6 +42,12 @@ describe("date nell'ora di Roma (F10)", () => {
       "components/Applications/Board.tsx",
       "components/Contacts/ContactsTable.tsx",
       "routes/_layout/obblighi.tsx",
+      // le sezioni della pagina Obblighi (divisa in S5)
+      "components/Obligations/ActivityJournal.tsx",
+      "components/Obligations/NextDue.tsx",
+      "components/Obligations/ObligationsCalendar.tsx",
+      "components/Obligations/SummonsForm.tsx",
+      "components/Obligations/SupportsCard.tsx",
     ]) {
       expect([
         f,
