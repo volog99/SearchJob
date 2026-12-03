@@ -30,6 +30,11 @@
 
 **Se qualcosa non va,** i registri sono in `data\logs`: `avvio.log` (avvio e spegnimento) e `server.log`
 (errori del server con i dettagli, a rotazione: 3 file da 2 MB).
+- Se l'interfaccia non si ricompila, SearchJob parte con la versione precedente e mostra sotto l'intestazione
+  l'avviso giallo **«Interfaccia non aggiornata»** con la data: i dettagli sono in `avvio.log`, al prossimo
+  avvio si riprova e l'avviso sparisce da solo.
+- Se il backup dei dati non riesce, l'avvio si ferma con un messaggio e il database **non** viene aggiornato:
+  i dati restano come prima.
 
 ## Con Docker (consigliato)
 
@@ -421,10 +426,15 @@ Come amministratore: menu **Utenti** → aggiungi utente. Ogni utente vede solo 
 cd backend && uv sync && uv run alembic upgrade head && uv run python searchjob/initial_data.py
 uv run fastapi dev searchjob/main.py          # API su :8000
 cd frontend && bun install && bun run dev     # interfaccia su :5173
-scripts/check.sh                              # test backend, lint, build e E2E (backend avviato su :8000)
+scripts/check.sh                              # test backend, lint, build e E2E (scripts/e2e.sh)
 ```
 
-- Gli E2E creano o sbloccano la cassaforte del database di sviluppo con `E2E_VAULT_PASSWORD`
+- Gli E2E (`scripts/e2e.sh`) avviano backend e interfaccia propri sulle porte 8010 e 5180, con database e `data/`
+  in una cartella temporanea: l'app vera non viene toccata. La cassaforte di prova usa `E2E_VAULT_PASSWORD`
   (predefinita `password-e2e-123`).
-- Le GitHub Actions non si usano: la verifica è sempre locale con `scripts/check.sh`.
+- La verifica completa gira su GitHub Actions a ogni PR verso `main` (`.github/workflows/check.yml`: `check.sh`
+  senza E2E e 3 giri di E2E, su Linux e su Windows). In locale si lancia solo il file di test che si sta scrivendo
+  e il lint dei file toccati (AGENTS.md, «Ogni task»). Un E2E fallito lascia la schermata negli artefatti del
+  job; per capire un rosso raro si lancia un giro con `scripts/e2e.sh --trace retain-on-failure` e si apre la
+  traccia con `bunx playwright show-trace <trace.zip>` (sempre accesa appesantisce gli E2E su Windows).
 - Dopo una modifica ai modelli: `uv run alembic revision --autogenerate -m <nome>`.

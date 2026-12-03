@@ -44,4 +44,4 @@ Funzioni principali, per fase (le fasi successive alla 5 sono nella roadmap e ne
   - analisi dei risultati con esperimenti A/B e proposte;
   - Dashboard come pagina iniziale.
 
-Prossimi passi: gli spec «Appunti» e «Contatti» in `docs/superpowers/specs/`.
+Stato e prossimi passi: [`docs/roadmap.md`](docs/roadmap.md).

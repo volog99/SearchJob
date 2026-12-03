@@ -1,5 +1,7 @@
 # Fase 8 — Errori, chiavi, tragitto, offerte, corsi, obblighi, bacheca: piano di implementazione
 
+**Stato:** eseguito. Unito a `main` il 10/11/2026 (ultimo commit della fase: `ad87321`, i 6 problemi minori della revisione finale); retrospettiva in `docs/ottimizzazione/fase-8.md`, prove a mano in `docs/prove/fase-8.md`. Le caselle qui sotto non sono state spuntate a posteriori: fa fede questa riga (inventario del 02/12/2026, punto 9).
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Sette funzioni nuove approvate il 2026-11-09:

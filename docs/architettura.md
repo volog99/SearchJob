@@ -130,10 +130,13 @@ comportarsi come le altre.
 
 ## Strumenti di sviluppo
 - **Controlli:**
-  - `scripts/quick.sh`: test, lint e build, durante la task;
-  - `scripts/check.sh`: con gli E2E, a fine task;
+  - `scripts/quick.sh`: test, lint e build senza E2E;
+  - `scripts/check.sh`: con gli E2E. Dal 03/12/2026 entrambi girano su GitHub Actions, non sul PC: in locale solo
+    il file di test che si sta scrivendo e il lint dei file toccati (AGENTS.md, «Ogni task»);
   - `scripts/e2e.sh`: gli E2E con backend, interfaccia (porte 8010 e 5180), database e `data/` propri in una
-    cartella temporanea, mai l'app vera; il setup chiude il giro iniziale e crea un profilo;
+    cartella temporanea, mai l'app vera; il setup chiude il giro iniziale e crea un profilo; un test fallito
+    lascia la schermata in `frontend/test-results/`, caricata come artefatto del job; la traccia è spenta e si accende
+    per una diagnosi con `--trace retain-on-failure` (errore 424);
   - `.github/workflows/check.yml`: verifica su GitHub Actions per ogni PR verso `main`, su Linux e Windows (check.sh senza E2E + 3 giri di E2E per sistema); gratuita perché il repo è pubblico. Si lancia anche a mano (`gh workflow run Verifica -R volog99/SearchJob --ref <branch>`), utile quando il PC non ha memoria per gli E2E.
   - i test del backend usano un database in una cartella temporanea per processo: due suite insieme non si
     toccano;

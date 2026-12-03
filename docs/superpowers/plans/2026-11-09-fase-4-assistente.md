@@ -1,5 +1,7 @@
 # Fase 4 — Assistente: piano di implementazione
 
+**Stato:** eseguito. Unito a `main` il 09/11/2026 (ultimo commit della fase: `02f921a`, problemi minori); retrospettiva in `docs/ottimizzazione/fase-4.md`. Le caselle qui sotto non sono state spuntate a posteriori: fa fede questa riga (inventario del 02/12/2026, punto 9).
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** una chat d'assistenza su ogni pagina che consulta l'app in sola lettura e propone azioni da

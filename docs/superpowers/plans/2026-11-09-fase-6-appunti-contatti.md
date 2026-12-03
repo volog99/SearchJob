@@ -1,5 +1,7 @@
 # Fase 6 — Contatti e Appunti: piano di implementazione
 
+**Stato:** eseguito. Unito a `main` il 09/11/2026 (ultimo commit della fase: `c45f80c`, gli 8 problemi minori rinviati); retrospettiva in `docs/ottimizzazione/fase-6.md`, prove a mano in `docs/prove/fase-6.md`. Le caselle qui sotto non sono state spuntate a posteriori: fa fede questa riga (inventario del 02/12/2026, punto 9).
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Una rubrica unica dei contatti (annunci, aziende, risposte, inseriti a mano) con storico,
