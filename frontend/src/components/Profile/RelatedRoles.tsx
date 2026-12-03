@@ -42,7 +42,12 @@ function Role({
         <b className="flex-1">
           {item.label} · affinità {item.affinity}%
         </b>
-        <Button size="sm" disabled={wanted || busy} onClick={onAdd}>
+        <Button
+          size="sm"
+          variant="outline"
+          disabled={wanted || busy}
+          onClick={onAdd}
+        >
           {wanted ? "Già nella ricerca" : "Aggiungi alla ricerca"}
         </Button>
       </div>

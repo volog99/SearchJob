@@ -145,7 +145,11 @@ export default function LinkedInReview({ profileId }: { profileId: string }) {
           onChange={(e) => setSkills(e.target.value)}
         />
         <div className="flex flex-wrap items-center gap-2">
-          <Button disabled={review.isPending} onClick={() => review.mutate()}>
+          <Button
+            variant="outline"
+            disabled={review.isPending}
+            onClick={() => review.mutate()}
+          >
             {review.isPending ? "Sto scrivendo…" : "Proponi versioni"}
           </Button>
           <AiCost aiRole="revisore_linkedin" />
