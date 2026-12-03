@@ -352,12 +352,19 @@ def test_job_link_reaches_the_client_intact(env, db: Session) -> None:  # type: 
     """Errore 522: il link è l'indirizzo pubblico dell'annuncio, non un dato dell'utente; il resto resta mascherato."""
     job = db.get(Job, env["job"].id)
     assert job is not None
-    job.url = "https://www.linkedin.com/jobs/view/3912345678/?refId=0212-4345&jk=0123456789"
+    job.url = "https://www.linkedin.com/jobs/view/3912345678/?refId=ab12cd"
     db.add(job)
     db.commit()
     out = call("leggi_annuncio", annuncio=env["j"])
     assert out["link"] == job.url
     assert "<EMAIL_" in out["descrizione"] and "hr@azienda.it" not in out["descrizione"]
+    # schema, host e percorso restano; query, frammento e credenziali passano dalla maschera
+    job.url = "https://mario:segreto@x.it/apply/3912345678?email=mario@x.it&tel=3331234567#t=3331234567"
+    db.add(job)
+    db.commit()
+    link = call("leggi_annuncio", annuncio=env["j"])["link"]
+    assert re.fullmatch(r"https://mario:\*\*\*@x\.it/apply/3912345678\?email=<EMAIL_\d+>&tel=<TEL_\d+>#t=<TEL_\d+>",
+                        link), link
     job.url = "https://wa.me/393331234567"  # un telefono in un link (WhatsApp) resta mascherato
     db.add(job)
     db.commit()

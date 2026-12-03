@@ -4,9 +4,9 @@ Tutto ciò che esce verso il client MCP (Claude Desktop è un'AI cloud) passa da
 segnaposto restano stabili per tutta la vita del processo; le bozze in chiaro restano solo dentro SearchJob."""
 
 import uuid
-from collections.abc import Collection
+from collections.abc import Callable, Collection
 from typing import Any
-from urllib.parse import urlsplit
+from urllib.parse import urlsplit, urlunsplit
 
 from fastapi import HTTPException
 from sqlmodel import Session, col, select
@@ -74,11 +74,23 @@ def public_url(value: Any) -> bool:
     return url.scheme in ("http", "https") and (url.hostname or "") not in _PHONE_HOSTS
 
 
+def _mask_link(link: str, mask: Callable[[str], str]) -> str:
+    """Schema, host e percorso intatti (`/jobs/view/3912345678/`); query e frammento passano dalla maschera, la
+    password dell'indirizzo non esce mai."""
+    url = urlsplit(link)
+    userinfo, at, host = url.netloc.rpartition("@")
+    if at:
+        user, colon, _password = userinfo.partition(":")
+        host = f"{mask(user)}{':***' if colon else ''}@{host}"
+    return urlunsplit((url.scheme, host, url.path, mask(url.query), mask(url.fragment)))
+
+
 def masked(session: Session, profile_id: uuid.UUID | None, value: Any, public: Collection[str] = ()) -> Any:
     """Maschera ricorsiva di testi, dizionari e liste con i valori noti del profilo e i riconoscitori generici.
 
     Senza profilo (elenco dei profili, errori prima di sapere quale) valgono i valori noti di tutti i profili.
-    `public`: chiavi del dizionario principale con un URL pubblico (il link dell'annuncio) che restano intatte."""
+    `public`: chiavi del dizionario principale con un URL pubblico (il link dell'annuncio): host e percorso
+    restano intatti, il resto passa dalla maschera."""
     ids = [profile_id] if profile_id else list(session.exec(select(Profile.id)).all())
     knowns = [known_values(session, pid) for pid in ids] or [{}]
 
@@ -97,7 +109,7 @@ def masked(session: Session, profile_id: uuid.UUID | None, value: Any, public: C
         return v
 
     if isinstance(value, dict) and public:
-        return {k: x if k in public and public_url(x) else walk(x) for k, x in value.items()}
+        return {k: _mask_link(x, text) if k in public and public_url(x) else walk(x) for k, x in value.items()}
     return walk(value)
 
 

@@ -34,6 +34,7 @@ NOT_PHONES = [
     "annuncio 401234567890",  # id di 12 cifre che non inizia per 39 + cellulare
     "rif. 3933312345678",  # 13 cifre: 39 + 11 cifre, nessun cellulare italiano è così lungo
     "pubblicato il 20261203",  # data compatta
+    "pubblicato il 03122026",  # data compatta ggmmaaaa: «03» somiglierebbe a un prefisso
     "scade il 03.12.2026",  # data con i punti: «03» somiglierebbe a un prefisso
     "scade il 03-12-2026",
     "CAP 20121 Milano, 00184 Roma",
@@ -42,6 +43,7 @@ NOT_PHONES = [
     "capitale € 1.350.000.000",  # importo: niente telefono dentro un numero più lungo
     "P.IVA 01234567897",  # partita IVA con il controllo giusto
     "Partita IVA 09876543217 e 12345678903",
+    "P.IVA 31234567894",  # inizia per 3 come un cellulare, ma ha 11 cifre e il controllo giusto
     "codice ATECO 62.01.00 e 47.11.10",
     "professione CP2021 2.1.1.4.1 e 3.1.2.5.0",
 ]
@@ -55,6 +57,9 @@ def test_numbers_that_are_not_phones_stay_intact(text: str) -> None:
 def test_ambiguous_ids_shaped_like_mobiles_are_masked() -> None:
     """Scelta voluta: un id di 10 cifre che inizia per 3xx, o di 12 che inizia per 39 + 3xx, è identico a un
     cellulare e nel testo non si distingue. Si maschera (prima la privacy); nei link degli annunci il numero
-    resta intatto perché il campo `link` non passa dalla maschera MCP (errore 522)."""
-    for text in ("annuncio 3912345678", "ordine 393123456789"):
+    resta intatto perché il percorso del `link` non passa dalla maschera MCP (errore 522).
+    Allo stesso modo una partita IVA che inizia per 393 resta mascherata: è identica a 39 + un cellulare di 9
+    cifre. Per contro un fisso di 8 cifre attaccate con la forma di una data valida (`05121987`) passa: è raro,
+    e le date compatte negli annunci sono molto più frequenti."""
+    for text in ("annuncio 3912345678", "ordine 393123456789", "P.IVA 39333123451"):
         assert "<TEL_1>" in pseudonymize(text, PiiMap(), {})

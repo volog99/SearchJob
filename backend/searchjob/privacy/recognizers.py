@@ -14,7 +14,7 @@ _IBAN_LEN = {"IT": 27, "SM": 27, "FR": 27, "DE": 22, "ES": 24, "GB": 22, "CH": 2
 _PHONE_RE = re.compile(r"(?<![\w+])(?<!\d[.,])(?:(?:(?:\+39|0039) ?)?(?:3\d{2}|0\d{1,3})(?:[ .-]?\d){5,8}"
                        r"|39[ .-]?3[1-9]\d(?:[ .-]?\d){6,7})\b")
 # Hanno la forma di un telefono ma non lo sono: date gg.mm.aaaa, importi in migliaia con la valuta accanto
-_DATE_RE = re.compile(r"(?:0[1-9]|[12]\d|3[01])([.-])(?:0[1-9]|1[0-2])\1(?:19|20)\d{2}")
+_DATE_RE = re.compile(r"(?:0[1-9]|[12]\d|3[01])([.-]?)(?:0[1-9]|1[0-2])\1(?:19|20)\d{2}")
 _THOUSANDS_RE = re.compile(r"\d{1,3}(?:\.\d{3})+")
 _CURRENCY_AFTER_RE = re.compile(r"(?:,\d{1,2})?\s*(?:di\s+)?(?:€|euro\b|eur\b)", re.I)
 _CURRENCY_BEFORE_RE = re.compile(r"(?:€|\beuro|\beur)\s*$", re.I)
@@ -95,8 +95,9 @@ def _not_a_phone(text: str, m: re.Match[str]) -> bool:
     raw = m.group(0)
     if _DATE_RE.fullmatch(raw):
         return True
-    # i cellulari (3xx) non hanno mai 11 cifre; un fisso di 11 cifre attaccate passa il controllo 1 volta su 10
-    if len(raw) == 11 and raw.isdigit() and raw[0] != "3" and _piva_valid(raw):
+    # i cellulari (3xx) non hanno 11 cifre, salvo 39 + uno di 9 (393…); un fisso di 11 cifre attaccate passa il
+    # controllo 1 volta su 10
+    if len(raw) == 11 and raw.isdigit() and not raw.startswith("393") and _piva_valid(raw):
         return True
     return bool(_THOUSANDS_RE.fullmatch(raw)) and bool(
         _CURRENCY_AFTER_RE.match(text, m.end()) or _CURRENCY_BEFORE_RE.search(text, 0, m.start()))
