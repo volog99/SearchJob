@@ -10,9 +10,7 @@ test("preferenze in errore: riquadro con «Riprova», non lo scheletro senza fin
     route.request().method() === "GET" ? route.fulfill(fail) : route.continue(),
   )
   await page.goto("/preferenze")
-  await expect(page.getByRole("button", { name: "Riprova" })).toBeVisible({
-    timeout: 6000,
-  })
+  await page.getByRole("button", { name: "Riprova" }).waitFor()
 })
 
 test("aziende in errore: riquadro con «Riprova» al posto della tabella (G5)", async ({
@@ -22,18 +20,14 @@ test("aziende in errore: riquadro con «Riprova» al posto della tabella (G5)", 
     route.request().method() === "GET" ? route.fulfill(fail) : route.continue(),
   )
   await page.goto("/aziende")
-  await expect(page.getByRole("button", { name: "Riprova" })).toBeVisible({
-    timeout: 6000,
-  })
+  await page.getByRole("button", { name: "Riprova" }).waitFor()
 })
 
 test("«Salta al contenuto» è il primo elemento raggiungibile con Tab (G14)", async ({
   page,
 }) => {
   await page.goto("/")
-  await expect(
-    page.getByRole("button", { name: "Appunti" }).first(),
-  ).toBeVisible()
+  await page.getByRole("button", { name: "Appunti" }).first().waitFor()
   await page.keyboard.press("Tab")
   const link = page.getByRole("link", { name: "Salta al contenuto" })
   await expect(link).toBeFocused()
@@ -57,6 +51,7 @@ test("il filtro degli annunci resta nell'URL dopo il ricaricamento (G13)", async
   await page.getByRole("tab", { name: /Salvati/ }).click()
   await expect(page).toHaveURL(/filtro=Salvati/)
   await page.reload()
+  await page.getByRole("tab", { name: /Salvati/ }).waitFor()
   await expect(page.getByRole("tab", { name: /Salvati/ })).toHaveAttribute(
     "aria-selected",
     "true",

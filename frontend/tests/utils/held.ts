@@ -22,3 +22,24 @@ export async function holdApi(page: Page, url: string, method = "GET") {
   })
   return { requested, release }
 }
+
+/**
+ * Lo stesso per le risposte simulate con `route.fulfill`: nella route si chiama `await held.wait()`, che segna la
+ * richiesta (`requested`) e la tiene in sospeso finché il test non chiama `release()`. Al posto dei ritardi fissi
+ * (`setTimeout` nella route), che scadono prima o dopo a seconda della velocità del PC (errore 319).
+ */
+export function gate() {
+  let release = () => {}
+  const open = new Promise<void>((r) => {
+    release = r
+  })
+  let asked = () => {}
+  const requested = new Promise<void>((r) => {
+    asked = r
+  })
+  const wait = () => {
+    asked()
+    return open
+  }
+  return { requested, release, wait }
+}

@@ -5,9 +5,7 @@ import { withExpert } from "./utils/expert"
 // Modalità esperta (spec Fase 10 §10.5): i dettagli tecnici si vedono solo se accesi.
 test("senza dettagli tecnici la scheda Sviluppo non c'è", async ({ page }) => {
   await page.goto("/errori")
-  await expect(
-    page.getByRole("tab", { name: "Agenti AI dell'app" }),
-  ).toBeVisible()
+  await page.getByRole("tab", { name: "Agenti AI dell'app" }).waitFor()
   await expect(page.getByRole("tab", { name: "Sviluppo" })).toHaveCount(0)
 })
 
@@ -16,5 +14,5 @@ test("con i dettagli tecnici accesi compare la scheda Sviluppo", async ({
 }) => {
   await withExpert(page)
   await page.goto("/errori")
-  await expect(page.getByRole("tab", { name: "Sviluppo" })).toBeVisible()
+  await page.getByRole("tab", { name: "Sviluppo" }).waitFor()
 })

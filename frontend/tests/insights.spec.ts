@@ -48,6 +48,7 @@ test("risultati: stato vuoto", async ({ page }) => {
     r.fulfill({ json: [] }),
   )
   await page.goto("/risultati")
+  await page.getByTestId("risultati-vuoti").waitFor()
   await expect(page.getByTestId("risultati-vuoti")).toContainText(
     "Ancora nessuna candidatura",
   )
@@ -80,6 +81,7 @@ test("risultati: esperimento in corso, Applica e Annulla", async ({ page }) => {
     return r.fulfill({ json: proposal })
   })
   await page.goto("/risultati")
+  await page.getByTestId("imbuto").waitFor()
   await expect(page.getByTestId("imbuto")).toContainText("30")
   await expect(page.getByTestId("tabella-gruppi")).toContainText(
     "dati ancora insufficienti",

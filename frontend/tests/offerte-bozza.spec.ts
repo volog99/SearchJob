@@ -1,5 +1,7 @@
 import { expect, type Page, test } from "@playwright/test"
 
+import { gate } from "./utils/held"
+
 // Risposta a un'offerta anche senza AI (spec Profilo a mano §3): dati e AI finti (route intercettate).
 const APP = {
   id: "o1",
@@ -15,7 +17,11 @@ const APP = {
 }
 
 async function mockOffer(page: Page, ai: boolean, saved: string | null) {
-  const state = { bozza: saved, puts: [] as { bozza?: string }[] }
+  const state = {
+    bozza: saved,
+    puts: [] as { bozza?: string }[],
+    saving: gate(),
+  }
   await page.route("**/api/v1/profiles/*/applications", (route) =>
     route.fulfill({ json: [APP] }),
   )
@@ -47,7 +53,7 @@ async function mockOffer(page: Page, ai: boolean, saved: string | null) {
     const body = route.request().postDataJSON()
     state.puts.push(body)
     state.bozza = body.bozza?.trim() || null
-    await new Promise((r) => setTimeout(r, 300)) // si vede «Salvataggio…»
+    await state.saving.wait() // in sospeso finché il test non ha visto «Salvataggio…» (errore 319)
     return route.fulfill({ json: { application_id: "o1", ...state } })
   })
   await page.route("**/api/v1/applications/o1/offer/contacts", (route) =>
@@ -76,6 +82,7 @@ test("senza AI: si scrive, si salva da solo, si ritrova e si copia", async ({
   await expect(page.getByRole("button", { name: "Copia" })).toBeDisabled()
   await field.fill("Grazie, accetto a 28.000 €.")
   await expect(page.getByText("Salvataggio…")).toBeVisible()
+  state.saving.release()
   await expect(page.getByText("Salvato", { exact: true })).toBeVisible()
   expect(state.puts.at(-1)).toEqual({ bozza: "Grazie, accetto a 28.000 €." })
   await page.getByRole("button", { name: "Copia" }).click()
@@ -92,6 +99,7 @@ test("con l'AI: chiede conferma prima di sostituire il testo", async ({
   page,
 }) => {
   const state = await mockOffer(page, true, "Il mio testo scritto a mano.")
+  state.saving.release() // qui non si guarda «Salvataggio…»
   const field = page.getByLabel("La tua risposta")
   await expect(field).toHaveValue("Il mio testo scritto a mano.")
   await page.getByRole("button", { name: "Scrivi con l'AI" }).click()

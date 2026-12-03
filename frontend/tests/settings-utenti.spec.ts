@@ -18,9 +18,9 @@ test.describe("utente non amministratore", () => {
     })
     await logInUser(page, email, password)
     await page.goto("/settings/ai")
-    await expect(
-      page.getByText("Le chiavi API le gestisce l'amministratore."),
-    ).toBeVisible()
+    await page
+      .getByText("Le chiavi API le gestisce l'amministratore.")
+      .waitFor()
     expect(keyCalls).toBe(0)
   })
 })

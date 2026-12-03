@@ -13,6 +13,7 @@ test("filtri nell'URL e ricerca salvata con rinomina ed eliminazione", async ({
   await expect(page).toHaveURL(new RegExp(`q=${word}`))
   await expect(page).toHaveURL(/remoto=true/)
   await page.reload() // i filtri restano
+  await bar.getByLabel("Cerca").waitFor()
   await expect(bar.getByLabel("Cerca")).toHaveValue(word)
 
   await bar.getByRole("button", { name: "Salva ricerca" }).click()

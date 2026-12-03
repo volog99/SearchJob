@@ -91,10 +91,13 @@ test("«Scartati (N)» mostra motivo, data e «Ripristina»", async ({ page }) =
     }),
   ])
   await page.goto("/annunci")
+  // «nascosto» vale solo a elenco caricato: prima si aspetta la scheda con il conteggio (errore 320)
+  const discardedTab = page.getByRole("tab", { name: "Scartati 1" })
+  await discardedTab.waitFor()
   await expect(
     page.getByTestId("riga-annuncio").getByText("Magazziniere finto"),
   ).toBeHidden()
-  await page.getByRole("tab", { name: "Scartati 1" }).click()
+  await discardedTab.click()
   await page
     .getByTestId("riga-annuncio")
     .first()

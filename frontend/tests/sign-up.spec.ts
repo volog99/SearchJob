@@ -37,9 +37,9 @@ test("Registrazione chiusa: la pagina lo dice e non mostra il modulo", async ({
     route.fulfill({ json: { open: false } }),
   )
   await page.goto("/signup")
-  await expect(
-    page.getByRole("heading", { name: "La registrazione è chiusa" }),
-  ).toBeVisible()
+  await page
+    .getByRole("heading", { name: "La registrazione è chiusa" })
+    .waitFor()
   await expect(page.getByTestId("email-input")).toHaveCount(0)
 })
 
@@ -75,17 +75,13 @@ test("Inputs are visible, empty and editable", async ({ page }) => {
 test("Sign Up button is visible", async ({ page }) => {
   await page.goto("/signup")
 
-  await expect(
-    page.getByRole("button", { name: "Registrati", exact: true }),
-  ).toBeVisible()
+  await page.getByRole("button", { name: "Registrati", exact: true }).waitFor()
 })
 
 test("Log In link is visible", async ({ page }) => {
   await page.goto("/signup")
 
-  await expect(
-    page.getByRole("link", { name: "Accedi", exact: true }),
-  ).toBeVisible()
+  await page.getByRole("link", { name: "Accedi", exact: true }).waitFor()
 })
 
 test("Sign up with valid name, email, and password", async ({ page }) => {
