@@ -51,6 +51,9 @@ Com'è fatto il sistema: [`architettura.md`](architettura.md). Regole: [`../AGEN
   - rimandate: 5 rossi E2E casuali su Windows (si osservano i prossimi giri, traccia a mano alla ricomparsa) e
     6 email codificata `%40` nei link (con la prossima PR di `privacy`);
   - non si fanno: 8, 9 e 10.
+- [ ] **Piano [Estrazione locale con NuExtract](superpowers/plans/2026-12-03-estrazione-locale.md)** (richiesta
+  dell'utente, 03/12/2026): elenco di ~150 siti classificato, NuExtract sul PC al posto dell'Estrattore nel cloud;
+  tappe E0–E4, stato nel registro del piano.
 - [ ] **Prossimo passo — prova reale dell'utente sul PC (fase 6 del processo):** i passi sono in
   [`prove/stabilizzazione.md`](prove/stabilizzazione.md): 1 avvio da `Avvia SearchJob.bat`, 2 ricerca vera sulle
   fonti attive, 3 bacheca da tastiera e frecce su «Sposta in…» chiuso (in Chrome su Windows possono spostare la
