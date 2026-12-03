@@ -39,7 +39,7 @@ export async function waitForEmailHtml({
       return htmlResponse.text()
     }
 
-    await new Promise((resolve) => setTimeout(resolve, 100))
+    await new Promise((resolve) => setTimeout(resolve, 100)) // e2e-schemi: ok, pausa di un ciclo di lettura con limite, non una finestra a tempo
   }
 
   throw new Error(`Timeout while trying to get the latest email for "${query}"`)

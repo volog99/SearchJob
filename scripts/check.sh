@@ -11,6 +11,7 @@ ign=$(git status --porcelain --ignored backend/searchjob roles frontend/src | gr
 if [ -n "$ign" ]; then echo "File del codice ignorati da git:"; echo "$ign"; exit 1; fi
 (cd backend && uv run ruff check searchjob tests && uv run pytest -q)
 scripts/mypy.sh  # errori di tipo: mai più di backend/mypy-base.txt
+scripts/e2e-schemi.sh  # schemi E2E fragili (errori 319-320)
 (cd frontend && bun run lint >/dev/null && bun run typecheck >/dev/null && bun run test:unit 2>&1 | grep -E "^ *[0-9]+ (pass|fail)|seed" && bun run build >/dev/null && echo "frontend: lint, tipi, test unitari e build ok")
 if [ -z "${SKIP_E2E:-}" ]; then
   scripts/e2e.sh
