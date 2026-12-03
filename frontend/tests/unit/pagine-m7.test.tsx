@@ -100,7 +100,10 @@ describe("pagine M7: intestazione e stati condivisi", () => {
     expect(pages.obblighi).toContain('what="gli obblighi"')
   })
   test("Obblighi: riquadro «Prossima scadenza» con la data in mono", () => {
-    expect(pages.obblighi).toMatch(/Prossima scadenza[\s\S]{0,600}font-mono/)
+    // il riquadro è in un componente da S5 (pagina divisa per sezione)
+    expect(source("components/Obligations/NextDue.tsx")).toMatch(
+      /Prossima scadenza[\s\S]{0,600}font-mono/,
+    )
   })
   test("Errori: filtro di stato a segmenti", () => {
     expect(pages.errori).toContain('aria-label="Filtra per stato"')
