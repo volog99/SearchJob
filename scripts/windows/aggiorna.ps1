@@ -63,7 +63,7 @@ function Update-SearchJob([string]$Root) {
     $ok = $LASTEXITCODE -eq 0
     if ($ok) { $ok = [bool](Install-Version | Select-Object -Last 1) }
     if ($ok) {
-        Remove-Item $signal -ErrorAction SilentlyContinue
+        Remove-Item $signal -Force -ErrorAction SilentlyContinue
         Say "SearchJob aggiornato: riavvio."
         return $true
     }
@@ -71,7 +71,7 @@ function Update-SearchJob([string]$Root) {
     git -C $Root reset --hard --quiet $before
     if ($backup) { Restore-Data $Root $backup }
     # l'impronta ripristinata è della versione di prima, ma la cartella compilata può essere della nuova
-    Remove-Item (Join-Path $Root "data\.interfaccia") -ErrorAction SilentlyContinue
+    Remove-Item (Join-Path $Root "data\.interfaccia") -Force -ErrorAction SilentlyContinue
     $null = Install-Version
     Set-Content -Path $signal -Value (Get-Date -Format s)
     return $false
