@@ -17,6 +17,7 @@ flowchart LR
   P --> P1[anthropic]
   P --> P2[openai_compat<br/>anche Ollama locale]
   P --> P3[claude_cli]
+  P2 --> P4[nuextract<br/>formato NuExtract su Ollama]
   R -.->|prompt| RO[roles/&lt;ruolo&gt;/]
   M --> J[Fonti annunci<br/>jobs/sources, ATS]
   M --> X[Connettori MCP, mail, OSRM]
@@ -138,6 +139,9 @@ comportarsi come le altre.
   `Provider` in `base.py`; HTTP con `send()` e `readable()`, errori con `error_from_status`), costruita in
   `ai/runner.py` (`build_provider`). In `tests/ai/test_provider_contract.py` uno `Spec` con la risposta valida: lo
   stesso controllo di 401/403/429/5xx/400, rete giù e risposta illeggibile → `ProviderError` del tipo giusto.
+- **Modelli specializzati:** `ai/providers/nuextract.py` avvolge il provider Ollama e cambia formato solo per i
+  modelli NuExtract (template dallo schema, istruzioni da `roles/<ruolo>/skills/nuextract.md`, limiti dello schema
+  applicati alla risposta). `roles:` in `catalog/models.yaml` limita un modello ai ruoli che sa fare.
 - **Connettore:** voce in `catalog/connectors.yaml` (schema in `catalog/connectors.py`), verificata da
   `tests/catalog/test_connectors_library.py`; segreti solo nella cassaforte.
 - **Carriera (T14):** API `api/routes/career.py`. I ruoli vicini (`jobs/related_roles.py`) si calcolano in locale
