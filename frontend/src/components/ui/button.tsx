@@ -1,5 +1,5 @@
 // Pulsanti (spec 2026-11-10 §3): primario, secondario, fantasma, distruttivo, link; 32/36/40 px; stato in attesa.
-import { Slot } from "@radix-ui/react-slot"
+import { Slot as SlotPrimitive } from "radix-ui"
 import { cva, type VariantProps } from "class-variance-authority"
 import { Loader2 } from "lucide-react"
 import * as React from "react"
@@ -58,7 +58,7 @@ function Button({
   style,
   ...props
 }: ButtonProps) {
-  const Comp = asChild ? Slot : "button"
+  const Comp = asChild ? SlotPrimitive.Slot : "button"
   const ref = React.useRef<HTMLButtonElement>(null)
   // Larghezza misurata a ogni render «normale»: quando parte l'attesa il pulsante non si restringe.
   const widthRef = React.useRef<number | undefined>(undefined)

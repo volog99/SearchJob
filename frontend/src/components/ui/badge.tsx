@@ -1,5 +1,5 @@
 // Badge e chip (spec 2026-11-10 §3): raggio 4 px, 22 px, tenue + testo colorato; tono AI con scintilla; conteggio in mono.
-import { Slot } from "@radix-ui/react-slot"
+import { Slot as SlotPrimitive } from "radix-ui"
 import { cva, type VariantProps } from "class-variance-authority"
 import { Sparkles } from "lucide-react"
 import type * as React from "react"
@@ -56,7 +56,7 @@ function Badge({
   ...props
 }: React.ComponentProps<"span"> &
   VariantProps<typeof badgeVariants> & { asChild?: boolean; tone?: BadgeTone }) {
-  const Comp = asChild ? Slot : "span"
+  const Comp = asChild ? SlotPrimitive.Slot : "span"
 
   return (
     <Comp
