@@ -18,6 +18,9 @@ from sqlalchemy.exc import SQLAlchemyError
 
 from searchjob.core import tasks
 from searchjob.core.backup import RESTORE_DB
+from searchjob.core.dbcheck import quick_check as quick_check
+from searchjob.core.dbcheck import schema_problem
+from searchjob.core.dbcheck import verify_copy as verify_copy
 from searchjob.quicksearch import rebuild_statements
 
 EVERY = timedelta(days=30)
@@ -25,8 +28,7 @@ KEEP = 3  # backup della manutenzione tenuti (quelli dell'avvio hanno la loro ro
 STATE_FILE = "manutenzione.json"
 SUFFIX = "_manutenzione"
 MARKER = ".ok"  # scritto solo dopo la verifica della copia: senza, la cartella non è un backup buono
-MAIN_TABLES = ("alembic_version", "job", "profile")
-STARTUP_NAME = re.compile(r"\d{4}-\d{2}-\d{2}_\d{2}-\d{2}-\d{2}")  # backup di setup_env.py all'avvio
+STARTUP_NAME = re.compile(r"\d{4}-\d{2}-\d{2}_\d{2}-\d{2}(-\d{2})?")  # backup di setup_env.py all'avvio
 SEARCH_RUNNING = "È in corso una ricerca: riprova tra poco"
 
 log = logging.getLogger(__name__)
@@ -134,22 +136,6 @@ def _connect(db: Path) -> sqlite3.Connection:
     return sqlite3.connect(db, timeout=30, isolation_level=None)
 
 
-def quick_check(db: Path) -> str | None:
-    """None se il database è sano; altrimenti il problema (anche un file che non è un database)."""
-    if not db.is_file():
-        return "file mancante"
-    con = None
-    try:
-        con = _connect(db)
-        rows = [str(r[0]) for r in con.execute("PRAGMA quick_check").fetchmany(5)]
-    except sqlite3.Error as exc:
-        return str(exc) or exc.__class__.__name__
-    finally:
-        if con is not None:
-            con.close()
-    return None if rows == ["ok"] else "; ".join(rows)
-
-
 def copy_database(src: Path, dst: Path) -> None:
     """Copia coerente con l'API di backup di SQLite (comprende il -wal)."""
     dst.parent.mkdir(parents=True, exist_ok=True)
@@ -159,22 +145,6 @@ def copy_database(src: Path, dst: Path) -> None:
     finally:
         target.close()
         source.close()
-
-
-def verify_copy(db: Path) -> str | None:
-    """None se la copia è un database sano con le tabelle principali (un database vuoto per quick_check è «ok»)."""
-    problem = quick_check(db)
-    if problem is not None:
-        return problem
-    con = _connect(db)
-    try:
-        names = {r[0] for r in con.execute("SELECT name FROM sqlite_master WHERE type = 'table'")}
-    except sqlite3.Error as exc:
-        return str(exc) or exc.__class__.__name__
-    finally:
-        con.close()
-    missing = [t for t in MAIN_TABLES if t not in names]
-    return f"tabelle mancanti: {', '.join(missing)}" if missing else None
 
 
 def backup_database(src: Path, folder: Path) -> None:
@@ -212,9 +182,14 @@ def new_backup_dir(loc: Locations, now: datetime, suffix: str) -> Path:
 
 
 def _rotate(loc: Locations, suffix: str) -> None:
+    """Tiene le ultime KEEP cartelle con `suffix` e, sempre, il backup buono più recente (errore 450)."""
     ours = _by_age([p for p in loc.backup_dir.glob(f"*{suffix}*") if p.is_dir()])
+    if len(ours) <= KEEP:
+        return
+    good = last_good_backup(loc)
     for old in ours[:-KEEP]:
-        shutil.rmtree(old, ignore_errors=True)
+        if good is None or old != good.parent:
+            shutil.rmtree(old, ignore_errors=True)
 
 
 def _compact(db: Path) -> None:
@@ -295,12 +270,13 @@ def _candidate(folder: Path) -> bool:
 
 
 def last_good_backup(loc: Locations) -> Path | None:
-    """Il backup più recente che supera la verifica: quick_check e tabelle principali."""
+    """Il backup più recente che supera la verifica: quick_check, tabelle principali e schema non più nuovo del
+    codice (errore 451)."""
     if not loc.backup_dir.is_dir():
         return None
     for folder in reversed(_by_age([p for p in loc.backup_dir.iterdir() if p.is_dir() and _candidate(p)])):
         candidate = folder / "searchjob.db"
-        if verify_copy(candidate) is None:
+        if verify_copy(candidate) is None and schema_problem(candidate) is None:
             return candidate
     return None
 
@@ -313,7 +289,7 @@ def restore_last_good(loc: Locations) -> Path:
     ready, tmp = loc.data_dir / RESTORE_DB, loc.data_dir / f"{RESTORE_DB}.tmp"
     try:  # una copia a metà non deve mai diventare il database del prossimo avvio
         copy_database(good, tmp)
-        problem = verify_copy(tmp)
+        problem = verify_copy(tmp) or schema_problem(tmp)
         if problem is not None:
             raise BackupFailed(problem)
         os.replace(tmp, ready)

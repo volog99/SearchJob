@@ -197,3 +197,40 @@ def test_compaction_error_keeps_raw_text_out_of_the_state(tmp_path: Path, monkey
     with data_with_db(tmp_path) as (loc, _engine):
         state = check_and_compact(loc, NOW)
     assert state.error == "Compattazione non riuscita" and state.last_at == NOW
+
+
+def _set_schema(db: Path, version: str) -> None:
+    con = sqlite3.connect(db)
+    with con:
+        con.execute("UPDATE alembic_version SET version_num = ?", (version,))
+    con.close()
+
+
+def test_backup_with_a_newer_schema_is_never_restored(tmp_path: Path) -> None:
+    """Errore 451: un backup fatto da una versione più nuova del programma non si rimette sotto questo codice."""
+    with data_with_db(tmp_path) as (loc, _engine):
+        first = check_and_compact(loc, NOW)
+        newer = check_and_compact(loc, NOW + timedelta(days=31))
+    assert newer.backup and first.backup
+    _set_schema(loc.backup_dir / newer.backup / "searchjob.db", "9999_futuro")
+    good = last_good_backup(loc)
+    assert good is not None and good.parent.name == first.backup
+    _set_schema(loc.backup_dir / first.backup / "searchjob.db", "9999_futuro")
+    with pytest.raises(service.NoGoodBackup):
+        restore_last_good(loc)
+    assert not (loc.data_dir / RESTORE_DB).exists()
+
+
+def test_rotation_never_removes_the_newest_good_backup(tmp_path: Path) -> None:
+    """Errore 450: se i backup più recenti sono rotti resta quello buono, anche oltre i tre da tenere."""
+    with data_with_db(tmp_path) as (loc, _engine):
+        good = check_and_compact(loc, NOW).backup
+        assert good
+        os.utime(loc.backup_dir / good, (946_684_800, 946_684_800))
+        for n in range(3):
+            broken = loc.backup_dir / f"2027-0{n + 1}-01_00-00-00_manutenzione"
+            broken.mkdir()
+            (broken / "searchjob.db").write_bytes(b"rotto" * 100)
+            (broken / ".ok").touch()
+        service._rotate(loc, service.SUFFIX)
+    assert (loc.backup_dir / good).is_dir()

@@ -11,6 +11,7 @@ from sqlalchemy import event, text
 from sqlalchemy.engine import Engine
 from sqlmodel import Session, SQLModel, create_engine
 
+from searchjob.core.dbcheck import code_head
 from searchjob.maintenance import Locations
 from searchjob.models import User
 from searchjob.profiles.models import Profile
@@ -27,6 +28,8 @@ def make_engine(db_path: Path) -> Engine:
     SQLModel.metadata.create_all(engine)
     with engine.begin() as con:  # come un database migrato: il backup controlla anche questa tabella
         con.execute(text("CREATE TABLE IF NOT EXISTS alembic_version (version_num VARCHAR(32) NOT NULL)"))
+        con.execute(text("DELETE FROM alembic_version"))
+        con.execute(text("INSERT INTO alembic_version VALUES (:v)"), {"v": code_head()})
     return engine
 
 

@@ -6549,6 +6549,10 @@ export type StartupStatus = {
      * Since
      */
     since?: string | null;
+    /**
+     * Restore Incomplete
+     */
+    restore_incomplete?: boolean;
 };
 
 /**

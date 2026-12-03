@@ -14,6 +14,7 @@ che le dipendenze del backend siano installate. Comandi:
 """
 
 import hashlib
+import re
 import secrets
 import shutil
 import socket
@@ -29,6 +30,7 @@ KEEP_SCHEMAS = 10  # versioni precedenti del database di cui resta l'ultimo back
 MIN_FREE = 2 * 1024**3  # 2 GB: dipendenze, Chromium e dati
 MAX_PATH = 200  # Windows ha problemi oltre ~260 caratteri; le dipendenze aggiungono molti livelli
 SKIP_IN_BACKUP = {"backup", "logs"}
+STARTUP_NAME = re.compile(r"\d{4}-\d{2}-\d{2}_\d{2}-\d{2}(-\d{2})?")  # stesso schema in maintenance/service.py
 UP_TO_DATE = 10  # codice di «interfaccia aggiornata»: diverso da 1, che è il codice di un crash
 STALE_SIGNAL = ".interfaccia-non-aggiornata"  # stesso nome in backend/searchjob/core/startup.py
 
@@ -108,10 +110,27 @@ def _schema_version(db: Path) -> str | None:
     return row[0] if row else None
 
 
-def _rotate(folder: Path, keep: int, keep_schemas: int) -> None:
-    """Tiene le ultime `keep` copie e, per le `keep_schemas` versioni precedenti dello schema, l'ultima copia
-    fatta con quella versione: è quella prima della migrazione e non deve mai sparire per rotazione."""
-    backups = sorted(p for p in folder.iterdir() if p.is_dir())
+def _healthy(db: Path) -> bool:
+    """La copia è un database SQLite sano (PRAGMA quick_check), letta senza modificarla."""
+    if not db.is_file():
+        return False
+    try:
+        conn = sqlite3.connect(db.resolve().as_uri() + "?immutable=1", uri=True)
+        try:
+            rows = conn.execute("PRAGMA quick_check").fetchmany(5)
+        finally:
+            conn.close()
+    except sqlite3.Error:
+        return False
+    return [r[0] for r in rows] == ["ok"]
+
+
+def _rotate(folder: Path, keep: int, keep_schemas: int, latest: Path) -> None:
+    """Tiene le ultime `keep` copie dell'avvio e, per le `keep_schemas` versioni precedenti dello schema, l'ultima
+    copia fatta con quella versione: è quella prima della migrazione e non deve mai sparire per rotazione.
+    Conta solo le cartelle dell'avvio (le altre sono della manutenzione) e non tocca `latest`, la copia buona
+    appena fatta (errore 450)."""
+    backups = sorted(p for p in folder.iterdir() if p.is_dir() and STARTUP_NAME.fullmatch(p.name))
     if len(backups) <= keep:
         return
     newest: dict[str, Path] = {}
@@ -119,9 +138,9 @@ def _rotate(folder: Path, keep: int, keep_schemas: int) -> None:
         version = _schema_version(backup / "searchjob.db")
         if version:
             newest[version] = backup
-    current = _schema_version(backups[-1] / "searchjob.db")
+    current = _schema_version(latest / "searchjob.db")
     previous = sorted(b for v, b in newest.items() if v != current)
-    protected = set(previous[max(0, len(previous) - keep_schemas):])
+    protected = set(previous[max(0, len(previous) - keep_schemas):]) | {latest}
     for old in backups[:-keep]:
         if old not in protected:
             shutil.rmtree(old, ignore_errors=True)
@@ -129,7 +148,9 @@ def _rotate(folder: Path, keep: int, keep_schemas: int) -> None:
 
 def backup_data(root: Path = ROOT, stamp: str | None = None, keep: int = KEEP_BACKUPS,
                 keep_schemas: int = KEEP_SCHEMAS) -> Path | None:
-    """Copia di data/ (senza backup e log) prima di aggiornare il database (rotazione in `_rotate`)."""
+    """Copia di data/ (senza backup e log) prima di aggiornare il database (rotazione in `_rotate`).
+    Se la copia del database non è sana non si ruota nulla: con un database rotto ogni avvio farebbe sparire un
+    backup buono (errore 450)."""
     data = root / "data"
     if not data.exists():
         return None
@@ -142,7 +163,8 @@ def backup_data(root: Path = ROOT, stamp: str | None = None, keep: int = KEEP_BA
             shutil.copytree(item, target / item.name, dirs_exist_ok=True)
         else:
             shutil.copy2(item, target / item.name)
-    _rotate(data / "backup", keep, keep_schemas)
+    if _healthy(target / "searchjob.db"):
+        _rotate(data / "backup", keep, keep_schemas, target)
     return target
 
 

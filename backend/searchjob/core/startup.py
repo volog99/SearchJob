@@ -8,11 +8,13 @@ from pathlib import Path
 from pydantic import BaseModel
 
 STALE_SIGNAL = ".interfaccia-non-aggiornata"  # stesso nome in scripts/setup_env.py (test di contratto)
+RESTORE_SIGNAL = ".ripristino-da-completare"  # ripristino con lo schema vecchio: lo migra il prossimo avvio
 
 
 class StartupStatus(BaseModel):
     interface_stale: bool
     since: str | None = None  # data e ora della build fallita (ISO), se leggibile
+    restore_incomplete: bool = False  # serve un riavvio per completare il ripristino (errore 451)
 
 
 def data_dir() -> Path:
@@ -22,11 +24,12 @@ def data_dir() -> Path:
 
 
 def startup_status() -> StartupStatus:
+    restore_incomplete = (data_dir() / RESTORE_SIGNAL).exists()
     signal = data_dir() / STALE_SIGNAL
     if not signal.exists():
-        return StartupStatus(interface_stale=False)
+        return StartupStatus(interface_stale=False, restore_incomplete=restore_incomplete)
     try:
         since = signal.read_text(encoding="utf-8").strip() or None
     except OSError:
         since = None
-    return StartupStatus(interface_stale=True, since=since)
+    return StartupStatus(interface_stale=True, since=since, restore_incomplete=restore_incomplete)
