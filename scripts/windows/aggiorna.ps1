@@ -4,7 +4,8 @@
 # interfaccia). Se un passo non riesce: git reset --hard al commit annotato, data\ ripristinata dal backup appena
 # fatto, versione di prima reinstallata e segnale data\.aggiornamento-non-riuscito (l'app mostra l'avviso).
 # Se riesce, avvia.ps1 riparte da capo con lo script nuovo (Invoke-Relaunch): passi di avvio, .env e funzioni
-# della versione nuova valgono subito. Usa Say, Warn, Py, Stop-Log e Build-Frontend di avvia.ps1.
+# della versione nuova valgono subito. Usa Say, Warn, Py, Stop-Log e Build-Frontend di avvia.ps1 e Invoke-UvSync
+# di passi.ps1.
 # Provato da backend/tests/scripts/test_aggiorna_ps1.py.
 
 $UpdateFailedSignal = ".aggiornamento-non-riuscito"  # stesso nome in backend/searchjob/updates/service.py
@@ -16,9 +17,9 @@ function Install-Version {
     # alla versione di prima. Le funzioni chiamate da qui vedono questa Fail (le funzioni di PowerShell la cercano
     # risalendo da chi le chiama).
     function Fail([string]$msg) { throw $msg }
+    # uv sync con l'impronta dell'avvio rapido (passi.ps1): se non riesce, il prossimo avvio lo rifà
+    $ok = (Invoke-UvSync | Select-Object -Last 1) -eq 0
     Push-Location (Join-Path $Root "backend")
-    uv sync --quiet | Out-Host
-    $ok = $LASTEXITCODE -eq 0
     if ($ok) { uv run alembic upgrade head | Out-Host; $ok = $LASTEXITCODE -eq 0 }
     Pop-Location
     if ($ok) {

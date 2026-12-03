@@ -1,0 +1,62 @@
+{
+  "numberRecords": 4,
+  "jvs": [
+    {
+      "title": "operatore di magazzino/operatrice di magazzino",
+      "description": "<p>Per azienda cliente cerchiamo un <b>magazziniere</b> con patentino del carrello elevatore.</p><ul><li>Carico e scarico</li></ul>",
+      "id": "RklOVE8tMDAx",
+      "creationDate": 1796122837847,
+      "lastModificationDate": 1796166191357,
+      "numberOfPosts": 2,
+      "locationMap": {"IT": ["ITC15"]},
+      "euresFlag": false,
+      "jobCategoriesCodes": ["http://data.europa.eu/esco/occupation/finto-1", "http://data.europa.eu/esco/isco/C4321"],
+      "positionScheduleCodes": ["fulltime"],
+      "positionOfferingCode": "temporary",
+      "employer": {"name": "LOGISTICA FINTA S.P.A.", "legalID": null, "organisationSizeCode": null,
+                   "organisationOwnershipTypeCode": null, "website": null, "sectorCodes": [], "description": null},
+      "availableLanguages": ["it"],
+      "score": null,
+      "translationType": "REQUESTED"
+    },
+    {
+      "title": "carrellista",
+      "description": "Ditta finta di Macerata cerca carrellista per il turno di giorno.",
+      "id": "RklOVE8tMDAy",
+      "creationDate": 1796081400000,
+      "lastModificationDate": 1796036400000,
+      "numberOfPosts": 1,
+      "locationMap": {"IT": ["ITI33"]},
+      "euresFlag": false,
+      "jobCategoriesCodes": ["http://data.europa.eu/esco/occupation/finto-2"],
+      "positionScheduleCodes": ["parttime"],
+      "positionOfferingCode": "directhire",
+      "employer": {"name": "Ditta Finta Srl", "sectorCodes": []},
+      "availableLanguages": ["it"],
+      "score": null,
+      "translationType": "FIRST_LANGUAGE"
+    },
+    {
+      "title": "addetto alle spedizioni",
+      "description": "Sede da definire.",
+      "id": "RklOVE8tMDAz",
+      "creationDate": 1795950000000,
+      "lastModificationDate": 1795950000000,
+      "numberOfPosts": 1,
+      "locationMap": {"IT": [null]},
+      "euresFlag": true,
+      "jobCategoriesCodes": [],
+      "positionScheduleCodes": [],
+      "positionOfferingCode": "NS",
+      "employer": {"name": "", "sectorCodes": []},
+      "availableLanguages": ["it"],
+      "score": null,
+      "translationType": "FIRST_LANGUAGE"
+    },
+    {
+      "title": "magazziniere notturno",
+      "id": "RklOVE8tMDA0"
+    }
+  ],
+  "facets": {}
+}

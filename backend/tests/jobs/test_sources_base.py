@@ -45,7 +45,8 @@ def test_default_sources_created_once(client: TestClient, superuser_token_header
     kinds = {s["kind"]: s["status"] for s in first}
     assert kinds == {"email_alert": "disattiva", "manual": "attiva", "adzuna": "disattiva", "jooble": "disattiva",
                      "inpa": "disattiva", "gu_concorsi": "disattiva", "agency": "disattiva",
-                     "arbeitnow": "disattiva", "remotive": "disattiva", "remoteok": "disattiva"}
+                     "arbeitnow": "disattiva", "remotive": "disattiva", "remoteok": "disattiva",
+                     "eures": "disattiva"}
     assert len(second) == len(first)
 
 

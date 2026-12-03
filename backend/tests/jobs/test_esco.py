@@ -39,7 +39,15 @@ def test_missing_index_returns_none_and_fallback(monkeypatch: pytest.MonkeyPatch
     esco.load_index.cache_clear()
     assert esco.load_index() is None
     assert esco.synonyms("magazziniere") == [] and esco.skill_group("excel") is None
+    assert esco.occupation_uri("magazziniere") is None
     esco.load_index.cache_clear()
+
+
+@pytest.mark.usefixtures("index")
+def test_occupation_uri_from_label_or_synonym() -> None:
+    assert esco.occupation_uri("Magazziniere") == "http://data.europa.eu/esco/occupation/finto-1"
+    assert esco.occupation_uri("mulettista") == "http://data.europa.eu/esco/occupation/finto-2"
+    assert esco.occupation_uri("astronauta") is None and esco.occupation_uri("") is None
 
 
 @pytest.mark.usefixtures("index")
