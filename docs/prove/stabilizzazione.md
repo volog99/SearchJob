@@ -38,6 +38,21 @@ Serve almeno una candidatura nella colonna **Inviata**. La prova non cambia ness
    Chiudilo con **Esc** senza scegliere. Attenzione: con l'elenco chiuso non usare le sole frecce, perché in
    Chrome su Windows possono cambiare subito la scelta e spostare davvero la scheda (difetto possibile, segnalato
    nella roadmap tra le cose da verificare).
+8. Solo questa prova, da fare apposta (aggiunta il 03/12/2026): con una scheda che puoi rimettere a posto, **Tab**
+   fino a «Sposta in…» con l'elenco **chiuso** e premi una volta **Freccia giù**. Annota se la scheda cambia
+   colonna senza aver aperto l'elenco (difetto) o se non succede nulla (corretto). Se si è spostata, riportala
+   indietro con lo stesso menu.
+
+## 4. Aggiornamento con un clic e riavvio (T7, Windows)
+Si fa quando il PC è indietro rispetto a GitHub, per esempio dopo l'unione di una PR (con file di SearchJob
+modificati a mano l'aggiornamento non parte, ed è giusto così).
+1. Impostazioni › **Sistema** › riquadro **Aggiornamenti** › **Controlla ora**.
+2. Deve comparire «C'è una versione nuova di SearchJob» con l'elenco delle modifiche e il pulsante **Aggiorna**.
+3. Premi **Aggiorna** e conferma «Aggiornare SearchJob adesso?».
+4. Deve succedere: SearchJob si chiude, la finestra nera fa backup, aggiornamento, dipendenze, migrazioni e
+   interfaccia, poi il browser si riapre sul Pannello. Nel riquadro torna «SearchJob è aggiornato.».
+5. Se invece compare «Aggiornamento non riuscito»: i dati e la versione sono tornati quelli di prima; annota il
+   messaggio e le ultime righe di `data\logs\avvio.log`.
 
 ## Esito
 | Prova | Data | Esito | Note (numeri, messaggi) |
@@ -46,3 +61,5 @@ Serve almeno una candidatura nella colonna **Inviata**. La prova non cambia ness
 | 2. Ricerca | | | |
 | 3. Bacheca, frecce (scorre fino a «Chiusa»?) | | | |
 | 3. Bacheca, «Sposta in…» | | | |
+| 3. Bacheca, frecce con «Sposta in…» chiuso (passo 8) | | | |
+| 4. Aggiornamento con riavvio | | | |

@@ -32,7 +32,7 @@ codice della successiva (solo lettura, nessuna modifica).
 | Blocco | PR | Note |
 |---|---|---|
 | R1 — PDF scansionati con l'AI locale | #97 | 9 giri di controllo: `main` cambiava sotto (PR #96–#103 di un'altra sessione) con 9 E2E rossi da correggere |
-| R2 — Stima del costo | #104 | biome toglieva la prop `role` (regola 195) |
+| R2 — Stima del costo | #104 | biome toglieva la prop `role` (regola 533, numerata 195 fino al 03/12/2026) |
 | R3 — Lingue e patenti dal catalogo | #105 | ridotto: la modifica per sezione era già arrivata con la #102 |
 | R4 — Preferenze salvate da sole, SFL in Obblighi | (questa) | riuso di `useAutosave` della #99 invece di `use-debounce` |
 
