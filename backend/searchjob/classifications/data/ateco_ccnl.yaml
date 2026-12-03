@@ -1,0 +1,25 @@
+# Raccordo indicativo ATECO 2025 → CCNL dell'archivio locale (codici CNEL di jobs/data/ccnl.yaml).
+# NON è un raccordo ufficiale: il CCNL lo sceglie l'azienda e può essere diverso. Serve solo a suggerire quale
+# contratto è probabile per un settore. Codici ATECO verificati su ISTAT, struttura ATECO 2025 (2026-12-03).
+# Chiave: prefisso ATECO (sezione, divisione, gruppo o classe); vince il prefisso più lungo.
+fonte: "Abbinamento indicativo di SearchJob tra settori ATECO 2025 (ISTAT) e CCNL dell'archivio CNEL"
+verificato_il: 2026-12-03
+ccnl:
+  "24": [C011, C018]  # metallurgia
+  "25": [C011, C018]  # prodotti in metallo
+  "26": [C011, C018]  # computer, elettronica e ottica
+  "27": [C011, C018]  # apparecchiature elettriche
+  "28": [C011, C018]  # macchinari
+  "29": [C011, C018]  # autoveicoli
+  "30": [C011, C018]  # altri mezzi di trasporto
+  "33": [C011, C018]  # riparazione e installazione di macchine
+  "46": [H011, H012]  # commercio all'ingrosso
+  "47": [H011, H012]  # commercio al dettaglio
+  "49.4": [I100]      # trasporto merci su strada
+  "52": [I100]        # magazzinaggio e supporto ai trasporti
+  "53": [I100]        # attività postali e di corriere
+  "55": [H052]        # alloggio
+  "56": [H05Y]        # ristorazione e bar
+  "61": [K411]        # telecomunicazioni
+  "81.2": [K511]      # pulizia
+  "82.2": [K411]      # call center
