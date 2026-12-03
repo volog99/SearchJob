@@ -7,7 +7,7 @@ import json
 import uuid
 from collections.abc import Callable, Iterator
 from pathlib import Path
-from typing import Any
+from typing import Any, NamedTuple
 from urllib.parse import urlsplit
 
 import jsonschema
@@ -189,6 +189,20 @@ def local_vision_ready(session: Session, role: str, profile_id: uuid.UUID) -> bo
     """C'è un modello sul PC con la visione per questo ruolo? Nessuna chiamata, solo la catena."""
     spec = roles_mod.load_role(role, ROLES_DIR)
     return bool(_only_local(model_chain(session, spec, None, acting_user(session, profile_id)), True))
+
+
+class FirstModel(NamedTuple):
+    model: str
+    local: bool
+
+
+def first_model(session: Session, role: str, profile_id: uuid.UUID, *, local_only: bool = False) -> FirstModel | None:
+    """Il modello che `run_role` proverà per primo (nessuna chiamata, solo la catena): chi prepara il testo sa se
+    parla con NuExtract o con il modello sul PC. None se la catena è vuota."""
+    spec = roles_mod.load_role(role, ROLES_DIR)
+    chain = model_chain(session, spec, None, acting_user(session, profile_id))
+    chain = _only_local(chain, False) if local_only else chain
+    return FirstModel(chain[0][1], is_local(chain[0][0])) if chain else None
 
 
 def _user_message(content: Any, images: list[bytes] | None) -> dict:

@@ -14,6 +14,7 @@ from searchjob.core.config import settings
 from searchjob.core.db import engine
 from searchjob.core.errors import friendly
 from searchjob.jobs import find_sources, webpolicy
+from searchjob.jobs import limits as source_limits
 from searchjob.jobs.contacts import save_contacts
 from searchjob.jobs.dedup import KnownJobs, upsert_jobs
 from searchjob.jobs.geo import distance_km
@@ -28,6 +29,7 @@ from searchjob.jobs.sources import (
     jsonld,
     missing_key,
 )
+from searchjob.jobs.sources.base import SourceDeferred
 from searchjob.jobs.webpolicy import never_read
 from searchjob.notifications.service import notify
 from searchjob.profiles import Preferences, Sheet
@@ -152,7 +154,7 @@ def _pipeline(session: Session, profile: Any, run: _Stats) -> None:
                 if find_sources.fallback_allowed(session, s)]  # ripiego AI solo dopo la conferma del costo
     new_jobs: list[Job] = []
     known = KnownJobs()  # annunci del profilo letti una volta per tutta la ricerca (P9)
-    with sources_client() as client:
+    with sources_client() as client, source_limits.search_round(session):  # tetto delle pagine col modello locale
         total = len(sources) + len(outdated)
         for i, source in enumerate(sources):
             try:
@@ -183,6 +185,8 @@ def _pipeline(session: Session, profile: Any, run: _Stats) -> None:
             tasks.report(5 + 75 * j // max(1, total), f"Fonte {j + 1} di {total}: leggo {source.name} con l'AI")
             try:
                 raws = find_sources.fallback_fetch(session, source, query, client)
+            except SourceDeferred:
+                continue  # tetto del modello locale raggiunto: al giro dopo, senza errore
             except Exception as exc:  # noqa: BLE001 - il ripiego non deve fermare la ricerca
                 run.errors.append(f"{source.name}: ripiego non riuscito: {friendly(exc)}")
                 continue
