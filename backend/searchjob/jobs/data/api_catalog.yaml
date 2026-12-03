@@ -48,7 +48,8 @@ teamtailor:
   elenco: item
   campi: {id: guid, titolo: title, url: link, data: pubDate, testo: description}
 bamboohr:
-  # Il vecchio endpoint JSON `/careers/list` è stato dismesso nel 2024: resta il widget HTML.
+  # `/careers/list` (JSON, non documentato) risponde ancora ed è quello che usa l'adattatore ATS `bamboohr` (T11);
+  # qui resta il widget HTML come riserva.
   url: "https://{slug}.bamboohr.com/jobs/embed2.php"
   metodo: GET
   formato: html

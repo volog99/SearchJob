@@ -64,7 +64,12 @@ DEFAULT_SOURCES = (("email_alert", "Avvisi email dei portali", "disattiva"),
                    ("remotive", "Remotive (da remoto)", "disattiva"),
                    ("remoteok", "Remote OK (da remoto)", "disattiva"),
                    # centri per l'impiego italiani e UE (T10): API pubblica senza chiave, spenta di serie
-                   ("eures", "EURES (centri per l'impiego italiani e UE)", "disattiva"))
+                   ("eures", "EURES (centri per l'impiego italiani e UE)", "disattiva"),
+                   # lavoro da remoto aperto all'Italia (T11): API e feed pubblici senza chiave, spenti di serie
+                   ("jobicy", "Jobicy (da remoto, Italia)", "disattiva"),
+                   ("himalayas", "Himalayas (da remoto, Italia)", "disattiva"),
+                   ("weworkremotely", "We Work Remotely (da remoto)", "disattiva"),
+                   ("hn_hiring", "Hacker News, «Who is hiring?» (da remoto o in Italia)", "disattiva"))
 
 
 def ensure_default_sources(session: Session, profile_id: uuid.UUID) -> list[Source]:
@@ -126,6 +131,9 @@ _TENANT = {
     "greenhouse": r"[A-Za-z0-9_-]+", "lever": r"(eu:)?[A-Za-z0-9_-]+", "smartrecruiters": r"[A-Za-z0-9_-]+",
     "inrecruiting": r"[a-z0-9-]+", "workday": r"[a-z0-9-]+\.wd\d+/[A-Za-z0-9_-]+",
     "personio": r"[a-z0-9][a-z0-9-]*\.jobs\.personio\.(de|com)",
+    # T11: l'azienda è un nome semplice, nel percorso o nel sottodominio della piattaforma
+    **dict.fromkeys(("ashby", "workable", "manatal"), r"[a-z0-9][a-z0-9._-]*"),
+    **dict.fromkeys(("recruitee", "teamtailor", "breezy", "bamboohr", "pinpoint"), r"[a-z0-9][a-z0-9-]*"),
 }
 
 
@@ -162,7 +170,10 @@ def _register_builtin() -> None:
     from searchjob.jobs.sources.email_alert import EmailAlertAdapter
     from searchjob.jobs.sources.eures import EuresAdapter
     from searchjob.jobs.sources.gu_concorsi import GuConcorsiAdapter
+    from searchjob.jobs.sources.himalayas import HimalayasAdapter
+    from searchjob.jobs.sources.hn_hiring import HnHiringAdapter
     from searchjob.jobs.sources.inpa import InpaAdapter
+    from searchjob.jobs.sources.jobicy import JobicyAdapter
     from searchjob.jobs.sources.jobspy import JobSpyAdapter
     from searchjob.jobs.sources.jooble import JoobleAdapter
     from searchjob.jobs.sources.jsonld import JsonLdAdapter
@@ -170,11 +181,12 @@ def _register_builtin() -> None:
     from searchjob.jobs.sources.recipe_page import RecipePageAdapter
     from searchjob.jobs.sources.remoteok import RemoteOkAdapter
     from searchjob.jobs.sources.remotive import RemotiveAdapter
+    from searchjob.jobs.sources.weworkremotely import WeWorkRemotelyAdapter
 
     for adapter in (EmailAlertAdapter(), JsonLdAdapter(), AdzunaAdapter(), JoobleAdapter(), AtsAdapter(),
                     RecipePageAdapter(), PublicEndpointAdapter(), InpaAdapter(), GuConcorsiAdapter(),
                     AgencyAdapter(), JobSpyAdapter(), ArbeitnowAdapter(), RemotiveAdapter(), RemoteOkAdapter(),
-                    EuresAdapter()):
+                    EuresAdapter(), JobicyAdapter(), HimalayasAdapter(), WeWorkRemotelyAdapter(), HnHiringAdapter()):
         register_adapter(adapter)
 
 

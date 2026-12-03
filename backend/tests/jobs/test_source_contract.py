@@ -84,6 +84,22 @@ CASES: dict[str, list[Case]] = {
              {"url": "https://acmefinta.jobs.personio.de/"}),
         Case({"https://acmefinta.intervieweb.it/it/career": _f("ats/inrecruiting.html")},
              {"url": "https://acmefinta.intervieweb.it/it/career"}),
+        # T11
+        Case({"https://api.ashbyhq.com/posting-api/job-board/acmefinta": _f("ats/ashby.json")},
+             {"url": "https://jobs.ashbyhq.com/acmefinta"}),
+        Case({"https://acmefinta.recruitee.com/api/offers": _f("ats/recruitee.json")},
+             {"url": "https://acmefinta.recruitee.com/"}),
+        Case({"https://acmefinta.teamtailor.com/jobs.rss": _f("ats/teamtailor.rss")},
+             {"url": "https://acmefinta.teamtailor.com/jobs"}),
+        Case({"https://apply.workable.com/api/v1/widget/accounts/acmefinta": _f("ats/workable.json")},
+             {"url": "https://apply.workable.com/acmefinta/"}),
+        Case({"https://acmefinta.breezy.hr/json": _f("ats/breezy.json")}, {"url": "https://acmefinta.breezy.hr/"}),
+        Case({"https://acmefinta.bamboohr.com/careers/list": _f("ats/bamboohr.json")},
+             {"url": "https://acmefinta.bamboohr.com/careers"}),
+        Case({"https://acmefinta.pinpointhq.com/postings.json": _f("ats/pinpoint.json")},
+             {"url": "https://acmefinta.pinpointhq.com/"}),
+        Case({"https://api.manatal.com/open/v3/career-page/acmefinta/jobs/": _f("ats/manatal.json")},
+             {"url": "https://www.careers-page.com/acmefinta"}),
     ],
     "recipe_page": [Case({RECIPE_SITE + "/lavora?q=magazziniere&loc=Bergamo": _f("sources/recipe_p1.html"),
                           RECIPE_SITE + "/lavora?p=2": _f("sources/recipe_p2.html"),
@@ -110,6 +126,11 @@ CASES: dict[str, list[Case]] = {
     "remoteok": [Case({"https://remoteok.com/api": _f("sources/remoteok.json")})],
     "eures": [Case({"https://europa.eu/eures/api/jv-searchengine/public/jv-search/search":
                     _f("sources/eures_search.json")})],
+    "jobicy": [Case({"https://jobicy.com/api/jobs": _f("sources/jobicy.json")})],
+    "himalayas": [Case({"https://himalayas.app/jobs/api/search": _f("sources/himalayas.json")})],
+    "weworkremotely": [Case({"https://weworkremotely.com/remote-jobs.rss": _f("sources/weworkremotely.rss")})],
+    "hn_hiring": [Case({"https://hn.algolia.com/api/v1/search_by_date": _f("sources/hn_search.json"),
+                        "https://hn.algolia.com/api/v1/items/": _f("sources/hn_item.json")})],
 }
 
 EXEMPT = {

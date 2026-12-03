@@ -6544,7 +6544,7 @@ export type SourceIn = {
     /**
      * Kind
      */
-    kind: 'email_alert' | 'manual' | 'jsonld' | 'adzuna' | 'jooble' | 'ats' | 'recipe_page' | 'public_endpoint' | 'inpa' | 'gu_concorsi' | 'agency' | 'arbeitnow' | 'remotive' | 'remoteok' | 'jobspy' | 'eures';
+    kind: 'email_alert' | 'manual' | 'jsonld' | 'adzuna' | 'jooble' | 'ats' | 'recipe_page' | 'public_endpoint' | 'inpa' | 'gu_concorsi' | 'agency' | 'arbeitnow' | 'remotive' | 'remoteok' | 'jobspy' | 'eures' | 'jobicy' | 'himalayas' | 'weworkremotely' | 'hn_hiring';
     /**
      * Name
      */

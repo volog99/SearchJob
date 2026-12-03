@@ -18,6 +18,10 @@ export const KIND_LABEL: Record<string, string> = {
   remotive: "Remotive (da remoto)",
   remoteok: "Remote OK (da remoto)",
   eures: "EURES (centri per l'impiego italiani e UE)",
+  jobicy: "Jobicy (da remoto)",
+  himalayas: "Himalayas (da remoto)",
+  weworkremotely: "We Work Remotely (da remoto)",
+  hn_hiring: "Hacker News, «Who is hiring?»",
 }
 
 /** Classe del classificatore (`classify_site`) → cosa vuol dire per chi usa l'app. */

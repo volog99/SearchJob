@@ -1,0 +1,8 @@
+{"count": 2, "next": null, "previous": null, "results": [
+  {"id": 555, "hash": "abcd1234", "organization_name": "Acme Finta", "position_name": "Magazziniere",
+   "description": "<p>Gestione del magazzino.</p>", "country": "Italy", "state": "Lombardia", "city": "Bergamo",
+   "address": null, "location_display": "Bergamo, Lombardia, Italy", "is_salary_visible": false, "is_remote": false,
+   "contract_details": "full_time"},
+  {"id": 556, "hash": "efgh5678", "organization_name": null, "position_name": "Contabile", "description": null,
+   "country": null, "state": null, "city": null, "location_display": null, "is_remote": true, "contract_details": null}
+]}
