@@ -39,3 +39,4 @@ Ogni tappa: test prima (TDD), campi vuoti provati, `prepr.sh`, PR in italiano, u
 | T3 | #135 | unita; quick 1931, E2E 217; errori 286-287 |
 | T4 | #136 | unita; quick 1934, E2E 219; ruolo Consigliere |
 | T5 | #137 | unita; numeri dei test non annotati (registro completato il 02/12/2026) |
+| T10 | #26 (nuovo repo) | in revisione; fonte `eures` spenta di serie, 16 test nuovi + contratto; errori 460-462 |
