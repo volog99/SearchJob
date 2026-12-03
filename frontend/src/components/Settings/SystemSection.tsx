@@ -1,4 +1,4 @@
-// Sezione «Sistema» (grafica M4): stato della ricerca automatica e uso dell'AI, poi le chiavi API.
+// Sezione «Sistema» (grafica M4): stato della ricerca automatica e uso dell'AI, manutenzione, poi le chiavi API.
 import { useQuery } from "@tanstack/react-query"
 
 import { DashboardService, type SystemStatus as SystemData } from "@/client"
@@ -8,7 +8,9 @@ import useActiveProfile from "@/hooks/useActiveProfile"
 import { formatDateTime } from "@/lib/dates"
 import { K } from "@/lib/queryKeys"
 import KeysSection from "./KeysSection"
+import MaintenanceCard from "./MaintenanceCard"
 import { fieldAnchor } from "./settingsFields"
+import { useAppSettings } from "./useAppSettings"
 
 const when = (value?: string | null) => (value ? formatDateTime(value) : "n.d.")
 
@@ -71,9 +73,11 @@ export default function SystemSection({
   admin: boolean
   service?: string
 }) {
+  const { data, save } = useAppSettings()
   return (
     <div className="flex flex-col gap-6">
       <SystemCard />
+      {admin && <MaintenanceCard data={data} save={save} />}
       {admin ? (
         <div id={fieldAnchor("chiavi_api")} className="flex flex-col gap-4">
           <h3 className="text-base font-semibold">Chiavi API</h3>
