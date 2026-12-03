@@ -1,5 +1,7 @@
 # Fase 1 — Profilo e prima candidatura: piano di implementazione
 
+**Stato:** eseguito. Unito a `main` l'08/11/2026 (ultimo commit della fase: `c560c6b`, milestone D); retrospettiva in `docs/ottimizzazione/fase-1.md`. Le caselle qui sotto non sono state spuntate a posteriori: fa fede questa riga (inventario del 02/12/2026, punto 9).
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Al termine della fase l'utente avvia SearchJob in locale ed entra con il login. Poi può:

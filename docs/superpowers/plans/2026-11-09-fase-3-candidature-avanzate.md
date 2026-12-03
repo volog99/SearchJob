@@ -1,5 +1,7 @@
 # Fase 3 — Candidature avanzate: piano di implementazione
 
+**Stato:** eseguito. Unito a `main` il 09/11/2026 (ultimo commit della fase: `88d6104`, correzioni della revisione finale); retrospettiva in `docs/ottimizzazione/fase-3.md`. Le caselle qui sotto non sono state spuntate a posteriori: fa fede questa riga (inventario del 02/12/2026, punto 9).
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** SearchJob si candida anche tramite i form dei siti aziendali e degli ATS, con Playwright. Si
