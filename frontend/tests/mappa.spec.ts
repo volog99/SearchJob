@@ -1,0 +1,126 @@
+import { expect, type Page, test } from "@playwright/test"
+
+// Mappa degli annunci (spec connettori e carriera §2.7): API e tessere OpenStreetMap simulate, nessuna rete vera.
+const uid = (n: number) => `${n}${n}${n}${n}0000-0000-4000-8000-00000000000${n}`
+const ids = { a: uid(1), b: uid(2), c: uid(3), remoto: uid(4) }
+
+const job = (id: string, title: string, data: Record<string, unknown>) => ({
+  job: {
+    id,
+    profile_id: "p",
+    source: "manuale",
+    status: "pronto",
+    data: { title, company: "Ditta Finta", ...data },
+  },
+  match: null,
+})
+
+// PNG trasparente 1×1: la tessera finta
+const TILE = Buffer.from(
+  "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==",
+  "base64",
+)
+
+async function mockMap(page: Page) {
+  const tiles: string[] = []
+  await page.route("https://tile.openstreetmap.org/**", (r) => {
+    tiles.push(r.request().url())
+    return r.fulfill({ body: TILE, contentType: "image/png" })
+  })
+  for (const path of ["sources", "applications"])
+    await page.route(`**/api/v1/profiles/*/${path}`, (r) =>
+      r.fulfill({ json: [] }),
+    )
+  await page.route("**/api/v1/profiles/*/search/last", (r) =>
+    r.fulfill({ json: null }),
+  )
+  await page.route("**/api/v1/profiles/*/jobs", (r) =>
+    r.fulfill({
+      json: [
+        job(ids.a, "Saldatore finto", { comune: "Brescia" }),
+        job(ids.b, "Magazziniere finto", { comune: "Bergamo" }),
+        job(ids.c, "Mulettista finto", { comune: "Bergamo" }),
+        job(ids.remoto, "Sviluppatore finto", { remote: true }),
+      ],
+    }),
+  )
+  await page.route("**/api/v1/profiles/*/map", (r) =>
+    r.fulfill({
+      json: {
+        jobs: [
+          { id: ids.a, lat: 45.54, lon: 10.22, place: "Brescia", minutes: 25 },
+          { id: ids.b, lat: 45.69, lon: 9.67, place: "Bergamo", minutes: 40 },
+          { id: ids.c, lat: 45.69, lon: 9.67, place: "Bergamo", minutes: 40 },
+        ],
+        companies: [
+          {
+            id: uid(5),
+            lat: 45.47,
+            lon: 9.19,
+            place: "Milano",
+            minutes: null,
+            name: "Officina Finta",
+          },
+        ],
+      },
+    }),
+  )
+  return tiles
+}
+
+test("mappa: punti colorati per tragitto, clic → scheda, tessere senza dati del profilo", async ({
+  page,
+}) => {
+  const tiles = await mockMap(page)
+  await page.goto("/annunci")
+  const mapButton = page.getByRole("button", { name: "Mappa", exact: true })
+  await mapButton.waitFor()
+  await mapButton.click()
+
+  const map = page.getByRole("region", { name: "Mappa degli annunci" })
+  await expect(map).toContainText("3 annunci sulla mappa")
+  await expect(map).toContainText("1 senza posizione")
+  await expect(map.getByRole("list", { name: "Legenda" })).toContainText(
+    "entro 30 min",
+  )
+  await expect(map).toContainText("OpenStreetMap")
+
+  // un annuncio nel comune → si apre la sua scheda
+  await map.getByRole("button", { name: /^Brescia: Saldatore finto/ }).click()
+  await expect(page.getByTestId("dettaglio-annuncio")).toContainText(
+    "Saldatore finto",
+  )
+  // il punto scelto lo dice anche a chi usa un lettore di schermo
+  await expect(
+    map.getByRole("button", { name: /^Brescia: Saldatore finto/ }),
+  ).toHaveAttribute("aria-pressed", "true")
+  await expect(
+    map.getByRole("button", { name: /^Brescia: Saldatore finto/ }),
+  ).toHaveAccessibleName(/selezionato$/)
+
+  // due annunci nello stesso comune → elenco sotto la mappa
+  await map.getByRole("button", { name: /^Bergamo: 2 annunci/ }).click()
+  await map.getByRole("button", { name: /Mulettista finto/ }).click()
+  await expect(page.getByTestId("dettaglio-annuncio")).toContainText(
+    "Mulettista finto",
+  )
+
+  // azienda: nome, comune e collegamento alla pagina Aziende
+  await map.getByRole("button", { name: /^Azienda Officina Finta/ }).click()
+  await expect(map.getByRole("link", { name: "Apri Aziende" })).toBeVisible()
+  await map.getByLabel("Mostra le aziende").uncheck()
+  await expect(
+    map.getByRole("button", { name: /^Azienda Officina Finta/ }),
+  ).toHaveCount(0)
+
+  // tessere: solo zoom e coordinate della zona, nessun dato del profilo nell'indirizzo
+  await expect.poll(() => tiles.length).toBeGreaterThan(0)
+  for (const url of tiles)
+    expect(url).toMatch(
+      /^https:\/\/tile\.openstreetmap\.org\/\d+\/\d+\/\d+\.png$/,
+    )
+
+  // si torna all'elenco
+  await page.getByRole("button", { name: "Elenco", exact: true }).click()
+  await expect(page.getByRole("list", { name: "Annunci" })).toBeVisible()
+})
