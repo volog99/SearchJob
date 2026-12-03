@@ -21,7 +21,10 @@ describe("procedura guidata", () => {
     const wizard = source("components/Onboarding/Wizard.tsx")
     expect(wizard).toContain("<ZonePicker")
     expect(wizard).not.toContain("setZone(e.target.value)")
-    expect(source("routes/_layout/preferenze.tsx")).toContain("<ZonePicker")
+    // la zona è nella sezione Retribuzione e luogo da S5 (pagina divisa)
+    expect(source("components/Preferences/SalaryPlaceSection.tsx")).toContain(
+      "<ZonePicker",
+    )
   })
   test("mansioni e zona: valori vuoti non rompono nulla", () => {
     expect(wishesBody("", null)).toEqual({ roles_wanted: [], zone: null })
