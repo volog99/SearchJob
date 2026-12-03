@@ -98,19 +98,6 @@ def test_frontend_rebuilt_only_when_changed(root: Path) -> None:
     assert setup_env.frontend_stale(root) is True
 
 
-def test_backup_keeps_last_five(root: Path) -> None:
-    (root / "data" / "searchjob.db").write_bytes(b"db")
-    (root / "data" / "documenti").mkdir()
-    (root / "data" / "documenti" / "cv.enc").write_bytes(b"x")
-    for i in range(7):
-        setup_env.backup_data(root, stamp=f"2026-11-0{i + 1}_10-00")
-    kept = sorted(p.name for p in (root / "data" / "backup").iterdir())
-    assert kept == [f"2026-11-0{i}_10-00" for i in range(3, 8)]
-    last = root / "data" / "backup" / "2026-11-07_10-00"
-    assert (last / "searchjob.db").read_bytes() == b"db" and (last / "documenti" / "cv.enc").exists()
-    assert not (last / "backup").exists()  # i backup non finiscono dentro i backup
-
-
 def _schema(root: Path, version: str) -> None:
     """Database finto con la sola tabella di alembic alla versione indicata."""
     db = root / "data" / "searchjob.db"
@@ -119,6 +106,20 @@ def _schema(root: Path, version: str) -> None:
         conn.execute("CREATE TABLE alembic_version (version_num VARCHAR(32) NOT NULL)")
         conn.execute("INSERT INTO alembic_version VALUES (?)", (version,))
     conn.close()
+
+
+def test_backup_keeps_last_five(root: Path) -> None:
+    _schema(root, "0040")
+    (root / "data" / "documenti").mkdir()
+    (root / "data" / "documenti" / "cv.enc").write_bytes(b"x")
+    for i in range(7):
+        setup_env.backup_data(root, stamp=f"2026-11-0{i + 1}_10-00")
+    kept = sorted(p.name for p in (root / "data" / "backup").iterdir())
+    assert kept == [f"2026-11-0{i}_10-00" for i in range(3, 8)]
+    last = root / "data" / "backup" / "2026-11-07_10-00"
+    db = (root / "data" / "searchjob.db").read_bytes()
+    assert (last / "searchjob.db").read_bytes() == db and (last / "documenti" / "cv.enc").exists()
+    assert not (last / "backup").exists()  # i backup non finiscono dentro i backup
 
 
 def test_backup_before_migration_never_rotated_away(root: Path) -> None:
@@ -138,6 +139,55 @@ def test_backup_keeps_one_per_schema_for_last_versions(root: Path) -> None:
         setup_env.backup_data(root, stamp=f"2026-11-0{n + 1}_10-00", keep=1, keep_schemas=2)
     kept = sorted(p.name for p in (root / "data" / "backup").iterdir())
     assert kept == ["2026-11-02_10-00", "2026-11-03_10-00", "2026-11-04_10-00"]
+
+
+OTHER_FOLDERS = ("2026-10-30_09-00-00_prima-del-ripristino", "2026-10-31_09-00-00_pulizia",
+                 "2026-10-31_10-00-00_manutenzione")
+
+
+def test_broken_database_never_rotates_good_backups_away(root: Path) -> None:
+    """Errore 450: con il database rotto ogni avvio fa una copia rotta; la rotazione non deve far sparire il backup
+    buono né le cartelle della manutenzione (pulizia, copia prima del ripristino)."""
+    _schema(root, "0040")
+    setup_env.backup_data(root, stamp="2026-11-01_10-00")
+    backup = root / "data" / "backup"
+    for name in OTHER_FOLDERS:
+        (backup / name).mkdir()
+        (backup / name / "x").write_bytes(b"x")
+    (root / "data" / "searchjob.db").write_bytes(b"rotto")
+    for day in range(2, 8):
+        setup_env.backup_data(root, stamp=f"2026-11-0{day}_10-00")
+    kept = {p.name for p in backup.iterdir()}
+    assert "2026-11-01_10-00" in kept and set(OTHER_FOLDERS) <= kept
+    assert (backup / "2026-11-01_10-00" / "searchjob.db").read_bytes() != b"rotto"
+
+
+def test_rotation_counts_only_startup_backups(root: Path) -> None:
+    _schema(root, "0040")
+    (root / "data" / "backup").mkdir()
+    for name in OTHER_FOLDERS:
+        (root / "data" / "backup" / name).mkdir()
+    for day in range(1, 8):
+        setup_env.backup_data(root, stamp=f"2026-11-0{day}_10-00")
+    kept = sorted(p.name for p in (root / "data" / "backup").iterdir())
+    assert kept == sorted(OTHER_FOLDERS) + [f"2026-11-0{day}_10-00" for day in range(3, 8)]
+
+
+def test_latest_good_copy_kept_even_with_clock_moved_back(root: Path) -> None:
+    """La copia appena fatta è il backup buono più recente: resta anche se il nome (orologio indietro) è il più
+    vecchio."""
+    _schema(root, "0040")
+    for day in range(3, 8):
+        setup_env.backup_data(root, stamp=f"2026-11-0{day}_10-00")
+    setup_env.backup_data(root, stamp="2026-11-01_10-00")
+    assert (root / "data" / "backup" / "2026-11-01_10-00").is_dir()
+
+
+def test_startup_name_matches_maintenance() -> None:
+    """Contratto: la manutenzione riconosce come backup dell'avvio le stesse cartelle che setup_env.py ruota."""
+    from searchjob.maintenance import service
+
+    assert setup_env.STARTUP_NAME.pattern == service.STARTUP_NAME.pattern
 
 
 def test_env_command_never_prints_password(root: Path, capsys: pytest.CaptureFixture[str]) -> None:
