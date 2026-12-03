@@ -18,7 +18,10 @@ from searchjob.settings.sections import INTERNAL_FIELDS, SECTION_FIELDS
 from searchjob.settings.service import get_settings, update_settings
 
 API = f"{settings.API_V1_STR}/settings/app"
-FIELDS_TS = Path(__file__).parents[3] / "frontend" / "src" / "components" / "Settings" / "settingsFields.ts"
+SETTINGS_TS = Path(__file__).parents[3] / "frontend" / "src" / "components" / "Settings"
+# indice dei campi: settingsFields.ts e un file per sezione in fields/
+FIELDS_TEXT = " ".join(p.read_text(encoding="utf-8")
+                        for p in [SETTINGS_TS / "settingsFields.ts", *sorted((SETTINGS_TS / "fields").glob("*.ts"))])
 
 
 @pytest.fixture(autouse=True)
@@ -38,7 +41,7 @@ def test_every_visible_field_has_a_section() -> None:
 
 def test_frontend_index_lists_every_field() -> None:
     """La ricerca nelle impostazioni trova ogni campo (§8.1): nessun campo resta senza posto."""
-    text = FIELDS_TS.read_text(encoding="utf-8")
+    text = FIELDS_TEXT
     quoted = set(re.findall(r'"([a-z_]+)"', text))
     missing = {f for fields in SECTION_FIELDS.values() for f in fields} - quoted
     assert not missing, f"campi senza posto nelle Impostazioni: {sorted(missing)}"
