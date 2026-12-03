@@ -1,0 +1,25 @@
+name: revisore_linkedin
+label: Revisione di LinkedIn
+group: Profilo e CV
+order: 32
+description: Propone titolo, «Informazioni» e competenze di LinkedIn per i ruoli cercati, solo con i fatti del profilo
+max_tokens: 4096
+requirements: {category: scrittura}
+output_schema:
+  type: object
+  required: [proposte]
+  properties:
+    proposte:
+      type: array
+      maxItems: 3
+      items:
+        type: object
+        required: [ruolo, titolo, informazioni, competenze]
+        properties:
+          ruolo: {type: string}
+          titolo: {type: string, maxLength: 220}
+          informazioni: {type: string, maxLength: 2600}
+          competenze:
+            type: array
+            maxItems: 15
+            items: {type: string, maxLength: 80}

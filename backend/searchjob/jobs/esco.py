@@ -10,6 +10,7 @@ from pathlib import Path
 
 ESCO_DIR = Path(__file__).resolve().parents[3] / "data" / "esco"
 MAX_SYNONYMS = 8
+RELATIONS = "occupationSkillRelations_it.csv"  # competenze essenziali e facoltative di ogni mestiere
 
 
 def _key(text: str) -> str:
@@ -60,6 +61,46 @@ def load_index() -> EscoIndex | None:
                 if label.strip():
                     index.skills.setdefault(_key(label), preferred)
     return index
+
+
+@dataclass
+class EscoRelations:
+    """Competenze dei mestieri (`occupationSkillRelations_it.csv`), per i ruoli vicini."""
+    essential: dict[str, frozenset[str]]  # URI del mestiere → URI delle competenze essenziali
+    optional: dict[str, frozenset[str]]  # … e facoltative
+    by_skill: dict[str, frozenset[str]]  # URI della competenza → mestieri che la chiedono come essenziale
+    skill_labels: dict[str, str]  # URI della competenza → etichetta principale
+    skill_uris: dict[str, str]  # etichetta o sinonimo (chiave) → URI della competenza
+
+
+@lru_cache
+def load_relations() -> EscoRelations | None:
+    """`None` se manca il file delle relazioni (installazione ESCO precedente a T14) o quello delle competenze."""
+    relations, skills = ESCO_DIR / RELATIONS, ESCO_DIR / "skills_it.csv"
+    if not relations.exists() or not skills.exists():
+        return None
+    labels: dict[str, str] = {}
+    uris: dict[str, str] = {}
+    for row in _rows(skills):
+        uri, preferred = (row.get("conceptUri") or "").strip(), (row.get("preferredLabel") or "").strip()
+        if uri and preferred:
+            labels[uri] = preferred
+            for label in [preferred, *(row.get("altLabels") or "").splitlines()]:
+                if label.strip():
+                    uris.setdefault(_key(label), uri)
+    kinds: dict[str, dict[str, set[str]]] = {"essential": {}, "optional": {}}
+    by_skill: dict[str, set[str]] = {}
+    for row in _rows(relations):
+        occ, skill, kind = row.get("occupationUri") or "", row.get("skillUri") or "", row.get("relationType") or ""
+        if occ and skill in labels and kind in kinds:
+            kinds[kind].setdefault(occ, set()).add(skill)
+            if kind == "essential":
+                by_skill.setdefault(skill, set()).add(occ)
+    return EscoRelations(_freeze(kinds["essential"]), _freeze(kinds["optional"]), _freeze(by_skill), labels, uris)
+
+
+def _freeze(groups: dict[str, set[str]]) -> dict[str, frozenset[str]]:
+    return {k: frozenset(v) for k, v in groups.items()}
 
 
 def occupations() -> list[Occupation]:

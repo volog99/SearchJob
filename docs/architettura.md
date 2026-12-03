@@ -57,7 +57,7 @@ flowchart LR
 - **AI:**
   - `ai/runner.py` è l'unico punto di uscita verso i provider (`ai/providers/`) e passa ogni testo da
     `privacy.pseudonymize()`;
-  - i 20 ruoli, con prompt e skill, sono in `roles/`;
+  - i 21 ruoli, con prompt e skill, sono in `roles/`;
   - nei test i provider sono finti (`backend/tests/fakes/`).
 - **Dati:** tutto in `data/`, che non si committa mai: database, cassaforte, documenti e log. La cartella si
   sposta con `SEARCHJOB_DATA_DIR` (`core/paths.py`), il database con `DATABASE_URL`.
@@ -136,6 +136,10 @@ comportarsi come le altre.
   stesso controllo di 401/403/429/5xx/400, rete giù e risposta illeggibile → `ProviderError` del tipo giusto.
 - **Connettore:** voce in `catalog/connectors.yaml` (schema in `catalog/connectors.py`), verificata da
   `tests/catalog/test_connectors_library.py`; segreti solo nella cassaforte.
+- **Carriera (T14):** API `api/routes/career.py`. I ruoli vicini (`jobs/related_roles.py`) si calcolano in locale
+  dalle relazioni ESCO mestiere-competenza (`esco.load_relations`, file facoltativi in `data/esco/`), senza AI;
+  la revisione di LinkedIn (`profiles/linkedin_review.py`, ruolo `revisore_linkedin`) toglie ogni parte che la
+  verifica di fedeltà boccia.
 - **Ruolo AI:** cartella `roles/<ruolo>/` copiata da `roles/_template/` (`role.yaml`, `system.md`, eventuali `skills/`),
   chiamata con `ai.runner.run_role`; `tests/ai/test_role_labels.py` vuole etichetta e gruppo in italiano.
 - **Confini tra moduli:** ogni modulo espone i nomi usati dagli altri nel suo `__init__.py` (già fatto per

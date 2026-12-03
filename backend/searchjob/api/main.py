@@ -11,6 +11,7 @@ from searchjob.api.routes import (
     applications,
     assistant,
     backup,
+    career,
     catalog,
     catalog_setup,
     companies,
@@ -65,7 +66,7 @@ for module in (actions, login, users, utils, vault, tasks, profiles, ai_settings
                applications, backup, assistant, connectors, plugins, devmode, sources_limits,
                find_sources, stories, companies, contacts, contacts_crm, courses, obligations, offers, insights, catalog_setup, catalog, dashboard_api,
                notes_api, agent_errors_api, keys, letters, quicksearch_api, affinity_api, saved_searches, job_compare,
-               jobmap, maintenance, updates, mcp_config):
+               jobmap, maintenance, updates, mcp_config, career):
     api_router.include_router(module.router)
 
 if settings.FASTAPI_ENV == "development":

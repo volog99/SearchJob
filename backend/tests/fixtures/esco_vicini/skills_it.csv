@@ -1,0 +1,10 @@
+conceptType,conceptUri,skillType,reuseLevel,preferredLabel,altLabels,status
+KnowledgeSkillCompetence,http://data.europa.eu/esco/skill/finto-s1,skill/competence,sector-specific,gestire le scorte,,released
+KnowledgeSkillCompetence,http://data.europa.eu/esco/skill/finto-s2,skill/competence,sector-specific,utilizzare carrelli elevatori,patentino muletto,released
+KnowledgeSkillCompetence,http://data.europa.eu/esco/skill/finto-s3,skill/competence,sector-specific,preparare gli ordini,,released
+KnowledgeSkillCompetence,http://data.europa.eu/esco/skill/finto-s4,skill/competence,cross-sector,usare lettori di codici a barre,,released
+KnowledgeSkillCompetence,http://data.europa.eu/esco/skill/finto-s5,skill/competence,sector-specific,compilare documenti di trasporto,bolle di accompagnamento,released
+KnowledgeSkillCompetence,http://data.europa.eu/esco/skill/finto-s6,skill/competence,sector-specific,cucinare,,released
+KnowledgeSkillCompetence,http://data.europa.eu/esco/skill/finto-s7,skill/competence,sector-specific,guidare veicoli,,released
+KnowledgeSkillCompetence,http://data.europa.eu/esco/skill/finto-s8,knowledge,sector-specific,HACCP,,released
+KnowledgeSkillCompetence,http://data.europa.eu/esco/skill/finto-s9,knowledge,cross-sector,Microsoft Excel,excel,released

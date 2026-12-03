@@ -210,12 +210,14 @@ Limiti:
 
 ## Sinonimi dei mestieri (ESCO, facoltativo)
 Con la classificazione europea ESCO in italiano la ricerca riconosce i sinonimi dei mestieri (es.
-"carrellista" ↔ "mulettista") e raggruppa le competenze per suggerire i corsi. Senza ESCO tutto funziona
-lo stesso.
+"carrellista" ↔ "mulettista"), raggruppa le competenze per suggerire i corsi e, nel Profilo, mostra i
+**ruoli vicini**: i mestieri che chiedono molte competenze che hai già, con quelle che mancano e i corsi noti.
+Il calcolo avviene sul PC, senza rete. Senza ESCO tutto funziona lo stesso e il riquadro spiega come installarlo.
 1. Su https://esco.ec.europa.eu/it/use-esco/download scegli l'ultima versione, formato **CSV**, lingua
    **italiano**, e scarica lo zip.
-2. `python3 scripts/esco_download.py <percorso dello zip>`: copia `occupations_it.csv` e `skills_it.csv`
-   in `data/esco/`.
+2. `python3 scripts/esco_download.py <percorso dello zip>`: copia `occupations_it.csv`, `skills_it.csv` e
+   `occupationSkillRelations_it.csv` (relazioni tra mestieri e competenze, per i ruoli vicini) in `data/esco/`.
+   Chi aveva installato ESCO prima di T14 rilancia lo script per avere anche le relazioni.
 3. Riavvia SearchJob.
 
 ## Dashboard, fonti e aziende (Fase 5)

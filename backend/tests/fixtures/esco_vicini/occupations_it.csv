@@ -1,0 +1,7 @@
+conceptType,conceptUri,iscoGroup,preferredLabel,altLabels,hiddenLabels,status
+Occupation,http://data.europa.eu/esco/occupation/finto-mag,4321,magazziniere,"addetto al magazzino
+magazziniera",,released
+Occupation,http://data.europa.eu/esco/occupation/finto-car,8344,carrellista,mulettista,,released
+Occupation,http://data.europa.eu/esco/occupation/finto-spe,4321,addetto alle spedizioni,spedizioniere,,released
+Occupation,http://data.europa.eu/esco/occupation/finto-cuo,5120,cuoco,cuoca,,released
+Occupation,http://data.europa.eu/esco/occupation/finto-aut,8322,autista di furgoni,autista,,released
