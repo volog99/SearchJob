@@ -10,7 +10,7 @@ import { K } from "@/lib/queryKeys"
 export default function McpServerCard() {
   const config = useQuery({
     queryKey: [K.mcpConfig],
-    queryFn: () => McpService.mcpConfig(),
+    queryFn: () => McpService.mcpConfig().then((r) => r.data),
     staleTime: Number.POSITIVE_INFINITY,
   })
   const [copied, copy] = useCopyToClipboard()

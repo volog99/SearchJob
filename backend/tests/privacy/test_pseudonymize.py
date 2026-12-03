@@ -24,6 +24,20 @@ def test_company_and_city_not_replaced() -> None:
     assert "Logistica Nord S.r.l." in out and "Bergamo" in out and "Marco" not in out
 
 
+def test_uuid_digits_are_not_a_phone_number() -> None:
+    for uid in ("33312345-6789-4012-8345-678901234567",  # 8 cifre in testa, come un cellulare
+                "abcdef12-0212-4345-8abc-def012345678",  # «0212-4345» in mezzo, come un fisso
+                "ABCDEF12-3331-4234-8ABC-012345678901"):  # maiuscolo, ultimo gruppo di 12 cifre
+        assert pseudonymize(f"annuncio {uid}", PiiMap(), {}) == f"annuncio {uid}"
+
+
+def test_real_phone_numbers_still_masked_next_to_uuids() -> None:
+    uid = "33312345-6789-4012-8345-678901234567"
+    for phone in ("+39 333 123 4567", "333-1234567", "3331234567", "02 12345678", "0039 3331234567"):
+        out = pseudonymize(f"id {uid} tel {phone}.", PiiMap(), {})
+        assert out == f"id {uid} tel <TEL_1>.", out
+
+
 def test_roundtrip_restore_identity() -> None:
     pii = PiiMap()
     for case in DATA["cases"]:

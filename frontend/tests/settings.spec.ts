@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test"
+import { settled } from "./utils/settled"
 
 const usage = (input: number, output: number, requests = 0) => ({
   month: {
@@ -100,7 +101,9 @@ test("aggiunge un provider locale dalle Chiavi API e lo elimina", async ({
   )
   await page.goto("/settings/sistema")
   const label = `PC di casa ${Date.now()}`
-  await page.getByRole("button", { name: "Aggiungi chiave" }).click()
+  const add = page.getByRole("button", { name: "Aggiungi chiave" })
+  await settled(page, add) // le schede sopra il modulo caricano dopo (errore 521)
+  await add.click()
   await page.getByLabel("Servizio", { exact: true }).click()
   await page.getByRole("option", { name: /Ollama/ }).click()
   await page.getByLabel("Nome (facoltativo)").fill(label)
@@ -219,7 +222,9 @@ test("verifica di una chiave AI: icone, leggenda e «Cosa userebbe SearchJob»",
     }),
   )
   await page.goto("/settings/sistema")
-  await page.getByRole("button", { name: "Aggiungi chiave" }).click()
+  const add = page.getByRole("button", { name: "Aggiungi chiave" })
+  await settled(page, add) // le schede sopra il modulo caricano dopo (errore 521)
+  await add.click()
   await page.getByLabel("Servizio", { exact: true }).click()
   await page.getByRole("option", { name: /Anthropic/ }).click()
   await page.getByLabel("Chiave", { exact: true }).fill("sk-ant-finta")

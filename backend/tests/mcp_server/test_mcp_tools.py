@@ -371,6 +371,18 @@ def test_save_and_discard_job(env) -> None:  # type: ignore[no-untyped-def]
     assert call("cerca_annunci", profilo=env["p"], stato="scartato")[0]["id"] == env["j"]
 
 
+def test_ids_that_look_like_phone_numbers_stay_usable(env, db: Session) -> None:  # type: ignore[no-untyped-def]
+    # Un UUID che inizia con 8 cifre (3xx…) somiglia a un cellulare: l'id restituito deve restare utilizzabile
+    job = Job(id=uuid.UUID("33312345-6789-4012-8345-678901234567"), profile_id=env["profile"].id, status="pronto",
+              data={"title": "Magazziniere"})
+    db.add(job)
+    db.flush()
+    db.add(JobMatch(job_id=job.id, profile_id=env["profile"].id, score=60))
+    db.commit()
+    assert call("salva_annuncio", annuncio=str(job.id))["stato"] == "salvato"
+    assert call("cerca_annunci", profilo=env["p"], stato="salvato")[0]["id"] == str(job.id)
+
+
 def test_bad_ids_and_missing_items_are_explained(env) -> None:  # type: ignore[no-untyped-def]
     assert "non valido" in call("leggi_annuncio", annuncio="abc")["errore"]
     assert "non trovato" in call("leggi_annuncio", annuncio=str(uuid.uuid4()))["errore"]
