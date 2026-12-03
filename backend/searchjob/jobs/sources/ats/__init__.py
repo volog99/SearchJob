@@ -7,11 +7,19 @@ import httpx
 from searchjob.core.errors import friendly
 from searchjob.jobs.models import Source
 from searchjob.jobs.sources.ats import (
+    ashby,
+    bamboohr,
+    breezy,
     greenhouse,
     inrecruiting,
     lever,
+    manatal,
     personio,
+    pinpoint,
+    recruitee,
     smartrecruiters,
+    teamtailor,
+    workable,
     workday,
 )
 from searchjob.jobs.sources.ats.detect import detect_ats
@@ -20,6 +28,9 @@ from searchjob.jobs.sources.base import RawJob, SearchQuery, expand_roles, match
 VENDORS: dict[str, Callable[[str, SearchQuery, httpx.Client], list[RawJob]]] = {
     "greenhouse": greenhouse.fetch, "lever": lever.fetch, "workday": workday.fetch,
     "smartrecruiters": smartrecruiters.fetch, "personio": personio.fetch, "inrecruiting": inrecruiting.fetch,
+    # T11: API o feed pubblici delle pagine carriere
+    "ashby": ashby.fetch, "recruitee": recruitee.fetch, "teamtailor": teamtailor.fetch, "workable": workable.fetch,
+    "breezy": breezy.fetch, "bamboohr": bamboohr.fetch, "pinpoint": pinpoint.fetch, "manatal": manatal.fetch,
 }
 class AtsAdapter:
     kind = "ats"

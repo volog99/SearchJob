@@ -1,0 +1,8 @@
+{"meta": {"totalCount": 2}, "result": [
+  {"id": "42", "jobOpeningName": "Magazziniere", "departmentId": "7", "departmentLabel": "Logistica",
+   "employmentStatusLabel": "Tempo pieno", "location": {"city": "Bergamo", "state": "Lombardia"},
+   "atsLocation": {"country": "Italy", "state": null, "province": null, "city": "Bergamo"},
+   "isRemote": null, "locationType": "0"},
+  {"id": "43", "jobOpeningName": "Contabile", "departmentLabel": null, "employmentStatusLabel": null,
+   "location": {"city": null, "state": null}, "atsLocation": null, "isRemote": true, "locationType": "1"}
+]}
