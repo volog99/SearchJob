@@ -10,6 +10,8 @@ _CF_RE = re.compile(
 _IBAN_RE = re.compile(r"\b[A-Z]{2}\d{2}(?: ?[A-Z0-9]){11,32}", re.I)
 _IBAN_LEN = {"IT": 27, "SM": 27, "FR": 27, "DE": 22, "ES": 24, "GB": 22, "CH": 21, "AT": 20, "BE": 16, "NL": 18}
 _PHONE_RE = re.compile(r"(?<![\w+])(?:\+39|0039)? ?(?:3\d{2}|0\d{1,3})(?:[ .-]?\d){5,8}\b")
+# Gli identificatori (UUID 8-4-4-4-12) non sono dati personali: le loro cifre non sono telefoni né altro
+_UUID_RE = re.compile(r"(?<![\w-])[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}(?![\w-])", re.I)
 _EMAIL_RE = re.compile(r"\b[\w.+-]+@[\w-]+(?:\.[\w-]+)+\b")
 _DOC_RES = [re.compile(p) for p in (
     r"\b[A-Z]{2}\d{5}[A-Z]{2}\b",       # carta d'identità elettronica
@@ -117,6 +119,8 @@ def find_pii(text: str, known: dict[str, str]) -> list[Span]:
     spans += [Span(m.start(), m.end(), "DOC") for r in _DOC_RES for m in r.finditer(text)]
     spans += [Span(m.start(1), m.end(1), "NASCITA") for m in _BIRTH_RE.finditer(text)]
     spans += [Span(m.start(), m.end(), "INDIRIZZO") for m in _ADDRESS_RE.finditer(text)]
+    ids = [m.span() for m in _UUID_RE.finditer(text)]
+    spans = [s for s in spans if not any(a <= s.start and s.end <= b for a, b in ids)]
     chosen: list[Span] = []
     for span in sorted(spans, key=lambda s: (s.start, -(s.end - s.start))):
         if not chosen or span.start >= chosen[-1].end:
