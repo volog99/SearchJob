@@ -96,7 +96,7 @@ def select_endpoints(captured: list[Captured], page_html: str) -> list[Endpoint]
 def probe(url: str) -> list[Endpoint]:  # pragma: no cover - serve il browser; la logica è in select_endpoints
     from playwright.sync_api import sync_playwright
 
-    from searchjob.core.browser import launch_chromium
+    from searchjob.core.browser import launch_chromium, new_page
 
     if webpolicy.never_read(url):
         raise PermissionError("Sito che SearchJob non legge")
@@ -115,7 +115,7 @@ def probe(url: str) -> list[Endpoint]:  # pragma: no cover - serve il browser; l
     with sync_playwright() as p:
         browser = launch_chromium(p)
         try:
-            page = browser.new_page()
+            page = new_page(browser)
             webpolicy.guard_requests(page, url)  # redirect, iframe e script non escono verso la rete di casa
             page.on("response", on_response)
             page.goto(url, wait_until="networkidle", timeout=30_000)

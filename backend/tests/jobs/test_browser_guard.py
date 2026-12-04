@@ -29,7 +29,8 @@ class _Browser:
     def __init__(self, log: list[str]) -> None:
         self.log = log
 
-    def new_page(self) -> _Page:
+    def new_page(self, **options: Any) -> _Page:
+        self.log.append(f"page:{options.get('service_workers')}:{options.get('accept_downloads')}")  # pagina sicura (J0)
         return _Page(self.log)
 
     def close(self) -> None:
@@ -53,9 +54,9 @@ def log(monkeypatch: pytest.MonkeyPatch) -> list[str]:
 
 def test_recipe_page_guards_before_navigation(log: list[str]) -> None:
     recipe_page._browser_page(URL)
-    assert log == [f"guard:{URL}", "goto"]
+    assert log == ["page:block:False", f"guard:{URL}", "goto"]
 
 
 def test_endpoint_probe_guards_before_navigation(log: list[str]) -> None:
     endpoint_probe.probe(URL)
-    assert log == [f"guard:{URL}", "goto"]
+    assert log == ["page:block:False", f"guard:{URL}", "goto"]

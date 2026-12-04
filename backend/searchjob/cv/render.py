@@ -103,12 +103,12 @@ def render_letter_html(sheet: Sheet, contacts: Contacts, paragraphs: list[str], 
 def html_to_pdf(html: str) -> bytes:
     from playwright.sync_api import sync_playwright
 
-    from searchjob.core.browser import launch_chromium
+    from searchjob.core.browser import launch_chromium, new_page
 
     with sync_playwright() as p:
         browser = launch_chromium(p)
         try:
-            page = browser.new_page()
+            page = new_page(browser)
             page.set_content(html, wait_until="load")
             return page.pdf(format="A4", print_background=True, prefer_css_page_size=True)
         finally:

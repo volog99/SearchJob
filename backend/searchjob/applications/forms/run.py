@@ -18,7 +18,7 @@ from searchjob.applications.letter import write_letter
 from searchjob.applications.models import Application, ApplicationEvent
 from searchjob.catalog.portals import portal_for_host
 from searchjob.core import tasks
-from searchjob.core.browser import launch_chromium
+from searchjob.core.browser import launch_chromium, new_page
 from searchjob.core.db import engine
 from searchjob.core.errors import friendly
 from searchjob.core.files import read_file, save_file
@@ -171,7 +171,7 @@ def run_form(session: Session, app: Application, submit: bool) -> Application:
         with sync_playwright() as p:
             browser = launch_chromium(p)
             try:
-                page = browser.new_page()
+                page = new_page(browser)
                 page.set_default_timeout(PAGE_TIMEOUT_MS)
                 guard_requests(page, url)
                 page.goto(url, timeout=PAGE_TIMEOUT_MS)
