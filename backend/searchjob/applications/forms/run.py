@@ -5,6 +5,7 @@ import json
 import shutil
 import tempfile
 import uuid
+from collections.abc import Callable
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
@@ -12,7 +13,7 @@ from typing import Any
 from sqlmodel import Session, col, select
 
 from searchjob.ai.runner import AllModelsFailed
-from searchjob.applications.forms.agent import fill_form
+from searchjob.applications.forms.agent import FormResult, fill_form
 from searchjob.applications.forms.fields import FillPlan, FormField, plan_fill
 from searchjob.applications.letter import write_letter
 from searchjob.applications.models import Application, ApplicationEvent
@@ -30,7 +31,7 @@ from searchjob.cv.tailor import tailor_cv
 from searchjob.cv.translate import is_english, translate_sheet
 from searchjob.documents.models import Document
 from searchjob.jobs.models import Job, JobPosting
-from searchjob.jobs.webpolicy import guard_requests, host, never_read
+from searchjob.jobs.webpolicy import ForbiddenRedirect, guard_requests, host, never_read
 from searchjob.notifications.service import notify
 from searchjob.profiles.answers import add_pending_question
 from searchjob.profiles.contacts import effective_contacts
@@ -135,6 +136,34 @@ def _builder(session: Session, profile: Any) -> Any:
     return build
 
 
+MAX_REDIRECTS = 5
+
+
+def open_and_fill(page: Any, url: str, plan_builder: Callable[[list[FormField]], FillPlan], *,
+                  files: dict[str, str], submit: bool, before_submit: Callable[[], None] | None = None) -> FormResult:
+    """Apre il modulo e lo compila. I redirect della pagina (all'apertura e dopo ogni clic, anche dopo l'invio) si
+    seguono uno alla volta con `goto`: ogni passo ripassa dal filtro del browser, che Playwright chiama solo per il
+    primo indirizzo di una catena (errore J2-1), e la pagina finale ha il suo indirizzo."""
+    hops: list[str] = []
+    guard_requests(page, url, on_redirect=hops.append)
+
+    def follow() -> None:
+        for _hop in range(MAX_REDIRECTS):
+            if not hops:
+                return
+            target = hops[-1]
+            hops.clear()
+            if never_read(target):
+                raise ForbiddenRedirect("Il sito rimanda a un indirizzo che SearchJob non apre: candidati dal link")
+            page.goto(target, timeout=PAGE_TIMEOUT_MS)
+        if hops:
+            raise ForbiddenRedirect("Il sito rimanda ad altre pagine troppe volte: candidati dal link")
+
+    page.goto(url, timeout=PAGE_TIMEOUT_MS)
+    follow()
+    return fill_form(page, plan_builder, files=files, submit=submit, before_submit=before_submit, after_click=follow)
+
+
 def _submit_started(session: Session, app: Application) -> bool:
     events = session.exec(select(ApplicationEvent).where(ApplicationEvent.application_id == app.id)
                           .order_by(col(ApplicationEvent.created_at))).all()
@@ -173,10 +202,8 @@ def run_form(session: Session, app: Application, submit: bool) -> Application:
             try:
                 page = new_page(browser)
                 page.set_default_timeout(PAGE_TIMEOUT_MS)
-                guard_requests(page, url)
-                page.goto(url, timeout=PAGE_TIMEOUT_MS)
-                result = fill_form(page, _builder(session, profile), files=files, submit=submit,
-                                   before_submit=mark_submit)
+                result = open_and_fill(page, url, _builder(session, profile), files=files, submit=submit,
+                                       before_submit=mark_submit)
             finally:
                 browser.close()  # sempre chiuso, anche dopo un errore
         if result.status == "pronta":

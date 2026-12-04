@@ -48,9 +48,9 @@ class _Route:
     def continue_(self) -> None:
         self.outcome = "continue"
 
-    def fetch(self, max_redirects: int | None = None) -> SimpleNamespace:
+    def fetch(self, max_redirects: int | None = None, url: str | None = None, **_: Any) -> SimpleNamespace:
         assert max_redirects == 0  # i redirect si seguono a mano, un passo alla volta
-        target = self.chain.get(self.request.url)
+        target = self.chain.get(url or self.request.url)
         return SimpleNamespace(status=302, headers={"location": target}) if target else SimpleNamespace(
             status=200, headers={"content-type": "text/html"}, body=lambda: HTML.encode())
 
@@ -86,6 +86,9 @@ class _Page:
         self.site.log.append(f"ua:{headers.get('User-Agent')}")
 
     def set_default_timeout(self, ms: float) -> None:
+        pass
+
+    def route_web_socket(self, pattern: Any, handler: Any) -> None:
         pass
 
     def route(self, pattern: str, handler: Any) -> None:
@@ -421,7 +424,7 @@ def test_compressed_json_size_is_the_decoded_one(site: _Site) -> None:
 def _hop(response: Any) -> _Route:
     route = _Route(_Request(URL, kind="document", navigation=True), {})
     route.fetch = lambda max_redirects=None: response  # type: ignore[method-assign]
-    webpolicy._one_hop(route, lambda target: None)
+    webpolicy._one_hop(route, lambda target: None, lambda target: True)
     return route
 
 
