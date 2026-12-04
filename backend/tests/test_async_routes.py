@@ -6,19 +6,29 @@ le dipendenze che usano la sessione o fanno I/O sono `def` (pool di thread); se 
 sincrono va in `run_in_threadpool` / `anyio.to_thread.run_sync`, passato come funzione e non chiamato.
 
 Dentro una `async def` (senza entrare nelle funzioni annidate, che girano dove le si manda) è vietato:
-- un parametro con la sessione del database (annotazione con `Session`, `Depends(get_db)`);
+- un parametro con la sessione del database: annotazione con `Session…` (anche `SessionDep`,
+  `Annotated[Session, …]`), `Depends(get_db)` / `Depends(get_session)`, o un alias definito nel backend con uno di
+  questi (es. `DbDep = Annotated[…, Depends(get_db)]`);
 - chiamare, senza `await`, una funzione del progetto (`from searchjob… import f`, `modulo.f()` di un modulo
-  importato dal progetto): può toccare database, file o cassaforte. Le classi (nome con la maiuscola) no;
-- metodi della sessione (`session.…()`, `db.…()`) e chiamate bloccanti note (file, zip, sottoprocessi, attese).
+  importato dal progetto, anche con la catena intera `searchjob.core.files.f()`): può toccare database, file o
+  cassaforte. Le classi (nome con la maiuscola) no;
+- metodi della sessione (`session.…()`, `db.…()`) e chiamate bloccanti note: file, zip, sottoprocessi, attese, rete
+  sincrona (`httpx.get()`, `requests`, `urllib`).
+
+Limite noto: i metodi chiamati su un oggetto qualsiasi (`profile.save()`, `client.get()` di un `httpx.Client`) non
+si riconoscono, perché il tipo dell'oggetto non si conosce dall'AST. Li copre la regola di revisione di SE-4.
 """
 
 import ast
+from functools import cache
 from pathlib import Path
 
 ROOT = Path(__file__).parents[1] / "searchjob"
 SESSION_NAMES = {"session", "db"}
+SESSION_MARKS = ("Session", "get_db", "get_session")
 BLOCKING_NAMES = {"open", "sleep", "ZipFile", "Popen", "check_output", "copyfile", "rmtree"}
-BLOCKING_MODULES = {"time", "subprocess", "zipfile", "shutil", "os", "sqlite3", "tarfile", "tempfile"}
+BLOCKING_MODULES = {"time", "subprocess", "zipfile", "shutil", "os", "sqlite3", "tarfile", "tempfile",
+                    "httpx", "requests", "urllib"}
 BLOCKING_METHODS = {"read_bytes", "write_bytes", "read_text", "write_text", "mkdir", "rmdir", "iterdir", "glob",
                     "rglob", "stat", "exists"}
 # eccezioni motivate: file relativo a searchjob/ e nome della funzione
@@ -54,16 +64,47 @@ def _own_nodes(fn: ast.AsyncFunctionDef) -> list[ast.AST]:
     return out
 
 
-def _session_param(fn: ast.AsyncFunctionDef) -> str | None:
+def _aliases_in(tree: ast.Module) -> set[str]:
+    """Alias della sessione definiti nel file (`SessionDep = Annotated[Session, Depends(get_db)]`, `type X = …`)."""
+    names: set[str] = set()
+    for node in tree.body:
+        if isinstance(node, ast.Assign | ast.AnnAssign | ast.TypeAlias) and node.value is not None \
+                and any(mark in ast.unparse(node.value) for mark in SESSION_MARKS):
+            targets = node.targets if isinstance(node, ast.Assign) else [node.target if isinstance(node, ast.AnnAssign)
+                                                                         else node.name]
+            names |= {t.id for t in targets if isinstance(t, ast.Name)}
+    return names
+
+
+@cache
+def _session_aliases() -> frozenset[str]:
+    """Alias della sessione di tutto il backend: un alias definito in un file si usa negli altri."""
+    return frozenset().union(*(_aliases_in(ast.parse(p.read_text(encoding="utf-8"))) for p in ROOT.rglob("*.py")))
+
+
+def _is_session(source: str, aliases: frozenset[str]) -> bool:
+    words = set(source.replace("[", " ").replace("]", " ").replace(",", " ").replace("(", " ").replace(")", " ")
+                .replace(".", " ").split())
+    return any(mark in source for mark in SESSION_MARKS) or bool(words & aliases)
+
+
+def _session_param(fn: ast.AsyncFunctionDef, aliases: frozenset[str] = frozenset()) -> str | None:
     args = [*fn.args.posonlyargs, *fn.args.args, *fn.args.kwonlyargs]
     defaults = [*fn.args.defaults, *fn.args.kw_defaults]
     for arg in args:
-        if arg.annotation is not None and "Session" in ast.unparse(arg.annotation):
+        if arg.annotation is not None and _is_session(ast.unparse(arg.annotation), aliases):
             return f"parametro {arg.arg}: {ast.unparse(arg.annotation)}"
     for default in defaults:
-        if default is not None and "get_db" in ast.unparse(default):
+        if default is not None and _is_session(ast.unparse(default), aliases):
             return f"dipendenza {ast.unparse(default)}"
     return None
+
+
+def _root(node: ast.expr) -> str | None:
+    """Nome alla radice di una catena di attributi (`searchjob.core.files` -> `searchjob`)."""
+    while isinstance(node, ast.Attribute):
+        node = node.value
+    return node.id if isinstance(node, ast.Name) else None
 
 
 def _blocking_call(call: ast.Call, project: set[str]) -> str | None:
@@ -74,11 +115,12 @@ def _blocking_call(call: ast.Call, project: set[str]) -> str | None:
         if func.id in project and not func.id[:1].isupper():
             return func.id
     elif isinstance(func, ast.Attribute):
-        base = func.value
-        if func.attr in BLOCKING_METHODS:
+        if func.attr in BLOCKING_METHODS or func.attr in BLOCKING_NAMES:
             return ast.unparse(func)
-        if isinstance(base, ast.Name) and (base.id in SESSION_NAMES or base.id in BLOCKING_MODULES
-                                           or base.id in project and not base.id[:1].isupper()):
+        root = _root(func.value)
+        if root is None or func.attr[:1].isupper() or root[:1].isupper():  # classi: `httpx.AsyncClient()`
+            return None
+        if root in SESSION_NAMES or root in BLOCKING_MODULES or root in project:
             return ast.unparse(func)
     return None
 
@@ -94,7 +136,7 @@ def offenders() -> dict[tuple[str, str], list[str]]:
             if not isinstance(fn, ast.AsyncFunctionDef):
                 continue
             reasons = []
-            if param := _session_param(fn):
+            if param := _session_param(fn, _session_aliases()):
                 reasons.append(f"{fn.lineno}: {param}")
             awaited = {id(n.value) for n in _own_nodes(fn) if isinstance(n, ast.Await)}
             for node in _own_nodes(fn):
@@ -122,22 +164,36 @@ def test_checker_finds_session_and_blocking_calls() -> None:
     """Il controllo stesso: sessione, funzione del progetto e file in una `async def`; niente falsi positivi
     per `await`, classi e funzioni mandate in un thread."""
     tree = ast.parse(
+        "import searchjob.core.files\n"
+        "import httpx, requests, urllib.request\n"
         "from searchjob.core.files import save_file\n"
         "from searchjob.models import Message\n"
+        "DbDep = Annotated[Any, Depends(get_db)]\n"
         "async def bad(session: SessionDep):\n"
         "    save_file('a', b'')\n"
         "    open('x')\n"
+        "    searchjob.core.files.save_file('a', b'')\n"
+        "    httpx.get('http://x')\n"
+        "    requests.post('http://x')\n"
+        "    urllib.request.urlopen('http://x')\n"
+        "async def alias(db: DbDep): ...\n"
+        "async def other(s=Depends(get_session)): ...\n"
         "async def good(file: UploadFile):\n"
         "    data = await file.read()\n"
         "    def work():\n"
         "        save_file('a', data)\n"
         "    await run_in_threadpool(work)\n"
+        "    async with httpx.AsyncClient() as client:\n"
+        "        await client.get('http://x')\n"
         "    return Message(message='ok')\n")
     project = _project_names(tree)
+    aliases = frozenset(_aliases_in(tree))
     fns = {fn.name: fn for fn in ast.walk(tree) if isinstance(fn, ast.AsyncFunctionDef)}
-    assert _session_param(fns["bad"]) and not _session_param(fns["good"])
+    assert aliases == {"DbDep"}
+    assert all(_session_param(fns[name], aliases) for name in ("bad", "alias", "other"))
+    assert not _session_param(fns["good"], aliases)
     bad_calls = [c for c in _own_nodes(fns["bad"]) if isinstance(c, ast.Call) and _blocking_call(c, project)]
-    assert len(bad_calls) == 2
+    assert len(bad_calls) == 6
     good_awaited = {id(n.value) for n in _own_nodes(fns["good"]) if isinstance(n, ast.Await)}
     assert not [c for c in _own_nodes(fns["good"])
                 if isinstance(c, ast.Call) and id(c) not in good_awaited and _blocking_call(c, project)]

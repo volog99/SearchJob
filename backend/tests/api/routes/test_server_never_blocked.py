@@ -26,7 +26,7 @@ from tests.utils.docs import make_pdf, make_png
 
 API = settings.API_V1_STR
 HOLD = 3.0  # secondi di lock: ben sotto il busy_timeout (30 s), il caricamento poi riesce
-MAX_HEALTH = 0.5
+MAX_HEALTH = 1.0  # margine per i runner Windows lenti; col codice vecchio era circa 3 s
 
 
 def _free_port() -> int:
@@ -54,7 +54,7 @@ def base_url() -> Generator[str]:
 
 def _hold_write_lock(ready: threading.Event, release: threading.Event) -> None:
     path = settings.DATABASE_URL.removeprefix("sqlite:///")
-    con = sqlite3.connect(path, isolation_level=None, check_same_thread=False)
+    con = sqlite3.connect(path, timeout=10, isolation_level=None, check_same_thread=False)
     try:
         con.execute("BEGIN IMMEDIATE")
         ready.set()
