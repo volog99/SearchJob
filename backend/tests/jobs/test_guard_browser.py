@@ -77,9 +77,8 @@ class _Site(http.server.BaseHTTPRequestHandler):
             self._send(307, location="/dati.json")
         elif self.path == "/dati.json":
             self._send(200, b'{"offerta": "Magazziniere"}', "application/json")
-        elif self.path in ("/modulo-casa", "/modulo-bene"):
-            action = "/invia-casa" if self.path == "/modulo-casa" else "/invia-bene"
-            self._send(200, FORM.format(action=action).encode())
+        elif self.path.startswith("/modulo-"):
+            self._send(200, FORM.format(action=self.path.replace("/modulo-", "/invia-")).encode())
         elif self.path == "/grazie":
             self._send(200, b"<h1>Grazie, candidatura ricevuta</h1>")
         else:
@@ -87,12 +86,16 @@ class _Site(http.server.BaseHTTPRequestHandler):
 
     def do_POST(self) -> None:  # noqa: N802
         name = (self.headers.get("host") or "").rsplit(":", 1)[0]
-        self.rfile.read(int(self.headers.get("content-length") or 0))
-        self.asked.append(f"{name} POST {self.path}")
+        body = self.rfile.read(int(self.headers.get("content-length") or 0)).decode()
+        self.asked.append(f"{name} POST {self.path}" + (f" {body}" if self.path == "/ricevi" else ""))
         if name == "localhost":
             self._send(200, b"<p>dati della rete di casa</p>")
         elif self.path == "/invia-casa":
             self._send(303, location=self._home("/router/azione"))
+        elif self.path == "/invia-ripeti":
+            self._send(307, location="/ricevi")  # 307: il browser rifà lo stesso invio, con il corpo
+        elif self.path == "/ricevi":
+            self._send(200, b"<h1>Grazie, candidatura ricevuta</h1>")
         else:
             self._send(303, location="/grazie")
 
@@ -133,17 +136,18 @@ def _page() -> Iterator[Any]:
             browser.close()
 
 
-def test_frames_scripts_fetch_and_websockets_never_reach_the_home_network(site: str) -> None:
-    """Pagina principale arrivata dalla rete (senza `on_redirect`): è il caso in cui Chromium segue davvero i redirect
-    delle sottorisorse verso `localhost`. Con la pagina servita da `route.fulfill` (come in `render_page`) Chromium
-    stesso li ferma, quindi lì il buco non si vedrebbe (errore J2bis-1)."""
+def test_frames_scripts_and_fetch_never_reach_the_home_network(site: str) -> None:
+    """Senza `on_redirect`, come i moduli prima di J2-bis: con `route.continue_()` Chromium seguiva i redirect di
+    iframe, script e fetch verso `localhost` (test rosso prima della correzione). Ora le richieste le scarica il filtro
+    un passo alla volta. Il WebSocket qui non prova nulla: una pagina servita da `route.fulfill` non apre connessioni
+    verso questa macchina nemmeno senza filtro (errore J2bis-1); lo prova un test con un finto in `test_render.py`."""
     with _page() as page:
         webpolicy.guard_requests(page, f"{site}/lavora")
         page.goto(f"{site}/lavora")
         page.wait_for_load_state("networkidle")
         page.wait_for_function("document.body.dataset.presa === \"1\"")
         title, text = page.title(), page.locator("#esito").inner_text()
-    assert _home(_Site.asked) == []  # iframe, script, fetch e WebSocket verso la rete di casa: nessuna richiesta
+    assert _home(_Site.asked) == []  # iframe, script e fetch verso la rete di casa: nessuna richiesta
     assert text == "Magazziniere"  # fetch con un redirect consentito (307): arriva
     assert title == "script arrivato"  # script con un redirect consentito (301): arriva
 
@@ -183,3 +187,9 @@ def test_form_submit_redirect_allowed_lands_on_the_right_page(site: str) -> None
     assert outcome.status == "inviata", outcome.reason
     assert url == f"{site}/grazie"  # la pagina finale ha il suo indirizzo (link relativi e passi successivi giusti)
     assert _Site.asked.count("127.0.0.1 POST /invia-bene") == 1  # inviata una volta sola
+
+
+def test_form_submit_with_307_sends_the_same_data_again(site: str) -> None:
+    outcome, _ = _fill(site, "/modulo-ripeti")
+    assert outcome.status == "inviata", outcome.reason
+    assert "127.0.0.1 POST /ricevi nota=" in _Site.asked and _home(_Site.asked) == []

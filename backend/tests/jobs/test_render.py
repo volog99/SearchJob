@@ -89,7 +89,7 @@ class _Page:
         pass
 
     def route_web_socket(self, pattern: Any, handler: Any) -> None:
-        pass
+        self.socket = handler
 
     def route(self, pattern: str, handler: Any) -> None:
         self.handler = handler
@@ -361,6 +361,19 @@ def test_guard_without_options_keeps_media_and_skips_robots() -> None:
     route = _Route(_Request("https://ditta-finta.it/logo.png", kind="image"), {})
     page.handler(route)  # type: ignore[misc]
     assert route.outcome == "continue"
+
+
+@pytest.mark.parametrize(("url", "connected"), [("ws://192.168.1.10/presa", False), ("ws://127.0.0.1:9000/", False),
+                                              ("wss://ditta-finta.it/presa", True)])
+def test_websockets_to_the_home_network_never_connect(url: str, connected: bool) -> None:
+    """`page.route` non vede i WebSocket: passano da `route_web_socket`. Su Chromium vero il test non si vede (una
+    pagina servita da `route.fulfill` non apre WebSocket verso questa macchina, errore J2bis-1): qui un finto."""
+    page = _Page(_Site())
+    webpolicy.guard_requests(page, URL)
+    ws = SimpleNamespace(url=url, connected=False)
+    ws.connect_to_server = lambda: setattr(ws, "connected", True)
+    page.socket(ws)  # type: ignore[attr-defined]
+    assert ws.connected is connected
 
 
 def test_redirect_to_a_never_read_site(site: _Site) -> None:
