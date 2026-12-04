@@ -113,6 +113,21 @@ esplicito dell'utente; dall'esecuzione si procede da soli fino alla fine, ferman
 - **Procedura alla seconda ripetizione = script** (`scripts/`), alla terza = skill.
 - **Registro aggiornato dopo ogni PR**, così una ripresa o una compattazione non rifà lavoro.
 
+## Risparmio della regia (04/12/2026)
+Dopo l'estrazione locale la regia ripeteva a ogni incarico le stesse regole e gli stessi comandi `gh`. Ora:
+- **Contesto corto:** una sessione nuova a ogni blocco o piano, che riparte da `docs/roadmap.md` e dal registro
+  di avanzamento (lo stato vero sta nel repo, non nella chat).
+- **Incarichi brevi:** l'incarico di una tappa dice solo tappa, sezioni di spec/piano e file da non toccare;
+  le regole fisse stanno negli agenti di `.claude/agents/`: `esecutore-tappa` (opus, dal branch alla PR con CI
+  verde, non unisce), `revisore-pr` (sonnet, sola lettura, max 12 righe, parte appena la PR è aperta),
+  `ricercatore-riuso` (sonnet, tabella con licenze in `docs/riuso/`).
+- **Ricerche e revisioni con sonnet;** l'esecuzione delle tappe resta su opus.
+- **Due script al posto dei comandi ripetuti:** `scripts/pr-stato.sh <n>` (una riga: head, mergeable, controlli
+  verdi/rossi/in corso) e `scripts/unisci-tappa.sh <n>` (merge squash solo con 8 su 8, `pull --ff-only`, pulizia di
+  worktree `agent-*` e branch locali già uniti; non tocca worktree sporchi o non uniti).
+- **Misura:** token per tappa nella retrospettiva (`scripts/token_audit.py`); l'obiettivo è meno token di regia per
+  tappa rispetto all'estrazione locale.
+
 ## 5. Qualità
 - Ordine fisso per voce: test rosso → correzione minima → test verde → lint, con `&&`.
 - Voci di sicurezza: test di guardia verificato con `scripts/mutate.sh`.
