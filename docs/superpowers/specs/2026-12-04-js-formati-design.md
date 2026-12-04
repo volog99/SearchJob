@@ -1,6 +1,6 @@
 # Siti caricati con JavaScript, formati e download dei dati — design
 
-**Stato:** bozza da approvare (04/12/2026). Ricerca di riuso: `docs/riuso/2026-12-04-ricerca-js-formati.md` (progetto)
+**Stato:** approvato dall'utente (04/12/2026). Ricerca di riuso: `docs/riuso/2026-12-04-ricerca-js-formati.md` (progetto)
 e `docs/riuso/2026-12-04-riuso-online-js.md` (online, con licenze); sintesi per tappa in §12.
 Si appoggia a [Estrazione locale](2026-12-03-estrazione-locale-design.md) e a
 [Fonti intelligenti](2026-11-09-fonti-intelligenti-design.md): metodi, ricette, portali vietati e regole di lettura non
@@ -230,6 +230,6 @@ Regola dell'utente (04/12/2026, `AGENTS.md`): per GPL/AGPL prima (a) programma e
 5. **J5** Allegati nei Documenti: `Document.job_id`, `filecheck.py`, pulsante nel dettaglio dell'annuncio (usa J3).
 6. **J6** Dati grezzi (JSON nostro, HAR facoltativo), esportazione arricchita, tetto in interfaccia (usa J2).
 7. **J7** Prova di accettazione (§9), documenti, roadmap, architettura, retrospettiva.
-J0 è piccola e va da sola (tocca `recipe_page` ed `endpoint_probe`, che J2 riscrive). Poi J1 e J3 in parallelo (file
-disgiunti: classificazione contro documenti e `manual`). J2 dopo J1 (usa `antibot`). Dopo J2: J4 e J6 in parallelo se
-il piano conferma file disgiunti; J5 (documenti) può andare con J4 una volta unita J3.
+J0, J1 e J3 toccano file disgiunti e vanno in parallelo; J0 si unisce per prima. J2 dopo J0 (riscrive `recipe_page` ed
+`endpoint_probe`) e J1 (usa `antibot`). Poi J4 e J5 in parallelo, quindi J6 e J7. Gruppi e file verificati nel piano
+`docs/superpowers/plans/2026-12-04-js-formati.md`.
