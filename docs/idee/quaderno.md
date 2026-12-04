@@ -26,6 +26,11 @@ negli spec e nei piani linkati; qui solo il perché e ciò che resta aperto.
 | 04/12/2026 | L'onestà vale anche contro le scelte dell'utente: si dice il costo, poi si applica la sua scelta (es. «sempre il browser»). |
 | 04/12/2026 | Carlo il più umano possibile e intraprendente: propone da sé; giudica ogni idea dell'utente in modo onesto (valida / da migliorare / da scartare, con il perché), senza assecondarlo; è un ottimo ricercatore di materiale da riusare o da cui prendere spunto (fonti verificate, licenza, cosa prendere). |
 
+| 04/12/2026 | Provider AI liberi: ogni funzione oggi «solo locale» può usare qualunque provider; la pseudonimizzazione verso il cloud resta. |
+| 04/12/2026 | Documenti d'identità al cloud solo con conferma esplicita, ogni volta (mai «ricorda»). Documenti sanitari liberi come il resto, senza conferma (contro il consiglio: la diagnosi arriva al provider). |
+| 04/12/2026 | Immagini dei documenti dell'utente al cloud: prima OCR sul PC e pseudonimizzazione, va solo il testo; l'immagine intera solo con conferma. Locandine degli annunci al cloud come immagine, senza conferma. |
+| 04/12/2026 | Alla prima volta l'app chiede il provider per ogni funzione oggi solo locale, lo ricorda, si cambia nelle impostazioni. |
+
 ## Decisioni prese (e perché)
 - **Estrazione locale con NuExtract** (piano `superpowers/plans/2026-12-03-estrazione-locale.md`, chiuso, PR #40–#45):
   elenco di 114 siti dell'utente classificati; NuExtract3 su Ollama al posto dell'Estrattore nel cloud; siti non
@@ -36,6 +41,10 @@ negli spec e nei piani linkati; qui solo il perché e ciò che resta aperto.
   (scelta dell'utente; il consiglio era «dal più leggero»: costo in RAM e tempo, un solo Chromium alla volta, tetto
   per giro); tutti i formati (PDF anche scansionati, Word, Excel/ODS, locandine, widget ATS, feed, sitemap,
   «carica altri»); prima tappa la correzione della classificazione.
+- **Provider AI liberi** (spec `superpowers/specs/2026-12-04-provider-ai-liberi-design.md`, piano P1–P5, in attesa
+  di ok): decisioni 1–6 del 04/12/2026 (tabella sopra). La privacy si decide in un punto solo
+  (`privacy/destination.py`) invece di `local_only` sparsi; restano model2vec, Tesseract, obblighi mai all'AI, riserva
+  `solo_locali` facoltativa. Perché: l'utente vuole usare qualunque provider; il costo della Salute al cloud è scritto.
 
 ## Stato al 04/12/2026 (aggiornare)
 - J0 unita (#47): pagine del browser con Service Worker bloccati e download spenti (falla di sicurezza già presente).
