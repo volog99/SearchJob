@@ -1,0 +1,67 @@
+# Quaderno delle idee
+
+Memoria delle conversazioni di progettazione tra l'utente e il compagno di progettazione (Carlo, dal 04/12/2026).
+Chi riprende, persona o AI con qualunque provider, legge questo file prima di proporre qualcosa. Si aggiorna a fine
+di ogni conversazione di progettazione e a ogni decisione importante, con una PR piccola. Il dettaglio tecnico sta
+negli spec e nei piani linkati; qui solo il perché e ciò che resta aperto.
+
+## Come lavoriamo (decisione dell'utente, 04/12/2026)
+- **Compagno di progettazione:** una conversazione con Carlo (skill personale `carlo`, sezione «In SearchJob») per
+  idee, scelte, critiche. Carlo non fa la regia delle tappe: niente diff, log o CI nella sua conversazione.
+- **Esecuzione:** approvato un piano, Carlo avvia una sessione separata che fa la regia (subagent per tappa in
+  worktree, revisione indipendente, 8 controlli verdi, unione, pulizia) e manda solo note brevi.
+- **Perché:** nei blocchi del 03–04/12 la regia nella stessa conversazione ha portato il contesto oltre 330k token
+  a chiamata ed esaurito il credito settimanale.
+
+## Regole chieste dall'utente in queste conversazioni
+| Data | Regola |
+|---|---|
+| 02/12/2026 | Prima la stabilità; nessuna funzione nuova senza richiesta. |
+| 03/12/2026 | Flusso in 6 fasi (AGENTS.md): idea con domande e opzioni con una consigliata, riuso, spec, piano, ognuna con ok esplicito. |
+| 03/12/2026 | «Vedi se ci sono migliorie e aggiustamenti»: prima di approvare uno spec o un piano, confrontarlo con il codice vero (le ipotesi non verificate erano sbagliate in 5 punti su 9). |
+| 04/12/2026 | Licenze GPL/AGPL e simili ammesse se ne vale la pena: (a) programma esterno, (b) idea o dati riscritti, (c) copia del codice solo con ok per pezzo (renderebbe SearchJob GPL/AGPL; il repo oggi non ha un file di licenza). Scritto in AGENTS.md. |
+| 04/12/2026 | Credito quasi finito: una tappa alla volta; con il rinnovo vicino (un'ora) si usa il credito rimasto anche in parallelo. |
+| 04/12/2026 | Migliorare a ogni occasione velocità e consumo di token, scrivendo il rimedio nel repo (agenti standard, script, regole). |
+| 04/12/2026 | Ricerche di riuso online anche ampie («progetti, software, idee»), per tutto il progetto. |
+| 04/12/2026 | L'onestà vale anche contro le scelte dell'utente: si dice il costo, poi si applica la sua scelta (es. «sempre il browser»). |
+| 04/12/2026 | Carlo il più umano possibile e intraprendente: propone da sé; giudica ogni idea dell'utente in modo onesto (valida / da migliorare / da scartare, con il perché), senza assecondarlo; è un ottimo ricercatore di materiale da riusare o da cui prendere spunto (fonti verificate, licenza, cosa prendere). |
+
+## Decisioni prese (e perché)
+- **Estrazione locale con NuExtract** (piano `superpowers/plans/2026-12-03-estrazione-locale.md`, chiuso, PR #40–#45):
+  elenco di 114 siti dell'utente classificati; NuExtract3 su Ollama al posto dell'Estrattore nel cloud; siti non
+  leggibili tolti dall'elenco. NuExtract non è predefinito finché l'utente non fa il confronto con il cloud dall'app
+  (le chiavi sono nella cassaforte; costo stimato ~0,02 €).
+- **Siti JavaScript e formati** (piano `superpowers/plans/2026-12-04-js-formati.md`, J0–J7): «download dei dati» =
+  allegati nei Documenti + dati grezzi per diagnosi + esportazione arricchita; per i siti JS **sempre il browser**
+  (scelta dell'utente; il consiglio era «dal più leggero»: costo in RAM e tempo, un solo Chromium alla volta, tetto
+  per giro); tutti i formati (PDF anche scansionati, Word, Excel/ODS, locandine, widget ATS, feed, sitemap,
+  «carica altri»); prima tappa la correzione della classificazione.
+
+## Stato al 04/12/2026 (aggiornare)
+- J0 unita (#47): pagine del browser con Service Worker bloccati e download spenti (falla di sicurezza già presente).
+- J1 in PR #48: classificazione con adattatori, `serve_js`, anti-bot; correzioni della revisione in corso. Misura:
+  Adecco/Manpower/Synergie 33 annunci senza AI (prima 0).
+- J3 in lavorazione: annunci in PDF, Word, Excel/ODS, immagini.
+- PR del processo in lavorazione: agenti standard (`esecutore-tappa`, `revisore-pr`, `ricercatore-riuso`) e script
+  `pr-stato.sh`, `unisci-tappa.sh`.
+- Poi: J2 (browser e dati JS), J4+J5 in parallelo, J6, J7.
+
+## Idee aperte (da proporre all'utente, con le ricerche in `riuso/2026-12-04-riuso-area-*.md`)
+- **Fonti:** Transitous per i tempi reali con i mezzi pubblici (servizio esterno, regole d'uso: serve ok);
+  SuccessFactors `/sitemal.xml` e Oracle Recruiting come adattatori; elenco aperto stapply (CC0) per le aziende
+  italiane per ATS (download mensile: serve ok); VIES per la partita IVA contro le truffe; Common Crawl per trovare
+  aziende su InRecruiting.
+- **AI:** controllo «annuncio ancora aperto» da AIHawk `liveness.py` (MIT); modi nuovi di career-ops (calibrazione del
+  punteggio, lettura dell'offerta, campanelli d'allarme nei colloqui); JobResQA (CV e annunci finti in italiano) per
+  test ed eval; controlli temporali e di settore nella fedeltà del CV; checklist del profilo LinkedIn e frasi «da AI».
+- **App:** bozze di solleciti nella cartella Bozze della posta (l'invio resta dell'utente); cache delle risposte AI
+  per i ruoli che classificano; notifiche di Windows; errori dell'interfaccia nel log locale; markercluster sulla
+  mappa (eccezione da chiedere); banco di prova della pseudonimizzazione.
+- **Non si fanno:** invio automatico su LinkedIn (vietato dal contratto d'uso); stealth o captcha; installer per Windows
+  (basta il `.bat`).
+
+## Domande in sospeso per l'utente
+1. Confronto NuExtract contro il cloud dall'app: quando? Poi NuExtract predefinito sì o no.
+2. Transitous e download mensile di stapply: sì o no.
+3. Eccezione per Leaflet.markercluster: sì o no.
+4. Quali idee aperte entrano nel prossimo piano, in che ordine.
