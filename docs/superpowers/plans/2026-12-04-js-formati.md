@@ -1,0 +1,64 @@
+# Siti caricati con JavaScript, formati e download dei dati — piano
+
+Spec: [`../specs/2026-12-04-js-formati-design.md`](../specs/2026-12-04-js-formati-design.md) (approvato il
+04/12/2026). Ricerca: [`../../riuso/2026-12-04-ricerca-js-formati.md`](../../riuso/2026-12-04-ricerca-js-formati.md)
+(progetto) e [`../../riuso/2026-12-04-riuso-online-js.md`](../../riuso/2026-12-04-riuso-online-js.md) (online, licenze).
+
+**Stato:** in attesa di approvazione (04/12/2026).
+
+## Regole del piano
+- Ogni tappa: subagent nuovo in un worktree da `main` aggiornato, incarico chiuso, TDD, una PR (AGENTS.md, fase 5).
+- Prima della PR, autorevisione con le domande della skill `searchjob-dev` «Fine milestone» (dati salvati davvero,
+  ogni stato della fonte, errore che resta sul suo elemento, niente cloud nel ripiego locale, deviazioni scritte) e
+  lettura delle voci `docs/ottimizzazione/errori-<tappa>.md` delle tappe già unite di questo blocco.
+- Revisione indipendente del diff se la tappa tocca il codice dell'app (tutte tranne J7), in parallelo alla CI.
+- Unione solo con 8 controlli verdi su 8 (`gh pr checks <n> --watch`), poi branch e worktree cancellati.
+- Bozza della PR in `pr-<tappa>.md` nella cartella temporanea (mai `pr.md` condiviso), `--body-file`, controllo con
+  `gh pr view`. Errori nuovi in `docs/ottimizzazione/errori-<tappa>.md`, riuniti in J7.
+- Nessuna dipendenza nuova. Pezzi esterni copiati con `# Adattato da <progetto>/<percorso>` e licenza; GPL/AGPL solo
+  (a) o (b) come da tabella §12 dello spec (copia solo con ok esplicito per pezzo).
+- In locale solo il file di test della tappa e il lint dei file toccati; suite ed E2E li fa la CI.
+- Migrazioni Alembic: una tappa alla volta (J2 e J5 ne aggiungono una), mai due in volo insieme.
+- Client del frontend rigenerato con `scripts/client.sh` da una tappa alla volta (J1, J5, J6).
+
+## Tappe (una PR ciascuna)
+Percorsi del backend relativi a `backend/searchjob/`, verificati con grep il 04/12/2026.
+
+| Tappa | Contenuto | File principali | Dipende da |
+|---|---|---|---|
+| J0 | Pagina sicura del browser (spec §2b): `core/browser.new_page(browser)` con `service_workers="block"` e `accept_downloads=False`, usata nei 4 punti che oggi chiamano `browser.new_page()`; test rosso senza le opzioni e controllo che nessuno chiami `new_page()` direttamente | `core/browser.py`, `jobs/sources/recipe_page.py`, `jobs/endpoint_probe.py`, `applications/forms/run.py`, `cv/render.py`, `backend/tests/core/` | — |
+| J1 | Classificazione (spec §3): esito `adattatore` e campo `adattatore` (prima di `layout`), `serve_js` con segnali strutturali nostri, `jobs/antibot.py` (firme Crawl4AI livello 1/2, `cf-mitigated`, 403/429/503 con HTML, iframe di Crawlee); «Attiva selezionati» con l'adattatore; colonna nel filtro «Dal tuo elenco»; giro vero e nuova misura di E4 sulle pagine giuste | `jobs/site_survey.py`, `jobs/antibot.py`, `catalog/user_sites.py`, `catalog/user_sites.yaml`, `scripts/classifica_fonti.py`, `api/routes/find_sources.py`, `frontend/src/components/Sources/UserSitesCard.tsx`, `docs/fonti/`, `docs/prove/` | — |
+| J2 | Lettura col browser (spec §4): `jobs/render.py` (`render_page`, robots e ritmo sulle navigazioni, tetto di byte per risposta e totale, media bloccati in `guard_requests`, timeout, `antibot`, user agent; GET e POST intercettate lette dentro la sessione, `content-length` e tipo prima di `body()`; `page.evaluate` dello stato JS); `jobs/embedded_json.py` (`__NEXT_DATA__`, `ng-state`, port njsparser e devalue); uso nei lettori; flag `serve_js` nella `Source.config` (nessuna migrazione); tetto `rendered_pages_per_run` con migrazione 0099 | `jobs/render.py`, `jobs/embedded_json.py`, `jobs/webpolicy.py`, `jobs/sources/recipe_page.py`, `jobs/endpoint_probe.py`, `jobs/recipe_learn.py`, `jobs/sources/jsonld.py`, `jobs/find_sources.py`, `jobs/limits.py`, `settings/models.py`, `settings/sections.py`, `api/routes/sources_limits.py`, `alembic/versions/0099_*` | J0, J1 |
+| J3 | Formati (spec §5): `manual.fetch_document` per `content-type`/estensione; tabella delle firme `documents/readers/filetype.py` (condivisa con J5); `readers/sheets.py` (xlsx2csv, ODS con tetto sulle ripetizioni); locandine (immagini grandi, OCR o visione locale) quando il testo è scarso | `jobs/manual.py`, `documents/readers/__init__.py`, `documents/readers/filetype.py`, `documents/readers/sheets.py`, `documents/vision.py`, `jobs/sources/extract_ai.py` | — |
+| J4 | Widget e formati del sito (spec §5): `iframe[src]`/`script[src]` in `detect_ats`, impronte ATS riscritte, adattatori `factorial` e `join` da `third_party/career-ops/providers`; RSS/Atom (`jobs/feeds.py`) e sitemap generiche (`jobs/sitemap.py`, da Crawlee); «carica altri» e scorrimento in `render_page` con tetto di passi | `jobs/classify.py`, `jobs/sources/ats/detect.py`, `jobs/sources/ats/{factorial,join}.py`, `jobs/sources/ats/__init__.py`, `jobs/sources/__init__.py`, `jobs/feeds.py`, `jobs/sitemap.py`, `jobs/render.py` | J2 |
+| J5 | Allegati (spec §6): link agli allegati nel dettaglio dell'annuncio, «Salva nei documenti», `Document.job_id` (migrazione 0100), `documents/filecheck.py` (oletools `ftguess`/`oleobj`, pdfid, ODF, RTF, zip-bomb), firme di J3, salvataggio con `ingest.ingest_upload`; client rigenerato | `documents/models.py`, `documents/filecheck.py`, `documents/ingest.py`, `alembic/versions/0100_*`, `api/routes/job_attachments.py` (nuovo), `frontend/src/components/Jobs/JobDetail.tsx` | J2 (migrazione), J3 |
+| J6 | Dati grezzi ed esportazione (spec §6): `jobs/rawdata.py` (JSON nostro in `data/grezzi/<fonte>/`, ultimo giro, 7 giorni, `strip_people`, HAR facoltativo) chiamato dai lettori; rotta di download solo per il proprietario; «Letto con» e «Allegati» in `jobs/export.py`; tetto delle pagine rese nei Limiti; client rigenerato | `jobs/rawdata.py`, `jobs/sources/recipe_page.py`, `jobs/sources/jsonld.py`, `jobs/export.py`, `api/routes/sources_raw.py` (nuovo), `frontend/src/components/Common/Technical.tsx`, `frontend/src/components/Sources/LimitsSection.tsx` | J2, J5 (client e allegati) |
+| J7 | Prova di accettazione (spec §9), roadmap, architettura, `errori.md` riunito (`scripts/riunisci_errori.py`), retrospettiva `docs/ottimizzazione/js-formati.md` | `docs/` | J4, J6 |
+
+**Gruppi in parallelo (file disgiunti, verificati):**
+1. **J0, J1, J3** insieme; J0 si unisce per prima (correzione di sicurezza). J1 tocca classificazione, catalogo e una
+   scheda delle Fonti; J3 tocca `manual`, documenti ed `extract_ai`; J0 i quattro punti del browser.
+2. **J2** da sola (riscrive `recipe_page` ed `endpoint_probe` dopo J0, usa `antibot` e `serve_js` di J1).
+3. **J4 e J5** insieme: J4 resta in `jobs/` (classificazione, ATS, feed, sitemap, `render.py`); J5 in `documents/`,
+   una rotta nuova e il dettaglio dell'annuncio. Solo J5 ha una migrazione e rigenera il client.
+4. **J6** dopo J5 (client, colonna «Allegati»), poi **J7**.
+
+## Note per chi esegue
+- **Repo esterni:** prima di copiare, rileggere il file alla fonte (righe, nomi, licenza): la ricerca online non è
+  verificabile dal PC senza rete. In cima al file portato `# Adattato da <progetto>/<percorso>` con licenza e commit.
+  Niente da webappanalyzer, ultimate-sitemap-parser o ClamAV oltre a idee e fatti riscritti (GPL).
+- **Prove reali:** solo pagine pubbliche, robots.txt rispettato e 1 richiesta ogni 2 s per dominio; mai stealth né
+  captcha; un sito protetto si segna e si salta. Pagine e risposte salvate fuori dal repo, nessun titolo o dato di
+  terzi nei documenti.
+- **RAM:** un solo Chromium alla volta, chiuso prima di NuExtract; mai prova col browser e con Ollama insieme.
+- **Misure da riportare** (J1, J7): annunci per pagina, siti `serve_js` e protetti, secondi per pagina, RAM massima
+  di Chromium, annunci da JSON contro DOM, 3 ripetizioni.
+- **Soglia:** se il browser supera 15 s o 600 MB per pagina, la regia lo chiede all'utente prima di attivarlo per
+  tutti i siti `serve_js` (spec §9). Nessuna impostazione predefinita cambia senza l'ok.
+- **J1:** il giro vero della classificazione (114 siti) in background con `timeout`; verificare che
+  `activate_selected` sappia creare la fonte con l'adattatore, altrimenti scriverlo nella PR.
+- **J2:** se la `Source.config` non basta per `serve_js`, dirlo nella PR prima di aggiungere una migrazione.
+
+## Registro
+| Tappa | PR | Esito |
+|---|---|---|

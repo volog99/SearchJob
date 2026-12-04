@@ -25,7 +25,7 @@ Sei fasi in ordine; idea, spec e piano finiscono con un ok esplicito dell'utente
 Dettagli: `docs/ottimizzazione/processo-di-lavoro.md`.
 1. **Idea:** domande di chiarimento con opzioni e una consigliata; si esplora il codice.
 2. **Riuso:** progetto, `third_party/`, online senza limiti di fonte (`docs/riuso/`). Nessuna dipendenza nuova:
-   si copia e si adatta, licenza annotata. Eccezioni approvate: `model2vec` per l'affinità in locale (11/11/2026),
+   si copia e si adatta, licenza annotata (GPL/AGPL: regola in «Riuso open source»). Eccezioni approvate: `model2vec` per l'affinità in locale (11/11/2026),
    Leaflet (BSD-2, copiato) per la mappa degli annunci (12/11/2026), `pytest-xdist` (MIT) solo come dipendenza di
    sviluppo per `check.sh` (03/12/2026). Un'eccezione nuova si chiede.
 3. **Spec** in `docs/superpowers/specs/`, con le scelte dell'utente e i pezzi di riuso; solo dopo domande e ok.
@@ -93,6 +93,10 @@ Dettagli: `docs/ottimizzazione/processo-di-lavoro.md`.
   `docs/riuso/2026-11-08-progetti-open-source.md`, spesso esiste già in `third_party/`.
 - `third_party/` non si importa mai a runtime: il pezzo si porta nel modulo giusto, si adatta e si testa, con in cima
   al file `# Adattato da <progetto>/<percorso>`.
+- GPL, AGPL e licenze simili (decisione dell'utente, 04/12/2026): si possono usare se ne vale la pena. Prima (a)
+  programma esterno chiamato come processo separato, o (b) idea o dati di fatto riscritti da noi; (c) copia del codice
+  solo con l'ok esplicito dell'utente per quel pezzo, perché renderebbe SearchJob GPL/AGPL (oggi il repo non ha un
+  file di licenza). Nella ricerca di riuso ogni pezzo GPL/AGPL indica (a), (b) o (c) e il motivo.
 
 ## Regole non negoziabili
 - Nessun testo verso un provider AI cloud senza `privacy.pseudonymize()`.

@@ -67,6 +67,12 @@ Com'è fatto il sistema: [`architettura.md`](architettura.md). Regole: [`../AGEN
     impostazione predefinita è cambiata.
   - [ ] 9 pagine `layout` su 20 non hanno annunci nel testo statico (Adecco, Manpower, Synergie, Michael Page e
     sezioni senza offerte): l'esito `layout` non basta a dire che il sito si legge senza browser.
+- [ ] **Piano [Siti JavaScript, formati e download dei dati](superpowers/plans/2026-12-04-js-formati.md)**
+  (richiesta dell'utente, 04/12/2026; spec approvato il 04/12/2026, piano in attesa di approvazione): classificazione
+  corretta, lettura col browser per i siti che servono JavaScript, PDF/Word/Excel/locandine/widget ATS/RSS/sitemap,
+  allegati nei Documenti, dati grezzi ed esportazione arricchita; tappe J0–J7.
+  - J0 corregge un problema di sicurezza **già presente**: le pagine aperte con Chromium non bloccano i Service
+    Worker, che sfuggono al filtro di rete `webpolicy.guard_requests`; si fa per prima.
 - [ ] **Prossimo passo — prova reale dell'utente sul PC (fase 6 del processo):** i passi sono in
   [`prove/stabilizzazione.md`](prove/stabilizzazione.md): 1 avvio da `Avvia SearchJob.bat`, 2 ricerca vera sulle
   fonti attive, 3 bacheca da tastiera e frecce su «Sposta in…» chiuso (in Chrome su Windows possono spostare la
