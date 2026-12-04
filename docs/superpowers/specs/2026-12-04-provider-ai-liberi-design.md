@@ -50,7 +50,7 @@ Percorsi relativi a `backend/searchjob/`.
 | `jobs/manual.py:187`, `jobs/sources/extract_ai.py:174` `scan_reader` | locandine e PDF scansionati degli annunci solo con la visione sul PC | Immagine pubblica: va anche al cloud, senza conferma (decisione 5) |
 | `api/routes/sources.py:89-92` + `frontend/src/components/Sources/LocalReadingSwitch.tsx` | interruttore «Leggi con il modello locale» | «Leggi con l'AI invece della ricetta», con il provider dell'Estrattore scritto accanto e un link alle impostazioni. Campo API `local_reading` → `ai_reading`; la chiave salvata `modello_locale` resta (nessuna migrazione dei dati), costante rinominata `AI_READING` |
 | `documents/models.py:9` `SENSITIVE = ("identita", "salute")` | identità e salute mai all'AI | `SENSITIVE = ("identita",)`: la salute è libera (decisione 4) |
-| `checks/rules.py:109-110` Revisore | filtra solo `d.category`, escludendo identità e salute | Prende solo i documenti con `status == "analizzato"` e `category != "identita"`: una categoria vuota non basta a dire «non è identità» (ruolo automatico: non può chiedere conferma, §5.2) |
+| `checks/rules.py:109-110` Revisore | filtra solo `d.category`, escludendo identità e salute | Prende solo i documenti con `status == "analizzato"` e `category != "identita"`, scartando anche i testi con `detect_identity` vero: una categoria vuota non basta a dire «non è identità» (ruolo automatico: non può chiedere conferma, §5.2) |
 | `profiles/proposals.py:71-82` `analyze_document` | `detect_identity` (solo testo), poi l'Analista; la categoria scelta dall'utente è ignorata; documento sanitario: nessuna AI | Salta l'AI se `doc.category == "identita"` (scelta dall'utente) o se il documento è nel dubbio (§5.3), senza conferma in mano; la Salute è analizzata come gli altri; nessuna rianalisi automatica dei documenti già caricati (pulsante «Analizza di nuovo») |
 | `documents/identity.py`, `documents/classify.py` | identità riconosciuta sul PC (MRZ, parole), mai all'AI | Il riconoscimento resta sul PC e **viene prima** di qualunque invio (§5.3); `classify.sensitive` (da `tipi.yaml`) resta come etichetta, non blocca più |
 | `frontend/src/components/Profile/documentKind.ts:36` | «Salute (solo sul PC)» | «Salute» |
@@ -171,7 +171,10 @@ della catena documenti la trasforma in «nessuna AI».
    escluderlo (testo sotto la soglia di `vision.needs_help` e nessun tipo riconosciuto) o la categoria è vuota con OCR
    vuoto, con un provider cloud non parte nulla in automatico: il documento va in `da_confermare` e `document.analyze` non
    è inoltrato (§3). La categoria «identita» scelta dall'utente vale sempre, anche con testo chiarissimo.
-3. Per `IDENTITY_TEXT`: righe MRZ tolte (`documents/mrz`) e poi `pseudonymize` come per ogni testo.
+   **Dopo una conferma** su un documento nel dubbio o d'identità (testo o «Invia anche l'immagine, questa volta») si
+   chiama sempre `_archive_identity` (`profiles/proposals.py:116`): categoria `identita` e `doc.text = None`, qualunque
+   sia la risposta dell'Analista (`proposals.py:91` altrimenti userebbe la sua `category`, anche vuota, e lascerebbe il testo in
+   chiaro). Il Revisore scarta anche i testi con `detect_identity(d.text)` (`documents/identity.py:46`) vero.3. Per `IDENTITY_TEXT`: righe MRZ tolte (`documents/mrz`) e poi `pseudonymize` come per ogni testo.
 4. Al cloud il testo; l'immagine solo con la conferma della tabella §5.2.
 
 ## 6. Scelta iniziale del provider (decisione 6)
@@ -242,10 +245,12 @@ della catena documenti la trasforma in «nessuna AI».
 - Contratto AST: nessun chiamante passa `local_models_only` tranne `extract_ai._read_local`; nessun `local_only=` rimasto.
 - Documenti: caricamento di una foto d'identità finta con il Lettore di foto su un cloud finto → zero chiamate,
   documento «da confermare»; foto di un attestato finto → al cloud solo testo; Salute → analizzata; Revisore → niente
-  identità; rotta `analyze` con 409 dallo stato salvato (nessun OCR nella richiesta) e lavoro avviato con conferma;
+  identità (anche per `detect_identity`); rotta `analyze` con 409 dallo stato salvato (nessun OCR nella richiesta) e lavoro avviato con conferma;
   `cloud_image_ok` ricordato solo per i documenti non d'identità; con categoria vuota e con OCR vuoto: stato
   `da_confermare`, `document.analyze` non inoltrato, Analista e Revisore non chiamati; categoria «identita» scelta
-  dall'utente rispettata; `ConsentRequired` non inghiottita da `vision.read_image`.
+  dall'utente rispettata; `ConsentRequired` non inghiottita da `vision.read_image`; documento nel dubbio + conferma + Analista finto con
+  `category: null` (e con una categoria diversa da `identita`) → stato `identita`, `doc.text` vuoto, Revisore senza
+  input; testo analizzato con `detect_identity` vero e categoria vuota → scartato dal Revisore.
 - Scelta iniziale: `GET /ai/first-choice` vuoto senza provider; scelta salvata → `chosen_at`; senza scelta il
   Lettore di foto resta sul PC.
 - Fonti: scelta per sito con l'Estrattore su un cloud finto (scelta fatta) → la pagina va al cloud pseudonimizzata;
