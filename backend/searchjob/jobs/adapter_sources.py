@@ -8,7 +8,8 @@ from typing import Any
 
 from sqlmodel import Session
 
-from searchjob.catalog import UserSite, user_sites
+from searchjob import catalog
+from searchjob.catalog import UserSite
 from searchjob.jobs import site_survey
 from searchjob.jobs.find_sources import Activation
 from searchjob.jobs.models import Source
@@ -36,7 +37,7 @@ def activate_adapter(session: Session, profile_id: Any, address: str, adapter: s
     """Accende la fonte dell'adattatore dedicato al sito dell'elenco con questo indirizzo."""
     from searchjob.jobs.sources import ensure_default_sources
 
-    site = next((s for s in user_sites() if s.address == address), None)
+    site = next((s for s in catalog.user_sites() if s.address == address), None)
     verified = _verified(site) if site is not None else None
     key = _agency_key(site) if site is not None and verified == AGENCY else None
     if site is None or verified is None or verified != adapter or (verified == AGENCY and key is None):
