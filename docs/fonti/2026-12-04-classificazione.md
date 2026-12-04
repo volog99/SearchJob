@@ -7,7 +7,7 @@ si riempie solo con JavaScript (`serve_js`); «sito protetto» = pagina di verif
 «Annunci» = offerte JSON-LD lette nella prova, solo per `jsonld_ats`. Nessun sito è stato attivato: si
 sceglie nella pagina Fonti.
 
-Totale 114: layout 51, non letto 23, solo_email 13, api_ufficiale 8, vietato 6, adattatore 6, endpoint_pubblico 4, jsonld_ats 3. Segnali: serve_js 1, protetti 9.
+Totale 114: layout 51, non letto 24, solo_email 11, api_ufficiale 9, vietato 6, adattatore 6, endpoint_pubblico 4, jsonld_ats 3. Segnali: serve_js 1, protetti 7.
 
 | Sito | Indirizzo | Esito | Motivo | Adattatore | JS | Annunci |
 |---|---|---|---|---|---|---|
@@ -18,7 +18,7 @@ Totale 114: layout 51, non letto 23, solo_email 13, api_ufficiale 8, vietato 6, 
 | Jooble | jooble.org | vietato | Sito che SearchJob non legge (rete privata, portale vietato o aggregatore) | jooble | — | — |
 | Glassdoor | glassdoor.it | solo_email | Il portale vieta la lettura automatica nei termini d'uso | — | — | — |
 | Subito.it Lavoro | subito.it | solo_email | sito protetto: avvisi email o a mano (accesso negato) | — | — | — |
-| Bakeca.it Lavoro | bakeca.it | solo_email | sito protetto: avvisi email o a mano (Cloudflare (pagina di verifica)) (letta la sezione lavoro /annunci/altre-offerte-di-lavoro/) | — | — | — |
+| Bakeca.it Lavoro | bakeca.it | solo_email | sito protetto: avvisi email o a mano (Cloudflare (pagina di verifica)) | — | — | — |
 | Trovolavoro | trovolavoro.com | layout | Nessun dato strutturato: serve imparare il layout della pagina (letta la sezione lavoro /it/careers/latest_jobs) | — | — | — |
 | Repubblica Lavoro | repubblica.it | layout | Nessun dato strutturato: serve imparare il layout della pagina | — | — | — |
 | Adzuna | adzuna.it | vietato | Sito che SearchJob non legge (rete privata, portale vietato o aggregatore) | adzuna | — | — |
@@ -84,7 +84,7 @@ Totale 114: layout 51, non letto 23, solo_email 13, api_ufficiale 8, vietato 6, 
 | Portali regionali CPI (Lavoro per Te, Sintesi, Porta Futuro…) | — | — | indirizzo mancante | — | — | — |
 | Welcome to the Jungle | welcometothejungle.com | solo_email | sito protetto: avvisi email o a mano (risponde HTTP 403 con una pagina) (letta la sezione lavoro /en/get-started/job-title) | — | — | — |
 | Wellfound | wellfound.com | layout | Nessun dato strutturato: serve imparare il layout della pagina (indizio: Cloudflare) | — | — | — |
-| Techcompenso | techcompenso.com | solo_email | sito protetto: avvisi email o a mano (risponde HTTP 429 con una pagina) | — | — | — |
+| Techcompenso | techcompenso.com | — | risponde HTTP 429 (temporaneo) | — | — | — |
 | Remote.co | remote.co | solo_email | sito protetto: avvisi email o a mano (accesso negato) | — | — | — |
 | We Work Remotely | weworkremotely.com | jsonld_ats | Collegamento a una piattaforma di selezione nota | weworkremotely | — | 0 |
 | Remotive | remotive.com | api_ufficiale | Il sito offre un'API per sviluppatori | remotive | — | — |
@@ -108,7 +108,7 @@ Totale 114: layout 51, non letto 23, solo_email 13, api_ufficiale 8, vietato 6, 
 | Nurse24 | nurse24.it | layout | Nessun dato strutturato: serve imparare il layout della pagina (letta la sezione lavoro /infermiere/concorsi-infermieri/notizie-concorsi-infermieri.html) | — | — | — |
 | Edilportale | edilportale.com | layout | Nessun dato strutturato: serve imparare il layout della pagina (letta la sezione lavoro /news/sicurezza_sul_lavoro) | — | — | — |
 | AgriLavoro | agrilavoro.it | — | irraggiungibile (connessione non riuscita) | — | — | — |
-| Gambero Rosso | gamberorosso.it | solo_email | sito protetto: avvisi email o a mano (Cloudflare (pagina di verifica)) | — | — | — |
+| Gambero Rosso | gamberorosso.it | api_ufficiale | Il sito offre un'API per sviluppatori | — | — | — |
 | Artribune | artribune.com | layout | Nessun dato strutturato: serve imparare il layout della pagina (letta la sezione lavoro /category/jobs/) (indizio: Cloudflare) | — | — | — |
 | Exibart | exibart.com | layout | Nessun dato strutturato: serve imparare il layout della pagina (letta la sezione lavoro /categoria/bandi-e-concorsi/) | — | — | — |
 | Trasporti-Italia / Lavoro Autisti | — | — | indirizzo mancante | — | — | — |

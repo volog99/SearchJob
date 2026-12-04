@@ -60,8 +60,7 @@ bakeca_it_lavoro:
   categoria: Generalisti e aggregatori
   esito: solo_email
   verificato_il: '2026-12-04'
-  pagina: https://www.bakeca.it/annunci/altre-offerte-di-lavoro/
-  motivo: 'sito protetto: avvisi email o a mano (Cloudflare (pagina di verifica)) (letta la sezione lavoro /annunci/altre-offerte-di-lavoro/)'
+  motivo: 'sito protetto: avvisi email o a mano (Cloudflare (pagina di verifica))'
 trovolavoro:
   nome: Trovolavoro
   indirizzo: trovolavoro.com
@@ -515,6 +514,7 @@ eures:
   categoria: Pubblica amministrazione e istituzionali
   esito: adattatore
   verificato_il: '2026-12-04'
+  pagina: https://european-union.europa.eu/select-language?destination=/node/1
   motivo: 'letto dall''adattatore dedicato «eures»; la pagina: Nessun dato strutturato: serve imparare il layout della pagina'
   adattatore: eures
 gazzetta_ufficiale:
@@ -570,9 +570,9 @@ techcompenso:
   nome: Techcompenso
   indirizzo: techcompenso.com
   categoria: Startup, tech, digitale, remoto
-  esito: solo_email
+  esito: null
   verificato_il: '2026-12-04'
-  motivo: 'sito protetto: avvisi email o a mano (risponde HTTP 429 con una pagina)'
+  motivo: risponde HTTP 429 (temporaneo)
 remote_co:
   nome: Remote.co
   indirizzo: remote.co
@@ -746,9 +746,9 @@ gambero_rosso:
   nome: Gambero Rosso
   indirizzo: gamberorosso.it
   categoria: Settori specifici
-  esito: solo_email
+  esito: api_ufficiale
   verificato_il: '2026-12-04'
-  motivo: 'sito protetto: avvisi email o a mano (Cloudflare (pagina di verifica))'
+  motivo: Il sito offre un'API per sviluppatori
 artribune:
   nome: Artribune
   indirizzo: artribune.com
