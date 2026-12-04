@@ -38,7 +38,7 @@ def _loads(text: str) -> Any:
         return None
     try:
         return json.loads(text)
-    except ValueError:
+    except (ValueError, RecursionError):  # anche JSON annidato oltre il limite di Python
         return None
 
 
@@ -116,8 +116,8 @@ def _flight_rows(data: bytes) -> list[Any]:
             continue
         try:
             values.append(json.loads(raw))
-        except ValueError:
-            continue  # riga che non è JSON: si salta, le altre restano
+        except (ValueError, RecursionError):
+            continue  # riga che non è JSON (o annidata oltre il limite): si salta, le altre restano
     return values
 
 
@@ -261,7 +261,7 @@ def unique_postings(data: list[Any]) -> list[dict[str, Any]]:
         for item in job_list(block):
             try:
                 key = json.dumps(item, sort_keys=True, default=str)
-            except ValueError:  # riferimento circolare (devalue li ammette)
+            except (ValueError, RecursionError):  # riferimento circolare (devalue li ammette) o troppo annidato
                 key = str(id(item))
             if key not in seen:
                 seen.add(key)

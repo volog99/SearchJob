@@ -90,3 +90,20 @@ def test_nothing_or_broken_never_raises() -> None:
 def test_huge_script_is_skipped() -> None:
     big = json.dumps({"jobs": JOBS, "pad": "x" * (embedded_json.MAX_SCRIPT + 1)})
     assert embedded_json.postings(_page(f'<script id="__NEXT_DATA__" type="application/json">{big}</script>')) == []
+
+
+def test_deep_and_cyclic_data_never_raise() -> None:
+    deep = "[" * 100_000 + "]" * 100_000
+    assert embedded_json.postings(_page(f'<script id="__NEXT_DATA__" type="application/json">{deep}</script>')) == []
+    assert embedded_json.postings(_flight(f"1:{deep}\n")) == []
+    deep_obj: list = []
+    node = deep_obj
+    for _ in range(100_000):
+        node.append([])
+        node = node[0]
+    assert embedded_json.unique_postings([{"jobs": [{"title": "Cuoco", "extra": deep_obj}]}]) == [
+        {"title": "Cuoco", "extra": deep_obj}]
+    cyclic = [{"offerte": 1}, [2], {"title": 3, "io": 2}, "Cuoco"]  # l'annuncio rimanda a sé stesso
+    html = _page(f'<script type="application/json" id="__NUXT_DATA__">{json.dumps(cyclic)}</script>')
+    found = embedded_json.postings(html)
+    assert len(found) == 1 and found[0]["title"] == "Cuoco" and found[0]["io"] is found[0]

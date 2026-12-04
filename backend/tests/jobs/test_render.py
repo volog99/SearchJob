@@ -52,7 +52,7 @@ class _Route:
         assert max_redirects == 0  # i redirect si seguono a mano, un passo alla volta
         target = self.chain.get(self.request.url)
         return SimpleNamespace(status=302, headers={"location": target}) if target else SimpleNamespace(
-            status=200, headers={})
+            status=200, headers={"content-type": "text/html"}, body=lambda: HTML.encode())
 
     def fulfill(self, **kwargs: Any) -> None:
         self.outcome = "continue"
@@ -63,10 +63,12 @@ class _Route:
 
 class _Response:
     def __init__(self, url: str, body: bytes, *, ctype: str = "application/json", length: int | None = -1,
-                 method: str = "GET", headers: dict[str, str] | None = None, status: int = 200) -> None:
+                 method: str = "GET", headers: dict[str, str] | None = None, status: int = 200,
+                 encoding: str = "") -> None:
         self.url, self.status, self._body, self.read = url, status, body, False
         declared = len(body) if length == -1 else length
-        self.headers = {"content-type": ctype, **({"content-length": str(declared)} if declared is not None else {})}
+        self.headers = {"content-type": ctype, **({"content-length": str(declared)} if declared is not None else {}),
+                        **({"content-encoding": encoding} if encoding else {})}
         self.request = _Request(url, method=method, headers=headers, size=len(body))
 
     def body(self) -> bytes:
@@ -100,6 +102,8 @@ class _Page:
 
     def goto(self, url: str, **kwargs: Any) -> _Response:
         self.site.log.append("goto")
+        self.site.timeouts.append(kwargs.get("timeout"))
+        self.site.clock[0] += self.site.goto_seconds
         if self._send(_Request(url, kind="document", navigation=True)) == "abort":
             raise PlaywrightError("net::ERR_BLOCKED_BY_CLIENT")
         if url in self.site.chain:
@@ -121,7 +125,9 @@ class _Page:
     def content(self) -> str:
         return self.site.html
 
-    def evaluate(self, script: str, args: Any) -> Any:
+    def evaluate(self, script: str, args: Any = None) -> Any:
+        if "getEntriesByType" in script:
+            return self.site.perf  # [indirizzo, byte decompressi] dalla Resource Timing del browser
         return self.site.state
 
 
@@ -136,6 +142,9 @@ class _Site:
         self.responses: list[_Response] = []
         self.main = _Response(URL, HTML.encode(), ctype="text/html")
         self.goto_error, self.idle_error = "", False
+        self.perf: list[list[Any]] = []
+        self.timeouts: list[Any] = []
+        self.clock, self.goto_seconds = [0.0], 0.0
         self.launched = 0
 
 
@@ -381,3 +390,75 @@ def test_browser_that_does_not_start(site: _Site, monkeypatch: pytest.MonkeyPatc
     with _robots("") as client, pytest.raises(render.RenderFailed) as exc:
         render.read_page(URL, None, "recipe_page", client=client)
     assert str(exc.value) == render.NO_BROWSER and "Executable" not in str(exc.value)
+
+
+# --- revisione indipendente della PR #55 --------------------------------------------------------------------------
+
+def test_compressed_json_size_is_the_decoded_one(site: _Site, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Con `Content-Encoding` il `content-length` è quello compresso: vale la dimensione decompressa della Resource
+    Timing; senza, solo gzip o deflate con il rapporto massimo di deflate; brotli e altri senza misura no."""
+    monkeypatch.setattr(render, "RESPONSE_MAX", 100_000)
+    body = json.dumps({"jobs": JOBS}).encode()
+    known = _Response("https://ditta-finta.it/api/nota", body, length=40, encoding="gzip")
+    bomb = _Response("https://ditta-finta.it/api/bomba", body, length=40, encoding="gzip")
+    small_gzip = _Response("https://altro-finto.io/api/piccola", body, length=90, encoding="gzip")
+    big_gzip = _Response("https://altro-finto.io/api/grande", body, length=200, encoding="gzip")
+    brotli = _Response("https://altro-finto.io/api/br", body, length=40, encoding="br")
+    twice = _Response("https://altro-finto.io/api/due", body, length=40, encoding="gzip, gzip")
+    site.perf = [[known.url, len(body)], [bomb.url, 500_000_000]]
+    site.responses = [known, bomb, small_gzip, big_gzip, brotli, twice]
+    out = _render()
+    assert [c.url for c in out.json_responses] == [known.url, small_gzip.url]
+    assert not bomb.read and not big_gzip.read and not brotli.read and not twice.read
+
+
+def _hop(response: Any) -> _Route:
+    route = _Route(_Request(URL, kind="document", navigation=True), {})
+    route.fetch = lambda max_redirects=None: response  # type: ignore[method-assign]
+    webpolicy._one_hop(route, lambda target: None)
+    return route
+
+
+class _Main(SimpleNamespace):
+    def body(self) -> bytes:
+        self.read = True
+        return self.content
+
+
+@pytest.mark.parametrize(("headers", "content", "outcome"), [
+    ({"content-type": "text/html; charset=utf-8", "content-length": "20"}, b"<html></html>", "continue"),
+    ({"content-type": "text/html", "content-length": "2000"}, b"x", "abort"),  # dichiarata oltre il tetto
+    ({"content-type": "text/html", "content-encoding": "gzip"}, b"x" * 1500, "abort"),  # decompressa oltre il tetto
+    ({"content-type": "text/html", "content-encoding": "gzip"}, b"<html></html>", "continue"),
+    ({"content-type": "application/zip", "content-length": "20"}, b"PK", "abort"),  # non è una pagina
+])
+def test_main_page_size_and_type_checked_before_the_browser_gets_it(monkeypatch: pytest.MonkeyPatch,
+                                                                    headers: dict[str, str], content: bytes,
+                                                                    outcome: str) -> None:
+    monkeypatch.setattr(webpolicy, "MAX_BYTES", 1000)
+    main = _Main(status=200, headers=headers, content=content, read=False)
+    assert _hop(main).outcome == outcome
+    assert not (main.read and "content-length" in headers and "content-encoding" not in headers)
+
+
+@pytest.mark.parametrize("where", ["state", "response", "embedded"])
+def test_deeply_nested_json_does_not_stop_the_page(site: _Site, where: str) -> None:
+    deep = "[" * 100_000 + "]" * 100_000
+    if where == "state":
+        site.state = {"__NUXT__": deep}
+    elif where == "response":
+        site.responses = [_Response("https://ditta-finta.it/api/profonda", deep.encode())]
+    else:
+        site.html = HTML.replace("</body>", f'<script id="__NEXT_DATA__" type="application/json">{deep}</script>'
+                                            "</body>")
+    assert render.jobs(_render(), URL, "recipe_page") == []
+
+
+def test_page_time_cap_covers_redirects_and_the_wait(site: _Site, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(render.time, "monotonic", lambda: site.clock[0])
+    site.goto_seconds = 20.0
+    site.chain = {URL: URL + "?1", URL + "?1": URL + "?2", URL + "?2": URL + "?3"}
+    out = _render()
+    assert out.reason == render.TOO_SLOW
+    assert site.timeouts[0] == render.GOTO_MS and site.timeouts[1] == (render.PAGE_SECONDS - 20) * 1000
+    assert len(site.timeouts) == 3  # al terzo passo il tempo è finito: niente quarto goto

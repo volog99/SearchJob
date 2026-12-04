@@ -82,7 +82,7 @@ def _public(cap: Captured, page_html: str) -> tuple[bool, dict[str, str]]:
 def _body(cap: Captured) -> Any:
     try:
         return json.loads(cap.body)
-    except ValueError:
+    except (ValueError, RecursionError):
         return None
 
 

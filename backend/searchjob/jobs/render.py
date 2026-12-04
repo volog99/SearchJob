@@ -36,6 +36,8 @@ PAGE_MAX = 2 * RESPONSE_MAX  # byte di tutte le risposte lette di una pagina
 STATE_MAX = embedded_json.MAX_SCRIPT  # caratteri di uno stato JavaScript
 HTML_MAX = RESPONSE_MAX  # caratteri del DOM finale
 GOTO_MS = 30_000
+DEFLATE_RATIO = 1032  # rapporto massimo di gzip e deflate: con questi la dimensione decompressa ha un tetto noto
+_SIZES_JS = "() => performance.getEntriesByType('resource').map(e => [e.name, e.decodedBodySize])"
 MAX_REDIRECTS = 5
 PAGE_SECONDS = 45.0  # tempo massimo per pagina, attesa della rete compresa
 STATE_NAMES = ("__NUXT__", "__NEXT_DATA__", "__INITIAL_STATE__", "__APOLLO_STATE__", "__PRELOADED_STATE__")
@@ -142,13 +144,18 @@ def _render(page: Any, url: str, lim: Limits | None, client: httpx.Client, robot
     responses: list[Any] = []
     page.on("response", lambda response: responses.append(response))  # Playwright non accetta un metodo builtin
 
+    def left_ms() -> float:
+        return (PAGE_SECONDS - (time.monotonic() - started)) * 1000
+
     def navigate(target: str) -> Any:
-        """Segue i redirect un passo alla volta (ognuno ripassa dal filtro): la risposta finale, o `Rendered` col
-        motivo per cui la pagina non si legge."""
+        """Segue i redirect un passo alla volta (ognuno ripassa dal filtro) dentro il tempo della pagina: la risposta
+        finale, o `Rendered` col motivo per cui la pagina non si legge."""
         for _hop in range(MAX_REDIRECTS + 1):
             hops.clear()
+            if left_ms() <= 0:
+                return Rendered(reason=TOO_SLOW)
             try:
-                main = page.goto(target, wait_until="domcontentloaded", timeout=GOTO_MS)
+                main = page.goto(target, wait_until="domcontentloaded", timeout=min(GOTO_MS, left_ms()))
             except PlaywrightError as exc:
                 if refused:
                     raise manual.RobotsDisallowed(refused[0]) from None
@@ -162,9 +169,9 @@ def _render(page: Any, url: str, lim: Limits | None, client: httpx.Client, robot
         return Rendered(reason="La pagina rimanda ad altre pagine troppe volte")
 
     def settle() -> None:
-        if (left := PAGE_SECONDS - (time.monotonic() - started)) > 0:
+        if (left := left_ms()) > 0:
             try:
-                page.wait_for_load_state("networkidle", timeout=left * 1000)
+                page.wait_for_load_state("networkidle", timeout=left)
             except PlaywrightError:
                 pass  # una pagina che non smette mai di chiedere dati si legge com'è
 
@@ -184,7 +191,8 @@ def _render(page: Any, url: str, lim: Limits | None, client: httpx.Client, robot
     blocked, why = antibot.is_blocked(status, html, dict(main.headers) if main is not None else {})
     if blocked:
         return Rendered(status=status, reason=PROTECTED.format(why))
-    return Rendered(html, _read_json(responses, PlaywrightError), status, "", _state(page, PlaywrightError))
+    return Rendered(html, _read_json(responses, PlaywrightError, _decoded_sizes(page, PlaywrightError)), status, "",
+                    _state(page, PlaywrightError))
 
 
 def _declared(headers: dict[str, str]) -> int | None:
@@ -194,9 +202,41 @@ def _declared(headers: dict[str, str]) -> int | None:
         return None
 
 
-def _read_json(responses: list[Any], error: type[Exception]) -> list[Captured]:
-    """Corpi JSON delle risposte, dentro la sessione: tipo e lunghezza si controllano prima di `body()`; senza
-    `content-length` vale la dimensione che il browser ha ricevuto. Un corpo più lungo del dichiarato si scarta."""
+def _decoded_sizes(page: Any, error: type[Exception]) -> dict[str, int]:
+    """Byte decompressi delle risposte secondo il browser (Resource Timing): 0 = non noti (altro sito senza
+    `Timing-Allow-Origin`)."""
+    try:
+        entries = page.evaluate(_SIZES_JS)
+    except error:
+        return {}
+    sizes: dict[str, int] = {}
+    for entry in entries if isinstance(entries, list) else []:
+        if isinstance(entry, list) and len(entry) == 2 and isinstance(entry[0], str) and isinstance(entry[1], int):
+            sizes[entry[0]] = max(sizes.get(entry[0], 0), entry[1])
+    return sizes
+
+
+def _size(response: Any, headers: dict[str, str], decoded: dict[str, int]) -> int | None:
+    """Byte del corpo decompresso prima di leggerlo, o None se non si possono sapere. Con `Content-Encoding` il
+    `content-length` è la dimensione compressa: vale quella del browser, altrimenti solo gzip e deflate hanno un tetto
+    noto (`DEFLATE_RATIO`); brotli, zstd e codifiche doppie senza misura non si leggono."""
+    if known := decoded.get(response.url):
+        return known
+    encoded = _declared(headers)
+    if encoded is None:
+        encoded = int(response.request.sizes().get("responseBodySize") or 0)  # come ricevuta dal browser
+    codings = [c for c in (p.strip().lower() for p in headers.get("content-encoding", "").split(",")) if c
+               and c != "identity"]
+    if not codings:
+        return encoded
+    if len(codings) == 1 and codings[0] in ("gzip", "x-gzip", "deflate"):
+        return encoded * DEFLATE_RATIO
+    return None
+
+
+def _read_json(responses: list[Any], error: type[Exception], decoded: dict[str, int]) -> list[Captured]:
+    """Corpi JSON delle risposte, dentro la sessione: tipo e dimensione decompressa (`_size`) si controllano prima di
+    `body()`. Un corpo più lungo del previsto si scarta."""
     out: list[Captured] = []
     total = 0
     for response in responses:
@@ -205,10 +245,8 @@ def _read_json(responses: list[Any], error: type[Exception]) -> list[Captured]:
             content_type = headers.get("content-type", "")
             if "json" not in content_type.lower():
                 continue
-            size = _declared(headers)
-            if size is None:
-                size = int(response.request.sizes().get("responseBodySize") or 0)
-            if size > RESPONSE_MAX or total + size > PAGE_MAX:
+            size = _size(response, headers, decoded)
+            if size is None or size > RESPONSE_MAX or total + size > PAGE_MAX:
                 continue
             body = response.body()
             if len(body) > RESPONSE_MAX or total + len(body) > PAGE_MAX:
@@ -240,7 +278,7 @@ def jobs(rendered: Rendered, page_url: str, kind: str, company: str | None = Non
     for text in rendered.state.values():
         try:
             data.append(json.loads(text))
-        except ValueError:
+        except (ValueError, RecursionError):
             continue
     data += embedded_json.extract(rendered.html)
     data += endpoint_probe.public_data(rendered.json_responses, rendered.html)

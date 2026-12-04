@@ -2,6 +2,7 @@
 nella sessione, immagini non scaricate, stato JavaScript, robots.txt anche dopo un redirect. Marcato «browser»: gira
 in check.sh e in CI, non in quick.sh."""
 
+import gzip
 import http.server
 import json
 import threading
@@ -57,8 +58,14 @@ class _Site(http.server.BaseHTTPRequestHandler):
             self._send(302, b"", "text/html", {"location": "/privato/offerte"})
         elif self.path in ("/vai-bene", "/ancora"):
             self._send(301, b"", "text/html", {"location": "/ancora" if self.path == "/vai-bene" else "/lavora"})
+        elif self.path == "/compressa":
+            self._send(200, gzip.compress(PAGE.encode()), "text/html; charset=utf-8", {"content-encoding": "gzip"})
         elif self.path == "/api/offerte":
-            self._send(200, json.dumps({"jobs": JOBS}).encode(), "application/json")
+            body = json.dumps({"jobs": JOBS}).encode()
+            if "gzip" in (self.headers.get("accept-encoding") or ""):
+                self._send(200, gzip.compress(body), "application/json", {"content-encoding": "gzip"})
+            else:
+                self._send(200, body, "application/json")
         else:
             self._send(404, b"", "text/plain")
 
@@ -111,3 +118,12 @@ def test_allowed_redirects_are_followed_one_hop_at_a_time(site: str, monkeypatch
     assert out.reason == "" and "<li>Magazziniere</li>" in out.html
     assert waited == ["/robots.txt", "/vai-bene", "/ancora", "/lavora"]  # ritmo su ogni passo
     assert _Site.asked.count("/lavora") == 1  # nessuna pagina scaricata due volte
+
+
+def test_compressed_page_and_json(site: str) -> None:
+    """Pagina e JSON compressi: il browser riceve la pagina giusta (niente doppia decompressione) e il JSON dello
+    stesso sito si legge con la dimensione decompressa misurata dal browser."""
+    out = render.render_page(f"{site}/compressa")
+    assert out.reason == "" and "<li>Magazziniere</li>" in out.html
+    assert sorted(j.title for j in render.jobs(out, f"{site}/compressa", "recipe_page")) == [
+        "Autista", "Cuoco", "Magazziniere"]

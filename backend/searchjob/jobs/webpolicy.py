@@ -154,6 +154,30 @@ def guard_requests(page: Any, start_url: str, *, block_media: bool = False,
     page.route("**/*", handle)
 
 
+_PAGE_TYPES = ("html", "xml", "text/plain")
+
+
+def _page_ok(response: Any) -> bool:
+    """Pagina principale da dare al browser: una pagina web entro `MAX_BYTES`. Con una lunghezza dichiarata e senza
+    compressione basta l'intestazione; altrimenti si misura il corpo decompresso prima di passarlo."""
+    headers = {k.lower(): v for k, v in response.headers.items()}
+    content_type = headers.get("content-type", "").lower()
+    if content_type and not any(t in content_type for t in _PAGE_TYPES):
+        return False
+    try:
+        declared = int(headers.get("content-length") or 0)
+    except ValueError:
+        declared = 0
+    if declared > MAX_BYTES:
+        return False
+    if declared and not headers.get("content-encoding"):
+        return True
+    try:
+        return len(response.body()) <= MAX_BYTES
+    except Exception:  # noqa: BLE001 - corpo che non si legge: la pagina non si apre
+        return False
+
+
 def _one_hop(route: Any, on_redirect: Callable[[str], None]) -> None:
     """Un passo della navigazione: la risposta va al browser solo se non è un redirect."""
     try:
@@ -162,6 +186,9 @@ def _one_hop(route: Any, on_redirect: Callable[[str], None]) -> None:
         route.abort("failed")
         return
     location = response.headers.get("location") if 300 <= response.status < 400 else None
+    if not location and not _page_ok(response):
+        route.abort("blockedbyclient")
+        return
     if location:
         on_redirect(urljoin(route.request.url, location))
         # pagina vuota e non un errore: dopo un `abort` Chromium apre la sua pagina d'errore, che interrompe la

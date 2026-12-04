@@ -113,13 +113,15 @@ class RecipePageAdapter:
             row = session.exec(select(SourceRecipe).where(SourceRecipe.source_id == source.id)).first()
             local_turn(session, source.profile_id, local_only=True)  # tetto pieno: la pagina non si scarica
             lim = limits(session)
-            robots: dict[str, Any] = {}  # robots.txt condiviso tra la pagina e le sue locandine
-            found: list[RawJob] = []
-            if uses_browser(source, Recipe.model_validate(row.recipe) if row is not None else None):
-                html, found = render.read_page(url, lim, "recipe_page", client=client, robots=robots,
-                                               company=source.name or None)
-            else:
-                html = fetch_page(url, client, robots, respect_robots=lim.respect_robots, lim=lim)
+            recipe = Recipe.model_validate(row.recipe) if row is not None else None
+        robots: dict[str, Any] = {}  # robots.txt condiviso tra la pagina e le sue locandine
+        found: list[RawJob] = []
+        if uses_browser(source, recipe):  # fuori dalla sessione: nessuna lettura aperta durante la rete
+            html, found = render.read_page(url, lim, "recipe_page", client=client, robots=robots,
+                                           company=source.name or None)
+        else:
+            html = fetch_page(url, client, robots, respect_robots=lim.respect_robots, lim=lim)
+        with Session(engine) as session:
             jobs = source_postings(session, source, html, url, query.roles, local_only=True, client=client,
                                    robots=robots, lim=lim)
         roles = expand_roles(query.roles)
