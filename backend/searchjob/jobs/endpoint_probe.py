@@ -122,9 +122,9 @@ def raw_jobs(items: list[dict[str, Any]], site: str, kind: str, company: str | N
         if not fields["title"]:
             continue
         url = urljoin(site, fields.pop("url")) if fields.get("url") else None
-        jobs.append(RawJob(source_kind=kind, fetched_at=datetime.now(UTC), url=url,
-                           company=fields["company"] or company,
-                           **{k: v for k, v in fields.items() if k not in ("url", "company")}))
+        jobs.append(RawJob(source_kind=kind, fetched_at=datetime.now(UTC), url=url, title=fields["title"],
+                           company=fields["company"] or company, location=fields["location"],
+                           posted_at=fields["posted_at"], description=fields["description"]))
     return jobs
 
 
