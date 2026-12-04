@@ -4,7 +4,7 @@ Stato del progetto in un posto solo, per chi riprende il lavoro: persona o agent
 Si aggiorna a ogni task (`scripts/prepr.sh` avvisa se cambia il codice ma non questo file).
 Com'è fatto il sistema: [`architettura.md`](architettura.md). Regole: [`../AGENTS.md`](../AGENTS.md).
 
-**Ultimo aggiornamento:** 03/12/2026.
+**Ultimo aggiornamento:** 04/12/2026.
 
 ## Dove siamo
 - **Fatto:**
@@ -14,12 +14,19 @@ Com'è fatto il sistema: [`architettura.md`](architettura.md). Regole: [`../AGEN
     03/12/2026 (retrospettiva in `ottimizzazione/stabilizzazione.md`);
   - piano [Otto funzioni + connettori e carriera](superpowers/plans/2026-11-12-otto-funzioni.md), T0–T17 unite
     (T6–T17 il 03/12/2026, PR #17–#33; retrospettiva in `ottimizzazione/otto-funzioni-retrospettiva.md`);
+  - piano [Estrazione locale con NuExtract](superpowers/plans/2026-12-03-estrazione-locale.md), E0–E4 chiuse il
+    04/12/2026 (PR #40–#44 e la PR di E4; retrospettiva in `ottimizzazione/estrazione-locale.md`);
   - riepilogo per piano in `superpowers/plans/` (registro in fondo a ciascuno).
 - **Priorità (decisione dell'utente, 02/12/2026):** prima la stabilità, poi tutte le tappe T6–T17. Fatte entrambe
   nel codice; restano le prove a mano dell'utente. Fuori da questo percorso nessuna funzione nuova senza
   richiesta. Il blocco della [proposta del 03/12/2026](proposte/2026-12-03-dopo-otto-funzioni.md) è chiuso: voci
   1, 2, 3, 4 e 7 fatte, 5 e 6 rimandate, 8–10 non si fanno (decisione dell'utente, 03/12/2026).
 - **Ultimo intervento:**
+  - E4 (04/12/2026), chiusura dell'estrazione locale: prova di accettazione su 20 pagine `layout`
+    (`prove/2026-12-04-estrazione-locale.md`): NuExtract 95 annunci, 28 voci scartate dalla fedeltà, 21 s a pagina
+    (40 s su quelle con annunci), contro `qwen3:8b` sul PC 66 annunci e 97 s; confronto con il cloud non fatto (chiavi
+    nella cassaforte), resta all'utente. Registro del piano, errori E1–E4 riuniti in `errori.md`, retrospettiva e
+    regole nuove (autorevisione nella skill, bozze `pr-<tappa>.md`, prove con il cloud dall'app);
   - chiusura del blocco dopo le otto funzioni (03/12/2026): voci delle descrizioni di #36, #37 e #38 riunite in
     `errori.md` (534–537), riga di #36 in `ottimizzazione/velocita-sviluppo.md`, stato in cima alla proposta;
   - #38 (03/12/2026): EURES, Jobicy, Himalayas, We Work Remotely e HN «Who is hiring?» accese di serie (richiesta
@@ -51,9 +58,15 @@ Com'è fatto il sistema: [`architettura.md`](architettura.md). Regole: [`../AGEN
   - rimandate: 5 rossi E2E casuali su Windows (si osservano i prossimi giri, traccia a mano alla ricomparsa) e
     6 email codificata `%40` nei link (con la prossima PR di `privacy`);
   - non si fanno: 8, 9 e 10.
-- [ ] **Piano [Estrazione locale con NuExtract](superpowers/plans/2026-12-03-estrazione-locale.md)** (richiesta
-  dell'utente, 03/12/2026): elenco di ~150 siti classificato, NuExtract sul PC al posto dell'Estrattore nel cloud;
-  tappe E0–E4, stato nel registro del piano.
+- [x] **Piano [Estrazione locale con NuExtract](superpowers/plans/2026-12-03-estrazione-locale.md)** (richiesta
+  dell'utente, 03/12/2026): elenco di 114 siti classificato, NuExtract sul PC come alternativa all'Estrattore nel
+  cloud; tappe E0–E4 fatte il 04/12/2026 (#40–#44 e la PR di E4), esito nel registro del piano.
+  - [ ] **Decisione dell'utente:** NuExtract come Estrattore predefinito? Prima il confronto con il cloud dall'app,
+    con la cassaforte aperta (ruolo Estrattore sul modello cloud, stesse 20 pagine, ~0,02 € con DeepSeek Flash o
+    Haiku): se NuExtract trova meno della metà degli annunci, resta una scelta per sito (spec §5). Oggi nessuna
+    impostazione predefinita è cambiata.
+  - [ ] 9 pagine `layout` su 20 non hanno annunci nel testo statico (Adecco, Manpower, Synergie, Michael Page e
+    sezioni senza offerte): l'esito `layout` non basta a dire che il sito si legge senza browser.
 - [ ] **Prossimo passo — prova reale dell'utente sul PC (fase 6 del processo):** i passi sono in
   [`prove/stabilizzazione.md`](prove/stabilizzazione.md): 1 avvio da `Avvia SearchJob.bat`, 2 ricerca vera sulle
   fonti attive, 3 bacheca da tastiera e frecce su «Sposta in…» chiuso (in Chrome su Windows possono spostare la
