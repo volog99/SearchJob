@@ -39,6 +39,7 @@ PREVIOUS_DESCRIPTION = 300  # in `previous_output` la descrizione si accorcia: i
 POSTER_MIN_TEXT = 400  # sotto questi caratteri di testo la pagina è «scarsa»: l'annuncio può essere una locandina
 MAX_POSTERS = 3
 MIN_POSTER_SIDE = 300  # pixel del lato lungo: sotto è un'icona, un logo o una miniatura
+POSTER_DIGEST = "impronta_locandine"  # chiave della `Source.config`: pagina e mansioni dell'ultima lettura completa
 
 
 def _fold(text: str | None) -> str:
@@ -159,10 +160,11 @@ def poster_urls(html: str, page_url: str) -> list[str]:
 
 def _poster_text(session: Session, profile_id: uuid.UUID, html: str, page_url: str, *,
                  client: httpx.Client | None = None, robots: dict[str, Any] | None = None,
-                 lim: Limits | None = None, deadline: float | None = None) -> str:
+                 lim: Limits | None = None, deadline: float | None = None,
+                 failed: list[str] | None = None) -> str:
     """Testo delle locandine (OCR, o AI sul PC se l'OCR legge male) con le stesse regole della pagina della fonte:
     client, cache di robots.txt, limiti (portali esclusi, interruttore robots) e scadenza del giro.
-    Un'immagine piccola o che non si scarica si salta."""
+    Un'immagine piccola o che non si scarica si salta (quelle non lette finiscono in `failed`)."""
     from searchjob.documents import document_text, is_large_image, scan_reader
     from searchjob.jobs import manual
 
@@ -185,6 +187,8 @@ def _poster_text(session: Session, profile_id: uuid.UUID, html: str, page_url: s
                 text = document_text(data, response.headers.get("content-type", ""), url, read_scan)
             except Exception as exc:  # noqa: BLE001 - una locandina che non si legge non ferma la pagina
                 log.info("Locandina %s non letta: %s", url, exc)
+                if failed is not None:
+                    failed.append(url)
                 continue
             if text:
                 texts.append(text)
@@ -197,18 +201,20 @@ def _poster_text(session: Session, profile_id: uuid.UUID, html: str, page_url: s
 def extract_postings(session: Session, profile_id: uuid.UUID, html: str, page_url: str, *,
                      local_only: bool = False, client: httpx.Client | None = None,
                      robots: dict[str, Any] | None = None, lim: Limits | None = None,
-                     deadline: float | None = None) -> list[RawJob]:
+                     deadline: float | None = None, read_posters: bool = True,
+                     poster_failures: list[str] | None = None) -> list[RawJob]:
     """`local_only`: la pagina si legge solo con un modello sul PC (scelta per sito «Leggi con il modello locale»).
     Con poco testo si leggono anche le locandine (`_poster_text`), con `client`, `robots`, `lim` e `deadline` della
-    fonte."""
+    fonte; `read_posters=False` le salta (pagina uguale al giro prima, `source_postings`)."""
     text, _ = sanitize_external(html)
     from searchjob.jobs.contacts import strip_people
 
     text = strip_people(html_text(text) or "")  # i referenti non vanno all'AI
     first = local_turn(session, profile_id, local_only=local_only)
     page = _fold(html)  # anche i link e gli indirizzi presenti solo negli attributi HTML
-    if len(text) < POSTER_MIN_TEXT and (posters := _poster_text(session, profile_id, html, page_url, client=client,
-                                                                robots=robots, lim=lim, deadline=deadline)):
+    if read_posters and len(text) < POSTER_MIN_TEXT and (posters := _poster_text(
+            session, profile_id, html, page_url, client=client, robots=robots, lim=lim, deadline=deadline,
+            failed=poster_failures)):
         clean, _ = sanitize_external(posters)
         text = f"{text}\n\n{strip_people(clean)}".strip()  # ripulito come la pagina
         page = f"{page} {_fold(posters)}"  # un titolo letto solo nella locandina è verificabile
@@ -226,3 +232,31 @@ def extract_postings(session: Session, profile_id: uuid.UUID, html: str, page_ur
     result = run_role("estrattore", {"url": page_url, "testo": text[:MAX_TEXT]}, profile_id=profile_id,
                       session=session, local_only=local_only)
     return _unique(_verified(result.get("postings") or [], page, page_url, host))[:MAX_POSTINGS]
+
+
+def poster_digest(html: str, page_url: str, roles: list[str]) -> str:
+    """Impronta di ciò che decide le locandine lette: testo visibile della pagina, indirizzi delle immagini e mansioni
+    cercate (gli annunci che non c'entravano non sono stati salvati: con mansioni nuove si rileggono)."""
+    parts = [html_text(html) or "", *poster_urls(html, page_url), *sorted(r.lower() for r in roles)]
+    return hashlib.sha256("\n".join(parts).encode()).hexdigest()
+
+
+def source_postings(session: Session, source: Any, html: str, page_url: str, roles: list[str],
+                    **kwargs: Any) -> list[RawJob]:
+    """`extract_postings` per una fonte: se pagina e mansioni sono quelle dell'ultima lettura completa (impronta in
+    `Source.config`), le locandine non si rileggono (sono già lette e gli annunci salvati). L'impronta si salva solo
+    dopo una lettura riuscita in cui nessuna locandina è fallita."""
+    from searchjob.jobs.models import Source
+
+    digest = poster_digest(html, page_url, roles)
+    failed: list[str] = []
+    jobs = extract_postings(session, source.profile_id, html, page_url,
+                            read_posters=source.config.get(POSTER_DIGEST) != digest, poster_failures=failed, **kwargs)
+    if not failed and source.config.get(POSTER_DIGEST) != digest:
+        row = session.get(Source, source.id)
+        if row is not None:
+            row.config = {**row.config, POSTER_DIGEST: digest}
+            session.add(row)
+            session.commit()
+        source.config = {**source.config, POSTER_DIGEST: digest}
+    return jobs

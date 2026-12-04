@@ -153,6 +153,18 @@ comportarsi come le altre.
   il tetto `SourceDeferred` lascia la fonte al giro dopo senza errore né data di visita; le fonti si leggono dalla meno
   recente e il rinvio finisce nelle note del giro (`SearchRun.notes`). Misure reali (20 pagine, 04/12/2026):
   `docs/prove/2026-12-04-estrazione-locale.md`.
+- **Lettura col browser (J2, 04/12/2026):** un solo punto, `jobs/render.py` (`render_page` → `Rendered(html,
+  json_responses, status, reason, state)`, `read_page` per i lettori). Portali esclusi, robots.txt prima di aprire
+  Chromium e a ogni passo della navigazione (i redirect si seguono uno alla volta con `guard_requests(on_redirect=...)`,
+  perché `page.route` vede solo il primo indirizzo), ritmo per dominio di `jsonld.limiter`, media bloccati, tetti di
+  byte prima di `body()`, 45 s per pagina, `antibot` sulla pagina resa, user agent del progetto. Le risposte JSON (GET e
+  POST) si leggono nella sessione; con lo stato JavaScript (`page.evaluate`) e il JSON incorporato
+  (`jobs/embedded_json.py`: `__NEXT_DATA__`, `ng-state`, flight data, `__NUXT_DATA__`) danno annunci senza AI
+  (`render.jobs`, campi di `public_endpoint`). Ci passano sempre le fonti con `serve_js` nella `Source.config` (scritto
+  da `find_sources._propose`) o con ricetta `render = "browser"`: `recipe_page`, `jsonld`, il ripiego e
+  l'apprendimento. Tetto `rendered_pages_per_run` (di serie 10) nel giro di `limits.search_round`, come quello del
+  modello locale. Le locandine di una pagina uguale al giro prima (`extract_ai.source_postings`, impronta in
+  `Source.config["impronta_locandine"]`) non si rileggono.
 - **Connettore:** voce in `catalog/connectors.yaml` (schema in `catalog/connectors.py`), verificata da
   `tests/catalog/test_connectors_library.py`; segreti solo nella cassaforte.
 - **Elenco delle fonti dell'utente (E1, 03/12/2026):** `catalog/user_sites.yaml` (nome, indirizzo o null, categoria,

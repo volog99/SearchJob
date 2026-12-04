@@ -29,6 +29,7 @@ class Limits:
     respect_robots: bool = True
     blocked_list: bool = True
     local_pages_per_run: int = 10  # pagine lette con il modello locale per giro (~1 min di GPU l'una, spec §4b)
+    rendered_pages_per_run: int = 10  # pagine lette col browser per giro (Chromium, spec js-formati §4)
 
 
 class NeedsConfirmation(Exception):
@@ -39,7 +40,7 @@ def limits(session: Session) -> Limits:
     s = get_settings(session)
     return Limits(moderate_rate=s.moderate_rate, confirm_cost=s.confirm_ai_cost,
                   respect_robots=s.respect_robots, blocked_list=s.blocked_list,
-                  local_pages_per_run=s.local_pages_per_run)
+                  local_pages_per_run=s.local_pages_per_run, rendered_pages_per_run=s.rendered_pages_per_run)
 
 
 def update_limits(session: Session, changes: dict[str, Any], *, who: str, confirm: bool) -> Limits:
@@ -60,24 +61,34 @@ LIMITS_PLACE = "Impostazioni → Fonti annunci → Limiti"
 
 @dataclass
 class Round:
-    """Un giro di ricerca di un profilo: pagine lette con il modello locale e fonti rinviate al giro dopo."""
+    """Un giro di ricerca di un profilo: pagine lette con il modello locale e col browser, fonti rinviate al giro
+    dopo (per il tetto del modello locale o per quello del browser)."""
     cap: int
     used: int = 0
     deferred: list[str] = field(default_factory=list)
+    rendered_cap: int = 10
+    rendered_used: int = 0
+    rendered_deferred: list[str] = field(default_factory=list)
+    browser_full: bool = False  # la prossima fonte rinviata lo è per il tetto del browser (`refuse_render`)
 
     def deferred_reason(self) -> str:
         if self.cap <= 0:
             return f"Lettura con il modello locale spenta (tetto 0 in {LIMITS_PLACE})"
         return f"Tetto di {self.cap} pagine lette con il modello locale raggiunto in questo giro"
 
+    def rendered_reason(self) -> str:
+        if self.rendered_cap <= 0:
+            return f"Lettura col browser spenta (tetto 0 in {LIMITS_PLACE})"
+        return f"Tetto di {self.rendered_cap} pagine lette col browser raggiunto in questo giro"
+
     def note(self) -> str | None:
         """Riga informativa del giro (non un errore): quali fonti aspettano e perché."""
-        if not self.deferred:
-            return None
-        names = ", ".join(self.deferred)
-        if self.cap <= 0:
-            return f"{self.deferred_reason()}: non lette {names}"
-        return f"{self.deferred_reason()}: al prossimo giro {names}"
+        parts = []
+        for names, reason, off in ((self.deferred, self.deferred_reason(), self.cap <= 0),
+                                   (self.rendered_deferred, self.rendered_reason(), self.rendered_cap <= 0)):
+            if names:
+                parts.append(f"{reason}: {'non lette' if off else 'al prossimo giro'} {', '.join(names)}")
+        return "; ".join(parts) or None
 
 
 _round: ContextVar[Round | None] = ContextVar("local_pages_round", default=None)
@@ -85,9 +96,10 @@ _round: ContextVar[Round | None] = ContextVar("local_pages_round", default=None)
 
 @contextmanager
 def search_round(session: Session) -> Iterator[Round]:
-    """Un giro di ricerca: da qui si contano le pagine lette con il modello locale (tetto `local_pages_per_run`,
-    per profilo e per giro)."""
-    current = Round(cap=max(0, limits(session).local_pages_per_run))
+    """Un giro di ricerca: da qui si contano le pagine lette con il modello locale (tetto `local_pages_per_run`) e
+    col browser (tetto `rendered_pages_per_run`), per profilo e per giro."""
+    lim = limits(session)
+    current = Round(cap=max(0, lim.local_pages_per_run), rendered_cap=max(0, lim.rendered_pages_per_run))
     token = _round.set(current)
     try:
         yield current
@@ -114,10 +126,33 @@ def use_local_page() -> None:
 
 
 def defer(name: str) -> None:
-    """Una fonte rinviata al giro dopo: finisce nella nota del giro."""
+    """Una fonte rinviata al giro dopo: finisce nella nota del giro (col motivo del tetto che l'ha fermata)."""
     current = _round.get()
     if current is not None:
-        current.deferred.append(name)
+        (current.rendered_deferred if current.browser_full else current.deferred).append(name)
+        current.browser_full = False
+
+
+def render_room() -> bool:
+    """C'è posto per un'altra pagina col browser? Fuori da un giro (anteprime, letture a mano) sempre."""
+    current = _round.get()
+    return current is None or current.rendered_used < current.rendered_cap
+
+
+def refuse_render() -> str:
+    """Il tetto del browser è pieno: la fonte che lo chiede aspetta il giro dopo; restituisce il motivo."""
+    current = _round.get()
+    if current is None:
+        return ""
+    current.browser_full = True
+    return current.rendered_reason()
+
+
+def use_rendered_page() -> None:
+    """Il browser ha letto davvero una pagina: conta nel tetto del giro."""
+    current = _round.get()
+    if current is not None:
+        current.rendered_used += 1
 
 
 @lru_cache(maxsize=1)

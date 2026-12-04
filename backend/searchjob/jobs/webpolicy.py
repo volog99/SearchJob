@@ -111,8 +111,18 @@ def safe_get(client: httpx.Client, url: str, *, max_redirects: int = 5,
     raise PermissionError("Troppi reindirizzamenti")
 
 
-def guard_requests(page: Any, start_url: str) -> None:
-    """Il browser resta su Internet: niente rete di casa (redirect, iframe, script) né portali vietati."""
+MEDIA = ("image", "media", "font")  # risorse che la lettura col browser non scarica (idea di Crawlee `block_requests`)
+
+
+def guard_requests(page: Any, start_url: str, *, block_media: bool = False,
+                   before_navigation: Callable[[str], bool] | None = None,
+                   on_redirect: Callable[[str], None] | None = None) -> None:
+    """Il browser resta su Internet: niente rete di casa (iframe, script) né portali vietati.
+    `block_media`: immagini, video e caratteri non si scaricano. `before_navigation(url)` parte prima di ogni
+    navigazione della pagina principale: robots.txt e ritmo per dominio; False la blocca. Con `on_redirect` la
+    navigazione si scarica senza seguire i redirect: un redirect dà una pagina vuota e passa la meta a `on_redirect`,
+    così chi naviga riparte da lì e ogni passo ripassa da questo filtro (Playwright lo chiama solo per il primo indirizzo di
+    una catena di redirect, errore J2-1)."""
     start, cache = host(start_url), {}
 
     def allowed(url: str, navigation: bool) -> bool:
@@ -127,10 +137,62 @@ def guard_requests(page: Any, start_url: str) -> None:
 
     def handle(route: Any) -> None:
         request = route.request
-        navigation = request.is_navigation_request() and request.frame == page.main_frame
-        if allowed(request.url, navigation):
-            route.continue_()
-        else:
+        try:
+            navigation = request.is_navigation_request() and request.frame == page.main_frame
+            ok = allowed(request.url, navigation) and not (block_media and request.resource_type in MEDIA)
+            if ok and navigation and before_navigation is not None:
+                ok = before_navigation(request.url)
+        except Exception:  # noqa: BLE001 - nel dubbio la richiesta non parte
+            ok = False
+        if not ok:
             route.abort("blockedbyclient")
+        elif navigation and on_redirect is not None:
+            _one_hop(route, on_redirect)
+        else:
+            route.continue_()
 
     page.route("**/*", handle)
+
+
+_PAGE_TYPES = ("html", "xml", "text/plain")
+
+
+def _page_ok(response: Any) -> bool:
+    """Pagina principale da dare al browser: una pagina web entro `MAX_BYTES`. Con una lunghezza dichiarata e senza
+    compressione basta l'intestazione; altrimenti si misura il corpo decompresso prima di passarlo."""
+    headers = {k.lower(): v for k, v in response.headers.items()}
+    content_type = headers.get("content-type", "").lower()
+    if content_type and not any(t in content_type for t in _PAGE_TYPES):
+        return False
+    try:
+        declared = int(headers.get("content-length") or 0)
+    except ValueError:
+        declared = 0
+    if declared > MAX_BYTES:
+        return False
+    if declared and not headers.get("content-encoding"):
+        return True
+    try:
+        return len(response.body()) <= MAX_BYTES
+    except Exception:  # noqa: BLE001 - corpo che non si legge: la pagina non si apre
+        return False
+
+
+def _one_hop(route: Any, on_redirect: Callable[[str], None]) -> None:
+    """Un passo della navigazione: la risposta va al browser solo se non è un redirect."""
+    try:
+        response = route.fetch(max_redirects=0)
+    except Exception:  # noqa: BLE001 - pagina che non risponde: la navigazione fallisce come senza filtro
+        route.abort("failed")
+        return
+    location = response.headers.get("location") if 300 <= response.status < 400 else None
+    if not location and not _page_ok(response):
+        route.abort("blockedbyclient")
+        return
+    if location:
+        on_redirect(urljoin(route.request.url, location))
+        # pagina vuota e non un errore: dopo un `abort` Chromium apre la sua pagina d'errore, che interrompe la
+        # navigazione successiva verso la meta del redirect
+        route.fulfill(status=200, content_type="text/html", body="")
+    else:
+        route.fulfill(response=response)

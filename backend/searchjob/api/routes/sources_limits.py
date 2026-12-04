@@ -18,6 +18,7 @@ class LimitsOut(BaseModel):
     respect_robots: bool
     blocked_list: bool
     local_pages_per_run: int
+    rendered_pages_per_run: int
 
 
 class LimitsIn(BaseModel):
@@ -26,6 +27,7 @@ class LimitsIn(BaseModel):
     respect_robots: bool | None = None
     blocked_list: bool | None = None
     local_pages_per_run: Annotated[int, Field(ge=0, le=200)] | None = None  # 0: niente modello locale
+    rendered_pages_per_run: Annotated[int, Field(ge=0, le=200)] | None = None  # 0: niente browser
     conferma: bool = False
 
 

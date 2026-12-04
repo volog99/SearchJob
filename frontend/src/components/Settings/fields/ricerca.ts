@@ -73,6 +73,15 @@ export const RICERCA_FIELDS: FieldDef[] = [
     "Vale per ogni profilo a ogni giro; le altre pagine aspettano il giro dopo (il modello sul PC occupa la scheda video). Con 0 la lettura con il modello locale è spenta.",
   ),
   n(
+    "rendered_pages_per_run",
+    "ricerca",
+    "Regole di lettura",
+    "Pagine lette col browser a ogni giro",
+    "Per i siti che si riempiono solo con JavaScript. Vale per ogni profilo a ogni giro; le altre pagine aspettano il giro dopo (il browser occupa memoria e qualche secondo a pagina). Con 0 la lettura col browser è spenta.",
+    10,
+    { max: 200, presets: [5, 10, 20] },
+  ),
+  n(
     "places_monthly_cap",
     "ricerca",
     "Aziende",
