@@ -1,4 +1,4 @@
-# Classificazione delle fonti dell'elenco (2026-12-03)
+# Classificazione delle fonti dell'elenco (2026-12-04)
 
 Generato da `scripts/classifica_fonti.py` (spec `2026-12-03-estrazione-locale-design.md` §3), senza AI.
 Esiti di `jobs.classify.Kind`; «—» = sito non letto (il motivo dice perché). «Annunci» = offerte JSON-LD
