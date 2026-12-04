@@ -1,688 +1,840 @@
 # Fonti dell'elenco dell'utente (spec 2026-12-03-estrazione-locale-design.md §3; elenco ripulito in
 # 2026-12-03-estrazione-locale-elenco.md). `indirizzo: null` = non dato dall'utente: non si indovina.
 # `esito` (uno di `jobs.classify.Kind`, o null se il sito non si è letto) e `verificato_il` li scrive
-# scripts/classifica_fonti.py; il motivo di ogni esito è nel rapporto docs/fonti/.
+# scripts/classifica_fonti.py, con `motivo` (lo stesso del rapporto docs/fonti/) e, se l'esito viene dalla
+# sezione lavoro e non dalla home, `pagina`: «Attiva selezionati» parte da lì.
 indeed:
   nome: Indeed
   indirizzo: indeed.com
   categoria: Generalisti e aggregatori
   esito: solo_email
-  verificato_il: '2026-12-03'
+  verificato_il: '2026-12-04'
+  motivo: Il portale vieta la lettura automatica nei termini d'uso
 linkedin_jobs:
   nome: LinkedIn Jobs
   indirizzo: linkedin.com
   categoria: Generalisti e aggregatori
   esito: vietato
-  verificato_il: '2026-12-03'
+  verificato_il: '2026-12-04'
+  motivo: Sito che SearchJob non legge (rete privata, portale vietato o aggregatore)
 infojobs:
   nome: InfoJobs
   indirizzo: infojobs.it
   categoria: Generalisti e aggregatori
   esito: solo_email
-  verificato_il: '2026-12-03'
+  verificato_il: '2026-12-04'
+  motivo: Il portale vieta la lettura automatica nei termini d'uso
 monster:
   nome: Monster
   indirizzo: monster.it
   categoria: Generalisti e aggregatori
   esito: solo_email
-  verificato_il: '2026-12-03'
+  verificato_il: '2026-12-04'
+  motivo: Il portale vieta la lettura automatica nei termini d'uso
 jooble:
   nome: Jooble
   indirizzo: jooble.org
   categoria: Generalisti e aggregatori
   esito: vietato
-  verificato_il: '2026-12-03'
+  verificato_il: '2026-12-04'
+  motivo: Sito che SearchJob non legge (rete privata, portale vietato o aggregatore)
 glassdoor:
   nome: Glassdoor
   indirizzo: glassdoor.it
   categoria: Generalisti e aggregatori
   esito: solo_email
-  verificato_il: '2026-12-03'
+  verificato_il: '2026-12-04'
+  motivo: Il portale vieta la lettura automatica nei termini d'uso
 subito_it_lavoro:
   nome: Subito.it Lavoro
   indirizzo: subito.it
   categoria: Generalisti e aggregatori
   esito: null
-  verificato_il: '2026-12-03'
+  verificato_il: '2026-12-04'
+  motivo: risponde HTTP 403
 bakeca_it_lavoro:
   nome: Bakeca.it Lavoro
   indirizzo: bakeca.it
   categoria: Generalisti e aggregatori
   esito: null
-  verificato_il: '2026-12-03'
+  verificato_il: '2026-12-04'
+  motivo: risponde HTTP 403
 trovolavoro:
   nome: Trovolavoro
   indirizzo: trovolavoro.com
   categoria: Generalisti e aggregatori
   esito: layout
-  verificato_il: '2026-12-03'
+  verificato_il: '2026-12-04'
+  pagina: https://offerte.trovolavoro.com/it/careers/latest_jobs
+  motivo: 'Nessun dato strutturato: serve imparare il layout della pagina (letta la sezione lavoro /it/careers/latest_jobs)'
 repubblica_lavoro:
   nome: Repubblica Lavoro
   indirizzo: repubblica.it
   categoria: Generalisti e aggregatori
   esito: layout
-  verificato_il: '2026-12-03'
+  verificato_il: '2026-12-04'
+  motivo: 'Nessun dato strutturato: serve imparare il layout della pagina'
 adzuna:
   nome: Adzuna
   indirizzo: adzuna.it
   categoria: Generalisti e aggregatori
   esito: vietato
-  verificato_il: '2026-12-03'
+  verificato_il: '2026-12-04'
+  motivo: Sito che SearchJob non legge (rete privata, portale vietato o aggregatore)
 careerjet:
   nome: Careerjet
   indirizzo: careerjet.it
   categoria: Generalisti e aggregatori
   esito: layout
-  verificato_il: '2026-12-03'
+  verificato_il: '2026-12-04'
+  motivo: 'Nessun dato strutturato: serve imparare il layout della pagina'
 talent_com:
   nome: Talent.com
   indirizzo: talent.com
   categoria: Generalisti e aggregatori
   esito: vietato
-  verificato_il: '2026-12-03'
+  verificato_il: '2026-12-04'
+  motivo: Sito che SearchJob non legge (rete privata, portale vietato o aggregatore)
 jora:
   nome: Jora
   indirizzo: jora.com
   categoria: Generalisti e aggregatori
   esito: vietato
-  verificato_il: '2026-12-03'
+  verificato_il: '2026-12-04'
+  motivo: Sito che SearchJob non legge (rete privata, portale vietato o aggregatore)
 kitlavoro:
   nome: KitLavoro
   indirizzo: kitlavoro.it
   categoria: Generalisti e aggregatori
   esito: layout
-  verificato_il: '2026-12-03'
+  verificato_il: '2026-12-04'
+  motivo: 'Nessun dato strutturato: serve imparare il layout della pagina'
 lavoro_org:
   nome: Lavoro.org
   indirizzo: lavoro.org
   categoria: Generalisti e aggregatori
   esito: null
-  verificato_il: '2026-12-03'
+  verificato_il: '2026-12-04'
+  motivo: irraggiungibile (connessione non riuscita)
 helplavoro:
   nome: Helplavoro
   indirizzo: helplavoro.it
   categoria: Generalisti e aggregatori
   esito: vietato
-  verificato_il: '2026-12-03'
+  verificato_il: '2026-12-04'
+  motivo: Sito che SearchJob non legge (rete privata, portale vietato o aggregatore)
 cercolavoro:
   nome: Cercolavoro
   indirizzo: cercolavoro.com
   categoria: Generalisti e aggregatori
   esito: layout
-  verificato_il: '2026-12-03'
+  verificato_il: '2026-12-04'
+  pagina: https://www.cercolavoro.com/offerte-di-lavoro
+  motivo: 'Nessun dato strutturato: serve imparare il layout della pagina (letta la sezione lavoro /offerte-di-lavoro)'
 biancolavoro:
   nome: Biancolavoro
   indirizzo: biancolavoro.it
   categoria: Generalisti e aggregatori
   esito: endpoint_pubblico
-  verificato_il: '2026-12-03'
+  verificato_il: '2026-12-04'
+  motivo: Dati degli annunci caricati dalla pagina in JSON
 almalaurea:
   nome: AlmaLaurea
   indirizzo: almalaurea.it
   categoria: Stage, tirocini e neolaureati
   esito: layout
-  verificato_il: '2026-12-03'
+  verificato_il: '2026-12-04'
+  pagina: https://www.almalaurea.it/servizi-per-le-imprese/pubblica-offerte-di-lavoro
+  motivo: 'Nessun dato strutturato: serve imparare il layout della pagina (letta la sezione lavoro /servizi-per-le-imprese/pubblica-offerte-di-lavoro)'
 joinrs:
   nome: Joinrs
   indirizzo: joinrs.com
   categoria: Stage, tirocini e neolaureati
   esito: layout
-  verificato_il: '2026-12-03'
+  verificato_il: '2026-12-04'
+  motivo: 'Nessun dato strutturato: serve imparare il layout della pagina'
 jobteaser:
   nome: JobTeaser
   indirizzo: jobteaser.com
   categoria: Stage, tirocini e neolaureati
   esito: layout
-  verificato_il: '2026-12-03'
+  verificato_il: '2026-12-04'
+  pagina: https://www.jobteaser.com/en/corporate/career-services
+  motivo: 'Nessun dato strutturato: serve imparare il layout della pagina (letta la sezione lavoro /en/corporate/career-services)'
 repubblica_degli_stagisti:
   nome: Repubblica degli Stagisti
   indirizzo: repubblicadeglistagisti.it
   categoria: Stage, tirocini e neolaureati
   esito: layout
-  verificato_il: '2026-12-03'
+  verificato_il: '2026-12-04'
+  pagina: https://repubblicadeglistagisti.it/beststage/
+  motivo: 'Nessun dato strutturato: serve imparare il layout della pagina (letta la sezione lavoro /beststage/)'
 stage4eu:
   nome: Stage4eu
   indirizzo: stage4eu.it
   categoria: Stage, tirocini e neolaureati
   esito: api_ufficiale
-  verificato_il: '2026-12-03'
+  verificato_il: '2026-12-04'
+  motivo: Il sito offre un'API per sviluppatori
 career_service_delle_universita:
   nome: Career service delle università
   indirizzo: null
   categoria: Stage, tirocini e neolaureati
   esito: null
-  verificato_il: '2026-12-03'
+  verificato_il: '2026-12-04'
+  motivo: indirizzo mancante
 politiche_giovanili:
   nome: Politiche Giovanili
   indirizzo: politichegiovanili.gov.it
   categoria: Volontariato, terzo settore, servizio civile
   esito: layout
-  verificato_il: '2026-12-03'
+  verificato_il: '2026-12-04'
+  pagina: https://www.politichegiovanili.gov.it/comunicazione/avvisi-e-bandi/
+  motivo: 'Nessun dato strutturato: serve imparare il layout della pagina (letta la sezione lavoro /comunicazione/avvisi-e-bandi/)'
 scelgo_il_servizio_civile:
   nome: Scelgo il Servizio Civile
   indirizzo: scelgoilserviziocivile.gov.it
   categoria: Volontariato, terzo settore, servizio civile
   esito: layout
-  verificato_il: '2026-12-03'
+  verificato_il: '2026-12-04'
+  motivo: 'Nessun dato strutturato: serve imparare il layout della pagina'
 vita_it:
   nome: Vita.it
   indirizzo: vita.it
   categoria: Volontariato, terzo settore, servizio civile
   esito: layout
-  verificato_il: '2026-12-03'
+  verificato_il: '2026-12-04'
+  pagina: https://www.vita.it/sezioni/welfare-lavoro/
+  motivo: 'Nessun dato strutturato: serve imparare il layout della pagina (letta la sezione lavoro /sezioni/welfare-lavoro/)'
 lavoro_nel_sociale:
   nome: Lavoro nel Sociale
   indirizzo: lavoronelsociale.it
   categoria: Volontariato, terzo settore, servizio civile
   esito: null
-  verificato_il: '2026-12-03'
+  verificato_il: '2026-12-04'
+  motivo: irraggiungibile (connessione non riuscita)
 csvnet:
   nome: CSVnet
   indirizzo: csvnet.it
   categoria: Volontariato, terzo settore, servizio civile
   esito: layout
-  verificato_il: '2026-12-03'
+  verificato_il: '2026-12-04'
+  motivo: 'Nessun dato strutturato: serve imparare il layout della pagina'
 idee_in_rete:
   nome: Idee in Rete
   indirizzo: ideeinrete.coop
   categoria: Volontariato, terzo settore, servizio civile
   esito: layout
-  verificato_il: '2026-12-03'
+  verificato_il: '2026-12-04'
+  motivo: 'Nessun dato strutturato: serve imparare il layout della pagina'
 happyangel:
   nome: HappyAngel
   indirizzo: happyangel.it
   categoria: Volontariato, terzo settore, servizio civile
   esito: layout
-  verificato_il: '2026-12-03'
+  verificato_il: '2026-12-04'
+  pagina: https://www.happyangel.it/marketing-jobs/
+  motivo: 'Nessun dato strutturato: serve imparare il layout della pagina (letta la sezione lavoro /marketing-jobs/)'
 workaway:
   nome: Workaway
   indirizzo: workaway.info
   categoria: Volontariato, terzo settore, servizio civile
   esito: layout
-  verificato_il: '2026-12-03'
+  verificato_il: '2026-12-04'
+  pagina: https://www.workaway.info/en/info/careers
+  motivo: 'Nessun dato strutturato: serve imparare il layout della pagina (letta la sezione lavoro /en/info/careers)'
 wwoof_italia:
   nome: WWOOF Italia
   indirizzo: wwoof.it
   categoria: Volontariato, terzo settore, servizio civile
   esito: layout
-  verificato_il: '2026-12-03'
+  verificato_il: '2026-12-04'
+  motivo: 'Nessun dato strutturato: serve imparare il layout della pagina'
 worldpackers:
   nome: Worldpackers
   indirizzo: worldpackers.com
   categoria: Volontariato, terzo settore, servizio civile
   esito: layout
-  verificato_il: '2026-12-03'
+  verificato_il: '2026-12-04'
+  pagina: https://www.worldpackers.com/blog/collections/travel-jobs
+  motivo: 'Nessun dato strutturato: serve imparare il layout della pagina (letta la sezione lavoro /blog/collections/travel-jobs)'
 corpo_europeo_di_solidarieta:
   nome: Corpo Europeo di Solidarietà
   indirizzo: europa.eu
   categoria: Volontariato, terzo settore, servizio civile
   esito: layout
-  verificato_il: '2026-12-03'
+  verificato_il: '2026-12-04'
+  motivo: 'Nessun dato strutturato: serve imparare il layout della pagina'
 volabo:
   nome: Volabo
   indirizzo: volabo.it
   categoria: Volontariato, terzo settore, servizio civile
   esito: layout
-  verificato_il: '2026-12-03'
+  verificato_il: '2026-12-04'
+  pagina: https://www.volabo.it/servizi/bandi-e-concorsi
+  motivo: 'Nessun dato strutturato: serve imparare il layout della pagina (letta la sezione lavoro /servizi/bandi-e-concorsi)'
 infocooperazione:
   nome: InfoCooperazione
   indirizzo: infocooperazione.it
   categoria: Volontariato, terzo settore, servizio civile
   esito: null
-  verificato_il: '2026-12-03'
+  verificato_il: '2026-12-04'
+  motivo: irraggiungibile (connessione non riuscita)
 scambieuropei:
   nome: Scambieuropei
   indirizzo: scambieuropei.info
   categoria: Volontariato, terzo settore, servizio civile
   esito: layout
-  verificato_il: '2026-12-03'
+  verificato_il: '2026-12-04'
+  pagina: https://www.scambieuropei.info/lavoro-malta-italiani/
+  motivo: 'Nessun dato strutturato: serve imparare il layout della pagina (letta la sezione lavoro /lavoro-malta-italiani/)'
 portale_dei_giovani:
   nome: Portale dei Giovani
   indirizzo: portaledeigiovani.it
   categoria: Volontariato, terzo settore, servizio civile
   esito: null
-  verificato_il: '2026-12-03'
+  verificato_il: '2026-12-04'
+  motivo: risponde HTTP 400
 informagiovani:
   nome: Informagiovani
   indirizzo: null
   categoria: Volontariato, terzo settore, servizio civile
   esito: null
-  verificato_il: '2026-12-03'
+  verificato_il: '2026-12-04'
+  motivo: indirizzo mancante
 adecco:
   nome: Adecco
   indirizzo: adecco.com
   categoria: Agenzie per il lavoro
   esito: layout
-  verificato_il: '2026-12-03'
+  verificato_il: '2026-12-04'
+  pagina: https://www.adecco.com/find-a-job
+  motivo: 'Nessun dato strutturato: serve imparare il layout della pagina (letta la sezione lavoro /find-a-job)'
 randstad:
   nome: Randstad
   indirizzo: randstad.it
   categoria: Agenzie per il lavoro
   esito: api_ufficiale
-  verificato_il: '2026-12-03'
+  verificato_il: '2026-12-04'
+  motivo: Il sito offre un'API per sviluppatori
 gi_group:
   nome: Gi Group
   indirizzo: mygigroup.com
   categoria: Agenzie per il lavoro
   esito: null
-  verificato_il: '2026-12-03'
+  verificato_il: '2026-12-04'
+  motivo: irraggiungibile (connessione non riuscita)
 manpower:
   nome: Manpower
   indirizzo: manpower.it
   categoria: Agenzie per il lavoro
   esito: layout
-  verificato_il: '2026-12-03'
+  verificato_il: '2026-12-04'
+  pagina: https://www.manpower.it/it/trova-lavoro
+  motivo: 'Nessun dato strutturato: serve imparare il layout della pagina (letta la sezione lavoro /it/trova-lavoro)'
 umana:
   nome: Umana
   indirizzo: umana.it
   categoria: Agenzie per il lavoro
   esito: api_ufficiale
-  verificato_il: '2026-12-03'
+  verificato_il: '2026-12-04'
+  motivo: Il sito offre un'API per sviluppatori
 synergie:
   nome: Synergie
   indirizzo: synergie-italia.it
   categoria: Agenzie per il lavoro
   esito: layout
-  verificato_il: '2026-12-03'
+  verificato_il: '2026-12-04'
+  pagina: https://www.synergie-italia.it/candidato/offerte-di-lavoro
+  motivo: 'Nessun dato strutturato: serve imparare il layout della pagina (letta la sezione lavoro /candidato/offerte-di-lavoro)'
 openjobmetis:
   nome: Openjobmetis
   indirizzo: openjobmetis.it
   categoria: Agenzie per il lavoro
   esito: layout
-  verificato_il: '2026-12-03'
+  verificato_il: '2026-12-04'
+  motivo: 'Nessun dato strutturato: serve imparare il layout della pagina'
 maw:
   nome: Maw
   indirizzo: maw.it
   categoria: Agenzie per il lavoro
   esito: layout
-  verificato_il: '2026-12-03'
+  verificato_il: '2026-12-04'
+  pagina: https://www.maw.it/offerte-di-lavoro
+  motivo: 'Nessun dato strutturato: serve imparare il layout della pagina (letta la sezione lavoro /offerte-di-lavoro)'
 lavoropiu:
   nome: Lavoropiù
   indirizzo: lavoropiu.it
   categoria: Agenzie per il lavoro
   esito: endpoint_pubblico
-  verificato_il: '2026-12-03'
+  verificato_il: '2026-12-04'
+  motivo: Dati degli annunci caricati dalla pagina in JSON
 etjca:
   nome: Etjca
   indirizzo: etjca.it
   categoria: Agenzie per il lavoro
   esito: layout
-  verificato_il: '2026-12-03'
+  verificato_il: '2026-12-04'
+  pagina: https://career.etjca.it/jobs.php?lan=it
+  motivo: 'Nessun dato strutturato: serve imparare il layout della pagina (letta la sezione lavoro /jobs.php)'
 orienta:
   nome: Orienta
   indirizzo: orienta.net
   categoria: Agenzie per il lavoro
   esito: layout
-  verificato_il: '2026-12-03'
+  verificato_il: '2026-12-04'
+  pagina: https://orienta.net/it/orienta-job/offerte-di-lavoro.html
+  motivo: 'Nessun dato strutturato: serve imparare il layout della pagina (letta la sezione lavoro /it/orienta-job/offerte-di-lavoro.html)'
 kelly_services:
   nome: Kelly Services
   indirizzo: kellyservices.it
   categoria: Agenzie per il lavoro
   esito: jsonld_ats
-  verificato_il: '2026-12-03'
+  verificato_il: '2026-12-04'
+  motivo: Collegamento a una piattaforma di selezione nota
 page_personnel:
   nome: Page Personnel
   indirizzo: pagepersonnel.it
   categoria: Agenzie per il lavoro
   esito: null
-  verificato_il: '2026-12-03'
+  verificato_il: '2026-12-04'
+  motivo: reindirizza a Michael Page (michaelpage.it)
 michael_page:
   nome: Michael Page
   indirizzo: michaelpage.it
   categoria: Agenzie per il lavoro
   esito: layout
-  verificato_il: '2026-12-03'
+  verificato_il: '2026-12-04'
+  pagina: https://www.michaelpage.it/job-search
+  motivo: 'Nessun dato strutturato: serve imparare il layout della pagina (letta la sezione lavoro /job-search)'
 hays:
   nome: Hays
   indirizzo: hays.it
   categoria: Agenzie per il lavoro
   esito: layout
-  verificato_il: '2026-12-03'
+  verificato_il: '2026-12-04'
+  motivo: 'Nessun dato strutturato: serve imparare il layout della pagina'
 humangest:
   nome: Humangest
   indirizzo: humangest.it
   categoria: Agenzie per il lavoro
   esito: layout
-  verificato_il: '2026-12-03'
+  verificato_il: '2026-12-04'
+  pagina: https://humangest.it/servizi/somministrazione-di-lavoro/
+  motivo: 'Nessun dato strutturato: serve imparare il layout della pagina (letta la sezione lavoro /servizi/somministrazione-di-lavoro/)'
 tempor:
   nome: Tempor
   indirizzo: tempor.it
   categoria: Agenzie per il lavoro
   esito: api_ufficiale
-  verificato_il: '2026-12-03'
+  verificato_il: '2026-12-04'
+  motivo: Il sito offre un'API per sviluppatori
 ali_lavoro:
   nome: Ali Lavoro
   indirizzo: alilavoro.it
   categoria: Agenzie per il lavoro
   esito: endpoint_pubblico
-  verificato_il: '2026-12-03'
+  verificato_il: '2026-12-04'
+  motivo: API pubblica di workable
 during:
   nome: During
   indirizzo: during.it
   categoria: Agenzie per il lavoro
   esito: layout
-  verificato_il: '2026-12-03'
+  verificato_il: '2026-12-04'
+  motivo: 'Nessun dato strutturato: serve imparare il layout della pagina'
 quanta:
   nome: Quanta
   indirizzo: quanta.com
   categoria: Agenzie per il lavoro
   esito: layout
-  verificato_il: '2026-12-03'
+  verificato_il: '2026-12-04'
+  motivo: 'Nessun dato strutturato: serve imparare il layout della pagina'
 articolo1:
   nome: Articolo1
   indirizzo: articolo1.it
   categoria: Agenzie per il lavoro
   esito: null
-  verificato_il: '2026-12-03'
+  verificato_il: '2026-12-04'
+  motivo: irraggiungibile (connessione non riuscita)
 e_work:
   nome: e-work
   indirizzo: e-workspa.it
   categoria: Agenzie per il lavoro
   esito: jsonld_ats
-  verificato_il: '2026-12-03'
+  verificato_il: '2026-12-04'
+  motivo: Collegamento a una piattaforma di selezione nota
 in_job:
   nome: In Job
   indirizzo: injob.com
   categoria: Agenzie per il lavoro
   esito: endpoint_pubblico
-  verificato_il: '2026-12-03'
+  verificato_il: '2026-12-04'
+  motivo: Dati degli annunci caricati dalla pagina in JSON
 inpa:
   nome: inPA
   indirizzo: inpa.gov.it
   categoria: Pubblica amministrazione e istituzionali
   esito: layout
-  verificato_il: '2026-12-03'
+  verificato_il: '2026-12-04'
+  pagina: https://www.inpa.gov.it/#bandi-avvisi
+  motivo: 'Nessun dato strutturato: serve imparare il layout della pagina (letta la sezione lavoro /)'
 cliclavoro:
   nome: Cliclavoro
   indirizzo: cliclavoro.gov.it
   categoria: Pubblica amministrazione e istituzionali
   esito: layout
-  verificato_il: '2026-12-03'
+  verificato_il: '2026-12-04'
+  pagina: https://cliclavoro.gov.it/focus-on/sicurezza-sul-lavoro
+  motivo: 'Nessun dato strutturato: serve imparare il layout della pagina (letta la sezione lavoro /focus-on/sicurezza-sul-lavoro)'
 eures:
   nome: EURES
   indirizzo: europa.eu
   categoria: Pubblica amministrazione e istituzionali
   esito: layout
-  verificato_il: '2026-12-03'
+  verificato_il: '2026-12-04'
+  motivo: 'Nessun dato strutturato: serve imparare il layout della pagina'
 gazzetta_ufficiale:
   nome: Gazzetta Ufficiale
   indirizzo: gazzettaufficiale.it
   categoria: Pubblica amministrazione e istituzionali
   esito: layout
-  verificato_il: '2026-12-03'
+  verificato_il: '2026-12-04'
+  pagina: https://www.gazzettaufficiale.it/30giorni/concorsi
+  motivo: 'Nessun dato strutturato: serve imparare il layout della pagina (letta la sezione lavoro /30giorni/concorsi)'
 concorsi_it:
   nome: Concorsi.it
   indirizzo: concorsi.it
   categoria: Pubblica amministrazione e istituzionali
   esito: layout
-  verificato_il: '2026-12-03'
+  verificato_il: '2026-12-04'
+  pagina: https://www.concorsi.it/risultati/tirocini
+  motivo: 'Nessun dato strutturato: serve imparare il layout della pagina (letta la sezione lavoro /risultati/tirocini)'
 concorsando:
   nome: Concorsando
   indirizzo: concorsando.it
   categoria: Pubblica amministrazione e istituzionali
   esito: layout
-  verificato_il: '2026-12-03'
+  verificato_il: '2026-12-04'
+  pagina: https://www.concorsando.it/blog/concorsi-pubblici/
+  motivo: 'Nessun dato strutturato: serve imparare il layout della pagina (letta la sezione lavoro /blog/concorsi-pubblici/)'
 portali_regionali_cpi_lavoro_per_te_sintesi_porta_futuro:
   nome: Portali regionali CPI (Lavoro per Te, Sintesi, Porta Futuro…)
   indirizzo: null
   categoria: Pubblica amministrazione e istituzionali
   esito: null
-  verificato_il: '2026-12-03'
+  verificato_il: '2026-12-04'
+  motivo: indirizzo mancante
 welcome_to_the_jungle:
   nome: Welcome to the Jungle
   indirizzo: welcometothejungle.com
   categoria: Startup, tech, digitale, remoto
   esito: layout
-  verificato_il: '2026-12-03'
+  verificato_il: '2026-12-04'
+  motivo: 'Nessun dato strutturato: serve imparare il layout della pagina'
 wellfound:
   nome: Wellfound
   indirizzo: wellfound.com
   categoria: Startup, tech, digitale, remoto
   esito: layout
-  verificato_il: '2026-12-03'
+  verificato_il: '2026-12-04'
+  motivo: 'Nessun dato strutturato: serve imparare il layout della pagina'
 techcompenso:
   nome: Techcompenso
   indirizzo: techcompenso.com
   categoria: Startup, tech, digitale, remoto
   esito: null
-  verificato_il: '2026-12-03'
+  verificato_il: '2026-12-04'
+  motivo: risponde HTTP 429
 remote_co:
   nome: Remote.co
   indirizzo: remote.co
   categoria: Startup, tech, digitale, remoto
   esito: null
-  verificato_il: '2026-12-03'
+  verificato_il: '2026-12-04'
+  motivo: risponde HTTP 403
 we_work_remotely:
   nome: We Work Remotely
   indirizzo: weworkremotely.com
   categoria: Startup, tech, digitale, remoto
   esito: jsonld_ats
-  verificato_il: '2026-12-03'
+  verificato_il: '2026-12-04'
+  motivo: Collegamento a una piattaforma di selezione nota
 remotive:
   nome: Remotive
   indirizzo: remotive.com
   categoria: Startup, tech, digitale, remoto
   esito: api_ufficiale
-  verificato_il: '2026-12-03'
+  verificato_il: '2026-12-04'
+  motivo: Il sito offre un'API per sviluppatori
 working_nomads:
   nome: Working Nomads
   indirizzo: workingnomads.com
   categoria: Startup, tech, digitale, remoto
   esito: api_ufficiale
-  verificato_il: '2026-12-03'
+  verificato_il: '2026-12-04'
+  motivo: Il sito offre un'API per sviluppatori
 otta:
   nome: Otta
   indirizzo: otta.com
   categoria: Startup, tech, digitale, remoto
   esito: null
-  verificato_il: '2026-12-03'
+  verificato_il: '2026-12-04'
+  motivo: reindirizza a Welcome to the Jungle (welcometothejungle.com)
 iprogrammatori:
   nome: IProgrammatori
   indirizzo: iprogrammatori.it
   categoria: Startup, tech, digitale, remoto
   esito: api_ufficiale
-  verificato_il: '2026-12-03'
+  verificato_il: '2026-12-04'
+  motivo: Il sito offre un'API per sviluppatori
 italian_tech_alliance:
   nome: Italian Tech Alliance
   indirizzo: italiantechalliance.com
   categoria: Startup, tech, digitale, remoto
   esito: layout
-  verificato_il: '2026-12-03'
+  verificato_il: '2026-12-04'
+  motivo: 'Nessun dato strutturato: serve imparare il layout della pagina'
 full_remote:
   nome: Full Remote
   indirizzo: fullremote.it
   categoria: Startup, tech, digitale, remoto
   esito: layout
-  verificato_il: '2026-12-03'
+  verificato_il: '2026-12-04'
+  motivo: 'Nessun dato strutturato: serve imparare il layout della pagina'
 remote_work_italia:
   nome: Remote Work Italia
   indirizzo: remoteworkitalia.com
   categoria: Startup, tech, digitale, remoto
   esito: null
-  verificato_il: '2026-12-03'
+  verificato_il: '2026-12-04'
+  motivo: irraggiungibile (connessione non riuscita)
 developers_italia:
   nome: Developers Italia
   indirizzo: developers.italia.it
   categoria: Startup, tech, digitale, remoto
   esito: api_ufficiale
-  verificato_il: '2026-12-03'
+  verificato_il: '2026-12-04'
+  motivo: Il sito offre un'API per sviluppatori
 talent_garden:
   nome: Talent Garden
   indirizzo: talentgarden.org
   categoria: Startup, tech, digitale, remoto
   esito: layout
-  verificato_il: '2026-12-03'
+  verificato_il: '2026-12-04'
+  pagina: https://talentgarden.com/en/careers
+  motivo: 'Nessun dato strutturato: serve imparare il layout della pagina (letta la sezione lavoro /en/careers)'
 xing:
   nome: Xing
   indirizzo: xing.com
   categoria: Startup, tech, digitale, remoto
   esito: layout
-  verificato_il: '2026-12-03'
+  verificato_il: '2026-12-04'
+  pagina: https://www.xing.com/recruiting/jobs/create?sc_cmp=oow5eb8bc92
+  motivo: 'Nessun dato strutturato: serve imparare il layout della pagina (letta la sezione lavoro /recruiting/jobs/create)'
 product_management_italia:
   nome: Product Management Italia
   indirizzo: null
   categoria: Startup, tech, digitale, remoto
   esito: null
-  verificato_il: '2026-12-03'
+  verificato_il: '2026-12-04'
+  motivo: indirizzo mancante
 marketers:
   nome: Marketers
   indirizzo: null
   categoria: Startup, tech, digitale, remoto
   esito: null
-  verificato_il: '2026-12-03'
+  verificato_il: '2026-12-04'
+  motivo: indirizzo mancante
 growth_hacking_italia:
   nome: Growth Hacking Italia
   indirizzo: null
   categoria: Startup, tech, digitale, remoto
   esito: null
-  verificato_il: '2026-12-03'
+  verificato_il: '2026-12-04'
+  motivo: indirizzo mancante
 reddit_r_italiacareeradvice_e_r_italyinformatica:
   nome: Reddit r/ItaliaCareerAdvice e r/ItalyInformatica
   indirizzo: null
   categoria: Startup, tech, digitale, remoto
   esito: null
-  verificato_il: '2026-12-03'
+  verificato_il: '2026-12-04'
+  motivo: indirizzo mancante
 hosco:
   nome: Hosco
   indirizzo: hosco.com
   categoria: Settori specifici
   esito: null
-  verificato_il: '2026-12-03'
+  verificato_il: '2026-12-04'
+  motivo: risponde HTTP 403
 turismolavoro:
   nome: Turismolavoro
   indirizzo: turismolavoro.it
   categoria: Settori specifici
   esito: null
-  verificato_il: '2026-12-03'
+  verificato_il: '2026-12-04'
+  motivo: irraggiungibile (tempo scaduto)
 job_in_tourism:
   nome: Job in Tourism
   indirizzo: jobintourism.it
   categoria: Settori specifici
   esito: layout
-  verificato_il: '2026-12-03'
+  verificato_il: '2026-12-04'
+  pagina: https://www.jobintourism.it/offerte/
+  motivo: 'Nessun dato strutturato: serve imparare il layout della pagina (letta la sezione lavoro /offerte/)'
 fashionjobs:
   nome: FashionJobs
   indirizzo: fashionjobs.com
   categoria: Settori specifici
   esito: layout
-  verificato_il: '2026-12-03'
+  verificato_il: '2026-12-04'
+  pagina: https://fr.fashionjobs.com/contrat/Stage,5.html
+  motivo: 'Nessun dato strutturato: serve imparare il layout della pagina (letta la sezione lavoro /contrat/Stage,5.html)'
 nurse24:
   nome: Nurse24
   indirizzo: nurse24.it
   categoria: Settori specifici
   esito: layout
-  verificato_il: '2026-12-03'
+  verificato_il: '2026-12-04'
+  pagina: https://www.nurse24.it/infermiere/concorsi-infermieri/notizie-concorsi-infermieri.html
+  motivo: 'Nessun dato strutturato: serve imparare il layout della pagina (letta la sezione lavoro /infermiere/concorsi-infermieri/notizie-concorsi-infermieri.html)'
 edilportale:
   nome: Edilportale
   indirizzo: edilportale.com
   categoria: Settori specifici
   esito: layout
-  verificato_il: '2026-12-03'
+  verificato_il: '2026-12-04'
+  pagina: https://www.edilportale.com/news/sicurezza_sul_lavoro
+  motivo: 'Nessun dato strutturato: serve imparare il layout della pagina (letta la sezione lavoro /news/sicurezza_sul_lavoro)'
 agrilavoro:
   nome: AgriLavoro
   indirizzo: agrilavoro.it
   categoria: Settori specifici
   esito: null
-  verificato_il: '2026-12-03'
+  verificato_il: '2026-12-04'
+  motivo: irraggiungibile (connessione non riuscita)
 gambero_rosso:
   nome: Gambero Rosso
   indirizzo: gamberorosso.it
   categoria: Settori specifici
   esito: null
-  verificato_il: '2026-12-03'
+  verificato_il: '2026-12-04'
+  motivo: risponde HTTP 403
 artribune:
   nome: Artribune
   indirizzo: artribune.com
   categoria: Settori specifici
   esito: layout
-  verificato_il: '2026-12-03'
+  verificato_il: '2026-12-04'
+  pagina: https://www.artribune.com/category/jobs/
+  motivo: 'Nessun dato strutturato: serve imparare il layout della pagina (letta la sezione lavoro /category/jobs/)'
 exibart:
   nome: Exibart
   indirizzo: exibart.com
   categoria: Settori specifici
   esito: layout
-  verificato_il: '2026-12-03'
+  verificato_il: '2026-12-04'
+  pagina: https://www.exibart.com/categoria/bandi-e-concorsi/
+  motivo: 'Nessun dato strutturato: serve imparare il layout della pagina (letta la sezione lavoro /categoria/bandi-e-concorsi/)'
 trasporti_italia_lavoro_autisti:
   nome: Trasporti-Italia / Lavoro Autisti
   indirizzo: null
   categoria: Settori specifici
   esito: null
-  verificato_il: '2026-12-03'
+  verificato_il: '2026-12-04'
+  motivo: indirizzo mancante
 animazione_turistica_obiettivo_tropici_samarcanda_peter_pan_art_show:
   nome: Animazione turistica (Obiettivo Tropici, Samarcanda, Peter Pan, Art & Show)
   indirizzo: null
   categoria: Settori specifici
   esito: null
-  verificato_il: '2026-12-03'
+  verificato_il: '2026-12-04'
+  motivo: indirizzo mancante
 romagna_creative_district:
   nome: Romagna Creative District
   indirizzo: null
   categoria: Settori specifici
   esito: null
-  verificato_il: '2026-12-03'
+  verificato_il: '2026-12-04'
+  motivo: indirizzo mancante
 freelancer_com:
   nome: Freelancer.com
   indirizzo: freelancer.com
   categoria: Freelance e lavori occasionali
   esito: layout
-  verificato_il: '2026-12-03'
+  verificato_il: '2026-12-04'
+  motivo: 'Nessun dato strutturato: serve imparare il layout della pagina'
 malt:
   nome: Malt
   indirizzo: malt.it
   categoria: Freelance e lavori occasionali
   esito: layout
-  verificato_il: '2026-12-03'
+  verificato_il: '2026-12-04'
+  motivo: 'Nessun dato strutturato: serve imparare il layout della pagina'
 addlance:
   nome: AddLance
   indirizzo: addlance.com
   categoria: Freelance e lavori occasionali
   esito: layout
-  verificato_il: '2026-12-03'
+  verificato_il: '2026-12-04'
+  pagina: https://www.addlance.com/lavoro-freelance
+  motivo: 'Nessun dato strutturato: serve imparare il layout della pagina (letta la sezione lavoro /lavoro-freelance)'
 starofservice:
   nome: StarOfService
   indirizzo: starofservice.it
   categoria: Freelance e lavori occasionali
   esito: layout
-  verificato_il: '2026-12-03'
+  verificato_il: '2026-12-04'
+  motivo: 'Nessun dato strutturato: serve imparare il layout della pagina'
 prontopro:
   nome: ProntoPro
   indirizzo: prontopro.it
   categoria: Freelance e lavori occasionali
   esito: layout
-  verificato_il: '2026-12-03'
+  verificato_il: '2026-12-04'
+  motivo: 'Nessun dato strutturato: serve imparare il layout della pagina'
 cronoshare:
   nome: Cronoshare
   indirizzo: cronoshare.it
   categoria: Freelance e lavori occasionali
   esito: layout
-  verificato_il: '2026-12-03'
+  verificato_il: '2026-12-04'
+  pagina: https://www.cronoshare.it/offerte-lavoro/lavoro
+  motivo: 'Nessun dato strutturato: serve imparare il layout della pagina (letta la sezione lavoro /offerte-lavoro/lavoro)'
 sitly:
   nome: Sitly
   indirizzo: sitly.it
   categoria: Freelance e lavori occasionali
   esito: layout
-  verificato_il: '2026-12-03'
+  verificato_il: '2026-12-04'
+  pagina: https://www.sitly.it/lavoro-come-baby-sitter
+  motivo: 'Nessun dato strutturato: serve imparare il layout della pagina (letta la sezione lavoro /lavoro-come-baby-sitter)'
 superprof:
   nome: Superprof
   indirizzo: superprof.it
   categoria: Freelance e lavori occasionali
   esito: null
-  verificato_il: '2026-12-03'
+  verificato_il: '2026-12-04'
+  motivo: risponde HTTP 403
 cambiare_vita_mollo_tutto:
   nome: Cambiare Vita / Mollo Tutto
   indirizzo: null
   categoria: Magazine e comunità all'estero
   esito: null
-  verificato_il: '2026-12-03'
+  verificato_il: '2026-12-04'
+  motivo: indirizzo mancante
 expat_com:
   nome: Expat.com
   indirizzo: expat.com
   categoria: Magazine e comunità all'estero
   esito: layout
-  verificato_il: '2026-12-03'
+  verificato_il: '2026-12-04'
+  pagina: https://www.expat.com/en/jobs/
+  motivo: 'Nessun dato strutturato: serve imparare il layout della pagina (letta la sezione lavoro /en/jobs/)'
 italiani_it:
   nome: Italiani.it
   indirizzo: null
   categoria: Magazine e comunità all'estero
   esito: null
-  verificato_il: '2026-12-03'
+  verificato_il: '2026-12-04'
+  motivo: indirizzo mancante

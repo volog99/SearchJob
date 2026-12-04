@@ -12,6 +12,14 @@ export const AI_FIELDS: FieldDef[] = [
     ["provider", "anthropic", "openai", "gemini", "ollama", "openrouter"],
   ),
   c(
+    "modello_locale_estrattore",
+    "ai",
+    "Modello locale",
+    "Modello locale per leggere gli annunci (NuExtract)",
+    "Come installarlo con Ollama e verificarlo; l'app non scarica nulla da sola.",
+    ["nuextract", "ollama", "estrattore", "scheda video", "locale"],
+  ),
+  c(
     "livello_ai",
     "ai",
     "Ruoli",

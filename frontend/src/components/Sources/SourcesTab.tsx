@@ -17,9 +17,11 @@ import { formatDate } from "@/lib/dates"
 import { errorText } from "@/lib/errorText"
 import { K } from "@/lib/queryKeys"
 import FindSources from "./FindSources"
+import LocalReadingSwitch from "./LocalReadingSwitch"
 import ProposalRow from "./ProposalRow"
 import SourceStatusBadge from "./SourceStatusBadge"
 import { KIND_LABEL, NEEDS_FIX } from "./sourceLabels"
+import UserSitesCard from "./UserSitesCard"
 
 const LastRun = ({ iso }: { iso?: string | null }) => (
   <span className="font-mono text-[12px] text-foreground-secondary tabular-nums">
@@ -105,6 +107,7 @@ export default function SourcesTab({ profileId }: { profileId: string }) {
   return (
     <div className="flex flex-col gap-5" data-testid="scheda-fonti">
       <FindSources profileId={profileId} />
+      <UserSitesCard profileId={profileId} />
       {fix.length > 0 && (
         <Card>
           <CardHeader>
@@ -163,6 +166,9 @@ export default function SourcesTab({ profileId }: { profileId: string }) {
                         <Link to="/collegamenti">Apri Collegamenti</Link>
                       )}
                     </Button>
+                  )}
+                  {s.kind === "recipe_page" && (
+                    <LocalReadingSwitch source={s} onDone={refresh} />
                   )}
                 </li>
               ))}
@@ -243,6 +249,9 @@ export default function SourcesTab({ profileId }: { profileId: string }) {
                         Elimina
                       </Button>
                     )}
+                  {s.kind === "recipe_page" && (
+                    <LocalReadingSwitch source={s} onDone={refresh} indent />
+                  )}
                 </li>
               ))}
             </ul>

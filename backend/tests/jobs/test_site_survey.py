@@ -227,3 +227,19 @@ def test_outcomes_and_report() -> None:
     assert [(s.outcome, s.checked_on) for s in updated] == [("layout", "2026-12-03"), (None, "2026-12-03")]
     text = site_survey.report(rows, "2026-12-03")
     assert "| Sito finto | dittafinta.it | layout |" in text and "| Senza | — | — | indirizzo mancante |" in text
+
+
+def test_outcomes_keep_the_job_section_and_the_reason() -> None:
+    sites = [_site("quotidianofinto.it"), _site("dittafinta.it", name="Ditta", sid="ditta"),
+             _site("giu.it", name="Giù", sid="giu")]
+    pages = {"https://quotidianofinto.it/": _html("home_generica.html"),
+             "https://quotidianofinto.it/annunci/lavoro": _html("jsonld.html"),
+             "https://dittafinta.it/": _html("layout.html"), "https://giu.it/": httpx.Response(403)}
+    with _web(pages, []) as client:
+        rows = site_survey.survey(sites, client)
+    assert rows[0].section == "https://quotidianofinto.it/annunci/lavoro" and rows[1].section is None
+    updated = site_survey.apply_outcomes(sites, rows, "2026-12-04")
+    assert updated[0].page == "https://quotidianofinto.it/annunci/lavoro"
+    assert updated[1].page is None and updated[2].page is None  # la home: nessuna pagina in più
+    assert [s.reason for s in updated] == [r.reason for r in rows]  # lo stesso motivo del rapporto
+    assert updated[2].reason == "risponde HTTP 403" and updated[2].outcome is None

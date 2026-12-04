@@ -1,16 +1,19 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { AxiosError } from "axios"
-import { useState } from "react"
+import { useEffect, useState } from "react"
 
 import { AppSettingsService, type LimitsIn, type LimitsOut } from "@/client"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { Input } from "@/components/ui/input"
+import { Label } from "@/components/ui/label"
 import { Switch } from "@/components/ui/switch"
 import useAuth from "@/hooks/useAuth"
 import useCustomToast from "@/hooks/useCustomToast"
 import { K } from "@/lib/queryKeys"
 import { handleError } from "@/utils"
+import { localPagesValue } from "./localPages"
 
 type Key = keyof LimitsOut
 const SWITCHES: [Key, string][] = [
@@ -22,6 +25,58 @@ const SWITCHES: [Key, string][] = [
   ["respect_robots", "Rispetto di robots.txt e dei termini dei siti"],
   ["blocked_list", "Lista dei portali che vietano la lettura"],
 ]
+
+/** Tetto del modello locale (spec estrazione locale §4b): si salva all'uscita dal campo, solo se valido. */
+export function LocalPagesField({
+  value,
+  disabled,
+  onSave,
+}: {
+  value: number | undefined
+  disabled: boolean
+  /** `revert` rimette il valore salvato: da chiamare se il salvataggio fallisce. */
+  onSave: (n: number, revert: () => void) => void
+}) {
+  const shown = value == null ? "" : String(value)
+  const [text, setText] = useState(shown)
+  const [error, setError] = useState<string | null>(null)
+  useEffect(() => setText(shown), [shown])
+  const commit = () => {
+    const parsed = localPagesValue(text)
+    if ("error" in parsed) return setError(parsed.error)
+    setError(null)
+    if (parsed.value == null) return setText(shown) // vuoto: resta il valore di prima
+    if (parsed.value !== value) onSave(parsed.value, () => setText(shown))
+  }
+  return (
+    <div className="flex flex-col gap-1">
+      <Label htmlFor="limite-local-pages">
+        Pagine lette con il modello locale a ogni giro
+      </Label>
+      <Input
+        id="limite-local-pages"
+        inputMode="numeric"
+        className="w-28"
+        value={text}
+        disabled={disabled}
+        aria-invalid={Boolean(error)}
+        aria-describedby="limite-local-pages-aiuto"
+        onChange={(e) => setText(e.target.value)}
+        onBlur={commit}
+      />
+      {error && (
+        <span role="alert" className="text-destructive">
+          {error}
+        </span>
+      )}
+      <span id="limite-local-pages-aiuto" className="text-muted-foreground">
+        Vale per ogni profilo a ogni giro; le altre pagine aspettano il giro
+        dopo (il modello sul PC occupa la scheda video). Con 0 la lettura con il
+        modello locale è spenta.
+      </span>
+    </div>
+  )
+}
 
 /** Impostazioni → Fonti annunci → Limiti (spec Fonti intelligenti §8). */
 export default function LimitsSection() {
@@ -67,6 +122,24 @@ export default function LimitsSection() {
             <label htmlFor={`limite-${key}`}>{label}</label>
           </div>
         ))}
+        <LocalPagesField
+          value={limits.data.local_pages_per_run}
+          disabled={!user?.is_superuser || save.isPending}
+          onSave={(n, revert) =>
+            save.mutate(
+              { local_pages_per_run: n },
+              {
+                onError: (err) => {
+                  // il 409 apre la conferma qui sotto; ogni altro errore rimette il valore salvato
+                  if (
+                    !(err instanceof AxiosError && err.response?.status === 409)
+                  )
+                    revert()
+                },
+              },
+            )
+          }
+        />
         <p className="text-muted-foreground">
           Sempre attivi: blocco degli indirizzi della rete di casa e limiti
           delle API.

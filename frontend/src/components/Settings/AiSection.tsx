@@ -1,5 +1,6 @@
 import { KeysSummary, useKeys } from "./KeysSection"
 import { amount } from "./keysFormat"
+import LocalExtractorGuide from "./LocalExtractorGuide"
 import RolesSection from "./RolesSection"
 import { SettingsGroup } from "./SettingsGroup"
 import { ResetDefaults } from "./SettingsUi"
@@ -24,6 +25,9 @@ export default function AiSection({ admin }: { admin: boolean }) {
     <>
       <SettingsGroup section="ai" group="Chiavi AI" admin={admin}>
         <KeysSummary only="ai" admin={admin} />
+      </SettingsGroup>
+      <SettingsGroup section="ai" group="Modello locale" admin={admin}>
+        <LocalExtractorGuide admin={admin} />
       </SettingsGroup>
       <SettingsGroup section="ai" group="Ruoli" admin={admin}>
         <RolesSection />
