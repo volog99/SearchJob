@@ -360,6 +360,6 @@ class JsonLdAdapter:
             local_turn(session, source.profile_id)  # tetto del modello locale pieno: la pagina non si scarica
         html = fetch_page(url, client, robots)  # fuori dalla sessione: nessuna lettura aperta durante la rete
         with Session(engine) as session:
-            jobs = extract_postings(session, source.profile_id, html, url)
+            jobs = extract_postings(session, source.profile_id, html, url, client=client, robots=robots)
         roles = expand_roles(query.roles)
         return [j for j in jobs if matches_roles(j.title, roles)]

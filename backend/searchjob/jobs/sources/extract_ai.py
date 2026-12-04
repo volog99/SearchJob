@@ -15,13 +15,15 @@ import unicodedata
 import uuid
 from datetime import UTC, datetime
 from typing import Any
-from urllib.parse import urlsplit
+from urllib.parse import urljoin, urlsplit
 
+import httpx
 from sqlmodel import Session
 
 from searchjob.ai import runner
 from searchjob.ai.runner import AllModelsFailed, run_role
 from searchjob.jobs import limits
+from searchjob.jobs.limits import Limits
 from searchjob.jobs.sources import windows
 from searchjob.jobs.sources.base import RawJob, SourceDeferred, html_text
 from searchjob.privacy import sanitize_external
@@ -34,6 +36,9 @@ MAX_TEXT = 12_000  # modelli di chat (cloud o locali generici): come prima
 MAX_TEXT_LOCAL = windows.WINDOW_CHARS + 2 * (windows.WINDOW_CHARS - 2 * windows.OVERLAP_CHARS)
 MAX_POSTINGS = 20  # come `maxItems` del ruolo: NuExtract non lo conosce e le finestre si sommano
 PREVIOUS_DESCRIPTION = 300  # in `previous_output` la descrizione si accorcia: il contesto resta per la pagina
+POSTER_MIN_TEXT = 400  # sotto questi caratteri di testo la pagina è «scarsa»: l'annuncio può essere una locandina
+MAX_POSTERS = 3
+MIN_POSTER_SIDE = 300  # pixel del lato lungo: sotto è un'icona, un logo o una miniatura
 
 
 def _fold(text: str | None) -> str:
@@ -127,15 +132,86 @@ def _read_local(session: Session, profile_id: uuid.UUID, text: str, page: str, p
     return jobs
 
 
+def _pixels(value: str | None) -> int | None:
+    found = re.match(r"\s*(\d+)\s*(?:px)?\s*$", value or "")
+    return int(found.group(1)) if found else None
+
+
+def poster_urls(html: str, page_url: str) -> list[str]:
+    """Al massimo `MAX_POSTERS` immagini che possono essere locandine: niente SVG, `data:`, né immagini dichiarate
+    piccole (icone, loghi); `data-src` vale più di `src` (caricamento pigro)."""
+    from parsel import Selector
+
+    urls: list[str] = []
+    for img in Selector(text=html or "<html></html>").css("img"):
+        src = (img.attrib.get("data-src") or img.attrib.get("src") or "").strip()
+        sizes = [_pixels(img.attrib.get(k)) for k in ("width", "height")]
+        if not src or src.startswith("data:") or urlsplit(src).path.lower().endswith(".svg") \
+                or any(s is not None and s < MIN_POSTER_SIDE for s in sizes):
+            continue
+        url = urljoin(page_url, src)
+        if urlsplit(url).scheme in ("http", "https") and url not in urls:
+            urls.append(url)
+        if len(urls) == MAX_POSTERS:
+            break
+    return urls
+
+
+def _poster_text(session: Session, profile_id: uuid.UUID, html: str, page_url: str, *,
+                 client: httpx.Client | None = None, robots: dict[str, Any] | None = None,
+                 lim: Limits | None = None, deadline: float | None = None) -> str:
+    """Testo delle locandine (OCR, o AI sul PC se l'OCR legge male) con le stesse regole della pagina della fonte:
+    client, cache di robots.txt, limiti (portali esclusi, interruttore robots) e scadenza del giro.
+    Un'immagine piccola o che non si scarica si salta."""
+    from searchjob.documents import document_text, is_large_image, scan_reader
+    from searchjob.jobs import manual
+
+    urls = poster_urls(html, page_url)
+    if not urls:
+        return ""
+    read_scan = scan_reader(session, profile_id)
+    cache: dict[str, Any] = robots if robots is not None else {}  # robots.txt letto una volta per host
+    texts: list[str] = []
+    own = client is None
+    http = client or httpx.Client(timeout=20, headers={"User-Agent": manual.USER_AGENT})
+    try:
+        for url in urls:
+            try:
+                response = manual.fetch_response(url, http, cache, respect_robots=lim.respect_robots if lim else True,
+                                                 lim=lim, deadline=deadline)
+                data = response.content
+                if not is_large_image(data, MIN_POSTER_SIDE):
+                    continue
+                text = document_text(data, response.headers.get("content-type", ""), url, read_scan)
+            except Exception as exc:  # noqa: BLE001 - una locandina che non si legge non ferma la pagina
+                log.info("Locandina %s non letta: %s", url, exc)
+                continue
+            if text:
+                texts.append(text)
+    finally:
+        if own:
+            http.close()
+    return "\n\n".join(texts)
+
+
 def extract_postings(session: Session, profile_id: uuid.UUID, html: str, page_url: str, *,
-                     local_only: bool = False) -> list[RawJob]:
-    """`local_only`: la pagina si legge solo con un modello sul PC (scelta per sito «Leggi con il modello locale»)."""
+                     local_only: bool = False, client: httpx.Client | None = None,
+                     robots: dict[str, Any] | None = None, lim: Limits | None = None,
+                     deadline: float | None = None) -> list[RawJob]:
+    """`local_only`: la pagina si legge solo con un modello sul PC (scelta per sito «Leggi con il modello locale»).
+    Con poco testo si leggono anche le locandine (`_poster_text`), con `client`, `robots`, `lim` e `deadline` della
+    fonte."""
     text, _ = sanitize_external(html)
     from searchjob.jobs.contacts import strip_people
 
     text = strip_people(html_text(text) or "")  # i referenti non vanno all'AI
     first = local_turn(session, profile_id, local_only=local_only)
     page = _fold(html)  # anche i link e gli indirizzi presenti solo negli attributi HTML
+    if len(text) < POSTER_MIN_TEXT and (posters := _poster_text(session, profile_id, html, page_url, client=client,
+                                                                robots=robots, lim=lim, deadline=deadline)):
+        clean, _ = sanitize_external(posters)
+        text = f"{text}\n\n{strip_people(clean)}".strip()  # ripulito come la pagina
+        page = f"{page} {_fold(posters)}"  # un titolo letto solo nella locandina è verificabile
     host = (urlsplit(page_url).hostname or "").removeprefix("www.")
     if first is not None and first.local:
         try:

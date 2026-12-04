@@ -1,5 +1,6 @@
 """Annuncio incollato a mano (link o testo): estrazione e valutazione con il ruolo Valutatore."""
 
+import logging
 import re
 import urllib.robotparser
 from typing import TYPE_CHECKING, Any
@@ -16,11 +17,14 @@ from searchjob.privacy import sanitize_external
 from searchjob.profiles import Preferences
 
 if TYPE_CHECKING:
+    from searchjob.documents import ScanReader
     from searchjob.jobs.limits import Limits
 from searchjob.profiles import Sheet
 from searchjob.settings.service import get_settings
 
 USER_AGENT = "SearchJob/1.0 (uso personale)"
+log = logging.getLogger(__name__)
+MAX_PAGE = 500_000
 
 
 def parse_salary_it(text: str | None) -> tuple[float | None, float | None, str | None]:
@@ -136,12 +140,34 @@ def fetch_response(url: str, client: httpx.Client | None = None,
             client.close()
 
 
+def fetch_document(url: str, client: httpx.Client | None = None,
+                   robots_cache: dict[str, urllib.robotparser.RobotFileParser] | None = None, *,
+                   respect_robots: bool = True, lim: Limits | None = None, deadline: float | None = None,
+                   read_scan: ScanReader | None = None, strict: bool = True) -> str:
+    """Testo di una pagina o di un documento pubblico (vedi `fetch_response` e `document_text`). Un file che non si
+    legge (programma, formato non letto, PDF rovinato) solleva l'errore; con `strict=False` è una pagina senza testo,
+    così un file strano in un giro non ferma la fonte."""
+    response = fetch_response(url, client, robots_cache, respect_robots=respect_robots, lim=lim, deadline=deadline)
+    from searchjob.documents import document_text
+
+    try:
+        text = document_text(response.content, response.headers.get("content-type", ""), str(response.url),
+                             read_scan)
+    except Exception as exc:
+        if strict:
+            raise
+        log.warning("File %s non letto: %s", url, exc)
+        return ""
+    return (response.text if text is None else text)[:MAX_PAGE]
+
+
 def fetch_page(url: str, client: httpx.Client | None = None,
                robots_cache: dict[str, urllib.robotparser.RobotFileParser] | None = None, *,
                respect_robots: bool = True, lim: Limits | None = None, deadline: float | None = None) -> str:
-    """Testo di una pagina pubblica (vedi `fetch_response`)."""
-    return fetch_response(url, client, robots_cache, respect_robots=respect_robots, lim=lim,
-                          deadline=deadline).text[:500_000]
+    """Testo di una pagina pubblica; un PDF, un Word, un foglio o un'immagine diventano testo (solo OCR: l'AI locale
+    sulle locandine la usa chi ha una sessione, `fetch_document` con `read_scan`). Un file che non si legge dà ""."""
+    return fetch_document(url, client, robots_cache, respect_robots=respect_robots, lim=lim, deadline=deadline,
+                          strict=False)
 
 
 def _structured(jsonld: list[str] | None, url: str | None) -> dict[str, Any]:
@@ -155,7 +181,11 @@ def _structured(jsonld: list[str] | None, url: str | None) -> dict[str, Any]:
 
 def import_manual(session: Session, profile: Any, url: str | None, text: str | None,
                   jsonld: list[str] | None = None) -> tuple[Job, JobMatch]:
-    raw = text or fetch_page(url or "")
+    if not text:
+        from searchjob.documents import scan_reader
+
+        text = fetch_document(url or "", read_scan=scan_reader(session, profile.id))  # anche PDF e locandine
+    raw = text
     clean, flags = sanitize_external(raw)
     from searchjob.jobs.contacts import (
         strip_people,  # import ritardato: contacts importa questo modulo

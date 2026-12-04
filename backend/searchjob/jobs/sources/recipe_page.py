@@ -116,9 +116,11 @@ class RecipePageAdapter:
             row = session.exec(select(SourceRecipe).where(SourceRecipe.source_id == source.id)).first()
             local_turn(session, source.profile_id, local_only=True)  # tetto pieno: la pagina non si scarica
             lim = limits(session)
-            html = fetch_page(url, client, {}, respect_robots=lim.respect_robots, lim=lim)
+            robots: dict[str, Any] = {}  # robots.txt condiviso tra la pagina e le sue locandine
+            html = fetch_page(url, client, robots, respect_robots=lim.respect_robots, lim=lim)
             if row is not None and Recipe.model_validate(row.recipe).render == "browser":
                 html = _browser_page(url)
-            jobs = extract_postings(session, source.profile_id, html, url, local_only=True)
+            jobs = extract_postings(session, source.profile_id, html, url, local_only=True, client=client,
+                                    robots=robots, lim=lim)
         roles = expand_roles(query.roles)
         return [j.model_copy(update={"source_kind": "recipe_page"}) for j in jobs if matches_roles(j.title, roles)]
