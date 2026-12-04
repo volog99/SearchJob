@@ -5,7 +5,7 @@ Una pagina HTML unica che simula tutta l'app (pagine, finestre, stati globali) c
 riordino del layout prima di scrivere lo spec. Non è codice dell'app e la CI non la controlla.
 
 - Artefatto: https://claude.ai/artifact/VFBbFEvLRQHKoyS6Z7nXcm (slug `e4bad264-c679-47cd-8391-f0270ca48f7a`,
-  ultima versione pubblicata `1796337480-b2e1`).
+  ultima versione pubblicata `1796410065-61f5`, 04/12/2026).
 - Mockup Design precedente (tavole Grafite): https://claude.ai/artifact/DUav8gvnioRtboeQ89ztnE.
 - Brief dei blocchi: `BRIEF-BLOCCHI.md`; funzioni che richiedono backend nuovo: `BACKEND-NUOVO.md`.
 - Critica del mockup e ricerca UX: `../critica-mockup.md`, `../ricerca-ux.md`.
@@ -19,8 +19,7 @@ riordino del layout prima di scrivere lo spec. Non è codice dell'app e la CI no
 I blocchi di script preparati a parte durante il lavoro (per esempio quello delle finestre) sono già dentro
 `index.src.html`: non servono file separati.
 
-Nel sorgente del repo il telefono della persona finta è `333 000 0000` come altrove; la versione pubblicata
-`1796337480-b2e1` ha ancora un numero di formato realistico: si allinea alla prossima pubblicazione.
+Il telefono della persona finta è `333 000 0000` come altrove, anche nella versione pubblicata.
 
 ## Ricostruire
 ```
@@ -63,7 +62,8 @@ uv run python ../docs/design/prototipo/keys.py <stessa cartella> "[\"pannello\",
   finestre, toast, pulsanti secondari. Testo base 13 → 14 px (interlinea 20 px per restare sulla griglia di 4 px),
   titoli 22/15/14 px, etichette e intestazioni di tabella 12 px peso 500 con spaziatura .02em, barra laterale a
   gruppi separati da una riga.
-- Tutte le pagine disegnate; ultimo controllo completo: 2229 elementi cliccati, 0 guasti.
+- Tutte le pagine disegnate; ultimo controllo completo (04/12/2026, dopo la
+  rifinitura): 2229 elementi su 67 rotte, 0 guasti; `keys.py` 78 controlli OK.
 - Dubbi aperti per l'utente:
   - 2 chiavi con password più Ollama (come si presentano le chiavi dei provider);
   - i conteggi delle schede di Annunci sono fissi (non seguono i filtri).
