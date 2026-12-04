@@ -155,7 +155,7 @@ def list_user_sites(profile_id: uuid.UUID, session: SessionDep, user: CurrentUse
         url = address if address is None or "://" in address else f"https://{address}/"
         status = in_use.get(site_domain(url)) if url else None
         if site.outcome == "adattatore":  # lo legge la fonte dell'adattatore, non una fonte del suo dominio
-            status = adapter_status(sources, address, site.adapter)
+            status = adapter_status(sources, site)
         out.append(UserSiteOut(**asdict(site), source_status=status))
     return out
 

@@ -95,10 +95,6 @@ def dedicated_adapter(site: UserSite, final_url: str | None = None) -> str | Non
     return None
 
 
-def covers(address: str, adapter: str) -> bool:
-    """L'adattatore `adapter` è davvero quello dedicato a questo indirizzo (per «Attiva selezionati»)."""
-    return bool(address) and dedicated_adapter(UserSite("", adapter, address, "")) == adapter
-
 
 def agency_key(address: str) -> str | None:
     """Agenzia di agencies.yaml letta da sitemap che copre questo indirizzo, se c'è."""
@@ -177,7 +173,8 @@ def _read(url: str, client: httpx.Client, lim: Limits, cache: Robots) -> _Read:
         return _Read(fallback, final=url, problem=f"non letto: {exc}")
     except httpx.HTTPStatusError as exc:
         return _protected(exc.response, str(exc.response.url)) or _Read(
-            fallback, final=url, problem=f"risponde HTTP {exc.response.status_code}")
+            fallback, final=url, problem=f"risponde HTTP {exc.response.status_code}"
+                                         f"{' (temporaneo)' if exc.response.status_code in (429, 503) else ''}")
     except httpx.TimeoutException:
         return _Read(fallback, final=url, problem="irraggiungibile (tempo scaduto)")
     except (httpx.HTTPError, OSError):
@@ -251,11 +248,18 @@ def survey(sites: list[UserSite], client: httpx.Client, lim: Limits | None = Non
 
 def apply_outcomes(sites: list[UserSite], rows: list[SurveyRow], day: str) -> list[UserSite]:
     """Esito, giorno, motivo (lo stesso del rapporto), sezione lavoro usata se non è la home, adattatore (solo con
-    l'esito «adattatore») e segnale `serve_js`."""
+    l'esito «adattatore», con la pagina finale se un redirect porta altrove: l'attivazione lo riconosce da lì) e segnale
+    `serve_js`."""
     found = {r.site.id: r for r in rows}
-    return [replace(s, outcome=r.kind, checked_on=day, page=r.section, reason=r.reason or None,
+    return [replace(s, outcome=r.kind, checked_on=day, page=_saved_page(r), reason=r.reason or None,
                     adapter=r.adapter if r.kind == "adattatore" else None, serve_js=r.serve_js)
             if (r := found.get(s.id)) is not None else s for s in sites]
+
+
+def _saved_page(r: SurveyRow) -> str | None:
+    if r.section or r.kind != "adattatore" or not r.site.address:
+        return r.section
+    return r.page if r.page and r.page != site_url(r.site.address) else None
 
 
 def _cell(value: object) -> str:

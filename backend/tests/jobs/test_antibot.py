@@ -41,8 +41,18 @@ def test_tier1_buried_under_scripts_on_big_pages() -> None:
                                   "<h1>Access Denied</h1>", "Access to This Page Has Been Blocked",
                                   "Request unsuccessful", "blocked by security"])
 def test_tier2_only_on_short_pages(body: str) -> None:
-    assert antibot.is_blocked(200, _page(body))[0]
-    assert not antibot.is_blocked(200, _page(body + BIG))[0]  # un articolo sulla sicurezza non è un blocco
+    assert antibot.is_blocked(429, _page(body))[0]
+    assert not antibot.is_blocked(429, _page(body + BIG))[0]  # un articolo sulla sicurezza non è un blocco
+
+
+def test_tier2_length_is_measured_without_scripts() -> None:
+    shell = _page("<title>Just a moment...</title><script>" + "x" * 20_000 + "</script>")
+    assert antibot.is_blocked(200, shell)[0]  # pagina corta sotto 20 KB di script
+
+
+@pytest.mark.parametrize("widget", ['<div class="g-recaptcha"></div>', "<div class='h-captcha'></div>"])
+def test_captcha_form_on_a_working_page_is_not_a_block(widget: str) -> None:
+    assert antibot.is_blocked(200, _page(f"<form>{widget}<button>Invia</button></form>")) == (False, "")
 
 
 def test_cloudflare_challenge_header() -> None:
@@ -51,13 +61,14 @@ def test_cloudflare_challenge_header() -> None:
     assert not antibot.is_blocked(200, _page(BIG), {"cf-mitigated": "altro"})[0]
 
 
-@pytest.mark.parametrize("status", [403, 429, 503])
-def test_blocking_status_with_html_body(status: int) -> None:
-    blocked, reason = antibot.is_blocked(status, _page("<p>Non disponibile</p>"))
-    assert blocked and str(status) in reason
+def test_forbidden_with_html_body_is_blocked() -> None:
+    blocked, reason = antibot.is_blocked(403, _page("<p>Non disponibile</p>"))
+    assert blocked and "403" in reason
 
 
 @pytest.mark.parametrize(("status", "body"), [(403, ""), (503, "   "), (403, '{"errore": "vietato"}'),
+                                              (429, _page("<p>Troppe richieste</p>")),  # temporaneo, senza firma
+                                              (503, _page("<p>In manutenzione</p>")),
                                               (404, _page("<p>Pagina non trovata</p>")),
                                               (500, _page("<p>Errore</p>")), (200, _page(BIG))])
 def test_not_blocked(status: int, body: str) -> None:

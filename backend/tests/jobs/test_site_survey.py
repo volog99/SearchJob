@@ -266,7 +266,7 @@ def test_dedicated_adapter_does_not_hide_structured_data() -> None:
     assert row.kind == "jsonld_ats" and row.adapter == "inpa"
 
 
-@pytest.mark.parametrize("response", [_resp(200, BLOCK), _resp(403, SPA), _resp(429, "<html><body>x</body></html>"),
+@pytest.mark.parametrize("response", [_resp(200, BLOCK), _resp(403, SPA), _resp(429, BLOCK),
                                       _resp(200, SPA, **{"cf-mitigated": "challenge"})])
 def test_protected_site_is_email_only_and_not_read_further(response: httpx.Response) -> None:
     row, calls = _one(_site("protetto.it"), {"https://protetto.it/": response})
@@ -285,6 +285,23 @@ def test_protected_beats_the_dedicated_adapter() -> None:
     assert row.kind == "solo_email" and row.adapter == "agency"
     [saved] = site_survey.apply_outcomes([row.site], [row], "2026-12-04")
     assert saved.adapter is None  # nell'elenco l'adattatore va solo con l'esito «adattatore»
+
+
+@pytest.mark.parametrize("status", [429, 503])
+def test_temporary_errors_without_signature_are_not_read_not_protected(status: int) -> None:
+    row, _ = _one(_site("pieno.it"), {"https://pieno.it/": _resp(status, "<html><body>Riprova</body></html>")})
+    assert row.kind is None and row.reason == f"risponde HTTP {status} (temporaneo)"
+
+
+def test_adapter_found_after_a_redirect_is_saved_with_the_final_page() -> None:
+    moved = httpx.Response(301, headers={"location": "https://www.adecco.com/"})
+    row, _ = _one(_site("vecchia-agenzia.it", name="Vecchia agenzia"), {
+        "https://vecchia-agenzia.it/": moved, "https://www.adecco.com/": _html("layout.html")})
+    assert row.kind == "adattatore" and row.adapter == "agency"
+    [saved] = site_survey.apply_outcomes([row.site], [row], "2026-12-04")
+    assert saved.page == "https://www.adecco.com/"  # l'attivazione riconosce l'adattatore da qui
+    assert site_survey.dedicated_adapter(saved, saved.page) == "agency"
+    assert site_survey.agency_key(saved.page) == "adecco"
 
 
 def test_empty_page_needs_javascript_but_stays_layout() -> None:

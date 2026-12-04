@@ -3,7 +3,8 @@
 # dei segnali strutturali. Iframe di verifica da crawlee-python/src/crawlee/_utils/blocked.py (Apache-2.0, commit
 # 0d0d2681a4379c0e7ba54c49c86dabfef641610f). `cf-mitigated: challenge` dalla guida di Cloudflare; indizi del WAF
 # riscritti dall'idea dei plugin di wafw00f (BSD-3, mai eseguito). Marcatori dei framework JavaScript nostri, scritti
-# dai fatti tecnici (l'elenco di webappanalyzer è GPL: solo idea).
+# dai fatti tecnici (l'elenco di webappanalyzer è GPL: solo idea). Nessuno dei due progetti Apache ha un file NOTICE
+# (verificato alla fonte il 04/12/2026): basta questa attribuzione.
 """Due segnali separati sull'HTML statico (spec js-formati §3): «protetto» dice di non leggere, «serve JavaScript»
 dice come leggere. Nessuna richiesta di rete: si guarda solo la risposta già scaricata.
 
@@ -39,15 +40,17 @@ _TIER2 = [
     (re.compile(r"Access\s+Denied", re.I), "accesso negato"),
     (re.compile(r"Checking\s+your\s+browser", re.I), "Cloudflare (controllo del browser)"),
     (re.compile(r"<title>\s*Just\s+a\s+moment", re.I), "Cloudflare (attesa)"),
-    (re.compile(r"class=[\"']g-recaptcha[\"']", re.I), "reCAPTCHA"),
-    (re.compile(r"class=[\"']h-captcha[\"']", re.I), "hCaptcha"),
     (re.compile(r"Access\s+to\s+This\s+Page\s+Has\s+Been\s+Blocked", re.I), "PerimeterX (pagina bloccata)"),
     (re.compile(r"blocked\s+by\s+security", re.I), "bloccato dalla sicurezza"),
     (re.compile(r"Request\s+unsuccessful", re.I), "Imperva (richiesta non riuscita)"),
 ]
-_TIER2_MAX = 10_000  # byte: sopra, le parole del livello 2 non bastano
+# captcha del livello 2: solo con una risposta d'errore (su una pagina che funziona è un modulo di contatto)
+_CAPTCHA = [(re.compile(r"class=[\"']g-recaptcha[\"']", re.I), "reCAPTCHA"),
+            (re.compile(r"class=[\"']h-captcha[\"']", re.I), "hCaptcha")]
+_TIER2_MAX = 10_000  # byte senza script e stili: sopra, le parole del livello 2 non bastano
 _SNIPPET = 15_000
-_BLOCKING_STATUS = (403, 429, 503)
+# 403 con una pagina = rifiuto; 429 e 503 senza firme sono temporanei (troppe richieste, manutenzione): non protetto
+_BLOCKING_STATUS = (403,)
 _SCRIPT = re.compile(r"<script\b[\s\S]*?</script>", re.I)
 _STYLE = re.compile(r"<style\b[\s\S]*?</style>", re.I)
 _PRE_JSON = re.compile(r"<body[^>]*>\s*<pre[^>]*>\s*[{\[]", re.I)
@@ -85,8 +88,8 @@ def is_blocked(status: int | None, html: str, headers: Mapping[str, str] | None 
     found = _first(_TIER1, html[:_SNIPPET])
     if not found and len(html) > _SNIPPET:  # le pagine di blocco moderne nascondono il testo sotto CSS e script
         found = _first(_TIER1, without_scripts(html))
-    if not found and len(html) < _TIER2_MAX:
-        found = _first(_TIER2, html)
+    if not found and len(stripped := without_scripts(html)) < _TIER2_MAX:  # pagina corta anche sotto tanti script
+        found = _first(_TIER2 + (_CAPTCHA if (status or 0) >= 400 else []), stripped)
     if found:
         return True, found
     if status in _BLOCKING_STATUS and html.strip() and not _looks_like_data(html):
