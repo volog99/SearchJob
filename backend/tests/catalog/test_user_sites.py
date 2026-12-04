@@ -54,3 +54,18 @@ def test_page_and_reason_are_optional_and_saved_only_when_present(tmp_path: Path
     assert "pagina: https://giornale.it/lavoro" in text and "motivo: Serve imparare la pagina" in text
     assert text.count("pagina:") == 1  # niente «pagina: null» per chi usa la home
     assert user_sites() == sites
+
+
+def test_adapter_and_serve_js_are_optional(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(files, "CATALOG_DIR", tmp_path)
+    sites = [UserSite(id="adecco", name="Adecco", address="adecco.it", category="Agenzie", outcome="adattatore",
+                      adapter="agency"),
+             UserSite(id="spa", name="Spa", address="spa.it", category="Prova", outcome="layout", serve_js=True),
+             UserSite(id="semplice", name="Semplice", address="semplice.it", category="Prova", outcome="layout")]
+    save_user_sites(sites)
+    text = (tmp_path / "user_sites.yaml").read_text(encoding="utf-8")
+    assert "adattatore: agency" in text and "serve_js: true" in text
+    assert text.count("  adattatore:") == 1 and text.count("  serve_js:") == 1  # solo dove servono
+    assert user_sites() == sites
+    (tmp_path / "user_sites.yaml").write_text("x:\n  nome: X\n  categoria: P\n  serve_js: 'no'\n", encoding="utf-8")
+    assert user_sites()[0].serve_js is False  # solo il vero «true» accende il segnale

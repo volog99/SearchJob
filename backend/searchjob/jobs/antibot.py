@@ -65,7 +65,7 @@ def _looks_like_data(html: str) -> bool:
     return text[0] == "<"
 
 
-def _without_scripts(html: str) -> str:
+def without_scripts(html: str) -> str:
     return _STYLE.sub("", _SCRIPT.sub("", html[:500_000]))[:30_000]
 
 
@@ -84,7 +84,7 @@ def is_blocked(status: int | None, html: str, headers: Mapping[str, str] | None 
         return True, "Cloudflare (pagina di verifica)"
     found = _first(_TIER1, html[:_SNIPPET])
     if not found and len(html) > _SNIPPET:  # le pagine di blocco moderne nascondono il testo sotto CSS e script
-        found = _first(_TIER1, _without_scripts(html))
+        found = _first(_TIER1, without_scripts(html))
     if not found and len(html) < _TIER2_MAX:
         found = _first(_TIER2, html)
     if found:

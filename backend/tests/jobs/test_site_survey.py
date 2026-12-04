@@ -243,3 +243,76 @@ def test_outcomes_keep_the_job_section_and_the_reason() -> None:
     assert updated[1].page is None and updated[2].page is None  # la home: nessuna pagina in più
     assert [s.reason for s in updated] == [r.reason for r in rows]  # lo stesso motivo del rapporto
     assert updated[2].reason == "risponde HTTP 403" and updated[2].outcome is None
+
+
+# --- J1: adattatore, sito protetto, «serve JavaScript» (spec js-formati §3) ---
+SPA = ('<!doctype html><html><head><meta charset="utf-8"><title>Offerte</title></head><body>'
+       '<div id="root"></div><script src="/static/app.js"></script></body></html>')
+BLOCK = ('<!doctype html><html><head><meta charset="utf-8"></head><body>'
+         '<iframe src="/_Incapsula_Resource?SWJIYLWA=1"></iframe></body></html>')
+
+
+def _resp(status: int, text: str, **headers: str) -> httpx.Response:
+    return httpx.Response(status, text=text, headers={"content-type": "text/html", **headers})
+
+
+def test_dedicated_adapter_wins_over_layout() -> None:
+    row, _ = _one(_site("adecco.com", name="Adecco"), {"https://adecco.com/": _html("layout.html")})
+    assert row.kind == "adattatore" and row.adapter == "agency" and "agency" in row.reason
+
+
+def test_dedicated_adapter_does_not_hide_structured_data() -> None:
+    row, _ = _one(_site("inpa.gov.it", name="inPA"), {"https://inpa.gov.it/": _html("jsonld.html")})
+    assert row.kind == "jsonld_ats" and row.adapter == "inpa"
+
+
+@pytest.mark.parametrize("response", [_resp(200, BLOCK), _resp(403, SPA), _resp(429, "<html><body>x</body></html>"),
+                                      _resp(200, SPA, **{"cf-mitigated": "challenge"})])
+def test_protected_site_is_email_only_and_not_read_further(response: httpx.Response) -> None:
+    row, calls = _one(_site("protetto.it"), {"https://protetto.it/": response})
+    assert row.kind == "solo_email" and row.reason.startswith("sito protetto: avvisi email o a mano")
+    assert calls == ["https://protetto.it/robots.txt", "https://protetto.it/"]  # nessuna sezione, nessun www
+
+
+def test_protected_job_section_makes_the_site_protected() -> None:
+    row, _ = _one(_site("quotidianofinto.it"), {"https://quotidianofinto.it/": _html("home_generica.html"),
+                                                "https://quotidianofinto.it/annunci/lavoro": _resp(403, BLOCK)})
+    assert row.kind == "solo_email" and "Incapsula" in row.reason
+
+
+def test_protected_beats_the_dedicated_adapter() -> None:
+    row, _ = _one(_site("adecco.com", name="Adecco"), {"https://adecco.com/": _resp(200, BLOCK)})
+    assert row.kind == "solo_email" and row.adapter == "agency"
+
+
+def test_empty_page_needs_javascript_but_stays_layout() -> None:
+    row, _ = _one(_site("spa.it"), {"https://spa.it/": _resp(200, SPA)})
+    assert row.kind == "layout" and row.serve_js and "serve JavaScript (radice vuota)" in row.reason
+
+
+def test_page_with_text_or_job_links_does_not_need_javascript() -> None:
+    long_text = SPA.replace("</body>", "".join(f"<p>Paragrafo {i} con il testo vero.</p>" for i in range(9)) + "</body>")
+    job_link = SPA.replace("</body>", '<a href="https://altrosito.it/x">Offerte di lavoro</a></body>')
+    for html in (long_text, job_link):
+        row, _ = _one(_site("spa.it"), {"https://spa.it/": _resp(200, html)})
+        assert row.kind == "layout" and not row.serve_js
+
+
+def test_waf_cookie_is_only_a_hint_in_the_reason() -> None:
+    row, _ = _one(_site("dittafinta.it"), {"https://dittafinta.it/": _resp(
+        200, _page("layout.html"), **{"set-cookie": "incap_ses_1=abc; path=/"})})
+    assert row.kind == "layout" and "indizio: Incapsula" in row.reason
+
+
+def test_outcomes_and_report_carry_adapter_and_serve_js() -> None:
+    sites = [_site("adecco.com", name="Adecco", sid="adecco"), _site("spa.it", name="Spa", sid="spa"),
+             _site("dittafinta.it", name="Ditta", sid="ditta")]
+    pages = {"https://adecco.com/": _html("layout.html"), "https://spa.it/": _resp(200, SPA),
+             "https://dittafinta.it/": _html("layout.html")}
+    with _web(pages, []) as client:
+        rows = site_survey.survey(sites, client)
+    updated = site_survey.apply_outcomes(sites, rows, "2026-12-04")
+    assert [(s.outcome, s.adapter, s.serve_js) for s in updated] == [
+        ("adattatore", "agency", False), ("layout", None, True), ("layout", None, False)]
+    text = site_survey.report(rows, "2026-12-04")
+    assert "| Adecco | adecco.com | adattatore |" in text and "| sì |" in text and "serve_js 1" in text
