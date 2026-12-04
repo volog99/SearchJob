@@ -94,14 +94,16 @@ def is_blocked(status: int | None, html: str, headers: Mapping[str, str] | None 
     return False, ""
 
 
-_WAF = [("Incapsula", lambda h: "incap_ses" in h.get("set-cookie", "") or "visid_incap" in h.get("set-cookie", "")),
-        ("Cloudflare", lambda h: "cf-ray" in h), ("Sucuri", lambda h: "x-sucuri-id" in h)]
+# (nome, prefissi dei cookie, intestazione): indizi di presenza, mai prova di blocco
+_WAF = [("Incapsula", ("incap_ses", "visid_incap"), ""), ("Cloudflare", (), "cf-ray"), ("Sucuri", (), "x-sucuri-id")]
 
 
 def waf_hint(headers: Mapping[str, str] | None) -> str:
     """Nomi dei WAF davanti al sito, dagli indizi nelle intestazioni (solo per il motivo)."""
     low = _lower(headers)
-    return ", ".join(name for name, seen in _WAF if seen(low))
+    cookies = low.get("set-cookie", "")
+    return ", ".join(name for name, prefixes, header in _WAF
+                     if any(p in cookies for p in prefixes) or (header and header in low))
 
 
 # Indizi di pagina che si riempie con JavaScript (regex nostre)

@@ -95,6 +95,18 @@ def dedicated_adapter(site: UserSite, final_url: str | None = None) -> str | Non
     return None
 
 
+def covers(address: str, adapter: str) -> bool:
+    """L'adattatore `adapter` è davvero quello dedicato a questo indirizzo (per «Attiva selezionati»)."""
+    return bool(address) and dedicated_adapter(UserSite("", adapter, address, "")) == adapter
+
+
+def agency_key(address: str) -> str | None:
+    """Agenzia di agencies.yaml letta da sitemap che copre questo indirizzo, se c'è."""
+    url = site_url(address)
+    return next((key for key, cfg in agencies().items() if cfg.get("sitemap") and not cfg.get("solo_email")
+                 and _same_site(url, f"https://{host(cfg['sitemap'])}/")), None)
+
+
 def job_section(html: str, url: str) -> str | None:
     """Collegamento alla sezione lavoro dello stesso sito (testo o percorso con parole del lavoro), il migliore."""
     best: tuple[int, str] | None = None
