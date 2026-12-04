@@ -178,6 +178,10 @@ description: Use when starting, implementing or finishing any development task i
   crescono rispetto a `backend/mypy-base.txt` (codice nuovo pulito; se scendono, `--aggiorna`).
 - `scripts/misure.sh`: velocità (JS del primo caricamento, richieste a pagina ferma e al ritorno);
   `SCRIPT=scatti.mjs PAGES=/a,/b WIDTHS=390,1024 scripts/misure.sh`: schermate e scorrimenti orizzontali.
+- `scripts/pr-stato.sh <n>`: una riga con head, mergeable e controlli verdi/rossi/in corso della PR.
+- `scripts/unisci-tappa.sh <n>`: unisce (squash) solo con 8 controlli su 8 verdi, poi `pull --ff-only` di main e
+  pulizia di worktree `agent-*` e branch locali già uniti (dal checkout principale).
+- Agenti standard in `.claude/agents/`: `esecutore-tappa`, `revisore-pr`, `ricercatore-riuso`.
 - Con una pipe prima di `&&` (`quick.sh | tail && commit.sh`) si scrive `set -o pipefail;` (regola 257).
 
 ## Durante la task (risparmio token)
