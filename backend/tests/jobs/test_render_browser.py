@@ -32,6 +32,7 @@ Promise.all([
 
 class _Site(http.server.BaseHTTPRequestHandler):
     asked: list[str] = []
+    agents: set[str] = set()
 
     def log_message(self, *args: object) -> None:
         pass
@@ -47,6 +48,7 @@ class _Site(http.server.BaseHTTPRequestHandler):
 
     def do_GET(self) -> None:  # noqa: N802 - nome di http.server
         self.asked.append(self.path)
+        self.agents.add(self.headers.get("user-agent", ""))
         if self.path == "/robots.txt":
             self._send(200, b"User-agent: *\nDisallow: /privato\n", "text/plain")
         elif self.path in ("/lavora", "/privato/offerte"):
@@ -71,7 +73,7 @@ class _Site(http.server.BaseHTTPRequestHandler):
 def site(monkeypatch: pytest.MonkeyPatch) -> Iterator[str]:
     monkeypatch.setattr(settings, "ALLOW_PRIVATE_URLS", True)  # il sito finto è su 127.0.0.1
     monkeypatch.setattr(jsonld, "limiter", jsonld.DomainRateLimiter(0))
-    _Site.asked = []
+    _Site.asked, _Site.agents = [], set()
     httpd = http.server.ThreadingHTTPServer(("127.0.0.1", 0), _Site)
     thread = threading.Thread(target=httpd.serve_forever, daemon=True)
     thread.start()
@@ -88,6 +90,7 @@ def test_rendered_page_gives_dom_json_and_state(site: str) -> None:
     assert sorted(j.title for j in render.jobs(out, f"{site}/lavora", "recipe_page")) == [
         "Autista", "Cuoco", "Magazziniere"]
     assert "/locandina.png" not in _Site.asked  # immagini non scaricate
+    assert _Site.agents == {manual.USER_AGENT}  # user agent onesto su pagina, robots.txt e richieste della pagina
 
 
 def test_robots_checked_after_a_redirect(site: str) -> None:

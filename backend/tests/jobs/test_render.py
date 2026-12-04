@@ -360,3 +360,24 @@ def test_redirect_to_a_never_read_site(site: _Site) -> None:
 def test_too_many_redirects(site: _Site) -> None:
     site.chain = {URL: URL + "?1", **{f"{URL}?{i}": f"{URL}?{i + 1}" for i in range(1, 10)}}
     assert "troppe volte" in _render().reason
+
+
+def test_browser_errors_stay_on_the_page(site: _Site, monkeypatch: pytest.MonkeyPatch) -> None:
+    def crash() -> str:
+        raise PlaywrightError("Target page, context or browser has been closed")
+
+    monkeypatch.setattr(_Page, "content", lambda self: crash())
+    out = _render()
+    assert out.reason == render.NOT_OPENED and site.log[-1] == "close"
+
+
+def test_browser_that_does_not_start(site: _Site, monkeypatch: pytest.MonkeyPatch) -> None:
+    from searchjob.core import browser
+
+    def broken(p: Any) -> None:
+        raise PlaywrightError("Executable doesn't exist at /ms-playwright/chromium")
+
+    monkeypatch.setattr(browser, "launch_chromium", broken)
+    with _robots("") as client, pytest.raises(render.RenderFailed) as exc:
+        render.read_page(URL, None, "recipe_page", client=client)
+    assert str(exc.value) == render.NO_BROWSER and "Executable" not in str(exc.value)

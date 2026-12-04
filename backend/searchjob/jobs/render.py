@@ -55,6 +55,7 @@ PROTECTED = ("Sito protetto da una verifica anti-bot ({}): non si legge, usa i s
              "annunci a mano")
 TOO_SLOW = "La pagina non si è caricata col browser entro il tempo massimo"
 NOT_OPENED = "La pagina non si apre col browser"
+NO_BROWSER = "Il browser per leggere le pagine non si avvia: riavvia SearchJob, che lo installa di nuovo"
 
 
 @dataclass
@@ -90,15 +91,21 @@ def render_page(url: str, lim: Limits | None = None, *, client: httpx.Client | N
         respect = lim.respect_robots if lim is not None else True
         if respect and not manual.robots_for(url, client, cache).can_fetch(manual.USER_AGENT, url):
             raise manual.RobotsDisallowed(url)  # prima di aprire il browser
+        from playwright.sync_api import Error as PlaywrightError
         from playwright.sync_api import sync_playwright
 
         from searchjob.core import browser
 
         with sync_playwright() as p:
-            chromium = browser.launch_chromium(p)
+            try:
+                chromium = browser.launch_chromium(p)
+            except PlaywrightError:
+                return Rendered(reason=NO_BROWSER)
             try:
                 limits.use_rendered_page()
                 return _render(browser.new_page(chromium), url, respect, client, cache)
+            except PlaywrightError:  # pagina chiusa o andata in crash a metà: l'errore resta su questa pagina
+                return Rendered(reason=NOT_OPENED)
             finally:
                 chromium.close()
     finally:
