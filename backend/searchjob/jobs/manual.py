@@ -2,6 +2,7 @@
 
 import re
 import urllib.robotparser
+from pathlib import PurePosixPath
 from typing import TYPE_CHECKING, Any
 from urllib.parse import urlsplit
 
@@ -16,11 +17,14 @@ from searchjob.privacy import sanitize_external
 from searchjob.profiles import Preferences
 
 if TYPE_CHECKING:
+    from searchjob.documents.vision import ScanReader
     from searchjob.jobs.limits import Limits
 from searchjob.profiles import Sheet
 from searchjob.settings.service import get_settings
 
 USER_AGENT = "SearchJob/1.0 (uso personale)"
+MAX_PAGE = 500_000
+MAX_DOCUMENT_PAGES = 30  # annuncio o bando in PDF: oltre è un documento troppo lungo (e troppo OCR) per un giro
 
 
 def parse_salary_it(text: str | None) -> tuple[float | None, float | None, str | None]:
@@ -136,12 +140,53 @@ def fetch_response(url: str, client: httpx.Client | None = None,
             client.close()
 
 
+def document_text(data: bytes, content_type: str, url: str, read_scan: ScanReader | None = None) -> str | None:
+    """Testo di un annuncio in PDF, Word, Excel o immagine (spec JS e formati §5), None per pagine web e testo.
+    Il tipo viene dai primi byte (`filetype`), il `Content-Type` serve solo per i vecchi file Office e per scoprire un
+    file che non è ciò che dichiara. `read_scan` (solo AI sul PC) rilegge locandine e pagine scansionate."""
+    from searchjob.documents import readers, vision
+    from searchjob.documents.ocr import OcrUnavailable
+    from searchjob.documents.readers import Extraction, ScannedWithoutOcr, filetype
+
+    kind, declared = filetype.detect(data), filetype.from_content_type(content_type)
+    if kind is None:
+        if declared:
+            raise ValueError(f"Il file non è un {declared.lstrip('.').upper()} valido: non si legge")
+        return None
+    if kind in filetype.EXECUTABLE:
+        raise ValueError("Il link porta a un programma, non a un annuncio: non si apre")
+    if kind == ".ole":  # Word, Excel e PowerPoint vecchi hanno la stessa firma: decide ciò che dichiara il sito
+        hint = declared or PurePosixPath(urlsplit(url).path).suffix.lower()
+        kind = hint if hint in {".xls", ".ppt"} else ".doc"
+    if kind not in readers.IMAGE_EXT | readers.OFFICE_EXT | readers.SHEET_EXT | {".pdf"}:
+        raise ValueError(f"Formato {kind.lstrip('.').upper()} non si legge per gli annunci: incolla il testo")
+    try:
+        extraction = readers.read(data, f"annuncio{kind}", max_pages=MAX_DOCUMENT_PAGES)
+    except ScannedWithoutOcr as exc:  # PDF solo scansionato e Tesseract assente
+        extraction = exc.extraction
+    except OcrUnavailable:  # immagine e Tesseract assente
+        extraction = Extraction("")
+    if read_scan is None:
+        return extraction.text
+    return vision.improve(data, extraction, kind in readers.IMAGE_EXT, read_scan)
+
+
+def fetch_document(url: str, client: httpx.Client | None = None,
+                   robots_cache: dict[str, urllib.robotparser.RobotFileParser] | None = None, *,
+                   respect_robots: bool = True, lim: Limits | None = None, deadline: float | None = None,
+                   read_scan: ScanReader | None = None) -> str:
+    """Testo di una pagina o di un documento pubblico (vedi `fetch_response` e `document_text`)."""
+    response = fetch_response(url, client, robots_cache, respect_robots=respect_robots, lim=lim, deadline=deadline)
+    text = document_text(response.content, response.headers.get("content-type", ""), str(response.url), read_scan)
+    return (response.text if text is None else text)[:MAX_PAGE]
+
+
 def fetch_page(url: str, client: httpx.Client | None = None,
                robots_cache: dict[str, urllib.robotparser.RobotFileParser] | None = None, *,
                respect_robots: bool = True, lim: Limits | None = None, deadline: float | None = None) -> str:
-    """Testo di una pagina pubblica (vedi `fetch_response`)."""
-    return fetch_response(url, client, robots_cache, respect_robots=respect_robots, lim=lim,
-                          deadline=deadline).text[:500_000]
+    """Testo di una pagina pubblica; un PDF, un Word, un foglio o un'immagine diventano testo (solo OCR: l'AI locale
+    sulle locandine la usa chi ha una sessione, `fetch_document` con `read_scan`)."""
+    return fetch_document(url, client, robots_cache, respect_robots=respect_robots, lim=lim, deadline=deadline)
 
 
 def _structured(jsonld: list[str] | None, url: str | None) -> dict[str, Any]:
@@ -155,7 +200,11 @@ def _structured(jsonld: list[str] | None, url: str | None) -> dict[str, Any]:
 
 def import_manual(session: Session, profile: Any, url: str | None, text: str | None,
                   jsonld: list[str] | None = None) -> tuple[Job, JobMatch]:
-    raw = text or fetch_page(url or "")
+    if not text:
+        from searchjob.documents import vision
+
+        text = fetch_document(url or "", read_scan=vision.scan_reader(session, profile.id))  # anche PDF e locandine
+    raw = text
     clean, flags = sanitize_external(raw)
     from searchjob.jobs.contacts import (
         strip_people,  # import ritardato: contacts importa questo modulo

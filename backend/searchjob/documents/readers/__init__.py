@@ -25,10 +25,11 @@ __all__ = ["CONTAINER_EXT", "CREDENTIAL_EXT", "IMAGE_EXT", "OFFICE_EXT", "SHEET_
            "read"]
 
 
-def read(data: bytes, filename: str) -> Extraction:
+def read(data: bytes, filename: str, *, max_pages: int | None = None) -> Extraction:
+    """`max_pages`: un PDF più lungo si rifiuta prima di leggerlo (annunci scaricati: niente OCR di cento pagine)."""
     ext = Path(filename).suffix.lower()
     if ext == ".pdf":
-        return pdf.read_pdf(data)
+        return pdf.read_pdf(data, max_pages=max_pages)
     if ext in IMAGE_EXT:
         text, conf = images.read_image(data)
         return Extraction(text, conf, "ocr")

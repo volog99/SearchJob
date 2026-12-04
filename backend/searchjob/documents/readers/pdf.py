@@ -82,8 +82,10 @@ def render_page(data: bytes, index: int) -> bytes:
     return buf.getvalue()
 
 
-def read_pdf(data: bytes) -> Extraction:
+def read_pdf(data: bytes, *, max_pages: int | None = None) -> Extraction:
     reader = _open(data)
+    if max_pages is not None and len(reader.pages) > max_pages:
+        raise ValueError(f"PDF troppo lungo da leggere: più di {max_pages} pagine")
     tables = _Tables(data)
     try:
         return _read_pages(reader, data, tables)
