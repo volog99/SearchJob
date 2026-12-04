@@ -108,6 +108,10 @@ def test_scanned_pdf_pages_read_by_local_ai(monkeypatch: pytest.MonkeyPatch) -> 
     assert vision.improve(b"%PDF", extraction, False, read) == "testo\n\npagina letta\n\nx"
     assert len(pages) == 2  # la pagina 3 non esiste: si salta
     assert vision.improve(b"%PDF", Extraction("solo testo", pages=["solo testo"]), False, read) == "solo testo"
+    monkeypatch.setattr(vision, "MAX_SCAN_PAGES", 1)
+    pages.clear()
+    vision.improve(b"%PDF", extraction, False, read)
+    assert len(pages) == 1
 
 
 def test_scan_reader_only_with_local_vision(monkeypatch: pytest.MonkeyPatch) -> None:
