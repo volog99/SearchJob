@@ -71,8 +71,11 @@ def _scenario(s: Session) -> tuple[set[uuid.UUID], set[uuid.UUID]]:
     s.add(NoteLink(note_id=note.id, target_kind="job", target_id=with_note, snippet="appunto"))
     with_cv = _job(s, p.id, "Scartato con CV adattato", status="scartato", discarded_at=OLD)
     s.add(GeneratedCV(profile_id=p.id, style="classico", version=1, job_id=with_cv, purpose="annuncio"))
+    with_file = _job(s, p.id, "Scartato con allegato salvato", status="scartato", discarded_at=OLD)
+    s.add(Document(profile_id=p.id, sha256="allegato", original_name="bando.pdf", storage_path="x",
+                   category="annuncio", job_id=with_file))
     s.commit()
-    return gone, kept | {with_app, with_contact, with_note, with_cv}
+    return gone, kept | {with_app, with_contact, with_note, with_cv, with_file}
 
 
 def test_old_jobs_are_only_the_unused_ones(tmp_path: Path) -> None:

@@ -5,7 +5,8 @@ from typing import Any
 from sqlalchemy import JSON, Column, UniqueConstraint
 from sqlmodel import Field, SQLModel
 
-CATEGORIES = ("identita", "lavoro", "formazione", "previdenza", "impiego", "salute", "cv_generati", "altro")
+CATEGORIES = ("identita", "lavoro", "formazione", "previdenza", "impiego", "salute", "cv_generati", "annuncio", "altro")
+JOB_FILE = "annuncio"  # allegato salvato dal dettaglio di un annuncio: non è un documento dell'utente
 SENSITIVE = ("identita", "salute")  # mai al cloud (regole non negoziabili; GDPR art. 9)
 
 
@@ -23,6 +24,8 @@ class Document(SQLModel, table=True):
     side: str | None = Field(default=None, max_length=10)  # fronte | retro | unico
     group_id: uuid.UUID | None = Field(default=None, index=True)
     upload_batch: uuid.UUID | None = Field(default=None, index=True)  # caricamento di cui fa parte (spec Fase 11 §C)
+    job_id: uuid.UUID | None = Field(default=None, foreign_key="job.id", index=True,  # allegato di un annuncio
+                                     ondelete="SET NULL")  # (spec JS e formati §6)
     expiry: date | None = None
     encrypted: bool = True
     status: str = Field(default="caricato", max_length=20)

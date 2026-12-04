@@ -13,7 +13,7 @@ from searchjob.core.errors import friendly
 from searchjob.core.files import read_file, save_file
 from searchjob.core.vault import VaultLocked
 from searchjob.documents import vision
-from searchjob.documents.models import Document
+from searchjob.documents.models import JOB_FILE, Document
 from searchjob.documents.ocr import OcrUnavailable
 from searchjob.documents.readers import IMAGE_EXT, Extraction, ScannedWithoutOcr, read
 from searchjob.documents.readers import pdf as readers_pdf
@@ -51,19 +51,28 @@ def resume_after_unlock(session: Session) -> int:
 
 
 def ingest_upload(session: Session, profile: Any, filename: str, data: bytes,
-                  batch: uuid.UUID | None = None) -> Document:
-    """`batch`: il caricamento di cui fa parte (finestra «Dati trovati»); un file già in archivio resta del suo."""
+                  batch: uuid.UUID | None = None, *, category: str | None = None,
+                  job_id: uuid.UUID | None = None) -> Document:
+    """`batch`: il caricamento di cui fa parte (finestra «Dati trovati»); un file già in archivio resta del suo.
+    `job_id` e `category`: allegato salvato dal dettaglio di un annuncio (categoria `annuncio`, mai analizzato per il
+    profilo); un file già in archivio prende solo il legame con l'annuncio, se non ne ha già uno."""
     digest = hashlib.sha256(data).hexdigest()
     existing = session.exec(select(Document).where(Document.profile_id == profile.id,
                                                    Document.sha256 == digest)).first()
     if existing:
+        if job_id and existing.job_id is None:
+            existing.job_id = job_id
+            session.add(existing)
+            session.commit()
+            session.refresh(existing)
         return existing
     doc_id = uuid.uuid4()
     ext = filename.rsplit(".", 1)[-1].lower() if "." in filename else "bin"
     ext = ext if re.fullmatch(r"[a-z0-9]{1,8}", ext) else "bin"
     path = save_file(f"{profile.id}/{doc_id}.{ext}", data, encrypted=True)
     doc = Document(id=doc_id, profile_id=profile.id, sha256=digest, original_name=filename,
-                   storage_path=path, mime=mimetypes.guess_type(filename)[0], upload_batch=batch)
+                   storage_path=path, mime=mimetypes.guess_type(filename)[0], upload_batch=batch,
+                   category=category, job_id=job_id)
     session.add(doc)
     session.commit()
     session.refresh(doc)
@@ -131,9 +140,12 @@ def run_extract(payload: dict) -> dict:
         elif result is not None and result.scanned and vision.available(session, doc.profile_id):
             _read_pages_with_local_ai(session, doc, data, result)
         doc.phase, doc.progress = PHASE_AFTER_EXTRACT.get(doc.status, ("errore", 100))
+        job_file = doc.category == JOB_FILE  # il bando non parla dell'utente: niente proposte per il profilo
+        if job_file and doc.status == "testo_estratto":
+            doc.phase, doc.progress = "fatto", 100
         session.add(doc)
         session.commit()
-        if doc.status == "testo_estratto" and tasks.is_registered("document.analyze"):
+        if doc.status == "testo_estratto" and not job_file and tasks.is_registered("document.analyze"):
             tasks.submit("document.analyze", {"document_id": str(doc.id)})
         return {"status": doc.status}
 
