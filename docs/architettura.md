@@ -158,6 +158,12 @@ comportarsi come le altre.
   `esito`, `verificato_il`), letto con `catalog.user_sites()`. `scripts/classifica_fonti.py` lo classifica senza AI con
   `jobs/site_survey.py`: robots.txt e ritmo per dominio di `manual.fetch_response`, sezione lavoro dalla home sui siti
   generici, poi `classify.classify_site`; esiti solo di `classify.Kind`, motivi e adattatori nel rapporto `docs/fonti/`.
+  In Annunci › Fonti la scheda «Dal tuo elenco» (E3b) legge `GET /profiles/{id}/sources/user-sites` (sola lettura, con
+  `source_status` se il dominio è già tra le fonti del profilo) e attiva i selezionati con le rotte esistenti:
+  `sources/manual` (classifica di nuovo e crea la proposta), poi `sources/activate` per le classi senza AI; i siti
+  `layout` restano tra le proposte, dove «Impara» chiede il costo. Sulle fonti `recipe_page` l'interruttore «Leggi con
+  il modello locale», nei Limiti il tetto `local_pages_per_run`, sotto il riepilogo della ricerca le `notes` del giro;
+  in Impostazioni › AI › «Modello locale» la guida con i due comandi `ollama` e lo stato letto dalla «Verifica».
 - **Carriera (T14):** API `api/routes/career.py`. I ruoli vicini (`jobs/related_roles.py`) si calcolano in locale
   dalle relazioni ESCO mestiere-competenza (`esco.load_relations`, file facoltativi in `data/esco/`), senza AI;
   la revisione di LinkedIn (`profiles/linkedin_review.py`, ruolo `revisore_linkedin`) toglie ogni parte che la

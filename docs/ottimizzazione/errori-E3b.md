@@ -1,0 +1,4 @@
+| # | Errore | Gravità | Fase/Task | Regola applicata |
+|---|---|---|---|---|
+| 1 | Un test unitario leggeva i file del repo con `Bun.file`: `bun test` passava, `tsc --noEmit` no (i tipi di Bun non sono nel `tsconfig`) | Banale | E3b NuExtract | Nei test unitari del frontend i file si leggono con `readFileSync` di `node:fs` (come gli altri test); `bun run typecheck` anche sui test prima del commit |
+| 2 | Rischio: `sources/activate` vuole una proposta già esistente, quindi un sito dell'elenco non si poteva attivare direttamente; i siti `layout` in blocco avrebbero chiesto il costo AI sito per sito | Medio | E3b NuExtract | «Attiva selezionati» passa da `sources/manual` (proposta) e attiva subito solo le classi senza AI; `layout` resta tra le proposte, dove «Impara» chiede il costo una volta per sito |
