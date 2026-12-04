@@ -103,7 +103,7 @@ def render_page(url: str, lim: Limits | None = None, *, client: httpx.Client | N
                 return Rendered(reason=NO_BROWSER)
             try:
                 limits.use_rendered_page()
-                return _render(browser.new_page(chromium), url, respect, client, cache)
+                return _render(browser.new_page(chromium), url, lim, client, cache)
             except PlaywrightError:  # pagina chiusa o andata in crash a metà: l'errore resta su questa pagina
                 return Rendered(reason=NOT_OPENED)
             finally:
@@ -113,7 +113,7 @@ def render_page(url: str, lim: Limits | None = None, *, client: httpx.Client | N
             client.close()
 
 
-def _render(page: Any, url: str, respect: bool, client: httpx.Client, robots: Robots) -> Rendered:
+def _render(page: Any, url: str, lim: Limits | None, client: httpx.Client, robots: Robots) -> Rendered:
     from playwright.sync_api import Error as PlaywrightError
     from playwright.sync_api import TimeoutError as PlaywrightTimeout
 
@@ -122,6 +122,7 @@ def _render(page: Any, url: str, respect: bool, client: httpx.Client, robots: Ro
     )
 
     started, first = time.monotonic(), webpolicy.host(url)
+    respect = lim.respect_robots if lim is not None else True
     refused: list[str] = []
     hops: list[str] = []  # redirect della navigazione in corso: si riparte da lì (ogni passo ripassa dal filtro)
 
@@ -140,6 +141,7 @@ def _render(page: Any, url: str, respect: bool, client: httpx.Client, robots: Ro
                              on_redirect=hops.append)
     responses: list[Any] = []
     page.on("response", lambda response: responses.append(response))  # Playwright non accetta un metodo builtin
+
     def navigate(target: str) -> Any:
         """Segue i redirect un passo alla volta (ognuno ripassa dal filtro): la risposta finale, o `Rendered` col
         motivo per cui la pagina non si legge."""
@@ -154,7 +156,7 @@ def _render(page: Any, url: str, respect: bool, client: httpx.Client, robots: Ro
                 return Rendered(reason=TOO_SLOW if slow else NOT_OPENED)
             if not hops:
                 return main
-            if webpolicy.never_read(hops[-1]):
+            if webpolicy.never_read(hops[-1], lim):
                 raise webpolicy.ForbiddenRedirect("Redirect verso un sito che SearchJob non legge")
             target = hops[-1]
         return Rendered(reason="La pagina rimanda ad altre pagine troppe volte")
