@@ -115,10 +115,14 @@ MEDIA = ("image", "media", "font")  # risorse che la lettura col browser non sca
 
 
 def guard_requests(page: Any, start_url: str, *, block_media: bool = False,
-                   before_navigation: Callable[[str], bool] | None = None) -> None:
-    """Il browser resta su Internet: niente rete di casa (redirect, iframe, script) né portali vietati.
+                   before_navigation: Callable[[str], bool] | None = None,
+                   on_redirect: Callable[[str], None] | None = None) -> None:
+    """Il browser resta su Internet: niente rete di casa (iframe, script) né portali vietati.
     `block_media`: immagini, video e caratteri non si scaricano. `before_navigation(url)` parte prima di ogni
-    navigazione della pagina principale (anche i redirect): robots.txt e ritmo per dominio; False la blocca."""
+    navigazione della pagina principale: robots.txt e ritmo per dominio; False la blocca. Con `on_redirect` la
+    navigazione si scarica senza seguire i redirect: un redirect dà una pagina vuota e passa la meta a `on_redirect`,
+    così chi naviga riparte da lì e ogni passo ripassa da questo filtro (Playwright lo chiama solo per il primo indirizzo di
+    una catena di redirect, errore J2-1)."""
     start, cache = host(start_url), {}
 
     def allowed(url: str, navigation: bool) -> bool:
@@ -140,9 +144,28 @@ def guard_requests(page: Any, start_url: str, *, block_media: bool = False,
                 ok = before_navigation(request.url)
         except Exception:  # noqa: BLE001 - nel dubbio la richiesta non parte
             ok = False
-        if ok:
-            route.continue_()
-        else:
+        if not ok:
             route.abort("blockedbyclient")
+        elif navigation and on_redirect is not None:
+            _one_hop(route, on_redirect)
+        else:
+            route.continue_()
 
     page.route("**/*", handle)
+
+
+def _one_hop(route: Any, on_redirect: Callable[[str], None]) -> None:
+    """Un passo della navigazione: la risposta va al browser solo se non è un redirect."""
+    try:
+        response = route.fetch(max_redirects=0)
+    except Exception:  # noqa: BLE001 - pagina che non risponde: la navigazione fallisce come senza filtro
+        route.abort("failed")
+        return
+    location = response.headers.get("location") if 300 <= response.status < 400 else None
+    if location:
+        on_redirect(urljoin(route.request.url, location))
+        # pagina vuota e non un errore: dopo un `abort` Chromium apre la sua pagina d'errore, che interrompe la
+        # navigazione successiva verso la meta del redirect
+        route.fulfill(status=200, content_type="text/html", body="")
+    else:
+        route.fulfill(response=response)

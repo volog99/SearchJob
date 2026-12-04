@@ -4,6 +4,7 @@ stato JavaScript, tetto di pagine per giro."""
 
 import contextlib
 import json
+from types import SimpleNamespace
 from typing import Any
 
 import httpx
@@ -41,10 +42,19 @@ class _Request:
 
 
 class _Route:
-    def __init__(self, request: _Request) -> None:
-        self.request, self.outcome = request, ""
+    def __init__(self, request: _Request, chain: dict[str, str]) -> None:
+        self.request, self.outcome, self.chain = request, "", chain
 
     def continue_(self) -> None:
+        self.outcome = "continue"
+
+    def fetch(self, max_redirects: int | None = None) -> SimpleNamespace:
+        assert max_redirects == 0  # i redirect si seguono a mano, un passo alla volta
+        target = self.chain.get(self.request.url)
+        return SimpleNamespace(status=302, headers={"location": target}) if target else SimpleNamespace(
+            status=200, headers={})
+
+    def fulfill(self, **kwargs: Any) -> None:
         self.outcome = "continue"
 
     def abort(self, reason: str = "failed") -> None:
@@ -83,16 +93,17 @@ class _Page:
         self.listeners.append(callback)
 
     def _send(self, request: _Request) -> str:
-        route = _Route(request)
+        route = _Route(request, self.site.chain)
         self.handler(route)  # type: ignore[misc]
         self.site.routed.append((request.url, route.outcome))
         return route.outcome
 
     def goto(self, url: str, **kwargs: Any) -> _Response:
         self.site.log.append("goto")
-        for target in [url, *self.site.redirects]:
-            if self._send(_Request(target, kind="document", navigation=True)) == "abort":
-                raise PlaywrightError("net::ERR_BLOCKED_BY_CLIENT")
+        if self._send(_Request(url, kind="document", navigation=True)) == "abort":
+            raise PlaywrightError("net::ERR_BLOCKED_BY_CLIENT")
+        if url in self.site.chain:
+            return _Response(url, b"", ctype="text/html")  # passo di redirect: pagina vuota, si riparte dalla meta
         if self.site.goto_error:
             raise PlaywrightError(self.site.goto_error)
         for request in self.site.assets:
@@ -118,7 +129,7 @@ class _Site:
     def __init__(self) -> None:
         self.log: list[str] = []
         self.routed: list[tuple[str, str]] = []
-        self.html, self.state, self.redirects = HTML, {}, []  # type: ignore[var-annotated]
+        self.html, self.state, self.chain = HTML, {}, {}  # type: ignore[var-annotated]
         self.assets = [_Request("https://ditta-finta.it/logo.png", kind="image"),
                        _Request("https://ditta-finta.it/font.woff2", kind="font"),
                        _Request("https://ditta-finta.it/app.js", kind="script")]
@@ -193,14 +204,14 @@ def test_robots_forbids_start_page_without_opening_the_browser(site: _Site) -> N
 
 
 def test_robots_checked_on_every_navigation(site: _Site) -> None:
-    site.redirects = ["https://ditta-finta.it/privato/offerte"]
+    site.chain = {URL: "https://ditta-finta.it/privato/offerte"}
     with pytest.raises(manual.RobotsDisallowed):
         _render()
     assert site.log[-1] == "close"
 
 
 def test_robots_switch_off_is_respected(site: _Site) -> None:
-    site.redirects = ["https://ditta-finta.it/privato/offerte"]
+    site.chain = {URL: "https://ditta-finta.it/privato/offerte"}
     assert _render(lim=limits.Limits(respect_robots=False)).reason == ""
 
 
@@ -212,7 +223,7 @@ def test_rhythm_on_navigations(site: _Site, monkeypatch: pytest.MonkeyPatch) -> 
             waited.append(url)
 
     monkeypatch.setattr(jsonld, "limiter", _Rhythm(0))
-    site.redirects = ["https://ditta-finta.it/offerte"]
+    site.chain = {URL: "https://ditta-finta.it/offerte"}
     _render()
     # robots.txt, poi la pagina e il redirect; le risorse (immagini, script) non aspettano
     assert waited == ["https://ditta-finta.it/robots.txt", URL, "https://ditta-finta.it/offerte"]
@@ -335,6 +346,17 @@ def test_guard_without_options_keeps_media_and_skips_robots() -> None:
     """Gli altri chiamanti (moduli di candidatura) restano come prima: niente blocco dei media."""
     page = _Page(_Site())
     webpolicy.guard_requests(page, URL)
-    route = _Route(_Request("https://ditta-finta.it/logo.png", kind="image"))
+    route = _Route(_Request("https://ditta-finta.it/logo.png", kind="image"), {})
     page.handler(route)  # type: ignore[misc]
     assert route.outcome == "continue"
+
+
+def test_redirect_to_a_never_read_site(site: _Site) -> None:
+    site.chain = {URL: "https://it.indeed.com/offerte"}
+    with pytest.raises(webpolicy.ForbiddenRedirect):
+        _render()
+
+
+def test_too_many_redirects(site: _Site) -> None:
+    site.chain = {URL: URL + "?1", **{f"{URL}?{i}": f"{URL}?{i + 1}" for i in range(1, 10)}}
+    assert "troppe volte" in _render().reason

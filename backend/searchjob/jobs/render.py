@@ -36,6 +36,7 @@ PAGE_MAX = 2 * RESPONSE_MAX  # byte di tutte le risposte lette di una pagina
 STATE_MAX = embedded_json.MAX_SCRIPT  # caratteri di uno stato JavaScript
 HTML_MAX = RESPONSE_MAX  # caratteri del DOM finale
 GOTO_MS = 30_000
+MAX_REDIRECTS = 5
 PAGE_SECONDS = 45.0  # tempo massimo per pagina, attesa della rete compresa
 STATE_NAMES = ("__NUXT__", "__NEXT_DATA__", "__INITIAL_STATE__", "__APOLLO_STATE__", "__PRELOADED_STATE__")
 _STATE_JS = """([names, max]) => {
@@ -115,6 +116,7 @@ def _render(page: Any, url: str, respect: bool, client: httpx.Client, robots: Ro
 
     started, first = time.monotonic(), webpolicy.host(url)
     refused: list[str] = []
+    hops: list[str] = []  # redirect della navigazione in corso: si riparte da lì (ogni passo ripassa dal filtro)
 
     def before_navigation(target: str) -> bool:
         redirected = webpolicy.host(target) != first
@@ -127,22 +129,46 @@ def _render(page: Any, url: str, respect: bool, client: httpx.Client, robots: Ro
 
     page.set_default_timeout(PAGE_SECONDS * 1000)
     page.set_extra_http_headers({"User-Agent": manual.USER_AGENT})
-    webpolicy.guard_requests(page, url, block_media=True, before_navigation=before_navigation)
+    webpolicy.guard_requests(page, url, block_media=True, before_navigation=before_navigation,
+                             on_redirect=hops.append)
     responses: list[Any] = []
-    page.on("response", responses.append)
-    try:
-        main = page.goto(url, wait_until="domcontentloaded", timeout=GOTO_MS)
-    except PlaywrightError as exc:
-        if refused:
-            raise manual.RobotsDisallowed(refused[0]) from None
-        slow = isinstance(exc, PlaywrightTimeout) or "Timeout" in str(exc)
-        return Rendered(reason=TOO_SLOW if slow else NOT_OPENED)
-    if (left := PAGE_SECONDS - (time.monotonic() - started)) > 0:
-        try:
-            page.wait_for_load_state("networkidle", timeout=left * 1000)
-        except PlaywrightError:
-            pass  # una pagina che non smette mai di chiedere dati si legge com'è
-    if refused:  # un redirect dopo il caricamento verso una pagina vietata
+    page.on("response", lambda response: responses.append(response))  # Playwright non accetta un metodo builtin
+    def navigate(target: str) -> Any:
+        """Segue i redirect un passo alla volta (ognuno ripassa dal filtro): la risposta finale, o `Rendered` col
+        motivo per cui la pagina non si legge."""
+        for _hop in range(MAX_REDIRECTS + 1):
+            hops.clear()
+            try:
+                main = page.goto(target, wait_until="domcontentloaded", timeout=GOTO_MS)
+            except PlaywrightError as exc:
+                if refused:
+                    raise manual.RobotsDisallowed(refused[0]) from None
+                slow = isinstance(exc, PlaywrightTimeout) or "Timeout" in str(exc)
+                return Rendered(reason=TOO_SLOW if slow else NOT_OPENED)
+            if not hops:
+                return main
+            if webpolicy.never_read(hops[-1]):
+                raise webpolicy.ForbiddenRedirect("Redirect verso un sito che SearchJob non legge")
+            target = hops[-1]
+        return Rendered(reason="La pagina rimanda ad altre pagine troppe volte")
+
+    def settle() -> None:
+        if (left := PAGE_SECONDS - (time.monotonic() - started)) > 0:
+            try:
+                page.wait_for_load_state("networkidle", timeout=left * 1000)
+            except PlaywrightError:
+                pass  # una pagina che non smette mai di chiedere dati si legge com'è
+
+    main = navigate(url)
+    if isinstance(main, Rendered):
+        return main
+    settle()
+    if hops:  # dopo il caricamento la pagina è andata altrove con un redirect: si segue, passo per passo
+        main = navigate(hops[-1])
+        if isinstance(main, Rendered):
+            return main
+        settle()
+    if refused:  # dopo il caricamento la pagina è andata verso un indirizzo vietato da robots.txt
         raise manual.RobotsDisallowed(refused[0])
     status = main.status if main is not None else None
     html = page.content()[:HTML_MAX]
