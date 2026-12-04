@@ -22,6 +22,9 @@ Com'è fatto il sistema: [`architettura.md`](architettura.md). Regole: [`../AGEN
   richiesta. Il blocco della [proposta del 03/12/2026](proposte/2026-12-03-dopo-otto-funzioni.md) è chiuso: voci
   1, 2, 3, 4 e 7 fatte, 5 e 6 rimandate, 8–10 non si fanno (decisione dell'utente, 03/12/2026).
 - **Ultimo intervento:**
+  - riordino del layout (04/12/2026): prototipo cliccabile completo, direzione «Scuro preciso», sorgenti in
+    [`design/prototipo/`](design/prototipo/README.md) (si ricostruisce con `build.py`; critica e ricerca UX in
+    `design/critica-mockup.md` e `design/ricerca-ux.md`);
   - E4 (04/12/2026), chiusura dell'estrazione locale: prova di accettazione su 20 pagine `layout`
     (`prove/2026-12-04-estrazione-locale.md`): NuExtract 95 annunci, 28 voci scartate dalla fedeltà, 21 s a pagina
     (40 s su quelle con annunci), contro `qwen3:8b` sul PC 66 annunci e 97 s; confronto con il cloud non fatto (chiavi
@@ -83,6 +86,9 @@ Com'è fatto il sistema: [`architettura.md`](architettura.md). Regole: [`../AGEN
   scheda?), 4 aggiornamento con un clic e riavvio su Windows. Esito nella tabella in fondo al file; ogni difetto
   diventa una voce di `ottimizzazione/errori.md` e una PR. L'utente annota anche i cambiamenti e i miglioramenti
   che vuole.
+- [ ] **Riordino del layout:** prototipo cliccabile completo in [`design/prototipo/`](design/prototipo/README.md).
+  Prossimo passo: giudizio dell'utente sul prototipo, poi spec del riordino layout con il backend nuovo di
+  [`design/prototipo/BACKEND-NUOVO.md`](design/prototipo/BACKEND-NUOVO.md).
 - [ ] **Poi si riprende il piano:** dopo la prova reale, i cambiamenti e i miglioramenti annotati dall'utente
   diventano voci del piano o PR, con il flusso a sei fasi.
 

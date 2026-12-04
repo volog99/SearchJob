@@ -8,7 +8,8 @@ test("primo avvio senza token: si apre il Pannello, pronto all'uso", async ({
 }) => {
   await page.goto("/")
   await page.waitForURL(/\/$/)
-  await expect(page.getByRole("heading", { name: "Pannello" })).toBeVisible()
+  // l'URL è già «/» prima che la pagina si disegni: il primo controllo aspetta (errore 320)
+  await page.getByRole("heading", { name: "Pannello" }).waitFor()
   await expect(page.getByTestId("email-input")).toHaveCount(0)
 })
 
