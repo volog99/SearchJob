@@ -38,6 +38,14 @@ FORM = """<!doctype html><html><head><meta charset="utf-8"></head><body><h1>Cand
 <form method="post" action="{action}"><label for=n>Nota</label><input id=n name=nota>
 <button type=submit>Invia candidatura</button></form></body></html>"""
 
+POPUPS = """<!doctype html><html><head><meta charset="utf-8"></head><body>
+<form id="cieco" method="post" target="_blank" action="http://localhost:{port}/router/azione">
+<input name="dns" value="1"></form>
+<script>
+window.open("http://localhost:{port}/router/finestra");
+document.getElementById("cieco").submit();
+</script></body></html>"""
+
 
 class _Site(http.server.BaseHTTPRequestHandler):
     asked: list[str] = []
@@ -81,6 +89,8 @@ class _Site(http.server.BaseHTTPRequestHandler):
             self._send(200, FORM.format(action=self.path.replace("/modulo-", "/invia-")).encode())
         elif self.path == "/grazie":
             self._send(200, b"<h1>Grazie, candidatura ricevuta</h1>")
+        elif self.path == "/finestre":
+            self._send(200, POPUPS.format(port=self.server.server_address[1]).encode())
         else:
             self._send(404)
 
@@ -150,6 +160,25 @@ def test_frames_scripts_and_fetch_never_reach_the_home_network(site: str) -> Non
     assert _home(_Site.asked) == []  # iframe, script e fetch verso la rete di casa: nessuna richiesta
     assert text == "Magazziniere"  # fetch con un redirect consentito (307): arriva
     assert title == "script arrivato"  # script con un redirect consentito (301): arriva
+
+
+def test_popups_never_reach_the_home_network(site: str) -> None:
+    """`page.route` non vale per le finestre aperte dalla pagina: `window.open` e un modulo con target=_blank verso la
+    rete di casa (richiesta alla cieca al router) non devono partire. SearchJob non usa mai finestre nuove."""
+    with _page() as page:
+        popups: list[Any] = []
+        page.on("popup", lambda popup: popups.append(popup))
+        webpolicy.guard_requests(page, f"{site}/finestre")
+        page.goto(f"{site}/finestre")
+        for _try in range(20):  # le due finestre si aprono dopo il caricamento: si aspetta che ci provino
+            if len(popups) >= 2:
+                break
+            page.wait_for_timeout(100)
+        for popup in popups:
+            with contextlib.suppress(Exception):
+                popup.wait_for_load_state(timeout=3000)
+    assert len(popups) == 2  # la pagina ha provato davvero ad aprirle
+    assert _home(_Site.asked) == []
 
 
 def test_rendered_page_keeps_subresources_off_the_home_network(site: str) -> None:

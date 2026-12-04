@@ -167,6 +167,10 @@ def guard_requests(page: Any, start_url: str, *, block_media: bool = False,
 
     page.route("**/*", handle)
     page.route_web_socket(lambda url: True, socket)
+    # Finestre aperte dalla pagina (`window.open`, moduli con target=_blank): le regole di `page` non valgono per
+    # loro, quelle del contesto sì (e per `page` vincono le sue). SearchJob non usa mai finestre nuove: tutto fermo.
+    page.context.route("**/*", lambda route: route.abort("blockedbyclient"))
+    page.context.route_web_socket(lambda url: True, lambda ws: None)  # mai collegato al server
 
 
 _PAGE_TYPES = ("html", "xml", "text/plain")

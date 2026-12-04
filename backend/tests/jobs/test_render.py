@@ -91,6 +91,10 @@ class _Page:
     def route_web_socket(self, pattern: Any, handler: Any) -> None:
         self.socket = handler
 
+    @property
+    def context(self) -> SimpleNamespace:  # regole per le finestre aperte dalla pagina: provate su Chromium vero
+        return SimpleNamespace(route=lambda *a: None, route_web_socket=lambda *a: None)
+
     def route(self, pattern: str, handler: Any) -> None:
         self.handler = handler
 
