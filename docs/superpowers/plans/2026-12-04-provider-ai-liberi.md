@@ -3,7 +3,7 @@
 Spec: [`../specs/2026-12-04-provider-ai-liberi-design.md`](../specs/2026-12-04-provider-ai-liberi-design.md)
 (decisioni dell'utente del 04/12/2026). Riuso: nulla di esterno (spec §10).
 
-**Stato:** in attesa di approvazione (04/12/2026).
+**Stato:** approvato dall'utente il 05/12/2026 (anche «Invia anche l'immagine, questa volta» per l'identità). Ordine: P1 (con J4+J5 se disgiunte), P2 e P4 dopo l'unione di J5, P3 dopo J6, P5 ultima.
 
 ## Regole del piano
 - Ogni tappa: subagent nuovo (`esecutore-tappa`) in un worktree da `main` aggiornato, incarico chiuso, TDD, una PR
