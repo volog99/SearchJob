@@ -3,6 +3,7 @@
 - **Data:** 2026-11-08
 - **Stato:** in revisione
 - **Anteprima UI:** https://claude.ai/artifact/DUav8gvnioRtboeQ89ztnE (mockup del rifacimento grafico, direzione A; storico: https://claude.ai/artifact/Wuuuofy6MsRDQ1S9Byktgn)
+- **Prototipo cliccabile (riordino del layout):** https://claude.ai/artifact/VFBbFEvLRQHKoyS6Z7nXcm, sorgenti in `docs/design/prototipo/` (vedi il README)
 
 ## 1. Obiettivo
 
