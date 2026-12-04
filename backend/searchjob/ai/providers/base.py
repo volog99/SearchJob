@@ -47,6 +47,7 @@ class ProviderError(Exception):
 class Provider(Protocol):
     name: str
     is_local: bool
+    accepts_images: bool  # riceve le parti `image_url` dei messaggi (il runner salta chi non le accetta)
 
     def complete(
         self, messages: list[dict], *, model: str, system: str | None = None,
@@ -54,6 +55,12 @@ class Provider(Protocol):
     ) -> Completion: ...
 
     def list_models(self) -> list[str]: ...
+
+
+def has_images(messages: list[dict]) -> bool:
+    """Qualche messaggio ha una parte immagine (`image_url`, formato OpenAI, come le costruisce il runner)?"""
+    return any(isinstance(m.get("content"), list) and any(isinstance(p, dict) and p.get("type") == "image_url"
+                                                          for p in m["content"]) for m in messages)
 
 
 def error_from_status(status: int, body: str = "") -> ProviderError:
