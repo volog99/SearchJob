@@ -101,6 +101,15 @@ esplicito dell'utente; dall'esecuzione si procede da soli fino alla fine, ferman
 - **Revisione in parallelo alla CI** (03/12/2026): la revisione indipendente parte appena la PR è aperta, non dopo il verde.
 - **Unione senza riallineare:** una PR CLEAN (nessun conflitto) con 8 controlli su 8 si unisce subito, senza aggiornarla a `main`.
 - **Riallineamento una PR alla volta:** dopo un'unione si riallinea solo la prossima da unire, non tutte (ogni riallineamento costa un giro di CI).
+- **Incarico con le domande della revisione** (04/12/2026, estrazione locale): 5 giri correttivi su 4 tappe sono
+  costati ~260k token. L'incarico di una tappa d'app rimanda all'autorevisione della skill `searchjob-dev` (Fine
+  milestone) e alle voci di `errori-<tappa>.md` delle tappe precedenti dello stesso blocco: l'esecutore le
+  controlla prima della PR, la revisione indipendente cerca il resto.
+- **Prove che usano il cloud** (04/12/2026): le chiavi stanno nella cassaforte cifrata, quindi uno script di prova
+  non può usarle. Nel piano una prova con un provider cloud si scrive come prova dall'app con la cassaforte aperta
+  dall'utente, oppure si sostituisce con un modello locale; non si rimanda di tappa in tappa.
+- **Bozze delle PR con il nome della tappa** (`pr-<tappa>.md`): la cartella temporanea è condivisa tra i subagent
+  e un `pr.md` comune ha sovrascritto la descrizione di #41.
 - **Procedura alla seconda ripetizione = script** (`scripts/`), alla terza = skill.
 - **Registro aggiornato dopo ogni PR**, così una ripresa o una compattazione non rifà lavoro.
 
