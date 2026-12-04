@@ -62,3 +62,6 @@ Percorsi del backend relativi a `backend/searchjob/`, verificati con grep il 04/
 ## Registro
 | Tappa | PR | Esito |
 |---|---|---|
+| J0 | #47 | pagine del browser con Service Worker bloccati e download spenti, nei 4 punti che aprivano pagine (04/12/2026) |
+| J1 | #48 | esito `adattatore`, `serve_js`, `jobs/antibot.py`; giro vero: 6 adattatore, 7 protetti, 1 `serve_js`; Adecco/Manpower/Synergie 33 annunci senza AI; misura in `docs/prove/2026-12-04-j1-misura.md` (04/12/2026) |
+| J3 | #51 | `fetch_document` per firma e tipo, `readers/filetype.py`, `readers/sheets.py` (xlsx2csv), locandine con l'AI solo sul PC; `fetch_page` legge anche i PDF; seguito per J2: saltare le locandine di pagine con hash invariato (04/12/2026) |

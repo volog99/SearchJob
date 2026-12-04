@@ -39,11 +39,11 @@ negli spec e nei piani linkati; qui solo il perché e ciò che resta aperto.
 
 ## Stato al 04/12/2026 (aggiornare)
 - J0 unita (#47): pagine del browser con Service Worker bloccati e download spenti (falla di sicurezza già presente).
-- J1 in PR #48: classificazione con adattatori, `serve_js`, anti-bot; correzioni della revisione in corso. Misura:
-  Adecco/Manpower/Synergie 33 annunci senza AI (prima 0).
-- J3 in lavorazione: annunci in PDF, Word, Excel/ODS, immagini.
-- PR del processo in lavorazione: agenti standard (`esecutore-tappa`, `revisore-pr`, `ricercatore-riuso`) e script
-  `pr-stato.sh`, `unisci-tappa.sh`.
+- J1 unita (#48): classificazione con adattatori, `serve_js`, anti-bot. Misura: Adecco/Manpower/Synergie 33 annunci
+  senza AI (prima 0); siti protetti 7, `serve_js` 1.
+- J3 unita (#51): annunci in PDF, Word, Excel/ODS, immagini (locandine lette solo sul PC).
+- Processo unito (#49, #52): agenti standard (`esecutore-tappa`, `revisore-pr`, `ricercatore-riuso`) e script
+  `pr-stato.sh`, `unisci-tappa.sh` (provato su #51 e #52: merge squash, pulizia di worktree e branch).
 - Poi: J2 (browser e dati JS), J4+J5 in parallelo, J6, J7.
 
 ## Idee aperte (da proporre all'utente, con le ricerche in `riuso/2026-12-04-riuso-area-*.md`)
