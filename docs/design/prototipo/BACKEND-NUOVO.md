@@ -1,0 +1,6 @@
+# Backend nuovo presupposto dal prototipo (raccolta per lo spec)
+- Impostazioni AI: 21 ruoli con provider e modello scelti dall'utente, consigliato da prezzi e benchmark online, catalogo con esclusione dei modelli, chiavi: gestisci (sostituisci, verifica, limite, in uso/riserva) ed elimina con annulla.
+- Annunci salvati (preferiti); tendina del CV solo con i salvati.
+- Fedeltà ai fatti: ogni dato del CV con la sua fonte e il suo stato (verificato, da confermare, escluso).
+- Blocco 1: parole da escludere, note per azienda, esclusione di un'azienda, cronologia e note dei contatti, bozze email, origine di ogni dato del profilo collegata al documento.
+- Impostazioni (blocco Impostazioni): registro delle modifiche con Annulla per voce ed esportazione/importazione; formato date, pagina iniziale, avvio con Windows, conferma alla chiusura; profilo attivo; frequenza e limite per fonte, soglie di errore, "Riprova adesso"; pesi delle preferenze morbide e adattamento dagli scarti; notifiche per evento e su Windows; sessioni aperte e registro degli accessi; blocco automatico della cassaforte; backup automatico; esportazione di tutti i dati; cancellazione dei soli dati di ricerca; "Aggiungi chiave" con verifica.
