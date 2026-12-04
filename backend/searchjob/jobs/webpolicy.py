@@ -2,6 +2,7 @@
 
 import ipaddress
 import socket
+import time
 from collections.abc import Callable
 from typing import Any
 from urllib.parse import urljoin, urlsplit
@@ -208,27 +209,49 @@ def _keeps_body(status: int, method: str) -> bool:
 
 
 MAX_HOPS = 5  # redirect di una richiesta seguiti qui (come `render.MAX_REDIRECTS`)
+REQUEST_SECONDS = 30.0  # tempo per tutti i passi di una richiesta (era fino a 6 × 30 secondi)
+
+
+def _origin(url: str) -> tuple[str, str, int | None]:
+    parts = urlsplit(url)
+    return parts.scheme, (parts.hostname or "").lower(), parts.port
 
 
 def _follow(route: Any, check: Callable[[str], bool], response: Any = None,
             final_ok: Callable[[Any], bool] | None = None) -> None:
     """Richiesta scaricata un redirect alla volta: ogni meta passa da `check` prima di partire, poi il browser riceve
-    la risposta finale (con l'indirizzo della prima richiesta: per questo la pagina principale usa `on_redirect`)."""
+    la risposta finale (con l'indirizzo della prima richiesta: per questo la pagina principale usa `on_redirect`).
+    Tutti i passi insieme stanno in `REQUEST_SECONDS`; su un altro sito le credenziali non si riportano."""
     request = route.request
     url, method = request.url, request.method
-    headers, body = None, None  # None: intestazioni e corpo della richiesta originale
+    headers: dict[str, str] | None = None  # None: intestazioni e corpo della richiesta originale
+    body: bytes | None = None
+    started = time.monotonic()
+
+    def left_ms() -> float:
+        return (REQUEST_SECONDS - (time.monotonic() - started)) * 1000
+
     try:
-        response = response or route.fetch(max_redirects=0)
+        response = response or route.fetch(max_redirects=0, timeout=left_ms())
         for _hop in range(MAX_HOPS):
             target = _location(url, response)
             if target is None or not check(target):
                 break
+            if (left := left_ms()) <= 0:
+                route.abort("timedout")
+                return
+            drop: set[str] = set()
             if not _keeps_body(response.status, method):
                 method, body = "GET", b""  # b"" e non None: None rimanderebbe il corpo originale
-                headers = {k: v for k, v in request.headers.items()
-                           if k.lower() not in ("content-type", "content-length")}
+                drop |= {"content-type", "content-length"}
+            if _origin(target) != _origin(request.url):
+                drop |= {"authorization", "cookie"}  # come i browser: le credenziali restano al loro sito
+            if drop:
+                kept = headers if headers is not None else request.headers
+                headers = {k: v for k, v in kept.items() if k.lower() not in drop}
             url = target
-            response = route.fetch(url=url, method=method, headers=headers, post_data=body, max_redirects=0)
+            response = route.fetch(url=url, method=method, headers=headers, post_data=body, max_redirects=0,
+                                   timeout=left)
     except Exception:  # noqa: BLE001 - risorsa che non risponde: fallisce come senza filtro
         route.abort("failed")
         return
@@ -241,7 +264,7 @@ def _follow(route: Any, check: Callable[[str], bool], response: Any = None,
 def _one_hop(route: Any, on_redirect: Callable[[str], None], check: Callable[[str], bool]) -> None:
     """Un passo della navigazione: la risposta va al browser solo se non è un redirect."""
     try:
-        response = route.fetch(max_redirects=0)
+        response = route.fetch(max_redirects=0, timeout=REQUEST_SECONDS * 1000)
     except Exception:  # noqa: BLE001 - pagina che non risponde: la navigazione fallisce come senza filtro
         route.abort("failed")
         return

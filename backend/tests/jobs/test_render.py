@@ -368,16 +368,70 @@ def test_guard_without_options_keeps_media_and_skips_robots() -> None:
 
 
 @pytest.mark.parametrize(("url", "connected"), [("ws://192.168.1.10/presa", False), ("ws://127.0.0.1:9000/", False),
-                                              ("wss://ditta-finta.it/presa", True)])
-def test_websockets_to_the_home_network_never_connect(url: str, connected: bool) -> None:
+                                              ("wss://router-di-casa.it/presa", False),
+                                              ("wss://chat-finta.it/presa", True), ("wss://ditta-finta.it/presa", True)])
+def test_websockets_to_the_home_network_never_connect(url: str, connected: bool,
+                                                      monkeypatch: pytest.MonkeyPatch) -> None:
     """`page.route` non vede i WebSocket: passano da `route_web_socket`. Su Chromium vero il test non si vede (una
-    pagina servita da `route.fulfill` non apre WebSocket verso questa macchina, errore J2bis-1): qui un finto."""
+    pagina servita da `route.fulfill` non apre WebSocket verso questa macchina, errore J2bis-1): qui un finto. Gli host
+    diversi da quello di partenza passano dal controllo della rete di casa (nome che punta a 192.168…)."""
+    names = {"router-di-casa.it": ["192.168.1.1"], "chat-finta.it": ["93.184.215.14"]}
+    monkeypatch.setattr(webpolicy, "resolve", lambda name: names.get(name, ["93.184.215.15"]))
     page = _Page(_Site())
     webpolicy.guard_requests(page, URL)
     ws = SimpleNamespace(url=url, connected=False)
     ws.connect_to_server = lambda: setattr(ws, "connected", True)
     page.socket(ws)  # type: ignore[attr-defined]
     assert ws.connected is connected
+
+
+class _Chain:
+    """Route finta per `webpolicy._follow`: ogni `fetch` registra cosa ha chiesto e fa passare `seconds` secondi."""
+
+    def __init__(self, hops: dict[str, str], clock: list[float], seconds: float = 0.0,
+                 headers: dict[str, str] | None = None) -> None:
+        self.request = _Request("https://ditta-finta.it/script.js", kind="script",
+                                headers=headers or {"accept": "*/*"})
+        self.hops, self.clock, self.seconds = hops, clock, seconds
+        self.asked: list[dict[str, Any]] = []
+        self.outcome = ""
+
+    def fetch(self, **kwargs: Any) -> SimpleNamespace:
+        self.asked.append(kwargs)
+        self.clock[0] += self.seconds
+        url = kwargs.get("url") or self.request.url
+        if url in self.hops:
+            return SimpleNamespace(status=302, headers={"location": self.hops[url]})
+        return SimpleNamespace(status=200, headers={"content-type": "text/javascript"})
+
+    def fulfill(self, **kwargs: Any) -> None:
+        self.outcome = "fulfill"
+
+    def abort(self, reason: str = "failed") -> None:
+        self.outcome = f"abort:{reason}"
+
+
+def test_follow_has_one_time_cap_per_request(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Ogni passo di un redirect aspetta solo il tempo che resta alla richiesta, mai 30 secondi a passo."""
+    clock = [0.0]
+    monkeypatch.setattr(webpolicy.time, "monotonic", lambda: clock[0])
+    base = "https://ditta-finta.it/"
+    route = _Chain({base + "script.js": base + "a.js", base + "a.js": base + "b.js"}, clock, seconds=20)
+    webpolicy._follow(route, lambda url: True)
+    assert [a.get("timeout") for a in route.asked] == [30_000, 10_000]
+    assert route.outcome == "abort:timedout"  # al terzo passo il tempo è finito
+
+
+def test_follow_drops_credentials_when_the_site_changes() -> None:
+    clock = [0.0]
+    secret = {"accept": "*/*", "authorization": "Bearer finto", "cookie": "sessione=finta"}
+    route = _Chain({"https://ditta-finta.it/script.js": "https://ditta-finta.it/a.js",
+                    "https://ditta-finta.it/a.js": "https://cdn-finta.it/a.js"}, clock, headers=secret)
+    webpolicy._follow(route, lambda url: True)
+    assert route.outcome == "fulfill"
+    same_site, other_site = route.asked[1]["headers"], route.asked[2]["headers"]
+    assert same_site is None or "authorization" in same_site  # stesso sito: la richiesta resta com'è
+    assert other_site == {"accept": "*/*"}
 
 
 def test_redirect_to_a_never_read_site(site: _Site) -> None:
@@ -440,7 +494,7 @@ def test_compressed_json_size_is_the_decoded_one(site: _Site) -> None:
 
 def _hop(response: Any) -> _Route:
     route = _Route(_Request(URL, kind="document", navigation=True), {})
-    route.fetch = lambda max_redirects=None: response  # type: ignore[method-assign]
+    route.fetch = lambda max_redirects=None, **_: response  # type: ignore[method-assign]
     webpolicy._one_hop(route, lambda target: None, lambda target: True)
     return route
 
