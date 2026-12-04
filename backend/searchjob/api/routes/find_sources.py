@@ -10,7 +10,13 @@ from sqlmodel import col, select
 
 from searchjob.api.deps import CurrentUser, SessionDep
 from searchjob.api.routes.sources import _owned_source
-from searchjob.jobs.find_sources import SearchUnavailable, activate, find_sites
+from searchjob.catalog import user_sites
+from searchjob.jobs.find_sources import (
+    SearchUnavailable,
+    activate,
+    find_sites,
+    site_domain,
+)
 from searchjob.jobs.models import Source, SourceReview
 from searchjob.jobs.recipe_learn import NeedsCostConfirmation
 from searchjob.jobs.reputation import reputation
@@ -70,6 +76,17 @@ class ActivationOut(BaseModel):
     reason: str = ""
 
 
+class UserSiteOut(BaseModel):
+    """Un sito dell'elenco dell'utente, con l'esito della classificazione e lo stato della fonte se c'è già."""
+    id: str
+    name: str
+    address: str | None
+    category: str
+    outcome: str | None
+    checked_on: str | None
+    source_status: str | None = None
+
+
 class FallbackIn(BaseModel):
     confirmed: bool
 
@@ -113,6 +130,21 @@ def activate_selected(profile_id: uuid.UUID, body: ActivateIn, session: SessionD
     profile = get_owned_profile(session, user, profile_id)
     done = activate(session, profile, [(i.domain, i.kind) for i in body.items], confirmed=body.confirmed)
     return [ActivationOut(**asdict(a)) for a in done]
+
+
+@router.get("/profiles/{profile_id}/sources/user-sites", response_model=list[UserSiteOut])
+def list_user_sites(profile_id: uuid.UUID, session: SessionDep, user: CurrentUser) -> list[UserSiteOut]:
+    """«Dal tuo elenco» (spec estrazione locale §3): sola lettura; si attiva con «Aggiungi a mano» e «Attiva»."""
+    profile = get_owned_profile(session, user, profile_id)
+    in_use = {str(s.config["domain"]): s.status
+              for s in session.exec(select(Source).where(Source.profile_id == profile.id)).all()
+              if s.config.get("domain")}
+    out = []
+    for site in user_sites():
+        address = site.address
+        url = address if address is None or "://" in address else f"https://{address}/"
+        out.append(UserSiteOut(**asdict(site), source_status=in_use.get(site_domain(url)) if url else None))
+    return out
 
 
 @router.post("/sources/{source_id}/fallback", response_model=Source)

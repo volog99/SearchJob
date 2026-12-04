@@ -7535,6 +7535,42 @@ export type UserRegister = {
 };
 
 /**
+ * UserSiteOut
+ *
+ * Un sito dell'elenco dell'utente, con l'esito della classificazione e lo stato della fonte se c'è già.
+ */
+export type UserSiteOut = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Address
+     */
+    address: string | null;
+    /**
+     * Category
+     */
+    category: string;
+    /**
+     * Outcome
+     */
+    outcome: string | null;
+    /**
+     * Checked On
+     */
+    checked_on: string | null;
+    /**
+     * Source Status
+     */
+    source_status?: string | null;
+};
+
+/**
  * UserUpdate
  */
 export type UserUpdate = {
@@ -12908,6 +12944,38 @@ export type sourcesActivateSelectedResponses = {
 };
 
 export type sourcesActivateSelectedResponse = sourcesActivateSelectedResponses[keyof sourcesActivateSelectedResponses];
+
+export type sourcesListUserSitesData = {
+    body?: never;
+    path: {
+        /**
+         * Profile Id
+         */
+        profile_id: string;
+    };
+    query?: never;
+    url: '/api/v1/profiles/{profile_id}/sources/user-sites';
+};
+
+export type sourcesListUserSitesErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type sourcesListUserSitesError = sourcesListUserSitesErrors[keyof sourcesListUserSitesErrors];
+
+export type sourcesListUserSitesResponses = {
+    /**
+     * Response Sources-List User Sites
+     *
+     * Successful Response
+     */
+    200: Array<UserSiteOut>;
+};
+
+export type sourcesListUserSitesResponse = sourcesListUserSitesResponses[keyof sourcesListUserSitesResponses];
 
 export type sourcesConfirmFallbackData = {
     body: FallbackIn;
