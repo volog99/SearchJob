@@ -159,15 +159,13 @@ def poster_urls(html: str, page_url: str) -> list[str]:
 def _poster_text(session: Session, profile_id: uuid.UUID, html: str, page_url: str) -> str:
     """Testo delle locandine (OCR, o AI sul PC se l'OCR legge male): robots.txt e ritmo per dominio come le pagine.
     Un'immagine piccola o che non si scarica si salta."""
-    from searchjob.documents import vision
-    from searchjob.documents.ocr import open_image
-    from searchjob.documents.readers import IMAGE_EXT, filetype
+    from searchjob.documents import document_text, is_large_image, scan_reader
     from searchjob.jobs import manual
 
     urls = poster_urls(html, page_url)
     if not urls:
         return ""
-    read_scan = vision.scan_reader(session, profile_id)
+    read_scan = scan_reader(session, profile_id)
     robots: dict[str, Any] = {}  # robots.txt letto una volta per host
     texts: list[str] = []
     with httpx.Client(timeout=20, headers={"User-Agent": manual.USER_AGENT}) as client:
@@ -175,9 +173,9 @@ def _poster_text(session: Session, profile_id: uuid.UUID, html: str, page_url: s
             try:
                 response = manual.fetch_response(url, client, robots)
                 data = response.content
-                if filetype.detect(data) not in IMAGE_EXT or max(open_image(data).size) < MIN_POSTER_SIDE:
+                if not is_large_image(data, MIN_POSTER_SIDE):
                     continue
-                text = manual.document_text(data, response.headers.get("content-type", ""), url, read_scan)
+                text = document_text(data, response.headers.get("content-type", ""), url, read_scan)
             except Exception as exc:  # noqa: BLE001 - una locandina che non si legge non ferma la pagina
                 log.info("Locandina %s non letta: %s", url, exc)
                 continue

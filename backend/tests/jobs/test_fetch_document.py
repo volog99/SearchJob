@@ -10,9 +10,10 @@ import pytest
 from PIL import Image
 from sqlmodel import Session, select
 
+from searchjob import documents
 from searchjob.ai import runner
 from searchjob.ai.models import ProviderConnection
-from searchjob.documents import ocr, vision
+from searchjob.documents import fetched, ocr, vision
 from searchjob.documents.readers import Extraction
 from searchjob.jobs import manual
 from searchjob.jobs.sources import jsonld
@@ -55,15 +56,15 @@ def test_executables_and_unreadable_formats_are_refused() -> None:
         manual.fetch_document(URL, _client(b"MZ\x90\x00" + b"\0" * 80))
     assert manual.fetch_page(URL, _client(b"MZ\x90\x00" + b"\0" * 80)) == ""  # nel giro: pagina senza testo
     with pytest.raises(ValueError, match="non si legge"):
-        manual.document_text(b"\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1" + b"\0" * 80, "application/vnd.ms-excel", URL)
+        documents.document_text(b"\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1" + b"\0" * 80, "application/vnd.ms-excel", URL)
     with pytest.raises(ValueError, match="non è un PDF"):
-        manual.document_text(b"<html>errore</html>", "application/pdf", URL)
+        documents.document_text(b"<html>errore</html>", "application/pdf", URL)
 
 
 def test_long_pdf_is_refused_before_reading(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(manual, "MAX_DOCUMENT_PAGES", 0)
+    monkeypatch.setattr(fetched, "MAX_DOCUMENT_PAGES", 0)
     with pytest.raises(ValueError, match="troppo lungo"):
-        manual.document_text(make_pdf(["x"]), "application/pdf", URL)
+        documents.document_text(make_pdf(["x"]), "application/pdf", URL)
 
 
 def _poster() -> bytes:
@@ -80,20 +81,20 @@ def test_poster_read_by_ocr_then_local_ai_when_ocr_is_poor(monkeypatch: pytest.M
         seen.append(ocr_text)
         return "Cercasi pizzaiolo a Lecco"
 
-    assert manual.document_text(_poster(), "image/png", URL) == "C3rcas1 p1zza1olo"
-    assert manual.document_text(_poster(), "image/png", URL, read) == "Cercasi pizzaiolo a Lecco"
+    assert documents.document_text(_poster(), "image/png", URL) == "C3rcas1 p1zza1olo"
+    assert documents.document_text(_poster(), "image/png", URL, read) == "Cercasi pizzaiolo a Lecco"
     assert seen == ["C3rcas1 p1zza1olo"]
 
 
 def test_poster_without_tesseract_goes_to_local_ai(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(ocr.shutil, "which", lambda _name: None)
-    assert manual.document_text(make_png(), "image/png", URL) == ""
-    assert manual.document_text(make_png(), "image/png", URL, lambda image, text: "Autista C") == "Autista C"
+    assert documents.document_text(make_png(), "image/png", URL) == ""
+    assert documents.document_text(make_png(), "image/png", URL, lambda image, text: "Autista C") == "Autista C"
 
 
 def test_good_ocr_does_not_call_local_ai(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(ocr, "ocr_best", lambda image, psm=3: ("Cercasi barista", 90.0))
-    assert manual.document_text(_poster(), "", URL, lambda image, text: pytest.fail("AI non necessaria")) \
+    assert documents.document_text(_poster(), "", URL, lambda image, text: pytest.fail("AI non necessaria")) \
         == "Cercasi barista"
 
 

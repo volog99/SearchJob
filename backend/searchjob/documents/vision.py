@@ -6,12 +6,14 @@ Solo provider locali con la «visione» (es. qwen3-vl su Ollama): l'immagine non
 import io
 import logging
 import uuid
-from collections.abc import Callable
 from typing import Any
 
 from PIL import ImageOps
 from sqlmodel import Session
 
+from searchjob.documents import (
+    ScanReader,  # (immagine, testo dell'OCR) → testo letto, o None
+)
 from searchjob.documents.models import Document
 from searchjob.documents.ocr import open_image
 from searchjob.documents.readers import pdf as readers_pdf
@@ -21,7 +23,7 @@ ROLE = "lettore_foto"
 MIN_CONFIDENCE = 60.0  # sotto questa confidenza media l'OCR è incerto
 MAX_SIDE = 1600
 MAX_SCAN_PAGES = 3  # pagine scansionate di un annuncio in PDF rilette dall'AI locale
-ScanReader = Callable[[bytes, str], str | None]  # (immagine, testo dell'OCR) → testo letto, o None
+
 log = logging.getLogger(__name__)
 
 
