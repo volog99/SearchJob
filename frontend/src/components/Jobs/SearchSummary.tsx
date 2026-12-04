@@ -1,5 +1,6 @@
 // Riepilogo dell'ultima ricerca (grafica 2026-11-10 §6): una riga sotto il titolo, «Ultima ricerca: oggi 08:10 ·
-// 40 raccolti · 12 nuovi · 2 sopra soglia»; gli errori in ambra sulla riga dopo. Solo span: vive in un <p>.
+// 40 raccolti · 12 nuovi · 2 sopra soglia»; gli errori in ambra sulla riga dopo, poi le note del giro (informazioni,
+// es. fonti rinviate dal tetto del modello locale) in grigio. Solo span: vive in un <p>.
 import type { SearchRun } from "@/client"
 import { formatDateTime, serverDate } from "@/lib/dates"
 import { isFinishedRun } from "./searchRun"
@@ -41,6 +42,15 @@ export default function SearchSummary({ run }: { run?: SearchRun | null }) {
       {(run.errors ?? []).map((e) => (
         <span key={e} className="block text-warning">
           {e}
+        </span>
+      ))}
+      {(run.notes ?? []).map((n) => (
+        <span
+          key={n}
+          className="block text-muted-foreground"
+          data-testid="nota-ricerca"
+        >
+          {n}
         </span>
       ))}
     </span>
