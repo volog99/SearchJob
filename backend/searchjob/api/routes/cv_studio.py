@@ -80,10 +80,10 @@ def preview(profile_id: uuid.UUID, body: PreviewIn, session: SessionDep, user: C
 
 
 @router.post("/profiles/{profile_id}/cv/photo", response_model=CvSettings)
-async def upload_photo(profile_id: uuid.UUID, file: UploadFile, session: SessionDep, user: CurrentUser) -> CvSettings:
-    """Foto del CV (facoltativa): salvata cifrata, usata solo dai modelli che la prevedono."""
+def upload_photo(profile_id: uuid.UUID, file: UploadFile, session: SessionDep, user: CurrentUser) -> CvSettings:
+    """Foto del CV (facoltativa): salvata cifrata, usata solo dai modelli che la prevedono. `def` (SE-4)."""
     profile = get_owned_profile(session, user, profile_id)
-    data = await file.read()
+    data = file.file.read()
     if len(data) > MAX_PHOTO:
         raise HTTPException(413, "Foto troppo grande (max 15 MB)")
     try:
