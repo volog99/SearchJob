@@ -36,7 +36,9 @@ PAGE_MAX = 2 * RESPONSE_MAX  # byte di tutte le risposte lette di una pagina
 STATE_MAX = embedded_json.MAX_SCRIPT  # caratteri di uno stato JavaScript
 HTML_MAX = RESPONSE_MAX  # caratteri del DOM finale
 GOTO_MS = 30_000
-DEFLATE_RATIO = 1032  # rapporto massimo di gzip e deflate: con questi la dimensione decompressa ha un tetto noto
+# gzip e deflate senza misura del browser: rapporto realistico per decidere se leggere (JSON ~5-20×; il massimo
+# teorico 1032× scarterebbe ogni API su un altro sito oltre 10 KB compressi); il corpo si controlla poi dopo la lettura
+GZIP_RATIO = 100
 _SIZES_JS = "() => performance.getEntriesByType('resource').map(e => [e.name, e.decodedBodySize])"
 MAX_REDIRECTS = 5
 PAGE_SECONDS = 45.0  # tempo massimo per pagina, attesa della rete compresa
@@ -218,8 +220,9 @@ def _decoded_sizes(page: Any, error: type[Exception]) -> dict[str, int]:
 
 def _size(response: Any, headers: dict[str, str], decoded: dict[str, int]) -> int | None:
     """Byte del corpo decompresso prima di leggerlo, o None se non si possono sapere. Con `Content-Encoding` il
-    `content-length` è la dimensione compressa: vale quella del browser, altrimenti solo gzip e deflate hanno un tetto
-    noto (`DEFLATE_RATIO`); brotli, zstd e codifiche doppie senza misura non si leggono."""
+    `content-length` è la dimensione compressa: vale quella del browser; senza, gzip e deflate si stimano con
+    `GZIP_RATIO` (il corpo letto si controlla comunque dopo); brotli, zstd, codifiche doppie e dimensione compressa
+    ignota non si leggono."""
     if known := decoded.get(response.url):
         return known
     encoded = _declared(headers)
@@ -229,8 +232,10 @@ def _size(response: Any, headers: dict[str, str], decoded: dict[str, int]) -> in
                and c != "identity"]
     if not codings:
         return encoded
+    if encoded <= 0:
+        return None  # compressa e senza dimensione: ignota
     if len(codings) == 1 and codings[0] in ("gzip", "x-gzip", "deflate"):
-        return encoded * DEFLATE_RATIO
+        return encoded * GZIP_RATIO
     return None
 
 

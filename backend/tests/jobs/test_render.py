@@ -394,22 +394,28 @@ def test_browser_that_does_not_start(site: _Site, monkeypatch: pytest.MonkeyPatc
 
 # --- revisione indipendente della PR #55 --------------------------------------------------------------------------
 
-def test_compressed_json_size_is_the_decoded_one(site: _Site, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_compressed_json_size_is_the_decoded_one(site: _Site) -> None:
     """Con `Content-Encoding` il `content-length` è quello compresso: vale la dimensione decompressa della Resource
-    Timing; senza, solo gzip o deflate con il rapporto massimo di deflate; brotli e altri senza misura no."""
-    monkeypatch.setattr(render, "RESPONSE_MAX", 100_000)
+    Timing; senza (altro sito senza `Timing-Allow-Origin`), gzip e deflate con un rapporto realistico e il corpo
+    controllato dopo la lettura; brotli, codifiche doppie e dimensione ignota no."""
     body = json.dumps({"jobs": JOBS}).encode()
+    ats = json.dumps({"jobs": JOBS, "pad": "x" * 400_000}).encode()  # ~400 KB decompressi
     known = _Response("https://ditta-finta.it/api/nota", body, length=40, encoding="gzip")
     bomb = _Response("https://ditta-finta.it/api/bomba", body, length=40, encoding="gzip")
-    small_gzip = _Response("https://altro-finto.io/api/piccola", body, length=90, encoding="gzip")
-    big_gzip = _Response("https://altro-finto.io/api/grande", body, length=200, encoding="gzip")
-    brotli = _Response("https://altro-finto.io/api/br", body, length=40, encoding="br")
-    twice = _Response("https://altro-finto.io/api/due", body, length=40, encoding="gzip, gzip")
+    other_site = _Response("https://ats-finto.io/api/offerte", ats, length=50_000, encoding="gzip")
+    too_big = _Response("https://ats-finto.io/api/enorme", b" " * (render.RESPONSE_MAX + 1), length=60_000,
+                        encoding="gzip")  # sembrava stare nel tetto: scartata dopo la lettura
+    big_gzip = _Response("https://ats-finto.io/api/grande", body, length=200_000, encoding="gzip")
+    unknown = _Response("https://ats-finto.io/api/ignota", body, length=None, encoding="gzip")
+    unknown.request.size = 0
+    brotli = _Response("https://ats-finto.io/api/br", body, length=40, encoding="br")
+    twice = _Response("https://ats-finto.io/api/due", body, length=40, encoding="gzip, gzip")
     site.perf = [[known.url, len(body)], [bomb.url, 500_000_000]]
-    site.responses = [known, bomb, small_gzip, big_gzip, brotli, twice]
+    site.responses = [known, bomb, other_site, too_big, big_gzip, unknown, brotli, twice]
     out = _render()
-    assert [c.url for c in out.json_responses] == [known.url, small_gzip.url]
-    assert not bomb.read and not big_gzip.read and not brotli.read and not twice.read
+    assert [c.url for c in out.json_responses] == [known.url, other_site.url]
+    assert too_big.read  # letta, poi scartata perché oltre il tetto
+    assert not any(r.read for r in (bomb, big_gzip, unknown, brotli, twice))
 
 
 def _hop(response: Any) -> _Route:
