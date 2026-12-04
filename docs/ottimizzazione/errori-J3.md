@@ -1,0 +1,4 @@
+| # | Errore | Gravità | Fase/Task | Regola applicata |
+|---|---|---|---|---|
+| J3-1 | Nei test un membro di un archivio ZIP cambiato con `bytes.replace` sull'archivio intero: lunghezze e CRC non tornano più e il file risulta rovinato, quindi il test provava l'errore sbagliato | Banale | J3 formati | Per cambiare un file dentro uno ZIP nei test si rilegge l'archivio e lo si riscrive (`_patched` in `test_sheets.py`), mai sostituzioni sui byte compressi |
+| J3-2 | Prima stesura di `fetch_page` che, passando per i lettori dei documenti, sollevava `ValueError` su un file non letto: le fonti (`jsonld`, `recipe_page`, `inpa`) non lo catturano per pagina e un solo allegato strano avrebbe fermato il giro | Medio | J3 formati | Una funzione condivisa che cambia comportamento si controlla con `grep` dei chiamanti e delle loro `except`; nel giro un file illeggibile è una pagina senza testo (`strict=False`), l'errore resta solo per l'utente che importa il link |

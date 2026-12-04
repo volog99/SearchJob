@@ -53,6 +53,7 @@ def test_word_and_html_pages() -> None:
 def test_executables_and_unreadable_formats_are_refused() -> None:
     with pytest.raises(ValueError, match="programma"):
         manual.fetch_document(URL, _client(b"MZ\x90\x00" + b"\0" * 80))
+    assert manual.fetch_page(URL, _client(b"MZ\x90\x00" + b"\0" * 80)) == ""  # nel giro: pagina senza testo
     with pytest.raises(ValueError, match="non si legge"):
         manual.document_text(b"\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1" + b"\0" * 80, "application/vnd.ms-excel", URL)
     with pytest.raises(ValueError, match="non è un PDF"):

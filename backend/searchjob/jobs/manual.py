@@ -1,5 +1,6 @@
 """Annuncio incollato a mano (link o testo): estrazione e valutazione con il ruolo Valutatore."""
 
+import logging
 import re
 import urllib.robotparser
 from pathlib import PurePosixPath
@@ -23,6 +24,7 @@ from searchjob.profiles import Sheet
 from searchjob.settings.service import get_settings
 
 USER_AGENT = "SearchJob/1.0 (uso personale)"
+log = logging.getLogger(__name__)
 MAX_PAGE = 500_000
 MAX_DOCUMENT_PAGES = 30  # annuncio o bando in PDF: oltre è un documento troppo lungo (e troppo OCR) per un giro
 
@@ -174,10 +176,19 @@ def document_text(data: bytes, content_type: str, url: str, read_scan: ScanReade
 def fetch_document(url: str, client: httpx.Client | None = None,
                    robots_cache: dict[str, urllib.robotparser.RobotFileParser] | None = None, *,
                    respect_robots: bool = True, lim: Limits | None = None, deadline: float | None = None,
-                   read_scan: ScanReader | None = None) -> str:
-    """Testo di una pagina o di un documento pubblico (vedi `fetch_response` e `document_text`)."""
+                   read_scan: ScanReader | None = None, strict: bool = True) -> str:
+    """Testo di una pagina o di un documento pubblico (vedi `fetch_response` e `document_text`). Un file che non si
+    legge (programma, formato non letto, PDF rovinato) solleva l'errore; con `strict=False` è una pagina senza testo,
+    così un file strano in un giro non ferma la fonte."""
     response = fetch_response(url, client, robots_cache, respect_robots=respect_robots, lim=lim, deadline=deadline)
-    text = document_text(response.content, response.headers.get("content-type", ""), str(response.url), read_scan)
+    try:
+        text = document_text(response.content, response.headers.get("content-type", ""), str(response.url),
+                             read_scan)
+    except Exception as exc:
+        if strict:
+            raise
+        log.info("File %s non letto: %s", url, exc)
+        return ""
     return (response.text if text is None else text)[:MAX_PAGE]
 
 
@@ -185,8 +196,9 @@ def fetch_page(url: str, client: httpx.Client | None = None,
                robots_cache: dict[str, urllib.robotparser.RobotFileParser] | None = None, *,
                respect_robots: bool = True, lim: Limits | None = None, deadline: float | None = None) -> str:
     """Testo di una pagina pubblica; un PDF, un Word, un foglio o un'immagine diventano testo (solo OCR: l'AI locale
-    sulle locandine la usa chi ha una sessione, `fetch_document` con `read_scan`)."""
-    return fetch_document(url, client, robots_cache, respect_robots=respect_robots, lim=lim, deadline=deadline)
+    sulle locandine la usa chi ha una sessione, `fetch_document` con `read_scan`). Un file che non si legge dà ""."""
+    return fetch_document(url, client, robots_cache, respect_robots=respect_robots, lim=lim, deadline=deadline,
+                          strict=False)
 
 
 def _structured(jsonld: list[str] | None, url: str | None) -> dict[str, Any]:
