@@ -11,6 +11,7 @@
 #                                             utile mentre si scrive un test, ma in CI gira la build)
 set -euo pipefail
 cd "$(dirname "$0")/.."
+root=$PWD
 export UV_SYSTEM_CERTS=1
 dev=false
 if [ "${1:-}" = "--dev" ]; then dev=true; shift; fi
@@ -46,9 +47,13 @@ fi
   exec uv run fastapi run searchjob/main.py --port "$api_port" >"$work/api.log" 2>&1) &
 api_pid=$!
 # alla fine si ferma il backend e si aspetta che sia davvero spento: un'esecuzione subito dopo non deve
-# trovare un server che sta morendo (il login di setup fallirebbe a metà)
-trap 'kill $api_pid 2>/dev/null || true; pkill -f "fastapi run searchjob/main.py --port $api_port" 2>/dev/null || true
-      for _ in $(seq 1 40); do curl -sf "$health" >/dev/null || break; sleep 0.25; done; rm -rf "$work"' EXIT
+# trovare un server che sta morendo (il login di setup fallirebbe a metà). Se il giro fallisce, i log del backend
+# (solo dati finti) vanno in frontend/test-results/backend, che la CI carica tra gli artefatti (SE-4, caso F)
+trap 'rc=$?; kill $api_pid 2>/dev/null || true; pkill -f "fastapi run searchjob/main.py --port $api_port" 2>/dev/null || true
+      for _ in $(seq 1 40); do curl -sf "$health" >/dev/null || break; sleep 0.25; done
+      if [ "$rc" -ne 0 ]; then mkdir -p "$root/frontend/test-results/backend"
+        cp "$work/api.log" "$work"/data/logs/server.log* "$root/frontend/test-results/backend/" 2>/dev/null || true; fi
+      rm -rf "$work"' EXIT
 for _ in $(seq 1 30); do curl -sf "$health" >/dev/null && break; sleep 1; done
 curl -sf "$health" >/dev/null || { echo "Il backend degli E2E non parte: $work/api.log" >&2; tail -20 "$work/api.log" >&2; exit 1; }
 # Chromium già installato (immagini Linux con /opt/pw-browsers); altrove quello scaricato da Playwright

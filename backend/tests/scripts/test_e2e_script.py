@@ -21,6 +21,20 @@ def test_e2e_backend_never_reaches_the_network() -> None:
         assert f" {var} " in code, var
 
 
+def test_backend_log_survives_a_failed_run() -> None:
+    """SE-4 (caso F): se gli E2E falliscono, il log del backend finisce tra gli artefatti della CI invece di
+    sparire con la cartella temporanea. Solo dati finti delle prove."""
+    script = (REPO / "scripts" / "e2e.sh").read_text(encoding="utf-8")
+    trap = next(line for line in script.splitlines() if line.startswith("trap "))
+    trap += script.split(trap, 1)[1].split("' EXIT", 1)[0]
+    assert trap.startswith("trap 'rc=$?;")  # l'esito del giro, letto prima di ogni altro comando
+    assert '"$work/api.log"' in trap and "frontend/test-results/backend" in trap
+    assert trap.index("frontend/test-results/backend") < trap.index('rm -rf "$work"')
+    workflow = (REPO / ".github" / "workflows" / "check.yml").read_text(encoding="utf-8")
+    upload = workflow.split("name: Pagine dei test falliti", 1)[1].split("retention-days", 1)[0]
+    assert "if: failure()" in upload and "path: frontend/test-results/" in upload
+
+
 def test_playwright_does_not_reuse_a_server_on_the_test_port() -> None:
     config = (REPO / "frontend" / "playwright.config.ts").read_text(encoding="utf-8")
     assert "E2E_WEB_PORT" in config and "!webPort" in config and "--strictPort" in config

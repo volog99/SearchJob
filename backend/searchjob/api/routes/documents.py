@@ -53,14 +53,16 @@ class DocumentPublic(BaseModel):
 
 
 @router.post("/profiles/{profile_id}/documents", response_model=list[DocumentPublic])
-async def upload_documents(profile_id: uuid.UUID, files: list[UploadFile], session: SessionDep,
-                           user: CurrentUser, batch: uuid.UUID | None = None,
-                           merge_images: bool = False) -> list[Document]:
+def upload_documents(profile_id: uuid.UUID, files: list[UploadFile], session: SessionDep,
+                     user: CurrentUser, batch: uuid.UUID | None = None,
+                     merge_images: bool = False) -> list[Document]:
     """`batch`: id del caricamento (finestra «Dati trovati»); `merge_images`: le foto diventano un solo PDF."""
+    # `def`, non `async def` (SE-4): l'attesa del database e la lettura dei file stanno nel pool di thread; il
+    # modulo è già stato ricevuto da FastAPI, `upload.file` si legge senza `await`
     profile = get_owned_profile(session, user, profile_id)
     items = []
     for upload in files:
-        data = await upload.read()
+        data = upload.file.read()
         if len(data) > MAX_UPLOAD:
             raise HTTPException(413, f"{upload.filename}: file troppo grande (max 25 MB)")
         items.append((upload.filename or "documento", data))

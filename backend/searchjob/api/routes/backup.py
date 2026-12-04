@@ -28,9 +28,10 @@ def create_backup(body: BackupIn) -> Response:
 
 
 @router.post("/restore", response_model=Message)
-async def restore(file: UploadFile, password: str = Form(...)) -> Message:
+def restore(file: UploadFile, password: str = Form(...)) -> Message:
+    # `def` (SE-4): decifrare e scompattare il backup gira nel pool di thread e non ferma il server
     try:
-        restore_backup(await file.read(), password, DATA_DIR)
+        restore_backup(file.file.read(), password, DATA_DIR)
     except BackupError as exc:
         raise HTTPException(400, str(exc))
     return Message(message="Backup ripristinato: riavvia SearchJob per completare")
