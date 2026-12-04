@@ -3,19 +3,24 @@
 Per ogni sito: robots.txt e pagina con `manual.fetch_response` (ritmo per dominio di `jsonld.limiter`, regole di
 `webpolicy`), poi `classify.classify_site`, la stessa interfaccia di «Trova fonti». Su una home senza dati strutturati
 (siti generici come un quotidiano) si legge la sezione lavoro trovata tra i collegamenti della pagina stessa.
-Esiti solo di `classify.Kind`; i motivi (anche di chi non si legge: indirizzo mancante, irraggiungibile, reindirizza a un altro
-sito dell'elenco) vanno nel rapporto e in `motivo` dell'elenco, la sezione lavoro usata in `pagina`."""
+Esiti di `classify.Kind` più `adattatore` (spec js-formati §3): un adattatore dedicato di `jobs/sources/` prevale su
+`layout`, ma non sui dati strutturati né su un sito protetto. Un sito protetto (`antibot.is_blocked`) è `solo_email` e
+non si legge oltre; una pagina vuota senza JavaScript resta `layout` con `serve_js`. I motivi (anche di chi non si
+legge: indirizzo mancante, irraggiungibile, reindirizza a un altro sito dell'elenco) vanno nel rapporto e in `motivo`
+dell'elenco, la sezione lavoro usata in `pagina`."""
 
 import logging
 import re
 import urllib.robotparser
 from collections.abc import Callable
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
+from typing import Literal
 from urllib.parse import urljoin, urlsplit
 
 import httpx
 
 from searchjob.catalog import UserSite
+from searchjob.jobs import antibot
 from searchjob.jobs.classify import Classification, Kind, classify_site
 from searchjob.jobs.limits import Limits
 from searchjob.jobs.manual import (
@@ -42,17 +47,23 @@ _JOB = re.compile(r"\b(?:lavoro|lavora con noi|offerte|careers?|carriere|jobs?|c
 # notizie e dettagli (date, id, percorsi lunghi, titoli come slug): non sono sezioni
 _ARTICLE = re.compile(r"\d{4,}|(?:/[^/]+){4,}|[^/-]+(?:-[^/-]+){4,}")
 Robots = dict[str, urllib.robotparser.RobotFileParser]
+Outcome = Kind | Literal["adattatore"]
+PROTECTED = "sito protetto: avvisi email o a mano"
+JS_TEXT_MAX = 200  # caratteri di testo visibile: sotto, una pagina con indizi JS è vuota
+_TEXT_TAG = re.compile(r"<[^>]+>")
+_BODY = re.compile(r"<body\b[^>]*>([\s\S]*)</body>", re.I)
 
 
 @dataclass(frozen=True)
 class SurveyRow:
     site: UserSite
-    kind: Kind | None
+    kind: Outcome | None
     reason: str
-    adapter: str | None = None
+    adapter: str | None = None  # adattatore che copre il dominio (esito «adattatore» se prevale)
     postings: int | None = None  # annunci JSON-LD letti nella prova (solo dove il metodo li dà senza AI)
     page: str | None = None  # pagina classificata
     section: str | None = None  # sezione lavoro letta al posto della home (diventa `pagina` nell'elenco)
+    serve_js: bool = False  # pagina statica vuota: si riempie solo con JavaScript
 
 
 def make_client() -> httpx.Client:
@@ -84,6 +95,14 @@ def dedicated_adapter(site: UserSite, final_url: str | None = None) -> str | Non
     return None
 
 
+
+def agency_key(address: str) -> str | None:
+    """Agenzia di agencies.yaml letta da sitemap che copre questo indirizzo, se c'è."""
+    url = site_url(address)
+    return next((key for key, cfg in agencies().items() if cfg.get("sitemap") and not cfg.get("solo_email")
+                 and _same_site(url, f"https://{host(cfg['sitemap'])}/")), None)
+
+
 def job_section(html: str, url: str) -> str | None:
     """Collegamento alla sezione lavoro dello stesso sito (testo o percorso con parole del lavoro), il migliore."""
     best: tuple[int, str] | None = None
@@ -111,6 +130,28 @@ class _Read:
     final: str = ""
     problem: str = ""
     fetched: bool = False  # pagina scaricata davvero
+    headers: dict[str, str] = field(default_factory=dict)
+
+
+def _protected(response: httpx.Response, final: str) -> _Read | None:
+    """Pagina di verifica o di blocco: il sito non si legge, né ora né col browser."""
+    html = response.text[:MAX_PAGE]
+    blocked, why = antibot.is_blocked(response.status_code, html, response.headers)
+    if not blocked:
+        return None
+    return _Read(Classification("solo_email", f"{PROTECTED} ({why})"), html, final, fetched=True)
+
+
+def needs_js(html: str) -> str | None:
+    """Indizio di pagina che si riempie solo con JavaScript, se la pagina statica è vuota: poco testo visibile e
+    nessun collegamento con parole del lavoro. Il testo si conta senza script e stili (come Crawl4AI), non con
+    `htmlreduce.reduce_html`, che tiene tre esempi per struttura ripetuta e accorcia i testi lunghi."""
+    hint = antibot.needs_js(html)
+    if hint is None or any(_JOB.search(f"{href} {inner}") for href, inner in _LINK.findall(html)):
+        return None
+    body = _BODY.search(html)
+    text = " ".join(_TEXT_TAG.sub(" ", antibot.without_scripts(body.group(1) if body else html)).split())
+    return hint if len(text) < JS_TEXT_MAX else None
 
 
 def _read(url: str, client: httpx.Client, lim: Limits, cache: Robots) -> _Read:
@@ -131,15 +172,19 @@ def _read(url: str, client: httpx.Client, lim: Limits, cache: Robots) -> _Read:
     except PermissionError as exc:  # troppi reindirizzamenti, rete privata: non letto, con il motivo
         return _Read(fallback, final=url, problem=f"non letto: {exc}")
     except httpx.HTTPStatusError as exc:
-        return _Read(fallback, final=url, problem=f"risponde HTTP {exc.response.status_code}")
+        return _protected(exc.response, str(exc.response.url)) or _Read(
+            fallback, final=url, problem=f"risponde HTTP {exc.response.status_code}"
+                                         f"{' (temporaneo)' if exc.response.status_code in (429, 503) else ''}")
     except httpx.TimeoutException:
         return _Read(fallback, final=url, problem="irraggiungibile (tempo scaduto)")
     except (httpx.HTTPError, OSError):
         return _Read(fallback, final=url, problem="irraggiungibile (connessione non riuscita)")
     except ValueError:  # risposta oltre il tetto o indirizzo non valido
         return _Read(fallback, final=url, problem="irraggiungibile (risposta non leggibile)")
+    if (blocked := _protected(response, final)) is not None:
+        return blocked
     html = response.text[:MAX_PAGE]
-    return _Read(classify_site(final, html, robots, lim), html, final, fetched=True)
+    return _Read(classify_site(final, html, robots, lim), html, final, fetched=True, headers=dict(response.headers))
 
 
 def _moved_to(final: str, site: UserSite, others: list[UserSite]) -> UserSite | None:
@@ -172,7 +217,16 @@ def survey_site(site: UserSite, client: httpx.Client, others: list[UserSite], li
     if c is None:
         return SurveyRow(site, None, read.problem, adapter)
     postings = len(extract_jobpostings(read.html, page)) if c.kind == "jsonld_ats" and read.html else None
-    return SurveyRow(site, c.kind, c.reason + note, adapter, postings, page, used_section)
+    if c.kind != "layout":
+        return SurveyRow(site, c.kind, c.reason + note, adapter, postings, page, used_section)
+    js = needs_js(read.html)
+    reason = c.reason + note + (f"; serve JavaScript ({js})" if js else "")
+    if hint := antibot.waf_hint(read.headers):
+        reason += f" (indizio: {hint})"
+    if adapter:  # lo legge già un adattatore dedicato: niente ricetta né lettura della pagina
+        return SurveyRow(site, "adattatore", f"letto dall'adattatore dedicato «{adapter}»; la pagina: {reason}",
+                         adapter, None, page, used_section, bool(js))
+    return SurveyRow(site, "layout", reason, adapter, None, page, used_section, bool(js))
 
 
 def survey(sites: list[UserSite], client: httpx.Client, lim: Limits | None = None,
@@ -193,10 +247,19 @@ def survey(sites: list[UserSite], client: httpx.Client, lim: Limits | None = Non
 
 
 def apply_outcomes(sites: list[UserSite], rows: list[SurveyRow], day: str) -> list[UserSite]:
-    """Esito, giorno, motivo (lo stesso del rapporto) e sezione lavoro usata, se non è la home."""
+    """Esito, giorno, motivo (lo stesso del rapporto), sezione lavoro usata se non è la home, adattatore (solo con
+    l'esito «adattatore», con la pagina finale se un redirect porta altrove: l'attivazione lo riconosce da lì) e segnale
+    `serve_js`."""
     found = {r.site.id: r for r in rows}
-    return [replace(s, outcome=found[s.id].kind, checked_on=day, page=found[s.id].section,
-                    reason=found[s.id].reason or None) if s.id in found else s for s in sites]
+    return [replace(s, outcome=r.kind, checked_on=day, page=_saved_page(r), reason=r.reason or None,
+                    adapter=r.adapter if r.kind == "adattatore" else None, serve_js=r.serve_js)
+            if (r := found.get(s.id)) is not None else s for s in sites]
+
+
+def _saved_page(r: SurveyRow) -> str | None:
+    if r.section or r.kind != "adattatore" or not r.site.address:
+        return r.section
+    return r.page if r.page and r.page != site_url(r.site.address) else None
 
 
 def _cell(value: object) -> str:
@@ -208,12 +271,17 @@ def report(rows: list[SurveyRow], day: str) -> str:
     for r in rows:
         counts[r.kind or "non letto"] = counts.get(r.kind or "non letto", 0) + 1
     summary = ", ".join(f"{k} {n}" for k, n in sorted(counts.items(), key=lambda kv: -kv[1])) or "nessun sito"
+    protected = sum(r.reason.startswith(PROTECTED) for r in rows)
     lines = [f"# Classificazione delle fonti dell'elenco ({day})", "",
-             "Generato da `scripts/classifica_fonti.py` (spec `2026-12-03-estrazione-locale-design.md` §3), senza AI.",
-             "Esiti di `jobs.classify.Kind`; «—» = sito non letto (il motivo dice perché). «Annunci» = offerte JSON-LD",
-             "lette nella prova, solo per `jsonld_ats`. Nessun sito è stato attivato: si sceglie nella pagina Fonti.",
-             "", f"Totale {len(rows)}: {summary}.", "",
-             "| Sito | Indirizzo | Esito | Motivo | Adattatore | Annunci |", "|---|---|---|---|---|---|"]
+             "Generato da `scripts/classifica_fonti.py` (spec `2026-12-03-estrazione-locale-design.md` §3 e",
+             "`2026-12-04-js-formati-design.md` §3), senza AI. Esiti di `jobs.classify.Kind` più `adattatore` (lo legge",
+             "già un adattatore dedicato); «—» = sito non letto (il motivo dice perché). «JS» = pagina statica vuota che",
+             "si riempie solo con JavaScript (`serve_js`); «sito protetto» = pagina di verifica anti-bot, non si legge.",
+             "«Annunci» = offerte JSON-LD lette nella prova, solo per `jsonld_ats`. Nessun sito è stato attivato: si",
+             "sceglie nella pagina Fonti.",
+             "", f"Totale {len(rows)}: {summary}. Segnali: serve_js {sum(r.serve_js for r in rows)}, "
+                 f"protetti {protected}.", "",
+             "| Sito | Indirizzo | Esito | Motivo | Adattatore | JS | Annunci |", "|---|---|---|---|---|---|---|"]
     lines += [f"| {_cell(r.site.name)} | {_cell(r.site.address)} | {_cell(r.kind)} | {_cell(r.reason)} | "
-              f"{_cell(r.adapter)} | {_cell(r.postings)} |" for r in rows]
+              f"{_cell(r.adapter)} | {'sì' if r.serve_js else '—'} | {_cell(r.postings)} |" for r in rows]
     return "\n".join(lines) + "\n"

@@ -11,6 +11,7 @@ from sqlmodel import col, select
 from searchjob.api.deps import CurrentUser, SessionDep
 from searchjob.api.routes.sources import _owned_source
 from searchjob.catalog import user_sites
+from searchjob.jobs.adapter_sources import activate_adapter, adapter_status
 from searchjob.jobs.find_sources import (
     SearchUnavailable,
     activate,
@@ -23,7 +24,7 @@ from searchjob.jobs.reputation import reputation
 from searchjob.profiles.models import get_owned_profile
 
 router = APIRouter(tags=["sources"])
-Kind = Literal["api_ufficiale", "endpoint_pubblico", "jsonld_ats", "layout", "solo_email"]
+Kind = Literal["api_ufficiale", "endpoint_pubblico", "jsonld_ats", "layout", "solo_email", "adattatore"]
 
 
 class SiteOut(BaseModel):
@@ -59,6 +60,7 @@ class ReputationOut(BaseModel):
 class ActivateItem(BaseModel):
     domain: str
     kind: Kind
+    adapter: str | None = None  # con kind «adattatore»: il lettore dedicato del sito (dall'elenco), verificato
 
 
 class ActivateIn(BaseModel):
@@ -86,6 +88,8 @@ class UserSiteOut(BaseModel):
     checked_on: str | None
     page: str | None = None  # sezione lavoro letta nella verifica, se non è la home: «Attiva selezionati» parte da lì
     reason: str | None = None  # motivo dell'esito, lo stesso del rapporto della classificazione
+    adapter: str | None = None  # con l'esito «adattatore»: il lettore dedicato di jobs/sources/
+    serve_js: bool = False  # la pagina statica è vuota: si riempie solo con JavaScript
     source_status: str | None = None
 
 
@@ -130,7 +134,12 @@ def list_reviews(domain: str, session: SessionDep, _: CurrentUser) -> list[Sourc
 def activate_selected(profile_id: uuid.UUID, body: ActivateIn, session: SessionDep,
                       user: CurrentUser) -> list[ActivationOut]:
     profile = get_owned_profile(session, user, profile_id)
-    done = activate(session, profile, [(i.domain, i.kind) for i in body.items], confirmed=body.confirmed)
+    done = []
+    for item in body.items:  # nell'ordine scelto; un sito con un adattatore dedicato accende quella fonte
+        if item.kind == "adattatore":
+            done.append(activate_adapter(session, profile.id, item.domain, item.adapter))
+        else:
+            done += activate(session, profile, [(item.domain, item.kind)], confirmed=body.confirmed)
     return [ActivationOut(**asdict(a)) for a in done]
 
 
@@ -138,14 +147,16 @@ def activate_selected(profile_id: uuid.UUID, body: ActivateIn, session: SessionD
 def list_user_sites(profile_id: uuid.UUID, session: SessionDep, user: CurrentUser) -> list[UserSiteOut]:
     """«Dal tuo elenco» (spec estrazione locale §3): sola lettura; si attiva con «Aggiungi a mano» e «Attiva»."""
     profile = get_owned_profile(session, user, profile_id)
-    in_use = {str(s.config["domain"]): s.status
-              for s in session.exec(select(Source).where(Source.profile_id == profile.id)).all()
-              if s.config.get("domain")}
+    sources = list(session.exec(select(Source).where(Source.profile_id == profile.id)).all())
+    in_use = {str(s.config["domain"]): s.status for s in sources if s.config.get("domain")}
     out = []
     for site in user_sites():
         address = site.address
         url = address if address is None or "://" in address else f"https://{address}/"
-        out.append(UserSiteOut(**asdict(site), source_status=in_use.get(site_domain(url)) if url else None))
+        status = in_use.get(site_domain(url)) if url else None
+        if site.outcome == "adattatore":  # lo legge la fonte dell'adattatore, non una fonte del suo dominio
+            status = adapter_status(sources, site)
+        out.append(UserSiteOut(**asdict(site), source_status=status))
     return out
 
 

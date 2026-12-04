@@ -33,6 +33,7 @@ import {
   selectable,
   siteNote,
   siteReason,
+  siteTechnical,
   siteUrl,
 } from "../../src/components/Sources/userSites"
 import { mount } from "./dom"
@@ -152,6 +153,35 @@ describe("Dal tuo elenco", () => {
       "Sparito: Sito non presente",
       "Rotto: Il sito non risponde",
     ])
+  })
+  test("un sito con l'adattatore dedicato accende quella fonte, senza «Aggiungi a mano»", async () => {
+    const adecco = site({
+      name: "Adecco",
+      address: "adecco.com",
+      outcome: "adattatore",
+      adapter: "agency",
+    })
+    expect(selectable(adecco)).toBe(true)
+    expect(siteReason(adecco)).toBe(OUTCOME_REASON.adattatore)
+    const calls: unknown[][] = []
+    const result = await activateSites([adecco], {
+      addByHand: () => Promise.reject(new Error("mai")),
+      activate: async (...args) => {
+        calls.push(args)
+        return { status: "attiva" }
+      },
+    })
+    expect(calls).toEqual([["adecco.com", "adattatore", "agency"]])
+    expect(result.active).toEqual(["Adecco"])
+  })
+  test("la nota tecnica dice adattatore e pagina che serve JavaScript", () => {
+    expect(
+      siteTechnical(site({ outcome: "adattatore", adapter: "agency" })),
+    ).toBe("adattatore · agency")
+    expect(siteTechnical(site({ outcome: "layout", serve_js: true }))).toBe(
+      "layout · serve JavaScript",
+    )
+    expect(siteTechnical(site({ outcome: null }))).toBe("non letto")
   })
   test("nessun sito scelto: nessuna richiesta", async () => {
     const result = await activateSites([], {

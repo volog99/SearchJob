@@ -2,7 +2,9 @@
 # 2026-12-03-estrazione-locale-elenco.md). `indirizzo: null` = non dato dall'utente: non si indovina.
 # `esito` (uno di `jobs.classify.Kind`, o null se il sito non si è letto) e `verificato_il` li scrive
 # scripts/classifica_fonti.py, con `motivo` (lo stesso del rapporto docs/fonti/) e, se l'esito viene dalla
-# sezione lavoro e non dalla home, `pagina`: «Attiva selezionati» parte da lì.
+# sezione lavoro e non dalla home, `pagina`: «Attiva selezionati» parte da lì. `esito: adattatore` (con
+# `adattatore: <nome>`) = lo legge già un adattatore di jobs/sources/; `serve_js: true` = pagina vuota
+# senza JavaScript (spec 2026-12-04-js-formati-design.md §3).
 indeed:
   nome: Indeed
   indirizzo: indeed.com
@@ -49,16 +51,16 @@ subito_it_lavoro:
   nome: Subito.it Lavoro
   indirizzo: subito.it
   categoria: Generalisti e aggregatori
-  esito: null
+  esito: solo_email
   verificato_il: '2026-12-04'
-  motivo: risponde HTTP 403
+  motivo: 'sito protetto: avvisi email o a mano (accesso negato)'
 bakeca_it_lavoro:
   nome: Bakeca.it Lavoro
   indirizzo: bakeca.it
   categoria: Generalisti e aggregatori
-  esito: null
+  esito: solo_email
   verificato_il: '2026-12-04'
-  motivo: risponde HTTP 403
+  motivo: 'sito protetto: avvisi email o a mano (Cloudflare (pagina di verifica))'
 trovolavoro:
   nome: Trovolavoro
   indirizzo: trovolavoro.com
@@ -108,7 +110,7 @@ kitlavoro:
   categoria: Generalisti e aggregatori
   esito: layout
   verificato_il: '2026-12-04'
-  motivo: 'Nessun dato strutturato: serve imparare il layout della pagina'
+  motivo: 'Nessun dato strutturato: serve imparare il layout della pagina (indizio: Cloudflare)'
 lavoro_org:
   nome: Lavoro.org
   indirizzo: lavoro.org
@@ -160,7 +162,8 @@ jobteaser:
   esito: layout
   verificato_il: '2026-12-04'
   pagina: https://www.jobteaser.com/en/corporate/career-services
-  motivo: 'Nessun dato strutturato: serve imparare il layout della pagina (letta la sezione lavoro /en/corporate/career-services)'
+  motivo: 'Nessun dato strutturato: serve imparare il layout della pagina (letta la sezione lavoro /en/corporate/career-services)
+    (indizio: Cloudflare)'
 repubblica_degli_stagisti:
   nome: Repubblica degli Stagisti
   indirizzo: repubblicadeglistagisti.it
@@ -205,7 +208,8 @@ vita_it:
   esito: layout
   verificato_il: '2026-12-04'
   pagina: https://www.vita.it/sezioni/welfare-lavoro/
-  motivo: 'Nessun dato strutturato: serve imparare il layout della pagina (letta la sezione lavoro /sezioni/welfare-lavoro/)'
+  motivo: 'Nessun dato strutturato: serve imparare il layout della pagina (letta la sezione lavoro /sezioni/welfare-lavoro/)
+    (indizio: Cloudflare)'
 lavoro_nel_sociale:
   nome: Lavoro nel Sociale
   indirizzo: lavoronelsociale.it
@@ -242,7 +246,8 @@ workaway:
   esito: layout
   verificato_il: '2026-12-04'
   pagina: https://www.workaway.info/en/info/careers
-  motivo: 'Nessun dato strutturato: serve imparare il layout della pagina (letta la sezione lavoro /en/info/careers)'
+  motivo: 'Nessun dato strutturato: serve imparare il layout della pagina (letta la sezione lavoro /en/info/careers) (indizio:
+    Cloudflare)'
 wwoof_italia:
   nome: WWOOF Italia
   indirizzo: wwoof.it
@@ -257,7 +262,8 @@ worldpackers:
   esito: layout
   verificato_il: '2026-12-04'
   pagina: https://www.worldpackers.com/blog/collections/travel-jobs
-  motivo: 'Nessun dato strutturato: serve imparare il layout della pagina (letta la sezione lavoro /blog/collections/travel-jobs)'
+  motivo: 'Nessun dato strutturato: serve imparare il layout della pagina (letta la sezione lavoro /blog/collections/travel-jobs)
+    (indizio: Cloudflare)'
 corpo_europeo_di_solidarieta:
   nome: Corpo Europeo di Solidarietà
   indirizzo: europa.eu
@@ -287,7 +293,8 @@ scambieuropei:
   esito: layout
   verificato_il: '2026-12-04'
   pagina: https://www.scambieuropei.info/lavoro-malta-italiani/
-  motivo: 'Nessun dato strutturato: serve imparare il layout della pagina (letta la sezione lavoro /lavoro-malta-italiani/)'
+  motivo: 'Nessun dato strutturato: serve imparare il layout della pagina (letta la sezione lavoro /lavoro-malta-italiani/)
+    (indizio: Cloudflare)'
 portale_dei_giovani:
   nome: Portale dei Giovani
   indirizzo: portaledeigiovani.it
@@ -306,10 +313,12 @@ adecco:
   nome: Adecco
   indirizzo: adecco.com
   categoria: Agenzie per il lavoro
-  esito: layout
+  esito: adattatore
   verificato_il: '2026-12-04'
   pagina: https://www.adecco.com/find-a-job
-  motivo: 'Nessun dato strutturato: serve imparare il layout della pagina (letta la sezione lavoro /find-a-job)'
+  motivo: 'letto dall''adattatore dedicato «agency»; la pagina: Nessun dato strutturato: serve imparare il layout della pagina
+    (letta la sezione lavoro /find-a-job)'
+  adattatore: agency
 randstad:
   nome: Randstad
   indirizzo: randstad.it
@@ -328,10 +337,12 @@ manpower:
   nome: Manpower
   indirizzo: manpower.it
   categoria: Agenzie per il lavoro
-  esito: layout
+  esito: adattatore
   verificato_il: '2026-12-04'
   pagina: https://www.manpower.it/it/trova-lavoro
-  motivo: 'Nessun dato strutturato: serve imparare il layout della pagina (letta la sezione lavoro /it/trova-lavoro)'
+  motivo: 'letto dall''adattatore dedicato «agency»; la pagina: Nessun dato strutturato: serve imparare il layout della pagina
+    (letta la sezione lavoro /it/trova-lavoro) (indizio: Cloudflare)'
+  adattatore: agency
 umana:
   nome: Umana
   indirizzo: umana.it
@@ -343,17 +354,19 @@ synergie:
   nome: Synergie
   indirizzo: synergie-italia.it
   categoria: Agenzie per il lavoro
-  esito: layout
+  esito: adattatore
   verificato_il: '2026-12-04'
   pagina: https://www.synergie-italia.it/candidato/offerte-di-lavoro
-  motivo: 'Nessun dato strutturato: serve imparare il layout della pagina (letta la sezione lavoro /candidato/offerte-di-lavoro)'
+  motivo: 'letto dall''adattatore dedicato «agency»; la pagina: Nessun dato strutturato: serve imparare il layout della pagina
+    (letta la sezione lavoro /candidato/offerte-di-lavoro)'
+  adattatore: agency
 openjobmetis:
   nome: Openjobmetis
   indirizzo: openjobmetis.it
   categoria: Agenzie per il lavoro
-  esito: layout
+  esito: solo_email
   verificato_il: '2026-12-04'
-  motivo: 'Nessun dato strutturato: serve imparare il layout della pagina'
+  motivo: 'sito protetto: avvisi email o a mano (Imperva/Incapsula (blocco))'
 maw:
   nome: Maw
   indirizzo: maw.it
@@ -361,7 +374,8 @@ maw:
   esito: layout
   verificato_il: '2026-12-04'
   pagina: https://www.maw.it/offerte-di-lavoro
-  motivo: 'Nessun dato strutturato: serve imparare il layout della pagina (letta la sezione lavoro /offerte-di-lavoro)'
+  motivo: 'Nessun dato strutturato: serve imparare il layout della pagina (letta la sezione lavoro /offerte-di-lavoro) (indizio:
+    Cloudflare)'
 lavoropiu:
   nome: Lavoropiù
   indirizzo: lavoropiu.it
@@ -376,7 +390,9 @@ etjca:
   esito: layout
   verificato_il: '2026-12-04'
   pagina: https://career.etjca.it/jobs.php?lan=it
-  motivo: 'Nessun dato strutturato: serve imparare il layout della pagina (letta la sezione lavoro /jobs.php)'
+  motivo: 'Nessun dato strutturato: serve imparare il layout della pagina (letta la sezione lavoro /jobs.php); serve JavaScript
+    (script oltre metà della pagina)'
+  serve_js: true
 orienta:
   nome: Orienta
   indirizzo: orienta.net
@@ -384,7 +400,8 @@ orienta:
   esito: layout
   verificato_il: '2026-12-04'
   pagina: https://orienta.net/it/orienta-job/offerte-di-lavoro.html
-  motivo: 'Nessun dato strutturato: serve imparare il layout della pagina (letta la sezione lavoro /it/orienta-job/offerte-di-lavoro.html)'
+  motivo: 'Nessun dato strutturato: serve imparare il layout della pagina (letta la sezione lavoro /it/orienta-job/offerte-di-lavoro.html)
+    (indizio: Cloudflare)'
 kelly_services:
   nome: Kelly Services
   indirizzo: kellyservices.it
@@ -406,14 +423,15 @@ michael_page:
   esito: layout
   verificato_il: '2026-12-04'
   pagina: https://www.michaelpage.it/job-search
-  motivo: 'Nessun dato strutturato: serve imparare il layout della pagina (letta la sezione lavoro /job-search)'
+  motivo: 'Nessun dato strutturato: serve imparare il layout della pagina (letta la sezione lavoro /job-search) (indizio:
+    Cloudflare)'
 hays:
   nome: Hays
   indirizzo: hays.it
   categoria: Agenzie per il lavoro
   esito: layout
   verificato_il: '2026-12-04'
-  motivo: 'Nessun dato strutturato: serve imparare il layout della pagina'
+  motivo: 'Nessun dato strutturato: serve imparare il layout della pagina (indizio: Cloudflare)'
 humangest:
   nome: Humangest
   indirizzo: humangest.it
@@ -475,10 +493,12 @@ inpa:
   nome: inPA
   indirizzo: inpa.gov.it
   categoria: Pubblica amministrazione e istituzionali
-  esito: layout
+  esito: adattatore
   verificato_il: '2026-12-04'
   pagina: https://www.inpa.gov.it/#bandi-avvisi
-  motivo: 'Nessun dato strutturato: serve imparare il layout della pagina (letta la sezione lavoro /)'
+  motivo: 'letto dall''adattatore dedicato «inpa»; la pagina: Nessun dato strutturato: serve imparare il layout della pagina
+    (letta la sezione lavoro /)'
+  adattatore: inpa
 cliclavoro:
   nome: Cliclavoro
   indirizzo: cliclavoro.gov.it
@@ -486,22 +506,27 @@ cliclavoro:
   esito: layout
   verificato_il: '2026-12-04'
   pagina: https://cliclavoro.gov.it/focus-on/sicurezza-sul-lavoro
-  motivo: 'Nessun dato strutturato: serve imparare il layout della pagina (letta la sezione lavoro /focus-on/sicurezza-sul-lavoro)'
+  motivo: 'Nessun dato strutturato: serve imparare il layout della pagina (letta la sezione lavoro /focus-on/sicurezza-sul-lavoro)
+    (indizio: Cloudflare)'
 eures:
   nome: EURES
   indirizzo: europa.eu
   categoria: Pubblica amministrazione e istituzionali
-  esito: layout
+  esito: adattatore
   verificato_il: '2026-12-04'
-  motivo: 'Nessun dato strutturato: serve imparare il layout della pagina'
+  pagina: https://european-union.europa.eu/select-language?destination=/node/1
+  motivo: 'letto dall''adattatore dedicato «eures»; la pagina: Nessun dato strutturato: serve imparare il layout della pagina'
+  adattatore: eures
 gazzetta_ufficiale:
   nome: Gazzetta Ufficiale
   indirizzo: gazzettaufficiale.it
   categoria: Pubblica amministrazione e istituzionali
-  esito: layout
+  esito: adattatore
   verificato_il: '2026-12-04'
   pagina: https://www.gazzettaufficiale.it/30giorni/concorsi
-  motivo: 'Nessun dato strutturato: serve imparare il layout della pagina (letta la sezione lavoro /30giorni/concorsi)'
+  motivo: 'letto dall''adattatore dedicato «gu_concorsi»; la pagina: Nessun dato strutturato: serve imparare il layout della
+    pagina (letta la sezione lavoro /30giorni/concorsi)'
+  adattatore: gu_concorsi
 concorsi_it:
   nome: Concorsi.it
   indirizzo: concorsi.it
@@ -517,7 +542,8 @@ concorsando:
   esito: layout
   verificato_il: '2026-12-04'
   pagina: https://www.concorsando.it/blog/concorsi-pubblici/
-  motivo: 'Nessun dato strutturato: serve imparare il layout della pagina (letta la sezione lavoro /blog/concorsi-pubblici/)'
+  motivo: 'Nessun dato strutturato: serve imparare il layout della pagina (letta la sezione lavoro /blog/concorsi-pubblici/)
+    (indizio: Cloudflare)'
 portali_regionali_cpi_lavoro_per_te_sintesi_porta_futuro:
   nome: Portali regionali CPI (Lavoro per Te, Sintesi, Porta Futuro…)
   indirizzo: null
@@ -529,30 +555,31 @@ welcome_to_the_jungle:
   nome: Welcome to the Jungle
   indirizzo: welcometothejungle.com
   categoria: Startup, tech, digitale, remoto
-  esito: layout
+  esito: solo_email
   verificato_il: '2026-12-04'
-  motivo: 'Nessun dato strutturato: serve imparare il layout della pagina'
+  pagina: https://www.welcometothejungle.com/en/get-started/job-title
+  motivo: 'sito protetto: avvisi email o a mano (risponde HTTP 403 con una pagina) (letta la sezione lavoro /en/get-started/job-title)'
 wellfound:
   nome: Wellfound
   indirizzo: wellfound.com
   categoria: Startup, tech, digitale, remoto
   esito: layout
   verificato_il: '2026-12-04'
-  motivo: 'Nessun dato strutturato: serve imparare il layout della pagina'
+  motivo: 'Nessun dato strutturato: serve imparare il layout della pagina (indizio: Cloudflare)'
 techcompenso:
   nome: Techcompenso
   indirizzo: techcompenso.com
   categoria: Startup, tech, digitale, remoto
   esito: null
   verificato_il: '2026-12-04'
-  motivo: risponde HTTP 429
+  motivo: risponde HTTP 429 (temporaneo)
 remote_co:
   nome: Remote.co
   indirizzo: remote.co
   categoria: Startup, tech, digitale, remoto
-  esito: null
+  esito: solo_email
   verificato_il: '2026-12-04'
-  motivo: risponde HTTP 403
+  motivo: 'sito protetto: avvisi email o a mano (accesso negato)'
 we_work_remotely:
   nome: We Work Remotely
   indirizzo: weworkremotely.com
@@ -594,7 +621,7 @@ italian_tech_alliance:
   categoria: Startup, tech, digitale, remoto
   esito: layout
   verificato_il: '2026-12-04'
-  motivo: 'Nessun dato strutturato: serve imparare il layout della pagina'
+  motivo: 'Nessun dato strutturato: serve imparare il layout della pagina (indizio: Cloudflare)'
 full_remote:
   nome: Full Remote
   indirizzo: fullremote.it
@@ -623,7 +650,8 @@ talent_garden:
   esito: layout
   verificato_il: '2026-12-04'
   pagina: https://talentgarden.com/en/careers
-  motivo: 'Nessun dato strutturato: serve imparare il layout della pagina (letta la sezione lavoro /en/careers)'
+  motivo: 'Nessun dato strutturato: serve imparare il layout della pagina (letta la sezione lavoro /en/careers) (indizio:
+    Cloudflare)'
 xing:
   nome: Xing
   indirizzo: xing.com
@@ -664,9 +692,9 @@ hosco:
   nome: Hosco
   indirizzo: hosco.com
   categoria: Settori specifici
-  esito: null
+  esito: solo_email
   verificato_il: '2026-12-04'
-  motivo: risponde HTTP 403
+  motivo: 'sito protetto: avvisi email o a mano (Cloudflare (pagina di verifica))'
 turismolavoro:
   nome: Turismolavoro
   indirizzo: turismolavoro.it
@@ -689,7 +717,8 @@ fashionjobs:
   esito: layout
   verificato_il: '2026-12-04'
   pagina: https://fr.fashionjobs.com/contrat/Stage,5.html
-  motivo: 'Nessun dato strutturato: serve imparare il layout della pagina (letta la sezione lavoro /contrat/Stage,5.html)'
+  motivo: 'Nessun dato strutturato: serve imparare il layout della pagina (letta la sezione lavoro /contrat/Stage,5.html)
+    (indizio: Cloudflare)'
 nurse24:
   nome: Nurse24
   indirizzo: nurse24.it
@@ -717,9 +746,9 @@ gambero_rosso:
   nome: Gambero Rosso
   indirizzo: gamberorosso.it
   categoria: Settori specifici
-  esito: null
+  esito: api_ufficiale
   verificato_il: '2026-12-04'
-  motivo: risponde HTTP 403
+  motivo: Il sito offre un'API per sviluppatori
 artribune:
   nome: Artribune
   indirizzo: artribune.com
@@ -727,7 +756,8 @@ artribune:
   esito: layout
   verificato_il: '2026-12-04'
   pagina: https://www.artribune.com/category/jobs/
-  motivo: 'Nessun dato strutturato: serve imparare il layout della pagina (letta la sezione lavoro /category/jobs/)'
+  motivo: 'Nessun dato strutturato: serve imparare il layout della pagina (letta la sezione lavoro /category/jobs/) (indizio:
+    Cloudflare)'
 exibart:
   nome: Exibart
   indirizzo: exibart.com
@@ -808,14 +838,15 @@ sitly:
   esito: layout
   verificato_il: '2026-12-04'
   pagina: https://www.sitly.it/lavoro-come-baby-sitter
-  motivo: 'Nessun dato strutturato: serve imparare il layout della pagina (letta la sezione lavoro /lavoro-come-baby-sitter)'
+  motivo: 'Nessun dato strutturato: serve imparare il layout della pagina (letta la sezione lavoro /lavoro-come-baby-sitter)
+    (indizio: Cloudflare)'
 superprof:
   nome: Superprof
   indirizzo: superprof.it
   categoria: Freelance e lavori occasionali
-  esito: null
+  esito: solo_email
   verificato_il: '2026-12-04'
-  motivo: risponde HTTP 403
+  motivo: 'sito protetto: avvisi email o a mano (DataDome (captcha))'
 cambiare_vita_mollo_tutto:
   nome: Cambiare Vita / Mollo Tutto
   indirizzo: null
@@ -830,7 +861,7 @@ expat_com:
   esito: layout
   verificato_il: '2026-12-04'
   pagina: https://www.expat.com/en/jobs/
-  motivo: 'Nessun dato strutturato: serve imparare il layout della pagina (letta la sezione lavoro /en/jobs/)'
+  motivo: 'Nessun dato strutturato: serve imparare il layout della pagina (letta la sezione lavoro /en/jobs/) (indizio: Cloudflare)'
 italiani_it:
   nome: Italiani.it
   indirizzo: null
