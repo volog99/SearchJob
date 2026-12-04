@@ -29,7 +29,7 @@ def create_backup(body: BackupIn) -> Response:
 
 @router.post("/restore", response_model=Message)
 def restore(file: UploadFile, password: str = Form(...)) -> Message:
-    """`def` (SE-4): decifrare e scompattare il backup non ferma il server."""
+    # `def` (SE-4): decifrare e scompattare il backup gira nel pool di thread e non ferma il server
     try:
         restore_backup(file.file.read(), password, DATA_DIR)
     except BackupError as exc:

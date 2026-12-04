@@ -52,8 +52,8 @@ def _edc(data: bytes) -> bool:
 @router.post("/profiles/{profile_id}/import", response_model=ImportPreviewOut)
 def preview_import(profile_id: uuid.UUID, file: UploadFile, session: SessionDep,
                    user: CurrentUser) -> ImportPreviewOut:
-    """Anteprima delle voci del file, ognuna con «nuovo», «doppione» o «conflitto»: non salva nulla.
-    `def` (SE-4): la lettura del CV o dell'archivio non ferma il server."""
+    """Anteprima delle voci del file, ognuna con «nuovo», «doppione» o «conflitto»: non salva nulla."""
+    # `def` (SE-4): la lettura del CV o dell'archivio gira nel pool di thread e non ferma il server
     profile = get_owned_profile(session, user, profile_id)
     filename = file.filename or "file"
     data = bytearray()

@@ -56,9 +56,9 @@ class DocumentPublic(BaseModel):
 def upload_documents(profile_id: uuid.UUID, files: list[UploadFile], session: SessionDep,
                      user: CurrentUser, batch: uuid.UUID | None = None,
                      merge_images: bool = False) -> list[Document]:
-    """`batch`: id del caricamento (finestra «Dati trovati»); `merge_images`: le foto diventano un solo PDF.
-    `def`, non `async def` (SE-4): l'attesa del database e la lettura dei file stanno nel pool di thread; il
-    modulo è già stato ricevuto da FastAPI, `upload.file` si legge senza `await`."""
+    """`batch`: id del caricamento (finestra «Dati trovati»); `merge_images`: le foto diventano un solo PDF."""
+    # `def`, non `async def` (SE-4): l'attesa del database e la lettura dei file stanno nel pool di thread; il
+    # modulo è già stato ricevuto da FastAPI, `upload.file` si legge senza `await`
     profile = get_owned_profile(session, user, profile_id)
     items = []
     for upload in files:
