@@ -84,6 +84,8 @@ class UserSiteOut(BaseModel):
     category: str
     outcome: str | None
     checked_on: str | None
+    page: str | None = None  # sezione lavoro letta nella verifica, se non è la home: «Attiva selezionati» parte da lì
+    reason: str | None = None  # motivo dell'esito, lo stesso del rapporto della classificazione
     source_status: str | None = None
 
 

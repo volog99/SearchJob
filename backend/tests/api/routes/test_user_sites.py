@@ -19,6 +19,8 @@ acme:
   categoria: Generalisti
   esito: jsonld_ats
   verificato_il: '2026-12-03'
+  pagina: https://www.acme.it/lavora
+  motivo: Dati strutturati
 chiuso:
   nome: Sito chiuso
   indirizzo: chiuso.it
@@ -58,8 +60,10 @@ def test_lists_the_sites_with_outcome_and_the_source_already_in_use(  # type: ig
     assert r.status_code == 200
     rows = {s["id"]: s for s in r.json()}
     assert rows["acme"] == {"id": "acme", "name": "Acme Lavoro", "address": "www.acme.it", "category": "Generalisti",
-                            "outcome": "jsonld_ats", "checked_on": "2026-12-03", "source_status": "attiva"}
+                            "outcome": "jsonld_ats", "checked_on": "2026-12-03", "source_status": "attiva",
+                            "page": "https://www.acme.it/lavora", "reason": "Dati strutturati"}
     assert rows["chiuso"]["outcome"] is None and rows["chiuso"]["source_status"] is None
+    assert rows["chiuso"]["page"] is None and rows["chiuso"]["reason"] is None  # campi facoltativi: yaml senza
     assert rows["senza"]["address"] is None and rows["senza"]["source_status"] is None
     assert db.exec(select(Source).where(Source.profile_id == profile.id)).all()[0].status == "attiva"  # nulla attivato
 

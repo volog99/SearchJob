@@ -3,8 +3,8 @@
 Per ogni sito: robots.txt e pagina con `manual.fetch_response` (ritmo per dominio di `jsonld.limiter`, regole di
 `webpolicy`), poi `classify.classify_site`, la stessa interfaccia di «Trova fonti». Su una home senza dati strutturati
 (siti generici come un quotidiano) si legge la sezione lavoro trovata tra i collegamenti della pagina stessa.
-Esiti solo di `classify.Kind`; i motivi di chi non si legge (indirizzo mancante, irraggiungibile, reindirizza a un altro
-sito dell'elenco) stanno solo nel rapporto."""
+Esiti solo di `classify.Kind`; i motivi (anche di chi non si legge: indirizzo mancante, irraggiungibile, reindirizza a un altro
+sito dell'elenco) vanno nel rapporto e in `motivo` dell'elenco, la sezione lavoro usata in `pagina`."""
 
 import logging
 import re
@@ -52,6 +52,7 @@ class SurveyRow:
     adapter: str | None = None
     postings: int | None = None  # annunci JSON-LD letti nella prova (solo dove il metodo li dà senza AI)
     page: str | None = None  # pagina classificata
+    section: str | None = None  # sezione lavoro letta al posto della home (diventa `pagina` nell'elenco)
 
 
 def make_client() -> httpx.Client:
@@ -161,17 +162,17 @@ def survey_site(site: UserSite, client: httpx.Client, others: list[UserSite], li
     adapter = dedicated_adapter(site, read.final)
     if (moved := _moved_to(read.final, site, others)) is not None:
         return SurveyRow(site, None, f"reindirizza a {moved.name} ({moved.address})", adapter)
-    page, note = read.final, ""
+    page, note, used_section = read.final, "", None
     c = read.classification
     if c is not None and c.kind == "layout" and (section := job_section(read.html, read.final)):
         tried = _read(section, client, lim, cache)
         if tried.fetched and tried.classification is not None:  # sezione vietata o giù: resta l'esito della home
             read, page, note = tried, tried.final, f" (letta la sezione lavoro {urlsplit(tried.final).path})"
-            c = tried.classification
+            c, used_section = tried.classification, tried.final
     if c is None:
         return SurveyRow(site, None, read.problem, adapter)
     postings = len(extract_jobpostings(read.html, page)) if c.kind == "jsonld_ats" and read.html else None
-    return SurveyRow(site, c.kind, c.reason + note, adapter, postings, page)
+    return SurveyRow(site, c.kind, c.reason + note, adapter, postings, page, used_section)
 
 
 def survey(sites: list[UserSite], client: httpx.Client, lim: Limits | None = None,
@@ -192,8 +193,10 @@ def survey(sites: list[UserSite], client: httpx.Client, lim: Limits | None = Non
 
 
 def apply_outcomes(sites: list[UserSite], rows: list[SurveyRow], day: str) -> list[UserSite]:
-    found = {r.site.id: r.kind for r in rows}
-    return [replace(s, outcome=found[s.id], checked_on=day) if s.id in found else s for s in sites]
+    """Esito, giorno, motivo (lo stesso del rapporto) e sezione lavoro usata, se non è la home."""
+    found = {r.site.id: r for r in rows}
+    return [replace(s, outcome=found[s.id].kind, checked_on=day, page=found[s.id].section,
+                    reason=found[s.id].reason or None) if s.id in found else s for s in sites]
 
 
 def _cell(value: object) -> str:

@@ -37,3 +37,20 @@ def test_save_keeps_fields_and_reads_back(tmp_path: Path, monkeypatch: pytest.Mo
     text = (tmp_path / "user_sites.yaml").read_text(encoding="utf-8")
     assert text.startswith("#") and "'no'" in text  # id «no» tra virgolette: YAML 1.1 lo leggerebbe come False
     assert user_sites() == sites
+
+
+def test_page_and_reason_are_optional_and_saved_only_when_present(tmp_path: Path,
+                                                                  monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(files, "CATALOG_DIR", tmp_path)
+    old = "vecchio:\n  nome: Vecchio\n  indirizzo: vecchio.it\n  categoria: Prova\n  esito: layout\n"
+    (tmp_path / "user_sites.yaml").write_text(old, encoding="utf-8")
+    assert user_sites()[0].page is None and user_sites()[0].reason is None  # yaml senza i campi nuovi: funziona
+    sites = [UserSite(id="giornale", name="Giornale", address="giornale.it", category="Prova", outcome="layout",
+                      checked_on="2026-12-04", page="https://giornale.it/lavoro", reason="Serve imparare la pagina"),
+             UserSite(id="home", name="Home", address="home.it", category="Prova", outcome="jsonld_ats",
+                      reason="Dati strutturati")]
+    save_user_sites(sites)
+    text = (tmp_path / "user_sites.yaml").read_text(encoding="utf-8")
+    assert "pagina: https://giornale.it/lavoro" in text and "motivo: Serve imparare la pagina" in text
+    assert text.count("pagina:") == 1  # niente «pagina: null» per chi usa la home
+    assert user_sites() == sites
