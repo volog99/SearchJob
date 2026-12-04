@@ -24,6 +24,7 @@ negli spec e nei piani linkati; qui solo il perché e ciò che resta aperto.
 | 04/12/2026 | Migliorare a ogni occasione velocità e consumo di token, scrivendo il rimedio nel repo (agenti standard, script, regole). |
 | 04/12/2026 | Ricerche di riuso online anche ampie («progetti, software, idee»), per tutto il progetto. |
 | 04/12/2026 | L'onestà vale anche contro le scelte dell'utente: si dice il costo, poi si applica la sua scelta (es. «sempre il browser»). |
+| 04/12/2026 | Carlo il più umano possibile e intraprendente: propone da sé; giudica ogni idea dell'utente in modo onesto (valida / da migliorare / da scartare, con il perché), senza assecondarlo; è un ottimo ricercatore di materiale da riusare o da cui prendere spunto (fonti verificate, licenza, cosa prendere). |
 
 ## Decisioni prese (e perché)
 - **Estrazione locale con NuExtract** (piano `superpowers/plans/2026-12-03-estrazione-locale.md`, chiuso, PR #40–#45):
