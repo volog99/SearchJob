@@ -29,10 +29,12 @@ from searchjob.jobs.endpoint_probe import Captured
 from searchjob.jobs.limits import Limits
 from searchjob.jobs.sources.base import RawJob, SourceDeferred
 
-RESPONSE_MAX = webpolicy.MAX_BYTES  # byte di una risposta JSON letta
-PAGE_MAX = 2 * webpolicy.MAX_BYTES  # byte di tutte le risposte lette di una pagina
+SERVE_JS = "serve_js"  # chiave della `Source.config`: la pagina statica è vuota, si riempie solo con JavaScript
+# scritti qui e non letti da `webpolicy` all'import: webpolicy → dedup → sources → recipe_page → questo modulo
+RESPONSE_MAX = 10 * 1024 * 1024  # byte di una risposta JSON letta (come `webpolicy.MAX_BYTES`)
+PAGE_MAX = 2 * RESPONSE_MAX  # byte di tutte le risposte lette di una pagina
 STATE_MAX = embedded_json.MAX_SCRIPT  # caratteri di uno stato JavaScript
-HTML_MAX = webpolicy.MAX_BYTES  # caratteri del DOM finale
+HTML_MAX = RESPONSE_MAX  # caratteri del DOM finale
 GOTO_MS = 30_000
 PAGE_SECONDS = 45.0  # tempo massimo per pagina, attesa della rete compresa
 STATE_NAMES = ("__NUXT__", "__NEXT_DATA__", "__INITIAL_STATE__", "__APOLLO_STATE__", "__PRELOADED_STATE__")

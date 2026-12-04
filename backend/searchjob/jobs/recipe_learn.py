@@ -47,10 +47,12 @@ def _default_http(session: Session) -> Fetch:
     return lambda url: fetch_page(url, None, robots, respect_robots=respect)
 
 
-def _default_browser(url: str) -> str:
-    from searchjob.jobs.sources.recipe_page import _browser_page
+def _default_browser(session: Session) -> Fetch:
+    """Pagina resa col browser (`render.read_page`), con i limiti delle fonti."""
+    from searchjob.jobs.render import read_page
 
-    return _browser_page(url)
+    lim, robots = limits(session), dict[str, Any]()
+    return lambda url: read_page(url, lim, "recipe_page", robots=robots)[0]
 
 
 def _pick_render(url: str, fetch_http: Fetch, fetch_browser: Fetch) -> tuple[str, str]:
@@ -75,11 +77,12 @@ def _host(url: str) -> str:
 def learn_recipe(session: Session, profile_id: uuid.UUID, url: str, *, confirmed: bool,
                  fetch_http: Fetch | None = None, fetch_browser: Fetch | None = None) -> LearnResult:
     fetch_http = fetch_http or _default_http(session)
-    render, html = _pick_render(url, fetch_http, fetch_browser or _default_browser)
+    fetch_browser = fetch_browser or _default_browser(session)
+    render, html = _pick_render(url, fetch_http, fetch_browser)
     reduced = reduce_html(strip_hidden(html))  # il testo nascosto della pagina non arriva all'AI
     if limits(session).confirm_cost and not confirmed:
         raise NeedsCostConfirmation(estimate_tokens(html))
-    fetch = fetch_browser if render == "browser" and fetch_browser else fetch_http
+    fetch = fetch_browser if render == "browser" else fetch_http
     from searchjob.jobs.contacts import strip_people
 
     payload: dict[str, Any] = {"compito": "ricetta", "url": url, "html": strip_people(reduced), "ruoli": []}

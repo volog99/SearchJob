@@ -151,7 +151,7 @@ def find_sites(session: Session, profile: Any, roles: list[str] | None = None, z
                 continue
             c, html = classified
             found.append(_site(session, profile, result.url, result.title or "", result.snippet or "", c, html))
-            _propose(session, profile.id, found[-1], c)
+            _propose(session, profile.id, found[-1], c, html)
     if not answered and backend.last_error:
         raise SearchUnavailable(f"{backend.last_error}: controlla il servizio di ricerca web in Collegamenti")
     found.sort(key=lambda s: (s.pertinence is None, -(s.pertinence or 0)))
@@ -170,7 +170,7 @@ def add_by_hand(session: Session, profile: Any, url: str) -> Source:
     if c.kind == "vietato":
         raise ValueError(c.reason)
     site = _site(session, profile, url, "", "", c, html)
-    _propose(session, profile.id, site, c)
+    _propose(session, profile.id, site, c, html)
     source = _proposal(session, profile.id, site.domain)
     assert source is not None
     return source
@@ -181,14 +181,19 @@ def _proposal(session: Session, profile_id: uuid.UUID, domain: str) -> Source | 
     return next((s for s in rows if s.config.get("domain") == domain), None)
 
 
-def _propose(session: Session, profile_id: uuid.UUID, site: FoundSite, c: Classification) -> None:
+def _propose(session: Session, profile_id: uuid.UUID, site: FoundSite, c: Classification, html: str = "") -> None:
+    """`serve_js` (spec js-formati §4): la pagina statica di un sito da ricetta è vuota, si leggerà sempre col browser."""
+    from searchjob.jobs.render import SERVE_JS
+    from searchjob.jobs.site_survey import needs_js
+
     existing = _proposal(session, profile_id, site.domain)
     if existing is not None and existing.status != "proposta":
         return  # già attiva o in uso: non si tocca
     source = existing or Source(profile_id=profile_id, kind="sito", status="proposta")
     source.name = site.name[:200]
     source.config = {"url": site.url, "domain": site.domain, "classe": c.kind, "api": c.api, "guida": c.guide,
-                     "pertinenza": site.pertinence, "costo": site.cost, "motivo": c.reason}
+                     "pertinenza": site.pertinence, "costo": site.cost, "motivo": c.reason,
+                     SERVE_JS: c.kind == "layout" and needs_js(html) is not None}
     session.add(source)
     session.commit()
 
@@ -292,18 +297,25 @@ def activate(session: Session, profile: Any, items: list[tuple[str, str]], *, co
 
 def fallback_fetch(session: Session, source: Source, query: SearchQuery, client: httpx.Client) -> list[RawJob]:
     """Ripiego temporaneo con l'Estrattore AI per una fonte «da aggiornare» (solo dopo la conferma)."""
+    from searchjob.jobs import render
     from searchjob.jobs.manual import fetch_page
+    from searchjob.jobs.recipe import Recipe
     from searchjob.jobs.sources.extract_ai import extract_postings, local_turn
-    from searchjob.jobs.sources.recipe_page import LOCAL_READING
+    from searchjob.jobs.sources.recipe_page import LOCAL_READING, uses_browser
 
     url = source.config.get("url") or ""
     local_only = bool(source.config.get(LOCAL_READING))  # «Leggi con il modello locale»: mai il cloud
     local_turn(session, source.profile_id, local_only=local_only)  # tetto pieno: la pagina non si scarica
     lim = limits(session)
-    html = fetch_page(url, client, respect_robots=lim.respect_robots, lim=lim)
+    row = session.exec(select(SourceRecipe).where(SourceRecipe.source_id == source.id)).first()
+    found: list[RawJob] = []  # annunci già nei dati della pagina resa, senza AI
+    if uses_browser(source, Recipe.model_validate(row.recipe) if row is not None and row.recipe else None):
+        html, found = render.read_page(url, lim, source.kind, client=client, company=source.name or None)
+    else:
+        html = fetch_page(url, client, respect_robots=lim.respect_robots, lim=lim)
     roles = expand_roles(query.roles)
     return [j for j in extract_postings(session, source.profile_id, html, url, local_only=local_only, client=client,
-                                        lim=lim)
+                                        lim=lim) + found
             if not roles or any(r.lower() in (j.title or "").lower() for r in roles)]
 
 

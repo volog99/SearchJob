@@ -1,7 +1,9 @@
 """Adattatore `recipe_page`: legge un sito con la sua ricetta (spec Fonti intelligenti §4.3), senza AI.
 
 Se la lettura non è valida prova la riparazione locale; due letture non valide di fila mettono la fonte
-«da aggiornare» (in pausa) con il costo stimato della riscrittura."""
+«da aggiornare» (in pausa) con il costo stimato della riscrittura. I siti che si riempiono con JavaScript (`serve_js`
+nella `Source.config`) o con ricetta `render = "browser"` passano sempre dal browser (`render.read_page`): agli annunci
+della ricetta o del modello locale si aggiungono quelli già nei dati della pagina (JSON), senza AI."""
 
 from datetime import UTC, datetime
 from typing import Any
@@ -10,7 +12,8 @@ import httpx
 from sqlmodel import Session, select
 
 from searchjob.core.db import engine
-from searchjob.jobs import webpolicy
+from searchjob.jobs import limits as round_limits
+from searchjob.jobs import render
 from searchjob.jobs.limits import limits
 from searchjob.jobs.manual import fetch_page
 from searchjob.jobs.models import Source, SourceRecipe
@@ -29,22 +32,9 @@ MAX_FAILURES = 2
 LOCAL_READING = "modello_locale"  # scelta per sito «Leggi con il modello locale» (spec estrazione locale §4b)
 
 
-def _browser_page(url: str) -> str:
-    from playwright.sync_api import sync_playwright
-
-    from searchjob.core.browser import launch_chromium, new_page
-
-    if webpolicy.private(url):
-        raise PermissionError("Indirizzo non pubblico: lettura non consentita")
-    with sync_playwright() as p:
-        browser = launch_chromium(p)
-        try:
-            page = new_page(browser)
-            webpolicy.guard_requests(page, url)  # redirect, iframe e script non escono verso la rete di casa
-            page.goto(url, wait_until="networkidle", timeout=30_000)
-            return page.content()
-        finally:
-            browser.close()
+def uses_browser(source: Source, recipe: Recipe | None) -> bool:
+    """Il sito si legge col browser: pagina che si riempie con JavaScript o ricetta imparata sulla pagina resa."""
+    return bool(source.config.get(render.SERVE_JS)) or (recipe is not None and recipe.render == "browser")
 
 
 def _raw(item: dict[str, Any]) -> RawJob:
@@ -72,18 +62,25 @@ class RecipePageAdapter:
             recipe = Recipe.model_validate(row.recipe)
             robots: dict[str, Any] = {}
             first: list[str] = []
+            browser = uses_browser(source, recipe)
+            found: list[RawJob] = []  # annunci già nei dati delle pagine rese
 
             def fetch(url: str) -> str:
-                html = fetch_page(url, client, robots, respect_robots=respect, lim=lim)  # robots, rete privata, ritmo
-                if recipe.render == "browser":
-                    html = _browser_page(url)
+                if not browser:
+                    html = fetch_page(url, client, robots, respect_robots=respect, lim=lim)  # robots, rete privata, ritmo
+                elif first and not round_limits.render_room():
+                    return ""  # tetto del browser pieno: paginazione e dettagli si fermano, resta la lista già letta
+                else:
+                    html, jobs = render.read_page(url, lim, self.kind, client=client, robots=robots,
+                                                  company=source.name or None)
+                    found.extend(jobs)
                 first.append(html)
                 return html
 
             what, where = (query.roles[0] if query.roles else ""), (query.zone or "")
             items = run_recipe(recipe, fetch, what, where)
             if not items and first and empty_listing(row.fingerprint, first[0]):
-                return []  # «nessuna posizione aperta»: la ricetta funziona, oggi non ci sono annunci
+                return _matching(found, query)  # «nessuna posizione aperta»: la ricetta funziona, oggi niente annunci
             if not validate_run(items) and first and (fixed := repair(recipe, row.fingerprint, first[0],
                                                                         recipe.start_url)):
                 recipe, first = fixed, []
@@ -101,7 +98,7 @@ class RecipePageAdapter:
                 cost = estimate_tokens(first[0] if first else "")
                 raise SourcePaused(f"Da aggiornare: il sito è cambiato e la ricetta non legge più gli annunci. "
                                    f"Riscriverla costa circa {cost} token.")
-        return [_raw(i) for i in items if i.get("title") and i.get("url")]
+        return [_raw(i) for i in items if i.get("title") and i.get("url")] + _matching(found, query)
 
     @staticmethod
     def _with_local_model(source: Source, query: SearchQuery, client: httpx.Client) -> list[RawJob]:
@@ -117,10 +114,19 @@ class RecipePageAdapter:
             local_turn(session, source.profile_id, local_only=True)  # tetto pieno: la pagina non si scarica
             lim = limits(session)
             robots: dict[str, Any] = {}  # robots.txt condiviso tra la pagina e le sue locandine
-            html = fetch_page(url, client, robots, respect_robots=lim.respect_robots, lim=lim)
-            if row is not None and Recipe.model_validate(row.recipe).render == "browser":
-                html = _browser_page(url)
+            found: list[RawJob] = []
+            if uses_browser(source, Recipe.model_validate(row.recipe) if row is not None else None):
+                html, found = render.read_page(url, lim, "recipe_page", client=client, robots=robots,
+                                               company=source.name or None)
+            else:
+                html = fetch_page(url, client, robots, respect_robots=lim.respect_robots, lim=lim)
             jobs = extract_postings(session, source.profile_id, html, url, local_only=True, client=client,
                                     robots=robots, lim=lim)
         roles = expand_roles(query.roles)
-        return [j.model_copy(update={"source_kind": "recipe_page"}) for j in jobs if matches_roles(j.title, roles)]
+        return [j.model_copy(update={"source_kind": "recipe_page"}) for j in jobs
+                if matches_roles(j.title, roles)] + _matching(found, query)
+
+
+def _matching(jobs: list[RawJob], query: SearchQuery) -> list[RawJob]:
+    roles = expand_roles(query.roles)
+    return [j for j in jobs if matches_roles(j.title, roles)]

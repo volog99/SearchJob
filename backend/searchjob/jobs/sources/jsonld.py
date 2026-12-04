@@ -326,6 +326,10 @@ class JsonLdAdapter:
     kind = "jsonld"
 
     def fetch(self, source: Source, query: SearchQuery, *, client: httpx.Client) -> list[RawJob]:
+        from searchjob.jobs import (
+            render,  # import ritardato: render → manual → questo modulo
+        )
+
         url = source.config.get("url")
         if not url:
             raise ValueError("Indica l'indirizzo della pagina degli annunci")
@@ -337,7 +341,12 @@ class JsonLdAdapter:
         broken: list[httpx.HTTPError] = []
         for page in pages:  # l'attesa per dominio la fa già fetch_page: una sola per pagina (P9)
             try:
-                jobs.extend(extract_jobpostings(fetch_page(page, client, robots), page))
+                if page == url and source.config.get(render.SERVE_JS):  # si riempie con JavaScript: col browser
+                    html, found = render.read_page(page, None, self.kind, client=client, robots=robots,
+                                                   company=source.name or None)
+                    jobs.extend(extract_jobpostings(html, page) + found)
+                else:
+                    jobs.extend(extract_jobpostings(fetch_page(page, client, robots), page))
             except PermissionError:
                 if page == url:
                     raise
@@ -354,12 +363,18 @@ class JsonLdAdapter:
         from sqlmodel import Session
 
         from searchjob.core.db import engine
+        from searchjob.jobs import render
         from searchjob.jobs.sources.extract_ai import extract_postings, local_turn
 
         with Session(engine) as session:
             local_turn(session, source.profile_id)  # tetto del modello locale pieno: la pagina non si scarica
-        html = fetch_page(url, client, robots)  # fuori dalla sessione: nessuna lettura aperta durante la rete
+        found: list[RawJob] = []
+        if source.config.get(render.SERVE_JS):  # fuori dalla sessione: nessuna lettura aperta durante la rete
+            html, found = render.read_page(url, None, "jsonld", client=client, robots=robots,
+                                           company=source.name or None)
+        else:
+            html = fetch_page(url, client, robots)
         with Session(engine) as session:
-            jobs = extract_postings(session, source.profile_id, html, url, client=client, robots=robots)
+            jobs = extract_postings(session, source.profile_id, html, url, client=client, robots=robots) + found
         roles = expand_roles(query.roles)
         return [j for j in jobs if matches_roles(j.title, roles)]
