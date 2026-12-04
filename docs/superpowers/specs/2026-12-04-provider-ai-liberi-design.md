@@ -174,7 +174,11 @@ della catena documenti la trasforma in «nessuna AI».
    **Dopo una conferma** su un documento nel dubbio o d'identità (testo o «Invia anche l'immagine, questa volta») si
    chiama sempre `_archive_identity` (`profiles/proposals.py:116`): categoria `identita` e `doc.text = None`, qualunque
    sia la risposta dell'Analista (`proposals.py:91` altrimenti userebbe la sua `category`, anche vuota, e lascerebbe il testo in
-   chiaro). Il Revisore scarta anche i testi con `detect_identity(d.text)` (`documents/identity.py:46`) vero.3. Per `IDENTITY_TEXT`: righe MRZ tolte (`documents/mrz`) e poi `pseudonymize` come per ogni testo.
+   chiaro). Etichetta da passare a `_archive_identity(..., identity)`: il valore di `detect_identity`; se torna `None`
+   (documento nel dubbio confermato), `result.get("doc_type") or "Documento d'identità"`. `_archive_identity` sovrascrive
+   `doc.extracted` con `{"mrz", "len"}`: la risposta dell'Analista non si conserva, ed è voluto (niente dati
+   d'identità in chiaro). Il Revisore scarta anche i testi con `detect_identity(d.text)` (`documents/identity.py:46`) vero.
+3. Per `IDENTITY_TEXT`: righe MRZ tolte (`documents/mrz`) e poi `pseudonymize` come per ogni testo.
 4. Al cloud il testo; l'immagine solo con la conferma della tabella §5.2.
 
 ## 6. Scelta iniziale del provider (decisione 6)
