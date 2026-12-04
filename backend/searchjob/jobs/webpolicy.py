@@ -111,8 +111,14 @@ def safe_get(client: httpx.Client, url: str, *, max_redirects: int = 5,
     raise PermissionError("Troppi reindirizzamenti")
 
 
-def guard_requests(page: Any, start_url: str) -> None:
-    """Il browser resta su Internet: niente rete di casa (redirect, iframe, script) né portali vietati."""
+MEDIA = ("image", "media", "font")  # risorse che la lettura col browser non scarica (idea di Crawlee `block_requests`)
+
+
+def guard_requests(page: Any, start_url: str, *, block_media: bool = False,
+                   before_navigation: Callable[[str], bool] | None = None) -> None:
+    """Il browser resta su Internet: niente rete di casa (redirect, iframe, script) né portali vietati.
+    `block_media`: immagini, video e caratteri non si scaricano. `before_navigation(url)` parte prima di ogni
+    navigazione della pagina principale (anche i redirect): robots.txt e ritmo per dominio; False la blocca."""
     start, cache = host(start_url), {}
 
     def allowed(url: str, navigation: bool) -> bool:
@@ -127,8 +133,14 @@ def guard_requests(page: Any, start_url: str) -> None:
 
     def handle(route: Any) -> None:
         request = route.request
-        navigation = request.is_navigation_request() and request.frame == page.main_frame
-        if allowed(request.url, navigation):
+        try:
+            navigation = request.is_navigation_request() and request.frame == page.main_frame
+            ok = allowed(request.url, navigation) and not (block_media and request.resource_type in MEDIA)
+            if ok and navigation and before_navigation is not None:
+                ok = before_navigation(request.url)
+        except Exception:  # noqa: BLE001 - nel dubbio la richiesta non parte
+            ok = False
+        if ok:
             route.continue_()
         else:
             route.abort("blockedbyclient")

@@ -1,0 +1,340 @@
+"""Lettura col browser (spec js-formati §4): `render.render_page` con un browser finto, nessuna rete e nessun Chromium.
+Robots e ritmo sulle navigazioni, tetti di byte, media bloccati, anti-bot, risposte GET e POST lette nella sessione,
+stato JavaScript, tetto di pagine per giro."""
+
+import contextlib
+import json
+from typing import Any
+
+import httpx
+import pytest
+from fastapi.testclient import TestClient
+from playwright.sync_api import Error as PlaywrightError
+from sqlmodel import Session
+
+from searchjob.core.config import settings
+from searchjob.jobs import limits, manual, render, webpolicy
+from searchjob.jobs.sources import jsonld
+from searchjob.jobs.sources.base import SourceDeferred
+from searchjob.jobs.sources.jsonld import DomainRateLimiter
+from searchjob.settings.service import update_settings
+
+URL = "https://ditta-finta.it/lavora-con-noi"
+JOBS = [{"title": "Magazziniere", "url": "/lavoro/1"}, {"title": "Cuoco", "url": "/lavoro/2"}]
+HTML = '<html><head><meta charset="utf-8"></head><body><h1>Lavora con noi</h1></body></html>'
+
+
+class _Request:
+    def __init__(self, url: str, *, kind: str = "fetch", navigation: bool = False, method: str = "GET",
+                 headers: dict[str, str] | None = None, size: int = 0) -> None:
+        self.url, self.resource_type, self.method = url, kind, method
+        self.navigation, self.frame, self.headers, self.size = navigation, "main", headers or {}, size
+
+    def is_navigation_request(self) -> bool:
+        return self.navigation
+
+    def all_headers(self) -> dict[str, str]:
+        return self.headers
+
+    def sizes(self) -> dict[str, int]:
+        return {"responseBodySize": self.size}
+
+
+class _Route:
+    def __init__(self, request: _Request) -> None:
+        self.request, self.outcome = request, ""
+
+    def continue_(self) -> None:
+        self.outcome = "continue"
+
+    def abort(self, reason: str = "failed") -> None:
+        self.outcome = "abort"
+
+
+class _Response:
+    def __init__(self, url: str, body: bytes, *, ctype: str = "application/json", length: int | None = -1,
+                 method: str = "GET", headers: dict[str, str] | None = None, status: int = 200) -> None:
+        self.url, self.status, self._body, self.read = url, status, body, False
+        declared = len(body) if length == -1 else length
+        self.headers = {"content-type": ctype, **({"content-length": str(declared)} if declared is not None else {})}
+        self.request = _Request(url, method=method, headers=headers, size=len(body))
+
+    def body(self) -> bytes:
+        self.read = True
+        return self._body
+
+
+class _Page:
+    main_frame = "main"
+
+    def __init__(self, site: _Site) -> None:
+        self.site, self.handler, self.listeners = site, None, []
+
+    def set_extra_http_headers(self, headers: dict[str, str]) -> None:
+        self.site.log.append(f"ua:{headers.get('User-Agent')}")
+
+    def set_default_timeout(self, ms: float) -> None:
+        pass
+
+    def route(self, pattern: str, handler: Any) -> None:
+        self.handler = handler
+
+    def on(self, event: str, callback: Any) -> None:
+        self.listeners.append(callback)
+
+    def _send(self, request: _Request) -> str:
+        route = _Route(request)
+        self.handler(route)  # type: ignore[misc]
+        self.site.routed.append((request.url, route.outcome))
+        return route.outcome
+
+    def goto(self, url: str, **kwargs: Any) -> _Response:
+        self.site.log.append("goto")
+        for target in [url, *self.site.redirects]:
+            if self._send(_Request(target, kind="document", navigation=True)) == "abort":
+                raise PlaywrightError("net::ERR_BLOCKED_BY_CLIENT")
+        if self.site.goto_error:
+            raise PlaywrightError(self.site.goto_error)
+        for request in self.site.assets:
+            self._send(request)
+        for response in self.site.responses:
+            if self._send(response.request) == "continue":
+                for callback in self.listeners:
+                    callback(response)
+        return self.site.main
+
+    def wait_for_load_state(self, state: str, **kwargs: Any) -> None:
+        if self.site.idle_error:
+            raise PlaywrightError("Timeout 30000ms exceeded")
+
+    def content(self) -> str:
+        return self.site.html
+
+    def evaluate(self, script: str, args: Any) -> Any:
+        return self.site.state
+
+
+class _Site:
+    def __init__(self) -> None:
+        self.log: list[str] = []
+        self.routed: list[tuple[str, str]] = []
+        self.html, self.state, self.redirects = HTML, {}, []  # type: ignore[var-annotated]
+        self.assets = [_Request("https://ditta-finta.it/logo.png", kind="image"),
+                       _Request("https://ditta-finta.it/font.woff2", kind="font"),
+                       _Request("https://ditta-finta.it/app.js", kind="script")]
+        self.responses: list[_Response] = []
+        self.main = _Response(URL, HTML.encode(), ctype="text/html")
+        self.goto_error, self.idle_error = "", False
+        self.launched = 0
+
+
+class _Browser:
+    def __init__(self, site: _Site) -> None:
+        self.site = site
+
+    def new_page(self, **options: Any) -> _Page:
+        self.site.log.append(f"page:{options.get('service_workers')}:{options.get('accept_downloads')}")
+        return _Page(self.site)
+
+    def close(self) -> None:
+        self.site.log.append("close")
+
+
+def _robots(text: str) -> httpx.Client:
+    def answer(request: httpx.Request) -> httpx.Response:
+        if request.url.path == "/robots.txt":
+            return httpx.Response(200, text=text)
+        return httpx.Response(404)
+
+    return httpx.Client(transport=httpx.MockTransport(answer))
+
+
+@pytest.fixture()
+def site(monkeypatch: pytest.MonkeyPatch) -> _Site:
+    import playwright.sync_api
+
+    from searchjob.core import browser
+
+    fake = _Site()
+
+    def launch(p: Any) -> _Browser:
+        fake.launched += 1
+        return _Browser(fake)
+
+    monkeypatch.setattr(playwright.sync_api, "sync_playwright", lambda: contextlib.nullcontext(object()))
+    monkeypatch.setattr(browser, "launch_chromium", launch)
+    monkeypatch.setattr(jsonld, "limiter", DomainRateLimiter(0))
+    return fake
+
+
+def _render(**kwargs: Any) -> render.Rendered:
+    with _robots("User-agent: *\nDisallow: /privato") as client:
+        return render.render_page(URL, client=client, **kwargs)
+
+
+def test_safe_page_honest_agent_and_browser_closed(site: _Site) -> None:
+    out = _render()
+    assert out.html == HTML and out.reason == "" and out.status == 200
+    assert site.log == ["page:block:False", f"ua:{manual.USER_AGENT}", "goto", "close"]
+
+
+def test_media_blocked_scripts_pass(site: _Site) -> None:
+    _render()
+    outcome = dict(site.routed)
+    assert outcome["https://ditta-finta.it/logo.png"] == "abort"
+    assert outcome["https://ditta-finta.it/font.woff2"] == "abort"
+    assert outcome["https://ditta-finta.it/app.js"] == "continue"
+
+
+def test_robots_forbids_start_page_without_opening_the_browser(site: _Site) -> None:
+    with _robots("User-agent: *\nDisallow: /") as client, pytest.raises(manual.RobotsDisallowed):
+        render.render_page(URL, client=client)
+    assert site.launched == 0
+
+
+def test_robots_checked_on_every_navigation(site: _Site) -> None:
+    site.redirects = ["https://ditta-finta.it/privato/offerte"]
+    with pytest.raises(manual.RobotsDisallowed):
+        _render()
+    assert site.log[-1] == "close"
+
+
+def test_robots_switch_off_is_respected(site: _Site) -> None:
+    site.redirects = ["https://ditta-finta.it/privato/offerte"]
+    assert _render(lim=limits.Limits(respect_robots=False)).reason == ""
+
+
+def test_rhythm_on_navigations(site: _Site, monkeypatch: pytest.MonkeyPatch) -> None:
+    waited: list[str] = []
+
+    class _Rhythm(DomainRateLimiter):
+        def wait(self, url: str) -> None:
+            waited.append(url)
+
+    monkeypatch.setattr(jsonld, "limiter", _Rhythm(0))
+    site.redirects = ["https://ditta-finta.it/offerte"]
+    _render()
+    # robots.txt, poi la pagina e il redirect; le risorse (immagini, script) non aspettano
+    assert waited == ["https://ditta-finta.it/robots.txt", URL, "https://ditta-finta.it/offerte"]
+
+
+def test_never_read_sites_refused(site: _Site) -> None:
+    with pytest.raises(PermissionError):
+        render.render_page("https://it.indeed.com/offerte")
+    assert site.launched == 0
+
+
+def test_get_and_post_json_read_inside_the_session(site: _Site) -> None:
+    get = _Response("https://ditta-finta.it/api/offerte?q=", json.dumps({"jobs": JOBS}).encode())
+    post = _Response("https://search-finto.io/1/indexes/*/queries", json.dumps({"hits": JOBS}).encode(),
+                     method="POST", ctype="application/json; charset=utf-8")
+    css = _Response("https://ditta-finta.it/stile.css", b"body{}", ctype="text/css")
+    site.responses = [get, post, css]
+    out = _render()
+    assert [(c.method, c.url) for c in out.json_responses] == [("GET", get.url), ("POST", post.url)]
+    assert not css.read
+    assert [j.title for j in render.jobs(out, URL, "recipe_page")] == ["Magazziniere", "Cuoco"]
+
+
+def test_byte_caps_checked_before_body(site: _Site, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(render, "RESPONSE_MAX", 1000)
+    monkeypatch.setattr(render, "PAGE_MAX", 1500)
+    big = _Response("https://ditta-finta.it/api/grande", b"[" + b"1," * 600 + b"1]")
+    undeclared = _Response("https://ditta-finta.it/api/senza-lunghezza", b"[" + b"2," * 600 + b"2]", length=None)
+    lying = _Response("https://ditta-finta.it/api/bugiarda", b"[" + b"3," * 600 + b"3]", length=10)
+    first = _Response("https://ditta-finta.it/api/a", json.dumps({"jobs": JOBS}).encode() + b" " * 800)
+    over_total = _Response("https://ditta-finta.it/api/b", json.dumps({"jobs": JOBS}).encode() + b" " * 800)
+    site.responses = [big, undeclared, lying, first, over_total]
+    out = _render()
+    assert not big.read and not undeclared.read and not over_total.read  # scartate prima di `body()`
+    assert [c.url for c in out.json_responses] == [first.url]  # la bugiarda è letta ma scartata
+
+
+def test_protected_page_stops_and_says_so(site: _Site) -> None:
+    site.html = ('<html><head><title>Just a moment...</title></head><body>'
+                 '<script src="/cdn-cgi/challenge-platform/h/b/orchestrate/jsch/v1"></script></body></html>')
+    out = _render()
+    assert out.html == "" and "protetto" in out.reason and "Cloudflare" in out.reason
+    with _robots("") as client, pytest.raises(render.RenderFailed, match="protetto"):
+        render.read_page(URL, None, "recipe_page", client=client)
+
+
+def test_timeouts(site: _Site) -> None:
+    site.idle_error = True  # la rete non si ferma mai: si legge la pagina com'è
+    assert _render().html == HTML
+    site.goto_error = "Timeout 30000ms exceeded"
+    out = _render()
+    assert out.html == "" and "tempo" in out.reason and "Timeout" not in out.reason
+
+
+def test_js_state_and_embedded_data(site: _Site) -> None:
+    site.state = {"__NUXT__": json.dumps({"data": {"offerte": JOBS}}), "__APOLLO_STATE__": 5}
+    site.html = HTML.replace("</body>", '<script id="__NEXT_DATA__" type="application/json">'
+                             f'{json.dumps({"props": {"jobs": [{"title": "Autista"}]}})}</script></body>')
+    out = _render()
+    assert out.state == {"__NUXT__": site.state["__NUXT__"]}  # solo testo JSON
+    titles = [j.title for j in render.jobs(out, URL, "recipe_page", company="Ditta Finta")]
+    assert titles == ["Magazziniere", "Cuoco", "Autista"]
+    assert render.jobs(out, URL, "recipe_page")[0].url == "https://ditta-finta.it/lavoro/1"
+
+
+def test_user_tokens_never_used(site: _Site) -> None:
+    site.responses = [_Response("https://ditta-finta.it/api/mie", json.dumps({"jobs": JOBS}).encode(),
+                                headers={"authorization": "Bearer segreto"})]
+    out = _render()
+    assert len(out.json_responses) == 1 and render.jobs(out, URL, "recipe_page") == []
+
+
+def test_round_cap_defers_rendered_pages(site: _Site, db: Session) -> None:
+    update_settings(db, {"rendered_pages_per_run": 1})
+    try:
+        with limits.search_round(db) as rnd:
+            _render()
+            with pytest.raises(SourceDeferred):
+                _render()
+            limits.defer("Ditta Finta")
+        assert site.launched == 1 and rnd.rendered_used == 1
+        assert rnd.note() == "Tetto di 1 pagine lette col browser raggiunto in questo giro: al prossimo giro Ditta Finta"
+        update_settings(db, {"rendered_pages_per_run": 0})
+        with limits.search_round(db) as rnd, pytest.raises(SourceDeferred):
+            _render()
+        limits_note = rnd.note()
+        assert limits_note is None  # nessuna fonte rinviata ancora: `defer` la aggiunge chi gestisce il giro
+        assert "spenta" in rnd.rendered_reason()
+    finally:
+        update_settings(db, {"rendered_pages_per_run": None})
+
+
+def test_outside_a_round_there_is_always_room(site: _Site) -> None:
+    for _ in range(3):
+        _render()
+    assert site.launched == 3
+
+
+def test_local_and_browser_deferrals_in_one_note(db: Session) -> None:
+    with limits.search_round(db) as rnd:
+        limits.defer("Sito A")
+        limits.refuse_render()
+        limits.defer("Sito B")
+    assert rnd.note() == ("Tetto di 10 pagine lette con il modello locale raggiunto in questo giro: al prossimo giro "
+                          "Sito A; Tetto di 10 pagine lette col browser raggiunto in questo giro: al prossimo giro Sito B")
+
+
+def test_cap_is_in_the_limits_api(client: TestClient, superuser_token_headers: dict[str, str], db: Session) -> None:
+    path = f"{settings.API_V1_STR}/settings/sources-limits"
+    try:
+        assert client.get(path, headers=superuser_token_headers).json()["rendered_pages_per_run"] == 10
+        r = client.put(path, headers=superuser_token_headers, json={"rendered_pages_per_run": 2})
+        assert r.status_code == 200 and limits.limits(db).rendered_pages_per_run == 2
+        assert client.put(path, headers=superuser_token_headers, json={"rendered_pages_per_run": -1}).status_code == 422
+    finally:
+        update_settings(db, {"rendered_pages_per_run": None})
+
+
+def test_guard_without_options_keeps_media_and_skips_robots() -> None:
+    """Gli altri chiamanti (moduli di candidatura) restano come prima: niente blocco dei media."""
+    page = _Page(_Site())
+    webpolicy.guard_requests(page, URL)
+    route = _Route(_Request("https://ditta-finta.it/logo.png", kind="image"))
+    page.handler(route)  # type: ignore[misc]
+    assert route.outcome == "continue"

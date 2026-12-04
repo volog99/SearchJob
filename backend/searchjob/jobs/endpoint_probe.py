@@ -70,56 +70,69 @@ def _keys_ok(headers: dict[str, str], params: dict[str, str], page_html: str) ->
     return True, kept
 
 
+def _public(cap: Captured, page_html: str) -> tuple[bool, dict[str, str]]:
+    """Risposta JSON riuscita, su Internet, senza credenziali dell'utente e con al più chiavi di sola ricerca scritte
+    nella pagina; restituisce gli header da riusare."""
+    if cap.status != 200 or "json" not in cap.content_type.lower() or webpolicy.private(cap.url):
+        return False, {}
+    params = dict(parse_qsl(urlsplit(cap.url).query, keep_blank_values=True))
+    return _keys_ok(cap.request_headers, params, page_html)
+
+
+def _body(cap: Captured) -> Any:
+    try:
+        return json.loads(cap.body)
+    except ValueError:
+        return None
+
+
 def select_endpoints(captured: list[Captured], page_html: str) -> list[Endpoint]:
+    """Endpoint GET da rileggere ai giri dopo (le POST si leggono solo dentro il browser, spec js-formati §11)."""
     found: list[Endpoint] = []
     for cap in captured:
-        if cap.status != 200 or "json" not in cap.content_type.lower() or cap.method.upper() != "GET":
-            continue
-        if webpolicy.private(cap.url):
+        ok, headers = _public(cap, page_html)
+        if not ok or cap.method.upper() != "GET" or not job_list(_body(cap)):
             continue
         params = dict(parse_qsl(urlsplit(cap.url).query, keep_blank_values=True))
-        ok, headers = _keys_ok(cap.request_headers, params, page_html)
-        if not ok:
-            continue
-        try:
-            body = json.loads(cap.body)
-        except ValueError:
-            continue
-        if not job_list(body):
-            continue
         has_key = bool(headers) or any(_KEY_NAME.search(k) for k in params)
         found.append(Endpoint(url=cap.url, method="GET", params=params,
                               key_kind="sola_ricerca" if has_key else "nessuna", headers=headers))
     return found
 
 
-def probe(url: str) -> list[Endpoint]:  # pragma: no cover - serve il browser; la logica è in select_endpoints
-    from playwright.sync_api import sync_playwright
+def public_data(captured: list[Captured], page_html: str) -> list[Any]:
+    """JSON delle risposte GET e POST che la pagina ha fatto da sé, con le stesse regole di `select_endpoints`."""
+    return [data for cap in captured if _public(cap, page_html)[0] and (data := _body(cap)) is not None]
 
-    from searchjob.core.browser import launch_chromium, new_page
 
-    if webpolicy.never_read(url):
-        raise PermissionError("Sito che SearchJob non legge")
-    captured: list[Captured] = []
+def raw_jobs(items: list[dict[str, Any]], site: str, kind: str, company: str | None = None) -> list[Any]:
+    """Annunci da oggetti JSON con i campi di `public_endpoint` (titolo obbligatorio, indirizzo relativo al sito)."""
+    from datetime import UTC, datetime
+    from urllib.parse import urljoin
 
-    def on_response(response: Any) -> None:
-        if "json" in (response.headers.get("content-type") or ""):
-            try:
-                body = response.text()
-            except Exception:  # noqa: BLE001 - corpo non leggibile: si salta
-                return
-            captured.append(Captured(response.url, response.request.method, response.status,
-                                     response.headers.get("content-type", ""), dict(response.request.headers),
-                                     body[:2_000_000]))
+    from searchjob.jobs.sources.base import RawJob
+    from searchjob.jobs.sources.public_endpoint import (  # import ritardato: public_endpoint importa questo modulo
+        _FIELDS,
+        _first,
+    )
 
-    with sync_playwright() as p:
-        browser = launch_chromium(p)
-        try:
-            page = new_page(browser)
-            webpolicy.guard_requests(page, url)  # redirect, iframe e script non escono verso la rete di casa
-            page.on("response", on_response)
-            page.goto(url, wait_until="networkidle", timeout=30_000)
-            html = page.content()
-        finally:
-            browser.close()
-    return select_endpoints(captured, html)
+    jobs: list[RawJob] = []
+    for item in items:
+        fields = {name: _first(item, keys) for name, keys in _FIELDS.items()}
+        if not fields["title"]:
+            continue
+        url = urljoin(site, fields.pop("url")) if fields.get("url") else None
+        jobs.append(RawJob(source_kind=kind, fetched_at=datetime.now(UTC), url=url,
+                           company=fields["company"] or company,
+                           **{k: v for k, v in fields.items() if k not in ("url", "company")}))
+    return jobs
+
+
+def probe(url: str) -> list[Endpoint]:
+    """Endpoint pubblici della pagina, dalle risposte che il browser ha letto durante la resa (`render.render_page`)."""
+    from searchjob.jobs.render import (
+        render_page,  # import ritardato: render importa questo modulo
+    )
+
+    rendered = render_page(url)
+    return select_endpoints(rendered.json_responses, rendered.html)

@@ -251,14 +251,14 @@ def extract(html: str) -> list[Any]:
     return found
 
 
-def postings(html: str) -> list[dict[str, Any]]:
-    """Oggetti che sembrano annunci (con un titolo) nei dati incorporati, senza doppioni."""
+def unique_postings(data: list[Any]) -> list[dict[str, Any]]:
+    """Oggetti che sembrano annunci (con un titolo) in più blocchi di dati, senza doppioni."""
     from searchjob.jobs.endpoint_probe import job_list
 
     out: list[dict[str, Any]] = []
     seen: set[str] = set()
-    for data in extract(html):
-        for item in job_list(data):
+    for block in data:
+        for item in job_list(block):
             try:
                 key = json.dumps(item, sort_keys=True, default=str)
             except ValueError:  # riferimento circolare (devalue li ammette)
@@ -267,3 +267,8 @@ def postings(html: str) -> list[dict[str, Any]]:
                 seen.add(key)
                 out.append(item)
     return out
+
+
+def postings(html: str) -> list[dict[str, Any]]:
+    """Annunci nei dati incorporati della pagina (serve anche a contarli nella classificazione)."""
+    return unique_postings(extract(html))

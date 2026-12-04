@@ -73,6 +73,9 @@ class AppSettings(SQLModel, table=True):
     # pagine lette con il modello locale (NuExtract) in un giro di ricerca: ~1 min di GPU a pagina (spec estrazione
     # locale §4b); le altre aspettano il giro dopo
     local_pages_per_run: int = 10
+    # pagine lette con il browser (Chromium, ~200-400 MB e qualche secondo l'una, spec js-formati §4) in un giro di
+    # ricerca; le altre aspettano il giro dopo
+    rendered_pages_per_run: int = 10
     reviews_reddit: bool = False  # recensioni da Reddit (API ufficiale): facoltativo, spento di default
     # notifiche per evento (§8.3): {evento: {"app": bool}}; evento assente = acceso
     notify_events: dict[str, Any] = Field(default_factory=dict, sa_column=Column(JSON, nullable=False,
