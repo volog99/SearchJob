@@ -46,6 +46,24 @@ def test_restore_wrong_password_fails(tmp_path: Path) -> None:
         restore_backup(blob, "sbagliata-password", tmp_path / "b")
 
 
+def test_restore_route_reads_the_uploaded_file(client: TestClient, superuser_token_headers: dict[str, str],
+                                               tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """La rotta del ripristino è `def` (SE-4) e legge il file caricato senza `await`: file buono, password
+    sbagliata e file che non è un backup."""
+    from searchjob.api.routes import backup as route
+
+    dest = tmp_path / "b" / "data"
+    monkeypatch.setattr(route, "DATA_DIR", dest)
+    blob = make_backup(_data_dir(tmp_path / "a"), "password-master")
+    url, h = f"{settings.API_V1_STR}/backup/restore", superuser_token_headers
+    bad = client.post(url, headers=h, data={"password": "sbagliata"}, files={"file": ("b.sjbak", blob)})
+    assert bad.status_code == 400 and bad.json()["detail"] == "Password errata o backup danneggiato"
+    other = client.post(url, headers=h, data={"password": "x"}, files={"file": ("b.sjbak", b"non un backup")})
+    assert other.status_code == 400 and other.json()["detail"] == "File di backup non riconosciuto"
+    ok = client.post(url, headers=h, data={"password": "password-master"}, files={"file": ("b.sjbak", blob)})
+    assert ok.status_code == 200 and (dest / "files" / "p1" / "cv.pdf").read_bytes() == b"CIFRATO"
+
+
 def test_backup_requires_unlocked_vault(client: TestClient, superuser_token_headers: dict[str, str]) -> None:
     vault.reset()
     vault.setup("password-test")

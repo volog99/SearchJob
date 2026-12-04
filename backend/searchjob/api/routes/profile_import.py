@@ -50,13 +50,14 @@ def _edc(data: bytes) -> bool:
 
 
 @router.post("/profiles/{profile_id}/import", response_model=ImportPreviewOut)
-async def preview_import(profile_id: uuid.UUID, file: UploadFile, session: SessionDep,
-                         user: CurrentUser) -> ImportPreviewOut:
+def preview_import(profile_id: uuid.UUID, file: UploadFile, session: SessionDep,
+                   user: CurrentUser) -> ImportPreviewOut:
     """Anteprima delle voci del file, ognuna con «nuovo», «doppione» o «conflitto»: non salva nulla."""
+    # `def` (SE-4): la lettura del CV o dell'archivio gira nel pool di thread e non ferma il server
     profile = get_owned_profile(session, user, profile_id)
     filename = file.filename or "file"
     data = bytearray()
-    while chunk := await file.read(CHUNK):  # a pezzi: un file enorme si ferma al tetto, non resta tutto in memoria
+    while chunk := file.file.read(CHUNK):  # a pezzi: un file enorme si ferma al tetto, non resta tutto in memoria
         data += chunk
         if len(data) > MAX_IMPORT:
             raise HTTPException(413, f"{filename}: file troppo grande per un CV o un archivio del profilo")
