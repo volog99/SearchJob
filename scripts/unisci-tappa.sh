@@ -13,19 +13,23 @@ st=$(gh pr view "$n" --json state --jq .state 2>/dev/null)
 [ "$st" = "OPEN" ] || { echo "unisci: PR #$n non aperta (stato ${st:-sconosciuto})"; exit 1; }
 verdi=$(gh pr view "$n" --json statusCheckRollup --jq '[.statusCheckRollup[]? | select((.conclusion // .state) == "SUCCESS")] | length')
 [ "${verdi:-0}" -eq 8 ] || { echo "unisci: PR #$n non verde, controlli verdi ${verdi:-0} su 8: non unita"; exit 1; }
-gh pr merge "$n" --squash --delete-branch || { echo "unisci: merge di #$n fallito"; exit 1; }
+head=$(gh pr view "$n" --json headRefName --jq .headRefName)
+# Senza --delete-branch: fallisce se il branch è aperto in un worktree (e allora lo script si fermava a metà).
+gh pr merge "$n" --squash || { echo "unisci: merge di #$n fallito"; exit 1; }
+git push -q origin --delete "$head" 2>/dev/null || true
 git fetch -q origin main
 git checkout -q main
 git pull -q --ff-only origin main || { echo "unisci: unita, ma pull ff-only di main fallito"; exit 1; }
 wtr=0
-# Worktree agent-*: solo se il branch è unito in main e il worktree è pulito.
+# Col merge squash il branch non risulta «unito» a main: si toglie il worktree del branch della PR (unita su GitHub),
+# solo se pulito; i worktree degli agenti sono bloccati, quindi serve -f -f.
 while IFS= read -r wt; do
   br=$(git -C "$wt" rev-parse --abbrev-ref HEAD 2>/dev/null)
-  { [ -z "$br" ] || [ "$br" = "HEAD" ]; } && continue
-  git merge-base --is-ancestor "$br" main 2>/dev/null || git branch --merged main --format='%(refname:short)' | grep -qx "$br" || continue
-  [ -z "$(git -C "$wt" status --porcelain)" ] || continue
-  git worktree remove "$wt" 2>/dev/null && wtr=$((wtr+1))
-done < <(git worktree list --porcelain | sed -n 's/^worktree //p' | grep '/\.claude/worktrees/agent-')
+  [ "$br" = "$head" ] || continue
+  [ -z "$(git -C "$wt" status --porcelain --untracked-files=no)" ] || { echo "unisci: $wt ha modifiche, lasciato"; continue; }
+  git worktree remove -f -f "$wt" && wtr=$((wtr+1))
+done < <(git worktree list --porcelain | sed -n 's/^worktree //p' | grep '/\.claude/worktrees/')
+git worktree list --porcelain | grep -qx "branch refs/heads/$head" || git branch -D "$head" >/dev/null 2>&1 || true
 git worktree prune
 brr=0
 while IFS= read -r b; do
