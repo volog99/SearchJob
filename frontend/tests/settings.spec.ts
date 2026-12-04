@@ -144,7 +144,8 @@ test("da configurare porta alle Chiavi API con il servizio già scelto", async (
   // il vecchio indirizzo «chiavi» (anche nei link del backend) porta a «Sistema» con il servizio
   await page.goto("/settings/chiavi?servizio=adzuna")
   await page.waitForURL(/\/settings\/sistema\?servizio=adzuna$/)
-  await expect(page.getByLabel("App ID")).toBeVisible()
+  // il rimando avviene prima che la pagina si disegni: l'URL non è un'ancora, il primo controllo aspetta (errore 320)
+  await page.getByLabel("App ID").waitFor()
 })
 
 test("un numero non valido non si salva e dice cosa correggere", async ({
