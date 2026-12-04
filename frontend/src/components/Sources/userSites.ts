@@ -14,6 +14,8 @@ export const OUTCOME_REASON: Record<string, string> = {
     "Il sito vieta la lettura automatica: si usano i suoi avvisi email.",
   vietato:
     "SearchJob non lo legge (rete privata, portale vietato o aggregatore).",
+  adattatore:
+    "Lo legge già un lettore dedicato di SearchJob, senza AI: si accende quella fonte.",
 }
 
 export const NOT_READ =
@@ -27,6 +29,7 @@ const ACTIVATABLE = new Set([
   "jsonld_ats",
   "layout",
   "solo_email",
+  "adattatore",
 ])
 /** Classi che si attivano subito, senza AI; `layout` resta tra le proposte («Impara» chiede il costo). */
 const DIRECT = new Set([
@@ -52,6 +55,14 @@ export function siteNote(site: UserSiteOut): string {
   if (site.source_status === "proposta") return IN_PROPOSALS
   if (site.source_status) return IN_USE
   return siteReason(site)
+}
+
+/** Nota tecnica sotto il motivo: esito, lettore dedicato, pagina che si riempie solo con JavaScript. */
+export function siteTechnical(site: UserSiteOut): string {
+  const parts = [site.outcome ?? "non letto"]
+  if (site.outcome === "adattatore" && site.adapter) parts.push(site.adapter)
+  if (site.serve_js) parts.push("serve JavaScript")
+  return parts.join(" · ")
 }
 
 /** Si può selezionare: ha un indirizzo, un esito leggibile e non è già una fonte (una proposta sì). */
@@ -91,6 +102,7 @@ export type ActivationApi = {
   activate: (
     domain: string,
     kind: string,
+    adapter?: string,
   ) => Promise<{ status: string; reason?: string }>
 }
 
@@ -118,6 +130,16 @@ export async function activateSites(
   for (const [i, site] of sites.entries()) {
     onStep(i)
     try {
+      if (site.outcome === "adattatore") {
+        // lo legge un lettore dedicato: si accende quella fonte, nessuna proposta da «Aggiungi a mano»
+        const done = await api.activate(
+          site.address ?? "",
+          "adattatore",
+          site.adapter ?? undefined,
+        )
+        place(site.name, done.status, done.reason)
+        continue
+      }
       const source = await api.addByHand(activationUrl(site))
       const cfg = (source.config ?? {}) as Record<string, unknown>
       const classe = typeof cfg.classe === "string" ? cfg.classe : ""

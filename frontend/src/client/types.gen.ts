@@ -85,7 +85,11 @@ export type ActivateItem = {
     /**
      * Kind
      */
-    kind: 'api_ufficiale' | 'endpoint_pubblico' | 'jsonld_ats' | 'layout' | 'solo_email';
+    kind: 'api_ufficiale' | 'endpoint_pubblico' | 'jsonld_ats' | 'layout' | 'solo_email' | 'adattatore';
+    /**
+     * Adapter
+     */
+    adapter?: string | null;
 };
 
 /**
@@ -7572,6 +7576,14 @@ export type UserSiteOut = {
      * Reason
      */
     reason?: string | null;
+    /**
+     * Adapter
+     */
+    adapter?: string | null;
+    /**
+     * Serve Js
+     */
+    serve_js?: boolean;
     /**
      * Source Status
      */

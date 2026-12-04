@@ -20,6 +20,7 @@ import {
   activateSites,
   selectable,
   siteNote,
+  siteTechnical,
 } from "./userSites"
 
 const ALL = ""
@@ -78,11 +79,13 @@ export default function UserSitesCard({ profileId }: { profileId: string }) {
               path: { profile_id: profileId },
               body: { url },
             }).then((r) => r.data),
-          activate: (domain, kind) =>
+          activate: (domain, kind, adapter) =>
             SourcesService.activateSelected({
               path: { profile_id: profileId },
               body: {
-                items: [{ domain, kind: kind as ActivateItem["kind"] }],
+                items: [
+                  { domain, kind: kind as ActivateItem["kind"], adapter },
+                ],
                 confirmed: false,
               },
             }).then((r) => r.data[0] ?? { status: "non_trovata" }),
@@ -198,7 +201,7 @@ export default function UserSitesCard({ profileId }: { profileId: string }) {
                         {siteNote(s)}
                         {s.checked_on &&
                           ` · verificato il ${formatDate(s.checked_on)}`}
-                        <Technical> · {s.outcome ?? "non letto"}</Technical>
+                        <Technical> · {siteTechnical(s)}</Technical>
                       </span>
                     </span>
                   </li>
