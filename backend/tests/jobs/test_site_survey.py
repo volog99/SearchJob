@@ -283,6 +283,8 @@ def test_protected_job_section_makes_the_site_protected() -> None:
 def test_protected_beats_the_dedicated_adapter() -> None:
     row, _ = _one(_site("adecco.com", name="Adecco"), {"https://adecco.com/": _resp(200, BLOCK)})
     assert row.kind == "solo_email" and row.adapter == "agency"
+    [saved] = site_survey.apply_outcomes([row.site], [row], "2026-12-04")
+    assert saved.adapter is None  # nell'elenco l'adattatore va solo con l'esito «adattatore»
 
 
 def test_empty_page_needs_javascript_but_stays_layout() -> None:
