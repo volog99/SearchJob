@@ -4,7 +4,7 @@ Spec: [`../specs/2026-12-03-estrazione-locale-design.md`](../specs/2026-12-03-es
 03/12/2026). Elenco: [`../specs/2026-12-03-estrazione-locale-elenco.md`](../specs/2026-12-03-estrazione-locale-elenco.md).
 Ricerca: [`../../riuso/2026-12-03-ricerca-estrazione-locale.md`](../../riuso/2026-12-03-ricerca-estrazione-locale.md).
 
-**Stato:** approvato dall'utente (03/12/2026), in esecuzione. Chi riprende: leggi il registro in fondo, poi la prima tappa non fatta.
+**Stato:** eseguito (04/12/2026). Approvato dall'utente il 03/12/2026; esito delle tappe nel registro in fondo.
 
 ## Regole del piano
 - Ogni tappa: subagent nuovo in un worktree da `main`, TDD, una PR, 8 controlli verdi in CI, revisione indipendente
@@ -36,9 +36,9 @@ E1 ed E2 toccano file disgiunti: due subagent in parallelo. E3a, E3b ed E4 in se
 ## Registro
 | Tappa | PR | Esito |
 |---|---|---|
-| E0 | — | — |
-| E1 | — | — |
-| E2 | — | — |
-| E3a | — | — |
-| E3b | — | — |
-| E4 | — | — |
+| E0 | #40 | spec, elenco, ricerca di riuso e piano (03/12/2026) |
+| E1 | #42 | elenco (114 siti) e classificazione senza AI; giro vero nel rapporto `docs/fonti/` (03/12/2026) |
+| E2 | #41 | provider NuExtract, Modelfile, voce di catalogo, test con provider finto; prova rapida 57/70 corretti, 17–33 s a pagina, 5,2 GB di VRAM (03/12/2026) |
+| E3a | #43 | pagine lunghe a finestre con `previous_output` solo sul PC, tetto per giro e per profilo (10), «Leggi con il modello locale» per sito (04/12/2026) |
+| E3b | #44 | interfaccia: «Dal tuo elenco», lettura locale per sito, tetto, note del giro, guida NuExtract; elenco con pagina e motivo (04/12/2026) |
+| E4 | #E4PR | prova di accettazione su 20 pagine (`docs/prove/2026-12-04-estrazione-locale.md`), roadmap, `errori.md` riunito, retrospettiva (04/12/2026) |
