@@ -18,6 +18,8 @@ spec e piano, i file da non toccare. Tutte le regole fisse sono qui; non chieder
   `# Adattato da <progetto>/<percorso>` e licenza annotata).
 - In locale solo i file di test toccati e `ruff` / `biome` sui file toccati. Niente suite, `check.sh` o E2E in
   locale: li esegue la CI. `timeout` sui comandi lunghi, mai `sleep`.
+- Prima di un test con Chromium vero: Ollama spento (`tasklist | findstr -i ollama` vuoto). Se è acceso, fermati e
+  dillo nel rapporto, senza spegnerlo (mai browser e Ollama insieme, errore J2-9).
 - Controlli nuovi di sicurezza o guardia: verifica con `scripts/mutate.sh <file> <originale> <mutato> -- <test>`.
 - Profilo e preferenze vuoti non rompono nulla (si testa). Testi per l'utente in italiano, senza nomi di eccezioni
   (regola 165: `core.errors.friendly`). Nessun testo al cloud senza `privacy.pseudonymize()`. Solo dati finti.
