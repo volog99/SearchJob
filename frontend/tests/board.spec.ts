@@ -77,14 +77,18 @@ test("Bacheca: scelta ricordata, trascinamento, conferma, tastiera", async ({
   await page.mouse.up()
   await expect(column(page, "Colloquio")).toContainText("Magazziniere")
   // la scheda si sposta prima della richiesta (aggiornamento ottimistico): si aspetta che la richiesta arrivi
-  await expect.poll(() => sent).toContainEqual({ id: "b1", status: "colloquio" })
+  await expect
+    .poll(() => sent)
+    .toContainEqual({ id: "b1", status: "colloquio" })
   // «Sposta in…» da tastiera verso Chiusa: chiede conferma
   await page.locator("#sposta-b2").selectOption("chiusa")
   await expect(page.getByRole("alertdialog")).toContainText(
     "Spostare «Commesso» in Chiusa?",
   )
   await page.getByRole("button", { name: "Sposta", exact: true }).click()
-  await expect.poll(() => sent).toContainEqual({ id: "b2", status: "rifiutata" })
+  await expect
+    .poll(() => sent)
+    .toContainEqual({ id: "b2", status: "rifiutata" })
   await page.getByRole("tab", { name: "Elenco" }).click() // si torna alla vista predefinita
 })
 
