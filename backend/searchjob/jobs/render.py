@@ -96,16 +96,16 @@ def render_page(url: str, lim: Limits | None = None, *, client: httpx.Client | N
         from playwright.sync_api import Error as PlaywrightError
         from playwright.sync_api import sync_playwright
 
-        from searchjob.core import browser
+        from searchjob.core.browser import launch_chromium, new_page
 
         with sync_playwright() as p:
             try:
-                chromium = browser.launch_chromium(p)
+                chromium = launch_chromium(p)
             except PlaywrightError:
                 return Rendered(reason=NO_BROWSER)
             try:
                 limits.use_rendered_page()
-                return _render(browser.new_page(chromium), url, lim, client, cache)
+                return _render(new_page(chromium), url, lim, client, cache)
             except PlaywrightError:  # pagina chiusa o andata in crash a metà: l'errore resta su questa pagina
                 return Rendered(reason=NOT_OPENED)
             finally:

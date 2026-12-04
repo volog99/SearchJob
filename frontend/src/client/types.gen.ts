@@ -723,6 +723,10 @@ export type AppSettingsIn = {
      */
     cleanup_months?: number | null;
     /**
+     * Rendered Pages Per Run
+     */
+    rendered_pages_per_run?: number | null;
+    /**
      * Daily Apply Cap
      */
     daily_apply_cap?: number | null;
