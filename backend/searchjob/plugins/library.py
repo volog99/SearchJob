@@ -42,6 +42,8 @@ def download(url: str, *, private: Callable[[str], bool], client: httpx.Client |
         raise PluginError("Il pacchetto rimanda ad altri indirizzi troppe volte")
     except httpx.HTTPError as exc:
         raise PluginError(f"Download non riuscito: {friendly(exc)}") from None
+    except (httpx.InvalidURL, ValueError):  # anche un nome che non si codifica (IDNAError è un ValueError)
+        raise PluginError("Il pacchetto rimanda a un indirizzo non valido") from None
     finally:
         if client is None:
             http.close()

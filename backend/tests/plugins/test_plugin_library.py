@@ -96,6 +96,15 @@ def test_download_redirect_stays_https_and_off_the_home_network(target: str) -> 
     assert asked == [URL]
 
 
+@pytest.mark.parametrize("location", ["https://[::1/p.zip", "https://xn--/p.zip", "https:///p.zip",
+                                      "https://example.com:99999/p.zip"])
+def test_download_malformed_redirect_is_a_plugin_error(location: str) -> None:
+    """Un `Location` malformato è un errore del pacchetto (422 dalla rotta), non un errore interno (500)."""
+    client, _ = _hops({URL: _moved(location)})
+    with pytest.raises(plugin_install.PluginError):
+        library.download(URL, private=lambda url: False, client=client)
+
+
 def test_download_too_many_redirects() -> None:
     client, _ = _hops({URL: _moved(URL)})
     with pytest.raises(plugin_install.PluginError):
