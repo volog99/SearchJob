@@ -70,6 +70,9 @@ class AppSettings(SQLModel, table=True):
     confirm_ai_cost: bool = True
     respect_robots: bool = True  # delicato: spegnerlo richiede conferma e audit
     blocked_list: bool = True  # delicato
+    # pagine lette con il modello locale (NuExtract) in un giro di ricerca: ~1 min di GPU a pagina (spec estrazione
+    # locale §4b); le altre aspettano il giro dopo
+    local_pages_per_run: int = 10
     reviews_reddit: bool = False  # recensioni da Reddit (API ufficiale): facoltativo, spento di default
     # notifiche per evento (§8.3): {evento: {"app": bool}}; evento assente = acceso
     notify_events: dict[str, Any] = Field(default_factory=dict, sa_column=Column(JSON, nullable=False,

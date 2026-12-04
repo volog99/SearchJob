@@ -25,6 +25,11 @@ class SourceNeedsSetup(Exception):
     non in errore. Va sollevata prima di qualunque chiamata di rete; il messaggio dice dove completarla."""
 
 
+class SourceDeferred(Exception):
+    """La fonte si legge al giro dopo (es. tetto di pagine con il modello locale): nessun errore, e la data della
+    visita (`last_run_at`) resta indietro, così nessun annuncio va perso."""
+
+
 class RawJob(JobPosting):
     """Annuncio come arriva dalla fonte. `raw` contiene solo metadati, mai il corpo di un'email."""
     source_kind: str

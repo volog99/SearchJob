@@ -17,9 +17,16 @@ from searchjob.jobs.models import Source, SourceRecipe
 from searchjob.jobs.recipe import Recipe, run_recipe, validate_run
 from searchjob.jobs.recipe_learn import estimate_tokens
 from searchjob.jobs.recipe_repair import empty_listing, fingerprint, repair
-from searchjob.jobs.sources.base import RawJob, SearchQuery, SourcePaused
+from searchjob.jobs.sources.base import (
+    RawJob,
+    SearchQuery,
+    SourcePaused,
+    expand_roles,
+    matches_roles,
+)
 
 MAX_FAILURES = 2
+LOCAL_READING = "modello_locale"  # scelta per sito «Leggi con il modello locale» (spec estrazione locale §4b)
 
 
 def _browser_page(url: str) -> str:
@@ -54,6 +61,8 @@ class RecipePageAdapter:
     kind = "recipe_page"
 
     def fetch(self, source: Source, query: SearchQuery, *, client: httpx.Client) -> list[RawJob]:
+        if source.config.get(LOCAL_READING):
+            return self._with_local_model(source, query, client)
         with Session(engine) as session:
             row = session.exec(select(SourceRecipe).where(SourceRecipe.source_id == source.id)).first()
             if row is None:
@@ -93,3 +102,23 @@ class RecipePageAdapter:
                 raise SourcePaused(f"Da aggiornare: il sito è cambiato e la ricetta non legge più gli annunci. "
                                    f"Riscriverla costa circa {cost} token.")
         return [_raw(i) for i in items if i.get("title") and i.get("url")]
+
+    @staticmethod
+    def _with_local_model(source: Source, query: SearchQuery, client: httpx.Client) -> list[RawJob]:
+        """La pagina la legge l'Estrattore con un modello sul PC (NuExtract) invece della ricetta: regge i cambi del
+        sito ma occupa la GPU, e conta nel tetto di pagine per giro. Senza modello locale la fonte va in errore."""
+        from searchjob.jobs.sources.extract_ai import extract_postings, local_turn
+
+        url = source.config.get("url")
+        if not url:
+            raise ValueError("Indica l'indirizzo della pagina degli annunci")
+        with Session(engine) as session:
+            row = session.exec(select(SourceRecipe).where(SourceRecipe.source_id == source.id)).first()
+            local_turn(session, source.profile_id, local_only=True)  # tetto pieno: la pagina non si scarica
+            lim = limits(session)
+            html = fetch_page(url, client, {}, respect_robots=lim.respect_robots, lim=lim)
+            if row is not None and Recipe.model_validate(row.recipe).render == "browser":
+                html = _browser_page(url)
+            jobs = extract_postings(session, source.profile_id, html, url, local_only=True)
+        roles = expand_roles(query.roles)
+        return [j.model_copy(update={"source_kind": "recipe_page"}) for j in jobs if matches_roles(j.title, roles)]

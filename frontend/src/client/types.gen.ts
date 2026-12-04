@@ -671,6 +671,10 @@ export type AppSettings = {
      */
     blocked_list?: boolean;
     /**
+     * Local Pages Per Run
+     */
+    local_pages_per_run?: number;
+    /**
      * Reviews Reddit
      */
     reviews_reddit?: boolean;
@@ -4418,6 +4422,10 @@ export type LimitsIn = {
      */
     blocked_list?: boolean | null;
     /**
+     * Local Pages Per Run
+     */
+    local_pages_per_run?: number | null;
+    /**
      * Conferma
      */
     conferma?: boolean;
@@ -4443,6 +4451,10 @@ export type LimitsOut = {
      * Blocked List
      */
     blocked_list: boolean;
+    /**
+     * Local Pages Per Run
+     */
+    local_pages_per_run: number;
 };
 
 /**
@@ -6520,6 +6532,10 @@ export type SearchRun = {
      */
     errors?: Array<string>;
     /**
+     * Notes
+     */
+    notes?: Array<string>;
+    /**
      * Status
      */
     status?: string;
@@ -6773,12 +6789,18 @@ export type SourceReview = {
 
 /**
  * SourceStatusIn
+ *
+ * Interruttore della fonte e, solo per i siti letti con una ricetta, «Leggi con il modello locale».
  */
 export type SourceStatusIn = {
     /**
      * Status
      */
-    status: 'attiva' | 'disattiva';
+    status?: 'attiva' | 'disattiva' | null;
+    /**
+     * Local Reading
+     */
+    local_reading?: boolean | null;
 };
 
 /**

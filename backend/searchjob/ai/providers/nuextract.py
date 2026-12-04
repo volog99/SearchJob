@@ -85,18 +85,19 @@ def fit(value: Any, schema: dict[str, Any], report: FitReport | None = None) -> 
     return value
 
 
-def _document(messages: list[dict[str, Any]]) -> Any:
+def _document(messages: list[dict[str, Any]]) -> tuple[Any, Any]:
     """Il testo da cui estrarre: il primo messaggio dell'utente. Se è il payload JSON di un ruolo con `testo`, solo
-    quello (niente url né chiavi intorno). I turni di correzione dopo non si mandano: NuExtract non conversa."""
+    quello (niente url né chiavi intorno), più il suo `previous_output` (pagine lunghe: ciò che le finestre prima
+    hanno già estratto). I turni di correzione dopo non si mandano: NuExtract non conversa."""
     content = next((m.get("content") for m in messages if m.get("role") == "user"), "")
     if isinstance(content, str):
         try:
             payload = json.loads(content)
         except ValueError:
-            return content
+            return content, None
         if isinstance(payload, dict) and isinstance(payload.get("testo"), str):
-            return payload["testo"]
-    return content
+            return payload["testo"], payload.get("previous_output")
+    return content, None
 
 
 class NuExtractProvider:
@@ -116,7 +117,10 @@ class NuExtractProvider:
             if json_schema else []
         if system:
             msgs.append({"role": "instructions", "content": system})
-        msgs.append({"role": "user", "content": _document(messages)})
+        document, previous = _document(messages)
+        if previous:
+            msgs.append({"role": "previous_output", "content": json.dumps(previous, ensure_ascii=False)})
+        msgs.append({"role": "user", "content": document})
         out = self._inner.complete(msgs, model=model, max_tokens=max_tokens, extra={"reasoning_effort": "none"})
         if json_schema:
             try:

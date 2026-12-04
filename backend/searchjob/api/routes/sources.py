@@ -17,6 +17,7 @@ from searchjob.jobs.sources import (
     validate_source_config,
 )
 from searchjob.jobs.sources.base import SourceKind
+from searchjob.jobs.sources.recipe_page import LOCAL_READING
 from searchjob.models import Message
 from searchjob.profiles.models import get_owned_profile
 
@@ -30,7 +31,9 @@ class SourceIn(BaseModel):
 
 
 class SourceStatusIn(BaseModel):
-    status: Literal["attiva", "disattiva"]
+    """Interruttore della fonte e, solo per i siti letti con una ricetta, «Leggi con il modello locale»."""
+    status: Literal["attiva", "disattiva"] | None = None
+    local_reading: bool | None = None
 
 
 def _owned_source(session: Session, user: Any, source_id: uuid.UUID) -> Source:
@@ -83,7 +86,14 @@ def set_source_status(source_id: uuid.UUID, body: SourceStatusIn, session: Sessi
     source = _owned_source(session, user, source_id)
     if body.status == "attiva" and (reason := missing_key(source.kind)):
         raise HTTPException(409, reason)  # senza chiave l'interruttore resta spento
-    source.status, source.last_error = body.status, None
+    if body.local_reading is not None:
+        if source.kind != "recipe_page":
+            raise HTTPException(422, "Il modello locale si sceglie solo per i siti letti con una ricetta")
+        source.config = {**source.config, LOCAL_READING: body.local_reading}
+        if body.local_reading and source.status == "da_aggiornare":  # pausa per ricetta rotta: ora non serve più
+            source.status, source.last_error = "attiva", None
+    if body.status is not None:
+        source.status, source.last_error = body.status, None
     session.add(source)
     session.commit()
     session.refresh(source)

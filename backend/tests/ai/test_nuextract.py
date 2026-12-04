@@ -181,3 +181,23 @@ def test_all_items_dropped_is_an_invalid_reply() -> None:
 def test_extractor_has_short_nuextract_instructions() -> None:
     text = roles_mod.load_role("estrattore").skills["nuextract"]
     assert 0 < len(text) < 1200
+
+
+def test_previous_output_goes_in_its_own_message_before_the_text() -> None:
+    """Pagine lunghe: dalla seconda finestra il payload porta `previous_output`, che NuExtract riceve nel suo ruolo."""
+    server = FakeNuExtractServer([{"postings": []}])
+    before = {"postings": [{"title": "Saldatore", "company": None, "location": "Lodi", "description": None,
+                            "url": None, "apply_email": None}]}
+    content = json.dumps({"url": "https://agenzia.example/offerte", "testo": "seconda parte",
+                          "previous_output": before})
+    _provider(server).complete([{"role": "user", "content": content}], model=MODEL, system="x", json_schema=SCHEMA)
+    messages = server.bodies[0]["messages"]
+    assert [m["role"] for m in messages] == ["template", "instructions", "previous_output", "user"]
+    assert json.loads(messages[2]["content"]) == before
+    assert messages[3]["content"] == "seconda parte"
+
+
+def test_first_window_has_no_previous_output() -> None:
+    server = FakeNuExtractServer([{"postings": []}])
+    _provider(server).complete(_payload("prima parte"), model=MODEL, system=None, json_schema=SCHEMA)
+    assert "previous_output" not in [m["role"] for m in server.bodies[0]["messages"]]

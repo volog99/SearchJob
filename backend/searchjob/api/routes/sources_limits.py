@@ -1,9 +1,10 @@
 """Impostazioni → Fonti annunci → Limiti (spec Fonti intelligenti §8)."""
 
 from dataclasses import asdict
+from typing import Annotated
 
 from fastapi import APIRouter, HTTPException
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from searchjob.api.deps import AdminUser, CurrentUser, SessionDep
 from searchjob.jobs.limits import NeedsConfirmation, limits, update_limits
@@ -16,6 +17,7 @@ class LimitsOut(BaseModel):
     confirm_cost: bool
     respect_robots: bool
     blocked_list: bool
+    local_pages_per_run: int
 
 
 class LimitsIn(BaseModel):
@@ -23,6 +25,7 @@ class LimitsIn(BaseModel):
     confirm_cost: bool | None = None
     respect_robots: bool | None = None
     blocked_list: bool | None = None
+    local_pages_per_run: Annotated[int, Field(ge=0, le=200)] | None = None  # 0: niente modello locale
     conferma: bool = False
 
 

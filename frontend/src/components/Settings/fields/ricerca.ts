@@ -65,6 +65,13 @@ export const RICERCA_FIELDS: FieldDef[] = [
     "Lista dei portali vietati",
     "Non legge i portali che vietano la lettura automatica.",
   ),
+  c(
+    "local_pages_per_run",
+    "ricerca",
+    "Regole di lettura",
+    "Pagine lette con il modello locale a ogni giro",
+    "Vale per ogni profilo a ogni giro; le altre pagine aspettano il giro dopo (il modello sul PC occupa la scheda video). Con 0 la lettura con il modello locale è spenta.",
+  ),
   n(
     "places_monthly_cap",
     "ricerca",

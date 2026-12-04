@@ -2,7 +2,10 @@
 
 Il blocco della rete privata e i limiti delle API restano sempre attivi: qui non c'è modo di spegnerli."""
 
-from dataclasses import dataclass
+from collections.abc import Iterator
+from contextlib import contextmanager
+from contextvars import ContextVar
+from dataclasses import dataclass, field
 from functools import lru_cache
 from pathlib import Path
 from typing import Any
@@ -25,6 +28,7 @@ class Limits:
     confirm_cost: bool = True
     respect_robots: bool = True
     blocked_list: bool = True
+    local_pages_per_run: int = 10  # pagine lette con il modello locale per giro (~1 min di GPU l'una, spec §4b)
 
 
 class NeedsConfirmation(Exception):
@@ -34,10 +38,11 @@ class NeedsConfirmation(Exception):
 def limits(session: Session) -> Limits:
     s = get_settings(session)
     return Limits(moderate_rate=s.moderate_rate, confirm_cost=s.confirm_ai_cost,
-                  respect_robots=s.respect_robots, blocked_list=s.blocked_list)
+                  respect_robots=s.respect_robots, blocked_list=s.blocked_list,
+                  local_pages_per_run=s.local_pages_per_run)
 
 
-def update_limits(session: Session, changes: dict[str, bool], *, who: str, confirm: bool) -> Limits:
+def update_limits(session: Session, changes: dict[str, Any], *, who: str, confirm: bool) -> Limits:
     """Spegnere robots o lista dei portali richiede conferma e lascia una voce nel registro di audit."""
     current = limits(session)
     turned_off = [k for k in SENSITIVE if changes.get(k) is False and getattr(current, k)]
@@ -48,6 +53,71 @@ def update_limits(session: Session, changes: dict[str, bool], *, who: str, confi
         audit.record(session, who, "interruttore", detail={"interruttore": key, "valore": False})
     update_settings(session, fields)  # salva anche le voci di audit
     return limits(session)
+
+
+LIMITS_PLACE = "Impostazioni → Fonti annunci → Limiti"
+
+
+@dataclass
+class Round:
+    """Un giro di ricerca di un profilo: pagine lette con il modello locale e fonti rinviate al giro dopo."""
+    cap: int
+    used: int = 0
+    deferred: list[str] = field(default_factory=list)
+
+    def deferred_reason(self) -> str:
+        if self.cap <= 0:
+            return f"Lettura con il modello locale spenta (tetto 0 in {LIMITS_PLACE})"
+        return f"Tetto di {self.cap} pagine lette con il modello locale raggiunto in questo giro"
+
+    def note(self) -> str | None:
+        """Riga informativa del giro (non un errore): quali fonti aspettano e perché."""
+        if not self.deferred:
+            return None
+        names = ", ".join(self.deferred)
+        if self.cap <= 0:
+            return f"{self.deferred_reason()}: non lette {names}"
+        return f"{self.deferred_reason()}: al prossimo giro {names}"
+
+
+_round: ContextVar[Round | None] = ContextVar("local_pages_round", default=None)
+
+
+@contextmanager
+def search_round(session: Session) -> Iterator[Round]:
+    """Un giro di ricerca: da qui si contano le pagine lette con il modello locale (tetto `local_pages_per_run`,
+    per profilo e per giro)."""
+    current = Round(cap=max(0, limits(session).local_pages_per_run))
+    token = _round.set(current)
+    try:
+        yield current
+    finally:
+        _round.reset(token)
+
+
+def local_room() -> bool:
+    """C'è posto per un'altra pagina con il modello locale? Fuori da un giro (anteprime, letture a mano) sempre."""
+    current = _round.get()
+    return current is None or current.used < current.cap
+
+
+def deferred_reason() -> str:
+    current = _round.get()
+    return current.deferred_reason() if current else ""
+
+
+def use_local_page() -> None:
+    """Il modello locale ha letto davvero una pagina: conta nel tetto del giro."""
+    current = _round.get()
+    if current is not None:
+        current.used += 1
+
+
+def defer(name: str) -> None:
+    """Una fonte rinviata al giro dopo: finisce nella nota del giro."""
+    current = _round.get()
+    if current is not None:
+        current.deferred.append(name)
 
 
 @lru_cache(maxsize=1)

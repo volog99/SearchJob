@@ -152,4 +152,6 @@ class SearchRun(SQLModel, table=True):
     scored: int = 0
     above_threshold: int = 0
     errors: list[str] = Field(default_factory=list, sa_column=Column(JSON))
+    # righe informative, non errori: es. fonti rinviate al giro dopo dal tetto del modello locale
+    notes: list[str] = Field(default_factory=list, sa_column=Column(JSON, nullable=False, server_default="[]"))
     status: str = Field(default="in_corso", max_length=12)  # in_corso | completata | errore

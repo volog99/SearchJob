@@ -6,6 +6,7 @@ from datetime import UTC, datetime, timedelta
 from typing import Any
 
 import httpx
+from sqlalchemy import nulls_first
 from sqlmodel import Session, col, select
 
 from searchjob.ai.runner import AllModelsFailed
@@ -14,6 +15,7 @@ from searchjob.core.config import settings
 from searchjob.core.db import engine
 from searchjob.core.errors import friendly
 from searchjob.jobs import find_sources, webpolicy
+from searchjob.jobs import limits as source_limits
 from searchjob.jobs.contacts import save_contacts
 from searchjob.jobs.dedup import KnownJobs, upsert_jobs
 from searchjob.jobs.geo import distance_km
@@ -28,6 +30,7 @@ from searchjob.jobs.sources import (
     jsonld,
     missing_key,
 )
+from searchjob.jobs.sources.base import SourceDeferred
 from searchjob.jobs.webpolicy import never_read
 from searchjob.notifications.service import notify
 from searchjob.profiles import Preferences, Sheet
@@ -139,20 +142,23 @@ class _Stats:
     def __init__(self) -> None:
         self.collected = self.new = self.merged = self.excluded = self.scored = self.above_threshold = 0
         self.errors: list[str] = []
+        self.notes: list[str] = []  # righe informative (es. fonti rinviate al giro dopo): non sono errori
 
 
 def _pipeline(session: Session, profile: Any, run: _Stats) -> None:
     query = build_query(profile)
     prefs = Preferences.model_validate(profile.preferences or {})
     sheet = Sheet.model_validate(profile.sheet or {})
+    oldest_first = nulls_first(col(Source.last_run_at).asc())  # oltre il tetto del modello locale tocca alle altre
     sources = session.exec(select(Source).where(Source.profile_id == profile.id,
-                                                col(Source.status).in_(RUNNABLE))).all()
+                                                col(Source.status).in_(RUNNABLE)).order_by(oldest_first)).all()
     outdated = [s for s in session.exec(select(Source).where(Source.profile_id == profile.id,
-                                                             Source.status == "da_aggiornare")).all()
+                                                             Source.status == "da_aggiornare")
+                                        .order_by(oldest_first)).all()
                 if find_sources.fallback_allowed(session, s)]  # ripiego AI solo dopo la conferma del costo
     new_jobs: list[Job] = []
     known = KnownJobs()  # annunci del profilo letti una volta per tutta la ricerca (P9)
-    with sources_client() as client:
+    with sources_client() as client, source_limits.search_round(session) as local_round:  # tetto del modello locale
         total = len(sources) + len(outdated)
         for i, source in enumerate(sources):
             try:
@@ -183,6 +189,9 @@ def _pipeline(session: Session, profile: Any, run: _Stats) -> None:
             tasks.report(5 + 75 * j // max(1, total), f"Fonte {j + 1} di {total}: leggo {source.name} con l'AI")
             try:
                 raws = find_sources.fallback_fetch(session, source, query, client)
+            except SourceDeferred:
+                source_limits.defer(source.name or source.kind)  # al giro dopo, senza errore: lo dice la nota
+                continue
             except Exception as exc:  # noqa: BLE001 - il ripiego non deve fermare la ricerca
                 run.errors.append(f"{source.name}: ripiego non riuscito: {friendly(exc)}")
                 continue
@@ -190,6 +199,8 @@ def _pipeline(session: Session, profile: Any, run: _Stats) -> None:
             new, merged = upsert_jobs(session, profile, raws, source_id=source.id, known=known)
             run.merged += merged
             new_jobs += new
+    if note := local_round.note():
+        run.notes.append(note)
     for job in new_jobs:
         save_contacts(session, job)  # in locale, senza AI (spec Fonti intelligenti §7)
     run.new = len(new_jobs)
@@ -253,7 +264,7 @@ def run_search(session: Session, profile: Any) -> SearchRun:
             session.rollback()
             stats.errors.append(f"Ricerca interrotta: {friendly(exc)}")
             status = "errore"
-        for field in ("collected", "new", "merged", "excluded", "scored", "above_threshold", "errors"):
+        for field in ("collected", "new", "merged", "excluded", "scored", "above_threshold", "errors", "notes"):
             setattr(run, field, getattr(stats, field))
         run.status, run.finished_at = status, datetime.now(UTC)
         session.add(run)
