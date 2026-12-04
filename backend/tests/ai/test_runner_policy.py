@@ -184,6 +184,12 @@ def test_local_connection_with_a_cloud_provider_is_treated_as_cloud(env) -> None
     assert "Bianchi" not in fake.sent_text()
 
 
+def test_cloud_connection_with_a_local_adapter_is_still_masked(env) -> None:  # type: ignore[no-untyped-def]  # noqa: F811
+    fake = _cloud(env, FakeProvider(list(OK), is_local=True))  # pseudonimizzazione: decide il lato prudente
+    _call(env)
+    assert fake.calls and "Bianchi" not in fake.sent_text()
+
+
 def test_empty_profile_does_not_break_the_policy(env) -> None:  # type: ignore[no-untyped-def]  # noqa: F811
     env["profile"].sheet, env["profile"].name, env["profile"].contacts = {}, "", {}
     env["db"].add(env["profile"])

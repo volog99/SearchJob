@@ -4,7 +4,7 @@ from collections.abc import Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass
 from functools import lru_cache
-from typing import Literal, Protocol
+from typing import Any, Literal, Protocol
 
 import httpx
 
@@ -57,7 +57,7 @@ class Provider(Protocol):
     def list_models(self) -> list[str]: ...
 
 
-def has_images(messages: list[dict]) -> bool:
+def has_images(messages: list[dict[str, Any]]) -> bool:
     """Qualche messaggio ha una parte immagine (`image_url`, formato OpenAI, come le costruisce il runner)?"""
     return any(isinstance(m.get("content"), list) and any(isinstance(p, dict) and p.get("type") == "image_url"
                                                           for p in m["content"]) for m in messages)

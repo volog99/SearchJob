@@ -2,6 +2,7 @@
 JSON diventa `output_config.format`; un modello che non lo accetta si ricorda e si interroga senza."""
 
 import re
+from typing import Any
 
 import httpx
 
@@ -20,7 +21,7 @@ _NO_FORMAT: set[str] = set()  # modelli che hanno rifiutato gli structured outpu
 _DATA_URL = re.compile(r"data:(image/(?:jpeg|png|gif|webp));base64,(.+)", re.S)
 
 
-def _image_block(part: dict) -> dict:
+def _image_block(part: dict[str, Any]) -> dict[str, Any]:
     """Parte `image_url` (formato OpenAI, `data:` in linea) → blocco `image` con sorgente base64 dell'API Messages
     (platform.claude.com/docs/en/build-with-claude/vision, letta il 05/12/2026: JPEG, PNG, GIF, WebP)."""
     match = _DATA_URL.fullmatch(str((part.get("image_url") or {}).get("url") or ""))
@@ -29,7 +30,7 @@ def _image_block(part: dict) -> dict:
     return {"type": "image", "source": {"type": "base64", "media_type": match[1], "data": match[2]}}
 
 
-def _messages(messages: list[dict]) -> list[dict]:
+def _messages(messages: list[dict[str, Any]]) -> list[dict[str, Any]]:
     """Le immagini nel formato di Anthropic; il resto (testo, turni dell'assistente) passa com'è."""
     out = []
     for m in messages:
