@@ -41,4 +41,4 @@ E1 ed E2 toccano file disgiunti: due subagent in parallelo. E3a, E3b ed E4 in se
 | E2 | #41 | provider NuExtract, Modelfile, voce di catalogo, test con provider finto; prova rapida 57/70 corretti, 17–33 s a pagina, 5,2 GB di VRAM (03/12/2026) |
 | E3a | #43 | pagine lunghe a finestre con `previous_output` solo sul PC, tetto per giro e per profilo (10), «Leggi con il modello locale» per sito (04/12/2026) |
 | E3b | #44 | interfaccia: «Dal tuo elenco», lettura locale per sito, tetto, note del giro, guida NuExtract; elenco con pagina e motivo (04/12/2026) |
-| E4 | #E4PR | prova di accettazione su 20 pagine (`docs/prove/2026-12-04-estrazione-locale.md`), roadmap, `errori.md` riunito, retrospettiva (04/12/2026) |
+| E4 | #45 | prova di accettazione su 20 pagine (`docs/prove/2026-12-04-estrazione-locale.md`), roadmap, `errori.md` riunito, retrospettiva (04/12/2026) |

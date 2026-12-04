@@ -15,7 +15,7 @@ Com'è fatto il sistema: [`architettura.md`](architettura.md). Regole: [`../AGEN
   - piano [Otto funzioni + connettori e carriera](superpowers/plans/2026-11-12-otto-funzioni.md), T0–T17 unite
     (T6–T17 il 03/12/2026, PR #17–#33; retrospettiva in `ottimizzazione/otto-funzioni-retrospettiva.md`);
   - piano [Estrazione locale con NuExtract](superpowers/plans/2026-12-03-estrazione-locale.md), E0–E4 chiuse il
-    04/12/2026 (PR #40–#44 e la PR di E4; retrospettiva in `ottimizzazione/estrazione-locale.md`);
+    04/12/2026 (PR #40–#45; retrospettiva in `ottimizzazione/estrazione-locale.md`);
   - riepilogo per piano in `superpowers/plans/` (registro in fondo a ciascuno).
 - **Priorità (decisione dell'utente, 02/12/2026):** prima la stabilità, poi tutte le tappe T6–T17. Fatte entrambe
   nel codice; restano le prove a mano dell'utente. Fuori da questo percorso nessuna funzione nuova senza
@@ -60,7 +60,7 @@ Com'è fatto il sistema: [`architettura.md`](architettura.md). Regole: [`../AGEN
   - non si fanno: 8, 9 e 10.
 - [x] **Piano [Estrazione locale con NuExtract](superpowers/plans/2026-12-03-estrazione-locale.md)** (richiesta
   dell'utente, 03/12/2026): elenco di 114 siti classificato, NuExtract sul PC come alternativa all'Estrattore nel
-  cloud; tappe E0–E4 fatte il 04/12/2026 (#40–#44 e la PR di E4), esito nel registro del piano.
+  cloud; tappe E0–E4 fatte il 04/12/2026 (#40–#45), esito nel registro del piano.
   - [ ] **Decisione dell'utente:** NuExtract come Estrattore predefinito? Prima il confronto con il cloud dall'app,
     con la cassaforte aperta (ruolo Estrattore sul modello cloud, stesse 20 pagine, ~0,02 € con DeepSeek Flash o
     Haiku): se NuExtract trova meno della metà degli annunci, resta una scelta per sito (spec §5). Oggi nessuna
