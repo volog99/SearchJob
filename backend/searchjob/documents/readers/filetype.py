@@ -7,9 +7,11 @@
 sconosciuti. I file ZIP si distinguono dai nomi che contengono (OOXML) o dal file `mimetype` (ODF)."""
 
 import io
+import re
 import zipfile
 
 EXECUTABLE = {"exe", "elf"}
+_PDF_LATE = re.compile(rb"%PDF-\d\.\d")  # intestazione completa: «%PDF» da solo può stare nel testo di una pagina
 _PREFIXES = [
     (b"%PDF", ".pdf"), (b"\r\n%PDF", ".pdf"), (b"\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1", ".ole"), (b"{\\rtf", ".rtf"),
     (b"\x89PNG\r\n\x1a\n", ".png"), (b"\xff\xd8\xff", ".jpg"), (b"GIF87a", ".gif"), (b"GIF89a", ".gif"),
@@ -59,6 +61,8 @@ def detect(data: bytes) -> str | None:
         return ".bmp"
     if data.startswith(b"MZ") and len(data) >= 64:  # intestazione DOS di 64 byte
         return "exe"
+    if _PDF_LATE.search(data[:1024]):  # i lettori PDF accettano byte prima dell'intestazione
+        return ".pdf"
     return None
 
 

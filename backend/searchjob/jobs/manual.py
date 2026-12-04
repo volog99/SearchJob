@@ -156,7 +156,7 @@ def fetch_document(url: str, client: httpx.Client | None = None,
     except Exception as exc:
         if strict:
             raise
-        log.info("File %s non letto: %s", url, exc)
+        log.warning("File %s non letto: %s", url, exc)
         return ""
     return (response.text if text is None else text)[:MAX_PAGE]
 

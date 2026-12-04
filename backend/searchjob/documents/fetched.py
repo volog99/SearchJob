@@ -9,6 +9,7 @@ from searchjob.documents.ocr import OcrUnavailable, open_image
 from searchjob.documents.readers import Extraction, ScannedWithoutOcr, filetype
 
 MAX_DOCUMENT_PAGES = 30  # annuncio o bando in PDF: oltre è un documento troppo lungo (e troppo OCR) per un giro
+UNREADABLE = "Il file dell'annuncio è rovinato o in una forma che non si legge: incolla il testo dell'annuncio"
 
 
 def document_text(data: bytes, content_type: str, url: str, read_scan: ScanReader | None = None) -> str | None:
@@ -33,6 +34,10 @@ def document_text(data: bytes, content_type: str, url: str, read_scan: ScanReade
         extraction = exc.extraction
     except OcrUnavailable:  # immagine e Tesseract assente
         extraction = Extraction("")
+    except ValueError:  # messaggi in italiano dei lettori (password, troppo lungo, foglio rovinato)
+        raise
+    except Exception as exc:  # noqa: BLE001 - PDF, immagine o archivio rovinati: mai il nome dell'eccezione
+        raise ValueError(UNREADABLE) from exc
     if read_scan is None:
         return extraction.text
     return vision.improve(data, extraction, kind in readers.IMAGE_EXT, read_scan)

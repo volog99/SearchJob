@@ -12,6 +12,7 @@ from sqlmodel import Session
 from searchjob.ai import runner
 from searchjob.documents import ocr
 from searchjob.jobs import manual
+from searchjob.jobs.limits import Limits
 from searchjob.jobs.sources import extract_ai
 from searchjob.jobs.sources.extract_ai import extract_postings, poster_urls
 from searchjob.profiles.models import Profile
@@ -54,6 +55,22 @@ def test_poster_text_reaches_the_extractor_clean(db: Session, profile: Profile, 
     assert [j.title for j in jobs] == ["Pizzaiolo"] and jobs[0].apply_email == "lavoro@pizzeria-finta.it"
     sent = json.loads(fake.calls[0]["messages"][0]["content"])["testo"]
     assert "Cercasi Pizzaiolo a Lecco" in sent and "Mario Rossi" not in sent
+
+
+def test_posters_follow_the_source_limits(db: Session, profile: Profile,  # noqa: F811
+                                          served: list[str], monkeypatch: pytest.MonkeyPatch) -> None:
+    seen: list[tuple] = []
+    original = manual.fetch_response
+
+    def spy(url: str, client: object = None, robots: object = None, **kwargs: object) -> httpx.Response:
+        seen.append((client, robots, kwargs))
+        return original(url)
+
+    monkeypatch.setattr(manual, "fetch_response", spy)
+    monkeypatch.setattr(runner, "provider_factory", lambda conn: FakeProvider([json.dumps(ANSWER)]))
+    lim, cache, client = Limits(respect_robots=False), {"x": 1}, httpx.Client()
+    extract_postings(db, profile.id, PAGE, URL, client=client, robots=cache, lim=lim, deadline=123.0)
+    assert seen == [(client, cache, {"respect_robots": False, "lim": lim, "deadline": 123.0})]
 
 
 def test_rich_page_does_not_fetch_images(db: Session, profile: Profile,  # noqa: F811

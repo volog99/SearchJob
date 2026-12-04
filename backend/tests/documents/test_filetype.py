@@ -67,6 +67,12 @@ def test_text_and_unknown_have_no_kind(data: bytes) -> None:
     assert filetype.detect(data) is None
 
 
+def test_pdf_marker_within_the_first_kilobyte() -> None:
+    assert filetype.detect(b"\0" * 500 + b"%PDF-1.7\n") == ".pdf"
+    assert filetype.detect(b"\0" * 1100 + b"%PDF-1.7\n") is None
+    assert filetype.detect(b"<html><p>Scarica il %PDF del bando</p></html>") is None
+
+
 def test_bmp_needs_its_header() -> None:
     header = b"BM" + (70).to_bytes(4, "little") + b"\0\0\0\0" + (54).to_bytes(4, "little") + b"\0" * 56
     assert filetype.detect(header) == ".bmp"

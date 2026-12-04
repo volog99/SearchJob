@@ -23,6 +23,7 @@ from sqlmodel import Session
 from searchjob.ai import runner
 from searchjob.ai.runner import AllModelsFailed, run_role
 from searchjob.jobs import limits
+from searchjob.jobs.limits import Limits
 from searchjob.jobs.sources import windows
 from searchjob.jobs.sources.base import RawJob, SourceDeferred, html_text
 from searchjob.privacy import sanitize_external
@@ -156,8 +157,11 @@ def poster_urls(html: str, page_url: str) -> list[str]:
     return urls
 
 
-def _poster_text(session: Session, profile_id: uuid.UUID, html: str, page_url: str) -> str:
-    """Testo delle locandine (OCR, o AI sul PC se l'OCR legge male): robots.txt e ritmo per dominio come le pagine.
+def _poster_text(session: Session, profile_id: uuid.UUID, html: str, page_url: str, *,
+                 client: httpx.Client | None = None, robots: dict[str, Any] | None = None,
+                 lim: Limits | None = None, deadline: float | None = None) -> str:
+    """Testo delle locandine (OCR, o AI sul PC se l'OCR legge male) con le stesse regole della pagina della fonte:
+    client, cache di robots.txt, limiti (portali esclusi, interruttore robots) e scadenza del giro.
     Un'immagine piccola o che non si scarica si salta."""
     from searchjob.documents import document_text, is_large_image, scan_reader
     from searchjob.jobs import manual
@@ -166,12 +170,15 @@ def _poster_text(session: Session, profile_id: uuid.UUID, html: str, page_url: s
     if not urls:
         return ""
     read_scan = scan_reader(session, profile_id)
-    robots: dict[str, Any] = {}  # robots.txt letto una volta per host
+    cache: dict[str, Any] = robots if robots is not None else {}  # robots.txt letto una volta per host
     texts: list[str] = []
-    with httpx.Client(timeout=20, headers={"User-Agent": manual.USER_AGENT}) as client:
+    own = client is None
+    http = client or httpx.Client(timeout=20, headers={"User-Agent": manual.USER_AGENT})
+    try:
         for url in urls:
             try:
-                response = manual.fetch_response(url, client, robots)
+                response = manual.fetch_response(url, http, cache, respect_robots=lim.respect_robots if lim else True,
+                                                 lim=lim, deadline=deadline)
                 data = response.content
                 if not is_large_image(data, MIN_POSTER_SIDE):
                     continue
@@ -181,20 +188,27 @@ def _poster_text(session: Session, profile_id: uuid.UUID, html: str, page_url: s
                 continue
             if text:
                 texts.append(text)
+    finally:
+        if own:
+            http.close()
     return "\n\n".join(texts)
 
 
 def extract_postings(session: Session, profile_id: uuid.UUID, html: str, page_url: str, *,
-                     local_only: bool = False) -> list[RawJob]:
+                     local_only: bool = False, client: httpx.Client | None = None,
+                     robots: dict[str, Any] | None = None, lim: Limits | None = None,
+                     deadline: float | None = None) -> list[RawJob]:
     """`local_only`: la pagina si legge solo con un modello sul PC (scelta per sito «Leggi con il modello locale»).
-    Con poco testo si leggono anche le locandine (`_poster_text`)."""
+    Con poco testo si leggono anche le locandine (`_poster_text`), con `client`, `robots`, `lim` e `deadline` della
+    fonte."""
     text, _ = sanitize_external(html)
     from searchjob.jobs.contacts import strip_people
 
     text = strip_people(html_text(text) or "")  # i referenti non vanno all'AI
     first = local_turn(session, profile_id, local_only=local_only)
     page = _fold(html)  # anche i link e gli indirizzi presenti solo negli attributi HTML
-    if len(text) < POSTER_MIN_TEXT and (posters := _poster_text(session, profile_id, html, page_url)):
+    if len(text) < POSTER_MIN_TEXT and (posters := _poster_text(session, profile_id, html, page_url, client=client,
+                                                                robots=robots, lim=lim, deadline=deadline)):
         clean, _ = sanitize_external(posters)
         text = f"{text}\n\n{strip_people(clean)}".strip()  # ripulito come la pagina
         page = f"{page} {_fold(posters)}"  # un titolo letto solo nella locandina è verificabile

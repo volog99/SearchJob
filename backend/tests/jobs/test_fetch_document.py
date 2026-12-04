@@ -126,6 +126,31 @@ def test_scan_reader_only_with_local_vision(monkeypatch: pytest.MonkeyPatch) -> 
     assert reader is not None and reader(b"img", "ocr") == "ok" and calls
 
 
+def test_scan_reader_calls_the_role_only_on_the_pc(monkeypatch: pytest.MonkeyPatch) -> None:
+    calls: list[dict] = []
+
+    def fake_run_role(role: str, payload: dict, **kwargs: object) -> dict:
+        calls.append({"role": role, **kwargs})
+        return {"testo": "Cercasi gommista"}
+
+    monkeypatch.setattr(vision, "available", lambda session, profile_id: True)
+    monkeypatch.setattr(runner, "run_role", fake_run_role)
+    reader = vision.scan_reader(None, uuid.uuid4())  # type: ignore[arg-type]
+    assert reader is not None and reader(make_png(), "") == "Cercasi gommista"
+    assert calls[0]["role"] == vision.ROLE and calls[0]["local_only"] is True
+    assert isinstance(calls[0]["images"], list) and len(calls[0]["images"]) == 1
+
+
+@pytest.mark.parametrize(("data", "content_type"), [
+    (b"%PDF-1.4\nnon un vero pdf", "application/pdf"),
+    (b"\x89PNG\r\n\x1a\nrotta", "image/png"),
+])
+def test_reader_failures_become_a_fixed_italian_message(data: bytes, content_type: str) -> None:
+    with pytest.raises(ValueError) as caught:
+        documents.document_text(data, content_type, URL)
+    assert str(caught.value) == fetched.UNREADABLE  # niente nome dell'eccezione nel messaggio (regola 165)
+
+
 def test_import_manual_of_a_pdf_link_sends_clean_text(db: Session, monkeypatch: pytest.MonkeyPatch) -> None:
     owner = db.exec(select(User)).first()
     profile = Profile(owner_id=owner.id, name=f"J3 {uuid.uuid4().hex[:8]}")  # type: ignore[union-attr]
