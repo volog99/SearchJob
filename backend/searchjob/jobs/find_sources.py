@@ -300,7 +300,7 @@ def fallback_fetch(session: Session, source: Source, query: SearchQuery, client:
     from searchjob.jobs import render
     from searchjob.jobs.manual import fetch_page
     from searchjob.jobs.recipe import Recipe
-    from searchjob.jobs.sources.extract_ai import extract_postings, local_turn
+    from searchjob.jobs.sources.extract_ai import local_turn, source_postings
     from searchjob.jobs.sources.recipe_page import LOCAL_READING, uses_browser
 
     url = source.config.get("url") or ""
@@ -314,8 +314,8 @@ def fallback_fetch(session: Session, source: Source, query: SearchQuery, client:
     else:
         html = fetch_page(url, client, respect_robots=lim.respect_robots, lim=lim)
     roles = expand_roles(query.roles)
-    return [j for j in extract_postings(session, source.profile_id, html, url, local_only=local_only, client=client,
-                                        lim=lim) + found
+    return [j for j in source_postings(session, source, html, url, query.roles, local_only=local_only, client=client,
+                                       lim=lim) + found
             if not roles or any(r.lower() in (j.title or "").lower() for r in roles)]
 
 

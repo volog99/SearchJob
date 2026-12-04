@@ -104,7 +104,7 @@ class RecipePageAdapter:
     def _with_local_model(source: Source, query: SearchQuery, client: httpx.Client) -> list[RawJob]:
         """La pagina la legge l'Estrattore con un modello sul PC (NuExtract) invece della ricetta: regge i cambi del
         sito ma occupa la GPU, e conta nel tetto di pagine per giro. Senza modello locale la fonte va in errore."""
-        from searchjob.jobs.sources.extract_ai import extract_postings, local_turn
+        from searchjob.jobs.sources.extract_ai import local_turn, source_postings
 
         url = source.config.get("url")
         if not url:
@@ -120,8 +120,8 @@ class RecipePageAdapter:
                                                company=source.name or None)
             else:
                 html = fetch_page(url, client, robots, respect_robots=lim.respect_robots, lim=lim)
-            jobs = extract_postings(session, source.profile_id, html, url, local_only=True, client=client,
-                                    robots=robots, lim=lim)
+            jobs = source_postings(session, source, html, url, query.roles, local_only=True, client=client,
+                                   robots=robots, lim=lim)
         roles = expand_roles(query.roles)
         return [j.model_copy(update={"source_kind": "recipe_page"}) for j in jobs
                 if matches_roles(j.title, roles)] + _matching(found, query)

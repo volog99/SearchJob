@@ -13,6 +13,7 @@ from searchjob.ai import runner
 from searchjob.documents import ocr
 from searchjob.jobs import manual
 from searchjob.jobs.limits import Limits
+from searchjob.jobs.models import Source
 from searchjob.jobs.sources import extract_ai
 from searchjob.jobs.sources.extract_ai import extract_postings, poster_urls
 from searchjob.profiles.models import Profile
@@ -102,3 +103,48 @@ def test_poster_urls_picks_up_to_three_large_images() -> None:
     assert poster_urls(page, "https://ente.it/bandi/") == [
         "https://ente.it/b.jpg", "https://ente.it/bandi/c.png", "https://cdn.x.it/d.webp"]
     assert extract_ai.MAX_POSTERS == 3
+
+
+# --- locandine di una pagina uguale al giro prima (seguito di J3, fatto in J2) ------------------------------------
+
+def _source(db: Session, profile: Profile) -> Source:  # noqa: F811
+    src = Source(profile_id=profile.id, kind="jsonld", name="Agenzia Finta", config={"url": URL})
+    db.add(src)
+    db.commit()
+    return src
+
+
+def test_unchanged_page_does_not_read_its_posters_again(db: Session, profile: Profile,  # noqa: F811
+                                                        served: list[str], monkeypatch: pytest.MonkeyPatch) -> None:
+    fake = FakeProvider([json.dumps(ANSWER)] * 4)
+    monkeypatch.setattr(runner, "provider_factory", lambda conn: fake)
+    src = _source(db, profile)
+    assert [j.title for j in extract_ai.source_postings(db, src, PAGE, URL, ["pizzaiolo"])] == ["Pizzaiolo"]
+    assert len(served) == 1 and db.get(Source, src.id).config[extract_ai.POSTER_DIGEST]  # type: ignore[union-attr]
+    extract_ai.source_postings(db, src, PAGE, URL, ["pizzaiolo"])  # pagina uguale: la locandina non si rilegge
+    assert len(served) == 1
+    sent = json.loads(fake.calls[1]["messages"][0]["content"])["testo"]
+    assert "Cercasi Pizzaiolo" not in sent
+    extract_ai.source_postings(db, src, PAGE, URL, ["cuoco"])  # mansioni cambiate: si rilegge
+    changed = PAGE.replace("Lavora con noi", "Lavora con noi: nuove offerte")
+    extract_ai.source_postings(db, src, changed, URL, ["cuoco"])  # pagina cambiata: si rilegge
+    assert len(served) == 3
+
+
+def test_poster_that_failed_is_read_again_next_time(db: Session, profile: Profile,  # noqa: F811
+                                                    served: list[str], monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(runner, "provider_factory", lambda conn: FakeProvider([json.dumps(ANSWER)] * 2))
+    original, calls = manual.fetch_response, []
+
+    def down_once(url: str, *args: object, **kwargs: object) -> httpx.Response:
+        calls.append(url)
+        if len(calls) == 1:
+            raise httpx.ConnectError("giù")
+        return original(url, *args, **kwargs)
+
+    monkeypatch.setattr(manual, "fetch_response", down_once)
+    src = _source(db, profile)
+    extract_ai.source_postings(db, src, PAGE, URL, [])
+    assert extract_ai.POSTER_DIGEST not in db.get(Source, src.id).config  # type: ignore[union-attr]
+    extract_ai.source_postings(db, src, PAGE, URL, [])
+    assert len(calls) == 2 and db.get(Source, src.id).config[extract_ai.POSTER_DIGEST]  # type: ignore[union-attr]

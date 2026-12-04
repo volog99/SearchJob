@@ -364,7 +364,7 @@ class JsonLdAdapter:
 
         from searchjob.core.db import engine
         from searchjob.jobs import render
-        from searchjob.jobs.sources.extract_ai import extract_postings, local_turn
+        from searchjob.jobs.sources.extract_ai import local_turn, source_postings
 
         with Session(engine) as session:
             local_turn(session, source.profile_id)  # tetto del modello locale pieno: la pagina non si scarica
@@ -375,6 +375,6 @@ class JsonLdAdapter:
         else:
             html = fetch_page(url, client, robots)
         with Session(engine) as session:
-            jobs = extract_postings(session, source.profile_id, html, url, client=client, robots=robots) + found
+            jobs = source_postings(session, source, html, url, query.roles, client=client, robots=robots) + found
         roles = expand_roles(query.roles)
         return [j for j in jobs if matches_roles(j.title, roles)]
