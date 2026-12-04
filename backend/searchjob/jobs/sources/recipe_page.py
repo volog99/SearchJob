@@ -32,14 +32,14 @@ LOCAL_READING = "modello_locale"  # scelta per sito «Leggi con il modello local
 def _browser_page(url: str) -> str:
     from playwright.sync_api import sync_playwright
 
-    from searchjob.core.browser import launch_chromium
+    from searchjob.core.browser import launch_chromium, new_page
 
     if webpolicy.private(url):
         raise PermissionError("Indirizzo non pubblico: lettura non consentita")
     with sync_playwright() as p:
         browser = launch_chromium(p)
         try:
-            page = browser.new_page()
+            page = new_page(browser)
             webpolicy.guard_requests(page, url)  # redirect, iframe e script non escono verso la rete di casa
             page.goto(url, wait_until="networkidle", timeout=30_000)
             return page.content()
