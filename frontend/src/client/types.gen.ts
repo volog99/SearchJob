@@ -679,6 +679,10 @@ export type AppSettings = {
      */
     local_pages_per_run?: number;
     /**
+     * Rendered Pages Per Run
+     */
+    rendered_pages_per_run?: number;
+    /**
      * Reviews Reddit
      */
     reviews_reddit?: boolean;
@@ -4430,6 +4434,10 @@ export type LimitsIn = {
      */
     local_pages_per_run?: number | null;
     /**
+     * Rendered Pages Per Run
+     */
+    rendered_pages_per_run?: number | null;
+    /**
      * Conferma
      */
     conferma?: boolean;
@@ -4459,6 +4467,10 @@ export type LimitsOut = {
      * Local Pages Per Run
      */
     local_pages_per_run: number;
+    /**
+     * Rendered Pages Per Run
+     */
+    rendered_pages_per_run: number;
 };
 
 /**
