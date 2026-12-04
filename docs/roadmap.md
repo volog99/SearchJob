@@ -22,6 +22,11 @@ Com'è fatto il sistema: [`architettura.md`](architettura.md). Regole: [`../AGEN
   richiesta. Il blocco della [proposta del 03/12/2026](proposte/2026-12-03-dopo-otto-funzioni.md) è chiuso: voci
   1, 2, 3, 4 e 7 fatte, 5 e 6 rimandate, 8–10 non si fanno (decisione dell'utente, 03/12/2026).
 - **Ultimo intervento:**
+  - SE-4 (04/12/2026), server mai fermo sul database: 4 rotte `async def` con lavoro sincrono sul database
+    diventano `def` (`upload_documents`, `upload_photo`, `preview_import`, `restore`), contratto AST contro le
+    `async def` con sessione o I/O bloccante, test con uvicorn vero e lock SQLite (`/health-check` da 3,06 s a
+    0,02 s); i log del backend degli E2E falliti finiscono tra gli artefatti della CI (PR #58; caso F ancora
+    aperto, errori in `ottimizzazione/errori-SE4.md`);
   - riordino del layout (04/12/2026): prototipo cliccabile completo, direzione «Scuro preciso», sorgenti in
     [`design/prototipo/`](design/prototipo/README.md) (si ricostruisce con `build.py`; critica e ricerca UX in
     `design/critica-mockup.md` e `design/ricerca-ux.md`);
