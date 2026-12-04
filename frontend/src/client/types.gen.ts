@@ -7565,6 +7565,14 @@ export type UserSiteOut = {
      */
     checked_on: string | null;
     /**
+     * Page
+     */
+    page?: string | null;
+    /**
+     * Reason
+     */
+    reason?: string | null;
+    /**
      * Source Status
      */
     source_status?: string | null;

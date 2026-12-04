@@ -19,7 +19,7 @@ import {
   type ActivationSummary,
   activateSites,
   selectable,
-  siteReason,
+  siteNote,
 } from "./userSites"
 
 const ALL = ""
@@ -38,6 +38,7 @@ function Summary({ result }: { result: ActivationSummary }) {
         "Da imparare (li trovi tra le proposte: l'AI chiede prima il costo)",
         result.toLearn,
       )}
+      {line("Da completare", result.toFinish)}
       {line("Non riusciti", result.failed, "text-warning")}
     </p>
   )
@@ -194,11 +195,9 @@ export default function UserSitesCard({ profileId }: { profileId: string }) {
                         )}
                       </span>
                       <span className="block text-[13px] text-muted-foreground">
-                        {s.source_status
-                          ? "Già tra le tue fonti."
-                          : siteReason(s)}
+                        {siteNote(s)}
                         {s.checked_on &&
-                          ` Verificato il ${formatDate(s.checked_on)}.`}
+                          ` · verificato il ${formatDate(s.checked_on)}`}
                         <Technical> · {s.outcome ?? "non letto"}</Technical>
                       </span>
                     </span>

@@ -36,26 +36,55 @@ const DIRECT = new Set([
   "solo_email",
 ])
 
+export const IN_PROPOSALS = "Tra le proposte: selezionalo per attivarlo da qui."
+export const IN_USE = "Già tra le tue fonti."
+
+/** Motivo dell'esito: quello vero della verifica (`motivo` dell'elenco), altrimenti il significato dell'esito. */
 export function siteReason(site: UserSiteOut): string {
   if (!site.address) return NO_ADDRESS
+  if (site.reason) return site.reason
   if (!site.outcome) return NOT_READ
   return OUTCOME_REASON[site.outcome] ?? site.outcome
 }
 
-/** Si può selezionare: ha un indirizzo, un esito leggibile e non è già tra le fonti del profilo. */
+/** Riga sotto il nome: dove sta già il sito, oppure il motivo dell'esito. */
+export function siteNote(site: UserSiteOut): string {
+  if (site.source_status === "proposta") return IN_PROPOSALS
+  if (site.source_status) return IN_USE
+  return siteReason(site)
+}
+
+/** Si può selezionare: ha un indirizzo, un esito leggibile e non è già una fonte (una proposta sì). */
 export const selectable = (site: UserSiteOut) =>
   Boolean(site.address) &&
   ACTIVATABLE.has(site.outcome ?? "") &&
-  !site.source_status
+  (!site.source_status || site.source_status === "proposta")
 
 export const siteUrl = (address: string) =>
   address.includes("://") ? address : `https://${address}/`
 
+/** Pagina da cui attivare: la sezione lavoro usata nella verifica, altrimenti la home. */
+export const activationUrl = (site: UserSiteOut) =>
+  site.page || siteUrl(site.address ?? "")
+
 export type ActivationSummary = {
   active: string[]
   toLearn: string[]
+  toFinish: string[]
   failed: string[]
 }
+
+/** Cosa manca a una fonte che non è «attiva» dopo «Attiva selezionati». */
+const MISSING: Record<string, string> = {
+  in_attesa_chiave: "serve una chiave tua (vedi «Da sistemare»)",
+  da_configurare: "da configurare (vedi «Da sistemare»)",
+  solo_email:
+    "si usano i suoi avvisi email: attivali sul sito (guida tra le fonti)",
+  da_aggiornare: "già tra le fonti, da reimparare",
+  disattiva: "già tra le fonti, ma spenta",
+  errore: "già tra le fonti, ma in errore",
+}
+const missing = (status: string) => MISSING[status] ?? `stato «${status}»`
 
 export type ActivationApi = {
   addByHand: (url: string) => Promise<Source>
@@ -71,20 +100,32 @@ export async function activateSites(
   api: ActivationApi,
   onStep: (done: number) => void = () => {},
 ): Promise<ActivationSummary> {
-  const out: ActivationSummary = { active: [], toLearn: [], failed: [] }
+  const out: ActivationSummary = {
+    active: [],
+    toLearn: [],
+    toFinish: [],
+    failed: [],
+  }
+  // solo «attiva» conta come attivata; il resto dice cosa manca
+  const place = (name: string, status: string, reason?: string) => {
+    if (status === "attiva") out.active.push(name)
+    else if (status === "proposta" || status === "conferma_costo")
+      out.toLearn.push(name)
+    else if (status === "non_trovata" || status === "non_leggibile")
+      out.failed.push(`${name}: ${reason || status}`)
+    else out.toFinish.push(`${name}: ${missing(status)}`)
+  }
   for (const [i, site] of sites.entries()) {
     onStep(i)
     try {
-      const source = await api.addByHand(siteUrl(site.address ?? ""))
+      const source = await api.addByHand(activationUrl(site))
       const cfg = (source.config ?? {}) as Record<string, unknown>
       const classe = typeof cfg.classe === "string" ? cfg.classe : ""
-      if (source.status !== "proposta") out.active.push(site.name)
+      if (source.status !== "proposta") place(site.name, source.status ?? "")
       else if (!DIRECT.has(classe)) out.toLearn.push(site.name)
       else {
         const done = await api.activate(String(cfg.domain ?? ""), classe)
-        if (done.status === "non_trovata" || done.status === "non_leggibile")
-          out.failed.push(`${site.name}: ${done.reason || done.status}`)
-        else out.active.push(site.name)
+        place(site.name, done.status, done.reason)
       }
     } catch (e) {
       out.failed.push(`${site.name}: ${errorText(e)}`)

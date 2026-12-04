@@ -19,7 +19,9 @@ const SITES = [
     category: "Generalisti",
     outcome: "layout",
     checked_on: "2026-12-03",
-    source_status: null,
+    page: "https://giornale.it/annunci/lavoro",
+    reason: "Nessun dato strutturato: serve imparare il layout della pagina",
+    source_status: "proposta",
   },
   {
     id: "chiuso",
@@ -28,6 +30,7 @@ const SITES = [
     category: "Volontariato",
     outcome: null,
     checked_on: "2026-12-03",
+    reason: "risponde HTTP 403",
     source_status: null,
   },
 ]
@@ -102,10 +105,12 @@ test("Dal tuo elenco: attiva i selezionati, i siti da imparare restano tra le pr
   const card = page.getByTestId("dal-tuo-elenco")
   await card.getByRole("button", { name: "Mostra il tuo elenco" }).click()
   await expect(card.getByTestId("elenco-siti")).toContainText("Acme Lavoro")
+  // una proposta si vede anche con il filtro, si seleziona e lo dice
+  await expect(card.getByTestId("elenco-siti")).toContainText("Tra le proposte")
   // di serie solo quelli da attivare: il sito non letto si vede togliendo il filtro, ma non si seleziona
   await expect(card).not.toContainText("Sito chiuso")
   await card.getByRole("switch", { name: "Solo quelli da attivare" }).click()
-  await expect(card).toContainText("Non si è riusciti a leggerlo")
+  await expect(card).toContainText("risponde HTTP 403") // il motivo vero della verifica
   await expect(card.getByLabel("Seleziona Sito chiuso")).toBeDisabled()
   await card.getByLabel("Seleziona Acme Lavoro").click()
   await card.getByLabel("Seleziona Giornale Lavoro").click()
@@ -114,12 +119,13 @@ test("Dal tuo elenco: attiva i selezionati, i siti da imparare restano tra le pr
     "Attivati: Acme Lavoro",
   )
   await expect(card.getByTestId("esito-elenco")).toContainText(
-    "Giornale Lavoro",
+    "Da imparare (li trovi tra le proposte: l'AI chiede prima il costo): Giornale Lavoro",
   )
+  // la sezione lavoro usata nella verifica, non la home
   expect(calls.map((c) => c.body)).toEqual([
     { url: "https://acme.it/" },
     { items: [{ domain: "acme.it", kind: "jsonld_ats" }], confirmed: false },
-    { url: "https://giornale.it/" },
+    { url: "https://giornale.it/annunci/lavoro" },
   ])
 })
 
@@ -166,7 +172,28 @@ test("Leggi con il modello locale sui siti con una ricetta", async ({
   )
   await box.click()
   await expect(box).toBeChecked()
-  expect(patches).toEqual([{ local_reading: true }])
+  await expect.poll(() => patches).toEqual([{ local_reading: true }])
+})
+
+test("Leggi con il modello locale: salvataggio fallito, l'interruttore torna com'era", async ({
+  page,
+}) => {
+  await quietJobsPage(page)
+  let patches = 0
+  await page.route("**/api/v1/profiles/*/sources", (r) =>
+    r.fulfill({ json: [RECIPE] }),
+  )
+  await page.route("**/api/v1/sources/s-ricetta", (r) => {
+    patches += 1
+    return r.fulfill({ status: 500, json: { detail: "Errore del server" } })
+  })
+  await page.goto("/annunci")
+  await page.getByRole("tab", { name: /Fonti/ }).click()
+  const box = page.getByRole("switch", { name: "Leggi con il modello locale" })
+  await box.waitFor()
+  await box.click()
+  await expect.poll(() => patches).toBe(1)
+  await expect(box).not.toBeChecked()
 })
 
 test("note del giro sotto il riepilogo, non come errore", async ({ page }) => {
@@ -206,6 +233,8 @@ test("tetto del modello locale nei Limiti", async ({ page }) => {
     if (r.request().method() === "GET") return r.fulfill({ json: state })
     const body = r.request().postDataJSON()
     bodies.push(body)
+    if (body.local_pages_per_run === 7)
+      return r.fulfill({ status: 500, json: { detail: "Errore del server" } })
     Object.assign(state, body)
     return r.fulfill({ json: state })
   })
@@ -221,6 +250,14 @@ test("tetto del modello locale nei Limiti", async ({ page }) => {
   await field.fill("4")
   await field.blur()
   await expect.poll(() => bodies).toEqual([{ local_pages_per_run: 4 }])
+  await expect(field).toHaveValue("4")
+  // errore del server (non la conferma 409): il campo torna al valore salvato
+  await field.fill("7")
+  await field.blur()
+  await expect
+    .poll(() => bodies)
+    .toEqual([{ local_pages_per_run: 4 }, { local_pages_per_run: 7 }])
+  await expect(field).toHaveValue("4")
 })
 
 test("guida a NuExtract: comandi e modello non installato", async ({

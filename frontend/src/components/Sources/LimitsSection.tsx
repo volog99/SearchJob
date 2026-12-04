@@ -27,14 +27,15 @@ const SWITCHES: [Key, string][] = [
 ]
 
 /** Tetto del modello locale (spec estrazione locale §4b): si salva all'uscita dal campo, solo se valido. */
-function LocalPagesField({
+export function LocalPagesField({
   value,
   disabled,
   onSave,
 }: {
   value: number | undefined
   disabled: boolean
-  onSave: (n: number) => void
+  /** `revert` rimette il valore salvato: da chiamare se il salvataggio fallisce. */
+  onSave: (n: number, revert: () => void) => void
 }) {
   const shown = value == null ? "" : String(value)
   const [text, setText] = useState(shown)
@@ -45,7 +46,7 @@ function LocalPagesField({
     if ("error" in parsed) return setError(parsed.error)
     setError(null)
     if (parsed.value == null) return setText(shown) // vuoto: resta il valore di prima
-    if (parsed.value !== value) onSave(parsed.value)
+    if (parsed.value !== value) onSave(parsed.value, () => setText(shown))
   }
   return (
     <div className="flex flex-col gap-1">
@@ -124,7 +125,20 @@ export default function LimitsSection() {
         <LocalPagesField
           value={limits.data.local_pages_per_run}
           disabled={!user?.is_superuser || save.isPending}
-          onSave={(n) => save.mutate({ local_pages_per_run: n })}
+          onSave={(n, revert) =>
+            save.mutate(
+              { local_pages_per_run: n },
+              {
+                onError: (err) => {
+                  // il 409 apre la conferma qui sotto; ogni altro errore rimette il valore salvato
+                  if (
+                    !(err instanceof AxiosError && err.response?.status === 409)
+                  )
+                    revert()
+                },
+              },
+            )
+          }
         />
         <p className="text-muted-foreground">
           Sempre attivi: blocco degli indirizzi della rete di casa e limiti
