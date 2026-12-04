@@ -229,12 +229,21 @@ description: Use when starting, implementing or finishing any development task i
 - Formato esterno sconosciuto (snapshot, API, HTML)? Una prova veloce su un esempio reale prima del parser.
 - Fixture HTML con `<meta charset="utf-8">`; i file temporanei con dati personali si cancellano in `finally`.
 - Stato globale nei test (cache `lru_cache`, registri, DB condiviso) ripulito dal fixture che lo crea.
+- **Autorevisione con le domande della revisione indipendente** (estrazione locale, 04/12/2026: 5 giri correttivi
+  su 4 tappe, ~260k token di correzioni), prima di aprire la PR:
+  - ogni dato che una verifica calcola e un passo dopo usa (pagina, motivo, stato) si salva, non si ricalcola;
+  - un'opzione nuova si prova su ogni stato della fonte o del record (attiva, in pausa, `da_aggiornare`, ripiego,
+    proposta), anche quelli in cui oggi «non serve»;
+  - un errore su un elemento di un giro (un sito, una pagina) resta su quell'elemento e il giro arriva al salvataggio;
+  - una lettura pensata per il modello locale non va mai al cloud nel ripiego (`local_only`);
+  - le deviazioni dallo spec si scrivono nella descrizione della PR, non si scoprono in revisione.
 
 ## Chiusura task
-1. Test del modulo toccato verdi; poi la suite completa con `scripts/check.sh`. Le GitHub Actions
-   sono disattivate: la verifica è sempre locale.
+1. Test del modulo toccato e lint dei file toccati in locale; la suite completa (`check.sh`, `prepr.sh`, E2E) la
+   esegue GitHub Actions su ogni PR (8 controlli, AGENTS.md «Ogni task» punto 3).
 2. Verifica i casi limite: profilo vuoto, preferenze vuote, dati mancanti nell'annuncio.
-3. Fai il commit, il push e apri la PR.
+3. Fai il commit, il push e apri la PR con la bozza in `pr-<tappa>.md` (mai un nome comune come `pr.md`: la cartella
+   temporanea è condivisa tra i subagent) e `gh pr create --body-file`; controlla con `gh pr view <n> --json body`.
 4. Fai il merge su `main` quando è verde e cancella il branch.
 5. Se hai ripetuto a mano una procedura, aggiungila a questa skill o creane una nuova.
 6. Errore commesso? Aggiungilo a `docs/ottimizzazione/errori-<tappa>.md` (stesse colonne di `errori.md`, numero

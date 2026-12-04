@@ -151,7 +151,8 @@ comportarsi come le altre.
   va mai al cloud. Tetto per giro e per profilo in `jobs/limits.py` (`local_pages_per_run`, di serie 10, `search_round`):
   `local_turn` lo controlla prima di scaricare la pagina, conta solo una pagina letta davvero dal modello locale, e oltre
   il tetto `SourceDeferred` lascia la fonte al giro dopo senza errore né data di visita; le fonti si leggono dalla meno
-  recente e il rinvio finisce nelle note del giro (`SearchRun.notes`).
+  recente e il rinvio finisce nelle note del giro (`SearchRun.notes`). Misure reali (20 pagine, 04/12/2026):
+  `docs/prove/2026-12-04-estrazione-locale.md`.
 - **Connettore:** voce in `catalog/connectors.yaml` (schema in `catalog/connectors.py`), verificata da
   `tests/catalog/test_connectors_library.py`; segreti solo nella cassaforte.
 - **Elenco delle fonti dell'utente (E1, 03/12/2026):** `catalog/user_sites.yaml` (nome, indirizzo o null, categoria,
