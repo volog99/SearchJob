@@ -13,6 +13,7 @@ WITH_LEVEL = """# Registro
 | 3 | riga rotta | F2 |
 | x | numero non valido | F2 | regola | Banale |
 | 4 | Pipe `a|b` nel testo | F3 | Regola con pipe | critico |
+| 5 | Pipe scritte `c\\|d` e x \\| y | F3 | Regola `T \\| None` | banale |
 """
 
 OLD_FORMAT = """| # | Errore | Fase/Task | Regola applicata |
@@ -29,7 +30,8 @@ def test_reads_rows_with_level_and_skips_malformed(tmp_path: Path) -> None:
     assert by_number[1].severity == "grave" and by_number[1].rule == "Prima il test"
     assert by_number[2].severity == "medio"  # senza livello
     assert by_number[4].severity == "critico" and "a|b" in by_number[4].error
-    assert set(by_number) == {1, 2, 4}
+    assert by_number[5].error == "Pipe scritte `c|d` e x | y" and by_number[5].rule == "Regola `T | None`"
+    assert set(by_number) == {1, 2, 4, 5}
     assert len(log.warnings) == 2 and not log.missing
 
 
@@ -59,6 +61,7 @@ def test_cache_follows_modification_time(tmp_path: Path) -> None:
 def test_real_register_is_readable() -> None:
     log = devlog.read()
     assert len(log.errors) > 50 and not log.missing
+    assert log.warnings == []  # nessuna riga saltata: scripts/controlla_errori.py tiene le colonne in ordine
 
 
 def test_real_register_has_severity_column() -> None:

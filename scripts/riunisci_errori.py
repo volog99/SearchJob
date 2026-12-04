@@ -6,12 +6,19 @@ così le PR in parallelo non si contendono la stessa riga. Qui le righe della ta
 del nome del file (t2 prima di t10), rinumerate dopo il numero più alto. Le voci scritte solo nella descrizione di una PR si copiano prima in un
 file `errori-<tappa>.md`. Uso: python3 -I scripts/riunisci_errori.py   (Windows: py -3 -I)
 """
+import importlib.util
 import os
 import re
 import sys
 from pathlib import Path
 
 FOLDER = Path(__file__).resolve().parents[1] / "docs" / "ottimizzazione"
+# Stesse regole del controllo in CI (colonne, regola, gravità): il file vicino si carica per percorso, perché con
+# `-I` la cartella dello script non è nel percorso degli import.
+_spec = importlib.util.spec_from_file_location("controlla_errori", Path(__file__).with_name("controlla_errori.py"))
+assert _spec and _spec.loader
+controlla = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(controlla)
 _ROW = re.compile(r"^\|[^|]*\|")  # prima cella: il numero
 _SKIP = re.compile(r"^\|\s*(#|-{3,})\s*\|")  # intestazione e separatore della tabella
 
@@ -36,7 +43,10 @@ def merge(folder: Path = FOLDER) -> int:
 
     `errori.md` si sostituisce in un colpo (file temporaneo e `os.replace`) e i file per tappa si cancellano solo
     dopo; se una cancellazione fallisce, il giro dopo salta le voci già presenti. Un file senza righe di tabella
-    riconosciute resta al suo posto, con un avviso."""
+    riconosciute resta al suo posto, con un avviso. Con righe da sistemare (`controlla_errori.py`) non cambia nulla
+    e solleva ValueError con «file:riga: problema»."""
+    if problems := controlla.check(controlla.registry_files(folder)):
+        raise ValueError("righe da sistemare prima di riunire:\n" + "\n".join(problems))
     registry = folder / "errori.md"
     text = registry.read_text(encoding="utf-8")
     top = max((int(n) for n in re.findall(r"^\| (\d+) \|", text, re.M)), default=0)
@@ -66,5 +76,8 @@ def merge(folder: Path = FOLDER) -> int:
 
 
 if __name__ == "__main__":
-    n = merge()
+    try:
+        n = merge()
+    except ValueError as exc:
+        sys.exit(str(exc))
     print(f"errori.md: {n} voci aggiunte, file per tappa cancellati", file=sys.stderr)
