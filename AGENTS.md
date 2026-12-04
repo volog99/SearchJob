@@ -4,6 +4,7 @@ Valgono per qualunque assistente (Claude, Codex, Gemini…). Tool personale di r
 Design (fonte di verità, da leggere prima di ogni task, solo nelle sezioni utili):
 `docs/superpowers/specs/2026-11-08-searchjob-design.md`. Stato e prossimi passi: `docs/roadmap.md`.
 Com'è fatto: `docs/architettura.md`.
+Idee, decisioni e domande aperte delle conversazioni di progettazione: `docs/idee/quaderno.md` (si legge prima di proporre).
 
 ## Come lavorare con l'utente
 - **Priorità dal 02/12/2026 (decisione dell'utente):** prima la stabilità, cioè tutti i problemi e gli errori
