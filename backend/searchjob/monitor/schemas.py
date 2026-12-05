@@ -5,10 +5,11 @@ Eccezioni dichiarate alla regola «niente testo libero»: il nome della fonte (`
 nell'unione `Event`; `tests/monitor/test_schemas.py` controlla che non entri un campo testo non dichiarato.
 """
 
+import re
 from datetime import datetime
 from typing import Annotated, Literal, get_args
 
-from pydantic import BaseModel, BeforeValidator, ConfigDict, Field
+from pydantic import AfterValidator, BaseModel, BeforeValidator, ConfigDict, Field
 
 from searchjob.monitor.clean import ModelName, SourceName
 
@@ -20,7 +21,23 @@ Outcome = Literal["in_corso", "ok", "errore"]
 Ident = Annotated[str, Field(pattern=r"^[a-z0-9_.\-]{0,80}$")]
 ClassName = Annotated[str, Field(pattern=r"^[A-Za-z_][A-Za-z0-9_]{0,79}$")]
 # Modello di una rotta (`/api/v1/profiles/{profile_id}`), mai il percorso con i valori; «sconosciuta» se manca.
-RouteTemplate = Annotated[str, Field(pattern=r"^(sconosciuta|/[A-Za-z0-9_/{}.:\-]{0,200})$")]
+# Ogni tratto è un segnaposto `{nome}` o una parola minuscola con al massimo due cifre (`v1`), con un'estensione
+# facoltativa (`europass.xml`): numeri, UUID, codici, nomi con maiuscole o spazi, email e query non passano. Limite: un valore tutto minuscolo (`/contatti/mario`) sembrerebbe
+# una parola, per questo M3 passa solo il modello della rotta (`path_format`), mai `scope["path"]`.
+_SEGMENT = re.compile(r"\{[A-Za-z_][A-Za-z0-9_]{0,40}(?::[a-z]{1,10})?\}|[a-z][a-z0-9_\-]{0,40}(?:\.[a-z]{2,4})?")
+
+
+def _route_template(value: str) -> str:
+    if value == "sconosciuta":
+        return value
+    parts = value.removesuffix("/").split("/") if len(value) <= 300 else []
+    if len(parts) < 2 or parts[0] != "" or not all(
+            _SEGMENT.fullmatch(p) and (p.startswith("{") or sum(c.isdigit() for c in p) <= 2) for p in parts[1:]):
+        raise ValueError("non è il modello di una rotta")
+    return value
+
+
+RouteTemplate = Annotated[str, AfterValidator(_route_template)]
 RowId = Annotated[str, Field(pattern=r"^[a-z0-9]{1,40}$")]
 EntryId = Annotated[str, Field(pattern=r"^[a-z0-9]{1,40}:[0-9]{1,18}$")]
 Seconds = Annotated[float, Field(ge=0)] | None

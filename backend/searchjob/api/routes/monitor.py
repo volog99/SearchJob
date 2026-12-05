@@ -37,6 +37,7 @@ router = APIRouter(prefix="/monitor", tags=["monitor"])
 
 POLL_SECONDS = 0.5
 STREAM_SECONDS = 25.0
+RECHECK_SECONDS = 5.0  # ogni quanto il flusso aperto ricontrolla il permesso
 PROBE_SECONDS = 1.0  # tempo massimo per l'elenco dei modelli di un collegamento locale
 OLLAMA_MEMORY_SECONDS = 10.0
 
@@ -56,13 +57,29 @@ def _stream_admin(token: TokenDep) -> None:
         get_current_active_superuser(get_current_user(session, token))
 
 
+def _still_admin(token: str) -> bool:
+    """Ricontrollo durante il flusso (amministratore tolto, utente disattivato, password cambiata), con una sessione
+    breve chiusa subito. Anche un database che non risponde chiude il flusso: il client si ricollega e riprova."""
+    try:
+        _stream_admin(token)
+        return True
+    except Exception:  # noqa: BLE001 - 401/403 o lettura non riuscita: il flusso non continua
+        return False
+
+
 @router.get("/stream", response_class=EventSourceResponse, dependencies=[Depends(_stream_admin)])
-async def monitor_stream(last_event_id: Annotated[str | None, Header()] = None) -> AsyncIterable[Entry]:
+async def monitor_stream(token: TokenDep,
+                         last_event_id: Annotated[str | None, Header()] = None) -> AsyncIterable[Entry]:
     # L'annotazione documenta le voci (`Entry` nel client generato); ognuna esce dentro un `ServerSentEvent` con
     # `id` (per la ripresa) ed `event`: «evento», oppure «azzera» quando la vista del client va rifatta da capo.
     deadline = anyio.current_time() + STREAM_SECONDS
+    recheck_at = anyio.current_time() + RECHECK_SECONDS
     last = last_event_id
     while True:
+        if anyio.current_time() >= recheck_at:
+            if not await anyio.to_thread.run_sync(_still_admin, token):
+                return  # permesso non più valido: il client si ricollega e riceve 401 o 403
+            recheck_at = anyio.current_time() + RECHECK_SECONDS
         reset, entries = await anyio.to_thread.run_sync(since, last)
         if reset:
             yield ServerSentEvent(event="azzera", data={})  # type: ignore[misc]

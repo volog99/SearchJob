@@ -43,6 +43,17 @@ GUARDS = [
     Guard("48", "searchjob/jobs/salary.py",
           "if exempt and income <= exempt:", "income -= exempt\n    if exempt and income <= 0:",
           "tests/jobs/test_salary.py::test_comune_rate_and_previous_year_fallback"),
+    # monitor (M1): solo l'amministratore legge il flusso; eventi rivalidati; nomi delle fonti ripuliti
+    Guard("errori-monitor-m1", "searchjob/api/routes/monitor.py",
+          "get_current_active_superuser(get_current_user(session, token))", "get_current_user(session, token)",
+          "tests/monitor/test_api.py::test_normal_user_403"),
+    Guard("errori-monitor-m1", "searchjob/monitor/schemas.py",
+          ', frozen=True, revalidate_instances="always")', ")",
+          "tests/monitor/test_bus.py::test_event_built_without_validation_is_not_published"),
+    Guard("errori-monitor-m1", "searchjob/monitor/clean.py",
+          "return _join(_LONG_NUMBER.sub(\" \", _BARE_ADDRESS.sub(r\"\\1\", _base(text))), NAME_MAX)",
+          "return _join(text, NAME_MAX)",
+          "tests/monitor/test_schemas.py"),
 ]
 
 

@@ -66,6 +66,43 @@ def test_since_unknown_id_resets_with_the_whole_buffer(last_id: str) -> None:
     assert reset is True and len(entries) == 1
 
 
+def test_since_id_with_too_many_digits_resets() -> None:
+    monitor.publish(LinksEvent(checked=1, dead=0))
+    reset, entries = monitor.since(f"{bus.BOOT}:" + "9" * 5000)
+    assert reset is True and len(entries) == 1
+
+
+def test_lazy_activity_header_comes_before_a_child_of_another_thread(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Due figli in thread diversi (contesto copiato): mentre il primo scrive l'intestazione, il secondo aspetta,
+    così nessun figlio esce prima del suo gruppo e l'intestazione esce una volta sola."""
+    import contextvars
+
+    header_started, child_done = threading.Event(), threading.Event()
+    real = bus._append
+
+    def slow_header(activity_id: str | None, row_id: str, phase: str, event: object) -> None:
+        if phase == "inizio" and getattr(event, "type", "") == "attivita":
+            header_started.set()
+            child_done.wait(0.5)  # con il lucchetto giusto il figlio non arriva: si va avanti dopo l'attesa
+        real(activity_id, row_id, phase, event)  # type: ignore[arg-type]
+
+    monkeypatch.setattr(bus, "_append", slow_header)
+
+    def second_child() -> None:
+        header_started.wait(5)
+        monitor.publish(AffinityEvent(jobs=2))
+        child_done.set()
+
+    with monitor.activity(ActivityEvent(kind="pianificazione", name="x"), lazy=True):
+        other = threading.Thread(target=contextvars.copy_context().run, args=(second_child,))
+        other.start()
+        monitor.publish(AffinityEvent(jobs=1))
+        other.join(timeout=10)
+    _, entries = monitor.since(None)
+    heads = [e for e in entries if e.event.type == "attivita" and e.phase == "inizio"]
+    assert len(heads) == 1 and entries[0] is heads[0]
+
+
 def test_since_same_number_of_another_boot_resets() -> None:
     """Dopo un riavvio i numeri ripartono: lo stesso numero di un altro avvio non è una ripresa."""
     monitor.publish(LinksEvent(checked=1, dead=0))

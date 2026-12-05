@@ -111,7 +111,51 @@ def test_source_and_model_names_are_cleaned_by_the_schema() -> None:
     assert ai.model == "qwen3"
 
 
+@pytest.mark.parametrize("path", [
+    "/api/v1/profiles/3f2a9c1e-7b4d-4e8a-9c3f-1a2b3c4d5e6f", "/api/v1/profiles/a3f9cdeb-ab4d-4e8a-9c3f-1a2b3c4d5e6f",
+    "/api/v1/jobs/123", "/api/v1/documents/CV_Mario.pdf", "/api/v1/documents/cv mario.pdf", "/api/v1/contacts/Mario", "/api/v1/x?q=1",
+    "/api/v1/mail/mario@example.com", "/api/v1/codici/rssmra80a01h501u",
+])
+def test_route_template_refuses_paths_with_values(path: str) -> None:
+    with pytest.raises(ValidationError):
+        schemas.ServerErrorEvent(method="GET", route=path)
+
+
+def test_route_template_accepts_models_and_unknown() -> None:
+    for path in ("/api/v1/profiles/{profile_id}/jobs", "/api/v1/files/{path:path}", "sconosciuta"):
+        assert schemas.ServerErrorEvent(method="GET", route=path).route == path
+
+
+def test_every_real_route_model_is_accepted() -> None:
+    """Ogni modello di rotta vera dell'app (percorso completo, come nell'OpenAPI) deve reggere lo schema. Con FastAPI
+    0.162 i router inclusi non compaiono in `app.routes` (`_IncludedRouter`): M3 verifica che cosa c'è in
+    `scope["route"]` e prova una rotta inesistente («sconosciuta»)."""
+    from searchjob.main import app
+
+    paths = set(app.openapi()["paths"])
+    refused = []
+    for path in paths:
+        try:
+            schemas.ServerErrorEvent(method="GET", route=path)
+        except ValidationError:
+            refused.append(path)
+    assert len(paths) > 100 and refused == []
+
+
 # --- pulizia dei nomi -----------------------------------------------------------------------------------------
+
+def test_clean_name_reduces_an_address_without_scheme_to_the_host() -> None:
+    assert clean_name("indeed.it/lavoro?q=Mario&loc=Pavia") == "indeed.it"
+    assert clean_name("sito.example.it?nome=Mario") == "sito.example.it"
+    assert clean_name("Offerte adecco.it/annunci/mario-rossi") == "Offerte adecco.it"
+    assert clean_name("lavoro.example.it#candidato=Mario") == "lavoro.example.it"
+
+
+def test_clean_name_false_positives_stay() -> None:
+    """Un nome senza indirizzo non si tocca (falso positivo del riconoscitore)."""
+    assert clean_name("Indeed Italia") == "Indeed Italia"
+    assert clean_name("Lavoro 3.0 / Annunci") == "Lavoro 3.0 / Annunci"
+    assert clean_name("Indeed.it") == "Indeed.it"
 
 def test_clean_name_keeps_the_host_of_an_address() -> None:
     assert clean_name("https://user:pw@lavoro.example.it/cerca?nome=Mario&tel=3331234567") == "lavoro.example.it"

@@ -147,6 +147,82 @@ def test_permission_session_is_closed_before_the_first_read(client: TestClient,
     assert steps[0] == "chiusa" and "lettura" in steps
 
 
+def _change_superuser(user_id: Any, change: str) -> None:
+    from searchjob.core.db import engine
+    from searchjob.core.security import get_password_hash
+    from searchjob.models import User
+
+    with Session(engine) as s:
+        user = s.get(User, user_id)
+        assert user is not None
+        if change == "superuser":
+            user.is_superuser = False
+        elif change == "attivo":
+            user.is_active = False
+        else:
+            user.hashed_password = get_password_hash("una-password-nuova")
+        s.add(user)
+        s.commit()
+
+
+@pytest.mark.parametrize("change", ["superuser", "attivo", "password"])
+def test_stream_closes_when_the_permission_is_gone(client: TestClient, monkeypatch: pytest.MonkeyPatch,
+                                                   change: str) -> None:
+    """Permesso ricontrollato durante il flusso: tolto l'amministratore, disattivato l'utente o cambiata la
+    password, il flusso si chiude e le voci dopo non escono. Utente creato apposta (mai i fixture condivisi)."""
+    import time
+
+    from searchjob import crud
+    from searchjob.core.db import engine
+    from searchjob.models import User, UserCreate
+    from tests.utils.user import user_authentication_headers
+    from tests.utils.utils import random_email, random_lower_string
+
+    monkeypatch.setattr(route, "STREAM_SECONDS", 5.0)
+    monkeypatch.setattr(route, "RECHECK_SECONDS", 0.0)
+    password = random_lower_string()
+    with Session(engine) as s:
+        user = crud.create_user(session=s, user_create=UserCreate(email=random_email(), password=password,
+                                                                    is_superuser=True))
+        user_id, email = user.id, user.email
+    headers = user_authentication_headers(client=client, email=email, password=password)
+    real, calls = route.since, {"n": 0}
+
+    def since_then_change(last_id: str | None) -> tuple[bool, list[Any]]:
+        out = real(last_id)
+        calls["n"] += 1
+        if calls["n"] == 1:
+            _change_superuser(user_id, change)
+            monitor.publish(AffinityEvent(jobs=99))  # dopo la revoca: non deve uscire
+        return out
+
+    monkeypatch.setattr(route, "since", since_then_change)
+    try:
+        started = time.monotonic()
+        r = client.get(STREAM, headers=headers)
+        assert r.status_code == 200
+        assert time.monotonic() - started < 3 and "affinita" not in r.text
+    finally:
+        with Session(engine) as s:
+            s.delete(s.get(User, user_id))
+            s.commit()
+
+
+def test_permission_recheck_session_is_short_and_closed(client: TestClient, superuser_token_headers: dict[str, str],
+                                                        monkeypatch: pytest.MonkeyPatch) -> None:
+    opened: list[str] = []
+
+    class TracedSession(Session):
+        def close(self) -> None:
+            opened.append("chiusa")
+            super().close()
+
+    monkeypatch.setattr(route, "RECHECK_SECONDS", 0.0)
+    monkeypatch.setattr(route, "Session", TracedSession)
+    assert client.get(STREAM, headers=superuser_token_headers).status_code == 200
+    assert len(opened) >= 3  # permesso iniziale più almeno due ricontrolli, ognuno con la sua sessione chiusa
+
+
 def test_status_without_connections(client: TestClient, superuser_token_headers: dict[str, str],
                                     no_connections: None) -> None:
     r = client.get(STATUS, headers=superuser_token_headers)

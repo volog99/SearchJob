@@ -81,7 +81,7 @@ class Activity:
             if self._started:
                 return
             self._started = True
-        _append(self.id, self.id, "inizio", self._event)
+            _append(self.id, self.id, "inizio", self._event)  # dentro il lucchetto: nessun figlio esce prima
 
     def update(self, **fields: Any) -> None:
         """Aggiorna la riga dell'attività (es. `progress`); in un'attività pigra non ancora comparsa solo in memoria."""
@@ -188,7 +188,8 @@ def since(last_id: str | None) -> tuple[bool, list[Entry]]:
         return False, everything
     boot, _, number = last_id.partition(":")
     oldest = items[0][0] if items else counter + 1
-    if boot != BOOT or not (number.isascii() and number.isdigit()) or not oldest - 1 <= int(number) <= counter:
+    valid = number.isascii() and number.isdigit() and len(number) <= 18  # prima di int(): niente numeri enormi
+    if boot != BOOT or not valid or not oldest - 1 <= int(number) <= counter:
         return True, everything
     return False, [entry for n, entry in items if n > int(number)]
 

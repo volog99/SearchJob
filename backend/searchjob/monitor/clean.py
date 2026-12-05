@@ -14,6 +14,7 @@ MODEL_MAX = 80
 _INPUT_MAX = 2000  # oltre non serve leggere: si taglia prima delle espressioni regolari
 
 _ADDRESS = re.compile(r"\S*://\S*|\bwww\.\S+", re.IGNORECASE)
+_BARE_ADDRESS = re.compile(r"\b((?:[a-z0-9\-]+\.)+[a-z]{2,})[/?#]\S*", re.IGNORECASE)  # indeed.it/…, sito.it?…
 _EMAIL = re.compile(r"\S*@\S*")
 _LONG_NUMBER = re.compile(r"\+?\d(?:[ .\-/]?\d){5,}")  # 6 o più cifre, anche separate (telefoni, codici)
 _SPACES = re.compile(r"\s+")
@@ -40,8 +41,9 @@ def _join(text: str, limit: int) -> str:
 
 
 def clean_name(text: str) -> str:
-    """Nome di una fonte o di un sito: solo host degli indirizzi, niente email né numeri di 6 o più cifre."""
-    return _join(_LONG_NUMBER.sub(" ", _base(text)), NAME_MAX)
+    """Nome di una fonte o di un sito: solo host degli indirizzi (anche senza `://` né `www.`), niente email né
+    numeri di 6 o più cifre."""
+    return _join(_LONG_NUMBER.sub(" ", _BARE_ADDRESS.sub(r"\1", _base(text))), NAME_MAX)
 
 
 def clean_model(text: str) -> str:
