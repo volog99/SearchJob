@@ -34,6 +34,25 @@ def still_local(session: Session, role: str) -> bool:
     return role in FREED_ROLES and is_pending(session.get(RoleSetting, role))
 
 
+# Ruoli che il runner tiene sul PC da sé finché manca la scelta: ogni funzione del Lettore di foto era solo locale.
+# L'Estrattore no: era solo locale solo la lettura per sito, e la tiene `jobs.sources.extract_ai`; le sue altre
+# letture usavano già il cloud e non devono tornare sul PC (spec §6, non regressione).
+HELD_BY_RUNNER = ("lettore_foto",)
+
+
+READS = {"lettore_foto": "le foto", "estrattore": "i siti"}
+
+
+def held_on_pc(session: Session, role: str) -> bool:
+    return role in HELD_BY_RUNNER and still_local(session, role)
+
+
+def choose_first(role: str) -> str:
+    """Il motivo quando solo un modello in cloud potrebbe leggere ma la scelta manca."""
+    return (f"Scegli con quale AI leggere {READS.get(role, 'con questo ruolo')}: Impostazioni → AI. "
+            "Finché non scegli si usa solo un modello AI sul PC")
+
+
 def choice_of(row: RoleSetting) -> Choice:
     return row.mode, row.connection_id, row.model
 

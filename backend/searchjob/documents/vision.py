@@ -1,6 +1,7 @@
-"""Lettura delle foto con un modello AI sul PC, quando l'OCR legge male (spec Fase 11 §A.5).
+"""Lettura delle foto con il Lettore di foto quando l'OCR legge male (spec Fase 11 §A.5, Provider AI liberi §3).
 
-Solo provider locali con la «visione» (es. qwen3-vl su Ollama): l'immagine non va mai al cloud.
+Il provider è quello scelto per il ruolo (finché la scelta manca, solo i modelli sul PC: lo fa il runner); dove
+può andare l'immagine lo decide `privacy.destination.route` dal tipo di dato che il chiamante dichiara.
 """
 
 import io
@@ -18,6 +19,7 @@ from searchjob.documents.models import Document
 from searchjob.documents.ocr import open_image
 from searchjob.documents.readers import pdf as readers_pdf
 from searchjob.documents.readers.base import Extraction
+from searchjob.privacy import Consent, Data
 
 ROLE = "lettore_foto"
 MIN_CONFIDENCE = 60.0  # sotto questa confidenza media l'OCR è incerto
@@ -31,10 +33,16 @@ def needs_help(confidence: float | None) -> bool:
     return confidence is None or confidence < MIN_CONFIDENCE
 
 
-def available(session: Session, profile_id: Any) -> bool:
-    from searchjob.ai.runner import local_vision_ready
+# Foto dei documenti dell'utente: finché `ingest` non riconosce l'identità prima di ogni invio (tappa P4) vale
+# «nel dubbio è identità» (spec §5.3): al cloud mai senza conferma, sul PC come prima.
+DOCUMENT_PHOTO = Data.IDENTITY_IMAGE
 
-    return local_vision_ready(session, ROLE, profile_id)
+
+def available(session: Session, profile_id: Any, data: Data = DOCUMENT_PHOTO) -> bool:
+    """C'è un modello con la visione a cui la politica manda questa immagine senza conferme? Nessuna chiamata."""
+    from searchjob.ai.runner import vision_ready
+
+    return vision_ready(session, ROLE, profile_id, data)
 
 
 def as_jpeg(data: bytes) -> bytes:
@@ -46,35 +54,49 @@ def as_jpeg(data: bytes) -> bytes:
     return buf.getvalue()
 
 
-def read_image(session: Session, profile_id: uuid.UUID, data: bytes, ocr_text: str = "",
-               label: str = "") -> str | None:
-    """Il testo letto dall'AI locale (`local_only`: mai il cloud), o None se non c'è un modello sul PC con la visione
-    o non legge nulla."""
-    from searchjob.ai.runner import AllModelsFailed, run_role
-    from searchjob.privacy import Data
+def read_image(session: Session, profile_id: uuid.UUID, image: bytes, ocr_text: str = "", label: str = "", *,
+               data: Data, consents: tuple[Consent, ...] = (), document_id: uuid.UUID | None = None,
+               remembered_image: bool = False) -> str | None:
+    """Il testo letto dal Lettore di foto con il provider scelto, o None se nessun modello legge. `data` dice che
+    cosa è l'immagine (locandina = pubblica, foto di un documento = personale o d'identità): dove può andare lo
+    decide la politica nel runner. `ConsentRequired` non si cattura: la gestisce chi ha il documento."""
+    from searchjob.ai.runner import AllModelsFailed, ConsentRequired, run_role
 
-    try:  # `data`: il dato più prudente finché il chiamante non dice che cosa legge (spec provider AI liberi, P3)
+    try:
         result = run_role(ROLE, {"testo_ocr": ocr_text[:4000]}, profile_id=profile_id, session=session,
-                          local_only=True, images=[as_jpeg(data)], data=Data.PERSONAL_IMAGE)
+                          images=[as_jpeg(image)], data=data, consents=consents, document_id=document_id,
+                          remembered_image=remembered_image)
+    except ConsentRequired:
+        raise
     except AllModelsFailed as exc:
-        log.info("Immagine %s non letta dall'AI locale: %s", label, exc)
+        log.info("Immagine %s non letta dall'AI: %s", label, exc)
         return None
     except Exception:  # noqa: BLE001 - risposta non valida o modello fermo: resta il testo dell'OCR
-        log.exception("Lettura con l'AI locale non riuscita per %s", label)
+        log.exception("Lettura con l'AI non riuscita per %s", label)
         return None
     text = str(result.get("testo") or "").strip()
     return text or None
 
 
 def read_locally(session: Session, doc: Document, data: bytes, ocr_text: str = "") -> str | None:
-    return read_image(session, doc.profile_id, data, ocr_text, label=str(doc.id))
+    """Foto di un documento dell'utente (`ingest`): «nel dubbio è identità» finché P4 non riconosce l'identità
+    prima; senza conferma resta il testo dell'OCR, come quando non c'è un modello sul PC."""
+    from searchjob.ai.runner import ConsentRequired
+
+    try:
+        return read_image(session, doc.profile_id, data, ocr_text, label=str(doc.id), data=DOCUMENT_PHOTO,
+                          document_id=doc.id)
+    except ConsentRequired:
+        return None
 
 
 def scan_reader(session: Session, profile_id: uuid.UUID) -> ScanReader | None:
-    """Lettore delle locandine e delle pagine scansionate degli annunci, solo se c'è la visione sul PC."""
-    if not available(session, profile_id):
+    """Lettore delle locandine e delle pagine scansionate degli annunci (immagini pubbliche: anche al cloud, senza
+    conferma), solo se un modello con la visione le può leggere."""
+    if not available(session, profile_id, Data.PUBLIC_IMAGE):
         return None
-    return lambda image, ocr_text: read_image(session, profile_id, image, ocr_text, label="annuncio")
+    return lambda image, ocr_text: read_image(session, profile_id, image, ocr_text, label="annuncio",
+                                              data=Data.PUBLIC_IMAGE)
 
 
 def improve(data: bytes, extraction: Extraction, image: bool, read: ScanReader) -> str:

@@ -3026,6 +3026,18 @@ export type Estimate = {
      * Text
      */
     text: string;
+    /**
+     * Provider
+     */
+    provider?: string | null;
+    /**
+     * Model
+     */
+    model?: string | null;
+    /**
+     * Choice Pending
+     */
+    choice_pending?: boolean;
 };
 
 /**
@@ -6931,7 +6943,7 @@ export type SourceReview = {
 /**
  * SourceStatusIn
  *
- * Interruttore della fonte e, solo per i siti letti con una ricetta, «Leggi con il modello locale».
+ * Interruttore della fonte e, solo per i siti letti con una ricetta, «Leggi con l'AI invece della ricetta».
  */
 export type SourceStatusIn = {
     /**
@@ -6939,9 +6951,9 @@ export type SourceStatusIn = {
      */
     status?: 'attiva' | 'disattiva' | null;
     /**
-     * Local Reading
+     * Ai Reading
      */
-    local_reading?: boolean | null;
+    ai_reading?: boolean | null;
 };
 
 /**

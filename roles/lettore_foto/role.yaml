@@ -2,7 +2,7 @@ name: lettore_foto
 label: Lettore di foto
 group: Profilo e CV
 order: 11
-description: Legge le foto dei documenti quando l'OCR non basta (solo con un modello AI sul PC, con la visione)
+description: Legge foto e scansioni quando l'OCR non basta (documenti, locandine, PDF scansionati degli annunci); con un'AI in cloud i documenti personali arrivano solo come testo pseudonimizzato
 max_tokens: 4096
 requirements: {category: estrazione, vision: true}
 output_schema:

@@ -306,11 +306,11 @@ def fallback_fetch(session: Session, source: Source, query: SearchQuery, client:
     from searchjob.jobs.manual import fetch_page
     from searchjob.jobs.recipe import Recipe
     from searchjob.jobs.sources.extract_ai import local_turn, source_postings
-    from searchjob.jobs.sources.recipe_page import LOCAL_READING, uses_browser
+    from searchjob.jobs.sources.recipe_page import AI_READING, uses_browser
 
     url = source.config.get("url") or ""
-    local_only = bool(source.config.get(LOCAL_READING))  # «Leggi con il modello locale»: mai il cloud
-    local_turn(session, source.profile_id, local_only=local_only)  # tetto pieno: la pagina non si scarica
+    per_site = bool(source.config.get(AI_READING))  # «Leggi con l'AI»: sul PC finché manca la scelta iniziale
+    local_turn(session, source.profile_id, per_site=per_site)  # tetto pieno: la pagina non si scarica
     lim = limits(session)
     row = session.exec(select(SourceRecipe).where(SourceRecipe.source_id == source.id)).first()
     found: list[RawJob] = []  # annunci già nei dati della pagina resa, senza AI
@@ -322,7 +322,7 @@ def fallback_fetch(session: Session, source: Source, query: SearchQuery, client:
     else:
         html = fetch_page(url, client, respect_robots=lim.respect_robots, lim=lim)
     roles = expand_roles(query.roles)
-    read = mark_read_with(source_postings(session, source, html, url, query.roles, local_only=local_only,
+    read = mark_read_with(source_postings(session, source, html, url, query.roles, per_site=per_site,
                                           client=client, lim=lim), "browser" if browser else "pagina")
     return [j for j in read + found if not roles or any(r.lower() in (j.title or "").lower() for r in roles)]
 
