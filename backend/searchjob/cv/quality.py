@@ -5,13 +5,14 @@ I buchi tra un lavoro e l'altro sono calcolati sull'unione degli intervalli e no
 
 import re
 from dataclasses import dataclass, field
-from datetime import UTC, date, datetime
+from datetime import date
 from functools import lru_cache
 from pathlib import Path
 from typing import Any
 
 import yaml
 
+from searchjob.core import clock
 from searchjob.profiles import Sheet
 
 RULES = Path(__file__).parent / "data" / "quality_rules.yaml"
@@ -102,7 +103,7 @@ def _text_checks(sheet: Sheet) -> list[Suggestion]:
 
 
 def quality(sheet: Sheet, rendered_text: str | None, today: date | None = None) -> QualityReport:
-    today = today or datetime.now(UTC).date()
+    today = today or clock.today_rome()
     suggestions: list[Suggestion] = []
     if not sheet.work and not (sheet.basics.summary or "").strip():
         suggestions.append(Suggestion("vuoto", "Il CV è vuoto: aggiungi almeno un'esperienza o un profilo"))

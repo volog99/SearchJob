@@ -1,0 +1,6 @@
+| # | Errore | Gravità | Fase/Task | Regola applicata |
+|---|---|---|---|---|
+| C6 | Carlo ha aspettato la CI, rilanciato job e unito PR nella propria conversazione, che è salita a 148k (si ripete la 657) | Medio | Progettazione (Carlo) | Carlo non aspetta la CI, non esegue `gh pr checks` né `unisci-tappa`, non legge log; lo fa la sessione di regia fino alla chiusura (skill Carlo, sezione «Cosa Carlo non fa»; `docs/ottimizzazione/regia.md`) |
+| C7 | Detto al capo che la soglia di compattazione forse si sarebbe ricaricata da sola, senza verificarlo; vale solo dal riavvio | Banale | Progettazione (Carlo) | Una modifica alle impostazioni si annuncia «vale dal prossimo avvio», a meno che non sia stata provata nella sessione stessa |
+| C8 | Per spegnere Telegram ha cercato i token nei file di configurazione; il classificatore l'ha bloccato | Medio | Progettazione (Carlo) | Mai leggere o cercare file di credenziali; un servizio si spegne nel punto unico di invio (interruttore), il token lo revoca l'utente |
+| C9 | Dopo `gh run rerun`, `gh pr checks --watch` è uscito subito perché il rilancio non era ancora registrato, e l'unione è stata tentata troppo presto | Banale | Progettazione (Carlo) | Il rilancio e l'attesa li fa `unisci-tappa.sh` (sessione `processo-2`); a mano, dopo un rerun si aspetta con `gh run watch <id>` |

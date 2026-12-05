@@ -10,6 +10,7 @@ from datetime import date
 
 from rapidfuzz import fuzz, utils
 
+from searchjob.core import clock
 from searchjob.profiles import Sheet, normalize_name
 from searchjob.profiles.dates import PartialDate, months_between, parse_it_date
 
@@ -36,7 +37,7 @@ def _master_text(master: Sheet) -> str:
 
 
 def experience_years(master: Sheet, today: date | None = None) -> float:
-    today = today or date.today()
+    today = today or clock.today_rome()
     months = 0
     for w in master.work:
         start = parse_it_date(w.startDate)

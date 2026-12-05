@@ -5,7 +5,6 @@ import io
 import re
 import uuid
 from dataclasses import asdict
-from datetime import date
 from html import unescape
 from pathlib import Path
 from typing import Any, Literal
@@ -14,6 +13,7 @@ from jinja2 import Environment, FileSystemLoader, select_autoescape
 from pypdf import PdfReader
 from sqlmodel import Session, func, select
 
+from searchjob.core import clock
 from searchjob.core.files import save_file
 from searchjob.cv.ats_pdf import check_pdf
 from searchjob.cv.docx import render_docx as _render_docx
@@ -97,7 +97,7 @@ def render_letter_html(sheet: Sheet, contacts: Contacts, paragraphs: list[str], 
                        lang: str = "it") -> str:
     return _ENV.get_template("lettera.html.j2").render(
         basics=sheet.basics, contacts=contacts, paragraphs=paragraphs, company=company, lang=lang,
-        date=date.today().strftime("%d/%m/%Y"))
+        date=clock.today_rome().strftime("%d/%m/%Y"))
 
 
 def html_to_pdf(html: str) -> bytes:

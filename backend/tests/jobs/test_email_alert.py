@@ -1,5 +1,5 @@
 import uuid
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
@@ -8,6 +8,7 @@ import pytest
 from sqlmodel import Session, select
 
 from searchjob.applications.models import MailAccount
+from searchjob.core import clock
 from searchjob.core.vault import vault
 from searchjob.jobs.models import Source
 from searchjob.jobs.sources import SearchQuery, fetch_source
@@ -122,6 +123,34 @@ def test_fetch_never_marks_seen(db: Session, monkeypatch: Any) -> None:
     assert log["host"] == "imap.example.com" and log["port"] == 993 and log["initial_folder"] is None
     assert source.status == "attiva" and source.last_run_at is not None
     assert source.last_run_at.date() == datetime.now(UTC).date()  # last_run_at è in UTC
+
+
+def test_first_fetch_window_counts_from_rome_day(db: Session, monkeypatch: Any) -> None:
+    """SB3: la prima lettura parte da «oggi» a Roma meno la finestra, non dal giorno del PC."""
+    from searchjob.jobs.sources.email_alert import WINDOW_DAYS
+
+    source = _setup(db, monkeypatch, fail=False)
+    seen: list[date] = []
+    monkeypatch.setattr(clock, "today_rome", lambda now=None: date(2026, 1, 16))
+    monkeypatch.setattr(imap, "fetch_alert_messages", lambda account, password, folder, since: seen.append(since) or [])
+    fetch_source(db, source, SearchQuery(), httpx.Client())
+    assert seen == [date(2026, 1, 16) - timedelta(days=WINDOW_DAYS)]
+
+
+@pytest.mark.parametrize(("last_run", "since"), [(datetime(2026, 1, 15, 10, tzinfo=UTC), date(2026, 1, 14)),
+                                                 (datetime(2026, 1, 15, 23, 30, tzinfo=UTC), date(2026, 1, 15))])
+def test_next_fetch_starts_the_rome_day_before_the_last_run(db: Session, monkeypatch: Any, last_run: datetime,
+                                                            since: date) -> None:
+    """Giorno a Roma dell'ultima lettura, con un giorno di margine come in mail/replies.py: il server IMAP confronta
+    solo la data, nel suo fuso, e un margine stretto perderebbe gli avvisi arrivati intorno a mezzanotte."""
+    source = _setup(db, monkeypatch, fail=False)
+    source.last_run_at = last_run
+    db.add(source)
+    db.commit()
+    seen: list[date] = []
+    monkeypatch.setattr(imap, "fetch_alert_messages", lambda account, password, folder, since: seen.append(since) or [])
+    fetch_source(db, source, SearchQuery(), httpx.Client())
+    assert seen == [since]
 
 
 def test_wrong_credentials_sets_source_error(db: Session, monkeypatch: Any) -> None:

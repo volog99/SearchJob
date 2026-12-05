@@ -2,11 +2,13 @@ import io
 import os
 import sqlite3
 import zipfile
+from datetime import date
 from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
 
+from searchjob.core import clock
 from searchjob.core.backup import MAGIC, BackupError, make_backup, restore_backup
 from searchjob.core.config import settings
 from searchjob.core.dbcheck import code_head
@@ -64,7 +66,9 @@ def test_restore_route_reads_the_uploaded_file(client: TestClient, superuser_tok
     assert ok.status_code == 200 and (dest / "files" / "p1" / "cv.pdf").read_bytes() == b"CIFRATO"
 
 
-def test_backup_requires_unlocked_vault(client: TestClient, superuser_token_headers: dict[str, str]) -> None:
+def test_backup_requires_unlocked_vault(client: TestClient, superuser_token_headers: dict[str, str],
+                                       monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(clock, "today_rome", lambda now=None: date(2026, 1, 16))  # niente tempo reale (SB3)
     vault.reset()
     vault.setup("password-test")
     vault.lock()
@@ -74,6 +78,7 @@ def test_backup_requires_unlocked_vault(client: TestClient, superuser_token_head
     # senza master password (spec 2026-11-12) la password del backup è libera e il file porta la chiave
     ok = client.post(f"{settings.API_V1_STR}/backup", json={"password": "altra-password"}, headers=superuser_token_headers)
     assert ok.status_code == 200 and vault.key() not in ok.content
+    assert 'filename="searchjob-backup-20260116.sjbak"' in ok.headers["content-disposition"]  # giorno a Roma
 
 
 def test_pending_restore_drops_old_wal_and_shm(tmp_path: Path) -> None:
