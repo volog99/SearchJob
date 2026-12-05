@@ -5,11 +5,11 @@ giorno 83, cioè 7 giorni prima. Campi vuoti o SFL non attivo → nessun promemo
 in automatico: il promemoria porta alla pagina ufficiale."""
 
 import time
-from datetime import UTC, date, datetime, timedelta
+from datetime import date, timedelta
 
 from sqlmodel import Session, select
 
-from searchjob.core import tasks
+from searchjob.core import clock, tasks
 from searchjob.core.config import settings
 from searchjob.core.db import engine
 from searchjob.notifications.service import notify
@@ -46,7 +46,7 @@ def poll_sfl() -> None:
         return
     _last_check = time.monotonic()
     with Session(engine) as session:
-        sfl_reminders(session, datetime.now(UTC).date())
+        sfl_reminders(session, clock.today_rome())
 
 
 if settings.SCHEDULE_SEARCH:

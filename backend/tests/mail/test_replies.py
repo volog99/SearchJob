@@ -11,6 +11,7 @@ from sqlmodel import Session, select
 from searchjob.ai import runner
 from searchjob.ai.models import ProviderConnection
 from searchjob.applications.models import Application, ApplicationEvent, MailAccount
+from searchjob.core import clock
 from searchjob.core.config import settings
 from searchjob.core.vault import vault
 from searchjob.jobs.models import Job
@@ -219,9 +220,10 @@ def test_inbox_read_only_since_last_time(env: dict[str, Any], monkeypatch: pytes
     _account(db, profile)
     seen: list[date] = []
     monkeypatch.setattr(replies, "fetch_inbox", lambda account, password, since: seen.append(since) or [])
+    monkeypatch.setattr(clock, "today_rome", lambda now=None: date(2026, 1, 16))  # niente tempo reale (SB3)
     replies.process_replies(db, profile)
     replies.process_replies(db, profile)
-    assert seen[0] <= date.today() - timedelta(days=14) and seen[1] >= date.today() - timedelta(days=1)
+    assert seen == [date(2026, 1, 2), date(2026, 1, 15)]  # 14 giorni la prima volta, poi un giorno di margine
 
 
 def test_fake_institution_email_flagged(env: dict[str, Any], monkeypatch: pytest.MonkeyPatch) -> None:

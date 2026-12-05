@@ -25,7 +25,7 @@ class DevLog:
     missing: bool = False
 
 
-_cache: dict[Path, tuple[float, DevLog]] = {}
+_cache: dict[Path, tuple[tuple[int, int], DevLog]] = {}
 
 
 def _cells(line: str) -> list[str]:
@@ -75,11 +75,12 @@ def _parse(text: str) -> DevLog:
 def read(path: Path | None = None) -> DevLog:
     path = path or DEV_LOG
     try:
-        mtime = path.stat().st_mtime
+        stat = path.stat()
     except OSError:
         return DevLog(missing=True)
-    if (cached := _cache.get(path)) and cached[0] == mtime:
+    key = (stat.st_mtime_ns, stat.st_size)  # non il solo mtime: su Windows due scritture ravvicinate lo condividono
+    if (cached := _cache.get(path)) and cached[0] == key:
         return cached[1]
     log = _parse(path.read_text(encoding="utf-8"))
-    _cache[path] = (mtime, log)
+    _cache[path] = (key, log)
     return log
