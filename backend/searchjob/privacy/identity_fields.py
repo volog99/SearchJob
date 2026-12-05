@@ -27,8 +27,10 @@ _HEADER = re.compile(
 # a inizio riga: davanti solo rumore dell'OCR («|| », «_ », «— », «‘») o il numero del campo
 _LINE_START = re.compile(r"[\W_]*(?:\(?\d{1,2}[a-z]?[.)][\W_]*)?")
 _BORN = re.compile(r"nat[oa] il", re.I)
-_BIRTHPLACE = re.compile(r"^([\W_]*a\s+)\S.*$")  # «a CREMA ( CR )» sotto «nato il …» nella carta cartacea
+_BIRTHPLACE = re.compile(r"^([\W_]*a\s+)\S.*$", re.I)  # «a CREMA ( CR )» sotto «nato il …» nella carta cartacea
 _ALNUM = re.compile(r"[^\W_]")
+_FIELD_NO = re.compile(r"\(\s*[^\W_]{0,2}\s*\)?")  # numero del campo, anche letto male: «(l)», «(I)», «(1»
+_TWO_ALNUM = re.compile(r"[^\W_]{2}")  # un valore vero ha almeno due lettere o cifre di fila
 # Patente europea: 1 cognome, 2 nome, 3 data e luogo di nascita, 5 numero, 8 residenza (4a-4c e 9 restano)
 _LICENCE = re.compile(r"PATENTE|DRIVING LICEN[CS]E|PERMIS DE CONDUIRE", re.I)
 _LICENCE_FIELD = re.compile(r"^(\s*[12358]\.[ \t]+)(\S.*)$")
@@ -50,7 +52,7 @@ def _mask_line(line: str) -> tuple[str, bool, bool]:
         end = headers[i + 1].start() if i + 1 < len(headers) else len(line)
         value = line[m.end():end]
         out.append(line[last:m.end()])
-        if value.strip():
+        if _TWO_ALNUM.search(_FIELD_NO.sub("", value)):
             values = True
             lead = value[:len(value) - len(value.lstrip())]
             trail = value[len(value.rstrip()):]
