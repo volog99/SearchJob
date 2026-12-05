@@ -295,6 +295,7 @@ def _load_more(page: Any, html: str, left_ms: Any, pace: Any) -> tuple[str, bool
                 page.mouse.wheel(0, height or 10_000)
             _quiet(page, asked, left_ms)
             after = _measure(page)
+            current = page.content()[:HTML_MAX] if after[0] else html
         except PlaywrightError:
             return html, False  # pagina chiusa o cambiata a metà del passo
         if not after[0]:
@@ -304,7 +305,7 @@ def _load_more(page: Any, html: str, left_ms: Any, pace: Any) -> tuple[str, bool
             clicks = False  # il pulsante non porta altri annunci: non si clicca più
         elif button is None and not grew and asked[0] == start:
             break  # in fondo e niente di nuovo
-        html, before = page.content()[:HTML_MAX], after
+        html, before = current, after
     return html, True
 
 
