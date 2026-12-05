@@ -116,7 +116,7 @@ async def main():
         await pg.keyboard.press("s")
         await pg.wait_for_timeout(120)
         t1 = await pg.evaluate("()=>document.querySelector('[data-act=save]').innerText")
-        rep(t0 != t1, "S cambia Salva/Salvato (%s → %s)" % (t0.strip(), t1.strip()))
+        rep(t0 != t1, "S cambia Salva/Salvato (%s → %s)" % (" ".join(t0.split()), " ".join(t1.split())))
         await pg.keyboard.press("d")
         await pg.wait_for_timeout(120)
         rep(await pg.evaluate(ov) > 0, "D apre i dettagli della ricerca")
@@ -132,11 +132,14 @@ async def main():
             or await pg.evaluate("location.hash") != "#annunci-interporto",
             "C crea la candidatura",
         )
-        # Esc, ritorno del focus e trappola per ogni finestra
+        # Esc, ritorno del focus e trappola per ogni finestra. Il blocco B ha spostato «Attività» (acts) dalla testata
+        # alla barra di stato e vi ha aggiunto «Le mie azioni» (mine): si cercano anche lì (#gbar), se no le loro
+        # finestre escono dal controllo (da 94 a 90 righe).
         openers = await pg.evaluate(
-            "()=>[...document.querySelectorAll('header [data-act],#side [data-act]')].map(e=>e.getAttribute('data-act'))"
+            "()=>[...new Set([...document.querySelectorAll('header [data-act],#side [data-act],#gbar [data-act]')].map(e=>e.getAttribute('data-act')))]"
         )
         for r, sel in [("pannello", "[data-act=%s]" % a) for a in openers] + [
+            ("candidature", "[data-man=open]"),
             ("annunci-rossi", "[data-act=pop]"),
             ("pannello", "[data-act=newsearch]"),
             ("contatti", "[data-draft]"),
