@@ -26,6 +26,7 @@ from searchjob.api.routes import (
     find_sources,
     findings,
     insights,
+    job_attachments,
     job_compare,
     jobmap,
     jobs,
@@ -47,6 +48,7 @@ from searchjob.api.routes import (
     sheet_items,
     sources,
     sources_limits,
+    sources_raw,
     stories,
     tasks,
     updates,
@@ -66,6 +68,7 @@ for module in (actions, login, users, utils, vault, tasks, profiles, ai_settings
                applications, backup, assistant, connectors, plugins, devmode, sources_limits,
                find_sources, stories, companies, contacts, contacts_crm, courses, obligations, offers, insights, catalog_setup, catalog, dashboard_api,
                notes_api, agent_errors_api, keys, letters, quicksearch_api, affinity_api, saved_searches, job_compare,
+               job_attachments, sources_raw,
                jobmap, maintenance, updates, mcp_config, career):
     api_router.include_router(module.router)
 

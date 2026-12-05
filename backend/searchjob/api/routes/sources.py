@@ -8,7 +8,7 @@ from sqlmodel import Session
 
 from searchjob.api.deps import CurrentUser, SessionDep
 from searchjob.core import tasks
-from searchjob.jobs import discovery, find_sources
+from searchjob.jobs import discovery, find_sources, rawdata
 from searchjob.jobs.models import Source
 from searchjob.jobs.sources import (
     KEY_SOURCES,
@@ -17,7 +17,7 @@ from searchjob.jobs.sources import (
     validate_source_config,
 )
 from searchjob.jobs.sources.base import SourceKind
-from searchjob.jobs.sources.recipe_page import LOCAL_READING
+from searchjob.jobs.sources.recipe_page import AI_READING
 from searchjob.models import Message
 from searchjob.profiles.models import get_owned_profile
 
@@ -31,9 +31,9 @@ class SourceIn(BaseModel):
 
 
 class SourceStatusIn(BaseModel):
-    """Interruttore della fonte e, solo per i siti letti con una ricetta, «Leggi con il modello locale»."""
+    """Interruttore della fonte e, solo per i siti letti con una ricetta, «Leggi con l'AI invece della ricetta»."""
     status: Literal["attiva", "disattiva"] | None = None
-    local_reading: bool | None = None
+    ai_reading: bool | None = None
 
 
 def _owned_source(session: Session, user: Any, source_id: uuid.UUID) -> Source:
@@ -86,11 +86,11 @@ def set_source_status(source_id: uuid.UUID, body: SourceStatusIn, session: Sessi
     source = _owned_source(session, user, source_id)
     if body.status == "attiva" and (reason := missing_key(source.kind)):
         raise HTTPException(409, reason)  # senza chiave l'interruttore resta spento
-    if body.local_reading is not None:
+    if body.ai_reading is not None:
         if source.kind != "recipe_page":
-            raise HTTPException(422, "Il modello locale si sceglie solo per i siti letti con una ricetta")
-        source.config = {**source.config, LOCAL_READING: body.local_reading}
-        if body.local_reading and source.status == "da_aggiornare":  # pausa per ricetta rotta: ora non serve più
+            raise HTTPException(422, "La lettura con l'AI si sceglie solo per i siti letti con una ricetta")
+        source.config = {**source.config, AI_READING: body.ai_reading}
+        if body.ai_reading and source.status == "da_aggiornare":  # pausa per ricetta rotta: ora non serve più
             source.status, source.last_error = "attiva", None
     if body.status is not None:
         source.status, source.last_error = body.status, None
@@ -104,6 +104,7 @@ def set_source_status(source_id: uuid.UUID, body: SourceStatusIn, session: Sessi
 def delete_source(source_id: uuid.UUID, session: SessionDep, user: CurrentUser) -> Message:
     session.delete(_owned_source(session, user, source_id))
     session.commit()
+    rawdata.delete(source_id)  # dati grezzi delle pagine rese (spec js-formati §6)
     return Message(message="Fonte eliminata")
 
 

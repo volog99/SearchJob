@@ -15,7 +15,7 @@ import tempfile
 from typing import Any
 
 from searchjob.ai.catalog import load_catalog
-from searchjob.ai.providers.base import Completion, ProviderError, Usage
+from searchjob.ai.providers.base import Completion, ProviderError, Usage, has_images
 
 NAME = "claude_abbonamento"
 LOGIN_HINT = "apri un terminale ed esegui `claude`, poi accedi con il tuo abbonamento"
@@ -132,6 +132,7 @@ def _execute(argv: list[str], stdin: str | None, timeout: float, cwd: str) -> su
 class ClaudeCliProvider:
     name = NAME
     is_local = False
+    accepts_images = False  # il programma riceve una trascrizione di testo: un'immagine non si manda mai
 
     def __init__(self, timeout: float = TIMEOUT_S) -> None:
         self._timeout = timeout
@@ -154,6 +155,8 @@ class ClaudeCliProvider:
         self, messages: list[dict], *, model: str, system: str | None = None,
         json_schema: dict | None = None, max_tokens: int = 4096,
     ) -> Completion:
+        if has_images(messages):
+            raise ProviderError("bad_request", "L'abbonamento Claude non riceve immagini")
         args = ["-p", "--output-format", "json", "--tools", "", *ISOLATION, "--system-prompt", SYSTEM]
         if model:
             if not _MODEL_RE.match(model):

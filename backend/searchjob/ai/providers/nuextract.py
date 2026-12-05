@@ -13,7 +13,7 @@ from typing import Any
 import jsonschema  # type: ignore[import-untyped]
 
 from searchjob.ai.jsonutil import extract_json
-from searchjob.ai.providers.base import Completion
+from searchjob.ai.providers.base import Completion, ProviderError, has_images
 from searchjob.ai.providers.openai_compat import OpenAICompatProvider
 
 _FORMATS = {"email": "email", "date": "date", "date-time": "date-time"}
@@ -105,6 +105,7 @@ class NuExtractProvider:
         self._inner = inner
         self.name = inner.name
         self.is_local = inner.is_local
+        self.accepts_images = inner.accepts_images  # Ollama serve anche i modelli con la visione (es. qwen3-vl)
 
     def complete(
         self, messages: list[dict[str, Any]], *, model: str, system: str | None = None,
@@ -113,6 +114,8 @@ class NuExtractProvider:
         if not is_nuextract(model):
             return self._inner.complete(messages, model=model, system=system, json_schema=json_schema,
                                         max_tokens=max_tokens)
+        if has_images(messages):  # NuExtract legge solo testo
+            raise ProviderError("bad_request", "NuExtract non legge le immagini")
         msgs = [{"role": "template", "content": json.dumps(to_template(json_schema), ensure_ascii=False)}] \
             if json_schema else []
         if system:

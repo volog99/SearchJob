@@ -16,6 +16,8 @@ PAGE = (FIX / "endpoint_page.html").read_text(encoding="utf-8")
 HITS = (FIX / "endpoint_algolia.json").read_text(encoding="utf-8")
 KEY = "0123456789abcdef0123456789abcdef"
 ALGOLIA = "https://finto123-dsn.algolia.net/1/indexes/jobs_it?query=&hitsPerPage=50"
+SITE = "https://dittafinta.it/lavora"
+OWN = "https://dittafinta.it/api/offerte?q="  # stesso sito: senza chiave si accetta
 
 
 def _cap(**over: Any) -> Captured:
@@ -26,14 +28,14 @@ def _cap(**over: Any) -> Captured:
 
 
 def test_search_only_key_declared_by_page_is_accepted() -> None:
-    found = select_endpoints([_cap()], PAGE)
+    found = select_endpoints([_cap()], PAGE, SITE)
     assert found == [Endpoint(url=ALGOLIA, method="GET", params={"query": "", "hitsPerPage": "50"},
                               key_kind="sola_ricerca",
                               headers={"x-algolia-api-key": KEY, "x-algolia-application-id": "FINTO123"})]
 
 
 def test_endpoint_without_key_is_accepted() -> None:
-    found = select_endpoints([_cap(request_headers={})], PAGE)
+    found = select_endpoints([_cap(url=OWN, request_headers={})], PAGE, SITE)
     assert found[0].key_kind == "nessuna" and found[0].headers == {}
 
 
@@ -47,9 +49,10 @@ def test_endpoint_without_key_is_accepted() -> None:
     {"content_type": "text/html"},
     {"body": json.dumps({"utenti": [{"nome": "Mario"}]})},  # non sono annunci
     {"method": "POST"},  # l'adattatore legge solo con GET
+    {"request_headers": {}},  # altro sito senza la chiave della pagina (errore 635)
 ])
 def test_rejected(over: dict[str, Any]) -> None:
-    assert select_endpoints([_cap(**over)], PAGE) == []
+    assert select_endpoints([_cap(**over)], PAGE, SITE) == []
 
 
 def test_adapter_uses_safe_get(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -60,7 +63,7 @@ def test_adapter_uses_safe_get(monkeypatch: pytest.MonkeyPatch) -> None:
         return httpx.Response(200, text=HITS, request=httpx.Request("GET", url))
 
     monkeypatch.setattr(webpolicy, "safe_get", fake_safe_get)
-    endpoint = select_endpoints([_cap()], PAGE)[0]
+    endpoint = select_endpoints([_cap()], PAGE, SITE)[0]
     source = Source(kind="public_endpoint", name="Ditta Finta",
                     config={"url": "https://dittafinta.it/lavora", "endpoint": endpoint.__dict__})
     with httpx.Client() as client:

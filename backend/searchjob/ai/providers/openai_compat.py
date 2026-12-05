@@ -8,6 +8,8 @@ from searchjob.ai.providers.base import Completion, Usage, readable, send, share
 
 
 class OpenAICompatProvider:
+    accepts_images = True  # parti `image_url`: il formato è già quello dell'API (il modello deve avere la visione)
+
     def __init__(self, base_url: str, api_key: str | None, *, is_local: bool,
                  name: str = "openai_compat", client: httpx.Client | None = None) -> None:
         self.name = name

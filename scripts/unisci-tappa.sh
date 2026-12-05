@@ -22,13 +22,16 @@ git checkout -q main
 git pull -q --ff-only origin main || { echo "unisci: unita, ma pull ff-only di main fallito"; exit 1; }
 wtr=0
 # Col merge squash il branch non risulta «unito» a main: si toglie il worktree del branch della PR (unita su GitHub),
-# solo se pulito; i worktree degli agenti sono bloccati, quindi serve -f -f.
+# ovunque sia (anche accanto al repo, errore J2-8), solo se pulito e mai il checkout principale (prima voce della
+# lista); i worktree degli agenti sono bloccati, quindi serve -f -f.
 while IFS= read -r wt; do
   br=$(git -C "$wt" rev-parse --abbrev-ref HEAD 2>/dev/null)
   [ "$br" = "$head" ] || continue
   [ -z "$(git -C "$wt" status --porcelain --untracked-files=no)" ] || { echo "unisci: $wt ha modifiche, lasciato"; continue; }
-  git worktree remove -f -f "$wt" && wtr=$((wtr+1))
-done < <(git worktree list --porcelain | sed -n 's/^worktree //p' | grep '/\.claude/worktrees/')
+  # su Windows la cartella resta in uso finché l'agente che aspettava la CI è vivo (errore 651): si dice, non si tace
+  git worktree remove -f -f "$wt" 2>/dev/null && wtr=$((wtr+1)) ||
+    echo "unisci: $wt in uso, da togliere a fine blocco: git worktree remove -f -f \"$wt\" && git worktree prune"
+done < <(git worktree list --porcelain | sed -n 's/^worktree //p' | tail -n +2)
 git worktree list --porcelain | grep -qx "branch refs/heads/$head" || git branch -D "$head" >/dev/null 2>&1 || true
 git worktree prune
 brr=0

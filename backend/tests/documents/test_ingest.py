@@ -129,3 +129,55 @@ def test_old_vault_error_is_retried_on_unlock(db: Session, profile: Profile) -> 
     assert resume_after_unlock(db) == 1
     db.refresh(doc)
     assert doc.status == "caricato" and doc.status_message is None
+
+
+def test_job_attachment_is_read_but_never_analyzed_for_the_profile(db: Session, profile: Profile,
+                                                                  monkeypatch: pytest.MonkeyPatch) -> None:
+    """Un allegato di un annuncio (spec JS e formati §6) non è un documento dell'utente: niente analisi per il profilo,
+    che ne farebbe proposte di dati personali presi dal bando."""
+    from searchjob.jobs.models import Job
+    from searchjob.profiles import proposals  # noqa: F401  (registra document.analyze)
+
+    job = Job(profile_id=profile.id, url="https://ente-finto.it/bando", data={"title": "Magazziniere"})
+    db.add(job)
+    db.commit()
+    submitted: list[str] = []
+    real_submit = tasks.submit
+    monkeypatch.setattr(tasks, "submit", lambda kind, payload, **kw: (submitted.append(kind),
+                                                                       real_submit(kind, payload, **kw))[1])
+    doc = ingest_upload(db, profile, "bando.pdf", make_pdf(["Requisiti: patente B"]), category="annuncio",
+                        job_id=job.id)
+    assert (doc.category, doc.job_id) == ("annuncio", job.id)
+    tasks.run_pending(ignore_schedule=True)
+    db.refresh(doc)
+    assert "patente B" in (doc.text or "") and doc.status == "testo_estratto"
+    assert (doc.phase, doc.progress) == ("fatto", 100)
+    assert "document.analyze" not in submitted
+
+
+def test_same_file_already_in_the_archive_gets_the_job_link(db: Session, profile: Profile) -> None:
+    from searchjob.jobs.models import Job
+
+    job = Job(profile_id=profile.id, url="https://ente-finto.it/bando-2")
+    db.add(job)
+    db.commit()
+    data = make_pdf(["Bando caricato a mano"])
+    mine = ingest_upload(db, profile, "bando.pdf", data)
+    again = ingest_upload(db, profile, "bando.pdf", data, category="annuncio", job_id=job.id)
+    assert again.id == mine.id and again.job_id == job.id
+    assert again.category != "annuncio"  # la categoria scelta prima resta
+
+
+def test_identity_document_is_never_linked_to_a_job(db: Session, profile: Profile) -> None:
+    from searchjob.jobs.models import Job
+
+    job = Job(profile_id=profile.id, url="https://ente-finto.it/bando-3")
+    db.add(job)
+    db.commit()
+    data = make_pdf(["Documento finto"])
+    mine = ingest_upload(db, profile, "documento.pdf", data)
+    mine.category = "identita"
+    db.add(mine)
+    db.commit()
+    again = ingest_upload(db, profile, "allegato.pdf", data, category="annuncio", job_id=job.id)
+    assert again.id == mine.id and again.job_id is None

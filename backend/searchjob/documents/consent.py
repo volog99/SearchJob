@@ -1,0 +1,76 @@
+"""Documenti d'identità o nel dubbio e conferme dell'utente (spec Provider AI liberi §5.1, §5.3).
+
+Il riconoscimento avviene sul PC, prima di qualunque invio all'AI. «Nel dubbio è identità»: un documento che l'OCR
+legge troppo male per escluderlo non va al cloud senza conferma. La domanda («identita», a quale provider) si salva
+nello stato del documento (`da_confermare`), così la rotta risponde senza rifare l'OCR.
+"""
+
+import re
+from typing import Literal
+
+from searchjob.documents import CONSENT_PENDING, CONSENT_PHASE, IDENTITY_LABEL
+from searchjob.documents.classify import classify
+from searchjob.documents.identity import detect_identity
+from searchjob.documents.models import JOB_FILE, Document
+from searchjob.documents.readers import IMAGE_EXT
+from searchjob.documents.vision import needs_help
+
+PENDING, PHASE = CONSENT_PENDING, CONSENT_PHASE
+Kind = Literal["identita", "dubbio"]
+
+_ASKS = {
+    "identita": "Può essere un documento d'identità: per leggerlo con {provider} serve la tua conferma",
+    "immagine": "Per mandare l'immagine intera a {provider} serve la tua conferma",
+}
+_PARSE = {kind: re.compile("^" + re.escape(text).replace(re.escape("{provider}"), "(?P<provider>.+)") + "$")
+          for kind, text in _ASKS.items()}
+_NOT_READ = (None, "testo")  # testo già nel file (o nulla): la confidenza dell'OCR non dice niente
+
+
+def identity_type(doc: Document) -> str | None:
+    """Il tipo d'identità riconosciuto sul PC, o None: testo (parole, MRZ), tipi d'identità di `tipi.yaml`,
+    categoria scelta dall'utente (vale sempre, anche con un testo chiarissimo)."""
+    if label := detect_identity(doc.text):
+        return label
+    if (found := classify(doc.text)) and found.category == "identita":
+        return found.doc_type
+    return (doc.doc_type or IDENTITY_LABEL) if doc.category == "identita" else None
+
+
+def _scannable(name: str) -> bool:
+    """Foto o PDF (una scansione senza testo): può essere la copia di un documento d'identità."""
+    ext = "." + name.rsplit(".", 1)[-1].lower() if "." in name else ""
+    return ext in IMAGE_EXT or ext == ".pdf"
+
+
+def in_doubt(doc: Document) -> bool:
+    """Testo letto dall'OCR (o rifatto dall'AI su un OCR incerto) sotto la soglia e nessun tipo riconosciuto, o
+    categoria vuota con testo vuoto. L'allegato di un annuncio non parla dell'utente: mai nel dubbio."""
+    if doc.category == JOB_FILE:
+        return False
+    if not doc.category and not (doc.text or "").strip():
+        return _scannable(doc.original_name)  # un .docx o un .txt vuoto non nasconde un documento d'identità
+    return doc.read_method not in _NOT_READ and needs_help(doc.ocr_confidence) and classify(doc.text) is None
+
+
+def sensitivity(doc: Document) -> tuple[Kind, str | None] | None:
+    """(«identita», tipo) o («dubbio», None) per i documenti che al cloud vanno solo con conferma; None per gli altri."""
+    if label := identity_type(doc):
+        return "identita", label
+    return ("dubbio", None) if in_doubt(doc) else None
+
+
+def ask(doc: Document, kind: str, provider: str) -> None:
+    """Il documento si ferma qui finché l'utente non conferma con un clic («Leggi con l'AI»)."""
+    doc.status, doc.status_message = PENDING, _ASKS[kind].format(provider=provider)
+    doc.phase, doc.progress = PHASE, 100
+
+
+def pending(doc: Document) -> tuple[str, str] | None:
+    """(cosa chiedere, a chi) dallo stato salvato, o None se il documento non aspetta una conferma."""
+    if doc.status != PENDING:
+        return None
+    for kind, pattern in _PARSE.items():
+        if m := pattern.match(doc.status_message or ""):
+            return kind, m.group("provider")
+    return "identita", "AI"  # messaggio rovinato: si chiede comunque la conferma più prudente

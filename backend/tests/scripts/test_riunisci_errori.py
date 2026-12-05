@@ -18,11 +18,11 @@ HEAD = "| # | Errore | Gravità | Fase/Task | Regola applicata |\n|---|---|---|-
 def _folder(tmp_path: Path) -> Path:
     (tmp_path / "errori.md").write_text(
         "# Registro finto\n\n" + HEAD + "| 7 | Errore vecchio | Banale | T1 | Regola vecchia |\n"
-        "| 9 | Altro errore | Medio | T2 | Regola `a | b` |", encoding="utf-8")  # senza a capo finale
+        "| 9 | Altro errore | Medio | T2 | Regola `a \\| b` |", encoding="utf-8")  # senza a capo finale
     (tmp_path / "errori-t21.md").write_text(
         "# Errori della tappa T21\n\n" + HEAD + "| ? | Primo di T21 | Medio | T21 | Regola uno |\n"
-        "| — | Secondo di T21 | Grave | T21 | Regola `x | y` |\n", encoding="utf-8")
-    (tmp_path / "errori-t20.md").write_text("| 1 | Unico di T20 | Basso | T20 | Regola due |\n", encoding="utf-8")
+        "| — | Secondo di T21 | Grave | T21 | Regola `x \\| y` |\n", encoding="utf-8")
+    (tmp_path / "errori-t20.md").write_text("| 1 | Unico di T20 | Banale | T20 | Regola due |\n", encoding="utf-8")
     return tmp_path
 
 
@@ -31,10 +31,10 @@ def test_rows_appended_renumbered_in_tappa_order(tmp_path: Path) -> None:
     assert riunisci.merge(folder) == 3
     lines = (folder / "errori.md").read_text(encoding="utf-8").splitlines()
     assert lines[-4:] == [
-        "| 9 | Altro errore | Medio | T2 | Regola `a | b` |",
-        "| 10 | Unico di T20 | Basso | T20 | Regola due |",
+        "| 9 | Altro errore | Medio | T2 | Regola `a \\| b` |",
+        "| 10 | Unico di T20 | Banale | T20 | Regola due |",
         "| 11 | Primo di T21 | Medio | T21 | Regola uno |",
-        "| 12 | Secondo di T21 | Grave | T21 | Regola `x | y` |",
+        "| 12 | Secondo di T21 | Grave | T21 | Regola `x \\| y` |",
     ]
 
 
@@ -99,3 +99,12 @@ def test_second_run_after_failed_delete_adds_nothing(tmp_path: Path) -> None:
     assert riunisci.merge(folder) == 0
     assert (folder / "errori.md").read_text(encoding="utf-8") == after_first
     assert not (folder / "errori-t20.md").exists()
+
+
+def test_broken_rows_stop_the_merge_and_change_nothing(tmp_path: Path) -> None:
+    folder = _folder(tmp_path)
+    (folder / "errori-t22.md").write_text("| 1 | Voce senza regola | Basso | T22 |  |\n", encoding="utf-8")
+    before = {p.name: p.read_text(encoding="utf-8") for p in folder.iterdir()}
+    with pytest.raises(ValueError, match="errori-t22.md:1:"):
+        riunisci.merge(folder)
+    assert {p.name: p.read_text(encoding="utf-8") for p in folder.iterdir()} == before

@@ -126,3 +126,74 @@ test("finestra «Dati trovati»: annulla un dato aggiunto e accetta uno da confe
   await expect(found.getByText("aggiunto")).toBeVisible()
   expect(calls).toEqual(["undo", "accept"])
 })
+
+// Provider AI liberi §5.1: un documento «da confermare» non parte mai senza un clic; «Annulla» non avvia nulla.
+test("documento da confermare: «Leggi con l'AI» chiede prima, «Annulla» non avvia nulla", async ({
+  page,
+}) => {
+  const sent: string[] = []
+  await page.route("**/api/v1/profiles/*/archive*", (route) =>
+    route.fulfill({
+      json: [
+        {
+          category: "altro",
+          warnings: {},
+          documents: [
+            {
+              id: "d9",
+              original_name: "foto-documento.jpg",
+              archive_name: null,
+              category: null,
+              doc_type: null,
+              side: null,
+              group_id: null,
+              expiry: null,
+              status: "da_confermare",
+              status_message:
+                "Può essere un documento d'identità: per leggerlo con Claude serve la tua conferma",
+              ocr_confidence: 31,
+              read_method: "ocr",
+              cloud_image_ok: false,
+              phase: "da confermare",
+              progress: 100,
+              created_at: "2026-12-05T10:00:00",
+              needs_manual: false,
+            },
+          ],
+        },
+      ],
+    }),
+  )
+  await page.route("**/api/v1/documents/d9/analyze", (route) => {
+    const body = route.request().postData() ?? ""
+    sent.push(body)
+    if (!body.includes("identita"))
+      return route.fulfill({
+        status: 409,
+        json: {
+          detail: "Serve la tua conferma",
+          ask: "identita",
+          provider: "Claude",
+        },
+      })
+    return route.fulfill({
+      json: { id: "t1", kind: "document.extract", status: "queued" },
+    })
+  })
+  await newProfile(page, `Conferma ${Date.now()}`)
+  const read = page.getByRole("button", { name: "Leggi con l'AI" })
+  await read.waitFor()
+  await read.click()
+  const dialog = page.getByTestId("conferma-documento")
+  await expect(dialog).toContainText("Claude (cloud)")
+  await expect(dialog).toContainText("senza nome, codici e righe MRZ")
+  await dialog.getByRole("button", { name: "Annulla" }).click()
+  await expect(dialog).toBeHidden()
+  expect(sent).toHaveLength(1) // solo la domanda al server: nessuna conferma, nessun lavoro
+  await read.click()
+  await dialog
+    .getByRole("button", { name: "Invia solo il testo, questa volta" })
+    .click()
+  await expect(dialog).toBeHidden()
+  expect(JSON.parse(sent[sent.length - 1]).consent).toEqual(["identita"])
+})

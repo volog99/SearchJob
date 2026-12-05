@@ -5,8 +5,10 @@ from typing import Any
 from sqlalchemy import JSON, Column, UniqueConstraint
 from sqlmodel import Field, SQLModel
 
-CATEGORIES = ("identita", "lavoro", "formazione", "previdenza", "impiego", "salute", "cv_generati", "altro")
-SENSITIVE = ("identita", "salute")  # mai al cloud (regole non negoziabili; GDPR art. 9)
+CATEGORIES = ("identita", "lavoro", "formazione", "previdenza", "impiego", "salute", "cv_generati", "annuncio", "altro")
+JOB_FILE = "annuncio"  # allegato salvato dal dettaglio di un annuncio: non è un documento dell'utente
+SENSITIVE = ("identita",)  # mai ai ruoli automatici; al cloud solo con conferma (spec Provider AI liberi §5)
+RESERVED = ("identita", "salute")  # mai nei file esportati, nemmeno il nome (la Salute all'AI va: decisione 4)
 
 
 class Document(SQLModel, table=True):
@@ -23,12 +25,16 @@ class Document(SQLModel, table=True):
     side: str | None = Field(default=None, max_length=10)  # fronte | retro | unico
     group_id: uuid.UUID | None = Field(default=None, index=True)
     upload_batch: uuid.UUID | None = Field(default=None, index=True)  # caricamento di cui fa parte (spec Fase 11 §C)
+    job_id: uuid.UUID | None = Field(default=None, foreign_key="job.id", index=True,  # allegato di un annuncio
+                                     ondelete="SET NULL")  # (spec JS e formati §6)
     expiry: date | None = None
     encrypted: bool = True
+    # immagine intera al cloud «sempre per questo documento» (spec Provider AI liberi §5.2; mai per l'identità)
+    cloud_image_ok: bool = Field(default=False, sa_column_kwargs={"server_default": "0"})
     status: str = Field(default="caricato", max_length=20)
     status_message: str | None = None
     ocr_confidence: float | None = None  # media dell'OCR (0–100): None se il testo era già nel file
-    read_method: str | None = Field(default=None, max_length=20)  # testo | ocr | testo+ocr | ai_locale
+    read_method: str | None = Field(default=None, max_length=20)  # testo | ocr | testo+ocr | [testo+]ai_locale|ai_testo|ai_immagine
     phase: str | None = Field(default="caricato", max_length=30)  # fase dell'analisi mostrata all'utente
     progress: int = Field(default=5, sa_column_kwargs={"server_default": "0"})
     text: str | None = None

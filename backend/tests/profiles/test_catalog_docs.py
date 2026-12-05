@@ -26,11 +26,12 @@ def _analyzed(db: Session, profile: Profile, name: str, lines: list[str]) -> Doc
     return doc
 
 
-def test_health_document_never_sent_to_ai(db: Session, setup) -> None:  # type: ignore[no-untyped-def]  # noqa: F811
+def test_health_document_is_analyzed_with_its_type(db: Session, setup) -> None:  # type: ignore[no-untyped-def]  # noqa: F811
+    """La Salute si analizza come gli altri (spec Provider AI liberi, decisione 4): al cloud pseudonimizzata."""
     profile, fake = setup
     doc = _analyzed(db, profile, "verbale.pdf", ["VERBALE DI ACCERTAMENTO", "Commissione medica invalidita civile",
                                                  "Percentuale 67% ai sensi della L. 68/99"])
-    assert fake.calls == []
+    assert len(fake.calls) == 1
     assert (doc.category, doc.doc_type, doc.status) == ("salute", "Verbale di invalidità / L. 68/99", "analizzato")
     assert (doc.archive_name or "").startswith("Salute_")
 
@@ -78,9 +79,9 @@ def test_identity_of_different_types_not_paired(db: Session, setup) -> None:  # 
 
 
 @pytest.mark.parametrize(("doc_type", "lines"), HEALTH_CASES)
-def test_every_health_type_never_sent_to_ai(db: Session, setup, doc_type: str, lines: list[str]) -> None:  # type: ignore[no-untyped-def]  # noqa: F811
-    """Ogni tipo sanitario riconosciuto sul PC resta sul PC (analisi S1, regola 154)."""
+def test_every_health_type_is_analyzed_keeping_its_type(db: Session, setup, doc_type: str, lines: list[str]) -> None:  # type: ignore[no-untyped-def]  # noqa: F811
+    """Ogni tipo sanitario riconosciuto sul PC va all'Analista e tiene il tipo trovato sul PC (non quello dell'AI)."""
     profile, fake = setup
     doc = _analyzed(db, profile, "salute.pdf", lines)
-    assert fake.calls == []
+    assert len(fake.calls) == 1
     assert (doc.category, doc.doc_type) == ("salute", doc_type)

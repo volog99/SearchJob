@@ -4,13 +4,14 @@ from typing import Annotated, Literal
 
 from fastapi import APIRouter, HTTPException, Response
 from pydantic import BaseModel, Field, model_validator
-from sqlmodel import select
+from sqlmodel import Session, col, or_, select
 
 from searchjob.api.deps import CurrentUser, SessionDep
 from searchjob.commute import fuel
 from searchjob.commute.fuel import FuelAverage
 from searchjob.commute.service import CommuteOut, commute_for, minutes_for
 from searchjob.core import tasks
+from searchjob.documents.models import RESERVED, Document
 from searchjob.jobs import (
     learning,
     manual,  # noqa: F401  (registra il task job.import)
@@ -116,8 +117,32 @@ def export_jobs_file(profile_id: uuid.UUID, session: SessionDep, user: CurrentUs
         rows.append((job, match, contacts))
     rows.sort(key=lambda r: -(r[1].score if r[1] else -1))
     media = "text/csv; charset=utf-8" if fmt == "csv" else XLSX
-    return Response(export_jobs(rows, fmt), media_type=media,
+    return Response(export_jobs(rows, fmt, _attachment_names(session, profile.id, [r[0] for r in rows])),
+                    media_type=media,
                     headers={"Content-Disposition": f'attachment; filename="annunci.{fmt}"'})
+
+
+def _attachment_names(session: Session, profile_id: uuid.UUID, jobs: list[Job]) -> dict[uuid.UUID, list[str]]:
+    """Nomi dei file salvati nei documenti per ogni annuncio (colonna «Allegati», spec js-formati §6): quelli legati
+    all'annuncio e quelli già in archivio indicati dalla sua lista di allegati. Mai i documenti riservati."""
+    rows = session.exec(select(Document.id, Document.job_id, Document.original_name).where(
+        Document.profile_id == profile_id,
+        or_(col(Document.category).is_(None), col(Document.category).not_in(RESERVED)))).all()
+    docs = {doc_id: (job_id, name) for doc_id, job_id, name in rows}
+    names: dict[uuid.UUID, list[str]] = {}
+    for job_id, name in docs.values():
+        if job_id is not None:
+            names.setdefault(job_id, []).append(name)
+    for job in jobs:
+        found = (job.data or {}).get("attachments")
+        for item in found if isinstance(found, list) else []:
+            try:
+                doc = docs.get(uuid.UUID(str(item.get("document_id"))))
+            except (ValueError, AttributeError):  # allegato senza documento o scritto male: si salta
+                continue
+            if doc is not None and doc[0] != job.id:
+                names.setdefault(job.id, []).append(doc[1])
+    return names
 
 
 @router.post("/jobs/{job_id}/status", response_model=JobMatch)

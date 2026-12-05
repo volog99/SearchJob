@@ -38,4 +38,25 @@ def is_edc(data: dict[str, Any]) -> bool:
     return check(data)
 
 
-__all__ = ["ScanReader", "document_text", "is_edc", "is_large_image", "scan_reader"]
+# Documenti d'identità o nel dubbio che aspettano la conferma dell'utente (spec Provider AI liberi §5.3)
+CONSENT_PENDING = "da_confermare"
+CONSENT_PHASE = "da confermare"
+IDENTITY_LABEL = "Documento d'identità"
+
+
+def sensitivity(doc: Any) -> tuple[str, str | None] | None:
+    """(«identita», tipo) o («dubbio», None) se al cloud va solo con conferma; None per gli altri documenti."""
+    from searchjob.documents.consent import sensitivity as check
+
+    return check(doc)
+
+
+def ask_consent(doc: Any, kind: str, provider: str) -> None:
+    """Il documento si ferma in «da confermare» con la domanda salvata (la rotta risponde senza rifare l'OCR)."""
+    from searchjob.documents.consent import ask
+
+    ask(doc, kind, provider)
+
+
+__all__ = ["CONSENT_PENDING", "CONSENT_PHASE", "IDENTITY_LABEL", "ScanReader", "ask_consent", "document_text",
+           "is_edc", "is_large_image", "scan_reader", "sensitivity"]

@@ -51,6 +51,16 @@ def test_summary_waits_for_analysis_then_lists_documents_and_data(client: TestCl
     assert client.get(f"{API}/profiles/{pid}/uploads/latest", headers=h).json() == {"batch": batch}
 
 
+def test_a_document_waiting_for_consent_ends_the_wait(client: TestClient, normal_user_token_headers, pid, db) -> None:  # type: ignore[no-untyped-def]
+    """«Da confermare» (Provider AI liberi §5.3) è un punto d'arrivo: la finestra «Dati trovati» non aspetta per sempre."""
+    h, batch = normal_user_token_headers, str(uuid.uuid4())
+    [doc] = _upload(client, h, pid, batch, ("ci.pdf", make_pdf(["documento"]))).json()
+    row = db.get(Document, uuid.UUID(doc["id"]))
+    row.status = "da_confermare"  # type: ignore[union-attr]
+    db.commit()
+    assert client.get(f"{API}/profiles/{pid}/uploads/{batch}", headers=h).json()["done"] is True
+
+
 def test_zip_children_belong_to_the_batch(client: TestClient, normal_user_token_headers, pid) -> None:  # type: ignore[no-untyped-def]
     buf = io.BytesIO()
     with zipfile.ZipFile(buf, "w") as z:

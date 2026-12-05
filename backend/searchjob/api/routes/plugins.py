@@ -8,6 +8,7 @@ from sqlmodel import col, select
 
 from searchjob.ai.runner import AllModelsFailed
 from searchjob.api.deps import AdminUser, CurrentUser, SessionDep
+from searchjob.jobs import webpolicy
 from searchjob.plugins import install, library
 from searchjob.plugins.commands import CommandError, run_command
 from searchjob.plugins.models import Plugin
@@ -63,7 +64,7 @@ def install_plugin(file: UploadFile, session: SessionDep, admin: AdminUser, repl
 def install_from_library(item_id: str, session: SessionDep, admin: AdminUser, replace: bool = False) -> Plugin:
     """Scarica il pacchetto della libreria, controlla l'hash SHA-256 e lo valida come un .zip caricato."""
     try:
-        return library.install(session, item_id, admin.id, replace=replace)
+        return library.install(session, item_id, admin.id, private=webpolicy.private, replace=replace)
     except KeyError:
         raise HTTPException(404, "Plugin non in libreria") from None
     except install.PluginExists as exc:

@@ -17,7 +17,7 @@ def sdk_installed() -> bool:
 def is_git_checkout(repo: Path) -> bool:
     try:
         out = subprocess.run(["git", "-C", str(repo), "rev-parse", "--show-toplevel"], capture_output=True,
-                             text=True, timeout=10, check=False)
+                             text=True, encoding="utf-8", errors="replace", timeout=10, check=False)
     except (OSError, subprocess.TimeoutExpired):
         return False
     return out.returncode == 0 and Path(out.stdout.strip()).resolve() == repo.resolve()

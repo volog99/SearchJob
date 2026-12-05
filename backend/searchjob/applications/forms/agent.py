@@ -81,8 +81,11 @@ def _fill(page: Any, snap: Snapshot, plan: FillPlan, files: dict[str, str], fill
 
 def fill_form(page: Any, plan_builder: Callable[[list[FormField]], FillPlan], *, files: dict[str, str],
               submit: bool, max_actions: int = 15, deadline_s: float = 300,
-              before_submit: Callable[[], None] | None = None) -> FormResult:
-    """`max_actions` conta i clic su «Avanti»/«Invia» (un wizard infinito si ferma), non i singoli campi."""
+              before_submit: Callable[[], None] | None = None,
+              after_click: Callable[[], None] | None = None) -> FormResult:
+    """`max_actions` conta i clic su «Avanti»/«Invia» (un wizard infinito si ferma), non i singoli campi.
+    `after_click()` parte dopo ogni clic: chi apre il modulo segue lì i redirect della pagina (`run.open_and_fill`)."""
+    settle = after_click or (lambda: None)
     start, shots, filled = time.monotonic(), [], {}
 
     def stop(reason: str) -> FormResult:
@@ -106,6 +109,7 @@ def fill_form(page: Any, plan_builder: Callable[[list[FormField]], FillPlan], *,
         if next_ref:
             page.get_by_ref(next_ref).click()
             page.wait_for_timeout(300)
+            settle()
             continue
         if not submit_ref:
             return stop("Pulsante di invio non trovato o non univoco: completa tu la candidatura")
@@ -116,6 +120,7 @@ def fill_form(page: Any, plan_builder: Callable[[list[FormField]], FillPlan], *,
         before = set((page.locator("body").inner_text(timeout=5000) or "").splitlines())
         page.get_by_ref(submit_ref).click()
         page.wait_for_load_state()
+        settle()
         page.wait_for_timeout(500)
         shots.append(page.screenshot(full_page=True))
         after = (page.locator("body").inner_text(timeout=5000) or "").splitlines()

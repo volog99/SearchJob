@@ -1,3 +1,4 @@
+import uuid
 from collections.abc import Generator
 from datetime import UTC, datetime, timedelta
 
@@ -156,6 +157,10 @@ def test_admin_only(client: TestClient, normal_user_token_headers: dict[str, str
     assert client.get(API, headers=normal_user_token_headers).status_code == 403
     assert client.post(f"{API}/verify", json={"service": "jooble", "values": {}},
                        headers=normal_user_token_headers).status_code == 403
+    # le chiavi valgono per tutti gli utenti: solo l'amministratore le salva o le cancella (regola 101)
+    body = {"service": "jooble", "values": {"api_key": "chiave-finta"}}
+    assert client.post(API, json=body, headers=normal_user_token_headers).status_code == 403
+    assert client.delete(f"{API}/{uuid.uuid4()}", headers=normal_user_token_headers).status_code == 403
 
 
 def test_verify_then_save_keeps_result(client: TestClient, superuser_token_headers: dict[str, str],

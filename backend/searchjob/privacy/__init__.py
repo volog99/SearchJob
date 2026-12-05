@@ -1,6 +1,21 @@
-"""Interfaccia pubblica della privacy: pseudonimizzazione e pulizia dei testi esterni. Gli altri moduli importano da qui."""
+"""Interfaccia pubblica della privacy: pseudonimizzazione, pulizia dei testi esterni e politica «dove può andare
+questo dato» (`route`) con le conferme monouso. Gli altri moduli importano da qui."""
 
+from searchjob.privacy import consent_tokens
+from searchjob.privacy.consent_tokens import give as give_consents
+from searchjob.privacy.consent_tokens import take as take_consents
+from searchjob.privacy.destination import (
+    IDENTITY,
+    IMAGES,
+    Consent,
+    Data,
+    Route,
+    Verdict,
+    route,
+    strip_mrz,
+)
 from searchjob.privacy.pseudonymize import PiiMap, pseudonymize
 from searchjob.privacy.sanitize import sanitize_external, strip_hidden
 
-__all__ = ["PiiMap", "pseudonymize", "sanitize_external", "strip_hidden"]
+__all__ = ["IDENTITY", "IMAGES", "Consent", "Data", "PiiMap", "Route", "Verdict", "consent_tokens", "give_consents",
+           "pseudonymize", "route", "sanitize_external", "strip_hidden", "strip_mrz", "take_consents"]

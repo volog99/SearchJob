@@ -77,3 +77,44 @@ def test_export_endpoint(client, superuser_token_headers: dict[str, str], db) ->
     assert "Tenuto" in r.content.decode("utf-8-sig") and "Scartato" not in r.content.decode("utf-8-sig")
     r = client.get(url, headers=superuser_token_headers)
     assert r.status_code == 200 and r.content.startswith(b"PK")
+
+
+def test_read_with_and_attachments_columns() -> None:
+    read, empty = _job(read_with="json"), _job()
+    rows = _csv(export_jobs([(read, None, []), (empty, None, [])], "csv",
+                            attachments={read.id: ["bando.pdf", "=modulo.docx"]}))
+    first, second = (dict(zip(HEADERS, r, strict=True)) for r in rows[1:])
+    assert first["Letto con"] == "dati JSON" and first["Allegati"] == "bando.pdf\n'=modulo.docx"
+    assert second["Letto con"] == "" and second["Allegati"] == ""  # campi nuovi vuoti: niente errori
+    labels = {code: dict(zip(HEADERS, _csv(export_jobs([(_job(read_with=code), None, [])], "csv"))[1],
+                             strict=True))["Letto con"] for code in ("pagina", "browser", "documento", "altro")}
+    assert labels == {"pagina": "pagina", "browser": "browser", "documento": "documento", "altro": ""}
+
+
+def test_export_endpoint_lists_saved_attachments(client, normal_user_token_headers: dict[str, str],  # noqa: ANN001
+                                                 db) -> None:  # noqa: ANN001
+    from searchjob.core.config import settings
+    from searchjob.documents.models import Document
+
+    h = normal_user_token_headers
+    pid = uuid.UUID(client.post(f"{settings.API_V1_STR}/profiles/", json={"name": f"Export {uuid.uuid4().hex[:6]}"},
+                                headers=h).json()["id"])
+    job = Job(profile_id=pid, data={"title": "Con allegati", "read_with": "browser"})
+    db.add(job)
+    db.commit()
+
+    def doc(name: str, **over: object) -> Document:
+        return Document(profile_id=pid, sha256=uuid.uuid4().hex, original_name=name, storage_path=name, **over)
+
+    linked, shared, private = doc("bando.pdf", job_id=job.id), doc("modulo.docx"), doc("carta.pdf", category="identita")
+    db.add_all([linked, shared, private])
+    db.commit()
+    job.data = {**job.data, "attachments": [{"url": "https://ente-finto.it/m.docx", "name": "m.docx",
+                                             "document_id": str(shared.id)},
+                                            {"url": "https://ente-finto.it/c.pdf", "name": "c.pdf",
+                                             "document_id": str(private.id)}]}
+    db.add(job)
+    db.commit()
+    r = client.get(f"{settings.API_V1_STR}/profiles/{pid}/jobs/export", headers=h, params={"fmt": "csv"})
+    row = dict(zip(HEADERS, _csv(r.content)[1], strict=True))
+    assert row["Letto con"] == "browser" and row["Allegati"] == "bando.pdf\nmodulo.docx"

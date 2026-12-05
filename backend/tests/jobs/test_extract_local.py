@@ -290,7 +290,7 @@ def test_cap_is_in_the_limits_api(client: TestClient, superuser_token_headers: d
 # --- «Leggi con il modello locale» sui siti con la ricetta -------------------------------------------------------
 
 def _recipe_source(db: Session, env: dict[str, Any], local: bool | None) -> Source:
-    config: dict[str, Any] = {"url": URL, **({recipe_page.LOCAL_READING: local} if local is not None else {})}
+    config: dict[str, Any] = {"url": URL, **({recipe_page.AI_READING: local} if local is not None else {})}
     source = Source(profile_id=env["profile"].id, kind="recipe_page", name="Ditta", config=config)
     db.add(source)
     db.commit()
@@ -332,8 +332,8 @@ def test_site_option_without_a_local_model_never_goes_to_the_cloud(db: Session, 
     with httpx.Client() as client:
         assert fetch_source(db, source, SearchQuery(), client) == []
     assert source.status == "errore" and fake.calls == []
-    if ollama == "assente":
-        assert "locale" in (source.last_error or "")
+    if ollama == "assente":  # senza la scelta iniziale: si dice dove scegliere
+        assert "Impostazioni → AI" in (source.last_error or "")
 
 
 def test_site_option_api_owner_only(client: TestClient, superuser_token_headers: dict[str, str], db: Session) -> None:
@@ -342,16 +342,16 @@ def test_site_option_api_owner_only(client: TestClient, superuser_token_headers:
     sid = client.post(f"{API}/profiles/{pid}/sources", json={"kind": "recipe_page", "config": {"url": URL}},
                       headers=h).json()["id"]
     other = _user_headers(client, db)
-    assert client.patch(f"{API}/sources/{sid}", json={"local_reading": True}, headers=other).status_code == 404
-    assert db.get(Source, uuid.UUID(sid)).config.get(recipe_page.LOCAL_READING) is None  # type: ignore[union-attr]
-    r = client.patch(f"{API}/sources/{sid}", json={"local_reading": True}, headers=h)
-    assert r.status_code == 200 and r.json()["config"] == {"url": URL, recipe_page.LOCAL_READING: True}
+    assert client.patch(f"{API}/sources/{sid}", json={"ai_reading": True}, headers=other).status_code == 404
+    assert db.get(Source, uuid.UUID(sid)).config.get(recipe_page.AI_READING) is None  # type: ignore[union-attr]
+    r = client.patch(f"{API}/sources/{sid}", json={"ai_reading": True}, headers=h)
+    assert r.status_code == 200 and r.json()["config"] == {"url": URL, recipe_page.AI_READING: True}
     assert r.json()["status"] == "attiva"  # l'interruttore della fonte non cambia
-    r = client.patch(f"{API}/sources/{sid}", json={"local_reading": False}, headers=h)
-    assert r.json()["config"][recipe_page.LOCAL_READING] is False
+    r = client.patch(f"{API}/sources/{sid}", json={"ai_reading": False}, headers=h)
+    assert r.json()["config"][recipe_page.AI_READING] is False
     jsonld_sid = client.post(f"{API}/profiles/{pid}/sources", json={"kind": "jsonld", "config": {"url": URL}},
                              headers=h).json()["id"]
-    assert client.patch(f"{API}/sources/{jsonld_sid}", json={"local_reading": True}, headers=h).status_code == 422
+    assert client.patch(f"{API}/sources/{jsonld_sid}", json={"ai_reading": True}, headers=h).status_code == 422
     assert client.patch(f"{API}/sources/{sid}", json={"status": "disattiva"}, headers=h).json()["status"] == "disattiva"
 
 
@@ -367,9 +367,9 @@ def test_site_option_on_a_paused_recipe_turns_it_back_on(client: TestClient, sup
     broken.status, broken.last_error = "errore", "Rete giù"  # type: ignore[union-attr]
     db.add_all([paused, broken])
     db.commit()
-    r = client.patch(f"{API}/sources/{ids[0]}", json={"local_reading": True}, headers=h)
+    r = client.patch(f"{API}/sources/{ids[0]}", json={"ai_reading": True}, headers=h)
     assert r.json()["status"] == "attiva" and r.json()["last_error"] is None
-    r = client.patch(f"{API}/sources/{ids[1]}", json={"local_reading": True}, headers=h)
+    r = client.patch(f"{API}/sources/{ids[1]}", json={"ai_reading": True}, headers=h)
     assert r.json()["status"] == "errore"  # un altro stato non cambia
 
 
@@ -385,6 +385,88 @@ def test_fallback_with_site_option_stays_on_the_pc(db: Session, env: dict[str, A
     if local:
         with pytest.raises(AllModelsFailed):
             find_sources.fallback_fetch(db, source, SearchQuery(), client)
-        assert fake.calls == []  # con la lettura locale accesa il ripiego non va al cloud
+        assert fake.calls == []  # scelta per sito senza la scelta iniziale: il ripiego non va al cloud
     else:
         assert [j.title for j in find_sources.fallback_fetch(db, source, SearchQuery(), client)] == ["Saldatore"]
+
+
+# --- «Leggi con l'AI invece della ricetta» con la scelta iniziale (spec Provider AI liberi §6) --------------------
+
+def _chosen(db: Session, **setting: Any) -> None:
+    """Scelta iniziale dell'Estrattore fatta (di serie: modello automatico)."""
+    db.exec(delete(RoleSetting).where(RoleSetting.role == "estrattore"))  # type: ignore[call-overload]
+    db.add(RoleSetting(role="estrattore", chosen_at=datetime.now(UTC), **setting))
+    db.commit()
+
+
+def test_site_option_after_the_choice_reads_with_the_cloud_masked(db: Session, env: dict[str, Any],
+                                                                 monkeypatch: pytest.MonkeyPatch) -> None:
+    name = env["profile"].name  # «Locale xxxx»: nome e cognome noti, si pseudonimizzano
+    monkeypatch.setattr(recipe_page, "fetch_page",
+                        lambda url, client, robots=None, **kw: SHORT.replace("Sede di Lodi", f"Sede di Lodi, {name}"))
+    _chosen(db)
+    fake = _cloud(db, env, [json.dumps({"postings": [_item("Saldatore", "Lodi")]})])
+    source = _recipe_source(db, env, True)
+    with httpx.Client() as client:
+        jobs = fetch_source(db, source, SearchQuery(roles=["saldatore"]), client)
+    assert [j.title for j in jobs] == ["Saldatore"] and len(fake.calls) == 1
+    assert "Saldatore" in fake.sent_text() and name not in fake.sent_text()
+
+
+def test_site_option_after_the_choice_falls_back_to_the_normal_chain(db: Session, env: dict[str, Any],
+                                                                    monkeypatch: pytest.MonkeyPatch) -> None:
+    """Scelta fatta, Ollama spento: la pagina si legge una volta con la catena normale (ripiego anche per sito)."""
+    monkeypatch.setattr(recipe_page, "fetch_page", lambda url, client, robots=None, **kw: SHORT)
+    _nuextract(db, env, [], down=True)
+    db.get(RoleSetting, "estrattore").chosen_at = datetime.now(UTC)  # type: ignore[union-attr]
+    db.commit()
+    fake = _cloud(db, env, [json.dumps({"postings": [_item("Saldatore")]})])
+    source = _recipe_source(db, env, True)
+    with httpx.Client() as client:
+        assert [j.title for j in fetch_source(db, source, SearchQuery(), client)] == ["Saldatore"]
+    assert len(fake.calls) == 1
+
+
+def test_site_option_without_the_choice_stays_on_the_pc_in_a_mixed_chain(db: Session, env: dict[str, Any],
+                                                                         monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(recipe_page, "fetch_page", lambda url, client, robots=None, **kw: SHORT)
+    _cloud(db, env, [json.dumps({"postings": [_item("Cuoco")]})])
+    server = _nuextract(db, env, [{"postings": [_item("Saldatore", "Lodi")]}])
+    db.exec(delete(RoleSetting).where(RoleSetting.role == "estrattore"))  # type: ignore[call-overload]
+    db.commit()  # modello automatico: il cloud può venire prima del PC nella catena
+    source = _recipe_source(db, env, True)
+    with httpx.Client() as client:
+        jobs = fetch_source(db, source, SearchQuery(), client)
+    assert env["fakes"]["cloud"].calls == []
+    assert [j.title for j in jobs] == ["Saldatore"] and len(server.bodies) == 1
+
+
+@pytest.mark.parametrize("config", [{}, {recipe_page.AI_READING: False}])
+def test_pages_without_the_site_option_use_the_cloud_without_the_choice(db: Session, env: dict[str, Any],
+                                                                        config: dict[str, Any]) -> None:
+    """Non regressione: fonti senza scelta per sito (anche con la chiave assente) leggono col cloud come prima."""
+    from searchjob.jobs import find_sources
+
+    fake = _cloud(db, env, [json.dumps({"postings": [_item("Saldatore")]})] * 2)
+    assert [j.title for j in extract_postings(db, env["profile"].id, SHORT, URL)] == ["Saldatore"]
+    source = Source(profile_id=env["profile"].id, kind="recipe_page", name="Ditta", status="da_aggiornare",
+                    config={"url": URL, **config})
+    db.add(source)
+    db.commit()
+    client = httpx.Client(transport=httpx.MockTransport(
+        lambda r: httpx.Response(200, text=SHORT) if str(r.url) == URL else httpx.Response(404)))
+    assert [j.title for j in find_sources.fallback_fetch(db, source, SearchQuery(), client)] == ["Saldatore"]
+    assert len(fake.calls) == 2
+
+
+def test_fallback_with_site_option_after_the_choice_may_use_the_cloud(db: Session, env: dict[str, Any]) -> None:
+    from searchjob.jobs import find_sources
+
+    _chosen(db)
+    fake = _cloud(db, env, [json.dumps({"postings": [_item("Saldatore")]})])
+    source = _recipe_source(db, env, True)
+    source.status = "da_aggiornare"
+    client = httpx.Client(transport=httpx.MockTransport(
+        lambda r: httpx.Response(200, text=SHORT) if str(r.url) == URL else httpx.Response(404)))
+    assert [j.title for j in find_sources.fallback_fetch(db, source, SearchQuery(), client)] == ["Saldatore"]
+    assert len(fake.calls) == 1

@@ -1,3 +1,4 @@
+import FirstChoiceCard from "./FirstChoiceCard"
 import { KeysSummary, useKeys } from "./KeysSection"
 import { amount } from "./keysFormat"
 import LocalExtractorGuide from "./LocalExtractorGuide"
@@ -23,6 +24,7 @@ export default function AiSection({ admin }: { admin: boolean }) {
   const { data, save } = useAppSettings()
   return (
     <>
+      {admin && <FirstChoiceCard />}
       <SettingsGroup section="ai" group="Chiavi AI" admin={admin}>
         <KeysSummary only="ai" admin={admin} />
       </SettingsGroup>

@@ -21,6 +21,7 @@ import { cn } from "@/lib/utils"
 import CommuteLine from "./CommuteLine"
 import DiscardDialog from "./DiscardDialog"
 import { discardedLine } from "./discarded"
+import JobAttachments from "./JobAttachments"
 import { type Posting, scoreTone } from "./JobRow"
 import KnownContacts from "./KnownContacts"
 import SimilarJobs from "./SimilarJobs"
@@ -296,6 +297,11 @@ export default function JobDetail({
           </p>
         )}
       </div>
+      <JobAttachments
+        profileId={profileId}
+        jobId={jobId}
+        hasUrl={Boolean(item.job.url)}
+      />
       <KnownContacts profileId={profileId} jobId={jobId} jobTitle={job.title} />
       <SimilarJobs profileId={profileId} jobId={jobId} />
       <FromNotes kind="job" targetId={jobId} />

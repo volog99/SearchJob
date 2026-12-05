@@ -1,4 +1,0 @@
-| # | Errore | Gravità | Fase/Task | Regola applicata |
-|---|---|---|---|---|
-| 1 | Lo spec misurava il testo di una pagina «che serve JavaScript» con `htmlreduce.reduce_html`, ma la riduzione tiene tre esempi per struttura ripetuta e accorcia i testi lunghi: una pagina con nove paragrafi veri risultava «vuota» (test rosso) | Medio | J1 classificazione | Una soglia sul testo visibile si calcola sull'HTML senza script e stili, mai su una vista ridotta pensata per un modello; prima di fissare una soglia su una funzione esistente si prova su un esempio |
-| 2 | `scripts/client.sh` nel worktree di un subagent: `bun: command not found: openapi-ts`, perché `frontend/node_modules` non è nel worktree (non è versionato) | Banale | J1 classificazione | Nel worktree, prima di `client.sh`: giunzione `frontend/node_modules` → quella della cartella principale (`New-Item -ItemType Junction`), niente `bun install` |

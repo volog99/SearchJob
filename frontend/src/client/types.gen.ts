@@ -2855,6 +2855,40 @@ export type DiscoverIn = {
 };
 
 /**
+ * DocumentAnalyzeIn
+ *
+ * Conferma data con un clic nella finestra «Leggi con l'AI» (spec Provider AI liberi §5.1).
+ */
+export type DocumentAnalyzeIn = {
+    /**
+     * Consent
+     */
+    consent?: Array<'identita' | 'immagine'>;
+    /**
+     * Remember Image
+     */
+    remember_image?: boolean;
+};
+
+/**
+ * DocumentConsentAsk
+ */
+export type DocumentConsentAsk = {
+    /**
+     * Detail
+     */
+    detail: string;
+    /**
+     * Ask
+     */
+    ask: 'identita' | 'immagine';
+    /**
+     * Provider
+     */
+    provider: string;
+};
+
+/**
  * DocumentPublic
  */
 export type DocumentPublic = {
@@ -2910,6 +2944,10 @@ export type DocumentPublic = {
      * Read Method
      */
     read_method?: string | null;
+    /**
+     * Cloud Image Ok
+     */
+    cloud_image_ok?: boolean;
     /**
      * Phase
      */
@@ -3026,6 +3064,18 @@ export type Estimate = {
      * Text
      */
     text: string;
+    /**
+     * Provider
+     */
+    provider?: string | null;
+    /**
+     * Model
+     */
+    model?: string | null;
+    /**
+     * Choice Pending
+     */
+    choice_pending?: boolean;
 };
 
 /**
@@ -3142,6 +3192,59 @@ export type Finding = {
      * Created At
      */
     created_at?: string;
+};
+
+/**
+ * FirstChoiceOption
+ */
+export type FirstChoiceOption = {
+    /**
+     * Connection Id
+     */
+    connection_id: string;
+    /**
+     * Connection Label
+     */
+    connection_label: string;
+    /**
+     * Provider
+     */
+    provider: string;
+    /**
+     * Model
+     */
+    model: string;
+    /**
+     * Local
+     */
+    local: boolean;
+};
+
+/**
+ * FirstChoiceOut
+ */
+export type FirstChoiceOut = {
+    /**
+     * Role
+     */
+    role: string;
+    /**
+     * Label
+     */
+    label: string;
+    /**
+     * Functions
+     */
+    functions: string;
+    /**
+     * Chosen
+     */
+    chosen: boolean;
+    recommended: FirstChoiceOption | null;
+    /**
+     * Options
+     */
+    options: Array<FirstChoiceOption>;
 };
 
 /**
@@ -3826,6 +3929,52 @@ export type Job = {
      * Active
      */
     active?: boolean;
+};
+
+/**
+ * JobAttachment
+ */
+export type JobAttachment = {
+    /**
+     * Url
+     */
+    url?: string | null;
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Label
+     */
+    label?: string | null;
+    /**
+     * Document Id
+     */
+    document_id?: string | null;
+};
+
+/**
+ * JobAttachmentSaveIn
+ */
+export type JobAttachmentSaveIn = {
+    /**
+     * Url
+     */
+    url: string;
+};
+
+/**
+ * JobAttachmentsOut
+ */
+export type JobAttachmentsOut = {
+    /**
+     * Searched
+     */
+    searched: boolean;
+    /**
+     * Items
+     */
+    items: Array<JobAttachment>;
 };
 
 /**
@@ -6417,6 +6566,10 @@ export type RoleSetting = {
      * Reserve Since
      */
     reserve_since?: string | null;
+    /**
+     * Chosen At
+     */
+    chosen_at?: string | null;
 };
 
 /**
@@ -6774,6 +6927,24 @@ export type SourceOut = {
 };
 
 /**
+ * SourceRawOut
+ */
+export type SourceRawOut = {
+    /**
+     * Source Id
+     */
+    source_id: string;
+    /**
+     * Saved At
+     */
+    saved_at: string;
+    /**
+     * Size
+     */
+    size: number;
+};
+
+/**
  * SourceReview
  */
 export type SourceReview = {
@@ -6810,7 +6981,7 @@ export type SourceReview = {
 /**
  * SourceStatusIn
  *
- * Interruttore della fonte e, solo per i siti letti con una ricetta, «Leggi con il modello locale».
+ * Interruttore della fonte e, solo per i siti letti con una ricetta, «Leggi con l'AI invece della ricetta».
  */
 export type SourceStatusIn = {
     /**
@@ -6818,9 +6989,9 @@ export type SourceStatusIn = {
      */
     status?: 'attiva' | 'disattiva' | null;
     /**
-     * Local Reading
+     * Ai Reading
      */
-    local_reading?: boolean | null;
+    ai_reading?: boolean | null;
 };
 
 /**
@@ -7443,6 +7614,10 @@ export type UploadedDocument = {
      */
     read_method?: string | null;
     /**
+     * Cloud Image Ok
+     */
+    cloud_image_ok?: boolean;
+    /**
      * Phase
      */
     phase?: string | null;
@@ -7817,6 +7992,10 @@ export type DocumentPublicWritable = {
      */
     read_method?: string | null;
     /**
+     * Cloud Image Ok
+     */
+    cloud_image_ok?: boolean;
+    /**
      * Phase
      */
     phase?: string | null;
@@ -7900,6 +8079,10 @@ export type UploadedDocumentWritable = {
      * Read Method
      */
     read_method?: string | null;
+    /**
+     * Cloud Image Ok
+     */
+    cloud_image_ok?: boolean;
     /**
      * Phase
      */
@@ -9033,6 +9216,24 @@ export type aiListRoleSettingsResponses = {
 
 export type aiListRoleSettingsResponse = aiListRoleSettingsResponses[keyof aiListRoleSettingsResponses];
 
+export type aiGetFirstChoiceData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/ai/first-choice';
+};
+
+export type aiGetFirstChoiceResponses = {
+    /**
+     * Response Ai-Get First Choice
+     *
+     * Successful Response
+     */
+    200: Array<FirstChoiceOut>;
+};
+
+export type aiGetFirstChoiceResponse = aiGetFirstChoiceResponses[keyof aiGetFirstChoiceResponses];
+
 export type aiSetRoleData = {
     body: RoleSettingIn;
     path: {
@@ -9389,7 +9590,10 @@ export type documentsArchiveResponses = {
 export type documentsArchiveResponse = documentsArchiveResponses[keyof documentsArchiveResponses];
 
 export type documentsReanalyzeData = {
-    body?: never;
+    /**
+     * Body
+     */
+    body?: DocumentAnalyzeIn | null;
     path: {
         /**
          * Document Id
@@ -9401,6 +9605,10 @@ export type documentsReanalyzeData = {
 };
 
 export type documentsReanalyzeErrors = {
+    /**
+     * Conflict
+     */
+    409: DocumentConsentAsk;
     /**
      * Validation Error
      */
@@ -9417,6 +9625,40 @@ export type documentsReanalyzeResponses = {
 };
 
 export type documentsReanalyzeResponse = documentsReanalyzeResponses[keyof documentsReanalyzeResponses];
+
+export type documentsForgetCloudImageData = {
+    body?: never;
+    path: {
+        /**
+         * Document Id
+         */
+        document_id: string;
+    };
+    query?: never;
+    url: '/api/v1/documents/{document_id}/cloud-image';
+};
+
+export type documentsForgetCloudImageErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type documentsForgetCloudImageError = documentsForgetCloudImageErrors[keyof documentsForgetCloudImageErrors];
+
+export type documentsForgetCloudImageResponses = {
+    /**
+     * Response Documents-Forget Cloud Image
+     *
+     * Successful Response
+     */
+    200: {
+        [key: string]: boolean;
+    };
+};
+
+export type documentsForgetCloudImageResponse = documentsForgetCloudImageResponses[keyof documentsForgetCloudImageResponses];
 
 export type documentsDownloadData = {
     body?: never;
@@ -15957,6 +16199,203 @@ export type jobsCompareResponses = {
 };
 
 export type jobsCompareResponse = jobsCompareResponses[keyof jobsCompareResponses];
+
+export type jobAttachmentsJobAttachmentsData = {
+    body?: never;
+    path: {
+        /**
+         * Profile Id
+         */
+        profile_id: string;
+        /**
+         * Job Id
+         */
+        job_id: string;
+    };
+    query?: never;
+    url: '/api/v1/profiles/{profile_id}/jobs/{job_id}/attachments';
+};
+
+export type jobAttachmentsJobAttachmentsErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type jobAttachmentsJobAttachmentsError = jobAttachmentsJobAttachmentsErrors[keyof jobAttachmentsJobAttachmentsErrors];
+
+export type jobAttachmentsJobAttachmentsResponses = {
+    /**
+     * Successful Response
+     */
+    200: JobAttachmentsOut;
+};
+
+export type jobAttachmentsJobAttachmentsResponse = jobAttachmentsJobAttachmentsResponses[keyof jobAttachmentsJobAttachmentsResponses];
+
+export type jobAttachmentsSearchJobAttachmentsData = {
+    body?: never;
+    path: {
+        /**
+         * Profile Id
+         */
+        profile_id: string;
+        /**
+         * Job Id
+         */
+        job_id: string;
+    };
+    query?: never;
+    url: '/api/v1/profiles/{profile_id}/jobs/{job_id}/attachments/search';
+};
+
+export type jobAttachmentsSearchJobAttachmentsErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type jobAttachmentsSearchJobAttachmentsError = jobAttachmentsSearchJobAttachmentsErrors[keyof jobAttachmentsSearchJobAttachmentsErrors];
+
+export type jobAttachmentsSearchJobAttachmentsResponses = {
+    /**
+     * Successful Response
+     */
+    200: JobAttachmentsOut;
+};
+
+export type jobAttachmentsSearchJobAttachmentsResponse = jobAttachmentsSearchJobAttachmentsResponses[keyof jobAttachmentsSearchJobAttachmentsResponses];
+
+export type jobAttachmentsSaveJobAttachmentData = {
+    body: JobAttachmentSaveIn;
+    path: {
+        /**
+         * Profile Id
+         */
+        profile_id: string;
+        /**
+         * Job Id
+         */
+        job_id: string;
+    };
+    query?: never;
+    url: '/api/v1/profiles/{profile_id}/jobs/{job_id}/attachments/save';
+};
+
+export type jobAttachmentsSaveJobAttachmentErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type jobAttachmentsSaveJobAttachmentError = jobAttachmentsSaveJobAttachmentErrors[keyof jobAttachmentsSaveJobAttachmentErrors];
+
+export type jobAttachmentsSaveJobAttachmentResponses = {
+    /**
+     * Successful Response
+     */
+    200: JobAttachment;
+};
+
+export type jobAttachmentsSaveJobAttachmentResponse = jobAttachmentsSaveJobAttachmentResponses[keyof jobAttachmentsSaveJobAttachmentResponses];
+
+export type sourcesListRawDataData = {
+    body?: never;
+    path: {
+        /**
+         * Profile Id
+         */
+        profile_id: string;
+    };
+    query?: never;
+    url: '/api/v1/profiles/{profile_id}/sources/raw';
+};
+
+export type sourcesListRawDataErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type sourcesListRawDataError = sourcesListRawDataErrors[keyof sourcesListRawDataErrors];
+
+export type sourcesListRawDataResponses = {
+    /**
+     * Response Sources-List Raw Data
+     *
+     * Successful Response
+     */
+    200: Array<SourceRawOut>;
+};
+
+export type sourcesListRawDataResponse = sourcesListRawDataResponses[keyof sourcesListRawDataResponses];
+
+export type sourcesDeleteRawDataData = {
+    body?: never;
+    path: {
+        /**
+         * Source Id
+         */
+        source_id: string;
+    };
+    query?: never;
+    url: '/api/v1/sources/{source_id}/raw';
+};
+
+export type sourcesDeleteRawDataErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type sourcesDeleteRawDataError = sourcesDeleteRawDataErrors[keyof sourcesDeleteRawDataErrors];
+
+export type sourcesDeleteRawDataResponses = {
+    /**
+     * Successful Response
+     */
+    200: Message;
+};
+
+export type sourcesDeleteRawDataResponse = sourcesDeleteRawDataResponses[keyof sourcesDeleteRawDataResponses];
+
+export type sourcesDownloadRawDataData = {
+    body?: never;
+    path: {
+        /**
+         * Source Id
+         */
+        source_id: string;
+    };
+    query?: {
+        /**
+         * Fmt
+         */
+        fmt?: 'json' | 'har';
+    };
+    url: '/api/v1/sources/{source_id}/raw';
+};
+
+export type sourcesDownloadRawDataErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type sourcesDownloadRawDataError = sourcesDownloadRawDataErrors[keyof sourcesDownloadRawDataErrors];
+
+export type sourcesDownloadRawDataResponses = {
+    /**
+     * Successful Response
+     */
+    200: unknown;
+};
 
 export type jobmapJobMapData = {
     body?: never;
