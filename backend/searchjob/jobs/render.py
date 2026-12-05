@@ -112,9 +112,9 @@ def render_page(url: str, lim: Limits | None = None, *, client: httpx.Client | N
         from playwright.sync_api import Error as PlaywrightError
         from playwright.sync_api import sync_playwright
 
-        from searchjob.core.browser import launch_chromium, new_page
+        from searchjob.core.browser import in_use_scope, launch_chromium, new_page
 
-        with sync_playwright() as p:
+        with sync_playwright() as p, in_use_scope():
             try:
                 chromium = launch_chromium(p)
             except PlaywrightError:

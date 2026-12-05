@@ -14,7 +14,7 @@ from searchjob.core.paths import DATA_DIR
 LOG_PATH = DATA_DIR / "logs" / "server.log"
 MAX_BYTES = 2 * 1024**2
 BACKUPS = 2  # server.log + 2 file vecchi
-# «[u=<utente> <METODO /percorso>]» subito dopo il nome, sempre (anche «[u=- -]» fuori da una richiesta): un testo
+# «[u=<utente> <metodo /percorso>]» subito dopo il nome, sempre (anche «[u=- -]» fuori da una richiesta): un testo
 # simile dentro il messaggio non si scambia per l'etichetta vera. «Indaga» (`actions`) legge solo le righe di chi indaga
 FORMAT = "%(asctime)s %(levelname)s %(name)s: [u=%(sj_user)s %(sj_request)s] %(message)s"
 NO_ONE = "-"

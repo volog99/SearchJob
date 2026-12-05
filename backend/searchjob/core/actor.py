@@ -12,8 +12,8 @@ _REQUEST: ContextVar[str | None] = ContextVar("searchjob_request", default=None)
 
 
 def set_actor(user_id: uuid.UUID | None, request: str | None = None) -> None:
-    """`request` è «METODO /percorso» della richiesta: con l'utente finisce in ogni riga del registro del server
-    (`core.logs`), così «Indaga» manda all'AI solo le righe di chi indaga."""
+    """`request` è metodo e percorso della richiesta («POST /percorso»): con l'utente finisce in ogni riga del
+    registro del server (`core.logs`), così «Indaga» manda all'AI solo le righe di chi indaga."""
     _ACTOR.set(user_id)
     _REQUEST.set(request)
 
