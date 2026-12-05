@@ -63,3 +63,67 @@ def test_ambiguous_ids_shaped_like_mobiles_are_masked() -> None:
     e le date compatte negli annunci sono molto più frequenti."""
     for text in ("annuncio 3912345678", "ordine 393123456789", "P.IVA 39333123451"):
         assert "<TEL_1>" in pseudonymize(text, PiiMap(), {})
+
+
+# Date e telefoni insieme (errore 2 di difetti-p5-d1): due date affiancate di una carta non sono un telefono, ma un
+# telefono subito prima o dopo una data resta mascherato
+DATES_SIDE_BY_SIDE = [
+    "01.02.2021 12.03.2032",  # emissione e scadenza della carta d'identità
+    "01-02-2021 12-03-2032",
+    "01/02/2021 12/03/2032",
+    "01.02.2021 05.03.2032",  # anche la seconda data comincia per 0, come un prefisso
+    "01.02.2021  12.03.2032",
+    "pubblicato il 03122026 12:00",  # data attaccata seguita dall'ora
+    "dal 03.12.2026 al 05.01.2027",
+]
+
+
+@pytest.mark.parametrize("text", DATES_SIDE_BY_SIDE)
+def test_dates_side_by_side_are_not_phones(text: str) -> None:
+    assert pseudonymize(text, PiiMap(), {}) == text
+
+
+PHONES_NEXT_TO_DATES = [
+    ("01.02.2021 02 12345678", "01.02.2021 <TEL_1>"),
+    ("01.02.2021 3331234567", "01.02.2021 <TEL_1>"),
+    ("01.02.2021 333 123 4567", "01.02.2021 <TEL_1>"),
+    ("01-02-2021 333-123-4567", "01-02-2021 <TEL_1>"),
+    ("05.03.2032 333.123.4567", "05.03.2032 <TEL_1>"),
+    ("01.02.2021 +39 333 1234567", "01.02.2021 <TEL_1>"),
+    ("01/02/2021 0039 3331234567", "01/02/2021 <TEL_1>"),
+    ("03122026 0371 123456", "03122026 <TEL_1>"),
+    ("333 1234567 01.02.2021", "<TEL_1> 01.02.2021"),
+    ("02 12345678 12-03-2032", "<TEL_1> 12-03-2032"),
+    ("dal 01.02.2021 tel. 333 1234567 fino al 12.03.2032", "dal 01.02.2021 tel. <TEL_1> fino al 12.03.2032"),
+]
+
+
+@pytest.mark.parametrize(("text", "expected"), PHONES_NEXT_TO_DATES)
+def test_phone_next_to_a_date_is_still_masked(text: str, expected: str) -> None:
+    assert pseudonymize(text, PiiMap(), {}) == expected
+
+
+@pytest.mark.parametrize(("text", "expected"), [
+    ("Data di nascita: 01.02.1990 12.03.2032", "Data di nascita: <NASCITA_1> 12.03.2032"),
+    ("nata il 05.01.1990 a Lodi", "nata il <NASCITA_1> a Lodi"),
+    ("nato il 05-01-1990 tel. 333 1234567", "nato il <NASCITA_1> tel. <TEL_1>"),
+    ("Data di nascita: 12/03/1988", "Data di nascita: <NASCITA_1>"),
+])
+def test_birth_date_stays_masked_next_to_other_dates_and_phones(text: str, expected: str) -> None:
+    assert pseudonymize(text, PiiMap(), {}) == expected
+
+
+def test_identity_card_dates_reach_the_ai_whole() -> None:
+    """La carta d'identità della prova P5: la scadenza arriva intera all'AI, le intestazioni non sono un nome."""
+    for text in ("REPUBBLICA ITALIANA\nEMISSIONE / ISSUING SCADENZA / EXPIRY\n01.02.2021 12.03.2032",
+                 "EMISSIONE SCADENZA\n01.02.2021 12.03.2032"):
+        assert pseudonymize(text, PiiMap(), {}) == text
+
+
+@pytest.mark.parametrize("surname", ["Rossini", "Carta", "Patente", "Passaporto", "Ministero", "Repubblica",
+                                     "Italiana", "Emissione", "Scadenza"])
+@pytest.mark.parametrize("known", [{}, {"nome": "Marco", "cognome": "Bianchi"}])
+def test_real_name_in_heading_is_still_masked(surname: str, known: dict[str, str]) -> None:
+    """Le parole delle intestazioni dei documenti possono essere cognomi («Giulia Carta»): la riga resta un nome."""
+    sent = pseudonymize(f"Giulia {surname}\nVia dei Tigli 5", PiiMap(), known)
+    assert sent.startswith("<NOME_1>\n") and surname not in sent

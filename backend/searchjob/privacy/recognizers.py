@@ -15,6 +15,9 @@ _PHONE_RE = re.compile(r"(?<![\w+])(?<!\d[.,])(?:(?:(?:\+39|0039) ?)?(?:3\d{2}|0
                        r"|39[ .-]?3[1-9]\d(?:[ .-]?\d){6,7})\b")
 # Hanno la forma di un telefono ma non lo sono: date gg.mm.aaaa, importi in migliaia con la valuta accanto
 _DATE_RE = re.compile(r"(?:0[1-9]|[12]\d|3[01])([.-]?)(?:0[1-9]|1[0-2])\1(?:19|20)\d{2}")
+# La stessa data intera nel testo, non dentro un numero più lungo: un telefono non comincia lì dentro (due date
+# affiancate di una carta, «01.02.2021 12.03.2032», non diventano «<TEL_1>.03.2032»)
+_DATE_IN_TEXT_RE = re.compile(rf"(?<![\w+])(?<!\d[.,/-]){_DATE_RE.pattern}(?!\w)(?![.,/-]\d)")
 _THOUSANDS_RE = re.compile(r"\d{1,3}(?:\.\d{3})+")
 _CURRENCY_AFTER_RE = re.compile(r"(?:,\d{1,2})?\s*(?:di\s+)?(?:€|euro\b|eur\b)", re.I)
 _CURRENCY_BEFORE_RE = re.compile(r"(?:€|\beuro|\beur)\s*$", re.I)
@@ -41,6 +44,9 @@ _LABELLED_FIELD_RE = re.compile(
 _FIELD_KIND = {"cognome": "NOME", "nome": "NOME", "luogo di nascita": "LUOGO"}
 _COMPANY_WORDS = {"SRL", "SPA", "SNC", "SAS", "SRLS", "S.R.L", "S.P.A", "COOP", "GROUP", "ITALIA"}
 _HEADING_WORDS = {"CURRICULUM", "VITAE", "EUROPASS", "INFORMAZIONI", "PERSONALI", "CV", "PROFILO", "ESPERIENZE"}
+# Intestazioni dei documenti d'identità (errore 2 di difetti-p5-d1): possono essere cognomi («Giulia Carta»), quindi
+# la riga non è un nome solo se è fatta tutta di queste parole («REPUBBLICA ITALIANA», «EMISSIONE SCADENZA»)
+_DOC_HEADING_WORDS = {"REPUBBLICA", "ITALIANA", "MINISTERO", "CARTA", "PATENTE", "PASSAPORTO", "EMISSIONE", "SCADENZA"}
 _ADDRESS_RE = re.compile(
     r"\b(?:via|viale|piazza|piazzale|corso|vicolo|largo|strada|contrada|localit[aà])\s+"
     r"[A-ZÀ-Ý][\w'’ .]{1,40}?\s\d{1,4}[a-zA-Z]?\b", re.I)
@@ -109,6 +115,23 @@ def _not_a_phone(text: str, m: re.Match[str]) -> bool:
         _CURRENCY_AFTER_RE.match(text, m.end()) or _CURRENCY_BEFORE_RE.search(text, 0, m.start()))
 
 
+def _phone_spans(text: str) -> list[Span]:
+    """Telefoni; uno che comincerebbe dentro una data si cerca di nuovo dalla fine della data, così il numero
+    vero subito dopo («01.02.2021 02 12345678») resta mascherato (errore 2 di difetti-p5-d1)."""
+    dates = [m.span() for m in _DATE_IN_TEXT_RE.finditer(text)]
+    spans: list[Span] = []
+    pos = 0
+    while m := _PHONE_RE.search(text, pos):
+        date_end = next((b for a, b in dates if a <= m.start() < b), None)
+        if date_end is not None:
+            pos = date_end
+            continue
+        if not _not_a_phone(text, m):
+            spans.append(Span(m.start(), m.end(), "TEL"))
+        pos = m.end()
+    return spans
+
+
 def fold(text: str) -> str:
     """Minuscole senza accenti, apostrofi tipografici normalizzati; stessa lunghezza del testo."""
     return "".join(unicodedata.normalize("NFD", c)[0].lower() if c not in "’‘`´" else "'" for c in text)
@@ -132,8 +155,9 @@ def _heading_name_spans(text: str) -> list[Span]:
     for i, line in enumerate(text.splitlines(keepends=True)):
         stripped = line.strip()
         words = stripped.split()
+        upper = {w.upper().strip(".") for w in words}
         if i < 4 and 2 <= len(words) <= 4 and all(re.fullmatch(_NAME_WORD, w) for w in words) \
-                and not {w.upper().strip(".") for w in words} & (_HEADING_WORDS | _COMPANY_WORDS):
+                and not upper & (_HEADING_WORDS | _COMPANY_WORDS) and not upper <= _DOC_HEADING_WORDS:
             start = offset + line.index(stripped)
             spans.append(Span(start, start + len(stripped), "NOME"))
             for w in words:  # le stesse parole nel resto del testo
@@ -151,7 +175,7 @@ def find_pii(text: str, known: dict[str, str]) -> list[Span]:
               if not {w.upper().strip(".") for w in m.group(2).split()} & _COMPANY_WORDS]
     spans += [Span(m.start(), m.end(), "CF") for m in _CF_RE.finditer(text) if cf_valid(m.group(0))]
     spans += [Span(m.start(), m.end(), "EMAIL") for m in _EMAIL_RE.finditer(text)]
-    spans += [Span(m.start(), m.end(), "TEL") for m in _PHONE_RE.finditer(text) if not _not_a_phone(text, m)]
+    spans += _phone_spans(text)
     spans += [Span(m.start(), m.end(), "DOC") for r in _DOC_RES for m in r.finditer(text)]
     spans += [Span(m.start(1), m.end(1), "NASCITA") for m in _BIRTH_RE.finditer(text)]
     spans += [Span(m.start(), m.end(), "INDIRIZZO") for m in _ADDRESS_RE.finditer(text)]
