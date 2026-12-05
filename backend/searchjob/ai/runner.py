@@ -147,9 +147,11 @@ def chosen_missing(session: Session, setting: RoleSetting | None, user_id: uuid.
     return not (setting.model and conn)
 
 
-def model_chain(session: Session, role: RoleSpec, level: str | None = None,
-                user_id: uuid.UUID | None = None) -> list[tuple[ProviderConnection, str]]:
-    """`user_id`: per chi lavora il ruolo. Un abbonamento entra solo per il suo proprietario."""
+def model_chain(session: Session, role: RoleSpec, level: str | None = None, user_id: uuid.UUID | None = None,
+                no_default_local: bool = False) -> list[tuple[ProviderConnection, str]]:
+    """`user_id`: per chi lavora il ruolo. Un abbonamento entra solo per il suo proprietario.
+    `no_default_local` (tetto 0 del modello locale): se in testa c'è un modello del PC solo perché predefinito, e c'è
+    anche un modello non locale, restano solo i non locali. Una scelta fissa dell'utente non cambia."""
     conns = [c for c in session.exec(select(ProviderConnection)).all() if subscription.allowed(c, user_id)]
     chain: list[tuple[ProviderConnection, str]] = []
     setting = effective_setting(session, role.name, user_id)
@@ -174,7 +176,12 @@ def model_chain(session: Session, role: RoleSpec, level: str | None = None,
     ready = {c.id for c in preferred.connections(session, role.name, conns)}
     head = 1 if setting and setting.mode == "fisso" and not missing else 0
     rest = sorted(chain[head:], key=lambda x: not (x[1] == preferred.PREFERRED.get(role.name) and x[0].id in ready))
-    return reserve.restrict(chain[:head] + rest, reserve.fallback_of(setting), _local_link, chosen_missing=missing)
+    fallback = reserve.fallback_of(setting)
+    remote = [x for x in rest if not _local_link(x)]
+    by_default = not head and bool(rest) and rest[0][0].id in ready and rest[0][1] == preferred.PREFERRED.get(role.name)
+    if no_default_local and by_default and remote and not (missing and fallback == "solo_locali"):
+        rest = remote
+    return reserve.restrict(chain[:head] + rest, fallback, _local_link, chosen_missing=missing)
 
 
 def _local_link(link: tuple[ProviderConnection, str]) -> bool:
@@ -215,11 +222,11 @@ def _on_pc(chain: list[tuple[ProviderConnection, str]]) -> list[tuple[ProviderCo
     return [link for link in chain if _local_link(link)]
 
 
-def role_chain(session: Session, spec: RoleSpec, level: str | None = None,
-               user_id: uuid.UUID | None = None) -> list[tuple[ProviderConnection, str]]:
+def role_chain(session: Session, spec: RoleSpec, level: str | None = None, user_id: uuid.UUID | None = None,
+               no_default_local: bool = False) -> list[tuple[ProviderConnection, str]]:
     """La catena che il ruolo userà davvero: senza la scelta iniziale il Lettore di foto resta sui modelli del PC
     (spec Provider AI liberi §6). Il filtro sta qui, non nei chiamanti."""
-    chain = model_chain(session, spec, level, user_id)
+    chain = model_chain(session, spec, level, user_id, no_default_local)
     return _on_pc(chain) if first_choice.held_on_pc(session, spec.name) else chain
 
 
@@ -262,11 +269,12 @@ def _first(chain: list[tuple[ProviderConnection, str]]) -> FirstModel | None:
     return FirstModel(model, is_local(conn), is_nuextract(model), conn.label)
 
 
-def first_model(session: Session, role: str, profile_id: uuid.UUID) -> FirstModel | None:
+def first_model(session: Session, role: str, profile_id: uuid.UUID,
+                no_default_local: bool = False) -> FirstModel | None:
     """Il modello che `run_role` proverà per primo (nessuna chiamata, solo la catena): chi prepara il testo sa se
     parla con NuExtract o con il modello sul PC. None se la catena è vuota."""
     spec = roles_mod.load_role(role, ROLES_DIR)
-    return _first(role_chain(session, spec, None, acting_user(session, profile_id)))
+    return _first(role_chain(session, spec, None, acting_user(session, profile_id), no_default_local))
 
 
 def first_local_model(session: Session, role: str, profile_id: uuid.UUID) -> FirstModel | None:
@@ -365,7 +373,8 @@ def run_role(role: str, payload: dict, *, profile_id: uuid.UUID, session: Sessio
              skills: list[str] | None = None, roles_dir: Path | None = None, level: str | None = None,
              actor_id: uuid.UUID | None = None, local_models_only: bool = False,
              images: list[bytes] | None = None, data: Data | None = None, consents: tuple[Consent, ...] = (),
-             document_id: uuid.UUID | None = None, remembered_image: bool = False, used: dict[str, Any] | None = None) -> dict:
+             document_id: uuid.UUID | None = None, remembered_image: bool = False, used: dict[str, Any] | None = None,
+             no_default_local: bool = False) -> dict:
     """Ogni modello della catena riceve il dato solo se la politica `privacy.destination.route` lo permette.
     `data`: che cosa si manda (vuoto = testo personale; con `images` va detto, o `ValueError` prima di ogni
     chiamata); `consents`: conferme dell'utente, valide solo quelle di `document_id`; `remembered_image`:
@@ -383,7 +392,7 @@ def run_role(role: str, payload: dict, *, profile_id: uuid.UUID, session: Sessio
     remembered_image = remembered_image and document_id is not None  # il ricordo è sempre di un documento
     spec = roles_mod.load_role(role, roles_dir or ROLES_DIR)
     user_id = acting_user(session, profile_id, actor_id)
-    full = model_chain(session, spec, level, user_id)
+    full = model_chain(session, spec, level, user_id, no_default_local)
     held = first_choice.held_on_pc(session, spec.name)
     chain = _on_pc(full) if local_models_only or held else full
     if full and not chain:  # c'erano solo modelli in cloud

@@ -112,7 +112,7 @@ def verify_new_key(body: KeyVerifyIn, session: SessionDep, admin: AdminUser) -> 
     result = _check(body, admin.id)
     if _is_ai(body.service) and result.ok:
         level = (session.get(AiSettings, 1) or AiSettings()).level
-        result.would_use = ai_keycheck.would_use([o["id"] for o in result.offers], level)
+        result.would_use = ai_keycheck.would_use([o["id"] for o in result.offers], level, body.service)
     _pending[_fingerprint(body)] = result
     return result
 
