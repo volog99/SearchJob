@@ -75,6 +75,14 @@ GUARDS = [
           "except Exception:  # noqa: BLE001 - il monitor non fa mai fallire chi lo usa",
           "except ZeroDivisionError:  # noqa: BLE001",
           "tests/monitor/test_emit_ai.py"),
+    # Transitous (fonti-mappa F1): solo centroidi arrotondati; una lettura (GET) non chiama mai la rete
+    Guard("fonti-mappa F1", "searchjob/commute/transit.py",
+          "f\"{c['lat']:.3f},{c['lon']:.3f}\"", "f\"{c['lat']},{c['lon']}\"",
+          "tests/commute/test_transit.py::test_only_rounded_centroids_user_agent_and_departure_are_sent"),
+    Guard("fonti-mappa F1", "searchjob/commute/routing.py",
+          "        if _transit_wanted(session, a, b, row):\n            return True",
+          "        if False:\n            return True",
+          "tests/commute/test_transit.py::test_cache_expires_after_ninety_days"),
 ]
 
 

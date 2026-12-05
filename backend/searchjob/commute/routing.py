@@ -2,7 +2,9 @@
 
 Server predefinito: FOSSGIS (routing.openstreetmap.de), che ha profili veri per auto, bici e a piedi; il server
 dimostrativo di OSRM ignora il profilo (ricerca riuso Fase 8). Al massimo 1 richiesta al secondo, cache permanente.
-Mezzi pubblici: sempre una stima dai km in auto. Errore o limite del server: linea d'aria × 1,3, «stima», non salvata.
+Mezzi pubblici: tempo da Transitous (`transit.py`, una coppia alla volta, cache di 90 giorni); se non si può
+(stesso comune, errore, nessun collegamento, tetto del giorno) una stima dai km in auto. Errore o limite del server:
+linea d'aria × 1,3, «stima», non salvata.
 """
 
 import math
@@ -14,6 +16,7 @@ import httpx
 from sqlalchemy.exc import IntegrityError
 from sqlmodel import Session
 
+from searchjob.commute import transit
 from searchjob.commute.models import RouteCache
 from searchjob.core.config import settings
 from searchjob.jobs.geo import resolve_comune
@@ -39,6 +42,7 @@ class Route:
     minutes: int
     estimate: bool
     mode: str
+    source: str = "osrm"  # osrm | transitous: decide l'attribuzione mostrata
 
 
 def make_client() -> httpx.Client:
@@ -99,12 +103,56 @@ def _road(session: Session, a: dict[str, Any], b: dict[str, Any], mode: str, bas
     return Route(km=round(km, 1), minutes=round(minutes), estimate=False, mode=mode)
 
 
+def _transit_saved_today(session: Session) -> int:
+    from sqlmodel import col, func, select
+
+    return session.exec(select(func.count()).select_from(RouteCache).where(
+        col(RouteCache.mode) == "mezzi", col(RouteCache.computed_at) >= transit.day_start())).one()
+
+
+def _transit_wanted(session: Session, a: dict[str, Any], b: dict[str, Any], row: RouteCache | None) -> bool:
+    """Si chiede a Transitous: tempo mancante o scaduto, comuni diversi, collegamento non escluso, tetto non pieno.
+    Lo usano sia `route` sia `needs_computing`: una lettura (GET) non deve mai arrivare a una richiesta di rete."""
+    if row is not None and transit.is_fresh(row.computed_at):
+        return False
+    return (a["cc"] != b["cc"] and settings.ROUTING_ENABLED and (a["cc"], b["cc"]) not in transit.no_link
+            and transit.has_budget(lambda: _transit_saved_today(session)))
+
+
+def _transit(session: Session, a: dict[str, Any], b: dict[str, Any], client: httpx.Client) -> Route | None:
+    """Tempo con i mezzi da Transitous (dalla cache se fresco); None: si usa la stima dai km in auto."""
+    row = session.get(RouteCache, (a["cc"], b["cc"], "mezzi"))
+    if row is not None and transit.is_fresh(row.computed_at):
+        return Route(km=round(row.km, 1), minutes=round(row.minutes), estimate=False, mode="mezzi", source="transitous")
+    stale = Route(km=round(row.km, 1), minutes=round(row.minutes), estimate=True, mode="mezzi",
+                  source="transitous") if row is not None else None  # scaduto: meglio della stima dai km
+    if not _transit_wanted(session, a, b, row):
+        return stale
+    try:
+        minutes = transit.fetch_minutes(a, b, client)
+    except (httpx.HTTPError, ValueError):
+        return stale
+    if minutes is None:
+        transit.no_link.add((a["cc"], b["cc"]))
+        return stale
+    km = _haversine(a, b) * FALLBACK_FACTOR  # Transitous non dà i km dei mezzi: linea d'aria × 1,3, non mostrati
+    _save(session, RouteCache(origin_cc=a["cc"], dest_cc=b["cc"], mode="mezzi", km=km, minutes=minutes,
+                              computed_at=transit.now()))
+    return Route(km=round(km, 1), minutes=round(minutes), estimate=False, mode="mezzi", source="transitous")
+
+
 def needs_computing(session: Session, origin: str | None, dest: str | None, mode: str) -> bool:
     """I due comuni si riconoscono ma il percorso non è salvato: va chiesto al server (e salvato)."""
     a, b = resolve_comune(origin), resolve_comune(dest)
     road_mode = "auto" if mode == "mezzi" else mode
     if a is None or b is None or road_mode not in PROFILES:
         return False
+    if mode == "mezzi":
+        row = session.get(RouteCache, (a["cc"], b["cc"], "mezzi"))
+        if _transit_wanted(session, a, b, row):
+            return True
+        if row is not None:
+            return False  # tempo fresco, o scaduto senza modo di rinnovarlo: si legge senza rete
     return session.get(RouteCache, (a["cc"], b["cc"], road_mode)) is None
 
 
@@ -117,6 +165,9 @@ def route(session: Session, origin: str | None, dest: str | None, mode: str, *, 
     own = client is None
     client = client or make_client()
     try:
+        found = _transit(session, a, b, client) if mode == "mezzi" else None
+        if found is not None:
+            return found
         road = _road(session, a, b, "auto" if mode == "mezzi" else mode, base_url or DEFAULT_URL, client)
     finally:
         if own:
@@ -172,20 +223,24 @@ def table(session: Session, origin: str | None, dests: list[str | None], mode: s
 
 
 def cached_minutes(session: Session, origin: str | None, dests: dict[Any, str | None], mode: str) -> dict[Any, int | None]:
-    """Minuti già in cache per ogni destinazione (una sola query): None se non calcolati. Mezzi: stima dai km."""
+    """Minuti già in cache per ogni destinazione (una sola query): None se non calcolati. Mezzi: il tempo di
+    Transitous (anche scaduto), altrimenti la stima dai km in auto."""
     from sqlmodel import col, select
 
     road_mode = "auto" if mode == "mezzi" else mode
     a = resolve_comune(origin)
     if a is None:
         return dict.fromkeys(dests)
-    rows = {r.dest_cc: r for r in session.exec(select(RouteCache).where(
-        RouteCache.origin_cc == a["cc"], col(RouteCache.mode) == road_mode))}
+    rows = {(r.dest_cc, r.mode): r for r in session.exec(select(RouteCache).where(
+        RouteCache.origin_cc == a["cc"], col(RouteCache.mode).in_({road_mode, mode})))}
     out: dict[Any, int | None] = {}
     for key, name in dests.items():
         b = resolve_comune(name)
-        row = rows.get(b["cc"]) if b else None
-        if row is None:
+        timed = rows.get((b["cc"], "mezzi")) if b and mode == "mezzi" else None
+        row = rows.get((b["cc"], road_mode)) if b else None
+        if timed is not None:
+            out[key] = round(timed.minutes)
+        elif row is None:
             out[key] = None
         elif mode == "mezzi":
             speed = TRANSIT_KMH_CITY if a["cc"] == b["cc"] else TRANSIT_KMH_OUT  # type: ignore[index]
