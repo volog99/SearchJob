@@ -76,7 +76,7 @@ def commute_for(session: Session, profile: Any, posting: Any, *, base_url: str |
     if read_only and routing.needs_computing(session, origin, posting.comune or posting.location, mode):
         return CommuteOut(net=net, mode=mode, pending=True)
     route = routing.route(session, origin, posting.comune or posting.location, mode,
-                          base_url=base_url or get_settings(session).routing_url, client=client)
+                          base_url=base_url or get_settings(session).routing_url, client=client, offline=read_only)
     if route is None:
         return CommuteOut(net=net, mode=mode, reason="Tempo non calcolato: comune dell'annuncio non riconosciuto")
     avg = None if prefs.fuel_type == "elettrico" else fuel.average(session, prefs.fuel_type)

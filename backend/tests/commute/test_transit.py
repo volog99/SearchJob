@@ -13,7 +13,7 @@ from sqlmodel import Session, delete
 from searchjob.commute import routing, transit
 from searchjob.commute.models import RouteCache
 from searchjob.core.config import settings
-from searchjob.jobs.models import Job
+from searchjob.jobs.models import Job, JobPosting
 
 API = settings.API_V1_STR
 
@@ -132,16 +132,47 @@ def test_one_request_per_second_and_daily_cap(db: Session, _clean: list[float],
     assert not routing.needs_computing(db, "Milano", "Como", "mezzi")  # tetto pieno: stima, niente «in attesa»
 
 
-def test_daily_cap_counts_the_times_saved_today_after_a_restart(db: Session, monkeypatch: pytest.MonkeyPatch) -> None:
-    for dest in ("F704", "A794"):
-        db.add(RouteCache(origin_cc="F205", dest_cc=dest, mode="mezzi", km=1, minutes=40, computed_at=NOW))
-    db.add(RouteCache(origin_cc="F205", dest_cc="B157", mode="mezzi", km=1, minutes=40,
-                      computed_at=NOW - timedelta(days=1)))
+def test_cap_counts_the_times_saved_in_the_last_24_hours_after_a_restart(db: Session,
+                                                                         monkeypatch: pytest.MonkeyPatch) -> None:
+    # nelle ultime 24 ore: un'ora fa e 23 ore fa (ieri sul calendario); fuori: 25 ore fa
+    for dest, hours in (("F704", 1), ("A794", 23), ("B157", 25)):
+        db.add(RouteCache(origin_cc="F205", dest_cc=dest, mode="mezzi", km=1, minutes=40,
+                          computed_at=NOW - timedelta(hours=hours)))
     db.commit()
-    monkeypatch.setattr(transit, "DAILY_CAP", 2)
+    monkeypatch.setattr(transit, "DAILY_CAP", 3)
     seen: list[httpx.Request] = []
-    r = routing.route(db, "Milano", "Como", "mezzi", client=_client(seen))
-    assert r is not None and r.estimate and _transit(seen) == []
+    first = routing.route(db, "Milano", "Como", "mezzi", client=_client(seen))
+    assert first is not None and not first.estimate and len(_transit(seen)) == 1  # 2 nel tetto di 3: parte
+    second = routing.route(db, "Milano", "Lodi", "mezzi", client=_client(seen))
+    assert second is not None and second.estimate and len(_transit(seen)) == 1  # 3 su 3: stima
+
+
+def test_cap_is_a_rolling_24_hours_in_memory(db: Session, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(transit, "DAILY_CAP", 1)
+    seen: list[httpx.Request] = []
+    routing.route(db, "Milano", "Como", "mezzi", client=_client(seen))
+    monkeypatch.setattr(transit, "now", lambda: NOW + timedelta(hours=12))  # altro giorno, ma meno di 24 ore
+    blocked = routing.route(db, "Milano", "Lodi", "mezzi", client=_client(seen))
+    assert blocked is not None and blocked.estimate and len(_transit(seen)) == 1
+    monkeypatch.setattr(transit, "now", lambda: NOW + timedelta(hours=25))
+    later = routing.route(db, "Milano", "Lodi", "mezzi", client=_client(seen))
+    assert later is not None and not later.estimate and len(_transit(seen)) == 2
+
+
+def test_read_only_never_reaches_the_network(db: Session, monkeypatch: pytest.MonkeyPatch) -> None:
+    seen: list[httpx.Request] = []
+    for mode in ("mezzi", "auto"):
+        r = routing.route(db, "Milano", "Monza", mode, client=_client(seen), offline=True)
+        assert r is not None and r.estimate
+    assert seen == [] and db.get(RouteCache, ("F205", "F704", "mezzi")) is None
+    from searchjob.commute import service
+
+    monkeypatch.setattr(routing, "needs_computing", lambda *_a: False)  # anche se il controllo sbagliasse
+    monkeypatch.setattr(routing, "make_client", lambda: _client(seen))
+    profile = type("P", (), {"preferences": {"zone": "Milano", "commute_mode": "mezzi"}, "sheet": {}})()
+    posting = JobPosting.model_validate({"title": "Magazziniere", "comune": "Monza"})
+    out = service.commute_for(db, profile, posting, read_only=True)
+    assert out.estimate and out.minutes and seen == []
 
 
 def test_cache_expires_after_ninety_days(db: Session) -> None:

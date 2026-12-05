@@ -99,6 +99,8 @@ GUARDS = [
           "        if _transit_wanted(session, a, b, row):\n            return True",
           "        if False:\n            return True",
           "tests/commute/test_transit.py::test_cache_expires_after_ninety_days"),
+    Guard("fonti-mappa F1", "searchjob/commute/service.py", "client=client, offline=read_only)", "client=client)",
+          "tests/commute/test_transit.py::test_read_only_never_reaches_the_network"),
 ]
 
 

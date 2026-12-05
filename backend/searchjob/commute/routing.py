@@ -10,6 +10,7 @@ linea d'aria × 1,3, «stima», non salvata.
 import math
 import time
 from dataclasses import dataclass
+from datetime import datetime
 from typing import Any
 
 import httpx
@@ -88,12 +89,12 @@ def _save(session: Session, *rows: RouteCache) -> None:
 
 
 def _road(session: Session, a: dict[str, Any], b: dict[str, Any], mode: str, base_url: str,
-          client: httpx.Client) -> Route:
+          client: httpx.Client, offline: bool = False) -> Route:
     cached = session.get(RouteCache, (a["cc"], b["cc"], mode))
     if cached:
         return Route(km=round(cached.km, 1), minutes=round(cached.minutes), estimate=False, mode=mode)
     try:
-        if not settings.ROUTING_ENABLED:  # E2E: nessuna richiesta di rete, solo la stima
+        if offline or not settings.ROUTING_ENABLED:  # lettura (GET) o E2E: nessuna richiesta di rete, solo la stima
             raise ValueError("routing spento")
         km, minutes = _fetch(a, b, mode, base_url, client)
     except (httpx.HTTPError, KeyError, IndexError, ValueError):
@@ -103,11 +104,12 @@ def _road(session: Session, a: dict[str, Any], b: dict[str, Any], mode: str, bas
     return Route(km=round(km, 1), minutes=round(minutes), estimate=False, mode=mode)
 
 
-def _transit_saved_today(session: Session) -> int:
-    from sqlmodel import col, func, select
+def _transit_saved_recently(session: Session) -> list[datetime]:
+    """Istanti dei tempi di Transitous salvati nelle ultime 24 ore (il tetto riparte da qui dopo un riavvio)."""
+    from sqlmodel import col, select
 
-    return session.exec(select(func.count()).select_from(RouteCache).where(
-        col(RouteCache.mode) == "mezzi", col(RouteCache.computed_at) >= transit.day_start())).one()
+    return list(session.exec(select(RouteCache.computed_at).where(
+        col(RouteCache.mode) == "mezzi", col(RouteCache.computed_at) > transit.window_start())))
 
 
 def _transit_wanted(session: Session, a: dict[str, Any], b: dict[str, Any], row: RouteCache | None) -> bool:
@@ -116,17 +118,21 @@ def _transit_wanted(session: Session, a: dict[str, Any], b: dict[str, Any], row:
     if row is not None and transit.is_fresh(row.computed_at):
         return False
     return (a["cc"] != b["cc"] and settings.ROUTING_ENABLED and (a["cc"], b["cc"]) not in transit.no_link
-            and transit.has_budget(lambda: _transit_saved_today(session)))
+            and transit.has_budget(lambda: _transit_saved_recently(session)))
 
 
-def _transit(session: Session, a: dict[str, Any], b: dict[str, Any], client: httpx.Client) -> Route | None:
-    """Tempo con i mezzi da Transitous (dalla cache se fresco); None: si usa la stima dai km in auto."""
+def _transit(session: Session, a: dict[str, Any], b: dict[str, Any], client: httpx.Client,
+             offline: bool = False) -> Route | None:
+    """Tempo con i mezzi da Transitous (dalla cache se fresco); None: si usa la stima dai km in auto.
+    `offline` (letture): mai una richiesta, qualunque cosa dica `_transit_wanted`."""
     row = session.get(RouteCache, (a["cc"], b["cc"], "mezzi"))
     if row is not None and transit.is_fresh(row.computed_at):
         return Route(km=round(row.km, 1), minutes=round(row.minutes), estimate=False, mode="mezzi", source="transitous")
     stale = Route(km=round(row.km, 1), minutes=round(row.minutes), estimate=True, mode="mezzi",
                   source="transitous") if row is not None else None  # scaduto: meglio della stima dai km
-    if not _transit_wanted(session, a, b, row):
+    if offline or not _transit_wanted(session, a, b, row):
+        return stale
+    if not transit.take_slot(lambda: _transit_saved_recently(session)):  # tetto preso da un'altra richiesta
         return stale
     try:
         minutes = transit.fetch_minutes(a, b, client)
@@ -157,18 +163,19 @@ def needs_computing(session: Session, origin: str | None, dest: str | None, mode
 
 
 def route(session: Session, origin: str | None, dest: str | None, mode: str, *, base_url: str | None = None,
-          client: httpx.Client | None = None) -> Route | None:
-    """Percorso tra due comuni; None se uno dei due manca, è sconosciuto o ambiguo (mai un numero inventato)."""
+          client: httpx.Client | None = None, offline: bool = False) -> Route | None:
+    """Percorso tra due comuni; None se uno dei due manca, è sconosciuto o ambiguo (mai un numero inventato).
+    `offline` (rotte GET): solo cache e stima, mai una richiesta di rete, per costruzione."""
     a, b = resolve_comune(origin), resolve_comune(dest)
     if a is None or b is None or mode not in MODES:
         return None
     own = client is None
     client = client or make_client()
     try:
-        found = _transit(session, a, b, client) if mode == "mezzi" else None
+        found = _transit(session, a, b, client, offline) if mode == "mezzi" else None
         if found is not None:
             return found
-        road = _road(session, a, b, "auto" if mode == "mezzi" else mode, base_url or DEFAULT_URL, client)
+        road = _road(session, a, b, "auto" if mode == "mezzi" else mode, base_url or DEFAULT_URL, client, offline)
     finally:
         if own:
             client.close()
