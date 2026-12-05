@@ -5,16 +5,25 @@ Una pagina HTML unica che simula tutta l'app (pagine, finestre, stati globali) c
 riordino del layout prima di scrivere lo spec. Non è codice dell'app e la CI non la controlla.
 
 - Artefatto: https://claude.ai/artifact/VFBbFEvLRQHKoyS6Z7nXcm (slug `e4bad264-c679-47cd-8391-f0270ca48f7a`,
-  ultima versione pubblicata `1796410065-61f5`, 04/12/2026).
+  ultima versione pubblicata `1796508196-1c8d`, 05/12/2026: blocchi A–D più le modifiche fatte dall'utente
+  nell'artefatto; elenco e conflitti in `CRITICA-AGENTI.md` › «Modifiche dell'utente portate»).
 - Mockup Design precedente (tavole Grafite): https://claude.ai/artifact/DUav8gvnioRtboeQ89ztnE.
 - Brief dei blocchi: `BRIEF-BLOCCHI.md`; funzioni che richiedono backend nuovo: `BACKEND-NUOVO.md`.
 - Critica del mockup e ricerca UX: `../critica-mockup.md`, `../ricerca-ux.md`.
 
 ## File
 - `index.src.html`: sorgente (pagine, dati finti, script); contiene i segnaposto `/*PRECISO*/` e `<!--SPRITE-->`.
-- `preciso.css`: stile della direzione «Scuro preciso»; `sprite.txt`: icone SVG.
+- `preciso.css`: stile della direzione «Scuro preciso» (variante F in fondo al file); `sprite.txt`: icone SVG.
 - `build.py`: unisce i tre file in `index.html` (escluso da git con `.gitignore`: 300 KB rigenerabili in un secondo).
 - `crawl.py`, `keys.py`: controlli Playwright di link e tastiera (si lanciano a mano, non in CI).
+- `tinte.py`: controlla su tutte le rotte che ogni riquadro con tinta segua la regola (catalogo titolo → significato
+  nel file); `uv run python ../docs/design/prototipo/tinte.py ../docs/design/prototipo` (la cartella, non il file).
+- `fonts/`: Inter 4.1 (`InterVariable.woff2` da github.com/rsms/inter, release v4.1) e Geist Mono 1.9.2
+  (`GeistMono[wght].woff2` da github.com/vercel/geist-font), ridotti al sottoinsieme latino con `pyftsubset`.
+  Licenza SIL OFL 1.1 (`Inter-OFL.txt`, `GeistMono-OFL.txt`). `build.py` li incorpora come data URI: nessun
+  carattere da Google Fonts o da altre reti.
+- Regole grafiche (tinte, arancio, bordi, caratteri, spazi, riduzione): commento «REGOLE GRAFICHE» in cima alla
+  sezione variante F di `preciso.css`.
 
 I blocchi di script preparati a parte durante il lavoro (per esempio quello delle finestre) sono già dentro
 `index.src.html`: non servono file separati.
@@ -45,27 +54,63 @@ uv run python ../docs/design/prototipo/keys.py <stessa cartella> "[\"pannello\",
 `crawl.py` clicca ogni elemento da stato pulito e scrive `crawl-test.html` e `crawl-out.json` nella cartella
 `--out` (predefinita: `<temp>/searchjob-prototipo`); `keys.py` usa la stessa pagina per scorciatoie, Esc e focus.
 
-## Stato (04/12/2026)
-- Direzione «Scuro preciso»: accento lime `#C5F03A`, carattere Geist.
-- Rifinitura grafica (04/12/2026, richiesta dell'utente: bordi più delimitati, scritte più leggibili, più ordine),
-  tutta nei token di `preciso.css`. Contrasti WCAG misurati (min–max sulle superfici `--bg`, `--s1`, `--s2`, `--s3`):
-  | Token | Prima | Dopo | Contrasto dopo |
-  |---|---|---|---|
-  | `--tx2` (secondario) | `#AEB4C2` | `#C3C8D3` | 9,4–11,6:1 (≥ 9:1 anche sui fondi di stato) |
-  | `--tx3` (muto) | `#8B93A6` | `#A0A7B8` | 6,5–8,1:1 (6,2 sul fondo lime) |
-  | `--txd` (spento) | `#7A8296` | `#8A92A6` | 5,1–6,2:1 |
-  | `--edge` (nuovo: contorno di schede, pannelli, barre) | — (`--line`) | `#4E566B` | 2,1–2,7:1, più il filo di luce |
-  | `--line2` (bordi dei controlli) | `#323848` | `#434A5D` | 1,8–2,2:1 |
-  | `--line` (separatori di riga) | `#242936` | `#303646` | 1,3–1,6:1, calmo di proposito |
-  | `--field` (bordo dei campi) | `#68718A` | invariato | 3,2–4,0:1 |
-  `--rim` (nuovo) = filo di luce in alto (`inset 0 1px 0` bianco al 7 %) e bordo interno al 2 %, su schede, note,
-  finestre, toast, pulsanti secondari. Testo base 13 → 14 px (interlinea 20 px per restare sulla griglia di 4 px),
-  titoli 22/15/14 px, etichette e intestazioni di tabella 12 px peso 500 con spaziatura .02em, barra laterale a
-  gruppi separati da una riga.
-- Tutte le pagine disegnate; ultimo controllo completo (04/12/2026, dopo la
-  rifinitura): 2229 elementi su 67 rotte, 0 guasti; `keys.py` 78 controlli OK.
+## Stato (05/12/2026)
+- Direzione «Scuro preciso», variante F «marcata»: lo stile del vecchio accento lime (`#C5F03A`, solo Geist) è
+  sostituito. Tutto sta nei token in fondo a `preciso.css`.
+  - Fondi: `#141518` e superfici da `#191A1D` a `#2A2C2F`.
+  - Testi: `--tx` `#EFF0F3`, `--tx2` `#C9CBCD`, `--tx3` `#B8B9BB`, `--txd` `#8B8C8F`.
+  - Arancione «lancetta» `#F67E42`: un solo uso, il segno di riferimento su una scala (regola 2 in `preciso.css`).
+  - Caratteri: Inter per il testo, Geist Mono solo per chiavi, codici e file; tutti dentro l'app (`fonts/`).
+- Tinte per significato, con bordo marcato e filo di luce in alto:
+  - ghiaccio = tempo e scadenze;
+  - salvia = valutazione;
+  - sabbia = ricerche e fonti.
+  - La mappa titolo → tinta è `ZT` in `index.src.html`.
+  - Il pulsante «Bordi marcati» è tolto: resta solo l'intensità marcata.
+- Ogni pagina ha la stessa struttura: titolo, poi filtri e azioni, poi il contenuto. Al passaggio del mouse e al focus
+  c'è un effetto di risalto. I titoli non sono troncati con i puntini, tranne dove è voluto nelle tabelle.
+- Aggiunte di questa variante:
+  - costruttore «Nuova ricerca» a gruppi, con stima e ricerche salvate;
+  - editor del CV a tre colonne;
+  - eliminazione dei documenti con Annulla;
+  - apprendimento di un sito con domande all'utente;
+  - lettura animata dei documenti caricati, con 7 esempi;
+  - stesso movimento per ricerca, valutazione, adattamento del CV, ATS e invio.
+
+  Il backend che serve è in `BACKEND-NUOVO.md` (sezione «Variante F»).
+- Movimento:
+  - una sola curva `(.2,0,0,1)`, durate 160–240 ms e 70 ms tra un elemento e il successivo;
+  - fonte e destinazione si accendono insieme;
+  - contatori in cifre tabellari;
+  - senza movimento (`prefers-reduced-motion`) si vede subito lo stato finale, e «Rivedi» mostra tre fermi immagine.
+- Contrasti WCAG misurati sulle superfici da `#141518` a `#2A2C2F`:
+
+  | Token | Contrasto |
+  |---|---|
+  | `--tx` | 12,3–16,0:1 |
+  | `--tx2` | 8,6–11,2:1 |
+  | `--tx3` | 7,1–9,3:1 |
+  | bordi delle schede tinte | 3,8–5,1:1 |
+  | `--txd` (segnaposto e testo spento) | 4,2–5,4:1 |
+
+  `--txd` resta sotto 7:1 di proposito: non porta informazioni da leggere.
+- Ultimo controllo completo (05/12/2026, dopo le correzioni dei 54 problemi di `CRITICA-UTENTE.md`): `crawl.py`
+  3010 elementi su 78 rotte, 0 guasti; `keys.py` 86 controlli OK. `crawl.py` gira senza movimento
+  (`reduced_motion`) e, se Chromium va in crash per memoria (succedeva dopo ~400 pagine su una rotta), rifà
+  l'elemento in un contesto nuovo. Ruoli e modelli dell'AI si aprono con `#impostazioni-ai-ruoli` e
+  `#impostazioni-ai-modelli`, rotte separate anche per il crawler.
+- Il rosso degli errori (`--er`) misura 5,3–6,9:1: è sotto 7:1, ma non è cambiato in questo giro.
 - Dubbi aperti per l'utente:
   - 2 chiavi con password più Ollama (come si presentano le chiavi dei provider);
   - i conteggi delle schede di Annunci sono fissi (non seguono i filtri).
+- Verifica finale dopo i blocchi A, C, B, D (05/12/2026): registro completo (130 voci su 130); `crawl.py` 5022
+  elementi su 81 rotte, 0 guasti; `keys.py` 102 OK; `tinte.py` 0 errori.
+- Modifiche dell'utente portate (05/12/2026): la versione live `1796504333-f690` (fatta dall'utente con «Modifica»
+  sopra `1796485337-6f1e`) è stata letta tutta, confrontata con la base ricostruita dal commit `e84933d8` e unita a
+  tre vie al sorgente; elenco e conflitti in `CRITICA-AGENTI.md`. Applicate anche le scelte dell'utente su C22, C129,
+  C130 e invio automatico. Controlli: `crawl.py` 4999 elementi su 80 rotte (tolta «La settimana»), 0 guasti;
+  `keys.py` 102 OK; `tinte.py` 36 riquadri, 0 errori (catalogo esteso ai riquadri di Statistiche). Pubblicata
+  `1796508196-1c8d`. Per unire di nuovo modifiche fatte nell'artefatto: base = sorgente del commit della versione
+  da cui l'utente è partito, `build.py`, diff con la live, `git merge-file` su `index.src.html`.
 - Prossimo passo: giudizio dell'utente sul prototipo, poi spec del riordino layout con il backend di
   `BACKEND-NUOVO.md`.

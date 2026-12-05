@@ -40,7 +40,7 @@ def weekly_summary(session: Session, profile: Any, since: datetime) -> dict[str,
     upcoming = [a for a in apps if a.interview_at and _aware(a.interview_at) >= now]
     steps = [f"{n} candidatur{'a' if n == 1 else 'e'} da {what}" for n, what in (
         (sum(a.status == "pronta" for a in apps), "confermare"),
-        (sum(a.status == "anteprima" for a in apps), "inviare (anteprima pronta, «Invia davvero»)"),
+        (sum(a.status == "anteprima" for a in apps), "inviare (anteprima pronta, «Conferma»)"),
         (sum(a.status == "serve_intervento" for a in apps), "completare (serve il tuo intervento)"),
         (sum(bool(a.followup_draft) and not a.followup_sent_at and a.status == "inviata" for a in apps),
          "sollecitare (bozza pronta)")) if n]

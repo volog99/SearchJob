@@ -23,6 +23,9 @@ Com'è fatto il sistema: [`architettura.md`](architettura.md). Regole: [`../AGEN
   nel codice; restano le prove a mano dell'utente. Fuori da questo percorso nessuna funzione nuova senza
   richiesta. Il blocco della [proposta del 03/12/2026](proposte/2026-12-03-dopo-otto-funzioni.md) è chiuso: voci
   1, 2, 3, 4 e 7 fatte, 5 e 6 rimandate, 8–10 non si fanno (decisione dell'utente, 03/12/2026).
+- **Collaudo di Carlo (05/12/2026):** preparazione chiusa (PR #125, #130, #133 e la PR di chiusura C0b); la fase B
+  (collaudo vero sulla copia separata) aspetta il via del capo, con B0 come primo passo
+  ([piano](superpowers/plans/2026-12-05-collaudo-carlo.md)).
 - **Ultimo intervento:**
   - Difetti della prova P5 (05/12/2026), D1–D10 uniti:
     - D1 (#101): i valori dei campi etichettati dei documenti d'identità tolti prima del cloud (`strip_identity`);
@@ -167,9 +170,9 @@ Com'è fatto il sistema: [`architettura.md`](architettura.md). Regole: [`../AGEN
   scheda?), 4 aggiornamento con un clic e riavvio su Windows. Esito nella tabella in fondo al file; ogni difetto
   diventa una voce di `ottimizzazione/errori.md` e una PR. L'utente annota anche i cambiamenti e i miglioramenti
   che vuole.
-- [ ] **Riordino del layout:** prototipo cliccabile completo in [`design/prototipo/`](design/prototipo/README.md).
-  Prossimo passo: giudizio dell'utente sul prototipo, poi spec del riordino layout con il backend nuovo di
-  [`design/prototipo/BACKEND-NUOVO.md`](design/prototipo/BACKEND-NUOVO.md).
+- [x] **Riordino del layout (PR 96, 05/12/2026):** riordino grafico in variante F e prototipo cliccabile completati
+  in [`design/prototipo/`](design/prototipo/README.md), con critiche e correzioni. Prossimo passo: spec del layout e
+  piano per portarlo nell'app (voci aperte nel [quaderno](idee/quaderno.md), «Riordino grafico»).
 - [ ] **Poi si riprende il piano:** dopo la prova reale, i cambiamenti e i miglioramenti annotati dall'utente
   diventano voci del piano o PR, con il flusso a sei fasi.
 - [ ] **Prossimo passo dichiarato (05/12/2026), dopo la prova dell'utente dei provider AI liberi:** riprendere le

@@ -121,9 +121,15 @@ test("doppio click crea una sola candidatura", async ({ page }) => {
     })
   })
   const button = page.getByRole("button", { name: "Candidatura veloce" })
-  await button.click()
-  await button.click({ force: true }).catch(() => {})
+  await button.waitFor()
+  // due clic prima che React ridisegni: il secondo non deve partire (la finestra si apre già al primo, C0d)
+  await button.evaluate((b: HTMLElement) => {
+    b.click()
+    b.click()
+  })
   held.release()
-  await expect(page.getByText("Candidatura inviata")).toBeVisible()
+  await expect(page.getByTestId("anteprima-invio")).toContainText(
+    "Candidatura inviata",
+  )
   expect(calls).toBe(1)
 })

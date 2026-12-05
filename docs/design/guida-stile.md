@@ -88,3 +88,19 @@ concreti con il passo successivo («Nessun annuncio ancora. Avvia la prima ricer
 orari e importi in mono, «Salvato alle 14:32» invece di una spunta muta.
 Controllo: `grep -rn "gradient\|shadow-xl\|shadow-2xl\|dark:\|Nessun dato\|Inserisci qui" frontend/src` → 0 fuori
 da `skeleton.tsx`.
+
+## Variante F «Scuro preciso» (prototipo, non ancora nell'app)
+Proposta in prova in `docs/design/prototipo/` (PR 96). Finché l'utente non la porta nell'app valgono le regole
+sopra. Le regole della variante sono scritte in un solo posto, il commento «REGOLE GRAFICHE» in cima alla sezione
+variante F di `prototipo/preciso.css`; in breve:
+- **Tinte per significato**, solo sui riquadri di pagina e mai sulle finestre: ghiaccio = tempo e scadenze, salvia =
+  valutazione, sabbia = ricerche e fonti. Catalogo titolo → tinta e controllo automatico in `prototipo/tinte.py`.
+- **Arancio = lancetta**, un solo uso: il segno di riferimento su una scala (l'ora, la soglia, il tetto di spesa).
+  Mai interruttori, grafici, avanzamento, focus, selezione, stati o link. Selezione: fondo `--s4` e barra a sinistra
+  `--tx`; focus: anello 2 px `--tx`; barre dei dati `--tx2`.
+- **Bordi** `--edge` circa 1,6:1, senza anello nero né ombra; contorno forte solo su passaggio, focus e selezione.
+- **Caratteri dentro l'app** (Inter e Geist Mono, OFL, sottoinsieme latino in `prototipo/fonts/`); Geist Mono solo
+  per chiavi, codici e file. Scala 12 / 13 / 14 / 15–16 / 20 / 26 / 44.
+- **Spazi** 4/8/12/16/24/32; dal titolo della pagina al contenuto 24 px; larghezze piena o di lettura (760 px).
+- **Riduzione** fino al 200 % del browser e «Dimensione del testo» in Impostazioni: sotto 1200 px effettivi la barra
+  laterale mostra solo le icone, sotto 900 px elenco e dettaglio vanno uno sopra l'altro.

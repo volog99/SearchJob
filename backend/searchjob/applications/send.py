@@ -1,4 +1,4 @@
-"""«Invia davvero» (decisione del capo del 05/12/2026): l'unico passo che invia un'anteprima di «Candidatura veloce».
+"""«Conferma» (decisione del capo del 05/12/2026): l'unico passo che invia un'anteprima di «Candidatura veloce».
 
 Invia proprio l'anteprima citata (destinatario, oggetto, testo, allegati salvati), una volta sola: un secondo clic
 trova la candidatura già in invio o inviata e non fa nulla. Se l'invio non riesce per un motivo che si risolve
@@ -39,7 +39,7 @@ class NothingToSend(Exception):
 
 
 def _back(session: Session, app: Application, reason: str) -> Application:
-    """L'invio non è partito: si torna all'anteprima, con il motivo, per riprovare con «Invia davvero»."""
+    """L'invio non è partito: si torna all'anteprima, con il motivo, per riprovare con «Conferma»."""
     app.status, app.reason, app.updated_at = preview_mod.KIND, reason, datetime.now(UTC)
     session.add(ApplicationEvent(application_id=app.id, kind="invio_non_riuscito", detail=reason))
     session.add(app)

@@ -151,9 +151,9 @@ def _todo(session: Session, profile: Any, apps: list[Application], now: datetime
         if app.status == "serve_intervento":
             items.append(TodoItem(kind="intervento", link=f"/candidature?app={app.id}",
                                   text=f"Serve il tuo intervento: {title}" + (f" — {app.reason}" if app.reason else "")))
-        if app.status == "anteprima":  # «Candidatura veloce» preparata: parte solo con «Invia davvero» (C0c)
+        if app.status == "anteprima":  # «Candidatura veloce» preparata: parte solo con «Conferma» (C0c)
             items.append(TodoItem(kind="da_inviare", link=f"/candidature?app={app.id}",
-                                  text=f"Da inviare: {title} — rivedi e premi «Invia davvero»"))
+                                  text=f"Da inviare: {title} — rivedi e premi «Conferma»"))
         if app.followup_draft and not app.followup_sent_at and app.status == "inviata":
             items.append(TodoItem(kind="sollecito", text=f"Sollecito pronto da inviare: {title}",
                                   link=f"/candidature?app={app.id}"))

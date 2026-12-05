@@ -67,7 +67,7 @@ def _run_tasks(db: Session) -> None:
 def test_form_channel_queues_task_and_sends(env: dict[str, Any]) -> None:
     db, profile = env["db"], env["profile"]
     preview = quick_apply(db, profile, _job(env, "greenhouse.html").id)
-    assert preview.channel == "form" and preview.status == "anteprima"  # nessun browser prima di «Invia davvero»
+    assert preview.channel == "form" and preview.status == "anteprima"  # nessun browser prima di «Conferma»
     app = apply_and_send(db, profile, preview.job_id)
     assert app.status == "in_compilazione"
     _run_tasks(db)

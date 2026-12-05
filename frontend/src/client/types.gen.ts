@@ -1147,7 +1147,7 @@ export type ApplicationOut = {
 /**
  * ApplicationPreviewOut
  *
- * Ciò che partirà con «Invia davvero»: si invia proprio questo (`id` va ripetuto nell'invio).
+ * Ciò che partirà con «Conferma»: si invia proprio questo (`id` va ripetuto nell'invio).
  */
 export type ApplicationPreviewOut = {
     /**
@@ -1178,6 +1178,14 @@ export type ApplicationPreviewOut = {
      * Cv Document Id
      */
     cv_document_id?: string | null;
+    /**
+     * Files
+     */
+    files?: Array<PreviewFileOut>;
+    /**
+     * Fields
+     */
+    fields?: Array<PreviewFieldOut>;
 };
 
 /**
@@ -6255,6 +6263,42 @@ export type Preferences = {
      * Sostegni
      */
     sostegni?: Array<Support>;
+};
+
+/**
+ * PreviewFieldOut
+ */
+export type PreviewFieldOut = {
+    /**
+     * Label
+     */
+    label: string;
+    /**
+     * Value
+     */
+    value: string;
+};
+
+/**
+ * PreviewFileOut
+ */
+export type PreviewFileOut = {
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Kind
+     */
+    kind: string | null;
+    /**
+     * Mime
+     */
+    mime: string;
+    /**
+     * Document Id
+     */
+    document_id: string | null;
 };
 
 /**

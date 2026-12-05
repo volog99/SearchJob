@@ -27,7 +27,7 @@ const EVENTS: Record<string, string> = {
   invio_in_corso: "Invio in corso",
   inviata: "Candidatura inviata",
   pronta: "Pronta da confermare",
-  anteprima: "Anteprima pronta: si invia con «Invia davvero»",
+  anteprima: "Anteprima pronta: si invia con «Conferma»",
   anteprima_invio: "Destinatario, testo e allegati preparati",
   invio_non_riuscito: "Invio non riuscito",
   file_approvati: "File approvati",

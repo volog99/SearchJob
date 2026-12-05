@@ -130,7 +130,7 @@ GUARDS = [
           "tests/commute/test_transit_guards.py::test_second_request_waits_for_the_cap_count"),
     Guard("errori-fonti-mappa", "searchjob/commute/transit.py", "with _gap_lock:", "if True:",
           "tests/commute/test_transit_guards.py::test_second_request_does_not_overlap_the_one_second_gap"),
-    # collaudo C0c: nessun invio senza «Invia davvero» sull'anteprima mostrata (errori-collaudo 1 e 2)
+    # collaudo C0c: nessun invio senza «Conferma» sull'anteprima mostrata (errori-collaudo 1 e 2)
     Guard("errori-collaudo 1", "searchjob/applications/send.py", "if shown.id != preview_id:", "if False:",
           "tests/applications/test_send_confirmation.py::test_a_send_needs_the_preview_that_was_shown"),
     Guard("errori-collaudo 1", "searchjob/applications/quick_apply.py",

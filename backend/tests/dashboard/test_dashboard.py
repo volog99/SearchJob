@@ -107,7 +107,7 @@ def test_todo_preview_waiting_for_send(db: Session, profile: Profile) -> None:
     db.add(app)
     db.commit()
     todo = [t for t in dashboard(db, profile, days=30, pertinent_only=False, now=NOW).todo if t.kind == "da_inviare"]
-    assert len(todo) == 1 and "Invia davvero" in todo[0].text and todo[0].link == f"/candidature?app={app.id}"
+    assert len(todo) == 1 and "«Conferma»" in todo[0].text and todo[0].link == f"/candidature?app={app.id}"
 
 
 def test_todo_source_to_configure(db: Session, profile: Profile) -> None:
