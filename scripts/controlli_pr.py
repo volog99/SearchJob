@@ -1,0 +1,185 @@
+#!/usr/bin/env python3
+"""Controlli di una PR per la CI (`.github/workflows/check.yml`) e per `scripts/unisci-tappa.sh`. Solo libreria standard.
+
+  tipo <base> <head>        «documenti» se la PR tocca solo documenti, altrimenti «codice»; anche se git fallisce o il
+                            diff è vuoto (si esegue tutto). Esce sempre con 0.
+  esito <documenti|codice>  legge da stdin `gh pr view <n> --json statusCheckRollup` e stampa una riga:
+                            «unisci <come>», «rilancia <run> <controllo>» o «no <motivo>».
+  nomi                      legge da stdin `gh run view <run> --log-failed`: i test falliti (pytest e Playwright).
+  annota <file> <data> <controllo>  legge i nomi da stdin, aggiorna la tabella dei test instabili nel file e stampa
+                            i test che c'erano già (seconda volta: da mettere nella stabilità).
+Uso: python3 -I scripts/controlli_pr.py <comando> ...   (Windows: py -3 -I)
+"""
+import json
+import re
+import subprocess
+import sys
+from pathlib import Path
+
+# Documenti: docs/**, .claude/** e i .md fuori dalle cartelle dell'app (roles/ sono prompt, backend/ e frontend/
+# hanno modelli .md letti a runtime). Tutto il resto, .github/ compreso, è codice.
+_DOC_DIRS = ("docs/", ".claude/")
+_APP_DIRS = ("roles/", "backend/", "frontend/", "catalog/", "data-static/", "scripts/")
+HEAVY = ("Backend, tipi, lint e build", "E2E ")  # job pesanti, saltati nelle PR di soli documenti
+EXPECTED = 8  # 2 di backend e 6 di E2E (matrice di check.yml)
+ALWAYS = ("Tipo di modifica", "Documenti")
+
+
+def only_documents(paths: list[str]) -> bool:
+    return bool(paths) and all(p.startswith(_DOC_DIRS) or (p.endswith(".md") and not p.startswith(_APP_DIRS))
+                               for p in paths)
+
+
+def kind(base: str, head: str, cwd: Path | None = None) -> str:
+    """`git diff` senza rinomine (un file spostato conta col vecchio e col nuovo nome) e con -z (nomi non ASCII
+    senza virgolette)."""
+    try:
+        out = subprocess.run(["git", "diff", "--name-only", "--no-renames", "-z", f"{base}...{head}"], cwd=cwd,
+                             capture_output=True, check=True, timeout=60).stdout
+    except (OSError, subprocess.SubprocessError):
+        return "codice"
+    paths = [p for p in out.decode("utf-8", "replace").split("\0") if p]
+    return "documenti" if only_documents(paths) else "codice"
+
+
+def _norm(c: dict) -> tuple[str, str, str]:
+    """(nome, ok|skip|ko|att, run): solo SUCCESS è verde, SKIPPED è saltato, ogni altra conclusione è rosso."""
+    name = c.get("name") or c.get("context") or "?"
+    if c.get("__typename") == "StatusContext":
+        state = {"SUCCESS": "ok", "PENDING": "att", "EXPECTED": "att"}.get(c.get("state") or "", "ko")
+    elif c.get("status") != "COMPLETED":
+        state = "att"
+    else:
+        state = {"SUCCESS": "ok", "SKIPPED": "skip"}.get(c.get("conclusion") or "", "ko")
+    m = re.search(r"/actions/runs/(\d+)", c.get("detailsUrl") or "")
+    return name, state, m.group(1) if m else ""
+
+
+def _mergeable(checks: list[tuple[str, str, str]], docs: bool) -> tuple[bool, str]:
+    heavy = [c for c in checks if c[0].startswith(HEAVY)]
+    other = [c for c in checks if not c[0].startswith(HEAVY)]
+    green = {c[0] for c in heavy if c[1] == "ok"}
+    if all(c[1] == "ok" for c in checks) and len(heavy) == len(green) == EXPECTED:
+        return True, f"{EXPECTED}/{EXPECTED}"
+    skipped = any(c[1] == "skip" for c in heavy)
+    if not docs:
+        return False, ("PR di codice con controlli saltati" if skipped
+                       else f"controlli verdi {len(green)} su {EXPECTED}")
+    names = {c[0] for c in other if c[1] == "ok"}
+    groups = all(any(c[0].startswith(h) for c in heavy) for h in HEAVY)
+    if (groups and all(c[1] in ("ok", "skip") for c in heavy) and all(c[1] == "ok" for c in other)
+            and set(ALWAYS) <= names):
+        return True, "solo documenti"
+    return False, "PR di soli documenti senza tutti i controlli verdi o saltati"
+
+
+def verdict(rollup: list[dict], docs: bool) -> str:
+    checks = [_norm(c) for c in rollup]
+    if not checks:
+        return "no nessun controllo: la CI non è partita"
+    pending = [c[0] for c in checks if c[1] == "att"]
+    if pending:
+        return f"no controlli in corso o non partiti: {len(pending)}"
+    red = [c for c in checks if c[1] == "ko"]
+    if len(red) == 1 and red[0][2]:
+        name, _, run = red[0]
+        healed = [(n, "ok" if n == name else s, r) for n, s, r in checks]
+        if _mergeable(healed, docs)[0]:
+            return f"rilancia {run} {name}"
+    if red:
+        return "no controlli rossi: " + ", ".join(c[0] for c in red)
+    ok, why = _mergeable(checks, docs)
+    return f"{'unisci' if ok else 'no'} {why}"
+
+
+_PYTEST = re.compile(r"\b(?:FAILED|ERROR) (\S+::\S+)")
+_PLAYWRIGHT = re.compile(r"\d+\) \[[^\]]+\] › (\S+?):\d+:\d+ › (.+?)\s*(?:─|$)")
+
+
+def failed_names(log: str) -> list[str]:
+    names: list[str] = []
+    for line in log.splitlines():
+        if m := _PYTEST.search(line):
+            name = m.group(1)
+        elif m := _PLAYWRIGHT.search(line):
+            name = f"{m.group(1).replace(chr(92), '/')} › {m.group(2)}"
+        else:
+            continue
+        if name not in names:
+            names.append(name)
+    return names
+
+
+HEADER = """# Test instabili
+
+Annotati da `scripts/unisci-tappa.sh` quando un solo controllo è rosso e il suo rilancio (uno solo) è verde.
+Un test che compare la seconda volta va nel piano di stabilità. La causa si scrive a mano quando è nota.
+
+| Test | Date | Controlli | Causa |
+|---|---|---|---|
+"""
+_SPLIT = re.compile(r"(?<!\\)\|")
+
+
+def _cells(line: str) -> list[str]:
+    return [c.strip() for c in _SPLIT.split(line.strip().removeprefix("|").removesuffix("|"))]
+
+
+def _join(values: list[str], new: str) -> str:
+    items = [v.strip() for v in values if v.strip()]
+    return ", ".join(items if new in items else [*items, new])
+
+
+def annotate(text: str, names: list[str], date: str, check: str) -> tuple[str, list[str]]:
+    """Una riga per test: le date e i controlli si accodano. Testo vuoto: si parte dall'intestazione."""
+    lines = (text if text.strip() else HEADER).splitlines()
+    names = names or [f"(passo fuori dai test) {check}"]
+    again: list[str] = []
+    for name in names:
+        key = name.replace("|", "\\|")
+        row = next((i for i, ln in enumerate(lines) if ln.startswith("|") and _cells(ln)[0] == key), None)
+        if row is None:
+            lines.append(f"| {key} | {date} | {check} |  |")
+            continue
+        again.append(name)
+        cells = _cells(lines[row]) + [""] * 4
+        dates, checks = _join(cells[1].split(","), date), _join(cells[2].split(","), check)
+        lines[row] = f"| {cells[0]} | {dates} | {checks} | {cells[3]} |"
+    return "\n".join(lines) + "\n", again
+
+
+def _out(text: str) -> None:
+    sys.stdout.write(text + "\n")
+
+
+def main(argv: list[str]) -> int:
+    for stream in (sys.stdin, sys.stdout):  # Windows: niente cp1252 nelle pipe di Git Bash (», è, ›)
+        stream.reconfigure(encoding="utf-8", errors="replace")  # type: ignore[union-attr]
+    cmd = argv[0] if argv else ""
+    if cmd == "tipo":
+        _out(kind(*argv[1:3]) if len(argv) == 3 else "codice")
+        return 0
+    if cmd == "esito" and len(argv) == 2:
+        try:
+            rollup = json.loads(sys.stdin.read() or "{}").get("statusCheckRollup") or []
+        except (ValueError, AttributeError):
+            rollup = []
+        _out(verdict(rollup, docs=argv[1] == "documenti"))
+        return 0
+    if cmd == "nomi":
+        _out("\n".join(failed_names(sys.stdin.read())))
+        return 0
+    if cmd == "annota" and len(argv) == 4:
+        path = Path(argv[1])
+        old = path.read_text(encoding="utf-8") if path.exists() else ""
+        names = [n.strip() for n in sys.stdin.read().splitlines() if n.strip()]
+        new, again = annotate(old, names, argv[2], argv[3])
+        path.write_text(new, encoding="utf-8", newline="\n")
+        _out("\n".join(again))
+        return 0
+    _out(__doc__)
+    return 2
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))
