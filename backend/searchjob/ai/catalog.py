@@ -24,6 +24,8 @@ class ModelInfo(BaseModel):
     local: bool = False
     # «consumo» dei limiti del piano (solo abbonamento): peso per la sola scelta, mai un prezzo né nelle API
     usage: SkipJsonSchema[float | None] = Field(default=None, exclude=True)
+    # modello di punta (Opus): nei lavori automatici entra solo se fissato dall'utente per il ruolo
+    top: SkipJsonSchema[bool] = Field(default=False, exclude=True)
     roles: list[str] = []  # se non vuoto, il modello entra nella catena solo di questi ruoli (es. NuExtract)
 
     def serves(self, role: str) -> bool:

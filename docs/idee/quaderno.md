@@ -79,6 +79,9 @@ negli spec e nei piani linkati; qui solo il perché e ciò che resta aperto.
   costano 0 e vinceva sempre opus. Ora il peso «consumo» di `catalog/models.yaml` fa scegliere per livello (economico
   haiku, bilanciato sonnet, qualità opus); controlli del profilo su haiku e contati come automatici, lettera
   automatica su sonnet (opus con livello «qualita»); la scelta fissa dell'utente per un ruolo vince sempre.
+- **05/12/2026, D8 (decisione di Carlo, sostituisce la parte «qualita» di D6):** con livello «qualita» anche i controlli
+  automatici seguono il livello (sonnet); nessun lavoro automatico, lettera compresa, usa Opus senza scelta fissa, né
+  di riserva; con chiave API vale lo stesso.
 
 ## Stato al 04/12/2026 (aggiornare)
 - J0 unita (#47): pagine del browser con Service Worker bloccati e download spenti (falla di sicurezza già presente).
@@ -129,8 +132,6 @@ negli spec e nei piani linkati; qui solo il perché e ciò che resta aperto.
 6. Prova reale con Ollama e un provider cloud, da fare dall'utente: `prove/2026-12-05-provider-ai-liberi.md`.
 
 Aperte dai difetti della prova P5 (05/12/2026):
-- D6: i controlli automatici restano sul modello economico anche con livello «qualita»; se il livello deve valere
-  anche per loro è una modifica di poche righe.
 - D1, tappa a parte: `pseudonymize()` legge due date affiancate di una carta come un telefono e la scadenza si perde
   (`ottimizzazione/errori-difetti-p5-d1.md`).
 - D7, da assegnare a una tappa: «Indaga» non riceve la riga tecnica del traceback, `clean_message` la rende generica

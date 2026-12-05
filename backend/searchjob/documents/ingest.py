@@ -9,7 +9,7 @@ from typing import Any
 from sqlmodel import Session, col, select
 
 from searchjob import monitor
-from searchjob.ai.runner import ConsentRequired
+from searchjob.ai.runner import ConsentRequired, auto_task
 from searchjob.core import tasks
 from searchjob.core.errors import friendly
 from searchjob.core.files import read_file, save_file
@@ -51,7 +51,7 @@ def resume_after_unlock(session: Session) -> int:
         session.add(doc)
     session.commit()
     for doc in waiting:
-        tasks.submit("document.extract", {"document_id": str(doc.id)})
+        tasks.submit("document.extract", {"document_id": str(doc.id), "auto": True})
     return len(waiting)
 
 
@@ -82,7 +82,7 @@ def ingest_upload(session: Session, profile: Any, filename: str, data: bytes,
     session.add(doc)
     session.commit()
     session.refresh(doc)
-    tasks.submit("document.extract", {"document_id": str(doc.id)})
+    tasks.submit("document.extract", {"document_id": str(doc.id), "auto": True})
     return doc
 
 
@@ -110,6 +110,7 @@ def _engine() -> Any:
     return engine
 
 
+@auto_task
 def run_extract(payload: dict) -> dict:
     """Lettura del testo. Con un `actor_id` nel payload il lavoro consuma qui, alla prima lettura, la conferma data
     con un clic (gettone monouso in memoria, mai nel payload): un riavvio o «Riprova» non la ritrovano."""
@@ -180,7 +181,7 @@ def run_extract(payload: dict) -> dict:
 
             return analyze_confirmed(str(doc.id), consents)
         if analyze and tasks.is_registered("document.analyze"):
-            tasks.submit("document.analyze", {"document_id": str(doc.id)})
+            tasks.submit("document.analyze", {"document_id": str(doc.id), "auto": bool(payload.get("auto"))})
         return {"status": doc.status}
 
 

@@ -11,7 +11,7 @@ from sqlalchemy import nulls_first
 from sqlmodel import Session, col, select
 
 from searchjob import monitor
-from searchjob.ai.runner import AllModelsFailed
+from searchjob.ai.runner import AllModelsFailed, auto_task
 from searchjob.core import tasks
 from searchjob.core.config import settings
 from searchjob.core.db import engine
@@ -339,14 +339,15 @@ def schedule_due() -> None:
             last = last_run(session, profile.id)
             if (last is None or _aware(last.started_at) <= now - search_every) and not _pending_task(
                     session, "search.run", profile.id):
-                tasks.submit("search.run", {"profile_id": str(profile.id)})
+                tasks.submit("search.run", {"profile_id": str(profile.id), "auto": True})
             if (tasks.is_registered("discovery.run") and build_query(profile).roles
                     and not _pending_task(session, "discovery.run", profile.id)):
                 found = _last_discovery(session, profile.id)
                 if found is None or _aware(found) <= now - discovery_every:
-                    tasks.submit("discovery.run", {"profile_id": str(profile.id)})
+                    tasks.submit("discovery.run", {"profile_id": str(profile.id), "auto": True})
 
 
+@auto_task
 def run_search_task(payload: dict) -> dict:
     with Session(engine) as session:
         profile = session.get(Profile, uuid.UUID(payload["profile_id"]))

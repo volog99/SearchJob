@@ -9,7 +9,7 @@ from pydantic import ValidationError
 from sqlalchemy import JSON, Column, update
 from sqlmodel import Field, Session, SQLModel
 
-from searchjob.ai.runner import AllModelsFailed, ConsentRequired, run_role
+from searchjob.ai.runner import AllModelsFailed, ConsentRequired, auto_task, run_role
 from searchjob.core import tasks
 from searchjob.core.errors import friendly
 from searchjob.documents import (
@@ -169,6 +169,7 @@ def _set_archive_name(doc: Document, profile: Profile) -> None:
     doc.archive_name = archive_name(doc.category, doc.doc_type, surname, doc.side, doc.expiry, ext)
 
 
+@auto_task
 def run_analyze(payload: dict, consents: tuple[Consent, ...] = ()) -> dict:
     """Lavoro `document.analyze`; `consents` solo nella chiamata diretta di `ingest.run_extract` dopo un clic."""
     from searchjob.core.db import engine

@@ -3,6 +3,7 @@
 import base64
 import contextlib
 import contextvars
+import functools
 import json
 import uuid
 from collections.abc import Callable, Iterator
@@ -69,9 +70,41 @@ def automatic() -> Iterator[None]:
     """Le chiamate AI qui dentro sono automatiche (non partite da un clic): contano nel tetto mensile."""
     token = _automatic.set(True)
     try:
-        yield
+        with unattended():
+            yield
     finally:
         _automatic.reset(token)
+
+
+_unattended: contextvars.ContextVar[bool] = contextvars.ContextVar("ai_unattended", default=False)
+NO_TOP_MODEL = ("Opus non si usa nei lavori automatici senza una tua scelta: se lo vuoi, fissalo per questo ruolo "
+                "in Impostazioni → AI")
+
+
+@contextlib.contextmanager
+def unattended(on: bool = True) -> Iterator[None]:
+    """Lavoro partito da solo: il modello di punta (`top` nel catalogo) entra solo se fissato per il ruolo."""
+    token = _unattended.set(on or _unattended.get())
+    try:
+        yield
+    finally:
+        _unattended.reset(token)
+
+
+def auto_task(fn: Callable[..., dict]) -> Callable[..., dict]:
+    """Lavoro in coda che vale automatico quando chi lo accoda mette `auto` nel payload (non per i clic)."""
+    @functools.wraps(fn)
+    def run(payload: dict, *args: Any, **kwargs: Any) -> dict:
+        with unattended(bool(payload.get("auto"))):
+            return fn(payload, *args, **kwargs)
+
+    return run
+
+
+def checks_level(session: Session) -> str:
+    """Livello dei controlli di forma: il modello economico; in automatico chi ha scelto «qualita» la tiene."""
+    settings = session.get(AiSettings, 1)
+    return "qualita" if _unattended.get() and settings and settings.level == "qualita" else "economico"
 
 
 MAX_TOKENS_CAP = 16384  # tetto del nuovo tentativo dopo una risposta troncata
@@ -165,7 +198,8 @@ def model_chain(session: Session, role: RoleSpec, level: str | None = None, user
         chain.append((session.get(ProviderConnection, setting.connection_id), setting.model))  # type: ignore[arg-type]
     settings = session.get(AiSettings, 1)
     level = level or role.requirements.level or (settings.level if settings else "bilanciato")
-    pairs = [(c, m) for c in conns for m in catalog_for(c) if m.serves(role.name)]
+    pairs = [(c, m) for c in conns for m in catalog_for(c)
+             if m.serves(role.name) and not (m.top and _unattended.get())]
     rec = recommend(role.requirements, [m for _, m in pairs], level, subscription_level)  # type: ignore[arg-type]
     ordered = (rec.ranked or [x for x in (rec.best, rec.value, rec.free) if x]) + [m for _, m in pairs]
     by_model: dict[str, list[ProviderConnection]] = {}
@@ -187,6 +221,11 @@ def model_chain(session: Session, role: RoleSpec, level: str | None = None, user
     if no_default_local and by_default and remote and not (missing and fallback == "solo_locali"):
         rest = remote
     return reserve.restrict(chain[:head] + rest, fallback, _local_link, chosen_missing=missing)
+
+
+def _has_top(session: Session, role: str, user_id: uuid.UUID | None) -> bool:
+    return any(m.top and m.serves(role) for c in session.exec(select(ProviderConnection)).all()
+               if subscription.allowed(c, user_id) for m in catalog_for(c))
 
 
 def _local_link(link: tuple[ProviderConnection, str]) -> bool:
@@ -411,10 +450,12 @@ def run_role(role: str, payload: dict, *, profile_id: uuid.UUID, session: Sessio
     fallback, missing = reserve.fallback_of(setting), chosen_missing(session, setting, user_id)
     # chiave del modello scelto eliminata: tutta la catena è riserva e lo si dice
     reasons: list[str] = ["la chiave scelta per questo ruolo non c'è più"] if missing else []
+    # in automatico un Opus collegato è stato lasciato fuori: se non risponde nessuno, lo si dice
+    no_top = [NO_TOP_MODEL] if _unattended.get() and _has_top(session, spec.name, user_id) else []
     if not chain:
         stop = reserve.stop_reasons(fallback, chain, _local_link, chosen_missing=missing) if missing else []
         monitor.emit_once(AiNotRunEvent, role=spec.name, reason="chiave_mancante" if missing else "nessun_modello")
-        raise AllModelsFailed(reasons + stop or ["Nessun provider AI collegato: aggiungine uno in Impostazioni"])
+        raise AllModelsFailed(reasons + stop + no_top or ["Nessun provider AI collegato: aggiungine uno in Impostazioni"])
     known = known_values(session, profile_id)
     system = spec.system_prompt + "".join(f"\n\n{spec.skills[s]}" for s in (skills or []) if s in spec.skills)
     rules = agent_errors.active_rules(session, spec.name)  # in fondo: le regole di sicurezza prevalgono
@@ -527,7 +568,7 @@ def run_role(role: str, payload: dict, *, profile_id: uuid.UUID, session: Sessio
                 if used is not None:
                     used.update(provider=conn.label, local=not masked, image=bool(sent_images))
                 return _unmask(result, pii) if masked else result
-    failure = reasons + reserve.stop_reasons(fallback, chain, _local_link, chosen_missing=missing)
+    failure = reasons + reserve.stop_reasons(fallback, chain, _local_link, chosen_missing=missing) + no_top
     if not called and not asked:  # ogni modello saltato (non per la sola conferma): senza riga sembrerebbe riuscito
         monitor.emit_once(AiNotRunEvent, role=spec.name, reason="tutti_saltati")
     if asked:  # nessun modello ha risposto e uno avrebbe potuto con la conferma dell'utente
