@@ -1,6 +1,7 @@
 """«Indaga» manda all'AI solo le righe del registro che riguardano l'azione (analisi S11)."""
 
 import json
+import re
 import uuid
 from pathlib import Path
 
@@ -63,9 +64,10 @@ def _write_real_log(path: Path, entries: list[tuple[User | None, str | None, str
         if not with_traceback:
             logging.getLogger("searchjob.prova").warning(text)
             return
-        try:
+        try:  # «file:<percorso>»: un FileNotFoundError vero, con il percorso come lo scrive Python
+            open(text[5:]) if text.startswith("file:") else None  # noqa: SIM115
             raise RuntimeError(text)
-        except RuntimeError:
+        except (RuntimeError, FileNotFoundError):
             logging.getLogger("uvicorn.error").exception("Exception in ASGI application")
 
     logs.setup_server_log()
@@ -169,6 +171,53 @@ def test_shared_log_without_user_never_reaches_a_normal_user(db: Session, tmp_pa
     dump = _sent(db, monkeypatch, a, row.id)
     assert "invio non riuscito" in dump  # la propria richiesta sì
     assert "marcatore_b" not in dump and "quick_apply" not in dump
+
+
+TECH = ("smtp 535 rifiutato da smtp.finto.it per giada.verdoni@esempio.it "
+        "https://utente-finto:pw-finta-77@api.finta.it/v1/send?token=tok-finto-123 api_key=sk-finta1234567890abc")
+
+
+def test_investigator_gets_the_technical_line_without_secrets(db: Session, tmp_path: Path,
+                                                              monkeypatch: pytest.MonkeyPatch) -> None:
+    """L'ultima riga del traceback («RuntimeError: smtp 535 …») arriva al provider com'è, senza email, credenziali
+    negli indirizzi, chiavi e cartella dell'utente; quella di B no. All'utente non torna il nome dell'eccezione."""
+    from sqlmodel import delete
+
+    from searchjob.ai import runner
+    from searchjob.ai.models import ProviderConnection
+    from searchjob.profiles.models import Profile
+    from tests.fakes.fake_provider import FakeProvider
+
+    path = tmp_path / "server.log"
+    monkeypatch.setattr(logs, "LOG_PATH", path)
+    a, b = _two_users(db)
+    a_id, b_id = "6ec0bd7f-11c0-43da-975e-2a8ad9ebae0b", "1b9d6bcd-bbfd-4b2d-9b5d-ab8dfbbd4bed"
+    missing = Path.home() / "Documenti_finti" / "cv_marcatore.pdf"
+    _write_real_log(path, [(a, "POST " + APPLY.format(a_id), TECH, True),
+                           (b, "POST " + APPLY.format(b_id), "smtp 550 marcatore_b", True),
+                           (a, "POST " + APPLY.format(a_id), f"file:{missing}", True)])
+    profile = Profile(owner_id=a.id, name="Giada", sheet={"basics": {"name": "Giada Verdoni"}})
+    db.exec(delete(ProviderConnection))  # type: ignore[call-overload]
+    db.add_all([profile, ProviderConnection(kind="api", provider="anthropic", label="cloud")])
+    db.commit()
+    row = service.record(db, user_id=a.id, profile_id=profile.id, method="POST", path=APPLY.format(a_id),
+                         status=500, message="invio non riuscito")
+    answer = {"causa": "Il server ha risposto RuntimeError: smtp 535 (SMTPAuthenticationError)",
+              "soluzione": "Un ConnectError di rete: riprova.", "azione": None, "fonti": []}
+    fake = FakeProvider([json.dumps(answer)])
+    monkeypatch.setattr(runner, "provider_factory", lambda _conn: fake)
+    monkeypatch.setattr(investigate, "get_backend", lambda: None)  # nessuna ricerca vera
+    out = investigate.investigate(db, a.id, row.id)
+    sent = fake.sent_text()
+    assert "RuntimeError: smtp 535 rifiutato da smtp.finto.it" in sent  # il testo tecnico arriva
+    for secret in ("giada.verdoni", "Verdoni", "utente-finto", "pw-finta-77", "tok-finto-123", "sk-finta",
+                   "marcatore_b"):
+        assert secret not in sent, secret
+    # il percorso del FileNotFoundError (su Windows con le barre raddoppiate) arriva senza la cartella dell'utente
+    assert "FileNotFoundError" in sent and "Documenti_finti" in sent
+    assert not re.search(re.escape(Path.home().name) + r"[\\/]+Documenti_finti", sent, re.I)
+    assert "RuntimeError" not in out["causa"] and "SMTPAuthenticationError" not in out["causa"]
+    assert "535" in out["causa"] and "ConnectError" not in out["soluzione"]
 
 
 def test_no_log_file_no_lines(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:

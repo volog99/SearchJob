@@ -91,6 +91,25 @@ GUARDS = [
           "except Exception:  # noqa: BLE001 - il monitor non fa mai fallire chi lo usa",
           "except ZeroDivisionError:  # noqa: BLE001",
           "tests/monitor/test_emit_ai.py"),
+    # difetti P5 D10: all'indagatore la riga tecnica, ma senza cartella dell'utente, credenziali negli indirizzi e
+    # chiavi; all'utente il testo dell'AI senza nomi di eccezioni
+    Guard("errori-difetti-p5-d10", "searchjob/actions/service.py",
+          'return _scrub(" ".join(_HOME.sub("~", text).split()))', 'return _scrub(" ".join(text.split()))',
+          "tests/actions/test_messages.py"),
+    Guard("errori-difetti-p5-d10", "searchjob/actions/service.py",
+          '+ r"(?![\\w.-])", re.I)', '+ r"(?![\\w.-])")', "tests/actions/test_messages.py"),
+    Guard("errori-difetti-p5-d10", "searchjob/core/db.py",
+          "hide_parameters=True,", "hide_parameters=False,", "tests/actions/test_messages.py"),
+    Guard("errori-difetti-p5-d10", "searchjob/actions/service.py",
+          'text = _SQL_VALUES.sub("[parameters: •••]", text)', "text = text", "tests/actions/test_messages.py"),
+    Guard("errori-difetti-p5-d10", "searchjob/actions/service.py",
+          '|IMAP4(?:_SSL)?\\.(?:error|abort|readonly)|gaierror|herror)")', ')")', "tests/actions/test_messages.py"),
+    Guard("errori-difetti-p5-d10", "searchjob/actions/service.py",
+          '_EMAIL.sub("<EMAIL>", redact(_URL_USER.sub(r"\\1•••@", text)))', '_EMAIL.sub("<EMAIL>", text)',
+          "tests/actions/test_messages.py"),
+    Guard("errori-difetti-p5-d10", "searchjob/actions/investigate.py",
+          "out[key] = without_exception_names(out[key])", "out[key] = out[key]",
+          "tests/actions/test_investigate_log.py"),
 ]
 
 
