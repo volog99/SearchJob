@@ -7,6 +7,7 @@ import { useState } from "react"
 import { type CommuteOut, JobsService } from "@/client"
 import { Button } from "@/components/ui/button"
 import { K } from "@/lib/queryKeys"
+import { TransitSources } from "./TransitSources"
 
 const MODE: Record<string, string> = {
   auto: "in auto",
@@ -85,6 +86,7 @@ export default function CommuteLine({
           ? `≈ ${minutes} min di viaggio`
           : "Tempo non calcolato"}
       </span>
+      {minutes != null && <TransitSources profileId={profileId} />}
       <Button
         size="sm"
         variant="ghost"

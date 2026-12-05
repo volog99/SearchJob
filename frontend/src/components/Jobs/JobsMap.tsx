@@ -30,6 +30,7 @@ import { K } from "@/lib/queryKeys"
 import * as L from "@/vendor/leaflet/leaflet-src.esm.js"
 import { MarkerClusterGroup } from "@/vendor/leaflet.markercluster/leaflet.markercluster.js"
 import type { Posting } from "./JobRow"
+import { TransitSources } from "./TransitSources"
 
 export const TILE_URL = "https://tile.openstreetmap.org/{z}/{x}/{y}.png"
 const ATTRIBUTION =
@@ -285,6 +286,7 @@ export default function JobsMap({
               : "") +
             ". Le tessere arrivano da OpenStreetMap, che riceve solo la zona che guardi."}
       </p>
+      <TransitSources profileId={profileId} />
       {place && (
         <div className="rounded-[10px] border bg-card p-3">
           <p className="mb-2 font-medium">

@@ -1,5 +1,7 @@
 // Tragitto con i mezzi da Transitous (piano fonti-mappa F1): link visibile alle fonti, niente km inventati.
 import { describe, expect, test } from "bun:test"
+import { readFileSync } from "node:fs"
+import { join } from "node:path"
 import { renderToStaticMarkup } from "react-dom/server"
 
 import type { CommuteOut, OfferColumn } from "../../src/client"
@@ -7,7 +9,33 @@ import {
   CommuteAttribution,
   commuteText,
 } from "../../src/components/Jobs/CommuteLine"
+import { TransitSourcesNote } from "../../src/components/Jobs/TransitSources"
 import { ROWS } from "../../src/components/Offers/offerRows"
+
+const source = (path: string) =>
+  readFileSync(join(import.meta.dir, "../../src", path), "utf-8")
+
+describe("minuti dei mezzi in elenco, confronto e mappa", () => {
+  test("con il modo «mezzi» il link alle fonti di Transitous è visibile", () => {
+    const html = renderToStaticMarkup(<TransitSourcesNote mode="mezzi" />)
+    expect(html).toContain('href="https://transitous.org/sources/"')
+    expect(html).toContain("OpenStreetMap")
+  })
+
+  test("con gli altri modi o senza preferenze nessun link", () => {
+    for (const mode of ["auto", "bici", "piedi", null, undefined])
+      expect(renderToStaticMarkup(<TransitSourcesNote mode={mode} />)).toBe("")
+  })
+
+  test("ogni vista che mostra i minuti dall'elenco ha il link", () => {
+    for (const file of [
+      "components/Jobs/CommuteLine.tsx",
+      "components/Jobs/CompareView.tsx",
+      "components/Jobs/JobsMap.tsx",
+    ])
+      expect(source(file).includes("<TransitSources ")).toBe(true)
+  })
+})
 
 const transit: CommuteOut = {
   minutes: 43,

@@ -11,6 +11,7 @@ import { errorText } from "@/lib/errorText"
 import { annualSalary } from "@/lib/jobFilters"
 import { cn } from "@/lib/utils"
 import { moneyLabel } from "./JobRow"
+import { TransitSources } from "./TransitSources"
 
 type Row = {
   label: string
@@ -146,6 +147,7 @@ export default function CompareView({
           </tbody>
         </table>
       </div>
+      <TransitSources profileId={profileId} />
       <section className="flex flex-col gap-2 rounded-lg border p-4">
         <div className="flex flex-wrap items-center gap-3">
           <Button
