@@ -18,6 +18,7 @@ from searchjob.documents.readers import Extraction
 from searchjob.jobs import manual
 from searchjob.jobs.sources import jsonld
 from searchjob.models import User
+from searchjob.privacy import Data
 from searchjob.profiles.models import Profile
 from tests.fakes.fake_provider import FakeProvider
 from tests.utils.docs import make_docx, make_pdf, make_png
@@ -117,27 +118,29 @@ def test_scanned_pdf_pages_read_by_local_ai(monkeypatch: pytest.MonkeyPatch) -> 
 
 
 def test_scan_reader_only_with_local_vision(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(vision, "available", lambda session, profile_id: False)
+    asked: list[object] = []
+    monkeypatch.setattr(vision, "available", lambda session, profile_id, data: asked.append(data) or False)
     assert vision.scan_reader(None, None) is None  # type: ignore[arg-type]
+    assert asked == [Data.PUBLIC_IMAGE]  # locandine e scansioni degli annunci: immagini pubbliche
     calls: list[dict] = []
-    monkeypatch.setattr(vision, "available", lambda session, profile_id: True)
+    monkeypatch.setattr(vision, "available", lambda session, profile_id, data: True)
     monkeypatch.setattr(vision, "read_image", lambda *args, **kw: calls.append(kw) or "ok")
     reader = vision.scan_reader(None, None)  # type: ignore[arg-type]
     assert reader is not None and reader(b"img", "ocr") == "ok" and calls
 
 
-def test_scan_reader_calls_the_role_only_on_the_pc(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_scan_reader_calls_the_role_with_a_public_image(monkeypatch: pytest.MonkeyPatch) -> None:
     calls: list[dict] = []
 
     def fake_run_role(role: str, payload: dict, **kwargs: object) -> dict:
         calls.append({"role": role, **kwargs})
         return {"testo": "Cercasi gommista"}
 
-    monkeypatch.setattr(vision, "available", lambda session, profile_id: True)
+    monkeypatch.setattr(vision, "available", lambda session, profile_id, data: True)
     monkeypatch.setattr(runner, "run_role", fake_run_role)
     reader = vision.scan_reader(None, uuid.uuid4())  # type: ignore[arg-type]
     assert reader is not None and reader(make_png(), "") == "Cercasi gommista"
-    assert calls[0]["role"] == vision.ROLE and calls[0]["local_only"] is True
+    assert calls[0]["role"] == vision.ROLE and calls[0]["data"] is Data.PUBLIC_IMAGE
     assert isinstance(calls[0]["images"], list) and len(calls[0]["images"]) == 1
 
 

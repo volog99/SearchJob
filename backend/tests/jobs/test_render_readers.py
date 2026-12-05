@@ -144,7 +144,7 @@ def test_local_model_reading_with_serve_js(db: Session, source: Source, browser:
     monkeypatch.setattr(recipe_page, "fetch_page", _no_static)
     seen = _fake_extractor(monkeypatch)
     browser["pages"] = {BASE + "/lavora": "<html><body>Pagina resa</body></html>"}
-    _flag(db, source, serve_js=True, **{recipe_page.LOCAL_READING: True})
+    _flag(db, source, serve_js=True, **{recipe_page.AI_READING: True})
     with httpx.Client() as client:
         jobs = fetch_source(db, source, SearchQuery(), client)
     assert seen == ["<html><body>Pagina resa</body></html>"]

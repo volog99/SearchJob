@@ -31,7 +31,9 @@ from searchjob.jobs.sources.base import (
 )
 
 MAX_FAILURES = 2
-LOCAL_READING = "modello_locale"  # scelta per sito «Leggi con il modello locale» (spec estrazione locale §4b)
+# scelta per sito «Leggi con l'AI invece della ricetta» (spec estrazione locale §4b, Provider AI liberi §3): la chiave
+# salvata resta quella di quando la lettura era solo sul PC, nessuna migrazione dei dati
+AI_READING = "modello_locale"
 
 
 def uses_browser(source: Source, recipe: Recipe | None) -> bool:
@@ -55,8 +57,8 @@ class RecipePageAdapter:
     def fetch(self, source: Source, query: SearchQuery, *, client: httpx.Client) -> list[RawJob]:
         raw = rawdata.RawRun(source.id)  # pagine rese del giro, scritte una volta sola fuori dalla sessione
         try:
-            if source.config.get(LOCAL_READING):
-                return self._with_local_model(source, query, client, raw)
+            if source.config.get(AI_READING):
+                return self._with_ai(source, query, client, raw)
             return self._with_recipe(source, query, client, raw)
         finally:
             raw.flush()  # anche quando la fonte va «da aggiornare»: la pagina resa aiuta a capire perché
@@ -113,10 +115,11 @@ class RecipePageAdapter:
         return read + _matching(found, query)
 
     @staticmethod
-    def _with_local_model(source: Source, query: SearchQuery, client: httpx.Client,
-                          raw: rawdata.RawRun | None = None) -> list[RawJob]:
-        """La pagina la legge l'Estrattore con un modello sul PC (NuExtract) invece della ricetta: regge i cambi del
-        sito ma occupa la GPU, e conta nel tetto di pagine per giro. Senza modello locale la fonte va in errore."""
+    def _with_ai(source: Source, query: SearchQuery, client: httpx.Client,
+                 raw: rawdata.RawRun | None = None) -> list[RawJob]:
+        """La pagina la legge l'Estrattore con il suo provider invece della ricetta: regge i cambi del sito. Finché
+        manca la scelta iniziale solo con un modello sul PC (NuExtract), che occupa la GPU e conta nel tetto di
+        pagine per giro; senza modello locale la fonte va in errore con il motivo."""
         from searchjob.jobs.sources.extract_ai import local_turn, source_postings
 
         url = source.config.get("url")
@@ -124,7 +127,7 @@ class RecipePageAdapter:
             raise ValueError("Indica l'indirizzo della pagina degli annunci")
         with Session(engine) as session:
             row = session.exec(select(SourceRecipe).where(SourceRecipe.source_id == source.id)).first()
-            local_turn(session, source.profile_id, local_only=True)  # tetto pieno: la pagina non si scarica
+            local_turn(session, source.profile_id, per_site=True)  # tetto pieno: la pagina non si scarica
             lim = limits(session)
             recipe = Recipe.model_validate(row.recipe) if row is not None else None
         robots: dict[str, Any] = {}  # robots.txt condiviso tra la pagina e le sue locandine
@@ -136,7 +139,7 @@ class RecipePageAdapter:
         else:
             html = fetch_page(url, client, robots, respect_robots=lim.respect_robots, lim=lim)
         with Session(engine) as session:
-            jobs = source_postings(session, source, html, url, query.roles, local_only=True, client=client,
+            jobs = source_postings(session, source, html, url, query.roles, per_site=True, client=client,
                                    robots=robots, lim=lim)
         roles = expand_roles(query.roles)
         read = mark_read_with([j.model_copy(update={"source_kind": "recipe_page"}) for j in jobs

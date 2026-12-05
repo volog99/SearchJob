@@ -3,8 +3,10 @@ si tiene solo ciò che compare davvero nella pagina.
 
 Con NuExtract (modello locale, spec estrazione locale §4) il testo può essere più lungo: oltre una finestra si spezza
 (`windows.split`), ogni finestra dopo la prima riceve in `previous_output` gli annunci già trovati, e alla fine i
-doppioni si uniscono con `jobs.dedup`. Le finestre vanno solo al modello sul PC (`local_only`): se nessun modello
-locale risponde, senza la scelta per sito si fa una sola chiamata come prima. Le pagine lette davvero dal modello locale
+doppioni si uniscono con `jobs.dedup`. Le finestre vanno solo al modello sul PC (`local_models_only`, formato di
+NuExtract): se nessun modello locale risponde si fa una sola chiamata con la catena normale. La lettura scelta per sito
+(«Leggi con l'AI invece della ricetta») resta sui modelli del PC solo finché manca la scelta iniziale dell'Estrattore
+(spec Provider AI liberi §6); le altre pagine usano la catena come prima. Le pagine lette davvero dal modello locale
 contano nel tetto per giro (`jobs.limits`): oltre il tetto la fonte aspetta il giro dopo (`SourceDeferred`), e chi
 scarica la pagina lo controlla prima con `local_turn`."""
 
@@ -26,10 +28,11 @@ from searchjob.jobs import limits
 from searchjob.jobs.limits import Limits
 from searchjob.jobs.sources import windows
 from searchjob.jobs.sources.base import RawJob, SourceDeferred, html_text
-from searchjob.privacy import sanitize_external
+from searchjob.privacy import Data, sanitize_external
 
 log = logging.getLogger(__name__)
 
+ROLE = "estrattore"
 MAX_TEXT = 12_000  # modelli di chat (cloud o locali generici): come prima
 # NuExtract: al massimo 3 finestre (~3 min di GPU) per pagina. Ogni finestra dopo la prima avanza almeno di
 # WINDOW_CHARS - 2 * OVERLAP_CHARS (taglio su uno spazio più sovrapposizione): 72.800 caratteri
@@ -104,10 +107,22 @@ def _previous(jobs: list[RawJob]) -> dict[str, Any]:
                           "apply_email": j.apply_email} for j in jobs]}
 
 
-def local_turn(session: Session, profile_id: uuid.UUID, *, local_only: bool = False) -> runner.FirstModel | None:
+def _stays_on_pc(session: Session, per_site: bool) -> bool:
+    """Lettura scelta per sito e scelta iniziale dell'Estrattore ancora da fare: solo i modelli del PC."""
+    return per_site and runner.still_local(session, ROLE)
+
+
+def local_turn(session: Session, profile_id: uuid.UUID, *, per_site: bool = False) -> runner.FirstModel | None:
     """Prima di scaricare la pagina: il primo modello dell'Estrattore. Se è sul PC e il tetto del giro è pieno solleva
-    `SourceDeferred` (la pagina non si scarica nemmeno)."""
-    first = runner.first_model(session, "estrattore", profile_id, local_only=local_only)
+    `SourceDeferred` (la pagina non si scarica nemmeno). Lettura per sito senza la scelta iniziale e senza un modello
+    sul PC: `AllModelsFailed` con il motivo, prima di scaricare."""
+    if _stays_on_pc(session, per_site):
+        first = runner.first_local_model(session, ROLE, profile_id)
+        if first is None:
+            raise AllModelsFailed([runner.choose_first(ROLE) if runner.first_model(session, ROLE, profile_id)
+                                   else "Nessun provider AI collegato: aggiungine uno in Impostazioni"])
+    else:
+        first = runner.first_model(session, ROLE, profile_id)
     if first is not None and first.local and not limits.local_room():
         raise SourceDeferred(limits.deferred_reason())
     return first
@@ -123,7 +138,8 @@ def _read_local(session: Session, profile_id: uuid.UUID, text: str, page: str, p
         if jobs:
             payload["previous_output"] = _previous(jobs)
         try:
-            result = run_role("estrattore", payload, profile_id=profile_id, session=session, local_only=True)
+            result = run_role(ROLE, payload, profile_id=profile_id, session=session, data=Data.PUBLIC_TEXT,
+                              local_models_only=True)
         except AllModelsFailed:
             if not index:
                 raise
@@ -199,18 +215,20 @@ def _poster_text(session: Session, profile_id: uuid.UUID, html: str, page_url: s
 
 
 def extract_postings(session: Session, profile_id: uuid.UUID, html: str, page_url: str, *,
-                     local_only: bool = False, client: httpx.Client | None = None,
+                     per_site: bool = False, client: httpx.Client | None = None,
                      robots: dict[str, Any] | None = None, lim: Limits | None = None,
                      deadline: float | None = None, read_posters: bool = True,
                      poster_failures: list[str] | None = None) -> list[RawJob]:
-    """`local_only`: la pagina si legge solo con un modello sul PC (scelta per sito «Leggi con il modello locale»).
+    """`per_site`: lettura scelta per sito «Leggi con l'AI invece della ricetta»; senza la scelta iniziale
+    dell'Estrattore solo con un modello sul PC, dopo con il provider scelto (e il ripiego normale).
     Con poco testo si leggono anche le locandine (`_poster_text`), con `client`, `robots`, `lim` e `deadline` della
     fonte; `read_posters=False` le salta (pagina uguale al giro prima, `source_postings`)."""
     text, _ = sanitize_external(html)
     from searchjob.jobs.contacts import strip_people
 
     text = strip_people(html_text(text) or "")  # i referenti non vanno all'AI
-    first = local_turn(session, profile_id, local_only=local_only)
+    stays = _stays_on_pc(session, per_site)
+    first = local_turn(session, profile_id, per_site=per_site)
     page = _fold(html)  # anche i link e gli indirizzi presenti solo negli attributi HTML
     if read_posters and len(text) < POSTER_MIN_TEXT and (posters := _poster_text(
             session, profile_id, html, page_url, client=client, robots=robots, lim=lim, deadline=deadline,
@@ -223,14 +241,14 @@ def extract_postings(session: Session, profile_id: uuid.UUID, html: str, page_ur
         try:
             jobs = _read_local(session, profile_id, text, page, page_url, host, first.nuextract)
         except AllModelsFailed:
-            if local_only:
+            if stays:
                 raise
             log.warning("Nessun modello sul PC ha letto la pagina: una sola lettura con la catena normale")
         else:
             limits.use_local_page()
             return jobs[:MAX_POSTINGS]
-    result = run_role("estrattore", {"url": page_url, "testo": text[:MAX_TEXT]}, profile_id=profile_id,
-                      session=session, local_only=local_only)
+    result = run_role(ROLE, {"url": page_url, "testo": text[:MAX_TEXT]}, profile_id=profile_id,
+                      session=session, data=Data.PUBLIC_TEXT)
     return _unique(_verified(result.get("postings") or [], page, page_url, host))[:MAX_POSTINGS]
 
 

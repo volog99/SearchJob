@@ -22,6 +22,9 @@ class Estimate(BaseModel):
     local: bool = False
     available: bool = True
     text: str
+    provider: str | None = None  # collegamento del primo modello che lavorerà (nome dato dall'utente)
+    model: str | None = None
+    choice_pending: bool = False  # ruolo liberato senza la scelta iniziale: per ora solo sul PC (Provider AI liberi §6)
 
 
 def cost_text(eur: float) -> str:
@@ -35,17 +38,19 @@ def cost_text(eur: float) -> str:
 
 def estimate(session: Session, role: str, user_id: uuid.UUID | None, calls: int = 1) -> Estimate:
     spec = roles_mod.load_role(role, runner.ROLES_DIR)
-    chain = runner.model_chain(session, spec, None, user_id)
+    chain = runner.role_chain(session, spec, None, user_id)  # la catena vera: il Lettore di foto senza scelta è sul PC
+    pending = runner.still_local(session, role)
     if not chain:
-        return Estimate(eur=0.0, available=False, text="AI non collegata")
+        return Estimate(eur=0.0, available=False, text="AI non collegata", choice_pending=pending)
     conn, model = chain[0]
+    named = {"provider": conn.label, "model": model, "choice_pending": pending}
     if runner.is_local(conn):
-        return Estimate(eur=0.0, local=True, text="gratis, sul PC")
+        return Estimate(eur=0.0, local=True, text="gratis, sul PC", **named)
     if subscription.is_subscription(conn):
-        return Estimate(eur=0.0, text="incluso nell'abbonamento")
+        return Estimate(eur=0.0, text="incluso nell'abbonamento", **named)
     costs = session.exec(select(AiCall.cost_eur).where(AiCall.role == role, col(AiCall.ok).is_(True),
                                                        AiCall.cost_eur > 0)
                          .order_by(col(AiCall.created_at).desc()).limit(HISTORY)).all()
     single = (sum(costs) / len(costs)) if costs else runner.priced_cost(model, TYPICAL_INPUT_TOKENS, spec.max_tokens // 2)
     eur = round(single * max(1, calls), 4)
-    return Estimate(eur=eur, text=cost_text(eur))
+    return Estimate(eur=eur, text=cost_text(eur), **named)
