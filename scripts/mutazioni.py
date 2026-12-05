@@ -40,6 +40,14 @@ GUARDS = [
     Guard("8", "searchjob/ai/runner.py",  # difetto 1 della prova P5: campi d'identità al cloud
           "source = _strings(payload, strip_identity) if masked and data in IDENTITY else payload",
           "source = payload", "tests/documents/test_identity_masking.py"),
+    # difetto 9 della prova P5: due date affiancate non sono un telefono, il telefono dopo una data sì
+    Guard("errori-difetti-p5-d1 n.2", "searchjob/privacy/recognizers.py", "if date_end is not None:", "if False:",
+          "tests/privacy/test_phone_recognizer.py::test_dates_side_by_side_are_not_phones"),
+    Guard("errori-difetti-p5-d1 n.2", "searchjob/privacy/recognizers.py", "            pos = date_end",
+          "            pos = m.end()", "tests/privacy/test_phone_recognizer.py::test_phone_next_to_a_date_is_still_masked"),
+    Guard("errori-difetti-p5-d9 n.2", "searchjob/privacy/recognizers.py", "and not upper <= _DOC_HEADING_WORDS:",
+          "and not upper & _DOC_HEADING_WORDS:",
+          "tests/privacy/test_phone_recognizer.py::test_real_name_in_heading_is_still_masked"),
     Guard("8", "searchjob/jobs/webpolicy.py",
           "return (ip.is_private or ip.is_loopback", "return False and (ip.is_private or ip.is_loopback",
           "tests/jobs/test_phase2_debt.py"),
