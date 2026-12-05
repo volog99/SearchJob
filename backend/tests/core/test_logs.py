@@ -52,5 +52,20 @@ def test_app_writes_start_and_stop(log_path: Path, monkeypatch: pytest.MonkeyPat
     assert "SearchJob acceso" in text and "SearchJob spento" in text
 
 
+def test_lines_of_a_request_carry_user_and_request(log_path: Path, client: TestClient,
+                                                  normal_user_token_headers: dict[str, str]) -> None:
+    """Ogni riga scritta durante una richiesta porta chi la fa e quale (anche dal thread dell'endpoint): «Indaga»
+    sceglie così le righe di chi indaga. Fuori da una richiesta l'etichetta è vuota."""
+    handler = logs.setup_server_log()
+    me = client.get(f"{settings.API_V1_STR}/users/me", headers=normal_user_token_headers).json()["id"]
+    client.post(f"{settings.API_V1_STR}/actions/log", headers=normal_user_token_headers,
+                json={"method": "POST", "path": "/api/v1/cv", "status": 500, "message": "RuntimeError: guasto"})
+    logging.getLogger("searchjob.prova").warning("fuori da una richiesta")
+    handler.flush()
+    lines = log_path.read_text(encoding="utf-8").splitlines()
+    assert any(f"[u={me} POST /api/v1/actions/log] errore tecnico" in line for line in lines)
+    assert any(line.endswith(": [u=- -] fuori da una richiesta") for line in lines)
+
+
 def test_tests_never_write_the_real_log() -> None:
     assert settings.SERVER_LOG is False  # conftest.py: nessun file in data/ durante i test
