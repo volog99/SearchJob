@@ -2,6 +2,8 @@
 questo dato» (`route`) con le conferme monouso. Gli altri moduli importano da qui."""
 
 from searchjob.privacy import consent_tokens
+from searchjob.privacy.consent_tokens import give as give_consents
+from searchjob.privacy.consent_tokens import take as take_consents
 from searchjob.privacy.destination import (
     IDENTITY,
     IMAGES,
@@ -15,5 +17,5 @@ from searchjob.privacy.destination import (
 from searchjob.privacy.pseudonymize import PiiMap, pseudonymize
 from searchjob.privacy.sanitize import sanitize_external, strip_hidden
 
-__all__ = ["IDENTITY", "IMAGES", "Consent", "Data", "PiiMap", "Route", "Verdict", "consent_tokens", "pseudonymize",
-           "route", "sanitize_external", "strip_hidden", "strip_mrz"]
+__all__ = ["IDENTITY", "IMAGES", "Consent", "Data", "PiiMap", "Route", "Verdict", "consent_tokens", "give_consents",
+           "pseudonymize", "route", "sanitize_external", "strip_hidden", "strip_mrz", "take_consents"]

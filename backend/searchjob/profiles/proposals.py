@@ -11,9 +11,14 @@ from sqlmodel import Field, Session, SQLModel
 
 from searchjob.ai.runner import AllModelsFailed, ConsentRequired, run_role
 from searchjob.core import tasks
-from searchjob.documents import consent
+from searchjob.documents import (
+    CONSENT_PENDING,
+    CONSENT_PHASE,
+    IDENTITY_LABEL,
+    ask_consent,
+    sensitivity,
+)
 from searchjob.documents.classify import classify, find_expiry
-from searchjob.documents.consent import IDENTITY_LABEL, sensitivity
 from searchjob.documents.identity import has_mrz, parse_mrz_text
 from searchjob.documents.models import Document
 from searchjob.documents.naming import archive_name
@@ -89,7 +94,7 @@ def analyze_document(session: Session, doc: Document, consents: tuple[Consent, .
         result = run_role(ANALYST, payload, profile_id=profile.id, session=session, data=data, consents=consents,
                           document_id=doc.id)
     except ConsentRequired as exc:  # nel dubbio e nessun modello sul PC: si aspetta il clic dell'utente
-        consent.ask(doc, exc.ask, exc.provider)
+        ask_consent(doc, exc.ask, exc.provider)
         return 0
     except AllModelsFailed as exc:
         if confirmed:  # confermato come identità: il testo non resta in chiaro anche se l'AI non risponde
@@ -172,7 +177,7 @@ def run_analyze(payload: dict, consents: tuple[Consent, ...] = ()) -> dict:
             doc = session.get(Document, uuid.UUID(payload["document_id"]))
             assert doc is not None
             doc.status, doc.status_message = "da_verificare", f"Analisi non riuscita: {exc}"
-        doc.phase, doc.progress = {"analizzato": ("fatto", 100), consent.PENDING: (consent.PHASE, 100)}.get(
+        doc.phase, doc.progress = {"analizzato": ("fatto", 100), CONSENT_PENDING: (CONSENT_PHASE, 100)}.get(
             doc.status, ("da verificare", 100))
         session.add(doc)
         session.commit()

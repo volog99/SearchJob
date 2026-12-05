@@ -248,10 +248,14 @@ class FirstModel(NamedTuple):
     model: str
     local: bool
     nuextract: bool  # formato NuExtract: pagine lunghe a finestre con `previous_output`
+    provider: str = ""  # nome del collegamento (per chiedere una conferma: «a <provider>»)
 
 
 def _first(chain: list[tuple[ProviderConnection, str]]) -> FirstModel | None:
-    return FirstModel(chain[0][1], is_local(chain[0][0]), is_nuextract(chain[0][1])) if chain else None
+    if not chain:
+        return None
+    conn, model = chain[0]
+    return FirstModel(model, is_local(conn), is_nuextract(model), conn.label)
 
 
 def first_model(session: Session, role: str, profile_id: uuid.UUID) -> FirstModel | None:

@@ -19,7 +19,7 @@ from searchjob.documents.ocr import OcrUnavailable
 from searchjob.documents.readers import IMAGE_EXT, Extraction, ScannedWithoutOcr, read
 from searchjob.documents.readers import pdf as readers_pdf
 from searchjob.documents.readers.containers import read_container
-from searchjob.privacy import Consent, Data, consent_tokens
+from searchjob.privacy import Consent, Data, take_consents
 
 PHASE_AFTER_EXTRACT = {"testo_estratto": ("analisi AI", 60), "da_verificare": ("da verificare", 100)}
 MAX_VISION_PAGES = 50  # pagine scansionate rilette dall'AI per documento
@@ -116,7 +116,7 @@ def run_extract(payload: dict) -> dict:
         if doc is None:
             return {"skipped": True}
         actor = payload.get("actor_id")
-        consents = consent_tokens.take(uuid.UUID(actor), doc.id) if actor else ()
+        consents = take_consents(uuid.UUID(actor), doc.id) if actor else ()
         doc.phase, doc.progress = "lettura del testo", 25
         session.add(doc)
         session.commit()
@@ -166,15 +166,15 @@ def run_extract(payload: dict) -> dict:
         session.add(doc)
         session.commit()
         if analyze and confirmed:  # con la conferma l'analisi parte in questo stesso giro (il gettone non si salva)
-            from searchjob.profiles.proposals import run_analyze
+            from searchjob.profiles import analyze_confirmed
 
-            return run_analyze({"document_id": str(doc.id)}, consents=consents)
+            return analyze_confirmed(str(doc.id), consents)
         if analyze and tasks.is_registered("document.analyze"):
             tasks.submit("document.analyze", {"document_id": str(doc.id)})
         return {"status": doc.status}
 
 
-def _stop_for_consent(session: Session, doc: Document, kind: str, provider: str) -> dict:
+def _stop_for_consent(session: Session, doc: Document, kind: str, provider: str) -> dict[str, str]:
     consent.ask(doc, kind, provider)
     session.add(doc)
     session.commit()
@@ -196,14 +196,12 @@ def _waits_for_consent(session: Session, doc: Document, result: Extraction | Non
 def _cloud_only(session: Session, profile_id: uuid.UUID, role: str) -> str | None:
     """Il nome del primo provider del ruolo se la sua catena non ha modelli sul PC: il dato andrebbe solo al
     cloud. None con un modello sul PC o senza provider (nessun invio possibile)."""
-    from searchjob.ai import roles as roles_mod
     from searchjob.ai import runner
 
     if runner.first_local_model(session, role, profile_id):
         return None
-    spec = roles_mod.load_role(role, runner.ROLES_DIR)
-    chain = runner.role_chain(session, spec, None, runner.acting_user(session, profile_id))
-    return chain[0][0].label if chain else None
+    first = runner.first_model(session, role, profile_id)
+    return first.provider if first else None
 
 
 def _is_image(filename: str) -> bool:

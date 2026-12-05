@@ -9,7 +9,7 @@ from sqlmodel import Session, select
 
 from searchjob.checks.models import Finding
 from searchjob.core import tasks
-from searchjob.documents.consent import sensitivity
+from searchjob.documents import sensitivity
 from searchjob.documents.models import JOB_FILE, SENSITIVE, Document
 from searchjob.profiles import Sheet, normalize_name
 from searchjob.profiles.dates import PartialDate, months_between, parse_it_date

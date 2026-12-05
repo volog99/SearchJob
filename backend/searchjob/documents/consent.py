@@ -8,14 +8,13 @@ nello stato del documento (`da_confermare`), così la rotta risponde senza rifar
 import re
 from typing import Literal
 
+from searchjob.documents import CONSENT_PENDING, CONSENT_PHASE, IDENTITY_LABEL
 from searchjob.documents.classify import classify
 from searchjob.documents.identity import detect_identity
 from searchjob.documents.models import JOB_FILE, Document
 from searchjob.documents.vision import needs_help
 
-PENDING = "da_confermare"
-PHASE = "da confermare"
-IDENTITY_LABEL = "Documento d'identità"
+PENDING, PHASE = CONSENT_PENDING, CONSENT_PHASE
 Kind = Literal["identita", "dubbio"]
 
 _ASKS = {
