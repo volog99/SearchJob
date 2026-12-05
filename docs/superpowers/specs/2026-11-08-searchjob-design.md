@@ -2,8 +2,7 @@
 
 - **Data:** 2026-11-08
 - **Stato:** in revisione
-- **Anteprima UI:** https://claude.ai/artifact/DUav8gvnioRtboeQ89ztnE (mockup del rifacimento grafico, direzione A; storico: https://claude.ai/artifact/Wuuuofy6MsRDQ1S9Byktgn)
-- **Prototipo cliccabile (riordino del layout):** https://claude.ai/artifact/VFBbFEvLRQHKoyS6Z7nXcm, sorgenti in `docs/design/prototipo/` (vedi il README)
+- **Anteprima UI:** https://claude.ai/artifact/VFBbFEvLRQHKoyS6Z7nXcm (prototipo cliccabile, variante F «Scuro preciso», fonte di verità dal 05/12/2026; sorgenti in `docs/design/prototipo/`; come entra nell'app: spec `2026-12-05-ridisegno-variante-f.md`). Storico: https://claude.ai/artifact/DUav8gvnioRtboeQ89ztnE (direzione A), https://claude.ai/artifact/Wuuuofy6MsRDQ1S9Byktgn
 
 ## 1. Obiettivo
 
