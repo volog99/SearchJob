@@ -28,6 +28,12 @@ models:
      quality: {estrazione: 6, ragionamento: 6, scrittura: 6, codice: 6}, price_in: 0, price_out: 0, local: true}
   - {id: "llama3.1:8b", provider: ollama, vision: false, tool_use: true, web_search: false, context: 128000,
      quality: {estrazione: 5, ragionamento: 5, scrittura: 5, codice: 4}, price_in: 0, price_out: 0, local: true}
+  # Lettore di foto sul PC (tappa D2, 05/12/2026): con 8 GB di VRAM sta tutto sulla scheda (4,5 GB) e trascrive una
+  # pagina in 10-30 s; qwen3-vl:8b resta per metà sul processore e non risponde in 300 s. Punteggi: stima da una sola
+  # pagina di prova. Solo il Lettore di foto; prima di qwen3-vl:8b = consigliato tra i modelli sul PC.
+  - {id: "qwen3.5:4b", provider: ollama, vision: true, tool_use: true, web_search: false, context: 256000,
+     quality: {estrazione: 7, ragionamento: 5, scrittura: 5, codice: 4}, price_in: 0, price_out: 0, local: true,
+     roles: [lettore_foto]}
   - {id: "qwen3-vl:8b", provider: ollama, vision: true, tool_use: true, web_search: false, context: 256000,
      quality: {estrazione: 6, ragionamento: 5, scrittura: 5, codice: 4}, price_in: 0, price_out: 0, local: true}
   # NuExtract3 (NuMind, Apache-2.0): solo estrazione, serve il solo Estrattore; quando è installato sul PC è il
