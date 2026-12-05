@@ -89,6 +89,30 @@ def _analyze_queued(env) -> bool:  # type: ignore[no-untyped-def]
                                                         tasks.Task.status == "queued")).all())
 
 
+# --- tipi d'identità di `tipi.yaml`: riconosciuti sul PC, senza scambiare un CV per un documento ---
+
+@pytest.mark.parametrize(("lines", "expected"), [
+    (["PATENTE DI GUIDA", "Rilasciata da MIT-UCO", "Data di scadenza 01/2030"], "Patente"),
+    (["PERMESSO DI SOGGIORNO", "Questura di Bergamo", "Data di rilascio 03/2024"], "Permesso di soggiorno"),
+    (["PASSAPORTO", "Autorita Questura", "Data di emissione 2022"], "Passaporto"),
+    (["CARTA D'IDENTITA", "Comune di rilascio Lodi", "Statura 178"], "Carta d'identità")])
+def test_identity_types_are_recognized_on_the_pc(lines, expected) -> None:  # type: ignore[no-untyped-def]
+    from searchjob.documents.classify import classify
+
+    found = classify("\n".join(lines))
+    assert found is not None and (found.category, found.doc_type) == ("identita", expected)
+    assert consent.identity_type(Document(profile_id=uuid.uuid4(), sha256="x", original_name="d",
+                                          storage_path="x", text="\n".join(lines))) == expected
+
+
+def test_a_cv_citing_the_driving_licence_is_not_identity() -> None:
+    """Testo lungo (come `test_identity.test_cv_with_patente_is_not_identity`): un segno solo non basta."""
+    text = ("Marco Bianchi\nPatente di guida B, automunito\n" + "Magazziniere con carrelli elevatori. " * 80
+            + "\nAttestato HACCP, data di scadenza 05/2027")
+    assert consent.identity_type(Document(profile_id=uuid.uuid4(), sha256="x", original_name="cv.pdf",
+                                          storage_path="x", text=text)) is None
+
+
 # --- nel dubbio è identità: con il cloud nessuna chiamata, il documento aspetta la conferma ---
 
 @pytest.mark.parametrize(("text", "confidence"), [(BLURRY_ID, 31.0), ("", 0.0)])
@@ -168,7 +192,7 @@ def _analyze(env, doc: Document, consents: tuple[Consent, ...] = ()) -> None:  #
 
 def test_identity_category_chosen_by_the_user_is_respected(env) -> None:  # type: ignore[no-untyped-def]
     doc = _doc(env, category="identita", text="Attestato di corso sicurezza", read_method="testo")
-    env["fakes"]["cloud"].responses = [analyst()]
+    env["fakes"]["cloud"].responses = [analyst(doc_type="Carta d'identità")]
     _analyze(env, doc)
     assert env["fakes"]["cloud"].calls == [] and (doc.category, doc.text, doc.status) == ("identita", None, "analizzato")
 
@@ -188,6 +212,19 @@ def test_after_consent_a_doubtful_document_is_archived_as_identity(env, category
     assert (doc.category, doc.text, doc.doc_type, doc.status) == ("identita", None, "Documento d'identità", "analizzato")
     assert "Bianchi" not in env["fakes"]["cloud"].sent_text()  # pseudonimizzato
     assert not env["db"].exec(select(Proposal).where(Proposal.document_id == doc.id)).all()
+
+
+def test_empty_profile_and_empty_fields_do_not_break(env, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    """Profilo vuoto, categoria, tipo e testo vuoti: si aspetta la conferma e, confermato, si archivia."""
+    env["profile"].sheet = {}
+    env["db"].add(env["profile"])
+    env["db"].commit()
+    _ocr(monkeypatch, "", 0.0)
+    doc = _photo(env)
+    assert doc.status == consent.PENDING and env["fakes"]["cloud"].calls == []
+    env["fakes"]["cloud"].responses = [analyst(doc_type="Carta d'identità")]
+    _analyze(env, doc, (Consent("identita", doc.id),))
+    assert (doc.category, doc.text, doc.doc_type) == ("identita", None, "Carta d'identità")
 
 
 def test_consent_of_another_document_does_not_count(env) -> None:  # type: ignore[no-untyped-def]

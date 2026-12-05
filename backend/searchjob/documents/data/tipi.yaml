@@ -109,26 +109,27 @@ tipi:
     titoli: [CERTIFICATO VACCINALE, CERTIFICATO DI VACCINAZIONE, CERTIFICAZIONE VERDE]
     segni: [VACCINAZIONE, VACCINO, DOSE DI RICHIAMO, SOMMINISTRAZIONE, LOTTO]
   # Documenti d'identità (spec Provider AI liberi §5.3): riconosciuti sul PC prima di ogni invio, al cloud solo con
-  # conferma. Titolo in testa più un segno che un CV non ha (rilascio, scadenza, statura): un CV che cita la patente
-  # non deve diventare un documento d'identità (il testo d'identità si toglie dal database).
+  # conferma. Il nome del documento ovunque più almeno due segni che un CV non ha (rilascio, scadenza, statura,
+  # questura): un CV che cita la patente non deve diventare un documento d'identità (il testo si toglie dal database).
   - tipo: Carta d'identità
     categoria: identita
-    titoli: [CARTA D'IDENTITA, CARTA DI IDENTITA, CARTA D'IDENTITA ELETTRONICA, IDENTITY CARD]
-    richiesti: &rilascio [RILASCIATA DA, RILASCIATO DA, DATA DI RILASCIO, DATA DI EMISSIONE, DATA DI SCADENZA,
-                          ISSUING AUTHORITY, DATE OF ISSUE, DATE OF EXPIRY, STATURA, COMUNE DI RILASCIO]
-    segni: [COMUNE DI, CITTADINANZA, LUOGO E DATA DI NASCITA, MINISTERO DELL'INTERNO, FIRMA DEL TITOLARE]
+    richiesti: [CARTA D'IDENTITA, CARTA DI IDENTITA, IDENTITY CARD]
+    segni: &rilascio [RILASCIATA DA, RILASCIATO DA, DATA DI RILASCIO, DATA DI EMISSIONE, DATA DI SCADENZA,
+                      ISSUING AUTHORITY, DATE OF ISSUE, DATE OF EXPIRY, STATURA, COMUNE DI RILASCIO,
+                      FIRMA DEL TITOLARE, MINISTERO DELL'INTERNO, QUESTURA, MOTORIZZAZIONE]
+    min_segni: 2
   - tipo: Passaporto
     categoria: identita
-    titoli: [PASSAPORTO, PASSPORT]
-    richiesti: *rilascio
-    segni: [AUTORITA, NAZIONALITA, NATIONALITY, MINISTERO DEGLI AFFARI ESTERI, QUESTURA]
+    richiesti: [PASSAPORTO, PASSPORT]
+    segni: *rilascio
+    min_segni: 2
   - tipo: Patente
     categoria: identita
-    titoli: [PATENTE DI GUIDA, DRIVING LICENCE, DRIVING LICENSE]
-    richiesti: *rilascio
-    segni: [MOTORIZZAZIONE, MINISTERO DELLE INFRASTRUTTURE, CATEGORIE, MIT-UCO]
+    richiesti: [PATENTE DI GUIDA, DRIVING LICENCE, DRIVING LICENSE]
+    segni: *rilascio
+    min_segni: 2
   - tipo: Permesso di soggiorno
     categoria: identita
-    titoli: [PERMESSO DI SOGGIORNO, RESIDENCE PERMIT, CARTA DI SOGGIORNO]
-    richiesti: *rilascio
-    segni: [QUESTURA, TIPO DI PERMESSO, MOTIVO DEL SOGGIORNO, LAVORO SUBORDINATO]
+    richiesti: [PERMESSO DI SOGGIORNO, RESIDENCE PERMIT, CARTA DI SOGGIORNO]
+    segni: *rilascio
+    min_segni: 2
