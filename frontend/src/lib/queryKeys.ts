@@ -91,6 +91,7 @@ export const K = {
   sectors: "sectors",
   signupOpen: "signup-open",
   simulation: "simulation",
+  atsCompanies: "ats-companies",
   sources: "sources",
   sourcesLimits: "sources-limits",
   sourcesRaw: "sources-raw",
