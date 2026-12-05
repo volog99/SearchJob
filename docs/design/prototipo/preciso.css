@@ -1041,3 +1041,6 @@ a.cv-src:hover,button.cv-src:hover{color:var(--tx);text-decoration:underline}
 .wv-snd>.up-hd,.wv-snd>.snd-foot{flex:none}.wv-snd>#wv-run{flex:1;min-height:0;overflow:auto}
 .snd-foot:empty{display:none}.snd-foot>.row{border-top:1px solid var(--line)}
 .pz textarea[readonly],.pz input[readonly]{color:var(--tx2)}
+/* C28: attività nella barra di stato, apribili */
+.gb-act{display:inline-flex;align-items:center;gap:8px;border:0;background:transparent;color:inherit;font:inherit;padding:0 6px;margin-left:-6px;border-radius:4px;cursor:pointer}
+.gb-act:hover{background:var(--s3);color:var(--tx)}

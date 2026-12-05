@@ -86,11 +86,10 @@ html,body{margin:0;height:100%;background:#0B0D12}
 <nav class="side" id="side" aria-label="Menu principale"></nav>
 <div class="main">
 <header class="hd"><div class="crumb" id="crumb"></div><span class="sp"></span>
-<button class="ib" id="hActs" data-act="acts" aria-haspopup="dialog" title="Ricerca delle 10:30 in corso"><span class="ring" aria-hidden="true"></span><span class="sm">Attività</span><span class="c" id="hActN">1</span></button>
+
 <button class="ib" id="hNotes" data-act="notes" aria-haspopup="dialog" aria-pressed="false" aria-label="Appunti" title="Appunti"><svg class="i" aria-hidden="true"><use href="#i-note"/></svg></button>
 <button class="ib" id="hAsst" data-act="asst" aria-haspopup="dialog" aria-label="Assistente" title="Assistente"><svg class="i" aria-hidden="true"><use href="#i-msg"/></svg></button>
-<a class="ib" id="hErr" href="#sistemare" aria-label="Da sistemare" title="Errori, chiavi, fonti e fatti da confermare, con l'azione su ogni riga" style="text-decoration:none"><svg class="i" aria-hidden="true"><use href="#i-alert"/></svg><span class="sm">Da sistemare</span><span class="c" id="hErrN" style="color:var(--er)"></span></a>
-<button class="ib" id="hBell" data-act="bell" aria-haspopup="dialog" aria-label="Notifiche, 3 non lette" title="Notifiche"><svg class="i" aria-hidden="true"><use href="#i-bell"/></svg><span class="c" id="hBellN">3</span></button>
+<button class="ib" id="hBell" data-act="bell" aria-haspopup="dialog" aria-label="Avvisi" title="Avvisi: cose da fare tu e notizie"><svg class="i" aria-hidden="true"><use href="#i-bell"/></svg><span class="sm">Avvisi</span><span class="c" id="hErrN" style="color:var(--er)"></span><span class="c" id="hBellN">3</span></button>
 <button class="ib tg" id="editBtn" hidden aria-pressed="false" title="Solo nel prototipo: rende modificabili i testi di questa pagina"><svg class="i" aria-hidden="true"><use href="#i-cmd"/></svg><span class="sm">Modifica</span></button>
 </header>
 <div id="gband" style="display:flex;flex-direction:column;flex:none"></div>
@@ -206,7 +205,7 @@ function side(base){const top=base.startsWith('impostazioni')?'impostazioni':/^(
  let h='<a class="brand" href="#pannello" aria-label="SearchJob, vai al Pannello">'+LOGO+'<span>SearchJob</span></a>'+
  '<button class="cmd" data-act="pal">'+ic('search')+'<span style="flex:1;text-align:left">Cerca o esegui</span><kbd>Ctrl K</kbd></button>';
  for(const n of NAV){if(n.length===1){h+='<div class="grp">'+n[0]+'</div>';continue}
-  const on=n[0]===top;h+='<a class="nv'+(on?' on':'')+'" href="#'+n[0]+'" title="'+n[1]+'"'+(on?' aria-current="'+(n[0]===base?'page':'true')+'"':'')+'>'+ic(n[2])+n[1]+(n[3]?'<span class="n" title="'+n[4]+'">'+n[3]+'</span>':'')+'</a>';
+  const on=n[0]===top;h+='<a class="nv'+(on?' on':'')+'" href="#'+n[0]+'" title="'+n[1]+'"'+(on?' aria-current="'+(n[0]===base?'page':'true')+'"':'')+'>'+ic(n[2])+n[1]+(n[3]&&!demo0()?'<span class="n" title="'+n[4]+'">'+n[3]+'</span>':'')+'</a>';
   if(on&&/^(colloquio|offerta|settimana)$/.test(base))h+='<a class="nv sub on" href="#'+S.route+'" aria-current="page">'+esc(TITLE[base])+'</a>'}
  h+='<button class="nv" id="sDemo" data-act="demo" aria-haspopup="dialog" style="margin-top:auto;border:0;background:transparent;font:inherit;font-size:12px;font-weight:400;color:var(--tx3);cursor:pointer;width:100%;height:32px;flex:none">'+ic('dash')+'Stati dimostrativi</button>'+prof;
  return h}
@@ -260,7 +259,7 @@ P.pannello=()=>{if(G.first)return pFirst();const top=A.filter(a=>a.nw);const spa
  '<div class="f-k"><div class="f-lbl">Annunci nuovi oggi</div><div class="f-kr"><span class="f-n">14</span><span class="f-spark" role="img" aria-label="Ultimi 7 giorni: '+spark.join(', ')+'">'+spark.map(v=>'<i style="height:'+Math.round(v/sx*30)+'px"></i>').join('')+'</span></div><div class="f-kx">3 sopra la soglia '+SOGLIA+'</div></div>'+
  '<div class="f-k"><div class="f-lbl">Candidature inviate</div><div class="f-kr"><span class="f-n">14</span><span class="f-spark" role="img" aria-label="Totale per settimana: '+steps.join(', ')+'">'+steps.map(v=>'<i style="height:'+Math.max(2,Math.round(v/14*30))+'px"></i>').join('')+'</span></div><div class="f-kx">+3 questa settimana</div></div>'+
  '<div class="f-k"><div class="f-lbl">Risposte ricevute</div><div class="f-kr"><span class="f-n">2<small> su 14</small></span></div><div class="f-kx">Gardini: colloquio · Coop: offerta dopo il colloquio</div></div>'+
- '<div class="f-k"><div class="row f-lbl"><span>Spesa AI di dicembre</span><span class="sp"></span><a href="#impostazioni-ai" class="t3">Budget</a></div><div class="f-kr"><span class="f-n">0,38 €<small> di 7,00 €</small></span></div><div class="f-bud" role="img" aria-label="Usato il 5% dei tetti dei provider; al 3 dicembre il ritmo del mese è il 10%"><i style="width:5.4%"></i><u style="left:9.7%"></u></div><div class="f-kx" style="margin-top:8px">sotto il ritmo del mese</div></div></section>'+
+ '<div class="f-k"><div class="row f-lbl"><span>Spesa AI di dicembre</span><span class="sp"></span><a href="#impostazioni-ai" class="t3">Budget</a></div><div class="f-kr"><span class="f-n">0,38 €<small> di '+eurS(capTot())+' €</small></span></div><div class="f-bud" role="img" aria-label="Usato il 5% dei tetti dei provider; al 3 dicembre il ritmo del mese è il 10%"><i style="width:5.4%"></i><u style="left:9.7%"></u></div><div class="f-kx" style="margin-top:8px">sotto il ritmo del mese</div></div></section>'+
  '</main>'};
 
 
@@ -743,28 +742,56 @@ addEventListener('scroll',e=>{if(AI.menu&&!(e.target.closest&&e.target.closest('
 /* ---------- Chiavi dei provider: gestisci, sostituisci, verifica, elimina con conferma ---------- */
 const KEYS={anthropic:{name:'Chiave personale',mask:'sk-ant-…4f2c',st:'ok',when:'verificata oggi alle 9:12',cap:'5,00',sp:'0,38',use:'uso'},
  openrouter:{name:'Chiave di riserva',mask:'sk-or-…9a01',st:'er',when:'scaduta o revocata',cap:'2,00',sp:'0,00',use:'riserva'}};
-const KORD=['anthropic','openrouter'],KST={ok:['ok','check','Valida'],er:['er','x','Rifiutata · 401']};
+const KORD=['anthropic','openrouter'],KST={ok:['ok','check','Valida'],er:['er','x','Non più valida']};
 const TRASH='<svg class="i s" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/></svg>';
 const KUI={conf:null,saved:{}};
 /* Scelta 13: nome, limite e uso della chiave si salvano da soli, con «Ultima modifica · Annulla» come nelle Preferenze */
 const kSaved=p=>KUI.last&&KUI.last.p===p?'Ultima modifica alle '+KUI.last.at+' · <button class="b g xs" data-kundo="'+p+'">Annulla</button>':'Nome, limite e uso si salvano da soli.';
 function kAuto(p,f,v){const k=KEYS[p];if(!k||k[f]===v)return;KUI.last={p,at:hhmm(),f,old:k[f]};k[f]=v;keysRefresh();const s=$('#kd-saved');if(s)s.innerHTML=kSaved(p)}
-document.addEventListener('change',e=>{const t=e.target,dr=t.closest&&t.closest('.ai-dr'),kv=dr&&dr.querySelector('[data-kver]'),p=kv&&kv.dataset.kver;if(!p)return;if(t.id==='kd-n')kAuto(p,'name',t.value.trim()||KEYS[p].name);else if(t.id==='kd-c')kAuto(p,'cap',t.value.trim())});
+document.addEventListener('change',e=>{const t=e.target,dr=t.closest&&t.closest('.ai-dr'),kv=dr&&dr.querySelector('[data-kver]'),p=kv&&kv.dataset.kver;if(!p)return;if(t.id==='kd-n')kAuto(p,'name',t.value.trim()||KEYS[p].name)});
+/* C18: tetti di spesa e percentuali: controllo subito, avviso in riga sotto la spesa (con conferma), ricalcolo dal vivo,
+   salvataggio automatico con Annulla (stSet per il budget, kAuto per la chiave) e barra di stato aggiornata */
+const AUTO_SP=0.29;
+const eurP=s=>{const t=String(s==null?'':s).trim().replace(/\s|€|%/g,'');return /^\d+([.,]\d{1,2})?$/.test(t)?+t.replace(',','.'):NaN};
+const eurS=n=>n.toFixed(2).replace('.',',');
+const capTot=()=>KORD.reduce((n,p)=>n+(KEYS[p]?eurP(KEYS[p].cap)||0:0),0);
+function eurHelp(k,v){const n=eurP(v);if(k==='ai.warn')return isNaN(n)?'':'di ogni tetto: con 5,00 € ti avviso a '+eurS(5*n/100)+' €';
+ const sp=k==='ai.cap'?AUTO_SP:eurP((KEYS[k.slice(4)]||{}).sp||'0');if(isNaN(n))return '';
+ return (k==='ai.cap'?'al mese, per ciò che parte da solo · ':'arrivato lì, i suoi ruoli passano al modello sul PC · ')+'finora '+eurS(sp)+' €'+(n?' ('+Math.round(sp/n*100)+'%)':'')}
+function eurChk(t){const k=t.dataset.eur,pc=t.dataset.u==='%',n=eurP(t.value),w=t.closest('div').parentNode,h=w.querySelector('[data-eurh]')||w.querySelector('.help'),sp=+(t.dataset.sp||0);
+ let er='';if(t.value.trim()===''||isNaN(n))er=pc?'Scrivi un numero da 1 a 100, per esempio 80':'Scrivi un importo, per esempio 3,00';else if(pc&&(n<1||n>100||n%1))er='Va da 1 a 100, senza decimali';
+ return {k,n,er,pc,h,sp}}
+function eurShow(t,c,warn){const h=c.h;if(!h)return;h.classList.toggle('er',!!c.er);t.setAttribute('aria-invalid',c.er?'true':'false');
+ h.innerHTML=c.er?esc(c.er):warn?'Sotto la spesa di questo mese ('+eurS(c.sp)+' €): da adesso si ferma '+(c.k==='ai.cap'?'tutto ciò che parte da solo':'questo provider')+' fino al 1° gennaio. <button class="b s xs" data-eurok>Abbassa lo stesso</button> <button class="b g xs" data-eurno>Lascia '+esc(c.k==='ai.cap'?getV('ai.cap'):KEYS[c.k.slice(4)].cap)+' €</button>':eurHelp(c.k,t.value)}
+function eurSave(t,c){const v=c.pc?String(c.n):eurS(c.n);t.value=v;if(c.k.startsWith('key.')){kAuto(c.k.slice(4),'cap',v);gHd();toast('Tetto di '+PN[c.k.slice(4)]+': '+v+' € al mese, salvato')}else stSet(c.k,v);eurShow(t,eurChk(t))}
+document.addEventListener('input',e=>{const t=e.target;if(!t.dataset||!t.dataset.eur)return;const c=eurChk(t);eurShow(t,{...c,er:''})});
+document.addEventListener('change',e=>{const t=e.target;if(!t.dataset||!t.dataset.eur)return;const c=eurChk(t);if(c.er){eurShow(t,c);return}
+ const old=c.k.startsWith('key.')?KEYS[c.k.slice(4)].cap:getV(c.k);if(eurP(old)===c.n){eurShow(t,c);return}
+ if(!c.pc&&c.n<c.sp){eurShow(t,c,1);return}eurSave(t,c)});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-eurok],[data-eurno]');if(!b)return;e.preventDefault();const t=b.closest('div').parentNode.querySelector('[data-eur]')||b.closest('.f,div').parentNode.parentNode.querySelector('[data-eur]');if(!t)return;const c=eurChk(t);
+ if(b.dataset.eurok!==undefined){if(!c.er)eurSave(t,c)}else{t.value=c.k.startsWith('key.')?KEYS[c.k.slice(4)].cap:getV(c.k);eurShow(t,eurChk(t));t.focus()}});
 function keyRoles(p){return ROLES.filter(r=>{const m=selOf(r);return m&&m.p===p})}
 function syncProv(){PROV.forEach(x=>{const k=KEYS[x[0]];if(KORD.includes(x[0])){if(!k){x[2]='no';x[3]='manca la chiave'}else if(k.st==='er'){x[2]='er';x[3]='chiave rifiutata'}else{x[2]='ok';x[3]='chiave valida'}}})}
 function keysBox(){
  const row=p=>{const k=KEYS[p];if(!k)return '';const s=KST[k.st],er=k.st==='er';
-  const li='<div class="li" style="min-height:56px'+(er?';background:var(--er-s)':'')+'">'+ic('cloud','t3')+'<div style="flex:1;min-width:0"><div class="row"><span style="font-weight:500">'+PN[p]+'</span><span class="bd '+s[0]+'">'+ic(s[1],'s')+s[2]+'</span><span class="sm t3">'+(k.use==='uso'?'in uso':'di riserva')+'</span></div><div class="sm t3 el"><span class="code">'+esc(k.mask)+'</span> · '+esc(k.name)+' · '+esc(k.when)+'</div><div class="sm t2 el">Tetto '+esc(k.cap||'—')+' € · spesi '+esc(k.sp||'0,00')+' €</div></div>'+
+  const li='<div class="li" style="min-height:56px'+(er?';background:var(--er-s)':'')+'">'+ic('cloud','t3')+'<div style="flex:1;min-width:0"><div class="row"><span style="font-weight:500">'+PN[p]+'</span><span class="bd '+s[0]+'">'+ic(s[1],'s')+s[2]+'</span><span class="sm t3">'+(k.use==='uso'?'in uso':'di riserva')+'</span></div><div class="sm t3 el">'+esc(k.name)+', finisce con <span class="code">'+esc(k.mask.slice(-4))+'</span> · '+esc(k.when)+'</div><div class="sm t2 el">Tetto '+esc(k.cap||'—')+' € · spesi '+esc(k.sp||'0,00')+' €</div></div>'+
   (er?'<button class="b s xs" data-kman="'+p+'">Sostituisci</button>':'')+
   '<button class="b g xs" style="width:28px;padding:0" data-kman="'+p+'" aria-label="Gestisci la chiave di '+PN[p]+'" title="Gestisci la chiave">'+ic('gear','s')+'</button>'+
   '<button class="b g xs" style="width:28px;padding:0;color:var(--er)" data-kdel="'+p+'" aria-label="Elimina la chiave di '+PN[p]+'" title="Elimina la chiave">'+TRASH+'</button></div>';
   if(KUI.conf!==p)return li;const rs=keyRoles(p);
-  return li+'<div role="alertdialog" aria-labelledby="kc-'+p+'" style="padding:12px 16px;border-bottom:1px solid var(--line);background:var(--er-s)"><div id="kc-'+p+'" style="font-weight:500">Eliminare «'+esc(k.name)+'» di '+PN[p]+'?</div><p class="sm t2" style="margin:4px 0 12px">'+(rs.length?'La usano '+rs.length+' ruoli: '+esc(rs.slice(0,4).map(r=>r.n).join(', '))+(rs.length>4?' e altri '+(rs.length-4):'')+'. Passano al consigliato successivo tra i modelli rimasti.':'Nessun ruolo la usa ora: non cambia nessuna scelta.')+' Puoi annullare subito dopo.</p><div class="row" style="gap:8px"><button class="b d" data-kdo="'+p+'">'+TRASH+'Elimina chiave</button><button class="b g" data-kno>Annulla</button></div></div>'};
+  return li+'<div role="alertdialog" aria-labelledby="kc-'+p+'" style="padding:12px 16px;border-bottom:1px solid var(--line);background:var(--er-s)"><div id="kc-'+p+'" style="font-weight:500">Eliminare «'+esc(k.name)+'» di '+PN[p]+'?</div><p class="sm t2" style="margin:4px 0 12px">'+(rs.length?'La usano '+rs.length+' ruoli: '+esc(rs.slice(0,4).map(r=>r.n).join(', '))+(rs.length>4?' e altri '+(rs.length-4):'')+'. '+((o=>o?'Passano a '+PN[o]+', l\'altra chiave valida.':'Nessun\'altra chiave valida: tutto passa a Ollama sul tuo PC, gratis ma più lento (circa 3 volte per annuncio).')(KORD.find(x=>x!==p&&KEYS[x]&&KEYS[x].st==='ok'))):'Nessun ruolo la usa ora: non cambia nessuna scelta.')+' Puoi annullare subito dopo.</p><div class="row" style="gap:8px"><button class="b d" data-kdo="'+p+'">'+TRASH+'Elimina chiave</button><button class="b g" data-kno>Annulla</button></div></div>'};
  return '<section class="box" id="ai-keys"><div class="bh"><h2>Chiavi dei provider</h2><span class="sp"></span><button class="b s xs" data-kadd>'+ic('plus','s')+'Aggiungi chiave</button></div>'+KORD.map(row).join('')+
  '<div class="li" style="min-height:56px">'+ic('cpu','t3')+'<div style="flex:1;min-width:0"><div class="row"><span style="font-weight:500">Ollama, sul tuo PC</span>'+(G.dm==='noloc'?'<span class="bd er">'+ic('x','s')+'Non risponde</span>':'<span class="bd ok">'+ic('check','s')+'Attivo</span>')+'</div><div class="sm t3">Nessuna chiave: i dati non escono dal PC</div></div></div>'+
  KORD.filter(p=>!KEYS[p]).map(p=>'<div class="li" style="min-height:48px">'+ic('plus','s t3')+'<span class="sm t2" style="flex:1;min-width:0">Chiave di '+PN[p]+' eliminata: i suoi modelli sono fermi</span><button class="b g xs" data-kadd="'+p+'">Aggiungi di nuovo</button></div>').join('')+'</section>'}
 function keysRefresh(){syncProv();const a=$('#ai-keys');if(a)a.outerHTML=keysBox();const al=$('#key-alert');if(al)al.hidden=!(KEYS.openrouter&&KEYS.openrouter.st==='er');aiRefresh()}
-function undoToast(msg,fn){const t=document.createElement('div');t.className='toast';t.innerHTML=ic('check','t3')+'<span></span><button class="b g xs">Annulla</button>';t.querySelector('span').textContent=msg;t.querySelector('button').onclick=()=>{fn();t.remove()};$('#toasts').appendChild(t);tLife(t,msg,8000)}
+function undoToast(msg,fn){const e=actLog(msg,fn),t=document.createElement('div');t.className='toast';t.innerHTML=ic('check','t3')+'<span></span><button class="b g xs">Annulla</button>';t.querySelector('span').textContent=msg;t.querySelector('button').onclick=()=>{if(!e.done){e.done=1;fn()}t.remove()};$('#toasts').appendChild(t);tLife(t,msg,8000)}
+/* C127: storico delle mie azioni (tutte quelle con Annulla), dalla barra di stato e da Ctrl K; l'Annulla resta usabile da qui */
+const ACTS=[];
+function actLog(msg,undo){const e={at:hhmm(),msg,undo,done:0};ACTS.unshift(e);if(ACTS.length>30)ACTS.pop();G.saved=e.at;gHd();return e}
+function gMine(){gOpen('<div class="pop" role="dialog" aria-modal="true" aria-labelledby="gm-t" style="position:fixed;z-index:31;left:248px;bottom:36px;width:460px;max-height:calc(100vh - 120px);overflow:auto">'+pHead('gm-t','Le mie azioni di oggi','Ogni azione che si può annullare, dalla più recente')+
+ (ACTS.length?ACTS.map((e,i)=>'<div class="li" style="min-height:48px;padding:8px 16px;gap:12px"><span class="sm t3 tnum" style="width:40px;flex:none">'+e.at+'</span><span style="flex:1;min-width:0'+(e.done?';color:var(--tx3);text-decoration:line-through':'')+'">'+esc(e.msg)+'</span>'+(e.done?'<span class="sm t3">annullata</span>':'<button class="b g xs" data-mine="'+i+'">Annulla</button>')+'</div>').join(''):'<p class="sm t2" style="padding:12px 16px;margin:0">Ancora nessuna azione oggi. Qui ritrovi ciò che salvi, elimini, confermi o segni come inviato, con Annulla.</p>')+
+ '<div class="row" style="padding:8px 16px;border-top:1px solid var(--line)"><span class="sm t3">Le impostazioni cambiate hanno anche il loro registro</span><span class="sp"></span><a class="b g xs" href="#impostazioni-registro">Registro delle modifiche ›</a></div></div>',1)}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-mine]');if(!b)return;e.preventDefault();const x=ACTS[+b.dataset.mine];if(!x||x.done)return;x.done=1;x.undo();toast('Annullato: '+x.msg);gMine()});
 function keyDrawer(p){const k=KEYS[p];lastFocus=document.activeElement;const er=k.st==='er';
  const fld=(id,lb,inner,help)=>'<div><label class="lb" for="'+id+'">'+lb+'</label>'+inner+(help?'<div class="help">'+help+'</div>':'')+'</div>';
  $('#overlay').innerHTML='<div class="scrim" data-act="close"></div><aside class="ai-dr" role="dialog" aria-modal="true" aria-labelledby="kd-t">'+
@@ -775,7 +802,7 @@ function keyDrawer(p){const k=KEYS[p];lastFocus=document.activeElement;const er=
  '<div><div class="lb">Chiave</div><div class="row" style="gap:8px"><span class="bd '+KST[k.st][0]+'" id="kd-st">'+ic(KST[k.st][1],'s')+KST[k.st][2]+'</span><span class="code t2" id="kd-mask">'+esc(k.mask)+'</span><span class="sp"></span>'+(er?'':'<button class="b s xs" data-krep>Sostituisci chiave</button>')+'</div>'+
  '<div id="kd-new"'+(er?'':' hidden')+' style="margin-top:8px">'+(er?'<div class="sm" style="color:var(--er);margin-bottom:8px">'+PN[p]+' ha rifiutato questa chiave (errore 401). Incollane una nuova: la vecchia resta finché non salvi.</div>':'')+'<label class="lb" for="kd-k">Sostituisci chiave</label><div class="f"><input id="kd-k" class="code" type="password" autocomplete="off" placeholder="Incolla la chiave nuova"></div><div class="help">Nel prototipo non si salva nessuna chiave vera.</div><button class="b p xs" data-ksave="'+p+'" style="margin-top:8px">Usa la chiave nuova</button></div></div>'+
  '<div class="row" style="gap:12px"><button class="b s" data-kver="'+p+'">Verifica ora</button><span class="sm t3" id="kd-v" role="status">'+esc(k.when)+'</span></div>'+
- fld('kd-c','Limite di spesa per questa chiave','<div class="f" style="width:160px"><input id="kd-c" value="'+k.cap+'"><span class="t3">€ al mese</span></div>','Tetto di questo provider: arrivato lì, i suoi ruoli passano al modello sul PC, se c\'è')+
+ fld('kd-c','Limite di spesa per questa chiave','<div class="f" style="width:160px"><input id="kd-c" data-eur="key.'+p+'" data-sp="'+eurP(k.sp||'0')+'" inputmode="decimal" value="'+k.cap+'"><span class="t3">€ al mese</span></div>',eurHelp('key.'+p,k.cap))+
  '<div><div class="lb">Uso</div><div class="row" style="gap:8px" role="radiogroup" aria-label="Uso della chiave">'+[['uso','In uso'],['riserva','Di riserva']].map(o=>'<button class="b '+(k.use===o[0]?'s':'g')+' xs" role="radio" aria-checked="'+(k.use===o[0])+'" data-kuse="'+o[0]+'">'+o[1]+'</button>').join('')+'</div><div class="help">Di riserva: entra in gioco solo se la chiave in uso non risponde.</div></div>'+
  '<div class="row" style="gap:12px;padding-top:8px;border-top:1px solid var(--line)"><span class="sm t3" id="kd-saved" role="status" style="flex:1;min-width:0">'+kSaved(p)+'</span></div></div></aside>';
  const f=er?$('#kd-k'):$('#kd-n');f&&f.focus()}
@@ -789,7 +816,7 @@ document.addEventListener('click',e=>{if(S.edit)return;const t=e.target,b=t.clos
   undoToast('Chiave di '+PN[p]+' eliminata'+(rs.length?': '+rs.length+' ruoli passano al consigliato':''),()=>{KEYS[p]=old;AI.sel=sel;MOD.filter(m=>m.p===p).forEach(m=>AI.dk.delete(m.id));keysRefresh();toast('Chiave di '+PN[p]+' ripristinata')})}
  else if(d.krep!==undefined){$('#kd-new').hidden=false;b.hidden=true;$('#kd-k').focus()}
  else if(d.kver){const p=d.kver,v=$('#kd-v'),st=$('#kd-st'),nk=$('#kd-k')&&$('#kd-k').value.trim();b.disabled=true;v.innerHTML='<span class="ring" style="width:12px;height:12px;display:inline-block;vertical-align:-2px" aria-hidden="true"></span> Verifica in corso…';
-  setTimeout(()=>{b.disabled=false;const ok=p!=='openrouter'||KEYS[p].st==='ok'||!!nk;st.className='bd '+(ok?'ok':'er');st.innerHTML=ic(ok?'check':'x','s')+(ok?'Valida':'Rifiutata · 401');v.textContent=ok?'Valida: verificata alle '+hhmm():'Ancora rifiutata (401): incolla una chiave nuova'},900)}
+  setTimeout(()=>{b.disabled=false;const ok=p!=='openrouter'||KEYS[p].st==='ok'||!!nk;st.className='bd '+(ok?'ok':'er');st.innerHTML=ic(ok?'check':'x','s')+(ok?'Valida':'Non più valida');v.textContent=ok?'Valida: verificata alle '+hhmm():'Ancora non valida: incolla una chiave nuova'},900)}
  else if(d.kuse){b.parentNode.querySelectorAll('[data-kuse]').forEach(x=>{const on=x===b;x.className='b '+(on?'s':'g')+' xs';x.setAttribute('aria-checked',on)});const p=$('[data-kver]').dataset.kver;kAuto(p,'use',d.kuse)}
  else if(d.kundo){const p=d.kundo,l=KUI.last;if(!l)return;KEYS[p][l.f]=l.old;KUI.last=null;keysRefresh();keyDrawer(p);toast('Modifica annullata')}
  else if(d.ksave){const p=d.ksave,k=KEYS[p],nk=$('#kd-k').value.trim();k.name=$('#kd-n').value.trim()||k.name;k.cap=$('#kd-c').value;k.use=(document.querySelector('[data-kuse][aria-checked="true"]')||{}).dataset.kuse||k.use;
@@ -797,17 +824,17 @@ document.addEventListener('click',e=>{if(S.edit)return;const t=e.target,b=t.clos
   KUI.saved[p]=hhmm();$('#kd-saved').textContent='Salvato alle '+KUI.saved[p];keysRefresh();if(nk){keyDrawer(p);$('#kd-saved').textContent='Salvato alle '+KUI.saved[p]}}},true);
 P['impostazioni-ai']=(arg)=>((arg==='modelli'||arg==='ruoli')&&S.aiAdv!==true&&(S.aiAdv=arg[0]),'')+'<main class="pg" style="padding:20px 28px">'+
 '<div class="ph"><div><h1>Intelligenza artificiale</h1><p class="sub">Chi valuta gli annunci e scrive i CV, quanto spendi, cosa esce dal tuo PC.</p></div></div>'+
-'<section class="box f-z" style="margin-bottom:16px" aria-label="Spesa di dicembre"><div style="display:grid;grid-template-columns:minmax(0,1fr) 220px;gap:24px;padding:16px 20px;align-items:center"><div><div class="row" style="gap:12px;align-items:baseline;flex-wrap:wrap"><span class="num-n">0,38 €</span><span class="t2">spesi a dicembre · tetti dei provider 7,00 € in tutto</span></div>'+
+'<section class="box f-z" style="margin-bottom:16px" aria-label="Spesa di dicembre"><div style="display:grid;grid-template-columns:minmax(0,1fr) 220px;gap:24px;padding:16px 20px;align-items:center"><div><div class="row" style="gap:12px;align-items:baseline;flex-wrap:wrap"><span class="num-n">0,38 €</span><span class="t2">spesi a dicembre · tetti dei provider '+eurS(capTot())+' € in tutto</span></div>'+
 '<div class="row sm t2" style="gap:16px;margin-top:8px;flex-wrap:wrap"><span class="t3">Uso tipico:</span>'+aiSplit()+'<span>ieri <b class="tnum" style="color:var(--tx)">0,04 €</b></span></div></div>'+
 '<div role="img" aria-label="Spesa per giorno: 1 dicembre 0,14 euro, 2 dicembre 0,20 euro, 3 dicembre 0,04 euro finora" style="display:flex;align-items:flex-end;gap:8px;height:56px">'+[['1',14],['2',20],['3',4]].map(d=>'<div style="flex:1;display:grid;gap:4px;justify-items:center"><i style="display:block;width:100%;height:'+Math.round(d[1]*2.2)+'px;background:var(--tx2);border-radius:2px"></i><span class="sm t3 tnum">'+d[0]+' dic</span></div>').join('')+'</div></div></section>'+
-'<div class="note er" role="alert" id="key-alert"'+(KEYS.openrouter&&KEYS.openrouter.st==='er'?'':' hidden')+' style="margin-bottom:16px;align-items:center">'+ic('alert')+'<div style="flex:1;min-width:0"><div style="font-weight:500">OpenRouter ha rifiutato la chiave (errore 401) il 3 dic alle 9:12</div><div class="sm t2">Preparatore ai colloqui intanto usa Anthropic, la riserva: funziona, costa un po\' di più. Incolla una chiave nuova da openrouter.ai.</div></div><button class="b p" data-kman="openrouter">Sostituisci la chiave</button></div>'+
+'<div class="note er" role="alert" id="key-alert"'+(KEYS.openrouter&&KEYS.openrouter.st==='er'?'':' hidden')+' style="margin-bottom:16px;align-items:center">'+ic('alert')+'<div style="flex:1;min-width:0"><div style="font-weight:500">OpenRouter ha rifiutato la chiave il 3 dic alle 9:12: non è più valida</div><div class="sm t2">Preparatore ai colloqui intanto usa Anthropic, la riserva: funziona, costa un po\' di più. Incolla una chiave nuova da openrouter.ai.</div></div><button class="b p" data-kman="openrouter">Sostituisci la chiave</button></div>'+
 '<div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;align-items:start"><div style="display:flex;flex-direction:column;gap:16px;min-width:0">'+
 keysBox()+'</div><div style="display:flex;flex-direction:column;gap:16px;min-width:0">'+
-'<section class="box"><div class="bh"><h2>Budget di dicembre</h2><span class="sp"></span><span class="sm t3">si azzera il 1° gennaio</span></div><div style="padding:16px">'+
-'<div class="row" style="align-items:baseline"><span class="num-n">0,38 €</span><span class="t2">spesi di 7,00 €</span><span class="sp"></span><span class="sm t3">fine mese: circa '+eur(aiEst().t)+'</span></div>'+
+'<section class="box" id="impostazioni-ai-budget"><div class="bh"><h2>Budget di dicembre</h2><span class="sp"></span><span class="sm t3">si azzera il 1° gennaio</span></div><div style="padding:16px">'+
+'<div class="row" style="align-items:baseline"><span class="num-n">0,38 €</span><span class="t2">spesi di '+eurS(capTot())+' €</span><span class="sp"></span><span class="sm t3">fine mese: circa '+eur(aiEst().t)+'</span></div>'+
 '<div class="meter" style="margin:8px 0 8px" role="img" aria-label="Spesi 0,38 euro su 7"><i class="acc" style="width:5.4%"></i></div>'+
 '<p class="sm t3" style="margin:0 0 16px">Al ritmo di questi 3 giorni sarebbero circa 3,90 €: la prima ricerca e il CV nuovo hanno pesato più del solito. La stima di fine mese è l\'uso tipico della tabella «Modelli per ruolo».</p>'+
-'<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px"><div><label class="lb" for="ai-cap">Tetto automatico</label><div class="f"><input id="ai-cap" value="2,00"><span class="t3">€</span></div><div class="help">al mese, per ciò che parte da solo</div></div><div><label class="lb" for="ai-warn">Avvisami al</label><div class="f"><input id="ai-warn" value="80"><span class="t3">%</span></div><div class="help">di ogni tetto</div></div><div><label class="lb" for="ai-th">Soglia di affinità</label><div class="f"><input id="ai-th" value="'+SOGLIA+'"><span class="t3">su 100</span></div><div class="help">sotto non ti avviso</div></div></div>'+
+'<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px"><div><label class="lb" for="ai-cap">Tetto automatico</label><div class="f"><input id="ai-cap" data-eur="ai.cap" data-sp="'+AUTO_SP+'" inputmode="decimal" value="'+esc(getV('ai.cap'))+'"><span class="t3">€</span></div><div class="help" data-eurh>'+eurHelp('ai.cap',getV('ai.cap'))+'</div></div><div><label class="lb" for="ai-warn">Avvisami al</label><div class="f"><input id="ai-warn" data-eur="ai.warn" data-u="%" inputmode="numeric" value="'+esc(getV('ai.warn'))+'"><span class="t3">%</span></div><div class="help" data-eurh>'+eurHelp('ai.warn',getV('ai.warn'))+'</div></div><div><span class="lb">Soglia</span><div class="sm t2" style="padding-top:8px">'+SOGLIA+' su 100 · <a href="#impostazioni-valutazione-soglia" class="t2">Valutazione ›</a></div><div class="help">sotto non ti avviso</div></div></div>'+
 '<p class="sm t2" style="margin-top:12px">Il tetto di ogni provider sta nelle <a href="#impostazioni-ai-chiavi" class="t2">Chiavi</a>: Anthropic 5,00 €, OpenRouter 2,00 €. Al tetto i suoi ruoli passano al modello sul tuo PC, se c\'è (Ollama è attivo): più lento, gratis, nessun annuncio perso. Senza un modello sul PC la valutazione si ferma fino al 1° del mese o finché alzi il tetto.</p></div></section>'+'<div class="note">'+ic('shield','t2')+'<div class="sm t2">Prima di uscire dal PC nome, email, telefono e indirizzo diventano segnaposto. I documenti d\'identità di base restano sul PC: verso il cloud solo se confermi, ogni volta.</div></div>'+'</div></div><section class="box" style="margin-top:16px"><div class="bh"><h2>Avanzate: ruoli e modelli</h2><span class="sm t3">chi fa cosa e con quale modello, per chi vuole scegliere</span><span class="sp"></span><button class="b g xs" data-aiadv aria-expanded="'+!!S.aiAdv+'">'+(S.aiAdv?'Nascondi':'Mostra')+'</button></div>'+(S.aiAdv?'<div style="display:grid;gap:16px;padding:16px">'+(S.aiAdv!=='m'?aiRoles():'')+(S.aiAdv!=='r'?aiCat():'')+'</div>':'')+'</section></main>';
 document.addEventListener('click',e=>{const b=e.target.closest('[data-aiadv]');if(!b||(S.edit&&b.closest('#page')))return;e.preventDefault();S.aiAdv=S.aiAdv?false:true;if(!S.aiAdv&&/^#impostazioni-ai-/.test(location.hash))history.replaceState(null,'','#impostazioni-ai');rr();const x=$('[data-aiadv]');x&&x.focus()});
 
@@ -1345,7 +1372,7 @@ const CL={mail:1,mconf:0,mbusy:0,mres:'Invio e lettura verificati oggi alle 9:10
  con:[{id:'tavily',n:'Tavily',ty:'Ricerca web',st:'ok',on:1,x:'Chiave cifrata sul PC · verificata oggi alle 9:12',d:'Ricerca web pensata per l\'AI, piano gratuito con 1000 ricerche al mese.',f:'Chiave API (inizia con tvly-)'},
   {id:'jobspy',n:'JobSpy (Indeed)',ty:'Fonte di annunci',st:'ok',on:1,x:'Letto con la ricerca delle 10:30 · i termini di Indeed vietano la lettura automatica: l\'hai accettato tu',d:'Legge gli annunci di Indeed Italia, senza account.'},
   {id:'memory',n:'Memoria (Memory)',ty:'Server MCP sul PC',st:'ok',on:1,x:'9 strumenti · verificato oggi alle 9:12',d:'Tiene appunti strutturati tra una conversazione e l\'altra.'},
-  {id:'fetch',n:'Lettura pagine web (Fetch)',ty:'Server MCP sul PC',st:'er',on:1,x:'Non parte: sul PC manca uv, il programma che lo avvia. Installalo, poi premi Riprova.',d:'Scarica una pagina web e la trasforma in testo. Richiede uv sul PC.'}],
+  {id:'fetch',n:'Lettura pagine web (Fetch)',ty:'Server MCP sul PC',st:'er',on:1,x:'Non parte: manca un componente che serve per avviarlo. Lo installi da Da sistemare con un clic.',d:'Scarica una pagina web e la trasforma in testo.'}],
  lib:[{id:'brave',n:'Brave Search',ty:'Ricerca web',d:'Indice web indipendente, piano gratuito con un tetto di ricerche al mese.',f:'Chiave API',w:'Anche il piano gratuito chiede una carta di credito alla registrazione.'},
   {id:'duckduckgo',n:'DuckDuckGo',ty:'Ricerca web',d:'Senza chiave e gratis. Può rallentare dopo molte ricerche di seguito.'},
   {id:'github',n:'GitHub',ty:'Server MCP remoto',d:'Legge repository, issue e pull request.',f:'Token personale di GitHub',w:'Dai al token solo i permessi di lettura che ti servono.'},
@@ -1577,6 +1604,7 @@ const LBL={tsize:['Dimensione del testo','generale'],keys1:['Scorciatoie da un s
  multi:['Più utenti e accesso con password','sicurezza'],signup:['Registrazione aperta','sicurezza'],'vault.auto':['Cassaforte: chiudi da sola dopo','sicurezza'],'bk.auto':['Backup automatico','sicurezza'],
  cleanup:['Proponi di pulire i dati più vecchi di','manutenzione','mesi'],'up.auto':['Controlla gli aggiornamenti da solo','manutenzione'],ab:['Esperimenti A/B','avanzate'],dev:['Modalità sviluppatore','avanzate']};
 NOTE_EV.forEach(e=>LBL[e[0]]=['Notifica: '+e[1],'notifiche']);
+Object.assign(LBL,{'ai.cap':['Tetto automatico','ai','€'],'ai.warn':['Avvisami al','ai','%']});Object.assign(ST.v,{'ai.cap':'2,00','ai.warn':'80'});
 const lbl=k=>{if(LBL[k])return LBL[k];const m=k.match(/^(src|fq|lim)\.(.+)$/);if(m){const s=SRCS.find(x=>x.k===m[2]);return [(m[1]==='src'?'':m[1]==='fq'?'Frequenza di ':'Limite di ')+s.n,'fonti',m[1]==='lim'?'al giorno':'']}return [k,'generale']};
 const fv=(v,u)=>v===true?'Acceso':v===false?'Spento':v===''||v==null?'vuoto':esc(v)+(u?' '+u:'');
 const chg=e=>e.txt?esc(e.txt):'<span class="t3">'+fv(e.a,e.u)+'</span> → '+fv(e.b,e.u);
@@ -1961,7 +1989,7 @@ function kaGo(b){const p=$('#ka-p').value,k=$('#ka-k').value.trim(),n=$('#ka-n')
  if(!k){st.innerHTML='<span style="color:var(--er)">Incolla prima la chiave</span>';$('#ka-k').focus();return}
  b.disabled=true;$('#ka-p').disabled=true;st.innerHTML='<span class="row" style="gap:8px">'+RNG+'Verifica in corso con '+esc(PN[p])+'…</span>';
  setTimeout(()=>{b.disabled=false;$('#ka-p').disabled=false;
-  if(/^sk-bad/.test(k)||k.length<8){st.innerHTML='<span class="bd er">'+ic('x','s')+'Rifiutata · 401</span> <span style="color:var(--er)">'+esc(PN[p])+' non la riconosce: controlla di averla copiata intera.</span>';$('#ka-k').focus();return}
+  if(/^sk-bad/.test(k)||k.length<8){st.innerHTML='<span class="bd er">'+ic('x','s')+'Non valida</span> <span style="color:var(--er)">'+esc(PN[p])+' non la riconosce: controlla di averla copiata intera.</span>';$('#ka-k').focus();return}
   KEYS[p]={name:n||'Chiave '+PN[p],mask:k.slice(0,6)+'…'+k.slice(-4),st:'ok',when:'verificata oggi alle '+hhmm(),cap:'5,00',use:'uso'};if(!KORD.includes(p))KORD.push(p);
   if(AI.dk)MOD.filter(m=>m.p===p).forEach(m=>AI.dk.delete(m.id));logAdd({l:'Chiave di '+PN[p],sec:'ai',txt:'aggiunta e verificata',who:'Tu',nu:1});keysRefresh();
   st.innerHTML='<span class="bd ok">'+ic('check','s')+'Valida</span> Salvata alle '+hhmm();b.outerHTML='<button class="b s" data-act="close">Chiudi</button>';toast('Chiave di '+PN[p]+' aggiunta e verificata')},1000)}
@@ -2114,14 +2142,17 @@ P.risultati=()=>'<main class="pg" style="padding:20px 28px"><div class="f-head">
  '<section class="box"><div class="bh"><h2>CV e lettera</h2></div><div style="padding:12px 16px;display:grid;gap:4px">'+rsBar('CV adattato all\'annuncio',2,5)+rsBar('CV generico',0,9)+rsBar('Con la lettera',2,6)+rsBar('Senza lettera',0,8)+'</div><p class="sm t3" style="padding:0 16px 12px;margin:0">Pochi dati: il CV adattato e la lettera sembrano aiutare. '+(getV('ab')?'Esperimenti A/B accesi: il primo risultato valido arriva dopo circa 40 candidature.':'Esperimenti A/B spenti (opzioni avanzate): si guarda solo com\'è andata.')+'</p></section></div></main>';
 /* Da sistemare: una sola casella per fonti rotte, chiavi rifiutate, fatti da confermare, bozze ferme ed errori degli agenti */
 S.fxd={};
+/* C61: in Da sistemare i pulsanti agiscono sul posto (toast con Annulla); i collegamenti dicono «Apri … ›». C70: niente gergo, il codice sta in «Dettagli» */
+const fxDet=t=>'<details class="sm t3" style="margin-top:4px"><summary style="cursor:pointer">Dettagli</summary><span class="code">'+t+'</span></details>';
 function fixRows(){const R=[],lv=SRCS.find(x=>x.k==='lever'),fe=CL.con.find(c=>c.st==='er'),e2=AD.err.find(x=>x.id==='e2');
  if(G.dm&&DM[G.dm])R.push(DM[G.dm]);
- if(lv&&lv.st==='er'&&ST.v['src.lever'])R.push(['Fonte','Lever non risponde','3 tentativi di fila alle 10:30, 10:33 e 10:38. Riprovo da solo alle 10:45.','<button class="b s xs" data-y="lretry">'+ic('redo','s')+'Riprova adesso</button><a class="b g xs" href="#impostazioni-fonti-lever">Spegni la fonte</a>']);
- if(KEYS.openrouter&&KEYS.openrouter.st==='er')R.push(['Chiave AI','La chiave di riserva di OpenRouter è rifiutata','Il servizio risponde 401: scaduta o revocata. Finché resta così uso solo la chiave di Anthropic.','<a class="b s xs" href="#impostazioni-ai-chiavi">Sostituisci la chiave</a>']);
- if(!S.fconf)R.push(['Profilo','Un dato da confermare: «40 mezzi al giorno»','Viene da una tua risposta in chat del 12/11, non da un documento. Finché non confermi, il CV non lo usa.','<button class="b s xs" data-fconf>Conferma</button><a class="b g xs" href="#profilo-risp-1211">Vedi la fonte</a>']);
+ if(demo0())return R;
+ if(lv&&lv.st==='er'&&ST.v['src.lever'])R.push(['Fonte','Lever non risponde','3 tentativi di fila alle 10:30, 10:33 e 10:38. Riprovo da solo alle 10:45.','<button class="b s xs" data-y="lretry">'+ic('redo','s')+'Riprova adesso</button><button class="b g xs" data-fxoff="lever">Spegni la fonte</button>']);
+ if(KEYS.openrouter&&KEYS.openrouter.st==='er')R.push(['Chiave AI','La chiave di riserva di OpenRouter non è più valida','Forse è scaduta o l\'hai revocata sul sito di OpenRouter. Finché resta così uso solo la chiave di Anthropic.'+fxDet('OpenRouter risponde 401 Unauthorized'),'<a class="b s xs" href="#impostazioni-ai-chiavi">Apri le chiavi ›</a>']);
+ if(!S.fconf)R.push(['Profilo','Un dato da confermare: «40 mezzi al giorno»','Viene da una tua risposta in chat del 12/11, non da un documento. Finché non confermi, il CV non lo usa.','<button class="b s xs" data-fconf>Conferma</button><a class="b g xs" href="#profilo-risp-1211">Apri la fonte ›</a>']);
  if(!S.blkfix)R.push(['Candidatura','Sollecito per Tecnoservice fermato','La bozza diceva «8 anni di carrello retrattile»: dal Profilo sono 5. Non è partito niente.','<button class="b s xs" data-blk="tecno">Correggi e invia</button>']);
  if(e2&&e2.st==='aperto'&&!S.fxd.e2)R.push(['Valutazione','10 annunci di Indeed non valutati','La risposta dell\'AI era in un formato sbagliato due volte. Li rivaluto con la prossima ricerca, oppure adesso.','<button class="b s xs" data-fxd="e2">Rivaluta adesso</button>']);
- if(fe)R.push(['Collegamento',esc(fe.n)+' non parte','Sul PC manca uv, il programma che lo avvia. Installalo, poi premi Riprova.','<a class="b s xs" href="#impostazioni-avanzate-connettori">Apri il collegamento</a>']);
+ if(fe)R.push(['Collegamento',esc(fe.n)+' non parte','Manca un componente che serve per avviarlo: lo installo io, ci vuole un minuto.'+fxDet('uv non trovato nel PATH'),'<button class="b s xs" data-fxuv>Installa</button><a class="b g xs" href="#impostazioni-avanzate-connettori">Apri il collegamento ›</a>']);
  return R}
 const fixN=()=>fixRows().length;
 const FXI={Candidatura:'send','Chiave AI':'key',Collegamento:'link',Fonte:'search',Profilo:'user',Valutazione:'check'},FXB={Candidatura:1,'Chiave AI':1,Profilo:1};
@@ -2129,6 +2160,9 @@ const fxDot=c=>'<span class="dot '+(FXB[c]?'er':'wa')+'" role="img" aria-label="
 P.sistemare=()=>{const R=fixRows();
  return '<main class="pg" style="padding:20px 28px"><div class="f-head"><div><h1>Da sistemare</h1><p class="sub">'+(R.length?R.length+(R.length===1?' cosa ha':' cose hanno')+' bisogno di te, ognuna con la sua azione.':'Niente da sistemare.')+' Le regole che evitano gli errori degli agenti restano in Admin.</p></div></div>'+
  '<section class="box">'+(R.length?'<div class="row sm t3 fx-leg"><span class="dot er" aria-hidden="true"></span>blocca un invio<span class="dot wa" aria-hidden="true" style="margin-left:12px"></span>rallenta il lavoro</div>':'')+(R.length?R.map(r=>'<div class="fx-r"><span class="fx-c">'+fxDot(r[0])+ic(FXI[r[0]]||'alert','s t3')+r[0]+'</span><div style="min-width:0"><div style="font-weight:500">'+r[1]+'</div><div class="sm t2">'+r[2]+'</div></div><div class="row" style="gap:8px;flex-wrap:wrap;justify-content:flex-end">'+r[3]+'</div></div>').join(''):'<p class="t2" style="padding:24px 16px;margin:0">Quando una fonte, una chiave, un fatto o una bozza ha bisogno di te, compare qui con l\'azione per sistemarlo.</p>')+'</section></main>'};
+document.addEventListener('click',e=>{const b=e.target.closest('[data-fxoff],[data-fxuv]');if(!b||(S.edit&&b.closest('#page')))return;e.preventDefault();
+ if(b.dataset.fxoff){stSet('src.'+b.dataset.fxoff,false);return}
+ const fe=CL.con.find(c=>c.st==='er');if(!fe)return;const old=Object.assign({},fe);busyThen('uv',1200,()=>{Object.assign(fe,{st:'ok',x:'Componente installato e collegamento verificato oggi alle '+hhmm()});undoToast(fe.n+' ora funziona: componente installato',()=>{Object.assign(fe,old);rr()})})});
 document.addEventListener('click',e=>{const b=e.target.closest('[data-fxd]');if(!b||(S.edit&&b.closest('#page')))return;e.preventDefault();S.fxd[b.dataset.fxd]=1;const x=AD.err.find(y=>y.id===b.dataset.fxd);if(x)x.st='risolto';rr();toast('Rivaluto i 10 annunci di Indeed: li trovi in Annunci tra qualche minuto')});
 /* Primo giorno: la ricerca parte da sola e il Pannello mostra «Per cominciare» */
 S.fd={};
@@ -2180,32 +2214,46 @@ function closeOv(){$('#overlay').innerHTML='';const ia=$('#root .app');if(ia)ia.
 
 /* ---------- Barra comandi Ctrl K ---------- */
 const norm=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+/* C26: a palette vuota Recenti, azioni frequenti e pagine; manutenzione e stati dimostrativi solo cercandoli.
+   Sezioni di Impostazioni e Profilo indicizzate con sinonimi (kw) */
+const recName=h=>{const p=h.split('-'),b=p[0];if(b==='impostazioni'){const s=SET.find(x=>h.startsWith(x[0]));return 'Impostazioni › '+(s?s[1]:'')}const t=TITLE[b]||b;const a=p.slice(1).join('-');return t+(AN[a]?' › '+AN[a].co:COI[a]?' › '+COI[a].n:CTI[a]?' › '+CTI[a].n:'')};
+S.rec=[];addEventListener('hashchange',()=>{const h=(location.hash||'').slice(1);if(!h)return;S.rec=[h].concat(S.rec.filter(x=>x!==h)).slice(0,5)});
 function palItems(){const it=[];const r=parse();
- if(r.base==='annunci'){const a=AN[S.sel];it.push({g:'Comandi',ic:'send',t:'Candidati: '+a.t,k:'C',run:()=>doApply()});it.push({g:'Comandi',ic:'file',t:'Crea CV per '+a.co,run:()=>go('cv-'+a.id)})}
- it.push({g:'Comandi',ic:'redo',t:'Dettagli della ricerca in corso',k:'D',run:()=>openPop()});
+ S.rec.filter(h=>h!==r.h).slice(0,4).forEach(h=>it.push({g:'Recenti',ic:'clock',t:recName(h),fq:1,run:()=>go(h)}));
+ if(r.base==='annunci'){const a=AN[S.sel];it.push({g:'Comandi',ic:'send',t:'Candidati: '+a.t,k:'C',fq:1,run:()=>doApply()});it.push({g:'Comandi',ic:'file',t:'Crea CV per '+a.co,run:()=>go('cv-'+a.id)})}
+ it.push({g:'Comandi',ic:'redo',t:'Dettagli della ricerca in corso',k:'D',fq:1,run:()=>openPop()});
  it.push({g:'Comandi',ic:'cal',t:'Aggiungi convocazione',run:()=>{S.ob.form=1;go('obblighi-conv')}});
  it.push({g:'Comandi',ic:'file',t:'Esporta il registro delle ricerche',run:()=>go('obblighi-registro')});
  it.push({g:'Comandi',ic:'link',t:'Prova uno strumento AI collegato',run:()=>go('collegamenti-usa')});
- it.push({g:'Comandi',ic:'shield',t:'Controlla e compatta il database',run:()=>go('impostazioni-manutenzione-db')});
- it.push({g:'Comandi',ic:'redo',t:'Controlla gli aggiornamenti',run:()=>go('impostazioni-manutenzione-aggiornamenti')});
- it.push({g:'Comandi',ic:'shield',t:'Fai un backup adesso',run:()=>go('impostazioni-sicurezza-backup')});
+ it.push({g:'Comandi',ic:'redo',t:'Le mie azioni di oggi',kw:'annulla storico cronologia azioni fatte undo',fq:1,run:()=>gMine()});
+ it.push({g:'Comandi',ic:'check',t:'Confronta annunci',kw:'confronta paragona confronto',run:()=>{if(S.cmp.length>1)cmpOpen();else{go('annunci');toast('Premi «Confronta» su 2 o 3 annunci, poi «Confronta» qui sopra')}}});
+ it.push({g:'Comandi',ic:'check',t:'Confronta le offerte',kw:'confronta offerta offerte',run:()=>go('offerta-coop')});
+ it.push({g:'Comandi',ic:'alert',t:'Da sistemare: fonti, chiavi e dati',kw:'fonte rotta errore non funziona guasto problema lever',run:()=>go('sistemare')});
+ [['impostazioni-ai-budget','Impostazioni › Intelligenza artificiale › Budget e spesa','budget spesa costi tetto soldi euro limite'],['impostazioni-ai-chiavi','Impostazioni › Intelligenza artificiale › Chiavi','chiave api key provider anthropic openrouter'],
+  ['impostazioni-valutazione-soglia','Impostazioni › Valutazione › Soglia','soglia punteggio minimo affinità'],['impostazioni-fonti-elenco','Impostazioni › Fonti','fonte siti indeed lever spegni'],
+  ['impostazioni-sicurezza-cassaforte','Impostazioni › Sicurezza › Cassaforte','password cassaforte blocco'],['impostazioni-sicurezza-backup','Impostazioni › Sicurezza › Backup','backup copia ripristino'],
+  ['impostazioni-notifiche-eventi','Impostazioni › Notifiche','avvisi notifiche email'],['profilo-dati','Profilo › Dati personali','indirizzo casa via telefono email nome dati'],
+  ['profilo-documenti','Profilo › Documenti','documento documenti carica caricare attestato diploma pdf file'],['profilo-esperienze','Profilo › Esperienze','esperienze lavoro'],['preferenze','Preferenze','turni stipendio contratto zona']].forEach(x=>it.push({g:'Sezioni',ic:x[0].startsWith('profilo')?'user':'gear',t:x[1],kw:x[2],run:()=>go(x[0])}));
+ it.push({g:'Comandi',ic:'shield',t:'Controlla e compatta il database',hid:1,run:()=>go('impostazioni-manutenzione-db')});
+ it.push({g:'Comandi',ic:'redo',t:'Controlla gli aggiornamenti',hid:1,run:()=>go('impostazioni-manutenzione-aggiornamenti')});
+ it.push({g:'Comandi',ic:'shield',t:'Fai un backup adesso',hid:1,run:()=>go('impostazioni-sicurezza-backup')});
  it.push({g:'Comandi',ic:'key',t:'Aggiungi una chiave AI',run:()=>{go('impostazioni-ai');setTimeout(()=>addKeyDrawer(''),0)}});
  it.push({g:'Comandi',ic:'note',t:S.edit?'Esci dalla modalità modifica':'Modifica i testi di questa pagina',run:()=>setEdit(!S.edit)});
- it.push({g:'Comandi',ic:'plus',t:'Nuova ricerca',run:()=>gNew()});
- it.push({g:'Comandi',ic:'link',t:'Aggiungi un sito da cui cercare annunci',x:'incolla l\'indirizzo',run:()=>{go('impostazioni-fonti-aggiungi');setTimeout(()=>{const i=$('#sl-url');i&&i.focus()},50)}});
- it.push({g:'Comandi',ic:'note',t:'Apri gli appunti',run:()=>gNotes()});
+ it.push({g:'Comandi',ic:'plus',t:'Nuova ricerca',fq:1,run:()=>gNew()});
+ it.push({g:'Comandi',ic:'link',t:'Aggiungi un sito da cui cercare annunci',x:'incolla il link del sito',run:()=>{go('impostazioni-fonti-aggiungi');setTimeout(()=>{const i=$('#sl-url');i&&i.focus()},50)}});
+ it.push({g:'Comandi',ic:'note',t:'Apri gli appunti',fq:1,run:()=>gNotes()});
  it.push({g:'Comandi',ic:'msg',t:'Chiedi all\'assistente',run:()=>gAsst()});
- it.push({g:'Comandi',ic:'bell',t:'Notifiche',run:()=>gBell()});
+ it.push({g:'Comandi',ic:'bell',t:'Avvisi: da fare e notizie',kw:'notifiche',fq:1,run:()=>gBell()});
  it.push({g:'Comandi',ic:'redo',t:'Attività in corso e finite',run:()=>gActs()});
- it.push({g:'Comandi',ic:'key',t:'Chiudi la cassaforte adesso',run:()=>gLock('man')});
+ it.push({g:'Comandi',ic:'key',t:'Chiudi la cassaforte adesso',hid:1,run:()=>gLock('man')});
  it.push({g:'Comandi',ic:'cmd',t:'Scorciatoie da tastiera',k:'?',run:()=>gKeys()});
  it.push({g:'Comandi',ic:'user',t:'Cambia profilo attivo',run:()=>gProf()});
- DEMO.forEach(d=>it.push({g:'Stati dimostrativi',ic:'dash',t:d[1],x:d[2],run:()=>gDemo(d[0])}));
+ DEMO.forEach(d=>it.push({g:'Stati dimostrativi',ic:'dash',t:d[1],x:d[2],hid:1,run:()=>gDemo(d[0])}));
  A.filter(a=>a.sc>=SOGLIA).forEach(a=>it.push({g:'Annunci',sc:a.sc,t:a.t,x:a.co,kw:a.pl+' '+a.cf,run:()=>go('annunci-'+a.id)}));
  C.forEach(c=>it.push({g:'Candidature',ic:'send',t:c.co,x:c.st[1]+' · '+c.nx,kw:c.t+' '+c.pl+' '+dWords(c.sent),run:()=>go('candidature-'+c.id)}));
  CT.forEach(k=>it.push({g:'Contatti',ic:'user',t:k.n,x:COI[k.co].n,kw:k.r+' '+dWords(k.last),run:()=>go('contatti-'+k.id)}));
  CO.forEach(c=>it.push({g:'Aziende',ic:'bld',t:c.n,x:c.set,kw:c.pl+' '+dWords(coLast(c)),run:()=>go('aziende-'+c.id)}));
- NAV.filter(n=>n.length>1&&n[0]!=='impostazioni').forEach(n=>it.push({g:'Pagine',ic:n[2],t:n[1],run:()=>go(n[0])}));
+ NAV.filter(n=>n.length>1&&n[0]!=='impostazioni').forEach(n=>it.push({g:'Pagine',ic:n[2],t:n[1],fq:1,run:()=>go(n[0])}));
  SET.forEach(s=>it.push({g:'Pagine',ic:'gear',t:'Impostazioni › '+s[1],run:()=>go(s[0])}));
  return it}
 let PAL=null;
@@ -2218,7 +2266,8 @@ function openPal(){lastFocus=document.activeElement;PAL={q:'',i:0,items:palItems
  inp.addEventListener('keydown',e=>{const f=palFiltered();if(e.key==='ArrowDown'){e.preventDefault();PAL.i=(PAL.i+1)%Math.max(f.length,1);palDraw()}else if(e.key==='ArrowUp'){e.preventDefault();PAL.i=(PAL.i-1+f.length)%Math.max(f.length,1);palDraw()}else if(e.key==='Enter'){e.preventDefault();const x=f[PAL.i];if(x){closeOv();PAL=null;x.run()}}});
  palDraw();inp.focus()}
 function palFiltered(){const q=norm(PAL.q.trim());const syn={colloquio:'gardini',offerta:'coop',ai:'intelligenza',cpi:'obblighi'};const q2=syn[q]||q;
- return PAL.items.filter(x=>!q||norm(x.t+' '+(x.x||'')+' '+x.g+' '+(x.kw||'')).includes(q)||norm(x.t+' '+(x.x||'')).includes(q2))}
+ if(!q)return PAL.items.filter(x=>x.fq).map(x=>x.g==='Comandi'?Object.assign({},x,{g:'Azioni frequenti'}):x);
+ return PAL.items.filter(x=>norm(x.t+' '+(x.x||'')+' '+x.g+' '+(x.kw||'')).includes(q)||norm(x.t+' '+(x.x||'')).includes(q2))}
 function palDraw(){const f=palFiltered();let g='',h='';
  f.forEach((x,i)=>{if(x.g!==g){g=x.g;h+='<div class="grp" style="padding:8px 8px 4px" role="presentation">'+g+'</div>'}
   h+='<div class="pi" role="option" id="po'+i+'" data-pi="'+i+'" aria-selected="'+(i===PAL.i)+'">'+(x.sc?'<span class="sc hi">'+x.sc+'</span>':ic(x.ic,'t3'))+'<span class="el"></span>'+(x.x?'<span class="t3 el x"></span>':'')+'<span class="sp"></span>'+(x.k?'<kbd>'+x.k+'</kbd>':'')+(i===PAL.i?'<span class="sm t3">Invio apre</span>':'')+'</div>'});
@@ -2277,15 +2326,15 @@ document.addEventListener('click',e=>{if(S.edit)return;const b=e.target.closest(
  if(b.dataset.gonew!==undefined){S.tab='nuovi';go('annunci');return}
  if(b.dataset.anncopy){annCopy(b.dataset.anncopy);return}
  if(b.dataset.blk){S.blkfix=1;const c=C.find(x=>x.id===b.dataset.blk);c.st=['wa','Da sollecitare'];c.log.unshift(['oggi','Bozza corretta con il dato del Profilo (5 anni): da inviare']);render();openDraft(b.dataset.blk);toast('Bozza corretta: «5 anni di carrello», dal Profilo');return}
- if(b.dataset.fconf!==undefined){S.fconf=1;toast('Confermato: «40 mezzi al giorno» entra nel CV');render();return}
+ if(b.dataset.fconf!==undefined){S.fconf=1;rr();undoToast('Confermato: «40 mezzi al giorno» entra nel CV',()=>{S.fconf=0;rr()});return}
  if(b.dataset.gosaved!==undefined){S.tab='salvati';go('annunci');return}
  svTog(b.dataset.rsave||b.dataset.cvsave)},true);
 /* C73: Salva è un interruttore (icona piena quando salvato); ogni cambio ha Annulla */
 function svTog(id){const x=AN[id],on=!S.saved.has(id),f=()=>{on?S.saved.add(id):S.saved.delete(id);render()};f();const back=()=>{on?S.saved.delete(id):S.saved.add(id);render()};
  actToast(on?x.co+' salvato: lo trovi in Salvati e nella tendina del CV':x.co+' tolto dai salvati',[['Annulla',back]])}
 /* Toast con azioni (Apri, Annulla…): stessa vita dei toast con Annulla */
-function actToast(msg,acts){const t=document.createElement('div');t.className='toast';t.innerHTML=ic('check','t3')+'<span></span>';t.querySelector('span').textContent=msg;
- acts.forEach(a=>{const b=document.createElement('button');b.className='b g xs';b.textContent=a[0];b.onclick=()=>{a[1]();t.remove()};t.appendChild(b)});$('#toasts').appendChild(t);tLife(t,msg,8000)}
+function actToast(msg,acts){const t=document.createElement('div');t.className='toast';t.innerHTML=ic('check','t3')+'<span></span>';t.querySelector('span').textContent=msg;const u=acts.find(a=>a[0]==='Annulla'),lg=u&&actLog(msg,u[1]);
+ acts.forEach(a=>{const b=document.createElement('button');b.className='b g xs';b.textContent=a[0];b.onclick=()=>{if(a===u){if(lg.done){t.remove();return}lg.done=1}a[1]();t.remove()};t.appendChild(b)});$('#toasts').appendChild(t);tLife(t,msg,8000)}
 document.addEventListener('change',e=>{if(e.target.matches('[data-cvpick]'))go(e.target.value?'cv-'+e.target.value:'cv')});
 
 let gPend=0;
@@ -2344,7 +2393,7 @@ const G={busy:true,queued:null,locked:null,off:null,err:0,empty:0,saved:'10:41',
  bell:[{t:'Colloquio con Gardini Distribuzione oggi alle 16:30',d:'Ti chiama Elisa Ferri: le note per prepararti sono pronte',h:'colloquio-gardini',at:'9:00',u:1},
   {t:'3 annunci nuovi sopra la soglia '+SOGLIA,d:'Il migliore: Rossi Logistica, 86 punti',h:'annunci-rossi',at:'10:41',u:1},
   {t:'Offerta di Coop Alleanza 3.0',d:'Rispondi entro il 5 dic, 12:00',h:'offerta-coop',at:'ieri',u:1},
-  {t:'Lever non risponde dopo 3 tentativi',d:'Riprovo alle 10:45; puoi anche spegnere la fonte',h:'impostazioni-fonti-lever',at:'10:33',u:0},
+
   {t:'Convocazione al Centro per l\'impiego il 9 dic',d:'Porta la DID e un documento d\'identità',h:'obblighi-conv',at:'2 dic',u:0}],
  notes:'Gardini, colloquio alle 16:30\n- chiedere del turno del sabato\n- dire dei 6 anni in magazzino e del patentino (scade nel 2028)\n\nCoop: offerta 1.580 € netti, rispondere entro il 5 dic alle 12:00\n[ ] chiedere se l\'auto è indispensabile\n[x] confrontare con Rossi Logistica (86 punti)'};
 const FOC='a[href],button:not([disabled]),input:not([disabled]),textarea:not([disabled]),select:not([disabled]),[tabindex]:not([tabindex="-1"])';
@@ -2359,14 +2408,16 @@ const pHead=(id,t,sub,extra)=>'<div class="row" style="min-height:52px;padding:8
 const grpT=t=>'<div class="grp" style="padding:12px 16px 4px">'+t+'</div>';
 
 /* Intestazione e barra di stato */
-function gHd(){const n=(G.busy?1:0)+(G.queued?1:0),u=G.bell.filter(b=>b.u).length,e=AD.err.filter(x=>x.st==='aperto').length;
- const a=$('#hActs');a.querySelector('.ring').style.display=G.busy||G.queued?'':'none';const c=$('#hActN');c.textContent=n;c.hidden=!n;
- a.title=n?(G.busy?'Ricerca delle 10:30 in corso':'1 ricerca in coda')+(G.queued&&G.busy?', 1 in coda':''):'Nessuna attività in corso';
- const bn=$('#hBellN');bn.textContent=u;bn.hidden=!u;$('#hBell').setAttribute('aria-label','Notifiche'+(u?', '+u+' non lette':''));
- const fx=fixN(),en=$('#hErrN');en.textContent=fx;en.hidden=!fx;$('#hErr').setAttribute('aria-label','Da sistemare'+(fx?', '+fx+(fx===1?' cosa':' cose'):''));
+/* C28: un solo centro «Avvisi» (Da fare tu + Notizie); le attività stanno solo nella barra di stato (clic: dettaglio).
+   C20: nello stato «primo giorno» e «pagine vuote» badge, contatori e barra di stato partono da zero */
+const demo0=()=>!!(G.first||G.empty);
+const bellL=()=>demo0()?[]:G.bell;
+function gHd(){const u=bellL().filter(b=>b.u).length;
+ const fx=fixN(),bn=$('#hBellN'),en=$('#hErrN');bn.textContent=u;bn.hidden=!u;en.textContent=fx;en.hidden=!fx;bn.title=u+' notizie non lette';en.title=fx+' da fare tu';
+ $('#hBell').setAttribute('aria-label','Avvisi'+(fx?', '+fx+' da fare tu':'')+(u?', '+u+' notizie non lette':''));
  $('#side').style.opacity='';
- $('#gbar').innerHTML='<span class="row" style="gap:8px">'+(G.busy?'<span class="dot acc live" aria-hidden="true"></span>Ricerca delle 10:30 · 9 di 14 valutati'+(G.queued?' · 1 in coda':''):G.queued?'<span class="dot acc live" aria-hidden="true"></span>1 ricerca in coda':'Pronto')+'</span>'+
- '<span>Salvato alle '+G.saved+'</span><span class="row" style="gap:8px">'+(G.off?'<span class="dot wa live" aria-hidden="true"></span>Senza connessione':'<span class="dot ok" aria-hidden="true"></span>Server locale collegato')+'</span><span class="sp"></span><span>Spesa AI di dicembre 0,38 € di 7,00 €</span><span class="row" style="gap:4px"><kbd>?</kbd> scorciatoie</span><span class="row" style="gap:4px"><kbd>Ctrl K</kbd> cerca o esegui</span>';
+ $('#gbar').innerHTML='<button class="row gb-act" data-act="acts" aria-haspopup="dialog" title="Attività in corso e finite">'+(G.busy?'<span class="dot acc live" aria-hidden="true"></span>'+(demo0()?'Prima ricerca in corso · finisce tra 2–3 minuti':'Ricerca delle 10:30 · 9 di 14 valutati')+(G.queued?' · 1 in coda':''):G.queued?'<span class="dot acc live" aria-hidden="true"></span>1 ricerca in coda':'Pronto')+'</button>'+
+ '<button class="row gb-act" data-act="mine" aria-haspopup="dialog" title="Le mie azioni di oggi, con Annulla">Salvato alle '+G.saved+(ACTS.length?' · '+ACTS.length+(ACTS.length===1?' azione':' azioni'):'')+'</button><span class="row" style="gap:8px">'+(G.off?'<span class="dot wa live" aria-hidden="true"></span>Senza connessione':'<span class="dot ok" aria-hidden="true"></span>Server locale collegato')+'</span><span class="sp"></span><span>Spesa AI di dicembre '+(demo0()?'0,00 €':'0,38 €')+' di '+eurS(capTot())+' €</span><span class="row" style="gap:4px"><kbd>?</kbd> scorciatoie</span><span class="row" style="gap:4px"><kbd>Ctrl K</kbd> cerca o esegui</span>';
  /* Una sola striscia riassuntiva (C57): testo chiaro, icona colorata, tutte le azioni in fila */
  const st=(G.busy?'Ricerca delle 10:30 in corso':G.queued?'Una ricerca in coda':'Nessuna ricerca in corso')+(G.off?', senza connessione al server':'')+(G.locked?', cassaforte chiusa':'');if(GST&&GST!==st)say(st);GST=st;
  const B=[];
@@ -2376,7 +2427,7 @@ function gHd(){const n=(G.busy?1:0)+(G.queued?1:0),u=G.bell.filter(b=>b.u).lengt
  if(G.err||G.empty)B.push([ic('dash','t3'),'Stato dimostrativo: '+(G.err?'errore di pagina':'pagina vuota')+'. Le altre pagine mostrano lo stesso stato.','<button class="b g xs" data-g="demooff">Torna ai dati</button>','Stato dimostrativo: '+(G.err?'errore di pagina':'pagina vuota')]);
  else if(G.first&&!G.locked&&!G.mob)B.push([ic('dash','t3'),'Stato dimostrativo: primo giorno, dopo il Primo avvio.','<button class="b g xs" data-g="demooff">Torna ai dati</button>','Stato dimostrativo: primo giorno']);
  $('#gband').innerHTML=B.length?'<div class="gband" role="status">'+B[0][0]+'<span class="gband-t">'+(B.length===1?B[0][1]:B.map(x=>x[3]).join(' · '))+'</span>'+B.map(x=>x[2]).join('')+'</div>':''}
-function gPage(r,html){if(G.err)return gErrHtml(r);if(G.empty)return gEmptyHtml(r);return html}
+function gPage(r,html){if(G.err)return gErrHtml(r);if(G.empty||G.first&&/^(annunci|candidature|aziende|contatti|risultati|settimana)$/.test(r.base))return gEmptyHtml(r);return html}
 
 /* Attività */
 function gActs(){const row=(icn,t,s,act)=>'<div class="li" style="min-height:56px;padding:8px 16px;align-items:flex-start;gap:12px"><span style="display:flex;padding-top:2px;flex:none">'+icn+'</span><div style="flex:1;min-width:0"><div style="font-weight:500">'+t+'</div><div class="sm t3">'+s+'</div></div>'+(act||'')+'</div>';
@@ -2385,15 +2436,18 @@ function gActs(){const row=(icn,t,s,act)=>'<div class="li" style="min-height:56p
  if(G.queued)h+=row(ic('clock','t3'),'Ricerca «'+esc(G.queued)+'»','In coda: parte quando finisce quella delle 10:30',G.busy?'':'<button class="b g xs" data-g="qrun">Avvia ora</button>');
  if(!G.busy&&!G.queued)h+='<div style="padding:12px 16px" class="sm t2">Nessuna attività in corso. Le ricerche, le analisi e gli invii compaiono qui. <button class="b g xs" data-act="newsearch">Avvia una ricerca</button></div>';
  const lv=SRCS.find(x=>x.k==='lever'),lerr=lv&&lv.st!=='ok';
- gOpen('<div class="pop" role="dialog" aria-modal="true" aria-labelledby="ga-t" style="'+anc('hActs',400)+'">'+pHead('ga-t','Attività',(G.busy+(G.queued?1:0))+' in corso o in coda · 2 finite oggi')+
- grpT('In corso')+h+(lerr?grpT('Non riuscite')+row(ic('x','" style="color:var(--er)'),'Raccolta da Lever','Non risponde dopo 3 tentativi · riprovo alle 10:45','<button class="b s xs" data-y="lretry">Riprova adesso</button>'):'')+
+ gOpen('<div class="pop" role="dialog" aria-modal="true" aria-labelledby="ga-t" style="position:fixed;z-index:31;left:248px;bottom:36px;width:400px;max-height:calc(100vh - 120px);overflow:auto">'+pHead('ga-t','Attività',(G.busy+(G.queued?1:0))+' in corso o in coda · 2 finite oggi')+
+ grpT('In corso')+h+(lerr&&!demo0()?grpT('Non riuscite')+row(ic('x','" style="color:var(--er)'),'Raccolta da Lever','Non risponde: la sistemi da Avvisi › Da fare tu','<a class="b g xs" href="#sistemare">Apri ›</a>'):'')+
  grpT('Finite oggi')+row(ic('check','" style="color:var(--ok)'),'Ricerca «Addetto logistica · Imola e 40 km»','Alle 7:02 · 2 nuovi, nessuno sopra la soglia','<a class="b g xs" href="#annunci">Apri</a>')+
  row(ic('check','" style="color:var(--ok)'),'Backup automatico',esc(ST.ui.bk),'<a class="b g xs" href="#impostazioni-sicurezza-backup">Apri</a>')+'</div>',1)}
 
 /* Notifiche */
-function gBell(){const u=G.bell.filter(b=>b.u).length;
- gOpen('<div class="pop" role="dialog" aria-modal="true" aria-labelledby="gb-t" style="'+anc('hBell',400)+'">'+pHead('gb-t','Notifiche',u?u+' non lette':'Tutte lette','<button class="b g xs" data-g="bellall"'+(u?'':' disabled')+'>Segna tutte lette</button>')+
- G.bell.map((b,i)=>'<a class="li" href="#'+b.h+'" data-g="bellgo" data-k="'+i+'" style="min-height:56px;padding:8px 16px;align-items:flex-start;gap:12px;text-decoration:none;color:inherit"><span class="dot '+(b.u?'acc':'')+'" style="margin-top:8px'+(b.u?'':';background:transparent')+'" aria-hidden="true"></span><div style="flex:1;min-width:0"><div style="font-weight:'+(b.u?600:400)+'">'+esc(b.t)+(b.u?'<span class="vh"> (non letta)</span>':'')+'</div><div class="sm t3">'+esc(b.d)+'</div></div><span class="sm mono t3" style="flex:none">'+b.at+'</span></a>').join('')+
+function gBell(){const B=bellL(),u=B.filter(b=>b.u).length,R=fixRows();
+ gOpen('<div class="pop" role="dialog" aria-modal="true" aria-labelledby="gb-t" style="'+anc('hBell',420)+'">'+pHead('gb-t','Avvisi',(R.length?R.length+' da fare tu':'niente da fare')+' · '+(u?u+' notizie non lette':'notizie tutte lette'))+
+ grpT('Da fare tu ('+R.length+')')+(R.length?R.map(r=>'<a class="li" href="#sistemare" style="min-height:48px;padding:8px 16px;align-items:flex-start;gap:12px;text-decoration:none;color:inherit">'+fxDot(r[0])+'<div style="flex:1;min-width:0"><div style="font-weight:500">'+r[1]+'</div><div class="sm t3">'+r[0]+'</div></div></a>').join('')+'<div class="row" style="padding:4px 16px 8px"><a class="b s xs" href="#sistemare">Apri Da sistemare ›</a></div>':'<p class="sm t2" style="padding:4px 16px 8px;margin:0">Niente da sistemare.</p>')+
+ '<div class="row" style="padding:12px 16px 4px;border-top:1px solid var(--line)"><span class="grp" style="padding:0">Notizie ('+u+')</span><span class="sp"></span><button class="b g xs" data-g="bellall"'+(u?'':' disabled')+'>Segna tutte lette</button></div>'+
+ (B.length?'':'<p class="sm t2" style="padding:4px 16px 12px;margin:0">Nessuna notizia: arrivano con i primi annunci e le prime risposte.</p>')+
+ B.map((b,i)=>'<a class="li" href="#'+b.h+'" data-g="bellgo" data-k="'+i+'" style="min-height:56px;padding:8px 16px;align-items:flex-start;gap:12px;text-decoration:none;color:inherit"><span class="dot '+(b.u?'acc':'')+'" style="margin-top:8px'+(b.u?'':';background:transparent')+'" aria-hidden="true"></span><div style="flex:1;min-width:0"><div style="font-weight:'+(b.u?600:400)+'">'+esc(b.t)+(b.u?'<span class="vh"> (non letta)</span>':'')+'</div><div class="sm t3">'+esc(b.d)+'</div></div><span class="sm mono t3" style="flex:none">'+b.at+'</span></a>').join('')+
  '<div class="row" style="padding:8px 16px;border-top:1px solid var(--line)"><span class="sm t3">Quali eventi avvisano</span><span class="sp"></span><a class="b g xs" href="#impostazioni-notifiche">Impostazioni › Notifiche</a></div></div>',1)}
 
 /* Selettore del profilo e menu degli stati dimostrativi */
@@ -2449,9 +2503,13 @@ const EMPTY={pannello:['Ancora nessun annuncio né candidatura. Avvia la prima r
  profilo:['Il profilo è vuoto. Carica il CV o un attestato: lo leggo e ti propongo i dati da confermare.','Carica un documento','#profilo-documenti'],
  preferenze:['Nessuna preferenza ancora: la ricerca usa solo il profilo. Dimmi cosa cerchi, ci vogliono 2 minuti.','Dimmi cosa cerchi (2 min)','#preferenze'],
  collegamenti:['Nessun collegamento ancora. Collega la posta: serve per inviare le candidature e leggere le risposte.','Collega la posta','#collegamenti-email'],
- obblighi:['Nessuna scadenza. Aggiungi la prima convocazione del Centro per l\'impiego quando arriva.','Aggiungi convocazione','#obblighi-conv']};
-function gEmptyHtml(r){if(r.base==='pannello')return pFirst();const e=EMPTY[r.base]||['Ancora niente qui: questa pagina si riempie con le ricerche e le candidature.','Torna ai dati','demooff'];
- const btn=e[2][0]==='#'?'<a class="b p" href="'+e[2]+'" data-g="demogo" data-k="'+e[2].slice(1)+'">'+e[1]+'</a>':e[2]==='newsearch'?'<button class="b p" data-act="newsearch">'+e[1]+'</button>':'<button class="b p" data-g="demooff">'+e[1]+'</button>';
+ obblighi:['Nessuna scadenza. Aggiungi la prima convocazione del Centro per l\'impiego quando arriva.','Aggiungi convocazione','#obblighi-conv'],
+ /* C74 */
+ risultati:['I risultati arrivano dopo 5 candidature: ne hai 0. Scegli un annuncio sopra la soglia e premi «Candidati».','Apri gli annunci','#annunci'],
+ settimana:['Il riepilogo della settimana arriva dopo la prima settimana di ricerche.','Apri gli annunci','#annunci'],
+ sistemare:['Niente da sistemare.','Apri il Pannello','#pannello']};
+function gEmptyHtml(r){if(r.base==='pannello')return pFirst();const e=r.base==='annunci'&&G.busy?['La prima ricerca è in corso: gli annunci arrivano qui tra 2–3 minuti.','Dettagli della ricerca','pop']:EMPTY[r.base]||['Questa pagina si riempie con le ricerche e le candidature.','Apri gli annunci','#annunci'];
+ const btn=e[2]==='pop'?'<button class="b p" data-act="pop" aria-haspopup="dialog">'+e[1]+'</button>':e[2][0]==='#'?'<a class="b p" href="'+e[2]+'" data-g="demogo" data-k="'+e[2].slice(1)+'">'+e[1]+'</a>':e[2]==='newsearch'?'<button class="b p" data-act="newsearch">'+e[1]+'</button>':'<button class="b p" data-g="demooff">'+e[1]+'</button>';
  return '<main class="pg" style="padding:20px 28px"><div class="ph"><div><h1>'+esc(TITLE[r.base]||'SearchJob')+'</h1>'+(DESC[r.base]?'<p class="sub">'+DESC[r.base]+'</p>':'')+'</div></div>'+
  '<section class="box" style="padding:40px 24px;display:grid;justify-items:center;gap:16px;text-align:center"><p class="t2" style="margin:0;max-width:480px">'+e[0]+'</p>'+btn+'</section></main>'}
 
@@ -2589,7 +2647,7 @@ function nbSide(){const f=NB.f,c=nbChips(f),n=nbEst(f);
  '<div class="nb-save"><h3 style="margin-bottom:12px">Salva per ripeterla</h3><label class="lb" for="nb-name">Nome</label><div class="f"><input id="nb-name" data-nbn value="'+esc(NB.name)+'" placeholder="'+esc(nbName(f))+'"></div>'+
  '<span class="lb" style="margin-top:12px">Quando ripeterla</span><div class="row nb-ch" role="radiogroup" aria-label="Quando ripeterla">'+NB_FQ.map(v=>'<button type="button" class="chip'+(NB.freq===v?' on':'')+'" id="'+nbId('fq',v)+'" role="radio" aria-checked="'+(NB.freq===v)+'" data-nb="fq" data-v="'+v+'">'+v+'</button>').join('')+'</div>'+
  '<div style="margin-top:12px">'+'<button type="button" class="ai-sw" role="switch" id="nb-alert" aria-checked="'+(NB.freq!=='Solo a mano'&&NB.alert)+'" data-nb="alert"'+(NB.freq==='Solo a mano'?' disabled aria-describedby="nb-alh"':'')+'><i></i><span>Avvisami quando ci sono annunci nuovi sopra la soglia</span></button>'+(NB.freq==='Solo a mano'?'<div class="help" id="nb-alh">Con «Solo a mano» la lanci tu e vedi subito i risultati: niente avvisi.</div>':'')+'</div></div>'+
- '<p class="sm t3" style="padding:0 16px 16px">'+(G.busy?'C\'è già una ricerca in corso: questa parte quando finisce, verso le 10:46. ':'Ci vogliono 2–3 minuti. ')+'La valutazione costa circa 0,02 €; a dicembre hai speso 0,38 € di 7,00 €.</p>'}
+ '<p class="sm t3" style="padding:0 16px 16px">'+(G.busy?'C\'è già una ricerca in corso: questa parte quando finisce, verso le 10:46. ':'Ci vogliono 2–3 minuti. ')+'La valutazione costa circa 0,02 €; a dicembre hai speso 0,38 € di '+eurS(capTot())+' €.</p>'}
 function nbDraw(){const L=$('#nb-l'),st=L?L.scrollTop:0,ae=document.activeElement,fid=ae&&ae.id;
  const f=NB.f,G6=[['cosa','Cosa, in dettaglio'],['dove','Dove, in dettaglio'],['ctr','Contratto e orario'],['az','Azienda'],['req','Requisiti'],['src','Fonti e tempo']],nm=nbChips(f).filter(c=>G6.some(g=>nbGrp[g[0]].includes(c[1]))).length;
  $('#nb-l').innerHTML='<section class="nb-g open nb-q" aria-label="Cosa, dove, entro quanto"><div class="nb-gb">'+nbTags('m','Cosa (le prime 4 vengono dal profilo)','Scrivi una mansione, poi Invio',['Aggiungi:',...NB_SUG])+
@@ -2694,7 +2752,7 @@ function gOnbGo(){const n=G.onb;
 
 /* Eventi */
 document.addEventListener('click',e=>{if(S.edit&&e.target.closest('#page'))return;const b=e.target.closest('[data-act],[data-g]');if(!b||b.disabled)return;const a=b.dataset.act,g=b.dataset.g,k=b.dataset.k;
- if(a){const F={acts:gActs,bell:gBell,notes:gNotes,asst:gAsst,keys:gKeys,newsearch:gNew,profm:gProf,demo:gDemoMenu}[a];if(F){e.preventDefault();F()}if(a==='close')$('#hNotes').setAttribute('aria-pressed','false');return}
+ if(a){const F={acts:gActs,mine:gMine,bell:gBell,notes:gNotes,asst:gAsst,keys:gKeys,newsearch:gNew,profm:gProf,demo:gDemoMenu}[a];if(F){e.preventDefault();F()}if(a==='close')$('#hNotes').setAttribute('aria-pressed','false');return}
  if(g==='bellgo'){G.bell[+k].u=0;gHd();return}
  e.preventDefault();
  if(g==='bellall'){G.bell.forEach(x=>x.u=0);gHd();gBell();toast('Notifiche segnate tutte come lette')}
