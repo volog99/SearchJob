@@ -467,3 +467,5 @@ scripts/check.sh                              # test backend, lint, build e E2E 
   job; per capire un rosso raro si lancia un giro con `scripts/e2e.sh --trace retain-on-failure` e si apre la
   traccia con `bunx playwright show-trace <trace.zip>` (sempre accesa appesantisce gli E2E su Windows).
 - Dopo una modifica ai modelli: `uv run alembic revision --autogenerate -m <nome>`.
+
+Prova della CI per soli documenti (PR da chiudere).
