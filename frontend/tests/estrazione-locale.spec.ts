@@ -1,4 +1,4 @@
-// E3b estrazione locale: «Dal tuo elenco», «Leggi con il modello locale», tetto nei Limiti, note del giro, guida
+// E3b estrazione locale: «Dal tuo elenco», «Leggi con l'AI invece della ricetta», tetto nei Limiti, note del giro, guida
 // all'installazione di NuExtract. Tutte le API simulate (URL da src/client/sdk.gen.ts).
 import { expect, type Page, test } from "@playwright/test"
 
@@ -144,38 +144,59 @@ test("Dal tuo elenco vuoto", async ({ page }) => {
   await expect(card).toContainText("Il tuo elenco è vuoto.")
 })
 
-test("Leggi con il modello locale sui siti con una ricetta", async ({
+const AI_SWITCH = "Leggi con l'AI invece della ricetta"
+
+test("Leggi con l'AI invece della ricetta, con il provider accanto", async ({
   page,
 }) => {
   await quietJobsPage(page)
   let source: typeof RECIPE = RECIPE
   const patches: unknown[] = []
+  await page.route("**/api/v1/ai/estimate*", (r) =>
+    r.fulfill({
+      json: {
+        eur: 0.01,
+        local: false,
+        available: true,
+        text: "circa 1 centesimo",
+        provider: "Claude finto",
+        model: "claude-haiku-4-5",
+        choice_pending: false,
+      },
+    }),
+  )
   await page.route("**/api/v1/profiles/*/sources", (r) =>
     r.fulfill({ json: [source] }),
   )
   await page.route("**/api/v1/sources/s-ricetta", (r) => {
-    const body = r.request().postDataJSON() as { local_reading: boolean }
+    const body = r.request().postDataJSON() as { ai_reading: boolean }
     patches.push(body)
     source = {
       ...RECIPE,
-      config: { ...RECIPE.config, modello_locale: body.local_reading },
+      config: { ...RECIPE.config, modello_locale: body.ai_reading },
     } as typeof RECIPE
     return r.fulfill({ json: source })
   })
   await page.goto("/annunci")
   await page.getByRole("tab", { name: /Fonti/ }).click()
-  const box = page.getByRole("switch", { name: "Leggi con il modello locale" })
+  const box = page.getByRole("switch", { name: AI_SWITCH })
   await box.waitFor()
   await expect(box).not.toBeChecked()
   await expect(page.getByTestId("scheda-fonti")).toContainText(
     "usa la scheda video",
   )
+  await expect(page.getByTestId("lettura-ai-con")).toContainText(
+    "Con Claude finto (claude-haiku-4-5), cloud, pseudonimizzato",
+  )
+  await expect(
+    page.getByTestId("lettura-ai-con").getByRole("link"),
+  ).toHaveAttribute("href", "/settings/ai")
   await box.click()
   await expect(box).toBeChecked()
-  await expect.poll(() => patches).toEqual([{ local_reading: true }])
+  await expect.poll(() => patches).toEqual([{ ai_reading: true }])
 })
 
-test("Leggi con il modello locale: salvataggio fallito, l'interruttore torna com'era", async ({
+test("Leggi con l'AI: salvataggio fallito, l'interruttore torna com'era", async ({
   page,
 }) => {
   await quietJobsPage(page)
@@ -189,7 +210,7 @@ test("Leggi con il modello locale: salvataggio fallito, l'interruttore torna com
   })
   await page.goto("/annunci")
   await page.getByRole("tab", { name: /Fonti/ }).click()
-  const box = page.getByRole("switch", { name: "Leggi con il modello locale" })
+  const box = page.getByRole("switch", { name: AI_SWITCH })
   await box.waitFor()
   await box.click()
   await expect.poll(() => patches).toBe(1)
