@@ -1204,17 +1204,18 @@ S.ob={naspi:1,adi:0,sfl:0,d:{dom:'02/10/2026',ini:'14/10/2026',psp:'',fine:'27/0
   {id:'c1',at:'2026-10-20',h:'10:00',pl:'Centro per l\'impiego di Bologna',nt:'Colloquio di accoglienza',done:1}],form:0,per:30,sv:''};
 const obDue=o=>{const b=pIt(S.ob.d[o.from]);return b?addD(b,o.g):''};
 const obSup=o=>o.salvo&&pIt(S.ob.d.psp);
+const obConv=o=>o.k==='convcpi'&&!pIt(S.ob.d.psp)?S.ob.conv.find(c=>!c.done&&/patto/i.test(c.nt)):null;
 function obNext(){const it=[];S.ob.conv.filter(c=>!c.done).forEach(c=>it.push({d:c.at,t:'Convocazione: '+c.pl,x:dIt(c.at)+(c.h?', '+c.h:''),conv:1}));
- if(S.ob.naspi)OBL.forEach(o=>{const d=obDue(o);if(d&&!S.ob.done[o.k]&&!obSup(o))it.push({d,t:o.t,x:dIt(d)})});
+ if(S.ob.naspi)OBL.forEach(o=>{const d=obDue(o);if(d&&!S.ob.done[o.k]&&!obSup(o)&&!obConv(o))it.push({d,t:o.t,x:dIt(d)})});
  return it.sort((a,b)=>a.d<b.d?-1:1)}
 const ob7=()=>obNext().filter(x=>dGap(x.d)<=7).length;
 function navBadges(){const n=ob7(),o=NAV.find(x=>x[0]==='obblighi');o[3]=n?String(n):'';o[4]=n+(n===1?' scadenza':' scadenze')+' nei prossimi 7 giorni';
  const l=NAV.find(x=>x[0]==='collegamenti');l[3]=CL.mail?'':'1';l[4]=CL.mail?'':'Posta da collegare'}
-function obState(o){if(obSup(o))return ['','Non serve più'];const dn=S.ob.done[o.k],d=obDue(o);if(dn)return ['ok',ic('check','s')+'Fatto il '+dIt(dn)];if(!d)return ['','Manca la data'];return dGap(d)<0?['er','In ritardo']:['','Da fare']}
+function obState(o){if(obSup(o))return ['','Non serve più'];const cv=obConv(o);if(cv)return ['','Convocato il '+dIt(cv.at)+' alle '+cv.h];const dn=S.ob.done[o.k],d=obDue(o);if(dn)return ['ok',ic('check','s')+'Fatto il '+dIt(dn)];if(!d)return ['','Manca la data'];return dGap(d)<0?['er','In ritardo']:['','Da fare']}
 const obRow=o=>{const d=obDue(o),st=obState(o),dn=S.ob.done[o.k];
  return '<div class="ob-r"><div style="min-width:0"><div style="font-weight:500">'+esc(o.t)+'</div><div class="sm t3">'+esc(o.w)+' · '+ext('fonte ufficiale',o.src)+(o.inc&&!obSup(o)?' · <span style="color:var(--wa)">stima: verifica con il CPI o il CAF</span>':'')+(obSup(o)?' · patto firmato il '+esc(S.ob.d.psp):'')+'</div></div>'+
  '<span class="mono sm t2">'+(d?dIt(d):'—')+'</span><span><span class="bd '+st[0]+'">'+st[1]+'</span></span>'+
- (obSup(o)||!d?'<span></span>':'<button class="b '+(dn?'g':'s')+' xs" data-z="obdone" data-k="'+o.k+'">'+(dn?'Annulla':'Segna fatto')+'</button>')+'</div>'};
+ (obSup(o)||obConv(o)||!d?'<span></span>':'<button class="b '+(dn?'g':'s')+' xs" data-z="obdone" data-k="'+o.k+'">'+(dn?'Annulla':'Segna fatto')+'</button>')+'</div>'};
 function calBox(){const L=obNext(),nx=L[0];let b;
  if(!S.ob.naspi&&!S.ob.adi)b='<div style="padding:16px;display:grid;gap:8px;justify-items:start">'+ic('cal','t3')+'<h2>Nessun sostegno attivo</h2><p class="sm t3">Accendi la NASpI o l\'ADI e scrivi la data della domanda: calcolo io le scadenze e ti avviso prima. Il registro delle ricerche resta qui sotto.</p><button class="b s" data-z="sup" data-k="naspi">Accendi la NASpI</button></div>';
  else if(!S.ob.naspi)b='<p class="sm t2" style="padding:16px">Scrivi la data della domanda ADI in «Sostegni attivi»: il calendario dell\'ADI parte da lì.</p>';
@@ -1401,7 +1402,7 @@ const ZH={
  ext:(k,b)=>toast('Nel prototipo i siti esterni non si aprono: nell\'app si apre '+b.dataset.m),
  cno:()=>{CL.mconf=0;CL.conf=null;CL.rconf=0;AD.conf=null;AD.edit=null;AD.form=0;AD.mt.clean=0;rr()},
  obdone:k=>{const was=S.ob.done[k],o=OBL.find(x=>x.k===k);if(was){delete S.ob.done[k];rr();undoToast('Tolto il segno «fatto»: '+o.s,()=>{S.ob.done[k]=was;rr()})}else{S.ob.done[k]=OGGI;rr();undoToast('Fatto oggi: va nel registro delle ricerche',()=>{delete S.ob.done[k];rr()})}},
- convdone:k=>{const c=S.ob.conv.find(x=>x.id===k);c.done=c.done?0:1;rr();toast(c.done?'Convocazione segnata come fatta: va nel registro':'Convocazione di nuovo programmata')},
+ convdone:k=>{const c=S.ob.conv.find(x=>x.id===k);c.done=c.done?0:1;if(/patto/i.test(c.nt))S.ob.d.psp=c.done?c.at.split('-').reverse().join('/'):'';rr();toast(c.done?'Convocazione segnata come fatta: va nel registro':'Convocazione di nuovo programmata')},
  convnew:()=>{S.ob.form=1;rr();const f=$('#ob-form');if(f){f.scrollIntoView({block:'center'});$('#ob-nd').focus()}},
  convno:()=>{S.ob.form=0;rr()},
  convpl:k=>{const i=$('#ob-np');i.value=k;i.focus()},
@@ -1600,7 +1601,7 @@ const SLR2=[['Carrellista su turni','Castel San Pietro Terme','03/12/2026','Inde
 const SLR3=[['Addetto confezionamento','Imola','15/11/2026','Somministrazione'],['Carrellista stagionale','Medicina','14/11/2026','Stagionale'],['Addetto pallettizzazione','Castel San Pietro Terme','13/11/2026',''],['Magazziniere ricambi','Imola','12/11/2026','Indeterminato'],
  ['Addetto accettazione','Medicina','11/11/2026','Determinato 6 mesi'],['Mulettista retrattile','Castel San Pietro Terme','10/11/2026','Somministrazione'],['Addetto logistica interna','Imola','09/11/2026','Indeterminato'],['Operatore WMS','Medicina','08/11/2026','Determinato 12 mesi'],
  ['Addetto preparazione ordini','Castel San Pietro Terme','07/11/2026','Somministrazione'],['Magazziniere con patente C','Imola','06/11/2026','Indeterminato']];
-const SLQ={cookie:{t:'Il sito mostra un banner dei cookie. Accetto solo i necessari?',s:'La scelta va nella ricetta e la ripeto da sola le prossime volte; la cambi in Correggi a mano.',o:[['Sì, solo i necessari','nec',1],['Rifiuta tutti','none']],hl:['cookie']},
+const SLQ={cookie:{t:'Il sito mostra un banner dei cookie. Accetto solo i necessari?',s:'La scelta va nella ricetta e la ripeto da sola le prossime volte; la cambi in Correggi a mano.',o:[['Solo i necessari (consigliato)','nec',1],['Lascia decidere a me ogni volta','ask']],hl:['cookie']},
  lists:{t:'Quale di queste due è la lista degli annunci?',s:'Clicca un riquadro sull\'anteprima oppure scegli qui.',o:[['A · Posizioni aperte','A',1],['B · In evidenza','B']],hl:['listA','listB']},
  field:{t:'«Magazzino Nord» è il luogo o il nome del reparto?',s:'Compare dopo il comune in 9 righe su 12.',o:[['È il reparto','rep',1],['È il luogo','luogo'],['Non lo so: segna «da verificare»','dv']],hl:['dept']},
  many:{t:'Seguo 3 pagine di elenco e i dettagli degli annunci?',s:'Circa 40 pagine: con il ritmo moderato ci vogliono 2 minuti, senza AI.',o:[['Sì, seguile','yes',1],['Solo la prima pagina','one']],hl:['pager']},
@@ -1636,7 +1637,7 @@ function slWait(){const open=!!$('#sl');if(!open||SL.bg){SL.pend=1;slBadge(1);G.
 function slBadge(on){const n=NAV.find(x=>x[0]==='impostazioni'),f=SET.find(x=>x[0]==='impostazioni-fonti');if(on){n[3]='1';n[4]='Una domanda per te in Fonti';f[2]='2'}else{n.length=3;f[2]='1'}if(!$('#sl'))render()}
 function slAns(v){const q=SL.q;if(!q)return;SL.ans[q]=v;SL.q=null;SL.pend=0;slBadge(0);
  const lab=(SLQ[q].o.find(o=>o[1]===v)||[v])[0];SL.log.push({k:'a',t:'Hai risposto: '+lab+'.'});
- if(q==='cookie')SL.rc.push(['Cookie',v==='nec'?'«solo necessari», ripetuto da solo':'«rifiuta tutti», ripetuto da solo','button#rifiuta']);
+ if(q==='cookie')SL.rc.push(['Cookie',v==='nec'?'«solo necessari», ripetuto da solo':'te lo chiedo ogni volta',v==='nec'?'button#rifiuta':'domanda a te']);
  if(q==='lists'&&v==='B')SL.log.push({k:'s',t:'B contiene 3 notizie senza luogo né data: uso A e lo segnalo nella prova finale.'});
  if(q==='field')SL.rc.push(['Reparto',v==='rep'?'dopo il trattino: lo tengo come nota, non come luogo':v==='luogo'?'usato come luogo':'da verificare','.meta span:last-child']);
  if(q==='many'&&v==='one'){SL.one=1;SL.i=SLS.length-1}
@@ -1782,11 +1783,8 @@ P['impostazioni-candidature']=()=>setPg('candidature','Da dove partono le candid
   srow('Parole chiave dell\'annuncio aggiunte al CV','Il massimo che il Redattore può aggiungere, e solo se vere.',numc('cv.kw','parole','Parole chiave aggiunte'))+
   srow('Avviso di stile oltre questa quota di frasi riscritte','Da 10 a 100.',numc('cv.rw','%','Soglia frasi riscritte'))+
   srow('Avviso di stile oltre questa quota di frasi più lunghe o corte','Da 10 a 200.',numc('cv.len','%','Soglia lunghezza frasi')))+
- sbox('impostazioni-candidature-ab','Esperimenti A/B',
-  srow('Prova due versioni di CV o lettera','Tiene quella che riceve più risposte.',swc('ab','Esperimenti A/B'))+
-  srow('Candidature minime per versione','Da 5 a 100.',numc('ab.min','','Candidature minime per versione'))+
-  srow('Probabilità per dichiarare un vincitore','Da 60 a 99.',numc('ab.p','%','Probabilità per il vincitore'))+
-  srow('Tetto per versione','Oltre questo numero: «nessuna differenza».',numc('ab.max','','Tetto per versione'))));
+ sbox('impostazioni-candidature-risultati','Cosa funziona',
+  srow('Risposte per CV, lettera, canale e fonte','Con 14 candidature al mese un esperimento non arriva mai a un risultato valido: guardo solo com\'è andata, con l\'avviso dei pochi dati.','<a class="b g xs" href="#risultati">Apri Risultati</a>')));
 
 /* Notifiche */
 P['impostazioni-notifiche']=()=>setPg('notifiche','Quali eventi ti avvisano e il riepilogo della settimana.',
@@ -1826,7 +1824,7 @@ P['impostazioni-sicurezza']=()=>{const u=ST.ui,vOpen=/^Aperta/.test(u.vault);
   [['20 nov 18:12','Patente_B.pdf, retro','Anthropic','Sì: la foto del retro era poco nitida per il modello sul PC'],['14 nov 10:03','Carta_identita.pdf','Candidatura Coop','No: non allegata']].map(r=>'<tr><td class="mono sm" style="width:120px">'+r[0]+'</td><td class="sm" style="width:176px">'+r[1]+'</td><td class="sm" style="width:144px">'+r[2]+'</td><td class="sm t2">'+r[3]+'</td></tr>').join('')+'</tbody></table>'+
   '<a class="li" href="#profilo-doc-cartaid" style="text-decoration:none;color:inherit"><span class="sm t2" style="flex:1">I documenti caricati sono nel Profilo</span>'+ic('right','t3')+'</a>')+
  sbox('impostazioni-sicurezza-invii','Registro degli invii al cloud','<table class="tb" style="table-layout:fixed"><thead><tr><th style="width:112px">Quando</th><th style="width:112px">A chi</th><th>Cosa</th><th class="num" style="width:136px">Dati sostituiti</th></tr></thead><tbody>'+
-  [['oggi 10:34','Anthropic','Valutatore · 9 annunci','27'],['oggi 8:40','Anthropic','Redattore CV · Rossi Logistica','21'],['ieri 18:04','Anthropic','Copywriter · lettera per Tecnoservice','17']].map(r=>'<tr><td class="mono sm">'+r[0]+'</td><td class="sm">'+r[1]+'</td><td class="sm el">'+r[2]+'</td><td class="num mono sm">'+r[3]+'</td></tr>').join('')+'</tbody></table><p class="sm t3" style="padding:8px 16px 12px">Si tiene 12 mesi, poi si pulisce con il resto.</p>')+
+  [['oggi 10:34','Anthropic','Valutatore · 9 annunci','27'],['oggi 8:40','Anthropic','Redattore CV · Rossi Logistica','21'],['ieri 18:04','Anthropic','Autore delle lettere · lettera per Tecnoservice','17']].map(r=>'<tr><td class="mono sm">'+r[0]+'</td><td class="sm">'+r[1]+'</td><td class="sm el">'+r[2]+'</td><td class="num mono sm">'+r[3]+'</td></tr>').join('')+'</tbody></table><p class="sm t3" style="padding:8px 16px 12px">Si tiene 12 mesi, poi si pulisce con il resto.</p>')+
  sbox('impostazioni-sicurezza-backup','Backup e ripristino',
   srow('Ultimo backup',u.bkbusy?'<span class="row" style="gap:8px">'+RNG+'Faccio il backup…</span>':esc(u.bk)+' · D:\\Backup\\SearchJob','<button class="b s xs" data-y="bknow"'+(u.bkbusy?' disabled':'')+'>Fai un backup adesso</button>')+
   srow('Backup automatico','Ne tiene 4: il più vecchio si cancella.',segc('bk.auto',['Spento','Ogni giorno','Ogni settimana'],'Backup automatico'))+
@@ -1973,7 +1971,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-coll]');if
 const OFC=[['coop','Coop Alleanza 3.0','offerta del 1 dic'],['gardini','Gardini Distribuzione','colloquio oggi alle 16:30'],['rossi','Rossi Logistica','annuncio a 86 punti, non ancora candidato']];
 const OFR=()=>[['Contratto',['Indeterminato, tempo pieno','Indeterminato, tempo pieno','Indeterminato, tempo pieno']],['CCNL e livello',['Distribuzione cooperativa, 5° livello','non indicato','Logistica, livello 5']],
  ['Netto al mese',['1.580 €','1.500 €','1.650 €']],['Mensilità',['14','non indicato','non indicato']],['Lordo all\'anno, stima',['≈ '+nf(ralOf(1580,14))+' €','≈ '+nf(ralOf(1500,13))+' € con 13','≈ '+nf(ralOf(1650,13))+' € con 13']],
- ['Periodo di prova',['3 mesi','non indicato','non indicato']],['Orario e turni',['a giornata','sabato da chiarire','turni a giornata']],
+ ['Periodo di prova',['3 mesi','non indicato','non indicato']],['Ferie',['non indicato','non indicato','non indicato']],['Orario e turni',['a giornata','sabato da chiarire','turni a giornata']],
  ['Tragitto',OFC.map(o=>AN[o[0]].min+' min in '+AN[o[0]].mz)],['Inizio',['11 gennaio','da concordare','da concordare']]];
 const OFD={acc:['Accetto','vi ringrazio per l\'offerta del 1° dicembre per il posto di mulettista ad Anzola dell\'Emilia. La accetto volentieri, con inizio l\'11 gennaio.\n\nResto in attesa delle indicazioni per la firma del contratto.'],
  tem:['Chiedo tempo','vi ringrazio per l\'offerta del 1° dicembre. Vi chiedo di potervi rispondere entro {d}: sto chiudendo un altro colloquio e voglio darvi una risposta definitiva.'],
@@ -2282,7 +2280,7 @@ function gOffRetry(){const o=G.off;if(!o)return;o.busy=1;gHd();setTimeout(()=>{c
 function gErrHtml(r){return '<main class="pg" style="padding:20px 28px"><div class="ph"><div><h1>'+esc(TITLE[r.base]||'SearchJob')+'</h1></div></div>'+
  '<section class="box" role="alert" style="max-width:640px;padding:16px 20px"><div class="row" style="gap:12px">'+ic('alert','" style="color:var(--er)')+'<h2>Non riesco a caricare questa pagina</h2></div>'+
  '<p class="t2" style="margin:8px 0 0">Il server ha risposto con un errore alle '+hhmm()+': il database era occupato dal controllo notturno. Di solito basta riprovare tra qualche secondo; i tuoi dati non sono toccati.</p>'+
- '<div class="row" style="gap:8px;margin-top:16px"><button class="b s" data-g="eretry">'+ic('redo','s')+'Riprova</button><a class="b g" href="#pannello">Torna al Pannello</a></div>'+
+ '<div class="row" style="gap:8px;margin-top:16px"><button class="b s" data-g="eretry">'+ic('redo','s')+'Riprova</button>'+(r.base==='pannello'?'<a class="b g" href="#annunci" data-g="demogo" data-k="annunci">Apri Annunci</a>':'<a class="b g" href="#pannello">Torna al Pannello</a>')+'</div>'+
  '<details style="margin-top:16px"><summary class="sm t3" style="cursor:pointer">Dettagli tecnici</summary><div class="sm mono t2" style="margin-top:8px;padding:8px 12px;background:var(--s2);border-radius:6px">GET /api/v1/'+esc(r.base)+' → 503 · database is locked · alle '+hhmm()+'</div><p class="sm t3" style="margin:8px 0 0">Se succede ancora, lo trovi in Admin › Errori con la regola che lo evita.</p></details></section></main>'}
 const EMPTY={pannello:['Ancora nessun annuncio né candidatura. Avvia la prima ricerca: ci vogliono 2–3 minuti.','Avvia la prima ricerca','newsearch'],
  annunci:['Nessun annuncio ancora. Avvia la prima ricerca: ci vogliono 2–3 minuti.','Avvia la ricerca','newsearch'],
