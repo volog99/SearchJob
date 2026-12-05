@@ -1,9 +1,4 @@
-import {
-  keepPreviousData,
-  useMutation,
-  useQuery,
-  useQueryClient,
-} from "@tanstack/react-query"
+import { keepPreviousData, useQuery } from "@tanstack/react-query"
 import { Download, Eye, FileText, Trash2 } from "lucide-react"
 import { useEffect, useState } from "react"
 
@@ -18,11 +13,12 @@ import { Input } from "@/components/ui/input"
 import { Progress } from "@/components/ui/progress"
 import { useDebounced } from "@/hooks/useDebounced"
 import { downloadDocument as download } from "@/lib/download"
-import { profileKey, refreshProfile } from "@/lib/queryKeys"
+import { profileKey } from "@/lib/queryKeys"
 import DeleteDocumentDialog from "./DeleteDocumentDialog"
 import DocumentPreview, { type PreviewDoc } from "./DocumentPreview"
 import { CATEGORY, isAnalyzing, OPEN_DOCUMENT } from "./documentKind"
 import ManualEntryChooser from "./ManualEntryChooser"
+import ReadWithAi from "./ReadWithAi"
 import UploadSummaryDialog from "./UploadSummaryDialog"
 
 export default function Archive({ profileId }: { profileId: string }) {
@@ -42,12 +38,6 @@ export default function Archive({ profileId }: { profileId: string }) {
     window.addEventListener(OPEN_DOCUMENT, open)
     return () => window.removeEventListener(OPEN_DOCUMENT, open)
   }, [])
-  const queryClient = useQueryClient()
-  const reanalyze = useMutation({
-    mutationFn: (id: string) =>
-      DocumentsService.reanalyze({ path: { document_id: id } }),
-    onSettled: () => refreshProfile(queryClient, profileId),
-  })
   const poll = useBusyPoll(5000) // solo mentre lavora qualcosa (P4)
   const query = useDebounced(q) // una richiesta per pausa, non per tasto (P5)
   const { data } = useQuery({
@@ -153,16 +143,7 @@ export default function Archive({ profileId }: { profileId: string }) {
                     {d.status.replace("_", " ")}
                   </Badge>
                 )}
-                {(d.status === "da_verificare" || d.status === "errore") && (
-                  <button
-                    type="button"
-                    className="rounded px-2 text-xs text-primary hover:underline touch:min-h-10"
-                    onClick={() => reanalyze.mutate(d.id)}
-                    disabled={reanalyze.isPending}
-                  >
-                    Rianalizza
-                  </button>
-                )}
+                <ReadWithAi doc={d} profileId={profileId} />
                 {(group.warnings[d.id] ?? []).map((w) => (
                   <Badge key={w} variant="destructive">
                     {w}

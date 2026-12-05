@@ -57,12 +57,25 @@ def test_without_the_choice_posters_stay_on_the_pc(db: Session, profile: Profile
 
 
 def test_document_photos_never_reach_the_cloud_without_consent(db: Session, profile: Profile, fakes) -> None:  # type: ignore[no-untyped-def]  # noqa: F811
-    """Anche dopo la scelta di un provider in cloud: senza conferma resta il testo dell'OCR, nessuna chiamata."""
+    """Anche dopo la scelta di un provider in cloud: una foto d'identità (o nel dubbio) chiede la conferma, nessuna
+    chiamata; il ricordo «sempre per questo documento» non vale per l'identità."""
+    _choose(db)
+    doc = Document(profile_id=profile.id, original_name="foto.png", storage_path="x", sha256="0" * 64,
+                   cloud_image_ok=True)
+    assert not vision.available(db, profile.id, Data.IDENTITY_IMAGE)
+    with pytest.raises(runner.ConsentRequired):
+        vision.read_document(db, doc, make_png(), "C4RTA D1 1DENT1TA", data=Data.IDENTITY_IMAGE)
+    assert fakes["cloud"].calls == []
+
+
+def test_personal_photo_goes_to_the_cloud_as_text_and_says_so(db: Session, profile: Profile, fakes) -> None:  # type: ignore[no-untyped-def]  # noqa: F811
     _choose(db)
     doc = Document(profile_id=profile.id, original_name="foto.png", storage_path="x", sha256="0" * 64)
-    assert not vision.available(db, profile.id)
-    assert vision.read_locally(db, doc, make_png(), "C4RTA D1 1DENT1TA") is None
-    assert fakes["cloud"].calls == []
+    reading = vision.read_document(db, doc, make_png(), "Attestat0", data=Data.PERSONAL_IMAGE)
+    assert reading == vision.Reading("Cercasi gommista a Lodi", "ai_testo") and fakes["cloud"].sent_images() == []
+    doc.cloud_image_ok = True  # «Immagine, sempre per questo documento»
+    reading = vision.read_document(db, doc, make_png(), "Attestat0", data=Data.PERSONAL_IMAGE)
+    assert reading is not None and reading.method == "ai_immagine" and len(fakes["cloud"].sent_images()) == 1
 
 
 def test_read_image_does_not_swallow_the_consent_request(db: Session, profile: Profile, fakes) -> None:  # type: ignore[no-untyped-def]  # noqa: F811

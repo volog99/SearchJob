@@ -41,11 +41,23 @@ const STATE: Record<string, { label: string; tone: string }> = {
   annullata: { label: "tolto", tone: "bg-muted text-muted-foreground" },
 }
 
+/** Lettura con l'AI (spec Provider AI liberi §3): dove, e se al cloud è andato solo il testo o l'immagine. */
+const AI_READING: Record<string, string> = {
+  ai_locale: "sul PC",
+  ai_testo: "in cloud (solo il testo)",
+  ai_immagine: "in cloud (anche l'immagine)",
+}
+
 export function readingQuality(d: UploadedDocument): string {
   if (d.status === "errore") return "Non letto"
-  if (d.read_method === "ai_locale") return "Letto con l'AI locale"
-  if (d.read_method === "testo+ai_locale")
-    return "Pagine scansionate lette con l'AI locale"
+  if (d.status === "da_confermare")
+    return "Da confermare: può essere un documento d'identità"
+  const method = d.read_method ?? ""
+  const ai = AI_READING[method.replace(/^testo\+/, "")]
+  if (ai)
+    return method.startsWith("testo+")
+      ? `Pagine scansionate lette con l'AI ${ai}`
+      : `Letto con l'AI ${ai}`
   if (d.ocr_confidence == null)
     return d.status === "da_verificare" ? "Da verificare" : "Lettura buona"
   if (d.ocr_confidence >= 75) return "Lettura buona"

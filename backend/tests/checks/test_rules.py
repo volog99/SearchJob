@@ -106,7 +106,9 @@ def test_empty_profile_check_makes_no_ai_call(db: Session, monkeypatch: pytest.M
     assert run_checks(db, profile) == [] and fake.calls == []
 
 
-def test_form_check_never_sends_identity_or_health_documents(db: Session, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_form_check_never_sends_identity_documents(db: Session, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Revisore (ruolo automatico): solo documenti analizzati, mai d'identità, nemmeno con la categoria vuota e il
+    testo che lo dice, mai nel dubbio; la Salute sì (spec Provider AI liberi §3, §5.2)."""
     from searchjob.documents.models import Document
 
     fake = FakeProvider(['{"findings": []}'])
@@ -116,12 +118,19 @@ def test_form_check_never_sends_identity_or_health_documents(db: Session, monkey
                       sheet={"work": [{"name": "A", "startDate": "2019-01"}]})
     db.add(profile)
     db.commit()
-    for cat, text in (("lavoro", "testo del cv"), ("salute", "verbale sanitario"), ("identita", "carta segreta"),
-                      ("annuncio", "bando di un ente")):  # l'allegato di un annuncio non parla dell'utente
-        db.add(Document(profile_id=profile.id, sha256=cat, original_name=f"{cat}.pdf", storage_path="x",
-                        category=cat, text=text))
+    identity_text = "CARTA DI IDENTITA\nCognome Rossi\nC<ITACA00000AA0<<<<<<<<<<<<<<<"
+    for n, (cat, text, status, extra) in enumerate((
+            ("lavoro", "testo del cv", "analizzato", {}), ("salute", "verbale sanitario", "analizzato", {}),
+            ("identita", "carta segreta", "analizzato", {}),
+            ("annuncio", "bando di un ente", "analizzato", {}),  # l'allegato di un annuncio non parla dell'utente
+            (None, identity_text, "analizzato", {}),  # categoria vuota: decide il testo, riconosciuto sul PC
+            (None, "foto sfocata illeggibile", "analizzato", {"read_method": "ocr", "ocr_confidence": 20.0}),
+            ("lavoro", "testo in attesa", "da_confermare", {}))):
+        db.add(Document(profile_id=profile.id, sha256=f"r{n}", original_name=f"{n}.pdf", storage_path="x",
+                        category=cat, text=text, status=status, **extra))
     db.commit()
     run_checks(db, profile)
     sent = str(fake.calls)
-    assert "testo del cv" in sent and "verbale" not in sent and "carta segreta" not in sent
-    assert "bando di un ente" not in sent
+    assert "testo del cv" in sent and "verbale sanitario" in sent and "carta segreta" not in sent
+    assert "bando di un ente" not in sent and "Rossi" not in sent and "sfocata" not in sent
+    assert "testo in attesa" not in sent

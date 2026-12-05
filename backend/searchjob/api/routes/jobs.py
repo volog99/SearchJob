@@ -11,7 +11,7 @@ from searchjob.commute import fuel
 from searchjob.commute.fuel import FuelAverage
 from searchjob.commute.service import CommuteOut, commute_for, minutes_for
 from searchjob.core import tasks
-from searchjob.documents.models import SENSITIVE, Document
+from searchjob.documents.models import RESERVED, Document
 from searchjob.jobs import (
     learning,
     manual,  # noqa: F401  (registra il task job.import)
@@ -127,7 +127,7 @@ def _attachment_names(session: Session, profile_id: uuid.UUID, jobs: list[Job]) 
     all'annuncio e quelli già in archivio indicati dalla sua lista di allegati. Mai i documenti riservati."""
     rows = session.exec(select(Document.id, Document.job_id, Document.original_name).where(
         Document.profile_id == profile_id,
-        or_(col(Document.category).is_(None), col(Document.category).not_in(SENSITIVE)))).all()
+        or_(col(Document.category).is_(None), col(Document.category).not_in(RESERVED)))).all()
     docs = {doc_id: (job_id, name) for doc_id, job_id, name in rows}
     names: dict[uuid.UUID, list[str]] = {}
     for job_id, name in docs.values():

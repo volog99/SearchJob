@@ -14,7 +14,7 @@ from searchjob.profiles.models import get_owned_profile
 from searchjob.profiles.proposals import Proposal
 
 router = APIRouter(tags=["documents"])
-FINAL = ("analizzato", "da_verificare", "errore")  # l'analisi di questo documento è finita
+FINAL = ("analizzato", "da_verificare", "errore", "da_confermare")  # finita, o ferma fino al clic dell'utente
 
 
 class FoundItem(BaseModel):

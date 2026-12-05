@@ -7,6 +7,7 @@ può andare l'immagine lo decide `privacy.destination.route` dal tipo di dato ch
 import io
 import logging
 import uuid
+from dataclasses import dataclass
 from typing import Any
 
 from PIL import ImageOps
@@ -33,12 +34,7 @@ def needs_help(confidence: float | None) -> bool:
     return confidence is None or confidence < MIN_CONFIDENCE
 
 
-# Foto dei documenti dell'utente: finché `ingest` non riconosce l'identità prima di ogni invio (tappa P4) vale
-# «nel dubbio è identità» (spec §5.3): al cloud mai senza conferma, sul PC come prima.
-DOCUMENT_PHOTO = Data.IDENTITY_IMAGE
-
-
-def available(session: Session, profile_id: Any, data: Data = DOCUMENT_PHOTO) -> bool:
+def available(session: Session, profile_id: Any, data: Data) -> bool:
     """C'è un modello con la visione a cui la politica manda questa immagine senza conferme? Nessuna chiamata."""
     from searchjob.ai.runner import vision_ready
 
@@ -56,16 +52,17 @@ def as_jpeg(data: bytes) -> bytes:
 
 def read_image(session: Session, profile_id: uuid.UUID, image: bytes, ocr_text: str = "", label: str = "", *,
                data: Data, consents: tuple[Consent, ...] = (), document_id: uuid.UUID | None = None,
-               remembered_image: bool = False) -> str | None:
+               remembered_image: bool = False, used: dict[str, Any] | None = None) -> str | None:
     """Il testo letto dal Lettore di foto con il provider scelto, o None se nessun modello legge. `data` dice che
     cosa è l'immagine (locandina = pubblica, foto di un documento = personale o d'identità): dove può andare lo
-    decide la politica nel runner. `ConsentRequired` non si cattura: la gestisce chi ha il documento."""
+    decide la politica nel runner. `ConsentRequired` non si cattura: la gestisce chi ha il documento. `used`: chi
+    ha letto (vedi `run_role`)."""
     from searchjob.ai.runner import AllModelsFailed, ConsentRequired, run_role
 
     try:
         result = run_role(ROLE, {"testo_ocr": ocr_text[:4000]}, profile_id=profile_id, session=session,
                           images=[as_jpeg(image)], data=data, consents=consents, document_id=document_id,
-                          remembered_image=remembered_image)
+                          remembered_image=remembered_image, used=used)
     except ConsentRequired:
         raise
     except AllModelsFailed as exc:
@@ -78,16 +75,23 @@ def read_image(session: Session, profile_id: uuid.UUID, image: bytes, ocr_text: 
     return text or None
 
 
-def read_locally(session: Session, doc: Document, data: bytes, ocr_text: str = "") -> str | None:
-    """Foto di un documento dell'utente (`ingest`): «nel dubbio è identità» finché P4 non riconosce l'identità
-    prima; senza conferma resta il testo dell'OCR, come quando non c'è un modello sul PC."""
-    from searchjob.ai.runner import ConsentRequired
+@dataclass(frozen=True)
+class Reading:
+    text: str
+    method: str  # ai_locale | ai_testo (al cloud solo il testo dell'OCR) | ai_immagine (al cloud l'immagine)
 
-    try:
-        return read_image(session, doc.profile_id, data, ocr_text, label=str(doc.id), data=DOCUMENT_PHOTO,
-                          document_id=doc.id)
-    except ConsentRequired:
+
+def read_document(session: Session, doc: Document, image: bytes, ocr_text: str = "", *, data: Data,
+                  consents: tuple[Consent, ...] = ()) -> Reading | None:
+    """Foto o pagina scansionata di un documento dell'utente (`ingest`). `data` lo decide chi ha riconosciuto il
+    documento sul PC (personale, d'identità o nel dubbio = d'identità); «sempre per questo documento» vale da
+    `doc.cloud_image_ok` (mai per l'identità: lo esclude la politica). `ConsentRequired` passa al chiamante."""
+    used: dict[str, Any] = {}
+    text = read_image(session, doc.profile_id, image, ocr_text, label=str(doc.id), data=data, consents=consents,
+                      document_id=doc.id, remembered_image=doc.cloud_image_ok, used=used)
+    if not text:
         return None
+    return Reading(text, "ai_locale" if used.get("local") else "ai_immagine" if used.get("image") else "ai_testo")
 
 
 def scan_reader(session: Session, profile_id: uuid.UUID) -> ScanReader | None:

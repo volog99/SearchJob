@@ -239,3 +239,24 @@ def test_vision_ready_follows_the_policy(env) -> None:  # type: ignore[no-untype
 def test_vision_ready_skips_providers_that_refuse_images(env) -> None:  # type: ignore[no-untyped-def]  # noqa: F811
     _cloud(env, FakeProvider(list(OK), accepts_images=False))
     assert not runner.vision_ready(env["db"], "prova", env["profile"].id, Data.PUBLIC_IMAGE)
+
+
+# --- chi ha letto: il chiamante lo sa senza indovinare (etichetta «Letto con…» dei documenti, P4) ---
+
+def test_used_tells_who_answered_and_whether_the_image_left(env) -> None:  # type: ignore[no-untyped-def]  # noqa: F811
+    _cloud(env)
+    used: dict = {}
+    _call(env, {"testo_ocr": "Attestato"}, images=[JPEG], data=Data.PERSONAL_IMAGE, used=used)
+    assert used == {"provider": "cloud", "local": False, "image": False}
+    doc = uuid.uuid4()
+    _call(env, {"testo_ocr": "Attestato"}, images=[JPEG], data=Data.PERSONAL_IMAGE, document_id=doc,
+          consents=(Consent("immagine", doc),), used=used)
+    assert used == {"provider": "cloud", "local": False, "image": True}
+
+
+def test_used_names_the_local_model_in_a_mixed_chain(env) -> None:  # type: ignore[no-untyped-def]  # noqa: F811
+    _local(env)
+    _cloud(env)
+    used: dict = {}
+    _call(env, {"testo_ocr": ""}, images=[JPEG], data=Data.IDENTITY_IMAGE, used=used)
+    assert used == {"provider": "locale", "local": True, "image": True}
