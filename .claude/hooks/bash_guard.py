@@ -119,6 +119,21 @@ def _python_code(parts: list[tuple[str, str]], bodies: list[str]) -> list[str]:
     return code
 
 
+def _written_scripts(parts: list[tuple[str, str]], bodies: list[str]) -> list[str]:
+    """Script Python con barre rovesciate scritti con `cat <<` ed eseguiti dallo stesso comando."""
+    found, written, queue = [], [], list(bodies)
+    for segment, _ in parts:
+        words = _bare(segment).split()
+        if _PYTHON.match(_program(segment)):
+            found += [name for name in written if name in (w.rsplit("/", 1)[-1] for w in words)]
+        for _ in _heredocs(segment):
+            body = queue.pop(0) if queue else ""
+            target = re.search(r">\s*['\"]?([^\s'\"<>]+\.py)", segment)
+            if _program(segment) == "cat" and target and "\\" in body:
+                written.append(target[1].rsplit("/", 1)[-1])
+    return found
+
+
 def _writes(code: str) -> list[str]:
     """Le chiamate di scrittura su file presenti nel codice."""
     return re.findall(r"\.write_text\([^\n]*|\.write_bytes\([^\n]*|\bopen\([^\n]*?,\s*(?:mode=)?['\"][wax]b?\+?['\"][^\n]*", code)
@@ -160,6 +175,9 @@ def problems(command: str) -> list[str]:
             inner = segment.split("bash -c", 1)[1]
             if re.search(r"\s\|\s", inner) and "pipefail" not in inner:
                 found.append("il comando di mutate.sh non passa da una pipe senza `set -o pipefail` (regola 626)")
+        # 673, 701: senza ingresso `cat` resta in attesa fino al timeout
+        if re.fullmatch(r"cat\s*>\s*/dev/null", bare) and (i == 0 or parts[i - 1][1] != "|"):
+            found.append("`cat > /dev/null` senza ingresso resta appeso: toglilo (regole 673, 701)")
         # 78: riscrive tutto il file
         if (program.rsplit("/", 1)[-1] == "ruff" and re.search(r"(^|\s)ruff\s+format\b", bare)
                 and not re.search(r"\s--(check|diff)\b", bare)):
@@ -194,6 +212,11 @@ def problems(command: str) -> list[str]:
                 and "<<" in parts[i + 1][0]:
             found.append("l'heredoc va solo al comando dopo `||`: il primo `python -` resta appeso; si scrive `py -3 -I - <<'EOF'` "
                          "(regola 655)")
+
+    # 692, 693, 698: lo script di modifica scritto nel comando perde le barre rovesciate come un heredoc diretto
+    if _written_scripts(parts, bodies):
+        found.append("script Python con barre rovesciate scritto con `cat <<` ed eseguito nello stesso comando: "
+                     "scrivilo con Write (regole 624, 692)")
 
     for code in _python_code(parts, bodies):
         writes = _writes(code)

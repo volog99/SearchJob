@@ -1,3 +1,0 @@
-| # | Errore | Gravità | Fase/Task | Regola applicata |
-|---|---|---|---|---|
-| 1 | Con l'abbonamento (prezzo 0) la scelta «qualità meno costo» dava sempre `opus`, anche in «economico»: i lavori automatici consumavano il modello più pesante e il tetto in euro non scattava mai; i controlli del profilo in background non erano nemmeno contati come automatici | Medio | Difetti P5, D6 | Se un provider non ha prezzo, la scelta ha un peso proprio (`usage` nel catalogo) e ogni livello si prova con il catalogo vero di quel provider; ogni lavoro in background che chiama l'AI sta dentro `automatic()`. Test: `backend/tests/ai/test_subscription_levels.py` |

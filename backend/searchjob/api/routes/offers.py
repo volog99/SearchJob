@@ -66,9 +66,21 @@ def _app(session: Any, user: Any, app_id: uuid.UUID) -> tuple[Any, Application]:
 @router.get("/profiles/{profile_id}/offers/compare", response_model=service.Comparison)
 def compare_offers(profile_id: uuid.UUID, session: SessionDep, user: CurrentUser,
                    ids: list[uuid.UUID] = Query(default=[])) -> service.Comparison:
+    return _compare(profile_id, session, user, ids, compute=False)
+
+
+@router.post("/profiles/{profile_id}/offers/compare", response_model=service.Comparison)
+def compute_offer_commutes(profile_id: uuid.UUID, session: SessionDep, user: CurrentUser,
+                           ids: list[uuid.UUID] = Query(default=[])) -> service.Comparison:
+    """Lo stesso confronto, calcolando e salvando i tragitti che mancano."""
+    return _compare(profile_id, session, user, ids, compute=True)
+
+
+def _compare(profile_id: uuid.UUID, session: SessionDep, user: CurrentUser, ids: list[uuid.UUID],
+             *, compute: bool) -> service.Comparison:
     profile = get_owned_profile(session, user, profile_id)
     try:
-        return service.compare(session, profile, ids)
+        return service.compare(session, profile, ids, compute=compute)
     except LookupError as exc:
         raise HTTPException(404, str(exc)) from None
 
