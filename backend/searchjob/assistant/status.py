@@ -8,6 +8,7 @@ from sqlmodel import Session, col, select
 
 from searchjob.applications.models import Application
 from searchjob.core.tasks import Task
+from searchjob.documents import consent
 from searchjob.documents.models import Document
 from searchjob.jobs.models import Source
 from searchjob.profiles.models import Profile
@@ -47,7 +48,16 @@ def _first_line(text: str | None) -> str | None:
 
 def _doc_name(doc: Document) -> str:
     hidden = {"identita": "documento d'identità", "salute": "documento sanitario"}  # il nome può dire troppo
-    return hidden.get(doc.category or "", doc.original_name[:120])
+    if doc.category in hidden:
+        return hidden[doc.category]
+    # non ancora archiviato: riconosciuto d'identità sul PC, nel dubbio (anche foto o scansione non ancora letta) o
+    # in attesa di conferma; il nome del file («CI_Rossini.jpg») direbbe chi è
+    kind = consent.sensitivity(doc)
+    if kind and kind[0] == "identita":
+        return hidden["identita"]
+    if kind or doc.status == consent.PENDING:
+        return "documento da riconoscere"
+    return doc.original_name[:120]
 
 
 def _owner_of(task: Task, profiles: dict[str, str], docs: dict[str, Document], apps: dict[str, str]) -> str | None:
