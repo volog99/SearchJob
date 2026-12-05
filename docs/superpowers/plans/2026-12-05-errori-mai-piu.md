@@ -43,4 +43,4 @@ Dato di partenza misurato da Carlo con un'euristica a parole chiave: 551 voci; c
 | E2 | 6 Grave, «Bash e Stop», «Python: testo, encoding e test» | in revisione (05/12) | `errori-e2` | voci automatiche 120 → 166 su 581; Grave solo scritti 6 → 0; restano 5 e 627 (copertura-errori.md) |
 | E3 | Frontend, E2E, fine riga, YAML e CI, date, casuali, messaggi | in revisione (05/12) | `errori-e3` | voci automatiche 166 → 220 su 581; restano 12 nelle categorie (copertura-errori.md); due Banali di E2 chiusi |
 | E4 | Contratti, lezioni per area | in revisione (05/12) | `errori-e4` | voci automatiche 220 → 248 su 581; ordine dei test e mobile restano scritte (copertura-errori.md); corretto un difetto nell'unione dei contatti |
-| E5 | «Mai più» per costruzione e misura finale | in attesa | | |
+| E5 | «Mai più» per costruzione e misura finale | in revisione (05/12) | `errori-e5` | voci automatiche 261 su 603; Grave solo scritti 1 (704, dopo #101); 4 ripetuti, controllo rafforzato (ottimizzazione/errori-mai-piu.md) |

@@ -28,6 +28,7 @@ class CommuteOut(BaseModel):
     monthly_hours: float | None = None
     reason: str | None = None  # perché manca il tempo («Comune sconosciuto», «indica il tuo comune»)
     attribution: str = routing.ATTRIBUTION
+    pending: bool = False  # percorso non ancora salvato: lo calcola il POST
 
 
 def monthly_cost(route: routing.Route, prefs: Preferences, fuel_avg: float | None = None) -> float | None:
@@ -58,7 +59,8 @@ def origin_of(profile: Any) -> str | None:
 
 
 def commute_for(session: Session, profile: Any, posting: Any, *, base_url: str | None = None,
-                client: Any = None) -> CommuteOut:
+                client: Any = None, read_only: bool = False) -> CommuteOut:
+    """Con `read_only` (rotte GET) legge solo i percorsi salvati: se manca, `pending` (nessuna rete né scrittura)."""
     prefs = Preferences.model_validate(profile.preferences or {})
     net_result = posting_net(posting)
     net = round(net_result.value, 2) if net_result else None
@@ -70,6 +72,8 @@ def commute_for(session: Session, profile: Any, posting: Any, *, base_url: str |
     mode = prefs.commute_mode or "auto"
     if routing.resolve_comune(origin) is None:
         return CommuteOut(net=net, mode=mode, reason="Il tuo comune non è riconosciuto: controllalo nella scheda")
+    if read_only and routing.needs_computing(session, origin, posting.comune or posting.location, mode):
+        return CommuteOut(net=net, mode=mode, pending=True)
     route = routing.route(session, origin, posting.comune or posting.location, mode,
                           base_url=base_url or get_settings(session).routing_url, client=client)
     if route is None:

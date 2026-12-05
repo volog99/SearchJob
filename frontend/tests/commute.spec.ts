@@ -51,18 +51,23 @@ test("Preferenze del tragitto e riga con netto reale nella scheda", async ({
     route.fulfill({ json: [JOB] }),
   )
   await page.route("**/api/v1/profiles/*/jobs/*/commute", (route) =>
+    // la lettura dice che il percorso manca: la pagina chiede il calcolo (POST)
     route.fulfill({
-      json: {
-        minutes: 25,
-        km: 18,
-        mode: "auto",
-        estimate: false,
-        remote: false,
-        monthly_cost: 95,
-        net: 1500,
-        real_net: 1405,
-        attribution: "© OpenStreetMap contributors · percorsi FOSSGIS/OSRM",
-      },
+      json:
+        route.request().method() === "GET"
+          ? { pending: true }
+          : {
+              minutes: 25,
+              km: 18,
+              mode: "auto",
+              estimate: false,
+              remote: false,
+              monthly_cost: 95,
+              net: 1500,
+              real_net: 1405,
+              attribution:
+                "© OpenStreetMap contributors · percorsi FOSSGIS/OSRM",
+            },
     }),
   )
   await page.goto("/annunci")

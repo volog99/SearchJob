@@ -29,6 +29,11 @@ def _day(value: datetime) -> date:
     return (value if value.tzinfo else value.replace(tzinfo=UTC)).astimezone(ROME).date()
 
 
+def peek_note(session: Session, profile_id: uuid.UUID) -> Note:
+    """Il foglio senza scrivere (rotte GET): se non c'è ancora, uno vuoto non salvato."""
+    return session.exec(select(Note).where(Note.profile_id == profile_id)).first() or Note(profile_id=profile_id)
+
+
 def get_note(session: Session, profile_id: uuid.UUID) -> Note:
     note = session.exec(select(Note).where(Note.profile_id == profile_id)).first()
     if note is None:

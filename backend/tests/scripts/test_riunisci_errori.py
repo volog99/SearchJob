@@ -15,6 +15,12 @@ spec.loader.exec_module(riunisci)
 HEAD = "| # | Errore | Gravità | Fase/Task | Regola applicata |\n|---|---|---|---|---|\n"
 
 
+@pytest.fixture(autouse=True)
+def _only_table_rules(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Qui le voci finte non citano controlli: la regola «mai più» ha i suoi test (`test_errori_mai_piu.py`)."""
+    monkeypatch.setattr(riunisci.controlla, "check_new", lambda _paths: [])
+
+
 def _folder(tmp_path: Path) -> Path:
     (tmp_path / "errori.md").write_text(
         "# Registro finto\n\n" + HEAD + "| 7 | Errore vecchio | Banale | T1 | Regola vecchia |\n"

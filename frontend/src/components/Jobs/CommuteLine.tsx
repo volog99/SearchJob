@@ -43,10 +43,14 @@ export default function CommuteLine({
   const [asked, setAsked] = useState(false)
   const detail = useQuery({
     queryKey: [K.commute, profileId, jobId],
-    queryFn: () =>
-      JobsService.jobCommute({
-        path: { profile_id: profileId, job_id: jobId },
-      }).then((r) => r.data),
+    queryFn: async () => {
+      const path = { profile_id: profileId, job_id: jobId }
+      const saved = (await JobsService.jobCommute({ path })).data
+      // la lettura non calcola nulla: se il percorso manca, si chiede il calcolo
+      return saved?.pending
+        ? (await JobsService.computeCommute({ path })).data
+        : saved
+    },
     enabled: asked,
     staleTime: 3_600_000,
   })

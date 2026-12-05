@@ -125,7 +125,7 @@ def test_save_reads_the_score_just_rewritten_by_the_worker(db: Session) -> None:
     from searchjob.core.db import engine
     from searchjob.jobs.models import Job, JobMatch
     from searchjob.profiles.models import Profile
-    from searchjob.settings.service import read_settings
+    from searchjob.settings.service import get_settings
 
     owner = db.exec(select(User)).first()
     p = Profile(owner_id=owner.id, name=f"Riscritto {uuid.uuid4().hex[:12]}")  # type: ignore[union-attr]
@@ -143,7 +143,7 @@ def test_save_reads_the_score_just_rewritten_by_the_worker(db: Session) -> None:
         worker.commit()
     assert freshness.save_fresh_labels(db, p.id) == 1
     db.expire_all()
-    assert db.get(JobMatch, job.id).score == 60 - read_settings(db).ghost_gone_malus  # type: ignore[union-attr]
+    assert db.get(JobMatch, job.id).score == 60 - get_settings(db).ghost_gone_malus  # type: ignore[union-attr]
 
 
 def test_one_failing_profile_does_not_stop_the_others(db: Session, monkeypatch) -> None:  # noqa: ANN001
@@ -217,16 +217,16 @@ def test_empty_profile_and_jobs_without_match_do_not_break(client, superuser_tok
     assert row["match"] is None and freshness.save_fresh_labels(db, p.id) == 0
 
 
-def test_read_settings_does_not_create_the_row() -> None:
+def test_get_settings_does_not_create_the_row() -> None:
     from sqlalchemy import create_engine
     from sqlmodel import func
 
-    from searchjob.settings.service import read_settings
+    from searchjob.settings.service import get_settings
 
     engine = create_engine("sqlite://")
     AppSettings.__table__.create(engine)  # type: ignore[attr-defined]
     with Session(engine) as s:
-        assert read_settings(s).stale_days == AppSettings().stale_days  # predefiniti senza la riga
+        assert get_settings(s).stale_days == AppSettings().stale_days  # predefiniti senza la riga
         assert s.exec(select(func.count()).select_from(AppSettings)).one() == 0
 
 
