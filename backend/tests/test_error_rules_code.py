@@ -10,7 +10,9 @@ sull'AST del codice fa rispettare. Il numero nel nome del test è quello della r
 
 Le chiamate si confrontano col nome completo, risolvendo gli import del file (`from subprocess import run` e
 `import subprocess as sp` danno `subprocess.run`); i controlli hanno test propri su sorgenti finti (in fondo).
-Limite: si guarda solo il codice scritto lì (una rotta GET che chiama un servizio che scrive non si vede).
+Limiti: la mappa degli import vale per tutto il file (senza ambiti, e un alias per assegnazione come
+`get = httpx.get` non si segue); un timeout passato in posizione (`smtplib.SMTP(h, p, n, 10)`) non si vede e
+conta come assente; si guarda solo il codice scritto lì (una rotta GET che chiama un servizio che scrive non si vede).
 """
 
 import ast
@@ -82,10 +84,11 @@ def _is_true(expr: ast.expr | None) -> bool:
     return isinstance(expr, ast.Constant) and expr.value is True
 
 
-NETWORK = {*(f"httpx.{f}" for f in ("Client", "AsyncClient", "get", "post", "put", "patch", "delete", "head",
-                                     "options", "request", "stream")),
-           "smtplib.SMTP", "smtplib.SMTP_SSL", "imaplib.IMAP4", "imaplib.IMAP4_SSL", "imap_tools.MailBox",
-           "imap_tools.MailBoxTls", "imap_tools.MailBoxUnencrypted", "urllib.request.urlopen",
+NETWORK = {*(f"{m}.{f}" for m in ("httpx", "httpx2")  # httpx2: il fork usato dal client MCP
+             for f in ("Client", "AsyncClient", "get", "post", "put", "patch", "delete", "head", "options", "request",
+                       "stream")),
+           *(f"imap_tools{m}.{f}" for m in ("", ".mailbox") for f in ("MailBox", "MailBoxTls", "MailBoxUnencrypted")),
+           "smtplib.SMTP", "smtplib.SMTP_SSL", "imaplib.IMAP4", "imaplib.IMAP4_SSL", "urllib.request.urlopen",
            "http.client.HTTPConnection", "http.client.HTTPSConnection", "socket.create_connection"}
 
 
@@ -212,9 +215,10 @@ def test_20_check_sees_imports_in_every_form() -> None:
     code = ("import httpx\nimport httpx as hx\nfrom httpx import Client\nfrom httpx import AsyncClient as AC\n"
             "from urllib.request import urlopen\nimport imap_tools\nimport urllib.request\n"
             "httpx.get('u')\nhx.post('u')\nClient()\nAC()\nurlopen('u')\nimap_tools.MailBox('h')\n"
-            "urllib.request.urlopen('u')\n")
+            "urllib.request.urlopen('u')\nimport httpx2\nfrom imap_tools.mailbox import MailBox as MB\n"
+            "httpx2.AsyncClient()\nMB('h')\n")
     found, missing = _network_without_timeout(_src(code))
-    assert (found, len(missing)) == (7, 7)
+    assert (found, len(missing)) == (9, 9)
 
 
 def test_20_check_rejects_timeout_none_and_accepts_a_value() -> None:
