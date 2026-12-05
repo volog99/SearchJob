@@ -31,6 +31,7 @@ def write_key() -> None:
     global _key
     if settings.COLLAUDO_COLONNA != "carlo":
         return
+    tmp = None
     try:
         base = store.registry()
         value = secrets.token_urlsafe(32)
@@ -40,6 +41,8 @@ def write_key() -> None:
             f.write(value)
         os.replace(tmp, base / KEY_FILE)
     except (store.RegistryUnavailable, OSError):
+        if tmp is not None:
+            tmp.unlink(missing_ok=True)  # nessuna copia della chiave lasciata a metà
         logger.warning("Collaudo: chiave locale non scritta, registro non disponibile")
         return
     with _lock:

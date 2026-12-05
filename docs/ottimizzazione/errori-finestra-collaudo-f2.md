@@ -1,0 +1,6 @@
+# Errori della tappa F2 (finestra del collaudo)
+
+| # | Errore | Gravità | Fase/Task | Regola applicata |
+|---|---|---|---|---|
+| 1 | Rotte nuove scritte con i loro test, ma due contratti di tutta l'app rossi scoperti dopo: `test_get_routes_do_not_write.py` (le GET con parametri finti davano 422, e senza registro temporaneo avrebbero creato `data/collaudo` nel repo) e la regola 628 (la rotta dello screenshot va scritta per intero in un test con `files=`) | Banale | Finestra collaudo F2 | Con rotte nuove, prima della PR si eseguono anche `tests/api/test_get_routes_do_not_write.py` e `tests/test_error_rules_contracts.py`; una GET che legge file fuori dal database si prova con una cartella temporanea. Controllo: i due test stessi |
+| 2 | Test delle righe del Monitor con voci finte datate dopo la fine della prova (`inizio + 10 s`, `inizio + n ms`): la prova finisce subito, quindi le voci cadevano fuori dalla finestra e il test era rosso per un errore del test | Banale | Finestra collaudo F2 | Nei test con una finestra di tempo «fino ad adesso» le voci finte si datano prima dell'istante in cui si chiude la finestra (inizio o passato), mai dopo [scritta: errore del test, che resta rosso da solo finché non si corregge] |
