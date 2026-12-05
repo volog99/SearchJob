@@ -1752,6 +1752,10 @@ export type CommuteOut = {
      */
     attribution?: string;
     /**
+     * Attribution Url
+     */
+    attribution_url?: string | null;
+    /**
      * Pending
      */
     pending?: boolean;

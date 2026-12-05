@@ -10,3 +10,4 @@
 - Un'azione di massa attiva da sé solo ciò che non richiede AI; il resto resta una proposta (569).
 - Cambiata una regola di lavoro, `grep` delle frasi vecchie in tutti i documenti (421).
 - Mockup: classi col prefisso del tema, file temporanei mai committati (200, 201).
+- Campo che cambia significato, fonte o può mancare: il piano elenca ogni vista che lo mostra, cercata anche sotto altri nomi (`grep` in `frontend/src`) (732).
