@@ -20,7 +20,7 @@ test("«+ Aggiungi» un'esperienza con due punti e «Lavoro qui ancora»", async
   await form.getByLabel("Cosa facevi 2").fill("Inventario")
   await form.getByRole("button", { name: "Salva" }).click()
   await expect(form).toHaveCount(0)
-  await expect(page.getByText("Salvato")).toBeVisible()
+  await expect(page.getByText("Salvato", { exact: true })).toBeVisible()
   await expect(sheet).toContainText("Magazziniere — Alfa Srl")
   await expect(sheet).toContainText("mar 2022 – oggi") // date italiane (G20)
   await expect(sheet.getByText("inserito da te").first()).toBeVisible()
@@ -65,7 +65,8 @@ test("?modifica=basics apre i Dati personali; il nome resta dell'utente", async 
   await expect
     .poll(async () => (await field.inputValue()) === name || use.isVisible())
     .toBe(true)
-  if (await use.isVisible()) await use.click()
+  const offered = await use.isVisible() // e2e-schemi: ok, dopo il poll qui sopra
+  if (offered) await use.click()
   await expect(field).toHaveValue(name)
   await expect(use).toHaveCount(0)
   await form.getByLabel("Telefono").fill("333 0000000")

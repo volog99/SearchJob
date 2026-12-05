@@ -21,7 +21,8 @@ export async function newProfile(page: Page, name: string) {
   await page.goto("/profilo")
   const create = page.getByRole("button", { name: "Crea profilo" })
   await create.or(page.getByLabel("Profilo attivo")).waitFor()
-  if (await create.isVisible()) {
+  const first = await create.isVisible() // e2e-schemi: ok, dopo il waitFor qui sopra
+  if (first) {
     await page.getByLabel("Nome e cognome").fill(name)
     await create.click()
   } else {

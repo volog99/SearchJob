@@ -14,6 +14,12 @@
 #    clic aspetta fino al timeout («element is outside of the viewport», errore 521). Si aspetta prima l'ultimo pezzo
 #    che carica sopra il menù (o settled(), tests/utils/settled.ts); un menù dentro un dialogo non si sposta
 #    (eccezione motivata).
+# 5. networkidle: con una richiesta lenta la rete non si ferma mai (errore 632).
+# 6. uncheck(): su un interruttore che il server conferma lo stato non cambia subito (errore 50): click() ed expect.
+# 7. if (await ….isVisible()): non aspetta, salta il clic (errore 199).
+# 8. mouse.down() senza un locator.hover() prima nello stesso test: il clic cade nel vuoto (errore 306).
+# 9. testo della barra di stato cercato su tutta la pagina: due elementi (errore 315).
+# 10. getByText di un testo breve senza { exact: true }: lo trova anche dentro altri testi (errore 135).
 # Eccezione motivata: un commento «e2e-schemi: ok, <motivo>» sulla riga.
 set -euo pipefail
 cd "$(dirname "$0")/../frontend"
@@ -48,7 +54,16 @@ awk '
     }
   }
   /^[[:space:]]*\/\// || /e2e-schemi: ok/ { next }
-  /^(test|async function|function|const [A-Za-z0-9_]+ = )/ { og = 0 }
+  /^(test|async function|function|const [A-Za-z0-9_]+ = )/ { og = 0; hov = 0 }
+  /^[ ]*test(\.[a-z]+)?\(/ { hov = 0 }
+  function found(msg) { print FILENAME ":" FNR ": " msg; n++ }
+  /networkidle/ { found("networkidle: aspetta la cosa che distingue i casi (errore 632)") }
+  /\.uncheck\(/ { found("uncheck(): usa click() e poi expect(...).not.toBeChecked() (errore 50)") }
+  /if \(.*\.isVisible\(\)/ { found("isVisible() non aspetta: usa un expect o un locator.waitFor() (errore 199)") }
+  /\.hover\(/ { hov = 1 }
+  /mouse\.down\(/ && !hov { found("mouse.down() senza locator.hover() prima (errore 306)") }
+  /page\.getByText\([^)]*(Salvato alle|Pronto|Collegato)/ { found("testo che compare anche nella barra di stato: cercalo nel suo contenitore (errore 315)") }
+  /getByText\("[^" ]{1,10}"\)/ { found("testo breve senza { exact: true } (errore 135)") }
   /page\.(goto|reload)\(/ { og = FNR }
   /\.waitFor\(|(^|[^A-Za-z0-9_.])settled\(/ { og = 0 }
   og && /getByRole\("option"/ && /\.(click|dblclick|check)\(/ {
