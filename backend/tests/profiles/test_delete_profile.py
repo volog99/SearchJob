@@ -195,6 +195,44 @@ def test_delete_dir_stays_inside_files_dir(tmp_files: Path, tmp_path_factory: py
     assert not (tmp_files / "dentro").exists() and tmp_files.exists()
 
 
+def _raw_source(db: Session, pid: str, raw_dir: Path) -> uuid.UUID:
+    """Fonte finta con i dati grezzi di una pagina resa (spec js-formati §6)."""
+    from searchjob.jobs import rawdata, render
+    from searchjob.jobs.models import Source
+
+    src = Source(profile_id=uuid.UUID(pid), kind="recipe_page", name="Ditta Finta", config={"serve_js": True})
+    db.add(src)
+    db.commit()
+    rawdata.RawRun(src.id).add("https://ditta-finta.it/lavora", render.Rendered(html="<p>Magazziniere</p>"))
+    assert (raw_dir / src.id.hex).is_dir()
+    return src.id
+
+
+@pytest.fixture
+def raw_dir(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+    from searchjob.jobs import rawdata
+
+    monkeypatch.setattr(rawdata, "RAW_DIR", tmp_path / "grezzi")
+    return tmp_path / "grezzi"
+
+
+def test_delete_profile_removes_its_raw_data(client: TestClient, db: Session, tmp_files: Path, raw_dir: Path) -> None:
+    h = _headers(client, db)
+    pid, keep = _new(client, h, "Con dati grezzi"), _new(client, h, "Resta")
+    gone, kept = _raw_source(db, pid, raw_dir), _raw_source(db, keep, raw_dir)
+    assert client.delete(f"{URL}/{pid}", params={"confirm": "Con dati grezzi"}, headers=h).status_code == 200
+    assert not (raw_dir / gone.hex).exists() and (raw_dir / kept.hex).is_dir()
+
+
+def test_delete_user_removes_raw_data_of_all_profiles(client: TestClient, db: Session, tmp_files: Path,
+                                                      raw_dir: Path) -> None:
+    h, other = _headers(client, db), _headers(client, db)
+    mine = [_raw_source(db, _new(client, h, name), raw_dir) for name in ("Primo", "Secondo")]
+    theirs = _raw_source(db, _new(client, other, "Altrui"), raw_dir)
+    assert client.delete(f"{settings.API_V1_STR}/users/me", headers=h).status_code == 200
+    assert not any((raw_dir / sid.hex).exists() for sid in mine) and (raw_dir / theirs.hex).is_dir()
+
+
 def test_duplicate_names_rejected_case_insensitive(client: TestClient, db: Session) -> None:
     h, other = _headers(client, db), _headers(client, db)
     _new(client, h, "Estate")
