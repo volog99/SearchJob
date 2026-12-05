@@ -13,6 +13,7 @@ from urllib.parse import parse_qsl, quote_plus, urlsplit
 import httpx
 from sqlmodel import Session, select
 
+from searchjob import monitor
 from searchjob.jobs import websearch
 from searchjob.jobs.classify import Classification, classify_site
 from searchjob.jobs.limits import api_catalog, blocked_portals, limits
@@ -26,10 +27,12 @@ from searchjob.jobs.sources.ats.detect import detect_ats
 from searchjob.jobs.sources.base import (
     RawJob,
     SearchQuery,
+    SourceDeferred,
     expand_roles,
     mark_read_with,
 )
 from searchjob.jobs.webpolicy import host
+from searchjob.monitor import DiscoveryEvent, FallbackEvent
 
 MAX_SITES = 20
 MAX_CHECKED = 40
@@ -134,6 +137,13 @@ def _site(session: Session, profile: Any, url: str, title: str, snippet: str, c:
 
 
 def find_sites(session: Session, profile: Any, roles: list[str] | None = None, zone: str | None = None) -> FindResult:
+    with monitor.track(DiscoveryEvent, operation="siti") as row:
+        result = _find_sites(session, profile, roles, zone)
+        row.update(found=len(result.sites))
+    return result
+
+
+def _find_sites(session: Session, profile: Any, roles: list[str] | None, zone: str | None) -> FindResult:
     from searchjob.core import tasks
     from searchjob.jobs.discovery import discovery_queries
 
@@ -167,7 +177,23 @@ def find_sites(session: Session, profile: Any, roles: list[str] | None = None, z
 
 
 def add_by_hand(session: Session, profile: Any, url: str) -> Source:
-    """«Aggiungi a mano»: un sito o una pagina «lavora con noi» classificata come le altre proposte."""
+    """«Aggiungi a mano»: un sito o una pagina «lavora con noi» classificata come le altre proposte.
+
+    Nel monitor solo l'host dell'indirizzo, mai il percorso o la query."""
+    with monitor.track(DiscoveryEvent, operation="a_mano", name=_monitor_host(url)) as row:
+        source = _add_by_hand(session, profile, url)
+        row.update(found=1)
+    return source
+
+
+def _monitor_host(url: str) -> str | None:
+    try:
+        return site_domain(url) or None
+    except ValueError:  # indirizzo malformato: l'errore lo dà la funzione, come senza monitor
+        return None
+
+
+def _add_by_hand(session: Session, profile: Any, url: str) -> Source:
     classified = _classify(url, _fetch(session), limits(session))
     if classified is None:
         raise ValueError("Il sito non risponde: controlla l'indirizzo e riprova")
@@ -281,27 +307,50 @@ def _email_alerts_on(session: Session, profile_id: uuid.UUID) -> None:
 def relearn(session: Session, profile: Any, source: Source, *, confirmed: bool) -> Activation:
     """«Reimpara» un sito letto con una ricetta che non funziona più; riuscito, la fonte torna attiva."""
     source.config = {"domain": site_domain(source.config.get("url") or ""), **source.config}
-    done = _activate_one(session, profile, source, "layout", confirmed)
-    if done.status == "proposta":
-        source.status = "attiva"
-        session.add(source)
-        session.commit()
+    with monitor.track(DiscoveryEvent, operation="reimpara", name=source.name or source.config["domain"]) as row:
+        done = _activate_one(session, profile, source, "layout", confirmed)
+        if done.status == "proposta":
+            source.status = "attiva"
+            session.add(source)
+            session.commit()
+        row.update(**_activation_outcome([done]))
     return done
+
+
+def _activation_outcome(done: list[Activation]) -> dict[str, Any]:
+    """Quanti siti sono andati avanti; «errore» se nessuno e almeno uno non si è letto o trovato."""
+    failed = [d for d in done if d.status in ("non_trovata", "non_leggibile")]
+    found = sum(d.status != "conferma_costo" for d in done) - len(failed)
+    return {"found": found, **({"outcome": "errore"} if failed and not found else {})}
 
 
 def activate(session: Session, profile: Any, items: list[tuple[str, str]], *, confirmed: bool) -> list[Activation]:
     out: list[Activation] = []
-    for domain, kind in items:
-        source = _proposal(session, profile.id, domain)
-        if source is None or source.status != "proposta":
-            out.append(Activation(domain, "non_trovata", reason="Sito non presente tra quelli trovati"))
-            continue
-        out.append(_activate_one(session, profile, source, kind, confirmed))
+    name = items[0][0] if len(items) == 1 else None
+    with monitor.track(DiscoveryEvent, operation="attiva", name=name) as row:
+        for domain, kind in items:
+            source = _proposal(session, profile.id, domain)
+            if source is None or source.status != "proposta":
+                out.append(Activation(domain, "non_trovata", reason="Sito non presente tra quelli trovati"))
+                continue
+            out.append(_activate_one(session, profile, source, kind, confirmed))
+        row.update(**_activation_outcome(out))
     return out
 
 
 def fallback_fetch(session: Session, source: Source, query: SearchQuery, client: httpx.Client) -> list[RawJob]:
     """Ripiego temporaneo con l'Estrattore AI per una fonte «da aggiornare» (solo dopo la conferma)."""
+    with monitor.track(FallbackEvent, name=source.name or "") as row:
+        try:
+            jobs = _fallback_fetch(session, source, query, client)
+        except SourceDeferred:
+            row.update(outcome="rimandata")  # al giro dopo: non è un errore
+            raise
+        row.update(jobs=len(jobs))
+    return jobs
+
+
+def _fallback_fetch(session: Session, source: Source, query: SearchQuery, client: httpx.Client) -> list[RawJob]:
     from searchjob.jobs import rawdata, render
     from searchjob.jobs.manual import fetch_page
     from searchjob.jobs.recipe import Recipe

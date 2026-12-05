@@ -7,6 +7,7 @@ from typing import Any
 import httpx
 from sqlmodel import Session
 
+from searchjob import monitor
 from searchjob.companies.dedup import dedup
 from searchjob.companies.finders import osm, places
 from searchjob.companies.finders import websearch as web_finder
@@ -14,6 +15,7 @@ from searchjob.companies.models import CompanyCandidate
 from searchjob.companies.sectors import sector as get_sector
 from searchjob.companies.sectors import sectors_for
 from searchjob.jobs.geo import find_comune
+from searchjob.monitor import CompaniesEvent
 from searchjob.profiles import Preferences, Sheet
 
 DEFAULT_RADIUS = 15
@@ -32,6 +34,15 @@ class FindCompaniesResult:
 
 def find_companies(session: Session, profile: Any, radius_km: float | None = None, *, sector: str | None = None,
                    comune: str | None = None, client: httpx.Client | None = None) -> FindCompaniesResult:
+    """Nel monitor solo quante aziende e l'esito: mai nomi, comune o testo degli avvisi."""
+    with monitor.track(CompaniesEvent) as row:
+        result = _find_companies(session, profile, radius_km, sector=sector, comune=comune, client=client)
+        row.update(found=len(result.candidates), outcome="parziale" if result.warnings else "ok")
+    return result
+
+
+def _find_companies(session: Session, profile: Any, radius_km: float | None, *, sector: str | None,
+                    comune: str | None, client: httpx.Client | None) -> FindCompaniesResult:
     prefs = Preferences.model_validate(profile.preferences or {})
     chosen = [s for s in [get_sector(sector)] if s] if sector else sectors_for(profile)
     town = comune or prefs.zone or Sheet.model_validate(profile.sheet or {}).basics.location.city

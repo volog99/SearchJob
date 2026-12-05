@@ -6,6 +6,7 @@ from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel
 from sqlmodel import select
 
+from searchjob import monitor
 from searchjob.ai import (
     first_choice,
     first_choice_view,
@@ -26,6 +27,7 @@ from searchjob.core import keys
 from searchjob.core.keys_models import KeyCheck, KeyStatus
 from searchjob.core.vault import VaultLocked, vault
 from searchjob.models import Message
+from searchjob.monitor import CheckEvent
 from searchjob.settings.keys import save_check
 
 router = APIRouter(prefix="/ai", tags=["ai"])
@@ -125,7 +127,8 @@ def verify_connection(conn_id: uuid.UUID, session: SessionDep, admin: AdminUser)
     if conn is None or not subscription.allowed(conn, admin.id):
         raise HTTPException(404, "Collegamento non trovato")
     try:
-        models = models_for_check(runner.provider_factory(conn))
+        with monitor.track(CheckEvent, provider=conn.provider):
+            models = models_for_check(runner.provider_factory(conn))
     except (ProviderError, VaultLocked) as exc:
         return VerifyOut(ok=False, models=[], error=str(exc) or "Cassaforte bloccata")
     reserve.clear_for_connection(session, conn.id)  # chiave di nuovo valida: i ruoli tornano al modello scelto

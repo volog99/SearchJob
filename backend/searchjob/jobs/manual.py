@@ -9,10 +9,12 @@ from urllib.parse import urlsplit
 import httpx
 from sqlmodel import Session
 
+from searchjob import monitor
 from searchjob.ai.runner import run_role
 from searchjob.jobs.backfill import enrich
 from searchjob.jobs.models import Job, JobMatch, JobPosting
 from searchjob.jobs.score import scam_signals, score_job
+from searchjob.monitor import ImportEvent
 from searchjob.privacy import sanitize_external
 from searchjob.profiles import Preferences
 
@@ -244,7 +246,8 @@ def run_import_task(payload: dict) -> dict:
         profile = session.get(Profile, uuid.UUID(payload["profile_id"]))
         if profile is None:
             return {"skipped": True}
-        job, match = import_manual(session, profile, payload.get("url"), payload.get("text"), payload.get("jsonld"))
+        with monitor.track(ImportEvent, origin="testo" if payload.get("text") else "link"):
+            job, match = import_manual(session, profile, payload.get("url"), payload.get("text"), payload.get("jsonld"))
         return {"job_id": str(job.id), "score": match.score}
 
 

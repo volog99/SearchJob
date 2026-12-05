@@ -12,6 +12,7 @@ from sqlalchemy import update
 from sqlalchemy.exc import IntegrityError
 from sqlmodel import Session, select
 
+from searchjob import monitor
 from searchjob.ai.runner import AllModelsFailed
 from searchjob.applications import mailer as mailer_mod
 from searchjob.applications.accounts import pick_account
@@ -27,6 +28,7 @@ from searchjob.cv.service import draft_cv, save_cv
 from searchjob.documents.models import Document
 from searchjob.insights.experiments import Variant, assign, param_for
 from searchjob.jobs.models import Job, JobMatch, JobPosting
+from searchjob.monitor import LinksEvent
 from searchjob.notifications.service import notify
 from searchjob.profiles import Sheet
 from searchjob.profiles.contacts import effective_contacts
@@ -47,7 +49,9 @@ def link_alive(url: str) -> bool:
             return True
     except ValueError:  # link malformato
         return True
-    return not search.link_dead(url)
+    dead = search.link_dead(url)
+    monitor.emit(LinksEvent, checked=1, dead=int(dead))
+    return not dead
 
 
 link_checker: Callable[[str], bool] = link_alive
