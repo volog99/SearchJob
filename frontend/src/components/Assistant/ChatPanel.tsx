@@ -64,7 +64,7 @@ export default function ChatPanel({ session }: { session: ChatSession }) {
     onSuccess: (res) => {
       const out = res.data as { esito?: string; motivo?: string } | undefined
       if (out?.esito === "anteprima")
-        // «Candidati» prepara soltanto: si invia da Candidature con «Invia davvero» (C0c)
+        // «Candidati» prepara soltanto: si invia da Candidature con «Conferma» (C0c)
         toast(out.motivo ?? "Anteprima pronta in Candidature", {
           action: {
             label: "Apri",

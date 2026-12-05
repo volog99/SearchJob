@@ -1,6 +1,6 @@
 // «Serve il tuo intervento» (grafica 2026-11-10 §6): avviso in linea con tono di attenzione e l'azione che
 // sblocca la candidatura (riprova, invia di nuovo, conferma, allega i documenti). Ognuna prepara l'anteprima: l'invio
-// parte solo da «Invia davvero» nella finestra (decisione del capo del 05/12/2026).
+// parte solo da «Conferma» nella finestra (decisione del capo del 05/12/2026).
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useState } from "react"
 

@@ -73,7 +73,7 @@ export default function ApplicationsPage({
   offerte?: ReactNode
 }) {
   const list = apps ?? []
-  const [preview, setPreview] = useState<ApplicationOut | null>(null) // «Invia davvero»
+  const [preview, setPreview] = useState<ApplicationOut | null>(null) // «Conferma»
   const blocked = list.filter((a) => a.status === "serve_intervento")
   const offers = list.filter((a) => a.status === "offerta")
   const opened = list.find((a) => a.id === open) ?? null

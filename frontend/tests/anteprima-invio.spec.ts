@@ -1,6 +1,8 @@
-// Collaudo C0c (decisione del capo del 05/12/2026): «Candidatura veloce» apre l'anteprima; l'invio parte solo da
-// «Invia davvero», «Annulla» non invia nulla. API simulate: nessuna email esce.
+// Collaudo C0c e C0d (decisioni del capo del 05/12/2026): «Candidatura veloce» apre subito la finestra, che mostra
+// l'attesa e poi la candidatura completa e chiede «Confermi l'invio?». L'invio parte solo da «Conferma»; «Annulla»,
+// Esc e un clic fuori non inviano nulla. API simulate: nessuna email esce.
 import { expect, type Page, test } from "@playwright/test"
+import { gate } from "./utils/held"
 
 const JOB_ID = "33333333-3333-3333-3333-333333333333"
 const APP_ID = "44444444-4444-4444-4444-444444444444"
@@ -31,6 +33,15 @@ const PREVIEW_APP = {
     body: "Gentili responsabili,\n\nsono un carrellista con patente B.\n\nMarco Finto",
     attachments: ["CV_Marco_Finto.pdf"],
     cv_document_id: null,
+    files: [
+      {
+        name: "CV_Marco_Finto.pdf",
+        kind: "cv",
+        mime: "application/pdf",
+        document_id: null,
+      },
+    ],
+    fields: [],
   },
 }
 
@@ -80,10 +91,8 @@ async function mockSend(page: Page) {
   return sent
 }
 
-test("candidatura veloce: anteprima, poi invio solo con «Invia davvero»", async ({
-  page,
-}) => {
-  const sent = await mockSend(page)
+/** Annunci con il dettaglio aperto; `apply` risponde con l'anteprima quando `held` (se c'è) lo lascia passare. */
+async function openJob(page: Page, held?: ReturnType<typeof gate>) {
   let applied = 0
   await page.route("**/api/v1/profiles/*/jobs", (route) =>
     route.fulfill({ json: [JOB] }),
@@ -91,33 +100,70 @@ test("candidatura veloce: anteprima, poi invio solo con «Invia davvero»", asyn
   await page.route("**/api/v1/profiles/*/applications", (route) =>
     route.fulfill({ json: [] }),
   )
-  await page.route("**/api/v1/profiles/*/jobs/*/apply", (route) => {
+  await page.route("**/api/v1/profiles/*/jobs/*/apply", async (route) => {
     applied++
-    return route.fulfill({ json: PREVIEW_APP })
+    if (held) await held.wait()
+    await route.fulfill({ json: PREVIEW_APP })
   })
   await page.goto("/annunci")
   const row = page.getByTestId("riga-annuncio").first()
   await row.waitFor()
   await row.getByRole("button").first().click() // apre il dettaglio
+  return () => applied
+}
+
+test("candidatura veloce: la finestra si apre subito, poi invio solo con «Conferma»", async ({
+  page,
+}) => {
+  const sent = await mockSend(page)
+  const held = gate() // CV e lettera ancora in preparazione: la finestra c'è già
+  const applied = await openJob(page, held)
   await page.getByRole("button", { name: "Candidatura veloce" }).click()
 
   const dialog = page.getByTestId("anteprima-invio")
-  await expect(dialog).toBeVisible()
+  await expect(dialog).toContainText("Preparo CV e lettera")
+  await expect(dialog.getByRole("button", { name: "Conferma" })).toBeDisabled()
+  held.release()
+  await expect(
+    dialog.getByRole("heading", { name: "Confermi l'invio?" }),
+  ).toBeVisible()
   await expect(dialog).toContainText("hr@logistica-finta.example")
   await expect(dialog).toContainText(PREVIEW_APP.preview.subject)
   await expect(dialog.getByTestId("anteprima-testo")).toContainText(
     "sono un carrellista con patente B.",
   )
   await expect(dialog).toContainText("CV_Marco_Finto.pdf")
-  expect(applied).toBe(1)
+  await expect(dialog).toContainText("CV · PDF")
+  expect(applied()).toBe(1)
   expect(sent).toEqual([]) // aperta la finestra, nessun invio
 
-  await dialog.getByRole("button", { name: "Invia davvero" }).click()
+  await dialog.getByRole("button", { name: "Conferma" }).click()
   await expect.poll(() => sent).toEqual([{ preview_id: PREVIEW_ID }])
   await expect(dialog).toBeHidden()
   await expect(
     page.getByText("Candidatura inviata", { exact: true }),
   ).toBeVisible()
+})
+
+test("dal dettaglio dell'annuncio: «Annulla», Esc e un clic fuori non inviano", async ({
+  page,
+}) => {
+  const sent = await mockSend(page)
+  await openJob(page)
+  const quick = page.getByRole("button", { name: "Candidatura veloce" })
+  await quick.click()
+  const dialog = page.getByTestId("anteprima-invio")
+  await expect(dialog).toContainText("hr@logistica-finta.example")
+  await page.mouse.click(5, 5) // fuori dalla finestra: resta aperta (un doppio clic non la chiude)
+  await expect(dialog).toBeVisible()
+  await dialog.getByRole("button", { name: "Annulla" }).click()
+  await expect(dialog).toBeHidden()
+
+  await quick.click()
+  await expect(dialog).toContainText("hr@logistica-finta.example")
+  await page.keyboard.press("Escape")
+  await expect(dialog).toBeHidden()
+  expect(sent).toEqual([])
 })
 
 test("«Annulla» chiude l'anteprima senza inviare", async ({ page }) => {

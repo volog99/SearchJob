@@ -1,17 +1,21 @@
 import { Link } from "@tanstack/react-router"
 
 import type { SavedSearchOut, TopJob } from "@/client"
+import { useQuickApply } from "@/components/Applications/useQuickApply"
 import { newLabel } from "@/components/Jobs/SavedSearchTabs"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 
-/** I migliori annunci nuovi: punteggio in mono, titolo e azienda, «Candidatura veloce» in Annunci. */
+/** I migliori annunci nuovi: punteggio in mono, titolo e azienda; «Candidatura veloce» apre l'anteprima qui (C0d). */
 export default function TopJobs({
   jobs,
   saved = [],
+  profileId = "",
 }: {
   jobs: TopJob[]
   saved?: SavedSearchOut[]
+  profileId?: string
 }) {
+  const quick = useQuickApply(profileId)
   return (
     <Card>
       <CardHeader>
@@ -45,12 +49,14 @@ export default function TopJobs({
                     </span>
                   )}
                 </span>
-                <Link
-                  to="/annunci"
-                  className="shrink-0 text-xs text-foreground-secondary underline underline-offset-4 touch:py-2.5"
+                <button
+                  type="button"
+                  disabled={quick.pending}
+                  onClick={() => quick.start(String(j.job_id))}
+                  className="shrink-0 text-xs text-foreground-secondary underline underline-offset-4 disabled:opacity-50 touch:py-2.5"
                 >
                   Candidatura veloce
-                </Link>
+                </button>
               </li>
             ))}
           </ul>
@@ -74,6 +80,7 @@ export default function TopJobs({
           </div>
         )}
       </CardContent>
+      {quick.dialog}
     </Card>
   )
 }
