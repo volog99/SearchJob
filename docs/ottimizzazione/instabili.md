@@ -6,4 +6,6 @@ Un test che compare la seconda volta va nel piano di stabilità. La causa si scr
 | Test | Date | Controlli | Causa |
 |---|---|---|---|
 | tests/catalog/test_user_sites.py::test_page_and_reason_are_optional_and_saved_only_when_present | 05/12/2026 | Backend, tipi, lint e build (windows-latest) | non nota (PR #78, run 47502174105 tentativo 1) |
+| tests/manutenzione.spec.ts › la pulizia mostra cosa cancella e senza conferma non cancella nulla | 04/12/2026 | E2E windows-latest (giro 1) | `net::ERR_NO_BUFFER_SPACE` di Chromium su Windows (run 47403145097) |
+| tests/annunci-scartati.spec.ts › «Scartati (N)» mostra motivo, data e «Ripristina» | 05/12/2026 | E2E windows-latest (giro 3) | `net::ERR_NO_BUFFER_SPACE` su Windows, come la riga sopra: stessa causa, da mettere nella stabilità (PR #85, run 47512592569) |
 | tests/documents/test_ingest.py::test_image_without_tesseract_marks_da_verificare | 05/12/2026 | Backend, tipi, lint e build (windows-latest) | database dei test condiviso tra file; corretta in P4-bis (`errori-P4bis.md`, voce 4) |

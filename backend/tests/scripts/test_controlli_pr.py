@@ -151,6 +151,12 @@ def test_no_rerun_unless_exactly_one_red_and_the_rest_mergeable(rollup: list[dic
     assert cpr.verdict(rollup, docs=False).startswith("no ")
 
 
+def test_red_without_run_is_not_rerun() -> None:
+    rollup = _code(**{HEAVY[4]: "FAILURE"})
+    rollup[6]["detailsUrl"] = "https://example.com/stato"  # controllo esterno: niente run da rilanciare
+    assert cpr.verdict(rollup, docs=False) == f"no controlli rossi: {HEAVY[4]}"
+
+
 def test_cancelled_counts_as_red() -> None:
     assert cpr.verdict(_code(**{HEAVY[1]: "CANCELLED"}), docs=False).startswith("rilancia 11 ")
 
