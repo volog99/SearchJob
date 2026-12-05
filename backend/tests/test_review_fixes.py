@@ -23,6 +23,7 @@ from searchjob.models import User
 from searchjob.privacy.pseudonymize import PiiMap, pseudonymize
 from searchjob.profiles.models import Profile
 from searchjob.profiles.sheet import Sheet, split_name
+from tests.applications.clicks import apply_and_send
 from tests.fakes.fake_mailer import FakeMailer
 from tests.fakes.fake_provider import FakeProvider
 from tests.utils.docs import make_pdf
@@ -123,7 +124,7 @@ def test_retry_after_fixing_cause(apply_env) -> None:  # type: ignore[no-untyped
     first = qa.quick_apply(db, apply_env["profile"], apply_env["job"].id, accept_risk=True)
     assert "account email" in (first.reason or "")
     _account(db, apply_env["owner"].id)
-    second = qa.quick_apply(db, apply_env["profile"], apply_env["job"].id, accept_risk=True)
+    second = apply_and_send(db, apply_env["profile"], apply_env["job"].id, accept_risk=True)
     assert second.status == "inviata" and second.id == first.id
 
 

@@ -1,4 +1,6 @@
 import json
+import uuid
+from datetime import UTC, datetime
 
 import httpx
 import pytest
@@ -7,14 +9,18 @@ from sqlmodel import Session, delete, select
 from searchjob.ai import runner
 from searchjob.ai.models import ProviderConnection
 from searchjob.applications import mailer as mailer_mod
+from searchjob.applications import preview
 from searchjob.applications import quick_apply as qa
 from searchjob.applications.models import Application, ApplicationEvent, MailAccount
+from searchjob.applications.send import send_preview
 from searchjob.core import files
 from searchjob.core.audit import Audit
 from searchjob.core.vault import vault
 from searchjob.jobs.models import Job, JobMatch
 from searchjob.models import User
 from searchjob.profiles.models import Profile
+from searchjob.settings.service import update_settings
+from tests.applications.clicks import apply_and_send
 from tests.fakes.fake_mailer import FakeMailer
 from tests.fakes.fake_provider import FakeProvider
 
@@ -56,13 +62,13 @@ def _account(db: Session, owner_id) -> None:  # type: ignore[no-untyped-def]
 
 
 def test_no_smtp_account_serve_intervento(env) -> None:  # type: ignore[no-untyped-def]
-    app = qa.quick_apply(env["db"], env["profile"], env["job"].id)
+    app = apply_and_send(env["db"], env["profile"], env["job"].id)
     assert app.status == "serve_intervento" and "account email" in app.reason
 
 
 def test_successful_send_records_audit_and_attachments(env) -> None:  # type: ignore[no-untyped-def]
     _account(env["db"], env["profile"].owner_id)
-    app = qa.quick_apply(env["db"], env["profile"], env["job"].id, user_email="admin@example.com")
+    app = apply_and_send(env["db"], env["profile"], env["job"].id, user_email="admin@example.com")
     assert app.status == "inviata", app.reason
     sent = env["mail"].sent[0]
     assert sent["to"] == "hr@azienda.it" and sent["attachments"][0].endswith(".pdf") and "Gentili" in sent["body"]
@@ -71,8 +77,8 @@ def test_successful_send_records_audit_and_attachments(env) -> None:  # type: ig
 
 def test_double_quick_apply_single_application(env) -> None:  # type: ignore[no-untyped-def]
     _account(env["db"], env["profile"].owner_id)
-    a = qa.quick_apply(env["db"], env["profile"], env["job"].id)
-    b = qa.quick_apply(env["db"], env["profile"], env["job"].id)
+    a = apply_and_send(env["db"], env["profile"], env["job"].id)
+    b = apply_and_send(env["db"], env["profile"], env["job"].id)
     assert a.id == b.id and len(env["mail"].sent) == 1
     assert len(env["db"].exec(select(Application).where(Application.job_id == env["job"].id)).all()) == 1
 
@@ -86,7 +92,7 @@ def test_empty_profile_serve_intervento_no_exception(env) -> None:  # type: igno
     job = Job(profile_id=empty.id, data={"title": "X"}, status="pronto")
     db.add(job)
     db.commit()
-    app = qa.quick_apply(db, empty, job.id)
+    app = apply_and_send(db, empty, job.id)
     assert app.status == "serve_intervento" and app.reason
 
 
@@ -96,7 +102,7 @@ def test_identity_doc_requested_never_auto_attached(env) -> None:  # type: ignor
     job.raw_text = "Carrellista. Allegare copia della carta d'identità e CV a hr@azienda.it"
     env["db"].add(job)
     env["db"].commit()
-    app = qa.quick_apply(env["db"], env["profile"], job.id)
+    app = apply_and_send(env["db"], env["profile"], job.id)
     assert app.status == "serve_intervento" and "documento d'identità" in app.reason and env["mail"].sent == []
 
 
@@ -104,7 +110,7 @@ def test_fidelity_error_blocks_send(env, monkeypatch) -> None:  # type: ignore[n
     _account(env["db"], env["profile"].owner_id)
     bad = FakeProvider([json.dumps({**TAILOR, "summary": "Carrellista con 30 anni di esperienza"})] * 6)
     monkeypatch.setattr(runner, "provider_factory", lambda conn: bad)
-    app = qa.quick_apply(env["db"], env["profile"], env["job"].id)
+    app = apply_and_send(env["db"], env["profile"], env["job"].id)
     assert app.status == "serve_intervento" and "fedeltà" in app.reason and env["mail"].sent == []
 
 
@@ -114,9 +120,9 @@ def test_scam_flag_requires_confirmation(env) -> None:  # type: ignore[no-untype
     match.scam_flags = ["Annuncio anonimo"]
     env["db"].add(match)
     env["db"].commit()
-    first = qa.quick_apply(env["db"], env["profile"], env["job"].id)
+    first = apply_and_send(env["db"], env["profile"], env["job"].id)
     assert first.status == "serve_intervento" and "truffa" in first.reason
-    confirmed = qa.quick_apply(env["db"], env["profile"], env["job"].id, accept_risk=True)
+    confirmed = apply_and_send(env["db"], env["profile"], env["job"].id, accept_risk=True)
     assert confirmed.status == "inviata" and confirmed.id == first.id
 
 
@@ -134,32 +140,32 @@ def test_mail_settings_and_apply_api(env, client, normal_user_token_headers) -> 
 def test_sent_application_never_resent_from_retry(env) -> None:  # type: ignore[no-untyped-def]
     db = env["db"]
     _account(db, env["profile"].owner_id)
-    app = qa.quick_apply(db, env["profile"], env["job"].id)
+    app = apply_and_send(db, env["profile"], env["job"].id)
     app.status, app.reason = "serve_intervento", "L'azienda chiede documenti o informazioni: rispondi tu"
     db.add(app)
     db.commit()
     for resend in (False, True):
-        again = qa.quick_apply(db, env["profile"], env["job"].id, resend=resend)
+        again = apply_and_send(db, env["profile"], env["job"].id, resend=resend)
         assert again.status == "serve_intervento" and "documenti" in again.reason
     assert len(env["mail"].sent) == 1
 
 
 def test_maybe_sent_needs_explicit_resend(env) -> None:  # type: ignore[no-untyped-def]
     db = env["db"]
-    app = qa.quick_apply(db, env["profile"], env["job"].id)  # nessun account: si ferma
+    app = apply_and_send(db, env["profile"], env["job"].id)  # nessun account: si ferma
     db.add(ApplicationEvent(application_id=app.id, kind="invio_in_corso"))
     db.commit()
     _account(db, env["profile"].owner_id)
-    again = qa.quick_apply(db, env["profile"], env["job"].id)
+    again = apply_and_send(db, env["profile"], env["job"].id)
     assert again.status == "serve_intervento" and "già stata inviata" in again.reason and env["mail"].sent == []
-    assert qa.quick_apply(db, env["profile"], env["job"].id, resend=True).status == "inviata"
+    assert apply_and_send(db, env["profile"], env["job"].id, resend=True).status == "inviata"
 
 
 def test_sent_application_goes_to_contact_history(env) -> None:  # type: ignore[no-untyped-def]
     from searchjob.contacts.models import Contact, ContactEvent
 
     _account(env["db"], env["profile"].owner_id)
-    app = qa.quick_apply(env["db"], env["profile"], env["job"].id, user_email="admin@example.com")
+    app = apply_and_send(env["db"], env["profile"], env["job"].id, user_email="admin@example.com")
     contact = env["db"].exec(select(Contact).where(Contact.profile_id == env["profile"].id,
                                                    Contact.email == "hr@azienda.it")).one()
     [ev] = env["db"].exec(select(ContactEvent).where(ContactEvent.contact_id == contact.id)).all()
@@ -204,7 +210,7 @@ def test_email_send_marked_in_progress_before_sending(env, monkeypatch) -> None:
             super().send(account, password, to, subject, body, attachments)
 
     monkeypatch.setattr(qa.mailer_mod, "mailer", _Spy())
-    assert qa.quick_apply(db, env["profile"], env["job"].id).status == "inviata" and seen == [True]
+    assert apply_and_send(db, env["profile"], env["job"].id).status == "inviata" and seen == [True]
 
 
 def test_error_after_send_never_resends(env, monkeypatch) -> None:  # type: ignore[no-untyped-def]
@@ -214,9 +220,9 @@ def test_error_after_send_never_resends(env, monkeypatch) -> None:  # type: igno
     db = env["db"]
     _account(db, env["profile"].owner_id)
     monkeypatch.setattr(ingest, "record_sent", lambda *a, **k: (_ for _ in ()).throw(RuntimeError("rubrica")))
-    assert qa.quick_apply(db, env["profile"], env["job"].id).status == "inviata"
+    assert apply_and_send(db, env["profile"], env["job"].id).status == "inviata"
     for resend in (False, True):
-        qa.quick_apply(db, env["profile"], env["job"].id, resend=resend)
+        apply_and_send(db, env["profile"], env["job"].id, resend=resend)
     assert len(env["mail"].sent) == 1
 
 
@@ -233,7 +239,77 @@ def test_failed_letter_leaves_no_orphan_cv(env, monkeypatch) -> None:  # type: i
     db = env["db"]
     _account(db, env["profile"].owner_id)
     monkeypatch.setattr(qa, "write_letter", unfaithful)
-    app = qa.quick_apply(db, env["profile"], env["job"].id)
+    app = apply_and_send(db, env["profile"], env["job"].id)
     assert app.status == "serve_intervento" and "fedeltà" in (app.reason or "") and env["mail"].sent == []
     assert db.exec(select(GeneratedCV).where(GeneratedCV.profile_id == env["profile"].id)).first() is None
     assert db.exec(select(Document).where(Document.profile_id == env["profile"].id)).first() is None
+
+
+def _preview_of(env):  # type: ignore[no-untyped-def]
+    """Primo clic: la candidatura resta in «anteprima», con il materiale salvato e nessuna email partita."""
+    app = qa.quick_apply(env["db"], env["profile"], env["job"].id)
+    shown = preview.latest(env["db"], app)
+    assert app.status == "anteprima" and shown is not None and env["mail"].sent == []
+    return app, shown
+
+
+def test_failed_send_keeps_the_preview_and_its_reason(env, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    """C0c: SMTP giù o cassaforte chiusa all'invio: si torna all'anteprima col motivo, la stessa si invia dopo."""
+    db = env["db"]
+    _account(db, env["profile"].owner_id)
+    app, shown = _preview_of(env)
+    monkeypatch.setattr(qa.mailer_mod, "mailer", FakeMailer(fail=OSError("server giù")))
+    failed = send_preview(db, env["profile"], app, shown.id, user_email="u")
+    assert failed.status == "anteprima" and "non riuscito" in (failed.reason or "") and failed.sent_at is None
+    vault.lock()
+    locked = send_preview(db, env["profile"], failed, shown.id, user_email="u")
+    assert locked.status == "anteprima" and "cassaforte" in (locked.reason or "")
+    vault.unlock("password-test")
+    monkeypatch.setattr(qa.mailer_mod, "mailer", env["mail"])
+    sent = send_preview(db, env["profile"], locked, shown.id, user_email="u")
+    assert sent.status == "inviata" and sent.reason is None
+    assert [(m["subject"], m["body"]) for m in env["mail"].sent] == [(shown.subject, shown.body)]
+
+
+def test_daily_cap_checked_again_when_sending(env) -> None:  # type: ignore[no-untyped-def]
+    """C0c: un'anteprima preparata ieri non scavalca il tetto giornaliero di oggi."""
+    db = env["db"]
+    _account(db, env["profile"].owner_id)
+    app, shown = _preview_of(env)
+    other = Job(profile_id=env["profile"].id, status="pronto", data={"title": "Altro"})
+    db.add(other)
+    db.commit()
+    db.add(Application(profile_id=env["profile"].id, job_id=other.id, status="inviata", sent_at=datetime.now(UTC)))
+    db.commit()
+    update_settings(db, {"daily_apply_cap": 1})
+    try:
+        held = send_preview(db, env["profile"], app, shown.id, user_email="u")
+    finally:
+        update_settings(db, {"daily_apply_cap": None})
+    assert held.status == "anteprima" and "Limite giornaliero" in (held.reason or "") and env["mail"].sent == []
+
+
+def test_identity_documents_shown_in_the_preview_then_attached(env) -> None:  # type: ignore[no-untyped-def]
+    """C0c e spec §8.3: i documenti d'identità scelti compaiono negli allegati dell'anteprima e partono solo con
+    «Invia davvero»; un id che non è un documento d'identità del profilo non entra mai."""
+    from searchjob.core.files import save_file
+    from searchjob.documents.models import Document
+
+    db = env["db"]
+    _account(db, env["profile"].owner_id)
+    job = env["job"]
+    job.raw_text = "Carrellista. Allegare copia della carta d'identità e CV a hr@azienda.it"
+    db.add(job)
+    db.commit()
+    assert qa.quick_apply(db, env["profile"], job.id).status == "serve_intervento"
+    path = save_file("documenti/finto-id.pdf", b"%PDF-1.4 carta finta", encrypted=True)
+    doc = Document(profile_id=env["profile"].id, sha256=uuid.uuid4().hex, original_name="carta-finta.pdf", archive_name="Carta_Finta.pdf",
+                   storage_path=path, category="identita", mime="application/pdf")
+    db.add(doc)
+    db.commit()
+    app = qa.quick_apply(db, env["profile"], job.id, confirmed=True, identity_document_ids=[doc.id, uuid.uuid4()])
+    shown = preview.latest(db, app)
+    assert app.status == "anteprima" and shown is not None and shown.attachments[1:] == ["Carta_Finta.pdf"]
+    assert env["mail"].sent == []
+    sent = send_preview(db, env["profile"], app, shown.id, user_email="u")
+    assert sent.status == "inviata" and env["mail"].sent[0]["attachments"] == shown.attachments
