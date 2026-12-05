@@ -31,9 +31,12 @@ def test_commute_route(client: TestClient, superuser_token_headers: dict[str, st
     out = client.get(url, headers=h).json()
     assert out["minutes"] is None and "comune" in out["reason"].lower() and out["net"] > 0  # comune mancante
     client.put(f"{API}/profiles/{pid}/preferences", json={"zone": "Milano", "commute_mode": "bici"}, headers=h)
-    out = client.get(url, headers=h).json()  # routing spento nei test: stima, mai un numero dal nulla
+    saved = client.get(url, headers=h).json()  # la lettura non calcola: lo fa il POST
+    assert saved["pending"] and saved["minutes"] is None
+    out = client.post(url, headers=h).json()  # routing spento nei test: stima, mai un numero dal nulla
     assert out["estimate"] and out["minutes"] > 0 and out["monthly_cost"] == 0 and out["real_net"] == out["net"]
     assert client.get(f"{API}/profiles/{pid}/jobs/{remote.id}/commute", headers=h).json()["remote"] is True
     assert client.get(url, headers=normal_user_token_headers).status_code == 404
+    assert client.post(url, headers=normal_user_token_headers).status_code == 404
     listed = {j["job"]["id"]: j["commute_minutes"] for j in client.get(f"{API}/profiles/{pid}/jobs", headers=h).json()}
     assert listed[str(remote.id)] == 0 and listed[str(office.id)] is None  # stima non salvata in cache

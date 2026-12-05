@@ -4,6 +4,7 @@ import uuid
 from datetime import UTC, datetime
 from typing import Any
 
+from sqlalchemy.exc import IntegrityError
 from sqlmodel import Session, col, select
 
 from searchjob.ai import first_choice, reserve
@@ -62,7 +63,10 @@ def ensure_builtin(session: Session, owner_id: uuid.UUID) -> None:
                                                    col(RoleConfig.builtin).is_(True))).first()
     if exists is None:
         session.add(_builtin(session, owner_id))
-        session.commit()
+        try:
+            session.commit()
+        except IntegrityError:  # salvata nel frattempo da un'altra richiesta (l'id è fisso)
+            session.rollback()
 
 
 def list_configs(session: Session, owner_id: uuid.UUID) -> list[RoleConfig]:

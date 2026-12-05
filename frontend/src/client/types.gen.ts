@@ -1518,6 +1518,10 @@ export type CommuteOut = {
      * Attribution
      */
     attribution?: string;
+    /**
+     * Pending
+     */
+    pending?: boolean;
 };
 
 /**
@@ -11179,6 +11183,40 @@ export type jobsJobCommuteResponses = {
 
 export type jobsJobCommuteResponse = jobsJobCommuteResponses[keyof jobsJobCommuteResponses];
 
+export type jobsComputeCommuteData = {
+    body?: never;
+    path: {
+        /**
+         * Profile Id
+         */
+        profile_id: string;
+        /**
+         * Job Id
+         */
+        job_id: string;
+    };
+    query?: never;
+    url: '/api/v1/profiles/{profile_id}/jobs/{job_id}/commute';
+};
+
+export type jobsComputeCommuteErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type jobsComputeCommuteError = jobsComputeCommuteErrors[keyof jobsComputeCommuteErrors];
+
+export type jobsComputeCommuteResponses = {
+    /**
+     * Successful Response
+     */
+    200: CommuteOut;
+};
+
+export type jobsComputeCommuteResponse = jobsComputeCommuteResponses[keyof jobsComputeCommuteResponses];
+
 export type jobsExportJobsFileData = {
     body?: never;
     path: {
@@ -14792,6 +14830,41 @@ export type offersCompareOffersResponses = {
 };
 
 export type offersCompareOffersResponse = offersCompareOffersResponses[keyof offersCompareOffersResponses];
+
+export type offersComputeOfferCommutesData = {
+    body?: never;
+    path: {
+        /**
+         * Profile Id
+         */
+        profile_id: string;
+    };
+    query?: {
+        /**
+         * Ids
+         */
+        ids?: Array<string>;
+    };
+    url: '/api/v1/profiles/{profile_id}/offers/compare';
+};
+
+export type offersComputeOfferCommutesErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type offersComputeOfferCommutesError = offersComputeOfferCommutesErrors[keyof offersComputeOfferCommutesErrors];
+
+export type offersComputeOfferCommutesResponses = {
+    /**
+     * Successful Response
+     */
+    200: Comparison;
+};
+
+export type offersComputeOfferCommutesResponse = offersComputeOfferCommutesResponses[keyof offersComputeOfferCommutesResponses];
 
 export type offersUpdateOfferData = {
     body: OfferIn;
