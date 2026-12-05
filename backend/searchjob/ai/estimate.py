@@ -11,7 +11,7 @@ from sqlmodel import Session, col, select
 
 from searchjob.ai import roles as roles_mod
 from searchjob.ai import runner, subscription
-from searchjob.ai.models import AiCall
+from searchjob.ai.models import AiCall, ProviderConnection
 
 TYPICAL_INPUT_TOKENS = 3000
 HISTORY = 5
@@ -43,14 +43,20 @@ def estimate(session: Session, role: str, user_id: uuid.UUID | None, calls: int 
     if not chain:
         return Estimate(eur=0.0, available=False, text="AI non collegata", choice_pending=pending)
     conn, model = chain[0]
-    named = {"provider": conn.label, "model": model, "choice_pending": pending}
+    out = _priced(session, spec, conn, model, calls)
+    out.provider, out.model, out.choice_pending = conn.label, model, pending
+    return out
+
+
+def _priced(session: Session, spec: roles_mod.RoleSpec, conn: ProviderConnection, model: str,
+            calls: int) -> Estimate:
     if runner.is_local(conn):
-        return Estimate(eur=0.0, local=True, text="gratis, sul PC", **named)
+        return Estimate(eur=0.0, local=True, text="gratis, sul PC")
     if subscription.is_subscription(conn):
-        return Estimate(eur=0.0, text="incluso nell'abbonamento", **named)
-    costs = session.exec(select(AiCall.cost_eur).where(AiCall.role == role, col(AiCall.ok).is_(True),
+        return Estimate(eur=0.0, text="incluso nell'abbonamento")
+    costs = session.exec(select(AiCall.cost_eur).where(AiCall.role == spec.name, col(AiCall.ok).is_(True),
                                                        AiCall.cost_eur > 0)
                          .order_by(col(AiCall.created_at).desc()).limit(HISTORY)).all()
     single = (sum(costs) / len(costs)) if costs else runner.priced_cost(model, TYPICAL_INPUT_TOKENS, spec.max_tokens // 2)
     eur = round(single * max(1, calls), 4)
-    return Estimate(eur=eur, text=cost_text(eur), **named)
+    return Estimate(eur=eur, text=cost_text(eur))
