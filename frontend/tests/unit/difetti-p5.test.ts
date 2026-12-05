@@ -4,7 +4,10 @@ import { describe, expect, test } from "bun:test"
 
 import { ActionsService } from "../../src/client"
 import { consentChoices } from "../../src/components/Profile/ConsentDialog"
-import { noOcrText } from "../../src/components/Profile/ReadWithAi"
+import {
+  asksForImage,
+  noOcrText,
+} from "../../src/components/Profile/ReadWithAi"
 import { readingQuality } from "../../src/components/Profile/UploadSummaryDialog"
 import { installActionLog } from "../../src/lib/actionLog"
 
@@ -28,6 +31,35 @@ describe("foto senza testo OCR", () => {
       noOcrText(doc({ original_name: "cv.pdf", read_method: "testo" })),
     ).toBe(false)
     expect(noOcrText(doc({ original_name: "a.docx" }))).toBe(false)
+  })
+
+  test("anche le foto HEIC del telefono sono foto", () => {
+    for (const name of ["carta.heic", "carta.HEIF"]) {
+      expect(noOcrText(doc({ original_name: name }))).toBe(true)
+      expect(
+        asksForImage(
+          doc({ original_name: name, ocr_confidence: 31, read_method: "ocr" }),
+          true,
+        ),
+      ).toBe(true)
+    }
+  })
+
+  test("PDF scansionato senza testo: la finestra immagine si apre", () => {
+    const scan = {
+      original_name: "scan.pdf",
+      read_method: "ocr",
+      ocr_confidence: 0,
+    }
+    expect(asksForImage(doc(scan), true)).toBe(true)
+    expect(asksForImage(doc(scan), false)).toBe(false) // lettore sul PC
+    expect(asksForImage(doc({ ...scan, ocr_confidence: 41 }), true)).toBe(false)
+    expect(asksForImage(doc({ ...scan, cloud_image_ok: true }), true)).toBe(
+      false,
+    )
+    expect(asksForImage(doc({ ...scan, status: "da_confermare" }), true)).toBe(
+      false,
+    )
   })
 
   test("la finestra non propone l'invio del solo testo", () => {

@@ -441,12 +441,12 @@ def run_role(role: str, payload: dict, *, profile_id: uuid.UUID, session: Sessio
         if sent_images and not _reads_images(provider, model):
             reasons.append(f"{conn.label}/{model}: non legge le immagini")
             continue
-        if images and not sent_images and not str(payload.get("testo_ocr", "-")).strip():  # nulla da mandare
-            reasons.append(f"{conn.label}: dal testo non si legge nulla, serve l'immagine")
-            continue
         masked = policy.pseudonymize or not provider.is_local
         pii = PiiMap()
         source = _strings(payload, strip_mrz) if masked and data in IDENTITY else payload  # righe MRZ: mai al cloud
+        if images and not sent_images and not str(source.get("testo_ocr", "-")).strip():  # dopo la MRZ: nulla da mandare
+            reasons.append(f"{conn.label}: dal testo non si legge nulla, serve l'immagine")
+            continue
         content = _mask(source, pii, known) if masked else payload
         learned = [pseudonymize(r, pii, known) for r in rules] if masked else rules
         full_system = system + (text_only_note if images and not sent_images else "") + rules_block(learned) \
