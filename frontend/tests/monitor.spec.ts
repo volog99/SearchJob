@@ -2,6 +2,7 @@
 import { expect, type Page, test } from "@playwright/test"
 
 import { monitorDemo } from "./utils/privateApi"
+import { newProfile } from "./utils/profiles"
 
 // il buffer è del server: un test che azzera non deve girare insieme agli altri di questo file
 test.describe.configure({ mode: "serial" })
@@ -113,6 +114,27 @@ test("uscita nella pagina principale: la finestra si svuota", async ({
   await expect(popup.getByRole("alert")).toContainText("si è fermato")
   await expect(popup.getByRole("link", { name: "Accedi" })).toBeVisible()
   await expect(popup.getByTestId("monitor-gruppo")).toHaveCount(0)
+})
+
+test("un lavoro vero senza AI: lettura di un documento col tipo, senza nome del file", async ({
+  page,
+}) => {
+  const popup = await openMonitor(page)
+  await newProfile(page, `Monitor ${Date.now()}`)
+  const secret = unique().replace(" ", "-")
+  // testo finto di un documento d'identità: si riconosce sul PC, senza AI né rete
+  await page.getByTestId("file-input").setInputFiles({
+    name: `${secret}.txt`,
+    mimeType: "text/plain",
+    buffer: Buffer.from(
+      `REPUBBLICA ITALIANA\nCARTA DI IDENTITA\nCognome ${secret}\n`,
+    ),
+  })
+  const read = group(popup, "Documento: Carta d'identità").filter({
+    hasText: "Lettura di un documento",
+  })
+  await expect(read.last()).toBeVisible({ timeout: 20_000 })
+  await expect(popup.getByTestId("monitor-elenco")).not.toContainText(secret)
 })
 
 test("chi non è amministratore non ha la voce e /monitor lo rimanda", async ({
