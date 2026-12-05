@@ -99,6 +99,12 @@ def test_identity_masking_does_not_touch_phrases_inside_a_line() -> None:
     assert strip_identity(text) == text
 
 
+def test_numbered_lines_are_fields_only_on_a_driving_licence() -> None:
+    """Falso positivo: «1.» è il cognome solo nella patente, non in un elenco di un altro documento."""
+    text = "CARTA D'IDENTITA\n1. Valida per l'espatrio\n2. Rinnovo entro la scadenza"
+    assert strip_identity(text) == text
+
+
 # --- tutti i testi verso il cloud (attestati, CV): «Cognome:» e «Nome:» etichettati ---
 
 @pytest.mark.parametrize("known", PROFILES)
