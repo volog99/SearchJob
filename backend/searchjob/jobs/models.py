@@ -28,6 +28,7 @@ class JobPosting(BaseModel):
     posted_at: str | None = None
     posted_dates: list[str] = []  # date di pubblicazione diverse dello stesso annuncio (ripubblicazioni)
     expires_at: str | None = None
+    read_with: str | None = None  # «Letto con» (spec js-formati §6): pagina, browser, json, documento
 
 
 DEFAULT_KINDS = ("email_alert", "manual", "adzuna", "jooble")

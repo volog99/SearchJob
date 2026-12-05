@@ -22,6 +22,7 @@ from searchjob.jobs.sources.base import (
     SearchQuery,
     expand_roles,
     html_text,
+    mark_read_with,
     matches_roles,
 )
 
@@ -339,7 +340,7 @@ class JsonLdAdapter:
                 if page == url:
                     jobs.extend(self._main_page(source, url, client, robots))
                 else:
-                    jobs.extend(extract_jobpostings(fetch_page(page, client, robots), page))
+                    jobs.extend(mark_read_with(extract_jobpostings(fetch_page(page, client, robots), page), "pagina"))
             except PermissionError:
                 if page == url:
                     raise
@@ -356,16 +357,19 @@ class JsonLdAdapter:
         passa sempre dal browser (scelta dell'utente, §4): i feed si cercano nella pagina resa e si leggono in più."""
         from searchjob.jobs import (
             feeds,
+            rawdata,
             render,  # import ritardato: render → manual → questo modulo
         )
 
         rendered: list[RawJob] = []
-        if source.config.get(render.SERVE_JS):  # si riempie con JavaScript: col browser
+        browser = bool(source.config.get(render.SERVE_JS))
+        if browser:  # si riempie con JavaScript: col browser
             html, rendered = render.read_page(url, None, self.kind, client=client, robots=robots,
-                                              company=source.name or None)
+                                              company=source.name or None, raw=rawdata.RawRun(source.id))
         else:
             html = fetch_page(url, client, robots)
-        return extract_jobpostings(html, url) + rendered + feeds.read_feeds(html, url, client, robots, self.kind)
+        page = mark_read_with(extract_jobpostings(html, url), "browser" if browser else "pagina")
+        return page + rendered + feeds.read_feeds(html, url, client, robots, self.kind)
 
     @staticmethod
     def _with_ai(source: Source, query: SearchQuery, client: httpx.Client,
@@ -373,18 +377,20 @@ class JsonLdAdapter:
         from sqlmodel import Session
 
         from searchjob.core.db import engine
-        from searchjob.jobs import render
+        from searchjob.jobs import rawdata, render
         from searchjob.jobs.sources.extract_ai import local_turn, source_postings
 
         with Session(engine) as session:
             local_turn(session, source.profile_id)  # tetto del modello locale pieno: la pagina non si scarica
         found: list[RawJob] = []
-        if source.config.get(render.SERVE_JS):  # fuori dalla sessione: nessuna lettura aperta durante la rete
+        browser = bool(source.config.get(render.SERVE_JS))
+        if browser:  # fuori dalla sessione: nessuna lettura aperta durante la rete
             html, found = render.read_page(url, None, "jsonld", client=client, robots=robots,
-                                           company=source.name or None)
+                                           company=source.name or None, raw=rawdata.RawRun(source.id))
         else:
             html = fetch_page(url, client, robots)
         with Session(engine) as session:
-            jobs = source_postings(session, source, html, url, query.roles, client=client, robots=robots) + found
+            jobs = mark_read_with(source_postings(session, source, html, url, query.roles, client=client,
+                                                  robots=robots), "browser" if browser else "pagina") + found
         roles = expand_roles(query.roles)
         return [j for j in jobs if matches_roles(j.title, roles)]

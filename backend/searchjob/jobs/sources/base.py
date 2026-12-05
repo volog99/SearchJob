@@ -39,6 +39,13 @@ class RawJob(JobPosting):
     raw: dict[str, Any] = {}
 
 
+def mark_read_with(jobs: list[RawJob], how: str) -> list[RawJob]:
+    """«Letto con» (pagina, browser, json, documento) sugli annunci che non lo dicono ancora."""
+    for job in jobs:
+        job.read_with = job.read_with or how
+    return jobs
+
+
 class SearchQuery(BaseModel):
     roles: list[str] = []
     zone: str | None = None

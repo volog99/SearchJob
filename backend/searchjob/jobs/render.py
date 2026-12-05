@@ -420,9 +420,13 @@ def jobs(rendered: Rendered, page_url: str, kind: str, company: str | None = Non
 
 
 def read_page(url: str, lim: Limits | None, kind: str, *, client: httpx.Client | None = None,
-              robots: Robots | None = None, company: str | None = None) -> tuple[str, list[RawJob]]:
-    """HTML della pagina resa e annunci già nei suoi dati; `RenderFailed` se il browser non l'ha letta."""
+              robots: Robots | None = None, company: str | None = None,
+              raw: Any = None) -> tuple[str, list[RawJob]]:
+    """HTML della pagina resa e annunci già nei suoi dati; `RenderFailed` se il browser non l'ha letta. `raw`: il
+    `rawdata.RawRun` della fonte, che tiene la pagina (anche quella non letta, con il motivo) tra i dati grezzi."""
     rendered = render_page(url, lim, client=client, robots=robots)
+    if raw is not None:
+        raw.add(url, rendered)
     if rendered.reason:
         raise RenderFailed(rendered.reason)
     return rendered.html, jobs(rendered, url, kind, company)

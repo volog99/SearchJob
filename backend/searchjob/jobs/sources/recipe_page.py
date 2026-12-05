@@ -3,7 +3,8 @@
 Se la lettura non è valida prova la riparazione locale; due letture non valide di fila mettono la fonte
 «da aggiornare» (in pausa) con il costo stimato della riscrittura. I siti che si riempiono con JavaScript (`serve_js`
 nella `Source.config`) o con ricetta `render = "browser"` passano sempre dal browser (`render.read_page`): agli annunci
-della ricetta o del modello locale si aggiungono quelli già nei dati della pagina (JSON), senza AI."""
+della ricetta o del modello locale si aggiungono quelli già nei dati della pagina (JSON), senza AI. Le pagine rese
+finiscono nei dati grezzi della fonte (`rawdata`) e ogni annuncio dice con che cosa è stato letto («Letto con»)."""
 
 from datetime import UTC, datetime
 from typing import Any
@@ -13,7 +14,7 @@ from sqlmodel import Session, select
 
 from searchjob.core.db import engine
 from searchjob.jobs import limits as round_limits
-from searchjob.jobs import render
+from searchjob.jobs import rawdata, render
 from searchjob.jobs.limits import limits
 from searchjob.jobs.manual import fetch_page
 from searchjob.jobs.models import Source, SourceRecipe
@@ -25,6 +26,7 @@ from searchjob.jobs.sources.base import (
     SearchQuery,
     SourcePaused,
     expand_roles,
+    mark_read_with,
     matches_roles,
 )
 
@@ -64,6 +66,7 @@ class RecipePageAdapter:
             first: list[str] = []
             browser = uses_browser(source, recipe)
             found: list[RawJob] = []  # annunci già nei dati delle pagine rese
+            raw = rawdata.RawRun(source.id)
 
             def fetch(url: str) -> str:
                 if not browser:
@@ -72,7 +75,7 @@ class RecipePageAdapter:
                     return ""  # tetto del browser pieno: paginazione e dettagli si fermano, resta la lista già letta
                 else:
                     html, jobs = render.read_page(url, lim, self.kind, client=client, robots=robots,
-                                                  company=source.name or None)
+                                                  company=source.name or None, raw=raw)
                     found.extend(jobs)
                 first.append(html)
                 return html
@@ -98,7 +101,9 @@ class RecipePageAdapter:
                 cost = estimate_tokens(first[0] if first else "")
                 raise SourcePaused(f"Da aggiornare: il sito è cambiato e la ricetta non legge più gli annunci. "
                                    f"Riscriverla costa circa {cost} token.")
-        return [_raw(i) for i in items if i.get("title") and i.get("url")] + _matching(found, query)
+        read = mark_read_with([_raw(i) for i in items if i.get("title") and i.get("url")],
+                              "browser" if browser else "pagina")
+        return read + _matching(found, query)
 
     @staticmethod
     def _with_local_model(source: Source, query: SearchQuery, client: httpx.Client) -> list[RawJob]:
@@ -116,17 +121,19 @@ class RecipePageAdapter:
             recipe = Recipe.model_validate(row.recipe) if row is not None else None
         robots: dict[str, Any] = {}  # robots.txt condiviso tra la pagina e le sue locandine
         found: list[RawJob] = []
-        if uses_browser(source, recipe):  # fuori dalla sessione: nessuna lettura aperta durante la rete
+        browser = uses_browser(source, recipe)
+        if browser:  # fuori dalla sessione: nessuna lettura aperta durante la rete
             html, found = render.read_page(url, lim, "recipe_page", client=client, robots=robots,
-                                           company=source.name or None)
+                                           company=source.name or None, raw=rawdata.RawRun(source.id))
         else:
             html = fetch_page(url, client, robots, respect_robots=lim.respect_robots, lim=lim)
         with Session(engine) as session:
             jobs = source_postings(session, source, html, url, query.roles, local_only=True, client=client,
                                    robots=robots, lim=lim)
         roles = expand_roles(query.roles)
-        return [j.model_copy(update={"source_kind": "recipe_page"}) for j in jobs
-                if matches_roles(j.title, roles)] + _matching(found, query)
+        read = mark_read_with([j.model_copy(update={"source_kind": "recipe_page"}) for j in jobs
+                               if matches_roles(j.title, roles)], "browser" if browser else "pagina")
+        return read + _matching(found, query)
 
 
 def _matching(jobs: list[RawJob], query: SearchQuery) -> list[RawJob]:
