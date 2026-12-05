@@ -52,6 +52,8 @@ GUARDS = [
           "tests/actions/test_investigate_log.py::test_normal_user_gets_only_own_lines_of_that_request"),
     Guard("8 695", "searchjob/api/routes/actions.py", "superuser=user.is_superuser", "superuser=True",
           "tests/actions/test_investigate_log.py::test_api_investigate_as_normal_user_or_admin"),
+    Guard("8 695", "searchjob/core/actor.py", "set_actor(None)", "None",
+          "tests/core/test_logs.py::test_each_request_starts_without_the_previous_user"),
     # monitor (M1): solo l'amministratore legge il flusso; eventi rivalidati; nomi delle fonti ripuliti
     Guard("errori-monitor-m1", "searchjob/api/routes/monitor.py",
           "get_current_active_superuser(get_current_user(session, token))", "get_current_user(session, token)",

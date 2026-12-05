@@ -67,5 +67,33 @@ def test_lines_of_a_request_carry_user_and_request(log_path: Path, client: TestC
     assert any(line.endswith(": [u=- -] fuori da una richiesta") for line in lines)
 
 
+def test_each_request_starts_without_the_previous_user() -> None:
+    """Con il keep-alive due richieste di fila possono condividere il contesto: utente e richiesta della prima non
+    devono etichettare le righe della seconda (rotte pubbliche, righe prima dell'autenticazione)."""
+    import asyncio
+    import uuid
+
+    from searchjob.core.actor import actor, current_request, set_actor
+
+    async def second_request() -> tuple[object, object]:
+        set_actor(uuid.uuid4(), "POST /api/v1/cv")  # resto della richiesta di A
+        sent: list[object] = []
+
+        async def receive() -> dict[str, object]:
+            return {"type": "http.request", "body": b"", "more_body": False}
+
+        async def send(message: dict[str, object]) -> None:
+            sent.append(message)
+
+        scope = {"type": "http", "asgi": {"version": "3.0"}, "http_version": "1.1", "method": "GET",
+                 "scheme": "http", "path": "/api/v1/non-esiste", "raw_path": b"/api/v1/non-esiste",
+                 "query_string": b"", "root_path": "", "headers": [], "server": ("test", 80), "client": ("b", 1)}
+        await app(scope, receive, send)  # stessa attività, come uvicorn sulla stessa connessione
+        assert sent
+        return actor(), current_request()
+
+    assert asyncio.run(second_request()) == (None, None)
+
+
 def test_tests_never_write_the_real_log() -> None:
     assert settings.SERVER_LOG is False  # conftest.py: nessun file in data/ durante i test
