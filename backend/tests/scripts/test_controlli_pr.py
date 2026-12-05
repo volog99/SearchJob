@@ -2,6 +2,7 @@
 `unisci-tappa.sh` può unire o rilanciare, nomi dei test falliti dai log e tabella dei test instabili. Solo dati finti."""
 
 import importlib.util
+import json
 import subprocess
 import sys
 from pathlib import Path
@@ -95,6 +96,18 @@ def test_kind_cli_never_fails(tmp_path: Path) -> None:
     out = subprocess.run([sys.executable, "-I", str(SCRIPT), "tipo", "a", "b"], cwd=tmp_path, capture_output=True,
                          text=True, check=False)
     assert out.returncode == 0 and out.stdout.strip() == "codice"
+
+
+@pytest.mark.parametrize("cmd", [["runs"], ["esito", "codice"], ["nomi"], ["annota", "t.md", "05/12/2026", "E2E"]])
+def test_cli_output_has_no_carriage_return(tmp_path: Path, cmd: list[str]) -> None:
+    """In `unisci-tappa.sh` un `\\r` resta nelle righe lette con `read -r` (su Windows `gh run view` dà 404)."""
+    text = json.dumps({"statusCheckRollup": _code()}) if cmd[0] in ("runs", "esito") else "FAILED t.py::test_a\n"
+    if cmd[0] == "annota":  # il test c'è già: lo stampa
+        (tmp_path / "t.md").write_text("| t.py | 01/12/2026 | E2E |  |\n", encoding="utf-8")
+        text = "t.py\n"
+    out = subprocess.run([sys.executable, "-I", str(SCRIPT), *cmd], cwd=tmp_path, input=text.encode(),
+                         capture_output=True, check=True, timeout=60).stdout
+    assert out.endswith(b"\n") and b"\r" not in out
 
 
 # --- esito dei controlli ------------------------------------------------------------------------------------------
