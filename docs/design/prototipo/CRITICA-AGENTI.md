@@ -228,6 +228,11 @@ Colonna «Dove»: P = prototipo, S = spec, B = backend, BN = `BACKEND-NUOVO.md`.
 11. Altri profili: **tutto ora** (sede/ibrido/remoto, fuso, paesi, valuta, lordo annuo, B2B, livello, colloquio tecnico).
 12. Fonti remote: **sempre accese**, con la spiegazione di «nessun annuncio adatto».
 13. Salvataggio: **automatico ovunque** con «Ultima modifica · Annulla».
+14. Invio automatico: **predefiniti confermati**, al massimo 3 candidature al giorno e punteggio minimo 75 (già così).
+15. Movimento (C129): **dissolvenza breve tra le pagine**, 160 ms, curva (.2,0,0,1), spenta con prefers-reduced-motion.
+16. Tema (C130): **solo scuro**, niente tema chiaro.
+17. Titolo e lettera (C22): **modificabili prima di «Compilo»**; con l'invio automatico l'agente usa come modello la
+    versione approvata dall'utente. Dopo «Compilo» restano in sola lettura (con «Modifica e ricompila»).
 
 Proposte iniziali dei critici:
 1. **Cassaforte chiusa e chiavi (C6).** (a) Chiavi delle fonti e dell'AI in un livello sbloccato all'avvio con DPAPI di Windows, separato dalla cassaforte di password e documenti: le ricerche continuano davvero. (b) Nessun cambio nel backend; il prototipo dice la verità e il blocco automatico predefinito diventa «Mai». **Consigliata (a)** (anche dal critico F): è l'unica che mantiene la promessa «le ricerche continuano».
@@ -490,3 +495,47 @@ scegliendo «Ibrido» o «Da remoto» nelle Preferenze.
 - `keys.py`: da 94 a 90 controlli perché il blocco B ha spostato «Attività» dalla testata alla barra di stato e lo
   script cercava le finestre solo in testata e barra laterale. Ora le cerca anche nella barra di stato («Attività» e
   «Le mie azioni») e controlla la finestra «Aggiungi» delle Candidature.
+
+### Scelte dell'utente portate (05/12/2026)
+- Invio automatico: predefiniti confermati (3 al giorno, minimo 75): nessun cambio.
+- C129: fatto — dissolvenza di 160 ms con curva (.2,0,0,1) solo quando cambia la pagina (`#page.pgf`), spenta con
+  prefers-reduced-motion. Sostituisce il «non fatto» del blocco A.
+- C130: deciso — solo tema scuro, niente tema chiaro. Sostituisce il «non fatto» del blocco A.
+- C22: fatto — per modulo e portale, prima delle fasi una finestra «Prima di compilare: titolo e lettera» con i due
+  campi modificabili e «Approva e compila»; dopo «Compilo» sola lettura con «Modifica e ricompila». In Impostazioni ›
+  Candidature una riga dice che l'invio automatico usa come modello l'ultima versione approvata. Sostituisce il
+  «fatto diversamente» del blocco B.
+
+## Modifiche dell'utente portate (05/12/2026)
+L'utente ha modificato l'artefatto pubblicato (versione `1796504333-f690`, fatta sopra `1796485337-6f1e`). Base
+ricostruita dal commit `e84933d8` (stesso `build.py`), versione live letta tutta, diff base → live con difflib e
+unione a tre vie (`git merge-file`) sul sorgente attuale. Modifiche trovate e portate in `index.src.html`:
+- CSS in fondo allo stile del sorgente: griglie delle tabelle più visibili, testo più arioso, «scorre la pagina,
+  non i riquadri» (niente barra orizzontale, testo intero che va a capo), Profilo più arioso (`pf-pg`),
+  visualizzatore dei documenti (`dv-sheet`), pagina Statistiche (`st-*`), `.gen-2`, `.f-st.er`.
+- Testata: data e ora del prototipo («Giovedì 3 dicembre 2026 · 10:42»).
+- Pannello: titolo «Giovedì 3 dicembre» e «Dall'ultima volta» tolti (titolo nascosto per i lettori di schermo),
+  riquadro dei numeri in cima (`order:-1`).
+- Pagina «La settimana» tolta (route, dati `WK`, `lastBox`).
+- «Risultati» diventa «Statistiche» (menu, titoli, collegamenti) e la pagina è rifatta per area.
+- Profilo: classe `pf-pg`, sottotitolo tolto, pulsante «Visualizza» su ogni documento con il visualizzatore
+  `docView` (anteprima disegnata pagina per pagina, «Apri l'originale», «Chiudi»).
+- Impostazioni › Generale: «Mostra dettagli tecnici» acceso di serie e senza interruttore; tolti «Pagina che si apre
+  per prima» (si apre sempre il Pannello), «Dati dai documenti» e «Voci che stanno altrove»; «Avvio e chiusura» e
+  «Lingua e date» affiancati (`gen-2`).
+
+Conflitti con le correzioni dei blocchi (vince l'utente; della correzione resta ciò che non contraddice):
+- Testata: il blocco B aveva tolto «Attività» (spostata nella barra di stato); l'ora dell'utente si aggiunge alla
+  testata attuale, «Attività» resta nella barra di stato.
+- Pannello, «Dall'ultima volta»: il blocco B l'aveva reso a chip; l'utente l'ha tolto: tolto.
+- Risultati: il blocco A aveva rifatto le barre (`rsBar` con `role="img"` ed etichetta); vince «Statistiche»
+  dell'utente; `rsBar` accessibile resta definita. In Impostazioni › Candidature resta il testo del blocco C (con il
+  collegamento agli esperimenti), con «Apri Statistiche».
+- Documenti del Profilo: la riga del blocco A (nome file in carattere `code`) più il pulsante «Visualizza».
+- Generale: il blocco A aveva aggiunto «Leggibilità e tastiera» (dimensione del testo, scorciatoie da un tasto):
+  è accessibilità e non contraddice la scelta dell'utente, quindi resta, in fondo alla pagina dopo i suoi riquadri.
+- Barra laterale: tolto il rimando a «La settimana».
+- Tinte: la legenda di Statistiche dell'utente estende il ghiaccio a «candidature, tempi e scadenze»; i titoli dei
+  suoi riquadri sono entrati nel catalogo di `tinte.py` con quel significato.
+- Pubblicata `1796508196-1c8d` sopra `1796504333-f690`. Controlli: `crawl.py` 4999 elementi su 80 rotte, 0 guasti;
+  `keys.py` 102 OK; `tinte.py` 0 errori.

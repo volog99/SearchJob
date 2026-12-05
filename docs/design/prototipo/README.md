@@ -5,7 +5,8 @@ Una pagina HTML unica che simula tutta l'app (pagine, finestre, stati globali) c
 riordino del layout prima di scrivere lo spec. Non è codice dell'app e la CI non la controlla.
 
 - Artefatto: https://claude.ai/artifact/VFBbFEvLRQHKoyS6Z7nXcm (slug `e4bad264-c679-47cd-8391-f0270ca48f7a`,
-  ultima versione pubblicata `1796485337-6f1e`, 05/12/2026, variante F con le correzioni della critica utente).
+  ultima versione pubblicata `1796508196-1c8d`, 05/12/2026: blocchi A–D più le modifiche fatte dall'utente
+  nell'artefatto; elenco e conflitti in `CRITICA-AGENTI.md` › «Modifiche dell'utente portate»).
 - Mockup Design precedente (tavole Grafite): https://claude.ai/artifact/DUav8gvnioRtboeQ89ztnE.
 - Brief dei blocchi: `BRIEF-BLOCCHI.md`; funzioni che richiedono backend nuovo: `BACKEND-NUOVO.md`.
 - Critica del mockup e ricerca UX: `../critica-mockup.md`, `../ricerca-ux.md`.
@@ -103,16 +104,13 @@ uv run python ../docs/design/prototipo/keys.py <stessa cartella> "[\"pannello\",
   - 2 chiavi con password più Ollama (come si presentano le chiavi dei provider);
   - i conteggi delle schede di Annunci sono fissi (non seguono i filtri).
 - Verifica finale dopo i blocchi A, C, B, D (05/12/2026): registro completo (130 voci su 130); `crawl.py` 5022
-  elementi su 81 rotte, 0 guasti; `keys.py` 102 OK; `tinte.py` 0 errori. **Non ripubblicato:** la versione live
-  `1796504333-f690` (05/12/2026 21:58) contiene modifiche dell'utente fatte con «Modifica» sopra `1796485337-6f1e`,
-  che il sorgente non ha. Trovate finora (righe della versione live, contate come `read_artifact`):
-  - 897–968: CSS in coda (griglie più visibili, spaziatura del testo, «scorre la pagina, non i riquadri», Profilo
-    più arioso, visualizzatore dei documenti, stili della pagina Statistiche, `.gen-2`, `.f-st.er`);
-  - 1890–1900: visualizzatore dei documenti caricati (`DVX`, `DVK`, `docView`, clic su `data-docview`);
-  - 2901–2933: `P.risultati` rifatta come pagina «Statistiche» per area (`stBar`, `stK`, `stBox`, `stH`, `stN`, `pct`);
-  - da cercare: 3 righe tolte tra 2150 e 2600, 1 tra 3400 e la fine, e modifiche dentro righe esistenti (per esempio
-    i pulsanti con `data-docview`, che non aggiungono righe).
-  Prima di ripubblicare vanno portate nel sorgente leggendo tutta la versione live (circa 555 KB) e decidendo con
-  l'utente i conflitti con le correzioni dei blocchi (Risultati, Profilo con Suggerimenti).
+  elementi su 81 rotte, 0 guasti; `keys.py` 102 OK; `tinte.py` 0 errori.
+- Modifiche dell'utente portate (05/12/2026): la versione live `1796504333-f690` (fatta dall'utente con «Modifica»
+  sopra `1796485337-6f1e`) è stata letta tutta, confrontata con la base ricostruita dal commit `e84933d8` e unita a
+  tre vie al sorgente; elenco e conflitti in `CRITICA-AGENTI.md`. Applicate anche le scelte dell'utente su C22, C129,
+  C130 e invio automatico. Controlli: `crawl.py` 4999 elementi su 80 rotte (tolta «La settimana»), 0 guasti;
+  `keys.py` 102 OK; `tinte.py` 36 riquadri, 0 errori (catalogo esteso ai riquadri di Statistiche). Pubblicata
+  `1796508196-1c8d`. Per unire di nuovo modifiche fatte nell'artefatto: base = sorgente del commit della versione
+  da cui l'utente è partito, `build.py`, diff con la live, `git merge-file` su `index.src.html`.
 - Prossimo passo: giudizio dell'utente sul prototipo, poi spec del riordino layout con il backend di
   `BACKEND-NUOVO.md`.

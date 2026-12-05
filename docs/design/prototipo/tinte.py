@@ -50,6 +50,16 @@ CATALOGO = {
     "Ruoli": "ricerca",
     "Zona e tragitto": "ricerca",
     "Parole da escludere": "ricerca",
+    # Statistiche (pagina rifatta dall'utente, 05/12/2026): colori per area come nella sua legenda
+    "Ricerca di oggi, per fonte": "ricerca",
+    "Annunci nuovi, ultimi 7 giorni": "ricerca",
+    "Punteggi degli annunci": "valutazione",
+    "Perché perdono punti": "valutazione",
+    "Contratti, tragitti e stipendi": "valutazione",
+    "Candidature: dall'invio all'offerta": "tempo",
+    "Cosa porta risposte": "tempo",
+    "Tempi": "tempo",
+    "Obblighi": "tempo",
 }
 
 FIND = r"""()=>[...document.querySelectorAll('.f-ice,.f-sage,.f-sand')].filter(e=>e.getClientRects().length).map(e=>{
