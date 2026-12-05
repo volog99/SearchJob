@@ -165,6 +165,19 @@ comportarsi come le altre.
   l'apprendimento. Tetto `rendered_pages_per_run` (di serie 10) nel giro di `limits.search_round`, come quello del
   modello locale. Le locandine di una pagina uguale al giro prima (`extract_ai.source_postings`, impronta in
   `Source.config["impronta_locandine"]`) non si rileggono.
+- **Formati, widget, allegati e dati grezzi (J3–J6, piano JS chiuso il 05/12/2026):** `manual.fetch_document` /
+  `read_document` scelgono il lettore per firma (`documents/readers/filetype.py`) e tipo; fogli in
+  `documents/readers/sheets.py` (da xlsx2csv, ODS con tetto); PDF oltre 30 pagine o risposte troppo grandi rifiutati.
+  `jobs/antibot.py` (firme di Crawl4AI e Crawlee) ferma le pagine protette, mai stealth. `jobs/classify.py` e
+  `ats/detect.py` riconoscono anche widget e iframe ATS; adattatori `ats/factorial.py` e `ats/join.py` (GraphQL di sola
+  lettura). `jobs/feeds.py` (RSS/Atom dichiarati nella pagina) e `jobs/sitemap.py` (da Crawlee: XML, testo, gzip con
+  tetti, entità rifiutate) dentro `jsonld` e `agency`; «carica altri» e scorrimento in `render_page` (10 passi).
+  Allegati: `documents/attachments.py` trova i link, `documents/filecheck.py` (oletools, pdfid, ODF, RTF, zip-bomb)
+  controlla il file prima di `ingest.ingest_upload`, `Document.job_id` (0100); rotte `api/routes/job_attachments.py`
+  («Cerca allegati», «Salva nei documenti»). Dati grezzi: `jobs/rawdata.py` (`RawRun` passato dai lettori a
+  `render.read_page`, JSON nostro in `data/grezzi/<id fonte>/`, ultimo giro, 7 giorni, contatti tolti, HAR dal JSON),
+  rotte `api/routes/sources_raw.py` solo per il proprietario del profilo. «Letto con» (`read_with` in `Job.data`) e
+  «Allegati» in `jobs/export.py`. Misure reali: `docs/ottimizzazione/js-formati.md`.
 - **Connettore:** voce in `catalog/connectors.yaml` (schema in `catalog/connectors.py`), verificata da
   `tests/catalog/test_connectors_library.py`; segreti solo nella cassaforte.
 - **Elenco delle fonti dell'utente (E1, 03/12/2026):** `catalog/user_sites.yaml` (nome, indirizzo o null, categoria,
