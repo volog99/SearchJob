@@ -128,6 +128,7 @@ test("finestra «Dati trovati»: annulla un dato aggiunto e accetta uno da confe
 })
 
 // Provider AI liberi §5.1: un documento «da confermare» non parte mai senza un clic; «Annulla» non avvia nulla.
+// Nel dubbio (§5.3) anche «È un documento d'identità?»: senza risposta resta d'identità, «No» vale solo per lui.
 test("documento da confermare: «Leggi con l'AI» chiede prima, «Annulla» non avvia nulla", async ({
   page,
 }) => {
@@ -150,7 +151,7 @@ test("documento da confermare: «Leggi con l'AI» chiede prima, «Annulla» non 
               expiry: null,
               status: "da_confermare",
               status_message:
-                "Può essere un documento d'identità: per leggerlo con Claude serve la tua conferma",
+                "Si legge male e può essere un documento d'identità: per leggerlo con Claude serve la tua conferma",
               ocr_confidence: 31,
               read_method: "ocr",
               cloud_image_ok: false,
@@ -174,6 +175,7 @@ test("documento da confermare: «Leggi con l'AI» chiede prima, «Annulla» non 
           detail: "Serve la tua conferma",
           ask: "identita",
           provider: "Claude",
+          in_doubt: true,
         },
       })
     return route.fulfill({
@@ -195,5 +197,22 @@ test("documento da confermare: «Leggi con l'AI» chiede prima, «Annulla» non 
     .getByRole("button", { name: "Invia solo il testo, questa volta" })
     .click()
   await expect(dialog).toBeHidden()
-  expect(JSON.parse(sent[sent.length - 1]).consent).toEqual(["identita"])
+  const noAnswer = JSON.parse(sent[sent.length - 1])
+  expect(noAnswer.consent).toEqual(["identita"])
+  expect(noAnswer.is_identity).toBeUndefined() // nessuna risposta: il server lo tratta come d'identità
+  await read.click()
+  await expect(dialog.getByTestId("domanda-identita")).toBeVisible()
+  await dialog.getByRole("radio", { name: "No" }).click()
+  await expect(dialog).toContainText("Sarà un documento normale")
+  await dialog
+    .getByRole("button", { name: "Invia solo il testo, questa volta" })
+    .click()
+  await expect(dialog).toBeHidden()
+  const no = JSON.parse(sent[sent.length - 1])
+  expect(no).toMatchObject({ consent: ["identita"], is_identity: false })
+  await read.click()
+  await expect(dialog.getByRole("radio", { name: "No" })).toHaveAttribute(
+    "aria-checked",
+    "false",
+  ) // ogni apertura riparte senza risposta
 })

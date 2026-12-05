@@ -2868,6 +2868,10 @@ export type DocumentAnalyzeIn = {
      * Remember Image
      */
     remember_image?: boolean;
+    /**
+     * Is Identity
+     */
+    is_identity?: boolean | null;
 };
 
 /**
@@ -2886,6 +2890,10 @@ export type DocumentConsentAsk = {
      * Provider
      */
     provider: string;
+    /**
+     * In Doubt
+     */
+    in_doubt?: boolean;
 };
 
 /**
