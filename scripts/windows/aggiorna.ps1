@@ -33,9 +33,10 @@ function Install-Version {
 }
 
 # data\ come nel backup: anche i file nati dopo (es. un -wal della versione nuova) vanno tolti.
+# Restano le cartelle che il backup salta (SKIP_IN_BACKUP di setup_env.py): collaudo è il registro del collaudo.
 function Restore-Data([string]$Root, [string]$Backup) {
     $data = Join-Path $Root "data"
-    Get-ChildItem -LiteralPath $data -Force | Where-Object { $_.Name -notin @("backup", "logs") } |
+    Get-ChildItem -LiteralPath $data -Force | Where-Object { $_.Name -notin @("backup", "logs", "collaudo") } |
         Remove-Item -Recurse -Force
     Get-ChildItem -LiteralPath $Backup -Force | Copy-Item -Destination $data -Recurse -Force
 }

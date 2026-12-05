@@ -116,6 +116,19 @@ def test_failed_step_rolls_back_code_and_data(repos: tuple[Path, Path]) -> None:
     assert "ESITO=False" in output  # nessun rilancio: si riparte con la versione di prima
 
 
+def test_failed_update_keeps_collaudo_registry(repos: tuple[Path, Path]) -> None:
+    """`Restore-Data` non cancella il registro del collaudo (non è nel backup: lo salta `SKIP_IN_BACKUP`)."""
+    app, publisher = repos
+    esiti = app / "data" / "collaudo" / "giri" / "1-20261205" / "esiti.jsonl"
+    esiti.parent.mkdir(parents=True)
+    esiti.write_text('{"voce": "AVV-01"}\n', encoding="utf-8")
+    commit(publisher, "rompe.txt", "passo che non riesce\n", "Versione rotta")
+    git(publisher, "push", "-q", "origin", "main")
+    output, _ = _run(app)
+    assert "torno alla versione di prima" in output
+    assert esiti.read_text(encoding="utf-8") == '{"voce": "AVV-01"}\n'
+
+
 def test_pull_refused_keeps_version_and_warns(repos: tuple[Path, Path]) -> None:
     app, publisher = repos
     mine = commit(app, "mio.txt", "personalizzazione\n", "Personalizzazione")
