@@ -12,7 +12,7 @@ API = settings.API_V1_STR
 def test_obligation_routes(client: TestClient, superuser_token_headers: dict[str, str],
                            normal_user_token_headers: dict[str, str]) -> None:
     h = superuser_token_headers
-    pid = client.post(f"{API}/profiles/", json={"name": f"Obblighi API {uuid.uuid4().hex[:6]}"}, headers=h).json()["id"]
+    pid = client.post(f"{API}/profiles/", json={"name": f"Obblighi API {uuid.uuid4().hex[:12]}"}, headers=h).json()["id"]
     client.put(f"{API}/profiles/{pid}/preferences", json={"zone": "Bergamo"}, headers=h)
     assert client.get(f"{API}/profiles/{pid}/obligations", headers=h).json() == []
     client.put(f"{API}/profiles/{pid}/supports", json=[{"kind": "naspi", "domanda": "2026-11-01"}], headers=h)

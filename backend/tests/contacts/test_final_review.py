@@ -36,7 +36,7 @@ def _profile(db: Session) -> Profile:
 
 
 def _job_contact(db: Session, p: Profile) -> Contact:
-    c = upsert_contact(db, p.id, ContactIn(email=f"hr{uuid.uuid4().hex[:5]}@acme-finta.it"), LinkIn(origin="annuncio"))
+    c = upsert_contact(db, p.id, ContactIn(email=f"hr{uuid.uuid4().hex[:12]}@acme-finta.it"), LinkIn(origin="annuncio"))
     c.expires_at = datetime.now(UTC) + timedelta(days=90)
     db.add(c)
     db.commit()

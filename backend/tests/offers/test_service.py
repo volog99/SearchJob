@@ -19,7 +19,7 @@ TODAY = date(2026, 11, 10)
 @pytest.fixture
 def profile(db: Session) -> Profile:
     owner = db.exec(select(User)).first()
-    p = Profile(owner_id=owner.id, name=f"Offerte {uuid.uuid4().hex[:6]}")  # type: ignore[union-attr]
+    p = Profile(owner_id=owner.id, name=f"Offerte {uuid.uuid4().hex[:12]}")  # type: ignore[union-attr]
     db.add(p)
     db.commit()
     return p

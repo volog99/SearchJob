@@ -32,7 +32,7 @@ PAGES = Path(__file__).parents[1] / "fixtures" / "pages"
 def profile(db: Session) -> Profile:
     owner = db.exec(select(User)).first()
     assert owner is not None
-    p = Profile(owner_id=owner.id, name=f"Rev {uuid.uuid4().hex[:6]}")
+    p = Profile(owner_id=owner.id, name=f"Rev {uuid.uuid4().hex[:12]}")
     db.add(p)
     db.commit()
     return p

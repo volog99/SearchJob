@@ -69,7 +69,7 @@ def site(monkeypatch: pytest.MonkeyPatch, tmp_path) -> list[str]:  # type: ignor
 
 
 def _setup(client: TestClient, h: dict[str, str], db: Session, url: str | None) -> Callable[[str], str]:
-    pid = client.post(f"{API}/profiles/", json={"name": f"Allegati {uuid.uuid4().hex[:6]}"}, headers=h).json()["id"]
+    pid = client.post(f"{API}/profiles/", json={"name": f"Allegati {uuid.uuid4().hex[:12]}"}, headers=h).json()["id"]
     job = Job(profile_id=uuid.UUID(pid), url=url, data={"title": "Magazziniere"}, status="pronto")
     db.add(job)
     db.commit()

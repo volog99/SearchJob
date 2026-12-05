@@ -19,3 +19,5 @@ dist/
 !.env.example
 backend/searchjob/frontend/
 .test-searchjob.db*
+# Copie dell'originale di scripts/mutazioni.py
+*.mutazione

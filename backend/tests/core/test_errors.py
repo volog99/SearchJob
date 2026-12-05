@@ -71,3 +71,21 @@ def test_log_line_never_carries_the_query_string(caplog: pytest.LogCaptureFixtur
         errors.friendly(exc)
     assert "api.adzuna.com/v1/api/jobs/it/search/1" in caplog.text
     assert "CHIAVE-FINTA" not in caplog.text and "ID-FINTO" not in caplog.text
+
+
+def test_smtp_refusals_say_what_to_check() -> None:
+    import smtplib
+
+    auth = friendly(smtplib.SMTPAuthenticationError(535, b"5.7.8 Username and Password not accepted"))
+    assert "password per le app" in auth and "535" not in auth
+    refused = friendly(smtplib.SMTPRecipientsRefused({"x@example.com": (550, b"no such user")}))
+    assert "destinatario" in refused and "550" not in refused
+
+
+def test_a_prefix_is_not_repeated_by_the_unexpected_text() -> None:
+    from searchjob.core.errors import described
+
+    text = described("Errore imprevisto", KeyError("x"))
+    assert text == "Errore imprevisto: riprova più tardi."
+    assert described("Errore imprevisto", RuntimeError("Adzuna: chiave mancante")) == (
+        "Errore imprevisto: Adzuna: chiave mancante")

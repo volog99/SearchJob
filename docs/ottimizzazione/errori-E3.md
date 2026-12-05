@@ -1,0 +1,7 @@
+# Errori della tappa E3
+
+| # | Errore | Gravità | Fase/Task | Regola applicata |
+|---|---|---|---|---|
+| 692 | Script di sostituzione con stringhe Python non grezze: le sequenze di una regex sono diventate caratteri di controllo (backspace) dentro il hook e due test | Banale | E3 errori | Testo con barre rovesciate solo con Edit o Write; nei sorgenti niente caratteri di controllo. Controllo: `backend/tests/test_error_rules_repo.py::test_no_control_characters_in_the_sources` |
+| 693 | Revisione PR #98: sostituito il testo grezzo con `friendly(exc)` si sono persi il testo tecnico che «Indaga» cerca nel registro («/<tipo>») e il motivo dei rifiuti SMTP, e l'errore generico rimandava a una pagina Errori senza voce | Medio | E3 revisione | Prima di nascondere un testo d'eccezione si cerca chi lo legge (indagine, avvisi) e gli si lascia la riga tecnica nel log. Controllo: `backend/tests/actions/test_actions.py::test_investigation_sees_the_technical_line_of_a_failed_task`, `backend/tests/core/test_errors.py::test_smtp_refusals_say_what_to_check` |
+| 694 | Revisione PR #98: «Indaga» su un lavoro in background cercava nel registro «/<tipo>» e prendeva le righe di altri utenti, mandate all'indagatore e, con il testo libero, alla ricerca web | Medio | E3 revisione | Dal registro si prendono solo le righe con l'id del proprio lavoro, mascherate con i dati di chi chiede; al motore di ricerca solo tipo di errore, servizi e codici. Controllo: `backend/tests/actions/test_actions.py::test_investigation_of_a_task_never_takes_another_users_lines` |

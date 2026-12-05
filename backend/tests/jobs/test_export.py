@@ -97,7 +97,7 @@ def test_export_endpoint_lists_saved_attachments(client, normal_user_token_heade
     from searchjob.documents.models import Document
 
     h = normal_user_token_headers
-    pid = uuid.UUID(client.post(f"{settings.API_V1_STR}/profiles/", json={"name": f"Export {uuid.uuid4().hex[:6]}"},
+    pid = uuid.UUID(client.post(f"{settings.API_V1_STR}/profiles/", json={"name": f"Export {uuid.uuid4().hex[:12]}"},
                                 headers=h).json()["id"])
     job = Job(profile_id=pid, data={"title": "Con allegati", "read_with": "browser"})
     db.add(job)
