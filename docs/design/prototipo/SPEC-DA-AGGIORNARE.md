@@ -32,3 +32,11 @@ Righe da portare negli spec quando la variante F entra nell'app. Spec: `rg` = `2
 | principale, Profilo | «Modifica» sul posto per Dati personali ed Esperienze, salvataggio automatico; il campo cambiato prende la fonte «inserito a mano» | C125, scelta 13 |
 | principale, apprendimento dei siti | «Apri la pagina di accesso» nel browser controllato e riconoscimento automatico dell'accesso; lessico «istruzioni di lettura» al posto di «ricetta» | C2, C69 |
 | principale, nomi | «soglia» ovunque (non «soglia di affinità»); «Copia dell'annuncio» per l'archivio, «Salvati» per i segnati | C72 |
+| principale, Candidature | «Aggiungi»: link, testo, foto dell'annuncio letta dall'AI, candidatura fatta fuori con canale e data; tutto nel Registro delle ricerche. Segnalibro «Aggiungi a SearchJob» spiegato in Impostazioni › Fonti | C4, scelta 3 |
+| principale, Preferenze | «Dove vuoi lavorare: in sede · ibrido · da remoto» come prima voce di Zona e tragitto (anche nel primo avvio) e nel punteggio; gruppo «Lavoro da remoto e all'estero»; livello; tirocinio e graduate program; soglia della partita IVA; unità dello stipendio e valuta scelte una volta | C31, C32, C83, C84, scelta 11 |
+| principale, Primo avvio | passo AI con la via consigliata in base alla memoria del PC; senza scelta il pulsante dice «Continua senza AI» | C33 |
+| principale, Profilo | sezione «Suggerimenti» (documenti, competenze, corsi per le lacune ricorrenti, date mancanti) con perché, peso, azione e «Non mi interessa» | richiesta dell'utente, C42 (corsi) |
+| principale, Aziende e Contatti | agenzie per il lavoro con iscrizione, referente e richiamo; «Chi conosco qui»; link alle recensioni | C119, C122, C86 |
+| principale, Colloquio | tipo di colloquio (risorse umane, tecnico, in inglese, di gruppo) | C85 |
+| principale, Offerta | «Rispetto al mercato» dagli annunci raccolti | C124 |
+| principale, Valutazione | criteri «Dove si lavora» e «Livello diverso»; riga del limite d'età nel «Perché»; WhatsApp da solo non è un segno di truffa | C31, C84, C121, C114 |

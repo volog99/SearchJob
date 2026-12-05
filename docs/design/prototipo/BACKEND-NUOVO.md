@@ -236,3 +236,42 @@ Cosa c'è già e cosa serve di nuovo per le correzioni di usabilità.
   (`mail_check.py`, c'è già) non trova la conferma; contatori e badge dallo stesso conteggio.
 - **Ordine «Migliori vicino a casa» (C24):** nuovo il criterio dichiarato: punteggio meno 1 punto per ogni minuto
   di tragitto oltre i 15, mostrato accanto al punteggio.
+
+## Blocco D, utente e funzioni mancanti (05/12/2026)
+- **Inserimento manuale (C4, scelta 3):** c'è già l'annuncio incollato come link o testo con valutazione
+  (`jobs/manual.py`, `import_manual`) e la lettura di immagini (`read_scan` dei documenti). Nuovi: la foto di un
+  annuncio caricata dall'utente (stessa lettura animata, poi `import_manual` sul testo letto); la «candidatura fatta
+  fuori» con canale (passaparola, agenzia, di persona, telefono, email, sito: `Application.channel` oggi vale
+  email/modulo) e data; gli annunci aggiunti a mano nel Registro (`obligations/journal.py` legge già candidature,
+  annunci salvati e corsi); il segnalibro «Aggiungi a SearchJob»: endpoint locale che riceve indirizzo e testo dalla
+  pagina del browser, con un token e il controllo dell'origine.
+- **Dove vuoi lavorare (C31):** c'è già `Preferences.work_modes` (`profiles/preferences.py`); nuovo che il punteggio
+  lo usi (criterio «Dove si lavora», 8 punti) e i giorni in ufficio al massimo per l'ibrido.
+- **Remoto ed estero (C32):** nuovi in `Preferences`: differenza di fuso massima, paesi dell'azienda, dove si può
+  lavorare in regola, tipi di assunzione (dipendente in Italia, azienda estera o EOR, B2B), soglia della partita IVA;
+  nelle fonti remote il conteggio degli scarti per motivo (lavoro al computer, solo USA, fuso).
+- **Avvisi via email (C34):** c'è già il riconoscimento di LinkedIn, Indeed, Subito, Jobrapido e delle agenzie
+  (`jobs/sources/email_alert.py`); nuova solo la guida in 3 passi e la fonte mostrata come «LinkedIn via email».
+- **Unità dello stipendio (C83):** c'è già `salary_unit` (netto al mese o RAL) e `rules.monthly_net`; nuovi la valuta
+  e la conversione al cambio del giorno con la data.
+- **Livello e contratti (C84):** nuovi il livello (junior, intermedio, senior) con il criterio «Livello diverso»,
+  «Tirocinio» e «Graduate program» tra i contratti delle Preferenze.
+- **Tipo di colloquio (C85):** c'è già la scheda (`applications/interview.py`); nuovi il tipo (risorse umane, tecnico,
+  in inglese, di gruppo) con domande e simulazione per tipo e lingua.
+- **Reputazione e «Chi conosco qui» (C86, C122):** i link alle recensioni sono solo indirizzi di ricerca costruiti
+  dall'interfaccia; nuovo l'import del CSV delle connessioni LinkedIn (resta sul PC, mai all'AI) abbinato per azienda.
+- **Agenzie (C119):** c'è già l'elenco (`jobs/data/agencies.yaml`) e `agencies_excluded`; nuovi iscrizione, referente,
+  richiamo ogni 2 settimane (scadenza nei Contatti) e missioni sull'azienda di tipo agenzia.
+- **Moduli online (C120):** c'è già l'agente generico (`applications/forms/agent.py`) e il riconoscimento dei sistemi
+  (`jobs/sources/ats/detect.py`); nuove le mappe dei campi per InRecruiting, Greenhouse, Lever, SmartRecruiters,
+  Workday e Zucchetti.
+- **Limite d'età (C121):** nuovo il riconoscimento di «massimo N anni» nel testo, come riga del «Perché».
+- **Fascia di mercato (C124):** nuova l'aggregazione degli stipendi degli annunci già raccolti (mansione, raggio, 60
+  giorni); c'è già la lettura degli importi (`jobs/manual.parse_salary_it`, `rules.monthly_net`).
+- **Primo avvio, AI consigliata (C33):** nuova la lettura della memoria del PC (senza dipendenze: API di sistema) per
+  consigliare una via.
+- **Profilo › Suggerimenti:** ci sono già `cv/quality.py` (Suggestion: date, buchi), `jobs/learning.py`
+  (`recurring_gaps`: lacune → corsi) e `api/routes/courses.py` (ricerca solo al clic, «seguito» nel Registro,
+  riassunto con l'AI). Nuovi: un endpoint che riunisce requisiti mancanti degli annunci salvati e scartati,
+  attestati e patenti chiesti, controlli del CV, con il peso preso dai criteri del punteggio; «Non mi interessa»
+  ricordato per profilo.

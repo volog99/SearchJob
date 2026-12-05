@@ -435,3 +435,53 @@ Compiti del critico rifatti con Playwright (1366×768, `scratchpad/fix-B/tasks.p
 | 8. Offerte | 1 + 2; pulsante sotto la piega | 1 + 1; 0: «Apri l'email pronta» visibile |
 | 9. Cosa non funziona | 1; 3 centri, gergo | 2 (Avvisi › Apri Da sistemare); 0: un centro, niente uv/401/Fetch nei titoli |
 | 10. Budget | 1 campo; fallisce in silenzio | 1 campo; 0: «abc» errore, 0,20 € avviso in riga, 3,00 € salvato con toast |
+
+### Blocco D: utente e funzioni mancanti (05/12/2026)
+Funzioni da backend in `BACKEND-NUOVO.md` («Blocco D»), modifiche allo spec in `SPEC-DA-AGGIORNARE.md`. Il prototipo ha
+un solo utente finto (Marco, magazziniere): niente selettore di persone; i campi per gli altri profili si vedono
+scegliendo «Ibrido» o «Da remoto» nelle Preferenze.
+
+- C4: fatto (scelta 3) — Candidature › «Aggiungi»: link, testo, foto (stessa lettura animata dei documenti, poi la
+  valutazione), «Candidatura fatta fuori» con canale e data; tutto entra nel Registro delle ricerche (anche da
+  Obblighi › Registro). Segnalibro «Aggiungi a SearchJob» spiegato in Impostazioni › Fonti › Aggiungi dal browser.
+- C31: fatto (scelta 11) — «Dove vuoi lavorare» prima voce di Zona e tragitto, giorni in ufficio con l'ibrido, zona e
+  tragitto messi da parte con il solo remoto; stessa domanda nel primo avvio; criterio «Dove si lavora» nei pesi.
+- C32: fatto — gruppo «Lavoro da remoto e all'estero» (fuso, paesi, dove lavori in regola, dipendente estero o EOR,
+  B2B); la riga delle fonti remote dice i motivi dello scarto (27 lavori al computer, 5 solo USA, 2 fuso).
+- C33: fatto — il passo AI consiglia la chiave a consumo leggendo la memoria del PC, nomi tecnici in piccolo, chi paga
+  detto chiaro; senza scelta il pulsante è «Continua senza AI» con la conseguenza scritta.
+- C34: fatto — riga «Avvisi via email» con i portali riconosciuti dal backend e «Come si attiva» in 3 passi; un annuncio
+  arriva come «LinkedIn via email».
+- C82: fatto — due passi guidati (verifica in due passaggi, password per le app) e «Anche senza posta collegata
+  funziona» ben visibile.
+- C83: fatto diversamente — unità (netto al mese o lordo all'anno) e valuta scelte nelle Preferenze e usate uguali in
+  Nuova ricerca, l'altra come stima; gli stipendi dentro gli annunci restano nel testo dell'annuncio.
+- C84: fatto — Livello (junior, intermedio, senior), Tirocinio e Graduate program, «Partita IVA senza punti in meno da
+  … €» quando la partita IVA o il B2B sono scelti; criterio «Livello diverso».
+- C85: fatto — tipo di colloquio nella scheda (risorse umane, tecnico, in inglese, di gruppo) con domande proprie e
+  simulazione nel tipo e nella lingua scelti; risposte solo dalla Banca risposte e dal Profilo.
+- C86: fatto — «Reputazione» in Aziende con link di ricerca alle recensioni (nessuna lettura automatica); le note
+  diventano «Note e cosa hai sentito».
+- C114: fatto — WhatsApp o Telegram da soli non bastano, serve un secondo segno.
+- C115: fatto — la spesa nella barra di stato dice «la paghi tu al fornitore», con il tetto al passaggio, e porta al
+  Budget.
+- C119: fatto — aziende di tipo «Agenzia per il lavoro» (Gi Group, Randstad) con la scheda Agenzie in Aziende: iscrizione, referente nei
+  Contatti, richiamo ogni 2 settimane con «Ho chiamato oggi» e Annulla, missioni; collegata dalla riga Agenzie in
+  Fonti.
+- C120: fatto diversamente — Impostazioni › Candidature dice quali sistemi di moduli l'agente conosce già e che sugli
+  altri si ferma sui campi che non capisce; nessuna compilazione dimostrativa per ogni sistema.
+- C121: fatto — riga del limite d'età nel «Perché» di Felsinea Trasporti; per l'eccezione della NASpI rimanda al
+  Centro per l'impiego, perché la regola è da verificare.
+- C122: fatto — «Chi conosco qui» in Aziende (dai Contatti e dal CSV delle connessioni LinkedIn, che resta sul PC), con
+  «Chiedi una presentazione».
+- C123: non fatto — notifiche sul telefono sospese dalla decisione del 03/12/2026 (solo PC).
+- C124: fatto — «Rispetto al mercato» nell'Offerta, solo dagli annunci raccolti; la conversione delle valute sta nelle
+  Preferenze.
+- Corsi (C42, passati al blocco D): fatto — in Profilo › Suggerimenti, legati alle lacune che tornano (SAP, patente C),
+  trovati solo al clic, con «Riassumi» e «Lo seguo» che entra nel Registro.
+- Profilo › Suggerimenti (richiesta dell'utente): fatto — patente C, SAP, attestato HACCP, mese d'inizio mancante; per
+  ognuno perché, peso, azione e «Non mi interessa» con Annulla. Il dato da confermare non si ripete: resta in cima al
+  Profilo e in Da sistemare. Le righe «manca» del Profilo rimandano ai Suggerimenti.
+- `keys.py`: da 94 a 90 controlli perché il blocco B ha spostato «Attività» dalla testata alla barra di stato e lo
+  script cercava le finestre solo in testata e barra laterale. Ora le cerca anche nella barra di stato («Attività» e
+  «Le mie azioni») e controlla la finestra «Aggiungi» delle Candidature.
