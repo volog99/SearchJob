@@ -7,7 +7,7 @@ from typing import Any
 
 import httpx
 
-from searchjob.ai import runner, subscription
+from searchjob.ai import preferred, runner, subscription
 from searchjob.ai.catalog import ModelInfo, load_catalog
 from searchjob.ai.models import ProviderConnection
 from searchjob.ai.providers.anthropic import AnthropicProvider
@@ -106,13 +106,15 @@ def check_ai(conn: ProviderConnection, api_key: str | None) -> KeyCheck:
     return KeyCheck(ok=True, offers=offers_for(models), **credit)
 
 
-def would_use(model_ids: list[str], level: str) -> list[dict[str, str | None]]:
+def would_use(model_ids: list[str], level: str, provider: str = "ollama") -> list[dict[str, str | None]]:
     """Per ogni ruolo, il modello che SearchJob sceglierebbe con i soli modelli di questa chiave. Non salva nulla."""
     ids = set(model_ids)
-    available = [m for m in load_catalog() if m.id in ids]
+    ollama = provider == "ollama"  # NuExtract si usa solo lì (`runner.catalog_for`)
+    available = [m for m in load_catalog() if m.id in ids and (ollama or m.id not in preferred.PREFERRED.values())]
     out: list[dict[str, str | None]] = []
     for spec in ordered_roles(runner.ROLES_DIR):
         rec = recommend(spec.requirements, [m for m in available if m.serves(spec.name)],
                         spec.requirements.level or level)  # type: ignore[arg-type]
+        rec = preferred.prefer(spec.name, rec, ollama and preferred.PREFERRED.get(spec.name) in ids)
         out.append({"role": spec.label, "model": rec.best.id if rec.best else None})
     return out

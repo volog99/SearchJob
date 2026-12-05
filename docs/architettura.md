@@ -142,6 +142,10 @@ comportarsi come le altre.
 - **Modelli specializzati:** `ai/providers/nuextract.py` avvolge il provider Ollama e cambia formato solo per i
   modelli NuExtract (template dallo schema, istruzioni da `roles/<ruolo>/skills/nuextract.md`, limiti dello schema
   applicati alla risposta). `roles:` in `catalog/models.yaml` limita un modello ai ruoli che sa fare.
+- **Predefinito installato (N1, 05/12/2026):** `ai/preferred.py` mette NuExtract in testa per l'Estrattore (catena
+  «auto», consigliato in Impostazioni → AI, scelta iniziale, esito della «Verifica») solo se l'ultima verifica di un
+  collegamento Ollama lo ha elencato; dopo una scelta fissa è la prima riserva. Con tetto 0 del modello locale il
+  predefinito (e gli altri locali) si saltano se c'è un modello non locale (`no_default_local`).
 - **Estrattore con NuExtract (E3a, 04/12/2026):** `jobs/sources/extract_ai.py` chiede a `runner.first_model` chi legge
   per primo. Con NuExtract sul PC il testo si spezza in finestre (`jobs/sources/windows.py`: 8.000 token stimati a 3,5
   caratteri, sovrapposizione 10%, al massimo 3 finestre per pagina) mandate solo ai modelli locali

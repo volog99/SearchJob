@@ -113,6 +113,12 @@ def local_room() -> bool:
     return current is None or current.used < current.cap
 
 
+def local_off() -> bool:
+    """In questo giro il modello locale è spento (tetto 0)?"""
+    current = _round.get()
+    return current is not None and current.cap <= 0
+
+
 def deferred_reason() -> str:
     current = _round.get()
     return current.deferred_reason() if current else ""
