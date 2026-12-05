@@ -86,7 +86,16 @@ GUARDS = [
     # difetti P5 D10: all'indagatore la riga tecnica, ma senza cartella dell'utente, credenziali negli indirizzi e
     # chiavi; all'utente il testo dell'AI senza nomi di eccezioni
     Guard("errori-difetti-p5-d10", "searchjob/actions/service.py",
-          'text = text.replace(home, "~")', "text = text", "tests/actions/test_messages.py"),
+          'return _scrub(" ".join(_HOME.sub("~", text).split()))', 'return _scrub(" ".join(text.split()))',
+          "tests/actions/test_messages.py"),
+    Guard("errori-difetti-p5-d10", "searchjob/actions/service.py",
+          '+ r"(?![\\w.-])", re.I)', '+ r"(?![\\w.-])")', "tests/actions/test_messages.py"),
+    Guard("errori-difetti-p5-d10", "searchjob/core/db.py",
+          "hide_parameters=True,", "hide_parameters=False,", "tests/actions/test_messages.py"),
+    Guard("errori-difetti-p5-d10", "searchjob/actions/service.py",
+          'text = _SQL_VALUES.sub("[parameters: •••]", text)', "text = text", "tests/actions/test_messages.py"),
+    Guard("errori-difetti-p5-d10", "searchjob/actions/service.py",
+          '|IMAP4(?:_SSL)?\\.(?:error|abort|readonly)|gaierror|herror)")', ')")', "tests/actions/test_messages.py"),
     Guard("errori-difetti-p5-d10", "searchjob/actions/service.py",
           '_EMAIL.sub("<EMAIL>", redact(_URL_USER.sub(r"\\1•••@", text)))', '_EMAIL.sub("<EMAIL>", text)',
           "tests/actions/test_messages.py"),

@@ -31,6 +31,7 @@ _EXC_PAREN = re.compile(rf"\s*\({_EXC}\)")
 _EXC_LEAD = re.compile(rf"^{_EXC}:.*$", re.S)
 _EMAIL = re.compile(r"[\w.+-]+@[\w-]+\.[\w.-]+")
 _URL_USER = re.compile(r"(\b[a-z][\w+.-]*://)[^/\s@]+@", re.I)  # «https://utente:password@host»
+_SQL_VALUES = re.compile(r"\[parameters: .*")  # valori di una query SQL (hash, JSON del profilo): fino a fine riga
 # (metodo, frammento del percorso) → nome dell'azione; il primo che corrisponde vince
 LABELS: list[tuple[str, str, str]] = [
     ("POST", "/agent-errors/{id}/apply", "Applica la regola proposta"),
@@ -111,6 +112,7 @@ def _scrub(text: str) -> str:
     """Senza password, chiavi, credenziali o parametri negli indirizzi, email; pseudonimizzato e corto."""
     text = _TOKEN.sub("•••", _BEARER.sub(r"\1•••", _SECRET.sub(r"\1•••", text)))
     text = _EMAIL.sub("<EMAIL>", redact(_URL_USER.sub(r"\1•••@", text)))
+    text = _SQL_VALUES.sub("[parameters: •••]", text)  # registri di prima di `hide_parameters` (core.db)
     return pseudonymize(text, PiiMap(), {})[:500]
 
 
@@ -121,18 +123,35 @@ def clean_message(text: str | None) -> str | None:
     return _scrub(_readable(" ".join(str(text).split())))
 
 
+def home_pattern(home: str) -> re.Pattern[str]:
+    """La cartella dell'utente in ogni forma in cui la scrive Python: barre normali, rovesciate o raddoppiate (repr di
+    un percorso, «'C:\\\\Users\\\\nome'»), disco e nomi in minuscolo o maiuscolo."""
+    parts = [re.escape(part) for part in re.split(r"[\\/]+", home)]
+    return re.compile(r"[\\/]+".join(parts) + r"(?![\w.-])", re.I)
+
+
+_HOME = home_pattern(str(Path.home()))
+
+
 def clean_log_line(text: str) -> str:
     """Per l'indagatore: la riga del registro tiene il testo tecnico dell'eccezione («RuntimeError: smtp 535 …»),
-    senza segreti, email né la cartella dell'utente."""
-    for home in dict.fromkeys((str(Path.home()), Path.home().as_posix())):
-        text = text.replace(home, "~")
-    return _scrub(" ".join(text.split()))
+    senza segreti, email, valori delle query SQL né la cartella dell'utente."""
+    return _scrub(" ".join(_HOME.sub("~", text).split()))
+
+
+# nomi che il modello può riprendere dal registro: anche quelli senza «Error» (smtplib, imaplib, socket) e il traceback
+_AI_EXC = (r"(?:[\w.]+\.)?(?:[A-Z]\w*(?:Error|Exception|Locked|Timeout|Disconnected|Refused)"
+           r"|IMAP4(?:_SSL)?\.(?:error|abort|readonly)|gaierror|herror)")
+_AI_EXC_PAREN = re.compile(rf"\s*\({_AI_EXC}\)")
+_AI_EXC_NAME = re.compile(rf"\b{_AI_EXC}\b:?")
+_AI_TRACEBACK = re.compile(r"\bTraceback\b(?: \(most recent call last\))?:?")
 
 
 def without_exception_names(text: str) -> str:
     """Testo dell'AI mostrato all'utente: via i nomi delle eccezioni che può aver ripreso dal registro."""
-    text = _EXC_PAREN.sub("", text)
-    return re.sub(rf"\b{_EXC}\b:?", lambda m: "" if m[0].endswith(":") else "errore", text).replace("  ", " ")
+    text = _AI_TRACEBACK.sub("registro", _AI_EXC_PAREN.sub("", text))
+    text = _AI_EXC_NAME.sub(lambda m: "" if m[0].endswith(":") else "errore", text)
+    return re.sub(r" {2,}", " ", text)
 
 
 def mask_owner(session: Session, user_id: uuid.UUID, texts: list[str]) -> list[str]:

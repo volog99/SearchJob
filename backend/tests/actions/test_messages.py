@@ -1,6 +1,7 @@
 """Nomi delle azioni e messaggi del registro: in italiano, senza segreti e senza parole mascherate per sbaglio."""
 
 import pytest
+from sqlmodel import Session
 
 from searchjob.actions.service import (
     clean_log_line,
@@ -82,6 +83,40 @@ def test_log_line_keeps_the_technical_text_without_secrets(text: str, secret: st
     assert secret not in out and out.split(":")[0] == text.split(":")[0]  # il nome dell'eccezione resta
 
 
+@pytest.mark.parametrize("line", [
+    r"FileNotFoundError: [Errno 2] No such file or directory: 'C:\\Users\\Mario\\Documenti\\cv.pdf'",
+    r"  File 'c:\users\mario\Documenti\cv.pdf', line 3",  # disco e cartelle in minuscolo
+    "PermissionError: 'C:/Users/MARIO/Documenti/cv.pdf'",
+])
+def test_windows_user_folder_in_any_form(line: str, monkeypatch: pytest.MonkeyPatch) -> None:
+    from searchjob.actions import service
+
+    monkeypatch.setattr(service, "_HOME", service.home_pattern("C:\\Users\\Mario"))
+    out = clean_log_line(line)
+    assert "mario" not in out.lower() and "Documenti" in out and "~" in out
+
+
+def test_sql_parameters_never_leave(db: Session) -> None:
+    """Un IntegrityError vero: il motore non scrive i valori, e una riga di un registro di prima viene coperta."""
+    from sqlalchemy.exc import IntegrityError
+    from sqlmodel import Session as NewSession
+
+    from searchjob.core.db import engine
+    from searchjob.models import User
+    from tests.utils.user import create_random_user
+
+    existing = create_random_user(db)
+    with NewSession(engine) as other:
+        other.add(User(email=existing.email, hashed_password="hash_marcatore_segreto"))
+        with pytest.raises(IntegrityError) as caught:
+            other.commit()
+    text = str(caught.value)
+    assert "[SQL:" in text and "hash_marcatore_segreto" not in text and existing.email not in text
+    old = "[parameters: ('mario@esempio.it', 'hash_marcatore_segreto', 1, '{\"basics\": {}}')]"
+    assert "hash_marcatore_segreto" not in clean_log_line(old)
+    assert clean_log_line("[SQL: INSERT INTO user (email) VALUES (?)]") == "[SQL: INSERT INTO user (email) VALUES (?)]"
+
+
 def test_log_line_without_the_user_folder() -> None:
     from pathlib import Path
 
@@ -103,3 +138,20 @@ def test_ai_text_without_exception_names() -> None:
     assert without_exception_names("Risposta RuntimeError: smtp 535 (SMTPAuthenticationError).") == \
         "Risposta smtp 535."
     assert without_exception_names("Un httpx.ConnectError di rete") == "Un errore di rete"
+
+
+@pytest.mark.parametrize("text", [
+    "Il server ha chiuso (SMTPServerDisconnected)", "Rifiutato: smtplib.SMTPRecipientsRefused",
+    "Risposta imaplib.IMAP4.error: LOGIN failed", "Connessione IMAP4.abort durante la lettura",
+    "Nome del server sconosciuto (socket.gaierror)", "Nel Traceback (most recent call last): si vede il guasto",
+])
+def test_ai_text_without_mail_and_socket_errors(text: str) -> None:
+    out = without_exception_names(text)
+    assert not any(word in out for word in ("SMTP", "IMAP4", "gaierror", "Traceback")), out
+
+
+@pytest.mark.parametrize("text", [  # falso positivo: i nomi dei protocolli restano
+    "Controlla il server SMTP e la porta IMAP", "Attiva IMAP nelle impostazioni di Gmail",
+])
+def test_protocol_names_stay(text: str) -> None:
+    assert without_exception_names(text) == text

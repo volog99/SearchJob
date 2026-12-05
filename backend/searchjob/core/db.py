@@ -9,6 +9,9 @@ _is_sqlite = settings.DATABASE_URL.startswith("sqlite")
 engine = create_engine(
     settings.DATABASE_URL,
     pool_pre_ping=True,
+    # i valori delle query (hash delle password, JSON del profilo) non finiscono negli errori né nel registro, che
+    # «Indaga» manda all'AI
+    hide_parameters=True,
     connect_args={"check_same_thread": False, "timeout": 30} if _is_sqlite else {},
 )
 

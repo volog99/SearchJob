@@ -1,6 +1,7 @@
 """«Indaga» manda all'AI solo le righe del registro che riguardano l'azione (analisi S11)."""
 
 import json
+import re
 import uuid
 from pathlib import Path
 
@@ -63,9 +64,10 @@ def _write_real_log(path: Path, entries: list[tuple[User | None, str | None, str
         if not with_traceback:
             logging.getLogger("searchjob.prova").warning(text)
             return
-        try:
+        try:  # «file:<percorso>»: un FileNotFoundError vero, con il percorso come lo scrive Python
+            open(text[5:]) if text.startswith("file:") else None  # noqa: SIM115
             raise RuntimeError(text)
-        except RuntimeError:
+        except (RuntimeError, FileNotFoundError):
             logging.getLogger("uvicorn.error").exception("Exception in ASGI application")
 
     logs.setup_server_log()
@@ -190,8 +192,10 @@ def test_investigator_gets_the_technical_line_without_secrets(db: Session, tmp_p
     monkeypatch.setattr(logs, "LOG_PATH", path)
     a, b = _two_users(db)
     a_id, b_id = "6ec0bd7f-11c0-43da-975e-2a8ad9ebae0b", "1b9d6bcd-bbfd-4b2d-9b5d-ab8dfbbd4bed"
+    missing = Path.home() / "Documenti_finti" / "cv_marcatore.pdf"
     _write_real_log(path, [(a, "POST " + APPLY.format(a_id), TECH, True),
-                           (b, "POST " + APPLY.format(b_id), "smtp 550 marcatore_b", True)])
+                           (b, "POST " + APPLY.format(b_id), "smtp 550 marcatore_b", True),
+                           (a, "POST " + APPLY.format(a_id), f"file:{missing}", True)])
     profile = Profile(owner_id=a.id, name="Giada", sheet={"basics": {"name": "Giada Verdoni"}})
     db.exec(delete(ProviderConnection))  # type: ignore[call-overload]
     db.add_all([profile, ProviderConnection(kind="api", provider="anthropic", label="cloud")])
@@ -206,10 +210,12 @@ def test_investigator_gets_the_technical_line_without_secrets(db: Session, tmp_p
     out = investigate.investigate(db, a.id, row.id)
     sent = fake.sent_text()
     assert "RuntimeError: smtp 535 rifiutato da smtp.finto.it" in sent  # il testo tecnico arriva
-    home = str(Path.home())
-    for secret in ("giada.verdoni", "Verdoni", "utente-finto", "pw-finta-77", "tok-finto-123", "sk-finta", home,
-                   json.dumps(home)[1:-1], "marcatore_b"):
+    for secret in ("giada.verdoni", "Verdoni", "utente-finto", "pw-finta-77", "tok-finto-123", "sk-finta",
+                   "marcatore_b"):
         assert secret not in sent, secret
+    # il percorso del FileNotFoundError (su Windows con le barre raddoppiate) arriva senza la cartella dell'utente
+    assert "FileNotFoundError" in sent and "Documenti_finti" in sent
+    assert not re.search(re.escape(Path.home().name) + r"[\\/]+Documenti_finti", sent, re.I)
     assert "RuntimeError" not in out["causa"] and "SMTPAuthenticationError" not in out["causa"]
     assert "535" in out["causa"] and "ConnectError" not in out["soluzione"]
 
