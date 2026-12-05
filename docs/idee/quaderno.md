@@ -68,7 +68,7 @@ negli spec e nei piani linkati; qui solo il perché e ciò che resta aperto.
   per le immagini, model2vec già in `data/models/`), niente di Ryzhuk o altro. SearchJob avvia un **suo** Ollama con
   quei modelli; se trova un Ollama già acceso chiede all'utente di chiuderlo, senza conflitti. Sostituisce il «niente
   installer». Costi detti: NuExtract occupa 3,2 GB anche nell'Ollama comune finché non lo si toglie da lì; su un PC
-  senza scheda grafica i modelli vanno sulla CPU, lenti. Da fare dopo Stabilità 2: idea → riuso (Ollama portabile,
+  senza scheda grafica i modelli vanno sulla CPU, lenti. Solo a progetto concluso (dopo Stabilità e T6–T17), Ollama di SearchJob compreso: idea → riuso (Ollama portabile,
   Tesseract, Python) → spec con ok del capo → piano. Mai i dati personali di `data/` in chiaro sulla chiavetta.
 
 ## Stato al 04/12/2026 (aggiornare)
