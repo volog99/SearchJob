@@ -34,7 +34,7 @@ Dato di partenza misurato da Carlo con un'euristica a parole chiave: 551 voci; c
 
 | Tappa | Contenuto | Stato | PR | Note |
 |---|---|---|---|---|
-| E1 | Analisi della copertura | in corso (05/12) | | |
+| E1 | Analisi della copertura | in revisione (05/12) | | |
 | E2 | Controlli, categorie più numerose | in attesa di `stabilita-2` e `processo-2` | | |
 | E3 | Controlli | in attesa | | |
 | E4 | Controlli e lezioni per area | in attesa | | |
