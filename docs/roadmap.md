@@ -73,7 +73,7 @@ Com'è fatto il sistema: [`architettura.md`](architettura.md). Regole: [`../AGEN
 - [x] **Piano [Siti JavaScript, formati e download dei dati](superpowers/plans/2026-12-04-js-formati.md)**
   (richiesta dell'utente, 04/12/2026; spec e piano approvati il 04/12/2026): classificazione corretta, lettura col
   browser, PDF/Word/Excel/locandine/widget ATS/RSS/sitemap, allegati nei Documenti, dati grezzi ed esportazione
-  arricchita. Tappe J0–J7 unite il 04-05/12/2026 (#47, #48, #51, #55, #60, #68, #67, #72, J7 #PR); esito nel
+  arricchita. Tappe J0–J7 unite il 04-05/12/2026 (#47, #48, #51, #55, #60, #68, #67, #72, J7 #73); esito nel
   registro del piano, prova e retrospettiva in [`ottimizzazione/js-formati.md`](ottimizzazione/js-formati.md).
   - [ ] **Da correggere prima dei giri col browser (errore Grave 635):** i dati JSON della pagina resa diventano
     annunci anche quando non lo sono (717 annunci falsi dalla lista dei fornitori di un banner dei cookie). Più
