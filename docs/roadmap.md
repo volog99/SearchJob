@@ -24,6 +24,20 @@ Com'è fatto il sistema: [`architettura.md`](architettura.md). Regole: [`../AGEN
   richiesta. Il blocco della [proposta del 03/12/2026](proposte/2026-12-03-dopo-otto-funzioni.md) è chiuso: voci
   1, 2, 3, 4 e 7 fatte, 5 e 6 rimandate, 8–10 non si fanno (decisione dell'utente, 03/12/2026).
 - **Ultimo intervento:**
+  - Difetti della prova P5 (05/12/2026), D1–D7 uniti:
+    - D1 (#101): i valori dei campi etichettati dei documenti d'identità tolti prima del cloud (`strip_identity`);
+      «Cognome:», «Nome:» e «Luogo di nascita:» pseudonimizzati in ogni testo;
+    - D2 (#102): lettura delle foto sul PC con `qwen3.5:4b` (12 s su 8 GB), attesa massima 90 s, pausa di 10 minuti e
+      notifica se il modello non risponde;
+    - D3–D5 (#109): niente testo vuoto al cloud e «solo il testo» non proposto con OCR vuoto; la domanda di conferma
+      non è più un errore; l'etichetta dice dove è stato analizzato il testo (migrazione 0103); foto HEIC, testo vuoto
+      controllato dopo la MRZ, finestra immagine per le scansioni senza testo;
+    - D6 (#108): con l'abbonamento i livelli tornano a scegliere il modello (peso «consumo»: economico haiku,
+      bilanciato sonnet, qualità opus); controlli del profilo su haiku e contati come automatici, lettera automatica
+      su sonnet; la scelta fissa dell'utente vince sempre;
+    - D7 (#115): «Indaga» manda all'AI solo le righe del registro di chi indaga (utente e richiesta su ogni riga;
+      l'amministratore vede tutto);
+    - **Restano:** le questioni aperte in [`idee/quaderno.md`](idee/quaderno.md); `errori-difetti-p5-*.md` da riunire;
   - Monitor in tempo reale (05/12/2026), piano [`monitor`](superpowers/plans/2026-12-05-monitor.md): M1 (#110, modulo,
     flusso e stato), M3 (#117, emissione da AI, lavori, fonti, documenti, errori), M2 (#116, finestra, filtri, menu)
     e M4 (scoperta, aziende, link, import, ripiego, affinità, verifica). Prova reale in

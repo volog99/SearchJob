@@ -72,7 +72,7 @@ Ognuno espone un'interfaccia piccola; non si importano gli interni di un altro m
 
 | Modulo | Cosa fa |
 |---|---|
-| core | configurazione, database, sicurezza, cassaforte |
+| core | configurazione, database, sicurezza, cassaforte; registro del server con utente e richiesta su ogni riga (`core/logs.py`, `core/actor.py`; `ResetActor` li azzera all'ingresso di ogni richiesta) |
 | privacy | pseudonimizzazione e ripristino dei dati personali prima del cloud; `privacy/destination.py`: dove può andare ogni dato (`Data`, `route`, righe MRZ tolte); `privacy/identity_fields.py`: `strip_identity`, testo d'identità al cloud senza MRZ né valori dei campi etichettati (cognome, nome, nascita, residenza, numero, codice fiscale); `privacy/consent_tokens.py`: conferme monouso in memoria |
 | ai | runner, provider, ruoli, stima dei costi, chiavi; `ai/first_choice.py`: scelta iniziale del provider per Lettore di foto ed Estrattore |
 | profiles | profili dell'utente e preferenze; `profiles.imports`: archivio LinkedIn e CV Europass (anteprima, scelta, export XML) |
