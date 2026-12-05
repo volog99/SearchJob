@@ -31,7 +31,7 @@ from searchjob.catalog.providers import default_url
 from searchjob.core import browser
 from searchjob.core.db import engine
 from searchjob.core.tasks import Task
-from searchjob.monitor import Entry, since
+from searchjob.monitor import MonitorEntry, since
 
 router = APIRouter(prefix="/monitor", tags=["monitor"])
 
@@ -69,8 +69,8 @@ def _still_admin(token: str) -> bool:
 
 @router.get("/stream", response_class=EventSourceResponse, dependencies=[Depends(_stream_admin)])
 async def monitor_stream(token: TokenDep,
-                         last_event_id: Annotated[str | None, Header()] = None) -> AsyncIterable[Entry]:
-    # L'annotazione documenta le voci (`Entry` nel client generato); ognuna esce dentro un `ServerSentEvent` con
+                         last_event_id: Annotated[str | None, Header()] = None) -> AsyncIterable[MonitorEntry]:
+    # L'annotazione documenta le voci (`MonitorEntry` nel client generato); ognuna esce dentro un `ServerSentEvent` con
     # `id` (per la ripresa) ed `event`: «evento», oppure «azzera» quando la vista del client va rifatta da capo.
     deadline = anyio.current_time() + STREAM_SECONDS
     recheck_at = anyio.current_time() + RECHECK_SECONDS

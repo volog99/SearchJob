@@ -337,5 +337,5 @@ def test_every_chromium_launch_is_counted() -> None:
 def test_stream_is_documented_with_entry(client: TestClient) -> None:
     schema = client.get(f"{settings.API_V1_STR}/openapi.json").json()
     text = json.dumps(schema["paths"][STREAM]["get"])
-    assert "Entry" in text
+    assert "MonitorEntry" in text
     assert "MonitorStatus" in schema["components"]["schemas"]

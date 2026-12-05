@@ -27,13 +27,13 @@ DECLARED_STR = {
     ("ServerErrorEvent", "route"): "ident",
     ("DiscoveryEvent", "name"): "name",
     ("FallbackEvent", "name"): "name",
-    ("Entry", "id"): "ident", ("Entry", "activity_id"): "ident", ("Entry", "row_id"): "ident",
+    ("MonitorEntry", "id"): "ident", ("MonitorEntry", "activity_id"): "ident", ("MonitorEntry", "row_id"): "ident",
 }
 SPY = "Mario Rossi mario.rossi@example.com"
 
 
 def _models() -> list[type[BaseModel]]:
-    return [*EVENTS, schemas.Failure, schemas.Entry]
+    return [*EVENTS, schemas.Failure, schemas.MonitorEntry]
 
 
 def _is_free_str(annotation: Any) -> bool:
@@ -85,9 +85,9 @@ def test_identifier_fields_refuse_free_text(model_name: str, field: str) -> None
 def test_every_event_works_with_empty_optional_fields(model: type[BaseModel]) -> None:
     """Campi vuoti (nome, modello, token, tipo di documento assenti): l'evento si crea e si serializza."""
     event = model.model_validate(_minimal(model))
-    entry = schemas.Entry(id="a1:1", at="2026-12-05T10:00:00Z", activity_id=None, row_id="r1", phase="info",
+    entry = schemas.MonitorEntry(id="a1:1", at="2026-12-05T10:00:00Z", activity_id=None, row_id="r1", phase="info",
                           event=event)
-    assert schemas.Entry.model_validate_json(entry.model_dump_json()) == entry
+    assert schemas.MonitorEntry.model_validate_json(entry.model_dump_json()) == entry
 
 
 def test_document_type_is_the_closed_list_of_the_documents_module() -> None:
@@ -226,7 +226,7 @@ def _minimal(model: type[BaseModel]) -> dict[str, Any]:
         "FallbackEvent": {},
         "AffinityEvent": {"jobs": 0},
         "Failure": {"category": "interno", "error_class": "ValueError"},
-        "Entry": {"id": "a1:1", "at": "2026-12-05T10:00:00Z", "row_id": "r1", "phase": "info",
+        "MonitorEntry": {"id": "a1:1", "at": "2026-12-05T10:00:00Z", "row_id": "r1", "phase": "info",
                   "event": {"type": "affinita", "jobs": 1}},
     }
     return {"type": model.model_fields["type"].default} | required[model.__name__] if "type" in model.model_fields \

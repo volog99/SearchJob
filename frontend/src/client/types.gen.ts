@@ -3280,64 +3280,6 @@ export type EnrichResult = {
 };
 
 /**
- * Entry
- *
- * Una voce del flusso: `row_id` lega inizio e fine della stessa operazione, `activity_id` il gruppo.
- */
-export type Entry = {
-    /**
-     * Id
-     */
-    id: string;
-    /**
-     * At
-     */
-    at: string;
-    /**
-     * Activity Id
-     */
-    activity_id?: string | null;
-    /**
-     * Row Id
-     */
-    row_id: string;
-    /**
-     * Phase
-     */
-    phase: 'inizio' | 'fine' | 'info';
-    /**
-     * Event
-     */
-    event: ({
-        type: 'attivita';
-    } & ActivityEvent) | ({
-        type: 'ai';
-    } & AiEvent) | ({
-        type: 'ai_salto';
-    } & AiSkipEvent) | ({
-        type: 'verifica';
-    } & CheckEvent) | ({
-        type: 'fonte';
-    } & SourceEvent) | ({
-        type: 'documento';
-    } & DocumentEvent) | ({
-        type: 'errore_server';
-    } & ServerErrorEvent) | ({
-        type: 'scoperta';
-    } & DiscoveryEvent) | ({
-        type: 'aziende';
-    } & CompaniesEvent) | ({
-        type: 'link';
-    } & LinksEvent) | ({
-        type: 'import';
-    } & ImportEvent) | ({
-        type: 'ripiego';
-    } & FallbackEvent) | ({
-        type: 'affinita';
-    } & AffinityEvent);
-};
-
-/**
  * Estimate
  */
 export type Estimate = {
@@ -5439,6 +5381,64 @@ export type ModelInfo = {
      * Roles
      */
     roles?: Array<string>;
+};
+
+/**
+ * MonitorEntry
+ *
+ * Una voce del flusso: `row_id` lega inizio e fine della stessa operazione, `activity_id` il gruppo.
+ */
+export type MonitorEntry = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * At
+     */
+    at: string;
+    /**
+     * Activity Id
+     */
+    activity_id?: string | null;
+    /**
+     * Row Id
+     */
+    row_id: string;
+    /**
+     * Phase
+     */
+    phase: 'inizio' | 'fine' | 'info';
+    /**
+     * Event
+     */
+    event: ({
+        type: 'attivita';
+    } & ActivityEvent) | ({
+        type: 'ai';
+    } & AiEvent) | ({
+        type: 'ai_salto';
+    } & AiSkipEvent) | ({
+        type: 'verifica';
+    } & CheckEvent) | ({
+        type: 'fonte';
+    } & SourceEvent) | ({
+        type: 'documento';
+    } & DocumentEvent) | ({
+        type: 'errore_server';
+    } & ServerErrorEvent) | ({
+        type: 'scoperta';
+    } & DiscoveryEvent) | ({
+        type: 'aziende';
+    } & CompaniesEvent) | ({
+        type: 'link';
+    } & LinksEvent) | ({
+        type: 'import';
+    } & ImportEvent) | ({
+        type: 'ripiego';
+    } & FallbackEvent) | ({
+        type: 'affinita';
+    } & AffinityEvent);
 };
 
 /**

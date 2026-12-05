@@ -39,7 +39,7 @@ def _route_template(value: str) -> str:
 
 RouteTemplate = Annotated[str, AfterValidator(_route_template)]
 RowId = Annotated[str, Field(pattern=r"^[a-z0-9]{1,40}$")]
-EntryId = Annotated[str, Field(pattern=r"^[a-z0-9]{1,40}:[0-9]{1,18}$")]
+MonitorEntryId = Annotated[str, Field(pattern=r"^[a-z0-9]{1,40}:[0-9]{1,18}$")]
 Seconds = Annotated[float, Field(ge=0)] | None
 Count = Annotated[int, Field(ge=0)] | None
 
@@ -197,9 +197,9 @@ Event = Annotated[
 ]
 
 
-class Entry(_Closed):
+class MonitorEntry(_Closed):
     """Una voce del flusso: `row_id` lega inizio e fine della stessa operazione, `activity_id` il gruppo."""
-    id: EntryId  # "avvio:numero", anche l'id dell'evento SSE
+    id: MonitorEntryId  # "avvio:numero", anche l'id dell'evento SSE
     at: datetime
     activity_id: RowId | None = None
     row_id: RowId

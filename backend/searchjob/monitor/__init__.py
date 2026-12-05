@@ -17,13 +17,13 @@ from searchjob.monitor.schemas import (
     DiscoveryEvent,
     DocumentEvent,
     DocumentType,
-    Entry,
     ErrorCategory,
     Event,
     Failure,
     FallbackEvent,
     ImportEvent,
     LinksEvent,
+    MonitorEntry,
     ServerErrorEvent,
     SourceEvent,
     document_type_of,
@@ -31,7 +31,7 @@ from searchjob.monitor.schemas import (
 
 __all__ = [
     "Activity", "ActivityEvent", "AffinityEvent", "AiEvent", "AiSkipEvent", "CheckEvent", "CompaniesEvent",
-    "DiscoveryEvent", "DocumentEvent", "DocumentType", "Entry", "ErrorCategory", "Event", "Failure", "FallbackEvent",
+    "DiscoveryEvent", "DocumentEvent", "DocumentType", "MonitorEntry", "ErrorCategory", "Event", "Failure", "FallbackEvent",
     "ImportEvent", "LinksEvent", "ServerErrorEvent", "SourceEvent", "Step", "activity", "clear", "document_type_of",
     "failure_of", "publish", "since", "step",
 ]

@@ -18,7 +18,7 @@ from typing import Any
 from pydantic import BaseModel
 
 from searchjob.monitor.failures import failure_of
-from searchjob.monitor.schemas import ActivityEvent, Entry, Event, Phase
+from searchjob.monitor.schemas import ActivityEvent, Event, MonitorEntry, Phase
 
 logger = logging.getLogger(__name__)
 
@@ -26,7 +26,7 @@ BOOT = uuid.uuid4().hex[:8]  # cambia a ogni avvio: un id di un altro avvio fa r
 MAX_ENTRIES = 500
 
 _lock = threading.Lock()
-_entries: deque[tuple[int, Entry]] = deque(maxlen=MAX_ENTRIES)
+_entries: deque[tuple[int, MonitorEntry]] = deque(maxlen=MAX_ENTRIES)
 _counter = 0
 
 
@@ -38,7 +38,7 @@ def _append(activity_id: str | None, row_id: str, phase: Phase, event: Event) ->
     global _counter
     with _lock:
         _counter += 1
-        entry = Entry(id=f"{BOOT}:{_counter}", at=datetime.now(UTC), activity_id=activity_id, row_id=row_id,
+        entry = MonitorEntry(id=f"{BOOT}:{_counter}", at=datetime.now(UTC), activity_id=activity_id, row_id=row_id,
                       phase=phase, event=event)
         _entries.append((_counter, entry))
 
@@ -178,7 +178,7 @@ def activity(event: ActivityEvent, *, lazy: bool = False) -> Iterator[Activity]:
     _safe(current._close, None)
 
 
-def since(last_id: str | None) -> tuple[bool, list[Entry]]:
+def since(last_id: str | None) -> tuple[bool, list[MonitorEntry]]:
     """Voci dopo `last_id`. Primo collegamento (nessun id): tutto, senza azzerare. Id di un altro avvio,
     malformato o più vecchio del buffer: (True, tutto il buffer), il client azzera la vista."""
     with _lock:
