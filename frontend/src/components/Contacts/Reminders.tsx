@@ -5,6 +5,7 @@ import { type ContactReminder, ContactsService } from "@/client"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import useCustomToast from "@/hooks/useCustomToast"
+import { formatDate } from "@/lib/dates"
 import { K } from "@/lib/queryKeys"
 import { handleError } from "@/utils"
 
@@ -68,7 +69,7 @@ export default function Reminders({
             }
           />
           <span className={r.done ? "line-through text-muted-foreground" : ""}>
-            {new Date(r.due_at).toLocaleDateString("it-IT")} — {r.text}
+            {formatDate(r.due_at)} — {r.text}
           </span>
           <Button
             disabled={remove.isPending}

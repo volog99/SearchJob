@@ -82,7 +82,7 @@ def test_health_check_answers_while_an_upload_waits_for_the_database(
     vault.setup("password-test")
     h = normal_user_token_headers
     with httpx.Client(base_url=base_url, timeout=30) as http, httpx.Client(base_url=base_url, timeout=30) as probe:
-        pid = http.post(f"{API}/profiles/", json={"name": f"Lock {uuid.uuid4().hex[:6]}"}, headers=h).json()["id"]
+        pid = http.post(f"{API}/profiles/", json={"name": f"Lock {uuid.uuid4().hex[:12]}"}, headers=h).json()["id"]
         ready, release = threading.Event(), threading.Event()
         locker = threading.Thread(target=_hold_write_lock, args=(ready, release))
         locker.start()

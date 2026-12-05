@@ -50,7 +50,7 @@ def env(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, db: Session) -> Generat
     admin = db.exec(select(User).where(User.email == settings.FIRST_SUPERUSER)).one()
     other = db.exec(select(User).where(User.email != settings.FIRST_SUPERUSER)).first()
     if other is None:
-        other = User(email=f"altro-{uuid.uuid4().hex[:6]}@example.com", hashed_password="x")
+        other = User(email=f"altro-{uuid.uuid4().hex[:12]}@example.com", hashed_password="x")
         db.add(other)
         db.commit()
     yield {"db": db, "admin": admin, "other": other, "role": load_role("prova", tmp_path)}

@@ -13,6 +13,10 @@ import httpx
 from sqlalchemy import JSON, Column
 from sqlmodel import Field, Session, SQLModel, col, select, update
 
+from searchjob.core.errors import friendly, redact
+
+log = logging.getLogger(__name__)
+
 MAX_ATTEMPTS = 3
 # Corsie: un thread ciascuna. Ciò che l'utente aspetta a schermo non attende i lavori lunghi di sfondo,
 # e la scoperta delle fonti (lunga, mensile) non blocca la ricerca annunci.
@@ -218,6 +222,14 @@ def _run_one(task_id: uuid.UUID) -> bool:
     return True
 
 
+def _log_failure(kind: str, task_id: uuid.UUID, exc: BaseException) -> None:
+    """La prima riga nomina «/<tipo>», l'id del lavoro e il testo tecnico: «Indaga» (`actions`) legge solo la riga del
+    proprio lavoro, mai quelle di altri utenti."""
+    detail = redact(" ".join(str(exc).split()))[:300]
+    log.error("Operazione /%s [%s] non riuscita: %s: %s\n%s", kind, task_id, type(exc).__name__, detail,
+              redact(traceback.format_exc(limit=3)))
+
+
 def _execute(task_id: uuid.UUID) -> None:
     with Session(_engine()) as s:
         task = s.get(Task, task_id)
@@ -225,7 +237,7 @@ def _execute(task_id: uuid.UUID) -> None:
         fn = _registry.get(task.kind)
         try:
             if fn is None:
-                raise LookupError(f"Tipo di operazione sconosciuto: {task.kind}")
+                raise RuntimeError(f"Tipo di operazione sconosciuto: {task.kind}")
             token = _current.set(task.id)
             try:
                 result = fn(dict(task.payload))
@@ -240,9 +252,11 @@ def _execute(task_id: uuid.UUID) -> None:
                 task.run_after = _now() + timedelta(seconds=2**task.attempts)
             else:
                 task.status = "error"
-            task.error = f"Errore di rete: {exc}"
+            _log_failure(task.kind, task.id, exc)
+            task.error = f"Errore di rete: {friendly(exc, ours=True)}"
         except Exception as exc:  # l'errore resta visibile all'utente con "Riprova"
-            task.status, task.error = "error", f"{exc}\n{traceback.format_exc(limit=3)}"
+            _log_failure(task.kind, task.id, exc)
+            task.status, task.error = "error", friendly(exc, ours=True)
         task.updated_at = _now()
         s.add(task)
         s.commit()

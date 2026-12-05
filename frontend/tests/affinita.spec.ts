@@ -60,7 +60,7 @@ test("nel dettaglio compaiono gli annunci simili con il possibile doppione", asy
   const box = page.getByRole("region", { name: "Annunci simili" })
   await expect(box).toBeVisible()
   await expect(box.getByText("Possibile doppione")).toHaveCount(1)
-  await expect(box.getByText("96%")).toBeVisible()
+  await expect(box.getByText("96%", { exact: true })).toBeVisible()
 })
 
 test("senza modello: niente riquadro e nelle Impostazioni il pulsante per scaricarlo", async ({

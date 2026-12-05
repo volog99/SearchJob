@@ -21,7 +21,7 @@ def test_search_and_mark_taken(client: TestClient, superuser_token_headers: dict
                                normal_user_token_headers: dict[str, str], monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(search_mod, "get_backend", lambda: _Backend())
     h = superuser_token_headers
-    pid = client.post(f"{API}/profiles/", json={"name": f"Corsi API {uuid.uuid4().hex[:6]}"}, headers=h).json()["id"]
+    pid = client.post(f"{API}/profiles/", json={"name": f"Corsi API {uuid.uuid4().hex[:12]}"}, headers=h).json()["id"]
     out = client.post(f"{API}/profiles/{pid}/courses/search", json={"gap": "Carrello elevatore"}, headers=h).json()
     assert out["items"][0]["free"] is True and out["notice"]  # comune mancante: ricerca nazionale
     taken = client.post(f"{API}/profiles/{pid}/courses/taken", json={"title": "Corso gratuito muletto"}, headers=h)

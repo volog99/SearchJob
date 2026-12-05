@@ -10,7 +10,8 @@ test("attivazione NASpI → calendario → fatto → registro CSV", async ({
   // un giro interrotto può aver lasciato la NASpI attiva: si riparte da pulito (il salvataggio è automatico)
   await page.getByLabel("NASpI").waitFor() // isChecked non aspetta il caricamento (errore 324)
   if (await page.getByLabel("NASpI").isChecked()) {
-    await page.getByLabel("NASpI").uncheck()
+    await page.getByLabel("NASpI").click()
+    await expect(page.getByLabel("NASpI")).not.toBeChecked()
     await expect(
       page.getByTestId("sostegni").getByText(/Salvato/),
     ).toBeVisible()
@@ -35,6 +36,7 @@ test("attivazione NASpI → calendario → fatto → registro CSV", async ({
   expect((await download).suggestedFilename()).toBe("registro-attivita.csv")
   // pulizia (errore n. 46): nessun sostegno resta nel profilo di prova
   await row.getByRole("button", { name: "Annulla" }).click()
-  await page.getByLabel("NASpI").uncheck()
+  await page.getByLabel("NASpI").click()
+  await expect(page.getByLabel("NASpI")).not.toBeChecked()
   await expect(page.getByText("Nessuna scadenza")).toBeVisible()
 })

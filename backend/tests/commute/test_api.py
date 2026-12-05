@@ -24,7 +24,7 @@ def _job(db: Session, profile_id: str, **data: object) -> Job:
 def test_commute_route(client: TestClient, superuser_token_headers: dict[str, str],
                        normal_user_token_headers: dict[str, str], db: Session) -> None:
     h = superuser_token_headers
-    pid = client.post(f"{API}/profiles/", json={"name": f"Tragitto {uuid.uuid4().hex[:6]}"}, headers=h).json()["id"]
+    pid = client.post(f"{API}/profiles/", json={"name": f"Tragitto {uuid.uuid4().hex[:12]}"}, headers=h).json()["id"]
     office = _job(db, pid, title="Magazziniere", comune="Bergamo", salary_min=27000, salary_unit="ral")
     remote = _job(db, pid, title="Assistenza clienti full remote", comune="Milano")
     url = f"{API}/profiles/{pid}/jobs/{office.id}/commute"

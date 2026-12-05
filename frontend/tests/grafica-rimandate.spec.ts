@@ -1,6 +1,7 @@
 // Voci grafiche rimandate di T5 (G6, G10, G25, G28, G33): verifiche dal vivo.
 import { expect, test } from "@playwright/test"
 import { holdApi } from "./utils/held"
+import { settled } from "./utils/settled"
 
 test("Profilo con API lente: niente falso stato vuoto nei contatti (G6)", async ({
   page,
@@ -96,7 +97,7 @@ test("un solo pulsante primario per pagina (G19)", async ({ page }) => {
     "/collegamenti",
   ]) {
     await page.goto(path)
-    await page.waitForLoadState("networkidle")
+    await settled(page, page.locator("main h1").first())
     const primaries = await page
       .locator("main [data-slot=button][data-variant=default]")
       .evaluateAll((els) =>

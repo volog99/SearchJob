@@ -16,7 +16,7 @@ API = settings.API_V1_STR
 
 
 def _profile(client: TestClient, h: dict[str, str]) -> str:
-    return str(client.post(f"{API}/profiles/", json={"name": f"Imp {uuid.uuid4().hex[:6]}"}, headers=h).json()["id"])
+    return str(client.post(f"{API}/profiles/", json={"name": f"Imp {uuid.uuid4().hex[:12]}"}, headers=h).json()["id"])
 
 
 def _sheet(client: TestClient, h: dict[str, str], pid: str) -> dict:  # type: ignore[type-arg]

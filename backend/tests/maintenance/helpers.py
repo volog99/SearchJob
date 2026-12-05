@@ -46,7 +46,7 @@ def data_with_db(tmp_path: Path) -> Iterator[tuple[Locations, Engine]]:
 
 
 def make_profile(session: Session) -> Profile:
-    user = User(email=f"prova-{uuid.uuid4().hex[:8]}@example.com", hashed_password="finta")
+    user = User(email=f"prova-{uuid.uuid4().hex[:12]}@example.com", hashed_password="finta")
     session.add(user)
     session.commit()
     profile = Profile(owner_id=user.id, name="Profilo finto")

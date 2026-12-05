@@ -103,7 +103,7 @@ def _setup(db: Session, monkeypatch: Any, fail: bool) -> Source:
     vault.setup("password-test")
     owner = db.exec(select(User)).first()
     assert owner is not None
-    address = f"finto-{uuid.uuid4().hex[:8]}@example.com"
+    address = f"finto-{uuid.uuid4().hex[:12]}@example.com"
     vault.put_secret(f"smtp:{address}", "segreta-123")
     profile = Profile(owner_id=owner.id, name="Imap")
     db.add_all([profile, MailAccount(address=address, owner_id=owner.id, smtp_host="smtp.example.com")])
