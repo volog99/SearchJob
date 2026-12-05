@@ -67,6 +67,13 @@ def test_too_big() -> None:
         check(b"%PDF-1.4\n" + b"0" * filecheck.MAX_BYTES, "grande.pdf")
 
 
+@pytest.mark.parametrize("member", ["word/embeddings/Microsoft_Excel_Worksheet.xlsx", "word/embeddings/oleObject1.bin",
+                                    "word/activeX/activeX1.xml", "xl/activeX/activeX1.bin"])
+def test_embedded_objects_and_activex_are_refused(member: str) -> None:
+    with pytest.raises(UnsafeFile, match="oggetti incorporati"):
+        check(_docx_with({member: b"<x/>"}), "bando.docx")
+
+
 def test_office_with_macros_is_refused() -> None:
     with pytest.raises(UnsafeFile, match="macro"):
         check(_docx_with({"word/vbaProject.bin": b"\0" * 10}), "bando.docx")

@@ -166,3 +166,18 @@ def test_same_file_already_in_the_archive_gets_the_job_link(db: Session, profile
     again = ingest_upload(db, profile, "bando.pdf", data, category="annuncio", job_id=job.id)
     assert again.id == mine.id and again.job_id == job.id
     assert again.category != "annuncio"  # la categoria scelta prima resta
+
+
+def test_identity_document_is_never_linked_to_a_job(db: Session, profile: Profile) -> None:
+    from searchjob.jobs.models import Job
+
+    job = Job(profile_id=profile.id, url="https://ente-finto.it/bando-3")
+    db.add(job)
+    db.commit()
+    data = make_pdf(["Documento finto"])
+    mine = ingest_upload(db, profile, "documento.pdf", data)
+    mine.category = "identita"
+    db.add(mine)
+    db.commit()
+    again = ingest_upload(db, profile, "allegato.pdf", data, category="annuncio", job_id=job.id)
+    assert again.id == mine.id and again.job_id is None

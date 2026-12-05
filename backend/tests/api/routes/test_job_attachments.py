@@ -22,7 +22,8 @@ API = settings.API_V1_STR
 PAGE = """<html><head><meta charset="utf-8"></head><body><h1>Magazziniere</h1>
 <a href="/bandi/bando.pdf">Bando completo</a> <a href="/bandi/domanda.docx">Domanda</a>
 <a href="/bandi/macro.docx">Modulo</a> <a href="/vietato/riservato.pdf">Riservato</a>
-<a href="/setup.exe">Installa</a></body></html>"""
+<a href="/setup.exe">Installa</a>
+<a href="/archivio/2025/bando.pdf">Bando dell'anno scorso</a></body></html>"""
 
 
 def _with_macro() -> bytes:
@@ -85,7 +86,7 @@ def test_search_then_save_one_attachment(client: TestClient, normal_user_token_h
     assert found["searched"] is True
     assert [(i["name"], i["label"], i["document_id"]) for i in found["items"]] == [
         ("bando.pdf", "Bando completo", None), ("domanda.docx", "Domanda", None), ("macro.docx", "Modulo", None),
-        ("riservato.pdf", "Riservato", None)]
+        ("riservato.pdf", "Riservato", None), ("bando.pdf", "Bando dell'anno scorso", None)]
     pdf_url = found["items"][0]["url"]
     r = client.post(path("/save"), headers=h, json={"url": pdf_url})
     assert r.status_code == 200 and r.json()["document_id"]
@@ -96,7 +97,9 @@ def test_search_then_save_one_attachment(client: TestClient, normal_user_token_h
     assert again.json()["document_id"] == r.json()["document_id"]
     assert site.count("/bandi/bando.pdf") == 1  # già salvato: il sito non si rilegge
     listed = client.get(path(), headers=h).json()["items"]
-    assert [i["document_id"] is not None for i in listed] == [True, False, False, False]
+    assert [i["document_id"] is not None for i in listed] == [True, False, False, False, False]  # stesso nome, altro link
+    research = client.post(path("/search"), headers=h).json()["items"]
+    assert [i["document_id"] is not None for i in research] == [True, False, False, False, False]  # cercare di nuovo
     # l'annuncio riletto da una fonte riscrive `Job.data`: l'elenco va cercato di nuovo, il file salvato resta
     job = db.get(Job, doc.job_id)
     assert job is not None
@@ -117,7 +120,7 @@ def test_errors_stay_on_their_attachment(client: TestClient, normal_user_token_h
     macro = client.post(path("/save"), headers=h, json={"url": items["macro.docx"]})
     assert macro.status_code == 422 and "macro" in macro.json()["detail"]
     robots = client.post(path("/save"), headers=h, json={"url": items["riservato.pdf"]})
-    assert robots.status_code == 422 and "/vietato/" not in site  # robots.txt rispettato: mai scaricato
+    assert robots.status_code == 422 and "/vietato/riservato.pdf" not in site  # robots.txt rispettato: mai scaricato
     other = client.post(path("/save"), headers=h, json={"url": "https://altro-sito.it/qualunque.pdf"})
     assert other.status_code == 422  # solo i link trovati nella pagina dell'annuncio
     ok = client.post(path("/save"), headers=h, json={"url": items["domanda.docx"]})
@@ -126,6 +129,18 @@ def test_errors_stay_on_their_attachment(client: TestClient, normal_user_token_h
     assert "macro.docx" not in names and "domanda.docx" in names
     for r in (macro, robots, other):
         assert "Error" not in r.json()["detail"] and "Exception" not in r.json()["detail"]
+
+
+def test_library_error_text_never_reaches_the_user(client: TestClient, normal_user_token_headers: dict[str, str],
+                                                  db: Session, site: list[str],
+                                                  monkeypatch: pytest.MonkeyPatch) -> None:
+    def broken(*_: object, **__: object) -> None:
+        raise ValueError("label empty or too long (idna)")
+
+    monkeypatch.setattr(job_attachments.manual, "fetch_response", broken)
+    h = normal_user_token_headers
+    r = client.post(_setup(client, h, db, "https://ente-finto.it/annuncio")("/search"), headers=h)
+    assert r.status_code == 502 and "idna" not in r.json()["detail"]
 
 
 def test_job_link_that_is_itself_a_pdf(client: TestClient, normal_user_token_headers: dict[str, str], db: Session,

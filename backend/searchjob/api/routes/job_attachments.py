@@ -68,11 +68,10 @@ def _out(session: Session, job: Job) -> JobAttachmentsOut:
     docs = session.exec(select(Document).where(Document.profile_id == job.profile_id,
                                                or_(col(Document.job_id) == job.id, col(Document.id).in_(ids)))).all()
     by_id = {d.id: d for d in docs}
-    by_name = {d.original_name: d.id for d in docs if d.job_id == job.id}
     items, used = [], set()
-    for a in stored or []:
+    for a in stored or []:  # abbinati per documento, mai per nome: due link possono avere lo stesso nome di file
         saved = uuid.UUID(a["document_id"]) if a.get("document_id") else None
-        doc_id = saved if saved in by_id else by_name.get(a["name"])
+        doc_id = saved if saved in by_id else None
         used.add(doc_id)
         items.append(JobAttachment(url=a["url"], name=a["name"], label=a.get("label"), document_id=doc_id))
     items += [JobAttachment(name=d.original_name, document_id=d.id) for d in docs
@@ -95,7 +94,7 @@ def _fetch(session: Session, url: str) -> httpx.Response:
     except httpx.HTTPStatusError as exc:
         raise HTTPException(502, friendly(exc)) from None
     except (httpx.HTTPError, ValueError) as exc:  # sito che non risponde, file oltre 10 MB, indirizzo non valido
-        raise HTTPException(502, friendly(exc, ours=type(exc) is ValueError)) from None
+        raise HTTPException(502, friendly(exc)) from None  # testi di librerie mai all'utente
 
 
 @router.get("/profiles/{profile_id}/jobs/{job_id}/attachments", response_model=JobAttachmentsOut)
@@ -121,7 +120,9 @@ def search_job_attachments(profile_id: uuid.UUID, job_id: uuid.UUID, session: Se
         links = []
     else:
         links = find_links(response.text, str(response.url))
-    job.data = {**(job.data or {}), "attachments": [asdict(link) for link in links]}
+    before = {a.get("url"): a.get("document_id") for a in _stored(job) or [] if a.get("document_id")}
+    found = [{**asdict(link), **({"document_id": before[link.url]} if link.url in before else {})} for link in links]
+    job.data = {**(job.data or {}), "attachments": found}  # cercare di nuovo non perde i file già salvati
     session.add(job)
     session.commit()
     session.refresh(job)
@@ -149,8 +150,9 @@ def save_job_attachment(profile_id: uuid.UUID, job_id: uuid.UUID, body: JobAttac
         raise HTTPException(422, str(exc)) from None
     except VaultLocked:
         raise HTTPException(409, LOCKED) from None
-    job.data = {**(job.data or {}), "attachments": [{**a, "document_id": str(doc.id)} if a is item else a
-                                                    for a in stored]}
-    session.add(job)
-    session.commit()
+    if doc.job_id == job.id:  # un file uguale già in archivio con una sua categoria non entra tra gli allegati
+        job.data = {**(job.data or {}), "attachments": [{**a, "document_id": str(doc.id)} if a is item else a
+                                                        for a in stored]}
+        session.add(job)
+        session.commit()
     return JobAttachment(url=item["url"], name=item["name"], label=item.get("label"), document_id=doc.id)

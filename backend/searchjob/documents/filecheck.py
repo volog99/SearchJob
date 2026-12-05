@@ -134,8 +134,8 @@ REMOTE_RELATIONSHIPS = {
 def _check_ooxml(z: zipfile.ZipFile) -> None:
     names = z.namelist()
     lower = [n.lower() for n in names]
-    if any(n.endswith(("vbaproject.bin", "vbadata.xml")) or ("embeddings/" in n and n.endswith(".bin"))
-           for n in lower):
+    if any(n.endswith(("vbaproject.bin", "vbadata.xml")) or "embeddings/" in n or "activex/" in n
+           for n in lower):  # macro, oggetti OLE incorporati (anche fogli e documenti) e controlli ActiveX
         raise UnsafeFile(MACRO)
     if "[Content_Types].xml" not in names:
         raise UnsafeFile(UNCHECKED)

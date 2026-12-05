@@ -55,12 +55,13 @@ def ingest_upload(session: Session, profile: Any, filename: str, data: bytes,
                   job_id: uuid.UUID | None = None) -> Document:
     """`batch`: il caricamento di cui fa parte (finestra «Dati trovati»); un file già in archivio resta del suo.
     `job_id` e `category`: allegato salvato dal dettaglio di un annuncio (categoria `annuncio`, mai analizzato per il
-    profilo); un file già in archivio prende solo il legame con l'annuncio, se non ne ha già uno."""
+    profilo); un file già in archivio prende solo il legame con l'annuncio, se non ne ha già uno e non ha una
+    categoria sua (un documento d'identità non diventa mai allegato di un annuncio)."""
     digest = hashlib.sha256(data).hexdigest()
     existing = session.exec(select(Document).where(Document.profile_id == profile.id,
                                                    Document.sha256 == digest)).first()
     if existing:
-        if job_id and existing.job_id is None:
+        if job_id and existing.job_id is None and existing.category in (None, JOB_FILE):
             existing.job_id = job_id
             session.add(existing)
             session.commit()
