@@ -3,14 +3,14 @@
 Approvate dal capo il 05/12/2026 (quaderno, voce «sì a Transitous, stapply e markercluster»). Tre tappe in ordine,
 una PR ciascuna. Stato del piano: **in attesa dell'ok di Carlo**.
 
-## Da decidere prima
-1. **Licenza (blocca F1).** Le regole di Transitous (<https://transitous.org/api/>) chiedono un progetto open source
-   con codice pubblicato sotto una licenza adatta, non commerciale. Il repo è pubblico ma **non ha un file di
-   licenza**. Serve la scelta del capo: aggiungere una licenza (consigliata MIT) o rinunciare a Transitous.
-2. **Uso del catalogo (F2).** Il brief chiede lo script che aggiorna il catalogo; usarlo dentro l'app sarebbe una
-   funzione nuova. Proposta: F2 produce solo `catalog/aziende_ats.yaml`.
-3. **Ordine con i blocchi in corso.** #98 (`stabilita-3`) tocca `CommuteSection.tsx`, `tests/commute/test_api.py`,
-   `mappa.spec.ts` e `architettura.md`: F1 parte dopo la sua unione. #101 e D2 non toccano file di questo blocco.
+## Correzioni di Carlo (05/12/2026, prevalgono sul testo sotto)
+- **Ordine: F2, F3, F1.** F3 e F1 dopo l'unione di #98 (file in comune); F1 anche dopo la scelta sulla licenza.
+- **Licenza:** Transitous chiede un progetto open source con licenza e il repo non ne ha. La decide il capo (la
+  chiede Carlo); intanto F1 aspetta e nessuno aggiunge un file `LICENSE`.
+- **F2 comprende l'uso minimo del catalogo:** nel modulo «aggiungi fonte», cercando un'azienda per nome, l'app
+  propone l'URL del suo ATS preso da `catalog/aziende_ats.yaml` (solo ATS con adattatore). Nessuna fonte aggiunta in
+  automatico; file assente o vuoto: nessuna proposta e nessun errore. Quindi F2 tocca anche backend e frontend del
+  modulo, con i loro test.
 
 ## F1 Transitous (complessa: privacy, modello opus)
 Regole lette: `User-Agent` con nome, versione e contatto; link visibile a `transitous.org/sources` e attribuzione
