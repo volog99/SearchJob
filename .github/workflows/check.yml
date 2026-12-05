@@ -46,11 +46,18 @@ jobs:
   documenti:
     name: Documenti
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0  # come il job «Backend»: i test degli script leggono la storia
       - name: Registro degli errori
         run: python3 -I scripts/controlla_errori.py
+      - uses: astral-sh/setup-uv@v6
+      # I test che leggono docs/ e .claude/ (lezioni, registro, regia, hook): nelle PR di soli documenti il job
+      # «Backend» è saltato e senza questo passo main resta rossa dopo l'unione (#127)
+      - name: Test che leggono i documenti
+        run: cd backend && uv run pytest -q tests/scripts tests/test_error_rules_repo.py
 
   codice:
     name: Backend, tipi, lint e build (${{ matrix.os }})

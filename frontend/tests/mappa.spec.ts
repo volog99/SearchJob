@@ -72,6 +72,20 @@ test("mappa: punti colorati per tragitto, clic → scheda, tessere senza dati de
   page,
 }) => {
   const tiles = await mockMap(page)
+  // conta i passaggi animati: mentre durano il browser non consegna i clic
+  await page.addInitScript(() => {
+    const w = window as unknown as { transitions: number }
+    w.transitions = 0
+    const start = document.startViewTransition.bind(document)
+    document.startViewTransition = (arg) => {
+      w.transitions++
+      return start(arg)
+    }
+  })
+  const transitions = () =>
+    page.evaluate(
+      () => (window as unknown as { transitions: number }).transitions,
+    )
   await page.goto("/annunci")
   const mapButton = page.getByRole("button", { name: "Mappa", exact: true })
   await mapButton.waitFor()
@@ -84,6 +98,7 @@ test("mappa: punti colorati per tragitto, clic → scheda, tessere senza dati de
     "entro 30 min",
   )
   await expect(map).toContainText("OpenStreetMap")
+  const transitionsBefore = await transitions()
 
   // un annuncio nel comune → si apre la sua scheda
   await map.getByRole("button", { name: /^Brescia: Saldatore finto/ }).click()
@@ -104,6 +119,9 @@ test("mappa: punti colorati per tragitto, clic → scheda, tessere senza dati de
   await expect(page.getByTestId("dettaglio-annuncio")).toContainText(
     "Mulettista finto",
   )
+  // scegliere un annuncio cambia solo l'URL: nessun passaggio animato che si mangi il clic dopo
+  await expect(page).toHaveURL(new RegExp(`annuncio=${ids.c}`))
+  expect(await transitions()).toBe(transitionsBefore)
 
   // azienda: nome, comune e collegamento alla pagina Aziende
   await map.getByRole("button", { name: /^Azienda Officina Finta/ }).click()

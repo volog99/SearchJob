@@ -22,6 +22,14 @@ describe("minuti dei mezzi in elenco, confronto e mappa", () => {
     expect(html).toContain("OpenStreetMap")
   })
 
+  test("avvisa che i minuti possono essere stime, fuori dal link", () => {
+    const html = renderToStaticMarkup(<TransitSourcesNote mode="mezzi" />)
+    const link = html.slice(html.indexOf("<a "), html.indexOf("</a>"))
+    expect(html).toContain("possono essere stime dai km")
+    expect(link).toContain("Orari veri")
+    expect(link).not.toContain("stime")
+  })
+
   test("con gli altri modi o senza preferenze nessun link", () => {
     for (const mode of ["auto", "bici", "piedi", null, undefined])
       expect(renderToStaticMarkup(<TransitSourcesNote mode={mode} />)).toBe("")
