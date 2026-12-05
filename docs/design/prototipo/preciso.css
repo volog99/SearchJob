@@ -1026,3 +1026,6 @@ a.cv-src:hover,button.cv-src:hover{color:var(--tx);text-decoration:underline}
 /* C110 anteprima del CV al 100% */
 .cv-sheet{position:relative}.cv-zoom{position:sticky;top:0;float:right;z-index:1}
 .cv-zw{padding:20px;background:#0F1012}.cv-z1{width:794px;margin:0 auto}.cv-z1>.cvd{transform:none}
+/* C5 segnaposto di un dato da confermare: solo nell'anteprima dell'editor, mai nel file */
+.cvd li.cvd-ph{list-style:none;margin:4px 0 4px -14px;padding:4px 8px;border:1px dashed #B08A2E;border-radius:4px;color:#6B5418;background:#FFF8E6;font-family:Inter,system-ui,sans-serif}
+.cvd li.cvd-ph .b{vertical-align:middle}
