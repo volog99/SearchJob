@@ -1,7 +1,7 @@
 # Piano «fonti-mappa»: Transitous, stapply, markercluster
 
 Approvate dal capo il 05/12/2026 (quaderno, voce «sì a Transitous, stapply e markercluster»). Tre tappe in ordine,
-una PR ciascuna. Stato del piano: **in attesa dell'ok di Carlo**.
+una PR ciascuna. Stato del piano: **chiuso il 05/12/2026** (vedi «Registro»).
 
 ## Correzioni di Carlo (05/12/2026, prevalgono sul testo sotto)
 - **Ordine: F2, F3, F1.** F3 e F1 dopo l'unione di #98 (file in comune); F1 anche dopo la scelta sulla licenza.
@@ -69,6 +69,7 @@ qui sotto, pulizia di branch e worktree.
 ## Registro
 | Tappa | PR | Stato |
 |---|---|---|
-| F1 | — | da fare |
-| F2 | — | da fare |
-| F3 | — | da fare |
+| F0 | #104 | unita il 05/12/2026: licenza AGPL-3.0 (LICENSE, README, quaderno), confermata dal capo; job-ops (Commons Clause), autoply, JobRadar e job-radar-agent (senza licenza) restano, esclusi dall'AGPL nel README |
+| F2 | #106 | unita il 05/12/2026: `scripts/stapply_aziende.py` e proposta in «Aggiungi a mano»; prova reale join: 32 aziende, 63 annunci in Italia; il catalogo completo lo genera il capo |
+| F3 | #113 | unita il 05/12/2026: gruppi sulla mappa (markercluster 2.0.0 copiato), JS iniziale invariato (586,2 kB, misurato sulla build al posto di `misure.sh`), corretto il clic perso sui punti |
+| F1 | #124 | unita il 05/12/2026: tempi dei mezzi da Transitous (centroidi a 3 decimali, 1 al secondo, 500 in 24 ore, cache 90 giorni, link alle fonti); km dei mezzi non mostrati |

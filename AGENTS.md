@@ -98,8 +98,8 @@ Dettagli: `docs/ottimizzazione/processo-di-lavoro.md`.
   al file `# Adattato da <progetto>/<percorso>`.
 - GPL, AGPL e licenze simili (decisione dell'utente, 04/12/2026): si possono usare se ne vale la pena. Prima (a)
   programma esterno chiamato come processo separato, o (b) idea o dati di fatto riscritti da noi; (c) copia del codice
-  solo con l'ok esplicito dell'utente per quel pezzo, perché renderebbe SearchJob GPL/AGPL (oggi il repo non ha un
-  file di licenza). Nella ricerca di riuso ogni pezzo GPL/AGPL indica (a), (b) o (c) e il motivo.
+  solo con l'ok esplicito dell'utente per quel pezzo (SearchJob è AGPL-3.0 dal 05/12/2026: copiarlo non
+  cambia la licenza). Nella ricerca di riuso ogni pezzo GPL/AGPL indica (a), (b) o (c) e il motivo.
 
 ## Regole non negoziabili
 - Nessun testo verso un provider AI cloud senza `privacy.pseudonymize()`.

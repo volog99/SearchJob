@@ -10,3 +10,4 @@
 - Rete assente: sulla pagina già aperta, senza navigare (210).
 - Backend di prova: stesse variabili che i test si aspettano (`FASTAPI_ENV`, indirizzi, password), `.env` finto nel clone nuovo (203, 236, 307).
 - Rosso raro: prima la traccia di Playwright, poi la correzione; mai `retries` per nasconderlo (420, 653).
+- Libreria copiata: si leggono le opzioni di default che toccano il percorso e il clic si prova in happy-dom con le stesse opzioni dell'app (731).
