@@ -34,7 +34,16 @@ fi
 
 wts=$(git worktree list --porcelain | sed -n 's/^worktree //p' | tail -n +2 | sed 's#.*/##' | tr '\n' ' ')
 nw=$(printf '%s' "$wts" | wc -w | tr -d ' ')
-echo "Worktree oltre al principale: $nw${wts:+ (${wts% })}"
+# Giunzioni e collegamenti simbolici (punti di rianalisi) nei worktree: rimuovendo il worktree la cancellazione può
+# seguirli e svuotare la cartella principale (errori-collaudo). Git Bash vede le giunzioni come collegamenti (-type l).
+links=""
+while IFS= read -r wt; do
+  [ -n "$wt" ] || continue
+  while IFS= read -r l; do
+    [ -n "$l" ] && links="$links ${wt##*/}/${l#"$wt"/}"
+  done < <(find "$wt" -maxdepth 4 \( -type l -print \) -o \( \( -name node_modules -o -name .venv -o -name .git \) -prune \) 2>/dev/null | head -5)
+done < <(git worktree list --porcelain | sed -n 's/^worktree //p' | tail -n +2)
+echo "Worktree oltre al principale: $nw${wts:+ (${wts% })}${links:+; collegamenti da togliere prima di rimuoverli:$links}"
 brs=$(git for-each-ref --format='%(refname:short)' refs/heads | grep -vx main | tr '\n' ' ')
 nb=$(printf '%s' "$brs" | wc -w | tr -d ' ')
 echo "Branch locali oltre a main: $nb${brs:+ (${brs% })}"

@@ -61,6 +61,13 @@ BLOCKED = {
     "399": "gh pr create --body-file pr-e2.md && timeout 600 gh pr checks 12 --watch",
     "577": "gh pr create --title x --body-file pr.md",
     "655": "python - a || py -3 - <<EOF\nprint(1)\nEOF",
+    "collaudo-giunzione": "cd .claude/worktrees/c0a && powershell -Command \"New-Item -ItemType Junction "
+                          "-Path frontend/node_modules -Target C:/repo/frontend/node_modules\"",
+    "collaudo-symlink": "cd .claude/worktrees/c0a && pwsh -c 'New-Item -ItemType SymbolicLink -Path a -Target ../..'",
+    "collaudo-mklink-j": "cmd //c mklink /J .claude\\worktrees\\c0a\\frontend\\node_modules C:\\repo\\node_modules",
+    "collaudo-mklink-d": "cd .claude/worktrees/c0a; cmd /c mklink /D backend\\.venv ..\\..\\..\\backend\\.venv",
+    "collaudo-ln": "ln -s ../../../frontend/node_modules .claude/worktrees/c0a/frontend/node_modules",
+    "collaudo-ln-sf": "cd .claude/worktrees/c0a && ln -sf ../../../backend/.venv backend/.venv",
 }
 
 ALLOWED = [
@@ -105,6 +112,11 @@ ALLOWED = [
     "gh pr create --body-file pr-e2.md",
     "echo 'gh pr checks 12 --watch'",
     "grep -rn 'sed -i' docs | head",
+    "ln -s /tmp/a /tmp/b",  # fuori dai worktree
+    "cd .claude/worktrees/c0a && powershell -Command \"New-Item -ItemType Directory -Path a\"",
+    "grep -rn 'mklink /J' .claude/worktrees/c0a/docs",
+    "cd .claude/worktrees/c0a && git commit -m 'niente ln -s né mklink /J'",
+    "cd .claude/worktrees/c0a && ls -s && git ln",
 ]
 
 
@@ -130,6 +142,24 @@ def test_bash_guard_exit_codes() -> None:
     assert _hook("bash_guard", {}).returncode == 0  # input inatteso: non blocca
 
 
+def test_bash_guard_blocks_links_when_the_session_is_inside_a_worktree() -> None:
+    inside, main = "C:\\repo\\.claude\\worktrees\\c0a", "C:\\repo"
+    assert guard.problems("ln -s ../../../frontend/node_modules frontend/node_modules", cwd=inside)
+    assert guard.problems("ln -s ../../../frontend/node_modules frontend/node_modules", cwd=main) == []
+    assert "cartella principale" in guard.problems(BLOCKED["collaudo-giunzione"])[0]
+
+
+def test_bash_guard_checks_only_links_in_powershell() -> None:
+    cwd = "C:\\repo\\.claude\\worktrees\\c0a"
+    junction = {"tool_name": "PowerShell", "cwd": cwd,
+                "tool_input": {"command": "New-Item -ItemType Junction -Path a -Target C:\\repo\\frontend\\node_modules"}}
+    bad = _hook("bash_guard", junction)
+    assert bad.returncode == 2 and "cartella principale" in bad.stderr
+    other = {"tool_name": "PowerShell", "cwd": cwd, "tool_input": {"command": "gh pr checks 12 --watch"}}
+    assert _hook("bash_guard", other).returncode == 0  # le regole di Bash non valgono per PowerShell
+    assert _hook("bash_guard", {**junction, "cwd": "C:\\repo"}).returncode == 0
+
+
 def test_the_messages_say_the_allowed_form(repo: Path) -> None:
     assert "py -3 -I - <<'EOF'" in guard.problems(BLOCKED["655"])[0]
     (repo / "a.txt").write_bytes(b"a\r\n")
@@ -143,6 +173,9 @@ def test_the_hooks_are_registered() -> None:
     for event, name in (("PreToolUse", "bash_guard.py"), ("Stop", "stop_guard.py")):
         commands = [h["command"] for group in settings["hooks"][event] for h in group["hooks"]]
         assert any(name in c for c in commands), (event, name)
+    matchers = [g.get("matcher", "") for g in settings["hooks"]["PreToolUse"]
+                if any("bash_guard.py" in h["command"] for h in g["hooks"])]
+    assert any("PowerShell" in m.split("|") for m in matchers)  # le giunzioni si creano anche da PowerShell
 
 
 def _git(cwd: Path, *args: str) -> None:

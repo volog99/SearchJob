@@ -151,3 +151,36 @@ def test_busy_repo_fits_in_ten_lines_and_writes_nothing(app: Path, tmp_path: Pat
     assert "main: 1 avanti, 0 indietro rispetto a origin/main" in lines
     assert lines[-1] == "Errori: 3 totali (1 miei)"
     assert (git(app, "status", "--porcelain"), git(app, "branch", "--list"), git(app, "worktree", "list")) == before
+
+
+def _link(target: Path, path: Path) -> None:
+    """Giunzione su Windows (come `New-Item -ItemType Junction`), collegamento simbolico altrove."""
+    if os.name == "nt":
+        import _winapi
+
+        _winapi.CreateJunction(str(target), str(path))
+    else:
+        path.symlink_to(target, target_is_directory=True)
+
+
+def test_links_inside_worktrees_are_reported_before_removal(app: Path, tmp_path: Path) -> None:
+    (app / "frontend" / "node_modules" / "pacchetto").mkdir(parents=True)
+    worktree = tmp_path / "app-b"
+    git(app, "worktree", "add", "-q", str(worktree), "-b", "tappa-b")
+    (worktree / "frontend").mkdir()
+    (worktree / "frontend" / "node_modules").mkdir()  # una cartella vera non si segnala
+    git(app, "worktree", "add", "-q", str(tmp_path / "app-c"), "-b", "tappa-c")
+    link = tmp_path / "app-c" / "frontend" / "node_modules"
+    link.parent.mkdir()
+    _link(app / "frontend" / "node_modules", link)
+    try:
+        out = _run(STATO, app, tmp_path / "bin")
+    finally:
+        os.rmdir(link) if os.name == "nt" else link.unlink()  # mai attraverso il collegamento
+    assert out.returncode == 0, out.stderr
+    lines = out.stdout.splitlines()
+    assert len(lines) <= 10, out.stdout
+    worktrees = next(x for x in lines if x.startswith("Worktree oltre al principale: 2"))
+    assert "collegamenti da togliere prima di rimuoverli: app-c/frontend/node_modules" in worktrees, worktrees
+    assert "app-b/" not in worktrees
+    assert (app / "frontend" / "node_modules" / "pacchetto").is_dir()
