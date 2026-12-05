@@ -42,8 +42,16 @@ class _Request:
 
 
 class _Route:
-    def __init__(self, request: _Request, chain: dict[str, str]) -> None:
+    def __init__(self, request: _Request, chain: dict[str, str], handlers: list[Any] | None = None) -> None:
         self.request, self.outcome, self.chain = request, "", chain
+        self.handlers = list(handlers or [])
+
+    def next(self) -> None:
+        """Come Playwright: l'ultima regola registrata decide per prima, `fallback` passa alla precedente."""
+        self.handlers.pop()(self)
+
+    def fallback(self) -> None:
+        self.next()
 
     def continue_(self) -> None:
         self.outcome = "continue"
@@ -78,6 +86,7 @@ class _Response:
 
 class _Page:
     main_frame = "main"
+    url = URL
 
     def __init__(self, site: _Site) -> None:
         self.site, self.handler, self.listeners = site, None, []
@@ -96,14 +105,41 @@ class _Page:
         return SimpleNamespace(route=lambda *a: None, route_web_socket=lambda *a: None)
 
     def route(self, pattern: str, handler: Any) -> None:
-        self.handler = handler
+        self.handler = self.handler or handler  # la prima: quella di `guard_requests`
+        self.site.handlers.append(handler)
 
     def on(self, event: str, callback: Any) -> None:
-        self.listeners.append(callback)
+        if event == "response":
+            self.listeners.append(callback)
+        else:
+            self.site.events.setdefault(event, []).append(callback)
+
+    # «carica altri» e scorrimento (J4): pulsante, rotellina, attese e misure della pagina
+    def get_by_role(self, role: str, name: Any = None) -> _Button:
+        return _Button(self, role == "button" and bool(self.site.button) and bool(name.search(self.site.button)))
+
+    @property
+    def mouse(self) -> SimpleNamespace:
+        return SimpleNamespace(wheel=lambda dx, dy: self.step("scroll"))
+
+    def wait_for_timeout(self, ms: float) -> None:
+        self.site.clock[0] += ms / 1000
+
+    def step(self, kind: str) -> None:
+        self.site.log.append(kind)
+        if self.site.on_step is not None:
+            self.site.on_step(self, kind)
+
+    def request(self, url: str, *, navigation: bool = False, method: str = "GET") -> str:
+        """Richiesta fatta dalla pagina dopo un passo: passa dal filtro come le altre."""
+        kind = "document" if navigation else "fetch"
+        for callback in self.site.events.get("request", []):
+            callback(_Request(url, kind=kind, method=method))
+        return self._send(_Request(url, kind=kind, navigation=navigation, method=method))
 
     def _send(self, request: _Request) -> str:
-        route = _Route(request, self.site.chain)
-        self.handler(route)  # type: ignore[misc]
+        route = _Route(request, self.site.chain, self.site.handlers)
+        route.next()
         self.site.routed.append((request.url, route.outcome))
         return route.outcome
 
@@ -133,6 +169,8 @@ class _Page:
         return self.site.html
 
     def evaluate(self, script: str, args: Any = None) -> Any:
+        if "__searchjobKeep" in script:  # segno sulla pagina e misure: [stessa pagina, link, altezza, finestra, y]
+            return [self.site.keep, self.site.links, self.site.height, 800, 0]
         if "getEntriesByType" in script:
             return self.site.perf  # [indirizzo, byte decompressi] dalla Resource Timing del browser
         return self.site.state
@@ -153,6 +191,35 @@ class _Site:
         self.timeouts: list[Any] = []
         self.clock, self.goto_seconds = [0.0], 0.0
         self.launched = 0
+        self.events: dict[str, list[Any]] = {}
+        self.button, self.on_step = "", None  # type: ignore[var-annotated]
+        self.keep, self.links, self.height = True, 3, 600  # pagina corta: niente da scorrere
+        self.handlers: list[Any] = []
+        self.post_submit = False  # il pulsante invia un modulo in POST
+
+
+class _Button:
+    def __init__(self, page: _Page, present: bool) -> None:
+        self.page, self.present = page, present
+
+    def count(self) -> int:
+        return int(self.present)
+
+    @property
+    def first(self) -> _Button:
+        return self
+
+    def is_visible(self) -> bool:
+        return True
+
+    def is_enabled(self) -> bool:
+        return True
+
+    def evaluate(self, script: str) -> bool:
+        return self.page.site.post_submit  # True: il pulsante invia un modulo in POST
+
+    def click(self, **kwargs: Any) -> None:
+        self.page.step("click")
 
 
 class _Browser:
@@ -542,3 +609,103 @@ def test_page_time_cap_covers_redirects_and_the_wait(site: _Site, monkeypatch: p
     assert out.reason == render.TOO_SLOW
     assert site.timeouts[0] == render.GOTO_MS and site.timeouts[1] == (render.PAGE_SECONDS - 20) * 1000
     assert len(site.timeouts) == 3  # al terzo passo il tempo è finito: niente quarto goto
+
+
+def _grow(page: _Page, kind: str) -> None:
+    """Ogni passo carica cinque annunci in più con una richiesta della pagina."""
+    page.site.links += 5
+    page.site.height += 500
+    page.site.html = page.site.html.replace("</body>", f"<p>passo {page.site.links}</p></body>")
+    page.request("https://ditta-finta.it/api/altri")
+
+
+def test_load_more_clicked_up_to_the_step_cap(site: _Site, monkeypatch: pytest.MonkeyPatch) -> None:
+    waited: list[str] = []
+
+    class _Rhythm(DomainRateLimiter):
+        def wait(self, url: str) -> None:
+            waited.append(url)
+
+    monkeypatch.setattr(jsonld, "limiter", _Rhythm(0))
+    site.button, site.on_step = "Carica altri annunci", _grow
+    out = _render()
+    assert site.log.count("click") == render.MORE_STEPS and "scroll" not in site.log
+    assert f"<p>passo {3 + 5 * render.MORE_STEPS}</p>" in out.html  # la pagina dopo l'ultimo passo
+    assert waited.count(URL) == 1 + render.MORE_STEPS  # ritmo per dominio a ogni passo
+    assert ("https://ditta-finta.it/api/altri", "continue") in site.routed  # richieste dei passi dal filtro
+    assert site.log[-1] == "close"
+
+
+def test_infinite_scroll_stops_when_nothing_new_arrives(site: _Site) -> None:
+    site.height = 3000  # più lunga della finestra
+
+    def twice(page: _Page, kind: str) -> None:
+        if page.site.log.count("scroll") <= 2:
+            _grow(page, kind)
+
+    site.on_step = twice
+    out = _render()
+    assert site.log.count("scroll") == 3 and "click" not in site.log
+    assert "<p>passo 13</p>" in out.html
+
+
+def test_button_that_loads_nothing_is_not_clicked_again(site: _Site) -> None:
+    site.button = "Mostra altri"
+    assert _render().reason == ""
+    assert site.log.count("click") == 1
+
+
+def test_short_page_without_button_has_no_steps(site: _Site) -> None:
+    _render()
+    assert "click" not in site.log and "scroll" not in site.log
+
+
+@pytest.mark.parametrize("target", ["https://ditta-finta.it/privato/pagina-2", "https://ditta-finta.it/pagina-2"])
+def test_load_more_that_leaves_the_page_keeps_what_was_read(site: _Site, target: str) -> None:
+    """Un «carica altri» che apre un'altra pagina: robots.txt e filtro valgono anche lì, e si tiene la pagina letta
+    prima del passo (niente errore della pagina intera)."""
+    def leave(page: _Page, kind: str) -> None:
+        outcome = page.request(target, navigation=True)
+        if outcome != "abort":
+            page.site.html = "<html><body>altra pagina</body></html>"
+        page.site.keep = False
+
+    site.button, site.on_step = "Carica altri", leave
+    out = _render()
+    assert out.reason == "" and out.html == HTML
+    if "privato" in target:
+        assert (target, "abort") in site.routed  # vietata da robots.txt: non scaricata
+
+
+def test_steps_stop_at_the_page_deadline(site: _Site, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(render.time, "monotonic", lambda: site.clock[0])
+    site.button, site.on_step = "Load more", _grow
+    monkeypatch.setattr(render, "PAGE_SECONDS", 12.0)
+    assert _render().reason == ""
+    assert 0 < site.log.count("click") < render.MORE_STEPS and site.clock[0] <= 12.0
+
+
+def test_load_more_never_sends_a_form_with_post(site: _Site) -> None:
+    """Un passo che invia dati al sito (modulo in POST, anche dallo stesso sito) non parte: i passi chiedono solo."""
+    def post(page: _Page, kind: str) -> None:
+        if page.request("https://ditta-finta.it/altri", navigation=True, method="POST") != "abort":
+            page.site.html = "<html><body>risposta al modulo</body></html>"
+        page.site.keep = False
+
+    site.button, site.on_step = "Carica altri", post
+    out = _render()
+    assert ("https://ditta-finta.it/altri", "abort") in site.routed and out.html == HTML
+
+
+def test_load_more_post_search_from_the_page_still_passes(site: _Site) -> None:
+    """Le richieste di dati in POST della pagina (ricerca Algolia o GraphQL) restano consentite: si leggono in sessione."""
+    site.button = "Carica altri"
+    site.on_step = lambda page, kind: page.request("https://ditta-finta.it/api/cerca", method="POST")
+    _render()
+    assert ("https://ditta-finta.it/api/cerca", "continue") in site.routed
+
+
+def test_submit_button_of_a_post_form_is_not_clicked(site: _Site) -> None:
+    site.button, site.post_submit = "Mostra altri", True
+    assert _render().reason == ""
+    assert "click" not in site.log

@@ -141,6 +141,10 @@ _TENANT = {
     # T11: l'azienda è un nome semplice, nel percorso o nel sottodominio della piattaforma
     **dict.fromkeys(("ashby", "workable", "manatal"), r"[a-z0-9][a-z0-9._-]*"),
     **dict.fromkeys(("recruitee", "teamtailor", "breezy", "bamboohr", "pinpoint"), r"[a-z0-9][a-z0-9-]*"),
+    # J4: bacheca di Factorial su uno dei suoi domini (elenco in `ats/detect.FACTORIAL_DOMAINS`), azienda su join.com
+    "factorial": r"[a-z0-9][a-z0-9-]*\.factorial(?:hr)?\.(?:ae|be|ch|co|com|es|fr|it|ke|mx|pl|rs|ar|cl|co\.uk|"
+                 r"com\.ar|com\.br|com\.de|de|pt)",
+    "join": r"[A-Za-z0-9][A-Za-z0-9._-]*",
 }
 
 

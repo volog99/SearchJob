@@ -1,5 +1,9 @@
 # Blocco dei media per tipo di risorsa: idea di Crawlee (`block_requests`, Apache-2.0), riscritta con `page.route`.
 # Forma del record di rete e tetto sui corpi letti: idea di Crawl4AI (Apache-2.0), che però legge tutto senza tetto.
+# Scorrimento (J4): adattato da crawlee-python, src/crawlee/crawlers/_playwright/_utils.py `infinite_scroll`
+# (Apache-2.0, © Apify, commit 080a7fc): rotellina di quanto è alta la pagina e richieste `xhr`/`fetch` contate dopo
+# ogni passo, finito quando non ne arrivano di nuove. Differenze: tetto di passi (10, come `max_scroll_steps` di
+# Crawl4AI) e scadenza della pagina, ritmo per dominio a ogni passo, «carica altri» col ruolo del pulsante.
 """Lettura di una pagina col browser (spec js-formati §4): una sola sessione di Chromium dà il DOM finale, le risposte
 JSON che la pagina fa da sé (GET e POST, lette lì dentro e mai ripetute fuori) e lo stato JavaScript.
 
@@ -10,6 +14,7 @@ di verifica anti-bot ferma la lettura (mai stealth né captcha). Le pagine rese 
 (`limits.rendered_pages_per_run`): oltre, la fonte aspetta il giro dopo."""
 
 import json
+import re
 import time
 import urllib.robotparser
 from dataclasses import dataclass, field
@@ -59,6 +64,15 @@ PROTECTED = ("Sito protetto da una verifica anti-bot ({}): non si legge, usa i s
              "annunci a mano")
 TOO_SLOW = "La pagina non si è caricata col browser entro il tempo massimo"
 NOT_OPENED = "La pagina non si apre col browser"
+MORE_STEPS = 10  # passi di «carica altri» e scorrimento per pagina (come `max_scroll_steps` di Crawl4AI)
+QUIET_SECONDS = 1.0  # dopo un passo: tanto tempo senza richieste nuove = caricamento finito
+STEP_SECONDS = 4.0  # attesa massima dopo un passo (Crawlee: quattro controlli da un secondo)
+LOAD_MORE = re.compile(r"\b(?:(?:carica|mostra|vedi|visualizza)\s+(?:altr[eio]|di\s+più|ancora)|load\s+more|"
+                       r"show\s+more|more\s+(?:jobs|results|positions))\b", re.I)
+# segno messo sulla pagina prima dei passi: se sparisce, un passo ha aperto un'altra pagina (anche una d'errore)
+_MARK_JS = "() => { window.__searchjobKeep = true; return true; }"
+_MEASURE_JS = ("() => [window.__searchjobKeep === true, document.querySelectorAll('a[href]').length, "
+               "document.documentElement.scrollHeight, window.innerHeight, window.scrollY]")
 NO_BROWSER = "Il browser per leggere le pagine non si avvia: riavvia SearchJob, che lo installa di nuovo"
 
 
@@ -128,9 +142,11 @@ def _render(page: Any, url: str, lim: Limits | None, client: httpx.Client, robot
     started, first = time.monotonic(), webpolicy.host(url)
     respect = lim.respect_robots if lim is not None else True
     refused: list[str] = []
+    navigations: list[str] = []  # navigazioni della pagina principale chieste al filtro
     hops: list[str] = []  # redirect della navigazione in corso: si riparte da lì (ogni passo ripassa dal filtro)
 
     def before_navigation(target: str) -> bool:
+        navigations.append(target)
         redirected = webpolicy.host(target) != first
         if respect and not manual.robots_for(target, client, robots, redirected=redirected).can_fetch(
                 manual.USER_AGENT, target):
@@ -192,9 +208,122 @@ def _render(page: Any, url: str, lim: Limits | None, client: httpx.Client, robot
     html = page.content()[:HTML_MAX]
     blocked, why = antibot.is_blocked(status, html, dict(main.headers) if main is not None else {})
     if blocked:
-        return Rendered(status=status, reason=PROTECTED.format(why))
-    return Rendered(html, _read_json(responses, PlaywrightError, _decoded_sizes(page, PlaywrightError)), status, "",
-                    _state(page, PlaywrightError))
+        return Rendered(status=status, reason=PROTECTED.format(why))  # niente clic su una pagina di verifica
+    sizes, state = _decoded_sizes(page, PlaywrightError), _state(page, PlaywrightError)
+
+    def pace() -> bool:
+        """Ritmo per dominio prima di ogni passo (ogni passo chiede dati al sito); False se non c'è più tempo."""
+        target = page.url
+        if jsonld.limiter.pending(target) * 1000 >= left_ms() - STEP_SECONDS * 1000:
+            return False
+        jsonld.limiter.wait(target)
+        return True
+
+    html, stayed = _load_more(page, html, left_ms, pace)
+    if stayed:  # la pagina è rimasta quella: dati e stato aggiornati dopo i passi
+        for url, size in _decoded_sizes(page, PlaywrightError).items():
+            sizes[url] = max(sizes.get(url, 0), size)
+        state = _state(page, PlaywrightError) or state
+    return Rendered(html, _read_json(responses, PlaywrightError, sizes), status, "", state)
+
+
+def _measure(page: Any) -> list[Any]:
+    found = page.evaluate(_MEASURE_JS)
+    return found if isinstance(found, list) and len(found) == 5 else [False, 0, 0, 0, 0]
+
+
+# il pulsante invia un modulo in POST: non è un «carica altri», manda dati al sito
+_POSTS_JS = "b => !!(b.form && b.type === 'submit' && (b.form.method || '').toLowerCase() === 'post')"
+
+
+def _button(page: Any, error: type[Exception]) -> Any:
+    """Pulsante «carica altri» visibile e attivo che non invia un modulo in POST, o None."""
+    try:
+        found = page.get_by_role("button", name=LOAD_MORE)
+        if (found.count() and found.first.is_visible() and found.first.is_enabled()
+                and not found.first.evaluate(_POSTS_JS)):
+            return found.first
+    except error:
+        pass
+    return None
+
+
+def _quiet(page: Any, asked: list[int], left_ms: Any) -> None:
+    """Attesa dopo un passo finché per `QUIET_SECONDS` non partono richieste nuove (al massimo `STEP_SECONDS`)."""
+    last, still, waited = asked[0], 0.0, 0.0
+    while waited < STEP_SECONDS and left_ms() > 250:
+        page.wait_for_timeout(250)
+        waited += 0.25
+        if asked[0] != last:
+            last, still = asked[0], 0.0
+            continue
+        still += 0.25
+        if still >= QUIET_SECONDS:
+            return
+
+
+def _load_more(page: Any, html: str, left_ms: Any, pace: Any) -> tuple[str, bool]:
+    """«Carica altri» e scorrimento (spec js-formati §5), al massimo `MORE_STEPS` passi dentro il tempo della pagina.
+    Ogni passo aspetta il ritmo del dominio; le richieste che fa passano dal filtro del browser (rete di casa, portali
+    vietati) e una navigazione ripassa da robots.txt. Si clicca il pulsante finché i link crescono, altrimenti si
+    scorre finché arrivano dati nuovi. Restituisce l'HTML dopo l'ultimo passo riuscito e se la pagina è ancora
+    quella: un passo che apre un'altra pagina (anche vietata o d'errore) si scarta e resta la pagina letta prima."""
+    from playwright.sync_api import Error as PlaywrightError
+
+    asked = [0]  # richieste di dati della pagina (Crawlee conta anche websocket e «other»)
+
+    def count(request: Any) -> None:
+        if request.resource_type in ("xhr", "fetch", "websocket", "other"):
+            asked[0] += 1
+
+    try:
+        page.evaluate(_MARK_JS)
+        before = _measure(page)
+    except PlaywrightError:
+        return html, False
+    if not before[0]:
+        return html, False  # la pagina non si misura: niente passi
+
+    def only_reads(route: Any) -> None:
+        """Durante i passi la pagina principale non invia dati: una navigazione che non è GET (modulo in POST, anche
+        sullo stesso sito) si ferma; il resto passa alla regola di `guard_requests` (registrata prima)."""
+        request = route.request
+        if (request.method not in ("GET", "HEAD") and request.is_navigation_request()
+                and request.frame == page.main_frame):
+            route.abort("blockedbyclient")
+        else:
+            route.fallback()
+
+    page.route("**/*", only_reads)  # l'ultima regola registrata decide per prima
+    page.on("request", lambda request: count(request))  # Playwright non accetta un metodo builtin (errore J2-2)
+    clicks = True
+    for _step in range(MORE_STEPS):
+        button = _button(page, PlaywrightError) if clicks else None
+        keep, links, height, window, top = before
+        if button is None and height <= top + window + 2:
+            break  # niente pulsante e niente sotto: la pagina è tutta lì
+        if not pace():
+            break
+        start = asked[0]
+        try:
+            if button is not None:
+                button.click(timeout=min(5000, max(left_ms(), 1)))
+            else:
+                page.mouse.wheel(0, height or 10_000)
+            _quiet(page, asked, left_ms)
+            after = _measure(page)
+            current = page.content()[:HTML_MAX] if after[0] else html
+        except PlaywrightError:
+            return html, False  # pagina chiusa o cambiata a metà del passo
+        if not after[0]:
+            return html, False  # il segno è sparito: il passo ha aperto un'altra pagina
+        grew = after[1] > links or after[2] > height
+        if button is not None and after[1] <= links:
+            clicks = False  # il pulsante non porta altri annunci: non si clicca più
+        elif button is None and not grew and asked[0] == start:
+            break  # in fondo e niente di nuovo
+        html, before = current, after
+    return html, True
 
 
 def _declared(headers: dict[str, str]) -> int | None:
