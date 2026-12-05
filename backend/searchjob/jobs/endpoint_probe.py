@@ -3,7 +3,8 @@
 Si registrano le risposte JSON che la pagina carica (Playwright) e si tengono solo quelle con annunci,
 senza login, senza token dell'utente e con al più una chiave pubblica di sola ricerca dichiarata dalla
 pagina (es. Algolia). Mai chiavi segrete, mai login aggirati. Le risposte di altri siti (banner dei cookie,
-pubblicità) non danno annunci: solo lo stesso sito, un ATS noto o una ricerca con la chiave della pagina (errore 635)."""
+pubblicità) non danno annunci: solo lo stesso sito, un ATS noto o un servizio di ricerca noto interrogato con la
+chiave scritta nella pagina (errore 635)."""
 
 import json
 import re
@@ -12,17 +13,13 @@ from typing import Any
 from urllib.parse import parse_qsl, urlsplit
 
 from searchjob.jobs import webpolicy
+from searchjob.jobs.domains import is_ats, is_search_service, same_site
 from searchjob.jobs.json_jobs import FIELDS, first, job_list
 
 _USER_AUTH = ("authorization", "cookie", "x-csrf-token", "x-xsrf-token")
 _FORBIDDEN_NAME = re.compile(r"admin|secret|private|write|password|token", re.I)
 _KEY_NAME = re.compile(r"(?:^|[-_])(?:api[-_]?key|key|apikey)$|application-id|app-id", re.I)
-# domini registrabili degli ATS che una pagina carriere legge dal browser (come `sources/ats/detect.py`)
-ATS_SITES = ("greenhouse.io", "lever.co", "smartrecruiters.com", "workable.com", "ashbyhq.com", "recruitee.com",
-             "teamtailor.com", "personio.de", "personio.com", "breezy.hr", "bamboohr.com", "pinpointhq.com",
-             "join.com", "myworkdayjobs.com", "intervieweb.it", "careers-page.com", "factorial.com", "factorialhr.com")
-# secondi livelli dei domini nazionali (ditta.co.uk): il dominio registrabile ha tre etichette
-_SECOND_LEVEL = {"co", "com", "net", "org", "gov", "edu", "ac", "or", "ne", "go", "gob", "nic"}
+KEY_MIN = 16  # una chiave di ricerca vera è lunga: `?key=en` non è una chiave dichiarata dalla pagina
 
 
 @dataclass
@@ -44,21 +41,6 @@ class Endpoint:
     headers: dict[str, str] = field(default_factory=dict)
 
 
-def site_key(url: str) -> str:
-    """Dominio registrabile (www.ditta.it e api.ditta.it → ditta.it), senza l'elenco dei suffissi pubblici."""
-    host = (urlsplit(url).hostname or "").lower().rstrip(".")
-    labels = host.split(".")
-    if len(labels) < 2 or host.replace(".", "").isdigit() or ":" in host:
-        return host
-    take = 3 if len(labels) > 2 and len(labels[-1]) == 2 and labels[-2] in _SECOND_LEVEL else 2
-    return ".".join(labels[-take:])
-
-
-def same_site(url: str, page_url: str) -> bool:
-    """La risposta viene dallo stesso sito della pagina (stesso dominio registrabile)."""
-    return bool(page_url) and bool(site_key(page_url)) and site_key(url) == site_key(page_url)
-
-
 def _keys_ok(headers: dict[str, str], params: dict[str, str], page_html: str) -> tuple[bool, dict[str, str]]:
     """Solo chiavi con nome da sola ricerca e valore scritto nella pagina; restituisce gli header da riusare."""
     kept: dict[str, str] = {}
@@ -78,12 +60,22 @@ def _keys_ok(headers: dict[str, str], params: dict[str, str], page_html: str) ->
     return True, kept
 
 
+def _declared(value: str, page_html: str) -> bool:
+    """La chiave è scritta nella pagina come parola intera ed è lunga come una chiave vera."""
+    if len(value) < KEY_MIN:
+        return False
+    return re.search(rf"(?<![\w-]){re.escape(value)}(?![\w-])", page_html) is not None
+
+
 def _job_origin(cap: Captured, page_url: str, headers: dict[str, str], page_html: str) -> bool:
-    """Da dove si accettano annunci: stesso sito, un ATS noto o una ricerca con la chiave scritta nella pagina."""
-    if same_site(cap.url, page_url) or site_key(cap.url) in ATS_SITES:
+    """Da dove si accettano annunci: stesso sito, un ATS noto, o un servizio di ricerca noto (Algolia & co.)
+    interrogato con una chiave scritta nella pagina. Un CMP con il suo id nella pagina non basta."""
+    if same_site(cap.url, page_url) or is_ats(cap.url):
         return True
-    params = parse_qsl(urlsplit(cap.url).query, keep_blank_values=True)
-    return bool(headers) or any(_KEY_NAME.search(k) and v and v in page_html for k, v in params)
+    if not is_search_service(cap.url):
+        return False
+    params = [v for k, v in parse_qsl(urlsplit(cap.url).query, keep_blank_values=True) if _KEY_NAME.search(k)]
+    return any(_declared(v, page_html) for v in [*headers.values(), *params])
 
 
 def _public(cap: Captured, page_html: str) -> tuple[bool, dict[str, str]]:

@@ -1,4 +1,4 @@
-"""Oggetti JSON che diventano annunci (errore 635): titolo plausibile e link o id, `name` da solo non basta."""
+"""Oggetti JSON che diventano annunci (errore 635): titolo plausibile, link o id e un indizio d'annuncio."""
 
 import json
 from typing import Any
@@ -6,15 +6,11 @@ from typing import Any
 import pytest
 
 from searchjob.jobs import embedded_json, json_jobs, render
-from searchjob.jobs.endpoint_probe import (
-    Captured,
-    public_data,
-    same_site,
-    select_endpoints,
-)
+from searchjob.jobs.endpoint_probe import Captured, public_data, select_endpoints
 from searchjob.jobs.json_jobs import job_list, looks_like_job
 
 PAGE_URL = "https://ditta-finta.it/lavora-con-noi"
+KEY = "0123456789abcdef0123456789abcdef"
 # lista dei fornitori di un banner dei cookie finto (forma dei CMP: id, nome, informativa, finalità)
 VENDORS = {"vendorListVersion": 9, "vendors": [
     {"id": i, "name": f"Pubblicità Finta {i} Srl", "policyUrl": f"https://cmp-finto.example/privacy/{i}",
@@ -23,6 +19,10 @@ VENDORS = {"vendorListVersion": 9, "vendors": [
 VENDORS_URL = {"vendors": [{"id": f"v{i}", "name": f"Fornitore {i}", "url": f"https://fornitore{i}.example"}
                            for i in range(1, 10)]}
 JOBS = [{"id": 11, "title": "Magazziniere", "url": "/lavoro/11"}, {"id": 12, "title": "Cuoco", "url": "/lavoro/12"}]
+ARTICLES = [{"id": i, "title": f"Novità numero {i}", "url": f"/blog/novita-{i}"} for i in range(5)]
+COOKIE_CATEGORIES = [{"id": "c1", "title": "Cookie tecnici", "url": "/privacy#tecnici"},
+                     {"id": "c2", "title": "Cookie di statistica", "url": "/privacy#statistica"}]
+SLIDES = [{"id": 1, "title": "Benvenuti", "url": "/"}, {"id": 2, "title": "Chi siamo", "url": "/chi-siamo"}]
 
 
 def _cap(url: str, body: Any, **over: Any) -> Captured:
@@ -32,28 +32,37 @@ def _cap(url: str, body: Any, **over: Any) -> Captured:
 
 
 @pytest.mark.parametrize("data", [VENDORS, VENDORS_URL, [{"id": 1, "name": "Marketing", "url": "/categoria/1"}],
+                                  ARTICLES, COOKIE_CATEGORIES, SLIDES,
                                   [{"title": "Magazziniere"}, {"title": "Cuoco"}],  # né link né id
-                                  [{"title": "https://ditta-finta.it/x", "url": "/x"}],  # il titolo è un indirizzo
-                                  [{"title": "12345", "id": 3}], [{"title": "  ", "id": 3}],
-                                  [{"title": "x" * 400, "id": 3}], [], {}, None, "Magazziniere", 5])
+                                  [{"title": "Cuoco", "location": "Bergamo"}],  # campo da annuncio, ma né link né id
+                                  [{"title": "Cuoco", "id": True, "location": "Bergamo"}],  # `True` non è un id
+                                  [{"title": "https://ditta-finta.it/x", "url": "/lavoro/x"}],  # titolo = indirizzo
+                                  [{"title": "12345", "url": "/lavoro/3"}], [{"title": "  ", "url": "/lavoro/3"}],
+                                  [{"title": "x" * 400, "url": "/lavoro/3"}], [], {}, None, "Magazziniere", 5])
 def test_not_jobs(data: Any) -> None:
     assert job_list(data) == []
 
 
 @pytest.mark.parametrize("item", [
-    {"title": "Magazziniere", "url": "/lavoro/1"}, {"jobTitle": "Cuoco", "jobId": "A-7"},
-    {"titolo": "Autista", "slug": "autista-patente-c"}, {"position": "Elettricista", "absolute_url": "https://x.it/1"},
+    {"title": "Magazziniere", "url": "/lavoro/1"}, {"id": 3, "title": "Cuoco", "url": "/jobs/3"},
+    {"jobTitle": "Cuoco", "jobId": "A-7"},  # l'id stesso dice «annuncio»
+    {"titolo": "Autista", "slug": "autista-patente-c", "sede": "Bergamo"},
+    {"position": "Elettricista", "absolute_url": "https://x.it/carriere/1"},
+    {"title": "Grafico", "url": "https://jobs.lever.co/finta/0a1b"},  # bacheca di un ATS
+    {"title": "Grafico", "url": "/j/10"},
     {"name": "Saldatore", "id": 4, "location": "Bergamo"},  # `name` con un campo da annuncio
     {"name": "Barista", "url": "/b", "company": {"name": "Bar Finto"}},
     {"@type": "JobPosting", "title": "Infermiere"},  # schema.org: il tipo basta come riferimento
+    {"@type": ["JobPosting", "Thing"], "title": "Infermiere"},
 ])
 def test_jobs(item: dict[str, Any]) -> None:
     assert looks_like_job(item) and job_list({"dati": {"offerte": [item, item]}}) == [item, item]
 
 
-def test_name_alone_is_not_a_title() -> None:
+def test_name_or_title_alone_is_not_enough() -> None:
     assert not looks_like_job({"name": "Saldatore", "id": 4})
     assert not looks_like_job({"name": "Saldatore", "url": "/s"})
+    assert not looks_like_job({"title": "Saldatore", "id": 4})  # nessun indizio d'annuncio
     # servizio di un banner dei cookie con descrizione e data: non è un annuncio
     assert not looks_like_job({"id": "s1", "name": "Statistiche Finte", "description": "Misura le visite",
                                "createdAt": "2026-01-01"})
@@ -68,16 +77,6 @@ def test_only_the_job_like_items_of_a_mostly_job_list() -> None:
 def test_vendor_list_in_page_data_gives_no_jobs() -> None:
     html = f'<script id="__NEXT_DATA__" type="application/json">{json.dumps({"cmp": VENDORS})}</script>'
     assert embedded_json.postings(html) == []
-
-
-@pytest.mark.parametrize(("url", "page", "same"), [
-    ("https://api.ditta-finta.it/offerte", PAGE_URL, True), ("https://ditta-finta.it/x", "https://www.ditta-finta.it/", True),
-    ("https://cmp-finto.example/vendors.json", PAGE_URL, False), ("https://ditta-finta.it.evil.example/x", PAGE_URL, False),
-    ("https://lavoro.ditta.co.uk/a", "https://www.ditta.co.uk/", True), ("https://altra.co.uk/a", "https://ditta.co.uk/", False),
-    ("https://x.it/", "", False),
-])
-def test_same_site(url: str, page: str, same: bool) -> None:
-    assert same_site(url, page) is same
 
 
 def test_third_party_responses_are_not_jobs() -> None:
@@ -104,15 +103,34 @@ def test_same_site_jobs_are_read() -> None:
 
 
 def test_known_ats_and_declared_search_key_are_read() -> None:
-    key = "0123456789abcdef0123456789abcdef"
     ats = _cap("https://boards-api.greenhouse.io/v1/boards/dittafinta/jobs", {"jobs": JOBS})
     search = _cap("https://finto-dsn.algolia.net/1/indexes/jobs", {"hits": JOBS},
-                  request_headers={"x-algolia-api-key": key})
+                  request_headers={"x-algolia-api-key": KEY})
     undeclared = _cap("https://finto-dsn.algolia.net/1/indexes/jobs", {"hits": JOBS},
                       request_headers={"x-algolia-api-key": "chiave-non-nella-pagina"})
-    page_html = f"<script>algolia('{key}')</script>"
+    page_html = f"<script>algolia('{KEY}')</script>"
     assert len(public_data([ats, search], page_html, PAGE_URL)) == 2
     assert public_data([undeclared], page_html, PAGE_URL) == []
+
+
+@pytest.mark.parametrize(("query", "page_html", "read"), [
+    (f"apiKey={KEY}", f"<script>cerca('{KEY}')</script>", True),  # chiave lunga, scritta intera nella pagina
+    ("key=en", '<html lang="en"><p>en</p></html>', False),  # due lettere scritte nella pagina: non è una chiave
+    (f"apiKey={KEY}", f"<script>cerca('{KEY}xyz')</script>", False),  # solo dentro un'altra parola
+    (f"apiKey={KEY}", "<p>niente</p>", False),
+])
+def test_search_key_in_query(query: str, page_html: str, read: bool) -> None:
+    cap = _cap(f"https://finto-dsn.algolia.net/1/indexes/jobs?{query}", {"hits": JOBS})
+    assert bool(public_data([cap], page_html, PAGE_URL)) is read
+
+
+def test_cmp_with_its_id_in_the_page_is_not_a_search_service() -> None:
+    """Un CMP mette il suo id nella pagina e lo manda nella richiesta: non è un servizio di ricerca."""
+    page_html = f"<script>window.cmpConfig = {{apiKey: '{KEY}'}}</script>"
+    cmp = _cap(f"https://cmp-finto.example/vendors.json?apiKey={KEY}", {"jobs": JOBS},
+               request_headers={"x-api-key": KEY})
+    assert public_data([cmp], page_html, PAGE_URL) == []
+    assert select_endpoints([cmp], page_html, PAGE_URL) == []
 
 
 def test_title_keys_are_the_fields_title_keys() -> None:

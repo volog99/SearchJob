@@ -11,9 +11,11 @@ import pytest
 BACKEND = Path(__file__).parents[2]
 
 
-@pytest.mark.parametrize("module", ["render", "endpoint_probe", "json_jobs", "embedded_json", "rawdata", "dedup",
-                                    "webpolicy", "sources.public_endpoint"])
-def test_module_imports_alone(module: str) -> None:
-    done = subprocess.run([sys.executable, "-c", f"import searchjob.jobs.{module}"], cwd=BACKEND, env=os.environ.copy(),
+@pytest.mark.parametrize("module", ["render", "endpoint_probe", "json_jobs", "domains", "embedded_json", "rawdata",
+                                    "dedup", "webpolicy", "sources.public_endpoint", "sources.ats.detect"])
+def test_module_imports_alone(module: str, tmp_path: Path) -> None:
+    # niente .pyc nel repo e nessuna cartella dati vera (il database è già quello temporaneo di conftest)
+    env = os.environ | {"PYTHONDONTWRITEBYTECODE": "1", "SEARCHJOB_DATA_DIR": str(tmp_path)}
+    done = subprocess.run([sys.executable, "-c", f"import searchjob.jobs.{module}"], cwd=BACKEND, env=env,
                           capture_output=True, text=True, timeout=120, check=False)
     assert done.returncode == 0, done.stderr[-2000:]

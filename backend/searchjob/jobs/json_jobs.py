@@ -1,11 +1,16 @@
 """Oggetti JSON che sembrano annunci e i loro campi (spec Fonti intelligenti §2, metodo 2).
 
-Un oggetto è un annuncio solo con un titolo plausibile **e** un link o un id (errore 635: la lista dei fornitori di
-un banner dei cookie, con `name`, era diventata 717 annunci). Modulo foglia, senza import dagli altri moduli di
-`jobs/`: lo usano `endpoint_probe`, `embedded_json` e la fonte `public_endpoint` (errore 636, import circolare)."""
+Un oggetto è un annuncio solo con un titolo plausibile, un link o un id **e** un indizio d'annuncio: un campo da
+annuncio (azienda, luogo, contratto…), un link con parole del lavoro nel percorso o di un ATS, oppure
+`@type: JobPosting` (errore 635: la lista dei fornitori di un banner dei cookie era diventata 717 annunci; articoli,
+categorie dei cookie e slide hanno anche loro titolo e link). Modulo quasi foglia, importa solo `domains`: lo usano
+`endpoint_probe`, `embedded_json` e la fonte `public_endpoint` (errore 636, import circolare)."""
 
 import re
 from typing import Any
+from urllib.parse import urlsplit
+
+from searchjob.jobs.domains import is_ats
 
 STRONG_TITLE_KEYS = ("title", "titolo", "jobTitle", "job_title", "position")
 TITLE_KEYS = (*STRONG_TITLE_KEYS, "name")
@@ -17,11 +22,15 @@ FIELDS = {
     "posted_at": ("published_at", "publishedAt", "datePosted", "date", "created_at", "createdAt"),
     "description": ("description", "descrizione", "summary", "body"),
 }
-ID_KEYS = ("id", "jobId", "job_id", "jobID", "uuid", "slug", "reference", "requisitionId", "postingId", "objectID")
-# con `name` come titolo serve anche uno di questi: un elenco di nomi con id (fornitori, categorie) non è di annunci,
-# anche se ha una descrizione o una data (i servizi dei banner dei cookie le hanno)
-JOB_HINT_KEYS = (*FIELDS["company"], *FIELDS["location"], "datePosted", "publishedAt", "published_at",
+JOB_ID_KEYS = ("jobId", "job_id", "jobID", "requisitionId", "postingId")
+ID_KEYS = ("id", *JOB_ID_KEYS, "uuid", "slug", "reference", "objectID")
+# campi da annuncio: senza uno di questi (o un link da annuncio) un elenco con titolo e id non è di annunci, anche se
+# ha una descrizione o una data (i servizi dei banner dei cookie e gli articoli le hanno)
+JOB_HINT_KEYS = (*FIELDS["company"], *FIELDS["location"], *JOB_ID_KEYS, "datePosted", "publishedAt", "published_at",
                  "hiringOrganization", "jobLocation", "employmentType", "salary", "baseSalary", "contratto")
+_JOB_PATH = re.compile(r"job|lavor|career|carrier|offert|posizion|position|annunc|vacanc|stellen|empleo|emploi|"
+                       r"recruit|candidat|opening|concors|band[oi]|selezion|assunz|opportunit|"
+                       r"(?:^|/)j(?:/|$)", re.I)  # /j/123: indirizzi corti degli annunci (Workable & co.)
 SAMPLE = 5  # oggetti della lista guardati per decidere se è una lista di annunci
 TITLE_MAX = 200
 _LETTER = re.compile(r"[^\W\d_]")
@@ -43,19 +52,35 @@ def _plausible(title: str | None) -> bool:
             and not (title or "").lower().startswith(("http://", "https://", "www.")))
 
 
+def _has_id(item: dict[str, Any]) -> bool:
+    """Un id vero: testo o numero non vuoto (`True` non è un id)."""
+    return any(isinstance(v := item.get(k), (str, int)) and not isinstance(v, bool) and str(v).strip()
+               for k in ID_KEYS)
+
+
+def _job_url(url: str) -> bool:
+    """Link d'annuncio: parole del lavoro nel percorso (/lavoro/, /jobs/, /offerte/…) o bacheca di un ATS."""
+    try:
+        parts = urlsplit(url)
+    except ValueError:
+        return False
+    return bool(_JOB_PATH.search(parts.path)) or (bool(parts.hostname) and is_ats(url))
+
+
 def looks_like_job(item: Any) -> bool:
-    """Titolo plausibile e link o id (o `@type: JobPosting`); con il solo `name` serve anche un campo da annuncio."""
+    """Titolo plausibile, link o id, e un indizio d'annuncio (campo da annuncio o link da annuncio); `@type:
+    JobPosting` basta col titolo."""
     if not isinstance(item, dict):
         return False
-    strong = first(item, STRONG_TITLE_KEYS)
-    title = strong or first(item, ("name",))
-    if not _plausible(title):
+    if not _plausible(first(item, STRONG_TITLE_KEYS) or first(item, ("name",))):
         return False
-    if item.get("@type") == "JobPosting":
+    kind = item.get("@type")
+    if "JobPosting" in (kind if isinstance(kind, list) else [kind]):
         return True
-    if not (first(item, FIELDS["url"]) or first(item, ID_KEYS)):
+    url = first(item, FIELDS["url"])
+    if not (url or _has_id(item)):
         return False
-    return bool(strong) or any(item.get(k) not in (None, "", [], {}) for k in JOB_HINT_KEYS)
+    return any(item.get(k) not in (None, "", [], {}) for k in JOB_HINT_KEYS) or bool(url and _job_url(url))
 
 
 def job_list(data: Any, depth: int = 0) -> list[dict[str, Any]]:

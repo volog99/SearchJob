@@ -16,6 +16,8 @@ import math
 import re
 from typing import Any
 
+from searchjob.jobs.json_jobs import job_list
+
 MAX_SCRIPT = 2_000_000  # caratteri di uno script: oltre non si legge (come i corpi di `endpoint_probe`)
 
 _INIT = re.compile(r"\(self\.__next_f\s?=\s?self\.__next_f\s?\|\|\s?\[\]\)\.push\((\[.+?\])\)")
@@ -252,9 +254,7 @@ def extract(html: str) -> list[Any]:
 
 
 def unique_postings(data: list[Any]) -> list[dict[str, Any]]:
-    """Oggetti che sembrano annunci (titolo e link o id, `json_jobs`) in più blocchi di dati, senza doppioni."""
-    from searchjob.jobs.json_jobs import job_list
-
+    """Oggetti che sembrano annunci (`json_jobs.looks_like_job`) in più blocchi di dati, senza doppioni."""
     out: list[dict[str, Any]] = []
     seen: set[str] = set()
     for block in data:
