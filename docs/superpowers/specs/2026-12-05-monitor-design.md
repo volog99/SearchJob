@@ -57,6 +57,7 @@ affinità (il capo vuole vedere tutto), quindi anche il ripiego AI sulla pagina.
 |---|---|---|
 | Chiamata AI | `ai/runner.py::run_role`, attorno a `provider.complete` | ruolo, provider, modello, sul PC o cloud, durata, token (entrata, uscita, cache), esito, tentativo, riserva |
 | Modello saltato | stessi salti di `run_role` | ruolo, modello, motivo da elenco (budget, privacy, serve conferma, non legge immagini, non avviabile) |
+| AI non usata (aggiunta dopo la prova reale) | uscite di `run_role` senza nessuna chiamata | ruolo, motivo da elenco (nessun modello, chiave scelta sparita, serve il PC, tutti saltati); una riga per lavoro, conta tra gli «Errori», l'esito del lavoro non cambia |
 | Verifica collegamento AI | `api/routes/ai_settings.py::verify_connection` | provider, esito, durata |
 | Lettura di una fonte | `jobs/sources/__init__.py::fetch_source` | nome (ripulito) e tipo di fonte, annunci trovati, esito (ok, rimandata, da configurare, da aggiornare, errore), durata |
 | Lavoro in background | `core/tasks.py::_execute` e `report` | nome da `task_labels`, stato, percentuale, tentativo, durata |
