@@ -110,3 +110,31 @@ test("due offerte: confronto, migliore evidenziato, bozza e copia", async ({
   expect(mailed.body).toContain("revisione dopo sei mesi")
   expect(mailed.subject).toContain("Orobica Food")
 })
+
+test("tragitto non ancora salvato: la pagina chiede il calcolo", async ({
+  page,
+}) => {
+  await page.route("**/api/v1/profiles/*/applications", (route) =>
+    route.fulfill({
+      json: [{ ...APP, id: "o1", title: "Capo turno", company: "Ditta Finta" }],
+    }),
+  )
+  await page.route("**/api/v1/profiles/*/offers/compare*", (route) =>
+    route.fulfill({
+      json: {
+        columns: [
+          COL("o1", "Ditta Finta", {
+            commute:
+              route.request().method() === "GET"
+                ? { pending: true }
+                : { minutes: 25, km: 18, estimate: false, remote: false },
+          }),
+        ],
+        best: {},
+      },
+    }),
+  )
+  await page.goto("/candidature")
+  await page.getByRole("link", { name: "Vedi l'offerta" }).click()
+  await expect(page.getByText("25 min · 18 km")).toBeVisible()
+})

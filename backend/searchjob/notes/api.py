@@ -19,6 +19,7 @@ from searchjob.notes.service import (
     get_note,
     link,
     links_for,
+    peek_note,
     restore,
     save,
     targets,
@@ -61,7 +62,7 @@ def _out(note) -> NoteOut:  # noqa: ANN001
 @router.get("/notes/{profile_id}", response_model=NoteOut)
 def read_note(profile_id: uuid.UUID, session: SessionDep, user: CurrentUser) -> NoteOut:
     profile = get_owned_profile(session, user, profile_id)
-    return _out(get_note(session, profile.id))
+    return _out(peek_note(session, profile.id))
 
 
 @router.put("/notes/{profile_id}", response_model=NoteOut, responses={409: {"model": NoteConflictOut}})
@@ -79,7 +80,7 @@ def save_note(profile_id: uuid.UUID, body: NoteIn, session: SessionDep, user: Cu
 def list_versions(profile_id: uuid.UUID, session: SessionDep, user: CurrentUser) -> list[NoteVersionOut]:
     profile = get_owned_profile(session, user, profile_id)
     return [NoteVersionOut(id=v.id, day=v.day, kind=v.kind, created_at=v.created_at, content=v.content)
-            for v in versions(session, get_note(session, profile.id))]
+            for v in versions(session, peek_note(session, profile.id))]
 
 
 @router.post("/notes/{profile_id}/versions/{version_id}/restore", response_model=NoteOut)

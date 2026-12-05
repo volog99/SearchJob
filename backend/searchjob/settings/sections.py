@@ -9,7 +9,7 @@ from sqlmodel import Session
 
 from searchjob.ai.models import AiSettings
 from searchjob.settings.models import AppSettings
-from searchjob.settings.service import get_settings
+from searchjob.settings.service import ensure_settings
 
 SECTION_FIELDS: dict[str, tuple[str, ...]] = {
     "generale": ("auto_accept_proposals", "show_technical", "allow_signup", "multi_user"),  # tema e backup vivono nel browser e nei file
@@ -37,7 +37,7 @@ INTERNAL_FIELDS = frozenset({"id", "onboarding_done", "spont_last_auto_find", "s
 
 def reset_section(session: Session, section: str) -> AppSettings:
     """Riporta ai predefiniti i campi della sezione e basta."""
-    current, defaults = get_settings(session), AppSettings()
+    current, defaults = ensure_settings(session), AppSettings()
     for name in SECTION_FIELDS[section]:
         value: Any = getattr(defaults, name)
         setattr(current, name, dict(value) if isinstance(value, dict) else value)
