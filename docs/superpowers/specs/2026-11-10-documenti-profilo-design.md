@@ -114,6 +114,11 @@ Chiede anche di lavorare sempre così: idee → spec → ricerca di riuso → pi
 - **Tetto di spesa:** nuova impostazione `auto_ai_monthly_cap_eur` (predefinita 2 €). La spesa del mese delle
   chiamate automatiche si somma da `AiCall` con `role` = copywriter e un'etichetta `auto`. Superato il tetto si
   mostra «Rigenera (costo stimato …)» e si aspetta il clic.
+- **Quale modello usano gli automatismi** (decisione del 05/12/2026): la scelta fissa dell'utente per un ruolo vince
+  sempre. Con l'abbonamento (0 €) i livelli scelgono per «consumo» (`usage` in `catalog/models.yaml`, non è un prezzo):
+  economico → haiku, bilanciato → sonnet, qualità → opus. Controlli del profilo (`profile.checks`, Revisore): sempre
+  economico (haiku), contati come spesa automatica. Lettera automatica: sonnet, anche con livello «economico»; con
+  «qualità» opus. Con chiave API o modelli sul PC restano le scelte di prima.
 - **Modello:** `ProfileLetter` (`profile_id`, `kind` generale/annuncio, `job_id`, `text`, `edited`, `sheet_hash`,
   `created_at`).
 

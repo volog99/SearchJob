@@ -149,7 +149,8 @@ def chosen_missing(session: Session, setting: RoleSetting | None, user_id: uuid.
 
 
 def model_chain(session: Session, role: RoleSpec, level: str | None = None, user_id: uuid.UUID | None = None,
-                no_default_local: bool = False) -> list[tuple[ProviderConnection, str]]:
+                no_default_local: bool = False,
+                subscription_level: str | None = None) -> list[tuple[ProviderConnection, str]]:
     """`user_id`: per chi lavora il ruolo. Un abbonamento entra solo per il suo proprietario.
     `no_default_local` (tetto 0 del modello locale): se in testa c'è un modello del PC solo perché predefinito, e c'è
     anche un modello non locale, restano solo i non locali. Una scelta fissa dell'utente non cambia."""
@@ -162,7 +163,7 @@ def model_chain(session: Session, role: RoleSpec, level: str | None = None, user
     settings = session.get(AiSettings, 1)
     level = level or role.requirements.level or (settings.level if settings else "bilanciato")
     pairs = [(c, m) for c in conns for m in catalog_for(c) if m.serves(role.name)]
-    rec = recommend(role.requirements, [m for _, m in pairs], level)  # type: ignore[arg-type]
+    rec = recommend(role.requirements, [m for _, m in pairs], level, subscription_level)  # type: ignore[arg-type]
     ordered = [x for x in (rec.best, rec.value, rec.free) if x] + [m for _, m in pairs]
     by_model: dict[str, list[ProviderConnection]] = {}
     for conn, m in pairs:
@@ -376,7 +377,7 @@ def run_role(role: str, payload: dict, *, profile_id: uuid.UUID, session: Sessio
              actor_id: uuid.UUID | None = None, local_models_only: bool = False,
              images: list[bytes] | None = None, data: Data | None = None, consents: tuple[Consent, ...] = (),
              document_id: uuid.UUID | None = None, remembered_image: bool = False, used: dict[str, Any] | None = None,
-             no_default_local: bool = False) -> dict:
+             no_default_local: bool = False, subscription_level: str | None = None) -> dict:
     """Ogni modello della catena riceve il dato solo se la politica `privacy.destination.route` lo permette.
     `data`: che cosa si manda (vuoto = testo personale; con `images` va detto, o `ValueError` prima di ogni
     chiamata); `consents`: conferme dell'utente, valide solo quelle di `document_id`; `remembered_image`:
@@ -384,7 +385,8 @@ def run_role(role: str, payload: dict, *, profile_id: uuid.UUID, session: Sessio
     (`provider`, `local`) e se l'immagine è partita (`image`), per l'etichetta «Letto con…». `local_models_only`: solo modelli sul PC per una ragione tecnica, non
     di privacy (le finestre di NuExtract, `extract_ai._read_local`; un test AST vieta ogni altro chiamante).
     Senza la scelta iniziale il Lettore di foto resta sul PC da sé (`role_chain`).
-    `level` forza il livello di qualità per questa chiamata (es. «economico» per i controlli di forma).
+    `level` forza il livello di qualità per questa chiamata (es. «economico» per i controlli di forma);
+    `subscription_level` lo fa solo con l'abbonamento (`recommend`).
     `actor_id`: chi agisce (vuoto = l'utente della richiesta, o in background il proprietario del profilo)."""
     images = images or None  # `images=[]` vale nessuna immagine
     if images and data not in IMAGES:  # chi dimentica `data=` non manda mai un'immagine al cloud
@@ -394,7 +396,7 @@ def run_role(role: str, payload: dict, *, profile_id: uuid.UUID, session: Sessio
     remembered_image = remembered_image and document_id is not None  # il ricordo è sempre di un documento
     spec = roles_mod.load_role(role, roles_dir or ROLES_DIR)
     user_id = acting_user(session, profile_id, actor_id)
-    full = model_chain(session, spec, level, user_id, no_default_local)
+    full = model_chain(session, spec, level, user_id, no_default_local, subscription_level)
     held = first_choice.held_on_pc(session, spec.name)
     chain = _on_pc(full) if local_models_only or held else full
     if full and not chain:  # c'erano solo modelli in cloud

@@ -143,6 +143,7 @@ def run_checks(session: Session, profile: Profile, *, use_ai: bool = True, today
 
 
 def run_checks_task(payload: dict) -> dict:
+    from searchjob.ai.runner import automatic
     from searchjob.core.db import engine
 
     with Session(engine) as session:
@@ -150,7 +151,8 @@ def run_checks_task(payload: dict) -> dict:
         if profile is None:
             return {"skipped": True}
         tasks.report(10, "Controllo scadenze e dati mancanti del profilo")
-        return {"new": len(run_checks(session, profile))}
+        with automatic():  # lavoro in background: conta nella spesa AI automatica
+            return {"new": len(run_checks(session, profile))}
 
 
 tasks.register("profile.checks", run_checks_task)
