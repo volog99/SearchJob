@@ -2,7 +2,16 @@
 questo dato» (`route`) con le conferme monouso. Gli altri moduli importano da qui."""
 
 from searchjob.privacy import consent_tokens
-from searchjob.privacy.destination import IDENTITY, IMAGES, Consent, Data, Route, Verdict, route, strip_mrz
+from searchjob.privacy.destination import (
+    IDENTITY,
+    IMAGES,
+    Consent,
+    Data,
+    Route,
+    Verdict,
+    route,
+    strip_mrz,
+)
 from searchjob.privacy.pseudonymize import PiiMap, pseudonymize
 from searchjob.privacy.sanitize import sanitize_external, strip_hidden
 
