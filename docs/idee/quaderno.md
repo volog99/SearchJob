@@ -133,11 +133,11 @@ negli spec e nei piani linkati; qui solo il perché e ciò che resta aperto.
    JavaScript, invio di moduli…) e nel dubbio (spec JS e formati §6, `documents/pdfcheck.py`).
 6. Prova reale con Ollama e un provider cloud, da fare dall'utente: `prove/2026-12-05-provider-ai-liberi.md`.
 
-Aperte dai difetti della prova P5 (05/12/2026):
-- D1, tappa a parte: `pseudonymize()` legge due date affiancate di una carta come un telefono e la scadenza si perde
-  (`ottimizzazione/errori-difetti-p5-d1.md`).
-- D7, da assegnare a una tappa: «Indaga» non riceve la riga tecnica del traceback, `clean_message` la rende generica
-  (`ottimizzazione/errori-difetti-p5-d7.md`).
+Aperte dai difetti della prova P5, tutte chiuse il 05/12/2026:
+- ~~Controlli automatici con livello «qualita»~~: decisione di Carlo, seguono il livello (sonnet); nessun lavoro
+  automatico usa Opus senza scelta fissa (D8, PR #121).
+- ~~Date affiancate di una carta lette come telefono~~: corretto (D9, PR #122; errore 714).
+- ~~«Indaga» non riceve la riga tecnica del traceback~~: corretto (D10, PR #123; errore 718).
 
 ## Lavori aperti per la stabilità (05/12/2026)
 - ~~`get_settings` scrive alla prima lettura, chiamata da 3 GET~~: chiusa (S3-1, PR #105), nessuna GET scrive nel
