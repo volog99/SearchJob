@@ -205,6 +205,26 @@ Colonna «Dove»: P = prototipo, S = spec, B = backend, BN = `BACKEND-NUOVO.md`.
 - **C120 ATS:** R dice che si compila solo InRecruiting (nel prototipo); F15 dice che nel backend l'assistente ATS con Playwright esiste già. Non è un conflitto di fatti: il prototipo mostra meno del backend.
 
 ## Decisioni che spettano all'utente
+
+### Scelte dell'utente (05/12/2026)
+1. Cassaforte: **chiavi separate**, sbloccate all'avvio con DPAPI; password e documenti restano in cassaforte.
+2. Caratteri: **dentro l'app** (Inter e Geist Mono in woff2).
+3. Inserimento manuale: **completo subito** (link, testo, foto con estrazione AI, candidatura fatta fuori, bookmarklet).
+4. Funzioni perse: **caso per caso**; tornano almeno confronto annunci, candidature spontanee e agenzie.
+5. Invio delle candidature: **l'agente AI invia da solo**, del tutto automatico entro regole dell'utente (punteggio
+   minimo, tetto al giorno, aziende escluse), avviso dopo ogni invio e Annulla dove il sito lo permette. Restano
+   valide le regole non negoziabili: CAPTCHA mai risolti in automatico (la candidatura si ferma e chiede), l'AI non
+   dichiara fatti non confermati, nessun documento d'identità allegato senza conferma. Va cambiato lo spec.
+6. Esperimenti A/B: **opzione avanzata**, spenti di default.
+7. Indeed: **eccezione dichiarata** nello spec, con etichetta e Spegni.
+8. Tragitti: **auto, bici, piedi**, «mezzi pubblici: non ancora», posizione arrotondata al comune.
+9. Tetto AI: **per provider** (già nel backend), mostrato nelle Chiavi.
+10. Tinte delle zone: **si tengono con una regola** fissa per significato, controllata da un test.
+11. Altri profili: **tutto ora** (sede/ibrido/remoto, fuso, paesi, valuta, lordo annuo, B2B, livello, colloquio tecnico).
+12. Fonti remote: **sempre accese**, con la spiegazione di «nessun annuncio adatto».
+13. Salvataggio: **automatico ovunque** con «Ultima modifica · Annulla».
+
+Proposte iniziali dei critici:
 1. **Cassaforte chiusa e chiavi (C6).** (a) Chiavi delle fonti e dell'AI in un livello sbloccato all'avvio con DPAPI di Windows, separato dalla cassaforte di password e documenti: le ricerche continuano davvero. (b) Nessun cambio nel backend; il prototipo dice la verità e il blocco automatico predefinito diventa «Mai». **Consigliata (a)** (anche dal critico F): è l'unica che mantiene la promessa «le ricerche continuano».
 2. **Caratteri (C15).** (a) Inter e Geist Mono in `woff2` dentro l'app (OFL, si copiano). (b) Google Fonts come oggi. (c) Caratteri di sistema. **Consigliata (a):** niente IP a Google a ogni apertura, stessa grafica anche offline.
 3. **Inserimento manuale di annunci e candidature (C4).** (a) Completo: link, testo, foto con estrazione AI, «candidatura fatta fuori» con canale, bookmarklet. (b) Solo link e testo incollato più «candidatura fatta fuori», foto e bookmarklet dopo. (c) No. **Consigliata (b) come primo passo verso (a):** chiude il buco del Registro per il CPI; R stima 1–2 giorni per bookmarklet più «incolla link o testo».
