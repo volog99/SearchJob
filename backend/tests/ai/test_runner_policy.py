@@ -231,10 +231,9 @@ def test_vision_ready_follows_the_policy(env) -> None:  # type: ignore[no-untype
     assert runner.vision_ready(env["db"], "prova", pid, Data.PUBLIC_IMAGE)
     assert not runner.vision_ready(env["db"], "prova", pid, Data.PERSONAL_IMAGE)  # al cloud solo il testo
     assert not runner.vision_ready(env["db"], "prova", pid, Data.IDENTITY_IMAGE)
-    assert not runner.local_vision_ready(env["db"], "prova", pid)  # l'involucro di oggi resta sul PC
     _local(env)
     assert runner.vision_ready(env["db"], "prova", pid, Data.PERSONAL_IMAGE)
-    assert runner.local_vision_ready(env["db"], "prova", pid)
+    assert runner.vision_ready(env["db"], "prova", pid, Data.IDENTITY_IMAGE)
 
 
 def test_vision_ready_skips_providers_that_refuse_images(env) -> None:  # type: ignore[no-untyped-def]  # noqa: F811

@@ -94,7 +94,7 @@ def test_local_model_reading_says_how(db: Session, source: Source, browser: dict
     monkeypatch.setattr(recipe_page, "fetch_page", _no_static)
     _fake_extractor(monkeypatch)
     browser["pages"] = {BASE + "/lavora": "<html><body>Pagina resa</body></html>"}
-    _flag(db, source, serve_js=True, **{recipe_page.LOCAL_READING: True})
+    _flag(db, source, serve_js=True, **{recipe_page.AI_READING: True})
     with httpx.Client() as client:
         jobs = fetch_source(db, source, SearchQuery(), client)
     assert [j.read_with for j in jobs] == ["browser", "json", "json"] and _pages(source) == [BASE + "/lavora"]

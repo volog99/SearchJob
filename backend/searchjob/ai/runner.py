@@ -16,7 +16,7 @@ from sqlmodel import Session, select
 
 from searchjob.agent_errors import service as agent_errors
 from searchjob.agent_errors.rules import rules_block
-from searchjob.ai import reserve, subscription
+from searchjob.ai import first_choice, reserve, subscription
 from searchjob.ai import roles as roles_mod
 from searchjob.ai.catalog import ModelInfo, load_catalog
 from searchjob.ai.jsonutil import extract_json
@@ -201,17 +201,22 @@ def model_info(model_id: str) -> ModelInfo | None:
     return next((m for m in load_catalog() if m.id == model_id), None)
 
 
-def _only_local(chain: list[tuple[ProviderConnection, str]], images: bool) -> list[tuple[ProviderConnection, str]]:
-    """Dati sanitari e immagini: solo modelli sul PC; con le immagini solo quelli con la visione."""
-    return [link for link in chain if _local_link(link)
-            and (not images or bool((info := model_info(link[1])) and info.vision))]
+# Scelta iniziale (spec Provider AI liberi §6), pubblica attraverso il runner: per chi tiene sul PC una funzione
+# liberata che il runner non riconosce da sé (la lettura per sito dell'Estrattore, `jobs.sources.extract_ai`).
+still_local = first_choice.still_local
+choose_first = first_choice.choose_first
 
 
-def local_vision_ready(session: Session, role: str, profile_id: uuid.UUID) -> bool:
-    """C'è un modello sul PC con la visione per questo ruolo? Nessuna chiamata, solo la catena. Involucro di oggi
-    per `documents.vision`; lo sostituisce `vision_ready`."""
-    spec = roles_mod.load_role(role, ROLES_DIR)
-    return bool(_only_local(model_chain(session, spec, None, acting_user(session, profile_id)), True))
+def _on_pc(chain: list[tuple[ProviderConnection, str]]) -> list[tuple[ProviderConnection, str]]:
+    return [link for link in chain if _local_link(link)]
+
+
+def role_chain(session: Session, spec: RoleSpec, level: str | None = None,
+               user_id: uuid.UUID | None = None) -> list[tuple[ProviderConnection, str]]:
+    """La catena che il ruolo userà davvero: senza la scelta iniziale il Lettore di foto resta sui modelli del PC
+    (spec Provider AI liberi §6). Il filtro sta qui, non nei chiamanti."""
+    chain = model_chain(session, spec, level, user_id)
+    return _on_pc(chain) if first_choice.held_on_pc(session, spec.name) else chain
 
 
 def _route(conn: ProviderConnection, provider: Provider, data: Data, consents: frozenset[str] = frozenset(),
@@ -229,7 +234,7 @@ def _reads_images(provider: Provider, model: str) -> bool:
 def vision_ready(session: Session, role: str, profile_id: uuid.UUID, data: Data) -> bool:
     """C'è un modello con la visione a cui la politica manda questa immagine (senza conferme)? Nessuna chiamata."""
     spec = roles_mod.load_role(role, ROLES_DIR)
-    for conn, model in model_chain(session, spec, None, acting_user(session, profile_id)):
+    for conn, model in role_chain(session, spec, None, acting_user(session, profile_id)):
         try:
             provider = provider_factory(conn)
         except Exception:  # noqa: BLE001 - chiave illeggibile o abbonamento non disponibile: modello escluso
@@ -245,13 +250,21 @@ class FirstModel(NamedTuple):
     nuextract: bool  # formato NuExtract: pagine lunghe a finestre con `previous_output`
 
 
-def first_model(session: Session, role: str, profile_id: uuid.UUID, *, local_only: bool = False) -> FirstModel | None:
+def _first(chain: list[tuple[ProviderConnection, str]]) -> FirstModel | None:
+    return FirstModel(chain[0][1], is_local(chain[0][0]), is_nuextract(chain[0][1])) if chain else None
+
+
+def first_model(session: Session, role: str, profile_id: uuid.UUID) -> FirstModel | None:
     """Il modello che `run_role` proverà per primo (nessuna chiamata, solo la catena): chi prepara il testo sa se
     parla con NuExtract o con il modello sul PC. None se la catena è vuota."""
     spec = roles_mod.load_role(role, ROLES_DIR)
-    chain = model_chain(session, spec, None, acting_user(session, profile_id))
-    chain = _only_local(chain, False) if local_only else chain
-    return FirstModel(chain[0][1], is_local(chain[0][0]), is_nuextract(chain[0][1])) if chain else None
+    return _first(role_chain(session, spec, None, acting_user(session, profile_id)))
+
+
+def first_local_model(session: Session, role: str, profile_id: uuid.UUID) -> FirstModel | None:
+    """Il primo modello sul PC della catena, o None: la lettura per sito finché la scelta iniziale manca."""
+    spec = roles_mod.load_role(role, ROLES_DIR)
+    return _first(_on_pc(role_chain(session, spec, None, acting_user(session, profile_id))))
 
 
 def _user_message(content: Any, images: list[bytes] | None) -> dict:
@@ -342,13 +355,15 @@ def acting_user(session: Session, profile_id: uuid.UUID, actor_id: uuid.UUID | N
 
 def run_role(role: str, payload: dict, *, profile_id: uuid.UUID, session: Session,
              skills: list[str] | None = None, roles_dir: Path | None = None, level: str | None = None,
-             actor_id: uuid.UUID | None = None, local_only: bool = False,
+             actor_id: uuid.UUID | None = None, local_models_only: bool = False,
              images: list[bytes] | None = None, data: Data | None = None, consents: tuple[Consent, ...] = (),
              document_id: uuid.UUID | None = None, remembered_image: bool = False) -> dict:
     """Ogni modello della catena riceve il dato solo se la politica `privacy.destination.route` lo permette.
     `data`: che cosa si manda (vuoto = testo personale; con `images` va detto, o `ValueError` prima di ogni
     chiamata); `consents`: conferme dell'utente, valide solo quelle di `document_id`; `remembered_image`:
-    «immagine, sempre per questo documento». `local_only`: solo modelli sul PC (alias interno, lo toglie P3).
+    «immagine, sempre per questo documento». `local_models_only`: solo modelli sul PC per una ragione tecnica, non
+    di privacy (le finestre di NuExtract, `extract_ai._read_local`; un test AST vieta ogni altro chiamante).
+    Senza la scelta iniziale il Lettore di foto resta sul PC da sé (`role_chain`).
     `level` forza il livello di qualità per questa chiamata (es. «economico» per i controlli di forma).
     `actor_id`: chi agisce (vuoto = l'utente della richiesta, o in background il proprietario del profilo)."""
     images = images or None  # `images=[]` vale nessuna immagine
@@ -359,12 +374,12 @@ def run_role(role: str, payload: dict, *, profile_id: uuid.UUID, session: Sessio
     remembered_image = remembered_image and document_id is not None  # il ricordo è sempre di un documento
     spec = roles_mod.load_role(role, roles_dir or ROLES_DIR)
     user_id = acting_user(session, profile_id, actor_id)
-    chain = model_chain(session, spec, level, user_id)
-    if local_only:
-        chain = _only_local(chain, bool(images))
-        if not chain:
-            need = "con la visione " if images else ""
-            raise AllModelsFailed([f"Serve un modello AI locale {need}(es. Ollama sul PC): i dati non vanno al cloud"])
+    full = model_chain(session, spec, level, user_id)
+    held = first_choice.held_on_pc(session, spec.name)
+    chain = _on_pc(full) if local_models_only or held else full
+    if full and not chain:  # c'erano solo modelli in cloud
+        raise AllModelsFailed([first_choice.choose_first(spec.name) if held
+                               else "Serve un modello AI sul PC (es. Ollama) per questa lettura"])
     setting = effective_setting(session, spec.name, user_id)
     foreign = setting is None and foreign_subscription(session, session.get(RoleSetting, spec.name), user_id)
     fallback, missing = reserve.fallback_of(setting), chosen_missing(session, setting, user_id)
