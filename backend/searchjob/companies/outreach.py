@@ -20,7 +20,7 @@ from searchjob.applications.models import Application
 from searchjob.companies.exclusions import block, excluded
 from searchjob.companies.letter import prepare_letter
 from searchjob.companies.models import Company, CompanyContact, Outreach
-from searchjob.core.errors import friendly
+from searchjob.core.errors import described, friendly
 from searchjob.jobs.models import Job
 from searchjob.mail.imap import AlertMessage
 from searchjob.mail.signals import BOUNCE_FROM as _BOUNCE_FROM
@@ -216,7 +216,7 @@ def default_send(session: Session, profile: Any, item: Outreach, to: str) -> Non
         mailer_mod.mailer.send(account, password, to, f"Candidatura spontanea{' — ' + name if name else ''}",
                                item.letter, attachments)
     except Exception as exc:  # noqa: BLE001 - qualunque errore SMTP mette in pausa la coda
-        raise SendError(str(exc)[:200]) from None
+        raise SendError(friendly(exc)) from None
 
 
 STUCK = timedelta(minutes=30)
@@ -269,7 +269,7 @@ def send_due(session: Session, now: datetime | None = None, *, send: Any = None)
             session.add(item)
             update_settings(session, {"spont_paused_until": tomorrow})
             notify(session, item.profile_id, "serve_intervento", "Invio delle candidature spontanee in pausa",
-                   f"Invio non riuscito: {friendly(exc, ours=True)}. Si riprende domani.", link="/aziende")
+                   f"{described('Invio non riuscito', exc).rstrip('.')}. Si riprende domani.", link="/aziende")
             break
         item.status, item.sent_at, item.followup_at = "sent", now, now + timedelta(days=FOLLOWUP_DAYS)
         session.add(item)

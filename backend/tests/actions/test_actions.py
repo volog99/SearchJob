@@ -3,6 +3,7 @@
 import json
 import uuid
 from datetime import UTC, datetime
+from typing import Any
 
 import pytest
 from fastapi.testclient import TestClient
@@ -110,3 +111,33 @@ def test_investigation_uses_only_technical_context_and_web(db: Session, monkeypa
     assert again == out and len(sent) == 1  # salvata: non si paga due volte
     with pytest.raises(LookupError):
         investigate.investigate(db, uuid.uuid4(), row.id)  # di un altro utente
+
+
+def test_investigation_sees_the_technical_line_of_a_failed_task(db: Session, tmp_path: Any, monkeypatch: Any) -> None:
+    """La riga del log di un task finito male nomina «/<tipo>»: è ciò che «Indaga» cerca, col testo tecnico."""
+    import logging
+
+    from searchjob.actions import investigate as inv
+    from searchjob.core import logs, tasks
+
+    def boom(_p: dict[str, Any]) -> dict[str, Any]:
+        raise KeyError("smtp.finto.it ha risposto 535 https://api.finta.it/x?app_key=CHIAVE-FINTA")
+
+    path = tmp_path / "log.txt"
+    handler = logging.FileHandler(path, encoding="utf-8")
+    handler.setFormatter(logging.Formatter("%(asctime)s %(levelname)s %(message)s"))
+    logging.getLogger("searchjob").addHandler(handler)
+    try:
+        tasks.register("t.indaga", boom)
+        tasks.submit("t.indaga", {})
+        tasks.run_pending(ignore_schedule=True)
+    finally:
+        logging.getLogger("searchjob").removeHandler(handler)
+        handler.close()
+    monkeypatch.setattr(logs, "LOG_PATH", path)
+    lines = inv._log_lines("TASK /t.indaga")
+    assert any("535" in x for x in lines)
+    assert "CHIAVE-FINTA" not in path.read_text(encoding="utf-8")
+    technical = inv._technical(lines)
+    assert "535" in technical and inv.EXTERNAL.search(technical)
+    assert inv._technical(["2026-12-05 10:00:00,452 ERROR altro"]) == ""

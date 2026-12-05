@@ -265,16 +265,24 @@ def _is_raw(expr: ast.expr, name: str) -> bool:
     return isinstance(expr, ast.Name) and expr.id == name
 
 
-def raw_exception_texts(tree: ast.Module) -> list[int]:
+def _project_errors() -> set[str]:
+    """Nomi delle classi di eccezione definite nel progetto: il loro testo arriva all'utente così com'è."""
+    return {n.name for _, tree in _trees(APP) for n in ast.walk(tree) if isinstance(n, ast.ClassDef)
+            and any(_dotted(b).endswith(("Error", "Exception", "Locked")) for b in n.bases)}
+
+
+def raw_exception_texts(tree: ast.Module, ours: set[str] | None = None) -> list[int]:
     """Righe in cui il testo grezzo dell'eccezione finisce in un valore (non nel log, non in un nuovo `raise`)."""
     found: set[int] = set()
+    ours = _project_errors() if ours is None else ours
     for handler in (n for n in ast.walk(tree) if isinstance(n, ast.ExceptHandler)):
         kinds = handler.type.elts if isinstance(handler.type, ast.Tuple) else [handler.type]
         if handler.name is None or not any(k is None or _dotted(k) in BROAD for k in kinds):
             continue
         inside = [n for stmt in handler.body for n in ast.walk(stmt)]
         skip = {id(child) for n in inside
-                if isinstance(n, ast.Raise)
+                if (isinstance(n, ast.Raise)
+                    and not (isinstance(n.exc, ast.Call) and _dotted(n.exc.func).split(".")[-1] in ours))
                 or (isinstance(n, ast.Call) and re.match(r"(log\w*|logging)\.", _dotted(n.func)))
                 for child in ast.walk(n)}
         for n in (n for n in inside if id(n) not in skip):
@@ -298,3 +306,7 @@ def test_386_649_check_sees_the_original_messages() -> None:
              "    raise RuntimeError(str(exc)) from exc\nexcept VaultLocked as exc:\n    b = str(exc)\n")
     assert raw_exception_texts(ast.parse(wrong)) == [4, 5]
     assert raw_exception_texts(ast.parse(right)) == []
+    ours = ("try:\n    x()\nexcept Exception as exc:\n    raise SendError(str(exc)[:200]) from None\n"
+            "try:\n    x()\nexcept Exception as exc:\n    raise SendError(f'no: {exc}') from None\n")
+    assert raw_exception_texts(ast.parse(ours)) == [4, 8]
+    assert "SendError" in _project_errors()

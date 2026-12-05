@@ -45,6 +45,12 @@ def _log_lines(endpoint: str, limit: int = 12) -> list[str]:
     return [clean_message(ln) or "" for ln in picked[-limit:]]
 
 
+def _technical(lines: list[str]) -> str:
+    """Il testo tecnico dei lavori in background finiti male: il messaggio salvato è già la frase per l'utente."""
+    marked = (line.split("non riuscita: ", 1) for line in lines if "Operazione /" in line)
+    return " ".join(parts[1] for parts in marked if len(parts) == 2)
+
+
 def _web(query: str) -> list[dict[str, str]]:
     try:
         results = get_backend().search(query, max_results=5)
@@ -63,8 +69,9 @@ def investigate(session: Session, user_id: uuid.UUID, log_id: uuid.UUID) -> dict
     payload: dict[str, Any] = {"azione": row.action, "esito": row.outcome, "messaggio": message,
                                "stato_http": row.http_status, "operazione": row.endpoint,
                                "registro": _log_lines(row.endpoint)}
-    if EXTERNAL.search(f"{message} {row.endpoint}"):
-        technical = re.sub(r"<[A-Z]+(_\d+)?>", "", message)[:200]  # solo il testo tecnico, senza segnaposto
+    detail = _technical(payload["registro"])
+    if EXTERNAL.search(f"{message} {row.endpoint} {detail}"):
+        technical = re.sub(r"<[A-Z]+(_\d+)?>", "", detail or message)[:200]  # solo il testo tecnico, senza segnaposto
         payload["ricerca_web"] = _web(f"{technical} errore soluzione")
     from searchjob.profiles.models import Profile
 

@@ -193,7 +193,7 @@ def _short_suffixes(source: str) -> list[int]:
 
 
 def _fixed_placeholders(source: str) -> list[int]:
-    return [source[: m.start()].count("\n") + 1 for m in re.finditer(r"<(?:TEL|EMAIL|PERSONA|NOME)_\d+>", source)]
+    return [source[: m.start()].count("\n") + 1 for m in re.finditer(r"<[A-Z]+_\d+>", source)]
 
 
 def _bad(check, root: Path = TESTS) -> list[str]:  # type: ignore[no-untyped-def]
@@ -220,6 +220,7 @@ def test_305_random_suffixes_have_at_least_12_characters() -> None:
 
 
 def test_531_mcp_placeholders_are_not_compared_with_a_fixed_number() -> None:
+    assert _fixed_placeholders("a = '<IBAN_2>'\n") == [1]
     assert _bad(_fixed_placeholders, TESTS / "mcp_server") == [], "segnaposto con numero fisso (regola 531)"
     assert _fixed_placeholders("assert link == 'https://wa.me/<TEL_1>'\n") == [1]
     assert _fixed_placeholders("assert re.search(r'<TEL_\\d+>', link)\n") == []

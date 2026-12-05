@@ -3,6 +3,7 @@
 import contextvars
 import logging
 import threading
+import traceback
 import uuid
 from collections.abc import Callable
 from datetime import UTC, datetime, timedelta
@@ -12,7 +13,7 @@ import httpx
 from sqlalchemy import JSON, Column
 from sqlmodel import Field, Session, SQLModel, col, select, update
 
-from searchjob.core.errors import friendly
+from searchjob.core.errors import friendly, redact
 
 log = logging.getLogger(__name__)
 
@@ -221,6 +222,13 @@ def _run_one(task_id: uuid.UUID) -> bool:
     return True
 
 
+def _log_failure(kind: str, exc: BaseException) -> None:
+    """La prima riga nomina «/<tipo>» e il testo tecnico: è ciò che «Indaga» cerca nel registro (`actions`)."""
+    detail = redact(" ".join(str(exc).split()))[:300]
+    log.error("Operazione /%s non riuscita: %s: %s\n%s", kind, type(exc).__name__, detail,
+              redact(traceback.format_exc(limit=3)))
+
+
 def _execute(task_id: uuid.UUID) -> None:
     with Session(_engine()) as s:
         task = s.get(Task, task_id)
@@ -243,9 +251,10 @@ def _execute(task_id: uuid.UUID) -> None:
                 task.run_after = _now() + timedelta(seconds=2**task.attempts)
             else:
                 task.status = "error"
+            _log_failure(task.kind, exc)
             task.error = f"Errore di rete: {friendly(exc, ours=True)}"
         except Exception as exc:  # l'errore resta visibile all'utente con "Riprova"
-            log.exception("Operazione %s non riuscita", task.kind)
+            _log_failure(task.kind, exc)
             task.status, task.error = "error", friendly(exc, ours=True)
         task.updated_at = _now()
         s.add(task)

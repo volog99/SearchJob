@@ -19,7 +19,7 @@ from searchjob.applications.letter import write_letter
 from searchjob.applications.mailer import Attachment
 from searchjob.applications.models import Application, ApplicationEvent
 from searchjob.core import audit, clock
-from searchjob.core.errors import friendly
+from searchjob.core.errors import described
 from searchjob.core.files import read_file
 from searchjob.core.vault import VaultLocked, vault
 from searchjob.cv import FidelityError
@@ -161,7 +161,7 @@ def quick_apply(session: Session, profile: Any, job_id: uuid.UUID, *, user_email
             log.exception("Candidatura inviata, errore nel registro")
             return app
         log.exception("Candidatura fermata da un errore imprevisto")
-        return _stop(session, app, f"Errore imprevisto: {friendly(exc, ours=True)}")
+        return _stop(session, app, described("Errore imprevisto", exc))
 
 
 def _limit_reason(session: Session, profile: Any, app: Application, match: JobMatch | None) -> str | None:
@@ -244,7 +244,7 @@ def _run(session: Session, profile: Any, app: Application, job: Job, user_email:
         mailer_mod.mailer.send(account, password, posting.apply_email, subject, body, attachments)
     except Exception as exc:  # errori SMTP: l'email non è partita, la candidatura resta da gestire
         session.delete(marker)
-        return _stop(session, app, f"Invio email non riuscito: {friendly(exc, ours=True)}")
+        return _stop(session, app, described("Invio email non riuscito", exc))
     app.status, app.reason, app.sent_at = "inviata", None, datetime.now(UTC)
     app.updated_at = app.sent_at
     app.attachments = [a.filename for a in attachments]

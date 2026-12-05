@@ -16,7 +16,7 @@
 #    (eccezione motivata).
 # 5. networkidle: con una richiesta lenta la rete non si ferma mai (errore 632).
 # 6. uncheck(): su un interruttore che il server conferma lo stato non cambia subito (errore 50): click() ed expect.
-# 7. if (await ….isVisible()): non aspetta, salta il clic (errore 199).
+# 7. isVisible() in un if o salvato in una variabile: non aspetta, salta il clic (errore 199).
 # 8. mouse.down() senza un locator.hover() prima nello stesso test: il clic cade nel vuoto (errore 306).
 # 9. testo della barra di stato cercato su tutta la pagina: due elementi (errore 315).
 # 10. getByText di un testo breve senza { exact: true }: lo trova anche dentro altri testi (errore 135).
@@ -59,7 +59,7 @@ awk '
   function found(msg) { print FILENAME ":" FNR ": " msg; n++ }
   /networkidle/ { found("networkidle: aspetta la cosa che distingue i casi (errore 632)") }
   /\.uncheck\(/ { found("uncheck(): usa click() e poi expect(...).not.toBeChecked() (errore 50)") }
-  /if \(.*\.isVisible\(\)/ { found("isVisible() non aspetta: usa un expect o un locator.waitFor() (errore 199)") }
+  /=[ ]*\(?await .*\.isVisible\(/ || /if \(.*\.isVisible\(\)/ { found("isVisible() non aspetta: usa un expect o un locator.waitFor() (errore 199)") }
   /\.hover\(/ { hov = 1 }
   /mouse\.down\(/ && !hov { found("mouse.down() senza locator.hover() prima (errore 306)") }
   /page\.getByText\([^)]*(Salvato alle|Pronto|Collegato)/ { found("testo che compare anche nella barra di stato: cercalo nel suo contenitore (errore 315)") }
