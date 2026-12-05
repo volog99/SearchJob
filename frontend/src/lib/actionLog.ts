@@ -64,10 +64,12 @@ export function installActionLog(instance: AxiosInstance) {
       if (relevant(method, url)) send(method as string, url, response.status)
       return response
     },
-    (error: AxiosError<{ detail?: unknown }>) => {
+    (error: AxiosError<{ detail?: unknown; ask?: string }>) => {
       const { method, url } = error.config ?? {}
       const status = error.response?.status ?? null
-      if (status !== 401 && relevant(method, url)) {
+      // 409 con `ask`: è la domanda di conferma all'utente, non un'azione non riuscita
+      const question = status === 409 && Boolean(error.response?.data?.ask)
+      if (status !== 401 && !question && relevant(method, url)) {
         // mai JSON grezzo nella campanella: la stessa frase in italiano dei messaggi della pagina
         send(method as string, url, status, errorText(error))
       }
