@@ -13,6 +13,7 @@ from typing import Any
 from sqlmodel import Session, col, select
 
 from searchjob.ai.runner import AllModelsFailed
+from searchjob.applications import preview as preview_mod
 from searchjob.applications.forms.agent import FormResult, fill_form
 from searchjob.applications.forms.fields import FillPlan, FormField, plan_fill
 from searchjob.applications.letter import write_letter
@@ -65,20 +66,52 @@ def _set(session: Session, app: Application, status: str, reason: str | None) ->
     return app
 
 
+def _blocked(url: str) -> str | None:
+    if portal_of(url):
+        return ("Candidatura su un portale (LinkedIn, Indeed, InfoJobs): invia dal portale, SearchJob non lo "
+                "automatizza. Apri il link dell'annuncio")
+    if not url or never_read(url):
+        return "Indirizzo del modulo non utilizzabile: candidati dal link"
+    return None
+
+
 def start_form_application(session: Session, app: Application, job: Job, *, submit: bool) -> Application:
     """Controlli prima del browser, poi il task `application.form`."""
     posting = JobPosting.model_validate(job.data)
     url = posting.apply_url or job.url or ""
     app.channel = "form"
-    if portal_of(url):
-        return _set(session, app, "serve_intervento",
-                    "Candidatura su un portale (LinkedIn, Indeed, InfoJobs): invia dal portale, SearchJob non lo "
-                    "automatizza. Apri il link dell'annuncio")
-    if not url or never_read(url):
-        return _set(session, app, "serve_intervento", "Indirizzo del modulo non utilizzabile: candidati dal link")
+    if reason := _blocked(url):
+        return _set(session, app, "serve_intervento", reason)
     app = _set(session, app, "in_compilazione", None)
     tasks.submit("application.form", {"application_id": str(app.id), "submit": submit})
     return app
+
+
+def form_preview(session: Session, profile: Any, app: Application, job: Job) -> Application:
+    """Modulo in «manuale»: CV e lettera preparati e conservati (cifrati), anteprima salvata, nessun browser.
+
+    «Invia davvero» (`applications.send`) avvia poi il modulo con proprio questi file (`_approved_files`)."""
+    posting = JobPosting.model_validate(job.data)
+    url = posting.apply_url or job.url or ""
+    app.channel = "form"
+    if reason := _blocked(url):  # prima dell'AI: niente token per un modulo che non si potrà inviare
+        return _set(session, app, "serve_intervento", reason)
+    try:
+        files, letter = prepare_form_material(session, profile, job)
+    except VaultLocked:
+        return _set(session, app, "serve_intervento", "Sblocca la cassaforte per preparare CV e lettera")
+    except FidelityError:
+        return _set(session, app, "serve_intervento", "CV o lettera non hanno superato la verifica di fedeltà")
+    except AllModelsFailed as exc:
+        return _set(session, app, "serve_intervento", f"AI non disponibile: {str(exc)[:200]}")
+    try:
+        _keep_approved(session, app, files)
+    finally:
+        for folder in {Path(f).parent for f in files.values()}:  # CV e lettera in chiaro: mai lasciati sul disco
+            shutil.rmtree(folder, ignore_errors=True)
+    preview_mod.save(session, app, channel="form", recipient=url, subject=None, body="\n\n".join(letter),
+                     attachments=[Path(f).name for f in files.values()])
+    return _set(session, app, preview_mod.KIND, None)
 
 
 def _keep_approved(session: Session, app: Application, files: dict[str, str]) -> None:
@@ -104,6 +137,11 @@ def _approved_files(session: Session, app: Application) -> dict[str, str] | None
 
 def prepare_files(session: Session, profile: Any, job: Job) -> dict[str, str]:
     """CV adattato e lettera in PDF in una cartella temporanea (le verifiche di fedeltà restano attive)."""
+    return prepare_form_material(session, profile, job)[0]
+
+
+def prepare_form_material(session: Session, profile: Any, job: Job) -> tuple[dict[str, str], list[str]]:
+    """I file di `prepare_files` e i paragrafi della lettera (per l'anteprima)."""
     posting = JobPosting.model_validate(job.data)
     ad_text = posting.description or job.raw_text or ""
     tailored = tailor_cv(session, profile, ad_text)
@@ -124,7 +162,7 @@ def prepare_files(session: Session, profile: Any, job: Job) -> dict[str, str]:
     except OSError:
         shutil.rmtree(folder, ignore_errors=True)
         raise
-    return {k: str(v) for k, v in paths.items()}
+    return {k: str(v) for k, v in paths.items()}, letter
 
 
 def _builder(session: Session, profile: Any) -> Any:
