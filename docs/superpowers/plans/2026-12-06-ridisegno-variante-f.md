@@ -12,6 +12,19 @@ artefatto https://claude.ai/artifact/VFBbFEvLRQHKoyS6Z7nXcm e `docs/design/proto
 
 **Stato:** piano scritto il 06/12/2026, nessuna tappa partita.
 
+## Regole aggiunte dal capo (06/12/2026)
+Valgono per ogni tappa R1-R10.
+1. **Confronto con il prototipo:** prima di unire, screenshot delle pagine toccate contro le stesse pagine del
+   prototipo (`docs/design/prototipo/`, `build.py`, rotta con hash) a 1366×768, tema scuro, affiancati in
+   `docs/prove/ridisegno/R<n>/`. Una differenza non giustificata blocca l'unione; le altre si correggono o si scrivono
+   nella descrizione della PR con il motivo.
+2. **Critico indipendente:** prima di unire, un subagente nuovo che vede solo il prototipo e il risultato verifica se
+   è il meglio ottenibile (usabilità, accessibilità, leggibilità a 1366×768, velocità, coerenza). Lo lancia la regia.
+3. **Migliorie rispetto al prototipo:** si possono fare; ogni cambiamento va in `docs/design/migliorie/R<n>.md`
+   (pagina o funzione, com'era nel prototipo, cosa cambia, perché, prova con screenshot o misura), compresi i
+   suggerimenti del critico non applicati, con il motivo.
+4. **R10** riunisce i file in `docs/design/migliorie.md`, ordinato per pagina, per il capo.
+
 ## Global Constraints
 - Percorsi del frontend relativi a `frontend/src/`, del backend a `backend/searchjob/`.
 - TDD: prima il test (unitario, contratto API, E2E), poi il codice. Ogni pagina toccata si prova anche con

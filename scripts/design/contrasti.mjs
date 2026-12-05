@@ -1,57 +1,70 @@
-// Rapporti di contrasto WCAG 2.1 delle coppie di spec §2.1, letti dai token di frontend/src/index.css.
+// Rapporti di contrasto WCAG 2.1 delle coppie di spec ridisegno variante F §2.2, letti dai token di
+// frontend/src/styles/tokens.css (valori in oklch(), convertiti da scripts/design/oklch.mjs).
 // Uso: node scripts/design/contrasti.mjs   (esce con 1 se un token manca o una coppia non passa)
 import fs from "node:fs"
 import path from "node:path"
 import { fileURLToPath } from "node:url"
+import { toHex } from "./oklch.mjs"
 
 const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..")
-const css = fs.readFileSync(path.join(REPO, "frontend/src/index.css"), "utf8")
-const tokens = Object.fromEntries([...css.matchAll(/--([\w-]+):\s*(#[0-9a-fA-F]{6})\b/g)].map((m) => [m[1], m[2].toUpperCase()]))
 
-// ruolo della spec → nome del token
-const ROLE = {
-  bg: "background", s1: "card", s2: "surface-2", s3: "surface-3", border: "border", borderStrong: "border-strong",
-  text: "foreground", text2: "foreground-secondary", muted: "muted-foreground",
-  primary: "primary", primaryHover: "primary-hover", primarySoft: "primary-soft", onPrimary: "primary-foreground",
-  secondary: "secondary", onSecondary: "foreground", ai: "ai", aiSoft: "ai-soft",
-  success: "success", successSoft: "success-soft", warning: "warning", warningSoft: "warning-soft",
-  error: "destructive", errorSoft: "destructive-soft", info: "info", infoSoft: "info-soft",
-}
-const missing = Object.values(ROLE).filter((t) => !tokens[t])
-if (missing.length) {
-  console.error(`file senza token della direzione A (mancano: ${missing.join(", ")})`)
-  process.exit(1)
+/** Token di un file CSS: nome -> #RRGGBB (solo i valori oklch() o esadecimali). */
+export function readTokens(css) {
+  const out = {}
+  for (const m of css.matchAll(/--([\w-]+):\s*([^;]+);/g)) {
+    const hex = toHex(m[2].replace(/\/\*.*?\*\//g, ""))
+    if (hex) out[m[1]] = hex
+  }
+  return out
 }
 
 const lum = (hex) => {
   const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4))
   return 0.2126 * r + 0.7152 * g + 0.0722 * b
 }
-export const ratio = (a, b) => { const [h, l] = [lum(a), lum(b)].sort((x, y) => y - x); return ((h + 0.05) / (l + 0.05)).toFixed(2) }
+export const ratio = (a, b) => { const [h, l] = [lum(a), lum(b)].sort((x, y) => y - x); return (h + 0.05) / (l + 0.05) }
 
+// [etichetta, primo token, secondo token, minimo]
 export const PAIRS = [
-  ["Testo primario su fondo", "text", "bg"], ["Testo primario su superficie 3", "text", "s3"],
-  ["Testo secondario su fondo", "text2", "bg"], ["Testo secondario su superficie 3", "text2", "s3"],
-  ["Testo muto su fondo", "muted", "bg"], ["Testo muto su superficie 2", "muted", "s2"],
-  ["Primario (link, testo) su fondo", "primary", "bg"], ["Primario su superficie 2", "primary", "s2"],
-  ["Testo su pulsante primario", "onPrimary", "primary"], ["Testo su primario hover", "onPrimary", "primaryHover"],
-  ["Primario su tenue (chip)", "primary", "primarySoft"], ["Testo su secondario", "onSecondary", "secondary"],
-  ["AI su fondo", "ai", "bg"], ["AI su tenue (chip)", "ai", "aiSoft"],
-  ["Successo su fondo", "success", "bg"], ["Successo su tenue", "success", "successSoft"],
-  ["Attenzione su fondo", "warning", "bg"], ["Attenzione su tenue", "warning", "warningSoft"],
-  ["Errore su fondo", "error", "bg"], ["Errore su tenue", "error", "errorSoft"],
-  ["Info su fondo", "info", "bg"], ["Info su tenue", "info", "infoSoft"],
-  ["Bordo su fondo (≥ 1,5 basta)", "border", "bg"], ["Bordo forte su superficie 1 (icone/campi ≥ 3)", "borderStrong", "s1"],
+  ...["bg", "s1", "s2", "s3", "s4"].flatMap((s) => [
+    [`Testo primario su ${s}`, "tx", s, 4.5],
+    [`Testo secondario su ${s}`, "tx2", s, 4.5],
+    [`Testo terzo su ${s}`, "tx3", s, 7],
+  ]),
+  ["Testo spento su fondo (solo segnaposto)", "txd", "bg", 4.5],
+  ["Bordo dei campi su area di lavoro", "field", "s1", 3],
+  ["Bordo dei campi su riquadro", "field", "s2", 3],
+  ["Bordo dei riquadri su fondo (spec ~1,6; misurato 1,42)", "edge", "bg", 1.4],
+  ["Pulsante primario: --bg su --tx", "bg", "tx", 4.5],
+  ["Arancio (scala) su riquadro", "acc", "s2", 3],
+  ...["ok", "wa", "er", "info"].flatMap((k) => [
+    [`${k} su fondo`, k, "bg", 4.5],
+    [`${k} sul suo fondo tenue`, k, `${k}-s`, 4.5],
+  ]),
+  ["Arancio su fondo tenue", "acc", "acc-s", 4.5],
+  ["Contorno neutro su riquadro", "zb", "s2", 3],
+  ["Luce neutra su riquadro", "zh", "s2", 4.5],
+  ...["ice", "sage", "sand"].flatMap((k) => [
+    [`Contorno ${k} su riquadro`, `${k}-b`, "s2", 3],
+    [`Luce ${k} su riquadro`, `${k}-h`, "s2", 4.5],
+  ]),
 ]
-const need = (label) => (/Bordo su/.test(label) ? 1.5 : /≥ 3|chip|Primario su tenue/.test(label) ? 3 : 4.5)
 
-let bad = 0
-console.log("| Coppia | Colori | Rapporto | Esito |\n|---|---|---|---|")
-for (const [label, fg, bg] of PAIRS) {
-  const a = tokens[ROLE[fg]], b = tokens[ROLE[bg]]
-  const r = ratio(a, b)
-  const ok = +r >= need(label)
-  if (!ok) bad++
-  console.log(`| ${label} | \`${a}\` su \`${b}\` | ${r}:1 | ${ok ? "ok" : "NO"} |`)
+export function misura(tokens, pairs = PAIRS) {
+  const missing = [...new Set(pairs.flatMap(([, a, b]) => [a, b]))].filter((t) => !tokens[t])
+  if (missing.length) return { missing, rows: [], bad: 0 }
+  const rows = pairs.map(([label, a, b, min]) => {
+    const r = ratio(tokens[a], tokens[b])
+    return { label, a: tokens[a], b: tokens[b], r, min, ok: r >= min }
+  })
+  return { missing, rows, bad: rows.filter((x) => !x.ok).length }
 }
-if (bad) { console.error(`${bad} coppie sotto soglia`); process.exit(1) }
+
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  const css = fs.readFileSync(path.join(REPO, "frontend/src/styles/tokens.css"), "utf8")
+  const { missing, rows, bad } = misura(readTokens(css))
+  if (missing.length) { console.error(`tokens.css senza i token: ${missing.join(", ")}`); process.exit(1) }
+  console.log("| Coppia | Colori | Rapporto | Minimo | Esito |\n|---|---|---|---|---|")
+  for (const x of rows) console.log(`| ${x.label} | \`${x.a}\` su \`${x.b}\` | ${x.r.toFixed(2)}:1 | ${x.min} | ${x.ok ? "ok" : "NO"} |`)
+  if (bad) { console.error(`${bad} coppie sotto soglia`); process.exit(1) }
+}

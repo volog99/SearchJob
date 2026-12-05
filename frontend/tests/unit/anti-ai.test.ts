@@ -31,7 +31,7 @@ describe("anti-AI", () => {
   test("nessuna sfumatura nei componenti (solo lo scorrimento dello skeleton in CSS)", () => {
     expect(hits(/gradient/, (p) => !p.endsWith(".css"))).toEqual([])
     expect(hits(/gradient/, (p) => p.endsWith(".css"))).toEqual([
-      "index.css:267",
+      "index.css:274",
     ])
   })
   test("niente vetro, ombre arbitrarie o esagerate", () => {
