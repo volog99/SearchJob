@@ -8,9 +8,10 @@ eccezione verso l'utente, anche quando il testo passa da un ruolo AI.
   traceback, testo grezzo di un'eccezione da un'altra funzione) filtra la risposta con `without_exception_names`;
 - 718: il filtro per l'utente (`clean_message`) non sta sulla strada verso un ruolo AI: all'AI serve il testo tecnico.
 
-Limiti: le chiamate si seguono per nome dentro lo stesso file; da un altro file si seguono solo le funzioni che
-contengono testo grezzo di un'eccezione (`raw_exception_texts`), sempre per nome. Il dato non si segue: conta che la
-funzione che chiama `run_role` arrivi a una sorgente tecnica, non che quel testo finisca proprio nel payload.
+Limiti: le chiamate si seguono per nome completo, risolvendo gli import del file; i metodi (`self.f`, `obj.f`) non si
+seguono. Il testo tecnico (724) si segue anche tra file; `clean_message` (718) solo nello stesso file, perché quasi
+ogni azione passa dal registro delle azioni che lo usa. Il dato non si segue: conta che la funzione che chiama
+`run_role` arrivi a una sorgente tecnica, non che quel testo finisca proprio nel payload.
 """
 
 import ast
@@ -21,7 +22,13 @@ from collections.abc import Callable, Iterable
 from functools import cache
 
 from searchjob.actions.service import clean_message, without_exception_names
-from tests.test_error_rules_code import APP, _dotted, _trees, raw_exception_texts
+from tests.test_error_rules_code import (
+    APP,
+    _dotted,
+    _imports,
+    _trees,
+    raw_exception_texts,
+)
 
 # ---------------------------------------------------------------- 727: i filtri su tutte le eccezioni delle librerie
 
@@ -109,53 +116,95 @@ USER_ONLY = {"clean_message"}  # il filtro per l'utente: all'AI toglie il testo 
 FILTER = "without_exception_names"
 
 
-def _calls(fn: ast.AST) -> set[str]:
-    """Nomi (ultima parte) delle funzioni chiamate, fuori dal log e fuori da un `without_exception_names(…)`."""
+Functions = dict[str, ast.FunctionDef | ast.AsyncFunctionDef]
+
+
+def _functions(tree: ast.Module) -> Functions:
+    return {n.name: n for n in ast.walk(tree) if isinstance(n, ast.FunctionDef | ast.AsyncFunctionDef)}
+
+
+def _last(name: str) -> str:
+    return name.rsplit(".", 1)[-1]
+
+
+def _resolver(path: str, tree: ast.Module) -> Callable[[ast.expr], str]:
+    """Nome completo della funzione chiamata: `searchjob.actions.service.clean_log_line` per `clean_log_line(…)` dopo
+    il suo import, `<modulo>.f` per una funzione dello stesso file; i metodi (`self.f`) restano come sono scritti."""
+    module = path.removesuffix(".py").removesuffix("/__init__").replace("/", ".")
+    package = module if path.endswith("__init__.py") else module.rpartition(".")[0]
+    local, imports = set(_functions(tree)), _imports(tree)
+
+    def full(func: ast.expr) -> str:
+        head, dot, rest = _dotted(func).partition(".")
+        if not dot and head in local:
+            return f"{module}.{head}"
+        target = imports.get(head)
+        if target is None:
+            return head + dot + rest
+        if target.startswith("."):  # import relativo
+            level = len(target) - len(target.lstrip("."))
+            target = f"{package.rsplit('.', level - 1)[0] if level > 1 else package}.{target.lstrip('.')}"
+        return target + dot + rest
+    return full
+
+
+def _calls(fn: ast.AST, full: Callable[[ast.expr], str]) -> set[str]:
+    """Funzioni chiamate (nome completo), fuori dal log e fuori da un `without_exception_names(…)`."""
     inside = list(ast.walk(fn))
     skip = {id(child) for n in inside if isinstance(n, ast.Call)
             and (re.match(r"(log\w*|logging)\.", _dotted(n.func)) or _dotted(n.func).endswith(FILTER))
             for child in ast.walk(n) if child is not n}
-    return {_dotted(n.func).rsplit(".", 1)[-1] for n in inside
-            if isinstance(n, ast.Call) and id(n) not in skip and _dotted(n.func)}
+    return {full(n.func) for n in inside if isinstance(n, ast.Call) and id(n) not in skip and _dotted(n.func)}
 
 
-def _functions(tree: ast.Module) -> dict[str, ast.FunctionDef | ast.AsyncFunctionDef]:
-    return {n.name: n for n in ast.walk(tree) if isinstance(n, ast.FunctionDef | ast.AsyncFunctionDef)}
+def _graph(path: str, tree: ast.Module) -> dict[str, tuple[ast.FunctionDef | ast.AsyncFunctionDef, set[str]]]:
+    full = _resolver(path, tree)
+    return {full(ast.Name(name)): (fn, _calls(fn, full)) for name, fn in _functions(tree).items()}
 
 
 def raw_functions(files: Iterable[tuple[str, ast.Module]]) -> set[str]:
-    """Funzioni che restituiscono il testo grezzo di un'eccezione (al modello, negli strumenti dell'assistente)."""
+    """Funzioni (nome completo), in tutti i file, che portano testo tecnico: testo grezzo di un'eccezione (al
+    modello, negli strumenti dell'assistente) o una chiamata, anche indiretta e da un altro file, a `TECHNICAL`. Non
+    lo portano più quelle che filtrano (`without_exception_names`) o che chiamano l'AI (controllate a parte)."""
+    graph: dict[str, set[str]] = {}
     found = set()
-    for _, tree in files:
-        lines = set(raw_exception_texts(tree))
-        found |= {name for name, fn in _functions(tree).items()
-                  if any(fn.lineno <= line <= (fn.end_lineno or fn.lineno) for line in lines)}
+    for path, tree in files:
+        lines = set(raw_exception_texts(tree, model_filter=True))
+        for name, (fn, calls) in _graph(path, tree).items():
+            if {FILTER, "run_role"} & {_last(c) for c in calls}:
+                continue
+            graph[name] = calls
+            if any(fn.lineno <= line <= (fn.end_lineno or fn.lineno) for line in lines):
+                found.add(name)
+    while grown := {name for name, calls in graph.items() if name not in found
+                    and (calls & found or any(_last(c) in TECHNICAL for c in calls))}:
+        found |= grown
     return found
 
 
-def ai_flow_problems(tree: ast.Module, raw: set[str]) -> list[str]:
-    fns = _functions(tree)
-    graph = {name: _calls(fn) for name, fn in fns.items()}
+def ai_flow_problems(tree: ast.Module, raw: set[str], path: str = "searchjob/finto.py") -> list[str]:
+    graph = _graph(path, tree)
     problems = []
-    for name, fn in fns.items():
-        if "run_role" not in graph[name]:
+    for fn, calls in graph.values():
+        if "run_role" not in {_last(c) for c in calls}:
             continue
-        reached, todo = set(graph[name]), list(graph[name])
+        reached, todo = set(calls), list(calls)
         while todo:
-            for callee in graph.get(todo.pop(), set()) - reached:
+            for callee in graph.get(todo.pop(), (fn, set()))[1] - reached:
                 reached.add(callee)
                 todo.append(callee)
-        if reached & USER_ONLY:
-            problems.append(f"{fn.lineno} {name}: clean_message sulla strada verso l'AI (718)")
-        if reached & (TECHNICAL | raw) and FILTER not in graph[name]:
-            problems.append(f"{fn.lineno} {name}: risposta dell'AI senza without_exception_names (724)")
+        last = {_last(c) for c in reached}
+        if last & USER_ONLY:
+            problems.append(f"{fn.lineno} {fn.name}: clean_message sulla strada verso l'AI (718)")
+        if (last & TECHNICAL or reached & raw) and FILTER not in {_last(c) for c in calls}:
+            problems.append(f"{fn.lineno} {fn.name}: risposta dell'AI senza without_exception_names (724)")
     return problems
 
 
 def test_718_724_technical_text_to_ai_and_filtered_answer() -> None:
     files = _trees(APP)
     raw = raw_functions(files)
-    bad = [f"{name}:{p}" for name, tree in files for p in ai_flow_problems(tree, raw)]
+    bad = [f"{name}:{p}" for name, tree in files for p in ai_flow_problems(tree, raw, name)]
     assert bad == [], f"testo tecnico verso l'AI (regole 718 e 724): {bad}"
 
 
@@ -174,7 +223,7 @@ def investigate(row):
     out = run_role("indagatore", {"registro": _log_lines(row.endpoint)})
     return out
 """
-_ASSISTANT = """
+_ASSISTANT = """from searchjob.assistant.tools import run_tool
 def chat_turn(session):
     out = runner.run_role("assistente", {"risultati": results})
     results.append(run_tool(tool, session))
@@ -193,16 +242,26 @@ def test_718_724_check_sees_the_original_shapes() -> None:
                                                                 "l'AI (718)"]
     assert ai_flow_problems(ast.parse(_D10_WITHOUT_FILTER), set()) == [
         "5 investigate: risposta dell'AI senza without_exception_names (724)"]
-    raw = raw_functions([("tools.py", ast.parse(_TOOL))])
-    assert raw == {"run_tool"}
+    raw = raw_functions([("searchjob/assistant/tools.py", ast.parse(_TOOL))])
+    assert raw == {"searchjob.assistant.tools.run_tool"}
     assert ai_flow_problems(ast.parse(_ASSISTANT), raw) == [
         "2 chat_turn: risposta dell'AI senza without_exception_names (724)"]
+    # l'aiutante spostato in un altro file (anche dietro un altro aiutante) non aggira il controllo
+    helper, caller = _D10_WITHOUT_FILTER.split("def investigate")
+    helper += "def lines(endpoint):\n    return _log_lines(endpoint)\n"
+    caller = "from searchjob.x.log import lines as _log_lines\ndef investigate" + caller
+    raw = raw_functions([("searchjob/x/log.py", ast.parse(helper)), ("searchjob/x/ai.py", ast.parse(caller))])
+    assert raw == {"searchjob.x.log._log_lines", "searchjob.x.log.lines"}
+    assert ai_flow_problems(ast.parse(caller), raw, "searchjob/x/ai.py") == [
+        "2 investigate: risposta dell'AI senza without_exception_names (724)"]
+    other = "def lines(x):\n    return x\n"  # falso positivo: stesso nome, un altro modulo senza testo tecnico
+    assert raw_functions([("searchjob/y/log.py", ast.parse(other))]) == set()
 
 
 def test_718_724_check_accepts_the_filtered_shapes() -> None:
     fixed = _D10_WITHOUT_FILTER.replace("    return out", "    out['causa'] = without_exception_names(out['causa'])")
     assert ai_flow_problems(ast.parse(fixed), set()) == []
     tool = _TOOL.replace("{str(exc)[:200]}", "{without_exception_names(str(exc))[:200]}")
-    assert raw_functions([("tools.py", ast.parse(tool))]) == set()
+    assert raw_functions([("searchjob/assistant/tools.py", ast.parse(tool))]) == set()
     plain = "def score(job):\n    log.info(traceback.format_exc())\n    return run_role('valutatore', {'x': job})\n"
     assert ai_flow_problems(ast.parse(plain), set()) == []  # falso positivo: traceback solo nel log

@@ -129,7 +129,7 @@ def test_log_line_without_the_user_folder() -> None:
     "Gmail ha rifiutato la password (codice 535): crea una password per le app",
     "Apri https://esempio.it/pagina@sezione e riprova", "Il servizio Timeout Manager non risponde",
     "Cerca su LinkedIn e GitHub annunci JavaScript o PowerPoint", "Leggi www.error.it e il file config.Empty.txt",
-    "Errore: la rete è lenta, e il server è pieno (Full) o vuoto (Empty)",
+    "Errore: la rete è lenta, e il server è pieno (Full) o vuoto (Empty)", "Non è grave, c'è solo un Warning",
 ])
 def test_ordinary_text_is_not_touched(text: str) -> None:
     assert without_exception_names(text) == text

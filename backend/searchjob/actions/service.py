@@ -7,6 +7,7 @@ import functools
 import json
 import logging
 import re
+import sys
 import uuid
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
@@ -115,11 +116,19 @@ def _loaded_exception_names() -> frozenset[str]:
     return frozenset(c.__name__ for c in seen)
 
 
-@functools.lru_cache(maxsize=8)
-def _patterns(names: frozenset[str]) -> tuple[re.Pattern[str], re.Pattern[str], re.Pattern[str]]:
+def _python_exception(name: str) -> bool:
+    """«Exception», «KeyError»: eccezioni di Python; «Warning» no (anche se `sqlite3.Warning` è un'eccezione)."""
+    cls = getattr(builtins, name, None)
+    return isinstance(cls, type) and issubclass(cls, BaseException) and not issubclass(cls, Warning)
+
+
+@functools.lru_cache(maxsize=1)
+def _patterns(modules: int) -> tuple[re.Pattern[str], re.Pattern[str], re.Pattern[str]]:  # noqa: ARG001 - cache
     """(tra parentesi, all'inizio del testo seguito da «:», dentro la frase). Un nome di una parola sola che non è di
-    Python («error», «Empty», «Full») conta solo con il modulo davanti («struct.error»): da solo è una parola normale."""
-    own = {n for n in names if _CAMEL.fullmatch(n) or isinstance(getattr(builtins, n, None), type)}
+    Python («error», «Empty», «Warning») conta solo con il modulo davanti («struct.error»): da solo è una parola
+    normale. Si rifà solo quando cambia il numero dei moduli caricati (`modules`), non a ogni testo."""
+    names = _loaded_exception_names()
+    own = {n for n in names if _CAMEL.fullmatch(n) or _python_exception(n)}
     camel = "|".join(re.escape(n) for n in sorted(own, key=len, reverse=True))
     word = "|".join(re.escape(n) for n in sorted(names - own, key=len, reverse=True))
     prefix = r"(?:[A-Za-z_]\w*\.)"
@@ -128,7 +137,7 @@ def _patterns(names: frozenset[str]) -> tuple[re.Pattern[str], re.Pattern[str], 
 
 
 def _exception_patterns() -> tuple[re.Pattern[str], re.Pattern[str], re.Pattern[str]]:
-    return _patterns(_loaded_exception_names())
+    return _patterns(len(sys.modules))
 
 
 def _readable(text: str) -> str:
