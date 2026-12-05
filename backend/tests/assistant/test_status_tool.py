@@ -42,6 +42,17 @@ def env(db: Session) -> dict[str, Any]:
     return {"db": db, "mine": mine, "second": second, "other": other}
 
 
+def test_tool_error_reaches_the_model_without_exception_names() -> None:
+    """La risposta del modello va all'utente: non deve poter ripetere «(sqlite3.OperationalError)» (regola 724)."""
+    from searchjob.assistant.tools import Tool
+
+    def broken(*_: Any) -> Any:
+        raise RuntimeError("(sqlite3.OperationalError) database is locked")
+
+    out = run_tool(Tool("rotto", "finto", "Provo", broken), None, None, {})  # type: ignore[arg-type]
+    assert out["errore"].startswith("strumento non riuscito: database is locked"), out
+
+
 def _status(env: dict[str, Any]) -> dict:
     return run_tool(TOOLS["stato"], env["db"], env["mine"], {})
 
