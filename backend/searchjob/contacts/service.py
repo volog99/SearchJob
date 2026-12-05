@@ -133,6 +133,11 @@ def merge(session: Session, keep: Contact, drop: Contact) -> Contact:  # noqa: P
     for key in (*FIELDS, "tie_strength", "recontact_weeks"):  # CRM compreso: il promemoria «risentirsi» resta
         if not getattr(keep, key) and getattr(drop, key):
             setattr(keep, key, getattr(drop, key))
+    # le proposte scartate restano scartate, e un indirizzo che rimbalza resta segnato
+    keep.not_same_as = [i for i in dict.fromkeys([*(keep.not_same_as or []), *(drop.not_same_as or [])])
+                        if i not in (str(keep.id), str(drop.id))]
+    if drop.email_bounced and keep.email == drop.email:
+        keep.email_bounced = True
     from searchjob.notes.service import move_links
 
     move_links(session, "contact", drop.id, keep.id)

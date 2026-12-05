@@ -17,8 +17,6 @@ qui c'è come lavorare. Decisione del capo del 05/12/2026: Carlo dirige i lavori
 - Gli errori nuovi vanno in `docs/ottimizzazione/errori-<tappa>.md`, mai in `errori.md`.
 - Niente PR di soli documenti a metà blocco: le righe di roadmap e registro vanno nella descrizione della PR e le
   raccoglie la PR di chiusura.
-- Non toccare `.github/workflows`, `scripts/unisci-tappa.sh`, `scripts/pr-stato.sh` e `.claude/agents`: li cambia
-  in parallelo la sessione `processo-2`.
 
 ## PC libero e CI
 - Niente suite né E2E in locale: li esegue la CI.
