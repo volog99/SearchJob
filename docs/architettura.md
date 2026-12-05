@@ -214,6 +214,14 @@ comportarsi come le altre.
   `profiles`, `cv`, `privacy`); pubblici anche `models`, `service`, `api`, `schemas` e `ai.runner`.
   `tests/test_boundaries.py` conta gli import di file interni di un altro modulo: non possono superare il numero
   in `backend/confini-base.txt` e, quando scendono, la base si abbassa.
+- **Invio di una candidatura (dal 05/12/2026, collaudo C0c):** «Candidatura veloce» (`applications/quick_apply.py`)
+  prepara soltanto: salva l'anteprima (destinatario, oggetto, testo, allegati) come evento `anteprima_invio`
+  (`applications/preview.py`) e mette la candidatura in `anteprima`. L'unico passo che invia è «Invia davvero»,
+  `POST /applications/{id}/send` con l'id di quell'anteprima (`applications/send.py`): invia proprio il materiale
+  salvato, una volta sola; se non parte (cassaforte, account, tetto del giorno, posta) torna in `anteprima` col
+  motivo. Vale per l'email e per il modulo in «manuale» (i file restano cifrati come `file_approvati`, il browser
+  parte solo dopo); «approvazione» compila e aspetta come prima; il server MCP invia il materiale confermato col
+  codice (`send_prepared`); le spontanee in modalità C restano automatiche.
 - **Strumento MCP:** funzione in `api/mcp_server/{read,write,send}_tools.py` che riceve la sessione e restituisce
   `(profilo, dati)`, registrata in `TOOLS` di `server.py` con il tipo (`lettura`, `modifica`, `invio`) che ne fissa
   le annotazioni; il server maschera ogni uscita con `privacy.pseudonymize()` (errori compresi: senza profilo noto,

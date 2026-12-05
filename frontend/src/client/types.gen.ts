@@ -1141,6 +1141,43 @@ export type ApplicationOut = {
      * Kind
      */
     kind?: string;
+    preview?: ApplicationPreviewOut | null;
+};
+
+/**
+ * ApplicationPreviewOut
+ *
+ * Ciò che partirà con «Invia davvero»: si invia proprio questo (`id` va ripetuto nell'invio).
+ */
+export type ApplicationPreviewOut = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Channel
+     */
+    channel: string;
+    /**
+     * Recipient
+     */
+    recipient: string;
+    /**
+     * Subject
+     */
+    subject: string | null;
+    /**
+     * Body
+     */
+    body: string;
+    /**
+     * Attachments
+     */
+    attachments: Array<string>;
+    /**
+     * Cv Document Id
+     */
+    cv_document_id?: string | null;
 };
 
 /**
@@ -7195,6 +7232,16 @@ export type SectorOut = {
 };
 
 /**
+ * SendPreviewIn
+ */
+export type SendPreviewIn = {
+    /**
+     * Preview Id
+     */
+    preview_id: string;
+};
+
+/**
  * ServerErrorEvent
  */
 export type ServerErrorEvent = {
@@ -12368,6 +12415,36 @@ export type applicationsConfirmResponses = {
 };
 
 export type applicationsConfirmResponse = applicationsConfirmResponses[keyof applicationsConfirmResponses];
+
+export type applicationsSendData = {
+    body: SendPreviewIn;
+    path: {
+        /**
+         * Application Id
+         */
+        application_id: string;
+    };
+    query?: never;
+    url: '/api/v1/applications/{application_id}/send';
+};
+
+export type applicationsSendErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type applicationsSendError = applicationsSendErrors[keyof applicationsSendErrors];
+
+export type applicationsSendResponses = {
+    /**
+     * Successful Response
+     */
+    200: ApplicationOut;
+};
+
+export type applicationsSendResponse = applicationsSendResponses[keyof applicationsSendResponses];
 
 export type applicationsListApplicationsData = {
     body?: never;

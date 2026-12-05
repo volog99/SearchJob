@@ -130,6 +130,18 @@ GUARDS = [
           "tests/commute/test_transit_guards.py::test_second_request_waits_for_the_cap_count"),
     Guard("errori-fonti-mappa", "searchjob/commute/transit.py", "with _gap_lock:", "if True:",
           "tests/commute/test_transit_guards.py::test_second_request_does_not_overlap_the_one_second_gap"),
+    # collaudo C0c: nessun invio senza «Invia davvero» sull'anteprima mostrata (errori-collaudo 1 e 2)
+    Guard("errori-collaudo 1", "searchjob/applications/send.py", "if shown.id != preview_id:", "if False:",
+          "tests/applications/test_send_confirmation.py::test_a_send_needs_the_preview_that_was_shown"),
+    Guard("errori-collaudo 1", "searchjob/applications/quick_apply.py",
+          "if existing.status == preview_mod.KIND and prepared is None:", "if False:",
+          "tests/applications/test_send_confirmation.py::test_a_apply_route_never_sends_the_email_without_a_confirmation"),
+    Guard("errori-collaudo 1", "searchjob/applications/quick_apply.py", "if not send_now:  #", "if False:  #",
+          "tests/applications/test_send_confirmation.py::test_a_apply_route_never_sends_the_email_without_a_confirmation"),
+    Guard("errori-collaudo 2", "searchjob/applications/send.py", "submit=True, url=shown.recipient)", "submit=True)",
+          "tests/applications/test_send_confirmation.py::test_b_send_opens_the_form_page_shown_in_the_preview"),
+    Guard("errori-collaudo 2", "searchjob/applications/forms/run.py", "url = url or JobPosting", "url = JobPosting",
+          "tests/applications/test_send_confirmation.py::test_b_form_task_opens_the_url_it_was_given"),
     # regola 165 (ripetuta in 724 e 727): i filtri riconoscono ogni eccezione caricata, non solo un elenco di suffissi;
     # l'errore di uno strumento arriva al modello dell'assistente senza nomi da ripetere all'utente
     Guard("165 727", "searchjob/actions/service.py",

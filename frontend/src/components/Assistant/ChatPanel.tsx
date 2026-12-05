@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useNavigate } from "@tanstack/react-router"
 import { useEffect, useRef, useState } from "react"
+import { toast } from "sonner"
 
 import { AssistantService, DevmodeService } from "@/client"
 import {
@@ -60,6 +61,17 @@ export default function ChatPanel({ session }: { session: ChatSession }) {
   const confirm = useMutation({
     mutationFn: (id: string) =>
       AssistantService.confirmProposal({ path: { message_id: id } }),
+    onSuccess: (res) => {
+      const out = res.data as { esito?: string; motivo?: string } | undefined
+      if (out?.esito === "anteprima")
+        // «Candidati» prepara soltanto: si invia da Candidature con «Invia davvero» (C0c)
+        toast(out.motivo ?? "Anteprima pronta in Candidature", {
+          action: {
+            label: "Apri",
+            onClick: () => navigate({ to: "/candidature" }),
+          },
+        })
+    },
     onSettled: () =>
       queryClient.invalidateQueries({ queryKey: [K.chat, conversation] }),
   })

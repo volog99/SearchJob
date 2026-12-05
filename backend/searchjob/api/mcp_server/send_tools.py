@@ -28,6 +28,8 @@ from searchjob.profiles import Sheet
 from searchjob.settings.service import get_settings
 
 TTL = timedelta(minutes=10)  # il codice vale poco: il riepilogo deve essere appena stato mostrato
+FORM_PREVIEW = ("Modulo preparato ma non inviato: rivedi l'anteprima in SearchJob → Candidature e premi «Invia davvero» "
+                "(decisione del 05/12/2026: il modulo in «manuale» parte solo da lì)")
 NO_ID = "Nessun documento d'identità viene allegato da qui: se l'annuncio lo chiede, si conferma in SearchJob"
 RETRY = ("Manca il codice_conferma di questo riepilogo, oppure è scaduto, già usato o di un altro invio: niente è "
          "stato inviato. Ecco un riepilogo nuovo con il suo codice")
@@ -116,8 +118,10 @@ def _send(s: Session, profile: Any, job: Job, app: Application | None, prepared:
         sent = send_prepared(s, profile, job.id, prepared, user_email=user.email)
         app_id, status, reason, to = sent.id, sent.status, sent.reason, (job.data or {}).get("apply_email")
     else:  # modulo, o rischi segnalati (la candidatura si ferma): mai `accept_risk`, documenti o reinvio da qui
-        out = apply(profile.id, job.id, s, user)
+        out = apply(profile.id, job.id, s, user)  # modulo in «manuale»: solo l'anteprima, mai l'invio (C0c)
         app_id, status, reason, to = out.id, out.status, out.reason, out.recipient
+        if status == "anteprima":
+            reason = FORM_PREVIEW
     record(s, profile.id, "mcp_invia_candidatura", application_id=app_id, to=to,
            detail=f"Invio confermato da Claude Desktop: {status}")
     return {"inviato": status == "inviata", "candidatura": str(app_id), "stato": status, "motivo": clean(reason)}
