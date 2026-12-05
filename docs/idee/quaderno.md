@@ -157,6 +157,6 @@ Aperte dai difetti della prova P5, tutte chiuse il 05/12/2026:
 ## Riordino grafico: cose aperte (05/12/2026, dopo la PR 96)
 - Voto da 1 a 10 con icone «meteo» (fulmine → sole con stella; soglia 65 = 7): proposta, in attesa dell'ok dell'utente.
 - Togliere InfoJobs (chiuso a fine 2025) da spec, `docs/fonti`, `docs/riuso` e backend: PR a parte.
-- Spec del layout e piano per portare la variante F nell'app vera, con le righe di
-  `docs/design/prototipo/SPEC-DA-AGGIORNARE.md` e `BACKEND-NUOVO.md`.
+- ~~Spec del layout e piano per portare la variante F nell'app vera~~: fatti il 06/12/2026 (spec R0, PR #141;
+  piano `superpowers/plans/2026-12-06-ridisegno-variante-f.md`).
 - Nel registro di Generale del prototipo resta il riferimento a «Profilo dai documenti» (riquadro tolto dall'utente).
