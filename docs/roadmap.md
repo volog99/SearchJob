@@ -138,10 +138,11 @@ Com'è fatto il sistema: [`architettura.md`](architettura.md). Regole: [`../AGEN
   prima di partire: il codice delle tappe T6–T17 risulta già unito (#17–#33, vedi «Dove siamo»), quindi «riprendere»
   vuol dire chiudere ciò che resta aperto (prove a mano dell'utente e seguiti), non rifarle.
 - [ ] **Aperti per la stabilità (05/12/2026), dettagli in `idee/quaderno.md`:**
-  - [ ] Rotte GET `list_jobs` e `list_sources` che scrivono nel DB (oggi esentate dal contratto).
-  - [ ] Regola ruff DTZ011 spenta.
-  - [ ] test_20 (`test_error_rules_code.py`) accetta `timeout=None`.
-  - [ ] `from x import y` sfugge al controllo AST.
+  - [x] **Stabilità 2 chiusa (05/12/2026)**, PR #83 (SB1), #84 (SB3), #87 (SB2): controlli AST più severi (import
+    risolti, `timeout=None` come assente), DTZ011 accesa con date a Roma e cache del catalogo con chiave
+    `(st_mtime_ns, st_size)`, rotte GET che non scrivono (`EXEMPT` tolto). Restano 4 lavori minori nel quaderno
+    («Lavori aperti per la stabilità»): `get_settings` che scrive, test instabile su Windows, limiti del controllo
+    AST, corsa accettata nella cache.
   - [x] PDF con `/OpenAction` e `/AA` (decisione dell'utente del 05/12/2026): ammessi solo con azioni di vista
     (`/GoTo` o destinazione, su tutta la catena `/Next`), rifiutati con URI, Launch, JavaScript, invio di moduli e gli
     altri tipi, in ogni versione scritta nel file, e nel dubbio (riferimento mancante, `/ObjStm`, chiave ripetuta,

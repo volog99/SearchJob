@@ -22,6 +22,20 @@ def custom_generate_unique_id(route: APIRoute) -> str:
 
 
 
+def _add_default_sources() -> None:
+    """Fonti predefinite mancanti per ogni profilo, prima del worker (la ricerca pianificata le trova già)."""
+    from sqlmodel import Session
+
+    from searchjob.core.db import engine
+    from searchjob.jobs.sources import ensure_defaults_for_all
+
+    try:
+        with Session(engine) as session:
+            ensure_defaults_for_all(session)
+    except Exception:  # noqa: BLE001 - mai un avvio bloccato: le fonti mancanti si aggiungono al prossimo avvio
+        logger.exception("Fonti predefinite non aggiunte all'avvio")
+
+
 @asynccontextmanager
 async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
     from searchjob.core.backup import apply_pending_restore
@@ -34,6 +48,7 @@ async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
     from searchjob.core.db import optimize_db
 
     optimize_db()
+    _add_default_sources()
     from searchjob.core import keyguard
     from searchjob.core.vault import vault
 
