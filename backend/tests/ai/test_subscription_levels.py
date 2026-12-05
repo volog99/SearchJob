@@ -17,6 +17,7 @@ from searchjob.applications import profile_letter as pl
 from searchjob.checks import rules
 from searchjob.models import User
 from searchjob.profiles.models import Profile
+from searchjob.settings.service import get_settings
 from tests.fakes.fake_provider import FakeProvider
 
 SHEET = {"basics": {"name": "Marco Bianchi"}, "work": [{"name": "Logistica Nord", "position": "Carrellista"}]}
@@ -133,3 +134,27 @@ def test_checks_task_on_an_empty_profile_calls_nothing(db: Session, env) -> None
     db.commit()
     assert rules.run_checks_task({"profile_id": str(profile.id)}) == {"new": 0}
     assert fake.calls == []
+
+
+def test_qualita_reserve_goes_from_the_best_down(db: Session, env) -> None:  # type: ignore[no-untyped-def]
+    profile, _, _ = env
+    _level(db, "qualita")
+    spec = load_role("revisore", runner.ROLES_DIR)
+    assert [m for _, m in runner.model_chain(db, spec, user_id=profile.owner_id)] == ["opus", "sonnet", "haiku"]
+
+
+def test_checks_task_at_zero_cap_keeps_only_the_checks_without_ai(db: Session, env) -> None:  # type: ignore[no-untyped-def]
+    profile, _, fake = env
+    profile.sheet = {"attestati": [{"nome": "Sicurezza", "scadenza": "2020-01-01"}]} | {"work": SHEET["work"]}
+    app = get_settings(db)
+    before = app.auto_ai_monthly_cap_eur
+    app.auto_ai_monthly_cap_eur = 0.0
+    db.add_all([profile, app])
+    db.commit()
+    try:
+        assert rules.run_checks_task({"profile_id": str(profile.id)}) == {"new": 1}
+        assert fake.calls == []
+    finally:
+        app.auto_ai_monthly_cap_eur = before
+        db.add(app)
+        db.commit()

@@ -144,6 +144,7 @@ def run_checks(session: Session, profile: Profile, *, use_ai: bool = True, today
 
 def run_checks_task(payload: dict) -> dict:
     from searchjob.ai.runner import automatic
+    from searchjob.applications import auto_cap_reached
     from searchjob.core.db import engine
 
     with Session(engine) as session:
@@ -152,7 +153,8 @@ def run_checks_task(payload: dict) -> dict:
             return {"skipped": True}
         tasks.report(10, "Controllo scadenze e dati mancanti del profilo")
         with automatic():  # lavoro in background: conta nella spesa AI automatica
-            return {"new": len(run_checks(session, profile))}
+            # tetto di spesa automatica raggiunto: restano i controlli senza AI
+            return {"new": len(run_checks(session, profile, use_ai=not auto_cap_reached(session)))}
 
 
 tasks.register("profile.checks", run_checks_task)

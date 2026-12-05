@@ -164,7 +164,7 @@ def model_chain(session: Session, role: RoleSpec, level: str | None = None, user
     level = level or role.requirements.level or (settings.level if settings else "bilanciato")
     pairs = [(c, m) for c in conns for m in catalog_for(c) if m.serves(role.name)]
     rec = recommend(role.requirements, [m for _, m in pairs], level, subscription_level)  # type: ignore[arg-type]
-    ordered = [x for x in (rec.best, rec.value, rec.free) if x] + [m for _, m in pairs]
+    ordered = (rec.ranked or [x for x in (rec.best, rec.value, rec.free) if x]) + [m for _, m in pairs]
     by_model: dict[str, list[ProviderConnection]] = {}
     for conn, m in pairs:
         by_model.setdefault(m.id, []).append(conn)

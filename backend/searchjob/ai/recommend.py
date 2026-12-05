@@ -3,7 +3,8 @@
 import math
 from typing import Literal
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
+from pydantic.json_schema import SkipJsonSchema
 
 from searchjob.ai.catalog import ModelInfo
 
@@ -26,6 +27,8 @@ class Recommendation(BaseModel):
     value: ModelInfo | None
     free: ModelInfo | None
     reason: str
+    # con l'abbonamento: i gratuiti dal punteggio più alto, l'ordine della riserva (non va alle API)
+    ranked: SkipJsonSchema[list[ModelInfo]] = Field(default=[], exclude=True)
 
 
 def _fits(m: ModelInfo, req: RoleRequirements) -> bool:
@@ -60,4 +63,5 @@ def recommend(req: RoleRequirements, available: list[ModelInfo], level: Level,
     free = max(free_list, key=score) if free_list else None
     reason = f"{best.id}: qualità {q(best)}/10 per {req.category}, " + (
         "gratuito" if best.price_out == 0 else f"{best.price_out:g} €/Mtok in uscita")
-    return Recommendation(best=best, value=value, free=free, reason=reason)
+    return Recommendation(best=best, value=value, free=free, reason=reason,
+                          ranked=sorted(pool, key=score, reverse=True) if subscription else [])
