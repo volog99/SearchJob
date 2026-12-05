@@ -16,7 +16,7 @@ riordino del layout prima di scrivere lo spec. Non è codice dell'app e la CI no
 - `build.py`: unisce i tre file in `index.html` (escluso da git con `.gitignore`: 300 KB rigenerabili in un secondo).
 - `crawl.py`, `keys.py`: controlli Playwright di link e tastiera (si lanciano a mano, non in CI).
 - `tinte.py`: controlla su tutte le rotte che ogni riquadro con tinta segua la regola (catalogo titolo → significato
-  nel file); `uv run python ../docs/design/prototipo/tinte.py ../docs/design/prototipo/index.html`.
+  nel file); `uv run python ../docs/design/prototipo/tinte.py ../docs/design/prototipo` (la cartella, non il file).
 - `fonts/`: Inter 4.1 (`InterVariable.woff2` da github.com/rsms/inter, release v4.1) e Geist Mono 1.9.2
   (`GeistMono[wght].woff2` da github.com/vercel/geist-font), ridotti al sottoinsieme latino con `pyftsubset`.
   Licenza SIL OFL 1.1 (`Inter-OFL.txt`, `GeistMono-OFL.txt`). `build.py` li incorpora come data URI: nessun
@@ -102,5 +102,17 @@ uv run python ../docs/design/prototipo/keys.py <stessa cartella> "[\"pannello\",
 - Dubbi aperti per l'utente:
   - 2 chiavi con password più Ollama (come si presentano le chiavi dei provider);
   - i conteggi delle schede di Annunci sono fissi (non seguono i filtri).
+- Verifica finale dopo i blocchi A, C, B, D (05/12/2026): registro completo (130 voci su 130); `crawl.py` 5022
+  elementi su 81 rotte, 0 guasti; `keys.py` 102 OK; `tinte.py` 0 errori. **Non ripubblicato:** la versione live
+  `1796504333-f690` (05/12/2026 21:58) contiene modifiche dell'utente fatte con «Modifica» sopra `1796485337-6f1e`,
+  che il sorgente non ha. Trovate finora (righe della versione live, contate come `read_artifact`):
+  - 897–968: CSS in coda (griglie più visibili, spaziatura del testo, «scorre la pagina, non i riquadri», Profilo
+    più arioso, visualizzatore dei documenti, stili della pagina Statistiche, `.gen-2`, `.f-st.er`);
+  - 1890–1900: visualizzatore dei documenti caricati (`DVX`, `DVK`, `docView`, clic su `data-docview`);
+  - 2901–2933: `P.risultati` rifatta come pagina «Statistiche» per area (`stBar`, `stK`, `stBox`, `stH`, `stN`, `pct`);
+  - da cercare: 3 righe tolte tra 2150 e 2600, 1 tra 3400 e la fine, e modifiche dentro righe esistenti (per esempio
+    i pulsanti con `data-docview`, che non aggiungono righe).
+  Prima di ripubblicare vanno portate nel sorgente leggendo tutta la versione live (circa 555 KB) e decidendo con
+  l'utente i conflitti con le correzioni dei blocchi (Risultati, Profilo con Suggerimenti).
 - Prossimo passo: giudizio dell'utente sul prototipo, poi spec del riordino layout con il backend di
   `BACKEND-NUOVO.md`.

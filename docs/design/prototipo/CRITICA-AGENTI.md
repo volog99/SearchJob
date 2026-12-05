@@ -1,5 +1,10 @@
 # Critica degli agenti al prototipo (variante F, «bordi marcati»)
 
+**Stato (05/12/2026, verifica finale):** 130 voci su 130 nel registro: 109 fatte, 18 fatte diversamente, 3 non fatte
+(C123, C129, C130). `crawl.py` 5022 elementi su 81 rotte, 0 guasti; `keys.py` 102 OK; `tinte.py` 0 errori. Versione
+pubblicata: nessuna nuova; la live resta `1796504333-f690` perché contiene modifiche dell'utente non ancora nel
+sorgente (dettagli in `README.md`).
+
 Data: 05/12/2026. Rapporti uniti in un solo documento; i rapporti originali stanno nella cartella temporanea
 indicata in fondo («Le prove»).
 
