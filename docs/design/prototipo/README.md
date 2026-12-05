@@ -5,8 +5,9 @@ Una pagina HTML unica che simula tutta l'app (pagine, finestre, stati globali) c
 riordino del layout prima di scrivere lo spec. Non è codice dell'app e la CI non la controlla.
 
 - Artefatto: https://claude.ai/artifact/VFBbFEvLRQHKoyS6Z7nXcm (slug `e4bad264-c679-47cd-8391-f0270ca48f7a`,
-  ultima versione pubblicata `1796508196-1c8d`, 05/12/2026: blocchi A–D più le modifiche fatte dall'utente
-  nell'artefatto; elenco e conflitti in `CRITICA-AGENTI.md` › «Modifiche dell'utente portate»).
+  ultima versione pubblicata `1796510537-181e`, 05/12/2026: è la `1796509077-cdd9` dell'utente, fatta sopra la
+  nostra `1796508196-1c8d` (voto 1–10 con quadrante, criteri a 4 livelli), meno la voce orfana «Profilo dai
+  documenti» del Registro. Dal 05/12/2026 la fonte di verità è l'artefatto; il sorgente qui lo ricostruisce identico. Modifiche dell'utente per pagina: `MODIFICHE-UTENTE.md`; dettagli in `CRITICA-AGENTI.md`).
 - Mockup Design precedente (tavole Grafite): https://claude.ai/artifact/DUav8gvnioRtboeQ89ztnE.
 - Brief dei blocchi: `BRIEF-BLOCCHI.md`; funzioni che richiedono backend nuovo: `BACKEND-NUOVO.md`.
 - Critica del mockup e ricerca UX: `../critica-mockup.md`, `../ricerca-ux.md`.
@@ -38,7 +39,10 @@ Scrive `index.html` accanto a sé; i percorsi sono relativi alla cartella dello 
 
 ## Ripubblicare
 1. Leggere la versione live (`get_artifact` sullo slug). Se è diversa da quella annotata qui, l'utente ha fatto
-   modifiche con il pulsante «Modifica»: leggerle (`read_artifact`) e portarle prima in `index.src.html`.
+   modifiche con il pulsante «Modifica»: portarle prima in `index.src.html`. Per avere la live su disco senza farla
+   passare dal contesto: `read_file` con `paths: ["index.html"]` (la salva nella cartella `artifact-files` dello
+   scratchpad); poi `diff` con l'`index.html` della base. Le righe aggiunte dall'utente possono avere fine riga LF in
+   un file CRLF: confrontare dopo aver tolto i ritorni a capo (`tr -d '\r'`).
 2. `py -3 -I build.py`.
 3. `publish_files` (o `publish_version`) sullo slug con `base_version` uguale alla versione live; in caso di
    conflitto rileggere e unire, mai forzare.
@@ -112,5 +116,13 @@ uv run python ../docs/design/prototipo/keys.py <stessa cartella> "[\"pannello\",
   `keys.py` 102 OK; `tinte.py` 36 riquadri, 0 errori (catalogo esteso ai riquadri di Statistiche). Pubblicata
   `1796508196-1c8d`. Per unire di nuovo modifiche fatte nell'artefatto: base = sorgente del commit della versione
   da cui l'utente è partito, `build.py`, diff con la live, `git merge-file` su `index.src.html`.
+- Allineamento all'artefatto dell'utente (05/12/2026, seconda volta): la live `1796509077-cdd9` è stata salvata su
+  disco con `read_file` e confrontata con la base `1796508196-1c8d` ricostruita da `main`: 18 blocchi, tutti in
+  `index.src.html` (stile del voto e dei livelli, voto 1–10 con quadrante in Annunci, Pannello, Mappa, Preferenze,
+  Impostazioni › Valutazione e Statistiche, criteri e segnali a 4 livelli). Ricostruito, `index.html` è identico
+  alla live byte per byte salvo i fine riga (le righe aggiunte dall'utente erano LF in un file CRLF). Tolta la voce
+  «Profilo dai documenti» del Registro e pubblicata `1796510537-181e`. Controlli: `crawl.py` 5217 elementi su 80
+  rotte, 0 guasti; `keys.py` 102 OK; `tinte.py` 36 riquadri, 0 errori (catalogo: «Voti degli annunci» al posto di
+  «Punteggi degli annunci»). Elenco per pagina: `MODIFICHE-UTENTE.md`.
 - Prossimo passo: giudizio dell'utente sul prototipo, poi spec del riordino layout con il backend di
   `BACKEND-NUOVO.md`.

@@ -53,7 +53,7 @@ CATALOGO = {
     # Statistiche (pagina rifatta dall'utente, 05/12/2026): colori per area come nella sua legenda
     "Ricerca di oggi, per fonte": "ricerca",
     "Annunci nuovi, ultimi 7 giorni": "ricerca",
-    "Punteggi degli annunci": "valutazione",
+    "Voti degli annunci": "valutazione",
     "Perché perdono punti": "valutazione",
     "Contratti, tragitti e stipendi": "valutazione",
     "Candidature: dall'invio all'offerta": "tempo",
