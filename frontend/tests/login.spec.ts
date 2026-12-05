@@ -158,7 +158,8 @@ test.describe("tema", () => {
       .waitFor()
     await expect(page.locator("body")).toHaveCSS(
       "background-color",
-      "rgb(20, 19, 17)",
+      // `--bg` è in oklch(19.6% …): il browser lo restituisce così, o come rgb(20, 21, 24) se lo converte
+      /^(oklch\(0\.19\d* [\d.]+ 27\d\)|rgb\(20, 21, 24\))$/,
     )
     await expect(page.locator("html")).not.toHaveClass(/dark/)
   })
