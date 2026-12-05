@@ -7,18 +7,24 @@ import { profileKey } from "@/lib/queryKeys"
 
 const SOURCES_URL = "https://transitous.org/sources/"
 
-/** Link solo con il modo «mezzi»; con gli altri modi o senza preferenze nulla. */
+/**
+ * Solo con il modo «mezzi». I minuti di queste viste non dicono se sono veri o stimati: lo si avvisa fuori dal
+ * link, che attribuisce a Transitous i soli orari veri.
+ */
 export function TransitSourcesNote({ mode }: { mode?: string | null }) {
   if (mode !== "mezzi") return null
   return (
-    <a
-      className="text-xs text-muted-foreground underline underline-offset-2"
-      href={SOURCES_URL}
-      target="_blank"
-      rel="noopener noreferrer"
-    >
-      Tempi con i mezzi: © OpenStreetMap contributors · orari Transitous
-    </a>
+    <span className="text-xs text-muted-foreground">
+      Tempi con i mezzi: possono essere stime dai km.{" "}
+      <a
+        className="underline underline-offset-2"
+        href={SOURCES_URL}
+        target="_blank"
+        rel="noopener noreferrer"
+      >
+        Orari veri: © OpenStreetMap contributors · Transitous
+      </a>
+    </span>
   )
 }
 
