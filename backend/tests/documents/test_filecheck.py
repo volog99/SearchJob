@@ -2,10 +2,13 @@
 non basta. File finti costruiti qui: nessun documento reale."""
 
 import io
+import time
 import zipfile
 import zlib
+from typing import Any
 
 import pytest
+from pypdf.generic import DictionaryObject, NameObject, TextStringObject
 
 from searchjob.documents import filecheck
 from searchjob.documents.filecheck import UnsafeFile, check
@@ -364,6 +367,47 @@ def test_plain_decoy_of_an_object_in_an_object_stream_does_not_count() -> None:
     decoy = b"\n4 0 obj\n<< /S /GoTo /D [2 0 R /Fit] >>\nendobj\n"
     with pytest.raises(UnsafeFile, match="azione automatica che non si riesce a controllare"):
         check(_objstm_pdf(b"<< /S /URI /URI (http://esempio.invalid) >>", b"/OpenAction 4 0 R") + decoy, "bando.pdf")
+
+
+def test_many_automatic_action_names_in_a_long_object_are_checked_quickly() -> None:
+    """Un oggetto ostile lungo con molte occorrenze di /AA: la fine di ogni definizione si calcola una volta sola."""
+    hostile = b"\n9 0 obj\n<< /Type /Catalog " + b"/AA /x " * 200_000 + b">>\nendobj\n"
+    started = time.perf_counter()
+    with pytest.raises(UnsafeFile, match="azione automatica"):
+        check(_pdf_with("/PageMode /UseNone") + hostile, "bando.pdf")
+    assert time.perf_counter() - started < 5
+
+
+def test_encrypted_pdf_with_an_empty_password_opening_on_a_page_is_allowed() -> None:
+    """PDF cifrato con la password vuota (si apre senza chiederla): le azioni si controllano lo stesso."""
+    from pypdf import PdfWriter
+    from pypdf.generic import ArrayObject
+
+    def encrypted(open_action: Any) -> bytes:
+        writer = PdfWriter()
+        page = writer.add_blank_page(100, 100)
+        writer._root_object[NameObject("/OpenAction")] = open_action(page.indirect_reference)
+        writer.encrypt(user_password="", owner_password="proprietario", algorithm="AES-128")
+        buf = io.BytesIO()
+        writer.write(buf)
+        return buf.getvalue()
+
+    assert check(encrypted(lambda page: ArrayObject([page, NameObject("/Fit")])), "bando.pdf") == ".pdf"
+    uri = DictionaryObject({NameObject("/S"): NameObject("/URI"), NameObject("/URI"): TextStringObject("http://x")})
+    with pytest.raises(UnsafeFile, match=r"pericolosa \(URI"):
+        check(encrypted(lambda _: uri), "bando.pdf")
+
+
+@pytest.mark.parametrize("length", [b"3", b"5 0 R"])
+def test_automatic_action_in_a_stream_dictionary_is_checked(length: bytes) -> None:
+    """/AA nel dizionario di un flusso, con la lunghezza scritta lì o in un altro oggetto."""
+    def page_stream(action: bytes) -> bytes:
+        return b"<< /Length " + length + b" /AA << /O " + action + b" >> >>\nstream\nabc\nendstream"
+
+    assert check(_pdf_with("/PageMode /UseNone", page_stream(b"3 0 R"), b"3"), "bando.pdf") == ".pdf"
+    with pytest.raises(UnsafeFile, match=r"pericolosa \(URI"):
+        check(_pdf_with("/PageMode /UseNone", page_stream(URI.encode()), b"3"), "bando.pdf")
+
 
 def test_unreadable_pdf_structure_is_refused() -> None:
     with pytest.raises(UnsafeFile, match="rovinato"):

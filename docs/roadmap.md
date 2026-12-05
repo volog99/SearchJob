@@ -144,7 +144,10 @@ Com'è fatto il sistema: [`architettura.md`](architettura.md). Regole: [`../AGEN
   - [ ] `from x import y` sfugge al controllo AST.
   - [x] PDF con `/OpenAction` e `/AA` (decisione dell'utente del 05/12/2026): ammessi solo con azioni di vista
     (`/GoTo` o destinazione, su tutta la catena `/Next`), rifiutati con URI, Launch, JavaScript, invio di moduli e gli
-    altri tipi, e nel dubbio (riferimento mancante, `/ObjStm`, chiave fuori dalla struttura); `documents/pdfcheck.py`.
+    altri tipi, in ogni versione scritta nel file, e nel dubbio (riferimento mancante, `/ObjStm`, chiave ripetuta,
+    definizione illeggibile); `documents/pdfcheck.py`.
+  - [ ] Domanda per l'utente: ammettere `/OpenAction` innocuo dentro un `/ObjStm` (oggi rifiutato per istruzione; i PDF
+    di pdfTeX e hyperref lo hanno spesso).
   - [ ] Prova reale con Ollama e un provider cloud, dall'utente: `prove/2026-12-05-provider-ai-liberi.md`.
   - [ ] Mini-tappa P4-bis: «È un documento d'identità?» chiesto all'utente per i documenti nel dubbio.
 

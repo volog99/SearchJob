@@ -44,6 +44,7 @@ _NAME = re.compile(rb"/((?:[A-Za-z0-9]|#[0-9A-Fa-f]{2})+)")
 _HEX = re.compile(rb"#([0-9A-Fa-f]{2})")
 _STREAM = re.compile(rb"(?<![A-Za-z])stream(?:\r\n|\r|\n)")
 _OBJECT = re.compile(rb"\d+\s+\d+\s+obj\b")
+_ENDOBJ = re.compile(b"endobj")
 _DEFINITION = re.compile(rb"(?<![0-9])(\d+)\s+(\d+)\s+obj\b")
 
 
@@ -158,12 +159,18 @@ class _Objects:
                 self.bodies[m.start()] = m.end()
                 self.by_ref.setdefault((int(m.group(1)), int(m.group(2))), []).append(m.start())
         self.starts = sorted(self.bodies)
+        # il primo `endobj` dopo ogni definizione, calcolato una volta: cercarlo per ogni nome sarebbe quadratico
+        endobjs = [m.start() for m in _ENDOBJ.finditer(data)]
+        self.ends: dict[int, int] = {}
+        for start, body in self.bodies.items():
+            i = bisect.bisect_left(endobjs, body)
+            self.ends[start] = endobjs[i] if i < len(endobjs) else len(data)
         self.parsed: dict[int, Any] = {}
 
     def enclosing(self, pos: int) -> int:
         """La definizione che contiene la posizione; fuori da ogni oggetto (es. nel trailer) nel dubbio no."""
         i = bisect.bisect_right(self.starts, pos) - 1
-        if i < 0 or self.data.find(b"endobj", self.bodies[self.starts[i]], pos) >= 0:
+        if i < 0 or self.ends[self.starts[i]] < pos:
             raise Refused(PDF_ACTION_UNCHECKED)
         return self.starts[i]
 
