@@ -377,6 +377,7 @@ def raw_exception_texts(tree: ast.Module, ours: set[str] | None = None) -> list[
                 if (isinstance(n, ast.Raise)
                     and not (isinstance(n.exc, ast.Call) and _dotted(n.exc.func).split(".")[-1] in ours))
                 or (isinstance(n, ast.Call) and re.match(r"(log\w*|logging)\.", _dotted(n.func)))
+                or (isinstance(n, ast.Call) and _dotted(n.func).endswith("without_exception_names"))  # regola 724
                 for child in ast.walk(n)}
         for n in (n for n in inside if id(n) not in skip):
             if isinstance(n, ast.FormattedValue) and _is_raw(n.value, handler.name):
