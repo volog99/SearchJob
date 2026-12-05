@@ -30,6 +30,11 @@ Dato di partenza misurato da Carlo con un'euristica a parole chiave: 551 voci; c
 - Per i token: le letture del registro sono sempre con grep o con lo script, mai il file intero; le revisioni ripetute solo sul delta.
 - Rapporto a «Carlo» con SendMessage: dopo E1, i numeri e le categorie in massimo 8 righe; poi solo alla fine del blocco, in massimo 8 righe.
 
+## Aggiunte di Carlo dopo E1 (05/12)
+
+- In E2 vanno per primi i 6 Grave solo scritti (8, 10, 30, 48, 104, 642): un controllo vero per ciascuno, o il motivo scritto se non si può.
+- Le voci di giudizio diventano lezioni per area, massimo 15 righe per area: raggruppamenti, non una riga per voce.
+
 ## Registro
 
 | Tappa | Contenuto | Stato | PR | Note |
