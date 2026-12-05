@@ -1,0 +1,4 @@
+| # | Errore | Gravità | Fase/Task | Regola applicata |
+|---|---|---|---|---|
+| C11 | Per sapere quali modelli c'erano ho lanciato `ollama list`: con il server spento la CLI ha avviato l'app di Ollama, che ha fatto partire un aggiornamento in sospeso (`/FORCECLOSEAPPLICATIONS`) mentre un agente stava per usare NuExtract; server giù durante la prova | Medio | Progettazione (Carlo) | Lo stato di Ollama si legge solo via HTTP (`curl -m 5 http://127.0.0.1:11434/api/tags`), mai con la CLI `ollama`, che può avviare l'app e i suoi aggiornamenti |
+| C12 | Ho detto al capo che la prova cloud non richiedeva il suo intervento perché le chiavi DeepSeek e OpenRouter erano nell'ambiente, senza provarle: erano revocate (401) e un agente ha lavorato per niente sulla parte cloud | Medio | Progettazione (Carlo) | Prima di affidare una prova cloud si verifica la chiave con una chiamata gratuita (elenco modelli o saldo); «c'è la variabile» non vuol dire «la chiave funziona» |
