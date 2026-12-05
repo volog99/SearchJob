@@ -205,6 +205,8 @@ class ClaudeCliProvider:
         if not stream:
             return _parse(self._run(args, transcript, self._timeout), model)
         proc = self._run(args, _stream_input(transcript, images), self._timeout)
+        if proc.returncode and not _stream_result(proc.stdout):  # la causa sta in un altro evento: solo per classificare
+            raise _error_from(f"{proc.stdout}\n{proc.stderr}")
         return _parse(subprocess.CompletedProcess(proc.args, proc.returncode, _stream_result(proc.stdout),
                                                   proc.stderr), model)
 

@@ -142,6 +142,15 @@ def test_stream_reads_the_result_event_even_if_others_follow(proc: TransportRun)
     assert ClaudeCliProvider().complete(IMAGE_MSG, model="haiku").text == '{"risposta": "ok"}'
 
 
+def test_stream_failure_without_result_is_classified_from_the_other_events(proc: TransportRun) -> None:
+    events = [{"type": "system", "subtype": "init"},
+              {"type": "assistant", "message": {"content": [{"type": "text", "text": "Not logged in · segreto-123"}]}}]
+    proc.stream, proc.returncode = "\n".join(json.dumps(e) for e in events) + "\n", 1
+    with pytest.raises(ProviderError) as exc:
+        ClaudeCliProvider().complete(IMAGE_MSG, model="haiku")
+    assert exc.value.kind == "auth" and "segreto-123" not in str(exc.value)
+
+
 def test_stream_error_hides_the_program_output(proc: TransportRun) -> None:
     proc.stream = _stream({"is_error": True, "result": "Not logged in · segreto-finto-123"})
     with pytest.raises(ProviderError) as exc:
