@@ -8,7 +8,12 @@ del suo collaudo; correggere i difetti trovati; consegnare al capo una guida per
 
 **Inventario:** [`2026-12-05-collaudo-carlo-inventario.md`](2026-12-05-collaudo-carlo-inventario.md), generato da
 `checklist.json` (tre fonti: spec e prove, rotte API e lavori, componenti React). Una riga per cosa da provare, con id
-stabile (`PROF-03`). Checklist live: pagina claude.ai privata, senza dati personali, ripubblicata dopo ogni gruppo.
+stabile (`PROF-03`): 765 righe in 16 gruppi (29 INVIO, 28 CANC, 7 «promessa non trovata», 15 «solo API»).
+Dati: [`2026-12-05-collaudo-carlo-checklist.json`](2026-12-05-collaudo-carlo-checklist.json) (campo `stato`: «da fare»,
+«✅», «❌», «⏸», «tolta»; `nota` senza dati personali). Checklist live: pagina claude.ai privata
+https://claude.ai/artifact/NJU4HnSsNbcwPnmF8jmXVX, sorgente
+[`2026-12-05-collaudo-carlo-pagina.html`](2026-12-05-collaudo-carlo-pagina.html) che legge `checklist.json` e
+`meta.json` (`{"aggiornato","fase"}`); si ripubblica con lo stesso URL dopo ogni gruppo.
 
 **Stato:** fase A (inventario provvisorio e piano) fatta il 05/12/2026; si attende l'ok di Carlo. La fase B
 aspetta il via esplicito del capo (condizioni sotto).
@@ -118,6 +123,18 @@ Per ogni gruppo: dati necessari, cosa esce dal PC, cosa non si annulla.
   `POST /profiles/{p}/jobs/{j}/apply` invia l'email senza conferma lato server; `apply_mode` di serie «manuale» invia
   i moduli; le spontanee in modalità C partono ogni minuto senza conferma per invio; la conferma dell'identità sta solo
   nell'interfaccia. Se l'interfaccia non chiede un clic, è ❌ (Grave) prima di andare avanti.
+- Le 7 «promesse non trovate» (NAV-48 tema, IMP-39 cartella dati, PROF-05 duplica profilo, FON-09 chiavi nelle
+  Fonti, AI-12 Codex/Gemini CLI, AI-18 qualità minima per ruolo, CAND-23 audit degli invii) si cercano nell'app
+  ridisegnata; se mancano sono ❌ e decide Carlo se è difetto o funzione da fare.
+- Cancellazioni minori senza conferma descritta (PROF-18, PROF-64, AZI-23, AZI-32, AZI-43, FON-12, FON-18, FON-20,
+  ANN-13, ORG-11): si guarda se l'interfaccia chiede conferma; se no, difetto Medio.
+- Regole delle prove precedenti superate da questa decisione del capo: «solo dati finti verso il cloud» e «nessuna
+  candidatura vera». Restano: ogni testo al cloud passa da `pseudonymize()`; identità vera mai al cloud né allegata;
+  dati sanitari mai all'AI cloud; fedeltà del CV bloccante; Ollama e browser mai insieme; portali vietati spenti;
+  blocco dei doppi invii; ogni prova anche con campi vuoti dove ha senso.
+- Difetti noti aperti (sintesi dell'inventario) collegati alle righe: identità D1 (DOC-17/18/20, AI-30), attesa del
+  modello locale (DOC-10/36, AI-39), Monitor (MON-16/17/23/29), bacheca (CAND-14/15), stallo del server su Windows
+  (AVV-01/05). Si riprovano per primi nel loro gruppo.
 - G16 per ultimo e solo dopo un backup della copia: `POST /backup/restore` e `/maintenance/restore` non chiedono
   conferma nel corpo.
 - Correzioni: una PR per gruppo di difetti, `revisore-pr`, 8 controlli verdi, poi si riprovano le righe ❌.
@@ -131,4 +148,5 @@ Per ogni gruppo: dati necessari, cosa esce dal PC, cosa non si annulla.
 ## Registro di avanzamento
 | Data | Passo | Esito |
 |---|---|---|
-| 05/12/2026 | Fase A: inventario da tre fonti, piano, checklist pubblicata | in attesa dell'ok di Carlo |
+| 05/12/2026 | Fase A: inventario provvisorio da tre fonti (765 righe), piano, checklist pubblicata | in attesa dell'ok di Carlo |
+| 05/12/2026 | Decisioni del capo via Carlo: candidatura vera scelta da SearchJob; fase B solo col via del capo, B0 | scritte nel piano |
