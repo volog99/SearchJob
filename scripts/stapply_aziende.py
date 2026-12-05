@@ -34,6 +34,10 @@ OUT = Path(__file__).resolve().parents[1] / "catalog" / "aziende_ats.yaml"
 _ALIASES = {"join_com": "join"}  # nome nel dataset → nostro adattatore, dove differiscono
 
 
+def _say(text: str) -> None:
+    print(text, flush=True)  # noqa: T201  # prepr: ok, uscita dello script lanciato a mano
+
+
 class _Body(io.RawIOBase):
     """Il corpo di una risposta come file: così `csv` vede anche gli a capo dentro i campi."""
 
@@ -104,8 +108,8 @@ def _read_ats(client: httpx.Client, vendor: str, companies_csv: str, jobs_csv: s
                 counts[entry["url"]] += 1
     entries = {e["url"]: e for e in by_tenant.values()}
     found = [{**entries[url], "annunci": n} for url, n in counts.items()]
-    print(f"{vendor}: {len(found)} aziende, {sum(counts.values())} annunci in Italia"  # noqa: T201
-          f" ({unmatched} senza azienda riconosciuta)", flush=True)
+    _say(f"{vendor}: {len(found)} aziende, {sum(counts.values())} annunci in Italia"
+          f" ({unmatched} senza azienda riconosciuta)")
     return found
 
 
@@ -141,7 +145,7 @@ def _run(chosen: list[str], client: httpx.Client, out: Path, ask: Callable[[str]
     available = {vendor: name for vendor, name in available.items() if vendor in VENDORS}
     wanted = [_ALIASES.get(a, a) for a in chosen] or sorted(available)
     if unknown := [v for v in wanted if v not in available]:
-        print(f"ATS non disponibile: {', '.join(unknown)}. Si può scegliere tra: "  # noqa: T201
+        _say(f"ATS non disponibile: {', '.join(unknown)}. Si può scegliere tra: "
               f"{', '.join(sorted(available))}")
         return 1
     files = {v: (companies[available[v]], jobs[available[v]]) for v in wanted}
@@ -149,18 +153,18 @@ def _run(chosen: list[str], client: httpx.Client, out: Path, ask: Callable[[str]
         raise ValueError("il manifest indica indirizzi fuori dal sito del dataset")
     total = sum(int(f.get("size_bytes") or 0) for pair in files.values() for f in pair)
     size = f"{total / 1e9:.1f}".replace(".", ",")
-    print(f"ATS: {', '.join(wanted)}. Da scaricare: {size} GB")  # noqa: T201
+    _say(f"ATS: {', '.join(wanted)}. Da scaricare: {size} GB")
     try:
         answer = ask("Continuo? [s/N] ")
     except EOFError:
         answer = ""
     if answer.strip().lower() not in ("s", "si", "sì"):
-        print("Annullato: non ho scaricato nulla.")  # noqa: T201
+        _say("Annullato: non ho scaricato nulla.")
         return 1
     entries = [e for vendor, (c, j) in files.items() for e in _read_ats(client, vendor, c["csv"], j["csv"])]
     entries += _old_entries(out, set(wanted))
     _write(out, entries, str(manifest.get("generated_at", ""))[:10])
-    print(f"Catalogo scritto: {out} ({len(entries)} voci)")  # noqa: T201
+    _say(f"Catalogo scritto: {out} ({len(entries)} voci)")
     return 0
 
 
@@ -175,7 +179,7 @@ def main(argv: list[str], *, client: httpx.Client | None = None, out: Path = OUT
         return _run(args.ats, own, out, ask)
     except (httpx.HTTPError, OSError, ValueError, KeyError, TypeError, AttributeError, csv.Error,
             yaml.YAMLError) as exc:
-        print(f"Non riuscito, il catalogo non è cambiato: {friendly(exc, ours=True)}")  # noqa: T201
+        _say(f"Non riuscito, il catalogo non è cambiato: {friendly(exc, ours=True)}")
         return 1
     finally:
         if client is None:
