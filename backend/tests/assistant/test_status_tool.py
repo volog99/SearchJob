@@ -51,7 +51,7 @@ def test_queue_and_documents_of_current_user_only(env: dict[str, Any]) -> None:
     their_doc = _doc(db, other, "segreto-altrui.pdf", "caricato")
     _task(db, "document.extract", {"document_id": str(their_doc.id)}, minutes_ago=30)  # prima in coda, non mia
     _task(db, "search.run", {"profile_id": str(other.id)}, status="error", minutes_ago=5, error="Boom altrui")
-    doc = _doc(db, mine, "cv-finto.pdf", "caricato")
+    doc = _doc(db, mine, "cv-finto.docx", "caricato")  # un .docx non è nel dubbio: il nome si vede
     _task(db, "document.extract", {"document_id": str(doc.id)}, minutes_ago=12)
     _task(db, "search.run", {"profile_id": str(second.id)}, status="running", minutes_ago=3)
     _task(db, "profile.checks", {"profile_id": str(mine.id)}, status="error", minutes_ago=2,
@@ -64,12 +64,12 @@ def test_queue_and_documents_of_current_user_only(env: dict[str, Any]) -> None:
     assert set(by_kind) == {"Lettura di un documento", "Ricerca annunci", "Controllo del profilo"}
     reading = by_kind["Lettura di un documento"]
     assert reading["stato"] == "in coda" and reading["posizione_in_coda"] == 2 and reading["da"] == "12 minuti"
-    assert reading["documento"] == "cv-finto.pdf"
+    assert reading["documento"] == "cv-finto.docx"
     assert by_kind["Ricerca annunci"]["stato"] == "in corso" and by_kind["Ricerca annunci"]["profilo"] == "Secondo"
     assert by_kind["Controllo del profilo"]["stato"] == "non riuscito"
     assert by_kind["Controllo del profilo"]["errore"] == "Errore di rete: timeout"
     [document] = out["documenti"]
-    assert document["nome"] == "cv-finto.pdf" and document["stato"] == "in coda per la lettura"
+    assert document["nome"] == "cv-finto.docx" and document["stato"] == "in coda per la lettura"
 
 
 def test_identity_documents_are_not_named_and_old_errors_hidden(env: dict[str, Any]) -> None:
@@ -83,6 +83,22 @@ def test_identity_documents_are_not_named_and_old_errors_hidden(env: dict[str, A
     assert "mario" not in sent and "vecchio" not in sent and out["task"] == []
     assert out["documenti"] == [{"nome": "documento d'identità", "stato": "testo letto, analisi in corso",
                                  "da": out["documenti"][0]["da"]}]
+
+
+def test_identity_documents_not_yet_classified_are_not_named(env: dict[str, Any]) -> None:
+    """Prima dell'archiviazione (in attesa di conferma o riconosciuto sul PC) il nome del file non va all'assistente."""
+    db, mine = env["db"], env["mine"]
+    _doc(db, mine, "CI_Rossini_Giulia.jpg", "da_confermare")
+    _doc(db, mine, "scansione-rossini.pdf", "testo_estratto",
+         text="CARTA DI IDENTITA\nC<ITACA00000AA0<<<<<<<<<<<<<<<\nROSSINI<<GIULIA<<<<<<<<<<<<<<<<")
+    _doc(db, mine, "rossini-retro.jpg", "caricato")  # foto non ancora letta: può essere un documento d'identità
+    _doc(db, mine, "dati-rossini.docx", "da_confermare")  # in attesa: testo già tolto, un .docx non è nel dubbio
+    _doc(db, mine, "cv-finto.pdf", "testo_estratto", text="Curriculum vitae")
+    out = _status(env)
+    sent = json.dumps(out, ensure_ascii=False)
+    assert "ossini" not in sent and "cv-finto.pdf" in sent
+    assert sorted(d["nome"] for d in out["documenti"]) == [
+        "cv-finto.pdf", "documento d'identità", *["documento da riconoscere"] * 3]
 
 
 def test_empty_state_and_sources_to_fix(env: dict[str, Any]) -> None:
