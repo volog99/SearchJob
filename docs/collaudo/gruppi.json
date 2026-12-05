@@ -1,0 +1,18 @@
+[
+{"id": "G01", "nome": "Avvio e accesso", "ordine": 1, "dati": "account nuovo nella copia", "irreversibile": false},
+{"id": "G02", "nome": "Onboarding e profilo", "ordine": 2, "dati": "CV vero", "irreversibile": false},
+{"id": "G03", "nome": "Documenti e identità", "ordine": 3, "dati": "documenti reali", "irreversibile": false},
+{"id": "G04", "nome": "Preferenze e banca risposte", "ordine": 4, "dati": "scelte del capo", "irreversibile": false},
+{"id": "G05", "nome": "CV e lettere", "ordine": 5, "dati": "profilo pieno", "irreversibile": false},
+{"id": "G06", "nome": "Fonti", "ordine": 6, "dati": "", "irreversibile": false},
+{"id": "G07", "nome": "Ricerca e annunci", "ordine": 7, "dati": "preferenze", "irreversibile": false},
+{"id": "G08", "nome": "Aziende e contatti", "ordine": 8, "dati": "annunci trovati", "irreversibile": false},
+{"id": "G09", "nome": "Candidature e invii", "ordine": 9, "dati": "prime 5 di G07, casella del capo", "irreversibile": true},
+{"id": "G10", "nome": "AI e Assistente", "ordine": 10, "dati": "chiave API, Ollama", "irreversibile": false},
+{"id": "G11", "nome": "Connettori, plugin e MCP", "ordine": 11, "dati": "account del capo", "irreversibile": true},
+{"id": "G12", "nome": "Organizzazione", "ordine": 12, "dati": "dati dei gruppi prima", "irreversibile": false},
+{"id": "G13", "nome": "Impostazioni", "ordine": 13, "dati": "", "irreversibile": false},
+{"id": "G14", "nome": "Lavori pianificati", "ordine": 14, "dati": "dati dei gruppi prima", "irreversibile": true},
+{"id": "G15", "nome": "Monitor ed errori degli agenti", "ordine": 15, "dati": "", "irreversibile": false},
+{"id": "G16", "nome": "Operazioni distruttive", "ordine": 16, "dati": "backup fatto prima", "irreversibile": true}
+]
