@@ -15,6 +15,7 @@ export interface Map {
   setView(center: LatLngTuple, zoom: number): this
   fitBounds(bounds: LatLngBounds, options?: { padding?: [number, number]; maxZoom?: number; animate?: boolean }): this
   invalidateSize(): this
+  getZoom(): number
   remove(): this
   attributionControl: { setPrefix(prefix: string | false): unknown }
 }

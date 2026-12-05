@@ -2,6 +2,7 @@
 // etichetta nostra, punto lontano da solo, tutti separati dallo zoom scelto.
 import { afterAll, expect, test } from "bun:test"
 
+import { CLUSTER_OPTIONS } from "../../src/lib/jobMap"
 import { registerDom, unregisterDom } from "./dom"
 
 afterAll(unregisterDom)
@@ -20,8 +21,7 @@ test("i punti vicini fanno gruppo da lontano e si separano da vicino", async () 
   L.tileLayer("data:,{z}{x}{y}", { maxZoom: 19 }).addTo(map)
   map.setView([45.55, 9.25], 6)
   const group = new MarkerClusterGroup({
-    animate: false,
-    disableClusteringAtZoom: 10,
+    ...CLUSTER_OPTIONS,
     clusterLabel: (c) => `Gruppo di ${c.getAllChildMarkers().length}`,
   })
   group.addTo(map)
@@ -37,7 +37,12 @@ test("i punti vicini fanno gruppo da lontano e si separano da vicino", async () 
   expect(box.querySelector('[aria-label="Gruppo di 2"]')).not.toBeNull()
   expect(near()).toEqual([false, false])
 
-  map.setView([45.55, 9.25], 12)
+  // clic sul gruppo, anche se i due punti non si separano prima dello zoom limite: si ingrandisce
+  box
+    .querySelector<HTMLElement>('[aria-label="Gruppo di 2"]')
+    ?.dispatchEvent(new MouseEvent("click", { bubbles: true }))
+  await new Promise((r) => setTimeout(r, 400))
+  expect(map.getZoom()).toBeGreaterThanOrEqual(10)
   expect(box.querySelector('[aria-label^="Gruppo"]')).toBeNull()
   expect(near()).toEqual([true, true])
   map.remove()

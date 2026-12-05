@@ -16,6 +16,7 @@ export class MarkerClusterGroup implements LayerGroup {
     maxClusterRadius?: number
     disableClusteringAtZoom?: number
     showCoverageOnHover?: boolean
+    spiderfyOnMaxZoom?: boolean
     iconCreateFunction?: (cluster: MarkerCluster) => DivIcon
     clusterLabel?: (cluster: MarkerCluster) => string
   })

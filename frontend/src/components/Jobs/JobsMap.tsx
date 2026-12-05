@@ -14,6 +14,7 @@ import { Button } from "@/components/ui/button"
 import {
   type Band,
   bandLabels,
+  CLUSTER_OPTIONS,
   clusterLabel,
   commuteBand,
   companyLabel,
@@ -70,9 +71,6 @@ function pin(
   })
 }
 
-// Dallo zoom di una città in giù niente gruppi: restano i punti di sempre (aziende spostate di lato comprese).
-const NO_CLUSTER_ZOOM = 10
-
 // annunci contenuti in ogni punto; le aziende non ci sono
 const jobsIn = new WeakMap<object, number>()
 
@@ -82,10 +80,7 @@ function clusterGroup() {
     return { jobs, companies: markers.filter((m) => !jobsIn.has(m)).length }
   }
   return new MarkerClusterGroup({
-    animate: false, // i punti non si muovono sotto il puntatore
-    maxClusterRadius: 50,
-    disableClusteringAtZoom: NO_CLUSTER_ZOOM,
-    showCoverageOnHover: false,
+    ...CLUSTER_OPTIONS,
     iconCreateFunction: (cluster) => {
       const { jobs, companies } = count(cluster.getAllChildMarkers())
       return L.divIcon({

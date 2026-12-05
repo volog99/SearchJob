@@ -95,6 +95,19 @@ export function layoutCompanies(
   })
 }
 
+/**
+ * Gruppi di punti vicini. Da `disableClusteringAtZoom` (scala di una città) restano i punti di sempre, aziende
+ * spostate di lato comprese: un clic sul gruppo ingrandisce sempre, senza aprire il ventaglio (che si
+ * richiuderebbe alla scelta di un annuncio, quando i punti si rifanno).
+ */
+export const CLUSTER_OPTIONS = {
+  animate: false, // i punti non si muovono sotto il puntatore
+  maxClusterRadius: 50,
+  disableClusteringAtZoom: 10,
+  spiderfyOnMaxZoom: false,
+  showCoverageOnHover: false,
+}
+
 /** Etichetta letta di un gruppo di punti vicini, senza parti a zero. */
 export function clusterLabel(jobs: number, companies: number): string {
   const parts = [
