@@ -242,8 +242,8 @@ export default function MailSection() {
             </div>
           </details>
           <p className="text-sm text-muted-foreground sm:col-span-2">
-            Crea nella tua email un filtro che sposta gli avvisi di LinkedIn,
-            Indeed e InfoJobs in questa cartella: SearchJob la legge senza
+            Crea nella tua email un filtro che sposta gli avvisi di LinkedIn
+            e Indeed in questa cartella: SearchJob la legge senza
             segnare nulla come letto. Poi attiva la fonte «Avvisi email» nella
             pagina Annunci.
           </p>

@@ -175,7 +175,7 @@ def test_broken_selectors_outdated_on_second_read(db: Session, source: Source, n
 # --- revisione finale: confini del sito ed errori di una sola pagina ---------------------------------------
 
 def test_detail_pages_only_on_same_site_and_errors_skipped() -> None:
-    html = ('<div class="lista"><div class="job-card"><h2><a href="https://www.infojobs.it/x">A</a></h2></div>'
+    html = ('<div class="lista"><div class="job-card"><h2><a href="https://www.altro-sito.example/x">A</a></h2></div>'
             '<div class="job-card"><h2><a href="/j/1">B</a></h2></div><div class="job-card"><h2>'
             '<a href="/j/404">C</a></h2></div></div>')
     asked: list[str] = []
@@ -190,7 +190,7 @@ def test_detail_pages_only_on_same_site_and_errors_skipped() -> None:
         "description": {"css": ".job-body", "attr": "html"}}}})
     items = run_recipe(recipe, fetch, "magazziniere", "Bergamo")
     assert [i["title"] for i in items] == ["B", "C"]  # l'annuncio su un altro sito non si segue
-    assert not [u for u in asked if "infojobs" in u] and "Carico merci" in items[0]["description"]
+    assert not [u for u in asked if "altro-sito" in u] and "Carico merci" in items[0]["description"]
 
 
 def test_literal_brace_in_start_url_does_not_crash() -> None:

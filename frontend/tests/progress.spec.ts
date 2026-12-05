@@ -13,7 +13,7 @@ const RUNNING = {
     {
       at: "2026-11-10T08:00:00Z",
       progress: 5,
-      detail: "Fonte 1 di 3: leggo InfoJobs",
+      detail: "Fonte 1 di 3: leggo Jooble",
     },
     {
       at: "2026-11-10T08:00:05Z",
@@ -56,7 +56,7 @@ test("la ricerca mostra la barra con la fase e il pannello Attività", async ({
   const bar = page.getByTestId("avanzamento").first()
   await expect(bar).toContainText("Fonte 2 di 3: leggo Indeed")
   await expect(bar).toContainText("40%")
-  await expect(bar).toContainText("Fonte 1 di 3: leggo InfoJobs")
+  await expect(bar).toContainText("Fonte 1 di 3: leggo Jooble")
   await page.getByRole("button", { name: /Attività in corso \(1\)/ }).click()
   await expect(
     page.getByRole("dialog").getByText("Ricerca annunci", { exact: true }), // nel pannello; la barra di stato lo annuncia a parte (A3)

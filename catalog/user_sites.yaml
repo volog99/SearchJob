@@ -19,12 +19,6 @@ linkedin_jobs:
   esito: vietato
   verificato_il: '2026-12-04'
   motivo: Sito che SearchJob non legge (rete privata, portale vietato o aggregatore)
-infojobs:
-  nome: InfoJobs
-  indirizzo: infojobs.it
-  categoria: Generalisti e aggregatori
-  esito: solo_email
-  verificato_il: '2026-12-04'
   motivo: Il portale vieta la lettura automatica nei termini d'uso
 monster:
   nome: Monster

@@ -174,11 +174,12 @@ def test_email_presets_and_connectors() -> None:
 def test_portals_catalog_and_helpers() -> None:
     from searchjob.catalog import portals
 
-    assert portals.portal_ids() == ("linkedin", "infojobs", "indeed")
+    assert portals.portal_ids() == ("linkedin", "indeed")
     assert portals.portal_for_host("it.indeed.com") == "indeed"
     assert portals.portal_for_host("www.linkedin.com") == "linkedin"
     assert portals.portal_for_host("esempio.it") is None and portals.portal_for_host("") is None
-    item = next(i for i in catalog.query("portali", "").items if i.id == "infojobs")
+    assert portals.portal_for_host("www.infojobs.it") is None  # chiuso a fine 2025
+    item = next(i for i in catalog.query("portali", "").items if i.id == "indeed")
     assert item.data["vietano_automazione"] is True
 
 

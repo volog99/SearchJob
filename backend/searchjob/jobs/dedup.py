@@ -27,7 +27,6 @@ FINGERPRINT_MIN_TEXT = 200
 _NATIVE = (
     ("linkedin", re.compile(r"linkedin\.com/(?:comm/)?jobs/view/(?:[^/?]*-)?(\d+)", re.I)),
     ("indeed", re.compile(r"indeed\.[a-z.]+/.*[?&](?:jk|vjk)=([a-f0-9]+)", re.I)),
-    ("infojobs", re.compile(r"infojobs\.it/.*/of-i([a-z0-9]+)", re.I)),
     ("glassdoor", re.compile(r"glassdoor\.[a-z.]+/.*[?&](?:jobListingId|jl)=(\d+)", re.I)),
 )
 _TRACKING = re.compile(r"[?&](utm_[a-z]+|gh_src|source|src|ref|lever-[a-z-]+|trk|jobpipeline)=[^&#]*", re.I)

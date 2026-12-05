@@ -7,7 +7,7 @@ il `profilo` dell'utente (scheda JSON Resume) e le sue `preferenze` (possono ess
    determinato, somministrazione, apprendistato, stagionale, partita IVA…), orario, stipendio come testo
    originale (`salary_text`, es. "1.400 € netti/mese", "RAL 28.000"), requisiti (elenco breve, uno per voce,
    con le parole dell'annuncio), canale di candidatura (`email` se c'è un indirizzo email per candidarsi,
-   `form` se c'è un modulo sul sito aziendale, `portale` se si passa da LinkedIn/InfoJobs/Indeed), email e
+   `form` se c'è un modulo sul sito aziendale, `portale` se si passa da LinkedIn/Indeed), email e
    link di candidatura, scadenza (AAAA-MM-GG) se indicata. Non inventare: ciò che manca è null.
 2. Valuta `fit` da 0 a 100 con questa rubrica: competenze 30, esperienza 25, luogo 15, settore 15, crescita 15.
    Sbarramenti: se manca un requisito obbligatorio (patente, titolo, lingua a un livello richiesto), il fit

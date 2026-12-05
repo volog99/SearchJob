@@ -5,11 +5,6 @@ linkedin:
   domini: [linkedin.com]
   vietano_automazione: true
   descrizione: I termini vietano l'automazione; l'invio resta a te.
-infojobs:
-  nome: InfoJobs
-  domini: [infojobs.it]
-  vietano_automazione: true
-  descrizione: I termini vietano l'automazione; l'invio resta a te.
 indeed:
   nome: Indeed
   domini: [indeed.com, indeed.it]

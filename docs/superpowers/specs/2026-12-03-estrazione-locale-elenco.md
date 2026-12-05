@@ -6,7 +6,7 @@ doppioni (europa.eu, Techcompenso, Repubblica degli Stagisti, Vita.it, CSVnet co
 `—` = indirizzo non dato: resta senza indirizzo finché l'utente non lo indica.
 
 ## Generalisti e aggregatori
-Indeed indeed.com · LinkedIn Jobs linkedin.com · InfoJobs infojobs.it · Monster monster.it · Jooble jooble.org ·
+Indeed indeed.com · LinkedIn Jobs linkedin.com · Monster monster.it · Jooble jooble.org ·
 Glassdoor glassdoor.it · Subito.it Lavoro subito.it · Bakeca.it Lavoro bakeca.it · Trovolavoro trovolavoro.com ·
 Repubblica Lavoro repubblica.it · Adzuna adzuna.it · Careerjet careerjet.it · Talent.com talent.com · Jora jora.com ·
 KitLavoro kitlavoro.it · Lavoro.org lavoro.org · Helplavoro helplavoro.it · Cercolavoro cercolavoro.com ·
