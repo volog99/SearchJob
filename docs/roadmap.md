@@ -140,9 +140,10 @@ Com'è fatto il sistema: [`architettura.md`](architettura.md). Regole: [`../AGEN
 - [ ] **Aperti per la stabilità (05/12/2026), dettagli in `idee/quaderno.md`:**
   - [x] **Stabilità 2 chiusa (05/12/2026)**, PR #83 (SB1), #84 (SB3), #87 (SB2): controlli AST più severi (import
     risolti, `timeout=None` come assente), DTZ011 accesa con date a Roma e cache del catalogo con chiave
-    `(st_mtime_ns, st_size)`, rotte GET che non scrivono (`EXEMPT` tolto). Restano 4 lavori minori nel quaderno
-    («Lavori aperti per la stabilità»): `get_settings` che scrive, test instabile su Windows, limiti del controllo
-    AST, corsa accettata nella cache.
+    `(st_mtime_ns, st_size)`, rotte GET che non scrivono (`EXEMPT` tolto).
+  - [x] **Stabilità 3 chiusa (05/12/2026)**, PR #103 (S3-2, test instabile isolato), #105 (S3-1, nessuna GET scrive
+    nel database), #111 (S3-3, controllo AST su alias e `timeout` in posizione). Restano solo i limiti accettati nel
+    quaderno («Lavori aperti per la stabilità»): forme rare del controllo AST e corsa nella cache del catalogo.
   - [x] PDF con `/OpenAction` e `/AA` (decisione dell'utente del 05/12/2026): ammessi solo con azioni di vista
     (`/GoTo` o destinazione, su tutta la catena `/Next`), rifiutati con URI, Launch, JavaScript, invio di moduli e gli
     altri tipi, in ogni versione scritta nel file, e nel dubbio (riferimento mancante, `/ObjStm`, chiave ripetuta,
