@@ -12,11 +12,11 @@ from searchjob.jobs.models import Source
 from searchjob.jobs.sources import SearchQuery, get_adapter, jsonld
 
 PAGE = "https://www.dittafinta.it/lavora-con-noi"
-HEAD = ('<link rel="alternate" type="application/rss+xml" title="Offerte di lavoro" href="/feed/offerte.xml">'
+HEAD = ('<link rel="alternate" type="application/rss+xml" title="Lavoro" href="https://altrosito.it/lavoro.rss">'
+        '<link rel="alternate" type="application/rss+xml" title="Offerte di lavoro" href="/feed/offerte.xml">'
         '<link rel="alternate" type="application/rss+xml" title="Notizie" href="/feed/">'
         '<link rel="alternate" type="application/rss+xml" title="Commenti alle offerte" href="/comments/feed/">'
         '<link rel="alternate" type="application/atom+xml" href="https://www.dittafinta.it/jobs.atom">'
-        '<link rel="alternate" type="application/rss+xml" title="Lavoro" href="https://altrosito.it/lavoro.rss">'
         '<link rel="stylesheet" href="/lavoro.css">')
 HTML = f'<html><head><meta charset="utf-8">{HEAD}</head><body><div id="app"></div></body></html>'
 RSS = b"""<?xml version="1.0" encoding="UTF-8"?><rss version="2.0"><channel><title>Offerte</title>
