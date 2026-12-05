@@ -170,7 +170,30 @@
           Annunci: punteggio come barra con la tacca della soglia, dettaglio con quadrante 0–100.
    COLOUR fondo #141518, tela #191A1D, superfici #1F2023/#25272A; testo #EFF0F3; azione primaria bianca.
    TYPE   Inter a dimensione ottica (Display nei titoli e nei numeri grandi), Geist Mono per orari e tasti.
-   LAYOUT 1366×768: barra laterale più scura e quieta, contenuto a due colonne 3:2 che finiscono insieme. */
+   LAYOUT 1366×768: barra laterale più scura e quieta, contenuto a due colonne 3:2 che finiscono insieme.
+
+   REGOLE GRAFICHE (blocco A, 05/12/2026: valgono per ogni correzione successiva; regole in fondo al file)
+   1 TINTE per significato, mai per pagina: ghiaccio .f-ice = tempo e scadenze; salvia .f-sage = valutazione
+     (punteggio, soglia, criteri, confronto di annunci e offerte); sabbia .f-sand = ricerche e fonti. Solo su
+     riquadri .box di pagina: mai sulle finestre (.pop) né dentro. Ogni titolo con tinta sta nel catalogo di
+     tinte.py, che lo controlla su tutte le rotte; senza significato, grafite neutra.
+   2 ARANCIO --acc = lancetta, un solo uso: segna un riferimento su una scala (l'ora nella giornata, la soglia
+     sul punteggio, il tetto della spesa). Mai interruttori, grafici, avanzamento, spinner, focus, selezione,
+     stati, link. Selezione = fondo --s4 + barra a sinistra --tx; focus = anello --tx 2 px; interruttore
+     acceso = --tx con pomello scuro; barre dei dati --tx2.
+   3 BORDI: riquadro --edge a ~1,6:1, niente anello nero né ombra; ombra solo su finestre e menu. Contorno
+     forte (--zb, ≥ 3:1) solo al passaggio, al focus e sul selezionato.
+   4 CARATTERI dentro l'app (fonts/, OFL, data URI da build.py): Inter per testo e numeri (tabular-nums),
+     Geist Mono solo per tasti, chiavi, file e codice (mai date). Scala: 12 etichette brevi · 13 spiegazioni
+     (.sm) · 14 corpo · 15–16 titoli di riquadro · 20 · 26 titolo di pagina · 44 numero grande. Esclusi i
+     documenti disegnati (A4, siti).
+   5 SPAZI 4/8/12/16/24/32; testata di pagina (.ph o .f-head) → contenuto 24 px. Due larghezze: piena (tutta
+     l'area) e lettura (.pg.lett, 760 px).
+   6 RIDUZIONE: #root.w-m sotto 1200 px effettivi, #root.w-s sotto 900 (classi messe da fitW(), tengono conto
+     di zoom del browser e «Dimensione del testo»). */
+@font-face{font-family:'Inter';src:url(fonts/InterVariable-latin.woff2) format('woff2');font-weight:100 900;font-style:normal;font-display:block}
+@font-face{font-family:'Geist Mono';src:url(fonts/GeistMono-latin.woff2) format('woff2');font-weight:100 900;font-style:normal;font-display:block}
+@font-face{font-family:'Inter ripiego';src:local('Segoe UI'),local('Arial');size-adjust:107%;ascent-override:90%;descent-override:22%}
 .pz{
   --bg:#141518;--s1:#191A1D;--s2:#1F2023;--s3:#25272A;--s4:#2A2C2F;
   --line:#2A2C2F;--line2:#35373A;--edge:#303235;--field:#737477;
@@ -181,7 +204,7 @@
   --sh1:inset 0 1px 0 rgba(255,255,255,.05),0 1px 2px rgba(0,0,0,.32),0 10px 28px -14px rgba(0,0,0,.7);
   --sh3:inset 0 1px 0 rgba(255,255,255,.07),0 0 0 1px rgba(0,0,0,.4),0 8px 16px -4px rgba(0,0,0,.45),0 32px 64px -16px rgba(0,0,0,.65);
   --e:cubic-bezier(.22,.8,.3,1);
-  --sans:'Inter','Geist',ui-sans-serif,system-ui,'Segoe UI',sans-serif;
+  --sans:'Inter','Inter ripiego',ui-sans-serif,system-ui,sans-serif;
   font-optical-sizing:auto;font-feature-settings:'cv01','cv11','ss03';letter-spacing:-.005em;
 }
 html,body{background:#141518}
@@ -814,3 +837,27 @@ a.cv-src:hover,button.cv-src:hover{color:var(--tx);text-decoration:underline}
 .f-why li.lk{background:color-mix(in oklab,var(--ok) 10%,transparent);border-radius:4px}
 .f-why li{transition:background-color 240ms var(--ew),opacity 220ms var(--ew),transform 220ms var(--ew)}
 @media (max-width:1100px){.wv-s,.wv-ad{grid-template-columns:minmax(0,1fr)}.wv-cs{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* ===== Regole grafiche del blocco A (05/12/2026): applicazione delle regole 1–6 scritte in cima alla variante F ===== */
+/* 3 Bordi: riquadro quieto (~1,6:1), niente anello nero né ombra; il contorno forte arriva solo con hover e focus */
+.pz{--edge:#3A3C40}
+.pz .f-ice{--ze:#34424B}.pz .f-sage{--ze:#36453B}.pz .f-sand{--ze:#463D30}
+.pz .box{border-color:var(--ze,var(--edge));box-shadow:none}
+.pz .box:is(.f-ice,.f-sage,.f-sand){box-shadow:inset 0 2px 0 color-mix(in oklab,var(--zh) 70%,transparent)}
+.pz .box:is(:hover,:focus-within){border-color:var(--zb)}
+.pz .f-z:is(:hover,:focus-within){transform:none;box-shadow:none}
+.pz .f-z:is(.f-ice,.f-sage,.f-sand):is(:hover,:focus-within){box-shadow:inset 0 2px 0 var(--zh)}
+.pz .pop .box{border-color:var(--line2);background:transparent}
+/* 2 Arancio = lancetta. Focus, selezione, interruttori, avanzamento e grafici tornano neutri */
+.pz :focus-visible{outline:2px solid var(--tx);outline-offset:2px}
+.pz .f:focus-within,.pz .f.is-f,.pz .b.is-f{outline-color:var(--tx);border-color:var(--tx2)}
+.pz a:hover{text-decoration-color:var(--tx2)}
+.pz .pi[aria-selected=true],.pz .tb tr.on td:first-child,.f-tb tr.on td:first-child,.cv-idx li.on,.cv-fmt[aria-checked=true]{box-shadow:inset 2px 0 0 var(--tx)}
+.pz .ring{border-top-color:var(--tx2)}
+.pz .dot.acc{background:var(--tx)}
+.pz .bd.acc::before,.f-st.acc::before{background:var(--tx)}
+.pz .sc.hi{box-shadow:inset 0 -2px 0 var(--tx2)}
+.pz .meter i.acc{background:var(--tx)}
+.up-prog{background:var(--tx2)}.wv-seg i{background:var(--tx2)}.wv-c.a b{color:var(--tx)}
+.up-thc{border-color:var(--tx)}
+.f-scale .tl.lk{color:var(--tx)}
