@@ -15,7 +15,7 @@ https://claude.ai/artifact/NJU4HnSsNbcwPnmF8jmXVX, sorgente
 [`2026-12-05-collaudo-carlo-pagina.html`](2026-12-05-collaudo-carlo-pagina.html) che legge `checklist.json` e
 `meta.json` (`{"aggiornato","fase"}`); si ripubblica con lo stesso URL dopo ogni gruppo.
 
-**Stato:** fase A (inventario provvisorio e piano) fatta il 05/12/2026; si attende l'ok di Carlo. La fase B
+**Stato:** fase A fatta e approvata da Carlo il 05/12/2026; C0a in corso. La fase B
 aspetta il via esplicito del capo (condizioni sotto).
 
 ## Scelte del capo (05/12/2026)
@@ -44,8 +44,9 @@ Niente link dati a mano: è SearchJob a cercare l'offerta migliore e a candidars
    screenshot. A Carlo solo il riepilogo.
 5. Nella checklist pubblica le voci della ricerca e della candidatura sono senza nome dell'azienda né dati personali.
 
-**Proposta da confermare (Carlo):** le altre righe INVIO (spontanee, email di prova, invii dei lavori pianificati)
-si provano con destinatario una casella del capo, non un'azienda; senza casella restano ⏸.
+**Decisione di Carlo (05/12/2026):** le altre righe INVIO (spontanee, email di prova, invii dei lavori pianificati)
+si provano con destinatario la casella del capo presente nel profilo della copia, mai scritta nel repo né nella
+checklist. Verso le aziende parte solo l'unica candidatura vera. Senza casella nel profilo quelle righe restano ⏸.
 
 ### Prime 5 (si compila a fine G07, in forma anonima)
 | # | Settore | Zona | Affinità | Motivo |
@@ -65,8 +66,9 @@ il capo fa il suo. Valgono anche se la sessione si interrompe:
   `DATABASE_URL=sqlite:///C:/Users/volob/Desktop/SearchJob-collaudo/dati/searchjob.db` (`core/paths.py:10`,
   `core/config.py:35`); porta 8010 per non toccare quella del capo (8000). Si verifica prima che `data/` del repo non
   cambi (data e dimensione di `searchjob.db` prima e dopo il primo avvio).
-- Chiave API: le chiavi stanno nella cartella dati. **Da chiarire con Carlo:** se il capo l'ha inserita nella sua
-  installazione, nella copia va reinserita (dal capo, o con il suo ok la regia la copia dalle Impostazioni).
+- Chiave API (decisione di Carlo, 05/12/2026): la regia copia in locale il file della chiave o la cassaforte dalla
+  cartella dati vera a quella della copia, senza stamparli né leggerli nel contesto, mai nel repo né negli esiti. Se
+  senza la password del capo non si apre, le righe che la usano restano ⏸ e la si chiede al capo con il via.
 - Esiti, screenshot e dati reali solo in `C:\Users\volob\Desktop\SearchJob-collaudo\esiti\<gruppo>\`, mai nel repo né
   nella pagina pubblicata.
 - Un solo Chromium (poca RAM). Ollama solo via HTTP e mai insieme al browser con un modello caricato: dopo l'uso
@@ -81,9 +83,22 @@ L'inventario di oggi è **provvisorio**: il ridisegno cambia pagine, tasti e men
 - elenco delle differenze in `2026-12-05-collaudo-carlo-differenze.md` (nuove, tolte, spostate, con pagina vecchia
   e nuova), mandato a Carlo con la checklist ripubblicata.
 
-## C0 — Preparazione (una PR, dopo B0)
-- `py -3 -I scripts/riunisci_errori.py` (blocchi precedenti ancora in file per tappa).
-- Verbale del Monitor (`docs/prove/monitor/2026-12-05-prova-reale.md`): correzione secondo le indicazioni di Carlo.
+## C0 — Preparazione (ok di Carlo del 05/12/2026: parte subito, prima di B0)
+**C0a, ora (una PR dal branch `collaudo-piano`, complessa: invii):**
+- **Verifica Grave (Carlo: non aspettare G09):** con test e provider o server di posta finti, senza invii veri, si
+  accerta se il server spedisce l'email di candidatura (`POST /profiles/{p}/jobs/{j}/apply`) o il modulo web senza
+  un clic di conferma (`apply_mode` di serie «manuale»), e se le spontanee in modo C partono da `poll_outreach` ogni
+  minuto senza conferma per invio. Se è confermato: difetto in `docs/ottimizzazione/errori-collaudo.md` con la prova
+  (test `xfail(strict=True)` che diventa verde quando si corregge) e una riga a Carlo; si corregge prima della fase B.
+- Verbale del Monitor (`docs/prove/monitor/2026-12-05-prova-reale.md`): «non provato dal vivo» per scoperta, aziende,
+  link, importazione, ripiego, affinità e righe AI; ritardo del contatore fino a 5 secondi. Ognuna diventa una riga
+  MON nuova della checklist.
+- Script `scripts/collaudo_inventario.py`: dal `checklist.json` genera l'inventario `.md` (serve a B0).
+
+**C0b, alla chiusura di `difetti-p5` e `fonti-mappa-2`** (prima le loro voci sono ancora in file per tappa):
+- `py -3 -I scripts/riunisci_errori.py`.
+
+**In C0a anche:**
 - Giunzioni nei worktree: la regola della riga 579 di `errori.md` («giunzione `frontend/node_modules`») va sostituita;
   regola nuova: nessuna giunzione o collegamento verso la cartella principale. Controllo: `bash_guard.py` blocca
   `New-Item -ItemType Junction|SymbolicLink` e `mklink /J|/D` dentro `.claude/worktrees/`, e `stato-lavori.sh`
@@ -150,3 +165,4 @@ Per ogni gruppo: dati necessari, cosa esce dal PC, cosa non si annulla.
 |---|---|---|
 | 05/12/2026 | Fase A: inventario provvisorio da tre fonti (765 righe), piano, checklist pubblicata | in attesa dell'ok di Carlo |
 | 05/12/2026 | Decisioni del capo via Carlo: candidatura vera scelta da SearchJob; fase B solo col via del capo, B0 | scritte nel piano |
+| 05/12/2026 | Ok di Carlo al piano; decisioni su casella, chiave, verbale; C0a subito | C0a affidata |
