@@ -5406,6 +5406,20 @@ export type ModelInfo = {
 };
 
 /**
+ * MonitorDemo
+ */
+export type MonitorDemo = {
+    /**
+     * Scenario
+     */
+    scenario: 'base' | 'errore' | 'azzera';
+    /**
+     * Label
+     */
+    label?: string;
+};
+
+/**
  * MonitorEntry
  *
  * Una voce del flusso: `row_id` lega inizio e fine della stessa operazione, `activity_id` il gruppo.
@@ -17316,3 +17330,28 @@ export type privateCreateUserResponses = {
 };
 
 export type privateCreateUserResponse = privateCreateUserResponses[keyof privateCreateUserResponses];
+
+export type privateMonitorDemoData = {
+    body: MonitorDemo;
+    path?: never;
+    query?: never;
+    url: '/api/v1/private/monitor/demo';
+};
+
+export type privateMonitorDemoErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type privateMonitorDemoError = privateMonitorDemoErrors[keyof privateMonitorDemoErrors];
+
+export type privateMonitorDemoResponses = {
+    /**
+     * Successful Response
+     */
+    204: void;
+};
+
+export type privateMonitorDemoResponse = privateMonitorDemoResponses[keyof privateMonitorDemoResponses];

@@ -194,6 +194,14 @@ def since(last_id: str | None) -> tuple[bool, list[MonitorEntry]]:
     return False, [entry for n, entry in items if n > int(number)]
 
 
+def restart() -> None:
+    """Solo per le prove (rotta di sviluppo): come un riavvio del server, buffer vuoto e id d'avvio nuovo."""
+    global BOOT
+    with _lock:
+        BOOT = uuid.uuid4().hex[:8]
+        _entries.clear()
+
+
 def clear() -> None:
     """Solo per i test."""
     with _lock:

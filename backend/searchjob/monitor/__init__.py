@@ -5,7 +5,16 @@ via `contextvars`), `since(id)` per il flusso, `failure_of(exc)`. Importa solo `
 """
 
 from searchjob.monitor import hooks  # noqa: F401 - registra gli agganci all'importazione (M3)
-from searchjob.monitor.bus import Activity, Step, activity, clear, publish, since, step
+from searchjob.monitor.bus import (
+    Activity,
+    Step,
+    activity,
+    clear,
+    publish,
+    restart,
+    since,
+    step,
+)
 from searchjob.monitor.failures import failure_of
 from searchjob.monitor.schemas import (
     ActivityEvent,
@@ -33,5 +42,5 @@ __all__ = [
     "Activity", "ActivityEvent", "AffinityEvent", "AiEvent", "AiSkipEvent", "CheckEvent", "CompaniesEvent",
     "DiscoveryEvent", "DocumentEvent", "DocumentType", "MonitorEntry", "ErrorCategory", "Event", "Failure", "FallbackEvent",
     "ImportEvent", "LinksEvent", "ServerErrorEvent", "SourceEvent", "Step", "activity", "clear", "document_type_of",
-    "failure_of", "publish", "since", "step",
+    "failure_of", "publish", "restart", "since", "step",
 ]
