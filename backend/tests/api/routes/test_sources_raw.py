@@ -10,6 +10,7 @@ import pytest
 from fastapi.testclient import TestClient
 from sqlmodel import Session
 
+from searchjob.api.routes import sources_raw
 from searchjob.core.config import settings
 from searchjob.jobs import rawdata, render
 from searchjob.jobs.models import Source
@@ -31,8 +32,21 @@ def _source(client: TestClient, h: dict[str, str], db: Session, *, saved: bool =
     db.commit()
     if saved:
         rawdata.RawRun(src.id).add("https://ditta-finta.it/lavora", render.Rendered(
-            html="<p>Magazziniere. Referente: Mario Rossi</p>", status=200))
+            html="<p>Magazziniere. Referente: Mario Rossi</p>", status=200)).flush()
     return pid, src
+
+
+@pytest.mark.parametrize("fmt", ["json", "har"])
+def test_corrupted_file_is_not_found(client: TestClient, normal_user_token_headers: dict[str, str], db: Session,
+                                     raw_dir: Path, fmt: str) -> None:
+    h = normal_user_token_headers
+    _, src = _source(client, h, db)
+    (raw_dir / src.id.hex / rawdata.FILE_NAME).write_bytes(b'{"format": "searchjob-dati-grezzi", "pages": [1')
+    r = client.get(f"{API}/sources/{src.id}/raw", params={"fmt": fmt}, headers=h)
+    assert r.status_code == 404 and r.json()["detail"] == sources_raw.NOT_FOUND
+    (raw_dir / src.id.hex / rawdata.FILE_NAME).write_bytes(b'{"format": "searchjob-dati-grezzi", "pages": [1, "x"]}')
+    r = client.get(f"{API}/sources/{src.id}/raw", params={"fmt": "har"}, headers=h)
+    assert r.status_code == 404  # pagine scritte male: niente errore 500 nel HAR
 
 
 def test_owner_lists_downloads_and_deletes(client: TestClient, normal_user_token_headers: dict[str, str],

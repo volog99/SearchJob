@@ -364,8 +364,9 @@ class JsonLdAdapter:
         rendered: list[RawJob] = []
         browser = bool(source.config.get(render.SERVE_JS))
         if browser:  # si riempie con JavaScript: col browser
-            html, rendered = render.read_page(url, None, self.kind, client=client, robots=robots,
-                                              company=source.name or None, raw=rawdata.RawRun(source.id))
+            with rawdata.RawRun(source.id) as raw:
+                html, rendered = render.read_page(url, None, self.kind, client=client, robots=robots,
+                                                  company=source.name or None, raw=raw)
         else:
             html = fetch_page(url, client, robots)
         page = mark_read_with(extract_jobpostings(html, url), "browser" if browser else "pagina")
@@ -385,8 +386,9 @@ class JsonLdAdapter:
         found: list[RawJob] = []
         browser = bool(source.config.get(render.SERVE_JS))
         if browser:  # fuori dalla sessione: nessuna lettura aperta durante la rete
-            html, found = render.read_page(url, None, "jsonld", client=client, robots=robots,
-                                           company=source.name or None, raw=rawdata.RawRun(source.id))
+            with rawdata.RawRun(source.id) as raw:
+                html, found = render.read_page(url, None, "jsonld", client=client, robots=robots,
+                                               company=source.name or None, raw=raw)
         else:
             html = fetch_page(url, client, robots)
         with Session(engine) as session:

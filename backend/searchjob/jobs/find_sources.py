@@ -316,8 +316,9 @@ def fallback_fetch(session: Session, source: Source, query: SearchQuery, client:
     found: list[RawJob] = []  # annunci già nei dati della pagina resa, senza AI
     browser = uses_browser(source, Recipe.model_validate(row.recipe) if row is not None and row.recipe else None)
     if browser:
-        html, found = render.read_page(url, lim, source.kind, client=client, company=source.name or None,
-                                       raw=rawdata.RawRun(source.id))
+        with rawdata.RawRun(source.id) as raw:  # la sessione è di chi chiama: si scrive subito, una volta
+            html, found = render.read_page(url, lim, source.kind, client=client, company=source.name or None,
+                                           raw=raw)
     else:
         html = fetch_page(url, client, respect_robots=lim.respect_robots, lim=lim)
     roles = expand_roles(query.roles)

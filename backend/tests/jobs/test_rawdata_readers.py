@@ -52,6 +52,33 @@ def test_serve_js_recipe_keeps_raw_data_and_says_how(db: Session, source: Source
     assert len(_pages(source)) == len(browser["rendered"]) // 2
 
 
+def test_recipe_writes_once_outside_the_session(db: Session, source: Source, no_ai: list[str],  # noqa: F811
+                                                browser: dict[str, Any], raw_dir: Path,  # noqa: F811
+                                                monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(recipe_page, "fetch_page", _no_static)
+    browser["pages"] = _site()
+    _flag(db, source, serve_js=True)
+    opened: list[int] = []
+
+    class Tracked(Session):  # sessioni dell'adattatore aperte in questo momento
+        def __enter__(self) -> Tracked:
+            opened.append(1)
+            return super().__enter__()
+
+        def __exit__(self, *args: Any) -> None:
+            opened.pop()
+            super().__exit__(*args)
+
+    monkeypatch.setattr(recipe_page, "Session", Tracked)
+    open_at_write: list[int] = []
+    real = rawdata._write
+    monkeypatch.setattr(rawdata, "_write", lambda sid, data: open_at_write.append(len(opened)) or real(sid, data))
+    with httpx.Client() as client:
+        fetch_source(db, source, QUERY, client)
+    assert open_at_write == [0]  # una scrittura per giro, con la sessione dell'adattatore già chiusa
+    assert len(_pages(source)) == len(browser["rendered"])
+
+
 def test_static_recipe_reads_the_page_without_raw_data(db: Session, source: Source, no_ai: list[str],  # noqa: F811
                                                        browser: dict[str, Any], raw_dir: Path,  # noqa: F811
                                                        monkeypatch: pytest.MonkeyPatch) -> None:

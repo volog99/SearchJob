@@ -12,6 +12,7 @@ import os
 import shutil
 import time
 import uuid
+from dataclasses import replace
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
@@ -83,11 +84,16 @@ def info(source_id: Any) -> dict[str, Any] | None:
 
 
 def read(source_id: Any) -> bytes | None:
-    """Il JSON del giro, se c'è e non è scaduto."""
+    """Il JSON del giro, se c'è, non è scaduto ed è un nostro file leggibile (uno rovinato vale come assente)."""
     path = _file(source_id)
     if path is None or info(source_id) is None:
         return None
-    return path.read_bytes()
+    data = path.read_bytes()
+    try:
+        parsed = json.loads(data)
+    except (ValueError, RecursionError):
+        return None
+    return data if isinstance(parsed, dict) and parsed.get("format") == FORMAT else None
 
 
 def delete(source_id: Any) -> bool:
@@ -132,13 +138,10 @@ def _body(text: str) -> tuple[Any, bool]:
 
 
 def _page(url: str, rendered: Rendered) -> dict[str, Any]:
-    from searchjob.jobs import endpoint_probe
-
+    """Pagina già accorciata da `_trimmed` (solo risposte pubbliche), ripulita dei contatti."""
     html = rendered.html or ""
     responses = []
     for cap in rendered.json_responses:
-        if not endpoint_probe.is_public(cap, html):  # credenziali dell'utente o chiavi non pubbliche: mai salvate
-            continue
         body, truncated = _body(cap.body)
         responses.append({"url": _strip(cap.url), "method": cap.method, "status": cap.status,
                           "content_type": cap.content_type, "body": body, "truncated": truncated})
@@ -148,42 +151,86 @@ def _page(url: str, rendered: Rendered) -> dict[str, Any]:
             "responses": responses}
 
 
+def _trimmed(rendered: Rendered) -> Rendered:
+    """Copia leggera della pagina resa da tenere in memoria fino a `flush`: HTML, stati e corpi già accorciati ai tetti
+    (un carattere in più dice che erano più lunghi) e solo le risposte pubbliche."""
+    from searchjob.jobs import endpoint_probe
+    from searchjob.jobs.render import Rendered
+
+    html = rendered.html or ""
+    public = [replace(cap, body=cap.body[:BODY_MAX + 1], request_headers={})
+              for cap in rendered.json_responses if endpoint_probe.is_public(cap, html)]
+    return Rendered(html=html[:HTML_MAX + 1], json_responses=public, status=rendered.status, reason=rendered.reason,
+                    state={name: text[:BODY_MAX + 1] for name, text in rendered.state.items()})
+
+
+def _chars(rendered: Rendered) -> int:
+    return (len(rendered.html) + sum(len(c.body) for c in rendered.json_responses)
+            + sum(len(t) for t in rendered.state.values()))
+
+
+def _write(source_id: Any, data: dict[str, Any]) -> None:
+    """Scrittura atomica del giro: file temporaneo con nome unico, poi sostituzione."""
+    purge()
+    target = folder(source_id)
+    target.mkdir(parents=True, exist_ok=True)
+    temp = target / f"{FILE_NAME}.{uuid.uuid4().hex}.tmp"
+    try:
+        temp.write_bytes(json.dumps(data, ensure_ascii=False).encode("utf-8"))
+        os.replace(temp, target / FILE_NAME)
+    finally:
+        temp.unlink(missing_ok=True)
+
+
 class RawRun:
-    """Dati grezzi del giro di una fonte: la prima pagina salvata sostituisce il giro di prima."""
+    """Dati grezzi del giro di una fonte. `add` tiene in memoria la pagina resa (già accorciata, nessun disco), `flush`
+    ripulisce e scrive una volta sola, fuori dalle sessioni del database: sostituisce il giro di prima."""
 
     def __init__(self, source_id: Any) -> None:
         self.source_id = source_id
-        self.pages: list[dict[str, Any]] = []
+        self.pending: list[tuple[str, str, Rendered]] = []  # indirizzo, ora di lettura, pagina accorciata
         self.skipped = 0
-        self._size = 0
+        self._chars = 0
 
-    def add(self, url: str, rendered: Rendered) -> None:
+    def add(self, url: str, rendered: Rendered) -> RawRun:
         if self.source_id is None:
+            return self
+        try:
+            if len(self.pending) >= PAGES_MAX or self._chars > FILE_MAX:
+                self.skipped += 1
+                return self
+            page = _trimmed(rendered)
+            self.pending.append((url, datetime.now(UTC).isoformat(), page))
+            self._chars += _chars(page)
+        except Exception:  # noqa: BLE001 - i dati grezzi sono un aiuto: la fonte va avanti senza
+            log.warning("Dati grezzi della fonte %s non tenuti", self.source_id, exc_info=True)
+        return self
+
+    def __enter__(self) -> RawRun:
+        return self
+
+    def __exit__(self, *_: object) -> None:
+        self.flush()  # anche se la pagina non si è letta: il motivo resta nei dati grezzi
+
+    def flush(self) -> None:
+        """Ripulisce le pagine del giro e le scrive; senza pagine rese resta il giro di prima."""
+        if self.source_id is None or not (self.pending or self.skipped):
             return
         try:
-            if len(self.pages) >= PAGES_MAX:
-                self.skipped += 1
-            else:
-                page = _page(url, rendered)
-                size = len(json.dumps(page, ensure_ascii=False).encode("utf-8"))
-                if self._size + size > FILE_MAX:
-                    self.skipped += 1
-                else:
-                    self.pages.append(page)
-                    self._size += size
-            self._write()
+            pages, size, skipped = [], 0, self.skipped
+            for url, read_at, rendered in self.pending:
+                page = {**_page(url, rendered), "read_at": read_at}
+                page_size = len(json.dumps(page, ensure_ascii=False).encode("utf-8"))
+                if size + page_size > FILE_MAX:
+                    skipped += 1
+                    continue
+                pages.append(page)
+                size += page_size
+            _write(self.source_id, {"format": FORMAT, "version": 1, "source_id": str(uuid.UUID(str(self.source_id))),
+                                    "saved_at": datetime.now(UTC).isoformat(), "pages": pages,
+                                    "skipped_pages": skipped})
         except Exception:  # noqa: BLE001 - disco pieno o cartella bloccata: la fonte va avanti senza dati grezzi
             log.warning("Dati grezzi della fonte %s non salvati", self.source_id, exc_info=True)
-
-    def _write(self) -> None:
-        purge()
-        target = folder(self.source_id)
-        target.mkdir(parents=True, exist_ok=True)
-        data = {"format": FORMAT, "version": 1, "source_id": str(uuid.UUID(str(self.source_id))),
-                "saved_at": datetime.now(UTC).isoformat(), "pages": self.pages, "skipped_pages": self.skipped}
-        temp = target / (FILE_NAME + ".tmp")
-        temp.write_bytes(json.dumps(data, ensure_ascii=False).encode("utf-8"))
-        os.replace(temp, target / FILE_NAME)
 
 
 def _entry(page_id: str, when: str, method: str, url: str, status: int, mime: str, text: str) -> dict[str, Any]:

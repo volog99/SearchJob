@@ -53,8 +53,16 @@ class RecipePageAdapter:
     kind = "recipe_page"
 
     def fetch(self, source: Source, query: SearchQuery, *, client: httpx.Client) -> list[RawJob]:
-        if source.config.get(LOCAL_READING):
-            return self._with_local_model(source, query, client)
+        raw = rawdata.RawRun(source.id)  # pagine rese del giro, scritte una volta sola fuori dalla sessione
+        try:
+            if source.config.get(LOCAL_READING):
+                return self._with_local_model(source, query, client, raw)
+            return self._with_recipe(source, query, client, raw)
+        finally:
+            raw.flush()  # anche quando la fonte va «da aggiornare»: la pagina resa aiuta a capire perché
+
+    def _with_recipe(self, source: Source, query: SearchQuery, client: httpx.Client,
+                     raw: rawdata.RawRun) -> list[RawJob]:
         with Session(engine) as session:
             row = session.exec(select(SourceRecipe).where(SourceRecipe.source_id == source.id)).first()
             if row is None:
@@ -66,7 +74,6 @@ class RecipePageAdapter:
             first: list[str] = []
             browser = uses_browser(source, recipe)
             found: list[RawJob] = []  # annunci già nei dati delle pagine rese
-            raw = rawdata.RawRun(source.id)
 
             def fetch(url: str) -> str:
                 if not browser:
@@ -106,7 +113,8 @@ class RecipePageAdapter:
         return read + _matching(found, query)
 
     @staticmethod
-    def _with_local_model(source: Source, query: SearchQuery, client: httpx.Client) -> list[RawJob]:
+    def _with_local_model(source: Source, query: SearchQuery, client: httpx.Client,
+                          raw: rawdata.RawRun | None = None) -> list[RawJob]:
         """La pagina la legge l'Estrattore con un modello sul PC (NuExtract) invece della ricetta: regge i cambi del
         sito ma occupa la GPU, e conta nel tetto di pagine per giro. Senza modello locale la fonte va in errore."""
         from searchjob.jobs.sources.extract_ai import local_turn, source_postings
@@ -124,7 +132,7 @@ class RecipePageAdapter:
         browser = uses_browser(source, recipe)
         if browser:  # fuori dalla sessione: nessuna lettura aperta durante la rete
             html, found = render.read_page(url, lim, "recipe_page", client=client, robots=robots,
-                                           company=source.name or None, raw=rawdata.RawRun(source.id))
+                                           company=source.name or None, raw=raw)
         else:
             html = fetch_page(url, client, robots, respect_robots=lim.respect_robots, lim=lim)
         with Session(engine) as session:

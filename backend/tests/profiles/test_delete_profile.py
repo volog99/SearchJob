@@ -203,7 +203,7 @@ def _raw_source(db: Session, pid: str, raw_dir: Path) -> uuid.UUID:
     src = Source(profile_id=uuid.UUID(pid), kind="recipe_page", name="Ditta Finta", config={"serve_js": True})
     db.add(src)
     db.commit()
-    rawdata.RawRun(src.id).add("https://ditta-finta.it/lavora", render.Rendered(html="<p>Magazziniere</p>"))
+    rawdata.RawRun(src.id).add("https://ditta-finta.it/lavora", render.Rendered(html="<p>Magazziniere</p>")).flush()
     assert (raw_dir / src.id.hex).is_dir()
     return src.id
 

@@ -47,7 +47,7 @@ def _saved(source_id: uuid.UUID) -> dict[str, Any]:
 def test_third_party_data_never_saved(raw_dir: Path) -> None:
     sid = uuid.uuid4()
     secret = _cap({"offerte": []}, headers={"cookie": "sessione=segreta"}, url="https://ditta-finta.it/api/mie")
-    rawdata.RawRun(sid).add(PAGE, _rendered(json_responses=[_cap(JOBS), secret]))
+    rawdata.RawRun(sid).add(PAGE, _rendered(json_responses=[_cap(JOBS), secret])).flush()
     text = (raw_dir / sid.hex / rawdata.FILE_NAME).read_text(encoding="utf-8")
     for leak in ("Mario Rossi", "mario.rossi@", "123 4567", "Giulia Bianchi", "hr@ditta-finta.it", "765 4321",
                  "3337654321", "Luca Verdi", "segreta", "cookie", "/api/mie"):
@@ -66,15 +66,16 @@ def test_only_the_last_run_is_kept(raw_dir: Path) -> None:
     first = rawdata.RawRun(sid)
     first.add(PAGE, _rendered(html="<p>Prima pagina</p>"))
     first.add(PAGE + "?p=2", _rendered(html="<p>Seconda pagina</p>"))
+    first.flush()
     assert len(_saved(sid)["pages"]) == 2
-    rawdata.RawRun(sid).add(PAGE, _rendered(html="<p>Giro nuovo</p>"))
+    rawdata.RawRun(sid).add(PAGE, _rendered(html="<p>Giro nuovo</p>")).flush()
     pages = _saved(sid)["pages"]
     assert [p["html"] for p in pages] == ["<p>Giro nuovo</p>"]
 
 
 def test_failed_page_is_kept_with_its_reason(raw_dir: Path) -> None:
     sid = uuid.uuid4()
-    rawdata.RawRun(sid).add(PAGE, render.Rendered(reason=render.TOO_SLOW))
+    rawdata.RawRun(sid).add(PAGE, render.Rendered(reason=render.TOO_SLOW)).flush()
     assert _saved(sid)["pages"][0]["reason"] == render.TOO_SLOW
 
 
@@ -82,45 +83,77 @@ def test_size_caps(raw_dir: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     sid = uuid.uuid4()
     monkeypatch.setattr(rawdata, "HTML_MAX", 50)
     monkeypatch.setattr(rawdata, "BODY_MAX", 20)
-    run = rawdata.RawRun(sid)
-    run.add(PAGE, _rendered(html="x" * 80))
+    rawdata.RawRun(sid).add(PAGE, _rendered(html="x" * 80)).flush()
     page = _saved(sid)["pages"][0]
     assert page["html"] == "x" * 50 and page["html_truncated"] is True
     assert isinstance(page["responses"][0]["body"], str) and page["responses"][0]["truncated"] is True
-    monkeypatch.setattr(rawdata, "FILE_MAX", 1)
-    run.add(PAGE + "?p=2", _rendered())
+    monkeypatch.setattr(rawdata, "PAGES_MAX", 1)
+    rawdata.RawRun(sid).add(PAGE, _rendered()).add(PAGE + "?p=2", _rendered()).flush()
     data = _saved(sid)
     assert len(data["pages"]) == 1 and data["skipped_pages"] == 1
-    monkeypatch.setattr(rawdata, "FILE_MAX", 10**9)
-    monkeypatch.setattr(rawdata, "PAGES_MAX", 1)
-    run.add(PAGE + "?p=3", _rendered())
-    assert _saved(sid)["skipped_pages"] == 2
+    monkeypatch.setattr(rawdata, "PAGES_MAX", 20)
+    monkeypatch.setattr(rawdata, "FILE_MAX", 1)  # nemmeno una pagina ci sta
+    rawdata.RawRun(sid).add(PAGE, _rendered()).add(PAGE + "?p=2", _rendered()).flush()
+    data = _saved(sid)
+    assert data["pages"] == [] and data["skipped_pages"] == 2
+
+
+def test_written_once_per_run(raw_dir: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    sid = uuid.uuid4()
+    writes: list[int] = []
+    real = rawdata._write
+    monkeypatch.setattr(rawdata, "_write", lambda source_id, data: writes.append(1) or real(source_id, data))
+    run = rawdata.RawRun(sid).add(PAGE, _rendered()).add(PAGE + "?p=2", _rendered())
+    assert writes == [] and rawdata.info(sid) is None  # niente disco durante il giro (sessione aperta)
+    run.flush()
+    assert writes == [1] and len(_saved(sid)["pages"]) == 2
+    rawdata.RawRun(sid).flush()  # giro senza pagine rese: resta quello di prima
+    assert writes == [1] and len(_saved(sid)["pages"]) == 2
+
+
+def test_temporary_file_has_a_unique_name(raw_dir: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    sid = uuid.uuid4()
+    names: list[str] = []
+    real = rawdata.os.replace
+    monkeypatch.setattr(rawdata.os, "replace", lambda src, dst: names.append(Path(src).name) or real(src, dst))
+    rawdata.RawRun(sid).add(PAGE, _rendered()).flush()
+    rawdata.RawRun(sid).add(PAGE, _rendered()).flush()
+    assert len(set(names)) == 2 and all(n.endswith(".tmp") for n in names)
+    assert [p.name for p in (raw_dir / sid.hex).iterdir()] == [rawdata.FILE_NAME]
+
+
+@pytest.mark.parametrize("content", [b"{non json", b"[1, 2]", b'{"format": "altro"}', b"\xff\xfe"])
+def test_corrupted_file_is_not_read(raw_dir: Path, content: bytes) -> None:
+    sid = uuid.uuid4()
+    (raw_dir / sid.hex).mkdir(parents=True)
+    (raw_dir / sid.hex / rawdata.FILE_NAME).write_bytes(content)
+    assert rawdata.read(sid) is None
 
 
 def test_deep_json_does_not_stop_the_source(raw_dir: Path) -> None:
     sid = uuid.uuid4()
     deep = "[" * 100_000 + "]" * 100_000
-    rawdata.RawRun(sid).add(PAGE, _rendered(json_responses=[_cap(deep)], state={"__NUXT__": deep}))
+    rawdata.RawRun(sid).add(PAGE, _rendered(json_responses=[_cap(deep)], state={"__NUXT__": deep})).flush()
     assert _saved(sid)["pages"][0]["html"]
 
 
 def test_expired_after_seven_days(raw_dir: Path) -> None:
     old, new = uuid.uuid4(), uuid.uuid4()
-    rawdata.RawRun(old).add(PAGE, _rendered())
+    rawdata.RawRun(old).add(PAGE, _rendered()).flush()
     week = time.time() - rawdata.KEEP_SECONDS - 60
     os.utime(raw_dir / old.hex / rawdata.FILE_NAME, (week, week))
     assert rawdata.info(old) is None and rawdata.read(old) is None
     assert not (raw_dir / old.hex).exists()
-    rawdata.RawRun(old).add(PAGE, _rendered())
+    rawdata.RawRun(old).add(PAGE, _rendered()).flush()
     os.utime(raw_dir / old.hex / rawdata.FILE_NAME, (week, week))
-    rawdata.RawRun(new).add(PAGE, _rendered())  # ogni salvataggio toglie anche i giri scaduti delle altre fonti
+    rawdata.RawRun(new).add(PAGE, _rendered()).flush()  # ogni salvataggio toglie anche i giri scaduti delle altre fonti
     assert not (raw_dir / old.hex).exists() and rawdata.info(new) is not None
 
 
 def test_info_and_delete(raw_dir: Path) -> None:
     sid = uuid.uuid4()
     assert rawdata.info(sid) is None and rawdata.delete(sid) is False
-    rawdata.RawRun(sid).add(PAGE, _rendered())
+    rawdata.RawRun(sid).add(PAGE, _rendered()).flush()
     found = rawdata.info(sid)
     assert found is not None and found["size"] > 0 and found["saved_at"].tzinfo is not None
     assert rawdata.delete(sid) is True and rawdata.info(sid) is None
@@ -151,17 +184,17 @@ def test_disk_error_does_not_stop_the_source(tmp_path: Path, monkeypatch: pytest
     blocked = tmp_path / "file"
     blocked.write_text("non è una cartella", encoding="utf-8")
     monkeypatch.setattr(rawdata, "RAW_DIR", blocked)
-    rawdata.RawRun(uuid.uuid4()).add(PAGE, _rendered())  # nessuna eccezione
+    rawdata.RawRun(uuid.uuid4()).add(PAGE, _rendered()).flush()  # nessuna eccezione
 
 
 def test_without_source_nothing_is_written(raw_dir: Path) -> None:
-    rawdata.RawRun(None).add(PAGE, _rendered())
+    rawdata.RawRun(None).add(PAGE, _rendered()).flush()
     assert not raw_dir.exists()
 
 
 def test_har_export(raw_dir: Path) -> None:
     sid = uuid.uuid4()
-    rawdata.RawRun(sid).add(PAGE, _rendered())
+    rawdata.RawRun(sid).add(PAGE, _rendered()).flush()
     data = rawdata.read(sid)
     assert data is not None
     har = json.loads(rawdata.to_har(data))["log"]
@@ -178,10 +211,13 @@ def test_har_export(raw_dir: Path) -> None:
 def test_read_page_keeps_the_raw_data(raw_dir: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     sid = uuid.uuid4()
     monkeypatch.setattr(render, "render_page", lambda url, lim=None, **kw: _rendered())
-    html, _ = render.read_page(PAGE, None, "jsonld", raw=rawdata.RawRun(sid))
+    run = rawdata.RawRun(sid)
+    html, _ = render.read_page(PAGE, None, "jsonld", raw=run)
+    run.flush()
     assert html == HTML and _saved(sid)["pages"][0]["url"] == PAGE
     monkeypatch.setattr(render, "render_page", lambda url, lim=None, **kw: render.Rendered(reason=render.TOO_SLOW))
     run = rawdata.RawRun(sid)
     with pytest.raises(render.RenderFailed):
         render.read_page(PAGE, None, "jsonld", raw=run)
+    run.flush()
     assert _saved(sid)["pages"][0]["reason"] == render.TOO_SLOW

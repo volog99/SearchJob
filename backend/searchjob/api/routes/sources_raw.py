@@ -62,7 +62,10 @@ def download_raw_data(source_id: uuid.UUID, session: SessionDep, user: CurrentUs
     data = rawdata.read(source.id)
     if data is None:
         raise HTTPException(404, NOT_FOUND)
-    body = rawdata.to_har(data) if fmt == "har" else data
+    try:
+        body = rawdata.to_har(data) if fmt == "har" else data
+    except (ValueError, TypeError, AttributeError, KeyError):  # file rovinato a mano o da un disco pieno
+        raise HTTPException(404, NOT_FOUND) from None
     name = f"dati-grezzi-{source.id.hex[:8]}.{fmt}"
     return Response(body, media_type="application/json",
                     headers={"Content-Disposition": f'attachment; filename="{name}"'})
