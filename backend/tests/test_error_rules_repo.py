@@ -150,7 +150,9 @@ def _code_lines(script: str) -> list[str]:
 def test_314_ci_jobs_that_run_the_backend_tests_install_its_browser() -> None:
     jobs = yaml.safe_load(_text(".github/workflows/check.yml"))["jobs"]
     runs = {name: " ".join(str(s.get("run", "")) for s in job["steps"]) for name, job in jobs.items()}
-    testing = [name for name, text in runs.items() if re.search(r"pytest|check\.sh|e2e\.sh", text)]
+    # «documenti» esegue solo i test che leggono i documenti: nessuno apre un browser
+    testing = [name for name, text in runs.items()
+               if name != "documenti" and re.search(r"pytest|check\.sh|e2e\.sh", text)]
     assert len(testing) >= 2
     assert [n for n in testing if "uv run playwright install" not in runs[n]] == []
 

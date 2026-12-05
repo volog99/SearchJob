@@ -58,6 +58,8 @@ Com'è fatto il sistema: [`architettura.md`](architettura.md). Regole: [`../AGEN
     - F3 (#113): i punti vicini della mappa si raggruppano, clic sui punti non più perso;
     - F1 (#124): tempi con i mezzi pubblici da Transitous, con il link alle fonti; se non si può, stima come prima;
     - blocco chiuso: errori riuniti in `ottimizzazione/errori.md` (710, 730–732; insieme la 733 di Stabilità 3);
+    - rifiniture: passaggio animato solo tra pagine diverse (clic persi, `mappa.spec.ts` instabile), test sulle
+      guardie del tetto di Transitous, avviso «possono essere stime» accanto al link dei mezzi;
   - P4-bis (05/12/2026), documenti nel dubbio: la finestra di conferma chiede «È un documento d'identità?»; con «No»
     il documento resta normale (testo pseudonimizzato al cloud, categoria dell'Analista o «altro», letto dal
     Revisore), con «Sì» o senza risposta si archivia come identità; l'immagine parte solo con la sua conferma;
