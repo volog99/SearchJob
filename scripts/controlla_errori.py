@@ -8,6 +8,7 @@ righe da sistemare. `riunisci_errori.py` usa le stesse funzioni prima di accodar
 """
 import re
 import sys
+from itertools import pairwise
 from pathlib import Path
 
 FOLDER = Path(__file__).resolve().parents[1] / "docs" / "ottimizzazione"
@@ -24,13 +25,23 @@ def cells(line: str) -> list[str]:
     return [c.strip().replace("\\|", "|") for c in _SPLIT.split(row)]
 
 
+def _separator(cols: list[str]) -> bool:
+    """Riga «|---|:--:|» della tabella: almeno un «-» e celle fatte solo di «-», «:» e spazi (una riga tutta vuota
+    non lo è)."""
+    text = "".join(cols)
+    return "-" in text and set(text) <= set("-: ")
+
+
 def _problem(cols: list[str]) -> str | None:
     if len(cols) < len(COLUMNS):
         return f"{len(cols)} colonne invece di {len(COLUMNS)}: manca {', '.join(COLUMNS[len(cols):])}"
     if len(cols) > len(COLUMNS):
         return (f"{len(cols)} colonne invece di {len(COLUMNS)}: un «|» nel testo, anche dentro `codice`, "
                 "si scrive «\\|»")
-    if any(c.count("`") % 2 for c in cols):  # 5 celle per caso, ma un «|» ha spezzato un `codice`
+    # 5 celle per caso, ma un «|» ha spezzato un `codice`: due celle vicine con backtick dispari (un backtick
+    # legittimo da solo in una cella non basta)
+    odd = [c.count("`") % 2 == 1 for c in cols]
+    if any(a and b for a, b in pairwise(odd)):
         return "un «|» dentro `codice` divide la cella: si scrive «\\|»"
     _, error, severity, _, rule = cols
     if not error:
@@ -50,7 +61,7 @@ def check(paths: list[Path]) -> list[str]:
             if not line.strip().startswith("|"):
                 continue
             cols = cells(line)
-            if set("".join(cols)) <= set("-: "):  # separatore della tabella
+            if _separator(cols):
                 continue
             if cols[0] == "#":
                 found = None if cols == COLUMNS else f"intestazione diversa da «| {' | '.join(COLUMNS)} |»"

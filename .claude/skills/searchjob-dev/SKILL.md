@@ -156,6 +156,8 @@ description: Use when starting, implementing or finishing any development task i
 
 ## Checklist: sicurezza delle rotte
 - [ ] Ciò che è unico per tutta l'installazione (cassaforte, impostazioni, registrazione) si cambia solo con `AdminUser`.
+- [ ] Ogni dato di un profilo si legge e si scrive dopo `get_owned_profile` (404 per gli altri utenti), con un test
+      con un secondo utente (regola 15).
 - [ ] Tentativi su una password: `core.throttle.Attempts` (attesa che raddoppia), controllata prima del calcolo costoso.
 - [ ] Il browser automatico apre pagine solo dopo `webpolicy.guard_requests(page, url)`; le letture HTTP passano da
       `webpolicy.safe_get`; un controllo di link riusa `jobs.search.link_dead` (morto solo con 404/410).
