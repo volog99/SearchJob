@@ -415,7 +415,7 @@ def jobs(rendered: Rendered, page_url: str, kind: str, company: str | None = Non
         except (ValueError, RecursionError):
             continue
     data += embedded_json.extract(rendered.html)
-    data += endpoint_probe.public_data(rendered.json_responses, rendered.html)
+    data += endpoint_probe.public_data(rendered.json_responses, rendered.html, page_url)
     return endpoint_probe.raw_jobs(embedded_json.unique_postings(data), page_url, kind, company)
 
 

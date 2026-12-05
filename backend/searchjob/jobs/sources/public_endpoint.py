@@ -9,30 +9,12 @@ from urllib.parse import urlencode, urljoin, urlsplit, urlunsplit
 
 import httpx
 
-from searchjob.jobs.endpoint_probe import job_list
+from searchjob.jobs.json_jobs import FIELDS, first, job_list
 from searchjob.jobs.models import Source
 from searchjob.jobs.sources.base import RawJob, SearchQuery
 
 _QUERY = ("query", "q", "keywords", "keyword", "search", "what")
 _WHERE = ("location", "loc", "where", "city", "dove")
-_FIELDS = {
-    "title": ("title", "titolo", "jobTitle", "job_title", "name", "position"),
-    "url": ("url", "link", "absolute_url", "jobUrl", "applyUrl", "permalink"),
-    "company": ("company", "companyName", "company_name", "azienda", "employer"),
-    "location": ("location", "city", "sede", "locationName", "luogo"),
-    "posted_at": ("published_at", "publishedAt", "datePosted", "date", "created_at", "createdAt"),
-    "description": ("description", "descrizione", "summary", "body"),
-}
-
-
-def _first(item: dict[str, Any], keys: tuple[str, ...]) -> str | None:
-    for key in keys:
-        value = item.get(key)
-        if isinstance(value, dict):
-            value = value.get("name") or value.get("city")
-        if isinstance(value, (str, int, float)) and str(value).strip():
-            return str(value).strip()
-    return None
 
 
 def _request_url(endpoint: dict[str, Any], query: SearchQuery) -> str:
@@ -67,7 +49,7 @@ class PublicEndpointAdapter:
         site = source.config.get("url") or endpoint["url"]
         jobs: list[RawJob] = []
         for item in job_list(response.json()):
-            fields = {name: _first(item, keys) for name, keys in _FIELDS.items()}
+            fields = {name: first(item, keys) for name, keys in FIELDS.items()}
             if not fields["title"]:
                 continue
             url = urljoin(site, fields.pop("url")) if fields.get("url") else None
