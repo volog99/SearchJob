@@ -10,7 +10,7 @@ from pydantic import BaseModel, ConfigDict, computed_field
 from sqlmodel import select
 
 from searchjob.api.deps import CurrentUser, SessionDep
-from searchjob.core import tasks
+from searchjob.core import clock, tasks
 from searchjob.core.files import read_file
 from searchjob.core.vault import VaultLocked
 from searchjob.documents import consent
@@ -111,7 +111,7 @@ def archive(profile_id: uuid.UUID, session: SessionDep, user: CurrentUser, q: st
     if q:
         needle = q.lower()
         docs = [d for d in docs if needle in f"{d.archive_name or ''} {d.original_name} {d.doc_type or ''}".lower()]
-    today = date.today()
+    today = clock.today_rome()
     sides_by_group: dict[uuid.UUID, set[str]] = {}
     for d in docs:
         if d.group_id and d.side:
