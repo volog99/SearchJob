@@ -117,6 +117,49 @@ def test_unknown_ats_and_foreign_addresses_are_refused(tmp_path: Path) -> None:
     assert set(seen) == {"manifest.json"} and not out.exists()
 
 
+def test_the_same_company_listed_twice_is_counted_once(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setitem(FILES, "join_com/companies.csv", _csv(
+        COMPANIES, ["Acme Italia", "acme", "https://join.com/companies/acme"],
+        ["Acme Srl", "Acme", "https://join.com/companies/Acme"]))
+    # il primo annuncio si abbina solo per nome (dominio proprio), col nome della riga sostituita
+    monkeypatch.setitem(FILES, "join_com/jobs.csv", _csv(
+        JOBS, ["https://lavora.acme.example/1", "Acme Italia", "IT", ""],
+        ["https://join.com/companies/acme/jobs/2", "Acme Srl", "IT", ""]))
+    out = tmp_path / "a.yaml"
+    assert _run(out, ["--ats", "join"]) == 0
+    [entry] = yaml.safe_load(out.read_text(encoding="utf-8"))["aziende"]
+    assert (entry["nome"], entry["annunci"]) == ("Acme Srl", 1)
+
+
+@pytest.mark.parametrize("old", ["", "aziende: testo\n", "- elenco\n",
+                                 "aziende:\n- riga rotta\n- {ats: teamtailor}\n- null\n"])
+def test_broken_old_entries_are_dropped(tmp_path: Path, old: str) -> None:
+    out = tmp_path / "a.yaml"
+    out.write_text(old, encoding="utf-8")
+    assert _run(out, ["--ats", "join"]) == 0
+    assert [a["nome"] for a in yaml.safe_load(out.read_text(encoding="utf-8"))["aziende"]] == ["Acme Italia"]
+
+
+def test_an_unreadable_old_catalog_stops_before_any_download(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    out, seen, asked = tmp_path / "a.yaml", [], []
+    out.write_text("aziende: [\n", encoding="utf-8")
+    with _client(seen=seen) as client:
+        assert script.main(["--ats", "join"], client=client, out=out, ask=lambda q: asked.append(q) or "s") == 1
+    assert seen == ["manifest.json"] and not asked and out.read_text(encoding="utf-8") == "aziende: [\n"
+    assert "illeggibile" in capsys.readouterr().out
+    assert _run(out) == 0  # il giro completo lo riscrive
+
+
+def test_a_size_that_is_not_a_number_gives_our_message(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    bad = _manifest()
+    bad["by_ats"]["join_com"]["size_bytes"] = "tanti"
+    assert _run(tmp_path / "a.yaml", manifest=bad) == 1
+    said = capsys.readouterr().out
+    assert "dimensione" in said and "invalid literal" not in said
+
+
 def test_a_page_that_is_not_the_expected_csv_is_an_error(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setitem(FILES, "join_com/jobs.csv", b"<html>errore</html>\n")
     out = tmp_path / "a.yaml"

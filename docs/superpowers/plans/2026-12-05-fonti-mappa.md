@@ -45,6 +45,8 @@ File: `scripts/stapply_aziende.py`, il suo test in `backend/tests/scripts/`, `do
 - In cima al file generato: fonte, data, licenza CC0. Nel manifest la licenza non si legge: l'esecutore la verifica
   nel repo `kalil0321/ats-scrapers` e annota l'indirizzo; se non è CC0 si ferma.
 - Un download fallito a metà non cancella il catalogo esistente.
+- Il catalogo generato dal capo si committa, come `catalog/models.yaml` (decisione della regia, 05/12/2026): non si
+  ignora.
 
 Criteri: test con manifest e CSV finti (filtro, slug per ATS, campi enormi, errore a metà); una prova vera su un solo
 ATS piccolo; CI verde; revisione senza HIGH. Il catalogo completo lo genera il capo quando vuole.

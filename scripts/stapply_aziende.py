@@ -2,6 +2,7 @@
 """Aggiorna `catalog/aziende_ats.yaml`: aziende con annunci in Italia sugli ATS che SearchJob sa leggere.
 
 Dati: dataset Stapply (github.com/kalil0321/ats-scrapers), CC0 1.0. Si lancia a mano, mai dall'app.
+Il catalogo generato si committa (come `catalog/models.yaml`): non va in `.gitignore`.
 I CSV (anche GB) si scorrono in streaming senza salvarli; il catalogo si riscrive solo se tutto è andato bene.
 Uso, dalla cartella backend:
   uv run python ../scripts/stapply_aziende.py                 # tutti gli ATS (chiede conferma)
@@ -82,7 +83,6 @@ def _tenant(vendor: str, url: str) -> str | None:
 
 def _read_ats(client: httpx.Client, vendor: str, companies_csv: str, jobs_csv: str) -> list[dict]:
     by_tenant: dict[str, dict] = {}
-    by_name: dict[str, list[dict]] = {}
     with _rows(client, companies_csv, {"name", "slug", "url"}) as rows:
         for row in rows:
             name, url = (row["name"] or "").strip(), (row["url"] or "").strip()
@@ -91,7 +91,10 @@ def _read_ats(client: httpx.Client, vendor: str, companies_csv: str, jobs_csv: s
                 continue
             entry = {"nome": name, "ats": vendor, "slug": (row["slug"] or "").strip(), "url": url}
             by_tenant[tenant] = entry
-            by_name.setdefault(name.casefold(), []).append(entry)
+    # dopo la lettura: di un'azienda ripetuta vale solo l'ultima riga, anche per l'abbinamento dal nome
+    by_name: dict[str, list[dict]] = {}
+    for entry in by_tenant.values():
+        by_name.setdefault(entry["nome"].casefold(), []).append(entry)
     counts: Counter[str] = Counter()
     unmatched = 0
     with _rows(client, jobs_csv, {"url", "company", "country_iso"}) as rows:
@@ -114,12 +117,28 @@ def _read_ats(client: httpx.Client, vendor: str, companies_csv: str, jobs_csv: s
     return found
 
 
-def _old_entries(out: Path, replaced: set[str]) -> list[dict]:
-    """Voci già nel catalogo per gli ATS che questo giro non rilegge."""
+def _old_entries(out: Path, *, partial: bool) -> list[dict]:
+    """Voci buone del catalogo di prima. File illeggibile: un giro parziale si ferma (perderebbe gli altri ATS),
+    quello completo lo riscrive."""
     if not out.exists():
         return []
-    data = yaml.safe_load(out.read_text(encoding="utf-8")) or {}
-    return [e for e in data.get("aziende") or [] if e.get("ats") not in replaced]
+    try:
+        data = yaml.safe_load(out.read_text(encoding="utf-8"))
+    except (OSError, ValueError, yaml.YAMLError):
+        if partial:
+            raise ValueError(f"il catalogo esistente è illeggibile ({out}): correggilo, cancellalo o rilancia "
+                             "senza --ats") from None
+        return []
+    entries = data.get("aziende") if isinstance(data, dict) else None
+    return [e for e in entries if isinstance(e, dict) and all(isinstance(e.get(k), str) for k in
+            ("nome", "ats", "url"))] if isinstance(entries, list) else []
+
+
+def _size(files: list[dict]) -> int:
+    try:
+        return sum(int(f.get("size_bytes") or 0) for f in files)
+    except (TypeError, ValueError, OverflowError):
+        raise ValueError("il manifest indica la dimensione di un file in un formato non valido") from None
 
 
 def _write(out: Path, entries: list[dict], generated: str) -> None:
@@ -152,7 +171,9 @@ def _run(chosen: list[str], client: httpx.Client, out: Path, ask: Callable[[str]
     files = {v: (companies[available[v]], jobs[available[v]]) for v in wanted}
     if not all(str(f["csv"]).startswith(BASE) for pair in files.values() for f in pair):
         raise ValueError("il manifest indica indirizzi fuori dal sito del dataset")
-    total = sum(int(f.get("size_bytes") or 0) for pair in files.values() for f in pair)
+    total = _size([f for pair in files.values() for f in pair])
+    # il catalogo di prima si legge ora: se non va, si sa prima di scaricare GB
+    kept = [e for e in _old_entries(out, partial=bool(chosen)) if e["ats"] not in wanted]
     size = f"{total / 1e9:.1f}".replace(".", ",")
     _say(f"ATS: {', '.join(wanted)}. Da scaricare: {size} GB")
     try:
@@ -163,7 +184,7 @@ def _run(chosen: list[str], client: httpx.Client, out: Path, ask: Callable[[str]
         _say("Annullato: non ho scaricato nulla.")
         return 1
     entries = [e for vendor, (c, j) in files.items() for e in _read_ats(client, vendor, c["csv"], j["csv"])]
-    entries += _old_entries(out, set(wanted))
+    entries += kept
     _write(out, entries, str(manifest.get("generated_at", ""))[:10])
     _say(f"Catalogo scritto: {out} ({len(entries)} voci)")
     return 0
