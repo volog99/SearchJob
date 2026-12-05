@@ -8,7 +8,7 @@ from sqlmodel import Session
 
 from searchjob.api.deps import CurrentUser, SessionDep
 from searchjob.core import tasks
-from searchjob.jobs import discovery, find_sources
+from searchjob.jobs import discovery, find_sources, rawdata
 from searchjob.jobs.models import Source
 from searchjob.jobs.sources import (
     KEY_SOURCES,
@@ -104,6 +104,7 @@ def set_source_status(source_id: uuid.UUID, body: SourceStatusIn, session: Sessi
 def delete_source(source_id: uuid.UUID, session: SessionDep, user: CurrentUser) -> Message:
     session.delete(_owned_source(session, user, source_id))
     session.commit()
+    rawdata.delete(source_id)  # dati grezzi delle pagine rese (spec js-formati §6)
     return Message(message="Fonte eliminata")
 
 
