@@ -33,6 +33,11 @@ _NAME_WORD = r"[A-ZÀ-Ý][A-Za-zÀ-ÿ'’]+"
 _LABELLED_NAME_RE = re.compile(
     rf"(?:\b(?:sottoscritt[oa]|intestat[oa] a|assicurat[oa]|partecipante|mi chiamo|sig\.(?:ra)?|nome e cognome|cognome e nome|nominativo)\s*:?\s+)"
     rf"({_NAME_WORD}(?:\s+{_NAME_WORD}){{1,3}})", re.I)
+# Un solo valore dopo «Cognome:», «Nome:», «Luogo di nascita:» (attestati, moduli): servono i due punti, così
+# «il nome dell'azienda» resta; valore sulla stessa riga e con l'iniziale maiuscola (difetto 1 della prova P5)
+_LABELLED_FIELD_RE = re.compile(
+    rf"(?<![\w'’])(?i:(cognome|nome|luogo di nascita))[ \t]*:[ \t]*({_NAME_WORD}(?:[ \t]+{_NAME_WORD}){{0,2}})")
+_FIELD_KIND = {"cognome": "NOME", "nome": "NOME", "luogo di nascita": "LUOGO"}
 _COMPANY_WORDS = {"SRL", "SPA", "SNC", "SAS", "SRLS", "S.R.L", "S.P.A", "COOP", "GROUP", "ITALIA"}
 _HEADING_WORDS = {"CURRICULUM", "VITAE", "EUROPASS", "INFORMAZIONI", "PERSONALI", "CV", "PROFILO", "ESPERIENZE"}
 _ADDRESS_RE = re.compile(
@@ -141,6 +146,8 @@ def _heading_name_spans(text: str) -> list[Span]:
 def find_pii(text: str, known: dict[str, str]) -> list[Span]:
     spans = _known_spans(text, known) + _iban_spans(text) + _heading_name_spans(text)
     spans += [Span(m.start(1), m.end(1), "NOME") for m in _LABELLED_NAME_RE.finditer(text)]
+    spans += [Span(m.start(2), m.end(2), _FIELD_KIND[m.group(1).lower()]) for m in _LABELLED_FIELD_RE.finditer(text)
+              if not {w.upper().strip(".") for w in m.group(2).split()} & _COMPANY_WORDS]
     spans += [Span(m.start(), m.end(), "CF") for m in _CF_RE.finditer(text) if cf_valid(m.group(0))]
     spans += [Span(m.start(), m.end(), "EMAIL") for m in _EMAIL_RE.finditer(text)]
     spans += [Span(m.start(), m.end(), "TEL") for m in _PHONE_RE.finditer(text) if not _not_a_phone(text, m)]
