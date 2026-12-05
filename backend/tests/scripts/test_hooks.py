@@ -33,6 +33,8 @@ BLOCKED = {
     "30-dopo-aritmetica": "echo $((1<<n))\npytest -q | tail -1; git commit -m x",
     "30-dopo-citazione": "echo 'a <<EOF'\npytest -q | tail -1; git commit -m x",
     "78": "uv run ruff format searchjob/core/db.py",
+    "692-script-poi-eseguito": "cat > /tmp/edit.py <<'EOF'\ns = '\\n'\nEOF\npy -3 -I /tmp/edit.py",
+    "701": "cat > /dev/null; echo ok",
     "if-else": "if uv run pytest -q; then echo ok; else git push; fi",
     "if-dopo": "if uv run pytest -q; then echo ok; fi; git push",
     "if-negato": "if ! uv run pytest -q; then git push; fi",
@@ -62,6 +64,9 @@ BLOCKED = {
 }
 
 ALLOWED = [
+    "cat > /tmp/gen.py <<'EOF'\nprint(1)\nEOF\npy -3 -I /tmp/gen.py",
+    "ls | cat > /dev/null",
+    "cat > /dev/null < a.txt",
     "sed -i 's/\\r$//' a.py",
     "sed -i -e 's/\\t/  /g' a.py",
     "cat scripts/check.sh | head && git commit -m x",
