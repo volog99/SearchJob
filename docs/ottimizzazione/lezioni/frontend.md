@@ -9,8 +9,7 @@
 - Controlli spenti o inutili: motivo visibile e collegato (`DisabledHint`, `aria-describedby`), mai solo `title`; senza effetto si nascondono (113, 159, 404).
 - Radix, cmdk, dnd: eventi idempotenti, `onEscapeKeyDown`/`onCloseAutoFocus` espliciti, `DragOverlay` dentro contenitori che scorrono (139, 177, 182, 197, 214, 217, 322).
 - Accessibilità e layout: nomi unici, `sr-only` invece di testo tagliato, nomi lunghi che vanno a capo (185, 187, 215, 262).
-- Test DOM: Radix importato dopo `registerDom()`, timer veri presi al caricamento, ricerca per ruolo o `data-testid`, `focus`/`keyup`/`blur` per scrivere (208, 211, 218, 574, 575).
-- Test sul sorgente: `includes` o regex, mai il file intero in `toContain`; ignora le righe `import(` (202, 204, 241, 248).
+- Test DOM: Radix importato dopo `registerDom()`, timer veri presi al caricamento, ricerca per ruolo o `data-testid`, `focus`/`keyup`/`blur` per scrivere; test sul sorgente con `includes` o regex, mai il file intero in `toContain`, ignorando le righe `import(` (202, 204, 208, 211, 218, 241, 248, 574, 575).
 - Un `ref` si copia in una costante prima di `setX`; un blocco che dipende da dati facoltativi controlla un campo obbligatorio (120, 242).
 - Componenti comuni e funzioni di layout: confronta cosa cambia oltre alla grafica e misura il JS iniziale (`ONLY_JS=1 scripts/misure.sh`) (261, 269).
 - Mappa ed elementi cliccabili ricreati da un effetto: dipendenze stabili (stessi elementi = stesso array) e viste imposte dal codice con `animate: false` (730).
