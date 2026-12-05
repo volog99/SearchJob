@@ -73,10 +73,10 @@ Com'è fatto il sistema: [`architettura.md`](architettura.md). Regole: [`../AGEN
 - [x] **Piano [Estrazione locale con NuExtract](superpowers/plans/2026-12-03-estrazione-locale.md)** (richiesta
   dell'utente, 03/12/2026): elenco di 114 siti classificato, NuExtract sul PC come alternativa all'Estrattore nel
   cloud; tappe E0–E4 fatte il 04/12/2026 (#40–#45), esito nel registro del piano.
-  - [ ] **Decisione dell'utente:** NuExtract come Estrattore predefinito? Prima il confronto con il cloud dall'app,
-    con la cassaforte aperta (ruolo Estrattore sul modello cloud, stesse 20 pagine, ~0,02 € con DeepSeek Flash o
-    Haiku): se NuExtract trova meno della metà degli annunci, resta una scelta per sito (spec §5). Oggi nessuna
-    impostazione predefinita è cambiata.
+  - [x] **NuExtract Estrattore predefinito (decisione del capo, 05/12/2026; prova #89), #92:** è consigliato e primo in
+    «Automatico» se la «Verifica» di Ollama lo trova; le scelte fisse non cambiano; con tetto locale 0 legge il cloud.
+  - [x] **Immagini con l'abbonamento Claude (05/12/2026), #94:** `claude -p` riceve le immagini in `stream-json`;
+    prova reale con haiku e immagine finta letta giusta; privacy invariata.
   - [ ] 9 pagine `layout` su 20 non hanno annunci nel testo statico (Adecco, Manpower, Synergie, Michael Page e
     sezioni senza offerte): l'esito `layout` non basta a dire che il sito si legge senza browser.
 - [x] **Piano [Siti JavaScript, formati e download dei dati](superpowers/plans/2026-12-04-js-formati.md)**
