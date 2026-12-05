@@ -21,7 +21,7 @@ from searchjob.documents import (
 )
 from searchjob.documents.classify import classify, find_expiry
 from searchjob.documents.identity import has_mrz, parse_mrz_text
-from searchjob.documents.models import Document
+from searchjob.documents.models import SENSITIVE, Document
 from searchjob.documents.naming import archive_name
 from searchjob.documents.pairing import auto_pair
 from searchjob.notifications.service import notify
@@ -117,8 +117,8 @@ def analyze_document(session: Session, doc: Document, consents: tuple[Consent, .
                           fallback_expiry=_parse_expiry(result.get("expiry")))
         return 0
     doc.category = found.category if found else result.get("category")
-    if not doc.category and doc.identity_user_says_no:  # «No» nel dubbio: un documento normale ha una categoria
-        doc.category = "altro"
+    if doc.identity_user_says_no and (not doc.category or doc.category in SENSITIVE):
+        doc.category = "altro"  # «No» nel dubbio: decide l'utente, mai «identita» con il testo in chiaro
     doc.doc_type = found.doc_type if found else result.get("doc_type")
     doc.expiry, doc.extracted = expiry or _parse_expiry(result.get("expiry")), result
     sheet = Sheet.model_validate(profile.sheet or {})

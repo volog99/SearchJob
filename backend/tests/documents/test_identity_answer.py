@@ -225,3 +225,21 @@ def test_no_with_empty_profile_and_empty_text(env, monkeypatch, client: TestClie
     doc = _fresh(env, doc.id)
     assert doc.identity_user_says_no and doc.category != "identita" and doc.status != consent.PENDING
     assert env["fakes"]["cloud"].sent_images() == []
+
+
+def test_no_wins_over_an_analyst_saying_identity(env, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    """Revisione di #79: dopo il «No» una categoria in SENSITIVE dall'Analista diventa «altro» (lo schema oggi non
+    ammette «identita»: la risposta si finge già valida per provare la guardia)."""
+    from searchjob.profiles import proposals
+
+    monkeypatch.setattr(proposals, "run_role", lambda *a, **k: {"category": "identita", "doc_type": "Carta",
+                                                                "expiry": None, "patches": []})
+    doc = Document(profile_id=env["profile"].id, sha256=uuid.uuid4().hex, original_name="foto.png", storage_path="x",
+                   status="testo_estratto", text="Tessera della biblioteca comunale", read_method="ocr",
+                   ocr_confidence=31.0, identity_user_says_no=True)
+    env["db"].add(doc)
+    env["db"].commit()
+    proposals.analyze_document(env["db"], doc)
+    env["db"].commit()
+    assert (doc.category, doc.status) == ("altro", "analizzato") and doc.text
+    assert consent.sensitivity(doc) is None
