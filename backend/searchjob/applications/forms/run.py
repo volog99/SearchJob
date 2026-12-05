@@ -31,9 +31,14 @@ from searchjob.cv.render import generate_cv, html_to_pdf, render_letter_html
 from searchjob.cv.tailor import tailor_cv
 from searchjob.cv.translate import is_english, translate_sheet
 from searchjob.documents.models import Document
-from searchjob.jobs.limits import blocked_portals
 from searchjob.jobs.models import Job, JobPosting
-from searchjob.jobs.webpolicy import ForbiddenRedirect, guard_requests, host, never_read
+from searchjob.jobs.webpolicy import (
+    ForbiddenRedirect,
+    closed_portal_message,
+    guard_requests,
+    host,
+    never_read,
+)
 from searchjob.notifications.service import notify
 from searchjob.profiles.answers import add_pending_question
 from searchjob.profiles.contacts import effective_contacts
@@ -68,10 +73,8 @@ def _set(session: Session, app: Application, status: str, reason: str | None) ->
 
 
 def _blocked(url: str) -> str | None:
-    name = host(url or "")
-    for closed in blocked_portals().get("chiusi", []):
-        if name == closed["dominio"] or name.endswith("." + closed["dominio"]):
-            return closed["messaggio"]
+    if message := closed_portal_message(url):
+        return message
     if portal_of(url):
         return ("Candidatura su un portale (LinkedIn, Indeed): invia dal portale, SearchJob non lo "
                 "automatizza. Apri il link dell'annuncio")
