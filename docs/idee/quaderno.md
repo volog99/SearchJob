@@ -53,7 +53,7 @@ negli spec e nei piani linkati; qui solo il perché e ciò che resta aperto.
   (#66, #70): 78 regole su 80 Grave/Critico ora citano un controllo.
 - **05/12/2026, Carlo dirige i lavori (decisione del capo):** Carlo, la sessione di progettazione, dirige
   l'esecuzione con costi bassi e approva da solo i piani; al capo restano l'ok su idea e spec e le scelte di
-  prodotto. Le sessioni di regia si avviano con `scripts/avvia-regia.sh` (brief + `ottimizzazione/regia.md`),
+  prodotto. Le sessioni di regia si avviano con `scripts/avvia-regia.sh` (brief + `ottimizzazione/regia.md`, Sonnet di default),
   rispondono a Carlo e non al capo (domande di prodotto comprese), con una sola nota a fine blocco o prima solo per
   una decisione bloccante. Quadro rapido dei lavori: `scripts/stato-lavori.sh`.
 

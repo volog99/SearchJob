@@ -66,8 +66,15 @@ def test_launch_prints_only_the_session_id(brief: Path, tmp_path: Path) -> None:
     assert out.returncode == 0, out.stderr
     assert out.stdout == "ab12cd34\n"
     args = (tmp_path / "bin" / "claude-args").read_text(encoding="utf-8").split("\0")[:-1]
-    assert args[:5] == ["--bg", "-n", "prova", "--permission-mode", "auto"]
-    assert args[5].startswith("Sessione finta di prova.") and "Regole comuni delle sessioni di regia" in args[5]
+    assert args[:7] == ["--bg", "-n", "prova", "--model", "sonnet", "--permission-mode", "auto"]
+    assert args[7].startswith("Sessione finta di prova.") and "Regole comuni delle sessioni di regia" in args[7]
+
+
+def test_opus_flag_launches_with_opus(brief: Path, tmp_path: Path) -> None:
+    out = _run(AVVIA, tmp_path, tmp_path / "bin", "--opus", "prova", str(brief))
+    assert out.returncode == 0 and out.stdout == "ab12cd34\n", out.stderr
+    args = (tmp_path / "bin" / "claude-args").read_text(encoding="utf-8").split("\0")[:-1]
+    assert args[3:5] == ["--model", "opus"]
 
 
 def test_missing_brief_stops_before_launching(brief: Path, tmp_path: Path) -> None:
@@ -98,7 +105,7 @@ ERRORI_TAPPA = """| # | Errore | Gravità | Fase/Task | Regola applicata |
 """
 GH_PRS = r"""#!/usr/bin/env bash
 case "$*" in
-  *"pr list"*) for i in 1 2 3 4 5 6; do printf '%s\t%s\t%s\t%s\t%s\n' "8$i" "Città più lunga del previsto per il titolo n. $i" 6 1 1; done ;;
+  *"pr list"*) for i in 1 2 3 4 5 6; do printf '%s\t%s\t%s\t%s\t%s\t%s\n' "8$i" "Città più lunga del previsto per il titolo n. $i" 6 1 1 $((i-1)); done ;;
   *) exit 1 ;;
 esac
 """
@@ -136,6 +143,8 @@ def test_busy_repo_fits_in_ten_lines_and_writes_nothing(app: Path, tmp_path: Pat
     assert len(lines) <= 10, out.stdout
     assert lines[0] == "PR aperte: 6"
     assert lines[1].startswith("  #81 Città più lunga") and lines[1].endswith("verdi 6, rossi 1, in corso 1")
+    assert lines[1].endswith("verdi 6, rossi 1, in corso 1"), lines[1]  # aperta da 0 giorni: non ferma
+    assert lines[3].endswith("in corso 1, ferma da 2g"), lines[3]
     assert "  … altre 2" in lines
     assert "Worktree oltre al principale: 1 (app-b)" in lines
     assert "Branch locali oltre a main: 2 (tappa-a tappa-b)" in lines

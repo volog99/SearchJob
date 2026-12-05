@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Stato dei lavori in al massimo 10 righe, senza scrivere nulla (solo `git fetch -q`): PR aperte con i controlli,
-# worktree e branch oltre a main, main rispetto a origin/main, errori dei registri.
+# («ferma da Nd» se aperta da più di 1 giorno), worktree e branch oltre a main, main rispetto a origin/main, errori dei registri.
 # Uso: scripts/stato-lavori.sh   (-h per l'aiuto)
 set -uo pipefail
 export LC_ALL=C.UTF-8  # titoli accorciati per caratteri, non per byte
@@ -11,20 +11,21 @@ root=$(git rev-parse --show-toplevel 2>/dev/null) || { echo "stato-lavori: non �
 cd "$(git -C "$root" worktree list --porcelain | sed -n '1s/^worktree //p')" || exit 1
 
 # PR: stessa classificazione dei controlli di scripts/pr-stato.sh, con una sola chiamata a gh per tutte
-if prs=$(gh pr list --state open --limit 50 --json number,title,statusCheckRollup --jq '.[] |
+if prs=$(gh pr list --state open --limit 50 --json number,title,createdAt,statusCheckRollup --jq '.[] |
     [.statusCheckRollup[]? | if .status == null then (if .state == "SUCCESS" then "ok" elif (.state == "PENDING" or .state == "EXPECTED") then "att" else "ko" end)
       elif .status != "COMPLETED" then "att"
       elif (.conclusion == "SUCCESS" or .conclusion == "SKIPPED" or .conclusion == "NEUTRAL") then "ok" else "ko" end] as $c
-    | "\(.number)\t\(.title)\t\($c|map(select(.=="ok"))|length)\t\($c|map(select(.=="ko"))|length)\t\($c|map(select(.=="att"))|length)"' 2>/dev/null); then
+    | "\(.number)\t\(.title)\t\($c|map(select(.=="ok"))|length)\t\($c|map(select(.=="ko"))|length)\t\($c|map(select(.=="att"))|length)\t\((now - (.createdAt|fromdateiso8601)) / 86400 | floor)"' 2>/dev/null); then
   n=$(printf '%s' "$prs" | grep -c . || true)
   echo "PR aperte: $n"
   shown=$n; [ "$n" -gt 5 ] && shown=4
   i=0
-  while IFS=$'\t' read -r num title ok ko att; do
+  while IFS=$'\t' read -r num title ok ko att days; do
     [ -n "$num" ] || continue
     i=$((i+1)); [ "$i" -le "$shown" ] || break
     [ "${#title}" -le 40 ] || title="${title:0:39}…"
-    echo "  #$num $title: verdi $ok, rossi $ko, in corso $att"
+    ferma=""; [ "${days:-0}" -ge 1 ] 2>/dev/null && ferma=", ferma da ${days}g"
+    echo "  #$num $title: verdi $ok, rossi $ko, in corso $att$ferma"
   done <<< "$prs"
   [ "$n" -gt "$shown" ] && echo "  … altre $((n-shown))"
 else
