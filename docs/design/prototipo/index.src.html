@@ -127,6 +127,22 @@ html,body{margin:0;height:100%;background:#0B0D12}
 .pz .pf-pg #profilo-fonti .li>div{display:grid;gap:3px}
 .pz .pf-pg .box>p.sm{line-height:20px}
 /* Statistiche */
+.pz .vchip{display:inline-flex;align-items:center;gap:6px}.pz .vchip .vd{flex:none}
+.pz .vchip b{font-size:15px;font-weight:600;font-variant-numeric:tabular-nums;min-width:16px}
+.pz .vchip.vh b{color:var(--acc)}.pz .vchip.vl b{color:var(--tx3)}
+.pz .f-sco{gap:8px}.pz .vlab{white-space:nowrap}
+.pz .f-best{grid-template-columns:156px minmax(0,1fr) 156px 16px!important}
+.pz .f-gauge{grid-template-columns:auto auto minmax(0,1fr)!important;align-items:center!important}
+.pz .vpick{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:6px}
+.pz .vpick button{display:grid;justify-items:center;gap:2px;padding:8px 2px;border:1px solid var(--line2);border-radius:8px;background:var(--s1);color:var(--tx2);font:inherit;cursor:pointer;min-width:0}
+.pz .vpick button:hover{border-color:var(--field)}
+.pz .vpick button[aria-checked=true]{border-color:var(--acc);box-shadow:inset 0 0 0 1px var(--acc);color:var(--tx);background:var(--s3)}
+.pz .vpick b{font-size:14px;line-height:18px}.pz .vpick span{font-size:11px;line-height:14px;color:var(--tx3);text-align:center}
+.pz .st-vl{display:inline-flex;align-items:center;gap:6px}
+.pz .tb tr.cg td{height:auto;padding:12px 12px 6px;font-size:12px;line-height:16px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--tx3);background:var(--s1);border-left:0}
+.pz .f-seg.lvl{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));width:100%}
+.pz .f-seg.lvl button{height:auto;min-height:40px;padding:4px 6px;flex-direction:column;gap:0;justify-content:center;font-size:12px;line-height:16px}
+.pz .f-seg.lvl .c{font-size:11px;line-height:14px}
 .pz .st-leg{display:flex;gap:20px;flex-wrap:wrap;font-size:12px;color:var(--tx3);margin:-8px 0 16px}
 .pz .st-leg i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:-1px}
 .pz .st-kpi{grid-template-columns:repeat(4,minmax(0,1fr))!important;margin-bottom:20px}
@@ -248,12 +264,12 @@ const BRG={rossi:115,interporto:8,emiliana:96,gardini:238,coop:284,felsinea:312,
 function mapLbl(pts,cx,cy){const w=112,h=18,C=[[cx,cy-22],[cx,cy+24],[cx+72,cy+4],[cx-72,cy+4]],hit=c=>pts.filter(p=>Math.abs(p[0]-c[0])<w/2+15&&Math.abs(p[1]-c[1]+4)<h/2+15).length;
  const c=C.slice().sort((a,b)=>hit(a)-hit(b))[0];return '<rect x="'+(c[0]-w/2)+'" y="'+(c[1]-13)+'" width="'+w+'" height="'+h+'" rx="4" fill="var(--s1)" opacity=".9"/><text x="'+c[0]+'" y="'+c[1]+'" text-anchor="middle" font-size="11" fill="var(--tx2)">Centro di Bologna</text>'}
 function annMap(L){const cx=300,cy=206,s=7.2,P=a=>{const r=BRG[a.id]*Math.PI/180;return [cx+a.km*s*Math.sin(r),cy-a.km*s*Math.cos(r)]},R=S.fmin?S.fmin*.6*s:0;
- const pins=L.map(a=>{const p=P(a),on=a.id===S.sel,hi=a.sc>=SOGLIA;return '<a href="#annunci-'+a.id+'" aria-label="'+esc(a.co)+', '+a.sc+' punti, '+a.min+' minuti"><title>'+esc(a.co)+' · '+a.sc+' · '+a.min+' min</title><circle cx="'+p[0].toFixed(1)+'" cy="'+p[1].toFixed(1)+'" r="'+(on?15:12)+'" fill="'+(a.scam?'var(--wa-s)':hi?'var(--tx)':'var(--s3)')+'" stroke="'+(on?'var(--tx)':a.scam?'var(--wa)':'var(--line2)')+'" stroke-width="'+(on?2:1)+'"/><text x="'+p[0].toFixed(1)+'" y="'+(p[1]+4).toFixed(1)+'" text-anchor="middle" font-size="11" font-weight="600" fill="'+(hi&&!a.scam?'var(--acc-ink)':'var(--tx)')+'">'+a.sc+'</text></a>'}).join('');
+ const pins=L.map(a=>{const p=P(a),on=a.id===S.sel,hi=a.sc>=SOGLIA;return '<a href="#annunci-'+a.id+'" aria-label="'+esc(a.co)+', '+a.sc+' punti, '+a.min+' minuti"><title>'+esc(a.co)+' · '+a.sc+' · '+a.min+' min</title><circle cx="'+p[0].toFixed(1)+'" cy="'+p[1].toFixed(1)+'" r="'+(on?15:12)+'" fill="'+(a.scam?'var(--wa-s)':hi?'var(--tx)':'var(--s3)')+'" stroke="'+(on?'var(--tx)':a.scam?'var(--wa)':'var(--line2)')+'" stroke-width="'+(on?2:1)+'"/><text x="'+p[0].toFixed(1)+'" y="'+(p[1]+4).toFixed(1)+'" text-anchor="middle" font-size="11" font-weight="600" fill="'+(hi&&!a.scam?'var(--acc-ink)':'var(--tx)')+'">'+vOf(a.sc)+'</text></a>'}).join('');
  return '<section class="box f-z" style="min-height:0;display:flex;flex-direction:column" aria-label="Mappa degli annunci"><svg viewBox="0 0 600 412" style="flex:1;min-height:0;width:100%;display:block" role="group" aria-label="'+L.length+' annunci sulla mappa">'+
  '<rect width="600" height="412" fill="var(--s1)"/>'+
  (R?'<circle cx="'+cx+'" cy="'+cy+'" r="'+R.toFixed(1)+'" fill="rgba(239,240,243,.04)" stroke="var(--tx2)" stroke-dasharray="4 4"/><text x="'+cx+'" y="'+(cy-R-6).toFixed(1)+'" text-anchor="middle" font-size="12" fill="var(--tx2)">circa '+S.fmin+' min</text>':'')+
  '<rect x="'+(cx-7)+'" y="'+(cy-7)+'" width="14" height="14" rx="3" fill="var(--tx)"/>'+mapLbl(L.map(P),cx,cy)+pins+'</svg>'+
- '<div class="f-foot"><span>'+L.length+' annunci · numero = punteggio · cerchio chiaro = sopra la soglia '+SOGLIA+'</span><span class="sp"></span><span class="t3">Minuti in auto · mezzi pubblici: non ancora</span></div></section>'}
+ '<div class="f-foot"><span>'+L.length+' annunci · numero = voto su 10 · cerchio chiaro = voto '+vS()+' o più</span><span class="sp"></span><span class="t3">Minuti in auto · mezzi pubblici: non ancora</span></div></section>'}
 const homeStrip=()=>S.home?'':'<div class="note" style="align-items:center;padding:8px 12px;margin:0 0 12px;flex:none">'+ic('pin','t2')+'<span class="sm" style="flex:1;min-width:0">Tragitti in auto stimati dal centro di Bologna, la zona che cerchi. Con il tuo indirizzo parto dal centro del tuo comune: la via resta sul PC. Mezzi pubblici: non ancora.</span><label class="vh" for="home-in">Indirizzo di casa</label><div class="f" style="width:240px;flex:none"><input id="home-in" placeholder="Via e numero civico" autocomplete="street-address"></div><button class="b s xs" data-home>Usa questo indirizzo</button></div>';
 const apTxt=a=>a.ap.k==='email'?'per email, all\'indirizzo dell\'annuncio':a.ap.k==='inpa'?'domanda su InPA con SPID: la presenti tu, io preparo i dati':'modulo online '+a.ap.sys+(getV('c.mode')==='Da solo'?': lo compila e lo invia l\'agente, entro le tue regole; si ferma su CAPTCHA e domande nuove':': lo compilo io, «Invia» lo premi tu');
 const C=[
@@ -300,7 +316,19 @@ const P={};
 const kpi=(l,v,x,extra)=>'<div style="padding:12px 16px'+(extra||'')+'"><div class="sm t3">'+l+'</div><div class="row" style="gap:8px;margin-top:4px"><span class="num-n">'+v+'</span>'+x+'</div></div>';
 /* ---------- Variante F: Pannello e Annunci ricomposti (stessi dati, rotte e azioni) ---------- */
 const F_NOW=10+42/60,F_H0=8,F_H1=20,fPos=h=>((h-F_H0)/(F_H1-F_H0)*100).toFixed(2)+'%';
-const fScore=(x,big)=>'<div class="f-sco"><b>'+x.sc+'</b><span class="f-bar" aria-hidden="true"><i style="width:'+x.sc+'%"></i><u style="left:'+SOGLIA+'%"></u></span></div>';
+/* Voto da 1 a 10 con quadrante di precisione: 10 tacche e una lancetta. 1–4 grigio, 5–6 chiaro, 7–10 arancio, 10 con doppio anello */
+const VLAB=['','Da evitare','Pessimo','Scarso','Debole','Sufficiente','Discreto','Buono','Molto buono','Ottimo','Eccellente'];
+const vOf=sc=>Math.max(1,Math.min(10,Math.round(sc/10)));
+const vS=()=>vOf(SOGLIA);
+const vCol=v=>v>=7?'var(--acc)':v>=5?'#C9CBCD':'#77797D';
+function dial(v,s){const c=vCol(v),P=(r,a)=>[20+r*Math.cos(a*Math.PI/180),20+r*Math.sin(a*Math.PI/180)].map(n=>n.toFixed(2));let t='';
+ for(let i=0;i<10;i++){const a=135+(i+.5)*27,p=P(11.5,a),q=P(16,a);t+='<line x1="'+p[0]+'" y1="'+p[1]+'" x2="'+q[0]+'" y2="'+q[1]+'" stroke="'+(i<v?c:'#3A3C40')+'" stroke-width="2.4" stroke-linecap="round"/>'}
+ const n=P(9.5,135+(v-.5)*27),hc=v>=7?c:'#EFF0F3';
+ return '<svg class="vd" width="'+s+'" height="'+s+'" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="19" fill="#1A1B1E" stroke="'+(v>=7?c:'#4A4C50')+'" stroke-width="'+(v===10?1.6:1)+'"/>'+(v===10?'<circle cx="20" cy="20" r="17.3" fill="none" stroke="'+c+'" stroke-width=".8"/>':'')+t+'<line x1="20" y1="20" x2="'+n[0]+'" y2="'+n[1]+'" stroke="'+hc+'" stroke-width="1.6" stroke-linecap="round"/><circle cx="20" cy="20" r="2" fill="'+hc+'"/></svg>'}
+const vChip=sc=>{const v=vOf(sc);return '<span class="vchip v'+(v>=7?'h':v>=5?'m':'l')+'" title="Voto '+v+' su 10 · '+VLAB[v]+' · '+sc+' punti">'+dial(v,24)+'<b>'+v+'</b></span>'};
+const vPick=()=>'<div class="vpick" role="radiogroup" aria-label="Voto minimo per gli avvisi">'+[1,2,3,4,5,6,7,8,9,10].map(n=>'<button type="button" role="radio" aria-checked="'+(n===vS())+'" data-vsog="'+n+'" title="'+VLAB[n]+'">'+dial(n,28)+'<b>'+n+'</b><span>'+VLAB[n]+'</span></button>').join('')+'</div>';
+document.addEventListener('click',e=>{const b=e.target.closest('[data-vsog]');if(!b||(S.edit&&b.closest('#page')))return;e.preventDefault();const n=+b.dataset.vsog;if(n===vS())return;stSet('soglia',n*10-5);const x=$('[data-vsog="'+n+'"]');x&&x.focus()});
+const fScore=(x,big)=>'<div class="f-sco">'+vChip(x.sc)+'<span class="sm t3 vlab">'+VLAB[vOf(x.sc)]+'</span></div>';
 const fDay=()=>{let h='';for(let k=F_H0;k<=F_H1;k+=2)h+='<span class="f-hr" style="left:'+fPos(k)+'">'+k+'</span>';
  return '<div class="f-day" role="img" aria-label="Oggi dalle 8 alle 20: adesso sono le 10:42, ricerca delle 10:30 in corso, prossima ricerca alle 14:30, colloquio alle 16:30"><div class="f-rail">'+
  '<span class="f-tr"></span><span class="f-past" style="width:'+fPos(F_NOW)+'"></span>'+h+
@@ -324,7 +352,7 @@ P.pannello=()=>{if(G.first)return pFirst();const top=A.filter(a=>a.nw);const spa
  ag.map(r=>'<a class="f-agr" href="'+r[5]+'"><span class="f-dt"><small>'+r[0]+'</small><b>'+r[1]+'</b></span><span style="min-width:0"><span class="t" style="display:block">'+r[3]+'</span><span class="x" style="display:block">'+(r[2]?'<span class="h">'+r[2]+'</span>, ':'')+r[4]+'</span></span><span class="f-go">'+r[6]+ic('right','s')+'</span></a>').join('')+
  '<div class="f-agf">'+ic('cal','s')+'<span>Altre 9 in attesa di risposta</span><span class="sp"></span><a href="#candidature" class="t2">Candidature</a></div></section></div>'+
  '<div class="f-cols">'+
- '<section class="box f-z f-sage"><div class="bh"><h2>Nuovi annunci migliori</h2><span class="sm t3">arrivati oggi, sopra la soglia '+SOGLIA+'</span><span class="sp"></span><a class="b g xs" href="#annunci" data-gonew>Tutti e 14 nuovi</a></div>'+
+ '<section class="box f-z f-sage"><div class="bh"><h2>Nuovi annunci migliori</h2><span class="sm t3">arrivati oggi, voto '+vS()+' o più</span><span class="sp"></span><a class="b g xs" href="#annunci" data-gonew>Tutti e 14 nuovi</a></div>'+
  top.map(a=>'<a class="f-best" href="#annunci-'+a.id+'">'+fScore(a)+'<span style="min-width:0"><span class="f-ttl" style="display:block">'+esc(a.t)+'</span><span class="f-sub" style="display:block">'+esc(a.co)+', '+esc(a.pl)+'</span></span><span class="f-km"><span style="display:block">'+a.min+' min</span><span class="sm t3" style="display:block">'+esc(a.ct)+'</span></span>'+ic('right','t3')+'</a>').join('')+fSrc()+'</section>'+
  '<section class="box f-z f-sand"><div class="bh"><h2>Ricerche</h2><span class="sp"></span><button class="b g xs" data-act="newsearch" aria-haspopup="dialog">'+ic('plus','s')+'Nuova ricerca</button></div>'+
  '<div class="f-run">'+(G.busy?
@@ -335,7 +363,7 @@ P.pannello=()=>{if(G.first)return pFirst();const top=A.filter(a=>a.nw);const spa
  srRows()+
  '</section></div>'+
  '<section class="box f-kpi f-z" style="order:-1" aria-label="Numeri della settimana">'+
- '<div class="f-k"><div class="f-lbl">Annunci nuovi oggi</div><div class="f-kr"><span class="f-n">14</span><span class="f-spark" role="img" aria-label="Ultimi 7 giorni: '+spark.join(', ')+'">'+spark.map(v=>'<i style="height:'+Math.round(v/sx*30)+'px"></i>').join('')+'</span></div><div class="f-kx">3 sopra la soglia '+SOGLIA+'</div></div>'+
+ '<div class="f-k"><div class="f-lbl">Annunci nuovi oggi</div><div class="f-kr"><span class="f-n">14</span><span class="f-spark" role="img" aria-label="Ultimi 7 giorni: '+spark.join(', ')+'">'+spark.map(v=>'<i style="height:'+Math.round(v/sx*30)+'px"></i>').join('')+'</span></div><div class="f-kx">3 con voto '+vS()+' o più</div></div>'+
  '<div class="f-k"><div class="f-lbl">Candidature inviate</div><div class="f-kr"><span class="f-n">14</span><span class="f-spark" role="img" aria-label="Totale per settimana: '+steps.join(', ')+'">'+steps.map(v=>'<i style="height:'+Math.max(2,Math.round(v/14*30))+'px"></i>').join('')+'</span></div><div class="f-kx">+3 questa settimana</div></div>'+
  '<div class="f-k"><div class="f-lbl">Risposte ricevute</div><div class="f-kr"><span class="f-n">2<small> su 14</small></span></div><div class="f-kx">Gardini: colloquio · Coop: offerta dopo il colloquio</div></div>'+
  '<div class="f-k"><div class="row f-lbl"><span>Spesa AI di dicembre</span><span class="sp"></span><a href="#impostazioni-ai" class="t3">Budget</a></div><div class="f-kr"><span class="f-n">0,38 €<small> di '+eurS(capTot())+' €</small></span></div><div class="f-bud" role="img" aria-label="Usato il 5% dei tetti dei provider; al 3 dicembre il ritmo del mese è il 10%"><i style="width:5.4%"></i><u style="left:9.7%"></u></div><div class="f-kx" style="margin-top:8px">sotto il ritmo del mese</div></div></section>'+
@@ -380,19 +408,19 @@ P.annunci=(arg)=>{if(AN[arg]){S.sel=arg;if(!vis().some(x=>x.id===arg))S.tab='tut
  '<div class="f-bar2"><div class="f-seg" role="tablist" aria-label="Viste degli annunci">'+tabs.map(t=>'<button role="tab" aria-selected="'+(S.tab===t[0])+'" data-tab="'+t[0]+'">'+t[1]+'<span class="c">'+t[2]+'</span></button>').join('')+'</div>'+
  '<span class="sp"></span>'+fmBtn('min')+fmBtn('ct')+fmBtn('ord')+'<div class="f-seg" role="radiogroup" aria-label="Vista" style="margin-left:4px"><button role="radio" aria-checked="'+!S.map+'" data-amap="0">Elenco</button><button role="radio" aria-checked="'+!!S.map+'" data-amap="1">'+ic('pin','s')+'Mappa</button></div></div>'+homeStrip()+cmpBar()+
  '<div class="f-split">'+(S.map?annMap(L):
- '<section class="box f-z" style="overflow:auto;min-height:0;display:flex;flex-direction:column" aria-label="Elenco degli annunci"><table class="f-tb"><thead><tr><th style="width:116px">Punteggio</th><th>Annuncio</th><th class="r" style="width:80px">Tragitto</th><th style="width:96px">Fonte</th><th style="width:44px"><span class="vh">Salva</span></th></tr></thead><tbody>'+
- up.map(row).join('')+(dn.length?'<tr class="cut"><td colspan="5"><div class="row" style="gap:8px"><span>Sotto la soglia '+SOGLIA+': non ti avviso, li tengo qui</span><span class="sp"></span><a href="#preferenze-soglia" class="t3">Cambia soglia</a></div></td></tr>':'')+dn.map(row).join('')+
+ '<section class="box f-z" style="overflow:auto;min-height:0;display:flex;flex-direction:column" aria-label="Elenco degli annunci"><table class="f-tb"><thead><tr><th style="width:156px">Voto</th><th>Annuncio</th><th class="r" style="width:80px">Tragitto</th><th style="width:96px">Fonte</th><th style="width:44px"><span class="vh">Salva</span></th></tr></thead><tbody>'+
+ up.map(row).join('')+(dn.length?'<tr class="cut"><td colspan="5"><div class="row" style="gap:8px"><span>Sotto il voto '+vS()+': non ti avviso, li tengo qui</span><span class="sp"></span><a href="#preferenze-soglia" class="t3">Cambia soglia</a></div></td></tr>':'')+dn.map(row).join('')+
  (L.length?'':'<tr><td colspan="5" class="t3" style="height:96px;text-align:center">'+(S.fmin?'Nessun annuncio entro '+S.fmin+' minuti in questa vista. <button class="b g xs" data-fmv="min|0">Togli il filtro</button>':S.fct?'Nessun annuncio con contratto «'+S.fct.toLowerCase()+'» in questa vista. <button class="b g xs" data-fct="">Togli il filtro</button>':'Nessun annuncio salvato. Premi Salva su un annuncio per ritrovarlo qui.')+'</td></tr>')+
  '</tbody></table><span class="sp"></span><div class="f-foot"><span>'+L.length+' in questa vista di prova</span><span class="sp"></span><span class="row" style="gap:4px"><kbd>J</kbd><kbd>K</kbd> scorri <kbd style="margin-left:8px">C</kbd> candidati <kbd style="margin-left:8px">S</kbd> salva</span></div></section>')+
  '<aside class="box f-dl f-z f-sage" aria-label="Annuncio selezionato"><div class="f-dh">'+
- '<div class="f-gauge"><span class="f-big">'+a.sc+'<small>/100</small></span><div class="f-scale" role="img" aria-label="Punteggio '+a.sc+' su 100, soglia '+SOGLIA+'"><span class="tr"></span><span class="fl" style="width:'+a.sc+'%"></span><span class="th" style="left:'+SOGLIA+'%"></span><span class="tl" style="left:'+SOGLIA+'%">soglia '+SOGLIA+'</span><span class="e" style="left:0">0</span><span class="e" style="right:0">100</span></div></div>'+
+ '<div class="f-gauge">'+dial(vOf(a.sc),56)+'<div><span class="f-big">'+vOf(a.sc)+'<small>/10</small></span><div class="sm t2" style="white-space:nowrap">'+VLAB[vOf(a.sc)]+' · '+a.sc+' punti</div></div><div class="f-scale" role="img" aria-label="Voto '+vOf(a.sc)+' su 10, avvisi da '+vS()+'"><span class="tr"></span><span class="fl" style="width:'+vOf(a.sc)*10+'%"></span><span class="th" style="left:'+(vS()-1)*10+'%"></span><span class="tl" style="left:'+(vS()-1)*10+'%">avvisi da '+vS()+'</span><span class="e" style="left:0">1</span><span class="e" style="right:0">10</span></div></div>'+
  '<h2>'+esc(a.t)+'</h2><div class="t2">'+esc(a.co)+', '+esc(a.pl)+'</div>'+
  (a.scam?'<div class="note" role="'+(S.scamAsk?'alertdialog':'note')+'" style="margin-top:12px;display:block;border-color:var(--wa)"><div class="row" style="gap:8px">'+ic('alert','" style="color:var(--wa)')+'<b style="font-weight:600">Controlla prima di candidarti: '+a.scam.length+' segni di possibile truffa</b></div><ul class="sm t2" style="margin:8px 0 0;padding-left:20px">'+a.scam.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>'+
   (S.scamAsk?'<p class="sm" style="margin:8px 0">Se ti candidi, non mandare documenti né soldi e rispondi solo da canali ufficiali. Procedo con la bozza?</p><div class="row" style="gap:8px"><button class="b s xs" data-scam="go">Crea la bozza lo stesso</button><button class="b g xs" data-scam="no">Annulla</button></div>':'<div class="row" style="gap:8px;margin-top:8px"><button class="b g xs" data-scam="hide">Segnala e nascondi l\'azienda</button><a class="b g xs" href="https://www.commissariatodips.it" target="_blank" rel="noopener">Polizia Postale</a></div>')+'</div>':'')+
  '<div class="row" style="margin-top:16px;gap:8px;flex-wrap:wrap">'+(sent?'<a class="b s" href="#candidature-'+a.id+'">'+ic('send')+'Vai alla candidatura</a>':a.scam?'<button class="b s" data-scam="ask">'+ic('send')+'Candidati…</button>':'<button class="b p" data-act="apply">'+ic('send')+'Candidati<kbd>C</kbd></button>')+
  '<button class="b s" data-act="save" aria-pressed="'+S.saved.has(a.id)+'" title="'+(S.saved.has(a.id)?'Salvato: premi per togliere dai salvati':'Salva tra gli annunci salvati')+'">'+ic('bmk')+(S.saved.has(a.id)?'Salvato'+ic('check','s'):'Salva')+'<kbd>S</kbd></button><button class="b g" data-wv="eval" title="Rifà la valutazione con i criteri di adesso">'+ic('redo','s')+'Rivaluta</button><button class="b g" data-cmp="'+a.id+'" aria-pressed="'+S.cmp.includes(a.id)+'">'+(S.cmp.includes(a.id)?'Nel confronto':'Confronta')+'</button><span class="sp"></span><button class="b g" style="width:36px;flex:none;padding:0" data-act="todo" aria-label="Apri l\'originale su '+a.src+'" title="Apri l\'originale su '+a.src+'" data-msg="Nel prototipo i siti esterni non si aprono: nell\'app apre l\'annuncio su '+a.src+'">'+ic('ext')+'</button></div>'+
  '<p class="sm t3" style="margin-top:8px">'+(sent?'Hai già una candidatura per questo annuncio.':getV('c.mode')==='Da solo'?'Prepara lettera e CV adattati. Da '+getV('c.min')+' punti in su l\'agente invia da solo, entro le tue regole; se serve si ferma e ti chiede.':'Prepara lettera e CV adattati: controlli tu e invii tu.')+'</p><a href="#cv-'+a.id+'" class="row t2" style="margin-top:8px;gap:8px;width:max-content">'+ic('file','t3')+'Crea CV per questo annuncio</a></div>'+
- '<div style="padding:16px 20px;border-bottom:1px solid var(--line)"><div class="row" style="margin-bottom:12px"><h3>Perché '+a.sc+'</h3><span class="sp"></span><span class="sm t2">'+a.req[0]+' dei tuoi '+a.req[1]+' requisiti</span></div>'+
+ '<div style="padding:16px 20px;border-bottom:1px solid var(--line)"><div class="row" style="margin-bottom:12px"><h3>Perché '+vOf(a.sc)+'/10</h3><span class="sp"></span><span class="sm t2">'+a.req[0]+' dei tuoi '+a.req[1]+' requisiti</span></div>'+
  '<ul class="f-why">'+a.why.map(w=>'<li'+(w[0]?'':' class="no"')+'>'+ic(w[0]?'check':'alert','s')+'<span>'+esc(w[1])+'</span></li>').join('')+'</ul></div>'+
  '<dl class="kv" style="grid-template-columns:88px minmax(0,1fr);padding:16px 20px;margin:0"><dt>Contratto</dt><dd>'+esc(a.cf)+'</dd><dt>Stipendio</dt><dd>'+esc(a.pay)+'</dd><dt>Tragitto</dt><dd>'+esc(tripT(a))+(S.home?'':' · <a href=\"#profilo-dati\" class=\"t2\">aggiungi l\'indirizzo</a>')+'</dd><dt>Scadenza</dt><dd>'+(a.ct==='Concorso'?'<b style="color:var(--wa)">'+esc(a.due)+'</b> · domanda solo online, con SPID, su <button class="cv-src" style="font-size:14px;text-decoration:underline" data-act="todo" data-msg="Nell\'app si apre la pagina del bando su inpa.gov.it">InPA</button></dd><dt>Requisiti del bando</dt><dd>Diploma: sì, Diploma_2018.pdf · maggiore età: sì · patente B: sì, dal Profilo':esc(a.due))+'</dd><dt>Candidatura</dt><dd>'+esc(apTxt(a))+'</dd><dt>Trovato</dt><dd>'+a.src+(a.man?' ('+a.man+')':'')+', '+(/\d:/.test(a.at)?'oggi alle '+a.at:a.at)+'</dd><dt>Azienda</dt><dd><a href="#aziende-'+coId(a.co)+'">'+esc(a.co)+'</a></dd></dl>'+
  '</aside></div></main>'};
@@ -1156,10 +1184,10 @@ function wvSearch(name){const WVS=WVSf(),rows=A.slice(0,7),N=[],t0=.75,ev=3.7,AP
   '<section class="box"><div class="bh"><h2>Annunci nuovi</h2><span class="sp"></span><span class="sm t3">in ordine di arrivo · i primi 7 di 14</span></div><table class="tb wv-tb"><thead><tr><th>Annuncio</th><th style="width:120px">Fonte</th><th style="width:150px">Punteggio</th></tr></thead><tbody><tr class="wv-ph" data-wt="-9" data-wo="'+N[0]+'"><td colspan="3" class="sm t3">Arrivano qui mentre le fonti rispondono…</td></tr>'+tr+'</tbody></table></section>'+
   '<div class="box up-sum" data-wt="'+(end-.3).toFixed(2)+'"><div style="flex:1;min-width:220px"><div style="font-weight:500">47 raccolti, 14 nuovi, '+ok.length+' sopra la soglia</div><div class="sm t2">Lever non ha risposto: riprovo alle 10:45 e ti avviso solo se trovo qualcosa sopra '+SOGLIA+'.</div></div><button class="b p" data-wv="toann">Apri gli annunci</button></div></div></div></div></div>',end)}
 /* Valutazione di un annuncio, sul posto: barra fino alla tacca della soglia, poi il punteggio, poi i motivi */
-function wvEval(){const d=$('.f-dl'),a=AN[S.sel];if(!d||!a)return;d.classList.add('wp');const k=SOGLIA/a.sc,T=.9,tk=(T*Math.min(1,k)*.6).toFixed(2);
- const fl=d.querySelector('.f-scale .fl');fl.dataset.wk='0:0,'+tk+':'+Math.min(SOGLIA,a.sc)+','+(+tk+.22).toFixed(2)+':'+Math.min(SOGLIA,a.sc)+','+T+':'+a.sc;fl.dataset.wp='w';
+function wvEval(){const d=$('.f-dl'),a=AN[S.sel];if(!d||!a)return;d.classList.add('wp');const V=vOf(a.sc)*10,TH=(vS()-1)*10,k=TH/V,T=.9,tk=(T*Math.min(1,k)*.6).toFixed(2);
+ const fl=d.querySelector('.f-scale .fl');fl.dataset.wk='0:0,'+tk+':'+Math.min(TH,V)+','+(+tk+.22).toFixed(2)+':'+Math.min(TH,V)+','+T+':'+V;fl.dataset.wp='w';
  d.querySelector('.f-scale .tl').dataset.wl=tk;d.querySelector('.f-scale .th').dataset.wl=tk;
- const b=d.querySelector('.f-gauge .f-big');b.innerHTML='<span data-wk="'+fl.dataset.wk+'" data-wp="n">'+a.sc+'</span><small>/100</small>';
+ const b=d.querySelector('.f-gauge .f-big');b.innerHTML='<span data-wk="0:1,'+T+':'+vOf(a.sc)+'" data-wp="n">'+vOf(a.sc)+'</span><small>/10</small>';
  d.querySelectorAll('.f-why li').forEach((li,i)=>{li.classList.add('wp-i');li.dataset.wt=(T+.1+i*.07).toFixed(2);li.dataset.wl=li.dataset.wt});
  wpPlay(d,T+.6+a.why.length*.07,()=>d.classList.remove('wp'))}
 /* Adattamento del CV: la parola dell'annuncio e la riga del CV che la prova si accendono insieme */
@@ -1368,7 +1396,7 @@ const ZT={'Solleciti e scadenze':'f-ice','Riepilogo settimanale':'f-ice','Soglia
 const zt=t=>ZT[t]?' '+ZT[t]:'';
 const fsec=(id,t,body,x)=>'<section class="box'+zt(t)+'" id="preferenze-'+id+'"><div class="bh"><h2>'+t+'</h2><span class="sp"></span>'+(x||'')+'</div><div style="padding:16px;display:grid;gap:16px">'+body+'</div></section>';
 const exBox=()=>'<div id="pf-exbox">'+(S.pf.ex.length?'<div class="row" style="gap:8px;flex-wrap:wrap">'+S.pf.ex.map((w,i)=>'<span class="chip on" style="cursor:default;padding-right:4px">'+esc(w)+'<button class="b g xs" style="width:20px;height:20px;padding:0" data-exrm="'+i+'" aria-label="Togli «'+esc(w)+'»">'+ic('x','s')+'</button></span>').join('')+'</div>':'<p class="sm t3">Nessuna parola esclusa: vedi tutti gli annunci della zona. Aggiungine una qui sotto.</p>')+'</div>';
-const thTxt=()=>'Sopra '+SOGLIA+' ti avviso e l\'annuncio va in «Sopra la soglia»; sotto resta in elenco, senza avviso. Ora '+A.filter(a=>a.sc>=SOGLIA).length+' dei '+A.length+' annunci di prova sono sopra.';
+const thTxt=()=>'Da voto '+vS()+' in su ti avviso e l\'annuncio va in «Sopra la soglia»; sotto resta in elenco, senza avviso. Ora '+A.filter(a=>a.sc>=SOGLIA).length+' dei '+A.length+' annunci di prova sono sopra.';
 P.preferenze=()=>'<main class="pg" style="padding:0;display:flex;flex-direction:column;overflow:hidden"><div style="flex:1;min-height:0;overflow:auto;padding:20px 28px">'+
  '<div class="ph"><div style="min-width:0"><h1>Preferenze</h1><p class="sub">Cosa cerchi: decide quali annunci vedi e come li valuto. Tutto è facoltativo: un campo vuoto vuol dire nessun limite.</p></div></div>'+
  '<div class="note sm t2" id="pf-st" style="align-items:center;padding:8px 16px;margin:-8px 0 16px">'+pfSt()+'</div>'+
@@ -1392,8 +1420,7 @@ P.preferenze=()=>'<main class="pg" style="padding:0;display:flex;flex-direction:
   '<div class="row" style="gap:8px"><button class="ai-sw" role="switch" aria-checked="'+!!S.pf.nost+'" data-pfsw><i></i><span>Includi gli annunci senza stipendio</span></button><span class="sm t3">come <a href="#annunci-felsinea" class="t2">Felsinea Trasporti</a></span></div>')+
  fsec('escludi','Parole da escludere',exBox()+'<div><div class="row" style="gap:8px"><div class="f" style="flex:1"><input id="pf-ex" aria-label="Parola da escludere" placeholder="Una parola o una frase, poi Invio"></div><button class="b s" data-exadd>Aggiungi</button></div>'+
   '<div class="help">Esclusione rigida: un annuncio che le contiene nel titolo o nel testo non lo vedi.</div></div>')+
- fsec('soglia','Soglia','<div class="row" style="gap:16px;align-items:flex-start"><div style="width:128px;flex:none"><label class="lb" for="pf-th">Soglia</label><div class="f"><input id="pf-th" inputmode="numeric" value="'+SOGLIA+'"><span class="t3" style="flex:none">su 100</span></div></div><p class="sm t2" style="flex:1;min-width:0;margin-top:24px" id="pf-thx">'+thTxt()+'</p></div>'+
-  '<div class="meter" role="img" aria-label="Soglia a '+SOGLIA+' su 100"><i class="acc" id="pf-thm" style="width:'+SOGLIA+'%"></i></div>'+
+ fsec('soglia','Soglia','<div class="lb" style="margin:0">Avvisami per gli annunci con voto da</div>'+vPick()+'<p class="sm t2" style="margin:0" id="pf-thx">'+thTxt()+'</p>'+
   '<div class="row sm" style="gap:16px"><a href="#annunci" data-gosoglia>Vedi gli annunci sopra la soglia</a><span class="t3">È la stessa di <a href="#impostazioni-valutazione-soglia" class="t2">Impostazioni › Valutazione degli annunci</a>: si applica subito.</span></div>')+
  '</div></div></div>'+
  '</main>';
@@ -1876,7 +1903,6 @@ ST.log=[
  {id:1,w:'oggi 10:12',k:'every',l:'Ricerca automatica ogni',sec:'fonti',a:6,b:4,u:'ore',who:'Tu'},
  {id:2,w:'oggi 9:40',l:'Lever',sec:'fonti',txt:'Attiva → Errore',who:'Il sistema, dopo 3 tentativi',nu:1},
  {id:3,w:'1 dic',k:'bk.auto',l:'Backup automatico',sec:'sicurezza',a:'Spento',b:'Ogni settimana',who:'Tu'},
- {id:4,w:'29 nov',l:'Profilo dai documenti',sec:'generale',txt:'3 dati dalla busta paga di ottobre',who:'Il sistema',fx:()=>{ST.ui.docsOff=1},fxu:'Tolti dal profilo i 3 dati della busta paga di ottobre'},
  {id:5,w:'28 nov',k:'w.km',l:'Oltre il raggio',sec:'valutazione',a:10,b:12,u:'punti',who:'Il sistema, da 4 scarti «troppo lontano»'},
  {id:6,w:'27 nov',k:'soglia',l:'Soglia',sec:'valutazione',a:70,b:65,u:'su 100',who:'Tu'},
  {id:7,w:'21 nov',l:'Più utenti e accesso con password',sec:'sicurezza',txt:'Spento → Acceso',who:'Tu',nu:1,why:'Bloccato: ci sono 3 utenti'},
@@ -2108,34 +2134,69 @@ const slRow=()=>{const st=SL.saved?'<span class="bd ok">Attiva</span>':SL.pend?'
  SL.pend?'<div class="sm t2" style="margin-top:4px">'+esc(SLQ[SL.q].t)+'</div>':'<div class="sm t3" style="margin-top:4px">'+(SL.user?'Aggiunto da te oggi.':'Pagina carriere di Rossi Logistica, proposta dalla scoperta fonti il 2 dic.')+' La imparo una volta, poi la leggo senza AI.</div>')+
  '<div class="row" style="gap:4px;margin:8px 0 0 -8px;flex-wrap:wrap">'+(SL.saved?'<button class="b g xs" data-sl="relog">Rifai accesso</button>'+(SL.cred?'<button class="b g xs" data-sl="forget">Dimentica credenziali</button>':'')+'<button class="b g xs" data-sl="open" aria-haspopup="dialog">Rivedi l\'apprendimento</button>':
  '<button class="b s xs" data-sl="open" aria-haspopup="dialog">'+(SL.pend?'Rispondi e riprendi':SL.i?'Apri':'Impara questo sito')+'</button>')+'</div></div></div>'};
+/* Criteri e pesi a 4 livelli: scegli quanto conta ogni criterio, i punti li calcola il sistema */
+const LVN=['Non conta','Poco','Conta','Molto'];
+const LVV={'w.ct':[0,3,5,10],'w.mode':[0,5,10,20],'w.lv':[0,5,10,20],'w.tu':[0,3,5,10],'w.tux':[0,5,10,20],'w.km':[0,6,12,20],'w.pay':[0,5,10,20],'w.req':[100,70,50,30],
+ 'w.fresh':[0,2,4,8],'w.ben':[0,2,4,8],'w.plus':[0,3,5,10],'w.exp':[0,5,10,20],'w.agz':[0,3,6,12],'w.ora':[0,5,10,20]};
+/* Valori iniziali dei criteri nuovi (livello «Conta», «Poco» per l'agenzia) e nomi per il Registro */
+[['w.fresh',4],['w.ben',4],['w.plus',5],['w.exp',10],['w.agz',3],['w.ora',10],['w.mode',10],['w.lv',10]].forEach(x=>{if(ST.v[x[0]]==null)ST.v[x[0]]=x[1]});
+Object.assign(LVV,{'a.old':[0,5,10,20],'a.rep':[0,3,5,10],'a.min':[0,8,15,25],'a.gone':[0,8,15,25],'a.city':[0,3,5,10],'a.due':[0,1,2,5],'a.ld':[0,2,3,6],'a.nopay':[0,2,4,8],'a.vague':[0,3,5,10],'a.mail':[0,2,4,8]});
+[['a.nopay',2],['a.vague',3],['a.mail',2]].forEach(x=>{if(ST.v[x[0]]==null)ST.v[x[0]]=x[1]});
+Object.assign(LBL,{'a.nopay':['Stipendio non indicato','valutazione','punti'],'a.vague':['Testo vago','valutazione','punti'],'a.mail':['Contatto solo con email personale','valutazione','punti']});
+Object.assign(LBL,{'w.fresh':['Annuncio appena uscito','valutazione','punti'],'w.ben':['Benefit','valutazione','punti'],'w.plus':['Competenze in più','valutazione','punti'],'w.exp':['Esperienza richiesta più alta','valutazione','punti'],'w.agz':['Annuncio di un\'agenzia','valutazione','punti'],'w.ora':['Orario diverso','valutazione','punti'],'w.mode':['Modo di lavorare diverso','valutazione','punti'],'w.lv':['Livello diverso','valutazione','punti']});
+function lvlc(k,sign,l){const V=LVV[k],cur=+getV(k),i=isNaN(cur)?2:V.reduce((b,v,j)=>Math.abs(v-cur)<Math.abs(V[b]-cur)?j:b,0);
+ return '<div class="f-seg lvl" role="radiogroup" aria-label="'+esc(l)+'">'+V.map((v,j)=>'<button type="button" role="radio" aria-checked="'+(j===i)+'" data-lvl="'+k+'|'+v+'" title="'+(k==='w.req'?(j?'Punteggio al massimo '+v+', voto '+vOf(v):'Nessun tetto'):(v?sign+v+' punti':'Nessun effetto'))+'">'+LVN[j]+'<span class="c">'+(k==='w.req'?(j?'max '+v:'—'):(v?sign+v:'0'))+'</span></button>').join('')+'</div>'}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-lvl]');if(!b||(S.edit&&b.closest('#page')))return;e.preventDefault();e.stopPropagation();const p=b.dataset.lvl.split('|');if(+getV(p[0])===+p[1])return;stSet(p[0],+p[1]);const x=$('[data-lvl="'+b.dataset.lvl+'"]');x&&x.focus()},true);
 /* Valutazione degli annunci */
 P['impostazioni-valutazione']=()=>{const nw=A.filter(a=>a.nw&&a.sc>=SOGLIA).length;
  const crit=(l,h,ctl)=>'<tr><td style="padding-top:6px;padding-bottom:6px"><div style="font-weight:500">'+l+'</div><div class="sm t3">'+h+'</div></td><td>'+ctl+'</td></tr>';
  const le=ST.log.find(e=>e.id===5);
  return setPg('valutazione','Come nasce il punteggio da 0 a 100 di ogni annuncio, e cosa lo abbassa.',
- sbox('impostazioni-valutazione-soglia','Soglia','<div style="padding:16px;display:grid;gap:12px"><div class="row" style="gap:16px;align-items:flex-start"><div style="width:128px;flex:none"><label class="lb" for="ev-th">Soglia</label><div class="f"><input id="ev-th" inputmode="numeric" value="'+SOGLIA+'"><span class="t3" style="flex:none">su 100</span></div></div><p class="sm t2" style="flex:1;min-width:0;margin-top:24px">Sopra '+SOGLIA+' l\'annuncio è tra i migliori e ti avviso; sotto resta in elenco, senza avviso. Tra i nuovi di oggi la superano '+nw+'.</p></div>'+
-  '<div class="meter" role="img" aria-label="Soglia a '+SOGLIA+' su 100"><i class="acc" style="width:'+SOGLIA+'%"></i></div>'+
+ sbox('impostazioni-valutazione-soglia','Soglia','<div style="padding:16px;display:grid;gap:12px"><div class="lb" style="margin:0">Avvisami per gli annunci con voto da</div>'+vPick()+'<p class="sm t2" style="margin:0">Da voto '+vS()+' in su l\'annuncio è tra i migliori e ti avviso; sotto resta in elenco, senza avviso. Tra i nuovi di oggi lo raggiungono '+nw+'. Il voto è il punteggio da 0 a 100 diviso per 10 e arrotondato.</p>'+
   '<div class="row sm" style="gap:16px;flex-wrap:wrap"><span class="t3">È un valore solo, lo stesso di <a href="#preferenze-soglia" class="t2">Preferenze › Soglia</a>: se lo cambi qui cambia anche lì.</span><span class="sp"></span><a href="#annunci" data-gosoglia>Vedi gli annunci sopra la soglia</a></div></div>')+
- sbox('impostazioni-valutazione-criteri','Criteri e pesi','<p class="sm t2" style="padding:12px 16px 0">Il punteggio parte dall\'affinità con la tua scheda. Poi le preferenze aggiungono o tolgono punti, sempre allo stesso modo.</p><table class="tb" style="table-layout:fixed;margin-top:8px"><thead><tr><th>Criterio</th><th style="width:208px">Peso</th></tr></thead><tbody>'+
-  crit('Affinità con la tua scheda','Il Valutatore AI confronta l\'annuncio con esperienze, attestati e competenze: da 0 a 100.','<a class="b g xs" href="#impostazioni-ai">Chi valuta: Impostazioni › AI</a>')+
-  crit('Contratto che preferisci','Indeterminato, come nelle preferenze',numc('w.ct','punti in più','Punti per il contratto preferito',168))+
-  crit('Dove si lavora','In sede, ibrido o da remoto, come nelle <a href="#preferenze-zona" class="t2">preferenze</a>. Per te: '+(Object.keys(S.pf.lav).filter(k=>S.pf.lav[k]).join(', ').toLowerCase()||'nessuna scelta, non conta'),numc('w.mode','punti in meno','Punti tolti per un altro modo di lavorare',168))+
-  crit('Livello diverso','Junior, intermedio o senior. '+(Object.keys(S.pf.lv).filter(k=>S.pf.lv[k]).join(', ')||'Nelle tue preferenze è vuoto: non conta'),numc('w.lv','punti in meno','Punti tolti per un altro livello',168))+
-  crit('Turni come nelle preferenze','Solo giornata',numc('w.tu','punti in più','Punti per i turni preferiti',168))+
-  crit('Turni fuori dalle preferenze','Notte o tre turni, come Logistica Emiliana',numc('w.tux','punti in meno','Punti tolti per i turni',168))+
-  crit('Oltre il raggio','Più lontano dei 30 km delle preferenze',numc('w.km','punti in meno','Punti tolti oltre il raggio',168))+
-  crit('Stipendio sotto il minimo','Sotto il minimo scritto nelle preferenze',numc('w.pay','punti in meno','Punti tolti per lo stipendio',168))+
-  crit('Requisito obbligatorio mancante','Il punteggio non supera questo valore. Predefinito 50: la patente C di Trasporti Lamberti lo tiene a 52.',numc('w.req','al massimo','Punteggio massimo con un requisito mancante',168))+'</tbody></table>'+
+ sbox('impostazioni-valutazione-criteri','Criteri e pesi','<p class="sm t2" style="padding:12px 16px 0">Il punteggio parte dall\'affinità con la tua scheda, poi ogni criterio aggiunge o toglie punti. Tu scegli solo quanto conta: i punti li calcola SearchJob e li vedi sotto ogni livello.</p><table class="tb" style="table-layout:fixed;margin-top:8px"><thead><tr><th>Criterio</th><th style="width:360px">Quanto conta per te</th></tr></thead><tbody>'+
+  crit('Affinità con la tua scheda','La base del punteggio, da 0 a 100: quanto l\'annuncio somiglia alla tua esperienza. La calcola l\'AI.','<a class="b g xs" href="#impostazioni-ai">Chi la calcola</a>')+
+  '<tr class="cg"><td colspan="2">A favore: aggiungono punti</td></tr>'+
+  crit('Contratto che preferisci','Per te: indeterminato.',lvlc('w.ct','+','Quanto conta il contratto preferito'))+
+  crit('Turni che preferisci','Per te: solo di giorno.',lvlc('w.tu','+','Quanto contano i turni preferiti'))+
+  crit('Annuncio appena uscito','Pubblicato da meno di 2 giorni: rispondi tra i primi.',lvlc('w.fresh','+','Quanto conta un annuncio appena uscito'))+
+  crit('Benefit','Buoni pasto, mensa, straordinari pagati, welfare.',lvlc('w.ben','+','Quanto contano i benefit'))+
+  crit('Competenze in più','Hai qualcosa che chiedono come «gradito», per esempio il patentino.',lvlc('w.plus','+','Quanto contano le competenze in più'))+
+  '<tr class="cg"><td colspan="2">Contro: tolgono punti</td></tr>'+
+  crit('Troppo lontano','Oltre i 30 km che hai scelto.',lvlc('w.km','−','Quanto conta la distanza oltre il raggio'))+
+  crit('Turni che non vuoi','Notte o tre turni.',lvlc('w.tux','−','Quanto contano i turni che non vuoi'))+
+  crit('Stipendio basso','Sotto il minimo che hai messo nelle preferenze.',lvlc('w.pay','−','Quanto conta lo stipendio basso'))+
+  crit('Orario diverso','Part-time se cerchi tempo pieno, o il contrario.',lvlc('w.ora','−','Quanto conta un orario diverso'))+
+  crit('Esperienza richiesta più alta','Chiedono più anni di quelli che hai.',lvlc('w.exp','−','Quanto conta l\'esperienza richiesta più alta'))+
+  crit('Modo di lavorare diverso','In sede, ibrido o da remoto, diverso dalle <a href="#preferenze-zona" class="t2">preferenze</a>.',lvlc('w.mode','−','Quanto conta il modo di lavorare'))+
+  crit('Livello diverso','Junior, intermedio o senior, diverso da quello che cerchi.',lvlc('w.lv','−','Quanto conta il livello'))+
+  crit('Annuncio di un\'agenzia','Lo pubblica un\'agenzia per il lavoro, non l\'azienda.',lvlc('w.agz','−','Quanto conta un annuncio di agenzia'))+
+  '<tr class="cg"><td colspan="2">Tetto al punteggio</td></tr>'+
+  
+  
+  
+  
+  
+  
+  
+  crit('Requisito obbligatorio mancante','Per esempio una patente che non hai: il punteggio non supera il tetto.',lvlc('w.req','','Quanto conta un requisito mancante'))+'</tbody></table>'+
   srow('Impara dagli scarti','Quando scarti un annuncio e dici il motivo, i pesi si adattano. Ogni adattamento si annulla qui o nel registro.',swc('learn','Impara dagli scarti'))+
   '<div class="li" style="min-height:48px;padding:8px 16px">'+ic('redo','t3')+'<span class="sm t2" style="flex:1;min-width:0">28 nov: «troppo lontano» 4 volte a novembre, quindi «Oltre il raggio» è passato da 10 a 12 punti in meno</span>'+(le.undone?'<span class="sm t3">Annullato</span>':'<button class="b g xs" data-y="undo" data-k="5">Annulla</button>')+'</div>')+
- sbox('impostazioni-valutazione-affidabili','Annunci poco affidabili','<p class="sm t2" style="padding:12px 16px 0">Punti tolti agli annunci che hanno segni di poca cura o di essere fermi. 0 = segnale spento.</p><table class="tb" style="table-layout:fixed;margin-top:8px"><thead><tr><th>Segnale</th><th style="width:208px">Punti in meno</th></tr></thead><tbody>'+
-  crit('Annuncio vecchio','Pubblicato da più di '+numc('a.days','giorni','Giorni prima che l\'annuncio sia vecchio',112).replace('class="f" style="','class="f" style="display:inline-flex;vertical-align:middle;margin-left:8px;'),numc('a.old','punti','Punti tolti a un annuncio vecchio',168))+
-  crit('Ripubblicato','Più di 3 volte in 90 giorni',numc('a.rep','punti','Punti tolti a un annuncio ripubblicato',168))+
-  crit('Sotto i minimi del contratto nazionale','La paga indicata è sotto il CCNL del settore',numc('a.min','punti','Punti tolti sotto i minimi',168))+
-  crit('Non più sul sito dell\'azienda','Il link dell\'annuncio non risponde più',numc('a.gone','punti','Punti tolti se l\'annuncio è sparito',168))+
-  crit('Stesso testo in più città','Lo stesso annuncio in 3 città o più',numc('a.city','punti','Punti tolti per il testo ripetuto',168))+
-  crit('Senza scadenza','Molti annunci veri la indicano; da solo non basta',numc('a.due','punti','Punti tolti senza scadenza',168))+
-  crit('Pagina senza dati strutturati','Letta senza i dati dell\'annuncio in forma leggibile dalle macchine',numc('a.ld','punti','Punti tolti senza dati strutturati',168))+'</tbody></table>'+
+ sbox('impostazioni-valutazione-affidabili','Annunci poco affidabili','<p class="sm t2" style="padding:12px 16px 0">Segni che un annuncio è fermo, vecchio o fatto male. Tolgono punti: tu scegli quanto, i punti li calcola SearchJob.</p><table class="tb" style="table-layout:fixed;margin-top:8px"><thead><tr><th>Segnale</th><th style="width:360px">Quanto conta per te</th></tr></thead><tbody>'+
+  '<tr class="cg"><td colspan="2">Annunci fermi o vecchi</td></tr>'+
+  crit('Annuncio vecchio','Pubblicato da più di '+getV('a.days')+' giorni.',lvlc('a.old','−','Quanto conta un annuncio vecchio'))+
+  crit('Ripubblicato tante volte','Più di 3 volte in 3 mesi: forse il posto non si riempie.',lvlc('a.rep','−','Quanto conta un annuncio ripubblicato'))+
+  
+  crit('Sparito dal sito dell\'azienda','Il link dell\'annuncio non funziona più.',lvlc('a.gone','−','Quanto conta un annuncio sparito'))+
+  
+  crit('Senza scadenza','Non dice fino a quando si può rispondere.',lvlc('a.due','−','Quanto conta un annuncio senza scadenza'))+
+  '<tr class="cg"><td colspan="2">Annunci fatti male</td></tr>'+
+  crit('Testo vago','Non dice bene la mansione o cosa chiedono.',lvlc('a.vague','−','Quanto conta un testo vago'))+
+  crit('Stipendio non indicato','Nessuna cifra, né il contratto nazionale.',lvlc('a.nopay','−','Quanto conta lo stipendio non indicato'))+
+  crit('Contatto solo con email personale','Per esempio un indirizzo Gmail invece di quello dell\'azienda.',lvlc('a.mail','−','Quanto conta un contatto con email personale'))+
+  crit('Paga sotto i minimi di legge','Più bassa del contratto nazionale del settore.',lvlc('a.min','−','Quanto conta una paga sotto i minimi'))+
+  crit('Stesso testo in tante città','Lo stesso annuncio in 3 città o più.',lvlc('a.city','−','Quanto conta un testo ripetuto in più città'))+
+  crit('Pagina poco ordinata','Il sito non indica in modo chiaro i dati dell\'annuncio.',lvlc('a.ld','−','Quanto conta una pagina poco ordinata'))+'</tbody></table>'+
   '<div class="li" style="min-height:56px;padding:8px 16px">'+ic('shield','t2')+'<div style="flex:1;min-width:0"><div style="font-weight:500">Filtro anti-truffa</div><div class="sm t3">Azienda non indicata, richiesta di denaro, documenti chiesti subito. Il contatto solo su WhatsApp o Telegram da solo non basta, perché lo usano molte agenzie e piccole ditte: conta insieme a un altro segno, come un numero estero, una richiesta di denaro o una sede che non si trova. Sugli annunci segnalati la candidatura veloce è spenta.</div></div>'+lockB('Sempre attivo')+'</div>')+
  sbox('impostazioni-valutazione-locale','Prefiltro sul tuo PC',
   srow('Salta l\'AI per gli annunci poco affini','Un modello piccolo sul PC misura l\'affinità prima della valutazione. Sotto l\'affinità minima qui sotto l\'annuncio resta tra gli scartati, senza spendere.',swc('pre','Prefiltro in locale'))+
@@ -2454,8 +2515,8 @@ P.risultati=()=>{const L=A.filter(a=>!a.hid),RU=SRUN(),raw=SRAW(),mxS=Math.max(1
   stH('Dalla raccolta ai nuovi')+stBar('Raccolti',raw,raw)+stBar('Già visti in ricerche precedenti',29,raw)+stBar('Stesso annuncio su più siti',4,raw)+stBar('Nuovi da valutare',14,raw,'14 · '+pct(14,raw)))+
  stBox('f-sand','Annunci nuovi, ultimi 7 giorni',sw+' in tutto','<div class="st-days">'+spark.map((n,i)=>stBar(days[i],n,Math.max(...spark),n,i===6?'var(--tx)':'')).join('')+'</div>'+
   stH('Ricerche')+stBar('Ricerche salvate',SR.length,SR.length)+stBar('Ricerche automatiche al giorno',3,3,'3 · ogni 4 ore')+stBar('Media nuovi per giorno',Math.round(sw/7),14,(sw/7).toFixed(1).replace('.',','))+stN('Prossima ricerca alle 14:30. Lever non risponde dal mattino: riprovo alle 10:45.'))+
- stBox('f-sage','Punteggi degli annunci','media '+avg+' · soglia '+SOGLIA,stH('Distribuzione')+bk.map(b=>stBar(b[0],b[1],L.length,b[1]+' · '+pct(b[1],L.length),b[2])).join('')+
-  stH('Valutazione di oggi')+stBar('Valutati',9,14,'9 di 14')+stBar('Sopra la soglia',3,14,'3 di 14','var(--acc)')+stBar('Rivalutati per errore di formato',10,14,'10 · Indeed')+stN('Arancione: sopra la soglia '+SOGLIA+', cioè gli annunci per cui ti avviso.'))+
+ stBox('f-sage','Voti degli annunci','voto medio '+vOf(avg)+' · avvisi da '+vS(),stH('Quanti annunci per voto')+[10,9,8,7,6,5,4,3,2,1].map(v=>{const n=L.filter(a=>vOf(a.sc)===v).length;return stBar('<span class="st-vl">'+dial(v,18)+v+' · '+VLAB[v]+'</span>',n,L.length,n+' · '+pct(n,L.length),v>=vS()?'var(--acc)':'')}).join('')+
+  stH('Valutazione di oggi')+stBar('Valutati',9,14,'9 di 14')+stBar('Sopra la soglia',3,14,'3 di 14','var(--acc)')+stBar('Rivalutati per errore di formato',10,14,'10 · Indeed')+stN('Arancione: voto '+vS()+' o più, cioè gli annunci per cui ti avviso.'))+
  stBox('f-sage','Perché perdono punti','su '+L.length+' annunci in elenco',loss.map(x=>stBar(x[0],x[1],L.length,x[1]+' · '+pct(x[1],L.length))).join('')+stN('Un annuncio può perdere punti per più motivi.'))+
  stBox('f-sage','Contratti, tragitti e stipendi','annunci in elenco',stH('Contratto')+ctN.map(x=>stBar(x[0],x[1],L.length)).join('')+
   stH('Tragitto stimato')+trN.map(x=>stBar(x[0],x[1],L.length)).join('')+Object.keys(mz).map(k=>stBar('in '+k,mz[k],L.length)).join('')+
