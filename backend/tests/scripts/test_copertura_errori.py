@@ -18,8 +18,20 @@ FILES = {
                                  "@pytest.fixture(autouse=True)\ndef db():\n    pass\n",
     "backend/searchjob/jobs/data/zones.yaml": "",
     "backend/searchjob/jobs/webpolicy.py": "def safe_get():\n    pass\n",
-    "backend/pyproject.toml": '[tool.ruff.lint]\nselect = [\n    "S113", # timeout\n    "DTZ",\n]\n',
-    "frontend/biome.json": '{"linter": {"rules": {"suspicious": {"noConsole": "error"}}}}',
+    "backend/pyproject.toml": '[tool.ruff.lint]\nselect = [\n    "S113", # timeout\n    "DTZ",\n    "B",\n]\n'
+                              'ignore = [\n    "B008",  # motivo\n]\n',
+    "frontend/biome.json": '{"linter": {"rules": {"suspicious": {"noConsole": "error", "noExplicitAny": "off"}}},'
+                           ' "javascript": {"formatter": {"quoteStyle": "double"}}}',
+    "scripts/commit.sh": "",
+    "scripts/check.sh": "# non chiama scripts/commit.sh\nscripts/mypy.sh\n",
+    "scripts/mypy.sh": "$py -I scripts/fine-riga.py\nscripts/client.sh --verifica\nscripts/setup_env.py\n",
+    "scripts/setup_env.py": "",
+    "scripts/controlla_errori.py": '"""Lo usa anche riunisci_errori.py."""\n',
+    "scripts/riunisci_errori.py": "",
+    "scripts/prepr.sh": "scripts/controlla_errori.py\n",
+    "scripts/fine-riga.py": "",
+    "scripts/client.sh": "",
+    ".claude/hooks/agent_guard.py": "",
     "frontend/tests/unit/italian-text.test.ts": "",
     "scripts/mutate.sh": "",
     "scripts/avvio.sh": "",
@@ -46,8 +58,12 @@ def repo(tmp_path: Path) -> Path:
     "Regola ruff `S113`",
     "Regola ruff `DTZ005`",
     "Lint biome `noConsole`",
-    "Verifica con `scripts/mutate.sh <file>`",
-    "Verifica con `mutate.sh`.",
+    "Verifica con `scripts/check.sh`",
+    "Lo ferma `mypy.sh`.",
+    "Lo ferma `fine-riga.py`",
+    "Lo blocca l'hook `agent_guard`",
+    "Lo blocca `.claude/hooks/agent_guard.py`",
+    "La fixture `conftest.py::_no_real_web`",
     "Lo guarda `revisore-pr`",
     "Gira in `.github/workflows/check.yml`",
 ])
@@ -62,6 +78,13 @@ def test_existing_control_is_automatic(repo: Path, rule: str) -> None:
     "Controllo: `backend/tests/jobs/test_search.py::test_not_there`",
     "Controllo: `scripts/missing.sh`",
     "Regola ruff `B008`",
+    "Lint biome `noExplicitAny`",
+    "Opzione biome `quoteStyle`",
+    "Verifica con `scripts/mutate.sh <file>`",
+    "Si usa `client.sh` e `commit.sh`",
+    "Vedi `conftest.py`",
+    "Si riuniscono con `riunisci_errori.py`",
+    "Lo prepara `setup_env.py`",
     "Fase F2 e `avvio.sh`",
     "Mai usare `db` dentro i thread",
 ])
@@ -78,16 +101,17 @@ def test_report_and_lists(repo: Path, capsys: pytest.CaptureFixture[str]) -> Non
     registry = repo / "errori.md"
     registry.write_text(
         "| # | Errore | Gravità | Fase/Task | Regola applicata |\n|---|---|---|---|---|\n"
-        "| 1 | Uno | Medio | T1 | Verifica con `mutate.sh` |\n"
-        "| 2 | Due `a\\|b` | Grave | T1 | Solo a mano |\n"
+        "| 1 | Uno | Medio | T1 | Verifica con `check.sh` |\n"
+        "| 2 | Due `a\\|b` | Grave | T1 | Solo `mutate.sh` |\n"
         "| 3 | Tre | Banale | T1 | `scripts/missing.sh` |\n", encoding="utf-8")
     assert copertura.main(["--file", str(registry)], repo) == 0
     out = capsys.readouterr().out
     assert "Voci: 3" in out
     assert "Automatiche: 1" in out
     assert "Scritte: 2 (Banale 1, Medio 0, Grave 1, Critico 0)" in out
+    assert "Scritte con solo una procedura manuale: 1" in out
     copertura.main(["--file", str(registry), "--scritte"], repo)
     assert capsys.readouterr().out.splitlines() == [
-        "2|Grave|Due `a\\|b`|Solo a mano", "3|Banale|Tre|`scripts/missing.sh`"]
+        "2|Grave|Due `a\\|b`|Solo `mutate.sh`","3|Banale|Tre|`scripts/missing.sh`"]
     copertura.main(["--file", str(registry), "--inesistenti"], repo)
     assert capsys.readouterr().out == "3|scripts/missing.sh\n"
