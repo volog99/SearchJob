@@ -103,3 +103,31 @@ def test_listing_urls_fall_back_to_sitemap_xml() -> None:
                       "https://esempio.it/sitemap.xml": (URLSET, "application/xml")})
     assert listing_urls("https://esempio.it/", client, {}) == ["https://esempio.it/lavoro/magazziniere-1",
                                                                "https://esempio.it/lavoro/cuoco-2"]
+
+
+def test_image_loc_does_not_replace_the_page() -> None:
+    """Sitemap con immagini (Yoast): `image:loc` sta dentro `image:image` e non è l'indirizzo della pagina."""
+    data = (b'<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" '
+            b'xmlns:image="http://www.google.com/schemas/sitemap-image/1.1"><url>'
+            b"<loc>https://esempio.it/lavoro/magazziniere-1</loc><lastmod>2026-11-20</lastmod>"
+            b"<image:image><image:loc>https://esempio.it/foto.jpg</image:loc></image:image></url></urlset>")
+    assert sitemap.parse(data).entries == [("https://esempio.it/lavoro/magazziniere-1", "2026-11-20")]
+
+
+def test_listing_stops_collecting_at_the_cap(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(jsonld, "MAX_LISTING_URLS", 2)
+    robots = b"User-agent: *\nSitemap: https://esempio.it/a.xml\nSitemap: https://esempio.it/b.xml"
+    jobs = b"".join(b"<url><loc>https://esempio.it/lavoro/%d</loc></url>" % i for i in range(3))
+    first = b"<urlset>" + jobs + b"</urlset>"
+    asked: list[str] = []
+    files = {"https://esempio.it/robots.txt": (robots, "text/plain"), "https://esempio.it/a.xml": (first, "text/xml"),
+             "https://esempio.it/b.xml": (first, "text/xml")}
+
+    def answer(request: httpx.Request) -> httpx.Response:
+        asked.append(str(request.url))
+        body, ctype = files.get(str(request.url), (b"", ""))
+        return httpx.Response(200 if ctype else 404, content=body, headers={"content-type": ctype or "text/plain"})
+
+    client = httpx.Client(transport=httpx.MockTransport(answer))
+    assert len(listing_urls("https://esempio.it/", client, {})) == 2
+    assert "https://esempio.it/b.xml" not in asked  # tetto pieno: la seconda sitemap non si scarica

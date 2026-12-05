@@ -21,6 +21,7 @@ from searchjob.jobs.sources.base import RawJob, SearchQuery, html_text
 GRAPHQL = "https://join.com/candidate-api/graphql"
 PAGE_SIZE = 100  # il server non ne dà di più
 MAX_PAGES = 5  # 500 annunci per azienda: oltre si legge al giro dopo
+MAX_BYTES = 10 * 1024 * 1024  # byte di una risposta letta (come `webpolicy.MAX_BYTES`)
 _SLUG = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]*")
 _SCRIPT = re.compile(r"<script\b[^>]*\bid=[\"'](__NEXT_DATA__|island-page-data)[\"'][^>]*>([\s\S]*?)</script>", re.I)
 QUERY = """query PublicJobsList($input: PublicJobsQueryInput!) {
@@ -79,11 +80,16 @@ def _date(value: Any) -> str | None:
 
 
 def _page(client: httpx.Client, company: int, number: int) -> tuple[list[Any], int]:
+    from searchjob.jobs import (
+        webpolicy,  # import ritardato: webpolicy → dedup → sources → questo modulo
+    )
+
     jsonld.limiter.wait(GRAPHQL)  # ritmo per dominio, come le pagine
-    r = client.post(GRAPHQL, timeout=TIMEOUT, follow_redirects=False, json={
+    request = client.build_request("POST", GRAPHQL, timeout=TIMEOUT, json={
         "operationName": "PublicJobsList", "query": QUERY,
         "variables": {"input": {"companyId": company, "paginationPage": {"page": number, "pageSize": PAGE_SIZE},
                                 "filters": {}}}})
+    r = webpolicy._read_capped(client.send(request, stream=True, follow_redirects=False), MAX_BYTES)
     r.raise_for_status()
     data = r.json()
     if data.get("errors"):

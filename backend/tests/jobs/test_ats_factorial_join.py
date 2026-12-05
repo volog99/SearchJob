@@ -137,3 +137,15 @@ def test_join_company_id_in_each_page_shape(html: str) -> None:
     '{"id":"7"}}}</script>', '<script id="island-page-data">' + "[" * 100_000 + "</script>"])
 def test_join_company_id_missing_or_broken(html: str) -> None:
     assert join.company_id(html) is None
+
+
+@respx.mock
+def test_join_answer_has_a_byte_cap(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(join, "MAX_BYTES", 1_000)
+    respx.get("https://join.com/robots.txt").mock(return_value=httpx.Response(404))
+    respx.get("https://join.com/companies/acmefinta").mock(return_value=httpx.Response(
+        200, text=(FIX / "join.html").read_text(encoding="utf-8"), headers={"content-type": "text/html"}))
+    big = {"data": {"publicJobs": {"items": [{"id": 1, "title": "x" * 5_000}], "pageInfo": {"pageCount": 1}}}}
+    respx.post(GRAPHQL).mock(return_value=httpx.Response(200, json=big))
+    with pytest.raises(RuntimeError, match="join: lettura non riuscita"):
+        _fetch("https://join.com/companies/acmefinta")

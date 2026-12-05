@@ -312,9 +312,13 @@ def listing_urls(base_url: str, client: httpx.Client,
     prefix = parts.path.rstrip("/")
     declared = robots_for(base_url, client, robots if robots is not None else {}).site_maps() or []
     maps = [m for m in declared if urlsplit(m).netloc == parts.netloc][:5] or [f"{parts.scheme}://{parts.netloc}/sitemap.xml"]
-    locs = [loc for m in maps for loc in _sitemap_locs(m, client)]
-    return [u for u in locs if JOB_URL.search(urlsplit(u).path)
-            and (not prefix or urlsplit(u).path.startswith(prefix))][:MAX_LISTING_URLS]
+    found: list[str] = []
+    for sitemap_url in maps:  # tetto pieno: le altre sitemap non si scaricano
+        found += [u for u in _sitemap_locs(sitemap_url, client) if JOB_URL.search(urlsplit(u).path)
+                  and (not prefix or urlsplit(u).path.startswith(prefix))]
+        if len(found) >= MAX_LISTING_URLS:
+            break
+    return found[:MAX_LISTING_URLS]
 
 
 class JsonLdAdapter:

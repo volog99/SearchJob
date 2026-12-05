@@ -9,6 +9,7 @@ tetto sulla dimensione decompressa (una bomba gzip si ferma lì) e sul numero di
 XML (billion laughs) fa scartare il file."""
 
 import re
+import xml.parsers.expat
 import zlib
 from codecs import getincrementaldecoder
 from dataclasses import dataclass, field
@@ -43,13 +44,17 @@ class _Handler(ContentHandler):
         self.buffer: list[str] = []
         self.loc: str | None = None
         self.lastmod: str | None = None
+        self.stack: list[str] = []  # elementi aperti: `loc` conta solo come figlio diretto di `url`/`sitemap`
 
     def startElement(self, name: str, attrs: object) -> None:  # noqa: N802 - nome di xml.sax
         name = name.rsplit(":", 1)[-1]
         if not self.root:
             self.root = name
             self.out.index = name == "sitemapindex"
-        if name in ("loc", "lastmod"):
+        parent = self.stack[-1] if self.stack else ""
+        self.stack.append(name)
+        # `image:loc` (Yoast) e simili stanno più in basso, dentro `image:image`: non sono l'indirizzo della pagina
+        if name in ("loc", "lastmod") and parent in ("url", "sitemap"):
             self.tag, self.buffer = name, []
 
     def characters(self, content: str) -> None:
@@ -58,6 +63,8 @@ class _Handler(ContentHandler):
 
     def endElement(self, name: str) -> None:  # noqa: N802
         name = name.rsplit(":", 1)[-1]
+        if self.stack:
+            self.stack.pop()
         if name == self.tag:
             text = "".join(self.buffer).strip()
             if name == "loc":
@@ -162,3 +169,19 @@ def parse(data: bytes) -> Read:
     except (SAXException, ValueError, zlib.error):
         out.ok = False  # XML rotto, entità dichiarate o gzip guasto
     return out
+
+
+def xml_without_entities(data: bytes) -> bool:
+    """Vero se `data` è XML ben formato senza dichiarazioni di entità. Controllo fatto da expat, che legge la codifica
+    dichiarata (anche UTF-16): una ricerca di «<!ENTITY» sui byte non la vedrebbe. Lo usano anche i feed."""
+    parser = xml.parsers.expat.ParserCreate()
+
+    def refuse(*_args: object) -> None:
+        raise ValueError("dichiarazione di entità")
+
+    parser.EntityDeclHandler = refuse
+    try:
+        parser.Parse(data or b"", True)
+    except (ValueError, xml.parsers.expat.ExpatError):
+        return False
+    return True

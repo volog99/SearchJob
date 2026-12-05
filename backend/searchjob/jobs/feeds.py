@@ -14,7 +14,7 @@ from urllib.parse import urljoin, urlsplit
 
 import httpx
 
-from searchjob.jobs import manual
+from searchjob.jobs import manual, sitemap
 from searchjob.jobs.sources.base import RawJob, html_text
 
 MAX_FEEDS = 2  # feed letti per pagina
@@ -23,7 +23,6 @@ _TYPES = ("application/rss+xml", "application/atom+xml")
 _LINK = re.compile(r"<link\b[^>]*>", re.I)
 _ATTR = re.compile(r"""([a-z-]+)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))""", re.I)
 _JOB = re.compile(r"lavor|job|career|carrier|posizion|offert|annunc|vacanc|concors|bandi|selezion", re.I)
-_ENTITY = re.compile(rb"<!ENTITY", re.I)
 _ATOM = "{http://www.w3.org/2005/Atom}"
 
 
@@ -90,8 +89,8 @@ def _item(node: ET.Element, ns: str) -> tuple[str | None, str | None, str | None
 
 def parse_feed(data: bytes, feed_url: str, kind: str) -> list[RawJob]:
     """Annunci di un feed RSS 2.0 o Atom; un file rotto, che non è un feed o che dichiara entità XML dà []."""
-    if _ENTITY.search(data or b""):
-        return []  # billion laughs: un feed non dichiara entità
+    if not sitemap.xml_without_entities(data):
+        return []  # rotto o con entità (billion laughs, in qualunque codifica): un feed non ne dichiara
     try:
         root = ET.fromstring(data)
     except (ET.ParseError, ValueError):

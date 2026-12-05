@@ -67,6 +67,10 @@ def test_atom_entries() -> None:
     b"", b"<html><body>non un feed</body></html>", b"<rss><channel><item><title>x",
     b'<?xml version="1.0"?><!DOCTYPE r [<!ENTITY a "aaaaaaaaaa"><!ENTITY b "&a;&a;&a;&a;&a;&a;">]>'
     b"<rss><channel><item><title>&b;</title><link>https://www.dittafinta.it/x</link></item></channel></rss>",
+    # la stessa bomba in UTF-16: i byte non contengono «<!ENTITY» in ASCII
+    ('<?xml version="1.0" encoding="UTF-16"?><!DOCTYPE r [<!ENTITY a "aaaaaaaaaa"><!ENTITY b "&a;&a;&a;">]>'
+     "<rss><channel><item><title>&b;</title><link>https://www.dittafinta.it/x</link></item></channel></rss>"
+     ).encode("utf-16"),
 ])
 def test_broken_or_dangerous_feeds_give_nothing(data: bytes) -> None:
     assert feeds.parse_feed(data, "https://www.dittafinta.it/feed.xml", "jsonld") == []

@@ -66,6 +66,12 @@ VIA = """<!doctype html><html><head><meta charset="utf-8"><title>Offerte</title>
 <form action="/privato/altri" method="get"><button type="submit">Mostra altri</button></form>
 </body></html>"""
 
+POSTA = """<!doctype html><html><head><meta charset="utf-8"><title>Offerte</title></head><body>
+<ul><li><a href="/lavoro/0">Offerta 0</a></li></ul>
+<form method="post" action="/altri"><input type="hidden" name="pagina" value="2"></form>
+<button type="button" onclick="document.forms[0].submit()">Mostra altri</button>
+</body></html>"""
+
 
 class _Site(http.server.BaseHTTPRequestHandler):
     asked: list[str] = []
@@ -94,8 +100,8 @@ class _Site(http.server.BaseHTTPRequestHandler):
             self._send(302, b"", "text/html", {"location": "/privato/offerte"})
         elif self.path in ("/vai-bene", "/ancora"):
             self._send(301, b"", "text/html", {"location": "/ancora" if self.path == "/vai-bene" else "/lavora"})
-        elif self.path in ("/piu", "/scorri", "/via"):
-            page = {"/piu": MORE, "/scorri": SCROLL, "/via": VIA}[self.path]
+        elif self.path in ("/piu", "/scorri", "/via", "/posta"):
+            page = {"/piu": MORE, "/scorri": SCROLL, "/via": VIA, "/posta": POSTA}[self.path]
             self._send(200, page.encode(), "text/html; charset=utf-8")
         elif self.path.startswith("/api/altri"):
             n = int(self.path.rsplit("=", 1)[1])
@@ -199,3 +205,10 @@ def test_load_more_that_leaves_the_page_obeys_robots_and_keeps_the_page(site: st
     out = render.render_page(f"{site}/via")
     assert out.reason == "" and "Offerta 0" in out.html
     assert not any(p.startswith("/privato") for p in _Site.asked)  # robots.txt vale anche per i passi
+
+
+def test_load_more_never_posts_a_form_to_the_site(site: str) -> None:
+    """Un «mostra altri» che invia un modulo in POST allo stesso sito: il filtro lo lascerebbe passare, i passi no."""
+    out = render.render_page(f"{site}/posta")
+    assert out.reason == "" and "Offerta 0" in out.html
+    assert "POST /altri" not in _Site.asked

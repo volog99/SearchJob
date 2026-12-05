@@ -42,8 +42,16 @@ class _Request:
 
 
 class _Route:
-    def __init__(self, request: _Request, chain: dict[str, str]) -> None:
+    def __init__(self, request: _Request, chain: dict[str, str], handlers: list[Any] | None = None) -> None:
         self.request, self.outcome, self.chain = request, "", chain
+        self.handlers = list(handlers or [])
+
+    def next(self) -> None:
+        """Come Playwright: l'ultima regola registrata decide per prima, `fallback` passa alla precedente."""
+        self.handlers.pop()(self)
+
+    def fallback(self) -> None:
+        self.next()
 
     def continue_(self) -> None:
         self.outcome = "continue"
@@ -97,7 +105,8 @@ class _Page:
         return SimpleNamespace(route=lambda *a: None, route_web_socket=lambda *a: None)
 
     def route(self, pattern: str, handler: Any) -> None:
-        self.handler = handler
+        self.handler = self.handler or handler  # la prima: quella di `guard_requests`
+        self.site.handlers.append(handler)
 
     def on(self, event: str, callback: Any) -> None:
         if event == "response":
@@ -121,15 +130,16 @@ class _Page:
         if self.site.on_step is not None:
             self.site.on_step(self, kind)
 
-    def request(self, url: str, *, navigation: bool = False) -> str:
+    def request(self, url: str, *, navigation: bool = False, method: str = "GET") -> str:
         """Richiesta fatta dalla pagina dopo un passo: passa dal filtro come le altre."""
+        kind = "document" if navigation else "fetch"
         for callback in self.site.events.get("request", []):
-            callback(_Request(url, kind="document" if navigation else "fetch"))
-        return self._send(_Request(url, kind="document" if navigation else "fetch", navigation=navigation))
+            callback(_Request(url, kind=kind, method=method))
+        return self._send(_Request(url, kind=kind, navigation=navigation, method=method))
 
     def _send(self, request: _Request) -> str:
-        route = _Route(request, self.site.chain)
-        self.handler(route)  # type: ignore[misc]
+        route = _Route(request, self.site.chain, self.site.handlers)
+        route.next()
         self.site.routed.append((request.url, route.outcome))
         return route.outcome
 
@@ -184,6 +194,8 @@ class _Site:
         self.events: dict[str, list[Any]] = {}
         self.button, self.on_step = "", None  # type: ignore[var-annotated]
         self.keep, self.links, self.height = True, 3, 600  # pagina corta: niente da scorrere
+        self.handlers: list[Any] = []
+        self.post_submit = False  # il pulsante invia un modulo in POST
 
 
 class _Button:
@@ -202,6 +214,9 @@ class _Button:
 
     def is_enabled(self) -> bool:
         return True
+
+    def evaluate(self, script: str) -> bool:
+        return self.page.site.post_submit  # True: il pulsante invia un modulo in POST
 
     def click(self, **kwargs: Any) -> None:
         self.page.step("click")
@@ -668,3 +683,29 @@ def test_steps_stop_at_the_page_deadline(site: _Site, monkeypatch: pytest.Monkey
     monkeypatch.setattr(render, "PAGE_SECONDS", 12.0)
     assert _render().reason == ""
     assert 0 < site.log.count("click") < render.MORE_STEPS and site.clock[0] <= 12.0
+
+
+def test_load_more_never_sends_a_form_with_post(site: _Site) -> None:
+    """Un passo che invia dati al sito (modulo in POST, anche dallo stesso sito) non parte: i passi chiedono solo."""
+    def post(page: _Page, kind: str) -> None:
+        if page.request("https://ditta-finta.it/altri", navigation=True, method="POST") != "abort":
+            page.site.html = "<html><body>risposta al modulo</body></html>"
+        page.site.keep = False
+
+    site.button, site.on_step = "Carica altri", post
+    out = _render()
+    assert ("https://ditta-finta.it/altri", "abort") in site.routed and out.html == HTML
+
+
+def test_load_more_post_search_from_the_page_still_passes(site: _Site) -> None:
+    """Le richieste di dati in POST della pagina (ricerca Algolia o GraphQL) restano consentite: si leggono in sessione."""
+    site.button = "Carica altri"
+    site.on_step = lambda page, kind: page.request("https://ditta-finta.it/api/cerca", method="POST")
+    _render()
+    assert ("https://ditta-finta.it/api/cerca", "continue") in site.routed
+
+
+def test_submit_button_of_a_post_form_is_not_clicked(site: _Site) -> None:
+    site.button, site.post_submit = "Mostra altri", True
+    assert _render().reason == ""
+    assert "click" not in site.log

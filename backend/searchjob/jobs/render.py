@@ -232,11 +232,16 @@ def _measure(page: Any) -> list[Any]:
     return found if isinstance(found, list) and len(found) == 5 else [False, 0, 0, 0, 0]
 
 
+# il pulsante invia un modulo in POST: non è un «carica altri», manda dati al sito
+_POSTS_JS = "b => !!(b.form && b.type === 'submit' && (b.form.method || '').toLowerCase() === 'post')"
+
+
 def _button(page: Any, error: type[Exception]) -> Any:
-    """Pulsante «carica altri» visibile e attivo, o None."""
+    """Pulsante «carica altri» visibile e attivo che non invia un modulo in POST, o None."""
     try:
         found = page.get_by_role("button", name=LOAD_MORE)
-        if found.count() and found.first.is_visible() and found.first.is_enabled():
+        if (found.count() and found.first.is_visible() and found.first.is_enabled()
+                and not found.first.evaluate(_POSTS_JS)):
             return found.first
     except error:
         pass
@@ -278,6 +283,18 @@ def _load_more(page: Any, html: str, left_ms: Any, pace: Any) -> tuple[str, bool
         return html, False
     if not before[0]:
         return html, False  # la pagina non si misura: niente passi
+
+    def only_reads(route: Any) -> None:
+        """Durante i passi la pagina principale non invia dati: una navigazione che non è GET (modulo in POST, anche
+        sullo stesso sito) si ferma; il resto passa alla regola di `guard_requests` (registrata prima)."""
+        request = route.request
+        if (request.method not in ("GET", "HEAD") and request.is_navigation_request()
+                and request.frame == page.main_frame):
+            route.abort("blockedbyclient")
+        else:
+            route.fallback()
+
+    page.route("**/*", only_reads)  # l'ultima regola registrata decide per prima
     page.on("request", lambda request: count(request))  # Playwright non accetta un metodo builtin (errore J2-2)
     clicks = True
     for _step in range(MORE_STEPS):
