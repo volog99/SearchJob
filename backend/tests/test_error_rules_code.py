@@ -364,8 +364,10 @@ def _project_errors() -> set[str]:
             and any(_dotted(b).endswith(("Error", "Exception", "Locked")) for b in n.bases)}
 
 
-def raw_exception_texts(tree: ast.Module, ours: set[str] | None = None) -> list[int]:
-    """Righe in cui il testo grezzo dell'eccezione finisce in un valore (non nel log, non in un nuovo `raise`)."""
+def raw_exception_texts(tree: ast.Module, ours: set[str] | None = None, *, model_filter: bool = False) -> list[int]:
+    """Righe in cui il testo grezzo dell'eccezione finisce in un valore (non nel log, non in un nuovo `raise`).
+    `model_filter`: non conta il testo passato da `without_exception_names` (testo per il modello, regola 724); per i
+    messaggi all'utente (386, 649) quel filtro non basta e resta spento."""
     found: set[int] = set()
     ours = _project_errors() if ours is None else ours
     for handler in (n for n in ast.walk(tree) if isinstance(n, ast.ExceptHandler)):
@@ -377,6 +379,7 @@ def raw_exception_texts(tree: ast.Module, ours: set[str] | None = None) -> list[
                 if (isinstance(n, ast.Raise)
                     and not (isinstance(n.exc, ast.Call) and _dotted(n.exc.func).split(".")[-1] in ours))
                 or (isinstance(n, ast.Call) and re.match(r"(log\w*|logging)\.", _dotted(n.func)))
+                or (model_filter and isinstance(n, ast.Call) and _dotted(n.func).endswith("without_exception_names"))
                 for child in ast.walk(n)}
         for n in (n for n in inside if id(n) not in skip):
             if isinstance(n, ast.FormattedValue) and _is_raw(n.value, handler.name):
@@ -402,4 +405,7 @@ def test_386_649_check_sees_the_original_messages() -> None:
     ours = ("try:\n    x()\nexcept Exception as exc:\n    raise SendError(str(exc)[:200]) from None\n"
             "try:\n    x()\nexcept Exception as exc:\n    raise SendError(f'no: {exc}') from None\n")
     assert raw_exception_texts(ast.parse(ours)) == [4, 8]
+    model = "try:\n    x()\nexcept Exception as exc:\n    a = f'no: {without_exception_names(str(exc))}'\n"
+    assert raw_exception_texts(ast.parse(model)) == [4]  # per l'utente il filtro del modello non basta
+    assert raw_exception_texts(ast.parse(model), model_filter=True) == []
     assert "SendError" in _project_errors()

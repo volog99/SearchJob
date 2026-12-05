@@ -11,6 +11,7 @@ from typing import Any
 
 from sqlmodel import Session, col, select
 
+from searchjob.actions.service import without_exception_names
 from searchjob.ai.roles import ROLES_DIR
 from searchjob.applications.models import Application
 from searchjob.assistant.status import user_status
@@ -220,4 +221,5 @@ def run_tool(tool: Tool, session: Session, profile: Profile, args: Any) -> Any:
     try:
         return tool.run(session, profile, args)
     except Exception as exc:  # noqa: BLE001 - un errore dello strumento torna al modello, non all'utente
-        return {"errore": f"strumento non riuscito: {str(exc)[:200]}"}
+        # la risposta del modello va all'utente: il testo arriva senza nomi di eccezioni da ripetere (regola 724)
+        return {"errore": f"strumento non riuscito: {without_exception_names(str(exc))[:200]}"}
