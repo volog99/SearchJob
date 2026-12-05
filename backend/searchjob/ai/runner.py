@@ -356,6 +356,7 @@ def run_role(role: str, payload: dict, *, profile_id: uuid.UUID, session: Sessio
         raise ValueError("Con le immagini serve il tipo di dato (immagine pubblica, personale o d'identità)")
     data = data or Data.PERSONAL_TEXT
     kinds = frozenset(c.kind for c in consents if document_id is not None and c.document_id == document_id)
+    remembered_image = remembered_image and document_id is not None  # il ricordo è sempre di un documento
     spec = roles_mod.load_role(role, roles_dir or ROLES_DIR)
     user_id = acting_user(session, profile_id, actor_id)
     chain = model_chain(session, spec, level, user_id)

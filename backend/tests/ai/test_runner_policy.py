@@ -120,6 +120,28 @@ def test_personal_image_with_consent_or_memory_sends_the_image(env, kw) -> None:
     assert cloud.sent_images() == [JPEG] and "Bianchi" not in cloud.sent_text()
 
 
+def test_image_consent_of_another_document_sends_no_image(env) -> None:  # type: ignore[no-untyped-def]  # noqa: F811
+    cloud, doc = _cloud(env), uuid.uuid4()
+    _call(env, {"testo_ocr": "Attestato"}, images=[JPEG], data=Data.PERSONAL_IMAGE, document_id=doc,
+          consents=(Consent("immagine", uuid.uuid4()),))
+    assert cloud.calls and cloud.sent_images() == []
+
+
+def test_remembered_image_needs_the_document(env) -> None:  # type: ignore[no-untyped-def]  # noqa: F811
+    cloud = _cloud(env)  # «sempre per questo documento» senza dire quale documento: non vale
+    _call(env, {"testo_ocr": "Attestato"}, images=[JPEG], data=Data.PERSONAL_IMAGE, remembered_image=True)
+    assert cloud.calls and cloud.sent_images() == []
+
+
+def test_identity_consent_works_with_a_model_without_vision(env) -> None:  # type: ignore[no-untyped-def]  # noqa: F811
+    cloud, doc = _cloud(env, FakeProvider(list(OK), accepts_images=False)), uuid.uuid4()
+    with pytest.raises(runner.ConsentRequired):  # la domanda ha senso: con «identita» parte il solo testo
+        _call(env, {"testo_ocr": IDENTITY_TEXT}, images=[JPEG], data=Data.IDENTITY_IMAGE, document_id=doc)
+    _call(env, {"testo_ocr": IDENTITY_TEXT}, images=[JPEG], data=Data.IDENTITY_IMAGE, document_id=doc,
+          consents=(Consent("identita", doc),))
+    assert len(cloud.calls) == 1 and cloud.sent_images() == [] and "<<" not in cloud.sent_text()
+
+
 def test_identity_image_with_only_the_identity_consent_sends_text_only(env) -> None:  # type: ignore[no-untyped-def]  # noqa: F811
     cloud, doc = _cloud(env), uuid.uuid4()
     _call(env, {"testo_ocr": IDENTITY_TEXT}, images=[JPEG], data=Data.IDENTITY_IMAGE, document_id=doc,

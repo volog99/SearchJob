@@ -91,3 +91,26 @@ def test_strip_mrz_removes_only_the_machine_readable_lines() -> None:
 
 def test_strip_mrz_catches_lines_with_ocr_spaces() -> None:
     assert strip_mrz("ROSSI << MARIO <<<<<<<<<<<<<<<<<<<<") == ""
+
+
+@pytest.mark.parametrize("noisy", [
+    "ROSSI««MARIO««««««««««««««««««",  # «<» letto come «««»
+    "ROSSI<<MARIO<<<K<<<K<<<<<<<<<<<",  # «<» letto come «K»
+    "C<ITACA00000AA0<<<<<<<<<<<<<<<8001014M3001019ITA<<<<<<<<<<<0",  # due righe unite: oltre 44 caratteri
+    "ROSSI<<MARIO<<<<<<<<<<<<<<<<<<.",  # carattere estraneo in fondo
+    "rossi<<mario<<<<<<<<<<<<<<<<<<<",  # minuscole dell'OCR
+])
+def test_strip_mrz_catches_noisy_ocr(noisy: str) -> None:
+    assert strip_mrz(f"CARTA DI IDENTITA\n{noisy}\nFIRMA") == "CARTA DI IDENTITA\nFIRMA"
+
+
+@pytest.mark.parametrize("normal", [
+    "Il progetto «Lavoro e territorio» è durato KKKKK anni",
+    "Codice pratica ABCDE12345FGHIJ67890KLMNO",
+    "Nota: <<vedi allegato>> per i dettagli dell'attestato",
+    "Freccia << nel testo breve",
+    "Vedi <<<<< sotto",  # riempitivo in una riga corta
+
+])
+def test_strip_mrz_keeps_normal_text(normal: str) -> None:
+    assert strip_mrz(normal) == normal

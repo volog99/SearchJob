@@ -69,10 +69,22 @@ def route(data: Data, *, local: bool, consents: frozenset[str] = frozenset(),
 
 
 _MRZ_LINE = re.compile(r"[A-Z0-9<]{25,44}")  # stessa forma di `documents.identity` (righe con «<»)
+_MRZ_CHAR = re.compile(r"[A-Z0-9<«]")
+_FILLER = re.compile(r"[<«K]{5,}")  # riempitivo «<<<<<»; l'OCR legge «<» anche come «« » o «K»
+
+
+def _is_mrz(line: str) -> bool:
+    """Riga MRZ, anche letta male: «<» come «« » o «K», due righe unite, un carattere estraneo. Nel dubbio si
+    toglie: una riga lunga con un riempitivo di almeno 5 segni (3 dei quali «<» o «« ») non è testo normale."""
+    plain = line.replace(" ", "").upper()
+    if "<" in plain and _MRZ_LINE.fullmatch(plain):
+        return True
+    filler = any(sum(c in "<«" for c in run) >= 3 for run in _FILLER.findall(plain))
+    return filler and len(_MRZ_CHAR.findall(plain)) >= 20
 
 
 def strip_mrz(text: str) -> str:
-    """Toglie le righe MRZ (zona a lettura ottica) di un documento d'identità, anche con gli spazi dell'OCR."""
+    """Toglie le righe MRZ (zona a lettura ottica) di un documento d'identità, anche con il rumore dell'OCR."""
     lines = text.splitlines()
-    kept = [ln for ln in lines if not ("<" in ln and _MRZ_LINE.fullmatch(ln.replace(" ", "").upper()))]
+    kept = [ln for ln in lines if not _is_mrz(ln)]
     return "\n".join(kept) if len(kept) != len(lines) else text
