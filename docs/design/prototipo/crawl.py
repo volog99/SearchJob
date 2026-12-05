@@ -30,7 +30,7 @@ ENUM = r"""(scope)=>{const root=scope?document.querySelector(scope):document;if(
 const vis=e=>{if(!e.getClientRects().length)return false;const s=getComputedStyle(e);return s.visibility!=='hidden'&&s.display!=='none'};
 const sel='a,button,[role=button],[role=tab],[role=radio],[role=menuitem],[role=option],[role=switch],[role=checkbox],[onclick],summary,[data-act],[data-g],[data-z]';
 let L=[...root.querySelectorAll(sel)].filter(e=>vis(e)&&!e.disabled&&!e.closest('#sprite'));
-L=L.filter(e=>!L.some(o=>o!==e&&o.contains(e)));
+L=L.filter(e=>!L.some(o=>o!==e&&o.contains(e))&&!e.matches('.skip'));
 return L.map((e,i)=>{e.setAttribute('data-crawl',(scope?'o':'p')+i);const r=e.getBoundingClientRect();
  const da=[...e.attributes].filter(a=>a.name.startsWith('data-')&&a.name!=='data-crawl').map(a=>a.name+'='+a.value).join(' ');
  return {id:(scope?'o':'p')+i,tag:e.tagName.toLowerCase(),txt:(e.innerText||e.getAttribute('aria-label')||e.title||'').trim().replace(/\s+/g,' ').slice(0,60),

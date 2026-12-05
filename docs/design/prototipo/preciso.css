@@ -861,3 +861,153 @@ a.cv-src:hover,button.cv-src:hover{color:var(--tx);text-decoration:underline}
 .up-prog{background:var(--tx2)}.wv-seg i{background:var(--tx2)}.wv-c.a b{color:var(--tx)}
 .up-thc{border-color:var(--tx)}
 .f-scale .tl.lk{color:var(--tx)}
+/* 4 Caratteri: scala 12/13/14/15–16/20/26/44; .mono = cifre tabellari in Inter, .code = Geist Mono (tasti, chiavi, file) */
+.pz .sm{font-size:13px;line-height:18px}
+.pz .mono,.pz .ib .c,.f-src.mono{font-family:var(--sans);font-variant-numeric:tabular-nums;letter-spacing:0}
+.pz .code,.pz .f input.code{font-family:var(--mono);letter-spacing:0}
+.f-now span{font-family:var(--sans)}
+.pz ::placeholder{color:var(--tx3);opacity:1}
+/* 5 Testata di pagina: un solo stacco di 24 px dal contenuto, azioni allineate in alto al titolo */
+.pz .ph,.pz .f-head{margin-bottom:24px;align-items:flex-start;gap:12px 16px}
+.f-pg>.f-head{margin-bottom:8px}
+.pz .f-an>.f-head{margin-bottom:0}
+.pz .fx-pg>.ph{margin-bottom:12px!important}
+.pz .pg.lett>*{max-width:760px}
+.pz .fx-pg{padding:20px 28px 16px;display:flex;flex-direction:column;overflow:hidden}
+.pz .ld-split{display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:16px;flex:1;min-height:0;padding-top:16px}
+/* Barra dei filtri di Annunci: etichette corte su una riga */
+.f-seg button,.pz .chip{white-space:nowrap;flex:none}
+.f-bar2{flex-wrap:wrap;row-gap:8px}
+.f-an .f-head .sub{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.f-an .f-head>div{flex:1 1 320px}
+/* Impostazioni: sottomenu in una colonna sua (come Linear), non dentro la barra laterale */
+.pz .pgrow{flex:1;min-height:0;display:flex}
+.pz .set-nav{flex:none;width:208px;display:flex;flex-direction:column;gap:2px;padding:20px 8px 16px 16px;border-right:1px solid var(--line);overflow:auto}
+.pz .set-nav .nv{height:32px;padding:0 10px;font-size:14px;white-space:nowrap}
+.pz .set-nav .n{margin-left:auto}
+/* Righe delle tabelle raggiungibili da tastiera: un link vero copre la riga */
+.pz tr:has(>td .rowa){position:relative}
+.pz .rowa{display:block;color:inherit;text-decoration:none}
+.pz .rowa::after{content:'';position:absolute;inset:0}
+.pz .rowa:focus-visible{outline:none}
+.pz tr:has(.rowa:focus-visible){outline:2px solid var(--tx);outline-offset:-2px}
+.pz tr:has(.rowa) :is(button,a:not(.rowa),select,input){position:relative;z-index:1}
+/* Vai al contenuto, avvisi */
+.pz .skip{position:fixed;left:12px;top:-48px;z-index:60;height:36px;padding:0 14px;border-radius:8px;border:0;background:var(--tx);color:var(--bg);font:inherit;font-weight:600;cursor:pointer}
+.pz .skip:focus{top:8px}
+.pz .toasts{left:50%;right:auto;transform:translateX(-50%);bottom:36px;align-items:center}
+.pz .toast{max-width:min(560px,calc(100vw / var(--z,1) - 32px))}
+.pz .tx-x{flex:none;width:28px;min-width:28px;height:28px;padding:0;margin-left:-4px}
+/* Pannello: barre delle ricerche e traccia della giornata visibili (≥ 3:1) */
+.f-fun i{background:#6D6F72}.f-tr{background:#55575B}
+/* Finestre con il testo grande: mai più larghe dello schermo */
+.pz #overlay [role=dialog]{max-width:calc(100vw / var(--z,1) - 32px)!important}
+.pz .app{height:calc(100vh / var(--z,1))}
+
+/* 6 Riduzione: sotto 1200 px effettivi (zoom 125% o «Molto grande») barra a icone e colonne più strette */
+#root.w-m .app{grid-template-columns:60px minmax(0,1fr)}
+#root.w-m .side{padding:10px 8px 8px;align-items:center}
+#root.w-m .side .grp{font-size:0;line-height:0;height:1px;width:32px;padding:0;margin:8px 0;border-top:1px solid var(--line)}
+#root.w-m .side .nv{font-size:0;width:40px;height:36px;padding:0;gap:0;justify-content:center;position:relative}
+#root.w-m .side .nv .n{position:absolute;top:0;right:-2px;font-size:10px;height:16px;min-width:16px;padding:0 4px}
+#root.w-m .side .nv.sub{display:none}
+#root.w-m .prof{width:40px;padding:0;justify-content:center}
+#root.w-m .prof>:not(.av){display:none}
+#root.w-m .cmd{width:40px;padding:0;justify-content:center;font-size:0}
+#root.w-m .cmd>:not(svg){display:none}
+#root.w-m .hd .ib .sm{display:none}
+#root.w-m .hd{padding:0 12px 0 16px}
+#root.w-m .crumb{min-width:0;overflow:hidden;white-space:nowrap}
+#root.w-m .bar{gap:10px;white-space:nowrap;overflow:hidden}
+#root.w-m .bar>*{min-width:0;overflow:hidden;text-overflow:ellipsis;flex:0 1 auto}
+#root.w-m .pg{padding-left:20px!important;padding-right:20px!important}
+#root.w-m .f-split{grid-template-columns:minmax(0,1fr) 340px}
+#root.w-m .f-tb :is(th,td):nth-child(4){display:none}
+#root.w-m .ld-split{grid-template-columns:minmax(0,1fr) 340px}
+#root.w-m .cv-grid{grid-template-columns:180px minmax(0,1fr) 320px}
+#root.w-m .cv-grid.wide{grid-template-columns:minmax(0,1fr) 320px}
+#root.w-m .set-nav{width:176px}
+#root.w-m .ai-row{grid-template-columns:24px minmax(0,1fr) 168px 176px 72px}
+/* sotto 900 px effettivi (zoom 150–200%): una colonna, la pagina scorre in verticale */
+#root.w-s .set-nav{display:none}
+#root.w-s .fx-pg,#root.w-s .f-an,#root.w-s .cv-pg{overflow:auto!important;display:block}
+#root.w-s .f-split,#root.w-s .ld-split,#root.w-s .cv-grid,#root.w-s .cv-grid.wide{display:flex;flex-direction:column;gap:16px;min-height:0}
+#root.w-s .f-split>*,#root.w-s .ld-split>*,#root.w-s .cv-grid>*{flex:none;max-height:none;overflow:visible}
+#root.w-s .f-cols,#root.w-s .f-hero-top{grid-template-columns:minmax(0,1fr)}
+#root.w-s .f-kpi{grid-template-columns:repeat(2,minmax(0,1fr))}
+#root.w-s .ph,#root.w-s .f-head{flex-wrap:wrap}
+#root.w-s .f-an .f-head .sub{white-space:normal}
+#root.w-s .li{flex-wrap:wrap}
+#root.w-s .ai-th{display:none}
+#root.w-s .ai-row{grid-template-columns:24px minmax(0,1fr);row-gap:8px}
+#root.w-s .ai-row>:nth-child(n+3){grid-column:2}
+#root.w-s .f-tb :is(th,td):nth-child(3){display:none}
+#root.w-s .tb{table-layout:auto!important}
+#root.w-s .bar>:nth-child(n+3):not(:last-child){display:none}
+#root.w-s .nb-body,#root.w-s .sl-body,#root.w-s .up-body,#root.w-s .wv-s,#root.w-s .wv-ad{grid-template-columns:minmax(0,1fr)}
+.pz h1[tabindex="-1"]:focus{outline:none}
+.pz .prof .sm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pz .set-nav{width:236px}
+/* Pannello: «Dall'ultima volta» come chip, fonti dei campi come icona con il nome al passaggio */
+.pz .f-last a.chip{text-decoration:none;height:26px;display:inline-flex;align-items:center;color:var(--tx2)}
+.pz .f-last a.chip:hover{color:var(--tx);border-color:var(--field)}
+.pz .src-ic{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;flex:none;border-radius:5px;color:var(--tx3);text-decoration:none}
+.pz .src-ic:hover{background:var(--s3);color:var(--tx)}
+/* Da sistemare: categoria come testo con icona, pallino di gravità */
+.pz .fx-r{grid-template-columns:150px minmax(0,1fr) auto}
+.pz .fx-c{display:inline-flex;align-items:center;gap:8px;font-size:13px;font-weight:500;color:var(--tx2);line-height:20px}
+.pz .fx-leg{gap:6px;padding:10px 16px;border-bottom:1px solid var(--line)}
+/* Per cominciare: cerchio vuoto, spunta quando fatto */
+.pz .todo-ck{flex:none;display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;padding:0;border-radius:50%;border:1.5px solid var(--field);background:transparent;color:transparent;cursor:pointer}
+.pz .todo-ck:hover{border-color:var(--tx2)}
+.pz .todo-ck[aria-checked=true]{background:var(--ok);border-color:var(--ok);color:var(--bg)}
+.pz .todo-ck:disabled{cursor:default}
+/* Risultati: barre continue proporzionali */
+.pz .rs-bar{grid-template-columns:200px minmax(0,1fr) minmax(96px,auto)}
+.pz .rs-tr{display:block;height:8px;border-radius:4px;background:var(--s4);overflow:hidden}
+.pz .rs-tr i{display:block;height:100%;border-radius:4px;background:var(--tx2)}
+/* CV: nome nel foglio come testo (un solo h1 per pagina), clausola leggibile */
+.cvd .cvn{margin:0}.elg .cvn{font:600 42px/1.05 var(--hf);letter-spacing:-.015em;color:#15171A}
+.at .cvn{font-size:26px;line-height:1.2;font-weight:700}.eu .cvn{font-size:28px;font-weight:600;color:#0B3D91}
+.cvd-g{font-size:10px;color:#6B7280}
+/* Finestre: niente riquadri dentro le finestre, sezioni separate da un filo */
+.pz .pop .box{border:0;border-top:1px solid var(--line);border-radius:0;background:transparent;box-shadow:none}
+.pz .pop .box:first-child{border-top:0}
+.pz .pop .box>.bh{border-bottom:0;background:transparent}
+/* Impostazioni › Fonti: valori come testo, il campo si vede al passaggio e al focus (modifica in linea, stile Attio) */
+#impostazioni-fonti-elenco :is(select.f,.f){border-color:transparent;background-color:transparent;transition:border-color 150ms var(--e),background-color 150ms var(--e)}
+#impostazioni-fonti-elenco select.f{background-image:none;padding-right:20px}
+#impostazioni-fonti-elenco td:has(select.f){position:relative}
+#impostazioni-fonti-elenco td:has(select.f)::after{content:'▾';position:absolute;right:14px;top:50%;transform:translateY(-50%);color:var(--tx3);opacity:0;pointer-events:none;transition:opacity 150ms var(--e)}
+#impostazioni-fonti-elenco tr:hover :is(select.f,.f),#impostazioni-fonti-elenco :is(select.f,.f):is(:focus,:focus-within){border-color:var(--field);background-color:var(--s1)}
+#impostazioni-fonti-elenco tr:hover td:has(select.f)::after{opacity:1}
+/* Stati globali: una sola striscia, testo --tx, icona colorata */
+.pz .gband{display:flex;align-items:center;gap:12px;min-height:36px;padding:4px 16px;border-bottom:1px solid var(--line);background:var(--s2);color:var(--tx);font-size:13px;line-height:18px;flex:none;flex-wrap:wrap}
+.pz .gband-t{flex:1;min-width:0}
+/* Marchio: quadrante con la lancetta (l'unica idea propria della variante), in alto nella barra; profilo in basso */
+.pz .brand{display:flex;align-items:center;gap:10px;height:36px;padding:0 8px;color:var(--tx);font-weight:650;font-size:15px;letter-spacing:-.015em;text-decoration:none}
+.pz .brand .logo{width:22px;height:22px;flex:none}
+.pz .side .prof{margin-top:6px}
+#root.w-m .brand{width:40px;padding:0;justify-content:center}
+#root.w-m .brand>span{display:none}
+/* Primo avvio: zona di rilascio grande ed esempio di cosa si ottiene */
+.pz .ob-drop{padding:32px 24px;border:1.5px dashed var(--field);border-radius:10px;display:grid;justify-items:center;gap:10px;text-align:center;background:var(--s1)}
+.pz .ob-ex{padding:12px 16px;border:1px solid var(--line2);border-radius:10px;background:var(--s1)}
+/* Focus: l'anello si vede con la tastiera, non dopo un clic */
+#root[data-inp=mouse] :focus-visible{outline:none}
+#root[data-inp=mouse] tr:has(.rowa:focus-visible){outline:none}
+/* Tabelle: stato come pallino e testo, senza capsula; righe alte quanto serve */
+.pz .tb td .bd{border:0;background:none;padding:0;height:auto}
+.pz .tb td{padding-top:8px;padding-bottom:8px}
+/* Colloquio: risposte come testo da ripassare, «Modifica» al passaggio; colonna destra in un solo riquadro */
+.pz .cq-a{position:relative;display:flex;gap:8px;align-items:flex-start}
+.pz .cq-a p{flex:1;min-width:0;color:var(--tx2);margin:0}
+.pz .cq-ed{opacity:0;flex:none;transition:opacity 150ms var(--e)}
+.pz .cq:hover .cq-ed,.pz .cq-ed:focus-visible{opacity:1}
+.pz .cq-sh{border-top:1px solid var(--line);height:44px}
+/* Offerta: numeri a destra, il migliore per riga in 600 con la spunta, «non indicato» attenuato */
+.pz .of-tb td.n{text-align:right;font-variant-numeric:tabular-nums}
+.pz .of-tb td.best{font-weight:600;color:var(--tx)}
+.pz .of-tb td.na{color:var(--txd)}
+.pz .of-r[aria-checked=true]{box-shadow:inset 0 0 0 1px var(--tx2)}
+.pz .f-last a.chip.chip{text-decoration:none;color:var(--tx2)}

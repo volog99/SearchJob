@@ -180,6 +180,24 @@ async def main():
             if pg2._errs:
                 rep(False, "%s errori: %s" % (sel, pg2._errs))
             await pg2.close()
+        # accessibilità del blocco A: Vai al contenuto, focus dopo il cambio di pagina, righe raggiungibili
+        pg4 = await load(ctx, "pannello")
+        await pg4.keyboard.press("Tab")
+        rep(await pg4.evaluate("()=>document.activeElement.matches('.skip')"), "il primo Tab va su «Vai al contenuto»")
+        await pg4.keyboard.press("Enter")
+        await pg4.wait_for_timeout(80)
+        rep(await pg4.evaluate("()=>document.activeElement.tagName==='H1'"), "«Vai al contenuto» porta il focus al titolo")
+        await pg4.evaluate("location.hash='annunci'")
+        await pg4.wait_for_timeout(200)
+        rep(await pg4.evaluate("()=>document.activeElement.tagName==='H1'&&document.activeElement.closest('#page')!==null"), "cambio di pagina: focus sul titolo")
+        rep(await pg4.evaluate("()=>document.querySelector('#sr').textContent.includes('Annunci')"), "cambio di pagina annunciato")
+        for r in ["annunci", "candidature", "aziende", "contatti"]:
+            await pg4.goto(U + "#" + r)
+            await pg4.wait_for_timeout(150)
+            n_rows = await pg4.evaluate("()=>document.querySelectorAll('#page tbody tr a.rowa').length")
+            n_tr = await pg4.evaluate("()=>document.querySelectorAll('#page tbody tr[data-sel],#page tbody tr[data-csel],#page tbody tr[data-asel],#page tbody tr[data-ksel]').length")
+            rep(n_rows == n_tr and n_tr > 0, "%s: %d righe su %d con un link da tastiera" % (r, n_rows, n_tr))
+        await pg4.close()
         # testo di tutte le rotte e finestre per la coerenza
         routes = json.loads(sys.argv[2]) if len(sys.argv) > 2 else []
         txt = {}
