@@ -1,5 +1,6 @@
 """Registro dei cataloghi: ricerca senza accenti, sinonimi, limite, file mancanti, tipi predefiniti."""
 
+import os
 from collections.abc import Iterator
 from pathlib import Path
 
@@ -80,8 +81,6 @@ def test_yaml_cache_reloads_when_file_changes(monkeypatch: pytest.MonkeyPatch, t
 
 
 def test_broken_yaml_keeps_last_good_version(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
-    import os
-
     monkeypatch.setattr(files, "CATALOG_DIR", tmp_path)
     path = tmp_path / "rotto.yaml"
     path.write_text("a: {nome: A}\n", encoding="utf-8")
@@ -188,3 +187,31 @@ def test_all_catalog_files_parse() -> None:
 
     for path in sorted(files.CATALOG_DIR.glob("*.yaml")):
         assert isinstance(yaml.safe_load(path.read_text(encoding="utf-8")), dict), path.name
+
+
+def _same_mtime(path: Path, mtime_ns: int) -> None:
+    os.utime(path, ns=(mtime_ns, mtime_ns))  # due scritture nello stesso «tick» dell'orologio (Windows, ~15 ms)
+
+
+def test_external_edit_with_same_mtime_is_read_again(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    """Errori 597 e 652: la cache non si fida del solo mtime."""
+    monkeypatch.setattr(files, "CATALOG_DIR", tmp_path)
+    path = tmp_path / "siti.yaml"
+    path.write_text("a: 1\n", encoding="utf-8")
+    before = path.stat().st_mtime_ns
+    assert files.load_yaml("siti.yaml") == {"a": 1}
+    path.write_text("a: 1\nb: 2\n", encoding="utf-8")  # modificato a mano, stesso mtime
+    _same_mtime(path, before)
+    assert files.load_yaml("siti.yaml") == {"a": 1, "b": 2}
+
+
+def test_save_yaml_is_read_again_even_with_same_mtime_and_size(monkeypatch: pytest.MonkeyPatch,
+                                                               tmp_path: Path) -> None:
+    monkeypatch.setattr(files, "CATALOG_DIR", tmp_path)
+    files.save_yaml("siti.yaml", {"a": "vecchio"})
+    path = tmp_path / "siti.yaml"
+    before = path.stat().st_mtime_ns
+    assert files.load_yaml("siti.yaml") == {"a": "vecchio"}
+    files.save_yaml("siti.yaml", {"a": "recente"})  # stessa lunghezza: la dimensione da sola non basta
+    _same_mtime(path, before)
+    assert files.load_yaml("siti.yaml") == {"a": "recente"}
