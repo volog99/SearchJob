@@ -35,7 +35,8 @@ _ALIASES = {"join_com": "join"}  # nome nel dataset → nostro adattatore, dove 
 
 
 def _say(text: str) -> None:
-    print(text, flush=True)  # noqa: T201  # prepr: ok, uscita dello script lanciato a mano
+    sys.stdout.write(text + "\n")  # uscita dello script lanciato a mano
+    sys.stdout.flush()
 
 
 class _Body(io.RawIOBase):
