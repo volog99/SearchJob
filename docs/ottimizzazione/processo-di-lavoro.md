@@ -120,7 +120,8 @@ Dopo l'estrazione locale la regia ripeteva a ogni incarico le stesse regole e gl
 - **Incarichi brevi:** l'incarico di una tappa dice solo tappa, sezioni di spec/piano e file da non toccare;
   le regole fisse stanno negli agenti di `.claude/agents/`: `esecutore-tappa` (opus, dal branch alla PR con CI
   verde, non unisce), `revisore-pr` (sonnet, sola lettura, max 12 righe, parte appena la PR è aperta),
-  `ricercatore-riuso` (sonnet, tabella con licenze in `docs/riuso/`).
+  `ricercatore-riuso` (sonnet, tabella con licenze in `docs/riuso/`). I file da non toccare si confrontano prima
+  con la colonna «File» della tappa nel piano: un file della tappa non è mai vietato (errore 650, provider AI liberi).
 - **Ricerche e revisioni con sonnet;** l'esecuzione delle tappe resta su opus.
 - **Due script al posto dei comandi ripetuti:** `scripts/pr-stato.sh <n>` (una riga: head, mergeable, controlli
   verdi/rossi/in corso) e `scripts/unisci-tappa.sh <n>` (merge squash solo con 8 su 8, `pull --ff-only`, pulizia di

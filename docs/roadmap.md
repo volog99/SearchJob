@@ -4,7 +4,7 @@ Stato del progetto in un posto solo, per chi riprende il lavoro: persona o agent
 Si aggiorna a ogni task (`scripts/prepr.sh` avvisa se cambia il codice ma non questo file).
 Com'è fatto il sistema: [`architettura.md`](architettura.md). Regole: [`../AGENTS.md`](../AGENTS.md).
 
-**Ultimo aggiornamento:** 04/12/2026.
+**Ultimo aggiornamento:** 05/12/2026.
 
 ## Dove siamo
 - **Fatto:**
@@ -16,12 +16,18 @@ Com'è fatto il sistema: [`architettura.md`](architettura.md). Regole: [`../AGEN
     (T6–T17 il 03/12/2026, PR #17–#33; retrospettiva in `ottimizzazione/otto-funzioni-retrospettiva.md`);
   - piano [Estrazione locale con NuExtract](superpowers/plans/2026-12-03-estrazione-locale.md), E0–E4 chiuse il
     04/12/2026 (PR #40–#45; retrospettiva in `ottimizzazione/estrazione-locale.md`);
+  - piani [JS e formati](superpowers/plans/2026-12-04-js-formati.md) (J0–J7 e J7-bis) e [Provider AI liberi](superpowers/plans/2026-12-04-provider-ai-liberi.md)
+    (P1–P5), chiusi il 05/12/2026 (retrospettive in `ottimizzazione/js-formati.md` e `ottimizzazione/provider-ai-liberi.md`);
   - riepilogo per piano in `superpowers/plans/` (registro in fondo a ciascuno).
 - **Priorità (decisione dell'utente, 02/12/2026):** prima la stabilità, poi tutte le tappe T6–T17. Fatte entrambe
   nel codice; restano le prove a mano dell'utente. Fuori da questo percorso nessuna funzione nuova senza
   richiesta. Il blocco della [proposta del 03/12/2026](proposte/2026-12-03-dopo-otto-funzioni.md) è chiuso: voci
   1, 2, 3, 4 e 7 fatte, 5 e 6 rimandate, 8–10 non si fanno (decisione dell'utente, 03/12/2026).
 - **Ultimo intervento:**
+  - P5 (05/12/2026), chiusura dei piani «Provider AI liberi» e «JS e formati»: regole di skill, agenti, architettura
+    e spec principale allineate a `run_role(data=, consents=)` e `privacy/destination.py`; prova reale senza AI
+    (annunci falsi spariti, carta d'identità finta senza provider resta sul PC, scelta iniziale solo al superuser);
+    errori riuniti (639–655); `commit.sh` trova il trailer anche nei worktree; retrospettiva con i token;
   - riordino del layout (04/12/2026): prototipo cliccabile completo, direzione «Scuro preciso», sorgenti in
     [`design/prototipo/`](design/prototipo/README.md) (si ricostruisce con `build.py`; critica e ricerca UX in
     `design/critica-mockup.md` e `design/ricerca-ux.md`);
@@ -75,23 +81,37 @@ Com'è fatto il sistema: [`architettura.md`](architettura.md). Regole: [`../AGEN
   browser, PDF/Word/Excel/locandine/widget ATS/RSS/sitemap, allegati nei Documenti, dati grezzi ed esportazione
   arricchita. Tappe J0–J7 unite il 04-05/12/2026 (#47, #48, #51, #55, #60, #68, #67, #72, J7 #73); esito nel
   registro del piano, prova e retrospettiva in [`ottimizzazione/js-formati.md`](ottimizzazione/js-formati.md).
-  - [ ] **Da correggere prima dei giri col browser (errore Grave 635):** i dati JSON della pagina resa diventano
-    annunci anche quando non lo sono (717 annunci falsi dalla lista dei fornitori di un banner dei cookie). Più
-    636 (import circolare di `jobs/render`). Proposta: una mini-tappa di stabilità con il test e la mutazione.
-  - [ ] **Decisioni dell'utente:** soglia dello spec superata da un sito su 12 (16,9 s e 798 MB su una pagina molto
-    lunga): accendere il browser per tutti i siti `serve_js`? Oggi è uno solo. Tetto di 10 pagine col browser per
-    giro (il campo ora è nei Limiti, J6); `lim=None` di `jsonld` col browser; J5 rifiuta i PDF con `/OpenAction`
-    (anche bandi innocui); J4 usa una POST in sola lettura all'endpoint GraphQL fisso di join.com (lo spec §11
-    esclude le POST con httpx).
+  - [x] **Errori 635 e 636 corretti (J7-bis, #75):** un JSON diventa annuncio solo con titolo plausibile, link o id
+    e un indizio d'annuncio, da risposte dello stesso sito o di un ATS noto; ogni modulo di `jobs/` si importa da
+    solo. Prova reale in P5 (05/12/2026): artribune.com 0 annunci in 3 letture (prima 717 falsi), anche se la lista
+    dei fornitori del banner (68 KB) è ancora tra le risposte lette; 0 anche su Job in Tourism, Michael Page e
+    Talent Garden.
+  - Decisioni aperte del piano: in «Decisioni aperte per il capo» qui sotto.
   - [ ] **Prova dell'utente:** 2 bandi scansionati, 2 locandine e un allegato salvato, passi in
     [`prove/2026-12-05-j7-scansioni-locandine.md`](prove/2026-12-05-j7-scansioni-locandine.md) (serve Tesseract con
     l'italiano nel `PATH` e un modello locale con la visione).
-- [ ] **Piano [Provider AI liberi](superpowers/plans/2026-12-04-provider-ai-liberi.md)** (decisioni dell'utente,
+- [x] **Piano [Provider AI liberi](superpowers/plans/2026-12-04-provider-ai-liberi.md)** (decisioni dell'utente,
   04/12/2026; spec e piano approvati il 05/12/2026): nessuna funzione obbliga più al modello locale; privacy decisa
-  in un punto solo (`privacy/destination.py`); identità al cloud solo con conferma ogni volta; tappe P1–P5 (J2-bis unita, #60).
-  Unita P1 (#65); in corso P2; poi P3 (dopo J6), P4, P5.
-- [ ] **Mini-tappa di stabilità «Regole degli errori»** (approvata il 05/12/2026): PR A (#66, unita) colonne e
-  gravità del registro in ordine, `scripts/controlla_errori.py` in `check.sh`; PR B (#70) ogni regola Grave o
+  in un punto solo (`privacy/destination.py`); identità al cloud solo con conferma ogni volta. Tappe P1–P5 unite il
+  05/12/2026 (#65, #71, #74, #76, #77); esito nel registro del piano, retrospettiva in
+  [`ottimizzazione/provider-ai-liberi.md`](ottimizzazione/provider-ai-liberi.md).
+  - [ ] **Prova dell'utente** con Ollama e una chiave cloud, solo documenti finti (carta d'identità, attestato,
+    locandina, «Invia anche l'immagine, questa volta»): passi in
+    [`prove/2026-12-05-provider-ai-liberi.md`](prove/2026-12-05-provider-ai-liberi.md). Fatta in P5 la parte senza AI
+    (nessun provider: la carta finta resta sul PC, nessuna chiamata; scelta iniziale solo al superuser).
+- [ ] **Decisioni aperte per il capo** (05/12/2026, piani «Provider AI liberi» e «JS e formati»):
+  1. Un documento solo «nel dubbio», dopo la conferma, si archivia come identità e perde il testo anche se l'Analista
+     dice che è altro (spec provider §5.3). Tenere la regola prudente o lasciare decidere all'Analista?
+  2. J5 rifiuta i PDF con `/OpenAction`, anche bandi innocui.
+  3. J4 usa una POST GraphQL in sola lettura all'endpoint fisso di join.com (lo spec JS §11 esclude le POST con httpx).
+  4. Browser: soglia dello spec superata da maw.it (16,9 s e 798 MB su una pagina molto lunga); accenderlo per tutti
+     i siti `serve_js` (oggi uno solo)? Tetto di 10 pagine col browser per giro (nei Limiti, J6); `lim=None` di
+     `jsonld` col browser.
+  5. `detect_identity` usa «TITOLARE» e «AGENZIA DELLE ENTRATE» come segni d'identità nei testi brevi: sono parole
+     generiche, un CV corto con «titolare» e «patente di guida» torna identità (quindi resta sul PC o chiede la
+     conferma).
+- [x] **Mini-tappa di stabilità «Regole degli errori»** (approvata il 05/12/2026): PR A (#66, unita) colonne e
+  gravità del registro in ordine, `scripts/controlla_errori.py` in `check.sh`; PR B (#70, unita) ogni regola Grave o
   Critico cita il test, il lint o lo script che la controlla (9 controlli nuovi; la regola 10 solo in `AGENTS.md`).
 - [ ] **Prossimo passo — prova reale dell'utente sul PC (fase 6 del processo):** i passi sono in
   [`prove/stabilizzazione.md`](prove/stabilizzazione.md): 1 avvio da `Avvia SearchJob.bat`, 2 ricerca vera sulle
@@ -104,11 +124,17 @@ Com'è fatto il sistema: [`architettura.md`](architettura.md). Regole: [`../AGEN
   [`design/prototipo/BACKEND-NUOVO.md`](design/prototipo/BACKEND-NUOVO.md).
 - [ ] **Poi si riprende il piano:** dopo la prova reale, i cambiamenti e i miglioramenti annotati dall'utente
   diventano voci del piano o PR, con il flusso a sei fasi.
+- [ ] **Prossimo passo dichiarato (05/12/2026), dopo la prova dell'utente dei provider AI liberi:** riprendere le
+  tappe T6–T17 secondo `AGENTS.md` («prima la stabilità, poi tutte le tappe T6–T17»). Da chiarire con il capo
+  prima di partire: il codice delle tappe T6–T17 risulta già unito (#17–#33, vedi «Dove siamo»), quindi «riprendere»
+  vuol dire chiudere ciò che resta aperto (prove a mano dell'utente e seguiti), non rifarle.
 
 ## Debiti noti
 Nessun debito aperto in `errori.md`. Rimandati per decisione dell'utente (03/12/2026), con costo e raccomandazione
 nella proposta: rossi E2E casuali su Windows (`settings.spec.ts`, `admin.spec.ts:168`, `notes.spec.ts:191`,
 `user-settings.spec.ts:87`) ed email codificata `%40` nei link degli annunci non mascherata dall'MCP (rischio basso).
+Da tenere d'occhio (05/12/2026, errori 652 e 653): test instabili su Windows in CI, `tests/catalog/test_user_sites.py`
+e `frontend/tests/admin.spec.ts` (gestione utenti); al secondo rosso isolato una tappa di debug.
 
 ## Checklist di ogni task
 - [ ] Branch da `main` aggiornato; lette la sezione dello spec, la tappa del piano e `ottimizzazione/errori.md`.

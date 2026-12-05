@@ -22,7 +22,8 @@ spec e piano, i file da non toccare. Tutte le regole fisse sono qui; non chieder
   dillo nel rapporto, senza spegnerlo (mai browser e Ollama insieme, errore J2-9).
 - Controlli nuovi di sicurezza o guardia: verifica con `scripts/mutate.sh <file> <originale> <mutato> -- <test>`.
 - Profilo e preferenze vuoti non rompono nulla (si testa). Testi per l'utente in italiano, senza nomi di eccezioni
-  (regola 165: `core.errors.friendly`). Nessun testo al cloud senza `privacy.pseudonymize()`. Solo dati finti.
+  (regola 165: `core.errors.friendly`). Nessun testo al cloud senza `privacy.pseudonymize()`; dove va un dato lo decide
+  `privacy.destination.route` (`run_role(data=, consents=)`), mai un filtro a mano. Solo dati finti.
 - Commit piccoli, titolo in italiano, con il trailer:
   `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`
 - Stesso rosso 3 volte con correzioni diverse: stop e debug sistematico. Due giri senza un test verde in più o un
@@ -32,7 +33,9 @@ spec e piano, i file da non toccare. Tutte le regole fisse sono qui; non chieder
 
 ## Prima della PR
 - Autorevisione con le domande di «Fine milestone» della skill (dati calcolati salvati, opzione provata su ogni
-  stato, errore su un elemento resta su quell'elemento, `local_only`, deviazioni dallo spec scritte nella PR).
+  stato, errore su un elemento resta su quell'elemento, `data=` dichiarato per ogni invio all'AI, dato riservato
+  protetto anche negli stati intermedi, dato nuovo cancellato con profilo e utente, test del falso positivo per ogni
+  riconoscitore, deviazioni dallo spec scritte nella PR).
 - `git fetch origin main && git merge FETCH_HEAD`; il comando
   `git diff origin/main...HEAD | grep -nE "console\.log|print\(|TODO|debugger|\.only\("` deve essere vuoto.
 - Bozza in `pr-<tappa>.md` (mai `pr.md`) e `gh pr create --body-file pr-<tappa>.md`, titolo in italiano. La

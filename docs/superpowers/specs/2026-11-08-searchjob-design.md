@@ -160,8 +160,10 @@ quando servono), strumenti consentiti, schema JSON di output e requisiti del mod
 - I riconoscitori italiani (CF con checksum, P.IVA, patente, CIE, IBAN, telefoni IT) vengono
   personalizzati e misurati su un set di documenti finti (obiettivo: richiamo ≥ 98% sugli
   identificativi diretti).
-- **Documenti d'identità:** sono cifrati su disco, letti solo in locale (OCR e zona MRZ) e **mai**
-  inviati a un provider AI cloud né allegati in automatico (sezione 8.3).
+- **Documenti d'identità:** sono cifrati su disco e riconosciuti sul PC (OCR e zona MRZ) prima di ogni invio.
+  Vanno a un provider AI cloud **solo con la conferma esplicita dell'utente, ogni volta** (nessun «ricorda»; le righe
+  MRZ mai), e lo stesso vale per un documento «nel dubbio». Non si allegano mai in automatico (sezione 8.3). Dal
+  05/12/2026, spec `2026-12-04-provider-ai-liberi-design.md` §4-§5.
 - **Cassaforte:** chiavi API, password SMTP/IMAP, credenziali dei portali e documenti d'identità
   sono cifrati con una master password (Argon2id + AES-256-GCM). La master password si chiede
   all'avvio, con sblocco opzionale per la durata della sessione.
@@ -365,6 +367,11 @@ risposta, verifica di fedeltà fallita, documento d'identità richiesto.
 ### 8.3 Documenti d'identità
 Non vengono **mai** allegati in automatico. Se l'annuncio o il form li richiede, la candidatura
 va in "Serve intervento" e l'utente conferma con un clic, dopo aver visto a chi verranno inviati.
+Lettura con l'AI (dal 05/12/2026): un documento d'identità o «nel dubbio» si riconosce sul PC; con un modello sul PC si
+legge come gli altri, verso un provider cloud resta in attesa (stato `da_confermare`) finché l'utente non conferma con un clic, per
+quel documento e quella volta sola (gettone in memoria, mai salvato). Il testo parte pseudonimizzato e senza righe MRZ;
+l'immagine intera solo con «Invia anche l'immagine, questa volta». Dopo la conferma il documento si archivia come
+identità. Dettagli: spec `2026-12-04-provider-ai-liberi-design.md` §4-§5.
 
 ### 8.4 Modalità e limiti
 - **Modalità per profilo:** Manuale, Con approvazione, Automatica (invio automatico sopra la soglia

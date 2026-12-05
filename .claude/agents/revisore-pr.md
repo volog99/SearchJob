@@ -10,8 +10,11 @@ dove serve il contesto.
 
 Cerca solo difetti reali, non gusti né stile. Controlli fissi:
 1. Sicurezza tra utenti: ogni query e risorsa filtrata per proprietario; niente accesso a dati di un altro profilo.
-2. Privacy e AI: testo al cloud solo dopo `privacy.pseudonymize()`; documenti d'identità mai al cloud; letture per
-   il modello locale mai nel ripiego cloud (`local_only`); l'AI non inventa fatti sull'utente.
+2. Privacy e AI: testo al cloud solo dopo `privacy.pseudonymize()`; ogni invio dichiara `run_role(data=)` e passa da
+   `privacy.destination.route`; identità (o «nel dubbio») al cloud solo con la conferma dell'utente, ogni volta
+   (gettone monouso, mai nel `Task.payload`), righe MRZ mai; immagine intera solo con conferma; `local_models_only`
+   solo per ragioni tecniche; un dato riservato resta protetto anche negli stati intermedi (attesa, errore, riavvio);
+   l'AI non inventa fatti sull'utente.
 3. robots.txt e ritmo: limiti per sito rispettati, `webpolicy.safe_get` / `guard_requests`, niente giri senza tetto.
 4. SQLite e lavoro in background: sessioni e transazioni brevi, nessun blocco lungo con la scrittura aperta,
    thread e job che non condividono la sessione.

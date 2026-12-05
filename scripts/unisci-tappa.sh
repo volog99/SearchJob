@@ -28,7 +28,9 @@ while IFS= read -r wt; do
   br=$(git -C "$wt" rev-parse --abbrev-ref HEAD 2>/dev/null)
   [ "$br" = "$head" ] || continue
   [ -z "$(git -C "$wt" status --porcelain --untracked-files=no)" ] || { echo "unisci: $wt ha modifiche, lasciato"; continue; }
-  git worktree remove -f -f "$wt" && wtr=$((wtr+1))
+  # su Windows la cartella resta in uso finché l'agente che aspettava la CI è vivo (errore 651): si dice, non si tace
+  git worktree remove -f -f "$wt" 2>/dev/null && wtr=$((wtr+1)) ||
+    echo "unisci: $wt in uso, da togliere a fine blocco: git worktree remove -f -f \"$wt\" && git worktree prune"
 done < <(git worktree list --porcelain | sed -n 's/^worktree //p' | tail -n +2)
 git worktree list --porcelain | grep -qx "branch refs/heads/$head" || git branch -D "$head" >/dev/null 2>&1 || true
 git worktree prune
