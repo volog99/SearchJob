@@ -32,7 +32,7 @@ from searchjob.core import clock
 from searchjob.core.actor import actor
 from searchjob.core.vault import vault
 from searchjob.notifications.service import notify
-from searchjob.privacy.destination import (
+from searchjob.privacy import (
     IDENTITY,
     IMAGES,
     Consent,
