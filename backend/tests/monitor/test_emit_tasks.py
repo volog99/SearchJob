@@ -248,6 +248,15 @@ def test_without_observer_tasks_work_as_before(monkeypatch: pytest.MonkeyPatch) 
     assert task.status == "done" and task.result == {"ok": 1} and _entries() == []
 
 
+def test_every_registered_task_has_an_italian_label() -> None:
+    """Il monitor e il pannello «Attività» mostrano il nome di `task_labels`: nessun lavoro dell'app senza."""
+    from searchjob.core.task_labels import LABELS
+    from searchjob.main import app  # noqa: F401 - importa tutte le rotte, che registrano i lavori
+
+    ours = {kind for kind, fn in tasks._registry.items() if getattr(fn, "__module__", "").startswith("searchjob.")}
+    assert ours and ours <= set(LABELS), sorted(ours - set(LABELS))
+
+
 def test_set_observer_replaces_the_hook(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(tasks, "_observer", None)
     tasks.set_observer(hooks.OBSERVER)
