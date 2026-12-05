@@ -30,10 +30,14 @@ def test_kind_and_documents_jobs_always_run() -> None:
 
 def test_documents_job_runs_the_tests_that_read_documents() -> None:
     # con i job pesanti saltati, solo questo job vede una PR che rompe lezioni, regia o hook (#127)
-    run = " ".join(str(s.get("run", "")) for s in JOBS["documenti"]["steps"])
-    assert "uv run pytest" in run and "tests/scripts" in run.split() and "tests/test_error_rules_repo.py" in run
-    assert "-k" not in run.split() and "|| true" not in run
-    assert not any("if" in s or s.get("continue-on-error") for s in JOBS["documenti"]["steps"])
+    # comandi interi: nessuna opzione (--ignore, --deselect, -m, --co) o coda («|| :») può passare
+    job = JOBS["documenti"]
+    assert [s["run"] for s in job["steps"] if "run" in s] == [
+        "python3 -I scripts/controlla_errori.py",
+        "cd backend && uv run pytest -q tests/scripts tests/test_error_rules_repo.py",
+    ]
+    for part in (job, *job["steps"]):
+        assert "if" not in part and "continue-on-error" not in part
 
 
 def test_no_path_filters_on_triggers() -> None:

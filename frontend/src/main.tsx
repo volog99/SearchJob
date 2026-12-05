@@ -17,7 +17,7 @@ import "./index.css"
 import { configureOnline, reportSuccess } from "./hooks/useOnline"
 import { installActionLog } from "./lib/actionLog"
 import { onMutationError, onQueryError, shouldRetry } from "./lib/apiErrors"
-import { pageTransition } from "./lib/pageTransition"
+import { onlyPageTransitions } from "./lib/pageTransition"
 import { routeTree } from "./routeTree.gen"
 
 client.setConfig({
@@ -42,8 +42,9 @@ configureOnline({ onRestored: () => queryClient.invalidateQueries() })
 const router = createRouter({
   routeTree,
   defaultPreload: "intent",
-  defaultViewTransition: pageTransition, // passaggio di pagina di 150 ms, spento con «riduci movimento» (index.css)
+  defaultViewTransition: true, // passaggio di pagina di 150 ms, spento con «riduci movimento» (index.css)
 })
+onlyPageTransitions(router)
 declare module "@tanstack/react-router" {
   interface Register {
     router: typeof router

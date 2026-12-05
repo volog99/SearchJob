@@ -120,6 +120,16 @@ GUARDS = [
     Guard("errori-difetti-p5-d10", "searchjob/actions/investigate.py",
           "out[key] = without_exception_names(out[key])", "out[key] = out[key]",
           "tests/actions/test_investigate_log.py"),
+    # rifiniture fonti-mappa: tetto di Transitous (filtro delle 24 ore sui tempi salvati e i due lock)
+    Guard("errori-fonti-mappa", "searchjob/commute/routing.py",
+          ", col(RouteCache.computed_at) > transit.window_start()", "",
+          "tests/commute/test_transit_guards.py::test_saved_times_query_keeps_only_the_last_24_hours"),
+    Guard("errori-fonti-mappa", "searchjob/commute/transit.py",
+          "with _cap_lock:\n        if _count(saved) >= DAILY_CAP:",
+          "if True:\n        if _count(saved) >= DAILY_CAP:",
+          "tests/commute/test_transit_guards.py::test_second_request_waits_for_the_cap_count"),
+    Guard("errori-fonti-mappa", "searchjob/commute/transit.py", "with _gap_lock:", "if True:",
+          "tests/commute/test_transit_guards.py::test_second_request_does_not_overlap_the_one_second_gap"),
 ]
 
 
