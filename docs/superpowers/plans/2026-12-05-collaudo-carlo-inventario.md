@@ -1,10 +1,10 @@
 # Collaudo di Carlo — inventario
 
-Generato da `scripts/collaudo_inventario.py` con `2026-12-05-collaudo-carlo-checklist.json`: non modificare a mano. Totale: 775 righe.
+Generato da `scripts/collaudo_inventario.py` con `voci.json`: non modificare a mano. Totale: 775 righe.
 
 ## G01 Avvio e accesso (63 righe)
 
-| id | pagina | elemento | prova | atteso | esterno |
+| id | pagina | elemento | passi | atteso | esterno |
 |---|---|---|---|---|---|
 | AVV-01 | cartella del programma | Avvia SearchJob.bat | Doppio clic su «Avvia SearchJob.bat» | Il browser apre il Pannello; avvio senza errori | no |
 | AVV-02 | cartella del programma | Backup di data/ e log a ogni avvio | Dopo l'avvio cerca la copia dei dati e avvio.log | Copia dei dati e log di avvio presenti | no |
@@ -31,6 +31,10 @@ Generato da `scripts/collaudo_inventario.py` con `2026-12-05-collaudo-carlo-chec
 | AVV-23 | /reset-password | Reimposta password | Premi «Reimposta password» | Salva la nuova password | no |
 | AVV-24 | schermata di blocco | Cassaforte chiusa: Master password + Apri | Inserisci la master password giusta e poi una sbagliata | Giusta apre la cassaforte, sbagliata è rifiutata | no |
 | AVV-25 | schermata di blocco | Cassaforte non ancora creata (avviso) | Apri la app senza cassaforte creata | Avviso che rimanda alla procedura guidata | no |
+| AVV-26 | API | Verifica del token di accesso | Chiama l'endpoint con un token valido | Risposta con l'utente del token | no |
+| AVV-27 | API (multiutente, admin) | Anteprima HTML email di recupero password | Da admin chiama l'endpoint con un'email finta | HTML dell'email mostrato senza inviarla | no |
+| AVV-28 | API (admin) | Email di prova del sistema (SMTP da ambiente) | Da admin chiama l'endpoint verso casella di prova | Email di prova ricevuta | INVIO |
+| AVV-29 | API (solo sviluppo) | Crea utente privato (solo sviluppo) | Con FASTAPI_ENV=development crea un utente di prova | Utente creato; in produzione la rotta non esiste | no |
 | NAV-01 | tutte le pagine | Salta al contenuto | Premi «Salta al contenuto» | Primo Tab: sposta il fuoco sul contenuto | no |
 | NAV-02 | tutte le pagine | Pannello (menu) | Premi «Pannello» | Apre / | no |
 | NAV-03 | tutte le pagine | Annunci (menu) | Premi «Annunci» | Apre /annunci | no |
@@ -65,14 +69,10 @@ Generato da `scripts/collaudo_inventario.py` con `2026-12-05-collaudo-carlo-chec
 | NAV-32 | tutte le pagine | Tabelle: Righe per pagina | Scegli un'altra voce in «Tabelle: Righe per pagina» | Scelta applicata; cambia quante righe mostrare | no |
 | NAV-33 | tutte le pagine | Tabelle: Prima/Precedente/Successiva/Ultima pagina | Premi «Tabelle: Prima/Precedente/Successiva/Ultima pagina» | Scorrono le pagine | no |
 | NAV-34 | tutte le pagine | Finestra di conferma (Annulla / Conferma) | Apri la pagina e osserva «Finestra di conferma» | Chiede conferma alle azioni delicate | no |
-| AVV-26 | API | Verifica del token di accesso | Chiama l'endpoint con un token valido | Risposta con l'utente del token | no |
-| AVV-27 | API (multiutente, admin) | Anteprima HTML email di recupero password | Da admin chiama l'endpoint con un'email finta | HTML dell'email mostrato senza inviarla | no |
-| AVV-28 | API (admin) | Email di prova del sistema (SMTP da ambiente) | Da admin chiama l'endpoint verso casella di prova | Email di prova ricevuta | INVIO |
-| AVV-29 | API (solo sviluppo) | Crea utente privato (solo sviluppo) | Con FASTAPI_ENV=development crea un utente di prova | Utente creato; in produzione la rotta non esiste | no |
 
 ## G02 Onboarding e profilo (50 righe)
 
-| id | pagina | elemento | prova | atteso | esterno |
+| id | pagina | elemento | passi | atteso | esterno |
 |---|---|---|---|---|---|
 | AVV-30 | / (procedura guidata) | Master password (almeno 8 caratteri) | Scrivi meno di 8 caratteri, poi 8 o più | Meno di 8 rifiutato; 8 o più accettato | no |
 | AVV-31 | / (procedura guidata) | Ripeti la master password | Compila «Ripeti la master password» con un valore valido e uno errato | Il valido è accettato, l'errato segnalato | no |
@@ -127,7 +127,7 @@ Generato da `scripts/collaudo_inventario.py` con `2026-12-05-collaudo-carlo-chec
 
 ## G03 Documenti e identità (40 righe)
 
-| id | pagina | elemento | prova | atteso | esterno |
+| id | pagina | elemento | passi | atteso | esterno |
 |---|---|---|---|---|---|
 | DOC-01 | /profilo | Trascina qui i tuoi documenti | Trascina PDF, DOCX e foto finti | Percentuale d'invio, fasi d'analisi e riepilogo dati | AI-cloud |
 | DOC-02 | /profilo | Scegli file (documenti) | Scegli un PDF finto dal selettore | Caricamento identico al trascinamento | AI-cloud |
@@ -172,7 +172,7 @@ Generato da `scripts/collaudo_inventario.py` con `2026-12-05-collaudo-carlo-chec
 
 ## G04 Preferenze e banca risposte (25 righe)
 
-| id | pagina | elemento | prova | atteso | esterno |
+| id | pagina | elemento | passi | atteso | esterno |
 |---|---|---|---|---|---|
 | PROF-35 | /profilo | Iscrizione alle categorie protette (L. 68/99) | Attiva e disattiva «Iscrizione alle categorie protette»; ricarica | Lo stato resta; attiva la categoria protetta | no |
 | PROF-36 | /profilo | Banca delle risposte: campo risposta + Salva | Cambia «Banca delle risposte: campo risposta …» (anche vuoto); ricarica la pagina | Resta salvato; salva le risposte alle domande tipiche | no |
@@ -202,7 +202,7 @@ Generato da `scripts/collaudo_inventario.py` con `2026-12-05-collaudo-carlo-chec
 
 ## G05 CV e lettere (38 righe)
 
-| id | pagina | elemento | prova | atteso | esterno |
+| id | pagina | elemento | passi | atteso | esterno |
 |---|---|---|---|---|---|
 | CV-01 | /profilo | Stile del CV (ATS / Moderno / Europass) | Scegli un'altra voce in «Stile del CV» | Scelta applicata; sceglie lo stile del CV | no |
 | CV-02 | /profilo | Lingua del CV (Italiano / Inglese) | Scegli Inglese e genera il CV | CV in inglese fedele ai dati; usa l'AI | AI-cloud |
@@ -245,7 +245,7 @@ Generato da `scripts/collaudo_inventario.py` con `2026-12-05-collaudo-carlo-chec
 
 ## G06 Fonti (49 righe)
 
-| id | pagina | elemento | prova | atteso | esterno |
+| id | pagina | elemento | passi | atteso | esterno |
 |---|---|---|---|---|---|
 | FON-01 | /annunci › Fonti | Cerca nuove fonti: Mansioni / Zona | Cambia mansione e zona, anche vuote | La scoperta usa i valori scelti; vuoti non rompono | no |
 | FON-02 | /annunci › Fonti | Cerca nuove fonti (pulsante) | Con mansione e zona finte premi e attendi | Barra di avanzamento; proposte che restano al ricaricamento | AI-cloud |
@@ -299,17 +299,8 @@ Generato da `scripts/collaudo_inventario.py` con `2026-12-05-collaudo-carlo-chec
 
 ## G07 Ricerca e annunci (77 righe)
 
-| id | pagina | elemento | prova | atteso | esterno |
+| id | pagina | elemento | passi | atteso | esterno |
 |---|---|---|---|---|---|
-| AVV-46 | /importa | Salva in SearchJob (pagina bookmarklet) | Dal segnalibro salva un annuncio di prova | Annuncio analizzato e presente in Annunci | AI-cloud |
-| AVV-47 | /importa | Riprova (importa) | Con salvataggio fallito premi Riprova | Il salvataggio si ripete senza doppioni | AI-cloud |
-| AVV-48 | /importa | Apri l'annuncio (importa) | Premi «Apri l'annuncio» | Apre l'annuncio salvato negli Annunci | no |
-| AVV-49 | /importa | Chiudi (importa) | Premi «Chiudi» | Chiude la finestra | no |
-| IMP-01 | /importa | Salva in SearchJob (segnalibro da trascinare) | Trascina con «Salva in SearchJob» | Segnalibro da mettere nella barra preferiti | no |
-| NAV-35 | palette (Ctrl K) | Ricerca veloce (campo palette) | Digita parte di un annuncio, azienda o contatto | Risultati misti in pochi istanti | no |
-| NAV-36 | palette (Ctrl K) | Palette: Ricerca salvata: <nome> | Premi «Palette: Ricerca salvata: <nome>» | Apre Annunci con i filtri salvati | no |
-| NAV-37 | palette (Ctrl K) | Palette: Avvia ricerca | Dalla palette lancia «Avvia ricerca» | Si apre Annunci e parte la ricerca | no |
-| NAV-38 | palette (Ctrl K) | Palette: risultati annunci/aziende/contatti | Premi «Palette: risultati annunci/aziende/contatti» | Apre il risultato scelto (Invio) | no |
 | ANN-01 | /annunci | Avvia ricerca | Premi con profilo finto e fonti di serie | Barra per fonte; annunci nuovi in cima con punteggio | AI-cloud |
 | ANN-02 | /annunci | Aggiungi annuncio (apri) | Premi «Aggiungi annuncio» | Apre il dialogo per aggiungere un annuncio | no |
 | ANN-03 | /annunci | Link dell'annuncio | Compila «Link dell'annuncio» con un valore valido e uno errato | Il valido è accettato, l'errato segnalato | no |
@@ -378,12 +369,20 @@ Generato da `scripts/collaudo_inventario.py` con `2026-12-05-collaudo-carlo-chec
 | ANN-66 | /annunci | Confronto: titolo annuncio (link) | Premi «Confronto: titolo annuncio» | Torna agli Annunci | no |
 | ANN-67 | /annunci | Confronto: Annunci (link) | Premi «Confronto: Annunci» | Torna a /annunci | no |
 | ANN-68 | API | Ricerche suggerite e lacune ricorrenti | Chiama suggestions e gaps su profilo finto | Suggerimenti di ricerca e lacune elencati | no |
+| AVV-46 | /importa | Salva in SearchJob (pagina bookmarklet) | Dal segnalibro salva un annuncio di prova | Annuncio analizzato e presente in Annunci | AI-cloud |
+| AVV-47 | /importa | Riprova (importa) | Con salvataggio fallito premi Riprova | Il salvataggio si ripete senza doppioni | AI-cloud |
+| AVV-48 | /importa | Apri l'annuncio (importa) | Premi «Apri l'annuncio» | Apre l'annuncio salvato negli Annunci | no |
+| AVV-49 | /importa | Chiudi (importa) | Premi «Chiudi» | Chiude la finestra | no |
+| IMP-01 | /importa | Salva in SearchJob (segnalibro da trascinare) | Trascina con «Salva in SearchJob» | Segnalibro da mettere nella barra preferiti | no |
+| NAV-35 | palette (Ctrl K) | Ricerca veloce (campo palette) | Digita parte di un annuncio, azienda o contatto | Risultati misti in pochi istanti | no |
+| NAV-36 | palette (Ctrl K) | Palette: Ricerca salvata: <nome> | Premi «Palette: Ricerca salvata: <nome>» | Apre Annunci con i filtri salvati | no |
+| NAV-37 | palette (Ctrl K) | Palette: Avvia ricerca | Dalla palette lancia «Avvia ricerca» | Si apre Annunci e parte la ricerca | no |
+| NAV-38 | palette (Ctrl K) | Palette: risultati annunci/aziende/contatti | Premi «Palette: risultati annunci/aziende/contatti» | Apre il risultato scelto (Invio) | no |
 
 ## G08 Aziende e contatti (46 righe)
 
-| id | pagina | elemento | prova | atteso | esterno |
+| id | pagina | elemento | passi | atteso | esterno |
 |---|---|---|---|---|---|
-| NAV-39 | palette (Ctrl K) | Palette: Nuovo contatto | Premi «Palette: Nuovo contatto» | Apre Contatti con il modulo nuovo | no |
 | AZI-01 | /aziende | Scheda Trova | Apri la pagina e osserva «Scheda Trova» | Cerca aziende vicine | no |
 | AZI-02 | /aziende | Scheda Da inviare | Apri la pagina e osserva «Scheda Da inviare» | Candidature spontanee preparate | no |
 | AZI-03 | /aziende | Scheda Da contattare a mano | Apri la pagina e osserva «Scheda Da contattare a mano» | Aziende senza email | no |
@@ -396,7 +395,6 @@ Generato da `scripts/collaudo_inventario.py` con `2026-12-05-collaudo-carlo-chec
 | AZI-10 | /aziende | Valuta reputazione | Seleziona aziende e premi; conferma il costo | Voto e recensioni per azienda | AI-cloud |
 | AZI-11 | /aziende | Da inviare: Approva <azienda> | Attiva e disattiva «Da inviare: Approva <azienda>»; ricarica | Lo stato resta; approva ogni lettera | no |
 | AZI-12 | /aziende | Da inviare: Anteprima della lettera | Apri la pagina e osserva «Da inviare: Anteprima della lettera» | Mostra la lettera | no |
-| CAND-01 | /aziende | Invia selezionate | Approva una bozza verso dominio proprio e premi | Bozza in coda; parte al giro di un minuto | INVIO |
 | AZI-13 | /candidature | Spontanee: etichetta «Spontanea» e invii distanziati | Dopo l'invio guarda l'elenco candidature | Etichetta «Spontanea»; un invio per giro, 3-12 minuti | INVIO |
 | AZI-14 | /aziende | Da contattare a mano: esito (pulsanti) | Premi «Da contattare a mano: esito» | Segna l'esito del contatto manuale | no |
 | AZI-15 | /aziende | Blocca azienda | Premi «Blocca azienda» | Esclude l'azienda dai contatti | no |
@@ -429,16 +427,17 @@ Generato da `scripts/collaudo_inventario.py` con `2026-12-05-collaudo-carlo-chec
 | AZI-42 | /contatti | Promemoria: Fatto (casella) | Attiva e disattiva «Promemoria: Fatto»; ricarica | Lo stato resta; segna fatto | no |
 | AZI-43 | /contatti | Promemoria: Elimina | Elimina un promemoria di prova | Promemoria sparito | CANC |
 | AZI-44 | /contatti | Origine e collegamenti / Storico | Apri la pagina e osserva «Origine e collegamenti / Storico» | Mostra origine e cronologia | no |
+| CAND-01 | /aziende | Invia selezionate | Approva una bozza verso dominio proprio e premi | Bozza in coda; parte al giro di un minuto | INVIO |
+| NAV-39 | palette (Ctrl K) | Palette: Nuovo contatto | Premi «Palette: Nuovo contatto» | Apre Contatti con il modulo nuovo | no |
 
 ## G09 Candidature e invii (50 righe)
 
-| id | pagina | elemento | prova | atteso | esterno |
+| id | pagina | elemento | passi | atteso | esterno |
 |---|---|---|---|---|---|
-| PROF-60 | /profilo | Storie per i colloqui: Nuova storia | Premi «Storie per i colloqui: Nuova …» | Aggiunge una storia vuota | no |
-| PROF-61 | /profilo | Storie: Proponi storie (AI) | Premi con scheda finta | Storie STAR proposte da confermare | AI-cloud |
-| PROF-62 | /profilo | Storia: campi titolo e parti | Cambia «Storia: campi titolo e parti»; ricarica la pagina | Resta salvato; modifica la storia | no |
-| PROF-63 | /profilo | Storia: Conferma storia | Premi «Storia: Conferma storia» | Segna la storia come confermata | no |
-| PROF-64 | /profilo | Storia: Elimina | Elimina una storia STAR finta | Storia cancellata | CANC |
+| AI-01 | /candidature | Simula il colloquio (apri) | Premi «Simula il colloquio» | Apre la simulazione guidata | no |
+| AI-02 | /candidature | Simulazione: Inizia | Su candidatura finta avvia la simulazione | L'intervistatore fa la prima domanda | AI-cloud |
+| AI-03 | /candidature | Simulazione: La tua risposta + invio | Rispondi a 2 domande simulate | Domande successive e riscontro finale | AI-cloud |
+| AI-04 | /candidature | Negoziazione: Scrivi con l'AI | Su offerta finta premi Scrivi con l'AI | Bozza di risposta, non inviata | AI-cloud |
 | CAND-02 | /candidature | Vista: Elenco / Bacheca / Risultati / Offerte | Apri la pagina e osserva «Vista: Elenco / Bacheca / …» | Cambia vista delle candidature | no |
 | CAND-03 | /candidature | Registro delle attività (link) | Premi «Registro delle attività» | Porta al registro in /obblighi | no |
 | CAND-04 | /candidature | Confronta offerte (N) / Vedi l'offerta | Premi «Confronta offerte / Vedi l'offerta» | Porta a /offerte | no |
@@ -449,8 +448,6 @@ Generato da `scripts/collaudo_inventario.py` con `2026-12-05-collaudo-carlo-chec
 | CAND-09 | /candidature | Elenco: Conferma invio | Su candidatura «Da confermare» finta (modalità Con approvazione), premi Conferma invio | Invio una sola volta; stato Inviata (modalità Con approvazione invariata dal 05/12/2026) | INVIO |
 | CAND-10 | /candidature | Blocco doppi invii sempre attivo | Premi due volte «Conferma» nella stessa anteprima finta, poi di nuovo «Candidatura veloce» sullo stesso annuncio | Un solo invio; il secondo clic non invia; «Candidatura veloce» riapre la stessa anteprima | INVIO |
 | CAND-11 | /settings/candidature | Limiti di invio: tetto giornaliero e punteggio minimo | Imposta tetto 1 e prova due invii di prova | Il secondo invio è bloccato dal limite anche da «Conferma»: la finestra mostra il motivo e l'anteprima resta | INVIO |
-| CAND-42 | /annunci, / e /candidature | Finestra «Confermi l'invio?»: Conferma / Annulla | Premi «Candidatura veloce» su annunci finti (email e modulo): controlla l'attesa, poi destinatario, oggetto, testo, allegati (nome e tipo, CV scaricabile) e, per il modulo, file caricati e dati compilati; premi Annulla, poi Esc, poi riapri e premi «Conferma» | La finestra si apre subito nella stessa pagina; Annulla, Esc e la X non inviano nulla (stato «Da inviare» in Oggi e Bacheca), un clic fuori non la chiude; «Conferma» invia proprio ciò che la finestra mostra, una volta, e mostra l'esito; se non parte, il motivo resta nella finestra | INVIO |
-| CAND-43 | /candidature | Elenco: Rivedi e invia (stato Da inviare) | Su candidatura «Da inviare» finta, premi Rivedi e invia | Riapre la stessa anteprima, senza nuovo costo AI; invio solo con «Conferma» | INVIO |
 | CAND-12 | /candidature | «Serve il tuo intervento» con motivo | Provoca un blocco finto (CAPTCHA, domanda nuova, fedeltà) | Banner con motivo chiaro e azione possibile | no |
 | CAND-13 | /candidature | Elenco: Dettagli | Premi «Elenco: Dettagli» | Apre il pannello della candidatura | no |
 | CAND-14 | /candidature | Bacheca: Trascina candidatura | Trascina una candidatura finta in un'altra colonna | Stato aggiornato e registrato | no |
@@ -465,51 +462,38 @@ Generato da `scripts/collaudo_inventario.py` con `2026-12-05-collaudo-carlo-chec
 | CAND-23 | /settings/candidature | Audit di cosa è stato inviato, a chi e quando | Cerca un registro degli invii fuori dal singolo dettaglio | Elenco unico di invii con destinatario e data | no |
 | CAND-24 | /candidature | Sollecito: testo + Invia sollecito | Su candidatura inviata di prova, premi; destinatario di prova | Sollecito partito una volta; il secondo clic è rifiutato | INVIO |
 | CAND-25 | /candidature | Preparazione al colloquio: Prepara | Su candidatura finta premi Prepara | Domande e risposte preparate, rileggibili dopo | AI-cloud |
-| AI-01 | /candidature | Simula il colloquio (apri) | Premi «Simula il colloquio» | Apre la simulazione guidata | no |
-| AI-02 | /candidature | Simulazione: Inizia | Su candidatura finta avvia la simulazione | L'intervistatore fa la prima domanda | AI-cloud |
-| AI-03 | /candidature | Simulazione: La tua risposta + invio | Rispondi a 2 domande simulate | Domande successive e riscontro finale | AI-cloud |
 | CAND-26 | /candidature | Riflessione dopo il colloquio: Storie usate + Salva la riflessione | Cambia «Riflessione dopo il colloquio: Storie …»; ricarica la pagina | Resta salvato; registra com'è andato il colloquio | no |
 | CAND-27 | /candidature | CV usato: parole chiave aggiunte | Apri la pagina e osserva «CV usato: parole chiave aggiunte» | Mostra il CV della candidatura | no |
 | CAND-28 | /candidature | Offerte: Modifica <azienda> | Premi «Offerte: Modifica <azienda>» | Apre il modulo dell'offerta | no |
 | CAND-29 | /candidature | Offerta: campi (RAL, benefit, ferie...) + Salva / Annulla | Cambia «Offerta: campi + Salva / …»; ricarica la pagina | Resta salvato; registra le condizioni offerte | no |
 | CAND-30 | /candidature | Offerte: Prepara risposta | Premi «Offerte: Prepara risposta» | Apre la bozza di risposta | no |
-| AI-04 | /candidature | Negoziazione: Scrivi con l'AI | Su offerta finta premi Scrivi con l'AI | Bozza di risposta, non inviata | AI-cloud |
 | CAND-31 | /candidature | Negoziazione: La tua risposta (campo) | Cambia «Negoziazione: La tua risposta»; ricarica la pagina | Resta salvato; scrive o modifica la risposta | no |
 | CAND-32 | /candidature | Negoziazione: Copia | Premi «Negoziazione: Copia» | Copia la risposta | no |
 | CAND-33 | /candidature | Negoziazione: Chiudi | Premi «Negoziazione: Chiudi» | Chiude il pannello | no |
 | CAND-34 | /candidature | Risposta: Oggetto + Invia | Rispondi a un contatto di prova con oggetto compilato | Email inviata; nessuna bozza AI parte da sola | INVIO |
 | CAND-35 | /candidature | Offerte: calcola tempi di viaggio | Premi «Offerte: calcola tempi di viaggio» | Calcola i tempi su strada | rete |
+| CAND-36 | API | Modalità di candidatura Manuale, Con approvazione, Automatica | Cambia apply_mode del profilo via API e premi «Candidatura veloce» su un modulo finto | Manuale: anteprima, il modulo si compila e si invia solo con «Conferma»; Con approvazione: si compila e attende «Conferma invio»; Automatica: anche lei apre l'anteprima | INVIO |
+| CAND-42 | /annunci, / e /candidature | Finestra «Confermi l'invio?»: Conferma / Annulla | Premi «Candidatura veloce» su annunci finti (email e modulo): controlla l'attesa, poi destinatario, oggetto, testo, allegati (nome e tipo, CV scaricabile) e, per il modulo, file caricati e dati compilati; premi Annulla, poi Esc, poi riapri e premi «Conferma» | La finestra si apre subito nella stessa pagina; Annulla, Esc e la X non inviano nulla (stato «Da inviare» in Oggi e Bacheca), un clic fuori non la chiude; «Conferma» invia proprio ciò che la finestra mostra, una volta, e mostra l'esito; se non parte, il motivo resta nella finestra | INVIO |
+| CAND-43 | /candidature | Elenco: Rivedi e invia (stato Da inviare) | Su candidatura «Da inviare» finta, premi Rivedi e invia | Riapre la stessa anteprima, senza nuovo costo AI; invio solo con «Conferma» | INVIO |
 | IMP-02 | /settings/candidature | Candidature: Posta - Indirizzo email, Servizio email, impostazioni manuali (SMTP, porta, cartella, IMAP) + Salva account | Cambia «Candidature: Posta - Indirizzo email, …»; ricarica la pagina | Resta salvato; configura la posta delle candidature | no |
 | IMP-03 | /settings/candidature | Posta: Verifica | Premi «Posta: Verifica» | Verifica l'account email | rete |
 | IMP-04 | /settings/candidature | Posta: Invia prova | Con account di prova premi Invia prova | Email di prova ricevuta nella propria casella | INVIO |
 | IMP-05 | /settings/candidature | Posta: guida Gmail (password per app, 3 passi) | Apri la pagina e osserva «Posta: guida Gmail» | Istruzioni per Gmail | no |
-| CAND-36 | API | Modalità di candidatura Manuale, Con approvazione, Automatica | Cambia apply_mode del profilo via API e premi «Candidatura veloce» su un modulo finto | Manuale: anteprima, il modulo si compila e si invia solo con «Conferma»; Con approvazione: si compila e attende «Conferma invio»; Automatica: anche lei apre l'anteprima | INVIO |
+| PROF-60 | /profilo | Storie per i colloqui: Nuova storia | Premi «Storie per i colloqui: Nuova …» | Aggiunge una storia vuota | no |
+| PROF-61 | /profilo | Storie: Proponi storie (AI) | Premi con scheda finta | Storie STAR proposte da confermare | AI-cloud |
+| PROF-62 | /profilo | Storia: campi titolo e parti | Cambia «Storia: campi titolo e parti»; ricarica la pagina | Resta salvato; modifica la storia | no |
+| PROF-63 | /profilo | Storia: Conferma storia | Premi «Storia: Conferma storia» | Segna la storia come confermata | no |
+| PROF-64 | /profilo | Storia: Elimina | Elimina una storia STAR finta | Storia cancellata | CANC |
 
 ## G10 AI e Assistente (57 righe)
 
-| id | pagina | elemento | prova | atteso | esterno |
+| id | pagina | elemento | passi | atteso | esterno |
 |---|---|---|---|---|---|
-| NAV-40 | palette (Ctrl K) | Palette: Apri l'assistente | Premi «Palette: Apri l'assistente» | Apre il pannello Assistente | no |
-| NAV-41 | tutte le pagine | Assistente (bottone in alto) | Premi «Assistente» | Apre/chiude il pannello Assistente | no |
 | AI-05 | pannello Assistente | Assistente: Chiedi qualcosa… + Invia | Scrivi una domanda sui tuoi annunci finti | Risposta in streaming con strumenti di sola lettura | AI-cloud |
 | AI-06 | pannello Assistente | Assistente: Nuova conversazione | Premi «Assistente: Nuova conversazione» | Apre una nuova chat | no |
 | AI-07 | pannello Assistente | Assistente: proposte dell'assistente (conferma azione) | Chiedi di candidarti a annuncio finto; conferma proposta | Dopo il tuo clic prepara l'anteprima (avviso «Anteprima pronta» con «Apri»); l'invio parte solo da «Conferma» in Candidature | INVIO |
 | AI-08 | pannello Assistente | Assistente: Sviluppo (interruttore, solo modalità sviluppatore) | Premi «Assistente: Sviluppo» | Alterna chat e modifiche all'app | no |
-| IMP-06 | pannello Assistente | Modifiche all'app: Cosa vuoi cambiare? + Chiedi la modifica | Con modalità sviluppatore accesa chiedi una modifica banale | Un agente prepara la modifica in una copia, con diff | AI-cloud |
-| IMP-07 | pannello Assistente | Modifica: Scarta | Scarta una modifica all'app non applicata | Copia di lavoro cancellata | CANC |
-| IMP-08 | pannello Assistente | Modifica: dettagli (Cosa ha fatto l'agente) | Apri la pagina e osserva «Modifica: dettagli» | Mostra il lavoro dell'agente | no |
-| IMP-09 | /settings/ai | Chiavi AI: Aggiungi chiave | Premi «Chiavi AI: Aggiungi chiave» | Apre il modulo chiave | no |
-| IMP-10 | /settings/ai | Nuova chiave: Servizio (ricerca), campi, Indirizzo, Nome | Scegli un servizio e compila i campi con dati finti | Il modulo mostra i campi giusti per quel servizio | no |
-| IMP-11 | /settings/ai | Nuova chiave: Verifica | Premi «Nuova chiave: Verifica» | Prova la chiave presso il servizio | rete |
 | AI-09 | /settings/ai | Verifica chiave: avviso su provider sbagliato | Incolla una chiave Anthropic nel provider sbagliato | Avviso «Sembra una chiave Anthropic»; modelli con icone | rete |
-| IMP-12 | /settings/ai | Nuova chiave: Salva | Premi «Nuova chiave: Salva» | Salva la chiave nella cassaforte | no |
-| IMP-13 | /settings/ai | Chiave: Verifica di nuovo | Premi «Chiave: Verifica di nuovo» | Rifà la verifica e i modelli offerti | rete |
-| IMP-14 | /settings/ai | Chiave: Credito caricato (€) + Ho ricaricato | Cambia «Chiave: Credito caricato + Ho …»; ricarica la pagina | Resta salvato; registra il credito | no |
-| IMP-15 | /settings/ai | Chiave: Nome | Cambia «Chiave: Nome»; ricarica la pagina | Resta salvato; rinomina la chiave | no |
-| IMP-16 | /settings/ai | Chiave: Usa per prima | Premi «Chiave: Usa per prima» | La mette come prima scelta | no |
-| IMP-17 | /settings/ai | Chiave: Apri la console | Premi «Chiave: Apri la console» | Apre la console del provider | rete |
-| IMP-18 | /settings/ai | Chiave: Elimina / Eliminare la chiave? Elimina / Annulla | Elimina una chiave di prova e conferma | Chiave tolta dalla cassaforte dopo conferma | CANC |
-| IMP-19 | /settings/ai | Chiave: espandi riga | Premi «Chiave: espandi riga» | Mostra i dettagli e i modelli | no |
 | AI-10 | /settings/ai | Provider locali Ollama e LM Studio | Collega Ollama, verifica e assegna a un ruolo | Il ruolo risponde in locale, «gratis, sul PC» | AI |
 | AI-11 | /settings/ai | Abbonamento Claude via riga di comando | Collega l'abbonamento Claude e prova un ruolo | Il ruolo risponde tramite claude da riga di comando | AI-cloud |
 | AI-12 | /settings/ai | Abbonamento ChatGPT (Codex CLI) e Gemini CLI | Cerca il collegamento con Codex o Gemini da riga di comando | Provider via CLI selezionabile e funzionante | no |
@@ -533,7 +517,6 @@ Generato da `scripts/collaudo_inventario.py` con `2026-12-05-collaudo-carlo-chec
 | AI-30 | tutta l'app | Pseudonimizzazione prima del cloud | Con dati finti e AI cloud, ispeziona il testo inviato | Nomi, CF, IBAN, email e telefoni sostituiti da segnaposto | AI-cloud |
 | AI-31 | /settings/ai | Modello locale: Scarica il modello | Premi «Modello locale: Scarica il modello» | Scarica il modello di affinità (model2vec) | rete |
 | AI-32 | /settings/ai | Modello locale per leggere gli annunci (NuExtract): guida | Apri la pagina e osserva «Modello locale per leggere gli …» | Istruzioni Ollama (nessun download dall'app) | no |
-| IMP-20 | /settings/avanzate | Modalità sviluppatore | Attiva e disattiva «Modalità sviluppatore»; ricarica | Lo stato resta; abilita le modifiche all'app dall'assistente | no |
 | AI-33 | API | Collegamento AI: crea (API) | Chiama l'endpoint con chiave finta | Collegamento creato; chiave nella cassaforte | no |
 | AI-34 | API | Collegamento AI: verifica (API) | Chiama la verifica su un collegamento di prova | Esito e modelli; evento di verifica nel Monitor | rete |
 | AI-35 | API | Collegamento AI: cancella (API) | Cancella un collegamento di prova | Collegamento e chiave rimossi | CANC |
@@ -546,10 +529,27 @@ Generato da `scripts/collaudo_inventario.py` con `2026-12-05-collaudo-carlo-chec
 | AI-42 | ruolo revisore | Ruolo revisore | Metti un buco di 4 mesi nella scheda finta | Osservazione su buco o competenza mancante | AI-cloud |
 | AI-43 | ruolo smistatore | Ruolo smistatore | Con risposta ambigua nella casella di prova attendi | Risposta classificata, stato candidatura aggiornato | AI-cloud |
 | AI-44 | ruolo valutatore | Ruoli valutatore e valutatore_lotto | Dopo una ricerca guarda i punteggi dei nuovi annunci | Punteggi 0-100 con motivi, in lotti da 10 | AI-cloud |
+| IMP-06 | pannello Assistente | Modifiche all'app: Cosa vuoi cambiare? + Chiedi la modifica | Con modalità sviluppatore accesa chiedi una modifica banale | Un agente prepara la modifica in una copia, con diff | AI-cloud |
+| IMP-07 | pannello Assistente | Modifica: Scarta | Scarta una modifica all'app non applicata | Copia di lavoro cancellata | CANC |
+| IMP-08 | pannello Assistente | Modifica: dettagli (Cosa ha fatto l'agente) | Apri la pagina e osserva «Modifica: dettagli» | Mostra il lavoro dell'agente | no |
+| IMP-09 | /settings/ai | Chiavi AI: Aggiungi chiave | Premi «Chiavi AI: Aggiungi chiave» | Apre il modulo chiave | no |
+| IMP-10 | /settings/ai | Nuova chiave: Servizio (ricerca), campi, Indirizzo, Nome | Scegli un servizio e compila i campi con dati finti | Il modulo mostra i campi giusti per quel servizio | no |
+| IMP-11 | /settings/ai | Nuova chiave: Verifica | Premi «Nuova chiave: Verifica» | Prova la chiave presso il servizio | rete |
+| IMP-12 | /settings/ai | Nuova chiave: Salva | Premi «Nuova chiave: Salva» | Salva la chiave nella cassaforte | no |
+| IMP-13 | /settings/ai | Chiave: Verifica di nuovo | Premi «Chiave: Verifica di nuovo» | Rifà la verifica e i modelli offerti | rete |
+| IMP-14 | /settings/ai | Chiave: Credito caricato (€) + Ho ricaricato | Cambia «Chiave: Credito caricato + Ho …»; ricarica la pagina | Resta salvato; registra il credito | no |
+| IMP-15 | /settings/ai | Chiave: Nome | Cambia «Chiave: Nome»; ricarica la pagina | Resta salvato; rinomina la chiave | no |
+| IMP-16 | /settings/ai | Chiave: Usa per prima | Premi «Chiave: Usa per prima» | La mette come prima scelta | no |
+| IMP-17 | /settings/ai | Chiave: Apri la console | Premi «Chiave: Apri la console» | Apre la console del provider | rete |
+| IMP-18 | /settings/ai | Chiave: Elimina / Eliminare la chiave? Elimina / Annulla | Elimina una chiave di prova e conferma | Chiave tolta dalla cassaforte dopo conferma | CANC |
+| IMP-19 | /settings/ai | Chiave: espandi riga | Premi «Chiave: espandi riga» | Mostra i dettagli e i modelli | no |
+| IMP-20 | /settings/avanzate | Modalità sviluppatore | Attiva e disattiva «Modalità sviluppatore»; ricarica | Lo stato resta; abilita le modifiche all'app dall'assistente | no |
+| NAV-40 | palette (Ctrl K) | Palette: Apri l'assistente | Premi «Palette: Apri l'assistente» | Apre il pannello Assistente | no |
+| NAV-41 | tutte le pagine | Assistente (bottone in alto) | Premi «Assistente» | Apre/chiude il pannello Assistente | no |
 
 ## G11 Connettori, plugin e MCP (43 righe)
 
-| id | pagina | elemento | prova | atteso | esterno |
+| id | pagina | elemento | passi | atteso | esterno |
 |---|---|---|---|---|---|
 | CON-01 | /collegamenti | Scheda Collegati e aggiungi | Apri la pagina e osserva «Scheda Collegati e aggiungi» | Gestisce connettori e plugin | no |
 | CON-02 | /collegamenti | Scheda Usa (strumenti AI) | Apri la pagina e osserva «Scheda Usa» | Usa i connettori collegati | no |
@@ -597,14 +597,13 @@ Generato da `scripts/collaudo_inventario.py` con `2026-12-05-collaudo-carlo-chec
 
 ## G12 Organizzazione (59 righe)
 
-| id | pagina | elemento | prova | atteso | esterno |
+| id | pagina | elemento | passi | atteso | esterno |
 |---|---|---|---|---|---|
-| NAV-42 | palette (Ctrl K) | Palette: Registro delle attività di ricerca | Premi «Palette: Registro delle attività di …» | Apre Obblighi sul registro | no |
-| NAV-43 | palette (Ctrl K) | Palette: Apri gli appunti | Premi «Palette: Apri gli appunti» | Apre il pannello Appunti | no |
-| NAV-44 | tutte le pagine | Appunti (bottone in alto) | Premi «Appunti» | Apre/chiude il pannello Appunti | no |
-| NAV-45 | tutte le pagine | Notifiche (campanella) | Premi «Notifiche» | Elenco notifiche non lette | no |
-| NAV-46 | tutte le pagine | Segna come letta (notifica) | Premi «Segna come letta» | Segna letta e apre la pagina collegata | no |
-| NAV-47 | tutte le pagine | Segna tutte come lette | Premi «Segna tutte come lette» | Svuota la campanella | no |
+| CAND-37 | /candidature | Risultati: intestazioni ordinabili (Gruppo, Tempo medio, ...) | Premi «Risultati: intestazioni ordinabili» | Ordina la tabella per colonna | no |
+| CAND-38 | /candidature | Risultati: Raggruppa per | Scegli un'altra voce in «Risultati: Raggruppa per» | Scelta applicata; cambia il raggruppamento | no |
+| CAND-39 | /candidature | Risultati: Proposte - Applica | Premi «Risultati: Proposte - Applica» | Applica un suggerimento | no |
+| CAND-40 | /candidature | Risultati: Proposte - Ignora | Premi «Risultati: Proposte - Ignora» | Ignora un suggerimento | no |
+| CAND-41 | /candidature | Risultati: Proposte - Annulla | Premi «Risultati: Proposte - Annulla» | Annulla un suggerimento applicato | no |
 | DASH-01 | / | Periodo: 7 giorni / 30 giorni / 90 giorni / Tutto | Premi «Periodo: 7 giorni / 30 …» | Cambia il periodo dei dati | no |
 | DASH-02 | / | Aggiungi in Impostazioni | Premi «Aggiungi in Impostazioni» | Porta alle impostazioni per aggiungere una chiave/servizio | no |
 | DASH-03 | / | Avvia la prima ricerca | Premi «Avvia la prima ricerca» | Porta a /annunci (stato vuoto) | no |
@@ -621,6 +620,12 @@ Generato da `scripts/collaudo_inventario.py` con `2026-12-05-collaudo-carlo-chec
 | DASH-14 | / | Errori: espandi | Premi «Errori: espandi» | Mostra gli errori recenti | no |
 | DASH-15 | / | Errori: Tutti gli errori | Premi «Errori: Tutti gli errori» | Porta a /errori | no |
 | DASH-16 | / | Totali con confronto al periodo precedente | Apri la pagina e osserva «Totali con confronto al periodo …» | Mostra i totali | no |
+| NAV-42 | palette (Ctrl K) | Palette: Registro delle attività di ricerca | Premi «Palette: Registro delle attività di …» | Apre Obblighi sul registro | no |
+| NAV-43 | palette (Ctrl K) | Palette: Apri gli appunti | Premi «Palette: Apri gli appunti» | Apre il pannello Appunti | no |
+| NAV-44 | tutte le pagine | Appunti (bottone in alto) | Premi «Appunti» | Apre/chiude il pannello Appunti | no |
+| NAV-45 | tutte le pagine | Notifiche (campanella) | Premi «Notifiche» | Elenco notifiche non lette | no |
+| NAV-46 | tutte le pagine | Segna come letta (notifica) | Premi «Segna come letta» | Segna letta e apre la pagina collegata | no |
+| NAV-47 | tutte le pagine | Segna tutte come lette | Premi «Segna tutte come lette» | Svuota la campanella | no |
 | ORG-01 | /profilo | Corsi gratuiti: Cerca corsi | Premi «Corsi gratuiti: Cerca corsi» | Cerca corsi gratuiti/finanziati online | rete |
 | ORG-02 | /profilo | Corsi: Riassumi con l'AI | Premi su un corso trovato | Riassunto della pagina del corso | AI-cloud |
 | ORG-03 | /profilo | Corsi: Segna come fatto | Premi «Corsi: Segna come fatto» | Registra il corso come seguito | no |
@@ -632,11 +637,6 @@ Generato da `scripts/collaudo_inventario.py` con `2026-12-05-collaudo-carlo-chec
 | ORG-09 | /profilo | Revisione LinkedIn: Copia | Premi «Revisione LinkedIn: Copia» | Copia il testo proposto | no |
 | ORG-10 | /annunci | Dagli appunti (annuncio): Apri negli appunti | Premi «Dagli appunti: Apri negli appunti» | Apre gli Appunti sul collegamento | no |
 | ORG-11 | /annunci | Dagli appunti: Elimina collegamento | Elimina un collegamento di appunto | Sparisce solo il collegamento; l'appunto resta | CANC |
-| CAND-37 | /candidature | Risultati: intestazioni ordinabili (Gruppo, Tempo medio, ...) | Premi «Risultati: intestazioni ordinabili» | Ordina la tabella per colonna | no |
-| CAND-38 | /candidature | Risultati: Raggruppa per | Scegli un'altra voce in «Risultati: Raggruppa per» | Scelta applicata; cambia il raggruppamento | no |
-| CAND-39 | /candidature | Risultati: Proposte - Applica | Premi «Risultati: Proposte - Applica» | Applica un suggerimento | no |
-| CAND-40 | /candidature | Risultati: Proposte - Ignora | Premi «Risultati: Proposte - Ignora» | Ignora un suggerimento | no |
-| CAND-41 | /candidature | Risultati: Proposte - Annulla | Premi «Risultati: Proposte - Annulla» | Annulla un suggerimento applicato | no |
 | ORG-12 | /obblighi | Sostegni attivi: NASpI / ADI (interruttori + data domanda) | Attiva e disattiva «Sostegni attivi: NASpI / ADI»; ricarica | Lo stato resta; attiva i sostegni e la data | no |
 | ORG-13 | /obblighi | Supporto Formazione e Lavoro: interruttore + data ultima conferma SIISL | Attiva e disattiva «Supporto Formazione e Lavoro: interruttore …»; ricarica | Lo stato resta; promemoria della conferma SFL | no |
 | ORG-14 | /obblighi | Prossima scadenza | Apri la pagina e osserva «Prossima scadenza» | Mostra la prossima scadenza | no |
@@ -661,11 +661,20 @@ Generato da `scripts/collaudo_inventario.py` con `2026-12-05-collaudo-carlo-chec
 
 ## G13 Impostazioni (88 righe)
 
-| id | pagina | elemento | prova | atteso | esterno |
+| id | pagina | elemento | passi | atteso | esterno |
 |---|---|---|---|---|---|
+| IMP-100 | /settings/avanzate | Avanzate: Utenti (gestione) | Premi «Avanzate: Utenti» | Rimanda a /admin | no |
+| IMP-101 | /settings/avanzate | Avanzate (sezione apribile nei gruppi) | Apri la pagina e osserva «Avanzate» | Mostra campi avanzati | no |
+| IMP-102 | /settings/candidature | Posta/Connettori: spostati in Collegamenti (link) | Premi «Posta/Connettori: spostati in Collegamenti» | Rimanda a /collegamenti | no |
+| IMP-103 | /admin | Aggiungi utente (apri) | Premi «Aggiungi utente» | Apre il modulo | no |
+| IMP-104 | /admin | Aggiungi utente: Email, Nome, Password, Conferma, Amministratore, Attivo + Salva | Solo multiutente: crea utente con email finta | Utente creato; email di benvenuto se SMTP configurato | INVIO |
+| IMP-105 | /admin | Azioni per <utente> (menu) | Apri «Azioni per <utente>» | Apre Modifica/Elimina | no |
+| IMP-106 | /admin | Modifica utente (finestra) | Apri la pagina e osserva «Modifica utente» | Modifica dati, password, ruoli | no |
+| IMP-107 | /admin | Tabella utenti (Nome, Email, Ruolo, Stato) | Apri la pagina e osserva «Tabella utenti» | Elenco utenti | no |
+| IMP-108 | /componenti | Catalogo dei componenti grafici (pulsanti, campi, schede, conteggio) | Apri la pagina e osserva «Catalogo dei componenti grafici» | Vetrina dei componenti, nessun effetto sui dati | no |
+| IMP-109 | /componenti | Componenti: Aumenta contatore (CountUp) | Premi «Componenti: Aumenta contatore» | Prova dell'animazione numerica | no |
 | IMP-23 | tutte le pagine | Banner aggiornamento: Vedi le novità e aggiorna | Premi «Banner aggiornamento: Vedi le novità …» | Porta a Impostazioni per aggiornare | no |
 | IMP-24 | tutte le pagine | Banner aggiornamento fallito: Chiudi | Premi «Banner aggiornamento fallito: Chiudi» | Nasconde l'errore di aggiornamento | no |
-| NAV-48 | /settings/generale | Tema chiaro/scuro | Cerca un selettore del tema nelle impostazioni | Selettore chiaro e scuro presente e funzionante | no |
 | IMP-25 | /settings | Cerca nelle impostazioni | Compila «Cerca nelle impostazioni» con un valore valido e uno errato | Il valido è accettato, l'errato segnalato | no |
 | IMP-26 | /settings | Menu sezioni: Generale | Premi «Menu sezioni: Generale» | Apre /settings/generale | no |
 | IMP-27 | /settings | Menu sezioni: Account e sicurezza | Premi «Menu sezioni: Account e sicurezza» | Apre /settings/sicurezza | no |
@@ -741,20 +750,11 @@ Generato da `scripts/collaudo_inventario.py` con `2026-12-05-collaudo-carlo-chec
 | IMP-97 | /settings/notifiche | Notifiche: Annunci sopra soglia | Attiva e disattiva «Notifiche: Annunci sopra soglia»; ricarica | Lo stato resta; notifica per annuncio sopra soglia | no |
 | IMP-98 | /settings/notifiche | Notifiche: Riepilogo anche via email | Accendi con SMTP di prova e attendi il lunedì | Email di riepilogo a se stessi, solo se accesa | INVIO |
 | IMP-99 | /settings/notifiche | Notifiche: Osservazioni dell'Assistente | Accendi e attendi il riepilogo del lunedì | Commento AI su soli aggregati nel riepilogo | AI-cloud |
-| IMP-100 | /settings/avanzate | Avanzate: Utenti (gestione) | Premi «Avanzate: Utenti» | Rimanda a /admin | no |
-| IMP-101 | /settings/avanzate | Avanzate (sezione apribile nei gruppi) | Apri la pagina e osserva «Avanzate» | Mostra campi avanzati | no |
-| IMP-102 | /settings/candidature | Posta/Connettori: spostati in Collegamenti (link) | Premi «Posta/Connettori: spostati in Collegamenti» | Rimanda a /collegamenti | no |
-| IMP-103 | /admin | Aggiungi utente (apri) | Premi «Aggiungi utente» | Apre il modulo | no |
-| IMP-104 | /admin | Aggiungi utente: Email, Nome, Password, Conferma, Amministratore, Attivo + Salva | Solo multiutente: crea utente con email finta | Utente creato; email di benvenuto se SMTP configurato | INVIO |
-| IMP-105 | /admin | Azioni per <utente> (menu) | Apri «Azioni per <utente>» | Apre Modifica/Elimina | no |
-| IMP-106 | /admin | Modifica utente (finestra) | Apri la pagina e osserva «Modifica utente» | Modifica dati, password, ruoli | no |
-| IMP-107 | /admin | Tabella utenti (Nome, Email, Ruolo, Stato) | Apri la pagina e osserva «Tabella utenti» | Elenco utenti | no |
-| IMP-108 | /componenti | Catalogo dei componenti grafici (pulsanti, campi, schede, conteggio) | Apri la pagina e osserva «Catalogo dei componenti grafici» | Vetrina dei componenti, nessun effetto sui dati | no |
-| IMP-109 | /componenti | Componenti: Aumenta contatore (CountUp) | Premi «Componenti: Aumenta contatore» | Prova dell'animazione numerica | no |
+| NAV-48 | /settings/generale | Tema chiaro/scuro | Cerca un selettore del tema nelle impostazioni | Selettore chiaro e scuro presente e funzionante | no |
 
 ## G14 Lavori pianificati (27 righe)
 
-| id | pagina | elemento | prova | atteso | esterno |
+| id | pagina | elemento | passi | atteso | esterno |
 |---|---|---|---|---|---|
 | NAV-49 | tutte le pagine | Attività (bottone in alto) | Premi «Attività» | Mostra i lavori in corso e quelli non riusciti | no |
 | NAV-50 | tutte le pagine | Riprova lavoro non riuscito (Attività) | Premi «Riprova lavoro non riuscito» | Rilancia un lavoro fallito | no |
@@ -786,9 +786,8 @@ Generato da `scripts/collaudo_inventario.py` con `2026-12-05-collaudo-carlo-chec
 
 ## G15 Monitor ed errori degli agenti (48 righe)
 
-| id | pagina | elemento | prova | atteso | esterno |
+| id | pagina | elemento | passi | atteso | esterno |
 |---|---|---|---|---|---|
-| NAV-53 | tutte le pagine | Errori (bottone in alto con badge) | Premi «Errori» | Apre /errori | no |
 | MON-01 | /errori | Scheda Agenti AI dell'app | Apri la pagina e osserva «Scheda Agenti AI dell'app» | Errori dei ruoli AI | no |
 | MON-02 | /errori | Scheda Sviluppo (solo con dettagli tecnici) | Apri la pagina e osserva «Scheda Sviluppo» | Registro errori di sviluppo | no |
 | MON-03 | /errori | Livello (Tutti i livelli ...) | Scegli un'altra voce in «Livello» | Scelta applicata; filtra per gravità | no |
@@ -836,14 +835,13 @@ Generato da `scripts/collaudo_inventario.py` con `2026-12-05-collaudo-carlo-chec
 | MON-45 | /monitor | Affinità vista dal vivo | Scarica il modello locale e usa «Annunci simili» con il Monitor aperto | Riga con numero di annunci e secondi, nella finestra | no |
 | MON-46 | /monitor | Righe AI «in corso» viste dal vivo | Usa un ruolo AI con il Monitor aperto nel browser | Riga AI «in corso» e poi l'esito con token e tentativi, nella finestra | AI |
 | MON-47 | /monitor | Ritardo del contatore in alto | Avvia una ricerca e guarda il contatore «in corso» rispetto ai gruppi | Il contatore si allinea entro 5 secondi (lo stato si chiede ogni 5 s) | no |
+| NAV-53 | tutte le pagine | Errori (bottone in alto con badge) | Premi «Errori» | Apre /errori | no |
 
 ## G16 Operazioni distruttive (15 righe)
 
-| id | pagina | elemento | prova | atteso | esterno |
+| id | pagina | elemento | passi | atteso | esterno |
 |---|---|---|---|---|---|
 | IMP-110 | banner · /settings/sistema | Banner database: Ripristina l'ultimo backup buono | Con copia dei dati a parte, premi e conferma | Ripristino programmato; dati sostituiti al riavvio | CANC |
-| PROF-65 | finestra Gestisci profili | Elimina (profilo) | Su profilo di prova apri la conferma | Riepilogo di cosa si perde; nulla cancellato | no |
-| PROF-66 | finestra Gestisci profili | Elimina per sempre (profilo) | Digita il nome di un profilo di prova ed elimina | Profilo e dati spariti; nome richiesto per confermare | CANC |
 | IMP-111 | pannello Assistente | Modifica: Applica | Applica una modifica banale di prova | Codice unito nel repo e app riavviata | no |
 | IMP-112 | pannello Assistente | Modifica: Annulla la modifica | Annulla la modifica appena applicata | Codice ripristinato e app riavviata | no |
 | IMP-113 | /settings/generale | Backup: Password del backup | Scrivi una password di prova e annotala | Serve identica al ripristino | no |
@@ -856,3 +854,5 @@ Generato da `scripts/collaudo_inventario.py` con `2026-12-05-collaudo-carlo-chec
 | IMP-120 | /settings/sistema | Aggiornamenti: Aggiorna (con conferma) | Solo con aggiornamento disponibile e dati salvati: conferma | Riavvio con versione nuova; ritorno indietro se fallisce | rete |
 | IMP-121 | /settings/avanzate | Ripristina predefiniti (sezione) | Cambia due valori, premi Ripristina predefiniti e conferma | Valori di serie rimessi; modifiche perse | CANC |
 | IMP-122 | /admin | Elimina utente (finestra: Elimina / Annulla) | Solo multiutente, elimina un utente di prova | Utente e dati cancellati dopo conferma | CANC |
+| PROF-65 | finestra Gestisci profili | Elimina (profilo) | Su profilo di prova apri la conferma | Riepilogo di cosa si perde; nulla cancellato | no |
+| PROF-66 | finestra Gestisci profili | Elimina per sempre (profilo) | Digita il nome di un profilo di prova ed elimina | Profilo e dati spariti; nome richiesto per confermare | CANC |
