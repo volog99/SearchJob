@@ -101,12 +101,16 @@ negli spec e nei piani linkati; qui solo il perché e ciò che resta aperto.
 1. ~~Confronto NuExtract contro il cloud~~ chiusa 05/12/2026: NuExtract predefinito (prova in PR #89).
 2. ~~Transitous e stapply~~ e 3. ~~markercluster~~: sì a tutti (05/12/2026), vedi «Decisioni prese».
 4. Quali idee aperte entrano nel prossimo piano, in che ordine.
-5. PDF con `/OpenAction`: oggi J5 li rifiuta tutti; proposta: rifiutare solo JavaScript, Launch, URI e invio di
-   moduli. Decisione da prendere.
+5. ~~PDF con `/OpenAction`: oggi J5 li rifiuta tutti~~: chiusa il 05/12/2026, decisione dell'utente. `/OpenAction` e
+   `/AA` passano solo se l'azione cambia pagina o vista (`/GoTo`, destinazione); si rifiutano le altre (URI, Launch,
+   JavaScript, invio di moduli…) e nel dubbio (spec JS e formati §6, `documents/pdfcheck.py`).
 6. Prova reale con Ollama e un provider cloud, da fare dall'utente: `prove/2026-12-05-provider-ai-liberi.md`.
 
 ## Lavori aperti per la stabilità (05/12/2026)
-- Rotte GET `list_jobs` e `list_sources` che scrivono nel DB (esentate dal contratto).
-- Regola ruff DTZ011 spenta.
-- test_20 accetta `timeout=None`.
-- `from x import y` sfugge al controllo AST.
+- `get_settings` scrive alla prima lettura e lo chiamano ancora 3 GET (`read_app_settings`, `insights`,
+  `signup_open`); il controllo AST non lo vede perché guarda solo la rotta, non i servizi chiamati.
+- `tests/core/test_tasks.py::test_periodic_error_is_logged` instabile su Windows: esegue le pianificazioni vere sul
+  database condiviso; proposta: isolare `tasks._PERIODIC` con `monkeypatch`.
+- Limiti dichiarati del controllo AST: mappa degli import per file (senza ambiti né alias per assegnazione) e
+  `timeout` in posizione non visto.
+- Corsa tra thread nella cache del catalogo con stesso `mtime_ns` e stessa dimensione (accettata).

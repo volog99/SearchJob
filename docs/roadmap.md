@@ -105,7 +105,8 @@ Com'è fatto il sistema: [`architettura.md`](architettura.md). Regole: [`../AGEN
 - [ ] **Decisioni aperte per il capo** (05/12/2026, piani «Provider AI liberi» e «JS e formati»):
   1. ~~Un documento solo «nel dubbio», dopo la conferma, si archivia come identità e perde il testo~~: decisa
      dall'utente il 05/12/2026 e fatta in P4-bis (decide l'utente con «È un documento d'identità?», spec provider §5.3).
-  2. J5 rifiuta i PDF con `/OpenAction`, anche bandi innocui.
+  2. ~~J5 rifiuta i PDF con `/OpenAction`, anche bandi innocui~~: deciso dall'utente il 05/12/2026, ora passano le
+     azioni che cambiano solo pagina o vista (riga sotto, «Lavori aperti per la stabilità»).
   3. J4 usa una POST GraphQL in sola lettura all'endpoint fisso di join.com (lo spec JS §11 esclude le POST con httpx).
   4. Browser: soglia dello spec superata da maw.it (16,9 s e 798 MB su una pagina molto lunga); accenderlo per tutti
      i siti `serve_js` (oggi uno solo)? Tetto di 10 pagine col browser per giro (nei Limiti, J6); `lim=None` di
@@ -137,11 +138,17 @@ Com'è fatto il sistema: [`architettura.md`](architettura.md). Regole: [`../AGEN
   prima di partire: il codice delle tappe T6–T17 risulta già unito (#17–#33, vedi «Dove siamo»), quindi «riprendere»
   vuol dire chiudere ciò che resta aperto (prove a mano dell'utente e seguiti), non rifarle.
 - [ ] **Aperti per la stabilità (05/12/2026), dettagli in `idee/quaderno.md`:**
-  - [ ] Rotte GET `list_jobs` e `list_sources` che scrivono nel DB (oggi esentate dal contratto).
-  - [ ] Regola ruff DTZ011 spenta.
-  - [ ] test_20 (`test_error_rules_code.py`) accetta `timeout=None`.
-  - [ ] `from x import y` sfugge al controllo AST.
-  - [ ] Decisione dell'utente sui PDF con `/OpenAction` (J5 li rifiuta tutti; proposta: solo JavaScript, Launch, URI, invio di moduli).
+  - [x] **Stabilità 2 chiusa (05/12/2026)**, PR #83 (SB1), #84 (SB3), #87 (SB2): controlli AST più severi (import
+    risolti, `timeout=None` come assente), DTZ011 accesa con date a Roma e cache del catalogo con chiave
+    `(st_mtime_ns, st_size)`, rotte GET che non scrivono (`EXEMPT` tolto). Restano 4 lavori minori nel quaderno
+    («Lavori aperti per la stabilità»): `get_settings` che scrive, test instabile su Windows, limiti del controllo
+    AST, corsa accettata nella cache.
+  - [x] PDF con `/OpenAction` e `/AA` (decisione dell'utente del 05/12/2026): ammessi solo con azioni di vista
+    (`/GoTo` o destinazione, su tutta la catena `/Next`), rifiutati con URI, Launch, JavaScript, invio di moduli e gli
+    altri tipi, in ogni versione scritta nel file, e nel dubbio (riferimento mancante, `/ObjStm`, chiave ripetuta,
+    definizione illeggibile); `documents/pdfcheck.py`.
+  - [ ] Domanda per l'utente: ammettere `/OpenAction` innocuo dentro un `/ObjStm` (oggi rifiutato per istruzione; i PDF
+    di pdfTeX e hyperref lo hanno spesso).
   - [ ] Prova reale con Ollama e un provider cloud, dall'utente: `prove/2026-12-05-provider-ai-liberi.md`.
   - [ ] Mini-tappa P4-bis: «È un documento d'identità?» chiesto all'utente per i documenti nel dubbio.
 

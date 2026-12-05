@@ -122,10 +122,15 @@ Dopo l'estrazione locale la regia ripeteva a ogni incarico le stesse regole e gl
   verde, non unisce), `revisore-pr` (sonnet, sola lettura, max 12 righe, parte appena la PR è aperta),
   `ricercatore-riuso` (sonnet, tabella con licenze in `docs/riuso/`). I file da non toccare si confrontano prima
   con la colonna «File» della tappa nel piano: un file della tappa non è mai vietato (errore 650, provider AI liberi).
-- **Ricerche e revisioni con sonnet;** l'esecuzione delle tappe resta su opus.
+- **Modelli (dal 05/12/2026):** esecutore sonnet, opus per le tappe «complessa», revisore opus, ricerche sonnet
+  (dettagli in `docs/ottimizzazione/regia.md`).
 - **Due script al posto dei comandi ripetuti:** `scripts/pr-stato.sh <n>` (una riga: head, mergeable, controlli
-  verdi/rossi/in corso) e `scripts/unisci-tappa.sh <n>` (merge squash solo con 8 su 8, `pull --ff-only`, pulizia di
-  worktree `agent-*` e branch locali già uniti; non tocca worktree sporchi o non uniti).
+  verdi, saltati, rossi e in corso) e `scripts/unisci-tappa.sh <n>` (merge squash solo con 8 su 8, o con i job pesanti
+  saltati per una PR di soli documenti; un solo rilancio se un solo controllo è rosso, con il test annotato in
+  `instabili.md`; `pull --ff-only`, pulizia di worktree `agent-*` e branch locali già uniti; non tocca worktree
+  sporchi o non uniti).
+- **CI per tipo di modifica:** le PR di soli documenti (`docs/**`, `.claude/**`, `.md` fuori da `roles/`, `backend/`,
+  `frontend/`…) eseguono solo «Tipo di modifica» e «Documenti»; push su `main` e avvio a mano eseguono tutto.
 - **Misura:** token per tappa nella retrospettiva (`scripts/token_audit.py`); l'obiettivo è meno token di regia per
   tappa rispetto all'estrazione locale.
 
