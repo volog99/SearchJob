@@ -195,12 +195,13 @@ def _month_spend(session: Session, conn_id: uuid.UUID) -> float:
     return float(session.exec(q).one())
 
 
-def _alert(session: Session, profile_id: uuid.UUID, kind: str, title: str, body: str | None = None) -> None:
-    """Notifica sulle chiavi (§8.2); un profilo inesistente non ferma mai la chiamata."""
+def _alert(session: Session, profile_id: uuid.UUID, kind: str, title: str, body: str | None = None,
+           link: str = "/settings/chiavi") -> None:
+    """Notifica sulle chiavi (§8.2) o sui modelli; un profilo inesistente non ferma mai la chiamata."""
     from searchjob.profiles.models import Profile
 
     if session.get(Profile, profile_id) is not None:
-        notify(session, profile_id, kind, title, body, link="/settings/chiavi")
+        notify(session, profile_id, kind, title, body, link=link)
 
 
 def priced(model_id: str) -> bool:
@@ -459,6 +460,10 @@ def run_role(role: str, payload: dict, *, profile_id: uuid.UUID, session: Sessio
                 reasons.append(f"{conn.label}/{model}: {exc}")
                 if exc.kind == "auth":
                     _alert(session, profile_id, "chiave", f"Chiave non valida: {conn.label}", str(exc)[:300])
+                if exc.kind == "timeout":  # modello sul PC muto: lo si dice, invece di un'attesa senza esito
+                    _alert(session, profile_id, "modello_muto", "Il modello sul PC non risponde",
+                           f"{model}: {exc}. In Impostazioni → AI si può scegliere un modello più piccolo.",
+                           link="/settings/ai")
                 _record(session, spec.name, model, conn.id, 0, 0, ok=False, error=str(exc), profile_id=profile_id)
                 break
             u = completion.usage
