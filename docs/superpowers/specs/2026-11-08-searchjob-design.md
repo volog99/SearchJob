@@ -561,3 +561,32 @@ I tempi dipendono soprattutto da prove con documenti e siti reali e dalle revisi
 Bot Telegram, app mobile nativa, versione SaaS multi-utente pubblica, integrazione con i
 calendari online (si usa il file .ics), traduzione dell'interfaccia in altre lingue (la UI è in
 italiano; i CV possono essere generati anche in inglese).
+
+## 17. Regole cambiate dal ridisegno variante F (decisione del capo, 06/12/2026)
+
+Prevalgono sulle sezioni indicate; ogni tappa R1–R10 riscrive nel testo della sua sezione la regola che porta.
+Dettagli e motivi: spec `2026-12-05-ridisegno-variante-f.md` (§5.0 decisioni, §5.1 voci E1–E26) e
+`docs/design/prototipo/SPEC-DA-AGGIORNARE.md`.
+
+| Sezione | Regola nuova |
+|---|---|
+| §4 Primo avvio | 4 passi senza password: CV letto sul PC senza AI, scelta dell'AI (consigliata dalla memoria del PC, «Continua senza AI»), dati letti, cosa cerchi; senza AI la ricerca va per data e distanza, senza punteggi |
+| §5 Spesa AI | Tetto per provider nelle Chiavi (nessun tetto globale) più il tetto delle chiamate automatiche; una stima del mese dai ruoli; al tetto il modello sul PC solo se c'è, altrimenti ci si ferma e lo si dice |
+| §6 CV | Un dato da confermare è un segnaposto solo nell'editor; Scarica e «Usa per la candidatura» aspettano la conferma; «Rendi più concreto» chiede il numero e non lo propone |
+| §6 Profilo | «Modifica» sul posto con salvataggio automatico e fonte «inserito a mano»; sezione «Suggerimenti» con perché, peso, azione e «Non mi interessa» |
+| §6.5 Preferenze | Salvataggio automatico con «Annulla»; «Dove vuoi lavorare: in sede · ibrido · da remoto» prima voce e nel punteggio; gruppo remoto ed estero, livello, tirocinio e graduate, soglia della partita IVA, unità dello stipendio e valuta |
+| §7 Tragitti | Auto, bici, piedi e mezzi pubblici da Transitous; ai servizi va solo il centro del comune (indirizzo sul PC) e l'app lo dice; il motivo del punteggio non dice dove abita l'utente |
+| §7.1 Fonti | InfoJobs tolto (chiuso a fine 2025, decisione del 05/12/2026); Indeed eccezione dichiarata con etichetta e Spegni; agenzie per il lavoro tra le fonti; fonti remote sempre accese con il motivo degli scarti; Adzuna mostra solo il conteggio del mese |
+| §7.3 Soglia e voto | Il punteggio 0–100 resta nel backend; si mostra il voto 1–10 (`floor(score/10 + 0.5)`, tra 1 e 10) con quadrante. La soglia si salva come voto, di serie 7; «sopra la soglia» = voto ≥ soglia. Criteri e affidabilità a 4 livelli (Non conta, Poco, Conta, Molto) con i punti del prototipo |
+| §7 Annunci | «Candidati» crea la bozza e resta (Apri, Annulla); «Salva» è un interruttore con Annulla; «Migliori vicino a casa» = punteggio − 1 per minuto oltre i 15; limite d'età come riga del «Perché»; WhatsApp da solo non è un segno di truffa |
+| §7 Ricerca | «Ferma la ricerca» e «Rimanda di un'ora» con Annulla; mansioni del profilo come chip già scelti; distanza predefinita visibile |
+| §7.5 Apprendimento dei siti | «Apri la pagina di accesso» nel browser controllato, riconoscimento automatico dell'accesso; «istruzioni di lettura» al posto di «ricetta»; CAPTCHA sempre dell'utente |
+| §8.4 Invio | «Candidatura veloce» chiede sempre «Confermi l'invio?». Interruttore «Da solo» spento di serie: acceso, l'agente invia al massimo 3 al giorno, sopra il voto minimo, fuori dalle aziende escluse, avvisa dopo ogni invio, email con 10 minuti per annullare, si ferma su CAPTCHA, dati da confermare, documenti d'identità e domande nuove. Le spontanee in modalità C restano automatiche |
+| §8.5 Candidature | «Aggiungi»: link, testo, foto dell'annuncio, candidatura fatta fuori con canale e data, tutto nel Registro; «Segnata come inviata» finché non arriva la conferma; titolo e lettera modificabili prima di «Compilo», poi sola lettura con «Modifica e ricompila»; «Elimina bozza»; tipo di colloquio; offerta «Rispetto al mercato»; risposte stimate vuote con «Usa la stima» |
+| §6, §8 Aziende e Contatti | Agenzie con iscrizione, referente e richiamo; «Chi conosco qui»; link alle recensioni; confronto annunci, spontanee e agenzie restano nell'interfaccia |
+| §9 Sicurezza | Chiavi di fonti e AI e tabella dei segnaposto in un livello sbloccato con DPAPI all'avvio, separato dalla cassaforte di password e documenti; nessuna password al primo avvio; nessun segreto in log, backup o `AiCall` |
+| §9 Privacy | «Cosa esce dal PC» elenca i dati sostituiti (nome, contatti, indirizzo, nascita, codice fiscale, IBAN, numeri dei documenti); aziende, date, comune e mansioni partono come sono |
+| §10 Impostazioni | Sottomenu come colonna a sinistra, 10 sezioni (Generale, Fonti, Valutazione, Candidature, Notifiche, AI, Sicurezza, Manutenzione, Registro delle modifiche, Avanzate); gruppo «Leggibilità e tastiera»; salvataggio automatico con Annulla anche in Chiavi ed editor del CV; esperimenti A/B in Avanzate, spenti |
+| Intestazione e barra di stato | Un solo centro «Avvisi» (Da fare tu + Notizie); attività in corso solo nella barra di stato; «Salvato alle …» apre «Le mie azioni» con Annulla |
+| §12 Stati | Stati nuovi: nessuna AI, tetto raggiunto, modello sul PC assente, posta scollegata |
+| Nomi | «soglia» ovunque; «Copia dell'annuncio»; «Salvati»; «Statistiche» al posto di «Risultati» |

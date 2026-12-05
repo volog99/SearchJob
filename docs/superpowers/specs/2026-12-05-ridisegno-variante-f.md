@@ -1,7 +1,8 @@
 # R0 — Ridisegno variante F nell'app vera
 
 - **Data:** 05/12/2026
-- **Stato:** bozza, in attesa delle scelte del capo (§5). Il piano delle tappe R1–R10 si scrive dopo l'ok.
+- **Stato:** approvato dal capo il 06/12/2026 (decisioni in §5.0); piano:
+  `docs/superpowers/plans/2026-12-06-ridisegno-variante-f.md`.
 - **Fonte di verità della grafica:** artefatto «Prototipo SearchJob»
   https://claude.ai/artifact/VFBbFEvLRQHKoyS6Z7nXcm (versione `1796510537-181e`), ricostruito identico da
   `docs/design/prototipo/` (`README.md`).
@@ -201,71 +202,71 @@ Verifica con `grep` su `backend/searchjob/` il 05/12/2026 (worktree di questo sp
 
 | # | Funzione | Cosa fa | Da dove viene | C'è già? | Collegamento | Ok del capo |
 |---|---|---|---|---|---|---|
-| F1 | Voto 1–10 | `vote` derivato da `score` nell'API, una funzione sola | prototipo (MODIFICHE-UTENTE) | No (c'è `JobMatch.score`, `jobs/score.py`) | R4 | da chiedere |
-| F2 | Soglia come voto | soglia mostrata e scelta come voto; Registro scritto come voto | prototipo | In parte: `score_threshold` = 70 (`settings/models.py:11`) | R4, R7, R9; scelta C | da chiedere |
-| F3 | Pesi a 4 livelli | criteri del punteggio configurabili per livello, salvati per profilo | prototipo | No: pesi fissi in `jobs/rules.py::soft_adjustment` (+5/−15 stipendio, +5/−20 distanza, −10 contratto, −5 turni) | R9; scelta C | da chiedere |
-| F4 | Criteri nuovi «a favore» | appena uscito, benefit, competenze in più | prototipo | No | R9 | da chiedere |
-| F5 | Criteri nuovi «contro» | orario diverso, esperienza più alta, modo di lavorare («Dove si lavora», C31), livello diverso (C84), agenzia | prototipo, SPEC-DA-AGGIORNARE | In parte: `Preferences.work_modes` (`profiles/preferences.py`), `cv/fidelity.experience_years`, `agencies_excluded` (`jobs/rules.py`) | R9 | da chiedere |
-| F6 | Affidabilità a 4 livelli | stale, repost, gone, senza scadenza, più città, pagina disordinata, sotto i minimi; nuovi: testo vago, stipendio non indicato, email personale | prototipo | In parte: `stale_malus`, `repost_malus`, `ghost_*_malus`, `minimi_malus` (`settings/models.py`), `jobs/staleness.py` | R9 | da chiedere |
-| F7 | Distribuzione dei voti | conteggio annunci per voto per Statistiche e Pannello | prototipo | In parte: `insights/stats.py`, `GET /profiles/{id}/insights` | R4 | da chiedere |
-| F8 | Conteggi coerenti | «Tutti» e «Sopra la soglia» dal database con la soglia corrente | C88 | No | R4 | da chiedere |
-| F9 | Ordine «Migliori vicino a casa» | punteggio − 1 per minuto oltre i 15, mostrato | C24 | No | R4 | da chiedere |
-| F10 | Limite d'età nel «Perché» | riconosce «massimo N anni» nel testo | C121 | No | R4 | da chiedere |
-| F11 | Truffa: conferma prima di candidarsi | chiede conferma se `scam_flags` non è vuoto | spec §7.4 | In parte: `jobs/scam.py`, `scam_flags` | R8 | da chiedere |
-| F12 | Ricerche salvate complete | nome, frequenza, avviso dei nuovi, Duplica, conteggio dei nuovi, ultima esecuzione | prototipo | In parte: `jobs/saved_search.py`, `api/routes/saved_searches.py` (9 filtri, migrazione 0094) | T3 (otto funzioni), R5 | da chiedere |
-| F13 | Stima «≈ N annunci» | conta sui dati già raccolti con i filtri della finestra | prototipo | No (filtri in `jobs/saved_filters.py`) | R5 | da chiedere |
-| F14 | Filtri verso le fonti | età massima per Adzuna, raggio per Jooble | prototipo | In parte: `max_days_old` fisso a 30 (`jobs/sources/adzuna.py`) | R5 | da chiedere |
-| F15 | Ferma e rimanda la ricerca | «ferma» tiene gli annunci già valutati, «rimanda di un'ora», con Annulla | C126 | No: `api/routes/tasks.py` ha solo `retry` | R5 | da chiedere |
-| F16 | Eventi della ricerca | per fonte: risposta, numero, errore, nuovo tentativo | prototipo | No (riuso: SSE di `api/routes/monitor.py`) | R5 | da chiedere |
-| F17 | «Le mie azioni» con Annulla | registro per profilo: azione, ora, inverso; letto da barra di stato e Ctrl K | C127, C23, C27, C73, C103 | No: `api/routes/actions.py` registra altro | R2 (interfaccia), backend in R4 | da chiedere |
-| F18 | Annunci salvati con Annulla | interruttore «Salva» | C27 | Sì: `JobMatch.saved_at` (T5) | T5, R4 (solo Annulla via F17) | da chiedere |
-| F19 | «Elimina bozza» | cancella una candidatura in bozza | C25 | No: nessuna rotta DELETE per le candidature | R8 | da chiedere |
-| F20 | Modalità di invio | «Da solo / Dopo il mio ok / A mano» per tutte le candidature | S5, C43 | In parte: `apply_mode` manuale/approvazione/automatica (`profiles/models.py`); l'invio automatico a ogni ricerca **non è costruito** (spec §8.4) | R8; scelta A | da chiedere |
-| F21 | Predefiniti 3 al giorno e minimo 75 | valori di serie dei limiti | S14 | In parte: `daily_apply_cap`, `min_apply_score` esistono ma valgono `None` (`settings/models.py:18-19`); i documenti del prototipo dicono «già così», non è vero | R8; scelta A | da chiedere |
-| F22 | Email in uscita con Annulla | partenza dopo 10 minuti, ritiro sui portali solo dove il sito lo permette | S5 | No | R8; scelta A | da chiedere |
-| F23 | Avviso dopo ogni invio | notifica con link alla candidatura | S5 | In parte: notifiche (`notifications/`) | R8 | da chiedere |
-| F24 | «Inviata (segnata da te)» | stato finché il controllo IMAP non trova la conferma | C23 | In parte: `applications/mail_check.py` | R8 | da chiedere |
-| F25 | Titolo e lettera approvati | modificabili prima di «Compilo», modello per l'invio automatico | S17, C22 | No | R8 | da chiedere |
-| F26 | Copia dell'annuncio | testo e PDF salvati alla candidatura, con la data | CRITICA-UTENTE #25 | No (c'è solo `applications/forms/snapshot.py` per le schermate dei moduli) | R8 | da chiedere |
-| F27 | Candidatura fatta fuori | canali passaparola, agenzia, di persona, telefono, email, sito; data | C4, S3 | In parte: `Application.channel` (email/modulo) | R8 | da chiedere |
-| F28 | Foto dell'annuncio | lettura della foto, poi `import_manual` | C4, S3 | In parte: `jobs/manual.py::import_manual`, lettura immagini dei documenti | R8 | da chiedere |
-| F29 | Segnalibro «Aggiungi a SearchJob» | pagina `/importa` e bookmarklet | S3 | **Sì** (T2: `api/routes/jobs.py`, `frontend/src/lib/bookmarklet.ts`); `BACKEND-NUOVO.md` lo dava per nuovo | T2; R9 sposta solo la spiegazione | da chiedere |
-| F30 | Registro CPI completo | annunci a mano, candidature fatte fuori, colloqui | C4 | In parte: `obligations/journal.py` | T5, R8 | da chiedere |
-| F31 | Tipo di colloquio ed esito | RU, tecnico, in inglese, di gruppo; punti da chiarire dalle Preferenze; esito salvato | C85, #24 | In parte: `applications/interview.py`, `applications/ics.py`, `assistant/interview_sim.py` | R8 | da chiedere |
-| F32 | Offerta: rispetto al mercato | stipendi degli annunci raccolti (mansione, raggio, 60 giorni) | C124 | In parte: `jobs/manual.parse_salary_it`, `rules.monthly_net` | R8 | da chiedere |
-| F33 | Offerta dall'email | estrazione dei dati, lordo stimato, minimi CCNL solo da tabelle ufficiali | #26, #27 | In parte: `offers/service.py`, `offers/negotiate.py`, `jobs/ccnl.py` | R8 | da chiedere |
-| F34 | Suggerimenti del Profilo | endpoint unico ordinato per peso, «Non mi interessa» per profilo | richiesta dell'utente | In parte: `cv/quality.py`, `jobs/learning.py::recurring_gaps`, `api/routes/courses.py` | R7 | da chiedere |
-| F35 | Elimina documento con Annulla | cancellazione morbida con scadenza; conteggio dei dati che resterebbero senza fonte | prototipo | In parte: `documents/manage.py::delete_document(keep_data)`, `DELETE /documents/{id}` | R7 | da chiedere |
-| F36 | Lettura animata | posizioni del testo (parole PDF, riquadri OCR), immagine della pagina, eventi per pagina e campo | prototipo | In parte: `documents/ocr.py` usa già `image_to_data` (posizioni scartate), `documents/ingest.py` (`phase`, `progress`) | R7 | da chiedere |
-| F37 | Attestati completi | durata, esito, numero, scadenza; «Dove li metto?» per i documenti generici | prototipo | In parte: `Certificate` (name, date, issuer) in `profiles/sheet.py` | R7 | da chiedere |
-| F38 | Documento illeggibile | percentuale letta e consigli per una foto migliore | prototipo | No | R7 | da chiedere |
-| F39 | Modifica sul posto | segno «inserito a mano» sul campo cambiato, Annulla (F17) | C125 | In parte: `PUT /profiles/{id}/contacts`, `PUT …/sheet/{section}/items/{index}` | R7 | da chiedere |
-| F40 | Primo avvio senza AI | lettura deterministica del CV, poi scelta dell'AI; senza AI ricerca per data e distanza | C8 | In parte: `profiles/imports/` | T13, R7 | da chiedere |
-| F41 | AI consigliata dalla memoria | legge la RAM con le API di sistema (ctypes), nessuna dipendenza | C33 | No | R7 | da chiedere |
-| F42 | Preferenze per altri profili | giorni in ufficio, fuso massimo, paesi, dove si lavora in regola, tipi di assunzione, soglia partita IVA, livello, tirocinio e graduate, valuta e cambio | S11, C31, C32, C83, C84 | In parte: `work_modes`, `salary_unit` | R7 (+ criteri F5 in R9) | da chiedere |
-| F43 | CV: editor completo | sezioni progetti, volontariato, pubblicazioni, interessi, referenze, patenti, personalizzate; QCER; azioni AI per campo; modello a due colonne; 1–2 pagine; TXT; Duplica/Elimina versioni; ATS un clic | prototipo | In parte: `cv/` (ats, docx, render, tailor, fidelity, keywords, quality, enrich, translate, refresh), `cv/settings.py::CvSettings` | R6 | da chiedere |
-| F44 | «Rendi più concreto» chiede | il ruolo `rafforza_cv` chiede il numero e scrive solo con la risposta, fonte «risposta tua» | C35 | In parte: `cv/enrich.py`, `api/routes/cv_studio.py`, `roles/rafforza_cv/` | R6 | da chiedere |
-| F45 | Agenzie complete | iscrizione, referente, richiamo ogni 2 settimane, missioni | C119 | In parte: `jobs/data/agencies.yaml`, `agencies_excluded` | R8 | da chiedere |
-| F46 | «Chi conosco qui» | import del CSV delle connessioni LinkedIn, solo sul PC, abbinato per azienda | C86, C122 | In parte: `contacts/crm.py`, `api/routes/contacts_crm.py` (contatti noti dell'azienda) | T15, R8 | da chiedere |
-| F47 | Mappe dei moduli ATS | InRecruiting, Greenhouse, Lever, SmartRecruiters, Workday, Zucchetti | C120 | In parte: `applications/forms/agent.py`, `jobs/sources/ats/detect.py` | R8 | da chiedere |
-| F48 | Ctrl K ampliato | sezioni con sinonimi, pagine recenti, date in parole | C26, #39 | In parte: `quicksearch/index.py` (FTS5, migrazione 0086) | R2 | da chiedere |
-| F49 | Centro «Avvisi» e «Da sistemare» | un elenco calcolato: fonti in errore, chiavi rifiutate, fatti da confermare, bozze ferme, errori degli agenti, connettori fermi, stati §12 (C90) | C28, #42, C90 | In parte: `dashboard/service.py`, `notifications/`, `agent_errors/` | R2 (interfaccia), backend in R4 | da chiedere |
-| F50 | Leggibilità e tastiera | «Dimensione del testo» e scorciatoie a un tasto spegnibili, per utente | C3, C97 | No | R9 | da chiedere |
-| F51 | Registro delle modifiche | ogni impostazione cambiata con Annulla per voce, esportazione e importazione | BACKEND-NUOVO, scelta 13 | No | R9 | da chiedere |
-| F52 | Impostazioni di sistema | avvio con Windows, conferma alla chiusura, blocco automatico della cassaforte, backup automatico, esportazione di tutti i dati, cancellazione dei soli dati di ricerca | BACKEND-NUOVO | In parte: backup e ripristino (`core/backup.py`, T6 Manutenzione); il resto no | T6, R9 | da chiedere |
-| F53 | Chiavi separate con DPAPI | chiavi di fonti e AI e tabella dei segnaposto in un livello sbloccato all'avvio, che il blocco non chiude; `ai/runner.py` e `core/keys.get_key` non alzano più `VaultLocked` | S1, C6 | In parte: DPAPI per la chiave della cassaforte (`core/keyguard.py`), `PiiMap` (`privacy/pseudonymize.py`) | R9; scelta D | da chiedere |
-| F54 | Spesa AI per provider | stima del mese dall'uso tipico per ruolo; controllo «sotto la spesa del mese»; al tetto il modello sul PC solo se c'è | S9, C18, C40, C41 | In parte: `monthly_budget_eur`, `auto_ai_monthly_cap_eur` (`ai/models.py`) | R9 | da chiedere |
-| F55 | Registro degli invii al cloud | `pii_count` e `subject` in `AiCall`; «testo / testo e immagine» nelle conferme | C91 | No: `AiCall` non ha questi campi (`ai/models.py:64`) | R9 | da chiedere |
-| F56 | Impara un sito | eventi in tempo reale, pausa con domanda, notifica e numero su Fonti, stato della sessione cifrato, passi di accesso nelle istruzioni di lettura, contatore CAPTCHA, riconoscimento dell'accesso (C2), «Rifai accesso», «Dimentica credenziali» | prototipo, C2, C69 | In parte: `jobs/recipe_learn.py`, `site_survey.py`, `recipe.py`, `recipe_repair.py`, `jobs/render.py` (Playwright), `core/vault.py` | R9 | da chiedere |
-| F57 | Indeed eccezione | data dell'accettazione con la fonte, etichetta, Spegni | S7, C39 | No | R9 | da chiedere |
-| F58 | Fonti remote spiegate | motivo dello scarto per fonte | S12, C117 | No | R9 | da chiedere |
-| F59 | Adzuna solo conteggio | nessun limite del piano finché non è verificato | C118 | Sì: `core/keys.record_use` da `jobs/sources/adzuna.py` | R9 (solo testo) | da chiedere |
-| F60 | Togliere InfoJobs | da spec, catalogo, avvisi email, testi | C92 | In corso: **PR #138 aperta** (05/12/2026) | PR #138; scelta B | da chiedere |
-| F61 | Esperimenti A/B spenti | predefinito da `True` a `False`, solo in Avanzate | S6, C44 | Sì, da cambiare: `experiments_enabled = True` (`settings/models.py:58`) | R9 | da chiedere |
-| F62 | Spontanee: tetto 5 | predefinito da 15 a 5 | #48 | Sì, da cambiare: `spont_daily_cap = 15` (`settings/models.py:51`) | R8 | da chiedere |
-| F63 | Tragitti | auto, bici, piedi; mezzi pubblici secondo la scelta F | S8, C37, C38 | **Sì, più di quanto dice il prototipo:** OSRM (`commute/routing.py`) e mezzi da Transitous (`commute/transit.py`, piano fonti-mappa F1, PR #124) | fonti-mappa F1; scelta F | da chiedere |
-| F64 | Confronto, spontanee, agenzie nell'interfaccia | tornano nelle pagine | S4, C42 | Sì: `api/routes/job_compare.py` (T4), `companies/`, `jobs/data/agencies.yaml` | T4, R4, R8 | da chiedere |
-| F65 | Admin: Annulla | ultima modifica di un utente annullabile | Blocco B | In parte: `PATCH /users/{user_id}` | R10 | da chiedere |
+| F1 | Voto 1–10 | `vote` derivato da `score` nell'API, una funzione sola | prototipo (MODIFICHE-UTENTE) | No (c'è `JobMatch.score`, `jobs/score.py`) | R4 | ok del capo 06/12/2026 |
+| F2 | Soglia come voto | soglia mostrata e scelta come voto; Registro scritto come voto | prototipo | In parte: `score_threshold` = 70 (`settings/models.py:11`) | R4, R7, R9; scelta C | ok del capo 06/12/2026 |
+| F3 | Pesi a 4 livelli | criteri del punteggio configurabili per livello, salvati per profilo | prototipo | No: pesi fissi in `jobs/rules.py::soft_adjustment` (+5/−15 stipendio, +5/−20 distanza, −10 contratto, −5 turni) | R9; scelta C | ok del capo 06/12/2026 |
+| F4 | Criteri nuovi «a favore» | appena uscito, benefit, competenze in più | prototipo | No | R9 | ok del capo 06/12/2026 |
+| F5 | Criteri nuovi «contro» | orario diverso, esperienza più alta, modo di lavorare («Dove si lavora», C31), livello diverso (C84), agenzia | prototipo, SPEC-DA-AGGIORNARE | In parte: `Preferences.work_modes` (`profiles/preferences.py`), `cv/fidelity.experience_years`, `agencies_excluded` (`jobs/rules.py`) | R9 | ok del capo 06/12/2026 |
+| F6 | Affidabilità a 4 livelli | stale, repost, gone, senza scadenza, più città, pagina disordinata, sotto i minimi; nuovi: testo vago, stipendio non indicato, email personale | prototipo | In parte: `stale_malus`, `repost_malus`, `ghost_*_malus`, `minimi_malus` (`settings/models.py`), `jobs/staleness.py` | R9 | ok del capo 06/12/2026 |
+| F7 | Distribuzione dei voti | conteggio annunci per voto per Statistiche e Pannello | prototipo | In parte: `insights/stats.py`, `GET /profiles/{id}/insights` | R4 | ok del capo 06/12/2026 |
+| F8 | Conteggi coerenti | «Tutti» e «Sopra la soglia» dal database con la soglia corrente | C88 | No | R4 | ok del capo 06/12/2026 |
+| F9 | Ordine «Migliori vicino a casa» | punteggio − 1 per minuto oltre i 15, mostrato | C24 | No | R4 | ok del capo 06/12/2026 |
+| F10 | Limite d'età nel «Perché» | riconosce «massimo N anni» nel testo | C121 | No | R4 | ok del capo 06/12/2026 |
+| F11 | Truffa: conferma prima di candidarsi | chiede conferma se `scam_flags` non è vuoto | spec §7.4 | In parte: `jobs/scam.py`, `scam_flags` | R8 | ok del capo 06/12/2026 |
+| F12 | Ricerche salvate complete | nome, frequenza, avviso dei nuovi, Duplica, conteggio dei nuovi, ultima esecuzione | prototipo | In parte: `jobs/saved_search.py`, `api/routes/saved_searches.py` (9 filtri, migrazione 0094) | T3 (otto funzioni), R5 | ok del capo 06/12/2026 |
+| F13 | Stima «≈ N annunci» | conta sui dati già raccolti con i filtri della finestra | prototipo | No (filtri in `jobs/saved_filters.py`) | R5 | ok del capo 06/12/2026 |
+| F14 | Filtri verso le fonti | età massima per Adzuna, raggio per Jooble | prototipo | In parte: `max_days_old` fisso a 30 (`jobs/sources/adzuna.py`) | R5 | ok del capo 06/12/2026 |
+| F15 | Ferma e rimanda la ricerca | «ferma» tiene gli annunci già valutati, «rimanda di un'ora», con Annulla | C126 | No: `api/routes/tasks.py` ha solo `retry` | R5 | ok del capo 06/12/2026 |
+| F16 | Eventi della ricerca | per fonte: risposta, numero, errore, nuovo tentativo | prototipo | No (riuso: SSE di `api/routes/monitor.py`) | R5 | ok del capo 06/12/2026 |
+| F17 | «Le mie azioni» con Annulla | registro per profilo: azione, ora, inverso; letto da barra di stato e Ctrl K | C127, C23, C27, C73, C103 | No: `api/routes/actions.py` registra altro | R2 (interfaccia), backend in R4 | ok del capo 06/12/2026 |
+| F18 | Annunci salvati con Annulla | interruttore «Salva» | C27 | Sì: `JobMatch.saved_at` (T5) | T5, R4 (solo Annulla via F17) | ok del capo 06/12/2026 |
+| F19 | «Elimina bozza» | cancella una candidatura in bozza | C25 | No: nessuna rotta DELETE per le candidature | R8 | ok del capo 06/12/2026 |
+| F20 | Modalità di invio | «Da solo / Dopo il mio ok / A mano» per tutte le candidature | S5, C43 | In parte: `apply_mode` manuale/approvazione/automatica (`profiles/models.py`); l'invio automatico a ogni ricerca **non è costruito** (spec §8.4) | R8; scelta A | ok del capo 06/12/2026 |
+| F21 | Predefiniti 3 al giorno e minimo 75 | valori di serie dei limiti | S14 | In parte: `daily_apply_cap`, `min_apply_score` esistono ma valgono `None` (`settings/models.py:18-19`); i documenti del prototipo dicono «già così», non è vero | R8; scelta A | ok del capo 06/12/2026 |
+| F22 | Email in uscita con Annulla | partenza dopo 10 minuti, ritiro sui portali solo dove il sito lo permette | S5 | No | R8; scelta A | ok del capo 06/12/2026 |
+| F23 | Avviso dopo ogni invio | notifica con link alla candidatura | S5 | In parte: notifiche (`notifications/`) | R8 | ok del capo 06/12/2026 |
+| F24 | «Inviata (segnata da te)» | stato finché il controllo IMAP non trova la conferma | C23 | In parte: `applications/mail_check.py` | R8 | ok del capo 06/12/2026 |
+| F25 | Titolo e lettera approvati | modificabili prima di «Compilo», modello per l'invio automatico | S17, C22 | No | R8 | ok del capo 06/12/2026 |
+| F26 | Copia dell'annuncio | testo e PDF salvati alla candidatura, con la data | CRITICA-UTENTE #25 | No (c'è solo `applications/forms/snapshot.py` per le schermate dei moduli) | R8 | ok del capo 06/12/2026 |
+| F27 | Candidatura fatta fuori | canali passaparola, agenzia, di persona, telefono, email, sito; data | C4, S3 | In parte: `Application.channel` (email/modulo) | R8 | ok del capo 06/12/2026 |
+| F28 | Foto dell'annuncio | lettura della foto, poi `import_manual` | C4, S3 | In parte: `jobs/manual.py::import_manual`, lettura immagini dei documenti | R8 | ok del capo 06/12/2026 |
+| F29 | Segnalibro «Aggiungi a SearchJob» | pagina `/importa` e bookmarklet | S3 | **Sì** (T2: `api/routes/jobs.py`, `frontend/src/lib/bookmarklet.ts`); `BACKEND-NUOVO.md` lo dava per nuovo | T2; R9 sposta solo la spiegazione | ok del capo 06/12/2026 |
+| F30 | Registro CPI completo | annunci a mano, candidature fatte fuori, colloqui | C4 | In parte: `obligations/journal.py` | T5, R8 | ok del capo 06/12/2026 |
+| F31 | Tipo di colloquio ed esito | RU, tecnico, in inglese, di gruppo; punti da chiarire dalle Preferenze; esito salvato | C85, #24 | In parte: `applications/interview.py`, `applications/ics.py`, `assistant/interview_sim.py` | R8 | ok del capo 06/12/2026 |
+| F32 | Offerta: rispetto al mercato | stipendi degli annunci raccolti (mansione, raggio, 60 giorni) | C124 | In parte: `jobs/manual.parse_salary_it`, `rules.monthly_net` | R8 | ok del capo 06/12/2026 |
+| F33 | Offerta dall'email | estrazione dei dati, lordo stimato, minimi CCNL solo da tabelle ufficiali | #26, #27 | In parte: `offers/service.py`, `offers/negotiate.py`, `jobs/ccnl.py` | R8 | ok del capo 06/12/2026 |
+| F34 | Suggerimenti del Profilo | endpoint unico ordinato per peso, «Non mi interessa» per profilo | richiesta dell'utente | In parte: `cv/quality.py`, `jobs/learning.py::recurring_gaps`, `api/routes/courses.py` | R7 | ok del capo 06/12/2026 |
+| F35 | Elimina documento con Annulla | cancellazione morbida con scadenza; conteggio dei dati che resterebbero senza fonte | prototipo | In parte: `documents/manage.py::delete_document(keep_data)`, `DELETE /documents/{id}` | R7 | ok del capo 06/12/2026 |
+| F36 | Lettura animata | posizioni del testo (parole PDF, riquadri OCR), immagine della pagina, eventi per pagina e campo | prototipo | In parte: `documents/ocr.py` usa già `image_to_data` (posizioni scartate), `documents/ingest.py` (`phase`, `progress`) | R7 | ok del capo 06/12/2026 |
+| F37 | Attestati completi | durata, esito, numero, scadenza; «Dove li metto?» per i documenti generici | prototipo | In parte: `Certificate` (name, date, issuer) in `profiles/sheet.py` | R7 | ok del capo 06/12/2026 |
+| F38 | Documento illeggibile | percentuale letta e consigli per una foto migliore | prototipo | No | R7 | ok del capo 06/12/2026 |
+| F39 | Modifica sul posto | segno «inserito a mano» sul campo cambiato, Annulla (F17) | C125 | In parte: `PUT /profiles/{id}/contacts`, `PUT …/sheet/{section}/items/{index}` | R7 | ok del capo 06/12/2026 |
+| F40 | Primo avvio senza AI | lettura deterministica del CV, poi scelta dell'AI; senza AI ricerca per data e distanza | C8 | In parte: `profiles/imports/` | T13, R7 | ok del capo 06/12/2026 |
+| F41 | AI consigliata dalla memoria | legge la RAM con le API di sistema (ctypes), nessuna dipendenza | C33 | No | R7 | ok del capo 06/12/2026 |
+| F42 | Preferenze per altri profili | giorni in ufficio, fuso massimo, paesi, dove si lavora in regola, tipi di assunzione, soglia partita IVA, livello, tirocinio e graduate, valuta e cambio | S11, C31, C32, C83, C84 | In parte: `work_modes`, `salary_unit` | R7 (+ criteri F5 in R9) | ok del capo 06/12/2026 |
+| F43 | CV: editor completo | sezioni progetti, volontariato, pubblicazioni, interessi, referenze, patenti, personalizzate; QCER; azioni AI per campo; modello a due colonne; 1–2 pagine; TXT; Duplica/Elimina versioni; ATS un clic | prototipo | In parte: `cv/` (ats, docx, render, tailor, fidelity, keywords, quality, enrich, translate, refresh), `cv/settings.py::CvSettings` | R6 | ok del capo 06/12/2026 |
+| F44 | «Rendi più concreto» chiede | il ruolo `rafforza_cv` chiede il numero e scrive solo con la risposta, fonte «risposta tua» | C35 | In parte: `cv/enrich.py`, `api/routes/cv_studio.py`, `roles/rafforza_cv/` | R6 | ok del capo 06/12/2026 |
+| F45 | Agenzie complete | iscrizione, referente, richiamo ogni 2 settimane, missioni | C119 | In parte: `jobs/data/agencies.yaml`, `agencies_excluded` | R8 | ok del capo 06/12/2026 |
+| F46 | «Chi conosco qui» | import del CSV delle connessioni LinkedIn, solo sul PC, abbinato per azienda | C86, C122 | In parte: `contacts/crm.py`, `api/routes/contacts_crm.py` (contatti noti dell'azienda) | T15, R8 | ok del capo 06/12/2026 |
+| F47 | Mappe dei moduli ATS | InRecruiting, Greenhouse, Lever, SmartRecruiters, Workday, Zucchetti | C120 | In parte: `applications/forms/agent.py`, `jobs/sources/ats/detect.py` | R8 | ok del capo 06/12/2026 |
+| F48 | Ctrl K ampliato | sezioni con sinonimi, pagine recenti, date in parole | C26, #39 | In parte: `quicksearch/index.py` (FTS5, migrazione 0086) | R2 | ok del capo 06/12/2026 |
+| F49 | Centro «Avvisi» e «Da sistemare» | un elenco calcolato: fonti in errore, chiavi rifiutate, fatti da confermare, bozze ferme, errori degli agenti, connettori fermi, stati §12 (C90) | C28, #42, C90 | In parte: `dashboard/service.py`, `notifications/`, `agent_errors/` | R2 (interfaccia), backend in R4 | ok del capo 06/12/2026 |
+| F50 | Leggibilità e tastiera | «Dimensione del testo» e scorciatoie a un tasto spegnibili, per utente | C3, C97 | No | R9 | ok del capo 06/12/2026 |
+| F51 | Registro delle modifiche | ogni impostazione cambiata con Annulla per voce, esportazione e importazione | BACKEND-NUOVO, scelta 13 | No | R9 | ok del capo 06/12/2026 |
+| F52 | Impostazioni di sistema | avvio con Windows, conferma alla chiusura, blocco automatico della cassaforte, backup automatico, esportazione di tutti i dati, cancellazione dei soli dati di ricerca | BACKEND-NUOVO | In parte: backup e ripristino (`core/backup.py`, T6 Manutenzione); il resto no | T6, R9 | ok del capo 06/12/2026 |
+| F53 | Chiavi separate con DPAPI | chiavi di fonti e AI e tabella dei segnaposto in un livello sbloccato all'avvio, che il blocco non chiude; `ai/runner.py` e `core/keys.get_key` non alzano più `VaultLocked` | S1, C6 | In parte: DPAPI per la chiave della cassaforte (`core/keyguard.py`), `PiiMap` (`privacy/pseudonymize.py`) | R9; scelta D | ok del capo 06/12/2026 |
+| F54 | Spesa AI per provider | stima del mese dall'uso tipico per ruolo; controllo «sotto la spesa del mese»; al tetto il modello sul PC solo se c'è | S9, C18, C40, C41 | In parte: `monthly_budget_eur`, `auto_ai_monthly_cap_eur` (`ai/models.py`) | R9 | ok del capo 06/12/2026 |
+| F55 | Registro degli invii al cloud | `pii_count` e `subject` in `AiCall`; «testo / testo e immagine» nelle conferme | C91 | No: `AiCall` non ha questi campi (`ai/models.py:64`) | R9 | ok del capo 06/12/2026 |
+| F56 | Impara un sito | eventi in tempo reale, pausa con domanda, notifica e numero su Fonti, stato della sessione cifrato, passi di accesso nelle istruzioni di lettura, contatore CAPTCHA, riconoscimento dell'accesso (C2), «Rifai accesso», «Dimentica credenziali» | prototipo, C2, C69 | In parte: `jobs/recipe_learn.py`, `site_survey.py`, `recipe.py`, `recipe_repair.py`, `jobs/render.py` (Playwright), `core/vault.py` | R9 | ok del capo 06/12/2026 |
+| F57 | Indeed eccezione | data dell'accettazione con la fonte, etichetta, Spegni | S7, C39 | No | R9 | ok del capo 06/12/2026 |
+| F58 | Fonti remote spiegate | motivo dello scarto per fonte | S12, C117 | No | R9 | ok del capo 06/12/2026 |
+| F59 | Adzuna solo conteggio | nessun limite del piano finché non è verificato | C118 | Sì: `core/keys.record_use` da `jobs/sources/adzuna.py` | R9 (solo testo) | ok del capo 06/12/2026 |
+| F60 | Togliere InfoJobs | da spec, catalogo, avvisi email, testi | C92 | In corso: **PR #138 aperta** (05/12/2026) | PR #138; scelta B | ok del capo 06/12/2026 |
+| F61 | Esperimenti A/B spenti | predefinito da `True` a `False`, solo in Avanzate | S6, C44 | Sì, da cambiare: `experiments_enabled = True` (`settings/models.py:58`) | R9 | ok del capo 06/12/2026 |
+| F62 | Spontanee: tetto 5 | predefinito da 15 a 5 | #48 | Sì, da cambiare: `spont_daily_cap = 15` (`settings/models.py:51`) | R8 | ok del capo 06/12/2026 |
+| F63 | Tragitti | auto, bici, piedi; mezzi pubblici secondo la scelta F | S8, C37, C38 | **Sì, più di quanto dice il prototipo:** OSRM (`commute/routing.py`) e mezzi da Transitous (`commute/transit.py`, piano fonti-mappa F1, PR #124) | fonti-mappa F1; scelta F | ok del capo 06/12/2026 |
+| F64 | Confronto, spontanee, agenzie nell'interfaccia | tornano nelle pagine | S4, C42 | Sì: `api/routes/job_compare.py` (T4), `companies/`, `jobs/data/agencies.yaml` | T4, R4, R8 | ok del capo 06/12/2026 |
+| F65 | Admin: Annulla | ultima modifica di un utente annullabile | Blocco B | In parte: `PATCH /users/{user_id}` | R10 | ok del capo 06/12/2026 |
 
 **Conteggio:** 65 funzioni. **No** (da costruire): 21 (F1, F3, F4, F8, F9, F10, F13, F15, F16, F17, F19, F22,
 F25, F26, F38, F41, F50, F51, F55, F57, F58). **In parte** (base esistente, pezzo nuovo): 36. **Sì** (si collega o
@@ -273,7 +274,24 @@ si cambia solo un valore): 7 (F18, F29, F59, F61, F62, F63, F64). **In corso:** 
 tappa o a un piano esistente: 10 (T2 F29, T3 F12, T4 F64, T5 F18 e F30, T6 F52, T13 F40, T15 F46, fonti-mappa F1
 F63, PR #138 F60).
 
-## 5. Scelte da chiedere al capo
+## 5. Scelte del capo
+
+### 5.0 Decisioni (05–06/12/2026)
+
+Il capo ha risposto alle scelte qui sotto; queste righe prevalgono sul testo delle opzioni. Tutte le 65 funzioni del
+§4 hanno l'ok del capo del 06/12/2026.
+
+| Scelta | Decisione | Data |
+|---|---|---|
+| A Invii | «Candidatura veloce» chiede sempre «Confermi l'invio?» (PR #133). Interruttore «Da solo» in Impostazioni › Candidature, **spento di serie**: con «Da solo» acceso l'agente invia al massimo 3 al giorno, sopra il voto minimo, con 10 minuti per annullare le email. Le spontanee in modalità C restano automatiche. Sostituisce l'«invio del tutto automatico» di S5 (annotato in `CRITICA-AGENTI.md`). | 06/12/2026 |
+| B InfoJobs | Tolto (PR #138). | 05/12/2026 |
+| C Valutazione | Soglia salvata come voto, di serie **7**; «sopra la soglia» = `vote ≥ soglia`. Punti dei 4 livelli dal prototipo (`LVV`), con i predefiniti che cambiano il punteggio di oggi al massimo di ±5. | 06/12/2026 |
+| D DPAPI | In R9, con revisione di sicurezza dedicata, prove rosse sui segreti, niente segreti in log, backup o `AiCall`. | 06/12/2026 |
+| E Spec principale | Le 26 voci si portano nello spec principale, tranne E8; E3, E11 ed E13 secondo D, A e C. | 06/12/2026 |
+| F Mezzi pubblici | Si tiene Transitous (PR #124); al servizio va solo la posizione arrotondata al centro del comune e l'app lo dice. Sostituisce S8. | 06/12/2026 |
+| G, H, J | Come consigliato (G1, H1, J1). | 06/12/2026 |
+
+### 5.1 Le opzioni presentate
 
 Ogni scelta ha una consigliata (**C**). Le scelte S1–S17 del 05/12/2026 restano valide salvo dove sono in conflitto.
 
