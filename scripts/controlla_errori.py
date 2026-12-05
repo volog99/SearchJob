@@ -26,8 +26,8 @@ _SPLIT = re.compile(r"(?<!\\)\|")
 
 
 BASELINE = "errori-storiche.txt"
-# Grave o Critico ancora senza controllo: si toglie e non si aggiunge. ad339404cd4e472a: voce 704, la corregge #101.
-EXCEPTIONS = {"ad339404cd4e472a"}
+# Grave o Critico ancora senza controllo: si toglie e non si aggiunge (la 704 ora cita i suoi test, #101).
+EXCEPTIONS: set[str] = set()
 REPORTS = {"errori-mai-piu.md"}  # resoconto, non un file di voci
 _WRITTEN = re.compile(r"\[scritta:\s*[^\]\s][^\]]*\]")
 
