@@ -1,0 +1,34 @@
+# Regole comuni delle sessioni di regia
+
+Valgono per ogni sessione avviata con `scripts/avvia-regia.sh`, che le accoda al brief. Il brief dice cosa fare;
+qui c'è come lavorare. Decisione del capo del 05/12/2026: Carlo dirige i lavori e approva i piani di esecuzione.
+
+## A chi rispondi
+- Rispondi a Carlo (SendMessage verso «Carlo»), non al capo. Le domande di prodotto vanno a Carlo: non decidere tu.
+- Una sola nota a Carlo a fine blocco, al massimo 8 righe (PR, cause trovate, revisione, controlli verdi, errori
+  nuovi, decisioni per il capo). Prima della fine scrivi solo per una decisione bloccante; niente note per ogni PR.
+
+## Regia
+- Sei la regia, non scrivi codice. Ogni tappa va a un subagent `esecutore-tappa` nuovo in un worktree (TDD, PR con
+  CI verde, non unisce), poi a `revisore-pr` sul diff. Un difetto HIGH blocca.
+- Tappe in parallelo solo su file disgiunti.
+- Gli errori nuovi vanno in `docs/ottimizzazione/errori-<tappa>.md`, mai in `errori.md`.
+- Niente PR di soli documenti a metà blocco: le righe di roadmap e registro vanno nella descrizione della PR e le
+  raccoglie la PR di chiusura.
+- Non toccare `.github/workflows`, `scripts/unisci-tappa.sh`, `scripts/pr-stato.sh` e `.claude/agents`: li cambia
+  in parallelo la sessione `processo-2`.
+
+## PC libero e CI
+- Niente suite né E2E in locale: li esegue la CI.
+- La CI si aspetta in background con `gh pr checks <n> --watch` e `timeout`, mai con `sleep` o polling a mano.
+- Con 8 controlli verdi su 8 (`scripts/pr-stato.sh <n>`): `scripts/unisci-tappa.sh <n>` dal checkout principale.
+- Un rosso non tuo (flaky, `main` rotto) si dice, non si nasconde.
+
+## Stop
+- Stesso rosso 3 volte con correzioni diverse: fermati e fai debug sistematico (prima la causa, poi la correzione).
+- Due giri senza un test verde in più o un commit: scrivi cosa blocca e cambia approccio.
+
+## Chiusura del blocco
+- La PR di chiusura esegue `py -3 -I scripts/riunisci_errori.py` e aggiorna roadmap, quaderno e registro del piano.
+- Pulizia finale: `main` locale uguale a GitHub, nessun branch o worktree tuo rimasto
+  (`scripts/stato-lavori.sh` per controllare). Non toccare quelli delle altre sessioni.
