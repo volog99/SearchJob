@@ -185,9 +185,12 @@ def test_privacy_and_consent_skips(env: dict[str, Any]) -> None:
     _conn(env, "cloud", fake=FakeProvider([OK, OK]))
     with pytest.raises(runner.AllModelsFailed):
         _run(env, data=Data.OBLIGATIONS)
+    assert [e.event.reason for e in _entries() if e.event.type == "ai_non_usata"] == ["tutti_saltati"]
     with pytest.raises(runner.ConsentRequired):
         _run(env, data=Data.IDENTITY_TEXT)
     assert list(dict.fromkeys(s.reason for s in _skips())) == ["privacy", "conferma"]
+    # serve solo la conferma dell'utente: non è un errore, nessuna riga «AI non usata» in più
+    assert [e.event.reason for e in _entries() if e.event.type == "ai_non_usata"] == ["tutti_saltati"]
     assert env["fakes"]["cloud"].calls == []
 
 
@@ -196,6 +199,65 @@ def test_model_that_cannot_read_images_is_skipped(env: dict[str, Any]) -> None:
     with pytest.raises(runner.AllModelsFailed):
         _run(env, images=[b"img"], data=Data.PUBLIC_IMAGE)
     assert list(dict.fromkeys(s.reason for s in _skips())) == ["immagini"]
+
+
+def _not_run() -> list[Any]:
+    return [e.event for e in _entries() if e.event.type == "ai_non_usata"]
+
+
+def test_no_model_at_all_leaves_one_row_with_the_reason(env: dict[str, Any]) -> None:
+    with pytest.raises(runner.AllModelsFailed, match="Nessun provider AI collegato"):
+        _run(env)
+    (row,) = _not_run()
+    assert (row.role, row.reason) == ("prova", "nessun_modello")
+
+
+def test_chosen_key_removed_and_no_reserve(env: dict[str, Any], monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(runner, "chosen_missing", lambda *a: True)
+    with pytest.raises(runner.AllModelsFailed, match="non c'è più"):
+        _run(env)
+    assert [r.reason for r in _not_run()] == ["chiave_mancante"]
+
+
+def test_only_cloud_models_when_the_pc_is_needed(env: dict[str, Any]) -> None:
+    _conn(env, "cloud", fake=FakeProvider([OK]))
+    with pytest.raises(runner.AllModelsFailed):
+        _run(env, local_models_only=True)
+    assert [r.reason for r in _not_run()] == ["serve_pc"]
+
+
+def test_every_model_skipped_before_a_call(env: dict[str, Any]) -> None:
+    _conn(env, "caro", budget=0.0, fake=FakeProvider([OK]))
+    with pytest.raises(runner.AllModelsFailed):
+        _run(env)
+    assert [r.reason for r in _not_run()] == ["tutti_saltati"]
+    assert env["fakes"]["caro"].calls == []
+
+
+def test_a_failed_call_is_not_a_model_never_used(env: dict[str, Any]) -> None:
+    _conn(env, "cloud", fake=FakeProvider([ProviderError("rate_limit")] * 10))
+    with pytest.raises(runner.AllModelsFailed):
+        _run(env)
+    assert _not_run() == []  # la chiamata fallita ha già la sua riga d'errore
+
+
+def test_a_skip_then_an_answer_is_not_a_model_never_used(env: dict[str, Any]) -> None:
+    _conn(env, "caro", budget=0.0, fake=FakeProvider([OK]))
+    _conn(env, "secondo", provider="openai", fake=FakeProvider([OK]))
+    assert _run(env) == {"risposta": "ok"}
+    assert _not_run() == []
+
+
+def test_one_row_per_job_even_if_the_role_is_asked_many_times(env: dict[str, Any]) -> None:
+    with monitor.activity(monitor.ActivityEvent(kind="lavoro", name="search.run")) as act:
+        for _ in range(3):  # es. una chiamata per annuncio senza AI collegata
+            with pytest.raises(runner.AllModelsFailed):
+                _run(env)
+    assert [(e.activity_id, e.event.type) for e in _entries() if e.event.type == "ai_non_usata"] == [
+        (act.id, "ai_non_usata")]
+    with pytest.raises(runner.AllModelsFailed):
+        _run(env)  # fuori da un lavoro ogni richiesta ha la sua riga
+    assert len(_not_run()) == 2
 
 
 def test_local_call_is_marked_local(env: dict[str, Any]) -> None:

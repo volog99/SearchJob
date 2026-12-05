@@ -8,8 +8,8 @@ import { createRouter, RouterProvider } from "@tanstack/react-router"
 import { StrictMode } from "react"
 import ReactDOM from "react-dom/client"
 import { client } from "./client/client.gen"
+import AppToaster from "./components/Common/AppToaster"
 import { ConfirmProvider } from "./components/Common/ConfirmProvider"
-import { Toaster } from "./components/ui/sonner"
 // caratteri nel bundle, mai da CDN (spec 2026-11-10 §2.2)
 import "@fontsource-variable/ibm-plex-sans"
 import "@fontsource/ibm-plex-mono/500.css"
@@ -55,7 +55,7 @@ ReactDOM.createRoot(document.getElementById("root")!).render(
       <ConfirmProvider>
         <RouterProvider router={router} />
       </ConfirmProvider>
-      <Toaster richColors closeButton />
+      <AppToaster router={router} />
     </QueryClientProvider>
   </StrictMode>,
 )

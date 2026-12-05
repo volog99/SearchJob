@@ -75,6 +75,15 @@ class Activity:
         self._final: dict[str, Any] = {}
         self._t0 = time.monotonic()
         self._open_lock = threading.Lock()
+        self._once: set[str] = set()  # eventi già pubblicati con `publish_once`
+
+    def _first_time(self, event: Event) -> bool:
+        key = event.model_dump_json()
+        with self._open_lock:
+            if key in self._once:
+                return False
+            self._once.add(key)
+            return True
 
     def _open(self) -> None:
         with self._open_lock:
@@ -121,6 +130,18 @@ def _emit(row_id: str, phase: Phase, event: Event) -> None:
 def publish(event: Event) -> None:
     """Un evento singolo (`phase="info"`), legato all'attività in corso nel contesto, se c'è."""
     _safe(_emit, _new_row(), "info", event)
+
+
+def _emit_once(event: Event) -> None:
+    act = _current.get()
+    if act is None or act._first_time(event):
+        _emit(_new_row(), "info", event)
+
+
+def publish_once(event: Event) -> None:
+    """Come `publish`, ma lo stesso evento compare una volta sola nell'attività in corso (es. un ruolo chiesto per
+    ogni annuncio senza AI collegata: una riga, non una per annuncio). Fuori da un'attività compare sempre."""
+    _safe(_emit_once, event)
 
 
 class Step:

@@ -101,6 +101,7 @@ export function statusOf(event: MonitorEvent): Status | null {
       return WORDS[event.outcome ?? "in_corso"]
     case "ai_salto":
       return { kind: "warn", word: "saltato" }
+    case "ai_non_usata": // nessun modello usato: il lavoro può finire «fatto», l'errore si vede qui
     case "errore_server":
       return WORDS.errore
     default:
@@ -116,7 +117,7 @@ const isError = (row: Row) =>
   ("failure" in row.event && !!row.event.failure)
 
 const TYPES: Record<"ai" | "fonti", MonitorEvent["type"][]> = {
-  ai: ["ai", "ai_salto", "verifica"],
+  ai: ["ai", "ai_salto", "ai_non_usata", "verifica"],
   fonti: ["fonte", "ripiego", "scoperta", "aziende", "link"],
 }
 

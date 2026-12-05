@@ -57,6 +57,13 @@ const SKIP_REASONS = {
   non_avviabile: "non avviabile",
 }
 
+const NOT_RUN_REASONS = {
+  nessun_modello: "nessun modello AI collegato",
+  chiave_mancante: "la chiave scelta non c'è più",
+  serve_pc: "serve un modello sul PC",
+  tutti_saltati: "tutti i modelli saltati",
+}
+
 const OPERATIONS = {
   siti: "Ricerca di siti",
   a_mano: "Sito aggiunto a mano",
@@ -113,6 +120,11 @@ function parts(
         `Modello saltato: ${roleName(event.role, roles)}`,
         event.model,
         SKIP_REASONS[event.reason],
+      ]
+    case "ai_non_usata":
+      return [
+        `AI non usata: ${roleName(event.role, roles)}`,
+        NOT_RUN_REASONS[event.reason],
       ]
     case "verifica":
       return ["Verifica del collegamento", event.provider]
@@ -202,7 +214,11 @@ export function groupTitle(group: Group, roles: RoleLabels): string {
     return activityName(group.head.event.kind, group.head.event.name)
   const event = group.rows[0]?.event
   if (!event) return "Operazione"
-  if (event.type === "ai" || event.type === "ai_salto")
+  if (
+    event.type === "ai" ||
+    event.type === "ai_salto" ||
+    event.type === "ai_non_usata"
+  )
     return roleName(event.role, roles)
   return TITLES[event.type]
 }
@@ -211,6 +227,7 @@ const TITLES: Record<MonitorEvent["type"], string> = {
   attivita: "Operazione in corso",
   ai: "AI",
   ai_salto: "AI",
+  ai_non_usata: "AI",
   verifica: "Verifica",
   fonte: "Fonte",
   documento: "Documento",
