@@ -92,12 +92,13 @@ def test_identity_documents_not_yet_classified_are_not_named(env: dict[str, Any]
     _doc(db, mine, "scansione-rossini.pdf", "testo_estratto",
          text="CARTA DI IDENTITA\nC<ITACA00000AA0<<<<<<<<<<<<<<<\nROSSINI<<GIULIA<<<<<<<<<<<<<<<<")
     _doc(db, mine, "rossini-retro.jpg", "caricato")  # foto non ancora letta: può essere un documento d'identità
+    _doc(db, mine, "dati-rossini.docx", "da_confermare")  # in attesa: testo già tolto, un .docx non è nel dubbio
     _doc(db, mine, "cv-finto.pdf", "testo_estratto", text="Curriculum vitae")
     out = _status(env)
     sent = json.dumps(out, ensure_ascii=False)
     assert "ossini" not in sent and "cv-finto.pdf" in sent
     assert sorted(d["nome"] for d in out["documenti"]) == [
-        "cv-finto.pdf", "documento d'identità", "documento da riconoscere", "documento da riconoscere"]
+        "cv-finto.pdf", "documento d'identità", *["documento da riconoscere"] * 3]
 
 
 def test_empty_state_and_sources_to_fix(env: dict[str, Any]) -> None:

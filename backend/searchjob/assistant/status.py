@@ -8,7 +8,7 @@ from sqlmodel import Session, col, select
 
 from searchjob.applications.models import Application
 from searchjob.core.tasks import Task
-from searchjob.documents import consent
+from searchjob.documents import reserved_kind
 from searchjob.documents.models import Document
 from searchjob.jobs.models import Source
 from searchjob.profiles.models import Profile
@@ -52,11 +52,8 @@ def _doc_name(doc: Document) -> str:
         return hidden[doc.category]
     # non ancora archiviato: riconosciuto d'identità sul PC, nel dubbio (anche foto o scansione non ancora letta) o
     # in attesa di conferma; il nome del file («CI_Rossini.jpg») direbbe chi è
-    kind = consent.sensitivity(doc)
-    if kind and kind[0] == "identita":
-        return hidden["identita"]
-    if kind or doc.status == consent.PENDING:
-        return "documento da riconoscere"
+    if kind := reserved_kind(doc):
+        return hidden["identita"] if kind == "identita" else "documento da riconoscere"
     return doc.original_name[:120]
 
 
