@@ -16,7 +16,7 @@ from sqlmodel import Session, select
 
 from searchjob.agent_errors import service as agent_errors
 from searchjob.agent_errors.rules import rules_block
-from searchjob.ai import first_choice, reserve, subscription
+from searchjob.ai import first_choice, preferred, reserve, subscription
 from searchjob.ai import roles as roles_mod
 from searchjob.ai.catalog import ModelInfo, load_catalog
 from searchjob.ai.jsonutil import extract_json
@@ -170,7 +170,11 @@ def model_chain(session: Session, role: RoleSpec, level: str | None = None,
             if (conn.id, model_id) not in seen:
                 seen.add((conn.id, model_id))
                 chain.append((conn, model_id))
-    return reserve.restrict(chain, reserve.fallback_of(setting), _local_link, chosen_missing=missing)
+    # Il predefinito installato (`ai.preferred`) va subito dopo la scelta fissa, o in testa se è «auto».
+    ready = {c.id for c in preferred.connections(session, role.name, conns)}
+    head = 1 if setting and setting.mode == "fisso" and not missing else 0
+    rest = sorted(chain[head:], key=lambda x: not (x[1] == preferred.PREFERRED.get(role.name) and x[0].id in ready))
+    return reserve.restrict(chain[:head] + rest, reserve.fallback_of(setting), _local_link, chosen_missing=missing)
 
 
 def _local_link(link: tuple[ProviderConnection, str]) -> bool:

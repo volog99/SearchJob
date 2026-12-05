@@ -65,9 +65,10 @@ export default function LocalExtractorGuide({ admin }: { admin: boolean }) {
           compare tra quelli offerti.
         </li>
         <li>
-          In «Ruoli» assegna il modello al ruolo Estrattore. Per i siti letti
-          con una ricetta puoi scegliere sito per sito «Leggi con il modello
-          locale» (Annunci › Fonti).
+          Verificato, diventa il modello consigliato del ruolo Estrattore e lo
+          usa chi è su «Automatico»; una scelta fatta in «Ruoli» resta. Per i
+          siti letti con una ricetta puoi scegliere sito per sito «Leggi con il
+          modello locale» (Annunci › Fonti).
         </li>
       </ol>
       <Technical>Modello nel catalogo: {NUEXTRACT_ID}</Technical>

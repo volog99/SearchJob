@@ -7,7 +7,7 @@ from typing import Any
 
 import httpx
 
-from searchjob.ai import runner, subscription
+from searchjob.ai import preferred, runner, subscription
 from searchjob.ai.catalog import ModelInfo, load_catalog
 from searchjob.ai.models import ProviderConnection
 from searchjob.ai.providers.anthropic import AnthropicProvider
@@ -114,5 +114,6 @@ def would_use(model_ids: list[str], level: str) -> list[dict[str, str | None]]:
     for spec in ordered_roles(runner.ROLES_DIR):
         rec = recommend(spec.requirements, [m for m in available if m.serves(spec.name)],
                         spec.requirements.level or level)  # type: ignore[arg-type]
+        rec = preferred.prefer(spec.name, rec, preferred.PREFERRED.get(spec.name) in ids)
         out.append({"role": spec.label, "model": rec.best.id if rec.best else None})
     return out

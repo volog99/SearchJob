@@ -6,7 +6,14 @@ from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel
 from sqlmodel import select
 
-from searchjob.ai import first_choice, first_choice_view, reserve, runner, subscription
+from searchjob.ai import (
+    first_choice,
+    first_choice_view,
+    preferred,
+    reserve,
+    runner,
+    subscription,
+)
 from searchjob.ai.catalog import load_catalog
 from searchjob.ai.keycheck import models_for_check, offers_for
 from searchjob.ai.models import AiSettings, ProviderConnection, RoleSetting
@@ -160,6 +167,7 @@ def list_role_settings(session: SessionDep, user: CurrentUser) -> list[RoleOut]:
         setting = session.get(RoleSetting, spec.name) or RoleSetting(role=spec.name)
         rec = recommend(spec.requirements, [m for m in available if m.serves(spec.name)],
                         spec.requirements.level or level)  # type: ignore[arg-type]
+        rec = preferred.prefer(spec.name, rec, bool(preferred.connections(session, spec.name, conns)))
         in_reserve = (RoleReserveOut(model=setting.reserve_model, reason=setting.reserve_reason or "",
                                      since=setting.reserve_since) if setting.reserve_model else None)
         out.append(RoleOut(role=spec.name, label=spec.label, group=spec.group, description=spec.description,
