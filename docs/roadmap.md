@@ -70,19 +70,22 @@ Com'è fatto il sistema: [`architettura.md`](architettura.md). Regole: [`../AGEN
     impostazione predefinita è cambiata.
   - [ ] 9 pagine `layout` su 20 non hanno annunci nel testo statico (Adecco, Manpower, Synergie, Michael Page e
     sezioni senza offerte): l'esito `layout` non basta a dire che il sito si legge senza browser.
-- [ ] **Piano [Siti JavaScript, formati e download dei dati](superpowers/plans/2026-12-04-js-formati.md)**
-  (richiesta dell'utente, 04/12/2026; spec approvato il 04/12/2026, piano approvato il 04/12/2026): classificazione
-  corretta, lettura col browser per i siti che servono JavaScript, PDF/Word/Excel/locandine/widget ATS/RSS/sitemap,
-  allegati nei Documenti, dati grezzi ed esportazione arricchita; tappe J0–J7.
-  - J0 corregge un problema di sicurezza **già presente**: le pagine aperte con Chromium non bloccano i Service
-    Worker, che sfuggono al filtro di rete `webpolicy.guard_requests`; si fa per prima.
-  - Unite J0 (#47), J1 (#48), J3 (#51), J2 (#55, lettura col browser, migrazione 0099), J2-bis (#60, redirect
-    sicuri: ogni passo di ogni redirect, popup e WebSocket passano dal filtro; errore J2-1 chiuso), J4 (#68, widget
-    ATS, Factorial e join, feed e sitemap, «carica altri») e J5 (#67, allegati nei Documenti, migrazione 0100).
-    Prossime: J6, poi J7 (registro nel piano). Da decidere con l'utente: tetto di 10 pagine rese per giro,
-    `lim=None` di `jsonld` col browser, campo del tetto nel riquadro Limiti (J6); J5 rifiuta i PDF con
-    `/OpenAction` (anche bandi innocui); J4 usa una POST in sola lettura all'endpoint GraphQL fisso di join.com
-    (lo spec §11 esclude le POST con httpx).
+- [x] **Piano [Siti JavaScript, formati e download dei dati](superpowers/plans/2026-12-04-js-formati.md)**
+  (richiesta dell'utente, 04/12/2026; spec e piano approvati il 04/12/2026): classificazione corretta, lettura col
+  browser, PDF/Word/Excel/locandine/widget ATS/RSS/sitemap, allegati nei Documenti, dati grezzi ed esportazione
+  arricchita. Tappe J0–J7 unite il 04-05/12/2026 (#47, #48, #51, #55, #60, #68, #67, #72, J7 #73); esito nel
+  registro del piano, prova e retrospettiva in [`ottimizzazione/js-formati.md`](ottimizzazione/js-formati.md).
+  - [ ] **Da correggere prima dei giri col browser (errore Grave 635):** i dati JSON della pagina resa diventano
+    annunci anche quando non lo sono (717 annunci falsi dalla lista dei fornitori di un banner dei cookie). Più
+    636 (import circolare di `jobs/render`). Proposta: una mini-tappa di stabilità con il test e la mutazione.
+  - [ ] **Decisioni dell'utente:** soglia dello spec superata da un sito su 12 (16,9 s e 798 MB su una pagina molto
+    lunga): accendere il browser per tutti i siti `serve_js`? Oggi è uno solo. Tetto di 10 pagine col browser per
+    giro (il campo ora è nei Limiti, J6); `lim=None` di `jsonld` col browser; J5 rifiuta i PDF con `/OpenAction`
+    (anche bandi innocui); J4 usa una POST in sola lettura all'endpoint GraphQL fisso di join.com (lo spec §11
+    esclude le POST con httpx).
+  - [ ] **Prova dell'utente:** 2 bandi scansionati, 2 locandine e un allegato salvato, passi in
+    [`prove/2026-12-05-j7-scansioni-locandine.md`](prove/2026-12-05-j7-scansioni-locandine.md) (serve Tesseract con
+    l'italiano nel `PATH` e un modello locale con la visione).
 - [ ] **Piano [Provider AI liberi](superpowers/plans/2026-12-04-provider-ai-liberi.md)** (decisioni dell'utente,
   04/12/2026; spec e piano approvati il 05/12/2026): nessuna funzione obbliga più al modello locale; privacy decisa
   in un punto solo (`privacy/destination.py`); identità al cloud solo con conferma ogni volta; tappe P1–P5 (J2-bis unita, #60).
