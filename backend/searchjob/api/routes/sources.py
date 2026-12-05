@@ -1,12 +1,13 @@
 import uuid
+from dataclasses import asdict
 from datetime import datetime
 from typing import Any, Literal
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 from sqlmodel import Session, select
 
-from searchjob.api.deps import CurrentUser, SessionDep
+from searchjob.api.deps import CurrentUser, SessionDep, get_current_user
 from searchjob.core import tasks
 from searchjob.jobs import discovery, find_sources, rawdata
 from searchjob.jobs.models import Source
@@ -15,6 +16,7 @@ from searchjob.jobs.sources import (
     missing_key,
     validate_source_config,
 )
+from searchjob.jobs.sources.ats import companies as ats_companies
 from searchjob.jobs.sources.base import SourceKind
 from searchjob.jobs.sources.recipe_page import AI_READING
 from searchjob.models import Message
@@ -135,6 +137,19 @@ def add_by_hand(profile_id: uuid.UUID, body: ManualSourceIn, session: SessionDep
         return find_sources.add_by_hand(session, profile, body.url)
     except ValueError as exc:
         raise HTTPException(422, str(exc)) from None
+
+
+class AtsCompanyOut(BaseModel):
+    name: str
+    vendor: str
+    url: str
+
+
+@router.get("/sources/ats-companies", response_model=list[AtsCompanyOut],
+            dependencies=[Depends(get_current_user)])
+def search_ats_companies(q: str = "") -> list[AtsCompanyOut]:
+    """Proposte per «Aggiungi a mano»: l'indirizzo ATS di un'azienda cercata per nome. Non aggiunge fonti."""
+    return [AtsCompanyOut(**asdict(c)) for c in ats_companies.search(q[:100])]
 
 
 class RelearnIn(BaseModel):
