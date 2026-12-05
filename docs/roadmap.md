@@ -170,11 +170,9 @@ Com'è fatto il sistema: [`architettura.md`](architettura.md). Regole: [`../AGEN
   scheda?), 4 aggiornamento con un clic e riavvio su Windows. Esito nella tabella in fondo al file; ogni difetto
   diventa una voce di `ottimizzazione/errori.md` e una PR. L'utente annota anche i cambiamenti e i miglioramenti
   che vuole.
-- [ ] **Riordino del layout:** prototipo cliccabile completo in [`design/prototipo/`](design/prototipo/README.md).
-  Dal 05/12/2026 è in stile F «marcato», con tinte per significato e l'arancione come unico accento. Contiene anche
-  il costruttore di ricerca, l'editor del CV a tre colonne, l'apprendimento dei siti e la lettura animata dei
-  documenti. Prossimo passo: giudizio dell'utente sul prototipo, poi spec del riordino layout con il backend nuovo di
-  [`design/prototipo/BACKEND-NUOVO.md`](design/prototipo/BACKEND-NUOVO.md).
+- [x] **Riordino del layout (PR 96, 05/12/2026):** riordino grafico in variante F e prototipo cliccabile completati
+  in [`design/prototipo/`](design/prototipo/README.md), con critiche e correzioni. Prossimo passo: spec del layout e
+  piano per portarlo nell'app (voci aperte nel [quaderno](idee/quaderno.md), «Riordino grafico»).
 - [ ] **Poi si riprende il piano:** dopo la prova reale, i cambiamenti e i miglioramenti annotati dall'utente
   diventano voci del piano o PR, con il flusso a sei fasi.
 - [ ] **Prossimo passo dichiarato (05/12/2026), dopo la prova dell'utente dei provider AI liberi:** riprendere le
