@@ -120,5 +120,10 @@ def test_identity_card_dates_reach_the_ai_whole() -> None:
         assert pseudonymize(text, PiiMap(), {}) == text
 
 
-def test_real_name_in_heading_is_still_masked() -> None:
-    assert pseudonymize("Giulia Rossini\nVia dei Tigli 5", PiiMap(), {}).startswith("<NOME_1>\n")
+@pytest.mark.parametrize("surname", ["Rossini", "Carta", "Patente", "Passaporto", "Ministero", "Repubblica",
+                                     "Italiana", "Emissione", "Scadenza"])
+@pytest.mark.parametrize("known", [{}, {"nome": "Marco", "cognome": "Bianchi"}])
+def test_real_name_in_heading_is_still_masked(surname: str, known: dict[str, str]) -> None:
+    """Le parole delle intestazioni dei documenti possono essere cognomi («Giulia Carta»): la riga resta un nome."""
+    sent = pseudonymize(f"Giulia {surname}\nVia dei Tigli 5", PiiMap(), known)
+    assert sent.startswith("<NOME_1>\n") and surname not in sent

@@ -43,9 +43,10 @@ _LABELLED_FIELD_RE = re.compile(
     rf"({_NAME_WORD}(?:[ \t]+(?!(?i:cognome|nome|luogo di nascita)[ \t]*:){_NAME_WORD}){{0,2}})")  # non l'etichetta dopo
 _FIELD_KIND = {"cognome": "NOME", "nome": "NOME", "luogo di nascita": "LUOGO"}
 _COMPANY_WORDS = {"SRL", "SPA", "SNC", "SAS", "SRLS", "S.R.L", "S.P.A", "COOP", "GROUP", "ITALIA"}
-_HEADING_WORDS = {"CURRICULUM", "VITAE", "EUROPASS", "INFORMAZIONI", "PERSONALI", "CV", "PROFILO", "ESPERIENZE",
-                  # intestazioni dei documenti d'identità (errore 2 di difetti-p5-d1)
-                  "REPUBBLICA", "ITALIANA", "MINISTERO", "CARTA", "PATENTE", "PASSAPORTO", "EMISSIONE", "SCADENZA"}
+_HEADING_WORDS = {"CURRICULUM", "VITAE", "EUROPASS", "INFORMAZIONI", "PERSONALI", "CV", "PROFILO", "ESPERIENZE"}
+# Intestazioni dei documenti d'identità (errore 2 di difetti-p5-d1): possono essere cognomi («Giulia Carta»), quindi
+# la riga non è un nome solo se è fatta tutta di queste parole («REPUBBLICA ITALIANA», «EMISSIONE SCADENZA»)
+_DOC_HEADING_WORDS = {"REPUBBLICA", "ITALIANA", "MINISTERO", "CARTA", "PATENTE", "PASSAPORTO", "EMISSIONE", "SCADENZA"}
 _ADDRESS_RE = re.compile(
     r"\b(?:via|viale|piazza|piazzale|corso|vicolo|largo|strada|contrada|localit[aà])\s+"
     r"[A-ZÀ-Ý][\w'’ .]{1,40}?\s\d{1,4}[a-zA-Z]?\b", re.I)
@@ -154,8 +155,9 @@ def _heading_name_spans(text: str) -> list[Span]:
     for i, line in enumerate(text.splitlines(keepends=True)):
         stripped = line.strip()
         words = stripped.split()
+        upper = {w.upper().strip(".") for w in words}
         if i < 4 and 2 <= len(words) <= 4 and all(re.fullmatch(_NAME_WORD, w) for w in words) \
-                and not {w.upper().strip(".") for w in words} & (_HEADING_WORDS | _COMPANY_WORDS):
+                and not upper & (_HEADING_WORDS | _COMPANY_WORDS) and not upper <= _DOC_HEADING_WORDS:
             start = offset + line.index(stripped)
             spans.append(Span(start, start + len(stripped), "NOME"))
             for w in words:  # le stesse parole nel resto del testo
