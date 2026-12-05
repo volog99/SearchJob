@@ -40,7 +40,7 @@ Dato di partenza misurato da Carlo con un'euristica a parole chiave: 551 voci; c
 | Tappa | Contenuto | Stato | PR | Note |
 |---|---|---|---|---|
 | E1 | Analisi della copertura | in revisione (05/12) | | |
-| E2 | Controlli, categorie più numerose | in attesa di `stabilita-2` e `processo-2` | | |
+| E2 | 6 Grave, «Bash e Stop», «Python: testo, encoding e test» | in revisione (05/12) | `errori-e2` | voci automatiche 120 → 166 su 581; Grave solo scritti 6 → 0; restano 5 e 627 (copertura-errori.md) |
 | E3 | Controlli | in attesa | | |
 | E4 | Controlli e lezioni per area | in attesa | | |
 | E5 | «Mai più» per costruzione e misura finale | in attesa | | |

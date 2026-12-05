@@ -16,6 +16,8 @@ $py -I scripts/controlla_errori.py
 # loadfile: i test di un file restano nello stesso processo e nel loro ordine, come in serie (fixture di modulo).
 # --durations e faulthandler_timeout: i 5 test più lenti e lo stack di un test fermo da più di 2 minuti.
 (cd backend && uv run ruff check searchjob tests && uv run pytest -q -n auto --dist loadfile --durations=5 -o faulthandler_timeout=120)
+# guardie di sicurezza tolte apposta: il loro test deve fallire (errori 8, 48, 642). Dopo pytest: modifica i sorgenti
+(cd backend && uv run python ../scripts/mutazioni.py)
 scripts/mypy.sh  # errori di tipo: mai più di backend/mypy-base.txt
 scripts/e2e-schemi.sh  # schemi E2E fragili (errori 319-320)
 (cd frontend && bun run lint >/dev/null && bun run typecheck >/dev/null && bun run test:unit 2>&1 | grep -E "^ *[0-9]+ (pass|fail)|seed|^\(fail\)" && bun run build >/dev/null && echo "frontend: lint, tipi, test unitari e build ok")

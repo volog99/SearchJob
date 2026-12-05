@@ -20,7 +20,8 @@ Cerca solo difetti reali, non gusti né stile. Controlli fissi:
    thread e job che non condividono la sessione.
 5. Migrazioni: FK con nome, `server_default` sulle colonne NOT NULL nuove, up/down/up, `alembic check`.
 6. Test che passerebbero anche con il codice sbagliato: asserzioni deboli, mock che nascondono il difetto,
-   mutazione mancante su un controllo di guardia.
+   mutazione mancante su un controllo di guardia; una guardia di sicurezza o privacy nuova sta in `GUARDS` di
+   `scripts/mutazioni.py`, così la mutazione gira da sé in `check.sh` (errori 8 e 642).
 7. Regola 165: nessun nome di eccezione nei messaggi per l'utente (`type(exc).__name__`, `str(exc)` grezzo).
 8. Dati vuoti: profilo e preferenze vuoti non rompono; l'errore su un elemento di un giro non ferma il giro.
 

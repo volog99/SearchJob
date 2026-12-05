@@ -6,6 +6,7 @@ import sys
 import uuid
 import zipfile
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Any
 
 import pytest
@@ -130,8 +131,8 @@ def test_localhost_connector_admin_only(env: dict[str, Any], normal_user_token_h
 def test_dev_change_off_shared_queue_and_recovered(env: dict[str, Any], monkeypatch: pytest.MonkeyPatch) -> None:
     db = env["db"]
     started: list[dict] = []
-    monkeypatch.setattr(dev_run.threading, "Thread", lambda target, args, daemon: type(
-        "T", (), {"start": lambda self: started.append(args[0]), "is_alive": lambda self: False})())
+    monkeypatch.setattr(dev_run, "threading", SimpleNamespace(Thread=lambda target, args, daemon: type(
+        "T", (), {"start": lambda self: started.append(args[0]), "is_alive": lambda self: False})()))
     owner = db.exec(select(User).where(User.is_superuser == True)).first()  # noqa: E712
     change = dev_run.start_change(db, owner, "una modifica qualsiasi")
     assert started and db.exec(select(Task).where(Task.kind == "devmode.run")).first() is None
