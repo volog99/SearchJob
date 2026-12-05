@@ -271,6 +271,21 @@ def test_failed_send_keeps_the_preview_and_its_reason(env, monkeypatch) -> None:
     assert [(m["subject"], m["body"]) for m in env["mail"].sent] == [(shown.subject, shown.body)]
 
 
+def test_send_without_a_pending_preview_never_sends(env) -> None:  # type: ignore[no-untyped-def]
+    """C0c: «Invia davvero» su una candidatura ferma (serve intervento) non invia, anche con l'id giusto."""
+    from searchjob.applications.send import NothingToSend
+
+    db = env["db"]
+    _account(db, env["profile"].owner_id)
+    app, shown = _preview_of(env)
+    app.status, app.reason = "serve_intervento", "L'azienda chiede documenti o informazioni: rispondi tu"
+    db.add(app)
+    db.commit()
+    with pytest.raises(NothingToSend):
+        send_preview(db, env["profile"], app, shown.id, user_email="u")
+    assert env["mail"].sent == [] and db.get(Application, app.id).status == "serve_intervento"  # type: ignore[union-attr]
+
+
 def test_daily_cap_checked_again_when_sending(env) -> None:  # type: ignore[no-untyped-def]
     """C0c: un'anteprima preparata ieri non scavalca il tetto giornaliero di oggi."""
     db = env["db"]
