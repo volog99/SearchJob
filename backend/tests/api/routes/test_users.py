@@ -548,7 +548,7 @@ def test_delete_user_removes_files_and_secrets(client: TestClient, db: Session,
         user = crud.create_user(session=db, user_create=UserCreate(email=random_email(), password=random_lower_string()))
         profile = Profile(owner_id=user.id, name="Da eliminare")
         connector = Connector(owner_id=user.id, name="finto", transport="http", url="https://mcp.esempio-finto.it")
-        address = f"{uuid.uuid4().hex[:8]}@esempio-finto.it"
+        address = f"{uuid.uuid4().hex[:12]}@esempio-finto.it"
         mail = MailAccount(address=address, owner_id=user.id, smtp_host="smtp.esempio-finto.it")
         ai = ProviderConnection(kind="api", provider="anthropic", label="sua", owner_id=user.id,
                                 secret_name=f"ai:{uuid.uuid4().hex}")

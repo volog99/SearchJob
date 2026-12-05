@@ -55,6 +55,7 @@ export default function RoleModelRow({
     mutationFn: (body: Choice) =>
       AiService.setRole({ path: { role: role.role }, body }),
     onError: handleError.bind(showErrorToast),
+    // regole: ok, «Salvataggio…» resta fino alla rilettura voluta (errore 321)
     onSettled: () => queryClient.invalidateQueries({ queryKey: [K.ai] }),
   })
   const connection = connections.find((c) => c.id === connectionId)

@@ -156,7 +156,7 @@ def test_reader_failures_become_a_fixed_italian_message(data: bytes, content_typ
 
 def test_import_manual_of_a_pdf_link_sends_clean_text(db: Session, monkeypatch: pytest.MonkeyPatch) -> None:
     owner = db.exec(select(User)).first()
-    profile = Profile(owner_id=owner.id, name=f"J3 {uuid.uuid4().hex[:8]}")  # type: ignore[union-attr]
+    profile = Profile(owner_id=owner.id, name=f"J3 {uuid.uuid4().hex[:12]}")  # type: ignore[union-attr]
     db.add_all([profile, ProviderConnection(kind="api", provider="anthropic", label="cloud")])
     db.commit()
     pdf = make_pdf(["Cercasi carrellista a Dalmine.", "Referente: Mario Rossi, hr@brembo-logistica.it"])
@@ -176,7 +176,7 @@ def test_import_manual_of_a_pdf_link_sends_clean_text(db: Session, monkeypatch: 
 def test_import_manual_says_how_it_was_read(db: Session, monkeypatch: pytest.MonkeyPatch, url: str | None,
                                            text: str | None, expected: str | None) -> None:
     owner = db.exec(select(User)).first()
-    profile = Profile(owner_id=owner.id, name=f"J6 {uuid.uuid4().hex[:8]}")  # type: ignore[union-attr]
+    profile = Profile(owner_id=owner.id, name=f"J6 {uuid.uuid4().hex[:12]}")  # type: ignore[union-attr]
     db.add_all([profile, ProviderConnection(kind="api", provider="anthropic", label="cloud")])
     db.commit()
     html = b'<html><head><meta charset="utf-8"></head><body>Cercasi cuoco a Bergamo</body></html>'

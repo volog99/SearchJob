@@ -8,13 +8,15 @@ from typing import Any, Literal, Protocol
 
 import httpx
 
+from searchjob.core.errors import described
+
 
 @lru_cache(maxsize=4)
 def shared_client(timeout: float) -> httpx.Client:
     """Un client HTTP per durata d'attesa, riusato da tutti i provider: connessioni tenute aperte (P8)."""
     return httpx.Client(timeout=timeout)
 
-ErrorKind = Literal["auth", "rate_limit", "unavailable", "bad_request"]
+ErrorKind = Literal["auth", "rate_limit", "unavailable", "bad_request", "timeout"]
 
 
 @dataclass
@@ -77,9 +79,9 @@ def send(client: httpx.Client, method: str, url: str, **kwargs: object) -> httpx
     try:
         response = client.request(method, url, **kwargs)  # type: ignore[arg-type]
     except httpx.TransportError as exc:
-        raise ProviderError("unavailable", f"Impossibile raggiungere il servizio: {exc}") from exc
+        raise ProviderError("unavailable", described("Impossibile raggiungere il servizio", exc)) from exc
     except (httpx.HTTPError, httpx.InvalidURL) as exc:  # redirect infiniti, risposta compressa rotta…
-        raise ProviderError("unavailable", f"Risposta del servizio non valida: {exc}") from exc
+        raise ProviderError("unavailable", described("Risposta del servizio non valida", exc)) from exc
     if response.status_code >= 400:
         raise error_from_status(response.status_code, response.text)
     return response

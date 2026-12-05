@@ -58,7 +58,7 @@ def env(db: Session, monkeypatch: pytest.MonkeyPatch) -> Iterator[dict[str, Any]
         db.exec(delete(table))  # type: ignore[call-overload]
     db.commit()
     owner = db.exec(select(User)).first()
-    profile = Profile(owner_id=owner.id, name=f"Locale {uuid.uuid4().hex[:8]}")  # type: ignore[union-attr]
+    profile = Profile(owner_id=owner.id, name=f"Locale {uuid.uuid4().hex[:12]}")  # type: ignore[union-attr]
     db.add(profile)
     db.commit()
     fakes: dict[str, Any] = {}

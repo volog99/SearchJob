@@ -106,7 +106,7 @@ def test_reputation_needs_confirmation(client, superuser_token_headers: dict[str
     p = Profile(owner_id=owner.id, name=f"Rep {uuid.uuid4().hex[:12]}")
     db.add(p)
     db.commit()
-    company = _company(db, p, "Ditta Recensita", f"recensita-{uuid.uuid4().hex[:6]}.it")
+    company = _company(db, p, "Ditta Recensita", f"recensita-{uuid.uuid4().hex[:12]}.it")
     reviews = [Review(domain=company.domain or "", origin_site="forum.it", url=f"https://forum.it/{i}",
                       excerpt=f"Opinione diversa numero {i} {uuid.uuid4().hex}") for i in range(6)]
     monkeypatch.setattr(rep_mod, "_default_collect", lambda session: lambda d: reviews)

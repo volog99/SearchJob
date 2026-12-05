@@ -57,15 +57,27 @@ def test_retry_endpoint_requeues(client: TestClient, superuser_token_headers: di
     assert g.json()["status"] == "queued"
 
 
-def test_periodic_error_is_logged(caplog: pytest.LogCaptureFixture) -> None:
+def test_periodic_error_is_logged(caplog: pytest.LogCaptureFixture, monkeypatch: pytest.MonkeyPatch) -> None:
     """B20: una pianificazione rotta non ferma il worker ma lascia traccia nel registro."""
     def broken() -> None:
         raise RuntimeError("pianificazione rotta")
 
+    # elenco isolato: le pianificazioni vere girerebbero sul database condiviso del worker xdist (errore 685)
+    ran: list[str] = []
+    monkeypatch.setattr(tasks, "_PERIODIC", [])
     tasks.register_periodic(broken)
-    try:
-        with caplog.at_level("ERROR", logger="searchjob"):
-            tasks.run_periodic()
-    finally:
-        tasks._PERIODIC.remove(broken)
-    assert any("pianificazione rotta" in (r.exc_text or "") or r.exc_info for r in caplog.records)
+    tasks.register_periodic(lambda: ran.append("dopo"))
+    with caplog.at_level("ERROR", logger="searchjob"):
+        tasks.run_periodic()
+    assert any(r.exc_info and "pianificazione rotta" in str(r.exc_info[1]) for r in caplog.records)
+    assert ran == ["dopo"]
+
+
+def test_periodic_error_test_skips_real_schedules(
+    caplog: pytest.LogCaptureFixture, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Errore 685: il test qui sopra non deve eseguire le pianificazioni registrate da altri moduli."""
+    calls: list[str] = []
+    monkeypatch.setattr(tasks, "_PERIODIC", [lambda: calls.append("estranea")])
+    test_periodic_error_is_logged(caplog, monkeypatch)
+    assert calls == []

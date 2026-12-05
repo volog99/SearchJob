@@ -230,7 +230,7 @@ test("verifica di una chiave AI: icone, leggenda e «Cosa userebbe SearchJob»",
   await page.getByRole("option", { name: /Anthropic/ }).click()
   await page.getByLabel("Chiave", { exact: true }).fill("sk-ant-finta")
   await page.getByRole("button", { name: "Verifica", exact: true }).click()
-  await expect(page.getByText("Leggenda:")).toBeVisible()
+  await expect(page.getByText("Leggenda:", { exact: true })).toBeVisible()
   await expect(
     page.getByRole("img", {
       name: "Scrivere lettere e CV (il migliore dell'elenco)",
@@ -240,7 +240,7 @@ test("verifica di una chiave AI: icone, leggenda e «Cosa userebbe SearchJob»",
   await expect(
     page.getByText("Cosa userebbe SearchJob con questa chiave"),
   ).toBeVisible()
-  await expect(page.getByText("Copywriter")).toBeVisible()
+  await expect(page.getByText("Copywriter", { exact: true })).toBeVisible()
 })
 
 test("chiave nel campo sbagliato: suggerisce il servizio giusto", async ({

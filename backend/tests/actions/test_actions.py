@@ -3,6 +3,7 @@
 import json
 import uuid
 from datetime import UTC, datetime
+from typing import Any
 
 import pytest
 from fastapi.testclient import TestClient
@@ -110,3 +111,86 @@ def test_investigation_uses_only_technical_context_and_web(db: Session, monkeypa
     assert again == out and len(sent) == 1  # salvata: non si paga due volte
     with pytest.raises(LookupError):
         investigate.investigate(db, uuid.uuid4(), row.id)  # di un altro utente
+
+
+def test_investigation_sees_the_technical_line_of_a_failed_task(db: Session, tmp_path: Any, monkeypatch: Any) -> None:
+    """La riga del log di un task finito male nomina «/<tipo>»: è ciò che «Indaga» cerca, col testo tecnico."""
+    import logging
+
+    from searchjob.actions import investigate as inv
+    from searchjob.core import logs, tasks
+
+    def boom(_p: dict[str, Any]) -> dict[str, Any]:
+        raise KeyError("smtp.finto.it ha risposto 535 https://api.finta.it/x?app_key=CHIAVE-FINTA")
+
+    path = tmp_path / "log.txt"
+    handler = logging.FileHandler(path, encoding="utf-8")
+    handler.setFormatter(logging.Formatter("%(asctime)s %(levelname)s %(message)s"))
+    logging.getLogger("searchjob").addHandler(handler)
+    try:
+        tasks.register("t.indaga", boom)
+        tasks.submit("t.indaga", {})
+        tasks.run_pending(ignore_schedule=True)
+    finally:
+        logging.getLogger("searchjob").removeHandler(handler)
+        handler.close()
+    monkeypatch.setattr(logs, "LOG_PATH", path)
+    row = db.exec(select(ActionLog).where(ActionLog.endpoint == "TASK /t.indaga")).one()
+    lines = inv._log_lines(row.endpoint, row.task_id)
+    assert any("535" in x for x in lines)
+    assert "CHIAVE-FINTA" not in path.read_text(encoding="utf-8")
+    technical = inv._technical(lines)
+    assert "535" in technical and inv.EXTERNAL.search(technical)
+    assert inv._technical(["2026-12-05 10:00:00,452 ERROR altro"]) == ""
+    assert inv._log_lines(row.endpoint, None) == []  # senza id non si sa di chi sono le righe
+
+
+def test_investigation_of_a_task_never_takes_another_users_lines(db: Session, tmp_path: Any, monkeypatch: Any) -> None:
+    """Due utenti, lo stesso tipo di lavoro: all'AI vanno solo le righe del proprio, e alla ricerca web nessun
+    testo libero (può avere nomi che nessun riconoscitore vede)."""
+    import logging
+
+    from searchjob.actions import investigate as inv
+    from searchjob.core import logs, tasks
+    from searchjob.profiles.models import Profile
+    from tests.utils.user import create_random_user
+
+    def boom(p: dict[str, Any]) -> dict[str, Any]:
+        raise ConnectionError(f"smtp 535 rifiutato per il CV di {p['chi']}")
+
+    path = tmp_path / "log.txt"
+    handler = logging.FileHandler(path, encoding="utf-8")
+    handler.setFormatter(logging.Formatter("%(asctime)s %(levelname)s %(message)s"))
+    logging.getLogger("searchjob").addHandler(handler)
+    people = {}
+    try:
+        tasks.register("t.due", boom)
+        for name in ("Marco Bianchi", "Lucia Verdi"):
+            user = create_random_user(db)
+            profile = Profile(owner_id=user.id, name=name)
+            db.add(profile)
+            db.commit()
+            task = tasks.submit("t.due", {"chi": name, "user_id": str(user.id), "profile_id": str(profile.id)})
+            people[name] = (user.id, task.id)
+        tasks.run_pending(ignore_schedule=True)
+    finally:
+        logging.getLogger("searchjob").removeHandler(handler)
+        handler.close()
+    monkeypatch.setattr(logs, "LOG_PATH", path)
+    sent: list[dict[str, Any]] = []
+    queries: list[str] = []
+
+    class Backend:
+        def search(self, query: str, max_results: int = 10) -> list[WebResult]:
+            queries.append(query)
+            return []
+
+    monkeypatch.setattr(inv, "get_backend", lambda: Backend())
+    monkeypatch.setattr(inv, "run_role", lambda role, payload, **_: sent.append(payload) or {"fonti": []})
+    user_id, task_id = people["Marco Bianchi"]
+    row = db.exec(select(ActionLog).where(ActionLog.task_id == task_id)).one()
+    inv.investigate(db, user_id, row.id)
+    dump = json.dumps(sent, ensure_ascii=False)
+    assert "535" in dump and "Verdi" not in dump and "Lucia" not in dump
+    assert "Bianchi" not in dump and "Marco" not in dump  # il proprio nome: mascherato con il profilo
+    assert queries == ["ConnectionError smtp 535 errore soluzione"]

@@ -13,6 +13,7 @@ const EVENTS: [string, string][] = [
   ["sollecito", "Sollecito da fare"],
   ["serve_intervento", "Una candidatura ha bisogno di te"],
   ["chiave", "Chiave API non valida"],
+  ["modello_muto", "Il modello AI sul PC non risponde"],
   ["ricerca_errori", "Ricerca finita con errori"],
   ["tetto_spesa", "Budget AI del mese all'80% o esaurito"],
   ["manutenzione", "Manutenzione del database (problemi o spazio da liberare)"],

@@ -24,7 +24,7 @@ def _profile(db: Session) -> Profile:
 
 
 def _rubrica(db: Session, p: Profile) -> dict[str, uuid.UUID]:
-    d = uuid.uuid4().hex[:6]  # domini unici: i blocchi valgono per tutti i profili della casella
+    d = uuid.uuid4().hex[:12]  # domini unici: i blocchi valgono per tutti i profili della casella
     job = Job(profile_id=p.id, data={"title": "Magazziniere", "company": "Ditta Finta"})
     db.add(job)
     db.commit()
