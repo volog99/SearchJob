@@ -10,12 +10,14 @@ models:
      quality: {estrazione: 8, ragionamento: 7, scrittura: 7, codice: 7}, price_in: 0.089, price_out: 0.447, local: false}
   # Abbonamento Claude (`claude -p`): alias del programma, costo 0 (consuma i limiti del piano), nessuno strumento.
   # Immagini con `--input-format stream-json` (prova reale con haiku del 05/12/2026).
-  - {id: opus, provider: claude_abbonamento, vision: true, tool_use: false, web_search: false, context: 200000,
-     quality: {estrazione: 10, ragionamento: 10, scrittura: 10, codice: 10}, price_in: 0, price_out: 0, local: false}
-  - {id: sonnet, provider: claude_abbonamento, vision: true, tool_use: false, web_search: false, context: 200000,
-     quality: {estrazione: 9, ragionamento: 9, scrittura: 9, codice: 9}, price_in: 0, price_out: 0, local: false}
+  # `usage` = quanto consuma i limiti del piano: serve solo a scegliere in base al livello (economico → haiku,
+  # bilanciato → sonnet, qualita → opus), non è un prezzo. L'ordine, dal più leggero, è anche quello di riserva.
   - {id: haiku, provider: claude_abbonamento, vision: true, tool_use: false, web_search: false, context: 200000,
-     quality: {estrazione: 8, ragionamento: 7, scrittura: 7, codice: 7}, price_in: 0, price_out: 0, local: false}
+     quality: {estrazione: 8, ragionamento: 7, scrittura: 7, codice: 7}, price_in: 0, price_out: 0, local: false, usage: 0}
+  - {id: sonnet, provider: claude_abbonamento, vision: true, tool_use: false, web_search: false, context: 200000,
+     quality: {estrazione: 9, ragionamento: 9, scrittura: 9, codice: 9}, price_in: 0, price_out: 0, local: false, usage: 1}
+  - {id: opus, provider: claude_abbonamento, vision: true, tool_use: false, web_search: false, context: 200000,
+     quality: {estrazione: 10, ragionamento: 10, scrittura: 10, codice: 10}, price_in: 0, price_out: 0, local: false, usage: 4}
   - {id: gpt-5, provider: openai, vision: true, tool_use: true, web_search: false, context: 400000,
      quality: {estrazione: 9, ragionamento: 9, scrittura: 8, codice: 9}, price_in: 1.117, price_out: 8.934, local: false}
   - {id: gpt-5-mini, provider: openai, vision: true, tool_use: true, web_search: false, context: 400000,

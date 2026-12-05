@@ -142,6 +142,40 @@ test("scheda Fonti: cerca, impara con conferma del costo e aggiungi a mano", asy
     .toEqual({ url: "https://www.azienda.it/lavora-con-noi" })
 })
 
+test("cercando un'azienda per nome si propone il suo indirizzo, senza aggiungere nulla", async ({
+  page,
+}) => {
+  await emptyJobsPage(page)
+  const added: unknown[] = []
+  await page.route("**/api/v1/profiles/*/sources", (r) =>
+    r.fulfill({ json: [] }),
+  )
+  await page.route("**/api/v1/profiles/*/sources/manual", (r) => {
+    added.push(r.request().postDataJSON())
+    return r.fulfill({ json: PROPOSAL })
+  })
+  await page.route("**/api/v1/sources/ats-companies*", (r) =>
+    r.fulfill({
+      json: [
+        {
+          name: "Acme Italia",
+          vendor: "join",
+          url: "https://join.com/companies/acme",
+        },
+      ],
+    }),
+  )
+  await page.goto("/annunci")
+  await page.getByRole("tab", { name: /Fonti/ }).click()
+  const tab = page.getByTestId("scheda-fonti")
+  await tab.getByLabel("Cerca un'azienda per nome").fill("acme")
+  await tab.getByRole("button", { name: /Acme Italia/ }).click()
+  await expect(tab.getByLabel(/Aggiungi a mano/)).toHaveValue(
+    "https://join.com/companies/acme",
+  )
+  expect(added).toEqual([])
+})
+
 test("download degli annunci in Excel", async ({ page }) => {
   await emptyJobsPage(page)
   await page.route("**/api/v1/profiles/*/jobs/export*", (r) =>

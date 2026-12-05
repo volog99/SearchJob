@@ -1021,6 +1021,24 @@ export type ArchiveGroup = {
 };
 
 /**
+ * AtsCompanyOut
+ */
+export type AtsCompanyOut = {
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Vendor
+     */
+    vendor: string;
+    /**
+     * Url
+     */
+    url: string;
+};
+
+/**
  * AtsIn
  */
 export type AtsIn = {
@@ -11603,6 +11621,38 @@ export type sourcesAddByHandResponses = {
 };
 
 export type sourcesAddByHandResponse = sourcesAddByHandResponses[keyof sourcesAddByHandResponses];
+
+export type sourcesSearchAtsCompaniesData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Q
+         */
+        q?: string;
+    };
+    url: '/api/v1/sources/ats-companies';
+};
+
+export type sourcesSearchAtsCompaniesErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type sourcesSearchAtsCompaniesError = sourcesSearchAtsCompaniesErrors[keyof sourcesSearchAtsCompaniesErrors];
+
+export type sourcesSearchAtsCompaniesResponses = {
+    /**
+     * Response Sources-Search Ats Companies
+     *
+     * Successful Response
+     */
+    200: Array<AtsCompanyOut>;
+};
+
+export type sourcesSearchAtsCompaniesResponse = sourcesSearchAtsCompaniesResponses[keyof sourcesSearchAtsCompaniesResponses];
 
 export type sourcesRelearnData = {
     body: RelearnIn;
