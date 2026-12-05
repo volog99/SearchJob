@@ -191,7 +191,8 @@ comportarsi come le altre.
 - **Connettore:** voce in `catalog/connectors.yaml` (schema in `catalog/connectors.py`), verificata da
   `tests/catalog/test_connectors_library.py`; segreti solo nella cassaforte.
 - **Aziende italiane per ATS (fonti-mappa F2, 05/12/2026):** `scripts/stapply_aziende.py`, lanciato a mano, scrive
-  `catalog/aziende_ats.yaml` (si committa) dal dataset Stapply (CC0). `jobs/sources/ats/companies.search` lo legge e
+  `catalog/aziende_ats.yaml` (si committa) dal dataset Stapply (CC0;
+  `--si` salta la conferma; per Manatal le aziende assenti dall'elenco del dataset si ricavano dagli annunci). `jobs/sources/ats/companies.search` lo legge e
   `GET /sources/ats-companies?q=` propone l'indirizzo in «Aggiungi a mano»; nessuna fonte aggiunta in automatico.
 - **Elenco delle fonti dell'utente (E1, 03/12/2026):** `catalog/user_sites.yaml` (nome, indirizzo o null, categoria,
   `esito`, `verificato_il` e, facoltativi, `motivo` e `pagina`: la sezione lavoro letta, se non è la home), letto con

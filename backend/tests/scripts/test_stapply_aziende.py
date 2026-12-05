@@ -90,6 +90,38 @@ def test_without_confirmation_nothing_is_downloaded(tmp_path: Path) -> None:
     assert seen == ["manifest.json"] and not out.exists()
 
 
+def test_yes_option_downloads_without_asking(tmp_path: Path) -> None:
+    out, asked = tmp_path / "a.yaml", []
+    with _client() as client:
+        assert script.main(["--si"], client=client, out=out, ask=lambda q: asked.append(q) or "n") == 0
+    assert not asked and out.exists()
+
+
+def test_a_manatal_company_missing_from_the_list_is_taken_from_its_jobs(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    page = "https://www.careers-page.com"
+    monkeypatch.setitem(FILES, "manatal/companies.csv", _csv(COMPANIES, ["Delta", "delta", f"{page}/delta"]))
+    monkeypatch.setitem(FILES, "manatal/jobs.csv", _csv(
+        JOBS, [f"{page}/nuova-srl/job/A1", "", "IT", ""],  # senza nome: non si inventa
+        [f"{page}/nuova-srl/job/A2", "Nuova Srl", "IT", ""],
+        [f"{page}/Nuova-Srl/job/A3", "Nuova Srl", "IT", ""],
+        [f"{page}/estera/job/B1", "Estera", "DE", ""],
+        ["https://evil.example/furba/job/C1", "Furba", "IT", ""],
+        ["http://www.careers-page.com:bad/x", "Rotta", "IT", ""]))
+    manifest = _manifest()
+    for key, kind in (("by_ats", "jobs"), ("by_ats_companies", "companies")):
+        manifest[key]["manatal"] = {"csv": f"{BASE}/manatal/{kind}.csv", "size_bytes": 1000}
+    out = tmp_path / "a.yaml"
+    assert _run(out, ["--ats", "manatal"], manifest=manifest) == 0
+    assert yaml.safe_load(out.read_text(encoding="utf-8"))["aziende"] == [
+        {"nome": "Nuova Srl", "ats": "manatal", "slug": "nuova-srl", "url": f"{page}/nuova-srl", "annunci": 2}]
+    # stesso nome di un'azienda in elenco, ma l'indirizzo dice un'altra bacheca: vale l'indirizzo
+    monkeypatch.setitem(FILES, "manatal/jobs.csv", _csv(JOBS, [f"{page}/delta-italia/job/D1", "Delta", "IT", ""]))
+    assert _run(out, ["--ats", "manatal"], manifest=manifest) == 0
+    assert [a["slug"] for a in yaml.safe_load(out.read_text(encoding="utf-8"))["aziende"]] == ["delta-italia"]
+
+
 def test_a_broken_download_keeps_the_old_catalog(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
     out = tmp_path / "a.yaml"
     out.write_text("aziende: []\n# vecchio\n", encoding="utf-8")
