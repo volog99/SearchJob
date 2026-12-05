@@ -43,6 +43,12 @@ GUARDS = [
     Guard("48", "searchjob/jobs/salary.py",
           "if exempt and income <= exempt:", "income -= exempt\n    if exempt and income <= 0:",
           "tests/jobs/test_salary.py::test_comune_rate_and_previous_year_fallback"),
+    Guard("8 695", "searchjob/actions/investigate.py",
+          'return same_request and user_id is not None and match is not None and match["user"] == str(user_id)',
+          "return same_request",
+          "tests/actions/test_investigate_log.py::test_normal_user_gets_only_own_lines_of_that_request"),
+    Guard("8 695", "searchjob/api/routes/actions.py", "superuser=user.is_superuser", "superuser=True",
+          "tests/actions/test_investigate_log.py::test_api_investigate_as_normal_user_or_admin"),
 ]
 
 
