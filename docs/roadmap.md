@@ -80,6 +80,9 @@ Com'è fatto il sistema: [`architettura.md`](architettura.md). Regole: [`../AGEN
     sicuri: ogni passo di ogni redirect, popup e WebSocket passano dal filtro; errore J2-1 chiuso). Prossime: J4,
     poi J5 e J6 (registro nel piano). Da decidere con l'utente: tetto di 10 pagine rese per giro, `lim=None` di
     `jsonld` col browser, campo del tetto nel riquadro Limiti (J5 o J6).
+- [ ] **Piano [Provider AI liberi](superpowers/plans/2026-12-04-provider-ai-liberi.md)** (decisioni dell'utente,
+  04/12/2026; spec e piano approvati il 05/12/2026): nessuna funzione obbliga più al modello locale; privacy decisa
+  in un punto solo (`privacy/destination.py`); identità al cloud solo con conferma ogni volta; tappe P1–P5 (J2-bis unita, #60).
 - [ ] **Prossimo passo — prova reale dell'utente sul PC (fase 6 del processo):** i passi sono in
   [`prove/stabilizzazione.md`](prove/stabilizzazione.md): 1 avvio da `Avvia SearchJob.bat`, 2 ricerca vera sulle
   fonti attive, 3 bacheca da tastiera e frecce su «Sposta in…» chiuso (in Chrome su Windows possono spostare la
