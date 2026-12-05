@@ -275,7 +275,7 @@ function factsBox(a){
  '<div style="padding:12px 16px" class="sm t3">L\'AI non inventa fatti: un dato senza documento o risposta tua non entra nel CV. '+(x?'Se è vero, aggiungilo al <a href="#profilo-competenze" class="t2">Profilo</a> con la sua fonte.':'')+'</div></div>'}
 /* ---------- CV: editor a tre colonne (sezioni, campi con fonte e aiuto AI, anteprima A4 viva) ----------
    L'AI non inventa fatti: ogni proposta che aggiunge un dato senza fonte è segnalata e chiede conferma. Backend nuovo in BACKEND-NUOVO.md. */
-const CVSEC=[['pers','Dati personali e profilo'],['exp','Esperienze'],['edu','Istruzione'],['tech','Competenze tecniche'],['soft','Competenze trasversali'],['lang','Lingue'],['cert','Certificazioni'],['pat','Patenti'],['proj','Progetti'],['vol','Volontariato'],['pub','Pubblicazioni'],['int','Interessi'],['ref','Referenze'],['gdpr','Privacy e consenso GDPR']];
+const CVSEC=[['pers','Dati personali e profilo'],['exp','Esperienze'],['edu','Istruzione'],['tech','Competenze tecniche'],['soft','Competenze trasversali'],['lang','Lingue'],['cert','Certificazioni'],['pat','Patenti'],['proj','Progetti'],['vol','Volontariato'],['pub','Pubblicazioni'],['int','Interessi'],['ref','Referenze'],['gdpr','Privacy (GDPR)']];
 const CVSRC={cv:['CV_2024.pdf','#profilo-doc-cv2024'],dip:['Diploma_2018.pdf','#profilo-doc-diploma2018'],mul:['Attestato_muletto.pdf','#profilo-doc-muletto'],pb:['Patente_B.pdf','#profilo-patenti'],man:['inserito a mano','#profilo-dati'],chat:['risposta del 12/11','#profilo-risp-1211'],pro:['Profilo › Competenze','#profilo-competenze']};
 const CVD0=()=>({name:'Marco Gualandi',city:'Bologna',phone:'+39 333 000 0000',email:'marco.gualandi@posta.esempio',birth:'',title:'',summary:'',
  exp:[{r:'Magazziniere con carrello elevatore',co:'Trasporti Mingardi',pl:'Bologna',from:'2021',to:'oggi',src:'cv',pts:[['Movimentazione pallet in cella a 4 °C','cv'],['Carico e scarico di 40 mezzi al giorno','chat'],['Inventario con palmare','cv']]},
@@ -2202,7 +2202,7 @@ function gNew(id){const s=SR.find(x=>x.id===id);
  '<form id="nb-f" class="nb-body" autocomplete="off"><div class="nb-l" id="nb-l"></div><aside class="nb-r" id="nb-r" aria-label="Riepilogo della ricerca"></aside></form>'+
  '<div class="nb-foot"><span class="sm t3">'+(s?'Le modifiche valgono anche per le prossime esecuzioni.':'Salvala per ripeterla senza reinserire i filtri.')+'</span><span class="sp"></span><button type="button" class="b g" data-act="close">Annulla</button><button type="button" class="b s" id="nb-save" data-nb="save">'+(s?'Salva le modifiche':'Salva ricerca')+'</button><button type="button" class="b p" id="nb-run" data-nb="run">Avvia ricerca</button></div></div>');
  nbDraw();const fi=$('#nb-in-m');if(fi)fi.focus()}
-function nbAdd(k){const i=$('#nb-in-'+k);if(!i)return;const v=i.value.trim().replace(/\s+/g,' ');if(!v){i.focus();return}
+function nbAdd(k){const i=$('#nb-in-'+k);if(!i)return;const v=i.value.trim().replace(/\s+/g,' ');if(!v){i.focus();toast('Scrivi prima una parola, poi premi Aggiungi');return}
  if(NB.f[k].some(x=>x.toLowerCase()===v.toLowerCase())){toast('«'+v+'» c\'è già');return}NB.f[k].push(v);i.value='';nbDraw();$('#nb-in-'+k).focus()}
 function nbStore(){const f=NB.f,name=NB.name.trim()||nbName(f);
  if(NB.id){const s=SR.find(x=>x.id===NB.id);Object.assign(s,{name,f:nbClone(f),freq:NB.freq,alert:NB.alert});return s}

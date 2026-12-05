@@ -238,7 +238,7 @@ html,body{background:#141518}
 .pz .chip{border-radius:999px;height:28px;padding:0 12px;border-color:var(--line2);color:var(--tx2);background:transparent}
 .pz .chip.on{background:var(--s4);border-color:var(--field);color:var(--tx)}
 .pz .bd{background:transparent;border:1px solid var(--line2);color:var(--tx2);height:22px;padding:0 8px 0 7px;gap:6px;border-radius:999px;font-weight:500}
-.pz .bd .i{display:none}
+.pz .bd .i{display:none}.pz .bd button .i{display:inline-block}
 .pz .bd::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--txd);flex:none}
 .pz .bd.ok,.pz .bd.wa,.pz .bd.er,.pz .bd.info,.pz .bd.acc{background:transparent;color:var(--tx2)}
 .pz .bd.ok::before{background:var(--ok)}.pz .bd.wa::before{background:var(--wa)}.pz .bd.er::before{background:var(--er)}

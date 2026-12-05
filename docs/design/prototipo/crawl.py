@@ -163,7 +163,7 @@ async def main():
     async with async_playwright() as p:
         b = await p.chromium.launch()
         pg0 = None
-        ctx0 = await b.new_context(viewport={"width": 1366, "height": 768})
+        ctx0 = await b.new_context(viewport={"width": 1366, "height": 768}, reduced_motion="reduce")
         await ctx0.route(re.compile(r"https?://.*"), lambda r: r.abort())
         pg0, _ = await fresh(ctx0, "pannello")
         base = await pg0.evaluate("()=>Object.keys(__T.TITLE)")
@@ -184,7 +184,7 @@ async def main():
 
         async def run(r):
             async with sem:
-                ctx = await b.new_context(viewport={"width": 1366, "height": 768})
+                ctx = await b.new_context(viewport={"width": 1366, "height": 768}, reduced_motion="reduce")
                 await ctx.route(re.compile(r"https?://.*"), lambda q: q.abort())
                 try:
                     await crawl_route(ctx, r, seen, out)
