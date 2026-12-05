@@ -10,13 +10,31 @@ Piano: `docs/superpowers/plans/2026-12-05-errori-mai-piu.md`. Misura: `py -3 -I 
 - Le 6 righe con `|` risultano già protette con `\|`: nessuna correzione a `errori.md`.
 - Citazioni a cose inesistenti (`--inesistenti`): voce 154 (test citato che non c’è, da sistemare), voce 192 (`start.sh`).
 
+## Dopo E2 (05/12/2026)
+
+581 voci: automatiche 120 → **166** (29%), scritte 461 → 415; Grave solo scritti 6 → **0**. Coperte 46: i 6 Grave, le
+25 di «Bash e Stop» e 15 delle 18 di «Python» più 597 e 652 con i test già presenti.
+
+| Controllo | Voci | Che cosa **non** vede |
+|---|---|---|
+| `scripts/mutazioni.py` (in `check.sh`) | 8, 48, 642 | Solo le guardie in `GUARDS`: una nuova va aggiunta (la chiede `revisore-pr`). 48: solo la soglia di esenzione; «fixture inventata su un formato esterno» resta giudizio |
+| `backend/tests/jsonguard.py` | 10 | Solo i percorsi che i test eseguono; solo colonne JSON (un contatore assegnato viene salvato) |
+| `frontend/tests/unit/ricerca-ritardata.test.ts` | 104 | Un ritardo scritto a mano, senza `useDebounced` o `useDeferredValue` |
+| `.claude/hooks/bash_guard.py` | 30, 90, 192, 228, 230, 256, 257, 291, 295, 330, 370, 372, 391, 399, 577, 601, 614, 617, 624, 626, 646, 655 | Solo Claude Code e solo lo strumento Bash; comandi dentro file `.sh`; pipe senza un commit nello stesso comando; 291: la scrittura con `\`, non `python3` assente |
+| `.claude/hooks/stop_guard.py` | 11, 124, 389, 470, 536, 553, 618, 640 | Solo la fine del turno della sessione principale; avvisa una volta; 124: solo file nella radice |
+| `test_error_rules_tests.py` | 47, 176, 472, 480 | 47: solo `Thread` e `Timer`; 472: solo `monkeypatch.setattr` su moduli del progetto; 480: solo testi scritti nel codice |
+| Test già presenti, `ARG001`, `mypy.sh`, `commit.sh` provato | 13, 29, 263, 411, 481, 597, 652 | 652: stesso `mtime` e stessa dimensione (limite scritto in `files.py`) |
+
+Restano scritte nelle due categorie: **5** (il `from x import y` che sostituisce un nome locale non si vede dal bersaglio
+del monkeypatch) e **627** (provare un lint nuovo su codice vero è un passo di giudizio).
+
 ## Quanto si può coprire
 
 Con i controlli proposti: al massimo **128** voci in più (stima del classificatore, da confermare tappa per tappa con un test che fallisce sull’errore originale). **232** voci sono giudizio e vanno nelle lezioni per area.
 
 Categorie fatte da un modello piccolo (Haiku): nessuna voce manca o è doppia (verificato), ma l’assegnazione voce per voce non è stata riletta.
 
-## Grave solo scritti (obiettivo: tutti coperti)
+## Grave solo scritti in E1 (coperti in E2)
 
 - 8 e 642: guardia verificata solo con `mutate.sh`, che nessuno esegue da sé.
 - 10: errori persi su un oggetto scaduto dopo un commit (oggi dichiarato non automatizzabile).
