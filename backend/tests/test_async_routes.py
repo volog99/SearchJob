@@ -34,8 +34,8 @@ BLOCKING_METHODS = {"read_bytes", "write_bytes", "read_text", "write_text", "mkd
 # eccezioni motivate: file relativo a searchjob/ e nome della funzione
 ALLOWED = {
     ("main.py", "lifespan"): "avvio e spegnimento: il server non serve ancora (o non serve più) richieste",
-    ("api/deps.py", "_acting_user"): "solo `set_actor` (una variabile di contesto): asincrona perché il contesto "
-                                     "arrivi all'endpoint",
+    ("api/deps.py", "_acting_user"): "solo `set_actor` (variabili di contesto: utente e richiesta): asincrona perché "
+                                     "il contesto arrivi all'endpoint e al registro del server",
 }
 
 

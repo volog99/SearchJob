@@ -17,7 +17,7 @@ import ConsentDialog, {
   type ConsentChoice,
   type ConsentRequest,
 } from "./ConsentDialog"
-import { previewKind } from "./documentKind"
+import { isPhoto, previewKind } from "./documentKind"
 
 const PHOTO_READER = "lettore_foto"
 
@@ -28,6 +28,25 @@ export function readsBadly(d: DocumentPublic): boolean {
   return (
     (d.read_method === "ocr" || d.read_method === "testo+ocr") &&
     (d.ocr_confidence ?? 100) < 60
+  )
+}
+
+/** Foto o scansione da cui l'OCR non ha letto nulla (stessa regola di `needs_image` nel backend). */
+export function noOcrText(d: DocumentPublic): boolean {
+  return (
+    (isPhoto(d.original_name) || previewKind(d.original_name) === "pdf") &&
+    !d.ocr_confidence &&
+    !(d.read_method ?? "").startsWith("testo")
+  )
+}
+
+/** Prima di leggere con il cloud si chiede dell'immagine: per le foto e per le scansioni senza testo. */
+export function asksForImage(d: DocumentPublic, cloud: boolean): boolean {
+  return (
+    cloud &&
+    d.status !== "da_confermare" &&
+    !d.cloud_image_ok &&
+    (isPhoto(d.original_name) || noOcrText(d))
   )
 }
 
@@ -77,8 +96,7 @@ export default function ReadWithAi({
   })
   const start = () => {
     const cloud = reader.data?.available && !reader.data.local
-    const photo = previewKind(doc.original_name) === "image"
-    if (doc.status !== "da_confermare" && photo && cloud && !doc.cloud_image_ok)
+    if (asksForImage(doc, Boolean(cloud)))
       setRequest({ ask: "immagine", provider: reader.data?.provider ?? "AI" })
     else run.mutate(undefined)
   }
@@ -110,6 +128,7 @@ export default function ReadWithAi({
         request={request}
         name={name}
         busy={run.isPending}
+        noText={noOcrText(doc)}
         onChoose={(choice: ConsentChoice) => run.mutate(choice)}
         onClose={() => setRequest(null)}
       />

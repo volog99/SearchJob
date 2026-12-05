@@ -5,19 +5,37 @@ logger; nei test è spento (SERVER_LOG=false in conftest.py).
 """
 
 import logging
+import re
 from logging.handlers import RotatingFileHandler
 
+from searchjob.core.actor import actor, current_request
 from searchjob.core.paths import DATA_DIR
 
 LOG_PATH = DATA_DIR / "logs" / "server.log"
 MAX_BYTES = 2 * 1024**2
 BACKUPS = 2  # server.log + 2 file vecchi
-FORMAT = "%(asctime)s %(levelname)s %(name)s: %(message)s"
+# «[u=<utente> <metodo /percorso>]» subito dopo il nome, sempre (anche «[u=- -]» fuori da una richiesta): un testo
+# simile dentro il messaggio non si scambia per l'etichetta vera. «Indaga» (`actions`) legge solo le righe di chi indaga
+FORMAT = "%(asctime)s %(levelname)s %(name)s: [u=%(sj_user)s %(sj_request)s] %(message)s"
+NO_ONE = "-"
+_UNSAFE = re.compile(r"[\s\[\]]")
 # uvicorn non passa i suoi messaggi al logger principale; l'accesso (una riga per richiesta) resta fuori
 TARGETS = ("", "uvicorn")
 QUIET = ("httpx", "httpcore")  # una riga INFO per ogni richiesta verso l'esterno
 
 _state: dict[str, object] = {}
+
+
+class RequestTag(logging.Filter):
+    """Aggiunge a ogni riga l'utente e la richiesta in corso (`core.actor`); vuoti nei lavori in background."""
+
+    def filter(self, record: logging.LogRecord) -> bool:
+        user = actor()
+        method, _, path = (current_request() or "").partition(" ")
+        # il percorso arriva già decodificato: spazi e parentesi quadre non devono chiudere l'etichetta
+        record.__dict__.update(sj_user=str(user) if user else NO_ONE,
+                               sj_request=f"{method} {_UNSAFE.sub('_', path)[:200]}" if user and path else NO_ONE)
+        return True
 
 
 def setup_server_log() -> RotatingFileHandler:
@@ -29,6 +47,7 @@ def setup_server_log() -> RotatingFileHandler:
     handler = RotatingFileHandler(LOG_PATH, maxBytes=MAX_BYTES, backupCount=BACKUPS, encoding="utf-8")
     handler.setLevel(logging.INFO)
     handler.setFormatter(logging.Formatter(FORMAT, "%Y-%m-%d %H:%M:%S"))
+    handler.addFilter(RequestTag())
     root = logging.getLogger()
     _state.update(handler=handler, root_level=root.level)
     if root.level > logging.INFO or root.level == logging.NOTSET:

@@ -457,6 +457,9 @@ def run_role(role: str, payload: dict, *, profile_id: uuid.UUID, session: Sessio
         pii = PiiMap()
         # identità al cloud: righe MRZ e valori dei campi personali (cognome, nascita, numero…) tolti
         source = _strings(payload, strip_identity) if masked and data in IDENTITY else payload
+        if images and not sent_images and not str(source.get("testo_ocr", "-")).strip():  # dopo i tagli: nulla resta
+            reasons.append(f"{conn.label}: dal testo non si legge nulla, serve l'immagine")
+            continue
         content = _mask(source, pii, known) if masked else payload
         learned = [pseudonymize(r, pii, known) for r in rules] if masked else rules
         full_system = system + (text_only_note if images and not sent_images else "") + rules_block(learned) \

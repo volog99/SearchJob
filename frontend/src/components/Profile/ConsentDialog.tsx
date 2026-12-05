@@ -29,16 +29,44 @@ export type ConsentChoice = {
 const IMAGE_WARNING =
   "L'immagine contiene i tuoi dati in chiaro: la pseudonimizzazione vale solo per il testo."
 
+type Option = { label: string; consent: ConsentKind[]; remember?: boolean }
+
+const OPTIONS: Record<ConsentKind, Option[]> = {
+  identita: [
+    { label: "Invia solo il testo, questa volta", consent: ["identita"] },
+    {
+      label: "Invia anche l'immagine, questa volta",
+      consent: ["identita", "immagine"],
+    },
+  ],
+  immagine: [
+    { label: "Solo il testo (consigliato)", consent: [] },
+    { label: "Immagine, solo questa volta", consent: ["immagine"] },
+    {
+      label: "Immagine, sempre per questo documento",
+      consent: ["immagine"],
+      remember: true,
+    },
+  ],
+}
+
+/** Con l'OCR vuoto (`noText`) «solo il testo» manderebbe un testo vuoto: restano le scelte con l'immagine. */
+export function consentChoices(ask: ConsentKind, noText: boolean): Option[] {
+  return OPTIONS[ask].filter((o) => !noText || o.consent.includes("immagine"))
+}
+
 export default function ConsentDialog({
   request,
   name,
   busy,
+  noText = false,
   onChoose,
   onClose,
 }: {
   request: ConsentRequest | null
   name: string
   busy: boolean
+  noText?: boolean
   onChoose: (choice: ConsentChoice) => void
   onClose: () => void
 }) {
@@ -63,9 +91,11 @@ export default function ConsentDialog({
               : `Leggere «${name}» con ${cloud}?`}
           </DialogTitle>
           <DialogDescription>
-            {identity
-              ? `Può essere un documento d'identità. Il testo, senza nome, codici e righe MRZ, andrà a ${cloud}. La conferma vale solo questa volta.`
-              : `Al cloud va il testo letto sul PC, senza nome e recapiti. L'immagine intera solo se lo scegli.`}
+            {noText
+              ? `Il testo non si legge sul PC: per leggerlo con ${cloud} serve l'immagine.${identity ? " La conferma vale solo questa volta." : ""}`
+              : identity
+                ? `Può essere un documento d'identità. Il testo, senza nome, codici e righe MRZ, andrà a ${cloud}. La conferma vale solo questa volta.`
+                : `Al cloud va il testo letto sul PC, senza nome e recapiti. L'immagine intera solo se lo scegli.`}
           </DialogDescription>
         </DialogHeader>
         {doubt && (
@@ -93,40 +123,16 @@ export default function ConsentDialog({
           <Button variant="outline" onClick={onClose}>
             Annulla
           </Button>
-          {identity ? (
-            <>
-              <Button disabled={busy} onClick={() => choose(["identita"])}>
-                Invia solo il testo, questa volta
-              </Button>
-              <Button
-                variant="outline"
-                disabled={busy}
-                onClick={() => choose(["identita", "immagine"])}
-              >
-                Invia anche l'immagine, questa volta
-              </Button>
-            </>
-          ) : (
-            <>
-              <Button disabled={busy} onClick={() => choose([])}>
-                Solo il testo (consigliato)
-              </Button>
-              <Button
-                variant="outline"
-                disabled={busy}
-                onClick={() => choose(["immagine"])}
-              >
-                Immagine, solo questa volta
-              </Button>
-              <Button
-                variant="outline"
-                disabled={busy}
-                onClick={() => choose(["immagine"], true)}
-              >
-                Immagine, sempre per questo documento
-              </Button>
-            </>
-          )}
+          {consentChoices(request?.ask ?? "identita", noText).map((o, i) => (
+            <Button
+              key={o.label}
+              variant={i === 0 ? "default" : "outline"}
+              disabled={busy}
+              onClick={() => choose(o.consent, o.remember)}
+            >
+              {o.label}
+            </Button>
+          ))}
         </DialogFooter>
       </DialogContent>
     </Dialog>

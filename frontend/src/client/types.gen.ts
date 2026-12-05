@@ -3231,6 +3231,10 @@ export type DocumentPublic = {
      */
     cloud_image_ok?: boolean;
     /**
+     * Analyzed On
+     */
+    analyzed_on?: string | null;
+    /**
      * Phase
      */
     phase?: string | null;
@@ -8130,6 +8134,10 @@ export type UploadedDocument = {
      */
     cloud_image_ok?: boolean;
     /**
+     * Analyzed On
+     */
+    analyzed_on?: string | null;
+    /**
      * Phase
      */
     phase?: string | null;
@@ -8508,6 +8516,10 @@ export type DocumentPublicWritable = {
      */
     cloud_image_ok?: boolean;
     /**
+     * Analyzed On
+     */
+    analyzed_on?: string | null;
+    /**
      * Phase
      */
     phase?: string | null;
@@ -8595,6 +8607,10 @@ export type UploadedDocumentWritable = {
      * Cloud Image Ok
      */
     cloud_image_ok?: boolean;
+    /**
+     * Analyzed On
+     */
+    analyzed_on?: string | null;
     /**
      * Phase
      */
