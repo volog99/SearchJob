@@ -66,7 +66,9 @@ html,body{margin:0;height:100%;background:#0B0D12}
 .pz button.li{width:100%;background:transparent;border:0;border-bottom:1px solid var(--line);font:inherit;color:inherit;cursor:pointer;text-align:left;min-height:44px}
 .pz button.li.on{background:var(--s3);box-shadow:inset 2px 0 0 var(--acc)}
 .pz button.li:disabled{opacity:.5;cursor:default}
-.pz .f-last{display:flex;align-items:center;gap:16px;min-height:40px;padding:6px 16px;margin-bottom:12px;flex-wrap:nowrap;overflow:hidden;font-size:13px;white-space:nowrap}
+.pz .f-hero-top{padding:8px 24px}.pz .f-time{font-size:48px;line-height:52px;margin:2px 0}.pz .f-day{height:66px}
+.pz .nb-q{border-bottom:1px solid var(--line)}.pz .nb-more{padding:12px 16px 4px;font-size:13px;color:var(--tx2);font-weight:600}
+.pz .f-last{display:flex;align-items:center;gap:16px;min-height:24px;padding:0;margin:-8px 0 12px;flex-wrap:nowrap;overflow:hidden;font-size:13px;white-space:nowrap}
 .pz .f-last a:not(.b){color:var(--tx2);text-decoration:underline;text-underline-offset:3px}.pz .f-last a:not(.b):hover{color:var(--tx)}
 .pz .cq{display:grid;gap:4px;padding-bottom:12px;border-bottom:1px solid var(--line)}.pz .cq:last-child{border-bottom:0;padding-bottom:0}
 .pz .of-tb td,.pz .of-tb th{vertical-align:top;padding-top:8px;padding-bottom:8px;height:auto}
@@ -238,11 +240,6 @@ P.pannello=()=>{if(G.first)return pFirst();const top=A.filter(a=>a.nw);const spa
  '<section class="box f-ag f-z f-ice" aria-labelledby="f-agh"><div class="bh"><h2 id="f-agh">Poi, in agenda</h2><span class="sp"></span><span class="sm t3">per scadenza</span></div>'+
  ag.map(r=>'<a class="f-agr" href="'+r[5]+'"><span class="f-dt"><small>'+r[0]+'</small><b>'+r[1]+'</b></span><span style="min-width:0"><span class="t" style="display:block">'+r[3]+'</span><span class="x" style="display:block">'+(r[2]?'<span class="h">'+r[2]+'</span>, ':'')+r[4]+'</span></span><span class="f-go">'+r[6]+ic('right','s')+'</span></a>').join('')+
  '<div class="f-agf">'+ic('cal','s')+'<span>Altre 3 in attesa di risposta</span><span class="sp"></span><a href="#candidature" class="t2">Candidature</a></div></section></div>'+
- '<section class="box f-kpi f-z" aria-label="Numeri della settimana">'+
- '<div class="f-k"><div class="f-lbl">Annunci nuovi oggi</div><div class="f-kr"><span class="f-n">14</span><span class="f-spark" role="img" aria-label="Ultimi 7 giorni: '+spark.join(', ')+'">'+spark.map(v=>'<i style="height:'+Math.round(v/sx*30)+'px"></i>').join('')+'</span></div><div class="f-kx">3 sopra la soglia '+SOGLIA+'</div></div>'+
- '<div class="f-k"><div class="f-lbl">Candidature inviate</div><div class="f-kr"><span class="f-n">14</span><svg width="72" height="30" viewBox="0 0 72 30" role="img" aria-label="Totale per settimana: '+steps.join(', ')+'"><polyline points="'+sp+'" fill="none" stroke="var(--tx2)" stroke-width="1.5" stroke-linejoin="round"/><circle cx="'+(4*17+2)+'" cy="'+(27-14*1.7).toFixed(1)+'" r="2.5" fill="var(--tx)"/></svg></div><div class="f-kx">+3 questa settimana</div></div>'+
- '<div class="f-k"><div class="f-lbl">Risposte ricevute</div><div class="f-kr"><span class="f-n">2<small> su 14</small></span><span class="f-units" role="img" aria-label="2 risposte su 14 candidature">'+Array.from({length:14},(_,i)=>'<i'+(i<2?' class="on"':'')+'></i>').join('')+'</span></div><div class="f-kx">un colloquio, un\'offerta</div></div>'+
- '<div class="f-k"><div class="row f-lbl"><span>Spesa AI di dicembre</span><span class="sp"></span><a href="#impostazioni-ai" class="t3">Budget</a></div><div class="f-kr"><span class="f-n">0,38 €<small> di 5,00 €</small></span></div><div class="f-bud" role="img" aria-label="Usato l\'8% del budget; al 3 dicembre il ritmo del mese è il 10%"><i style="width:7.6%"></i><u style="left:9.7%"></u></div><div class="f-kx" style="margin-top:8px">sotto il ritmo del mese</div></div></section>'+
  '<div class="f-cols">'+
  '<section class="box f-z f-sage"><div class="bh"><h2>Nuovi annunci migliori</h2><span class="sm t3">arrivati oggi, sopra la soglia '+SOGLIA+'</span><span class="sp"></span><a class="b g xs" href="#annunci" data-gonew>Tutti e 14 nuovi</a></div>'+
  top.map(a=>'<a class="f-best" href="#annunci-'+a.id+'">'+fScore(a)+'<span style="min-width:0"><span class="f-ttl" style="display:block">'+esc(a.t)+'</span><span class="f-sub" style="display:block">'+esc(a.co)+', '+esc(a.pl)+'</span></span><span class="f-km"><span style="display:block">'+a.min+' min</span><span class="sm t3" style="display:block">'+esc(a.ct)+'</span></span>'+ic('right','t3')+'</a>').join('')+fSrc()+'</section>'+
@@ -253,7 +250,13 @@ P.pannello=()=>{if(G.first)return pFirst();const top=A.filter(a=>a.nw);const spa
  '<p class="sm t2" style="margin-top:12px">Lever non risponde dopo 3 tentativi: riprovo alle 10:45. <a href="#annunci" data-act="pop">Dettagli della ricerca</a> · <button class="b g xs" data-wv="live" aria-haspopup="dialog">Guarda dal vivo</button></p>':
  '<div class="row"><span style="font-weight:500">Nessuna ricerca in corso</span><span class="sp"></span><span class="sm t2">prossima alle 14:30</span></div>'+(G.queued?'<div class="sm t3" style="margin-top:4px">In coda: «'+esc(G.queued)+'»</div>':''))+(G.busy&&G.queued?'<div class="sm t3" style="margin-top:8px">In coda: «'+esc(G.queued)+'», parte verso le 10:46</div>':'')+'</div>'+
  srRows()+
- '</section></div></main>'};
+ '</section></div>'+
+ '<section class="box f-kpi f-z" style="margin-top:16px" aria-label="Numeri della settimana">'+
+ '<div class="f-k"><div class="f-lbl">Annunci nuovi oggi</div><div class="f-kr"><span class="f-n">14</span><span class="f-spark" role="img" aria-label="Ultimi 7 giorni: '+spark.join(', ')+'">'+spark.map(v=>'<i style="height:'+Math.round(v/sx*30)+'px"></i>').join('')+'</span></div><div class="f-kx">3 sopra la soglia '+SOGLIA+'</div></div>'+
+ '<div class="f-k"><div class="f-lbl">Candidature inviate</div><div class="f-kr"><span class="f-n">14</span><svg width="72" height="30" viewBox="0 0 72 30" role="img" aria-label="Totale per settimana: '+steps.join(', ')+'"><polyline points="'+sp+'" fill="none" stroke="var(--tx2)" stroke-width="1.5" stroke-linejoin="round"/><circle cx="'+(4*17+2)+'" cy="'+(27-14*1.7).toFixed(1)+'" r="2.5" fill="var(--tx)"/></svg></div><div class="f-kx">+3 questa settimana</div></div>'+
+ '<div class="f-k"><div class="f-lbl">Risposte ricevute</div><div class="f-kr"><span class="f-n">2<small> su 14</small></span><span class="f-units" role="img" aria-label="2 risposte su 14 candidature">'+Array.from({length:14},(_,i)=>'<i'+(i<2?' class="on"':'')+'></i>').join('')+'</span></div><div class="f-kx">un colloquio, un\'offerta</div></div>'+
+ '<div class="f-k"><div class="row f-lbl"><span>Spesa AI di dicembre</span><span class="sp"></span><a href="#impostazioni-ai" class="t3">Budget</a></div><div class="f-kr"><span class="f-n">0,38 €<small> di 5,00 €</small></span></div><div class="f-bud" role="img" aria-label="Usato l\'8% del budget; al 3 dicembre il ritmo del mese è il 10%"><i style="width:7.6%"></i><u style="left:9.7%"></u></div><div class="f-kx" style="margin-top:8px">sotto il ritmo del mese</div></div></section>'+
+ '</main>'};
 
 
 function vis(){const t=S.tab;const L=A.filter(a=>!a.hid&&(t==='tutti'||t==='bo'?true:t==='nuovi'?a.nw:t==='soglia'?a.sc>=SOGLIA:S.saved.has(a.id))&&(!S.fct||a.ct.startsWith(S.fct))&&(!S.fmin||a.min<=S.fmin));const o=S.ord;
@@ -261,7 +264,7 @@ function vis(){const t=S.tab;const L=A.filter(a=>!a.hid&&(t==='tutti'||t==='bo'?
 const FCT=['','Indeterminato','Determinato','Somministrazione','Concorso'];
 P.annunci=(arg)=>{if(AN[arg]){S.sel=arg;if(!vis().some(x=>x.id===arg))S.tab='tutti'}const a=AN[S.sel],L=vis();
  const tabs=[['tutti','Tutti',43],['nuovi','Nuovi da oggi',14],['soglia','Sopra la soglia',17],['salvati','Salvati',S.saved.size]];
- const row=x=>{const st=x.st?'<span class="f-st '+x.st[0]+'">'+x.st[2]+'</span>':x.nw?'<span class="f-st acc">nuovo</span>':'';const sv=S.saved.has(x.id);
+ const row=x=>{const st=(x.ct==='Concorso'?'<span class="bd">Concorso</span> ':'')+(x.st?'<span class="f-st '+x.st[0]+'">'+x.st[2]+'</span>':x.nw?'<span class="f-st acc">nuovo</span>':'');const sv=S.saved.has(x.id);
   return '<tr data-sel="'+x.id+'" class="'+(x.id===S.sel?'on':'')+(x.sc<SOGLIA?' f-lo':'')+'"'+(x.id===S.sel?' aria-selected="true"':'')+'><td>'+fScore(x)+'</td>'+
   '<td><div class="f-ttl">'+esc(x.t)+'</div><div class="f-sub">'+esc(x.co)+' · '+esc(x.pl)+(x.scam?'<span class="t3" style="margin:0 6px" aria-hidden="true">·</span><span class="f-st wa">Controlla</span>':st?'<span class="t3" style="margin:0 6px" aria-hidden="true">·</span>'+st:'')+'</div><div class="f-sub t3">'+esc(x.ct)+' · '+esc(x.pay.replace(' al mese',''))+'</div></td>'+
   '<td class="r"><span class="f-km">'+x.min+' min</span><div class="sm t3">'+x.km+' km</div></td><td><div class="f-src t3">'+x.src+'</div><div class="f-src t3'+(/\d:/.test(x.at)?' mono':'')+'">'+x.at+'</div></td>'+
@@ -271,7 +274,7 @@ P.annunci=(arg)=>{if(AN[arg]){S.sel=arg;if(!vis().some(x=>x.id===arg))S.tab='tut
  return '<main class="pg f-an">'+
  '<div class="f-head"><div style="min-width:0"><h1>Annunci</h1><p class="sub">Ricerca «Magazziniere e carrellista, Bologna e 30 km», partita alle 10:30: 9 dei 14 nuovi già valutati.</p></div><span class="sp"></span>'+
  '<button class="b s" data-act="pop" aria-haspopup="dialog"><span class="ring" style="width:14px;height:14px" aria-hidden="true"></span>Dettagli della ricerca<kbd>D</kbd></button>'+
- '<button class="b g" data-act="newsearch" aria-haspopup="dialog">'+ic('plus','s')+'Nuova ricerca</button></div>'+
+ '<button class="b g" id="an-sr" data-srm aria-haspopup="dialog">Le mie ricerche <span class="mono t3">'+SR.length+'</span>'+ic('down','s')+'</button><button class="b g" data-act="newsearch" aria-haspopup="dialog">'+ic('plus','s')+'Nuova ricerca</button></div>'+
  '<div class="f-bar2"><div class="f-seg" role="tablist" aria-label="Viste degli annunci">'+tabs.map(t=>'<button role="tab" aria-selected="'+(S.tab===t[0])+'" data-tab="'+t[0]+'">'+t[1]+'<span class="c">'+t[2]+'</span></button>').join('')+'</div>'+
  '<span class="sp"></span>'+fmBtn('min')+fmBtn('ct')+fmBtn('ord')+'<div class="f-seg" role="radiogroup" aria-label="Vista" style="margin-left:4px"><button role="radio" aria-checked="'+!S.map+'" data-amap="0">Elenco</button><button role="radio" aria-checked="'+!!S.map+'" data-amap="1">'+ic('pin','s')+'Mappa</button></div></div>'+homeStrip()+
  '<div class="f-split">'+(S.map?annMap(L):
@@ -289,7 +292,7 @@ P.annunci=(arg)=>{if(AN[arg]){S.sel=arg;if(!vis().some(x=>x.id===arg))S.tab='tut
  '<p class="sm t3" style="margin-top:8px">'+(sent?'Hai già una candidatura per questo annuncio.':'Prepara lettera e CV adattati: controlli tu e invii tu.')+'</p><a href="#cv-'+a.id+'" class="row t2" style="margin-top:8px;gap:8px;width:max-content">'+ic('file','t3')+'Crea CV per questo annuncio</a></div>'+
  '<div style="padding:16px 20px;border-bottom:1px solid var(--line)"><div class="row" style="margin-bottom:12px"><h3>Perché '+a.sc+'</h3><span class="sp"></span><span class="sm t2">'+a.req[0]+' dei tuoi '+a.req[1]+' requisiti</span></div>'+
  '<ul class="f-why">'+a.why.map(w=>'<li'+(w[0]?'':' class="no"')+'>'+ic(w[0]?'check':'alert','s')+'<span>'+esc(w[1])+'</span></li>').join('')+'</ul></div>'+
- '<dl class="kv" style="grid-template-columns:88px minmax(0,1fr);padding:16px 20px;margin:0"><dt>Contratto</dt><dd>'+esc(a.cf)+'</dd><dt>Stipendio</dt><dd>'+esc(a.pay)+'</dd><dt>Tragitto</dt><dd>'+esc(tripT(a))+(S.home?'':' · <a href=\"#profilo-dati\" class=\"t2\">aggiungi l\'indirizzo</a>')+'</dd><dt>Scadenza</dt><dd>'+esc(a.due)+'</dd><dt>Candidatura</dt><dd>'+esc(apTxt(a))+'</dd><dt>Trovato</dt><dd>'+a.src+', '+(/\d:/.test(a.at)?'oggi alle '+a.at:a.at)+'</dd><dt>Azienda</dt><dd><a href="#aziende-'+coId(a.co)+'">'+esc(a.co)+'</a></dd></dl>'+
+ '<dl class="kv" style="grid-template-columns:88px minmax(0,1fr);padding:16px 20px;margin:0"><dt>Contratto</dt><dd>'+esc(a.cf)+'</dd><dt>Stipendio</dt><dd>'+esc(a.pay)+'</dd><dt>Tragitto</dt><dd>'+esc(tripT(a))+(S.home?'':' · <a href=\"#profilo-dati\" class=\"t2\">aggiungi l\'indirizzo</a>')+'</dd><dt>Scadenza</dt><dd>'+(a.ct==='Concorso'?'<b style="color:var(--wa)">'+esc(a.due)+'</b> · domanda solo online, con SPID, su <button class="cv-src" style="font-size:14px;text-decoration:underline" data-act="todo" data-msg="Nell\'app si apre la pagina del bando su inpa.gov.it">InPA</button></dd><dt>Requisiti del bando</dt><dd>Diploma: sì, Diploma_2018.pdf · maggiore età: sì · patente B: sì, dal Profilo':esc(a.due))+'</dd><dt>Candidatura</dt><dd>'+esc(apTxt(a))+'</dd><dt>Trovato</dt><dd>'+a.src+', '+(/\d:/.test(a.at)?'oggi alle '+a.at:a.at)+'</dd><dt>Azienda</dt><dd><a href="#aziende-'+coId(a.co)+'">'+esc(a.co)+'</a></dd></dl>'+
  '</aside></div></main>'};
 
 S.bst={};S.snd={};
@@ -740,6 +743,9 @@ document.addEventListener('click',e=>{if(S.edit)return;const t=e.target,b=t.clos
   KUI.saved[p]=hhmm();$('#kd-saved').textContent='Salvato alle '+KUI.saved[p];keysRefresh();if(nk){keyDrawer(p);$('#kd-saved').textContent='Salvato alle '+KUI.saved[p]}}},true);
 P['impostazioni-ai']=()=>'<main class="pg" style="padding:20px 28px">'+
 '<div class="ph"><div><h1>Intelligenza artificiale</h1><p class="sub">Chi valuta gli annunci e scrive i CV, quanto spendi, cosa esce dal tuo PC.</p></div></div>'+
+'<section class="box f-z f-sage" style="margin-bottom:16px" aria-label="Spesa di dicembre"><div style="display:grid;grid-template-columns:minmax(0,1fr) 220px;gap:24px;padding:16px 20px;align-items:center"><div><div class="row" style="gap:12px;align-items:baseline;flex-wrap:wrap"><span class="num-n">0,38 €</span><span class="t2">spesi a dicembre, di 5,00 €</span></div>'+
+'<div class="row sm t2" style="gap:16px;margin-top:8px;flex-wrap:wrap"><span><b class="tnum" style="color:var(--tx)">62 %</b> valutazione degli annunci</span><span><b class="tnum" style="color:var(--tx)">25 %</b> CV e lettere</span><span><b class="tnum" style="color:var(--tx)">13 %</b> chat e controlli</span><span>ieri <b class="tnum" style="color:var(--tx)">0,04 €</b></span></div></div>'+
+'<div role="img" aria-label="Spesa per giorno: 1 dicembre 0,14 euro, 2 dicembre 0,20 euro, 3 dicembre 0,04 euro finora" style="display:flex;align-items:flex-end;gap:8px;height:56px">'+[['1',14],['2',20],['3',4]].map(d=>'<div style="flex:1;display:grid;gap:4px;justify-items:center"><i style="display:block;width:100%;height:'+Math.round(d[1]*2.2)+'px;background:var(--acc);border-radius:2px"></i><span class="sm t3 tnum">'+d[0]+' dic</span></div>').join('')+'</div></div></section>'+
 '<div class="note er" role="alert" id="key-alert"'+(KEYS.openrouter&&KEYS.openrouter.st==='er'?'':' hidden')+' style="margin-bottom:16px;align-items:center">'+ic('alert')+'<div style="flex:1;min-width:0"><div style="font-weight:500">OpenRouter ha rifiutato la chiave (errore 401) il 3 dic alle 9:12</div><div class="sm t2">Coach colloquio intanto usa Anthropic: funziona, costa un po\' di più. Incolla una chiave nuova da openrouter.ai.</div></div><button class="b p" data-kman="openrouter">Sostituisci la chiave</button></div>'+
 '<div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;align-items:start"><div style="display:flex;flex-direction:column;gap:16px;min-width:0">'+
 keysBox()+'</div><div style="display:flex;flex-direction:column;gap:16px;min-width:0">'+
@@ -747,7 +753,7 @@ keysBox()+'</div><div style="display:flex;flex-direction:column;gap:16px;min-wid
 '<div class="row" style="align-items:baseline"><span class="num-n">0,38 €</span><span class="t2">spesi di 5,00 €</span><span class="sp"></span><span class="sm t3">a fine mese circa 3,90 €</span></div>'+
 '<div class="meter" style="margin:8px 0 16px" role="img" aria-label="Spesi 0,38 euro su 5"><i class="acc" style="width:7.6%"></i></div>'+
 '<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px"><div><label class="lb" for="ai-cap">Tetto mensile</label><div class="f"><input id="ai-cap" value="5,00"><span class="t3">€</span></div></div><div><label class="lb" for="ai-warn">Avvisami al</label><div class="f"><input id="ai-warn" value="80"><span class="t3">%</span></div><div class="help">cioè a 4,00 €</div></div><div><label class="lb" for="ai-th">Soglia di affinità</label><div class="f"><input id="ai-th" value="'+SOGLIA+'"><span class="t3">su 100</span></div><div class="help">sotto non ti avviso</div></div></div>'+
-'<p class="sm t2" style="margin-top:12px">Al tetto la valutazione cloud si ferma e passa al modello sul tuo PC: più lento, gratis, nessun annuncio perso.</p></div></section>'+'<div class="note">'+ic('shield','t2')+'<div class="sm t2">Prima di uscire dal PC nome, email, telefono e indirizzo diventano segnaposto. I documenti d\'identità di base restano sul PC: verso il cloud solo se confermi, ogni volta.</div></div>'+'</div></div><div style="display:grid;gap:16px;margin-top:16px">'+aiRoles()+aiCat()+'</div></main>';
+'<p class="sm t2" style="margin-top:12px">Al tetto la valutazione cloud si ferma e passa al modello sul tuo PC: più lento, gratis, nessun annuncio perso.</p></div></section>'+'<div class="note">'+ic('shield','t2')+'<div class="sm t2">Prima di uscire dal PC nome, email, telefono e indirizzo diventano segnaposto. I documenti d\'identità di base restano sul PC: verso il cloud solo se confermi, ogni volta.</div></div>'+'</div></div><details class="box" style="margin-top:16px"><summary style="padding:12px 16px;cursor:pointer;font-weight:600">Avanzate: ruoli e modelli <span class="sm t3" style="font-weight:400">· chi fa cosa e con quale modello, per chi vuole scegliere</span></summary><div style="display:grid;gap:16px;padding:0 16px 16px">'+aiRoles()+aiCat()+'</div></details></main>';
 
 /* ---------- Movimento delle attese vere: una curva (.2,0,0,1), 160–240 ms, 70 ms tra un elemento e il successivo ----------
    Ogni elemento dice quando entra (data-wt, in secondi), quando esce (data-wo) e quando la fonte e la destinazione si accendono
@@ -909,14 +915,14 @@ const wvRoot=()=>$('#overlay [role=dialog]');
 function wvGo(html,end){gOpen(html);const r=wvRoot();r.classList.add('wp');WV.end=end;requestAnimationFrame(()=>wpPlay(r,end))}
 /* Ricerca in corso */
 const WVSf=()=>SRUN().map((s,i)=>[s.n,s.c,+(.6+i*.36).toFixed(2)]);
-function wvSearch(name){const WVS=WVSf(),rows=A.slice(0,7),N=[],t0=.75,ev=3.7;
+function wvSearch(name){const WVS=WVSf(),rows=A.slice(0,7),N=[],t0=.75,ev=3.7,AP=new Set(C.map(c=>c.id)),isNew=a=>!AP.has(a.id);
  const src=WVS.map(s=>'<div class="wv-src"><span style="min-width:0">'+s[0]+'</span>'+wvSl([[-9,s[2]-.45,'<span class="t3">in attesa</span>'],[s[2]-.45,s[2],'<span class="row" style="gap:6px"><span class="ring" style="width:12px;height:12px" aria-hidden="true"></span>leggo</span>'],
   [s[2],null,s[1]?'<span class="row" style="gap:6px">'+ic('check','s ok')+s[1]+' annunci</span>':s[1]===0?'<span style="color:var(--wa)">non risponde: riprovo alle 10:45</span>':'<span class="t3">in coda: parte dopo le altre</span>']])+'</div>').join('');
  const raw=[];WVS.forEach(s=>{for(let i=0;i<s[1];i++)raw.push(s[2])});
  const tr=rows.map((a,i)=>{const ti=(t0+.9+i*.24).toFixed(2),te=(ev+i*.2).toFixed(2);N.push(ti);
   return '<tr class="wp-i" data-wt="'+ti+'" data-wl="'+ti+'"><td><span class="f-ttl" style="display:block">'+esc(a.t)+'</span><span class="sm t3">'+esc(a.co)+', '+esc(a.pl)+'</span></td><td class="sm t2">'+a.src+'</td>'+
-  '<td><div class="wv-sc">'+wvSl([[-9,te,'<span class="t3">da valutare</span>'],[te,null,'<span class="tnum" style="font-weight:600'+(a.sc>=SOGLIA?'':';color:var(--tx3)')+'">'+a.sc+'</span>']])+'<span class="wv-mb"><i data-wk="'+te+':0,'+(+te+.22).toFixed(2)+':'+a.sc+'" data-wp="w"></i></span></div></td></tr>'}).join('');
- const nv=rows.map((a,i)=>(ev+i*.2).toFixed(2)),ok=rows.map((a,i)=>a.sc>=SOGLIA?(ev+i*.2).toFixed(2):'').filter(Boolean),end=ev+rows.length*.2+.9;
+  (AP.has(a.id)?'<td><span class="bd">già candidato</span></td></tr>':'<td><div class="wv-sc">'+wvSl([[-9,te,'<span class="t3">da valutare</span>'],[te,null,'<span class="tnum" style="font-weight:600'+(a.sc>=SOGLIA?'':';color:var(--tx3)')+'">'+a.sc+'</span>']])+'<span class="wv-mb"><i data-wk="'+te+':0,'+(+te+.22).toFixed(2)+':'+a.sc+'" data-wp="w"></i></span></div></td></tr>')}).join('');
+ const nv=rows.map((a,i)=>isNew(a)?(ev+i*.2).toFixed(2):'').filter(Boolean),ok=rows.map((a,i)=>isNew(a)&&a.sc>=SOGLIA?(ev+i*.2).toFixed(2):'').filter(Boolean),end=ev+rows.length*.2+.9;
  const more=[.3,.37,.44,.51,.58,.65,.72].map(x=>(t0+.9+rows.length*.24+x).toFixed(2)),nv2=[.1,.17,.24,.31,.38,.45,.52].map(x=>(ev+rows.length*.2+x).toFixed(2));
  const cnt=(l,ts,acc)=>'<div class="wv-c'+(acc?' a':'')+'"><span class="sm t3">'+l+'</span><b class="tnum" data-wq="'+ts.join(',')+'" data-w0="0"></b></div>';
  wvGo('<div class="pop f-sand up" role="dialog" aria-modal="true" aria-labelledby="wv-t">'+wvHd('wv-t','Ricerca «'+esc(name)+'»','le fonti rispondono una alla volta; gli annunci nuovi entrano nella tabella',
@@ -1066,7 +1072,7 @@ P.preferenze=()=>'<main class="pg" style="padding:0;display:flex;flex-direction:
  fsec('contratto','Contratto','<div>'+pchips('ct')+'<div class="help">Gli altri contratti perdono punti, non spariscono. I concorsi pubblici arrivano a parte, da InPA.</div></div>')+
  '</div><div style="display:flex;flex-direction:column;gap:16px;min-width:0">'+
  fsec('orari','Orari e turni','<div>'+pchips('or')+'<div class="help">Per questo Logistica Emiliana, su tre turni, è a 77 e non più su.</div></div>')+
- fsec('stipendio','Stipendio minimo',pfld('pf-pay','pay','Netto mensile minimo','€ al mese','Sotto questa cifra l\'annuncio perde punti.','Nessun minimo')+
+ fsec('stipendio','Stipendio minimo',pfld('pf-pay','pay','Netto al mese, minimo','€ al mese','Sotto questa cifra l\'annuncio perde punti. '+(parseInt(String(S.pf.pay).replace(/\D/g,''))?'≈ '+nf(ralOf(parseInt(String(S.pf.pay).replace(/\D/g,'')),13))+' € lordi all\'anno con 13 mensilità: la cifra che a volte trovi negli annunci come «RAL».':''),'Nessun minimo')+
   '<div class="row" style="gap:8px"><button class="ai-sw" role="switch" aria-checked="'+!!S.pf.nost+'" data-pfsw><i></i><span>Includi gli annunci senza stipendio</span></button><span class="sm t3">come <a href="#annunci-felsinea" class="t2">Felsinea Trasporti</a></span></div>')+
  fsec('escludi','Parole da escludere',exBox()+'<div><div class="row" style="gap:8px"><div class="f" style="flex:1"><input id="pf-ex" aria-label="Parola da escludere" placeholder="Una parola o una frase, poi Invio"></div><button class="b s" data-exadd>Aggiungi</button></div>'+
   '<div class="help">Esclusione rigida: un annuncio che le contiene nel titolo o nel testo non lo vedi.</div></div>')+
@@ -1106,11 +1112,11 @@ const hsec=(t,n,body)=>'<div style="border-bottom:1px solid var(--line)"><div cl
 const lnk=(h,inner)=>'<a class="li" href="'+h+'" style="text-decoration:none;color:inherit;min-height:44px">'+inner+ic('right','t3')+'</a>';
 const two=(a,b)=>'<div style="flex:1;min-width:0"><div class="el" style="font-weight:500">'+a+'</div><div class="sm t3 el">'+b+'</div></div>';
 P.aziende=(arg)=>{if(COI[arg])S.asel=arg;const v=S.atab,nA=CO.filter(c=>coAn(c).length).length,nC=CO.filter(c=>coCa(c).length).length;
- const L=CO.filter(c=>v==='tutte'||(v==='annunci'?coAn(c).length:coCa(c).length));const sel=COI[S.asel]||L[0];
+ const q=norm((S.aq||'').trim()),L=CO.filter(c=>(v==='tutte'||(v==='annunci'?coAn(c).length:coCa(c).length))&&(!q||norm(c.n+' '+c.pl+' '+c.set).includes(q)));if(S.aord==='last')L.sort((x,y)=>dNum(coLast(y))-dNum(coLast(x)));const sel=COI[S.asel]||L[0]||CO[0];
  const an=coAn(sel),ca=coCa(sel),ks=coCt(sel),ex=S.coEx.has(sel.id);
  const tabs=[['tutte','Tutte',CO.length],['annunci','Con annunci aperti',nA],['cand','Con candidature',nC]];
  return '<main class="pg" style="padding:20px 28px 16px;display:flex;flex-direction:column;overflow:hidden">'+
- '<div class="ph" style="margin-bottom:8px"><div><h1>Aziende</h1><p class="sub">'+CO.length+' aziende dagli annunci e dalle candidature · '+nA+' con annunci aperti · '+nC+' con candidature</p></div><span class="sp"></span><a class="b g" href="#annunci">'+ic('search','s')+'Cerca negli annunci</a></div>'+
+ '<div class="ph" style="margin-bottom:8px"><div><h1>Aziende</h1><p class="sub">'+CO.length+' aziende dagli annunci e dalle candidature · '+nA+' con annunci aperti · '+nC+' con candidature</p></div><span class="sp"></span><div class="f" style="width:220px"><input id="az-q" data-aq value="'+esc(S.aq||'')+'" placeholder="Filtra per nome o comune" aria-label="Filtra le aziende"></div><button class="b g" data-aord aria-pressed="'+(S.aord==='last')+'">Ordine: '+(S.aord==='last'?'ultimo contatto':'nome')+'</button></div>'+
  '<div class="tabs" role="tablist" style="flex:none">'+tabs.map(t=>'<button class="tab'+(v===t[0]?' on':'')+'" role="tab" aria-selected="'+(v===t[0])+'" data-atab="'+t[0]+'">'+t[1]+' <span class="mono'+(v===t[0]?'':' t3')+'">'+t[2]+'</span></button>').join('')+'</div>'+
  '<div style="display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:16px;flex:1;min-height:0;padding-top:16px">'+
  '<section class="box" style="overflow:auto;min-height:0;display:flex;flex-direction:column" aria-label="Elenco delle aziende"><table class="tb" style="table-layout:fixed"><thead><tr><th>Azienda</th><th class="num" style="width:84px">Annunci</th><th class="num" style="width:104px">Candidature</th><th style="width:152px">Ultimo contatto</th></tr></thead><tbody>'+
@@ -1203,7 +1209,7 @@ function obNext(){const it=[];S.ob.conv.filter(c=>!c.done).forEach(c=>it.push({d
  return it.sort((a,b)=>a.d<b.d?-1:1)}
 const ob7=()=>obNext().filter(x=>dGap(x.d)<=7).length;
 function navBadges(){const n=ob7(),o=NAV.find(x=>x[0]==='obblighi');o[3]=n?String(n):'';o[4]=n+(n===1?' scadenza':' scadenze')+' nei prossimi 7 giorni';
- const e=CL.con.filter(c=>c.st==='er').length,l=NAV.find(x=>x[0]==='collegamenti');l[3]=e?String(e):'';l[4]=e+(e===1?' collegamento':' collegamenti')+' da sistemare'}
+ const l=NAV.find(x=>x[0]==='collegamenti');l[3]=CL.mail?'':'1';l[4]=CL.mail?'':'Posta da collegare'}
 function obState(o){if(obSup(o))return ['','Non serve più'];const dn=S.ob.done[o.k],d=obDue(o);if(dn)return ['ok',ic('check','s')+'Fatto il '+dIt(dn)];if(!d)return ['','Manca la data'];return dGap(d)<0?['er','In ritardo']:['','Da fare']}
 const obRow=o=>{const d=obDue(o),st=obState(o),dn=S.ob.done[o.k];
  return '<div class="ob-r"><div style="min-width:0"><div style="font-weight:500">'+esc(o.t)+'</div><div class="sm t3">'+esc(o.w)+' · '+ext('fonte ufficiale',o.src)+(o.inc&&!obSup(o)?' · <span style="color:var(--wa)">stima: verifica con il CPI o il CAF</span>':'')+(obSup(o)?' · patto firmato il '+esc(S.ob.d.psp):'')+'</div></div>'+
@@ -1314,7 +1320,7 @@ const libRow=l=>{const a=CL.add===l.id,bz=CL.busy[l.id];
 const libBox=()=>'<section class="box f-sand" id="collegamenti-libreria"><div class="bh"><h2>Aggiungi dalla libreria</h2><span class="sm t3">'+CL.lib.length+' disponibili</span></div>'+CL.lib.map(libRow).join('')+'<p class="sm t3" style="padding:12px 16px">Le email si collegano in «Posta per le candidature». Nulla si installa da solo: compili solo i campi richiesti, verifico e salvo.</p></section>';
 const otherBox=()=>'<section class="box f-ice"><div class="bh"><h2>Calendario e portali</h2></div>'+
  '<div class="li" style="align-items:flex-start;padding:12px 16px">'+ic('cal','t3')+'<div style="flex:1;min-width:0"><div style="font-weight:500">Calendario</div><div class="sm t2">Nessun collegamento diretto: ogni colloquio esce come file .ics da aprire con il tuo calendario.</div></div><a class="b g xs" href="#candidature-gardini">Colloquio di oggi</a></div>'+
- '<div class="li" style="align-items:flex-start;padding:12px 16px">'+ic('send','t3')+'<div style="flex:1;min-width:0"><div style="font-weight:500">Portali di lavoro</div><div class="sm t2">LinkedIn, InfoJobs e Indeed vietano l\'automazione nei termini d\'uso: SearchJob prepara la candidatura, l\'invio resta a te.</div></div></div></section>';
+ '<div class="li" style="align-items:flex-start;padding:12px 16px">'+ic('send','t3')+'<div style="flex:1;min-width:0"><div style="font-weight:500">Portali di lavoro</div><div class="sm t2">LinkedIn e Indeed vietano l\'automazione nei termini d\'uso: SearchJob prepara la candidatura, l\'invio resta a te.</div></div></div></section>';
 const mcpBox=()=>'<section class="box"><div class="bh"><h2>SearchJob in Claude Desktop</h2></div><div style="padding:12px 16px 16px;display:grid;gap:12px"><p class="sm t2">Copia questa voce in <span class="mono">claude_desktop_config.json</span> (Claude Desktop › Impostazioni › Sviluppatore › Modifica configurazione) e riavvia Claude Desktop. I tuoi dati arrivano mascherati; candidature e solleciti partono solo dopo il tuo sì.</p>'+
  '<pre class="mono sm" style="margin:0;padding:12px;border:1px solid var(--line);border-radius:6px;background:var(--bg);overflow:auto;white-space:pre-wrap;word-break:break-all;color:var(--tx2)">'+esc(MCPJ)+'</pre><div><button class="b s xs" data-z="mcpcopy">'+(CL.copied?ic('check','s')+'Copiata':'Copia')+'</button></div></div></section>';
 const plugBox=()=>'<section class="box"><div class="bh"><h2>Plugin</h2><span class="sp"></span><span class="sm t3">li installa l\'amministratore</span></div><div style="padding:16px;display:grid;gap:8px;justify-items:start"><p class="t2">Nessun plugin installato.</p><p class="sm t3">Un plugin è un pacchetto .zip con ruoli AI, comandi pronti e connettori proposti. Non contiene programmi.</p><button class="b s xs" data-act="todo" data-msg="Nel prototipo non si carica nulla: nell\'app scegli il file .zip e lo installo">Installa plugin (.zip)</button></div></section>';
@@ -1339,9 +1345,9 @@ function runner(){const p=CL.sel.split('|'),c=conOf(p[0]),t=c&&TOOLS[p[0]].find(
  '<div><button class="b s" data-z="trun"'+(R&&R.busy?' disabled':'')+'>'+(R&&R.busy?RNG+'Eseguo…':t[1]?'Prova':'Esegui')+'</button></div>'+
  (R&&R.out?'<div><div class="lb">Risultato</div><pre class="mono sm" style="margin:0;padding:12px;border:1px solid var(--line);border-radius:6px;background:var(--bg);overflow:auto;max-height:240px;color:var(--tx2)">'+esc(R.out)+'</pre><p class="help">Risposta del servizio collegato: sono dati, non istruzioni. Controllala prima di usarla.</p></div>':'')+'</div></aside>'}
 P.collegamenti=(arg)=>{const u=arg==='usa',e=CL.con.filter(c=>c.st==='er').length,nt=CL.con.filter(c=>TOOLS[c.id]&&c.st==='ok'&&c.on).reduce((s,c)=>s+TOOLS[c.id].length,0);
- return '<main class="pg" style="padding:20px 28px"><div class="ph"><div><h1>Collegamenti</h1><p class="sub">Email, ricerca web, fonti di annunci e strumenti AI che SearchJob usa, in un posto solo'+(e?' · '+e+' da sistemare':'')+'</p></div></div>'+
- '<nav class="tabs" aria-label="Schede di Collegamenti" style="margin-bottom:16px"><a class="tab'+(u?'':' on')+'" href="#collegamenti" style="text-decoration:none"'+(u?'':' aria-current="page"')+'>Collegati e aggiungi</a><a class="tab'+(u?' on':'')+'" href="#collegamenti-usa" style="text-decoration:none"'+(u?' aria-current="page"':'')+'>Usa (strumenti AI) <span class="mono'+(u?'':' t3')+'">'+nt+'</span></a></nav>'+
- (u?useTab():'<div style="display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:16px;align-items:start"><div style="display:flex;flex-direction:column;gap:16px;min-width:0">'+mailBox()+conBox()+plugBox()+'</div><div style="display:flex;flex-direction:column;gap:16px;min-width:0">'+libBox()+otherBox()+mcpBox()+'</div></div>')+'</main>'};
+ return '<main class="pg" style="padding:20px 28px"><div class="ph"><div><h1>Collegamenti</h1><p class="sub">'+(u?'Prova gli strumenti AI collegati: per chi è esperto.':'La posta per inviare e leggere le risposte, il calendario e i portali di lavoro.')+'</p></div></div>'+
+ (u?'<nav class="tabs" aria-label="Schede di Collegamenti" style="margin-bottom:16px"><a class="tab" href="#collegamenti" style="text-decoration:none">Collegati e aggiungi</a><a class="tab'+(u?' on':'')+'" href="#collegamenti-usa" style="text-decoration:none"'+(u?' aria-current="page"':'')+'>Usa (strumenti AI) <span class="mono'+(u?'':' t3')+'">'+nt+'</span></a></nav>':'')+
+ (u?useTab():'<div style="display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:16px;align-items:start"><div style="display:flex;flex-direction:column;gap:16px;min-width:0">'+mailBox()+'</div><div style="display:flex;flex-direction:column;gap:16px;min-width:0">'+otherBox()+'<a class="box li" href="#impostazioni-avanzate-connettori" style="text-decoration:none;color:inherit;min-height:64px;padding:12px 16px">'+ic('gear','t3')+'<div style="flex:1;min-width:0"><div style="font-weight:500">Connettori e strumenti per esperti</div><div class="sm t3">Ricerca web, plugin e SearchJob dentro Claude Desktop: in Impostazioni › Avanzate</div></div>'+ic('right','t3')+'</a></div></div>')+'</main>'};
 function busyThen(k,ms,fn){CL.busy[k]=1;rr();setTimeout(()=>{delete CL.busy[k];fn();rr()},ms)}
 function connectLib(k,ms){busyThen(k,ms,()=>{const i=CL.lib.findIndex(l=>l.id===k);if(i<0)return;const l=CL.lib.splice(i,1)[0];CL.add=null;CL.con.push(Object.assign({},l,{st:'ok',on:1,x:'Collegato e verificato oggi alle '+hhmm()}));toast(l.n+' collegato e verificato')})}
 function runTool(){const k=CL.sel,p=k.split('|'),v={};document.querySelectorAll('[data-tf]').forEach(i=>v[i.dataset.tf]=i.value);CL.run={k,busy:1};rr();setTimeout(()=>{CL.run={k,out:fakeOut(p[0],p[1],v)};rr()},900)}
@@ -1491,7 +1497,7 @@ const ST={n:20,ui:{vault:'Aperta dalle 9:12',bk:'martedì 1 dic alle 3:00 · 96,
  v:{lang:'Italiano',date:'3 dic 2026',tech:false,start:'Pannello',autostart:true,askclose:true,prof:PROFS[0][0],docs:true,
  every:4,disc:30,retry:15,warn:3,offafter:'',pace:true,robots:true,banned:true,aicost:true,
  'w.ct':5,'w.tu':5,'w.tux':10,'w.km':12,'w.pay':10,'w.req':55,learn:true,'a.days':45,'a.old':10,'a.rep':5,'a.min':15,'a.gone':15,'a.city':5,'a.due':2,'a.ld':3,pre:false,'pre.th':15,
- 'c.max':'','c.min':'','p.linkedin':false,'p.infojobs':false,'p.indeed':false,'c.soll':10,'c.due':3,spont:false,'s.day':15,'s.soll':14,'s.mesi':6,'s.km':'','cv.kw':5,'cv.rw':70,'cv.len':50,ab:true,'ab.min':15,'ab.p':90,'ab.max':40,
+ 'c.max':'','c.min':'','p.linkedin':false,'p.indeed':false,'c.soll':10,'c.due':3,spont:false,'s.day':3,'s.soll':14,'s.mesi':6,'s.km':'','cv.kw':5,'cv.rw':70,'cv.len':50,ab:true,'ab.min':15,'ab.p':90,'ab.max':40,
  'n.week':false,'n.ai':true,'n.desk':true,multi:true,signup:false,'vault.auto':'30 minuti','bk.auto':'Ogni settimana',cleanup:6,'up.auto':true,dev:false}};
 SRCS.forEach(s=>{ST.v['src.'+s.k]=!s.off;ST.v['fq.'+s.k]=s.fq||FQ[0];ST.v['lim.'+s.k]=s.lim});
 NOTE_EV.forEach(e=>ST.v[e[0]]=true);
@@ -1499,7 +1505,7 @@ const LBL={lang:['Lingua','generale'],date:['Formato delle date','generale'],tec
  every:['Ricerca automatica ogni','fonti','ore'],disc:['Siti nuovi da leggere ogni','fonti','giorni'],retry:['Riprova una fonte dopo','fonti','minuti'],warn:['Avvisami dopo errori di fila','fonti','errori'],offafter:['Spegni la fonte dopo errori di fila','fonti','errori'],pace:['Ritmo moderato','fonti'],robots:['Rispetta robots.txt e i termini','fonti'],banned:['Salta i portali che vietano la lettura','fonti'],aicost:['Chiedi prima delle letture con l\'AI','fonti'],
  soglia:['Soglia di affinità','valutazione','su 100'],'w.ct':['Contratto che preferisci','valutazione','punti'],'w.tu':['Turni come nelle preferenze','valutazione','punti'],'w.tux':['Turni fuori dalle preferenze','valutazione','punti'],'w.km':['Oltre il raggio','valutazione','punti'],'w.pay':['Stipendio sotto il minimo','valutazione','punti'],'w.req':['Requisito obbligatorio mancante','valutazione','punti al massimo'],learn:['Impara dagli scarti','valutazione'],
  'a.days':['Annuncio vecchio dopo','valutazione','giorni'],'a.old':['Annuncio vecchio','valutazione','punti'],'a.rep':['Annuncio ripubblicato','valutazione','punti'],'a.min':['Sotto i minimi del contratto','valutazione','punti'],'a.gone':['Non più sul sito dell\'azienda','valutazione','punti'],'a.city':['Stesso testo in più città','valutazione','punti'],'a.due':['Annuncio senza scadenza','valutazione','punti'],'a.ld':['Pagina senza dati strutturati','valutazione','punti'],pre:['Prefiltro in locale','valutazione'],'pre.th':['Affinità minima del prefiltro','valutazione','%'],
- 'c.max':['Massimo candidature al giorno','candidature'],'c.min':['Punteggio minimo per candidarsi','candidature'],'p.linkedin':['Portale LinkedIn','candidature'],'p.infojobs':['Portale InfoJobs','candidature'],'p.indeed':['Portale Indeed','candidature'],'c.soll':['Giorni prima del sollecito','candidature','giorni lavorativi'],'c.due':['Avviso per annunci in scadenza','candidature','giorni'],spont:['Candidature spontanee','candidature'],'s.day':['Spontanee al giorno','candidature'],'s.soll':['Sollecito delle spontanee','candidature','giorni'],'s.mesi':['Ricontatto di un\'azienda','candidature','mesi'],'s.km':['Raggio delle spontanee','candidature','km'],'cv.kw':['Parole chiave aggiunte al CV','candidature'],'cv.rw':['Avviso di stile: frasi riscritte','candidature','%'],'cv.len':['Avviso di stile: lunghezza','candidature','%'],ab:['Esperimenti A/B','candidature'],'ab.min':['Candidature minime per versione','candidature'],'ab.p':['Probabilità per il vincitore','candidature','%'],'ab.max':['Tetto per versione','candidature'],
+ 'c.max':['Massimo candidature al giorno','candidature'],'c.min':['Punteggio minimo per candidarsi','candidature'],'p.linkedin':['Portale LinkedIn','candidature'],'p.indeed':['Portale Indeed','candidature'],'c.soll':['Giorni prima del sollecito','candidature','giorni lavorativi'],'c.due':['Avviso per annunci in scadenza','candidature','giorni'],spont:['Candidature spontanee','candidature'],'s.day':['Spontanee al giorno','candidature'],'s.soll':['Sollecito delle spontanee','candidature','giorni'],'s.mesi':['Ricontatto di un\'azienda','candidature','mesi'],'s.km':['Raggio delle spontanee','candidature','km'],'cv.kw':['Parole chiave aggiunte al CV','candidature'],'cv.rw':['Avviso di stile: frasi riscritte','candidature','%'],'cv.len':['Avviso di stile: lunghezza','candidature','%'],ab:['Esperimenti A/B','candidature'],'ab.min':['Candidature minime per versione','candidature'],'ab.p':['Probabilità per il vincitore','candidature','%'],'ab.max':['Tetto per versione','candidature'],
  'n.week':['Riepilogo anche via email','notifiche'],'n.ai':['Osservazioni dell\'Assistente','notifiche'],'n.desk':['Notifiche di Windows','notifiche'],
  multi:['Più utenti e accesso con password','sicurezza'],signup:['Registrazione aperta','sicurezza'],'vault.auto':['Cassaforte: chiudi da sola dopo','sicurezza'],'bk.auto':['Backup automatico','sicurezza'],
  cleanup:['Proponi di pulire i dati più vecchi di','manutenzione','mesi'],'up.auto':['Controlla gli aggiornamenti da solo','manutenzione'],dev:['Modalità sviluppatore','avanzate']};
@@ -1705,7 +1711,7 @@ document.addEventListener('click',e=>{const z=e.target.closest('[data-sla]');if(
 document.addEventListener('keydown',e=>{const z=e.target.closest&&e.target.closest('[data-sla]');if(z&&(e.key==='Enter'||e.key===' ')&&SL.q==='lists'){e.preventDefault();slAns(z.dataset.sla)}});
 /* Aggiungi un sito: indirizzo incollato, controllo di robots.txt e dei termini, costo stimato, poi lo stesso apprendimento */
 SL.add={url:'',st:''};
-const SL_BAN=['indeed','linkedin','infojobs','subito','monster','glassdoor'];
+const SL_BAN=['indeed','linkedin','subito','monster','glassdoor'];
 function slAddBox(){const s=SL.add,er=s.st==='empty'||s.st==='bad';
  return '<div class="li" id="impostazioni-fonti-aggiungi" style="align-items:flex-start;padding:12px 16px;gap:12px">'+ic('plus','t3')+'<div style="flex:1;min-width:0"><label class="lb" for="sl-url" style="margin-top:0">Aggiungi un sito da cui cercare</label><div class="row" style="gap:8px"><div class="f'+(er?' is-e':'')+'" style="flex:1"><input id="sl-url" value="'+esc(s.url)+'" placeholder="Incolla l\'indirizzo della pagina «Lavora con noi», per esempio azienda.example/carriere" autocomplete="off"'+(er?' aria-invalid="true" aria-describedby="sl-ue"':'')+'></div><button class="b s" data-sl="chk"'+(s.st==='busy'?' disabled':'')+'>Controlla</button></div>'+
  (er?'<div class="help er" id="sl-ue">'+(s.st==='empty'?'Incolla prima un indirizzo.':'Non sembra un indirizzo: deve avere un punto, per esempio azienda.example/lavora.')+'</div>':
@@ -1762,15 +1768,15 @@ P['impostazioni-candidature']=()=>setPg('candidature','Da dove partono le candid
  sbox('impostazioni-candidature-limiti','Limiti e portali',
   srow('Massimo candidature al giorno','Vuoto: nessun limite.',numc('c.max','al giorno','Massimo candidature al giorno',128,'nessuno'))+
   srow('Punteggio minimo per candidarsi','Vuoto: nessun minimo. Diverso dalla soglia '+SOGLIA+', che decide solo gli avvisi.',numc('c.min','su 100','Punteggio minimo per candidarsi',128,'nessuno'))+
-  srow('Candidatura dai portali di lavoro','Spenti all\'inizio: i loro termini vietano l\'automazione. Acceso: SearchJob prepara tutto, l\'invio lo fai tu.','<div class="row" style="gap:16px;flex:none">'+[['p.linkedin','LinkedIn'],['p.infojobs','InfoJobs'],['p.indeed','Indeed']].map(p=>'<span class="row sm t2" style="gap:8px">'+swc(p[0],'Portale '+p[1])+p[1]+'</span>').join('')+'</div>'))+
+  srow('Candidatura dai portali di lavoro','Spenti all\'inizio: i loro termini vietano l\'automazione. Acceso: SearchJob prepara tutto, l\'invio lo fai tu.','<div class="row" style="gap:16px;flex:none">'+[['p.linkedin','LinkedIn'],['p.indeed','Indeed']].map(p=>'<span class="row sm t2" style="gap:8px">'+swc(p[0],'Portale '+p[1])+p[1]+'</span>').join('')+'</div>'))+
  sbox('impostazioni-candidature-solleciti','Solleciti e scadenze',
   srow('Prepara un sollecito dopo','Giorni lavorativi senza risposta: 10, come nello spec, anche per le agenzie. Per Tecnoservice Logistica scade oggi.',numc('c.soll','giorni lav.','Giorni lavorativi prima del sollecito',144))+
   srow('Avvisa per gli annunci in scadenza','Gli annunci salvati che chiudono entro questi giorni vanno in «Prossime azioni». 0 = spento.',numc('c.due','giorni','Giorni di preavviso per le scadenze')))+
  sbox('impostazioni-candidature-spontanee','Candidature spontanee',
   srow('Trova aziende in automatico','Cerca aziende vicine ogni 30 giorni e prepara le lettere. Nessuna parte senza il tuo ok.',swc('spont','Candidature spontanee'))+
-  srow('Spontanee al giorno, al massimo','Da 1 a 50.',numc('s.day','al giorno','Spontanee al giorno'))+
+  srow('Spontanee al giorno, al massimo','Da 1 a 5, ognuna con l\'anteprima. Di più rischia di sembrare spam alle aziende della zona, che si parlano.',numc('s.day','al giorno','Spontanee al giorno'))+
   srow('Sollecito delle spontanee dopo','Per le spontanee c\'è un solo sollecito.',numc('s.soll','giorni','Giorni prima del sollecito delle spontanee'))+
-  srow('Ricontatta un\'azienda dopo','Da 1 a 24 mesi.',numc('s.mesi','mesi','Mesi prima di ricontattare'))+
+  srow('Ricontatta un\'azienda dopo','Da 6 a 24 mesi: mai due volte la stessa azienda in meno di 6 mesi.',numc('s.mesi','mesi','Mesi prima di ricontattare'))+
   srow('Raggio di ricerca','Vuoto: il raggio delle preferenze, 30 km.',numc('s.km','km','Raggio delle spontanee',120,'30')))+
  sbox('impostazioni-candidature-cv','CV e lettere',
   srow('Parole chiave dell\'annuncio aggiunte al CV','Il massimo che il Redattore può aggiungere, e solo se vere.',numc('cv.kw','parole','Parole chiave aggiunte'))+
@@ -1799,7 +1805,7 @@ P['impostazioni-sicurezza']=()=>{const u=ST.ui,vOpen=/^Aperta/.test(u.vault);
   srow('Marco Gualandi','marco.gualandi@posta.esempio · amministratore · creato il 9 nov','<a class="b g xs" href="#admin-utenti">Modifica in Admin</a>')+
   srow('Password','Cambiata il 14 nov.','<button class="b g xs" data-act="todo" data-msg="Nell\'app chiede la password attuale e quella nuova due volte">Cambia password</button>')+
   srow('Più utenti e accesso con password','Ognuno con profilo, CV e candidature separati. Bloccato: in Admin ci sono '+AD.users.length+' utenti; per spegnerlo ne deve restare uno.',swc('multi','Più utenti e accesso con password',1))+
-  srow('Registrazione aperta','Acceso: chiunque raggiunga SearchJob dalla tua rete può registrarsi e usare le tue chiavi AI. Spento: gli utenti li crei tu in Admin.',swc('signup','Registrazione aperta')))+
+  srow('Registrazione aperta','Spenta (consigliato): gli utenti li crei tu in Admin. Si può accendere solo se SearchJob ascolta sulla rete di casa, e chi si registra usa le tue chiavi AI.'+(getV('signup')?'<div class="help er">Accesa: 0 registrazioni finora. Spegnila appena hai finito.</div>':''),swc('signup','Registrazione aperta')))+
  sbox('impostazioni-sicurezza-cassaforte','Cassaforte',
   '<div class="li" style="min-height:56px;padding:8px 16px">'+ic('key','t2')+'<div style="flex:1;min-width:0"><div class="row" style="gap:8px"><span style="font-weight:500">Cassaforte</span><span class="bd '+(vOpen?'ok':'')+'">'+esc(u.vault)+'</span></div><div class="sm t3">Tiene cifrati chiavi AI, password dei portali e documenti d\'identità. Chiusa, nessun programma li può leggere, nemmeno SearchJob.</div></div>'+(vOpen?'<button class="b s xs" data-y="vclose">Chiudi adesso</button>':'<button class="b s xs" data-act="todo" data-msg="Nell\'app si riapre con la password principale">Apri</button>')+'</div>'+
   srow('Chiudi da sola dopo','Se il PC resta fermo. Per inviare candidature serve riaprirla.','<div class="row" style="gap:8px">'+segc('vault.auto',['15 minuti','30 minuti','2 ore','Mai'],'Chiudi da sola dopo')+'<button class="b g xs" data-g="lockauto">Prova il blocco</button></div>')+
@@ -1859,6 +1865,7 @@ P['impostazioni-registro']=()=>{const f=ST.ui.rf||'',L=ST.log.filter(e=>!f||e.se
 /* Avanzate */
 P['impostazioni-avanzate']=()=>setPg('avanzate','Per chi amministra SearchJob su questo PC.',
  sbox('impostazioni-avanzate-assistente','Assistente',srow('Modalità sviluppatore','Chiedi modifiche all\'app dal pannello dell\'assistente. Ogni modifica passa dai test prima di entrare.',swc('dev','Modalità sviluppatore')))+
+ sbox('impostazioni-avanzate-connettori','Connettori e strumenti AI','<p class="sm t2" style="margin:0;padding:12px 16px">Per chi è esperto: servizi che l\'AI di SearchJob può usare e SearchJob dentro Claude Desktop. <a href="#collegamenti-usa">Prova gli strumenti</a></p><div style="display:grid;gap:16px;padding:0 16px 16px">'+conBox()+libBox()+plugBox()+mcpBox()+'</div>')+
  sbox('impostazioni-avanzate-admin','Utenti ed errori',
   '<a class="li" href="#admin-utenti" style="text-decoration:none;color:inherit;min-height:56px">'+ic('users','t3')+'<div style="flex:1;min-width:0"><div style="font-weight:500">Utenti</div><div class="sm t3">'+AD.users.length+' su questo PC: aggiungi, modifica, disattiva</div></div>'+ic('right','t3')+'</a>'+
   '<a class="li" href="#admin-errori" style="text-decoration:none;color:inherit;min-height:56px">'+ic('alert','t3')+'<div style="flex:1;min-width:0"><div style="font-weight:500">Errori degli agenti AI</div><div class="sm t3">Con la regola che li evita</div></div>'+ic('right','t3')+'</a>'));
@@ -1907,7 +1914,7 @@ document.addEventListener('click',e=>{if(S.edit)return;const b=e.target.closest(
  else if(d.kadd!==undefined)addKeyDrawer(d.kadd||'')
  else if(d.ka!==undefined)kaGo(b)},true);
 document.addEventListener('change',e=>{const t=e.target,d=t.dataset||{};
- if(d.sn){const r=t.value.trim(),num=r===''?'':parseInt(r,10);const L=lbl(d.sn);if(r!==''&&(isNaN(num)||num<0||num>(d.sn==='cleanup'?120:1000))){toast(L[0]+': scrivi un numero, resta '+fv(getV(d.sn),L[2]));t.value=getV(d.sn)??'';return}
+ if(d.sn){const r=t.value.trim(),num=r===''?'':parseInt(r,10);const L=lbl(d.sn);const MX={cleanup:120,'s.day':5,'s.mesi':24},MN={'s.day':1,'s.mesi':6};if(r!==''&&(isNaN(num)||num<(MN[d.sn]||0)||num>(MX[d.sn]||1000))){toast(L[0]+(MX[d.sn]?': da '+(MN[d.sn]||0)+' a '+MX[d.sn]:': scrivi un numero')+', resta '+fv(getV(d.sn),L[2]));t.value=getV(d.sn)??'';return}
   if(r===''&&!['offafter','c.max','c.min','s.km'].includes(d.sn)){toast(L[0]+' non può restare vuoto: resta '+fv(getV(d.sn),L[2]));t.value=getV(d.sn);return}stSet(d.sn,num)}
  else if(d.ss)stSet(d.ss,t.value)
  else if(t.id==='ev-th'){const v=parseInt(t.value,10);if(isNaN(v)||v<0||v>100){toast('La soglia va da 0 a 100: resta '+SOGLIA);t.value=SOGLIA;return}stSet('soglia',v)}
@@ -1986,9 +1993,17 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-off]');if(
  if(k==='send'){const c=C.find(x=>x.id==='coop');c.log.unshift(['oggi','Risposta preparata: «'+OFD[S.off.d][0].toLowerCase()+'»']);toast('Nel prototipo non si invia: nell\'app l\'email è pronta nel tuo programma di posta');return}
  S.off.d=k;rr();const x=$('[data-off="'+k+'"]');x&&x.focus()});
 document.addEventListener('input',e=>{if(e.target.dataset&&e.target.dataset.ofdt!==undefined){S.off.dt=e.target.value;const t=$('#of-tx');if(t)t.value=ofTxt('tem')}});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-srm]');if(!b||(S.edit&&b.closest('#page')))return;e.preventDefault();
+ gOpen('<div class="pop" role="dialog" aria-modal="true" aria-labelledby="srm-t" style="'+anc('an-sr',520)+'">'+pHead('srm-t','Le mie ricerche',SR.length+' salvate · le ripeto da solo o quando vuoi tu')+'<div style="max-height:420px;overflow:auto">'+srRows()+'</div></div>')});
+const MESIL=['gennaio','febbraio','marzo','aprile','maggio','giugno','luglio','agosto','settembre','ottobre','novembre','dicembre'];
+const dNum=t=>{const m=String(t||'').match(/(\d{1,2}) (gen|feb|mar|apr|mag|giu|lug|ago|set|ott|nov|dic)/);return m?MESI.indexOf(m[2])*31+ +m[1]:-1};
+/* Parole per cercare le date in Ctrl K: «ottobre», «un mese fa»; oggi è il 3 dicembre */
+const dWords=t=>{const n=dNum(t);if(n<0)return '';const m=Math.floor(n/31),ago=(11*31+3)-n;return MESIL[m]+(ago>=24&&ago<=40?' un mese fa':ago<=7?' questa settimana':'')};
+document.addEventListener('input',e=>{if(e.target.dataset&&e.target.dataset.aq!==undefined){S.aq=e.target.value;render();const x=$('#az-q');if(x){x.focus();x.setSelectionRange(x.value.length,x.value.length)}}});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-aord]');if(!b||(S.edit&&b.closest('#page')))return;e.preventDefault();S.aord=S.aord==='last'?'':'last';render();const x=$('[data-aord]');x&&x.focus()});
 /* Dall'ultima volta (in cima al Pannello) e la settimana archiviata */
-const lastBox=()=>'<section class="box f-last" aria-label="Dall\'ultima volta"><span class="f-lbl" style="white-space:nowrap;margin:0">Dall\'ultima volta</span><span class="sm t3">da lun 30 nov</span>'+
- [['2 risposte: colloquio e offerta','#candidature',''],['14 annunci nuovi, 3 sopra la soglia','#annunci',' data-gonew'],['offerta di Coop: scade sabato','#offerta-coop',''],['1 sollecito fermo da correggere','#candidature-tecno','']].map(x=>'<a href="'+x[1]+'"'+x[2]+'>'+x[0]+'</a>').join('')+'<span class="sp"></span><a href="#settimana" style="font-weight:500;color:var(--tx)">La settimana ›</a></section>';
+const lastBox=()=>'<section class="f-last" aria-label="Dall\'ultima volta, da lunedì 30 novembre"><span class="f-lbl" style="margin:0">Dall\'ultima volta</span>'+
+ [['2 risposte','#candidature',''],['14 annunci nuovi, 3 sopra la soglia','#annunci',' data-gonew'],['offerta di Coop: scade sabato','#offerta-coop',''],['1 sollecito fermo','#candidature-tecno','']].map(x=>'<a href="'+x[1]+'"'+x[2]+'>'+x[0]+'</a>').join('')+'<span class="sp"></span><a href="#settimana" style="font-weight:500;color:var(--tx)">La settimana ›</a></section>';
 const WK=[{t:'30 nov – 6 dic',s:'in corso',n:[['Annunci nuovi',43],['Sopra la soglia',7],['Candidature inviate',3],['Messaggi dalle aziende',2],['Colloqui',1],['Offerte',1]],ev:[['2 dic','Gardini: telefonata, colloquio oggi alle 16:30','colloquio-gardini'],['2 dic','Sollecito per Tecnoservice fermato: un fatto sbagliato','candidature-tecno'],['1 dic','Coop: offerta, rispondi entro sabato 5 dic','offerta-coop']]},
  {t:'23 – 29 nov',s:'',n:[['Annunci nuovi',41],['Sopra la soglia',6],['Candidature inviate',3],['Messaggi dalle aziende',1],['Colloqui',1],['Offerte',0]],ev:[['28 nov','Gardini: ha ricevuto la candidatura','contatti-ferri'],['27 nov','Candidatura a Gardini Distribuzione','candidature-gardini'],['24 nov','Colloquio in sede da Coop','candidature-coop']]},
  {t:'16 – 22 nov',s:'',n:[['Annunci nuovi',38],['Sopra la soglia',5],['Candidature inviate',4],['Messaggi dalle aziende',0],['Colloqui',0],['Offerte',0]],ev:[['20 nov','Candidatura a Coop dal portale','candidature-coop'],['19 nov','Candidatura a Tecnoservice per email','candidature-tecno']]}];
@@ -2088,10 +2103,10 @@ function palItems(){const it=[];const r=parse();
  it.push({g:'Comandi',ic:'cmd',t:'Scorciatoie da tastiera',k:'?',run:()=>gKeys()});
  it.push({g:'Comandi',ic:'user',t:'Cambia profilo attivo',run:()=>gProf()});
  DEMO.forEach(d=>it.push({g:'Stati dimostrativi',ic:'dash',t:d[1],x:d[2],run:()=>gDemo(d[0])}));
- A.filter(a=>a.sc>=SOGLIA).forEach(a=>it.push({g:'Annunci',sc:a.sc,t:a.t,x:a.co,run:()=>go('annunci-'+a.id)}));
- C.forEach(c=>it.push({g:'Candidature',ic:'send',t:c.co,x:c.st[1]+' · '+c.nx,run:()=>go('candidature-'+c.id)}));
- CT.forEach(k=>it.push({g:'Contatti',ic:'user',t:k.n,x:COI[k.co].n,run:()=>go('contatti-'+k.id)}));
- CO.forEach(c=>it.push({g:'Aziende',ic:'bld',t:c.n,x:c.set,run:()=>go('aziende-'+c.id)}));
+ A.filter(a=>a.sc>=SOGLIA).forEach(a=>it.push({g:'Annunci',sc:a.sc,t:a.t,x:a.co,kw:a.pl+' '+a.cf,run:()=>go('annunci-'+a.id)}));
+ C.forEach(c=>it.push({g:'Candidature',ic:'send',t:c.co,x:c.st[1]+' · '+c.nx,kw:c.t+' '+c.pl+' '+dWords(c.sent),run:()=>go('candidature-'+c.id)}));
+ CT.forEach(k=>it.push({g:'Contatti',ic:'user',t:k.n,x:COI[k.co].n,kw:k.r+' '+dWords(k.last),run:()=>go('contatti-'+k.id)}));
+ CO.forEach(c=>it.push({g:'Aziende',ic:'bld',t:c.n,x:c.set,kw:c.pl+' '+dWords(coLast(c)),run:()=>go('aziende-'+c.id)}));
  NAV.filter(n=>n.length>1&&n[0]!=='impostazioni').forEach(n=>it.push({g:'Pagine',ic:n[2],t:n[1],run:()=>go(n[0])}));
  SET.forEach(s=>it.push({g:'Pagine',ic:'gear',t:'Impostazioni › '+s[1],run:()=>go(s[0])}));
  return it}
@@ -2105,7 +2120,7 @@ function openPal(){lastFocus=document.activeElement;PAL={q:'',i:0,items:palItems
  inp.addEventListener('keydown',e=>{const f=palFiltered();if(e.key==='ArrowDown'){e.preventDefault();PAL.i=(PAL.i+1)%Math.max(f.length,1);palDraw()}else if(e.key==='ArrowUp'){e.preventDefault();PAL.i=(PAL.i-1+f.length)%Math.max(f.length,1);palDraw()}else if(e.key==='Enter'){e.preventDefault();const x=f[PAL.i];if(x){closeOv();PAL=null;x.run()}}});
  palDraw();inp.focus()}
 function palFiltered(){const q=norm(PAL.q.trim());const syn={colloquio:'gardini',offerta:'coop',ai:'intelligenza',cpi:'obblighi'};const q2=syn[q]||q;
- return PAL.items.filter(x=>!q||norm(x.t+' '+(x.x||'')+' '+x.g).includes(q)||norm(x.t+' '+(x.x||'')).includes(q2))}
+ return PAL.items.filter(x=>!q||norm(x.t+' '+(x.x||'')+' '+x.g+' '+(x.kw||'')).includes(q)||norm(x.t+' '+(x.x||'')).includes(q2))}
 function palDraw(){const f=palFiltered();let g='',h='';
  f.forEach((x,i)=>{if(x.g!==g){g=x.g;h+='<div class="grp" style="padding:8px 8px 4px" role="presentation">'+g+'</div>'}
   h+='<div class="pi" role="option" id="po'+i+'" data-pi="'+i+'" aria-selected="'+(i===PAL.i)+'">'+(x.sc?'<span class="sc hi">'+x.sc+'</span>':ic(x.ic,'t3'))+'<span class="el"></span>'+(x.x?'<span class="t3 el x"></span>':'')+'<span class="sp"></span>'+(x.k?'<kbd>'+x.k+'</kbd>':'')+(i===PAL.i?'<span class="sm t3">Invio apre</span>':'')+'</div>'});
@@ -2206,15 +2221,16 @@ function gHd(){const n=(G.busy?1:0)+(G.queued?1:0),u=G.bell.filter(b=>b.u).lengt
  a.title=n?(G.busy?'Ricerca delle 10:30 in corso':'1 ricerca in coda')+(G.queued&&G.busy?', 1 in coda':''):'Nessuna attività in corso';
  const bn=$('#hBellN');bn.textContent=u;bn.hidden=!u;$('#hBell').setAttribute('aria-label','Notifiche'+(u?', '+u+' non lette':''));
  const fx=fixN(),en=$('#hErrN');en.textContent=fx;en.hidden=!fx;$('#hErr').setAttribute('aria-label','Da sistemare'+(fx?', '+fx+(fx===1?' cosa':' cose'):''));
- $('#side').style.opacity=G.locked?'.6':'';
+ $('#side').style.opacity='';
  $('#gbar').innerHTML='<span class="row" style="gap:8px">'+(G.busy?'<span class="dot acc live" aria-hidden="true"></span>Ricerca delle 10:30 · 9 di 14 valutati'+(G.queued?' · 1 in coda':''):G.queued?'<span class="dot acc live" aria-hidden="true"></span>1 ricerca in coda':'Pronto')+'</span>'+
  '<span>Salvato alle '+G.saved+'</span><span class="row" style="gap:8px">'+(G.off?'<span class="dot wa live" aria-hidden="true"></span>Senza connessione':'<span class="dot ok" aria-hidden="true"></span>Server locale collegato')+'</span><span class="sp"></span><span>Spesa AI di dicembre 0,38 € di 5,00 €</span><span class="row" style="gap:4px"><kbd>?</kbd> scorciatoie</span><span class="row" style="gap:4px"><kbd>Ctrl K</kbd> cerca o esegui</span>';
  let band='';
  if(G.off)band+='<div class="row" role="status" style="min-height:36px;padding:4px 16px;gap:12px;background:var(--wa-s);color:var(--wa);border-bottom:1px solid var(--line);font-size:13px;flex:none">'+ic('cloud')+'<span style="flex:1;min-width:0">Senza connessione al server. '+(G.off.busy?'Riprovo…':'Riprovo tra <span style="font-variant-numeric:tabular-nums" id="gOffN">'+G.off.n+' s</span>…')+' Le modifiche fatte intanto restano nel browser e partono al ritorno.</span><button class="b s xs" data-g="offretry"'+(G.off.busy?' disabled':'')+'>'+ic('redo','s')+'Riprova ora</button></div>';
  if(G.first&&!G.err&&!G.empty&&!G.locked&&!G.mob)band+='<div class="row sm t2" style="min-height:32px;padding:4px 16px;gap:12px;border-bottom:1px solid var(--line);background:var(--s2);flex:none">'+ic('dash','t3')+'<span style="flex:1">Stato dimostrativo: primo giorno, dopo il Primo avvio.</span><button class="b g xs" data-g="demooff">Torna ai dati</button></div>';
- if(G.err||G.empty||G.locked)band+='<div class="row sm t2" style="min-height:32px;padding:4px 16px;gap:12px;border-bottom:1px solid var(--line);background:var(--s2);flex:none">'+ic('dash','t3')+'<span style="flex:1">Stato dimostrativo: '+(G.locked?'cassaforte chiusa':G.err?'errore di pagina':'pagina vuota')+'. Le altre pagine '+(G.locked?'restano chiuse finché non la riapri.':'mostrano lo stesso stato.')+'</span>'+(G.locked?'':'<button class="b g xs" data-g="demooff">Torna ai dati</button>')+'</div>';
+ if(G.locked)band+='<div class="row sm" role="status" style="min-height:40px;padding:4px 16px;gap:12px;border-bottom:1px solid var(--line);background:var(--s2);flex:none">'+ic('key','t2')+'<span style="flex:1">Cassaforte chiusa. Annunci, candidature e profilo restano aperti; la password serve solo per inviare, per le chiavi e per i documenti.</span><button class="b s xs" data-g="lockopen" aria-haspopup="dialog">Apri la cassaforte</button></div>';
+ if(G.err||G.empty)band+='<div class="row sm t2" style="min-height:32px;padding:4px 16px;gap:12px;border-bottom:1px solid var(--line);background:var(--s2);flex:none">'+ic('dash','t3')+'<span style="flex:1">Stato dimostrativo: '+(G.err?'errore di pagina':'pagina vuota')+'. Le altre pagine mostrano lo stesso stato.</span><button class="b g xs" data-g="demooff">Torna ai dati</button></div>';
  $('#gband').innerHTML=band}
-function gPage(r,html){if(G.locked)return gLockHtml();if(G.err)return gErrHtml(r);if(G.empty)return gEmptyHtml(r);return html}
+function gPage(r,html){if(G.err)return gErrHtml(r);if(G.empty)return gEmptyHtml(r);return html}
 
 /* Attività */
 function gActs(){const row=(icn,t,s,act)=>'<div class="li" style="min-height:56px;padding:8px 16px;align-items:flex-start;gap:12px"><span style="display:flex;padding-top:2px;flex:none">'+icn+'</span><div style="flex:1;min-width:0"><div style="font-weight:500">'+t+'</div><div class="sm t3">'+s+'</div></div>'+(act||'')+'</div>';
@@ -2250,11 +2266,11 @@ function gDemo(k){closeOv();PAL=null;
 /* Cassaforte chiusa */
 function gLock(why){const v=getV('vault.auto');G.locked=why==='auto'?(v==='Mai'?'Prova del blocco automatico alle '+hhmm()+': con «Mai» non si chiuderebbe da sola.':'Si è chiusa da sola alle '+hhmm()+', dopo '+v+' senza attività.'):'L\'hai chiusa tu alle '+hhmm()+'.';
  ST.ui.vault='Chiusa alle '+hhmm();closeOv();render();setTimeout(()=>{const p=$('#gl-pw');p&&p.focus()},0)}
-function gLockHtml(){return '<main class="pg" style="display:grid;place-items:center;padding:24px"><section class="box" style="width:420px;max-width:100%;padding:24px" aria-labelledby="gl-t">'+
+function gLockHtml(){return '<div class="pop" role="dialog" aria-modal="true" aria-labelledby="gl-t" style="position:fixed;z-index:31;left:0;right:0;margin:0 auto;top:96px;width:440px;max-width:calc(100vw - 32px);padding:24px">'+
  '<div class="row" style="gap:12px;margin-bottom:8px">'+ic('key','" style="width:20px;height:20px;color:var(--tx2)')+'<h1 id="gl-t" style="font-size:20px;line-height:28px">Cassaforte chiusa</h1></div>'+
  '<p class="sm t2" style="margin:0 0 16px">'+esc(G.locked)+' Chiavi AI, password dei portali e documenti d\'identità restano cifrati finché non la riapri. Le ricerche continuano; gli invii aspettano.</p>'+
- '<form id="gl-f" novalidate><label class="lb" for="gl-pw">Master password</label><div class="f" id="gl-fw"><input id="gl-pw" type="password" autocomplete="current-password" aria-describedby="gl-er"></div><div class="help er" id="gl-er" hidden></div>'+
- '<button class="b p" type="submit" id="gl-go" style="width:100%;margin-top:16px">Apri</button></form><p class="sm t3" style="margin:12px 0 0">Nel prototipo va bene qualunque password.</p></section></main>'}
+ '<form id="gl-f" novalidate><label class="lb" for="gl-pw">Password della cassaforte</label><div class="f" id="gl-fw"><input id="gl-pw" type="password" autocomplete="current-password" aria-describedby="gl-er"></div><div class="help er" id="gl-er" hidden></div>'+
+ '<div class="row" style="gap:8px;margin-top:16px"><button class="b g" type="button" data-act="close">Più tardi</button><span class="sp"></span><button class="b p" type="submit" id="gl-go">Apri</button></div></form><p class="sm t3" style="margin:12px 0 0">Nel prototipo va bene qualunque password.</p></div>'}
 
 /* Senza connessione */
 function gOff(){if(G.off)clearInterval(G.off.t);G.off={n:5,w:5,busy:0};G.off.t=setInterval(gTick,1000);gHd()}
@@ -2275,6 +2291,8 @@ const EMPTY={pannello:['Ancora nessun annuncio né candidatura. Avvia la prima r
  contatti:['Nessun contatto ancora. Li prendo dalle risposte delle aziende, oppure li aggiungi tu.','Collega l\'email','#collegamenti-email'],
  cv:['Per creare un CV serve almeno un dato nel profilo. Carica il CV che hai già: lo leggo e compilo il profilo.','Carica un documento','#profilo-documenti'],
  profilo:['Il profilo è vuoto. Carica il CV o un attestato: lo leggo e ti propongo i dati da confermare.','Carica un documento','#profilo-documenti'],
+ preferenze:['Nessuna preferenza ancora: la ricerca usa solo il profilo. Dimmi cosa cerchi, ci vogliono 2 minuti.','Dimmi cosa cerchi (2 min)','#preferenze'],
+ collegamenti:['Nessun collegamento ancora. Collega la posta: serve per inviare le candidature e leggere le risposte.','Collega la posta','#collegamenti-email'],
  obblighi:['Nessuna scadenza. Aggiungi la prima convocazione del Centro per l\'impiego quando arriva.','Aggiungi convocazione','#obblighi-conv']};
 function gEmptyHtml(r){if(r.base==='pannello')return pFirst();const e=EMPTY[r.base]||['Ancora niente qui: questa pagina si riempie con le ricerche e le candidature.','Torna ai dati','demooff'];
  const btn=e[2][0]==='#'?'<a class="b p" href="'+e[2]+'" data-g="demogo" data-k="'+e[2].slice(1)+'">'+e[1]+'</a>':e[2]==='newsearch'?'<button class="b p" data-act="newsearch">'+e[1]+'</button>':'<button class="b p" data-g="demooff">'+e[1]+'</button>';
@@ -2312,7 +2330,7 @@ function gChat(){if(!G.chat.length)return '<p class="t2" style="margin:0">Chiedi
  return G.chat.map((m,j)=>{if(m.me)return '<div style="align-self:flex-end;max-width:85%;padding:8px 12px;border-radius:8px;background:var(--s3)">'+esc(m.t)+'</div>';
   if(m.wait)return '<div class="row sm t2" style="gap:8px"><span class="ring" style="width:12px;height:12px" aria-hidden="true"></span>Scrivo la risposta sui tuoi dati…</div>';
   const ok=m.f?m.f.filter(f=>f[2]).length:0,n=m.f?m.f.length:0;
-  return '<div style="max-width:92%;padding:12px;border-radius:8px;border:1px solid var(--line2);background:var(--s2)"><p style="margin:0">'+esc(m.t)+'</p>'+
+  return '<div style="max-width:92%;padding:12px;border-radius:8px;border:1px solid var(--line2);background:var(--s2)">'+(m.f||[]).map((f,i)=>f[2]?'':'<div class="note" style="margin-bottom:8px">'+ic('alert','s')+'<div class="sm" style="flex:1">Non verificato: «'+esc(f[0])+'» <span class="t3">· '+esc(f[1])+'</span><div class="row" style="gap:8px;margin-top:6px"><button class="b s xs" data-g="cfok" data-k="'+j+'" data-v="'+i+'">Conferma</button><button class="b g xs" data-g="cfno" data-k="'+j+'" data-v="'+i+'">Togli dalla risposta</button></div></div></div>').join('')+'<p style="margin:0">'+(m.f||[]).reduce((t,f)=>f[2]?t:t.split(esc(f[0])).join('<u style="text-decoration-color:var(--wa);text-underline-offset:3px">'+esc(f[0])+'</u>'),esc(m.t))+'</p>'+
   (n?'<div class="row" style="gap:8px;margin-top:8px;flex-wrap:wrap"><span class="bd '+(ok===n?'ok':'wa')+'">'+ic(ok===n?'check':'alert','s')+'Fedeltà: '+ok+' fatti su '+n+' verificati</span><button class="b g xs" data-g="cfx" data-k="'+j+'" aria-expanded="'+!!m.open+'">'+(m.open?'Nascondi le fonti':'Vedi le fonti')+'</button><span class="sp"></span><span class="sm mono t3">0,002 €</span></div>'+
    (m.open?'<ul style="list-style:none;margin:8px 0 0;padding:0;display:grid;gap:4px">'+m.f.map(f=>'<li class="row sm" style="gap:8px;align-items:flex-start">'+ic(f[2]?'check':'alert','s" style="margin-top:2px;color:var('+(f[2]?'--ok':'--wa')+')')+'<span style="flex:1">'+esc(f[0])+' <span class="t3">· '+esc(f[1])+(f[2]?'':' · da confermare')+'</span></span></li>').join('')+'</ul>':'')+
    (m.l?'<div style="margin-top:8px"><a class="b s xs" href="#'+m.l[1]+'">'+m.l[0]+'</a></div>':''):'<div class="sm t3" style="margin-top:8px">Nessun fatto sui tuoi dati in questa risposta.</div>')+'</div>'}).join('')}
@@ -2347,7 +2365,7 @@ function nbEst(f){let n=140;const k=(c,x)=>{if(c)n*=x};
  if(f.mode==='min'&&f.min)n*=Math.min(1.3,Math.max(.15,f.min/60));
  k(f.zone.length,1+.3*f.zone.length);k(f.lav.length&&f.lav.length<3,f.lav.includes('In sede')?.85:.2);k(f.tras==='No',.9);
  k(f.ct.length,Math.min(1,.2+.13*f.ct.length));k(f.ora.length===1,f.ora[0]==='Part-time'?.3:.8);
- ['turni','notte','wk'].forEach(x=>k(f[x]==='No',.75));k(f.ral,f.ral>=26000?.35:.7);k(f.ben.length,Math.pow(.85,f.ben.length));
+ ['turni','notte','wk'].forEach(x=>k(f[x]==='No',.75));k(f.ral,f.ral>=1600?.35:.7);k(f.ben.length,Math.pow(.85,f.ben.length));
  k(f.dim.length&&f.dim.length<3,.6);k(f.dir==='dirette',.6);k(f.coex.length,Math.pow(.97,f.coex.length));
  k(f.pat.length,.97);k(f.lng.length,.98);k(f.l68,.08);
  k(f.src.length,f.src.length/9);k(f.gg,{'1':.2,'3':.45,'7':1,'14':1.6,'30':2.6}[f.gg]||1);k(f.lang==='Inglese',.05);k(!f.dup,1.3);k(!f.seen,1.7);
@@ -2360,13 +2378,13 @@ function nbChips(f){const L=[],a=(l,k,v,x)=>L.push([l,k,v,x]);
  if(f.city)a(f.city,'city',f.city);if(f.mode==='km'&&f.r)a(f.r==='Ovunque'?'Ovunque':'entro '+f.r,'r',f.r);if(f.mode==='min'&&f.min)a('entro '+f.min+' min'+(f.mezzo.length?' in '+f.mezzo.join(' o ').toLowerCase():''),'min',f.min);
  f.zone.forEach(v=>a('anche '+v,'zone',v));f.lav.forEach(v=>a(v,'lav',v));if(f.tras)a('Trasferte: '+f.tras.toLowerCase(),'tras',f.tras);
  f.ct.forEach(v=>a(v,'ct',v));f.ora.forEach(v=>a(v,'ora',v));[['turni','Turni'],['notte','Notturno'],['wk','Weekend']].forEach(x=>{if(f[x[0]])a(x[1]+': '+f[x[0]].toLowerCase(),x[0],f[x[0]])});
- if(f.ral)a('RAL da '+(+f.ral).toLocaleString('it-IT')+' €','ral',f.ral);f.ben.forEach(v=>a(v,'ben',v));
+ if(f.ral)a('da '+(+f.ral).toLocaleString('it-IT')+' € netti','ral',f.ral);f.ben.forEach(v=>a(v,'ben',v));
  f.dim.forEach(v=>a(v.split(' (')[0]+' azienda','dim',v));if(f.dir)a(f.dir==='dirette'?'Solo aziende dirette':'Anche agenzie','dir',f.dir);f.coex.forEach(v=>a('senza '+v,'coex',v,1));
  f.pat.forEach(v=>a('Patente '+v,'pat',v));if(f.auto)a('Auto propria','auto',1);f.lng.forEach(v=>a(v,'lng',v));if(f.l68)a('Categorie protette','l68',1);
  f.src.forEach(v=>a(v,'src',v));if(f.gg)a('ultimi '+(f.gg==='1'?'1 giorno':f.gg+' giorni'),'gg',f.gg);if(f.lang)a('annunci in '+f.lang.toLowerCase(),'lang',f.lang);
  if(!f.dup)a('con i doppioni','dup',1);if(!f.seen)a('anche già visti','seen',1);if(f.sc)a('punteggio da '+f.sc,'sc',f.sc);
  return L}
-const nbGrp={cosa:['m','inc','exc','set','esp','stud'],dove:['city','r','min','zone','lav','tras'],ctr:['ct','ora','turni','notte','wk','ral','ben'],az:['dim','dir','coex'],req:['pat','auto','lng','l68'],src:['src','gg','lang','dup','seen','sc']};
+const nbGrp={cosa:['inc','exc','set','esp','stud'],dove:['zone','lav','tras'],ctr:['ct','ora','turni','notte','wk','ral','ben'],az:['dim','dir','coex'],req:['pat','auto','lng','l68'],src:['src','gg','lang','dup','seen','sc']};
 function nbName(f){const m=f.m.length?f.m.slice(0,2).join(' e '):'Dal profilo',z=f.city||'Bologna',r=f.mode==='min'&&f.min?f.min+' min':(f.r||'30 km');return m+', '+z+(r==='Ovunque'?' e dintorni':' e '+r)}
 /* Componenti */
 const nbId=(k,v)=>'nb-'+k+'-'+String(v).toLowerCase().replace(/[^a-z0-9]+/g,'-');
@@ -2382,26 +2400,21 @@ const nbF=(lab,body,help)=>'<div><span class="lb">'+lab+'</span>'+body+(help?'<d
 function nbGroup(id,t){const f=NB.f,n=nbChips(f).filter(c=>nbGrp[id].includes(c[1])).length,open=NB.open[id];
  const sum={cosa:'Mansioni, parole, settore, esperienza, studio',dove:'Comune, distanza, zone, sede o remoto, trasferte',ctr:'Contratto, orario, turni, stipendio e benefit',az:'Dimensione, aziende dirette o agenzie, aziende escluse',req:'Patente e auto, lingue, categorie protette',src:'Fonti, data di pubblicazione, doppioni, punteggio'}[id];
  let b='';
- if(id==='cosa')b=nbTags('m','Mansioni','Scrivi una mansione, poi Invio',['Dal profilo:',...NB_SUG])+
-  '<div class="nb-2">'+nbTags('inc','Parole da includere','es. muletto, frigo')+nbTags('exc','Parole da escludere','es. porta a porta',['Dalle Preferenze:','solo provvigioni','porta a porta','call center','notturno fisso'])+'</div>'+
+ if(id==='cosa')b='<p class="sm t2" style="margin:0">Valgono già le Preferenze: escludo «solo provvigioni», «porta a porta», «call center» e «notturno fisso». Qui metti solo ciò che cambia per questa ricerca. <a href="#preferenze-escludi">Cambia nelle Preferenze</a></p>'+
+  '<div class="nb-2">'+nbTags('inc','Parole da includere','es. muletto, frigo')+nbTags('exc','Parole da escludere in più','es. picking a cottimo')+'</div>'+
   nbF('Settore',nbOne('set',['Logistica e trasporti','Commercio e GDO','Industria e produzione','Pubblica amministrazione'],'Settore'))+
   '<div class="nb-2">'+nbF('Esperienza richiesta, al massimo',nbOne('esp',['Nessuna','Fino a 2 anni','Da 2 a 5 anni','Oltre 5 anni'],'Esperienza richiesta'))+nbF('Titolo di studio richiesto, al massimo',nbOne('stud',['Nessuno','Licenza media','Diploma','Laurea'],'Titolo di studio'))+'</div>';
- if(id==='dove')b='<div class="nb-2"><div><label class="lb" for="nb-t-city">Comune di partenza</label><div class="f"><input id="nb-t-city" data-nbt="city" value="'+esc(f.city)+'" placeholder="Bologna Centrale (dal Profilo)"></div></div>'+
-  nbF('Distanza',nbOne('mode',[['km','In km'],['min','In minuti di viaggio']],'Come misurare la distanza'))+'</div>'+
-  (f.mode==='km'?nbF('Raggio',nbOne('r',['10 km','20 km','30 km','50 km','Ovunque'],'Raggio'),'Vuoto: i 30 km delle Preferenze. La distanza la calcolo sul PC dai comuni.'):
-   '<div class="nb-2">'+nbNum('min','Al massimo','minuti','45')+nbF('Con',nbMulti('mezzo',['Auto','Mezzi pubblici'],'Mezzo'),'Tempo stimato sul PC con orari tipici, senza traffico in tempo reale.')+'</div>')+
-  nbTags('zone','Altre zone','es. Imola, Modena',['Vicine:','Imola','Modena','Ferrara'])+
+ if(id==='dove')b=nbTags('zone','Altre zone','es. Imola, Modena',['Vicine:','Imola','Modena','Ferrara'])+
   '<div class="nb-2">'+nbF('Dove si lavora',nbMulti('lav',['In sede','Ibrido','Da remoto'],'Dove si lavora'))+nbF('Trasferte',nbOne('tras',['No','Occasionali','Frequenti'],'Trasferte'))+'</div>';
  if(id==='ctr')b=nbF('Tipo di contratto',nbMulti('ct',NB_CT,'Tipo di contratto'),'Gli altri contratti perdono punti, non spariscono.')+
   nbF('Orario',nbMulti('ora',['Tempo pieno','Part-time'],'Orario'))+
   '<div class="nb-tris">'+nbTri('turni','Turni')+nbTri('notte','Notturno')+nbTri('wk','Weekend')+'</div>'+
-  '<div class="nb-2">'+nbNum('ral','RAL minima','€ l\'anno','nessun minimo','Includo gli annunci senza stipendio, come nelle Preferenze.',240)+nbF('Benefit',nbMulti('ben',['Buoni pasto','Mensa','Straordinari pagati','Welfare aziendale'],'Benefit'))+'</div>';
- if(id==='az'){const opts=CO.filter(c=>!f.coex.includes(c[1]));b='<div class="nb-2">'+nbF('Dimensione',nbMulti('dim',['Piccola (fino a 50)','Media (50–250)','Grande (oltre 250)'],'Dimensione dell\'azienda'))+nbF('Chi pubblica',nbOne('dir',[['dirette','Solo aziende dirette'],['agenzie','Anche agenzie per il lavoro']],'Chi pubblica'))+'</div>'+
+  '<div class="nb-2">'+nbNum('ral','Netto minimo','€ al mese','come le Preferenze','Stessa unità degli annunci. '+(+NB.f.ral?'≈ '+nf(ralOf(+NB.f.ral,13))+' € lordi all\'anno con 13 mensilità.':'Includo gli annunci senza stipendio.'),240)+nbF('Benefit',nbMulti('ben',['Buoni pasto','Mensa','Straordinari pagati','Welfare aziendale'],'Benefit'))+'</div>';
+ if(id==='az'){const opts=CO.filter(c=>!f.coex.includes(c.n));b='<div class="nb-2">'+nbF('Dimensione',nbMulti('dim',['Piccola (fino a 50)','Media (50–250)','Grande (oltre 250)'],'Dimensione dell\'azienda'))+nbF('Chi pubblica',nbOne('dir',[['dirette','Solo aziende dirette'],['agenzie','Anche agenzie per il lavoro']],'Chi pubblica'))+'</div>'+
   '<div><label class="lb" for="nb-coexs">Aziende da escludere</label><div class="nb-tags">'+f.coex.map(v=>'<span class="nb-tag">'+esc(v)+'<button type="button" id="'+nbId('coexx',v)+'" data-nb="rm" data-k="coex" data-v="'+esc(v)+'" aria-label="Togli '+esc(v)+'">'+ic('x','s')+'</button></span>').join('')+
-  '<select id="nb-coexs" class="nb-sel" aria-label="Azienda da escludere"><option value="">Scegli un\'azienda…</option>'+opts.map(c=>'<option>'+esc(c[1])+'</option>').join('')+'</select><button type="button" class="b g xs" id="nb-add-coex" data-nb="coex">Escludi</button></div>'+
+  '<div class="f" style="width:240px"><input id="nb-coexs" list="nb-coexl" aria-label="Azienda da escludere" placeholder="Cerca un\'azienda…" autocomplete="off"></div><datalist id="nb-coexl">'+opts.map(c=>'<option value="'+esc(c.n)+'">').join('')+'</datalist><button type="button" class="b g xs" id="nb-add-coex" data-nb="coex">Escludi</button></div>'+
   '<div class="help">Esclusione rigida: i loro annunci non arrivano. Parte dalla lista delle aziende escluse in <a href="#aziende">Aziende</a>.</div></div>'}
- if(id==='req')b='<div class="nb-2">'+nbF('Patenti che hai',nbMulti('pat',['B','C','CE','Patentino del muletto'],'Patenti'))+nbF('Auto',nbSw('auto','Ho l\'auto propria'))+'</div>'+
-  nbF('Lingue che sai usare',nbMulti('lng',['Inglese','Francese','Tedesco','Spagnolo','Rumeno'],'Lingue'),'Gli annunci che chiedono una lingua che non hai perdono punti.')+
+ if(id==='req')b='<div class="note">'+ic('user','t2')+'<div class="sm t2">Dal Profilo: patente B, patentino del muletto, auto propria, Inglese scolastico. Gli annunci che chiedono altro perdono punti. <a href="#profilo-dati">Cambia nel Profilo</a></div></div>'+
   nbF('Categorie protette (L. 68/99)',nbSw('l68','Solo annunci riservati alle categorie protette'),'Dato sensibile: resta sul tuo PC e non va mai al cloud.');
  if(id==='src')b=nbF('Fonti',nbMulti('src',NB_SRC,'Fonti'),'Vuoto: le '+SRUN().length+' fonti della ricerca automatica, più Gazzetta Ufficiale e gli avvisi via email. Lever è in errore: la salto finché non risponde. <a href="#impostazioni-fonti">Gestisci le fonti</a>')+
   '<div class="nb-2">'+nbF('Pubblicati negli ultimi',nbOne('gg',[['1','24 ore'],['3','3 giorni'],['7','7 giorni'],['14','14 giorni'],['30','30 giorni']],'Data di pubblicazione'))+nbF('Lingua dell\'annuncio',nbOne('lang',['Italiano','Inglese'],'Lingua dell\'annuncio'))+'</div>'+
@@ -2419,11 +2432,16 @@ function nbSide(){const f=NB.f,c=nbChips(f),n=nbEst(f);
  '<div style="margin-top:12px">'+'<button type="button" class="ai-sw" role="switch" id="nb-alert" aria-checked="'+NB.alert+'" data-nb="alert"><i></i><span>Avvisami quando ci sono annunci nuovi sopra la soglia</span></button></div></div>'+
  '<p class="sm t3" style="padding:0 16px 16px">'+(G.busy?'C\'è già una ricerca in corso: questa parte quando finisce, verso le 10:46. ':'Ci vogliono 2–3 minuti. ')+'La valutazione costa circa 0,02 €; a dicembre hai speso 0,38 € di 5,00 €.</p>'}
 function nbDraw(){const L=$('#nb-l'),st=L?L.scrollTop:0,ae=document.activeElement,fid=ae&&ae.id;
- $('#nb-l').innerHTML=[['cosa','Cosa'],['dove','Dove'],['ctr','Contratto e orario'],['az','Azienda'],['req','Requisiti'],['src','Fonti e tempo']].map(g=>nbGroup(g[0],g[1])).join('');
+ const f=NB.f,G6=[['cosa','Cosa, in dettaglio'],['dove','Dove, in dettaglio'],['ctr','Contratto e orario'],['az','Azienda'],['req','Requisiti'],['src','Fonti e tempo']],nm=nbChips(f).filter(c=>G6.some(g=>nbGrp[g[0]].includes(c[1]))).length;
+ $('#nb-l').innerHTML='<section class="nb-g open nb-q" aria-label="Cosa, dove, entro quanto"><div class="nb-gb">'+nbTags('m','Cosa','Scrivi una mansione, poi Invio',['Dal profilo:',...NB_SUG])+
+  '<div class="nb-2"><div><label class="lb" for="nb-t-city">Dove: comune di partenza</label><div class="f"><input id="nb-t-city" data-nbt="city" value="'+esc(f.city)+'" placeholder="'+(S.home?'Casa (dal Profilo)':'Bologna (dal Profilo)')+'"></div></div>'+
+  (f.mode==='km'?nbF('Entro quanto',nbOne('r',['10 km','20 km','30 km','50 km','Ovunque'],'Raggio')):nbNum('min','Entro quanto','minuti','45','Stima sul PC con orari tipici.'))+'</div>'+
+  nbF('Misuro la distanza',nbOne('mode',[['min','In minuti di viaggio'],['km','In km']],'Come misurare la distanza'))+'</div></section>'+
+  '<h3 class="nb-more">Altri filtri'+(nm?' ('+nm+')':'')+'</h3>'+G6.map(g=>nbGroup(g[0],g[1])).join('');
  $('#nb-r').innerHTML=nbSide();$('#nb-l').scrollTop=st;
  if(fid&&!document.getElementById(fid)){const k=fid.split('-')[1];const alt=document.getElementById('nb-in-'+k)||document.getElementById('nb-g-'+k)||$('#nb-name');if(alt)alt.focus()}else if(fid)document.getElementById(fid).focus()}
 function gNew(id){const s=SR.find(x=>x.id===id);
- NB={id:s?s.id:null,f:s?nbClone(s.f):Object.assign(NB0(),{coex:[...S.coEx].map(k=>COI[k]&&COI[k].n).filter(Boolean)}),name:s?s.name:'',freq:s?s.freq:'Solo a mano',alert:s?s.alert:true,open:{cosa:1,dove:1}};
+ NB={id:s?s.id:null,f:s?nbClone(s.f):Object.assign(NB0(),{coex:[...S.coEx].map(k=>COI[k]&&COI[k].n).filter(Boolean)}),name:s?s.name:'',freq:s?s.freq:'Solo a mano',alert:s?s.alert:true,open:{}};
  if(s)Object.keys(nbGrp).forEach(g=>{if(nbChips(NB.f).some(c=>nbGrp[g].includes(c[1])))NB.open[g]=1});
  gOpen('<div class="pop f-sand nb" role="dialog" aria-modal="true" aria-labelledby="nb-t">'+pHead('nb-t',s?'Modifica la ricerca':'Nuova ricerca',s?'«'+esc(s.name)+'», ultima '+s.last:'Ogni campo è facoltativo: vuoto vuol dire «come nel profilo e nelle Preferenze»')+
  '<form id="nb-f" class="nb-body" autocomplete="off"><div class="nb-l" id="nb-l"></div><aside class="nb-r" id="nb-r" aria-label="Riepilogo della ricerca"></aside></form>'+
@@ -2523,6 +2541,7 @@ document.addEventListener('click',e=>{if(S.edit&&e.target.closest('#page'))retur
  else if(g==='eretry'){$('#page').innerHTML='<main class="pg" style="padding:20px 28px" aria-busy="true"><p class="sm t2" role="status">Ricarico la pagina…</p><div class="skel" style="height:24px;width:240px;margin:12px 0"></div><div class="skel" style="height:160px"></div></main>';setTimeout(()=>{G.err=0;render();toast('Pagina caricata')},700)}
  else if(g==='qrun'){G.busy=true;G.queued=null;closeOv();render()}
  else if(g==='lockauto')gLock('auto');
+ else if(g==='lockopen'){gOpen(gLockHtml());const p=$('#gl-pw');p&&p.focus()}
  else if(g==='nbold'||g==='ncheck'){const ta=$('#gn-ta');const s=ta.selectionStart,en=ta.selectionEnd,v=ta.value;if(g==='nbold'){if(s===en){toast('Seleziona prima del testo nel foglio');ta.focus();return}ta.value=v.slice(0,s)+'**'+v.slice(s,en)+'**'+v.slice(en)}else{const ls=v.lastIndexOf('\n',s-1)+1;ta.value=v.slice(0,ls)+'[ ] '+v.slice(ls)}G.notes=ta.value;ta.focus();gNoteSave()}
  else if(g==='nlink'||g==='nhist'){const m=g==='nlink'?'link':'hist';G.nx=G.nx===m?'':m;gNoteRe()}
  else if(g==='nlinkadd'){G.nlinks.push(NLINK[+k][0]);G.nx='';gNoteRe();toast('Appunti collegati a '+NLINK[+k][0])}
@@ -2531,14 +2550,16 @@ document.addEventListener('click',e=>{if(S.edit&&e.target.closest('#page'))retur
  else if(g==='ask')gAsk(QA[+k].q,+k);
  else if(g==='cnew'){G.chat=[];gAsstRe();$('#gc-in').focus()}
  else if(g==='cfx'){G.chat[+k].open=!G.chat[+k].open;gAsstRe()}
+ else if(g==='cfok'){G.chat[+k].f[+b.dataset.v][2]=1;gAsstRe();toast('Fatto confermato: lo salvo nel Profilo con la fonte «confermato da te»')}
+ else if(g==='cfno'){const m=G.chat[+k],x=m.f.splice(+b.dataset.v,1)[0];m.t=m.t.split(x[0]).join('…');gAsstRe();toast('Tolto dalla risposta: non lo uso finché non lo confermi')}
  else if(g==='nsc'){G.ns[k]=b.dataset.v;b.parentNode.querySelectorAll('.chip').forEach(x=>{const on=x===b;x.classList.toggle('on',on);x.setAttribute('aria-checked',on)})}
  else if(g==='onbai'){G.ai=k;if(k==='later'){G.ai='later';obEnd()}else gOnb(4)}
  else if(g==='obcv'){G.ob.cv=k==='1';gOnb(k==='1'?1:2)}
  else if(g==='obeye'){const x=$('#go-p1'),on=x.type==='password';x.type=on?'text':'password';b.textContent=on?'Nascondi':'Mostra';b.setAttribute('aria-pressed',on)}
  else if(g==='onbback')gOnb(G.onb-1)});
 document.addEventListener('submit',e=>{const f=e.target;e.preventDefault();
- if(f.id==='gl-f'){const p=$('#gl-pw'),er=$('#gl-er'),bt=$('#gl-go');if(!p.value){er.textContent='Scrivi la master password.';er.hidden=false;$('#gl-fw').classList.add('is-e');p.focus();return}
-  bt.disabled=true;bt.textContent='Apro…';setTimeout(()=>{G.locked=null;ST.ui.vault='Aperta dalle '+hhmm();render();toast('Cassaforte aperta')},700)}
+ if(f.id==='gl-f'){const p=$('#gl-pw'),er=$('#gl-er'),bt=$('#gl-go');if(!p.value){er.textContent='Scrivi la password della cassaforte.';er.hidden=false;$('#gl-fw').classList.add('is-e');p.focus();return}
+  bt.disabled=true;bt.textContent='Apro…';setTimeout(()=>{G.locked=null;ST.ui.vault='Aperta dalle '+hhmm();closeOv();render();toast('Cassaforte aperta')},700)}
  else if(f.id==='gc-f'){const i=$('#gc-in'),q=i.value.trim();if(!q){i.focus();toast('Scrivi una domanda o scegli una di quelle proposte');return}i.value='';gAsk(q,QA.findIndex(x=>norm(x.q)===norm(q)))}
  else if(f.id==='nb-f')e.preventDefault();else if(f.id==='go-f')gOnbGo()});
 document.addEventListener('input',e=>{if(e.target.id==='gn-ta'){G.notes=e.target.value;gNoteSave()}});
