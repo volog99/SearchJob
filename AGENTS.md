@@ -22,7 +22,8 @@ Idee, decisioni e domande aperte delle conversazioni di progettazione: `docs/ide
   stanno nel repo (piano con registro, roadmap), non solo in chat o nella memoria dell'assistente.
 
 ## Flusso per ogni richiesta nuova (regola dell'utente, 11/11/2026)
-Sei fasi in ordine; idea, spec e piano finiscono con un ok esplicito dell'utente.
+Sei fasi in ordine; idea e spec finiscono con un ok esplicito del capo (l'utente), il piano lo approva Carlo, la
+sessione di progettazione (decisione del capo del 05/12/2026).
 Dettagli: `docs/ottimizzazione/processo-di-lavoro.md`.
 1. **Idea:** domande di chiarimento con opzioni e una consigliata; si esplora il codice.
 2. **Riuso:** progetto, `third_party/`, online senza limiti di fonte (`docs/riuso/`). Nessuna dipendenza nuova:
@@ -30,10 +31,11 @@ Dettagli: `docs/ottimizzazione/processo-di-lavoro.md`.
    Leaflet (BSD-2, copiato) per la mappa degli annunci (12/11/2026), `pytest-xdist` (MIT) solo come dipendenza di
    sviluppo per `check.sh` (03/12/2026). Un'eccezione nuova si chiede.
 3. **Spec** in `docs/superpowers/specs/`, con le scelte dell'utente e i pezzi di riuso; solo dopo domande e ok.
-4. **Piano:** tappe con una PR ciascuna e registro di avanzamento; si aspetta l'approvazione.
+4. **Piano:** tappe con una PR ciascuna e registro di avanzamento; lo approva Carlo.
 5. **Esecuzione:** la sessione principale fa da regia: ogni tappa va a un subagent nuovo in un worktree, con un
    incarico chiuso. Agenti in parallelo solo su file disgiunti. Una PR unita a `main` per tappa, dopo un
    ricontrollo della CI e, se tocca il codice dell'app, una revisione indipendente del diff (03/12/2026).
+   Le sessioni di regia si avviano con `scripts/avvia-regia.sh` e seguono `docs/ottimizzazione/regia.md`.
 6. **Fine:** `check.sh` completo, prova reale, documenti (anche roadmap e architettura), retrospettiva, niente in sospeso.
 
 ## Ogni task
