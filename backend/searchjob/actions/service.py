@@ -115,6 +115,19 @@ def clean_message(text: str | None) -> str | None:
     return pseudonymize(text, PiiMap(), {})[:500]
 
 
+def mask_owner(session: Session, user_id: uuid.UUID, texts: list[str]) -> list[str]:
+    """Pseudonimi con i dati noti di tutti i profili dell'utente, prima di qualunque invio."""
+    from searchjob.ai.runner import known_values
+    from searchjob.profiles.models import Profile
+
+    known: dict[str, str] = {}
+    for i, profile in enumerate(session.exec(select(Profile).where(Profile.owner_id == user_id)).all()):
+        known |= {f"{key}_p{i}": value for key, value in known_values(session, profile.id).items()}
+    pii = PiiMap()
+    # senza numero: il runner rimaschera con la sua mappa e non deve scambiare i segnaposto
+    return [re.sub(r"<([A-Z]+)_\d+>", r"<\1>", pseudonymize(t, pii, known)) for t in texts]
+
+
 def record(session: Session, *, user_id: uuid.UUID | None, profile_id: uuid.UUID | None, method: str, path: str,
            status: int | None, message: str | None = None, task_id: uuid.UUID | None = None,
            action: str | None = None, outcome: str | None = None) -> ActionLog:

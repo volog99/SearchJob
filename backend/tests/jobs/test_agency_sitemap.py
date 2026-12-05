@@ -23,7 +23,8 @@ from searchjob.jobs.sources.jsonld import extract_jobpostings
 FIX = Path(__file__).parents[1] / "fixtures" / "agencies"
 SYN = "https://www.synergie-italia.it"
 SYN_MAP = SYN + "/sitemap-jobs.xml"
-TODAY = datetime.now(UTC).date().isoformat()
+def _today() -> str:
+    return datetime.now(UTC).date().isoformat()
 
 
 def _sitemap(*entries: tuple[str, str | None]) -> str:
@@ -104,7 +105,7 @@ def test_only_pages_newer_than_last_visit_newest_first(fetch: Fetch) -> None:
     _, asked, source = fetch(routes, _source("synergie", ultime_visite=_since("2026-12-01")))
     pages = [u for u in asked if "/offerte-di-lavoro/" in u]
     assert pages == [newest, new, undated]  # la vecchia non si scarica; le più recenti per prime
-    assert source.config["ultime_visite"] == _since(TODAY)
+    assert source.config["ultime_visite"] == _since(_today())
 
 
 def test_visit_date_waits_when_pages_are_left_or_broken(fetch: Fetch, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -114,7 +115,7 @@ def test_visit_date_waits_when_pages_are_left_or_broken(fetch: Fetch, monkeypatc
     _, asked, source = fetch(routes, _source("synergie"))
     assert b not in asked and "ultime_visite" not in source.config  # una pagina rimasta: la data non avanza
     _, asked, source = fetch(routes, source)
-    assert b in asked and source.config["ultime_visite"] == _since(TODAY)  # la seconda volta tocca a lei
+    assert b in asked and source.config["ultime_visite"] == _since(_today())  # la seconda volta tocca a lei
 
     _, _, broken = fetch({SYN_MAP: _sitemap((a, "2026-12-02")), a: 500}, _source("synergie"))
     assert "ultime_visite" not in broken.config  # pagina rotta: si riprova alla prossima ricerca
@@ -175,12 +176,12 @@ def test_dead_page_counts_as_read(fetch: Fetch) -> None:
         _, _, source = fetch({SYN_MAP: _sitemap((dead, "2026-12-02"), (alive, "2026-12-01")), dead: status,
                               alive: _page("Operaio")}, _source("synergie"))
         assert dead in source.config["visti"]  # annuncio tolto: non occupa un posto a ogni giro
-        assert source.config["ultime_visite"] == _since(TODAY)
+        assert source.config["ultime_visite"] == _since(_today())
 
 
 def test_visit_date_applies_only_to_the_same_filters(fetch: Fetch) -> None:
     cook, old = _job("cuoco", 1), _job("cuoco", 2)
-    routes: dict[str, str | int] = {SYN_MAP: _sitemap((cook, TODAY), (old, "2026-11-20")), cook: _page("Cuoco"),
+    routes: dict[str, str | int] = {SYN_MAP: _sitemap((cook, _today()), (old, "2026-11-20")), cook: _page("Cuoco"),
                                     old: _page("Cuoco")}
     _, asked, source = fetch(routes, _source("synergie"), SearchQuery(roles=["magazziniere"]))
     assert not any("/offerte-di-lavoro/" in u for u in asked) and "ultime_visite" in source.config
@@ -233,7 +234,7 @@ def test_sitemap_index_lastmod_skips_old_submaps_and_reads_newest_first(fetch: F
     routes: dict[str, str | int] = {SYN_MAP: index, new: _sitemap(), newer: _sitemap()}
     _, asked, source = fetch(routes, _source("synergie", ultime_visite=_since("2026-12-01")))
     assert [u for u in asked if "sitemap-jobs-" in u] == [newer, new]  # la vecchia non si scarica
-    assert source.config["ultime_visite"] == _since(TODAY)  # e conta come letta
+    assert source.config["ultime_visite"] == _since(_today())  # e conta come letta
 
 
 def test_absurd_lastmod_does_not_stop_the_source(fetch: Fetch) -> None:

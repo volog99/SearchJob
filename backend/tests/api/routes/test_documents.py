@@ -16,7 +16,7 @@ def test_upload_and_list(client: TestClient, normal_user_token_headers: dict[str
     vault.reset()
     vault.setup("password-test")
     h = normal_user_token_headers
-    pid = client.post(f"{API}/profiles/", json={"name": f"Up {uuid.uuid4().hex[:6]}"}, headers=h).json()["id"]
+    pid = client.post(f"{API}/profiles/", json={"name": f"Up {uuid.uuid4().hex[:12]}"}, headers=h).json()["id"]
     r = client.post(f"{API}/profiles/{pid}/documents", headers=h,
                     files=[("files", ("cv.pdf", make_pdf(["Ciao"]), "application/pdf")),
                            ("files", ("altro.pdf", make_pdf(["Due"]), "application/pdf"))])
@@ -28,7 +28,7 @@ def test_upload_and_list(client: TestClient, normal_user_token_headers: dict[str
 
 def test_upload_requires_unlocked_vault(client: TestClient, normal_user_token_headers: dict[str, str]) -> None:
     h = normal_user_token_headers
-    pid = client.post(f"{API}/profiles/", json={"name": f"Locked {uuid.uuid4().hex[:6]}"}, headers=h).json()["id"]
+    pid = client.post(f"{API}/profiles/", json={"name": f"Locked {uuid.uuid4().hex[:12]}"}, headers=h).json()["id"]
     vault.lock()
     r = client.post(f"{API}/profiles/{pid}/documents", headers=h, files=[("files", ("cv.pdf", b"%PDF", "application/pdf"))])
     assert r.status_code == 409
@@ -38,7 +38,7 @@ def test_proposal_endpoints_ownership(client: TestClient, normal_user_token_head
     from searchjob.profiles.proposals import Proposal
 
     h = normal_user_token_headers
-    pid = client.post(f"{API}/profiles/", json={"name": f"Prop {uuid.uuid4().hex[:6]}"}, headers=h).json()["id"]
+    pid = client.post(f"{API}/profiles/", json={"name": f"Prop {uuid.uuid4().hex[:12]}"}, headers=h).json()["id"]
     import uuid as _uuid
 
     prop = Proposal(profile_id=_uuid.UUID(pid), patch={"op": "add", "path": "skills", "value": {"name": "WMS"},
@@ -59,7 +59,7 @@ def test_archive_download_and_pair(client: TestClient, normal_user_token_headers
     vault.reset()
     vault.setup("password-test")
     h = normal_user_token_headers
-    pid = client.post(f"{API}/profiles/", json={"name": f"Arch {uuid.uuid4().hex[:6]}"}, headers=h).json()["id"]
+    pid = client.post(f"{API}/profiles/", json={"name": f"Arch {uuid.uuid4().hex[:12]}"}, headers=h).json()["id"]
     a, b = client.post(f"{API}/profiles/{pid}/documents", headers=h, files=[
         ("files", ("fronte.png", make_png(), "image/png")),
         ("files", ("retro.pdf", make_pdf(["retro"]), "application/pdf"))]).json()
@@ -80,7 +80,7 @@ def test_archive_expiry_uses_rome_day(client: TestClient, normal_user_token_head
 
     monkeypatch.setattr(clock, "today_rome", lambda now=None: date(2026, 1, 16))
     h = normal_user_token_headers
-    pid = client.post(f"{API}/profiles/", json={"name": f"Scad {uuid.uuid4().hex[:6]}"}, headers=h).json()["id"]
+    pid = client.post(f"{API}/profiles/", json={"name": f"Scad {uuid.uuid4().hex[:12]}"}, headers=h).json()["id"]
     docs = [Document(profile_id=uuid.UUID(pid), sha256=f"{n:064d}", original_name=f"{name}.pdf", storage_path=f"finto/{n}",
                      category="lavoro", expiry=expiry)
             for n, (name, expiry) in enumerate([("ieri", date(2026, 1, 15)), ("oggi", date(2026, 1, 16))])]

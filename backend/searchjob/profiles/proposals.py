@@ -183,7 +183,7 @@ def run_analyze(payload: dict, consents: tuple[Consent, ...] = ()) -> dict:
             session.rollback()
             doc = session.get(Document, uuid.UUID(payload["document_id"]))
             assert doc is not None
-            doc.status, doc.status_message = "da_verificare", f"Analisi non riuscita: {exc}"
+            doc.status, doc.status_message = "da_verificare", f"Analisi non riuscita: {friendly(exc, ours=True)}"
         doc.phase, doc.progress = {"analizzato": ("fatto", 100), CONSENT_PENDING: (CONSENT_PHASE, 100)}.get(
             doc.status, ("da verificare", 100))
         session.add(doc)

@@ -130,7 +130,7 @@ def test_two_applications_same_company_not_guessed(env: dict[str, Any], monkeypa
 def _account(db: Session, profile: Profile) -> None:
     vault.reset()
     vault.setup("password-test")
-    address = f"finto-{uuid.uuid4().hex[:6]}@example.com"
+    address = f"finto-{uuid.uuid4().hex[:12]}@example.com"
     vault.put_secret(f"smtp:{address}", "segreta")
     db.add(MailAccount(address=address, owner_id=profile.owner_id, smtp_host="smtp.example.com"))
     db.commit()
@@ -181,7 +181,7 @@ def test_body_not_stored(env: dict[str, Any], monkeypatch: pytest.MonkeyPatch) -
 
 def test_manual_status_endpoint_and_ownership(client: Any, superuser_token_headers: dict[str, str],
                                               normal_user_token_headers: dict[str, str], db: Session) -> None:
-    pid = client.post(f"{API}/profiles/", json={"name": f"Stato manuale {uuid.uuid4().hex[:6]}"}, headers=superuser_token_headers).json()["id"]
+    pid = client.post(f"{API}/profiles/", json={"name": f"Stato manuale {uuid.uuid4().hex[:12]}"}, headers=superuser_token_headers).json()["id"]
     job = Job(profile_id=uuid.UUID(pid), data={"title": "X"})
     db.add(job)
     db.commit()

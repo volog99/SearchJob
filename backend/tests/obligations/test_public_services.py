@@ -64,7 +64,7 @@ def test_catalog_entries_are_complete() -> None:
 def test_public_services_route(client: TestClient, superuser_token_headers: dict[str, str],
                                normal_user_token_headers: dict[str, str]) -> None:
     h = superuser_token_headers
-    pid = client.post(f"{API}/profiles/", json={"name": f"Servizi {uuid.uuid4().hex[:6]}"}, headers=h).json()["id"]
+    pid = client.post(f"{API}/profiles/", json={"name": f"Servizi {uuid.uuid4().hex[:12]}"}, headers=h).json()["id"]
     empty = client.get(f"{API}/profiles/{pid}/public-services", headers=h)
     assert empty.status_code == 200 and empty.json()["region"] is None and empty.json()["services"]
     client.put(f"{API}/profiles/{pid}/sheet/basics", headers=h,

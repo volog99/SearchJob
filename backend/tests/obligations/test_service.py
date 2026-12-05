@@ -19,7 +19,7 @@ from searchjob.profiles.models import Profile
 @pytest.fixture
 def profile(db: Session) -> Profile:
     owner = db.exec(select(User)).first()
-    p = Profile(owner_id=owner.id, name=f"Obblighi {uuid.uuid4().hex[:6]}",  # type: ignore[union-attr]
+    p = Profile(owner_id=owner.id, name=f"Obblighi {uuid.uuid4().hex[:12]}",  # type: ignore[union-attr]
                 preferences={"sostegni": [{"kind": "naspi", "domanda": "2026-11-01"}]})
     db.add(p)
     db.commit()

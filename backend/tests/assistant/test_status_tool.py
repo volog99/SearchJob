@@ -12,8 +12,6 @@ from searchjob.jobs.models import Source
 from searchjob.profiles.models import Profile
 from tests.utils.user import create_random_user
 
-NOW = datetime.now(UTC)
-
 
 def _doc(db: Session, profile: Profile, name: str, status: str, **kw: Any) -> Document:
     doc = Document(profile_id=profile.id, sha256=name.ljust(64, "0")[:64], original_name=name,
@@ -24,7 +22,7 @@ def _doc(db: Session, profile: Profile, name: str, status: str, **kw: Any) -> Do
 
 
 def _task(db: Session, kind: str, payload: dict, status: str = "queued", minutes_ago: int = 0, **kw: Any) -> Task:
-    when = datetime.now(UTC) - timedelta(minutes=minutes_ago)  # non NOW: la suite intera dura minuti
+    when = datetime.now(UTC) - timedelta(minutes=minutes_ago)  # non al caricamento: la suite intera dura minuti
     task = Task(kind=kind, payload=payload, status=status, created_at=when, updated_at=when, run_after=when, **kw)
     db.add(task)
     db.commit()
@@ -78,7 +76,7 @@ def test_identity_documents_are_not_named_and_old_errors_hidden(env: dict[str, A
     db, mine = env["db"], env["mine"]
     _doc(db, mine, "carta-identita-mario.jpg", "testo_estratto", category="identita")
     _doc(db, mine, "vecchio.pdf", "errore", status_message="illeggibile",
-         created_at=NOW - timedelta(days=30))
+         created_at=datetime.now(UTC) - timedelta(days=30))
     _task(db, "search.run", {"profile_id": str(mine.id)}, status="error", minutes_ago=60 * 24 * 10, error="vecchio")
     out = _status(env)
     sent = json.dumps(out, ensure_ascii=False)

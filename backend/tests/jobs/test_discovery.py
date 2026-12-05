@@ -86,7 +86,7 @@ def test_discover_api(client, superuser_token_headers) -> None:  # type: ignore[
     from searchjob.core.config import settings
 
     api, h = settings.API_V1_STR, superuser_token_headers
-    pid = client.post(f"{api}/profiles/", json={"name": f"ApiScoperta {uuid.uuid4().hex[:6]}"}, headers=h).json()["id"]
+    pid = client.post(f"{api}/profiles/", json={"name": f"ApiScoperta {uuid.uuid4().hex[:12]}"}, headers=h).json()["id"]
     task = client.post(f"{api}/profiles/{pid}/sources/discover", headers=h).json()
     assert task["kind"] == "discovery.run"
     tasks.run_pending(ignore_schedule=True)

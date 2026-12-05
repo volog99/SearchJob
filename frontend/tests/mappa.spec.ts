@@ -108,7 +108,8 @@ test("mappa: punti colorati per tragitto, clic → scheda, tessere senza dati de
   // azienda: nome, comune e collegamento alla pagina Aziende
   await map.getByRole("button", { name: /^Azienda Officina Finta/ }).click()
   await expect(map.getByRole("link", { name: "Apri Aziende" })).toBeVisible()
-  await map.getByLabel("Mostra le aziende").uncheck()
+  await map.getByLabel("Mostra le aziende").click()
+  await expect(map.getByLabel("Mostra le aziende")).not.toBeChecked()
   await expect(
     map.getByRole("button", { name: /^Azienda Officina Finta/ }),
   ).toHaveCount(0)
