@@ -190,12 +190,16 @@ def set_role(role: str, body: RoleSettingIn, session: SessionDep, _: AdminUser) 
     if body.mode == "fisso" and not (body.model or "").strip():
         raise HTTPException(422, "Scegli il modello da usare per questo ruolo")
     row = session.get(RoleSetting, role) or RoleSetting(role=role)
+    freed = role in first_choice.FREED_ROLES and body.mode == "fisso"
+    was_local = row.mode == "fisso" and _local(session, row.connection_id)
     row.mode, row.connection_id, row.model = body.mode, body.connection_id, body.model
     first_choice.mark_chosen(row)  # scelta iniziale fatta (spec Provider AI liberi §6)
     if body.fallback:
         row.fallback = body.fallback
-    elif role in first_choice.FREED_ROLES and body.mode == "fisso" and _local(session, body.connection_id):
+    elif freed and _local(session, body.connection_id):
         row.fallback = "solo_locali"  # scelta «sul PC»: la riserva non la tradisce passando al cloud
+    elif freed and was_local:  # dal PC al cloud: il «solo locali» messo sopra non resta attaccato
+        row.fallback = reserve.DEFAULT
     elif body.mode == "auto":  # «Torna al consigliato»: anche la riserva torna quella predefinita
         row.fallback = reserve.DEFAULT
     reserve.clear(row)  # scelta nuova: la riserva si ricalcola alla prossima chiamata

@@ -145,6 +145,32 @@ def test_cloud_choice_keeps_normal_reserve(client: TestClient, db: Session,
     assert row is not None and row.chosen_at is not None and row.fallback == "consigliato"
 
 
+def test_from_local_to_cloud_restores_normal_reserve(client: TestClient, db: Session,
+                                                    superuser_token_headers: dict[str, str]) -> None:
+    """Il «solo locali» messo dalla scelta sul PC non resta attaccato a una scelta cloud fatta dopo."""
+    h = superuser_token_headers
+    local = _conn(client, h, "ollama", "PC")
+    cloud = _conn(client, h, "anthropic")
+    client.put(f"{URL}/roles/lettore_foto", json={"mode": "fisso", "connection_id": local, "model": "qwen3-vl:8b"},
+               headers=h)
+    client.put(f"{URL}/roles/lettore_foto", json={"mode": "fisso", "connection_id": cloud,
+                                                  "model": "claude-sonnet-5-5"}, headers=h)
+    row = _row(db, "lettore_foto")
+    assert row is not None and row.fallback == "consigliato" and row.chosen_at is not None
+
+
+def test_cloud_to_cloud_keeps_chosen_reserve(client: TestClient, db: Session,
+                                             superuser_token_headers: dict[str, str]) -> None:
+    h = superuser_token_headers
+    cloud = _conn(client, h, "anthropic")
+    client.put(f"{URL}/roles/estrattore", json={"mode": "fisso", "connection_id": cloud, "model": "claude-haiku-5-5",
+                                                "fallback": "fermati"}, headers=h)
+    client.put(f"{URL}/roles/estrattore", json={"mode": "fisso", "connection_id": cloud,
+                                                "model": "claude-sonnet-5-5"}, headers=h)
+    row = _row(db, "estrattore")
+    assert row is not None and row.fallback == "fermati"  # nessun passaggio dal PC al cloud: riserva invariata
+
+
 def test_explicit_reserve_wins_over_local_default(client: TestClient, db: Session,
                                                   superuser_token_headers: dict[str, str]) -> None:
     h = superuser_token_headers

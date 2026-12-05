@@ -86,7 +86,11 @@ def _admins(session: Session) -> list[tuple[Profile, User]]:
 
 def notify_once(session: Session) -> bool:
     """Una notifica per profilo dell'amministratore, mai ripetuta (non solo nelle 24 ore della deduplica).
-    True quando non c'è più nulla da fare (avvisati tutti); False se non c'è niente da chiedere o nessun profilo."""
+    True quando non c'è più nulla da fare (avvisati tutti); False se non c'è niente da chiedere o nessun profilo.
+
+    «Mai ripetuta» si legge dalla notifica salvata: se l'utente la cancella, al prossimo giro del worker (dopo un
+    riavvio, perché `poll` si ferma al primo True) torna una volta. Con l'evento `scelta_ai` spento in Impostazioni →
+    Notifiche `notify` non scrive nulla e conta come fatto: nessuna notifica, la scheda in Impostazioni → AI resta."""
     admins = _admins(session)
     if not admins:
         return False

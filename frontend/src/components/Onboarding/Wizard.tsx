@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query"
 import { useNavigate } from "@tanstack/react-router"
-import { useEffect, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 
 import {
   AppSettingsService,
@@ -63,11 +63,19 @@ export default function Wizard({
   const queryClient = useQueryClient()
   const next = () => setStep((s) => order[order.indexOf(s) + 1] ?? s)
   // dopo «Collega l'AI»: il passo della scelta compare solo se c'è un modello collegato da scegliere
+  // niente doppio clic mentre si legge la scelta da fare: blocco sincrono (regola 51) e pulsanti spenti
+  const [checking, setChecking] = useState(false)
+  const checkingRef = useRef(false)
   const afterAi = async () => {
+    if (checkingRef.current) return
+    checkingRef.current = true
+    setChecking(true)
     const list = await queryClient
       .fetchQuery({ ...firstChoiceQuery, staleTime: 0 })
       .catch(() => [])
     const ask = pendingChoices(list).length > 0
+    checkingRef.current = false
+    setChecking(false)
     setWithChoice(ask)
     setStep(ask ? "choice" : "profile")
   }
@@ -166,8 +174,10 @@ export default function Wizard({
           </p>
           <KeysSection only="ai" />
           <div className="flex gap-2">
-            <Button onClick={afterAi}>Continua</Button>
-            <Button variant="ghost" onClick={afterAi}>
+            <Button onClick={afterAi} disabled={checking}>
+              Continua
+            </Button>
+            <Button variant="ghost" onClick={afterAi} disabled={checking}>
               Salta
             </Button>
           </div>
