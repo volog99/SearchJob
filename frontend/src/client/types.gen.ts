@@ -3145,6 +3145,59 @@ export type Finding = {
 };
 
 /**
+ * FirstChoiceOption
+ */
+export type FirstChoiceOption = {
+    /**
+     * Connection Id
+     */
+    connection_id: string;
+    /**
+     * Connection Label
+     */
+    connection_label: string;
+    /**
+     * Provider
+     */
+    provider: string;
+    /**
+     * Model
+     */
+    model: string;
+    /**
+     * Local
+     */
+    local: boolean;
+};
+
+/**
+ * FirstChoiceOut
+ */
+export type FirstChoiceOut = {
+    /**
+     * Role
+     */
+    role: string;
+    /**
+     * Label
+     */
+    label: string;
+    /**
+     * Functions
+     */
+    functions: string;
+    /**
+     * Chosen
+     */
+    chosen: boolean;
+    recommended: FirstChoiceOption | null;
+    /**
+     * Options
+     */
+    options: Array<FirstChoiceOption>;
+};
+
+/**
  * FollowupIn
  */
 export type FollowupIn = {
@@ -6463,6 +6516,10 @@ export type RoleSetting = {
      * Reserve Since
      */
     reserve_since?: string | null;
+    /**
+     * Chosen At
+     */
+    chosen_at?: string | null;
 };
 
 /**
@@ -9078,6 +9135,24 @@ export type aiListRoleSettingsResponses = {
 };
 
 export type aiListRoleSettingsResponse = aiListRoleSettingsResponses[keyof aiListRoleSettingsResponses];
+
+export type aiGetFirstChoiceData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/ai/first-choice';
+};
+
+export type aiGetFirstChoiceResponses = {
+    /**
+     * Response Ai-Get First Choice
+     *
+     * Successful Response
+     */
+    200: Array<FirstChoiceOut>;
+};
+
+export type aiGetFirstChoiceResponse = aiGetFirstChoiceResponses[keyof aiGetFirstChoiceResponses];
 
 export type aiSetRoleData = {
     body: RoleSettingIn;
