@@ -1,0 +1,144 @@
+"""`scripts/avvia-regia.sh` e `scripts/stato-lavori.sh` eseguiti davvero su un clone git finto, con `claude` e `gh`
+finti (nessuna rete, nessuna sessione vera avviata)."""
+
+import os
+import shutil
+import subprocess
+from pathlib import Path
+
+import pytest
+
+from tests.updates.gitrepo import commit, git, make_repos
+
+ROOT = Path(__file__).parents[3]
+AVVIA = ROOT / "scripts" / "avvia-regia.sh"
+STATO = ROOT / "scripts" / "stato-lavori.sh"
+REGIA = ROOT / "docs" / "ottimizzazione" / "regia.md"
+CLAUDE = """#!/usr/bin/env bash
+for a in "$@"; do printf '%s\\0' "$a"; done > "$(dirname "$0")/claude-args"
+echo "Sessione avviata in background: ab12cd34"
+echo "Per seguirla: claude attach ab12cd34"
+"""
+
+
+def _bash() -> str | None:
+    if os.name != "nt":
+        return shutil.which("bash")
+    git_exe = shutil.which("git")  # Git Bash e non il bash di WSL, che non vede C:\
+    found = [p / "bin" / "bash.exe" for p in Path(git_exe).resolve().parents] if git_exe else []
+    return next((str(b) for b in found if b.exists()), None)
+
+
+BASH = _bash()
+pytestmark = pytest.mark.skipif(BASH is None, reason="bash non disponibile")
+
+
+def _fake(bin_dir: Path, name: str, text: str) -> None:
+    bin_dir.mkdir(exist_ok=True)
+    (bin_dir / name).write_text(text, encoding="utf-8", newline="\n")
+    (bin_dir / name).chmod(0o755)
+
+
+def _run(script: Path, cwd: Path, bin_dir: Path, *args: str) -> subprocess.CompletedProcess[str]:
+    env = {**os.environ, "PATH": f"{bin_dir}{os.pathsep}{os.environ.get('PATH', '')}"}
+    return subprocess.run([BASH or "", str(script), *args], cwd=cwd, env=env, capture_output=True, text=True,
+                          encoding="utf-8", errors="replace", timeout=120, check=False)
+
+
+@pytest.fixture
+def brief(tmp_path: Path) -> Path:
+    _fake(tmp_path / "bin", "claude", CLAUDE)
+    path = tmp_path / "brief.md"
+    path.write_text("Sessione finta di prova.\nSecondo rigo del brief.\n", encoding="utf-8")
+    return path
+
+
+def test_dry_run_prints_brief_blank_line_and_rules_without_launching(brief: Path, tmp_path: Path) -> None:
+    out = _run(AVVIA, tmp_path, tmp_path / "bin", "--dry-run", "prova", str(brief))
+    assert out.returncode == 0, out.stderr
+    rules = REGIA.read_text(encoding="utf-8")
+    assert out.stdout.rstrip("\n") == ("Sessione finta di prova.\nSecondo rigo del brief.\n\n" + rules).rstrip("\n")
+    assert not (tmp_path / "bin" / "claude-args").exists()
+
+
+def test_launch_prints_only_the_session_id(brief: Path, tmp_path: Path) -> None:
+    out = _run(AVVIA, tmp_path, tmp_path / "bin", "prova", str(brief))
+    assert out.returncode == 0, out.stderr
+    assert out.stdout == "ab12cd34\n"
+    args = (tmp_path / "bin" / "claude-args").read_text(encoding="utf-8").split("\0")[:-1]
+    assert args[:5] == ["--bg", "-n", "prova", "--permission-mode", "auto"]
+    assert args[5].startswith("Sessione finta di prova.") and "Regole comuni delle sessioni di regia" in args[5]
+
+
+def test_missing_brief_stops_before_launching(brief: Path, tmp_path: Path) -> None:
+    out = _run(AVVIA, tmp_path, tmp_path / "bin", "prova", str(tmp_path / "manca.md"))
+    assert out.returncode != 0 and "non esiste" in out.stdout + out.stderr
+    assert not (tmp_path / "bin" / "claude-args").exists()
+
+
+def test_long_brief_warns_but_does_not_block(brief: Path, tmp_path: Path) -> None:
+    brief.write_text("".join(f"riga {i}\n" for i in range(30)), encoding="utf-8")
+    out = _run(AVVIA, tmp_path, tmp_path / "bin", "--dry-run", "prova", str(brief))
+    assert out.returncode == 0 and "30 righe" in out.stderr and out.stdout.startswith("riga 0\n")
+
+
+def test_without_arguments_prints_usage(brief: Path, tmp_path: Path) -> None:
+    out = _run(AVVIA, tmp_path, tmp_path / "bin")
+    assert out.returncode == 2 and "Uso:" in out.stdout
+
+
+ERRORI = """| # | Errore | Gravità | Fase/Task | Regola applicata |
+|---|---|---|---|---|
+| 1 | Primo | Medio | F1 | Regola |
+| 2 | Secondo | Banale | Progettazione (Carlo) | Regola |
+"""
+ERRORI_TAPPA = """| # | Errore | Gravità | Fase/Task | Regola applicata |
+|---|---|---|---|---|
+| J2-9 | Terzo | Grave | J2 | Regola |
+"""
+GH_PRS = r"""#!/usr/bin/env bash
+case "$*" in
+  *"pr list"*) for i in 1 2 3 4 5 6; do printf '%s\t%s\t%s\t%s\t%s\n' "8$i" "Città più lunga del previsto per il titolo n. $i" 6 1 1; done ;;
+  *) exit 1 ;;
+esac
+"""
+
+
+@pytest.fixture
+def app(tmp_path: Path) -> Path:
+    app, _ = make_repos(tmp_path)
+    _fake(tmp_path / "bin", "gh", "#!/usr/bin/env bash\nexit 0\n")
+    return app
+
+
+def test_clean_repo_shows_nothing_open(app: Path, tmp_path: Path) -> None:
+    out = _run(STATO, app, tmp_path / "bin")
+    assert out.returncode == 0, out.stderr
+    lines = out.stdout.splitlines()
+    assert lines[0] == "PR aperte: 0"
+    assert "Worktree oltre al principale: 0" in lines and "Branch locali oltre a main: 0" in lines
+    assert "main: allineato a origin/main" in lines
+    assert lines[-1] == "Errori: 0 totali (0 miei)"
+
+
+def test_busy_repo_fits_in_ten_lines_and_writes_nothing(app: Path, tmp_path: Path) -> None:
+    _fake(tmp_path / "bin", "gh", GH_PRS)
+    (app / "docs" / "ottimizzazione").mkdir(parents=True)
+    (app / "docs" / "ottimizzazione" / "errori.md").write_text(ERRORI, encoding="utf-8")
+    (app / "docs" / "ottimizzazione" / "errori-J2.md").write_text(ERRORI_TAPPA, encoding="utf-8")
+    commit(app, "locale.txt", "solo qui\n", "Commit solo locale")
+    git(app, "branch", "tappa-a")
+    git(app, "worktree", "add", "-q", str(tmp_path / "app-b"), "-b", "tappa-b")
+    before = git(app, "status", "--porcelain"), git(app, "branch", "--list"), git(app, "worktree", "list")
+    out = _run(STATO, app, tmp_path / "bin")
+    assert out.returncode == 0, out.stderr
+    lines = out.stdout.splitlines()
+    assert len(lines) <= 10, out.stdout
+    assert lines[0] == "PR aperte: 6"
+    assert lines[1].startswith("  #81 Città più lunga") and lines[1].endswith("verdi 6, rossi 1, in corso 1")
+    assert "  … altre 2" in lines
+    assert "Worktree oltre al principale: 1 (app-b)" in lines
+    assert "Branch locali oltre a main: 2 (tappa-a tappa-b)" in lines
+    assert "main: 1 avanti, 0 indietro rispetto a origin/main" in lines
+    assert lines[-1] == "Errori: 3 totali (1 miei)"
+    assert (git(app, "status", "--porcelain"), git(app, "branch", "--list"), git(app, "worktree", "list")) == before
