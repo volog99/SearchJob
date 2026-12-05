@@ -5,7 +5,7 @@ name: Verifica
 
 on:
   pull_request:
-    branches: [main]
+    branches: [main, prova-ci-base]
   push:
     branches: [main]
   workflow_dispatch:
