@@ -1028,4 +1028,6 @@ a.cv-src:hover,button.cv-src:hover{color:var(--tx);text-decoration:underline}
 .cv-zw{padding:20px;background:#0F1012}.cv-z1{width:794px;margin:0 auto}.cv-z1>.cvd{transform:none}
 /* C5 segnaposto di un dato da confermare: solo nell'anteprima dell'editor, mai nel file */
 .cvd li.cvd-ph{list-style:none;margin:4px 0 4px -14px;padding:4px 8px;border:1px dashed #B08A2E;border-radius:4px;color:#6B5418;background:#FFF8E6;font-family:Inter,system-ui,sans-serif}
-.cvd li.cvd-ph .b{vertical-align:middle}
+.cvd li.cvd-ph .b{vertical-align:middle;color:#2A2C2F;background:#fff;border:1px solid #B8B9BB;box-shadow:none}
+/* C5: un pulsante spento resta riconoscibile anche quando la variante F ridisegna .b.p e .b.s */
+.pz .b.b[disabled]{background:var(--s2);border-color:var(--line);color:var(--txd);box-shadow:none;cursor:not-allowed}

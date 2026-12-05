@@ -121,41 +121,93 @@ Ogni voce separa **c'è già** (file e funzioni esistenti, verificati con `grep`
   - per l'adattamento, l'abbinamento tra la parola dell'annuncio e la riga del profilo che la prova;
   - per l'invio, le fasi: CV, lettera, allegati, email pronta.
 
-## Correzioni della critica utente (05/12/2026): backend nuovo
-Numeri tra parentesi = righe di `CRITICA-UTENTE.md`. Tutto da confermare nello spec prima di scrivere codice.
+## Correzioni della critica utente (05/12/2026): cosa c'è già e cosa è nuovo
+Numeri tra parentesi = righe di `CRITICA-UTENTE.md`. «c'è già» verificato con `grep` in `backend/searchjob/` il
+05/12/2026 (blocco C, voce C87). Tutto il «nuovo» da confermare nello spec prima di scrivere codice.
 
 - **Canale di candidatura per annuncio (#20, #21, #22):**
-  - il canale (email, modulo ATS, portale, InPA) si ricava dall'annuncio e si salva con la candidatura;
-  - assistente ATS con Playwright: apre il modulo, compila dal Profilo e dalla Banca risposte, si ferma sulle
-    domande nuove e davanti a «Invia», con una schermata per passo; CAPTCHA all'utente; credenziali solo dalla
-    cassaforte locale;
-  - stato «Da inviare» finché l'utente non conferma; poi controllo IMAP della cartella Inviati.
-- **Copia salvata dell'annuncio (#25):** testo e PDF alla candidatura, con la data, consultabili anche quando
-  l'annuncio sparisce.
-- **Scheda del colloquio (#24, §8.5):** domande probabili con risposta dalla Banca e fonte, domande da fare, punti
-  da chiarire confrontati con le Preferenze, simulazione, esito salvato nella candidatura, file `.ics`.
-- **Offerta (#26, #27):** estrazione dei dati dell'offerta dall'email (contratto, CCNL e livello, netto,
-  mensilità, prova, inizio), confronto con gli annunci in corso, lordo stimato dal netto (oggi una stima
-  semplice; serve un calcolatore vero), bozze di risposta. I minimi dei CCNL solo da tabelle ufficiali.
-- **Riepilogo settimanale e Risultati (#40, #41, #47):** archivio delle settimane, «dall'ultima volta» in cima al
-  Pannello, imbuto e risposte per canale, fonte, tipo di CV e lettera, con l'avviso dei pochi dati.
-- **«Da sistemare» (#42, #43):** un solo elenco calcolato da fonti in errore, chiavi rifiutate, fatti da
-  confermare, bozze bloccate dalla verifica di fedeltà, errori degli agenti e connettori fermi; ogni voce con la
-  sua azione.
-- **Segnali di truffa (#50, spec §7.4):** motivi per annuncio e conferma prima di candidarsi.
-- **Tragitti da casa (#11, #9, #10):** indirizzo facoltativo nel Profilo (resta sul PC); senza indirizzo si usa il
-  centro della zona; minuti e mezzo per annuncio; ordinamento «migliori vicino»; per la mappa con le linee dei
-  mezzi servono dati GTFS.
-- **Anni di esperienza deterministici (#18):** calcolati dalle date delle esperienze del Profilo, per mansione;
-  l'AI li cita e non li scrive.
-- **Documenti d'identità (#36):** elaborazione in locale come scelta predefinita; al cloud solo dopo una conferma
-  che si ripete ogni volta, documento per documento; registro delle conferme.
-- **Cassaforte chiusa (#45):** l'app resta leggibile; la password si chiede solo per inviare, per le chiavi e per i
-  documenti.
-- **Ricerca in Ctrl K (#39):** indice su comune, mansione, persona e date, con parole come «ottobre» e
-  «un mese fa».
-- **Primo avvio (#1–#4):** lettura del CV come primo passo, proposte da confermare, prima ricerca avviata da sola
-  alla fine, lista «Per cominciare».
-- **Spontanee (#48):** limite di 5 al giorno e blocco di 6 mesi per azienda, controllati nel backend.
-- **Fonti (#13, #49):** un solo conteggio delle fonti dal backend; InfoJobs Italia ha chiuso a fine 2025: va tolto
-  anche da spec e documenti delle fonti, con una verifica dell'elenco dei portali ogni 6 mesi.
+  - c'è già: canale letto dall'annuncio (`apply_channel` del Valutatore, `applications/quick_apply.py`);
+    assistente ATS con Playwright che compila, si ferma sulle domande nuove e sui CAPTCHA e salva le schermate
+    cifrate (`applications/forms/run.py`, `forms/agent.py`, `forms/fields.py`); controllo IMAP degli invii
+    (`applications/mail_check.py`);
+  - nuovo: stato «Da inviare» e modalità di invio della scelta 5 (vedi «Blocco C» sotto).
+- **Copia salvata dell'annuncio (#25):** nuovo: testo e PDF alla candidatura, con la data, consultabili anche
+  quando l'annuncio sparisce.
+- **Scheda del colloquio (#24, §8.5):** c'è già: scheda e file `.ics` (`applications/interview.py`,
+  `applications/ics.py`), storie STAR+R (`applications/stories.py`, `profiles/stories.py`); nuovo: punti da
+  chiarire confrontati con le Preferenze ed esito salvato nella candidatura.
+- **Offerta (#26, #27):** c'è già: tabella delle offerte e bozze di trattativa (`offers/service.py`,
+  `offers/negotiate.py`); nuovo: estrazione dei dati dall'email, lordo stimato con un calcolatore vero, minimi dei
+  CCNL solo da tabelle ufficiali.
+- **Riepilogo settimanale e Risultati (#40, #41, #47):** c'è già: riepilogo (`applications/summary.py`,
+  `insights/weekly.py`) e statistiche (`insights/stats.py`); nuovo: archivio delle settimane e «dall'ultima volta»
+  in cima al Pannello.
+- **«Da sistemare» (#42, #43):** nuovo: un solo elenco calcolato da fonti in errore, chiavi rifiutate, fatti da
+  confermare, bozze bloccate, errori degli agenti e connettori fermi; ogni voce con la sua azione.
+- **Segnali di truffa (#50, spec §7.4):** c'è già (`jobs/scam.py`, campo `scam_flags`); nuovo: conferma prima di
+  candidarsi.
+- **Tragitti (#11, #9, #10):** c'è già: OSRM su FOSSGIS con profili auto, bici e piedi, solo centri dei comuni
+  verso il server, cache, server proprio configurabile (`commute/routing.py`, `routing_url`). Nuovo: vedi «Blocco C».
+- **Anni di esperienza deterministici (#18):** c'è già (`cv/fidelity.experience_years`).
+- **Documenti d'identità (#36):** c'è già in parte (`privacy/identity_fields.py`, `privacy/consent_tokens.py`);
+  nuovo: registro delle conferme con «testo / testo e immagine» (C91).
+- **Cassaforte chiusa (#45):** vedi «Blocco C», scelta 1.
+- **Ricerca in Ctrl K (#39):** c'è già: indice FTS5 (`quicksearch/index.py`, migrazione 0086); nuovo: date in
+  parole («ottobre», «un mese fa»).
+- **Primo avvio (#1–#4):** vedi «Blocco C», C8.
+- **Spontanee (#48):** c'è già: tetto al giorno, blocco di 6 mesi, raggio e sollecito (`companies/exclusions.py`,
+  `settings/models.py`: `spont_daily_cap`, `spont_recontact_months`); nuovo: tetto predefinito da 15 a 5.
+- **Fonti (#13, #49):** c'è già: frequenza e limite per fonte (`api/routes/sources_limits.py`); nuovo: un solo
+  conteggio delle fonti; InfoJobs Italia ha chiuso a fine 2025 (C92): va tolto da spec, documenti e testi del
+  codice (`applications/forms/run.py:2`, `jobs/dedup.py`, `email_alert.py`), con una verifica dell'elenco dei
+  portali ogni 6 mesi.
+
+## Blocco C, fattibilità e scelte dell'utente (05/12/2026)
+Voci `C<n>` di `CRITICA-AGENTI.md` e scelte `S<n>` della sezione «Scelte dell'utente».
+
+- **Chiavi separate dalla cassaforte (C6, scelta 1):**
+  - c'è già: chiave della cassaforte protetta con DPAPI e apertura all'avvio (`core/keyguard.py`); conteggio
+    delle richieste per chiave (`core/keys.record_use`, `KeyUsage`);
+  - nuovo: chiavi delle fonti (Adzuna, Jooble) e dei provider AI e la tabella dei segnaposto (`PiiMap`) in un
+    livello a parte, sbloccato da DPAPI all'avvio, che il blocco automatico non chiude; `ai/runner.py` e
+    `core/keys.get_key` leggono da lì e non alzano più `VaultLocked`; password dei portali e documenti d'identità
+    restano nella cassaforte che si chiude. Al primo avvio nessuna password: la cassaforte si crea al primo dato
+    che la richiede.
+- **Primo avvio senza AI (C8):** lettura deterministica del CV (Europass e LinkedIn con `profiles/imports/`,
+  regole per contatti, date, patenti), poi la scelta dell'AI; con «Lo faccio dopo» la prima ricerca raccoglie e
+  filtra senza punteggi, ordinata per data e distanza.
+- **«Rendi più concreto» (C35):** il ruolo `rafforza_cv` chiede il dato all'utente e scrive solo con la risposta,
+  salvata come fonte «risposta tua»; nessuna proposta con numeri (resta il blocco di `cv/fidelity.check_fidelity`).
+- **Distanza nel punteggio (C37):** il motivo parla della sede rispetto al centro del comune, mai di dove abita
+  l'utente; se l'annuncio chiede la residenza entro N km, il motivo resta una domanda da chiarire.
+- **Tragitti (C38, scelta 8):** solo auto, bici e piedi; togliere la stima dei mezzi pubblici «dai km in auto» di
+  `commute/routing.py` e scrivere «mezzi pubblici: non ancora»; l'indirizzo resta sul PC, verso OSRM solo il centro
+  del comune (già così).
+- **Indeed come eccezione (C39, scelta 7):** data dell'accettazione salvata con la fonte, etichetta e Spegni;
+  la regola «rispetta i termini» conta le eccezioni.
+- **Spesa AI (C40, C41, scelta 9):** c'è già: tetto per collegamento (`monthly_budget_eur`) e tetto delle chiamate
+  automatiche (`auto_ai_monthly_cap_eur`, 2 €); nuovo: stima del mese con l'uso tipico per ruolo, la stessa per
+  budget e ripartizione; al tetto si passa al modello sul PC solo se c'è, altrimenti ci si ferma e lo si dice.
+- **Funzioni tornate (C42, scelta 4):** c'è già: confronto (`api/routes/job_compare.py`, ruolo «Consigliere del
+  confronto»), spontanee (`companies/`, `spont_mode`), agenzie (`jobs/data/agencies.yaml`, 7), storie
+  (`api/routes/stories.py`), ruoli vicini e LinkedIn (`api/routes/career.py`), corsi (`api/routes/courses.py`);
+  nuovo: niente, solo l'interfaccia.
+- **Invio automatico (C43, scelta 5):** c'è già: tetto al giorno e punteggio minimo (`daily_apply_cap`,
+  `min_apply_score`), riconoscimento dei CAPTCHA (`forms/agent.py`), aziende escluse (`companies/exclusions.py`),
+  `spont_mode` C; nuovo: modalità «Da solo / Dopo il mio ok / A mano» per tutte le candidature, predefinita
+  «Da solo» con tetto 3 al giorno e minimo 75; avviso dopo ogni invio; email in uscita dopo 10 minuti con Annulla;
+  ritiro sui portali solo dove il sito lo permette; stop e domanda su CAPTCHA, dati da confermare, documenti
+  d'identità, domande nuove; candidatura rapida LinkedIn e Indeed come eccezione accettata con rischio di blocco.
+- **Esperimenti A/B (C44, scelta 6):** c'è già (`insights/experiments.py`, `experiments_enabled`); nuovo: valore
+  predefinito da `True` a `False`.
+- **Conteggi coerenti (C88):** «Tutti» e «Sopra la soglia» calcolati dal database con la soglia corrente.
+- **Stati dello spec §12 (C90):** nessuna AI disponibile, tetto raggiunto, modello sul PC assente o memoria
+  scarsa, posta scollegata: ognuno con striscia e voce in «Da sistemare».
+- **Registro degli invii al cloud (C91):** colonne `pii_count` (segnaposto sostituiti) e `subject` (annuncio o
+  documento) in `AiCall`, e «testo / testo e immagine» nel registro delle conferme.
+- **Adzuna (C118):** c'è già il contatore mensile (`core/keys.record_use` chiamato da `jobs/sources/adzuna.py`);
+  il limite del piano gratuito non è verificato: finché non lo è, si mostra solo il conteggio del mese.
+- **Fonti remote (C117, scelta 12):** sempre accese; nuovo: motivo dello scarto per fonte («lavori da fare al
+  computer, le tue mansioni sono in sede») nel riepilogo della fonte.
+- **Salvataggio automatico (scelta 13):** campi delle chiavi e del CV salvati a ogni modifica, con l'ultima
+  modifica annullabile.

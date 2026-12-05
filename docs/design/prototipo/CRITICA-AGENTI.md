@@ -333,3 +333,48 @@ Regole fissate per i blocchi dopo (commento «REGOLE GRAFICHE» in cima alla var
   animazioni che c'erano.
 - C130: non fatto — lo spec prevede solo il tema scuro: un tema chiaro è una scelta dell'utente (i colori sono già
   tutti token, si aggiungerebbe con un blocco di variabili).
+
+### Blocco C: fattibilità (05/12/2026)
+Funzioni da backend in `BACKEND-NUOVO.md` («Blocco C»), modifiche allo spec in `SPEC-DA-AGGIORNARE.md`.
+
+- C5: fatto
+- C6: fatto (con la scelta 1)
+- C7: fatto
+- C8: fatto (4 passi: CV letto senza AI, AI, dati, cosa cerchi; il passo della password è tolto per la scelta 1)
+- C35: fatto (corretta anche la chiave delle proposte sui punti delle esperienze, che non comparivano mai)
+- C36: fatto
+- C37: fatto diversamente — il motivo parla della sede rispetto al centro di Bologna, mai di dove abita l'utente;
+  la distanza resta nel punteggio perché con la scelta 8 è sempre una stima dichiarata dal centro del comune.
+- C38: fatto (scelta 8)
+- C39: fatto (scelta 7)
+- C40: fatto
+- C41: fatto (scelta 9)
+- C42: fatto diversamente — tornano confronto di 2–3 annunci, candidatura spontanea in Aziende (azione
+  dimostrativa) e agenzie in Fonti; storie, mansioni vicine e revisione LinkedIn restano da decidere
+  (`SPEC-DA-AGGIORNARE.md`), i corsi passano dai Suggerimenti del blocco D.
+- C43: fatto (scelta 5)
+- C44: fatto (scelta 6)
+- C87: fatto
+- C88: fatto
+- C89: fatto
+- C90: fatto
+- C91: fatto
+- C92: fatto diversamente — nel prototipo InfoJobs non compare più; spec e testi del backend annotati in
+  `BACKEND-NUOVO.md` e `SPEC-DA-AGGIORNARE.md`.
+- C116: fatto
+- C117: fatto diversamente — scelta 12: le fonti remote restano accese, con la spiegazione di «nessun annuncio
+  adatto».
+- C118: fatto diversamente — tolto il limite «250 al mese» non verificato; il contatore mensile esiste già
+  (`core/keys.record_use`).
+- S1: fatto — chiavi delle fonti e dell'AI sbloccate da Windows all'avvio, spiegato in Sicurezza, nella striscia
+  e nella finestra della cassaforte chiusa.
+- S4: fatto in parte — vedi C42.
+- S5: fatto — «Chi invia» (Da solo, predefinito), tetto, minimo, aziende escluse, avviso dopo ogni invio, Annulla,
+  stop su CAPTCHA, dati da confermare e documenti; LinkedIn e Indeed come eccezione con rischio di blocco.
+- S6: fatto — Impostazioni › Avanzate › Esperimenti, spenti.
+- S7: fatto — vedi C39.
+- S8: fatto — vedi C38; il backend manda già solo il centro del comune a OSRM (`commute/routing.py`).
+- S9: fatto — vedi C41.
+- S12: fatto — vedi C117.
+- S13: fatto — esteso a Chiavi (nome, limite, uso) ed editor del CV; restano con un pulsante l'indirizzo di casa
+  (un solo campo) e la modifica di un utente in Admin.
