@@ -30,6 +30,7 @@ from searchjob.ai.roles import RoleSpec
 from searchjob.catalog.providers import default_url, local_ids
 from searchjob.core import clock
 from searchjob.core.actor import actor
+from searchjob.core.errors import friendly
 from searchjob.core.vault import vault
 from searchjob.notifications.service import notify
 from searchjob.privacy import (
@@ -425,7 +426,7 @@ def run_role(role: str, payload: dict, *, profile_id: uuid.UUID, session: Sessio
         try:
             provider = provider_factory(conn)
         except Exception as exc:
-            reasons.append(f"{conn.label}: {exc}")
+            reasons.append(f"{conn.label}: {friendly(exc, ours=True)}")
             continue
         policy = _route(conn, provider, data, kinds, remembered_image)
         if policy.verdict in (Verdict.NEVER, Verdict.ASK):

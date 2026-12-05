@@ -141,7 +141,7 @@ def test_unexpected_error_becomes_serve_intervento(apply_env, monkeypatch) -> No
 
 # 5 — account email per utente
 def test_mail_account_of_other_user_never_used(apply_env, db: Session) -> None:  # type: ignore[no-untyped-def]
-    other = User(email=f"altro-{uuid.uuid4().hex[:6]}@x.it", hashed_password="x")
+    other = User(email=f"altro-{uuid.uuid4().hex[:12]}@x.it", hashed_password="x")
     db.add(other)
     db.commit()
     _account(db, other.id, "altro@mail.it")
@@ -169,7 +169,7 @@ def test_reanalyze_endpoint_requeues(client: TestClient, normal_user_token_heade
     vault.reset()
     vault.setup("password-test")
     h = normal_user_token_headers
-    pid = client.post(f"{API}/profiles/", json={"name": f"Rianalisi {uuid.uuid4().hex[:6]}"}, headers=h).json()["id"]
+    pid = client.post(f"{API}/profiles/", json={"name": f"Rianalisi {uuid.uuid4().hex[:12]}"}, headers=h).json()["id"]
     doc = client.post(f"{API}/profiles/{pid}/documents", headers=h,
                       files=[("files", ("cv.pdf", make_pdf(["testo"]), "application/pdf"))]).json()[0]
     r = client.post(f"{API}/documents/{doc['id']}/analyze", headers=h)
@@ -198,7 +198,7 @@ def test_download_unicode_filename(client: TestClient, normal_user_token_headers
     vault.reset()
     vault.setup("password-test")
     h = normal_user_token_headers
-    pid = client.post(f"{API}/profiles/", json={"name": f"Uni {uuid.uuid4().hex[:6]}"}, headers=h).json()["id"]
+    pid = client.post(f"{API}/profiles/", json={"name": f"Uni {uuid.uuid4().hex[:12]}"}, headers=h).json()["id"]
     doc = client.post(f"{API}/profiles/{pid}/documents", headers=h,
                       files=[("files", ("CV – Rossi.pdf", make_pdf(["x"]), "application/pdf"))]).json()[0]
     r = client.get(f"{API}/documents/{doc['id']}/download", headers=h)

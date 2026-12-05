@@ -22,6 +22,9 @@ _BY_NAME = {
     "FileNotFoundError": "file non trovato",
     "PdfReadError": "file rovinato o protetto da password",
     "UnidentifiedImageError": "immagine non riconosciuta o rovinata",
+    "SMTPAuthenticationError": "il server di posta ha rifiutato l'accesso: controlla indirizzo e password (molti "
+                               "servizi chiedono una password per le app)",
+    "SMTPRecipientsRefused": "il server di posta ha rifiutato l'indirizzo del destinatario: controllalo",
 }
 
 
@@ -39,6 +42,18 @@ def _status_text(exc: BaseException) -> str | None:
 
 
 _QUERY = re.compile(r"(https?://[^\s'\"?#]+)\?[^\s'\"]*")  # la parte dopo «?» può contenere chiavi (Adzuna)
+
+
+def redact(text: str) -> str:
+    """Testo per il registro tecnico: senza la parte degli indirizzi che può contenere chiavi."""
+    return _QUERY.sub(r"\1?…", text)
+
+
+def described(prefix: str, exc: BaseException) -> str:
+    """«prefisso: motivo»; se il motivo è quello generico non si ripete «errore imprevisto» né si manda alla pagina
+    Errori (chi usa questa funzione non crea una voce)."""
+    text = friendly(exc, ours=True)
+    return f"{prefix}: riprova più tardi." if text == UNEXPECTED else f"{prefix}: {text}"
 
 
 def friendly(exc: BaseException, *, ours: bool = False) -> str:

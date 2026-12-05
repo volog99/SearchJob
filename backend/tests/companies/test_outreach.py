@@ -46,8 +46,8 @@ def profile(db: Session, monkeypatch: pytest.MonkeyPatch) -> Profile:
 
 
 def _companies(db: Session, profile: Profile, n: int, *, email: bool = True) -> list:
-    rows = save_companies(db, profile, [CompanyCandidate(name=f"Ditta {uuid.uuid4().hex[:6]}",
-                                                         domain=f"d{uuid.uuid4().hex[:8]}.it", found_by=["web"])
+    rows = save_companies(db, profile, [CompanyCandidate(name=f"Ditta {uuid.uuid4().hex[:12]}",
+                                                         domain=f"d{uuid.uuid4().hex[:12]}.it", found_by=["web"])
                                         for _ in range(n)])
     for c in rows:
         if email:

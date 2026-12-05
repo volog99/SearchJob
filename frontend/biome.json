@@ -11,6 +11,9 @@
       "!**/src/vendor/**/*",
       "!**/src/components/ui/**/*",
       "!**/playwright-report",
+      "!**/blob-report",
+      "!**/playwright/.cache",
+      "!**/dist-ssr/**/*",
       "!**/test-results",
       "!**/playwright/.auth",
       "!**/playwright.config.ts"

@@ -13,6 +13,12 @@ if [ -z "$trailer" ] && [ "${NO_TRAILER:-}" != 1 ]; then
        "o in SEARCHJOB_TRAILER (NO_TRAILER=1 per un commit senza)" >&2
   exit 1
 fi
+# una mutazione interrotta lascia la copia dell'originale: il sorgente sul disco può essere quello mutato
+left=$(git ls-files --others -- '*.mutazione' ':!**/node_modules/**' ':!**/.venv/**')
+if [ -n "$left" ]; then
+  echo "commit.sh: copie di mutazione rimaste (ripristina il sorgente con scripts/mutazioni.py): $left" >&2
+  exit 1
+fi
 git add -A "${paths[@]}" 2>/dev/null || true
 git commit -q -m "$msg" ${trailer:+-m "$trailer"}
 branch=$(git branch --show-current)
