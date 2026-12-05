@@ -10,9 +10,10 @@ sull'AST del codice fa rispettare. Il numero nel nome del test è quello della r
 
 Le chiamate si confrontano col nome completo, risolvendo gli import del file (`from subprocess import run` e
 `import subprocess as sp` danno `subprocess.run`); i controlli hanno test propri su sorgenti finti (in fondo).
-Limiti: la mappa degli import vale per tutto il file (senza ambiti, e un alias per assegnazione come
-`get = httpx.get` non si segue); un timeout passato in posizione (`smtplib.SMTP(h, p, n, 10)`) non si vede e
-conta come assente; si guarda solo il codice scritto lì (una rotta GET che chiama un servizio che scrive non si vede).
+Si seguono anche gli alias per assegnazione (`get = httpx.get`, `op = open`) e il `timeout` passato in posizione.
+Limiti (registro, errori 695 e 696): la mappa dei nomi vale per tutto il file, senza ambiti; non si seguono
+attributi (`self.get = httpx.get`), tuple, `:=`, `partial` e `getattr`; si guarda solo il codice scritto lì (una
+rotta GET che chiama un servizio che scrive non si vede).
 """
 
 import ast
@@ -48,6 +49,14 @@ def _imports(tree: ast.Module) -> dict[str, str]:
             module = "." * node.level + (node.module or "")
             for a in node.names:
                 names[a.asname or a.name] = f"{module}.{a.name}"
+    # alias per assegnazione, nell'ordine del sorgente (`b = a` dopo `a = httpx.get`); il risultato di una chiamata no
+    assigns = (n for n in ast.walk(tree) if isinstance(n, ast.Assign | ast.AnnAssign))
+    for node in sorted(assigns, key=lambda n: n.lineno):
+        targets = node.targets if isinstance(node, ast.Assign) else [node.target]
+        head = _dotted(node.value).split(".")[0] if node.value else ""
+        if head in names or head == "open":
+            full = _resolve(node.value, names)
+            names.update({t.id: full for t in targets if isinstance(t, ast.Name)})
     return names
 
 
@@ -85,10 +94,10 @@ def _is_true(expr: ast.expr | None) -> bool:
     return isinstance(expr, ast.Constant) and expr.value is True
 
 
-NETWORK = {*(f"{m}.{f}" for m in ("httpx", "httpx2")  # httpx2: il fork usato dal client MCP
+NETWORK = {*(f"{m}.{f}" for m in ("httpx", "httpx2", "requests")  # httpx2: il fork usato dal client MCP
              for f in ("Client", "AsyncClient", "get", "post", "put", "patch", "delete", "head", "options", "request",
                        "stream")),
-           *(f"imap_tools{m}.{f}" for m in ("", ".mailbox") for f in ("MailBox", "MailBoxTls", "MailBoxUnencrypted")),
+           *(f"imap_tools{m}.{f}" for m in ("", ".mailbox") for f in ("MailBox", "MailBoxStartTls", "MailBoxUnencrypted")),
            "smtplib.SMTP", "smtplib.SMTP_SSL", "imaplib.IMAP4", "imaplib.IMAP4_SSL", "urllib.request.urlopen",
            "http.client.HTTPConnection", "http.client.HTTPSConnection", "socket.create_connection"}
 
@@ -97,10 +106,27 @@ def _no_value(expr: ast.expr | None) -> bool:
     return expr is None or (isinstance(expr, ast.Constant) and expr.value is None)
 
 
+# Indice del `timeout` tra gli argomenti posizionali (firme di Python 3.14 e imap_tools); negli altri è solo per nome.
+TIMEOUT_POSITION = {"smtplib.SMTP": 3, "imaplib.IMAP4": 2, "urllib.request.urlopen": 2, "http.client.HTTPConnection": 2,
+                    "socket.create_connection": 1,
+                    **{f"imap_tools{m}.{f}": 2 for m in ("", ".mailbox")
+                       for f in ("MailBox", "MailBoxStartTls", "MailBoxUnencrypted")}}
+
+
+def _timeout_missing(call: ast.Call, func: str) -> bool:
+    position = TIMEOUT_POSITION.get(func)
+    if position is not None:
+        if any(isinstance(a, ast.Starred) for a in call.args[:position + 1]):
+            return False  # *args: il valore non si vede, come **kwargs
+        if len(call.args) > position:
+            return _no_value(call.args[position])
+    return _no_value(_kw(call, "timeout")) and not _spread(call)
+
+
 def _network_without_timeout(files: Files) -> tuple[int, list[str]]:
-    """Client di rete trovati e quelli senza un `timeout=` vero (`timeout=None` è senza limite, come non darlo)."""
+    """Client di rete trovati e quelli senza un `timeout` vero (`timeout=None` è senza limite, come non darlo)."""
     found = [(n, c, f) for n, c, f in _calls(files) if f in NETWORK]
-    return len(found), [f"{n}:{c.lineno} {f}" for n, c, f in found if _no_value(_kw(c, "timeout")) and not _spread(c)]
+    return len(found), [f"{n}:{c.lineno} {f}" for n, c, f in found if _timeout_missing(c, f)]
 
 
 def test_20_network_clients_have_an_explicit_timeout() -> None:
@@ -225,6 +251,36 @@ def test_20_check_ignores_local_names() -> None:
     assert _network_without_timeout(_src(code)) == (0, [])
 
 
+def test_20_check_follows_assignment_aliases() -> None:
+    code = ("import httpx\nimport requests\nfrom smtplib import SMTP\n"
+            "get = httpx.get\nagain = get\nx = requests.get\nS: type = SMTP\n"
+            "def f():\n    C = httpx.Client\n    C()\n"
+            "get('u')\nagain('u')\nx('u')\nS('h')\n")
+    found, missing = _network_without_timeout(_src(code))
+    assert (found, len(missing)) == (5, 5)
+
+
+def test_20_check_assignment_of_a_result_is_not_an_alias() -> None:
+    code = "import httpx\nclient = httpx.Client(timeout=5)\nclient.get('u')\nget = store.get\nget('k')\n"
+    assert _network_without_timeout(_src(code)) == (1, [])
+
+
+def test_20_check_sees_a_positional_timeout() -> None:
+    code = ("import smtplib, imaplib, socket, urllib.request, http.client, imap_tools\n"
+            "smtplib.SMTP(h, p, n, 10)\nimaplib.IMAP4(h, p, 10)\nsocket.create_connection(a, 10)\n"
+            "urllib.request.urlopen(u, None, 10)\nhttp.client.HTTPConnection(h, p, 10)\n"
+            "imap_tools.MailBox(h, p, 10)\nimap_tools.MailBoxStartTls(h, p, 10)\nsmtplib.SMTP(*args)\n"
+            "smtplib.SMTP(h, p, n, None)\nsmtplib.SMTP_SSL(h, p, n, 10)\nsmtplib.SMTP(h, p)\n")
+    assert _network_without_timeout(_src(code)) == (11, ["finto.py:10 smtplib.SMTP", "finto.py:11 smtplib.SMTP_SSL",
+                                                         "finto.py:12 smtplib.SMTP"])
+
+
+def test_69_check_follows_assignment_aliases() -> None:
+    code = "import subprocess\nrun = subprocess.run\nrun(a, text=True)\nop = open\nop(p)\n"
+    assert _text_subprocesses_without_encoding(_src(code)) == (1, ["finto.py:3"])
+    assert _text_files_without_encoding(_src(code)) == (1, ["finto.py:5"])
+
+
 def test_69_check_sees_subprocess_in_every_form() -> None:
     code = ("import subprocess\nimport subprocess as sp\nfrom subprocess import run\nfrom subprocess import Popen as P\n"
             "subprocess.run(a, text=True)\nsp.check_output(a, text=True)\nrun(a, text=True)\nP(a, text=True)\n"
@@ -265,6 +321,7 @@ def _is_raw(expr: ast.expr, name: str) -> bool:
     return isinstance(expr, ast.Name) and expr.id == name
 
 
+@cache  # senza, si ripercorre tutto il progetto per ogni file
 def _project_errors() -> set[str]:
     """Nomi delle classi di eccezione definite nel progetto: il loro testo arriva all'utente così com'è."""
     return {n.name for _, tree in _trees(APP) for n in ast.walk(tree) if isinstance(n, ast.ClassDef)
