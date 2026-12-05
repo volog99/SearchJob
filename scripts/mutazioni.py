@@ -120,6 +120,15 @@ GUARDS = [
     Guard("errori-difetti-p5-d10", "searchjob/actions/investigate.py",
           "out[key] = without_exception_names(out[key])", "out[key] = out[key]",
           "tests/actions/test_investigate_log.py"),
+    # regola 165 (ripetuta in 724 e 727): i filtri riconoscono ogni eccezione caricata, non solo un elenco di suffissi;
+    # l'errore di uno strumento arriva al modello dell'assistente senza nomi da ripetere all'utente
+    Guard("165 727", "searchjob/actions/service.py",
+          'text = name.sub(lambda m: "" if m[0].endswith(":") else "errore", paren.sub("", text))', "text = text",
+          "tests/test_error_rules_165.py"),
+    Guard("165 727", "searchjob/actions/service.py",
+          "    if match := lead.match(text):", "    if match := None:", "tests/test_error_rules_165.py"),
+    Guard("724", "searchjob/assistant/tools.py",
+          "{without_exception_names(str(exc))[:200]}", "{str(exc)[:200]}", "tests/assistant/test_status_tool.py"),
 ]
 
 

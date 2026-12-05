@@ -128,6 +128,8 @@ def test_log_line_without_the_user_folder() -> None:
 @pytest.mark.parametrize("text", [  # falso positivo: indirizzi e frasi normali restano come sono
     "Gmail ha rifiutato la password (codice 535): crea una password per le app",
     "Apri https://esempio.it/pagina@sezione e riprova", "Il servizio Timeout Manager non risponde",
+    "Cerca su LinkedIn e GitHub annunci JavaScript o PowerPoint", "Leggi www.error.it e il file config.Empty.txt",
+    "Errore: la rete è lenta, e il server è pieno (Full) o vuoto (Empty)", "Non è grave, c'è solo un Warning",
 ])
 def test_ordinary_text_is_not_touched(text: str) -> None:
     assert without_exception_names(text) == text
@@ -143,7 +145,7 @@ def test_ai_text_without_exception_names() -> None:
 @pytest.mark.parametrize("text", [
     "Il server ha chiuso (SMTPServerDisconnected)", "Rifiutato: smtplib.SMTPRecipientsRefused",
     "Risposta imaplib.IMAP4.error: LOGIN failed", "Connessione IMAP4.abort durante la lettura",
-    "Nome del server sconosciuto (socket.gaierror)", "Nel Traceback (most recent call last): si vede il guasto",
+    "Nome del server sconosciuto (socket.gaierror)", "La rete risponde gaierror", "Nel Traceback (most recent call last): si vede il guasto",
 ])
 def test_ai_text_without_mail_and_socket_errors(text: str) -> None:
     out = without_exception_names(text)
