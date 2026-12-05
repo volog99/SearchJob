@@ -97,6 +97,16 @@ def test_search_then_save_one_attachment(client: TestClient, normal_user_token_h
     assert site.count("/bandi/bando.pdf") == 1  # già salvato: il sito non si rilegge
     listed = client.get(path(), headers=h).json()["items"]
     assert [i["document_id"] is not None for i in listed] == [True, False, False, False]
+    # l'annuncio riletto da una fonte riscrive `Job.data`: l'elenco va cercato di nuovo, il file salvato resta
+    job = db.get(Job, doc.job_id)
+    assert job is not None
+    db.refresh(job)
+    job.data = {"title": "Magazziniere"}
+    db.add(job)
+    db.commit()
+    after = client.get(path(), headers=h).json()
+    assert after == {"searched": False, "items": [{"url": None, "name": "bando.pdf", "label": None,
+                                                  "document_id": r.json()["document_id"]}]}
 
 
 def test_errors_stay_on_their_attachment(client: TestClient, normal_user_token_headers: dict[str, str], db: Session,
