@@ -18,7 +18,7 @@ Spec: [`../specs/2026-12-05-finestra-collaudo-design.md`](../specs/2026-12-05-fi
 dal capo il 05/12/2026 con la grafica del prototipo; decisioni di Carlo sui punti 2–5). Riuso:
 `docs/riuso/2026-12-05-ricerca-finestra-collaudo.md` (solo idee). Mockup: https://claude.ai/artifact/DWbVAeZRfGk4JxaKTueoR8
 
-**Stato:** piano in attesa dell'approvazione di Carlo.
+**Stato:** piano approvato da Carlo il 05/12/2026; F1 e F2 in corso.
 
 ## Global Constraints
 - Percorsi del backend relativi a `backend/searchjob/`; test in `backend/tests/`.
@@ -167,8 +167,8 @@ dal capo il 05/12/2026 con la grafica del prototipo; decisioni di Carlo sui punt
 - Modify: `docs/superpowers/plans/2026-12-05-collaudo-carlo-pagina.html` (colonna del capo e PR),
   `docs/superpowers/plans/2026-12-05-collaudo-carlo.md` (ambiente della copia: `SEARCHJOB_COLLAUDO_DIR` e
   `SEARCHJOB_COLLAUDO_COLONNA=carlo`; esiti con lo script e la finestra al posto di `stato` nella checklist; la
-  checklist vecchia lascia il posto a `docs/collaudo/voci.json`; per l'installazione del capo le due variabili nel
-  suo `.env`, scritte dal capo o dalla regia con il suo ok: i file `.env` non si toccano dagli agenti)
+  checklist vecchia lascia il posto a `docs/collaudo/voci.json`). I file `.env` non li tocca nessun agente: la regia
+  manda a Carlo al massimo 2 righe per il `.env` del capo
 - Test: `backend/tests/scripts/test_collaudo_cli.py`
 
 **Interfaces:**
@@ -195,4 +195,5 @@ registro qui sotto, retrospettiva in `docs/ottimizzazione/finestra-collaudo.md`.
 | Data | Passo | Esito |
 |---|---|---|
 | 05/12/2026 | Spec, mockup, riuso; controllo indipendente (7 alti corretti) | approvata dal capo con la grafica del prototipo |
-| 05/12/2026 | Piano | in attesa dell'ok di Carlo |
+| 05/12/2026 | Piano | approvato da Carlo; caratteri: ripiego Segoe UI / Cascadia Mono, i veri con #96 (non copiarli); `.env` mai toccato da agenti: a F4 la regia scrive a Carlo al massimo 2 righe per il `.env` del capo; prova reale con una copia e un `.env` in una cartella temporanea |
+| 05/12/2026 | F1 ∥ F2 | affidate |
