@@ -147,6 +147,26 @@ describe("filtri", () => {
     expect(matches(failed, "errori")).toBe(true)
     expect(matches(failed, "ai")).toBe(false)
   })
+
+  test("un ruolo AI senza modelli è un errore, il lavoro resta «fatto»", () => {
+    const notRun: Ev = {
+      type: "ai_non_usata",
+      role: "valutatore_lotto",
+      reason: "nessun_modello",
+    }
+    const [group] = run(
+      entry(task, "a3", "inizio", "a3"),
+      entry(notRun, "r4", "info", "a3"),
+      entry({ ...task, status: "fatto" }, "a3", "fine", "a3"),
+    ).groups
+    expect(statusOf(group.head!.event)?.word).toBe("fatto")
+    expect(visibleRows(group, "errori").map((r) => r.id)).toEqual(["r4"])
+    expect(visibleRows(group, "ai").map((r) => r.id)).toEqual(["r4"])
+    expect(matches(group, "errori")).toBe(true)
+    expect(phrase(notRun, { valutatore_lotto: "Valutatore" })).toBe(
+      "AI non usata: Valutatore · nessun modello AI collegato",
+    )
+  })
 })
 
 describe("frasi", () => {
@@ -157,6 +177,7 @@ describe("frasi", () => {
     ai,
     { type: "ai", role: "", provider: "", local: false },
     { type: "ai_salto", role: "", reason: "budget" },
+    { type: "ai_non_usata", role: "", reason: "tutti_saltati" },
     { type: "verifica", provider: "" },
     { type: "fonte", kind: "rss" },
     { type: "documento" },
