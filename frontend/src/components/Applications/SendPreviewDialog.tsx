@@ -22,6 +22,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog"
 import useCustomToast from "@/hooks/useCustomToast"
+import { formatDate } from "@/lib/dates"
 import { downloadDocument } from "@/lib/download"
 import { errorText } from "@/lib/errorText"
 import { K } from "@/lib/queryKeys"
@@ -194,7 +195,7 @@ function Outcome({ app }: { app: ApplicationOut }) {
         <AlertDescription>
           Candidatura inviata
           {app.sent_at
-            ? ` il ${new Date(app.sent_at).toLocaleDateString("it-IT")}`
+            ? ` il ${formatDate(app.sent_at)}`
             : ""}
           .
         </AlertDescription>
