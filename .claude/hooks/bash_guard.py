@@ -1,8 +1,16 @@
 #!/usr/bin/env python3
-"""Hook PreToolUse su Bash: ferma i comandi che hanno già causato errori (numeri di `docs/ottimizzazione/errori.md`).
+"""Hook PreToolUse su Bash e PowerShell: ferma i comandi che hanno già causato errori (numeri di
+`docs/ottimizzazione/errori.md`).
 
 Uscita 2 = comando bloccato, il motivo va all'assistente. Qualunque problema del hook stesso lascia passare.
-Si guarda solo la struttura del comando: il testo tra virgolette e negli heredoc non conta come comando.
+Si guarda solo la struttura del comando: il testo tra virgolette e negli heredoc non conta come comando (salvo
+quello dato a `powershell`/`pwsh`/`cmd`, che è il comando vero).
+Regole controllate: esito dei controlli prima di un commit (30, 256, 257, 626), `cat > /dev/null` (673, 701),
+`ruff format` (78), `sed -i` (230, 370), file generati enormi (228, 295, 617), script di avvio in pipe (192),
+`gh pr checks --watch` (372, 399), `pr.md` (577), `python -` dopo `||` (655), script Python con barre rovesciate
+(90, 330, 624, 692), riscritture CRLF (470, 640) e, in Bash e PowerShell, giunzioni e collegamenti simbolici dentro
+`.claude/worktrees/` (`New-Item -ItemType Junction|SymbolicLink`, `mklink /J|/D`, `ln -s`; errori-collaudo, che
+sostituisce la regola della 579). In PowerShell vale solo quest'ultima.
 Test: `backend/tests/scripts/test_hooks.py`.
 """
 import json
@@ -21,6 +29,29 @@ _SED_S = re.compile(r"(?<![\w.\-])s([/|#,:@!])((?:\\.|(?!\1)[^\\])*)\1((?:\\.|(?
 _CONDITION = {"if", "elif", "while", "until"}
 _COMMIT = re.compile(r"\bgit (-C \S+ )?(commit|push)\b|\bcommit\.sh\b")
 _PIPEFAIL = re.compile(r"set -[a-z]*o pipefail")
+_WORKTREE = re.compile(r"\.claude[\\/]+worktrees\b")
+# `ni` è l'alias PowerShell di New-Item; in Git Bash `/J` si scrive `//J`; le opzioni di `ln` in qualunque ordine
+_LINK = re.compile(r"\b(?:New-Item|ni)\b[^;|\n]*?-(?:Item)?Type[\s:]+['\"]?(?:Junction|SymbolicLink)\b"
+                   r"|\bmklink(?:\.exe)?\s+/+[JD]\b"
+                   r"|(?:^|[\s;&|(])ln(?:\s+-\S+)*?\s+(?:-[a-zA-Z]*s[a-zA-Z]*|--symbolic)(?=\s|$)", re.I)
+_SHELLS = re.compile(r"^(?:powershell|pwsh|cmd)(?:\.exe)?$", re.I)
+LINK_PROBLEM = ("nei worktree (`.claude/worktrees/`) niente giunzioni o collegamenti simbolici verso la cartella "
+                "principale: rimuovendo il worktree si cancella anche ciò a cui puntano. Serve il frontend? `bun install` "
+                "nel worktree, oppure lascia il controllo alla CI (errori-collaudo, sostituisce la regola della 579)")
+
+
+def links_in_worktree(command: str, cwd: str = "") -> bool:
+    """Il comando (Bash o PowerShell) crea una giunzione o un collegamento simbolico e la sessione è in un worktree
+    o lo nomina. Il testo tra virgolette conta solo se va a `cmd`/`powershell`/`pwsh` (messaggi di commit e di PR no);
+    una parola sola tra virgolette (`-ItemType "Junction"`) resta parola."""
+    if not _WORKTREE.search(cwd) and not _WORKTREE.search(command):
+        return False
+    for segment, _ in split(re.sub(r"(['\"])([\w-]+)\1", r"\2", command))[0]:
+        words = _bare(segment).lstrip("({ ").split()
+        shell = bool(words) and bool(_SHELLS.match(words[0].rsplit("/", 1)[-1]))
+        if _LINK.search(segment if shell else _bare(segment)):
+            return True
+    return False
 
 
 def split(command: str) -> tuple[list[tuple[str, str]], list[str]]:
@@ -155,9 +186,9 @@ def _guards(parts: list[tuple[str, str]], i: int, commits: list[int]) -> bool:
     return True
 
 
-def problems(command: str) -> list[str]:
+def problems(command: str, cwd: str = "") -> list[str]:
     parts, bodies = split(command)
-    found: list[str] = []
+    found: list[str] = [LINK_PROBLEM] if links_in_worktree(command, cwd) else []
     pipefail = bool(_PIPEFAIL.search(command.split("<<")[0]))
     set_e = bool(re.search(r"(^|[;\n])\s*set -[a-z]*e", command))
     commits = [i for i, (s, _) in enumerate(parts) if _COMMIT.search(_bare(s))]
@@ -236,8 +267,12 @@ def problems(command: str) -> list[str]:
 
 def main() -> int:
     try:
-        command = json.load(sys.stdin)["tool_input"]["command"]
-        found = problems(command)
+        payload = json.load(sys.stdin)
+        command, cwd = payload["tool_input"]["command"], str(payload.get("cwd") or "")
+        if payload.get("tool_name") == "PowerShell":  # le altre regole sono della sintassi di Bash
+            found = [LINK_PROBLEM] if links_in_worktree(command, cwd) else []
+        else:
+            found = problems(command, cwd)
     except Exception:  # un guasto del hook non ferma il lavoro
         return 0
     if not found:

@@ -1,0 +1,116 @@
+<title>Collaudo SearchJob</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: registro di collaudo letto da Carlo e dal capo
+   IDEA il foglio di collaudo di un'officina: ogni riga una casella, il quadro in alto dice a che punto siamo
+   PICTURE mappa a celle: una cella per funzione, colorata per esito, in 16 righe di gruppo
+   COLOUR bianco, inchiostro #101418, giallo #ffd84a solo dietro la cifra chiave, verde e rosso per gli esiti
+   TYPE Manrope 800 per titoli e cifre, Manrope 400/500 per il testo
+   LAYOUT laptop: titolo e cifre in alto, mappa a tutta larghezza, poi filtri e gruppi; telefono: tutto in colonna */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#101418);--ink:light-dark(#101418,#eef1f4);--mute:light-dark(#5b6670,#9aa6b1);--line:light-dark(#e3e7eb,#2a323a);--soft:light-dark(#f4f6f8,#171d23);--todo:light-dark(#d9dee3,#36404a);--ok:light-dark(#1f8a4c,#3fbf73);--ko:light-dark(#d23b2f,#ff6b5e);--wait:light-dark(#c98a00,#f0b429);--slab:#ffd84a}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Manrope,system-ui,sans-serif;overflow-x:clip;margin:0}
+.band{padding-block:clamp(24px,3.5vw,48px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font-weight:800;font-size:clamp(32px,4.4vw,48px);line-height:1.05;letter-spacing:-.02em;margin:0 0 8px}
+.lead{color:var(--mute);margin:0;max-width:62ch}
+.top{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:24px;align-items:end}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(7em,1fr));gap:12px}
+.fig1{padding:10px 12px;border-top:1px solid var(--line)}
+.fig1 b{display:block;font-weight:800;font-size:clamp(26px,3vw,36px);line-height:1.1;font-variant-numeric:tabular-nums;white-space:nowrap}
+.fig1 span{font-size:13px;color:var(--mute)}
+.fig1.key b{background:var(--slab);color:#101418;display:inline-block;padding:0 8px}
+.map{margin-top:28px;display:grid;gap:6px}
+.mrow{display:grid;grid-template-columns:11em minmax(0,1fr) 5.5em;gap:12px;align-items:center;font-size:14px}
+.mrow a{color:var(--ink);text-decoration:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mrow a:hover{text-decoration:underline}
+.cells{display:flex;flex-wrap:wrap;gap:2px}
+.c{width:9px;height:14px;background:var(--todo);border-radius:1px}
+.c.ok{background:var(--ok)}.c.ko{background:var(--ko)}.c.wait{background:var(--wait)}
+.c.ext{box-shadow:inset 0 -3px 0 var(--ink)}
+.cnt{font-size:13px;color:var(--mute);text-align:right;font-variant-numeric:tabular-nums}
+.legend{display:flex;flex-wrap:wrap;gap:16px;font-size:13px;color:var(--mute);margin-top:12px}
+.legend i{display:inline-block;width:10px;height:14px;margin-right:6px;vertical-align:-2px;background:var(--todo)}
+.tools{display:flex;flex-wrap:wrap;gap:10px;align-items:center;background:var(--soft);border-block:1px solid var(--line)}
+.tools input,.tools select{font:inherit;font-size:16px;padding:8px 10px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink)}
+.tools input{flex:1 1 16em}
+.tools .n{font-size:13px;color:var(--mute);margin-left:auto}
+details.g{border-bottom:1px solid var(--line)}
+details.g summary{cursor:pointer;list-style:none;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;padding:14px 0;font-weight:700;font-size:19px}
+details.g summary::-webkit-details-marker{display:none}
+details.g summary small{font-weight:500;font-size:13px;color:var(--mute);font-variant-numeric:tabular-nums}
+.scroll{overflow-x:auto;padding-bottom:16px}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th{text-align:left;font-weight:700;font-size:13px;color:var(--mute);border-bottom:1px solid var(--line);padding:6px 8px}
+td{border-bottom:1px solid var(--line);padding:7px 8px;vertical-align:top}
+td.id{font-weight:700;white-space:nowrap;font-variant-numeric:tabular-nums}
+.st{display:inline-block;min-width:4.6em;text-align:center;font-size:13px;font-weight:700;border-radius:4px;padding:1px 6px;background:var(--todo);color:var(--ink);white-space:nowrap}
+.st.ok{background:var(--ok);color:#fff}.st.ko{background:var(--ko);color:#fff}.st.wait{background:var(--wait);color:#101418}
+.ex{font-size:12px;font-weight:700;white-space:nowrap}
+.ex.hot{color:var(--ko)}
+.note{color:var(--ko);font-size:13px}
+.empty{color:var(--mute);padding:24px 0}
+footer{color:var(--mute);font-size:13px}
+@media(max-width:760px){.top{grid-template-columns:1fr}.mrow{grid-template-columns:7.5em minmax(0,1fr) 4.5em}}
+@media(max-width:600px){table{font-size:13px}th,td{padding:6px 4px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:2px 0}.stack td::before{content:attr(data-l);color:var(--mute);font-size:12px;flex:none}}
+</style>
+
+<section class="band"><div class="wrap">
+  <div class="top">
+    <div>
+      <h1>Collaudo di SearchJob</h1>
+      <p class="lead" id="lead">Ogni funzione, tasto e lavoro dell'app, provato con dati reali prima del collaudo del capo. Una casella per riga: verde provata, rossa difetto, gialla in attesa di un dato o di un permesso.</p>
+    </div>
+    <div class="figs" id="figs"></div>
+  </div>
+  <div class="map" id="map" aria-label="Mappa degli esiti per gruppo"></div>
+  <div class="legend"><span><i></i>da fare</span><span><i style="background:var(--ok)"></i>provata</span><span><i style="background:var(--ko)"></i>difetto</span><span><i style="background:var(--wait)"></i>in attesa</span><span><i style="box-shadow:inset 0 -3px 0 var(--ink)"></i>esce dal PC o cancella</span></div>
+</div></section>
+
+<section class="band tools" style="padding-block:14px"><div class="wrap" style="display:flex;flex-wrap:wrap;gap:10px;width:100%">
+  <input id="q" type="search" placeholder="Cerca id, pagina o elemento" aria-label="Cerca">
+  <select id="fs" aria-label="Esito"><option value="">Tutti gli esiti</option><option value="todo">Da fare</option><option value="ok">Provate</option><option value="ko">Difetti</option><option value="wait">In attesa</option></select>
+  <select id="fe" aria-label="Esterno"><option value="">Tutto</option><option value="hot">Solo invii e cancellazioni</option><option value="ai">Con AI</option><option value="rete">Con rete</option></select>
+  <span class="n" id="n"></span>
+</div></section>
+
+<section class="band" style="padding-top:8px"><div class="wrap" id="groups"><p class="empty">Caricamento della checklist…</p></div></section>
+<section class="band" style="padding-top:0"><div class="wrap"><footer id="foot">Pagina privata, senza dati personali: esiti dettagliati e screenshot restano sul PC.</footer></div></section>
+
+<script>
+{
+const NAMES={G01:"Avvio e accesso",G02:"Onboarding e profilo",G03:"Documenti e identità",G04:"Preferenze e banca risposte",G05:"CV e lettere",G06:"Fonti",G07:"Ricerca e annunci",G08:"Aziende e contatti",G09:"Candidature e invii",G10:"AI e Assistente",G11:"Connettori, plugin e MCP",G12:"Organizzazione",G13:"Impostazioni",G14:"Lavori pianificati",G15:"Monitor ed errori",G16:"Operazioni distruttive"};
+const LABEL={todo:"da fare",ok:"✅ ok",ko:"❌ difetto",wait:"⏸ attesa"};
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const st=r=>{const s=String(r.stato||"").toLowerCase();if(s.includes("✅")||s==="ok")return"ok";if(s.includes("❌")||s==="ko"||s.includes("difett"))return"ko";if(s.includes("⏸")||s.includes("attesa")||s.includes("pausa"))return"wait";return"todo"};
+const hot=r=>/INVIO|CANC/.test(r.esterno||"");
+const gk=r=>String(r.g||"").slice(0,3);
+let rows=[],meta={};
+const figs=document.getElementById("figs"),map=document.getElementById("map"),groups=document.getElementById("groups");
+function count(list){const c={todo:0,ok:0,ko:0,wait:0};list.forEach(r=>c[st(r)]++);return c}
+function head(){
+  const c=count(rows),done=c.ok+c.ko,pct=rows.length?Math.round(100*done/rows.length):0;
+  figs.innerHTML=[["key",pct+"%","provato"],["",c.ok,"ok"],["",c.ko,"difetti"],["",c.wait,"in attesa"],["",rows.length,"righe"]].map(([k,v,l])=>`<div class="fig1 ${k}"><b>${esc(v)}</b><span>${esc(l)}</span></div>`).join("");
+  const keys=[...new Set(rows.map(gk))].sort();
+  map.innerHTML=keys.map(k=>{const L=rows.filter(r=>gk(r)===k),cc=count(L);return `<div class="mrow"><a href="#${k}">${esc(k)} ${esc(NAMES[k]||"")}</a><div class="cells">${L.map(r=>`<span class="c ${st(r)}${hot(r)?" ext":""}" title="${esc(r.id)} ${esc(r.elemento)}"></span>`).join("")}</div><span class="cnt">${cc.ok+cc.ko}/${L.length}</span></div>`}).join("");
+}
+function body(){
+  const q=document.getElementById("q").value.trim().toLowerCase(),fs=document.getElementById("fs").value,fe=document.getElementById("fe").value;
+  const ok=r=>(!q||[r.id,r.pagina,r.elemento,r.prova].join(" ").toLowerCase().includes(q))&&(!fs||st(r)===fs)&&(!fe||(fe==="hot"?hot(r):fe==="ai"?/AI/.test(r.esterno||""):/rete/.test(r.esterno||"")));
+  const vis=rows.filter(ok);document.getElementById("n").textContent=vis.length+" di "+rows.length+" righe";
+  const keys=[...new Set(vis.map(gk))].sort();
+  if(!keys.length){groups.innerHTML='<p class="empty">Nessuna riga con questi filtri.</p>';return}
+  const open=!!(q||fs||fe);
+  groups.innerHTML=keys.map(k=>{const L=vis.filter(r=>gk(r)===k),cc=count(rows.filter(r=>gk(r)===k));
+    return `<details class="g" id="${k}"${open?" open":""}><summary><span>${esc(k)} ${esc(NAMES[k]||"")}</span><small>${cc.ok} ok · ${cc.ko} difetti · ${cc.todo+cc.wait} da fare</small></summary><div class="scroll"><table class="stack"><thead><tr><th>Id</th><th>Pagina</th><th>Elemento</th><th>Come si prova</th><th>Atteso</th><th>Esce</th><th>Esito</th></tr></thead><tbody>${L.map(r=>`<tr><td class="id" data-l="Id">${esc(r.id)}</td><td data-l="Pagina">${esc(r.pagina)}</td><td data-l="Elemento">${esc(r.elemento)}</td><td data-l="Prova">${esc(r.prova)}</td><td data-l="Atteso">${esc(r.atteso)}</td><td data-l="Esce"><span class="ex${hot(r)?" hot":""}">${esc(r.esterno==="no"?"":r.esterno)}</span></td><td data-l="Esito"><span class="st ${st(r)}">${esc(LABEL[st(r)])}</span>${r.nota?`<div class="note">${esc(r.nota)}</div>`:""}</td></tr>`).join("")}</tbody></table></div></details>`}).join("");
+}
+function jump(){const h=location.hash.slice(1);if(/^G\d\d$/.test(h)){const d=document.getElementById(h);if(d){d.open=true;d.scrollIntoView()}}}
+["q","fs","fe"].forEach(id=>document.getElementById(id).addEventListener("input",body));
+addEventListener("hashchange",jump);
+Promise.all([fetch("checklist.json").then(r=>r.json()),fetch("meta.json").then(r=>r.json()).catch(()=>({}))]).then(([d,m])=>{rows=Array.isArray(d)?d:[];meta=m||{};if(meta.aggiornato)document.getElementById("foot").textContent="Aggiornata il "+meta.aggiornato+(meta.fase?" · "+meta.fase:"")+". Pagina privata, senza dati personali: esiti dettagliati e screenshot restano sul PC.";head();body();jump()}).catch(()=>{groups.innerHTML='<p class="empty">Checklist non disponibile: il file dei dati non si è caricato.</p>'});
+}
+</script>

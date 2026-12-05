@@ -12,9 +12,19 @@ gira il browser. L'app Ollama dell'utente è rimasta accesa; con **zero modelli 
 `"models":[]`, controllato prima di aprire il browser e alla fine) vale lo stesso di «Ollama spento».
 
 ## Non provato dal vivo
-- Una riga AI «in corso» **vista nella finestra** (la lettura con Ollama è del giro senza browser).
-- Scoperta di fonti e aziende, link morti (le fonti di serie non li controllano), import a mano, ripiego AI,
-  affinità (modello non scaricato): li coprono i test di `backend/tests/monitor/test_emit_other.py`.
+Decisione di Carlo (05/12/2026): queste voci restano «non provato dal vivo» finché il collaudo non le vede nella
+finestra; oggi le coprono solo i test di `backend/tests/monitor/test_emit_other.py`. Ognuna è una riga MON della
+checklist del collaudo (`docs/superpowers/plans/2026-12-05-collaudo-carlo-checklist.json`, gruppo G15).
+
+| Voce | Stato |
+|---|---|
+| Scoperta di fonti | non provato dal vivo |
+| Aziende (ricerca delle aziende) | non provato dal vivo |
+| Link morti (le fonti di serie non li controllano) | non provato dal vivo |
+| Importazione a mano | non provato dal vivo |
+| Ripiego AI (passaggio a un altro modello) | non provato dal vivo |
+| Affinità (modello non scaricato) | non provato dal vivo |
+| Righe AI «in corso» viste nella finestra (la lettura con Ollama è del giro senza browser) | non provato dal vivo |
 
 ## Finestra vera
 | Schermata | Che cosa mostra |
@@ -37,7 +47,7 @@ all'uscita). Nessun `Traceback` nel log del server.
    salto da pubblicare).
 2. **L'avviso «Connessione ripristinata»** copre titolo e «Pausa» nella finestra stretta (schermata 07).
 3. **Contatore in alto in ritardo:** mostra «0 in corso» mentre il gruppo è «in corso» (schermata 02): lo stato si
-   chiede ogni 5 s.
+   chiede ogni 5 s, quindi il ritardo del contatore arriva fino a 5 secondi.
 
 ## Giro senza browser, punto per punto
 | Punto | Esito |
