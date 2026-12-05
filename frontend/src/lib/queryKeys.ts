@@ -44,6 +44,8 @@ export const K = {
   aiEstimate: "ai-estimate",
   aiRoles: "ai-roles",
   appSettings: "app-settings",
+  monitorStatus: "monitor-status",
+  monitorRoles: "monitor-roles",
   maintenance: "maintenance",
   startupStatus: "startup-status",
   updates: "updates",
