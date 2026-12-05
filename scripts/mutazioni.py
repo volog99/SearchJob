@@ -52,8 +52,37 @@ def _pytest(root: Path, tests: list[str]) -> int:
                           env=env, capture_output=True, timeout=600, check=False).returncode
 
 
+def _backup(path: Path) -> Path:
+    return path.with_name(path.name + ".mutazione")
+
+
+def _restore(path: Path) -> None:
+    _backup(path).replace(path)
+
+
+def _recover(guards: list[Guard], root: Path) -> list[str]:
+    """Una copia rimasta vuol dire che un giro è stato interrotto: il file torna com'era, a meno che nel frattempo
+    sia stato cambiato (allora non si sovrascrive e si segnala)."""
+    found = []
+    for file in dict.fromkeys(g.file for g in guards):
+        path = root / file
+        if not _backup(path).is_file():
+            continue
+        saved = _backup(path).read_bytes().decode("utf-8")
+        current = path.read_bytes().decode("utf-8")
+        mutated = {saved.replace(g.original, g.mutated) for g in guards if g.file == file}
+        if current == saved or current in mutated:
+            _backup(path).replace(path)
+            sys.stderr.write(f"mutazioni: ripristinato {file} dopo un giro interrotto\n")
+        else:
+            found.append(f"{file}: è rimasta la copia {_backup(path).name} ma il file è cambiato: controlla a mano")
+    return found
+
+
 def run(guards: list[Guard], root: Path = BACKEND) -> list[str]:
     """I problemi trovati; elenco vuoto = ogni mutazione è rilevata."""
+    if stale := _recover(guards, root):
+        return stale
     # prima sugli originali: un test rotto o inesistente farebbe sembrare «rilevata» ogni mutazione
     if _pytest(root, sorted({g.test for g in guards})) != 0:
         return ["i test delle guardie falliscono già sul codice originale"]
@@ -65,11 +94,12 @@ def run(guards: list[Guard], root: Path = BACKEND) -> list[str]:
         if text.count(guard.original) != 1:
             found.append(f"{guard.file} (errori {guard.errors}): il testo originale non compare una volta sola")
             continue
+        _backup(path).write_bytes(source)  # su disco prima di mutare: sopravvive a un processo ucciso
         try:
             path.write_bytes(text.replace(guard.original, guard.mutated).encode("utf-8"))
             code = _pytest(root, [guard.test])
         finally:
-            path.write_bytes(source)
+            _restore(path)
         if code != 1:  # 1 = test falliti; 0 = verde senza la guardia; altro = il test non è partito
             found.append(f"{guard.file} (errori {guard.errors}): mutazione NON rilevata da {guard.test} "
                          f"(pytest {code})")

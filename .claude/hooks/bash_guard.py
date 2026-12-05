@@ -9,12 +9,15 @@ import json
 import re
 import sys
 
-_HEREDOC = re.compile(r"<<-?\s*(['\"]?)(\w+)\1")
+_HEREDOC = re.compile(r"(?<!<)<<(?!<)-?\s*(['\"]?)(\w+)\1")  # non `<<<`
 _PYTHON = re.compile(r"^(?:\S*[/\\])?(?:python3?(?:\.exe)?|py)$")
 _WRAPPERS = {"timeout", "env", "nohup", "bash", "sh", "uv", "run", "uvx", "time", "exec"}
-# comandi il cui esito conta prima di un commit
-_CHECK = re.compile(r"\b(pytest|ruff|mypy(\.sh)?|quick\.sh|check\.sh|prepr\.sh|e2e\.sh|biome|tsc|alembic check|"
-                    r"bun (run )?(lint|test|test:unit|typecheck|build))\b")
+# programmi il cui esito conta prima di un commit; per alcuni solo con certi sottocomandi (i formattatori no)
+_CHECKS = {"pytest", "mypy", "mypy.sh", "quick.sh", "check.sh", "prepr.sh", "e2e.sh", "tsc"}
+_SUBCOMMANDS = {"ruff": {"check"}, "biome": {"check", "lint", "ci"}, "alembic": {"check"},
+                "bun": {"lint", "test", "test:unit", "typecheck", "build"}}
+_LEADING = {"!", "if", "then", "do", "else", "while", "bunx", "npx"}
+_SED_S = re.compile(r"(?<![\w.\-])s([/|#,:@!])((?:\\.|(?!\1)[^\\])*)\1((?:\\.|(?!\1)[^\\])*)\1")
 _COMMIT = re.compile(r"\bgit (-C \S+ )?(commit|push)\b|\bcommit\.sh\b")
 _PIPEFAIL = re.compile(r"set -[a-z]*o pipefail")
 
@@ -27,7 +30,7 @@ def split(command: str) -> tuple[list[tuple[str, str]], list[str]]:
         line = lines[i]
         kept.append(line)
         i += 1
-        for _, word in _HEREDOC.findall(line):
+        for _, word in _heredocs(line):
             body = []
             while i < len(lines) and lines[i].strip() != word:
                 body.append(lines[i])
@@ -68,9 +71,28 @@ def _bare(segment: str) -> str:
 
 
 def _heredocs(segment: str) -> list[tuple[str, str]]:
-    """Gli heredoc aperti dal pezzo (non quelli citati dentro una stringa)."""
+    """Gli heredoc aperti dal pezzo (non quelli citati dentro una stringa, né `<<` dentro `$((…))`)."""
     quoted = r"(<<-?\s*)?('[^']*'|\"(?:\\.|[^\"\\])*\")"
-    return _HEREDOC.findall(re.sub(quoted, lambda m: m[0] if m[1] else "''", segment))
+    bare = re.sub(quoted, lambda m: m[0] if m[1] else "''", segment)
+    return _HEREDOC.findall(re.sub(r"\(\(.*?\)\)", "", bare))
+
+
+def _is_check(segment: str) -> bool:
+    """Il pezzo esegue un controllo (programma e sottocomando), non lo nomina soltanto."""
+    words = _bare(segment).lstrip("({ ").split()
+    while words and (re.fullmatch(r"\w+=.*|-\S+|\d+[smh]?", words[0]) or words[0] in _WRAPPERS | _LEADING
+                     or _PYTHON.match(words[0])):
+        flag = words.pop(0)
+        if flag in ("--directory", "--project") and words:
+            words.pop(0)
+    if not words:
+        return False
+    program = words[0].rsplit("/", 1)[-1]
+    if program in _CHECKS:
+        return True
+    arguments = [w for w in words[1:] if not w.startswith("-")]
+    wanted = _SUBCOMMANDS.get(program, set())
+    return bool(wanted.intersection(arguments[:3] if program == "bun" else arguments[:1]))
 
 
 def _program(segment: str) -> str:
@@ -111,7 +133,7 @@ def problems(command: str) -> list[str]:
     for i, (segment, op) in enumerate(parts):
         bare, program = _bare(segment), _program(segment)
         # 30, 256, 257, 626: l'esito di un controllo si perde prima del commit
-        if _CHECK.search(bare) and any(c > i for c in commits) and not _COMMIT.search(bare):
+        if _is_check(segment) and any(c > i for c in commits) and not _COMMIT.search(bare):
             if op == "|" and not pipefail:
                 found.append("l'esito di un controllo passa da una pipe e poi c'è un commit: usa `set -o pipefail;` "
                              "o lancia il commit dopo aver letto l'esito (regole 30, 257, 626)")
@@ -123,8 +145,10 @@ def problems(command: str) -> list[str]:
                 found.append("il comando di mutate.sh non passa da una pipe senza `set -o pipefail` (regola 626)")
         # 370, 230: sed che riscrive file
         if program == "sed" and re.search(r"\s(-[a-zA-Z]*i\S*|--in-place)(\s|$)", bare):
-            if re.search(r"\\\\|\\[ntr](?![a-zA-Z])", segment):
-                found.append("sed -i con \\n, \\t o \\\\ scrive caratteri veri: usa lo strumento Edit (regola 370)")
+            # solo il testo nuovo di s/…/…/: `s/\r$//` (togliere i CRLF) è lecito
+            if any(re.search(r"\\[\\ntr]", m[3]) for m in _SED_S.finditer(segment)):
+                found.append("sed -i con \\n, \\t o \\\\ nel testo nuovo scrive caratteri veri: usa lo strumento Edit "
+                             "(regola 370)")
             if re.search(r"(?:\s|-e\s*)['\"]?\d+(,(\d+|\$))?\s*[sdiac](?![a-zA-Z.])", segment):
                 found.append("sed -i per numero di riga: usa un'ancora di testo o lo strumento Edit (regola 230)")
         # 228, 295, 617: righe da decine di KB nel contesto
@@ -147,7 +171,8 @@ def problems(command: str) -> list[str]:
         # 655
         if op == "||" and _PYTHON.match(program) and re.search(r"\s-(\s|$)", bare) and i + 1 < len(parts) \
                 and "<<" in parts[i + 1][0]:
-            found.append("l'heredoc va solo al comando dopo `||`: il primo `python -` resta appeso (regola 655)")
+            found.append("l'heredoc va solo al comando dopo `||`: il primo `python -` resta appeso; si scrive `py -3 -I - <<'EOF'` "
+                         "(regola 655)")
 
     for code in _python_code(parts, bodies):
         writes = _writes(code)

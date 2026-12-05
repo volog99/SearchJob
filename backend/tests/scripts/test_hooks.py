@@ -26,6 +26,12 @@ guard = _load("bash_guard")
 stop = _load("stop_guard")
 
 BLOCKED = {
+    "370-barra": "sed -i 's|a|b\\\\c|g' a.py",
+    "30-python-m": "uv run python -m pytest -q | tail -1 && git commit -m x",
+    "30-bun": "cd frontend && bun run test:unit | tail -3; git push",
+    "30-dopo-here-string": "grep -c a <<< \"$x\"\npytest -q | tail -1; git commit -m x",
+    "30-dopo-aritmetica": "echo $((1<<n))\npytest -q | tail -1; git commit -m x",
+    "30-dopo-citazione": "echo 'a <<EOF'\npytest -q | tail -1; git commit -m x",
     "30": "uv run pytest tests/x.py -q | tail -1; scripts/commit.sh 'x'",
     "256": "bun run lint >/dev/null 2>&1; scripts/commit.sh 'x'",
     "256-a-capo": "bun run lint\ngit commit -m x",
@@ -52,6 +58,14 @@ BLOCKED = {
 }
 
 ALLOWED = [
+    "sed -i 's/\\r$//' a.py",
+    "sed -i -e 's/\\t/  /g' a.py",
+    "cat scripts/check.sh | head && git commit -m x",
+    "grep -rn pytest docs | head; git push",
+    "ruff format a.py; git commit -m x",
+    "uv run ruff format a.py | tail -1 && scripts/commit.sh x",
+    "bunx biome format --write a.ts; git commit -m x",
+    "grep -n 'sed -i' <<< \"$x\"",
     "uv run pytest tests/x.py -q | tail -5",
     "set -o pipefail; scripts/quick.sh | tail -3 && scripts/commit.sh 'x'",
     "uv run ruff check a.py && scripts/commit.sh 'x'",
@@ -102,6 +116,14 @@ def test_bash_guard_exit_codes() -> None:
     assert bad.returncode == 2 and "pr-<tappa>.md" in bad.stderr
     assert _hook("bash_guard", {"tool_name": "Bash", "tool_input": {"command": "ls"}}).returncode == 0
     assert _hook("bash_guard", {}).returncode == 0  # input inatteso: non blocca
+
+
+def test_the_messages_say_the_allowed_form(repo: Path) -> None:
+    assert "py -3 -I - <<'EOF'" in guard.problems(BLOCKED["655"])[0]
+    (repo / "a.txt").write_bytes(b"a\r\n")
+    fix = next(p for p in stop.problems(repo) if "CRLF" in p)
+    command = fix.split("`")[1]
+    assert command.startswith("sed -i") and guard.problems(command) == []
 
 
 def test_the_hooks_are_registered() -> None:

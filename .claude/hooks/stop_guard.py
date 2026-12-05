@@ -40,7 +40,8 @@ def problems(cwd: Path) -> list[str]:
         if re.search(r"w/(crlf|mixed)", info) and "eol=crlf" not in info:
             crlf.append(name)
     if crlf:
-        found.append(f"file con fine riga CRLF: {', '.join(sorted(set(crlf))[:8])}")
+        found.append(f"file con fine riga CRLF: {', '.join(sorted(set(crlf))[:8])} (si correggono con "
+                     "`sed -i 's/\\r$//' <file>`)")
     return found
 
 

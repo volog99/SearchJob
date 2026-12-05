@@ -3,6 +3,8 @@
 import importlib.util
 from pathlib import Path
 
+import pytest
+
 ROOT = Path(__file__).parents[3]
 _spec = importlib.util.spec_from_file_location("mutazioni", ROOT / "scripts" / "mutazioni.py")
 assert _spec and _spec.loader
@@ -42,3 +44,32 @@ def test_every_listed_guard_still_applies() -> None:
         text = (mutazioni.BACKEND / guard.file).read_text(encoding="utf-8")
         assert text.count(guard.original) == 1, (guard.file, guard.original)
         assert (mutazioni.BACKEND / guard.test.split("::")[0]).is_file(), guard.test
+
+
+def test_an_interrupted_run_is_restored_at_the_next_start(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    guards = _project(tmp_path, STRONG)
+    real = mutazioni._pytest
+
+    def killed(root: Path, tests: list[str]) -> int:
+        if (root / "app.py").read_bytes() != GUARD.encode():
+            raise KeyboardInterrupt
+        return real(root, tests)
+
+    monkeypatch.setattr(mutazioni, "_pytest", killed)
+    monkeypatch.setattr(mutazioni, "_restore", lambda *_: None)  # come un processo ucciso: nessun `finally`
+    with pytest.raises(KeyboardInterrupt):
+        mutazioni.run(guards, tmp_path)
+    assert (tmp_path / "app.py").read_bytes() != GUARD.encode()
+    monkeypatch.undo()
+    assert mutazioni.run(guards, tmp_path) == []
+    assert (tmp_path / "app.py").read_bytes() == GUARD.encode()
+    assert list(tmp_path.glob("*.mutazione")) == []
+
+
+def test_a_file_changed_after_the_interruption_is_not_overwritten(tmp_path: Path) -> None:
+    guards = _project(tmp_path, STRONG)
+    (tmp_path / "app.py.mutazione").write_bytes(GUARD.encode())
+    (tmp_path / "app.py").write_bytes(b"lavoro nuovo\n")
+    found = mutazioni.run(guards, tmp_path)
+    assert found and "app.py.mutazione" in found[0]
+    assert (tmp_path / "app.py").read_bytes() == b"lavoro nuovo\n"
