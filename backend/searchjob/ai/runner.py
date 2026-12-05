@@ -91,10 +91,10 @@ def unattended(on: bool = True) -> Iterator[None]:
         _unattended.reset(token)
 
 
-def auto_task(fn: Callable[..., dict]) -> Callable[..., dict]:
+def auto_task(fn: Callable[..., dict[str, Any]]) -> Callable[..., dict[str, Any]]:
     """Lavoro in coda che vale automatico quando chi lo accoda mette `auto` nel payload (non per i clic)."""
     @functools.wraps(fn)
-    def run(payload: dict, *args: Any, **kwargs: Any) -> dict:
+    def run(payload: dict[str, Any], *args: Any, **kwargs: Any) -> dict[str, Any]:
         with unattended(bool(payload.get("auto"))):
             return fn(payload, *args, **kwargs)
 
