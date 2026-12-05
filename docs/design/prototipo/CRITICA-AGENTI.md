@@ -539,3 +539,35 @@ Conflitti con le correzioni dei blocchi (vince l'utente; della correzione resta 
   suoi riquadri sono entrati nel catalogo di `tinte.py` con quel significato.
 - Pubblicata `1796508196-1c8d` sopra `1796504333-f690`. Controlli: `crawl.py` 4999 elementi su 80 rotte, 0 guasti;
   `keys.py` 102 OK; `tinte.py` 0 errori.
+
+## Modifiche dell'utente portate (seconda volta, 05/12/2026)
+Decisione dell'utente: la fonte di verità è l'artefatto. La live `1796509077-cdd9` (fatta con i commenti applicati
+da Claude nell'artefatto sopra la nostra `1796508196-1c8d`) è stata salvata su disco con `read_file` (`paths`) e
+confrontata con la base ricostruita da `main` (`build.py`). Diff: 1 blocco di stile e 17 di script, tutti in
+`index.src.html`, portati in automatico con un'ancora di una riga per blocco; nessun conflitto (il sorgente non era
+cambiato dalla pubblicazione). Commenti letti: voto 1–10 (meteo rifiutato, scelto il quadrante «A»), criteri e pesi
+a 4 livelli; quelli della prima volta erano già portati.
+- Stile: `vchip`, `vpick`, `f-best` e `f-gauge` per il voto, `tr.cg` (gruppi di criteri), `f-seg.lvl` (4 livelli).
+- Voto: `VLAB`, `vOf` (punteggio / 10 arrotondato, da 1 a 10), `vS` (soglia come voto), `vCol`, `dial` (quadrante
+  SVG a 10 tacche con lancetta, doppio anello sul 10), `vChip`, `vPick` (10 pulsanti che salvano `soglia = voto×10−5`
+  nel Registro con Annulla). `fScore` mostra quadrante, voto ed etichetta.
+- Mappa: i cerchi mostrano il voto; legenda «numero = voto su 10». Pannello: «voto 7 o più» nel riquadro dei nuovi
+  migliori e nel numero in alto. Annunci: colonna «Voto», riga «Sotto il voto 7», dettaglio con quadrante grande,
+  «/10», scala 1–10 con «avvisi da 7», «Perché 9/10»; `wvEval` anima il voto.
+- Preferenze › Soglia e Impostazioni › Valutazione › Soglia: `vPick` al posto del campo «su 100» e del metro.
+- Criteri e pesi: `LVN`, `LVV` (punti per livello), `lvlc` (radiogroup a 4 livelli che salva con `stSet`); 6 criteri
+  nuovi (`w.fresh`, `w.ben`, `w.plus`, `w.exp`, `w.agz`, `w.ora`) con valori iniziali e nomi per il Registro;
+  gruppi «A favore», «Contro», «Tetto al punteggio».
+- Annunci poco affidabili: stessi livelli, 3 segnali nuovi (`a.nopay`, `a.vague`, `a.mail`), gruppi «Annunci fermi o
+  vecchi» e «Annunci fatti male»; il campo dei giorni di «annuncio vecchio» diventa testo.
+- Statistiche: «Voti degli annunci», un riquadro per voto da 10 a 1 con il suo quadrante.
+
+Fatto da noi sopra la live:
+- Tolta dal Registro (`ST.log`, id 4) la voce «Profilo dai documenti», orfana dopo che l'utente ha tolto il riquadro
+  «Dati dai documenti» da Impostazioni › Generale. Pubblicata `1796510537-181e` sopra `1796509077-cdd9`.
+- `tinte.py`: nel catalogo «Voti degli annunci» (valutazione) sostituisce «Punteggi degli annunci»; la regola non
+  cambia.
+- Lasciate come le ha messe l'utente: 9 righe vuote con soli spazi dentro le tabelle dei criteri (resti delle righe
+  tolte, innocue) e la voce del Registro «Soglia 70 → 65 su 100», che con il voto andrebbe riscritta: punto aperto
+  in `MODIFICHE-UTENTE.md`.
+- Controlli: `crawl.py` 5217 elementi su 80 rotte, 0 guasti; `keys.py` 102 OK; `tinte.py` 36 riquadri, 0 errori.

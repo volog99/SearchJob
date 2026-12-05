@@ -1,0 +1,338 @@
+<title>Mockup — finestra del collaudo</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500&family=Inter:opsz,wght@14..32,400;14..32,500;14..32,600&display=swap" rel="stylesheet">
+<style>
+/* VOICE lavoro: finestra di servizio di SearchJob, seria e densa
+   IDEA la finestra piccola a parte, come il Monitor, con la grafica del «Prototipo SearchJob» (variante F, strumento di precisione)
+   PICTURE tre cornici di browser a 560 px, contenuto completo con dati finti
+   COLOUR antracite neutra #141518/#191A1D/#1F2023/#25272A, testo #EFF0F3, azione primaria bianca; arancio non usato (solo lancetta su una scala)
+   TYPE Inter (cifre tabellari) + Geist Mono solo per id e codici
+   LAYOUT laptop largo: tre colonne; 720 px: due + una; telefono: una sotto l'altra */
+:root{color-scheme:dark;--page:#141518;--bg:#141518;--s1:#191A1D;--s2:#1F2023;--s3:#25272A;--s4:#2A2C2F;--line:#2A2C2F;--line2:#35373A;--edge:#303235;--field:#737477;--zx:#9C9EA2;--tx:#EFF0F3;--tx2:#C9CBCD;--tx3:#B8B9BB;--txd:#8B8C8F;--ok:#7BCBA1;--ok-s:#1A2A22;--wa:#E6C873;--wa-s:#2B2618;--er:#EB817F;--er-s:#2E1C1D;--info:#8FBEE0;--info-s:#1B2631;--rim:inset 0 1px 0 rgba(255,255,255,.055);--sh3:inset 0 1px 0 rgba(255,255,255,.07),0 0 0 1px rgba(0,0,0,.4),0 8px 16px -4px rgba(0,0,0,.45),0 32px 64px -16px rgba(0,0,0,.65);--e:cubic-bezier(.22,.8,.3,1);--sans:'Inter',ui-sans-serif,system-ui,'Segoe UI',sans-serif;--mono:'Geist Mono',ui-monospace,'Cascadia Mono',monospace}
+:root[data-theme=light],:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--page);color:var(--tx);font:14px/20px var(--sans);font-optical-sizing:auto;font-feature-settings:'cv01','cv11','ss03';letter-spacing:-.005em;font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased;margin:0;overflow-x:clip}
+.mono,.num{font-family:var(--sans);font-variant-numeric:tabular-nums;letter-spacing:0}
+.code,.row .id,.where .mono,.sel .mono,.chrome .url{font-family:var(--mono);letter-spacing:0}
+.band{padding-block:32px 48px;padding-left:max(24px,env(safe-area-inset-left,0px));padding-right:max(24px,env(safe-area-inset-right,0px))}
+h1{font-size:26px;line-height:32px;font-weight:600;letter-spacing:-.022em;margin:0 0 4px}
+.lead{color:var(--tx2);margin:0 0 24px;max-width:90ch}
+.wall{display:flex;flex-wrap:wrap;gap:32px;align-items:flex-start}
+figure{margin:0;width:560px;max-width:100%}
+figcaption{color:var(--tx3);font-size:13px;line-height:18px;margin-top:12px}
+.win{border:1px solid var(--zx);border-radius:14px;overflow:hidden;background:var(--s1);box-shadow:0 0 0 1px rgba(0,0,0,.6),var(--sh3)}
+.chrome{display:flex;align-items:center;gap:12px;height:36px;padding:0 12px;background:var(--bg);border-bottom:1px solid var(--line)}
+.dots{display:flex;gap:6px}.dots i{width:10px;height:10px;border-radius:50%;background:var(--line2)}
+.chrome b{font-weight:500;font-size:13px}.chrome .url{margin-left:auto;color:var(--txd);font-size:12px}
+.body{height:820px;overflow:auto;background:radial-gradient(600px 240px at 55% -120px,rgba(255,255,255,.035),transparent 70%),var(--s1);scrollbar-color:var(--line2) transparent;scrollbar-width:thin}
+.ic{width:16px;height:16px;flex:none;stroke:currentColor;fill:none;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;vertical-align:-3px}
+:focus-visible{outline:2px solid var(--tx);outline-offset:2px}
+.top{position:relative;padding:12px 16px;border-bottom:1px solid var(--line);display:grid;gap:8px}
+.giro{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.giro h2{margin:0;font-size:15px;line-height:20px;font-weight:600;letter-spacing:-.01em}
+.sel{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 8px;border:1px solid var(--line2);border-radius:7px;background:var(--s3);box-shadow:var(--rim);color:var(--tx);font-size:12px}
+.prog{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:12px;align-items:center;font-size:13px;color:var(--tx2)}
+.bar{height:4px;border-radius:2px;background:var(--s4);overflow:hidden}.bar i{display:block;height:100%;background:var(--tx2);border-radius:2px}
+.tal{display:flex;gap:12px;color:var(--tx3);font-size:12px;white-space:nowrap}
+.tal .e{color:var(--er)}.tal .w{color:var(--wa)}
+.tools{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
+.search{display:flex;align-items:center;gap:8px;height:32px;padding:0 8px;border:1px solid var(--field);border-radius:6px;background:var(--s1);color:var(--tx3)}
+.search:focus-within{outline:2px solid var(--tx);outline-offset:2px;border-color:var(--tx2)}
+.search input{all:unset;flex:1;color:var(--tx);font-size:14px}
+.search input::placeholder{color:var(--tx3)}
+.search .k{display:inline-flex;align-items:center;justify-content:center;height:20px;min-width:20px;border-radius:4px;border:1px solid var(--line2);background:var(--s2);font:12px/16px var(--mono);color:var(--tx3)}
+.fbtn{display:inline-flex;align-items:center;gap:8px;height:32px;padding:0 12px;border:1px solid var(--line2);border-radius:7px;background:var(--s3);box-shadow:var(--rim);color:var(--tx);font:inherit;font-weight:500;cursor:pointer;white-space:nowrap}
+.fbtn:hover,.fbtn[aria-expanded=true]{background:var(--s4);border-color:#47494D}
+.menu{position:absolute;right:16px;top:calc(100% - 4px);z-index:5;width:316px;max-width:calc(100% - 32px);background:var(--s3);border:1px solid var(--zx);border-radius:14px;box-shadow:0 0 0 1px rgba(0,0,0,.6),var(--sh3);padding:12px;display:grid;gap:12px}
+.menu .ml2{font-size:12px;line-height:16px;font-weight:500;color:var(--tx2);margin-bottom:8px}
+.menu .chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{height:28px;padding:0 12px;border:1px solid var(--line2);border-radius:999px;background:transparent;color:var(--tx2);font:inherit;font-size:12px;cursor:pointer}
+.chip:hover{border-color:var(--field);color:var(--tx)}
+.chip[aria-pressed=true]{background:var(--s4);border-color:var(--field);color:var(--tx)}
+.chk{display:flex;align-items:center;gap:8px;font-size:13px;cursor:pointer}
+.chk input{accent-color:var(--tx);width:16px;height:16px;margin:0}
+.chk small{color:var(--tx3);font-size:12px}
+.menu .mf{display:flex;justify-content:space-between;align-items:center;border-top:1px solid var(--line2);padding-top:12px;font-size:12px;color:var(--tx3)}
+.linkb{background:none;border:0;color:var(--tx);font:inherit;font-size:12px;cursor:pointer;padding:0;text-decoration:underline;text-decoration-color:var(--line2);text-underline-offset:3px}
+.colhead{position:sticky;top:0;z-index:2;display:grid;grid-template-columns:minmax(0,1fr) 80px 80px;gap:8px;align-items:center;height:32px;padding:0 16px;background:var(--s2);border-bottom:1px solid var(--line2);font-size:12px;color:var(--tx3)}
+.colhead b{font-weight:500;color:var(--tx3)}
+.grp{border-bottom:1px solid var(--line)}
+.gh{display:grid;grid-template-columns:16px minmax(0,1fr) 80px 80px;gap:8px;align-items:center;padding:8px 16px 2px;cursor:pointer;background:none;border:0;color:inherit;font:inherit;width:100%;text-align:left}
+.gh:hover{background:var(--s2)}
+.gh>svg{color:var(--txd)}
+.gh .t{font-weight:600;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gh .t .flag{color:var(--er);margin-left:4px}
+.gh .n{font-size:12px;color:var(--tx2);white-space:nowrap}
+.cells{display:flex;flex-wrap:wrap;gap:2px;padding:4px 16px 8px 40px}
+.cell{width:7px;height:12px;border-radius:2px;overflow:hidden;display:grid;grid-template-rows:1fr 1fr;gap:1px}
+.cell i{display:block}.s-ok{background:var(--ok)}.s-def{background:var(--er)}.s-att{background:var(--wa)}.s-blk{background:var(--info)}.s-skip{background:var(--txd)}.s-todo{background:var(--s4)}
+.row{display:grid;grid-template-columns:58px minmax(0,1fr) 44px 80px 80px;gap:8px;align-items:center;height:32px;padding:0 16px 0 40px;border-top:1px solid var(--line);font-size:13px}
+.row:hover{background:var(--s3)}
+.row.cur{background:var(--s4);box-shadow:inset 2px 0 0 var(--tx)}
+.row .id{font-size:12px;color:var(--tx3)}
+.row .el{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row .pr{font-size:12px;color:var(--tx2);text-align:right}
+.st{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:500}
+.st.ok{color:var(--ok)}.st.def{color:var(--er)}.st.att{color:var(--wa)}.st.blk{color:var(--info)}.st.skip{color:var(--tx3)}.st.todo{color:var(--txd)}
+.st .w{white-space:nowrap}
+.more{padding:6px 16px 10px 40px;color:var(--txd);font-size:12px}
+.badge,.out,.chg{display:inline-flex;align-items:center;gap:6px;height:22px;padding:0 8px 0 7px;border:1px solid var(--line2);border-radius:999px;background:transparent;color:var(--tx2);font-size:12px;line-height:16px;font-weight:500;white-space:nowrap}
+.badge::before,.out::before,.chg::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--txd);flex:none}
+.badge>svg{display:none}
+.b-ok::before{background:var(--ok)}.b-def::before,.out::before{background:var(--er)}.b-att::before{background:var(--wa)}.b-in::before{background:var(--info)}.b-todo::before{background:var(--txd)}.chg::before{background:var(--tx)}
+.out,.chg{height:18px;padding:0 6px 0 5px;gap:4px;margin-left:6px;font-size:11px;vertical-align:1px}
+.shead{display:flex;align-items:center;gap:8px;height:48px;padding:0 12px 0 8px;border-bottom:1px solid var(--line)}
+.ghost{display:inline-flex;align-items:center;gap:4px;height:32px;padding:0 8px;border:0;border-radius:7px;background:none;color:var(--tx2);font:inherit;font-weight:500}
+.ghost:hover{background:var(--s3);color:var(--tx)}
+.shead .where{margin-left:auto;font-size:12px;color:var(--tx3)}
+.icob{width:32px;height:32px;display:inline-grid;place-items:center;border-radius:7px;color:var(--tx2)}
+.icob:hover{background:var(--s3)}
+.sec{padding:16px;border-bottom:1px solid var(--line)}
+.sec h3{margin:0 0 8px;font-size:20px;line-height:26px;font-weight:600;letter-spacing:-.015em}
+.meta{display:flex;flex-wrap:wrap;gap:6px}
+.lab{font-size:12px;line-height:16px;font-weight:500;color:var(--tx3);margin:16px 0 6px}
+ol{margin:0;padding-left:20px}ol li{margin:2px 0}ol li::marker{color:var(--tx3)}
+.atteso{background:var(--s2);border:1px solid var(--edge);border-radius:10px;padding:8px 12px}
+.known{font-size:13px;line-height:18px;color:var(--tx2);margin-top:8px}
+.cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;padding:12px 16px;border-bottom:1px solid var(--line)}
+.col{padding:12px;display:grid;gap:8px;align-content:start;background:var(--s2);border:1px solid var(--edge);border-radius:10px}
+.colh{font-size:15px;line-height:20px;font-weight:600;letter-spacing:-.01em;color:var(--tx)}
+.when{font-size:12px;color:var(--tx3)}
+.note{font-size:13px;line-height:18px;color:var(--tx);background:var(--s3);border:1px solid var(--line2);border-radius:7px;padding:6px 8px}
+.def{display:grid;gap:6px;font-size:13px}
+.thumbs{display:flex;gap:6px}
+.thumb{width:84px;height:52px;border-radius:6px;border:1px solid var(--line2);overflow:hidden;display:block;position:relative}
+.thumb svg{display:block;width:100%;height:100%}
+.hint{font-size:13px;line-height:18px;color:var(--tx2)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:32px;padding:0 12px;border-radius:7px;border:1px solid transparent;font:inherit;font-weight:500;cursor:pointer;white-space:nowrap}
+.btn.p{background:var(--tx);color:#141518;font-weight:600;box-shadow:inset 0 -1px 0 rgba(0,0,0,.12),0 1px 2px rgba(0,0,0,.4)}
+.btn.p:hover{background:#fff}
+.btn.s{background:var(--s3);border-color:var(--line2);box-shadow:var(--rim);color:var(--tx)}
+.btn.g{background:none;color:var(--tx2)}.btn.g:hover{background:var(--s3);color:var(--tx)}
+.mon{margin:0 16px 12px;background:var(--s2);border:1px solid var(--edge);border-radius:10px;overflow:hidden}
+.monh{display:flex;justify-content:space-between;align-items:center;height:40px;padding:0 12px;font-size:13px;font-weight:600;color:var(--tx)}
+.monh>span:last-child{font-size:12px;font-weight:400;color:var(--tx3)}
+.ml{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:8px;align-items:center;min-height:32px;padding:0 12px;font-size:13px;border-top:1px solid var(--line)}
+.ml:first-of-type{border-top:0}
+.ml .t{color:var(--tx3);font-size:12px}.ml.sub{padding-left:28px}.ml .x{color:var(--tx3);font-size:12px;white-space:nowrap}
+.hist{display:grid;gap:6px;font-size:13px}
+.hl{display:grid;grid-template-columns:62px 48px minmax(0,1fr);gap:8px;align-items:center;color:var(--tx2)}
+.hl.old{color:var(--txd)}
+.sumline{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px 16px;border-bottom:1px solid var(--line);font-size:13px;color:var(--tx2)}
+.sumline .colh{font-size:13px}
+.form{margin:12px 16px;padding:16px;display:grid;gap:16px;background:var(--s2);border:1px solid var(--edge);border-radius:10px}
+.fl{display:grid;gap:8px}.fl>span{font-size:12px;line-height:16px;font-weight:500;color:var(--tx2)}.fl small{color:var(--tx3);font-size:12px}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg button{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 12px;border:1px solid var(--line2);border-radius:999px;background:transparent;color:var(--tx2);font:inherit;font-size:12px}
+.seg button .ic{width:14px;height:14px}
+.seg .on,.seg .on-def{background:var(--s4);border-color:var(--field);color:var(--tx)}
+.seg .on-def .ic{color:var(--er)}
+.inp{height:32px;border:1px solid var(--field);border-radius:6px;background:var(--s1);color:var(--tx);padding:0 8px;display:flex;align-items:center;font-size:14px}
+.inp.area{height:56px;align-items:flex-start;padding-top:6px}
+.inp .ph{color:var(--tx3)}
+.two{display:grid;grid-template-columns:minmax(0,1fr) 120px;gap:12px}
+.drop{border:1px dashed var(--field);border-radius:10px;padding:12px;display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px;align-items:center;background:var(--s1)}
+.drop .msg{display:grid;gap:2px;font-size:13px}.drop .msg b{font-weight:500}.drop .msg span{color:var(--tx3);font-size:12px}
+.prev{position:relative}.prev .x{position:absolute;top:-8px;right:-8px;width:22px;height:22px;border-radius:50%;background:var(--s4);border:1px solid var(--field);display:grid;place-items:center;color:var(--tx)}
+.prev .thumb{width:112px;height:70px}
+.foot{display:flex;align-items:center;gap:8px;padding-top:4px}.foot .stat{margin-right:auto;font-size:12px;color:var(--tx3)}
+@media(max-width:600px){.row{grid-template-columns:52px minmax(0,1fr) 28px 28px;padding-left:16px}.row .pr,.row .st .w{display:none}.colhead,.gh{grid-template-columns:minmax(0,1fr) 40px 40px}.colhead b{font-size:11px}.gh>svg{display:none}.gh .n{font-size:11px}.cols{grid-template-columns:minmax(0,1fr)}.two{grid-template-columns:minmax(0,1fr)}.body{height:auto;max-height:820px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+<symbol id="i-ok" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+<symbol id="i-def" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
+<symbol id="i-att" viewBox="0 0 24 24"><path d="M9 5v14M15 5v14"/></symbol>
+<symbol id="i-todo" viewBox="0 0 24 24"><path d="M6 12h12"/></symbol>
+<symbol id="i-flag" viewBox="0 0 24 24"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1zM4 22v-7"/></symbol>
+<symbol id="i-r" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
+<symbol id="i-d" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+<symbol id="i-l" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></symbol>
+<symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></symbol>
+<symbol id="i-up" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12"/></symbol>
+<symbol id="i-act" viewBox="0 0 24 24"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></symbol>
+<symbol id="i-pr" viewBox="0 0 24 24"><circle cx="18" cy="18" r="3"/><circle cx="6" cy="6" r="3"/><path d="M13 6h3a2 2 0 0 1 2 2v7M6 9v12"/></symbol>
+<symbol id="i-play" viewBox="0 0 24 24"><path d="m7 4 13 8-13 8z"/></symbol>
+<symbol id="i-run" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-6.2-8.6"/></symbol>
+<symbol id="i-blk" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m5.7 5.7 12.6 12.6"/></symbol>
+<symbol id="i-skip" viewBox="0 0 24 24"><path d="m5 5 9 7-9 7zM18 5v14"/></symbol>
+<symbol id="i-filter" viewBox="0 0 24 24"><path d="M3 5h18l-7 8v6l-4 2v-8z"/></symbol>
+</svg>
+
+<div class="band">
+<h1>Finestra del collaudo</h1>
+<p class="lead">Mockup della spec del 05/12/2026: tre stati della stessa finestra da 560 px, aperta a parte come il Monitor. Dati finti. Nell'elenco funzionano filtri, ricerca e apertura dei gruppi.</p>
+<div class="wall">
+
+<figure>
+<div class="win"><div class="chrome"><span class="dots"><i></i><i></i><i></i></span><b>Collaudo SearchJob</b><span class="url mono">localhost:8000/collaudo</span></div>
+<div class="body" id="list">
+<div class="top">
+<div class="giro"><h2>Collaudo</h2><span class="sel"><span>Giro 2 · v. <span class="mono">3f2a91c</span></span><svg class="ic"><use href="#i-d"/></svg></span></div>
+<div class="prog"><span>Carlo</span><span class="bar"><i style="width:53.2%"></i></span><span class="tal"><span class="num">412/775</span><span class="e"><svg class="ic"><use href="#i-def"/></svg> <span class="num">12</span> difetti</span><span class="w"><svg class="ic"><use href="#i-att"/></svg> <span class="num">5</span></span></span></div>
+<div class="prog"><span>Capo</span><span class="bar"><i style="width:12.6%"></i></span><span class="tal"><span class="num">98/775</span><span class="e"><svg class="ic"><use href="#i-def"/></svg> <span class="num">3</span> difetti</span><span class="w"><svg class="ic"><use href="#i-att"/></svg> <span class="num">0</span></span></span></div>
+<div class="tools"><label class="search"><svg class="ic"><use href="#i-search"/></svg><input id="q" placeholder="Cerca id, pagina, elemento, passi, note…" aria-label="Cerca"><span class="k">/</span></label>
+<button class="fbtn" id="fBtn" aria-expanded="true" aria-controls="fMenu"><svg class="ic"><use href="#i-filter"/></svg><span id="fLab">Filtri</span><svg class="ic"><use href="#i-d"/></svg></button></div>
+<div class="menu" id="fMenu">
+<div><div class="ml2">Esito</div><div class="chips" id="fEsito"><button class="chip" data-v="all" aria-pressed="true">Tutte</button><button class="chip" data-v="todo" aria-pressed="false">Da fare</button><button class="chip" data-v="done" aria-pressed="false">Fatte</button><button class="chip" data-v="def" aria-pressed="false">Difetti</button><button class="chip" data-v="att" aria-pressed="false">In attesa</button><button class="chip" data-v="blk" aria-pressed="false">Bloccate</button><button class="chip" data-v="skip" aria-pressed="false">Saltate</button></div></div>
+<div><div class="ml2">Colonna</div><div class="chips" id="fCol"><button class="chip" data-v="both" aria-pressed="true">Tutte e due</button><button class="chip" data-v="c" aria-pressed="false">Carlo</button><button class="chip" data-v="k" aria-pressed="false">Capo</button></div></div>
+<label class="chk"><input type="checkbox" id="fOut"><span>Esce dal PC <small>INVIO, CANC, AI cloud, rete</small></span></label>
+<label class="chk"><input type="checkbox" id="fChg"><span>Cambiate dal giro precedente</span></label>
+<div class="mf"><span>Fatte = ok, difetto, saltata</span><button class="linkb" id="fReset">Azzera</button></div>
+</div>
+</div>
+<div class="colhead"><span id="count"></span><b>Carlo</b><b>Capo</b></div>
+<div id="groups"></div>
+</div></div>
+<figcaption>Elenco: ricerca e menu «Filtri» su una riga, colonne fisse Carlo e Capo, una cella per voce (metà alta Carlo, bassa Capo).</figcaption>
+</figure>
+
+<figure>
+<div class="win"><div class="chrome"><span class="dots"><i></i><i></i><i></i></span><b>Collaudo SearchJob</b><span class="url mono">localhost:8000/collaudo</span></div>
+<div class="body">
+<div class="shead"><button class="ghost"><svg class="ic"><use href="#i-l"/></svg>Elenco</button><span class="where"><span class="mono">AVV-05</span> · G01</span><span class="icob"><svg class="ic"><use href="#i-l"/></svg></span><span class="icob"><svg class="ic"><use href="#i-r"/></svg></span></div>
+<div class="sec">
+<h3>Ferma SearchJob.bat</h3>
+<div class="meta"><span class="badge b-n">Cartella del programma</span><span class="badge b-n">Script</span><span class="badge b-n">Esce dal PC: no</span></div>
+<div class="lab">Passi</div>
+<ol><li>Avvia SearchJob e apri il Pannello</li><li>Chiudi il browser</li><li>Doppio clic su «Ferma SearchJob.bat» nella cartella del programma</li></ol>
+<div class="lab">Atteso</div>
+<div class="atteso">Il server si ferma entro 10 s; ricaricando la pagina il browser non risponde.</div>
+<div class="known">Difetti noti: stallo del server su Windows quando un lavoro è in corso.</div>
+</div>
+<div class="cols">
+<div class="col"><span class="colh">Carlo</span>
+<span class="badge b-def" style="width:max-content"><svg class="ic"><use href="#i-def"/></svg>Difetto · prova 1</span>
+<span class="when mono">05 dic, 14:32 · 2 min</span>
+<span class="note">«Il processo resta vivo dopo la chiusura della finestra»</span>
+<span class="def"><span><span class="badge b-def">Grave</span> <span class="badge b-n">Causa: app</span></span><span>Il server non si ferma su Windows</span><span><span class="badge b-ok"><svg class="ic"><use href="#i-pr"/></svg>PR <span class="mono">#134</span> unita</span></span></span>
+<span class="thumbs"><span class="thumb" data-shot="1"></span><span class="thumb" data-shot="2"></span></span>
+<span class="when">2 screenshot · clic per ingrandire</span>
+</div>
+<div class="col"><span class="colh">Capo</span>
+<span class="badge b-todo" style="width:max-content"><svg class="ic"><use href="#i-todo"/></svg>Da fare</span>
+<span class="hint">La PR <span class="mono">#134</span> è unita: la tua prova vale già da seconda prova.</span>
+<button class="btn p" style="width:max-content"><svg class="ic"><use href="#i-play"/></svg>Inizia prova</button>
+<span class="hint" style="font-size:12px;color:var(--tx3)">Senza «Inizia prova» l'inizio è stimato: salvataggio meno 2 minuti.</span>
+</div>
+</div>
+<div class="mon">
+<div class="monh"><span><svg class="ic"><use href="#i-act"/></svg> Monitor · prova 1 di Carlo · <span class="mono">7</span> righe</span><span>4 di 7 · <button class="linkb">Mostra tutte</button></span></div>
+<div class="ml"><span class="t mono">14:31</span><span>Lavoro: Ferma server</span><span class="x"><span class="st def">✕ errore</span> · <span class="mono">30 s</span></span></div>
+<div class="ml sub"><span class="st ok"><svg class="ic"><use href="#i-ok"/></svg></span><span>Segnale di arresto ricevuto</span><span class="x mono">0,1 s</span></div>
+<div class="ml sub"><span class="st att"><svg class="ic"><use href="#i-run"/></svg></span><span>Attesa della fine dei lavori · 1 in corso</span><span class="x mono">30 s</span></div>
+<div class="ml sub"><span class="st def"><svg class="ic"><use href="#i-def"/></svg></span><span>Processo ancora attivo dopo il limite</span><span class="x mono">60 s</span></div>
+</div>
+<div class="sec" style="border-bottom:0">
+<div class="lab" style="margin-top:0">Storia</div>
+<div class="hist">
+<div class="hl"><span class="mono">prova 1</span><span>Carlo</span><span><span class="st def"><svg class="ic"><use href="#i-def"/></svg>Difetto</span> · <span class="mono">05 dic, 14:32</span> · Grave · <span class="mono">#134</span></span></div>
+<div class="hl old"><span class="mono">giro 1</span><span>Carlo</span><span><span class="st ok"><svg class="ic"><use href="#i-ok"/></svg>Ok</span> · <span class="mono">28 nov, 10:05</span> · sola lettura</span></div>
+<div class="hl old"><span class="mono">giro 1</span><span>Capo</span><span><span class="st ok"><svg class="ic"><use href="#i-ok"/></svg>Ok</span> · <span class="mono">28 nov, 18:40</span> · sola lettura</span></div>
+</div></div>
+</div></div>
+<figcaption>Scheda della voce: passi, atteso, le due colonne con l'ultima prova, le righe del Monitor di quella prova e la storia.</figcaption>
+</figure>
+
+<figure>
+<div class="win"><div class="chrome"><span class="dots"><i></i><i></i><i></i></span><b>Collaudo SearchJob</b><span class="url mono">localhost:8000/collaudo</span></div>
+<div class="body">
+<div class="shead"><button class="ghost"><svg class="ic"><use href="#i-l"/></svg>Elenco</button><span class="where"><span class="mono">AVV-09</span> · G01</span><span class="icob"><svg class="ic"><use href="#i-l"/></svg></span><span class="icob"><svg class="ic"><use href="#i-r"/></svg></span></div>
+<div class="sec"><h3 style="margin:0">Riavvio con la finestra aperta</h3></div>
+<div class="sumline"><span class="colh">Carlo</span><span class="badge b-def"><svg class="ic"><use href="#i-def"/></svg>Difetto</span><span class="mono">05 dic, 15:10</span><span>Medio · PR <span class="mono">#137</span> aperta</span></div>
+<div class="form">
+<div style="display:flex;justify-content:space-between;align-items:center"><span class="colh">Capo · prova 1</span><span class="when mono">iniziata 16:42 · 3 min</span></div>
+<div class="fl"><span>Esito</span><div class="seg"><button><svg class="ic"><use href="#i-ok"/></svg>Ok</button><button class="on-def" aria-pressed="true"><svg class="ic"><use href="#i-def"/></svg>Difetto</button><button><svg class="ic"><use href="#i-att"/></svg>In attesa</button><button><svg class="ic"><use href="#i-blk"/></svg>Bloccata</button><button><svg class="ic"><use href="#i-skip"/></svg>Saltata</button></div></div>
+<div class="two" style="grid-template-columns:minmax(0,1.3fr) minmax(0,1fr)">
+<div class="fl"><span>Gravità</span><div class="seg"><button>Banale</button><button>Medio</button><button class="on" aria-pressed="true">Grave</button><button>Critico</button></div></div>
+<div class="fl"><span>Causa</span><div class="seg"><button class="on" aria-pressed="true">App</button><button>Prova</button><button>Ambiente</button></div></div>
+</div>
+<div class="two">
+<label class="fl"><span>Titolo del difetto</span><span class="inp">Dopo il riavvio la pagina resta bianca</span></label>
+<label class="fl"><span>PR</span><span class="inp"><span class="ph">#</span></span><small>Facoltativa</small></label>
+</div>
+<label class="fl"><span>Nota</span><span class="inp area">Serve un secondo ricarica a mano per vedere il Pannello.</span></label>
+<div class="fl"><span>Screenshot</span>
+<div class="drop"><span class="prev"><span class="thumb" data-shot="3"></span><span class="x" title="Togli"><svg class="ic" style="width:12px;height:12px"><use href="#i-def"/></svg></span></span>
+<span class="msg"><b><svg class="ic"><use href="#i-up"/></svg> Incolla con Ctrl+V o trascina</b><span>Win+Maiusc+S per catturare · oppure scegli il file</span><span>1 in anteprima, non ancora salvato</span></span></div></div>
+<div class="foot"><span class="stat">Nessun campo obbligatorio</span><button class="btn g">Annulla</button><button class="btn p">Salva prova</button></div>
+</div>
+</div></div>
+<figcaption>Il capo segna un difetto: esito, gravità, causa, titolo, PR facoltativa e uno screenshot incollato, in anteprima prima di salvare.</figcaption>
+</figure>
+
+</div></div>
+
+<script>
+{
+const ic=n=>`<svg class="ic"><use href="#i-${n}"/></svg>`;
+const SHORT={ok:'ok',def:'difetto',att:'attesa',blk:'bloccata',skip:'saltata',todo:'da fare'};
+const LONG={ok:'Ok',def:'Difetto',att:'In attesa',blk:'Bloccata',skip:'Saltata',todo:'Da fare'};
+const DONE=s=>s==='ok'||s==='def'||s==='skip';
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let seed=7;const rnd=()=>(seed=seed*16807%2147483647)/2147483647;
+// [id, nome, voci, Carlo: fatte, difetti, saltate, attese, bloccate, Capo: fatte, difetti, ⚑, campioni]
+// campioni: [id, elemento, esce, esito Carlo, esito Capo, PR, cambiata dal giro precedente]
+const G=[
+['G01','Avvio e accesso',12,0,0,0,0,0,0,0,0,[['AVV-01','Avvia SearchJob.bat','','ok','ok'],['AVV-02','Prima pagina dopo l\'avvio','','ok','ok'],['AVV-03','Pagina di accesso','','ok','ok'],['AVV-04','Accesso con password errata','','ok','ok'],['AVV-05','Ferma SearchJob.bat','','def','todo',134,1],['AVV-06','Email (login)','rete','ok','todo'],['AVV-07','Password dimenticata','rete','att','todo'],['AVV-08','Esci dall\'account','','ok','todo'],['AVV-09','Riavvio con la finestra aperta','','def','todo',137,1],['AVV-10','Avvio senza rete','','ok','todo'],['AVV-11','Aggiornamento all\'avvio','rete','blk','todo'],['AVV-12','Avvio con la porta occupata','','skip','todo',0,1]]],
+['G02','Onboarding e profilo',88,40,1,0,0,0,0,0,0,[['ONB-01','Primo avvio guidato',''],['ONB-02','Carica il CV',''],['ONB-03','Profilo con tutti i campi vuoti','']]],
+['G03','Preferenze di ricerca',46,46,0,1,0,0,46,1,0,[['PRF-01','Ruoli cercati',''],['PRF-02','Città e raggio',''],['PRF-03','Stipendio minimo vuoto','']]],
+['G04','Ricerca annunci',72,71,3,0,1,0,48,2,0,[['RIC-01','Avvia una ricerca','rete'],['RIC-02','Fonte non raggiungibile','rete'],['RIC-03','Annunci doppi','']]],
+['G05','Mappa degli annunci',38,36,2,0,0,2,0,0,0,[['MAP-01','Raggruppa i segnaposto',''],['MAP-02','Tempo di viaggio','rete']]],
+['G06','Valutazione AI',55,55,1,2,0,0,0,0,0,[['VAL-01','Valuta un annuncio sul PC',''],['VAL-02','Valuta con AI cloud','AI cloud']]],
+['G07','CV su misura',49,47,0,0,2,0,0,0,0,[['CVM-01','Genera il CV per un annuncio','AI cloud'],['CVM-02','Verifica di fedeltà','']]],
+['G08','Lettere di presentazione',60,59,2,0,1,0,0,0,0,[['LET-01','Scrivi una lettera','AI cloud'],['LET-02','Modifica a mano','']]],
+['G09','Candidature e invii',52,0,0,0,0,0,0,0,1,[['CAN-01','Invia una candidatura','INVIO'],['CAN-02','Anteprima prima dell\'invio','']]],
+['G10','Promemoria e agenda',44,42,1,0,0,0,0,0,0,[['AGE-01','Aggiungi un colloquio',''],['AGE-02','Promemoria del giorno prima','']]],
+['G11','Assistente',41,6,0,0,0,0,0,0,0,[['ASS-01','Domanda sul profilo','AI cloud']]],
+['G12','Documenti e cassaforte',39,0,0,0,0,0,0,0,1,[['DOC-01','Apri la cassaforte',''],['DOC-03','Cancella un documento','CANC']]],
+['G13','Privacy e AI cloud',47,0,0,0,0,0,0,0,0,[['PRI-01','Testo pseudonimizzato','AI cloud']]],
+['G14','Impostazioni e provider',50,0,0,0,0,0,0,0,0,[['IMP-01','Aggiungi una chiave','rete']]],
+['G15','Monitor',42,0,0,0,0,0,0,0,0,[['MON-01','Apri il Monitor','']]],
+['G16','Backup e aggiornamento',40,0,0,0,0,0,0,0,0,[['BAK-01','Backup dei dati','']]]
+];
+const cellStates=(n,done,def,skip,att,blk)=>{const a=[];for(let i=0;i<n;i++)a.push(i<done?'ok':i<done+att?'att':i<done+att+blk?'blk':'todo');const pick=()=>{let i;do{i=Math.floor(rnd()*done)}while(a[i]!=='ok');return i};for(let d=0;d<def;d++)a[pick()]='def';for(let d=0;d<skip;d++)a[pick()]='skip';return a};
+const groups=G.map(([id,name,n,cD,cX,cS,cA,cB,kD,kX,flag,samples])=>{
+  let c,k;
+  if(id==='G01'){c=samples.map(s=>s[3]);k=samples.map(s=>s[4])}else{c=cellStates(n,cD,cX,cS,cA,cB);k=cellStates(n,kD,kX,0,0,0)}
+  const voci=samples.map((s,i)=>({id:s[0],name:s[1],out:s[2],c:c[i],k:k[i],pr:s[5]||'',chg:!!s[6]}));
+  return{id,name,n,flag,c,k,voci,cDone:c.filter(DONE).length,kDone:k.filter(DONE).length,open:id==='G01'};
+});
+const F={esito:'all',col:'both',out:false,chg:false,q:''};
+const hit=s=>F.esito==='all'||(F.esito==='done'?DONE(s):s===F.esito);
+const match=v=>(F.col==='c'?hit(v.c):F.col==='k'?hit(v.k):(hit(v.c)||hit(v.k)))&&(!F.out||!!v.out)&&(!F.chg||v.chg)&&(!F.q||(v.id+' '+v.name+' '+v.out).toLowerCase().includes(F.q));
+const st=(s,who)=>`<span class="st ${s}" title="${who}: ${LONG[s]}">${ic(s)}<span class="w">${SHORT[s]}</span></span>`;
+const row=v=>`<div class="row${v.id==='AVV-05'?' cur':''}"><span class="id mono">${esc(v.id)}</span><span class="el">${esc(v.name)}${v.out==='INVIO'||v.out==='CANC'?`<span class="out">${esc(v.out)}</span>`:''}${v.chg?'<span class="chg" title="Cambiata dal giro precedente">cambiata</span>':''}</span><span class="pr mono">${v.pr?'#'+v.pr:''}</span>${st(v.c,'Carlo')}${st(v.k,'Capo')}</div>`;
+const render=()=>{
+  const nf=(F.esito!=='all')+(F.col!=='both')+F.out+F.chg;const active=nf>0||!!F.q;let shown=0;
+  document.getElementById('fLab').textContent=nf?`Filtri · ${nf}`:'Filtri';
+  document.getElementById('groups').innerHTML=groups.map((g,gi)=>{
+    const vs=active?g.voci.filter(match):g.voci;shown+=vs.length;
+    if(active&&!vs.length)return'';
+    const open=active||g.open;
+    const cells=g.c.map((s,i)=>`<span class="cell" title="Carlo: ${LONG[s]} · Capo: ${LONG[g.k[i]]}"><i class="s-${s}"></i><i class="s-${g.k[i]}"></i></span>`).join('');
+    const rest=g.n-g.voci.length;
+    return`<div class="grp"><button class="gh" data-g="${gi}" aria-expanded="${open}">${ic(open?'d':'r')}<span class="t">${g.id} ${esc(g.name)}${g.flag?`<span class="flag" title="Invia o cancella">${ic('flag')}</span>`:''}</span><span class="n mono">${g.cDone}/${g.n}</span><span class="n mono">${g.kDone}/${g.n}</span></button><div class="cells" aria-hidden="true">${cells}</div>${open?vs.map(row).join('')+(rest>0&&!active?`<div class="more">altre ${rest} voci, non disegnate nel mockup</div>`:''):''}</div>`;
+  }).join('');
+  document.getElementById('count').innerHTML=`<span class="mono">${active?shown:775}</span> di <span class="mono">775</span> voci`;
+};
+const setChips=(id,v)=>document.querySelectorAll('#'+id+' .chip').forEach(x=>x.setAttribute('aria-pressed',x.dataset.v===v));
+const chips=(id,key)=>document.getElementById(id).addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;F[key]=b.dataset.v;setChips(id,F[key]);render()});
+chips('fEsito','esito');chips('fCol','col');
+const fOut=document.getElementById('fOut'),fChg=document.getElementById('fChg');
+fOut.addEventListener('change',()=>{F.out=fOut.checked;render()});
+fChg.addEventListener('change',()=>{F.chg=fChg.checked;render()});
+document.getElementById('fReset').addEventListener('click',()=>{F.esito='all';F.col='both';F.out=fOut.checked=false;F.chg=fChg.checked=false;setChips('fEsito','all');setChips('fCol','both');render()});
+const fBtn=document.getElementById('fBtn'),fMenu=document.getElementById('fMenu');
+const setMenu=o=>{fMenu.hidden=!o;fBtn.setAttribute('aria-expanded',o)};
+fBtn.addEventListener('click',()=>setMenu(fMenu.hidden));
+document.getElementById('list').addEventListener('keydown',e=>{if(e.key==='Escape')setMenu(false)});
+document.getElementById('q').addEventListener('input',e=>{F.q=e.target.value.trim().toLowerCase();render()});
+document.getElementById('groups').addEventListener('click',e=>{setMenu(false);const b=e.target.closest('.gh');if(!b)return;const g=groups[+b.dataset.g];g.open=!g.open;render()});
+const shot=k=>`<svg viewBox="0 0 120 75" preserveAspectRatio="xMidYMid slice"><rect width="120" height="75" fill="#191A1D"/><rect width="120" height="10" fill="#25272A"/><circle cx="6" cy="5" r="2" fill="#737477"/><circle cx="12" cy="5" r="2" fill="#737477"/><rect x="0" y="10" width="26" height="65" fill="#1F2023"/>${[18,26,34,42].map(y=>`<rect x="5" y="${y}" width="16" height="3" rx="1" fill="#35373A"/>`).join('')}${k===2?'<rect x="32" y="16" width="82" height="20" rx="2" fill="#2E1C1D"/><rect x="36" y="22" width="50" height="3" fill="#EB817F"/><rect x="36" y="28" width="34" height="3" fill="#8B8C8F"/>':k===3?'<rect x="32" y="16" width="82" height="52" rx="2" fill="#EFF0F3" opacity=".92"/>':'<rect x="32" y="16" width="60" height="4" fill="#EFF0F3"/><rect x="32" y="25" width="82" height="3" fill="#8B8C8F"/><rect x="32" y="31" width="70" height="3" fill="#8B8C8F"/>'}${k===1?'<rect x="32" y="42" width="30" height="9" rx="2" fill="#EFF0F3"/>':''}</svg>`;
+document.querySelectorAll('[data-shot]').forEach(el=>{el.innerHTML=shot(+el.dataset.shot)});
+render();
+}
+</script>
