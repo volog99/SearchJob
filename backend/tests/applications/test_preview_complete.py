@@ -19,7 +19,7 @@ from searchjob.profiles.models import Profile
 def _app(db: Session, **profile_fields: object) -> tuple[Profile, Application]:
     owner = db.exec(select(User)).first()
     assert owner is not None
-    profile = Profile(owner_id=owner.id, name=f"Anteprima {uuid.uuid4().hex[:8]}", **profile_fields)
+    profile = Profile(owner_id=owner.id, name=f"Anteprima {uuid.uuid4().hex[:12]}", **profile_fields)
     db.add(profile)
     db.flush()
     job = Job(profile_id=profile.id, status="pronto", data={"title": "Carrellista"})
