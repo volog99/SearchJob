@@ -1033,7 +1033,7 @@ a.cv-src:hover,button.cv-src:hover{color:var(--tx);text-decoration:underline}
 .pz .b.b[disabled]{background:var(--s2);border-color:var(--line);color:var(--txd);box-shadow:none;cursor:not-allowed}
 /* Blocco B (usabilità) */
 /* C25: stato sulla riga del titolo, mai tagliato */
-.f-tr{display:flex;align-items:baseline;gap:8px;min-width:0}.f-tr .f-ttl{min-width:0}.f-tr .f-st{flex:none;font-size:13px}
+.f-trow{display:flex;align-items:baseline;gap:8px;min-width:0}.f-trow .f-ttl{min-width:0}.f-trow .f-st{flex:none;font-size:13px}
 /* C73: Salva come interruttore, icona piena quando è salvato */
 .pz [data-act=save][aria-pressed=true] .i:first-child,.f-sv[aria-pressed=true] .i{fill:currentColor}
 /* C21: finestra della candidatura con intestazione e piè fissi, il centro scorre */
@@ -1047,3 +1047,6 @@ a.cv-src:hover,button.cv-src:hover{color:var(--tx);text-decoration:underline}
 /* C101: il banner dei cookie è una striscia separata in fondo all'anteprima, non copre le pagine */
 .sl-page{display:flex;flex-direction:column}.pz .sl-cookie,.pz .sl-cookie.sl-z{position:relative;left:auto;right:auto;bottom:auto;margin:auto 0 0;border-radius:0;flex:none}
 #page tr[id]{scroll-margin-top:48px}
+
+/* Blocco B: riga «Ultima modifica · Annulla» del Profilo allineata ai campi */
+.pr-st{padding:8px 16px 12px;gap:8px}
