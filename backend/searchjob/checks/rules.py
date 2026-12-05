@@ -103,7 +103,7 @@ def _other_sources(session: Session, profile_id: uuid.UUID) -> list[tuple[str, d
 
 
 def _ai_findings(session: Session, profile: Profile, sheet: Sheet) -> list[Finding]:
-    from searchjob.ai.runner import AllModelsFailed, run_role
+    from searchjob.ai.runner import AllModelsFailed, checks_level, run_role
 
     if not (sheet.work or sheet.education or sheet.skills):
         return []
@@ -117,7 +117,7 @@ def _ai_findings(session: Session, profile: Profile, sheet: Sheet) -> list[Findi
     try:
         result = run_role("revisore", {"scheda": sheet.model_dump(mode="json", exclude_none=True),
                                        "documenti": texts[:5]}, profile_id=profile.id, session=session,
-                          level="economico")  # controlli di forma: basta il modello economico
+                          level=checks_level(session))  # di forma: economico, salvo «qualita» in automatico
     except AllModelsFailed:
         return []
     return [Finding(kind=f["kind"], message=f["message"], fingerprint=f"ai:{f['kind']}:{f['message'][:120]}",

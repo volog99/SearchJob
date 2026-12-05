@@ -13,7 +13,7 @@ from zoneinfo import ZoneInfo
 
 from sqlmodel import Session, select
 
-from searchjob.ai.runner import AllModelsFailed, run_role
+from searchjob.ai.runner import AllModelsFailed, run_role, unattended
 from searchjob.applications.models import Application, ApplicationEvent, MailAccount
 from searchjob.companies.outreach import handle_reply
 from searchjob.core import clock, tasks
@@ -190,6 +190,7 @@ def fetch_inbox(account: MailAccount, password: str, since: date) -> list[imap.A
     return imap.fetch_messages(account, password, account.replies_folder, since)
 
 
+@unattended()
 def process_replies(session: Session, profile: Any) -> int:
     """Legge le risposte e aggiorna le candidature abbinate con certezza; restituisce quante ne ha aggiornate."""
     from searchjob.applications.accounts import pick_account
