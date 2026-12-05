@@ -1,13 +1,23 @@
+import inspect
+import uuid
 from datetime import UTC, datetime
 
 import pytest
 from fastapi.testclient import TestClient
 from sqlmodel import Session, select
 
+from searchjob import main
 from searchjob.core.config import settings
 from searchjob.jobs.models import Source
-from searchjob.jobs.sources import get_adapter, normalize
+from searchjob.jobs.sources import (
+    DEFAULT_SOURCES,
+    ensure_defaults_for_all,
+    get_adapter,
+    normalize,
+)
 from searchjob.jobs.sources.base import RawJob
+from searchjob.models import User
+from searchjob.profiles.models import Profile
 
 API = settings.API_V1_STR
 
@@ -70,3 +80,44 @@ def test_source_crud_ownership(client: TestClient, superuser_token_headers: dict
     assert client.delete(f"{API}/sources/{sid}", headers=h).status_code == 200
     db.expire_all()
     assert db.exec(select(Source).where(Source.name == "Azienda")).first() is None
+
+
+def _source_count(db: Session, pid: uuid.UUID) -> int:
+    db.expire_all()
+    return len(db.exec(select(Source).where(Source.profile_id == pid)).all())
+
+
+def test_new_profile_has_default_sources_before_any_list(client: TestClient, superuser_token_headers: dict[str, str],
+                                                         db: Session) -> None:
+    """Le fonti predefinite nascono con il profilo (POST), non alla prima lettura (regole 68 e 110)."""
+    pid = _profile(client, superuser_token_headers, "Fonti alla nascita")
+    assert _source_count(db, uuid.UUID(pid)) == len(DEFAULT_SOURCES)
+
+
+def test_list_sources_does_not_write(client: TestClient, superuser_token_headers: dict[str, str], db: Session) -> None:
+    """Un profilo senza fonti (creato prima di questa versione) resta com'è alla GET; le aggiunge l'avvio."""
+    owner = db.exec(select(User).where(User.email == settings.FIRST_SUPERUSER)).one()
+    p = Profile(owner_id=owner.id, name=f"Senza fonti {uuid.uuid4().hex[:12]}")  # profilo vuoto
+    db.add(p)
+    db.commit()
+    assert _source_count(db, p.id) == 0
+    r = client.get(f"{API}/profiles/{p.id}/sources", headers=superuser_token_headers)
+    assert r.status_code == 200 and r.json() == []
+    assert _source_count(db, p.id) == 0  # la GET non ha scritto
+    ensure_defaults_for_all(db)
+    assert _source_count(db, p.id) == len(DEFAULT_SOURCES)
+    ensure_defaults_for_all(db)  # la seconda volta non duplica
+    assert _source_count(db, p.id) == len(DEFAULT_SOURCES)
+    listed = client.get(f"{API}/profiles/{p.id}/sources", headers=superuser_token_headers).json()
+    assert {s["kind"] for s in listed} == {k for k, _, _ in DEFAULT_SOURCES}
+
+
+def test_startup_adds_missing_default_sources(db: Session) -> None:
+    """L'avvio aggiunge le fonti predefinite mancanti (profili vecchi, fonti nuove di una versione, ripristino)."""
+    owner = db.exec(select(User).where(User.email == settings.FIRST_SUPERUSER)).one()
+    p = Profile(owner_id=owner.id, name=f"Avvio {uuid.uuid4().hex[:12]}")
+    db.add(p)
+    db.commit()
+    main._add_default_sources()
+    assert _source_count(db, p.id) == len(DEFAULT_SOURCES)
+    assert "_add_default_sources()" in inspect.getsource(main.lifespan)

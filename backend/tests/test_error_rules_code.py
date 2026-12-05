@@ -154,7 +154,6 @@ WRITES = {"commit", "add", "add_all", "delete", "flush", "merge"}
 # Rotte GET che oggi scrivono: si tolgono da qui quando si sistemano (il test fallisce se una non scrive più).
 EXEMPT = {
     ("searchjob/api/routes/jobs.py", "list_jobs"): "aggiorna le etichette di freschezza degli annunci (T8)",
-    ("searchjob/api/routes/sources.py", "list_sources"): "crea le fonti predefinite al primo elenco",
 }
 
 

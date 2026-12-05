@@ -5,6 +5,7 @@ from fastapi import APIRouter
 from sqlmodel import select
 
 from searchjob.api.deps import CurrentUser, SessionDep
+from searchjob.jobs.sources import ensure_default_sources
 from searchjob.models import Message
 from searchjob.profiles import delete as removal
 from searchjob.profiles.delete import ProfileDeleteSummary
@@ -30,6 +31,7 @@ def create_profile(body: ProfileCreate, session: SessionDep, user: CurrentUser) 
     profile = Profile(owner_id=user.id, name=body.name, sheet=initial_sheet(body.full_name))
     session.add(profile)
     session.commit()
+    ensure_default_sources(session, profile.id)  # nascono con il profilo: l'elenco (GET) legge soltanto
     session.refresh(profile)
     return profile
 

@@ -22,7 +22,8 @@ from searchjob.jobs.sources.base import (
     SourcePaused,
 )
 
-__all__ = ["RawJob", "SearchQuery", "SourceAdapter", "ensure_default_sources", "fetch_source", "get_adapter", "missing_key", "normalize",
+__all__ = ["RawJob", "SearchQuery", "SourceAdapter", "ensure_default_sources", "ensure_defaults_for_all",
+           "fetch_source", "get_adapter", "missing_key", "normalize",
            "register_adapter"]
 
 _ADAPTERS: dict[str, SourceAdapter] = {}
@@ -92,6 +93,15 @@ def ensure_default_sources(session: Session, profile_id: uuid.UUID) -> list[Sour
             session.rollback()
     existing = list(session.exec(select(Source).where(Source.profile_id == profile_id)).all())
     return sorted(existing, key=lambda s: s.created_at)
+
+
+def ensure_defaults_for_all(session: Session) -> None:
+    """All'avvio: fonti predefinite mancanti per ogni profilo (profili di versioni vecchie, fonti nuove, ripristino).
+    Così l'elenco delle fonti (GET) legge soltanto (regole 68 e 110)."""
+    from searchjob.profiles.models import Profile
+
+    for profile_id in session.exec(select(Profile.id)).all():
+        ensure_default_sources(session, profile_id)
 
 
 # Fonti che senza la chiave API non possono leggere nulla: restano spente o vengono saltate, mai «errore».

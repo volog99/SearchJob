@@ -4,7 +4,7 @@ from typing import Any, Literal
 
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
-from sqlmodel import Session
+from sqlmodel import Session, select
 
 from searchjob.api.deps import CurrentUser, SessionDep
 from searchjob.core import tasks
@@ -12,7 +12,6 @@ from searchjob.jobs import discovery, find_sources, rawdata
 from searchjob.jobs.models import Source
 from searchjob.jobs.sources import (
     KEY_SOURCES,
-    ensure_default_sources,
     missing_key,
     validate_source_config,
 )
@@ -60,10 +59,12 @@ class SourceOut(BaseModel):
 
 @router.get("/profiles/{profile_id}/sources", response_model=list[SourceOut])
 def list_sources(profile_id: uuid.UUID, session: SessionDep, user: CurrentUser) -> list[SourceOut]:
+    """Solo lettura (regole 68 e 110): le fonti predefinite nascono con il profilo e all'avvio."""
     profile = get_owned_profile(session, user, profile_id)
     reasons = {kind: missing_key(kind) for kind in KEY_SOURCES}
+    sources = session.exec(select(Source).where(Source.profile_id == profile.id)).all()
     return [SourceOut(**s.model_dump(), key_missing=reasons.get(s.kind))
-            for s in ensure_default_sources(session, profile.id)]
+            for s in sorted(sources, key=lambda s: s.created_at)]
 
 
 @router.post("/profiles/{profile_id}/sources", response_model=Source)
