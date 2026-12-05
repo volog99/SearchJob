@@ -2105,7 +2105,7 @@ function openPop(){if(!$('#overlay').contains(document.activeElement))lastFocus=
  '<div class="row" style="padding:8px 12px;gap:8px;border-top:1px solid var(--line)"><span class="sm t3">Lever:</span><button class="b s xs" data-y="lretry">'+ic('redo','s')+'Riprova adesso</button><a class="b g xs" href="#impostazioni-fonti-lever">Spegni la fonte</a></div></div></div>'+
  '<div class="row" style="height:52px;padding:0 16px 0 20px;border-top:1px solid var(--line)"><span class="sm t2">Prossima ricerca alle 14:30 · ogni 4 ore</span><span class="sp"></span><button class="b d" data-act="todo" data-msg="Nel prototipo la ricerca non si ferma">'+ic('stop','s')+'Ferma la ricerca</button><button class="b s" data-act="close" id="popClose">Chiudi</button></div></div>';
  $('#popClose').focus()}
-function closeOv(){$('#overlay').innerHTML='';document.querySelectorAll('[data-fm][aria-expanded=true]').forEach(x=>x.setAttribute('aria-expanded','false'));if(!lastFocus||lastFocus===document.body||!lastFocus.isConnected){const h=$('#page h1');if(h){h.tabIndex=-1;lastFocus=h}}const hn=$('#hNotes');if(hn)hn.setAttribute('aria-pressed','false');if(lastFocus&&lastFocus.focus)lastFocus.focus()}
+function closeOv(){$('#overlay').innerHTML='';const ia=$('#root .app');if(ia)ia.inert=false;document.querySelectorAll('[data-fm][aria-expanded=true]').forEach(x=>x.setAttribute('aria-expanded','false'));if(!lastFocus||lastFocus===document.body||!lastFocus.isConnected){const h=$('#page h1');if(h){h.tabIndex=-1;lastFocus=h}}const hn=$('#hNotes');if(hn)hn.setAttribute('aria-pressed','false');if(lastFocus&&lastFocus.focus)lastFocus.focus()}
 
 /* ---------- Barra comandi Ctrl K ---------- */
 const norm=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
