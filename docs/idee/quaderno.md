@@ -91,7 +91,10 @@ negli spec e nei piani linkati; qui solo il perché e ciò che resta aperto.
 6. Prova reale con Ollama e un provider cloud, da fare dall'utente: `prove/2026-12-05-provider-ai-liberi.md`.
 
 ## Lavori aperti per la stabilità (05/12/2026)
-- Rotte GET `list_jobs` e `list_sources` che scrivono nel DB (esentate dal contratto).
-- Regola ruff DTZ011 spenta.
-- test_20 accetta `timeout=None`.
-- `from x import y` sfugge al controllo AST.
+- `get_settings` scrive alla prima lettura e lo chiamano ancora 3 GET (`read_app_settings`, `insights`,
+  `signup_open`); il controllo AST non lo vede perché guarda solo la rotta, non i servizi chiamati.
+- `tests/core/test_tasks.py::test_periodic_error_is_logged` instabile su Windows: esegue le pianificazioni vere sul
+  database condiviso; proposta: isolare `tasks._PERIODIC` con `monkeypatch`.
+- Limiti dichiarati del controllo AST: mappa degli import per file (senza ambiti né alias per assegnazione) e
+  `timeout` in posizione non visto.
+- Corsa tra thread nella cache del catalogo con stesso `mtime_ns` e stessa dimensione (accettata).
