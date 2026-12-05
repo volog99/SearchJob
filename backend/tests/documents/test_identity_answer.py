@@ -211,3 +211,17 @@ def test_no_wins_over_identity_keywords_read_later(env, monkeypatch, client: Tes
     _confirm(client, superuser_token_headers, doc, is_identity=False)
     doc = _fresh(env, doc.id)
     assert (doc.category, doc.status) == ("altro", "analizzato") and doc.text and "Tessera" in doc.text
+
+
+def test_no_with_empty_profile_and_empty_text(env, monkeypatch, client: TestClient,  # type: ignore[no-untyped-def]
+                                              superuser_token_headers) -> None:
+    """Profilo vuoto e foto senza testo: il «No» non rompe nulla e il documento resta normale."""
+    env["profile"].sheet = {}
+    env["db"].add(env["profile"])
+    env["db"].commit()
+    doc = _doubt(env, monkeypatch, "")
+    env["fakes"]["cloud"].responses = [json.dumps({"testo": ""}), analyst(category="altro")]
+    assert _confirm(client, superuser_token_headers, doc, is_identity=False) == 200
+    doc = _fresh(env, doc.id)
+    assert doc.identity_user_says_no and doc.category != "identita" and doc.status != consent.PENDING
+    assert env["fakes"]["cloud"].sent_images() == []
