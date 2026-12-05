@@ -9,7 +9,7 @@ from typing import Any
 
 from pydantic import BaseModel
 
-from searchjob.monitor.bus import Step, publish, step
+from searchjob.monitor.bus import Step, publish, publish_once, step
 
 logger = logging.getLogger(__name__)
 
@@ -45,3 +45,10 @@ def emit(schema: type[BaseModel], /, **fields: Any) -> None:
     event = _build(schema, fields)
     if event is not None:
         publish(event)  # type: ignore[arg-type]
+
+
+def emit_once(schema: type[BaseModel], /, **fields: Any) -> None:
+    """Come `emit`, una volta sola per attività (`publish_once`); mai un'eccezione."""
+    event = _build(schema, fields)
+    if event is not None:
+        publish_once(event)  # type: ignore[arg-type]

@@ -445,6 +445,27 @@ export type AiEvent = {
 };
 
 /**
+ * AiNotRunEvent
+ *
+ * Il ruolo non ha usato nessun modello: catena vuota, solo modelli in cloud dove serve il PC, o tutti saltati
+ * prima di una chiamata. Senza questa riga l'errore resta invisibile (prova reale del 05/12/2026).
+ */
+export type AiNotRunEvent = {
+    /**
+     * Type
+     */
+    type?: 'ai_non_usata';
+    /**
+     * Role
+     */
+    role: string;
+    /**
+     * Reason
+     */
+    reason: 'nessun_modello' | 'chiave_mancante' | 'serve_pc' | 'tutti_saltati';
+};
+
+/**
  * AiSettings
  */
 export type AiSettings = {
@@ -5455,6 +5476,8 @@ export type MonitorEntry = {
     } & AiEvent) | ({
         type: 'ai_salto';
     } & AiSkipEvent) | ({
+        type: 'ai_non_usata';
+    } & AiNotRunEvent) | ({
         type: 'verifica';
     } & CheckEvent) | ({
         type: 'fonte';

@@ -110,6 +110,14 @@ class AiSkipEvent(_Closed):
     reason: Literal["budget", "privacy", "conferma", "immagini", "non_avviabile"]
 
 
+class AiNotRunEvent(_Closed):
+    """Il ruolo non ha usato nessun modello: catena vuota, solo modelli in cloud dove serve il PC, o tutti saltati
+    prima di una chiamata. Senza questa riga l'errore resta invisibile (prova reale del 05/12/2026)."""
+    type: Literal["ai_non_usata"] = "ai_non_usata"
+    role: Ident
+    reason: Literal["nessun_modello", "chiave_mancante", "serve_pc", "tutti_saltati"]
+
+
 class CheckEvent(_Closed):
     """Verifica di un collegamento AI dalle impostazioni."""
     type: Literal["verifica"] = "verifica"
@@ -191,7 +199,7 @@ class AffinityEvent(_Closed):
 
 
 Event = Annotated[
-    ActivityEvent | AiEvent | AiSkipEvent | CheckEvent | SourceEvent | DocumentEvent | ServerErrorEvent
+    ActivityEvent | AiEvent | AiSkipEvent | AiNotRunEvent | CheckEvent | SourceEvent | DocumentEvent | ServerErrorEvent
     | DiscoveryEvent | CompaniesEvent | LinksEvent | ImportEvent | FallbackEvent | AffinityEvent,
     Field(discriminator="type"),
 ]

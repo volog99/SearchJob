@@ -22,6 +22,7 @@ DECLARED_STR = {
     ("ActivityEvent", "name"): "ident",
     ("AiEvent", "role"): "ident", ("AiEvent", "provider"): "ident", ("AiEvent", "model"): "model",
     ("AiSkipEvent", "role"): "ident", ("AiSkipEvent", "model"): "model",
+    ("AiNotRunEvent", "role"): "ident",
     ("CheckEvent", "provider"): "ident",
     ("SourceEvent", "kind"): "ident", ("SourceEvent", "name"): "name",
     ("ServerErrorEvent", "route"): "ident",
@@ -52,7 +53,7 @@ def _is_free_str(annotation: Any) -> bool:
 
 def test_every_event_is_in_the_union_with_its_type() -> None:
     types_ = [m.model_fields["type"].default for m in EVENTS]
-    assert len(types_) == len(set(types_)) == 13
+    assert len(types_) == len(set(types_)) == 14
     assert "attivita" in types_ and "ai" in types_ and "errore_server" in types_
 
 
@@ -215,6 +216,7 @@ def _minimal(model: type[BaseModel]) -> dict[str, Any]:
         "ActivityEvent": {"kind": "lavoro", "name": "application.form"},
         "AiEvent": {"role": "estrattore", "provider": "ollama", "local": True},
         "AiSkipEvent": {"role": "estrattore", "reason": "budget"},
+        "AiNotRunEvent": {"role": "valutatore_lotto", "reason": "nessun_modello"},
         "CheckEvent": {"provider": "openai"},
         "SourceEvent": {"kind": "jsonld"},
         "DocumentEvent": {},

@@ -163,6 +163,23 @@ def test_links_of_a_search_round_make_one_event(db: Session, profile: Profile,
     assert _ends("link") == []
 
 
+def test_search_without_ai_shows_one_error_row_and_stays_done(db: Session, profile: Profile,
+                                                               monkeypatch: pytest.MonkeyPatch) -> None:
+    """Prova reale del 05/12/2026: «Valutazione AI non riuscita: Nessun provider AI collegato» era invisibile."""
+    register_adapter(_Adapter())
+    db.exec(delete(ProviderConnection))  # type: ignore[call-overload]
+    db.add(Source(profile_id=profile.id, kind="finta_link", status="attiva"))
+    db.commit()
+    monkeypatch.setattr(search, "link_dead", lambda url, client=None: False)
+    with monitor.activity(monitor.ActivityEvent(kind="lavoro", name="search.run")) as act:
+        run = search.run_search(db, profile)
+    assert run.new == 3 and any("Valutazione AI non riuscita" in e for e in run.errors)
+    rows = [e for e in monitor.since(None)[1] if e.event.type == "ai_non_usata"]
+    assert [(e.activity_id, e.event.reason) for e in rows] == [(act.id, "nessun_modello")]  # type: ignore[union-attr]
+    (end,) = [e.event for e in monitor.since(None)[1] if e.event.type == "attivita" and e.phase == "fine"]
+    assert end.status == "fatto"  # type: ignore[union-attr]  # l'esito del lavoro non cambia
+
+
 @pytest.mark.parametrize("dead", [True, False])
 def test_quick_apply_link(monkeypatch: pytest.MonkeyPatch, dead: bool) -> None:
     monkeypatch.setattr(search, "link_dead", lambda url, client=None: dead)

@@ -33,7 +33,7 @@ from searchjob.core import clock
 from searchjob.core.actor import actor
 from searchjob.core.errors import friendly
 from searchjob.core.vault import vault
-from searchjob.monitor import AiEvent, AiSkipEvent, Failure
+from searchjob.monitor import AiEvent, AiNotRunEvent, AiSkipEvent, Failure
 from searchjob.notifications.service import notify
 from searchjob.privacy import (
     IDENTITY,
@@ -403,6 +403,7 @@ def run_role(role: str, payload: dict, *, profile_id: uuid.UUID, session: Sessio
     held = first_choice.held_on_pc(session, spec.name)
     chain = _on_pc(full) if local_models_only or held else full
     if full and not chain:  # c'erano solo modelli in cloud
+        monitor.emit_once(AiNotRunEvent, role=spec.name, reason="serve_pc")
         raise AllModelsFailed([first_choice.choose_first(spec.name) if held
                                else "Serve un modello AI sul PC (es. Ollama) per questa lettura"])
     setting = effective_setting(session, spec.name, user_id)
@@ -412,6 +413,7 @@ def run_role(role: str, payload: dict, *, profile_id: uuid.UUID, session: Sessio
     reasons: list[str] = ["la chiave scelta per questo ruolo non c'è più"] if missing else []
     if not chain:
         stop = reserve.stop_reasons(fallback, chain, _local_link, chosen_missing=missing) if missing else []
+        monitor.emit_once(AiNotRunEvent, role=spec.name, reason="chiave_mancante" if missing else "nessun_modello")
         raise AllModelsFailed(reasons + stop or ["Nessun provider AI collegato: aggiungine uno in Impostazioni"])
     known = known_values(session, profile_id)
     system = spec.system_prompt + "".join(f"\n\n{spec.skills[s]}" for s in (skills or []) if s in spec.skills)
@@ -420,6 +422,7 @@ def run_role(role: str, payload: dict, *, profile_id: uuid.UUID, session: Sessio
     text_only_note = f"\n\n{spec.skills['solo_testo']}" if "solo_testo" in spec.skills and "solo_testo" not in (
         skills or []) else ""
     asked: tuple[str, str] | None = None  # (cosa chiedere, a chi) del primo modello che vuole una conferma
+    called = False  # almeno una chiamata partita: la sua riga d'errore c'è già nel monitor
     for index, (conn, model) in enumerate(chain):
         budget = conn.monthly_budget_eur
         spent = _month_spend(session, conn.id) if budget is not None else 0.0
@@ -464,7 +467,7 @@ def run_role(role: str, payload: dict, *, profile_id: uuid.UUID, session: Sessio
         messages = [_user_message(content, sent_images)]
         limit, attempt, invalid, tries = spec.max_tokens, 0, "", 0
         while attempt < 2:  # al massimo: 1 nuovo tentativo per troncatura + 1 per output non valido
-            tries += 1
+            tries, called = tries + 1, True
             # monitor: una riga per tentativo, con il provider (id) e mai il nome del collegamento
             with monitor.track(AiEvent, role=spec.name, provider=conn.provider, model=model, local=provider.is_local,
                                attempt=tries, reserve=index + missing > 0) as row:
@@ -522,6 +525,8 @@ def run_role(role: str, payload: dict, *, profile_id: uuid.UUID, session: Sessio
                     used.update(provider=conn.label, local=not masked, image=bool(sent_images))
                 return _unmask(result, pii) if masked else result
     failure = reasons + reserve.stop_reasons(fallback, chain, _local_link, chosen_missing=missing)
+    if not called:  # ogni modello saltato: senza questa riga il lavoro sembrerebbe riuscito
+        monitor.emit_once(AiNotRunEvent, role=spec.name, reason="tutti_saltati")
     if asked:  # nessun modello ha risposto e uno avrebbe potuto con la conferma dell'utente
         first = f"serve la tua conferma per mandare {ASK_WHAT[asked[0]]} a {asked[1]}"
         raise ConsentRequired(asked[0], asked[1], [first, *(r for r in failure if r != first)])
