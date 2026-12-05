@@ -7,6 +7,7 @@ I CSV (anche GB) si scorrono in streaming senza salvarli; il catalogo si riscriv
 Uso, dalla cartella backend:
   uv run python ../scripts/stapply_aziende.py                 # tutti gli ATS (chiede conferma)
   uv run python ../scripts/stapply_aziende.py --ats join      # uno solo (ripetibile); gli altri restano
+  uv run python ../scripts/stapply_aziende.py --si            # non chiede conferma
 """
 
 import argparse
@@ -33,6 +34,8 @@ MANIFEST = BASE + "manifest.json"
 LICENSE_URL = "https://github.com/kalil0321/ats-scrapers#license"
 OUT = Path(__file__).resolve().parents[1] / "catalog" / "aziende_ats.yaml"
 _ALIASES = {"join_com": "join"}  # nome nel dataset → nostro adattatore, dove differiscono
+# bacheche con l'elenco aziende del dataset incompleto: l'indirizzo si ricava dall'annuncio
+_BOARD = {"manatal": "https://www.careers-page.com/{}"}
 
 
 def _say(text: str) -> None:
@@ -102,10 +105,15 @@ def _read_ats(client: httpx.Client, vendor: str, companies_csv: str, jobs_csv: s
             if (row["country_iso"] or "").upper() != "IT":
                 continue
             # dall'indirizzo dell'annuncio; se non lo dice (dominio proprio), dal nome, solo se non ambiguo
-            entry = by_tenant.get(_tenant(vendor, row["url"] or "") or "")
+            url, company = row["url"] or "", (row["company"] or "").strip()
+            tenant = _tenant(vendor, url)
+            entry = by_tenant.get(tenant or "")
             if entry is None:
-                same = by_name.get((row["company"] or "").strip().casefold(), [])
+                same = by_name.get(company.casefold(), [])
                 entry = same[0] if len(same) == 1 else None
+            if entry is None and vendor in _BOARD and tenant and company and url.startswith("https://"):
+                entry = {"nome": company, "ats": vendor, "slug": tenant, "url": _BOARD[vendor].format(tenant)}
+                by_tenant[tenant] = entry
             if entry is None:
                 unmatched += 1
             else:
@@ -156,7 +164,7 @@ def _write(out: Path, entries: list[dict], generated: str) -> None:
         temp.unlink(missing_ok=True)
 
 
-def _run(chosen: list[str], client: httpx.Client, out: Path, ask: Callable[[str], str]) -> int:
+def _run(chosen: list[str], client: httpx.Client, out: Path, ask: Callable[[str], str], yes: bool) -> int:
     response = client.get(MANIFEST)
     response.raise_for_status()
     manifest = response.json()
@@ -177,7 +185,7 @@ def _run(chosen: list[str], client: httpx.Client, out: Path, ask: Callable[[str]
     size = f"{total / 1e9:.1f}".replace(".", ",")
     _say(f"ATS: {', '.join(wanted)}. Da scaricare: {size} GB")
     try:
-        answer = ask("Continuo? [s/N] ")
+        answer = "s" if yes else ask("Continuo? [s/N] ")
     except EOFError:
         answer = ""
     if answer.strip().lower() not in ("s", "si", "sì"):
@@ -194,11 +202,12 @@ def main(argv: list[str], *, client: httpx.Client | None = None, out: Path = OUT
          ask: Callable[[str], str] = input) -> int:
     parser = argparse.ArgumentParser(description="Aggiorna il catalogo delle aziende italiane per ATS.")
     parser.add_argument("--ats", action="append", default=[], help="un solo ATS (ripetibile)")
+    parser.add_argument("--si", action="store_true", help="scarica senza chiedere conferma")
     args = parser.parse_args(argv)
     csv.field_size_limit(2**31 - 1)  # le descrizioni degli annunci superano il limite di serie
     own = client or httpx.Client(timeout=httpx.Timeout(60), headers={"User-Agent": "SearchJob"})
     try:
-        return _run(args.ats, own, out, ask)
+        return _run(args.ats, own, out, ask, args.si)
     except (httpx.HTTPError, OSError, ValueError, KeyError, TypeError, AttributeError, csv.Error,
             yaml.YAMLError) as exc:
         _say(f"Non riuscito, il catalogo non è cambiato: {friendly(exc, ours=True)}")

@@ -75,7 +75,9 @@ def detect_ats(url: str | None) -> tuple[str, str] | None:
 def _detect_t11(host: str, first: str) -> tuple[str, str] | None:
     """Ashby, Workable e Manatal: `<host>/<azienda>`; le altre: `<azienda>.<dominio>`."""
     if host in _BY_PATH:
-        ok = re.fullmatch(r"[a-z0-9][a-z0-9._-]*", first) and first not in _PLATFORM_PAGES
+        # su Manatal esistono aziende col trattino iniziale (`/-black-pen-recruitment`, dati veri)
+        name = first.removeprefix("-") if _BY_PATH[host] == "manatal" else first
+        ok = re.fullmatch(r"[a-z0-9][a-z0-9._-]*", name) and first not in _PLATFORM_PAGES
         return (_BY_PATH[host], first) if ok else None
     label, _, domain = host.partition(".")
     if domain in _BY_SUBDOMAIN and re.fullmatch(r"[a-z0-9][a-z0-9-]*", label) and label not in _PLATFORM_PAGES:

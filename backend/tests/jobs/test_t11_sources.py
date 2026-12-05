@@ -58,6 +58,13 @@ def test_detect_new_vendors() -> None:
         assert detect_ats(url) is None, url
 
 
+def test_only_manatal_accepts_a_leading_hyphen() -> None:
+    assert detect_ats("https://www.careers-page.com/-acme-finta") == ("manatal", "-acme-finta")
+    for url in ("https://www.careers-page.com/-", "https://www.careers-page.com/--x",
+                "https://jobs.ashbyhq.com/-acmefinta", "https://apply.workable.com/-acmefinta"):
+        assert detect_ats(url) is None, url
+
+
 def test_new_vendor_tenants_pass_validation() -> None:
     for url in ("https://jobs.ashbyhq.com/acmefinta", "https://acmefinta.recruitee.com/",
                 "https://acmefinta.teamtailor.com/jobs", "https://apply.workable.com/acmefinta/",

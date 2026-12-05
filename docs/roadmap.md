@@ -54,7 +54,8 @@ Com'è fatto il sistema: [`architettura.md`](architettura.md). Regole: [`../AGEN
   - Fonti-mappa (05/12/2026), piano [`fonti-mappa`](superpowers/plans/2026-12-05-fonti-mappa.md) chiuso:
     - F0 (#104): licenza AGPL-3.0;
     - F2 (#106): catalogo «aziende italiane per ATS» (Stapply, CC0) e ricerca per nome in «Aggiungi a mano»; il
-      catalogo completo lo genera il capo quando vuole;
+      catalogo completo generato dal capo il 05/12 e committato (1325 voci); opzione `--si`; aziende Manatal
+      ricavate dagli annunci (il catalogo va rigenerato con `--ats manatal` per includerle);
     - F3 (#113): i punti vicini della mappa si raggruppano, clic sui punti non più perso;
     - F1 (#124): tempi con i mezzi pubblici da Transitous, con il link alle fonti; se non si può, stima come prima;
     - blocco chiuso: errori riuniti in `ottimizzazione/errori.md` (710, 730–732; insieme la 733 di Stabilità 3);
