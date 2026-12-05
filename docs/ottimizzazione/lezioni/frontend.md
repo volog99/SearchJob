@@ -13,3 +13,4 @@
 - Un `ref` si copia in una costante prima di `setX`; un blocco che dipende da dati facoltativi controlla un campo obbligatorio (120, 242).
 - Componenti comuni e funzioni di layout: confronta cosa cambia oltre alla grafica e misura il JS iniziale (`ONLY_JS=1 scripts/misure.sh`) (261, 269).
 - Mappa ed elementi cliccabili ricreati da un effetto: dipendenze stabili (stessi elementi = stesso array) e viste imposte dal codice con `animate: false` (730).
+- Riga di prova oltre il limite.
