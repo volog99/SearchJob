@@ -73,7 +73,7 @@ Ognuno espone un'interfaccia piccola; non si importano gli interni di un altro m
 | Modulo | Cosa fa |
 |---|---|
 | core | configurazione, database, sicurezza, cassaforte |
-| privacy | pseudonimizzazione e ripristino dei dati personali prima del cloud; `privacy/destination.py`: dove può andare ogni dato (`Data`, `route`, righe MRZ tolte); `privacy/consent_tokens.py`: conferme monouso in memoria |
+| privacy | pseudonimizzazione e ripristino dei dati personali prima del cloud; `privacy/destination.py`: dove può andare ogni dato (`Data`, `route`, righe MRZ tolte); `privacy/identity_fields.py`: `strip_identity`, testo d'identità al cloud senza MRZ né valori dei campi etichettati (cognome, nome, nascita, residenza, numero, codice fiscale); `privacy/consent_tokens.py`: conferme monouso in memoria |
 | ai | runner, provider, ruoli, stima dei costi, chiavi; `ai/first_choice.py`: scelta iniziale del provider per Lettore di foto ed Estrattore |
 | profiles | profili dell'utente e preferenze; `profiles.imports`: archivio LinkedIn e CV Europass (anteprima, scelta, export XML) |
 | documents | documenti caricati; `documents/consent.py`: identità o «nel dubbio» riconosciuti sul PC prima di ogni invio, stato `da_confermare` (al cloud solo con la conferma dell'utente, ogni volta) |
@@ -85,6 +85,7 @@ Ognuno espone un'interfaccia piccola; non si importano gli interni di un altro m
 | settings | impostazioni globali dell'app |
 | maintenance | manutenzione del database: ogni mese backup, `quick_check`, VACUUM e optimize (stato in `data/manutenzione.json`, backup verificati con marcatore `.ok` in `data/backup/*_manutenzione`, ne restano 3; salta se è in corso una ricerca); pulizia dei dati vecchi solo proposta e confermata, con backup verificato prima (`*_pulizia`, ne restano 3); ripristino dell'ultimo backup buono con schema non più nuovo del codice (al riavvio il database sostituito va in `data/backup/*_prima-del-ripristino`; controlli dei file SQLite in `core/dbcheck.py`, condivisi con il ripristino da `.sjbak`) |
 | catalog | cataloghi per la selezione rapida |
+| monitor | monitor in tempo reale per l'amministratore: eventi chiusi (`extra="forbid"`, niente testo libero salvo nome della fonte e del modello ripuliti), buffer in memoria di 500 voci (`publish`, `step`, `activity`, `since`), letto da `GET /monitor/stream` (SSE, 25 s per collegamento) e `GET /monitor/status`; importa solo `core` |
 | quicksearch | ricerca veloce FTS5 su annunci, aziende e contatti |
 | affinity | affinità annuncio-profilo calcolata in locale (`model2vec`) |
 | actions | controllo delle azioni e indagine sugli esiti mancati |
@@ -231,8 +232,9 @@ comportarsi come le altre.
   `tests/mcp_server/test_mcp_contract.py` controlla nomi, annotazioni, conferma e che il pacchetto importi solo
   interfacce pubbliche.
 - **Librerie copiate nel frontend:** `frontend/src/vendor/<libreria>/` con LICENSE e SOURCE.md (origine, versione,
-  integrità, modifiche), esclusa da Biome; tipi minimi scritti a mano accanto. Oggi solo Leaflet 1.9.4 (BSD-2),
-  caricata a richiesta dalla vista «Mappa» degli Annunci.
+  integrità, modifiche), esclusa da Biome; tipi minimi scritti a mano accanto. Oggi Leaflet 1.9.4 (BSD-2) e
+  Leaflet.markercluster 2.0.0 (MIT: gruppi di punti vicini sotto lo zoom 10), caricate a richiesta dalla vista
+  «Mappa» degli Annunci.
 - **Client TypeScript:** generato da `scripts/client.sh` dall'OpenAPI del backend; `prepr.sh` lo rigenera
   (`--verifica`) e si ferma se differisce da quello committato.
 

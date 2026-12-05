@@ -7,6 +7,8 @@ from typing import TYPE_CHECKING, Any
 if TYPE_CHECKING:
     from sqlmodel import Session
 
+    from searchjob.documents.models import Document
+
 ScanReader = Callable[[bytes, str], str | None]  # (immagine, testo dell'OCR) → testo letto dall'AI sul PC, o None
 
 
@@ -22,6 +24,16 @@ def scan_reader(session: Session, profile_id: uuid.UUID) -> ScanReader | None:
     from searchjob.documents.vision import scan_reader as reader
 
     return reader(session, profile_id)
+
+
+def reserved_kind(doc: Document) -> str | None:
+    """«identita» se riconosciuto d'identità sul PC, «dubbio» se nel dubbio o in attesa di conferma, altrimenti None:
+    finché non è archiviato, il nome del file di un documento così non si mostra a un'AI in cloud."""
+    from searchjob.documents import consent
+
+    if kind := consent.sensitivity(doc):
+        return kind[0]
+    return "dubbio" if doc.status == consent.PENDING else None
 
 
 def is_large_image(data: bytes, min_side: int) -> bool:
