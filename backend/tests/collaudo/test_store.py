@@ -8,7 +8,7 @@ from pathlib import Path
 import pytest
 
 from searchjob import collaudo
-from searchjob.collaudo import store
+from searchjob.collaudo import lock, store
 from searchjob.core.config import settings
 from searchjob.core.paths import DATA_DIR
 from tests.collaudo.fakes import ITEMS, item, write_items
@@ -53,6 +53,17 @@ def test_open_round_copies_items_and_version(reg: Path, docs: Path) -> None:
     assert r2.numero == 2 and r2.hash_voci != r.hash_voci
     assert collaudo.current_round() == r2 and [x.numero for x in collaudo.rounds()] == [1, 2]
     assert "NEW-01" in {i.id for i in collaudo.items(r2)}
+
+
+def test_version_and_items_read_outside_the_lock(reg: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """`git` (fino a 5 s) e la lettura delle voci non tengono il blocco: l'altro server non resta in attesa."""
+    monkeypatch.setattr(lock, "WAIT_SECONDS", 0.1)
+
+    def version() -> str:
+        with lock.hold(store.registry()):  # dentro il blocco darebbe «registro occupato»
+            return "def5678"
+    monkeypatch.setattr(store, "_version", version)
+    assert collaudo.open_round(None).versione == "def5678"
 
 
 def test_groups_from_repo(reg: Path) -> None:

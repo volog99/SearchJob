@@ -278,6 +278,18 @@ def test_stream_new_round_resets(client: TestClient, reg: Path, superuser_token_
     assert [e["event"] for e in events] == ["azzera", "esito"] and events[1]["id"].startswith(f"{r2.numero}:")
 
 
+def test_stream_reset_on_empty_new_round_is_not_repeated(client: TestClient, reg: Path,
+                                                          superuser_token_headers: dict[str, str]) -> None:
+    collaudo.open_round(None)
+    collaudo.record("capo", collaudo.AttemptIn(voce="AVV-01", esito="ok"))
+    old = _events(client.get(f"{API}/stream", headers=superuser_token_headers).text)[-1]["id"]
+    r2 = collaudo.open_round(None)  # giro nuovo, ancora vuoto
+    events = _events(client.get(f"{API}/stream", headers={**superuser_token_headers, "Last-Event-ID": old}).text)
+    assert events == [{"event": "azzera", "id": f"{r2.numero}:0", "data": {}}]
+    again = _events(client.get(f"{API}/stream", headers={**superuser_token_headers, "Last-Event-ID": events[0]["id"]}).text)
+    assert again == []
+
+
 def test_stream_without_round_is_quiet(client: TestClient, reg: Path, superuser_token_headers: dict[str, str]) -> None:
     assert _events(client.get(f"{API}/stream", headers=superuser_token_headers).text) == []
 

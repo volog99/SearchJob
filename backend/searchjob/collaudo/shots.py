@@ -13,7 +13,7 @@ from searchjob.collaudo.schemas import CollaudoRound
 
 MAX_BYTES = 10 * 1024 * 1024
 MAX_SIDE = 1600
-MAX_PIXELS = 60_000_000  # tetto sui pixel prima della decodifica (un PNG piccolo può valere gigabyte in memoria)
+MAX_PIXELS = 36_000_000  # tetto sui pixel prima della decodifica (un PNG piccolo può valere gigabyte in memoria)
 FORMATS = {"PNG", "JPEG", "WEBP"}
 _ITEM = re.compile(r"^[A-Z]+-\d{2,3}$")
 _NAME = re.compile(r"^[0-9a-f]{16}\.webp$")
@@ -36,10 +36,11 @@ def _reencode(data: bytes) -> bytes:
                 raise ShotNotImage()
             if source.width * source.height > MAX_PIXELS:
                 raise ShotTooLarge()
-            source.load()
+            if source.format == "JPEG":
+                source.draft("RGB", (MAX_SIDE, MAX_SIDE))  # decodifica già ridotta (1/2, 1/4, 1/8)
+            source.thumbnail((MAX_SIDE, MAX_SIDE))  # prima si riduce: rotazione e conversione sull'immagine piccola
             img = ImageOps.exif_transpose(source)  # orientamento applicato: poi l'EXIF non si copia
             img = img.convert("RGBA" if img.has_transparency_data else "RGB")
-            img.thumbnail((MAX_SIDE, MAX_SIDE))
             out = io.BytesIO()
             img.save(out, "WEBP", quality=85)  # senza `exif=` né `icc_profile=`: nessun metadato
             return out.getvalue()

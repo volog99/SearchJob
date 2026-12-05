@@ -151,6 +151,22 @@ GUARDS = [
           "    if match := lead.match(text):", "    if match := None:", "tests/test_error_rules_165.py"),
     Guard("724", "searchjob/assistant/tools.py",
           "{without_exception_names(str(exc))[:200]}", "{str(exc)[:200]}", "tests/assistant/test_status_tool.py"),
+    # finestra del collaudo F2: chiave locale, colonna del server, testi nascosti allo script, percorsi
+    Guard("finestra-collaudo-f2", "searchjob/collaudo/key.py", " or host != LOCAL_HOST:", ":",
+          "tests/collaudo/test_api.py::test_key_wrong_or_from_other_host"),
+    Guard("finestra-collaudo-f2", "searchjob/collaudo/key.py", 'settings.COLLAUDO_COLONNA != "carlo" or ', "",
+          "tests/collaudo/test_api.py::test_key_never_valid_on_capo_server"),
+    Guard("finestra-collaudo-f2", "searchjob/api/routes/collaudo.py",
+          "if column != settings.COLLAUDO_COLONNA:", "if False:", "tests/collaudo/test_api.py::test_other_column_403"),
+    Guard("finestra-collaudo-f2", "searchjob/api/routes/collaudo.py",
+          '"carlo": _without_text(s.carlo), "capo": _without_text(s.capo)', '"carlo": s.carlo, "capo": s.capo',
+          "tests/collaudo/test_api.py::test_stato_with_key_hides_notes_and_titles"),
+    Guard("finestra-collaudo-f2", "searchjob/api/routes/collaudo.py",
+          'return r.model_copy(update={"nota": None}) if by_key else r', "return r",
+          "tests/collaudo/test_privacy.py::test_spy_strings_stay_in_registry"),
+    Guard("finestra-collaudo-f2", "searchjob/collaudo/shots.py",
+          "not path.is_relative_to(store.registry().resolve()) or ", "",
+          "tests/collaudo/test_shots.py::test_link_out_of_registry_rejected"),
 ]
 
 

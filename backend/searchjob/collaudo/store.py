@@ -145,13 +145,14 @@ def open_round(note: str | None) -> CollaudoRound:
         _ITEMS.validate_json(raw)
     except (OSError, ValidationError):
         raise ItemsUnavailable() from None
+    version = _version()  # `git` (fino a 5 s) e la lettura delle voci fuori dal blocco: l'altro server non aspetta
     base = registry()
     with lock.hold(base):
         numbers = [n for n, _ in _numbered(base / ROUNDS)]
         number = max(numbers, default=0) + 1
         now = datetime.now(UTC)
         r = CollaudoRound(numero=number, cartella=f"{number}-{now.astimezone(clock.ROME):%Y%m%d}",
-                          versione=_version(), aperto=now, hash_voci=hashlib.sha256(raw).hexdigest()[:16], nota=note)
+                          versione=version, aperto=now, hash_voci=hashlib.sha256(raw).hexdigest()[:16], nota=note)
         tmp = base / ROUNDS / f".nuovo-{uuid.uuid4().hex[:8]}"
         try:
             tmp.mkdir()

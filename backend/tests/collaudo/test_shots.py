@@ -1,6 +1,8 @@
 """Screenshot: ricodificati in WebP senza metadati, tetti su byte e pixel, nomi e percorsi solo del server."""
 
 import io
+import os
+import sys
 from pathlib import Path
 
 import pytest
@@ -33,6 +35,35 @@ def test_png_becomes_small_webp(reg: Path) -> None:
     path = collaudo.shot_file(r, "AVV-01", name)
     with Image.open(path) as img:
         assert img.format == "WEBP" and max(img.size) == 1600 and img.size == (1600, 500)
+
+
+def test_reduced_before_rotation_and_conversion(reg: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Rotazione e conversione lavorano sull'immagine già ridotta (memoria: un 36 Mpx convertito pesa ~150 MB)."""
+    sizes: list[tuple[str, tuple[int, int]]] = []
+    real_convert, real_transpose = Image.Image.convert, shots.ImageOps.exif_transpose
+
+    def convert(self: Image.Image, *args: object, **kwargs: object) -> Image.Image:
+        sizes.append(("convert", self.size))
+        return real_convert(self, *args, **kwargs)  # type: ignore[arg-type]
+
+    def transpose(img: Image.Image) -> Image.Image:
+        sizes.append(("transpose", img.size))
+        return real_transpose(img)
+
+    monkeypatch.setattr(Image.Image, "convert", convert)
+    monkeypatch.setattr(shots.ImageOps, "exif_transpose", transpose)
+    r = collaudo.open_round(None)
+    collaudo.save_shot(r, "AVV-01", _png())
+    assert sizes and all(max(size) <= shots.MAX_SIDE for _, size in sizes), sizes
+    assert shots.MAX_PIXELS <= 36_000_000
+
+
+def test_large_jpeg_uses_draft(reg: Path) -> None:
+    out = io.BytesIO()
+    Image.new("RGB", (6400, 3200), (9, 9, 9)).save(out, "JPEG")
+    r = collaudo.open_round(None)
+    with Image.open(collaudo.shot_file(r, "AVV-01", collaudo.save_shot(r, "AVV-01", out.getvalue()))) as img:
+        assert img.size == (1600, 800)
 
 
 def test_exif_removed_and_orientation_applied(reg: Path) -> None:
@@ -87,6 +118,30 @@ def test_bad_names_and_paths_rejected(reg: Path, item_id: str, name: str) -> Non
     collaudo.save_shot(r, "AVV-01", _png(10, 10))
     with pytest.raises(FileNotFoundError):
         collaudo.shot_file(r, item_id, name)
+
+
+def test_link_out_of_registry_rejected(reg: Path, tmp_path: Path) -> None:
+    """Nome e voce validi, ma la cartella della voce è un collegamento fuori dal registro: il percorso vero conta."""
+    r = collaudo.open_round(None)
+    outside = tmp_path / "fuori"
+    outside.mkdir()
+    (outside / "0123456789abcdef.webp").write_bytes(b"segreto")
+    link = reg / "giri" / r.cartella / "screenshot" / "AVV-01"
+    link.parent.mkdir(parents=True)
+    if sys.platform == "win32":
+        import _winapi
+
+        _winapi.CreateJunction(str(outside), str(link))  # niente privilegi, a differenza di un symlink
+    else:
+        link.symlink_to(outside, target_is_directory=True)
+    try:
+        with pytest.raises(FileNotFoundError):
+            collaudo.shot_file(r, "AVV-01", "0123456789abcdef.webp")
+    finally:
+        if sys.platform == "win32":
+            os.rmdir(link)  # toglie la giunzione, non la cartella di arrivo
+        else:
+            link.unlink()
 
 
 def test_saved_shot_usable_in_attempt(reg: Path) -> None:

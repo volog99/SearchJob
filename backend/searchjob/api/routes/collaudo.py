@@ -146,13 +146,18 @@ def _numbered_round(number: int) -> Round:
     return found
 
 
+def _for(r: Round, by_key: bool) -> Round:
+    """Il giro per chi lo chiede: con la chiave (lo script, poi una sessione AI) senza la nota del giro."""
+    return r.model_copy(update={"nota": None}) if by_key else r
+
+
 @router.get("/voci", response_model=CollaudoItemsOut)
-def collaudo_items(_by_key: ByKey, giro: int | None = None) -> CollaudoItemsOut:
+def collaudo_items(by_key: ByKey, giro: int | None = None) -> CollaudoItemsOut:
     with _errors():
         r = _round(giro)
         if r is None:
             return CollaudoItemsOut(giro=None, voci=[], gruppi=[])
-        return CollaudoItemsOut(giro=r, voci=collaudo.items(r), gruppi=collaudo.groups())
+        return CollaudoItemsOut(giro=_for(r, by_key), voci=collaudo.items(r), gruppi=collaudo.groups())
 
 
 @router.get("/giri", response_model=list[Round], dependencies=AdminOnly)
@@ -162,9 +167,9 @@ def collaudo_rounds() -> list[Round]:
 
 
 @router.post("/giri", response_model=Round)
-def collaudo_open_round(body: CollaudoRoundIn, _by_key: ByKey) -> Round:
+def collaudo_open_round(body: CollaudoRoundIn, by_key: ByKey) -> Round:
     with _errors():
-        return collaudo.open_round(body.nota)
+        return _for(collaudo.open_round(body.nota), by_key)
 
 
 def _without_text(a: Attempt | None) -> Attempt | None:
@@ -183,7 +188,7 @@ def collaudo_state(by_key: ByKey, giro: int | None = None) -> CollaudoStateOut:
             return CollaudoStateOut(giro=None, stati=[])
         states = collaudo.state(r)
     if by_key:
-        r = r.model_copy(update={"nota": None})
+        r = _for(r, by_key)
         states = [s.model_copy(update={"carlo": _without_text(s.carlo), "capo": _without_text(s.capo)}) for s in states]
     return CollaudoStateOut(giro=r, stati=states)
 
@@ -321,7 +326,8 @@ async def collaudo_stream(token: TokenDep,
             return  # registro non disponibile: il client si ricollega e la finestra lo dice da `/config`
         if status == "righe":
             if reset:
-                yield ServerSentEvent(event="azzera", data={})  # type: ignore[misc]
+                # con l'id il client riparte da capo del giro nuovo: un giro ancora vuoto non azzera a ogni ricollegamento
+                yield ServerSentEvent(event="azzera", id=f"{number}:0", data={})  # type: ignore[misc]
             for pos, attempt in rows:
                 yield ServerSentEvent(event="esito", id=f"{number}:{pos}", data=attempt)  # type: ignore[misc]
             where, first = (number, end), False

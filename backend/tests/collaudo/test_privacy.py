@@ -50,12 +50,15 @@ def test_spy_strings_stay_in_registry(reg: Path, client: TestClient, superuser_t
     with (reg / "giri" / r.cartella / "esiti.jsonl").open("ab") as f:
         f.write(f'{{"nota": "{SPY_NOTE}" rotta\n'.encode())
 
-    by_key = local.get(f"{API}/stato", headers=h).text
+    by_key = "\n".join([local.get(f"{API}/stato", headers=h).text, local.get(f"{API}/voci", headers=h).text,
+                        local.get(f"{API}/voci?giro=1", headers=h).text, local.get(f"{API}/stato?giro=1", headers=h).text])
+    assert local.get(f"{API}/giri", headers=h).status_code == 401  # l'elenco dei giri non è per la chiave
     full = client.get(f"{API}/stato", headers=superuser_token_headers).text
     stream = client.get(f"{API}/stream", headers=superuser_token_headers).text
     buffer = json.dumps([e.model_dump(mode="json") for e in monitor.since(None)[1]], ensure_ascii=False)
 
     assert SPY_NOTE in full and SPY_TITLE in full and SPY_NOTE in stream  # l'amministratore li vede
+    by_key += local.post(f"{API}/giri", headers=h, json={"nota": SPY_ROUND}).text  # giro nuovo: la nota non torna
     for spy in (SPY_NOTE, SPY_TITLE, SPY_ROUND):
         assert spy not in by_key, spy
         assert spy not in buffer, spy
