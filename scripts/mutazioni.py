@@ -83,6 +83,16 @@ GUARDS = [
           "except Exception:  # noqa: BLE001 - il monitor non fa mai fallire chi lo usa",
           "except ZeroDivisionError:  # noqa: BLE001",
           "tests/monitor/test_emit_ai.py"),
+    # difetti P5 D10: all'indagatore la riga tecnica, ma senza cartella dell'utente, credenziali negli indirizzi e
+    # chiavi; all'utente il testo dell'AI senza nomi di eccezioni
+    Guard("errori-difetti-p5-d10", "searchjob/actions/service.py",
+          'text = text.replace(home, "~")', "text = text", "tests/actions/test_messages.py"),
+    Guard("errori-difetti-p5-d10", "searchjob/actions/service.py",
+          '_EMAIL.sub("<EMAIL>", redact(_URL_USER.sub(r"\\1•••@", text)))', '_EMAIL.sub("<EMAIL>", text)',
+          "tests/actions/test_messages.py"),
+    Guard("errori-difetti-p5-d10", "searchjob/actions/investigate.py",
+          "out[key] = without_exception_names(out[key])", "out[key] = out[key]",
+          "tests/actions/test_investigate_log.py"),
 ]
 
 

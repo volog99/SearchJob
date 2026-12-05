@@ -6,13 +6,17 @@ volta per azione (il risultato si salva)."""
 
 import re
 import uuid
-from pathlib import Path
 from typing import Any
 
 from sqlmodel import Session, select
 
 from searchjob.actions.models import ActionLog
-from searchjob.actions.service import clean_message, endpoint_of, mask_owner
+from searchjob.actions.service import (
+    clean_log_line,
+    endpoint_of,
+    mask_owner,
+    without_exception_names,
+)
 from searchjob.ai.runner import run_role
 from searchjob.jobs.websearch import get_backend
 from searchjob.profiles.models import Profile
@@ -70,10 +74,11 @@ def _log_lines(endpoint: str, task_id: uuid.UUID | None = None, limit: int = 12,
         # solo la riga di questo lavoro: lo stesso tipo gira per altri utenti. Il traceback resta nel file (porta
         # percorsi del PC e righe di codice)
         own = [line for line in lines if task_id and f"[{task_id}]" in line][-limit:]
-        return [clean_message(_strip_tag(line).replace(str(Path.home()), "~")) or "" for line in own]
+        return [clean_log_line(_strip_tag(line)) for line in own]
     picked = [line for record in _records(lines) if _mine(record[0], endpoint, user_id, superuser)
               for line in record]  # con la voce anche le sue righe di seguito (traceback)
-    return [clean_message(_strip_tag(ln)) or "" for ln in picked[-limit:]]
+    # testo tecnico compreso («RuntimeError: smtp 535 …»): è ciò che serve all'indagatore (errore 694)
+    return [clean_log_line(_strip_tag(ln)) for ln in picked[-limit:]]
 
 
 def _technical(lines: list[str]) -> str:
@@ -126,6 +131,9 @@ def investigate(session: Session, user_id: uuid.UUID, log_id: uuid.UUID, *, supe
     out = run_role("indagatore", payload, profile_id=profile_id, session=session)  # type: ignore[arg-type]
     allowed = {f["url"] for f in payload.get("ricerca_web", [])}
     out["fonti"] = [f for f in out.get("fonti") or [] if f.get("url") in allowed]  # mai indirizzi inventati
+    for key in ("causa", "soluzione"):  # il modello vede il registro tecnico: all'utente non vanno nomi di eccezioni
+        if isinstance(out.get(key), str):
+            out[key] = without_exception_names(out[key])
     row.investigation, row.seen = out, True
     session.add(row)
     session.commit()
