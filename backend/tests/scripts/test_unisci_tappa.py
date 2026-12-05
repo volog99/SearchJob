@@ -25,9 +25,10 @@ case "$*" in
   *headRefName*) echo {BRANCH} ;;
   *headRefOid*) cat "$d/head.txt" 2>/dev/null ;;
   "run view "*"--log-failed"*) cat "$d/log.txt" ;;
+  "run view "*"--json jobs"*) cat "$d/jobs.txt" ;;
   "run view "*attempt*) if [ -f "$d/rerun" ]; then echo 2; else cat "$d/attempt.txt"; fi ;;
-  "run rerun "*) touch "$d/rerun" ;;
-  "pr list "*) echo 0 ;;
+  "run rerun "*) [ -f "$d/norerun" ] || touch "$d/rerun" ;;
+  "pr list "*) cat "$d/aperte.txt" 2>/dev/null || echo 0 ;;
   *) exit 0 ;;
 esac
 """
@@ -64,8 +65,10 @@ BASH = _bash()
 pytestmark = pytest.mark.skipif(BASH is None, reason="bash non disponibile")
 
 
-def _set(app: Path, rollup: list[dict], after: list[dict] | None = None, attempt: int = 1) -> None:
+def _set(app: Path, rollup: list[dict], after: list[dict] | None = None, attempt: int = 1,
+         failed: str = HEAVY[1]) -> None:
     bin_dir = app.parent / "bin"
+    (bin_dir / "jobs.txt").write_text(f"{failed}\n", encoding="utf-8")
     (bin_dir / "rollup.json").write_text(json.dumps({"statusCheckRollup": rollup}), encoding="utf-8")
     (bin_dir / "rollup2.json").write_text(json.dumps({"statusCheckRollup": after or []}), encoding="utf-8")
     (bin_dir / "attempt.txt").write_text(f"{attempt}\n", encoding="utf-8")
@@ -83,13 +86,15 @@ def app(tmp_path: Path) -> Path:
     (bin_dir / "gh").write_text(GH, encoding="utf-8", newline="\n")
     (bin_dir / "gh").chmod(0o755)
     _set(app, _rollup())
+    git(app, "push", "-q", "origin", f"+{BRANCH}:refs/pull/7/head")
+    (bin_dir / "head.txt").write_text(git(app, "rev-parse", BRANCH) + "\n", encoding="utf-8")
     return app
 
 
-def _run(app: Path) -> str:
+def _run(app: Path, **extra: str) -> str:
     who = {f"GIT_{r}_{k}": v for r in ("AUTHOR", "COMMITTER") for k, v in (("NAME", "Prova"),
                                                                             ("EMAIL", "prova@example.com"))}
-    env = {**os.environ, **who, "PYTHON": Path(sys.executable).as_posix(),
+    env = {**os.environ, **who, "PYTHON": Path(sys.executable).as_posix(), **extra,
            "PATH": f"{app.parent / 'bin'}{os.pathsep}{os.environ.get('PATH', '')}"}
     out = subprocess.run([BASH or "", str(SCRIPT), "7"], cwd=app, env=env, capture_output=True, text=True,
                          encoding="utf-8", errors="replace", timeout=120, check=False)
@@ -106,6 +111,8 @@ def test_clean_worktree_of_the_pr_branch_removed_wherever_it_is(app: Path) -> No
     git(app, "worktree", "add", "-q", str(beside), BRANCH)
     out = _run(app)
     assert "worktree rimossi 1" in out and "unita (8/8)" in out, out
+    sha = (app.parent / "bin" / "head.txt").read_text(encoding="utf-8").strip()
+    assert f"pr merge 7 --squash --match-head-commit {sha}\n" in _calls(app)  # niente commit arrivati dopo
     assert not beside.exists() and app.exists()
     assert BRANCH not in git(app, "branch", "--list")
 
@@ -124,7 +131,7 @@ def _pr_head(app: Path, name: str, text: str) -> None:
     git(app, "checkout", "-q", BRANCH)
     (app / name).parent.mkdir(parents=True, exist_ok=True)
     commit(app, name, text, "Modifica della PR")
-    git(app, "push", "-q", "origin", f"{BRANCH}:refs/pull/7/head")
+    git(app, "push", "-q", "origin", f"+{BRANCH}:refs/pull/7/head")
     (app.parent / "bin" / "head.txt").write_text(git(app, "rev-parse", "HEAD") + "\n", encoding="utf-8")
     git(app, "checkout", "-q", "main")
 
@@ -196,3 +203,45 @@ def test_rerun_still_red_is_not_merged(app: Path) -> None:
     calls = _calls(app)
     assert calls.count("run rerun") == 1 and "pr merge" not in calls and "non unita" in out, out
     assert "instabili" not in git(app, "ls-remote", "origin")
+
+
+def test_head_different_from_the_checked_one_is_code(app: Path) -> None:
+    git(app, "checkout", "-q", BRANCH)
+    git(app, "reset", "-q", "--hard", "main")
+    git(app, "checkout", "-q", "main")
+    _pr_head(app, "docs/nota.md", "nota\n")  # PR di soli documenti...
+    (app.parent / "bin" / "head.txt").write_text(git(app, "rev-parse", "main") + "\n", encoding="utf-8")
+    _set(app, DOCS)  # ...ma GitHub dice un'altra head: il tipo non si può calcolare, quindi «codice»
+    out = _run(app)
+    assert "non unita" in out and "pr merge" not in _calls(app), out
+
+
+def test_rerun_not_started_stops_and_next_run_still_annotates(app: Path) -> None:
+    _set(app, _rollup(**{HEAVY[1]: "FAILURE"}), after=_rollup())
+    (app.parent / "bin" / "norerun").write_text("", encoding="utf-8")
+    out = _run(app, UNISCI_ATTESA="1")
+    assert "rilancio del run 4242 non ancora partito" in out and "pr merge" not in _calls(app), out
+    (app.parent / "bin" / "rerun").write_text("", encoding="utf-8")  # il rilancio parte e finisce verde
+    out = _run(app)
+    calls = _calls(app)
+    assert calls.count("run rerun") == 1 and "pr merge 7" in calls and "dopo un rilancio" in out, out
+    assert f"| {FLAKY} |" in git(app, "show", "origin/instabili:docs/ottimizzazione/instabili.md")
+
+
+@pytest.mark.parametrize("open_pr", [True, False])
+def test_instabili_branch_is_the_base_only_with_an_open_pr(app: Path, open_pr: bool) -> None:
+    git(app, "checkout", "-q", "-b", "instabili")
+    (app / "docs" / "ottimizzazione").mkdir(parents=True)
+    commit(app, "docs/ottimizzazione/instabili.md", "| Test | Date | Controlli | Causa |\n|---|---|---|---|\n"
+                                                    "| tests/vecchio.py::test_v | 01/12/2026 | E2E |  |\n", "Vecchio")
+    git(app, "push", "-q", "origin", "instabili")
+    git(app, "checkout", "-q", "main")
+    git(app, "branch", "-q", "-D", "instabili")
+    (app.parent / "bin" / "aperte.txt").write_text("1\n" if open_pr else "0\n", encoding="utf-8")
+    _set(app, _rollup(**{HEAVY[1]: "FAILURE"}), after=_rollup())
+    out = _run(app)
+    git(app, "fetch", "-q", "origin", "+refs/heads/instabili:refs/remotes/origin/instabili")
+    text = git(app, "show", "origin/instabili:docs/ottimizzazione/instabili.md")
+    assert f"| {FLAKY} |" in text, out
+    assert ("tests/vecchio.py" in text) is open_pr  # un resto senza PR aperta non è la base
+    assert ("pr create" in _calls(app)) is not open_pr

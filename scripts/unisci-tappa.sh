@@ -24,65 +24,84 @@ st=$(gh pr view "$n" --json state --jq .state 2>/dev/null)
 # Tipo della PR calcolato qui; se qualcosa non torna (fetch, head diversa da quella dei controlli) è «codice»: 8/8.
 tipo=codice
 sha=$(gh pr view "$n" --json headRefOid --jq .headRefOid 2>/dev/null)
-if [ -n "$sha" ] && git fetch -q origin main 2>/dev/null && git fetch -q origin "refs/pull/$n/head" 2>/dev/null &&
+[ -n "$sha" ] || { echo "unisci: head della PR #$n non letta: non unita"; exit 1; }
+if git fetch -q origin main 2>/dev/null && git fetch -q origin "refs/pull/$n/head" 2>/dev/null &&
    [ "$(git rev-parse FETCH_HEAD 2>/dev/null)" = "$sha" ]; then
   tipo=$("${py[@]}" -I "$cpr" tipo origin/main "$sha")
 fi
 esito() { gh pr view "$n" --json statusCheckRollup 2>/dev/null | "${py[@]}" -I "$cpr" esito "$tipo"; }
 v=$(esito)
-nomi="" rosso="" dopo=""
 if [ "${v%% *}" = rilancia ]; then
   rest=${v#rilancia }; run=${rest%% *}; rosso=${rest#* }
   att=$(gh run view "$run" --json attempt --jq .attempt 2>/dev/null)
   [ "${att:-0}" = 1 ] || { echo "unisci: PR #$n con «$rosso» rosso e run $run già rilanciato (tentativo ${att:-?}): non unita"; exit 1; }
-  nomi=$(timeout 120 gh run view "$run" --log-failed 2>/dev/null | "${py[@]}" -I "$cpr" nomi)
   echo "unisci: «$rosso» rosso e tutti gli altri verdi: rilancio del job (una volta sola) e attesa dell'esito"
   gh run rerun "$run" --failed || { echo "unisci: rilancio del run $run non riuscito: non unita"; exit 1; }
   # Un watch partito prima che il rilancio sia registrato vedrebbe il tentativo 1, già finito: si aspetta il
   # tentativo 2 (al più 2 minuti), poi il watch segue il run fino alla fine (gli E2E hanno 40 minuti di timeout).
-  for _ in $(seq 1 40); do
-    [ "$(gh run view "$run" --json attempt --jq .attempt 2>/dev/null)" -gt 1 ] 2>/dev/null && break
+  for _ in $(seq 1 "${UNISCI_ATTESA:-40}"); do
+    att=$(gh run view "$run" --json attempt --jq .attempt 2>/dev/null)
+    [ "${att:-0}" -gt 1 ] 2>/dev/null && break
     sleep 3
   done
+  [ "${att:-0}" -gt 1 ] 2>/dev/null ||
+    { echo "unisci: rilancio del run $run non ancora partito: rilancia lo script tra qualche minuto"; exit 1; }
   timeout 3000 gh run watch "$run" --exit-status --interval 30 >/dev/null 2>&1
   v=$(esito)
   [ "${v%% *}" = rilancia ] && v="no «$rosso» ancora rosso dopo il rilancio"
-  dopo=" dopo un rilancio"
 fi
 [ "${v%% *}" = unisci ] || { echo "unisci: PR #$n non verde (${v#no }): non unita"; exit 1; }
-come="${v#unisci }$dopo"
+# Test instabili: i job rossi nei tentativi precedenti dei run dei controlli, ora verdi. Si leggono dai run e non da
+# questo giro, così vengono annotati anche se il rilancio è partito in un giro precedente dello script (o a mano).
+rossi=() nomis=()
+while IFS= read -r r; do
+  a=$(gh run view "$r" --json attempt --jq .attempt 2>/dev/null)
+  [ "${a:-1}" -gt 1 ] 2>/dev/null || continue
+  for ((k = 1; k < a; k++)); do
+    j=$(gh run view "$r" --attempt "$k" --json jobs \
+      --jq '[.jobs[] | select(.conclusion == "failure" or .conclusion == "timed_out") | .name] | join(", ")' 2>/dev/null)
+    [ -n "$j" ] || continue
+    rossi+=("$j")
+    nomis+=("$(timeout 120 gh run view "$r" --attempt "$k" --log-failed 2>/dev/null | "${py[@]}" -I "$cpr" nomi)")
+  done
+done < <(gh pr view "$n" --json statusCheckRollup 2>/dev/null | "${py[@]}" -I "$cpr" runs)
+come="${v#unisci }"
+[ ${#rossi[@]} -eq 0 ] || come="$come dopo un rilancio"
 
-# Test instabile (rilancio verde): riga in instabili.md sul branch `instabili`, con un indice temporaneo e
-# commit-tree: né il checkout né main cambiano, il pull --ff-only resta libero. Mai push su main.
+# Righe in instabili.md sul branch `instabili`, con un indice temporaneo e commit-tree: né il checkout né main
+# cambiano, il pull --ff-only resta libero, mai push su main. Base: origin/instabili solo se ha una PR aperta
+# (altrimenti è un resto già unito o chiuso) e allora la PR c'è già; se no origin/main e una PR nuova.
 annota_instabili() {
-  local br=instabili base tmp blob tree c again
-  if git ls-remote --exit-code -q origin "refs/heads/$br" >/dev/null 2>&1; then
+  local br=instabili base=origin/main tmp blob tree c again="" k aperte
+  aperte=$(gh pr list --head "$br" --state open --json number --jq length 2>/dev/null)
+  if [ "${aperte:-0}" -gt 0 ] 2>/dev/null; then
     git fetch -q origin "+refs/heads/$br:refs/remotes/origin/$br" && base="origin/$br" || return 1
-  else
-    base="origin/main"
   fi
   tmp="$(git rev-parse --absolute-git-dir)/instabili-tmp"
   rm -rf "$tmp" && mkdir -p "$tmp" || return 1
   git show "$base:docs/ottimizzazione/instabili.md" > "$tmp/instabili.md" 2>/dev/null || : > "$tmp/instabili.md"
-  again=$(printf '%s\n' "$nomi" | "${py[@]}" -I "$cpr" annota "$tmp/instabili.md" "$(date +%d/%m/%Y)" "$rosso") || return 1
+  for k in "${!rossi[@]}"; do
+    again+=$(printf '%s\n' "${nomis[$k]}" | "${py[@]}" -I "$cpr" annota "$tmp/instabili.md" "$(date +%d/%m/%Y)" "${rossi[$k]}")$'\n' ||
+      { rm -rf "$tmp"; return 1; }
+  done
   blob=$(git hash-object -w "$tmp/instabili.md") &&
     GIT_INDEX_FILE="$tmp/index" git read-tree "$base" &&
     GIT_INDEX_FILE="$tmp/index" git update-index --add --cacheinfo "100644,$blob,docs/ottimizzazione/instabili.md" &&
     tree=$(GIT_INDEX_FILE="$tmp/index" git write-tree) &&
-    c=$(git commit-tree "$tree" -p "$base" -m "Test instabili: $rosso nella PR #$n") &&
-    git push -q origin "$c:refs/heads/$br" || { rm -rf "$tmp"; return 1; }
+    c=$(git commit-tree "$tree" -p "$base" -m "Test instabili della PR #$n") &&
+    git push -q origin "+$c:refs/heads/$br" || { rm -rf "$tmp"; return 1; }
   rm -rf "$tmp"
-  [ "$(gh pr list --head "$br" --state open --json number --jq length 2>/dev/null)" = 0 ] &&
+  [ "${aperte:-0}" -gt 0 ] 2>/dev/null ||
     gh pr create --base main --head "$br" --title "Registro dei test instabili" \
       --body "Test instabili annotati da scripts/unisci-tappa.sh (un rilancio verde). Solo documenti." >/dev/null
-  echo "unisci: test instabile annotato sul branch $br (PR «Registro dei test instabili»)"
+  echo "unisci: test instabili annotati sul branch $br (PR «Registro dei test instabili»)"
   while IFS= read -r t; do [ -z "$t" ] || echo "unisci: da mettere nella stabilità: $t"; done <<< "$again"
   return 0
 }
 head=$(gh pr view "$n" --json headRefName --jq .headRefName)
 # Senza --delete-branch: fallisce se il branch è aperto in un worktree (e allora lo script si fermava a metà).
 # --match-head-commit: se qualcuno ha spinto commit dopo il controllo, GitHub rifiuta il merge.
-gh pr merge "$n" --squash ${sha:+--match-head-commit "$sha"} || { echo "unisci: merge di #$n fallito"; exit 1; }
+gh pr merge "$n" --squash --match-head-commit "$sha" || { echo "unisci: merge di #$n fallito"; exit 1; }
 git push -q origin --delete "$head" 2>/dev/null || true
 git fetch -q origin main
 git checkout -q main
@@ -107,6 +126,6 @@ while IFS= read -r b; do
   git branch -d "$b" >/dev/null 2>&1 && brr=$((brr+1))
 done < <(git branch --merged main --format='%(refname:short)')
 echo "unisci: PR #$n unita ($come), main $(git rev-parse --short HEAD), worktree rimossi $wtr, branch locali cancellati $brr"
-if [ -n "$rosso" ]; then
-  annota_instabili || echo "unisci: annotazione dei test instabili non riuscita (${nomi:-$rosso}, $(date +%d/%m/%Y)): scrivila a mano"
+if [ ${#rossi[@]} -gt 0 ]; then
+  annota_instabili || echo "unisci: annotazione dei test instabili non riuscita ($(date +%d/%m/%Y): ${rossi[*]}; ${nomis[*]}): scrivila a mano"
 fi
