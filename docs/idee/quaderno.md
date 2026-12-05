@@ -80,8 +80,9 @@ negli spec e nei piani linkati; qui solo il perché e ciò che resta aperto.
 2. Transitous e download mensile di stapply: sì o no.
 3. Eccezione per Leaflet.markercluster: sì o no.
 4. Quali idee aperte entrano nel prossimo piano, in che ordine.
-5. PDF con `/OpenAction`: oggi J5 li rifiuta tutti; proposta: rifiutare solo JavaScript, Launch, URI e invio di
-   moduli. Decisione da prendere.
+5. ~~PDF con `/OpenAction`: oggi J5 li rifiuta tutti~~: chiusa il 05/12/2026, decisione dell'utente. `/OpenAction` e
+   `/AA` passano solo se l'azione cambia pagina o vista (`/GoTo`, destinazione); si rifiutano le altre (URI, Launch,
+   JavaScript, invio di moduli…) e nel dubbio (spec JS e formati §6, `documents/pdfcheck.py`).
 6. Prova reale con Ollama e un provider cloud, da fare dall'utente: `prove/2026-12-05-provider-ai-liberi.md`.
 
 ## Lavori aperti per la stabilità (05/12/2026)

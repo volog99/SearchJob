@@ -138,8 +138,13 @@ browser è spenta (`_generated.py:3234`), un costo in più da misurare nella pro
 - **Controllo del contenuto** prima di salvare (`documents/filecheck.py`), perché l'estensione non basta:
   OOXML con `[Content_Types].xml` che dichiara `vbaProject` o tipi `macroEnabled` → rifiuto anche di un `.docx`
   rinominato (da oletools `ftguess`, BSD-2); relazioni `TargetMode="External"` di tipo `attachedTemplate`, `oleObject`,
-  `frame`, `subDocument` (da oletools `oleobj`, BSD-2); PDF con `/JS`, `/JavaScript`, `/OpenAction`, `/AA`, `/Launch`,
+  `frame`, `subDocument` (da oletools `oleobj`, BSD-2); PDF con `/JS`, `/JavaScript`, `/Launch`,
   `/EmbeddedFile`, `/XFA`, `/RichMedia`, nomi esadecimali normalizzati (`/J#61vaScript`), da pdfid (pubblico dominio);
+  `/OpenAction` e `/AA` (azioni automatiche) ammessi solo se ogni azione della catena `/Next` cambia pagina o vista
+  (destinazione o `/S /GoTo`, elenco degli ammessi), rifiutati con `/URI`, `/Launch`, `/JavaScript`, `/SubmitForm`,
+  `/ImportData`, `/GoToR`, `/GoToE`, `/Rendition`, `/Sound`, `/Named` o un tipo sconosciuto, e nel dubbio (riferimento
+  che non c'è, azione o dizionario dentro un `/ObjStm`, chiave nei byte ma non nella struttura letta da pypdf, catena
+  oltre 32 azioni); decisione dell'utente del 05/12/2026 (`documents/pdfcheck.py`);
   ODF con cartelle `Basic/` o `Scripts/`; RTF con `\objdata`/`\object`; zip-bomb: somma di `ZipInfo.file_size` e
   rapporto di compressione prima di aprire (le immagini hanno già `DecompressionBombError` di Pillow). Nessun
   antivirus in più: su Windows Defender controlla già i file scritti (ClamAV, GPL, non vale la pena per uso personale).
