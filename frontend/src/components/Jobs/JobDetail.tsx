@@ -2,15 +2,17 @@
 // le azioni (candidatura veloce, scarta, salva, apri l'annuncio). Le mutazioni erano in JobCard.
 import { useMutation, useQueryClient } from "@tanstack/react-query"
 import { Check, ExternalLink, Star, TriangleAlert, Zap } from "lucide-react"
-import { useRef } from "react"
+import { useRef, useState } from "react"
 import { toast } from "sonner"
 
 import {
+  type ApplicationOut,
   ApplicationsService,
   type JobStatusIn,
   JobsService,
   type JobWithMatch,
 } from "@/client"
+import SendPreviewDialog from "@/components/Applications/SendPreviewDialog"
 import FromNotes from "@/components/Notes/FromNotes"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -81,15 +83,19 @@ export default function JobDetail({
   const score = m?.score ?? 0
   const scam = (m?.scam_flags ?? []).length > 0
   const sending = useRef(false) // blocco immediato: «disabled» arriva solo al render successivo
+  const [preview, setPreview] = useState<ApplicationOut | null>(null) // «Invia davvero» (C0c)
   const apply = useMutation({
     mutationFn: () =>
       ApplicationsService.apply({
         path: { profile_id: profileId, job_id: jobId },
       }),
-    onSuccess: (res) =>
-      res.data.status === "inviata"
-        ? showSuccessToast("Candidatura inviata")
-        : showErrorToast(`Serve il tuo intervento: ${res.data.reason}`),
+    onSuccess: (res) => {
+      if (res.data.status === "anteprima")
+        setPreview(res.data) // il clic prepara soltanto: invia la finestra
+      else if (res.data.status === "inviata")
+        showSuccessToast("Candidatura inviata")
+      else showErrorToast(`Serve il tuo intervento: ${res.data.reason}`)
+    },
     onSettled: () => {
       sending.current = false
       queryClient.invalidateQueries({ queryKey: [K.applications, profileId] })
@@ -248,7 +254,7 @@ export default function JobDetail({
           </>
         ) : (
           <>
-            {applied ? (
+            {applied && applied !== "anteprima" ? (
               <Badge tone="success" className="self-start">
                 <Check aria-hidden="true" /> Candidatura {applied}
               </Badge>
@@ -259,8 +265,19 @@ export default function JobDetail({
                 className="self-start"
               >
                 <Zap className="size-4" />
-                {scam ? "Candidati (verifica)" : "Candidatura veloce"}
+                {applied === "anteprima"
+                  ? "Rivedi e invia"
+                  : scam
+                    ? "Candidati (verifica)"
+                    : "Candidatura veloce"}
               </Button>
+            )}
+            {preview && (
+              <SendPreviewDialog
+                app={preview}
+                profileId={profileId}
+                onClose={() => setPreview(null)}
+              />
             )}
             <div className="flex flex-wrap gap-2">
               {link && (

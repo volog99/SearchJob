@@ -273,6 +273,28 @@ def test_scam_risk_never_accepted_for_the_user(env, db: Session) -> None:  # typ
     assert out["stato"] == "serve_intervento" and env["mail"].sent == []
 
 
+def test_form_in_manual_mode_only_prepares_the_preview(env, db: Session, tmp_path, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    """C0c: da Claude Desktop un modulo in «manuale» non si invia: resta l'anteprima per «Invia davvero»."""
+    from searchjob.applications.forms import run as form_run
+
+    submitted: list[bool] = []
+    monkeypatch.setattr(form_run, "start_form_application", lambda s, app, job, *, submit: submitted.append(submit))
+    (tmp_path / "CV.pdf").write_bytes(b"%PDF-1.4 finto")
+    monkeypatch.setattr(form_run, "prepare_form_material",
+                        lambda s, p, j: ({"cv": str(tmp_path / "CV.pdf")}, ["Lettera finta."]))
+    job = Job(profile_id=env["profile"].id, status="pronto", raw_text="Cercasi magazziniere",
+              data={"title": "Magazziniere", "company": "Altra", "apply_channel": "form",
+                    "apply_url": "https://lavora.altra-finta.example/candidati"})
+    db.add(job)
+    db.flush()
+    db.add(JobMatch(job_id=job.id, profile_id=env["profile"].id, score=70))
+    db.commit()
+    shown = call("invia_candidatura", annuncio=str(job.id))
+    out = send(env, shown["codice_conferma"], str(job.id))
+    assert out["inviato"] is False and out["stato"] == "anteprima" and "Invia davvero" in out["motivo"]
+    assert submitted == []
+
+
 # sollecito
 
 

@@ -47,10 +47,12 @@ function Card({
   app,
   onMove,
   onOpen,
+  onPreview,
 }: {
   app: ApplicationOut
   onMove: (to: ColumnId) => void
   onOpen: () => void
+  onPreview?: () => void // «Rivedi e invia» per una candidatura in anteprima
 }) {
   // l'originale resta fermo al suo posto: si muove la copia in DragOverlay, fuori dalla bacheca che scorre.
   // Con il transform sull'originale la scheda allargava la bacheca verso il bordo e l'auto-scorrimento
@@ -113,6 +115,11 @@ function Card({
             </option>
           ))}
         </select>
+        {app.status === "anteprima" && onPreview && (
+          <Button size="sm" className="h-8" onClick={onPreview}>
+            Rivedi e invia
+          </Button>
+        )}
         <Button size="sm" variant="ghost" className="h-8" onClick={onOpen}>
           Dettagli
         </Button>
@@ -159,10 +166,12 @@ export default function Board({
   profileId,
   apps,
   onOpen,
+  onPreview,
 }: {
   profileId: string
   apps: ApplicationOut[]
   onOpen: (id: string) => void
+  onPreview?: (app: ApplicationOut) => void
 }) {
   const queryClient = useQueryClient()
   const { showErrorToast } = useCustomToast()
@@ -287,6 +296,7 @@ export default function Board({
                     app={a}
                     onMove={(to) => request(a, to)}
                     onOpen={() => onOpen(a.id)}
+                    onPreview={onPreview && (() => onPreview(a))}
                   />
                 ))}
               </Column>

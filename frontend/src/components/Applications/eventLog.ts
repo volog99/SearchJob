@@ -12,6 +12,7 @@ export const STATUS: Record<string, string> = {
   preparazione: "In preparazione",
   in_compilazione: "In compilazione",
   pronta: "Da confermare",
+  anteprima: "Da inviare",
 }
 
 const EVENTS: Record<string, string> = {
@@ -26,6 +27,9 @@ const EVENTS: Record<string, string> = {
   invio_in_corso: "Invio in corso",
   inviata: "Candidatura inviata",
   pronta: "Pronta da confermare",
+  anteprima: "Anteprima pronta: si invia con «Invia davvero»",
+  anteprima_invio: "Destinatario, testo e allegati preparati",
+  invio_non_riuscito: "Invio non riuscito",
   file_approvati: "File approvati",
   screenshot: "Schermata del modulo",
   richiesta_retribuzione: "Richiesta della retribuzione attuale",
