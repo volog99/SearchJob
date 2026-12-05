@@ -32,6 +32,16 @@ from searchjob.core import clock
 from searchjob.core.actor import actor
 from searchjob.core.vault import vault
 from searchjob.notifications.service import notify
+from searchjob.privacy import (
+    IDENTITY,
+    IMAGES,
+    Consent,
+    Data,
+    Route,
+    Verdict,
+    route,
+    strip_mrz,
+)
 from searchjob.privacy.pseudonymize import PiiMap, pseudonymize, restore
 
 ROLES_DIR = roles_mod.ROLES_DIR
@@ -70,6 +80,18 @@ class AllModelsFailed(Exception):
         text = "; ".join(unique[:3]) + (f" (e altri {len(unique) - 3})" if len(unique) > 3 else "")
         super().__init__(text)
         self.reasons = reasons
+
+
+ASK_WHAT = {"identita": "il documento d'identità", "immagine": "l'immagine intera del documento"}
+
+
+class ConsentRequired(AllModelsFailed):
+    """Il dato andrebbe a un modello solo con una conferma dell'utente (spec provider AI liberi §4.3): `ask` dice
+    quale («identita», «immagine»), `provider` a chi. Sottoclasse di `AllModelsFailed`: i chiamanti di oggi reggono."""
+
+    def __init__(self, ask: str, provider: str, reasons: list[str]) -> None:
+        super().__init__(reasons)
+        self.ask, self.provider = ask, provider
 
 
 class ResponseTruncated(AllModelsFailed):
@@ -186,9 +208,35 @@ def _only_local(chain: list[tuple[ProviderConnection, str]], images: bool) -> li
 
 
 def local_vision_ready(session: Session, role: str, profile_id: uuid.UUID) -> bool:
-    """C'è un modello sul PC con la visione per questo ruolo? Nessuna chiamata, solo la catena."""
+    """C'è un modello sul PC con la visione per questo ruolo? Nessuna chiamata, solo la catena. Involucro di oggi
+    per `documents.vision`; lo sostituisce `vision_ready`."""
     spec = roles_mod.load_role(role, ROLES_DIR)
     return bool(_only_local(model_chain(session, spec, None, acting_user(session, profile_id)), True))
+
+
+def _route(conn: ProviderConnection, provider: Provider, data: Data, consents: frozenset[str] = frozenset(),
+           remembered_image: bool = False) -> Route:
+    """Locale solo se lo dicono sia il collegamento sia l'adattatore: per la privacy la lettura più prudente."""
+    return route(data, local=is_local(conn) and provider.is_local, consents=consents,
+                 remembered_image=remembered_image)
+
+
+def _reads_images(provider: Provider, model: str) -> bool:
+    """Il modello ha la visione nel catalogo e l'adattatore accetta le immagini."""
+    return bool(getattr(provider, "accepts_images", False) and (info := model_info(model)) and info.vision)
+
+
+def vision_ready(session: Session, role: str, profile_id: uuid.UUID, data: Data) -> bool:
+    """C'è un modello con la visione a cui la politica manda questa immagine (senza conferme)? Nessuna chiamata."""
+    spec = roles_mod.load_role(role, ROLES_DIR)
+    for conn, model in model_chain(session, spec, None, acting_user(session, profile_id)):
+        try:
+            provider = provider_factory(conn)
+        except Exception:  # noqa: BLE001 - chiave illeggibile o abbonamento non disponibile: modello escluso
+            continue
+        if _reads_images(provider, model) and _route(conn, provider, data).verdict is Verdict.SEND:
+            return True
+    return False
 
 
 class FirstModel(NamedTuple):
@@ -259,24 +307,23 @@ def known_values(session: Session, profile_id: uuid.UUID) -> dict[str, str]:
     return known
 
 
-def _mask(value: Any, pii: PiiMap, known: dict[str, str]) -> Any:
+def _strings(value: Any, fn: Callable[[str], str]) -> Any:
+    """`fn` su ogni stringa di un payload (dizionari e liste annidati), il resto com'è."""
     if isinstance(value, str):
-        return pseudonymize(value, pii, known)
+        return fn(value)
     if isinstance(value, dict):
-        return {k: _mask(v, pii, known) for k, v in value.items()}
+        return {k: _strings(v, fn) for k, v in value.items()}
     if isinstance(value, list):
-        return [_mask(v, pii, known) for v in value]
+        return [_strings(v, fn) for v in value]
     return value
+
+
+def _mask(value: Any, pii: PiiMap, known: dict[str, str]) -> Any:
+    return _strings(value, lambda text: pseudonymize(text, pii, known))
 
 
 def _unmask(value: Any, pii: PiiMap) -> Any:
-    if isinstance(value, str):
-        return restore(value, pii)
-    if isinstance(value, dict):
-        return {k: _unmask(v, pii) for k, v in value.items()}
-    if isinstance(value, list):
-        return [_unmask(v, pii) for v in value]
-    return value
+    return _strings(value, lambda text: restore(text, pii))
 
 
 def _invalid_reason(exc: Exception) -> str:
@@ -296,14 +343,24 @@ def acting_user(session: Session, profile_id: uuid.UUID, actor_id: uuid.UUID | N
 def run_role(role: str, payload: dict, *, profile_id: uuid.UUID, session: Session,
              skills: list[str] | None = None, roles_dir: Path | None = None, level: str | None = None,
              actor_id: uuid.UUID | None = None, local_only: bool = False,
-             images: list[bytes] | None = None) -> dict:
-    """`local_only`: solo modelli sul PC (dati sanitari); `images` (JPEG) vanno solo a un modello locale con visione.
+             images: list[bytes] | None = None, data: Data | None = None, consents: tuple[Consent, ...] = (),
+             document_id: uuid.UUID | None = None, remembered_image: bool = False) -> dict:
+    """Ogni modello della catena riceve il dato solo se la politica `privacy.destination.route` lo permette.
+    `data`: che cosa si manda (vuoto = testo personale; con `images` va detto, o `ValueError` prima di ogni
+    chiamata); `consents`: conferme dell'utente, valide solo quelle di `document_id`; `remembered_image`:
+    «immagine, sempre per questo documento». `local_only`: solo modelli sul PC (alias interno, lo toglie P3).
     `level` forza il livello di qualità per questa chiamata (es. «economico» per i controlli di forma).
     `actor_id`: chi agisce (vuoto = l'utente della richiesta, o in background il proprietario del profilo)."""
+    images = images or None  # `images=[]` vale nessuna immagine
+    if images and data not in IMAGES:  # chi dimentica `data=` non manda mai un'immagine al cloud
+        raise ValueError("Con le immagini serve il tipo di dato (immagine pubblica, personale o d'identità)")
+    data = data or Data.PERSONAL_TEXT
+    kinds = frozenset(c.kind for c in consents if document_id is not None and c.document_id == document_id)
+    remembered_image = remembered_image and document_id is not None  # il ricordo è sempre di un documento
     spec = roles_mod.load_role(role, roles_dir or ROLES_DIR)
     user_id = acting_user(session, profile_id, actor_id)
     chain = model_chain(session, spec, level, user_id)
-    if local_only or images:
+    if local_only:
         chain = _only_local(chain, bool(images))
         if not chain:
             need = "con la visione " if images else ""
@@ -320,6 +377,9 @@ def run_role(role: str, payload: dict, *, profile_id: uuid.UUID, session: Sessio
     system = spec.system_prompt + "".join(f"\n\n{spec.skills[s]}" for s in (skills or []) if s in spec.skills)
     rules = agent_errors.active_rules(session, spec.name)  # in fondo: le regole di sicurezza prevalgono
     schema_note = "\n\nRispondi SOLO con un oggetto JSON conforme a questo schema:\n" + json.dumps(spec.output_schema)
+    text_only_note = f"\n\n{spec.skills['solo_testo']}" if "solo_testo" in spec.skills and "solo_testo" not in (
+        skills or []) else ""
+    asked: tuple[str, str] | None = None  # (cosa chiedere, a chi) del primo modello che vuole una conferma
     for index, (conn, model) in enumerate(chain):
         budget = conn.monthly_budget_eur
         spent = _month_spend(session, conn.id) if budget is not None else 0.0
@@ -334,16 +394,29 @@ def run_role(role: str, payload: dict, *, profile_id: uuid.UUID, session: Sessio
         except Exception as exc:
             reasons.append(f"{conn.label}: {exc}")
             continue
+        policy = _route(conn, provider, data, kinds, remembered_image)
+        if policy.verdict in (Verdict.NEVER, Verdict.ASK):
+            if policy.ask:
+                asked = asked or (policy.ask, conn.label)
+                reasons.append(f"serve la tua conferma per mandare {ASK_WHAT[policy.ask]} a {conn.label}")
+            else:
+                reasons.append(f"{conn.label}: questi dati non vanno all'AI")
+            continue
+        sent_images = images if policy.verdict is Verdict.SEND else None  # SEND_TEXT_ONLY: l'immagine resta qui
+        if sent_images and not _reads_images(provider, model):
+            reasons.append(f"{conn.label}/{model}: non legge le immagini")
+            continue
+        masked = policy.pseudonymize or not provider.is_local
         pii = PiiMap()
-        content = payload if provider.is_local else _mask(payload, pii, known)
-        learned = rules if provider.is_local else [pseudonymize(r, pii, known) for r in rules]
-        full_system = system + rules_block(learned) + schema_note
+        source = _strings(payload, strip_mrz) if masked and data in IDENTITY else payload  # righe MRZ: mai al cloud
+        content = _mask(source, pii, known) if masked else payload
+        learned = [pseudonymize(r, pii, known) for r in rules] if masked else rules
+        full_system = system + (text_only_note if images and not sent_images else "") + rules_block(learned) \
+            + schema_note
         if is_nuextract(model):  # NuExtract non segue un system lungo né le procedure (`skills`) dei modelli di
             # chat: riceve le istruzioni brevi del ruolo e, come tutti, le regole apprese (sicurezza)
             full_system = spec.skills.get("nuextract", "") + rules_block(learned)
-        if images and not provider.is_local:  # difesa in più: un'immagine non lascia mai il PC
-            continue
-        messages = [_user_message(content, images)]
+        messages = [_user_message(content, sent_images)]
         limit, attempt, invalid = spec.max_tokens, 0, ""
         while attempt < 2:  # al massimo: 1 nuovo tentativo per troncatura + 1 per output non valido
             try:
@@ -386,8 +459,12 @@ def run_role(role: str, payload: dict, *, profile_id: uuid.UUID, session: Sessio
                 agent_errors.record(session, spec.name, "output_non_valido", f"{model}: {invalid}")
             if not foreign:  # la riserva è del proprietario dell'abbonamento, non di chi non lo usa
                 reserve.mark(session, spec.name, model, index + missing, reasons)
-            return result if provider.is_local else _unmask(result, pii)
-    raise AllModelsFailed(reasons + reserve.stop_reasons(fallback, chain, _local_link, chosen_missing=missing))
+            return _unmask(result, pii) if masked else result
+    failure = reasons + reserve.stop_reasons(fallback, chain, _local_link, chosen_missing=missing)
+    if asked:  # nessun modello ha risposto e uno avrebbe potuto con la conferma dell'utente
+        first = f"serve la tua conferma per mandare {ASK_WHAT[asked[0]]} a {asked[1]}"
+        raise ConsentRequired(asked[0], asked[1], [first, *(r for r in failure if r != first)])
+    raise AllModelsFailed(failure)
 
 
 def _record(session: Session, role: str, model: str, conn_id: uuid.UUID, tin: int, tout: int, *,

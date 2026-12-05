@@ -5,7 +5,6 @@ import json
 import re
 import time
 import urllib.robotparser
-import xml.etree.ElementTree as ET
 from collections.abc import Callable, Iterator
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
@@ -15,7 +14,8 @@ from urllib.parse import urljoin, urlsplit
 
 import httpx
 
-from searchjob.jobs.manual import fetch_page
+from searchjob.jobs import sitemap
+from searchjob.jobs.manual import fetch_page, robots_for
 from searchjob.jobs.models import Source
 from searchjob.jobs.sources.base import (
     RawJob,
@@ -236,17 +236,6 @@ def utc_day(lastmod: str) -> str:
     return utc_stamp(lastmod)[:10]
 
 
-def _entries(root: ET.Element) -> list[tuple[str, str | None]]:
-    """Coppie (indirizzo, lastmod) degli elementi `url`/`sitemap`; lastmod solo se è una data ISO."""
-    out: list[tuple[str, str | None]] = []
-    for item in root:
-        loc = next((el.text.strip() for el in item if el.tag.rsplit("}", 1)[-1] == "loc" and el.text), None)
-        mod = next((el.text.strip() for el in item if el.tag.endswith("lastmod") and el.text), None)
-        if loc:
-            out.append((loc, mod if mod and re.match(r"\d{4}-\d{2}-\d{2}", mod) else None))
-    return out
-
-
 @dataclass
 class SitemapRead:
     """Esito della lettura: `complete` è falso se una sitemap o sottomappa non è stata letta (errore o scadenza)."""
@@ -291,17 +280,19 @@ def _read_into(out: SitemapRead, url: str, client: httpx.Client, plan: _Plan, de
         if r.status_code != 200:
             out.complete = False
             return
-        root = ET.fromstring(r.content)
+        read = sitemap.parse(r.content)  # anche gzip e testo, con tetti
     except httpx.TransportError:
         if plan.strict and depth == 0:
             raise
         out.complete = False
         return
-    except (httpx.HTTPError, ET.ParseError, PermissionError):
+    except (httpx.HTTPError, PermissionError):
         out.complete = False
         return
-    entries = _entries(root)
-    if not (root.tag.endswith("sitemapindex") and depth < 2):
+    if not read.ok:
+        out.complete = False  # file rotto o tagliato a un tetto: le voci lette restano, la visita no
+    entries = read.entries
+    if not (read.index and depth < 2):
         out.entries += entries
         return
     subs = [(u, m) for u, m in entries if (not plan.child or re.search(plan.child, u))  # solo quelle degli annunci
@@ -313,23 +304,27 @@ def _read_into(out: SitemapRead, url: str, client: httpx.Client, plan: _Plan, de
         out.complete = False
 
 
-def listing_urls(base_url: str, client: httpx.Client) -> list[str]:
-    """URL di annunci dalla sitemap, limitati al percorso della pagina configurata (se non è la home)."""
+def listing_urls(base_url: str, client: httpx.Client,
+                 robots: dict[str, urllib.robotparser.RobotFileParser] | None = None) -> list[str]:
+    """URL di annunci dalle sitemap del sito, limitati al percorso della pagina configurata (se non è la home): quelle
+    dichiarate in robots.txt sullo stesso host (spec js-formati §5, come Crawlee), altrimenti `/sitemap.xml`."""
     parts = urlsplit(base_url)
     prefix = parts.path.rstrip("/")
-    locs = _sitemap_locs(f"{parts.scheme}://{parts.netloc}/sitemap.xml", client)
-    return [u for u in locs if JOB_URL.search(urlsplit(u).path)
-            and (not prefix or urlsplit(u).path.startswith(prefix))][:MAX_LISTING_URLS]
+    declared = robots_for(base_url, client, robots if robots is not None else {}).site_maps() or []
+    maps = [m for m in declared if urlsplit(m).netloc == parts.netloc][:5] or [f"{parts.scheme}://{parts.netloc}/sitemap.xml"]
+    found: list[str] = []
+    for sitemap_url in maps:  # tetto pieno: le altre sitemap non si scaricano
+        found += [u for u in _sitemap_locs(sitemap_url, client) if JOB_URL.search(urlsplit(u).path)
+                  and (not prefix or urlsplit(u).path.startswith(prefix))]
+        if len(found) >= MAX_LISTING_URLS:
+            break
+    return found[:MAX_LISTING_URLS]
 
 
 class JsonLdAdapter:
     kind = "jsonld"
 
     def fetch(self, source: Source, query: SearchQuery, *, client: httpx.Client) -> list[RawJob]:
-        from searchjob.jobs import (
-            render,  # import ritardato: render → manual → questo modulo
-        )
-
         url = source.config.get("url")
         if not url:
             raise ValueError("Indica l'indirizzo della pagina degli annunci")
@@ -337,14 +332,12 @@ class JsonLdAdapter:
         if source.config.get("non_strutturata"):  # niente JSON-LD: lettura con l'Estrattore AI
             return self._with_ai(source, query, client, robots, url)
         jobs: list[RawJob] = []
-        pages = list(dict.fromkeys([url, *listing_urls(url, client)]))  # la pagina configurata sempre per prima
+        pages = list(dict.fromkeys([url, *listing_urls(url, client, robots)]))  # la pagina configurata sempre per prima
         broken: list[httpx.HTTPError] = []
         for page in pages:  # l'attesa per dominio la fa già fetch_page: una sola per pagina (P9)
             try:
-                if page == url and source.config.get(render.SERVE_JS):  # si riempie con JavaScript: col browser
-                    html, found = render.read_page(page, None, self.kind, client=client, robots=robots,
-                                                   company=source.name or None)
-                    jobs.extend(extract_jobpostings(html, page) + found)
+                if page == url:
+                    jobs.extend(self._main_page(source, url, client, robots))
                 else:
                     jobs.extend(extract_jobpostings(fetch_page(page, client, robots), page))
             except PermissionError:
@@ -356,6 +349,23 @@ class JsonLdAdapter:
             raise broken[0]  # nessuna pagina leggibile (rete giù): la fonte va in errore, non «0 annunci»
         roles = expand_roles(query.roles)
         return [j for j in jobs if matches_roles(j.title, roles)]
+
+    def _main_page(self, source: Source, url: str, client: httpx.Client,
+                   robots: dict[str, urllib.robotparser.RobotFileParser]) -> list[RawJob]:
+        """La pagina configurata e i feed RSS/Atom degli annunci che dichiara (spec js-formati §5). Un sito `serve_js`
+        passa sempre dal browser (scelta dell'utente, §4): i feed si cercano nella pagina resa e si leggono in più."""
+        from searchjob.jobs import (
+            feeds,
+            render,  # import ritardato: render → manual → questo modulo
+        )
+
+        rendered: list[RawJob] = []
+        if source.config.get(render.SERVE_JS):  # si riempie con JavaScript: col browser
+            html, rendered = render.read_page(url, None, self.kind, client=client, robots=robots,
+                                              company=source.name or None)
+        else:
+            html = fetch_page(url, client, robots)
+        return extract_jobpostings(html, url) + rendered + feeds.read_feeds(html, url, client, robots, self.kind)
 
     @staticmethod
     def _with_ai(source: Source, query: SearchQuery, client: httpx.Client,

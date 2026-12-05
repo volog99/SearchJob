@@ -11,8 +11,10 @@ from searchjob.jobs.sources.ats import (
     ashby,
     bamboohr,
     breezy,
+    factorial,
     greenhouse,
     inrecruiting,
+    join,
     lever,
     manatal,
     personio,
@@ -32,6 +34,8 @@ VENDORS: dict[str, Callable[[str, SearchQuery, httpx.Client], list[RawJob]]] = {
     # T11: API o feed pubblici delle pagine carriere
     "ashby": ashby.fetch, "recruitee": recruitee.fetch, "teamtailor": teamtailor.fetch, "workable": workable.fetch,
     "breezy": breezy.fetch, "bamboohr": bamboohr.fetch, "pinpoint": pinpoint.fetch, "manatal": manatal.fetch,
+    # J4: bacheca di Factorial nella pagina, join.com con il suo endpoint di sola lettura
+    "factorial": factorial.fetch, "join": join.fetch,
 }
 class AtsAdapter:
     kind = "ats"

@@ -9,7 +9,7 @@ from sqlmodel import Session, select
 
 from searchjob.checks.models import Finding
 from searchjob.core import tasks
-from searchjob.documents.models import SENSITIVE, Document
+from searchjob.documents.models import JOB_FILE, SENSITIVE, Document
 from searchjob.profiles import Sheet, normalize_name
 from searchjob.profiles.dates import PartialDate, months_between, parse_it_date
 from searchjob.profiles.models import Profile
@@ -107,7 +107,8 @@ def _ai_findings(session: Session, profile: Profile, sheet: Sheet) -> list[Findi
     if not (sheet.work or sheet.education or sheet.skills):
         return []
     texts = [d.text[:6000] for d in session.exec(select(Document).where(Document.profile_id == profile.id)).all()
-             if d.text and d.category not in SENSITIVE]  # identità e salute: mai all'AI
+             if d.text and d.category not in SENSITIVE  # identità e salute: mai all'AI
+             and d.category != JOB_FILE]  # l'allegato di un annuncio non parla dell'utente
     try:
         result = run_role("revisore", {"scheda": sheet.model_dump(mode="json", exclude_none=True),
                                        "documenti": texts[:5]}, profile_id=profile.id, session=session,

@@ -64,6 +64,7 @@ def _old_jobs(months: int, now: datetime) -> SelectOfScalar[uuid.UUID]:
         .where(~exists().where(col(Application.job_id) == Job.id))
         .where(~exists().where(col(ContactLink.job_id) == Job.id))
         .where(~exists().where(col(NoteLink.target_kind) == "job", col(NoteLink.target_id) == Job.id))
+        .where(~exists().where(col(Document.job_id) == Job.id))  # allegati salvati dall'annuncio
         # tabella di `applications` non esposta: si guarda per nome, senza importarne gli interni
         .where(text("NOT EXISTS (SELECT 1 FROM profile_letter WHERE profile_letter.job_id = job.id)"))
         .where(text("NOT EXISTS (SELECT 1 FROM generated_cv WHERE generated_cv.job_id = job.id)"))

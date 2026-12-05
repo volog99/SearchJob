@@ -116,10 +116,12 @@ def test_form_check_never_sends_identity_or_health_documents(db: Session, monkey
                       sheet={"work": [{"name": "A", "startDate": "2019-01"}]})
     db.add(profile)
     db.commit()
-    for cat, text in (("lavoro", "testo del cv"), ("salute", "verbale sanitario"), ("identita", "carta segreta")):
+    for cat, text in (("lavoro", "testo del cv"), ("salute", "verbale sanitario"), ("identita", "carta segreta"),
+                      ("annuncio", "bando di un ente")):  # l'allegato di un annuncio non parla dell'utente
         db.add(Document(profile_id=profile.id, sha256=cat, original_name=f"{cat}.pdf", storage_path="x",
                         category=cat, text=text))
     db.commit()
     run_checks(db, profile)
     sent = str(fake.calls)
     assert "testo del cv" in sent and "verbale" not in sent and "carta segreta" not in sent
+    assert "bando di un ente" not in sent
