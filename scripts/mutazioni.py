@@ -120,6 +120,18 @@ GUARDS = [
     Guard("errori-difetti-p5-d10", "searchjob/actions/investigate.py",
           "out[key] = without_exception_names(out[key])", "out[key] = out[key]",
           "tests/actions/test_investigate_log.py"),
+    # collaudo C0c: nessun invio senza «Invia davvero» sull'anteprima mostrata (errori-collaudo 1 e 2)
+    Guard("errori-collaudo 1", "searchjob/applications/send.py", "if shown.id != preview_id:", "if False:",
+          "tests/applications/test_send_confirmation.py::test_a_send_needs_the_preview_that_was_shown"),
+    Guard("errori-collaudo 1", "searchjob/applications/quick_apply.py",
+          "if existing.status == preview_mod.KIND and prepared is None:", "if False:",
+          "tests/applications/test_send_confirmation.py::test_a_apply_route_never_sends_the_email_without_a_confirmation"),
+    Guard("errori-collaudo 1", "searchjob/applications/quick_apply.py", "if not send_now:  #", "if False:  #",
+          "tests/applications/test_send_confirmation.py::test_a_apply_route_never_sends_the_email_without_a_confirmation"),
+    Guard("errori-collaudo 2", "searchjob/applications/send.py", "submit=True, url=shown.recipient)", "submit=True)",
+          "tests/applications/test_send_confirmation.py::test_b_send_opens_the_form_page_shown_in_the_preview"),
+    Guard("errori-collaudo 2", "searchjob/applications/forms/run.py", "url = url or JobPosting", "url = JobPosting",
+          "tests/applications/test_send_confirmation.py::test_b_form_task_opens_the_url_it_was_given"),
 ]
 
 

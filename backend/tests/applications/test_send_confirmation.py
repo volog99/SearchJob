@@ -140,12 +140,19 @@ def test_a_send_needs_the_preview_that_was_shown(
 
 
 @pytest.fixture()
-def form_calls(monkeypatch: pytest.MonkeyPatch, tmp_path: Any) -> list[bool]:
-    """Il modulo non si apre: si guarda solo se `quick_apply` chiederebbe di inviarlo (`submit`)."""
+def form_urls() -> list[str | None]:
+    return []
+
+
+@pytest.fixture()
+def form_calls(monkeypatch: pytest.MonkeyPatch, tmp_path: Any, form_urls: list[str | None]) -> list[bool]:
+    """Il modulo non si apre: si guarda solo se `quick_apply` chiederebbe di inviarlo (`submit`) e a quale pagina."""
     calls: list[bool] = []
 
-    def fake_start(session: Session, app: Application, job: Job, *, submit: bool) -> Application:
+    def fake_start(session: Session, app: Application, job: Job, *, submit: bool,
+                   url: str | None = None) -> Application:
         calls.append(submit)
+        form_urls.append(url)
         return app
 
     def fake_material(session: Session, profile: Profile, job: Job) -> tuple[dict[str, str], list[str]]:
@@ -177,6 +184,58 @@ def test_b_default_manual_mode_never_submits_the_form_without_a_confirmation(
     sent = client.post(f"{API}/applications/{out['id']}/send", headers=h, json={"preview_id": preview["id"]})
     assert sent.status_code == 200, sent.text
     assert form_calls == [True]  # solo «Invia davvero» compila e invia
+
+
+def test_b_send_opens_the_form_page_shown_in_the_preview(
+        client: Any, superuser_token_headers: dict[str, str], db: Session, mail: FakeMailer,
+        form_calls: list[bool], form_urls: list[str | None]) -> None:
+    """Revisione #130: l'annuncio riletto dopo l'anteprima con un altro indirizzo del modulo non cambia la pagina
+    che «Invia davvero» compila: si apre quella mostrata nella finestra."""
+    h = superuser_token_headers
+    profile = _profile(client, h, db)
+    shown_url = "https://lavora.azienda-finta.example/candidati"
+    job = _job(db, profile, {"apply_channel": "form", "apply_url": shown_url})
+    out = client.post(f"{API}/profiles/{profile.id}/jobs/{job.id}/apply", headers=h).json()
+    _ready(out["status"] == "anteprima", str(out))
+    job.data = {**job.data, "apply_url": "https://altro-sito-finto.example/modulo"}  # annuncio riletto
+    db.add(job)
+    db.commit()
+    sent = client.post(f"{API}/applications/{out['id']}/send", headers=h, json={"preview_id": out["preview"]["id"]})
+    assert sent.status_code == 200, sent.text
+    assert form_calls == [True] and form_urls == [shown_url]
+
+
+def test_b_form_task_opens_the_url_it_was_given(db: Session, monkeypatch: pytest.MonkeyPatch,
+                                                client: Any, superuser_token_headers: dict[str, str]) -> None:
+    """Il lavoro del modulo apre la pagina ricevuta da «Invia davvero», non quella attuale dell'annuncio."""
+    import sys
+    import types
+    from contextlib import nullcontext
+
+    from searchjob.applications.forms.agent import FormResult
+
+    profile = _profile(client, superuser_token_headers, db)
+    job = _job(db, profile, {"apply_channel": "form", "apply_url": "https://altro-sito-finto.example/modulo"})
+    app = Application(profile_id=profile.id, job_id=job.id, channel="form", status="in_compilazione")
+    db.add(app)
+    db.commit()
+    opened: list[str] = []
+    fake_api = types.ModuleType("playwright.sync_api")
+    fake_api.sync_playwright = lambda: nullcontext(object())  # type: ignore[attr-defined]
+    monkeypatch.setitem(sys.modules, "playwright.sync_api", fake_api)
+    browser = types.SimpleNamespace(close=lambda: None)
+    monkeypatch.setattr(form_run, "launch_chromium", lambda p: browser)
+    monkeypatch.setattr(form_run, "new_page", lambda b: types.SimpleNamespace(set_default_timeout=lambda ms: None))
+    monkeypatch.setattr(form_run, "prepare_files", lambda s, p, j: {})
+
+    def fake_fill(page: Any, url: str, builder: Any, **kw: Any) -> FormResult:
+        opened.append(url)
+        return FormResult("serve_intervento", "modulo finto")
+
+    monkeypatch.setattr(form_run, "open_and_fill", fake_fill)
+    form_run.run_form_task({"application_id": str(app.id), "submit": True,
+                            "url": "https://lavora.azienda-finta.example/candidati"})
+    assert opened == ["https://lavora.azienda-finta.example/candidati"]
 
 
 def test_b_approval_mode_already_waits_for_the_confirmation(

@@ -81,7 +81,8 @@ def _send(session: Session, profile: Any, app: Application, shown: preview_mod.P
     if shown.channel == "form":
         from searchjob.applications.forms import run as form_run
 
-        return form_run.start_form_application(session, app, job, submit=True)  # con i file dell'anteprima
+        # i file e la pagina del modulo dell'anteprima, anche se l'annuncio riletto ha un indirizzo nuovo
+        return form_run.start_form_application(session, app, job, submit=True, url=shown.recipient)
     account = pick_account(session, profile)
     if account is None:
         return _back(session, app, "Configura l'account email in Impostazioni")

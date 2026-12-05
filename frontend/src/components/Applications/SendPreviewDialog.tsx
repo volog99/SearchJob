@@ -45,7 +45,15 @@ export default function SendPreviewDialog({
       if (out.status === "inviata") showSuccessToast("Candidatura inviata")
       else if (out.status === "in_compilazione")
         showSuccessToast("Modulo in compilazione: ti avviso quando è inviato")
-      else showErrorToast(`Serve il tuo intervento: ${out.reason ?? ""}`)
+      else if (out.status === "preparazione")
+        // un altro clic l'ha già presa: l'invio è in corso, non è un problema
+        showSuccessToast("Invio in corso: l'esito arriva in Candidature")
+      else
+        showErrorToast(
+          out.reason
+            ? `Serve il tuo intervento: ${out.reason}`
+            : "Serve il tuo intervento: apri la candidatura",
+        )
       onClose()
     },
     onSettled: () => {

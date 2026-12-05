@@ -100,7 +100,12 @@ export default function ApplicationsPage({
     if (view === "bacheca")
       return (
         <div data-testid="vista-bacheca">
-          <Board profileId={profileId} apps={list} onOpen={onOpen} />
+          <Board
+            profileId={profileId}
+            apps={list}
+            onOpen={onOpen}
+            onPreview={setPreview}
+          />
         </div>
       )
     return (
@@ -196,6 +201,18 @@ export default function ApplicationsPage({
               <span>{opened?.company || "Azienda non indicata"}</span>
               {opened && <StatusBadge status={opened.status} />}
             </SheetDescription>
+            {opened?.status === "anteprima" && (
+              <Button
+                size="sm"
+                className="self-start"
+                onClick={() => {
+                  onOpen(null) // il pannello si chiude: la finestra non resta sotto un'altra finestra
+                  setPreview(opened)
+                }}
+              >
+                Rivedi e invia
+              </Button>
+            )}
           </div>
           {opened && (
             <ApplicationDetail

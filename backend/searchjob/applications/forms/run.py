@@ -75,15 +75,19 @@ def _blocked(url: str) -> str | None:
     return None
 
 
-def start_form_application(session: Session, app: Application, job: Job, *, submit: bool) -> Application:
-    """Controlli prima del browser, poi il task `application.form`."""
+def start_form_application(session: Session, app: Application, job: Job, *, submit: bool,
+                           url: str | None = None) -> Application:
+    """Controlli prima del browser, poi il task `application.form`.
+
+    `url`: la pagina del modulo mostrata nell'anteprima («Invia davvero»): si apre quella, anche se nel frattempo
+    l'annuncio è stato riletto con un indirizzo diverso."""
     posting = JobPosting.model_validate(job.data)
-    url = posting.apply_url or job.url or ""
+    url = url or posting.apply_url or job.url or ""
     app.channel = "form"
     if reason := _blocked(url):
         return _set(session, app, "serve_intervento", reason)
     app = _set(session, app, "in_compilazione", None)
-    tasks.submit("application.form", {"application_id": str(app.id), "submit": submit})
+    tasks.submit("application.form", {"application_id": str(app.id), "submit": submit, "url": url})
     return app
 
 
@@ -209,7 +213,7 @@ def _submit_started(session: Session, app: Application) -> bool:
     return any(e.kind == "invio_in_corso" and (not started or e.created_at >= started[-1]) for e in events)
 
 
-def run_form(session: Session, app: Application, submit: bool) -> Application:
+def run_form(session: Session, app: Application, submit: bool, url: str | None = None) -> Application:
     profile, job = session.get(Profile, app.profile_id), session.get(Job, app.job_id)
     if profile is None or job is None:
         return _set(session, app, "serve_intervento", "Annuncio o profilo non più disponibili")
@@ -224,7 +228,7 @@ def run_form(session: Session, app: Application, submit: bool) -> Application:
         return _set(session, app, "serve_intervento", "CV o lettera non hanno superato la verifica di fedeltà")
     except AllModelsFailed as exc:
         return _set(session, app, "serve_intervento", f"AI non disponibile: {str(exc)[:200]}")
-    url = JobPosting.model_validate(job.data).apply_url or job.url or ""
+    url = url or JobPosting.model_validate(job.data).apply_url or job.url or ""  # quella dell'anteprima, se c'è
 
     def mark_submit() -> None:
         _event(session, app, "invio_in_corso")
@@ -268,7 +272,7 @@ def run_form_task(payload: dict) -> dict:
             return {"saltata": True}
         try:
             tasks.report(10, "Apro il modulo dell'azienda e lo compilo con i tuoi dati")
-            app = run_form(session, app, bool(payload.get("submit")))
+            app = run_form(session, app, bool(payload.get("submit")), payload.get("url"))
         except Exception as exc:  # noqa: BLE001 - la candidatura resta gestibile, mai bloccata
             session.rollback()
             app = _set(session, app, "serve_intervento", f"Errore durante la compilazione: {friendly(exc)}")
