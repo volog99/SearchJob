@@ -24,6 +24,7 @@ from searchjob.documents.identity import has_mrz, parse_mrz_text
 from searchjob.documents.models import SENSITIVE, Document
 from searchjob.documents.naming import archive_name
 from searchjob.documents.pairing import auto_pair
+from searchjob.monitor import DocumentEvent, emit
 from searchjob.notifications.service import notify
 from searchjob.privacy import Consent, Data
 from searchjob.profiles import auto_accept
@@ -179,6 +180,8 @@ def run_analyze(payload: dict, consents: tuple[Consent, ...] = ()) -> dict:
         added = 0
         try:
             added = analyze_document(session, doc, consents)
+            if doc.doc_type:  # monitor: il tipo fuori dall'elenco chiuso (testo libero dell'Analista) è «Documento»
+                emit(DocumentEvent, document_type=doc.doc_type)
         except Exception as exc:  # l'utente vede il motivo e può rianalizzare
             session.rollback()
             doc = session.get(Document, uuid.UUID(payload["document_id"]))

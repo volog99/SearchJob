@@ -8,6 +8,7 @@ from typing import Any
 
 from sqlmodel import Session, col, select
 
+from searchjob import monitor
 from searchjob.ai.runner import ConsentRequired
 from searchjob.core import tasks
 from searchjob.core.errors import friendly
@@ -19,6 +20,7 @@ from searchjob.documents.ocr import OcrUnavailable
 from searchjob.documents.readers import IMAGE_EXT, Extraction, ScannedWithoutOcr, read
 from searchjob.documents.readers import pdf as readers_pdf
 from searchjob.documents.readers.containers import read_container
+from searchjob.monitor import DocumentEvent
 from searchjob.privacy import Consent, Data, take_consents
 
 PHASE_AFTER_EXTRACT = {"testo_estratto": ("analisi AI", 60), "da_verificare": ("da verificare", 100)}
@@ -146,7 +148,10 @@ def run_extract(payload: dict) -> dict:
                 f"File non leggibile ({friendly(exc)}). Se è protetto da password o rovinato, "
                 "caricane una copia senza protezione oppure inserisci i dati a mano")
         # riconoscimento sul PC prima di ogni invio: identità o dubbio = immagine d'identità per la politica
-        image_kind = Data.IDENTITY_IMAGE if consent.sensitivity(doc) else Data.PERSONAL_IMAGE
+        sensitive = consent.sensitivity(doc)
+        if sensitive and sensitive[0] == "identita":  # monitor: solo il tipo, da elenco chiuso
+            monitor.emit(DocumentEvent, document_type=sensitive[1] or "Documento d'identità")
+        image_kind = Data.IDENTITY_IMAGE if sensitive else Data.PERSONAL_IMAGE
         try:
             if _is_image(doc.original_name) and doc.status != "errore" and vision.needs_help(doc.ocr_confidence):
                 _read_photo(session, doc, data, image_kind, consents)
