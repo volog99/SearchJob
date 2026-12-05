@@ -252,8 +252,8 @@ def extract(html: str) -> list[Any]:
 
 
 def unique_postings(data: list[Any]) -> list[dict[str, Any]]:
-    """Oggetti che sembrano annunci (con un titolo) in più blocchi di dati, senza doppioni."""
-    from searchjob.jobs.endpoint_probe import job_list
+    """Oggetti che sembrano annunci (titolo e link o id, `json_jobs`) in più blocchi di dati, senza doppioni."""
+    from searchjob.jobs.json_jobs import job_list
 
     out: list[dict[str, Any]] = []
     seen: set[str] = set()

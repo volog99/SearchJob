@@ -364,7 +364,7 @@ def test_timeouts(site: _Site) -> None:
 def test_js_state_and_embedded_data(site: _Site) -> None:
     site.state = {"__NUXT__": json.dumps({"data": {"offerte": JOBS}}), "__APOLLO_STATE__": 5}
     site.html = HTML.replace("</body>", '<script id="__NEXT_DATA__" type="application/json">'
-                             f'{json.dumps({"props": {"jobs": [{"title": "Autista"}]}})}</script></body>')
+                             f'{json.dumps({"props": {"jobs": [{"title": "Autista", "url": "/lavoro/3"}]}})}</script></body>')
     out = _render()
     assert out.state == {"__NUXT__": site.state["__NUXT__"]}  # solo testo JSON
     titles = [j.title for j in render.jobs(out, URL, "recipe_page", company="Ditta Finta")]

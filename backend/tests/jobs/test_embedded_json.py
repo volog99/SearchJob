@@ -23,10 +23,10 @@ def test_next_data() -> None:
 def test_ng_state_plain_and_old_escaping() -> None:
     plain = _page(f'<script id="ng-state" type="application/json">{json.dumps({"k": {"jobs": JOBS}})}</script>')
     assert embedded_json.postings(plain) == JOBS
-    old = json.dumps({"k": {"jobs": [{"title": "Tecnico R&D <junior>"}]}}).replace('"', "&q;").replace(
+    old = json.dumps({"k": {"jobs": [{"title": "Tecnico R&D <junior>", "id": 7}]}}).replace('"', "&q;").replace(
         "&q;Tecnico R&D", "&q;Tecnico R&a;D").replace("<", "&l;").replace(">", "&g;")
     html = _page(f'<script id="serverApp-state" type="application/json">{old}</script>')
-    assert embedded_json.postings(html) == [{"title": "Tecnico R&D <junior>"}]
+    assert embedded_json.postings(html) == [{"title": "Tecnico R&D <junior>", "id": 7}]
 
 
 def _flight(rows: str) -> str:
@@ -101,9 +101,9 @@ def test_deep_and_cyclic_data_never_raise() -> None:
     for _ in range(100_000):
         node.append([])
         node = node[0]
-    assert embedded_json.unique_postings([{"jobs": [{"title": "Cuoco", "extra": deep_obj}]}]) == [
-        {"title": "Cuoco", "extra": deep_obj}]
-    cyclic = [{"offerte": 1}, [2], {"title": 3, "io": 2}, "Cuoco"]  # l'annuncio rimanda a sé stesso
+    assert embedded_json.unique_postings([{"jobs": [{"title": "Cuoco", "id": 1, "extra": deep_obj}]}]) == [
+        {"title": "Cuoco", "id": 1, "extra": deep_obj}]
+    cyclic = [{"offerte": 1}, [2], {"title": 3, "io": 2, "id": 4}, "Cuoco", 9]  # l'annuncio rimanda a sé stesso
     html = _page(f'<script type="application/json" id="__NUXT_DATA__">{json.dumps(cyclic)}</script>')
     found = embedded_json.postings(html)
     assert len(found) == 1 and found[0]["title"] == "Cuoco" and found[0]["io"] is found[0]
