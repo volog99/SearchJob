@@ -1,10 +1,15 @@
 // Finestra del monitor (spec 2026-12-05-monitor): raggruppamento, filtri, frasi, elenco e scorrimento.
-import { afterAll, beforeAll, describe, expect, test } from "bun:test"
+import { afterAll, beforeAll, describe, expect, spyOn, test } from "bun:test"
 import { readFileSync } from "node:fs"
 import { join } from "node:path"
+import { AxiosError } from "axios"
 import { act } from "react"
 
-import type { MonitorEntry } from "../../src/client"
+import {
+  LoginService,
+  type MonitorEntry,
+  MonitorService,
+} from "../../src/client"
 import {
   EMPTY,
   isRunning,
@@ -22,6 +27,8 @@ import {
   phrase,
   TASK_NAMES,
 } from "../../src/components/Monitor/phrases"
+import { readStatus } from "../../src/components/Monitor/status"
+import { isSessionExpired } from "../../src/lib/apiErrors"
 import { mount, registerDom, unregisterDom } from "./dom"
 
 type Ev = MonitorEntry["event"]
@@ -391,6 +398,83 @@ describe("flusso", () => {
     await until(() => m.box.live.denied)
     expect(ids()).toBe("")
     m.unmount()
+  })
+
+  const unauthorized = () => {
+    const response = { status: 401 } as never
+    return new AxiosError("401", "ERR", undefined, undefined, response)
+  }
+
+  test("stato: dopo l'accesso automatico un 401 non fa uscire dall'account", async () => {
+    const login = spyOn(LoginService, "loginAuto").mockImplementation(
+      (async () => ({ data: { access_token: "nuovo" } })) as never,
+    )
+    const read = spyOn(MonitorService, "monitorStatus")
+    try {
+      // il token nuovo funziona: si rilegge subito
+      read.mockImplementationOnce((async () => {
+        throw unauthorized()
+      }) as never)
+      read.mockImplementationOnce((async () => ({
+        data: { ollama: "spento" },
+      })) as never)
+      expect(await readStatus()).toEqual({ ollama: "spento" } as never)
+
+      // ancora 401: «negato», mai un errore che il gestore globale legge come sessione scaduta
+      read.mockImplementation((async () => {
+        throw unauthorized()
+      }) as never)
+      expect(await readStatus()).toBe("negato")
+
+      // la rilettura fallisce per altro: errore che non è un 401
+      read.mockImplementationOnce((async () => {
+        throw unauthorized()
+      }) as never)
+      read.mockImplementationOnce((async () => {
+        throw new Error("rete")
+      }) as never)
+      const failure = await readStatus().catch((e) => e)
+      expect(failure).toBeInstanceOf(Error)
+      expect(isSessionExpired(failure)).toBe(false)
+      expect(localStorage.getItem("access_token")).toBe("nuovo")
+    } finally {
+      read.mockRestore()
+      login.mockRestore()
+    }
+  })
+
+  test("un accesso automatico che finisce dopo il riavvio non tocca la finestra", async () => {
+    let fail!: () => void
+    const pending = new Promise<never>((_, reject) => {
+      fail = () => reject(new Error("spento"))
+    })
+    const login = spyOn(LoginService, "loginAuto").mockImplementation(
+      (() => pending) as never,
+    )
+    const replies = [{ ok: false, status: 401 } as Response]
+    globalThis.fetch = (async () =>
+      replies.shift() ?? sse()) as unknown as typeof fetch
+    try {
+      const m = probe()
+      await until(() => login.mock.calls.length === 1)
+      act(() => {
+        localStorage.setItem("access_token", "altro")
+        window.dispatchEvent(
+          new StorageEvent("storage", {
+            key: "access_token",
+            newValue: "altro",
+          }),
+        )
+      })
+      await act(async () => {
+        fail()
+        await new Promise<void>((r) => realSetTimeout(r, 20))
+      })
+      expect(m.box.live.denied).toBe(false)
+      m.unmount()
+    } finally {
+      login.mockRestore()
+    }
   })
 
   test("l'uscita in un'altra finestra svuota e ferma", async () => {

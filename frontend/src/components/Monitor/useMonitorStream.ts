@@ -93,9 +93,13 @@ export function useMonitorStream() {
           failed = true
         }
         if (signal.aborted) return
-        if (status === 401 && !relogged && (await autoLogin())) {
-          relogged = true // utente unico: token nuovo senza password, una volta sola
-          continue
+        if (status === 401 && !relogged) {
+          const again = await autoLogin()
+          if (signal.aborted) return // intanto la finestra è ripartita o si è chiusa
+          if (again) {
+            relogged = true // utente unico: token nuovo senza password, una volta sola
+            continue
+          }
         }
         if (status === 401 || status === 403) return deny()
         if (failed) setConnected(false)

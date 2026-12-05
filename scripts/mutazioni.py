@@ -23,6 +23,9 @@ class Guard(NamedTuple):
 
 
 GUARDS = [
+    Guard("errori-monitor-m2", "searchjob/api/main.py",
+          'if settings.FASTAPI_ENV == "development":', "if True:",
+          "tests/monitor/test_demo.py::test_demo_exists_only_in_development"),
     Guard("8 642", "searchjob/privacy/destination.py",
           'if data in IDENTITY and "identita" not in consents:',
           'if data is Data.IDENTITY_TEXT and "identita" not in consents:',

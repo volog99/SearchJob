@@ -1,13 +1,11 @@
 // Stato in alto: server (secondo il flusso), Ollama, browser e lavori. Chiesto ogni 5 s solo a finestra visibile
 // (`refetchIntervalInBackground` resta spento).
 import { useQuery } from "@tanstack/react-query"
-import { AxiosError } from "axios"
 import { useEffect } from "react"
 
-import { MonitorService } from "@/client"
-import { autoLogin } from "@/hooks/useAuth"
 import { K } from "@/lib/queryKeys"
 import { cn } from "@/lib/utils"
+import { readStatus } from "./status"
 
 const OLLAMA = {
   attivo: "attivo",
@@ -47,18 +45,7 @@ export default function StatusHeader({
 }) {
   const status = useQuery({
     queryKey: [K.monitorStatus],
-    // il 401 si gestisce qui: il gestore globale porterebbe la finestra alla pagina di accesso
-    queryFn: async () => {
-      try {
-        return (await MonitorService.monitorStatus()).data
-      } catch (error) {
-        const code = error instanceof AxiosError ? error.response?.status : 0
-        // utente unico: prima un token nuovo senza password, si rilegge al giro dopo
-        if (code === 403 || (code === 401 && !(await autoLogin())))
-          return "negato" as const
-        throw error
-      }
-    },
+    queryFn: readStatus,
     refetchInterval: 5000,
     staleTime: 0,
     gcTime: 0, // dopo un nuovo accesso non si riparte dal «negato» ricordato
