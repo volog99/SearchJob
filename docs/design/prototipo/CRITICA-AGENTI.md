@@ -378,3 +378,60 @@ Funzioni da backend in `BACKEND-NUOVO.md` («Blocco C»), modifiche allo spec in
 - S12: fatto — vedi C117.
 - S13: fatto — esteso a Chiavi (nome, limite, uso) ed editor del CV; restano con un pulsante l'indirizzo di casa
   (un solo campo) e la modifica di un utente in Admin.
+
+### Blocco B: usabilità (05/12/2026)
+
+- C1: fatto — ogni controllo cambiato diventa un chip, distanza compresa; il nome salvato usa minuti e un solo contratto.
+- C2: fatto — «Apri la pagina di accesso» (e «Apri la finestra del CAPTCHA»); l'app si accorge da sola dell'accesso riuscito e riprende.
+- C17: fatto — anteprima e diario usano dominio e percorso inseriti; il nome del sito finto viene dal dominio.
+- C18: fatto — campi in € con controllo immediato («abc» dà errore); sotto la spesa avviso in riga con «Abbassa lo stesso» / «Lascia»; i totali si ricalcolano.
+- C19: fatto diversamente — esperienze, patente e attestato al passo «dati» con Giusto / Correggi; il disaccordo «1 pagina / 2 pagine» non l'ho ritrovato: un solo conteggio, quello della lettura del CV.
+- C20: fatto — primo giorno e pagine vuote: niente badge, «Prima ricerca in corso» nella barra, spesa 0,00 €, pagine vuote con l'azione giusta.
+- C21: fatto — intestazione e piè fissi con l'azione del momento; fasi finite ridotte a «5 di 5 fasi fatte».
+- C22: fatto diversamente — dopo «Compilo» titolo e lettera sono in sola lettura con «Modifica e ricompila»; prima della compilazione non ho aggiunto una fase di modifica.
+- C23: fatto — toast «Segnata come inviata · Annulla», stato «Inviata (segnata da te)», contatori e badge ricalcolati.
+- C24: fatto — criterio scritto nel menu (punteggio meno i minuti oltre 15), «−N tragitto» sotto il punteggio; il toast dice se l'ordine coincide con quello per punteggio.
+- C25: fatto — lo stato è un'etichetta sulla riga del titolo (bozza compresa); si taglia il titolo, mai lo stato.
+- C26: fatto — sezioni con sinonimi (budget, spesa, documento, indirizzo, rotta…), «Recenti» e «Azioni frequenti» a palette vuota; manutenzione e stati dimostrativi solo cercandoli.
+- C27: fatto — «Candidati» e tasto C restano in Annunci con «Bozza creata · Apri · Annulla»; «Elimina bozza» nella candidatura.
+- C28: fatto diversamente — un solo «Avvisi» con «Da fare tu» e «Notizie»; le attività in corso si aprono dalla barra di stato; la pagina Da sistemare resta, raggiunta da Avvisi.
+- C61: fatto — «Spegni la fonte» agisce sul posto con Annulla; i collegamenti che portano altrove si chiamano «Apri … ›».
+- C62: fatto — aprire una finestra aggiunge un passo alla cronologia; Indietro la chiude; con filtri cambiati toast «Filtri scartati» con Annulla che la riapre.
+- C64: fatto — mansioni del profilo già scelte come chip; una riga spiega i cambi di stima oltre il 30 %.
+- C65: fatto diversamente — distanza predefinita visibile («predefinito»), «Avvisami» spento e non attivabile con «Solo a mano»; «Dove, in dettaglio» non l'ho ridisegnato, solo il riepilogo.
+- C66: fatto — «Salvata: la trovi in Le mie ricerche, qui sopra», con il menu evidenziato.
+- C67: fatto — «Salvata nella Banca risposte · ora» sotto la risposta e «Salvato alle …» nella barra.
+- C68: fatto — dopo la scelta della risposta la pagina scorre fino a «Apri l'email pronta».
+- C69: fatto — «istruzioni di lettura», niente robots.txt; «Avanti un passo» in «Avanzate»; a fine apprendimento l'intestazione resta pulita e in fondo ci sono «Correggi a mano», «Chiudi», «Salva fonte».
+- C70: fatto — «Manca un componente… [Installa]» con installazione in un clic; «Non più valida»; codici (401, uv) in «Dettagli».
+- C71: fatto — la conferma nomina la chiave che resta oppure «tutto passa a Ollama sul tuo PC… circa 3 volte più lento».
+- C72: fatto — «Soglia» ovunque, tolta dal Budget (collegamento a Valutazione); «Copia dell'annuncio» per l'archivio.
+- C73: fatto — interruttore con icona piena o vuota, toast con Annulla.
+- C74: fatto — stati vuoti di Risultati, Settimana e Da sistemare con un'azione utile («Apri gli annunci»).
+- C75: fatto diversamente — il sito imparato entra nella tabella Fonti con l'etichetta «imparata» e i suoi comandi; per la testata fissa basta lo scorrimento con margine (la riga non finisce sotto).
+- C100: fatto — etichette della mappa posate dove non coprono gli spilli; legenda «cerchio chiaro = sopra la soglia».
+- C101: fatto — banner dei cookie come striscia in fondo all'anteprima.
+- C102: fatto — «Hai già una candidatura» con «Vai alla candidatura».
+- C103: fatto — «Conferma» del dato con toast e Annulla.
+- C104: fatto — «le 5 più probabili delle 8».
+- C105: fatto — documento normale: solo toast con Annulla; conferma in riga solo per CV e identità.
+- C125: fatto — «Modifica» / «Fine» su Dati personali ed Esperienze, salvataggio quando lasci il campo, «Ultima modifica · Annulla».
+- C126: fatto — «Ferma la ricerca» e «Rimanda» nei Dettagli della ricerca, con Annulla.
+- C127: fatto — «Le mie azioni» dalla barra di stato («Salvato alle … · N azioni»), ogni Annulla registrato; anche in Ctrl K.
+- Resto del blocco C (S13): fatto — salvataggio automatico con «Ultima modifica · Annulla» anche per l'indirizzo di casa (Profilo e Annunci) e per la modifica di un utente in Admin (con controllo dell'email).
+- In più: classe `.f-tr` della riga degli annunci rinominata `.f-trow` (si scontrava con la linea del tempo e rompeva l'elenco).
+
+Compiti del critico rifatti con Playwright (1366×768, `scratchpad/fix-B/tasks.py`):
+
+| Compito | Prima: clic e vicoli ciechi | Dopo: clic e vicoli ciechi |
+|---|---|---|
+| 1. Primo avvio | 5; promessa diversa dalla realtà, badge rimasti | 7 (con Giusto e scelta dell'AI); 0: esperienze al passo dati, niente badge, «Prima ricerca in corso» |
+| 2. Nuova ricerca | 7; ricerca salvata sbagliata | 8 (3 per togliere mansioni del profilo già scelte); 0: nome «Carrellista, Bologna e 45 min, indeterminato» |
+| 3. Migliore vicino a casa | 2; stesso ordine del punteggio | 2; 0: ordine diverso (Emiliana, 15 min, sale) e criterio nel toast |
+| 4. Candidatura | 5 + 2 scorrimenti; azione sotto la piega, niente Annulla, contatori fermi | 6 (Apri dal toast, risposta alla domanda); 0 scorrimenti, Annulla, contatori aggiornati |
+| 5. Documento | elimina 2 + Annulla 1 | elimina 1 + Annulla 1; 0 |
+| 6. Imparare un sito | 9; sito sbagliato, nessuna finestra | 11 (2 risposte + finestra di accesso); 0: sito giusto, finestra, intestazione pulita alla fine |
+| 7. Colloquio | 1; nessun segnale di salvataggio | 1; 0: «Salvata nella Banca risposte · ora» |
+| 8. Offerte | 1 + 2; pulsante sotto la piega | 1 + 1; 0: «Apri l'email pronta» visibile |
+| 9. Cosa non funziona | 1; 3 centri, gergo | 2 (Avvisi › Apri Da sistemare); 0: un centro, niente uv/401/Fetch nei titoli |
+| 10. Budget | 1 campo; fallisce in silenzio | 1 campo; 0: «abc» errore, 0,20 € avviso in riga, 3,00 € salvato con toast |

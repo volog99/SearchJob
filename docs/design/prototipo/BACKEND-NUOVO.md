@@ -211,3 +211,28 @@ Voci `C<n>` di `CRITICA-AGENTI.md` e scelte `S<n>` della sezione «Scelte dell'u
   computer, le tue mansioni sono in sede») nel riepilogo della fonte.
 - **Salvataggio automatico (scelta 13):** campi delle chiavi e del CV salvati a ogni modifica, con l'ultima
   modifica annullabile.
+
+## Blocco B, usabilità (05/12/2026)
+Cosa c'è già e cosa serve di nuovo per le correzioni di usabilità.
+
+- **Ferma o rimanda la ricerca (C126):** nuovo. Oggi le ricerche non si annullano (`api/routes/tasks.py` ha solo
+  `retry`): servono «ferma» (tiene gli annunci già valutati) e «rimanda di un'ora», con Annulla.
+- **Storico delle mie azioni con Annulla (C127, C23, C27, C73, C103):** nuovo. `api/routes/actions.py` registra
+  le chiamate per le indagini dell'Assistente, non le azioni dell'utente con il loro inverso. Serve un registro
+  per profilo (azione, ora, come annullarla) letto dalla barra di stato e da Ctrl K.
+- **Riconoscere da solo l'accesso riuscito e il CAPTCHA risolto (C2):** nuovo. L'apprendimento apre la finestra
+  del browser controllato sulla pagina di accesso e riprende quando la pagina cambia (selettore dell'area
+  riservata o URL); «Ho fatto l'accesso» resta come riserva. I CAPTCHA restano dell'utente.
+- **Modifica del Profilo sul posto (C125):** c'è già: `PUT /profiles/{id}/contacts`
+  (`api/routes/profile_data.py`) e `PUT /profiles/{id}/sheet/{section}/items/{index}` (`api/routes/sheet_items.py`).
+  Nuovo solo il segno «inserito a mano» sul campo cambiato e l'Annulla dell'ultima modifica.
+- **Modifica di un utente in Admin con salvataggio automatico:** c'è già `PATCH /users/{user_id}`
+  (`api/routes/users.py`); nuovo solo l'Annulla dell'ultima modifica.
+- **Tetti di spesa controllati (C18):** il tetto per provider c'è già (scelta 9); nuovo il controllo «sotto la
+  spesa del mese» con conferma in riga e il totale dei tetti nella barra di stato calcolato dalle chiavi.
+- **Ctrl K con sezioni e sinonimi (C26):** l'indice c'è già (`quicksearch/index.py`, FTS5); nuovo indicizzare le
+  sezioni di Impostazioni e Profilo con sinonimi (budget, spesa, documento, carica, indirizzo) e le pagine recenti.
+- **Candidatura segnata come inviata (C23):** nuovo lo stato «inviata (segnata da te)» finché il controllo IMAP
+  (`mail_check.py`, c'è già) non trova la conferma; contatori e badge dallo stesso conteggio.
+- **Ordine «Migliori vicino a casa» (C24):** nuovo il criterio dichiarato: punteggio meno 1 punto per ogni minuto
+  di tragitto oltre i 15, mostrato accanto al punteggio.
