@@ -1,20 +1,45 @@
 # Monitor in tempo reale: prova reale (05/12/2026, Windows 11)
 
 Server vero (`uvicorn`) con cartella dati e database **temporanei** (cancellati a fine prova), profilo finto
-(«Persona Inventata», magazziniere, Bergamo), nessun provider cloud, nessuna pianificazione automatica. La finestra è
-stata sostituita da un client HTTP che si comporta come lei (`Last-Event-ID`, `azzera`, ricollegamento).
+(«Persona Inventata», magazziniere, Bergamo), nessun provider cloud, nessuna pianificazione automatica. Due giri:
 
-## Non fatto
-**Nessuna schermata e nessuna prova della finestra nel browser.** Sul PC Ollama era già acceso e la regola J2-9 vieta
-Chromium insieme a Ollama; Ollama non è stato spento perché non l'aveva avviato la prova. Restano quindi aperti:
+1. **Senza browser**, con Ollama: il flusso è letto da un client HTTP che si comporta come la finestra
+   (`Last-Event-ID`, `azzera`, ricollegamento).
+2. **Finestra vera** (Chromium di Playwright, 420×600), senza alcun collegamento AI.
 
-- schermata della finestra durante una ricerca;
-- riavvio visto nella finestra vera («Mi ricollego…» e poi ripresa);
-- uscita dall'account con il monitor aperto (nel browser la copre solo l'E2E di `frontend/tests/monitor.spec.ts`).
+**Ollama e browser (decisione di Carlo, 05/12/2026):** la regola J2-9 serve a non tenere un modello in memoria mentre
+gira il browser. L'app Ollama dell'utente è rimasta accesa; con **zero modelli caricati** (`/api/ps` →
+`"models":[]`, controllato prima di aprire il browser e alla fine) vale lo stesso di «Ollama spento».
 
-Per chiuderli: chiudere Ollama, avviare l'app, aprire «Monitor», lanciare una ricerca, riavviare il server, uscire.
+## Non provato dal vivo
+- Una riga AI «in corso» **vista nella finestra** (la lettura con Ollama è del giro senza browser).
+- Scoperta di fonti e aziende, link morti (le fonti di serie non li controllano), import a mano, ripiego AI,
+  affinità (modello non scaricato): li coprono i test di `backend/tests/monitor/test_emit_other.py`.
 
-## Esito punto per punto
+## Finestra vera
+| Schermata | Che cosa mostra |
+|---|---|
+| ![aperta](01-aperta.png) | Aperta dalla voce «Monitor»: server collegato, Ollama non collegato, browser fermo, «Ancora nessun evento» |
+| ![ricerca in corso](02-ricerca-in-corso.png) | «Ricerca annunci» in corso con i secondi, prima fonte già fatta (EURES, 37 annunci) |
+| ![ricerca finita](03-ricerca-finita.png) | Ricerca fatta in 4,3 s con le 5 fonti, annunci e durate |
+| ![documento](04-documento.png) | «Lettura» e «Analisi di un documento» col solo tipo «Carta d'identità», mai il nome del file |
+| ![filtro errori](05-filtro-errori.png) | Filtro «Errori»: «Nessun errore» |
+| ![server spento](06-server-spento.png) | Server fermato (13,9 s): «Server: non collegato», «Mi ricollego…», righe ancora visibili |
+| ![dopo il riavvio](07-dopo-riavvio.png) | Server ripartito: ricollegata da sola, vista azzerata, avviso «Connessione ripristinata» |
+| ![uscita](08-uscita.png) | «Più utenti» acceso e «Esci» nella finestra principale: vista svuotata (0 gruppi), avviso e «Accedi» |
+
+Nessun errore JavaScript; in console solo risposte attese (connessione rifiutata a server spento, 401 e 404 intorno
+all'uscita). Nessun `Traceback` nel log del server.
+
+## Difetti visti nella finestra (non corretti in M4)
+1. **Valutazione fallita invisibile:** la ricerca salva «Valutazione AI non riuscita: Nessun provider AI collegato»,
+   ma la finestra la dà «fatto» e «Errori» dice «Nessun errore» (senza collegamenti non c'è né una chiamata né un
+   salto da pubblicare).
+2. **L'avviso «Connessione ripristinata»** copre titolo e «Pausa» nella finestra stretta (schermata 07).
+3. **Contatore in alto in ritardo:** mostra «0 in corso» mentre il gruppo è «in corso» (schermata 02): lo stato si
+   chiede ogni 5 s.
+
+## Giro senza browser, punto per punto
 | Punto | Esito |
 |---|---|
 | Ricerca annunci vera (EURES, Jobicy, Himalayas, We Work Remotely, Hacker News) | Riuscita: 37 annunci raccolti, 12 nuovi, 4,6 s. Nel flusso: lavoro «search.run» con percentuale e 5 fonti, ognuna «in corso» poi «ok» con i secondi. La valutazione non è partita (nessun collegamento AI in quel momento: voluto) |
@@ -24,9 +49,6 @@ Per chiuderli: chiudere Ollama, avviare l'app, aprire «Monitor», lanciare una 
 | Riavvio del server con il flusso aperto | Spegnimento in 13,2 s (limite 30 s); il client si è interrotto, si è ricollegato e ha ricevuto «azzera»: buffer vuoto, poi eventi nuovi |
 | Secondo spegnimento a flusso aperto | 13,9 s |
 | Errori nel log del server | Nessun `Traceback` |
-
-Non esercitati dal vivo: scoperta di fonti e aziende, link morti (le fonti di serie non li controllano), import a
-mano, ripiego AI, affinità (modello non scaricato). Li coprono i test di `backend/tests/monitor/test_emit_other.py`.
 
 ## Estratto del flusso (ora UTC)
 ```

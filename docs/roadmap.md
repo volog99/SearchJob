@@ -26,10 +26,11 @@ Com'è fatto il sistema: [`architettura.md`](architettura.md). Regole: [`../AGEN
 - **Ultimo intervento:**
   - Monitor in tempo reale (05/12/2026), piano [`monitor`](superpowers/plans/2026-12-05-monitor.md): M1 (#110, modulo,
     flusso e stato), M3 (#117, emissione da AI, lavori, fonti, documenti, errori), M2 (#116, finestra, filtri, menu)
-    e M4 (scoperta, aziende, link, import, ripiego, affinità, verifica). Prova reale senza browser in
-    `prove/monitor/2026-12-05-prova-reale.md` (ricerca vera, lettura con Ollama, riavvio in 13 s). **Restano:** la prova
-    della finestra nel browser con schermate (Ollama era acceso) e la riunione di `errori-monitor-*.md`
-    (`riunisci_errori.py` prenderebbe anche i file di altri blocchi);
+    e M4 (scoperta, aziende, link, import, ripiego, affinità, verifica). Prova reale in
+    `prove/monitor/2026-12-05-prova-reale.md` (finestra vera con schermate: ricerca, riavvio, uscita; lettura con Ollama
+    senza browser). **Restano:** non visti dal vivo una riga AI nella finestra, scoperta, aziende, link, import, ripiego
+    e affinità; tre difetti (valutazione fallita data «fatto», avviso di riconnessione sopra l'intestazione, contatore
+    in alto in ritardo); `errori-monitor-*.md` li riunisce il blocco di collaudo;
   - P4-bis (05/12/2026), documenti nel dubbio: la finestra di conferma chiede «È un documento d'identità?»; con «No»
     il documento resta normale (testo pseudonimizzato al cloud, categoria dell'Analista o «altro», letto dal
     Revisore), con «Sì» o senza risposta si archivia come identità; l'immagine parte solo con la sua conferma;

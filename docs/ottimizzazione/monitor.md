@@ -7,7 +7,8 @@ M4 3.
 - **M2 e M3 in parallelo con un contratto a due lati** (i nomi dei lavori): il test di confronto stava in M2, le
   etichette nuove in M3. Ognuna era verde da sola; insieme il test è rosso. Lo ha chiuso M4.
 - **Prova reale non eseguibile come scritta:** il piano chiedeva finestra nel browser e lettura con Ollama nella
-  stessa sessione, ma sul PC non girano insieme (J2-9). Con Ollama già acceso mancano le schermate.
+  stessa sessione, ma sul PC non girano insieme (J2-9). Le schermate sono arrivate in un secondo giro, dopo la
+  decisione di Carlo: basta che Ollama non abbia modelli caricati.
 
 ## Da applicare
 - Due tappe parallele che toccano i due lati di un test di contratto: la seconda a unirsi fa il merge di `main` e
