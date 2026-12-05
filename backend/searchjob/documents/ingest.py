@@ -175,9 +175,10 @@ def run_extract(payload: dict) -> dict:
 
 
 def _stop_for_consent(session: Session, doc: Document, kind: str, provider: str) -> dict[str, str]:
-    if consent.identity_type(doc):  # d'identità: l'OCR (MRZ compresa) non resta in chiaro mentre si aspetta;
+    identity = consent.identity_type(doc)
+    consent.ask(doc, kind, provider)  # prima di togliere il testo: «nel dubbio» o «d'identità» dipende da lui
+    if identity:  # d'identità: l'OCR (MRZ compresa) non resta in chiaro mentre si aspetta;
         doc.text = None  # dopo il clic il lavoro rilegge il file
-    consent.ask(doc, kind, provider)
     session.add(doc)
     session.commit()
     return {"status": doc.status}

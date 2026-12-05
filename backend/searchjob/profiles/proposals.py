@@ -87,6 +87,8 @@ def analyze_document(session: Session, doc: Document, consents: tuple[Consent, .
         _archive_identity(session, doc, profile, label or IDENTITY_LABEL)
         return 0
     found, expiry = classify(doc.text), find_expiry(doc.text)
+    if found and found.category == "identita" and kind is None:  # l'utente ha detto «No»: il tipo non decide
+        found = None
     payload = {"tipo_file": doc.original_name.rsplit(".", 1)[-1].lower(), "testo": (doc.text or "")[:MAX_TEXT]}
     if found:
         payload["tipo_riconosciuto"] = found.doc_type
@@ -106,6 +108,8 @@ def analyze_document(session: Session, doc: Document, consents: tuple[Consent, .
         if found:  # il tipo riconosciuto sul PC basta per archiviarlo bene
             doc.category, doc.doc_type, doc.expiry = found.category, found.doc_type, expiry
             _set_archive_name(doc, profile)
+        elif doc.identity_user_says_no:  # «No» nel dubbio: un documento normale ha una categoria
+            doc.category = doc.category or "altro"
         return 0
     if confirmed:
         # dopo la conferma sempre come identità, qualunque sia la risposta dell'Analista (§5.3): testo tolto
@@ -113,6 +117,8 @@ def analyze_document(session: Session, doc: Document, consents: tuple[Consent, .
                           fallback_expiry=_parse_expiry(result.get("expiry")))
         return 0
     doc.category = found.category if found else result.get("category")
+    if not doc.category and doc.identity_user_says_no:  # «No» nel dubbio: un documento normale ha una categoria
+        doc.category = "altro"
     doc.doc_type = found.doc_type if found else result.get("doc_type")
     doc.expiry, doc.extracted = expiry or _parse_expiry(result.get("expiry")), result
     sheet = Sheet.model_validate(profile.sheet or {})
