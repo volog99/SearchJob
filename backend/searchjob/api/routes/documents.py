@@ -148,12 +148,15 @@ class DocumentAnalyzeIn(BaseModel):
 
     consent: list[Literal["identita", "immagine"]] = []
     remember_image: bool = False  # «Immagine, sempre per questo documento»: mai per l'identità
+    # «È un documento d'identità?» per un documento nel dubbio: solo `false` cambia qualcosa (nessuna risposta = sì)
+    is_identity: bool | None = None
 
 
 class DocumentConsentAsk(BaseModel):
     detail: str
     ask: Literal["identita", "immagine"]
     provider: str
+    in_doubt: bool = False  # nel dubbio: la finestra chiede anche «È un documento d'identità?»
 
 
 @router.post("/documents/{document_id}/analyze", response_model=tasks.Task,
@@ -165,11 +168,15 @@ def reanalyze(document_id: uuid.UUID, session: SessionDep, user: CurrentUser,
     # `def`, non `async def` (SE-4): database e gettoni nel pool di thread
     doc = _owned_doc(session, user, document_id)
     body = body or DocumentAnalyzeIn()
-    asked = consent.pending(doc)
+    asked, doubt = consent.pending(doc), consent.asks_identity(doc)
     if asked and asked[0] not in body.consent:
         return JSONResponse(status_code=409, content=DocumentConsentAsk(
-            detail=doc.status_message or "Serve la tua conferma", ask=asked[0], provider=asked[1]).model_dump())  # type: ignore[arg-type]
-    identity = bool(asked and asked[0] == "identita") or consent.sensitivity(doc) is not None
+            detail=doc.status_message or "Serve la tua conferma", ask=asked[0], provider=asked[1],  # type: ignore[arg-type]
+            in_doubt=doubt).model_dump())
+    if doubt and body.is_identity is False:  # «No» dell'utente, solo per questo documento: documento normale; la
+        doc.identity_user_says_no = True  # conferma «identita» non serve più e non apre l'immagine (va chiesta a parte)
+    identity = not doc.identity_user_says_no and (bool(asked and asked[0] == "identita")
+                                                 or consent.sensitivity(doc) is not None)
     kinds = [k for k in body.consent if k != "identita" or identity]  # la conferma d'identità vale solo per lei
     if body.remember_image and "immagine" in kinds and not identity:
         doc.cloud_image_ok = True

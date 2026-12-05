@@ -64,6 +64,7 @@ export default function ReadWithAi({
         setRequest({
           ask: answer.data.ask,
           provider: answer.data.provider ?? "AI",
+          in_doubt: answer.data.in_doubt ?? false,
         })
       else showErrorToast(errorText(e))
     },
@@ -105,6 +106,7 @@ export default function ReadWithAi({
         </button>
       )}
       <ConsentDialog
+        key={request ? "aperta" : "chiusa"} // ogni apertura parte senza risposta alla domanda d'identità
         request={request}
         name={name}
         busy={run.isPending}

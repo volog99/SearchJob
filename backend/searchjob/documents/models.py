@@ -31,6 +31,9 @@ class Document(SQLModel, table=True):
     encrypted: bool = True
     # immagine intera al cloud «sempre per questo documento» (spec Provider AI liberi §5.2; mai per l'identità)
     cloud_image_ok: bool = Field(default=False, sa_column_kwargs={"server_default": "0"})
+    # «È un documento d'identità?» → «No» per un documento nel dubbio (§5.3): documento normale, ai ruoli sì; la
+    # MRZ e la categoria «identita» scelta dall'utente valgono sempre (mai l'immagine senza la sua conferma)
+    identity_user_says_no: bool = Field(default=False, sa_column_kwargs={"server_default": "0"})
     status: str = Field(default="caricato", max_length=20)
     status_message: str | None = None
     ocr_confidence: float | None = None  # media dell'OCR (0–100): None se il testo era già nel file

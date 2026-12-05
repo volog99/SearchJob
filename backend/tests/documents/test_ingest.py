@@ -59,6 +59,8 @@ def test_extract_task_sets_text(db: Session, profile: Profile) -> None:
 
 
 def test_image_without_tesseract_marks_da_verificare(db: Session, profile: Profile, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    """Senza AI configurata (il conftest toglie i provider lasciati dagli altri file). Con un provider in cloud
+    la foto vuota è «nel dubbio» e va, giustamente, in «da confermare» (spec Provider AI liberi §5.3)."""
     monkeypatch.setattr(ocr.shutil, "which", lambda _name: None)
     doc = ingest_upload(db, profile, "foto.png", make_png())
     tasks.run_pending(ignore_schedule=True)
