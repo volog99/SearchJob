@@ -9,7 +9,7 @@ import httpx
 import pytest
 from sqlmodel import Session, select
 
-from searchjob.jobs import rawdata
+from searchjob.jobs import find_sources, rawdata
 from searchjob.jobs.dedup import upsert_jobs
 from searchjob.jobs.models import Job, Source
 from searchjob.jobs.sources import SearchQuery, fetch_source, jsonld, recipe_page
@@ -100,6 +100,25 @@ def test_jsonld_with_ai_says_how(db: Session, browser: dict[str, Any], raw_dir: 
     with _no_sitemap() as client:
         jobs = fetch_source(db, src, SearchQuery(), client)
     assert [j.read_with for j in jobs] == ["browser", "json", "json"] and rawdata.info(src.id) is not None
+
+
+@pytest.mark.parametrize("serve_js", [True, False])
+def test_fallback_of_an_outdated_source_says_how(db: Session, source: Source, browser: dict[str, Any],  # noqa: F811
+                                                 raw_dir: Path, monkeypatch: pytest.MonkeyPatch,
+                                                 serve_js: bool) -> None:
+    import searchjob.jobs.manual as manual
+
+    monkeypatch.setattr(manual, "fetch_page", lambda url, client=None, robots=None, **kw: "<html>Statica</html>")
+    _fake_extractor(monkeypatch)
+    browser["pages"] = {BASE + "/lavora": "<html><body>Resa</body></html>"}
+    _flag(db, source, serve_js=serve_js)
+    source.status = "da_aggiornare"  # ripiego con l'Estrattore: anche qui dati grezzi e «Letto con»
+    with _no_sitemap() as client:
+        jobs = find_sources.fallback_fetch(db, source, SearchQuery(), client)
+    if serve_js:
+        assert [j.read_with for j in jobs] == ["browser", "json", "json"] and _pages(source) == [BASE + "/lavora"]
+    else:
+        assert [j.read_with for j in jobs] == ["pagina"] and rawdata.info(source.id) is None
 
 
 def test_read_with_is_saved_in_the_job(db: Session, source: Source, no_ai: list[str],  # noqa: F811

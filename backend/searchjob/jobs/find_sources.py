@@ -23,7 +23,12 @@ from searchjob.jobs.recipe_learn import (
     learn_recipe,
 )
 from searchjob.jobs.sources.ats.detect import detect_ats
-from searchjob.jobs.sources.base import RawJob, SearchQuery, expand_roles
+from searchjob.jobs.sources.base import (
+    RawJob,
+    SearchQuery,
+    expand_roles,
+    mark_read_with,
+)
 from searchjob.jobs.webpolicy import host
 
 MAX_SITES = 20
@@ -297,7 +302,7 @@ def activate(session: Session, profile: Any, items: list[tuple[str, str]], *, co
 
 def fallback_fetch(session: Session, source: Source, query: SearchQuery, client: httpx.Client) -> list[RawJob]:
     """Ripiego temporaneo con l'Estrattore AI per una fonte «da aggiornare» (solo dopo la conferma)."""
-    from searchjob.jobs import render
+    from searchjob.jobs import rawdata, render
     from searchjob.jobs.manual import fetch_page
     from searchjob.jobs.recipe import Recipe
     from searchjob.jobs.sources.extract_ai import local_turn, source_postings
@@ -309,14 +314,16 @@ def fallback_fetch(session: Session, source: Source, query: SearchQuery, client:
     lim = limits(session)
     row = session.exec(select(SourceRecipe).where(SourceRecipe.source_id == source.id)).first()
     found: list[RawJob] = []  # annunci già nei dati della pagina resa, senza AI
-    if uses_browser(source, Recipe.model_validate(row.recipe) if row is not None and row.recipe else None):
-        html, found = render.read_page(url, lim, source.kind, client=client, company=source.name or None)
+    browser = uses_browser(source, Recipe.model_validate(row.recipe) if row is not None and row.recipe else None)
+    if browser:
+        html, found = render.read_page(url, lim, source.kind, client=client, company=source.name or None,
+                                       raw=rawdata.RawRun(source.id))
     else:
         html = fetch_page(url, client, respect_robots=lim.respect_robots, lim=lim)
     roles = expand_roles(query.roles)
-    return [j for j in source_postings(session, source, html, url, query.roles, local_only=local_only, client=client,
-                                       lim=lim) + found
-            if not roles or any(r.lower() in (j.title or "").lower() for r in roles)]
+    read = mark_read_with(source_postings(session, source, html, url, query.roles, local_only=local_only,
+                                          client=client, lim=lim), "browser" if browser else "pagina")
+    return [j for j in read + found if not roles or any(r.lower() in (j.title or "").lower() for r in roles)]
 
 
 def fallback_allowed(session: Session, source: Source) -> bool:
