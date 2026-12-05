@@ -82,12 +82,23 @@ def fuel_prices(session: SessionDep, _: CurrentUser) -> list[FuelAverage]:
 
 @router.get("/profiles/{profile_id}/jobs/{job_id}/commute", response_model=CommuteOut)
 def job_commute(profile_id: uuid.UUID, job_id: uuid.UUID, session: SessionDep, user: CurrentUser) -> CommuteOut:
-    """Tragitto reale per la scheda annuncio (spec Tragitto reale §3): calcolato e salvato alla prima apertura."""
+    """Tragitto già salvato per la scheda annuncio; se manca, `pending` e lo calcola il POST."""
+    return _commute(profile_id, job_id, session, user, read_only=True)
+
+
+@router.post("/profiles/{profile_id}/jobs/{job_id}/commute", response_model=CommuteOut)
+def compute_commute(profile_id: uuid.UUID, job_id: uuid.UUID, session: SessionDep, user: CurrentUser) -> CommuteOut:
+    """Tragitto reale (spec Tragitto reale §3): calcola e salva il percorso che manca."""
+    return _commute(profile_id, job_id, session, user, read_only=False)
+
+
+def _commute(profile_id: uuid.UUID, job_id: uuid.UUID, session: Session, user: CurrentUser,
+             *, read_only: bool) -> CommuteOut:
     profile = get_owned_profile(session, user, profile_id)
     job = session.get(Job, job_id)
     if job is None or job.profile_id != profile.id:
         raise HTTPException(404, "Annuncio non trovato")
-    return commute_for(session, profile, JobPosting.model_validate(job.data or {}))
+    return commute_for(session, profile, JobPosting.model_validate(job.data or {}), read_only=read_only)
 
 
 @router.get("/profiles/{profile_id}/jobs/export", response_class=Response,

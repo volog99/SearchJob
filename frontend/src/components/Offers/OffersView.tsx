@@ -39,11 +39,17 @@ export default function OffersView({
   const [replyTo, setReplyTo] = useState<OfferColumn | null>(null)
   const cmp = useQuery({
     queryKey: [K.offers, profileId, list.join(",")],
-    queryFn: () =>
-      OffersService.compareOffers({
+    queryFn: async () => {
+      const request = {
         path: { profile_id: profileId },
         query: { ids: list },
-      }).then((r) => r.data),
+      }
+      const saved = (await OffersService.compareOffers(request)).data
+      // la lettura non calcola nulla: se un tragitto manca, si chiede il calcolo
+      return saved?.columns.some((c) => c.commute?.pending)
+        ? (await OffersService.computeOfferCommutes(request)).data
+        : saved
+    },
     enabled: Boolean(profileId) && list.length > 0,
   })
   const cols = cmp.data?.columns ?? []

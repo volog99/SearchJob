@@ -15,7 +15,7 @@ from sqlmodel import Session, select
 from searchjob.core import tasks
 from searchjob.jobs.models import Job, JobMatch
 from searchjob.jobs.staleness import refresh_labels, same_text_cities
-from searchjob.settings.service import read_settings
+from searchjob.settings.service import get_settings
 
 EVERY = 3600.0  # secondi tra un salvataggio periodico e l'altro
 _last_poll = 0.0
@@ -23,7 +23,7 @@ _last_poll = 0.0
 
 def _refresh(session: Session, jobs: Sequence[Job], matches: dict[uuid.UUID, JobMatch],
              now: datetime) -> list[JobMatch]:
-    cfg = read_settings(session)
+    cfg = get_settings(session)
     cities = same_text_cities([j.data or {} for j in jobs])  # stesso testo in più città, su tutti gli annunci
     return [m for j, n in zip(jobs, cities, strict=True)
             if (m := matches.get(j.id)) is not None

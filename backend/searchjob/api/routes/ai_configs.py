@@ -48,6 +48,7 @@ def _out(session: Session, cfg: RoleConfig) -> RoleConfigOut:
 
 
 def _own(session: Session, config_id: uuid.UUID, user_id: uuid.UUID) -> RoleConfig:
+    configs.ensure_builtin(session, user_id)  # l'elenco la mostra anche prima che sia salvata
     cfg = session.get(RoleConfig, config_id)
     if cfg is None or cfg.owner_id != user_id:
         raise HTTPException(404, "Configurazione non trovata")

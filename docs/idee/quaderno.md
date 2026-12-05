@@ -102,6 +102,10 @@ negli spec e nei piani linkati; qui solo il perché e ciò che resta aperto.
   di lavoro esistenti, licenze).
 - **Non si fanno:** invio automatico su LinkedIn (vietato dal contratto d'uso); stealth o captcha.
 
+- **05/12/2026, «Errori mai più»:** ogni voce nuova del registro cita un controllo esistente o «[scritta: motivo]»
+  (Grave e Critico solo con controllo); gli errori ripetuti si contano a fine blocco, obiettivo 0
+  (`ottimizzazione/errori-mai-piu.md`).
+
 ## Domande in sospeso per l'utente
 1. ~~Confronto NuExtract contro il cloud~~ chiusa 05/12/2026: NuExtract predefinito (prova in PR #89).
 2. ~~Transitous e stapply~~ e 3. ~~markercluster~~: sì a tutti (05/12/2026), vedi «Decisioni prese».
@@ -112,10 +116,9 @@ negli spec e nei piani linkati; qui solo il perché e ciò che resta aperto.
 6. Prova reale con Ollama e un provider cloud, da fare dall'utente: `prove/2026-12-05-provider-ai-liberi.md`.
 
 ## Lavori aperti per la stabilità (05/12/2026)
-- `get_settings` scrive alla prima lettura e lo chiamano ancora 3 GET (`read_app_settings`, `insights`,
-  `signup_open`); il controllo AST non lo vede perché guarda solo la rotta, non i servizi chiamati.
-- `tests/core/test_tasks.py::test_periodic_error_is_logged` instabile su Windows: esegue le pianificazioni vere sul
-  database condiviso; proposta: isolare `tasks._PERIODIC` con `monkeypatch`.
-- Limiti dichiarati del controllo AST: mappa degli import per file (senza ambiti né alias per assegnazione) e
-  `timeout` in posizione non visto.
+- ~~`get_settings` scrive alla prima lettura, chiamata da 3 GET~~: chiusa (S3-1, PR #105), nessuna GET scrive nel
+  database, controllo dinamico su tutte le GET.
+- ~~`test_periodic_error_is_logged` instabile su Windows~~: chiusa (S3-2, PR #103), `tasks._PERIODIC` isolato.
+- Controllo AST: alias per assegnazione e `timeout` in posizione coperti (S3-3, PR #111); restano ambiti e forme
+  rare (limite accettato, voce S3-3 del registro errori).
 - Corsa tra thread nella cache del catalogo con stesso `mtime_ns` e stessa dimensione (accettata).

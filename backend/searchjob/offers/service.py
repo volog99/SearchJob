@@ -53,9 +53,10 @@ def _offer_app(session: Session, profile: Any, app_id: uuid.UUID) -> Application
     return app
 
 
-def prefill(session: Session, app: Application) -> OfferDetails:
-    """Dati dall'annuncio per i campi ancora vuoti; quelli corretti a mano restano."""
-    offer = session.get(OfferDetails, app.id) or OfferDetails(application_id=app.id)
+def preview(session: Session, app: Application) -> OfferDetails:
+    """Dati dall'annuncio per i campi ancora vuoti; quelli corretti a mano restano. Su una copia: non salva."""
+    stored = session.get(OfferDetails, app.id)
+    offer = OfferDetails(**stored.model_dump()) if stored else OfferDetails(application_id=app.id)
     p = _posting(session, app)
     origin = dict(offer.origine or {})
     ral = p.salary_max or p.salary_min
@@ -68,7 +69,12 @@ def prefill(session: Session, app: Application) -> OfferDetails:
             setattr(offer, key, value)
             origin[key] = "annuncio"
     offer.origine = origin
-    session.add(offer)
+    return offer
+
+
+def prefill(session: Session, app: Application) -> OfferDetails:
+    """Come `preview`, salvando: solo per chi modifica (mai da una GET)."""
+    offer = session.merge(preview(session, app))
     session.commit()
     session.refresh(offer)
     return offer
@@ -98,14 +104,14 @@ def update_offer(session: Session, app: Application, changes: dict[str, Any]) ->
     return offer
 
 
-def _column(session: Session, profile: Any, app: Application, today: date) -> OfferColumn:
-    offer, p = prefill(session, app), _posting(session, app)
+def _column(session: Session, profile: Any, app: Application, today: date, compute: bool) -> OfferColumn:
+    offer, p = preview(session, app), _posting(session, app)
     text = f"{p.title or ''} {p.description or ''} {offer.orario or ''}"
     ccnl, status, ccnl_months = minimum_status(text, offer.ral)
     months = offer.mensilita or ccnl_months or 13
     net = net_monthly(offer.ral, comune=p.comune or p.location, months=months) if offer.ral else None
     net_month = round(net.value, 2) if net else None
-    commute = commute_for(session, profile, p)
+    commute = commute_for(session, profile, p, read_only=not compute)
     cost = commute.monthly_cost
     return OfferColumn(
         application_id=app.id, company=p.company, title=p.title, details=offer.model_dump(mode="json"),
@@ -138,11 +144,13 @@ def _best(columns: list[OfferColumn]) -> dict[str, uuid.UUID]:
     return best
 
 
-def compare(session: Session, profile: Any, app_ids: list[uuid.UUID], *, today: date | None = None) -> Comparison:
-    """Da 1 a 4 candidature in stato «offerta» del profilo; altrimenti LookupError (→ 404)."""
+def compare(session: Session, profile: Any, app_ids: list[uuid.UUID], *, today: date | None = None,
+            compute: bool = False) -> Comparison:
+    """Da 1 a 4 candidature in stato «offerta» del profilo; altrimenti LookupError (→ 404). Non salva nulla:
+    solo con `compute` (POST) calcola e salva i percorsi che mancano."""
     today = today or clock.today_rome()
     apps = [_offer_app(session, profile, i) for i in dict.fromkeys(app_ids)][:MAX_COLUMNS]
     if not apps:
         raise LookupError("Nessuna offerta da confrontare")
-    columns = [_column(session, profile, a, today) for a in apps]
+    columns = [_column(session, profile, a, today, compute) for a in apps]
     return Comparison(columns=columns, best=_best(columns))
