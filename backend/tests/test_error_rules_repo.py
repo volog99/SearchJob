@@ -181,3 +181,16 @@ def test_115_ruff_refuses_date_today_in_tests() -> None:
                          input="from datetime import date\n\nTODAY = date.today()\n", capture_output=True,
                          text=True, encoding="utf-8", cwd=REPO / "backend")
     assert out.returncode == 1 and "DTZ011" in out.stdout
+
+
+def _control_chars(data: bytes) -> bool:
+    return any(c in data for c in (1, 7, 8, 11))
+
+
+def test_no_control_characters_in_the_sources() -> None:
+    """Errore 692: uno script di sostituzione ha scritto un backspace al posto di una sequenza di una regex."""
+    files = _tracked("backend/searchjob/*.py", "backend/tests/*.py", "frontend/src/*.ts*", "frontend/tests/*.ts*",
+                     "scripts/*", ".claude/hooks/*.py")
+    assert len(files) > 500
+    assert [f for f in files if _control_chars((REPO / f).read_bytes())] == []
+    assert _control_chars(bytes([114, 92, 8]))
