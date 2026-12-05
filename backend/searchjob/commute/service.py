@@ -6,7 +6,7 @@ from typing import Any
 from pydantic import BaseModel
 from sqlmodel import Session
 
-from searchjob.commute import fuel, routing
+from searchjob.commute import fuel, routing, transit
 from searchjob.jobs.salary import posting_net
 from searchjob.profiles import Preferences
 from searchjob.settings.service import get_settings
@@ -28,6 +28,7 @@ class CommuteOut(BaseModel):
     monthly_hours: float | None = None
     reason: str | None = None  # perché manca il tempo («Comune sconosciuto», «indica il tuo comune»)
     attribution: str = routing.ATTRIBUTION
+    attribution_url: str | None = None  # link da mostrare (Transitous chiede il link alle sue fonti)
     pending: bool = False  # percorso non ancora salvato: lo calcola il POST
 
 
@@ -75,14 +76,18 @@ def commute_for(session: Session, profile: Any, posting: Any, *, base_url: str |
     if read_only and routing.needs_computing(session, origin, posting.comune or posting.location, mode):
         return CommuteOut(net=net, mode=mode, pending=True)
     route = routing.route(session, origin, posting.comune or posting.location, mode,
-                          base_url=base_url or get_settings(session).routing_url, client=client)
+                          base_url=base_url or get_settings(session).routing_url, client=client, offline=read_only)
     if route is None:
         return CommuteOut(net=net, mode=mode, reason="Tempo non calcolato: comune dell'annuncio non riconosciuto")
     avg = None if prefs.fuel_type == "elettrico" else fuel.average(session, prefs.fuel_type)
     cost = monthly_cost(route, prefs, fuel_avg=avg.price if avg else None)
     days = prefs.work_days_month or WORK_DAYS
-    return CommuteOut(minutes=route.minutes, km=route.km, mode=mode, estimate=route.estimate, monthly_cost=cost,
-                      net=net, real_net=real_net(net, cost), monthly_hours=round(route.minutes * 2 * days / 60, 1))
+    timed = route.source == "transitous"  # Transitous non dà i km dei mezzi: non se ne mostrano di inventati
+    return CommuteOut(minutes=route.minutes, km=None if timed else route.km, mode=mode, estimate=route.estimate,
+                      monthly_cost=cost, net=net, real_net=real_net(net, cost),
+                      monthly_hours=round(route.minutes * 2 * days / 60, 1),
+                      attribution=transit.ATTRIBUTION if timed else routing.ATTRIBUTION,
+                      attribution_url=transit.SOURCES_URL if timed else None)
 
 
 
