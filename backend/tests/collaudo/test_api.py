@@ -95,7 +95,7 @@ def test_admin_flow(client: TestClient, reg: Path, superuser_token_headers: dict
     voci = client.get(f"{API}/voci", headers=h).json()
     assert len(voci["voci"]) == 4 and voci["gruppi"][0]["id"] == "G01" and voci["giro"]["numero"] == 1
     assert client.post(f"{API}/inizio", headers=h, json={"voce": "AVV-05", "colonna": "capo"}).status_code == 200
-    shot = client.post(f"{API}/screenshot", headers=h, data={"voce": "AVV-05", "colonna": "capo"},
+    shot = client.post(f"{settings.API_V1_STR}/collaudo/screenshot", headers=h, data={"voce": "AVV-05", "colonna": "capo"},
                        files={"file": ("schermo.png", _png(), "image/png")})
     assert shot.status_code == 200, shot.text
     name = shot.json()["nome"]

@@ -37,6 +37,7 @@ from searchjob.collaudo.schemas import (
 from searchjob.core import clock
 from searchjob.core.config import settings
 from searchjob.core.paths import DATA_DIR
+from searchjob.monitor import MonitorEntry
 
 logger = logging.getLogger(__name__)
 
@@ -312,7 +313,7 @@ def history(r: CollaudoRound, item_id: str) -> list[CollaudoAttempt]:
     return sorted((a for a in _all(r) if a.voce == item_id), key=lambda a: a.prova, reverse=True)
 
 
-def monitor_rows(r: CollaudoRound, item_id: str, attempt: int) -> tuple[bool, list[evidence.MonitorEntry]]:
+def monitor_rows(r: CollaudoRound, item_id: str, attempt: int) -> tuple[bool, list[MonitorEntry]]:
     """(parziale, righe del Monitor) salvate alla fine della prova; nessun file: (True, [])."""
     return evidence.read_rows(round_folder(r), item_id, attempt)
 

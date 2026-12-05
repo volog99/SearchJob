@@ -11,7 +11,7 @@ from searchjob import collaudo
 from searchjob.collaudo import store
 from searchjob.core.config import settings
 from searchjob.core.paths import DATA_DIR
-from tests.collaudo.conftest import ITEMS, item, write_items
+from tests.collaudo.fakes import ITEMS, item, write_items
 
 SPY = "SPIA-registro-7Q2"
 

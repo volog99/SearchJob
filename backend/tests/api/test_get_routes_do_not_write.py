@@ -10,6 +10,7 @@ import uuid
 from collections.abc import Iterator
 from contextlib import contextmanager
 from datetime import UTC, datetime
+from pathlib import Path
 from typing import Any
 
 import httpx
@@ -19,13 +20,16 @@ from PIL import Image
 from sqlalchemy import event
 from sqlmodel import Session, delete, select
 
+from searchjob import collaudo
 from searchjob.actions.models import ActionLog
 from searchjob.ai import configs
 from searchjob.ai.models import RoleConfig
+from searchjob.api.routes import collaudo as collaudo_route
 from searchjob.applications.models import Application, ApplicationEvent
 from searchjob.applications.profile_letter import ProfileLetter
 from searchjob.assistant.devmode.models import DevChange
 from searchjob.assistant.models import Conversation
+from searchjob.collaudo import store as collaudo_store
 from searchjob.commute import routing
 from searchjob.commute.models import RouteCache
 from searchjob.contacts.models import Contact
@@ -42,6 +46,7 @@ from searchjob.main import app
 from searchjob.models import User
 from searchjob.profiles.models import Profile
 from searchjob.settings.models import AppSettings
+from tests.collaudo.fakes import ITEMS, write_items
 
 API = settings.API_V1_STR
 WRITE = re.compile(r"^\s*(INSERT|UPDATE|DELETE|REPLACE)\b", re.IGNORECASE)
@@ -127,6 +132,20 @@ def _seed(db: Session, profile_id: uuid.UUID) -> dict[str, str]:
             "change_id": str(change.id), "user_id": str(user.id), "tipo": "comuni"}
 
 
+def _seed_collaudo(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> dict[str, str]:
+    """Registro del collaudo in una cartella temporanea (mai `data/` del repo) con un giro, uno screenshot e una prova
+    con le righe del Monitor; il flusso finisce subito."""
+    monkeypatch.setattr(settings, "COLLAUDO_DIR", str(tmp_path / "registro"))
+    monkeypatch.setattr(settings, "COLLAUDO_COLONNA", "capo")
+    monkeypatch.setattr(collaudo_store, "DOCS_DIR", tmp_path / "voci")
+    monkeypatch.setattr(collaudo_route, "STREAM_SECONDS", 0.1)
+    write_items(tmp_path / "voci", ITEMS)
+    r = collaudo.open_round(None)
+    name = collaudo.save_shot(r, "AVV-01", _png())
+    attempt = collaudo.record("capo", collaudo.AttemptIn(voce="AVV-01", esito="ok", screenshot=[name]))
+    return {"giro": str(r.numero), "voce": "AVV-01", "nome": name, "prova": str(attempt.prova)}
+
+
 def _fake_network(monkeypatch: pytest.MonkeyPatch) -> None:
     """Il server dei percorsi risponde (finto): senza, il tragitto sarebbe una stima e non si salverebbe nulla.
     Il PDF della lettera non apre Chromium."""
@@ -141,14 +160,15 @@ def _fake_network(monkeypatch: pytest.MonkeyPatch) -> None:
 @pytest.mark.parametrize("multi_user", [False, True], ids=["utente-unico", "piu-utenti"])
 def test_no_get_route_writes_to_the_database(
     client: TestClient, superuser_token_headers: dict[str, str],
-    monkeypatch: pytest.MonkeyPatch, multi_user: bool,
+    monkeypatch: pytest.MonkeyPatch, multi_user: bool, tmp_path: Path,
 ) -> None:
     _fake_network(monkeypatch)
+    collaudo_ids = _seed_collaudo(tmp_path, monkeypatch)
     created = client.post(f"{API}/profiles", headers=superuser_token_headers,
                           json={"name": f"Prova {uuid.uuid4()}"})  # database condiviso
     assert created.status_code in (200, 201), created.text
     with Session(engine) as own:  # un errore nei dati non lascia a metà la sessione condivisa
-        ids = _seed(own, uuid.UUID(created.json()["id"]))
+        ids = _seed(own, uuid.UUID(created.json()["id"])) | collaudo_ids
     query = {"profile_id": ids["profile_id"], "role": "assistente", "ids": ids["application_id"]}
     paths = [path for path, ops in app.openapi()["paths"].items() if "get" in ops]
     assert len(paths) >= 50, "il controllo non trova più le rotte GET"
