@@ -4,7 +4,7 @@ Solo proposte: nessuna fonte si aggiunge da qui. File assente, vuoto o rotto →
 
 from dataclasses import dataclass
 
-from searchjob.catalog import files
+from searchjob.catalog import load_yaml
 from searchjob.jobs.sources.ats import VENDORS
 from searchjob.jobs.sources.ats.detect import detect_ats
 
@@ -35,7 +35,7 @@ def _valid(entry: object) -> AtsCompany | None:
 
 def search(query: str) -> list[AtsCompany]:
     wanted = query.strip().casefold()
-    entries = files.load_yaml(FILE).get("aziende")
+    entries = load_yaml(FILE).get("aziende")
     if len(wanted) < 2 or not isinstance(entries, list):
         return []
     matches = [e for e in entries if isinstance(e, dict) and wanted in str(e.get("nome") or "").casefold()]
