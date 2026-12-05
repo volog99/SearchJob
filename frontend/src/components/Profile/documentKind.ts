@@ -35,5 +35,6 @@ export const CATEGORY: Record<string, string> = {
   impiego: "Centro per l'Impiego",
   salute: "Salute (solo sul PC)",
   cv_generati: "CV generati",
+  annuncio: "Allegati degli annunci",
   altro: "Altro",
 }

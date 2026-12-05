@@ -3829,6 +3829,52 @@ export type Job = {
 };
 
 /**
+ * JobAttachment
+ */
+export type JobAttachment = {
+    /**
+     * Url
+     */
+    url?: string | null;
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Label
+     */
+    label?: string | null;
+    /**
+     * Document Id
+     */
+    document_id?: string | null;
+};
+
+/**
+ * JobAttachmentSaveIn
+ */
+export type JobAttachmentSaveIn = {
+    /**
+     * Url
+     */
+    url: string;
+};
+
+/**
+ * JobAttachmentsOut
+ */
+export type JobAttachmentsOut = {
+    /**
+     * Searched
+     */
+    searched: boolean;
+    /**
+     * Items
+     */
+    items: Array<JobAttachment>;
+};
+
+/**
  * JobIn
  */
 export type JobIn = {
@@ -15957,6 +16003,108 @@ export type jobsCompareResponses = {
 };
 
 export type jobsCompareResponse = jobsCompareResponses[keyof jobsCompareResponses];
+
+export type jobAttachmentsJobAttachmentsData = {
+    body?: never;
+    path: {
+        /**
+         * Profile Id
+         */
+        profile_id: string;
+        /**
+         * Job Id
+         */
+        job_id: string;
+    };
+    query?: never;
+    url: '/api/v1/profiles/{profile_id}/jobs/{job_id}/attachments';
+};
+
+export type jobAttachmentsJobAttachmentsErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type jobAttachmentsJobAttachmentsError = jobAttachmentsJobAttachmentsErrors[keyof jobAttachmentsJobAttachmentsErrors];
+
+export type jobAttachmentsJobAttachmentsResponses = {
+    /**
+     * Successful Response
+     */
+    200: JobAttachmentsOut;
+};
+
+export type jobAttachmentsJobAttachmentsResponse = jobAttachmentsJobAttachmentsResponses[keyof jobAttachmentsJobAttachmentsResponses];
+
+export type jobAttachmentsSearchJobAttachmentsData = {
+    body?: never;
+    path: {
+        /**
+         * Profile Id
+         */
+        profile_id: string;
+        /**
+         * Job Id
+         */
+        job_id: string;
+    };
+    query?: never;
+    url: '/api/v1/profiles/{profile_id}/jobs/{job_id}/attachments/search';
+};
+
+export type jobAttachmentsSearchJobAttachmentsErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type jobAttachmentsSearchJobAttachmentsError = jobAttachmentsSearchJobAttachmentsErrors[keyof jobAttachmentsSearchJobAttachmentsErrors];
+
+export type jobAttachmentsSearchJobAttachmentsResponses = {
+    /**
+     * Successful Response
+     */
+    200: JobAttachmentsOut;
+};
+
+export type jobAttachmentsSearchJobAttachmentsResponse = jobAttachmentsSearchJobAttachmentsResponses[keyof jobAttachmentsSearchJobAttachmentsResponses];
+
+export type jobAttachmentsSaveJobAttachmentData = {
+    body: JobAttachmentSaveIn;
+    path: {
+        /**
+         * Profile Id
+         */
+        profile_id: string;
+        /**
+         * Job Id
+         */
+        job_id: string;
+    };
+    query?: never;
+    url: '/api/v1/profiles/{profile_id}/jobs/{job_id}/attachments/save';
+};
+
+export type jobAttachmentsSaveJobAttachmentErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type jobAttachmentsSaveJobAttachmentError = jobAttachmentsSaveJobAttachmentErrors[keyof jobAttachmentsSaveJobAttachmentErrors];
+
+export type jobAttachmentsSaveJobAttachmentResponses = {
+    /**
+     * Successful Response
+     */
+    200: JobAttachment;
+};
+
+export type jobAttachmentsSaveJobAttachmentResponse = jobAttachmentsSaveJobAttachmentResponses[keyof jobAttachmentsSaveJobAttachmentResponses];
 
 export type jobmapJobMapData = {
     body?: never;
