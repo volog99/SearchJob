@@ -1,0 +1,89 @@
+#!/usr/bin/env python3
+"""Prove di mutazione che girano da sé (`check.sh`): per ogni guardia in elenco si toglie la difesa e il suo test
+deve fallire; se resta verde, era verde per il motivo sbagliato (errori 8, 48, 642). Il file torna sempre com'era.
+
+Una guardia di sicurezza o di privacy nuova si aggiunge a GUARDS nella stessa PR (la controlla `revisore-pr`).
+Uso: cd backend && uv run python ../scripts/mutazioni.py        (mai insieme a un altro pytest sullo stesso albero)
+"""
+import os
+import subprocess
+import sys
+from pathlib import Path
+from typing import NamedTuple
+
+BACKEND = Path(__file__).resolve().parents[1] / "backend"
+
+
+class Guard(NamedTuple):
+    errors: str  # numeri del registro
+    file: str  # relativo a backend/
+    original: str  # deve comparire una volta sola
+    mutated: str
+    test: str  # argomento di pytest: deve passare sull'originale e fallire sul mutato
+
+
+GUARDS = [
+    Guard("8 642", "searchjob/privacy/destination.py",
+          'if data in IDENTITY and "identita" not in consents:',
+          'if data is Data.IDENTITY_TEXT and "identita" not in consents:',
+          "tests/documents/test_vision_policy.py::test_document_photos_never_reach_the_cloud_without_consent"),
+    Guard("642", "searchjob/documents/ingest.py",
+          "image_kind = Data.IDENTITY_IMAGE if consent.sensitivity(doc) else Data.PERSONAL_IMAGE",
+          "image_kind = Data.PERSONAL_IMAGE",
+          "tests/documents/test_identity_first.py"),
+    Guard("8", "searchjob/ai/runner.py",
+          "content = _mask(source, pii, known) if masked else payload", "content = payload",
+          "tests/ai/test_runner.py::test_cloud_provider_never_receives_known_pii"),
+    Guard("8", "searchjob/jobs/webpolicy.py",
+          "return (ip.is_private or ip.is_loopback", "return False and (ip.is_private or ip.is_loopback",
+          "tests/jobs/test_phase2_debt.py"),
+    Guard("8", "searchjob/profiles/models.py",
+          "(profile.owner_id != user.id and not user.is_superuser)", "False",
+          "tests/api/routes/test_profiles.py::test_user_cannot_read_other_users_profile"),
+    Guard("48", "searchjob/jobs/salary.py",
+          "if exempt and income <= exempt:", "income -= exempt\n    if exempt and income <= 0:",
+          "tests/jobs/test_salary.py::test_comune_rate_and_previous_year_fallback"),
+]
+
+
+def _pytest(root: Path, tests: list[str]) -> int:
+    env = {**os.environ, "PYTHONDONTWRITEBYTECODE": "1"}  # niente .pyc del file mutato
+    return subprocess.run([sys.executable, "-m", "pytest", "-q", "-x", "-p", "no:cacheprovider", *tests], cwd=root,
+                          env=env, capture_output=True, timeout=600, check=False).returncode
+
+
+def run(guards: list[Guard], root: Path = BACKEND) -> list[str]:
+    """I problemi trovati; elenco vuoto = ogni mutazione è rilevata."""
+    # prima sugli originali: un test rotto o inesistente farebbe sembrare «rilevata» ogni mutazione
+    if _pytest(root, sorted({g.test for g in guards})) != 0:
+        return ["i test delle guardie falliscono già sul codice originale"]
+    found = []
+    for guard in guards:
+        path = root / guard.file
+        source = path.read_bytes()
+        text = source.decode("utf-8")
+        if text.count(guard.original) != 1:
+            found.append(f"{guard.file} (errori {guard.errors}): il testo originale non compare una volta sola")
+            continue
+        try:
+            path.write_bytes(text.replace(guard.original, guard.mutated).encode("utf-8"))
+            code = _pytest(root, [guard.test])
+        finally:
+            path.write_bytes(source)
+        if code != 1:  # 1 = test falliti; 0 = verde senza la guardia; altro = il test non è partito
+            found.append(f"{guard.file} (errori {guard.errors}): mutazione NON rilevata da {guard.test} "
+                         f"(pytest {code})")
+    return found
+
+
+def main() -> int:
+    found = run(GUARDS)
+    for problem in found:
+        sys.stderr.write(problem + "\n")
+    if not found:
+        sys.stdout.write(f"mutazioni: {len(GUARDS)} guardie su {len(GUARDS)} rilevate\n")
+    return 1 if found else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -27,10 +27,21 @@ from searchjob.core.config import settings
 from searchjob.core.db import engine, init_db
 from searchjob.main import app
 from searchjob.models import User
+from tests import jsonguard
 from tests.utils.user import authentication_token_from_email
 from tests.utils.utils import get_superuser_token_headers
 
 TEST_DIR = Path(os.environ["SEARCHJOB_TEST_DIR"])
+jsonguard.install()
+
+
+@pytest.fixture(autouse=True)
+def no_lost_json_changes() -> Generator[None]:
+    """Errore 10: nessun dato aggiunto dentro una colonna JSON senza che venga salvato (`tests/jsonguard.py`)."""
+    jsonguard.lost.clear()
+    yield
+    found, jsonguard.lost[:] = sorted(set(jsonguard.lost)), []
+    assert not found, f"modifiche dentro colonne JSON che il commit non salva (errore 10): {found}"
 
 
 @pytest.fixture(scope="session", autouse=True)
