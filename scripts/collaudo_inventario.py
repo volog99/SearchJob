@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 # Adattato da genera_md.py (cartella di lavoro della fase A del collaudo, scritto per questo progetto; nessuna licenza esterna)
-"""Rigenera l'inventario del collaudo di Carlo (`…-inventario.md`) dalla checklist (`…-checklist.json`).
+"""Rigenera l'inventario del collaudo di Carlo (`…-inventario.md`) dalle voci (`docs/collaudo/voci.json`).
 
-L'inventario non si modifica a mano: si cambia la checklist e si rilancia questo script.
-Uso: py -3 -I scripts/collaudo_inventario.py [--checklist FILE] [--out FILE] [--controlla]
+L'inventario non si modifica a mano: si cambiano le voci e si rilancia questo script.
+Uso: py -3 -I scripts/collaudo_inventario.py [--voci FILE] [--out FILE] [--controlla]
      (Linux: python3 -I). `--controlla` non scrive nulla ed esce con 1 se l'inventario non è allineato.
 """
 import argparse
@@ -12,7 +12,7 @@ import sys
 from pathlib import Path
 
 PLANS = Path(__file__).resolve().parents[1] / "docs" / "superpowers" / "plans"
-CHECKLIST = PLANS / "2026-12-05-collaudo-carlo-checklist.json"
+VOCI = Path(__file__).resolve().parents[1] / "docs" / "collaudo" / "voci.json"
 INVENTORY = PLANS / "2026-12-05-collaudo-carlo-inventario.md"
 GROUPS = {
     "G01": "Avvio e accesso", "G02": "Onboarding e profilo", "G03": "Documenti e identità",
@@ -22,21 +22,23 @@ GROUPS = {
     "G13": "Impostazioni", "G14": "Lavori pianificati", "G15": "Monitor ed errori degli agenti",
     "G16": "Operazioni distruttive",
 }
-COLUMNS = ("id", "pagina", "elemento", "prova", "atteso", "esterno")
+COLUMNS = ("id", "pagina", "elemento", "passi", "atteso", "esterno")
 
 
 def _cell(value: object) -> str:
+    if isinstance(value, list):  # i passi si uniscono con « · »
+        value = " · ".join(str(p) for p in value)
     return str(value).replace("|", "\\|").replace("\n", " ")
 
 
-def render(rows: list[dict[str, str]]) -> str:
+def render(rows: list[dict[str, object]]) -> str:
     """Il Markdown dell'inventario: un gruppo per sezione, nell'ordine d'uso, ogni gruppo anche se vuoto."""
-    by_group: dict[str, list[dict[str, str]]] = {g: [] for g in GROUPS}
+    by_group: dict[str, list[dict[str, object]]] = {g: [] for g in GROUPS}
     for row in rows:
-        by_group[row["g"]].append(row)  # un gruppo sconosciuto è un errore della checklist: si ferma
+        by_group[str(row["g"])].append(row)  # un gruppo sconosciuto è un errore delle voci: si ferma
     lines = ["# Collaudo di Carlo — inventario", "",
-             f"Generato da `scripts/collaudo_inventario.py` con `{CHECKLIST.name}`: non modificare a mano. "
-             f"Totale: {len(rows)} righe.", ""]
+             (f"Generato da `scripts/collaudo_inventario.py` con `{VOCI.name}`: non modificare a mano. "
+              f"Totale: {len(rows)} righe."), ""]
     for group, items in by_group.items():
         lines += [f"## {group} {GROUPS[group]} ({len(items)} righe)", "",
                   "| " + " | ".join(COLUMNS) + " |", "|" + "---|" * len(COLUMNS)]
@@ -46,16 +48,16 @@ def render(rows: list[dict[str, str]]) -> str:
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="Rigenera l'inventario del collaudo dalla checklist")
-    parser.add_argument("--checklist", type=Path, default=CHECKLIST)
+    parser = argparse.ArgumentParser(description="Rigenera l'inventario del collaudo dalle voci")
+    parser.add_argument("--voci", type=Path, default=VOCI)
     parser.add_argument("--out", type=Path, default=INVENTORY)
     parser.add_argument("--controlla", action="store_true", help="non scrive: esce con 1 se non è allineato")
     args = parser.parse_args(argv)
-    text = render(json.loads(args.checklist.read_bytes().decode("utf-8")))
+    text = render(json.loads(args.voci.read_bytes().decode("utf-8")))
     if args.controlla:
         current = args.out.read_bytes().decode("utf-8") if args.out.is_file() else None
         if current != text:
-            sys.stdout.write(f"inventario non allineato alla checklist: py -3 -I scripts/collaudo_inventario.py "
+            sys.stdout.write(f"inventario non allineato alle voci: py -3 -I scripts/collaudo_inventario.py "
                              f"({args.out.name})\n")
             return 1
         return 0
