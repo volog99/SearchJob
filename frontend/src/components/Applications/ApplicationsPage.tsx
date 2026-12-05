@@ -1,7 +1,7 @@
 // Pagina Candidature (grafica 2026-11-10 §6): testata con i conteggi, quattro viste come linguette
 // (Elenco · Bacheca · Risultati · Offerte), avvisi «Serve il tuo intervento», dettaglio in un pannello laterale.
 import { Link } from "@tanstack/react-router"
-import type { ReactNode } from "react"
+import { type ReactNode, useState } from "react"
 
 import type { ApplicationOut } from "@/client"
 import EmptyState from "@/components/Common/EmptyState"
@@ -22,6 +22,7 @@ import ApplicationDetail from "./ApplicationDetail"
 import ApplicationsTable from "./ApplicationsTable"
 import Board from "./Board"
 import InterventionBanner from "./InterventionBanner"
+import SendPreviewDialog from "./SendPreviewDialog"
 
 export type ApplicationsView = "elenco" | "bacheca" | "risultati" | "offerte"
 export const VIEWS: [ApplicationsView, string][] = [
@@ -72,6 +73,7 @@ export default function ApplicationsPage({
   offerte?: ReactNode
 }) {
   const list = apps ?? []
+  const [preview, setPreview] = useState<ApplicationOut | null>(null) // «Invia davvero»
   const blocked = list.filter((a) => a.status === "serve_intervento")
   const offers = list.filter((a) => a.status === "offerta")
   const opened = list.find((a) => a.id === open) ?? null
@@ -102,7 +104,12 @@ export default function ApplicationsPage({
         </div>
       )
     return (
-      <ApplicationsTable apps={list} profileId={profileId} onOpen={onOpen} />
+      <ApplicationsTable
+        apps={list}
+        profileId={profileId}
+        onOpen={onOpen}
+        onPreview={setPreview}
+      />
     )
   }
   return (
@@ -158,8 +165,21 @@ export default function ApplicationsPage({
       />
       {(view === "elenco" || view === "bacheca") &&
         blocked.map((a) => (
-          <InterventionBanner key={a.id} app={a} profileId={profileId} />
+          <InterventionBanner
+            key={a.id}
+            app={a}
+            profileId={profileId}
+            onPreview={setPreview}
+          />
         ))}
+      {preview && (
+        <SendPreviewDialog
+          key={preview.id}
+          app={preview}
+          profileId={profileId}
+          onClose={() => setPreview(null)}
+        />
+      )}
       {body()}
       <Sheet open={Boolean(opened)} onOpenChange={(v) => !v && onOpen(null)}>
         <SheetContent
