@@ -23,6 +23,9 @@ Com'è fatto il sistema: [`architettura.md`](architettura.md). Regole: [`../AGEN
   nel codice; restano le prove a mano dell'utente. Fuori da questo percorso nessuna funzione nuova senza
   richiesta. Il blocco della [proposta del 03/12/2026](proposte/2026-12-03-dopo-otto-funzioni.md) è chiuso: voci
   1, 2, 3, 4 e 7 fatte, 5 e 6 rimandate, 8–10 non si fanno (decisione dell'utente, 03/12/2026).
+- **Collaudo di Carlo (05/12/2026):** preparazione chiusa (PR #125, #130, #133 e la PR di chiusura C0b); la fase B
+  (collaudo vero sulla copia separata) aspetta il via del capo, con B0 come primo passo
+  ([piano](superpowers/plans/2026-12-05-collaudo-carlo.md)).
 - **Ultimo intervento:**
   - Difetti della prova P5 (05/12/2026), D1–D10 uniti:
     - D1 (#101): i valori dei campi etichettati dei documenti d'identità tolti prima del cloud (`strip_identity`);
