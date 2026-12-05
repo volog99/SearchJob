@@ -2,9 +2,14 @@
 
 import uuid
 
+import httpx
+import pytest
 from fastapi.testclient import TestClient
-from sqlmodel import Session
+from sqlmodel import Session, delete, select
 
+from searchjob.applications.models import Application
+from searchjob.commute import routing
+from searchjob.commute.models import RouteCache
 from searchjob.core.config import settings
 from searchjob.jobs.models import Job
 
@@ -40,3 +45,38 @@ def test_commute_route(client: TestClient, superuser_token_headers: dict[str, st
     assert client.post(url, headers=normal_user_token_headers).status_code == 404
     listed = {j["job"]["id"]: j["commute_minutes"] for j in client.get(f"{API}/profiles/{pid}/jobs", headers=h).json()}
     assert listed[str(remote.id)] == 0 and listed[str(office.id)] is None  # stima non salvata in cache
+
+
+def test_post_computes_and_saves_then_get_reads(
+    client: TestClient, superuser_token_headers: dict[str, str], normal_user_token_headers: dict[str, str],
+    db: Session, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    answer = {"routes": [{"distance": 54_000, "duration": 2900}]}
+    monkeypatch.setattr(settings, "ROUTING_ENABLED", True)  # server dei percorsi finto
+    monkeypatch.setattr(routing, "sleep", lambda _s: None)
+    monkeypatch.setattr(routing, "make_client", lambda: httpx.Client(
+        transport=httpx.MockTransport(lambda _r: httpx.Response(200, json=answer))))
+    h = superuser_token_headers
+    pid = client.post(f"{API}/profiles/", json={"name": f"Calcolo {uuid.uuid4().hex[:12]}"}, headers=h).json()["id"]
+    client.put(f"{API}/profiles/{pid}/preferences", json={"zone": "Milano", "commute_mode": "auto"}, headers=h)
+    job = _job(db, pid, title="Magazziniere", comune="Bergamo")
+    app = Application(profile_id=uuid.UUID(pid), job_id=job.id, status="offerta")
+    db.add(app)
+    db.commit()
+    single = f"{API}/profiles/{pid}/jobs/{job.id}/commute"
+    compare = f"{API}/profiles/{pid}/offers/compare"
+    params = {"ids": [str(app.id)]}
+    for url, query, commute in ((single, {}, lambda body: body),
+                                (compare, params, lambda body: body["columns"][0]["commute"])):
+        db.exec(delete(RouteCache))  # type: ignore[call-overload]
+        db.commit()
+        assert commute(client.get(url, params=query, headers=h).json())["pending"] is True
+        assert db.exec(select(RouteCache)).all() == []
+        assert commute(client.post(url, params=query, headers=h).json())["minutes"] == 48
+        assert len(db.exec(select(RouteCache)).all()) == 1
+        after = commute(client.get(url, params=query, headers=h).json())
+        assert (after["minutes"], after["pending"]) == (48, False)
+    for method in (client.get, client.post):
+        assert method(compare, params=params, headers=normal_user_token_headers).status_code == 404
+    db.exec(delete(RouteCache))  # type: ignore[call-overload]
+    db.commit()
