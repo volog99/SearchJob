@@ -33,12 +33,17 @@ def convert(rows: list[dict[str, str]], existing: list[dict[str, object]] | None
     old = {str(v["id"]): v for v in existing or []}
     out: list[dict[str, object]] = []
     for row in rows:
-        prev = old.get(row["id"], {})
-        passi = prev.get("passi") or ([row["prova"]] if row.get("prova") else [])
-        noti = prev.get("noti") or NOTI.get(row["id"], "")
+        prev = old.get(row["id"])
+        if prev is not None:  # id già scritto: passi e noti del file valgono anche se vuoti
+            passi, noti = prev.get("passi", []), prev.get("noti", "")
+        else:
+            passi = [row["prova"]] if row.get("prova") else []
+            noti = NOTI.get(row["id"], "")
         out.append({"id": row["id"], "g": row["g"], "pagina": row["pagina"], "elemento": row["elemento"],
                     "tipo": row["tipo"], "passi": passi, "atteso": row["atteso"], "esterno": row["esterno"],
                     "api": row["api"], "noti": noti, "tolta": row.get("stato") == "tolta"})
+    seen = {str(v["id"]) for v in out}
+    out += [v for i, v in old.items() if i not in seen]  # un id non si perde mai
     return sorted(out, key=_key)
 
 

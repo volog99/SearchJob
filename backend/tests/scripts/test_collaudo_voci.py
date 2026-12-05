@@ -59,8 +59,12 @@ def test_conversione_conserva_id(tmp_path: Path) -> None:
     voci = voci_mod.convert(righe)  # type: ignore[arg-type]
     assert sorted(v["id"] for v in voci) == sorted(r["id"] for r in righe)
     assert all("stato" not in v and "nota" not in v and "prova" not in v for v in voci)
-    # il file nel repo è la conversione di oggi
-    assert voci_mod.render(voci) == VOCI.read_bytes().decode("utf-8")
+    # il file nel repo ha ogni id della checklist, con i campi presi dalla checklist uguali (passi e noti possono crescere)
+    nel_repo = {str(v["id"]): v for v in _load(VOCI)}
+    for riga in righe:
+        assert riga["id"] in nel_repo, riga["id"]
+        for campo in ("g", "pagina", "elemento", "tipo", "atteso", "esterno", "api"):
+            assert nel_repo[riga["id"]][campo] == riga[campo], (riga["id"], campo)
     assert {v["id"] for v in voci if v["noti"]} >= {"DOC-17", "AI-39", "MON-29", "CAND-14", "AVV-05"}
 
     checklist, out = tmp_path / "c.json", tmp_path / "voci.json"
@@ -78,3 +82,14 @@ def test_conversione_conserva_id(tmp_path: Path) -> None:
     assert voci_mod.main(args) == 0  # seconda conversione: i passi scritti sopravvivono
     secondo = _load(out)
     assert secondo[0]["passi"] == ["Apri la pagina", "Premi il pulsante"] and secondo[0]["noti"] == "difetto già scritto"
+
+
+def test_id_gia_scritti_non_si_perdono_e_i_vuoti_valgono() -> None:
+    esistenti: list[dict[str, object]] = [
+        {**voci_mod.convert([_riga("A-01")])[0], "passi": [], "noti": ""},  # vuoti voluti: non si riempiono
+        {**voci_mod.convert([_riga("Z-99", "G03")])[0], "passi": ["Passo scritto a mano"]},  # non più nella checklist
+    ]
+    voci = voci_mod.convert([_riga("A-01", "G01", prova="Prova della checklist")], esistenti)
+    assert [v["id"] for v in voci] == ["A-01", "Z-99"]
+    assert voci[0]["passi"] == [] and voci[0]["noti"] == ""
+    assert voci[1]["passi"] == ["Passo scritto a mano"]
