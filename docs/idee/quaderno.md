@@ -63,6 +63,13 @@ negli spec e nei piani linkati; qui solo il perché e ciò che resta aperto.
   `scripts/` lanciato dal capo quando vuole aggiornare il catalogo «aziende italiane per ATS», niente download
   automatico mensile. Leaflet.markercluster 2.0 (MIT): copiato in `frontend/src/vendor/` come Leaflet, eccezione
   approvata, priorità bassa. Ricerche in `riuso/2026-12-04-riuso-area-fonti.md` e `riuso/2026-12-04-riuso-area-app.md`.
+- **05/12/2026, SearchJob portabile su chiavetta (decisione del capo):** a fine progetto un pacchetto installabile
+  con tutto il necessario. Nella cartella di SearchJob solo i modelli che servono a SearchJob (NuExtract, `qwen3-vl`
+  per le immagini, model2vec già in `data/models/`), niente di Ryzhuk o altro. SearchJob avvia un **suo** Ollama con
+  quei modelli; se trova un Ollama già acceso chiede all'utente di chiuderlo, senza conflitti. Sostituisce il «niente
+  installer». Costi detti: NuExtract occupa 3,2 GB anche nell'Ollama comune finché non lo si toglie da lì; su un PC
+  senza scheda grafica i modelli vanno sulla CPU, lenti. Da fare dopo Stabilità 2: idea → riuso (Ollama portabile,
+  Tesseract, Python) → spec con ok del capo → piano. Mai i dati personali di `data/` in chiaro sulla chiavetta.
 
 ## Stato al 04/12/2026 (aggiornare)
 - J0 unita (#47): pagine del browser con Service Worker bloccati e download spenti (falla di sicurezza già presente).
@@ -84,8 +91,7 @@ negli spec e nei piani linkati; qui solo il perché e ciò che resta aperto.
 - **App:** bozze di solleciti nella cartella Bozze della posta (l'invio resta dell'utente); cache delle risposte AI
   per i ruoli che classificano; notifiche di Windows; errori dell'interfaccia nel log locale; markercluster sulla
   mappa (approvata 05/12/2026); banco di prova della pseudonimizzazione.
-- **Non si fanno:** invio automatico su LinkedIn (vietato dal contratto d'uso); stealth o captcha; installer per Windows
-  (basta il `.bat`).
+- **Non si fanno:** invio automatico su LinkedIn (vietato dal contratto d'uso); stealth o captcha.
 
 ## Domande in sospeso per l'utente
 1. Confronto NuExtract contro il cloud dall'app: quando? Poi NuExtract predefinito sì o no.
