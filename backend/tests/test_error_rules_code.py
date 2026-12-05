@@ -2,7 +2,7 @@
 sull'AST del codice fa rispettare. Il numero nel nome del test è quello della regola nel registro.
 
 - 20: ogni client di rete (httpx, SMTP, IMAP, urlopen) ha un `timeout=` esplicito (`requests`: ruff S113);
-- 69: un sottoprocesso in modo testo dichiara `encoding=` (file di testo: ruff PLW1514, in `pyproject.toml`);
+- 69: file di testo (`open`, `read_text`, `write_text`) e sottoprocessi in modo testo dichiarano `encoding=`;
 - 68 e 110: le rotte GET non scrivono nel database, non creano dati (`ensure_…`) e non leggono segreti
   (`get_secret`, che a cassaforte bloccata fallisce: per sapere se una chiave c'è si usa `has_secret`);
 - 24: nei test un «non contiene» su `json.dumps(…)` usa `ensure_ascii=False`, se no accenti e `\\u200b`
@@ -68,6 +68,27 @@ def test_20_network_clients_have_an_explicit_timeout() -> None:
 
 
 SUBPROCESS = {f"subprocess.{f}" for f in ("run", "Popen", "check_output", "check_call", "call")}
+
+
+def _binary_mode(call: ast.Call, position: int) -> bool:
+    mode = call.args[position] if len(call.args) > position else _kw(call, "mode")
+    return isinstance(mode, ast.Constant) and isinstance(mode.value, str) and "b" in mode.value
+
+
+def test_69_text_files_declare_the_encoding() -> None:
+    """`open(…)`, `….read_text()`, `….write_text()` in modo testo con `encoding=` (il `.open()` dei Path no: lo
+    usano anche zip, PDF e immagini, che non hanno codifica)."""
+    found, missing = 0, []
+    for n, c in _calls(APP):
+        f = c.func
+        builtin_open = isinstance(f, ast.Name) and f.id == "open" and not _binary_mode(c, 1)
+        text_io = isinstance(f, ast.Attribute) and f.attr in ("read_text", "write_text")
+        if builtin_open or text_io:
+            found += 1
+            if _kw(c, "encoding") is None and not _spread(c):
+                missing.append(f"{n}:{c.lineno}")
+    assert found >= 20, "il controllo non trova più le letture di file"
+    assert missing == [], f"file di testo senza encoding= (regola 69, su Windows è cp1252): {missing}"
 
 
 def test_69_text_subprocesses_declare_the_encoding() -> None:

@@ -176,7 +176,7 @@ def apply(repo: Path, change_id: str, *, suite_ok: bool, head: str) -> Applied:
         raise DevModeError("Ci sono modifiche locali non salvate nel progetto: salvale o annullale prima di applicare")
     original = _git(repo, "rev-parse", "--abbrev-ref", "HEAD").stdout.strip()
     created = not _exists(repo, BRANCH)
-    tag = f"ripristino-{datetime.now():%Y%m%d-%H%M%S}-{change_id[:8]}"
+    tag = f"ripristino-{datetime.now():%Y%m%d-%H%M%S}-{change_id[:8]}"  # noqa: DTZ005 - ora locale nel nome del tag
     try:
         if original != BRANCH:
             _git(repo, "switch", "-q", *(["-c"] if created else []), BRANCH)

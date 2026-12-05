@@ -130,7 +130,7 @@ def _keep_current(data_dir: Path) -> Path | None:
     current = [data_dir / f"searchjob.db{s}" for s in ("", "-wal") if (data_dir / f"searchjob.db{s}").exists()]
     if not current:
         return None
-    stem = datetime.now().strftime("%Y-%m-%d_%H-%M-%S")  # ora locale, come setup_env.py
+    stem = datetime.now().strftime("%Y-%m-%d_%H-%M-%S")  # noqa: DTZ005 - ora locale nel nome, come setup_env.py
     folder, n = data_dir / "backup" / f"{stem}{BEFORE_RESTORE}", 1
     while folder.exists():
         n += 1
@@ -176,6 +176,6 @@ def _put_back(folder: Path, data_dir: Path) -> None:
 
 def _ask_restart(data_dir: Path) -> None:
     try:
-        (data_dir / RESTORE_SIGNAL).write_text(datetime.now().isoformat(timespec="seconds"), encoding="utf-8")
+        (data_dir / RESTORE_SIGNAL).write_text(datetime.now().isoformat(timespec="seconds"), encoding="utf-8")  # noqa: DTZ005 - ora locale, solo da leggere
     except OSError:
         log.exception("Avviso di riavvio non scritto: riavvia SearchJob per completare il ripristino")
