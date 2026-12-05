@@ -1,6 +1,8 @@
 # Finestra del collaudo — spec (05/12/2026)
 
-Stato: **bozza per Carlo**, che la porta al capo per l'ok. Mockup: https://claude.ai/artifact/DWbVAeZRfGk4JxaKTueoR8
+Stato: **approvata dal capo il 05/12/2026** con una correzione: grafica, colori, caratteri e componenti uguali al
+prototipo del capo (sezione «Grafica»). Carlo, 05/12/2026: sì al registro condiviso in `SearchJob-collaudo\registro`
+e a una colonna per server (punti 2–3); sì alla pagina di claude.ai con soli esiti e PR (punto 5). Mockup: https://claude.ai/artifact/DWbVAeZRfGk4JxaKTueoR8
 (sorgente `2026-12-05-finestra-collaudo-mockup.html`).
 Confrontata con `main` (f7dda977). Riuso: `docs/riuso/2026-12-05-ricerca-finestra-collaudo.md`. Errori del blocco:
 `docs/ottimizzazione/errori-finestra-collaudo.md`.
@@ -212,8 +214,27 @@ finestra nel browser (lento e caro in token).
 - **Frontend:** `routes/collaudo.tsx` (stesso controllo di `routes/monitor.tsx`), `components/Collaudo/`; voce di menu
   con `popup` come il Monitor (`Sidebar/AppSidebar.tsx`); il lettore SSE di `Monitor/useMonitorStream.ts` diventa un
   aggancio comune (stesso comportamento, test del Monitor invariati); righe del Monitor con `Monitor/EventList`.
-  Componenti shadcn già presenti (accordion, badge, progress, tabs, dialog, toggle-group). Grafica dalla guida di
-  stile (`docs/design/guida-stile.md`): solo token, così il ridisegno di #96 la cambia senza toccarla.
+  Componenti shadcn già presenti (accordion, badge, progress, tabs, dialog, toggle-group).
+
+## Grafica
+Fonte (decisione del capo, 05/12/2026): l'artefatto «Prototipo SearchJob»
+https://claude.ai/artifact/VFBbFEvLRQHKoyS6Z7nXcm, dalla sessione «Ridisegno grafico» del capo (PR #96), non la
+guida di stile di oggi. Grafica, colori, caratteri e componenti della finestra sono quelli del prototipo; il mockup
+li segue.
+- **Token:** su `main` non ci sono ancora (in `frontend/src/index.css` c'è «Grafite e ambra»). Le variabili del
+  prototipo (variante F) si scrivono una volta sola in `components/Collaudo/tema.css`, con gli stessi nomi, limitate
+  alla finestra (`.collaudo { … }`): `--bg #141518`, superfici `--s1…--s4` `#191A1D/#1F2023/#25272A/#2A2C2F`, bordi
+  `--line #2A2C2F`, `--line2 #35373A`, `--edge #303235`, `--field #737477`, `--zx #9C9EA2`, testo `--tx #EFF0F3`,
+  `--tx2 #C9CBCD`, `--tx3 #B8B9BB`, `--txd #8B8C8F`, esiti `--ok #7BCBA1`, `--wa #E6C873`, `--er #EB817F`,
+  `--info #8FBEE0` (con le tinte `-s`), `--acc #F67E42` (solo riferimenti su una scala: qui non serve). Quando #96
+  porta i token nel repo, `tema.css` li richiama invece di ridefinirli: un cambio in un file.
+- **Componenti:** pulsante primario bianco (`--tx`, testo `--bg`); badge e chip a pillola con bordo `--line2` e
+  pallino colorato; selezione con fondo `--s4` e barra a sinistra di 2 px; focus anello `--tx` 2 px; raggi: pillola
+  per badge, 6 px campi, 7 px pulsanti, 10 px riquadri, 14 px finestre; scala 12·13·14·15·20·26.
+- **Caratteri:** Inter per testo e numeri (cifre tabulari), Geist Mono solo per id e codici. Non sono nel bundle e la
+  regola vieta le CDN: la finestra usa `--sans: 'Inter', 'Segoe UI', system-ui` e `--mono: 'Geist Mono',
+  'Cascadia Mono', ui-monospace`; i caratteri veri arrivano con #96 (file OFL del prototipo). Copiarli prima in
+  `frontend/src/assets/fonts/` toccherebbe il lavoro di #96: lo decide Carlo.
 
 ## Approcci considerati
 1. **Voci nel repo, esiti nel registro su file, API + script con chiave locale (scelto):** le voci hanno storia e
