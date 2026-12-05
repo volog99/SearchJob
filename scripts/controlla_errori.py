@@ -6,6 +6,7 @@
 oppure porta il tag «[scritta: motivo]», non ammesso per Grave e Critico. Nuova = il testo dell'errore non è tra le
 impronte di `errori-storiche.txt` (le voci del 05/12/2026): il numero non conta, quindi rinumerare non cambia nulla;
 riscrivere il testo di una voce storica la rende nuova. L'elenco delle impronte non si allunga.
+«Grave e Critico solo con controllo» vale anche per le storiche, salvo `EXCEPTIONS`, che può solo calare.
 
 Come su GitHub, ogni «|» divide le celle, anche dentro `codice`: nel testo si scrive «\\|».
 Uso: python3 -I scripts/controlla_errori.py   (Windows: py -3 -I). Esce con 1 e «file:riga: problema» se trova
@@ -25,6 +26,8 @@ _SPLIT = re.compile(r"(?<!\\)\|")
 
 
 BASELINE = "errori-storiche.txt"
+# Grave o Critico ancora senza controllo: si toglie e non si aggiunge. ad339404cd4e472a: voce 704, la corregge #101.
+EXCEPTIONS = {"ad339404cd4e472a"}
 REPORTS = {"errori-mai-piu.md"}  # resoconto, non un file di voci
 _WRITTEN = re.compile(r"\[scritta:\s*[^\]\s][^\]]*\]")
 
@@ -99,7 +102,7 @@ def _coverage():
 
 
 def check_new(paths: list[Path]) -> list[str]:
-    """Voci nuove senza un controllo, come «file:riga: problema e come si sistema». Le impronte storiche stanno
+    """Voci nuove (e Grave o Critico anche storiche) senza un controllo, come «file:riga: problema e come si sistema». Le impronte storiche stanno
     nella cartella del file; se mancano, ogni voce è nuova."""
     problems, repo = [], None
     for path in paths:
@@ -107,18 +110,20 @@ def check_new(paths: list[Path]) -> list[str]:
         old = set(baseline.read_text(encoding="utf-8").split()) if baseline.is_file() else set()
         for n, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
             cols = cells(line) if line.strip().startswith("|") else []
-            if len(cols) != len(COLUMNS) or cols[2] not in SCALE or fingerprint(cols[1]) in old:
+            if len(cols) != len(COLUMNS) or cols[2] not in SCALE:
                 continue
-            severity, rule = cols[2], cols[4]
-            repo = repo or _coverage().Repo()
+            severity, rule, mark = cols[2], cols[4], fingerprint(cols[1])
             serious = severity in ("Grave", "Critico")
+            if mark in (EXCEPTIONS if serious else old):
+                continue
+            repo = repo or _coverage().Repo()
             if repo.controls(rule) or (not serious and _WRITTEN.search(rule)):
                 continue
             fix = ("cita nella regola il controllo che la ferma (test, regola di lint, hook, script di check.sh o "
                    "della CI), con il percorso di un file che esiste in questo branch")
             fix += (f"; una voce {severity} deve avere un controllo" if serious
                     else ", oppure aggiungi in fondo alla regola «[scritta: motivo]»")
-            problems.append(f"{path}:{n}: voce nuova senza controllo: {fix}")
+            problems.append(f"{path}:{n}: voce {'senza' if mark in old else 'nuova senza'} controllo: {fix}")
     return problems
 
 

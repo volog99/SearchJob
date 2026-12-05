@@ -1,6 +1,7 @@
 """E5 «mai più»: una voce nuova del registro cita un controllo esistente o si dichiara «[scritta: motivo]»; alla
 chiusura le voci simili a una categoria già coperta si segnalano come RIPETUTO. Solo dati finti, più il registro vero."""
 
+import hashlib
 import importlib.util
 from pathlib import Path
 
@@ -62,8 +63,28 @@ def test_new_entry_without_control_is_refused_with_the_fix(tmp_path: Path, sever
 
 
 def test_historic_entry_stays_valid_after_renumbering(tmp_path: Path) -> None:
-    path = _folder(tmp_path, _row("Voce  VECCHIA", "Grave", "Solo scritta", "999"), old="voce vecchia")
+    path = _folder(tmp_path, _row("Voce  VECCHIA", "Medio", "Solo scritta", "999"), old="voce vecchia")
     assert controlla.check_new([path]) == []
+
+
+@pytest.mark.parametrize("severity", ["Grave", "Critico"])
+def test_historic_serious_entry_needs_a_control_unless_listed(tmp_path: Path, severity: str,
+                                                              monkeypatch: pytest.MonkeyPatch) -> None:
+    path = _folder(tmp_path, _row("Voce vecchia", severity, "Solo scritta [scritta: motivo]"), old="voce vecchia")
+    [problem] = controlla.check_new([path])
+    assert f"una voce {severity} deve avere un controllo" in problem
+    monkeypatch.setattr(controlla, "EXCEPTIONS", {controlla.fingerprint("voce vecchia")})
+    assert controlla.check_new([path]) == []
+
+
+def test_baseline_and_exceptions_do_not_grow() -> None:
+    """Se questo test cade, l'elenco delle storiche o delle eccezioni è cambiato: si può solo togliere, e chi toglie
+    aggiorna qui numero e impronta."""
+    hashes = (controlla.FOLDER / controlla.BASELINE).read_text(encoding="utf-8").split()
+    assert len(hashes) == 592
+    assert hashlib.sha256("\n".join(hashes).encode()).hexdigest() == (
+        "815f7a065b910ae1f616e4e5ff13eacc97706367a6b34c109a3c67fc841f8ff2")
+    assert controlla.EXCEPTIONS <= {"ad339404cd4e472a"}
 
 
 def test_missing_baseline_means_every_entry_is_new(tmp_path: Path) -> None:

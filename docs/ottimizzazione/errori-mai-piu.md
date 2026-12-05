@@ -6,9 +6,9 @@ Piano: `../superpowers/plans/2026-12-05-errori-mai-piu.md`. Dettagli per categor
 
 | | Prima (E1) | Dopo (E5, `py -3 -I scripts/copertura_errori.py`) |
 |---|---|---|
-| Voci | 551 | 599 |
-| Con un controllo automatico | 111 (20%) | 258 (43%) |
-| Solo scritte | 440 | 341 (Banale 169, Medio 171, Grave 1, Critico 0) |
+| Voci | 551 | 603 |
+| Con un controllo automatico | 111 (20%) | 261 (43%) |
+| Solo scritte | 440 | 342 (Banale 170, Medio 171, Grave 1, Critico 0) |
 | Grave solo scritti | 6 | 1 |
 
 L'obiettivo «Grave e Critico al 100%» non è raggiunto per una voce: la 704 (cognome in chiaro verso il cloud), arrivata
@@ -19,7 +19,7 @@ deve citare il suo test.
 
 - `scripts/controlla_errori.py` (in `check.sh` e CI) rifiuta una voce nuova senza un controllo esistente o
   «[scritta: motivo]»; Grave e Critico solo con un controllo. Le voci storiche sono riconosciute dal testo dell'errore
-  (`errori-storiche.txt`), non dal numero.
+  (`errori-storiche.txt`, bloccato da un test), non dal numero. Un Grave o Critico senza controllo è rifiutato anche se storico, salvo la 704 (`EXCEPTIONS`, può solo calare).
 - `scripts/riunisci_errori.py` segnala «RIPETUTO» (`categorie-errori.json`); la PR di chiusura rafforza il controllo.
 
 ## Ripetuti di questo blocco (obiettivo 0)

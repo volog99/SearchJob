@@ -122,7 +122,7 @@ Com'è fatto il sistema: [`architettura.md`](architettura.md). Regole: [`../AGEN
 - [x] **Mini-tappa di stabilità «Regole degli errori»** (approvata il 05/12/2026): PR A (#66, unita) colonne e
   gravità del registro in ordine, `scripts/controlla_errori.py` in `check.sh`; PR B (#70, unita) ogni regola Grave o
   Critico cita il test, il lint o lo script che la controlla (9 controlli nuovi; la regola 10 solo in `AGENTS.md`).
-- [x] **«Errori mai più»** (E1–E5, 05/12/2026): voci con controllo da 111 su 551 a 258 su 599; una voce nuova
+- [x] **«Errori mai più»** (E1–E5, 05/12/2026): voci con controllo da 111 su 551 a 261 su 603; una voce nuova
   cita un controllo o «[scritta: motivo]»; ripetuti segnalati alla chiusura. Resta: la 704 deve citare il test di
   D1 (#101). Misura e limiti in [`ottimizzazione/errori-mai-piu.md`](ottimizzazione/errori-mai-piu.md).
 - [ ] **Prossimo passo — prova reale dell'utente sul PC (fase 6 del processo):** i passi sono in
