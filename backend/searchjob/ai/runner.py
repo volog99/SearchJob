@@ -40,7 +40,7 @@ from searchjob.privacy import (
     Route,
     Verdict,
     route,
-    strip_mrz,
+    strip_identity,
 )
 from searchjob.privacy.pseudonymize import PiiMap, pseudonymize, restore
 
@@ -441,7 +441,8 @@ def run_role(role: str, payload: dict, *, profile_id: uuid.UUID, session: Sessio
             continue
         masked = policy.pseudonymize or not provider.is_local
         pii = PiiMap()
-        source = _strings(payload, strip_mrz) if masked and data in IDENTITY else payload  # righe MRZ: mai al cloud
+        # identità al cloud: righe MRZ e valori dei campi personali (cognome, nascita, numero…) tolti
+        source = _strings(payload, strip_identity) if masked and data in IDENTITY else payload
         content = _mask(source, pii, known) if masked else payload
         learned = [pseudonymize(r, pii, known) for r in rules] if masked else rules
         full_system = system + (text_only_note if images and not sent_images else "") + rules_block(learned) \
