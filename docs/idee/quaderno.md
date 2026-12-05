@@ -106,6 +106,11 @@ negli spec e nei piani linkati; qui solo il perché e ciò che resta aperto.
   (Grave e Critico solo con controllo); gli errori ripetuti si contano a fine blocco, obiettivo 0
   (`ottimizzazione/errori-mai-piu.md`).
 
+- **05/12/2026, monitor in tempo reale** (fatto, spec `superpowers/specs/2026-12-05-monitor-design.md`): finestra solo
+  per l'amministratore su ciò che SearchJob sta facendo. Limiti scelti: il server MCP resta fuori (processo separato,
+  decisione del capo), come gli script a mano e la modalità sviluppo; niente storico (500 voci, si azzera al riavvio);
+  non ferma né rilancia lavori.
+
 ## Domande in sospeso per l'utente
 1. ~~Confronto NuExtract contro il cloud~~ chiusa 05/12/2026: NuExtract predefinito (prova in PR #89).
 2. ~~Transitous e stapply~~ e 3. ~~markercluster~~: sì a tutti (05/12/2026), vedi «Decisioni prese».

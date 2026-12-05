@@ -1,0 +1,7 @@
+# Errori della tappa M4 (monitor)
+
+| # | Errore | Gravità | Fase/Task | Regola applicata |
+|---|---|---|---|---|
+| 1 | M2 e M3 eseguite in parallelo e unite una dopo l'altra: il test di M2 che confronta i nomi dei lavori diventa rosso con le due etichette aggiunte da M3 (`affinita.scarica`, `devmode.run`); la finestra mostrava «Operazione in corso» | Medio | Monitor M4 | Un'etichetta nuova in `core/task_labels.py` si aggiunge nella stessa PR anche alla finestra; la seconda di due tappe parallele ripassa la CI dopo il merge di `main`. Controllo: `frontend/tests/unit/monitor.test.tsx` («i nomi dei lavori sono quelli di core/task_labels.py») |
+| 2 | Lanciati in locale più file e cartelle di test insieme, in un comando concatenato con una modifica sul posto: richiesta fermata dai permessi, giro perso | Banale | Monitor M4 | In locale un file di test per volta e le modifiche con Edit, non dentro il comando che prova [scritta: è una scelta del momento in cui si lancia il comando] |
+| 3 | Il piano chiedeva nella stessa prova reale la finestra nel browser e una lettura con Ollama, che sul PC non girano insieme (J2-9): con Ollama già acceso le schermate sono rimaste da fare | Medio | Monitor M4 | Una prova reale con browser e modello sul PC si scrive in due passi separati, con chi chiude Ollama [scritta: riguarda come si scrive un piano, nessun controllo legge le intenzioni di una prova] |
