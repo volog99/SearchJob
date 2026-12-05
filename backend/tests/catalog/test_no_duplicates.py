@@ -26,7 +26,8 @@ def test_no_hardcoded_provider_urls_or_lists() -> None:
 
 
 def test_no_hardcoded_portal_lists() -> None:
-    for needle in ('("linkedin", "indeed", "infojobs")', '("linkedin", "infojobs", "indeed")', '"infojobs.it": "infojobs"'):
+    for needle in ('("linkedin", "infojobs", "indeed")', '["linkedin", "infojobs", "indeed"]',
+                   '"infojobs.it": "infojobs"', '("linkedin", "indeed")'):
         assert _hits(needle) == [], needle
 
 

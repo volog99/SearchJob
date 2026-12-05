@@ -219,3 +219,20 @@ def test_save_yaml_is_read_again_even_with_same_mtime_and_size(monkeypatch: pyte
     _same_mtime(path, before)
     assert path.stat().st_size == size  # la condizione su cui si regge il test
     assert files.load_yaml("siti.yaml") == {"a": "recente"}
+
+
+def test_no_duplicate_keys_in_catalog_yaml() -> None:
+    import yaml
+
+    class Strict(yaml.SafeLoader):
+        pass
+
+    def mapping(loader: yaml.SafeLoader, node: yaml.MappingNode) -> dict:
+        keys = [loader.construct_object(k) for k, _ in node.value]
+        dup = {k for k in keys if keys.count(k) > 1}
+        assert not dup, f"chiavi doppie {dup} alla riga {node.start_mark.line + 1}"
+        return loader.construct_mapping(node)
+
+    Strict.add_constructor(yaml.resolver.BaseResolver.DEFAULT_MAPPING_TAG, mapping)
+    for path in sorted(files.CATALOG_DIR.glob("*.yaml")):
+        yaml.load(path.read_text(encoding="utf-8"), Loader=Strict)  # noqa: S506
