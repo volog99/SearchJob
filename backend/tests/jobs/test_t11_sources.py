@@ -72,6 +72,8 @@ def test_new_vendor_tenants_pass_validation() -> None:
                 "https://acmefinta.pinpointhq.com/", "https://www.careers-page.com/acmefinta"):
         config = validate_source_config("ats", {"url": url})
         assert config["tenant"] == "acmefinta", url
+    config = validate_source_config("ats", {"url": "https://www.careers-page.com/-acme-finta"})
+    assert config["tenant"] == "-acme-finta"
 
 
 def test_ashby_keeps_eur_salary_as_ral_and_skips_unlisted() -> None:

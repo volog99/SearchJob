@@ -116,6 +116,10 @@ def test_a_manatal_company_missing_from_the_list_is_taken_from_its_jobs(
     assert _run(out, ["--ats", "manatal"], manifest=manifest) == 0
     assert yaml.safe_load(out.read_text(encoding="utf-8"))["aziende"] == [
         {"nome": "Nuova Srl", "ats": "manatal", "slug": "nuova-srl", "url": f"{page}/nuova-srl", "annunci": 2}]
+    # stesso nome di un'azienda in elenco, ma l'indirizzo dice un'altra bacheca: vale l'indirizzo
+    monkeypatch.setitem(FILES, "manatal/jobs.csv", _csv(JOBS, [f"{page}/delta-italia/job/D1", "Delta", "IT", ""]))
+    assert _run(out, ["--ats", "manatal"], manifest=manifest) == 0
+    assert [a["slug"] for a in yaml.safe_load(out.read_text(encoding="utf-8"))["aziende"]] == ["delta-italia"]
 
 
 def test_a_broken_download_keeps_the_old_catalog(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:

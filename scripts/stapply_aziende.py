@@ -108,12 +108,13 @@ def _read_ats(client: httpx.Client, vendor: str, companies_csv: str, jobs_csv: s
             url, company = row["url"] or "", (row["company"] or "").strip()
             tenant = _tenant(vendor, url)
             entry = by_tenant.get(tenant or "")
-            if entry is None:
-                same = by_name.get(company.casefold(), [])
-                entry = same[0] if len(same) == 1 else None
+            # bacheca nota dall'indirizzo ma assente in elenco: precede l'abbinamento per nome
             if entry is None and vendor in _BOARD and tenant and company and url.startswith("https://"):
                 entry = {"nome": company, "ats": vendor, "slug": tenant, "url": _BOARD[vendor].format(tenant)}
                 by_tenant[tenant] = entry
+            if entry is None:
+                same = by_name.get(company.casefold(), [])
+                entry = same[0] if len(same) == 1 else None
             if entry is None:
                 unmatched += 1
             else:
