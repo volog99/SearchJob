@@ -93,7 +93,7 @@ Com'è fatto il sistema: [`architettura.md`](architettura.md). Regole: [`../AGEN
 - [x] **Piano [Provider AI liberi](superpowers/plans/2026-12-04-provider-ai-liberi.md)** (decisioni dell'utente,
   04/12/2026; spec e piano approvati il 05/12/2026): nessuna funzione obbliga più al modello locale; privacy decisa
   in un punto solo (`privacy/destination.py`); identità al cloud solo con conferma ogni volta. Tappe P1–P5 unite il
-  05/12/2026 (#65, #71, #74, #76, P5); esito nel registro del piano, retrospettiva in
+  05/12/2026 (#65, #71, #74, #76, #77); esito nel registro del piano, retrospettiva in
   [`ottimizzazione/provider-ai-liberi.md`](ottimizzazione/provider-ai-liberi.md).
   - [ ] **Prova dell'utente** con Ollama e una chiave cloud, solo documenti finti (carta d'identità, attestato,
     locandina, «Invia anche l'immagine, questa volta»): passi in
