@@ -1,0 +1,15 @@
+# Lezioni: backend
+- Database: `commit()` prima di `report`/`submit` e delle funzioni con sessione propria, anche nei rami d'errore; serializza prima del commit; ogni «leggi o crea» gestisce `IntegrityError` (148, 149, 152, 264, 308).
+- Stato precedente: salvalo in una variabile prima di un update atomico; ciò che si riusa dopo si salva con l'esito (36, 570).
+- Segnalibri e «fatto»: avanzano solo se lettura e passo di sicurezza sono completi, e valgono per gli stessi filtri (364, 365, 388, 571).
+- Tutto o niente: operazioni in più passi, file o database si rimettono a posto anche se fallisce l'ultimo; il `-wal` segue il database; i file si salvano per ultimi (377, 452-457).
+- Riconoscitori e filtri: parole ed etichette intere, test sul falso positivo realistico, il caso vietato prima di quelli ammessi, `mutate.sh` (98, 181, 530, 558, 603).
+- Testi esterni verso l'AI: ogni campo da `sanitize_external`, anche motivi, link ed errori; un'eccezione alla maschera copre solo la parte che serve (379, 431, 522, 532).
+- Invii: il riepilogo è il materiale esatto che parte, l'impronta include ogni dato, il codice si consuma prima e si conserva se fallisce (374, 430, 432).
+- Rete: tetto di tempo totale con scadenza sull'orologio, controllata a ogni passo; errori permanenti e temporanei distinti; redirect senza `Authorization` (366, 369, 549, 594, 595).
+- Tetti: sulla dimensione decompressa, membro per membro; un limite per giro ha ordine equo e nota visibile; si prova il caso peggiore (562, 565, 584, 608, 613).
+- Cambio di comportamento comune (adattatore, filtro nel runner, funzione condivisa): `grep` di chiamanti, `except`, test e browser finti prima (231, 599, 604, 620, 641).
+- Opzioni e stati nuovi: provali su ogni stato; il motivo di un blocco si vede, e riuscito è solo lo stato che lo è davvero (168, 169, 180, 564, 571).
+- Dati veri: soglie, regole delle fonti e adattatori copiati si provano su pagine e dati reali, e sugli standard (RFC) (48, 266, 271, 361, 548, 578, 607).
+- Test: dati coerenti col catalogo, query contate dopo un riscaldamento, asserzioni su parti che la pulizia non tocca (61, 116, 125, 234, 258, 560).
+- Messaggi: limitati (primi motivi e «e altri N») e con il nome dell'oggetto a cui si riferiscono (41, 153).
