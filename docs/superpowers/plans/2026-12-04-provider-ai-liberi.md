@@ -61,7 +61,7 @@ Percorsi del backend relativi a `backend/searchjob/`, verificati con grep il 04/
 ## Registro
 | Tappa | PR | Esito |
 |---|---|---|
-| P1 | | |
+| P1 | #65 | Unita: politica privacy/destination.py, gettoni monouso, run_role(data=, consents=), ConsentRequired, vision_ready, accepts_images e immagini Anthropic, FakeProvider che registra testo e immagini; NuExtract: rifiuto per modello (deviazione 1), MRZ tolte nel runner (deviazione 2) (05/12/2026) |
 | P2 | | |
 | P3 | | |
 | P4 | | |
