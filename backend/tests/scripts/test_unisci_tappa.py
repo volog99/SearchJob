@@ -19,6 +19,7 @@ BRANCH = "tappa-finta"
 GH = f"""#!/usr/bin/env bash
 d="$(cd "$(dirname "$0")" && pwd)"
 printf '%s\\n' "$*" >> "$d/calls.log"
+case "$*" in *$'\\r'*) echo "HTTP 404: Not Found" >&2; exit 1 ;; esac  # come il gh vero
 case "$*" in
   *"--jq .state"*) echo OPEN ;;
   *"--json statusCheckRollup"*) if [ -f "$d/rerun" ]; then cat "$d/rollup2.json"; else cat "$d/rollup.json"; fi ;;

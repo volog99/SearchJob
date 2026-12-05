@@ -56,6 +56,24 @@ negli spec e nei piani linkati; qui solo il perché e ciò che resta aperto.
   prodotto. Le sessioni di regia si avviano con `scripts/avvia-regia.sh` (brief + `ottimizzazione/regia.md`, Sonnet di default),
   rispondono a Carlo e non al capo (domande di prodotto comprese), con una sola nota a fine blocco o prima solo per
   una decisione bloccante. Quadro rapido dei lavori: `scripts/stato-lavori.sh`.
+- **05/12/2026, sì a Transitous, stapply e markercluster (decisione del capo):** entrano nel prossimo piano, dopo
+  Stabilità 2, in quest'ordine. Transitous per il modo «mezzi» di `commute/routing.py`: solo coordinate arrotondate
+  (centroide del comune), cache per coppia, attribuzione richiesta; nel `User-Agent` il link al repo, nessuna email.
+  Se un giorno SearchJob diventa commerciale si passa a MOTIS in locale. stapply (CC0): script una tantum in
+  `scripts/` lanciato dal capo quando vuole aggiornare il catalogo «aziende italiane per ATS», niente download
+  automatico mensile. Leaflet.markercluster 2.0 (MIT): copiato in `frontend/src/vendor/` come Leaflet, eccezione
+  approvata, priorità bassa. Ricerche in `riuso/2026-12-04-riuso-area-fonti.md` e `riuso/2026-12-04-riuso-area-app.md`.
+- **05/12/2026, NuExtract Estrattore predefinito (decisione del capo):** sulle 20 pagine di E4 NuExtract 94 annunci,
+  Haiku 103, Sonnet 67; tolte 3 pagine non di offerte 72/71/67. 0 €, testo sul PC; sbaglia job_in_tourism e
+  scambieuropei (per quei siti si sceglie il cloud). Dettagli: `prove/2026-12-04-estrazione-locale.md`. Il provider
+  `claude_abbonamento` deve accettare anche le immagini (oggi manda solo testo): tappa nel blocco «nuextract-immagini».
+- **05/12/2026, SearchJob portabile su chiavetta (decisione del capo):** a fine progetto un pacchetto installabile
+  con tutto il necessario. Nella cartella di SearchJob solo i modelli che servono a SearchJob (NuExtract, `qwen3-vl`
+  per le immagini, model2vec già in `data/models/`), niente di Ryzhuk o altro. SearchJob avvia un **suo** Ollama con
+  quei modelli; se trova un Ollama già acceso chiede all'utente di chiuderlo, senza conflitti. Sostituisce il «niente
+  installer». Costi detti: NuExtract occupa 3,2 GB anche nell'Ollama comune finché non lo si toglie da lì; su un PC
+  senza scheda grafica i modelli vanno sulla CPU, lenti. Solo a progetto concluso (dopo Stabilità e T6–T17), Ollama di SearchJob compreso: idea → riuso (Ollama portabile,
+  Tesseract, Python) → spec con ok del capo → piano. Mai i dati personali di `data/` in chiaro sulla chiavetta.
 
 ## Stato al 04/12/2026 (aggiornare)
 - J0 unita (#47): pagine del browser con Service Worker bloccati e download spenti (falla di sicurezza già presente).
@@ -76,14 +94,12 @@ negli spec e nei piani linkati; qui solo il perché e ciò che resta aperto.
   test ed eval; controlli temporali e di settore nella fedeltà del CV; checklist del profilo LinkedIn e frasi «da AI».
 - **App:** bozze di solleciti nella cartella Bozze della posta (l'invio resta dell'utente); cache delle risposte AI
   per i ruoli che classificano; notifiche di Windows; errori dell'interfaccia nel log locale; markercluster sulla
-  mappa (eccezione da chiedere); banco di prova della pseudonimizzazione.
-- **Non si fanno:** invio automatico su LinkedIn (vietato dal contratto d'uso); stealth o captcha; installer per Windows
-  (basta il `.bat`).
+  mappa (approvata 05/12/2026); banco di prova della pseudonimizzazione.
+- **Non si fanno:** invio automatico su LinkedIn (vietato dal contratto d'uso); stealth o captcha.
 
 ## Domande in sospeso per l'utente
-1. Confronto NuExtract contro il cloud dall'app: quando? Poi NuExtract predefinito sì o no.
-2. Transitous e download mensile di stapply: sì o no.
-3. Eccezione per Leaflet.markercluster: sì o no.
+1. ~~Confronto NuExtract contro il cloud~~ chiusa 05/12/2026: NuExtract predefinito (prova in PR #89).
+2. ~~Transitous e stapply~~ e 3. ~~markercluster~~: sì a tutti (05/12/2026), vedi «Decisioni prese».
 4. Quali idee aperte entrano nel prossimo piano, in che ordine.
 5. ~~PDF con `/OpenAction`: oggi J5 li rifiuta tutti~~: chiusa il 05/12/2026, decisione dell'utente. `/OpenAction` e
    `/AA` passano solo se l'azione cambia pagina o vista (`/GoTo`, destinazione); si rifiutano le altre (URI, Launch,
