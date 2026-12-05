@@ -5,12 +5,14 @@ import { describe, expect, test } from "bun:test"
 import type { JobWithMatch, MapPoint } from "../../src/client"
 import {
   bandLabels,
+  clusterLabel,
   commuteBand,
   companyLabel,
   groupJobs,
   layoutCompanies,
   markerZ,
   placeLabel,
+  sameItems,
 } from "../../src/lib/jobMap"
 
 const job = (id: string, title = `Annuncio ${id}`) =>
@@ -142,5 +144,26 @@ describe("etichette lette dei punti", () => {
     expect(companyLabel({ ...point("x", 45, 9, ""), name: null })).toBe(
       "Azienda: tempo non calcolato",
     )
+  })
+})
+
+describe("gruppi di punti", () => {
+  test("etichetta: singolare e plurale, senza parti a zero", () => {
+    expect(clusterLabel(2, 0)).toBe("Gruppo: 2 annunci. Premi per aprirlo")
+    expect(clusterLabel(1, 1)).toBe(
+      "Gruppo: 1 annuncio e 1 azienda. Premi per aprirlo",
+    )
+    expect(clusterLabel(0, 3)).toBe("Gruppo: 3 aziende. Premi per aprirlo")
+  })
+
+  // la vista passa un array nuovo a ogni ridisegno: i punti non vanno rifatti sotto il clic
+  test("stessi annunci in un array nuovo: uguali; cambiati, tolti o spostati: no", () => {
+    const a = job("a")
+    const b = job("b")
+    expect(sameItems([a, b], [a, b])).toBe(true)
+    expect(sameItems([], [])).toBe(true)
+    expect(sameItems([a, b], [a, job("b")])).toBe(false)
+    expect(sameItems([a, b], [a])).toBe(false)
+    expect(sameItems([a, b], [b, a])).toBe(false)
   })
 })
