@@ -29,7 +29,7 @@ def _publish(scope: Scope, exc: BaseException) -> None:
     method = method if method in _METHODS else "ALTRO"
     route = _route(scope)
     try:
-        ServerErrorEvent(method=method, route=route)
+        ServerErrorEvent(method="GET", route=route)  # solo la prova del modello della rotta
     except Exception:  # noqa: BLE001 - modello con valori (maiuscole, numeri, spazi): non si mostra
         route = UNKNOWN
     emit(ServerErrorEvent, method=method, route=route, failure=failure_of(exc))

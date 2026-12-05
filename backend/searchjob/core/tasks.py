@@ -366,11 +366,14 @@ def register_periodic(fn: Callable[[], None]) -> None:
         _PERIODIC.append(fn)
 
 
+def _periodic_watch(name: str) -> Callable[[TaskObserver], AbstractContextManager[None]]:
+    return lambda observer: observer.periodic(name)
+
+
 def run_periodic() -> None:
     for fn in list(_PERIODIC):
-        name = str(getattr(fn, "__name__", ""))
         try:
-            with _watched(lambda observer, name=name: observer.periodic(name)):  # compare solo se fa qualcosa
+            with _watched(_periodic_watch(str(getattr(fn, "__name__", "")))):  # compare solo se fa qualcosa
                 fn()
         except Exception:  # noqa: BLE001 - una pianificazione rotta non deve fermare il worker
             logging.getLogger("searchjob").exception("Pianificazione %s non riuscita", getattr(fn, "__name__", fn))
