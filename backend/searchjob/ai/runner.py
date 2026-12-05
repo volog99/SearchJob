@@ -357,11 +357,12 @@ def run_role(role: str, payload: dict, *, profile_id: uuid.UUID, session: Sessio
              skills: list[str] | None = None, roles_dir: Path | None = None, level: str | None = None,
              actor_id: uuid.UUID | None = None, local_models_only: bool = False,
              images: list[bytes] | None = None, data: Data | None = None, consents: tuple[Consent, ...] = (),
-             document_id: uuid.UUID | None = None, remembered_image: bool = False) -> dict:
+             document_id: uuid.UUID | None = None, remembered_image: bool = False, used: dict[str, Any] | None = None) -> dict:
     """Ogni modello della catena riceve il dato solo se la politica `privacy.destination.route` lo permette.
     `data`: che cosa si manda (vuoto = testo personale; con `images` va detto, o `ValueError` prima di ogni
     chiamata); `consents`: conferme dell'utente, valide solo quelle di `document_id`; `remembered_image`:
-    «immagine, sempre per questo documento». `local_models_only`: solo modelli sul PC per una ragione tecnica, non
+    «immagine, sempre per questo documento». `used`: se passato, a lavoro riuscito dice chi ha risposto
+    (`provider`, `local`) e se l'immagine è partita (`image`), per l'etichetta «Letto con…». `local_models_only`: solo modelli sul PC per una ragione tecnica, non
     di privacy (le finestre di NuExtract, `extract_ai._read_local`; un test AST vieta ogni altro chiamante).
     Senza la scelta iniziale il Lettore di foto resta sul PC da sé (`role_chain`).
     `level` forza il livello di qualità per questa chiamata (es. «economico» per i controlli di forma).
@@ -474,6 +475,8 @@ def run_role(role: str, payload: dict, *, profile_id: uuid.UUID, session: Sessio
                 agent_errors.record(session, spec.name, "output_non_valido", f"{model}: {invalid}")
             if not foreign:  # la riserva è del proprietario dell'abbonamento, non di chi non lo usa
                 reserve.mark(session, spec.name, model, index + missing, reasons)
+            if used is not None:
+                used.update(provider=conn.label, local=not masked, image=bool(sent_images))
             return _unmask(result, pii) if masked else result
     failure = reasons + reserve.stop_reasons(fallback, chain, _local_link, chosen_missing=missing)
     if asked:  # nessun modello ha risposto e uno avrebbe potuto con la conferma dell'utente

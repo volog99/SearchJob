@@ -1,9 +1,11 @@
 import uuid
 import zipfile
 from datetime import date, datetime
+from typing import Any, Literal
 from urllib.parse import quote
 
 from fastapi import APIRouter, HTTPException, Response, UploadFile
+from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict, computed_field
 from sqlmodel import select
 
@@ -11,6 +13,7 @@ from searchjob.api.deps import CurrentUser, SessionDep
 from searchjob.core import tasks
 from searchjob.core.files import read_file
 from searchjob.core.vault import VaultLocked
+from searchjob.documents import consent
 from searchjob.documents.extract import extract_text
 from searchjob.documents.identity import merge_front_back_pdf
 from searchjob.documents.ingest import MANUAL_MESSAGE, ingest_many
@@ -18,6 +21,7 @@ from searchjob.documents.manage import DocumentInUse, delete_document, linked_it
 from searchjob.documents.merge import images_to_pdf
 from searchjob.documents.models import CATEGORIES, Document
 from searchjob.documents.naming import archive_warnings
+from searchjob.privacy import consent_tokens
 from searchjob.profiles.imports import is_linkedin_archive
 from searchjob.profiles.models import Profile, get_owned_profile
 
@@ -41,6 +45,7 @@ class DocumentPublic(BaseModel):
     status_message: str | None
     ocr_confidence: float | None = None
     read_method: str | None = None
+    cloud_image_ok: bool = False  # «Immagine, sempre per questo documento»
     phase: str | None = None
     progress: int = 0
     created_at: datetime
@@ -138,13 +143,54 @@ def _disposition(name: str) -> str:
     return f"attachment; filename=\"{ascii_name}\"; filename*=UTF-8''{quote(name)}"
 
 
-@router.post("/documents/{document_id}/analyze", response_model=tasks.Task)
-def reanalyze(document_id: uuid.UUID, session: SessionDep, user: CurrentUser) -> tasks.Task:
+class DocumentAnalyzeIn(BaseModel):
+    """Conferma data con un clic nella finestra «Leggi con l'AI» (spec Provider AI liberi §5.1)."""
+
+    consent: list[Literal["identita", "immagine"]] = []
+    remember_image: bool = False  # «Immagine, sempre per questo documento»: mai per l'identità
+
+
+class DocumentConsentAsk(BaseModel):
+    detail: str
+    ask: Literal["identita", "immagine"]
+    provider: str
+
+
+@router.post("/documents/{document_id}/analyze", response_model=tasks.Task,
+             responses={409: {"model": DocumentConsentAsk}})
+def reanalyze(document_id: uuid.UUID, session: SessionDep, user: CurrentUser,
+              body: DocumentAnalyzeIn | None = None) -> Any:
+    """Rilegge e rianalizza. Nessun OCR qui: la domanda viene dallo stato salvato dal lavoro precedente (409); la
+    conferma diventa un gettone monouso in memoria per (utente, documento), mai nel payload del lavoro."""
+    # `def`, non `async def` (SE-4): database e gettoni nel pool di thread
     doc = _owned_doc(session, user, document_id)
+    body = body or DocumentAnalyzeIn()
+    asked = consent.pending(doc)
+    if asked and asked[0] not in body.consent:
+        return JSONResponse(status_code=409, content=DocumentConsentAsk(
+            detail=doc.status_message or "Serve la tua conferma", ask=asked[0], provider=asked[1]).model_dump())  # type: ignore[arg-type]
+    identity = bool(asked and asked[0] == "identita") or consent.sensitivity(doc) is not None
+    kinds = [k for k in body.consent if k != "identita" or identity]  # la conferma d'identità vale solo per lei
+    if body.remember_image and "immagine" in kinds and not identity:
+        doc.cloud_image_ok = True
     doc.status, doc.status_message, doc.phase, doc.progress = "caricato", None, "caricato", 5
     session.add(doc)
     session.commit()
-    return tasks.submit("document.extract", {"document_id": str(doc.id)})
+    payload = {"document_id": str(doc.id)}
+    if kinds:
+        consent_tokens.give(user.id, doc.id, kinds)
+        payload["actor_id"] = str(user.id)  # chi ha confermato (non la conferma): serve a ritrovare il gettone
+    return tasks.submit("document.extract", payload)
+
+
+@router.delete("/documents/{document_id}/cloud-image")
+def forget_cloud_image(document_id: uuid.UUID, session: SessionDep, user: CurrentUser) -> dict[str, bool]:
+    """Toglie «Immagine, sempre per questo documento»."""
+    doc = _owned_doc(session, user, document_id)
+    doc.cloud_image_ok = False
+    session.add(doc)
+    session.commit()
+    return {"ok": True}
 
 
 @router.get("/documents/{document_id}/download")

@@ -9,8 +9,8 @@ import uuid
 from pydantic import BaseModel
 from sqlmodel import Session, col, select
 
+from searchjob.ai import first_choice, runner, subscription
 from searchjob.ai import roles as roles_mod
-from searchjob.ai import runner, subscription
 from searchjob.ai.models import AiCall, ProviderConnection
 
 TYPICAL_INPUT_TOKENS = 3000
@@ -41,9 +41,9 @@ def estimate(session: Session, role: str, user_id: uuid.UUID | None, calls: int 
     chain = runner.role_chain(session, spec, None, user_id)  # la catena vera: il Lettore di foto senza scelta è sul PC
     pending = runner.still_local(session, role)
     if not chain:  # il Lettore di foto con solo modelli in cloud e la scelta da fare: lo si dice
-        held = pending and runner.first_choice.held_on_pc(session, role) and runner.model_chain(session, spec, None,
+        held = pending and first_choice.held_on_pc(session, role) and runner.model_chain(session, spec, None,
                                                                                                 user_id)
-        text = f"Scegli con quale AI leggere {runner.first_choice.READS[role]}" if held else "AI non collegata"
+        text = f"Scegli con quale AI leggere {first_choice.READS[role]}" if held else "AI non collegata"
         return Estimate(eur=0.0, available=False, text=text, choice_pending=pending)
     conn, model = chain[0]
     out = _priced(session, spec, conn, model, calls)

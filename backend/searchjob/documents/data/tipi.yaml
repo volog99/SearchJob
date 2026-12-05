@@ -1,4 +1,4 @@
-# Tipi di documento riconosciuti sul PC, senza AI (spec Fase 11 §B.1). I documenti d'identità restano in identity.py.
+# Tipi di documento riconosciuti sul PC, senza AI (spec Fase 11 §B.1). Identità: anche identity.py (parole, MRZ).
 # Confronto senza accenti né punteggiatura, in maiuscolo, con tolleranza agli errori dell'OCR (parole lunghe).
 #   titoli: contano doppio, solo nelle prime righe;  segni: +1 ciascuno, ovunque;
 #   richiesti: almeno uno deve esserci;  min_segni: senza titolo servono almeno questi segni (default 3).
@@ -60,10 +60,10 @@ tipi:
     segni: [ISTITUTO, CONSEGUITO, ESAME DI STATO, VOTAZIONE, ANNO SCOLASTICO, UNIVERSITA]
   - tipo: Verbale di invalidità / L. 68/99
     categoria: salute
-    sensibile: true  # dato sanitario (GDPR art. 9): mai all'AI cloud
+    sensibile: true  # etichetta: dato sanitario (GDPR art. 9), analizzato come gli altri (Provider AI liberi, decisione 4)
     titoli: [VERBALE DI ACCERTAMENTO, INVALIDITA CIVILE, COLLOCAMENTO MIRATO]
     segni: [INVALIDITA, 68/99, 68/1999, LEGGE 104, COMMISSIONE MEDICA, PERCENTUALE, HANDICAP, DISABILITA]
-  # Altri documenti sanitari (analisi dell'11/11/2026, voce S1): riconosciuti sul PC restano sul PC.
+  # Altri documenti sanitari (analisi dell'11/11/2026, voce S1): riconosciuti sul PC, poi analizzati come gli altri.
   - tipo: Certificato medico o di malattia
     categoria: salute
     sensibile: true
@@ -108,3 +108,27 @@ tipi:
     sensibile: true
     titoli: [CERTIFICATO VACCINALE, CERTIFICATO DI VACCINAZIONE, CERTIFICAZIONE VERDE]
     segni: [VACCINAZIONE, VACCINO, DOSE DI RICHIAMO, SOMMINISTRAZIONE, LOTTO]
+  # Documenti d'identità (spec Provider AI liberi §5.3): riconosciuti sul PC prima di ogni invio, al cloud solo con
+  # conferma. Titolo in testa più un segno che un CV non ha (rilascio, scadenza, statura): un CV che cita la patente
+  # non deve diventare un documento d'identità (il testo d'identità si toglie dal database).
+  - tipo: Carta d'identità
+    categoria: identita
+    titoli: [CARTA D'IDENTITA, CARTA DI IDENTITA, CARTA D'IDENTITA ELETTRONICA, IDENTITY CARD]
+    richiesti: &rilascio [RILASCIATA DA, RILASCIATO DA, DATA DI RILASCIO, DATA DI EMISSIONE, DATA DI SCADENZA,
+                          ISSUING AUTHORITY, DATE OF ISSUE, DATE OF EXPIRY, STATURA, COMUNE DI RILASCIO]
+    segni: [COMUNE DI, CITTADINANZA, LUOGO E DATA DI NASCITA, MINISTERO DELL'INTERNO, FIRMA DEL TITOLARE]
+  - tipo: Passaporto
+    categoria: identita
+    titoli: [PASSAPORTO, PASSPORT]
+    richiesti: *rilascio
+    segni: [AUTORITA, NAZIONALITA, NATIONALITY, MINISTERO DEGLI AFFARI ESTERI, QUESTURA]
+  - tipo: Patente
+    categoria: identita
+    titoli: [PATENTE DI GUIDA, DRIVING LICENCE, DRIVING LICENSE]
+    richiesti: *rilascio
+    segni: [MOTORIZZAZIONE, MINISTERO DELLE INFRASTRUTTURE, CATEGORIE, MIT-UCO]
+  - tipo: Permesso di soggiorno
+    categoria: identita
+    titoli: [PERMESSO DI SOGGIORNO, RESIDENCE PERMIT, CARTA DI SOGGIORNO]
+    richiesti: *rilascio
+    segni: [QUESTURA, TIPO DI PERMESSO, MOTIVO DEL SOGGIORNO, LAVORO SUBORDINATO]

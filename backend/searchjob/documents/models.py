@@ -7,7 +7,8 @@ from sqlmodel import Field, SQLModel
 
 CATEGORIES = ("identita", "lavoro", "formazione", "previdenza", "impiego", "salute", "cv_generati", "annuncio", "altro")
 JOB_FILE = "annuncio"  # allegato salvato dal dettaglio di un annuncio: non è un documento dell'utente
-SENSITIVE = ("identita", "salute")  # mai al cloud (regole non negoziabili; GDPR art. 9)
+SENSITIVE = ("identita",)  # mai ai ruoli automatici; al cloud solo con conferma (spec Provider AI liberi §5)
+RESERVED = ("identita", "salute")  # mai nei file esportati, nemmeno il nome (la Salute all'AI va: decisione 4)
 
 
 class Document(SQLModel, table=True):
@@ -33,7 +34,7 @@ class Document(SQLModel, table=True):
     status: str = Field(default="caricato", max_length=20)
     status_message: str | None = None
     ocr_confidence: float | None = None  # media dell'OCR (0–100): None se il testo era già nel file
-    read_method: str | None = Field(default=None, max_length=20)  # testo | ocr | testo+ocr | ai_locale
+    read_method: str | None = Field(default=None, max_length=20)  # testo | ocr | testo+ocr | [testo+]ai_locale|ai_testo|ai_immagine
     phase: str | None = Field(default="caricato", max_length=30)  # fase dell'analisi mostrata all'utente
     progress: int = Field(default=5, sa_column_kwargs={"server_default": "0"})
     text: str | None = None

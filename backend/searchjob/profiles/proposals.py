@@ -9,14 +9,17 @@ from pydantic import ValidationError
 from sqlalchemy import JSON, Column, update
 from sqlmodel import Field, Session, SQLModel
 
-from searchjob.ai.runner import AllModelsFailed, run_role
+from searchjob.ai.runner import AllModelsFailed, ConsentRequired, run_role
 from searchjob.core import tasks
+from searchjob.documents import consent
 from searchjob.documents.classify import classify, find_expiry
-from searchjob.documents.identity import detect_identity, has_mrz, parse_mrz_text
+from searchjob.documents.consent import IDENTITY_LABEL, sensitivity
+from searchjob.documents.identity import has_mrz, parse_mrz_text
 from searchjob.documents.models import Document
 from searchjob.documents.naming import archive_name
 from searchjob.documents.pairing import auto_pair
 from searchjob.notifications.service import notify
+from searchjob.privacy import Consent, Data
 from searchjob.profiles import auto_accept
 from searchjob.profiles.dates import parse_it_date
 from searchjob.profiles.models import Profile
@@ -30,6 +33,7 @@ from searchjob.profiles.sheet import (
 )
 
 MAX_TEXT = 30000
+ANALYST = "analista_documenti"
 
 
 class Proposal(SQLModel, table=True):
@@ -64,29 +68,43 @@ def _parse_expiry(value: str | None) -> date | None:
     return date(parsed.year, parsed.month or 12, 1 if parsed.month else 31)
 
 
-def analyze_document(session: Session, doc: Document) -> int:
-    """Analizza il documento e crea le proposte; restituisce quanti dati sono entrati da soli."""
+def analyze_document(session: Session, doc: Document, consents: tuple[Consent, ...] = ()) -> int:
+    """Analizza il documento e crea le proposte; restituisce quanti dati sono entrati da soli. `consents`: la
+    conferma data con un clic per questo documento (solo da `ingest.run_extract`, mai da un lavoro automatico).
+    La Salute si analizza come gli altri documenti (spec Provider AI liberi, decisione 4)."""
     profile = session.get(Profile, doc.profile_id)
     assert profile is not None
-    identity = detect_identity(doc.text)
-    if identity:
-        _archive_identity(session, doc, profile, identity)
+    confirmed = any(c.kind == "identita" and c.document_id == doc.id for c in consents)
+    kind = sensitivity(doc)  # riconoscimento sul PC prima dell'AI (§5.3)
+    label = kind[1] if kind else None
+    if kind and kind[0] == "identita" and not confirmed:  # fuori dai ruoli automatici (decisione 8): niente AI
+        _archive_identity(session, doc, profile, label or IDENTITY_LABEL)
         return 0
     found, expiry = classify(doc.text), find_expiry(doc.text)
-    if found and found.sensitive:  # dati sanitari (GDPR art. 9): restano sul PC, niente AI cloud
-        doc.category, doc.doc_type, doc.expiry, doc.status = found.category, found.doc_type, expiry, "analizzato"
-        _set_archive_name(doc, profile)
-        return 0
     payload = {"tipo_file": doc.original_name.rsplit(".", 1)[-1].lower(), "testo": (doc.text or "")[:MAX_TEXT]}
     if found:
         payload["tipo_riconosciuto"] = found.doc_type
+    data = Data.IDENTITY_TEXT if kind or confirmed else Data.PERSONAL_TEXT  # nel dubbio: al cloud solo con conferma
     try:
-        result = run_role("analista_documenti", payload, profile_id=profile.id, session=session)
+        result = run_role(ANALYST, payload, profile_id=profile.id, session=session, data=data, consents=consents,
+                          document_id=doc.id)
+    except ConsentRequired as exc:  # nel dubbio e nessun modello sul PC: si aspetta il clic dell'utente
+        consent.ask(doc, exc.ask, exc.provider)
+        return 0
     except AllModelsFailed as exc:
+        if confirmed:  # confermato come identità: il testo non resta in chiaro anche se l'AI non risponde
+            _archive_identity(session, doc, profile, label or IDENTITY_LABEL)
+            doc.status_message = f"Analisi AI non disponibile: {exc}"
+            return 0
         doc.status, doc.status_message = "da_verificare", f"Analisi AI non disponibile: {exc}"
         if found:  # il tipo riconosciuto sul PC basta per archiviarlo bene
             doc.category, doc.doc_type, doc.expiry = found.category, found.doc_type, expiry
             _set_archive_name(doc, profile)
+        return 0
+    if confirmed:
+        # dopo la conferma sempre come identità, qualunque sia la risposta dell'Analista (§5.3): testo tolto
+        _archive_identity(session, doc, profile, label or result.get("doc_type") or IDENTITY_LABEL,
+                          fallback_expiry=_parse_expiry(result.get("expiry")))
         return 0
     doc.category = found.category if found else result.get("category")
     doc.doc_type = found.doc_type if found else result.get("doc_type")
@@ -113,12 +131,13 @@ def analyze_document(session: Session, doc: Document) -> int:
     return added
 
 
-def _archive_identity(session: Session, doc: Document, profile: Profile, identity: str) -> None:
-    doc.category, doc.doc_type, doc.status = "identita", identity, "analizzato"
+def _archive_identity(session: Session, doc: Document, profile: Profile, identity: str, *,
+                      fallback_expiry: date | None = None) -> None:
+    doc.category, doc.doc_type, doc.status, doc.status_message = "identita", identity, "analizzato", None
     mrz = parse_mrz_text(doc.text or "")
     if mrz and mrz.get("expiration_date"):
         doc.expiry = date.fromisoformat(mrz["expiration_date"])
-    doc.expiry = doc.expiry or find_expiry(doc.text)
+    doc.expiry = doc.expiry or find_expiry(doc.text) or fallback_expiry
     doc.extracted = {"mrz": has_mrz(doc.text), "len": len(doc.text or "")}  # per riconoscere il retro
     doc.text = None  # il testo di un documento d'identità non resta in chiaro nel database
     other = auto_pair(session, doc)
@@ -133,7 +152,8 @@ def _set_archive_name(doc: Document, profile: Profile) -> None:
     doc.archive_name = archive_name(doc.category, doc.doc_type, surname, doc.side, doc.expiry, ext)
 
 
-def run_analyze(payload: dict) -> dict:
+def run_analyze(payload: dict, consents: tuple[Consent, ...] = ()) -> dict:
+    """Lavoro `document.analyze`; `consents` solo nella chiamata diretta di `ingest.run_extract` dopo un clic."""
     from searchjob.core.db import engine
 
     with Session(engine) as session:
@@ -146,13 +166,14 @@ def run_analyze(payload: dict) -> dict:
         tasks.report(60, f"Analizzo {doc.original_name} e preparo i dati per il profilo")
         added = 0
         try:
-            added = analyze_document(session, doc)
+            added = analyze_document(session, doc, consents)
         except Exception as exc:  # l'utente vede il motivo e può rianalizzare
             session.rollback()
             doc = session.get(Document, uuid.UUID(payload["document_id"]))
             assert doc is not None
             doc.status, doc.status_message = "da_verificare", f"Analisi non riuscita: {exc}"
-        doc.phase, doc.progress = ("fatto", 100) if doc.status == "analizzato" else ("da verificare", 100)
+        doc.phase, doc.progress = {"analizzato": ("fatto", 100), consent.PENDING: (consent.PHASE, 100)}.get(
+            doc.status, ("da verificare", 100))
         session.add(doc)
         session.commit()
         if added:
