@@ -7,6 +7,7 @@ import { useState } from "react"
 import { type ApplicationOut, type OfferColumn, OffersService } from "@/client"
 import EmptyState from "@/components/Common/EmptyState"
 import { PageError, PageLoading } from "@/components/Common/PageState"
+import { CommuteAttribution } from "@/components/Jobs/CommuteLine"
 import { Button } from "@/components/ui/button"
 import { K } from "@/lib/queryKeys"
 import { cn } from "@/lib/utils"
@@ -53,6 +54,8 @@ export default function OffersView({
     enabled: Boolean(profileId) && list.length > 0,
   })
   const cols = cmp.data?.columns ?? []
+  // un tempo dai mezzi di Transitous chiede il link visibile alle sue fonti
+  const linked = cols.find((c) => c.commute?.attribution_url)?.commute
   const best = (cmp.data?.best ?? {}) as Record<string, string>
   return (
     <div className="flex flex-col gap-4" data-testid="vista-offerte">
@@ -167,6 +170,11 @@ export default function OffersView({
           <p className="text-xs text-muted-foreground md:col-span-2">
             Tempi su strada © OpenStreetMap contributors.
           </p>
+          {linked && (
+            <p className="md:col-span-2">
+              <CommuteAttribution commute={linked} />
+            </p>
+          )}
         </div>
       )}
       {replyTo && (

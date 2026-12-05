@@ -95,16 +95,13 @@ negli spec e nei piani linkati; qui solo il perché e ciò che resta aperto.
 - Poi: J2 (browser e dati JS), J4+J5 in parallelo, J6, J7.
 
 ## Idee aperte (da proporre all'utente, con le ricerche in `riuso/2026-12-04-riuso-area-*.md`)
-- **Fonti:** Transitous per i tempi reali con i mezzi pubblici (servizio esterno, regole d'uso: serve ok);
-  SuccessFactors `/sitemal.xml` e Oracle Recruiting come adattatori; elenco aperto stapply (CC0) per le aziende
-  italiane per ATS (download mensile: serve ok); VIES per la partita IVA contro le truffe; Common Crawl per trovare
+- **Fonti:** SuccessFactors `/sitemal.xml` e Oracle Recruiting come adattatori; VIES per la partita IVA contro le truffe; Common Crawl per trovare
   aziende su InRecruiting.
 - **AI:** controllo «annuncio ancora aperto» da AIHawk `liveness.py` (MIT); modi nuovi di career-ops (calibrazione del
   punteggio, lettura dell'offerta, campanelli d'allarme nei colloqui); JobResQA (CV e annunci finti in italiano) per
   test ed eval; controlli temporali e di settore nella fedeltà del CV; checklist del profilo LinkedIn e frasi «da AI».
 - **App:** bozze di solleciti nella cartella Bozze della posta (l'invio resta dell'utente); cache delle risposte AI
-  per i ruoli che classificano; notifiche di Windows; errori dell'interfaccia nel log locale; markercluster sulla
-  mappa (approvata 05/12/2026); banco di prova della pseudonimizzazione. SearchJob come server MCP solo locale
+  per i ruoli che classificano; notifiche di Windows; errori dell'interfaccia nel log locale; banco di prova della pseudonimizzazione. SearchJob come server MCP solo locale
   (05/12/2026, ok del capo a metterla in coda dopo T6–T17): da Claude Desktop o Claude in Chrome «salva questo
   annuncio», «annunci nuovi sopra 80», «stato della candidatura», «lettera per questo annuncio», stesse regole di
   privacy; scartata la variante «server MCP che scansiona i siti» (doppione della pipeline delle fonti, gira solo quando
@@ -126,7 +123,8 @@ negli spec e nei piani linkati; qui solo il perché e ciò che resta aperto.
 
 ## Domande in sospeso per l'utente
 1. ~~Confronto NuExtract contro il cloud~~ chiusa 05/12/2026: NuExtract predefinito (prova in PR #89).
-2. ~~Transitous e stapply~~ e 3. ~~markercluster~~: sì a tutti (05/12/2026), vedi «Decisioni prese».
+2. ~~Transitous e stapply~~ e 3. ~~markercluster~~: sì a tutti (05/12/2026), vedi «Decisioni prese»; fatti il
+   05/12/2026 (#106, #113, #124).
 4. Quali idee aperte entrano nel prossimo piano, in che ordine.
 5. ~~PDF con `/OpenAction`: oggi J5 li rifiuta tutti~~: chiusa il 05/12/2026, decisione dell'utente. `/OpenAction` e
    `/AA` passano solo se l'azione cambia pagina o vista (`/GoTo`, destinazione); si rifiutano le altre (URI, Launch,

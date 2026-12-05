@@ -84,7 +84,7 @@ export const ROWS: Row[] = [
       c.commute?.remote
         ? "da remoto"
         : c.commute?.minutes != null
-          ? `${c.commute.minutes} min · ${euro.format(c.commute.km ?? 0)} km${c.commute.estimate ? " (stima)" : ""}`
+          ? `${c.commute.minutes} min${c.commute.km != null ? ` · ${euro.format(c.commute.km)} km` : ""}${c.commute.estimate ? " (stima)" : ""}`
           : "—",
   },
   {

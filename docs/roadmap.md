@@ -51,6 +51,13 @@ Com'è fatto il sistema: [`architettura.md`](architettura.md). Regole: [`../AGEN
     senza browser). **Restano:** non visti dal vivo una riga AI nella finestra, scoperta, aziende, link, import, ripiego
     e affinità; tre difetti (valutazione fallita data «fatto», avviso di riconnessione sopra l'intestazione, contatore
     in alto in ritardo); `errori-monitor-*.md` li riunisce il blocco di collaudo;
+  - Fonti-mappa (05/12/2026), piano [`fonti-mappa`](superpowers/plans/2026-12-05-fonti-mappa.md) chiuso:
+    - F0 (#104): licenza AGPL-3.0;
+    - F2 (#106): catalogo «aziende italiane per ATS» (Stapply, CC0) e ricerca per nome in «Aggiungi a mano»; il
+      catalogo completo lo genera il capo quando vuole;
+    - F3 (#113): i punti vicini della mappa si raggruppano, clic sui punti non più perso;
+    - F1 (#124): tempi con i mezzi pubblici da Transitous, con il link alle fonti; se non si può, stima come prima;
+    - blocco chiuso: errori riuniti in `ottimizzazione/errori.md` (710, 730–732; insieme la 733 di Stabilità 3);
   - P4-bis (05/12/2026), documenti nel dubbio: la finestra di conferma chiede «È un documento d'identità?»; con «No»
     il documento resta normale (testo pseudonimizzato al cloud, categoria dell'Analista o «altro», letto dal
     Revisore), con «Sì» o senza risposta si archivia come identità; l'immagine parte solo con la sua conferma;

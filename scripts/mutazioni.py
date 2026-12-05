@@ -91,6 +91,16 @@ GUARDS = [
           "except Exception:  # noqa: BLE001 - il monitor non fa mai fallire chi lo usa",
           "except ZeroDivisionError:  # noqa: BLE001",
           "tests/monitor/test_emit_ai.py"),
+    # Transitous (fonti-mappa F1): solo centroidi arrotondati; una lettura (GET) non chiama mai la rete
+    Guard("fonti-mappa F1", "searchjob/commute/transit.py",
+          "f\"{c['lat']:.3f},{c['lon']:.3f}\"", "f\"{c['lat']},{c['lon']}\"",
+          "tests/commute/test_transit.py::test_only_rounded_centroids_user_agent_and_departure_are_sent"),
+    Guard("fonti-mappa F1", "searchjob/commute/routing.py",
+          "        if _transit_wanted(session, a, b, row):\n            return True",
+          "        if False:\n            return True",
+          "tests/commute/test_transit.py::test_cache_expires_after_ninety_days"),
+    Guard("fonti-mappa F1", "searchjob/commute/service.py", "client=client, offline=read_only)", "client=client)",
+          "tests/commute/test_transit.py::test_read_only_never_reaches_the_network"),
     # difetti P5 D10: all'indagatore la riga tecnica, ma senza cartella dell'utente, credenziali negli indirizzi e
     # chiavi; all'utente il testo dell'AI senza nomi di eccezioni
     Guard("errori-difetti-p5-d10", "searchjob/actions/service.py",

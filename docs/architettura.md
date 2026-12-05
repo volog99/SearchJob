@@ -92,7 +92,7 @@ Ognuno espone un'interfaccia piccola; non si importano gli interni di un altro m
 | agent_errors | errori degli agenti con le regole che li evitano |
 | checks | controlli sulla scheda profilo (date, buchi, scadenze) più il Revisore AI |
 | classifications | raccordi ISTAT in locale (CC BY 4.0): CP2021↔ISCO-08 e ATECO 2025 fino alla classe, più un abbinamento indicativo ATECO→CCNL; estratti rigenerati da `scripts/raccordi_istat.py` |
-| commute | tragitto reale casa-lavoro (OSRM, costi) |
+| commute | tragitto reale casa-lavoro (OSRM, costi); per il modo «mezzi» `routing.py` chiede il tempo a Transitous con `transit.py` (solo centroidi dei comuni arrotondati, tetti di richieste, cache di 90 giorni, ripiego sulla stima); link alle fonti dove compaiono i minuti |
 | companies | candidature spontanee alle aziende vicine |
 | jobmap | punti della mappa degli annunci: comuni e aziende con i minuti già in cache, senza rete |
 | connectors | connettori MCP verso servizi esterni |
