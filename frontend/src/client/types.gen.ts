@@ -129,6 +129,43 @@ export type ActivationOut = {
 };
 
 /**
+ * ActivityEvent
+ *
+ * Un lavoro in background o una pianificazione: il gruppo dentro cui stanno gli altri eventi.
+ */
+export type ActivityEvent = {
+    /**
+     * Type
+     */
+    type?: 'attivita';
+    /**
+     * Kind
+     */
+    kind: 'lavoro' | 'pianificazione';
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Status
+     */
+    status?: 'in_corso' | 'fatto' | 'errore' | 'riprova';
+    /**
+     * Progress
+     */
+    progress?: number | null;
+    /**
+     * Attempt
+     */
+    attempt?: number | null;
+    /**
+     * Seconds
+     */
+    seconds?: number | null;
+    failure?: Failure | null;
+};
+
+/**
  * AdaptIn
  */
 export type AdaptIn = {
@@ -136,6 +173,24 @@ export type AdaptIn = {
      * Job Id
      */
     job_id: string;
+};
+
+/**
+ * AffinityEvent
+ */
+export type AffinityEvent = {
+    /**
+     * Type
+     */
+    type?: 'affinita';
+    /**
+     * Jobs
+     */
+    jobs: number;
+    /**
+     * Seconds
+     */
+    seconds?: number | null;
 };
 
 /**
@@ -335,6 +390,61 @@ export type AgentErrorRuleOut = {
 };
 
 /**
+ * AiEvent
+ */
+export type AiEvent = {
+    /**
+     * Type
+     */
+    type?: 'ai';
+    /**
+     * Role
+     */
+    role: string;
+    /**
+     * Provider
+     */
+    provider: string;
+    /**
+     * Model
+     */
+    model?: string;
+    /**
+     * Local
+     */
+    local: boolean;
+    /**
+     * Attempt
+     */
+    attempt?: number;
+    /**
+     * Reserve
+     */
+    reserve?: boolean;
+    /**
+     * Seconds
+     */
+    seconds?: number | null;
+    /**
+     * Input Tokens
+     */
+    input_tokens?: number | null;
+    /**
+     * Output Tokens
+     */
+    output_tokens?: number | null;
+    /**
+     * Cache Tokens
+     */
+    cache_tokens?: number | null;
+    /**
+     * Outcome
+     */
+    outcome?: 'in_corso' | 'ok' | 'errore';
+    failure?: Failure | null;
+};
+
+/**
  * AiSettings
  */
 export type AiSettings = {
@@ -346,6 +456,28 @@ export type AiSettings = {
      * Level
      */
     level?: string;
+};
+
+/**
+ * AiSkipEvent
+ */
+export type AiSkipEvent = {
+    /**
+     * Type
+     */
+    type?: 'ai_salto';
+    /**
+     * Role
+     */
+    role: string;
+    /**
+     * Model
+     */
+    model?: string | null;
+    /**
+     * Reason
+     */
+    reason: 'budget' | 'privacy' | 'conferma' | 'immagini' | 'non_avviabile';
 };
 
 /**
@@ -1423,6 +1555,31 @@ export type ChatMessageOut = {
 };
 
 /**
+ * CheckEvent
+ *
+ * Verifica di un collegamento AI dalle impostazioni.
+ */
+export type CheckEvent = {
+    /**
+     * Type
+     */
+    type?: 'verifica';
+    /**
+     * Provider
+     */
+    provider: string;
+    /**
+     * Outcome
+     */
+    outcome?: 'in_corso' | 'ok' | 'errore';
+    /**
+     * Seconds
+     */
+    seconds?: number | null;
+    failure?: Failure | null;
+};
+
+/**
  * CleanupIn
  */
 export type CleanupIn = {
@@ -1518,6 +1675,29 @@ export type CommuteOut = {
      * Attribution
      */
     attribution?: string;
+};
+
+/**
+ * CompaniesEvent
+ */
+export type CompaniesEvent = {
+    /**
+     * Type
+     */
+    type?: 'aziende';
+    /**
+     * Found
+     */
+    found?: number | null;
+    /**
+     * Outcome
+     */
+    outcome?: 'in_corso' | 'ok' | 'parziale' | 'errore';
+    /**
+     * Seconds
+     */
+    seconds?: number | null;
+    failure?: Failure | null;
 };
 
 /**
@@ -2855,6 +3035,39 @@ export type DiscoverIn = {
 };
 
 /**
+ * DiscoveryEvent
+ *
+ * Scoperta di fonti: siti trovati, sito aggiunto a mano, ricetta reimparata, attivazione.
+ */
+export type DiscoveryEvent = {
+    /**
+     * Type
+     */
+    type?: 'scoperta';
+    /**
+     * Operation
+     */
+    operation: 'siti' | 'a_mano' | 'reimpara' | 'attiva';
+    /**
+     * Name
+     */
+    name?: string | null;
+    /**
+     * Found
+     */
+    found?: number | null;
+    /**
+     * Outcome
+     */
+    outcome?: 'in_corso' | 'ok' | 'errore';
+    /**
+     * Seconds
+     */
+    seconds?: number | null;
+    failure?: Failure | null;
+};
+
+/**
  * DocumentAnalyzeIn
  *
  * Conferma data con un clic nella finestra «Leggi con l'AI» (spec Provider AI liberi §5.1).
@@ -2894,6 +3107,20 @@ export type DocumentConsentAsk = {
      * In Doubt
      */
     in_doubt?: boolean;
+};
+
+/**
+ * DocumentEvent
+ */
+export type DocumentEvent = {
+    /**
+     * Type
+     */
+    type?: 'documento';
+    /**
+     * Document Type
+     */
+    document_type?: 'Curriculum vitae' | 'Cedolino paga' | 'Certificazione Unica' | 'Estratto conto contributivo INPS' | 'Scheda anagrafica professionale (SAP)' | 'Dichiarazione di immediata disponibilità (DID)' | 'Patto di servizio' | 'Contratto di lavoro (UNILAV)' | 'Attestato sicurezza sul lavoro' | 'Attestato HACCP' | 'Attestato carrelli elevatori' | 'Diploma o titolo di studio' | 'Verbale di invalidità / L. 68/99' | 'Certificato medico o di malattia' | 'Idoneità alla mansione' | 'Referto o cartella clinica' | 'Prescrizione medica' | 'Esenzione ticket' | 'Certificato di gravidanza' | 'Certificato di infortunio INAIL' | 'Certificato vaccinale' | 'Carta d\'identità' | 'Passaporto' | 'Patente' | 'Permesso di soggiorno' | 'Tessera sanitaria' | 'Codice fiscale' | 'Documento d\'identità' | 'CV' | 'Documento';
 };
 
 /**
@@ -3053,6 +3280,64 @@ export type EnrichResult = {
 };
 
 /**
+ * Entry
+ *
+ * Una voce del flusso: `row_id` lega inizio e fine della stessa operazione, `activity_id` il gruppo.
+ */
+export type Entry = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * At
+     */
+    at: string;
+    /**
+     * Activity Id
+     */
+    activity_id?: string | null;
+    /**
+     * Row Id
+     */
+    row_id: string;
+    /**
+     * Phase
+     */
+    phase: 'inizio' | 'fine' | 'info';
+    /**
+     * Event
+     */
+    event: ({
+        type: 'attivita';
+    } & ActivityEvent) | ({
+        type: 'ai';
+    } & AiEvent) | ({
+        type: 'ai_salto';
+    } & AiSkipEvent) | ({
+        type: 'verifica';
+    } & CheckEvent) | ({
+        type: 'fonte';
+    } & SourceEvent) | ({
+        type: 'documento';
+    } & DocumentEvent) | ({
+        type: 'errore_server';
+    } & ServerErrorEvent) | ({
+        type: 'scoperta';
+    } & DiscoveryEvent) | ({
+        type: 'aziende';
+    } & CompaniesEvent) | ({
+        type: 'link';
+    } & LinksEvent) | ({
+        type: 'import';
+    } & ImportEvent) | ({
+        type: 'ripiego';
+    } & FallbackEvent) | ({
+        type: 'affinita';
+    } & AffinityEvent);
+};
+
+/**
  * Estimate
  */
 export type Estimate = {
@@ -3110,6 +3395,49 @@ export type EventOut = {
      * Created At
      */
     created_at: string;
+};
+
+/**
+ * Failure
+ */
+export type Failure = {
+    /**
+     * Category
+     */
+    category: 'rete' | 'chiave' | 'limite' | 'non_disponibile' | 'risposta_non_valida' | 'troncata' | 'interno';
+    /**
+     * Error Class
+     */
+    error_class: string;
+};
+
+/**
+ * FallbackEvent
+ *
+ * Ripiego AI sulla pagina di una fonte.
+ */
+export type FallbackEvent = {
+    /**
+     * Type
+     */
+    type?: 'ripiego';
+    /**
+     * Name
+     */
+    name?: string;
+    /**
+     * Jobs
+     */
+    jobs?: number | null;
+    /**
+     * Outcome
+     */
+    outcome?: 'in_corso' | 'ok' | 'rimandata' | 'errore';
+    /**
+     * Seconds
+     */
+    seconds?: number | null;
+    failure?: Failure | null;
 };
 
 /**
@@ -3492,6 +3820,29 @@ export type ImportChoice = {
      * Replace
      */
     replace?: boolean;
+};
+
+/**
+ * ImportEvent
+ */
+export type ImportEvent = {
+    /**
+     * Type
+     */
+    type?: 'import';
+    /**
+     * Origin
+     */
+    origin: 'link' | 'testo';
+    /**
+     * Outcome
+     */
+    outcome?: 'in_corso' | 'ok' | 'errore';
+    /**
+     * Seconds
+     */
+    seconds?: number | null;
+    failure?: Failure | null;
 };
 
 /**
@@ -4745,6 +5096,24 @@ export type LinkedItem = {
 };
 
 /**
+ * LinksEvent
+ */
+export type LinksEvent = {
+    /**
+     * Type
+     */
+    type?: 'link';
+    /**
+     * Checked
+     */
+    checked: number;
+    /**
+     * Dead
+     */
+    dead: number;
+};
+
+/**
  * LogIn
  */
 export type LogIn = {
@@ -5070,6 +5439,28 @@ export type ModelInfo = {
      * Roles
      */
     roles?: Array<string>;
+};
+
+/**
+ * MonitorStatus
+ */
+export type MonitorStatus = {
+    /**
+     * Ollama
+     */
+    ollama: 'attivo' | 'spento' | 'non_collegato';
+    /**
+     * Browser In Use
+     */
+    browser_in_use: boolean;
+    /**
+     * Queued
+     */
+    queued: number;
+    /**
+     * Running
+     */
+    running: number;
 };
 
 /**
@@ -6737,6 +7128,25 @@ export type SectorOut = {
 };
 
 /**
+ * ServerErrorEvent
+ */
+export type ServerErrorEvent = {
+    /**
+     * Type
+     */
+    type?: 'errore_server';
+    /**
+     * Method
+     */
+    method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE' | 'HEAD' | 'OPTIONS' | 'ALTRO';
+    /**
+     * Route
+     */
+    route?: string;
+    failure?: Failure | null;
+};
+
+/**
  * SignupOpen
  */
 export type SignupOpen = {
@@ -6862,6 +7272,37 @@ export type Source = {
      * Created At
      */
     created_at?: string;
+};
+
+/**
+ * SourceEvent
+ */
+export type SourceEvent = {
+    /**
+     * Type
+     */
+    type?: 'fonte';
+    /**
+     * Kind
+     */
+    kind: string;
+    /**
+     * Name
+     */
+    name?: string;
+    /**
+     * Jobs
+     */
+    jobs?: number | null;
+    /**
+     * Outcome
+     */
+    outcome?: 'in_corso' | 'ok' | 'rimandata' | 'da_configurare' | 'da_aggiornare' | 'errore';
+    /**
+     * Seconds
+     */
+    seconds?: number | null;
+    failure?: Failure | null;
 };
 
 /**
@@ -16682,6 +17123,51 @@ export type careerLinkedinReviewResponses = {
 };
 
 export type careerLinkedinReviewResponse = careerLinkedinReviewResponses[keyof careerLinkedinReviewResponses];
+
+export type monitorMonitorStreamData = {
+    body?: never;
+    headers?: {
+        /**
+         * Last-Event-Id
+         */
+        'last-event-id'?: string | null;
+    };
+    path?: never;
+    query?: never;
+    url: '/api/v1/monitor/stream';
+};
+
+export type monitorMonitorStreamErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type monitorMonitorStreamError = monitorMonitorStreamErrors[keyof monitorMonitorStreamErrors];
+
+export type monitorMonitorStreamResponses = {
+    /**
+     * Successful Response
+     */
+    200: unknown;
+};
+
+export type monitorMonitorStatusData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/monitor/status';
+};
+
+export type monitorMonitorStatusResponses = {
+    /**
+     * Successful Response
+     */
+    200: MonitorStatus;
+};
+
+export type monitorMonitorStatusResponse = monitorMonitorStatusResponses[keyof monitorMonitorStatusResponses];
 
 export type privateCreateUserData = {
     body: PrivateUserCreate;
