@@ -50,18 +50,26 @@ def is_modified(session: Session, cfg: RoleConfig) -> bool:
                            or _normalized(cfg.choices) != current_choices(session))
 
 
+def _builtin(session: Session, owner_id: uuid.UUID) -> RoleConfig:
+    """«Consigliata» non ancora salvata: id fisso per utente, così quello mostrato vale anche per attivarla."""
+    return RoleConfig(id=uuid.uuid5(owner_id, "consigliata"), owner_id=owner_id,
+                      name=_unique_name(session, owner_id, BUILTIN_NAME), level=DEFAULT_LEVEL, choices={},
+                      builtin=True)
+
+
 def ensure_builtin(session: Session, owner_id: uuid.UUID) -> None:
     exists = session.exec(select(RoleConfig).where(RoleConfig.owner_id == owner_id,
                                                    col(RoleConfig.builtin).is_(True))).first()
     if exists is None:
-        session.add(RoleConfig(owner_id=owner_id, name=_unique_name(session, owner_id, BUILTIN_NAME),
-                               level=DEFAULT_LEVEL, choices={}, builtin=True))
+        session.add(_builtin(session, owner_id))
         session.commit()
 
 
 def list_configs(session: Session, owner_id: uuid.UUID) -> list[RoleConfig]:
-    ensure_builtin(session, owner_id)
-    rows = session.exec(select(RoleConfig).where(RoleConfig.owner_id == owner_id)).all()
+    """Solo lettura (la chiama una GET): se «Consigliata» non è ancora salvata, la si mostra lo stesso."""
+    rows = list(session.exec(select(RoleConfig).where(RoleConfig.owner_id == owner_id)).all())
+    if not any(c.builtin for c in rows):
+        rows.append(_builtin(session, owner_id))
     return sorted(rows, key=lambda c: (not c.builtin, c.name.lower()))
 
 
