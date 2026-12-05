@@ -85,6 +85,15 @@ negli spec e nei piani linkati; qui solo il perché e ciò che resta aperto.
   automatici seguono il livello (sonnet); nessun lavoro automatico, lettera compresa, usa Opus senza scelta fissa, né
   di riserva; con chiave API vale lo stesso.
 
+## Collaudo di Carlo: decisioni del capo (05/12/2026)
+- Copia separata: cartella dati nuova solo per il collaudo, l'installazione del capo resta intatta.
+- Candidatura vera a una sola offerta, scelta da SearchJob (niente link dati a mano).
+- «Candidatura veloce»: anteprima completa, «Confermi l'invio?» e «Conferma» come unico passo che invia.
+- «Approvazione» resta invariata.
+- Candidature spontanee in modalità C: automatiche.
+- Altri invii solo alla casella del capo.
+- Fase B solo con il via esplicito del capo.
+
 ## Stato al 04/12/2026 (aggiornare)
 - J0 unita (#47): pagine del browser con Service Worker bloccati e download spenti (falla di sicurezza già presente).
 - J1 unita (#48): classificazione con adattatori, `serve_js`, anti-bot. Misura: Adecco/Manpower/Synergie 33 annunci
