@@ -6,6 +6,7 @@ lettura che la pagina stessa chiama (`publicJobs`, indirizzo fisso di join.com, 
 
 import json
 import re
+import urllib.robotparser
 from datetime import UTC, datetime
 from typing import Any
 from urllib.parse import quote
@@ -98,7 +99,7 @@ def _page(client: httpx.Client, company: int, number: int) -> tuple[list[Any], i
 def fetch(tenant: str, _query: SearchQuery, client: httpx.Client) -> list[RawJob]:
     if not _SLUG.fullmatch(tenant):
         raise AtsError("azienda di join.com non valida")
-    robots: dict = {}  # type: ignore[type-arg]
+    robots: dict[str, urllib.robotparser.RobotFileParser] = {}  # robots.txt letto una volta
     page_url = f"https://join.com/companies/{quote(tenant)}"
     company = company_id(manual.fetch_page(page_url, client, robots))  # robots.txt e ritmo come ogni pagina
     if company is None:

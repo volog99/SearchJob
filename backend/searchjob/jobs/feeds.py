@@ -98,7 +98,7 @@ def parse_feed(data: bytes, feed_url: str, kind: str) -> list[RawJob]:
         return []
     ns = _ATOM if root.tag == f"{_ATOM}feed" else ""
     nodes = root.iter(f"{_ATOM}entry") if ns else root.iter("item")
-    now, jobs = datetime.now(UTC), []
+    now, jobs = datetime.now(UTC), list[RawJob]()
     for node in nodes:
         if len(jobs) >= MAX_ITEMS:
             break
