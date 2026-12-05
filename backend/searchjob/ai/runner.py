@@ -14,6 +14,7 @@ import jsonschema
 from sqlalchemy import func
 from sqlmodel import Session, select
 
+from searchjob import monitor
 from searchjob.agent_errors import service as agent_errors
 from searchjob.agent_errors.rules import rules_block
 from searchjob.ai import first_choice, preferred, reserve, subscription
@@ -32,6 +33,7 @@ from searchjob.core import clock
 from searchjob.core.actor import actor
 from searchjob.core.errors import friendly
 from searchjob.core.vault import vault
+from searchjob.monitor import AiEvent, AiSkipEvent, Failure
 from searchjob.notifications.service import notify
 from searchjob.privacy import (
     IDENTITY,
@@ -73,6 +75,7 @@ def automatic() -> Iterator[None]:
 
 
 MAX_TOKENS_CAP = 16384  # tetto del nuovo tentativo dopo una risposta troncata
+_TRUNCATED = Failure(category="troncata", error_class="ResponseTruncated")  # esito del monitor, senza eccezione
 
 
 class AllModelsFailed(Exception):
@@ -425,11 +428,13 @@ def run_role(role: str, payload: dict, *, profile_id: uuid.UUID, session: Sessio
             _alert(session, profile_id, "tetto_spesa", f"Budget del mese {state}: {conn.label}")
         if budget is not None and spent >= budget:
             reasons.append(f"{conn.label}: budget mensile esaurito")
+            monitor.emit(AiSkipEvent, role=spec.name, model=model, reason="budget")
             continue
         try:
             provider = provider_factory(conn)
         except Exception as exc:
             reasons.append(f"{conn.label}: {friendly(exc, ours=True)}")
+            monitor.emit(AiSkipEvent, role=spec.name, model=model, reason="non_avviabile")
             continue
         policy = _route(conn, provider, data, kinds, remembered_image)
         if policy.verdict in (Verdict.NEVER, Verdict.ASK):
@@ -438,10 +443,12 @@ def run_role(role: str, payload: dict, *, profile_id: uuid.UUID, session: Sessio
                 reasons.append(f"serve la tua conferma per mandare {ASK_WHAT[policy.ask]} a {conn.label}")
             else:
                 reasons.append(f"{conn.label}: questi dati non vanno all'AI")
+            monitor.emit(AiSkipEvent, role=spec.name, model=model, reason="conferma" if policy.ask else "privacy")
             continue
         sent_images = images if policy.verdict is Verdict.SEND else None  # SEND_TEXT_ONLY: l'immagine resta qui
         if sent_images and not _reads_images(provider, model):
             reasons.append(f"{conn.label}/{model}: non legge le immagini")
+            monitor.emit(AiSkipEvent, role=spec.name, model=model, reason="immagini")
             continue
         masked = policy.pseudonymize or not provider.is_local
         pii = PiiMap()
@@ -455,55 +462,65 @@ def run_role(role: str, payload: dict, *, profile_id: uuid.UUID, session: Sessio
             # chat: riceve le istruzioni brevi del ruolo e, come tutti, le regole apprese (sicurezza)
             full_system = spec.skills.get("nuextract", "") + rules_block(learned)
         messages = [_user_message(content, sent_images)]
-        limit, attempt, invalid = spec.max_tokens, 0, ""
+        limit, attempt, invalid, tries = spec.max_tokens, 0, "", 0
         while attempt < 2:  # al massimo: 1 nuovo tentativo per troncatura + 1 per output non valido
-            try:
-                completion = provider.complete(messages, model=model, system=full_system, json_schema=spec.output_schema,
-                                               max_tokens=limit)
-            except ProviderError as exc:
-                reasons.append(f"{conn.label}/{model}: {exc}")
-                if exc.kind == "auth":
-                    _alert(session, profile_id, "chiave", f"Chiave non valida: {conn.label}", str(exc)[:300])
-                if exc.kind == "timeout":  # modello sul PC muto: lo si dice, invece di un'attesa senza esito
-                    _alert(session, profile_id, "modello_muto", "Il modello sul PC non risponde",
-                           f"{model}: {exc}. In Impostazioni → AI si può scegliere un modello più piccolo.",
-                           link="/settings/ai")
-                _record(session, spec.name, model, conn.id, 0, 0, ok=False, error=str(exc), profile_id=profile_id)
-                break
-            u = completion.usage
-            cost = 0.0 if subscription.is_subscription(conn) else _cost(  # abbonamento: costo 0
-                model, u.input_tokens, u.output_tokens, u.cache_write_tokens, u.cache_read_tokens)
-            if completion.truncated:
-                _record(session, spec.name, model, conn.id, u.prompt_tokens, u.output_tokens, usage=u, ok=False, error=f"Risposta troncata a {limit} token",
-                        cost=cost, profile_id=profile_id)
-                if limit >= min(spec.max_tokens * 2, MAX_TOKENS_CAP):
-                    raise ResponseTruncated(limit)
-                limit = min(limit * 2, MAX_TOKENS_CAP)
-                continue
-            if completion.adjusted:  # voci tolte dall'adattatore per rispettare lo schema: solo i conteggi
-                agent_errors.record(session, spec.name, "output_adattato", f"{model}: {completion.adjusted}")
-            try:
-                result = extract_json(completion.text)
-                jsonschema.validate(result, spec.output_schema)
-            except (ValueError, jsonschema.ValidationError) as exc:
-                _record(session, spec.name, model, conn.id, u.prompt_tokens, u.output_tokens, usage=u, ok=False, error=str(exc)[:500], cost=cost, profile_id=profile_id)
-                attempt += 2 if is_nuextract(model) else 1  # NuExtract non conversa: niente «Correggi», riserva
-                invalid = _invalid_reason(exc)
-                if attempt < 2:
-                    messages += [{"role": "assistant", "content": completion.text},
-                                 {"role": "user", "content": f"Output non valido: {str(exc)[:300]}. Correggi."}]
+            tries += 1
+            # monitor: una riga per tentativo, con il provider (id) e mai il nome del collegamento
+            with monitor.track(AiEvent, role=spec.name, provider=conn.provider, model=model, local=provider.is_local,
+                               attempt=tries, reserve=index + missing > 0) as row:
+                try:
+                    completion = provider.complete(messages, model=model, system=full_system, json_schema=spec.output_schema,
+                                                   max_tokens=limit)
+                except ProviderError as exc:
+                    row.update(outcome="errore", failure=monitor.failure_of(exc))
+                    reasons.append(f"{conn.label}/{model}: {exc}")
+                    if exc.kind == "auth":
+                        _alert(session, profile_id, "chiave", f"Chiave non valida: {conn.label}", str(exc)[:300])
+                    if exc.kind == "timeout":  # modello sul PC muto: lo si dice, invece di un'attesa senza esito
+                        _alert(session, profile_id, "modello_muto", "Il modello sul PC non risponde",
+                               f"{model}: {exc}. In Impostazioni → AI si può scegliere un modello più piccolo.",
+                               link="/settings/ai")
+                    _record(session, spec.name, model, conn.id, 0, 0, ok=False, error=str(exc), profile_id=profile_id)
+                    break
+                u = completion.usage
+                row.update(input_tokens=u.input_tokens, output_tokens=u.output_tokens,
+                           cache_tokens=u.cache_read_tokens + u.cache_write_tokens)
+                cost = 0.0 if subscription.is_subscription(conn) else _cost(  # abbonamento: costo 0
+                    model, u.input_tokens, u.output_tokens, u.cache_write_tokens, u.cache_read_tokens)
+                if completion.truncated:
+                    row.update(outcome="errore", failure=_TRUNCATED)
+                    _record(session, spec.name, model, conn.id, u.prompt_tokens, u.output_tokens, usage=u, ok=False, error=f"Risposta troncata a {limit} token",
+                            cost=cost, profile_id=profile_id)
+                    if limit >= min(spec.max_tokens * 2, MAX_TOKENS_CAP):
+                        raise ResponseTruncated(limit)
+                    limit = min(limit * 2, MAX_TOKENS_CAP)
                     continue
-                agent_errors.record(session, spec.name, "output_fallito", f"{model}: {invalid}")
-                reasons.append(f"{conn.label}/{model}: output non valido")
-                break
-            _record(session, spec.name, model, conn.id, u.prompt_tokens, u.output_tokens, usage=u, ok=True, cost=cost, profile_id=profile_id)
-            if attempt:  # corretto al secondo tentativo
-                agent_errors.record(session, spec.name, "output_non_valido", f"{model}: {invalid}")
-            if not foreign:  # la riserva è del proprietario dell'abbonamento, non di chi non lo usa
-                reserve.mark(session, spec.name, model, index + missing, reasons)
-            if used is not None:
-                used.update(provider=conn.label, local=not masked, image=bool(sent_images))
-            return _unmask(result, pii) if masked else result
+                if completion.adjusted:  # voci tolte dall'adattatore per rispettare lo schema: solo i conteggi
+                    agent_errors.record(session, spec.name, "output_adattato", f"{model}: {completion.adjusted}")
+                try:
+                    result = extract_json(completion.text)
+                    jsonschema.validate(result, spec.output_schema)
+                except (ValueError, jsonschema.ValidationError) as exc:
+                    row.update(outcome="errore", failure=Failure(  # nome della classe già controllato
+                        category="risposta_non_valida", error_class=monitor.failure_of(exc).error_class))
+                    _record(session, spec.name, model, conn.id, u.prompt_tokens, u.output_tokens, usage=u, ok=False, error=str(exc)[:500], cost=cost, profile_id=profile_id)
+                    attempt += 2 if is_nuextract(model) else 1  # NuExtract non conversa: niente «Correggi», riserva
+                    invalid = _invalid_reason(exc)
+                    if attempt < 2:
+                        messages += [{"role": "assistant", "content": completion.text},
+                                     {"role": "user", "content": f"Output non valido: {str(exc)[:300]}. Correggi."}]
+                        continue
+                    agent_errors.record(session, spec.name, "output_fallito", f"{model}: {invalid}")
+                    reasons.append(f"{conn.label}/{model}: output non valido")
+                    break
+                _record(session, spec.name, model, conn.id, u.prompt_tokens, u.output_tokens, usage=u, ok=True, cost=cost, profile_id=profile_id)
+                if attempt:  # corretto al secondo tentativo
+                    agent_errors.record(session, spec.name, "output_non_valido", f"{model}: {invalid}")
+                if not foreign:  # la riserva è del proprietario dell'abbonamento, non di chi non lo usa
+                    reserve.mark(session, spec.name, model, index + missing, reasons)
+                if used is not None:
+                    used.update(provider=conn.label, local=not masked, image=bool(sent_images))
+                return _unmask(result, pii) if masked else result
     failure = reasons + reserve.stop_reasons(fallback, chain, _local_link, chosen_missing=missing)
     if asked:  # nessun modello ha risposto e uno avrebbe potuto con la conferma dell'utente
         first = f"serve la tua conferma per mandare {ASK_WHAT[asked[0]]} a {asked[1]}"

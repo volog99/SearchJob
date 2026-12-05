@@ -8,7 +8,7 @@ from searchjob.monitor.schemas import ErrorCategory, Failure
 
 # `ProviderError.kind` (ai/providers/base.py), letto per nome: `monitor` non importa `ai`.
 _PROVIDER_KINDS: dict[object, ErrorCategory] = {
-    "auth": "chiave", "rate_limit": "limite", "unavailable": "non_disponibile",
+    "auth": "chiave", "rate_limit": "limite", "unavailable": "non_disponibile", "timeout": "rete",
 }
 _CLASS_NAME = re.compile(r"^[A-Za-z_][A-Za-z0-9_]{0,79}$")
 _NETWORK = (httpx.TransportError, ConnectionError, TimeoutError)

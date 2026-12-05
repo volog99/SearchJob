@@ -1,12 +1,15 @@
 """Monitor in tempo reale (solo amministratore): eventi chiusi in un buffer in memoria, letti da `/monitor/stream`.
 
 Interfaccia: `publish(evento)`, `step(evento)` (inizio e fine di un'operazione), `activity(evento)` (gruppo legato
-via `contextvars`), `since(id)` per il flusso, `failure_of(exc)`. Importa solo `core` e librerie.
+via `contextvars`), `since(id)` per il flusso, `failure_of(exc)`; dal codice osservato `track(Tipo, **campi)` ed
+`emit(Tipo, **campi)`, che costruiscono l'evento senza mai sollevare. Importa solo `core` e librerie.
 """
 
 from searchjob.monitor import hooks  # noqa: F401 - registra gli agganci all'importazione (M3)
 from searchjob.monitor.bus import Activity, Step, activity, clear, publish, since, step
 from searchjob.monitor.failures import failure_of
+from searchjob.monitor.middleware import MonitorErrors
+from searchjob.monitor.safe import emit, track
 from searchjob.monitor.schemas import (
     ActivityEvent,
     AffinityEvent,
@@ -30,7 +33,7 @@ from searchjob.monitor.schemas import (
 )
 
 __all__ = [
-    "Activity", "ActivityEvent", "AffinityEvent", "AiEvent", "AiSkipEvent", "CheckEvent", "CompaniesEvent",
+    "MonitorErrors", "emit", "track", "Activity", "ActivityEvent", "AffinityEvent", "AiEvent", "AiSkipEvent", "CheckEvent", "CompaniesEvent",
     "DiscoveryEvent", "DocumentEvent", "DocumentType", "MonitorEntry", "ErrorCategory", "Event", "Failure", "FallbackEvent",
     "ImportEvent", "LinksEvent", "ServerErrorEvent", "SourceEvent", "Step", "activity", "clear", "document_type_of",
     "failure_of", "publish", "since", "step",
