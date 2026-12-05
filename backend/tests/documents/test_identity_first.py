@@ -124,6 +124,24 @@ def test_blurry_identity_photo_makes_no_cloud_call(env, monkeypatch, text, confi
     assert not _analyze_queued(env)
 
 
+def test_real_blurred_fake_identity_photo_makes_no_cloud_call(env) -> None:  # type: ignore[no-untyped-def]
+    """Foto finta d'identità sfocata, letta dall'OCR vero (o senza Tesseract): sotto la soglia, nessuna chiamata."""
+    import io
+
+    from PIL import Image, ImageDraw, ImageFilter
+
+    image = Image.new("RGB", (640, 400), "white")
+    draw = ImageDraw.Draw(image)
+    for y, line in enumerate(("CARTA DI IDENTITA", "COGNOME ROSSI", "NOME MARIO", "C<ITACA00000AA0<<<<<<<")):
+        draw.text((40, 40 + 70 * y), line, fill="black")
+    buf = io.BytesIO()
+    image.filter(ImageFilter.GaussianBlur(4)).save(buf, format="PNG")
+    doc = ingest_upload(env["db"], env["profile"], "documento-sfocato.png", buf.getvalue())
+    run_extract({"document_id": str(doc.id)})
+    doc = _fresh(env, doc.id)
+    assert env["fakes"]["cloud"].calls == [] and doc.status == consent.PENDING and not _analyze_queued(env)
+
+
 def test_without_tesseract_the_photo_waits_for_consent(env, monkeypatch) -> None:  # type: ignore[no-untyped-def]
     monkeypatch.setattr(ocr.shutil, "which", lambda _name: None)
     doc = _photo(env)
