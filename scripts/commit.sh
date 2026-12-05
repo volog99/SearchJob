@@ -1,13 +1,19 @@
 #!/usr/bin/env bash
-# Commit + push con il trailer della sessione (letto da .git/searchjob-trailer, mai committato).
+# Commit + push con il trailer della sessione (SEARCHJOB_TRAILER o <git common dir>/searchjob-trailer, mai committato).
 # Uso: scripts/commit.sh "messaggio" [percorsi...]   (senza percorsi: tutto il repository, .gitignore escluso)
 #      NO_PUSH=1 scripts/commit.sh …                 (solo commit, quando la tappa non pubblica)
 set -euo pipefail
 cd "$(dirname "$0")/.."
 msg=$1; shift
 paths=("$@"); [ ${#paths[@]} -eq 0 ] && paths=(.)  # tutto: .gitignore esclude data/, .env e i segreti
+# cartella .git comune: in un worktree `.git` è un file e il trailer non si trovava (commit senza attribuzione)
+trailer=${SEARCHJOB_TRAILER:-$(cat "$(git rev-parse --git-common-dir)/searchjob-trailer" 2>/dev/null || true)}
+if [ -z "$trailer" ] && [ "${NO_TRAILER:-}" != 1 ]; then
+  echo "commit.sh: manca il trailer: scrivilo in $(git rev-parse --git-common-dir)/searchjob-trailer" \
+       "o in SEARCHJOB_TRAILER (NO_TRAILER=1 per un commit senza)" >&2
+  exit 1
+fi
 git add -A "${paths[@]}" 2>/dev/null || true
-trailer=$(cat .git/searchjob-trailer 2>/dev/null || true)
 git commit -q -m "$msg" ${trailer:+-m "$trailer"}
 branch=$(git branch --show-current)
 # dopo un'unione con squash il branch remoto ha la storia vecchia: si unisce tenendo il nostro albero (niente force)

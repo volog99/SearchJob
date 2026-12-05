@@ -73,10 +73,10 @@ Ognuno espone un'interfaccia piccola; non si importano gli interni di un altro m
 | Modulo | Cosa fa |
 |---|---|
 | core | configurazione, database, sicurezza, cassaforte |
-| privacy | pseudonimizzazione e ripristino dei dati personali prima del cloud |
-| ai | runner, provider, ruoli, stima dei costi, chiavi |
+| privacy | pseudonimizzazione e ripristino dei dati personali prima del cloud; `privacy/destination.py`: dove può andare ogni dato (`Data`, `route`, righe MRZ tolte); `privacy/consent_tokens.py`: conferme monouso in memoria |
+| ai | runner, provider, ruoli, stima dei costi, chiavi; `ai/first_choice.py`: scelta iniziale del provider per Lettore di foto ed Estrattore |
 | profiles | profili dell'utente e preferenze; `profiles.imports`: archivio LinkedIn e CV Europass (anteprima, scelta, export XML) |
-| documents | documenti caricati (quelli d'identità mai al cloud) |
+| documents | documenti caricati; `documents/consent.py`: identità o «nel dubbio» riconosciuti sul PC prima di ogni invio, stato `da_confermare` (al cloud solo con la conferma dell'utente, ogni volta) |
 | cv | CV su misura, render HTML→PDF, verifica di fedeltà |
 | jobs | annunci: fonti, ATS, deduplica, classificazione, scadenze, confronto |
 | applications | candidature, registro, solleciti |
@@ -144,11 +144,12 @@ comportarsi come le altre.
   applicati alla risposta). `roles:` in `catalog/models.yaml` limita un modello ai ruoli che sa fare.
 - **Estrattore con NuExtract (E3a, 04/12/2026):** `jobs/sources/extract_ai.py` chiede a `runner.first_model` chi legge
   per primo. Con NuExtract sul PC il testo si spezza in finestre (`jobs/sources/windows.py`: 8.000 token stimati a 3,5
-  caratteri, sovrapposizione 10%, al massimo 3 finestre per pagina) mandate solo ai modelli locali (`local_only`), con
+  caratteri, sovrapposizione 10%, al massimo 3 finestre per pagina) mandate solo ai modelli locali
+  (`run_role(local_models_only=True)`, ragione tecnica: un test AST vieta ogni altro chiamante), con
   `previous_output` dalla seconda; i doppioni si uniscono con le chiavi di `dedup`. Se nessun modello locale risponde,
-  una sola lettura come prima (12.000 caratteri, catena normale), salvo la scelta per sito «Leggi con il modello
-  locale» (`config["modello_locale"]` sulle fonti `recipe_page`, `PATCH /sources/{id}` con `local_reading`), che non
-  va mai al cloud. Tetto per giro e per profilo in `jobs/limits.py` (`local_pages_per_run`, di serie 10, `search_round`):
+  una sola lettura come prima (12.000 caratteri, catena normale). La scelta per sito «Leggi con l'AI invece della
+  ricetta» (`config["modello_locale"]`, costante `recipe_page.AI_READING`; `PATCH /sources/{id}` con `ai_reading`) usa
+  il provider scelto per l'Estrattore; finché la scelta iniziale manca (`runner.still_local`) resta sul PC. Tetto per giro e per profilo in `jobs/limits.py` (`local_pages_per_run`, di serie 10, `search_round`):
   `local_turn` lo controlla prima di scaricare la pagina, conta solo una pagina letta davvero dal modello locale, e oltre
   il tetto `SourceDeferred` lascia la fonte al giro dopo senza errore né data di visita; le fonti si leggono dalla meno
   recente e il rinvio finisce nelle note del giro (`SearchRun.notes`). Misure reali (20 pagine, 04/12/2026):
@@ -160,7 +161,11 @@ comportarsi come le altre.
   byte prima di `body()`, 45 s per pagina, `antibot` sulla pagina resa, user agent del progetto. Le risposte JSON (GET e
   POST) si leggono nella sessione; con lo stato JavaScript (`page.evaluate`) e il JSON incorporato
   (`jobs/embedded_json.py`: `__NEXT_DATA__`, `ng-state`, flight data, `__NUXT_DATA__`) danno annunci senza AI
-  (`render.jobs`, campi di `public_endpoint`). Ci passano sempre le fonti con `serve_js` nella `Source.config` (scritto
+  (`render.jobs`, campi di `public_endpoint`). Un oggetto JSON diventa annuncio solo con titolo plausibile, link o id e
+  un indizio d'annuncio (`jobs/json_jobs.py`), e solo da risposte dello stesso sito, di un ATS noto o di un servizio
+  di ricerca noto con la chiave della pagina (`jobs/domains.py`: dominio registrabile, hosting condiviso, ATS
+  condivisi con `detect.py`): niente annunci dai JSON dei banner dei cookie (J7-bis, errore 635). I due moduli sono
+  foglie e ogni modulo di `jobs/` si importa da solo (`tests/jobs/test_import_alone.py`). Ci passano sempre le fonti con `serve_js` nella `Source.config` (scritto
   da `find_sources._propose`) o con ricetta `render = "browser"`: `recipe_page`, `jsonld`, il ripiego e
   l'apprendimento. Tetto `rendered_pages_per_run` (di serie 10) nel giro di `limits.search_round`, come quello del
   modello locale. Le locandine di una pagina uguale al giro prima (`extract_ai.source_postings`, impronta in
