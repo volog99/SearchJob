@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query"
 import { useNavigate } from "@tanstack/react-router"
-import { useEffect, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 
 import {
   AppSettingsService,
@@ -15,6 +15,10 @@ import {
 } from "@/components/Onboarding/onboardingState"
 import { wishesBody } from "@/components/Onboarding/wishes"
 import DropZone from "@/components/Profile/DropZone"
+import FirstChoiceCard, {
+  firstChoiceQuery,
+  pendingChoices,
+} from "@/components/Settings/FirstChoiceCard"
 import KeysSection from "@/components/Settings/KeysSection"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -23,14 +27,16 @@ import { PasswordInput } from "@/components/ui/password-input"
 import { setActiveProfile } from "@/hooks/useActiveProfile"
 import { K, PROFILES_KEY } from "@/lib/queryKeys"
 
-// Passi in italiano semplice (spec Fase 10 §10.5)
-const STEPS = [
-  "Proteggi i tuoi dati",
-  "Collega l'AI",
-  "Il tuo profilo",
-  "Cosa cerchi e dove",
-  "Il tuo CV",
-]
+// Passi in italiano semplice (spec Fase 10 §10.5); «choice» solo se c'è un'AI da scegliere (Provider AI liberi §6)
+const STEPS = {
+  vault: "Proteggi i tuoi dati",
+  ai: "Collega l'AI",
+  choice: "Con quale AI leggere foto e siti",
+  profile: "Il tuo profilo",
+  wishes: "Cosa cerchi e dove",
+  cv: "Il tuo CV",
+}
+type StepId = keyof typeof STEPS
 
 /** `vaultReady`: la cassaforte si è già aperta da sola (spec 2026-11-12), il passo della master password si salta. */
 export default function Wizard({
@@ -38,8 +44,16 @@ export default function Wizard({
 }: {
   vaultReady?: boolean
 }) {
-  const [step, setStep] = useState(vaultReady ? 1 : 0)
-  const first = vaultReady ? 1 : 0
+  const [step, setStep] = useState<StepId>(vaultReady ? "ai" : "vault")
+  const [withChoice, setWithChoice] = useState(false)
+  const order: StepId[] = [
+    ...(vaultReady ? [] : ["vault" as const]),
+    "ai",
+    ...(withChoice ? ["choice" as const] : []),
+    "profile",
+    "wishes",
+    "cv",
+  ]
   const [password, setPassword] = useState("")
   const [confirm, setConfirm] = useState("")
   const [name, setName] = useState("")
@@ -47,7 +61,24 @@ export default function Wizard({
   const [roles, setRoles] = useState("")
   const [zone, setZone] = useState<string | null>(null)
   const queryClient = useQueryClient()
-  const next = () => setStep((s) => s + 1)
+  const next = () => setStep((s) => order[order.indexOf(s) + 1] ?? s)
+  // dopo «Collega l'AI»: il passo della scelta compare solo se c'è un modello collegato da scegliere
+  // niente doppio clic mentre si legge la scelta da fare: blocco sincrono (regola 51) e pulsanti spenti
+  const [checking, setChecking] = useState(false)
+  const checkingRef = useRef(false)
+  const afterAi = async () => {
+    if (checkingRef.current) return
+    checkingRef.current = true
+    setChecking(true)
+    const list = await queryClient
+      .fetchQuery({ ...firstChoiceQuery, staleTime: 0 })
+      .catch(() => [])
+    const ask = pendingChoices(list).length > 0
+    checkingRef.current = false
+    setChecking(false)
+    setWithChoice(ask)
+    setStep(ask ? "choice" : "profile")
+  }
   const navigate = useNavigate()
   useEffect(startOnboarding, []) // il giro resta a schermo fino a «Fine» (F5)
   const finish = () => {
@@ -96,10 +127,10 @@ export default function Wizard({
       <div>
         <h1 className="text-2xl font-bold">Iniziamo con SearchJob</h1>
         <p className="text-muted-foreground">
-          Passo {step + 1 - first} di {STEPS.length - first}: {STEPS[step]}
+          Passo {order.indexOf(step) + 1} di {order.length}: {STEPS[step]}
         </p>
       </div>
-      {step === 0 && (
+      {step === "vault" && (
         <form
           className="flex flex-col gap-3"
           onSubmit={(e) => {
@@ -134,7 +165,7 @@ export default function Wizard({
           </Button>
         </form>
       )}
-      {step === 1 && (
+      {step === "ai" && (
         <div className="flex flex-col gap-3">
           <p className="text-sm">
             L'AI legge i documenti, valuta gli annunci e scrive le lettere.
@@ -143,14 +174,26 @@ export default function Wizard({
           </p>
           <KeysSection only="ai" />
           <div className="flex gap-2">
-            <Button onClick={next}>Continua</Button>
-            <Button variant="ghost" onClick={next}>
+            <Button onClick={afterAi} disabled={checking}>
+              Continua
+            </Button>
+            <Button variant="ghost" onClick={afterAi} disabled={checking}>
               Salta
             </Button>
           </div>
         </div>
       )}
-      {step === 2 && (
+      {step === "choice" && (
+        <div className="flex flex-col gap-3">
+          <FirstChoiceCard onDone={() => setStep("profile")} />
+          <div className="flex gap-2">
+            <Button variant="ghost" onClick={() => setStep("profile")}>
+              Salta
+            </Button>
+          </div>
+        </div>
+      )}
+      {step === "profile" && (
         <form
           className="flex flex-col gap-3"
           onSubmit={(e) => {
@@ -173,7 +216,7 @@ export default function Wizard({
           </Button>
         </form>
       )}
-      {step === 3 && (
+      {step === "wishes" && (
         <form
           className="flex flex-col gap-3"
           onSubmit={(e) => {
@@ -204,7 +247,7 @@ export default function Wizard({
           </div>
         </form>
       )}
-      {step === 4 && profileId && (
+      {step === "cv" && profileId && (
         <div className="flex flex-col gap-3">
           <p className="text-sm">
             Carica il tuo CV o altri documenti: SearchJob li legge e compila il

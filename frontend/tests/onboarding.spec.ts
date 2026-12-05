@@ -11,6 +11,10 @@ test("completa wizard saltando provider e cv arriva al profilo", async ({
     initialized = true
     return route.fulfill({ json: { initialized: true, unlocked: true } })
   })
+  // nessun modello collegato da scegliere: il passo «Con quale AI leggere foto e siti» non compare
+  await page.route("**/api/v1/ai/first-choice", (route) =>
+    route.fulfill({ json: [] }),
+  )
   await page.goto("/")
   await page.getByText("Iniziamo con SearchJob").waitFor()
   await page
@@ -39,6 +43,62 @@ test("completa wizard saltando provider e cv arriva al profilo", async ({
   await expect(page.getByText("Passo 5 di 5: Il tuo CV")).toBeVisible()
   await page.getByRole("button", { name: "Salta" }).click()
   await expect(page.getByRole("heading", { name, exact: true })).toBeVisible()
+})
+
+test("con un modello da scegliere il giro chiede con quale AI leggere foto e siti", async ({
+  page,
+}) => {
+  let initialized = false
+  await page.route("**/api/v1/vault/status", (route) =>
+    route.fulfill({ json: { initialized, unlocked: initialized } }),
+  )
+  await page.route("**/api/v1/vault/setup", (route) => {
+    initialized = true
+    return route.fulfill({ json: { initialized: true, unlocked: true } })
+  })
+  const local = {
+    connection_id: "00000000-0000-4000-8000-000000000001",
+    connection_label: "PC",
+    provider: "ollama",
+    model: "qwen3-vl:8b",
+    local: true,
+  }
+  let chosen = false
+  const saved: string[] = []
+  await page.route("**/api/v1/ai/first-choice", (route) =>
+    route.fulfill({
+      json: [
+        {
+          role: "lettore_foto",
+          label: "Lettore di foto",
+          functions: "Lettura di foto e scansioni",
+          chosen,
+          recommended: local,
+          options: [local],
+        },
+      ],
+    }),
+  )
+  await page.route("**/api/v1/ai/roles/lettore_foto", (route) => {
+    saved.push(route.request().method())
+    chosen = true
+    return route.fulfill({ json: { role: "lettore_foto", mode: "fisso" } })
+  })
+  await page.goto("/")
+  await page.getByText("Iniziamo con SearchJob").waitFor()
+  await page
+    .getByLabel("Master password (almeno 8 caratteri)")
+    .fill("password-sicura-1")
+  await page.getByLabel("Ripeti la master password").fill("password-sicura-1")
+  await page.getByRole("button", { name: "Continua" }).click()
+  await page.getByRole("button", { name: "Salta" }).click()
+  await expect(
+    page.getByText("Passo 3 di 6: Con quale AI leggere foto e siti"),
+  ).toBeVisible()
+  await expect(page.getByLabel("PC · qwen3-vl:8b — sul PC")).toBeChecked()
+  await page.getByRole("button", { name: "Salva la scelta" }).click()
+  await expect(page.getByText("Passo 4 di 6: Il tuo profilo")).toBeVisible()
+  expect(saved).toEqual(["PUT"])
 })
 
 test("cassaforte chiusa: schermo di blocco e «Apri»", async ({ page }) => {
