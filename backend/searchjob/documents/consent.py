@@ -27,6 +27,7 @@ _ASKS = {
 _PARSE = {kind: re.compile("^" + re.escape(text).replace(re.escape("{provider}"), "(?P<provider>.+)") + "$")
           for kind, text in _ASKS.items()}
 _NOT_READ = (None, "testo")  # testo già nel file (o nulla): la confidenza dell'OCR non dice niente
+NEEDS_IMAGE = "Il testo non si legge: per leggerlo serve l'immagine"
 
 
 def identity_type(doc: Document) -> str | None:
@@ -61,6 +62,13 @@ def in_doubt(doc: Document) -> bool:
     if not doc.category and not (doc.text or "").strip():
         return _scannable(doc.original_name)  # un .docx o un .txt vuoto non nasconde un documento d'identità
     return doc.read_method not in _NOT_READ and needs_help(doc.ocr_confidence) and classify(doc.text) is None
+
+
+def needs_image(doc: Document) -> bool:
+    """Foto o scansione da cui l'OCR non ha letto nulla: «solo il testo» manderebbe un testo vuoto. Dai valori salvati
+    dell'OCR (il testo di un documento d'identità è già tolto); stessa regola di `noOcrText` nel frontend."""
+    method = doc.read_method or ""
+    return _scannable(doc.original_name) and not doc.ocr_confidence and not method.startswith("testo")
 
 
 def sensitivity(doc: Document) -> tuple[Kind, str | None] | None:

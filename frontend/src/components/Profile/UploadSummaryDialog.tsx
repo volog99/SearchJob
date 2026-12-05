@@ -48,7 +48,18 @@ const AI_READING: Record<string, string> = {
   ai_immagine: "in cloud (anche l'immagine)",
 }
 
+const ANALYZED: Record<string, string> = { pc: "sul PC", cloud: "in cloud" }
+
+/** L'etichetta di lettura e, se non lo dice già, dove l'AI ha analizzato il testo. */
 export function readingQuality(d: UploadedDocument): string {
+  const label = readingLabel(d)
+  const place = ANALYZED[d.analyzed_on ?? ""]
+  return place && !label.includes(place)
+    ? `${label} · testo analizzato ${place}`
+    : label
+}
+
+function readingLabel(d: UploadedDocument): string {
   if (d.status === "errore") return "Non letto"
   if (d.status === "da_confermare")
     return "Da confermare: può essere un documento d'identità"

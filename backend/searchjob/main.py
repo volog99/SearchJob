@@ -8,6 +8,7 @@ from fastapi.routing import APIRoute
 from starlette.middleware.cors import CORSMiddleware
 
 from searchjob.api.main import api_router
+from searchjob.core.actor import ResetActor
 from searchjob.core.config import settings
 from searchjob.core.logs import setup_server_log
 from searchjob.core.tasks import start_worker
@@ -84,6 +85,7 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+app.add_middleware(ResetActor)  # l'ultimo aggiunto è il più esterno: si azzera prima di tutto il resto
 
 app.include_router(api_router, prefix=settings.API_V1_STR)
 if FRONTEND_DIR.is_dir():  # build del frontend copiata qui dal Dockerfile

@@ -52,5 +52,48 @@ def test_app_writes_start_and_stop(log_path: Path, monkeypatch: pytest.MonkeyPat
     assert "SearchJob acceso" in text and "SearchJob spento" in text
 
 
+def test_lines_of_a_request_carry_user_and_request(log_path: Path, client: TestClient,
+                                                  normal_user_token_headers: dict[str, str]) -> None:
+    """Ogni riga scritta durante una richiesta porta chi la fa e quale (anche dal thread dell'endpoint): «Indaga»
+    sceglie così le righe di chi indaga. Fuori da una richiesta l'etichetta è vuota."""
+    handler = logs.setup_server_log()
+    me = client.get(f"{settings.API_V1_STR}/users/me", headers=normal_user_token_headers).json()["id"]
+    client.post(f"{settings.API_V1_STR}/actions/log", headers=normal_user_token_headers,
+                json={"method": "POST", "path": "/api/v1/cv", "status": 500, "message": "RuntimeError: guasto"})
+    logging.getLogger("searchjob.prova").warning("fuori da una richiesta")
+    handler.flush()
+    lines = log_path.read_text(encoding="utf-8").splitlines()
+    assert any(f"[u={me} POST /api/v1/actions/log] errore tecnico" in line for line in lines)
+    assert any(line.endswith(": [u=- -] fuori da una richiesta") for line in lines)
+
+
+def test_each_request_starts_without_the_previous_user() -> None:
+    """Con il keep-alive due richieste di fila possono condividere il contesto: utente e richiesta della prima non
+    devono etichettare le righe della seconda (rotte pubbliche, righe prima dell'autenticazione)."""
+    import asyncio
+    import uuid
+
+    from searchjob.core.actor import actor, current_request, set_actor
+
+    async def second_request() -> tuple[object, object]:
+        set_actor(uuid.uuid4(), "POST /api/v1/cv")  # resto della richiesta di A
+        sent: list[object] = []
+
+        async def receive() -> dict[str, object]:
+            return {"type": "http.request", "body": b"", "more_body": False}
+
+        async def send(message: dict[str, object]) -> None:
+            sent.append(message)
+
+        scope = {"type": "http", "asgi": {"version": "3.0"}, "http_version": "1.1", "method": "GET",
+                 "scheme": "http", "path": "/api/v1/non-esiste", "raw_path": b"/api/v1/non-esiste",
+                 "query_string": b"", "root_path": "", "headers": [], "server": ("test", 80), "client": ("b", 1)}
+        await app(scope, receive, send)  # stessa attività, come uvicorn sulla stessa connessione
+        assert sent
+        return actor(), current_request()
+
+    assert asyncio.run(second_request()) == (None, None)
+
+
 def test_tests_never_write_the_real_log() -> None:
     assert settings.SERVER_LOG is False  # conftest.py: nessun file in data/ durante i test
