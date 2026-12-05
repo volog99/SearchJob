@@ -168,7 +168,8 @@ _TENANT = {
     "inrecruiting": r"[a-z0-9-]+", "workday": r"[a-z0-9-]+\.wd\d+/[A-Za-z0-9_-]+",
     "personio": r"[a-z0-9][a-z0-9-]*\.jobs\.personio\.(de|com)",
     # T11: l'azienda è un nome semplice, nel percorso o nel sottodominio della piattaforma
-    **dict.fromkeys(("ashby", "workable", "manatal"), r"[a-z0-9][a-z0-9._-]*"),
+    **dict.fromkeys(("ashby", "workable"), r"[a-z0-9][a-z0-9._-]*"),
+    "manatal": r"-?[a-z0-9][a-z0-9._-]*",  # esistono aziende col trattino iniziale (vedi `ats/detect`)
     **dict.fromkeys(("recruitee", "teamtailor", "breezy", "bamboohr", "pinpoint"), r"[a-z0-9][a-z0-9-]*"),
     # J4: bacheca di Factorial su uno dei suoi domini (elenco in `ats/detect.FACTORIAL_DOMAINS`), azienda su join.com
     "factorial": r"[a-z0-9][a-z0-9-]*\.factorial(?:hr)?\.(?:ae|be|ch|co|com|es|fr|it|ke|mx|pl|rs|ar|cl|co\.uk|"
