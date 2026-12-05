@@ -1,8 +1,13 @@
 # Guida di stile — SearchJob
 
+**In arrivo: variante F «Scuro preciso»** (sezione in fondo), che sostituisce la direzione A tappa per tappa con il
+ridisegno R1–R10 (spec `docs/superpowers/specs/2026-12-05-ridisegno-variante-f.md`). L'«Anteprima UI» dello spec
+principale è ora il prototipo della variante F. Finché R1 non è unita, nell'app valgono le regole della direzione A
+qui sotto.
+
 Direzione A «Grafite e ambra», approvata dal proprietario il 10/11/2026. Solo tema scuro. Questo file è il
 riferimento breve: i dettagli (contrasti, ogni pagina, ogni attesa) sono nella spec
-`docs/superpowers/specs/2026-11-10-rifacimento-grafica.md`; il mockup è l'«Anteprima UI» nello spec principale.
+`docs/superpowers/specs/2026-11-10-rifacimento-grafica.md`.
 
 ## Principi
 - Un solo colore d'azione (ambra); il verdeacqua è la voce dell'AI; i colori di stato hanno sempre icona o testo.
@@ -89,10 +94,11 @@ orari e importi in mono, «Salvato alle 14:32» invece di una spunta muta.
 Controllo: `grep -rn "gradient\|shadow-xl\|shadow-2xl\|dark:\|Nessun dato\|Inserisci qui" frontend/src` → 0 fuori
 da `skeleton.tsx`.
 
-## Variante F «Scuro preciso» (prototipo, non ancora nell'app)
-Proposta in prova in `docs/design/prototipo/` (PR 96). Finché l'utente non la porta nell'app valgono le regole
-sopra. Le regole della variante sono scritte in un solo posto, il commento «REGOLE GRAFICHE» in cima alla sezione
-variante F di `prototipo/preciso.css`; in breve:
+## Variante F «Scuro preciso» (prototipo; entra nell'app con R1–R10)
+Prototipo in `docs/design/prototipo/` (PR 96, allineato all'artefatto dell'utente il 05/12/2026). Token in OKLCH,
+file `frontend/src/styles/tokens.css`, lint dei colori e tappe: spec `2026-12-05-ridisegno-variante-f.md` §2. Le
+regole della variante sono scritte nel commento «REGOLE GRAFICHE» in cima alla sezione variante F di
+`prototipo/preciso.css`; in breve:
 - **Tinte per significato**, solo sui riquadri di pagina e mai sulle finestre: ghiaccio = tempo e scadenze, salvia =
   valutazione, sabbia = ricerche e fonti. Catalogo titolo → tinta e controllo automatico in `prototipo/tinte.py`.
 - **Arancio = lancetta**, un solo uso: il segno di riferimento su una scala (l'ora, la soglia, il tetto di spesa).
@@ -102,5 +108,9 @@ variante F di `prototipo/preciso.css`; in breve:
 - **Caratteri dentro l'app** (Inter e Geist Mono, OFL, sottoinsieme latino in `prototipo/fonts/`); Geist Mono solo
   per chiavi, codici e file. Scala 12 / 13 / 14 / 15–16 / 20 / 26 / 44.
 - **Spazi** 4/8/12/16/24/32; dal titolo della pagina al contenuto 24 px; larghezze piena o di lettura (760 px).
+- **Movimento:** una curva `(.2,0,0,1)`, 160–240 ms, 70 ms tra elementi; dissolvenza di 160 ms tra le pagine; con
+  `prefers-reduced-motion` stato finale subito.
+- **Voto 1–10 con quadrante** (scelta dell'utente, 05/12/2026): 10 tacche e lancetta arancio; 1–4 spento, 5–6
+  chiaro, 7–10 pieno, il 10 con doppio anello.
 - **Riduzione** fino al 200 % del browser e «Dimensione del testo» in Impostazioni: sotto 1200 px effettivi la barra
   laterale mostra solo le icone, sotto 900 px elenco e dettaglio vanno uno sopra l'altro.
