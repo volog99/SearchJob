@@ -1,6 +1,6 @@
 // Cerca un'azienda per nome nel catalogo locale e propone l'indirizzo del suo sito di selezione (piano
 // fonti-mappa F2). Scegliere riempie solo il campo: la fonte la aggiunge l'utente. Senza catalogo non compare nulla.
-import { useQuery } from "@tanstack/react-query"
+import { keepPreviousData, useQuery } from "@tanstack/react-query"
 import { useState } from "react"
 
 import { SourcesService } from "@/client"
@@ -22,6 +22,7 @@ export default function AtsCompanySearch({
     queryFn: () =>
       SourcesService.searchAtsCompanies({ query: { q } }).then((r) => r.data),
     enabled: q.length >= 2,
+    placeholderData: keepPreviousData,
   })
   return (
     <div className="flex flex-col gap-1">
