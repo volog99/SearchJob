@@ -321,10 +321,6 @@ class JsonLdAdapter:
     kind = "jsonld"
 
     def fetch(self, source: Source, query: SearchQuery, *, client: httpx.Client) -> list[RawJob]:
-        from searchjob.jobs import (
-            render,  # import ritardato: render → manual → questo modulo
-        )
-
         url = source.config.get("url")
         if not url:
             raise ValueError("Indica l'indirizzo della pagina degli annunci")
@@ -336,10 +332,8 @@ class JsonLdAdapter:
         broken: list[httpx.HTTPError] = []
         for page in pages:  # l'attesa per dominio la fa già fetch_page: una sola per pagina (P9)
             try:
-                if page == url and source.config.get(render.SERVE_JS):  # si riempie con JavaScript: col browser
-                    html, found = render.read_page(page, None, self.kind, client=client, robots=robots,
-                                                   company=source.name or None)
-                    jobs.extend(extract_jobpostings(html, page) + found)
+                if page == url:
+                    jobs.extend(self._main_page(source, url, client, robots))
                 else:
                     jobs.extend(extract_jobpostings(fetch_page(page, client, robots), page))
             except PermissionError:
@@ -351,6 +345,23 @@ class JsonLdAdapter:
             raise broken[0]  # nessuna pagina leggibile (rete giù): la fonte va in errore, non «0 annunci»
         roles = expand_roles(query.roles)
         return [j for j in jobs if matches_roles(j.title, roles)]
+
+    def _main_page(self, source: Source, url: str, client: httpx.Client,
+                   robots: dict[str, urllib.robotparser.RobotFileParser]) -> list[RawJob]:
+        """La pagina configurata e i feed RSS/Atom degli annunci che dichiara (spec js-formati §5). Un sito `serve_js`
+        passa sempre dal browser (scelta dell'utente, §4): i feed si cercano nella pagina resa e si leggono in più."""
+        from searchjob.jobs import (
+            feeds,
+            render,  # import ritardato: render → manual → questo modulo
+        )
+
+        rendered: list[RawJob] = []
+        if source.config.get(render.SERVE_JS):  # si riempie con JavaScript: col browser
+            html, rendered = render.read_page(url, None, self.kind, client=client, robots=robots,
+                                              company=source.name or None)
+        else:
+            html = fetch_page(url, client, robots)
+        return extract_jobpostings(html, url) + rendered + feeds.read_feeds(html, url, client, robots, self.kind)
 
     @staticmethod
     def _with_ai(source: Source, query: SearchQuery, client: httpx.Client,
