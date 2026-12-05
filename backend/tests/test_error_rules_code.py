@@ -12,7 +12,8 @@ Le chiamate si confrontano col nome completo, risolvendo gli import del file (`f
 `import subprocess as sp` danno `subprocess.run`); i controlli hanno test propri su sorgenti finti (in fondo).
 Si seguono anche gli alias per assegnazione (`get = httpx.get`, `op = open`) e il `timeout` passato in posizione.
 Limiti (registro, errori 695 e 696): la mappa dei nomi vale per tutto il file, senza ambiti; non si seguono
-attributi (`self.get = httpx.get`), tuple, `:=`, `partial` e `getattr`; si guarda solo il codice scritto lì (una
+attributi (`self.get = httpx.get`), tuple, `:=`, `with … as`, `or`, `partial` e `getattr`; di `A if x else B` si
+guarda solo il primo ramo importato (anche per la posizione del timeout); si guarda solo il codice scritto lì (una
 rotta GET che chiama un servizio che scrive non si vede).
 """
 
@@ -36,6 +37,9 @@ def _trees(root: Path) -> Files:
                  for p in sorted(root.rglob("*.py")) if "alembic" not in p.parts)
 
 
+SESSIONS = {"requests.Session", "requests.session"}
+
+
 def _imports(tree: ast.Module) -> dict[str, str]:
     """Nome locale → nome completo: `import x as z` dà `z → x`, `from x import y as w` dà `w → x.y`. Gli import
     relativi tengono i punti (`.net.MailBox`), così un nome del progetto non si scambia per uno della libreria."""
@@ -49,20 +53,33 @@ def _imports(tree: ast.Module) -> dict[str, str]:
             module = "." * node.level + (node.module or "")
             for a in node.names:
                 names[a.asname or a.name] = f"{module}.{a.name}"
-    # alias per assegnazione, nell'ordine del sorgente (`b = a` dopo `a = httpx.get`); il risultato di una chiamata no
+    # alias per assegnazione, nell'ordine del sorgente (`b = a` dopo `a = httpx.get`); il risultato di una chiamata no,
+    # salvo una sessione di requests. In `A if x else B` vale il primo ramo che è un nome importato
     assigns = (n for n in ast.walk(tree) if isinstance(n, ast.Assign | ast.AnnAssign))
     for node in sorted(assigns, key=lambda n: n.lineno):
         targets = node.targets if isinstance(node, ast.Assign) else [node.target]
-        head = _dotted(node.value).split(".")[0] if node.value else ""
-        if head in names or head == "open":
-            full = _resolve(node.value, names)
+        value = node.value
+        for option in [value.body, value.orelse] if isinstance(value, ast.IfExp) else [value]:
+            if isinstance(option, ast.Call) and _resolve(option.func, names) in SESSIONS:
+                full = "requests.Session()"
+            elif option and ((head := _dotted(option).split(".")[0]) in names or head == "open"):
+                full = _resolve(option, names)
+            else:
+                continue
             names.update({t.id: full for t in targets if isinstance(t, ast.Name)})
+            break
     return names
 
 
 def _resolve(func: ast.expr, imports: dict[str, str]) -> str:
-    """Il nome completo della funzione chiamata: `Client()` dopo `from httpx import Client` è `httpx.Client`."""
+    """Il nome completo della funzione chiamata: `Client()` dopo `from httpx import Client` è `httpx.Client`.
+    `x.y` con `x` non importato (una variabile chiamata `requests`) non è di nessuna libreria: vuoto."""
+    if (isinstance(func, ast.Attribute) and isinstance(func.value, ast.Call)
+            and _resolve(func.value.func, imports) in SESSIONS):
+        return f"requests.Session().{func.attr}"
     head, dot, rest = _dotted(func).partition(".")
+    if dot and head not in imports:
+        return ""
     return imports.get(head, head) + dot + rest
 
 
@@ -94,9 +111,11 @@ def _is_true(expr: ast.expr | None) -> bool:
     return isinstance(expr, ast.Constant) and expr.value is True
 
 
-NETWORK = {*(f"{m}.{f}" for m in ("httpx", "httpx2", "requests")  # httpx2: il fork usato dal client MCP
-             for f in ("Client", "AsyncClient", "get", "post", "put", "patch", "delete", "head", "options", "request",
-                       "stream")),
+VERBS = ("get", "post", "put", "patch", "delete", "head", "options", "request")
+NETWORK = {*(f"{m}.{f}" for m in ("httpx", "httpx2")  # httpx2: il fork usato dal client MCP
+             for f in ("Client", "AsyncClient", "stream", *VERBS)),
+           # requests 2.34: `Session()` non accetta timeout, lo vogliono le sue richieste
+           *(f"{m}.{f}" for m in ("requests", "requests.Session()") for f in VERBS),
            *(f"imap_tools{m}.{f}" for m in ("", ".mailbox") for f in ("MailBox", "MailBoxStartTls", "MailBoxUnencrypted")),
            "smtplib.SMTP", "smtplib.SMTP_SSL", "imaplib.IMAP4", "imaplib.IMAP4_SSL", "urllib.request.urlopen",
            "http.client.HTTPConnection", "http.client.HTTPSConnection", "socket.create_connection"}
@@ -254,10 +273,27 @@ def test_20_check_ignores_local_names() -> None:
 def test_20_check_follows_assignment_aliases() -> None:
     code = ("import httpx\nimport requests\nfrom smtplib import SMTP\n"
             "get = httpx.get\nagain = get\nx = requests.get\nS: type = SMTP\n"
-            "def f():\n    C = httpx.Client\n    C()\n"
-            "get('u')\nagain('u')\nx('u')\nS('h')\n")
+            "def f():\n    C = httpx.Client\n    C()\n    a = httpx.get\n"
+            "get('u')\nagain('u')\nx('u')\nS('h')\nb = a\nb('u')\n")
     found, missing = _network_without_timeout(_src(code))
-    assert (found, len(missing)) == (5, 5)
+    assert (found, len(missing)) == (6, 6)
+
+
+def test_20_check_ignores_a_local_variable_named_like_a_library() -> None:
+    assert _network_without_timeout(_src("requests = {}\nrequests.get(k)\nx = requests.get\nx(k)\n")) == (0, [])
+
+
+def test_20_check_sees_requests_sessions() -> None:
+    code = ("import requests\nrequests.Session().get(u)\ns = requests.Session()\ns.post(u)\n"
+            "s.get(u, timeout=5)\nrequests.session().get(u)\nrequests.Client()\n")
+    assert _network_without_timeout(_src(code)) == (4, ["finto.py:2 requests.Session().get",
+                                                        "finto.py:4 requests.Session().post",
+                                                        "finto.py:6 requests.Session().get"])
+
+
+def test_20_check_follows_a_conditional_alias() -> None:
+    code = "import smtplib\nbox = smtplib.SMTP_SSL if ssl else smtplib.SMTP\nbox(h)\n"
+    assert _network_without_timeout(_src(code))[0] == 1
 
 
 def test_20_check_assignment_of_a_result_is_not_an_alias() -> None:
