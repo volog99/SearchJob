@@ -121,6 +121,30 @@ def test_periodic_poll_saves_labels_hourly(db: Session, monkeypatch) -> None:  #
     assert db.get(JobMatch, job.id).labels == []  # type: ignore[union-attr]
 
 
+def test_one_failing_profile_does_not_stop_the_others(db: Session, monkeypatch) -> None:  # noqa: ANN001
+    from searchjob.jobs import sources
+    from searchjob.profiles.models import Profile
+
+    owner = db.exec(select(User)).first()
+    p = Profile(owner_id=owner.id, name=f"Rotto {uuid.uuid4().hex[:12]}")  # type: ignore[union-attr]
+    db.add(p)
+    db.commit()
+    done: list[uuid.UUID] = []
+
+    def flaky(session: Session, profile_id: uuid.UUID, *a: object) -> int:
+        if profile_id == p.id:
+            raise RuntimeError("database occupato")
+        done.append(profile_id)
+        return 0
+
+    for module, name in ((freshness, "save_fresh_labels"), (sources, "ensure_default_sources")):
+        done.clear()
+        monkeypatch.setattr(module, name, flaky)
+        monkeypatch.setattr(freshness, "_last_poll", 0.0)
+        freshness.poll() if module is freshness else sources.ensure_defaults_for_all(db)
+        assert len(done) == len(db.exec(select(Profile.id)).all()) - 1  # tutti gli altri profili
+
+
 def test_search_end_saves_labels_and_never_fails_for_them(db: Session, monkeypatch) -> None:  # noqa: ANN001
     from searchjob.actions import service as actions
     from searchjob.jobs import search

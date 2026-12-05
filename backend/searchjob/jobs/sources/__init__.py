@@ -1,5 +1,6 @@
 """Registro degli adattatori delle fonti e normalizzazione dell'annuncio grezzo."""
 
+import logging
 import re
 import uuid
 from datetime import UTC, datetime
@@ -101,7 +102,11 @@ def ensure_defaults_for_all(session: Session) -> None:
     from searchjob.profiles.models import Profile
 
     for profile_id in session.exec(select(Profile.id)).all():
-        ensure_default_sources(session, profile_id)
+        try:
+            ensure_default_sources(session, profile_id)
+        except Exception:  # noqa: BLE001 - un profilo che non riesce non ferma gli altri né l'avvio
+            session.rollback()
+            logging.getLogger("searchjob").exception("Fonti predefinite non aggiunte a un profilo")
 
 
 # Fonti che senza la chiave API non possono leggere nulla: restano spente o vengono saltate, mai «errore».

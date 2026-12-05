@@ -4,6 +4,7 @@ L'elenco degli annunci le ricalcola su copie a ogni lettura (cambiano col passar
 sempre giuste); il job periodico e la fine di ogni ricerca le salvano, così anche le altre viste che leggono il
 punteggio salvato (cruscotto, riepilogo, esportazione, assistente) restano allineate."""
 
+import logging
 import time
 import uuid
 from collections.abc import Sequence
@@ -58,7 +59,11 @@ def poll() -> None:
 
     with Session(engine) as session:
         for profile_id in session.exec(select(Profile.id)).all():
-            save_fresh_labels(session, profile_id)
+            try:
+                save_fresh_labels(session, profile_id)
+            except Exception:  # noqa: BLE001 - un profilo che non riesce non ferma gli altri
+                session.rollback()
+                logging.getLogger("searchjob").exception("Etichette degli annunci non salvate per un profilo")
 
 
 tasks.register_periodic(poll)
