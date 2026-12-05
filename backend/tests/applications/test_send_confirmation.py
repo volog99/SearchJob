@@ -1,7 +1,7 @@
 """Collaudo C0a e C0c: nessun invio verso terzi senza una conferma esplicita lato server.
 
 Decisione del capo del 05/12/2026: «Candidatura veloce» prepara un'anteprima (destinatario, allegati, oggetto, testo)
-e l'invio parte solo da «Invia davvero» (`POST /applications/{id}/send` con l'id di quell'anteprima). Vale per
+e l'invio parte solo da «Conferma» (`POST /applications/{id}/send` con l'id di quell'anteprima). Vale per
 l'email e per il modulo web in «manuale»; «approvazione» resta com'è; le spontanee in modalità C restano automatiche.
 Provider, posta e invio finti (`tests/fakes/`): nessuna email né modulo partono davvero.
 """
@@ -103,12 +103,18 @@ def test_a_apply_route_never_sends_the_email_without_a_confirmation(
     assert preview["channel"] == "email" and preview["recipient"] == "hr@azienda-finta.example"
     assert "Carrellista" in preview["subject"] and "sono un carrellista con patente B." in preview["body"]
     assert len(preview["attachments"]) == 1 and preview["attachments"][0].endswith(".pdf")
+    # C0d: la candidatura completa, con ruolo e tipo di ogni allegato; il CV si apre dall'archivio
+    [cv] = preview["files"]
+    assert (cv["name"], cv["kind"], cv["mime"]) == (preview["attachments"][0], "cv", "application/pdf")
+    opened = client.get(f"{API}/documents/{cv['document_id']}/download", headers=h)
+    assert opened.status_code == 200 and opened.content.startswith(b"%PDF")
+    assert preview["fields"] == []  # i campi compilati valgono solo per il modulo web
     # «Riprova», «Invia comunque» e un secondo clic non inviano: l'anteprima resta quella
     again = client.post(f"{API}/applications/{out['id']}/confirm", headers=h, json={"accept_risk": True})
     assert again.json()["status"] == "anteprima" and again.json()["preview"]["id"] == preview["id"]
     assert client.post(f"{API}/profiles/{profile.id}/jobs/{job.id}/apply", headers=h).json()["status"] == "anteprima"
     assert mail.sent == []
-    # «Invia davvero» invia proprio quell'anteprima, una volta sola
+    # «Conferma» invia proprio quell'anteprima, una volta sola
     sent = client.post(f"{API}/applications/{out['id']}/send", headers=h, json={"preview_id": preview["id"]})
     assert sent.status_code == 200 and sent.json()["status"] == "inviata", sent.text
     assert [(m["to"], m["subject"], m["body"], m["attachments"]) for m in mail.sent] == [
@@ -181,16 +187,19 @@ def test_b_default_manual_mode_never_submits_the_form_without_a_confirmation(
     preview = out["preview"]
     assert preview["recipient"] == "https://lavora.azienda-finta.example/candidati" and preview["subject"] is None
     assert "lettera finta per il modulo." in preview["body"] and preview["attachments"] == ["CV.pdf"]
+    # C0d: cosa verrà caricato (ruolo e tipo) e compilato; profilo vuoto: nessun dato da compilare, niente rotto
+    assert [(f["name"], f["kind"], f["mime"]) for f in preview["files"]] == [("CV.pdf", "cv", "application/pdf")]
+    assert [f["label"] for f in preview["fields"]] == ["Nome", "Cognome"]  # dal nome del profilo, il resto è vuoto
     sent = client.post(f"{API}/applications/{out['id']}/send", headers=h, json={"preview_id": preview["id"]})
     assert sent.status_code == 200, sent.text
-    assert form_calls == [True]  # solo «Invia davvero» compila e invia
+    assert form_calls == [True]  # solo «Conferma» compila e invia
 
 
 def test_b_send_opens_the_form_page_shown_in_the_preview(
         client: Any, superuser_token_headers: dict[str, str], db: Session, mail: FakeMailer,
         form_calls: list[bool], form_urls: list[str | None]) -> None:
     """Revisione #130: l'annuncio riletto dopo l'anteprima con un altro indirizzo del modulo non cambia la pagina
-    che «Invia davvero» compila: si apre quella mostrata nella finestra."""
+    che «Conferma» compila: si apre quella mostrata nella finestra."""
     h = superuser_token_headers
     profile = _profile(client, h, db)
     shown_url = "https://lavora.azienda-finta.example/candidati"
@@ -207,7 +216,7 @@ def test_b_send_opens_the_form_page_shown_in_the_preview(
 
 def test_b_form_task_opens_the_url_it_was_given(db: Session, monkeypatch: pytest.MonkeyPatch,
                                                 client: Any, superuser_token_headers: dict[str, str]) -> None:
-    """Il lavoro del modulo apre la pagina ricevuta da «Invia davvero», non quella attuale dell'annuncio."""
+    """Il lavoro del modulo apre la pagina ricevuta da «Conferma», non quella attuale dell'annuncio."""
     import sys
     import types
     from contextlib import nullcontext

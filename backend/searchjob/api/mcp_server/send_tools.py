@@ -28,7 +28,7 @@ from searchjob.profiles import Sheet
 from searchjob.settings.service import get_settings
 
 TTL = timedelta(minutes=10)  # il codice vale poco: il riepilogo deve essere appena stato mostrato
-FORM_PREVIEW = ("Modulo preparato ma non inviato: rivedi l'anteprima in SearchJob → Candidature e premi «Invia davvero» "
+FORM_PREVIEW = ("Modulo preparato ma non inviato: rivedi l'anteprima in SearchJob → Candidature e premi «Conferma» "
                 "(decisione del 05/12/2026: il modulo in «manuale» parte solo da lì)")
 NO_ID = "Nessun documento d'identità viene allegato da qui: se l'annuncio lo chiede, si conferma in SearchJob"
 RETRY = ("Manca il codice_conferma di questo riepilogo, oppure è scaduto, già usato o di un altro invio: niente è "

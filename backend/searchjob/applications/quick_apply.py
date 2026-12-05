@@ -1,4 +1,4 @@
-"""Candidatura veloce: il clic prepara l'anteprima, l'invio parte solo da «Invia davvero» (`applications.send`).
+"""Candidatura veloce: il clic prepara l'anteprima, l'invio parte solo da «Conferma» (`applications.send`).
 
 Si ferma in «serve intervento» se qualcosa non è sicuro. Il server MCP invia subito il materiale già mostrato e
 confermato con il codice (`prepared`); il modulo in «approvazione» si compila e aspetta la conferma, come prima."""
@@ -136,7 +136,7 @@ def quick_apply(session: Session, profile: Any, job_id: uuid.UUID, *, user_email
         raise LookupError("Annuncio non trovato")
     if existing:
         if existing.status == preview_mod.KIND and prepared is None:
-            return existing  # anteprima pronta: la invia solo «Invia davvero» (`send.send_preview`)
+            return existing  # anteprima pronta: la invia solo «Conferma» (`send.send_preview`)
         updated = existing.updated_at.replace(tzinfo=UTC) if existing.updated_at.tzinfo is None else existing.updated_at
         stale = existing.status in IN_PROGRESS and datetime.now(UTC) - updated > STALE
         if existing.status not in RESTARTABLE and not stale:
@@ -244,10 +244,11 @@ def _run(session: Session, profile: Any, app: Application, job: Job, user_email:
         strength = next((x for x in [*(s.name for s in sheet.skills), *(w.position for w in sheet.work)] if x), None)
         if strength:
             subject = f"Candidatura: {posting.title or 'posizione aperta'} — {strength}" + (f" — {name}" if name else "")
-    if not send_now:  # il clic prepara soltanto: l'invio parte da «Invia davvero» con l'id di questa anteprima
+    if not send_now:  # il clic prepara soltanto: l'invio parte da «Conferma» con l'id di questa anteprima
         preview_mod.save(session, app, channel="email", recipient=posting.apply_email, subject=subject, body=body,
                          attachments=[attachment_name(d, i) for i, d in enumerate(docs)],
-                         cv_document_id=prepared.cv_document_id, identity_document_ids=[d.id for d in docs[1:]])
+                         cv_document_id=prepared.cv_document_id, identity_document_ids=[d.id for d in docs[1:]],
+                         kinds=["cv", *("identita" for _ in docs[1:])])
         app.status, app.reason, app.channel, app.updated_at = preview_mod.KIND, None, "email", datetime.now(UTC)
         _event(session, app, preview_mod.KIND)
         session.add(app)

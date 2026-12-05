@@ -79,7 +79,7 @@ def start_form_application(session: Session, app: Application, job: Job, *, subm
                            url: str | None = None) -> Application:
     """Controlli prima del browser, poi il task `application.form`.
 
-    `url`: la pagina del modulo mostrata nell'anteprima («Invia davvero»): si apre quella, anche se nel frattempo
+    `url`: la pagina del modulo mostrata nell'anteprima («Conferma»): si apre quella, anche se nel frattempo
     l'annuncio è stato riletto con un indirizzo diverso."""
     posting = JobPosting.model_validate(job.data)
     url = url or posting.apply_url or job.url or ""
@@ -94,7 +94,7 @@ def start_form_application(session: Session, app: Application, job: Job, *, subm
 def form_preview(session: Session, profile: Any, app: Application, job: Job) -> Application:
     """Modulo in «manuale»: CV e lettera preparati e conservati (cifrati), anteprima salvata, nessun browser.
 
-    «Invia davvero» (`applications.send`) avvia poi il modulo con proprio questi file (`_approved_files`)."""
+    «Conferma» (`applications.send`) avvia poi il modulo con proprio questi file (`_approved_files`)."""
     posting = JobPosting.model_validate(job.data)
     url = posting.apply_url or job.url or ""
     app.channel = "form"
@@ -114,7 +114,7 @@ def form_preview(session: Session, profile: Any, app: Application, job: Job) -> 
         for folder in {Path(f).parent for f in files.values()}:  # CV e lettera in chiaro: mai lasciati sul disco
             shutil.rmtree(folder, ignore_errors=True)
     preview_mod.save(session, app, channel="form", recipient=url, subject=None, body="\n\n".join(letter),
-                     attachments=[Path(f).name for f in files.values()])
+                     attachments=[Path(f).name for f in files.values()], kinds=list(files))
     return _set(session, app, preview_mod.KIND, None)
 
 

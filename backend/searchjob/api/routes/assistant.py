@@ -180,9 +180,9 @@ def _run_proposal(session: SessionDep, user: Any, profile: Profile, proposal: di
             app = quick_apply(session, profile, job_id, user_email=user.email)
         except (ValueError, LookupError):
             raise HTTPException(404, "Annuncio non trovato") from None
-        if app.status == "anteprima":  # il clic dell'Assistente prepara soltanto: l'invio è «Invia davvero» (C0c)
+        if app.status == "anteprima":  # il clic dell'Assistente prepara soltanto: l'invio è «Conferma» (C0c)
             return {"tipo": kind, "esito": app.status, "candidatura": str(app.id),
-                    "motivo": "Anteprima pronta: rivedila in Candidature e premi «Invia davvero»"}
+                    "motivo": "Anteprima pronta: rivedila in Candidature e premi «Conferma»"}
         return {"tipo": kind, "esito": app.status, "motivo": app.reason}
     if kind == "segnalazione":
         session.add(Feedback(user_id=user.id, profile_id=profile.id, text=str(proposal.get("testo") or "")[:4000]))

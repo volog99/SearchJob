@@ -216,7 +216,7 @@ comportarsi come le altre.
   in `backend/confini-base.txt` e, quando scendono, la base si abbassa.
 - **Invio di una candidatura (dal 05/12/2026, collaudo C0c):** «Candidatura veloce» (`applications/quick_apply.py`)
   prepara soltanto: salva l'anteprima (destinatario, oggetto, testo, allegati) come evento `anteprima_invio`
-  (`applications/preview.py`) e mette la candidatura in `anteprima`. L'unico passo che invia è «Invia davvero»,
+  (`applications/preview.py`) e mette la candidatura in `anteprima`. L'unico passo che invia è «Conferma»,
   `POST /applications/{id}/send` con l'id di quell'anteprima (`applications/send.py`): invia proprio il materiale
   salvato, una volta sola; se non parte (cassaforte, account, tetto del giorno, posta) torna in `anteprima` col
   motivo. Vale per l'email e per il modulo in «manuale» (i file restano cifrati come `file_approvati`, il browser

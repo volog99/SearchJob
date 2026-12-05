@@ -90,7 +90,7 @@ def test_confirm_once(client: Any, chat: dict[str, Any], db: Session, monkeypatc
 
 def test_assistant_apply_only_prepares_the_preview(client: Any, chat: dict[str, Any], db: Session,
                                                    monkeypatch: pytest.MonkeyPatch) -> None:
-    """C0c: «Candidati» dall'Assistente non invia: prepara l'anteprima e dice dove premere «Invia davvero»."""
+    """C0c: «Candidati» dall'Assistente non invia: prepara l'anteprima e dice dove premere «Conferma»."""
     from searchjob.applications.models import Application
 
     job = Job(profile_id=uuid.UUID(chat["pid"]), data={"title": "Magazziniere"})
@@ -102,7 +102,7 @@ def test_assistant_apply_only_prepares_the_preview(client: Any, chat: dict[str, 
                                                              "job_id": str(job.id)}})
     mid = _events(_say(client, chat, "Candidami").text)[-1][1]["message"]["id"]
     out = client.post(f"{API}/chat-messages/{mid}/confirm", headers=chat["h"]).json()
-    assert out["esito"] == "anteprima" and "Invia davvero" in out["motivo"] and out["candidatura"] == str(ready.id)
+    assert out["esito"] == "anteprima" and "«Conferma»" in out["motivo"] and out["candidatura"] == str(ready.id)
 
 
 def test_message_without_proposal_cannot_be_confirmed(client: Any, chat: dict[str, Any]) -> None:

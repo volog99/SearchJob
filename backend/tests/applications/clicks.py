@@ -1,5 +1,5 @@
 """I due clic della candidatura veloce nei test (decisione del capo del 05/12/2026): «Candidatura veloce» prepara
-l'anteprima, «Invia davvero» la invia. Per i test del percorso d'invio, che prima partiva al primo clic."""
+l'anteprima, «Conferma» la invia. Per i test del percorso d'invio, che prima partiva al primo clic."""
 
 import uuid
 from typing import Any

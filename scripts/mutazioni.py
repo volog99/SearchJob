@@ -120,7 +120,7 @@ GUARDS = [
     Guard("errori-difetti-p5-d10", "searchjob/actions/investigate.py",
           "out[key] = without_exception_names(out[key])", "out[key] = out[key]",
           "tests/actions/test_investigate_log.py"),
-    # collaudo C0c: nessun invio senza «Invia davvero» sull'anteprima mostrata (errori-collaudo 1 e 2)
+    # collaudo C0c: nessun invio senza «Conferma» sull'anteprima mostrata (errori-collaudo 1 e 2)
     Guard("errori-collaudo 1", "searchjob/applications/send.py", "if shown.id != preview_id:", "if False:",
           "tests/applications/test_send_confirmation.py::test_a_send_needs_the_preview_that_was_shown"),
     Guard("errori-collaudo 1", "searchjob/applications/quick_apply.py",

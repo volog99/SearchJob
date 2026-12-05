@@ -13,6 +13,7 @@ from searchjob.applications import interview as _interview  # noqa: F401  (regis
 from searchjob.applications import mailer as mailer_mod
 from searchjob.applications import preview as preview_mod
 from searchjob.applications.forms import run as _form_run  # noqa: F401  (registra application.form)
+from searchjob.applications.forms.fields import preview_values
 from searchjob.applications.ics import interview_ics
 from searchjob.applications.models import (
     Application,
@@ -28,13 +29,25 @@ from searchjob.core.vault import VaultLocked, vault
 from searchjob.jobs.models import Job
 from searchjob.mail import replies as _replies  # noqa: F401  (lettura periodica delle risposte)
 from searchjob.models import Message
-from searchjob.profiles.models import get_owned_profile
+from searchjob.profiles.models import Profile, get_owned_profile
 
 router = APIRouter(tags=["applications"])
 
 
+class PreviewFileOut(BaseModel):
+    name: str
+    kind: str | None  # cv | lettera | identita
+    mime: str
+    document_id: uuid.UUID | None  # si apre dall'archivio (`/documents/{id}/download`)
+
+
+class PreviewFieldOut(BaseModel):
+    label: str
+    value: str
+
+
 class ApplicationPreviewOut(BaseModel):
-    """Ciò che partirà con «Invia davvero»: si invia proprio questo (`id` va ripetuto nell'invio)."""
+    """Ciò che partirà con «Conferma»: si invia proprio questo (`id` va ripetuto nell'invio)."""
     id: uuid.UUID
     channel: str  # email | form
     recipient: str  # indirizzo email o pagina del modulo
@@ -42,6 +55,8 @@ class ApplicationPreviewOut(BaseModel):
     body: str  # testo dell'email o lettera del modulo
     attachments: list[str]
     cv_document_id: uuid.UUID | None = None
+    files: list[PreviewFileOut] = []  # gli allegati con ruolo e tipo (C0d)
+    fields: list[PreviewFieldOut] = []  # modulo web: i dati del profilo che si compilano (C0d)
 
 
 class ApplicationOut(BaseModel):
@@ -68,9 +83,13 @@ def _preview(session: SessionDep, app: Application) -> ApplicationPreviewOut | N
     shown = preview_mod.latest(session, app) if app.status == preview_mod.KIND else None
     if shown is None:
         return None
+    profile = session.get(Profile, app.profile_id) if shown.channel == "form" else None
     return ApplicationPreviewOut(id=shown.id, channel=shown.channel, recipient=shown.recipient,
                                  subject=shown.subject, body=shown.body, attachments=shown.attachments,
-                                 cv_document_id=shown.cv_document_id)
+                                 cv_document_id=shown.cv_document_id,
+                                 files=[PreviewFileOut(**vars(f)) for f in preview_mod.files(session, shown)],
+                                 fields=[PreviewFieldOut(label=k, value=v)
+                                         for k, v in (preview_values(profile) if profile else [])])
 
 
 def _out(session: SessionDep, app: Application) -> ApplicationOut:
@@ -117,7 +136,7 @@ class SendPreviewIn(BaseModel):
 
 @router.post("/applications/{application_id}/send", response_model=ApplicationOut)
 def send(application_id: uuid.UUID, body: SendPreviewIn, session: SessionDep, user: CurrentUser) -> ApplicationOut:
-    """«Invia davvero»: l'unico passo che invia l'anteprima di «Candidatura veloce» (email o modulo in «manuale»)."""
+    """«Conferma»: l'unico passo che invia l'anteprima di «Candidatura veloce» (email o modulo in «manuale»)."""
     app = _owned_app(session, user, application_id)
     profile = get_owned_profile(session, user, app.profile_id)
     try:
