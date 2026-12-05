@@ -252,7 +252,7 @@ def test_search_api(client, superuser_token_headers, normal_user_token_headers) 
         s.exec(delete(tasks.Task))  # type: ignore[call-overload]
         s.commit()
     api, h = settings.API_V1_STR, superuser_token_headers
-    pid = client.post(f"{api}/profiles/", json={"name": f"ApiRicerca {uuid.uuid4().hex[:6]}"}, headers=h).json()["id"]
+    pid = client.post(f"{api}/profiles/", json={"name": f"ApiRicerca {uuid.uuid4().hex[:12]}"}, headers=h).json()["id"]
     assert client.get(f"{api}/profiles/{pid}/search/last", headers=h).json() is None
     first = client.post(f"{api}/profiles/{pid}/search", headers=h).json()
     second = client.post(f"{api}/profiles/{pid}/search", headers=h).json()

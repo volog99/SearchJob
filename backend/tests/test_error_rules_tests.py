@@ -161,3 +161,65 @@ def test_472_check_sees_a_symbol_moved_away() -> None:
 def test_480_check_sees_the_arrow() -> None:
     assert _unprintable('print("fatto \\u2192 file")\n') != []  # prepr: ok, codice finto del test
     assert _unprintable('print("fatto, è così «ok»")\n') == []  # prepr: ok, codice finto del test
+
+
+# E3, date e valori casuali nei test:
+# - 31: niente `.replace(month=…)` o `year=` per costruire date (finiscono nel passato);
+# - 80: «adesso» non si calcola al caricamento del file;
+# - 305: un suffisso casuale che deve essere unico ha almeno 12 caratteri;
+# - 531: nei test MCP il numero di un segnaposto dipende dai test di prima: si confronta con un'espressione.
+_NOW = {"now", "today", "utcnow"}
+
+
+def _shifted_dates(source: str) -> list[int]:
+    return [n.lineno for n in ast.walk(ast.parse(source)) if isinstance(n, ast.Call)
+            and isinstance(n.func, ast.Attribute) and n.func.attr == "replace"
+            and any(k.arg in ("month", "year") for k in n.keywords)]
+
+
+def _module_level_now(source: str) -> list[int]:
+    found = []
+    for node in ast.parse(source).body:
+        if isinstance(node, (ast.Assign, ast.AnnAssign)) and node.value is not None:
+            found += [node.lineno for c in ast.walk(node.value) if isinstance(c, ast.Call)
+                      and (chain := _chain(c.func))[-1:] and chain[-1] in _NOW
+                      and {"datetime", "date"} & set(chain[:-1])]
+    return found
+
+
+def _short_suffixes(source: str) -> list[int]:
+    return [source[: m.start()].count("\n") + 1
+            for m in re.finditer(r"uuid4\(\)\.hex\[:(\d+)\]", source) if int(m[1]) < 12]
+
+
+def _fixed_placeholders(source: str) -> list[int]:
+    return [source[: m.start()].count("\n") + 1 for m in re.finditer(r"<(?:TEL|EMAIL|PERSONA|NOME)_\d+>", source)]
+
+
+def _bad(check, root: Path = TESTS) -> list[str]:  # type: ignore[no-untyped-def]
+    this = Path(__file__).name  # qui ci sono i sorgenti finti con gli errori
+    return [f"{name}:{line}" for name, source in _files(root) if name != this for line in check(source)]
+
+
+def test_31_test_dates_are_not_built_with_replace_month_or_year() -> None:
+    assert _bad(_shifted_dates) == [], "date di test con replace(month/year) (regola 31): scrivile esplicite"
+    assert _shifted_dates("a = now.replace(month=1)\nb = now.replace(hour=9)\n") == [1]
+
+
+def test_80_now_is_not_computed_when_the_test_file_loads() -> None:
+    assert _bad(_module_level_now) == [], "«adesso» calcolato al caricamento (regola 80): dentro il test"
+    wrong = "NOW = datetime.now(UTC)\nTODAY: str = date.today().isoformat()\n"
+    assert _module_level_now(wrong) == [1, 2]
+    assert _module_level_now("NOW = datetime(2026, 11, 1)\ndef f():\n    now = datetime.now(UTC)\n") == []
+
+
+def test_305_random_suffixes_have_at_least_12_characters() -> None:
+    assert _bad(_short_suffixes) == [], "suffisso casuale corto (regola 305): usa hex[:12]"
+    assert _short_suffixes("n = f'X {uuid.uuid4().hex[:6]}'\n") == [1]
+    assert _short_suffixes("n = f'X {uuid.uuid4().hex[:12]}'\n") == []
+
+
+def test_531_mcp_placeholders_are_not_compared_with_a_fixed_number() -> None:
+    assert _bad(_fixed_placeholders, TESTS / "mcp_server") == [], "segnaposto con numero fisso (regola 531)"
+    assert _fixed_placeholders("assert link == 'https://wa.me/<TEL_1>'\n") == [1]
+    assert _fixed_placeholders("assert re.search(r'<TEL_\\d+>', link)\n") == []

@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import useCustomToast from "@/hooks/useCustomToast"
+import { formatDate } from "@/lib/dates"
 import { K } from "@/lib/queryKeys"
 import { handleError } from "@/utils"
 
@@ -52,9 +53,7 @@ export default function Relationship({
       </h3>
       <p className="text-sm text-muted-foreground">
         Ultimo contatto:{" "}
-        {lastContact
-          ? new Date(lastContact).toLocaleDateString("it-IT")
-          : "nessuno registrato"}
+        {lastContact ? formatDate(lastContact) : "nessuno registrato"}
       </p>
       <div className="grid gap-1">
         <Label htmlFor="contatto-legame">Forza del legame</Label>

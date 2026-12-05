@@ -16,6 +16,7 @@ import {
 } from "@/components/ui/sheet"
 import useCustomToast from "@/hooks/useCustomToast"
 import { useFocusReturn } from "@/hooks/useFocusReturn"
+import { formatDate } from "@/lib/dates"
 import { K } from "@/lib/queryKeys"
 import { handleError } from "@/utils"
 import CallDialog from "./CallDialog"
@@ -132,8 +133,7 @@ export default function ContactSheet({
                 )}
                 {c.expires_at && (
                   <Badge variant="outline">
-                    Scade il{" "}
-                    {new Date(c.expires_at).toLocaleDateString("it-IT")}
+                    Scade il {formatDate(c.expires_at)}
                   </Badge>
                 )}
               </div>

@@ -20,6 +20,7 @@ from searchjob.applications.models import Application
 from searchjob.companies.exclusions import block, excluded
 from searchjob.companies.letter import prepare_letter
 from searchjob.companies.models import Company, CompanyContact, Outreach
+from searchjob.core.errors import friendly
 from searchjob.jobs.models import Job
 from searchjob.mail.imap import AlertMessage
 from searchjob.mail.signals import BOUNCE_FROM as _BOUNCE_FROM
@@ -268,7 +269,7 @@ def send_due(session: Session, now: datetime | None = None, *, send: Any = None)
             session.add(item)
             update_settings(session, {"spont_paused_until": tomorrow})
             notify(session, item.profile_id, "serve_intervento", "Invio delle candidature spontanee in pausa",
-                   f"{exc} Si riprende domani.", link="/aziende")
+                   f"Invio non riuscito: {friendly(exc, ours=True)}. Si riprende domani.", link="/aziende")
             break
         item.status, item.sent_at, item.followup_at = "sent", now, now + timedelta(days=FOLLOWUP_DAYS)
         session.add(item)

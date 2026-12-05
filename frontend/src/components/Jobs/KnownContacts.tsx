@@ -9,6 +9,7 @@ import { ContactsService, type KnownContact } from "@/client"
 import { TIES } from "@/components/Contacts/Relationship"
 import WriteEmailDialog from "@/components/Contacts/WriteEmailDialog"
 import { Button } from "@/components/ui/button"
+import { formatDate } from "@/lib/dates"
 import { K } from "@/lib/queryKeys"
 
 export default function KnownContacts({
@@ -51,7 +52,7 @@ export default function KnownContacts({
                 c.role,
                 c.tie_strength ? TIES[c.tie_strength] : null,
                 c.last_contact
-                  ? `sentito il ${new Date(c.last_contact).toLocaleDateString("it-IT")}`
+                  ? `sentito il ${formatDate(c.last_contact)}`
                   : null,
               ]
                 .filter(Boolean)

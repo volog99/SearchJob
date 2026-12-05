@@ -25,7 +25,7 @@ def raw_dir(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
 
 
 def _source(client: TestClient, h: dict[str, str], db: Session, *, saved: bool = True) -> tuple[str, Source]:
-    pid = client.post(f"{API}/profiles/", json={"name": f"Grezzi {uuid.uuid4().hex[:6]}"}, headers=h).json()["id"]
+    pid = client.post(f"{API}/profiles/", json={"name": f"Grezzi {uuid.uuid4().hex[:12]}"}, headers=h).json()["id"]
     src = Source(profile_id=uuid.UUID(pid), kind="recipe_page", name="Ditta Finta",
                  config={"url": "https://ditta-finta.it/lavora", "serve_js": True})
     db.add(src)

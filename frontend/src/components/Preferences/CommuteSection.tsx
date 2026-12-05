@@ -10,6 +10,7 @@ import {
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
+import { formatDate } from "@/lib/dates"
 import { K } from "@/lib/queryKeys"
 
 type NumKey =
@@ -70,7 +71,7 @@ export default function CommuteSection({
   const avg = (prices.data ?? []).find((p) => p.fuel === fuelType)
   const unit = fuelType === "metano" ? "€/kg" : "€/l"
   const priceHint = avg
-    ? `vuoto = media nazionale ${avg.price.toLocaleString("it-IT")} ${unit} (MASE, ${new Date(avg.week).toLocaleDateString("it-IT")})`
+    ? `vuoto = media nazionale ${avg.price.toLocaleString("it-IT")} ${unit} (MASE, ${formatDate(avg.week)})`
     : fuelType === "elettrico"
       ? "es. 0,30 €/kWh"
       : "es. 2,00"
