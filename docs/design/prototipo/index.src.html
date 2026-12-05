@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Prototipo SearchJob</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300..700&amp;family=Geist:wght@400;500;600&amp;family=Geist+Mono:wght@400;500;600&amp;display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300..700&amp;family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&amp;family=Geist:wght@400;500;600&amp;family=Geist+Mono:wght@400;500;600&amp;display=swap">
 <style id="css">
 /* VOICE: strumento di lavoro, preciso e calmo. IDEA: l'app vera, navigabile. PICTURE: la pagina stessa.
    COLOUR: nero-bluastro, un solo accento lime #C5F03A. TYPE: Geist; Geist Mono solo per colonne, codici, tasti.
@@ -273,28 +273,215 @@ function factsBox(a){
  (wa?'<div class="row" style="gap:12px;padding:12px 16px;border-bottom:1px solid var(--line);background:var(--wa-s)"><span class="sm" style="flex:1;min-width:0">Prossimo passo: conferma «40 mezzi al giorno». Viene da una tua risposta in chat, non da un documento.</span><button class="b s xs" data-fconf>Conferma</button></div>':'')+
  '<ul style="list-style:none;margin:0;padding:0">'+F.map(f=>'<li class="row" style="gap:12px;align-items:flex-start;padding:8px 16px;border-bottom:1px solid var(--line)'+(f[3]==='x'?';color:var(--tx3)':'')+'"><div style="flex:1;min-width:0"><div class="sm"'+(f[3]==='x'?' style="text-decoration:line-through"':'')+'>'+esc(f[0])+'</div><div class="sm t3">'+(f[1]?ic('file','s t3')+' <a href="'+f[2]+'" class="t3" style="text-decoration:underline">'+esc(f[1])+'</a>':'Nessuna fonte → escluso dal CV')+'</div></div>'+st[f[3]]+'</li>').join('')+'</ul>'+
  '<div style="padding:12px 16px" class="sm t3">L\'AI non inventa fatti: un dato senza documento o risposta tua non entra nel CV. '+(x?'Se è vero, aggiungilo al <a href="#profilo-competenze" class="t2">Profilo</a> con la sua fonte.':'')+'</div></div>'}
-P.cv=(arg)=>{const a=AN[arg];const opts=A.filter(x=>S.saved.has(x.id)).sort((x,y)=>y.sc-x.sc);const uns=a&&!S.saved.has(a.id);if(uns)opts.unshift(a);
- const title=a?a.t:'Magazziniere con patentino del carrello elevatore';
- const sum=a?'Magazziniere con 6 anni di esperienza su carrello frontale e retrattile, patentino valido fino al 2028. Abituato al picking con palmare e alle celle frigo. Abito a Bologna, sono automunito e posso raggiungere '+a.pl+' in '+a.trip.replace('circa ','')+'.':'Magazziniere con 6 anni di esperienza su carrello frontale e retrattile, patentino valido fino al 2028. Abituato al picking con palmare e alle celle frigo. Cerco un posto stabile nell\'area di Bologna.';
- const warn=a&&a.id==='rossi'?[['L\'annuncio chiede SAP: non è nel tuo profilo, quindi non lo scrivo.','Aggiungilo al Profilo se lo conosci','#profilo-competenze']]:[];
- return '<main class="pg" style="padding:20px 28px 16px;display:flex;flex-direction:column;overflow:hidden">'+
- '<div class="ph" style="margin-bottom:12px"><div style="min-width:0"><h1>CV'+(a?' per '+esc(a.co):'')+'</h1><p class="sub">'+(a?esc(a.t)+' · punteggio '+a.sc+' · scritto dal tuo profilo con Anthropic Accurato, 0,02 €':'CV generico dal tuo profilo. Scegli un annuncio per adattarlo.')+'</p></div><span class="sp"></span>'+
- '<button class="b s" data-act="todo" data-msg="Nel prototipo non si scaricano file: nell\'app esce un PDF di 1 pagina">Scarica PDF</button>'+
- (a?'<button class="b p" data-act="usecv">'+ic('send')+'Usa per la candidatura</button>':'')+'</div>'+
- '<div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;flex:1;min-height:0">'+
- '<section style="overflow:auto;min-height:0;display:flex;flex-direction:column;gap:16px;padding-right:4px">'+
- '<div class="box" style="padding:16px"><label class="lb" for="cv-ann">Per quale annuncio</label><select class="f" id="cv-ann" data-cvpick><option value="">Nessuno: CV generico</option>'+opts.map(o=>'<option value="'+o.id+'"'+(a&&o.id===a.id?' selected':'')+'>'+o.sc+' · '+esc(o.t)+' · '+esc(o.co)+(uns&&o.id===a.id?' · non salvato':'')+'</option>').join('')+(opts.length?'':'<option disabled>Nessun annuncio salvato. Salvane uno da Annunci con S</option>')+'</select>'+(uns?'<div class="help row" style="gap:8px"><span>Questo annuncio non è tra i salvati.</span><a href="#cv-'+a.id+'" data-cvsave="'+a.id+'">Salva</a></div>':'')+(opts.length?'':'<div class="help">Nessun annuncio salvato. Salvane uno da <a href="#annunci" data-gosaved>Annunci</a> con S.</div>')+'<div class="help">Cambiando annuncio riscrivo titolo e riassunto; esperienze e attestati restano quelli del profilo.</div></div>'+
- '<div class="box" style="padding:16px;display:grid;gap:16px"><div><label class="lb" for="cv-t">Titolo del CV</label><div class="f"><input id="cv-t" value="'+esc(title)+'"></div></div>'+
- '<div><label class="lb" for="cv-s">Riassunto</label><textarea class="f" id="cv-s" rows="4">'+esc(sum)+'</textarea><div class="help">Meglio tra 250 e 500 caratteri: ora <span id="cv-n">'+sum.length+'</span>.</div></div></div>'+
- factsBox(a)+
- (warn.length?'<div class="note" style="align-items:flex-start">'+ic('alert','')+'<div style="flex:1"><div class="sm" style="color:var(--wa)">'+warn[0][0]+'</div><a class="sm" href="'+warn[0][2]+'">'+warn[0][1]+'</a></div></div>':'')+
- '</section>'+
- '<section style="overflow:auto;min-height:0" aria-label="Anteprima del CV"><div class="paper"><h2>Marco Gualandi</h2><div id="pv-t" style="font-weight:600;font-size:13px">'+esc(title)+'</div><div class="m">Bologna · +39 333 000 0000 · marco.gualandi@posta.esempio · patente B, automunito</div>'+
- '<h3>Profilo</h3><p id="pv-s">'+esc(sum)+'</p><h3>Esperienze</h3>'+
- '<p><b>Magazziniere con carrello elevatore</b> · Trasporti Mingardi, Bologna · 2021 – oggi</p><p class="m">Movimentazione pallet in cella a 4 °C, carico e scarico di 40 mezzi al giorno, inventario con palmare.</p>'+
- '<p style="margin-top:8px"><b>Addetto al picking</b> · Polo Logistico Medicina, Castel San Pietro Terme · 2020 – 2021</p><p class="m">Prelievo con palmare, 180 righe l\'ora, turni a rotazione.</p>'+
- '<h3>Formazione e attestati</h3><p>Diploma di operatore della logistica · IIS Belluzzi-Fioravanti · 2018</p><p>Patentino per carrelli elevatori · Confartigianato Bologna · 2023, valido fino al 2028</p>'+
- '<h3>Competenze</h3><p>Carrello frontale e retrattile · picking con palmare · celle frigo · inventario · lavoro su turni · inglese A2</p></div></section></div></main>'};
+/* ---------- CV: editor a tre colonne (sezioni, campi con fonte e aiuto AI, anteprima A4 viva) ----------
+   L'AI non inventa fatti: ogni proposta che aggiunge un dato senza fonte è segnalata e chiede conferma. Backend nuovo in BACKEND-NUOVO.md. */
+const CVSEC=[['pers','Dati personali e profilo'],['exp','Esperienze'],['edu','Istruzione'],['tech','Competenze tecniche'],['soft','Competenze trasversali'],['lang','Lingue'],['cert','Certificazioni'],['pat','Patenti'],['proj','Progetti'],['vol','Volontariato'],['pub','Pubblicazioni'],['int','Interessi'],['ref','Referenze'],['gdpr','Privacy e consenso GDPR']];
+const CVSRC={cv:['CV_2024.pdf','#profilo-doc-cv2024'],dip:['Diploma_2018.pdf','#profilo-doc-diploma2018'],mul:['Attestato_muletto.pdf','#profilo-doc-muletto'],pb:['Patente_B.pdf','#profilo-patenti'],man:['inserito a mano','#profilo-dati'],chat:['risposta del 12/11','#profilo-risp-1211'],pro:['Profilo › Competenze','#profilo-competenze']};
+const CVD0=()=>({name:'Marco Gualandi',city:'Bologna',phone:'+39 333 000 0000',email:'marco.gualandi@posta.esempio',birth:'',title:'',summary:'',
+ exp:[{r:'Magazziniere con carrello elevatore',co:'Trasporti Mingardi',pl:'Bologna',from:'2021',to:'oggi',src:'cv',pts:[['Movimentazione pallet in cella a 4 °C','cv'],['Carico e scarico di 40 mezzi al giorno','chat'],['Inventario con palmare','cv']]},
+  {r:'Addetto al picking',co:'Polo Logistico Medicina',pl:'Castel San Pietro Terme',from:'2020',to:'2021',src:'cv',pts:[['Prelievo con palmare, 180 righe l\'ora','cv'],['Turni a rotazione','cv']]}],
+ edu:[{t:'Diploma di operatore della logistica',s:'IIS Belluzzi-Fioravanti, Bologna',y:'2018',src:'dip'}],
+ tech:[['Carrello frontale e retrattile','mul'],['Picking con palmare','cv'],['Celle frigo','cv'],['Inventario','cv']],
+ soft:[['Lavoro su turni','cv'],['Precisione nei conteggi','cv']],
+ lang:[['Italiano','Madrelingua','man'],['Inglese','A2','pro']],
+ cert:[['Patentino per carrelli elevatori','Confartigianato Bologna, 2023, valido fino al 2028','mul']],
+ pat:[['Patente B, automunito','pb']],proj:[],vol:[],pub:[],int:[],ref:[],custom:[]});
+const CVEN={title:'Warehouse operative with forklift licence',summary:'Warehouse operative with 6 years of experience on counterbalance and reach trucks, forklift licence valid until 2028. Used to handheld-scanner picking and cold stores. Looking for a stable position in the Bologna area.',
+ r:{'Magazziniere con carrello elevatore':'Forklift warehouse operative','Addetto al picking':'Order picker'},
+ p:{'Movimentazione pallet in cella a 4 °C':'Pallet handling in a 4 °C cold store','Carico e scarico di 40 mezzi al giorno':'Loading and unloading of 40 vehicles a day','Inventario con palmare':'Stock counts with a handheld scanner','Prelievo con palmare, 180 righe l\'ora':'Handheld-scanner picking, 180 lines an hour','Turni a rotazione':'Rotating shifts'},
+ s:{'Carrello frontale e retrattile':'Counterbalance and reach trucks','Picking con palmare':'Handheld-scanner picking','Celle frigo':'Cold stores','Inventario':'Stock counts','Lavoro su turni':'Shift work','Precisione nei conteggi':'Accurate counting','Inventario con palmare':'Stock counts with a handheld scanner','Celle frigo e catena del freddo':'Cold chain'},
+ h:{pers:'Profile',exp:'Work experience',edu:'Education',tech:'Technical skills',soft:'Soft skills',lang:'Languages',cert:'Certifications',pat:'Driving licence',proj:'Projects',vol:'Volunteering',pub:'Publications',int:'Interests',ref:'References',gdpr:'Privacy',ct:'Contact'},
+ lv:{Madrelingua:'Native'},
+ edu:'Diploma di operatore della logistica (logistics operator diploma)',cert:'Forklift operator licence',certd:'Confartigianato Bologna, 2023, valid until 2028',pat:'Driving licence B, own car',oggi:'present',
+ gdpr:'I authorise the processing of the personal data in my CV under Regulation (EU) 2016/679 (GDPR).'};
+const CVH={pers:'Profilo',exp:'Esperienze',edu:'Istruzione',tech:'Competenze tecniche',soft:'Competenze trasversali',lang:'Lingue',cert:'Certificazioni',pat:'Patenti',proj:'Progetti',vol:'Volontariato',pub:'Pubblicazioni',int:'Interessi',ref:'Referenze',gdpr:'Privacy',ct:'Contatti'};
+const CVATSH={pers:'PROFILO PROFESSIONALE',exp:'ESPERIENZA PROFESSIONALE',edu:'ISTRUZIONE E FORMAZIONE',tech:'COMPETENZE TECNICHE',soft:'COMPETENZE TRASVERSALI',lang:'LINGUE',cert:'CERTIFICAZIONI',pat:'PATENTI',proj:'PROGETTI',vol:'VOLONTARIATO',pub:'PUBBLICAZIONI',int:'INTERESSI',ref:'REFERENZE',gdpr:'PRIVACY'};
+const CVACC=[['Petrolio','#1F5A6B'],['Inchiostro','#26355A'],['Bordeaux','#7A2E3A'],['Salvia','#3F6B55'],['Grafite','#3A3D42']];
+const CVTPL=[['elegante','Stampa elegante'],['ats','Moderno ATS'],['europass','Europass']];
+const CVQ=['A1','A2','B1','B2','C1','C2','Madrelingua'];
+const CVGDPR='Autorizzo il trattamento dei dati personali contenuti nel mio curriculum vitae ai sensi del Regolamento UE 2016/679 (GDPR) e del D.Lgs. 196/2003, come modificato dal D.Lgs. 101/2018.';
+/* Proposte dell'AI preparate per il prototipo: [testo dopo, dato senza fonte o null] */
+const CVP={'summary|Migliora':['Magazziniere e carrellista con 6 anni di esperienza su carrello frontale e retrattile, patentino valido fino al 2028. Picking con palmare e lavoro in celle frigo a 4 °C. Cerco un posto stabile nell\'area di Bologna.',null],
+ 'summary|Accorcia':['Magazziniere con 6 anni su carrello frontale e retrattile (patentino fino al 2028), picking con palmare e celle frigo.',null],
+ 'summary|Rendi più concreto':['Magazziniere con 6 anni su carrello frontale e retrattile: 40 mezzi al giorno tra carico e scarico, picking a 180 righe l\'ora, celle frigo a 4 °C. Ho ridotto del 30% gli errori di inventario.','ridotto del 30% gli errori di inventario'],
+ 'summary|Traduci in inglese':[CVEN.summary,null],
+ 'exp.0.0|Migliora':['Movimentato pallet in cella frigorifera a 4 °C con carrello retrattile',null],
+ 'exp.0.0|Rendi più concreto':['Movimentato ogni giorno circa 300 pallet in cella frigorifera a 4 °C','circa 300 pallet al giorno'],
+ 'exp.0.0|Traduci in inglese':['Pallet handling in a 4 °C cold store',null],
+ 'exp.0.1|Migliora':['Caricato e scaricato 40 mezzi al giorno, con controllo dei documenti di trasporto','controllo dei documenti di trasporto'],
+ 'exp.0.1|Traduci in inglese':['Loading and unloading of 40 vehicles a day',null],
+ 'exp.0.2|Migliora':['Inventari periodici con palmare, senza fermare le spedizioni','senza fermare le spedizioni'],
+ 'exp.1.0|Migliora':['Prelievo ordini con palmare a 180 righe l\'ora',null],
+ 'exp.1.0|Traduci in inglese':['Handheld-scanner picking, 180 lines an hour',null]};
+const CVSUG=[['Inventario con palmare','cv',null],['Celle frigo e catena del freddo','cv',null],['SAP','','chiesto da Rossi Logistica, non c\'è in nessuna fonte']];
+S.cv={tab:'cont',sec:'pers',order:CVSEC.map(s=>s[0]),hid:{proj:1,vol:1,pub:1,int:1,ref:1},tpl:'elegante',pages:1,lang:'it',acc:0,font:'serif',photo:0,prop:null,sug:0,opt:0,gdpr:'Automatica',d:{},ad:{},fn:'',
+ vers:[{id:'v1',a:'',tpl:'elegante',fmt:'PDF stampa',w:'1 dic 2026'},{id:'v2',a:'rossi',tpl:'ats',fmt:'PDF ATS',w:'oggi alle 9:12'},{id:'v3',a:'coop',tpl:'ats',fmt:'DOCX',w:'27 nov 2026'},{id:'v4',a:'gardini',tpl:'europass',fmt:'PDF ATS',w:'27 nov 2026'}]};
+function cvData(a){const k=a?a.id:'gen';if(!S.cv.d[k]){const d=CVD0();d.title=a?a.t:'Magazziniere con patentino del carrello elevatore';
+ d.summary=a?'Magazziniere con 6 anni di esperienza su carrello frontale e retrattile, patentino valido fino al 2028. Abituato al picking con palmare e alle celle frigo. Abito a Bologna, sono automunito e posso raggiungere '+a.pl+' in '+a.trip.replace('circa ','').split(' da ')[0]+'.':'Magazziniere con 6 anni di esperienza su carrello frontale e retrattile, patentino valido fino al 2028. Abituato al picking con palmare e alle celle frigo. Cerco un posto stabile nell\'area di Bologna.';
+ S.cv.d[k]=d}return S.cv.d[k]}
+const cvGet=(d,p)=>p.split('.').reduce((o,k)=>o==null?o:Array.isArray(o)&&/^\d+$/.test(k)?o[+k]:o[k],d);
+function cvSet(d,p,v){const k=p.split('.'),last=k.pop(),o=k.reduce((o,x)=>/^\d+$/.test(x)?o[+x]:o[x],d);if(Array.isArray(o)&&Array.isArray(o[+last]))o[+last][0]=v;else o[/^\d+$/.test(last)?+last:last]=v}
+const cvTxt=(d,p)=>{const v=cvGet(d,p);return Array.isArray(v)?v[0]:v};
+const cvSrc=k=>{const s=CVSRC[k];return s?'<a class="cv-src" href="'+s[1]+'">'+ic(k==='man'?'user':'file','s')+esc(s[0])+'</a>':'<span class="cv-src no">'+ic('alert','s')+'senza fonte</span>'};
+/* Documento A4 (794 × 1123 px): tre modelli */
+function cvDoc(d,o){const en=o.lang==='en',H=k=>en?CVEN.h[k]:CVH[k],T=(m,x)=>en?(CVEN[m]&&CVEN[m][x])||x:x,vis=k=>!S.cv.hid[k],ord=S.cv.order;
+ const title=en?CVEN.title:d.title,sum=en&&d.summary.startsWith('Magazziniere con 6 anni di esperienza')?CVEN.summary:d.summary,oggi=en?CVEN.oggi:'oggi';
+ const per=e=>e.from+' – '+(e.to==='oggi'?oggi:e.to),acc=CVACC[o.acc][1],ff=o.font==='serif'?"'Source Serif 4',Georgia,serif":"'Inter',system-ui,sans-serif";
+ const gd=S.cv.gdpr==='Mai'?'':'<p class="cvd-g">'+(en?CVEN.gdpr:CVGDPR)+'</p>';
+ const L={tech:d.tech.map(s=>T('s',s[0])),soft:d.soft.map(s=>T('s',s[0])),lang:d.lang.map(l=>[en?(l[0]==='Italiano'?'Italian':l[0]==='Inglese'?'English':l[0]):l[0],en?CVEN.lv[l[1]]||l[1]:l[1]]),
+  cert:d.cert.map(c=>[en?CVEN.cert:c[0],en?CVEN.certd:c[1]]),pat:d.pat.map(p=>en?CVEN.pat:p[0]),int:d.int.map(x=>x[0]),ref:d.ref.map(x=>x[0]),proj:d.proj.map(x=>x[0]),vol:d.vol.map(x=>x[0]),pub:d.pub.map(x=>x[0])};
+ const exp=t=>d.exp.map(e=>t==='el'?'<div class="el-it"><div class="el-ih"><b>'+esc(T('r',e.r))+'</b><span>'+per(e)+'</span></div><div class="el-co">'+esc(e.co)+' · '+esc(e.pl)+'</div><ul>'+e.pts.slice(0,o.pages===1?3:9).map(p=>'<li>'+esc(T('p',p[0]))+'</li>').join('')+'</ul></div>':
+  '<div class="at-it"><p><b>'+esc(T('r',e.r))+'</b>, '+esc(e.co)+', '+esc(e.pl)+'</p><p>'+(e.from)+' – '+(e.to==='oggi'?oggi:e.to)+'</p><ul>'+e.pts.map(p=>'<li>'+esc(T('p',p[0]))+'</li>').join('')+'</ul></div>').join('');
+ const edu=d.edu.map(e=>'<div class="el-it"><div class="el-ih"><b>'+esc(en?CVEN.edu:e.t)+'</b><span>'+e.y+'</span></div><div class="el-co">'+esc(e.s)+'</div></div>').join('');
+ const list=(k,c)=>'<ul class="'+c+'">'+L[k].map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>';
+ const dots=l=>{const i=l==='Madrelingua'||l==='Native'?6:Math.max(1,CVQ.indexOf(l)+1);return '<span class="el-q" aria-hidden="true">'+[1,2,3,4,5,6].map(n=>'<i'+(n<=i?' class="on"':'')+'></i>').join('')+'</span>'};
+ const free=k=>L[k].length?'<ul class="el-l">'+L[k].map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>':'';
+ if(o.tpl==='elegante'){const side={tech:()=>list('tech','el-l'),soft:()=>list('soft','el-l'),lang:()=>L.lang.map(l=>'<div class="el-lg"><span>'+esc(l[0])+'</span><small>'+esc(l[1])+'</small>'+dots(l[1])+'</div>').join(''),
+   pat:()=>list('pat','el-l'),int:()=>free('int')};
+  const main={exp:()=>exp('el'),edu:()=>edu,cert:()=>L.cert.map(c=>{const y=(c[1].match(/\b(19|20)\d\d\b/)||[''])[0];return '<div class="el-it"><div class="el-ih"><b>'+esc(c[0])+'</b><span>'+y+'</span></div><div class="el-co">'+esc(c[1].replace(/^([^,]+), (19|20)\d\d, ?/,'$1 · '))+'</div></div>'}).join(''),proj:()=>free('proj'),vol:()=>free('vol'),pub:()=>free('pub'),ref:()=>free('ref')};
+  const sec=(k,b)=>vis(k)&&b?'<section><h2>'+H(k)+'</h2>'+b+'</section>':'';
+  return '<div class="cvd elg" style="--ac:'+acc+';--hf:'+ff+'"><header class="el-h"><div style="min-width:0"><h1>'+esc(d.name)+'</h1><div class="el-t">'+esc(title)+'</div></div>'+(o.photo?'<div class="el-ph" aria-label="Foto">MG</div>':'')+'</header>'+
+  '<div class="el-b"><aside class="el-s"><section><h2>'+H('ct')+'</h2><p>'+esc(d.phone)+'</p><p class="el-em">'+esc(d.email).replace('@','@<wbr>')+'</p><p>'+esc(d.city)+'</p>'+(d.birth?'<p>'+esc(d.birth)+'</p>':'')+'</section>'+ord.filter(k=>side[k]).map(k=>sec(k,side[k]())).join('')+'</aside>'+
+  '<div class="el-m">'+(vis('pers')?'<section><h2>'+H('pers')+'</h2><p class="el-lead">'+esc(sum)+'</p></section>':'')+ord.filter(k=>main[k]).map(k=>sec(k,main[k]())).join('')+
+  d.custom.filter(c=>c.items.length).map(c=>'<section><h2>'+esc(c.t)+'</h2><ul class="el-l">'+c.items.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul></section>').join('')+'</div></div>'+(vis('gdpr')?gd:'')+'</div>'}
+ const flat={pers:()=>'<p>'+esc(sum)+'</p>',exp:()=>exp('at'),edu:()=>d.edu.map(e=>'<p><b>'+esc(en?CVEN.edu:e.t)+'</b>, '+esc(e.s)+', '+e.y+'</p>').join(''),tech:()=>'<p>'+L.tech.map(esc).join(', ')+'</p>',soft:()=>'<p>'+L.soft.map(esc).join(', ')+'</p>',
+  lang:()=>L.lang.map(l=>'<p>'+esc(l[0])+': '+esc(l[1])+'</p>').join(''),cert:()=>L.cert.map(c=>'<p>'+esc(c[0])+', '+esc(c[1])+'</p>').join(''),pat:()=>'<p>'+L.pat.map(esc).join(', ')+'</p>',
+  proj:()=>free('proj'),vol:()=>free('vol'),pub:()=>free('pub'),int:()=>free('int'),ref:()=>free('ref'),gdpr:()=>''};
+ const body=S.cv.order.filter(k=>vis(k)&&k!=='gdpr'&&flat[k]()).map(k=>o.tpl==='europass'?'<section class="eu-s"><h2>'+H(k)+'</h2><div>'+flat[k]()+'</div></section>':'<section><h2>'+(en?CVEN.h[k].toUpperCase():CVATSH[k])+'</h2>'+flat[k]()+'</section>').join('');
+ if(o.tpl==='europass')return '<div class="cvd eu"><header class="eu-h"><div class="eu-mk">europass</div><h1>'+esc(d.name)+'</h1><p>'+esc(d.city)+' · '+esc(d.phone)+' · '+esc(d.email)+'</p><p class="eu-t">'+esc(title)+'</p></header>'+body+(vis('gdpr')?gd:'')+'</div>';
+ return '<div class="cvd at"><h1>'+esc(d.name)+'</h1><p class="at-t">'+esc(title)+'</p><p>'+esc(d.city)+' | '+esc(d.phone)+' | '+esc(d.email)+'</p>'+body+(vis('gdpr')?gd:'')+'</div>'}
+function cvFile(a,fmt){const r=(a?a.t:'Magazziniere').split(' ')[0];return 'CV_Gualandi_Marco_'+r+(fmt==='DOCX'?'.docx':fmt==='TXT'?'.txt':'.pdf')}
+function cvAts(a){const c=S.cv,t=c.tpl,k=[
+ ['Formato a una colonna',t==='ats',t==='elegante'?'Stampa elegante ha due colonne: va bene da stampare, non per i filtri online.':t==='europass'?'Europass mette le etichette in una colonna a parte.':'Una colonna, letta dall\'alto in basso.'],
+ ['Intestazioni standard',t!=='elegante'||c.opt,'«Esperienza professionale», «Istruzione e formazione», «Competenze».'],
+ ['Niente testo in immagini o tabelle',t!=='europass'&&!(t==='elegante'&&c.photo),t==='europass'?'Europass usa una tabella per le etichette.':c.photo&&t==='elegante'?'La foto è un\'immagine: il filtro la salta, ma alcuni la scartano.':'Tutto il testo è testo vero.'],
+ ['Date in formato coerente',!!c.opt||t==='ats','Stesso formato ovunque, per esempio «2021 – oggi».'],
+ ['Parole chiave dell\'annuncio',!a||c.opt,a?(c.opt?'10 di 11 presenti: SAP manca e non lo scrivo.':'8 di 11 presenti: 2 sono nel tuo profilo ma non nel CV.'):'Scegli un annuncio per controllarle.'],
+ ['Nome file corretto',true,cvFile(a,'PDF ATS')],
+ ['PDF con testo selezionabile',true,'Il PDF nasce da testo, non da una foto della pagina.'],
+ ['Contatti nel corpo del documento',true,'Telefono ed email fuori da intestazioni e piè di pagina.']];
+ return {k,score:Math.round(k.filter(x=>x[1]).length/k.length*100)}}
+/* Pagina */
+P.cv=(arg)=>{const a=AN[arg],c=S.cv,d=cvData(a);const opts=A.filter(x=>S.saved.has(x.id)).sort((x,y)=>y.sc-x.sc);const uns=a&&!S.saved.has(a.id);if(uns)opts.unshift(a);
+ if(c.tab==='adapt'&&!a)c.tab='cont';
+ const ats=cvAts(a),fwa=!S.fconf;
+ const tabs=[['cont','Contenuto'],['adapt','Adatta all\'annuncio',a?Math.round(a.req[0]/a.req[1]*100)+'%':''],['ats','Pronto per l\'ATS',ats.score],['fed','Fedeltà ai fatti',fwa?'1 da confermare':''],['vers','Versioni',c.vers.length]];
+ return '<main class="pg cv-pg" style="padding:20px 28px 16px;display:flex;flex-direction:column;overflow:hidden">'+
+ '<div class="f-head"><div style="min-width:0"><h1>CV'+(a?' per '+esc(a.co):'')+'</h1><p class="sub">'+(a?esc(a.t)+', punteggio '+a.sc+'. Adattato dal tuo profilo: solo fatti con una fonte.':'CV generale dal tuo profilo: solo fatti con una fonte. Sceglilo per un annuncio per adattarlo.')+'</p></div><span class="sp"></span>'+
+ '<div class="cv-pick"><label class="sm t3" for="cv-ann">Per quale annuncio?</label><select class="f" id="cv-ann" data-cvpick><option value="">CV generale</option>'+opts.map(o=>'<option value="'+o.id+'"'+(a&&o.id===a.id?' selected':'')+'>'+o.sc+' · '+esc(o.co)+' · '+esc(o.t)+'</option>').join('')+'</select></div>'+
+ '<button class="b s" data-cv="dl" aria-haspopup="dialog">'+ic('down','s')+'Scarica</button>'+(a?'<button class="b p" data-act="usecv">'+ic('send')+'Usa per la candidatura</button>':'')+'</div>'+
+ (uns?'<div class="help row" style="gap:8px;margin:-4px 0 8px"><span>Questo annuncio non è tra i salvati: il menu mostra solo i salvati.</span><a href="#cv-'+a.id+'" data-cvsave="'+a.id+'">Salvalo</a></div>':'')+
+ '<div class="f-seg cv-tabs" role="tablist" aria-label="Parti del CV">'+tabs.map(t=>'<button role="tab" id="cv-tab-'+t[0]+'" aria-selected="'+(c.tab===t[0])+'" data-cv="tab" data-v="'+t[0]+'"'+(t[0]==='adapt'&&!a?' disabled title="Scegli prima un annuncio"':'')+'>'+t[1]+(t[2]!==''&&t[2]!==undefined?'<span class="c">'+t[2]+'</span>':'')+'</button>').join('')+'</div>'+
+ '<div class="cv-grid'+(c.tab==='cont'?'':' wide')+'">'+(c.tab==='cont'?cvIndex()+cvEdit(a,d):'<section class="box cv-panel'+({adapt:' f-sage',ats:' f-sage',fed:' f-sage',vers:' f-ice'}[c.tab])+'" role="tabpanel" aria-labelledby="cv-tab-'+c.tab+'">'+({adapt:cvAdapt,ats:cvAtsP,fed:()=>factsBox(a),vers:cvVers}[c.tab])(a)+'</section>')+cvPrev(a,d)+'</div></main>'};
+function cvIndex(){const c=S.cv,n=c.order.length;
+ return '<nav class="box cv-idx" aria-label="Sezioni del CV"><div class="bh"><h2>Sezioni</h2><span class="sp"></span><span class="sm t3">'+c.order.filter(k=>!c.hid[k]).length+' di '+n+' visibili</span></div><ol>'+
+ c.order.map((k,i)=>{const t=(CVSEC.find(s=>s[0]===k)||[k,(cvData(AN[parse().arg]).custom.find(x=>x.id===k)||{t:k}).t])[1];return '<li class="'+(c.sec===k?'on':'')+(c.hid[k]?' off':'')+'"><button class="cv-ix" data-cv="sec" data-v="'+k+'" aria-current="'+(c.sec===k)+'">'+esc(t)+'</button>'+
+ '<span class="cv-mv"><button class="ib" data-cv="up" data-v="'+k+'" aria-label="Sposta su '+esc(t)+'" title="Sposta su"'+(i?'':' disabled')+'><svg class="i s" aria-hidden="true" style="transform:rotate(180deg)"><use href="#i-down"/></svg></button><button class="ib" data-cv="dn" data-v="'+k+'" aria-label="Sposta giù '+esc(t)+'" title="Sposta giù"'+(i<n-1?'':' disabled')+'>'+ic('down','s')+'</button></span>'+
+ '<button class="ai-sw cv-sw" role="switch" aria-checked="'+!c.hid[k]+'" data-cv="hide" data-v="'+k+'" aria-label="Mostra '+esc(t)+' nel CV"><i></i></button></li>'}).join('')+'</ol>'+
+ '<div class="cv-add"><button class="b g xs" data-cv="addsec">'+ic('plus','s')+'Sezione personalizzata</button></div></nav>'}
+const cvAi=(p,acts)=>'<div class="cv-ai" role="group" aria-label="Aiuto AI">'+ic('cpu','s t3')+acts.map(x=>'<button class="b g xs" data-cv="ai" data-p="'+p+'" data-v="'+x+'">'+x+'</button>').join('')+'</div>';
+function cvProp(d,p){const c=S.cv;if(!c.prop||c.prop.p!==p)return '';const pr=c.prop,bef=cvTxt(d,p);
+ return '<div class="cv-prop'+(pr.f?' warn':'')+'" role="region" aria-label="Proposta dell\'AI"><div class="row" style="gap:8px;margin-bottom:8px"><b class="sm">'+esc(pr.a)+'</b><span class="sm t3">proposta dell\'AI, da controllare</span></div>'+
+ '<div class="cv-diff"><div><span class="f-lbl">Prima</span><p>'+esc(bef)+'</p></div><div><span class="f-lbl">Dopo</span><p>'+esc(pr.t)+'</p></div></div>'+
+ (pr.f?'<div class="cv-flag">'+ic('alert','s')+'<span>Aggiunge un dato che non è in nessuna fonte: <b>«'+esc(pr.f)+'»</b>. Lo accetto solo se mi confermi che è vero; finisce in Fedeltà ai fatti come dato tuo.</span></div>':'')+
+ '<div class="row" style="gap:8px;margin-top:10px">'+(pr.f?'<button class="b s xs" data-cv="acc" data-v="conf">È vero, accetta</button>':'<button class="b s xs" data-cv="acc">Accetta</button>')+'<button class="b g xs" data-cv="rej">Rifiuta</button></div></div>'}
+function cvEdit(a,d){const c=S.cv,k=c.sec,t=(CVSEC.find(s=>s[0]===k)||[0,(d.custom.find(x=>x.id===k)||{t:''}).t])[1];
+ const fld=(id,lab,v,src,p)=>'<div class="cv-fl"><div class="row" style="gap:8px"><label class="lb" for="'+id+'" style="margin:0">'+lab+'</label><span class="sp"></span>'+src+'</div><div class="f"><input id="'+id+'" data-cvf="'+p+'" value="'+esc(v)+'"></div></div>';
+ const fed='<button class="cv-src" data-cv="tab" data-v="fed">'+ic('check','s')+'Fedeltà ai fatti</button>';
+ const empty=(w,ph)=>'<div class="cv-empty"><p class="sm t2">'+w+'</p><div class="nb-tags" style="margin-top:8px"><input id="cv-in-'+k+'" data-cvin="'+k+'" placeholder="'+ph+'"><button class="b g xs" data-cv="add" data-v="'+k+'">'+ic('plus','s')+'Aggiungi</button></div></div>';
+ let b='';
+ if(k==='pers')b='<div class="cv-2">'+fld('cv-name','Nome e cognome',d.name,cvSrc('cv'),'name')+fld('cv-city','Città',d.city,cvSrc('cv'),'city')+fld('cv-ph','Telefono',d.phone,cvSrc('man'),'phone')+fld('cv-em','Email',d.email,cvSrc('man'),'email')+'</div>'+
+  '<div class="cv-2">'+fld('cv-bd','Data di nascita (facoltativa)',d.birth,'<span class="cv-src">non indicata</span>','birth')+'<div class="cv-fl"><span class="lb">Foto (solo Stampa elegante)</span><button class="ai-sw" role="switch" id="cv-photo" aria-checked="'+!!c.photo+'" data-cv="photo"><i></i><span>'+(c.photo?'Foto mostrata':'Senza foto')+'</span></button></div></div>'+
+  fld('cv-t','Titolo',d.title,a?'<span class="cv-src">dall\'annuncio</span>':cvSrc('cv'),'title')+
+  '<div class="cv-fl"><div class="row" style="gap:8px"><label class="lb" for="cv-s" style="margin:0">Profilo</label><span class="sp"></span>'+fed+'</div><textarea class="f" id="cv-s" data-cvf="summary" rows="4">'+esc(d.summary)+'</textarea><div class="help">Meglio tra 250 e 500 caratteri: ora <span id="cv-n">'+d.summary.length+'</span>.</div>'+cvAi('summary',['Migliora','Accorcia','Rendi più concreto','Traduci in inglese'])+cvProp(d,'summary')+'</div>';
+ else if(k==='exp')b=d.exp.map((e,i)=>'<div class="cv-item"><div class="cv-2">'+fld('cv-e'+i+'r','Ruolo',e.r,cvSrc(e.src),'exp.'+i+'.r')+fld('cv-e'+i+'c','Azienda e luogo',e.co+', '+e.pl,cvSrc(e.src),'exp.'+i+'.co')+'</div>'+
+  '<div class="cv-2">'+fld('cv-e'+i+'f','Dal',e.from,'','exp.'+i+'.from')+fld('cv-e'+i+'t','Al',e.to,'','exp.'+i+'.to')+'</div><span class="lb">Cosa facevi</span>'+
+  e.pts.map((p,j)=>'<div class="cv-pt"><div class="row" style="gap:8px"><div class="f" style="flex:1"><input id="cv-e'+i+'p'+j+'" data-cvf="exp.'+i+'.pts.'+j+'" value="'+esc(p[0])+'" aria-label="Attività '+(j+1)+'"></div>'+cvSrc(p[1])+'</div>'+(p[1]==='chat'&&!S.fconf?'<div class="help" style="color:var(--wa)">Da confermare: viene da una tua risposta in chat. <button class="cv-src" data-cv="tab" data-v="fed">Controlla</button></div>':'')+cvAi('exp.'+i+'.pts.'+j,['Migliora','Rendi più concreto','Traduci in inglese'])+cvProp(d,'exp.'+i+'.pts.'+j)+'</div>').join('')+
+  '<button class="b g xs" data-cv="addpt" data-v="'+i+'">'+ic('plus','s')+'Aggiungi un\'attività</button></div>').join('')+'<button class="b s xs" data-cv="addexp">'+ic('plus','s')+'Aggiungi esperienza</button>';
+ else if(k==='edu')b=d.edu.map((e,i)=>'<div class="cv-item"><div class="cv-2">'+fld('cv-d'+i+'t','Titolo',e.t,cvSrc(e.src),'edu.'+i+'.t')+fld('cv-d'+i+'y','Anno',e.y,cvSrc(e.src),'edu.'+i+'.y')+'</div>'+fld('cv-d'+i+'s','Scuola',e.s,cvSrc(e.src),'edu.'+i+'.s')+'</div>').join('')+'<button class="b s xs" data-cv="addedu">'+ic('plus','s')+'Aggiungi titolo di studio</button>';
+ else if(k==='tech'||k==='soft'||k==='pat'||k==='int'||k==='proj'||k==='vol'||k==='pub'||k==='ref'||k.startsWith('cu')){const L=k.startsWith('cu')?(d.custom.find(x=>x.id===k)||{items:[]}).items.map(x=>[x,'man']):d[k];
+  b=(L.length?'<ul class="cv-tags">'+L.map((s,i)=>'<li><span>'+esc(s[0])+'</span>'+cvSrc(s[1])+'<button class="ib" data-cv="rm" data-v="'+k+'" data-i="'+i+'" aria-label="Togli '+esc(s[0])+'" title="Togli">'+ic('x','s')+'</button></li>').join('')+'</ul>':'')+
+  (L.length?'<div class="nb-tags"><input id="cv-in-'+k+'" data-cvin="'+k+'" placeholder="Aggiungi, poi Invio" aria-label="Aggiungi a '+esc(t)+'"><button class="b g xs" data-cv="add" data-v="'+k+'">'+ic('plus','s')+'Aggiungi</button></div>':empty({proj:'Nessun progetto. Se ne hai uno (per esempio un riordino del magazzino), scrivilo: entra con la fonte «inserito a mano».',vol:'Nessun volontariato nelle tue fonti.',pub:'Nessuna pubblicazione: per questo lavoro di solito non serve.',int:'Nessun interesse indicato. Facoltativo: uno o due bastano.',ref:'Nessuna referenza. Puoi scrivere «Disponibili su richiesta» o il nome di un ex responsabile, con il suo consenso.'}[k]||'Sezione vuota.',k==='ref'?'Disponibili su richiesta':'Scrivi, poi Invio'))+
+  (k==='tech'?cvAi('tech',['Suggerisci competenze'])+(c.sug?'<div class="cv-prop" role="region" aria-label="Competenze suggerite"><div class="sm" style="margin-bottom:8px"><b>Suggerite dall\'AI</b> <span class="t3">dalle tue fonti e dall\'annuncio</span></div>'+CVSUG.filter(s=>!d.tech.some(x=>x[0]===s[0])).map((s,i)=>'<div class="cv-sg'+(s[2]?' warn':'')+'"><span>'+esc(s[0])+'</span>'+(s[2]?'<span class="cv-src no">'+ic('alert','s')+esc(s[2])+'</span><span class="sp"></span><button class="b g xs" data-cv="sgadd" data-v="'+esc(s[0])+'" data-conf="1">Lo so fare, aggiungi</button>':cvSrc(s[1])+'<span class="sp"></span><button class="b s xs" data-cv="sgadd" data-v="'+esc(s[0])+'">Aggiungi</button>')+'</div>').join('')+'</div>':''):'')}
+ else if(k==='lang')b='<div class="cv-tags">'+d.lang.map((l,i)=>'<div class="cv-lg"><span style="flex:1">'+esc(l[0])+'</span>'+cvSrc(l[2])+'<select class="f" data-cvlang="'+i+'" aria-label="Livello QCER di '+esc(l[0])+'" style="width:140px">'+CVQ.map(q=>'<option'+(q===l[1]?' selected':'')+'>'+q+'</option>').join('')+'</select></div>').join('')+'</div>'+
+  '<p class="help">Livelli del Quadro comune europeo (QCER): A1–A2 base, B1–B2 autonomo, C1–C2 avanzato. Senza certificato scrivo «autovalutazione».</p>'+empty('Un\'altra lingua?','es. Rumeno');
+ else if(k==='cert')b=d.cert.map((x,i)=>'<div class="cv-item">'+fld('cv-c'+i,'Certificazione',x[0],cvSrc(x[2]),'cert.'+i+'.0')+'<div class="help">'+esc(x[1])+'</div></div>').join('')+empty('Altre certificazioni (sicurezza, HACCP…)? Aggiungile con il loro attestato.','es. Corso sicurezza rischio medio');
+ else if(k==='gdpr')b='<span class="lb">Clausola privacy</span><div class="row nb-ch" role="radiogroup" aria-label="Clausola privacy">'+['Automatica','Sempre','Mai'].map(v=>'<button class="chip'+(c.gdpr===v?' on':'')+'" role="radio" aria-checked="'+(c.gdpr===v)+'" data-cv="gdpr" data-v="'+v+'">'+v+'</button>').join('')+'</div>'+
+  '<p class="help">Automatica: la aggiungo solo se l\'annuncio la chiede. Per un CV spontaneo non serve per legge (art. 111-bis del Codice Privacy).</p><blockquote class="cv-q">'+CVGDPR+'</blockquote>';
+ return '<section class="box cv-ed" aria-labelledby="cv-ed-h"><div class="bh"><h2 id="cv-ed-h">'+esc(t)+'</h2><span class="sp"></span>'+(S.cv.hid[k]?'<span class="bd">nascosta nel CV</span>':'<span class="sm t3">vale solo per il CV</span>')+'</div><div class="cv-body">'+b+'</div></section>'}
+function cvPrev(a,d){const c=S.cv,o={tpl:c.tpl,lang:c.lang,acc:c.acc,font:c.font,photo:c.photo,pages:c.pages};
+ return '<aside class="box cv-pv" aria-label="Anteprima del CV"><div class="cv-pvc"><div class="f-seg" role="radiogroup" aria-label="Modello">'+CVTPL.map(t=>'<button role="radio" aria-checked="'+(c.tpl===t[0])+'" data-cv="tpl" data-v="'+t[0]+'">'+t[1]+'</button>').join('')+'</div>'+
+ '<div class="row cv-opts"><span class="f-seg" role="radiogroup" aria-label="Lunghezza">'+[[1,'1 pagina'],[2,'2 pagine']].map(p=>'<button role="radio" aria-checked="'+(c.pages===p[0])+'" data-cv="pages" data-v="'+p[0]+'">'+p[1]+'</button>').join('')+'</span>'+
+ '<span class="f-seg" role="radiogroup" aria-label="Lingua">'+[['it','IT'],['en','EN']].map(p=>'<button role="radio" aria-checked="'+(c.lang===p[0])+'" data-cv="lang" data-v="'+p[0]+'">'+p[1]+'</button>').join('')+'</span>'+
+ (c.tpl==='elegante'?'<span class="cv-sws" role="radiogroup" aria-label="Colore d\'accento">'+CVACC.map((x,i)=>'<button role="radio" aria-checked="'+(c.acc===i)+'" data-cv="acc2" data-v="'+i+'" style="--c:'+x[1]+'" aria-label="'+x[0]+'" title="'+x[0]+'"></button>').join('')+'</span>'+
+ '<select class="f cv-font" data-cvfont aria-label="Carattere"><option value="serif"'+(c.font==='serif'?' selected':'')+'>Serif classico</option><option value="sans"'+(c.font==='sans'?' selected':'')+'>Sans moderno</option></select>':'')+'</div></div>'+
+ '<div class="cv-sheet"><div class="cv-a4" id="cv-a4">'+cvDoc(d,o)+'</div></div>'+
+ '<div class="cv-pvf"><span class="sm t3">A4 · '+(c.pages===2?'2 pagine al massimo: ci sta in 1, non allungo con riempitivi':'1 pagina')+(c.lang==='en'?' · traduzione controllata dal Revisore':'')+'</span><span class="sp"></span><button class="b g xs" data-cv="full" aria-haspopup="dialog">Vedi a tutta pagina</button></div></aside>'}
+function cvAdapt(a){const c=S.cv,ok=a.why.filter(w=>w[0]),no=a.why.filter(w=>!w[0]),m=Math.round(a.req[0]/a.req[1]*100),acc=Object.values(c.ad).filter(v=>v===1).length;
+ const kp=['carrello elevatore','magazzino','picking','turni','inventario','palmare','celle frigo','patentino'],km=['carico e scarico','SAP'];
+ const pr=[['Metti per prima l\'esperienza con il carrello elevatore','È quella che l\'annuncio chiede di più. Riordino, non cambio nulla.'],['Usa come titolo «'+a.t+'»','Il titolo dell\'annuncio, vero per te: lo hai fatto per 4 anni.'],['Aggiungi «carico e scarico» alle competenze','È già nelle tue esperienze (risposta del 12/11): la porto in vista.']];
+ return '<div class="bh"><h2>Adatta all\'annuncio</h2><span class="sm t3">'+esc(a.co)+'</span><span class="sp"></span><span class="sm t2">massimo 5 parole chiave aggiunte, solo se vere</span></div><div class="cv-body">'+
+ '<div class="cv-m"><div><div class="f-lbl">Corrispondenza</div><div class="f-big">'+Math.min(96,m+acc*3)+'<small>%</small></div><div class="sm t2">'+a.req[0]+' dei tuoi '+a.req[1]+' requisiti'+(acc?', +'+acc*3+' con le proposte accettate':'')+'</div></div>'+
+ '<div><div class="f-lbl" style="margin-bottom:8px">Parole chiave presenti</div><div class="row nb-ch">'+kp.map(x=>'<span class="nb-tag" style="padding-right:10px">'+ic('check','s')+x+'</span>').join('')+'</div><div class="f-lbl" style="margin:12px 0 8px">Mancanti</div><div class="row nb-ch">'+km.map(x=>'<span class="nb-tag ex" style="padding-right:10px">'+x+'</span>').join('')+'</div>'+
+ '<p class="help">«Carico e scarico» è nel tuo profilo: la proposta 3 la porta nel CV. SAP non c\'è in nessuna fonte, quindi non lo scrivo.</p></div></div>'+
+ '<h3 style="margin:8px 0">Proposte di adattamento</h3>'+pr.map((p,i)=>'<div class="cv-sg'+(c.ad[i]===1?' done':'')+'"><div style="flex:1;min-width:0"><div style="font-weight:500">'+esc(p[0])+'</div><div class="sm t3">'+esc(p[1])+'</div></div>'+(c.ad[i]?'<span class="bd '+(c.ad[i]===1?'ok':'')+'">'+(c.ad[i]===1?'Accettata':'Rifiutata')+'</span><button class="b g xs" data-cv="adr" data-v="'+i+'">Annulla</button>':'<button class="b s xs" data-cv="ada" data-v="'+i+'">Accetta</button><button class="b g xs" data-cv="adn" data-v="'+i+'">Rifiuta</button>')+'</div>').join('')+
+ '<h3 style="margin:16px 0 8px">Cosa chiede l\'annuncio</h3><ul class="f-why">'+ok.concat(no).map(w=>'<li'+(w[0]?'':' class="no"')+'>'+ic(w[0]?'check':'alert','s')+'<span>'+esc(w[1])+'</span></li>').join('')+'</ul></div>'}
+function cvAtsP(a){const r=cvAts(a);
+ return '<div class="bh"><h2>Pronto per l\'ATS</h2><span class="sm t3">come lo legge un filtro online</span><span class="sp"></span>'+(r.score<100?'<button class="b s xs" data-cv="opt">'+ic('redo','s')+'Ottimizza per ATS</button>':'<span class="bd ok">'+ic('check','s')+'Pronto</span>')+'</div><div class="cv-body">'+
+ '<div class="cv-m"><div><div class="f-lbl">Leggibilità ATS</div><div class="f-big">'+r.score+'<small>/100</small></div><div class="sm t2">'+r.k.filter(x=>x[1]).length+' controlli su '+r.k.length+' a posto</div></div><p class="sm t2" style="align-self:center">Per la stampa usa Stampa elegante; per l\'invio online un CV a una colonna passa meglio i filtri. «Ottimizza» passa a Moderno ATS, uniforma le date e aggiunge solo parole chiave già nel tuo profilo.</p></div>'+
+ '<ul class="cv-chk">'+r.k.map(x=>'<li class="'+(x[1]?'ok':'no')+'">'+ic(x[1]?'check':'alert','s')+'<div><b>'+esc(x[0])+'</b><div class="sm t3">'+esc(x[2])+'</div></div></li>').join('')+'</ul></div>'}
+function cvVers(){const c=S.cv;
+ return '<div class="bh"><h2>Versioni create</h2><span class="sm t3">una per annuncio, più quella generale</span></div><table class="f-tb cv-vt"><thead><tr><th>Per</th><th style="width:136px">Modello</th><th style="width:176px">Formato e data</th><th style="width:196px"><span class="vh">Azioni</span></th></tr></thead><tbody>'+
+ (c.vers.length?c.vers.map(v=>{const a=AN[v.a];return '<tr><td><div class="f-ttl">'+(a?esc(a.co):'CV generale')+'</div><div class="f-sub">'+(a?esc(a.t):'dal profilo')+'</div></td><td>'+CVTPL.find(t=>t[0]===v.tpl)[1]+'</td><td><div>'+v.fmt+'</div><div class="f-sub">'+v.w+'</div></td><td class="r"><div class="row" style="gap:2px;justify-content:flex-end"><button class="b g xs" data-cv="vopen" data-v="'+v.id+'">Apri</button><button class="b g xs" data-cv="vdup" data-v="'+v.id+'">Duplica</button><button class="b g xs" data-cv="vdel" data-v="'+v.id+'">Elimina</button></div></td></tr>'}).join(''):'<tr><td colspan="4" class="t3" style="height:80px;text-align:center">Nessuna versione: premi Scarica per crearne una.</td></tr>')+'</tbody></table>'}
+function cvDl(){const a=AN[parse().arg],c=S.cv;c.fmt=c.fmt||(c.tpl==='elegante'?'PDF stampa':'PDF ATS');const F=[['PDF stampa','Alta qualità, margini per la stampa, colori fedeli. Da portare di persona.'],['PDF ATS','Una colonna, testo selezionabile. Per i portali e le email.'],['DOCX','Modificabile in Word o LibreOffice.'],['TXT','Testo semplice da incollare nei moduli online.']];
+ gOpen('<div class="pop" role="dialog" aria-modal="true" aria-labelledby="cvd-t" style="position:fixed;z-index:31;left:0;right:0;margin:0 auto;top:64px;width:560px;max-width:calc(100vw - 32px)">'+pHead('cvd-t','Scarica il CV',(a?esc(a.co):'CV generale')+' · '+CVTPL.find(t=>t[0]===c.tpl)[1]+' · '+(c.lang==='en'?'inglese':'italiano'))+
+ '<div style="padding:16px 20px;display:grid;gap:16px"><div role="radiogroup" aria-label="Formato" class="cv-fmts">'+F.map(f=>'<button class="cv-fmt" role="radio" aria-checked="'+(c.fmt===f[0])+'" data-cv="fmt" data-v="'+f[0]+'"'+(c.fmt===f[0]?' data-first':'')+'><b>'+f[0]+'</b><span class="sm t3">'+f[1]+'</span></button>').join('')+'</div>'+
+ '<div><label class="lb" for="cvd-n">Nome del file</label><div class="f"><input id="cvd-n" value="'+esc(cvFile(a,c.fmt))+'"></div><div class="help">Cognome, nome e ruolo: è il formato che i selezionatori ritrovano meglio.</div></div>'+
+ (c.fmt==='PDF stampa'&&c.tpl!=='elegante'?'<div class="note">'+ic('alert','s')+'<div class="sm t2">Per la stampa il modello più curato è Stampa elegante. <button class="cv-src" data-cv="tpl" data-v="elegante">Usalo</button></div></div>':'')+
+ '<div class="row" style="gap:8px;justify-content:flex-end"><button class="b g" data-act="close">Annulla</button><button class="b p" data-cv="dlgo">'+ic('down','s')+'Scarica '+c.fmt+'</button></div></div></div>')}
+function cvFull(){const a=AN[parse().arg],c=S.cv,d=cvData(a);
+ gOpen('<div class="pop cv-full" role="dialog" aria-modal="true" aria-labelledby="cvf-t">'+pHead('cvf-t','Stampa elegante, a tutta pagina','A4 · come esce dalla stampante · '+(a?esc(a.co):'CV generale'),'<button class="b s xs" data-cv="dl" aria-haspopup="dialog">'+ic('down','s')+'Scarica PDF stampa</button>')+
+ '<div class="cv-fullb"><div class="cv-paper">'+cvDoc(d,{tpl:'elegante',lang:c.lang,acc:c.acc,font:c.font,photo:c.photo,pages:c.pages})+'</div></div></div>')}
+function cvPrevOnly(){const a=AN[parse().arg],c=S.cv,el=$('#cv-a4');if(el)el.innerHTML=cvDoc(cvData(a),{tpl:c.tpl,lang:c.lang,acc:c.acc,font:c.font,photo:c.photo,pages:c.pages})}
+function cvKeep(fn){const fid=document.activeElement&&document.activeElement.id,sc=[...document.querySelectorAll('.cv-body,.cv-idx ol,.cv-sheet')].map(e=>e.scrollTop);fn();render();
+ [...document.querySelectorAll('.cv-body,.cv-idx ol,.cv-sheet')].forEach((e,i)=>{if(sc[i])e.scrollTop=sc[i]});if(fid&&document.getElementById(fid))document.getElementById(fid).focus()}
+function cvAddItem(k){const a=AN[parse().arg],d=cvData(a),i=$('#cv-in-'+k);if(!i)return;const v=i.value.trim();if(!v){i.focus();toast('Scrivi prima il testo');return}
+ if(k.startsWith('cu'))d.custom.find(x=>x.id===k).items.push(v);else if(k==='lang')d.lang.push([v,'A2','man']);else if(k==='cert')d.cert.push([v,'inserito a mano, senza attestato','man']);else d[k].push([v,'man']);
+ if(S.cv.hid[k])delete S.cv.hid[k];cvKeep(()=>{});const n=$('#cv-in-'+k);n&&n.focus();toast('Aggiunto «'+v+'» con la fonte «inserito a mano»')}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-cv]');if(!b||b.disabled||(S.edit&&b.closest('#page')))return;e.preventDefault();const c=S.cv,v=b.dataset.v,a=AN[parse().arg],d=cvData(a),act=b.dataset.cv;
+ const mv=dir=>{const i=c.order.indexOf(v),j=i+dir;if(j<0||j>=c.order.length)return;[c.order[i],c.order[j]]=[c.order[j],c.order[i]]};
+ if(act==='tab'){c.tab=v;if(b.closest('#overlay'))closeOv();render();const t=$('#cv-tab-'+v);t&&t.focus();return}
+ if(act==='dl'){cvDl();return}if(act==='full'){cvFull();return}
+ if(act==='fmt'){c.fmt=v;cvDl();const x=$('[data-cv=fmt][data-v="'+v+'"]');x&&x.focus();return}
+ if(act==='dlgo'){const n=($('#cvd-n')||{}).value||cvFile(a,c.fmt);c.vers.unshift({id:'v'+Date.now()%100000,a:a?a.id:'',tpl:c.fmt==='PDF stampa'?'elegante':c.tpl==='elegante'?'ats':c.tpl,fmt:c.fmt,w:'adesso'});closeOv();render();toast('Nel prototipo non si scaricano file: nell\'app esce «'+n+'» e lo trovi in Versioni');return}
+ if(act==='ai'){const p=b.dataset.p;if(v==='Suggerisci competenze'){c.sug=1;cvKeep(()=>{});return}const pr=CVP[p+'|'+v];
+  if(!pr){toast(v==='Traduci in inglese'?'La traduzione completa la trovi con EN sopra l\'anteprima':'Nessuna proposta: il testo è già chiaro e concreto');return}c.prop={p,a:v,t:pr[0],f:pr[1]};cvKeep(()=>{});return}
+ if(act==='acc'){const pr=c.prop;if(!pr)return;const old=cvTxt(d,pr.p);cvSet(d,pr.p,pr.t);c.prop=null;cvKeep(()=>{});undoToast(pr.f?'Accettata: «'+pr.f+'» è ora un dato tuo da confermare in Fedeltà ai fatti':'Proposta accettata',()=>{cvSet(d,pr.p,old);render()});return}
+ if(act==='rej'){c.prop=null;cvKeep(()=>{});toast('Proposta rifiutata: il testo resta il tuo');return}
+ if(act==='sgadd'){d.tech.push([v,b.dataset.conf?'man':'cv']);cvKeep(()=>{});toast(b.dataset.conf?'«'+v+'» aggiunto come dato tuo: confermalo con un attestato o una risposta':'«'+v+'» aggiunto alle competenze');return}
+ if(act==='sec')c.sec=v;else if(act==='up')mv(-1);else if(act==='dn')mv(1);
+ else if(act==='hide'){if(c.hid[v])delete c.hid[v];else c.hid[v]=1}
+ else if(act==='addsec'){const id='cu'+(d.custom.length+1);d.custom.push({id,t:'Sezione personalizzata '+(d.custom.length+1),items:[]});c.order.splice(c.order.indexOf('gdpr'),0,id);c.sec=id;toast('Sezione aggiunta: dalle un nome e scrivi le voci')}
+ else if(act==='add'){cvAddItem(v);return}
+ else if(act==='rm'){const k=v,i=+b.dataset.i,L=k.startsWith('cu')?d.custom.find(x=>x.id===k).items:d[k],w=L.splice(i,1)[0];cvKeep(()=>{});undoToast('Tolto «'+(Array.isArray(w)?w[0]:w)+'» dal CV',()=>{L.splice(i,0,w);render()});return}
+ else if(act==='addpt'){d.exp[+v].pts.push(['','man']);cvKeep(()=>{});const n=$('#cv-e'+v+'p'+(d.exp[+v].pts.length-1));n&&n.focus();return}
+ else if(act==='addexp'){d.exp.push({r:'',co:'',pl:'',from:'',to:'',src:'man',pts:[['','man']]});cvKeep(()=>{});const n=$('#cv-e'+(d.exp.length-1)+'r');n&&n.focus();toast('Esperienza aggiunta: la fonte sarà «inserito a mano»');return}
+ else if(act==='addedu'){d.edu.push({t:'',s:'',y:'',src:'man'});cvKeep(()=>{});return}
+ else if(act==='photo')c.photo=c.photo?0:1;
+ else if(act==='gdpr')c.gdpr=v;
+ else if(act==='tpl'){c.tpl=v;if(b.closest('#overlay')){cvKeep(()=>{});cvDl();return}}
+ else if(act==='pages')c.pages=+v;else if(act==='lang')c.lang=v;else if(act==='acc2')c.acc=+v;
+ else if(act==='opt'){c.opt=1;c.tpl='ats';cvKeep(()=>{});toast('Ottimizzato: Moderno ATS, date uniformi, «carico e scarico» aggiunta dal tuo profilo');return}
+ else if(act==='ada'||act==='adn'){c.ad[v]=act==='ada'?1:-1}else if(act==='adr')delete c.ad[v];
+ else if(act==='vopen'){const x=c.vers.find(y=>y.id===v);c.tpl=x.tpl;c.tab='cont';go(x.a?'cv-'+x.a:'cv');toast('Aperta la versione del '+x.w);return}
+ else if(act==='vdup'){const i=c.vers.findIndex(y=>y.id===v);c.vers.splice(i+1,0,Object.assign({},c.vers[i],{id:'v'+Date.now()%100000,w:'adesso'}));toast('Versione duplicata')}
+ else if(act==='vdel'){const i=c.vers.findIndex(y=>y.id===v),x=c.vers.splice(i,1)[0];cvKeep(()=>{});undoToast('Versione eliminata',()=>{c.vers.splice(i,0,x);render()});return}
+ cvKeep(()=>{})});
+document.addEventListener('input',e=>{const t=e.target;if(!t.dataset)return;if(t.dataset.cvf){const a=AN[parse().arg],d=cvData(a),p=t.dataset.cvf;
+  if(/^exp\.\d+\.co$/.test(p)){const i=+p.split('.')[1],m=t.value.split(',');d.exp[i].co=m[0].trim();d.exp[i].pl=m.slice(1).join(',').trim()}else cvSet(d,p,t.value);
+  if(p==='summary'){const n=$('#cv-n');n&&(n.textContent=t.value.length)}cvPrevOnly()}});
+document.addEventListener('change',e=>{const t=e.target;if(t.dataset&&t.dataset.cvlang!==undefined){cvData(AN[parse().arg]).lang[+t.dataset.cvlang][1]=t.value;cvPrevOnly()}else if(t.matches&&t.matches('[data-cvfont]')){S.cv.font=t.value;cvPrevOnly()}});
+document.addEventListener('keydown',e=>{const t=e.target;if(e.key==='Enter'&&t.dataset&&t.dataset.cvin){e.preventDefault();cvAddItem(t.dataset.cvin)}});
 
 /* ---------- Impostazioni AI: ruoli, catalogo modelli, consigliati ---------- */
 /* Prezzi in $ per milione di token, verificati il 03/12/2026 (fonte per modello). Cambio usato: 1,12 $ per €. */
@@ -508,7 +695,17 @@ const DOCS=[
  {id:'muletto',f:'Attestato_muletto.pdf',t:'Attestato',cat:'Formazione',use:'patentino, valido fino al 2028',cl:1},
  {id:'patenteb',f:'Patente_B.pdf',t:'Patente, fronte e retro',cat:'Identità',use:'patente B dal 2016',cl:0},
  {id:'cartaid',f:'Carta_identita.pdf',t:'Carta d\'identità, fronte e retro',cat:'Identità',use:'nessuno, scade nel 2031',cl:0}];
+/* Eliminazione di un documento: conferma inline, i dati ricavati solo da lì restano senza fonte o si tolgono; Annulla nel toast */
+const DOCN={cv2024:4,diploma2018:1,muletto:2,patenteb:1,cartaid:0};S.docdel=null;S.docGone={};
+const docDelBox=d=>{const n=DOCN[d.id]||0;return '<div class="doc-del" role="group" aria-label="Conferma eliminazione di '+d.f+'"><div class="sm" style="font-weight:500">Eliminare '+d.f+'?</div><div class="sm t2">'+(n?n+(n===1?' dato resta':' dati restano')+' senza fonte: tienili o toglili. Ora: '+d.use+'.':'Nessun dato del profilo dipende da questo documento.')+'</div><div class="row" style="gap:8px;margin-top:8px;flex-wrap:wrap">'+
+ (n?'<button class="b s xs" data-docgo="'+d.id+'" data-keep="1">Elimina e tieni i dati</button><button class="b g xs" data-docgo="'+d.id+'" data-keep="0" style="color:var(--er)">Elimina e togli i dati</button>':'<button class="b s xs" data-docgo="'+d.id+'" data-keep="1" style="color:var(--er)">Elimina</button>')+'<button class="b g xs" data-docno>Annulla</button></div></div>'};
+document.addEventListener('click',e=>{const b=e.target.closest('[data-docdel],[data-docgo],[data-docno]');if(!b||(S.edit&&b.closest('#page')))return;e.preventDefault();
+ if(b.dataset.docdel){S.docdel=b.dataset.docdel;render();const x=$('[data-docgo]');x&&x.focus();return}
+ if(b.dataset.docno!==undefined){const id=S.docdel;S.docdel=null;render();const x=$('[data-docdel="'+id+'"]');x&&x.focus();return}
+ const id=b.dataset.docgo,i=DOCS.findIndex(x=>x.id===id),d=DOCS[i],keep=b.dataset.keep==='1',n=DOCN[id]||0;DOCS.splice(i,1);S.docGone[id]=keep?'keep':'drop';S.docdel=null;render();
+ undoToast(d.f+' eliminato'+(n?keep?': '+n+(n===1?' dato resta':' dati restano')+' senza fonte':': '+n+(n===1?' dato tolto':' dati tolti')+' dal profilo':''),()=>{DOCS.splice(i,0,d);delete S.docGone[id];render()})});
 const srcOf=k=>{const d=DOCS.find(x=>x.id===k);
+ if(S.docGone[k])return '<span class="sm" style="flex:none;color:'+(S.docGone[k]==='keep'?'var(--wa)">senza fonte':'var(--tx3);text-decoration:line-through">documento eliminato')+'</span>';
  if(d)return '<a href="#profilo-doc-'+d.id+'" class="sm t3" style="flex:none;text-decoration:underline">'+ic('file','s t3')+' '+d.f+'</a>';
  if(k==='risp')return '<a href="#profilo-risp-1211" class="sm t3" style="flex:none;text-decoration:underline">risposta del 12/11</a>';
  return '<span class="sm t3" style="flex:none">'+(k==='calc'?'calcolato dalle date':'inserito a mano')+'</span>'};
@@ -536,7 +733,7 @@ P.profilo=()=>{const wa=!S.fconf;
   '<div class="row sm" style="gap:12px;padding:12px 16px;align-items:flex-start">'+ic('alert','s" style="margin-top:2px;color:var(--wa)')+'<span style="flex:1;min-width:0">SAP non c\'è: lo chiede <a href="#annunci-rossi">Rossi Logistica</a>. Aggiungilo solo se lo conosci: l\'AI non lo scrive da sola.</span>'+addB('la competenza')+'</div>')+'</div>';
  const right='<div style="display:flex;flex-direction:column;gap:16px;min-width:0">'+
  '<section class="box" id="profilo-documenti"><div class="bh"><h2>Documenti caricati</h2><span class="sm t3">'+DOCS.length+'</span></div>'+
- DOCS.map(d=>'<div class="li" id="profilo-doc-'+d.id+'" style="align-items:flex-start;padding:12px 16px;gap:12px">'+ic('file','t3')+'<div style="flex:1;min-width:0"><div class="mono sm el">'+d.f+'</div><div class="sm t3">'+d.t+' · '+d.cat+' · 10 nov</div><div class="sm t2">Dati presi: '+d.use+'</div>'+(d.cl?'':'<div class="sm t3">Si allega a una candidatura solo se lo confermi tu.</div>')+'</div>'+(d.cl?'<span class="bd" title="Prima del cloud nome, telefono ed email diventano segnaposto">Pseudonimizzato</span>':'<span class="bd wa">'+ic('shield','s')+'Mai al cloud</span>')+'</div>').join('')+
+ DOCS.map(d=>'<div class="li" id="profilo-doc-'+d.id+'" style="align-items:flex-start;padding:12px 16px;gap:12px">'+ic('file','t3')+'<div style="flex:1;min-width:0"><div class="mono sm el">'+d.f+'</div><div class="sm t3">'+d.t+' · '+d.cat+' · 10 nov</div><div class="sm t2">Dati presi: '+d.use+'</div>'+(d.cl?'':'<div class="sm t3">Si allega a una candidatura solo se lo confermi tu.</div>')+(S.docdel===d.id?docDelBox(d):'')+'</div><div class="doc-a">'+(d.cl?'<span class="bd" title="Prima del cloud nome, telefono ed email diventano segnaposto">Pseudonimizzato</span>':'<span class="bd wa">'+ic('shield','s')+'Mai al cloud</span>')+(S.docdel===d.id?'':'<button class="b g xs" data-docdel="'+d.id+'" aria-label="Elimina '+d.f+'">Elimina</button>')+'</div></div>').join('')+
  '<div class="row" style="padding:12px 16px;gap:12px"><span class="sm t3" style="flex:1">Trascina qui PDF, DOCX o foto: i dati diventano proposte da confermare.</span></div></section>'+
  '<section class="box" id="profilo-fonti"><div class="bh"><h2>Altre fonti</h2></div>'+
  '<div class="li" id="profilo-risp-1211" style="align-items:flex-start;padding:12px 16px;gap:12px">'+ic('msg','t3')+'<div style="flex:1;min-width:0"><div style="font-weight:500">Risposta all\'assistente del 12/11</div><div class="sm t2">«Scarichiamo una quarantina di mezzi al giorno»</div><div class="sm t3">Dato preso: carico e scarico di 40 mezzi al giorno</div></div>'+(wa?'<button class="b s xs" data-fconf>Conferma</button>':'<span class="bd ok">'+ic('check','s')+'Confermato</span>')+'</div>'+
@@ -1395,7 +1592,6 @@ document.addEventListener('click',e=>{const t=e.target;
  else if(act==='usecv'){const id=parse().arg;if(!C.some(c=>c.id===id))S.bozze.add(id);toast('CV allegato alla bozza di candidatura');go('candidature-'+id)}
  else if(act==='send'){toast('Nel prototipo non si invia nulla: nell\'app apri l\'email già pronta e invii tu')}
  else if(act==='tech'){const on=el.getAttribute('aria-pressed')!=='true';el.setAttribute('aria-pressed',on);el.querySelector('span').textContent=on?'Nascondi i nomi tecnici':'Mostra i nomi tecnici';document.querySelectorAll('.tech').forEach(n=>n.hidden=!on)}});
-document.addEventListener('input',e=>{const id=e.target.id;if(id==='cv-t')$('#pv-t').textContent=e.target.value;if(id==='cv-s'){$('#pv-s').textContent=e.target.value;$('#cv-n').textContent=e.target.value.length}});
 document.addEventListener('click',e=>{if(S.edit)return;const b=e.target.closest('[data-rsave],[data-cvsave],[data-gosaved],[data-fconf]');if(!b)return;e.stopPropagation();e.preventDefault();
  if(b.dataset.fconf!==undefined){S.fconf=1;toast('Confermato: «40 mezzi al giorno» resta nel CV');render();return}
  if(b.dataset.gosaved!==undefined){S.tab='salvati';go('annunci');return}
