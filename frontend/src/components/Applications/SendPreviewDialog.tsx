@@ -171,6 +171,21 @@ function Material({ preview }: { preview: ApplicationPreviewOut }) {
   )
 }
 
+/** Il titolo segue lo stato: preparazione, anteprima, inviata, ferma con un motivo, in corso. */
+function title(
+  waiting: boolean,
+  preview: ApplicationPreviewOut | null | undefined,
+  app: ApplicationOut | null,
+  prepareError: unknown,
+) {
+  if (waiting) return "Preparo la candidatura"
+  if (preview) return "Confermi l'invio?"
+  if (app?.status === "inviata") return "Candidatura inviata"
+  if (app?.reason || prepareError) return "Candidatura ferma"
+  if (app && app.status !== "anteprima") return "Candidatura in corso"
+  return "Candidatura non inviata"
+}
+
 /** Esito senza anteprima da inviare: già inviata, in corso o ferma con il motivo. */
 function Outcome({ app }: { app: ApplicationOut }) {
   if (app.status === "inviata")
@@ -256,20 +271,19 @@ export default function SendPreviewDialog({
   }
   const waiting = preparing && !current
   const canConfirm = waiting || Boolean(preview)
+  const locked = send.isPending // invio partito: la finestra resta aperta fino all'esito, che non va perso
   return (
-    <Dialog open onOpenChange={(o) => !o && onClose()}>
+    <Dialog open onOpenChange={(o) => !o && !sending.current && onClose()}>
       <DialogContent
         data-testid="anteprima-invio"
+        showCloseButton={!locked}
         // un doppio clic su «Candidatura veloce» cadrebbe fuori e la chiuderebbe: si chiude con Annulla, Esc o la X
         onInteractOutside={(e) => e.preventDefault()}
+        onEscapeKeyDown={(e) => sending.current && e.preventDefault()}
       >
         <DialogHeader>
           <DialogTitle>
-            {waiting
-              ? "Preparo la candidatura"
-              : preview
-                ? "Confermi l'invio?"
-                : "Candidatura non inviata"}
+            {title(waiting, preview, current, prepareError)}
           </DialogTitle>
           <DialogDescription>
             {current?.title ?? "Candidatura"}
@@ -307,7 +321,7 @@ export default function SendPreviewDialog({
         <DialogFooter>
           {canConfirm ? (
             <>
-              <Button variant="outline" onClick={onClose}>
+              <Button variant="outline" onClick={onClose} disabled={locked}>
                 Annulla
               </Button>
               <Button

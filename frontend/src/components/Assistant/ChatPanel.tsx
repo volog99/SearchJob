@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react"
 import { toast } from "sonner"
 
 import { AssistantService, DevmodeService } from "@/client"
+import { useQuickApply } from "@/components/Applications/useQuickApply"
 import {
   type ChatSession,
   chatConversation,
@@ -58,19 +59,29 @@ export default function ChatPanel({ session }: { session: ChatSession }) {
     if (log.current && count >= 0)
       log.current.scrollTop = log.current.scrollHeight
   }, [count])
+  const quick = useQuickApply(active?.id ?? "")
   const confirm = useMutation({
     mutationFn: (id: string) =>
       AssistantService.confirmProposal({ path: { message_id: id } }),
     onSuccess: (res) => {
-      const out = res.data as { esito?: string; motivo?: string } | undefined
-      if (out?.esito === "anteprima")
-        // «Candidati» prepara soltanto: si invia da Candidature con «Conferma» (C0c)
-        toast(out.motivo ?? "Anteprima pronta in Candidature", {
-          action: {
-            label: "Apri",
-            onClick: () => navigate({ to: "/candidature" }),
-          },
-        })
+      const out = res.data as
+        | {
+            esito?: string
+            motivo?: string
+            candidatura?: string
+            annuncio?: string
+          }
+        | undefined
+      if (out?.esito !== "anteprima") return
+      // «Candidati» prepara soltanto: la finestra «Confermi l'invio?» si apre qui (C0c, C0d)
+      if (out.annuncio) return quick.start(out.annuncio)
+      toast(out.motivo ?? "Anteprima pronta in Candidature", {
+        action: {
+          label: "Apri",
+          onClick: () =>
+            navigate({ to: "/candidature", search: { app: out.candidatura } }),
+        },
+      })
     },
     onSettled: () =>
       queryClient.invalidateQueries({ queryKey: [K.chat, conversation] }),
@@ -131,6 +142,7 @@ export default function ChatPanel({ session }: { session: ChatSession }) {
 
   return (
     <div className="flex h-full flex-col gap-3">
+      {quick.dialog}
       <div className="flex items-center justify-between">
         <h2 className="font-semibold">Assistente</h2>
         {devMode.data?.enabled && (

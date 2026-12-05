@@ -103,6 +103,7 @@ def test_assistant_apply_only_prepares_the_preview(client: Any, chat: dict[str, 
     mid = _events(_say(client, chat, "Candidami").text)[-1][1]["message"]["id"]
     out = client.post(f"{API}/chat-messages/{mid}/confirm", headers=chat["h"]).json()
     assert out["esito"] == "anteprima" and "«Conferma»" in out["motivo"] and out["candidatura"] == str(ready.id)
+    assert out["annuncio"] == str(job.id)  # C0d: la finestra dell'anteprima si apre nella stessa pagina
 
 
 def test_message_without_proposal_cannot_be_confirmed(client: Any, chat: dict[str, Any]) -> None:

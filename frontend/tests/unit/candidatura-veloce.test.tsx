@@ -289,6 +289,53 @@ describe("La finestra mostra la candidatura completa e chiede conferma", () => {
     view.unmount()
   })
 
+  test("durante l'invio Annulla ed Esc non chiudono: l'esito resta nella finestra", async () => {
+    ApplicationsService.apply = (() => asData(EMAIL)) as never
+    let release: (out: ApplicationOut) => void = () => {}
+    ApplicationsService.send = (() =>
+      new Promise((resolve) => {
+        release = (out) => resolve({ data: out } as never)
+      })) as never
+    const view = await openFromDetail()
+    act(() => button(dialog() as HTMLElement, "Conferma")?.click())
+    await flush()
+    expect(button(dialog() as HTMLElement, "Annulla")?.disabled).toBe(true)
+    act(() => {
+      document.dispatchEvent(
+        new KeyboardEvent("keydown", { key: "Escape", bubbles: true }),
+      )
+    })
+    await flush()
+    expect(dialog()?.textContent).toContain("Invio…")
+    release({
+      ...EMAIL,
+      status: "serve_intervento",
+      reason: "Server di posta non raggiungibile",
+      preview: null,
+    })
+    await flush()
+    expect(dialog()?.textContent).toContain(
+      "Serve il tuo intervento: Server di posta non raggiungibile",
+    )
+    expect(dialog()?.querySelector("h2")?.textContent).toBe("Candidatura ferma")
+    view.unmount()
+  })
+
+  test("il titolo segue lo stato: una candidatura già inviata non è «non inviata»", async () => {
+    ApplicationsService.apply = (() =>
+      asData({
+        ...EMAIL,
+        status: "inviata",
+        sent_at: "2026-12-05T10:00:00Z",
+        preview: null,
+      })) as never
+    const view = await openFromDetail()
+    expect(dialog()?.querySelector("h2")?.textContent).toBe(
+      "Candidatura inviata",
+    )
+    view.unmount()
+  })
+
   test("«Annulla» ed Esc chiudono senza inviare", async () => {
     ApplicationsService.apply = (() => asData(EMAIL)) as never
     const sent = sendSpy()
