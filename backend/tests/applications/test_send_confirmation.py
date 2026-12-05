@@ -41,10 +41,17 @@ TAILOR = {"label": "Carrellista", "summary": "Carrellista con patente B.", "skil
 LETTER = {"paragraphs": ["Gentili responsabili,", "sono un carrellista con patente B."]}
 
 
+def _ready(ok: bool, what: str) -> None:
+    """Verifica della preparazione: con `pytest.fail` un guasto qui è un rosso vero, non passa come XFAIL."""
+    if not ok:
+        pytest.fail(f"preparazione del test non riuscita: {what}")
+
+
 def _profile(client: Any, h: dict[str, str], db: Session) -> Profile:
     pid = client.post(f"{API}/profiles/", json={"name": f"Collaudo {uuid.uuid4().hex[:12]}"}, headers=h).json()["id"]
     profile = db.get(Profile, uuid.UUID(pid))
-    assert profile is not None and profile.apply_mode == "manuale"  # la modalità di serie
+    _ready(profile is not None and profile.apply_mode == "manuale", "profilo nuovo con la modalità di serie")
+    assert profile is not None  # solo per i tipi: il caso è già fermato da `_ready`
     return profile
 
 
@@ -79,16 +86,17 @@ def test_a_apply_route_never_sends_the_email_without_a_confirmation(
         client: Any, superuser_token_headers: dict[str, str], db: Session, mail: FakeMailer) -> None:
     """(a) `POST /profiles/{p}/jobs/{j}/apply`: il primo clic prepara, l'email parte solo da una conferma."""
     h = superuser_token_headers
-    assert client.put(f"{API}/settings/mail", headers=h, json={"address": "candidature.finte@example.com",
-                                                               "smtp_host": "smtp.example.com",
-                                                               "password": "app-finta"}).status_code == 200
+    account = client.put(f"{API}/settings/mail", headers=h, json={"address": "candidature.finte@example.com",
+                                                                  "smtp_host": "smtp.example.com",
+                                                                  "password": "app-finta"})
+    _ready(account.status_code == 200, f"account email finto: {account.text}")
     profile = _profile(client, h, db)
     profile.sheet = SHEET  # serve un'esperienza: la verifica di fedeltà ferma un CV vuoto prima dell'invio
     db.add(profile)
     db.commit()
     job = _job(db, profile, {"apply_channel": "email", "apply_email": "hr@azienda-finta.example"})
     r = client.post(f"{API}/profiles/{profile.id}/jobs/{job.id}/apply", headers=h)
-    assert r.status_code == 200, r.text
+    _ready(r.status_code == 200, r.text)
     assert [m["to"] for m in mail.sent] == []  # oggi l'email parte subito: XFAIL
     assert r.json()["status"] != "inviata" and r.json()["sent_at"] is None
 
@@ -114,7 +122,7 @@ def test_b_default_manual_mode_never_submits_the_form_without_a_confirmation(
     profile = _profile(client, superuser_token_headers, db)
     job = _job(db, profile, {"apply_channel": "form", "apply_url": "https://lavora.azienda-finta.example/candidati"})
     r = client.post(f"{API}/profiles/{profile.id}/jobs/{job.id}/apply", headers=superuser_token_headers)
-    assert r.status_code == 200, r.text
+    _ready(r.status_code == 200, r.text)
     assert form_calls == [False]  # oggi `submit=True`: XFAIL
 
 
@@ -156,10 +164,11 @@ def test_c_mode_c_queue_never_sends_without_a_confirmation_per_send(
     db.commit()
     r = client.post(f"{API}/profiles/{profile.id}/outreach", headers=superuser_token_headers,
                     json={"company_ids": [str(company.id)], "mode": "C"})
-    assert r.status_code == 200 and r.json()[0]["status"] == "queued", r.text
+    _ready(r.status_code == 200 and r.json()[0]["status"] == "queued", r.text)
     item = db.exec(select(Outreach).where(Outreach.profile_id == profile.id)).one()
     planned = item.scheduled_time
-    assert planned is not None
+    _ready(planned is not None, "orario previsto dell'invio")
+    assert planned is not None  # solo per i tipi: il caso è già fermato da `_ready`
     # il giro di `poll_outreach` dopo l'orario previsto (SQLite rende le date senza fuso)
     out_mod.send_due(db, now=planned.replace(tzinfo=planned.tzinfo or UTC) + timedelta(minutes=1))
     assert outreach_env == []  # oggi parte senza conferma: XFAIL

@@ -68,6 +68,12 @@ BLOCKED = {
     "collaudo-mklink-d": "cd .claude/worktrees/c0a; cmd /c mklink /D backend\\.venv ..\\..\\..\\backend\\.venv",
     "collaudo-ln": "ln -s ../../../frontend/node_modules .claude/worktrees/c0a/frontend/node_modules",
     "collaudo-ln-sf": "cd .claude/worktrees/c0a && ln -sf ../../../backend/.venv backend/.venv",
+    "collaudo-mklink-git-bash": "cmd //c mklink //J .claude/worktrees/c0a/frontend/node_modules C:/repo/node_modules",
+    "collaudo-mklink-git-bash-d": "cd .claude/worktrees/c0a && cmd //c mklink //D a C:/repo/backend/.venv",
+    "collaudo-ni": "cd .claude/worktrees/c0a && powershell -c \"ni -ItemType Junction -Path a -Target C:/repo\"",
+    "collaudo-ln-f-s": "cd .claude/worktrees/c0a && ln -f -s ../../../frontend/node_modules frontend/node_modules",
+    "collaudo-ln-n-s": "cd .claude/worktrees/c0a && ln -n -s ../../../frontend/node_modules frontend/node_modules",
+    "collaudo-ln-sfn": "cd .claude/worktrees/c0a && ln -sfn ../../../frontend/node_modules frontend/node_modules",
 }
 
 ALLOWED = [
@@ -117,6 +123,7 @@ ALLOWED = [
     "grep -rn 'mklink /J' .claude/worktrees/c0a/docs",
     "cd .claude/worktrees/c0a && git commit -m 'niente ln -s né mklink /J'",
     "cd .claude/worktrees/c0a && ls -s && git ln",
+    "cd .claude/worktrees/c0a && ln -f a b",  # collegamento fisso a un file, non simbolico
 ]
 
 
@@ -158,6 +165,13 @@ def test_bash_guard_checks_only_links_in_powershell() -> None:
     other = {"tool_name": "PowerShell", "cwd": cwd, "tool_input": {"command": "gh pr checks 12 --watch"}}
     assert _hook("bash_guard", other).returncode == 0  # le regole di Bash non valgono per PowerShell
     assert _hook("bash_guard", {**junction, "cwd": "C:\\repo"}).returncode == 0
+    for text in ("git commit -m \"blocca mklink /J e New-Item -ItemType Junction\"",
+                 "gh pr create --title x --body 'niente ln -s nei worktree'"):
+        quoted = {"tool_name": "PowerShell", "cwd": cwd, "tool_input": {"command": text}}
+        assert _hook("bash_guard", quoted).returncode == 0, text  # testo tra virgolette, non un comando
+    via_cmd = {"tool_name": "PowerShell", "cwd": cwd, "tool_input": {"command": "cmd /c \"mklink /J a C:\\repo\""}}
+    assert _hook("bash_guard", via_cmd).returncode == 2
+    assert guard.links_in_worktree("New-Item -ItemType \"Junction\" -Path a -Target C:\\repo", cwd)
 
 
 def test_the_messages_say_the_allowed_form(repo: Path) -> None:
