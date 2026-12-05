@@ -5,6 +5,7 @@
                             diff è vuoto (si esegue tutto). Esce sempre con 0.
   esito <documenti|codice>  legge da stdin `gh pr view <n> --json statusCheckRollup` e stampa una riga:
                             «unisci <come>», «rilancia <run> <controllo>» o «no <motivo>».
+  runs                      legge da stdin lo stesso JSON e stampa i run dei controlli, uno per riga.
   nomi                      legge da stdin `gh run view <run> --log-failed`: i test falliti (pytest e Playwright).
   annota <file> <data> <controllo>  legge i nomi da stdin, aggiorna la tabella dei test instabili nel file e stampa
                             i test che c'erano già (seconda volta: da mettere nella stabilità).
@@ -92,6 +93,16 @@ def verdict(rollup: list[dict], docs: bool) -> str:
     return f"{'unisci' if ok else 'no'} {why}"
 
 
+def runs(rollup: list[dict]) -> list[str]:
+    """I run di GitHub Actions dei controlli, senza doppioni (per cercare i tentativi precedenti)."""
+    found: list[str] = []
+    for c in rollup:
+        run = _norm(c)[2]
+        if run and run not in found:
+            found.append(run)
+    return found
+
+
 _PYTEST = re.compile(r"\b(?:FAILED|ERROR) (\S+::\S+)")
 _PLAYWRIGHT = re.compile(r"\d+\) \[[^\]]+\] › (\S+?):\d+:\d+ › (.+?)\s*(?:─|$)")
 
@@ -159,12 +170,12 @@ def main(argv: list[str]) -> int:
     if cmd == "tipo":
         _out(kind(*argv[1:3]) if len(argv) == 3 else "codice")
         return 0
-    if cmd == "esito" and len(argv) == 2:
+    if (cmd == "esito" and len(argv) == 2) or cmd == "runs":
         try:
             rollup = json.loads(sys.stdin.read() or "{}").get("statusCheckRollup") or []
         except (ValueError, AttributeError):
             rollup = []
-        _out(verdict(rollup, docs=argv[1] == "documenti"))
+        _out(verdict(rollup, docs=argv[1] == "documenti") if cmd == "esito" else "\n".join(runs(rollup)))
         return 0
     if cmd == "nomi":
         _out("\n".join(failed_names(sys.stdin.read())))

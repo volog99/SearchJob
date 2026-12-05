@@ -116,7 +116,7 @@ def test_code_pr_with_skipped_jobs_never_merges() -> None:
 
 
 @pytest.mark.parametrize("rollup", [
-    [], DOCS[:2], [c for c in DOCS if "Documenti" not in c["name"]],
+    [], DOCS[:2], DOCS[1:], [c for c in DOCS if "Documenti" not in c["name"]],
     [c for c in DOCS if "E2E" not in c["name"]],
     [*DOCS[:3], _check(DOCS[3]["name"], None, "QUEUED")],
 ])
@@ -155,6 +155,12 @@ def test_red_without_run_is_not_rerun() -> None:
     rollup = _code(**{HEAVY[4]: "FAILURE"})
     rollup[6]["detailsUrl"] = "https://example.com/stato"  # controllo esterno: niente run da rilanciare
     assert cpr.verdict(rollup, docs=False) == f"no controlli rossi: {HEAVY[4]}"
+
+
+def test_runs_of_the_checks_without_duplicates() -> None:
+    rollup = [_check("a", run=5), _check("b", run=7), _check("c", run=5),
+              {"__typename": "StatusContext", "context": "x", "state": "SUCCESS"}]
+    assert cpr.runs(rollup) == ["5", "7"]
 
 
 def test_cancelled_counts_as_red() -> None:

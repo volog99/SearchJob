@@ -122,9 +122,8 @@ Dopo l'estrazione locale la regia ripeteva a ogni incarico le stesse regole e gl
   verde, non unisce), `revisore-pr` (sonnet, sola lettura, max 12 righe, parte appena la PR è aperta),
   `ricercatore-riuso` (sonnet, tabella con licenze in `docs/riuso/`). I file da non toccare si confrontano prima
   con la colonna «File» della tappa nel piano: un file della tappa non è mai vietato (errore 650, provider AI liberi).
-- **Modelli (dal 05/12/2026):** esecuzione delle tappe con sonnet (`.claude/agents/esecutore-tappa.md`); la regia
-  passa `model: "opus"` per le tappe segnate «complessa» nel piano (sicurezza, privacy, migrazioni, concorrenza).
-  Revisione indipendente delle PR con opus; ricerche con sonnet.
+- **Modelli (dal 05/12/2026):** esecutore sonnet, opus per le tappe «complessa», revisore opus, ricerche sonnet
+  (dettagli in `docs/ottimizzazione/regia.md`).
 - **Due script al posto dei comandi ripetuti:** `scripts/pr-stato.sh <n>` (una riga: head, mergeable, controlli
   verdi, saltati, rossi e in corso) e `scripts/unisci-tappa.sh <n>` (merge squash solo con 8 su 8, o con i job pesanti
   saltati per una PR di soli documenti; un solo rilancio se un solo controllo è rosso, con il test annotato in
