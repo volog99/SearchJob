@@ -1,0 +1,183 @@
+#!/usr/bin/env python3
+"""Hook PreToolUse su Bash: ferma i comandi che hanno già causato errori (numeri di `docs/ottimizzazione/errori.md`).
+
+Uscita 2 = comando bloccato, il motivo va all'assistente. Qualunque problema del hook stesso lascia passare.
+Si guarda solo la struttura del comando: il testo tra virgolette e negli heredoc non conta come comando.
+Test: `backend/tests/scripts/test_hooks.py`.
+"""
+import json
+import re
+import sys
+
+_HEREDOC = re.compile(r"<<-?\s*(['\"]?)(\w+)\1")
+_PYTHON = re.compile(r"^(?:\S*[/\\])?(?:python3?(?:\.exe)?|py)$")
+_WRAPPERS = {"timeout", "env", "nohup", "bash", "sh", "uv", "run", "uvx", "time", "exec"}
+# comandi il cui esito conta prima di un commit
+_CHECK = re.compile(r"\b(pytest|ruff|mypy(\.sh)?|quick\.sh|check\.sh|prepr\.sh|e2e\.sh|biome|tsc|alembic check|"
+                    r"bun (run )?(lint|test|test:unit|typecheck|build))\b")
+_COMMIT = re.compile(r"\bgit (-C \S+ )?(commit|push)\b|\bcommit\.sh\b")
+_PIPEFAIL = re.compile(r"set -[a-z]*o pipefail")
+
+
+def split(command: str) -> tuple[list[tuple[str, str]], list[str]]:
+    """Pezzi del comando con l'operatore che li segue (`|`, `&&`, `||`, `;`) e corpi degli heredoc, nell'ordine."""
+    bodies: list[str] = []
+    lines, kept, i = command.replace("\r\n", "\n").split("\n"), [], 0
+    while i < len(lines):
+        line = lines[i]
+        kept.append(line)
+        i += 1
+        for _, word in _HEREDOC.findall(line):
+            body = []
+            while i < len(lines) and lines[i].strip() != word:
+                body.append(lines[i])
+                i += 1
+            bodies.append("\n".join(body))
+            i += 1
+    text, parts, current, quote, j = "\n".join(kept), [], "", "", 0
+    while j < len(text):
+        c = text[j]
+        if quote:
+            current += c
+            if c == "\\" and quote == '"' and j + 1 < len(text):
+                current += text[j + 1]
+                j += 1
+            elif c == quote:
+                quote = ""
+        elif c in "'\"":
+            quote = c
+            current += c
+        elif c == "\\" and j + 1 < len(text):
+            current += "" if text[j + 1] == "\n" else text[j:j + 2]
+            j += 1
+        elif c in "|;\n" or (c == "&" and text[j + 1:j + 2] == "&"):
+            op = text[j:j + 2] if text[j:j + 2] in ("||", "&&") else (";" if c == "\n" else c)
+            parts.append((current.strip(), op))
+            current = ""
+            j += len(op) - 1
+        else:
+            current += c
+        j += 1
+    parts.append((current.strip(), ""))
+    return [p for p in parts if p[0] or p[1] == "|"], bodies
+
+
+def _bare(segment: str) -> str:
+    """Il pezzo senza il testo tra virgolette."""
+    return re.sub(r"'[^']*'|\"(?:\\.|[^\"\\])*\"", "''", segment)
+
+
+def _heredocs(segment: str) -> list[tuple[str, str]]:
+    """Gli heredoc aperti dal pezzo (non quelli citati dentro una stringa)."""
+    quoted = r"(<<-?\s*)?('[^']*'|\"(?:\\.|[^\"\\])*\")"
+    return _HEREDOC.findall(re.sub(quoted, lambda m: m[0] if m[1] else "''", segment))
+
+
+def _program(segment: str) -> str:
+    """Il programma eseguito, saltando assegnazioni e involucri (`timeout 600`, `uv run`, `bash`)."""
+    for word in _bare(segment).lstrip("({ ").split():
+        if re.fullmatch(r"\w+=.*|-\S+|\d+[smh]?", word) or word in _WRAPPERS:
+            continue
+        return word
+    return ""
+
+
+def _python_code(parts: list[tuple[str, str]], bodies: list[str]) -> list[str]:
+    """Codice Python scritto dentro il comando: `-c "…"` e heredoc dati a python."""
+    code, queue = [], list(bodies)
+    for segment, _ in parts:
+        python = bool(_PYTHON.match(_program(segment)))
+        for _ in _heredocs(segment):
+            body = queue.pop(0) if queue else ""
+            if python:
+                code.append(body)
+        if python and (found := re.search(r"\s-c\s+('[^']*'|\"(?:\\.|[^\"\\])*\")", segment, re.S)):
+            code.append(found[1][1:-1])
+    return code
+
+
+def _writes(code: str) -> list[str]:
+    """Le chiamate di scrittura su file presenti nel codice."""
+    return re.findall(r"\.write_text\([^\n]*|\.write_bytes\([^\n]*|\bopen\([^\n]*?,\s*(?:mode=)?['\"][wax]b?\+?['\"][^\n]*", code)
+
+
+def problems(command: str) -> list[str]:
+    parts, bodies = split(command)
+    found: list[str] = []
+    pipefail = bool(_PIPEFAIL.search(command.split("<<")[0]))
+    set_e = bool(re.search(r"(^|[;\n])\s*set -[a-z]*e", command))
+    commits = [i for i, (s, _) in enumerate(parts) if _COMMIT.search(_bare(s))]
+
+    for i, (segment, op) in enumerate(parts):
+        bare, program = _bare(segment), _program(segment)
+        # 30, 256, 257, 626: l'esito di un controllo si perde prima del commit
+        if _CHECK.search(bare) and any(c > i for c in commits) and not _COMMIT.search(bare):
+            if op == "|" and not pipefail:
+                found.append("l'esito di un controllo passa da una pipe e poi c'è un commit: usa `set -o pipefail;` "
+                             "o lancia il commit dopo aver letto l'esito (regole 30, 257, 626)")
+            elif op == ";" and not set_e:
+                found.append("dopo il controllo il commit parte anche se fallisce: usa `&&`, non `;` (regole 30, 256)")
+        if re.search(r"\bmutate\.sh\b", bare) and re.search(r"\bbash -c\b", bare):
+            inner = segment.split("bash -c", 1)[1]
+            if re.search(r"\s\|\s", inner) and "pipefail" not in inner:
+                found.append("il comando di mutate.sh non passa da una pipe senza `set -o pipefail` (regola 626)")
+        # 370, 230: sed che riscrive file
+        if program == "sed" and re.search(r"\s(-[a-zA-Z]*i\S*|--in-place)(\s|$)", bare):
+            if re.search(r"\\\\|\\[ntr](?![a-zA-Z])", segment):
+                found.append("sed -i con \\n, \\t o \\\\ scrive caratteri veri: usa lo strumento Edit (regola 370)")
+            if re.search(r"(?:\s|-e\s*)['\"]?\d+(,(\d+|\$))?\s*[sdiac](?![a-zA-Z.])", segment):
+                found.append("sed -i per numero di riga: usa un'ancora di testo o lo strumento Edit (regola 230)")
+        # 228, 295, 617: righe da decine di KB nel contesto
+        if program in ("grep", "rg") and re.search(r"(\.gen\.ts|openapi\.json)\b",
+                                                   re.sub(r"--(exclude|glob)[= ]\S+|-g \S+", "", segment)):
+            short = re.search(r"\s(-[a-zA-Z]*[oclq]\w*|--only-matching|--count|--quiet)\b", bare)
+            piped = op == "|" and i + 1 < len(parts) and _program(parts[i + 1][0]) in ("cut", "wc")
+            if not short and not piped:
+                found.append("file generato con righe enormi: usa `grep -o` o `| cut -c1-200` (regole 228, 295)")
+        # 192: i processi figli tengono aperta la pipe
+        if op == "|" and re.search(r"(^|/)(start|avvio)\.sh$", program):
+            found.append("uno script che avvia server in background non va in pipe: scrivi l'uscita su un file "
+                         "(regola 192)")
+        # 372, 399: --watch prima che i controlli siano registrati
+        if program == "gh" and re.search(r"\bpr checks\b.*--watch", bare):
+            found.append("usa `scripts/attendi-ci.sh <n>`: aspetta che i controlli siano registrati (regole 372, 399)")
+        # 577: bozza condivisa tra tappe
+        if re.search(r"--body-file[= ]+['\"]?(\S*[/\\])?pr\.md\b", segment):
+            found.append("la bozza della PR si chiama `pr-<tappa>.md`, non `pr.md` (regola 577)")
+        # 655
+        if op == "||" and _PYTHON.match(program) and re.search(r"\s-(\s|$)", bare) and i + 1 < len(parts) \
+                and "<<" in parts[i + 1][0]:
+            found.append("l'heredoc va solo al comando dopo `||`: il primo `python -` resta appeso (regola 655)")
+
+    for code in _python_code(parts, bodies):
+        writes = _writes(code)
+        if not writes:
+            continue
+        # 90, 291, 330, 391, 601, 614, 624, 646
+        if "\\" in code:
+            found.append("codice Python con barre rovesciate che scrive file, dentro il comando: usa Write/Edit o un "
+                         "file .py (regole 90, 330, 624)")
+        # 470, 536, 553, 618, 640: su Windows la riscrittura in modo testo cambia le fine riga
+        rewrites = re.search(r"\.read_text\(|\.read\(\)", code)
+        if rewrites and any(not re.search(r"newline=|write_bytes|['\"][wax]\+?b|b\+?['\"]", w) for w in writes):
+            found.append("riscrittura di un file in modo testo: su Windows diventa CRLF; usa read_bytes/write_bytes "
+                         "o newline=\"\" (regole 470, 640)")
+    return list(dict.fromkeys(found))
+
+
+def main() -> int:
+    try:
+        command = json.load(sys.stdin)["tool_input"]["command"]
+        found = problems(command)
+    except Exception:  # un guasto del hook non ferma il lavoro
+        return 0
+    if not found:
+        return 0
+    sys.stderr.write("Comando fermato (errori già successi):\n- " + "\n- ".join(found) + "\n")
+    return 2
+
+
+if __name__ == "__main__":
+    if hasattr(sys.stderr, "reconfigure"):
+        sys.stderr.reconfigure(encoding="utf-8")
+    sys.exit(main())

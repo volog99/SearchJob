@@ -45,7 +45,7 @@ spec e piano, i file da non toccare. Tutte le regole fisse sono qui; non chieder
   `🤖 Generated with [Claude Code](https://claude.com/claude-code)`. Il file `pr-<tappa>.md` non si committa.
 
 ## Dopo la PR
-- Aspetta la CI in background (`gh pr checks <n> --watch` con `timeout`), senza polling a mano. Un rosso tuo:
+- Aspetta la CI in background (`scripts/attendi-ci.sh <n>` con `timeout`), senza polling a mano. Un rosso tuo:
   correggi, commit, push. Un rosso non tuo (flaky, `main` rotto): dillo, non nasconderlo.
 - NON unire la PR: lo fa la regia (`scripts/unisci-tappa.sh`).
 

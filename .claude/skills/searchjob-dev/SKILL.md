@@ -217,8 +217,9 @@ description: Use when starting, implementing or finishing any development task i
 - Monkeypatch: nel codice usa `modulo.variabile` (es. `jsonld.limiter.wait`), mai `from modulo import variabile`,
   altrimenti il test non la sostituisce.
 - Test di sicurezza/guardia: verificalo con una mutazione usando `scripts/mutate.sh <file> <originale> <mutato> -- <test>`
+  (mai sed/git checkout a mano: ripristino non garantito). Una guardia di sicurezza o privacy nuova va anche in
+  `GUARDS` di `scripts/mutazioni.py`, che `check.sh` esegue a ogni PR.
 - `scripts/client.sh`: dopo ogni modifica alle API rigenera `openapi.json` e il client del frontend.
-  (mai sed/git checkout a mano: ripristino non garantito).
 
 ## Errori trovati dalla revisione finale della Fase 5 (regole 57–61)
 - Orari e giorni per l'utente: sempre `ZoneInfo("Europe/Rome")`, test d'inverno e d'estate.
