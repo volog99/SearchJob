@@ -36,6 +36,8 @@ class RoleSetting(SQLModel, table=True):
     reserve_model: str | None = Field(default=None, max_length=120)  # modello usato in riserva, se c'è
     reserve_reason: str | None = Field(default=None, max_length=300)
     reserve_since: datetime | None = None
+    # scelta iniziale fatta (spec Provider AI liberi §6): vuota = «da scegliere», anche se la riga esiste
+    chosen_at: datetime | None = None
 
 
 class RoleConfig(SQLModel, table=True):

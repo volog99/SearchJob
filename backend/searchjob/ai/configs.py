@@ -6,7 +6,7 @@ from typing import Any
 
 from sqlmodel import Session, col, select
 
-from searchjob.ai import reserve
+from searchjob.ai import first_choice, reserve
 from searchjob.ai.models import AiSettings, ProviderConnection, RoleConfig, RoleSetting
 
 BUILTIN_NAME = "Consigliata"
@@ -133,6 +133,7 @@ def activate(session: Session, cfg: RoleConfig, labels: dict[str, str]) -> list[
     for role, label in labels.items():
         choice = (cfg.choices or {}).get(role) or {}
         row = session.get(RoleSetting, role) or RoleSetting(role=role)
+        before = first_choice.choice_of(row)
         fixed = choice.get("mode") == "fisso" and bool(choice.get("model"))
         if fixed and not _connection_exists(session, choice.get("connection_id")):
             warnings.append(f"«{label}»: la chiave scelta non c'è più, il ruolo passa ad «Automatico»")
@@ -142,6 +143,7 @@ def activate(session: Session, cfg: RoleConfig, labels: dict[str, str]) -> list[
         row.model = choice.get("model") if fixed else None
         row.fallback = choice.get("fallback") if choice.get("fallback") in FALLBACKS else reserve.DEFAULT
         reserve.clear(row)
+        first_choice.forget_if_changed(row, before)  # modello cambiato: la scelta iniziale si riapre
         session.add(row)
     _set_active(session, cfg)
     session.commit()

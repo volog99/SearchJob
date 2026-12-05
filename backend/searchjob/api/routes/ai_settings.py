@@ -6,7 +6,7 @@ from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel
 from sqlmodel import select
 
-from searchjob.ai import reserve, runner, subscription
+from searchjob.ai import first_choice, first_choice_view, reserve, runner, subscription
 from searchjob.ai.catalog import load_catalog
 from searchjob.ai.keycheck import models_for_check, offers_for
 from searchjob.ai.models import AiSettings, ProviderConnection, RoleSetting
@@ -170,6 +170,17 @@ def list_role_settings(session: SessionDep, user: CurrentUser) -> list[RoleOut]:
     return out
 
 
+def _local(session: SessionDep, conn_id: uuid.UUID | None) -> bool:
+    conn = session.get(ProviderConnection, conn_id) if conn_id else None
+    return conn is not None and runner.is_local(conn)
+
+
+@router.get("/first-choice", response_model=list[first_choice_view.FirstChoiceOut])
+def get_first_choice(session: SessionDep, user: CurrentUser) -> list[first_choice_view.FirstChoiceOut]:
+    """Con quale AI leggere foto e siti (spec Provider AI liberi §6): vuota per chi non è amministratore."""
+    return first_choice_view.entries(session, user)
+
+
 @router.put("/roles/{role}", response_model=RoleSetting)
 def set_role(role: str, body: RoleSettingIn, session: SessionDep, _: AdminUser) -> RoleSetting:
     if role not in list_roles(runner.ROLES_DIR):
@@ -180,8 +191,11 @@ def set_role(role: str, body: RoleSettingIn, session: SessionDep, _: AdminUser) 
         raise HTTPException(422, "Scegli il modello da usare per questo ruolo")
     row = session.get(RoleSetting, role) or RoleSetting(role=role)
     row.mode, row.connection_id, row.model = body.mode, body.connection_id, body.model
+    first_choice.mark_chosen(row)  # scelta iniziale fatta (spec Provider AI liberi §6)
     if body.fallback:
         row.fallback = body.fallback
+    elif role in first_choice.FREED_ROLES and body.mode == "fisso" and _local(session, body.connection_id):
+        row.fallback = "solo_locali"  # scelta «sul PC»: la riserva non la tradisce passando al cloud
     elif body.mode == "auto":  # «Torna al consigliato»: anche la riserva torna quella predefinita
         row.fallback = reserve.DEFAULT
     reserve.clear(row)  # scelta nuova: la riserva si ricalcola alla prossima chiamata
@@ -195,7 +209,9 @@ def set_role(role: str, body: RoleSettingIn, session: SessionDep, _: AdminUser) 
 def reset_roles(session: SessionDep, _: AdminUser) -> Message:
     """«Tutti al consigliato»: ogni ruolo torna su «Automatico» con la riserva predefinita."""
     for row in session.exec(select(RoleSetting)).all():
+        before = first_choice.choice_of(row)
         row.mode, row.connection_id, row.model, row.fallback = "auto", None, None, reserve.DEFAULT
+        first_choice.forget_if_changed(row, before)
         reserve.clear(row)
         session.add(row)
     session.commit()
