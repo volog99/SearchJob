@@ -71,18 +71,22 @@ Com'è fatto il sistema: [`architettura.md`](architettura.md). Regole: [`../AGEN
   - [ ] 9 pagine `layout` su 20 non hanno annunci nel testo statico (Adecco, Manpower, Synergie, Michael Page e
     sezioni senza offerte): l'esito `layout` non basta a dire che il sito si legge senza browser.
 - [ ] **Piano [Siti JavaScript, formati e download dei dati](superpowers/plans/2026-12-04-js-formati.md)**
-  (richiesta dell'utente, 04/12/2026; spec approvato il 04/12/2026, piano in attesa di approvazione): classificazione
+  (richiesta dell'utente, 04/12/2026; spec approvato il 04/12/2026, piano approvato il 04/12/2026): classificazione
   corretta, lettura col browser per i siti che servono JavaScript, PDF/Word/Excel/locandine/widget ATS/RSS/sitemap,
   allegati nei Documenti, dati grezzi ed esportazione arricchita; tappe J0–J7.
   - J0 corregge un problema di sicurezza **già presente**: le pagine aperte con Chromium non bloccano i Service
     Worker, che sfuggono al filtro di rete `webpolicy.guard_requests`; si fa per prima.
-  - Unite J0 (#47), J1 (#48), J3 (#51), J2 (#55, lettura col browser, migrazione 0099) e J2-bis (#60, redirect
-    sicuri: ogni passo di ogni redirect, popup e WebSocket passano dal filtro; errore J2-1 chiuso). Prossime: J4,
-    poi J5 e J6 (registro nel piano). Da decidere con l'utente: tetto di 10 pagine rese per giro, `lim=None` di
-    `jsonld` col browser, campo del tetto nel riquadro Limiti (J5 o J6).
+  - Unite J0 (#47), J1 (#48), J3 (#51), J2 (#55, lettura col browser, migrazione 0099), J2-bis (#60, redirect
+    sicuri: ogni passo di ogni redirect, popup e WebSocket passano dal filtro; errore J2-1 chiuso), J4 (#68, widget
+    ATS, Factorial e join, feed e sitemap, «carica altri») e J5 (#67, allegati nei Documenti, migrazione 0100).
+    Prossime: J6, poi J7 (registro nel piano). Da decidere con l'utente: tetto di 10 pagine rese per giro,
+    `lim=None` di `jsonld` col browser, campo del tetto nel riquadro Limiti (J6); J5 rifiuta i PDF con
+    `/OpenAction` (anche bandi innocui); J4 usa una POST in sola lettura all'endpoint GraphQL fisso di join.com
+    (lo spec §11 esclude le POST con httpx).
 - [ ] **Piano [Provider AI liberi](superpowers/plans/2026-12-04-provider-ai-liberi.md)** (decisioni dell'utente,
   04/12/2026; spec e piano approvati il 05/12/2026): nessuna funzione obbliga più al modello locale; privacy decisa
   in un punto solo (`privacy/destination.py`); identità al cloud solo con conferma ogni volta; tappe P1–P5 (J2-bis unita, #60).
+  Unita P1 (#65); in corso P2; poi P3 (dopo J6), P4, P5.
 - [ ] **Mini-tappa di stabilità «Regole degli errori»** (approvata il 05/12/2026): PR A (#66, unita) colonne e
   gravità del registro in ordine, `scripts/controlla_errori.py` in `check.sh`; PR B (#70) ogni regola Grave o
   Critico cita il test, il lint o lo script che la controlla (9 controlli nuovi; la regola 10 solo in `AGENTS.md`).
