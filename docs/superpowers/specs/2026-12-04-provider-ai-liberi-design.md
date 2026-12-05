@@ -40,7 +40,7 @@ Percorsi relativi a `backend/searchjob/`.
 | `ai/runner.py:338-339, 389` pseudonimizzazione e ripristino | testo e regole apprese pseudonimizzati per i modelli cloud | **Invariata** (decisione 2); per il testo di un documento d'identità si tolgono prima anche le righe MRZ (§5.3) |
 | `ai/runner.py:40-43` `is_local` | locale = provider locale con host di questa macchina | Invariata: è l'ingresso della politica |
 | `ai/runner.py:188, 200` `local_vision_ready`, `first_model(local_only=)` | visione solo sul PC; primo modello filtrato sul locale | `vision_ready(role, data)`: c'è un modello con la visione ammesso dalla politica; `first_model` filtra sul locale solo finché la scelta iniziale manca (§6) |
-| `ai/providers/anthropic.py:32` | i messaggi passano così come sono: le parti `image_url` (formato OpenAI) non sono valide per Anthropic | L'adattatore converte le immagini nel blocco `image` di Anthropic; `claude_cli` (abbonamento) dichiara che non accetta immagini. Contratto: ogni provider dichiara `accepts_images` |
+| `ai/providers/anthropic.py:32` | i messaggi passano così come sono: le parti `image_url` (formato OpenAI) non sono valide per Anthropic | L'adattatore converte le immagini nel blocco `image` di Anthropic; `claude_cli` (abbonamento) dichiarava che non accetta immagini (dal 05/12/2026 le accetta, §8). Contratto: ogni provider dichiara `accepts_images` |
 | `documents/vision.py:51-60` `read_image(local_only=True)`; `:58` cattura `AllModelsFailed` | foto e scansioni lette solo da un modello sul PC con la visione; ogni errore diventa «nessuna AI» | Il chiamante dice che dato è (`Data`, §4): locandina = immagine pubblica; foto di un documento = immagine personale o d'identità. La politica fa il resto. `ConsentRequired` **non** si cattura: `read_image` la rilancia, e `ingest` mette il documento in `da_confermare`. Un `data` mancante per un'immagine è un errore (§4.3) |
 | `roles/lettore_foto/role.yaml:5` | «solo con un modello AI sul PC, con la visione» | Descrizione nuova; procedura `solo_testo` per quando riceve solo il testo dell'OCR: corregge gli errori evidenti, non aggiunge nulla |
 | `documents/ingest.py:129-132, 136-137, 145-176` `_read_with_local_ai`, `_read_pages_with_local_ai`; `document.analyze` lanciato da solo con `testo_estratto` | AI locale per foto e PDF scansionati; l'analisi parte da sola | Stessa logica con il provider scelto; con un provider cloud al cloud va il testo dell'OCR pseudonimizzato. Se il documento è o può essere d'identità `run_extract` imposta lo stato `da_confermare` (`Document.status` è lungo 20, basta) e **non** inoltra `document.analyze` (§5.3). `read_method` `ai_locale` → anche `ai_testo`/`ai_immagine` |
@@ -238,7 +238,9 @@ della catena documenti la trasforma in «nessuna AI».
 - **Catena mista** (locale + cloud): la politica decide modello per modello; il locale può ricevere ciò che il cloud
   non riceve senza conferma.
 - **Modello cloud senza visione** per il Lettore di foto: con `SEND_TEXT_ONLY` va bene; per una locandina si salta.
-- **Abbonamento Claude (CLI):** testo sì, immagini no (`accepts_images = False`).
+- **Abbonamento Claude (CLI):** testo e, dal 05/12/2026 (decisione del capo, tappa N2), immagini
+  (`accepts_images = True`, `--input-format stream-json` con i blocchi `image`). È cloud: le immagini seguono la
+  stessa tabella §4.2 degli altri cloud (identità solo con conferma), decisa da `privacy/destination.py`.
 - **Budget mensile esaurito:** come oggi, il modello si salta; le locandine al cloud contano nel budget.
 
 ## 9. Test (TDD, provider finti in `backend/tests/fakes/`, nessun token)
