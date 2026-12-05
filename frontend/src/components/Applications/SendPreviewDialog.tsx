@@ -194,10 +194,7 @@ function Outcome({ app }: { app: ApplicationOut }) {
       <Alert variant="success">
         <AlertDescription>
           Candidatura inviata
-          {app.sent_at
-            ? ` il ${formatDate(app.sent_at)}`
-            : ""}
-          .
+          {app.sent_at ? ` il ${formatDate(app.sent_at)}` : ""}.
         </AlertDescription>
       </Alert>
     )
