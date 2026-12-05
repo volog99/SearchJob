@@ -128,6 +128,14 @@ Com'è fatto il sistema: [`architettura.md`](architettura.md). Regole: [`../AGEN
   tappe T6–T17 secondo `AGENTS.md` («prima la stabilità, poi tutte le tappe T6–T17»). Da chiarire con il capo
   prima di partire: il codice delle tappe T6–T17 risulta già unito (#17–#33, vedi «Dove siamo»), quindi «riprendere»
   vuol dire chiudere ciò che resta aperto (prove a mano dell'utente e seguiti), non rifarle.
+- [ ] **Aperti per la stabilità (05/12/2026), dettagli in `idee/quaderno.md`:**
+  - [ ] Rotte GET `list_jobs` e `list_sources` che scrivono nel DB (oggi esentate dal contratto).
+  - [ ] Regola ruff DTZ011 spenta.
+  - [ ] test_20 (`test_error_rules_code.py`) accetta `timeout=None`.
+  - [ ] `from x import y` sfugge al controllo AST.
+  - [ ] Decisione dell'utente sui PDF con `/OpenAction` (J5 li rifiuta tutti; proposta: solo JavaScript, Launch, URI, invio di moduli).
+  - [ ] Prova reale con Ollama e un provider cloud, dall'utente: `prove/2026-12-05-provider-ai-liberi.md`.
+  - [ ] Mini-tappa P4-bis: «È un documento d'identità?» chiesto all'utente per i documenti nel dubbio.
 
 ## Debiti noti
 Nessun debito aperto in `errori.md`. Rimandati per decisione dell'utente (03/12/2026), con costo e raccomandazione
