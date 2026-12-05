@@ -45,7 +45,7 @@ def _forget_settings() -> None:
 def test_no_get_route_writes_to_the_database(
     client: TestClient, superuser_token_headers: dict[str, str]
 ) -> None:
-    created = client.post(f"{settings.API_V1_STR}/profiles", headers=superuser_token_headers, json={"name": "Prova"})
+    created = client.post(f"{settings.API_V1_STR}/profiles", headers=superuser_token_headers, json={"name": f"Prova {uuid.uuid4()}"})  # database condiviso
     assert created.status_code in (200, 201), created.text
     profile_id = created.json()["id"]
     paths = [path for path, ops in app.openapi()["paths"].items() if "get" in ops]
