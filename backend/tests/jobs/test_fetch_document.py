@@ -166,3 +166,27 @@ def test_import_manual_of_a_pdf_link_sends_clean_text(db: Session, monkeypatch: 
     sent = json.dumps(fake.calls)
     assert "carrellista a Dalmine" in sent and "Mario Rossi" not in sent
     assert "carrellista a Dalmine" in (job.raw_text or "")
+    assert job.data["read_with"] == "documento"  # «Letto con» nell'esportazione (spec js-formati §6)
+
+
+@pytest.mark.parametrize(("url", "text", "expected"), [(URL, None, "pagina"), (None, "Cercasi cuoco a Bergamo", None)])
+def test_import_manual_says_how_it_was_read(db: Session, monkeypatch: pytest.MonkeyPatch, url: str | None,
+                                           text: str | None, expected: str | None) -> None:
+    owner = db.exec(select(User)).first()
+    profile = Profile(owner_id=owner.id, name=f"J6 {uuid.uuid4().hex[:8]}")  # type: ignore[union-attr]
+    db.add_all([profile, ProviderConnection(kind="api", provider="anthropic", label="cloud")])
+    db.commit()
+    html = b'<html><head><meta charset="utf-8"></head><body>Cercasi cuoco a Bergamo</body></html>'
+    monkeypatch.setattr(manual, "fetch_response", lambda url, *a, **kw: httpx.Response(
+        200, content=html, headers={"content-type": "text/html; charset=utf-8"}, request=httpx.Request("GET", url)))
+    answer = {"posting": {"title": "Cuoco", "read_with": "documento"}, "fit": 60, "pros": [], "gaps": [],
+              "scam_flags": []}  # il valore lo decide SearchJob, mai l'AI
+    monkeypatch.setattr(runner, "provider_factory", lambda conn: FakeProvider([json.dumps(answer)] * 3))
+    job, _ = manual.import_manual(db, profile, url, text)
+    assert job.data["read_with"] == expected
+
+
+def test_read_with_never_goes_to_the_ai() -> None:
+    from searchjob.jobs.clean import posting_for_ai
+
+    assert "read_with" not in posting_for_ai({"title": "Cuoco", "read_with": "browser"})

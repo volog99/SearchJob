@@ -12,6 +12,7 @@ from searchjob.privacy import sanitize_external
 
 _TEXT_FIELDS = ("title", "company", "location", "comune", "contract", "schedule", "salary_unit", "description")
 _THIRD_PARTY = {"apply_email"}  # contatto dell'azienda: serve per inviare, non all'AI
+_NOT_FOR_AI = _THIRD_PARTY | {"read_with"}  # «Letto con»: serve all'esportazione, non al ragionamento
 
 
 def clean_text(text: str | None) -> tuple[str, list[str]]:
@@ -45,7 +46,7 @@ def posting_for_ai(posting: JobPosting | dict[str, Any] | None, *, max_descripti
     if not posting:
         return {}
     source = posting if isinstance(posting, JobPosting) else JobPosting(**posting)
-    data = clean_posting(source)[0].model_dump(exclude_none=True, exclude=_THIRD_PARTY)
+    data = clean_posting(source)[0].model_dump(exclude_none=True, exclude=_NOT_FOR_AI)
     if max_description and data.get("description"):
         data["description"] = data["description"][:max_description]
     return data

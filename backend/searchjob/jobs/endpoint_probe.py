@@ -79,6 +79,11 @@ def _public(cap: Captured, page_html: str) -> tuple[bool, dict[str, str]]:
     return _keys_ok(cap.request_headers, params, page_html)
 
 
+def is_public(cap: Captured, page_html: str) -> bool:
+    """La risposta passa le regole di `public_data` (niente credenziali dell'utente, solo chiavi di sola ricerca)."""
+    return _public(cap, page_html)[0]
+
+
 def _body(cap: Captured) -> Any:
     try:
         return json.loads(cap.body)
@@ -124,7 +129,7 @@ def raw_jobs(items: list[dict[str, Any]], site: str, kind: str, company: str | N
         url = urljoin(site, fields.pop("url")) if fields.get("url") else None
         jobs.append(RawJob(source_kind=kind, fetched_at=datetime.now(UTC), url=url, title=fields["title"],
                            company=fields["company"] or company, location=fields["location"],
-                           posted_at=fields["posted_at"], description=fields["description"]))
+                           posted_at=fields["posted_at"], description=fields["description"], read_with="json"))
     return jobs
 
 

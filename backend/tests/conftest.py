@@ -61,6 +61,16 @@ def vault_key_dir(tmp_path_factory: pytest.TempPathFactory) -> Generator[None]:
 
 
 @pytest.fixture(scope="session", autouse=True)
+def raw_data_dir(test_db_file: None) -> Generator[None]:
+    """I dati grezzi delle pagine rese (jobs/rawdata) nei test vanno nella cartella del processo, mai in data/."""
+    from searchjob.jobs import rawdata
+
+    original, rawdata.RAW_DIR = rawdata.RAW_DIR, TEST_DIR / "grezzi"
+    yield
+    rawdata.RAW_DIR = original
+
+
+@pytest.fixture(scope="session", autouse=True)
 def db(test_db_file: None) -> Generator[Session]:
     # dipende da test_db_file: si chiude prima che la cartella del database venga cancellata, anche quando
     # un file di test chiede `db` per primo (prima «unable to open database file» a fine file, errore 332)

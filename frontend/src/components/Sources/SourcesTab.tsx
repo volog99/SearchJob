@@ -19,6 +19,7 @@ import { K } from "@/lib/queryKeys"
 import FindSources from "./FindSources"
 import LocalReadingSwitch from "./LocalReadingSwitch"
 import ProposalRow from "./ProposalRow"
+import RawDataLinks from "./RawDataLinks"
 import SourceStatusBadge from "./SourceStatusBadge"
 import { KIND_LABEL, NEEDS_FIX } from "./sourceLabels"
 import UserSitesCard from "./UserSitesCard"
@@ -170,6 +171,9 @@ export default function SourcesTab({ profileId }: { profileId: string }) {
                   {s.kind === "recipe_page" && (
                     <LocalReadingSwitch source={s} onDone={refresh} />
                   )}
+                  <Technical>
+                    <RawDataLinks profileId={profileId} sourceId={s.id ?? ""} />
+                  </Technical>
                 </li>
               ))}
             </ul>
@@ -252,6 +256,9 @@ export default function SourcesTab({ profileId }: { profileId: string }) {
                   {s.kind === "recipe_page" && (
                     <LocalReadingSwitch source={s} onDone={refresh} indent />
                   )}
+                  <Technical>
+                    <RawDataLinks profileId={profileId} sourceId={s.id ?? ""} />
+                  </Technical>
                 </li>
               ))}
             </ul>

@@ -13,7 +13,8 @@ from searchjob.contacts.models import Contact
 from searchjob.core import files
 from searchjob.core.tasks import Task
 from searchjob.documents.models import Document
-from searchjob.jobs.models import Job
+from searchjob.jobs import delete_raw_data
+from searchjob.jobs.models import Job, Source
 from searchjob.profiles.models import Profile
 
 log = logging.getLogger(__name__)
@@ -81,9 +82,15 @@ def delete_profile(session: Session, profile: Profile, confirm: str | None) -> N
     for task in related:
         session.delete(task)
     profile_id = profile.id
+    sources = _source_ids(session, [profile_id])  # letti prima: dopo il commit le fonti non ci sono più
     session.delete(profile)
     session.commit()
     _remove_files(profile_id, app_ids)
+    delete_raw_data(sources)
+
+
+def _source_ids(session: Session, profile_ids: list[uuid.UUID]) -> list[uuid.UUID]:
+    return list(session.exec(select(Source.id).where(col(Source.profile_id).in_(profile_ids))).all())
 
 
 def _remove_files(profile_id: uuid.UUID, app_ids: list[uuid.UUID]) -> None:
@@ -109,6 +116,7 @@ def owner_cleanup(session: Session, owner_id: uuid.UUID) -> Callable[[], None]:
 
     profiles = session.exec(select(Profile.id).where(Profile.owner_id == owner_id)).all()
     apps = {p: list(session.exec(select(Application.id).where(Application.profile_id == p)).all()) for p in profiles}
+    sources = _source_ids(session, list(profiles))  # dati grezzi delle pagine rese (spec js-formati §6)
     secrets = [f"connector:{c}" for c in session.exec(select(Connector.id).where(Connector.owner_id == owner_id)).all()]
     secrets += [f"smtp:{a}" for a in
                 session.exec(select(MailAccount.address).where(MailAccount.owner_id == owner_id)).all()]
@@ -119,6 +127,7 @@ def owner_cleanup(session: Session, owner_id: uuid.UUID) -> Callable[[], None]:
         for profile_id, app_ids in apps.items():
             _remove_files(profile_id, app_ids)
             set_category(profile_id, None)
+        delete_raw_data(sources)
         for name in secrets:
             vault.delete_secret(name)
 

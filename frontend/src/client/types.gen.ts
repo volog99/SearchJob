@@ -6877,6 +6877,24 @@ export type SourceOut = {
 };
 
 /**
+ * SourceRawOut
+ */
+export type SourceRawOut = {
+    /**
+     * Source Id
+     */
+    source_id: string;
+    /**
+     * Saved At
+     */
+    saved_at: string;
+    /**
+     * Size
+     */
+    size: number;
+};
+
+/**
  * SourceReview
  */
 export type SourceReview = {
@@ -16180,6 +16198,101 @@ export type jobAttachmentsSaveJobAttachmentResponses = {
 };
 
 export type jobAttachmentsSaveJobAttachmentResponse = jobAttachmentsSaveJobAttachmentResponses[keyof jobAttachmentsSaveJobAttachmentResponses];
+
+export type sourcesListRawDataData = {
+    body?: never;
+    path: {
+        /**
+         * Profile Id
+         */
+        profile_id: string;
+    };
+    query?: never;
+    url: '/api/v1/profiles/{profile_id}/sources/raw';
+};
+
+export type sourcesListRawDataErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type sourcesListRawDataError = sourcesListRawDataErrors[keyof sourcesListRawDataErrors];
+
+export type sourcesListRawDataResponses = {
+    /**
+     * Response Sources-List Raw Data
+     *
+     * Successful Response
+     */
+    200: Array<SourceRawOut>;
+};
+
+export type sourcesListRawDataResponse = sourcesListRawDataResponses[keyof sourcesListRawDataResponses];
+
+export type sourcesDeleteRawDataData = {
+    body?: never;
+    path: {
+        /**
+         * Source Id
+         */
+        source_id: string;
+    };
+    query?: never;
+    url: '/api/v1/sources/{source_id}/raw';
+};
+
+export type sourcesDeleteRawDataErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type sourcesDeleteRawDataError = sourcesDeleteRawDataErrors[keyof sourcesDeleteRawDataErrors];
+
+export type sourcesDeleteRawDataResponses = {
+    /**
+     * Successful Response
+     */
+    200: Message;
+};
+
+export type sourcesDeleteRawDataResponse = sourcesDeleteRawDataResponses[keyof sourcesDeleteRawDataResponses];
+
+export type sourcesDownloadRawDataData = {
+    body?: never;
+    path: {
+        /**
+         * Source Id
+         */
+        source_id: string;
+    };
+    query?: {
+        /**
+         * Fmt
+         */
+        fmt?: 'json' | 'har';
+    };
+    url: '/api/v1/sources/{source_id}/raw';
+};
+
+export type sourcesDownloadRawDataErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type sourcesDownloadRawDataError = sourcesDownloadRawDataErrors[keyof sourcesDownloadRawDataErrors];
+
+export type sourcesDownloadRawDataResponses = {
+    /**
+     * Successful Response
+     */
+    200: unknown;
+};
 
 export type jobmapJobMapData = {
     body?: never;
