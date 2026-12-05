@@ -11,7 +11,8 @@ spec e piano, i file da non toccare. Tutte le regole fisse sono qui; non chieder
 1. Leggi `AGENTS.md`, `.claude/skills/searchjob-dev/SKILL.md` (solo le sezioni utili), le sezioni di spec e piano
    indicate e `docs/ottimizzazione/errori.md` (più gli `errori-<tappa>.md` dei blocchi in corso).
 2. Branch dalla punta di `origin/main` (`git fetch origin && git checkout -b <nome> origin/main`), nel worktree.
-3. Struttura prima del corpo: Grep/Glob o `scripts/outline.sh <file>`, poi solo le righe utili.
+3. Leggi solo le lezioni delle aree dei file toccati, in `docs/ottimizzazione/lezioni/` (backend, frontend, e2e, script, ci, progettazione per spec e piani).
+4. Struttura prima del corpo: Grep/Glob o `scripts/outline.sh <file>`, poi solo le righe utili.
 
 ## Lavoro
 - TDD: test rosso, codice minimo, test verde. Nessuna dipendenza nuova (si copia e si adatta, con

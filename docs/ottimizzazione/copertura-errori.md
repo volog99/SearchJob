@@ -51,6 +51,29 @@ Difetti veri trovati e corretti: testo grezzo dell'eccezione in sette messaggi d
 `task.error`), sei date del server mostrate senza `lib/dates`, suffissi casuali corti e due «adesso» al caricamento
 nei test, `--unsafe` in `lint:fix`, tre cartelle generate non escluse da biome.
 
+## Dopo E4 (05/12/2026)
+
+581 voci: automatiche 220 → **248** (43%), scritte 361 → 333; Grave e Critico solo scritti 0.
+
+| Controllo | Voci | Che cosa **non** vede |
+|---|---|---|
+| `backend/tests/test_error_rules_contracts.py` | 4, 25, 53, 72, 88, 91, 188, 267, 297, 302, 384, 401, 628 | 25: non giudica la cancellazione; 53: il doppione `StatusIn`, già presente, è l'unica eccezione; 267: non vede `**dati`; 628: basta un test che manda file a quell'indirizzo |
+| Test e script già presenti | 174, 313, 362, 368, 373, 394, 395, 396, 410, 543, 554, 583, 585, 596, 605 | Solo il caso provato (585: il JSON profondo, non il tempo per pagina) |
+
+Restano scritte:
+
+- **Contratti:** 240 e 647 (le risposte finte non valide sono volute in molti test: un controllo darebbe falsi
+  positivi), 643 (lo stato si scrive anche con costanti e tuple: l'AST non li trova tutti).
+- **Stato condiviso e ordine** (6, 7, 28, 37, 42, 138, 140, 232, 238, 239, 265, 292, 534, 567, 644, 645): nessun
+  controllo aggiunto. Misura dei job del backend: Linux 5 min, Windows 9 min. Un giro in ordine inverso costa 0 minuti
+  se sostituisce l'ordine di uno dei due sistemi, ma con `-n auto --dist loadfile` quali file condividono un processo
+  dipende dai tempi: l'errore originale non si riproduce a comando e i rossi sarebbero casuali. Un job in serie
+  aggiuntivo o ogni file da solo costa almeno 5-25 minuti per PR. Non ragionevole.
+- **Mobile** (158, 160, 162, 190, 219, 225, 272): lavoro mobile sospeso dall'utente dal 03/12/2026.
+
+Il resto è giudizio ed è raggruppato nelle lezioni per area (`docs/ottimizzazione/lezioni/`, massimo 15 righe per file,
+imposto da `backend/tests/scripts/test_lezioni.py`).
+
 ## Quanto si può coprire
 
 Con i controlli proposti: al massimo **128** voci in più (stima del classificatore, da confermare tappa per tappa con un test che fallisce sull’errore originale). **232** voci sono giudizio e vanno nelle lezioni per area.
