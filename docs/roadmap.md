@@ -24,6 +24,9 @@ Com'è fatto il sistema: [`architettura.md`](architettura.md). Regole: [`../AGEN
   richiesta. Il blocco della [proposta del 03/12/2026](proposte/2026-12-03-dopo-otto-funzioni.md) è chiuso: voci
   1, 2, 3, 4 e 7 fatte, 5 e 6 rimandate, 8–10 non si fanno (decisione dell'utente, 03/12/2026).
 - **Ultimo intervento:**
+  - P4-bis (05/12/2026), documenti nel dubbio: la finestra di conferma chiede «È un documento d'identità?»; con «No»
+    il documento resta normale (testo pseudonimizzato al cloud, categoria dell'Analista o «altro», letto dal
+    Revisore), con «Sì» o senza risposta si archivia come identità; l'immagine parte solo con la sua conferma;
   - P5 (05/12/2026), chiusura dei piani «Provider AI liberi» e «JS e formati»: regole di skill, agenti, architettura
     e spec principale allineate a `run_role(data=, consents=)` e `privacy/destination.py`; prova reale senza AI
     (annunci falsi spariti, carta d'identità finta senza provider resta sul PC, scelta iniziale solo al superuser);
@@ -100,8 +103,8 @@ Com'è fatto il sistema: [`architettura.md`](architettura.md). Regole: [`../AGEN
     [`prove/2026-12-05-provider-ai-liberi.md`](prove/2026-12-05-provider-ai-liberi.md). Fatta in P5 la parte senza AI
     (nessun provider: la carta finta resta sul PC, nessuna chiamata; scelta iniziale solo al superuser).
 - [ ] **Decisioni aperte per il capo** (05/12/2026, piani «Provider AI liberi» e «JS e formati»):
-  1. Un documento solo «nel dubbio», dopo la conferma, si archivia come identità e perde il testo anche se l'Analista
-     dice che è altro (spec provider §5.3). Tenere la regola prudente o lasciare decidere all'Analista?
+  1. ~~Un documento solo «nel dubbio», dopo la conferma, si archivia come identità e perde il testo~~: decisa
+     dall'utente il 05/12/2026 e fatta in P4-bis (decide l'utente con «È un documento d'identità?», spec provider §5.3).
   2. J5 rifiuta i PDF con `/OpenAction`, anche bandi innocui.
   3. J4 usa una POST GraphQL in sola lettura all'endpoint fisso di join.com (lo spec JS §11 esclude le POST con httpx).
   4. Browser: soglia dello spec superata da maw.it (16,9 s e 798 MB su una pagina molto lunga); accenderlo per tutti

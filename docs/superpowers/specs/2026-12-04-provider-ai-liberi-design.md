@@ -171,7 +171,18 @@ della catena documenti la trasforma in «nessuna AI».
    escluderlo (testo sotto la soglia di `vision.needs_help` e nessun tipo riconosciuto) o la categoria è vuota con OCR
    vuoto, con un provider cloud non parte nulla in automatico: il documento va in `da_confermare` e `document.analyze` non
    è inoltrato (§3). La categoria «identita» scelta dall'utente vale sempre, anche con testo chiarissimo.
-   **Dopo una conferma** su un documento nel dubbio o d'identità (testo o «Invia anche l'immagine, questa volta») si
+   **Nel dubbio la finestra chiede anche «È un documento d'identità?» (Sì / No)** (decisione dell'utente, 05/12/2026,
+   P4-bis). Il dubbio si riconosce dallo stato salvato (messaggio «Si legge male e può essere…», `consent.asks_identity`;
+   la rotta risponde 409 con `in_doubt: true`), perché il testo di un documento d'identità in attesa è già tolto e
+   sembrerebbe nel dubbio. **No** (`is_identity: false` nel corpo, solo per un documento nel dubbio): si salva
+   `Document.identity_user_says_no` (migrazione 0102) e il documento diventa normale: la conferma «identita» si scarta,
+   il testo va al cloud pseudonimizzato come `PERSONAL_TEXT` (anche nelle analisi dopo), categoria dell'Analista o
+   «altro» se vuota (anche se l'analisi non riesce), il Revisore lo legge anche con `detect_identity` vero.
+   L'immagine resta `PERSONAL_IMAGE`: parte solo con «immagine» nel gettone monouso della stessa richiesta, mai per il
+   «No» da solo. Il «No» non vale contro la MRZ né contro la categoria «identita» scelta dall'utente. **Sì, nessuna
+   risposta o finestra chiusa:** come prima (sotto). La risposta vale solo per quel documento; un «No» su un
+   documento riconosciuto d'identità è ignorato.
+   **Dopo una conferma** su un documento nel dubbio (senza «No») o d'identità (testo o «Invia anche l'immagine, questa volta») si
    chiama sempre `_archive_identity` (`profiles/proposals.py:116`): categoria `identita` e `doc.text = None`, qualunque
    sia la risposta dell'Analista (`proposals.py:91` altrimenti userebbe la sua `category`, anche vuota, e lascerebbe il testo in
    chiaro). Etichetta da passare a `_archive_identity(..., identity)`: il valore di `detect_identity`; se torna `None`
@@ -255,6 +266,11 @@ della catena documenti la trasforma in «nessuna AI».
   dall'utente rispettata; `ConsentRequired` non inghiottita da `vision.read_image`; documento nel dubbio + conferma + Analista finto con
   `category: null` (e con una categoria diversa da `identita`) → stato `identita`, `doc.text` vuoto, Revisore senza
   input; testo analizzato con `detect_identity` vero e categoria vuota → scartato dal Revisore.
+- «È un documento d'identità?» (P4-bis, `tests/documents/test_identity_answer.py`): Sì e nessuna risposta →
+  identità, testo tolto; No → categoria dell'Analista o «altro», testo pseudonimizzato al cloud e conservato,
+  proposte create; No senza «immagine» → nessuna immagine, con «immagine» una volta sola; No su un documento con la
+  MRZ → ignorato; No senza la conferma d'invio → 409, nulla salvato; la risposta di un documento non vale per un
+  altro; Revisore con «non identità» → testo letto, senza → scartato; migrazione 0102 con le righe esistenti a falso.
 - Scelta iniziale: `GET /ai/first-choice` vuoto senza provider; scelta salvata → `chosen_at`; senza scelta il
   Lettore di foto resta sul PC.
 - Fonti: scelta per sito con l'Estrattore su un cloud finto (scelta fatta) → la pagina va al cloud pseudonimizzata;
