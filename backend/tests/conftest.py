@@ -97,6 +97,19 @@ def _no_tasks_across_files(db: Session) -> Generator[None]:
         session.commit()
 
 
+@pytest.fixture(scope="module", autouse=True)
+def _no_ai_setup_across_files(db: Session) -> Generator[None]:
+    """A fine file si tolgono provider, scelte dei ruoli e chiamate AI: il database è uno per processo e un provider
+    in cloud lasciato da un file cambia l'esito di un altro (es. una foto vuota «da confermare», errori-P4bis)."""
+    yield
+    from searchjob.ai.models import AiCall, ProviderConnection, RoleSetting
+
+    with Session(engine) as session:
+        for table in (AiCall, RoleSetting, ProviderConnection):
+            session.exec(delete(table))  # type: ignore[call-overload]
+        session.commit()
+
+
 @pytest.fixture(autouse=True)
 def classic_mode() -> None:
     """La suite prova la modalità classica (login, utenti, password): «più utenti» acceso prima di ogni test,

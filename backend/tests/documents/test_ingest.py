@@ -1,7 +1,6 @@
 import pytest
-from sqlmodel import Session, delete, select
+from sqlmodel import Session, select
 
-from searchjob.ai.models import AiCall, ProviderConnection, RoleSetting
 from searchjob.core import files, tasks
 from searchjob.core.vault import vault
 from searchjob.documents import ocr
@@ -60,11 +59,8 @@ def test_extract_task_sets_text(db: Session, profile: Profile) -> None:
 
 
 def test_image_without_tesseract_marks_da_verificare(db: Session, profile: Profile, monkeypatch) -> None:  # type: ignore[no-untyped-def]
-    """Senza AI configurata. Con un provider in cloud (lasciato nel database da un altro file dello stesso processo)
+    """Senza AI configurata (il conftest toglie i provider lasciati dagli altri file). Con un provider in cloud
     la foto vuota è «nel dubbio» e va, giustamente, in «da confermare» (spec Provider AI liberi §5.3)."""
-    for table in (AiCall, RoleSetting, ProviderConnection):  # il database è condiviso da tutta la sessione
-        db.exec(delete(table))  # type: ignore[call-overload]
-    db.commit()
     monkeypatch.setattr(ocr.shutil, "which", lambda _name: None)
     doc = ingest_upload(db, profile, "foto.png", make_png())
     tasks.run_pending(ignore_schedule=True)
