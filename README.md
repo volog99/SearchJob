@@ -8,6 +8,7 @@ Tool personale di ricerca lavoro con AI, eseguito in locale.
   · piani con registro in [`docs/superpowers/plans/`](docs/superpowers/plans/)
 - **Regole per chi sviluppa (persone e agenti AI):** [`AGENTS.md`](AGENTS.md) · Riuso open source:
   [`docs/riuso/`](docs/riuso/2026-11-08-progetti-open-source.md)
+- **Licenza:** SearchJob è distribuito con licenza AGPL-3.0 (testo in [`LICENSE`](LICENSE)).
 
 Funzioni principali, per fase (le fasi successive alla 5 sono nella roadmap e nei piani):
 - Fase 1: profili, documenti, scheda, controlli, preferenze, CV, annuncio incollato con punteggio,

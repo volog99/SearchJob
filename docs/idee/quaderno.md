@@ -30,6 +30,7 @@ negli spec e nei piani linkati; qui solo il perché e ciò che resta aperto.
 | 04/12/2026 | Documenti d'identità al cloud solo con conferma esplicita, ogni volta (mai «ricorda»). Documenti sanitari liberi come il resto, senza conferma (contro il consiglio: la diagnosi arriva al provider). |
 | 04/12/2026 | Immagini dei documenti dell'utente al cloud: prima OCR sul PC e pseudonimizzazione, va solo il testo; l'immagine intera solo con conferma. Locandine degli annunci al cloud come immagine, senza conferma. |
 | 04/12/2026 | Alla prima volta l'app chiede il provider per ogni funzione oggi solo locale, lo ricorda, si cambia nelle impostazioni. |
+| 05/12/2026 | 05/12/2026, licenza AGPL-3.0 (decisione riferita da Carlo, in attesa di conferma diretta del capo): SearchJob è AGPL-3.0; il codice GPL/AGPL si può copiare senza cambiare licenza, ma con l'ok del capo per ogni pezzo; MIT, BSD e Apache-2.0 sono compatibili. |
 
 ## Decisioni prese (e perché)
 - **Estrazione locale con NuExtract** (piano `superpowers/plans/2026-12-03-estrazione-locale.md`, chiuso, PR #40–#45):
