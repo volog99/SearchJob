@@ -9,7 +9,7 @@ from sqlalchemy import and_, or_, update
 from sqlmodel import Session, select
 
 from searchjob.agent_errors import service as agent_errors
-from searchjob.ai.runner import AllModelsFailed, run_role
+from searchjob.ai.runner import AllModelsFailed, run_role, unattended
 from searchjob.applications import mailer as mailer_mod
 from searchjob.applications.accounts import pick_account
 from searchjob.applications.models import Application, ApplicationEvent
@@ -72,6 +72,7 @@ def draft_followup(session: Session, profile: Any, app: Application) -> str:
     return text
 
 
+@unattended()
 def prepare_due_drafts(session: Session) -> int:
     prepared = 0
     for app in due_followups(session, datetime.now(UTC)):

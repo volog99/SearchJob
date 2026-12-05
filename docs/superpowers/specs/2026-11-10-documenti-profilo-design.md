@@ -116,9 +116,13 @@ Chiede anche di lavorare sempre così: idee → spec → ricerca di riuso → pi
   mostra «Rigenera (costo stimato …)» e si aspetta il clic.
 - **Quale modello usano gli automatismi** (decisione del 05/12/2026): la scelta fissa dell'utente per un ruolo vince
   sempre. Con l'abbonamento (0 €) i livelli scelgono per «consumo» (`usage` in `catalog/models.yaml`, non è un prezzo):
-  economico → haiku, bilanciato → sonnet, qualità → opus. Controlli del profilo (`profile.checks`, Revisore): sempre
-  economico (haiku), contati come spesa automatica; a tetto raggiunto restano solo i controlli senza AI. Lettera automatica: sonnet, anche con livello «economico»; con
-  «qualità» opus. Con chiave API o modelli sul PC restano le scelte di prima.
+  economico → haiku, bilanciato → sonnet, qualità → opus (solo per le azioni manuali). Controlli del profilo
+  (`profile.checks`, Revisore): haiku; con «qualità» seguono il livello → sonnet; contati come spesa automatica, a tetto
+  raggiunto restano solo i controlli senza AI. Lettera automatica: sonnet con ogni livello.
+  **Mai Opus in automatico** (D8): nei lavori partiti da soli (controlli, lettera, ricerca e scoperta programmate, posta,
+  solleciti, riepilogo settimanale) il modello di punta (`top` nel
+  catalogo, abbonamento e chiave API) non entra nemmeno di riserva, salvo scelta fissa del ruolo; se non resta nessun
+  modello lo si dice. Le azioni manuali non cambiano, compreso il caricamento di un documento (lettura e analisi). Un lavoro automatico nuovo usa `ai.runner.unattended`.
 - **Modello:** `ProfileLetter` (`profile_id`, `kind` generale/annuncio, `job_id`, `text`, `edited`, `sheet_hash`,
   `created_at`).
 

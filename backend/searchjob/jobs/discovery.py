@@ -8,6 +8,7 @@ from typing import Any
 
 from sqlmodel import Session, col, select
 
+from searchjob.ai.runner import auto_task
 from searchjob.core import tasks
 from searchjob.core.db import engine
 from searchjob.jobs.esco import synonyms
@@ -63,6 +64,7 @@ def submit_discovery(session: Session, profile_id: uuid.UUID, roles: list[str] |
         "discovery.run", payload)
 
 
+@auto_task
 def run_discovery_task(payload: dict[str, Any]) -> dict[str, Any]:
     from searchjob.jobs.find_sources import SearchUnavailable
 
