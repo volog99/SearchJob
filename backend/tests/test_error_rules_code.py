@@ -151,10 +151,6 @@ def test_69_text_subprocesses_declare_the_encoding() -> None:
 
 SESSION_NAMES = {"session", "db"}
 WRITES = {"commit", "add", "add_all", "delete", "flush", "merge"}
-# Rotte GET che oggi scrivono: si tolgono da qui quando si sistemano (il test fallisce se una non scrive più).
-EXEMPT = {
-    ("searchjob/api/routes/jobs.py", "list_jobs"): "aggiorna le etichette di freschezza degli annunci (T8)",
-}
 
 
 def _get_routes() -> Iterator[tuple[str, ast.FunctionDef | ast.AsyncFunctionDef]]:
@@ -181,10 +177,8 @@ def _writes(fn: ast.AST) -> list[str]:
 def test_68_110_get_routes_neither_write_nor_read_secrets() -> None:
     routes = list(_get_routes())
     found = {(n, fn.name): w for n, fn in routes if (w := _writes(fn))}
-    new = {k: v for k, v in found.items() if k not in EXEMPT}
     assert len(routes) >= 50, "il controllo non trova più le rotte GET"
-    assert new == {}, f"rotte GET che scrivono, creano dati o leggono segreti (regole 68 e 110): {new}"
-    assert set(EXEMPT) <= set(found), "una rotta in EXEMPT non scrive più: toglila dall'elenco"
+    assert found == {}, f"rotte GET che scrivono, creano dati o leggono segreti (regole 68 e 110): {found}"
 
 
 def _ascii_literal(expr: ast.expr) -> bool:

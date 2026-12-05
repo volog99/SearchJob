@@ -20,6 +20,11 @@ def get_settings(session: Session) -> AppSettings:
     return current
 
 
+def read_settings(session: Session) -> AppSettings:
+    """Impostazioni correnti senza scrivere (rotte GET, regole 68 e 110): senza la riga, i predefiniti."""
+    return session.get(AppSettings, 1) or AppSettings(id=1)
+
+
 MERGED = ("portals", "notify_events")  # dizionari: si unisce la voce inviata, mai l'intero (salvataggi in parallelo)
 
 
