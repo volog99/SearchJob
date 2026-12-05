@@ -81,11 +81,19 @@ def test_after_the_choice_the_poster_goes_to_the_cloud(photo) -> None:  # type: 
     assert cloud.sent_images() == [JPEG]
 
 
-@pytest.mark.parametrize("ocr", ["ATT3ST4T0 di Marco Bianchi", ""])
-def test_text_only_photo_gets_the_text_only_procedure(photo, ocr) -> None:  # type: ignore[no-untyped-def]
+def test_text_only_with_empty_ocr_sends_nothing(photo) -> None:  # type: ignore[no-untyped-def]
     _choose(photo)
     cloud = _cloud(photo)
-    runner.run_role(PHOTO, {"testo_ocr": ocr}, profile_id=photo["profile"].id, session=photo["db"],
+    with pytest.raises(runner.AllModelsFailed, match="serve l'immagine"):
+        runner.run_role(PHOTO, {"testo_ocr": " "}, profile_id=photo["profile"].id, session=photo["db"],
+                        images=[JPEG], data=Data.PERSONAL_IMAGE)
+    assert cloud.calls == []
+
+
+def test_text_only_photo_gets_the_text_only_procedure(photo) -> None:  # type: ignore[no-untyped-def]
+    _choose(photo)
+    cloud = _cloud(photo)
+    runner.run_role(PHOTO, {"testo_ocr": "ATT3ST4T0 di Marco Bianchi"}, profile_id=photo["profile"].id, session=photo["db"],
                     images=[JPEG], data=Data.PERSONAL_IMAGE)
     assert cloud.sent_images() == [] and "Solo il testo dell'OCR" in cloud.calls[0]["system"]
     assert "Marco" not in cloud.sent_text()

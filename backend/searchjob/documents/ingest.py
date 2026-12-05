@@ -118,6 +118,7 @@ def run_extract(payload: dict) -> dict:
         actor = payload.get("actor_id")
         consents = take_consents(uuid.UUID(actor), doc.id) if actor else ()
         doc.phase, doc.progress = "lettura del testo", 25
+        doc.analyzed_on = None  # si rilegge: il «dove» dell'analisi di prima non vale più
         session.add(doc)
         session.commit()
         tasks.report(25, f"Leggo il testo di {doc.original_name} (anche con l'OCR se è una scansione)")
@@ -159,6 +160,10 @@ def run_extract(payload: dict) -> dict:
         job_file = doc.category == JOB_FILE  # il bando non parla dell'utente: niente proposte per il profilo
         if job_file and doc.status == "testo_estratto":
             doc.phase, doc.progress = "fatto", 100
+        unread = _is_image(doc.original_name) or bool(result and result.scanned)
+        if doc.status == "testo_estratto" and not job_file and unread and not (doc.text or "").strip():
+            doc.status, doc.phase = "da_verificare", "da verificare"  # un testo vuoto non va a nessuna analisi
+            doc.status_message, doc.progress = consent.NEEDS_IMAGE, 100
         analyze = doc.status == "testo_estratto" and not job_file
         confirmed = any(c.kind == "identita" for c in consents)
         if not confirmed and not job_file and (provider := _waits_for_consent(session, doc, result)):
@@ -189,14 +194,14 @@ def _waits_for_consent(session: Session, doc: Document, result: Extraction | Non
     dubbio, il Lettore di foto per una foto o una scansione d'identità o nel dubbio rimaste senza testo."""
     kind = consent.sensitivity(doc)
     if doc.status == "testo_estratto" and kind and kind[0] == "dubbio":
-        return _cloud_only(session, doc.profile_id, ANALYST)
+        return cloud_only(session, doc.profile_id, ANALYST)
     unread = _is_image(doc.original_name) or bool(result and result.scanned)
     if doc.status == "da_verificare" and kind and unread:
-        return _cloud_only(session, doc.profile_id, vision.ROLE)
+        return cloud_only(session, doc.profile_id, vision.ROLE)
     return None
 
 
-def _cloud_only(session: Session, profile_id: uuid.UUID, role: str) -> str | None:
+def cloud_only(session: Session, profile_id: uuid.UUID, role: str) -> str | None:
     """Il nome del primo provider del ruolo se la sua catena non ha modelli sul PC: il dato andrebbe solo al
     cloud. None con un modello sul PC o senza provider (nessun invio possibile)."""
     from searchjob.ai import runner

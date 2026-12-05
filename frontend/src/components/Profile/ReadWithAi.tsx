@@ -31,6 +31,16 @@ export function readsBadly(d: DocumentPublic): boolean {
   )
 }
 
+/** Foto o scansione da cui l'OCR non ha letto nulla (stessa regola di `needs_image` nel backend). */
+export function noOcrText(d: DocumentPublic): boolean {
+  const kind = previewKind(d.original_name)
+  return (
+    (kind === "image" || kind === "pdf") &&
+    !d.ocr_confidence &&
+    !(d.read_method ?? "").startsWith("testo")
+  )
+}
+
 type Conflict = {
   response?: { status?: number; data?: Partial<ConsentRequest> }
 }
@@ -110,6 +120,7 @@ export default function ReadWithAi({
         request={request}
         name={name}
         busy={run.isPending}
+        noText={noOcrText(doc)}
         onChoose={(choice: ConsentChoice) => run.mutate(choice)}
         onClose={() => setRequest(null)}
       />

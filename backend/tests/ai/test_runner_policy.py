@@ -218,7 +218,7 @@ def test_empty_profile_does_not_break_the_policy(env) -> None:  # type: ignore[n
     env["db"].commit()
     cloud, doc = _cloud(env), uuid.uuid4()
     _call(env, {"testo": ""}, data=Data.IDENTITY_TEXT, document_id=doc, consents=(Consent("identita", doc),))
-    _call(env, {"testo_ocr": ""}, images=[JPEG], data=Data.PERSONAL_IMAGE)
+    _call(env, {"testo_ocr": "Attestato"}, images=[JPEG], data=Data.PERSONAL_IMAGE)
     assert len(cloud.calls) == 2 and cloud.sent_images() == []
 
 

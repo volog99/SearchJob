@@ -38,6 +38,7 @@ class Document(SQLModel, table=True):
     status_message: str | None = None
     ocr_confidence: float | None = None  # media dell'OCR (0–100): None se il testo era già nel file
     read_method: str | None = Field(default=None, max_length=20)  # testo | ocr | testo+ocr | [testo+]ai_locale|ai_testo|ai_immagine
+    analyzed_on: str | None = Field(default=None, max_length=5)  # dove l'AI ha analizzato il testo: pc | cloud
     phase: str | None = Field(default="caricato", max_length=30)  # fase dell'analisi mostrata all'utente
     progress: int = Field(default=5, sa_column_kwargs={"server_default": "0"})
     text: str | None = None
