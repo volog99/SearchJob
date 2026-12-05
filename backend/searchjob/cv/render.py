@@ -103,9 +103,9 @@ def render_letter_html(sheet: Sheet, contacts: Contacts, paragraphs: list[str], 
 def html_to_pdf(html: str) -> bytes:
     from playwright.sync_api import sync_playwright
 
-    from searchjob.core.browser import launch_chromium, new_page
+    from searchjob.core.browser import in_use_scope, launch_chromium, new_page
 
-    with sync_playwright() as p:
+    with sync_playwright() as p, in_use_scope():
         browser = launch_chromium(p)
         try:
             page = new_page(browser)

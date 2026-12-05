@@ -45,7 +45,8 @@ def test_own_runtime_error_keeps_its_italian_message() -> None:
 def test_no_exception_name_in_user_messages() -> None:
     """Il nome della classe resta nel log, non nei testi per l'utente (errori.md, regola 165)."""
     root = Path(__file__).resolve().parents[2] / "searchjob"
-    allowed = {"assistant/devmode/run.py","connectors/mcp_client.py", "documents/mrz/image.py"}  # strumenti tecnici
+    # strumenti tecnici; il monitor mostra la classe (mai il messaggio) solo all'amministratore, nel dettaglio
+    allowed = {"assistant/devmode/run.py","connectors/mcp_client.py", "documents/mrz/image.py", "monitor/failures.py"}
     found = [
         f"{p.relative_to(root).as_posix()}:{n}"
         for p in root.rglob("*.py") if p.relative_to(root).as_posix() not in allowed

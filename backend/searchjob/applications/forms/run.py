@@ -19,7 +19,7 @@ from searchjob.applications.letter import write_letter
 from searchjob.applications.models import Application, ApplicationEvent
 from searchjob.catalog.portals import portal_for_host
 from searchjob.core import tasks
-from searchjob.core.browser import launch_chromium, new_page
+from searchjob.core.browser import in_use_scope, launch_chromium, new_page
 from searchjob.core.db import engine
 from searchjob.core.errors import friendly
 from searchjob.core.files import read_file, save_file
@@ -197,7 +197,7 @@ def run_form(session: Session, app: Application, submit: bool) -> Application:
             sync_playwright,  # dentro il try: senza Playwright i file si cancellano lo stesso
         )
 
-        with sync_playwright() as p:
+        with sync_playwright() as p, in_use_scope():
             browser = launch_chromium(p)
             try:
                 page = new_page(browser)
