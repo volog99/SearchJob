@@ -15,6 +15,14 @@ riordino del layout prima di scrivere lo spec. Non è codice dell'app e la CI no
 - `preciso.css`: stile della direzione «Scuro preciso» (variante F in fondo al file); `sprite.txt`: icone SVG.
 - `build.py`: unisce i tre file in `index.html` (escluso da git con `.gitignore`: 300 KB rigenerabili in un secondo).
 - `crawl.py`, `keys.py`: controlli Playwright di link e tastiera (si lanciano a mano, non in CI).
+- `tinte.py`: controlla su tutte le rotte che ogni riquadro con tinta segua la regola (catalogo titolo → significato
+  nel file); `uv run python ../docs/design/prototipo/tinte.py ../docs/design/prototipo/index.html`.
+- `fonts/`: Inter 4.1 (`InterVariable.woff2` da github.com/rsms/inter, release v4.1) e Geist Mono 1.9.2
+  (`GeistMono[wght].woff2` da github.com/vercel/geist-font), ridotti al sottoinsieme latino con `pyftsubset`.
+  Licenza SIL OFL 1.1 (`Inter-OFL.txt`, `GeistMono-OFL.txt`). `build.py` li incorpora come data URI: nessun
+  carattere da Google Fonts o da altre reti.
+- Regole grafiche (tinte, arancio, bordi, caratteri, spazi, riduzione): commento «REGOLE GRAFICHE» in cima alla
+  sezione variante F di `preciso.css`.
 
 I blocchi di script preparati a parte durante il lavoro (per esempio quello delle finestre) sono già dentro
 `index.src.html`: non servono file separati.
@@ -50,8 +58,8 @@ uv run python ../docs/design/prototipo/keys.py <stessa cartella> "[\"pannello\",
   sostituito. Tutto sta nei token in fondo a `preciso.css`.
   - Fondi: `#141518` e superfici da `#191A1D` a `#2A2C2F`.
   - Testi: `--tx` `#EFF0F3`, `--tx2` `#C9CBCD`, `--tx3` `#B8B9BB`, `--txd` `#8B8C8F`.
-  - Accento «lancetta» arancione `#F67E42`: è l'unico accento delle azioni.
-  - Caratteri: Inter per il testo, Source Serif 4 e Geist.
+  - Arancione «lancetta» `#F67E42`: un solo uso, il segno di riferimento su una scala (regola 2 in `preciso.css`).
+  - Caratteri: Inter per il testo, Geist Mono solo per chiavi, codici e file; tutti dentro l'app (`fonts/`).
 - Tinte per significato, con bordo marcato e filo di luce in alto:
   - ghiaccio = tempo e scadenze;
   - salvia = valutazione;

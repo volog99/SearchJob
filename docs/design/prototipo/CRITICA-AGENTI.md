@@ -260,3 +260,76 @@ Cartella base: `C:\Users\volob\AppData\Local\Temp\claude\0f87262152d09371\21c453
 | Utente reale | `utente-reale.md` | `utente-reale\` (36 png e testi `.txt` con lo stesso nome; `shot.py`, `drive.py`, `zoom.py`) |
 | Fattibilità | `fattibilita.md` | `fattibilita\` (3 png) e `fattibilita\txt\` (testo visibile di 68 rotte) |
 | Regole comuni | `BRIEF-COMUNE.md` | — |
+
+## Registro correzioni
+
+### Blocco A: grafica e accessibilità (05/12/2026)
+Regole fissate per i blocchi dopo (commento «REGOLE GRAFICHE» in cima alla variante F di `preciso.css`, sintesi in
+`docs/design/guida-stile.md`):
+- tinte solo per significato e solo sui `.box` di pagina, mai sulle finestre; `tinte.py` le controlla su tutte le rotte;
+- arancio = lancetta, un solo uso (il segno di riferimento su una scala); selezione, focus, interruttori e barre dei
+  dati sono neutri;
+- caratteri dentro l'app (`fonts/`), Geist Mono solo per chiavi, codici e file (classe `.code`; `.mono` = cifre
+  tabulari in Inter); scala 12/13/14/15–16/20/26/44; spazi 4/8/12/16/24/32; testata → contenuto 24 px;
+- righe delle tabelle: link `a.rowa` nella prima cella; niente `role=status` nei toast (c'è una sola regione `#sr`
+  con `say()`); un controllo nuovo con errore usa `.help.er` accanto al campo (lo collega `errLink`).
+
+- C3: fatto diversamente — riduzione con le classi `#root.w-m`/`w-s` calcolate sulla larghezza effettiva e
+  «Dimensione del testo» in Impostazioni; provata a 1366, 1093×614 e 683×384, ma `crawl.py` non gira ancora a quelle
+  misure.
+- C9: fatto
+- C10: fatto
+- C11: fatto
+- C12: fatto
+- C13: fatto
+- C14: fatto diversamente — scala ridotta a 7 misure con `.sm` a 13 px invece di eliminarla.
+- C15: fatto
+- C16: fatto
+- C29: fatto
+- C30: fatto
+- C45: fatto
+- C46: fatto
+- C47: fatto
+- C48: fatto diversamente — riquadri appiattiti via CSS dentro le finestre (`.pop .box`, `.nb-g`), senza riscrivere
+  il codice delle finestre.
+- C49: fatto
+- C50: fatto
+- C51: fatto
+- C52: fatto
+- C53: fatto
+- C54: fatto
+- C55: fatto (con la scelta 13: salvataggio automatico e «Annulla» al posto della barra).
+- C56: fatto
+- C57: fatto
+- C58: fatto
+- C59: fatto
+- C60: fatto
+- C63: fatto
+- C76: fatto diversamente — interruttore «Scorciatoie da un solo tasto» in Generale; niente elenco modificabile e
+  niente toast per `c` (è C27, di un altro blocco).
+- C77: fatto
+- C78: fatto diversamente — durata secondo la lunghezza (5–10 s), pausa e chiusura; gli avvisi non vengono copiati
+  nelle notifiche.
+- C79: fatto diversamente — i passaggi della ricerca e «Apro…» si annunciano nella regione `#sr`; niente `aria-busy`.
+- C80: fatto
+- C81: fatto
+- C93: fatto
+- C94: fatto
+- C95: fatto
+- C96: fatto
+- C97: fatto
+- C98: fatto
+- C99: fatto
+- C106: fatto
+- C107: fatto
+- C108: fatto
+- C109: fatto
+- C110: fatto
+- C111: fatto
+- C112: fatto
+- C113: fatto
+- C128: fatto — regole in `preciso.css`, in `docs/design/guida-stile.md` e controllo `tinte.py`.
+- C129: non fatto — transizioni di pagina e comparse sono un giro a parte da decidere con l'utente; restano le
+  animazioni che c'erano.
+- C130: non fatto — lo spec prevede solo il tema scuro: un tema chiaro è una scelta dell'utente (i colori sono già
+  tutti token, si aggiungerebbe con un blocco di variabili).
