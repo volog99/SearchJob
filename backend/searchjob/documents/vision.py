@@ -51,10 +51,11 @@ def read_image(session: Session, profile_id: uuid.UUID, data: bytes, ocr_text: s
     """Il testo letto dall'AI locale (`local_only`: mai il cloud), o None se non c'è un modello sul PC con la visione
     o non legge nulla."""
     from searchjob.ai.runner import AllModelsFailed, run_role
+    from searchjob.privacy import Data
 
-    try:
+    try:  # `data`: il dato più prudente finché il chiamante non dice che cosa legge (spec provider AI liberi, P3)
         result = run_role(ROLE, {"testo_ocr": ocr_text[:4000]}, profile_id=profile_id, session=session,
-                          local_only=True, images=[as_jpeg(data)])
+                          local_only=True, images=[as_jpeg(data)], data=Data.PERSONAL_IMAGE)
     except AllModelsFailed as exc:
         log.info("Immagine %s non letta dall'AI locale: %s", label, exc)
         return None
