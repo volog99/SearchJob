@@ -16,6 +16,7 @@ conta come assente; si guarda solo il codice scritto lì (una rotta GET che chia
 """
 
 import ast
+import re
 from collections.abc import Iterator
 from functools import cache
 from pathlib import Path
@@ -243,3 +244,57 @@ def test_69_check_sees_open_in_every_form() -> None:
             "open(p, encoding='utf-8')\n")
     assert _text_files_without_encoding(_src(code)) == (6, ["finto.py:5", "finto.py:6", "finto.py:7", "finto.py:8",
                                                             "finto.py:11"])
+
+
+# Errori 386 e 649: in un `except` che prende di tutto (o un errore di libreria) il testo dell'eccezione non entra in
+# un messaggio: si usa `core.errors.friendly(exc)`. Le eccezioni del progetto hanno già il testo in italiano.
+BROAD = {"Exception", "BaseException", "OSError", "httpx.HTTPError", "httpx.TransportError", "sqlite3.Error",
+         "SQLAlchemyError"}
+# strumenti tecnici o risposte che tornano al modello, non all'utente
+RAW_ALLOWED = {"searchjob/assistant/devmode/run.py", "searchjob/assistant/devmode/worktree.py",
+               "searchjob/assistant/tools.py", "searchjob/connectors/mcp_client.py",
+               "searchjob/core/dbcheck.py"}  # esito di SQLite per il log e l'avvio
+
+
+def _is_raw(expr: ast.expr, name: str) -> bool:
+    """`exc`, `str(exc)`, `str(exc)[:200]`."""
+    if isinstance(expr, ast.Subscript):
+        return _is_raw(expr.value, name)
+    if isinstance(expr, ast.Call) and _dotted(expr.func) in ("str", "repr") and expr.args:
+        return _is_raw(expr.args[0], name)
+    return isinstance(expr, ast.Name) and expr.id == name
+
+
+def raw_exception_texts(tree: ast.Module) -> list[int]:
+    """Righe in cui il testo grezzo dell'eccezione finisce in un valore (non nel log, non in un nuovo `raise`)."""
+    found: set[int] = set()
+    for handler in (n for n in ast.walk(tree) if isinstance(n, ast.ExceptHandler)):
+        kinds = handler.type.elts if isinstance(handler.type, ast.Tuple) else [handler.type]
+        if handler.name is None or not any(k is None or _dotted(k) in BROAD for k in kinds):
+            continue
+        inside = [n for stmt in handler.body for n in ast.walk(stmt)]
+        skip = {id(child) for n in inside
+                if isinstance(n, ast.Raise)
+                or (isinstance(n, ast.Call) and re.match(r"(log\w*|logging)\.", _dotted(n.func)))
+                for child in ast.walk(n)}
+        for n in (n for n in inside if id(n) not in skip):
+            if isinstance(n, ast.FormattedValue) and _is_raw(n.value, handler.name):
+                found.add(n.value.lineno)
+            elif isinstance(n, ast.Call) and _dotted(n.func) == "str" and _is_raw(n, handler.name):
+                found.add(n.lineno)
+    return sorted(found)
+
+
+def test_386_649_user_messages_never_carry_the_raw_exception() -> None:
+    bad = [f"{name}:{line}" for name, tree in _trees(APP) if name not in RAW_ALLOWED
+           for line in raw_exception_texts(tree)]
+    assert bad == [], f"testo grezzo dell'eccezione in un messaggio (regole 386, 649): usa friendly(exc). {bad}"
+
+
+def test_386_649_check_sees_the_original_messages() -> None:
+    wrong = ("try:\n    x()\nexcept Exception as exc:\n    a = f'Backup non riuscito: {exc}'\n"
+             "    b = str(exc)[:200]\n")
+    right = ("try:\n    x()\nexcept Exception as exc:\n    log.warning(f'guasto {exc}')\n    a = friendly(exc)\n"
+             "    raise RuntimeError(str(exc)) from exc\nexcept VaultLocked as exc:\n    b = str(exc)\n")
+    assert raw_exception_texts(ast.parse(wrong)) == [4, 5]
+    assert raw_exception_texts(ast.parse(right)) == []

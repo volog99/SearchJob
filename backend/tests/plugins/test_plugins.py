@@ -101,7 +101,7 @@ def test_disabled_plugin_command_refused(env: dict[str, Any]) -> None:
     client, h = env["client"], env["h"]
     plugin = env["upload"](_zip(_valid())).json()
     assert client.put(f"{API}/plugins/{plugin['id']}", json={"enabled": False}, headers=h).json()["enabled"] is False
-    pid = client.post(f"{API}/profiles/", json={"name": f"Spento {uuid.uuid4().hex[:6]}"}, headers=h).json()["id"]
+    pid = client.post(f"{API}/profiles/", json={"name": f"Spento {uuid.uuid4().hex[:12]}"}, headers=h).json()["id"]
     r = client.post(f"{API}/profiles/{pid}/plugins/{plugin['id']}/commands/riassumi", json={"inputs": {}}, headers=h)
     assert r.status_code == 409
 

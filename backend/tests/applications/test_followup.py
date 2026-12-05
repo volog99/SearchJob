@@ -32,7 +32,7 @@ def env(client: Any, superuser_token_headers: dict[str, str], db: Session,
     pid = client.post(f"{API}/profiles/", json={"name": f"Sollecito {uuid.uuid4().hex[:12]}"},
                       headers=superuser_token_headers).json()["id"]
     profile = db.get(Profile, uuid.UUID(pid))
-    address = f"finto-{uuid.uuid4().hex[:6]}@example.com"
+    address = f"finto-{uuid.uuid4().hex[:12]}@example.com"
     vault.put_secret(f"smtp:{address}", "segreta")
     db.add_all([MailAccount(address=address, owner_id=profile.owner_id, smtp_host="smtp.example.com"),  # type: ignore[union-attr]
                 ProviderConnection(kind="api", provider="anthropic", label="cloud")])
