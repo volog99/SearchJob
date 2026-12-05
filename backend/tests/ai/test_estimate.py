@@ -74,6 +74,28 @@ def test_estimate_without_provider_names_nothing(env) -> None:  # type: ignore[n
     assert (e.provider, e.model, e.choice_pending) == (None, None, False)
 
 
+def _photo_reader_role(tmp_path) -> None:  # type: ignore[no-untyped-def]
+    import shutil
+
+    from searchjob.ai import roles as roles_mod
+
+    shutil.copytree(roles_mod.ROLES_DIR / "lettore_foto", tmp_path / "lettore_foto")
+
+
+def test_photo_reader_with_only_the_cloud_and_no_choice_asks_to_choose(env, tmp_path) -> None:  # type: ignore[no-untyped-def]  # noqa: F811
+    """Solo un modello in cloud e nessuna scelta: non «AI non collegata» (c'è) ma l'invito a scegliere."""
+    _photo_reader_role(tmp_path)
+    _conn(env["db"], "cloud")
+    e = estimate(env["db"], "lettore_foto", _user(env))
+    assert (e.available, e.text, e.choice_pending) == (False, "Scegli con quale AI leggere le foto", True)
+
+
+def test_photo_reader_without_any_provider_says_ai_not_connected(env, tmp_path) -> None:  # type: ignore[no-untyped-def]  # noqa: F811
+    _photo_reader_role(tmp_path)
+    e = estimate(env["db"], "lettore_foto", _user(env))
+    assert (e.available, e.text) == (False, "AI non collegata")
+
+
 def test_estimate_route(client, superuser_token_headers) -> None:  # type: ignore[no-untyped-def]
     from searchjob.core.config import settings
 

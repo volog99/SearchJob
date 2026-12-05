@@ -40,8 +40,11 @@ def estimate(session: Session, role: str, user_id: uuid.UUID | None, calls: int 
     spec = roles_mod.load_role(role, runner.ROLES_DIR)
     chain = runner.role_chain(session, spec, None, user_id)  # la catena vera: il Lettore di foto senza scelta è sul PC
     pending = runner.still_local(session, role)
-    if not chain:
-        return Estimate(eur=0.0, available=False, text="AI non collegata", choice_pending=pending)
+    if not chain:  # il Lettore di foto con solo modelli in cloud e la scelta da fare: lo si dice
+        held = pending and runner.first_choice.held_on_pc(session, role) and runner.model_chain(session, spec, None,
+                                                                                                user_id)
+        text = f"Scegli con quale AI leggere {runner.first_choice.READS[role]}" if held else "AI non collegata"
+        return Estimate(eur=0.0, available=False, text=text, choice_pending=pending)
     conn, model = chain[0]
     out = _priced(session, spec, conn, model, calls)
     out.provider, out.model, out.choice_pending = conn.label, model, pending
