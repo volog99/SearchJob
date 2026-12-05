@@ -11,6 +11,7 @@ from sqlmodel import Field, Session, SQLModel
 
 from searchjob.ai.runner import AllModelsFailed, ConsentRequired, run_role
 from searchjob.core import tasks
+from searchjob.core.errors import friendly
 from searchjob.documents import (
     CONSENT_PENDING,
     CONSENT_PHASE,
@@ -99,9 +100,9 @@ def analyze_document(session: Session, doc: Document, consents: tuple[Consent, .
     except AllModelsFailed as exc:
         if confirmed:  # confermato come identità: il testo non resta in chiaro anche se l'AI non risponde
             _archive_identity(session, doc, profile, label or IDENTITY_LABEL)
-            doc.status_message = f"Analisi AI non disponibile: {exc}"
+            doc.status_message = f"Analisi AI non disponibile: {friendly(exc)}"
             return 0
-        doc.status, doc.status_message = "da_verificare", f"Analisi AI non disponibile: {exc}"
+        doc.status, doc.status_message = "da_verificare", f"Analisi AI non disponibile: {friendly(exc)}"
         if found:  # il tipo riconosciuto sul PC basta per archiviarlo bene
             doc.category, doc.doc_type, doc.expiry = found.category, found.doc_type, expiry
             _set_archive_name(doc, profile)

@@ -12,6 +12,7 @@ from searchjob.documents import CONSENT_PENDING, CONSENT_PHASE, IDENTITY_LABEL
 from searchjob.documents.classify import classify
 from searchjob.documents.identity import detect_identity
 from searchjob.documents.models import JOB_FILE, Document
+from searchjob.documents.readers import IMAGE_EXT
 from searchjob.documents.vision import needs_help
 
 PENDING, PHASE = CONSENT_PENDING, CONSENT_PHASE
@@ -36,13 +37,19 @@ def identity_type(doc: Document) -> str | None:
     return (doc.doc_type or IDENTITY_LABEL) if doc.category == "identita" else None
 
 
+def _scannable(name: str) -> bool:
+    """Foto o PDF (una scansione senza testo): può essere la copia di un documento d'identità."""
+    ext = "." + name.rsplit(".", 1)[-1].lower() if "." in name else ""
+    return ext in IMAGE_EXT or ext == ".pdf"
+
+
 def in_doubt(doc: Document) -> bool:
     """Testo letto dall'OCR (o rifatto dall'AI su un OCR incerto) sotto la soglia e nessun tipo riconosciuto, o
     categoria vuota con testo vuoto. L'allegato di un annuncio non parla dell'utente: mai nel dubbio."""
     if doc.category == JOB_FILE:
         return False
     if not doc.category and not (doc.text or "").strip():
-        return True
+        return _scannable(doc.original_name)  # un .docx o un .txt vuoto non nasconde un documento d'identità
     return doc.read_method not in _NOT_READ and needs_help(doc.ocr_confidence) and classify(doc.text) is None
 
 

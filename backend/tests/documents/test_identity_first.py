@@ -257,10 +257,32 @@ def _pending(env, monkeypatch) -> Document:  # type: ignore[no-untyped-def]
     _ocr(monkeypatch, f"{BLURRY_ID}\n{MRZ}", 31.0)
     doc = _photo(env)
     assert doc.status == consent.PENDING
+    assert doc.text is None  # d'identità (MRZ): il testo dell'OCR non resta in chiaro mentre si aspetta il clic
     env["db"].exec(delete(tasks.Task))  # type: ignore[call-overload]
     env["db"].commit()
     return doc
 
+
+def test_reading_again_an_archived_identity_keeps_no_text(env, monkeypatch, client: TestClient,  # type: ignore[no-untyped-def]
+                                                          superuser_token_headers) -> None:
+    """«Leggi con l'AI» su un'identità già archiviata: l'OCR rifatto dal file non resta nel database."""
+    doc = _pending(env, monkeypatch)
+    env["fakes"]["cloud"].responses = [READ_ID, analyst()]
+    client.post(f"{API}/documents/{doc.id}/analyze", headers=superuser_token_headers, json={"consent": ["identita"]})
+    tasks.run_pending(ignore_schedule=True)
+    assert _fresh(env, doc.id).category == "identita"
+    r = client.post(f"{API}/documents/{doc.id}/analyze", headers=superuser_token_headers)
+    assert r.status_code == 200
+    tasks.run_pending(ignore_schedule=True)
+    doc = _fresh(env, doc.id)
+    assert doc.status == consent.PENDING and doc.text is None and len(env["fakes"]["cloud"].calls) == 2
+
+
+@pytest.mark.parametrize(("name", "doubt"), [("vuoto.docx", False), ("vuoto.txt", False), ("foto.png", True),
+                                             ("scansione.pdf", True)])
+def test_empty_doubt_only_for_images_and_scans(name, doubt) -> None:  # type: ignore[no-untyped-def]
+    doc = Document(profile_id=uuid.uuid4(), sha256="x", original_name=name, storage_path="x", text="")
+    assert consent.in_doubt(doc) is doubt
 
 def _tasks(env) -> list[tasks.Task]:  # type: ignore[no-untyped-def]
     env["db"].expire_all()
