@@ -98,6 +98,17 @@ def test_without_a_valid_route_model_it_is_unknown_never_the_path(scope: dict[st
     assert event.route == "sconosciuta" and "mario" not in str(monitor.since(None)[1]).lower()
 
 
+def test_route_that_fails_when_read_is_unknown_and_the_exception_is_the_same() -> None:
+    class Strange:
+        @property
+        def path_format(self) -> str:
+            raise RuntimeError("rotta strana")
+
+    _call(_scope(route=Strange()))
+    (event,) = _errors()
+    assert event.route == "sconosciuta"
+
+
 def test_unknown_method_is_other() -> None:
     _call(_scope(method="PROPFIND", route=_Route("/contatti/{contact_id}")))
     (event,) = _errors()

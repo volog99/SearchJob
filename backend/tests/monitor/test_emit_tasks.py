@@ -242,6 +242,26 @@ def test_broken_observer_never_stops_a_periodic(monkeypatch: pytest.MonkeyPatch,
     assert ran == ["prima", "dopo"]
 
 
+def test_observer_failing_on_an_error_does_not_hide_the_error(monkeypatch: pytest.MonkeyPatch,
+                                                               caplog: pytest.LogCaptureFixture) -> None:
+    class FailsOnError(_Broken):
+        @contextlib.contextmanager
+        def periodic(self, name: str) -> Iterator[None]:
+            try:
+                yield
+            except Exception:
+                raise RuntimeError("osservatore rotto") from None
+
+    def poll_broken() -> None:
+        raise LookupError("errore della pianificazione")
+
+    monkeypatch.setattr(tasks, "_observer", FailsOnError("nessuno"))
+    with caplog.at_level("ERROR", logger="searchjob"):
+        _periodic(monkeypatch, poll_broken)
+    logged = [r.exc_info[1] for r in caplog.records if r.exc_info]
+    assert [type(e) for e in logged] == [LookupError]  # l'errore vero, non quello dell'osservatore
+
+
 def test_without_observer_tasks_work_as_before(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(tasks, "_observer", None)
     task = _run("t.mon.senza", lambda p: tasks.report(10, "x") or {"ok": 1})

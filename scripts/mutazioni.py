@@ -28,7 +28,7 @@ GUARDS = [
           'if data is Data.IDENTITY_TEXT and "identita" not in consents:',
           "tests/documents/test_vision_policy.py::test_document_photos_never_reach_the_cloud_without_consent"),
     Guard("642", "searchjob/documents/ingest.py",
-          "image_kind = Data.IDENTITY_IMAGE if consent.sensitivity(doc) else Data.PERSONAL_IMAGE",
+          "image_kind = Data.IDENTITY_IMAGE if sensitive else Data.PERSONAL_IMAGE",
           "image_kind = Data.PERSONAL_IMAGE",
           "tests/documents/test_identity_first.py"),
     Guard("8", "searchjob/ai/runner.py",
@@ -57,6 +57,21 @@ GUARDS = [
           "return _join(_LONG_NUMBER.sub(\" \", _BARE_ADDRESS.sub(r\"\\1\", _base(text))), NAME_MAX)",
           "return _join(text, NAME_MAX)",
           "tests/monitor/test_schemas.py"),
+    # monitor (M3): nomi ripuliti fino al flusso HTTP; mai il percorso della richiesta; il monitor non ferma i lavori
+    Guard("errori-monitor-m3", "searchjob/monitor/clean.py",
+          "SourceName = Annotated[str, AfterValidator(clean_name)]", "SourceName = Annotated[str, AfterValidator(str)]",
+          "tests/monitor/test_privacy_flow.py"),
+    Guard("errori-monitor-m3", "searchjob/monitor/middleware.py",
+          'template = getattr(scope.get("route"), "path_format", None)', 'template = scope.get("path")',
+          "tests/monitor/test_middleware.py"),
+    Guard("errori-monitor-m3", "searchjob/core/tasks.py",
+          "except Exception:  # noqa: BLE001 - il monitor non ferma mai un lavoro",
+          "except ZeroDivisionError:  # noqa: BLE001",
+          "tests/monitor/test_emit_tasks.py"),
+    Guard("errori-monitor-m3", "searchjob/monitor/safe.py",
+          "except Exception:  # noqa: BLE001 - il monitor non fa mai fallire chi lo usa",
+          "except ZeroDivisionError:  # noqa: BLE001",
+          "tests/monitor/test_emit_ai.py"),
 ]
 
 

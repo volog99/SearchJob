@@ -17,7 +17,10 @@ UNKNOWN = "sconosciuta"
 
 
 def _route(scope: Scope) -> str:
-    template = getattr(scope.get("route"), "path_format", None)
+    try:
+        template = getattr(scope.get("route"), "path_format", None)
+    except Exception:  # noqa: BLE001 - una rotta strana non toglie l'evento
+        return UNKNOWN
     return template if isinstance(template, str) and template else UNKNOWN
 
 
