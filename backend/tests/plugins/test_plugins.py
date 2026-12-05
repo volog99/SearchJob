@@ -117,3 +117,11 @@ def test_only_admin_installs_and_replace(env: dict[str, Any], normal_user_token_
     assert client.delete(f"{API}/plugins/{first.json()['id']}", headers=normal_user_token_headers).status_code == 403
     assert client.delete(f"{API}/plugins/{first.json()['id']}", headers=h).status_code == 204
     assert not (env["dir"] / "testi").exists()
+
+
+def test_a_broken_role_yaml_says_where_without_the_raw_text(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(plugin_install, "PLUGINS_DIR", tmp_path)
+    broken = {"roles/riassunto/role.yaml": b"name: riassunto\nlabel: a: b\n"}
+    with pytest.raises(plugin_install.PluginError) as error:
+        plugin_install.write_plugin("finto", broken)
+    assert str(error.value) == "Ruolo «riassunto» non valido: role.yaml scritto male (riga 2, colonna 9)"
