@@ -26,17 +26,22 @@ const SWITCHES: [Key, string][] = [
   ["blocked_list", "Lista dei portali che vietano la lettura"],
 ]
 
-/** Tetto del modello locale (spec estrazione locale §4b): si salva all'uscita dal campo, solo se valido. */
-export function LocalPagesField({
-  value,
-  disabled,
-  onSave,
-}: {
+type PagesProps = {
   value: number | undefined
   disabled: boolean
   /** `revert` rimette il valore salvato: da chiamare se il salvataggio fallisce. */
   onSave: (n: number, revert: () => void) => void
-}) {
+}
+
+/** Tetto di pagine per giro: si salva all'uscita dal campo, solo se valido (0–200). */
+function PagesField({
+  id,
+  label,
+  help,
+  value,
+  disabled,
+  onSave,
+}: PagesProps & { id: string; label: string; help: string }) {
   const shown = value == null ? "" : String(value)
   const [text, setText] = useState(shown)
   const [error, setError] = useState<string | null>(null)
@@ -50,17 +55,15 @@ export function LocalPagesField({
   }
   return (
     <div className="flex flex-col gap-1">
-      <Label htmlFor="limite-local-pages">
-        Pagine lette con il modello locale a ogni giro
-      </Label>
+      <Label htmlFor={id}>{label}</Label>
       <Input
-        id="limite-local-pages"
+        id={id}
         inputMode="numeric"
         className="w-28"
         value={text}
         disabled={disabled}
         aria-invalid={Boolean(error)}
-        aria-describedby="limite-local-pages-aiuto"
+        aria-describedby={`${id}-aiuto`}
         onChange={(e) => setText(e.target.value)}
         onBlur={commit}
       />
@@ -69,12 +72,34 @@ export function LocalPagesField({
           {error}
         </span>
       )}
-      <span id="limite-local-pages-aiuto" className="text-muted-foreground">
-        Vale per ogni profilo a ogni giro; le altre pagine aspettano il giro
-        dopo (il modello sul PC occupa la scheda video). Con 0 la lettura con il
-        modello locale è spenta.
+      <span id={`${id}-aiuto`} className="text-muted-foreground">
+        {help}
       </span>
     </div>
+  )
+}
+
+/** Tetto del modello locale (spec estrazione locale §4b). */
+export function LocalPagesField(props: PagesProps) {
+  return (
+    <PagesField
+      id="limite-local-pages"
+      label="Pagine lette con il modello locale a ogni giro"
+      help="Vale per ogni profilo a ogni giro; le altre pagine aspettano il giro dopo (il modello sul PC occupa la scheda video). Con 0 la lettura con il modello locale è spenta."
+      {...props}
+    />
+  )
+}
+
+/** Tetto delle pagine lette col browser (spec js-formati §4 e §6). */
+export function RenderedPagesField(props: PagesProps) {
+  return (
+    <PagesField
+      id="limite-rendered-pages"
+      label="Pagine lette col browser a ogni giro"
+      help="Per i siti che si riempiono solo con JavaScript. Vale per ogni profilo a ogni giro; le altre pagine aspettano il giro dopo (il browser occupa memoria e qualche secondo a pagina). Con 0 la lettura col browser è spenta."
+      {...props}
+    />
   )
 }
 
@@ -103,6 +128,14 @@ export default function LimitsSection() {
       handleError.bind(showErrorToast)(err)
     },
   })
+  const savePages = (body: LimitsIn, revert: () => void) =>
+    save.mutate(body, {
+      onError: (err) => {
+        // il 409 apre la conferma qui sotto; ogni altro errore rimette il valore salvato
+        if (!(err instanceof AxiosError && err.response?.status === 409))
+          revert()
+      },
+    })
   if (!limits.data) return null
   return (
     <Card>
@@ -125,19 +158,13 @@ export default function LimitsSection() {
         <LocalPagesField
           value={limits.data.local_pages_per_run}
           disabled={!user?.is_superuser || save.isPending}
+          onSave={(n, revert) => savePages({ local_pages_per_run: n }, revert)}
+        />
+        <RenderedPagesField
+          value={limits.data.rendered_pages_per_run}
+          disabled={!user?.is_superuser || save.isPending}
           onSave={(n, revert) =>
-            save.mutate(
-              { local_pages_per_run: n },
-              {
-                onError: (err) => {
-                  // il 409 apre la conferma qui sotto; ogni altro errore rimette il valore salvato
-                  if (
-                    !(err instanceof AxiosError && err.response?.status === 409)
-                  )
-                    revert()
-                },
-              },
-            )
+            savePages({ rendered_pages_per_run: n }, revert)
           }
         />
         <p className="text-muted-foreground">
