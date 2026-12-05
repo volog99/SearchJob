@@ -1,5 +1,5 @@
 // I POST che calcolano ciò che manca (tragitto, confronto offerte) partono da soli: non sono azioni dell'utente.
-import { describe, expect, spyOn, test } from "bun:test"
+import { describe, expect, test } from "bun:test"
 import type { AxiosInstance, AxiosResponse } from "axios"
 
 import { ActionsService } from "../../src/client"
@@ -16,11 +16,14 @@ function logged(url: string): boolean {
       },
     },
   } as unknown as AxiosInstance)
-  const spy = spyOn(ActionsService, "logAction").mockImplementation((() =>
-    Promise.resolve({ data: { outcome: "ok" } })) as never)
+  const original = ActionsService.logAction
+  let called = false
+  ActionsService.logAction = (() => {
+    called = true
+    return Promise.resolve({ data: { outcome: "ok" } })
+  }) as never
   onResponse({ config: { method: "post", url }, status: 200 } as AxiosResponse)
-  const called = spy.mock.calls.length > 0
-  spy.mockRestore()
+  ActionsService.logAction = original
   return called
 }
 

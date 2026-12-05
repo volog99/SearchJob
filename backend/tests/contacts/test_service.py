@@ -80,6 +80,18 @@ def test_merge_proposal_never_automatic(db: Session, profile: Profile) -> None:
     assert merge_proposals(db, profile.id) == []
 
 
+def test_merge_keeps_bounced_address_and_discarded_proposals(db: Session, profile: Profile) -> None:
+    keep = upsert_contact(db, profile.id, ContactIn(phone="333 111 2233"), None)
+    drop = upsert_contact(db, profile.id, ContactIn(email="rimbalza@ditta-finta.it"), None)
+    other = str(uuid.uuid4())
+    drop.email_bounced, drop.not_same_as = True, [other]
+    db.add(drop)
+    db.commit()
+    kept = merge(db, keep, drop)
+    assert kept.email == "rimbalza@ditta-finta.it" and kept.email_bounced
+    assert kept.not_same_as == [other]
+
+
 def test_phone_only_contact_title(db: Session, profile: Profile) -> None:
     c = upsert_contact(db, profile.id, ContactIn(phone="035 123456"), None)
     assert title(c) == "+39035123456"
