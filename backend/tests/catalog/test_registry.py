@@ -210,8 +210,9 @@ def test_save_yaml_is_read_again_even_with_same_mtime_and_size(monkeypatch: pyte
     monkeypatch.setattr(files, "CATALOG_DIR", tmp_path)
     files.save_yaml("siti.yaml", {"a": "vecchio"})
     path = tmp_path / "siti.yaml"
-    before = path.stat().st_mtime_ns
+    before, size = path.stat().st_mtime_ns, path.stat().st_size
     assert files.load_yaml("siti.yaml") == {"a": "vecchio"}
     files.save_yaml("siti.yaml", {"a": "recente"})  # stessa lunghezza: la dimensione da sola non basta
     _same_mtime(path, before)
+    assert path.stat().st_size == size  # la condizione su cui si regge il test
     assert files.load_yaml("siti.yaml") == {"a": "recente"}
