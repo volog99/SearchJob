@@ -25,6 +25,7 @@ _SPLIT = re.compile(r"(?<!\\)\|")
 
 
 BASELINE = "errori-storiche.txt"
+REPORTS = {"errori-mai-piu.md"}  # resoconto, non un file di voci
 _WRITTEN = re.compile(r"\[scritta:\s*[^\]\s][^\]]*\]")
 
 
@@ -124,7 +125,7 @@ def check_new(paths: list[Path]) -> list[str]:
 def registry_files(folder: Path = FOLDER) -> list[Path]:
     """`errori.md` (se c'è) e i file per tappa `errori-*.md`."""
     main = [folder / "errori.md"] if (folder / "errori.md").exists() else []
-    return main + sorted(folder.glob("errori-*.md"))
+    return main + sorted(p for p in folder.glob("errori-*.md") if p.name not in REPORTS)
 
 
 def main(folder: Path = FOLDER) -> int:

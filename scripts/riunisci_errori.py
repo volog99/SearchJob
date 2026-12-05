@@ -87,7 +87,7 @@ def merge(folder: Path = FOLDER) -> int:
     top = max((int(n) for n in re.findall(r"^\| (\d+) \|", text, re.M)), default=0)
     present = {_body(ln) for ln in text.splitlines() if _ROW.match(ln) and not _SKIP.match(ln)}
     merged, rows = [], []
-    for p in sorted(folder.glob("errori-*.md"), key=_natural):
+    for p in sorted((f for f in files if f.name != "errori.md"), key=_natural):
         found = _rows(p)
         if not found:
             print(f"avviso: {p.name} senza righe di tabella riconosciute, lasciato al suo posto", file=sys.stderr)

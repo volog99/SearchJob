@@ -119,3 +119,11 @@ def test_merge_reports_repeated_with_the_new_number(tmp_path: Path, capsys: pyte
     assert riunisci.merge(tmp_path) == 1
     err = capsys.readouterr().err
     assert "RIPETUTO: voce 8" in err and "bash_guard.py" in err
+
+
+def test_the_block_report_is_not_a_registry_file(tmp_path: Path) -> None:
+    (tmp_path / "errori.md").write_text(HEAD, encoding="utf-8")
+    report = tmp_path / "errori-mai-piu.md"
+    report.write_text("| a | b |\n", encoding="utf-8")
+    assert controlla.registry_files(tmp_path) == [tmp_path / "errori.md"]
+    assert riunisci.merge(tmp_path) == 0 and report.exists()

@@ -102,6 +102,10 @@ negli spec e nei piani linkati; qui solo il perché e ciò che resta aperto.
   di lavoro esistenti, licenze).
 - **Non si fanno:** invio automatico su LinkedIn (vietato dal contratto d'uso); stealth o captcha.
 
+- **05/12/2026, «Errori mai più»:** ogni voce nuova del registro cita un controllo esistente o «[scritta: motivo]»
+  (Grave e Critico solo con controllo); gli errori ripetuti si contano a fine blocco, obiettivo 0
+  (`ottimizzazione/errori-mai-piu.md`).
+
 ## Domande in sospeso per l'utente
 1. ~~Confronto NuExtract contro il cloud~~ chiusa 05/12/2026: NuExtract predefinito (prova in PR #89).
 2. ~~Transitous e stapply~~ e 3. ~~markercluster~~: sì a tutti (05/12/2026), vedi «Decisioni prese».

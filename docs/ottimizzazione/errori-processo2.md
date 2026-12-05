@@ -1,4 +1,0 @@
-| # | Errore | Gravità | Fase/Task | Regola applicata |
-|---|---|---|---|---|
-| 1 | `controlli_pr.py` scriveva CRLF su Windows: in `unisci-tappa.sh` `read -r` teneva il ritorno carrello, `gh run view` rispondeva 404 (nascosto da `2>/dev/null`) e i test instabili non venivano annotati; il `gh` finto del test accettava qualunque id | Medio | Processo più veloce | L'uscita letta da uno script di shell si scrive senza ritorno carrello e si prova in byte; un programma finto rifiuta ciò che rifiuta quello vero (`test_cli_output_has_no_carriage_return`, `gh` finto severo) |
-| 2 | Un `cat > /dev/null` senza ingresso in testa a un comando composto: comando appeso 10 minuti e modifiche ai test mai applicate | Banale | Processo più veloce | Come la voce 673 di `errori.md`: i file si cambiano con Edit, senza comandi di riempimento che leggono da stdin |
