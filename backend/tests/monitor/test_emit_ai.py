@@ -185,9 +185,12 @@ def test_privacy_and_consent_skips(env: dict[str, Any]) -> None:
     _conn(env, "cloud", fake=FakeProvider([OK, OK]))
     with pytest.raises(runner.AllModelsFailed):
         _run(env, data=Data.OBLIGATIONS)
+    assert [e.event.reason for e in _entries() if e.event.type == "ai_non_usata"] == ["tutti_saltati"]
     with pytest.raises(runner.ConsentRequired):
         _run(env, data=Data.IDENTITY_TEXT)
     assert list(dict.fromkeys(s.reason for s in _skips())) == ["privacy", "conferma"]
+    # serve solo la conferma dell'utente: non è un errore, nessuna riga «AI non usata» in più
+    assert [e.event.reason for e in _entries() if e.event.type == "ai_non_usata"] == ["tutti_saltati"]
     assert env["fakes"]["cloud"].calls == []
 
 

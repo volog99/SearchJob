@@ -525,7 +525,7 @@ def run_role(role: str, payload: dict, *, profile_id: uuid.UUID, session: Sessio
                     used.update(provider=conn.label, local=not masked, image=bool(sent_images))
                 return _unmask(result, pii) if masked else result
     failure = reasons + reserve.stop_reasons(fallback, chain, _local_link, chosen_missing=missing)
-    if not called:  # ogni modello saltato: senza questa riga il lavoro sembrerebbe riuscito
+    if not called and not asked:  # ogni modello saltato (non per la sola conferma): senza riga sembrerebbe riuscito
         monitor.emit_once(AiNotRunEvent, role=spec.name, reason="tutti_saltati")
     if asked:  # nessun modello ha risposto e uno avrebbe potuto con la conferma dell'utente
         first = f"serve la tua conferma per mandare {ASK_WHAT[asked[0]]} a {asked[1]}"
