@@ -21,10 +21,14 @@ from searchjob.ai import runner
 from searchjob.ai.models import AiCall, ProviderConnection, RoleSetting
 from searchjob.api.routes import monitor as route
 from searchjob.api.routes import tasks as tasks_route
+from searchjob.companies import find as companies
+from searchjob.companies.models import CompanyCandidate
 from searchjob.core import tasks
 from searchjob.core.config import settings
 from searchjob.core.db import engine
 from searchjob.documents.ingest import ingest_upload
+from searchjob.jobs import find_sources
+from searchjob.jobs import manual as _manual  # noqa: F401 - registra `job.import`
 from searchjob.jobs.models import Source
 from searchjob.jobs.sources import SearchQuery, fetch_source, register_adapter
 from searchjob.jobs.sources.base import RawJob
@@ -113,7 +117,18 @@ def test_no_spy_reaches_the_stream_or_the_status(env: dict[str, Any], client: Te
                   f"Busta paga di Mario {SPY}testo, netto in busta".encode())
     tasks.register("t.monitor.spia", _spy_task(env["source_id"]))
     tasks.submit("t.monitor.spia", {"nota": f"{SPY}payload", "email": f"{SPY}payload@posta.it"})
-    for _ in range(3):  # lettura del documento, lavoro spia, analisi del documento
+    # URL aggiunto a mano, comune e nome azienda, link e testo importati
+    monkeypatch.setattr(find_sources, "_classify", lambda *a: None)
+    with pytest.raises(ValueError):
+        find_sources.add_by_hand(env["db"], env["profile"], f"https://portale.it/{SPY}amano?q={SPY}mano@posta.it")
+    monkeypatch.setattr(companies.web_finder, "find",
+                        lambda *a: [CompanyCandidate(name=f"{SPY}azienda", found_by=["web"])])
+    monkeypatch.setattr(companies.places, "api_key", lambda: None)
+    monkeypatch.setattr(companies, "find_comune", lambda town: None)
+    companies.find_companies(env["db"], env["profile"], sector="logistica", comune=f"{SPY}comune")
+    tasks.submit("job.import", {"profile_id": str(env["profile"].id), "url": f"https://portale.it/{SPY}link",
+                                "text": f"Cercasi {SPY}importato, scrivere a {SPY}hr@posta.it"})
+    for _ in range(4):  # lettura del documento, lavoro spia, analisi del documento, importazione
         tasks.run_pending(ignore_schedule=True)
     monkeypatch.setattr(tasks_route, "_visible_task", _boom)
     failing = TestClient(app, raise_server_exceptions=False)
@@ -124,7 +139,7 @@ def test_no_spy_reaches_the_stream_or_the_status(env: dict[str, Any], client: Te
     assert stream.status_code == 200 and status.status_code == 200
     # il test non è vuoto: ci sono gli eventi di ogni punto di emissione
     kinds = {json.loads(line[5:])["event"]["type"] for line in stream.text.splitlines() if line.startswith("data:")}
-    assert {"attivita", "fonte", "ai", "documento", "errore_server"} <= kinds
+    assert {"attivita", "fonte", "ai", "documento", "errore_server", "scoperta", "aziende", "import"} <= kinds
     assert "portale.it" in stream.text  # dell'indirizzo resta solo l'host
     for body in (stream.text, status.text):
         lowered = body.lower()
