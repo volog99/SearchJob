@@ -25,8 +25,9 @@ dall'agente:
    l'impiego o di un'agenzia). Stesso percorso con il link dell'immagine.
    - Atteso: testo letto dall'OCR; se l'OCR è incerto, riletto dal Lettore di foto (sul PC finché non scegli un altro provider in Impostazioni → AI).
 3. **Allegato di un annuncio:** apri un annuncio con un PDF allegato → «Cerca allegati nella pagina» → «Salva nei documenti».
-   - Atteso: il file finisce nei Documenti con la categoria annuncio; un PDF con `/OpenAction` viene rifiutato con un
-     messaggio chiaro (decisione aperta in roadmap: oggi si rifiuta anche se innocuo).
+   - Atteso: il file finisce nei Documenti con la categoria annuncio; un PDF che all'apertura va solo a una pagina
+     (`/OpenAction` con `/GoTo`) si salva, uno che apre un indirizzo web o un programma viene rifiutato con un
+     messaggio chiaro che dice quale azione ha trovato (decisione dell'utente del 05/12/2026).
 
 ## Da annotare
 Per ogni file: secondi, testo letto sì/no, campi trovati, eventuale messaggio. Niente nomi, titoli o dati di terzi

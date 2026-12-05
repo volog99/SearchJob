@@ -142,9 +142,11 @@ browser è spenta (`_generated.py:3234`), un costo in più da misurare nella pro
   `/EmbeddedFile`, `/XFA`, `/RichMedia`, nomi esadecimali normalizzati (`/J#61vaScript`), da pdfid (pubblico dominio);
   `/OpenAction` e `/AA` (azioni automatiche) ammessi solo se ogni azione della catena `/Next` cambia pagina o vista
   (destinazione o `/S /GoTo`, elenco degli ammessi), rifiutati con `/URI`, `/Launch`, `/JavaScript`, `/SubmitForm`,
-  `/ImportData`, `/GoToR`, `/GoToE`, `/Rendition`, `/Sound`, `/Named` o un tipo sconosciuto, e nel dubbio (riferimento
-  che non c'è, azione o dizionario dentro un `/ObjStm`, chiave nei byte ma non nella struttura letta da pypdf, catena
-  oltre 32 azioni); decisione dell'utente del 05/12/2026 (`documents/pdfcheck.py`);
+  `/ImportData`, `/GoToR`, `/GoToE`, `/Rendition`, `/Sound`, `/Named` o un tipo sconosciuto. Si controllano tutte le
+  definizioni `N G obj` nei byte degli oggetti toccati (aggiornamenti incrementali, anche dei PDF firmati, e oggetti
+  fuori dalla tabella xref), lette da pypdf in modo rigoroso. Nel dubbio si rifiuta: riferimento che non c'è, azione o
+  dizionario dentro un `/ObjStm`, definizione che non si legge o con una chiave ripetuta, chiave nei byte fuori da un
+  dizionario, catena oltre 32 azioni; decisione dell'utente del 05/12/2026 (`documents/pdfcheck.py`);
   ODF con cartelle `Basic/` o `Scripts/`; RTF con `\objdata`/`\object`; zip-bomb: somma di `ZipInfo.file_size` e
   rapporto di compressione prima di aprire (le immagini hanno già `DecompressionBombError` di Pillow). Nessun
   antivirus in più: su Windows Defender controlla già i file scritti (ClamAV, GPL, non vale la pena per uso personale).
