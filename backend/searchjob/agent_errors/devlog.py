@@ -29,9 +29,15 @@ _cache: dict[Path, tuple[float, DevLog]] = {}
 
 
 def _cells(line: str) -> list[str]:
-    """Celle di una riga di tabella; il carattere «|» dentro `codice` non separa."""
-    cells, current, in_code = [], [], False
-    for ch in line.strip().removeprefix("|").removesuffix("|"):
+    """Celle di una riga di tabella; «\\|» (come su GitHub) e «|» dentro `codice` non separano."""
+    cells, current, in_code, escaped = [], [], False, False
+    row = line.strip().removeprefix("|")
+    for ch in row[:-1] if row.endswith("|") and not row.endswith("\\|") else row:
+        if escaped and ch == "|":
+            current[-1] = ch  # «\|» diventa «|»
+            escaped = False
+            continue
+        escaped = ch == "\\"
         if ch == "`":
             in_code = not in_code
         if ch == "|" and not in_code:
