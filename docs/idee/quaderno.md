@@ -63,6 +63,10 @@ negli spec e nei piani linkati; qui solo il perché e ciò che resta aperto.
   `scripts/` lanciato dal capo quando vuole aggiornare il catalogo «aziende italiane per ATS», niente download
   automatico mensile. Leaflet.markercluster 2.0 (MIT): copiato in `frontend/src/vendor/` come Leaflet, eccezione
   approvata, priorità bassa. Ricerche in `riuso/2026-12-04-riuso-area-fonti.md` e `riuso/2026-12-04-riuso-area-app.md`.
+- **05/12/2026, NuExtract Estrattore predefinito (decisione del capo):** sulle 20 pagine di E4 NuExtract 94 annunci,
+  Haiku 103, Sonnet 67; tolte 3 pagine non di offerte 72/71/67. 0 €, testo sul PC; sbaglia job_in_tourism e
+  scambieuropei (per quei siti si sceglie il cloud). Dettagli: `prove/2026-12-04-estrazione-locale.md`. Il provider
+  `claude_abbonamento` deve accettare anche le immagini (oggi manda solo testo): tappa nel blocco «nuextract-immagini».
 - **05/12/2026, SearchJob portabile su chiavetta (decisione del capo):** a fine progetto un pacchetto installabile
   con tutto il necessario. Nella cartella di SearchJob solo i modelli che servono a SearchJob (NuExtract, `qwen3-vl`
   per le immagini, model2vec già in `data/models/`), niente di Ryzhuk o altro. SearchJob avvia un **suo** Ollama con
@@ -94,7 +98,7 @@ negli spec e nei piani linkati; qui solo il perché e ciò che resta aperto.
 - **Non si fanno:** invio automatico su LinkedIn (vietato dal contratto d'uso); stealth o captcha.
 
 ## Domande in sospeso per l'utente
-1. Confronto NuExtract contro il cloud dall'app: quando? Poi NuExtract predefinito sì o no.
+1. ~~Confronto NuExtract contro il cloud~~ chiusa 05/12/2026: NuExtract predefinito (prova in PR #89).
 2. ~~Transitous e stapply~~ e 3. ~~markercluster~~: sì a tutti (05/12/2026), vedi «Decisioni prese».
 4. Quali idee aperte entrano nel prossimo piano, in che ordine.
 5. PDF con `/OpenAction`: oggi J5 li rifiuta tutti; proposta: rifiutare solo JavaScript, Launch, URI e invio di
