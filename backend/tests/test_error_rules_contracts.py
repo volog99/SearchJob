@@ -77,15 +77,31 @@ def unnamed_or_undefaulted(tree: ast.Module) -> list[int]:
 UNIQUE_WITHOUT_CLEANUP = {"0040_fonti_concorsi.py", "0041_fonte_agenzie.py"}
 
 
+def _text_of(node: ast.AST) -> str:
+    return " ".join(n.value for n in ast.walk(node) if isinstance(n, ast.Constant) and isinstance(n.value, str))
+
+
 def unique_without_cleanup(tree: ast.Module) -> list[int]:
+    """Righe che creano un indice unico su una tabella già esistente senza un `op.execute("DELETE FROM <tabella>…")`."""
     upgrade = next((f for f in tree.body if isinstance(f, ast.FunctionDef) and f.name == "upgrade"), None)
-    if upgrade is None or "delete" in ast.unparse(upgrade).lower().replace("ondelete", ""):
+    if upgrade is None:
         return []
-    new = {c.args[0].value for c in _calls(upgrade) if _name(c) == "create_table" and isinstance(c.args[0], ast.Constant)}
-    constants = {n.value for n in ast.walk(upgrade) if isinstance(n, ast.Constant) and isinstance(n.value, str)}
-    return [c.lineno for c in _calls(upgrade)
-            if (_name(c) == "create_unique_constraint" or (_name(c) == "create_index" and _value(c, "unique") is True))
-            and not new & constants]
+    new = {_text_of(c.args[0]) for c in _calls(upgrade) if _name(c) == "create_table"}
+    deleted = " ".join(_text_of(c) for c in _calls(upgrade) if ast.unparse(c.func) == "op.execute")
+    batch = {id(c): _text_of(item.context_expr.args[0])
+             for block in ast.walk(upgrade) if isinstance(block, ast.With)
+             for item in block.items
+             if isinstance(item.context_expr, ast.Call) and _name(item.context_expr) == "batch_alter_table"
+             for c in _calls(block)}
+    bad = []
+    for call in _calls(upgrade):
+        if not (_name(call) == "create_unique_constraint"
+                or (_name(call) == "create_index" and _value(call, "unique") is True)):
+            continue
+        table = batch.get(id(call)) or (_text_of(call.args[1]) if len(call.args) > 1 else "")
+        if table not in new and not re.search(rf"(?i)\bdelete\s+from\s+\W?{re.escape(table)}\b", deleted):
+            bad.append(call.lineno)
+    return bad
 
 
 def test_4_migrations_name_foreign_keys_and_default_not_null_columns() -> None:
@@ -116,6 +132,16 @@ def test_25_check_sees_the_original_error() -> None:
     assert unique_without_cleanup(ast.parse(wrong)) == [2]
     assert unique_without_cleanup(ast.parse(fixed)) == []
     assert unique_without_cleanup(ast.parse(new)) == []
+    create = "    op.create_index('uq', 'source', ['kind'], unique=True)\n"
+    other = "def upgrade():\n    op.execute('DELETE FROM job WHERE 0')\n" + create
+    word = "def upgrade():\n    op.drop_column('source', 'deleted_at')\n" + create
+    assert unique_without_cleanup(ast.parse(other)) == [3]
+    assert unique_without_cleanup(ast.parse(word)) == [3]
+    batch = ("def upgrade():\n    op.execute(sa.text('delete from source where 0'))\n"
+             "    with op.batch_alter_table('{}') as batch_op:\n"
+             "        batch_op.create_unique_constraint('uq', ['kind'])\n")
+    assert unique_without_cleanup(ast.parse(batch.format("source"))) == []
+    assert unique_without_cleanup(ast.parse(batch.format("job"))) == [4]
 
 
 def test_302_alembic_keeps_the_loggers_of_the_caller() -> None:
@@ -236,7 +262,11 @@ def upload_routes(tree: ast.Module) -> list[str]:
 
 def has_http_test(route: str, files: list[str]) -> bool:
     """Un file di test che manda file (`files=`) e scrive un indirizzo che finisce come la rotta."""
-    tail = re.escape(route.rsplit("}", 1)[-1])
+    # l'ultimo pezzo fisso: con la rotta che finisce con un parametro è quello che lo precede
+    fixed = [part for part in re.split(r"\{[^}]*\}", route) if part.strip("/")]
+    if not fixed:
+        return False
+    tail = re.escape(fixed[-1])
     return any("files=" in text and re.search(rf"{tail}(['\"?]|\{{)", text) for text in files)
 
 
@@ -247,6 +277,13 @@ def test_628_every_upload_route_has_an_http_test() -> None:
              if p != Path(__file__)]
     missing = [r for r in routes if not has_http_test(r, tests)]
     assert missing == [], f"rotte che ricevono un file senza test HTTP (regola 628): {missing}"
+
+
+def test_628_check_never_passes_on_an_empty_tail() -> None:
+    other = ['client.post(f"{API}/other", files=data)\nx = f"{pid}"']
+    assert not has_http_test("/{item_id}", other)
+    assert not has_http_test("/photos/{item_id}", other)
+    assert has_http_test("/photos/{item_id}", ['client.put(f"{API}/photos/{pid}", files=data)'])
 
 
 def test_628_check_sees_the_original_error() -> None:
