@@ -1,5 +1,5 @@
 import uuid
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
@@ -8,6 +8,7 @@ import pytest
 from sqlmodel import Session, select
 
 from searchjob.applications.models import MailAccount
+from searchjob.core import clock
 from searchjob.core.vault import vault
 from searchjob.jobs.models import Source
 from searchjob.jobs.sources import SearchQuery, fetch_source
@@ -122,6 +123,18 @@ def test_fetch_never_marks_seen(db: Session, monkeypatch: Any) -> None:
     assert log["host"] == "imap.example.com" and log["port"] == 993 and log["initial_folder"] is None
     assert source.status == "attiva" and source.last_run_at is not None
     assert source.last_run_at.date() == datetime.now(UTC).date()  # last_run_at è in UTC
+
+
+def test_first_fetch_window_counts_from_rome_day(db: Session, monkeypatch: Any) -> None:
+    """SB3: la prima lettura parte da «oggi» a Roma meno la finestra, non dal giorno del PC."""
+    from searchjob.jobs.sources.email_alert import WINDOW_DAYS
+
+    source = _setup(db, monkeypatch, fail=False)
+    seen: list[date] = []
+    monkeypatch.setattr(clock, "today_rome", lambda now=None: date(2026, 1, 16))
+    monkeypatch.setattr(imap, "fetch_alert_messages", lambda account, password, folder, since: seen.append(since) or [])
+    fetch_source(db, source, SearchQuery(), httpx.Client())
+    assert seen == [date(2026, 1, 16) - timedelta(days=WINDOW_DAYS)]
 
 
 def test_wrong_credentials_sets_source_error(db: Session, monkeypatch: Any) -> None:

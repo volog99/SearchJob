@@ -52,7 +52,7 @@ def test_expiry_in_59_days_flagged_61_not() -> None:
 
 def test_empty_sheet_no_findings_no_error() -> None:
     empty = Sheet()
-    assert career_gaps(empty) == [] and date_mismatches(empty, []) == [] and expiries(empty, date.today()) == []
+    assert career_gaps(empty) == [] and date_mismatches(empty, []) == [] and expiries(empty, date(2026, 1, 16)) == []
 
 
 def test_rerun_does_not_duplicate(db: Session) -> None:

@@ -121,3 +121,54 @@ def test_daily_cap_counts_from_rome_midnight(db: Session, monkeypatch: pytest.Mo
         assert qa._limit_reason(db, profile, other, None)
     finally:
         update_settings(db, {"daily_apply_cap": None})
+
+
+# SB3: niente date.today() (ora del PC); «oggi» per l'utente è il giorno a Roma (ruff DTZ011 accesa)
+def test_job_expiry_uses_rome_day(monkeypatch: pytest.MonkeyPatch) -> None:
+    from searchjob.jobs.models import JobPosting
+    from searchjob.jobs.rules import hard_exclusions
+    from searchjob.profiles.preferences import Preferences
+    from searchjob.profiles.sheet import Sheet
+
+    _fixed(monkeypatch, clock, WINTER)  # a Roma è il 16, in UTC ancora il 15
+
+    def expired(day: str) -> bool:
+        job = JobPosting(title="Magazziniere", expires_at=day)
+        return "Annuncio scaduto" in hard_exclusions(job, Preferences(), Sheet())
+
+    assert expired("2026-01-15") and not expired("2026-01-16")
+
+
+@pytest.mark.parametrize("now", [WINTER, SUMMER])
+def test_letter_date_is_rome_day(monkeypatch: pytest.MonkeyPatch, now: datetime) -> None:
+    from searchjob.cv.render import render_letter_html
+    from searchjob.profiles.contacts import Contacts
+    from searchjob.profiles.sheet import Sheet
+
+    _fixed(monkeypatch, clock, now)
+    assert f"16/{now.month:02d}/2026" in render_letter_html(Sheet(), Contacts(), ["Gentile azienda"], None)
+
+
+def test_experience_years_count_the_rome_month(monkeypatch: pytest.MonkeyPatch) -> None:
+    from searchjob.cv.fidelity import experience_years
+    from searchjob.profiles.sheet import Sheet
+
+    _fixed(monkeypatch, clock, datetime(2026, 1, 31, 23, 30, tzinfo=UTC))  # a Roma è già il 1° febbraio
+    work = [{"name": "Ditta Finta", "position": "Magazziniere", "startDate": "02/2025"}]
+    assert experience_years(Sheet.model_validate({"work": work})) == 1.0
+    assert experience_years(Sheet()) == 0  # profilo vuoto: niente errori
+
+
+def test_checks_expiry_uses_rome_day(db: Session, monkeypatch: pytest.MonkeyPatch) -> None:
+    from searchjob.checks.rules import run_checks
+    from searchjob.models import User
+    from searchjob.profiles.models import Profile
+
+    _fixed(monkeypatch, clock, WINTER)
+    owner = db.exec(select(User)).first()
+    sheet = {"attestati": [{"nome": "Ieri", "scadenza": "2026-01-15"}, {"nome": "Oggi", "scadenza": "2026-01-16"}]}
+    profile = Profile(owner_id=owner.id, name="Scadenze a Roma", sheet=sheet)  # type: ignore[union-attr]
+    db.add(profile)
+    db.commit()
+    messages = {f.message for f in run_checks(db, profile, use_ai=False)}
+    assert messages == {"Attestato «Ieri» è scaduto/a.", "Attestato «Oggi» scade il 16/01/2026."}
