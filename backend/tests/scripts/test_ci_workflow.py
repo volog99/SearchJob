@@ -28,6 +28,14 @@ def test_kind_and_documents_jobs_always_run() -> None:
     assert any("controlla_errori.py" in s.get("run", "") for s in JOBS["documenti"]["steps"])
 
 
+def test_documents_job_runs_the_tests_that_read_documents() -> None:
+    # con i job pesanti saltati, solo questo job vede una PR che rompe lezioni, regia o hook (#127)
+    run = " ".join(str(s.get("run", "")) for s in JOBS["documenti"]["steps"])
+    assert "uv run pytest" in run and "tests/scripts" in run.split() and "tests/test_error_rules_repo.py" in run
+    assert "-k" not in run.split() and "|| true" not in run
+    assert not any("if" in s or s.get("continue-on-error") for s in JOBS["documenti"]["steps"])
+
+
 def test_no_path_filters_on_triggers() -> None:
     triggers = FLOW[True]  # «on» letto da YAML 1.1 come True
     assert not any("paths" in k for t in triggers.values() if isinstance(t, dict) for k in t)
