@@ -1,6 +1,6 @@
 """Immagini e provider (spec provider AI liberi §3, §8): ogni adattatore dichiara `accepts_images`; Anthropic
-converte le parti `image_url` (formato OpenAI) nel blocco `image` dell'API Messages; l'abbonamento Claude e il
-modello NuExtract non ricevono mai immagini."""
+converte le parti `image_url` (formato OpenAI) nel blocco `image` dell'API Messages, come l'abbonamento Claude
+(test in test_claude_cli_images.py); il modello NuExtract non riceve mai immagini."""
 
 import base64
 import json
@@ -40,7 +40,7 @@ def test_every_provider_declares_accepts_images() -> None:
     assert set(instances) == _provider_classes()
     for name, provider in instances.items():
         assert isinstance(getattr(provider, "accepts_images", None), bool), name
-    assert instances["ClaudeCliProvider"].accepts_images is False
+    assert instances["ClaudeCliProvider"].accepts_images is True
 
 
 def test_anthropic_converts_image_url_to_image_block() -> None:
@@ -79,15 +79,6 @@ def test_openai_compat_sends_image_url_unchanged() -> None:
     assert provider.accepts_images is True
     provider.complete(IMAGE_MSG, model="m")
     assert bodies[0]["messages"][0]["content"][1] == {"type": "image_url", "image_url": {"url": URL}}
-
-
-def test_claude_subscription_refuses_images_without_starting_the_program(monkeypatch: pytest.MonkeyPatch) -> None:
-    started: list[Any] = []
-    provider = ClaudeCliProvider()
-    monkeypatch.setattr(provider, "_run", lambda *a: started.append(a))
-    with pytest.raises(ProviderError) as exc:
-        provider.complete(IMAGE_MSG, model="sonnet")
-    assert exc.value.kind == "bad_request" and started == []
 
 
 def test_nuextract_model_never_receives_images_but_ollama_vision_models_do() -> None:
