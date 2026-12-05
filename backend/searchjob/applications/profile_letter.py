@@ -95,10 +95,11 @@ def letter_status(session: Session, profile: Profile) -> dict[str, Any]:
             "estimate_eur": estimate_eur(session)}
 
 
-def _write(session: Session, profile: Profile, skill: str, payload: dict[str, Any]) -> str:
+def _write(session: Session, profile: Profile, skill: str, payload: dict[str, Any],
+           subscription_level: str | None = None) -> str:
     sheet = _sheet(profile)
     result = run_role("copywriter", {"profilo": sheet.model_dump(mode="json", exclude_none=True), **payload},
-                      profile_id=profile.id, session=session, skills=[skill])
+                      profile_id=profile.id, session=session, skills=[skill], subscription_level=subscription_level)
     paragraphs = [p for p in (_LEFTOVER.sub("", p).strip() for p in result.get("paragraphs", [])) if p]
     text = "\n\n".join(paragraphs)
     violations = check_fidelity(sheet, text)
@@ -110,9 +111,9 @@ def _write(session: Session, profile: Profile, skill: str, payload: dict[str, An
     return f"{text}\n\nCordiali saluti\n{name}" if name else text
 
 
-def write_general(session: Session, profile: Profile) -> ProfileLetter:
+def write_general(session: Session, profile: Profile, subscription_level: str | None = None) -> ProfileLetter:
     prefs = Preferences.model_validate(profile.preferences or {})
-    text = _write(session, profile, "generica", {"ruoli_desiderati": prefs.roles_wanted})
+    text = _write(session, profile, "generica", {"ruoli_desiderati": prefs.roles_wanted}, subscription_level)
     letter = general(session, profile.id) or ProfileLetter(profile_id=profile.id)
     letter.text, letter.edited, letter.updated_at = text, False, _now()
     letter.sheet_hash = sheet_hash(_sheet(profile))
@@ -171,7 +172,7 @@ def run_refresh(payload: dict[str, Any]) -> dict[str, Any]:
         tasks.report(30, "Scrivo la lettera di presentazione con i dati nuovi del profilo")
         try:
             with automatic():
-                write_general(session, profile)
+                write_general(session, profile, subscription_level="bilanciato")  # con l'abbonamento: sonnet
         except (AllModelsFailed, FidelityError) as exc:
             return {"skipped": f"lettera non scritta: {friendly(exc)}"}
         return {"lettera": "generata"}

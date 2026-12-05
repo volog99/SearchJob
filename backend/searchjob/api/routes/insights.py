@@ -63,7 +63,7 @@ def insights(profile_id: uuid.UUID, session: SessionDep, user: CurrentUser,
     cfg = get_settings(session)
     groups = [InsightGroupRate(**asdict(r), sufficient=r.n >= cfg.exp_min_n)
               for r in group_rates(session, profile, by, since)]
-    active = active_experiment(session)
+    active = active_experiment(session, create=False)
     experiments = []
     for exp in catalog():
         row = session.get(Experiment, exp.key)

@@ -1,3 +1,0 @@
-| # | Errore | Gravità | Fase/Task | Regola applicata |
-|---|---|---|---|---|
-| 1 | `qwen3-vl:8b` consigliato come Lettore di foto sul PC senza averlo mai fatto leggere: con il contesto predefinito di Ollama (65536) occupa 11,4 GB e su una scheda da 8 GB ne sta sulla GPU meno della metà (5,4 GB); nessuna risposta in 300 s, e con contesto 8192 e «thinking» richiesto spento esce vuoto dopo 4096 token in 165 s | Medio | Difetti P5, D2 | Un modello locale entra nel catalogo come consigliato solo dopo una lettura reale sulla scheda di riferimento, con tempo e quota sulla GPU (`/api/ps`: `size_vram` contro `size`) scritti nel commento. Test: `test_local_photo_wait.py` (il modello piccolo viene prima) |
