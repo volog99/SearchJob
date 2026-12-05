@@ -35,6 +35,7 @@ export const K = {
   affinityStatus: "affinity-status",
   similarJobs: "similar-jobs",
   knownContacts: "known-contacts", // CRM: chi conosco nell'azienda dell'annuncio
+  jobAttachments: "job-attachments", // allegati della pagina dell'annuncio (spec JS e formati §6)
   quickSearch: "quick-search",
   currentUser: "currentUser",
   actionFailures: "action-failures",
@@ -92,6 +93,7 @@ export const K = {
   simulation: "simulation",
   sources: "sources",
   sourcesLimits: "sources-limits",
+  sourcesRaw: "sources-raw",
   stories: "stories",
   summons: "summons",
   supports: "supports",

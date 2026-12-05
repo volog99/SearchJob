@@ -101,9 +101,16 @@ Dettagli: `docs/ottimizzazione/processo-di-lavoro.md`.
 
 ## Regole non negoziabili
 - Nessun testo verso un provider AI cloud senza `privacy.pseudonymize()`.
-- I documenti d'identità non vanno mai al cloud e non si allegano mai senza conferma dell'utente.
+- I documenti d'identità vanno a un provider cloud solo con conferma esplicita dell'utente, ogni volta (decisione
+  dell'utente, 04/12/2026), e non si allegano mai senza conferma dell'utente.
 - L'AI non inventa fatti sull'utente: CV e risposte superano la verifica di fedeltà.
 - Mai committare `data/`, segreti, chiavi o documenti reali; nei test solo dati finti.
 - Nessun campo del profilo o delle preferenze è obbligatorio: un valore vuoto non rompe nulla, e ogni cambiamento
   si testa anche così.
 - I test non consumano token: provider finti in `backend/tests/fakes/`.
+
+## Regole dagli errori
+Regole Grave o Critico del registro (`docs/ottimizzazione/errori.md`) che nessun controllo automatico fa rispettare;
+le altre citano nel registro il test, il lint o lo script che le controlla.
+- Nei processi lunghi contatori ed errori restano in variabili locali e si assegnano all'oggetto del database alla
+  fine: dopo un commit l'oggetto scade e ciò che vi si accumula si perde (regola 10).

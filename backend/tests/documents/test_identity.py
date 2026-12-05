@@ -28,6 +28,13 @@ def test_cv_with_patente_is_not_identity() -> None:
     assert detect_identity(cv) is None
 
 
+def test_short_cv_citing_the_driving_licence_is_not_identity() -> None:
+    """Testo breve: la parola chiave in testa non basta, serve un segno proprio dell'identità (o la MRZ)."""
+    cv = "Marco Bianchi\nPatente di guida B, automunito\nEsperienza: magazziniere dal 2019\nCompetenze: WMS"
+    assert detect_identity(cv) is None
+    assert detect_identity("PATENTE DI GUIDA\nRepubblica Italiana\nBianchi Marco") == "Patente"
+
+
 def test_identity_title_with_ocr_errors() -> None:
     """L'OCR sbaglia una o due lettere del titolo: il documento resta d'identità (analisi S1)."""
     assert detect_identity("REPUBBLICA ITALIANA\nCARTA Dl IDENTlTA\nCognome FINTI Nome MARIO") == "Carta d'identità"

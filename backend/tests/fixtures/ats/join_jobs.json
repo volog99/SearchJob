@@ -1,0 +1,13 @@
+{"data": {"publicJobs": {"items": [
+  {"id": 555, "title": "Magazziniere", "createdAt": "2026-11-20T09:00:00.000Z",
+   "descriptionHtml": "<p>Gestione del <b>magazzino</b>.</p>", "workplaceType": "ONSITE", "remoteType": null,
+   "remoteRegion": null, "city": {"cityName": "Bergamo", "countryName": "Italia"}, "country": {"name": "Italia"},
+   "language": {"iso6391": "it"}},
+  {"id": 556, "title": "Sviluppatore web", "createdAt": "2026-11-21T09:00:00.000Z", "descriptionHtml": null,
+   "workplaceType": "REMOTE", "remoteType": "REGION", "remoteRegion": {"name": "Europa"},
+   "city": {"cityName": "Milano", "countryName": "Italia"}, "country": {"name": "Italia"}},
+  {"id": 557, "title": "Impiegata contabile", "createdAt": "data rotta", "workplaceType": "HYBRID",
+   "city": {"cityName": "Milano", "countryName": "Italia"}, "country": null},
+  {"id": "x", "title": "Riga senza id"},
+  {"id": 558, "title": "   "}
+], "pageInfo": {"pageCount": 1}}}}

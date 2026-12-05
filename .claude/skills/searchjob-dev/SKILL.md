@@ -49,7 +49,10 @@ description: Use when starting, implementing or finishing any development task i
       `test_ai_roles_configs.py`): aggiornali nella stessa PR.
 - [ ] Il testo prodotto parla dell'utente? `check_fidelity`; i fatti dati dall'utente (risposte) si
       aggiungono alla scheda di confronto solo per la verifica, e i numeri devono comparire nei fatti.
-- [ ] Immagini all'AI: solo `run_role(..., local_only=True, images=[...])` (modello sul PC con visione).
+- [ ] Immagini all'AI: `run_role(..., images=[...], data=Data.<..._IMAGE>)` (senza `data` di tipo immagine:
+      `ValueError`); dove può andare lo decide solo `privacy.destination.route` (spec Provider AI liberi §4):
+      locandine `PUBLIC_IMAGE`, foto dei documenti `PERSONAL_IMAGE` o `IDENTITY_IMAGE` (al cloud parte solo il testo
+      senza conferma). `ConsentRequired` lo gestisce chi ha il documento, mai un `except` generico.
 
 ## Checklist: nuova fonte annunci
 - [ ] Adattatore `class XAdapter: kind = "x"` in `backend/searchjob/jobs/sources/<nome>.py` con
@@ -74,7 +77,9 @@ description: Use when starting, implementing or finishing any development task i
 
 ## Checklist: prima di una funzione che parla con l'AI
 - [ ] L'annuncio passa da `jobs.clean.posting_for_ai()` (ripulito, senza contatti dell'azienda): mai `job.data` grezzo.
-- [ ] Il resto del testo passa da `privacy.pseudonymize()`; documenti d'identità mai.
+- [ ] Il resto del testo passa da `privacy.pseudonymize()` (lo fa `run_role` verso il cloud) e `data=` dice che
+      cosa parte: identità (`IDENTITY_TEXT`, `IDENTITY_IMAGE`) al cloud solo con la conferma dell'utente, ogni volta
+      (`privacy.consent_tokens`, gettone monouso in memoria, mai nel `Task.payload`); righe MRZ mai al cloud.
 - [ ] Prima chiedersi se serve l'AI: regole locali, FTS5 (`quicksearch`) o affinità locale (`affinity`) costano zero
       token. Il prefiltro `affinity` (spento di serie) toglie al Valutatore gli annunci poco affini.
 - [ ] Nei test: provider finto (`tests/fakes/fake_provider.py`) con risposte che rispettano l'`output_schema`
@@ -96,9 +101,11 @@ description: Use when starting, implementing or finishing any development task i
 - [ ] Un test con il provider finto che cerca il dato nel payload (`json.dumps(fake.calls)`).
 - [ ] Un ruolo con un compito nuovo: campo facoltativo nello schema di output e una skill dedicata
       (lo schema di un ruolo è uno solo).
-- [ ] Documenti riservati: le categorie in `documents.models.SENSITIVE` (identità, salute) non vanno mai al
-      cloud. Una categoria riservata nuova: `grep` di tutti i filtri su `"identita"` e un test «mai al
-      cloud» per ognuno (regola 154).
+- [ ] Documenti riservati: `documents.models.SENSITIVE` (solo identità; la Salute si analizza col testo
+      pseudonimizzato) non va mai ai ruoli automatici; il riconoscimento avviene sul PC prima di ogni invio
+      (`documents.consent.sensitivity`: identità o «nel dubbio») e senza conferma lo stato è `da_confermare`.
+      Una categoria riservata nuova: `grep` di tutti i filtri su `"identita"` e un test «mai al cloud senza
+      conferma» per ognuno (regola 154).
 
 ## Checklist: nuova pagina o route
 - [ ] File in `frontend/src/routes/_layout/`, poi `bunx vite build` una volta per rigenerare
@@ -156,6 +163,8 @@ description: Use when starting, implementing or finishing any development task i
 
 ## Checklist: sicurezza delle rotte
 - [ ] Ciò che è unico per tutta l'installazione (cassaforte, impostazioni, registrazione) si cambia solo con `AdminUser`.
+- [ ] Ogni dato di un profilo si legge e si scrive dopo `get_owned_profile` (404 per gli altri utenti), con un test
+      con un secondo utente (regola 15).
 - [ ] Tentativi su una password: `core.throttle.Attempts` (attesa che raddoppia), controllata prima del calcolo costoso.
 - [ ] Il browser automatico apre pagine solo dopo `webpolicy.guard_requests(page, url)`; le letture HTTP passano da
       `webpolicy.safe_get`; un controllo di link riusa `jobs.search.link_dead` (morto solo con 404/410).
@@ -239,7 +248,14 @@ description: Use when starting, implementing or finishing any development task i
   - un'opzione nuova si prova su ogni stato della fonte o del record (attiva, in pausa, `da_aggiornare`, ripiego,
     proposta), anche quelli in cui oggi «non serve»;
   - un errore su un elemento di un giro (un sito, una pagina) resta su quell'elemento e il giro arriva al salvataggio;
-  - una lettura pensata per il modello locale non va mai al cloud nel ripiego (`local_only`);
+  - ogni dato verso l'AI dichiara `data=` e passa da `privacy.destination.route` (nessun filtro a mano sulla
+    catena; `local_models_only` solo per ragioni tecniche, test AST); provato con un provider cloud finto e con
+    profilo, preferenze e scelta iniziale vuoti;
+  - un dato riservato resta protetto anche negli stati intermedi (in attesa di conferma, errore, «Riprova», dopo un
+    riavvio) e ogni dato nuovo salvato (colonna, file, cartella) si cancella con il profilo e con l'utente
+    (provider AI liberi, 05/12/2026: P1, P4, J5, J6 corretti dopo la revisione);
+  - un riconoscitore (identità, annuncio, sito) ha anche il test del falso positivo: un input innocuo che gli
+    somiglia (CV corto con «patente», lista di fornitori del banner dei cookie: P4, J7-bis);
   - le deviazioni dallo spec si scrivono nella descrizione della PR, non si scoprono in revisione.
 
 ## Chiusura task

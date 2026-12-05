@@ -9,9 +9,9 @@ import uuid
 from pydantic import BaseModel
 from sqlmodel import Session, col, select
 
+from searchjob.ai import first_choice, runner, subscription
 from searchjob.ai import roles as roles_mod
-from searchjob.ai import runner, subscription
-from searchjob.ai.models import AiCall
+from searchjob.ai.models import AiCall, ProviderConnection
 
 TYPICAL_INPUT_TOKENS = 3000
 HISTORY = 5
@@ -22,6 +22,9 @@ class Estimate(BaseModel):
     local: bool = False
     available: bool = True
     text: str
+    provider: str | None = None  # collegamento del primo modello che lavorerà (nome dato dall'utente)
+    model: str | None = None
+    choice_pending: bool = False  # ruolo liberato senza la scelta iniziale: per ora solo sul PC (Provider AI liberi §6)
 
 
 def cost_text(eur: float) -> str:
@@ -35,15 +38,26 @@ def cost_text(eur: float) -> str:
 
 def estimate(session: Session, role: str, user_id: uuid.UUID | None, calls: int = 1) -> Estimate:
     spec = roles_mod.load_role(role, runner.ROLES_DIR)
-    chain = runner.model_chain(session, spec, None, user_id)
-    if not chain:
-        return Estimate(eur=0.0, available=False, text="AI non collegata")
+    chain = runner.role_chain(session, spec, None, user_id)  # la catena vera: il Lettore di foto senza scelta è sul PC
+    pending = runner.still_local(session, role)
+    if not chain:  # il Lettore di foto con solo modelli in cloud e la scelta da fare: lo si dice
+        held = pending and first_choice.held_on_pc(session, role) and runner.model_chain(session, spec, None,
+                                                                                                user_id)
+        text = f"Scegli con quale AI leggere {first_choice.READS[role]}" if held else "AI non collegata"
+        return Estimate(eur=0.0, available=False, text=text, choice_pending=pending)
     conn, model = chain[0]
+    out = _priced(session, spec, conn, model, calls)
+    out.provider, out.model, out.choice_pending = conn.label, model, pending
+    return out
+
+
+def _priced(session: Session, spec: roles_mod.RoleSpec, conn: ProviderConnection, model: str,
+            calls: int) -> Estimate:
     if runner.is_local(conn):
         return Estimate(eur=0.0, local=True, text="gratis, sul PC")
     if subscription.is_subscription(conn):
         return Estimate(eur=0.0, text="incluso nell'abbonamento")
-    costs = session.exec(select(AiCall.cost_eur).where(AiCall.role == role, col(AiCall.ok).is_(True),
+    costs = session.exec(select(AiCall.cost_eur).where(AiCall.role == spec.name, col(AiCall.ok).is_(True),
                                                        AiCall.cost_eur > 0)
                          .order_by(col(AiCall.created_at).desc()).limit(HISTORY)).all()
     single = (sum(costs) / len(costs)) if costs else runner.priced_cost(model, TYPICAL_INPUT_TOKENS, spec.max_tokens // 2)

@@ -1,12 +1,12 @@
-// E3b estrazione locale: «Dal tuo elenco», tetto del modello locale, note del giro, stato di NuExtract.
+// E3b estrazione locale: «Dal tuo elenco», tetto del modello locale, note del giro, stato di NuExtract, lettura con l'AI per sito.
 import { describe, expect, test } from "bun:test"
 import { readFileSync } from "node:fs"
 import { join } from "node:path"
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import { act } from "react"
 import { renderToStaticMarkup } from "react-dom/server"
 
 import {
+  AiService,
   type KeyOut,
   type SearchRun,
   type Source,
@@ -19,8 +19,10 @@ import {
   NUEXTRACT_ID,
   nuextractInstalled,
 } from "../../src/components/Settings/localExtractor"
+import AiReadingSwitch, {
+  aiReadingProvider,
+} from "../../src/components/Sources/AiReadingSwitch"
 import { LocalPagesField } from "../../src/components/Sources/LimitsSection"
-import LocalReadingSwitch from "../../src/components/Sources/LocalReadingSwitch"
 import { localPagesValue } from "../../src/components/Sources/localPages"
 import {
   activateSites,
@@ -37,6 +39,7 @@ import {
   siteUrl,
 } from "../../src/components/Sources/userSites"
 import { mount } from "./dom"
+import { flush, mountInRouter } from "./router"
 
 const site = (over: Partial<UserSiteOut> = {}): UserSiteOut => ({
   id: "acme",
@@ -309,28 +312,30 @@ describe("salvataggi falliti tornano al valore salvato", () => {
     expect(input.value).toBe("10")
     view.unmount()
   })
-  test("«Leggi con il modello locale»: PATCH fallita → l'interruttore torna spento", async () => {
+  test("«Leggi con l'AI invece della ricetta»: PATCH fallita → l'interruttore torna spento", async () => {
     const original = SourcesService.setSourceStatus
+    const originalEstimate = AiService.readEstimate
     let calls = 0
-    SourcesService.setSourceStatus = (() => {
+    const bodies: unknown[] = []
+    SourcesService.setSourceStatus = ((options: { body: unknown }) => {
       calls += 1
+      bodies.push(options.body)
       return Promise.reject(new Error("rete giù"))
-    }) as typeof original
-    const qc = new QueryClient({
-      defaultOptions: { mutations: { retry: false } },
-    })
-    const view = mount(
-      <QueryClientProvider client={qc}>
-        <LocalReadingSwitch
-          source={{
-            id: "s1",
-            profile_id: "p",
-            kind: "recipe_page",
-            config: {},
-          }}
-          onDone={() => {}}
-        />
-      </QueryClientProvider>,
+    }) as unknown as typeof original
+    AiService.readEstimate = (() =>
+      Promise.resolve({
+        data: { eur: 0, local: true, available: true, text: "gratis, sul PC" },
+      })) as unknown as typeof originalEstimate
+    const view = await mountInRouter(
+      <AiReadingSwitch
+        source={{
+          id: "s1",
+          profile_id: "p",
+          kind: "recipe_page",
+          config: {},
+        }}
+        onDone={() => {}}
+      />,
     )
     const box = view.container.querySelector(
       '[role="switch"]',
@@ -338,12 +343,38 @@ describe("salvataggi falliti tornano al valore salvato", () => {
     await act(async () => {
       box.click()
     })
-    await act(async () => {
-      await new Promise((r) => setTimeout(r, 0))
-    })
+    await flush()
     SourcesService.setSourceStatus = original // prima dei controlli: niente finto negli altri test
+    AiService.readEstimate = originalEstimate
     view.unmount()
     expect(calls).toBe(1)
+    expect(bodies).toEqual([{ ai_reading: true }])
     expect(box.getAttribute("aria-checked")).toBe("false")
+  })
+})
+
+describe("con quale AI legge l'Estrattore", () => {
+  const base = { eur: 0, local: false, available: true, text: "" }
+  test("scelta da fare, sul PC, in cloud, niente collegato", () => {
+    expect(aiReadingProvider(undefined)).toBe("")
+    expect(aiReadingProvider({ ...base, choice_pending: true })).toContain(
+      "Solo con un modello sul PC",
+    )
+    expect(
+      aiReadingProvider({
+        ...base,
+        local: true,
+        provider: "Ollama",
+        model: "nuextract3-searchjob:latest",
+      }),
+    ).toBe("Con Ollama (nuextract3-searchjob:latest), sul PC")
+    expect(
+      aiReadingProvider({ ...base, provider: "Claude", model: null }),
+    ).toBe("Con Claude, cloud, pseudonimizzato")
+    expect(aiReadingProvider({ ...base, available: false })).toBe(
+      "Nessuna AI collegata",
+    )
+    // campi vuoti: stima senza provider né modello
+    expect(aiReadingProvider(base)).toBe("Nessuna AI collegata")
   })
 })

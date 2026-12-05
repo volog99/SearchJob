@@ -147,6 +147,15 @@ def fetch_document(url: str, client: httpx.Client | None = None,
     """Testo di una pagina o di un documento pubblico (vedi `fetch_response` e `document_text`). Un file che non si
     legge (programma, formato non letto, PDF rovinato) solleva l'errore; con `strict=False` è una pagina senza testo,
     così un file strano in un giro non ferma la fonte."""
+    return read_document(url, client, robots_cache, respect_robots=respect_robots, lim=lim, deadline=deadline,
+                         read_scan=read_scan, strict=strict)[0]
+
+
+def read_document(url: str, client: httpx.Client | None = None,
+                  robots_cache: dict[str, urllib.robotparser.RobotFileParser] | None = None, *,
+                  respect_robots: bool = True, lim: Limits | None = None, deadline: float | None = None,
+                  read_scan: ScanReader | None = None, strict: bool = True) -> tuple[str, str]:
+    """Come `fetch_document`, più «Letto con»: `documento` (PDF, Word, foglio, immagine) o `pagina`."""
     response = fetch_response(url, client, robots_cache, respect_robots=respect_robots, lim=lim, deadline=deadline)
     from searchjob.documents import document_text
 
@@ -157,8 +166,8 @@ def fetch_document(url: str, client: httpx.Client | None = None,
         if strict:
             raise
         log.warning("File %s non letto: %s", url, exc)
-        return ""
-    return (response.text if text is None else text)[:MAX_PAGE]
+        return "", "documento"
+    return (response.text if text is None else text)[:MAX_PAGE], "pagina" if text is None else "documento"
 
 
 def fetch_page(url: str, client: httpx.Client | None = None,
@@ -181,10 +190,11 @@ def _structured(jsonld: list[str] | None, url: str | None) -> dict[str, Any]:
 
 def import_manual(session: Session, profile: Any, url: str | None, text: str | None,
                   jsonld: list[str] | None = None) -> tuple[Job, JobMatch]:
+    read_with = None  # testo incollato a mano
     if not text:
         from searchjob.documents import scan_reader
 
-        text = fetch_document(url or "", read_scan=scan_reader(session, profile.id))  # anche PDF e locandine
+        text, read_with = read_document(url or "", read_scan=scan_reader(session, profile.id))  # anche PDF e locandine
     raw = text
     clean, flags = sanitize_external(raw)
     from searchjob.jobs.contacts import (
@@ -200,10 +210,10 @@ def import_manual(session: Session, profile: Any, url: str | None, text: str | N
     posting_data = dict(result.get("posting") or {})
     smin, smax, unit = parse_salary_it(posting_data.pop("salary_text", None))
     description = posting_data.pop("description", None) or clean[:4000]
-    for key in ("salary_min", "salary_max", "salary_unit", "url"):  # campi decisi qui, non dall'AI
+    for key in ("salary_min", "salary_max", "salary_unit", "url", "read_with"):  # campi decisi qui, non dall'AI
         posting_data.pop(key, None)
     posting = JobPosting(**posting_data, salary_min=smin, salary_max=smax, salary_unit=unit, url=url,
-                         description=description)
+                         description=description, read_with=read_with)
     for key, value in _structured(jsonld, url).items():  # dati strutturati della pagina: riempiono i vuoti
         if value not in (None, "", []) and (key == "expires_at" or getattr(posting, key) in (None, "", [])):
             setattr(posting, key, value)  # la scadenza della pagina vale più di quella letta dall'AI

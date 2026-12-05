@@ -9,7 +9,7 @@ from typing import Any, Literal
 from urllib.parse import urljoin, urlsplit
 
 from searchjob.jobs.limits import Limits, api_catalog, blocked_portals
-from searchjob.jobs.sources.ats.detect import detect_ats
+from searchjob.jobs.sources.ats.detect import detect_ats, embedded_ats
 from searchjob.jobs.sources.jsonld import extract_jobpostings
 from searchjob.jobs.webpolicy import host, never_read
 
@@ -84,6 +84,9 @@ def classify_site(url: str, html: str, robots: urllib.robotparser.RobotFileParse
         return Classification("solo_email", "robots.txt vieta la lettura automatica: si usano gli avvisi email")
     if detect_ats(url) or extract_jobpostings(html, url):
         return Classification("jsonld_ats", "Annunci strutturati (JSON-LD) o piattaforma di selezione nota")
+    if widget := embedded_ats(html, url):  # iframe, script o configurazione del widget di un ATS (spec js-formati §5)
+        return Classification("jsonld_ats", "Widget di una piattaforma di selezione nota nella pagina",
+                              api={"url": widget[2]})
     links = _links(html, url)
     for candidate in [url, *(href for href, _ in links)]:
         if found := catalog_api(candidate):

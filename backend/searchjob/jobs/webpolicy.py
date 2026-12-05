@@ -10,7 +10,6 @@ from urllib.parse import urljoin, urlsplit
 import httpx
 
 from searchjob.core.config import settings
-from searchjob.jobs.dedup import is_aggregator
 from searchjob.jobs.limits import Limits, blocked_domains, listed_domains
 
 
@@ -55,6 +54,10 @@ def private(url: str) -> bool:
 
 def never_read(url: str, lim: Limits | None = None) -> bool:
     """Senza `lim` vale la regola più severa (lista dei portali accesa). La rete privata è bloccata sempre."""
+    from searchjob.jobs.dedup import (
+        is_aggregator,  # import ritardato: dedup carica le fonti (errore 636)
+    )
+
     name = host(url)
 
     def hit(domains: tuple[str, ...]) -> bool:

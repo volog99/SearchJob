@@ -16,6 +16,10 @@ _KEYWORDS = [
 # Segni che ha solo un documento d'identità (un CV parla di nascita e cittadinanza, non di rilascio e statura).
 _SIGNS = re.compile(r"RILASCIAT[AO] (?:DA|IL)|ISSUED BY|ISSUING AUTHORITY|DATA DI SCADENZA|DATE OF EXPIRY|STATURA\b"
                     r"|FIRMA DEL TITOLARE|HOLDERS SIGNATURE|COMUNE DI RILASCIO|\b[A-Z]{2}\d{5}[A-Z]{2}\b")
+# Per un testo breve basta uno di questi segni (o di `_SIGNS`) accanto alla parola chiave.
+_SHORT_SIGNS = re.compile(_SIGNS.pattern + r"|REPUBBLICA ITALIANA|MINISTERO DELL ?INTERNO|MOTORIZZAZIONE|QUESTURA"
+                          r"|DATA DI RILASCIO|DATA DI EMISSIONE|DATE OF ISSUE|TITOLARE|AGENZIA DELLE ENTRATE"
+                          r"|DATA DI SCADENZA|SERVIZIO SANITARIO")
 _CV_HEAD = ("CURRICULUM", "EUROPASS", "RESUME")
 HEAD_CHARS, SCAN_CHARS, FUZZY_SCORE, MIN_SIGNS = 400, 6000, 85, 2
 _MRZ_LINE = re.compile(r"^[A-Z0-9<]{25,44}$", re.M)
@@ -57,8 +61,8 @@ def detect_identity(text: str | None) -> str | None:
     if mrz:
         if label := _label(plain, fuzzy=False):
             return label
-    elif len(plain) < 2500 and (label := _label(plain[:HEAD_CHARS], fuzzy=True)):
-        return label
+    elif len(plain) < 2500 and _SHORT_SIGNS.search(plain) and (label := _label(plain[:HEAD_CHARS], fuzzy=True)):
+        return label  # testo breve: la parola chiave più un segno che un CV non ha (un CV corto cita la patente)
     elif not any(word in plain[:HEAD_CHARS] for word in _CV_HEAD):
         area = plain[:SCAN_CHARS]
         if len(set(_SIGNS.findall(area))) >= MIN_SIGNS and (label := _label(area, fuzzy=True)):

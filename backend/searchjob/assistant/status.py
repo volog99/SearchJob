@@ -22,7 +22,8 @@ KIND_LABELS = {
 }
 TASK_STATES = {"queued": "in coda", "running": "in corso", "error": "non riuscito"}
 DOC_STATES = {"caricato": "in coda per la lettura", "testo_estratto": "testo letto, analisi in corso",
-              "da_verificare": "da verificare", "errore": "non letto (errore)"}
+              "da_verificare": "da verificare", "errore": "non letto (errore)",
+              "da_confermare": "aspetta la tua conferma per la lettura con l'AI"}
 SOURCE_STATES = {"errore": "in errore", "da_configurare": "da configurare", "da_aggiornare": "da aggiornare"}
 
 
