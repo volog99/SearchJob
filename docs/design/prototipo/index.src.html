@@ -755,7 +755,7 @@ const pchips=g=>'<div class="row" style="gap:8px;flex-wrap:wrap">'+Object.keys(S
 const radB=()=>['10 km','30 km','50 km','Ovunque'].map(x=>'<button class="chip'+(S.pf.rad===x?' on':'')+'" role="radio" aria-checked="'+(S.pf.rad===x)+'" data-prad="'+x+'">'+x+'</button>').join('');
 const pfld=(id,k,l,u,h,ph)=>'<div><label class="lb" for="'+id+'">'+l+'</label><div class="f"><input id="'+id+'" data-pf="'+k+'" value="'+esc(S.pf[k])+'"'+(ph?' placeholder="'+ph+'"':'')+'>'+(u?'<span class="t3" style="flex:none">'+u+'</span>':'')+'</div>'+(h?'<div class="help">'+h+'</div>':'')+'</div>';
 /* Tinta di area per titolo: ghiaccio = tempo e scadenze, salvia = valutazione, sabbia = ricerche e fonti */
-const ZT={'Solleciti e scadenze':'f-ice','Riepilogo settimanale':'f-ice','Soglia di affinità':'f-sage','Soglia':'f-sage','Criteri e pesi':'f-sage','Annunci poco affidabili':'f-sage','Prefiltro sul tuo PC':'f-sage','Ricerca automatica':'f-sand','Fonti':'f-sand','Quando una fonte non risponde':'f-sand','Regole di lettura dei siti':'f-sand','Ruoli':'f-sand','Zona e tragitto':'f-sand','Parole da escludere':'f-sand'};
+const ZT={'Solleciti e scadenze':'f-ice','Riepilogo settimanale':'f-ice','Soglia di affinità':'f-sage','Soglia':'f-sage','Criteri e pesi':'f-sage','Annunci poco affidabili':'f-sage','Prefiltro sul tuo PC':'f-sage','Ricerca automatica':'f-sand','Fonti':'f-sand','Quando una fonte non risponde':'f-sand','Regole di lettura dei siti':'f-sand','Siti da imparare':'f-sand','Ruoli':'f-sand','Zona e tragitto':'f-sand','Parole da escludere':'f-sand'};
 const zt=t=>ZT[t]?' '+ZT[t]:'';
 const fsec=(id,t,body,x)=>'<section class="box'+zt(t)+'" id="preferenze-'+id+'"><div class="bh"><h2>'+t+'</h2><span class="sp"></span>'+(x||'')+'</div><div style="padding:16px;display:grid;gap:16px">'+body+'</div></section>';
 const exBox=()=>'<div id="pf-exbox">'+(S.pf.ex.length?'<div class="row" style="gap:8px;flex-wrap:wrap">'+S.pf.ex.map((w,i)=>'<span class="chip on" style="cursor:default;padding-right:4px">'+esc(w)+'<button class="b g xs" style="width:20px;height:20px;padding:0" data-exrm="'+i+'" aria-label="Togli «'+esc(w)+'»">'+ic('x','s')+'</button></span>').join('')+'</div>':'<p class="sm t3">Nessuna parola esclusa: vedi tutti gli annunci della zona. Aggiungine una qui sotto.</p>')+'</div>';
@@ -1271,6 +1271,7 @@ P['impostazioni-fonti']=()=>{const on=SRCS.filter(s=>ST.v['src.'+s.k]).length;re
   srow('Cerca nuovi annunci ogni','Vale per le fonti con «Con la ricerca automatica».',numc('every','ore','Ore tra una ricerca e l\'altra'))+
   srow('Cerca siti nuovi da leggere ogni','Le proposte compaiono tra le fonti, spente finché non le accendi.',numc('disc','giorni','Giorni tra una scoperta e l\'altra')))+
  sbox('impostazioni-fonti-elenco','Fonti',srcTable(),'<span class="sm t3">'+on+' attive su '+SRCS.length+'</span>')+
+ sbox('impostazioni-fonti-impara','Siti da imparare',slRow(),'<span class="sm t3">la ricetta si impara una volta, poi niente AI</span>')+
  sbox('impostazioni-fonti-errori','Quando una fonte non risponde',
   srow('Riprova dopo','Tre tentativi di fila, poi aspetta e riprova da sola.',numc('retry','minuti','Minuti prima di riprovare'))+
   srow('Avvisami dopo','Errori di fila. L\'avviso arriva tra le notifiche e qui, sulla riga della fonte.',numc('warn','errori','Errori di fila prima dell\'avviso'))+
@@ -1281,6 +1282,132 @@ P['impostazioni-fonti']=()=>{const on=SRCS.filter(s=>ST.v['src.'+s.k]).length;re
   srow('Salta i portali che vietano la lettura','31 portali in lista, aggiornata il 20 nov.',swc('banned','Salta i portali che vietano la lettura'))+
   srow('Chiedi prima delle letture che usano l\'AI','Siti da imparare e letture di ripiego: mostra prima il costo stimato.',swc('aicost','Chiedi prima delle letture che usano l\'AI'))))};
 
+/* ---------- Apprendimento sito: il sito, il diario di lettura, i dati estratti ----------
+   Passi veri dell'app: robots.txt e sopralluogo (site_survey), lista e campi (recipe_learn), ricetta (recipe), prova (validate_run).
+   Le domande fermano l'apprendimento; password e CAPTCHA li gestisce sempre l'utente. Backend nuovo in BACKEND-NUOVO.md. */
+const SL_HOST='lavora.rossilogistica.example',SL_URL=SL_HOST+'/carriere';
+const SLR1=[['Carrellista su turni','Castel San Pietro Terme','03/12/2026','Indeterminato'],['Magazziniere celle frigo','Castel San Pietro Terme','03/12/2026','Determinato 12 mesi'],['Addetto carico e scarico','Imola','02/12/2026',''],['Mulettista','Castel San Pietro Terme','02/12/2026','Somministrazione'],
+ ['Addetto inventario','Imola','01/12/2026','Indeterminato'],['Capoturno magazzino','Castel San Pietro Terme','30/11/2026','Indeterminato'],['Addetto picking','Medicina','30/11/2026','Determinato 6 mesi'],['Autista patente C','','29/11/2026','Indeterminato'],
+ ['Impiegato logistica','Imola','28/11/2026',''],['Addetto spedizioni','Medicina','27/11/2026','Determinato 12 mesi'],['Carrellista retrattile','Castel San Pietro Terme','26/11/2026','Somministrazione'],['Magazziniere part-time','Imola','25/11/2026','Part-time, determinato']];
+const SLR2=[['Carrellista su turni','Castel San Pietro Terme','03/12/2026','Indeterminato',1],['Mulettista','Castel San Pietro Terme','02/12/2026','Somministrazione',1],['Addetto ricevimento merci','Imola','24/11/2026','Indeterminato'],['Operatore di magazzino','Medicina','24/11/2026','Determinato 12 mesi'],
+ ['Addetto etichettatura','Imola','23/11/2026',''],['Carrellista frontale','Castel San Pietro Terme','22/11/2026','Somministrazione'],['Addetto resi','Medicina','21/11/2026','Determinato 6 mesi'],['Magazziniere notturno','Castel San Pietro Terme','20/11/2026','Indeterminato'],
+ ['Addetto rifornimento linee','Imola','19/11/2026','Somministrazione'],['Operatore logistico','','18/11/2026','Indeterminato'],['Addetto controllo merci','Medicina','17/11/2026','Determinato 12 mesi'],['Responsabile di magazzino','Imola','16/11/2026','Indeterminato']];
+const SLR3=[['Addetto confezionamento','Imola','15/11/2026','Somministrazione'],['Carrellista stagionale','Medicina','14/11/2026','Stagionale'],['Addetto pallettizzazione','Castel San Pietro Terme','13/11/2026',''],['Magazziniere ricambi','Imola','12/11/2026','Indeterminato'],
+ ['Addetto accettazione','Medicina','11/11/2026','Determinato 6 mesi'],['Mulettista retrattile','Castel San Pietro Terme','10/11/2026','Somministrazione'],['Addetto logistica interna','Imola','09/11/2026','Indeterminato'],['Operatore WMS','Medicina','08/11/2026','Determinato 12 mesi'],
+ ['Addetto preparazione ordini','Castel San Pietro Terme','07/11/2026','Somministrazione'],['Magazziniere con patente C','Imola','06/11/2026','Indeterminato']];
+const SLQ={cookie:{t:'Il sito mostra un banner dei cookie. Accetto solo i necessari?',s:'La scelta va nella ricetta e la ripeto da sola le prossime volte; la cambi in Correggi a mano.',o:[['Sì, solo i necessari','nec',1],['Rifiuta tutti','none']],hl:['cookie']},
+ lists:{t:'Quale di queste due è la lista degli annunci?',s:'Clicca un riquadro sull\'anteprima oppure scegli qui.',o:[['A · Posizioni aperte','A',1],['B · In evidenza','B']],hl:['listA','listB']},
+ field:{t:'«Magazzino Nord» è il luogo o il nome del reparto?',s:'Compare dopo il comune in 9 righe su 12.',o:[['È il reparto','rep',1],['È il luogo','luogo'],['Non lo so: segna «da verificare»','dv']],hl:['dept']},
+ many:{t:'Seguo 3 pagine di elenco e i dettagli degli annunci?',s:'Circa 40 pagine: con il ritmo moderato ci vogliono 2 minuti, senza AI.',o:[['Sì, seguile','yes',1],['Solo la prima pagina','one']],hl:['pager']},
+ login:{t:'Per vedere i dettagli il sito chiede di accedere. Accedi tu nella finestra, io aspetto.',s:'La password la scrivi tu: non la leggo e non va mai all\'AI. Guardo solo i passi (pagina, campi, pulsante, riuscita) per rifarli.',o:[['Ho fatto l\'accesso','ok',1]],hl:['login'],cred:1},
+ captcha:{t:'Il sito chiede un CAPTCHA. Risolvilo tu nella finestra: io non lo faccio, per scelta.',s:'Aggirarli viola le condizioni dei siti e può far bloccare il tuo account o il tuo IP. Con la sessione salvata e il ritmo lento sono rari.',o:[['L\'ho risolto, riprendi','ok',1]],hl:['captcha']}};
+const SLS=[{pg:'list1',scan:1,visit:['/carriere','letta','0,8 s'],say:'robots.txt consente la lettura: vado piano, una pagina ogni 3 secondi.'},{q:'cookie'},
+ {hl:['listA','listB'],say:'Cerco dove sono gli annunci: ci sono due elenchi simili.'},{q:'lists'},
+ {hl:['list'],say:'Ho trovato 12 annunci in questa lista.',rc:['Lista','ogni riga di «Posizioni aperte»','ul.jobs > li']},
+ {hl:['list','title'],say:'Il titolo è nel link in grassetto di ogni riga.',rc:['Titolo','il link in grassetto','h3 a']},
+ {hl:['list','place'],say:'Il luogo è nella riga sotto il titolo, prima del trattino.',rc:['Luogo','riga sotto il titolo, prima del trattino','.meta span:first-child']},{q:'field'},
+ {hl:['list','date','link'],say:'La data è in fondo a destra; il link al dettaglio è quello del titolo.',rc:['Data','in fondo a destra, giorno/mese/anno','time[datetime]'],rc2:['Link al dettaglio','lo stesso link del titolo','h3 a[href]']},
+ {hl:['list'],rows:1,say:'Estraggo le 12 righe: a destra le metto in ordine per data.'},{hl:['pager'],q:'many'},
+ {pg:'list2',scan:1,visit:['/carriere?pagina=2','letta','3,1 s'],rows:2,hl:['list'],say:'Altri 12 annunci: 2 li avevo già visti a pagina 1, li segno come doppioni.',rc:['Pagine','il link «›» in fondo alla lista','nav.pager a[rel=next]']},
+ {pg:'login',visit:['/carriere/carrellista-su-turni-123','accesso richiesto','1,2 s'],q:'login'},
+ {pg:'detail',scan:1,hl:['dmeta'],ct:1,visit:['/carriere/carrellista-su-turni-123','letta','2,4 s'],say:'Nel dettaglio ci sono contratto e scadenza: li aggiungo alle righe.',rc:['Contratto','nella scheda del dettaglio','dl.meta dd:nth-of-type(1)']},
+ {pg:'captcha',visit:['/carriere?pagina=3','CAPTCHA','—'],q:'captcha'},
+ {pg:'list3',scan:1,hl:['list'],visit:['/carriere?pagina=3','letta','2,9 s'],rows:3,say:'Ultima pagina: 10 annunci.'},
+ {visit:['/carriere/archivio','bloccata da robots.txt','—'],say:'L\'archivio è vietato da robots.txt: non lo leggo.'},
+ {fin:1}];
+const SL={i:0,play:1,pg:'',hl:[],log:[],rc:[],rows:[],q:null,ans:{},ct:0,fin:0,bg:0,saved:0,pend:0,cred:0,fix:0,freq:'Ogni giorno',shown:0,t:null,one:0};
+const slReset=()=>{clearTimeout(SL.t);Object.assign(SL,{i:0,play:1,pg:'',hl:[],log:[],rc:[],rows:[],q:null,ans:{},ct:0,fin:0,pend:0,fix:0,shown:0,one:0})};
+const slRM=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
+const slDate=s=>s?s.split('/').reverse().join(''):'';
+function slAddRows(n){const L=n===1?SLR1:n===2?SLR2:SLR3;L.forEach(r=>SL.rows.push({t:r[0],pl:SL.ans.field==='luogo'&&r[1]?'Magazzino Nord':r[1],d:r[2],ct:r[3],p:n,dup:!!r[4],nw:1}))}
+function slStep(){if(SL.q||SL.fin)return;const s=SLS[SL.i];if(!s)return;SL.i++;
+ if(s.pg)SL.pg=s.pg;SL.hl=s.hl||[];if(s.visit)SL.log.push({k:'v',u:s.visit[0],st:s.visit[1],ms:s.visit[2]});if(s.say)SL.log.push({k:'s',t:s.say});
+ if(s.rc)SL.rc.push(s.rc);if(s.rc2)SL.rc.push(s.rc2);if(s.rows)slAddRows(s.rows);if(s.ct)SL.ct=1;SL.scan=!!s.scan;
+ if(s.q){SL.q=s.q;SL.hl=SLQ[s.q].hl;slWait()}
+ if(s.fin){SL.fin=1;SL.hl=[];const n=SL.rows.length,d=SL.rows.filter(r=>r.dup).length;SL.log.push({k:'f',t:'Ricetta provata su '+(SL.one?1:3)+(SL.one?' pagina: ':' pagine: ')+n+' annunci, 0 errori'+(d?', '+d+' doppioni':'')+'.'})}
+ slDraw();slNext()}
+function slNext(){clearTimeout(SL.t);if(SL.play&&!SL.q&&!SL.fin)SL.t=setTimeout(slStep,slRM()?600:1500)}
+function slWait(){const open=!!$('#sl');if(!open||SL.bg){SL.pend=1;slBadge(1);G.bell.unshift({t:'Apprendimento sito: una domanda per te',d:SL_HOST+': '+SLQ[SL.q].t,h:'impostazioni-fonti-impara',at:hhmm(),u:1});gHd();toast('Fonti: l\'apprendimento di '+SL_HOST+' aspetta una tua risposta')}}
+function slBadge(on){const n=NAV.find(x=>x[0]==='impostazioni'),f=SET.find(x=>x[0]==='impostazioni-fonti');if(on){n[3]='1';n[4]='Una domanda per te in Fonti';f[2]='2'}else{n.length=3;f[2]='1'}if(!$('#sl'))render()}
+function slAns(v){const q=SL.q;if(!q)return;SL.ans[q]=v;SL.q=null;SL.pend=0;slBadge(0);
+ const lab=(SLQ[q].o.find(o=>o[1]===v)||[v])[0];SL.log.push({k:'a',t:'Hai risposto: '+lab+'.'});
+ if(q==='cookie')SL.rc.push(['Cookie',v==='nec'?'«solo necessari», ripetuto da solo':'«rifiuta tutti», ripetuto da solo','button#rifiuta']);
+ if(q==='lists'&&v==='B')SL.log.push({k:'s',t:'B contiene 3 notizie senza luogo né data: uso A e lo segnalo nella prova finale.'});
+ if(q==='field')SL.rc.push(['Reparto',v==='rep'?'dopo il trattino: lo tengo come nota, non come luogo':v==='luogo'?'usato come luogo':'da verificare','.meta span:last-child']);
+ if(q==='many'&&v==='one'){SL.one=1;SL.i=SLS.length-1}
+ if(q==='login'){SL.rc.push(['Accesso','pagina /accedi, campo email, campo password, pulsante «Entra», riuscita se compare «Esci»','form#login']);SL.log.push({k:'s',t:'Ho visto i passi dell\'accesso. Le prossime volte riuso la sessione salvata; se scade, rifaccio l\'accesso '+(SL.cred?'con le credenziali della cassaforte.':'chiedendolo a te.')})}
+ if(q==='captcha')SL.log.push({k:'s',t:'CAPTCHA risolto da te. Riprendo con calma.'});
+ SL.hl=[];if(!$('#sl'))slOpen();else slDraw();slNext()}
+/* Disegno */
+const slBox=(k,lab,inner,cls,extra)=>{const on=SL.hl.includes(k),ask=SL.q&&SLQ[SL.q].hl.includes(k);return '<div class="sl-z'+(cls?' '+cls:'')+(on?' zon':'')+(ask?' ask':'')+'" data-sz="'+k+'"'+(on&&lab?' data-zl="'+lab+'"':'')+(extra||'')+'>'+inner+'</div>'};
+function slSite(){const p=SL.pg,url=p==='list2'?SL_URL+'?pagina=2':p==='list3'||p==='captcha'?SL_URL+'?pagina=3':p==='detail'?SL_URL+'/carrellista-su-turni-123':p==='login'?SL_HOST+'/accedi':SL_URL;
+ const rows=(p==='list2'?SLR2:p==='list3'?SLR3:SLR1).slice(0,6);
+ const head='<div class="sl-sh"><b>Rossi Logistica</b><span>Chi siamo</span><span>Servizi</span><span class="on">Lavora con noi</span></div>';
+ let b='';
+ if(!p)b='<div class="sl-blank">Apro la pagina…</div>';
+ else if(p==='login')b=head+slBox('login','Accesso','<div class="sl-form"><b>Area candidati</b><label>Email</label><i></i><label>Password</label><i></i><span class="sl-btn">Entra</span></div>');
+ else if(p==='captcha')b=head+slBox('captcha','CAPTCHA','<div class="sl-form"><b>Verifica di essere una persona</b><div class="sl-cap"><span></span>Non sono un robot</div><small>Lo risolvi tu, nella finestra del browser.</small></div>');
+ else if(p==='detail')b=head+'<div class="sl-pd"><div class="sl-bc">Lavora con noi › Carrellista su turni</div><h4>Carrellista su turni</h4>'+slBox('dmeta','Contratto e scadenza','<dl><dt>Sede</dt><dd>Castel San Pietro Terme</dd><dt>Contratto</dt><dd>Tempo indeterminato</dd><dt>Scadenza</dt><dd>18/12/2026</dd></dl>')+'<p class="sl-lines"><i></i><i></i><i style="width:70%"></i><i></i><i style="width:55%"></i></p><span class="sl-btn">Candidati</span></div>';
+ else{const lA=slBox(SL.hl.includes('list')?'list':'listA',SL.hl.includes('list')?'Lista: 12 annunci':'A','<h4>Posizioni aperte</h4><ul class="sl-jobs">'+rows.map((r,i)=>'<li>'+
+   (i===0?slBox('title','Titolo','<a>'+esc(r[0])+'</a>','in'):'<a>'+esc(r[0])+'</a>')+'<div class="sl-meta">'+(i===0?slBox('place','Luogo','<span>'+esc(r[1]||'—')+'</span>','in'):'<span>'+esc(r[1]||'—')+'</span>')+(i<3?' – '+(i===0?slBox('dept','?','<span>Magazzino Nord</span>','in'):'<span>Magazzino Nord</span>'):'')+'<span class="sp"></span>'+(i===0?slBox('date','Data','<time>'+r[2]+'</time>','in'):'<time>'+r[2]+'</time>')+'</div>'+(i===0?slBox('link','Link','<span class="sl-more">Dettagli ›</span>','in'):'<span class="sl-more">Dettagli ›</span>')+'</li>').join('')+'</ul>'+
+   slBox('pager','Pagine','<div class="sl-pager"><span'+(p==='list1'?' class="on"':'')+'>1</span><span'+(p==='list2'?' class="on"':'')+'>2</span><span'+(p==='list3'?' class="on"':'')+'>3</span><span>›</span></div>','in'),'sl-col',SL.q==='lists'?' role="button" tabindex="0" data-sla="A" aria-label="Riquadro A: Posizioni aperte"':'');
+  const lB=slBox('listB','B','<h4>In evidenza</h4><ul class="sl-news"><li>Nuovo magazzino a Imola</li><li>Open day del 12 dicembre</li><li>Premio sicurezza 2026</li></ul>','sl-side2',SL.q==='lists'?' role="button" tabindex="0" data-sla="B" aria-label="Riquadro B: In evidenza"':'');
+  b=head+'<div class="sl-hero">Lavora con noi</div><div class="sl-cols">'+lA+lB+'</div>'+(SL.i<=2&&!SL.ans.cookie?slBox('cookie','Banner dei cookie','<span>Usiamo i cookie per migliorare il sito.</span><span class="sl-btn s">Solo necessari</span><span class="sl-btn">Accetta tutti</span>','sl-cookie'):'')}
+ return '<div class="sl-bar"><span class="sl-dots"><i></i><i></i><i></i></span><span class="sl-url">'+ic('shield','s')+'<span>'+url+'</span></span></div><div class="sl-page'+(SL.scan?' scan':'')+'">'+b+'</div>'}
+function slLogH(){const st={letta:'ok','accesso richiesto':'wa',CAPTCHA:'wa','bloccata da robots.txt':'er'};
+ return SL.log.map(e=>e.k==='v'?'<li class="sl-v"><span class="mono">'+esc(e.u)+'</span><span class="sp"></span><span class="f-st '+(st[e.st]||'')+'">'+e.st+'</span><span class="mono t3">'+e.ms+'</span></li>':
+  '<li class="sl-'+e.k+'">'+(e.k==='f'?ic('check','s'):e.k==='a'?ic('user','s'):'')+'<span>'+esc(e.t)+'</span></li>').join('')}
+function slQ(){const q=SLQ[SL.q];return '<div class="sl-q" role="alertdialog" aria-labelledby="sl-qt"><div class="row" style="gap:8px"><span class="bd wa">In attesa di te</span></div><p id="sl-qt">'+esc(q.t)+'</p><p class="sm t2">'+esc(q.s)+'</p>'+
+ (q.cred?'<button class="ai-sw" role="switch" aria-checked="'+!!SL.cred+'" data-sl="cred" style="margin:4px 0 8px"><i></i><span>Salva le credenziali nella cassaforte cifrata (facoltativo)</span></button>':'')+
+ '<div class="row" style="gap:6px;flex-wrap:wrap">'+q.o.map(o=>'<button class="b '+(o[2]?'s':'g')+' xs" data-sl="ans" data-v="'+o[1]+'"'+(o[2]?' data-first':'')+'>'+esc(o[0])+'</button>').join('')+'<span class="sp"></span><button class="b g xs" data-sl="later">Rispondi dopo</button></div></div>'}
+function slData(){const R=[...SL.rows].sort((a,b)=>slDate(b.d).localeCompare(slDate(a.d))||a.t.localeCompare(b.t)),dv='<span class="sl-dv">da verificare</span>';
+ return '<table class="f-tb sl-tb"><thead><tr><th>Titolo</th><th style="width:156px">Luogo</th><th style="width:124px">Contratto</th><th style="width:60px">Data</th><th style="width:44px">Pag.</th></tr></thead><tbody>'+
+ (R.length?R.map(r=>'<tr class="'+(r.dup?'dup':'')+(r.nw?' sl-new':'')+'" data-t="'+esc(r.t)+'"><td><div class="f-ttl">'+esc(r.t)+'</div>'+(r.dup?'<div class="f-sub">doppione di pagina 1</div>':'')+'</td><td>'+(r.pl?esc(r.pl):dv)+'</td><td>'+(SL.ct?(r.ct?esc(r.ct):dv):'<span class="t3 sm">dal dettaglio</span>')+'</td><td class="mono sm">'+r.d.slice(0,5)+'</td><td class="t3">'+r.p+'</td></tr>').join(''):'<tr><td colspan="5" class="t3" style="height:120px;text-align:center">Le righe arrivano qui man mano che leggo.</td></tr>')+'</tbody></table>'}
+function slFoot(){if(!SL.fin)return '<span class="sm t3">'+SL.rows.length+' righe · '+SL.rows.filter(r=>r.dup).length+' doppioni · '+SL.rows.filter(r=>!r.pl||(SL.ct&&!r.ct)).length+' da verificare</span>';
+ return '<div class="sl-end"><div class="row" style="gap:8px;flex-wrap:wrap"><span class="lb" style="margin:0">Controlla ogni</span><span class="row nb-ch" role="radiogroup" aria-label="Frequenza di controllo">'+['Ogni 4 ore','Ogni giorno','Ogni settimana'].map(v=>'<button class="chip'+(SL.freq===v?' on':'')+'" role="radio" aria-checked="'+(SL.freq===v)+'" data-sl="freq" data-v="'+v+'">'+v+'</button>').join('')+'</span></div>'+
+ '<div class="row" style="gap:8px"><button class="b g" data-sl="fix">'+(SL.fix?'Chiudi la ricetta':'Correggi a mano')+'</button><button class="b s" data-sl="again">'+ic('redo','s')+'Riprova</button><span class="sp"></span><button class="b p" data-sl="save">Salva fonte</button></div></div>'}
+function slRecipe(){return '<div class="sl-rc"><h3>Ricetta</h3>'+(SL.rc.length?'<dl>'+SL.rc.map((r,i)=>'<dt>'+esc(r[0])+'</dt><dd>'+(SL.fix?'<div class="f"><input id="sl-rc-'+i+'" value="'+esc(r[2])+'" aria-label="Selettore di '+esc(r[0])+'" class="mono"></div><span class="sm t3">'+esc(r[1])+'</span>':esc(r[1]))+'</dd>').join('')+'</dl>':'<p class="sm t3">Si compila mentre leggo.</p>')+'</div>'}
+function slDraw(){const s=$('#sl');if(!s)return;const prevN=SL.shown;
+ $('#sl-st').innerHTML=SL.fin?'<span class="bd ok">'+ic('check','s')+'Ricetta pronta</span>':SL.q?'<span class="bd wa">In attesa di te</span>':SL.play?'<span class="bd info"><span class="ring" style="width:12px;height:12px" aria-hidden="true"></span>Sto imparando</span>':'<span class="bd">In pausa</span>';
+ $('#sl-pp').innerHTML=SL.play?ic('pause','s')+'Pausa':ic('right','s')+'Riprendi';$('#sl-pp').disabled=!!SL.fin;$('#sl-nx').disabled=!!(SL.q||SL.fin);
+ $('#sl-site').innerHTML=slSite();
+ $('#sl-log').innerHTML='<ol class="sl-log">'+slLogH()+'</ol>'+(SL.q?slQ():'')+slRecipe();
+ $('#sl-data').innerHTML=slData();$('#sl-foot').innerHTML=slFoot();
+ const lg=$('#sl-log');lg.scrollTop=lg.scrollHeight;
+ const nw=SL.rows.filter(r=>r.nw);if(nw.length&&!slRM()){const src=$('#sl-site [data-sz=list],#sl-site [data-sz=listA]');const sr=src&&src.getBoundingClientRect();
+  nw.slice(0,6).forEach((r,i)=>{const tr=$('#sl-data tr[data-t="'+CSS.escape(r.t)+'"]');if(!tr||!sr)return;const tg=tr.getBoundingClientRect();const g=document.createElement('div');g.className='sl-fly';g.textContent=r.t;s.appendChild(g);
+   const x0=sr.left+12,y0=sr.top+40+i*44,x1=tg.left+8,y1=tg.top+8;g.animate([{transform:'translate('+x0+'px,'+y0+'px)',opacity:0},{transform:'translate('+x0+'px,'+y0+'px)',opacity:1,offset:.15},{transform:'translate('+x1+'px,'+y1+'px)',opacity:1}],{duration:620,delay:i*70,easing:'cubic-bezier(.22,.8,.3,1)',fill:'forwards'}).onfinish=()=>g.remove()})}
+ SL.rows.forEach(r=>r.nw=0);SL.shown=SL.rows.length;
+ if(SL.q){const f=$('#sl-log [data-first]');f&&f.focus()}}
+function slOpen(){SL.bg=0;if(!SL.i&&!SL.fin)SL.play=1;
+ gOpen('<div class="pop f-sand sl" id="sl" role="dialog" aria-modal="true" aria-labelledby="sl-t"><div class="sl-hd"><div style="min-width:0"><h2 id="sl-t">Apprendimento sito</h2><div class="sm t3">'+SL_URL+' · senza AI finché basta la ricetta</div></div><span id="sl-st"></span><span class="sp"></span>'+
+ '<button class="b g xs" id="sl-pp" data-sl="pp"></button><button class="b g xs" id="sl-nx" data-sl="step">Avanti un passo</button><button class="b g xs" data-sl="again">Rivedi</button><span class="sl-sep"></span><button class="b g xs" data-sl="bg" title="Chiudi la vista: continuo e ti avviso se mi servi">Continua in background</button>'+xBtn+'</div>'+
+ '<div class="sl-body"><section class="sl-c1" aria-label="Il sito"><div class="sl-ch"><h3>Il sito</h3><span class="sm t3">anteprima disegnata, non il sito vero</span></div><div id="sl-site" class="sl-site"></div></section>'+
+ '<section class="sl-c2" aria-label="Diario di lettura"><div class="sl-ch"><h3>Diario di lettura</h3></div><div id="sl-log" class="sl-lg" aria-live="polite"></div></section>'+
+ '<section class="sl-c3" aria-label="Dati estratti"><div class="sl-ch"><h3>Dati estratti</h3><span class="sm t3">in ordine per data</span></div><div id="sl-data" class="sl-dt"></div><div id="sl-foot" class="sl-ft"></div></section></div></div>');
+ slDraw();if(!SL.i)slStep();else slNext()}
+document.addEventListener('click',e=>{const z=e.target.closest('[data-sla]');if(z&&SL.q==='lists'){e.preventDefault();slAns(z.dataset.sla);return}
+ const b=e.target.closest('[data-sl]');if(!b||b.disabled||(S.edit&&b.closest('#page')))return;e.preventDefault();const a=b.dataset.sl;
+ if(a==='open'){slOpen();return}if(a==='ans'){slAns(b.dataset.v);return}
+ if(a==='later'){SL.bg=1;SL.pend=1;slBadge(1);closeOv();render();toast('Fonte in sospeso: la riprendi da Fonti, quando vuoi');return}
+ if(a==='bg'){SL.bg=1;closeOv();render();toast('Continuo in background: se ho bisogno di te ti avviso');return}
+ if(a==='pp'){SL.play=SL.play?0:1;slDraw();slNext();return}
+ if(a==='step'){SL.play=0;clearTimeout(SL.t);slStep();slDraw();return}
+ if(a==='again'){slReset();slDraw();slStep();return}
+ if(a==='cred'){SL.cred=SL.cred?0:1;slDraw();return}
+ if(a==='freq'){SL.freq=b.dataset.v;slDraw();return}
+ if(a==='fix'){SL.fix=SL.fix?0:1;slDraw();return}
+ if(a==='save'){SL.saved=1;closeOv();render();toast('Fonte salvata: '+SL_HOST+', '+SL.freq.toLowerCase()+', senza AI');return}
+ if(a==='relog'){toast('Rifaccio l\'accesso '+(SL.cred?'con le credenziali della cassaforte':'appena lo fai tu nella finestra')+': la sessione è valida fino al 19 dic');return}
+ if(a==='forget'){SL.cred=0;render();undoToast('Credenziali dimenticate: la prossima volta te lo chiedo',()=>{SL.cred=1;render()});return}});
+document.addEventListener('keydown',e=>{const z=e.target.closest&&e.target.closest('[data-sla]');if(z&&(e.key==='Enter'||e.key===' ')&&SL.q==='lists'){e.preventDefault();slAns(z.dataset.sla)}});
+/* Riga in Fonti › Siti da imparare */
+const slRow=()=>{const st=SL.saved?'<span class="bd ok">Attiva</span>':SL.pend?'<span class="bd wa">In attesa di te</span>':SL.i&&!SL.fin?'<span class="bd info">Sto imparando</span>':SL.fin?'<span class="bd">Da salvare</span>':'<span class="bd">Proposta</span>';
+ return '<div class="li" style="align-items:flex-start;padding:12px 16px;gap:12px">'+ic('link','t3')+'<div style="flex:1;min-width:0"><div class="row" style="gap:8px"><span class="mono" style="font-size:13px">'+SL_URL+'</span>'+st+'</div>'+
+ (SL.saved?'<div class="sm t2" style="margin-top:4px">Accesso: automatico · sessione valida fino al 19 dic'+(SL.cred?' · credenziali nella cassaforte':'')+'</div><div class="sm t3">'+SL.freq+', senza AI · cookie «solo necessari» · <span title="Con la sessione salvata e il ritmo lento i CAPTCHA sono rari">CAPTCHA ultimi 30 giorni: 1</span></div>':
+ SL.pend?'<div class="sm t2" style="margin-top:4px">'+esc(SLQ[SL.q].t)+'</div>':'<div class="sm t3" style="margin-top:4px">Pagina carriere di Rossi Logistica, proposta dalla scoperta fonti il 2 dic. La imparo una volta, poi la leggo senza AI.</div>')+
+ '<div class="row" style="gap:4px;margin:8px 0 0 -8px;flex-wrap:wrap">'+(SL.saved?'<button class="b g xs" data-sl="relog">Rifai accesso</button>'+(SL.cred?'<button class="b g xs" data-sl="forget">Dimentica credenziali</button>':'')+'<button class="b g xs" data-sl="open" aria-haspopup="dialog">Rivedi l\'apprendimento</button>':
+ '<button class="b s xs" data-sl="open" aria-haspopup="dialog">'+(SL.pend?'Rispondi e riprendi':SL.i?'Apri':'Impara questo sito')+'</button>')+'</div></div></div>'};
 /* Valutazione degli annunci */
 P['impostazioni-valutazione']=()=>{const nw=A.filter(a=>a.nw&&a.sc>=SOGLIA).length;
  const crit=(l,h,ctl)=>'<tr><td style="padding-top:6px;padding-bottom:6px"><div style="font-weight:500">'+l+'</div><div class="sm t3">'+h+'</div></td><td>'+ctl+'</td></tr>';
