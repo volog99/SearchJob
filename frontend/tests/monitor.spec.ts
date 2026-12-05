@@ -55,8 +55,9 @@ test("la voce apre la finestra: gruppi, esiti, dettaglio e filtri", async ({
   await expect(group(popup, bad)).toBeVisible()
   await expect(group(popup, ok)).toHaveCount(0)
   await popup.getByRole("button", { name: "AI", exact: true }).click()
-  await expect(work).toContainText("qwen3")
-  await expect(work).not.toContainText(`Fonte ${ok}`)
+  // tolte le righe delle fonti il gruppo non ha più il nome unico: si cerca per il modello
+  await expect(popup.getByTestId("monitor-elenco")).not.toContainText(ok)
+  await expect(group(popup, "sul PC · qwen3").last()).toBeVisible()
   await popup.getByRole("button", { name: "Fonti", exact: true }).click()
   await expect(work).toContainText(`Fonte ${ok}`)
   await expect(work).not.toContainText("qwen3")
