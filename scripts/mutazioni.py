@@ -34,6 +34,9 @@ GUARDS = [
     Guard("8", "searchjob/ai/runner.py",
           "content = _mask(source, pii, known) if masked else payload", "content = payload",
           "tests/ai/test_runner.py::test_cloud_provider_never_receives_known_pii"),
+    Guard("8", "searchjob/ai/runner.py",  # difetto 1 della prova P5: campi d'identità al cloud
+          "source = _strings(payload, strip_identity) if masked and data in IDENTITY else payload",
+          "source = payload", "tests/documents/test_identity_masking.py"),
     Guard("8", "searchjob/jobs/webpolicy.py",
           "return (ip.is_private or ip.is_loopback", "return False and (ip.is_private or ip.is_loopback",
           "tests/jobs/test_phase2_debt.py"),
