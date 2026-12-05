@@ -23,7 +23,7 @@ from searchjob.jobs.sources.base import (
     SourcePaused,
 )
 
-__all__ = ["RawJob", "SearchQuery", "SourceAdapter", "ensure_default_sources", "ensure_defaults_for_all",
+__all__ = ["RawJob", "SearchQuery", "SourceAdapter", "default_sources", "ensure_default_sources", "ensure_defaults_for_all",
            "fetch_source", "get_adapter", "missing_key", "normalize",
            "register_adapter"]
 
@@ -76,14 +76,19 @@ DEFAULT_SOURCES = (("email_alert", "Avvisi email dei portali", "disattiva"),
                    ("hn_hiring", "Hacker News, «Who is hiring?» (da remoto o in Italia)", "attiva"))
 
 
+def default_sources(profile_id: uuid.UUID, skip: set[str] | None = None) -> list[Source]:
+    """Fonti predefinite da aggiungere al profilo (tranne i tipi in `skip`), non ancora salvate."""
+    return [Source(profile_id=profile_id, kind=k, name=n, status=st)
+            for k, n, st in DEFAULT_SOURCES if k not in (skip or set())]
+
+
 def ensure_default_sources(session: Session, profile_id: uuid.UUID) -> list[Source]:
-    """Crea le fonti predefinite alla prima lettura; restituisce tutte le fonti del profilo.
+    """Aggiunge le fonti predefinite mancanti (all'avvio e prima di trovare o attivare una fonte; alla creazione del
+    profilo nascono nello stesso commit); restituisce tutte le fonti del profilo.
     Con due richieste contemporanee l'indice unico blocca i doppioni e si riprova con quelle mancanti."""
     for _ in range(2):
         existing = list(session.exec(select(Source).where(Source.profile_id == profile_id)).all())
-        kinds = {s.kind for s in existing}
-        added = [Source(profile_id=profile_id, kind=k, name=n, status=st)
-                 for k, n, st in DEFAULT_SOURCES if k not in kinds]
+        added = default_sources(profile_id, {s.kind for s in existing})
         if not added:
             break
         session.add_all(added)

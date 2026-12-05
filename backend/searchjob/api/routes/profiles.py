@@ -5,7 +5,7 @@ from fastapi import APIRouter
 from sqlmodel import select
 
 from searchjob.api.deps import CurrentUser, SessionDep
-from searchjob.jobs.sources import ensure_default_sources
+from searchjob.jobs.sources import default_sources
 from searchjob.models import Message
 from searchjob.profiles import delete as removal
 from searchjob.profiles.delete import ProfileDeleteSummary
@@ -30,8 +30,9 @@ def create_profile(body: ProfileCreate, session: SessionDep, user: CurrentUser) 
     removal.check_unique_name(session, user.id, body.name)
     profile = Profile(owner_id=user.id, name=body.name, sheet=initial_sheet(body.full_name))
     session.add(profile)
+    session.flush()  # prima il profilo (chiave esterna), nella stessa transazione
+    session.add_all(default_sources(profile.id))  # stesso commit: mai un profilo senza fonti; la GET legge soltanto
     session.commit()
-    ensure_default_sources(session, profile.id)  # nascono con il profilo: l'elenco (GET) legge soltanto
     session.refresh(profile)
     return profile
 

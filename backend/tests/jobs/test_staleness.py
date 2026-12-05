@@ -121,6 +121,31 @@ def test_periodic_poll_saves_labels_hourly(db: Session, monkeypatch) -> None:  #
     assert db.get(JobMatch, job.id).labels == []  # type: ignore[union-attr]
 
 
+def test_save_reads_the_score_just_rewritten_by_the_worker(db: Session) -> None:
+    from searchjob.core.db import engine
+    from searchjob.jobs.models import Job, JobMatch
+    from searchjob.profiles.models import Profile
+    from searchjob.settings.service import read_settings
+
+    owner = db.exec(select(User)).first()
+    p = Profile(owner_id=owner.id, name=f"Riscritto {uuid.uuid4().hex[:12]}")  # type: ignore[union-attr]
+    db.add(p)
+    db.commit()
+    job = Job(profile_id=p.id, data={"title": "Magazziniere", "expires_at": "2099-12-31"}, active=False)
+    db.add(job)
+    db.commit()
+    db.add(JobMatch(job_id=job.id, profile_id=p.id, score=80, labels=[]))
+    db.commit()
+    held = db.get(JobMatch, job.id)  # copia tenuta dalla sessione della ricerca
+    assert held is not None and held.score == 80
+    with Session(engine) as worker:  # il worker rivaluta l'annuncio nel frattempo
+        worker.get(JobMatch, job.id).score = 60  # type: ignore[union-attr]
+        worker.commit()
+    assert freshness.save_fresh_labels(db, p.id) == 1
+    db.expire_all()
+    assert db.get(JobMatch, job.id).score == 60 - read_settings(db).ghost_gone_malus  # type: ignore[union-attr]
+
+
 def test_one_failing_profile_does_not_stop_the_others(db: Session, monkeypatch) -> None:  # noqa: ANN001
     from searchjob.jobs import sources
     from searchjob.profiles.models import Profile

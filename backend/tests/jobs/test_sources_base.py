@@ -94,6 +94,21 @@ def test_new_profile_has_default_sources_before_any_list(client: TestClient, sup
     assert _source_count(db, uuid.UUID(pid)) == len(DEFAULT_SOURCES)
 
 
+def test_profile_and_default_sources_are_saved_together(superuser_token_headers: dict[str, str], db: Session,
+                                                        monkeypatch: pytest.MonkeyPatch) -> None:
+    """Se le fonti non si salvano non resta un profilo senza fonti fino al riavvio: non nasce nemmeno il profilo."""
+    from searchjob.jobs import sources
+
+    broken = (("manual", "Uno", "attiva"), ("manual", "Doppione", "attiva"))  # l'indice unico rifiuta il commit
+    monkeypatch.setattr(sources, "DEFAULT_SOURCES", broken)
+    name = f"Insieme {uuid.uuid4().hex[:12]}"
+    r = TestClient(main.app, raise_server_exceptions=False).post(f"{API}/profiles/", json={"name": name},
+                                                                 headers=superuser_token_headers)
+    assert r.status_code == 500
+    db.expire_all()
+    assert db.exec(select(Profile).where(Profile.name == name)).first() is None
+
+
 def test_list_sources_does_not_write(client: TestClient, superuser_token_headers: dict[str, str], db: Session) -> None:
     """Un profilo senza fonti (creato prima di questa versione) resta com'è alla GET; le aggiunge l'avvio."""
     owner = db.exec(select(User).where(User.email == settings.FIRST_SUPERUSER)).one()

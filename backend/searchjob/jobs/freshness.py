@@ -38,8 +38,11 @@ def fresh_matches(session: Session, jobs: Sequence[Job], now: datetime | None = 
 
 
 def save_fresh_labels(session: Session, profile_id: uuid.UUID, now: datetime | None = None) -> int:
-    """Salva le etichette ricalcolate degli annunci del profilo; restituisce quante valutazioni sono cambiate."""
-    jobs = session.exec(select(Job).where(Job.profile_id == profile_id, Job.source != "spontanea")).all()
+    """Salva le etichette ricalcolate degli annunci del profilo; restituisce quante valutazioni sono cambiate.
+    Le valutazioni si rileggono dal database (niente copie vecchie della sessione di una ricerca lunga): un punteggio
+    riscritto dal worker in quei millisecondi tra lettura e commit resta l'unico caso non coperto."""
+    session.expire_all()
+    jobs =session.exec(select(Job).where(Job.profile_id == profile_id, Job.source != "spontanea")).all()
     stored = {j.id: m for j in jobs if (m := session.get(JobMatch, j.id))}
     changed = _refresh(session, jobs, stored, now or datetime.now(UTC))
     if changed:
