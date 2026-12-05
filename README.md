@@ -9,6 +9,14 @@ Tool personale di ricerca lavoro con AI, eseguito in locale.
 - **Regole per chi sviluppa (persone e agenti AI):** [`AGENTS.md`](AGENTS.md) · Riuso open source:
   [`docs/riuso/`](docs/riuso/2026-11-08-progetti-open-source.md)
 - **Licenza:** SearchJob è distribuito con licenza AGPL-3.0 (testo in [`LICENSE`](LICENSE)).
+  Non sono coperti dall'AGPL e restano sotto i termini dei rispettivi autori la cartella `third_party/` e le parti
+  adattate da job-ops, autoply, JobRadar e job-radar-agent in questi file:
+  - job-ops: `backend/searchjob/jobs/sources/ats/workday.py`, `roles/smistatore/system.md`,
+    `roles/valutatore/system.md`;
+  - autoply: `backend/searchjob/applications/forms/fields.py`;
+  - JobRadar: `backend/searchjob/jobs/sources/adzuna.py`, `backend/searchjob/jobs/sources/jooble.py`,
+    `backend/searchjob/jobs/sources/email_alert.py`, `backend/searchjob/jobs/dedup.py`;
+  - job-radar-agent: `backend/searchjob/jobs/sources/email_alert.py`.
 
 Funzioni principali, per fase (le fasi successive alla 5 sono nella roadmap e nei piani):
 - Fase 1: profili, documenti, scheda, controlli, preferenze, CV, annuncio incollato con punteggio,
