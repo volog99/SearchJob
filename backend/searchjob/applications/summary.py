@@ -6,6 +6,7 @@ from typing import Any
 
 from sqlmodel import Session, col, select
 
+from searchjob.ai.runner import unattended
 from searchjob.applications import mailer as mailer_mod
 from searchjob.applications.accounts import pick_account
 from searchjob.applications.ics import ROME
@@ -39,6 +40,7 @@ def weekly_summary(session: Session, profile: Any, since: datetime) -> dict[str,
     upcoming = [a for a in apps if a.interview_at and _aware(a.interview_at) >= now]
     steps = [f"{n} candidatur{'a' if n == 1 else 'e'} da {what}" for n, what in (
         (sum(a.status == "pronta" for a in apps), "confermare"),
+        (sum(a.status == "anteprima" for a in apps), "inviare (anteprima pronta, «Conferma»)"),
         (sum(a.status == "serve_intervento" for a in apps), "completare (serve il tuo intervento)"),
         (sum(bool(a.followup_draft) and not a.followup_sent_at and a.status == "inviata" for a in apps),
          "sollecitare (bozza pronta)")) if n]
@@ -58,6 +60,7 @@ def _text(s: dict[str, Any]) -> str:
     return "\n".join(lines + (["", "Prossimi passi:"] + [f"- {p}" for p in s["prossimi_passi"]] if s["prossimi_passi"] else []))
 
 
+@unattended()
 def send_weekly_summaries(session: Session) -> int:
     """Una volta a settimana per profilo (si salta chi l'ha già ricevuto negli ultimi 6 giorni)."""
     now, sent = datetime.now(UTC), 0

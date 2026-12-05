@@ -8,8 +8,8 @@ import { createRouter, RouterProvider } from "@tanstack/react-router"
 import { StrictMode } from "react"
 import ReactDOM from "react-dom/client"
 import { client } from "./client/client.gen"
+import AppToaster from "./components/Common/AppToaster"
 import { ConfirmProvider } from "./components/Common/ConfirmProvider"
-import { Toaster } from "./components/ui/sonner"
 // caratteri nel bundle, mai da CDN (spec 2026-11-10 §2.2)
 import "@fontsource-variable/ibm-plex-sans"
 import "@fontsource/ibm-plex-mono/500.css"
@@ -17,6 +17,7 @@ import "./index.css"
 import { configureOnline, reportSuccess } from "./hooks/useOnline"
 import { installActionLog } from "./lib/actionLog"
 import { onMutationError, onQueryError, shouldRetry } from "./lib/apiErrors"
+import { onlyPageTransitions } from "./lib/pageTransition"
 import { routeTree } from "./routeTree.gen"
 
 client.setConfig({
@@ -43,6 +44,7 @@ const router = createRouter({
   defaultPreload: "intent",
   defaultViewTransition: true, // passaggio di pagina di 150 ms, spento con «riduci movimento» (index.css)
 })
+onlyPageTransitions(router)
 declare module "@tanstack/react-router" {
   interface Register {
     router: typeof router
@@ -55,7 +57,7 @@ ReactDOM.createRoot(document.getElementById("root")!).render(
       <ConfirmProvider>
         <RouterProvider router={router} />
       </ConfirmProvider>
-      <Toaster richColors closeButton />
+      <AppToaster router={router} />
     </QueryClientProvider>
   </StrictMode>,
 )

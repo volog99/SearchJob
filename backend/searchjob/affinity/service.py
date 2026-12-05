@@ -3,6 +3,7 @@ Annunci simili, doppioni della stessa azienda e prefiltro prima del Valutatore. 
 
 import hashlib
 import re
+import time
 import uuid
 from difflib import SequenceMatcher
 from typing import Any
@@ -10,10 +11,12 @@ from typing import Any
 import numpy as np
 from sqlmodel import Session, select
 
+from searchjob import monitor
 from searchjob.affinity import model
 from searchjob.affinity.models import JobVector, ProfileVector
 from searchjob.jobs.clean import posting_for_ai
 from searchjob.jobs.models import Job
+from searchjob.monitor import AffinityEvent
 
 DUPLICATE = 0.93  # somiglianza oltre la quale due annunci della stessa azienda sono proposti come doppione
 DUPLICATE_TITLE = 0.9  # e titoli quasi uguali: stesso testo con livello diverso («Staff» / «Senior») non è un doppione
@@ -58,6 +61,7 @@ def refresh(session: Session, profile: Any) -> int:
     """Calcola i vettori mancanti o vecchi del profilo e dei suoi annunci; restituisce gli annunci ricalcolati."""
     if not model.available():
         return 0
+    started = time.monotonic()
     jobs = session.exec(select(Job).where(Job.profile_id == profile.id)).all()
     known = {v.job_id: v for v in session.exec(select(JobVector).where(JobVector.profile_id == profile.id)).all()}
     todo = [(job, text, _digest(text)) for job in jobs if (text := job_text(job))]
@@ -77,6 +81,8 @@ def refresh(session: Session, profile: Any) -> int:
         pv.digest, pv.vec = _digest(text), model.encode([text])[0].astype(np.float32).tobytes()
         session.add(pv)
     session.commit()
+    if todo:
+        monitor.emit(AffinityEvent, jobs=len(todo), seconds=round(time.monotonic() - started, 3))
     return len(todo)
 
 

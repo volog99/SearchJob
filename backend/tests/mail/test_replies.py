@@ -11,6 +11,7 @@ from sqlmodel import Session, select
 from searchjob.ai import runner
 from searchjob.ai.models import ProviderConnection
 from searchjob.applications.models import Application, ApplicationEvent, MailAccount
+from searchjob.core import clock
 from searchjob.core.config import settings
 from searchjob.core.vault import vault
 from searchjob.jobs.models import Job
@@ -129,7 +130,7 @@ def test_two_applications_same_company_not_guessed(env: dict[str, Any], monkeypa
 def _account(db: Session, profile: Profile) -> None:
     vault.reset()
     vault.setup("password-test")
-    address = f"finto-{uuid.uuid4().hex[:6]}@example.com"
+    address = f"finto-{uuid.uuid4().hex[:12]}@example.com"
     vault.put_secret(f"smtp:{address}", "segreta")
     db.add(MailAccount(address=address, owner_id=profile.owner_id, smtp_host="smtp.example.com"))
     db.commit()
@@ -180,7 +181,7 @@ def test_body_not_stored(env: dict[str, Any], monkeypatch: pytest.MonkeyPatch) -
 
 def test_manual_status_endpoint_and_ownership(client: Any, superuser_token_headers: dict[str, str],
                                               normal_user_token_headers: dict[str, str], db: Session) -> None:
-    pid = client.post(f"{API}/profiles/", json={"name": f"Stato manuale {uuid.uuid4().hex[:6]}"}, headers=superuser_token_headers).json()["id"]
+    pid = client.post(f"{API}/profiles/", json={"name": f"Stato manuale {uuid.uuid4().hex[:12]}"}, headers=superuser_token_headers).json()["id"]
     job = Job(profile_id=uuid.UUID(pid), data={"title": "X"})
     db.add(job)
     db.commit()
@@ -219,9 +220,10 @@ def test_inbox_read_only_since_last_time(env: dict[str, Any], monkeypatch: pytes
     _account(db, profile)
     seen: list[date] = []
     monkeypatch.setattr(replies, "fetch_inbox", lambda account, password, since: seen.append(since) or [])
+    monkeypatch.setattr(clock, "today_rome", lambda now=None: date(2026, 1, 16))  # niente tempo reale (SB3)
     replies.process_replies(db, profile)
     replies.process_replies(db, profile)
-    assert seen[0] <= date.today() - timedelta(days=14) and seen[1] >= date.today() - timedelta(days=1)
+    assert seen == [date(2026, 1, 2), date(2026, 1, 15)]  # 14 giorni la prima volta, poi un giorno di margine
 
 
 def test_fake_institution_email_flagged(env: dict[str, Any], monkeypatch: pytest.MonkeyPatch) -> None:

@@ -121,9 +121,9 @@ test("finestra «Dati trovati»: annulla un dato aggiunto e accetta uno da confe
   await expect(found).toContainText("Archiviato come Lavoro_CV_Bianchi.pdf")
   await expect(found).toContainText("nessun dato inviato all'AI cloud")
   await found.getByRole("button", { name: "Annulla" }).click()
-  await expect(found.getByText("tolto")).toBeVisible()
+  await expect(found.getByText("tolto", { exact: true })).toBeVisible()
   await found.getByRole("button", { name: "Accetta" }).click()
-  await expect(found.getByText("aggiunto")).toBeVisible()
+  await expect(found.getByText("aggiunto", { exact: true })).toBeVisible()
   expect(calls).toEqual(["undo", "accept"])
 })
 

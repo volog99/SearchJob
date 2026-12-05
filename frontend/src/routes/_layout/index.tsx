@@ -85,6 +85,7 @@ function Dashboard() {
       tasks={running}
       admin={Boolean(user?.is_superuser)}
       saved={saved.list.data}
+      profileId={id}
     />
   )
 }

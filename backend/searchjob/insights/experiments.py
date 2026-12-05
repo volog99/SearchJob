@@ -67,13 +67,15 @@ def choose_variation(n: float, ranges: list[tuple[float, float]]) -> int:
     return next((i for i, (lo, hi) in enumerate(ranges) if lo <= n < hi), -1)
 
 
-def active_experiment(session: Session) -> ExperimentDef | None:
-    """Il primo esperimento del catalogo non concluso (e non in pausa); i record si creano al bisogno."""
+def active_experiment(session: Session, *, create: bool = True) -> ExperimentDef | None:
+    """Il primo esperimento del catalogo non concluso (e non in pausa); i record si creano al bisogno.
+    Con `create=False` (rotte GET) non scrive: un record che manca vale come attivo."""
     for exp in catalog():
         row = session.get(Experiment, exp.key)
         if row is None:
-            session.add(Experiment(key=exp.key))
-            session.commit()
+            if create:
+                session.add(Experiment(key=exp.key))
+                session.commit()
             return exp
         if row.status == "active":
             return exp

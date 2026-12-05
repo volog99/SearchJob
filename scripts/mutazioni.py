@@ -1,0 +1,227 @@
+#!/usr/bin/env python3
+"""Prove di mutazione che girano da sé (`check.sh`): per ogni guardia in elenco si toglie la difesa e il suo test
+deve fallire; se resta verde, era verde per il motivo sbagliato (errori 8, 48, 642). Il file torna sempre com'era.
+
+Una guardia di sicurezza o di privacy nuova si aggiunge a GUARDS nella stessa PR (la controlla `revisore-pr`).
+Uso: cd backend && uv run python ../scripts/mutazioni.py        (mai insieme a un altro pytest sullo stesso albero)
+"""
+import os
+import subprocess
+import sys
+from pathlib import Path
+from typing import NamedTuple
+
+BACKEND = Path(__file__).resolve().parents[1] / "backend"
+
+
+class Guard(NamedTuple):
+    errors: str  # numeri del registro
+    file: str  # relativo a backend/
+    original: str  # deve comparire una volta sola
+    mutated: str
+    test: str  # argomento di pytest: deve passare sull'originale e fallire sul mutato
+
+
+GUARDS = [
+    Guard("errori-monitor-m2", "searchjob/api/main.py",
+          'if settings.FASTAPI_ENV == "development":', "if True:",
+          "tests/monitor/test_demo.py::test_demo_exists_only_in_development"),
+    Guard("8 642", "searchjob/privacy/destination.py",
+          'if data in IDENTITY and "identita" not in consents:',
+          'if data is Data.IDENTITY_TEXT and "identita" not in consents:',
+          "tests/documents/test_vision_policy.py::test_document_photos_never_reach_the_cloud_without_consent"),
+    Guard("642", "searchjob/documents/ingest.py",
+          "image_kind = Data.IDENTITY_IMAGE if sensitive else Data.PERSONAL_IMAGE",
+          "image_kind = Data.PERSONAL_IMAGE",
+          "tests/documents/test_identity_first.py"),
+    Guard("8", "searchjob/ai/runner.py",
+          "content = _mask(source, pii, known) if masked else payload", "content = payload",
+          "tests/ai/test_runner.py::test_cloud_provider_never_receives_known_pii"),
+    Guard("8", "searchjob/ai/runner.py",  # difetto 1 della prova P5: campi d'identità al cloud
+          "source = _strings(payload, strip_identity) if masked and data in IDENTITY else payload",
+          "source = payload", "tests/documents/test_identity_masking.py"),
+    # difetto 9 della prova P5: due date affiancate non sono un telefono, il telefono dopo una data sì
+    Guard("errori-difetti-p5-d1 n.2", "searchjob/privacy/recognizers.py", "if date_end is not None:", "if False:",
+          "tests/privacy/test_phone_recognizer.py::test_dates_side_by_side_are_not_phones"),
+    Guard("errori-difetti-p5-d1 n.2", "searchjob/privacy/recognizers.py", "            pos = date_end",
+          "            pos = m.end()", "tests/privacy/test_phone_recognizer.py::test_phone_next_to_a_date_is_still_masked"),
+    Guard("errori-difetti-p5-d9 n.2", "searchjob/privacy/recognizers.py", "and not upper <= _DOC_HEADING_WORDS:",
+          "and not upper & _DOC_HEADING_WORDS:",
+          "tests/privacy/test_phone_recognizer.py::test_real_name_in_heading_is_still_masked"),
+    Guard("8", "searchjob/jobs/webpolicy.py",
+          "return (ip.is_private or ip.is_loopback", "return False and (ip.is_private or ip.is_loopback",
+          "tests/jobs/test_phase2_debt.py"),
+    Guard("8", "searchjob/profiles/models.py",
+          "(profile.owner_id != user.id and not user.is_superuser)", "False",
+          "tests/api/routes/test_profiles.py::test_user_cannot_read_other_users_profile"),
+    Guard("48", "searchjob/jobs/salary.py",
+          "if exempt and income <= exempt:", "income -= exempt\n    if exempt and income <= 0:",
+          "tests/jobs/test_salary.py::test_comune_rate_and_previous_year_fallback"),
+    Guard("8 695", "searchjob/actions/investigate.py",
+          'return same_request and user_id is not None and match is not None and match["user"] == str(user_id)',
+          "return same_request",
+          "tests/actions/test_investigate_log.py::test_normal_user_gets_only_own_lines_of_that_request"),
+    Guard("8 695", "searchjob/api/routes/actions.py", "superuser=user.is_superuser", "superuser=True",
+          "tests/actions/test_investigate_log.py::test_api_investigate_as_normal_user_or_admin"),
+    Guard("8 695", "searchjob/core/actor.py", "set_actor(None)", "None",
+          "tests/core/test_logs.py::test_each_request_starts_without_the_previous_user"),
+    # monitor (M1): solo l'amministratore legge il flusso; eventi rivalidati; nomi delle fonti ripuliti
+    Guard("errori-monitor-m1", "searchjob/api/routes/monitor.py",
+          "get_current_active_superuser(get_current_user(session, token))", "get_current_user(session, token)",
+          "tests/monitor/test_api.py::test_normal_user_403"),
+    Guard("errori-monitor-m1", "searchjob/monitor/schemas.py",
+          ', frozen=True, revalidate_instances="always")', ")",
+          "tests/monitor/test_bus.py::test_event_built_without_validation_is_not_published"),
+    Guard("errori-monitor-m1", "searchjob/monitor/clean.py",
+          "return _join(_LONG_NUMBER.sub(\" \", _BARE_ADDRESS.sub(r\"\\1\", _base(text))), NAME_MAX)",
+          "return _join(text, NAME_MAX)",
+          "tests/monitor/test_schemas.py"),
+    # monitor (M3): nomi ripuliti fino al flusso HTTP; mai il percorso della richiesta; il monitor non ferma i lavori
+    Guard("errori-monitor-m3", "searchjob/monitor/clean.py",
+          "SourceName = Annotated[str, AfterValidator(clean_name)]", "SourceName = Annotated[str, AfterValidator(str)]",
+          "tests/monitor/test_privacy_flow.py"),
+    Guard("errori-monitor-m3", "searchjob/monitor/middleware.py",
+          'template = getattr(scope.get("route"), "path_format", None)', 'template = scope.get("path")',
+          "tests/monitor/test_middleware.py"),
+    Guard("errori-monitor-m3", "searchjob/core/tasks.py",
+          "except Exception:  # noqa: BLE001 - il monitor non ferma mai un lavoro",
+          "except ZeroDivisionError:  # noqa: BLE001",
+          "tests/monitor/test_emit_tasks.py"),
+    Guard("errori-monitor-m3", "searchjob/monitor/safe.py",
+          "except Exception:  # noqa: BLE001 - il monitor non fa mai fallire chi lo usa",
+          "except ZeroDivisionError:  # noqa: BLE001",
+          "tests/monitor/test_emit_ai.py"),
+    # Transitous (fonti-mappa F1): solo centroidi arrotondati; una lettura (GET) non chiama mai la rete
+    Guard("fonti-mappa F1", "searchjob/commute/transit.py",
+          "f\"{c['lat']:.3f},{c['lon']:.3f}\"", "f\"{c['lat']},{c['lon']}\"",
+          "tests/commute/test_transit.py::test_only_rounded_centroids_user_agent_and_departure_are_sent"),
+    Guard("fonti-mappa F1", "searchjob/commute/routing.py",
+          "        if _transit_wanted(session, a, b, row):\n            return True",
+          "        if False:\n            return True",
+          "tests/commute/test_transit.py::test_cache_expires_after_ninety_days"),
+    Guard("fonti-mappa F1", "searchjob/commute/service.py", "client=client, offline=read_only)", "client=client)",
+          "tests/commute/test_transit.py::test_read_only_never_reaches_the_network"),
+    # difetti P5 D10: all'indagatore la riga tecnica, ma senza cartella dell'utente, credenziali negli indirizzi e
+    # chiavi; all'utente il testo dell'AI senza nomi di eccezioni
+    Guard("errori-difetti-p5-d10", "searchjob/actions/service.py",
+          'return _scrub(" ".join(_HOME.sub("~", text).split()))', 'return _scrub(" ".join(text.split()))',
+          "tests/actions/test_messages.py"),
+    Guard("errori-difetti-p5-d10", "searchjob/actions/service.py",
+          '+ r"(?![\\w.-])", re.I)', '+ r"(?![\\w.-])")', "tests/actions/test_messages.py"),
+    Guard("errori-difetti-p5-d10", "searchjob/core/db.py",
+          "hide_parameters=True,", "hide_parameters=False,", "tests/actions/test_messages.py"),
+    Guard("errori-difetti-p5-d10", "searchjob/actions/service.py",
+          'text = _SQL_VALUES.sub("[parameters: •••]", text)', "text = text", "tests/actions/test_messages.py"),
+    Guard("errori-difetti-p5-d10", "searchjob/actions/service.py",
+          '|IMAP4(?:_SSL)?\\.(?:error|abort|readonly)|gaierror|herror)")', ')")', "tests/actions/test_messages.py"),
+    Guard("errori-difetti-p5-d10", "searchjob/actions/service.py",
+          '_EMAIL.sub("<EMAIL>", redact(_URL_USER.sub(r"\\1•••@", text)))', '_EMAIL.sub("<EMAIL>", text)',
+          "tests/actions/test_messages.py"),
+    Guard("errori-difetti-p5-d10", "searchjob/actions/investigate.py",
+          "out[key] = without_exception_names(out[key])", "out[key] = out[key]",
+          "tests/actions/test_investigate_log.py"),
+    # rifiniture fonti-mappa: tetto di Transitous (filtro delle 24 ore sui tempi salvati e i due lock)
+    Guard("errori-fonti-mappa", "searchjob/commute/routing.py",
+          ", col(RouteCache.computed_at) > transit.window_start()", "",
+          "tests/commute/test_transit_guards.py::test_saved_times_query_keeps_only_the_last_24_hours"),
+    Guard("errori-fonti-mappa", "searchjob/commute/transit.py",
+          "with _cap_lock:\n        if _count(saved) >= DAILY_CAP:",
+          "if True:\n        if _count(saved) >= DAILY_CAP:",
+          "tests/commute/test_transit_guards.py::test_second_request_waits_for_the_cap_count"),
+    Guard("errori-fonti-mappa", "searchjob/commute/transit.py", "with _gap_lock:", "if True:",
+          "tests/commute/test_transit_guards.py::test_second_request_does_not_overlap_the_one_second_gap"),
+    # collaudo C0c: nessun invio senza «Conferma» sull'anteprima mostrata (errori-collaudo 1 e 2)
+    Guard("errori-collaudo 1", "searchjob/applications/send.py", "if shown.id != preview_id:", "if False:",
+          "tests/applications/test_send_confirmation.py::test_a_send_needs_the_preview_that_was_shown"),
+    Guard("errori-collaudo 1", "searchjob/applications/quick_apply.py",
+          "if existing.status == preview_mod.KIND and prepared is None:", "if False:",
+          "tests/applications/test_send_confirmation.py::test_a_apply_route_never_sends_the_email_without_a_confirmation"),
+    Guard("errori-collaudo 1", "searchjob/applications/quick_apply.py", "if not send_now:  #", "if False:  #",
+          "tests/applications/test_send_confirmation.py::test_a_apply_route_never_sends_the_email_without_a_confirmation"),
+    Guard("errori-collaudo 2", "searchjob/applications/send.py", "submit=True, url=shown.recipient)", "submit=True)",
+          "tests/applications/test_send_confirmation.py::test_b_send_opens_the_form_page_shown_in_the_preview"),
+    Guard("errori-collaudo 2", "searchjob/applications/forms/run.py", "url = url or JobPosting", "url = JobPosting",
+          "tests/applications/test_send_confirmation.py::test_b_form_task_opens_the_url_it_was_given"),
+    # regola 165 (ripetuta in 724 e 727): i filtri riconoscono ogni eccezione caricata, non solo un elenco di suffissi;
+    # l'errore di uno strumento arriva al modello dell'assistente senza nomi da ripetere all'utente
+    Guard("165 727", "searchjob/actions/service.py",
+          'text = name.sub(lambda m: "" if m[0].endswith(":") else "errore", paren.sub("", text))', "text = text",
+          "tests/test_error_rules_165.py"),
+    Guard("165 727", "searchjob/actions/service.py",
+          "    if match := lead.match(text):", "    if match := None:", "tests/test_error_rules_165.py"),
+    Guard("724", "searchjob/assistant/tools.py",
+          "{without_exception_names(str(exc))[:200]}", "{str(exc)[:200]}", "tests/assistant/test_status_tool.py"),
+]
+
+
+def _pytest(root: Path, tests: list[str]) -> int:
+    env = {**os.environ, "PYTHONDONTWRITEBYTECODE": "1"}  # niente .pyc del file mutato
+    return subprocess.run([sys.executable, "-m", "pytest", "-q", "-x", "-p", "no:cacheprovider", *tests], cwd=root,
+                          env=env, capture_output=True, timeout=600, check=False).returncode
+
+
+def _backup(path: Path) -> Path:
+    return path.with_name(path.name + ".mutazione")
+
+
+def _restore(path: Path) -> None:
+    _backup(path).replace(path)
+
+
+def _recover(guards: list[Guard], root: Path) -> list[str]:
+    """Una copia rimasta vuol dire che un giro è stato interrotto: il file torna com'era, a meno che nel frattempo
+    sia stato cambiato (allora non si sovrascrive e si segnala)."""
+    found = []
+    for file in dict.fromkeys(g.file for g in guards):
+        path = root / file
+        if not _backup(path).is_file():
+            continue
+        saved = _backup(path).read_bytes().decode("utf-8")
+        current = path.read_bytes().decode("utf-8")
+        mutated = {saved.replace(g.original, g.mutated) for g in guards if g.file == file}
+        if current == saved or current in mutated:
+            _backup(path).replace(path)
+            sys.stderr.write(f"mutazioni: ripristinato {file} dopo un giro interrotto\n")
+        else:
+            found.append(f"{file}: è rimasta la copia {_backup(path).name} ma il file è cambiato: controlla a mano")
+    return found
+
+
+def run(guards: list[Guard], root: Path = BACKEND) -> list[str]:
+    """I problemi trovati; elenco vuoto = ogni mutazione è rilevata."""
+    if stale := _recover(guards, root):
+        return stale
+    # prima sugli originali: un test rotto o inesistente farebbe sembrare «rilevata» ogni mutazione
+    if _pytest(root, sorted({g.test for g in guards})) != 0:
+        return ["i test delle guardie falliscono già sul codice originale"]
+    found = []
+    for guard in guards:
+        path = root / guard.file
+        source = path.read_bytes()
+        text = source.decode("utf-8")
+        if text.count(guard.original) != 1:
+            found.append(f"{guard.file} (errori {guard.errors}): il testo originale non compare una volta sola")
+            continue
+        _backup(path).write_bytes(source)  # su disco prima di mutare: sopravvive a un processo ucciso
+        try:
+            path.write_bytes(text.replace(guard.original, guard.mutated).encode("utf-8"))
+            code = _pytest(root, [guard.test])
+        finally:
+            _restore(path)
+        if code != 1:  # 1 = test falliti; 0 = verde senza la guardia; altro = il test non è partito
+            found.append(f"{guard.file} (errori {guard.errors}): mutazione NON rilevata da {guard.test} "
+                         f"(pytest {code})")
+    return found
+
+
+def main() -> int:
+    found = run(GUARDS)
+    for problem in found:
+        sys.stderr.write(problem + "\n")
+    if not found:
+        sys.stdout.write(f"mutazioni: {len(GUARDS)} guardie su {len(GUARDS)} rilevate\n")
+    return 1 if found else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

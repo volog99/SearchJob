@@ -1,8 +1,9 @@
 import uuid
+from datetime import date
 
 from fastapi.testclient import TestClient
 
-from searchjob.core import files
+from searchjob.core import clock, files
 from searchjob.core.config import settings
 from searchjob.core.vault import vault
 from tests.utils.docs import make_pdf
@@ -15,7 +16,7 @@ def test_upload_and_list(client: TestClient, normal_user_token_headers: dict[str
     vault.reset()
     vault.setup("password-test")
     h = normal_user_token_headers
-    pid = client.post(f"{API}/profiles/", json={"name": f"Up {uuid.uuid4().hex[:6]}"}, headers=h).json()["id"]
+    pid = client.post(f"{API}/profiles/", json={"name": f"Up {uuid.uuid4().hex[:12]}"}, headers=h).json()["id"]
     r = client.post(f"{API}/profiles/{pid}/documents", headers=h,
                     files=[("files", ("cv.pdf", make_pdf(["Ciao"]), "application/pdf")),
                            ("files", ("altro.pdf", make_pdf(["Due"]), "application/pdf"))])
@@ -27,7 +28,7 @@ def test_upload_and_list(client: TestClient, normal_user_token_headers: dict[str
 
 def test_upload_requires_unlocked_vault(client: TestClient, normal_user_token_headers: dict[str, str]) -> None:
     h = normal_user_token_headers
-    pid = client.post(f"{API}/profiles/", json={"name": f"Locked {uuid.uuid4().hex[:6]}"}, headers=h).json()["id"]
+    pid = client.post(f"{API}/profiles/", json={"name": f"Locked {uuid.uuid4().hex[:12]}"}, headers=h).json()["id"]
     vault.lock()
     r = client.post(f"{API}/profiles/{pid}/documents", headers=h, files=[("files", ("cv.pdf", b"%PDF", "application/pdf"))])
     assert r.status_code == 409
@@ -37,7 +38,7 @@ def test_proposal_endpoints_ownership(client: TestClient, normal_user_token_head
     from searchjob.profiles.proposals import Proposal
 
     h = normal_user_token_headers
-    pid = client.post(f"{API}/profiles/", json={"name": f"Prop {uuid.uuid4().hex[:6]}"}, headers=h).json()["id"]
+    pid = client.post(f"{API}/profiles/", json={"name": f"Prop {uuid.uuid4().hex[:12]}"}, headers=h).json()["id"]
     import uuid as _uuid
 
     prop = Proposal(profile_id=_uuid.UUID(pid), patch={"op": "add", "path": "skills", "value": {"name": "WMS"},
@@ -58,7 +59,7 @@ def test_archive_download_and_pair(client: TestClient, normal_user_token_headers
     vault.reset()
     vault.setup("password-test")
     h = normal_user_token_headers
-    pid = client.post(f"{API}/profiles/", json={"name": f"Arch {uuid.uuid4().hex[:6]}"}, headers=h).json()["id"]
+    pid = client.post(f"{API}/profiles/", json={"name": f"Arch {uuid.uuid4().hex[:12]}"}, headers=h).json()["id"]
     a, b = client.post(f"{API}/profiles/{pid}/documents", headers=h, files=[
         ("files", ("fronte.png", make_png(), "image/png")),
         ("files", ("retro.pdf", make_pdf(["retro"]), "application/pdf"))]).json()
@@ -71,3 +72,19 @@ def test_archive_download_and_pair(client: TestClient, normal_user_token_headers
     groups = client.get(f"{API}/profiles/{pid}/archive", headers=h).json()
     assert groups[0]["category"] == "identita" and all(w == [] for w in groups[0]["warnings"].values())
     assert client.get(f"{API}/profiles/{pid}/archive?q=retro", headers=h).json()[0]["documents"][0]["original_name"] == "retro.pdf"
+
+
+def test_archive_expiry_uses_rome_day(client: TestClient, normal_user_token_headers: dict[str, str], db, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    """SB3: «Scaduto» e «Scade presto» contano dal giorno a Roma, non da quello del PC."""
+    from searchjob.documents.models import Document
+
+    monkeypatch.setattr(clock, "today_rome", lambda now=None: date(2026, 1, 16))
+    h = normal_user_token_headers
+    pid = client.post(f"{API}/profiles/", json={"name": f"Scad {uuid.uuid4().hex[:12]}"}, headers=h).json()["id"]
+    docs = [Document(profile_id=uuid.UUID(pid), sha256=f"{n:064d}", original_name=f"{name}.pdf", storage_path=f"finto/{n}",
+                     category="lavoro", expiry=expiry)
+            for n, (name, expiry) in enumerate([("ieri", date(2026, 1, 15)), ("oggi", date(2026, 1, 16))])]
+    db.add_all(docs)
+    db.commit()
+    group = client.get(f"{API}/profiles/{pid}/archive", headers=h).json()[0]
+    assert group["warnings"] == {str(docs[0].id): ["Scaduto"], str(docs[1].id): ["Scade presto"]}

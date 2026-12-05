@@ -1,21 +1,22 @@
 import uuid
+from dataclasses import asdict
 from datetime import datetime
 from typing import Any, Literal
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
-from sqlmodel import Session
+from sqlmodel import Session, select
 
-from searchjob.api.deps import CurrentUser, SessionDep
+from searchjob.api.deps import CurrentUser, SessionDep, get_current_user
 from searchjob.core import tasks
 from searchjob.jobs import discovery, find_sources, rawdata
 from searchjob.jobs.models import Source
 from searchjob.jobs.sources import (
     KEY_SOURCES,
-    ensure_default_sources,
     missing_key,
     validate_source_config,
 )
+from searchjob.jobs.sources.ats import companies as ats_companies
 from searchjob.jobs.sources.base import SourceKind
 from searchjob.jobs.sources.recipe_page import AI_READING
 from searchjob.models import Message
@@ -60,10 +61,12 @@ class SourceOut(BaseModel):
 
 @router.get("/profiles/{profile_id}/sources", response_model=list[SourceOut])
 def list_sources(profile_id: uuid.UUID, session: SessionDep, user: CurrentUser) -> list[SourceOut]:
+    # solo lettura (regole 68 e 110): le fonti predefinite nascono con il profilo e all'avvio
     profile = get_owned_profile(session, user, profile_id)
     reasons = {kind: missing_key(kind) for kind in KEY_SOURCES}
+    sources = session.exec(select(Source).where(Source.profile_id == profile.id)).all()
     return [SourceOut(**s.model_dump(), key_missing=reasons.get(s.kind))
-            for s in ensure_default_sources(session, profile.id)]
+            for s in sorted(sources, key=lambda s: s.created_at)]
 
 
 @router.post("/profiles/{profile_id}/sources", response_model=Source)
@@ -134,6 +137,19 @@ def add_by_hand(profile_id: uuid.UUID, body: ManualSourceIn, session: SessionDep
         return find_sources.add_by_hand(session, profile, body.url)
     except ValueError as exc:
         raise HTTPException(422, str(exc)) from None
+
+
+class AtsCompanyOut(BaseModel):
+    name: str
+    vendor: str
+    url: str
+
+
+@router.get("/sources/ats-companies", response_model=list[AtsCompanyOut],
+            dependencies=[Depends(get_current_user)])
+def search_ats_companies(q: str = "") -> list[AtsCompanyOut]:
+    """Proposte per «Aggiungi a mano»: l'indirizzo ATS di un'azienda cercata per nome. Non aggiunge fonti."""
+    return [AtsCompanyOut(**asdict(c)) for c in ats_companies.search(q[:100])]
 
 
 class RelearnIn(BaseModel):

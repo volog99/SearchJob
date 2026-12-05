@@ -82,19 +82,23 @@ def test_summary_counts(db: Session, profile: Profile) -> None:
     db.add(JobMatch(job_id=job.id, profile_id=profile.id, score=88))
     a = _sent_app(db, profile, status="colloquio", interview_at=datetime.now(UTC) + timedelta(days=3))
     _sent_app(db, profile, status="pronta")
+    preview = _sent_app(db, profile, status="anteprima")  # C0c: da inviare, mai contata come inviata
+    preview.sent_at = None
+    db.add(preview)
     _sent_app(db, profile, days=40, status="inviata")  # fuori dalla settimana
     db.add(ApplicationEvent(application_id=a.id, kind="risposta_colloquio", detail="x"))
     db.commit()
     s = weekly_summary(db, profile, datetime.now(UTC) - timedelta(days=7))
     assert (s["annunci_trovati"], s["sopra_soglia"], s["candidature_inviate"], s["risposte"], s["colloqui"]) == \
-        (4, 1, 2, 1, 1)  # 4 annunci creati in settimana (anche quelli delle candidature)
+        (5, 1, 2, 1, 1)  # 5 annunci creati in settimana (anche quelli delle candidature)
     assert any("conferma" in p.lower() for p in s["prossimi_passi"])
+    assert any(p.startswith("1 candidatura da inviare") for p in s["prossimi_passi"])
 
 
 def test_summary_email_only_when_enabled(db: Session, profile: Profile, monkeypatch: pytest.MonkeyPatch) -> None:
     vault.reset()
     vault.setup("password-test")
-    address = f"finto-{uuid.uuid4().hex[:6]}@example.com"
+    address = f"finto-{uuid.uuid4().hex[:12]}@example.com"
     vault.put_secret(f"smtp:{address}", "segreta")
     db.add(MailAccount(address=address, owner_id=profile.owner_id, smtp_host="smtp.example.com"))
     db.commit()
@@ -126,7 +130,7 @@ def test_empty_profile_summary_no_crash(db: Session, profile: Profile) -> None:
 def test_notifications_api_and_ownership(client: Any, superuser_token_headers: dict[str, str],
                                          normal_user_token_headers: dict[str, str], db: Session) -> None:
     h = superuser_token_headers
-    pid = client.post(f"{API}/profiles/", json={"name": f"Campanella {uuid.uuid4().hex[:6]}"}, headers=h).json()["id"]
+    pid = client.post(f"{API}/profiles/", json={"name": f"Campanella {uuid.uuid4().hex[:12]}"}, headers=h).json()["id"]
     note = notify(db, uuid.UUID(pid), "colloquio", "Colloquio con Acme", link="/candidature/x")
     url = f"{API}/profiles/{pid}/notifications"
     assert client.get(url, headers=normal_user_token_headers).status_code == 404

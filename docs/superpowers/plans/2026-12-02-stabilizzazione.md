@@ -57,7 +57,7 @@ sezione dei contratti.
 
 ## Stabilità 2 (05/12/2026)
 
-**Stato:** ok dell'utente il 05/12/2026; in esecuzione. Fonte: `docs/idee/quaderno.md`, «Lavori aperti per la
+**Stato:** chiusa il 05/12/2026 (SB1 #83, SB3 #84, SB2 #87; errori riuniti in `errori.md`). Ok dell'utente il 05/12/2026. Fonte: `docs/idee/quaderno.md`, «Lavori aperti per la
 stabilità». Cinque lavori, ognuno dalla causa vera (debug sistematico) con un test rosso prima della correzione.
 Regia nella sessione principale, una tappa per subagent `esecutore-tappa` in un worktree, poi `revisore-pr` sul diff
 (un difetto HIGH blocca). Errori nuovi in `docs/ottimizzazione/errori-stabilita2-<tappa>.md`.
@@ -74,6 +74,6 @@ Chiusura del blocco: `py -3 -I scripts/riunisci_errori.py` (riunisce anche `erro
 ### Registro di Stabilità 2
 | Tappa | PR | Esito |
 |---|---|---|
-| SB1 | — | da fare |
-| SB2 | — | da fare |
-| SB3 | — | da fare |
+| SB1 | #83 | Fatta: i controlli delle regole 20 e 69 risolvono gli import (`import x as z`, `from x import y`) e `timeout=None` conta come assente. 6 test di contratto con falsi positivi, 6 mutazioni rilevate; nessuna chiamata dell'app da correggere (23 di rete, 48 di file, 6 sottoprocessi già a posto). |
+| SB2 | #87 | Fatta: `list_jobs` ricalcola le etichette su copie (salvate a fine ricerca e ogni ora da `jobs/freshness.py`), fonti predefinite create al POST del profilo e all'avvio, `EXEMPT` tolto. Resta `get_settings`, che scrive alla prima lettura (quaderno). |
+| SB3 | #84 | Fatta: DTZ011 accesa, 8 `date.today()` diventano `clock.today_rome()` con test a ora fissa (più SFL, qualità del CV, avvisi email e il controllo `test_rome_today_rule.py`). Cache del catalogo: causa il solo `st_mtime` (scatti di ~15 ms su Windows), chiave `(st_mtime_ns, st_size)` più invalidazione in `save_yaml`; `test_user_sites` 30/30. |

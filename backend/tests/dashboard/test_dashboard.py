@@ -100,6 +100,16 @@ def test_todo_top_jobs_and_system(db: Session, profile: Profile) -> None:
     assert out.system.tokens_month == 1200
 
 
+def test_todo_preview_waiting_for_send(db: Session, profile: Profile) -> None:
+    """C0c: una candidatura in anteprima è «Da inviare» nelle cose da fare, con il collegamento alla candidatura."""
+    job = _job(db, profile, days_ago=1, score=80)
+    app = Application(profile_id=profile.id, job_id=job.id, status="anteprima")
+    db.add(app)
+    db.commit()
+    todo = [t for t in dashboard(db, profile, days=30, pertinent_only=False, now=NOW).todo if t.kind == "da_inviare"]
+    assert len(todo) == 1 and "«Conferma»" in todo[0].text and todo[0].link == f"/candidature?app={app.id}"
+
+
 def test_todo_source_to_configure(db: Session, profile: Profile) -> None:
     db.add(Source(profile_id=profile.id, kind="jooble", name="Jooble", status="da_configurare",
                   last_error="Jooble: inserisci la chiave API"))

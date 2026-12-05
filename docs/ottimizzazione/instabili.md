@@ -1,0 +1,13 @@
+# Test instabili
+
+Annotati da `scripts/unisci-tappa.sh` quando un solo controllo è rosso e il suo rilancio (uno solo) è verde.
+Un test che compare la seconda volta va nel piano di stabilità. La causa si scrive a mano quando è nota.
+
+| Test | Date | Controlli | Causa |
+|---|---|---|---|
+| tests/catalog/test_user_sites.py::test_page_and_reason_are_optional_and_saved_only_when_present | 05/12/2026 | Backend, tipi, lint e build (windows-latest) | non nota (PR #78, run 47502174105 tentativo 1) |
+| tests/manutenzione.spec.ts › la pulizia mostra cosa cancella e senza conferma non cancella nulla | 04/12/2026 | E2E windows-latest (giro 1) | `net::ERR_NO_BUFFER_SPACE` di Chromium su Windows (run 47403145097) |
+| tests/annunci-scartati.spec.ts › «Scartati (N)» mostra motivo, data e «Ripristina» | 05/12/2026 | E2E windows-latest (giro 3) | `net::ERR_NO_BUFFER_SPACE` su Windows, come la riga sopra: stessa causa, da mettere nella stabilità (PR #85, run 47512592569) |
+| tests/documents/test_ingest.py::test_image_without_tesseract_marks_da_verificare | 05/12/2026 | Backend, tipi, lint e build (windows-latest) | database dei test condiviso tra file; corretta in P4-bis (`errori-P4bis.md`, voce 4) |
+| tests/sources-find.spec.ts › scheda Fonti: cerca, impara con conferma del costo e aggiungi a mano | 05/12/2026 | E2E windows-latest (giro 3) | body inviato con `roles: []` e `zone: null` (riga 110); ipotesi non verificata: campi riempiti prima che arrivino le preferenze, poi sovrascritti (PR #85, run 47515112483 tentativo 1) |
+| tests/mappa.spec.ts › mappa: punti colorati per tragitto, clic → scheda, tessere senza dati del profilo | 05/12/2026 | E2E windows-latest (giro 2) | «Apri Aziende» non trovato (riga 110), verde al rilancio (PR #124, run 47557046140 tentativo 1): il cambio dell'URL alla scelta dell'annuncio avviava una View Transition che si mangiava il clic dopo; corretta nelle rifiniture fonti-mappa (voce 734, non riprodotta: dedotta da log, schermata e codice). #104 corretto in F3, voce 730 |

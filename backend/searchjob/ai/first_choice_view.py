@@ -10,7 +10,7 @@ import uuid
 from pydantic import BaseModel
 from sqlmodel import Session, col, select
 
-from searchjob.ai import first_choice, roles, runner, subscription
+from searchjob.ai import first_choice, preferred, roles, runner, subscription
 from searchjob.ai.models import AiSettings, ProviderConnection, RoleSetting
 from searchjob.ai.recommend import recommend
 from searchjob.core import tasks
@@ -52,9 +52,13 @@ def _options(spec: roles.RoleSpec, conns: list[ProviderConnection]) -> list[Firs
     return sorted(out, key=lambda o: not o.local)  # prima i modelli sul PC (ordinamento stabile)
 
 
-def _recommended(session: Session, spec: roles.RoleSpec,
-                 options: list[FirstChoiceOption]) -> FirstChoiceOption | None:
-    """Il modello locale se c'è, altrimenti il consigliato del ruolo."""
+def _recommended(session: Session, spec: roles.RoleSpec, options: list[FirstChoiceOption],
+                 conns: list[ProviderConnection]) -> FirstChoiceOption | None:
+    """Il predefinito installato del ruolo; poi il modello locale se c'è, altrimenti il consigliato del ruolo."""
+    ready = {c.id for c in preferred.connections(session, spec.name, conns)}
+    for o in options:
+        if o.model == preferred.PREFERRED.get(spec.name) and o.connection_id in ready:
+            return o
     if not options or options[0].local:
         return options[0] if options else None
     level = spec.requirements.level or (session.get(AiSettings, 1) or AiSettings()).level
@@ -75,7 +79,7 @@ def entries(session: Session, user: User) -> list[FirstChoiceOut]:
         if options:
             out.append(FirstChoiceOut(role=role, label=spec.label, functions=first_choice.FUNCTIONS[role],
                                       chosen=not first_choice.is_pending(session.get(RoleSetting, role)),
-                                      recommended=_recommended(session, spec, options), options=options))
+                                      recommended=_recommended(session, spec, options, conns), options=options))
     return out
 
 

@@ -23,6 +23,7 @@ from searchjob.models import User
 from searchjob.privacy.pseudonymize import PiiMap, pseudonymize
 from searchjob.profiles.models import Profile
 from searchjob.profiles.sheet import Sheet, split_name
+from tests.applications.clicks import apply_and_send
 from tests.fakes.fake_mailer import FakeMailer
 from tests.fakes.fake_provider import FakeProvider
 from tests.utils.docs import make_pdf
@@ -123,7 +124,7 @@ def test_retry_after_fixing_cause(apply_env) -> None:  # type: ignore[no-untyped
     first = qa.quick_apply(db, apply_env["profile"], apply_env["job"].id, accept_risk=True)
     assert "account email" in (first.reason or "")
     _account(db, apply_env["owner"].id)
-    second = qa.quick_apply(db, apply_env["profile"], apply_env["job"].id, accept_risk=True)
+    second = apply_and_send(db, apply_env["profile"], apply_env["job"].id, accept_risk=True)
     assert second.status == "inviata" and second.id == first.id
 
 
@@ -141,7 +142,7 @@ def test_unexpected_error_becomes_serve_intervento(apply_env, monkeypatch) -> No
 
 # 5 — account email per utente
 def test_mail_account_of_other_user_never_used(apply_env, db: Session) -> None:  # type: ignore[no-untyped-def]
-    other = User(email=f"altro-{uuid.uuid4().hex[:6]}@x.it", hashed_password="x")
+    other = User(email=f"altro-{uuid.uuid4().hex[:12]}@x.it", hashed_password="x")
     db.add(other)
     db.commit()
     _account(db, other.id, "altro@mail.it")
@@ -169,7 +170,7 @@ def test_reanalyze_endpoint_requeues(client: TestClient, normal_user_token_heade
     vault.reset()
     vault.setup("password-test")
     h = normal_user_token_headers
-    pid = client.post(f"{API}/profiles/", json={"name": f"Rianalisi {uuid.uuid4().hex[:6]}"}, headers=h).json()["id"]
+    pid = client.post(f"{API}/profiles/", json={"name": f"Rianalisi {uuid.uuid4().hex[:12]}"}, headers=h).json()["id"]
     doc = client.post(f"{API}/profiles/{pid}/documents", headers=h,
                       files=[("files", ("cv.pdf", make_pdf(["testo"]), "application/pdf"))]).json()[0]
     r = client.post(f"{API}/documents/{doc['id']}/analyze", headers=h)
@@ -198,7 +199,7 @@ def test_download_unicode_filename(client: TestClient, normal_user_token_headers
     vault.reset()
     vault.setup("password-test")
     h = normal_user_token_headers
-    pid = client.post(f"{API}/profiles/", json={"name": f"Uni {uuid.uuid4().hex[:6]}"}, headers=h).json()["id"]
+    pid = client.post(f"{API}/profiles/", json={"name": f"Uni {uuid.uuid4().hex[:12]}"}, headers=h).json()["id"]
     doc = client.post(f"{API}/profiles/{pid}/documents", headers=h,
                       files=[("files", ("CV – Rossi.pdf", make_pdf(["x"]), "application/pdf"))]).json()[0]
     r = client.get(f"{API}/documents/{doc['id']}/download", headers=h)

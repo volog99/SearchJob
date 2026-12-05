@@ -13,6 +13,7 @@ from searchjob.commute.service import CommuteOut, commute_for, minutes_for
 from searchjob.core import tasks
 from searchjob.documents.models import RESERVED, Document
 from searchjob.jobs import (
+    freshness,  # anche il salvataggio periodico delle etichette di età
     learning,
     manual,  # noqa: F401  (registra il task job.import)
     search,
@@ -67,23 +68,10 @@ def list_jobs(profile_id: uuid.UUID, session: SessionDep, user: CurrentUser) -> 
     profile = get_owned_profile(session, user, profile_id)
     jobs = session.exec(select(Job).where(Job.profile_id == profile.id, Job.source != "spontanea")).all()
     minutes = minutes_for(session, profile, {j.id: JobPosting.model_validate(j.data or {}) for j in jobs})
-    out = [JobWithMatch(job=j, match=session.get(JobMatch, j.id), commute_minutes=minutes.get(j.id))
+    matches = freshness.fresh_matches(session, jobs)  # etichette di età ricalcolate su copie: la GET non scrive
+    out = [JobWithMatch(job=j, match=matches.get(j.id), commute_minutes=minutes.get(j.id))
            for j in jobs]  # le spontanee non sono annunci
-    from searchjob.jobs.staleness import refresh_labels, same_text_cities
-    from searchjob.settings.service import get_settings
-
-    cfg, now = get_settings(session), datetime.now(UTC)
-    cities = same_text_cities([x.job.data or {} for x in out])  # stesso testo in più città (T8)
-    changed = [x.match for x, n in zip(out, cities, strict=True)
-               if x.match and refresh_labels(x.match, x.job.data or {}, now, cfg, active=x.job.active,
-                                             source=x.job.source, cities=n)]
-    result = sorted(out, key=lambda x: -(x.match.score if x.match else -1))
-    if changed:
-        payload = [x.model_dump() for x in result]  # prima del commit: dopo, gli oggetti scaduti perdono i campi
-        session.add_all(changed)
-        session.commit()
-        return [JobWithMatch.model_validate(p) for p in payload]
-    return result
+    return sorted(out, key=lambda x: -(x.match.score if x.match else -1))
 
 
 @router.get("/commute/fuel-prices", response_model=list[FuelAverage])
@@ -94,12 +82,23 @@ def fuel_prices(session: SessionDep, _: CurrentUser) -> list[FuelAverage]:
 
 @router.get("/profiles/{profile_id}/jobs/{job_id}/commute", response_model=CommuteOut)
 def job_commute(profile_id: uuid.UUID, job_id: uuid.UUID, session: SessionDep, user: CurrentUser) -> CommuteOut:
-    """Tragitto reale per la scheda annuncio (spec Tragitto reale §3): calcolato e salvato alla prima apertura."""
+    """Tragitto già salvato per la scheda annuncio; se manca, `pending` e lo calcola il POST."""
+    return _commute(profile_id, job_id, session, user, read_only=True)
+
+
+@router.post("/profiles/{profile_id}/jobs/{job_id}/commute", response_model=CommuteOut)
+def compute_commute(profile_id: uuid.UUID, job_id: uuid.UUID, session: SessionDep, user: CurrentUser) -> CommuteOut:
+    """Tragitto reale (spec Tragitto reale §3): calcola e salva il percorso che manca."""
+    return _commute(profile_id, job_id, session, user, read_only=False)
+
+
+def _commute(profile_id: uuid.UUID, job_id: uuid.UUID, session: Session, user: CurrentUser,
+             *, read_only: bool) -> CommuteOut:
     profile = get_owned_profile(session, user, profile_id)
     job = session.get(Job, job_id)
     if job is None or job.profile_id != profile.id:
         raise HTTPException(404, "Annuncio non trovato")
-    return commute_for(session, profile, JobPosting.model_validate(job.data or {}))
+    return commute_for(session, profile, JobPosting.model_validate(job.data or {}), read_only=read_only)
 
 
 @router.get("/profiles/{profile_id}/jobs/export", response_class=Response,

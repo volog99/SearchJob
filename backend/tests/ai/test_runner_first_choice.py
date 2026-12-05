@@ -6,6 +6,7 @@ cloud come prima (non regressione). Provider finti, nessun token.
 """
 
 import shutil
+import uuid
 from datetime import UTC, datetime
 
 import pytest
@@ -13,7 +14,7 @@ import pytest
 from searchjob.ai import roles as roles_mod
 from searchjob.ai import runner
 from searchjob.ai.models import RoleSetting
-from searchjob.privacy.destination import Data
+from searchjob.privacy.destination import Consent, Data
 from tests.ai.test_runner import _conn, env  # noqa: F401  (fixture condivisa)
 from tests.fakes.fake_provider import FakeProvider
 
@@ -81,11 +82,30 @@ def test_after_the_choice_the_poster_goes_to_the_cloud(photo) -> None:  # type: 
     assert cloud.sent_images() == [JPEG]
 
 
-@pytest.mark.parametrize("ocr", ["ATT3ST4T0 di Marco Bianchi", ""])
-def test_text_only_photo_gets_the_text_only_procedure(photo, ocr) -> None:  # type: ignore[no-untyped-def]
+def test_text_only_with_empty_ocr_sends_nothing(photo) -> None:  # type: ignore[no-untyped-def]
     _choose(photo)
     cloud = _cloud(photo)
-    runner.run_role(PHOTO, {"testo_ocr": ocr}, profile_id=photo["profile"].id, session=photo["db"],
+    with pytest.raises(runner.AllModelsFailed, match="serve l'immagine"):
+        runner.run_role(PHOTO, {"testo_ocr": " "}, profile_id=photo["profile"].id, session=photo["db"],
+                        images=[JPEG], data=Data.PERSONAL_IMAGE)
+    assert cloud.calls == []
+
+
+def test_text_only_of_only_mrz_lines_sends_nothing(photo) -> None:  # type: ignore[no-untyped-def]
+    _choose(photo)
+    cloud, doc = _cloud(photo), uuid.uuid4()
+    mrz = chr(10).join(("C<ITACA00000AA0<<<<<<<<<<<<<<<", "8001014M3001019ITA<<<<<<<<<<<0"))
+    with pytest.raises(runner.AllModelsFailed, match="serve l'immagine"):
+        runner.run_role(PHOTO, {"testo_ocr": mrz}, profile_id=photo["profile"].id, session=photo["db"],
+                        images=[JPEG], data=Data.IDENTITY_IMAGE, document_id=doc,
+                        consents=(Consent("identita", doc),))
+    assert cloud.calls == []
+
+
+def test_text_only_photo_gets_the_text_only_procedure(photo) -> None:  # type: ignore[no-untyped-def]
+    _choose(photo)
+    cloud = _cloud(photo)
+    runner.run_role(PHOTO, {"testo_ocr": "ATT3ST4T0 di Marco Bianchi"}, profile_id=photo["profile"].id, session=photo["db"],
                     images=[JPEG], data=Data.PERSONAL_IMAGE)
     assert cloud.sent_images() == [] and "Solo il testo dell'OCR" in cloud.calls[0]["system"]
     assert "Marco" not in cloud.sent_text()

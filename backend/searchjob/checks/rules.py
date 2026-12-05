@@ -8,7 +8,7 @@ from typing import Any
 from sqlmodel import Session, select
 
 from searchjob.checks.models import Finding
-from searchjob.core import tasks
+from searchjob.core import clock, tasks
 from searchjob.documents import sensitivity
 from searchjob.documents.models import JOB_FILE, SENSITIVE, Document
 from searchjob.profiles import Sheet, normalize_name
@@ -103,7 +103,7 @@ def _other_sources(session: Session, profile_id: uuid.UUID) -> list[tuple[str, d
 
 
 def _ai_findings(session: Session, profile: Profile, sheet: Sheet) -> list[Finding]:
-    from searchjob.ai.runner import AllModelsFailed, run_role
+    from searchjob.ai.runner import AllModelsFailed, checks_level, run_role
 
     if not (sheet.work or sheet.education or sheet.skills):
         return []
@@ -117,7 +117,7 @@ def _ai_findings(session: Session, profile: Profile, sheet: Sheet) -> list[Findi
     try:
         result = run_role("revisore", {"scheda": sheet.model_dump(mode="json", exclude_none=True),
                                        "documenti": texts[:5]}, profile_id=profile.id, session=session,
-                          level="economico")  # controlli di forma: basta il modello economico
+                          level=checks_level(session))  # di forma: economico, salvo «qualita» in automatico
     except AllModelsFailed:
         return []
     return [Finding(kind=f["kind"], message=f["message"], fingerprint=f"ai:{f['kind']}:{f['message'][:120]}",
@@ -127,7 +127,7 @@ def _ai_findings(session: Session, profile: Profile, sheet: Sheet) -> list[Findi
 def run_checks(session: Session, profile: Profile, *, use_ai: bool = True, today: date | None = None) -> list[Finding]:
     sheet = Sheet.model_validate(profile.sheet or {})
     found = (career_gaps(sheet) + date_mismatches(sheet, _other_sources(session, profile.id))
-             + expiries(sheet, today or date.today()))
+             + expiries(sheet, today or clock.today_rome()))
     if use_ai:
         found += _ai_findings(session, profile, sheet)
     existing = set(session.exec(select(Finding.fingerprint).where(Finding.profile_id == profile.id)).all())
@@ -143,6 +143,8 @@ def run_checks(session: Session, profile: Profile, *, use_ai: bool = True, today
 
 
 def run_checks_task(payload: dict) -> dict:
+    from searchjob.ai.runner import automatic
+    from searchjob.applications import auto_cap_reached
     from searchjob.core.db import engine
 
     with Session(engine) as session:
@@ -150,7 +152,9 @@ def run_checks_task(payload: dict) -> dict:
         if profile is None:
             return {"skipped": True}
         tasks.report(10, "Controllo scadenze e dati mancanti del profilo")
-        return {"new": len(run_checks(session, profile))}
+        with automatic():  # lavoro in background: conta nella spesa AI automatica
+            # tetto di spesa automatica raggiunto: restano i controlli senza AI
+            return {"new": len(run_checks(session, profile, use_ai=not auto_cap_reached(session)))}
 
 
 tasks.register("profile.checks", run_checks_task)

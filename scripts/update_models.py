@@ -79,7 +79,7 @@ def main(argv: list[str]) -> int:
             print(f"{m['id']}: non confrontato ({'fornitore escluso' if not provider else 'non presente su models.dev'})")
             continue
         if new := changes(m, theirs, rate):
-            print(f"{m['id']}: " + "; ".join(f"{k}: {m.get(k)} → {v}" for k, v in new.items()))
+            print(f"{m['id']}: " + "; ".join(f"{k}: {m.get(k)} -> {v}" for k, v in new.items()))
             if write:
                 text = _write(text, m["id"], new)
     if write:

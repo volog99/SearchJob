@@ -22,18 +22,20 @@ Idee, decisioni e domande aperte delle conversazioni di progettazione: `docs/ide
   stanno nel repo (piano con registro, roadmap), non solo in chat o nella memoria dell'assistente.
 
 ## Flusso per ogni richiesta nuova (regola dell'utente, 11/11/2026)
-Sei fasi in ordine; idea, spec e piano finiscono con un ok esplicito dell'utente.
+Sei fasi in ordine; idea e spec finiscono con un ok esplicito del capo (l'utente), il piano lo approva Carlo, la
+sessione di progettazione (decisione del capo del 05/12/2026).
 Dettagli: `docs/ottimizzazione/processo-di-lavoro.md`.
 1. **Idea:** domande di chiarimento con opzioni e una consigliata; si esplora il codice.
 2. **Riuso:** progetto, `third_party/`, online senza limiti di fonte (`docs/riuso/`). Nessuna dipendenza nuova:
    si copia e si adatta, licenza annotata (GPL/AGPL: regola in «Riuso open source»). Eccezioni approvate: `model2vec` per l'affinità in locale (11/11/2026),
-   Leaflet (BSD-2, copiato) per la mappa degli annunci (12/11/2026), `pytest-xdist` (MIT) solo come dipendenza di
+   Leaflet (BSD-2, copiato) per la mappa degli annunci (12/11/2026) e Leaflet.markercluster (MIT, copiato, 05/12/2026), `pytest-xdist` (MIT) solo come dipendenza di
    sviluppo per `check.sh` (03/12/2026). Un'eccezione nuova si chiede.
 3. **Spec** in `docs/superpowers/specs/`, con le scelte dell'utente e i pezzi di riuso; solo dopo domande e ok.
-4. **Piano:** tappe con una PR ciascuna e registro di avanzamento; si aspetta l'approvazione.
+4. **Piano:** tappe con una PR ciascuna e registro di avanzamento; lo approva Carlo.
 5. **Esecuzione:** la sessione principale fa da regia: ogni tappa va a un subagent nuovo in un worktree, con un
    incarico chiuso. Agenti in parallelo solo su file disgiunti. Una PR unita a `main` per tappa, dopo un
    ricontrollo della CI e, se tocca il codice dell'app, una revisione indipendente del diff (03/12/2026).
+   Le sessioni di regia si avviano con `scripts/avvia-regia.sh` e seguono `docs/ottimizzazione/regia.md`.
 6. **Fine:** `check.sh` completo, prova reale, documenti (anche roadmap e architettura), retrospettiva, niente in sospeso.
 
 ## Ogni task
@@ -45,7 +47,7 @@ Dettagli: `docs/ottimizzazione/processo-di-lavoro.md`.
 3. Il PC resta libero (decisione dell'utente, 03/12/2026): in locale solo il file di test che si sta scrivendo e
    il lint dei file toccati. `check.sh` e `prepr.sh` li esegue GitHub Actions su ogni PR (8 controlli: Linux e
    Windows, 3 giri di E2E ciascuno; repo pubblico, minuti gratis). Niente suite né E2E in locale.
-4. Commit piccoli e descrittivi; push e verifica in CI (`gh pr checks <n> --watch`). `mypy.sh`: gli errori di
+4. Commit piccoli e descrittivi; push e verifica in CI (`scripts/attendi-ci.sh <n>`). `mypy.sh`: gli errori di
    tipo non crescono; `scripts/e2e-schemi.sh`: niente schemi fragili negli E2E.
 5. Con 8 controlli verdi su 8 la PR si unisce a `main` e il branch si cancella. A fine task `main` locale = GitHub, nessun
    branch o worktree rimasto; `main` resta sempre funzionante e pulito.
@@ -96,8 +98,8 @@ Dettagli: `docs/ottimizzazione/processo-di-lavoro.md`.
   al file `# Adattato da <progetto>/<percorso>`.
 - GPL, AGPL e licenze simili (decisione dell'utente, 04/12/2026): si possono usare se ne vale la pena. Prima (a)
   programma esterno chiamato come processo separato, o (b) idea o dati di fatto riscritti da noi; (c) copia del codice
-  solo con l'ok esplicito dell'utente per quel pezzo, perché renderebbe SearchJob GPL/AGPL (oggi il repo non ha un
-  file di licenza). Nella ricerca di riuso ogni pezzo GPL/AGPL indica (a), (b) o (c) e il motivo.
+  solo con l'ok esplicito dell'utente per quel pezzo (SearchJob è AGPL-3.0 dal 05/12/2026: copiarlo non
+  cambia la licenza). Nella ricerca di riuso ogni pezzo GPL/AGPL indica (a), (b) o (c) e il motivo.
 
 ## Regole non negoziabili
 - Nessun testo verso un provider AI cloud senza `privacy.pseudonymize()`.
@@ -113,4 +115,7 @@ Dettagli: `docs/ottimizzazione/processo-di-lavoro.md`.
 Regole Grave o Critico del registro (`docs/ottimizzazione/errori.md`) che nessun controllo automatico fa rispettare;
 le altre citano nel registro il test, il lint o lo script che le controlla.
 - Nei processi lunghi contatori ed errori restano in variabili locali e si assegnano all'oggetto del database alla
-  fine: dopo un commit l'oggetto scade e ciò che vi si accumula si perde (regola 10).
+  fine: dopo un commit l'oggetto scade e ciò che vi si accumula si perde (regola 10; il controllo nei test,
+  `conftest.py::no_lost_json_changes`, vede solo i percorsi che i test eseguono).
+- Gli hook di `.claude/hooks/` valgono solo in Claude Code: con un altro assistente le stesse regole si seguono a mano
+  (elenco in cima a `bash_guard.py` e `stop_guard.py`).

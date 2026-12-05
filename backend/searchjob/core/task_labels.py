@@ -7,6 +7,7 @@ LABELS = {
     "interview.prep": "Preparazione al colloquio", "profile.checks": "Controllo del profilo",
     "cv.refresh": "Aggiornamento del CV", "letter.refresh": "Aggiornamento della lettera",
     "sources.find": "Ricerca di nuove fonti", "backup.run": "Backup dei dati",
+    "affinita.scarica": "Scaricamento del modello di affinità", "devmode.run": "Modifica in modalità sviluppo",
 }
 
 

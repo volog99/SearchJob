@@ -40,7 +40,7 @@ def test_rome_timezone_summer() -> None:
 
 def test_ics_endpoint(client, superuser_token_headers, db: Session) -> None:  # type: ignore[no-untyped-def]
     h = superuser_token_headers
-    pid = client.post(f"{API}/profiles/", json={"name": f"Ics {uuid.uuid4().hex[:6]}"}, headers=h).json()["id"]
+    pid = client.post(f"{API}/profiles/", json={"name": f"Ics {uuid.uuid4().hex[:12]}"}, headers=h).json()["id"]
     job = Job(profile_id=uuid.UUID(pid), data={"title": "Magazziniere", "company": "Acme Finta"})
     db.add(job)
     db.commit()

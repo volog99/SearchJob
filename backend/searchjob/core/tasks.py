@@ -1,17 +1,23 @@
 """Operazioni lunghe in background con stato persistito (analisi, invii, ricerche)."""
 
+import contextlib
 import contextvars
 import logging
 import threading
 import traceback
 import uuid
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
+from contextlib import AbstractContextManager
 from datetime import UTC, datetime, timedelta
-from typing import Any
+from typing import Any, Protocol
 
 import httpx
 from sqlalchemy import JSON, Column
 from sqlmodel import Field, Session, SQLModel, col, select, update
+
+from searchjob.core.errors import friendly, redact
+
+log = logging.getLogger(__name__)
 
 MAX_ATTEMPTS = 3
 # Corsie: un thread ciascuna. Ciò che l'utente aspetta a schermo non attende i lavori lunghi di sfondo,
@@ -51,11 +57,72 @@ _current: contextvars.ContextVar[uuid.UUID | None] = contextvars.ContextVar("tas
 MAX_STEPS = 30
 
 
+class TaskObserver(Protocol):
+    """Chi guarda lavori e pianificazioni (il monitor, che `core` non importa: si registra con `set_observer`).
+    `task` dà la funzione che riceve lo stato finale (`done`, `error`, `queued` = si riprova) e l'eccezione."""
+
+    def task(self, kind: str, attempt: int) -> AbstractContextManager[Callable[[str, BaseException | None], None]]: ...
+
+    def progress(self, percent: int) -> None: ...
+
+    def periodic(self, name: str) -> AbstractContextManager[None]: ...
+
+
+_observer: TaskObserver | None = None
+
+
+def set_observer(observer: TaskObserver | None) -> None:
+    global _observer
+    _observer = observer
+
+
+@contextlib.contextmanager
+def _watched(open_: Callable[[TaskObserver], AbstractContextManager[Any]]) -> Iterator[Any]:
+    """Il contesto dell'osservatore attorno a un lavoro: un suo guasto non cambia né ferma il lavoro, e le eccezioni
+    del lavoro escono invariate. Senza osservatore (o se non si apre) dà None."""
+    observer, watcher, value = _observer, None, None
+    if observer is not None:
+        try:
+            watcher = open_(observer)
+            value = watcher.__enter__()
+        except Exception:  # noqa: BLE001 - il monitor non ferma mai un lavoro
+            log.debug("Osservatore dei lavori non aperto", exc_info=True)
+            watcher, value = None, None
+    try:
+        yield value
+    except BaseException as exc:
+        if watcher is not None:
+            try:
+                watcher.__exit__(type(exc), exc, exc.__traceback__)
+            except Exception:  # noqa: BLE001
+                log.debug("Osservatore dei lavori non chiuso", exc_info=True)
+        raise
+    if watcher is not None:
+        try:
+            watcher.__exit__(None, None, None)
+        except Exception:  # noqa: BLE001
+            log.debug("Osservatore dei lavori non chiuso", exc_info=True)
+
+
+def _tell(fn: Callable[..., None] | None, *args: Any) -> None:
+    """Chiamata all'osservatore che non solleva mai."""
+    if fn is None:
+        return
+    try:
+        fn(*args)
+    except Exception:  # noqa: BLE001
+        log.debug("Osservatore dei lavori non avvisato", exc_info=True)
+
+
 def report(progress: int, detail: str) -> None:
-    """Avanzamento del lavoro in corso (barra con i dettagli). Fuori da un task non fa nulla; mai un'eccezione."""
+    """Avanzamento del lavoro in corso (barra con i dettagli). Fuori da un task non fa nulla; mai un'eccezione.
+    All'osservatore va solo la percentuale, mai il testo della fase."""
     task_id = _current.get()
     if task_id is None:
         return
+    observer = _observer
+    if observer is not None:
+        _tell(lambda: observer.progress(max(0, min(99, int(progress)))))
     try:
         with Session(_engine()) as s:
             task = s.get(Task, task_id)
@@ -218,34 +285,50 @@ def _run_one(task_id: uuid.UUID) -> bool:
     return True
 
 
+def _log_failure(kind: str, task_id: uuid.UUID, exc: BaseException) -> None:
+    """La prima riga nomina «/<tipo>», l'id del lavoro e il testo tecnico: «Indaga» (`actions`) legge solo la riga del
+    proprio lavoro, mai quelle di altri utenti."""
+    detail = redact(" ".join(str(exc).split()))[:300]
+    log.error("Operazione /%s [%s] non riuscita: %s: %s\n%s", kind, task_id, type(exc).__name__, detail,
+              redact(traceback.format_exc(limit=3)))
+
+
 def _execute(task_id: uuid.UUID) -> None:
     with Session(_engine()) as s:
         task = s.get(Task, task_id)
         assert task is not None
         fn = _registry.get(task.kind)
-        try:
-            if fn is None:
-                raise LookupError(f"Tipo di operazione sconosciuto: {task.kind}")
-            token = _current.set(task.id)
+        kind, attempt = task.kind, task.attempts
+        with _watched(lambda observer: observer.task(kind, attempt)) as finish:
+            caught: BaseException | None = None
             try:
-                result = fn(dict(task.payload))
-            finally:
-                _current.reset(token)
-            s.refresh(task)  # le fasi scritte da report() durante il lavoro
-            task.result, task.status, task.progress, task.detail = result, "done", 100, "Fatto"
-            task.steps = [*(task.steps or []), {"at": _now().isoformat(), "progress": 100, "detail": "Fatto"}]
-        except httpx.TransportError as exc:
-            if task.attempts < MAX_ATTEMPTS:
-                task.status = "queued"
-                task.run_after = _now() + timedelta(seconds=2**task.attempts)
-            else:
-                task.status = "error"
-            task.error = f"Errore di rete: {exc}"
-        except Exception as exc:  # l'errore resta visibile all'utente con "Riprova"
-            task.status, task.error = "error", f"{exc}\n{traceback.format_exc(limit=3)}"
-        task.updated_at = _now()
-        s.add(task)
-        s.commit()
+                if fn is None:
+                    raise RuntimeError(f"Tipo di operazione sconosciuto: {task.kind}")
+                token = _current.set(task.id)
+                try:
+                    result = fn(dict(task.payload))
+                finally:
+                    _current.reset(token)
+                s.refresh(task)  # le fasi scritte da report() durante il lavoro
+                task.result, task.status, task.progress, task.detail = result, "done", 100, "Fatto"
+                task.steps = [*(task.steps or []), {"at": _now().isoformat(), "progress": 100, "detail": "Fatto"}]
+            except httpx.TransportError as exc:
+                caught = exc
+                if task.attempts < MAX_ATTEMPTS:
+                    task.status = "queued"
+                    task.run_after = _now() + timedelta(seconds=2**task.attempts)
+                else:
+                    task.status = "error"
+                _log_failure(task.kind, task.id, exc)
+                task.error = f"Errore di rete: {friendly(exc, ours=True)}"
+            except Exception as exc:  # l'errore resta visibile all'utente con "Riprova"
+                caught = exc
+                _log_failure(task.kind, task.id, exc)
+                task.status, task.error = "error", friendly(exc, ours=True)
+            task.updated_at = _now()
+            s.add(task)
+            s.commit()
+            _tell(finish, task.status, caught)  # stato salvato: «fatto», «errore» o «riprova»
         if task.status == "error":
             for hook in list(_failure_hooks):
                 try:
@@ -283,10 +366,15 @@ def register_periodic(fn: Callable[[], None]) -> None:
         _PERIODIC.append(fn)
 
 
+def _periodic_watch(name: str) -> Callable[[TaskObserver], AbstractContextManager[None]]:
+    return lambda observer: observer.periodic(name)
+
+
 def run_periodic() -> None:
     for fn in list(_PERIODIC):
         try:
-            fn()
+            with _watched(_periodic_watch(str(getattr(fn, "__name__", "")))):  # compare solo se fa qualcosa
+                fn()
         except Exception:  # noqa: BLE001 - una pianificazione rotta non deve fermare il worker
             logging.getLogger("searchjob").exception("Pianificazione %s non riuscita", getattr(fn, "__name__", fn))
 

@@ -5,6 +5,7 @@ import unicodedata
 from datetime import date
 from urllib.parse import urlsplit
 
+from searchjob.core import clock
 from searchjob.jobs.geo import distance_km
 from searchjob.jobs.models import JobPosting
 from searchjob.profiles import Preferences, Sheet
@@ -53,7 +54,7 @@ def hard_exclusions(job: JobPosting, prefs: Preferences, sheet: Sheet) -> list[s
     reasons += [f"Agenzia esclusa: {a.strip()}" for a in prefs.agencies_excluded if _agency_hit(a, job)]
     if job.expires_at:
         try:
-            if date.fromisoformat(job.expires_at[:10]) < date.today():
+            if date.fromisoformat(job.expires_at[:10]) < clock.today_rome():
                 reasons.append("Annuncio scaduto")
         except ValueError:
             pass

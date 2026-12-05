@@ -1,5 +1,6 @@
 """Ricerca automatica: fonti → deduplica → link → esclusioni locali → punteggio a lotti → analisi approfondita."""
 
+import logging
 import threading
 import uuid
 from datetime import UTC, datetime, timedelta
@@ -9,7 +10,8 @@ import httpx
 from sqlalchemy import nulls_first
 from sqlmodel import Session, col, select
 
-from searchjob.ai.runner import AllModelsFailed
+from searchjob import monitor
+from searchjob.ai.runner import AllModelsFailed, auto_task
 from searchjob.core import tasks
 from searchjob.core.config import settings
 from searchjob.core.db import engine
@@ -32,6 +34,7 @@ from searchjob.jobs.sources import (
 )
 from searchjob.jobs.sources.base import SourceDeferred
 from searchjob.jobs.webpolicy import never_read
+from searchjob.monitor import LinksEvent
 from searchjob.notifications.service import notify
 from searchjob.profiles import Preferences, Sheet
 from searchjob.profiles.models import Profile
@@ -158,6 +161,7 @@ def _pipeline(session: Session, profile: Any, run: _Stats) -> None:
                 if find_sources.fallback_allowed(session, s)]  # ripiego AI solo dopo la conferma del costo
     new_jobs: list[Job] = []
     known = KnownJobs()  # annunci del profilo letti una volta per tutta la ricerca (P9)
+    checked = dead = 0  # link controllati e morti del giro: un solo evento nel monitor
     with sources_client() as client, source_limits.search_round(session) as local_round:  # tetto del modello locale
         total = len(sources) + len(outdated)
         for i, source in enumerate(sources):
@@ -180,10 +184,13 @@ def _pipeline(session: Session, profile: Any, run: _Stats) -> None:
             run.merged += merged
             fallback = {r.url for r in raws if r.raw.get("ripiego")}  # «oggetto + primo link»: link non affidabile
             for job in new:
-                if (source.kind in LINK_CHECK_KINDS and job.url and job.url not in fallback and _should_check_link(job.url)
-                        and link_dead(job.url, client)):
-                    job.active = False
-                    session.add(job)
+                if (source.kind in LINK_CHECK_KINDS and job.url and job.url not in fallback
+                        and _should_check_link(job.url)):
+                    checked += 1
+                    if link_dead(job.url, client):
+                        dead += 1
+                        job.active = False
+                        session.add(job)
             new_jobs += new
         for j, source in enumerate(outdated, start=len(sources)):
             tasks.report(5 + 75 * j // max(1, total), f"Fonte {j + 1} di {total}: leggo {source.name} con l'AI")
@@ -199,6 +206,8 @@ def _pipeline(session: Session, profile: Any, run: _Stats) -> None:
             new, merged = upsert_jobs(session, profile, raws, source_id=source.id, known=known)
             run.merged += merged
             new_jobs += new
+    if checked:
+        monitor.emit(LinksEvent, checked=checked, dead=dead)
     if note := local_round.note():
         run.notes.append(note)
     for job in new_jobs:
@@ -330,14 +339,15 @@ def schedule_due() -> None:
             last = last_run(session, profile.id)
             if (last is None or _aware(last.started_at) <= now - search_every) and not _pending_task(
                     session, "search.run", profile.id):
-                tasks.submit("search.run", {"profile_id": str(profile.id)})
+                tasks.submit("search.run", {"profile_id": str(profile.id), "auto": True})
             if (tasks.is_registered("discovery.run") and build_query(profile).roles
                     and not _pending_task(session, "discovery.run", profile.id)):
                 found = _last_discovery(session, profile.id)
                 if found is None or _aware(found) <= now - discovery_every:
-                    tasks.submit("discovery.run", {"profile_id": str(profile.id)})
+                    tasks.submit("discovery.run", {"profile_id": str(profile.id), "auto": True})
 
 
+@auto_task
 def run_search_task(payload: dict) -> dict:
     with Session(engine) as session:
         profile = session.get(Profile, uuid.UUID(payload["profile_id"]))
@@ -350,9 +360,22 @@ def run_search_task(payload: dict) -> dict:
 
         expect_search(session, user_id=profile.owner_id, profile_id=profile.id, collected=run.collected,
                       errors=list(run.errors or []))
+        _save_labels(session, profile.id)
         if run.status == "completata" and settings.SCHEDULE_SEARCH:
             _precompute_commute(session, profile)
         return {"search_run_id": str(run.id), "status": run.status}
+
+
+def _save_labels(session: Session, profile_id: uuid.UUID) -> None:
+    """Etichette di età e di annuncio fantasma salvate a fine ricerca (le altre viste leggono il punteggio salvato):
+    mai un errore per la ricerca, le riprova il job periodico."""
+    from searchjob.jobs import freshness
+
+    try:
+        freshness.save_fresh_labels(session, profile_id)
+    except Exception:  # noqa: BLE001 - le etichette sono un di più: la ricerca resta com'è
+        session.rollback()
+        logging.getLogger("searchjob").exception("Etichette degli annunci non salvate a fine ricerca")
 
 
 def _precompute_commute(session: Session, profile: Any) -> None:

@@ -14,6 +14,8 @@ import { Button } from "@/components/ui/button"
 import {
   type Band,
   bandLabels,
+  CLUSTER_OPTIONS,
+  clusterLabel,
   commuteBand,
   companyLabel,
   groupJobs,
@@ -21,11 +23,14 @@ import {
   markerZ,
   minutesText,
   placeLabel,
+  sameItems,
   titleOf,
 } from "@/lib/jobMap"
 import { K } from "@/lib/queryKeys"
 import * as L from "@/vendor/leaflet/leaflet-src.esm.js"
+import { MarkerClusterGroup } from "@/vendor/leaflet.markercluster/leaflet.markercluster.js"
 import type { Posting } from "./JobRow"
+import { TransitSources } from "./TransitSources"
 
 export const TILE_URL = "https://tile.openstreetmap.org/{z}/{x}/{y}.png"
 const ATTRIBUTION =
@@ -67,9 +72,34 @@ function pin(
   })
 }
 
+// annunci contenuti in ogni punto; le aziende non ci sono
+const jobsIn = new WeakMap<object, number>()
+
+function clusterGroup() {
+  const count = (markers: L.Marker[]) => {
+    const jobs = markers.reduce((n, m) => n + (jobsIn.get(m) ?? 0), 0)
+    return { jobs, companies: markers.filter((m) => !jobsIn.has(m)).length }
+  }
+  return new MarkerClusterGroup({
+    ...CLUSTER_OPTIONS,
+    iconCreateFunction: (cluster) => {
+      const { jobs, companies } = count(cluster.getAllChildMarkers())
+      return L.divIcon({
+        className: "",
+        html: `<span class="flex size-9 items-center justify-center rounded-full border-2 border-primary bg-card font-mono text-xs font-medium text-foreground shadow">${jobs + companies}</span>`,
+        iconSize: [36, 36],
+      })
+    },
+    clusterLabel: (cluster) => {
+      const { jobs, companies } = count(cluster.getAllChildMarkers())
+      return clusterLabel(jobs, companies)
+    },
+  })
+}
+
 export default function JobsMap({
   profileId,
-  jobs,
+  jobs: current,
   maxMinutes,
   selectedId,
   onSelect,
@@ -96,6 +126,10 @@ export default function JobsMap({
   const fitted = useRef(false)
   const select = useRef(onSelect)
   select.current = onSelect
+  // la vista passa un array nuovo a ogni ridisegno: rifare i punti allora perde il clic e il fuoco
+  const kept = useRef(current)
+  if (!sameItems(kept.current, current)) kept.current = current
+  const jobs = kept.current
 
   const { places, missing } = useMemo(
     () => groupJobs(jobs, points.data?.jobs),
@@ -114,7 +148,7 @@ export default function JobsMap({
     map.attributionControl.setPrefix(false)
     L.tileLayer(TILE_URL, { maxZoom: 19, attribution: ATTRIBUTION }).addTo(map)
     map.setView(ITALY, 5)
-    layer.current = L.layerGroup().addTo(map)
+    layer.current = clusterGroup().addTo(map)
     mapRef.current = map
     return () => {
       map.remove()
@@ -150,11 +184,15 @@ export default function JobsMap({
             select.current(p.jobs[0].job.id ?? "")
           } else setChosen({ kind: "place", key: p.key })
         })
-        .addTo(group)
-      const el = m.getElement()
-      el?.setAttribute("aria-label", placeLabel(p, selectedId))
-      // un solo annuncio: il punto è un interruttore come le righe dell'elenco
-      if (count === 1) el?.setAttribute("aria-pressed", String(selected))
+        // nel gruppo l'elemento nasce quando il punto compare: gli attributi vanno messi ogni volta
+        .on("add", () => {
+          const el = m.getElement()
+          el?.setAttribute("aria-label", placeLabel(p, selectedId))
+          // un solo annuncio: il punto è un interruttore come le righe dell'elenco
+          if (count === 1) el?.setAttribute("aria-pressed", String(selected))
+        })
+      jobsIn.set(m, count)
+      m.addTo(group)
       all.push([p.lat, p.lon])
     }
     for (const { point: c, shift } of layoutCompanies(companies, places)) {
@@ -171,13 +209,20 @@ export default function JobsMap({
         zIndexOffset: markerZ("azienda"),
       })
         .on("click", () => setChosen({ kind: "company", point: c }))
-        .addTo(group)
-      m.getElement()?.setAttribute("aria-label", companyLabel(c))
+        .on("add", () =>
+          m.getElement()?.setAttribute("aria-label", companyLabel(c)),
+        )
+      m.addTo(group)
       all.push([c.lat, c.lon])
     }
     if (!fitted.current && all.length && points.data) {
       fitted.current = true // solo la prima volta: poi la vista resta dove l'ha messa l'utente
-      map.fitBounds(L.latLngBounds(all), { padding: [32, 32], maxZoom: 12 })
+      // senza animazione: partirebbe un fotogramma dopo, con i punti già cliccabili al posto vecchio
+      map.fitBounds(L.latLngBounds(all), {
+        padding: [32, 32],
+        maxZoom: 12,
+        animate: false,
+      })
     }
   }, [places, companies, maxMinutes, selectedId, points.data])
 
@@ -241,6 +286,7 @@ export default function JobsMap({
               : "") +
             ". Le tessere arrivano da OpenStreetMap, che riceve solo la zona che guardi."}
       </p>
+      <TransitSources profileId={profileId} />
       {place && (
         <div className="rounded-[10px] border bg-card p-3">
           <p className="mb-2 font-medium">

@@ -70,14 +70,24 @@ Ministero), un attestato inventato, una locandina di un'offerta pubblica. Mai do
 6. **Siti.** Su una fonte con «Leggi con l'AI invece della ricetta» acceso, l'interruttore mostra il provider accanto;
    con l'Estrattore sul cloud la pagina va al cloud solo dopo la scelta iniziale.
 
-### Esito (da compilare)
+### Esito (prova reale del 05/12/2026, agente, Claude abbonamento + Ollama `qwen3-vl:8b`)
+Server di prova con dati e database temporanei, cassaforte di prova, solo documenti finti (carta con MRZ finta,
+attestati e locandine inventati, generati e cancellati). Ciò che è partito verso il cloud si è letto da un
+programma `claude` di passaggio che registrava lo standard input (cancellato alla fine). Chiamata minima di verifica
+prima di cominciare: `haiku`, risposta «OK».
+
 | Passo | Atteso visto? | Note |
 |---|---|---|
-| 1 | | |
-| 2 | | |
-| 3 | | |
-| 4 | | |
-| 5 | | |
-| 6 | | |
+| 1 | Sì | Notifica «Scegli con quale AI leggere foto e siti» una volta; scheda nel giro iniziale (passo 2 di 5), predefinito sul PC. «Salva la scelta» su `sonnet`: il Lettore di foto passa al cloud; nello stesso salvataggio resta sul PC (consigliato) anche l'Estrattore, che risulta scelto. Con `SCHEDULE_SEARCH=false` la notifica non parte da sola (la manda il worker): chiamata a mano. Utente non amministratore: non riprovato qui (già coperto nella parte senza AI). |
+| 2 | Sì | Locandina nitida: l'OCR (95%) basta, nessuna immagine al cloud. Locandina storta e sfocata: OCR vuoto, il Lettore di foto (`sonnet`) l'ha letta con l'immagine, senza domande; l'annuncio è nato con ruolo, locale e scadenza giusti. |
+| 3 | In parte | Attestato nitido (OCR 95%): al cloud solo il testo pseudonimizzato, ma l'etichetta resta «Lettura buona» (errore 5). «Letto con l'AI in cloud (solo il testo)» compare quando la rilettura passa dal Lettore di foto (OCR sotto il 60%). «Leggi con l'AI», «Solo il testo (consigliato)»: metodo `ai_testo`, nessuna immagine. «Immagine, solo questa volta»: parte l'immagine (blocco `image` nell'invio), metodo `ai_immagine`. «Immagine, sempre»: la lettura seguente manda l'immagine senza chiedere; dopo «Non mandare più l'immagine» torna solo il testo. Le etichette «in cloud (...)» si sono viste solo nei dati, non sullo schermo. Su un'immagine senza testo OCR «solo il testo» manda un testo vuoto (errore 3). |
+| 4 | Sì, con difetti | Carta finta: nessun invio automatico, stato «Da confermare», la finestra dice a quale provider va il testo «senza nome, codici e righe MRZ». «Invia solo il testo, questa volta»: letta, archiviata come identità, MRZ e numero tolti. Ricaricata: «Invia anche l'immagine, questa volta» manda l'immagine una volta; la lettura successiva richiede di nuovo la conferma e non invia nulla; nessun «ricorda» per l'identità. Difetti: il cognome dopo «Cognome:» parte in chiaro (errore 1); prima del cloud si aspettano 5 minuti il modello sul PC (errore 2); toast rosso per un documento da confermare (errore 4). |
+| 5 | No (parziale) | Lettore di foto rimesso su Ollama: nessuna domanda e nessun invio al cloud (0 invii registrati), ma `qwen3-vl:8b` su questa scheda da 8 GB non risponde entro i 300 s dell'app (6 timeout su 6; a mano senza «thinking» 148 s). Il documento resta all'OCR, l'etichetta «sul PC» non si è vista (errore 2). |
+| 6 | Sì | Con l'Estrattore su Claude abbonamento (`sonnet`) l'interruttore dice «Con Claude abbonamento (sonnet), cloud, pseudonimizzato»; dopo «Tutti al consigliato» (scelta da rifare) dice «Solo con un modello sul PC finché non si sceglie con quale AI leggere i siti». Una pagina vera al cloud non è stata letta (fonti spente, `SOURCES_ONLINE=false`). |
 
-Ogni difetto diventa una voce di `docs/ottimizzazione/errori.md` (con la regola) e una PR.
+Consumo cloud della prova: 32 chiamate all'abbonamento (74,5 mila token in, 23,9 mila out), di cui 9 del Lettore di
+foto e 12 dell'Analista; le altre (Valutatore, Copywriter, Revisore su `opus`) non erano richieste dalla prova:
+Copywriter e Revisore sono lavori automatici dopo i dati nuovi del profilo, il Valutatore parte solo da annunci
+importati o dalla ricerca (non dal caricamento di documenti).
+
+Ogni difetto è in `docs/ottimizzazione/errori-prova-p5.md`, con la regola.

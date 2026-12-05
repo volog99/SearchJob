@@ -45,7 +45,8 @@ def test_own_runtime_error_keeps_its_italian_message() -> None:
 def test_no_exception_name_in_user_messages() -> None:
     """Il nome della classe resta nel log, non nei testi per l'utente (errori.md, regola 165)."""
     root = Path(__file__).resolve().parents[2] / "searchjob"
-    allowed = {"assistant/devmode/run.py","connectors/mcp_client.py", "documents/mrz/image.py"}  # strumenti tecnici
+    # strumenti tecnici; il monitor mostra la classe (mai il messaggio) solo all'amministratore, nel dettaglio
+    allowed = {"assistant/devmode/run.py","connectors/mcp_client.py", "documents/mrz/image.py", "monitor/failures.py"}
     found = [
         f"{p.relative_to(root).as_posix()}:{n}"
         for p in root.rglob("*.py") if p.relative_to(root).as_posix() not in allowed
@@ -70,3 +71,21 @@ def test_log_line_never_carries_the_query_string(caplog: pytest.LogCaptureFixtur
         errors.friendly(exc)
     assert "api.adzuna.com/v1/api/jobs/it/search/1" in caplog.text
     assert "CHIAVE-FINTA" not in caplog.text and "ID-FINTO" not in caplog.text
+
+
+def test_smtp_refusals_say_what_to_check() -> None:
+    import smtplib
+
+    auth = friendly(smtplib.SMTPAuthenticationError(535, b"5.7.8 Username and Password not accepted"))
+    assert "password per le app" in auth and "535" not in auth
+    refused = friendly(smtplib.SMTPRecipientsRefused({"x@example.com": (550, b"no such user")}))
+    assert "destinatario" in refused and "550" not in refused
+
+
+def test_a_prefix_is_not_repeated_by_the_unexpected_text() -> None:
+    from searchjob.core.errors import described
+
+    text = described("Errore imprevisto", KeyError("x"))
+    assert text == "Errore imprevisto: riprova più tardi."
+    assert described("Errore imprevisto", RuntimeError("Adzuna: chiave mancante")) == (
+        "Errore imprevisto: Adzuna: chiave mancante")

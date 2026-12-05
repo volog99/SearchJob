@@ -37,7 +37,7 @@ def _profile(db: Session) -> Profile:
 
 def _setup(db: Session) -> tuple[Profile, Contact, NoteLink]:
     p = _profile(db)
-    contact = upsert_contact(db, p.id, ContactIn(name="Mario Finto", email=f"m{uuid.uuid4().hex[:6]}@ditta-finta.it"),
+    contact = upsert_contact(db, p.id, ContactIn(name="Mario Finto", email=f"m{uuid.uuid4().hex[:12]}@ditta-finta.it"),
                              LinkIn(origin="manuale"))
     note = save(db, p.id, TEXT, 0)
     snippet = "richiamare lunedì per il colloquio"

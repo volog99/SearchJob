@@ -72,8 +72,8 @@ Ognuno espone un'interfaccia piccola; non si importano gli interni di un altro m
 
 | Modulo | Cosa fa |
 |---|---|
-| core | configurazione, database, sicurezza, cassaforte |
-| privacy | pseudonimizzazione e ripristino dei dati personali prima del cloud; `privacy/destination.py`: dove può andare ogni dato (`Data`, `route`, righe MRZ tolte); `privacy/consent_tokens.py`: conferme monouso in memoria |
+| core | configurazione, database, sicurezza, cassaforte; registro del server con utente e richiesta su ogni riga (`core/logs.py`, `core/actor.py`; `ResetActor` li azzera all'ingresso di ogni richiesta) |
+| privacy | pseudonimizzazione e ripristino dei dati personali prima del cloud; `privacy/destination.py`: dove può andare ogni dato (`Data`, `route`, righe MRZ tolte); `privacy/identity_fields.py`: `strip_identity`, testo d'identità al cloud senza MRZ né valori dei campi etichettati (cognome, nome, nascita, residenza, numero, codice fiscale); `privacy/consent_tokens.py`: conferme monouso in memoria |
 | ai | runner, provider, ruoli, stima dei costi, chiavi; `ai/first_choice.py`: scelta iniziale del provider per Lettore di foto ed Estrattore |
 | profiles | profili dell'utente e preferenze; `profiles.imports`: archivio LinkedIn e CV Europass (anteprima, scelta, export XML) |
 | documents | documenti caricati; `documents/consent.py`: identità o «nel dubbio» riconosciuti sul PC prima di ogni invio, stato `da_confermare` (al cloud solo con la conferma dell'utente, ogni volta) |
@@ -85,13 +85,14 @@ Ognuno espone un'interfaccia piccola; non si importano gli interni di un altro m
 | settings | impostazioni globali dell'app |
 | maintenance | manutenzione del database: ogni mese backup, `quick_check`, VACUUM e optimize (stato in `data/manutenzione.json`, backup verificati con marcatore `.ok` in `data/backup/*_manutenzione`, ne restano 3; salta se è in corso una ricerca); pulizia dei dati vecchi solo proposta e confermata, con backup verificato prima (`*_pulizia`, ne restano 3); ripristino dell'ultimo backup buono con schema non più nuovo del codice (al riavvio il database sostituito va in `data/backup/*_prima-del-ripristino`; controlli dei file SQLite in `core/dbcheck.py`, condivisi con il ripristino da `.sjbak`) |
 | catalog | cataloghi per la selezione rapida |
+| monitor | monitor in tempo reale per l'amministratore: eventi chiusi (`extra="forbid"`, niente testo libero salvo nome della fonte e del modello ripuliti), buffer in memoria di 500 voci (`publish`, `step`, `activity`, `since`), letto da `GET /monitor/stream` (SSE, 25 s per collegamento) e `GET /monitor/status`; importa solo `core`. Dal codice osservato `track`/`emit` (evento costruito senza mai sollevare): `ai/runner`, `jobs/sources.fetch_source`, documenti, scoperta di fonti e aziende, link morti, import a mano, ripiego AI, affinità, verifica del collegamento; finestra `/monitor` in `frontend/src/components/Monitor/` (frasi italiane composte lì dai campi chiusi). Fuori: il server MCP e gli script a mano (altri processi); lavori e pianificazioni tramite `core.tasks.set_observer` (`monitor/hooks.py`, `core` non importa `monitor`); errori non gestiti dal middleware `MonitorErrors` |
 | quicksearch | ricerca veloce FTS5 su annunci, aziende e contatti |
 | affinity | affinità annuncio-profilo calcolata in locale (`model2vec`) |
 | actions | controllo delle azioni e indagine sugli esiti mancati |
 | agent_errors | errori degli agenti con le regole che li evitano |
 | checks | controlli sulla scheda profilo (date, buchi, scadenze) più il Revisore AI |
 | classifications | raccordi ISTAT in locale (CC BY 4.0): CP2021↔ISCO-08 e ATECO 2025 fino alla classe, più un abbinamento indicativo ATECO→CCNL; estratti rigenerati da `scripts/raccordi_istat.py` |
-| commute | tragitto reale casa-lavoro (OSRM, costi) |
+| commute | tragitto reale casa-lavoro (OSRM, costi); per il modo «mezzi» `routing.py` chiede il tempo a Transitous con `transit.py` (solo centroidi dei comuni arrotondati, tetti di richieste, cache di 90 giorni, ripiego sulla stima); link alle fonti dove compaiono i minuti |
 | companies | candidature spontanee alle aziende vicine |
 | jobmap | punti della mappa degli annunci: comuni e aziende con i minuti già in cache, senza rete |
 | connectors | connettori MCP verso servizi esterni |
@@ -142,6 +143,10 @@ comportarsi come le altre.
 - **Modelli specializzati:** `ai/providers/nuextract.py` avvolge il provider Ollama e cambia formato solo per i
   modelli NuExtract (template dallo schema, istruzioni da `roles/<ruolo>/skills/nuextract.md`, limiti dello schema
   applicati alla risposta). `roles:` in `catalog/models.yaml` limita un modello ai ruoli che sa fare.
+- **Predefinito installato (N1, 05/12/2026):** `ai/preferred.py` mette NuExtract in testa per l'Estrattore (catena
+  «auto», consigliato in Impostazioni → AI, scelta iniziale, esito della «Verifica») solo se l'ultima verifica di un
+  collegamento Ollama lo ha elencato; dopo una scelta fissa è la prima riserva. Con tetto 0 del modello locale il
+  predefinito (e gli altri locali) si saltano se c'è un modello non locale (`no_default_local`).
 - **Estrattore con NuExtract (E3a, 04/12/2026):** `jobs/sources/extract_ai.py` chiede a `runner.first_model` chi legge
   per primo. Con NuExtract sul PC il testo si spezza in finestre (`jobs/sources/windows.py`: 8.000 token stimati a 3,5
   caratteri, sovrapposizione 10%, al massimo 3 finestre per pagina) mandate solo ai modelli locali
@@ -185,6 +190,9 @@ comportarsi come le altre.
   «Allegati» in `jobs/export.py`. Misure reali: `docs/ottimizzazione/js-formati.md`.
 - **Connettore:** voce in `catalog/connectors.yaml` (schema in `catalog/connectors.py`), verificata da
   `tests/catalog/test_connectors_library.py`; segreti solo nella cassaforte.
+- **Aziende italiane per ATS (fonti-mappa F2, 05/12/2026):** `scripts/stapply_aziende.py`, lanciato a mano, scrive
+  `catalog/aziende_ats.yaml` (si committa) dal dataset Stapply (CC0). `jobs/sources/ats/companies.search` lo legge e
+  `GET /sources/ats-companies?q=` propone l'indirizzo in «Aggiungi a mano»; nessuna fonte aggiunta in automatico.
 - **Elenco delle fonti dell'utente (E1, 03/12/2026):** `catalog/user_sites.yaml` (nome, indirizzo o null, categoria,
   `esito`, `verificato_il` e, facoltativi, `motivo` e `pagina`: la sezione lavoro letta, se non è la home), letto con
   `catalog.user_sites()`. `scripts/classifica_fonti.py` lo classifica senza AI con `jobs/site_survey.py`: robots.txt e
@@ -206,6 +214,17 @@ comportarsi come le altre.
   `profiles`, `cv`, `privacy`); pubblici anche `models`, `service`, `api`, `schemas` e `ai.runner`.
   `tests/test_boundaries.py` conta gli import di file interni di un altro modulo: non possono superare il numero
   in `backend/confini-base.txt` e, quando scendono, la base si abbassa.
+- **Invio di una candidatura (dal 05/12/2026, collaudo C0c):** «Candidatura veloce» (`applications/quick_apply.py`)
+  prepara soltanto: salva l'anteprima (destinatario, oggetto, testo, allegati) come evento `anteprima_invio`
+  (`applications/preview.py`) e mette la candidatura in `anteprima`. L'unico passo che invia è «Conferma»,
+  `POST /applications/{id}/send` con l'id di quell'anteprima (`applications/send.py`): invia proprio il materiale
+  salvato, una volta sola; se non parte (cassaforte, account, tetto del giorno, posta) torna in `anteprima` col
+  motivo. Vale per l'email e per il modulo in «manuale» (i file restano cifrati come `file_approvati`, il browser
+  parte solo dopo); «approvazione» compila e aspetta come prima; il server MCP invia il materiale confermato col
+  codice (`send_prepared`); le spontanee in modalità C restano automatiche. Nell'interfaccia (C0d) ogni pulsante
+  «Candidatura veloce» usa `components/Applications/useQuickApply.tsx`: la finestra `SendPreviewDialog` («Confermi
+  l'invio?») si apre subito con l'attesa; l'API aggiunge all'anteprima gli allegati con ruolo e tipo
+  (`preview.files`) e, per il modulo, i dati del profilo che si compilano (`forms/fields.py::preview_values`).
 - **Strumento MCP:** funzione in `api/mcp_server/{read,write,send}_tools.py` che riceve la sessione e restituisce
   `(profilo, dati)`, registrata in `TOOLS` di `server.py` con il tipo (`lettura`, `modifica`, `invio`) che ne fissa
   le annotazioni; il server maschera ogni uscita con `privacy.pseudonymize()` (errori compresi: senza profilo noto,
@@ -224,8 +243,9 @@ comportarsi come le altre.
   `tests/mcp_server/test_mcp_contract.py` controlla nomi, annotazioni, conferma e che il pacchetto importi solo
   interfacce pubbliche.
 - **Librerie copiate nel frontend:** `frontend/src/vendor/<libreria>/` con LICENSE e SOURCE.md (origine, versione,
-  integrità, modifiche), esclusa da Biome; tipi minimi scritti a mano accanto. Oggi solo Leaflet 1.9.4 (BSD-2),
-  caricata a richiesta dalla vista «Mappa» degli Annunci.
+  integrità, modifiche), esclusa da Biome; tipi minimi scritti a mano accanto. Oggi Leaflet 1.9.4 (BSD-2) e
+  Leaflet.markercluster 2.0.0 (MIT: gruppi di punti vicini sotto lo zoom 10), caricate a richiesta dalla vista
+  «Mappa» degli Annunci.
 - **Client TypeScript:** generato da `scripts/client.sh` dall'OpenAPI del backend; `prepr.sh` lo rigenera
   (`--verifica`) e si ferma se differisce da quello committato.
 

@@ -1,5 +1,6 @@
 // Righe del confronto offerte (spec Confronto offerte §2): valore e origine per ogni colonna.
 import type { OfferColumn } from "@/client"
+import { formatDate } from "@/lib/dates"
 
 const euro = new Intl.NumberFormat("it-IT", { maximumFractionDigits: 0 })
 const money = (v: number | null | undefined) =>
@@ -83,7 +84,7 @@ export const ROWS: Row[] = [
       c.commute?.remote
         ? "da remoto"
         : c.commute?.minutes != null
-          ? `${c.commute.minutes} min · ${euro.format(c.commute.km ?? 0)} km${c.commute.estimate ? " (stima)" : ""}`
+          ? `${c.commute.minutes} min${c.commute.km != null ? ` · ${euro.format(c.commute.km)} km` : ""}${c.commute.estimate ? " (stima)" : ""}`
           : "—",
   },
   {
@@ -102,7 +103,7 @@ export const ROWS: Row[] = [
     value: (c) => {
       const s = d(c, "scadenza_risposta") as string | null
       if (!s) return "—"
-      const it = new Date(s).toLocaleDateString("it-IT")
+      const it = formatDate(s)
       return c.expired ? `scaduta il ${it}` : it
     },
   },

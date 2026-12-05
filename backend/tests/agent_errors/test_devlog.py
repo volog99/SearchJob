@@ -58,6 +58,19 @@ def test_cache_follows_modification_time(tmp_path: Path) -> None:
     assert len(devlog.read(path).errors) == 2
 
 
+def test_cache_sees_a_new_row_with_the_same_mtime_by_size(tmp_path: Path) -> None:
+    """Come catalogo/files.py (errori 597 e 652): stesso mtime, dimensione diversa → si rilegge."""
+    import os
+
+    path = tmp_path / "errori.md"
+    path.write_text(OLD_FORMAT, encoding="utf-8")
+    before = path.stat().st_mtime_ns
+    assert len(devlog.read(path).errors) == 1
+    path.write_text(OLD_FORMAT + "| 8 | Altro | F2 | Altra |\n", encoding="utf-8")
+    os.utime(path, ns=(before, before))  # due scritture nello stesso «tick» dell'orologio
+    assert len(devlog.read(path).errors) == 2
+
+
 def test_real_register_is_readable() -> None:
     log = devlog.read()
     assert len(log.errors) > 50 and not log.missing

@@ -6,7 +6,7 @@ import httpx
 import pytest
 from sqlmodel import Session, delete
 
-from searchjob.commute import routing
+from searchjob.commute import routing, transit
 from searchjob.commute.models import RouteCache
 from searchjob.jobs.geo import resolve_comune
 
@@ -22,7 +22,10 @@ def _clean(db: Session, monkeypatch: pytest.MonkeyPatch) -> Generator[list[float
     monkeypatch.setattr(routing, "sleep", waits.append)
     monkeypatch.setattr(routing, "clock", lambda: 1000.0)  # orologio fermo: ogni chiamata dopo la prima aspetta
     routing._last_request = 0.0
+    monkeypatch.setattr(transit, "sleep", lambda _s: None)
+    transit.reset()
     yield waits
+    transit.reset()
     db.exec(delete(RouteCache))  # type: ignore[call-overload]
     db.commit()
 
@@ -64,8 +67,8 @@ def test_fallback_is_an_estimate_and_not_cached(db: Session) -> None:
     assert db.get(RouteCache, ("F205", "A794", "auto")) is None
 
 
-def test_transit_is_always_an_estimate(db: Session) -> None:
-    r = routing.route(db, "Milano", "Bergamo", "mezzi", client=_client([]))
+def test_transit_without_an_answer_from_transitous_is_an_estimate(db: Session) -> None:
+    r = routing.route(db, "Milano", "Bergamo", "mezzi", client=_client([]))  # risposta OSRM: niente itinerari
     assert r is not None and r.estimate and r.minutes == round(53.9 / 40 * 60 + 10)
 
 

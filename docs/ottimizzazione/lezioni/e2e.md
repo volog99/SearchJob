@@ -1,0 +1,13 @@
+# Lezioni: E2E
+- Dati: ogni test crea ciò che gli serve (profilo con `newProfile`), con valori unici per giro, e lo elimina alla fine (46, 106, 193, 213, 286, 304).
+- Stato condiviso: si ripulisce all'inizio, non solo alla fine; risorsa unica del profilo = `mode: "serial"`, provata con `--repeat-each` (64, 268, 275, 281).
+- Aspetta lo stato, non il tempo: dati caricati prima del modulo, fuoco sul campo prima di scrivere, lettura finita in ogni scheda (38, 254, 260, 283, 309).
+- `page.route`: richieste lette con `expect.poll`; id finti in forma UUID; stati d'errore con un 4xx; caso «salvataggio fallito» (118, 220, 573, 631).
+- Filtro di navigazione: regole sul contesto, callback vere, stop con pagina vuota e non `abort`, WebSocket non collegato (581, 582, 591, 592, 593).
+- Menu, trascinamenti, invii: menu aperto da chiuso, rilascio fuori dalla fascia di auto-scorrimento, invio con Invio dal campo (156, 157, 198, 316).
+- Selettori: due campi senza la stessa etichetta; dopo un cambio di disposizione `grep` dei testi in `frontend/tests` (137, 235).
+- Stile e layout: misura con `locator.evaluate`; un fisso o `sticky` in basso richiede `scroll-padding-bottom` (40, 209, 318).
+- Rete assente: sulla pagina già aperta, senza navigare (210).
+- Backend di prova: stesse variabili che i test si aspettano (`FASTAPI_ENV`, indirizzi, password), `.env` finto nel clone nuovo (203, 236, 307).
+- Rosso raro: prima la traccia di Playwright, poi la correzione; mai `retries` per nasconderlo (420, 653).
+- Libreria copiata: si leggono le opzioni di default che toccano il percorso e il clic si prova in happy-dom con le stesse opzioni dell'app (731).

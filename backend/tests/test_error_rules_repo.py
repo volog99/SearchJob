@@ -6,11 +6,14 @@ Python: il numero nel nome del test è quello della regola nel registro.
 - 102: niente chiavi API nel codice, nemmeno quelle «pubbliche» di un'app (si leggono dalla cassaforte).
 """
 
+import json
 import re
 import subprocess
+import sys
 from pathlib import Path
 from typing import Any
 
+import pytest
 import yaml
 
 REPO = Path(__file__).parents[2]
@@ -100,3 +103,96 @@ def test_102_no_api_keys_in_code() -> None:
     found = {f: s for f in files if (s := secrets_in((REPO / f).read_text(encoding="utf-8", errors="replace")))}
     assert len(files) >= 500, "il controllo non trova più i file del codice"
     assert found == {}, f"chiavi API scritte nel codice (regola 102): si leggono dalla cassaforte. {list(found)}"
+
+
+# E3, fine riga (errori 85, 128, 161, 184, 289, 294): con `eol=lf` in .gitattributes Git su Windows non estrae CRLF,
+# quindi lint e generatori non «modificano» centinaia di file e il diff non stampa avvisi.
+def test_85_161_289_text_files_are_checked_out_with_lf() -> None:
+    attributes = (REPO / ".gitattributes").read_text(encoding="utf-8").splitlines()
+    assert "* text=auto eol=lf" in attributes
+    assert "frontend/src/routeTree.gen.ts text eol=lf" in attributes
+    lines = _tracked("--eol")
+    assert len(lines) > 500
+    assert [x for x in lines if x.split()[0] in ("i/crlf", "i/mixed") and "eol=crlf" not in x] == []
+    # errore 294: dopo un cambio di attributi la copia di lavoro resta CRLF (scripts/fine-riga.py)
+    assert [x for x in lines if x.split()[1] == "w/crlf" and "eol=lf" in x] == []
+
+
+# E3, YAML e configurazione.
+def _text(name: str) -> str:
+    return (REPO / name).read_text(encoding="utf-8")
+
+
+def test_86_350_every_yaml_of_the_project_parses() -> None:
+    files = _tracked("catalog/*.yaml", "roles/*.yaml", ".github/workflows/*.yml")
+    assert len(files) > 25
+    for name in files:
+        yaml.safe_load(_text(name))
+    with pytest.raises(yaml.YAMLError):  # il «: » non tra virgolette dei due errori
+        yaml.safe_load("run: grep -o 'a': b")
+
+
+def test_303_generated_folders_are_excluded_from_biome_and_no_npx() -> None:
+    ignored = [x.strip("/") for x in _text("frontend/.gitignore").splitlines()
+               if x.startswith("/") or x in ("dist", "dist-ssr")]
+    includes = json.loads(_text("frontend/biome.json"))["files"]["includes"]
+    assert len(ignored) >= 5
+    assert [d for d in ignored if not any(i.removeprefix("!**/").startswith(d) for i in includes)] == []
+    commands = [x for f in _tracked("scripts/*.sh") for x in _code_lines(_text(f))]
+    commands += list(json.loads(_text("frontend/package.json"))["scripts"].values())
+    assert [x for x in commands if re.search(r"(^|[\s;&|(])npx\s", x)] == []
+
+
+def _code_lines(script: str) -> list[str]:
+    return [x for x in script.splitlines() if not x.lstrip().startswith("#")]
+
+
+def test_314_ci_jobs_that_run_the_backend_tests_install_its_browser() -> None:
+    jobs = yaml.safe_load(_text(".github/workflows/check.yml"))["jobs"]
+    runs = {name: " ".join(str(s.get("run", "")) for s in job["steps"]) for name, job in jobs.items()}
+    # «documenti» esegue solo i test che leggono i documenti: nessuno apre un browser
+    testing = [name for name, text in runs.items()
+               if name != "documenti" and re.search(r"pytest|check\.sh|e2e\.sh", text)]
+    assert len(testing) >= 2
+    assert [n for n in testing if "uv run playwright install" not in runs[n]] == []
+
+
+def test_71_ci_runs_the_tests_on_windows_and_linux() -> None:
+    jobs = yaml.safe_load(_text(".github/workflows/check.yml"))["jobs"]
+    for name in ("codice", "e2e"):
+        assert set(jobs[name]["strategy"]["matrix"]["os"]) == {"ubuntu-latest", "windows-latest"}
+
+
+def test_423_424_282_e2e_options_are_set_in_one_place() -> None:
+    config = _text("frontend/playwright.config.ts")
+    assert re.search(r"\btrace: *['\"]off['\"]", config), "la traccia resta spenta (errore 424)"
+    fixed = [f"{f}: {x}" for f in _tracked("scripts/*.sh") for x in _code_lines(_text(f))
+             if re.search(r"--(trace|retries|workers)\b", x) and "echo " not in x]
+    assert fixed == [], "un'opzione di Playwright scritta in uno script vince sulla configurazione (errore 423)"
+    assert re.search(r"^export VITE_API_URL=", _text("scripts/e2e.sh"), re.M), "errore 282"
+
+
+def test_557_ollama_models_in_the_catalog_have_a_tag() -> None:
+    models = list(re.findall(r"\{id: \"([^\"]+)\", provider: ollama", _text("catalog/models.yaml")))
+    assert len(models) >= 3
+    assert [m for m in models if ":" not in m] == []
+
+
+def test_115_ruff_refuses_date_today_in_tests() -> None:
+    out = subprocess.run([sys.executable, "-m", "ruff", "check", "--no-fix", "--stdin-filename", "tests/finto.py", "-"],
+                         input="from datetime import date\n\nTODAY = date.today()\n", capture_output=True,
+                         text=True, encoding="utf-8", cwd=REPO / "backend")
+    assert out.returncode == 1 and "DTZ011" in out.stdout
+
+
+def _control_chars(data: bytes) -> bool:
+    return any(c in data for c in (1, 7, 8, 11))
+
+
+def test_no_control_characters_in_the_sources() -> None:
+    """Errore 692: uno script di sostituzione ha scritto un backspace al posto di una sequenza di una regex."""
+    files = _tracked("backend/searchjob/*.py", "backend/tests/*.py", "frontend/src/*.ts*", "frontend/tests/*.ts*",
+                     "scripts/*", ".claude/hooks/*.py")
+    assert len(files) > 500
+    assert [f for f in files if _control_chars((REPO / f).read_bytes())] == []
+    assert _control_chars(bytes([114, 92, 8]))

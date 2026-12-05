@@ -19,6 +19,7 @@ from searchjob.jobs.models import Job, JobMatch
 from searchjob.models import User
 from searchjob.profiles.models import Profile
 from searchjob.settings.service import get_settings, update_settings
+from tests.applications.clicks import apply_and_send
 
 pytestmark = pytest.mark.browser
 
@@ -33,6 +34,7 @@ def env(db: Session, server: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatc
         return {"cv": str(folder / "CV.pdf")}
 
     monkeypatch.setattr(form_run, "prepare_files", fake_files)
+    monkeypatch.setattr(form_run, "prepare_form_material", lambda s, p, j: (fake_files(s, p, j), ["Lettera finta."]))
     vault.reset()
     vault.setup("password-test")
     update_settings(db, {"daily_apply_cap": None, "min_apply_score": None})
@@ -64,8 +66,10 @@ def _run_tasks(db: Session) -> None:
 
 def test_form_channel_queues_task_and_sends(env: dict[str, Any]) -> None:
     db, profile = env["db"], env["profile"]
-    app = quick_apply(db, profile, _job(env, "greenhouse.html").id)
-    assert app.channel == "form" and app.status == "in_compilazione"
+    preview = quick_apply(db, profile, _job(env, "greenhouse.html").id)
+    assert preview.channel == "form" and preview.status == "anteprima"  # nessun browser prima di «Conferma»
+    app = apply_and_send(db, profile, preview.job_id)
+    assert app.status == "in_compilazione"
     _run_tasks(db)
     app = db.get(Application, app.id)
     assert app.status == "inviata" and app.sent_at is not None, app.reason  # type: ignore[union-attr]
@@ -114,7 +118,7 @@ def test_daily_cap_only_when_set(env: dict[str, Any]) -> None:
 
 def test_crash_midform_recoverable_no_double_send(env: dict[str, Any], monkeypatch: pytest.MonkeyPatch) -> None:
     db, profile = env["db"], env["profile"]
-    app = quick_apply(db, profile, _job(env, "greenhouse.html").id)
+    app = apply_and_send(db, profile, _job(env, "greenhouse.html").id)
     # il processo si era fermato dopo il clic su «Invia»: c'è l'evento ma non l'esito
     db.add(ApplicationEvent(application_id=app.id, kind="invio_in_corso"))
     db.commit()
@@ -129,13 +133,13 @@ def test_crash_midform_recoverable_no_double_send(env: dict[str, Any], monkeypat
 def test_stale_form_application_can_restart(env: dict[str, Any]) -> None:
     db, profile = env["db"], env["profile"]
     job = _job(env, "greenhouse.html")
-    app = quick_apply(db, profile, job.id)
+    app = apply_and_send(db, profile, job.id)
     app.updated_at = datetime(2026, 1, 1, tzinfo=UTC)  # task perso da molto tempo
     db.add(app)
     db.commit()
     db.exec(__import__("sqlmodel").delete(tasks.Task))  # type: ignore[call-overload]
     db.commit()
-    again = quick_apply(db, profile, job.id)
+    again = apply_and_send(db, profile, job.id)
     assert again.id == app.id and again.status == "in_compilazione"
     _run_tasks(db)
     assert db.get(Application, app.id).status == "inviata"  # type: ignore[union-attr]
@@ -143,7 +147,7 @@ def test_stale_form_application_can_restart(env: dict[str, Any]) -> None:
 
 def test_screenshots_saved_encrypted(env: dict[str, Any]) -> None:
     db, profile = env["db"], env["profile"]
-    app = quick_apply(db, profile, _job(env, "captcha.html").id)
+    app = apply_and_send(db, profile, _job(env, "captcha.html").id)
     _run_tasks(db)
     shots = db.exec(select(ApplicationEvent).where(ApplicationEvent.application_id == app.id,
                                                    ApplicationEvent.screenshot != None)).all()  # noqa: E711
@@ -151,7 +155,7 @@ def test_screenshots_saved_encrypted(env: dict[str, Any]) -> None:
     raw = (files.FILES_DIR / shots[0].screenshot).read_bytes()  # type: ignore[operator]
     assert not raw.startswith(b"\x89PNG") and files.read_file(shots[0].screenshot)[:4] == b"\x89PNG"  # type: ignore[arg-type]
     assert db.get(Application, app.id).status == "serve_intervento"  # type: ignore[union-attr]
-    quick_apply(db, profile, app.job_id)  # nuovo tentativo: le immagini del primo restano
+    apply_and_send(db, profile, app.job_id)  # nuovo tentativo: le immagini del primo restano
     _run_tasks(db)
     again = db.exec(select(ApplicationEvent).where(ApplicationEvent.application_id == app.id,
                                                    ApplicationEvent.screenshot != None)).all()  # noqa: E711
@@ -164,8 +168,8 @@ def test_temp_files_deleted_after_form(env: dict[str, Any], tmp_path: Path, monk
     folder = tmp_path / "temporanea"
     folder.mkdir()
     (folder / "CV.pdf").write_bytes(b"%PDF-1.4 finto")
-    monkeypatch.setattr(form_run, "prepare_files", lambda session, p, job: {"cv": str(folder / "CV.pdf")})
-    quick_apply(db, profile, _job(env, "greenhouse.html").id)
+    monkeypatch.setattr(form_run, "prepare_form_material", lambda session, p, job: ({"cv": str(folder / "CV.pdf")}, ["Lettera finta."]))
+    apply_and_send(db, profile, _job(env, "greenhouse.html").id)
     _run_tasks(db)
     assert not folder.exists()  # CV e lettera in chiaro non restano sul disco
 
@@ -176,7 +180,7 @@ def test_events_and_screenshot_api(client, superuser_token_headers, normal_user_
     vault.reset()
     vault.setup("password-test")
     h = superuser_token_headers
-    pid = client.post(f"{settings.API_V1_STR}/profiles/", json={"name": f"Registro {uuid.uuid4().hex[:6]}"}, headers=h).json()["id"]
+    pid = client.post(f"{settings.API_V1_STR}/profiles/", json={"name": f"Registro {uuid.uuid4().hex[:12]}"}, headers=h).json()["id"]
     job = Job(profile_id=uuid.UUID(pid), data={"title": "X"})
     db.add(job)
     db.commit()
@@ -268,8 +272,8 @@ def test_temp_files_deleted_even_without_browser(env: dict[str, Any], tmp_path: 
     folder = tmp_path / "temporanea"
     folder.mkdir()
     (folder / "CV.pdf").write_bytes(b"%PDF-1.4 finto")
-    monkeypatch.setattr(form_run, "prepare_files", lambda session, p, job: {"cv": str(folder / "CV.pdf")})
+    monkeypatch.setattr(form_run, "prepare_form_material", lambda session, p, job: ({"cv": str(folder / "CV.pdf")}, ["Lettera finta."]))
     monkeypatch.setitem(sys.modules, "playwright.sync_api", None)  # l'import fallisce come se mancasse
-    quick_apply(db, profile, _job(env, "greenhouse.html").id)
+    apply_and_send(db, profile, _job(env, "greenhouse.html").id)
     _run_tasks(db)
     assert not folder.exists()

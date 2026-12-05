@@ -26,7 +26,7 @@ def pid(client: TestClient, normal_user_token_headers: dict[str, str], tmp_path,
     vault.setup("password-test")
     db.exec(delete(tasks.Task))  # type: ignore[call-overload]
     db.commit()
-    return client.post(f"{API}/profiles/", json={"name": f"Lotto {uuid.uuid4().hex[:6]}"}, headers=normal_user_token_headers).json()["id"]
+    return client.post(f"{API}/profiles/", json={"name": f"Lotto {uuid.uuid4().hex[:12]}"}, headers=normal_user_token_headers).json()["id"]
 
 
 def _upload(client: TestClient, h: dict[str, str], pid: str, batch: str, *items: tuple[str, bytes], **query: str):  # type: ignore[no-untyped-def]
@@ -90,6 +90,6 @@ def test_merge_with_a_non_image_is_refused(client: TestClient, normal_user_token
 def test_other_users_batch_is_hidden(client: TestClient, normal_user_token_headers, superuser_token_headers, pid) -> None:  # type: ignore[no-untyped-def]
     batch = str(uuid.uuid4())
     _upload(client, normal_user_token_headers, pid, batch, ("cv.pdf", make_pdf(["Riservato"])))
-    other = client.post(f"{API}/profiles/", json={"name": f"Altro {uuid.uuid4().hex[:6]}"}, headers=superuser_token_headers).json()["id"]
+    other = client.post(f"{API}/profiles/", json={"name": f"Altro {uuid.uuid4().hex[:12]}"}, headers=superuser_token_headers).json()["id"]
     assert client.get(f"{API}/profiles/{other}/uploads/{batch}", headers=superuser_token_headers).json()["documents"] == []
     assert client.get(f"{API}/profiles/{other}/uploads/latest", headers=superuser_token_headers).json() == {"batch": None}

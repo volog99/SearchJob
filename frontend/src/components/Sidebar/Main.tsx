@@ -1,5 +1,6 @@
 import { Link as RouterLink, useRouterState } from "@tanstack/react-router"
 import type { LucideIcon } from "lucide-react"
+import { toast } from "sonner"
 
 import {
   SidebarGroup,
@@ -17,6 +18,21 @@ export type Item = {
   title: string
   path: string
   also?: string[] // altre pagine che accendono questa voce (es. le schede di Candidature)
+  popup?: { name: string; features: string } // la pagina si apre in una finestra a sé
+}
+
+/** Apre la finestra col nome dato o riprende quella già aperta, senza ricaricarla, e la porta avanti. */
+function openWindow(
+  path: string,
+  { name, features }: NonNullable<Item["popup"]>,
+) {
+  const win = window.open("", name, features)
+  if (!win)
+    return toast.error(
+      "Il browser ha bloccato la finestra: consenti i popup per SearchJob.",
+    )
+  if (win.location.pathname !== path) win.location.assign(path)
+  win.focus()
 }
 
 export type Group = { label?: string; items: Item[] }
@@ -47,6 +63,19 @@ export function Main({
                   tooltip={item.title}
                   disabled
                   aria-describedby="menu-lock"
+                >
+                  <item.icon />
+                  <span className="group-data-[collapsible=icon]:sr-only">
+                    {item.title}
+                  </span>
+                </SidebarMenuButton>
+              ) : item.popup ? (
+                <SidebarMenuButton
+                  tooltip={item.title}
+                  onClick={() => {
+                    handleMenuClick()
+                    if (item.popup) openWindow(item.path, item.popup)
+                  }}
                 >
                   <item.icon />
                   <span className="group-data-[collapsible=icon]:sr-only">

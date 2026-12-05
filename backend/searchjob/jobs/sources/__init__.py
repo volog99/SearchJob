@@ -1,5 +1,6 @@
 """Registro degli adattatori delle fonti e normalizzazione dell'annuncio grezzo."""
 
+import logging
 import re
 import uuid
 from datetime import UTC, datetime
@@ -8,6 +9,7 @@ import httpx
 from sqlalchemy.exc import IntegrityError
 from sqlmodel import Session, select
 
+from searchjob import monitor
 from searchjob.core import keys
 from searchjob.core.errors import friendly
 from searchjob.jobs.geo import find_comune
@@ -21,8 +23,10 @@ from searchjob.jobs.sources.base import (
     SourceNeedsSetup,
     SourcePaused,
 )
+from searchjob.monitor import SourceEvent
 
-__all__ = ["RawJob", "SearchQuery", "SourceAdapter", "ensure_default_sources", "fetch_source", "get_adapter", "missing_key", "normalize",
+__all__ = ["RawJob", "SearchQuery", "SourceAdapter", "default_sources", "ensure_default_sources", "ensure_defaults_for_all",
+           "fetch_source", "get_adapter", "missing_key", "normalize",
            "register_adapter"]
 
 _ADAPTERS: dict[str, SourceAdapter] = {}
@@ -74,14 +78,19 @@ DEFAULT_SOURCES = (("email_alert", "Avvisi email dei portali", "disattiva"),
                    ("hn_hiring", "Hacker News, «Who is hiring?» (da remoto o in Italia)", "attiva"))
 
 
+def default_sources(profile_id: uuid.UUID, skip: set[str] | None = None) -> list[Source]:
+    """Fonti predefinite da aggiungere al profilo (tranne i tipi in `skip`), non ancora salvate."""
+    return [Source(profile_id=profile_id, kind=k, name=n, status=st)
+            for k, n, st in DEFAULT_SOURCES if k not in (skip or set())]
+
+
 def ensure_default_sources(session: Session, profile_id: uuid.UUID) -> list[Source]:
-    """Crea le fonti predefinite alla prima lettura; restituisce tutte le fonti del profilo.
+    """Aggiunge le fonti predefinite mancanti (all'avvio e prima di trovare o attivare una fonte; alla creazione del
+    profilo nascono nello stesso commit); restituisce tutte le fonti del profilo.
     Con due richieste contemporanee l'indice unico blocca i doppioni e si riprova con quelle mancanti."""
     for _ in range(2):
         existing = list(session.exec(select(Source).where(Source.profile_id == profile_id)).all())
-        kinds = {s.kind for s in existing}
-        added = [Source(profile_id=profile_id, kind=k, name=n, status=st)
-                 for k, n, st in DEFAULT_SOURCES if k not in kinds]
+        added = default_sources(profile_id, {s.kind for s in existing})
         if not added:
             break
         session.add_all(added)
@@ -92,6 +101,19 @@ def ensure_default_sources(session: Session, profile_id: uuid.UUID) -> list[Sour
             session.rollback()
     existing = list(session.exec(select(Source).where(Source.profile_id == profile_id)).all())
     return sorted(existing, key=lambda s: s.created_at)
+
+
+def ensure_defaults_for_all(session: Session) -> None:
+    """All'avvio: fonti predefinite mancanti per ogni profilo (profili di versioni vecchie, fonti nuove, ripristino).
+    Così l'elenco delle fonti (GET) legge soltanto (regole 68 e 110)."""
+    from searchjob.profiles.models import Profile
+
+    for profile_id in session.exec(select(Profile.id)).all():
+        try:
+            ensure_default_sources(session, profile_id)
+        except Exception:  # noqa: BLE001 - un profilo che non riesce non ferma gli altri né l'avvio
+            session.rollback()
+            logging.getLogger("searchjob").exception("Fonti predefinite non aggiunte a un profilo")
 
 
 # Fonti che senza la chiave API non possono leggere nulla: restano spente o vengono saltate, mai «errore».
@@ -108,27 +130,34 @@ def missing_key(kind: str) -> str | None:
 
 def fetch_source(session: Session, source: Source, query: SearchQuery, client: httpx.Client) -> list[RawJob]:
     """Esegue una fonte. Un errore la marca «errore» con il messaggio e non blocca le altre fonti;
-    `last_run_at` avanza solo in caso di successo, così nessun annuncio va perso."""
-    try:
-        jobs = get_adapter(source.kind).fetch(source, query, client=client)
-    except SourcePaused as exc:
-        source.status, source.last_error = "da_aggiornare", str(exc)[:500]
-        jobs = []
-    except SourceNeedsSetup as exc:
-        source.status, source.last_error = "da_configurare", str(exc)[:500]
-        jobs = []
-    except SourceDeferred:
-        jobs = []  # al giro dopo: stato, errore e data della visita restano come sono; lo dice la nota del giro
-        from searchjob.jobs import limits  # import ritardato: limits → settings
+    `last_run_at` avanza solo in caso di successo, così nessun annuncio va perso.
+    Nel monitor: nome ripulito dallo schema, tipo, annunci ed esito; mai indirizzo, configurazione o messaggio."""
+    with monitor.track(SourceEvent, kind=source.kind, name=source.name or "") as row:
+        try:
+            jobs = get_adapter(source.kind).fetch(source, query, client=client)
+        except SourcePaused as exc:
+            source.status, source.last_error = "da_aggiornare", str(exc)[:500]
+            jobs = []
+            row.update(outcome="da_aggiornare")
+        except SourceNeedsSetup as exc:
+            source.status, source.last_error = "da_configurare", str(exc)[:500]
+            jobs = []
+            row.update(outcome="da_configurare")
+        except SourceDeferred:
+            jobs = []  # al giro dopo: stato, errore e data della visita restano come sono; lo dice la nota del giro
+            row.update(outcome="rimandata")
+            from searchjob.jobs import limits  # import ritardato: limits → settings
 
-        limits.defer(source.name or source.kind)
-    except Exception as exc:  # noqa: BLE001 - qualunque guasto della fonte va mostrato all'utente
-        source.status, source.last_error = "errore", friendly(exc, ours=True)[:500]
-        jobs = []
-    else:
-        source.status = ("attiva" if source.status in ("errore", "da_configurare", "in_attesa_chiave")
-                         else source.status)
-        source.last_error, source.last_run_at = None, datetime.now(UTC)
+            limits.defer(source.name or source.kind)
+        except Exception as exc:  # noqa: BLE001 - qualunque guasto della fonte va mostrato all'utente
+            source.status, source.last_error = "errore", friendly(exc, ours=True)[:500]
+            jobs = []
+            row.update(outcome="errore", failure=monitor.failure_of(exc))
+        else:
+            source.status = ("attiva" if source.status in ("errore", "da_configurare", "in_attesa_chiave")
+                             else source.status)
+            source.last_error, source.last_run_at = None, datetime.now(UTC)
+            row.update(outcome="ok", jobs=len(jobs))
     session.add(source)
     session.commit()
     return jobs

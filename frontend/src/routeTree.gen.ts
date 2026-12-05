@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as LayoutRouteImport } from './routes/_layout'
 import { Route as ImportaRouteImport } from './routes/importa'
 import { Route as LoginRouteImport } from './routes/login'
+import { Route as MonitorRouteImport } from './routes/monitor'
 import { Route as RecoverPasswordRouteImport } from './routes/recover-password'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as SignupRouteImport } from './routes/signup'
@@ -48,6 +49,11 @@ const ImportaRoute = ImportaRouteImport.update({
 const LoginRoute = LoginRouteImport.update({
   id: '/login',
   path: '/login',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const MonitorRoute = MonitorRouteImport.update({
+  id: '/monitor',
+  path: '/monitor',
   getParentRoute: () => rootRouteImport,
 } as any)
 const RecoverPasswordRoute = RecoverPasswordRouteImport.update({
@@ -170,6 +176,7 @@ export interface FileRoutesByFullPath {
   '/': typeof LayoutIndexRoute
   '/importa': typeof ImportaRoute
   '/login': typeof LoginRoute
+  '/monitor': typeof MonitorRoute
   '/recover-password': typeof RecoverPasswordRoute
   '/reset-password': typeof ResetPasswordRoute
   '/signup': typeof SignupRoute
@@ -196,6 +203,7 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/importa': typeof ImportaRoute
   '/login': typeof LoginRoute
+  '/monitor': typeof MonitorRoute
   '/recover-password': typeof RecoverPasswordRoute
   '/reset-password': typeof ResetPasswordRoute
   '/signup': typeof SignupRoute
@@ -224,6 +232,7 @@ export interface FileRoutesById {
   '/_layout': typeof LayoutRouteWithChildren
   '/importa': typeof ImportaRoute
   '/login': typeof LoginRoute
+  '/monitor': typeof MonitorRoute
   '/recover-password': typeof RecoverPasswordRoute
   '/reset-password': typeof ResetPasswordRoute
   '/signup': typeof SignupRoute
@@ -254,6 +263,7 @@ export interface FileRouteTypes {
     | '/'
     | '/importa'
     | '/login'
+    | '/monitor'
     | '/recover-password'
     | '/reset-password'
     | '/signup'
@@ -280,6 +290,7 @@ export interface FileRouteTypes {
   to:
     | '/importa'
     | '/login'
+    | '/monitor'
     | '/recover-password'
     | '/reset-password'
     | '/signup'
@@ -307,6 +318,7 @@ export interface FileRouteTypes {
     | '/_layout'
     | '/importa'
     | '/login'
+    | '/monitor'
     | '/recover-password'
     | '/reset-password'
     | '/signup'
@@ -336,6 +348,7 @@ export interface RootRouteChildren {
   LayoutRoute: typeof LayoutRouteWithChildren
   ImportaRoute: typeof ImportaRoute
   LoginRoute: typeof LoginRoute
+  MonitorRoute: typeof MonitorRoute
   RecoverPasswordRoute: typeof RecoverPasswordRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
   SignupRoute: typeof SignupRoute
@@ -362,6 +375,13 @@ declare module '@tanstack/react-router' {
       path: '/login'
       fullPath: '/login'
       preLoaderRoute: typeof LoginRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/monitor': {
+      id: '/monitor'
+      path: '/monitor'
+      fullPath: '/monitor'
+      preLoaderRoute: typeof MonitorRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/recover-password': {
@@ -591,6 +611,7 @@ const rootRouteChildren: RootRouteChildren = {
   LayoutRoute: LayoutRouteWithChildren,
   ImportaRoute: ImportaRoute,
   LoginRoute: LoginRoute,
+  MonitorRoute: MonitorRoute,
   RecoverPasswordRoute: RecoverPasswordRoute,
   ResetPasswordRoute: ResetPasswordRoute,
   SignupRoute: SignupRoute,

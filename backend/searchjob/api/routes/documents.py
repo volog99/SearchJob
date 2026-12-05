@@ -10,13 +10,13 @@ from pydantic import BaseModel, ConfigDict, computed_field
 from sqlmodel import select
 
 from searchjob.api.deps import CurrentUser, SessionDep
-from searchjob.core import tasks
+from searchjob.core import clock, tasks
 from searchjob.core.files import read_file
 from searchjob.core.vault import VaultLocked
-from searchjob.documents import consent
+from searchjob.documents import consent, vision
 from searchjob.documents.extract import extract_text
 from searchjob.documents.identity import merge_front_back_pdf
-from searchjob.documents.ingest import MANUAL_MESSAGE, ingest_many
+from searchjob.documents.ingest import MANUAL_MESSAGE, cloud_only, ingest_many
 from searchjob.documents.manage import DocumentInUse, delete_document, linked_items
 from searchjob.documents.merge import images_to_pdf
 from searchjob.documents.models import CATEGORIES, Document
@@ -46,6 +46,7 @@ class DocumentPublic(BaseModel):
     ocr_confidence: float | None = None
     read_method: str | None = None
     cloud_image_ok: bool = False  # «Immagine, sempre per questo documento»
+    analyzed_on: str | None = None  # dove è stato analizzato il testo: pc | cloud
     phase: str | None = None
     progress: int = 0
     created_at: datetime
@@ -111,7 +112,7 @@ def archive(profile_id: uuid.UUID, session: SessionDep, user: CurrentUser, q: st
     if q:
         needle = q.lower()
         docs = [d for d in docs if needle in f"{d.archive_name or ''} {d.original_name} {d.doc_type or ''}".lower()]
-    today = date.today()
+    today = clock.today_rome()
     sides_by_group: dict[uuid.UUID, set[str]] = {}
     for d in docs:
         if d.group_id and d.side:
@@ -167,12 +168,16 @@ def reanalyze(document_id: uuid.UUID, session: SessionDep, user: CurrentUser,
     conferma diventa un gettone monouso in memoria per (utente, documento), mai nel payload del lavoro."""
     # `def`, non `async def` (SE-4): database e gettoni nel pool di thread
     doc = _owned_doc(session, user, document_id)
+    chosen = body is not None  # la scelta fatta nella finestra «Leggi con l'AI»
     body = body or DocumentAnalyzeIn()
     asked, doubt = consent.pending(doc), consent.asks_identity(doc)
     if asked and asked[0] not in body.consent:
         return JSONResponse(status_code=409, content=DocumentConsentAsk(
             detail=doc.status_message or "Serve la tua conferma", ask=asked[0], provider=asked[1],  # type: ignore[arg-type]
             in_doubt=doubt).model_dump())
+    if (chosen and "immagine" not in body.consent and not doc.cloud_image_ok and consent.needs_image(doc)
+            and cloud_only(session, doc.profile_id, vision.ROLE)):
+        raise HTTPException(422, consent.NEEDS_IMAGE)  # «solo il testo» di un testo vuoto: niente parte
     if doubt and body.is_identity is False:  # «No» dell'utente, solo per questo documento: documento normale; la
         doc.identity_user_says_no = True  # conferma «identita» non serve più e non apre l'immagine (va chiesta a parte)
     identity = not doc.identity_user_says_no and (bool(asked and asked[0] == "identita")

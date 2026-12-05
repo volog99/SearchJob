@@ -9,13 +9,14 @@ from sqlalchemy import and_, or_, update
 from sqlmodel import Session, select
 
 from searchjob.agent_errors import service as agent_errors
-from searchjob.ai.runner import AllModelsFailed, run_role
+from searchjob.ai.runner import AllModelsFailed, run_role, unattended
 from searchjob.applications import mailer as mailer_mod
 from searchjob.applications.accounts import pick_account
 from searchjob.applications.models import Application, ApplicationEvent
 from searchjob.core import clock, tasks
 from searchjob.core.config import settings
 from searchjob.core.db import engine
+from searchjob.core.errors import described
 from searchjob.core.vault import vault
 from searchjob.cv import check_fidelity
 from searchjob.jobs.clean import posting_for_ai
@@ -71,6 +72,7 @@ def draft_followup(session: Session, profile: Any, app: Application) -> str:
     return text
 
 
+@unattended()
 def prepare_due_drafts(session: Session) -> int:
     prepared = 0
     for app in due_followups(session, datetime.now(UTC)):
@@ -121,7 +123,7 @@ def send_followup(session: Session, app: Application, text: str | None = None) -
     except Exception as exc:  # invio non riuscito: si potrà riprovare
         session.execute(update(Application).where(Application.id == app.id).values(followup_sent_at=None))
         session.commit()
-        raise FollowupError(502, f"Invio non riuscito: {exc}") from None
+        raise FollowupError(502, described("Invio non riuscito", exc)) from None
     session.add(ApplicationEvent(application_id=app.id, kind="sollecito_inviato", detail=to))
     from searchjob.contacts.ingest import record_sent  # storico della rubrica
 

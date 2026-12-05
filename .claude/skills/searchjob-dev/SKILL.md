@@ -188,8 +188,12 @@ description: Use when starting, implementing or finishing any development task i
 - `scripts/misure.sh`: velocità (JS del primo caricamento, richieste a pagina ferma e al ritorno);
   `SCRIPT=scatti.mjs PAGES=/a,/b WIDTHS=390,1024 scripts/misure.sh`: schermate e scorrimenti orizzontali.
 - `scripts/pr-stato.sh <n>`: una riga con head, mergeable e controlli verdi/rossi/in corso della PR.
-- `scripts/unisci-tappa.sh <n>`: unisce (squash) solo con 8 controlli su 8 verdi, poi `pull --ff-only` di main e
-  pulizia di worktree `agent-*` e branch locali già uniti (dal checkout principale).
+- `scripts/unisci-tappa.sh <n>`: unisce (squash) solo con 8 controlli su 8 verdi (PR di soli documenti: job pesanti
+  saltati e «Documenti» verde), poi `pull --ff-only` di main e pulizia di worktree `agent-*` e branch locali già uniti
+  (dal checkout principale). Un solo controllo rosso: un rilancio, e il test va in `docs/ottimizzazione/instabili.md`
+  (PR «Registro dei test instabili», da unire con lo stesso script).
+- CI per tipo di modifica: una PR che tocca solo `docs/**`, `.claude/**` o `.md` fuori dalle cartelle dell'app
+  (`scripts/controlli_pr.py`) esegue solo i controlli dei documenti (prima: 6-20 minuti di CI completa).
 - Agenti standard in `.claude/agents/`: `esecutore-tappa`, `revisore-pr`, `ricercatore-riuso`.
 - Con una pipe prima di `&&` (`quick.sh | tail && commit.sh`) si scrive `set -o pipefail;` (regola 257).
 
@@ -213,8 +217,9 @@ description: Use when starting, implementing or finishing any development task i
 - Monkeypatch: nel codice usa `modulo.variabile` (es. `jsonld.limiter.wait`), mai `from modulo import variabile`,
   altrimenti il test non la sostituisce.
 - Test di sicurezza/guardia: verificalo con una mutazione usando `scripts/mutate.sh <file> <originale> <mutato> -- <test>`
+  (mai sed/git checkout a mano: ripristino non garantito). Una guardia di sicurezza o privacy nuova va anche in
+  `GUARDS` di `scripts/mutazioni.py`, che `check.sh` esegue a ogni PR.
 - `scripts/client.sh`: dopo ogni modifica alle API rigenera `openapi.json` e il client del frontend.
-  (mai sed/git checkout a mano: ripristino non garantito).
 
 ## Errori trovati dalla revisione finale della Fase 5 (regole 57–61)
 - Orari e giorni per l'utente: sempre `ZoneInfo("Europe/Rome")`, test d'inverno e d'estate.

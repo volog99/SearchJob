@@ -23,7 +23,46 @@ Com'è fatto il sistema: [`architettura.md`](architettura.md). Regole: [`../AGEN
   nel codice; restano le prove a mano dell'utente. Fuori da questo percorso nessuna funzione nuova senza
   richiesta. Il blocco della [proposta del 03/12/2026](proposte/2026-12-03-dopo-otto-funzioni.md) è chiuso: voci
   1, 2, 3, 4 e 7 fatte, 5 e 6 rimandate, 8–10 non si fanno (decisione dell'utente, 03/12/2026).
+- **Collaudo di Carlo (05/12/2026):** preparazione chiusa (PR #125, #130, #133 e la PR di chiusura C0b); la fase B
+  (collaudo vero sulla copia separata) aspetta il via del capo, con B0 come primo passo
+  ([piano](superpowers/plans/2026-12-05-collaudo-carlo.md)).
 - **Ultimo intervento:**
+  - Difetti della prova P5 (05/12/2026), D1–D10 uniti:
+    - D1 (#101): i valori dei campi etichettati dei documenti d'identità tolti prima del cloud (`strip_identity`);
+      «Cognome:», «Nome:» e «Luogo di nascita:» pseudonimizzati in ogni testo;
+    - D2 (#102): lettura delle foto sul PC con `qwen3.5:4b` (12 s su 8 GB), attesa massima 90 s, pausa di 10 minuti e
+      notifica se il modello non risponde;
+    - D3–D5 (#109): niente testo vuoto al cloud e «solo il testo» non proposto con OCR vuoto; la domanda di conferma
+      non è più un errore; l'etichetta dice dove è stato analizzato il testo (migrazione 0103); foto HEIC, testo vuoto
+      controllato dopo la MRZ, finestra immagine per le scansioni senza testo;
+    - D6 (#108): con l'abbonamento i livelli tornano a scegliere il modello (peso «consumo»: economico haiku,
+      bilanciato sonnet, qualità opus); controlli del profilo su haiku e contati come automatici, lettera automatica
+      su sonnet; la scelta fissa dell'utente vince sempre;
+    - D7 (#115): «Indaga» manda all'AI solo le righe del registro di chi indaga (utente e richiesta su ogni riga;
+      l'amministratore vede tutto);
+    - D8 (#121): nessun lavoro automatico usa Opus senza scelta fissa (riserva e chiave API comprese); con livello
+      «qualita» controlli del profilo e lettera automatica su sonnet (sostituisce la parte «qualita» di D6);
+    - D9 (#122): date affiancate non più lette come telefono, telefono dopo una data mascherato, intestazioni dei
+      documenti non più nomi;
+    - D10 (#123): all'indagatore arriva il testo tecnico dell'errore delle azioni HTTP, ripulito da segreti e dati
+      personali, con il filtro per utente di D7;
+    - blocco chiuso: errori riuniti in `ottimizzazione/errori.md`;
+  - Monitor in tempo reale (05/12/2026), piano [`monitor`](superpowers/plans/2026-12-05-monitor.md): M1 (#110, modulo,
+    flusso e stato), M3 (#117, emissione da AI, lavori, fonti, documenti, errori), M2 (#116, finestra, filtri, menu)
+    e M4 (scoperta, aziende, link, import, ripiego, affinità, verifica). Prova reale in
+    `prove/monitor/2026-12-05-prova-reale.md` (finestra vera con schermate: ricerca, riavvio, uscita; lettura con Ollama
+    senza browser). **Restano:** non visti dal vivo una riga AI nella finestra, scoperta, aziende, link, import, ripiego
+    e affinità; tre difetti (valutazione fallita data «fatto», avviso di riconnessione sopra l'intestazione, contatore
+    in alto in ritardo); `errori-monitor-*.md` li riunisce il blocco di collaudo;
+  - Fonti-mappa (05/12/2026), piano [`fonti-mappa`](superpowers/plans/2026-12-05-fonti-mappa.md) chiuso:
+    - F0 (#104): licenza AGPL-3.0;
+    - F2 (#106): catalogo «aziende italiane per ATS» (Stapply, CC0) e ricerca per nome in «Aggiungi a mano»; il
+      catalogo completo lo genera il capo quando vuole;
+    - F3 (#113): i punti vicini della mappa si raggruppano, clic sui punti non più perso;
+    - F1 (#124): tempi con i mezzi pubblici da Transitous, con il link alle fonti; se non si può, stima come prima;
+    - blocco chiuso: errori riuniti in `ottimizzazione/errori.md` (710, 730–732; insieme la 733 di Stabilità 3);
+    - rifiniture: passaggio animato solo tra pagine diverse (clic persi, `mappa.spec.ts` instabile), test sulle
+      guardie del tetto di Transitous, avviso «possono essere stime» accanto al link dei mezzi;
   - P4-bis (05/12/2026), documenti nel dubbio: la finestra di conferma chiede «È un documento d'identità?»; con «No»
     il documento resta normale (testo pseudonimizzato al cloud, categoria dell'Analista o «altro», letto dal
     Revisore), con «Sì» o senza risposta si archivia come identità; l'immagine parte solo con la sua conferma;
@@ -73,10 +112,10 @@ Com'è fatto il sistema: [`architettura.md`](architettura.md). Regole: [`../AGEN
 - [x] **Piano [Estrazione locale con NuExtract](superpowers/plans/2026-12-03-estrazione-locale.md)** (richiesta
   dell'utente, 03/12/2026): elenco di 114 siti classificato, NuExtract sul PC come alternativa all'Estrattore nel
   cloud; tappe E0–E4 fatte il 04/12/2026 (#40–#45), esito nel registro del piano.
-  - [ ] **Decisione dell'utente:** NuExtract come Estrattore predefinito? Prima il confronto con il cloud dall'app,
-    con la cassaforte aperta (ruolo Estrattore sul modello cloud, stesse 20 pagine, ~0,02 € con DeepSeek Flash o
-    Haiku): se NuExtract trova meno della metà degli annunci, resta una scelta per sito (spec §5). Oggi nessuna
-    impostazione predefinita è cambiata.
+  - [x] **NuExtract Estrattore predefinito (decisione del capo, 05/12/2026; prova #89), #92:** è consigliato e primo in
+    «Automatico» se la «Verifica» di Ollama lo trova; le scelte fisse non cambiano; con tetto locale 0 legge il cloud.
+  - [x] **Immagini con l'abbonamento Claude (05/12/2026), #94:** `claude -p` riceve le immagini in `stream-json`;
+    prova reale con haiku e immagine finta letta giusta; privacy invariata.
   - [ ] 9 pagine `layout` su 20 non hanno annunci nel testo statico (Adecco, Manpower, Synergie, Michael Page e
     sezioni senza offerte): l'esito `layout` non basta a dire che il sito si legge senza browser.
 - [x] **Piano [Siti JavaScript, formati e download dei dati](superpowers/plans/2026-12-04-js-formati.md)**
@@ -105,7 +144,8 @@ Com'è fatto il sistema: [`architettura.md`](architettura.md). Regole: [`../AGEN
 - [ ] **Decisioni aperte per il capo** (05/12/2026, piani «Provider AI liberi» e «JS e formati»):
   1. ~~Un documento solo «nel dubbio», dopo la conferma, si archivia come identità e perde il testo~~: decisa
      dall'utente il 05/12/2026 e fatta in P4-bis (decide l'utente con «È un documento d'identità?», spec provider §5.3).
-  2. J5 rifiuta i PDF con `/OpenAction`, anche bandi innocui.
+  2. ~~J5 rifiuta i PDF con `/OpenAction`, anche bandi innocui~~: deciso dall'utente il 05/12/2026, ora passano le
+     azioni che cambiano solo pagina o vista (riga sotto, «Lavori aperti per la stabilità»).
   3. J4 usa una POST GraphQL in sola lettura all'endpoint fisso di join.com (lo spec JS §11 esclude le POST con httpx).
   4. Browser: soglia dello spec superata da maw.it (16,9 s e 798 MB su una pagina molto lunga); accenderlo per tutti
      i siti `serve_js` (oggi uno solo)? Tetto di 10 pagine col browser per giro (nei Limiti, J6); `lim=None` di
@@ -121,6 +161,9 @@ Com'è fatto il sistema: [`architettura.md`](architettura.md). Regole: [`../AGEN
 - [x] **Mini-tappa di stabilità «Regole degli errori»** (approvata il 05/12/2026): PR A (#66, unita) colonne e
   gravità del registro in ordine, `scripts/controlla_errori.py` in `check.sh`; PR B (#70, unita) ogni regola Grave o
   Critico cita il test, il lint o lo script che la controlla (9 controlli nuovi; la regola 10 solo in `AGENTS.md`).
+- [x] **«Errori mai più»** (E1–E5, 05/12/2026): voci con controllo da 111 su 551 a 261 su 603; una voce nuova
+  cita un controllo o «[scritta: motivo]»; ripetuti segnalati alla chiusura. Resta: la 704 deve citare il test di
+  D1 (#101). Misura e limiti in [`ottimizzazione/errori-mai-piu.md`](ottimizzazione/errori-mai-piu.md).
 - [ ] **Prossimo passo — prova reale dell'utente sul PC (fase 6 del processo):** i passi sono in
   [`prove/stabilizzazione.md`](prove/stabilizzazione.md): 1 avvio da `Avvia SearchJob.bat`, 2 ricerca vera sulle
   fonti attive, 3 bacheca da tastiera e frecce su «Sposta in…» chiuso (in Chrome su Windows possono spostare la
@@ -139,11 +182,18 @@ Com'è fatto il sistema: [`architettura.md`](architettura.md). Regole: [`../AGEN
   prima di partire: il codice delle tappe T6–T17 risulta già unito (#17–#33, vedi «Dove siamo»), quindi «riprendere»
   vuol dire chiudere ciò che resta aperto (prove a mano dell'utente e seguiti), non rifarle.
 - [ ] **Aperti per la stabilità (05/12/2026), dettagli in `idee/quaderno.md`:**
-  - [ ] Rotte GET `list_jobs` e `list_sources` che scrivono nel DB (oggi esentate dal contratto).
-  - [ ] Regola ruff DTZ011 spenta.
-  - [ ] test_20 (`test_error_rules_code.py`) accetta `timeout=None`.
-  - [ ] `from x import y` sfugge al controllo AST.
-  - [ ] Decisione dell'utente sui PDF con `/OpenAction` (J5 li rifiuta tutti; proposta: solo JavaScript, Launch, URI, invio di moduli).
+  - [x] **Stabilità 2 chiusa (05/12/2026)**, PR #83 (SB1), #84 (SB3), #87 (SB2): controlli AST più severi (import
+    risolti, `timeout=None` come assente), DTZ011 accesa con date a Roma e cache del catalogo con chiave
+    `(st_mtime_ns, st_size)`, rotte GET che non scrivono (`EXEMPT` tolto).
+  - [x] **Stabilità 3 chiusa (05/12/2026)**, PR #103 (S3-2, test instabile isolato), #105 (S3-1, nessuna GET scrive
+    nel database), #111 (S3-3, controllo AST su alias e `timeout` in posizione). Restano solo i limiti accettati nel
+    quaderno («Lavori aperti per la stabilità»): forme rare del controllo AST e corsa nella cache del catalogo.
+  - [x] PDF con `/OpenAction` e `/AA` (decisione dell'utente del 05/12/2026): ammessi solo con azioni di vista
+    (`/GoTo` o destinazione, su tutta la catena `/Next`), rifiutati con URI, Launch, JavaScript, invio di moduli e gli
+    altri tipi, in ogni versione scritta nel file, e nel dubbio (riferimento mancante, `/ObjStm`, chiave ripetuta,
+    definizione illeggibile); `documents/pdfcheck.py`.
+  - [ ] Domanda per l'utente: ammettere `/OpenAction` innocuo dentro un `/ObjStm` (oggi rifiutato per istruzione; i PDF
+    di pdfTeX e hyperref lo hanno spesso).
   - [ ] Prova reale con Ollama e un provider cloud, dall'utente: `prove/2026-12-05-provider-ai-liberi.md`.
   - [ ] Mini-tappa P4-bis: «È un documento d'identità?» chiesto all'utente per i documenti nel dubbio.
 

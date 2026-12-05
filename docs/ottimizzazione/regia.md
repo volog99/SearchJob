@@ -1,0 +1,38 @@
+# Regole comuni delle sessioni di regia
+
+Valgono per ogni sessione avviata con `scripts/avvia-regia.sh`, che le accoda al brief. Il brief dice cosa fare;
+qui c'è come lavorare. Decisione del capo del 05/12/2026: Carlo dirige i lavori e approva i piani di esecuzione.
+
+## A chi rispondi
+- Rispondi a Carlo (SendMessage verso «Carlo»), non al capo. Le domande di prodotto vanno a Carlo: non decidere tu.
+- Una sola nota a Carlo a fine blocco, al massimo 8 righe (PR, cause trovate, revisione, controlli verdi, errori
+  nuovi, decisioni per il capo). Prima della fine scrivi solo per una decisione bloccante; niente note per ogni PR.
+
+## Regia
+- Sei la regia, non scrivi codice. Ogni tappa va a un subagent `esecutore-tappa` nuovo in un worktree (TDD, PR con
+  CI verde, non unisce), poi a `revisore-pr` sul diff. Un difetto HIGH blocca.
+- L'esecutore gira con sonnet; per le tappe segnate «complessa» nel piano (sicurezza, privacy, migrazioni,
+  concorrenza) la regia gli passa `model: "opus"`. Il revisore gira con opus.
+- Tappe in parallelo solo su file disgiunti.
+- Gli errori nuovi vanno in `docs/ottimizzazione/errori-<tappa>.md`, mai in `errori.md`.
+- Niente PR di soli documenti a metà blocco: le righe di roadmap e registro vanno nella descrizione della PR e le
+  raccoglie la PR di chiusura.
+
+## PC libero e CI
+- Niente suite né E2E in locale: li esegue la CI.
+- La CI si aspetta in background con `gh pr checks <n> --watch` e `timeout`, mai con `sleep` o polling a mano.
+- Con tutti i controlli finiti e verdi (`scripts/pr-stato.sh <n>`: 10 per una PR di codice, 4 con 2 saltati per una
+  di soli documenti; con meno controlli la CI non è finita, si rilancia il watch): `scripts/unisci-tappa.sh <n>` dal
+  checkout principale. Lo script decide da sé (8 pesanti su 8, o soli documenti) e rilancia una volta un solo rosso.
+- Un rosso non tuo (flaky, `main` rotto) si dice, non si nasconde.
+
+## Stop
+- Stesso rosso 3 volte con correzioni diverse: fermati e fai debug sistematico (prima la causa, poi la correzione).
+- Due giri senza un test verde in più o un commit: scrivi cosa blocca e cambia approccio.
+
+## Chiusura del blocco
+- Retrospettiva: quanti errori ripetuti (righe «RIPETUTO» di `riunisci_errori.py`, lette una per una, più le
+  ricorrenze note), obiettivo 0. Per ognuno la PR di chiusura rafforza il controllo indicato.
+- La PR di chiusura esegue `py -3 -I scripts/riunisci_errori.py` e aggiorna roadmap, quaderno e registro del piano.
+- Pulizia finale: `main` locale uguale a GitHub, nessun branch o worktree tuo rimasto
+  (`scripts/stato-lavori.sh` per controllare). Non toccare quelli delle altre sessioni.

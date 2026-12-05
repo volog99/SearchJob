@@ -88,6 +88,24 @@ def test_confirm_once(client: Any, chat: dict[str, Any], db: Session, monkeypatc
     assert client.get(f"{API}/feedback", headers=normal_user_token_headers).status_code == 403
 
 
+def test_assistant_apply_only_prepares_the_preview(client: Any, chat: dict[str, Any], db: Session,
+                                                   monkeypatch: pytest.MonkeyPatch) -> None:
+    """C0c: «Candidati» dall'Assistente non invia: prepara l'anteprima e dice dove premere «Conferma»."""
+    from searchjob.applications.models import Application
+
+    job = Job(profile_id=uuid.UUID(chat["pid"]), data={"title": "Magazziniere"})
+    db.add(job)
+    db.commit()
+    ready = Application(profile_id=job.profile_id, job_id=job.id, status="anteprima")
+    monkeypatch.setattr("searchjob.api.routes.assistant.quick_apply", lambda *a, **k: ready)
+    chat["answers"]({"risposta": "Ti candido?", "proposta": {"tipo": "candidati", "etichetta": "Candidati",
+                                                             "job_id": str(job.id)}})
+    mid = _events(_say(client, chat, "Candidami").text)[-1][1]["message"]["id"]
+    out = client.post(f"{API}/chat-messages/{mid}/confirm", headers=chat["h"]).json()
+    assert out["esito"] == "anteprima" and "«Conferma»" in out["motivo"] and out["candidatura"] == str(ready.id)
+    assert out["annuncio"] == str(job.id)  # C0d: la finestra dell'anteprima si apre nella stessa pagina
+
+
 def test_message_without_proposal_cannot_be_confirmed(client: Any, chat: dict[str, Any]) -> None:
     chat["answers"]({"risposta": "Ciao.", "proposta": None})
     mid = _events(_say(client, chat, "Ciao").text)[-1][1]["message"]["id"]

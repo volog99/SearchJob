@@ -1,0 +1,15 @@
+# Lezioni: frontend
+- «Salvato», messaggi di esito e «già fatto» vengono dalla risposta del server, con ogni stato intermedio provato (62, 170, 572).
+- Aggiornamenti ottimistici: si ripristina solo la chiave o l'elemento fallito; liste per nome, mai per indice (39, 60, 145).
+- Query: dopo DELETE `cancelQueries` + `removeQueries`; dopo una scrittura `refetchAfterWrite`; le richieste in un effetto pulito si scartano (155, 171, 317).
+- Salvataggio automatico: tiene l'ultimo id valido, invia ciò che è in attesa all'uscita, il modulo si rimonta solo al cambio di profilo (63, 274, 284).
+- Moduli: valori iniziali in una costante testata, ritorno al default anche dei campi dipendenti, valore salvato normalizzato prima del confronto (107, 172, 179).
+- Stato di navigazione nei search param; un campo presente in più pagine è un solo componente (173, 178).
+- Errori: un solo avviso per errore con `errorText`; se è mostrato in pagina `meta: { errorToast: false }` (95, 167, 194).
+- Controlli spenti o inutili: motivo visibile e collegato (`DisabledHint`, `aria-describedby`), mai solo `title`; senza effetto si nascondono (113, 159, 404).
+- Radix, cmdk, dnd: eventi idempotenti, `onEscapeKeyDown`/`onCloseAutoFocus` espliciti, `DragOverlay` dentro contenitori che scorrono (139, 177, 182, 197, 214, 217, 322).
+- Accessibilità e layout: nomi unici, `sr-only` invece di testo tagliato, nomi lunghi che vanno a capo (185, 187, 215, 262).
+- Test DOM: Radix importato dopo `registerDom()`, timer veri presi al caricamento, ricerca per ruolo o `data-testid`, `focus`/`keyup`/`blur` per scrivere; test sul sorgente con `includes` o regex, mai il file intero in `toContain`, ignorando le righe `import(` (202, 204, 208, 211, 218, 241, 248, 574, 575).
+- Un `ref` si copia in una costante prima di `setX`; un blocco che dipende da dati facoltativi controlla un campo obbligatorio (120, 242).
+- Componenti comuni e funzioni di layout: confronta cosa cambia oltre alla grafica e misura il JS iniziale (`ONLY_JS=1 scripts/misure.sh`) (261, 269).
+- Mappa ed elementi cliccabili ricreati da un effetto: dipendenze stabili (stessi elementi = stesso array) e viste imposte dal codice con `animate: false` (730).

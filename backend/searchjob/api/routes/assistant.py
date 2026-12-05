@@ -1,4 +1,5 @@
 import json
+import logging
 import uuid
 from collections.abc import Iterator
 from datetime import UTC, datetime
@@ -20,8 +21,10 @@ from searchjob.assistant.feedback import Feedback
 from searchjob.assistant.models import ChatMessage, Conversation
 from searchjob.connectors import service as connector_service
 from searchjob.core.db import engine
+from searchjob.core.errors import described
 from searchjob.profiles.models import Profile, get_owned_profile
 
+log = logging.getLogger(__name__)
 router = APIRouter(tags=["assistant"])
 
 
@@ -122,7 +125,8 @@ def send_message(conversation_id: uuid.UUID, body: ChatIn, session: SessionDep, 
                     yield _sse(event)
             except Exception as exc:  # noqa: BLE001 - lo stream si chiude sempre con un evento leggibile
                 own.rollback()
-                yield _sse({"type": "error", "label": f"Errore imprevisto dell'assistente: {str(exc)[:200]}"})
+                log.exception("Errore dell'assistente")
+                yield _sse({"type": "error", "label": described("Errore imprevisto dell'assistente", exc)[:250]})
 
     return StreamingResponse(stream(), media_type="text/event-stream",
                              headers={"Cache-Control": "no-store", "X-Accel-Buffering": "no"})
@@ -176,6 +180,9 @@ def _run_proposal(session: SessionDep, user: Any, profile: Profile, proposal: di
             app = quick_apply(session, profile, job_id, user_email=user.email)
         except (ValueError, LookupError):
             raise HTTPException(404, "Annuncio non trovato") from None
+        if app.status == "anteprima":  # il clic dell'Assistente prepara soltanto: l'invio è «Conferma» (C0c)
+            return {"tipo": kind, "esito": app.status, "candidatura": str(app.id), "annuncio": str(job_id),
+                    "motivo": "Anteprima pronta: rivedila e premi «Conferma»"}
         return {"tipo": kind, "esito": app.status, "motivo": app.reason}
     if kind == "segnalazione":
         session.add(Feedback(user_id=user.id, profile_id=profile.id, text=str(proposal.get("testo") or "")[:4000]))

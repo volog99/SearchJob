@@ -24,3 +24,11 @@ export const createUser = async ({
   })
   return response.data
 }
+
+/** Eventi finti del monitor, pubblicati dal bus vero (rotta solo di sviluppo). */
+export const monitorDemo = async (
+  scenario: "base" | "errore" | "azzera",
+  label?: string,
+) => {
+  await PrivateService.monitorDemo({ body: { scenario, label } })
+}

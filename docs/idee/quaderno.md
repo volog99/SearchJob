@@ -30,6 +30,8 @@ negli spec e nei piani linkati; qui solo il perché e ciò che resta aperto.
 | 04/12/2026 | Documenti d'identità al cloud solo con conferma esplicita, ogni volta (mai «ricorda»). Documenti sanitari liberi come il resto, senza conferma (contro il consiglio: la diagnosi arriva al provider). |
 | 04/12/2026 | Immagini dei documenti dell'utente al cloud: prima OCR sul PC e pseudonimizzazione, va solo il testo; l'immagine intera solo con conferma. Locandine degli annunci al cloud come immagine, senza conferma. |
 | 04/12/2026 | Alla prima volta l'app chiede il provider per ogni funzione oggi solo locale, lo ricorda, si cambia nelle impostazioni. |
+| 05/12/2026 | Licenza AGPL-3.0 (ok del capo a Carlo, conferma diretta): SearchJob è AGPL-3.0; il codice GPL/AGPL si può copiare senza cambiare licenza, ma con l'ok del capo per ogni pezzo; MIT, BSD e Apache-2.0 sono compatibili. |
+| 05/12/2026 | Codice con licenza incompatibile o senza licenza (job-ops, autoply, JobRadar, job-radar-agent; ok del capo a Carlo; vale per `third_party/` e i file adattati): resta com'è, niente riscritture né rimozioni; il README lo esclude dall'AGPL. Costo accettato: rischio legale (l'esclusione nel README non dà il permesso di ridistribuirlo) e l'autore può chiederne la rimozione. |
 
 ## Decisioni prese (e perché)
 - **Estrazione locale con NuExtract** (piano `superpowers/plans/2026-12-03-estrazione-locale.md`, chiuso, PR #40–#45):
@@ -51,6 +53,46 @@ negli spec e nei piani linkati; qui solo il perché e ciò che resta aperto.
   `errori-<tappa>.md` si riuniscono con `scripts/riunisci_errori.py`. Compattazione automatica a 100k nelle
   impostazioni dell'utente, con le istruzioni di compattazione in `CLAUDE.md`. Mini-tappa «Regole degli errori»
   (#66, #70): 78 regole su 80 Grave/Critico ora citano un controllo.
+- **05/12/2026, Carlo dirige i lavori (decisione del capo):** Carlo, la sessione di progettazione, dirige
+  l'esecuzione con costi bassi e approva da solo i piani; al capo restano l'ok su idea e spec e le scelte di
+  prodotto. Le sessioni di regia si avviano con `scripts/avvia-regia.sh` (brief + `ottimizzazione/regia.md`, Sonnet di default),
+  rispondono a Carlo e non al capo (domande di prodotto comprese), con una sola nota a fine blocco o prima solo per
+  una decisione bloccante. Quadro rapido dei lavori: `scripts/stato-lavori.sh`.
+- **05/12/2026, sì a Transitous, stapply e markercluster (decisione del capo):** entrano nel prossimo piano, dopo
+  Stabilità 2, in quest'ordine. Transitous per il modo «mezzi» di `commute/routing.py`: solo coordinate arrotondate
+  (centroide del comune), cache per coppia, attribuzione richiesta; nel `User-Agent` il link al repo, nessuna email.
+  Se un giorno SearchJob diventa commerciale si passa a MOTIS in locale. stapply (CC0): script una tantum in
+  `scripts/` lanciato dal capo quando vuole aggiornare il catalogo «aziende italiane per ATS», niente download
+  automatico mensile. Leaflet.markercluster 2.0 (MIT): copiato in `frontend/src/vendor/` come Leaflet, eccezione
+  approvata, priorità bassa. Ricerche in `riuso/2026-12-04-riuso-area-fonti.md` e `riuso/2026-12-04-riuso-area-app.md`.
+- **05/12/2026, NuExtract Estrattore predefinito (decisione del capo):** sulle 20 pagine di E4 NuExtract 94 annunci,
+  Haiku 103, Sonnet 67; tolte 3 pagine non di offerte 72/71/67. 0 €, testo sul PC; sbaglia job_in_tourism e
+  scambieuropei (per quei siti si sceglie il cloud). Dettagli: `prove/2026-12-04-estrazione-locale.md`. Il provider
+  `claude_abbonamento` deve accettare anche le immagini (oggi manda solo testo): tappa nel blocco «nuextract-immagini».
+- **05/12/2026, SearchJob portabile su chiavetta (decisione del capo):** a fine progetto un pacchetto installabile
+  con tutto il necessario. Nella cartella di SearchJob solo i modelli che servono a SearchJob (NuExtract, `qwen3-vl`
+  per le immagini, model2vec già in `data/models/`), niente di Ryzhuk o altro. SearchJob avvia un **suo** Ollama con
+  quei modelli; se trova un Ollama già acceso chiede all'utente di chiuderlo, senza conflitti. Sostituisce il «niente
+  installer». Costi detti: NuExtract occupa 3,2 GB anche nell'Ollama comune finché non lo si toglie da lì; su un PC
+  senza scheda grafica i modelli vanno sulla CPU, lenti. Solo a progetto concluso (dopo Stabilità e T6–T17), Ollama di SearchJob compreso: idea → riuso (Ollama portabile,
+  Tesseract, Python) → spec con ok del capo → piano. Mai i dati personali di `data/` in chiaro sulla chiavetta.
+
+- **05/12/2026, modello degli automatismi con l'abbonamento (decisione di Carlo, D6, PR #108):** opus, sonnet e haiku
+  costano 0 e vinceva sempre opus. Ora il peso «consumo» di `catalog/models.yaml` fa scegliere per livello (economico
+  haiku, bilanciato sonnet, qualità opus); controlli del profilo su haiku e contati come automatici, lettera
+  automatica su sonnet (opus con livello «qualita»); la scelta fissa dell'utente per un ruolo vince sempre.
+- **05/12/2026, D8 (decisione di Carlo, sostituisce la parte «qualita» di D6):** con livello «qualita» anche i controlli
+  automatici seguono il livello (sonnet); nessun lavoro automatico, lettera compresa, usa Opus senza scelta fissa, né
+  di riserva; con chiave API vale lo stesso.
+
+## Collaudo di Carlo: decisioni del capo (05/12/2026)
+- Copia separata: cartella dati nuova solo per il collaudo, l'installazione del capo resta intatta.
+- Candidatura vera a una sola offerta, scelta da SearchJob (niente link dati a mano).
+- «Candidatura veloce»: anteprima completa, «Confermi l'invio?» e «Conferma» come unico passo che invia.
+- «Approvazione» resta invariata.
+- Candidature spontanee in modalità C: automatiche.
+- Altri invii solo alla casella del capo.
+- Fase B solo con il via esplicito del capo.
 
 ## Stato al 04/12/2026 (aggiornare)
 - J0 unita (#47): pagine del browser con Service Worker bloccati e download spenti (falla di sicurezza già presente).
@@ -62,30 +104,52 @@ negli spec e nei piani linkati; qui solo il perché e ciò che resta aperto.
 - Poi: J2 (browser e dati JS), J4+J5 in parallelo, J6, J7.
 
 ## Idee aperte (da proporre all'utente, con le ricerche in `riuso/2026-12-04-riuso-area-*.md`)
-- **Fonti:** Transitous per i tempi reali con i mezzi pubblici (servizio esterno, regole d'uso: serve ok);
-  SuccessFactors `/sitemal.xml` e Oracle Recruiting come adattatori; elenco aperto stapply (CC0) per le aziende
-  italiane per ATS (download mensile: serve ok); VIES per la partita IVA contro le truffe; Common Crawl per trovare
+- **Fonti:** SuccessFactors `/sitemal.xml` e Oracle Recruiting come adattatori; VIES per la partita IVA contro le truffe; Common Crawl per trovare
   aziende su InRecruiting.
 - **AI:** controllo «annuncio ancora aperto» da AIHawk `liveness.py` (MIT); modi nuovi di career-ops (calibrazione del
   punteggio, lettura dell'offerta, campanelli d'allarme nei colloqui); JobResQA (CV e annunci finti in italiano) per
   test ed eval; controlli temporali e di settore nella fedeltà del CV; checklist del profilo LinkedIn e frasi «da AI».
 - **App:** bozze di solleciti nella cartella Bozze della posta (l'invio resta dell'utente); cache delle risposte AI
-  per i ruoli che classificano; notifiche di Windows; errori dell'interfaccia nel log locale; markercluster sulla
-  mappa (eccezione da chiedere); banco di prova della pseudonimizzazione.
-- **Non si fanno:** invio automatico su LinkedIn (vietato dal contratto d'uso); stealth o captcha; installer per Windows
-  (basta il `.bat`).
+  per i ruoli che classificano; notifiche di Windows; errori dell'interfaccia nel log locale; banco di prova della pseudonimizzazione. SearchJob come server MCP solo locale
+  (05/12/2026, ok del capo a metterla in coda dopo T6–T17): da Claude Desktop o Claude in Chrome «salva questo
+  annuncio», «annunci nuovi sopra 80», «stato della candidatura», «lettera per questo annuncio», stesse regole di
+  privacy; scartata la variante «server MCP che scansiona i siti» (doppione della pipeline delle fonti, gira solo quando
+  un client AI lo chiama). Prima della spec: ricerca di riuso (SDK MCP ufficiale per Python, server MCP per la ricerca
+  di lavoro esistenti, licenze).
+- **Non si fanno:** invio automatico su LinkedIn (vietato dal contratto d'uso); stealth o captcha.
+
+- **05/12/2026, «Errori mai più»:** ogni voce nuova del registro cita un controllo esistente o «[scritta: motivo]»
+  (Grave e Critico solo con controllo); gli errori ripetuti si contano a fine blocco, obiettivo 0
+  (`ottimizzazione/errori-mai-piu.md`).
+
+- **05/12/2026, monitor in tempo reale** (codice fatto, spec `superpowers/specs/2026-12-05-monitor-design.md`; prova
+  reale con riserve, `prove/monitor/2026-12-05-prova-reale.md`: non visti dal vivo una riga AI nella finestra,
+  scoperta, aziende, link, import, ripiego e affinità; 3 difetti aperti, il primo è la valutazione fallita che la
+  finestra dà «fatto»; errori del monitor ancora da riunire): finestra solo
+  per l'amministratore su ciò che SearchJob sta facendo. Limiti scelti: il server MCP resta fuori (processo separato,
+  decisione del capo), come gli script a mano e la modalità sviluppo; niente storico (500 voci, si azzera al riavvio);
+  non ferma né rilancia lavori.
 
 ## Domande in sospeso per l'utente
-1. Confronto NuExtract contro il cloud dall'app: quando? Poi NuExtract predefinito sì o no.
-2. Transitous e download mensile di stapply: sì o no.
-3. Eccezione per Leaflet.markercluster: sì o no.
+1. ~~Confronto NuExtract contro il cloud~~ chiusa 05/12/2026: NuExtract predefinito (prova in PR #89).
+2. ~~Transitous e stapply~~ e 3. ~~markercluster~~: sì a tutti (05/12/2026), vedi «Decisioni prese»; fatti il
+   05/12/2026 (#106, #113, #124).
 4. Quali idee aperte entrano nel prossimo piano, in che ordine.
-5. PDF con `/OpenAction`: oggi J5 li rifiuta tutti; proposta: rifiutare solo JavaScript, Launch, URI e invio di
-   moduli. Decisione da prendere.
+5. ~~PDF con `/OpenAction`: oggi J5 li rifiuta tutti~~: chiusa il 05/12/2026, decisione dell'utente. `/OpenAction` e
+   `/AA` passano solo se l'azione cambia pagina o vista (`/GoTo`, destinazione); si rifiutano le altre (URI, Launch,
+   JavaScript, invio di moduli…) e nel dubbio (spec JS e formati §6, `documents/pdfcheck.py`).
 6. Prova reale con Ollama e un provider cloud, da fare dall'utente: `prove/2026-12-05-provider-ai-liberi.md`.
 
+Aperte dai difetti della prova P5, tutte chiuse il 05/12/2026:
+- ~~Controlli automatici con livello «qualita»~~: decisione di Carlo, seguono il livello (sonnet); nessun lavoro
+  automatico usa Opus senza scelta fissa (D8, PR #121).
+- ~~Date affiancate di una carta lette come telefono~~: corretto (D9, PR #122; errore 714).
+- ~~«Indaga» non riceve la riga tecnica del traceback~~: corretto (D10, PR #123; errore 718).
+
 ## Lavori aperti per la stabilità (05/12/2026)
-- Rotte GET `list_jobs` e `list_sources` che scrivono nel DB (esentate dal contratto).
-- Regola ruff DTZ011 spenta.
-- test_20 accetta `timeout=None`.
-- `from x import y` sfugge al controllo AST.
+- ~~`get_settings` scrive alla prima lettura, chiamata da 3 GET~~: chiusa (S3-1, PR #105), nessuna GET scrive nel
+  database, controllo dinamico su tutte le GET.
+- ~~`test_periodic_error_is_logged` instabile su Windows~~: chiusa (S3-2, PR #103), `tasks._PERIODIC` isolato.
+- Controllo AST: alias per assegnazione e `timeout` in posizione coperti (S3-3, PR #111); restano ambiti e forme
+  rare (limite accettato, voce S3-3 del registro errori).
+- Corsa tra thread nella cache del catalogo con stesso `mtime_ns` e stessa dimensione (accettata).

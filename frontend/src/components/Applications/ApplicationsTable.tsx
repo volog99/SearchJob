@@ -24,10 +24,12 @@ export default function ApplicationsTable({
   apps,
   profileId,
   onOpen,
+  onPreview,
 }: {
   apps: ApplicationOut[]
   profileId: string
   onOpen: (id: string) => void
+  onPreview: (app: ApplicationOut) => void // «Rivedi e invia»: la finestra dell'anteprima
 }) {
   const queryClient = useQueryClient()
   const confirm = useMutation({
@@ -95,6 +97,11 @@ export default function ApplicationsTable({
       cell: ({ row }) => (
         <span className="flex items-center gap-2">
           <StatusBadge status={row.original.status} />
+          {row.original.status === "anteprima" && (
+            <Button size="sm" onClick={() => onPreview(row.original)}>
+              Rivedi e invia
+            </Button>
+          )}
           {row.original.status === "pronta" && (
             <Button
               size="sm"

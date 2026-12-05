@@ -24,6 +24,7 @@ from searchjob.documents.identity import has_mrz, parse_mrz_text
 from searchjob.documents.models import SENSITIVE, Document
 from searchjob.documents.naming import archive_name
 from searchjob.documents.pairing import auto_pair
+from searchjob.monitor import DocumentEvent, emit
 from searchjob.notifications.service import notify
 from searchjob.privacy import Consent, Data
 from searchjob.profiles import auto_accept
@@ -80,6 +81,7 @@ def analyze_document(session: Session, doc: Document, consents: tuple[Consent, .
     La Salute si analizza come gli altri documenti (spec Provider AI liberi, decisione 4)."""
     profile = session.get(Profile, doc.profile_id)
     assert profile is not None
+    doc.analyzed_on = None
     confirmed = any(c.kind == "identita" and c.document_id == doc.id for c in consents)
     kind = sensitivity(doc)  # riconoscimento sul PC prima dell'AI (§5.3)
     label = kind[1] if kind else None
@@ -93,9 +95,10 @@ def analyze_document(session: Session, doc: Document, consents: tuple[Consent, .
     if found:
         payload["tipo_riconosciuto"] = found.doc_type
     data = Data.IDENTITY_TEXT if kind or confirmed else Data.PERSONAL_TEXT  # nel dubbio: al cloud solo con conferma
+    used: dict[str, Any] = {}
     try:
         result = run_role(ANALYST, payload, profile_id=profile.id, session=session, data=data, consents=consents,
-                          document_id=doc.id)
+                          document_id=doc.id, used=used)
     except ConsentRequired as exc:  # nel dubbio e nessun modello sul PC: si aspetta il clic dell'utente
         ask_consent(doc, exc.ask, exc.provider)
         return 0
@@ -111,6 +114,8 @@ def analyze_document(session: Session, doc: Document, consents: tuple[Consent, .
         elif doc.identity_user_says_no:  # «No» nel dubbio: un documento normale ha una categoria
             doc.category = doc.category or "altro"
         return 0
+    if used:  # l'etichetta dice all'utente dove
+        doc.analyzed_on = "pc" if used["local"] else "cloud"
     if confirmed:
         # dopo la conferma sempre come identità, qualunque sia la risposta dell'Analista (§5.3): testo tolto
         _archive_identity(session, doc, profile, label or result.get("doc_type") or IDENTITY_LABEL,
@@ -179,11 +184,13 @@ def run_analyze(payload: dict, consents: tuple[Consent, ...] = ()) -> dict:
         added = 0
         try:
             added = analyze_document(session, doc, consents)
+            if doc.doc_type:  # monitor: il tipo fuori dall'elenco chiuso (testo libero dell'Analista) è «Documento»
+                emit(DocumentEvent, document_type=doc.doc_type)
         except Exception as exc:  # l'utente vede il motivo e può rianalizzare
             session.rollback()
             doc = session.get(Document, uuid.UUID(payload["document_id"]))
             assert doc is not None
-            doc.status, doc.status_message = "da_verificare", f"Analisi non riuscita: {exc}"
+            doc.status, doc.status_message = "da_verificare", f"Analisi non riuscita: {friendly(exc, ours=True)}"
         doc.phase, doc.progress = {"analizzato": ("fatto", 100), CONSENT_PENDING: (CONSENT_PHASE, 100)}.get(
             doc.status, ("da verificare", 100))
         session.add(doc)

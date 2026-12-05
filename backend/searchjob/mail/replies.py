@@ -13,10 +13,10 @@ from zoneinfo import ZoneInfo
 
 from sqlmodel import Session, select
 
-from searchjob.ai.runner import AllModelsFailed, run_role
+from searchjob.ai.runner import AllModelsFailed, run_role, unattended
 from searchjob.applications.models import Application, ApplicationEvent, MailAccount
 from searchjob.companies.outreach import handle_reply
-from searchjob.core import tasks
+from searchjob.core import clock, tasks
 from searchjob.core.config import settings
 from searchjob.core.db import engine
 from searchjob.core.itdates import future_dates as _dates
@@ -190,6 +190,7 @@ def fetch_inbox(account: MailAccount, password: str, since: date) -> list[imap.A
     return imap.fetch_messages(account, password, account.replies_folder, since)
 
 
+@unattended()
 def process_replies(session: Session, profile: Any) -> int:
     """Legge le risposte e aggiorna le candidature abbinate con certezza; restituisce quante ne ha aggiornate."""
     from searchjob.applications.accounts import pick_account
@@ -201,7 +202,7 @@ def process_replies(session: Session, profile: Any) -> int:
         password = vault.get_secret(f"smtp:{account.address}") or ""
     except VaultLocked:
         return 0
-    updated, today = 0, date.today()
+    updated, today = 0, clock.today_rome()
     last = _last_read.get(profile.id)  # solo la posta nuova (con un giorno di margine), non 14 giorni ogni ora
     since = max(today - timedelta(days=14), last - timedelta(days=1)) if last else today - timedelta(days=14)
     messages = fetch_inbox(account, password, since)

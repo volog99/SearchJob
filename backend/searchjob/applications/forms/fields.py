@@ -118,6 +118,16 @@ def _profile_values(profile: Any) -> dict[str, str | None]:
             "citta": sheet.basics.location.city, "linkedin": url if "linkedin" in url.lower() else None}
 
 
+_PREVIEW_LABELS = (("nome", "Nome"), ("cognome", "Cognome"), ("email", "Email"), ("telefono", "Telefono"),
+                   ("citta", "Città"), ("linkedin", "LinkedIn"))
+
+
+def preview_values(profile: Any) -> list[tuple[str, str]]:
+    """I dati del profilo con cui si compilano i campi del modulo, per l'anteprima (C0d); solo quelli presenti."""
+    known = _profile_values(profile)
+    return [(label, value) for key, label in _PREVIEW_LABELS if (value := known.get(key))]
+
+
 def plan_fill(session: Session, profile: Any, fields: list[FormField]) -> FillPlan:
     plan, known = FillPlan(), _profile_values(profile)
     for f in fields:

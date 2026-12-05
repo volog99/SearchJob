@@ -122,7 +122,7 @@ def local_turn(session: Session, profile_id: uuid.UUID, *, per_site: bool = Fals
             raise AllModelsFailed([runner.choose_first(ROLE) if runner.first_model(session, ROLE, profile_id)
                                    else "Nessun provider AI collegato: aggiungine uno in Impostazioni"])
     else:
-        first = runner.first_model(session, ROLE, profile_id)
+        first = runner.first_model(session, ROLE, profile_id, no_default_local=limits.local_off())
     if first is not None and first.local and not limits.local_room():
         raise SourceDeferred(limits.deferred_reason())
     return first
@@ -248,7 +248,7 @@ def extract_postings(session: Session, profile_id: uuid.UUID, html: str, page_ur
             limits.use_local_page()
             return jobs[:MAX_POSTINGS]
     result = run_role(ROLE, {"url": page_url, "testo": text[:MAX_TEXT]}, profile_id=profile_id,
-                      session=session, data=Data.PUBLIC_TEXT)
+                      session=session, data=Data.PUBLIC_TEXT, no_default_local=limits.local_off())
     return _unique(_verified(result.get("postings") or [], page, page_url, host))[:MAX_POSTINGS]
 
 

@@ -1,5 +1,6 @@
 // «Serve il tuo intervento» (grafica 2026-11-10 §6): avviso in linea con tono di attenzione e l'azione che
-// sblocca la candidatura (riprova, invia di nuovo, conferma, allega i documenti).
+// sblocca la candidatura (riprova, invia di nuovo, conferma, allega i documenti). Ognuna prepara l'anteprima: l'invio
+// parte solo da «Conferma» nella finestra (decisione del capo del 05/12/2026).
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useState } from "react"
 
@@ -20,9 +21,11 @@ import { K, profileKey } from "@/lib/queryKeys"
 export default function InterventionBanner({
   app,
   profileId,
+  onPreview,
 }: {
   app: ApplicationOut
   profileId: string
+  onPreview: (app: ApplicationOut) => void // apre «Controlla prima di inviare»
 }) {
   const queryClient = useQueryClient()
   const [chosen, setChosen] = useState<string[]>([])
@@ -53,6 +56,9 @@ export default function InterventionBanner({
         : ApplicationsService.apply({
             path: { profile_id: profileId, job_id: app.job_id },
           }),
+    onSuccess: (res) => {
+      if (res.data.status === "anteprima") onPreview(res.data) // l'avviso sparisce: la finestra è nella pagina
+    },
     onSettled: () =>
       queryClient.invalidateQueries({ queryKey: [K.applications, profileId] }),
   })

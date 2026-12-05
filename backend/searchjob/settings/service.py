@@ -7,7 +7,12 @@ from searchjob.settings.models import AppSettings
 
 
 def get_settings(session: Session) -> AppSettings:
-    """Impostazioni correnti; la riga si crea con i predefiniti alla prima lettura."""
+    """Impostazioni correnti, senza mai scrivere (regole 68 e 110): senza la riga, i predefiniti non salvati."""
+    return session.get(AppSettings, 1) or AppSettings(id=1)
+
+
+def ensure_settings(session: Session) -> AppSettings:
+    """La riga delle impostazioni, creata se manca: solo per chi la modifica."""
     current = session.get(AppSettings, 1)
     if current is None:
         session.add(AppSettings(id=1))
@@ -33,7 +38,7 @@ def _merge(old: dict[str, Any], new: dict[str, Any]) -> dict[str, Any]:
 
 def update_settings(session: Session, changes: dict[str, Any]) -> AppSettings:
     """Aggiorna solo i campi inviati; `None` riporta un campo al suo predefinito. I dizionari si uniscono."""
-    current = get_settings(session)
+    current = ensure_settings(session)
     defaults = AppSettings()
     for key, value in changes.items():
         if value is None:

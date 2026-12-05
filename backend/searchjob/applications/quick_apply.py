@@ -1,4 +1,7 @@
-"""Candidatura veloce via email: un clic, ma si ferma in «serve intervento» se qualcosa non è sicuro."""
+"""Candidatura veloce: il clic prepara l'anteprima, l'invio parte solo da «Conferma» (`applications.send`).
+
+Si ferma in «serve intervento» se qualcosa non è sicuro. Il server MCP invia subito il materiale già mostrato e
+confermato con il codice (`prepared`); il modulo in «approvazione» si compila e aspetta la conferma, come prima."""
 
 import logging
 import re
@@ -12,13 +15,16 @@ from sqlalchemy import update
 from sqlalchemy.exc import IntegrityError
 from sqlmodel import Session, select
 
+from searchjob import monitor
 from searchjob.ai.runner import AllModelsFailed
 from searchjob.applications import mailer as mailer_mod
+from searchjob.applications import preview as preview_mod
 from searchjob.applications.accounts import pick_account
 from searchjob.applications.letter import write_letter
 from searchjob.applications.mailer import Attachment
 from searchjob.applications.models import Application, ApplicationEvent
 from searchjob.core import audit, clock
+from searchjob.core.errors import described
 from searchjob.core.files import read_file
 from searchjob.core.vault import VaultLocked, vault
 from searchjob.cv import FidelityError
@@ -26,6 +32,7 @@ from searchjob.cv.service import draft_cv, save_cv
 from searchjob.documents.models import Document
 from searchjob.insights.experiments import Variant, assign, param_for
 from searchjob.jobs.models import Job, JobMatch, JobPosting
+from searchjob.monitor import LinksEvent
 from searchjob.notifications.service import notify
 from searchjob.profiles import Sheet
 from searchjob.profiles.contacts import effective_contacts
@@ -46,7 +53,9 @@ def link_alive(url: str) -> bool:
             return True
     except ValueError:  # link malformato
         return True
-    return not search.link_dead(url)
+    dead = search.link_dead(url)
+    monitor.emit(LinksEvent, checked=1, dead=int(dead))
+    return not dead
 
 
 link_checker: Callable[[str], bool] = link_alive
@@ -82,7 +91,7 @@ def _claim(session: Session, app: Application) -> bool:
     return result.rowcount == 1  # type: ignore[attr-defined]
 
 
-RESTARTABLE = ("serve_intervento", "pronta")
+RESTARTABLE = ("serve_intervento", "pronta", preview_mod.KIND)  # anteprima: solo dal server MCP (`prepared`)
 IN_PROGRESS = ("preparazione", "in_compilazione")
 MAYBE_SENT = "Potrebbe essere già stata inviata: controlla sul sito o nella posta prima di inviarla di nuovo"
 
@@ -126,6 +135,8 @@ def quick_apply(session: Session, profile: Any, job_id: uuid.UUID, *, user_email
     if job is None or job.profile_id != profile.id:
         raise LookupError("Annuncio non trovato")
     if existing:
+        if existing.status == preview_mod.KIND and prepared is None:
+            return existing  # anteprima pronta: la invia solo «Conferma» (`send.send_preview`)
         updated = existing.updated_at.replace(tzinfo=UTC) if existing.updated_at.tzinfo is None else existing.updated_at
         stale = existing.status in IN_PROGRESS and datetime.now(UTC) - updated > STALE
         if existing.status not in RESTARTABLE and not stale:
@@ -159,7 +170,8 @@ def quick_apply(session: Session, profile: Any, job_id: uuid.UUID, *, user_email
         if app.sent_at is not None:  # l'email è partita: resta «inviata», l'errore è solo nel registro
             log.exception("Candidatura inviata, errore nel registro")
             return app
-        return _stop(session, app, f"Errore imprevisto: {exc}")
+        log.exception("Candidatura fermata da un errore imprevisto")
+        return _stop(session, app, described("Errore imprevisto", exc))
 
 
 def _limit_reason(session: Session, profile: Any, app: Application, match: JobMatch | None) -> str | None:
@@ -188,10 +200,11 @@ def _run(session: Session, profile: Any, app: Application, job: Job, user_email:
     if reason := _limit_reason(session, profile, app, match):
         return _stop(session, app, reason)
     if posting.apply_channel == "form" and (posting.apply_url or job.url):
-        from searchjob.applications.forms.run import start_form_application
+        from searchjob.applications.forms import run as form_run
 
-        submit = confirmed or profile.apply_mode != "approvazione"  # in approvazione si compila e si aspetta
-        return start_form_application(session, app, job, submit=submit)
+        if confirmed or profile.apply_mode == "approvazione":  # in approvazione si compila e si aspetta, come prima
+            return form_run.start_form_application(session, app, job, submit=confirmed)
+        return form_run.form_preview(session, profile, app, job)  # «manuale» (e ogni altro clic): anteprima
     if posting.apply_channel != "email" or not posting.apply_email:
         return _stop(session, app, "Annuncio senza email di candidatura: candidati dal link dell'annuncio")
     contacts = effective_contacts(profile)
@@ -202,6 +215,7 @@ def _run(session: Session, profile: Any, app: Application, job: Job, user_email:
         return _stop(session, app, "L'annuncio chiede un documento d'identità: conferma l'invio")
     if job.url and not link_checker(job.url):
         return _stop(session, app, "L'annuncio non è più raggiungibile: verifica che sia ancora attivo")
+    send_now = prepared is not None  # lettera e CV già mostrati e confermati col codice (server MCP)
     try:
         password = vault.get_secret(f"smtp:{account.address}")
         if prepared is None:
@@ -210,15 +224,10 @@ def _run(session: Session, profile: Any, app: Application, job: Job, user_email:
         else:
             variant = None  # lettera e CV già mostrati all'utente: si inviano quelli, fuori dagli esperimenti
         letter, sheet = prepared.letter, prepared.sheet
-        cv_doc = session.get(Document, prepared.cv_document_id)
-        if cv_doc is None or cv_doc.profile_id != profile.id:
-            return _stop(session, app, "Il CV preparato non c'è più: preparane uno nuovo")
-        attachments = [Attachment(cv_doc.archive_name or "CV.pdf", read_file(cv_doc.storage_path))]
-        for doc_id in identity_document_ids or []:
-            doc = session.get(Document, doc_id)
-            if doc and doc.profile_id == profile.id and doc.category == "identita":
-                attachments.append(Attachment(doc.archive_name or doc.original_name, read_file(doc.storage_path),
-                                              doc.mime or "application/pdf"))
+        docs = attachment_documents(session, profile, prepared.cv_document_id, identity_document_ids)
+        if docs is None:
+            return _stop(session, app, CV_GONE)
+        attachments = read_attachments(docs) if send_now else []
     except VaultLocked:
         return _stop(session, app, "Sblocca la cassaforte per inviare la candidatura")
     except FidelityError:
@@ -235,25 +244,67 @@ def _run(session: Session, profile: Any, app: Application, job: Job, user_email:
         strength = next((x for x in [*(s.name for s in sheet.skills), *(w.position for w in sheet.work)] if x), None)
         if strength:
             subject = f"Candidatura: {posting.title or 'posizione aperta'} — {strength}" + (f" — {name}" if name else "")
+    if not send_now:  # il clic prepara soltanto: l'invio parte da «Conferma» con l'id di questa anteprima
+        preview_mod.save(session, app, channel="email", recipient=posting.apply_email, subject=subject, body=body,
+                         attachments=[attachment_name(d, i) for i, d in enumerate(docs)],
+                         cv_document_id=prepared.cv_document_id, identity_document_ids=[d.id for d in docs[1:]],
+                         kinds=["cv", *("identita" for _ in docs[1:])])
+        app.status, app.reason, app.channel, app.updated_at = preview_mod.KIND, None, "email", datetime.now(UTC)
+        _event(session, app, preview_mod.KIND)
+        session.add(app)
+        session.commit()
+        session.refresh(app)
+        return app
+    return deliver_email(session, profile, app, account, password, posting.apply_email, subject, body, attachments,
+                         user_email=user_email, on_fail=_stop)
+
+
+CV_GONE = "Il CV o un documento preparato non c'è più: premi «Riprova» per preparare tutto di nuovo"
+
+
+def attachment_documents(session: Session, profile: Any, cv_document_id: uuid.UUID | None,
+                         identity_document_ids: list[uuid.UUID] | None) -> list[Document] | None:
+    """Il CV (primo) e i documenti d'identità scelti dall'utente; `None` se il CV non c'è più."""
+    cv_doc = session.get(Document, cv_document_id) if cv_document_id else None
+    if cv_doc is None or cv_doc.profile_id != profile.id:
+        return None
+    ids = [session.get(Document, x) for x in identity_document_ids or []]
+    return [cv_doc, *(d for d in ids if d and d.profile_id == profile.id and d.category == "identita")]
+
+
+def attachment_name(doc: Document, index: int) -> str:
+    return doc.archive_name or ("CV.pdf" if index == 0 else doc.original_name)
+
+
+def read_attachments(docs: list[Document]) -> list[Attachment]:
+    """Legge i file cifrati (solleva `VaultLocked`): il CV in PDF, i documenti d'identità col loro tipo."""
+    return [Attachment(attachment_name(d, i), read_file(d.storage_path),
+                       "application/pdf" if i == 0 else (d.mime or "application/pdf")) for i, d in enumerate(docs)]
+
+
+def deliver_email(session: Session, profile: Any, app: Application, account: Any, password: str, to: str,
+                  subject: str, body: str, attachments: list[Attachment], *, user_email: str,
+                  on_fail: Callable[[Session, Application, str], Application]) -> Application:
+    """Invio vero: segno «invio in corso» salvato prima, poi «inviata», registro e storico della rubrica."""
     marker = ApplicationEvent(application_id=app.id, kind="invio_in_corso")  # salvato prima dell'invio
     session.add(marker)
     session.commit()
     try:
-        mailer_mod.mailer.send(account, password, posting.apply_email, subject, body, attachments)
+        mailer_mod.mailer.send(account, password, to, subject, body, attachments)
     except Exception as exc:  # errori SMTP: l'email non è partita, la candidatura resta da gestire
         session.delete(marker)
-        return _stop(session, app, f"Invio email non riuscito: {exc}")
+        return on_fail(session, app, described("Invio email non riuscito", exc))
     app.status, app.reason, app.sent_at = "inviata", None, datetime.now(UTC)
     app.updated_at = app.sent_at
     app.attachments = [a.filename for a in attachments]
     session.add(app)
     session.commit()  # inviata: un errore dopo questo punto non permette un secondo invio
-    _event(session, app, "inviata", f"Email a {posting.apply_email}")
+    _event(session, app, "inviata", f"Email a {to}")
     from searchjob.contacts.ingest import record_sent  # storico della rubrica
 
-    record_sent(session, profile.id, posting.apply_email or "", subject, app.id)
-    audit.record(session, user_email, "candidatura_email", posting.apply_email, app.attachments,
-                 {"job_id": str(job_id), "profile_id": str(profile.id)})
+    record_sent(session, profile.id, to, subject, app.id)
+    audit.record(session, user_email, "candidatura_email", to, app.attachments,
+                 {"job_id": str(app.job_id), "profile_id": str(profile.id)})
     session.add(app)
     session.commit()
     session.refresh(app)

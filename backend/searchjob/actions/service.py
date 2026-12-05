@@ -2,18 +2,22 @@
 (ruolo «app», tipo «azione_fallita») e una notifica: l'utente lo vede subito e può chiedere all'Assistente di indagare.
 Non fa mai fallire chi lo chiama."""
 
+import builtins
+import functools
 import json
 import logging
 import re
+import sys
 import uuid
 from datetime import UTC, datetime, timedelta
+from pathlib import Path
 from typing import Any
 from urllib.parse import urlsplit
 
 from sqlmodel import Session, col, delete, select
 
 from searchjob.actions.models import ActionLog
-from searchjob.core.errors import friendly
+from searchjob.core.errors import friendly, redact
 from searchjob.privacy.pseudonymize import PiiMap, pseudonymize
 
 log = logging.getLogger("searchjob")
@@ -29,6 +33,8 @@ _EXC = r"(?:[\w.]+\.)?([A-Z]\w*(?:Error|Exception|Locked|Timeout))"
 _EXC_PAREN = re.compile(rf"\s*\({_EXC}\)")
 _EXC_LEAD = re.compile(rf"^{_EXC}:.*$", re.S)
 _EMAIL = re.compile(r"[\w.+-]+@[\w-]+\.[\w.-]+")
+_URL_USER = re.compile(r"(\b[a-z][\w+.-]*://)[^/\s@]+@", re.I)  # «https://utente:password@host»
+_SQL_VALUES = re.compile(r"\[parameters: .*")  # valori di una query SQL (hash, JSON del profilo): fino a fine riga
 # (metodo, frammento del percorso) → nome dell'azione; il primo che corrisponde vince
 LABELS: list[tuple[str, str, str]] = [
     ("POST", "/agent-errors/{id}/apply", "Applica la regola proposta"),
@@ -92,6 +98,48 @@ def friendly_name(name: str) -> str:
     return friendly(type(name, (Exception,), {})())
 
 
+_CAMEL = re.compile(r"_?[A-Z][a-z0-9]*[A-Z]\w*")  # almeno due maiuscole («NoResultFound»): mai una parola italiana
+
+
+def _loaded_exception_names() -> frozenset[str]:
+    """Nomi di tutte le classi di eccezione caricate (Python, librerie, progetto), avvisi esclusi: i filtri non
+    dipendono da un elenco di suffissi scritto a mano (errore 727). Una libreria non ancora importata in questo
+    processo resta coperta solo dalle espressioni fisse."""
+    seen: set[type[BaseException]] = {BaseException}
+    todo: list[type[BaseException]] = [BaseException]
+    while todo:
+        sub: type[BaseException]
+        for sub in todo.pop().__subclasses__():
+            if sub not in seen and not issubclass(sub, Warning):
+                seen.add(sub)
+                todo.append(sub)
+    return frozenset(c.__name__ for c in seen)
+
+
+def _python_exception(name: str) -> bool:
+    """«Exception», «KeyError»: eccezioni di Python; «Warning» no (anche se `sqlite3.Warning` è un'eccezione)."""
+    cls = getattr(builtins, name, None)
+    return isinstance(cls, type) and issubclass(cls, BaseException) and not issubclass(cls, Warning)
+
+
+@functools.lru_cache(maxsize=1)
+def _patterns(modules: int) -> tuple[re.Pattern[str], re.Pattern[str], re.Pattern[str]]:  # noqa: ARG001 - cache
+    """(tra parentesi, all'inizio del testo seguito da «:», dentro la frase). Un nome di una parola sola che non è di
+    Python («error», «Empty», «Warning») conta solo con il modulo davanti («struct.error»): da solo è una parola
+    normale. Si rifà solo quando cambia il numero dei moduli caricati (`modules`), non a ogni testo."""
+    names = _loaded_exception_names()
+    own = {n for n in names if _CAMEL.fullmatch(n) or _python_exception(n)}
+    camel = "|".join(re.escape(n) for n in sorted(own, key=len, reverse=True))
+    word = "|".join(re.escape(n) for n in sorted(names - own, key=len, reverse=True))
+    prefix = r"(?:[A-Za-z_]\w*\.)"
+    exc = rf"(?<![\w.])(?:{prefix}*(?:{camel})|{prefix}+(?:{word}))(?!\w|\.\w)"
+    return re.compile(rf"\s*\(({exc})\)"), re.compile(rf"^({exc}):.*$", re.S), re.compile(rf"{exc}:?")
+
+
+def _exception_patterns() -> tuple[re.Pattern[str], re.Pattern[str], re.Pattern[str]]:
+    return _patterns(len(sys.modules))
+
+
 def _readable(text: str) -> str:
     """JSON di validazione e nomi di eccezioni → frasi in italiano (il dettaglio tecnico resta nel log)."""
     if text.startswith("[{"):
@@ -102,17 +150,72 @@ def _readable(text: str) -> str:
             pass
     if match := _EXC_LEAD.match(text):
         return friendly_name(match.group(1))
-    return _EXC_PAREN.sub(lambda m: f": {friendly_name(m.group(1))}", text)
+    paren, lead, _ = _exception_patterns()
+    if match := lead.match(text):
+        return friendly_name(match.group(1).rsplit(".", 1)[-1])
+    text = _EXC_PAREN.sub(lambda m: f": {friendly_name(m.group(1))}", text)
+    return paren.sub(lambda m: f": {friendly_name(m.group(1).rsplit('.', 1)[-1])}", text)
+
+
+def _scrub(text: str) -> str:
+    """Senza password, chiavi, credenziali o parametri negli indirizzi, email; pseudonimizzato e corto."""
+    text = _TOKEN.sub("•••", _BEARER.sub(r"\1•••", _SECRET.sub(r"\1•••", text)))
+    text = _EMAIL.sub("<EMAIL>", redact(_URL_USER.sub(r"\1•••@", text)))
+    text = _SQL_VALUES.sub("[parameters: •••]", text)  # registri di prima di `hide_parameters` (core.db)
+    return pseudonymize(text, PiiMap(), {})[:500]
 
 
 def clean_message(text: str | None) -> str | None:
-    """Corto, in italiano, pseudonimizzato, senza password, chiavi né email."""
+    """Per l'utente: corto, in italiano, senza nomi di eccezioni, password, chiavi né email."""
     if not text:
         return None
-    text = _readable(" ".join(str(text).split()))
-    text = _TOKEN.sub("•••", _BEARER.sub(r"\1•••", _SECRET.sub(r"\1•••", text)))
-    text = _EMAIL.sub("<EMAIL>", text)
-    return pseudonymize(text, PiiMap(), {})[:500]
+    return _scrub(_readable(" ".join(str(text).split())))
+
+
+def home_pattern(home: str) -> re.Pattern[str]:
+    """La cartella dell'utente in ogni forma in cui la scrive Python: barre normali, rovesciate o raddoppiate (repr di
+    un percorso, «'C:\\\\Users\\\\nome'»), disco e nomi in minuscolo o maiuscolo."""
+    parts = [re.escape(part) for part in re.split(r"[\\/]+", home)]
+    return re.compile(r"[\\/]+".join(parts) + r"(?![\w.-])", re.I)
+
+
+_HOME = home_pattern(str(Path.home()))
+
+
+def clean_log_line(text: str) -> str:
+    """Per l'indagatore: la riga del registro tiene il testo tecnico dell'eccezione («RuntimeError: smtp 535 …»),
+    senza segreti, email, valori delle query SQL né la cartella dell'utente."""
+    return _scrub(" ".join(_HOME.sub("~", text).split()))
+
+
+# nomi che il modello può riprendere dal registro: anche quelli senza «Error» (smtplib, imaplib, socket) e il traceback
+_AI_EXC = (r"(?:[\w.]+\.)?(?:[A-Z]\w*(?:Error|Exception|Locked|Timeout|Disconnected|Refused)"
+           r"|IMAP4(?:_SSL)?\.(?:error|abort|readonly)|gaierror|herror)")
+_AI_EXC_PAREN = re.compile(rf"\s*\({_AI_EXC}\)")
+_AI_EXC_NAME = re.compile(rf"\b{_AI_EXC}\b:?")
+_AI_TRACEBACK = re.compile(r"\bTraceback\b(?: \(most recent call last\))?:?")
+
+
+def without_exception_names(text: str) -> str:
+    """Testo dell'AI mostrato all'utente: via i nomi delle eccezioni che può aver ripreso dal registro."""
+    text = _AI_TRACEBACK.sub("registro", _AI_EXC_PAREN.sub("", text))
+    text = _AI_EXC_NAME.sub(lambda m: "" if m[0].endswith(":") else "errore", text)
+    paren, _, name = _exception_patterns()
+    text = name.sub(lambda m: "" if m[0].endswith(":") else "errore", paren.sub("", text))
+    return re.sub(r" {2,}", " ", text).strip()
+
+
+def mask_owner(session: Session, user_id: uuid.UUID, texts: list[str]) -> list[str]:
+    """Pseudonimi con i dati noti di tutti i profili dell'utente, prima di qualunque invio."""
+    from searchjob.ai.runner import known_values
+    from searchjob.profiles.models import Profile
+
+    known: dict[str, str] = {}
+    for i, profile in enumerate(session.exec(select(Profile).where(Profile.owner_id == user_id)).all()):
+        known |= {f"{key}_p{i}": value for key, value in known_values(session, profile.id).items()}
+    pii = PiiMap()
+    # senza numero: il runner rimaschera con la sua mappa e non deve scambiare i segnaposto
+    return [re.sub(r"<([A-Z]+)_\d+>", r"<\1>", pseudonymize(t, pii, known)) for t in texts]
 
 
 def record(session: Session, *, user_id: uuid.UUID | None, profile_id: uuid.UUID | None, method: str, path: str,

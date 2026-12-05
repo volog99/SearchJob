@@ -3,6 +3,11 @@ export type PreviewKind = "pdf" | "image" | "text"
 
 const IMAGES = ["png", "jpg", "jpeg", "webp", "gif", "bmp", "tif", "tiff"]
 
+/** Foto da leggere con l'OCR: anche HEIC/HEIF del telefono, che il browser non mostra in anteprima. */
+export function isPhoto(name: string): boolean {
+  return previewKind(name) === "image" || /\.(heic|heif)$/i.test(name)
+}
+
 export function previewKind(name: string): PreviewKind {
   const ext = name.split(".").pop()?.toLowerCase() ?? ""
   if (ext === "pdf") return "pdf"
