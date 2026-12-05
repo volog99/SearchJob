@@ -76,7 +76,7 @@ html,body{margin:0;height:100%;background:#0B0D12}
 .pz .rs-bar{display:grid;grid-template-columns:200px minmax(0,1fr) 88px;gap:12px;align-items:center;min-height:32px;font-size:14px}
 .pz .rs-bar i{display:block;height:10px;border-radius:2px;background:var(--acc)}.pz .rs-bar i.g{background:var(--line2)}
 .pz .fx-r{display:grid;grid-template-columns:112px minmax(0,1fr) auto;gap:16px;align-items:start;padding:12px 16px;border-bottom:1px solid var(--line)}
-.pz .ob-card{display:grid;gap:4px;width:100%;padding:12px 16px;border:1px solid var(--line2);border-radius:8px;background:var(--s2);color:var(--tx);font:inherit;text-align:left;cursor:pointer}
+.pz .ob-card{display:grid;gap:4px;width:100%;padding:12px 16px;border:1px solid var(--zb);border-radius:8px;background:var(--s2);color:var(--tx);font:inherit;text-align:left;cursor:pointer}
 .pz .ob-card[aria-checked=true]{border-color:var(--acc);box-shadow:inset 0 0 0 1px var(--acc)}
 </style>
 </head>
@@ -411,7 +411,8 @@ function cvDoc(d,o){const en=o.lang==='en',H=k=>en?CVEN.h[k]:CVH[k],T=(m,x)=>en?
  const flat={pers:()=>'<p>'+esc(sum)+'</p>',exp:()=>exp('at'),edu:()=>d.edu.map(e=>'<p><b>'+esc(en?CVEN.edu:e.t)+'</b>, '+esc(e.s)+', '+e.y+'</p>').join(''),tech:()=>'<p>'+L.tech.map(esc).join(', ')+'</p>',soft:()=>'<p>'+L.soft.map(esc).join(', ')+'</p>',
   lang:()=>L.lang.map(l=>'<p>'+esc(l[0])+': '+esc(l[1])+'</p>').join(''),cert:()=>L.cert.map(c=>'<p>'+esc(c[0])+', '+esc(c[1])+'</p>').join(''),pat:()=>'<p>'+L.pat.map(esc).join(', ')+'</p>',
   proj:()=>free('proj'),vol:()=>free('vol'),pub:()=>free('pub'),int:()=>free('int'),ref:()=>free('ref'),gdpr:()=>''};
- const body=S.cv.order.filter(k=>vis(k)&&k!=='gdpr'&&flat[k]()).map(k=>o.tpl==='europass'?'<section class="eu-s"><h2>'+H(k)+'</h2><div>'+flat[k]()+'</div></section>':'<section><h2>'+(en?CVEN.h[k].toUpperCase():CVATSH[k])+'</h2>'+flat[k]()+'</section>').join('');
+ const cuT={};d.custom.forEach(c=>{cuT[c.id]=c.t;flat[c.id]=()=>c.items.map(x=>'<p>'+esc(x)+'</p>').join('')});
+ const body=S.cv.order.filter(k=>vis(k)&&k!=='gdpr'&&flat[k]&&flat[k]()).map(k=>o.tpl==='europass'?'<section class="eu-s"><h2>'+(cuT[k]?esc(cuT[k]):H(k))+'</h2><div>'+flat[k]()+'</div></section>':'<section><h2>'+(cuT[k]?esc(cuT[k]).toUpperCase():en?CVEN.h[k].toUpperCase():CVATSH[k])+'</h2>'+flat[k]()+'</section>').join('');
  if(o.tpl==='europass')return '<div class="cvd eu"><header class="eu-h"><div class="eu-mk">europass</div><h1>'+esc(d.name)+'</h1><p>'+esc(d.city)+' · '+esc(d.phone)+' · '+esc(d.email)+'</p><p class="eu-t">'+esc(title)+'</p></header>'+body+(vis('gdpr')?gd:'')+'</div>';
  return '<div class="cvd at"><h1>'+esc(d.name)+'</h1><p class="at-t">'+esc(title)+'</p><p>'+esc(d.city)+' | '+esc(d.phone)+' | '+esc(d.email)+'</p>'+body+(vis('gdpr')?gd:'')+'</div>'}
 function cvFile(a,fmt){const r=(a?a.t:'Magazziniere').split(' ')[0];return 'CV_Gualandi_Marco_'+r+(fmt==='DOCX'?'.docx':fmt==='TXT'?'.txt':'.pdf')}
@@ -741,7 +742,7 @@ document.addEventListener('click',e=>{if(S.edit)return;const t=e.target,b=t.clos
  else if(d.ksave){const p=d.ksave,k=KEYS[p],nk=$('#kd-k').value.trim();k.name=$('#kd-n').value.trim()||k.name;k.cap=$('#kd-c').value;k.use=(document.querySelector('[data-kuse][aria-checked="true"]')||{}).dataset.kuse||k.use;
   if(nk){k.mask=nk.slice(0,6)+'…'+nk.slice(-4);k.st='ok';k.when='sostituita alle '+hhmm()}
   KUI.saved[p]=hhmm();$('#kd-saved').textContent='Salvato alle '+KUI.saved[p];keysRefresh();if(nk){keyDrawer(p);$('#kd-saved').textContent='Salvato alle '+KUI.saved[p]}}},true);
-P['impostazioni-ai']=()=>'<main class="pg" style="padding:20px 28px">'+
+P['impostazioni-ai']=(arg)=>((arg==='modelli'||arg==='ruoli')&&S.aiAdv!==true&&(S.aiAdv=arg[0]),'')+'<main class="pg" style="padding:20px 28px">'+
 '<div class="ph"><div><h1>Intelligenza artificiale</h1><p class="sub">Chi valuta gli annunci e scrive i CV, quanto spendi, cosa esce dal tuo PC.</p></div></div>'+
 '<section class="box f-z f-sage" style="margin-bottom:16px" aria-label="Spesa di dicembre"><div style="display:grid;grid-template-columns:minmax(0,1fr) 220px;gap:24px;padding:16px 20px;align-items:center"><div><div class="row" style="gap:12px;align-items:baseline;flex-wrap:wrap"><span class="num-n">0,38 €</span><span class="t2">spesi a dicembre, di 5,00 €</span></div>'+
 '<div class="row sm t2" style="gap:16px;margin-top:8px;flex-wrap:wrap"><span><b class="tnum" style="color:var(--tx)">62 %</b> valutazione degli annunci</span><span><b class="tnum" style="color:var(--tx)">25 %</b> CV e lettere</span><span><b class="tnum" style="color:var(--tx)">13 %</b> chat e controlli</span><span>ieri <b class="tnum" style="color:var(--tx)">0,04 €</b></span></div></div>'+
@@ -753,7 +754,8 @@ keysBox()+'</div><div style="display:flex;flex-direction:column;gap:16px;min-wid
 '<div class="row" style="align-items:baseline"><span class="num-n">0,38 €</span><span class="t2">spesi di 5,00 €</span><span class="sp"></span><span class="sm t3">a fine mese circa 3,90 €</span></div>'+
 '<div class="meter" style="margin:8px 0 16px" role="img" aria-label="Spesi 0,38 euro su 5"><i class="acc" style="width:7.6%"></i></div>'+
 '<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px"><div><label class="lb" for="ai-cap">Tetto mensile</label><div class="f"><input id="ai-cap" value="5,00"><span class="t3">€</span></div></div><div><label class="lb" for="ai-warn">Avvisami al</label><div class="f"><input id="ai-warn" value="80"><span class="t3">%</span></div><div class="help">cioè a 4,00 €</div></div><div><label class="lb" for="ai-th">Soglia di affinità</label><div class="f"><input id="ai-th" value="'+SOGLIA+'"><span class="t3">su 100</span></div><div class="help">sotto non ti avviso</div></div></div>'+
-'<p class="sm t2" style="margin-top:12px">Al tetto la valutazione cloud si ferma e passa al modello sul tuo PC: più lento, gratis, nessun annuncio perso.</p></div></section>'+'<div class="note">'+ic('shield','t2')+'<div class="sm t2">Prima di uscire dal PC nome, email, telefono e indirizzo diventano segnaposto. I documenti d\'identità di base restano sul PC: verso il cloud solo se confermi, ogni volta.</div></div>'+'</div></div><details class="box" style="margin-top:16px"><summary style="padding:12px 16px;cursor:pointer;font-weight:600">Avanzate: ruoli e modelli <span class="sm t3" style="font-weight:400">· chi fa cosa e con quale modello, per chi vuole scegliere</span></summary><div style="display:grid;gap:16px;padding:0 16px 16px">'+aiRoles()+aiCat()+'</div></details></main>';
+'<p class="sm t2" style="margin-top:12px">Al tetto la valutazione cloud si ferma e passa al modello sul tuo PC: più lento, gratis, nessun annuncio perso.</p></div></section>'+'<div class="note">'+ic('shield','t2')+'<div class="sm t2">Prima di uscire dal PC nome, email, telefono e indirizzo diventano segnaposto. I documenti d\'identità di base restano sul PC: verso il cloud solo se confermi, ogni volta.</div></div>'+'</div></div><section class="box" style="margin-top:16px"><div class="bh"><h2>Avanzate: ruoli e modelli</h2><span class="sm t3">chi fa cosa e con quale modello, per chi vuole scegliere</span><span class="sp"></span><button class="b g xs" data-aiadv aria-expanded="'+!!S.aiAdv+'">'+(S.aiAdv?'Nascondi':'Mostra')+'</button></div>'+(S.aiAdv?'<div style="display:grid;gap:16px;padding:16px">'+(S.aiAdv!=='m'?aiRoles():'')+(S.aiAdv!=='r'?aiCat():'')+'</div>':'')+'</section></main>';
+document.addEventListener('click',e=>{const b=e.target.closest('[data-aiadv]');if(!b||(S.edit&&b.closest('#page')))return;e.preventDefault();S.aiAdv=S.aiAdv?false:true;if(!S.aiAdv&&/^#impostazioni-ai-/.test(location.hash))history.replaceState(null,'','#impostazioni-ai');rr();const x=$('[data-aiadv]');x&&x.focus()});
 
 /* ---------- Movimento delle attese vere: una curva (.2,0,0,1), 160–240 ms, 70 ms tra un elemento e il successivo ----------
    Ogni elemento dice quando entra (data-wt, in secondi), quando esce (data-wo) e quando la fonte e la destinazione si accendono
@@ -1469,7 +1471,7 @@ navBadges();
 const holder=k=>'<main class="pg" style="padding:20px 28px"><div class="ph"><div><h1>'+esc(TITLE[k])+'</h1><p class="sub">'+esc(DESC[k]||'')+'</p></div></div><div class="ph-empty">'+ic('dash','t3')+'<h2>Da disegnare nel prossimo blocco</h2><p class="sm t3">Intanto puoi lasciare un commento su questa pagina con ciò che ti aspetti di trovarci.</p><a class="b s" href="#pannello">Torna al Pannello</a></div></main>';
 
 /* ---------- Impostazioni: sezioni, valori salvati da soli, registro delle modifiche con Annulla ---------- */
-const ALIAS={'impostazioni-ai-chiavi':'ai-keys'};
+const ALIAS={'impostazioni-ai-chiavi':'ai-keys','impostazioni-ai-ruoli':'ai-roles','impostazioni-ai-modelli':'ai-cat'};
 const FQ=['Con la ricerca automatica','Ogni 12 ore','Una volta al giorno','Una volta alla settimana'];
 /* Una sola fonte di verità per i numeri delle fonti: la ricerca delle 10:30 usa le fonti accese «con la ricerca automatica» */
 const SRUN=()=>SRCS.filter(s=>ST.v['src.'+s.k]&&!s.rem&&ST.v['fq.'+s.k]===FQ[0]&&s.k!=='email');

@@ -5,7 +5,7 @@ Una pagina HTML unica che simula tutta l'app (pagine, finestre, stati globali) c
 riordino del layout prima di scrivere lo spec. Non è codice dell'app e la CI non la controlla.
 
 - Artefatto: https://claude.ai/artifact/VFBbFEvLRQHKoyS6Z7nXcm (slug `e4bad264-c679-47cd-8391-f0270ca48f7a`,
-  ultima versione pubblicata `1796473709-cb5c`, 05/12/2026, variante F).
+  ultima versione pubblicata `1796485337-6f1e`, 05/12/2026, variante F con le correzioni della critica utente).
 - Mockup Design precedente (tavole Grafite): https://claude.ai/artifact/DUav8gvnioRtboeQ89ztnE.
 - Brief dei blocchi: `BRIEF-BLOCCHI.md`; funzioni che richiedono backend nuovo: `BACKEND-NUOVO.md`.
 - Critica del mockup e ricerca UX: `../critica-mockup.md`, `../ricerca-ux.md`.
@@ -85,9 +85,12 @@ uv run python ../docs/design/prototipo/keys.py <stessa cartella> "[\"pannello\",
   | `--txd` (segnaposto e testo spento) | 4,2–5,4:1 |
 
   `--txd` resta sotto 7:1 di proposito: non porta informazioni da leggere.
-- Ultimo controllo completo (05/12/2026): `crawl.py` 3122 elementi su 67 rotte, 1 guasto trovato e corretto
-  (pulsante «Scollega» degli Appunti senza icona), poi 0; `keys.py` 78 controlli OK. `crawl.py` ora gira senza
-  movimento (`reduced_motion`), così i pulsanti che compaiono a fine animazione sono già cliccabili.
+- Ultimo controllo completo (05/12/2026, dopo le correzioni dei 54 problemi di `CRITICA-UTENTE.md`): `crawl.py`
+  3010 elementi su 78 rotte, 0 guasti; `keys.py` 86 controlli OK. `crawl.py` gira senza movimento
+  (`reduced_motion`) e, se Chromium va in crash per memoria (succedeva dopo ~400 pagine su una rotta), rifà
+  l'elemento in un contesto nuovo. Ruoli e modelli dell'AI si aprono con `#impostazioni-ai-ruoli` e
+  `#impostazioni-ai-modelli`, rotte separate anche per il crawler.
+- Il rosso degli errori (`--er`) misura 5,3–6,9:1: è sotto 7:1, ma non è cambiato in questo giro.
 - Dubbi aperti per l'utente:
   - 2 chiavi con password più Ollama (come si presentano le chiavi dei provider);
   - i conteggi delle schede di Annunci sono fissi (non seguono i filtri).

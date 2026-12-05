@@ -120,3 +120,42 @@ Ogni voce separa **c'è già** (file e funzioni esistenti, verificati con `grep`
   - per la valutazione, i motivi in ordine;
   - per l'adattamento, l'abbinamento tra la parola dell'annuncio e la riga del profilo che la prova;
   - per l'invio, le fasi: CV, lettera, allegati, email pronta.
+
+## Correzioni della critica utente (05/12/2026): backend nuovo
+Numeri tra parentesi = righe di `CRITICA-UTENTE.md`. Tutto da confermare nello spec prima di scrivere codice.
+
+- **Canale di candidatura per annuncio (#20, #21, #22):**
+  - il canale (email, modulo ATS, portale, InPA) si ricava dall'annuncio e si salva con la candidatura;
+  - assistente ATS con Playwright: apre il modulo, compila dal Profilo e dalla Banca risposte, si ferma sulle
+    domande nuove e davanti a «Invia», con una schermata per passo; CAPTCHA all'utente; credenziali solo dalla
+    cassaforte locale;
+  - stato «Da inviare» finché l'utente non conferma; poi controllo IMAP della cartella Inviati.
+- **Copia salvata dell'annuncio (#25):** testo e PDF alla candidatura, con la data, consultabili anche quando
+  l'annuncio sparisce.
+- **Scheda del colloquio (#24, §8.5):** domande probabili con risposta dalla Banca e fonte, domande da fare, punti
+  da chiarire confrontati con le Preferenze, simulazione, esito salvato nella candidatura, file `.ics`.
+- **Offerta (#26, #27):** estrazione dei dati dell'offerta dall'email (contratto, CCNL e livello, netto,
+  mensilità, prova, inizio), confronto con gli annunci in corso, lordo stimato dal netto (oggi una stima
+  semplice; serve un calcolatore vero), bozze di risposta. I minimi dei CCNL solo da tabelle ufficiali.
+- **Riepilogo settimanale e Risultati (#40, #41, #47):** archivio delle settimane, «dall'ultima volta» in cima al
+  Pannello, imbuto e risposte per canale, fonte, tipo di CV e lettera, con l'avviso dei pochi dati.
+- **«Da sistemare» (#42, #43):** un solo elenco calcolato da fonti in errore, chiavi rifiutate, fatti da
+  confermare, bozze bloccate dalla verifica di fedeltà, errori degli agenti e connettori fermi; ogni voce con la
+  sua azione.
+- **Segnali di truffa (#50, spec §7.4):** motivi per annuncio e conferma prima di candidarsi.
+- **Tragitti da casa (#11, #9, #10):** indirizzo facoltativo nel Profilo (resta sul PC); senza indirizzo si usa il
+  centro della zona; minuti e mezzo per annuncio; ordinamento «migliori vicino»; per la mappa con le linee dei
+  mezzi servono dati GTFS.
+- **Anni di esperienza deterministici (#18):** calcolati dalle date delle esperienze del Profilo, per mansione;
+  l'AI li cita e non li scrive.
+- **Documenti d'identità (#36):** elaborazione in locale come scelta predefinita; al cloud solo dopo una conferma
+  che si ripete ogni volta, documento per documento; registro delle conferme.
+- **Cassaforte chiusa (#45):** l'app resta leggibile; la password si chiede solo per inviare, per le chiavi e per i
+  documenti.
+- **Ricerca in Ctrl K (#39):** indice su comune, mansione, persona e date, con parole come «ottobre» e
+  «un mese fa».
+- **Primo avvio (#1–#4):** lettura del CV come primo passo, proposte da confermare, prima ricerca avviata da sola
+  alla fine, lista «Per cominciare».
+- **Spontanee (#48):** limite di 5 al giorno e blocco di 6 mesi per azienda, controllati nel backend.
+- **Fonti (#13, #49):** un solo conteggio delle fonti dal backend; InfoJobs Italia ha chiuso a fine 2025: va tolto
+  anche da spec e documenti delle fonti, con una verifica dell'elenco dei portali ogni 6 mesi.

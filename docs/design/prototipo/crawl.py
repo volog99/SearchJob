@@ -128,35 +128,49 @@ async def crawl_route(ctx, route, seen_global, out):
             if key in seen_global:
                 continue
             seen_global.add(key)
-        pg, errs = await fresh(ctx, route)
-        await pg.evaluate(ENUM, None)
-        r = await click_and_diff(ctx, pg, errs, el, route)
-        rec = {"route": route, "el": el, **r}
-        out.append(rec)
-        # secondo livello: elementi dentro la finestra appena aperta
-        if "overlay 0→" in r.get("effect", ""):
-            scope = "#ai-menu" if await pg.evaluate("!!document.querySelector('#ai-menu')") else "#overlay"
-            sub = await pg.evaluate(ENUM, scope)
-            await pg.close()
-            for s in sub:
-                pg2, errs2 = await fresh(ctx, route)
-                await pg2.evaluate(ENUM, None)
-                l0 = pg2.locator('[data-crawl="%s"]' % el["id"])
-                await l0.scroll_into_view_if_needed()
-                await pg2.wait_for_timeout(60)
-                await l0.click()
-                await pg2.wait_for_timeout(200)
-                sub2 = await pg2.evaluate(ENUM, scope)
-                m = [x for x in sub2 if x["id"] == s["id"]]
-                if not m:
-                    out.append({"route": route, "el": s, "via": el["txt"], "fault": "elemento non ritrovato"})
+        async def one(el):
+            pg, errs = await fresh(ctx, route)
+            await pg.evaluate(ENUM, None)
+            r = await click_and_diff(ctx, pg, errs, el, route)
+            rec = {"route": route, "el": el, **r}
+            out.append(rec)
+            # secondo livello: elementi dentro la finestra appena aperta
+            if "overlay 0→" in r.get("effect", ""):
+                scope = "#ai-menu" if await pg.evaluate("!!document.querySelector('#ai-menu')") else "#overlay"
+                sub = await pg.evaluate(ENUM, scope)
+                await pg.close()
+                for s in sub:
+                    pg2, errs2 = await fresh(ctx, route)
+                    await pg2.evaluate(ENUM, None)
+                    l0 = pg2.locator('[data-crawl="%s"]' % el["id"])
+                    await l0.scroll_into_view_if_needed()
+                    await pg2.wait_for_timeout(60)
+                    await l0.click()
+                    await pg2.wait_for_timeout(200)
+                    sub2 = await pg2.evaluate(ENUM, scope)
+                    m = [x for x in sub2 if x["id"] == s["id"]]
+                    if not m:
+                        out.append({"route": route, "el": s, "via": el["txt"], "fault": "elemento non ritrovato"})
+                        await pg2.close()
+                        continue
+                    r2 = await click_and_diff(ctx, pg2, errs2, m[0], route)
+                    out.append({"route": route, "el": s, "via": el["txt"], **r2})
                     await pg2.close()
-                    continue
-                r2 = await click_and_diff(ctx, pg2, errs2, m[0], route)
-                out.append({"route": route, "el": s, "via": el["txt"], **r2})
-                await pg2.close()
-        else:
-            await pg.close()
+            else:
+                await pg.close()
+
+        for attempt in (1, 2):
+            try:
+                await one(el)
+                break
+            except Exception as ex:
+                # Un crash di Chromium (memoria, dopo ~400 pagine nello stesso contesto) non è un guasto
+                # del prototipo: contesto nuovo e si riprova una volta
+                m = str(ex).lower()
+                if not ("crash" in m or "has been closed" in m) or attempt == 2:
+                    raise
+                ctx = await ctx.browser.new_context(viewport={"width": 1366, "height": 768}, reduced_motion="reduce")
+                await ctx.route(re.compile(r"https?://.*"), lambda q: q.abort())
 
 
 async def main():
@@ -168,10 +182,10 @@ async def main():
         pg0, _ = await fresh(ctx0, "pannello")
         base = await pg0.evaluate("()=>Object.keys(__T.TITLE)")
         sets = await pg0.evaluate(
-            "()=>[...document.querySelectorAll('a')].length&&['impostazioni-generale','impostazioni-fonti','impostazioni-valutazione','impostazioni-candidature','impostazioni-notifiche','impostazioni-ai','impostazioni-sicurezza','impostazioni-manutenzione','impostazioni-registro','impostazioni-avanzate']"
+            "()=>[...document.querySelectorAll('a')].length&&['impostazioni-generale','impostazioni-fonti','impostazioni-valutazione','impostazioni-candidature','impostazioni-notifiche','impostazioni-ai','impostazioni-ai-ruoli','impostazioni-ai-modelli','impostazioni-sicurezza','impostazioni-manutenzione','impostazioni-registro','impostazioni-avanzate']"
         )
         params = await pg0.evaluate(
-            "()=>[...Object.keys(__T.AN).map(x=>'annunci-'+x),...__T.cands().map(c=>'candidature-'+c.id),'cv-rossi',...Object.keys(__T.COI).map(x=>'aziende-'+x),...Object.keys(__T.CTI).map(x=>'contatti-'+x)]"
+            "()=>[...Object.keys(__T.AN).map(x=>'annunci-'+x),...__T.cands().map(c=>'candidature-'+c.id),'cv-rossi','colloquio-gardini','offerta-coop',...Object.keys(__T.COI).map(x=>'aziende-'+x),...Object.keys(__T.CTI).map(x=>'contatti-'+x)]"
         )
         await pg0.close()
         routes = base + sets + params

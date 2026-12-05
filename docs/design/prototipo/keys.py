@@ -141,9 +141,11 @@ async def main():
             ("pannello", "[data-act=newsearch]"),
             ("contatti", "[data-draft]"),
             ("candidature-tecno", "[data-act=cact]"),
-            ("candidature-gardini", "[data-act=cact]"),
+            ("colloquio-gardini", "[data-coll=sim]"),
+            ("candidature-gardini", "[data-anncopy]"),
+            ("annunci", "[data-srm]"),
             ("impostazioni-ai", "[data-kman]"),
-            ("impostazioni-ai", "[data-ai=info]"),
+            ("impostazioni-ai-modelli", "[data-ai=info]"),
         ]:
             pg2 = await load(ctx, r)
             loc = pg2.locator(sel).first
