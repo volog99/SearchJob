@@ -1,0 +1,134 @@
+# Collaudo di Carlo — piano
+
+> **Per gli agenti:** la regia prova le funzioni dall'interfaccia; le correzioni vanno a `esecutore-tappa` in un
+> worktree (una PR per gruppo di difetti), poi a `revisore-pr`. Le righe da spuntare sono nell'inventario.
+
+**Obiettivo:** provare con dati reali TUTTE le funzioni, i tasti e i lavori di SearchJob come farebbe il capo, prima
+del suo collaudo; correggere i difetti trovati; consegnare al capo una guida per pagina.
+
+**Inventario:** [`2026-12-05-collaudo-carlo-inventario.md`](2026-12-05-collaudo-carlo-inventario.md), generato da
+`checklist.json` (tre fonti: spec e prove, rotte API e lavori, componenti React). Una riga per cosa da provare, con id
+stabile (`PROF-03`). Checklist live: pagina claude.ai privata, senza dati personali, ripubblicata dopo ogni gruppo.
+
+**Stato:** fase A (inventario provvisorio e piano) fatta il 05/12/2026; si attende l'ok di Carlo. La fase B
+aspetta il via esplicito del capo (condizioni sotto).
+
+## Scelte del capo (05/12/2026)
+- Copia separata: cartella dati nuova solo per il collaudo; l'installazione del capo resta intatta.
+- Documenti reali in `C:\Users\volob\Desktop\SearchJob-collaudo\documenti`; chiave API già inserita dal capo.
+- ~~Azioni esterne verso annunci e aziende indicati dal capo~~ → sostituita (sotto, 05/12/2026).
+- Chromium visibile (Playwright) con uno screenshot per passo; mouse e schermo veri solo fuori dal browser.
+
+## Candidatura vera (decisione del capo, 05/12/2026, via Carlo)
+Niente link dati a mano: è SearchJob a cercare l'offerta migliore e a candidarsi davvero.
+1. Ricerca solo con SearchJob, nella copia separata, con le fonti online attive e il profilo costruito dai documenti
+   veri del capo. Niente ricerche fuori dall'app.
+2. **Criterio «la migliore per il profilo e per il capo come persona»**, in quest'ordine:
+   (a) annuncio vero e ancora aperto (pagina raggiungibile, nessuna data di chiusura passata), azienda reale
+   (sito o registro raggiungibile) e filtro anti-truffa superato: chi non passa è escluso;
+   (b) preferenze del profilo dove presenti (zona e tempo di tragitto, contratto, orari, stipendio): una preferenza
+   violata esclude; una preferenza vuota non esclude;
+   (c) affinità di SearchJob (punteggio dell'app), poi a parità i requisiti dell'annuncio coperti dal CV vero.
+   Le prime 5 con il motivo vanno in `esiti/G07/prime-5.md` (con il nome dell'azienda) e in forma anonima
+   (settore, zona generica, punteggio, motivo) nella sezione «Prime 5» qui sotto e nella nota a Carlo.
+3. Candidatura vera a UNA offerta, la prima classificata, con il percorso completo dell'app: CV e lettera generati,
+   verifica di fedeltà superata, invio dal flusso dell'app. Se l'app sa solo preparare la bozza o aprire il link
+   all'ATS, l'ultimo clic sul sito dell'azienda si fa con Playwright visibile e screenshot. Mai documenti d'identità
+   allegati. Niente dati inventati: un campo obbligatorio senza valore nel profilo ferma tutto e si scrive a Carlo.
+4. Registro degli invii in `SearchJob-collaudo\esiti\G09\invii.md`: offerta, azienda, cosa è partito, ora,
+   screenshot. A Carlo solo il riepilogo.
+5. Nella checklist pubblica le voci della ricerca e della candidatura sono senza nome dell'azienda né dati personali.
+
+**Proposta da confermare (Carlo):** le altre righe INVIO (spontanee, email di prova, invii dei lavori pianificati)
+si provano con destinatario una casella del capo, non un'azienda; senza casella restano ⏸.
+
+### Prime 5 (si compila a fine G07, in forma anonima)
+| # | Settore | Zona | Affinità | Motivo |
+|---|---|---|---|---|
+
+## Condizioni per partire (fase B) — decisione del capo, 05/12/2026
+La fase B parte **solo con il via esplicito del capo**, che arriva quando sono chiusi il ridisegno grafico
+dell'interfaccia (altra sessione del capo) e i blocchi di Carlo `difetti-p5` e `fonti-mappa-2`. Dopo questo collaudo
+il capo fa il suo. Valgono anche se la sessione si interrompe:
+1. Ok di Carlo a questo piano e via esplicito del capo.
+2. Ridisegno grafico, `difetti-p5` e `fonti-mappa-2` uniti a `main` (oggi aperte #104, #109, #115).
+3. Documenti nella cartella (oggi è vuota).
+4. Fonti online attive nella copia (provate in G06) e profilo costruito dai documenti veri (G02–G03).
+
+## Ambiente della copia separata
+- Dati: `SEARCHJOB_DATA_DIR=C:\Users\volob\Desktop\SearchJob-collaudo\dati` e
+  `DATABASE_URL=sqlite:///C:/Users/volob/Desktop/SearchJob-collaudo/dati/searchjob.db` (`core/paths.py:10`,
+  `core/config.py:35`); porta 8010 per non toccare quella del capo (8000). Si verifica prima che `data/` del repo non
+  cambi (data e dimensione di `searchjob.db` prima e dopo il primo avvio).
+- Chiave API: le chiavi stanno nella cartella dati. **Da chiarire con Carlo:** se il capo l'ha inserita nella sua
+  installazione, nella copia va reinserita (dal capo, o con il suo ok la regia la copia dalle Impostazioni).
+- Esiti, screenshot e dati reali solo in `C:\Users\volob\Desktop\SearchJob-collaudo\esiti\<gruppo>\`, mai nel repo né
+  nella pagina pubblicata.
+- Un solo Chromium (poca RAM). Ollama solo via HTTP e mai insieme al browser con un modello caricato: dopo l'uso
+  `keep_alive: 0`, poi `/api/ps` vuoto.
+
+## B0 — Inventario rifatto su `main` aggiornato (primo passo della fase B)
+L'inventario di oggi è **provvisorio**: il ridisegno cambia pagine, tasti e menu. Subito prima di eseguire:
+- si rifà l'inventario dalle tre fonti (stessi incarichi della fase A: interfaccia, server, spec e prove) su `main`
+  aggiornato e si genera un `checklist.json` nuovo;
+- gli id restano stabili: stessa funzione = stesso id anche se cambia pagina; voci nuove prendono il primo numero
+  libero del prefisso; voci tolte restano con esito «tolta» (non si riusa l'id);
+- elenco delle differenze in `2026-12-05-collaudo-carlo-differenze.md` (nuove, tolte, spostate, con pagina vecchia
+  e nuova), mandato a Carlo con la checklist ripubblicata.
+
+## C0 — Preparazione (una PR, dopo B0)
+- `py -3 -I scripts/riunisci_errori.py` (blocchi precedenti ancora in file per tappa).
+- Verbale del Monitor (`docs/prove/monitor/2026-12-05-prova-reale.md`): correzione secondo le indicazioni di Carlo.
+- Giunzioni nei worktree: la regola della riga 579 di `errori.md` («giunzione `frontend/node_modules`») va sostituita;
+  regola nuova: nessuna giunzione o collegamento verso la cartella principale. Controllo: `bash_guard.py` blocca
+  `New-Item -ItemType Junction|SymbolicLink` e `mklink /J|/D` dentro `.claude/worktrees/`, e `stato-lavori.sh`
+  segnala i punti di rianalisi (reparse point) nei worktree prima di rimuoverli. Test dell'hook.
+- Questo piano e l'inventario entrano nella stessa PR.
+
+## Gruppi (ordine d'uso reale)
+Per ogni gruppo: dati necessari, cosa esce dal PC, cosa non si annulla.
+
+| Gruppo | Contenuto | Dati necessari | Esterno | Irreversibile |
+|---|---|---|---|---|
+| G01 Avvio e accesso | registrazione, login, password, sidebar, palette, scorciatoie | account nuovo nella copia | no | no |
+| G02 Onboarding e profilo | onboarding, importa, scheda personale, contatti | CV vero | AI-cloud (pseudonimizzato) | no |
+| G03 Documenti e identità | caricamento, lettura, analisi, identità | documenti reali | AI locale; cloud solo con conferma ogni volta | no |
+| G04 Preferenze e banca risposte | preferenze facoltative, risposte | scelte del capo | no | no |
+| G05 CV e lettere | CV, CvStudio, lettere, fedeltà | profilo pieno | AI-cloud | no |
+| G06 Fonti | fonti, trova fonti, limiti | — | rete | no |
+| G07 Ricerca e annunci | ricerca, filtro truffe, mappa, confronto, ricerche salvate | preferenze | rete, AI | no |
+| G08 Aziende e contatti | aziende, reputazione, contatti, blocco | annunci trovati | rete, AI | no |
+| G09 Candidature e invii | candidatura vera alla prima offerta, spontanee, moduli, email | prime 5 di G07, casella del capo | **INVIO** | **sì** |
+| G10 AI e Assistente | ruoli, provider, chiavi, stime, assistente | chiave API, Ollama | AI-cloud | no |
+| G11 Connettori, plugin, MCP | connettori, plugin, server MCP | account del capo | rete | dipende |
+| G12 Organizzazione | dashboard, notifiche, obblighi, attività, note, insights, corsi, carriera | dati dei gruppi prima | AI | no |
+| G13 Impostazioni | ogni campo delle impostazioni | — | no | no |
+| G14 Lavori pianificati | ogni lavoro periodico e in coda | dati dei gruppi prima | rete, AI, INVIO | dipende |
+| G15 Monitor ed errori | finestra Monitor, filtri, errori degli agenti | — | no | no |
+| G16 Operazioni distruttive | backup, ripristino, pulizia, cancellazioni | backup fatto prima | no | **sì** (solo nella copia) |
+
+## Regole di esecuzione
+- ✅ solo dopo aver visto l'esito sullo schermo e nel Monitor; altrimenti ❌ con il difetto in una riga. ⏸ se manca
+  un dato o un permesso.
+- Ogni riga «promessa non trovata» si verifica: se manca davvero è ❌ (difetto o funzione da fare: decide Carlo).
+- **Invii (G09, G14):** prima di ogni invio la riga (destinatario, offerta, canale, allegati) va in
+  `esiti/G09/invii.md`; verso un'azienda parte solo la candidatura alla prima delle «Prime 5». Documenti d'identità
+  mai allegati.
+- Dubbi del server da provare per primi in G09, con la casella del capo prima che verso l'azienda vera:
+  `POST /profiles/{p}/jobs/{j}/apply` invia l'email senza conferma lato server; `apply_mode` di serie «manuale» invia
+  i moduli; le spontanee in modalità C partono ogni minuto senza conferma per invio; la conferma dell'identità sta solo
+  nell'interfaccia. Se l'interfaccia non chiede un clic, è ❌ (Grave) prima di andare avanti.
+- G16 per ultimo e solo dopo un backup della copia: `POST /backup/restore` e `/maintenance/restore` non chiedono
+  conferma nel corpo.
+- Correzioni: una PR per gruppo di difetti, `revisore-pr`, 8 controlli verdi, poi si riprovano le righe ❌.
+- Nota a Carlo alla fine di ogni gruppo: massimo 4 righe.
+
+## Consegna
+- `docs/prove/collaudo-carlo.md`: copia della checklist con gli esiti, senza dati personali.
+- `docs/prove/collaudo-capo.md`: guida per il capo, per pagina: cosa fare, cosa aspettarsi, cosa guardare nel Monitor.
+- Roadmap, retrospettiva (`docs/ottimizzazione/collaudo.md`), riunione degli errori, pulizia.
+
+## Registro di avanzamento
+| Data | Passo | Esito |
+|---|---|---|
+| 05/12/2026 | Fase A: inventario da tre fonti, piano, checklist pubblicata | in attesa dell'ok di Carlo |
