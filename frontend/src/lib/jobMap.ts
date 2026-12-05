@@ -95,6 +95,20 @@ export function layoutCompanies(
   })
 }
 
+/** Etichetta letta di un gruppo di punti vicini, senza parti a zero. */
+export function clusterLabel(jobs: number, companies: number): string {
+  const parts = [
+    jobs && `${jobs} ${jobs === 1 ? "annuncio" : "annunci"}`,
+    companies && `${companies} ${companies === 1 ? "azienda" : "aziende"}`,
+  ].filter(Boolean)
+  return `Gruppo: ${parts.join(" e ")}. Premi per aprirlo`
+}
+
+/** Stessi elementi nello stesso ordine, anche se l'array è nuovo. */
+export function sameItems(a: unknown[], b: unknown[]): boolean {
+  return a.length === b.length && a.every((x, i) => x === b[i])
+}
+
 export const titleOf = (j: JobWithMatch) =>
   (j.job.data as Posting | undefined)?.title || "Annuncio senza titolo"
 

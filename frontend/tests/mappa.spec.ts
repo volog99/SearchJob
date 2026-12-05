@@ -125,3 +125,35 @@ test("mappa: punti colorati per tragitto, clic → scheda, tessere senza dati de
   await page.getByRole("button", { name: "Elenco", exact: true }).click()
   await expect(page.getByRole("list", { name: "Annunci" })).toBeVisible()
 })
+
+test("mappa: i punti vicini fanno un gruppo, che si apre; il punto porta alla scheda", async ({
+  page,
+}) => {
+  await mockMap(page)
+  // due comuni attaccati e uno lontano: la vista iniziale li tiene tutti, quindi i primi due si toccano
+  await page.route("**/api/v1/profiles/*/map", (r) =>
+    r.fulfill({
+      json: {
+        jobs: [
+          { id: ids.a, lat: 45.58, lon: 9.27, place: "Monza", minutes: 25 },
+          { id: ids.b, lat: 45.53, lon: 9.23, place: "Sesto", minutes: 40 },
+          { id: ids.c, lat: 41.9, lon: 12.5, place: "Roma", minutes: null },
+        ],
+        companies: [],
+      },
+    }),
+  )
+  await page.goto("/annunci")
+  await page.getByRole("button", { name: "Mappa", exact: true }).click()
+  const map = page.getByRole("region", { name: "Mappa degli annunci" })
+
+  const group = map.getByRole("button", { name: /^Gruppo: 2 annunci/ })
+  await expect(group).toBeVisible()
+  await expect(map.getByRole("button", { name: /^Monza:/ })).toHaveCount(0)
+  await group.click()
+  await expect(group).toHaveCount(0)
+  await map.getByRole("button", { name: /^Monza: Saldatore finto/ }).click()
+  await expect(page.getByTestId("dettaglio-annuncio")).toContainText(
+    "Saldatore finto",
+  )
+})

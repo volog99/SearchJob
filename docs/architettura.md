@@ -231,8 +231,9 @@ comportarsi come le altre.
   `tests/mcp_server/test_mcp_contract.py` controlla nomi, annotazioni, conferma e che il pacchetto importi solo
   interfacce pubbliche.
 - **Librerie copiate nel frontend:** `frontend/src/vendor/<libreria>/` con LICENSE e SOURCE.md (origine, versione,
-  integrità, modifiche), esclusa da Biome; tipi minimi scritti a mano accanto. Oggi solo Leaflet 1.9.4 (BSD-2),
-  caricata a richiesta dalla vista «Mappa» degli Annunci.
+  integrità, modifiche), esclusa da Biome; tipi minimi scritti a mano accanto. Oggi Leaflet 1.9.4 (BSD-2) e
+  Leaflet.markercluster 2.0.0 (MIT: gruppi di punti vicini sotto lo zoom 10), caricate a richiesta dalla vista
+  «Mappa» degli Annunci.
 - **Client TypeScript:** generato da `scripts/client.sh` dall'OpenAPI del backend; `prepr.sh` lo rigenera
   (`--verifica`) e si ferma se differisce da quello committato.
 

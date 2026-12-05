@@ -13,7 +13,7 @@ export interface Layer {
 
 export interface Map {
   setView(center: LatLngTuple, zoom: number): this
-  fitBounds(bounds: LatLngBounds, options?: { padding?: [number, number]; maxZoom?: number }): this
+  fitBounds(bounds: LatLngBounds, options?: { padding?: [number, number]; maxZoom?: number; animate?: boolean }): this
   invalidateSize(): this
   remove(): this
   attributionControl: { setPrefix(prefix: string | false): unknown }
@@ -28,7 +28,7 @@ export interface DivIcon {
 }
 
 export interface Marker extends Layer {
-  on(event: "click", fn: () => void): this
+  on(event: "click" | "add", fn: () => void): this
   getElement(): HTMLElement | undefined
 }
 
