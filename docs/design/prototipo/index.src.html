@@ -482,7 +482,7 @@ function cvPrev(a,d){const c=S.cv,o={tpl:c.tpl,lang:c.lang,acc:c.acc,font:c.font
  '<span class="f-seg" role="radiogroup" aria-label="Lingua">'+[['it','IT'],['en','EN']].map(p=>'<button role="radio" aria-checked="'+(c.lang===p[0])+'" data-cv="lang" data-v="'+p[0]+'">'+p[1]+'</button>').join('')+'</span>'+
  (c.tpl==='elegante'?'<span class="cv-sws" role="radiogroup" aria-label="Colore d\'accento">'+CVACC.map((x,i)=>'<button role="radio" aria-checked="'+(c.acc===i)+'" data-cv="acc2" data-v="'+i+'" style="--c:'+x[1]+'" aria-label="'+x[0]+'" title="'+x[0]+'"></button>').join('')+'</span>'+
  '<select class="f cv-font" data-cvfont aria-label="Carattere"><option value="serif"'+(c.font==='serif'?' selected':'')+'>Serif classico</option><option value="sans"'+(c.font==='sans'?' selected':'')+'>Sans moderno</option></select>':'')+'</div></div>'+
- '<div class="cv-sheet"><div class="cv-a4" id="cv-a4">'+cvDoc(d,o)+'</div></div>'+
+ '<div class="cv-sheet"><button class="b g xs cv-zoom" data-cvzoom aria-haspopup="dialog">'+ic('search','s')+'Ingrandisci</button><div class="cv-a4" id="cv-a4">'+cvDoc(d,o)+'</div></div>'+
  '<div class="cv-pvf"><span class="sm t3">A4 · '+(c.pages===2?'2 pagine al massimo: ci sta in 1, non allungo con riempitivi':'1 pagina')+(c.lang==='en'?' · traduzione controllata dal Revisore':'')+'</span><span class="sp"></span><button class="b g xs" data-cv="full" aria-haspopup="dialog">Vedi a tutta pagina</button></div></aside>'}
 function cvAdapt(a){const c=S.cv,ok=a.why.filter(w=>w[0]),no=a.why.filter(w=>!w[0]),m=Math.round(a.req[0]/a.req[1]*100),acc=Object.values(c.ad).filter(v=>v===1).length;
  const kp=['carrello elevatore','magazzino','picking','turni','inventario','palmare','celle frigo','patentino'],km=['carico e scarico','SAP'];
@@ -509,6 +509,8 @@ function cvDl(){const a=AN[parse().arg],c=S.cv;c.fmt=c.fmt||(c.tpl==='elegante'?
 function cvFull(){const a=AN[parse().arg],c=S.cv,d=cvData(a);
  gOpen('<div class="pop cv-full" role="dialog" aria-modal="true" aria-labelledby="cvf-t">'+pHead('cvf-t','Per stampare, a tutta pagina','A4 · come esce dalla stampante · '+(a?esc(a.co):'CV generale'),'<button class="b s xs" data-cv="dl" aria-haspopup="dialog">'+ic('down','s')+'Scarica PDF stampa</button><button class="b p xs" data-act="todo" data-msg="Nell\'app si apre la stampa di Windows con il CV «Per stampare»">Stampa</button>')+
  '<div class="cv-fullb"><div class="cv-paper">'+cvDoc(d,{tpl:'elegante',lang:c.lang,acc:c.acc,font:c.font,photo:c.photo,pages:c.pages})+'</div></div></div>')}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-cvzoom]');if(!b||S.edit)return;e.preventDefault();const a4=$('#cv-a4');if(!a4)return;
+ gOpen('<div class="pop up" role="dialog" aria-modal="true" aria-labelledby="cvz-t"><div class="up-hd"><h2 id="cvz-t">Anteprima del CV al 100%</h2><span class="sp"></span>'+xBtn+'</div><div id="up-wrap" class="cv-zw"><div class="cv-z1">'+a4.innerHTML+'</div></div></div>')});
 function cvPrevOnly(){const a=AN[parse().arg],c=S.cv,el=$('#cv-a4');if(el)el.innerHTML=cvDoc(cvData(a),{tpl:c.tpl,lang:c.lang,acc:c.acc,font:c.font,photo:c.photo,pages:c.pages})}
 function cvKeep(fn){const fid=document.activeElement&&document.activeElement.id,sc=[...document.querySelectorAll('.cv-body,.cv-idx ol,.cv-sheet')].map(e=>e.scrollTop);fn();render();
  [...document.querySelectorAll('.cv-body,.cv-idx ol,.cv-sheet')].forEach((e,i)=>{if(sc[i])e.scrollTop=sc[i]});if(fid&&document.getElementById(fid))document.getElementById(fid).focus()}
@@ -929,11 +931,11 @@ function wvSearch(name){const WVS=WVSf(),rows=A.slice(0,7),N=[],t0=.75,ev=3.7,AP
  const nv=rows.map((a,i)=>isNew(a)?(ev+i*.2).toFixed(2):'').filter(Boolean),ok=rows.map((a,i)=>isNew(a)&&a.sc>=SOGLIA?(ev+i*.2).toFixed(2):'').filter(Boolean),end=ev+rows.length*.2+.9;
  const more=[.3,.37,.44,.51,.58,.65,.72].map(x=>(t0+.9+rows.length*.24+x).toFixed(2)),nv2=[.1,.17,.24,.31,.38,.45,.52].map(x=>(ev+rows.length*.2+x).toFixed(2));
  const cnt=(l,ts,acc)=>'<div class="wv-c'+(acc?' a':'')+'"><span class="sm t3">'+l+'</span><b class="tnum" data-wq="'+ts.join(',')+'" data-w0="0"></b></div>';
- wvGo('<div class="pop up" role="dialog" aria-modal="true" aria-labelledby="wv-t">'+wvHd('wv-t','Ricerca «'+esc(name)+'»','le fonti rispondono una alla volta; gli annunci nuovi entrano nella tabella',
+ wvGo('<div class="pop up wv-win" role="dialog" aria-modal="true" aria-labelledby="wv-t">'+wvHd('wv-t','Ricerca «'+esc(name)+'»','le fonti rispondono una alla volta; gli annunci nuovi entrano nella tabella',
   wvSl([[-9,ev,'Leggo le fonti'],[ev,end-.3,'Valuto gli annunci nuovi'],[end-.3,null,'Finita alle '+hhmm()]]),'<button class="b g xs" data-act="close">Continua in background</button>')+
   '<div id="up-wrap"><div class="wp wv-s" id="wv-run"><section class="box"><div class="bh"><h2>Fonti</h2><span class="sp"></span><span class="sm t3 tnum" data-wq="'+WVS.filter(s=>s[1]).map(s=>s[2]).join(',')+'" data-wf="{n} di '+WVS.length+' fonti" data-w0="0 di '+WVS.length+' fonti"></span></div>'+src+'</section>'+
   '<div style="display:flex;flex-direction:column;gap:12px;min-width:0"><div class="wv-cs">'+cnt('Raccolti',raw)+cnt('Nuovi',N.concat(more))+cnt('Valutati',nv.concat(nv2))+cnt('Sopra soglia '+SOGLIA,ok,1)+'</div>'+
-  '<section class="box"><div class="bh"><h2>Annunci nuovi</h2><span class="sp"></span><span class="sm t3">in ordine di arrivo · i primi 7 di 14</span></div><table class="tb wv-tb"><thead><tr><th>Annuncio</th><th style="width:120px">Fonte</th><th style="width:150px">Punteggio</th></tr></thead><tbody>'+tr+'</tbody></table></section>'+
+  '<section class="box"><div class="bh"><h2>Annunci nuovi</h2><span class="sp"></span><span class="sm t3">in ordine di arrivo · i primi 7 di 14</span></div><table class="tb wv-tb"><thead><tr><th>Annuncio</th><th style="width:120px">Fonte</th><th style="width:150px">Punteggio</th></tr></thead><tbody><tr class="wv-ph" data-wt="-9" data-wo="'+N[0]+'"><td colspan="3" class="sm t3">Arrivano qui mentre le fonti rispondono…</td></tr>'+tr+'</tbody></table></section>'+
   '<div class="box up-sum" data-wt="'+(end-.3).toFixed(2)+'"><div style="flex:1;min-width:220px"><div style="font-weight:500">47 raccolti, 14 nuovi, '+ok.length+' sopra la soglia</div><div class="sm t2">Lever non ha risposto: riprovo alle 10:45 e ti avviso solo se trovo qualcosa sopra '+SOGLIA+'.</div></div><button class="b p" data-wv="toann">Apri gli annunci</button></div></div></div></div></div>',end)}
 /* Valutazione di un annuncio, sul posto: barra fino alla tacca della soglia, poi il punteggio, poi i motivi */
 function wvEval(){const d=$('.f-dl'),a=AN[S.sel];if(!d||!a)return;d.classList.add('wp');const k=SOGLIA/a.sc,T=.9,tk=(T*Math.min(1,k)*.6).toFixed(2);
@@ -2224,7 +2226,13 @@ document.addEventListener('keydown',e=>{const k=e.key;
  else if(k==='d'||k==='D')openPop()});
 window.addEventListener('hashchange',()=>{if(S.edit)snap();closeOv();PAL=null;NAVF=1;render()});
 /* ---------- Accessibilità comune (blocco A): focus dopo la navigazione, nomi delle tabelle, schede con le frecce, fondo inerte, misura ---------- */
-let NAVF=0,LASTB='';
+let NAVF=0,LASTB='',GST='';
+/* Errori e note collegati al loro campo: aria-describedby sempre, aria-invalid quando l'errore si vede */
+function errLink(){document.querySelectorAll('#root .help').forEach((h,i)=>{const p=h.parentElement,inp=p&&p.querySelector('input:not([type=checkbox]):not([type=radio]),textarea,select');if(!inp)return;if(!h.id)h.id='hlp-'+i;
+ const er=h.classList.contains('er'),on=!h.hidden&&h.textContent.trim()!=='';const ids=(inp.getAttribute('aria-describedby')||'').split(' ').filter(x=>x&&x!==h.id);if(on||!er)ids.push(h.id);
+ if(er){if(on)inp.setAttribute('aria-invalid','true');else if(!p.querySelector('.help.er:not([hidden])'))inp.removeAttribute('aria-invalid')}
+ if(ids.length)inp.setAttribute('aria-describedby',ids.join(' '));else inp.removeAttribute('aria-describedby')})}
+new MutationObserver(errLink).observe(document.getElementById('root'),{subtree:true,childList:true,attributes:true,attributeFilter:['hidden']});
 function say(m){const s=$('#sr');s.textContent='';setTimeout(()=>{s.textContent=m},40)}
 function a11y(r){const pg=$('#page');
  pg.querySelectorAll('table').forEach((t,i)=>{if(t.hasAttribute('aria-label')||t.hasAttribute('aria-labelledby')||t.querySelector('caption'))return;const b=t.closest('.box,section'),h=b&&b.querySelector('h2');if(h){if(!h.id)h.id='tbh-'+i;t.setAttribute('aria-labelledby',h.id)}else if(b&&b.getAttribute('aria-label'))t.setAttribute('aria-label',b.getAttribute('aria-label'));else{const h1=pg.querySelector('h1');if(h1)t.setAttribute('aria-label',h1.textContent.trim())}});
@@ -2269,6 +2277,7 @@ function gHd(){const n=(G.busy?1:0)+(G.queued?1:0),u=G.bell.filter(b=>b.u).lengt
  $('#gbar').innerHTML='<span class="row" style="gap:8px">'+(G.busy?'<span class="dot acc live" aria-hidden="true"></span>Ricerca delle 10:30 · 9 di 14 valutati'+(G.queued?' · 1 in coda':''):G.queued?'<span class="dot acc live" aria-hidden="true"></span>1 ricerca in coda':'Pronto')+'</span>'+
  '<span>Salvato alle '+G.saved+'</span><span class="row" style="gap:8px">'+(G.off?'<span class="dot wa live" aria-hidden="true"></span>Senza connessione':'<span class="dot ok" aria-hidden="true"></span>Server locale collegato')+'</span><span class="sp"></span><span>Spesa AI di dicembre 0,38 € di 5,00 €</span><span class="row" style="gap:4px"><kbd>?</kbd> scorciatoie</span><span class="row" style="gap:4px"><kbd>Ctrl K</kbd> cerca o esegui</span>';
  /* Una sola striscia riassuntiva (C57): testo chiaro, icona colorata, tutte le azioni in fila */
+ const st=(G.busy?'Ricerca delle 10:30 in corso':G.queued?'Una ricerca in coda':'Nessuna ricerca in corso')+(G.off?', senza connessione al server':'')+(G.locked?', cassaforte chiusa':'');if(GST&&GST!==st)say(st);GST=st;
  const B=[];
  if(G.off)B.push([ic('cloud','" style="color:var(--wa)'),'Senza connessione al server: '+(G.off.busy?'riprovo…':'riprovo tra <span style="font-variant-numeric:tabular-nums" id="gOffN">'+G.off.n+' s</span>')+'. Le modifiche restano nel browser e partono al ritorno.','<button class="b s xs" data-g="offretry"'+(G.off.busy?' disabled':'')+'>'+ic('redo','s')+'Riprova ora</button>','Senza connessione']);
  if(G.locked)B.push([ic('key','t2'),'Cassaforte chiusa. Annunci, candidature e profilo restano aperti; la password serve solo per inviare, per le chiavi e per i documenti.','<button class="b s xs" data-g="lockopen" aria-haspopup="dialog">Apri la cassaforte</button>','Cassaforte chiusa']);
@@ -2609,7 +2618,7 @@ document.addEventListener('click',e=>{if(S.edit&&e.target.closest('#page'))retur
  else if(g==='onbback')gOnb(G.onb-1)});
 document.addEventListener('submit',e=>{const f=e.target;e.preventDefault();
  if(f.id==='gl-f'){const p=$('#gl-pw'),er=$('#gl-er'),bt=$('#gl-go');if(!p.value){er.textContent='Scrivi la password della cassaforte.';er.hidden=false;$('#gl-fw').classList.add('is-e');p.focus();return}
-  bt.disabled=true;bt.textContent='Apro…';setTimeout(()=>{G.locked=null;ST.ui.vault='Aperta dalle '+hhmm();closeOv();render();toast('Cassaforte aperta')},700)}
+  bt.disabled=true;bt.setAttribute('aria-disabled','true');bt.textContent='Apro…';say('Apro la cassaforte…');setTimeout(()=>{G.locked=null;ST.ui.vault='Aperta dalle '+hhmm();closeOv();render();toast('Cassaforte aperta')},700)}
  else if(f.id==='gc-f'){const i=$('#gc-in'),q=i.value.trim();if(!q){i.focus();toast('Scrivi una domanda o scegli una di quelle proposte');return}i.value='';gAsk(q,QA.findIndex(x=>norm(x.q)===norm(q)))}
  else if(f.id==='nb-f')e.preventDefault();else if(f.id==='go-f')gOnbGo()});
 document.addEventListener('input',e=>{if(e.target.id==='gn-ta'){G.notes=e.target.value;gNoteSave()}});
