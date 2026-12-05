@@ -116,7 +116,7 @@ async def main():
         await pg.keyboard.press("s")
         await pg.wait_for_timeout(120)
         t1 = await pg.evaluate("()=>document.querySelector('[data-act=save]').innerText")
-        rep(t0 != t1, "S cambia Salva/Salvato (%s → %s)" % (t0.strip(), t1.strip()))
+        rep(t0 != t1, "S cambia Salva/Salvato (%s → %s)" % (" ".join(t0.split()), " ".join(t1.split())))
         await pg.keyboard.press("d")
         await pg.wait_for_timeout(120)
         rep(await pg.evaluate(ov) > 0, "D apre i dettagli della ricerca")
@@ -132,18 +132,23 @@ async def main():
             or await pg.evaluate("location.hash") != "#annunci-interporto",
             "C crea la candidatura",
         )
-        # Esc, ritorno del focus e trappola per ogni finestra
+        # Esc, ritorno del focus e trappola per ogni finestra. Il blocco B ha spostato «Attività» (acts) dalla testata
+        # alla barra di stato e vi ha aggiunto «Le mie azioni» (mine): si cercano anche lì (#gbar), se no le loro
+        # finestre escono dal controllo (da 94 a 90 righe).
         openers = await pg.evaluate(
-            "()=>[...document.querySelectorAll('header [data-act],#side [data-act]')].map(e=>e.getAttribute('data-act'))"
+            "()=>[...new Set([...document.querySelectorAll('header [data-act],#side [data-act],#gbar [data-act]')].map(e=>e.getAttribute('data-act')))]"
         )
         for r, sel in [("pannello", "[data-act=%s]" % a) for a in openers] + [
+            ("candidature", "[data-man=open]"),
             ("annunci-rossi", "[data-act=pop]"),
             ("pannello", "[data-act=newsearch]"),
             ("contatti", "[data-draft]"),
             ("candidature-tecno", "[data-act=cact]"),
-            ("candidature-gardini", "[data-act=cact]"),
+            ("colloquio-gardini", "[data-coll=sim]"),
+            ("candidature-gardini", "[data-anncopy]"),
+            ("annunci", "[data-srm]"),
             ("impostazioni-ai", "[data-kman]"),
-            ("impostazioni-ai", "[data-ai=info]"),
+            ("impostazioni-ai-modelli", "[data-ai=info]"),
         ]:
             pg2 = await load(ctx, r)
             loc = pg2.locator(sel).first
@@ -178,6 +183,24 @@ async def main():
             if pg2._errs:
                 rep(False, "%s errori: %s" % (sel, pg2._errs))
             await pg2.close()
+        # accessibilità del blocco A: Vai al contenuto, focus dopo il cambio di pagina, righe raggiungibili
+        pg4 = await load(ctx, "pannello")
+        await pg4.keyboard.press("Tab")
+        rep(await pg4.evaluate("()=>document.activeElement.matches('.skip')"), "il primo Tab va su «Vai al contenuto»")
+        await pg4.keyboard.press("Enter")
+        await pg4.wait_for_timeout(80)
+        rep(await pg4.evaluate("()=>document.activeElement.tagName==='H1'"), "«Vai al contenuto» porta il focus al titolo")
+        await pg4.evaluate("location.hash='annunci'")
+        await pg4.wait_for_timeout(200)
+        rep(await pg4.evaluate("()=>document.activeElement.tagName==='H1'&&document.activeElement.closest('#page')!==null"), "cambio di pagina: focus sul titolo")
+        rep(await pg4.evaluate("()=>document.querySelector('#sr').textContent.includes('Annunci')"), "cambio di pagina annunciato")
+        for r in ["annunci", "candidature", "aziende", "contatti"]:
+            await pg4.goto(U + "#" + r)
+            await pg4.wait_for_timeout(150)
+            n_rows = await pg4.evaluate("()=>document.querySelectorAll('#page tbody tr a.rowa').length")
+            n_tr = await pg4.evaluate("()=>document.querySelectorAll('#page tbody tr[data-sel],#page tbody tr[data-csel],#page tbody tr[data-asel],#page tbody tr[data-ksel]').length")
+            rep(n_rows == n_tr and n_tr > 0, "%s: %d righe su %d con un link da tastiera" % (r, n_rows, n_tr))
+        await pg4.close()
         # testo di tutte le rotte e finestre per la coerenza
         routes = json.loads(sys.argv[2]) if len(sys.argv) > 2 else []
         txt = {}
