@@ -12,14 +12,14 @@ Piano: `../superpowers/plans/2026-12-05-errori-mai-piu.md`. Dettagli per categor
 | Grave solo scritti | 6 | 1 |
 
 L'obiettivo «Grave e Critico al 100%» non è raggiunto per una voce: la 704 (cognome in chiaro verso il cloud), arrivata
-con la prova reale P5 e non ancora corretta in `main`. La corregge la PR #101 (D1): dopo l'unione la regola della 704
-deve citare il suo test.
+con la prova reale P5. La corregge la PR #101 (D1), che fa citare alla regola della 704 i suoi test e svuota
+`EXCEPTIONS`: con la sua unione l'obiettivo è raggiunto.
 
 ## Da ora (per costruzione)
 
 - `scripts/controlla_errori.py` (in `check.sh` e CI) rifiuta una voce nuova senza un controllo esistente o
   «[scritta: motivo]»; Grave e Critico solo con un controllo. Le voci storiche sono riconosciute dal testo dell'errore
-  (`errori-storiche.txt`, bloccato da un test), non dal numero. Un Grave o Critico senza controllo è rifiutato anche se storico, salvo la 704 (`EXCEPTIONS`, può solo calare).
+  (`errori-storiche.txt`, bloccato da un test), non dal numero. Un Grave o Critico senza controllo è rifiutato anche se storico, senza eccezioni (`EXCEPTIONS`, vuoto dalla #101, può solo calare).
 - `scripts/riunisci_errori.py` segnala «RIPETUTO» (`categorie-errori.json`); la PR di chiusura rafforza il controllo.
 
 ## Ripetuti di questo blocco (obiettivo 0)
