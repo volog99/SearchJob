@@ -28,7 +28,7 @@ Dettagli: `docs/ottimizzazione/processo-di-lavoro.md`.
 1. **Idea:** domande di chiarimento con opzioni e una consigliata; si esplora il codice.
 2. **Riuso:** progetto, `third_party/`, online senza limiti di fonte (`docs/riuso/`). Nessuna dipendenza nuova:
    si copia e si adatta, licenza annotata (GPL/AGPL: regola in «Riuso open source»). Eccezioni approvate: `model2vec` per l'affinità in locale (11/11/2026),
-   Leaflet (BSD-2, copiato) per la mappa degli annunci (12/11/2026), `pytest-xdist` (MIT) solo come dipendenza di
+   Leaflet (BSD-2, copiato) per la mappa degli annunci (12/11/2026) e Leaflet.markercluster (MIT, copiato, 05/12/2026), `pytest-xdist` (MIT) solo come dipendenza di
    sviluppo per `check.sh` (03/12/2026). Un'eccezione nuova si chiede.
 3. **Spec** in `docs/superpowers/specs/`, con le scelte dell'utente e i pezzi di riuso; solo dopo domande e ok.
 4. **Piano:** tappe con una PR ciascuna e registro di avanzamento; lo approva Carlo.
