@@ -1031,3 +1031,13 @@ a.cv-src:hover,button.cv-src:hover{color:var(--tx);text-decoration:underline}
 .cvd li.cvd-ph .b{vertical-align:middle;color:#2A2C2F;background:#fff;border:1px solid #B8B9BB;box-shadow:none}
 /* C5: un pulsante spento resta riconoscibile anche quando la variante F ridisegna .b.p e .b.s */
 .pz .b.b[disabled]{background:var(--s2);border-color:var(--line);color:var(--txd);box-shadow:none;cursor:not-allowed}
+/* Blocco B (usabilità) */
+/* C25: stato sulla riga del titolo, mai tagliato */
+.f-tr{display:flex;align-items:baseline;gap:8px;min-width:0}.f-tr .f-ttl{min-width:0}.f-tr .f-st{flex:none;font-size:13px}
+/* C73: Salva come interruttore, icona piena quando è salvato */
+.pz [data-act=save][aria-pressed=true] .i:first-child,.f-sv[aria-pressed=true] .i{fill:currentColor}
+/* C21: finestra della candidatura con intestazione e piè fissi, il centro scorre */
+.pz .wv-dlg.wv-snd{display:flex;flex-direction:column;overflow:hidden}
+.wv-snd>.up-hd,.wv-snd>.snd-foot{flex:none}.wv-snd>#wv-run{flex:1;min-height:0;overflow:auto}
+.snd-foot:empty{display:none}.snd-foot>.row{border-top:1px solid var(--line)}
+.pz textarea[readonly],.pz input[readonly]{color:var(--tx2)}
