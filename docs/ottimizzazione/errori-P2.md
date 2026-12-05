@@ -1,0 +1,4 @@
+| # | Errore | Gravità | Fase/Task | Regola applicata |
+|---|---|---|---|---|
+| P2-1 | Il piano assegnava a P2 la colonna `Document.cloud_image_ok` in `documents/models.py`, l'incarico vietava `backend/searchjob/documents/**` (P4): la modifica è stata bloccata e la colonna resta da fare. Senza il modello la migrazione non può aggiungerla (`alembic check` rosso) | Medio | P2 migrazione | Nell'incarico di una tappa, l'elenco dei file vietati si confronta con la colonna «File principali» del piano: un'eccezione (es. «solo la colonna») si scrive nell'incarico, altrimenti il pezzo passa alla tappa proprietaria del file |
+| P2-2 | `scripts/client.sh` in un worktree nuovo fallisce con «command not found: openapi-ts»: `frontend/node_modules` non c'è nei worktree | Banale | P2 client | In un worktree nuovo, prima di `scripts/client.sh` o dei test del frontend: `cd frontend && bun install --frozen-lockfile` (nessuna dipendenza nuova, solo il lockfile) |
