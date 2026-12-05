@@ -2097,7 +2097,7 @@ export class ApplicationsService {
     /**
      * Send
      *
-     * «Invia davvero»: l'unico passo che invia l'anteprima di «Candidatura veloce» (email o modulo in «manuale»).
+     * «Conferma»: l'unico passo che invia l'anteprima di «Candidatura veloce» (email o modulo in «manuale»).
      */
     public static send<ThrowOnError extends boolean = true>(options: Options<applicationsSendData, ThrowOnError>) {
         return (options.client ?? client).post<applicationsSendResponses, applicationsSendErrors, ThrowOnError>({

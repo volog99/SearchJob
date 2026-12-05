@@ -1,25 +1,27 @@
 """Anteprima di un invio (decisione del capo del 05/12/2026): ciò che partirà davvero, salvato una volta.
 
 «Candidatura veloce» prepara destinatario, oggetto, testo e allegati e li salva come evento «anteprima»; solo
-«Invia davvero», con l'id di quell'anteprima, li invia (`applications.send.send_preview`). Così parte proprio ciò che
+«Conferma», con l'id di quell'anteprima, li invia (`applications.send.send_preview`). Così parte proprio ciò che
 l'utente ha visto, anche se nel frattempo cambiano profilo o annuncio.
 """
 
 import json
+import mimetypes
 import uuid
 from dataclasses import dataclass, field
 
 from sqlmodel import Session, col, select
 
 from searchjob.applications.models import Application, ApplicationEvent
+from searchjob.documents.models import Document
 
-KIND = "anteprima"  # stato della candidatura in attesa di «Invia davvero»
+KIND = "anteprima"  # stato della candidatura in attesa di «Conferma»
 EVENT = "anteprima_invio"  # evento che conserva il materiale (JSON interno, mai mostrato nel registro)
 
 
 @dataclass(frozen=True)
 class Preview:
-    id: uuid.UUID  # id dell'evento: «Invia davvero» deve citarlo
+    id: uuid.UUID  # id dell'evento: «Conferma» deve citarlo
     channel: str  # email | form
     recipient: str  # indirizzo email o pagina del modulo
     subject: str | None  # solo per l'email
@@ -27,13 +29,24 @@ class Preview:
     attachments: list[str]
     cv_document_id: uuid.UUID | None = None
     identity_document_ids: list[uuid.UUID] = field(default_factory=list)
+    kinds: list[str] = field(default_factory=list)  # ruolo di ogni allegato (cv, lettera, identita); vuoto prima di C0d
+
+
+@dataclass(frozen=True)
+class PreviewFile:
+    """Un allegato come lo vede l'utente nella finestra (C0d): nome, ruolo, tipo e, se c'è, il documento da aprire."""
+    name: str
+    kind: str | None  # cv | lettera | identita (None: anteprima salvata prima di C0d)
+    mime: str
+    document_id: uuid.UUID | None  # documento dell'archivio (CV e documenti d'identità dell'email)
 
 
 def save(session: Session, app: Application, *, channel: str, recipient: str, subject: str | None, body: str,
          attachments: list[str], cv_document_id: uuid.UUID | None = None,
-         identity_document_ids: list[uuid.UUID] | None = None) -> None:
-    """Aggiunge l'anteprima alla sessione (il commit lo fa chi cambia lo stato della candidatura)."""
-    detail = {"channel": channel, "recipient": recipient, "subject": subject, "body": body,
+         identity_document_ids: list[uuid.UUID] | None = None, kinds: list[str] | None = None) -> None:
+    """Aggiunge l'anteprima alla sessione (il commit lo fa chi cambia lo stato della candidatura). Per l'email gli
+    allegati sono nell'ordine dei documenti: prima il CV, poi i documenti d'identità."""
+    detail = {"kinds": kinds or [], "channel": channel, "recipient": recipient, "subject": subject, "body": body,
               "attachments": attachments, "cv_document_id": str(cv_document_id) if cv_document_id else None,
               "identity_document_ids": [str(x) for x in identity_document_ids or []]}
     session.add(ApplicationEvent(application_id=app.id, kind=EVENT, detail=json.dumps(detail, ensure_ascii=False)))
@@ -49,4 +62,18 @@ def latest(session: Session, app: Application) -> Preview | None:
     cv = data.get("cv_document_id")
     return Preview(event.id, data["channel"], data["recipient"], data.get("subject"), data.get("body") or "",
                    list(data.get("attachments") or []), uuid.UUID(cv) if cv else None,
-                   [uuid.UUID(x) for x in data.get("identity_document_ids") or []])
+                   [uuid.UUID(x) for x in data.get("identity_document_ids") or []], list(data.get("kinds") or []))
+
+
+def files(session: Session, shown: Preview) -> list[PreviewFile]:
+    """Gli allegati con ruolo e tipo; per l'email anche il documento dell'archivio, che si può aprire."""
+    ids = [shown.cv_document_id, *shown.identity_document_ids] if shown.channel == "email" else []
+    out = []
+    for i, name in enumerate(shown.attachments):
+        kind = shown.kinds[i] if i < len(shown.kinds) else None
+        doc_id = ids[i] if i < len(ids) else None
+        doc = session.get(Document, doc_id) if doc_id else None
+        cv_pdf = "application/pdf" if ids and i == 0 else None  # il CV parte sempre in PDF (`read_attachments`)
+        mime = cv_pdf or (doc.mime if doc else None) or mimetypes.guess_type(name)[0] or "application/octet-stream"
+        out.append(PreviewFile(name, kind, mime, doc.id if doc else None))
+    return out

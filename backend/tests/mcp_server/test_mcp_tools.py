@@ -274,7 +274,7 @@ def test_scam_risk_never_accepted_for_the_user(env, db: Session) -> None:  # typ
 
 
 def test_form_in_manual_mode_only_prepares_the_preview(env, db: Session, tmp_path, monkeypatch) -> None:  # type: ignore[no-untyped-def]
-    """C0c: da Claude Desktop un modulo in «manuale» non si invia: resta l'anteprima per «Invia davvero»."""
+    """C0c: da Claude Desktop un modulo in «manuale» non si invia: resta l'anteprima per «Conferma»."""
     from searchjob.applications.forms import run as form_run
 
     submitted: list[bool] = []
@@ -291,7 +291,7 @@ def test_form_in_manual_mode_only_prepares_the_preview(env, db: Session, tmp_pat
     db.commit()
     shown = call("invia_candidatura", annuncio=str(job.id))
     out = send(env, shown["codice_conferma"], str(job.id))
-    assert out["inviato"] is False and out["stato"] == "anteprima" and "Invia davvero" in out["motivo"]
+    assert out["inviato"] is False and out["stato"] == "anteprima" and "«Conferma»" in out["motivo"]
     assert submitted == []
 
 

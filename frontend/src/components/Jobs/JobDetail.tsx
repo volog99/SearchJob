@@ -2,17 +2,11 @@
 // le azioni (candidatura veloce, scarta, salva, apri l'annuncio). Le mutazioni erano in JobCard.
 import { useMutation, useQueryClient } from "@tanstack/react-query"
 import { Check, ExternalLink, Star, TriangleAlert, Zap } from "lucide-react"
-import { useRef, useState } from "react"
+import { useRef } from "react"
 import { toast } from "sonner"
 
-import {
-  type ApplicationOut,
-  ApplicationsService,
-  type JobStatusIn,
-  JobsService,
-  type JobWithMatch,
-} from "@/client"
-import SendPreviewDialog from "@/components/Applications/SendPreviewDialog"
+import { type JobStatusIn, JobsService, type JobWithMatch } from "@/client"
+import { useQuickApply } from "@/components/Applications/useQuickApply"
 import FromNotes from "@/components/Notes/FromNotes"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -76,36 +70,13 @@ export default function JobDetail({
   discarded?: boolean // nel filtro «Scartati»: solo «Ripristina»
 }) {
   const queryClient = useQueryClient()
-  const { showSuccessToast, showErrorToast } = useCustomToast()
+  const { showErrorToast } = useCustomToast()
   const job = item.job.data as Posting
   const m = item.match
   const jobId = item.job.id ?? ""
   const score = m?.score ?? 0
   const scam = (m?.scam_flags ?? []).length > 0
-  const sending = useRef(false) // blocco immediato: «disabled» arriva solo al render successivo
-  const [preview, setPreview] = useState<ApplicationOut | null>(null) // «Invia davvero» (C0c)
-  const apply = useMutation({
-    mutationFn: () =>
-      ApplicationsService.apply({
-        path: { profile_id: profileId, job_id: jobId },
-      }),
-    onSuccess: (res) => {
-      if (res.data.status === "anteprima")
-        setPreview(res.data) // il clic prepara soltanto: invia la finestra
-      else if (res.data.status === "inviata")
-        showSuccessToast("Candidatura inviata")
-      else showErrorToast(`Serve il tuo intervento: ${res.data.reason}`)
-    },
-    onSettled: () => {
-      sending.current = false
-      queryClient.invalidateQueries({ queryKey: [K.applications, profileId] })
-    },
-  })
-  const applyOnce = () => {
-    if (sending.current) return
-    sending.current = true
-    apply.mutate()
-  }
+  const quick = useQuickApply(profileId) // la finestra si apre subito, l'invio solo con «Conferma» (C0c, C0d)
   const refresh = () =>
     queryClient.invalidateQueries({ queryKey: [K.jobs, profileId] })
   // «Annulla» vive nell'avviso: l'annuncio scartato non è più nell'elenco, quindi niente useMutation qui
@@ -260,8 +231,8 @@ export default function JobDetail({
               </Badge>
             ) : (
               <Button
-                onClick={applyOnce}
-                disabled={apply.isPending}
+                onClick={() => quick.start(jobId)}
+                disabled={quick.pending}
                 className="self-start"
               >
                 <Zap className="size-4" />
@@ -272,13 +243,7 @@ export default function JobDetail({
                     : "Candidatura veloce"}
               </Button>
             )}
-            {preview && (
-              <SendPreviewDialog
-                app={preview}
-                profileId={profileId}
-                onClose={() => setPreview(null)}
-              />
-            )}
+            {quick.dialog}
             <div className="flex flex-wrap gap-2">
               {link && (
                 <Button asChild variant="outline">

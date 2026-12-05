@@ -272,7 +272,7 @@ def test_failed_send_keeps_the_preview_and_its_reason(env, monkeypatch) -> None:
 
 
 def test_send_without_a_pending_preview_never_sends(env) -> None:  # type: ignore[no-untyped-def]
-    """C0c: «Invia davvero» su una candidatura ferma (serve intervento) non invia, anche con l'id giusto."""
+    """C0c: «Conferma» su una candidatura ferma (serve intervento) non invia, anche con l'id giusto."""
     from searchjob.applications.send import NothingToSend
 
     db = env["db"]
@@ -306,7 +306,7 @@ def test_daily_cap_checked_again_when_sending(env) -> None:  # type: ignore[no-u
 
 def test_identity_documents_shown_in_the_preview_then_attached(env) -> None:  # type: ignore[no-untyped-def]
     """C0c e spec §8.3: i documenti d'identità scelti compaiono negli allegati dell'anteprima e partono solo con
-    «Invia davvero»; un id che non è un documento d'identità del profilo non entra mai."""
+    «Conferma»; un id che non è un documento d'identità del profilo non entra mai."""
     from searchjob.core.files import save_file
     from searchjob.documents.models import Document
 

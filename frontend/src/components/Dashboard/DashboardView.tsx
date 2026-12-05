@@ -116,10 +116,12 @@ export default function DashboardView({
   tasks,
   admin,
   saved,
+  profileId = "",
   today = new Date(),
 }: {
   data?: DashboardOut
   saved?: SavedSearchOut[]
+  profileId?: string // «Candidatura veloce» dai migliori annunci, senza passare dagli Annunci (C0d)
   loading: boolean
   error?: unknown
   onRetry: () => void
@@ -179,7 +181,11 @@ export default function DashboardView({
               <Funnel funnel={data.funnel} />
             </div>
             <div className="animate-list-in" style={grid(5)}>
-              <TopJobs jobs={data.top_jobs} saved={saved} />
+              <TopJobs
+                jobs={data.top_jobs}
+                saved={saved}
+                profileId={profileId}
+              />
             </div>
             <div className="animate-list-in" style={grid(6)}>
               <Occupations

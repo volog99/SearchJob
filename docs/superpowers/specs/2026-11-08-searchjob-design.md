@@ -342,23 +342,36 @@ Sugli annunci segnalati la candidatura veloce è disattivata. L'utente può forz
 
 ### 8.1 Flusso di un clic
 ```
-clic "Candidatura veloce"
+clic "Candidatura veloce" → si apre subito la finestra, con l'attesa
 → controllo link attivo + anti-truffa
 → CV adattato (Redattore) + lettera (Copywriter) + risposte (Banca risposte)
 → verifica di fedeltà (Revisore)
-→ anteprima: destinatario, CV e lettera allegati, oggetto e testo → stato "Da inviare"
-clic "Invia davvero" nella finestra dell'anteprima
+→ anteprima completa nella finestra: "Confermi l'invio?" → stato "Da inviare"
+clic "Conferma" nella finestra dell'anteprima
 → invio sul canale dell'annuncio → registro + stato "Inviata"
 ```
-**Anteprima e conferma (decisione del capo del 05/12/2026, collaudo C0c).** Dopo il clic su «Candidatura veloce» si
-apre una finestra con il destinatario (email o pagina del modulo), il CV e la lettera allegati, l'oggetto e il testo,
-e il tasto **«Invia davvero»**; «Annulla» chiude senza inviare e la candidatura resta «Da inviare» in Candidature
-(«Rivedi e invia»). L'invio parte solo da lì, e parte proprio ciò che la finestra ha mostrato (lato server:
+**Precisazione del capo (05/12/2026, collaudo C0d), alla lettera:** «deve mandare la candidatura completa subito.
+Quando clicco, mi mostra l'anteprima e mi chiede "conferma?"». Quindi il clic su «Candidatura veloce», ovunque compaia
+(dettaglio dell'annuncio, «Migliori annunci nuovi» del Pannello), apre subito la finestra nella stessa pagina; mentre
+CV e lettera si preparano la finestra mostra l'attesa. La finestra chiede **«Confermi l'invio?»** con **«Conferma»**
+e **«Annulla»**; «Conferma» invia subito tutta la candidatura e mostra l'esito (inviata, oppure il motivo nella
+finestra). «Annulla», Esc o la X non inviano nulla e la candidatura resta tra le «Da inviare» (Oggi e Bacheca); un
+clic fuori dalla finestra non la chiude, così un doppio clic sul pulsante non la fa sparire.
+L'anteprima mostra la candidatura completa: destinatario (email o pagina del modulo), oggetto, testo dell'email (la
+lettera), ogni allegato con nome, ruolo e tipo («CV · PDF», «Documento d'identità · JPG»; il CV e i documenti
+dell'archivio si scaricano dalla finestra). Per il modulo web: la lettera, i file caricati e i dati del profilo con
+cui si compilano i campi (nome, cognome, email, telefono, città, LinkedIn, solo quelli presenti); le altre domande
+prendono le risposte salvate e, se ne manca una o servono dati sensibili, la candidatura si ferma e lo chiede.
+
+**Anteprima e conferma (decisione del capo del 05/12/2026, collaudo C0c; tasto rinominato in C0d).** Dopo il clic su
+«Candidatura veloce» si apre una finestra con il destinatario (email o pagina del modulo), il CV e la lettera allegati,
+l'oggetto e il testo, e il tasto **«Conferma»**; «Annulla» chiude senza inviare e la candidatura resta «Da inviare» in
+Candidature («Rivedi e invia»). L'invio parte solo da lì, e parte proprio ciò che la finestra ha mostrato (lato server:
 `POST /applications/{id}/send` con l'id dell'anteprima). Vale per l'email e per il modulo web in modalità «Manuale»;
 la modalità «Con approvazione» resta com'è (§8.4). Anche «Riprova», «Conferma e invia comunque», «Allega e invia»,
 «Non è arrivata: invia di nuovo» e «Candidati» dell'Assistente preparano l'anteprima e non inviano. Il server MCP
 resta con il suo riepilogo e il codice di conferma (stesso principio: si invia il materiale mostrato); da lì un
-modulo in «Manuale» resta in anteprima per «Invia davvero». Se l'invio non riesce (cassaforte, account, tetto del
+modulo in «Manuale» resta in anteprima per «Conferma». Se l'invio non riesce (cassaforte, account, tetto del
 giorno, server di posta) la candidatura torna «Da inviare» con il motivo nella finestra.
 Se un passaggio non può completarsi in sicurezza, la candidatura va in **"Serve intervento"** con
 il motivo e i dati già preparati. Succede con: CAPTCHA, login scaduto, domanda nuova senza
@@ -389,7 +402,7 @@ identità. Dettagli: spec `2026-12-04-provider-ai-liberi-design.md` §4-§5.
 - **Modalità per profilo:** Manuale, Con approvazione, Automatica (invio automatico sopra la soglia
   di punteggio a ogni ricerca).
   Dal 05/12/2026 (decisione del capo, §8.1): in **Manuale** il clic prepara l'anteprima e il modulo web si compila e
-  si invia solo dopo «Invia davvero»; **Con approvazione** resta com'è (il modulo si compila, si mostrano le schermate
+  si invia solo dopo «Conferma»; **Con approvazione** resta com'è (il modulo si compila, si mostrano le schermate
   e si invia solo con «Conferma invio»). Con **Automatica** il clic su «Candidatura veloce» apre anch'esso
   l'anteprima: l'invio automatico a ogni ricerca non è ancora costruito.
 - **Limiti** (tetto giornaliero, blacklist aziende, soglia minima): presenti come impostazioni,
