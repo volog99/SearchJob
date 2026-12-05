@@ -1,6 +1,6 @@
 // Difetti della prova reale P5: niente «solo il testo» se l'OCR non ha letto nulla (D3), la domanda di conferma non è
 // un'azione non riuscita (D4), l'etichetta dice dove è stato analizzato il testo (D5).
-import { describe, expect, spyOn, test } from "bun:test"
+import { describe, expect, test } from "bun:test"
 
 import { ActionsService } from "../../src/client"
 import { consentChoices } from "../../src/components/Profile/ConsentDialog"
@@ -42,9 +42,12 @@ describe("foto senza testo OCR", () => {
 
 describe("registro delle azioni", () => {
   const rejected = async (data: unknown) => {
-    const log = spyOn(ActionsService, "logAction").mockImplementation(
-      () => Promise.resolve({ data: null }) as never,
-    )
+    const original = ActionsService.logAction
+    let calls = 0
+    ActionsService.logAction = (() => {
+      calls += 1
+      return Promise.resolve({ data: null })
+    }) as never
     let onError: (e: unknown) => Promise<unknown> = async () => {}
     installActionLog({
       interceptors: {
@@ -59,8 +62,7 @@ describe("registro delle azioni", () => {
       config: { method: "post", url: "/api/v1/documents/d1/analyze" },
       response: { status: 409, data },
     }).catch(() => {})
-    const calls = log.mock.calls.length
-    log.mockRestore()
+    ActionsService.logAction = original
     return calls
   }
 
