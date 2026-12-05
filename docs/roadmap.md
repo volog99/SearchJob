@@ -129,7 +129,9 @@ Com'è fatto il sistema: [`architettura.md`](architettura.md). Regole: [`../AGEN
   diventa una voce di `ottimizzazione/errori.md` e una PR. L'utente annota anche i cambiamenti e i miglioramenti
   che vuole.
 - [ ] **Riordino del layout:** prototipo cliccabile completo in [`design/prototipo/`](design/prototipo/README.md).
-  Prossimo passo: giudizio dell'utente sul prototipo, poi spec del riordino layout con il backend nuovo di
+  Dal 05/12/2026 è in stile F «marcato», con tinte per significato e l'arancione come unico accento. Contiene anche
+  il costruttore di ricerca, l'editor del CV a tre colonne, l'apprendimento dei siti e la lettura animata dei
+  documenti. Prossimo passo: giudizio dell'utente sul prototipo, poi spec del riordino layout con il backend nuovo di
   [`design/prototipo/BACKEND-NUOVO.md`](design/prototipo/BACKEND-NUOVO.md).
 - [ ] **Poi si riprende il piano:** dopo la prova reale, i cambiamenti e i miglioramenti annotati dall'utente
   diventano voci del piano o PR, con il flusso a sei fasi.
