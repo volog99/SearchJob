@@ -1,6 +1,6 @@
 # Collaudo di Carlo — inventario
 
-Generato da `checklist.json` (cartella di lavoro del collaudo): non modificare a mano. Totale: 765 righe.
+Generato da `scripts/collaudo_inventario.py` con `2026-12-05-collaudo-carlo-checklist.json`: non modificare a mano. Totale: 773 righe.
 
 ## G01 Avvio e accesso (63 righe)
 
@@ -782,7 +782,7 @@ Generato da `checklist.json` (cartella di lavoro del collaudo): non modificare a
 | PIAN-22 | /candidature | Compilazione modulo web (application.form) | Con modulo finto e modo con approvazione, avvia | Modulo compilato con schermata, senza invio | INVIO |
 | PIAN-23 | avvio | Recupero dei lavori interrotti all'avvio | Ferma il server durante un lavoro e riavvia | Il lavoro riparte o è segnato non riuscito | no |
 
-## G15 Monitor ed errori degli agenti (40 righe)
+## G15 Monitor ed errori degli agenti (48 righe)
 
 | id | pagina | elemento | prova | atteso | esterno |
 |---|---|---|---|---|---|
@@ -826,6 +826,14 @@ Generato da `checklist.json` (cartella di lavoro del collaudo): non modificare a
 | MON-37 | /monitor | Evento Monitor DocumentEvent | Carica un documento finto | Riga con solo il tipo riconosciuto | no |
 | MON-38 | /monitor | Evento Monitor AffinityEvent | Usa «Annunci simili» col modello locale | Riga con numero di annunci e secondi | no |
 | MON-39 | /monitor | Evento Monitor ServerErrorEvent | Provoca un errore 500 su una rotta | Riga d'errore con metodo, rotta e classe | no |
+| MON-40 | /monitor | Scoperta di fonti vista dal vivo | Trova una fonte nuova con il Monitor aperto | Riga di scoperta con la fonte e l'esito, nella finestra | rete |
+| MON-41 | /monitor | Ricerca delle aziende vista dal vivo | Cerca aziende vicine con il Monitor aperto | Riga con il numero di aziende trovate, nella finestra | rete |
+| MON-42 | /monitor | Controllo dei link visto dal vivo | Termina una ricerca con una fonte che controlla i link, col Monitor aperto | Riga con link controllati e morti, nella finestra | rete |
+| MON-43 | /monitor | Importazione a mano vista dal vivo | Aggiungi un annuncio da link e uno da testo con il Monitor aperto | Due righe con l'origine (link, testo), nella finestra | rete |
+| MON-44 | /monitor | Ripiego AI visto dal vivo | Conferma il ripiego AI su una fonte con il Monitor aperto | Riga di ripiego dalla ricetta all'AI, nella finestra | AI |
+| MON-45 | /monitor | Affinità vista dal vivo | Scarica il modello locale e usa «Annunci simili» con il Monitor aperto | Riga con numero di annunci e secondi, nella finestra | no |
+| MON-46 | /monitor | Righe AI «in corso» viste dal vivo | Usa un ruolo AI con il Monitor aperto nel browser | Riga AI «in corso» e poi l'esito con token e tentativi, nella finestra | AI |
+| MON-47 | /monitor | Ritardo del contatore in alto | Avvia una ricerca e guarda il contatore «in corso» rispetto ai gruppi | Il contatore si allinea entro 5 secondi (lo stato si chiede ogni 5 s) | no |
 
 ## G16 Operazioni distruttive (15 righe)
 
