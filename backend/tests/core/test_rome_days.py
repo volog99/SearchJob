@@ -172,3 +172,30 @@ def test_checks_expiry_uses_rome_day(db: Session, monkeypatch: pytest.MonkeyPatc
     db.commit()
     messages = {f.message for f in run_checks(db, profile, use_ai=False)}
     assert messages == {"Attestato «Ieri» è scaduto/a.", "Attestato «Oggi» scade il 16/01/2026."}
+
+
+def test_cv_quality_present_is_the_rome_month(monkeypatch: pytest.MonkeyPatch) -> None:
+    from searchjob.cv.quality import quality
+    from searchjob.profiles.sheet import Sheet
+
+    _fixed(monkeypatch, clock, datetime(2026, 1, 31, 23, 30, tzinfo=UTC))  # a Roma è già febbraio
+
+    def date_notes(work: list[dict[str, str]]) -> list[str]:
+        return [s.text for s in quality(Sheet.model_validate({"work": work}), None).suggestions if s.kind == "date"]
+
+    # in UTC «present» sarebbe gennaio, prima dell'inizio; con il mese reale le due esperienze si sovrapporrebbero
+    assert date_notes([{"position": "Cuoco", "startDate": "2026-02", "endDate": "present"}]) == []
+    assert date_notes([{"position": "Cuoco", "startDate": "2025-01", "endDate": "present"},
+                       {"position": "Aiuto cuoco", "startDate": "2026-02", "endDate": "2026-02"}]) == []
+    assert date_notes([]) == []  # profilo vuoto: niente errori
+
+
+def test_sfl_reminders_use_the_rome_day(monkeypatch: pytest.MonkeyPatch) -> None:
+    from searchjob.applications import sfl
+
+    days: list[Any] = []
+    monkeypatch.setattr(sfl, "_last_check", float("-inf"))
+    monkeypatch.setattr(sfl, "sfl_reminders", lambda session, today: days.append(today) or 0)
+    _fixed(monkeypatch, clock, WINTER)
+    sfl.poll_sfl()
+    assert [str(d) for d in days] == ["2026-01-16"]

@@ -137,6 +137,22 @@ def test_first_fetch_window_counts_from_rome_day(db: Session, monkeypatch: Any) 
     assert seen == [date(2026, 1, 16) - timedelta(days=WINDOW_DAYS)]
 
 
+@pytest.mark.parametrize(("last_run", "since"), [(datetime(2026, 1, 15, 10, tzinfo=UTC), date(2026, 1, 14)),
+                                                 (datetime(2026, 1, 15, 23, 30, tzinfo=UTC), date(2026, 1, 15))])
+def test_next_fetch_starts_the_rome_day_before_the_last_run(db: Session, monkeypatch: Any, last_run: datetime,
+                                                            since: date) -> None:
+    """Giorno a Roma dell'ultima lettura, con un giorno di margine come in mail/replies.py: il server IMAP confronta
+    solo la data, nel suo fuso, e un margine stretto perderebbe gli avvisi arrivati intorno a mezzanotte."""
+    source = _setup(db, monkeypatch, fail=False)
+    source.last_run_at = last_run
+    db.add(source)
+    db.commit()
+    seen: list[date] = []
+    monkeypatch.setattr(imap, "fetch_alert_messages", lambda account, password, folder, since: seen.append(since) or [])
+    fetch_source(db, source, SearchQuery(), httpx.Client())
+    assert seen == [since]
+
+
 def test_wrong_credentials_sets_source_error(db: Session, monkeypatch: Any) -> None:
     source = _setup(db, monkeypatch, fail=True)
     assert fetch_source(db, source, SearchQuery(), httpx.Client()) == []

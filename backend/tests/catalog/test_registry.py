@@ -193,8 +193,10 @@ def _same_mtime(path: Path, mtime_ns: int) -> None:
     os.utime(path, ns=(mtime_ns, mtime_ns))  # due scritture nello stesso «tick» dell'orologio (Windows, ~15 ms)
 
 
-def test_external_edit_with_same_mtime_is_read_again(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
-    """Errori 597 e 652: la cache non si fida del solo mtime."""
+def test_external_edit_with_same_mtime_is_read_again_by_size(monkeypatch: pytest.MonkeyPatch,
+                                                             tmp_path: Path) -> None:
+    """Errori 597 e 652: stesso mtime, dimensione diversa → la dimensione nella chiave fa rileggere il file
+    (con la stessa dimensione resta il limite scritto in files.py; le nostre scritture le copre save_yaml)."""
     monkeypatch.setattr(files, "CATALOG_DIR", tmp_path)
     path = tmp_path / "siti.yaml"
     path.write_text("a: 1\n", encoding="utf-8")

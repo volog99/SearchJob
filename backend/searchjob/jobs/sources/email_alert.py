@@ -195,7 +195,10 @@ class EmailAlertAdapter:
         with Session(engine) as session:
             account = _account(session, source)
         password = vault.get_secret(f"smtp:{account.address}") or ""
-        since = source.last_run_at.date() if source.last_run_at else clock.today_rome() - timedelta(days=WINDOW_DAYS)
+        # giorno a Roma dell'ultima lettura con un giorno di margine (come mail/replies.py): IMAP SINCE confronta solo
+        # la data, nel fuso del server; i doppioni li toglie la deduplica degli annunci
+        since = (clock.local_date(source.last_run_at) - timedelta(days=1) if source.last_run_at
+                 else clock.today_rome() - timedelta(days=WINDOW_DAYS))
         folder = source.config.get("folder") or account.alerts_folder
         try:
             messages = imap.fetch_alert_messages(account, password, folder, since)
