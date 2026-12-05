@@ -164,8 +164,9 @@ def _out(text: str) -> None:
 
 
 def main(argv: list[str]) -> int:
-    for stream in (sys.stdin, sys.stdout):  # Windows: niente cp1252 nelle pipe di Git Bash (», è, ›)
-        stream.reconfigure(encoding="utf-8", errors="replace")  # type: ignore[union-attr]
+    # Windows: niente cp1252 nelle pipe di Git Bash (», è, ›) e niente CRLF in uscita (`read -r` terrebbe il `\\r`).
+    sys.stdin.reconfigure(encoding="utf-8", errors="replace")  # type: ignore[union-attr]
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace", newline="\n")  # type: ignore[union-attr]
     cmd = argv[0] if argv else ""
     if cmd == "tipo":
         _out(kind(*argv[1:3]) if len(argv) == 3 else "codice")
