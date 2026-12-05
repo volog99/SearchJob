@@ -58,11 +58,12 @@ def test_since_current_id_gives_only_the_new_entries() -> None:
     assert monitor.since(entries[-1].id) == (False, [])
 
 
-@pytest.mark.parametrize("last_id", ["altroavvio:1", "malformato", "", "abc:xyz", f"{bus.BOOT}:-4",
-                                     f"{bus.BOOT}:999999"])
+@pytest.mark.parametrize("last_id", ["altroavvio:1", "malformato", "", "abc:xyz", "AVVIO:-4", "AVVIO:999999999"])
 def test_since_unknown_id_resets_with_the_whole_buffer(last_id: str) -> None:
+    # «AVVIO» si sostituisce qui: l'avvio cambia a ogni processo e i nomi dei test devono essere uguali tra i
+    # processi di pytest-xdist (altrimenti la raccolta fallisce)
     monitor.publish(LinksEvent(checked=1, dead=0))
-    reset, entries = monitor.since(last_id)
+    reset, entries = monitor.since(last_id.replace("AVVIO", bus.BOOT))
     assert reset is True and len(entries) == 1
 
 
