@@ -154,7 +154,7 @@ def test_plain_pdf_passes() -> None:
     assert check(_pdf_with("/PageMode /UseNone"), "bando.pdf") == ".pdf"
 
 
-@pytest.mark.parametrize("extra", ["/OpenAction 3 0 R", "/AA << /O 3 0 R >>", "/Names << /J#61vaScript 3 0 R >>",
+@pytest.mark.parametrize("extra", ["/Names << /J#61vaScript 3 0 R >>", "/AA << /O << /S /Launch /F (calc.exe) >> >>",
                                    "/Names << /EmbeddedFiles << /Names [(a) << /Type /EmbeddedFile >>] >> >>",
                                    "/AcroForm << /XFA 3 0 R >>", "/x << /S /Launch /F (calc.exe) >>",
                                    "/x << /S /JavaScript /JS (app.alert) >>", "/x << /RichMedia 3 0 R >>"])
@@ -162,6 +162,71 @@ def test_pdf_with_active_content_is_refused(extra: str) -> None:
     with pytest.raises(UnsafeFile, match="azioni automatiche"):
         check(_pdf_with(extra), "bando.pdf")
 
+
+GOTO = "<< /S /GoTo /D [2 0 R /Fit] >>"
+URI = "<< /S /URI /URI (http://esempio.invalid) >>"
+
+
+@pytest.mark.parametrize("extra", ["/OpenAction 3 0 R", "/AA << /O 3 0 R >>", "/OpenAction [3 0 R /Fit]",
+                                   "/OpenAction [0 /XYZ 0 0 0]", "/OpenAction << /S /GoTo /D [3 0 R /Fit] >>",
+                                   "/OpenAction (capitolo1)", "/OpenAction /capitolo1",
+                                   f"/OpenAction << /S /GoTo /D (a) /Next [3 0 R {GOTO}] >>",
+                                   "/AA << /O 3 0 R /C << /S /GoTo /D /fine /Next 3 0 R >> >>",
+                                   f"/x << /Type /Page /AA << /PO {GOTO} >> >>"])
+def test_pdf_opening_on_a_page_or_view_is_allowed(extra: str) -> None:
+    """Una destinazione o un'azione /GoTo cambia solo la pagina o la vista: i bandi la usano spesso."""
+    assert check(_pdf_with(extra), "bando.pdf") == ".pdf"
+
+
+def test_pdf_action_chain_with_a_cycle_is_checked_once() -> None:
+    loop = b"<< /S /GoTo /D [2 0 R /Fit] /Next 4 0 R >>"
+    assert check(_pdf_with("/OpenAction 4 0 R", loop), "bando.pdf") == ".pdf"
+
+
+@pytest.mark.parametrize(("extra", "more", "action"), [
+    (f"/OpenAction {URI}", [], "URI"),
+    ("/OpenAction << /S /U#52I /URI (http://esempio.invalid) >>", [], "URI"),
+    ("/AA << /WC << /S /SubmitForm /F (http://esempio.invalid) >> >>", [], "SubmitForm"),
+    (f"/OpenAction << /S /GoTo /D [2 0 R /Fit] /Next {URI} >>", [], "URI"),
+    ("/OpenAction << /S /GoTo /D (a) /Next [3 0 R << /S /GoToR /F (a.pdf) >>] >>", [], "GoToR"),
+    ("/OpenAction 4 0 R", [b"<< /S /GoTo /D [2 0 R /Fit] /Next 5 0 R >>", b"<< /S /ImportData /F (x.fdf) >>"],
+     "ImportData"),
+    ("/OpenAction << /S /Named /N /Print >>", [], "Named"),
+    ("/OpenAction << /S /Rendition /OP 0 >>", [], "Rendition"),
+    ("/OpenAction << /S /Inventata >>", [], "Inventata"),
+    (f"/x << /Type /Page /AA << /PO {URI} >> >>", [], "URI"),
+    ("/AA 4 0 R", [b"<< /O << /S /GoToE /T << /R /C /N (a) >> >> >>"], "GoToE"),
+])
+def test_pdf_with_a_dangerous_automatic_action_is_refused(extra: str, more: list[bytes], action: str) -> None:
+    """Solo /GoTo è ammesso, anche lungo la catena /Next; il messaggio dice quale azione si è trovata."""
+    with pytest.raises(UnsafeFile, match="azione automatica pericolosa") as err:
+        check(_pdf_with(extra, *more), "bando.pdf")
+    assert f"({action}" in str(err.value)
+
+
+def _chain(length: int) -> list[bytes]:
+    return [b"<< /S /GoTo /D [2 0 R /Fit] /Next %d 0 R >>" % (n + 1) for n in range(4, 4 + length)] + [GOTO.encode()]
+
+
+@pytest.mark.parametrize(("extra", "more"), [
+    ("/OpenAction 99 0 R", []), ("/AA << /O 99 0 R >>", []), ("/AA 99 0 R", []), ("/OpenAction 42", []),
+    ("/OpenAction << /D [3 0 R /Fit] >>", []), ("/OpenAction << /S 3 0 R >>", []), ("/OpenAction [/Fit]", []),
+    ("/OpenAction null", []), ("/AA [3 0 R]", []), ("/OpenAction << /S /GoTo /Next 42 >>", []),
+    ("/OpenAction 4 0 R", _chain(40)),
+])
+def test_pdf_automatic_action_that_cannot_be_checked_is_refused(extra: str, more: list[bytes]) -> None:
+    """Nel dubbio si rifiuta: riferimento che non c'è, azione senza tipo, valore strano, catena troppo lunga."""
+    with pytest.raises(UnsafeFile, match="azione automatica che non si riesce a controllare"):
+        check(_pdf_with(extra, *more), "bando.pdf")
+
+
+def test_pdf_automatic_action_outside_the_xref_table_is_refused() -> None:
+    """Un oggetto fuori dalla tabella (un lettore che la ricostruisce lo trova) con /OpenAction: nel dubbio no."""
+    orphan = b"\n9 0 obj\n<< /Type /Catalog /OpenAction << /S /GoTo /D [2 0 R /Fit] >> >>\nendobj\n"
+    plain = _pdf_with("/PageMode /UseNone")
+    assert check(plain + b"\n7 0 obj\n<< /Type /Font >>\nendobj\n", "bando.pdf") == ".pdf"
+    with pytest.raises(UnsafeFile, match="azione automatica che non si riesce a controllare"):
+        check(plain + orphan, "bando.pdf")
 
 def test_pdf_names_inside_compressed_data_are_not_keywords() -> None:
     """Byte casuali di un flusso compresso possono formare «/JS»: il controllo guarda la struttura, non i flussi."""
@@ -180,14 +245,14 @@ def test_object_text_hidden_inside_a_stream_is_still_read(name: bytes) -> None:
         check(_pdf_with("/PageMode /UseNone", stream), "bando.pdf")
 
 
-def _objstm_pdf(hidden: bytes) -> bytes:
+def _objstm_pdf(hidden: bytes, catalog: bytes = b"/Names 4 0 R") -> bytes:
     """PDF 1.5 con `hidden` (oggetto 4) dentro un flusso di oggetti compresso e la tabella xref in un flusso."""
     prefix = b"4 0 "
     packed = zlib.compress(prefix + hidden)
     out = io.BytesIO()
     out.write(b"%PDF-1.5\n")
     offsets = {}
-    for num, obj in ((1, b"<< /Type /Catalog /Pages 2 0 R /Names 4 0 R >>"),
+    for num, obj in ((1, b"<< /Type /Catalog /Pages 2 0 R " + catalog + b" >>"),
                      (2, b"<< /Type /Pages /Kids [] /Count 0 >>"),
                      (3, b"<< /Type /ObjStm /N 1 /First %d /Filter /FlateDecode /Length %d >>\nstream\n"
                          % (len(prefix), len(packed)) + packed + b"\nendstream")):
@@ -209,6 +274,15 @@ def test_pdf_javascript_hidden_in_an_object_stream_is_refused() -> None:
     with pytest.raises(UnsafeFile, match="azioni automatiche"):
         check(_objstm_pdf(b"<< /JavaScript << /S /JavaScript /JS (app.alert) >> >>"), "bando.pdf")
 
+
+@pytest.mark.parametrize(("hidden", "catalog"), [
+    (b"<< /S /GoTo /D [2 0 R /Fit] >>", b"/OpenAction 4 0 R"),
+    (b"<< /Type /Annot /AA << /O << /S /GoTo /D [2 0 R /Fit] >> >> >>", b"/Names 4 0 R"),
+])
+def test_pdf_automatic_action_inside_an_object_stream_is_refused(hidden: bytes, catalog: bytes) -> None:
+    """Un'azione automatica (o il dizionario che la contiene) dentro un /ObjStm: nel dubbio si rifiuta."""
+    with pytest.raises(UnsafeFile, match="azione automatica che non si riesce a controllare"):
+        check(_objstm_pdf(hidden, catalog), "bando.pdf")
 
 def test_unreadable_pdf_structure_is_refused() -> None:
     with pytest.raises(UnsafeFile, match="rovinato"):
