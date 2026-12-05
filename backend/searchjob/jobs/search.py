@@ -1,5 +1,6 @@
 """Ricerca automatica: fonti → deduplica → link → esclusioni locali → punteggio a lotti → analisi approfondita."""
 
+import logging
 import threading
 import uuid
 from datetime import UTC, datetime, timedelta
@@ -350,9 +351,22 @@ def run_search_task(payload: dict) -> dict:
 
         expect_search(session, user_id=profile.owner_id, profile_id=profile.id, collected=run.collected,
                       errors=list(run.errors or []))
+        _save_labels(session, profile.id)
         if run.status == "completata" and settings.SCHEDULE_SEARCH:
             _precompute_commute(session, profile)
         return {"search_run_id": str(run.id), "status": run.status}
+
+
+def _save_labels(session: Session, profile_id: uuid.UUID) -> None:
+    """Etichette di età e di annuncio fantasma salvate a fine ricerca (le altre viste leggono il punteggio salvato):
+    mai un errore per la ricerca, le riprova il job periodico."""
+    from searchjob.jobs import freshness
+
+    try:
+        freshness.save_fresh_labels(session, profile_id)
+    except Exception:  # noqa: BLE001 - le etichette sono un di più: la ricerca resta com'è
+        session.rollback()
+        logging.getLogger("searchjob").exception("Etichette degli annunci non salvate a fine ricerca")
 
 
 def _precompute_commute(session: Session, profile: Any) -> None:

@@ -6,6 +6,7 @@ from typing import Any
 
 from sqlmodel import Session, select
 
+from searchjob.jobs import freshness
 from searchjob.jobs.dedup import upsert_jobs
 from searchjob.jobs.models import JobPosting
 from searchjob.jobs.score import score_job
@@ -81,6 +82,152 @@ def test_labels_refreshed_when_list_is_shown(client, superuser_token_headers: di
     assert any(lbl["kind"] == "fantasma" for lbl in row["match"]["labels"]) and row["match"]["score"] < 80
     [again] = client.get(f"{settings.API_V1_STR}/profiles/{p.id}/jobs", headers=superuser_token_headers).json()
     assert again["match"]["score"] == row["match"]["score"]  # il malus si applica una volta sola
+    db.expire_all()
+    stored = db.get(JobMatch, job.id)
+    assert stored is not None and (stored.score, stored.labels) == (80, [])  # la GET non scrive (regole 68 e 110)
+    # il job periodico (e la fine della ricerca) salvano le stesse etichette, una volta sola
+    assert freshness.save_fresh_labels(db, p.id) == 1
+    assert freshness.save_fresh_labels(db, p.id) == 0
+    db.expire_all()
+    stored = db.get(JobMatch, job.id)
+    assert stored is not None and (stored.score, stored.labels) == (row["match"]["score"], row["match"]["labels"])
+    [after] = client.get(f"{settings.API_V1_STR}/profiles/{p.id}/jobs", headers=superuser_token_headers).json()
+    assert after == row  # l'utente vede lo stesso elenco prima e dopo il salvataggio
+
+
+def test_periodic_poll_saves_labels_hourly(db: Session, monkeypatch) -> None:  # noqa: ANN001
+    from searchjob.core import tasks
+    from searchjob.jobs.models import Job, JobMatch
+    from searchjob.profiles.models import Profile
+
+    owner = db.exec(select(User)).first()
+    p = Profile(owner_id=owner.id, name=f"Poll {uuid.uuid4().hex[:12]}")  # type: ignore[union-attr]
+    db.add(p)
+    db.commit()
+    job = Job(profile_id=p.id, data={"title": "Magazziniere", "expires_at": "2099-12-31"}, active=False)
+    db.add(job)
+    db.commit()
+    db.add(JobMatch(job_id=job.id, profile_id=p.id, score=80, labels=[]))
+    db.commit()
+    assert freshness.poll in tasks._PERIODIC
+    monkeypatch.setattr(freshness, "_last_poll", 0.0)
+    freshness.poll()
+    db.expire_all()
+    assert [lbl["kind"] for lbl in db.get(JobMatch, job.id).labels] == ["sparito"]  # type: ignore[union-attr]
+    db.get(JobMatch, job.id).labels = []  # type: ignore[union-attr]
+    db.commit()
+    freshness.poll()  # entro l'ora non rilegge
+    db.expire_all()
+    assert db.get(JobMatch, job.id).labels == []  # type: ignore[union-attr]
+
+
+def test_save_reads_the_score_just_rewritten_by_the_worker(db: Session) -> None:
+    from searchjob.core.db import engine
+    from searchjob.jobs.models import Job, JobMatch
+    from searchjob.profiles.models import Profile
+    from searchjob.settings.service import read_settings
+
+    owner = db.exec(select(User)).first()
+    p = Profile(owner_id=owner.id, name=f"Riscritto {uuid.uuid4().hex[:12]}")  # type: ignore[union-attr]
+    db.add(p)
+    db.commit()
+    job = Job(profile_id=p.id, data={"title": "Magazziniere", "expires_at": "2099-12-31"}, active=False)
+    db.add(job)
+    db.commit()
+    db.add(JobMatch(job_id=job.id, profile_id=p.id, score=80, labels=[]))
+    db.commit()
+    held = db.get(JobMatch, job.id)  # copia tenuta dalla sessione della ricerca
+    assert held is not None and held.score == 80
+    with Session(engine) as worker:  # il worker rivaluta l'annuncio nel frattempo
+        worker.get(JobMatch, job.id).score = 60  # type: ignore[union-attr]
+        worker.commit()
+    assert freshness.save_fresh_labels(db, p.id) == 1
+    db.expire_all()
+    assert db.get(JobMatch, job.id).score == 60 - read_settings(db).ghost_gone_malus  # type: ignore[union-attr]
+
+
+def test_one_failing_profile_does_not_stop_the_others(db: Session, monkeypatch) -> None:  # noqa: ANN001
+    from searchjob.jobs import sources
+    from searchjob.profiles.models import Profile
+
+    owner = db.exec(select(User)).first()
+    p = Profile(owner_id=owner.id, name=f"Rotto {uuid.uuid4().hex[:12]}")  # type: ignore[union-attr]
+    db.add(p)
+    db.commit()
+    done: list[uuid.UUID] = []
+
+    def flaky(session: Session, profile_id: uuid.UUID, *a: object) -> int:
+        if profile_id == p.id:
+            raise RuntimeError("database occupato")
+        done.append(profile_id)
+        return 0
+
+    for module, name in ((freshness, "save_fresh_labels"), (sources, "ensure_default_sources")):
+        done.clear()
+        monkeypatch.setattr(module, name, flaky)
+        monkeypatch.setattr(freshness, "_last_poll", 0.0)
+        freshness.poll() if module is freshness else sources.ensure_defaults_for_all(db)
+        assert len(done) == len(db.exec(select(Profile.id)).all()) - 1  # tutti gli altri profili
+
+
+def test_search_end_saves_labels_and_never_fails_for_them(db: Session, monkeypatch) -> None:  # noqa: ANN001
+    from searchjob.actions import service as actions
+    from searchjob.jobs import search
+    from searchjob.jobs.models import Job, JobMatch, SearchRun
+    from searchjob.profiles.models import Profile
+
+    owner = db.exec(select(User)).first()
+    p = Profile(owner_id=owner.id, name=f"Fine ricerca {uuid.uuid4().hex[:12]}")  # type: ignore[union-attr]
+    db.add(p)
+    db.commit()
+    job = Job(profile_id=p.id, data={"title": "Magazziniere", "expires_at": "2099-12-31"}, active=False)
+    db.add(job)
+    db.commit()
+    db.add(JobMatch(job_id=job.id, profile_id=p.id, score=80, labels=[]))
+    db.commit()
+    monkeypatch.setattr(search, "run_search", lambda s, profile: SearchRun(profile_id=profile.id, status="errore"))
+    monkeypatch.setattr(actions, "expect_search", lambda *a, **k: None)
+    assert search.run_search_task({"profile_id": str(p.id)})["status"] == "errore"
+    db.expire_all()
+    assert [lbl["kind"] for lbl in db.get(JobMatch, job.id).labels] == ["sparito"]  # type: ignore[union-attr]
+
+    def broken(*a: object, **k: object) -> int:
+        raise RuntimeError("database occupato")
+
+    monkeypatch.setattr(freshness, "save_fresh_labels", broken)
+    assert search.run_search_task({"profile_id": str(p.id)})["status"] == "errore"  # la ricerca non cade
+
+
+def test_empty_profile_and_jobs_without_match_do_not_break(client, superuser_token_headers: dict[str, str],  # noqa: ANN001
+                                                            db: Session) -> None:
+    from searchjob.core.config import settings
+    from searchjob.jobs.models import Job
+    from searchjob.profiles.models import Profile
+
+    owner = db.exec(select(User).where(User.email == settings.FIRST_SUPERUSER)).one()
+    p = Profile(owner_id=owner.id, name=f"Vuoto {uuid.uuid4().hex[:12]}")  # niente preferenze né annunci
+    db.add(p)
+    db.commit()
+    url = f"{settings.API_V1_STR}/profiles/{p.id}/jobs"
+    assert client.get(url, headers=superuser_token_headers).json() == []
+    assert freshness.save_fresh_labels(db, p.id) == 0
+    db.add(Job(profile_id=p.id, data={}))  # annuncio non ancora valutato
+    db.commit()
+    [row] = client.get(url, headers=superuser_token_headers).json()
+    assert row["match"] is None and freshness.save_fresh_labels(db, p.id) == 0
+
+
+def test_read_settings_does_not_create_the_row() -> None:
+    from sqlalchemy import create_engine
+    from sqlmodel import func
+
+    from searchjob.settings.service import read_settings
+
+    engine = create_engine("sqlite://")
+    AppSettings.__table__.create(engine)  # type: ignore[attr-defined]
+    with Session(engine) as s:
+        assert read_settings(s).stale_days == AppSettings().stale_days  # predefiniti senza la riga
+        assert s.exec(select(func.count()).select_from(AppSettings)).one() == 0
 
 
 # --- Segnali di annuncio fantasma validi in Italia (T8, spec 2026-11-11 §5.3) ---
