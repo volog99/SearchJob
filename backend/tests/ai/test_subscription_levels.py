@@ -4,6 +4,7 @@ modello fisso, nemmeno di riserva. Il modello fisso vince sempre."""
 
 import json
 from collections.abc import Iterator
+from types import SimpleNamespace
 
 import pytest
 from sqlmodel import Session, delete, select
@@ -14,15 +15,15 @@ from searchjob.ai.models import AiCall, AiSettings, ProviderConnection, RoleSett
 from searchjob.ai.providers import claude_cli
 from searchjob.ai.recommend import recommend
 from searchjob.ai.roles import load_role
-from searchjob.applications import followup, summary
+from searchjob.applications import accounts, followup, summary
 from searchjob.applications import profile_letter as pl
 from searchjob.checks import rules
 from searchjob.core import tasks
 from searchjob.documents import ingest
+from searchjob.documents.models import Document
 from searchjob.jobs import discovery, search
 from searchjob.mail import replies
 from searchjob.models import User
-from searchjob.profiles import proposals
 from searchjob.profiles.models import Profile
 from searchjob.settings.service import get_settings
 from tests.fakes.fake_provider import FakeProvider
@@ -209,17 +210,79 @@ def test_only_queued_jobs_marked_automatic_are_unattended() -> None:
     assert seen({}) == {"auto": False}
 
 
-@pytest.mark.parametrize("job", [search.run_search_task, discovery.run_discovery_task, ingest.run_extract,
-                                 proposals.run_analyze])
-def test_queued_jobs_read_the_automatic_mark(job) -> None:  # type: ignore[no-untyped-def]
-    assert job.__wrapped__.__name__ == job.__name__
-    assert job.__code__.co_name == "run"  # avvolto da `auto_task`
+@pytest.mark.parametrize(("module", "inner", "job"), [(search, "run_search", search.run_search_task),
+                                                     (discovery, "run_discovery", discovery.run_discovery_task)])
+@pytest.mark.parametrize(("auto", "expected"), [(True, "sonnet"), (False, "opus")])
+def test_queued_job_marked_automatic_never_calls_the_top_model(db: Session, env, monkeypatch: pytest.MonkeyPatch,  # type: ignore[no-untyped-def]
+                                                               module, inner, job, auto: bool, expected: str) -> None:
+    profile, _, fake = env
+    _level(db, "qualita")
+
+    def work(session: Session, p: Profile, **_kwargs: object) -> object:
+        runner.run_role("copywriter", {}, profile_id=p.id, session=session)
+        if inner == "run_discovery":
+            return []
+        return SimpleNamespace(id=1, status="errore", collected=1, errors=[])
+
+    monkeypatch.setattr(module, inner, work)
+    job({"profile_id": str(profile.id)} | ({"auto": True} if auto else {}))
+    assert [c["model"] for c in fake.calls] == [expected]
 
 
-@pytest.mark.parametrize("job", [replies.process_replies, followup.prepare_due_drafts,
-                                 summary.send_weekly_summaries])
-def test_periodic_ai_jobs_are_always_unattended(job) -> None:  # type: ignore[no-untyped-def]
-    assert job.__wrapped__.__name__ == job.__name__
+class _Stop(Exception):
+    pass
+
+
+@pytest.mark.parametrize(("module", "first_step", "job"), [
+    (accounts, "pick_account", lambda db, p: replies.process_replies(db, p)),
+    (followup, "due_followups", lambda db, p: followup.prepare_due_drafts(db)),
+    (summary, "get_settings", lambda db, p: summary.send_weekly_summaries(db)),
+])
+def test_periodic_ai_jobs_never_have_the_top_model(db: Session, env, monkeypatch: pytest.MonkeyPatch,  # type: ignore[no-untyped-def]
+                                                   module, first_step, job) -> None:
+    profile, _, _ = env
+    _level(db, "qualita")
+    seen: list[list[str]] = []
+
+    def spy(*_args: object) -> None:
+        seen.append(_chain(db, "copywriter", profile.owner_id))
+        raise _Stop
+
+    monkeypatch.setattr(module, first_step, spy)
+    with pytest.raises(_Stop):
+        job(db, profile)
+    assert seen == [["sonnet", "haiku"]]
+
+
+@pytest.mark.parametrize(("model", "fallback", "said"), [("opus", "consigliato", False), ("sonnet", "fermati", False),
+                                                        ("sonnet", "solo_locali", False),
+                                                        ("sonnet", "consigliato", True)])
+def test_no_top_note_only_when_it_explains_the_failure(db: Session, env, monkeypatch: pytest.MonkeyPatch,  # type: ignore[no-untyped-def]
+                                                       model: str, fallback: str, said: bool) -> None:
+    profile, conn, _ = env
+    db.add(RoleSetting(role="copywriter", mode="fisso", connection_id=conn.id, model=model, fallback=fallback))
+    db.commit()
+    broken = FakeProvider(["non è un oggetto"] * 8)
+    monkeypatch.setattr(runner, "provider_factory", lambda _conn: broken)
+    with runner.unattended(), pytest.raises(runner.AllModelsFailed) as error:
+        runner.run_role("copywriter", {}, profile_id=profile.id, session=db)
+    assert (runner.NO_TOP_MODEL in str(error.value)) is said
+
+
+def test_resumed_upload_stays_a_manual_action(db: Session, env, monkeypatch: pytest.MonkeyPatch) -> None:  # type: ignore[no-untyped-def]
+    profile, _, _ = env
+    doc = Document(profile_id=profile.id, sha256="finto", original_name="prova.txt", storage_path="prova",
+                   phase=ingest.VAULT_WAIT)
+    db.add(doc)
+    db.commit()
+    queued: list[dict] = []
+    monkeypatch.setattr(tasks, "submit", lambda _kind, payload, **_k: queued.append(payload))
+    try:
+        ingest.resume_after_unlock(db)
+        assert {"document_id": str(doc.id)} in queued and not any("auto" in p for p in queued)
+    finally:
+        db.delete(doc)
+        db.commit()
 
 
 def test_scheduled_search_is_marked_automatic(db: Session, env) -> None:  # type: ignore[no-untyped-def]

@@ -120,9 +120,9 @@ Chiede anche di lavorare sempre così: idee → spec → ricerca di riuso → pi
   (`profile.checks`, Revisore): haiku; con «qualità» seguono il livello → sonnet; contati come spesa automatica, a tetto
   raggiunto restano solo i controlli senza AI. Lettera automatica: sonnet con ogni livello.
   **Mai Opus in automatico** (D8): nei lavori partiti da soli (controlli, lettera, ricerca e scoperta programmate, posta,
-  solleciti, riepilogo settimanale, lettura e analisi dei documenti dopo il caricamento) il modello di punta (`top` nel
+  solleciti, riepilogo settimanale) il modello di punta (`top` nel
   catalogo, abbonamento e chiave API) non entra nemmeno di riserva, salvo scelta fissa del ruolo; se non resta nessun
-  modello lo si dice. Le azioni manuali non cambiano. Un lavoro automatico nuovo usa `ai.runner.unattended`.
+  modello lo si dice. Le azioni manuali non cambiano, compreso il caricamento di un documento (lettura e analisi). Un lavoro automatico nuovo usa `ai.runner.unattended`.
 - **Modello:** `ProfileLetter` (`profile_id`, `kind` generale/annuncio, `job_id`, `text`, `edited`, `sheet_hash`,
   `created_at`).
 

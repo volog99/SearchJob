@@ -450,8 +450,12 @@ def run_role(role: str, payload: dict, *, profile_id: uuid.UUID, session: Sessio
     fallback, missing = reserve.fallback_of(setting), chosen_missing(session, setting, user_id)
     # chiave del modello scelto eliminata: tutta la catena è riserva e lo si dice
     reasons: list[str] = ["la chiave scelta per questo ruolo non c'è più"] if missing else []
-    # in automatico un Opus collegato è stato lasciato fuori: se non risponde nessuno, lo si dice
-    no_top = [NO_TOP_MODEL] if _unattended.get() and _has_top(session, spec.name, user_id) else []
+    # in automatico un Opus collegato è stato lasciato fuori: se non risponde nessuno, lo si dice. Non se Opus è la
+    # scelta fissa (è in catena) né se la riserva del ruolo esclude comunque il cloud
+    fixed_top = bool(setting and setting.mode == "fisso" and not missing
+                     and (info := model_info(setting.model or "")) and info.top)
+    left_out = _unattended.get() and not fixed_top and fallback == reserve.DEFAULT
+    no_top = [NO_TOP_MODEL] if left_out and _has_top(session, spec.name, user_id) else []
     if not chain:
         stop = reserve.stop_reasons(fallback, chain, _local_link, chosen_missing=missing) if missing else []
         monitor.emit_once(AiNotRunEvent, role=spec.name, reason="chiave_mancante" if missing else "nessun_modello")
