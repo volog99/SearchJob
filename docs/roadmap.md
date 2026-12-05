@@ -110,6 +110,11 @@ Com'è fatto il sistema: [`architettura.md`](architettura.md). Regole: [`../AGEN
   5. `detect_identity` usa «TITOLARE» e «AGENZIA DELLE ENTRATE» come segni d'identità nei testi brevi: sono parole
      generiche, un CV corto con «titolare» e «patente di guida» torna identità (quindi resta sul PC o chiede la
      conferma).
+- [x] **Tappa di stabilità SE-4** (04/12/2026, PR #58), server mai fermo sul database: 4 rotte `async def` con
+  lavoro sincrono sul database diventano `def` (`upload_documents`, `upload_photo`, `preview_import`, `restore`),
+  contratto AST contro le `async def` con sessione o I/O bloccante (`tests/test_async_routes.py`), test con uvicorn
+  vero e lock SQLite (`/health-check` da 3,06 s a 0,02 s); i log del backend degli E2E falliti finiscono tra gli
+  artefatti della CI. Errori 628–630 e 634 in `ottimizzazione/errori.md`; caso F (stallo su Windows) ancora aperto.
 - [x] **Mini-tappa di stabilità «Regole degli errori»** (approvata il 05/12/2026): PR A (#66, unita) colonne e
   gravità del registro in ordine, `scripts/controlla_errori.py` in `check.sh`; PR B (#70, unita) ogni regola Grave o
   Critico cita il test, il lint o lo script che la controlla (9 controlli nuovi; la regola 10 solo in `AGENTS.md`).
