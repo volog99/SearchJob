@@ -36,7 +36,8 @@ _LABELLED_NAME_RE = re.compile(
 # Un solo valore dopo «Cognome:», «Nome:», «Luogo di nascita:» (attestati, moduli): servono i due punti, così
 # «il nome dell'azienda» resta; valore sulla stessa riga e con l'iniziale maiuscola (difetto 1 della prova P5)
 _LABELLED_FIELD_RE = re.compile(
-    rf"(?<![\w'’])(?i:(cognome|nome|luogo di nascita))[ \t]*:[ \t]*({_NAME_WORD}(?:[ \t]+{_NAME_WORD}){{0,2}})")
+    rf"(?<![\w'’])(?i:(cognome|nome|luogo di nascita))[ \t]*:[ \t]*"
+    rf"({_NAME_WORD}(?:[ \t]+(?!(?i:cognome|nome|luogo di nascita)[ \t]*:){_NAME_WORD}){{0,2}})")  # non l'etichetta dopo
 _FIELD_KIND = {"cognome": "NOME", "nome": "NOME", "luogo di nascita": "LUOGO"}
 _COMPANY_WORDS = {"SRL", "SPA", "SNC", "SAS", "SRLS", "S.R.L", "S.P.A", "COOP", "GROUP", "ITALIA"}
 _HEADING_WORDS = {"CURRICULUM", "VITAE", "EUROPASS", "INFORMAZIONI", "PERSONALI", "CV", "PROFILO", "ESPERIENZE"}

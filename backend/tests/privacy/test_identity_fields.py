@@ -67,14 +67,35 @@ REPUBBLICA ITALIANA
 5. U1AB00000Z
 8. OSPEDALETTO LODIGIANO
 9. B"""
+# Passaporto italiano: etichette in tre lingue, numero del campo in fondo, rumore dell'OCR davanti
+PASSPORT_3 = """PASSAPORTO / PASSPORT / PASSEPORT
+|| Cognome/Surname/Nom (1)
+| —
+ROSSINI
+— Nome/Given Names/Prénoms (2)
+GIULIA
+Data di nascita/Date of birth/Date de naissance (4)
+12 MAR 1988
+_ Luogo di nascita/Place of birth/Lieu de naissance (6)
+CREMA
+Data di scadenza/Date of expiry/Date d'expiration (9)
+12 MAR 2032"""
+# Carta cartacea: il luogo di nascita è la riga «a …» sotto «nato il», anche dopo gli estremi dell'atto
+PAPER = """CARTA D'IDENTITA
+‘COGNOME ROSSINI
+_ NOME GIULIA
+nata il 12/03/1988
+(atto n. 123 P. I S. A)
+a CREMA ( CR )
+Scadenza 12/03/2032"""
 SECRETS = ("ROSSINI", "GIULIA", "CREMA", "1988", "/88", "TIGLI", "OSPEDALETTO", "CA00000AA", "AB 0000000",
            "RSSGLI88C52D142Z", "U1AB00000Z")
 PROFILES = [{}, {"nome": "Marco", "cognome": "Bianchi"}]  # profilo vuoto e profilo di un'altra persona
 
 
 @pytest.mark.parametrize("known", PROFILES)
-@pytest.mark.parametrize("text", [CIE, COLON, INLINE, PASSPORT, LICENCE], ids=["cie", "due_punti", "in_riga",
-                                                                             "passaporto", "patente"])
+@pytest.mark.parametrize("text", [CIE, COLON, INLINE, PASSPORT, LICENCE, PASSPORT_3, PAPER],
+                         ids=["cie", "due_punti", "in_riga", "passaporto", "patente", "passaporto_3_lingue", "cartacea"])
 def test_identity_fields_never_reach_the_cloud(text: str, known: dict[str, str]) -> None:
     sent = pseudonymize(strip_identity(text), PiiMap(), known)  # come nel runner verso il cloud
     assert not [s for s in SECRETS if s in sent], sent
@@ -113,6 +134,14 @@ def test_labelled_single_values_are_pseudonymized_in_any_text(known: dict[str, s
     sent = pseudonymize(text, PiiMap(), known)
     assert "ROSSINI" not in sent and "Giulia" not in sent and "Crema" not in sent
     assert "Cognome:" in sent and "Ore: 8" in sent
+
+
+@pytest.mark.parametrize("text", ["Cognome: ROSSINI Nome: GIULIA", "Nome: Giulia Luogo di nascita: Crema"])
+def test_two_labelled_values_on_one_line(text: str) -> None:
+    """Il valore non inghiotte l'etichetta che segue: anche il secondo valore è pseudonimizzato."""
+    sent = pseudonymize(text, PiiMap(), {})
+    assert not [s for s in ("ROSSINI", "GIULIA", "Giulia", "Crema") if s in sent], sent
+    assert "Nome:" in sent or "Luogo di nascita:" in sent
 
 
 @pytest.mark.parametrize("text", [

@@ -12,21 +12,31 @@ _IT = (r"cognome e nome|nome e cognome|cognome|nome|nomi|luogo e data di nascita
        r"|luogo di nascita|data di nascita|nat[oa] il|nat[oa] a|indirizzo di residenza|indirizzo|residenza"
        r"|domicilio|codice fiscale|cod\. ?fiscale|c\. ?f\.|numero (?:del )?documento|n[.°º]? ?documento"
        r"|documento (?:n[.°º]?|nr\.?|numero)|(?:carta d(?:'|i )?identit[aà]|passaporto|patente)(?: di guida)? (?:n[.°º]?|nr\.?|numero)")
-# Traduzioni inglesi stampate accanto («COGNOME / SURNAME»)
+# Traduzioni stampate accanto, inglese e francese («COGNOME / SURNAME», «Cognome/Surname/Nom (1)» del passaporto)
 _EN = (r"surname|given names?|name|place and date of birth|date and place of birth|place of birth|date of birth"
-       r"|address|residence|fiscal code|tax code|personal no\.?|document (?:no\.?|number)|passport no\.?|card no\.?")
+       r"|address|residence|fiscal code|tax code|personal no\.?|document (?:no\.?|number)|passport no\.?|card no\.?"
+       r"|nom|pr[ée]noms?|lieu et date de naissance|date et lieu de naissance|lieu de naissance|date de naissance"
+       r"|adresse|domicile")
+_END = r"(?![\w'])"
+# dopo «/» anche una parola di un'altra lingua è etichetta, se dopo viene un'altra «/» o il numero «(n)» del campo
 _HEADER = re.compile(
-    rf"(?<![\w'])(?:{_IT}|{_EN})(?![\w'])"
-    rf"(?:\s*\(\d{{1,2}}[a-z]?\)|\s*[/|]\s*(?:(?:{_IT}|{_EN})(?![\w']))?|\s+(?:{_EN})(?![\w']))*"
+    rf"(?<!\w)(?<!\w')(?:{_IT}|{_EN}){_END}"
+    rf"(?:\s*\(\d{{1,2}}[a-z]?\)|\s*[/|]\s*(?:(?:{_IT}|{_EN}){_END})?|\s+(?:{_EN}){_END}"
+    r"|\s*/[^/\n():]{1,40}?(?=\s*(?:/|\(\d)))*"
     r"[ \t]*[:.]?", re.I)
-_LINE_START = re.compile(r"\s*(?:[-|•*]\s*)?(?:\(?\d{1,2}[a-z]?[.)]\s*)?")
+# a inizio riga: davanti solo rumore dell'OCR («|| », «_ », «— », «‘») o il numero del campo
+_LINE_START = re.compile(r"[\W_]*(?:\(?\d{1,2}[a-z]?[.)][\W_]*)?")
+_BORN = re.compile(r"nat[oa] il", re.I)
+_BIRTHPLACE = re.compile(r"^([\W_]*a\s+)\S.*$")  # «a CREMA ( CR )» sotto «nato il …» nella carta cartacea
+_ALNUM = re.compile(r"[^\W_]")
 # Patente europea: 1 cognome, 2 nome, 3 data e luogo di nascita, 5 numero, 8 residenza (4a-4c e 9 restano)
 _LICENCE = re.compile(r"PATENTE|DRIVING LICEN[CS]E|PERMIS DE CONDUIRE", re.I)
 _LICENCE_FIELD = re.compile(r"^(\s*[12358]\.[ \t]+)(\S.*)$")
 
 
-def _mask_line(line: str) -> tuple[str, bool]:
-    """(riga con i valori tolti, True se la riga è fatta solo di etichette e i valori sono sulla riga dopo)."""
+def _mask_line(line: str) -> tuple[str, bool, bool]:
+    """(riga con i valori tolti, True se la riga è fatta solo di etichette e i valori sono sulla riga dopo, True se
+    c'è «nato il»)."""
     start = _LINE_START.match(line)
     headers: list[re.Match[str]] = []
     for m in _HEADER.finditer(line):
@@ -34,7 +44,7 @@ def _mask_line(line: str) -> tuple[str, bool]:
         if headers or at_start or m.group(0).rstrip().endswith(":"):
             headers.append(m)
     if not headers:
-        return line, False
+        return line, False, False
     out, last, values = [], 0, False
     for i, m in enumerate(headers):
         end = headers[i + 1].start() if i + 1 < len(headers) else len(line)
@@ -49,7 +59,7 @@ def _mask_line(line: str) -> tuple[str, bool]:
             out.append(value)
         last = end
     out.append(line[last:])
-    return "".join(out), not values
+    return "".join(out), not values, any(_BORN.match(m.group(0)) for m in headers)
 
 
 def strip_identity(text: str) -> str:
@@ -57,16 +67,25 @@ def strip_identity(text: str) -> str:
     Nome GIULIA») o sulle righe dopo un'etichetta senza valore («COGNOME / SURNAME» e a capo «ROSSINI»)."""
     text = strip_mrz(text)
     licence = bool(_LICENCE.search(text))
-    out, pending = [], 0  # righe di valori attese dopo le righe fatte solo di etichette
+    out: list[str] = []
+    pending = 0  # righe di valori attese dopo le righe fatte solo di etichette
+    born = 0  # righe in cui cercare «a <luogo>» dopo «nato il» (in mezzo può esserci «(atto n. …)»)
     for line in text.split("\n"):
         if licence and (field := _LICENCE_FIELD.match(line)):
             out.append(field.group(1) + OMITTED)
             continue
-        masked, labels_only = _mask_line(line)
+        masked, labels_only, has_born = _mask_line(line)
+        place = _BIRTHPLACE.match(line) if born else None
+        if _ALNUM.search(line):
+            born = max(born - 1, 0)
         if masked != line or labels_only:
             out.append(masked)
             pending += labels_only
-        elif pending and line.strip():
+            born = 2 if has_born else born
+        elif place:
+            out.append(place.group(1) + OMITTED)
+            born = 0
+        elif pending and _ALNUM.search(line):
             out.append(line[:len(line) - len(line.lstrip())] + OMITTED)
             pending -= 1
         else:
