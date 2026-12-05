@@ -20,7 +20,7 @@ BERGAMO, BRESCIA, MILANO = (45.6944, 9.6684), (45.5399, 10.2191), (45.4668, 9.19
 
 
 def _profile(client: TestClient, h: dict[str, str]) -> str:
-    return str(client.post(f"{API}/profiles/", json={"name": f"Mappa {uuid.uuid4().hex[:6]}"}, headers=h).json()["id"])
+    return str(client.post(f"{API}/profiles/", json={"name": f"Mappa {uuid.uuid4().hex[:12]}"}, headers=h).json()["id"])
 
 
 def _job(db: Session, pid: str, source: str = "manuale", **data: object) -> str:

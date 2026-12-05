@@ -36,7 +36,7 @@ def env(client: Any, superuser_token_headers: dict[str, str], db: Session,
     db.commit()
     owner = db.exec(select(User).where(User.email == settings.FIRST_SUPERUSER)).one()
     p = Profile(owner_id=owner.id, name=f"Azioni {uuid.uuid4().hex[:12]}", sheet={"basics": {"name": "Luca Finto"}})
-    address = f"finto-{uuid.uuid4().hex[:6]}@example.com"
+    address = f"finto-{uuid.uuid4().hex[:12]}@example.com"
     vault.put_secret(f"smtp:{address}", "segreta")
     db.add_all([p, MailAccount(address=address, owner_id=owner.id, smtp_host="smtp.example.com"),
                 ProviderConnection(kind="api", provider="anthropic", label="cloud")])
@@ -44,7 +44,7 @@ def env(client: Any, superuser_token_headers: dict[str, str], db: Session,
     mail, fake = FakeMailer(), FakeProvider([json.dumps(DRAFT)] * 5)
     monkeypatch.setattr(mailer_mod, "mailer", mail)
     monkeypatch.setattr(runner, "provider_factory", lambda conn: fake)
-    email = f"hr@ditta-{uuid.uuid4().hex[:6]}.it"  # dominio unico: i blocchi valgono per tutta la casella
+    email = f"hr@ditta-{uuid.uuid4().hex[:12]}.it"  # dominio unico: i blocchi valgono per tutta la casella
     contact = upsert_contact(db, p.id, ContactIn(name="Mario Finto", role="Responsabile HR", email=email,
                                                  phone=f"333 {uuid.uuid4().int % 10_000_000:07d}",
                                                  company_name="Ditta Finta"),

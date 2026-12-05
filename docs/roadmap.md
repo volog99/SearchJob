@@ -24,6 +24,13 @@ Com'è fatto il sistema: [`architettura.md`](architettura.md). Regole: [`../AGEN
   richiesta. Il blocco della [proposta del 03/12/2026](proposte/2026-12-03-dopo-otto-funzioni.md) è chiuso: voci
   1, 2, 3, 4 e 7 fatte, 5 e 6 rimandate, 8–10 non si fanno (decisione dell'utente, 03/12/2026).
 - **Ultimo intervento:**
+  - Monitor in tempo reale (05/12/2026), piano [`monitor`](superpowers/plans/2026-12-05-monitor.md): M1 (#110, modulo,
+    flusso e stato), M3 (#117, emissione da AI, lavori, fonti, documenti, errori), M2 (#116, finestra, filtri, menu)
+    e M4 (scoperta, aziende, link, import, ripiego, affinità, verifica). Prova reale in
+    `prove/monitor/2026-12-05-prova-reale.md` (finestra vera con schermate: ricerca, riavvio, uscita; lettura con Ollama
+    senza browser). **Restano:** non visti dal vivo una riga AI nella finestra, scoperta, aziende, link, import, ripiego
+    e affinità; tre difetti (valutazione fallita data «fatto», avviso di riconnessione sopra l'intestazione, contatore
+    in alto in ritardo); `errori-monitor-*.md` li riunisce il blocco di collaudo;
   - P4-bis (05/12/2026), documenti nel dubbio: la finestra di conferma chiede «È un documento d'identità?»; con «No»
     il documento resta normale (testo pseudonimizzato al cloud, categoria dell'Analista o «altro», letto dal
     Revisore), con «Sì» o senza risposta si archivia come identità; l'immagine parte solo con la sua conferma;
@@ -122,6 +129,9 @@ Com'è fatto il sistema: [`architettura.md`](architettura.md). Regole: [`../AGEN
 - [x] **Mini-tappa di stabilità «Regole degli errori»** (approvata il 05/12/2026): PR A (#66, unita) colonne e
   gravità del registro in ordine, `scripts/controlla_errori.py` in `check.sh`; PR B (#70, unita) ogni regola Grave o
   Critico cita il test, il lint o lo script che la controlla (9 controlli nuovi; la regola 10 solo in `AGENTS.md`).
+- [x] **«Errori mai più»** (E1–E5, 05/12/2026): voci con controllo da 111 su 551 a 261 su 603; una voce nuova
+  cita un controllo o «[scritta: motivo]»; ripetuti segnalati alla chiusura. Resta: la 704 deve citare il test di
+  D1 (#101). Misura e limiti in [`ottimizzazione/errori-mai-piu.md`](ottimizzazione/errori-mai-piu.md).
 - [ ] **Prossimo passo — prova reale dell'utente sul PC (fase 6 del processo):** i passi sono in
   [`prove/stabilizzazione.md`](prove/stabilizzazione.md): 1 avvio da `Avvia SearchJob.bat`, 2 ricerca vera sulle
   fonti attive, 3 bacheca da tastiera e frecce su «Sposta in…» chiuso (in Chrome su Windows possono spostare la
@@ -140,9 +150,10 @@ Com'è fatto il sistema: [`architettura.md`](architettura.md). Regole: [`../AGEN
 - [ ] **Aperti per la stabilità (05/12/2026), dettagli in `idee/quaderno.md`:**
   - [x] **Stabilità 2 chiusa (05/12/2026)**, PR #83 (SB1), #84 (SB3), #87 (SB2): controlli AST più severi (import
     risolti, `timeout=None` come assente), DTZ011 accesa con date a Roma e cache del catalogo con chiave
-    `(st_mtime_ns, st_size)`, rotte GET che non scrivono (`EXEMPT` tolto). Restano 4 lavori minori nel quaderno
-    («Lavori aperti per la stabilità»): `get_settings` che scrive, test instabile su Windows, limiti del controllo
-    AST, corsa accettata nella cache.
+    `(st_mtime_ns, st_size)`, rotte GET che non scrivono (`EXEMPT` tolto).
+  - [x] **Stabilità 3 chiusa (05/12/2026)**, PR #103 (S3-2, test instabile isolato), #105 (S3-1, nessuna GET scrive
+    nel database), #111 (S3-3, controllo AST su alias e `timeout` in posizione). Restano solo i limiti accettati nel
+    quaderno («Lavori aperti per la stabilità»): forme rare del controllo AST e corsa nella cache del catalogo.
   - [x] PDF con `/OpenAction` e `/AA` (decisione dell'utente del 05/12/2026): ammessi solo con azioni di vista
     (`/GoTo` o destinazione, su tutta la catena `/Next`), rifiutati con URI, Launch, JavaScript, invio di moduli e gli
     altri tipi, in ogni versione scritta nel file, e nel dubbio (riferimento mancante, `/ObjStm`, chiave ripetuta,

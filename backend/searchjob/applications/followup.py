@@ -16,6 +16,7 @@ from searchjob.applications.models import Application, ApplicationEvent
 from searchjob.core import clock, tasks
 from searchjob.core.config import settings
 from searchjob.core.db import engine
+from searchjob.core.errors import described
 from searchjob.core.vault import vault
 from searchjob.cv import check_fidelity
 from searchjob.jobs.clean import posting_for_ai
@@ -121,7 +122,7 @@ def send_followup(session: Session, app: Application, text: str | None = None) -
     except Exception as exc:  # invio non riuscito: si potrà riprovare
         session.execute(update(Application).where(Application.id == app.id).values(followup_sent_at=None))
         session.commit()
-        raise FollowupError(502, f"Invio non riuscito: {exc}") from None
+        raise FollowupError(502, described("Invio non riuscito", exc)) from None
     session.add(ApplicationEvent(application_id=app.id, kind="sollecito_inviato", detail=to))
     from searchjob.contacts.ingest import record_sent  # storico della rubrica
 

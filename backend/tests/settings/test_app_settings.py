@@ -19,7 +19,7 @@ from searchjob.jobs.sources import register_adapter
 from searchjob.models import User
 from searchjob.profiles.models import Profile
 from searchjob.settings.models import AppSettings
-from searchjob.settings.service import get_settings
+from searchjob.settings.service import get_settings, update_settings
 from tests.jobs.test_search import _FakeAdapter, _Scorer
 
 API = f"{settings.API_V1_STR}/settings/app"
@@ -34,13 +34,15 @@ def _reset(db: Session) -> Any:
     db.commit()
 
 
-def test_defaults_created_once(db: Session) -> None:
+def test_defaults_without_writing_and_row_created_once(db: Session) -> None:
     first = get_settings(db)
     assert (first.score_threshold, first.search_every_hours, first.discovery_every_days, first.followup_days) == \
         (70, 24, 30, 10)
     assert first.daily_apply_cap is None and first.min_apply_score is None and first.portals == {}
     assert first.notify_above_threshold is True and first.weekly_summary_email is False
-    get_settings(db)
+    assert db.exec(select(AppSettings)).all() == []  # leggere non scrive
+    update_settings(db, {})
+    update_settings(db, {})
     assert len(db.exec(select(AppSettings)).all()) == 1
 
 

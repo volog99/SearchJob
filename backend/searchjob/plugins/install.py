@@ -13,6 +13,7 @@ from typing import Any
 import yaml
 
 from searchjob.ai.roles import load_role
+from searchjob.core.errors import described
 
 PLUGINS_DIR = Path(__file__).resolve().parents[3] / "data" / "plugins"
 ALLOWED = {".yaml", ".yml", ".md", ".json", ".txt"}
@@ -100,8 +101,12 @@ def write_plugin(name: str, files: dict[str, bytes]) -> Path:
         for role in roles_dir.iterdir() if roles_dir.exists() else []:
             try:
                 load_role(role.name, roles_dir)
+            except yaml.YAMLError as exc:
+                mark = getattr(exc, "problem_mark", None)
+                where = f" (riga {mark.line + 1}, colonna {mark.column + 1})" if mark else ""
+                raise PluginError(f"Ruolo «{role.name}» non valido: role.yaml scritto male{where}") from None
             except Exception as exc:  # noqa: BLE001 - qualsiasi errore del ruolo rende il plugin non valido
-                raise PluginError(f"Ruolo «{role.name}» non valido: {str(exc)[:200]}") from None
+                raise PluginError(described(f"Ruolo «{role.name}» non valido", exc)) from None
         final = PLUGINS_DIR / name
         if final.exists():
             shutil.rmtree(final)

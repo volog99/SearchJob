@@ -13,6 +13,9 @@ const SKIP = [
   /\/login\//,
   /\/notifications\//,
   /\/notes\/.*\/save/,
+  // calcoli che la pagina chiede da sola quando il dato manca
+  /\/jobs\/[^/]+\/commute$/,
+  /\/offers\/compare/,
 ]
 
 function activeProfile(): string | null {

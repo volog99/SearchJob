@@ -11,6 +11,7 @@ from searchjob.api.main import api_router
 from searchjob.core.config import settings
 from searchjob.core.logs import setup_server_log
 from searchjob.core.tasks import start_worker
+from searchjob.monitor import MonitorErrors
 
 FRONTEND_DIR = Path(__file__).parent / "frontend"
 logger = logging.getLogger("searchjob")
@@ -75,6 +76,7 @@ app = FastAPI(
     generate_unique_id_function=custom_generate_unique_id,
 )
 
+app.add_middleware(MonitorErrors)  # errori non gestiti nel monitor: modello della rotta e classe, poi rilancia
 app.add_middleware(
     CORSMiddleware,
     allow_origins=[settings.FRONTEND_HOST],

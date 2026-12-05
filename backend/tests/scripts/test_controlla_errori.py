@@ -15,6 +15,12 @@ spec.loader.exec_module(controlla)
 HEAD = "| # | Errore | Gravità | Fase/Task | Regola applicata |\n|---|---|---|---|---|\n"
 
 
+@pytest.fixture(autouse=True)
+def _only_table_rules(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Qui le voci finte non citano controlli: la regola «mai più» ha i suoi test (`test_errori_mai_piu.py`)."""
+    monkeypatch.setattr(controlla, "check_new", lambda _paths: [])
+
+
 def _write(tmp_path: Path, name: str, rows: str) -> Path:
     path = tmp_path / name
     path.write_text("# Registro finto\n\n" + HEAD + rows, encoding="utf-8")

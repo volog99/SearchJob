@@ -9,6 +9,7 @@ import httpx
 from sqlalchemy.exc import IntegrityError
 from sqlmodel import Session, select
 
+from searchjob import monitor
 from searchjob.core import keys
 from searchjob.core.errors import friendly
 from searchjob.jobs.geo import find_comune
@@ -22,6 +23,7 @@ from searchjob.jobs.sources.base import (
     SourceNeedsSetup,
     SourcePaused,
 )
+from searchjob.monitor import SourceEvent
 
 __all__ = ["RawJob", "SearchQuery", "SourceAdapter", "default_sources", "ensure_default_sources", "ensure_defaults_for_all",
            "fetch_source", "get_adapter", "missing_key", "normalize",
@@ -128,27 +130,34 @@ def missing_key(kind: str) -> str | None:
 
 def fetch_source(session: Session, source: Source, query: SearchQuery, client: httpx.Client) -> list[RawJob]:
     """Esegue una fonte. Un errore la marca «errore» con il messaggio e non blocca le altre fonti;
-    `last_run_at` avanza solo in caso di successo, così nessun annuncio va perso."""
-    try:
-        jobs = get_adapter(source.kind).fetch(source, query, client=client)
-    except SourcePaused as exc:
-        source.status, source.last_error = "da_aggiornare", str(exc)[:500]
-        jobs = []
-    except SourceNeedsSetup as exc:
-        source.status, source.last_error = "da_configurare", str(exc)[:500]
-        jobs = []
-    except SourceDeferred:
-        jobs = []  # al giro dopo: stato, errore e data della visita restano come sono; lo dice la nota del giro
-        from searchjob.jobs import limits  # import ritardato: limits → settings
+    `last_run_at` avanza solo in caso di successo, così nessun annuncio va perso.
+    Nel monitor: nome ripulito dallo schema, tipo, annunci ed esito; mai indirizzo, configurazione o messaggio."""
+    with monitor.track(SourceEvent, kind=source.kind, name=source.name or "") as row:
+        try:
+            jobs = get_adapter(source.kind).fetch(source, query, client=client)
+        except SourcePaused as exc:
+            source.status, source.last_error = "da_aggiornare", str(exc)[:500]
+            jobs = []
+            row.update(outcome="da_aggiornare")
+        except SourceNeedsSetup as exc:
+            source.status, source.last_error = "da_configurare", str(exc)[:500]
+            jobs = []
+            row.update(outcome="da_configurare")
+        except SourceDeferred:
+            jobs = []  # al giro dopo: stato, errore e data della visita restano come sono; lo dice la nota del giro
+            row.update(outcome="rimandata")
+            from searchjob.jobs import limits  # import ritardato: limits → settings
 
-        limits.defer(source.name or source.kind)
-    except Exception as exc:  # noqa: BLE001 - qualunque guasto della fonte va mostrato all'utente
-        source.status, source.last_error = "errore", friendly(exc, ours=True)[:500]
-        jobs = []
-    else:
-        source.status = ("attiva" if source.status in ("errore", "da_configurare", "in_attesa_chiave")
-                         else source.status)
-        source.last_error, source.last_run_at = None, datetime.now(UTC)
+            limits.defer(source.name or source.kind)
+        except Exception as exc:  # noqa: BLE001 - qualunque guasto della fonte va mostrato all'utente
+            source.status, source.last_error = "errore", friendly(exc, ours=True)[:500]
+            jobs = []
+            row.update(outcome="errore", failure=monitor.failure_of(exc))
+        else:
+            source.status = ("attiva" if source.status in ("errore", "da_configurare", "in_attesa_chiave")
+                             else source.status)
+            source.last_error, source.last_run_at = None, datetime.now(UTC)
+            row.update(outcome="ok", jobs=len(jobs))
     session.add(source)
     session.commit()
     return jobs

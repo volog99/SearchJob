@@ -17,8 +17,6 @@ qui c'è come lavorare. Decisione del capo del 05/12/2026: Carlo dirige i lavori
 - Gli errori nuovi vanno in `docs/ottimizzazione/errori-<tappa>.md`, mai in `errori.md`.
 - Niente PR di soli documenti a metà blocco: le righe di roadmap e registro vanno nella descrizione della PR e le
   raccoglie la PR di chiusura.
-- Non toccare `.github/workflows`, `scripts/unisci-tappa.sh`, `scripts/pr-stato.sh` e `.claude/agents`: li cambia
-  in parallelo la sessione `processo-2`.
 
 ## PC libero e CI
 - Niente suite né E2E in locale: li esegue la CI.
@@ -33,6 +31,8 @@ qui c'è come lavorare. Decisione del capo del 05/12/2026: Carlo dirige i lavori
 - Due giri senza un test verde in più o un commit: scrivi cosa blocca e cambia approccio.
 
 ## Chiusura del blocco
+- Retrospettiva: quanti errori ripetuti (righe «RIPETUTO» di `riunisci_errori.py`, lette una per una, più le
+  ricorrenze note), obiettivo 0. Per ognuno la PR di chiusura rafforza il controllo indicato.
 - La PR di chiusura esegue `py -3 -I scripts/riunisci_errori.py` e aggiorna roadmap, quaderno e registro del piano.
 - Pulizia finale: `main` locale uguale a GitHub, nessun branch o worktree tuo rimasto
   (`scripts/stato-lavori.sh` per controllare). Non toccare quelli delle altre sessioni.

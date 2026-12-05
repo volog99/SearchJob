@@ -48,6 +48,14 @@ declare module "bun:test" {
     ): (name: string, fn: (arg: T) => unknown) => void
   }
 
+  interface Spy {
+    mock: { calls: unknown[][] }
+    mockImplementation(fn: (...args: never[]) => unknown): Spy
+    mockImplementationOnce(fn: (...args: never[]) => unknown): Spy
+    mockRestore(): void
+  }
+  export function spyOn<T extends object>(object: T, method: keyof T): Spy
+
   export const test: Test
   export const it: Test
   export const describe: {

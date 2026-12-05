@@ -28,6 +28,52 @@ Piano: `docs/superpowers/plans/2026-12-05-errori-mai-piu.md`. Misura: `py -3 -I 
 Restano scritte nelle due categorie: **5** (il `from x import y` che sostituisce un nome locale non si vede dal bersaglio
 del monkeypatch) e **627** (provare un lint nuovo su codice vero è un passo di giudizio).
 
+## Dopo E3 (05/12/2026)
+
+581 voci: automatiche 166 → **220** (38%), scritte 415 → 361; Grave e Critico solo scritti 0. Coperte 54 delle voci
+delle otto categorie di E3.
+
+| Controllo | Voci | Che cosa **non** vede |
+|---|---|---|
+| `frontend/tests/unit/regole-vietati.test.ts` | 54, 87, 123, 134, 164, 191, 206, 207, 222, 226, 243, 247, 321, 393, 533, 568, 610 | Si leggono testi, non tipi. 191: solo valori sentinella `__x__`; 226: solo `route` con `**/api/…` scritto come testo |
+| `scripts/e2e-schemi.sh` | 50, 135, 199, 306, 315, 319, 632 | 135: solo `getByText` di una parola fino a 10 caratteri; eccezione con «e2e-schemi: ok» |
+| `test_error_rules_repo.py` | 71, 85, 86, 115, 128, 161, 184, 282, 289, 294, 303, 314, 350, 423, 424, 557 | 424: tiene spenta la traccia, non misura altri strumenti di diagnosi |
+| `test_error_rules_tests.py`, `test_error_rules_code.py` | 31, 80, 305, 386, 531 | 386: solo `except` generici e di libreria |
+| Hook su Bash | 78 | `ruff format` lanciato dentro uno script |
+| Test già presenti | 165, 367, 375, 376, 403, 416, 520, 546 | Solo il caso provato |
+
+Restano scritte: **117** e **205** (formati di `Intl` nel runtime dei test: li vede solo il test che fallisce), **244**
+e **412** (li ferma già `tsc`, nessun controllo dedicato), **300** (`check()` lecito o no dipende dal server), **56**,
+**84**, **227** (testi e selettori orfani: troppi falsi positivi), **35** (significato dell'orario), **183** (nomi fissi
+nel database condiviso), **422** (sorteggio nascosto in un hash), **649** (voce con più regole di giudizio).
+
+Difetti veri trovati e corretti: testo grezzo dell'eccezione in sette messaggi del backend (anche la traccia in
+`task.error`), sei date del server mostrate senza `lib/dates`, suffissi casuali corti e due «adesso» al caricamento
+nei test, `--unsafe` in `lint:fix`, tre cartelle generate non escluse da biome.
+
+## Dopo E4 (05/12/2026)
+
+581 voci: automatiche 220 → **248** (43%), scritte 361 → 333; Grave e Critico solo scritti 0.
+
+| Controllo | Voci | Che cosa **non** vede |
+|---|---|---|
+| `backend/tests/test_error_rules_contracts.py` | 4, 25, 53, 72, 88, 91, 188, 267, 297, 302, 384, 401, 628 | 25: non giudica la cancellazione; 53: il doppione `StatusIn`, già presente, è l'unica eccezione; 267: non vede `**dati`; 628: basta un test che manda file a quell'indirizzo |
+| Test e script già presenti | 174, 313, 362, 368, 373, 394, 395, 396, 410, 543, 554, 583, 585, 596, 605 | Solo il caso provato (585: il JSON profondo, non il tempo per pagina) |
+
+Restano scritte:
+
+- **Contratti:** 240 e 647 (le risposte finte non valide sono volute in molti test: un controllo darebbe falsi
+  positivi), 643 (lo stato si scrive anche con costanti e tuple: l'AST non li trova tutti).
+- **Stato condiviso e ordine** (6, 7, 28, 37, 42, 138, 140, 232, 238, 239, 265, 292, 534, 567, 644, 645): nessun
+  controllo aggiunto. Misura dei job del backend: Linux 5 min, Windows 9 min. Un giro in ordine inverso costa 0 minuti
+  se sostituisce l'ordine di uno dei due sistemi, ma con `-n auto --dist loadfile` quali file condividono un processo
+  dipende dai tempi: l'errore originale non si riproduce a comando e i rossi sarebbero casuali. Un job in serie
+  aggiuntivo o ogni file da solo costa almeno 5-25 minuti per PR. Non ragionevole.
+- **Mobile** (158, 160, 162, 190, 219, 225, 272): lavoro mobile sospeso dall'utente dal 03/12/2026.
+
+Il resto è giudizio ed è raggruppato nelle lezioni per area (`docs/ottimizzazione/lezioni/`, massimo 15 righe per file,
+imposto da `backend/tests/scripts/test_lezioni.py`).
+
 ## Quanto si può coprire
 
 Con i controlli proposti: al massimo **128** voci in più (stima del classificatore, da confermare tappa per tappa con un test che fallisce sull’errore originale). **232** voci sono giudizio e vanno nelle lezioni per area.

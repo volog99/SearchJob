@@ -1,0 +1,12 @@
+# Lezioni: progettazione
+- Ogni funzione, adattatore, cartella o pulsante citato nello spec si verifica sul codice prima dell'ok (`grep`) (287, 538, 539, 540).
+- Prima di decidere, si cercano nello spec le scelte già prese dall'utente (stile, fonti, «sempre», «mai») (273, 602).
+- Servizi e siti esterni: pagina ufficiale e prova dal vivo con lo User-Agent del progetto, su più siti veri (360, 482, 501, 541).
+- Privacy: tabella «dato → percorsi → controllo» verificata sul codice; la funzione di filtro si legge e si prova prima di nominarla (612, 656).
+- Ogni difesa dichiara il suo limite; la barriera vera resta il sì dell'utente (434).
+- Un solo classificatore per tipo di decisione; l'AI solo al clic, con il costo mostrato prima (150).
+- Numeri: un risparmio si prova prima di metterlo nel piano; una misura si confronta subito col criterio di accettazione (270, 637).
+- Una prova che usa il cloud si fa dall'app, con la cassaforte aperta dall'utente (576).
+- Un'azione di massa attiva da sé solo ciò che non richiede AI; il resto resta una proposta (569).
+- Cambiata una regola di lavoro, `grep` delle frasi vecchie in tutti i documenti (421).
+- Mockup: classi col prefisso del tema, file temporanei mai committati (200, 201).

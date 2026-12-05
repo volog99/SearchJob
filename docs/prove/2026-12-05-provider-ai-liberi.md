@@ -86,7 +86,8 @@ prima di cominciare: `haiku`, risposta «OK».
 | 6 | Sì | Con l'Estrattore su Claude abbonamento (`sonnet`) l'interruttore dice «Con Claude abbonamento (sonnet), cloud, pseudonimizzato»; dopo «Tutti al consigliato» (scelta da rifare) dice «Solo con un modello sul PC finché non si sceglie con quale AI leggere i siti». Una pagina vera al cloud non è stata letta (fonti spente, `SOURCES_ONLINE=false`). |
 
 Consumo cloud della prova: 32 chiamate all'abbonamento (74,5 mila token in, 23,9 mila out), di cui 9 del Lettore di
-foto e 12 dell'Analista; le altre (Valutatore, Copywriter, Revisore su `opus`) sono lavori automatici dopo ogni
-caricamento, non richiesti dalla prova.
+foto e 12 dell'Analista; le altre (Valutatore, Copywriter, Revisore su `opus`) non erano richieste dalla prova:
+Copywriter e Revisore sono lavori automatici dopo i dati nuovi del profilo, il Valutatore parte solo da annunci
+importati o dalla ricerca (non dal caricamento di documenti).
 
 Ogni difetto è in `docs/ottimizzazione/errori-prova-p5.md`, con la regola.

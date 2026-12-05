@@ -25,7 +25,7 @@ API = settings.API_V1_STR
 
 def _profile(db: Session, **kw: Any) -> Profile:
     owner = db.exec(select(User)).first()
-    p = Profile(owner_id=owner.id, name=f"Minori {uuid.uuid4().hex[:6]}", **kw)  # type: ignore[union-attr]
+    p = Profile(owner_id=owner.id, name=f"Minori {uuid.uuid4().hex[:12]}", **kw)  # type: ignore[union-attr]
     db.add(p)
     db.commit()
     return p
@@ -62,7 +62,7 @@ def test_route_cache_race_does_not_fail(db: Session, monkeypatch: pytest.MonkeyP
 
 def test_benefit_values_are_typed(client: TestClient, superuser_token_headers: dict[str, str], db: Session) -> None:
     h = superuser_token_headers
-    pid = client.post(f"{API}/profiles/", json={"name": f"Minori benefit {uuid.uuid4().hex[:6]}"}, headers=h).json()["id"]
+    pid = client.post(f"{API}/profiles/", json={"name": f"Minori benefit {uuid.uuid4().hex[:12]}"}, headers=h).json()["id"]
     p = db.get(Profile, uuid.UUID(pid))
     app = _offer(db, p)  # type: ignore[arg-type]
     bad = {"benefit": [{"nome": "Buoni", "valore_mese": "abc"}]}

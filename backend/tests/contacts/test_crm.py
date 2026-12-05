@@ -32,7 +32,7 @@ NOW = datetime(2026, 12, 3, 9, tzinfo=UTC)
 
 def _contact(db: Session, p: Profile, company: str | None, origin: str = "manuale", **extra: Any) -> Contact:
     c = upsert_contact(db, p.id, ContactIn(name=extra.pop("name", "Mario Finto"), role="Magazziniere",
-                                           email=f"m-{uuid.uuid4().hex[:8]}@example.com", company_name=company),
+                                           email=f"m-{uuid.uuid4().hex[:12]}@example.com", company_name=company),
                        LinkIn(origin=origin))
     for key, value in extra.items():
         setattr(c, key, value)

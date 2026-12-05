@@ -99,6 +99,15 @@ def _road(session: Session, a: dict[str, Any], b: dict[str, Any], mode: str, bas
     return Route(km=round(km, 1), minutes=round(minutes), estimate=False, mode=mode)
 
 
+def needs_computing(session: Session, origin: str | None, dest: str | None, mode: str) -> bool:
+    """I due comuni si riconoscono ma il percorso non è salvato: va chiesto al server (e salvato)."""
+    a, b = resolve_comune(origin), resolve_comune(dest)
+    road_mode = "auto" if mode == "mezzi" else mode
+    if a is None or b is None or road_mode not in PROFILES:
+        return False
+    return session.get(RouteCache, (a["cc"], b["cc"], road_mode)) is None
+
+
 def route(session: Session, origin: str | None, dest: str | None, mode: str, *, base_url: str | None = None,
           client: httpx.Client | None = None) -> Route | None:
     """Percorso tra due comuni; None se uno dei due manca, è sconosciuto o ambiguo (mai un numero inventato)."""

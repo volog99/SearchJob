@@ -23,17 +23,23 @@ class Guard(NamedTuple):
 
 
 GUARDS = [
+    Guard("errori-monitor-m2", "searchjob/api/main.py",
+          'if settings.FASTAPI_ENV == "development":', "if True:",
+          "tests/monitor/test_demo.py::test_demo_exists_only_in_development"),
     Guard("8 642", "searchjob/privacy/destination.py",
           'if data in IDENTITY and "identita" not in consents:',
           'if data is Data.IDENTITY_TEXT and "identita" not in consents:',
           "tests/documents/test_vision_policy.py::test_document_photos_never_reach_the_cloud_without_consent"),
     Guard("642", "searchjob/documents/ingest.py",
-          "image_kind = Data.IDENTITY_IMAGE if consent.sensitivity(doc) else Data.PERSONAL_IMAGE",
+          "image_kind = Data.IDENTITY_IMAGE if sensitive else Data.PERSONAL_IMAGE",
           "image_kind = Data.PERSONAL_IMAGE",
           "tests/documents/test_identity_first.py"),
     Guard("8", "searchjob/ai/runner.py",
           "content = _mask(source, pii, known) if masked else payload", "content = payload",
           "tests/ai/test_runner.py::test_cloud_provider_never_receives_known_pii"),
+    Guard("8", "searchjob/ai/runner.py",  # difetto 1 della prova P5: campi d'identità al cloud
+          "source = _strings(payload, strip_identity) if masked and data in IDENTITY else payload",
+          "source = payload", "tests/documents/test_identity_masking.py"),
     Guard("8", "searchjob/jobs/webpolicy.py",
           "return (ip.is_private or ip.is_loopback", "return False and (ip.is_private or ip.is_loopback",
           "tests/jobs/test_phase2_debt.py"),
@@ -43,6 +49,32 @@ GUARDS = [
     Guard("48", "searchjob/jobs/salary.py",
           "if exempt and income <= exempt:", "income -= exempt\n    if exempt and income <= 0:",
           "tests/jobs/test_salary.py::test_comune_rate_and_previous_year_fallback"),
+    # monitor (M1): solo l'amministratore legge il flusso; eventi rivalidati; nomi delle fonti ripuliti
+    Guard("errori-monitor-m1", "searchjob/api/routes/monitor.py",
+          "get_current_active_superuser(get_current_user(session, token))", "get_current_user(session, token)",
+          "tests/monitor/test_api.py::test_normal_user_403"),
+    Guard("errori-monitor-m1", "searchjob/monitor/schemas.py",
+          ', frozen=True, revalidate_instances="always")', ")",
+          "tests/monitor/test_bus.py::test_event_built_without_validation_is_not_published"),
+    Guard("errori-monitor-m1", "searchjob/monitor/clean.py",
+          "return _join(_LONG_NUMBER.sub(\" \", _BARE_ADDRESS.sub(r\"\\1\", _base(text))), NAME_MAX)",
+          "return _join(text, NAME_MAX)",
+          "tests/monitor/test_schemas.py"),
+    # monitor (M3): nomi ripuliti fino al flusso HTTP; mai il percorso della richiesta; il monitor non ferma i lavori
+    Guard("errori-monitor-m3", "searchjob/monitor/clean.py",
+          "SourceName = Annotated[str, AfterValidator(clean_name)]", "SourceName = Annotated[str, AfterValidator(str)]",
+          "tests/monitor/test_privacy_flow.py"),
+    Guard("errori-monitor-m3", "searchjob/monitor/middleware.py",
+          'template = getattr(scope.get("route"), "path_format", None)', 'template = scope.get("path")',
+          "tests/monitor/test_middleware.py"),
+    Guard("errori-monitor-m3", "searchjob/core/tasks.py",
+          "except Exception:  # noqa: BLE001 - il monitor non ferma mai un lavoro",
+          "except ZeroDivisionError:  # noqa: BLE001",
+          "tests/monitor/test_emit_tasks.py"),
+    Guard("errori-monitor-m3", "searchjob/monitor/safe.py",
+          "except Exception:  # noqa: BLE001 - il monitor non fa mai fallire chi lo usa",
+          "except ZeroDivisionError:  # noqa: BLE001",
+          "tests/monitor/test_emit_ai.py"),
 ]
 
 

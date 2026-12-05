@@ -18,6 +18,7 @@ _SUBCOMMANDS = {"ruff": {"check"}, "biome": {"check", "lint", "ci"}, "alembic": 
                 "bun": {"lint", "test", "test:unit", "typecheck", "build"}}
 _LEADING = {"!", "if", "then", "do", "else", "while", "bunx", "npx"}
 _SED_S = re.compile(r"(?<![\w.\-])s([/|#,:@!])((?:\\.|(?!\1)[^\\])*)\1((?:\\.|(?!\1)[^\\])*)\1")
+_CONDITION = {"if", "elif", "while", "until"}
 _COMMIT = re.compile(r"\bgit (-C \S+ )?(commit|push)\b|\bcommit\.sh\b")
 _PIPEFAIL = re.compile(r"set -[a-z]*o pipefail")
 
@@ -118,9 +119,40 @@ def _python_code(parts: list[tuple[str, str]], bodies: list[str]) -> list[str]:
     return code
 
 
+def _written_scripts(parts: list[tuple[str, str]], bodies: list[str]) -> list[str]:
+    """Script Python con barre rovesciate scritti con `cat <<` ed eseguiti dallo stesso comando."""
+    found, written, queue = [], [], list(bodies)
+    for segment, _ in parts:
+        words = _bare(segment).split()
+        if _PYTHON.match(_program(segment)):
+            found += [name for name in written if name in (w.rsplit("/", 1)[-1] for w in words)]
+        for _ in _heredocs(segment):
+            body = queue.pop(0) if queue else ""
+            target = re.search(r">\s*['\"]?([^\s'\"<>]+\.py)", segment)
+            if _program(segment) == "cat" and target and "\\" in body:
+                written.append(target[1].rsplit("/", 1)[-1])
+    return found
+
+
 def _writes(code: str) -> list[str]:
     """Le chiamate di scrittura su file presenti nel codice."""
     return re.findall(r"\.write_text\([^\n]*|\.write_bytes\([^\n]*|\bopen\([^\n]*?,\s*(?:mode=)?['\"][wax]b?\+?['\"][^\n]*", code)
+
+
+def _guards(parts: list[tuple[str, str]], i: int, commits: list[int]) -> bool:
+    """Il pezzo è la condizione di un `if`/`while` e i commit che seguono stanno dentro il suo blocco: partono
+    solo se il controllo riesce (con `until` e `!` il blocco parte quando fallisce, e resta fermato)."""
+    words = _bare(parts[i][0]).split()
+    if not words or words[0] not in _CONDITION - {"until"} or "!" in words:
+        return False
+    depth = 1
+    for j in range(i + 1, len(parts)):
+        first = (_bare(parts[j][0]).split() or [""])[0]
+        depth += first in ("if", "while", "until", "for")
+        depth -= first in ("fi", "done")
+        if depth == 0 or first in ("else", "elif") and depth == 1:
+            return not any(c >= j for c in commits)
+    return True
 
 
 def problems(command: str) -> list[str]:
@@ -137,12 +169,19 @@ def problems(command: str) -> list[str]:
             if op == "|" and not pipefail:
                 found.append("l'esito di un controllo passa da una pipe e poi c'è un commit: usa `set -o pipefail;` "
                              "o lancia il commit dopo aver letto l'esito (regole 30, 257, 626)")
-            elif op == ";" and not set_e:
+            elif op == ";" and not set_e and not _guards(parts, i, commits):
                 found.append("dopo il controllo il commit parte anche se fallisce: usa `&&`, non `;` (regole 30, 256)")
         if re.search(r"\bmutate\.sh\b", bare) and re.search(r"\bbash -c\b", bare):
             inner = segment.split("bash -c", 1)[1]
             if re.search(r"\s\|\s", inner) and "pipefail" not in inner:
                 found.append("il comando di mutate.sh non passa da una pipe senza `set -o pipefail` (regola 626)")
+        # 673, 701: senza ingresso `cat` resta in attesa fino al timeout
+        if re.fullmatch(r"cat\s*>\s*/dev/null", bare) and (i == 0 or parts[i - 1][1] != "|"):
+            found.append("`cat > /dev/null` senza ingresso resta appeso: toglilo (regole 673, 701)")
+        # 78: riscrive tutto il file
+        if (program.rsplit("/", 1)[-1] == "ruff" and re.search(r"(^|\s)ruff\s+format\b", bare)
+                and not re.search(r"\s--(check|diff)\b", bare)):
+            found.append("`ruff format` riscrive tutto il file: usa `ruff check --fix` e guarda il diff (regola 78)")
         # 370, 230: sed che riscrive file
         if program == "sed" and re.search(r"\s(-[a-zA-Z]*i\S*|--in-place)(\s|$)", bare):
             # solo il testo nuovo di s/…/…/: `s/\r$//` (togliere i CRLF) è lecito
@@ -173,6 +212,11 @@ def problems(command: str) -> list[str]:
                 and "<<" in parts[i + 1][0]:
             found.append("l'heredoc va solo al comando dopo `||`: il primo `python -` resta appeso; si scrive `py -3 -I - <<'EOF'` "
                          "(regola 655)")
+
+    # 692, 693, 698: lo script di modifica scritto nel comando perde le barre rovesciate come un heredoc diretto
+    if _written_scripts(parts, bodies):
+        found.append("script Python con barre rovesciate scritto con `cat <<` ed eseguito nello stesso comando: "
+                     "scrivilo con Write (regole 624, 692)")
 
     for code in _python_code(parts, bodies):
         writes = _writes(code)

@@ -10,6 +10,7 @@ import httpx
 from sqlalchemy import nulls_first
 from sqlmodel import Session, col, select
 
+from searchjob import monitor
 from searchjob.ai.runner import AllModelsFailed
 from searchjob.core import tasks
 from searchjob.core.config import settings
@@ -33,6 +34,7 @@ from searchjob.jobs.sources import (
 )
 from searchjob.jobs.sources.base import SourceDeferred
 from searchjob.jobs.webpolicy import never_read
+from searchjob.monitor import LinksEvent
 from searchjob.notifications.service import notify
 from searchjob.profiles import Preferences, Sheet
 from searchjob.profiles.models import Profile
@@ -159,6 +161,7 @@ def _pipeline(session: Session, profile: Any, run: _Stats) -> None:
                 if find_sources.fallback_allowed(session, s)]  # ripiego AI solo dopo la conferma del costo
     new_jobs: list[Job] = []
     known = KnownJobs()  # annunci del profilo letti una volta per tutta la ricerca (P9)
+    checked = dead = 0  # link controllati e morti del giro: un solo evento nel monitor
     with sources_client() as client, source_limits.search_round(session) as local_round:  # tetto del modello locale
         total = len(sources) + len(outdated)
         for i, source in enumerate(sources):
@@ -181,10 +184,13 @@ def _pipeline(session: Session, profile: Any, run: _Stats) -> None:
             run.merged += merged
             fallback = {r.url for r in raws if r.raw.get("ripiego")}  # «oggetto + primo link»: link non affidabile
             for job in new:
-                if (source.kind in LINK_CHECK_KINDS and job.url and job.url not in fallback and _should_check_link(job.url)
-                        and link_dead(job.url, client)):
-                    job.active = False
-                    session.add(job)
+                if (source.kind in LINK_CHECK_KINDS and job.url and job.url not in fallback
+                        and _should_check_link(job.url)):
+                    checked += 1
+                    if link_dead(job.url, client):
+                        dead += 1
+                        job.active = False
+                        session.add(job)
             new_jobs += new
         for j, source in enumerate(outdated, start=len(sources)):
             tasks.report(5 + 75 * j // max(1, total), f"Fonte {j + 1} di {total}: leggo {source.name} con l'AI")
@@ -200,6 +206,8 @@ def _pipeline(session: Session, profile: Any, run: _Stats) -> None:
             new, merged = upsert_jobs(session, profile, raws, source_id=source.id, known=known)
             run.merged += merged
             new_jobs += new
+    if checked:
+        monitor.emit(LinksEvent, checked=checked, dead=dead)
     if note := local_round.note():
         run.notes.append(note)
     for job in new_jobs:

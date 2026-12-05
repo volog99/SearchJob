@@ -8,6 +8,7 @@ import {
   type Task,
   TasksService,
 } from "@/client"
+import AtsCompanySearch from "@/components/Sources/AtsCompanySearch"
 import { runningTaskOf } from "@/components/Tasks/runningTask"
 import TaskProgress, { type TaskState } from "@/components/Tasks/TaskProgress"
 import { Button } from "@/components/ui/button"
@@ -140,8 +141,11 @@ export default function FindSources({ profileId }: { profileId: string }) {
             label="Ricerca di nuove fonti"
           />
         )}
+        <div className="border-t pt-4">
+          <AtsCompanySearch onPick={setUrl} />
+        </div>
         <form
-          className="flex flex-wrap items-end gap-3 border-t pt-4"
+          className="flex flex-wrap items-end gap-3"
           onSubmit={(e) => {
             e.preventDefault()
             add.mutate()

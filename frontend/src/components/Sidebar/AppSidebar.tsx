@@ -1,4 +1,5 @@
 import {
+  Activity,
   Briefcase,
   Building2,
   CalendarCheck,
@@ -77,6 +78,20 @@ export function AppSidebar() {
         also: ["/connettori"],
       },
       { icon: Settings, title: "Impostazioni", path: "/settings" },
+      // finestra a sé, anche in utente unico: lì l'utente è l'amministratore
+      ...(currentUser?.is_superuser
+        ? [
+            {
+              icon: Activity,
+              title: "Monitor",
+              path: "/monitor",
+              popup: {
+                name: "searchjob-monitor",
+                features: "popup,width=420,height=600",
+              },
+            },
+          ]
+        : []),
       ...(currentUser?.is_superuser && multiUser
         ? [{ icon: Users, title: "Utenti", path: "/admin" }]
         : []),

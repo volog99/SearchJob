@@ -73,7 +73,7 @@ Ognuno espone un'interfaccia piccola; non si importano gli interni di un altro m
 | Modulo | Cosa fa |
 |---|---|
 | core | configurazione, database, sicurezza, cassaforte |
-| privacy | pseudonimizzazione e ripristino dei dati personali prima del cloud; `privacy/destination.py`: dove può andare ogni dato (`Data`, `route`, righe MRZ tolte); `privacy/consent_tokens.py`: conferme monouso in memoria |
+| privacy | pseudonimizzazione e ripristino dei dati personali prima del cloud; `privacy/destination.py`: dove può andare ogni dato (`Data`, `route`, righe MRZ tolte); `privacy/identity_fields.py`: `strip_identity`, testo d'identità al cloud senza MRZ né valori dei campi etichettati (cognome, nome, nascita, residenza, numero, codice fiscale); `privacy/consent_tokens.py`: conferme monouso in memoria |
 | ai | runner, provider, ruoli, stima dei costi, chiavi; `ai/first_choice.py`: scelta iniziale del provider per Lettore di foto ed Estrattore |
 | profiles | profili dell'utente e preferenze; `profiles.imports`: archivio LinkedIn e CV Europass (anteprima, scelta, export XML) |
 | documents | documenti caricati; `documents/consent.py`: identità o «nel dubbio» riconosciuti sul PC prima di ogni invio, stato `da_confermare` (al cloud solo con la conferma dell'utente, ogni volta) |
@@ -85,6 +85,7 @@ Ognuno espone un'interfaccia piccola; non si importano gli interni di un altro m
 | settings | impostazioni globali dell'app |
 | maintenance | manutenzione del database: ogni mese backup, `quick_check`, VACUUM e optimize (stato in `data/manutenzione.json`, backup verificati con marcatore `.ok` in `data/backup/*_manutenzione`, ne restano 3; salta se è in corso una ricerca); pulizia dei dati vecchi solo proposta e confermata, con backup verificato prima (`*_pulizia`, ne restano 3); ripristino dell'ultimo backup buono con schema non più nuovo del codice (al riavvio il database sostituito va in `data/backup/*_prima-del-ripristino`; controlli dei file SQLite in `core/dbcheck.py`, condivisi con il ripristino da `.sjbak`) |
 | catalog | cataloghi per la selezione rapida |
+| monitor | monitor in tempo reale per l'amministratore: eventi chiusi (`extra="forbid"`, niente testo libero salvo nome della fonte e del modello ripuliti), buffer in memoria di 500 voci (`publish`, `step`, `activity`, `since`), letto da `GET /monitor/stream` (SSE, 25 s per collegamento) e `GET /monitor/status`; importa solo `core`. Dal codice osservato `track`/`emit` (evento costruito senza mai sollevare): `ai/runner`, `jobs/sources.fetch_source`, documenti, scoperta di fonti e aziende, link morti, import a mano, ripiego AI, affinità, verifica del collegamento; finestra `/monitor` in `frontend/src/components/Monitor/` (frasi italiane composte lì dai campi chiusi). Fuori: il server MCP e gli script a mano (altri processi); lavori e pianificazioni tramite `core.tasks.set_observer` (`monitor/hooks.py`, `core` non importa `monitor`); errori non gestiti dal middleware `MonitorErrors` |
 | quicksearch | ricerca veloce FTS5 su annunci, aziende e contatti |
 | affinity | affinità annuncio-profilo calcolata in locale (`model2vec`) |
 | actions | controllo delle azioni e indagine sugli esiti mancati |
@@ -189,6 +190,9 @@ comportarsi come le altre.
   «Allegati» in `jobs/export.py`. Misure reali: `docs/ottimizzazione/js-formati.md`.
 - **Connettore:** voce in `catalog/connectors.yaml` (schema in `catalog/connectors.py`), verificata da
   `tests/catalog/test_connectors_library.py`; segreti solo nella cassaforte.
+- **Aziende italiane per ATS (fonti-mappa F2, 05/12/2026):** `scripts/stapply_aziende.py`, lanciato a mano, scrive
+  `catalog/aziende_ats.yaml` (si committa) dal dataset Stapply (CC0). `jobs/sources/ats/companies.search` lo legge e
+  `GET /sources/ats-companies?q=` propone l'indirizzo in «Aggiungi a mano»; nessuna fonte aggiunta in automatico.
 - **Elenco delle fonti dell'utente (E1, 03/12/2026):** `catalog/user_sites.yaml` (nome, indirizzo o null, categoria,
   `esito`, `verificato_il` e, facoltativi, `motivo` e `pagina`: la sezione lavoro letta, se non è la home), letto con
   `catalog.user_sites()`. `scripts/classifica_fonti.py` lo classifica senza AI con `jobs/site_survey.py`: robots.txt e
@@ -228,8 +232,9 @@ comportarsi come le altre.
   `tests/mcp_server/test_mcp_contract.py` controlla nomi, annotazioni, conferma e che il pacchetto importi solo
   interfacce pubbliche.
 - **Librerie copiate nel frontend:** `frontend/src/vendor/<libreria>/` con LICENSE e SOURCE.md (origine, versione,
-  integrità, modifiche), esclusa da Biome; tipi minimi scritti a mano accanto. Oggi solo Leaflet 1.9.4 (BSD-2),
-  caricata a richiesta dalla vista «Mappa» degli Annunci.
+  integrità, modifiche), esclusa da Biome; tipi minimi scritti a mano accanto. Oggi Leaflet 1.9.4 (BSD-2) e
+  Leaflet.markercluster 2.0.0 (MIT: gruppi di punti vicini sotto lo zoom 10), caricate a richiesta dalla vista
+  «Mappa» degli Annunci.
 - **Client TypeScript:** generato da `scripts/client.sh` dall'OpenAPI del backend; `prepr.sh` lo rigenera
   (`--verifica`) e si ferma se differisce da quello committato.
 

@@ -12,6 +12,7 @@ from sqlalchemy import update
 from sqlalchemy.exc import IntegrityError
 from sqlmodel import Session, select
 
+from searchjob import monitor
 from searchjob.ai.runner import AllModelsFailed
 from searchjob.applications import mailer as mailer_mod
 from searchjob.applications.accounts import pick_account
@@ -19,6 +20,7 @@ from searchjob.applications.letter import write_letter
 from searchjob.applications.mailer import Attachment
 from searchjob.applications.models import Application, ApplicationEvent
 from searchjob.core import audit, clock
+from searchjob.core.errors import described
 from searchjob.core.files import read_file
 from searchjob.core.vault import VaultLocked, vault
 from searchjob.cv import FidelityError
@@ -26,6 +28,7 @@ from searchjob.cv.service import draft_cv, save_cv
 from searchjob.documents.models import Document
 from searchjob.insights.experiments import Variant, assign, param_for
 from searchjob.jobs.models import Job, JobMatch, JobPosting
+from searchjob.monitor import LinksEvent
 from searchjob.notifications.service import notify
 from searchjob.profiles import Sheet
 from searchjob.profiles.contacts import effective_contacts
@@ -46,7 +49,9 @@ def link_alive(url: str) -> bool:
             return True
     except ValueError:  # link malformato
         return True
-    return not search.link_dead(url)
+    dead = search.link_dead(url)
+    monitor.emit(LinksEvent, checked=1, dead=int(dead))
+    return not dead
 
 
 link_checker: Callable[[str], bool] = link_alive
@@ -159,7 +164,8 @@ def quick_apply(session: Session, profile: Any, job_id: uuid.UUID, *, user_email
         if app.sent_at is not None:  # l'email è partita: resta «inviata», l'errore è solo nel registro
             log.exception("Candidatura inviata, errore nel registro")
             return app
-        return _stop(session, app, f"Errore imprevisto: {exc}")
+        log.exception("Candidatura fermata da un errore imprevisto")
+        return _stop(session, app, described("Errore imprevisto", exc))
 
 
 def _limit_reason(session: Session, profile: Any, app: Application, match: JobMatch | None) -> str | None:
@@ -242,7 +248,7 @@ def _run(session: Session, profile: Any, app: Application, job: Job, user_email:
         mailer_mod.mailer.send(account, password, posting.apply_email, subject, body, attachments)
     except Exception as exc:  # errori SMTP: l'email non è partita, la candidatura resta da gestire
         session.delete(marker)
-        return _stop(session, app, f"Invio email non riuscito: {exc}")
+        return _stop(session, app, described("Invio email non riuscito", exc))
     app.status, app.reason, app.sent_at = "inviata", None, datetime.now(UTC)
     app.updated_at = app.sent_at
     app.attachments = [a.filename for a in attachments]
