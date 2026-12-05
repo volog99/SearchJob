@@ -17,11 +17,17 @@ from searchjob.ai.providers.base import (
 
 # Foto lette sul PC (misure del 05/12/2026, GPU da 8 GB): un modello che ci sta legge una pagina in 10-30 s (circa
 # 80 token/s, al massimo ~50 s per 4096 token); uno che non ci sta non risponde in 300 s.
-LOCAL_IMAGE_TIMEOUT = 90
+# L'attesa cresce con la risposta chiesta (il runner la raddoppia dopo una troncatura), fino a un tetto.
+LOCAL_IMAGE_TIMEOUT = 90  # fino a `LOCAL_IMAGE_TOKENS`
+LOCAL_IMAGE_TOKENS = 4096
+LOCAL_IMAGE_TIMEOUT_CAP = 240
 SILENT_PAUSE = 600  # dopo un modello muto, per 10 minuti non gli si mandano altre foto
 silent_until: dict[tuple[str, str], float] = {}  # (indirizzo, modello) → `time.monotonic()` di fine pausa
-SILENT = (f"il modello sul PC non risponde (oltre {LOCAL_IMAGE_TIMEOUT} s): "
-          f"per {SILENT_PAUSE // 60} minuti non gli si mandano altre foto")
+
+
+def _silent(wait: int) -> str:
+    return (f"il modello sul PC non risponde (oltre {wait} s): "
+            f"per {SILENT_PAUSE // 60} minuti non gli si mandano altre foto")
 
 
 class OpenAICompatProvider:
@@ -62,16 +68,19 @@ class OpenAICompatProvider:
         e allunga la risposta (qwen3.5:4b: 22 s contro 9)."""
         key = (self._base, str(body["model"]))
         if time.monotonic() < silent_until.get(key, 0):
-            raise ProviderError("unavailable", SILENT)
+            raise ProviderError("unavailable", f"il modello sul PC non risponde: è in pausa per "
+                                               f"{SILENT_PAUSE // 60} minuti")
         if self.name == "ollama":
             body = {"reasoning_effort": "none", **body}
+        wait = min(max(LOCAL_IMAGE_TIMEOUT, LOCAL_IMAGE_TIMEOUT * body["max_tokens"] // LOCAL_IMAGE_TOKENS),
+                   LOCAL_IMAGE_TIMEOUT_CAP)
         try:
-            return send(self._client, "POST", url, json=body, headers=self._headers, timeout=LOCAL_IMAGE_TIMEOUT)
+            return send(self._client, "POST", url, json=body, headers=self._headers, timeout=wait)
         except ProviderError as exc:
             if not isinstance(exc.__cause__, httpx.ReadTimeout):  # server spento o altro errore: nessuna pausa
                 raise
             silent_until[key] = time.monotonic() + SILENT_PAUSE
-            raise ProviderError("timeout", SILENT) from exc
+            raise ProviderError("timeout", _silent(wait)) from exc
 
     def list_models(self) -> list[str]:
         response = send(self._client, "GET", f"{self._base}/models", headers=self._headers)

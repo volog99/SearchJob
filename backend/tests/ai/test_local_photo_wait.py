@@ -126,3 +126,15 @@ def test_the_small_vision_model_comes_first_and_serves_only_the_photo_reader(db:
     finally:
         db.exec(delete(ProviderConnection))  # type: ignore[call-overload]
         db.commit()
+
+
+@pytest.mark.parametrize(("max_tokens", "wait"), [(1000, 90), (4096, 90), (8192, 180), (16384, 240)])
+def test_the_wait_grows_with_the_answer_asked_up_to_a_cap(max_tokens: int, wait: int) -> None:
+    """Pagina fitta: dopo una risposta troncata il runner richiede il doppio dei token, e un modello che funziona
+    non deve passare per muto."""
+    seen: list[httpx.Request] = []
+    _provider(seen).complete(IMAGE_MSG, model="m", max_tokens=max_tokens)
+    assert seen[0].extensions["timeout"]["read"] == wait
+    with pytest.raises(ProviderError) as exc:
+        _provider(seen, fail=httpx.ReadTimeout).complete(IMAGE_MSG, model="m", max_tokens=max_tokens)
+    assert f"oltre {wait} s" in str(exc.value)
