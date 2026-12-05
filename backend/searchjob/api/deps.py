@@ -2,7 +2,7 @@ from collections.abc import Generator
 from typing import Annotated
 
 import jwt
-from fastapi import Depends, HTTPException, status
+from fastapi import Depends, HTTPException, Request, status
 from fastapi.security import OAuth2PasswordBearer
 from jwt.exceptions import InvalidTokenError
 from pydantic import ValidationError
@@ -53,9 +53,10 @@ def get_current_user(session: SessionDep, token: TokenDep) -> User:
     return user
 
 
-async def _acting_user(user: Annotated[User, Depends(get_current_user)]) -> User:
-    """Asincrona di proposito: il contesto impostato qui arriva all'endpoint (quello di un thread si perde)."""
-    set_actor(user.id)
+async def _acting_user(request: Request, user: Annotated[User, Depends(get_current_user)]) -> User:
+    """Asincrona di proposito: il contesto impostato qui arriva all'endpoint (quello di un thread si perde) e al
+    registro del server, anche al traceback che uvicorn scrive per un errore non gestito."""
+    set_actor(user.id, f"{request.method} {request.url.path}")
     return user
 
 

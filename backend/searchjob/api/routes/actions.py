@@ -72,7 +72,7 @@ def get_action(log_id: uuid.UUID, session: SessionDep, user: CurrentUser) -> Act
 def investigate(log_id: uuid.UUID, session: SessionDep, user: CurrentUser) -> InvestigateOut:
     """«Indaga»: solo al clic, con il costo mostrato prima; il risultato resta salvato."""
     try:
-        return InvestigateOut(**investigate_mod.investigate(session, user.id, log_id))
+        return InvestigateOut(**investigate_mod.investigate(session, user.id, log_id, superuser=user.is_superuser))
     except LookupError:
         raise HTTPException(404, "Azione non trovata") from None
     except AllModelsFailed:
