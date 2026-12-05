@@ -8,7 +8,7 @@ from typing import Any
 from sqlmodel import Session, select
 
 from searchjob.checks.models import Finding
-from searchjob.core import tasks
+from searchjob.core import clock, tasks
 from searchjob.documents import sensitivity
 from searchjob.documents.models import JOB_FILE, SENSITIVE, Document
 from searchjob.profiles import Sheet, normalize_name
@@ -127,7 +127,7 @@ def _ai_findings(session: Session, profile: Profile, sheet: Sheet) -> list[Findi
 def run_checks(session: Session, profile: Profile, *, use_ai: bool = True, today: date | None = None) -> list[Finding]:
     sheet = Sheet.model_validate(profile.sheet or {})
     found = (career_gaps(sheet) + date_mismatches(sheet, _other_sources(session, profile.id))
-             + expiries(sheet, today or date.today()))
+             + expiries(sheet, today or clock.today_rome()))
     if use_ai:
         found += _ai_findings(session, profile, sheet)
     existing = set(session.exec(select(Finding.fingerprint).where(Finding.profile_id == profile.id)).all())

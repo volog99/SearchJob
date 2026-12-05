@@ -3,7 +3,7 @@
 """Avvisi email dei portali: estrae gli annunci dall'HTML, senza conservare il corpo dell'email."""
 
 import re
-from datetime import UTC, date, datetime, timedelta
+from datetime import UTC, datetime, timedelta
 from email.utils import parseaddr
 from html.parser import HTMLParser
 from typing import Any
@@ -13,6 +13,7 @@ import httpx
 from sqlmodel import Session, select
 
 from searchjob.applications.models import MailAccount
+from searchjob.core import clock
 from searchjob.core.db import engine
 from searchjob.core.errors import friendly
 from searchjob.core.vault import vault
@@ -194,7 +195,10 @@ class EmailAlertAdapter:
         with Session(engine) as session:
             account = _account(session, source)
         password = vault.get_secret(f"smtp:{account.address}") or ""
-        since = source.last_run_at.date() if source.last_run_at else date.today() - timedelta(days=WINDOW_DAYS)
+        # giorno a Roma dell'ultima lettura con un giorno di margine (come mail/replies.py): IMAP SINCE confronta solo
+        # la data, nel fuso del server; i doppioni li toglie la deduplica degli annunci
+        since = (clock.local_date(source.last_run_at) - timedelta(days=1) if source.last_run_at
+                 else clock.today_rome() - timedelta(days=WINDOW_DAYS))
         folder = source.config.get("folder") or account.alerts_folder
         try:
             messages = imap.fetch_alert_messages(account, password, folder, since)
