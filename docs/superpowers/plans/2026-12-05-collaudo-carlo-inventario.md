@@ -350,8 +350,8 @@ Generato da `scripts/collaudo_inventario.py` con `2026-12-05-collaudo-carlo-chec
 | ANN-38 | /annunci | Dettaglio annuncio (pannello laterale) | Apri la pagina e osserva «Dettaglio annuncio» | Mostra l'annuncio scelto | no |
 | ANN-39 | /annunci | Punteggio 0-100 con motivi, lacune e soglia 70 | Apri il dettaglio di un annuncio valutato | Punteggio, motivi e lacune; «Sopra soglia» da 70 | no |
 | ANN-40 | /annunci | Chiudi dettaglio / tasto Esc | Premi «Chiudi dettaglio / tasto Esc» | Chiude il pannello | no |
-| ANN-41 | /annunci | Candidatura veloce | Su annuncio finto con email di prova premi «Candidatura veloce», controlla la finestra, poi «Invia davvero» | Al clic si apre «Controlla prima di inviare» con destinatario, oggetto, testo e CV allegato, nessuna email; con «Invia davvero» email al solo destinatario di prova | INVIO |
-| ANN-42 | /annunci | Candidati (verifica) (annuncio sospetto) | Su annuncio finto segnalato truffa premi, leggi l'avviso, poi «Conferma e invia comunque» | Avviso truffa visibile; dopo la conferma si apre «Controlla prima di inviare»; invio solo con «Invia davvero» e solo al destinatario di prova | INVIO |
+| ANN-41 | /annunci | Candidatura veloce | Su annuncio finto con email di prova premi «Candidatura veloce», controlla la finestra, poi «Conferma» | Al clic si apre «Confermi l'invio?» con destinatario, oggetto, testo e CV allegato, nessuna email; con «Conferma» email al solo destinatario di prova | INVIO |
+| ANN-42 | /annunci | Candidati (verifica) (annuncio sospetto) | Su annuncio finto segnalato truffa premi, leggi l'avviso, poi «Conferma e invia comunque» | Avviso truffa visibile; dopo la conferma si apre «Confermi l'invio?»; invio solo con «Conferma» e solo al destinatario di prova | INVIO |
 | ANN-43 | /annunci | Apri l'annuncio | Premi «Apri l'annuncio» | Apre il sito originale | rete |
 | ANN-44 | /annunci | Salva / Salvato | Premi «Salva / Salvato» | Salva o toglie dai salvati | no |
 | ANN-45 | /annunci | Scarta (apri) | Premi «Scarta» | Apre la finestra del motivo | no |
@@ -442,15 +442,15 @@ Generato da `scripts/collaudo_inventario.py` con `2026-12-05-collaudo-carlo-chec
 | CAND-02 | /candidature | Vista: Elenco / Bacheca / Risultati / Offerte | Apri la pagina e osserva «Vista: Elenco / Bacheca / …» | Cambia vista delle candidature | no |
 | CAND-03 | /candidature | Registro delle attività (link) | Premi «Registro delle attività» | Porta al registro in /obblighi | no |
 | CAND-04 | /candidature | Confronta offerte (N) / Vedi l'offerta | Premi «Confronta offerte / Vedi l'offerta» | Porta a /offerte | no |
-| CAND-05 | /candidature | Serve il tuo intervento (banner): Riprova | Con candidatura bloccata di prova, premi Riprova | Prepara di nuovo e si apre «Controlla prima di inviare»; nessun invio senza «Invia davvero»; esito nel registro | INVIO |
-| CAND-06 | /candidature | Banner: Non è arrivata: invia di nuovo | Su candidatura di prova «potrebbe essere già stata inviata», premi «Non è arrivata: invia di nuovo» | Si apre «Controlla prima di inviare»; il reinvio parte solo con «Invia davvero», una sola volta | INVIO |
-| CAND-07 | /candidature | Banner: Conferma e invia comunque | Con avviso di rischio finto, premi; destinatario di prova | Dopo la conferma del rischio si apre «Controlla prima di inviare»; invio solo con «Invia davvero», registrato; nessun doppio invio | INVIO |
-| CAND-08 | /candidature | Banner: Allega e invia (documento d'identità) | Solo con documento finto: conferma ogni volta | Il documento finto compare tra gli allegati dell'anteprima; parte solo con «Invia davvero», mai senza conferma | INVIO |
+| CAND-05 | /candidature | Serve il tuo intervento (banner): Riprova | Con candidatura bloccata di prova, premi Riprova | Prepara di nuovo e si apre «Confermi l'invio?»; nessun invio senza «Conferma»; esito nel registro | INVIO |
+| CAND-06 | /candidature | Banner: Non è arrivata: invia di nuovo | Su candidatura di prova «potrebbe essere già stata inviata», premi «Non è arrivata: invia di nuovo» | Si apre «Confermi l'invio?»; il reinvio parte solo con «Conferma», una sola volta | INVIO |
+| CAND-07 | /candidature | Banner: Conferma e invia comunque | Con avviso di rischio finto, premi; destinatario di prova | Dopo la conferma del rischio si apre «Confermi l'invio?»; invio solo con «Conferma», registrato; nessun doppio invio | INVIO |
+| CAND-08 | /candidature | Banner: Allega e invia (documento d'identità) | Solo con documento finto: conferma ogni volta | Il documento finto compare tra gli allegati dell'anteprima; parte solo con «Conferma», mai senza conferma | INVIO |
 | CAND-09 | /candidature | Elenco: Conferma invio | Su candidatura «Da confermare» finta (modalità Con approvazione), premi Conferma invio | Invio una sola volta; stato Inviata (modalità Con approvazione invariata dal 05/12/2026) | INVIO |
-| CAND-10 | /candidature | Blocco doppi invii sempre attivo | Premi due volte «Invia davvero» nella stessa anteprima finta, poi di nuovo «Candidatura veloce» sullo stesso annuncio | Un solo invio; il secondo clic non invia; «Candidatura veloce» riapre la stessa anteprima | INVIO |
-| CAND-11 | /settings/candidature | Limiti di invio: tetto giornaliero e punteggio minimo | Imposta tetto 1 e prova due invii di prova | Il secondo invio è bloccato dal limite anche da «Invia davvero»: la finestra mostra il motivo e l'anteprima resta | INVIO |
-| CAND-42 | /annunci e /candidature | Finestra «Controlla prima di inviare»: Invia davvero / Annulla | Premi «Candidatura veloce» su annunci finti (email e modulo): controlla destinatario, oggetto, testo e allegati; premi Annulla, poi riapri e premi «Invia davvero» | Annulla ed Esc non inviano nulla (stato «Da inviare»); «Invia davvero» invia proprio ciò che la finestra mostra, una volta; se non parte, il motivo resta nella finestra | INVIO |
-| CAND-43 | /candidature | Elenco: Rivedi e invia (stato Da inviare) | Su candidatura «Da inviare» finta, premi Rivedi e invia | Riapre la stessa anteprima, senza nuovo costo AI; invio solo con «Invia davvero» | INVIO |
+| CAND-10 | /candidature | Blocco doppi invii sempre attivo | Premi due volte «Conferma» nella stessa anteprima finta, poi di nuovo «Candidatura veloce» sullo stesso annuncio | Un solo invio; il secondo clic non invia; «Candidatura veloce» riapre la stessa anteprima | INVIO |
+| CAND-11 | /settings/candidature | Limiti di invio: tetto giornaliero e punteggio minimo | Imposta tetto 1 e prova due invii di prova | Il secondo invio è bloccato dal limite anche da «Conferma»: la finestra mostra il motivo e l'anteprima resta | INVIO |
+| CAND-42 | /annunci, / e /candidature | Finestra «Confermi l'invio?»: Conferma / Annulla | Premi «Candidatura veloce» su annunci finti (email e modulo): controlla l'attesa, poi destinatario, oggetto, testo, allegati (nome e tipo, CV scaricabile) e, per il modulo, file caricati e dati compilati; premi Annulla, poi Esc, poi riapri e premi «Conferma» | La finestra si apre subito nella stessa pagina; Annulla, Esc e la X non inviano nulla (stato «Da inviare» in Oggi e Bacheca), un clic fuori non la chiude; «Conferma» invia proprio ciò che la finestra mostra, una volta, e mostra l'esito; se non parte, il motivo resta nella finestra | INVIO |
+| CAND-43 | /candidature | Elenco: Rivedi e invia (stato Da inviare) | Su candidatura «Da inviare» finta, premi Rivedi e invia | Riapre la stessa anteprima, senza nuovo costo AI; invio solo con «Conferma» | INVIO |
 | CAND-12 | /candidature | «Serve il tuo intervento» con motivo | Provoca un blocco finto (CAPTCHA, domanda nuova, fedeltà) | Banner con motivo chiaro e azione possibile | no |
 | CAND-13 | /candidature | Elenco: Dettagli | Premi «Elenco: Dettagli» | Apre il pannello della candidatura | no |
 | CAND-14 | /candidature | Bacheca: Trascina candidatura | Trascina una candidatura finta in un'altra colonna | Stato aggiornato e registrato | no |
@@ -483,7 +483,7 @@ Generato da `scripts/collaudo_inventario.py` con `2026-12-05-collaudo-carlo-chec
 | IMP-03 | /settings/candidature | Posta: Verifica | Premi «Posta: Verifica» | Verifica l'account email | rete |
 | IMP-04 | /settings/candidature | Posta: Invia prova | Con account di prova premi Invia prova | Email di prova ricevuta nella propria casella | INVIO |
 | IMP-05 | /settings/candidature | Posta: guida Gmail (password per app, 3 passi) | Apri la pagina e osserva «Posta: guida Gmail» | Istruzioni per Gmail | no |
-| CAND-36 | API | Modalità di candidatura Manuale, Con approvazione, Automatica | Cambia apply_mode del profilo via API e premi «Candidatura veloce» su un modulo finto | Manuale: anteprima, il modulo si compila e si invia solo con «Invia davvero»; Con approvazione: si compila e attende «Conferma invio»; Automatica: anche lei apre l'anteprima | INVIO |
+| CAND-36 | API | Modalità di candidatura Manuale, Con approvazione, Automatica | Cambia apply_mode del profilo via API e premi «Candidatura veloce» su un modulo finto | Manuale: anteprima, il modulo si compila e si invia solo con «Conferma»; Con approvazione: si compila e attende «Conferma invio»; Automatica: anche lei apre l'anteprima | INVIO |
 
 ## G10 AI e Assistente (57 righe)
 
@@ -493,7 +493,7 @@ Generato da `scripts/collaudo_inventario.py` con `2026-12-05-collaudo-carlo-chec
 | NAV-41 | tutte le pagine | Assistente (bottone in alto) | Premi «Assistente» | Apre/chiude il pannello Assistente | no |
 | AI-05 | pannello Assistente | Assistente: Chiedi qualcosa… + Invia | Scrivi una domanda sui tuoi annunci finti | Risposta in streaming con strumenti di sola lettura | AI-cloud |
 | AI-06 | pannello Assistente | Assistente: Nuova conversazione | Premi «Assistente: Nuova conversazione» | Apre una nuova chat | no |
-| AI-07 | pannello Assistente | Assistente: proposte dell'assistente (conferma azione) | Chiedi di candidarti a annuncio finto; conferma proposta | Dopo il tuo clic prepara l'anteprima (avviso «Anteprima pronta» con «Apri»); l'invio parte solo da «Invia davvero» in Candidature | INVIO |
+| AI-07 | pannello Assistente | Assistente: proposte dell'assistente (conferma azione) | Chiedi di candidarti a annuncio finto; conferma proposta | Dopo il tuo clic prepara l'anteprima (avviso «Anteprima pronta» con «Apri»); l'invio parte solo da «Conferma» in Candidature | INVIO |
 | AI-08 | pannello Assistente | Assistente: Sviluppo (interruttore, solo modalità sviluppatore) | Premi «Assistente: Sviluppo» | Alterna chat e modifiche all'app | no |
 | IMP-06 | pannello Assistente | Modifiche all'app: Cosa vuoi cambiare? + Chiedi la modifica | Con modalità sviluppatore accesa chiedi una modifica banale | Un agente prepara la modifica in una copia, con diff | AI-cloud |
 | IMP-07 | pannello Assistente | Modifica: Scarta | Scarta una modifica all'app non applicata | Copia di lavoro cancellata | CANC |
@@ -590,7 +590,7 @@ Generato da `scripts/collaudo_inventario.py` con `2026-12-05-collaudo-carlo-chec
 | CON-37 | Claude Desktop (server MCP) | Strumento MCP prepara_lettera | Da Claude Desktop chiama «prepara_lettera» su dati finti | Lettera preparata, non inviata | AI-cloud |
 | CON-38 | Claude Desktop (server MCP) | Strumento MCP prepara_cv | Da Claude Desktop chiama «prepara_cv» su dati finti | CV preparato, non inviato | AI-cloud |
 | CON-39 | Claude Desktop (server MCP) | Strumento MCP prepara_sollecito | Da Claude Desktop chiama «prepara_sollecito» su dati finti | Bozza di sollecito preparata, non inviata | AI-cloud |
-| CON-40 | Claude Desktop (server MCP) | Strumento MCP invia_candidatura | Da Claude Desktop, destinatario di prova: chiama senza e con codice | Prima chiamata: riepilogo e codice; email solo con conferma e codice; un modulo in «manuale» resta in anteprima per «Invia davvero» in SearchJob | INVIO |
+| CON-40 | Claude Desktop (server MCP) | Strumento MCP invia_candidatura | Da Claude Desktop, destinatario di prova: chiama senza e con codice | Prima chiamata: riepilogo e codice; email solo con conferma e codice; un modulo in «manuale» resta in anteprima per «Conferma» in SearchJob | INVIO |
 | CON-41 | Claude Desktop (server MCP) | Strumento MCP invia_sollecito | Da Claude Desktop, destinatario di prova: chiama senza e con codice | Prima chiamata: riepilogo e codice; invio solo con conferma | INVIO |
 | IMP-21 | terminale | Comando python -m searchjob mcp | Avvia il comando con la cassaforte apribile | Server MCP su stdio, pronto per Claude Desktop | no |
 | IMP-22 | terminale | Comando python -m searchjob con argomento sconosciuto | Lancia il comando con un argomento qualsiasi | Mostra l'uso ed esce con codice 2 | no |
@@ -615,7 +615,7 @@ Generato da `scripts/collaudo_inventario.py` con `2026-12-05-collaudo-carlo-chec
 | DASH-08 | / | Da fare oggi (elenco) | Apri la pagina e osserva «Da fare oggi» | Attività del giorno con link alle pagine | no |
 | DASH-09 | / | Annunci in scadenza in «Da fare oggi» | Salva un annuncio con scadenza vicina | Compare in «Da fare oggi» col preavviso impostato | no |
 | DASH-10 | / | Migliori annunci nuovi: annuncio | Premi «Migliori annunci nuovi: annuncio» | Apre l'annuncio in Annunci | no |
-| DASH-11 | / | Migliori annunci nuovi: Candidatura veloce | Premi «Migliori annunci nuovi: Candidatura veloce» | Porta all'annuncio per candidarsi | no |
+| DASH-11 | / | Migliori annunci nuovi: Candidatura veloce | Su un annuncio finto con email di prova premi «Migliori annunci nuovi: Candidatura veloce», poi Annulla | Si apre subito «Confermi l'invio?» nel Pannello, senza passare dagli Annunci; con Annulla non parte nulla | INVIO |
 | DASH-12 | / | Migliori annunci nuovi: Avvia la ricerca | Premi «Migliori annunci nuovi: Avvia la …» | Porta a /annunci | no |
 | DASH-13 | / | Andamento (grafico) | Apri la pagina e osserva «Andamento» | Trend annunci, pertinenti, candidature | no |
 | DASH-14 | / | Errori: espandi | Premi «Errori: espandi» | Mostra gli errori recenti | no |
