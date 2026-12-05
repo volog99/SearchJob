@@ -31,6 +31,23 @@ export function commuteText(c: CommuteOut): string {
   return parts.join(" · ") + (c.estimate ? " (stima)" : "")
 }
 
+/** Fonte del tempo; con `attribution_url` (Transitous) è un link visibile, come chiedono le sue regole d'uso. */
+export function CommuteAttribution({ commute }: { commute: CommuteOut }) {
+  const text = commute.attribution
+  if (!commute.attribution_url)
+    return <span className="text-xs text-muted-foreground">{text}</span>
+  return (
+    <a
+      className="text-xs text-muted-foreground underline underline-offset-2"
+      href={commute.attribution_url}
+      target="_blank"
+      rel="noopener noreferrer"
+    >
+      {text}
+    </a>
+  )
+}
+
 export default function CommuteLine({
   profileId,
   jobId,
@@ -58,9 +75,7 @@ export default function CommuteLine({
     return (
       <div className="flex flex-col text-sm" data-testid="tragitto">
         <span>{commuteText(detail.data)}</span>
-        <span className="text-xs text-muted-foreground">
-          {detail.data.attribution}
-        </span>
+        <CommuteAttribution commute={detail.data} />
       </div>
     )
   return (
