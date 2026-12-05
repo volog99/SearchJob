@@ -94,7 +94,12 @@ negli spec e nei piani linkati; qui solo il perché e ciò che resta aperto.
   test ed eval; controlli temporali e di settore nella fedeltà del CV; checklist del profilo LinkedIn e frasi «da AI».
 - **App:** bozze di solleciti nella cartella Bozze della posta (l'invio resta dell'utente); cache delle risposte AI
   per i ruoli che classificano; notifiche di Windows; errori dell'interfaccia nel log locale; markercluster sulla
-  mappa (approvata 05/12/2026); banco di prova della pseudonimizzazione.
+  mappa (approvata 05/12/2026); banco di prova della pseudonimizzazione. SearchJob come server MCP solo locale
+  (05/12/2026, ok del capo a metterla in coda dopo T6–T17): da Claude Desktop o Claude in Chrome «salva questo
+  annuncio», «annunci nuovi sopra 80», «stato della candidatura», «lettera per questo annuncio», stesse regole di
+  privacy; scartata la variante «server MCP che scansiona i siti» (doppione della pipeline delle fonti, gira solo quando
+  un client AI lo chiama). Prima della spec: ricerca di riuso (SDK MCP ufficiale per Python, server MCP per la ricerca
+  di lavoro esistenti, licenze).
 - **Non si fanno:** invio automatico su LinkedIn (vietato dal contratto d'uso); stealth o captcha.
 
 ## Domande in sospeso per l'utente
