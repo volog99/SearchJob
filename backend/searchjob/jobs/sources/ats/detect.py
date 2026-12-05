@@ -10,6 +10,10 @@ import html as htmllib
 import re
 from urllib.parse import parse_qs, urljoin, urlsplit
 
+from searchjob.jobs.domains import (
+    FACTORIAL_DOMAINS,  # elenco unico, anche per `endpoint_probe`
+)
+
 _NON_TENANT = {"www", "inrecruiting", "app", "api"}
 # T11: pagine della piattaforma, non di un'azienda; piattaforme con l'azienda nel percorso o nel sottodominio.
 _PLATFORM_PAGES = {"www", "app", "api", "j", "help", "support", "login", "signup"}
@@ -18,12 +22,7 @@ _BY_PATH = {"jobs.ashbyhq.com": "ashby", "apply.workable.com": "workable", "www.
 _BY_SUBDOMAIN = {"recruitee.com": "recruitee", "teamtailor.com": "teamtailor", "breezy.hr": "breezy",
                  "bamboohr.com": "bamboohr", "pinpointhq.com": "pinpoint"}
 # Domini di Factorial (elenco esplicito: `acme.factorialhr.com.evil.example` non è un tenant). `factorialhr.com`
-# reindirizza: la bacheca si legge su `<tenant>.factorial.com`, come fa career-ops.
-FACTORIAL_DOMAINS = (
-    "factorial.ae", "factorial.be", "factorial.ch", "factorial.co", "factorial.com", "factorial.es", "factorial.fr",
-    "factorial.it", "factorial.ke", "factorial.mx", "factorial.pl", "factorial.rs", "factorialhr.ar",
-    "factorialhr.cl", "factorialhr.co", "factorialhr.co.uk", "factorialhr.com", "factorialhr.com.ar",
-    "factorialhr.com.br", "factorialhr.com.de", "factorialhr.de", "factorialhr.pt")
+# reindirizza: la bacheca si legge su `<tenant>.factorial.com`, come fa career-ops. Elenco in `jobs/domains.py`.
 _FACTORIAL_NOT_BOARD = {"www", "app", "api", "help", "blog"}
 _LABEL = re.compile(r"[a-z0-9][a-z0-9-]*")
 _TOKEN = re.compile(r"[A-Za-z0-9_-]+")
