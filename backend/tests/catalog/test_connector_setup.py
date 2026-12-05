@@ -137,7 +137,7 @@ def test_email_from_library_is_the_same_account_list(client: TestClient, monkeyp
 
     monkeypatch.setattr(mailer, "check_login", refuse)
     bad = client.post(f"{API}/gmail/verify", json=body, headers=normal_user_token_headers).json()
-    assert bad["ok"] is False and "password per le app" in bad["message"] and FAKE_PASSWORD not in json.dumps(bad)
+    assert bad["ok"] is False and "password per le app" in bad["message"] and FAKE_PASSWORD not in json.dumps(bad, ensure_ascii=False)
 
 
 def test_remote_mcp_saved_off_with_token_in_vault(client: TestClient, monkeypatch: pytest.MonkeyPatch, db: Session,

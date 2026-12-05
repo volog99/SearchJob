@@ -49,7 +49,7 @@ def _list_models(refresh=False):
     key = (TESSERACT_CMD, os.environ.get('TESSDATA_PREFIX'))
     if refresh or key not in _installed_models:
         try:
-            out = subprocess.run([key[0], '--list-langs'], capture_output=True, text=True, errors='replace',
+            out = subprocess.run([key[0], '--list-langs'], capture_output=True, text=True, encoding='utf-8', errors='replace',
                                  check=True)
         except (OSError, subprocess.CalledProcessError):
             models = None

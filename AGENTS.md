@@ -108,3 +108,9 @@ Dettagli: `docs/ottimizzazione/processo-di-lavoro.md`.
 - Nessun campo del profilo o delle preferenze è obbligatorio: un valore vuoto non rompe nulla, e ogni cambiamento
   si testa anche così.
 - I test non consumano token: provider finti in `backend/tests/fakes/`.
+
+## Regole dagli errori
+Regole Grave o Critico del registro (`docs/ottimizzazione/errori.md`) che nessun controllo automatico fa rispettare;
+le altre citano nel registro il test, il lint o lo script che le controlla.
+- Nei processi lunghi contatori ed errori restano in variabili locali e si assegnano all'oggetto del database alla
+  fine: dopo un commit l'oggetto scade e ciò che vi si accumula si perde (regola 10).

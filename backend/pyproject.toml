@@ -87,8 +87,11 @@ select = [
     "UP",  # pyupgrade
     "ARG001", # unused arguments in functions
     "T201",   # print statements are not allowed
+    "DTZ",    # date con il fuso (regola 9 del registro degli errori)
+    "S113",   # requests senza timeout (regola 20; httpx, SMTP e IMAP: tests/test_error_rules_code.py)
 ]
 ignore = [
+    "DTZ011",  # date.today(): ora locale del PC; i giorni dell'utente passano da Europe/Rome (regola 57, test_rome_days.py)
     "E501",  # line too long, handled by black
     "B008",  # do not perform function calls in argument defaults
     "W191",  # indentation contains tabs

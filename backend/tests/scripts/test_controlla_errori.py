@@ -41,17 +41,34 @@ def test_clean_files_have_no_problems(tmp_path: Path) -> None:
     ("| 5 | Gravità strana | Bassa | T1 | Regola |", "Bassa"),
     ("| 5 | Gravità vuota |  | T1 | Regola |", "gravità"),
     ("| 5 | Minuscola | medio | T1 | Regola |", "medio"),
-    ("|  | Errore vuoto? no: numero vuoto va bene, errore no | Medio | T1 | Regola |", None),
     ("| 5 |  | Medio | T1 | Regola |", "errore"),
+    ("|  |  |  |  |  |", "errore"),  # riga tutta vuota: non è un separatore
+    ("| | | | | |", "errore"),
 ])
-def test_each_broken_row_is_reported_with_file_and_line(tmp_path: Path, row: str, words: str | None) -> None:
+def test_each_broken_row_is_reported_with_file_and_line(tmp_path: Path, row: str, words: str) -> None:
     path = _write(tmp_path, "errori-t9.md", "| 1 | Buona | Banale | T9 | Regola |\n" + row + "\n")
-    problems = controlla.check([path])
-    if words is None:
-        assert problems == []
-        return
-    [problem] = problems
+    [problem] = controlla.check([path])
     assert problem.startswith(f"{path}:6: ") and words.lower() in problem.lower()
+
+
+def test_empty_number_cell_is_allowed(tmp_path: Path) -> None:
+    path = _write(tmp_path, "errori-t9.md", "|  | Errore senza numero | Medio | T1 | Regola |\n")
+    assert controlla.check([path]) == []
+
+
+@pytest.mark.parametrize("separator", ["|---|---|---|---|---|", "| :--- | :-: | ---: | - | --- |"])
+def test_separator_rows_are_skipped(tmp_path: Path, separator: str) -> None:
+    path = _write(tmp_path, "errori-t9.md", separator + "\n")
+    assert controlla.check([path]) == []
+
+
+@pytest.mark.parametrize("row", [
+    "| 5 | Il carattere ` da solo | Medio | T1 | Regola `a` |",
+    "| 5 | Errore | Medio | T1 | Un ` legittimo nella regola |",
+])
+def test_a_single_legit_backtick_is_not_a_split_code(tmp_path: Path, row: str) -> None:
+    path = _write(tmp_path, "errori-t9.md", row + "\n")
+    assert controlla.check([path]) == []
 
 
 def test_wrong_header_is_reported(tmp_path: Path) -> None:

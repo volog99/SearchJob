@@ -87,6 +87,9 @@ Com'è fatto il sistema: [`architettura.md`](architettura.md). Regole: [`../AGEN
   04/12/2026; spec e piano approvati il 05/12/2026): nessuna funzione obbliga più al modello locale; privacy decisa
   in un punto solo (`privacy/destination.py`); identità al cloud solo con conferma ogni volta; tappe P1–P5 (J2-bis unita, #60).
   Unita P1 (#65); in corso P2; poi P3 (dopo J6), P4, P5.
+- [ ] **Mini-tappa di stabilità «Regole degli errori»** (approvata il 05/12/2026): PR A (#66, unita) colonne e
+  gravità del registro in ordine, `scripts/controlla_errori.py` in `check.sh`; PR B (#70) ogni regola Grave o
+  Critico cita il test, il lint o lo script che la controlla (9 controlli nuovi; la regola 10 solo in `AGENTS.md`).
 - [ ] **Prossimo passo — prova reale dell'utente sul PC (fase 6 del processo):** i passi sono in
   [`prove/stabilizzazione.md`](prove/stabilizzazione.md): 1 avvio da `Avvia SearchJob.bat`, 2 ricerca vera sulle
   fonti attive, 3 bacheca da tastiera e frecce su «Sposta in…» chiuso (in Chrome su Windows possono spostare la
