@@ -11,6 +11,8 @@ qui c'è come lavorare. Decisione del capo del 05/12/2026: Carlo dirige i lavori
 ## Regia
 - Sei la regia, non scrivi codice. Ogni tappa va a un subagent `esecutore-tappa` nuovo in un worktree (TDD, PR con
   CI verde, non unisce), poi a `revisore-pr` sul diff. Un difetto HIGH blocca.
+- L'esecutore gira con sonnet; per le tappe segnate «complessa» nel piano (sicurezza, privacy, migrazioni,
+  concorrenza) la regia gli passa `model: "opus"`. Il revisore gira con opus.
 - Tappe in parallelo solo su file disgiunti.
 - Gli errori nuovi vanno in `docs/ottimizzazione/errori-<tappa>.md`, mai in `errori.md`.
 - Niente PR di soli documenti a metà blocco: le righe di roadmap e registro vanno nella descrizione della PR e le
@@ -21,7 +23,9 @@ qui c'è come lavorare. Decisione del capo del 05/12/2026: Carlo dirige i lavori
 ## PC libero e CI
 - Niente suite né E2E in locale: li esegue la CI.
 - La CI si aspetta in background con `gh pr checks <n> --watch` e `timeout`, mai con `sleep` o polling a mano.
-- Con 8 controlli verdi su 8 (`scripts/pr-stato.sh <n>`): `scripts/unisci-tappa.sh <n>` dal checkout principale.
+- Con tutti i controlli finiti e verdi (`scripts/pr-stato.sh <n>`: 10 per una PR di codice, 4 con 2 saltati per una
+  di soli documenti; con meno controlli la CI non è finita, si rilancia il watch): `scripts/unisci-tappa.sh <n>` dal
+  checkout principale. Lo script decide da sé (8 pesanti su 8, o soli documenti) e rilancia una volta un solo rosso.
 - Un rosso non tuo (flaky, `main` rotto) si dice, non si nasconde.
 
 ## Stop
