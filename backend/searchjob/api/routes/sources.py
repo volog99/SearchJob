@@ -59,7 +59,7 @@ class SourceOut(BaseModel):
 
 @router.get("/profiles/{profile_id}/sources", response_model=list[SourceOut])
 def list_sources(profile_id: uuid.UUID, session: SessionDep, user: CurrentUser) -> list[SourceOut]:
-    """Solo lettura (regole 68 e 110): le fonti predefinite nascono con il profilo e all'avvio."""
+    # solo lettura (regole 68 e 110): le fonti predefinite nascono con il profilo e all'avvio
     profile = get_owned_profile(session, user, profile_id)
     reasons = {kind: missing_key(kind) for kind in KEY_SOURCES}
     sources = session.exec(select(Source).where(Source.profile_id == profile.id)).all()
