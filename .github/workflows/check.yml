@@ -19,8 +19,44 @@ defaults:
     shell: bash  # su Windows è Git Bash, come sul PC dell'utente
 
 jobs:
+  # PR di soli documenti (docs/**, .claude/**, .md fuori da roles/, backend/, frontend/…: scripts/controlli_pr.py):
+  # niente job pesanti, solo i controlli dei documenti. Il diff è quello del commit di merge della PR (HEAD^1 = main),
+  # senza rinomine e con nomi non ASCII; se il calcolo fallisce o è vuoto si esegue tutto. Push su main e avvio a mano:
+  # sempre tutto. Niente paths-ignore: i controlli resterebbero in attesa. Un job con matrice saltato dà un solo
+  # controllo «saltato» con il nome non espanso; main non ha controlli obbligatori, quindi nessuno resta in attesa, e
+  # scripts/unisci-tappa.sh unisce con job saltati solo se anche lui vede una PR di soli documenti.
+  tipo:
+    name: Tipo di modifica
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      solo_documenti: ${{ steps.tipo.outputs.solo_documenti }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 2  # il commit di merge della PR e i suoi due genitori
+      - name: Solo documenti?
+        id: tipo
+        run: |
+          t=codice
+          if [ "$GITHUB_EVENT_NAME" = pull_request ]; then t=$(python3 -I scripts/controlli_pr.py tipo HEAD^1 HEAD || echo codice); fi
+          echo "Tipo di modifica: $t"
+          echo "solo_documenti=$([ "$t" = documenti ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+
+  documenti:
+    name: Documenti
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+      - name: Registro degli errori
+        run: python3 -I scripts/controlla_errori.py
+
   codice:
     name: Backend, tipi, lint e build (${{ matrix.os }})
+    needs: tipo
+    # !cancelled(): parte anche se «tipo» fallisce (fail-safe), non se la CI è annullata
+    if: ${{ !cancelled() && needs.tipo.outputs.solo_documenti != 'true' }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 40
     strategy:
@@ -77,6 +113,8 @@ jobs:
 
   e2e:
     name: E2E ${{ matrix.os }} (giro ${{ matrix.giro }})
+    needs: tipo
+    if: ${{ !cancelled() && needs.tipo.outputs.solo_documenti != 'true' }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 40
     strategy:

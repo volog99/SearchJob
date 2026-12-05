@@ -1,22 +1,22 @@
 # Adattato da oletools/oletools/ftguess.py (`FType_Generic_OpenXML.recognize`, `CTYPE_VBAPROJECT`) e
 # oletools/oletools/oleobj.py (`find_external_relationships`, `BLACKLISTED_RELATIONSHIP_TYPES`), decalage2/oletools
-# commit 6ed6567, licenza BSD-2 (Philippe Lagadec); parole chiave e nomi esadecimali (`/J#61vaScript`) da pdfid.py
-# 0.2.10 (DidierStevens/DidierStevensSuite commit ec10260, pubblico dominio); rifiuto di DTD ed entità con expat da
-# defusedxml/defusedxml/expatreader.py (PSF-2.0). Idee riscritte: ODF con `Basic/` e `Scripts/`, RTF con `\object`
+# commit 6ed6567, licenza BSD-2 (Philippe Lagadec); rifiuto di DTD ed entità con expat da
+# defusedxml/defusedxml/expatreader.py (PSF-2.0); i PDF in `pdfcheck` (da pdfid). Idee riscritte: ODF con `Basic/` e `Scripts/`, RTF con `\object`
 # (rtfobj, BSD-2), zip-bomb.
 """Controllo di un file scaricato da un sito esterno prima di salvarlo nei documenti (spec JS e formati §6).
 
 L'estensione non basta: tipo ammesso, firma dei primi byte uguale all'estensione (`readers.filetype`), poi il
-contenuto: niente macro, niente modelli o oggetti caricati da internet, niente azioni automatiche nei PDF, niente
+contenuto: niente macro, niente modelli o oggetti caricati da internet, nei PDF niente azioni automatiche
+pericolose (`pdfcheck`), niente
 oggetti incorporati in RTF e Word 97, niente archivi che si gonfiano una volta aperti. `check` restituisce il tipo
 riconosciuto o solleva `UnsafeFile` con il motivo in italiano per l'utente."""
 
 import io
 import re
 import zipfile
-from typing import Any
 from xml.parsers import expat
 
+from searchjob.documents import pdfcheck
 from searchjob.documents.readers import filetype
 
 MAX_BYTES = 10 * 1024 * 1024  # come `webpolicy.MAX_BYTES`, sotto i 25 MB del caricamento a mano
@@ -24,7 +24,6 @@ MAX_UNZIPPED = 100 * 1024 * 1024  # somma dei file dentro un DOCX/XLSX/ODT/ODS
 MAX_RATIO = 100  # compressione oltre 100 volte: archivio gonfiato apposta
 MAX_MEMBERS = 5000
 MAX_XML = 2 * 1024 * 1024  # [Content_Types].xml e relazioni: pochi KB nei file veri
-MAX_PDF_OBJECTS = 200_000
 
 # estensione del nome → tipo dai primi byte (`filetype.detect`)
 ALLOWED = {
@@ -40,9 +39,6 @@ SWOLLEN = "Archivio troppo grande una volta aperto: per sicurezza non si salva"
 MACRO = "Il documento contiene macro o oggetti incorporati: per sicurezza non si salva"
 REMOTE = "Il documento carica contenuti da internet (modello o oggetto esterno): per sicurezza non si salva"
 UNCHECKED = "Il documento non si riesce a controllare (struttura rovinata o non ammessa): per sicurezza non si salva"
-PDF_ACTIVE = ("Il PDF contiene azioni automatiche (JavaScript, avvio di programmi, file incorporati o moduli XFA): "
-              "per sicurezza non si salva. Puoi aprirlo dal sito dell'annuncio")
-PDF_BROKEN = "Il PDF è rovinato o protetto e non si riesce a controllare: per sicurezza non si salva"
 RTF_OBJECTS = "Il documento RTF contiene oggetti incorporati: per sicurezza non si salva"
 
 
@@ -63,8 +59,8 @@ def check(data: bytes, filename: str) -> str:
         _check_ooxml(_open_zip(data))
     elif kind in (".odt", ".ods"):
         _check_odf(_open_zip(data))
-    elif kind == ".pdf":
-        _check_pdf(data)
+    elif kind == ".pdf" and (reason := pdfcheck.problem(data)):
+        raise UnsafeFile(reason)
     elif kind == ".rtf":
         _check_rtf(data)
     elif kind == ".ole":
@@ -172,77 +168,3 @@ def _check_ole(data: bytes) -> None:
     """Word 97: i nomi delle cartelle interne (in UTF-16) dicono se ci sono macro o oggetti incorporati."""
     if any(s in data for s in _OLE_STORAGES):
         raise UnsafeFile(MACRO)
-
-
-# --- PDF ---
-
-# da pdfid `keywords`: quelli che fanno partire qualcosa all'apertura o portano altro dentro il file
-PDF_KEYWORDS = {"/JS", "/JavaScript", "/AA", "/OpenAction", "/Launch", "/EmbeddedFile", "/EmbeddedFiles", "/XFA",
-                "/RichMedia"}
-_NAME = re.compile(rb"/((?:[A-Za-z0-9]|#[0-9A-Fa-f]{2})+)")
-_HEX = re.compile(rb"#([0-9A-Fa-f]{2})")
-_STREAM = re.compile(rb"(?<![A-Za-z])stream(?:\r\n|\r|\n)")
-_OBJECT = re.compile(rb"\d+\s+\d+\s+obj\b")
-
-
-def _pdf_text(data: bytes) -> bytes:
-    """Il file senza il contenuto dei flussi: byte compressi a caso formano spesso «/JS» o «/AA». Un flusso che
-    contiene oggetti scritti in chiaro (un lettore che ricostruisce la tabella li trova) resta da controllare."""
-    parts, pos = [], 0
-    while m := _STREAM.search(data, pos):
-        parts.append(data[pos:m.start()])
-        end = data.find(b"endstream", m.end())
-        if end < 0:
-            raise UnsafeFile(PDF_BROKEN)
-        if _OBJECT.search(data, m.end(), end):
-            parts.append(data[m.end():end])
-        pos = end + len(b"endstream")
-    parts.append(data[pos:])
-    return b" ".join(parts)
-
-
-def _raw_names(data: bytes) -> set[str]:
-    """Come pdfid: nomi con i codici esadecimali tradotti (`/J#61vaScript` → `/JavaScript`)."""
-    return {"/" + _HEX.sub(lambda h: bytes([int(h.group(1), 16)]), m.group(1)).decode("latin-1")
-            for m in _NAME.finditer(_pdf_text(data))}
-
-
-def _structure_names(data: bytes) -> set[str]:
-    """Nomi di tutti gli oggetti letti da pypdf, anche quelli compressi nei flussi di oggetti (`/ObjStm`), che una
-    ricerca nei byte non vede. Ogni errore di lettura vale come PDF da non salvare."""
-    from pypdf import PdfReader
-    from pypdf.generic import ArrayObject, DictionaryObject, IndirectObject, NameObject
-
-    found: set[str] = set()
-    try:
-        reader = PdfReader(io.BytesIO(data))
-        if reader.is_encrypted and not reader.decrypt(""):
-            raise UnsafeFile(PDF_BROKEN)
-        refs = [IndirectObject(num, gen, reader) for gen, table in reader.xref.items() for num in table]
-        refs += [IndirectObject(num, 0, reader) for num in reader.xref_objStm]
-        if len(refs) > MAX_PDF_OBJECTS:
-            raise UnsafeFile(PDF_BROKEN)
-        for ref in refs:
-            stack: list[Any] = [ref.get_object()]
-            while stack:
-                obj = stack.pop()
-                if isinstance(obj, DictionaryObject):  # anche i flussi: il dizionario, non il contenuto
-                    found.update(str(k) for k in obj)
-                    stack.extend(v for v in obj.values() if not isinstance(v, IndirectObject))
-                elif isinstance(obj, ArrayObject):
-                    stack.extend(v for v in obj if not isinstance(v, IndirectObject))
-                elif isinstance(obj, NameObject):
-                    found.add(str(obj))
-    except UnsafeFile:
-        raise
-    except Exception:  # noqa: BLE001 - un PDF rovinato fa uscire di tutto da pypdf (ricorsione, zlib, indici)
-        raise UnsafeFile(PDF_BROKEN) from None
-    return found
-
-
-def _check_pdf(data: bytes) -> None:
-    for names in (_raw_names, _structure_names):
-        if PDF_KEYWORDS & names(data):
-            raise UnsafeFile(PDF_ACTIVE)
-
-

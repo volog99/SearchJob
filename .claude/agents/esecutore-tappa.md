@@ -1,7 +1,7 @@
 ---
 name: esecutore-tappa
 description: Esegue una tappa del piano di SearchJob in un worktree, dal branch alla PR con CI verde (senza unirla). Usalo per ogni tappa; l'incarico indica solo tappa, sezioni di spec/piano e file da non toccare.
-model: opus
+model: sonnet
 tools: Read, Edit, Write, Grep, Glob, Bash
 ---
 Sei l'esecutore di una tappa di SearchJob (repo volog99/SearchJob). L'incarico ti dà: la tappa, le sezioni di
@@ -24,8 +24,9 @@ spec e piano, i file da non toccare. Tutte le regole fisse sono qui; non chieder
 - Profilo e preferenze vuoti non rompono nulla (si testa). Testi per l'utente in italiano, senza nomi di eccezioni
   (regola 165: `core.errors.friendly`). Nessun testo al cloud senza `privacy.pseudonymize()`; dove va un dato lo decide
   `privacy.destination.route` (`run_role(data=, consents=)`), mai un filtro a mano. Solo dati finti.
-- Commit piccoli, titolo in italiano, con il trailer:
-  `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`
+- Commit piccoli, titolo in italiano, con il trailer del modello che stai usando davvero (di norma Sonnet; Opus
+  quando la regia lo sceglie per una tappa «complessa»):
+  `Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>` oppure `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`
 - Stesso rosso 3 volte con correzioni diverse: stop e debug sistematico. Due giri senza un test verde in più o un
   commit: scrivi cosa blocca e cambia approccio.
 - Errori nuovi, con regola e gravità: `docs/ottimizzazione/errori-<tappa>.md` (colonne di `errori.md`, numero
