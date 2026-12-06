@@ -32,10 +32,12 @@ export default function FindSources({ profileId }: { profileId: string }) {
   })
   const [roles, setRoles] = useState("")
   const [zone, setZone] = useState("")
+  // le Preferenze, arrivate in ritardo, non cancellano ciò che l'utente ha già scritto
+  const touched = useRef({ roles: false, zone: false })
   useEffect(() => {
     const p = (prefs.data ?? {}) as { roles_wanted?: string[]; zone?: string }
-    setRoles((p.roles_wanted ?? []).join(", "))
-    setZone(p.zone ?? "")
+    if (!touched.current.roles) setRoles((p.roles_wanted ?? []).join(", "))
+    if (!touched.current.zone) setZone(p.zone ?? "")
   }, [prefs.data])
   const [task, setTask] = useState<Task | null>(null)
   const refresh = () =>
@@ -119,7 +121,10 @@ export default function FindSources({ profileId }: { profileId: string }) {
               id="fonti-mansioni"
               placeholder="Magazziniere, Carrellista…"
               value={roles}
-              onChange={(e) => setRoles(e.target.value)}
+              onChange={(e) => {
+                touched.current.roles = true
+                setRoles(e.target.value)
+              }}
             />
           </div>
           <div className="flex w-48 flex-col gap-1">
@@ -128,7 +133,10 @@ export default function FindSources({ profileId }: { profileId: string }) {
               id="fonti-zona"
               placeholder="Bergamo"
               value={zone}
-              onChange={(e) => setZone(e.target.value)}
+              onChange={(e) => {
+                touched.current.zone = true
+                setZone(e.target.value)
+              }}
             />
           </div>
           <Button type="submit" disabled={running}>
