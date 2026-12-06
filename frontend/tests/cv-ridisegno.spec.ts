@@ -64,6 +64,7 @@ test("CV: genera, duplica ed elimina una versione; leggibilità ATS con un clic"
   await page.getByRole("button", { name: "Controlla la leggibilità" }).click()
   await expect(page.getByTestId("controllo-ats")).toContainText(
     "Lettura dei filtri online",
+    { timeout: 30_000 }, // il primo PDF avvia Chromium: su Windows in CI supera i 5 secondi
   )
   await page.getByRole("button", { name: "Genera PDF e DOCX" }).click()
   await expect(page.getByRole("button", { name: "Scarica PDF" })).toBeVisible()

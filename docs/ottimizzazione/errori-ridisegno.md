@@ -38,12 +38,12 @@ Colonne: `| # | Errore | Gravità | Fase/Task | Regola applicata |`.
 
 ## R6
 
-| N. | Cosa è successo | Gravità | Tappa | Regola [controllo] |
-|---|---|---|---|---|
 | R6-1 | Un test backend che impagina un PDF (Chromium) è partito con Ollama acceso (errore J2-9, mai browser e Ollama insieme) | Medio | R6 | Prima di ogni file di test che chiama `html_to_pdf`/`generate_cv`, `tasklist \| findstr -i ollama`; se è acceso, `ollama ps`, e se non genera si spegne, poi si riaccende [scritta: nessun controllo sa cosa fa un test dentro] |
 | R6-2 | Nel contesto di un modello Jinja una chiave chiamata `items` faceva leggere `x.items` come il metodo del dizionario: «'builtin_function_or_method' object is not iterable» | Banale | R6 | Le chiavi di un dizionario passato a un modello non hanno il nome di un metodo di `dict` (`items`, `keys`, `values`, `get`): `rows` [controllata da `backend/tests/cv/test_r6_sections.py::test_extra_sections_render_in_every_style`] |
-| R6-3 | Un `useMutation` messo dopo i `return` anticipati di `Studio` (cv.tsx) rompeva le regole degli hook: lo ha fermato biome, non il test | Banale | R6 | Tutti gli hook di un componente stanno prima del primo `return` anticipato; le funzioni normali (non hook) possono stare dopo [controllata da biome `useHookAtTopLevel`] |
+| R6-3 | Un `useMutation` messo dopo i `return` anticipati di `Studio` (cv.tsx) rompeva le regole degli hook: lo ha fermato biome, non il test | Banale | R6 | Tutti gli hook di un componente stanno prima del primo `return` anticipato; le funzioni normali (non hook) possono stare dopo [scritta: lo ferma biome in locale, ma nessun test lo verifica] |
 | R6-4 | Il worktree non ha `.venv` né `node_modules`: `uv run` in un worktree ricrea l'ambiente e un collegamento verso la cartella principale è vietato dall'hook | Banale | R6 | In un worktree si usa il Python della cartella principale con `PYTHONPATH=<worktree>/backend` (controllare che `searchjob.__file__` punti al worktree) e `bun install --frozen-lockfile` nel frontend del worktree [scritta: nessun controllo sa quale `searchjob` viene importato] |
+| R6-5 | Ho scritto la sezione R6 del registro con riga di intestazione della tabella e con una regola che citava solo una configurazione: la CI «Documenti» è andata rossa | Banale | R6 | Nelle sezioni di `errori-ridisegno.md` si scrivono solo righe di voci (niente intestazione) e si lancia `py -3 -I scripts/controlla_errori.py` prima del push [controllata da `scripts/controlla_errori.py`] |
+| R6-6 | Cambiata la disposizione della pagina CV, un E2E di un altro file (`grafica-rimandate.spec.ts`, anteprima larga più di 500 px) è andato rosso in CI: lo avevo cercato solo per testo, non per `data-testid` | Banale | R6 | Prima della PR si cerca in tutti gli E2E anche il `data-testid` e la misura di ciò che si sposta (`grep -rn "anteprima-cv" frontend/tests`) [scritta: nessun controllo sa quali E2E misurano un elemento] |
 
 ## R7
 

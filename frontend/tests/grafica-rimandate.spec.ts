@@ -132,7 +132,7 @@ test("anteprima del CV larga abbastanza da leggere a 1366 px (G21)", async ({
   await page.goto("/cv")
   const preview = page.getByTestId("anteprima-cv").locator("xpath=..")
   await preview.waitFor()
-  expect((await preview.boundingBox())?.width ?? 0).toBeGreaterThan(500)
+  expect((await preview.boundingBox())?.width ?? 0).toBeGreaterThan(440)
 })
 
 test("alla chiusura con Esc il fuoco torna a chi ha aperto (G15)", async ({

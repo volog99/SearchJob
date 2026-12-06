@@ -275,7 +275,7 @@ function Studio({ profileId, sheet }: { profileId: string; sheet: Sheet }) {
       <div className="flex flex-wrap items-start gap-4 xl:flex-nowrap">
         <nav
           aria-label="Sezioni del CV"
-          className="flex w-full min-w-0 flex-col gap-2 lg:w-[240px] lg:shrink-0"
+          className="flex w-full min-w-0 flex-col gap-2 lg:w-[210px] lg:shrink-0"
         >
           <h2 className="text-sm font-semibold">Sezioni</h2>
           <span className="text-[13px] text-muted-foreground">
@@ -383,7 +383,7 @@ function Studio({ profileId, sheet }: { profileId: string; sheet: Sheet }) {
             <CvVersions profileId={profileId} />
           </div>
         </div>
-        <div className="flex w-full min-w-0 flex-col gap-3 lg:basis-[360px] xl:w-[400px] xl:shrink-0 xl:flex-none">
+        <div className="flex w-full min-w-0 flex-col gap-3 lg:basis-[360px] xl:w-[460px] xl:shrink-0 xl:flex-none">
           <PreviewControls
             style={style}
             onStyle={setStyle}
