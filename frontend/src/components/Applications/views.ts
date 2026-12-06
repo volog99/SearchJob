@@ -92,7 +92,7 @@ export function summaryLine(
       )
       .map((a) => a.interview_at as string)
       .sort()[0]
-    if (next) detail.push(`un colloquio il ${fmt(next)}`)
+    if (next) detail.push(`un colloquio ${fmt(next)}`)
     const offers = apps.filter((a) => a.status === "offerta").length
     if (offers > 0)
       detail.push(

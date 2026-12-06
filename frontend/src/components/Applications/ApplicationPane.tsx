@@ -8,7 +8,7 @@ import { type ApplicationOut, ApplicationsService } from "@/client"
 import StatusBadge from "@/components/Common/StatusBadge"
 import { Button } from "@/components/ui/button"
 import useCustomToast from "@/hooks/useCustomToast"
-import { formatDate, formatDateTime } from "@/lib/dates"
+import { formatDate, formatShort } from "@/lib/dates"
 import { runDownload } from "@/lib/download"
 import { K } from "@/lib/queryKeys"
 import { handleError } from "@/utils"
@@ -85,7 +85,7 @@ export default function ApplicationPane({
     .join(" · ")
   const firstFile = app.attachments[0]
   return (
-    <div className="flex flex-col" data-testid="dettaglio-candidatura">
+    <div className="flex flex-col text-sm" data-testid="dettaglio-candidatura">
       <div className="border-b p-4">
         <StatusBadge status={app.status} selfReported={app.self_reported} />
         <h2 className="mt-2 text-base leading-6 font-semibold">
@@ -182,7 +182,7 @@ export default function ApplicationPane({
           </Button>
         </div>
       )}
-      <dl className="grid grid-cols-[104px_minmax(0,1fr)] gap-x-3 gap-y-2 border-b p-4">
+      <dl className="grid grid-cols-[116px_minmax(0,1fr)] gap-x-3 gap-y-2 border-b p-4">
         <Row label="Prossimo passo">
           {step.when !== "—" && `${step.when} · `}
           {step.what}
@@ -249,7 +249,7 @@ export default function ApplicationPane({
             {[...(events.data ?? [])].reverse().map((e) => (
               <li key={e.id} className="flex items-start gap-3">
                 <span className="w-24 flex-none font-mono text-[13px] text-muted-foreground">
-                  {formatDateTime(e.created_at)}
+                  {formatShort(e.created_at)}
                 </span>
                 <span>
                   {eventText(e.kind, e.detail)}

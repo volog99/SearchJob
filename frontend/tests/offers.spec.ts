@@ -134,7 +134,7 @@ test("tragitto non ancora salvato: la pagina chiede il calcolo", async ({
       },
     }),
   )
-  await page.goto("/candidature")
-  await page.getByRole("link", { name: "Vedi l'offerta" }).click()
+  await page.goto("/offerte?ids=o1")
+  await page.getByTestId("scheda-offerta").first().waitFor()
   await expect(page.getByText("25 min · 18 km")).toBeVisible()
 })

@@ -1,6 +1,6 @@
-// Collaudo C0c e C0d (decisioni del capo del 05/12/2026): «Candidatura veloce» apre subito la finestra, che mostra
-// l'attesa e poi la candidatura completa e chiede «Confermi l'invio?». L'invio parte solo da «Conferma»; «Annulla»,
-// Esc e un clic fuori non inviano nulla. API simulate: nessuna email esce.
+// R8b (scelta A del capo, 06/12/2026): «Candidati» crea solo la bozza e resta dov'è, con un avviso che porta alla
+// candidatura. La finestra «Confermi l'invio?» si apre da «Controlla e invia» nel dettaglio della candidatura e l'invio
+// parte solo da «Conferma»; «Annulla», Esc e un clic fuori non inviano nulla. API simulate: nessuna email esce.
 import { expect, type Page, test } from "@playwright/test"
 import { gate } from "./utils/held"
 
@@ -112,18 +112,47 @@ async function openJob(page: Page, held?: ReturnType<typeof gate>) {
   return () => applied
 }
 
-test("candidatura veloce: la finestra si apre subito, poi invio solo con «Conferma»", async ({
+/** La pagina Candidature con la sola bozza dell'anteprima. */
+async function openApplications(page: Page) {
+  await page.route("**/api/v1/profiles/*/applications", (route) =>
+    route.fulfill({ json: [PREVIEW_APP] }),
+  )
+  await page.route("**/api/v1/applications/*/events", (route) =>
+    route.fulfill({ json: [] }),
+  )
+  await page.route("**/api/v1/profiles/*/notifications*", (route) =>
+    route.fulfill({ json: [] }),
+  )
+  await page.goto("/candidature")
+  await page.getByTestId("dettaglio-candidatura").waitFor()
+}
+
+test("«Candidati» crea solo la bozza: nessuna finestra, nessun invio; l'avviso porta alla candidatura", async ({
   page,
 }) => {
   const sent = await mockSend(page)
-  const held = gate() // CV e lettera ancora in preparazione: la finestra c'è già
+  const held = gate() // la bozza si prepara: il clic non apre nulla nemmeno nell'attesa
   const applied = await openJob(page, held)
-  await page.getByRole("button", { name: "Candidatura veloce" }).click()
-
-  const dialog = page.getByTestId("anteprima-invio")
-  await expect(dialog).toContainText("Preparo CV e lettera")
-  await expect(dialog.getByRole("button", { name: "Conferma" })).toBeDisabled()
+  await page.getByRole("button", { name: "Candidati", exact: true }).click()
+  await expect(page.getByTestId("anteprima-invio")).toHaveCount(0)
   held.release()
+  await expect(page.getByText(/Bozza pronta per «Carrellista/)).toBeVisible()
+  await expect(page.getByText(/Non è partito nulla/)).toBeVisible()
+  await expect(page.getByTestId("anteprima-invio")).toHaveCount(0)
+  expect(applied()).toBe(1)
+  expect(sent).toEqual([]) // senza «Conferma» non parte nessun invio
+
+  // l'avviso porta alla candidatura, dove si controlla e si conferma
+  await page.route("**/api/v1/profiles/*/applications", (route) =>
+    route.fulfill({ json: [PREVIEW_APP] }),
+  )
+  await page.route("**/api/v1/applications/*/events", (route) =>
+    route.fulfill({ json: [] }),
+  )
+  await page.getByRole("button", { name: "Apri la candidatura" }).click()
+  await expect(page).toHaveURL(/\/candidature\?app=/)
+  await page.getByRole("button", { name: "Controlla e invia" }).click()
+  const dialog = page.getByTestId("anteprima-invio")
   await expect(
     dialog.getByRole("heading", { name: "Confermi l'invio?" }),
   ).toBeVisible()
@@ -134,24 +163,20 @@ test("candidatura veloce: la finestra si apre subito, poi invio solo con «Confe
   )
   await expect(dialog).toContainText("CV_Marco_Finto.pdf")
   await expect(dialog).toContainText("CV · PDF")
-  expect(applied()).toBe(1)
   expect(sent).toEqual([]) // aperta la finestra, nessun invio
 
   await dialog.getByRole("button", { name: "Conferma" }).click()
   await expect.poll(() => sent).toEqual([{ preview_id: PREVIEW_ID }])
   await expect(dialog).toBeHidden()
-  await expect(
-    page.getByText("Candidatura inviata", { exact: true }),
-  ).toBeVisible()
 })
 
-test("dal dettaglio dell'annuncio: «Annulla», Esc e un clic fuori non inviano", async ({
+test("dal dettaglio della candidatura: «Annulla», Esc e un clic fuori non inviano", async ({
   page,
 }) => {
   const sent = await mockSend(page)
-  await openJob(page)
-  const quick = page.getByRole("button", { name: "Candidatura veloce" })
-  await quick.click()
+  await openApplications(page)
+  const review = page.getByRole("button", { name: "Controlla e invia" })
+  await review.click()
   const dialog = page.getByTestId("anteprima-invio")
   await expect(dialog).toContainText("hr@logistica-finta.example")
   await page.mouse.click(5, 5) // fuori dalla finestra: resta aperta (un doppio clic non la chiude)
@@ -159,33 +184,25 @@ test("dal dettaglio dell'annuncio: «Annulla», Esc e un clic fuori non inviano"
   await dialog.getByRole("button", { name: "Annulla" }).click()
   await expect(dialog).toBeHidden()
 
-  await quick.click()
+  await review.click()
   await expect(dialog).toContainText("hr@logistica-finta.example")
   await page.keyboard.press("Escape")
   await expect(dialog).toBeHidden()
   expect(sent).toEqual([])
 })
 
-test("«Annulla» chiude l'anteprima senza inviare", async ({ page }) => {
+test("la bozza dell'elenco si apre a destra: «Annulla» chiude senza inviare", async ({
+  page,
+}) => {
   const sent = await mockSend(page)
-  await page.route("**/api/v1/profiles/*/applications", (route) =>
-    route.fulfill({ json: [PREVIEW_APP] }),
+  await openApplications(page)
+  // la prima candidatura è già scelta a destra
+  await expect(page.getByTestId("dettaglio-candidatura")).toContainText(
+    "Carrellista turno giornaliero",
   )
-  await page.route("**/api/v1/profiles/*/notifications*", (route) =>
-    route.fulfill({ json: [] }),
-  )
-  await page.goto("/candidature")
-  const review = page.getByRole("button", { name: "Rivedi e invia" })
-  await review.waitFor()
-  await review.click()
+  await page.getByRole("button", { name: "Controlla e invia" }).click()
   const dialog = page.getByTestId("anteprima-invio")
-  await expect(dialog).toContainText("hr@logistica-finta.example")
   await dialog.getByRole("button", { name: "Annulla" }).click()
-  await expect(dialog).toBeHidden()
-
-  await review.click() // anche «Esc» chiude senza inviare
-  await expect(dialog).toBeVisible()
-  await page.keyboard.press("Escape")
   await expect(dialog).toBeHidden()
   expect(sent).toEqual([])
 })

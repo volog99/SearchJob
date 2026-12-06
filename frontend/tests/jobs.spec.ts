@@ -93,10 +93,11 @@ test("candidatura veloce senza email configurata mostra serve intervento", async
       },
     }),
   )
-  await page.getByRole("button", { name: "Candidatura veloce" }).click()
+  await page.getByRole("button", { name: "Candidati", exact: true }).click()
+  // R8b: il clic crea solo la bozza e l'avviso dice perché è ferma
   await expect(
     page.getByText(
-      "Serve il tuo intervento: Configura l'account email in Impostazioni",
+      "Bozza per «Carrellista» ferma: Configura l'account email in Impostazioni",
     ),
   ).toBeVisible()
 })
@@ -121,16 +122,17 @@ test("doppio click crea una sola candidatura", async ({ page }) => {
       },
     })
   })
-  const button = page.getByRole("button", { name: "Candidatura veloce" })
+  const button = page.getByRole("button", { name: "Candidati", exact: true })
   await button.waitFor()
-  // due clic prima che React ridisegni: il secondo non deve partire (la finestra si apre già al primo, C0d)
+  // due clic prima che React ridisegni: il secondo non deve partire
   await button.evaluate((b: HTMLElement) => {
     b.click()
     b.click()
   })
   held.release()
-  await expect(page.getByTestId("anteprima-invio")).toContainText(
-    "Candidatura inviata",
-  )
+  await expect(
+    page.getByText(/per «Carrellista» c'è già una candidatura/),
+  ).toBeVisible()
+  await expect(page.getByTestId("anteprima-invio")).toHaveCount(0) // nessuna finestra: è solo una bozza
   expect(calls).toBe(1)
 })

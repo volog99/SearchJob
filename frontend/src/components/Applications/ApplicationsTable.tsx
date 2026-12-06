@@ -79,10 +79,10 @@ export default function ApplicationsTable({
           <thead className="sticky top-0 z-[1] bg-card">
             <tr className="border-b">
               <th className={HEAD}>Annuncio</th>
-              <th className={cn(HEAD, "w-[124px]")}>Stato</th>
-              <th className={cn(HEAD, "w-[180px]")}>Prossimo passo</th>
-              <th className={cn(HEAD, "w-[72px] text-right")}>Inviata</th>
-              <th className={cn(HEAD, "w-[96px]")}>Canale</th>
+              <th className={cn(HEAD, "w-[132px]")}>Stato</th>
+              <th className={cn(HEAD, "w-[168px]")}>Prossimo passo</th>
+              <th className={cn(HEAD, "w-[88px] text-right")}>Inviata</th>
+              <th className={cn(HEAD, "w-[88px]")}>Canale</th>
             </tr>
           </thead>
           <tbody ref={body}>
@@ -97,12 +97,17 @@ export default function ApplicationsTable({
                   aria-current={on ? "true" : undefined}
                   onClick={() => onSelect(a.id)}
                   className={cn(
-                    "cursor-pointer border-b border-row-divider align-top last:border-0 hover:bg-surface-2",
-                    on &&
-                      "bg-surface-2 shadow-[inset_3px_0_0_0_var(--primary)]",
+                    "scroll-mt-9 cursor-pointer border-b border-row-divider align-top last:border-0 hover:bg-surface-2",
+                    on && "bg-surface-2",
                   )}
                 >
-                  <td className="min-w-0 px-3 py-2">
+                  <td
+                    className={cn(
+                      "relative min-w-0 px-3 py-2",
+                      on &&
+                        "before:absolute before:inset-y-0 before:left-0 before:w-[3px] before:bg-primary",
+                    )}
+                  >
                     <button
                       type="button"
                       onKeyDown={(e) => move(e, a.id)}
@@ -123,6 +128,7 @@ export default function ApplicationsTable({
                     <StatusBadge
                       status={a.status}
                       selfReported={a.self_reported}
+                      className="h-auto whitespace-normal py-0.5 text-left leading-4"
                     />
                   </td>
                   <td className="px-3 py-2">
@@ -136,7 +142,7 @@ export default function ApplicationsTable({
                     >
                       {step.when}
                     </div>
-                    <div className="truncate text-[13px] text-muted-foreground">
+                    <div className="line-clamp-2 text-[13px] leading-4 text-muted-foreground">
                       {step.what}
                     </div>
                   </td>

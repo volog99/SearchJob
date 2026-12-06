@@ -105,7 +105,7 @@ describe("sottotitolo", () => {
       { ...base, status: "anteprima", sent_at: null },
     ]
     expect(summaryLine(apps, fmt, NOW)).toBe(
-      "3 inviate · 2 risposte: un colloquio il [2026-12-07] e un'offerta da valutare · 1 bozza da controllare",
+      "3 inviate · 2 risposte: un colloquio [2026-12-07] e un'offerta da valutare · 1 bozza da controllare",
     )
   })
   test("un colloquio già passato non si annuncia", () => {

@@ -18,7 +18,7 @@ import {
 } from "@/components/ui/sheet"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import { formatDateTime } from "@/lib/dates"
+import { formatWhen } from "@/lib/dates"
 import ApplicationPane from "./ApplicationPane"
 import ApplicationsTable from "./ApplicationsTable"
 import Board from "./Board"
@@ -55,6 +55,7 @@ export default function ApplicationsPage({
   const list = apps ?? []
   const [preview, setPreview] = useState<ApplicationOut | null>(null) // «Controlla e invia»
   const counts = countBy(list)
+  const offers = list.filter((a) => a.status === "offerta")
   const shown = list.filter((a) => inFilter(a, filter))
   // a destra c'è sempre una candidatura: quella dell'indirizzo, se è in questa vista, altrimenti la prima
   const selected = shown.find((a) => a.id === open) ?? shown[0] ?? null
@@ -73,7 +74,7 @@ export default function ApplicationsPage({
   )
 
   const skeleton = (
-    <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,40%)]">
+    <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_400px]">
       <div className="flex flex-col gap-2" aria-busy="true">
         {Array.from({ length: 6 }, (_, i) => (
           <Skeleton key={i} className="h-12 w-full" />
@@ -118,19 +119,28 @@ export default function ApplicationsPage({
         </div>
       )
     return (
-      <div className="grid min-h-0 flex-1 gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,40%)]">
+      <div className="grid min-h-0 flex-1 gap-4 lg:grid-cols-[minmax(0,1fr)_400px]">
         <ApplicationsTable
           apps={shown}
           selectedId={selected?.id ?? null}
           onSelect={(id) => onOpen(id)}
           footer={
-            <Link
-              to="/obblighi"
-              hash="registro"
-              className="underline underline-offset-4"
-            >
-              Registro delle attività
-            </Link>
+            <>
+              {offers.length > 1 && (
+                <Link
+                  to="/offerte"
+                  search={{
+                    ids: offers
+                      .slice(0, 4)
+                      .map((a) => a.id)
+                      .join(","),
+                  }}
+                  className="underline underline-offset-4"
+                >
+                  Confronta offerte ({Math.min(offers.length, 4)})
+                </Link>
+              )}
+            </>
           }
         />
         <aside
@@ -164,10 +174,15 @@ export default function ApplicationsPage({
         subtitle={
           loading && !apps
             ? "Carico le candidature…"
-            : summaryLine(list, formatDateTime) // mai «0 inviate» in attesa (G32)
+            : summaryLine(list, formatWhen) // mai «0 inviate» in attesa (G32)
         }
         actions={
           <>
+            <Button asChild variant="ghost">
+              <Link to="/obblighi" hash="registro">
+                Registro delle attività
+              </Link>
+            </Button>
             <Button asChild variant="outline">
               <Link to="/annunci">Candidati da un annuncio</Link>
             </Button>

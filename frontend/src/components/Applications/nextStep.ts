@@ -1,7 +1,7 @@
 // «Prossimo passo» di una candidatura (prototipo R8): una frase che dice che cosa fare adesso, calcolata dai dati
 // che il server già manda (stato, colloquio fissato, sollecito pronto, motivo del blocco). Mai un codice.
 import type { ApplicationOut } from "@/client"
-import { formatDateTime } from "@/lib/dates"
+import { formatDateTime, formatShort } from "@/lib/dates"
 
 type Step = Pick<
   ApplicationOut,
@@ -66,7 +66,7 @@ export function nextStepLines(
   )
   const interview = app.interview_at ? new Date(app.interview_at) : null
   if (interview && interview.getTime() >= now.getTime())
-    return { when: formatDateTime(app.interview_at as string), what, urgent }
+    return { when: formatShort(app.interview_at as string), what, urgent }
   if (["rifiutata", "ritirata"].includes(app.status))
     return { when: "—", what, urgent }
   if (app.sent_at && app.status === "inviata") {

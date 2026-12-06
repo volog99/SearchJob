@@ -9,7 +9,7 @@ import { type ApplicationOut, ApplicationsService } from "@/client"
 import PageHeader from "@/components/Common/PageHeader"
 import { Button } from "@/components/ui/button"
 import useCustomToast from "@/hooks/useCustomToast"
-import { formatDate, formatDateTime } from "@/lib/dates"
+import { formatDate, formatWhen } from "@/lib/dates"
 import { K } from "@/lib/queryKeys"
 import { handleError } from "@/utils"
 import Debrief from "./Debrief"
@@ -73,7 +73,7 @@ export default function InterviewPage({
       queryClient.invalidateQueries({ queryKey: [K.journal, profileId] })
     },
   })
-  const when = app.interview_at ? formatDateTime(app.interview_at) : null
+  const when = app.interview_at ? formatWhen(app.interview_at) : null
   const line = kindLine(app.interview_kind, app.interview_kind_why)
   const lacune = prep.data?.lacune ?? []
   const questionsToAsk = prep.data?.stipendio?.domande ?? []

@@ -85,7 +85,7 @@ describe("Candidature: due colonne", () => {
     const m = await mountInRouter(<ApplicationsPage {...base} />)
     expect(m.container.querySelector("h1")?.textContent).toBe("Candidature")
     expect(m.container.textContent).toContain(
-      "4 inviate · 3 risposte: un colloquio il",
+      "4 inviate · 3 risposte: un colloquio",
     )
     expect(texts(tabs(m.container, "Quali candidature"))).toEqual([
       "Tutte 5",

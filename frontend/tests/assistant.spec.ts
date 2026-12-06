@@ -210,8 +210,7 @@ test("simulazione colloquio", async ({ page }) => {
     ]
     return r.fulfill({ json: messages[messages.length - 1] })
   })
-  await page.goto("/candidature")
-  await page.getByRole("button", { name: "Dettagli Magazziniere" }).click()
+  await page.goto("/candidatura/colloquio/a1") // R8b: la simulazione sta nella pagina del colloquio
   await page.getByRole("button", { name: "Simula il colloquio" }).click()
   await page.getByRole("button", { name: "Inizia" }).click()
   await expect(page.getByText("Domanda 1?")).toBeVisible()
