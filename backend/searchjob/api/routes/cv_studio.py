@@ -25,7 +25,7 @@ from searchjob.cv.models import GeneratedCV
 from searchjob.cv.render import html_to_pdf, render_html, render_text
 from searchjob.cv.settings import CvSettings, load, photo_jpeg, photo_uri
 from searchjob.cv.versions import duplicate_version, owned_version
-from searchjob.documents.manage import DocumentInUse, delete_document
+from searchjob.documents.manage import DocumentInUse, delete_document, ensure_free
 from searchjob.documents.models import Document
 from searchjob.profiles import Sheet, manual
 from searchjob.profiles.contacts import effective_contacts
@@ -119,6 +119,9 @@ def remove_version(profile_id: uuid.UUID, cv_id: uuid.UUID, session: SessionDep,
         raise HTTPException(404, "Versione del CV non trovata")
     try:
         cv_id, doc_ids = cv.id, (cv.pdf_document_id, cv.docx_document_id)
+        for doc_id in doc_ids:  # prima si controllano tutti i file: niente versione cancellata a metà
+            if doc_id:
+                ensure_free(session, doc_id)
         for doc_id in doc_ids:
             doc = session.get(Document, doc_id) if doc_id else None
             if doc is not None:

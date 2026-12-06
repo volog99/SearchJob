@@ -1,9 +1,17 @@
 // Anteprima del CV mentre si scrive: HTML del modello in un iframe isolato (sandbox, nessuno script).
 // Il foglio è un A4 a grandezza reale ridotto in scala per entrare nella colonna: niente scorrimento
 // laterale, nemmeno a 390 px (piano M6).
+import { Maximize2 } from "lucide-react"
 import { useEffect, useRef, useState } from "react"
 
 import { CvService } from "@/client"
+import { Button } from "@/components/ui/button"
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogTitle,
+} from "@/components/ui/dialog"
 
 import { A4_HEIGHT, A4_WIDTH, type Style, sheetScale } from "./sheet"
 
@@ -23,7 +31,9 @@ export default function CvPreview({
   const [html, setHtml] = useState("")
   const [error, setError] = useState(false)
   const [width, setWidth] = useState(0)
+  const [big, setBig] = useState(false) // «Ingrandisci»: il foglio in scala ha il testo troppo piccolo
   const box = useRef<HTMLDivElement>(null)
+  const opener = useRef<HTMLButtonElement>(null)
   const draft = JSON.stringify({ style, sheet, settings })
   useEffect(() => {
     let stale = false // una risposta lenta di una bozza vecchia non deve coprire quella nuova
@@ -61,9 +71,22 @@ export default function CvPreview({
   const almostEmpty = !list("work") && !list("skills") && !list("education")
   return (
     <section className="flex min-w-0 flex-col gap-2">
-      <span className="text-[13px] text-muted-foreground">
-        Anteprima (si aggiorna mentre scrivi)
-      </span>
+      <div className="flex items-center justify-between gap-2">
+        <span className="text-[13px] text-muted-foreground">
+          Anteprima (si aggiorna mentre scrivi)
+        </span>
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          ref={opener}
+          aria-label="Ingrandisci l'anteprima"
+          onClick={() => setBig(true)}
+        >
+          <Maximize2 aria-hidden="true" />
+          Ingrandisci
+        </Button>
+      </div>
       {almostEmpty && (
         <span className="text-[13px] text-muted-foreground">
           Il CV è quasi vuoto: aggiungi esperienze, competenze e studi nel
@@ -93,6 +116,34 @@ export default function CvPreview({
           data-testid="anteprima-cv"
         />
       </div>
+      <Dialog open={big} onOpenChange={setBig}>
+        <DialogContent
+          className="flex max-h-[92vh] w-auto flex-col sm:max-w-[calc(100vw-2rem)]"
+          onCloseAutoFocus={(e) => {
+            e.preventDefault() // il focus torna su «Ingrandisci», non in cima alla pagina
+            opener.current?.focus()
+          }}
+        >
+          <DialogTitle>Anteprima del CV</DialogTitle>
+          <DialogDescription>
+            A grandezza naturale, come sul foglio A4. Esc per chiudere.
+          </DialogDescription>
+          <div
+            className="min-h-0 overflow-auto rounded-[10px] border border-border-strong bg-white" // colori-ok: foglio bianco voluto
+          >
+            <iframe
+              title="Anteprima del CV a grandezza naturale"
+              sandbox=""
+              srcDoc={html}
+              // fuori dal focus e dai clic: i tasti dentro un iframe non arrivano alla pagina, Esc non chiuderebbe
+              tabIndex={-1}
+              className="pointer-events-none block border-0 bg-white" // colori-ok: foglio bianco voluto
+              style={{ width: A4_WIDTH, height: A4_HEIGHT }}
+              data-testid="anteprima-cv-grande"
+            />
+          </div>
+        </DialogContent>
+      </Dialog>
     </section>
   )
 }

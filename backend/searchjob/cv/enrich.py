@@ -17,6 +17,21 @@ from searchjob.profiles.proposals import Proposal
 ROLE = "rafforza_cv"
 MAX_QUESTIONS, MAX_POINTS = 6, 4
 _NUMBER = re.compile(r"\d+(?:[.,]\d+)?")
+# numeri in lettere («centoventi», «duemila») e quantità vaghe («decine», «centinaia»): come le cifre, devono
+# venire dalla risposta o dalla voce. «un», «uno», «una» sono articoli e restano fuori.
+_NUMBER_WORD = re.compile(
+    r"(?:un|uno|una|due|tre|tré|quattro|cinque|sei|sette|otto|nove|dieci|undici|dodici|tredici|quattordici|"
+    r"quindici|sedici|diciassette|diciotto|diciannove|vent[i]?|trent[a]?|quarant[a]?|cinquant[a]?|sessant[a]?|"
+    r"settant[a]?|ottant[a]?|novant[a]?|cento|cent|mille|mila|milion[ei]|miliard[oi])+")
+_ARTICLES = {"un", "uno", "una"}
+_QUANTITY = re.compile(r"\b(?:decin[ae]|centinai[ao]|migliai[ao]|dozzin[ae])\b")
+# fatti che l'AI non può aggiungere: patenti, attestati, premi, titoli e mezzi o strumenti non citati
+_FACTS = [re.compile(p) for p in (
+    r"\bpatent", r"\bcertific", r"\battestat", r"\babilita", r"\bqualific", r"\blaure", r"\bdiplom",
+    r"\bmaster\b", r"\bcors[oi]\b", r"\bpremi", r"\bricono", r"\bencomi", r"\bpromo[sz]", r"\btitol[oi]\b",
+    r"\bvint[oaie]\b", r"\bvincit", r"\bcarrell", r"\bmulett", r"\btranspallet", r"\bgru\b", r"\bescavator",
+    r"\bfurgon", r"\bcamion", r"\bautocarr", r"\btrattor", r"\bruspa",r"\bpalmar", r"\bscanner",
+    r"\bterminal", r"\bgestional", r"\bsoftware", r"\bexcel\b", r"\bsap\b")]
 
 
 class Question(BaseModel):
@@ -63,9 +78,18 @@ def _norm(text: str) -> str:
 
 
 def _faithful(point: str, facts: str, master: Sheet) -> bool:
-    """Ogni numero del punto è nelle risposte o nella voce; nessun attestato, patente o anno inventato."""
+    """Ogni numero (in cifre o in lettere) e ogni quantità del punto è nelle risposte o nella voce; nessun
+    attestato, patente, premio, titolo, mezzo o anno inventato."""
     numbers = {n.replace(",", ".") for n in _NUMBER.findall(facts)}
     if any(n.replace(",", ".") not in numbers for n in _NUMBER.findall(point)):
+        return False
+    said, text = set(_norm(facts).split()), _norm(point)
+    for word in text.split():
+        if (word not in _ARTICLES and _NUMBER_WORD.fullmatch(word)) or _QUANTITY.fullmatch(word):
+            if word not in said:
+                return False
+    source = _norm(facts)
+    if any(p.search(text) and not p.search(source) for p in _FACTS):
         return False
     return not check_fidelity(master, point)
 

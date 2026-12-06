@@ -18,7 +18,7 @@ export default function PreviewControls({
   onSettings: (s: Settings) => void
   onPhoto: (file: File) => void
 }) {
-  const pages = settings.pages ?? 1
+  const pages = settings.pages ?? 2
   return (
     <div className="flex flex-col gap-2 text-sm">
       <div

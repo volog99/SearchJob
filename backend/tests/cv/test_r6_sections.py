@@ -21,7 +21,7 @@ EXTRA = {"projects": [{"title": "Riordino del magazzino", "text": "Nuova disposi
 def test_new_sections_are_in_the_order_and_empty_by_default() -> None:
     s = CvSettings()
     assert {"projects", "volunteer", "publications", "interests", "references", "custom"} <= set(s.order)
-    assert s.order[:6] == SECTION_ORDER[:6] and s.extra == {} and s.pages == 1
+    assert s.order[:6] == SECTION_ORDER[:6] and s.extra == {} and s.pages == 2  # aspetto di oggi per i CV già fatti
     ctx = build_context(SHEET, Contacts(), settings=s)  # type: ignore[arg-type]
     assert ctx["extras"] == []  # profilo senza sezioni nuove: nulla da mostrare
 

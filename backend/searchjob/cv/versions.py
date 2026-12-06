@@ -31,7 +31,8 @@ def duplicate_version(session: Session, profile: Any, cv: GeneratedCV) -> Genera
         ids[field] = (_store(session, profile.id, read_file(source.storage_path), _copy_name(source.original_name),
                              source.mime or "application/octet-stream").id if source is not None else None)
     copy = GeneratedCV(profile_id=profile.id, style=cv.style, lang=cv.lang, version=version, job_id=cv.job_id,
-                       purpose=cv.purpose, sheet_hash=cv.sheet_hash, report=dict(cv.report or {}), **ids)
+                       purpose=cv.purpose, sheet_hash=cv.sheet_hash, report=dict(cv.report or {}),
+                       pdf_document_id=ids["pdf_document_id"], docx_document_id=ids["docx_document_id"])
     session.add(copy)
     session.commit()
     session.refresh(copy)

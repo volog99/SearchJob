@@ -109,3 +109,20 @@ def test_ats_check_of_an_empty_profile_does_not_break(client: TestClient, normal
     db.commit()
     r = client.post(f"{API}/profiles/{pid}/cv/ats-check", headers=normal_user_token_headers, json={})
     assert r.status_code == 200 and "score" in r.json()
+
+
+def test_delete_stops_before_touching_anything_if_one_file_is_in_use(client: TestClient, normal_user_token_headers, db: Session, pid) -> None:  # type: ignore[no-untyped-def]
+    from searchjob.companies.models import Company, Outreach
+    cv = _make(client, normal_user_token_headers, pid)
+    company = Company(profile_id=uuid.UUID(pid), name="Magazzini Finti")
+    db.add(company)
+    db.commit()
+    db.add(Outreach(company_id=company.id, profile_id=uuid.UUID(pid), cv_document_id=uuid.UUID(cv["docx_document_id"]),
+                    status="queued"))
+    db.commit()
+    r = client.delete(f"{API}/profiles/{pid}/cv/{cv['id']}", headers=normal_user_token_headers)
+    assert r.status_code == 409
+    db.expire_all()  # il PDF libero viene prima del DOCX in uso: non deve sparire da solo
+    assert db.get(GeneratedCV, uuid.UUID(cv["id"])) is not None
+    assert db.get(Document, uuid.UUID(cv["pdf_document_id"])) is not None
+    assert db.get(Document, uuid.UUID(cv["docx_document_id"])) is not None

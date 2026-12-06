@@ -126,7 +126,8 @@ def html_to_pdf(html: str) -> bytes:
         try:
             page = new_page(browser)
             page.set_content(html, wait_until="load")
-            return page.pdf(format="A4", print_background=True, prefer_css_page_size=True)
+            pdf: bytes = page.pdf(format="A4", print_background=True, prefer_css_page_size=True)
+            return pdf
         finally:
             browser.close()
 

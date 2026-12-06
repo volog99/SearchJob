@@ -32,8 +32,8 @@ test("CV: sezione nuova, lingua con livello, modello per stampare, TXT e pagine"
     page.getByText("Due colonne: bello su carta", { exact: false }),
   ).toBeVisible()
   await expect(preview.getByText("Riordino del magazzino")).toBeVisible()
-  await page.getByRole("radio", { name: "2 pagine" }).click()
-  await expect(page.getByRole("radio", { name: "2 pagine" })).toBeChecked()
+  await page.getByRole("radio", { name: "1 pagina" }).click()
+  await expect(page.getByRole("radio", { name: "1 pagina" })).toBeChecked()
   const download = page.waitForEvent("download")
   await page.getByRole("button", { name: "Scarica TXT" }).click()
   const file = await download
@@ -51,7 +51,7 @@ test("CV: sezione nuova, lingua con livello, modello per stampare, TXT e pagine"
   await expect(page.getByLabel("Progetti: Nome del progetto 1")).toHaveValue(
     "Riordino del magazzino",
   )
-  await expect(page.getByRole("radio", { name: "2 pagine" })).toBeChecked()
+  await expect(page.getByRole("radio", { name: "1 pagina" })).toBeChecked()
 })
 
 test("CV: genera, duplica ed elimina una versione; leggibilità ATS con un clic", async ({
@@ -67,7 +67,9 @@ test("CV: genera, duplica ed elimina una versione; leggibilità ATS con un clic"
     { timeout: 30_000 }, // il primo PDF avvia Chromium: su Windows in CI supera i 5 secondi
   )
   await page.getByRole("button", { name: "Genera PDF e DOCX" }).click()
-  await expect(page.getByRole("button", { name: "Scarica PDF" })).toBeVisible()
+  await expect(page.getByRole("button", { name: "Scarica PDF" })).toBeVisible({
+    timeout: 30_000, // PDF e DOCX insieme: su Windows in CI superano i 5 secondi
+  })
   await page.getByRole("tab", { name: "Versioni" }).click()
   const rows = page.getByTestId("versioni-cv").getByRole("listitem")
   await expect(rows).toHaveCount(1)
@@ -180,4 +182,30 @@ test("«Rendi più concreto» chiede, non scrive senza risposta e mostra prima e
   await expect(dialog.getByTestId("punti-dopo")).toContainText(
     "dalla tua risposta",
   )
+})
+
+test("«Ingrandisci» mostra il CV a grandezza naturale e si chiude con Esc", async ({
+  page,
+}) => {
+  await newProfile(page, `Ingrandisci ${Date.now()}`)
+  await page.goto("/cv")
+  await expect(
+    page.getByRole("switch", { name: /^Foto/ }), // l'interruttore ha il nome dall'etichetta
+  ).toBeVisible()
+  await page.getByLabel("Titolo", { exact: true }).fill("Carrellista")
+  const open = page.getByRole("button", { name: "Ingrandisci l'anteprima" })
+  await open.focus()
+  await page.keyboard.press("Enter")
+  const dialog = page.getByRole("dialog", { name: "Anteprima del CV" })
+  await expect(dialog).toBeVisible()
+  const big = dialog.getByTestId("anteprima-cv-grande")
+  expect((await big.boundingBox())?.width ?? 0).toBeGreaterThanOrEqual(790)
+  await expect(
+    page
+      .frameLocator('[data-testid="anteprima-cv-grande"]')
+      .getByText("Carrellista"),
+  ).toBeVisible()
+  await page.keyboard.press("Escape")
+  await expect(dialog).toBeHidden()
+  await expect(open).toBeFocused()
 })

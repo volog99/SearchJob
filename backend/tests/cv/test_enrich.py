@@ -109,3 +109,24 @@ def test_concrete_point_without_the_number_is_not_written(db: Session, monkeypat
     profile, fake = _setup(db, monkeypatch, [invented], sheet=TWO)
     result = write_points(db, profile, [Answer(esperienza="exp_1", domanda="Quanti colli?", risposta="molti")])
     assert result.proposals == [] and result.discarded == 1  # il numero non è nella risposta: scartato dalla fedeltà
+
+
+@pytest.mark.parametrize("point", [
+    "Caricati centoventi pallet a turno",  # numero in lettere
+    "Seguiti oltre cento clienti",  # quantificatore
+    "Gestite decine di consegne al giorno",
+    "Ottenuta la patente del carrello elevatore",  # fatto nuovo: patente e mezzo
+    "Premiato come dipendente dell'anno",  # fatto nuovo: premio
+])
+def test_concrete_point_with_invented_words_is_not_written(db: Session, monkeypatch, point: str) -> None:  # type: ignore[no-untyped-def]
+    profile, _ = _setup(db, monkeypatch, [{"punti": [point]}])
+    result = write_points(db, profile, [Answer(esperienza="exp_0", domanda="Quanti pallet?", risposta="boh, tanti")])
+    assert result.proposals == [] and result.discarded == 1
+
+
+def test_concrete_point_faithful_to_the_answer_is_written(db: Session, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    point = "Caricati centoventi pallet a turno con il carrello elevatore"
+    profile, _ = _setup(db, monkeypatch, [{"punti": [point]}])
+    answer = Answer(esperienza="exp_0", domanda="Quanti pallet?", risposta="centoventi a turno, col carrello elevatore")
+    result = write_points(db, profile, [answer])
+    assert result.discarded == 0 and result.proposals[0].patch["value"]["highlights"][-1] == point

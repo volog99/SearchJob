@@ -28,7 +28,7 @@ class CvSettings(BaseModel):
     photo: bool = False
     photo_document_id: uuid.UUID | None = None
     confirmed: list[str] = []  # «Lo so fare» dal controllo ATS: il coach dei colloqui aiuta a dimostrarle
-    pages: Literal[1, 2] = 1  # 1 = impaginazione compatta, 2 = respiro
+    pages: Literal[1, 2] = 2  # 1 = impaginazione compatta, 2 = respiro (aspetto di prima di R6)
     extra: dict[str, list[ExtraItem]] = {}  # progetti, volontariato, pubblicazioni, interessi, referenze, libera
 
     @field_validator("order")
