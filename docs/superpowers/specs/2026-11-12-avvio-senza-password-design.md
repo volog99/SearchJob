@@ -65,8 +65,8 @@ avviso, che diventa più esplicito («chiunque nella rete vede i tuoi dati: ness
   il messaggio con «Reimposta le chiavi»: il file illeggibile resta da parte (`keys.key.illeggibile-<data>`), le
   chiavi si tolgono e si riaggiungono. `/vault/unlock` e `/vault/setup` non rispondono mai 500 per questo. Per cambiare PC
   si usa il backup (porta la chiave dentro l'archivio cifrato).
-- **Ritorno alla versione precedente: non supportato in R9.** `Vault.downgrade_keys_tier()` esiste e ha un test, ma
-  nessuno script la chiama: chi torna indietro trova le chiavi cifrate con `keys.key` e dovrà riaggiungerle. Lo script
-  documentato è in R9b.
+- **Ritorno alla versione precedente (R9b):** `python -m searchjob ritorno-chiavi` (da `backend/`, app spenta) riporta le
+  chiavi al formato che la versione precedente legge, cifrate con la chiave della cassaforte. Serve la cassaforte aperta
+  con la chiave protetta di questo account; altrimenti dice di aprirla dall'app e non tocca nulla. Prima si fa un backup.
 - Il ripristino di un backup mette da parte le chiavi (`*.restore`) e le applica insieme al database, copiando le
   attuali in `data/backup/<data>_prima-del-ripristino`.

@@ -33,9 +33,11 @@ import {
   SidebarProvider,
   SidebarTrigger,
 } from "@/components/ui/sidebar"
-import { autoLogin, isLoggedIn } from "@/hooks/useAuth"
+import useAuth, { autoLogin, isLoggedIn } from "@/hooks/useAuth"
+import { confirmCloseHandler } from "@/lib/confirmClose"
 import { pageTitleOf } from "@/lib/pageTransition"
 import { OPEN_ASSISTANT, OPEN_PALETTE, OPEN_SHORTCUTS } from "@/lib/shortcuts"
+import { applyTextSize, readTextSize } from "@/lib/textSize"
 import { cn } from "@/lib/utils"
 
 // pesanti e aperti di rado: si scaricano solo al primo uso (P1)
@@ -84,6 +86,12 @@ function Layout() {
     const open = () => setAssistantOpen(true) // dalla palette dei comandi
     window.addEventListener(OPEN_ASSISTANT, open)
     return () => window.removeEventListener(OPEN_ASSISTANT, open)
+  }, [])
+  const { user } = useAuth()
+  useEffect(() => applyTextSize(readTextSize(user?.id)), [user?.id])
+  useEffect(() => {
+    window.addEventListener("beforeunload", confirmCloseHandler)
+    return () => window.removeEventListener("beforeunload", confirmCloseHandler)
   }, [])
   useShortcuts() // Ctrl+K, «g» + lettera, «/», «?» (spec 2026-11-11 §5.1)
   const paletteMounted = useMountedOn(OPEN_PALETTE)

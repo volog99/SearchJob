@@ -97,3 +97,30 @@ def test_each_request_starts_without_the_previous_user() -> None:
 
 def test_tests_never_write_the_real_log() -> None:
     assert settings.SERVER_LOG is False  # conftest.py: nessun file in data/ durante i test
+
+
+def test_console_handlers_of_uvicorn_never_print_a_key(log_path: Path) -> None:
+    """Il traceback che uvicorn scrive su stderr passa dallo stesso filtro del file: nessuna chiave, nemmeno senza prefisso."""
+    import io
+
+    from searchjob.core import redact
+
+    secret = "BSAq1w2e3r4t5y6u7i8o9p0zxcvbnmQW"
+    redact.remember(secret)
+    stream = io.StringIO()
+    console = logging.StreamHandler(stream)
+    console.setFormatter(logging.Formatter("%(levelname)s: %(message)s"))
+    target = logging.getLogger("uvicorn.error")
+    target.addHandler(console)
+    try:
+        logs.setup_server_log()
+        try:
+            raise RuntimeError(f"chiamata fallita con {secret} e sk-abcdefghijklmnop1234")
+        except RuntimeError:
+            target.exception("Exception in ASGI application")
+    finally:
+        target.removeHandler(console)
+        redact.forget_all()
+    out = stream.getvalue()
+    assert "Traceback" in out and "chiamata fallita" in out
+    assert secret not in out and "sk-abcdefghijklmnop1234" not in out
