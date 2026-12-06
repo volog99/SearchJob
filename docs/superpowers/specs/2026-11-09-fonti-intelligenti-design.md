@@ -70,7 +70,7 @@ ricetta avviene a ogni lettura (§ 4.3). Una fonte "Da aggiornare" resta in paus
 un avviso con il costo stimato della riscrittura; la riscrittura parte solo dopo la conferma.
 
 ### 3.4 Portali che vietano la lettura
-Lista in `jobs/data/blocked_portals.yaml` (Indeed, LinkedIn, InfoJobs, Monster, Glassdoor…).
+Lista in `jobs/data/blocked_portals.yaml` (Indeed, LinkedIn, Monster, Glassdoor…).
 Vengono proposti come fonte "via avviso email" con la guida della Fase 2.
 
 ## 4. Ricetta di lettura

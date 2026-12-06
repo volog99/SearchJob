@@ -9,17 +9,8 @@ del colloquio è il campo data del progetto con l'ora in un menu (niente `dateti
 fondo, sotto una linea; l'elenco a 1366×768 ha 8 px in meno sopra le linguette (la settima riga finisce a 47 px dalla
 barra di stato). Immagini rifatte in `docs/prove/ridisegno/R8/`.
 
-Non chiusi qui:
-
-| Punto del voto | Perché non qui | Dove |
-| --- | --- | --- |
-| Campo data del colloquio ancora del browser (con «gg/mm/aaaa» quando è vuoto) | il progetto non ha un selettore di date proprio; tutti i campi data (Aggiungi, richiami) usano lo stesso campo del browser. Un selettore nuovo vale per tutta l'app, non per una pagina | da decidere insieme alla tappa del selettore di date, se il capo lo vuole |
-| Orario del colloquio solo a mezz'ore (07:00-21:00) | scelta per evitare il campo nativo; un orario già salvato fuori griglia resta visibile | se serve, orario libero in R8b con la sottopagina del colloquio |
-| Dettaglio in due colonne fisse, linguette «Tutte, Da fare, In attesa, Chiuse» | cambia ogni E2E delle Candidature e la Bacheca | R8b |
-| Campo «Nota» della candidatura fatta fuori | serve una colonna e una migrazione | R8b |
-| Da solo con limiti, tipo ed esito del colloquio, copia dell'annuncio (F26), fine dello stato «segnata da te» (F24), sottopagine colloquio e offerta | funzioni nuove | R8b (già nel piano) |
-| Pannello della bozza al 40% della larghezza | dipende dall'impianto a due colonne | R8b |
-| Prova dei pulsanti dell'anteprima a 32 px | controllata a occhio nella nuova immagine `anteprima-dopo.png`: dimensione normale, niente da cambiare | chiuso |
+Non chiusi qui: tutti i punti sono passati in R8b (06/12/2026), con il criterio del voto finale, in
+`docs/design/migliorie/R8b-lista.md`.
 
 
 ## palette
@@ -32,6 +23,32 @@ Non chiusi qui:
   pulsante di chiusura in alto a destra. Da sistemare nella tappa dell'Assistente, non qui.
 - **«Cerco…» nella palette:** compare anche durante l'attesa prima della richiesta (`isSearching`), non solo a
   richiesta in volo; prova `palette-firma.test.tsx`.
+
+## R10 — da chiudere (voci rimaste aperte da R8b, decisione della regia del 06/12/2026)
+
+Queste voci si chiudono in R10, non in tappe nuove. Nessuna rompe un flusso: dove la funzione non c'è,
+il riquadro manca (nessun pulsante morto) e nulla parte da solo.
+
+| Voce | Perché non fatta |
+| --- | --- |
+| 8 «Da solo» (F20-F22): impostazioni, limiti, annullamento a 10 minuti (flusso 8, non costruito) | senza un motore degli invii in coda non si prova che nulla parta in automatico; resta spento. Quando si costruisce serve il test «zero invii senza ok» |
+| 9 (F24) «Inviata (segnata da te)» che si chiude con l'email | serve la lettura della posta |
+| F26 copia intera dell'annuncio nella pagina | il link «copia salvata il …» c'è; la copia intera no |
+| «Chi conosco qui» | nessun dato di rete |
+| 22 Aziende, 23 agenzie e mappe ATS (F45-F47) | non ridisegnate: pagine funzionanti con lo stile precedente |
+| 24 Contatti a due colonne | non ridisegnata |
+| R9c «Riprova adesso» per una fonte in errore | `run_search` gira per profilo, non per fonte: serve un parametro `source_id` e un lavoro in coda con il suo stato (backend nuovo) |
+| R9c «Frequenza» per fonte | il backend ha una sola frequenza globale; un campo per fonte tocca `Source.config`, lo scheduler e le impostazioni di R9b |
+| R9c «Limite richieste» per fonte | nessun limite per fonte nel backend: campo nuovo, lettura nel giro di ricerca e controlli, con test |
+| R9c immagini «dopo» a 1366×768 (`docs/prove/ridisegno/R9c/`) | immagini R9c da rifare: servono backend e Vite insieme con un profilo finto di fonti rotte (due server, oltre il limite di uno); il critico ha giudicato dal codice |
+| 25 grafica del Registro | aggiunte le righe di colloquio, offerta e candidature fuori; la grafica non è stata toccata |
+
+Chiusi nel secondo giro (06/12/2026): «Simula 10 minuti» in testata, tipo come barra unita, confronto delle offerte su
+tre colonne con il migliore evidenziato, «Prossimo passo» su una riga e Canale intero, «Chi chiama» con nome, email e
+telefono, campo RAL salvato, riquadri vuoti con «Prepara» o «Collega un'AI». Chiusi nel terzo giro: tipo del colloquio
+con un solo campo «Perché questo tipo», «Prossimo passo» a capo su due righe senza ellissi, spazio in fondo al
+dettaglio. Non fatto di proposito: «Prepara» automatico al primo ingresso, perché spenderebbe soldi (AI in cloud) senza
+un clic dell'utente.
 
 ## R9 (chiavi, spesa AI, agenda, criteri): critico 8/8/8, senza bloccanti
 

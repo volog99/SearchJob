@@ -98,13 +98,13 @@ function Card({
           <CalendarClock className="size-4" aria-label="Colloquio fissato" />
         )}
       </div>
-      <div className="flex gap-1">
+      <div className="flex flex-wrap gap-1">
         <label className="sr-only" htmlFor={`sposta-${app.id}`}>
           Sposta in
         </label>
         <select
           id={`sposta-${app.id}`}
-          className="h-8 flex-1 rounded-md border bg-background px-1 text-xs"
+          className="h-8 min-w-24 flex-1 rounded-md border bg-background px-1 text-xs"
           value=""
           onChange={(e) => e.target.value && onMove(e.target.value as ColumnId)}
         >

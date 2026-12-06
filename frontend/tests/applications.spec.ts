@@ -73,7 +73,6 @@ test("invia sollecito una volta", async ({ page }) => {
     },
   ])
   await page.goto("/candidature")
-  await page.getByRole("button", { name: "Dettagli Magazziniere" }).click()
   await page
     .getByLabel("Testo del sollecito")
     .fill("Buongiorno, testo rivisto.")
@@ -97,7 +96,6 @@ test("scarica ics", async ({ page }) => {
     },
   ])
   await page.goto("/candidature")
-  await page.getByRole("button", { name: "Dettagli Magazziniere" }).click()
   const download = page.waitForEvent("download")
   await page.getByRole("button", { name: "Scarica evento calendario" }).click()
   expect((await download).suggestedFilename()).toMatch(/\.ics$/)
@@ -109,7 +107,6 @@ test("stato modificato a mano", async ({ page }) => {
     { ...BASE, id: "a4", status: "inviata" },
   ])
   await page.goto("/candidature")
-  await page.getByRole("button", { name: "Dettagli Magazziniere" }).click()
   const stato = page.getByRole("combobox", { name: "Stato" })
   await stato.waitFor()
   await stato.click()

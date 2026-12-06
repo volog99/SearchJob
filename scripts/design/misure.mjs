@@ -91,5 +91,19 @@ await page.locator('a[href="/annunci"]').first().click()
 await page.waitForTimeout(3000)
 page.off("request", countBack)
 
-console.log(JSON.stringify({ firstJs, profileRequestsPerMinute: perMinute, revisitRequests: back }))
+// 4. Tempo di caricamento per pagina (mediana di PAGE_RUNS giri, da goto a rete ferma). Tappa 0 della pulizia.
+const PAGE_RUNS = Number(process.env.PAGE_RUNS ?? 5)
+const pageLoadMs = {}
+for (const path of ["/", "/annunci", "/profilo", "/candidature", "/settings"]  // Impostazioni) {
+  const times = []
+  for (let i = 0; i < PAGE_RUNS; i++) {
+    const t0 = Date.now()
+    await page.goto(`${WEB}${path}`, { waitUntil: "networkidle" })
+    times.push(Date.now() - t0)
+  }
+  times.sort((a, b) => a - b)
+  pageLoadMs[path] = times[Math.floor(times.length / 2)]
+}
+
+console.log(JSON.stringify({ firstJs, profileRequestsPerMinute: perMinute, revisitRequests: back, pageLoadMs }))
 await browser.close()

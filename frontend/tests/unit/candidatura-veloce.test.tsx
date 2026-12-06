@@ -1,6 +1,6 @@
-// Collaudo C0d (precisazione del capo del 05/12/2026): «Candidatura veloce» apre subito la finestra nella stessa
-// pagina, anche mentre CV e lettera si preparano; la finestra mostra la candidatura completa e chiede «Confermi
-// l'invio?». «Conferma» invia, «Annulla» ed Esc non inviano nulla. Servizi finti: nessuna richiesta vera.
+// «Candidati» (R8b, scelta A del capo, 06/12/2026): il clic crea SOLO la bozza e resta dov'è, senza aprire finestre
+// e senza inviare nulla. L'invio parte da «Conferma» nella finestra dell'anteprima, che mostra la candidatura completa
+// (collaudo C0d). Servizi finti: nessuna richiesta vera.
 import {
   afterAll,
   afterEach,
@@ -9,7 +9,7 @@ import {
   expect,
   test,
 } from "bun:test"
-import { act } from "react"
+import { act, useState } from "react"
 
 import {
   type ApplicationOut,
@@ -21,17 +21,26 @@ import { flush, mountInRouter } from "./router"
 
 let JobDetail: typeof import("../../src/components/Jobs/JobDetail").default
 let TopJobs: typeof import("../../src/components/Dashboard/TopJobs").default
+let SendPreviewDialog: typeof import("../../src/components/Applications/SendPreviewDialog").default
+let draftMessage: typeof import("../../src/components/Applications/useQuickApply").draftMessage
 
 beforeAll(async () => {
   registerDom()
   JobDetail = (await import("../../src/components/Jobs/JobDetail")).default
   TopJobs = (await import("../../src/components/Dashboard/TopJobs")).default
+  SendPreviewDialog = (
+    await import("../../src/components/Applications/SendPreviewDialog")
+  ).default
+  draftMessage = (
+    await import("../../src/components/Applications/useQuickApply")
+  ).draftMessage
 })
 afterAll(unregisterDom)
 
 const original = {
   apply: ApplicationsService.apply,
   send: ApplicationsService.send,
+  confirm: ApplicationsService.confirm,
 }
 afterEach(() => {
   Object.assign(ApplicationsService, original)
@@ -151,35 +160,64 @@ function sendSpy(out: Partial<ApplicationOut> = { status: "inviata" }) {
   return sent
 }
 
-async function openFromDetail() {
-  const view = await mountInRouter(
-    <JobDetail item={ITEM} profileId="p" threshold={60} />,
+function Host({
+  app,
+  preparing = false,
+}: {
+  app: ApplicationOut | null
+  preparing?: boolean
+}) {
+  const [open, setOpen] = useState(true)
+  return open ? (
+    <SendPreviewDialog
+      app={app}
+      preparing={preparing}
+      profileId="p"
+      onClose={() => setOpen(false)}
+    />
+  ) : (
+    <button type="button" onClick={() => setOpen(true)}>
+      Riapri
+    </button>
   )
-  const quick = button(view.container, "Candidatura veloce")
-  expect(quick).toBeDefined()
-  act(() => quick?.click())
+}
+
+async function openDialog(app: ApplicationOut | null, preparing = false) {
+  const view = await mountInRouter(<Host app={app} preparing={preparing} />)
   await flush()
   return view
 }
 
-describe("Candidatura veloce: la finestra si apre subito", () => {
-  test("dal dettaglio dell'annuncio: attesa visibile, poi l'anteprima; nessun invio", async () => {
+describe("«Candidati» crea solo la bozza", () => {
+  test("dal dettaglio dell'annuncio: una sola richiesta di bozza, nessuna finestra, nessun invio", async () => {
     const apply = heldApply()
     const sent = sendSpy()
-    const view = await openFromDetail()
-    expect(dialog()?.textContent).toContain("Preparo CV e lettera")
-    expect(button(dialog() as HTMLElement, "Conferma")?.disabled).toBe(true)
+    let confirmed = 0
+    ApplicationsService.confirm = (() => {
+      confirmed += 1
+      return asData(EMAIL)
+    }) as never
+    const view = await mountInRouter(
+      <JobDetail item={ITEM} profileId="p" threshold={60} />,
+    )
+    const quick = button(view.container, "Candidati")
+    expect(quick).toBeDefined()
+    act(() => quick?.click())
+    act(() => quick?.click()) // doppio clic: una richiesta sola
+    await flush()
+    expect(dialog()).toBeNull() // il clic non apre nessuna finestra
     apply.release(EMAIL)
     await flush()
-    expect(dialog()?.textContent).toContain("Confermi l'invio?")
-    expect(dialog()?.textContent).toContain("hr@logistica-finta.example")
+    expect(dialog()).toBeNull()
     expect(apply.calls()).toBe(1)
-    expect(sent).toEqual([])
+    expect(sent).toEqual([]) // senza «Conferma» non parte nessun invio
+    expect(confirmed).toBe(0)
     view.unmount()
   })
 
-  test("da «Migliori annunci nuovi» del Pannello: stessa finestra, senza passare dagli Annunci", async () => {
+  test("da «Migliori annunci nuovi» del Pannello: stessa bozza, senza passare dagli Annunci", async () => {
     const apply = heldApply()
+    const sent = sendSpy()
     const view = await mountInRouter(
       <TopJobs
         profileId="p"
@@ -193,27 +231,69 @@ describe("Candidatura veloce: la finestra si apre subito", () => {
         ]}
       />,
     )
-    const quick = button(view.container, "Candidatura veloce")
+    const quick = button(view.container, "Candidati")
     expect(quick).toBeDefined()
     act(() => quick?.click())
     await flush()
-    expect(dialog()?.textContent).toContain("Preparo CV e lettera")
     apply.release(EMAIL)
     await flush()
-    expect(dialog()?.textContent).toContain("Confermi l'invio?")
+    expect(apply.calls()).toBe(1)
+    expect(dialog()).toBeNull()
+    expect(sent).toEqual([])
+    view.unmount()
+  })
+
+  test("un annuncio con la bozza già pronta porta a «Controlla e invia», non ne crea un'altra", async () => {
+    const apply = heldApply()
+    const view = await mountInRouter(
+      <JobDetail
+        item={ITEM}
+        profileId="p"
+        threshold={60}
+        applied="anteprima"
+      />,
+    )
+    expect(button(view.container, "Candidati")).toBeUndefined()
+    expect(view.container.textContent).toContain("Controlla e invia")
+    expect(apply.calls()).toBe(0)
+    view.unmount()
+  })
+
+  test("l'avviso dice che non è partito nulla; se la bozza si ferma dice perché", () => {
+    expect(draftMessage(EMAIL)).toContain("Non è partito nulla")
+    expect(draftMessage(EMAIL)).toContain("Carrellista finto")
+    expect(
+      draftMessage({
+        ...EMAIL,
+        status: "serve_intervento",
+        reason: "Configura l'account email in Impostazioni",
+      }),
+    ).toContain("ferma: Configura l'account email in Impostazioni")
+    expect(
+      draftMessage({
+        ...EMAIL,
+        status: "inviata",
+        sent_at: "2026-12-05T10:00:00Z",
+      }),
+    ).toContain("già una candidatura inviata")
+  })
+})
+
+describe("La finestra: attesa e motivo", () => {
+  test("mentre la bozza si prepara l'attesa è visibile e «Conferma» è spento", async () => {
+    const view = await openDialog(null, true)
+    expect(dialog()?.textContent).toContain("Preparo CV e lettera")
+    expect(button(dialog() as HTMLElement, "Conferma")?.disabled).toBe(true)
     view.unmount()
   })
 
   test("se la preparazione si ferma, il motivo resta nella finestra", async () => {
-    const apply = heldApply()
-    const view = await openFromDetail()
-    apply.release({
+    const view = await openDialog({
       ...EMAIL,
       status: "serve_intervento",
       reason: "Configura l'account email in Impostazioni",
       preview: null,
     })
-    await flush()
     expect(dialog()?.textContent).toContain(
       "Serve il tuo intervento: Configura l'account email in Impostazioni",
     )
@@ -224,8 +304,7 @@ describe("Candidatura veloce: la finestra si apre subito", () => {
 
 describe("La finestra mostra la candidatura completa e chiede conferma", () => {
   test("email: destinatario, oggetto, testo e ogni allegato con ruolo e tipo", async () => {
-    ApplicationsService.apply = (() => asData(EMAIL)) as never
-    const view = await openFromDetail()
+    const view = await openDialog(EMAIL)
     const text = dialog()?.textContent ?? ""
     for (const part of [
       "Confermi l'invio?",
@@ -248,8 +327,7 @@ describe("La finestra mostra la candidatura completa e chiede conferma", () => {
   })
 
   test("modulo web: pagina, lettera, file caricati e dati compilati", async () => {
-    ApplicationsService.apply = (() => asData(FORM)) as never
-    const view = await openFromDetail()
+    const view = await openDialog(FORM)
     const text = dialog()?.textContent ?? ""
     for (const part of [
       "https://lavora.logistica-finta.example/candidati",
@@ -264,9 +342,8 @@ describe("La finestra mostra la candidatura completa e chiede conferma", () => {
   })
 
   test("«Conferma» invia proprio l'anteprima mostrata", async () => {
-    ApplicationsService.apply = (() => asData(EMAIL)) as never
     const sent = sendSpy()
-    const view = await openFromDetail()
+    const view = await openDialog(EMAIL)
     act(() => button(dialog() as HTMLElement, "Conferma")?.click())
     await flush()
     expect(sent).toEqual([{ preview_id: EMAIL.preview?.id }])
@@ -275,12 +352,11 @@ describe("La finestra mostra la candidatura completa e chiede conferma", () => {
   })
 
   test("un invio non riuscito mostra il motivo nella finestra", async () => {
-    ApplicationsService.apply = (() => asData(EMAIL)) as never
     sendSpy({
       status: "serve_intervento",
       reason: "Annuncio non più disponibile",
     })
-    const view = await openFromDetail()
+    const view = await openDialog(EMAIL)
     act(() => button(dialog() as HTMLElement, "Conferma")?.click())
     await flush()
     expect(dialog()?.textContent).toContain(
@@ -290,13 +366,12 @@ describe("La finestra mostra la candidatura completa e chiede conferma", () => {
   })
 
   test("durante l'invio Annulla ed Esc non chiudono: l'esito resta nella finestra", async () => {
-    ApplicationsService.apply = (() => asData(EMAIL)) as never
     let release: (out: ApplicationOut) => void = () => {}
     ApplicationsService.send = (() =>
       new Promise((resolve) => {
         release = (out) => resolve({ data: out } as never)
       })) as never
-    const view = await openFromDetail()
+    const view = await openDialog(EMAIL)
     act(() => button(dialog() as HTMLElement, "Conferma")?.click())
     await flush()
     expect(button(dialog() as HTMLElement, "Annulla")?.disabled).toBe(true)
@@ -322,14 +397,12 @@ describe("La finestra mostra la candidatura completa e chiede conferma", () => {
   })
 
   test("il titolo segue lo stato: una candidatura già inviata non è «non inviata»", async () => {
-    ApplicationsService.apply = (() =>
-      asData({
-        ...EMAIL,
-        status: "inviata",
-        sent_at: "2026-12-05T10:00:00Z",
-        preview: null,
-      })) as never
-    const view = await openFromDetail()
+    const view = await openDialog({
+      ...EMAIL,
+      status: "inviata",
+      sent_at: "2026-12-05T10:00:00Z",
+      preview: null,
+    })
     expect(dialog()?.querySelector("h2")?.textContent).toBe(
       "Candidatura inviata",
     )
@@ -337,13 +410,12 @@ describe("La finestra mostra la candidatura completa e chiede conferma", () => {
   })
 
   test("«Annulla» ed Esc chiudono senza inviare", async () => {
-    ApplicationsService.apply = (() => asData(EMAIL)) as never
     const sent = sendSpy()
-    const view = await openFromDetail()
+    const view = await openDialog(EMAIL)
     act(() => button(dialog() as HTMLElement, "Annulla")?.click())
     await flush()
     expect(dialog()).toBeNull()
-    act(() => button(view.container, "Candidatura veloce")?.click())
+    act(() => button(view.container, "Riapri")?.click())
     await flush()
     expect(dialog()).not.toBeNull()
     act(() => {

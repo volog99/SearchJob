@@ -10,7 +10,7 @@ from searchjob.jobs.webpolicy import host, never_read
 
 DIRECTORIES = ("paginegialle.it", "paginebianche.it", "virgilio.it", "tripadvisor.", "facebook.com", "wikipedia.org",
                "infobel.", "cylex.", "kompass.", "europages.", "registroimprese.it", "ufficiocamerale.it",
-               "reportaziende.it", "aziende.it", "atoka.", "infojobs.it", "subito.it")
+               "reportaziende.it", "aziende.it", "atoka.", "subito.it")
 
 
 def _name(title: str) -> str:

@@ -18,7 +18,7 @@ def test_report_writes_progress_detail_and_steps(db: Session) -> None:
         with Session(tasks._engine()) as s:  # visibile mentre il lavoro è in corso
             t = s.exec(select(tasks.Task).where(tasks.Task.kind == "prova.avanzamento")).all()[-1]
             seen.append((t.progress, t.detail))
-        tasks.report(70, "Fonte 2 di 3: InfoJobs — 5 annunci")
+        tasks.report(70, "Fonte 2 di 3: Jooble — 5 annunci")
         return {"ok": True}
 
     tasks.register("prova.avanzamento", work)
@@ -29,7 +29,7 @@ def test_report_writes_progress_detail_and_steps(db: Session) -> None:
     assert seen == [(30, "Fonte 1 di 3: Indeed — 12 annunci")]
     assert done.status == "done" and done.progress == 100  # type: ignore[union-attr]
     assert [s["detail"] for s in done.steps] == ["Fonte 1 di 3: Indeed — 12 annunci",  # type: ignore[union-attr]
-                                                 "Fonte 2 di 3: InfoJobs — 5 annunci", "Fatto"]
+                                                 "Fonte 2 di 3: Jooble — 5 annunci", "Fatto"]
 
 
 def test_report_outside_a_task_is_harmless() -> None:

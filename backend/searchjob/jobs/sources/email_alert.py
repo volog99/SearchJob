@@ -33,8 +33,6 @@ SENDERS: dict[str, tuple[str, re.Pattern[str], re.Pattern[str]]] = {
                    re.compile(r"[?&](?:jk|vjk)=([a-f0-9]+)", re.I)),
     "indeed.it": ("indeed", re.compile(r"indeed\.[a-z.]+/(?:rc/clk|viewjob|m/viewjob|pagead/clk)|[?&]jk=", re.I),
                   re.compile(r"[?&](?:jk|vjk)=([a-f0-9]+)", re.I)),
-    "infojobs.it": ("infojobs", re.compile(r"infojobs\.it/.+/of-i[a-z0-9]+", re.I),
-                    re.compile(r"/of-i([a-z0-9]+)", re.I)),
     "jobrapido.com": ("jobrapido", re.compile(r"jobrapido\.com/(?:jobpreview|.*[?&]advId=)", re.I),
                       re.compile(r"(?:jobpreview/|advId=)(\d+)", re.I)),
     "subito.it": ("subito", re.compile(r"subito\.it/offerte-lavoro/", re.I),
