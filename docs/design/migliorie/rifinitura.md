@@ -42,7 +42,6 @@ il riquadro manca (nessun pulsante morto) e nulla parte da solo.
 | R9c «Limite richieste» per fonte | nessun limite per fonte nel backend: campo nuovo, lettura nel giro di ricerca e controlli, con test |
 | R9c immagini «dopo» a 1366×768 (`docs/prove/ridisegno/R9c/`) | immagini R9c da rifare: servono backend e Vite insieme con un profilo finto di fonti rotte (due server, oltre il limite di uno); il critico ha giudicato dal codice |
 | R9d immagini a 1366×768 (`docs/prove/ridisegno/R9d/`) | non fatte: servono backend, Vite e Chromium insieme con un profilo finto di fonti da remoto con conteggi; da rifare in R10 con memoria libera |
-| R9d robots.txt «solo informazione» | l'interruttore «Rispetto di robots.txt» resta acceso di serie (spegnerlo richiede conferma): la scheda della fonte non mostra ancora l'esito di robots.txt; da decidere con il capo se spegnerlo di serie |
 | R9d fuso orario (F58) | contato solo dove l'API lo dà (Himalayas, `timezoneRestrictions`); le altre fonti non lo espongono, quindi per loro quel motivo non esiste |
 | 25 grafica del Registro | aggiunte le righe di colloquio, offerta e candidature fuori; la grafica non è stata toccata |
 
