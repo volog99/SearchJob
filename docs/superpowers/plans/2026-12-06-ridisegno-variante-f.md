@@ -252,6 +252,19 @@ Con questa assegnazione R5/R6/R7 e R8/R9 non hanno file scritti da due tappe.
 | R8b | — | proposta approvata da Carlo il 06/12/2026. File: `components/Applications/*` (due colonne con linguette Tutte, Da fare, In attesa, Chiuse; «Candidati» che crea solo la bozza, con un test che senza conferma non parte nessun invio), `components/Companies/*`, `components/Contacts/*`, `components/Offers/*`, `components/Obligations/*` (solo grafica), le sottopagine `routes/_layout/candidatura/colloquio.$id.tsx` e `offerta.$id.tsx`; backend: «Da solo» con limiti 3/75 e email trattenuta 10 minuti (F20-F22), `applications/mail_check.py` per la fine di «segnata da te» (F24), copia dell'annuncio (F26), tipo ed esito del colloquio e campo «Nota» (F31, migrazione), «rispetto al mercato» (F32-F33), agenzie, «Chi conosco qui», mappe ATS (F45-F47) |
 | R10 | — | — |
 
+### Orari delle tappe (regola del capo, 06/12/2026)
+Ogni tappa ha l'ora di inizio e l'ora di fine prevista, lette con `date`; se una tappa supera la fine prevista si scrive la causa vera e il rimedio.
+
+| Tappa | Inizio | Fine prevista | Fine reale | Causa del ritardo e rimedio |
+|---|---|---|---|---|
+| R8b (giri di correzione) | 06/12 16:20 | 06/12 19:00 | | |
+| R9b (giri di correzione) | 06/12 16:05 | 06/12 19:15 | | |
+| R9c | 06/12 19:15 | 06/12 23:30 | | |
+| R9d | 06/12 17:45 | 06/12 23:00 | | |
+| R10 | 06/12 23:30 | 07/12 04:00 | | |
+
+Stima della regia 04:00 del 07/12 contro l'1:00 di Carlo. Ritardo dovuto a CI di circa 30 minuti per giro, conflitti tra unioni in parallelo e rifinitura da svuotare in R10.
+
 ## Punti rinviati dal critico indipendente di R2 (06/12/2026)
 Dettaglio e decisioni in `docs/design/migliorie/R2.md`, sezione «Critico indipendente».
 - **R3:** selettore del profilo in fondo alla barra laterale (oggi in testata, gli E2E lo cercano); contrasto dei testi
