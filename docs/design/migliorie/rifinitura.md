@@ -37,6 +37,9 @@ il riquadro manca (nessun pulsante morto) e nulla parte da solo.
 | «Chi conosco qui» | nessun dato di rete |
 | 22 Aziende, 23 agenzie e mappe ATS (F45-F47) | non ridisegnate: pagine funzionanti con lo stile precedente |
 | 24 Contatti a due colonne | non ridisegnata |
+| R9c «Riprova adesso» per una fonte in errore | `run_search` gira per profilo, non per fonte: serve un parametro `source_id` e un lavoro in coda con il suo stato (backend nuovo) |
+| R9c «Frequenza» per fonte | il backend ha una sola frequenza globale; un campo per fonte tocca `Source.config`, lo scheduler e le impostazioni di R9b |
+| R9c «Limite richieste» per fonte | nessun limite per fonte nel backend: campo nuovo, lettura nel giro di ricerca e controlli, con test |
 | 25 grafica del Registro | aggiunte le righe di colloquio, offerta e candidature fuori; la grafica non è stata toccata |
 
 Chiusi nel secondo giro (06/12/2026): «Simula 10 minuti» in testata, tipo come barra unita, confronto delle offerte su

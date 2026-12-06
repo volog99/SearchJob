@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query"
 import { Copy } from "lucide-react"
 
 import { McpService } from "@/client"
+import Box from "@/components/Box/Box"
 import { Button } from "@/components/ui/button"
 import { useCopyToClipboard } from "@/hooks/useCopyToClipboard"
 import { K } from "@/lib/queryKeys"
@@ -17,10 +18,11 @@ export default function McpServerCard() {
   const text = config.data ? JSON.stringify(config.data.config, null, 2) : ""
 
   return (
-    <section className="flex flex-col gap-3" aria-labelledby="mcp-server">
-      <h3 id="mcp-server" className="font-semibold">
-        SearchJob in Claude Desktop
-      </h3>
+    <Box
+      id="mcp-server"
+      title="SearchJob in Claude Desktop"
+      bodyClassName="flex flex-col gap-3 p-4 text-sm"
+    >
       <p className="text-muted-foreground">
         Copia questa voce in <code>claude_desktop_config.json</code> (in Claude
         Desktop: Impostazioni → Sviluppatore → Modifica configurazione) e
@@ -41,6 +43,6 @@ export default function McpServerCard() {
       >
         <Copy className="size-4" /> {copied ? "Copiata" : "Copia"}
       </Button>
-    </section>
+    </Box>
   )
 }

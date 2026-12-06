@@ -136,3 +136,27 @@ def test_startup_adds_missing_default_sources(db: Session) -> None:
     main._add_default_sources()
     assert _source_count(db, p.id) == len(DEFAULT_SOURCES)
     assert "_add_default_sources()" in inspect.getsource(main.lifespan)
+
+
+def test_switch_off_and_on_keeps_what_needs_fixing(client: TestClient, superuser_token_headers: dict[str, str],
+                                                   db: Session) -> None:
+    """Spegnere non ripara: riaccesa (o «Annulla»), la ricetta rotta torna da reimparare con il suo motivo."""
+    h = superuser_token_headers
+    pid = _profile(client, h, "Spegni e riaccendi")
+    body = {"kind": "jsonld", "name": "Rotta", "config": {"url": "https://esempio.it/lavora"}}
+    sid = client.post(f"{API}/profiles/{pid}/sources", json=body, headers=h).json()["id"]
+    source = db.get(Source, uuid.UUID(sid))
+    assert source is not None
+    source.status, source.last_error = "da_aggiornare", "Il sito è cambiato"
+    db.add(source)
+    db.commit()
+    off = client.patch(f"{API}/sources/{sid}", json={"status": "disattiva"}, headers=h).json()
+    assert off["status"] == "disattiva"
+    on = client.patch(f"{API}/sources/{sid}", json={"status": "attiva"}, headers=h).json()
+    assert (on["status"], on["last_error"]) == ("da_aggiornare", "Il sito è cambiato")
+    again = client.patch(f"{API}/sources/{sid}", json={"status": "disattiva"}, headers=h).json()
+    assert again["status"] == "disattiva"
+    db.expire_all()
+    healthy = client.post(f"{API}/profiles/{pid}/sources", json={**body, "name": "Sana"}, headers=h).json()["id"]
+    client.patch(f"{API}/sources/{healthy}", json={"status": "disattiva"}, headers=h)
+    assert client.patch(f"{API}/sources/{healthy}", json={"status": "attiva"}, headers=h).json()["status"] == "attiva"

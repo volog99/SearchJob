@@ -124,6 +124,15 @@ Colonne: `| # | Errore | Gravità | Fase/Task | Regola applicata |`.
 | R9-8 | Agenda: una scadenza «tutto il giorno» valeva mezzanotte e precedeva un colloquio dello stesso giorno; un colloquio già iniziato spariva; `/ai/spend` mostrava gli abbonamenti degli altri utenti | Medio | R9 | Un elenco ordinato per data si prova con una voce con ora e una «tutto il giorno» nello stesso giorno; ogni rotta che elenca collegamenti filtra per utente e ha un test con due utenti [scritta: `test_agenda.py`, `test_ai_spend.py`] |
 | R9-9 | Dopo aver cambiato la forma di `/ai/spend` e l'eccezione delle chiavi, in CI sono caduti 3 controlli che in locale non avevo eseguito: gli E2E con la risposta simulata senza i campi nuovi, il messaggio con il testo grezzo dell'eccezione (`str(exc)`) e un import in più fra moduli | Banale | R9 | Cambiando una risposta dell'API si cerca la risposta simulata negli E2E (`grep -rn "percent_of_cap" frontend/tests`); un messaggio all'utente è una frase fissa o `friendly(exc)`; un dato di un altro modulo arriva come parametro dalla rotta, non con un import nuovo [scritta: `test_error_rules_code.py`, `test_boundaries.py`, E2E `dashboard.spec.ts`] |
 
+## R9c
+
+| # | Errore | Gravità | Fase/Task | Regola applicata |
+|---|---|---|---|---|
+| R9c-1 | Test di interfaccia con la rete finta fatta su `globalThis.fetch` e poi su `axios.defaults.adapter`: il client generato usa la sua istanza axios e le richieste uscivano davvero (ECONNREFUSED, «Impossibile contattare il server»). Due giri persi | Banale | R9c | Nei test la rete si finge con `client.setConfig({ adapter })` (e si ripristina in `afterAll`), come in `collegamenti-posta.test.tsx` |
+| R9c-2 | La lista dell'incarico chiedeva «Frequenza» e «Limite richieste» modificabili per fonte, ma il backend ha una sola frequenza globale e nessun limite per fonte: disegnarli avrebbe finto un effetto | Medio | R9c | Una colonna o un comando si disegna solo se il backend lo fa davvero; «Quando legge» dice ciò che accade, i comandi mancanti stanno in `docs/design/migliorie/R9c.md`; lo controlla `frontend/tests/unit/fonti-tabella.test.ts` (test «quando legge») |
+| R9c-3 | «Annulla» dell'interruttore rimandava sempre «attiva» e il backend azzerava `last_error`: spegnere e riaccendere una ricetta rotta la rendeva «attiva» e spariva «Reimpara». Il toast «Salvato» partiva prima della risposta: con un errore comparivano «Salvato» ed errore insieme | Medio | R9c (revisione) | Spegnere non ripara: il backend ricorda stato e motivo (`config.spenta_da`) e li rimette alla riaccensione; il toast «Salvato» con «Annulla» solo in `onSuccess`, e «Annulla» rimette lo stato di prima (`fonti-interruttori.test.tsx`, `test_switch_off_and_on_keeps_what_needs_fixing`) |
+| R9c-4 | «Avvisi email» accesa senza posta collegata mostrava «In coda»: prometteva una lettura impossibile | Medio | R9c (critico) | Uno stato dice solo ciò che può succedere: senza posta «Da configurare» (`rowState(s, { mail })`, `fonti-tabella.test.ts`) |
+
 ## R10
 
 ## palette
