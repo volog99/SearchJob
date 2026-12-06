@@ -215,7 +215,7 @@ Con questa assegnazione R5/R6/R7 e R8/R9 non hanno file scritti da due tappe.
 | Tappa | PR | Esito |
 |---|---|---|
 | R0 | #141 | spec unito il 06/12/2026 |
-| R1 | #143 | token, caratteri, lint dei colori; schermate da rifare con Ollama spento |
+| R1 | #143 | fatta: token, caratteri, lint dei colori (coppie completate, `--txd` e `--field` schiariti); schermate da rifare con Ollama spento |
 | R2 | — | — |
 | R3 | — | — |
 | R4 | — | — |

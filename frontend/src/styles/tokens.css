@@ -41,15 +41,15 @@
   --line: oklch(29.2% 0.006 258); /* #2A2C2F divisori */
   --line2: oklch(33.6% 0.006 258); /* #35373A bordo dei chip */
   --edge: oklch(31.6% 0.006 258); /* #303235 bordo dei riquadri */
-  --field: oklch(55.9% 0.005 271); /* #737477 bordo dei campi (>= 3:1) */
+  --field: oklch(56.5% 0.005 271); /* #757679 bordo dei campi (>= 3:1) */
 
   /* testo */
   --tx: oklch(95.5% 0.004 271); /* #EFF0F3 primario */
   --tx2: oklch(84.1% 0.004 248); /* #C9CBCD secondario */
   --tx3: oklch(78.6% 0.003 265); /* #B8B9BB terzo */
   --txd: oklch(
-    64% 0.005 271
-  ); /* #8B8C8F spento: solo segnaposto e testo che non informa */
+    67% 0.005 271
+  ); /* #949598 spento: solo segnaposto e testo che non informa */
 
   /* arancio «lancetta»: un riferimento su una scala (spec §2.3), mai altro */
   --acc: oklch(72% 0.164 45); /* #F67E42 */

@@ -340,6 +340,17 @@
     font-optical-sizing: auto;
     font-feature-settings: "cv01", "cv11", "ss03";
     letter-spacing: -0.005em;
+    /* come il prototipo (preciso.css riga 15): le cifre sono tutte tabulari e le colonne non ballano */
+    font-variant-numeric: tabular-nums;
+  }
+  /* cv01 cv11 ss03 e la spaziatura sono tarati su Inter: Geist Mono li vuole neutri (prototipo: .mono) */
+  .font-mono,
+  code,
+  pre,
+  kbd,
+  samp {
+    font-feature-settings: normal;
+    letter-spacing: 0;
   }
   button,
   [role="button"] {
