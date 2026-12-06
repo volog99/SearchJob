@@ -206,3 +206,22 @@ capo non lo decide, perché diventerebbe pubblico per sempre.
 - **Quando:** dopo R10 del ridisegno e prima del collaudo, con una PR fatta da uno script (tocca tutti i file).
 - **Prima di eseguire:** ricerca di riuso con fonti (§7(b), REUSE, Software Heritage, OpenTimestamps), poi spec da
   far approvare al capo.
+
+## Pulizia finale e versione personale: idea in attesa di spec (06/12/2026)
+Richiesta del capo, 06/12/2026: dopo la fine dei lavori (dopo R10) e prima del collaudo, una pulizia e riorganizzazione che ottimizza e alleggerisce tutto: meno righe, più velocità, «perfetto». Spec da scrivere e da far approvare al capo.
+- **Due cartelle.** `Desktop\SearchJob` deve contenere solo i file necessari al funzionamento. Il repo git di sviluppo (test, docs, script, CI, `third_party/`, piani) si sposta in `Desktop\SearchJob-sviluppo`. Lo spostamento si fa a sessioni ferme, migrando anche la memoria di Claude, che dipende dal percorso.
+- **La cartella `SearchJob`** è una copia generata da `scripts/versione-personale.sh` a partire da `main`:
+  - nel codice nessun commento, docstring o descrizione;
+  - nessuna citazione di fonti, adattamenti, altri autori o altri progetti;
+  - come autore solo Volodymyr Ryzhuk, volog99 e SearchJob;
+  - **restano** i nomi delle librerie e delle dipendenze, perché servono per aggiornarle o toglierle (capo, 06/12);
+  - **mai toccati** `data/` e `.env`.
+  - Lo script fa girare i test sulla copia e cerca nomi estranei: deve trovarne zero.
+- **Uso solo locale, senza distribuzione** (capo, 06/12). Il repo pubblico su GitHub tiene le note di licenza; nella versione personale si tolgono.
+- **File nella cartella principale.** `MAPPA.md` descrive ogni file: cos'è, com'è fatto, come lavora e cosa serve per la manutenzione. Lo genera in parte uno script, assorbe `docs/architettura.md`, e un controllo in CI fallisce se un file nuovo non è descritto.
+- **Ottimizzazione.**
+  - Codice morto: vulture, knip e radon, lanciati da fuori senza aggiungerli come dipendenze.
+  - Velocità misurata prima e dopo (avvio, pagine, ricerca, valutazione, API), con obiettivi solo dove i numeri lo chiedono.
+  - Comportamento invariato e test verdi, una PR per modulo con revisore.
+- **Nel repo di sviluppo** si eliminano i file che non servono più (piani chiusi, ricerche superate, pezzi di `third_party/` non usati) dopo un elenco controllato.
+- **Collaudo** sulla versione personale. Stima: 6–8 h; il collaudo slitta di circa mezza giornata.
