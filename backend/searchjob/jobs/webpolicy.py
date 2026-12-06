@@ -10,7 +10,12 @@ from urllib.parse import urljoin, urlsplit
 import httpx
 
 from searchjob.core.config import settings
-from searchjob.jobs.limits import Limits, blocked_domains, listed_domains
+from searchjob.jobs.limits import (
+    Limits,
+    blocked_domains,
+    blocked_portals,
+    listed_domains,
+)
 
 
 def host(url: str) -> str:
@@ -66,6 +71,15 @@ def never_read(url: str, lim: Limits | None = None) -> bool:
     # con la lista spenta (scelta confermata) Indeed & co. non tornano vietati come aggregatori
     unlocked = lim is not None and not lim.blocked_list and hit(listed_domains())
     return private(url) or hit(blocked_domains(lim)) or (is_aggregator(url) and not unlocked)
+
+
+def closed_portal_message(url: str) -> str | None:
+    """Messaggio per un annuncio di un portale chiuso (sezione `chiusi` di blocked_portals.yaml), altrimenti None."""
+    name = host(url or "")
+    for closed in blocked_portals().get("chiusi", []):
+        if name == closed["dominio"] or name.endswith("." + closed["dominio"]):
+            return str(closed["messaggio"])
+    return None
 
 
 MAX_BYTES = 10 * 1024 * 1024  # pagine, JSON degli endpoint e PDF dei bandi: oltre si rifiuta

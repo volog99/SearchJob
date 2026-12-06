@@ -35,16 +35,12 @@ def test_linkedin_alert_extracts_jobs_with_external_id() -> None:
     assert "html" not in first.raw and "text" not in first.raw
 
 
-def test_indeed_and_infojobs_alerts() -> None:
+def test_indeed_alerts() -> None:
     indeed = _parse("indeed.eml")
     assert [(j.title, j.company, j.location) for j in indeed] == [
         ("Operaio generico", "Officina Finta Snc", "Brescia, Lombardia"),
         ("Saldatore a filo", "Metalli Esempio Srl", "Bergamo")]
     assert indeed[0].external_id == "indeed:a1b2c3d4e5f60718"
-    infojobs = _parse("infojobs.eml")
-    assert len(infojobs) == 1 and infojobs[0].title == "Mulettista"
-    assert infojobs[0].external_id == "infojobs:7a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d"
-    assert infojobs[0].url == "https://www.infojobs.it/bergamo/mulettista/of-i7a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d"
 
 
 def test_unknown_sender_fallback_subject_and_link() -> None:

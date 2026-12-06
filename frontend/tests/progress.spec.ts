@@ -13,7 +13,7 @@ const RUNNING = {
     {
       at: "2026-11-10T08:00:00Z",
       progress: 5,
-      detail: "Fonte 1 di 3: leggo InfoJobs",
+      detail: "Fonte 1 di 3: leggo Jooble",
     },
     {
       at: "2026-11-10T08:00:05Z",
@@ -94,6 +94,6 @@ test("una ricerca partita da sola mostra la barra e blocca il pulsante", async (
   const details = page.getByRole("dialog", { name: "Dettagli della ricerca" })
   await expect(details.getByTestId("avanzamento")).toContainText("40%")
   await expect(details.getByTestId("avanzamento")).toContainText(
-    "Fonte 1 di 3: leggo InfoJobs",
+    "Fonte 1 di 3: leggo Jooble",
   )
 })
