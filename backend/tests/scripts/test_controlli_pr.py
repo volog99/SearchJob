@@ -19,7 +19,7 @@ spec.loader.exec_module(cpr)
 
 RUN = "https://github.com/o/r/actions/runs/{}/job/1"
 HEAVY = ["Backend, tipi, lint e build (ubuntu-latest)", "Backend, tipi, lint e build (windows-latest)"] + [
-    f"E2E {os} (giro {g})" for os in ("ubuntu-latest", "windows-latest") for g in (1, 2, 3)]
+    f"E2E {os} (giro {g}, parte {p}/3)" for os in ("ubuntu-latest", "windows-latest") for g in (1, 2, 3) for p in (1, 2, 3)]
 
 
 def _check(name: str, conclusion: str | None = "SUCCESS", status: str = "COMPLETED", run: int = 11) -> dict:
@@ -28,14 +28,14 @@ def _check(name: str, conclusion: str | None = "SUCCESS", status: str = "COMPLET
 
 
 def _code(**changed: str) -> list[dict]:
-    """PR di codice: tipo, documenti e gli 8 controlli pesanti; `changed` cambia la conclusione di uno per nome."""
+    """PR di codice: tipo, documenti e i 20 controlli pesanti; `changed` cambia la conclusione di uno per nome."""
     names = ["Tipo di modifica", "Documenti", *HEAVY]
     return [_check(n, changed.get(n, "SUCCESS")) for n in names]
 
 
 DOCS = [_check("Tipo di modifica"), _check("Documenti"),
         _check("Backend, tipi, lint e build (${{ matrix.os }})", "SKIPPED"),
-        _check("E2E ${{ matrix.os }} (giro ${{ matrix.giro }})", "SKIPPED")]
+        _check("E2E ${{ matrix.os }} (giro ${{ matrix.giro }}, parte ${{ matrix.parte }}/3)", "SKIPPED")]
 
 
 # --- tipo di modifica ---------------------------------------------------------------------------------------------
@@ -113,11 +113,11 @@ def test_cli_output_has_no_carriage_return(tmp_path: Path, cmd: list[str]) -> No
 # --- esito dei controlli ------------------------------------------------------------------------------------------
 
 def test_code_pr_all_green_merges() -> None:
-    assert cpr.verdict(_code(), docs=False) == "unisci 8/8"
+    assert cpr.verdict(_code(), docs=False) == "unisci 20/20"
 
 
 def test_old_branch_without_new_jobs_merges_with_8_green() -> None:
-    assert cpr.verdict([_check(n) for n in HEAVY], docs=False) == "unisci 8/8"
+    assert cpr.verdict([_check(n) for n in HEAVY], docs=False) == "unisci 20/20"
 
 
 def test_docs_pr_with_skipped_jobs_merges() -> None:
