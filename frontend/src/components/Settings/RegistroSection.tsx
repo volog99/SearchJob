@@ -226,7 +226,11 @@ function ExportImport({ admin }: { admin: boolean }) {
         vedi prima voce per voce cosa cambia.
       </p>
       <div className="flex flex-wrap items-center gap-3 px-5">
-        <Button variant="outline" onClick={() => exportAll.mutate()}>
+        <Button
+          variant="outline"
+          disabled={exportAll.isPending}
+          onClick={() => exportAll.mutate()}
+        >
           Esporta le impostazioni
         </Button>
         <FilePicker

@@ -15,7 +15,7 @@ def ritorno_chiavi() -> int:
     from searchjob.core import vault as vault_module
 
     box = vault_module.vault
-    if not box.is_unlocked and not (keyguard.load_key() and box.unlock_with_key(keyguard.load_key())):
+    if not box.is_unlocked and not ((key := keyguard.load_key()) and box.unlock_with_key(key)):
         sys.stderr.write("La cassaforte è chiusa: aprila dall'app e riprova.\n")
         return 1
     moved = box.downgrade_keys_tier()
