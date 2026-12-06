@@ -46,7 +46,7 @@ def test_offer_contacts_for_email(client: TestClient, superuser_token_headers: d
     pid = client.post(f"{API}/profiles/", json={"name": f"Offerte contatti {uuid.uuid4().hex[:12]}"}, headers=h).json()["id"]
     app = _offer(db, pid)
     tag = uuid.uuid4().hex[:12]
-    ok = Contact(profile_id=uuid.UUID(pid), name="Laura Finta", email=f"hr-{tag}@ditta-finta.it")
+    ok = Contact(profile_id=uuid.UUID(pid), name="Laura Finta", email=f"hr-{tag}@ditta-finta.it", phone="+393331112222")
     blocked = Contact(profile_id=uuid.UUID(pid), email=f"stop-{tag}@ditta-finta.it", status="do_not_contact")
     phone_only = Contact(profile_id=uuid.UUID(pid), phone="+393330000000")
     db.add_all([ok, blocked, phone_only])
@@ -55,4 +55,21 @@ def test_offer_contacts_for_email(client: TestClient, superuser_token_headers: d
         db.add(ContactLink(contact_id=c.id, job_id=app.job_id, origin="annuncio"))
     db.commit()
     out = client.get(f"{API}/applications/{app.id}/offer/contacts", headers=h).json()
+    assert [(c["name"], c["phone"]) for c in out] == [("Laura Finta", "+393331112222")]
     assert [c["email"] for c in out] == [ok.email]  # niente «Non contattare», niente contatti senza email
+
+
+def test_contacts_also_for_an_interview(client: TestClient, superuser_token_headers: dict[str, str], db: Session) -> None:
+    """La pagina del colloquio mostra «Chi chiama»: i contatti si leggono anche se la candidatura non è un'offerta."""
+    from searchjob.contacts.models import Contact, ContactLink
+
+    h = superuser_token_headers
+    pid = client.post(f"{API}/profiles/", json={"name": f"Colloquio contatti {uuid.uuid4().hex[:12]}"}, headers=h).json()["id"]
+    app = _offer(db, pid, status="colloquio")
+    c = Contact(profile_id=uuid.UUID(pid), name="Anna Finta", email=f"anna-{uuid.uuid4().hex[:12]}@ditta-finta.it")
+    db.add(c)
+    db.commit()
+    db.add(ContactLink(contact_id=c.id, application_id=app.id, origin="manuale"))
+    db.commit()
+    out = client.get(f"{API}/applications/{app.id}/offer/contacts", headers=h)
+    assert out.status_code == 200 and [x["name"] for x in out.json()] == ["Anna Finta"]
