@@ -3,13 +3,22 @@
 import base64
 import io
 import uuid
-from typing import Any
+from typing import Any, Literal
 
 from pydantic import BaseModel, Field, field_validator
 
-SECTION_ORDER = ["summary", "skills", "work", "education", "certs", "languages"]
+BASE_SECTIONS = ["summary", "skills", "work", "education", "certs", "languages"]
+# sezioni nuove (R6, F43): il testo sta nelle impostazioni del CV, non nella scheda del profilo
+EXTRA_SECTIONS = ["projects", "volunteer", "publications", "interests", "references", "custom"]
+SECTION_ORDER = [*BASE_SECTIONS, *EXTRA_SECTIONS]
+MAX_EXTRA_ITEMS = 12
 MAX_HIGHLIGHT = 12
 PHOTO_SIDE = 400
+
+
+class ExtraItem(BaseModel):
+    title: str = Field(default="", max_length=120)
+    text: str = Field(default="", max_length=1000)
 
 
 class CvSettings(BaseModel):
@@ -19,6 +28,8 @@ class CvSettings(BaseModel):
     photo: bool = False
     photo_document_id: uuid.UUID | None = None
     confirmed: list[str] = []  # «Lo so fare» dal controllo ATS: il coach dei colloqui aiuta a dimostrarle
+    pages: Literal[1, 2] = 1  # 1 = impaginazione compatta, 2 = respiro
+    extra: dict[str, list[ExtraItem]] = {}  # progetti, volontariato, pubblicazioni, interessi, referenze, libera
 
     @field_validator("order")
     @classmethod
@@ -30,6 +41,13 @@ class CvSettings(BaseModel):
     @classmethod
     def _hidden(cls, value: list[str]) -> list[str]:
         return [s for s in dict.fromkeys(value) if s in SECTION_ORDER]
+
+    @field_validator("extra")
+    @classmethod
+    def _extra(cls, value: dict[str, list[ExtraItem]]) -> dict[str, list[ExtraItem]]:
+        clean = {k: [i for i in items if i.title.strip() or i.text.strip()][:MAX_EXTRA_ITEMS]
+                 for k, items in value.items() if k in EXTRA_SECTIONS}
+        return {k: v for k, v in clean.items() if v}
 
     @field_validator("highlight")
     @classmethod

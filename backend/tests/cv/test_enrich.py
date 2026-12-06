@@ -82,3 +82,30 @@ def test_known_skill_added_once_and_remembered(db: Session, monkeypatch) -> None
     assert profile.cv_settings["confirmed"] == ["SAP"]
     with pytest.raises(ValueError):
         add_known_skill(db, profile, "   ")
+
+
+TWO = {"basics": {"name": "Marco Bianchi"},
+       "work": [{"name": "Logistica Nord", "position": "Carrellista", "highlights": ["Carico e scarico merci"]},
+                {"name": "Distribuzione Orobica", "position": "Magazziniere", "highlights": ["Gestione magazzino"]}]}
+
+
+def test_make_it_concrete_asks_only_about_the_chosen_experience_and_point(db: Session, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    one = {"domande": [{"esperienza": "exp_1", "domanda": "Quanti colli al giorno?", "esempio": "300"},
+                       {"esperienza": "exp_0", "domanda": "Fuori tema?", "esempio": ""}]}
+    profile, fake = _setup(db, monkeypatch, [one], sheet=TWO)
+    questions = ask_questions(db, profile, only="exp_1", focus="Gestione magazzino")
+    assert [q.esperienza for q in questions] == ["exp_1"]
+    sent = json.dumps(fake.calls[0]["messages"], ensure_ascii=False)
+    assert "Gestione magazzino" in sent and "Carico e scarico merci" not in sent  # l'altra esperienza non parte
+
+
+def test_make_it_concrete_on_a_missing_experience_makes_no_ai_call(db: Session, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    profile, fake = _setup(db, monkeypatch, [QUESTIONS], sheet=TWO)
+    assert ask_questions(db, profile, only="exp_7") == [] and fake.calls == []
+
+
+def test_concrete_point_without_the_number_is_not_written(db: Session, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    invented = {"punti": ["Gestiti 300 colli al giorno"]}
+    profile, fake = _setup(db, monkeypatch, [invented], sheet=TWO)
+    result = write_points(db, profile, [Answer(esperienza="exp_1", domanda="Quanti colli?", risposta="molti")])
+    assert result.proposals == [] and result.discarded == 1  # il numero non è nella risposta: scartato dalla fedeltà

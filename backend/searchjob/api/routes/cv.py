@@ -24,7 +24,7 @@ router = APIRouter(tags=["cv"])
 
 
 class CvIn(BaseModel):
-    style: Literal["ats", "moderno", "europass"] = "moderno"
+    style: Literal["ats", "moderno", "europass", "stampa"] = "moderno"
     lang: Literal["it", "en"] = "it"
 
 

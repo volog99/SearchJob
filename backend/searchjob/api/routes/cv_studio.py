@@ -20,8 +20,11 @@ from searchjob.cv.enrich import (
     ask_questions,
     write_points,
 )
-from searchjob.cv.render import render_html
+from searchjob.cv.models import GeneratedCV
+from searchjob.cv.render import render_html, render_text
 from searchjob.cv.settings import CvSettings, load, photo_jpeg, photo_uri
+from searchjob.cv.versions import delete_version, duplicate_version, owned_version
+from searchjob.documents.manage import DocumentInUse
 from searchjob.documents.models import Document
 from searchjob.profiles import Sheet, manual
 from searchjob.profiles.contacts import effective_contacts
@@ -55,15 +58,13 @@ def edit_section(profile_id: uuid.UUID, section: str, session: SessionDep, user:
 
 
 class PreviewIn(BaseModel):
-    style: Literal["ats", "moderno", "europass"] = "ats"
+    style: Literal["ats", "moderno", "europass", "stampa"] = "ats"
     lang: Literal["it", "en"] = "it"
     sheet: dict[str, Any] | None = None  # bozza non ancora salvata: l'anteprima segue chi scrive
     settings: CvSettings | None = None
 
 
-@router.post("/profiles/{profile_id}/cv/preview", response_class=Response)
-def preview(profile_id: uuid.UUID, body: PreviewIn, session: SessionDep, user: CurrentUser) -> Response:
-    profile = get_owned_profile(session, user, profile_id)
+def _draft(profile: Profile, body: PreviewIn) -> tuple[Sheet, CvSettings]:
     try:
         sheet = Sheet.model_validate(body.sheet if body.sheet is not None else profile.sheet or {})
     except ValidationError as exc:
@@ -71,6 +72,47 @@ def preview(profile_id: uuid.UUID, body: PreviewIn, session: SessionDep, user: C
     settings = body.settings or load(profile)
     if body.settings is not None and settings.photo_document_id is None:
         settings = settings.model_copy(update={"photo_document_id": load(profile).photo_document_id})
+    return sheet, settings
+
+
+@router.post("/profiles/{profile_id}/cv/txt", response_class=Response)
+def text_version(profile_id: uuid.UUID, body: PreviewIn, session: SessionDep, user: CurrentUser) -> Response:
+    """Il CV in testo semplice (TXT), per i moduli online che non accettano file."""
+    profile = get_owned_profile(session, user, profile_id)
+    sheet, settings = _draft(profile, body)
+    text = render_text(sheet, effective_contacts(profile), body.lang, settings=settings)
+    return Response(text, media_type="text/plain; charset=utf-8")
+
+
+@router.post("/profiles/{profile_id}/cv/{cv_id}/duplicate", response_model=GeneratedCV)
+def duplicate(profile_id: uuid.UUID, cv_id: uuid.UUID, session: SessionDep, user: CurrentUser) -> GeneratedCV:
+    profile = get_owned_profile(session, user, profile_id)
+    cv = owned_version(session, profile, cv_id)
+    if cv is None:
+        raise HTTPException(404, "Versione del CV non trovata")
+    try:
+        return duplicate_version(session, profile, cv)
+    except VaultLocked:
+        raise HTTPException(409, "Sblocca la cassaforte per duplicare il CV") from None
+
+
+@router.delete("/profiles/{profile_id}/cv/{cv_id}")
+def remove_version(profile_id: uuid.UUID, cv_id: uuid.UUID, session: SessionDep, user: CurrentUser) -> dict[str, bool]:
+    profile = get_owned_profile(session, user, profile_id)
+    cv = owned_version(session, profile, cv_id)
+    if cv is None:
+        raise HTTPException(404, "Versione del CV non trovata")
+    try:
+        delete_version(session, cv)
+    except DocumentInUse as exc:
+        raise HTTPException(409, str(exc)) from None
+    return {"ok": True}
+
+
+@router.post("/profiles/{profile_id}/cv/preview", response_class=Response)
+def preview(profile_id: uuid.UUID, body: PreviewIn, session: SessionDep, user: CurrentUser) -> Response:
+    profile = get_owned_profile(session, user, profile_id)
+    sheet, settings = _draft(profile, body)
     try:
         photo = photo_uri(session, settings, body.style)
     except VaultLocked:
@@ -107,11 +149,13 @@ def upload_photo(profile_id: uuid.UUID, file: UploadFile, session: SessionDep, u
 
 
 @router.post("/profiles/{profile_id}/cv/enrich/questions", response_model=list[Question])
-def enrich_questions(profile_id: uuid.UUID, session: SessionDep, user: CurrentUser) -> list[Question]:
-    """«Rafforza il CV»: al massimo 6 domande sulle esperienze vaghe (una chiamata AI, al clic)."""
+def enrich_questions(profile_id: uuid.UUID, session: SessionDep, user: CurrentUser,
+                     esperienza: str | None = None, punto: str | None = None) -> list[Question]:
+    """«Rafforza il CV»: al massimo 6 domande sulle esperienze vaghe (una chiamata AI, al clic).
+    Con `esperienza` (e `punto`) solo su quel campo: «Rendi più concreto»."""
     profile = get_owned_profile(session, user, profile_id)
     try:
-        return ask_questions(session, profile)
+        return ask_questions(session, profile, only=esperienza, focus=punto)
     except AllModelsFailed as exc:
         raise HTTPException(502, f"AI non disponibile: {exc}"[:300]) from None
 

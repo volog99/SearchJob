@@ -41,13 +41,17 @@ def _title(item: Any) -> str:
     return " — ".join(x for x in (item.position, item.name) if x) or "Esperienza"
 
 
-def ask_questions(session: Session, profile: Any) -> list[Question]:
+def ask_questions(session: Session, profile: Any, only: str | None = None, focus: str | None = None) -> list[Question]:
+    """`only`: una sola esperienza («Rendi più concreto» su un campo); `focus`: il punto da rafforzare."""
     sheet = Sheet.model_validate(profile.sheet or {})
-    if not sheet.work:
+    items = {f"exp_{i}": w for i, w in enumerate(sheet.work) if only is None or only == f"exp_{i}"}
+    if not items:
         return []  # niente da rafforzare: nessuna chiamata AI
-    items = {f"exp_{i}": w for i, w in enumerate(sheet.work)}
-    payload = {"esperienze": [{"id": key, "ruolo": w.position, "azienda": w.name, "punti": w.highlights,
-                               "descrizione": w.summary} for key, w in items.items()]}
+    payload: dict[str, Any] = {"esperienze": [{"id": key, "ruolo": w.position, "azienda": w.name,
+                                               "punti": w.highlights, "descrizione": w.summary}
+                                              for key, w in items.items()]}
+    if focus and focus.strip():
+        payload["punto_da_rafforzare"] = focus.strip()[:300]
     out = run_role(ROLE, payload, profile_id=profile.id, session=session, skills=["domande"])
     questions = [Question(esperienza=q["esperienza"], titolo=_title(items[q["esperienza"]]), domanda=q["domanda"],
                           esempio=q.get("esempio")) for q in out.get("domande") or [] if q.get("esperienza") in items]
