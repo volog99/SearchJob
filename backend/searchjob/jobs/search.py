@@ -307,15 +307,17 @@ def _pipeline(session: Session, profile: Any, run: _Stats, query: SearchQuery | 
     for match in matches:
         if match.score >= threshold and not match.excluded_reasons:
             run.above_threshold += 1
-            job = session.get(Job, match.job_id)
-            if notify_on and job is not None:
+            hit = session.get(Job, match.job_id)
+            if hit is None:
+                continue  # annuncio tolto nel frattempo
+            if notify_on:
                 notify(session, profile.id, "sopra_soglia",
-                       f"Nuovo annuncio adatto a te: {job.data.get('title') or 'annuncio'} ({match.score}/100)",
-                       job.data.get("company"), link=f"/annunci?job={job.id}")
+                       f"Nuovo annuncio adatto a te: {hit.data.get('title') or 'annuncio'} ({match.score}/100)",
+                       hit.data.get("company"), link=f"/annunci?job={hit.id}")
             if _stopped(profile.id):
                 break  # fermata: i voti già dati restano, l'analisi approfondita si salta
             try:
-                deep_analyze(session, profile, job)  # type: ignore[arg-type]
+                deep_analyze(session, profile, hit)
             except AllModelsFailed as exc:
                 run.errors.append(_ai_error("Analisi approfondita non riuscita", exc))
 
@@ -449,7 +451,7 @@ def schedule_due() -> None:
 
 
 @auto_task
-def run_search_task(payload: dict) -> dict:
+def run_search_task(payload: dict[str, Any]) -> dict[str, Any]:
     with Session(engine) as session:
         profile = session.get(Profile, uuid.UUID(payload["profile_id"]))
         if profile is None:

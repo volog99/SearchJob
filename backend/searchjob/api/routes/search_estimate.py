@@ -102,8 +102,8 @@ async def search_events(profile_id: uuid.UUID,
                 sent = int(event["seq"])
                 yield ServerSentEvent(  # type: ignore[misc]
                     event="evento", id=f"{run_id}:{sent}",
-                    data=SearchEventOut(run_id=run_id, **{k: event.get(k) for k in
-                                                          ("seq", "source", "state", "count", "message", "at")}))
+                    data=SearchEventOut.model_validate({"run_id": run_id} | {
+                        k: event.get(k) for k in ("seq", "source", "state", "count", "message", "at")}))
             if status != "in_corso":
                 yield ServerSentEvent(event="fine", data={})  # type: ignore[misc]
                 return
