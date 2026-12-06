@@ -156,10 +156,13 @@ test("cornice: menu a colonna, Generale con profilo e chiusura, Sicurezza con do
   ).toHaveCount(0)
   await page.getByLabel("Chiedi prima di chiudere").check()
   await page.reload()
+  await page.getByLabel("Chiedi prima di chiudere").waitFor()
   await expect(page.getByLabel("Chiedi prima di chiudere")).toBeChecked()
-  await page.getByLabel("Chiedi prima di chiudere").uncheck()
+  await page.getByLabel("Chiedi prima di chiudere").click()
+  await expect(page.getByLabel("Chiedi prima di chiudere")).not.toBeChecked()
   await expect(page.locator("#profilo-in-uso")).toBeVisible()
   await page.goto("/settings/sicurezza")
+  await page.getByText("Un documento d'identità va a un'AI nel cloud").waitFor()
   await expect(
     page.getByText("Un documento d'identità va a un'AI nel cloud"),
   ).toBeVisible()
