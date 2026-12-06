@@ -19,7 +19,7 @@ export default function OtherFilters({
   return (
     <details className="rounded-xl border p-4">
       <summary className="cursor-pointer font-semibold">Altri filtri</summary>
-      <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 [&>*]:min-w-0">
+      <div className="mt-4 flex flex-col gap-4 [&>*]:min-w-0">
         <ListField
           id="sw"
           label="Settori preferiti"
