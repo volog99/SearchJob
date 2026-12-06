@@ -95,6 +95,7 @@ export default function NoticesButton() {
         <NoticesPanel
           data={data}
           readingAll={readAll.isPending}
+          onClose={() => setOpen(false)}
           onReadAll={() => readAll.mutate()}
           onOpen={(item) => {
             setOpen(false)

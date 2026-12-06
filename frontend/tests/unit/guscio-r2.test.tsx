@@ -303,3 +303,18 @@ describe("cambio di pagina", () => {
     expect(pageTitleOf()).toBeNull()
   })
 })
+
+describe("quando è arrivata una notizia", () => {
+  const now = new Date("2026-12-03T12:00:00Z") // 13:00 a Roma
+  test("oggi l'ora, ieri «ieri», prima il giorno e il mese", async () => {
+    const { newsTime } = await import("../../src/lib/dateWords")
+    expect(newsTime("2026-12-03T09:00:00Z", now)).toBe("10:00")
+    expect(newsTime("2026-12-02T20:00:00Z", now)).toBe("ieri")
+    expect(newsTime("2026-11-20T09:00:00Z", now)).toBe("20 nov")
+    expect(newsTime("non è una data", now)).toBe("")
+  })
+  test("mezzanotte di Roma: le 23:30 UTC sono già il giorno dopo", async () => {
+    const { newsTime } = await import("../../src/lib/dateWords")
+    expect(newsTime("2026-12-02T23:30:00Z", now)).toBe("00:30")
+  })
+})

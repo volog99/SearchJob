@@ -90,6 +90,7 @@ export default function MyActionsButton({ savedAt }: { savedAt: Date | null }) {
         <MyActionsList
           actions={actions}
           errors={errors}
+          onClose={() => setOpen(false)}
           pendingId={undo.isPending ? (undo.variables ?? null) : null}
           onUndo={(actionId) => {
             setErrors((e) => ({ ...e, [actionId]: "" }))

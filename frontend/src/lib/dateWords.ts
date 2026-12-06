@@ -42,3 +42,20 @@ export function isoMinute(date: Date): string {
 /** Millisecondi al prossimo scatto del minuto (più un soffio, perché l'orologio non resti indietro). */
 export const msToNextMinute = (now: Date): number =>
   60000 - (now.getSeconds() * 1000 + now.getMilliseconds()) + 50
+
+const SHORT_DAY = new Intl.DateTimeFormat("it-IT", {
+  timeZone: "Europe/Rome",
+  day: "numeric",
+  month: "short",
+})
+const romeDay = (d: Date) => isoMinute(d).slice(0, 10)
+
+/** Quando è arrivata una notizia: l'ora se è di oggi, «ieri», altrimenti «3 dic». */
+export function newsTime(iso: string, now: Date = new Date()): string {
+  const at = new Date(iso)
+  if (Number.isNaN(at.getTime())) return ""
+  if (romeDay(at) === romeDay(now)) return TIME.format(at)
+  const yesterday = new Date(now.getTime() - 24 * 3600 * 1000)
+  if (romeDay(at) === romeDay(yesterday)) return "ieri"
+  return SHORT_DAY.format(at).replace(".", "")
+}

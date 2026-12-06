@@ -316,6 +316,27 @@ export default function CommandPalette({
               run={run}
             />
           </CommandList>
+          <div
+            aria-hidden="true"
+            className="text-muted-foreground flex h-9 items-center gap-4 border-t px-4 text-xs"
+          >
+            <span className="flex items-center gap-1">
+              <kbd className="bg-surface-2 rounded border px-1 font-mono text-[11px]">
+                ↑
+              </kbd>
+              <kbd className="bg-surface-2 rounded border px-1 font-mono text-[11px]">
+                ↓
+              </kbd>
+              scegli
+            </span>
+            <span className="flex items-center gap-1">
+              <kbd className="bg-surface-2 rounded border px-1 font-mono text-[11px]">
+                Invio
+              </kbd>
+              apri
+            </span>
+            <span className="ml-auto">Prova «ieri», «chiave» o «contatti»</span>
+          </div>
         </Command>
       </DialogContent>
     </Dialog>

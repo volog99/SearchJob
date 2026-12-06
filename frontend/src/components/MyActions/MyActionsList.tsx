@@ -1,5 +1,7 @@
 // «Le mie azioni di oggi» (spec ridisegno R2, F17, C127): ogni azione che si può annullare, dalla più recente.
 // Solo disegno: un errore resta sulla riga dell'azione a cui appartiene.
+import { X } from "lucide-react"
+
 import type { UserActionOut } from "@/client"
 import { Button } from "@/components/ui/button"
 import { formatTime } from "@/hooks/useSaveStatus"
@@ -7,22 +9,36 @@ import { formatTime } from "@/hooks/useSaveStatus"
 export function MyActionsList({
   actions,
   onUndo,
+  onClose,
   pendingId = null,
   errors = {},
 }: {
   actions: UserActionOut[]
   onUndo: (id: string) => void
+  onClose?: () => void
   pendingId?: string | null
   errors?: Record<string, string>
 }) {
   const open = actions.filter((a) => !a.undone).length
   return (
     <div className="flex flex-col" data-testid="le-mie-azioni">
-      <div className="border-b px-4 py-3">
-        <h2 className="text-[15px] font-semibold">Le mie azioni di oggi</h2>
-        <p className="text-muted-foreground text-xs">
-          Ogni azione che si può annullare, dalla più recente
-        </p>
+      <div className="flex items-start gap-3 border-b px-4 py-3">
+        <div className="min-w-0 flex-1">
+          <h2 className="text-[15px] font-semibold">Le mie azioni di oggi</h2>
+          <p className="text-muted-foreground text-xs">
+            Ogni azione che si può annullare, dalla più recente
+          </p>
+        </div>
+        {onClose && (
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            aria-label="Chiudi"
+            onClick={onClose}
+          >
+            <X aria-hidden="true" />
+          </Button>
+        )}
       </div>
       {actions.length === 0 ? (
         <p className="text-muted-foreground px-4 py-3 text-sm">
