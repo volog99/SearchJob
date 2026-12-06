@@ -34,6 +34,12 @@ KEEP_PY = ("# type:",)  # decisione 2 della spec: mypy ne ha bisogno (verificato
 TS_SUFFIXES = (".ts", ".tsx", ".js", ".mjs")
 
 
+def say(text: object) -> None:
+    """Messaggio per chi lancia lo script (subito, anche quando l'uscita va in un file)."""
+    sys.stdout.write(f"{text}\n")
+    sys.stdout.flush()
+
+
 # ---------------------------------------------------------------- manifest
 
 def _pattern(glob: str) -> re.Pattern[str]:
@@ -76,6 +82,10 @@ class Manifest:
 
     def leading_note(self, rel: str) -> bool:
         return self._any("nota-iniziale", rel)
+
+    @property
+    def skipped_tests(self) -> list[str]:
+        return [test.removeprefix("backend/") for test, _ in self.sections.get("test-esclusi", [])]
 
     @property
     def optional(self) -> dict[str, str]:
@@ -459,9 +469,9 @@ def main(argv: list[str]) -> int:
         return int(args.run(args))
     manifest = load_manifest(args.sorgente / "scripts" / "versione-personale.manifest")
     report = make_copy(args.sorgente, args.destinazione, manifest, args.commit, args.ref, args.origine)
-    print(f"Copia preparata: {len(report.files)} file.")
+    say(f"Copia preparata: {len(report.files)} file.")
     for rel, note in report.intact:
-        print(f"Attenzione: {rel}: {note}")
+        say(f"Attenzione: {rel}: {note}")
     return 0
 
 

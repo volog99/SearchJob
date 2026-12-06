@@ -17,7 +17,7 @@ import urllib.request
 from collections.abc import Callable
 from pathlib import Path
 
-from pulizia_copia import INDEX, protected
+from pulizia_copia import INDEX, protected, say
 
 HEALTH = "http://127.0.0.1:{port}/api/v1/utils/health-check/"
 POLL = 5
@@ -46,7 +46,7 @@ def wait_closed(dest: Path, seconds: float, sleep: Callable[[float], None] = tim
         if time.monotonic() >= deadline:
             raise AppOpen("SearchJob è aperto: chiudilo con «Ferma SearchJob.bat» e riprova. Nessun file è cambiato.")
         if not told:
-            print(f"SearchJob è aperto: aspetto che si chiuda (al massimo {int(seconds // 60)} minuti)...", flush=True)
+            say(f"SearchJob è aperto: aspetto che si chiuda (al massimo {int(seconds // 60)} minuti)...")
             told = True
         sleep(POLL)
 
@@ -160,14 +160,14 @@ def restore(dest: Path, wait_seconds: float = 1800) -> None:
 
 def _run_replace(args: argparse.Namespace) -> int:
     replace(args.nuova, args.destinazione, args.attesa)
-    print(f"Versione personale aggiornata in {args.destinazione}. Quella di prima è in "
+    say(f"Versione personale aggiornata in {args.destinazione}. Quella di prima è in "
           f"{args.destinazione.name}.precedente: per rimetterla, versione-personale.sh --ripristina.")
     return 0
 
 
 def _run_restore(args: argparse.Namespace) -> int:
     restore(args.destinazione, args.attesa)
-    print(f"Rimessa la versione precedente in {args.destinazione}; quella tolta è in {args.destinazione.name}.precedente.")
+    say(f"Rimessa la versione precedente in {args.destinazione}; quella tolta è in {args.destinazione.name}.precedente.")
     return 0
 
 
@@ -176,10 +176,10 @@ def _guarded(run: Callable[[argparse.Namespace], int]) -> Callable[[argparse.Nam
         try:
             return run(args)
         except AppOpen as exc:
-            print(exc)
+            say(exc)
             return 3
         except Refused as exc:
-            print(exc)
+            say(exc)
             return 2
 
     return call

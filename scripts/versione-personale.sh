@@ -69,10 +69,17 @@ else
   cp -r "$work/sorgente" "$work/verifica"
   cp -r "$work/nuova/." "$work/verifica/"
   rm -f "$work/verifica/.versione-personale.json"
+  # repo git locale: alcuni test del repo leggono `git ls-files` (nomi dei file, caratteri di controllo)
+  git -C "$work/verifica" init -q
+  git -C "$work/verifica" add -A
+  git -C "$work/verifica" -c user.name=SearchJob -c user.email=searchjob@localhost -c commit.gpgsign=false \
+    commit -q -m "Copia da verificare"
   export UV_SYSTEM_CERTS=1
   step "Test del backend sulla copia"
+  skip=$(run_py pulizia_controlli.py test-esclusi --sorgente "$(native "$work/sorgente")" | tr -d '\r')
+  # shellcheck disable=SC2086  # un argomento --deselect=... per riga, senza spazi
   (cd "$work/verifica/backend" && uv sync --frozen --quiet && uv run pytest -q -p no:cacheprovider -n auto --dist loadfile \
-    -m "not browser" 2>&1 | tail -5; exit "${PIPESTATUS[0]}") || fail "test del backend"
+    -m "not browser" $skip 2>&1 | tail -5; exit "${PIPESTATUS[0]}") || fail "test del backend"
   step "Tipi (mypy) sulla copia"
   (cd "$work/verifica" && scripts/mypy.sh) || fail "mypy"
   step "Frontend della copia: build e test unitari"

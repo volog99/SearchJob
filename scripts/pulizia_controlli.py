@@ -20,7 +20,7 @@ import re
 import sys
 from pathlib import Path, PurePosixPath
 
-from pulizia_copia import INDEX, list_files, load_manifest
+from pulizia_copia import INDEX, list_files, load_manifest, say
 
 OWN = {"searchjob", "volog99", "volodymyr ryzhuk"}
 GITHUB = re.compile(r"github\.com/([A-Za-z0-9][\w.-]*)/([A-Za-z0-9][\w.-]*)")
@@ -242,7 +242,7 @@ def health_check(backend: Path, python: Path, data: Path, seconds: float = 90) -
 
     data.mkdir(parents=True, exist_ok=True)
     env = {**os.environ, **PROBE_ENV, "SEARCHJOB_DATA_DIR": str(data), "DATABASE_URL": f"sqlite:///{data.as_posix()}/prova.db"}
-    where = subprocess.run([str(python), "-c", "import searchjob; print(searchjob.__file__)"], cwd=backend, env=env,
+    where = subprocess.run([str(python), "-c", "import searchjob, sys; sys.stdout.write(searchjob.__file__)"], cwd=backend, env=env,
                            capture_output=True, text=True, timeout=60, check=False).stdout.strip()
     if not Path(where).resolve().is_relative_to(backend.resolve()):
         return f"il backend avviato non è quello della copia ({where or 'non trovato'})"
@@ -285,15 +285,21 @@ def main(argv: list[str]) -> int:
     check.add_argument("--copia", type=Path, required=True)
     names = sub.add_parser("nomi")
     names.add_argument("--sorgente", type=Path, required=True)
+    skipped = sub.add_parser("test-esclusi")  # argomenti di pytest per i test esclusi dalla verifica della copia
+    skipped.add_argument("--sorgente", type=Path, required=True)
     args = parser.parse_args(argv)
+    if args.cmd == "test-esclusi":
+        for test in load_manifest(args.sorgente / "scripts" / "versione-personale.manifest").skipped_tests:
+            say(f"--deselect={test}")
+        return 0
     if args.cmd == "avvio":
         problem = health_check(args.backend, args.python, args.dati)
-        print(f"Avvio della copia: {problem}" if problem else "Avvio della copia: il server risponde.")
+        say(f"Avvio della copia: {problem}" if problem else "Avvio della copia: il server risponde.")
         return 1 if problem else 0
     found = foreign_names(args.sorgente)
     if args.cmd == "nomi":
         for name, origin in sorted(found.items(), key=lambda x: x[0].lower()):
-            print(f"{name}\t{origin}")
+            say(f"{name}\t{origin}")
         return 0
     manifest = load_manifest(args.sorgente / "scripts" / "versione-personale.manifest")
     listed = json.loads((args.copia / INDEX).read_text(encoding="utf-8"))["file"]
@@ -304,8 +310,8 @@ def main(argv: list[str]) -> int:
     if len(hits) > 30:
         problems.append(f"... e altri {len(hits) - 30} nomi estranei.")
     for problem in problems:
-        print(problem)
-    print(f"Controlli della copia: {len(found)} nomi estranei cercati, {len(hits)} trovati; "
+        say(problem)
+    say(f"Controlli della copia: {len(found)} nomi estranei cercati, {len(hits)} trovati; "
           f"{len(problems) - min(len(hits), 31)} file usati fuori dal manifest.")
     return 1 if problems else 0
 

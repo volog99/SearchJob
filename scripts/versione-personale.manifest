@@ -79,6 +79,11 @@ docs/ottimizzazione/errori.md  registro degli errori di sviluppo: senza file la 
 scripts/quick.sh  modalità sviluppatore (assistant/devmode): funziona solo nel repo di sviluppo, la copia non è un repo git
 scripts/outline.sh  come sopra
 
+[test-esclusi]
+# Test del repo di sviluppo che controllano il testo dei sorgenti (commenti compresi), non il comportamento: sulla
+# copia senza commenti non possono valere. Nel repo di sviluppo girano sempre (check.sh).
+backend/tests/scripts/test_mutazioni.py::test_every_listed_guard_still_applies  le ancore delle mutazioni comprendono commenti (`# noqa: ...`)
+
 [ammessi]
 # Nomi ricavati come «estranei» che nella copia sono funzionali: servizi, connettori, nomi nel codice o nei dati.
 Adzuna  fonte di annunci (API) usata dall'app

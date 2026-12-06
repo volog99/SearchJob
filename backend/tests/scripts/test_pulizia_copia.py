@@ -156,12 +156,14 @@ def test_copy_never_takes_data_or_env_even_if_the_manifest_says_everything(tmp_p
 def test_manifest_order_and_sections(tmp_path: Path) -> None:
     path = tmp_path / "m"
     path.write_text("# nota\n[copia]\na/**  # tutto a\n[fuori]\na/x.txt\n[docstring]\na/m/*.py\n[facoltativi]\n"
-                    "docs/e.md  la pagina mostra «assente»\n[ammessi]\njobspy  modulo e nome della fonte\n",
+                    "docs/e.md  la pagina mostra «assente»\n[ammessi]\njobspy  modulo e nome della fonte\n"
+                    "[test-esclusi]\nbackend/tests/t.py::test_a  legge i commenti\n",
                     encoding="utf-8")
     m = pc.load_manifest(path)
     assert m.includes("a/b/c.py") and not m.includes("a/x.txt") and not m.includes("b/c.py")
     assert m.keeps_docstrings("a/m/x.py") and not m.keeps_docstrings("a/x.py")
     assert m.optional == {"docs/e.md": "la pagina mostra «assente»"} and m.allowed == {"jobspy": "modulo e nome della fonte"}
+    assert m.skipped_tests == ["tests/t.py::test_a"]  # relativo a backend/, dove gira pytest
 
 
 def _bun_typescript() -> bool:
