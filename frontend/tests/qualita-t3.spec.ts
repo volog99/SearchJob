@@ -107,6 +107,8 @@ test("annunci: un'esportazione non riuscita mostra l'avviso (F8)", async ({
     }),
   )
   await page.goto("/annunci")
-  await page.getByRole("button", { name: "Scarica CSV" }).first().click()
+  await page.waitForLoadState("networkidle") // l'elenco si ricostruisce al primo arrivo dei dati e chiuderebbe il menu
+  await page.getByRole("button", { name: "Scarica", exact: true }).click()
+  await page.getByRole("menuitem", { name: "Scarica CSV" }).click()
   await expect(page.getByText("Scaricamento non riuscito")).toBeVisible()
 })

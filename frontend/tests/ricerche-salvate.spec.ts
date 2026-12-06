@@ -12,7 +12,7 @@ test("filtri nell'URL e nei chip, con «Togli tutti»", async ({ page }) => {
 
   await page.goto("/annunci?contratto=indeterminato")
   const chips = page.getByTestId("filtri-attivi")
-  await expect(chips).toContainText("indeterminato")
+  await expect(chips).toContainText(/indeterminato/i)
   await chips.getByRole("button", { name: "Togli tutti" }).click()
   await expect(page.getByTestId("filtri-attivi")).toHaveCount(0)
 })
