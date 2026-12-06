@@ -9,12 +9,10 @@ import httpx
 from searchjob.core.errors import friendly
 from searchjob.jobs.models import Source
 from searchjob.jobs.sources.base import RawJob, SearchQuery, html_text
+from searchjob.jobs.sources.discards import screen
 from searchjob.jobs.sources.remote_common import (
     MAX_PER_SOURCE,
-    europe_ok,
     iso_from_epoch,
-    mostly_german,
-    wanted,
 )
 
 API = "https://www.arbeitnow.com/api/job-board-api"
@@ -39,6 +37,6 @@ class ArbeitnowAdapter:
             raise RuntimeError(f"Arbeitnow non risponde: {friendly(exc)}") from None
         now = datetime.now(UTC)
         items = [i for i in response.json().get("data", []) if i.get("slug")]
-        keep = [i for i in items if europe_ok(i.get("location"), remote=bool(i.get("remote")))
-                and not mostly_german(i.get("description")) and wanted(i.get("title"), query)]
+        keep = screen(items, query, title=lambda i: i.get("title"), location=lambda i: i.get("location"),
+                      description=lambda i: i.get("description"), remote=lambda i: bool(i.get("remote")))
         return [_job(i, now) for i in keep[:MAX_PER_SOURCE]]

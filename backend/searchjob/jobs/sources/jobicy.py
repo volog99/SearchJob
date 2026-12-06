@@ -11,12 +11,10 @@ import httpx
 from searchjob.core.errors import friendly
 from searchjob.jobs.models import Source
 from searchjob.jobs.sources.base import RawJob, SearchQuery, html_text
+from searchjob.jobs.sources.discards import screen
 from searchjob.jobs.sources.pay import annual_eur
 from searchjob.jobs.sources.remote_common import (
     MAX_PER_SOURCE,
-    europe_ok,
-    mostly_german,
-    wanted,
 )
 
 API = "https://jobicy.com/api/jobs"
@@ -59,6 +57,6 @@ class JobicyAdapter:
             raise RuntimeError(f"Jobicy non risponde: {friendly(exc)}") from None
         source.config = {**source.config, "ultima_lettura": now.isoformat()}
         items = [i for i in response.json().get("jobs") or [] if i.get("id") and i.get("jobTitle")]
-        keep = [i for i in items if europe_ok(i.get("jobGeo"), remote=True)
-                and not mostly_german(i.get("jobDescription")) and wanted(i.get("jobTitle"), query)]
+        keep = screen(items, query, title=lambda i: i.get("jobTitle"), location=lambda i: i.get("jobGeo"),
+                      description=lambda i: i.get("jobDescription"), remote=lambda _i: True)
         return [_job(i, now) for i in keep[:MAX_PER_SOURCE]]

@@ -10,11 +10,9 @@ import httpx
 from searchjob.core.errors import friendly
 from searchjob.jobs.models import Source
 from searchjob.jobs.sources.base import RawJob, SearchQuery, html_text
+from searchjob.jobs.sources.discards import screen
 from searchjob.jobs.sources.remote_common import (
     MAX_PER_SOURCE,
-    europe_ok,
-    mostly_german,
-    wanted,
 )
 
 FEED = "https://weworkremotely.com/remote-jobs.rss"
@@ -56,6 +54,6 @@ class WeWorkRemotelyAdapter:
         except ET.ParseError:
             raise RuntimeError("We Work Remotely: il feed non si legge") from None
         jobs = [_job(item, now) for item in root.iter("item") if _t(item, "title")]
-        keep = [j for j in jobs if (j.title or "").strip() and europe_ok(j.location, remote=False)
-                and not mostly_german(j.description) and wanted(j.title, query)]
+        keep = screen([j for j in jobs if (j.title or "").strip()], query, title=lambda j: j.title,
+                      location=lambda j: j.location, description=lambda j: j.description)
         return keep[:MAX_PER_SOURCE]
