@@ -61,7 +61,7 @@ export const CANDIDATURE_FIELDS: FieldDef[] = [
     "Limiti e portali",
     "Portali di lavoro",
     "Spenti di default: i loro termini vietano l'automazione.",
-    ["linkedin", "indeed", "infojobs"],
+    ["linkedin", "indeed"],
   ),
   n(
     "followup_days",

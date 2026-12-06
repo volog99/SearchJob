@@ -279,7 +279,7 @@ Ogni controllo apre una segnalazione (aperta / risolta / ignorata) con un'azione
 ### 7.1 Fonti
 In ordine di affidabilità:
 
-1. **Avvisi email dei portali** (LinkedIn, Indeed, InfoJobs, SIISL…): l'utente crea gli avvisi
+1. **Avvisi email dei portali** (LinkedIn, Indeed, SIISL…): l'utente crea gli avvisi
    sui portali, SearchJob li legge via IMAP da una cartella o etichetta dedicata ed estrae gli
    annunci. È legale e copre i portali principali.
 2. **API ufficiali** dove disponibili (es. Adzuna, Jooble previa approvazione). La copertura
@@ -383,7 +383,7 @@ risposta, verifica di fedeltà fallita, documento d'identità richiesto.
 - **Form su siti aziendali e piattaforme ATS** (default attivo): l'Agente candidature usa
   Playwright, compila e carica i file. Salva uno screenshot di ogni passaggio e si ferma davanti a
   CAPTCHA o a campi non riconosciuti.
-- **Portali (LinkedIn, InfoJobs, Indeed…)**: **disattivati di default**. Si attivano per singolo
+- **Portali (LinkedIn, Indeed…)**: **disattivati di default**. Si attivano per singolo
   portale da ⚙ Impostazioni, con un avviso: i termini di quei portali vietano l'automazione e
   l'account rischia restrizioni. Se il portale è disattivato, il sistema prepara tutto e apre la
   pagina per l'invio manuale.
