@@ -1,0 +1,98 @@
+"""Suggerimenti del Profilo (F34): ciò che conviene caricare, confermare o imparare, in un solo elenco.
+
+Riunisce le lacune ricorrenti degli annunci (`jobs.learning.recurring_gaps`) e i controlli del CV senza AI
+(`cv.quality`). Ogni voce dice perché, quanto pesa e cosa fare; non scrive mai nulla nel profilo. «Non mi interessa»
+si ricorda per profilo in `Profile.learned["suggestions_off"]` (si cancella insieme al profilo)."""
+
+import re
+import unicodedata
+from typing import Any, Literal
+
+from pydantic import BaseModel
+from sqlmodel import Session
+
+from searchjob.cv import quality
+from searchjob.jobs import learning
+from searchjob.profiles import Sheet
+from searchjob.profiles.models import Profile
+
+Weight = Literal["alto", "medio", "basso", "nessuno"]
+OFF_KEY = "suggestions_off"
+HEAVY_AFTER = 5  # annunci in cui la lacuna torna: da qui in poi pesa molto
+_DOCUMENT = re.compile(r"\b(patent\w*|attestat\w*|certificat\w*|abilitazion\w*)", re.IGNORECASE)
+_WEIGHT_TEXT: dict[str, str] = {
+    "alto": "Pesa molto: torna in tanti annunci",
+    "medio": "Pesa abbastanza: torna in qualche annuncio",
+    "basso": "Pesa poco: aiuta il CV",
+    "nessuno": "Non cambia il punteggio: rende il CV più preciso",
+}
+_ORDER: list[str] = ["alto", "medio", "basso", "nessuno"]
+_CV_WEIGHT: dict[str, Weight] = {"date": "nessuno", "buco": "nessuno", "vuoto": "medio", "contatti": "basso"}
+
+
+class Improvement(BaseModel):
+    id: str
+    kind: Literal["lacuna", "documento", "cv"]
+    title: str
+    why: str
+    weight: Weight
+    weight_text: str
+    action: Literal["corsi", "carica", "scheda"]
+    gap: str | None = None  # competenza per cui cercare i corsi (solo al clic)
+    where: str | None = None  # voce della scheda da aprire
+
+
+def _slug(text: str) -> str:
+    folded = unicodedata.normalize("NFD", text.lower())
+    return re.sub(r"[^a-z0-9]+", "-", "".join(c for c in folded if not unicodedata.combining(c))).strip("-")
+
+
+def dismissed(profile: Profile) -> list[str]:
+    value = (profile.learned or {}).get(OFF_KEY)
+    return [v for v in value if isinstance(v, str)] if isinstance(value, list) else []
+
+
+def _set_dismissed(session: Session, profile: Profile, ids: list[str]) -> None:
+    learned: dict[str, Any] = dict(profile.learned or {})
+    learned[OFF_KEY] = ids
+    profile.learned = learned  # assegnazione nuova: il JSON cambia davvero
+    session.add(profile)
+    session.commit()
+
+
+def dismiss(session: Session, profile: Profile, item_id: str) -> None:
+    current = dismissed(profile)
+    if item_id not in current:
+        _set_dismissed(session, profile, [*current, item_id])
+
+
+def restore(session: Session, profile: Profile, item_id: str) -> None:
+    current = dismissed(profile)
+    if item_id in current:
+        _set_dismissed(session, profile, [v for v in current if v != item_id])
+
+
+def _all(session: Session, profile: Profile) -> list[Improvement]:
+    out: list[Improvement] = []
+    for gap in learning.recurring_gaps(session, profile):
+        is_doc = bool(_DOCUMENT.search(gap.skill))
+        weight: Weight = "alto" if gap.count >= HEAVY_AFTER else "medio"
+        tail = " Se ce l'hai, caricalo: non lo scrivo io." if is_doc else " Se la conosci, aggiungila alla scheda."
+        out.append(Improvement(
+            id=f"{'documento' if is_doc else 'lacuna'}:{_slug(gap.skill)}",
+            kind="documento" if is_doc else "lacuna", title=gap.skill[:1].upper() + gap.skill[1:],
+            why=f"Richiesto in {gap.count} annunci degli ultimi 60 giorni e non è nella tua scheda." + tail,
+            weight=weight, weight_text=_WEIGHT_TEXT[weight], action="carica" if is_doc else "corsi", gap=gap.skill))
+    sheet = Sheet.model_validate(profile.sheet or {})
+    for s in quality.quality(sheet, None).suggestions:
+        weight = _CV_WEIGHT.get(s.kind, "basso")
+        out.append(Improvement(id=f"cv:{s.kind}:{_slug(s.where or s.text)}"[:120], kind="cv", title=s.text,
+                               why="Controllo del CV senza AI: non scrivo niente al posto tuo.", weight=weight,
+                               weight_text=_WEIGHT_TEXT[weight], action="scheda", where=s.where or None))
+    return out
+
+
+def build(session: Session, profile: Profile) -> list[Improvement]:
+    """Le voci non scartate, dalla più pesante; a pari peso l'ordine di arrivo."""
+    off = set(dismissed(profile))
+    return sorted((i for i in _all(session, profile) if i.id not in off), key=lambda i: _ORDER.index(i.weight))

@@ -13,6 +13,7 @@ from searchjob.api.deps import CurrentUser, SessionDep
 from searchjob.courses import summary
 from searchjob.courses.models import CourseTaken
 from searchjob.courses.search import CoursesOut, search
+from searchjob.profiles import improvements
 from searchjob.profiles.models import get_owned_profile
 
 router = APIRouter(tags=["courses"])
@@ -66,3 +67,27 @@ def summarize_course(profile_id: uuid.UUID, course_id: uuid.UUID, session: Sessi
         raise HTTPException(422, str(exc)) from None
     except AllModelsFailed:
         raise HTTPException(502, "AI non disponibile: apri il link del corso") from None
+
+
+class ImprovementIdIn(BaseModel):
+    id: str = Field(min_length=1, max_length=120)
+
+
+@router.get("/profiles/{profile_id}/improvements", response_model=list[improvements.Improvement])
+def list_improvements(profile_id: uuid.UUID, session: SessionDep, user: CurrentUser) -> list[improvements.Improvement]:
+    """Suggerimenti del Profilo (F34): solo lettura, mai scritture nel profilo."""
+    return improvements.build(session, get_owned_profile(session, user, profile_id))
+
+
+@router.post("/profiles/{profile_id}/improvements/dismiss", response_model=dict[str, bool])
+def dismiss_improvement(profile_id: uuid.UUID, body: ImprovementIdIn, session: SessionDep,
+                        user: CurrentUser) -> dict[str, bool]:
+    improvements.dismiss(session, get_owned_profile(session, user, profile_id), body.id)
+    return {"ok": True}
+
+
+@router.post("/profiles/{profile_id}/improvements/restore", response_model=dict[str, bool])
+def restore_improvement(profile_id: uuid.UUID, body: ImprovementIdIn, session: SessionDep,
+                        user: CurrentUser) -> dict[str, bool]:
+    improvements.restore(session, get_owned_profile(session, user, profile_id), body.id)
+    return {"ok": True}
