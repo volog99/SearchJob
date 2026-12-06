@@ -57,8 +57,8 @@ OFF_FROM = "spenta_da"  # stato e motivo prima dello spegnimento (interno: non e
 
 def clear_off_state(source: Source) -> None:
     """Una fonte rimessa «attiva» per altra via non conserva lo stato di prima dello spegnimento."""
-    if OFF_FROM in source.config:
-        source.config = {k: v for k, v in source.config.items() if k != OFF_FROM}
+    if OFF_FROM in source.config or "errori_di_fila" in source.config:
+        source.config = {k: v for k, v in source.config.items() if k not in (OFF_FROM, "errori_di_fila")}
 
 
 class SourceRecipe(SQLModel, table=True):
