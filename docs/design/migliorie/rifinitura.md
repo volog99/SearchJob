@@ -24,25 +24,27 @@ Non chiusi qui: tutti i punti sono passati in R8b (06/12/2026), con il criterio 
 - **«Cerco…» nella palette:** compare anche durante l'attesa prima della richiesta (`isSearching`), non solo a
   richiesta in volo; prova `palette-firma.test.tsx`.
 
-## R8b (punti rimasti aperti, 06/12/2026)
+## R10 — da chiudere (voci rimaste aperte da R8b, decisione della regia del 06/12/2026)
 
-Non fatti in questa tappa, con il motivo e la tappa che li farà (proposta del 06/12/2026, da confermare nel piano);
-nessuno rompe un flusso. **R8c** = Candidature, parte 3 (automatismi e posta); **R8d** = Aziende, Contatti e Registro.
+Non esistono tappe R8c o R8d: queste voci si chiudono in R10. Nessuna rompe un flusso: dove la funzione non c'è,
+il riquadro manca (nessun pulsante morto) e nulla parte da solo.
 
-| Voce | Perché non fatta | Tappa |
-| --- | --- | --- |
-| 8 «Da solo» (F20-F22): impostazioni, limiti, annullamento a 10 minuti | senza un motore degli invii in coda non si prova che nulla parta in automatico; resta spento | R8c |
-| 9 (F24) «Inviata (segnata da te)» che si chiude con l'email | serve la lettura della posta | R8c |
-| F26 copia intera dell'annuncio nella pagina | il link «copia salvata il …» c'è; la copia intera no | R8c |
-| «Chi conosco qui» | nessun dato di rete | R8d (con Contatti) |
-| 22 Aziende, 23 agenzie e mappe ATS (F45-F47) | non ridisegnate | R8d |
-| 24 Contatti a due colonne | non ridisegnata | R8d |
-| 25 grafica del Registro | aggiunte le righe di colloquio, offerta e candidature fuori; la grafica non è stata toccata | R8d |
+| Voce | Perché non fatta |
+| --- | --- |
+| 8 «Da solo» (F20-F22): impostazioni, limiti, annullamento a 10 minuti (flusso 8, non costruito) | senza un motore degli invii in coda non si prova che nulla parta in automatico; resta spento. Quando si costruisce serve il test «zero invii senza ok» |
+| 9 (F24) «Inviata (segnata da te)» che si chiude con l'email | serve la lettura della posta |
+| F26 copia intera dell'annuncio nella pagina | il link «copia salvata il …» c'è; la copia intera no |
+| «Chi conosco qui» | nessun dato di rete |
+| 22 Aziende, 23 agenzie e mappe ATS (F45-F47) | non ridisegnate: pagine funzionanti con lo stile precedente |
+| 24 Contatti a due colonne | non ridisegnata |
+| 25 grafica del Registro | aggiunte le righe di colloquio, offerta e candidature fuori; la grafica non è stata toccata |
 
 Chiusi nel secondo giro (06/12/2026): «Simula 10 minuti» in testata, tipo come barra unita, confronto delle offerte su
 tre colonne con il migliore evidenziato, «Prossimo passo» su una riga e Canale intero, «Chi chiama» con nome, email e
-telefono, campo RAL salvato, riquadri vuoti con «Prepara» o «Collega un'AI». Non fatto di proposito: «Prepara»
-automatico al primo ingresso, perché spenderebbe soldi (AI in cloud) senza un clic dell'utente.
+telefono, campo RAL salvato, riquadri vuoti con «Prepara» o «Collega un'AI». Chiusi nel terzo giro: tipo del colloquio
+con un solo campo «Perché questo tipo», «Prossimo passo» a capo su due righe senza ellissi, spazio in fondo al
+dettaglio. Non fatto di proposito: «Prepara» automatico al primo ingresso, perché spenderebbe soldi (AI in cloud) senza
+un clic dell'utente.
 
 ## R9 (chiavi, spesa AI, agenda, criteri): critico 8/8/8, senza bloccanti
 

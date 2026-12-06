@@ -20,7 +20,7 @@ import { handleError } from "@/utils"
 import Debrief from "./Debrief"
 import { downloadIcs } from "./downloadIcs"
 import InterviewPrep, { PrepareHere, useInterviewPrep } from "./InterviewPrep"
-import { KINDS, kindLine, OUTCOMES } from "./interview"
+import { KINDS, OUTCOMES } from "./interview"
 
 const Box = ({
   title,
@@ -87,7 +87,6 @@ export default function InterviewPage({
     },
   })
   const when = app.interview_at ? formatWhen(app.interview_at) : null
-  const line = kindLine(app.interview_kind, app.interview_kind_why)
   const lacune = prep.data?.lacune ?? []
   const questionsToAsk = prep.data?.stipendio?.domande ?? []
   return (
@@ -170,22 +169,24 @@ export default function InterviewPage({
               ))}
             </div>
             {app.interview_kind ? (
-              <div className="mt-3 flex flex-wrap items-center gap-2">
-                <p className="text-[13px] text-foreground-secondary">{line}</p>
-                <label className="sr-only" htmlFor="motivo-tipo">
-                  Perché questo tipo
+              <div className="mt-3 flex flex-col gap-1">
+                <label
+                  className="text-[13px] text-foreground-secondary"
+                  htmlFor="motivo-tipo"
+                >
+                  Perché questo tipo (facoltativo)
                 </label>
                 <input
                   id="motivo-tipo"
                   value={why}
                   maxLength={300}
-                  placeholder="Perché (facoltativo)"
+                  placeholder="Per esempio: il ruolo chiede il patentino"
                   onChange={(e) => setWhy(e.target.value)}
                   onBlur={() =>
                     why !== (app.interview_kind_why ?? "") &&
                     save.mutate({ kind_why: why })
                   }
-                  className="border-input bg-background h-8 min-w-48 flex-1 rounded-md border px-2 text-sm"
+                  className="border-input bg-background h-8 w-full rounded-md border px-2 text-sm"
                 />
               </div>
             ) : (

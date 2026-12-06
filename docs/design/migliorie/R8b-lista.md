@@ -32,6 +32,7 @@ si vede o si prova. Stati: vuoto, caricamento, errore sono in ogni pagina (testo
 21. «Se vuoi chiedere di più» (voci con fonte); «Rispondi» a <email>: scelte, testo modificabile, «Apri l'email pronta»; niente invio da SearchJob.
 
 ## Aziende, Contatti, Obblighi e Registro (solo grafica, come R1-R4)
+Spostate in R10 dalla regia (06/12/2026): le voci 22-25 non sono state ridisegnate in R8b e stanno in `rifinitura.md`, sezione «R10 — da chiudere».
 22. Aziende: titolo, sottotitolo con i conteggi, «Ordine: nome / ultimo contatto», linguette «Tutte / Con annunci aperti / Con candidature / Agenzie», tabella Azienda · Annunci · Candidature · Ultimo contatto, badge «Esclusa»; a destra Annunci aperti, Candidature, Contatti, «Chi conosco qui» (F46), recensioni, «Note e cosa hai sentito» (si salva da sola), «Candidatura spontanea», «Escludi dalle ricerche».
 23. Agenzie (F45): iscrizione, referente, richiamo ogni 2 settimane, missioni; mappe dei moduli ATS (F47) elencate per sistema.
 24. Contatti: titolo «Contatti», «Aggiungi contatto», linguette «Tutti / Da ricontattare», tabella Nome · Azienda · Ultimo contatto · Prossimo passo; dettaglio con «Scrivi email», Email, Telefono, Azienda, Candidatura, Cronologia; piè «restano sul tuo PC».

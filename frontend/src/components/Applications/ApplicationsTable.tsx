@@ -132,10 +132,7 @@ export default function ApplicationsTable({
                     />
                   </td>
                   <td className="px-3 py-2">
-                    <div
-                      className="truncate text-[13px]"
-                      title={`${step.when}: ${step.what}`}
-                    >
+                    <div className="line-clamp-2 text-[13px] leading-snug">
                       <span
                         className={cn(
                           "font-mono",

@@ -133,9 +133,13 @@ describe("Colloquio", () => {
       />,
     )
     await flush()
-    expect(m.container.textContent).toContain(
-      "Scelto da me: Tecnico o pratico, il ruolo chiede il patentino",
-    )
+    expect(m.container.textContent).not.toContain("Scelto da me")
+    const why = m.container.querySelector<HTMLInputElement>("#motivo-tipo")
+    expect(why?.value).toBe("il ruolo chiede il patentino")
+    expect(why?.className).toContain("w-full")
+    expect(
+      m.container.querySelector('label[for="motivo-tipo"]')?.className,
+    ).not.toContain("sr-only")
     expect(
       radio(m.container, "Tecnico o pratico")?.getAttribute("aria-checked"),
     ).toBe("true")

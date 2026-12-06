@@ -96,7 +96,7 @@ export default function ApplicationDetail({
   })
   const ics = () => downloadIcs(app)
   return (
-    <div className="flex flex-col gap-4 bg-muted/30 p-4 text-sm">
+    <div className="flex flex-col gap-4 bg-muted/30 p-4 pb-8 text-sm">
       <div className="flex items-center gap-2">
         <span id={`st-${app.id}`}>Stato</span>
         <Select
