@@ -110,7 +110,10 @@ test("stato modificato a mano", async ({ page }) => {
   ])
   await page.goto("/candidature")
   await page.getByRole("button", { name: "Dettagli Magazziniere" }).click()
-  await page.getByLabel("Stato").selectOption("offerta")
+  const stato = page.getByRole("combobox", { name: "Stato" })
+  await stato.waitFor()
+  await stato.click()
+  await page.getByRole("option", { name: "Offerta" }).click()
   await expect
     .poll(() => calls.find((c) => c.url.endsWith("/a4/status"))?.body)
     .toEqual({ status: "offerta" })

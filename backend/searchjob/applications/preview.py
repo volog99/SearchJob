@@ -65,6 +65,22 @@ def latest(session: Session, app: Application) -> Preview | None:
                    [uuid.UUID(x) for x in data.get("identity_document_ids") or []], list(data.get("kinds") or []))
 
 
+def edit(session: Session, app: Application, subject: str | None, body: str) -> Preview:
+    """L'utente ha riscritto titolo e lettera: nasce un'anteprima nuova (id nuovo) con gli stessi destinatario e
+    allegati. «Conferma» deve citare questa, così parte proprio il testo che ha riletto (errore 734)."""
+    shown = latest(session, app)
+    if shown is None:
+        raise LookupError("Nessuna anteprima da modificare")
+    save(session, app, channel=shown.channel, recipient=shown.recipient,
+         subject=subject if shown.subject is not None else None, body=body,
+         attachments=shown.attachments, cv_document_id=shown.cv_document_id,
+         identity_document_ids=shown.identity_document_ids, kinds=shown.kinds)
+    session.commit()
+    edited = latest(session, app)
+    assert edited is not None
+    return edited
+
+
 def files(session: Session, shown: Preview) -> list[PreviewFile]:
     """Gli allegati con ruolo e tipo; per l'email anche il documento dell'archivio, che si può aprire."""
     ids = [shown.cv_document_id, *shown.identity_document_ids] if shown.channel == "email" else []

@@ -78,6 +78,8 @@ Valgono per ogni tappa R1-R10.
 disgiunti, tabella qui sotto); **R7b si fa prima di R10**; al massimo **4 esecutori attivi** alla volta; il revisore e il
 critico di una tappa partono **in parallelo**, non uno dopo l'altro. Il motivo: chiudere prima senza perdere qualità.
 
+**Ordine finale (decisione di Carlo, 06/12/2026):** R7b ∥ R8b, poi la PR palette, poi R10. R8b parte nel primo posto libero dopo l'unione di R8.
+
 ### File condivisi: a chi vanno (dallo spec R0 §6.1)
 Ogni file condiviso ha **un solo proprietario**; le altre tappe lo usano senza modificarlo.
 
@@ -243,9 +245,11 @@ Con questa assegnazione R5/R6/R7 e R8/R9 non hanno file scritti da due tappe.
 | R5 | — | — |
 | R6 | #160 | fatta: CV con sezioni nuove, lingue QCER, 1-2 pagine, «Per stampare», TXT, versioni (Duplica, Elimina), ATS con un clic, «Rendi più concreto» con guardia di fedeltà, «Ingrandisci»; critico in `docs/design/migliorie/R6.md` (segnaposto e «risposta tua» → R7, adatta e usa → R8, contatori → R10) |
 | R7 | — | — |
-| R8 | — | — |
 | R9 | #167 | parziale: chiavi in un livello a parte con DPAPI e recupero da `keys.key` illeggibile, spesa AI (barra e Pannello), agenda, criteri e affidabilità a 4 livelli nel punteggio con i livelli di serie che danno i voti di prima; critico in `docs/design/migliorie/R9.md` |
 | R9b | — | resto di R9: le 10 sezioni di Impostazioni con i rinvii dei vecchi indirizzi; pagina Valutazione con i selettori dei livelli (che accendono i criteri nuovi); F50-F52, F55-F58; «Impara un sito»; Collegamenti con la guida in 3 passi; script documentato per `downgrade_keys_tier`; ordine dell'agenda con il blocco largo (con R8b); redazione dei traceback di uvicorn |
+| R8 | #165 | fatta in parte: Aggiungi a quattro schede (la foto resta sul PC senza ok, errore R8-7), lettera e titolo modificabili prima di «Conferma», «Elimina bozza», «Inviata (segnata da te)» senza solleciti, colonna «Prossimo passo», avviso dopo l'invio, Registro con annunci a mano e candidature fatte fuori; il resto è in R8b; critico in `docs/design/migliorie/R8.md` |
+| R7b | — | da fare: seconda parte di R7 (Profilo e Preferenze); file e dettaglio nel piano della tappa, in parallelo con R8b |
+| R8b | — | proposta approvata da Carlo il 06/12/2026. File: `components/Applications/*` (due colonne con linguette Tutte, Da fare, In attesa, Chiuse; «Candidati» che crea solo la bozza, con un test che senza conferma non parte nessun invio), `components/Companies/*`, `components/Contacts/*`, `components/Offers/*`, `components/Obligations/*` (solo grafica), le sottopagine `routes/_layout/candidatura/colloquio.$id.tsx` e `offerta.$id.tsx`; backend: «Da solo» con limiti 3/75 e email trattenuta 10 minuti (F20-F22), `applications/mail_check.py` per la fine di «segnata da te» (F24), copia dell'annuncio (F26), tipo ed esito del colloquio e campo «Nota» (F31, migrazione), «rispetto al mercato» (F32-F33), agenzie, «Chi conosco qui», mappe ATS (F45-F47) |
 | R10 | — | — |
 
 ## Punti rinviati dal critico indipendente di R2 (06/12/2026)

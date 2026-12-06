@@ -185,3 +185,14 @@ def test_followup_posting_cleaned_before_ai(env: dict[str, Any], monkeypatch: py
     followup.draft_followup(env["db"], env["profile"], a)
     assert fake.calls and leaks(fake.calls) == []
     assert "hr@acmefinta.it" not in json.dumps(fake.calls)
+
+
+def test_outside_applications_never_get_a_followup(env: dict[str, Any]) -> None:
+    """R8: una candidatura fatta fuori da SearchJob (`fuori:<canale>`) non riceve solleciti automatici."""
+    db = env["db"]
+    outside, own = env["app"](30, channel="fuori:passaparola"), env["app"](30)
+    ids = _due_ids(db)
+    assert own.id in ids and outside.id not in ids
+    from searchjob.applications.summary import weekly_summary
+    steps = weekly_summary(db, env["profile"], datetime.now(UTC) - timedelta(days=60))["prossimi_passi"]
+    assert not any("sollecitare" in s for s in steps)

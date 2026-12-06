@@ -6,7 +6,7 @@ from datetime import UTC, datetime, timedelta
 from typing import Any
 
 from sqlalchemy import and_, or_, update
-from sqlmodel import Session, select
+from sqlmodel import Session, col, select
 
 from searchjob.agent_errors import service as agent_errors
 from searchjob.ai.runner import AllModelsFailed, run_role, unattended
@@ -46,6 +46,7 @@ def due_followups(session: Session, now: datetime) -> list[Application]:
     spontaneous = now - timedelta(days=get_settings(session).spont_followup_days or SPONTANEOUS_FOLLOWUP_DAYS)
     return list(session.exec(select(Application).where(
         Application.status == "inviata", Application.sent_at != None,  # noqa: E711
+        col(Application.channel).not_like("fuori:%"),  # fatte fuori da SearchJob: niente solleciti automatici
         or_(and_(Application.kind != "spontaneous", Application.sent_at <= limit),
             and_(Application.kind == "spontaneous", Application.sent_at <= spontaneous)),
         Application.followup_draft == None,  # noqa: E711
