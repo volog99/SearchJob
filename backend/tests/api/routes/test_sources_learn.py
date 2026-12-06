@@ -19,14 +19,12 @@ SECRET = "cookie-segreto-0123456789"
 
 
 @pytest.fixture
-def started(monkeypatch: pytest.MonkeyPatch) -> list[uuid.UUID]:
+def started(monkeypatch: pytest.MonkeyPatch, db: Session) -> list[uuid.UUID]:
     calls: list[uuid.UUID] = []
     monkeypatch.setattr(site_learn_run, "start", lambda lid, **kw: calls.append(lid) or True)
     monkeypatch.setattr(site_learn_run, "running", lambda lid: False)
-    if not vault.is_initialized():
-        vault.setup("password-test")
-    elif not vault.is_unlocked:
-        vault.unlock("password-test")
+    vault.reset()
+    vault.setup("password-test")
     return calls
 
 

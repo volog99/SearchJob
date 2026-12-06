@@ -110,10 +110,8 @@ def quiet(monkeypatch: pytest.MonkeyPatch, db: Session) -> Iterator[None]:
     monkeypatch.setattr(webpolicy, "private", lambda url: False)  # il sito finto è su 127.0.0.1
     monkeypatch.setattr(jsonld.limiter, "wait", lambda url: None)
     FakeDriver.made.clear()
-    if not vault.is_initialized():
-        vault.setup("password-test")
-    elif not vault.is_unlocked:
-        vault.unlock("password-test")
+    vault.reset()  # cassaforte nuova e aperta: non dipende da ciò che hanno lasciato altri file nello stesso processo
+    vault.setup("password-test")
     yield
     redact.forget_all()
 
@@ -222,7 +220,7 @@ def test_full_flow_login_captcha_then_recipe(db: Session, source: Source, site: 
     assert recipe.login is not None and recipe.login.url == f"{site}/login" and recipe.login.logged_in
     assert [p["title"] for p in (done.draft or {})["preview"]] == ["Posto 1", "Posto 2", "Posto 3"]
     assert "Posto 1" in fake.sent_text()  # la pagina dopo l'accesso è arrivata all'AI, per il percorso `route`
-    assert SID not in json.dumps(done.events) and SID not in " ".join(r.getMessage() for r in caplog.records if r.name.startswith("searchjob"))
+    assert SID not in json.dumps(done.events, ensure_ascii=False) and SID not in " ".join(r.getMessage() for r in caplog.records if r.name.startswith("searchjob"))
 
 
 def test_resume_after_login_does_not_open_the_window_again(db: Session, source: Source, site: str,
@@ -288,7 +286,8 @@ def test_error_stays_on_this_source_in_italian(db: Session, source: Source, site
     with Session(engine) as s:
         done = s.get(sl.SiteLearning, row.id)
     assert done is not None and done.status == "errore"
-    assert "ConnectionError" not in json.dumps(done.events) and SID not in json.dumps(done.events)
+    dumped = json.dumps(done.events, ensure_ascii=False)
+    assert "ConnectionError" not in dumped and SID not in dumped
 
 
 def test_events_never_hold_secrets_or_query_strings() -> None:

@@ -61,14 +61,17 @@ class PlaywrightDriver:
     def __init__(self) -> None:
         from playwright.sync_api import sync_playwright
 
-        from searchjob.core.browser import launch_chromium, new_page
+        from searchjob.core.browser import in_use_scope, launch_chromium, new_page
 
+        self._scope = in_use_scope()  # il monitor conta la finestra finché resta aperta
+        self._scope.__enter__()
         self._pw = sync_playwright().start()
         try:
             self._browser = launch_chromium(self._pw, headed=True)
             self._page = new_page(self._browser)
         except Exception:
             self._pw.stop()
+            self._scope.__exit__(None, None, None)
             raise
 
     def open(self, url: str) -> None:
@@ -89,6 +92,7 @@ class PlaywrightDriver:
                 step()
             except Exception:  # noqa: BLE001 - finestra già chiusa dall'utente
                 log.info("finestra già chiusa")
+        self._scope.__exit__(None, None, None)
 
 
 def _bare(url: str) -> str:
