@@ -51,6 +51,7 @@ import {
   OPEN_PALETTE,
   OPEN_SHORTCUTS,
 } from "@/lib/shortcuts"
+import { hitsFor } from "./hitsFor"
 
 /** Minuscole e senza accenti: «città» trova «Città». */
 export const fold = (s: string) =>
@@ -173,7 +174,7 @@ export default function CommandPalette({
   ]
   const wanted = fold(q.trim())
   const keep = (e: Entry) => !wanted || fold(e.label).includes(wanted)
-  const hits = query.length >= 2 ? results.data : undefined
+  const hits = hitsFor(q, query, results.isPlaceholderData, results.data)
   // a palette vuota: le ultime pagine visitate (non quella in cui si è)
   const recent: Entry[] = wanted
     ? []

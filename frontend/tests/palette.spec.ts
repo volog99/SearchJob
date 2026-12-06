@@ -78,3 +78,51 @@ test("g poi a porta agli Annunci; ? mostra l'elenco; nei campi non scattano", as
   await expect(page).toHaveURL(/\/contatti/)
   await expect(search).toHaveValue("ga")
 })
+
+test("scrivo «assistente» e premo subito Invio: mai un risultato della query vecchia", async ({
+  page,
+}) => {
+  await page.route("**/api/v1/profiles/*/search?q=*", async (route) => {
+    const q = new URL(route.request().url()).searchParams.get("q") ?? ""
+    // «ass» risponde subito con una sezione che porta alle Impostazioni; «assistente» arriva dopo
+    if (q.length < 10) {
+      return route.fulfill({
+        json: {
+          sections: [
+            { id: "/settings/sicurezza", title: "Account e sicurezza" },
+          ],
+          jobs: [],
+          companies: [],
+          contacts: [],
+        },
+      })
+    }
+    await new Promise((r) => setTimeout(r, 600))
+    return route.fulfill({
+      json: { jobs: [], companies: [], contacts: [] },
+    })
+  })
+  await page.goto("/")
+  await ready(page)
+  await page.keyboard.press("Control+k")
+  const input = page.getByPlaceholder(
+    "Cerca pagine, azioni, annunci, aziende, contatti…",
+  )
+  await expect(input).toBeFocused()
+  await input.pressSequentially("ass")
+  await expect(
+    page.getByRole("option", { name: /Account e sicurezza/ }),
+  ).toBeVisible()
+  await input.pressSequentially("istente")
+  await page.keyboard.press("Enter")
+  await expect(page.getByRole("dialog", { name: "Assistente" })).toBeVisible()
+  await expect(page).not.toHaveURL(/settings/)
+})
+
+test("in fondo alla barra laterale c'è la firma, letta dagli screen reader", async ({
+  page,
+}) => {
+  await page.goto("/")
+  await ready(page)
+  await expect(page.getByText("SearchJob · di Volodymyr Ryzhuk")).toBeVisible()
+})
