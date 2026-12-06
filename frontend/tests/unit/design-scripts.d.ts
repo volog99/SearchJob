@@ -20,4 +20,8 @@ declare module "*/design/colori.mjs" {
     violations: { file: string; line: number; regola: string; testo: string }[]
     exceptions: { file: string; line: number; motivo: string }[]
   }
+  export function nuove<T extends { file: string; regola: string }>(
+    violations: T[],
+    base: string[],
+  ): T[]
 }
