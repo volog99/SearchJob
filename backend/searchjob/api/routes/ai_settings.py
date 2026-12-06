@@ -28,6 +28,7 @@ from searchjob.core.keys_models import KeyCheck, KeyStatus
 from searchjob.core.vault import VaultLocked, vault
 from searchjob.models import Message
 from searchjob.monitor import CheckEvent
+from searchjob.settings.ai_spend import SpendOut, ai_spend
 from searchjob.settings.keys import save_check
 
 router = APIRouter(prefix="/ai", tags=["ai"])
@@ -134,6 +135,12 @@ def verify_connection(conn_id: uuid.UUID, session: SessionDep, admin: AdminUser)
     reserve.clear_for_connection(session, conn.id)  # chiave di nuovo valida: i ruoli tornano al modello scelto
     save_check(session, conn.id, KeyCheck(ok=True, offers=offers_for(models)))  # l'elenco resta salvato (§6.4)
     return VerifyOut(ok=True, models=models, error=None)
+
+
+@router.get("/spend", response_model=SpendOut)
+def read_spend(session: SessionDep, _user: CurrentUser) -> SpendOut:
+    """Spesa AI del mese per provider, con il tetto: la barra di stato e il Pannello (F54)."""
+    return ai_spend(session)
 
 
 @router.get("/level", response_model=AiSettings)
