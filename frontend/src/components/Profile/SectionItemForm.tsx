@@ -50,22 +50,33 @@ export default function SectionItemForm({
     defaultValues: initial,
   })
   const queryClient = useQueryClient()
-  const undoEdit = (saved: unknown) => {
-    const list =
-      editing && index !== undefined
-        ? undoItemPlan(section, index, item, saved)
-        : null
-    if (!list) return null
-    return () =>
-      CvService.editSection({
-        path: { profile_id: profileId, section },
-        body: list,
-      })
-        .then(() => {
-          queryClient.invalidateQueries({ queryKey: PROFILES_KEY })
-          toast.success("Voce riportata com'era")
+  const undoEdit = (response: unknown) => {
+    if (index === undefined || item === undefined) return null
+    // la mutazione restituisce la risposta intera del client: la scheda salvata sta in `data`
+    const saved = (response as { data?: unknown } | null)?.data
+    return async () => {
+      try {
+        // la scheda di adesso: se la voce è cambiata dopo il salvataggio non si scrive niente alla cieca
+        const now = (
+          await ProfilesService.readProfile({ path: { profile_id: profileId } })
+        ).data.sheet
+        const list = undoItemPlan(section, index, item, saved, now)
+        if (!list) {
+          toast.error(
+            "La voce è cambiata nel frattempo: riaprila e correggila a mano.",
+          )
+          return
+        }
+        await CvService.editSection({
+          path: { profile_id: profileId, section },
+          body: list,
         })
-        .catch((err) => toast.error(errorText(err, "Non riesco ad annullare")))
+        await queryClient.invalidateQueries({ queryKey: PROFILES_KEY })
+        toast.success("Voce riportata com'era")
+      } catch (err) {
+        toast.error(errorText(err, "Non riesco ad annullare"))
+      }
+    }
   }
   const handlers = useSheetSave(form, onClose)
   const editHandlers = useSheetSave(form, onClose, undoEdit)

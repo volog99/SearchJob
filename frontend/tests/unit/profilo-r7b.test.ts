@@ -91,5 +91,13 @@ describe("Annulla dopo una modifica di una voce (F17, F39)", () => {
     // l'elenco ha un'altra lunghezza di quella salvata → la scheda è cambiata: niente ripristino alla cieca
     expect(undoItemPlan("attestati", 3, original, saved)).toBeNull()
     expect(undoItemPlan("attestati", 0, original, {})).toBeNull()
+    // la scheda di adesso: se la voce è cambiata dopo il salvataggio non si ripristina alla cieca
+    const changed = { attestati: [{ nome: "C", source: { manual: true } }] }
+    expect(undoItemPlan("attestati", 0, original, saved, changed)).toBeNull()
+    expect(undoItemPlan("attestati", 0, original, saved, saved)).toEqual([
+      original,
+    ])
+    const more = { attestati: [...saved.attestati, { nome: "Nuovo" }] }
+    expect(undoItemPlan("attestati", 0, original, saved, more)).toBeNull()
   })
 })

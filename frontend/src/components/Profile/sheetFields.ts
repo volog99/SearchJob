@@ -270,16 +270,24 @@ export function manualFieldLabels(
   return FIELDS[section].filter((f) => marked.has(f.name)).map((f) => f.label)
 }
 
-/** Annulla di una modifica: l'elenco da rimettere (la voce com'era, con la sua provenienza), o null se la scheda
- * appena salvata non ha più quella voce. */
+/** Annulla di una modifica: l'elenco da rimettere (la voce com'era, con la sua provenienza). Se si passa la scheda di
+ * adesso (`current`), la voce deve essere ancora quella appena salvata: se nel frattempo è cambiata (un documento
+ * letto, un'altra modifica) null, e non si scrive niente alla cieca. */
 export function undoItemPlan(
   section: ListSection,
   index: number,
   original: Item,
   saved: unknown,
+  current: unknown = saved,
 ): Item[] | null {
-  const list = (saved as Record<string, unknown> | null)?.[section]
-  if (!Array.isArray(list) || index < 0 || index >= list.length) return null
+  const pick = (sheet: unknown) =>
+    (sheet as Record<string, unknown> | null)?.[section]
+  const list = pick(current)
+  const was = pick(saved)
+  if (!Array.isArray(list) || !Array.isArray(was)) return null
+  if (index < 0 || index >= list.length || list.length !== was.length)
+    return null
+  if (JSON.stringify(list[index]) !== JSON.stringify(was[index])) return null
   return list.map((it, n) => (n === index ? original : (it as Item)))
 }
 

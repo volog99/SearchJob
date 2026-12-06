@@ -75,8 +75,8 @@ Ognuno espone un'interfaccia piccola; non si importano gli interni di un altro m
 | core | configurazione, database, sicurezza, cassaforte; registro del server con utente e richiesta su ogni riga (`core/logs.py`, `core/actor.py`; `ResetActor` li azzera all'ingresso di ogni richiesta) |
 | privacy | pseudonimizzazione e ripristino dei dati personali prima del cloud; `privacy/destination.py`: dove può andare ogni dato (`Data`, `route`, righe MRZ tolte); `privacy/identity_fields.py`: `strip_identity`, testo d'identità al cloud senza MRZ né valori dei campi etichettati (cognome, nome, nascita, residenza, numero, codice fiscale); `privacy/consent_tokens.py`: conferme monouso in memoria |
 | ai | runner, provider, ruoli, stima dei costi, chiavi; `ai/first_choice.py`: scelta iniziale del provider per Lettore di foto ed Estrattore |
-| profiles | profili dell'utente e preferenze; `profiles.imports`: archivio LinkedIn e CV Europass (anteprima, scelta, export XML) |
-| documents | documenti caricati; `documents/consent.py`: identità o «nel dubbio» riconosciuti sul PC prima di ogni invio, stato `da_confermare` (al cloud solo con la conferma dell'utente, ogni volta) |
+| profiles | profili dell'utente e preferenze; `profiles/quick_read.py` (R7b, C8): nome, email, telefono e patenti letti dal testo del CV senza AI per il primo avvio (`GET /profiles/{id}/quick-read`, mai dai documenti d'identità); `profiles.imports`: archivio LinkedIn e CV Europass (anteprima, scelta, export XML) |
+| documents | documenti caricati; `documents/consent.py`: identità o «nel dubbio» riconosciuti sul PC prima di ogni invio, stato `da_confermare` (al cloud solo con la conferma dell'utente, ogni volta); `documents/layout.py` (R7b, F36): parole di una pagina con la posizione (PDF con testo o OCR del PC) e dati del profilo trovati su di essa, calcolati al momento e mai salvati né inviati (`GET /documents/{id}/reading` e `/page-image`) |
 | cv | CV su misura, render HTML→PDF, verifica di fedeltà |
 | jobs | annunci: fonti, ATS, deduplica, classificazione, scadenze, confronto |
 | applications | candidature, registro, solleciti |
