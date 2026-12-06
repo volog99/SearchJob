@@ -13,7 +13,9 @@ __all__ = [
     "default_criteria_levels",
     "default_reliability_levels",
     "delete_raw_data",
+    "distance_km",
     "min_score_for_vote",
+    "net_monthly",
     "vote_distribution",
     "vote_from_score",
 ]
@@ -31,3 +33,15 @@ def delete_raw_data(source_ids: Iterable[Any]) -> None:
             rawdata.delete(source_id)
         except OSError:
             log.warning("Dati grezzi della fonte %s non cancellati", source_id)
+
+
+def distance_km(comune_a: str | None, comune_b: str | None) -> float | None:
+    from searchjob.jobs import geo
+
+    return geo.distance_km(comune_a, comune_b)
+
+
+def net_monthly(ral: float | None, **kwargs: Any) -> Any:
+    from searchjob.jobs import salary
+
+    return salary.net_monthly(ral, **kwargs)

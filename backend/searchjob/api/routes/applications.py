@@ -74,6 +74,13 @@ class ApplicationOut(BaseModel):
     followup_sent_at: datetime | None = None
     interview_at: datetime | None = None
     interview_location: str | None = None
+    interview_kind: str | None = None  # rh | tecnico | inglese | gruppo
+    interview_kind_why: str | None = None
+    interview_outcome: str | None = None  # bene | cosi_cosi | male
+    interview_notes: str | None = None
+    note: str | None = None  # «Nota» della candidatura fatta fuori
+    location: str | None = None  # luogo dell'annuncio, per «azienda · luogo»
+    created_at: datetime | None = None
     status_manual: bool = False
     kind: str = "job"  # job | spontaneous («Spontanea» nell'interfaccia)
     preview: ApplicationPreviewOut | None = None  # solo nello stato «anteprima»
@@ -102,6 +109,10 @@ def _out(session: SessionDep, app: Application) -> ApplicationOut:
                           attachments=app.attachments, followup_draft=app.followup_draft,
                           followup_sent_at=app.followup_sent_at, interview_at=app.interview_at,
                           interview_location=app.interview_location, status_manual=app.status_manual,
+                          interview_kind=app.interview_kind, interview_kind_why=app.interview_kind_why,
+                          interview_outcome=app.interview_outcome, interview_notes=app.interview_notes,
+                          note=app.note, created_at=app.created_at,
+                          location=data.get("comune") or data.get("location"),
                           kind=app.kind, self_reported=outside.is_outside(app))
 
 
@@ -187,6 +198,7 @@ class OutsideIn(BaseModel):
     channel: Literal["passaparola", "agenzia", "di_persona", "telefono", "email", "sito"]
     day: date = Field(ge=date(2015, 1, 1))  # una data più vecchia è quasi certamente un errore di battitura
     url: str | None = Field(default=None, max_length=1000)
+    note: str | None = Field(default=None, max_length=2000)
 
     @field_validator("url")
     @classmethod
@@ -204,7 +216,7 @@ def add_outside(profile_id: uuid.UUID, body: OutsideIn, session: SessionDep, use
     profile = get_owned_profile(session, user, profile_id)
     try:
         app = outside.record(session, profile, title=body.title, company=body.company, channel=body.channel,
-                             day=body.day, url=body.url)
+                             day=body.day, url=body.url, note=body.note)
     except ValueError as exc:
         raise HTTPException(422, str(exc)) from None
     return _out(session, app)
@@ -333,6 +345,40 @@ def set_interview(application_id: uuid.UUID, body: InterviewIn, session: Session
     if app.status in ("inviata", "risposta"):
         app.status = "colloquio"
     session.add(ApplicationEvent(application_id=app.id, kind="colloquio_fissato", detail=body.interview_at.isoformat()))
+    session.add(app)
+    session.commit()
+    session.refresh(app)
+    return _out(session, app)
+
+
+class InterviewDetailsIn(BaseModel):
+    kind: Literal["rh", "tecnico", "inglese", "gruppo"] | None = None
+    kind_why: str | None = Field(default=None, max_length=300)
+    outcome: Literal["bene", "cosi_cosi", "male"] | None = None
+    notes: str | None = Field(default=None, max_length=4000)
+
+
+@router.put("/applications/{application_id}/interview/details", response_model=ApplicationOut)
+def set_interview_details(application_id: uuid.UUID, body: InterviewDetailsIn, session: SessionDep,
+                          user: CurrentUser) -> ApplicationOut:
+    """Tipo ed esito del colloquio (F31): si aggiornano solo i campi inviati; un campo inviato vuoto lo cancella."""
+    app = _owned_app(session, user, application_id)
+    sent = body.model_fields_set
+    clean = lambda v: (v or "").strip() or None  # noqa: E731
+    if "kind" in sent:
+        app.interview_kind = body.kind
+        if not body.kind:
+            app.interview_kind_why = None
+    if "kind_why" in sent and app.interview_kind:
+        app.interview_kind_why = clean(body.kind_why)
+    changed = "outcome" in sent and body.outcome != app.interview_outcome
+    if "outcome" in sent:
+        app.interview_outcome = body.outcome
+    if "notes" in sent:
+        app.interview_notes = clean(body.notes)
+    if changed and body.outcome:  # il Registro delle attività legge questo evento e il campo
+        session.add(ApplicationEvent(application_id=app.id, kind="esito_colloquio", detail=body.outcome))
+    app.updated_at = datetime.now(UTC)
     session.add(app)
     session.commit()
     session.refresh(app)

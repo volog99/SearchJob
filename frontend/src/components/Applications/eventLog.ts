@@ -11,8 +11,8 @@ export const STATUS: Record<string, string> = {
   serve_intervento: "Serve intervento",
   preparazione: "In preparazione",
   in_compilazione: "In compilazione",
-  pronta: "Da confermare",
-  anteprima: "Da inviare",
+  pronta: "Da inviare",
+  anteprima: "Bozza",
 }
 
 const OUTSIDE: Record<string, string> = {

@@ -20,8 +20,9 @@ test("menu a gruppi e schede di Candidature", async ({ page }) => {
   await menu.getByRole("link", { name: "Candidature" }).click()
   // grafica M5: Risultati e Offerte sono linguette della pagina Candidature
   const tabs = page.getByRole("tablist", { name: "Vista delle candidature" })
-  await tabs.getByRole("tab", { name: "Risultati" }).click()
-  // R4: i risultati sono la pagina «Statistiche» (e /risultati rinvia lì)
+  await expect(tabs.getByRole("tab")).toHaveText(["Elenco", "Bacheca"])
+  // R8b: Risultati e Offerte non sono più linguette; i risultati sono la pagina «Statistiche»
+  await menu.getByRole("link", { name: "Statistiche" }).click()
   await expect(page).toHaveURL(/\/statistiche$/)
   await expect(
     page.getByRole("heading", { name: "Statistiche", level: 1 }),
@@ -30,8 +31,9 @@ test("menu a gruppi e schede di Candidature", async ({ page }) => {
   await page.getByRole("heading", { level: 1 }).first().waitFor()
   await expect(page).toHaveURL(/\/statistiche$/)
   await menu.getByRole("link", { name: "Candidature" }).click()
-  await tabs.getByRole("tab", { name: "Offerte" }).click()
-  await expect(page.getByText("Nessuna offerta da confrontare")).toBeVisible()
+  // /offerte senza una scelta rinvia all'elenco delle Candidature
+  await page.goto("/offerte")
+  await page.waitForURL(/\/candidature$/)
 })
 
 // Grafica M4 §5: la barra laterale cambia modo con la larghezza.

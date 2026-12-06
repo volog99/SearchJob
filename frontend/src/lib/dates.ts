@@ -145,3 +145,25 @@ export function overdueText(day: string, today: string): string {
   const n = Math.round((b - a) / 86_400_000)
   return `Scaduta da ${n} ${n === 1 ? "giorno" : "giorni"}`
 }
+
+/** «7 dic, 16:58» nell'ora di Roma: per le colonne strette; un testo non leggibile resta com'è. */
+export function formatShort(iso: string): string {
+  const d = serverDate(iso)
+  if (Number.isNaN(d.getTime())) return iso
+  const p = romeParts(d)
+  return `${formatDayMonth(p.day)}, ${p.time}`
+}
+
+/** «oggi alle 16:30», «domani alle 16:30», «il 7 dic alle 16:30»: per le frasi. `now` serve ai test. */
+export function formatWhen(iso: string, now: Date = new Date()): string {
+  const d = serverDate(iso)
+  if (Number.isNaN(d.getTime())) return iso
+  const p = romeParts(d)
+  const today = Date.parse(`${romeDay(now)}T00:00:00Z`)
+  const days = Math.round(
+    (Date.parse(`${p.day}T00:00:00Z`) - today) / 86_400_000,
+  )
+  const day =
+    days === 0 ? "oggi" : days === 1 ? "domani" : `il ${formatDayMonth(p.day)}`
+  return `${day} alle ${p.time}`
+}

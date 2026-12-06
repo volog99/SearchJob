@@ -1241,6 +1241,34 @@ export type ApplicationOut = {
      */
     interview_location?: string | null;
     /**
+     * Interview Kind
+     */
+    interview_kind?: string | null;
+    /**
+     * Interview Kind Why
+     */
+    interview_kind_why?: string | null;
+    /**
+     * Interview Outcome
+     */
+    interview_outcome?: string | null;
+    /**
+     * Interview Notes
+     */
+    interview_notes?: string | null;
+    /**
+     * Note
+     */
+    note?: string | null;
+    /**
+     * Location
+     */
+    location?: string | null;
+    /**
+     * Created At
+     */
+    created_at?: string | null;
+    /**
      * Status Manual
      */
     status_manual?: boolean;
@@ -4860,6 +4888,28 @@ export type InterviewDebrief = {
 };
 
 /**
+ * InterviewDetailsIn
+ */
+export type InterviewDetailsIn = {
+    /**
+     * Kind
+     */
+    kind?: 'rh' | 'tecnico' | 'inglese' | 'gruppo' | null;
+    /**
+     * Kind Why
+     */
+    kind_why?: string | null;
+    /**
+     * Outcome
+     */
+    outcome?: 'bene' | 'cosi_cosi' | 'male' | null;
+    /**
+     * Notes
+     */
+    notes?: string | null;
+};
+
+/**
  * InterviewIn
  */
 export type InterviewIn = {
@@ -6121,6 +6171,52 @@ export type MapPoint = {
 };
 
 /**
+ * Market
+ */
+export type Market = {
+    /**
+     * Count
+     */
+    count: number;
+    /**
+     * Days
+     */
+    days?: number;
+    /**
+     * Radius Km
+     */
+    radius_km?: number;
+    /**
+     * Low
+     */
+    low?: number | null;
+    /**
+     * High
+     */
+    high?: number | null;
+    /**
+     * Median
+     */
+    median?: number | null;
+    /**
+     * Offer Net
+     */
+    offer_net?: number | null;
+    /**
+     * Position
+     */
+    position?: string | null;
+    /**
+     * Enough
+     */
+    enough?: boolean;
+    /**
+     * Note
+     */
+    note?: string;
+};
+
+/**
  * McpConfigOut
  */
 export type McpConfigOut = {
@@ -6647,6 +6743,10 @@ export type OfferContact = {
      * Email
      */
     email: string;
+    /**
+     * Phone
+     */
+    phone?: string | null;
 };
 
 /**
@@ -6864,6 +6964,10 @@ export type OutsideIn = {
      * Url
      */
     url?: string | null;
+    /**
+     * Note
+     */
+    note?: string | null;
 };
 
 /**
@@ -14456,6 +14560,36 @@ export type applicationsSetInterviewResponses = {
 
 export type applicationsSetInterviewResponse = applicationsSetInterviewResponses[keyof applicationsSetInterviewResponses];
 
+export type applicationsSetInterviewDetailsData = {
+    body: InterviewDetailsIn;
+    path: {
+        /**
+         * Application Id
+         */
+        application_id: string;
+    };
+    query?: never;
+    url: '/api/v1/applications/{application_id}/interview/details';
+};
+
+export type applicationsSetInterviewDetailsErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type applicationsSetInterviewDetailsError = applicationsSetInterviewDetailsErrors[keyof applicationsSetInterviewDetailsErrors];
+
+export type applicationsSetInterviewDetailsResponses = {
+    /**
+     * Successful Response
+     */
+    200: ApplicationOut;
+};
+
+export type applicationsSetInterviewDetailsResponse = applicationsSetInterviewDetailsResponses[keyof applicationsSetInterviewDetailsResponses];
+
 export type applicationsInterviewCalendarData = {
     body?: never;
     path: {
@@ -17467,6 +17601,36 @@ export type offersOfferContactsResponses = {
 };
 
 export type offersOfferContactsResponse = offersOfferContactsResponses[keyof offersOfferContactsResponses];
+
+export type offersOfferMarketData = {
+    body?: never;
+    path: {
+        /**
+         * Application Id
+         */
+        application_id: string;
+    };
+    query?: never;
+    url: '/api/v1/applications/{application_id}/offer/market';
+};
+
+export type offersOfferMarketErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type offersOfferMarketError = offersOfferMarketErrors[keyof offersOfferMarketErrors];
+
+export type offersOfferMarketResponses = {
+    /**
+     * Successful Response
+     */
+    200: Market;
+};
+
+export type offersOfferMarketResponse = offersOfferMarketResponses[keyof offersOfferMarketResponses];
 
 export type insightsInsightsData = {
     body?: never;

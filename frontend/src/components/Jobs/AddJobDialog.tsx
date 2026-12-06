@@ -60,6 +60,7 @@ function OutsideForm({
   const [title, setTitle] = useState("")
   const [channel, setChannel] = useState<Channel | "">("")
   const [day, setDay] = useState(today)
+  const [note, setNote] = useState("")
   const save = useMutation({
     mutationFn: () =>
       ApplicationsService.addOutside({
@@ -69,6 +70,7 @@ function OutsideForm({
           company,
           channel: channel as Channel,
           day,
+          note: note.trim() || null,
         },
       }),
     meta: { errorToast: false }, // l'errore si vede nella finestra
@@ -159,6 +161,18 @@ function OutsideForm({
             La data è dopo oggi: scrivi quando l'hai fatta.
           </span>
         )}
+      </div>
+      <div className="flex flex-col gap-1">
+        <Label htmlFor="fuori-nota">Nota (facoltativa)</Label>
+        <textarea
+          id="fuori-nota"
+          rows={2}
+          maxLength={2000}
+          placeholder="Es. Mi ha segnalato Anna, richiamare lunedì"
+          value={note}
+          onChange={(e) => setNote(e.target.value)}
+          className="border-input bg-background min-h-16 w-full rounded-md border px-3 py-2 text-sm"
+        />
       </div>
       {save.isError && (
         <Alert variant="destructive">
