@@ -4,7 +4,14 @@ import { Link } from "@tanstack/react-router"
 import { AlertTriangle } from "lucide-react"
 import type { CSSProperties } from "react"
 
-import type { AgendaOut, DashboardOut, SavedSearchOut, TaskOut } from "@/client"
+import type {
+  AgendaOut,
+  DashboardOut,
+  SavedSearchOut,
+  SpendOut,
+  TaskOut,
+} from "@/client"
+import { SpendTile } from "@/components/Common/AiSpend"
 import EmptyState from "@/components/Common/EmptyState"
 import { PageError } from "@/components/Common/PageState"
 import Technical from "@/components/Common/Technical"
@@ -120,7 +127,9 @@ export default function DashboardView({
   profileId = "",
   thresholdVote = DEFAULT_VOTE_THRESHOLD,
   agenda,
+  spend,
 }: {
+  spend?: SpendOut // spesa AI del mese: quarta cella della fascia (R9, F54)
   data?: DashboardOut
   agenda?: AgendaOut // «Prossimo impegno» e «Poi, in agenda» (R9)
   saved?: SavedSearchOut[]
@@ -158,7 +167,11 @@ export default function DashboardView({
       ) : null}
       {data && (
         <>
-          <Totals totals={data.totals} thresholdVote={thresholdVote} />
+          <Totals
+            totals={data.totals}
+            thresholdVote={thresholdVote}
+            extra={<SpendTile spend={spend} />}
+          />
           {empty && (
             <div data-testid="dashboard-vuota">
               <EmptyState
@@ -185,11 +198,14 @@ export default function DashboardView({
             <div className="animate-list-in" style={grid(1)}>
               <TodoList items={data.todo} />
             </div>
-            <div className="animate-list-in" style={grid(2)}>
-              <Activity tasks={tasks} />
-            </div>
+            {/* l'agenda accanto a «Da fare oggi»: «Prossimo impegno» si vede senza scorrere (prototipo) */}
+            {agenda && (
+              <div className="animate-list-in" style={grid(2)}>
+                <Agenda agenda={agenda} />
+              </div>
+            )}
             <div className="animate-list-in" style={grid(5)}>
-              <Agenda agenda={agenda} />
+              <Activity tasks={tasks} />
             </div>
             <div className="animate-list-in" style={grid(3)}>
               <Trend days={data.trend} />

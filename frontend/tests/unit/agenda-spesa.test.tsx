@@ -138,3 +138,39 @@ describe("Spesa AI nella barra", () => {
     none.unmount()
   })
 })
+
+describe("Spesa AI nella fascia del Pannello", () => {
+  test("riquadro con barra, ritmo del mese e collegamento al budget", async () => {
+    const { SpendTile } = await import("../../src/components/Common/AiSpend")
+    const m = await mountInRouter(<SpendTile spend={spend()} />)
+    const box = m.container.querySelector("[data-testid=spesa-ai-riquadro]")
+    expect(box?.textContent).toContain("Spesa AI di dicembre")
+    expect(box?.textContent).toContain("0,38 €")
+    expect(box?.textContent).toContain("di 5 €")
+    expect(box?.textContent).toContain("sotto il ritmo del mese")
+    expect(
+      box?.querySelector("[role=img]")?.getAttribute("aria-label"),
+    ).toContain("ritmo del mese")
+    m.unmount()
+    const over = await mountInRouter(
+      <SpendTile spend={spend({ under_pace: false })} />,
+    )
+    expect(over.container.textContent).toContain("sopra il ritmo del mese")
+    over.unmount()
+  })
+  test("senza tetto niente barra, senza dati niente riquadro", async () => {
+    const { SpendTile } = await import("../../src/components/Common/AiSpend")
+    const m = await mountInRouter(
+      <SpendTile
+        spend={spend({ cap_eur: null, under_pace: null, percent_of_cap: null })}
+      />,
+    )
+    expect(m.container.querySelector("[role=img]")).toBeNull()
+    m.unmount()
+    const none = await mountInRouter(<SpendTile />)
+    expect(
+      none.container.querySelector("[data-testid=spesa-ai-riquadro]"),
+    ).toBeNull()
+    none.unmount()
+  })
+})

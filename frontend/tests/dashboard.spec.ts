@@ -219,3 +219,74 @@ test("Pannello vuoto: invita ad avviare la prima ricerca", async ({ page }) => {
   )
   await expect(page.getByTestId("da-fare")).toContainText("Tutto in ordine.")
 })
+
+test("agenda nel Pannello e spesa AI nella barra di stato (R9)", async ({
+  page,
+}) => {
+  await page.route("**/api/v1/dashboard?*", (r) => r.fulfill({ json: FULL }))
+  await page.route("**/api/v1/profiles/*/agenda", (r) =>
+    r.fulfill({
+      json: {
+        next: {
+          kind: "colloquio",
+          when: new Date(Date.now() + 3_600_000).toISOString(),
+          all_day: false,
+          title: "Magazziniere – Ditta Finta",
+          link: "/candidature?app=prova",
+          place: null,
+        },
+        later: [],
+      },
+    }),
+  )
+  await page.route("**/api/v1/ai/spend", (r) =>
+    r.fulfill({
+      json: {
+        month: "2026-12",
+        month_name: "dicembre",
+        spent_eur: 0.38,
+        cap_eur: 5,
+        percent_of_cap: 7.6,
+        pace_percent: 10,
+        under_pace: true,
+        per_provider: [],
+      },
+    }),
+  )
+  await page.goto("/")
+  await page.getByTestId("agenda").waitFor()
+  await expect(page.getByTestId("agenda")).toContainText("Prossimo impegno")
+  await expect(page.getByTestId("agenda")).toContainText("Magazziniere")
+  await expect(page.getByTestId("spesa-ai")).toContainText(
+    "Spesa AI di dicembre 0,38 € di 5 €",
+  )
+  await page.getByTestId("spesa-ai").click()
+  await expect(page).toHaveURL(/settings\/ai/)
+})
+
+test("senza spesa né tetto la barra non mostra la spesa AI, e l'agenda è vuota", async ({
+  page,
+}) => {
+  await page.route("**/api/v1/dashboard?*", (r) => r.fulfill({ json: EMPTY }))
+  await page.route("**/api/v1/profiles/*/agenda", (r) =>
+    r.fulfill({ json: { next: null, later: [] } }),
+  )
+  await page.route("**/api/v1/ai/spend", (r) =>
+    r.fulfill({
+      json: {
+        month: "2026-12",
+        month_name: "dicembre",
+        spent_eur: 0,
+        cap_eur: null,
+        percent_of_cap: null,
+        pace_percent: 10,
+        under_pace: null,
+        per_provider: [],
+      },
+    }),
+  )
+  await page.goto("/")
+  await page.getByTestId("agenda-vuota").waitFor()
+  await expect(page.getByTestId("agenda-vuota")).toBeVisible()
+  await expect(page.getByTestId("spesa-ai")).toHaveCount(0)
+})

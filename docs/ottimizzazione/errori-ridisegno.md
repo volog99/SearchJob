@@ -56,4 +56,9 @@ Colonne: `| # | Errore | Gravità | Fase/Task | Regola applicata |`.
 
 ## R9
 
+| R9-1 | Il confronto del contratto cercava una parola dentro l'altra: «Determinato» risultava dentro «Tempo indeterminato» e la penalità non scattava mai (trovato scrivendo il test del falso positivo del criterio a livelli) | Medio | R9 | Ogni confronto fra testi liberi si fa a parole intere (`jobs/rules.py::_same_words`) e ha un test con la coppia che si somiglia [scritta: `test_criteria_levels.py::test_contract_mismatch_follows_the_level`] |
+| R9-2 | Un segnale nuovo acceso di serie («Stipendio non indicato», −2) ha cambiato l'esito di 4 test che usano annunci con pochi dati e contano le etichette | Banale | R9 | Prima del push, un segnale o un bonus nuovo acceso di serie si cerca nei test con `grep -rn "labels\|\.score ==" backend/tests/jobs`; gli annunci dei test portano lo stipendio se il test non parla di stipendio [scritta] |
+| R9-3 | Dopo aver spostato le chiavi in un livello a parte, 5 test vecchi si aspettavano ancora «cassaforte chiusa → errore 409/423» per le chiavi; rotti solo dalla suite, non dal file nuovo | Banale | R9 | Cambiando il comportamento di un blocco, si cerca `vault.lock()` e `VaultLocked` in tutti i test (`grep -rln "VaultLocked\|vault.lock" backend/tests`) e si aggiorna ciascuno con il motivo [scritta] |
+| R9-4 | `scripts/design/screenshot.mjs` presuppone la pagina di login: con l'app in modalità «utente unico» (di serie) fallisce dopo 30 secondi | Banale | R9 | Lo script dovrebbe provare il login solo se la pagina lo mostra; per ora le schermate di tappa si prendono con un breve script Playwright che parte da `/` [non scritta: serve una tappa che tocchi `scripts/design/`] |
+
 ## R10

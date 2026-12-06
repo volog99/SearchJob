@@ -60,8 +60,12 @@ Valgono per ogni tappa R1-R10.
 |---|---|---|
 | 1 | R1 → R2 → R3 → R4 (in sequenza) | — |
 | 2 | R5 ∥ R6 ∥ R7 | R4 unita |
-| 3 | R8 ∥ R9 | tutte le tappe dell'ondata 2 unite |
-| 4 | R10 | R8 e R9 unite; per il Collaudo anche la finestra della sessione finestra-collaudo su `main` |
+| 3 | R8 ∥ R9 ∥ R7b | R4 unita (nuovo ordine di Carlo, 06/12/2026: **non** aspettano l'unione di R5 e R6, perché i loro file sono disgiunti) |
+| 4 | R10 | R8, R9 e R7b unite; per il Collaudo anche la finestra della sessione finestra-collaudo su `main` |
+
+**Nuovo ordine (decisione di Carlo, 06/12/2026):** R8, R9 e R7b partono senza aspettare l'unione di R5 e R6 (file
+disgiunti, tabella qui sotto); **R7b si fa prima di R10**; al massimo **4 esecutori attivi** alla volta; il revisore e il
+critico di una tappa partono **in parallelo**, non uno dopo l'altro. Il motivo: chiudere prima senza perdere qualità.
 
 ### File condivisi: a chi vanno (dallo spec R0 §6.1)
 Ogni file condiviso ha **un solo proprietario**; le altre tappe lo usano senza modificarlo.
