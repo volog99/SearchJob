@@ -8,7 +8,7 @@ Idee, decisioni e domande aperte delle conversazioni di progettazione: `docs/ide
 
 ## Come lavorare con l'utente
 - **Priorità dal 02/12/2026 (decisione dell'utente):** prima la stabilità, cioè tutti i problemi e gli errori
-  risolti (piano di stabilizzazione). Poi si riprendono e si finiscono tutte le tappe sospese T6–T17. Fuori da
+  risolti (piano di stabilizzazione). Stabilità e T6–T17 fatte (03/12); restano le prove del capo, coperte dal collaudo. Fuori da
   questo percorso nessuna funzione nuova senza richiesta esplicita.
 - **Estendibile per costruzione:** ogni lavoro lascia contratti espliciti tra i moduli (interfaccia piccola,
   schemi tipizzati, test di contratto per fonti, provider AI e connettori). Così funzioni e collegamenti nuovi si

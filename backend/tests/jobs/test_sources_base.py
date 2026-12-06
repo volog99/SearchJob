@@ -136,3 +136,71 @@ def test_startup_adds_missing_default_sources(db: Session) -> None:
     main._add_default_sources()
     assert _source_count(db, p.id) == len(DEFAULT_SOURCES)
     assert "_add_default_sources()" in inspect.getsource(main.lifespan)
+
+
+def test_switch_off_and_on_keeps_what_needs_fixing(client: TestClient, superuser_token_headers: dict[str, str],
+                                                   db: Session) -> None:
+    """Spegnere non ripara: riaccesa (o «Annulla»), la ricetta rotta torna da reimparare con il suo motivo."""
+    h = superuser_token_headers
+    pid = _profile(client, h, "Spegni e riaccendi")
+    body = {"kind": "jsonld", "name": "Rotta", "config": {"url": "https://esempio.it/lavora"}}
+    sid = client.post(f"{API}/profiles/{pid}/sources", json=body, headers=h).json()["id"]
+    source = db.get(Source, uuid.UUID(sid))
+    assert source is not None
+    source.status, source.last_error = "da_aggiornare", "Il sito è cambiato"
+    db.add(source)
+    db.commit()
+    off = client.patch(f"{API}/sources/{sid}", json={"status": "disattiva"}, headers=h).json()
+    assert off["status"] == "disattiva"
+    on = client.patch(f"{API}/sources/{sid}", json={"status": "attiva"}, headers=h).json()
+    assert (on["status"], on["last_error"]) == ("da_aggiornare", "Il sito è cambiato")
+    again = client.patch(f"{API}/sources/{sid}", json={"status": "disattiva"}, headers=h).json()
+    assert again["status"] == "disattiva"
+    db.expire_all()
+    healthy = client.post(f"{API}/profiles/{pid}/sources", json={**body, "name": "Sana"}, headers=h).json()["id"]
+    client.patch(f"{API}/sources/{healthy}", json={"status": "disattiva"}, headers=h)
+    assert client.patch(f"{API}/sources/{healthy}", json={"status": "attiva"}, headers=h).json()["status"] == "attiva"
+
+
+def _broken_off(client: TestClient, h: dict[str, str], db: Session, name: str) -> tuple[str, Source]:
+    pid = _profile(client, h, name)
+    body = {"kind": "jsonld", "name": "Rotta", "config": {"url": "https://esempio.it/lavora"}}
+    sid = client.post(f"{API}/profiles/{pid}/sources", json=body, headers=h).json()["id"]
+    source = db.get(Source, uuid.UUID(sid))
+    assert source is not None
+    source.status, source.last_error = "da_aggiornare", "Il sito è cambiato"
+    db.add(source)
+    db.commit()
+    return sid, source
+
+
+def test_second_switch_off_keeps_the_saved_state(client: TestClient, superuser_token_headers: dict[str, str],
+                                                 db: Session) -> None:
+    h = superuser_token_headers
+    sid, _ = _broken_off(client, h, db, "Doppio spegni")
+    for _ in range(2):  # doppio clic o retry
+        client.patch(f"{API}/sources/{sid}", json={"status": "disattiva"}, headers=h)
+    on = client.patch(f"{API}/sources/{sid}", json={"status": "attiva"}, headers=h).json()
+    assert (on["status"], on["last_error"]) == ("da_aggiornare", "Il sito è cambiato")
+
+
+def test_internal_off_state_is_not_exposed(client: TestClient, superuser_token_headers: dict[str, str],
+                                           db: Session) -> None:
+    h = superuser_token_headers
+    sid, source = _broken_off(client, h, db, "Stato interno")
+    client.patch(f"{API}/sources/{sid}", json={"status": "disattiva"}, headers=h)
+    db.expire_all()
+    assert "spenta_da" in db.get(Source, source.id).config  # type: ignore[union-attr]
+    listed = client.get(f"{API}/profiles/{source.profile_id}/sources", headers=h).json()
+    assert all("spenta_da" not in s["config"] for s in listed)
+    assert "spenta_da" not in client.patch(f"{API}/sources/{sid}", json={"status": "disattiva"},
+                                           headers=h).json()["config"]
+
+
+def test_reactivation_by_other_paths_clears_the_old_off_state(db: Session) -> None:
+    from searchjob.jobs.models import clear_off_state
+
+    source = Source(profile_id=uuid.uuid4(), kind="jsonld", status="attiva",
+                    config={"url": "x", "spenta_da": {"status": "errore", "last_error": "vecchio"}})
+    clear_off_state(source)
+    assert source.config == {"url": "x"}
