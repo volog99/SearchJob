@@ -105,6 +105,7 @@ def test_one_broken_feed_does_not_stop_the_other() -> None:
     assert [j.title for j in jobs] == ["Autista"]
 
 
+@pytest.mark.usefixtures("robots_on")
 def test_robots_forbidden_feed_is_not_read() -> None:
     asked: list[str] = []
     html = HTML.replace("/feed/offerte.xml", "/privato/offerte.xml")

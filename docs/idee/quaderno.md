@@ -195,6 +195,11 @@ Aperte dai difetti della prova P5, tutte chiuse il 05/12/2026:
 - robots.txt e termini del sito sono un'informazione nella scheda della fonte, mai un blocco. La lista dei portali
   parte spenta ed è modificabile; spenta sblocca tutto (un test lo documenta). Restano vietati sempre: la rete di casa
   e i portali «sempre» (LinkedIn e simili).
+- Come è fatto (R9d PR1): nessun percorso blocca per robots.txt (lettura a mano, agenzie, sopralluogo, fonti).
+  robots.txt si legge comunque: il permesso o divieto e il Crawl-delay vanno nella scheda della fonte, e il
+  Crawl-delay (al massimo 60 s) allunga il ritmo di quel sito. «Rispetto di robots.txt» in Limiti resta come scelta
+  dell'utente: parte spento, si accende e si spegne senza conferma né audit. La migrazione 0111 lo ha spento in tutti i
+  dati esistenti (con la lista dei portali); il downgrade non ripristina le scelte di prima.
 - Ritmo delle richieste per sito, regolabile (pausa comune e pause per singoli siti, di serie 2 secondi). Il CAPTCHA lo
   risolve il capo nella finestra visibile; nessuno strumento per aggirare i sistemi anti-bot.
 - Restano come prima: `privacy.pseudonymize()` verso il cloud, documenti d'identità con conferma, invii veri solo

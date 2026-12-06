@@ -15,6 +15,7 @@ from searchjob.jobs.models import (
     EXCEPTION_KINDS,
     EXCEPTION_VERSION,
     OFF_FROM,
+    ROBOTS,
     Source,
 )
 from searchjob.jobs.sources import (
@@ -69,6 +70,13 @@ class ExceptionOut(BaseModel):
     text_version: int
 
 
+class RobotsOut(BaseModel):
+    """Esito di robots.txt all'ultima lettura: solo informazione, la lettura non si ferma."""
+    host: str
+    allowed: bool
+    crawl_delay: float | None = None
+
+
 class SourceOut(BaseModel):
     """Fonte con il motivo per cui non si può accendere (`key_missing`: manca la chiave API)."""
     id: uuid.UUID
@@ -83,18 +91,21 @@ class SourceOut(BaseModel):
     key_missing: str | None = None
     discards: DiscardsOut | None = None
     exception: ExceptionOut | None = None
+    robots: RobotsOut | None = None
 
     @field_validator("config")
     @classmethod
     def _hide_internal(cls, config: dict[str, Any]) -> dict[str, Any]:
-        return {k: v for k, v in config.items() if k not in (OFF_FROM, EXCEPTION, discards.KEY)}
+        return {k: v for k, v in config.items() if k not in (OFF_FROM, EXCEPTION, ROBOTS, discards.KEY)}
 
 
 def _out(source: Source, key_missing: str | None = None) -> SourceOut:
     accepted, counted = source.config.get(EXCEPTION), discards.summary(source.config)
+    robots = source.config.get(ROBOTS)
     return SourceOut(**source.model_dump(), key_missing=key_missing,
                      discards=DiscardsOut(**counted) if counted else None,
-                     exception=ExceptionOut(**accepted) if isinstance(accepted, dict) else None)
+                     exception=ExceptionOut(**accepted) if isinstance(accepted, dict) else None,
+                     robots=RobotsOut(**robots) if isinstance(robots, dict) else None)
 
 
 @router.get("/profiles/{profile_id}/sources", response_model=list[SourceOut])
@@ -147,6 +158,10 @@ def set_source_status(source_id: uuid.UUID, body: SourceStatusIn, session: Sessi
         accepted = {"accepted_at": datetime.now(UTC).isoformat(), "text_version": EXCEPTION_VERSION}
         source.config = {**source.config, EXCEPTION: accepted}
         audit.record(session, user.email, "eccezione_fonte", detail={"fonte": source.kind, **accepted})
+    elif body.accept_exception is False and EXCEPTION in source.config:
+        _switch(source, "disattiva")  # senza eccezione la fonte non si accende: si spegne
+        source.config = {k: v for k, v in source.config.items() if k != EXCEPTION}
+        audit.record(session, user.email, "eccezione_revocata", detail={"fonte": source.kind})
     elif body.status == "attiva" and source.kind in EXCEPTION_KINDS and EXCEPTION not in source.config:
         raise HTTPException(409, "I termini del sito vietano la lettura automatica: serve la tua conferma "
                                  "(rischio di blocco delle letture)")

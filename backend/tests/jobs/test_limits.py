@@ -24,41 +24,26 @@ def _reset(db: Session) -> Any:
 
 
 def test_empty_settings_list_of_portals_starts_off(db: Session) -> None:
-    assert limits(db) == Limits(moderate_rate=True, confirm_cost=True, respect_robots=True, blocked_list=False)
+    assert limits(db) == Limits(moderate_rate=True, confirm_cost=True, respect_robots=False, blocked_list=False)
     assert not webpolicy.never_read("https://it.indeed.com/viewjob?jk=1", limits(db))  # spenta: sblocca tutto
     assert webpolicy.never_read("https://www.linkedin.com/jobs/1", limits(db))  # i portali «sempre» e la rete privata no
 
 
-def test_sensitive_switch_off_needs_confirmation(client: TestClient, superuser_token_headers: dict[str, str],
-                                                db: Session) -> None:
-    r = client.put(API, headers=superuser_token_headers, json={"respect_robots": False})
-    assert r.status_code == 409
-    assert "termini" in r.json()["detail"]
-    assert limits(db).respect_robots is True
-
-
-def test_confirmed_switch_off_writes_audit(client: TestClient, superuser_token_headers: dict[str, str],
-                                           db: Session) -> None:
+def test_robots_switch_is_free_both_ways(client: TestClient, superuser_token_headers: dict[str, str],
+                                         db: Session) -> None:
+    """Decisione del capo (06/12/2026): robots.txt e termini sono informazione, mai un blocco imposto."""
     before = len(db.exec(select(Audit).where(Audit.what == "interruttore")).all())
-    r = client.put(API, headers=superuser_token_headers, json={"respect_robots": False, "conferma": True})
-    assert r.status_code == 200 and r.json()["respect_robots"] is False
-    rows = db.exec(select(Audit).where(Audit.what == "interruttore")).all()
-    assert len(rows) == before + 1
-    assert rows[-1].detail == {"interruttore": "respect_robots", "valore": False}
-    db.expire_all()
-    assert limits(db).respect_robots is False
+    on = client.put(API, headers=superuser_token_headers, json={"respect_robots": True})
+    assert on.status_code == 200 and on.json()["respect_robots"] is True
+    off = client.put(API, headers=superuser_token_headers, json={"respect_robots": False})
+    assert off.status_code == 200 and off.json()["respect_robots"] is False
+    assert len(db.exec(select(Audit).where(Audit.what == "interruttore")).all()) == before  # niente audit
 
 
 def test_free_switch_needs_no_confirmation(client: TestClient, superuser_token_headers: dict[str, str]) -> None:
     r = client.put(API, headers=superuser_token_headers, json={"moderate_rate": False, "confirm_cost": False})
     assert r.status_code == 200
     assert r.json()["moderate_rate"] is False and r.json()["confirm_cost"] is False
-
-
-def test_switching_back_on_needs_no_confirmation(client: TestClient, superuser_token_headers: dict[str, str]) -> None:
-    client.put(API, headers=superuser_token_headers, json={"respect_robots": False, "conferma": True})
-    r = client.put(API, headers=superuser_token_headers, json={"respect_robots": True})
-    assert r.status_code == 200 and r.json()["respect_robots"] is True
 
 
 def test_list_of_portals_is_a_free_choice_both_ways(client: TestClient, superuser_token_headers: dict[str, str],
@@ -82,19 +67,34 @@ def test_pace_is_adjustable_per_site_and_checked(client: TestClient, superuser_t
         assert client.put(API, headers=superuser_token_headers, json=bad).status_code == 422
 
 
-def test_search_round_applies_the_pace_to_the_limiters(db: Session) -> None:
+def test_saving_the_limits_applies_pace_and_robots_at_once(db: Session) -> None:
+    from searchjob.jobs import manual
     from searchjob.jobs.sources import jsonld
     from searchjob.jobs.sources.jobspy import indeed
 
-    limits_mod.update_limits(db, {"request_pace_seconds": 4.0, "site_pace": {"indeed.com": 7.0}},
-                             who="test", confirm=False)
     try:
-        with limits_mod.search_round(db):
-            assert jsonld.limiter.interval == 4.0 and indeed.limiter.interval == 4.0
-            assert indeed.limiter._interval("apis.indeed.com") == 7.0 and jsonld.limiter._interval("altro.it") == 4.0
-    finally:
+        limits_mod.update_limits(db, {"request_pace_seconds": 4.0, "site_pace": {"indeed.com": 7.0},
+                                      "respect_robots": True})
+        assert jsonld.limiter.interval == 4.0 and indeed.limiter.interval == 4.0  # subito, senza giro di ricerca
+        assert indeed.limiter._interval("apis.indeed.com") == 7.0 and jsonld.limiter._interval("altro.it") == 4.0
+        assert manual.respects_robots()
         for limiter in (jsonld.limiter, indeed.limiter):
             limiter.set_pace(2.0)
+        manual.set_respect_robots(False)
+        limits_mod.apply_saved(db)  # all'avvio dell'app
+        assert jsonld.limiter.interval == 4.0 and manual.respects_robots()
+    finally:
+        limits_mod.apply(Limits())
+    assert jsonld.limiter.interval == 2.0 and not manual.respects_robots()
+
+
+def test_app_start_applies_the_saved_limits() -> None:
+    import inspect
+
+    from searchjob import main
+
+    assert "_apply_limits()" in inspect.getsource(main.lifespan)
+    assert "apply_saved(session)" in inspect.getsource(main._apply_limits)
 
 
 def test_normal_user_cannot_change(client: TestClient, normal_user_token_headers: dict[str, str]) -> None:
@@ -136,7 +136,7 @@ def test_api_catalog_entries_are_well_formed() -> None:
     assert limits_mod.api_catalog() is catalog  # letto una volta sola
 
 
-def test_fetch_page_skips_robots_only_when_switched_off(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_fetch_page_blocks_on_robots_only_when_the_user_switches_it_on(monkeypatch: pytest.MonkeyPatch) -> None:
     import httpx
 
     from searchjob.jobs.manual import fetch_page
@@ -146,6 +146,23 @@ def test_fetch_page_skips_robots_only_when_switched_off(monkeypatch: pytest.Monk
     routes = {"https://chiuso.it/robots.txt": httpx.Response(200, text="User-agent: *\nDisallow: /"),
               "https://chiuso.it/lavora": httpx.Response(200, text="pagina")}
     client = httpx.Client(transport=httpx.MockTransport(lambda r: routes.get(str(r.url), httpx.Response(404))))
+    assert fetch_page("https://chiuso.it/lavora", client) == "pagina"  # di serie robots.txt è solo informazione
     with pytest.raises(PermissionError):
-        fetch_page("https://chiuso.it/lavora", client)
-    assert fetch_page("https://chiuso.it/lavora", client, respect_robots=False) == "pagina"
+        fetch_page("https://chiuso.it/lavora", client, respect_robots=True)
+
+
+def test_robots_outcome_and_crawl_delay_are_noted_without_blocking(monkeypatch: pytest.MonkeyPatch) -> None:
+    import httpx
+
+    from searchjob.jobs import manual
+    from searchjob.jobs.sources import jsonld
+
+    monkeypatch.setattr(jsonld, "limiter", jsonld.DomainRateLimiter(0))
+    routes = {"https://lento.it/robots.txt": httpx.Response(200, text="User-agent: *\nCrawl-delay: 9\nDisallow: /"),
+              "https://lento.it/lavora": httpx.Response(200, text="pagina")}
+    client = httpx.Client(transport=httpx.MockTransport(lambda r: routes.get(str(r.url), httpx.Response(404))))
+    monkeypatch.setattr(jsonld.limiter, "wait", lambda _url: None)
+    with manual.robots_seen() as seen:
+        assert manual.fetch_page("https://lento.it/lavora", client) == "pagina"
+    assert seen == {"host": "lento.it", "allowed": False, "crawl_delay": 9.0}
+    assert jsonld.limiter._slow["lento.it"] == 9.0  # il Crawl-delay diventa il ritmo per quel sito

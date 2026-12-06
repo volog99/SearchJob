@@ -77,7 +77,7 @@ class AppSettings(SQLModel, table=True):
     places_usage: dict[str, Any] = Field(default_factory=dict, sa_column=Column(JSON))  # {mese, richieste}
     moderate_rate: bool = True  # limiti delle fonti (spec Fonti intelligenti §8): tutto acceso di default
     confirm_ai_cost: bool = True
-    respect_robots: bool = True  # delicato: spegnerlo richiede conferma e audit
+    respect_robots: bool = False  # robots.txt è informazione (decisione del capo, 06/12/2026): lo accende l'utente
     blocked_list: bool = False  # parte spenta (decisione del 06/12/2026): chi la accende sceglie di evitare quei portali
     request_pace_seconds: float = 2.0  # pausa tra due richieste allo stesso sito
     site_pace: dict[str, Any] = Field(default_factory=dict, sa_column=Column(JSON))  # {sito: secondi}, vale sul default

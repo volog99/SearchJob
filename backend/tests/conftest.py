@@ -183,6 +183,22 @@ def _no_real_web(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(websearch, "get_backend", lambda: _NoWeb())
 
 
+@pytest.fixture(autouse=True)
+def _robots_switch_off(monkeypatch: pytest.MonkeyPatch) -> None:
+    """«Rispetto di robots.txt» spento come di serie: un test che lo accende non lo lascia acceso agli altri."""
+    from searchjob.jobs import manual
+
+    monkeypatch.setattr(manual, "_respect", [False])
+
+
+@pytest.fixture
+def robots_on(monkeypatch: pytest.MonkeyPatch) -> None:
+    """L'utente ha acceso «Rispetto di robots.txt»: per i test del blocco su richiesta."""
+    from searchjob.jobs import manual
+
+    monkeypatch.setattr(manual, "_respect", [True])
+
+
 LOOPBACK = {"127.0.0.1", "::1", "localhost"}
 
 

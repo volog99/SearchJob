@@ -34,12 +34,12 @@ def test_discards_are_summed_over_seven_days_and_kept_out_of_config(
     h = normal_user_token_headers
     pid = _profile(client, h)
     today = today_rome().isoformat()
-    _source(db, pid, "remotive", discards={today: {"read": 10, "fit": 4, "role": 3, "zone": 2, "language": 1,
-                                                    "timezone": 0, "categories": {"lavori al computer": 3}},
-                                           "2020-01-01": {"read": 99, "fit": 99}})
+    items = {"a": "", "b": "", "c": "role", "d": "role", "e": "zone", "f": "language"}
+    _source(db, pid, "remotive", discards={today: {"items": items, "labels": {"c": "lavori al computer"}},
+                                           "2020-01-01": {"items": {"x": ""}}})
     _source(db, pid, "remoteok")
     row = _listed(client, h, pid, "remotive")
-    assert row["discards"] == {"read": 10, "fit": 4, "role": 3, "zone": 2, "language": 1, "timezone": 0,
+    assert row["discards"] == {"read": 6, "fit": 2, "role": 2, "zone": 1, "language": 1, "timezone": 0,
                                "categories": ["lavori al computer"]}
     assert "discards" not in row["config"]
     assert _listed(client, h, pid, "remoteok")["discards"] is None  # mai contato: nessuna frase dei motivi
@@ -62,6 +62,31 @@ def test_indeed_needs_the_exception_once_then_switches_freely(
     assert off.json()["status"] == "disattiva" and off.json()["exception"]["accepted_at"]  # la data resta
     again = client.patch(f"{API}/sources/{src.id}", json={"status": "attiva"}, headers=h)
     assert again.status_code == 200 and again.json()["status"] == "attiva"  # nessuna conferma a ogni uso
+
+
+def test_exception_can_be_revoked_and_switches_the_source_off(
+        client: TestClient, normal_user_token_headers: dict[str, str], db: Session) -> None:
+    h = normal_user_token_headers
+    src = _source(db, _profile(client, h), "jobspy")
+    client.patch(f"{API}/sources/{src.id}", json={"status": "attiva", "accept_exception": True}, headers=h)
+    r = client.patch(f"{API}/sources/{src.id}", json={"accept_exception": False}, headers=h)
+    assert r.status_code == 200 and r.json()["exception"] is None and r.json()["status"] == "disattiva"
+    db.refresh(src)
+    assert "exception" not in src.config
+    again = client.patch(f"{API}/sources/{src.id}", json={"status": "attiva"}, headers=h)
+    assert again.status_code == 409  # per riaccenderla serve di nuovo la conferma
+    assert db.exec(select(Audit).where(Audit.what == "eccezione_revocata")).first() is not None
+
+
+def test_robots_outcome_is_shown_as_information(
+        client: TestClient, normal_user_token_headers: dict[str, str], db: Session) -> None:
+    h = normal_user_token_headers
+    pid = _profile(client, h)
+    _source(db, pid, "jsonld", url="https://esempio.it/lavora",
+            robots_txt={"host": "esempio.it", "allowed": False, "crawl_delay": 10.0})
+    row = _listed(client, h, pid, "jsonld")
+    assert row["robots"] == {"host": "esempio.it", "allowed": False, "crawl_delay": 10.0}
+    assert "robots_txt" not in row["config"]
 
 
 def test_exception_only_for_sources_that_forbid_reading(

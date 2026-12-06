@@ -1,5 +1,5 @@
 // Dati delle righe della tabella Fonti: tutto viene dalla fonte stessa, nulla è inventato.
-import type { SourceOut } from "@/client"
+import type { RobotsOut, SourceOut } from "@/client"
 import type { BadgeTone } from "@/components/ui/badge"
 import { KIND_LABEL, NEEDS_FIX } from "./sourceLabels"
 
@@ -116,4 +116,15 @@ export function discardsSentence(
 export function exceptionText(s: SourceOut, formatted: string): string {
   const site = s.kind === "jobspy" ? "Indeed" : "il sito"
   return `Contro i termini di ${site}, rischio di blocco delle letture. Eccezione accettata da te il ${formatted}. La candidatura rapida è un'altra eccezione, in Candidature.`
+}
+
+/** Esito di robots.txt all'ultima lettura: un'informazione, mai un blocco (decisione del 06/12/2026). */
+export function robotsText(r: RobotsOut): string {
+  const rule = r.allowed
+    ? "consente la lettura automatica"
+    : "chiede di non leggere in automatico (solo un'informazione: la lettura continua)"
+  const pace = r.crawl_delay
+    ? ` · chiede ${r.crawl_delay} s tra una richiesta e l'altra`
+    : ""
+  return `robots.txt di ${r.host}: ${rule}${pace}`
 }

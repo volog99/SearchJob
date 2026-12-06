@@ -10,6 +10,7 @@ import httpx
 
 from searchjob.core.errors import friendly
 from searchjob.jobs.models import Source
+from searchjob.jobs.sources import jsonld
 from searchjob.jobs.sources.base import RawJob, SearchQuery, html_text
 from searchjob.jobs.sources.discards import screen
 from searchjob.jobs.sources.pay import annual_eur
@@ -51,6 +52,7 @@ class JobicyAdapter:
         if _recent(source, now):
             return []  # termini di Jobicy: non più di una lettura l'ora
         try:
+            jsonld.limiter.wait(API)
             response = client.get(API, params={"geo": "italy", "count": 100}, timeout=30)
             response.raise_for_status()
         except httpx.HTTPError as exc:
@@ -58,5 +60,5 @@ class JobicyAdapter:
         source.config = {**source.config, "ultima_lettura": now.isoformat()}
         items = [i for i in response.json().get("jobs") or [] if i.get("id") and i.get("jobTitle")]
         keep = screen(items, query, title=lambda i: i.get("jobTitle"), location=lambda i: i.get("jobGeo"),
-                      description=lambda i: i.get("jobDescription"), remote=lambda _i: True)
+                      description=lambda i: i.get("jobDescription"), remote=lambda _i: True, key=lambda i: i.get("id"))
         return [_job(i, now) for i in keep[:MAX_PER_SOURCE]]

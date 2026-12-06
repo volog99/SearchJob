@@ -8,6 +8,7 @@ import httpx
 
 from searchjob.core.errors import friendly
 from searchjob.jobs.models import Source
+from searchjob.jobs.sources import jsonld
 from searchjob.jobs.sources.base import RawJob, SearchQuery, html_text, search_terms
 from searchjob.jobs.sources.discards import screen
 from searchjob.jobs.sources.remote_common import (
@@ -34,6 +35,7 @@ class RemotiveAdapter:
         items: dict[str, dict[str, Any]] = {}
         for term in (search_terms(query) if query.roles or query.keywords else [""]):
             try:
+                jsonld.limiter.wait(API)
                 response = client.get(API, params={"search": term, "limit": 50} if term else {"limit": 50}, timeout=30)
                 response.raise_for_status()
             except httpx.HTTPError as exc:
@@ -41,5 +43,5 @@ class RemotiveAdapter:
             items.update({str(i["id"]): i for i in response.json().get("jobs", []) if i.get("id")})
         keep = screen(items.values(), query, title=lambda i: i.get("title"),
                       location=lambda i: i.get("candidate_required_location"),
-                      description=lambda i: i.get("description"))
+                      description=lambda i: i.get("description"), key=lambda i: i.get("id"))
         return [_job(i, now) for i in keep[:MAX_PER_SOURCE]]

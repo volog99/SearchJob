@@ -9,6 +9,7 @@ import httpx
 
 from searchjob.core.errors import friendly
 from searchjob.jobs.models import Source
+from searchjob.jobs.sources import jsonld
 from searchjob.jobs.sources.base import RawJob, SearchQuery, html_text, search_terms
 from searchjob.jobs.sources.discards import screen
 from searchjob.jobs.sources.pay import annual_eur
@@ -51,6 +52,7 @@ class HimalayasAdapter:
         for term in (search_terms(query, limit=3) if query.roles or query.keywords else [""]):
             params = {"country": "IT", "sort": "recent", **({"q": term} if term else {})}
             try:
+                jsonld.limiter.wait(API)
                 response = client.get(API, params=params, timeout=30)
                 response.raise_for_status()
             except httpx.HTTPError as exc:
@@ -62,5 +64,5 @@ class HimalayasAdapter:
         keep = screen([i for i in items.values() if not _expired(i, now)], query, title=lambda i: i.get("title"),
                       location=lambda i: ", ".join(str(p) for p in i.get("locationRestrictions") or []),
                       description=lambda i: i.get("description"), remote=lambda _i: True,
-                      offsets=lambda i: i.get("timezoneRestrictions"))
+                      offsets=lambda i: i.get("timezoneRestrictions"), key=lambda i: i.get("guid") or i.get("applicationLink"))
         return [_job(i, now) for i in keep[:MAX_PER_SOURCE]]

@@ -136,11 +136,15 @@ def test_source_in_error_with_italian_message(monkeypatch: pytest.MonkeyPatch) -
     assert source.status == "errore" and "impostazioni del connettore JobSpy" in (source.last_error or "")
 
 
-def test_accepted_exception_reads_even_with_the_list_on(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(indeed, "current_limits", lambda _s: Limits(blocked_list=True))
+def test_list_of_portals_switched_on_wins_over_the_exception(monkeypatch: pytest.MonkeyPatch) -> None:
     source = _source()
     source.config = {"exception": {"accepted_at": "2026-12-06T10:00:00+00:00", "text_version": 1}}
     sent: list[dict[str, Any]] = []
+    monkeypatch.setattr(indeed, "current_limits", lambda _s: Limits(blocked_list=True))
+    with _client(sent, _ok(JOB)) as client, pytest.raises(SourceNeedsSetup):
+        get_adapter("jobspy").fetch(source, SearchQuery(roles=["magazziniere"]), client=client)
+    assert sent == []  # lista accesa: Indeed non si legge, eccezione o no
+    monkeypatch.setattr(indeed, "current_limits", lambda _s: Limits(blocked_list=False))
     with _client(sent, _ok(JOB)) as client:
         jobs = get_adapter("jobspy").fetch(source, SearchQuery(roles=["magazziniere"]), client=client)
     assert len(jobs) == 1 and len(sent) == 1

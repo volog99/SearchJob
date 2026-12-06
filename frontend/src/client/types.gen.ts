@@ -5830,10 +5830,6 @@ export type LimitsIn = {
      * Rendered Pages Per Run
      */
     rendered_pages_per_run?: number | null;
-    /**
-     * Conferma
-     */
-    conferma?: boolean;
 };
 
 /**
@@ -8021,6 +8017,26 @@ export type ReviewsIn = {
 };
 
 /**
+ * RobotsOut
+ *
+ * Esito di robots.txt all'ultima lettura: solo informazione, la lettura non si ferma.
+ */
+export type RobotsOut = {
+    /**
+     * Host
+     */
+    host: string;
+    /**
+     * Allowed
+     */
+    allowed: boolean;
+    /**
+     * Crawl Delay
+     */
+    crawl_delay?: number | null;
+};
+
+/**
  * RoleConfigActivateOut
  */
 export type RoleConfigActivateOut = {
@@ -8732,6 +8748,7 @@ export type SourceOut = {
     key_missing?: string | null;
     discards?: DiscardsOut | null;
     exception?: ExceptionOut | null;
+    robots?: RobotsOut | null;
 };
 
 /**

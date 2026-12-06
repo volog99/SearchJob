@@ -41,6 +41,7 @@ import {
   exceptionText,
   groupSources,
   needsFix,
+  robotsText,
   rowState,
   whenText,
 } from "./sourceRows"
@@ -148,7 +149,7 @@ export default function SourcesTable({
       first &&
       !(await confirm({
         title: `Accendere ${nameOf(s)}?`,
-        description: `${risk}. Rischio: il sito può bloccare le letture. Accettando, l'eccezione resta registrata con la data di oggi (${formatDate(new Date().toISOString())}); la spegni quando vuoi.`,
+        description: `${risk}. Rischio: il sito può bloccare le letture. Accettando, l'eccezione resta registrata con la data di oggi (${formatDate(new Date().toISOString())}); la revochi quando vuoi dalla riga della fonte.`,
         confirmLabel: "Accetto il rischio",
         destructive: false,
       }))
@@ -163,6 +164,16 @@ export default function SourcesTable({
       accept: first,
     })
   }
+  const revoke = useMutation({
+    mutationFn: (id: string) =>
+      SourcesService.setSourceStatus({
+        path: { source_id: id },
+        body: { accept_exception: false },
+      }),
+    onSuccess: () => showSuccessToast("Eccezione revocata: la fonte è spenta"),
+    onError: (e) => showErrorToast(errorText(e)),
+    onSettled: refresh,
+  })
   const remove = useMutation({
     mutationFn: (id: string) =>
       SourcesService.deleteSource({ path: { source_id: id } }),
@@ -238,6 +249,14 @@ export default function SourcesTable({
                   {desc ? " · " : ""}
                   {s.kind}
                 </Technical>
+              </div>
+            )}
+            {s.robots && (
+              <div
+                className="truncate text-[13px] leading-4 text-muted-foreground"
+                data-testid="robots-fonte"
+              >
+                {robotsText(s.robots)}
               </div>
             )}
           </td>
@@ -363,6 +382,16 @@ export default function SourcesTable({
                 >
                   Spegni
                 </Button>
+                {s.exception && (
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    disabled={revoke.isPending}
+                    onClick={() => revoke.mutate(s.id)}
+                  >
+                    Revoca l'eccezione
+                  </Button>
+                )}
               </div>
             </td>
           </tr>

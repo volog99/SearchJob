@@ -8,6 +8,7 @@ import httpx
 
 from searchjob.core.errors import friendly
 from searchjob.jobs.models import Source
+from searchjob.jobs.sources import jsonld
 from searchjob.jobs.sources.base import RawJob, SearchQuery, html_text
 from searchjob.jobs.sources.discards import screen
 from searchjob.jobs.sources.remote_common import (
@@ -47,6 +48,7 @@ class RemoteOkAdapter:
 
     def fetch(self, source: Source, query: SearchQuery, *, client: httpx.Client) -> list[RawJob]:
         try:
+            jsonld.limiter.wait(API)
             response = client.get(API, timeout=30)
             response.raise_for_status()
         except httpx.HTTPError as exc:
@@ -54,5 +56,5 @@ class RemoteOkAdapter:
         now = datetime.now(UTC)
         items = [i for i in response.json() if isinstance(i, dict) and i.get("id")]  # la prima riga sono i termini
         keep = screen(items, query, title=lambda i: i.get("position"), location=lambda i: i.get("location"),
-                      description=lambda i: i.get("description"), remote=lambda i: not i.get("location"))
+                      description=lambda i: i.get("description"), remote=lambda i: not i.get("location"), key=lambda i: i.get("id"))
         return [_job(i, now) for i in keep[:MAX_PER_SOURCE]]

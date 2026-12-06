@@ -72,7 +72,7 @@ export const RICERCA_FIELDS: FieldDef[] = [
     "ricerca",
     "Regole di lettura",
     "Rispetto di robots.txt",
-    "Rispetta le regole dei siti sulla lettura automatica.",
+    "Parte spento: robots.txt resta un'informazione nella scheda della fonte. Acceso, salta le pagine che robots.txt chiede di non leggere.",
   ),
   c(
     "blocked_list",

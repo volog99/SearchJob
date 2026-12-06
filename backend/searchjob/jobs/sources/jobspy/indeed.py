@@ -15,7 +15,7 @@ from sqlmodel import Session
 from searchjob.core import keys
 from searchjob.core.errors import friendly
 from searchjob.jobs.limits import Limits, limits
-from searchjob.jobs.models import EXCEPTION, Source
+from searchjob.jobs.models import Source
 from searchjob.jobs.sources.base import (
     RawJob,
     SearchQuery,
@@ -146,7 +146,7 @@ class JobSpyAdapter:
     kind = "jobspy"
 
     def fetch(self, source: Source, query: SearchQuery, *, client: httpx.Client) -> list[RawJob]:
-        if current_limits(source).blocked_list and EXCEPTION not in (source.config or {}):
+        if current_limits(source).blocked_list:
             raise SourceNeedsSetup(BLOCKED)
         key = _api_key()
         if not key:

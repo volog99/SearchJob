@@ -1,10 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
-import { AxiosError } from "axios"
 import { useEffect, useState } from "react"
 
 import { AppSettingsService, type LimitsIn, type LimitsOut } from "@/client"
-import { Alert, AlertDescription } from "@/components/ui/alert"
-import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -23,7 +20,10 @@ const SWITCHES: [Key, string][] = [
     "Ritmo moderato (una richiesta ogni pochi secondi per sito)",
   ],
   ["confirm_cost", "Conferma del costo AI (ricette, recensioni, ripiego AI)"],
-  ["respect_robots", "Rispetto di robots.txt e dei termini dei siti"],
+  [
+    "respect_robots",
+    "Rispetto di robots.txt (parte spento: robots.txt resta un'informazione nella scheda della fonte)",
+  ],
   [
     "blocked_list",
     "Lista dei portali che vietano la lettura (parte spenta: la accendi tu)",
@@ -112,7 +112,6 @@ export default function LimitsSection() {
   const { user } = useAuth()
   const queryClient = useQueryClient()
   const { showSuccessToast, showErrorToast } = useCustomToast()
-  const [pending, setPending] = useState<{ body: LimitsIn; warning: string }>()
   const limits = useQuery({
     queryKey: [K.sourcesLimits],
     queryFn: () => AppSettingsService.readLimits().then((r) => r.data),
@@ -120,26 +119,13 @@ export default function LimitsSection() {
   const save = useMutation({
     mutationFn: (body: LimitsIn) => AppSettingsService.putLimits({ body }),
     onSuccess: () => {
-      setPending(undefined)
       showSuccessToast("Limiti salvati")
       queryClient.invalidateQueries({ queryKey: [K.sourcesLimits] })
     },
-    onError: (err: Error, body) => {
-      if (err instanceof AxiosError && err.response?.status === 409) {
-        setPending({ body, warning: String(err.response.data?.detail ?? "") })
-        return
-      }
-      handleError.bind(showErrorToast)(err)
-    },
+    onError: handleError.bind(showErrorToast),
   })
   const savePages = (body: LimitsIn, revert: () => void) =>
-    save.mutate(body, {
-      onError: (err) => {
-        // il 409 apre la conferma qui sotto; ogni altro errore rimette il valore salvato
-        if (!(err instanceof AxiosError && err.response?.status === 409))
-          revert()
-      },
-    })
+    save.mutate(body, { onError: revert })
   if (!limits.data) return null
   return (
     <Card>
@@ -181,31 +167,6 @@ export default function LimitsSection() {
           Sempre attivi: blocco degli indirizzi della rete di casa e limiti
           delle API.
         </p>
-        {pending && (
-          <Alert variant="destructive" data-testid="avviso-limiti">
-            <AlertDescription className="flex flex-col gap-2">
-              <span>{pending.warning}</span>
-              <span className="flex gap-2">
-                <Button
-                  size="sm"
-                  variant="destructive"
-                  onClick={() =>
-                    save.mutate({ ...pending.body, conferma: true })
-                  }
-                >
-                  Confermo, spegni
-                </Button>
-                <Button
-                  size="sm"
-                  variant="outline"
-                  onClick={() => setPending(undefined)}
-                >
-                  Annulla
-                </Button>
-              </span>
-            </AlertDescription>
-          </Alert>
-        )}
       </CardContent>
     </Card>
   )

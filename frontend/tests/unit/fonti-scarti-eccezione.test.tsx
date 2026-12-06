@@ -241,6 +241,63 @@ describe("eccezione di Indeed", () => {
     expect(JSON.parse(String(patch?.data))).toEqual({ status: "attiva" })
     m.unmount()
   })
+
+  test("«Revoca l'eccezione» la toglie davvero", async () => {
+    sent.length = 0
+    const m = await mountInRouter(
+      <Table
+        profileId="p"
+        sources={[
+          indeed({
+            exception: { accepted_at: "2026-12-05T09:00:00", text_version: 1 },
+          }),
+        ]}
+      />,
+    )
+    const revoke = [...m.container.querySelectorAll("button")].find((b) =>
+      b.textContent?.includes("Revoca l'eccezione"),
+    ) as HTMLElement
+    expect(revoke).toBeDefined()
+    revoke.click()
+    await flush()
+    const patch = sent.find((r) => r.method === "patch")
+    expect(JSON.parse(String(patch?.data))).toEqual({
+      accept_exception: false,
+    })
+    m.unmount()
+  })
+})
+
+describe("robots.txt nella scheda della fonte", () => {
+  test("permesso o divieto e Crawl-delay, come informazione", async () => {
+    expect(
+      rows.robotsText({ host: "esempio.it", allowed: true, crawl_delay: null }),
+    ).toBe("robots.txt di esempio.it: consente la lettura automatica")
+    const no = rows.robotsText({
+      host: "esempio.it",
+      allowed: false,
+      crawl_delay: 10,
+    })
+    expect(no).toContain("chiede di non leggere in automatico")
+    expect(no).toContain("solo un'informazione")
+    expect(no).toContain("10 s tra una richiesta e l'altra")
+    const m = await mountInRouter(
+      <Table
+        profileId="p"
+        sources={[
+          src({
+            kind: "jsonld",
+            name: "Ditta",
+            robots: { host: "esempio.it", allowed: false, crawl_delay: null },
+          }),
+        ]}
+      />,
+    )
+    expect(
+      m.container.querySelector("[data-testid=robots-fonte]")?.textContent,
+    ).toContain("robots.txt di esempio.it")
+    m.unmount()
+  })
 })
 
 describe("ritmo delle richieste", () => {

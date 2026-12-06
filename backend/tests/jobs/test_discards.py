@@ -58,7 +58,8 @@ def test_screen_without_counting_just_filters() -> None:
 
 
 def test_timezone_only_when_the_source_gives_one() -> None:
-    assert d.too_far([-8, -7]) and d.too_far([9]) and not d.too_far([1]) and not d.too_far([-8, 1])
+    assert d.too_far([-8, -7], DAY) and d.too_far([9], DAY) and not d.too_far([1], DAY)
+    assert not d.too_far([-8, 1], DAY)
     assert not d.too_far(None) and not d.too_far([]) and not d.too_far(["x", True])
 
 
@@ -89,15 +90,34 @@ def test_nothing_read_changes_nothing() -> None:
     assert d.summary({}) is None and d.summary({"discards": {}}) is None
 
 
-def test_save_adds_up_and_keeps_seven_days() -> None:
-    config: dict = {"discards": {"2026-11-20": {"read": 9, "fit": 9}, "2026-11-29": {"read": 5, "fit": 1}}}  # type: ignore[type-arg]
-    tally = d.Tally(read=4, fit=1)
-    tally.reasons.update({"role": 3})
-    tally.categories.update({"lavori al computer": 2, "cucina": 1})
-    config = d.save(config, tally, DAY)
-    config = d.save(config, tally, DAY)
+def _tally(items: dict[str, str], labels: dict[str, str] | None = None) -> d.Tally:
+    tally = d.Tally()
+    tally.items.update(items)
+    tally.labels.update(labels or {})
+    return tally
+
+
+def test_repeated_rounds_count_each_job_once_with_the_last_reason() -> None:
+    config: dict = {"discards": {"2026-11-20": {"items": {"z": ""}}}}  # type: ignore[type-arg]
+    first = _tally({"a": "role", "b": "role", "c": ""}, {"a": "lavori al computer", "b": "cucina"})
+    config = d.save(config, first, DAY)
+    config = d.save(config, first, DAY)  # stesso giro ripetuto (Ripeti, ricerca salvata): non somma
+    config = d.save(config, _tally({"b": "", "e": "zone"}), DAY)  # filtri cambiati: vale l'ultimo motivo
     assert sorted(config["discards"]) == ["2026-12-06"]
     sums = d.summary(config, DAY)
-    assert sums == {"read": 8, "fit": 2, "role": 6, "zone": 0, "language": 0, "timezone": 0,
-                    "categories": ["lavori al computer", "cucina"]}
+    assert sums == {"read": 4, "fit": 2, "role": 1, "zone": 1, "language": 0, "timezone": 0,
+                    "categories": ["lavori al computer"]}
     assert d.summary(config, date(2026, 12, 20)) is None  # troppo vecchio: niente frase dei motivi
+
+
+def test_screen_counts_each_job_once() -> None:
+    items = [{"id": 1, "t": "Cuoco"}, {"id": 1, "t": "Cuoco"}, {"id": 2, "t": "Data analyst"}]
+    with d.counting() as tally:
+        d.screen(items, SearchQuery(roles=["data analyst"]), title=lambda i: i["t"], location=lambda _i: "Milano",
+                 description=lambda _i: None, key=lambda i: i["id"])
+    assert (tally.read, tally.fit, dict(tally.reasons)) == (2, 1, {"role": 1})
+
+
+def test_far_timezone_follows_italian_summer_time() -> None:
+    assert d.rome_offset(date(2026, 1, 15)) == 1 and d.rome_offset(date(2026, 7, 15)) == 2
+    assert d.too_far([7], date(2026, 1, 15)) and not d.too_far([7], date(2026, 7, 15))

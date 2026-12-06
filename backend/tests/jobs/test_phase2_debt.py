@@ -45,6 +45,7 @@ def test_dns_private_blocked(monkeypatch: pytest.MonkeyPatch) -> None:
         fetch_page("https://interno.esempio.it/", client)
 
 
+@pytest.mark.usefixtures("robots_on")
 def test_robots_401_disallows() -> None:
     client = _client({"https://chiuso.it/robots.txt": httpx.Response(401),
                       "https://chiuso.it/lavora": httpx.Response(200, text="pagina")})
@@ -264,6 +265,7 @@ def test_requirements_sanitized(db: Session, profile: Profile, monkeypatch: pyte
     assert "​" not in json.dumps(fake.calls, ensure_ascii=False)
 
 
+@pytest.mark.usefixtures("robots_on")
 def test_redirect_checks_robots_of_the_new_host_before_reading(monkeypatch: pytest.MonkeyPatch) -> None:
     """Revisione PR #42: dopo un redirect verso un altro host si legge prima il suo robots.txt, col ritmo per dominio."""
     monkeypatch.setattr(settings, "ALLOW_PRIVATE_URLS", True)
@@ -307,6 +309,7 @@ def test_redirect_host_with_robots_403_is_read(monkeypatch: pytest.MonkeyPatch) 
         assert fetch_page("https://bandi.it/b.pdf", client) == "bando"
 
 
+@pytest.mark.usefixtures("robots_on")
 def test_first_host_with_robots_403_stays_forbidden(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(settings, "ALLOW_PRIVATE_URLS", True)
     client, seen = _redirect_to_storage(httpx.Response(200, text=""), first_robots=httpx.Response(403))
@@ -315,6 +318,7 @@ def test_first_host_with_robots_403_stays_forbidden(monkeypatch: pytest.MonkeyPa
     assert "https://bandi.it/b.pdf" not in seen
 
 
+@pytest.mark.usefixtures("robots_on")
 def test_robots_redirecting_to_an_aggregator(monkeypatch: pytest.MonkeyPatch) -> None:
     """Un robots.txt che rimanda a un portale vietato: sull'host di un redirect non blocca, sul primo vale divieto."""
     monkeypatch.setattr(settings, "ALLOW_PRIVATE_URLS", True)

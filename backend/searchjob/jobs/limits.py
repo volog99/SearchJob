@@ -1,6 +1,8 @@
 """Limiti della lettura delle fonti (spec Fonti intelligenti §8): interruttori, portali vietati, catalogo API.
 
-Il blocco della rete privata e i limiti delle API restano sempre attivi: qui non c'è modo di spegnerli."""
+Il blocco della rete privata e i limiti delle API restano sempre attivi: qui non c'è modo di spegnerli. robots.txt e
+termini dei siti sono informazione (decisione del capo, 06/12/2026): «Rispetto di robots.txt» parte spento e
+l'utente lo accende o lo spegne liberamente."""
 
 from collections.abc import Iterator
 from contextlib import contextmanager
@@ -13,29 +15,21 @@ from typing import Any
 import yaml
 from sqlmodel import Session
 
-from searchjob.core import audit
 from searchjob.settings.service import get_settings, update_settings
 
 DATA = Path(__file__).parent / "data"
-SENSITIVE = ("respect_robots",)
-WARNING = ("Leggere questi siti viola i loro termini d'uso: rischi il blocco del tuo indirizzo IP o "
-           "dell'account. Confermi di voler spegnere la protezione?")
 
 
 @dataclass(frozen=True)
 class Limits:
     moderate_rate: bool = True
     confirm_cost: bool = True
-    respect_robots: bool = True
+    respect_robots: bool = False
     blocked_list: bool = True  # senza `Limits` esplicito vale la regola più severa; nelle impostazioni parte spenta
     request_pace_seconds: float = 2.0
     site_pace: dict[str, float] = field(default_factory=dict)
     local_pages_per_run: int = 10  # pagine lette con il modello locale per giro (~1 min di GPU l'una, spec §4b)
     rendered_pages_per_run: int = 10  # pagine lette col browser per giro (Chromium, spec js-formati §4)
-
-
-class NeedsConfirmation(Exception):
-    """Spegnere un interruttore delicato senza `conferma`."""
 
 
 def limits(session: Session) -> Limits:
@@ -46,17 +40,30 @@ def limits(session: Session) -> Limits:
                   local_pages_per_run=s.local_pages_per_run, rendered_pages_per_run=s.rendered_pages_per_run)
 
 
-def update_limits(session: Session, changes: dict[str, Any], *, who: str, confirm: bool) -> Limits:
-    """Spegnere robots o lista dei portali richiede conferma e lascia una voce nel registro di audit."""
+def update_limits(session: Session, changes: dict[str, Any]) -> Limits:
+    """Salva i limiti e li applica subito alle letture (ritmo e robots.txt)."""
+    update_settings(session, {("confirm_ai_cost" if k == "confirm_cost" else k): v for k, v in changes.items()})
     current = limits(session)
-    turned_off = [k for k in SENSITIVE if changes.get(k) is False and getattr(current, k)]
-    if turned_off and not confirm:
-        raise NeedsConfirmation(WARNING)
-    fields = {("confirm_ai_cost" if k == "confirm_cost" else k): v for k, v in changes.items()}
-    for key in turned_off:
-        audit.record(session, who, "interruttore", detail={"interruttore": key, "valore": False})
-    update_settings(session, fields)  # salva anche le voci di audit
-    return limits(session)
+    apply(current)
+    return current
+
+
+def apply(lim: Limits) -> None:
+    """Pausa tra le richieste allo stesso sito (fonti e Indeed) e interruttore di robots.txt, scelti dall'utente."""
+    from searchjob.jobs import manual
+    from searchjob.jobs.sources import (
+        jsonld,  # import ritardato: le fonti caricano questo modulo
+    )
+    from searchjob.jobs.sources.jobspy import indeed
+
+    for limiter in (jsonld.limiter, indeed.limiter):
+        limiter.set_pace(lim.request_pace_seconds, lim.site_pace)
+    manual.set_respect_robots(lim.respect_robots)
+
+
+def apply_saved(session: Session) -> None:
+    """All'avvio dell'app: i limiti salvati valgono da subito, anche per i link a mano e il sopralluogo."""
+    apply(limits(session))
 
 
 LIMITS_PLACE = "Impostazioni → Fonti annunci → Limiti"
@@ -94,18 +101,7 @@ class Round:
         return "; ".join(parts) or None
 
 
-def apply_pace(lim: Limits) -> None:
-    """Pausa tra le richieste allo stesso sito, scelta dall'utente: vale per le fonti e per Indeed."""
-    from searchjob.jobs.sources import (
-        jsonld,  # import ritardato: le fonti caricano questo modulo
-    )
-    from searchjob.jobs.sources.jobspy import indeed
-
-    for limiter in (jsonld.limiter, indeed.limiter):
-        limiter.set_pace(lim.request_pace_seconds, lim.site_pace)
-
-
-_round: ContextVar[Round | None] =ContextVar("local_pages_round", default=None)
+_round: ContextVar[Round | None] = ContextVar("local_pages_round", default=None)
 
 
 @contextmanager
@@ -113,7 +109,7 @@ def search_round(session: Session) -> Iterator[Round]:
     """Un giro di ricerca: da qui si contano le pagine lette con il modello locale (tetto `local_pages_per_run`) e
     col browser (tetto `rendered_pages_per_run`), per profilo e per giro."""
     lim = limits(session)
-    apply_pace(lim)
+    apply(lim)
     current = Round(cap=max(0, lim.local_pages_per_run), rendered_cap=max(0, lim.rendered_pages_per_run))
     token = _round.set(current)
     try:

@@ -94,6 +94,12 @@ def test_strip_comments_keeps_urls_in_strings() -> None:
     assert extract_jobpostings(_page("umana"), "https://www.umana.it/")
 
 
+def test_robots_paths_are_read_unless_the_user_switches_robots_on(client: httpx.Client, asked: list[str]) -> None:
+    get_adapter("agency").fetch(_source("gigroup"), SearchQuery(), client=client)
+    assert any("vt=2" in u for u in asked)  # robots.txt è solo informazione (decisione del capo, 06/12/2026)
+
+
+@pytest.mark.usefixtures("robots_on")
 def test_forbidden_paths_never_requested(client: httpx.Client, asked: list[str]) -> None:
     get_adapter("agency").fetch(_source("randstad", "manpower", "gigroup"), SearchQuery(), client=client)
     assert not any("vt=2" in u for u in asked)  # percorso da annuncio ma vietato da robots (con «*»)

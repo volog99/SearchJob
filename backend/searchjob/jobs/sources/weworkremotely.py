@@ -9,6 +9,7 @@ import httpx
 
 from searchjob.core.errors import friendly
 from searchjob.jobs.models import Source
+from searchjob.jobs.sources import jsonld
 from searchjob.jobs.sources.base import RawJob, SearchQuery, html_text
 from searchjob.jobs.sources.discards import screen
 from searchjob.jobs.sources.remote_common import (
@@ -46,6 +47,7 @@ class WeWorkRemotelyAdapter:
     def fetch(self, source: Source, query: SearchQuery, *, client: httpx.Client) -> list[RawJob]:
         now = datetime.now(UTC)
         try:
+            jsonld.limiter.wait(FEED)
             response = client.get(FEED, timeout=30)
             response.raise_for_status()
             root = ET.fromstring(response.content)
@@ -55,5 +57,5 @@ class WeWorkRemotelyAdapter:
             raise RuntimeError("We Work Remotely: il feed non si legge") from None
         jobs = [_job(item, now) for item in root.iter("item") if _t(item, "title")]
         keep = screen([j for j in jobs if (j.title or "").strip()], query, title=lambda j: j.title,
-                      location=lambda j: j.location, description=lambda j: j.description)
+                      location=lambda j: j.location, description=lambda j: j.description, key=lambda j: j.external_id)
         return keep[:MAX_PER_SOURCE]
