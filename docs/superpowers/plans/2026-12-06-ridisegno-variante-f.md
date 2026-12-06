@@ -209,6 +209,10 @@ Con questa assegnazione R5/R6/R7 e R8/R9 non hanno file scritti da due tappe.
   `errori-ridisegno.md` riunito, retrospettiva `docs/ottimizzazione/ridisegno.md`.
 - **Test:** Admin con Annulla; E2E Monitor e Admin; `check.sh` completo in CI; prova reale del capo sulla sua copia.
 - **Dipende da:** R8, R9 e la finestra del collaudo su `main`.
+- **Nota della sessione di progettazione (06/12/2026):** il critico di R10 deve vedere la finestra del collaudo dal
+  vivo (app avviata, Ollama spento durante le prove come in R1 e poi riacceso), non solo dal codice. Limiti già noti da
+  non riaprire: salto da tastiera alla voce successiva e filtro che apre tutti i 16 gruppi
+  (`docs/design/migliorie/collaudo.md`).
 
 ## Registro di avanzamento
 

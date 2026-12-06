@@ -12,7 +12,14 @@ import { Toaster as Sonner, type ToasterProps } from "sonner"
 
 // La X degli avvisi è da 20px (stile di sonner, fuori dai layer): sul telefono va a 40px con `!`.
 export const toastOptions = {
-  classNames: { closeButton: "touch:size-10!" },
+  // avviso neutro come nel prototipo (`.toast`): il tono lo dà solo l'icona, mai lo sfondo
+  classNames: {
+    closeButton: "touch:size-10!",
+    success: "[&_[data-icon]]:text-success",
+    error: "[&_[data-icon]]:text-destructive",
+    warning: "[&_[data-icon]]:text-warning",
+    info: "[&_[data-icon]]:text-info",
+  },
 } satisfies ToasterProps["toastOptions"]
 
 const Toaster = ({ ...props }: ToasterProps) => {
