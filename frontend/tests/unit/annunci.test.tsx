@@ -86,7 +86,7 @@ describe("Annunci: righe e dettaglio", () => {
     expect(list[0].textContent).toContain("Acme Finta")
     expect(
       list[0].querySelector("[role=img]")?.getAttribute("aria-label"),
-    ).toBe("Affinità 87 su 100")
+    ).toBe("Voto 9 su 10, Ottimo")
     expect(detail(m.container)?.textContent).toContain("Scegli un annuncio")
     act(() => list[0].click())
     await flush()
@@ -150,7 +150,7 @@ describe("Annunci: righe e dettaglio", () => {
       m.container.querySelectorAll<HTMLButtonElement>("[role=tab]"),
     ).map((t) => t.textContent?.replace(/\s+/g, " ").trim())
     expect(tabs).toContain("Tutti 2")
-    expect(tabs).toContain("Sopra soglia 1")
+    expect(tabs).toContain("Sopra la soglia 1")
     expect(tabs).toContain("Scartati 1")
     const discarded = Array.from(
       m.container.querySelectorAll<HTMLButtonElement>("[role=tab]"),

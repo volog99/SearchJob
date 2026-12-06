@@ -6,6 +6,7 @@ import { lazy, Suspense, useEffect, useRef, useState } from "react"
 import ActionWatcher from "@/components/Actions/ActionWatcher"
 import AssistantPanel from "@/components/Assistant/AssistantPanel"
 import { useChatSession } from "@/components/Assistant/chatSession"
+import Breadcrumbs from "@/components/Common/Breadcrumbs"
 import GlobalProgress from "@/components/Common/GlobalProgress"
 import HeaderClock from "@/components/Common/HeaderClock"
 import MaintenanceBanner from "@/components/Common/MaintenanceBanner"
@@ -110,6 +111,7 @@ function Layout() {
           <div className="min-w-0 max-w-56 flex-1 md:hidden">
             <ProfileSwitcher where="header" />
           </div>
+          <Breadcrumbs />
           <HeaderClock />
           <div className="ml-auto flex shrink-0 items-center gap-1 lg:ml-0">
             <NotesButton

@@ -1,6 +1,7 @@
 // Pagina Annunci (grafica 2026-11-10 §6): testata con riepilogo e azioni, linguette Annunci/Fonti, «Ricerca in
 // corso» in cima, filtri con conteggi, elenco compatto a sinistra (7/12) e dettaglio a destra (5/12) da lg.
 import {
+  Fragment,
   lazy,
   type ReactNode,
   Suspense,
@@ -17,8 +18,10 @@ import type { TaskState } from "@/components/Tasks/TaskProgress"
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
+import { useBreadcrumbs } from "@/lib/breadcrumbs"
 import { serverDate } from "@/lib/dates"
 import { type JobFilters as Filters, matchesFilters } from "@/lib/jobFilters"
+import { voteFromScore } from "@/lib/vote"
 import AddJobDialog from "./AddJobDialog"
 import { splitDiscarded } from "./discarded"
 import JobDetailPanel from "./JobDetailPanel"
@@ -27,7 +30,8 @@ import JobFilters, {
   type Filter,
   filterPredicate,
 } from "./JobFilters"
-import JobRow from "./JobRow"
+import JobRow, { type Posting } from "./JobRow"
+import NewSearchDialog from "./NewSearchDialog"
 import SearchButton from "./SearchButton"
 import SearchStatus from "./SearchStatus"
 import SearchSummary from "./SearchSummary"
@@ -91,6 +95,28 @@ function ViewSwitch({
   )
 }
 
+function OrderSelect({
+  order,
+  onChange,
+}: {
+  order: Order
+  onChange: (o: Order) => void
+}) {
+  return (
+    <label className="text-muted-foreground flex items-center gap-1.5 text-sm">
+      Ordine
+      <select
+        value={order}
+        onChange={(e) => onChange(e.target.value as Order)}
+        className="bg-card border-border-strong text-foreground h-8 rounded-[7px] border px-2 text-sm"
+      >
+        <option value="migliori">Migliori</option>
+        <option value="casa">Migliori vicino a casa</option>
+      </select>
+    </label>
+  )
+}
+
 const ROW_SELECTOR = "[data-testid=riga-annuncio] button[aria-pressed]"
 
 function LoadingRows() {
@@ -111,9 +137,27 @@ function LoadingRows() {
 
 export const MAX_COMPARE = 3
 
+export type Order = "migliori" | "casa"
+
+const belowThreshold = (j: JobWithMatch, threshold: number) =>
+  (j.match?.score ?? 0) < threshold
+
+/** «Migliori»: come arriva dal server (per punteggio). «Migliori vicino a casa»: punteggio − 1 per minuto oltre i 15
+ * (F9), calcolato dal server in `home_score`; a pari valore resta l'ordine per punteggio. */
+export function sortJobs(jobs: JobWithMatch[], order: Order): JobWithMatch[] {
+  if (order === "migliori") return jobs
+  const value = (j: JobWithMatch) => j.home_score ?? j.match?.score ?? -1
+  return [...jobs].sort(
+    (a, b) =>
+      value(b) - value(a) || (b.match?.score ?? -1) - (a.match?.score ?? -1),
+  )
+}
+
 export default function JobsView(p: JobsViewProps) {
   const [tab, setTab] = useState<"annunci" | "fonti">("annunci")
   const [view, setView] = useState<"elenco" | "mappa">("elenco")
+  const [order, setOrder] = useState<Order>("migliori")
+  const [newSearch, setNewSearch] = useState(false)
   const [filter, setFilterState] = useState<Filter>(
     (FILTER_NAMES as readonly string[]).includes(p.filter ?? "")
       ? (p.filter as Filter)
@@ -187,8 +231,18 @@ export default function JobsView(p: JobsViewProps) {
           ).length,
     ]),
   ) as Record<Filter, number>
-  const visible = shown.filter(filterPredicate(filter, p.threshold))
+  const thresholdVote = voteFromScore(p.threshold)
+  const visible = sortJobs(
+    shown.filter(filterPredicate(filter, p.threshold)),
+    order,
+  )
   const selected = visible.find((j) => j.job.id === selectedId) ?? null
+  useBreadcrumbs([
+    { label: "Annunci", to: "/annunci" },
+    ...(selected
+      ? [{ label: (selected.job.data as Posting).title ?? "Annuncio" }]
+      : []),
+  ])
 
   const select = useCallback(
     (id: string) => setSelectedId(id || null),
@@ -229,6 +283,9 @@ export default function JobsView(p: JobsViewProps) {
         subtitle={<SearchSummary run={p.search.last} />}
         actions={
           <>
+            <Button variant="ghost" onClick={() => setNewSearch(true)}>
+              Nuova ricerca
+            </Button>
             <AddJobDialog profileId={p.profileId} />
             <SearchButton
               running={p.search.running}
@@ -290,6 +347,7 @@ export default function JobsView(p: JobsViewProps) {
                 onChange={setFilter}
                 onExport={p.onExport}
               >
+                <OrderSelect order={order} onChange={setOrder} />
                 <ViewSwitch view={view} onChange={setView} />
               </JobFilters>
               <div className="grid gap-4 lg:grid-cols-12">
@@ -325,17 +383,30 @@ export default function JobsView(p: JobsViewProps) {
                       onKeyDown={onKeyDown}
                       className="divide-y divide-row-divider rounded-[10px] border bg-card lg:max-h-[calc(100dvh-280px)] lg:overflow-y-auto animate-list-in"
                     >
-                      {visible.map((item) => (
-                        <JobRow
-                          key={item.job.id}
-                          item={item}
-                          threshold={p.threshold}
-                          selected={item.job.id === selectedId}
-                          applied={sent.get(item.job.id ?? "")}
-                          onSelect={select}
-                          compared={compare.includes(item.job.id ?? "")}
-                          onCompare={p.onCompare ? toggleCompare : undefined}
-                        />
+                      {visible.map((item, i) => (
+                        <Fragment key={item.job.id}>
+                          {order === "migliori" &&
+                            filter !== "Scartati" &&
+                            belowThreshold(item, p.threshold) &&
+                            i > 0 &&
+                            !belowThreshold(visible[i - 1], p.threshold) && (
+                              <li
+                                data-testid="separatore-soglia"
+                                className="bg-surface-2 text-muted-foreground px-3 py-1.5 text-xs font-medium"
+                              >
+                                Sotto il voto {thresholdVote}
+                              </li>
+                            )}
+                          <JobRow
+                            item={item}
+                            selected={item.job.id === selectedId}
+                            applied={sent.get(item.job.id ?? "")}
+                            onSelect={select}
+                            compared={compare.includes(item.job.id ?? "")}
+                            onCompare={p.onCompare ? toggleCompare : undefined}
+                            homeOrder={order === "casa"}
+                          />
+                        </Fragment>
                       ))}
                     </ul>
                   )}
@@ -355,6 +426,12 @@ export default function JobsView(p: JobsViewProps) {
           )}
         </div>
       )}
+      <NewSearchDialog
+        open={newSearch}
+        onOpenChange={setNewSearch}
+        running={p.search.running}
+        onStart={p.search.onStart}
+      />
       {p.onCompare && compare.length > 0 && (
         <section
           aria-label="Confronto"
