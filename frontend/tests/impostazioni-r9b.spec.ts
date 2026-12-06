@@ -130,7 +130,7 @@ test("testo grande: si applica subito e resta dopo il ricarico", async ({
   await page.goto("/settings/generale")
   const group = page.getByRole("radiogroup", { name: "Dimensione del testo" })
   await group.waitFor()
-  await group.getByRole("radio", { name: "Grande" }).click()
+  await group.getByRole("radio", { name: "Grande", exact: true }).click()
   await expect(page.locator("html")).toHaveAttribute("data-testo", "grande")
   await page.reload()
   await page.getByRole("radiogroup", { name: "Dimensione del testo" }).waitFor()
@@ -161,6 +161,6 @@ test("cornice: menu a colonna, Generale con profilo e chiusura, Sicurezza con do
   await expect(page.locator("#profilo-in-uso")).toBeVisible()
   await page.goto("/settings/sicurezza")
   await expect(
-    page.getByRole("heading", { name: "Documenti d'identità" }),
+    page.getByText("Un documento d'identità va a un'AI nel cloud"),
   ).toBeVisible()
 })

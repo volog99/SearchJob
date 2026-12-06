@@ -1,6 +1,7 @@
 """Registro delle modifiche (F51): cosa è cambiato, chi, quando; Annulla per voce; esportazione e importazione."""
 
 import uuid
+from collections.abc import Callable
 from typing import Any
 
 from sqlmodel import Session, col, select
@@ -30,9 +31,9 @@ def record(session: Session, before: dict[str, Any], after: AppSettings, keys: l
             for sub in sorted(set(new) | set(old or {})):
                 if (old or {}).get(sub) != new.get(sub):
                     session.add(SettingChange(section=section, key=key, sub=sub, before=(old or {}).get(sub),
-                                              after=new.get(sub), who=who))
+                                              after=new.get(sub), who=who or ADMIN))
         elif old != new:
-            session.add(SettingChange(section=section, key=key, before=old, after=new, who=who))
+            session.add(SettingChange(section=section, key=key, before=old, after=new, who=who or ADMIN))
     session.commit()
 
 
@@ -87,20 +88,12 @@ def export_values(session: Session) -> dict[str, Any]:
     return {name: getattr(current, name) for name in sorted(SECTION_OF)}
 
 
-def check_value(key: str, value: Any) -> tuple[str | None, Any]:
-    """(motivo del rifiuto, valore normalizzato): gli stessi controlli del salvataggio dalle Impostazioni."""
-    from pydantic import ValidationError
-
-    from searchjob.api.routes.app_settings import AppSettingsIn
-
-    try:
-        return None, getattr(AppSettingsIn.model_validate({key: value}), key)
-    except ValidationError:
-        return "valore non valido", None
+Check = Callable[[str, Any], tuple[str | None, Any]]
 
 
-def import_values(session: Session, values: dict[str, Any], apply: bool, who: str) -> dict[str, Any]:
-    """Anteprima voce per voce (apply=False) o applicazione dei soli cambi validi; il resto si salta con il motivo."""
+def import_values(session: Session, values: dict[str, Any], apply: bool, who: str, check_value: Check) -> dict[str, Any]:
+    """Anteprima voce per voce (apply=False) o applicazione dei soli cambi validi; il resto si salta con il motivo.
+    `check_value` dà (motivo del rifiuto, valore normalizzato) con gli stessi controlli del salvataggio."""
     current = get_settings(session)
     changes: list[dict[str, Any]] = []
     skipped: list[dict[str, str]] = []

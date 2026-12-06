@@ -182,11 +182,9 @@ Com'è fatto il sistema: [`architettura.md`](architettura.md). Regole: [`../AGEN
   - R9b (#172, in revisione): dieci sezioni di Impostazioni con cornice a menu in colonna, Valutazione a 4 livelli,
     Registro delle modifiche (F51), registro degli invii al cloud (F55), Profilo attivo e «Chiedi prima di chiudere»
     in Generale, Documenti d'identità in Sicurezza.
-  - **Rimandate, tappa propria dopo il collaudo** (non dimenticate; spec
+  - **R9d, da fare prima del collaudo:** F56 Impara un sito, F57 Indeed, F58 motivi di scarto (spec
     [`2026-12-05-ridisegno-variante-f.md`](superpowers/specs/2026-12-05-ridisegno-variante-f.md), prototipo
-    [`design/prototipo/`](design/prototipo/README.md), elenco in [`R9b-lista.md`](design/migliorie/R9b-lista.md)):
-    F56 Impara un sito, F57 Indeed con l'eccezione accettata, F58 motivi di scarto delle fonti remote. Servono il
-    backend di apprendimento (diario, pausa, CAPTCHA, stato cifrato) e un collaudo reale delle fonti.
+    [`design/prototipo/`](design/prototipo/README.md)).
   - R9c (prossima, riga di registro nella PR #172): tabella Fonti per fonte, C34 con i riquadri di Collegamenti,
     «Quando una fonte non risponde», «Siti da imparare» solo con ciò che funziona; poi zona pericolosa (F52), blocco
     automatico della cassaforte, Accessi e Avvio con Windows, che hanno bisogno di backend nuovo.

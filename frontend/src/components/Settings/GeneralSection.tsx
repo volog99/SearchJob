@@ -182,11 +182,10 @@ function ActiveProfile() {
   if (profiles.length === 0) return null
   return (
     <div className="flex flex-col gap-1.5">
-      <label htmlFor="profilo-in-uso" className="text-sm font-medium">
-        Profilo attivo
-      </label>
+      <span className="text-sm font-medium">Profilo attivo</span>
       <select
         id="profilo-in-uso"
+        aria-label="Profilo in uso"
         className="h-9 w-full max-w-md cursor-pointer rounded-md border bg-background px-2 text-sm"
         value={active?.id ?? ""}
         onChange={(e) => setActiveProfile(e.target.value)}
