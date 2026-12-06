@@ -1,5 +1,5 @@
 """Candidatura via form come task in background: prepara CV e lettera, compila con Playwright, salva gli
-screenshot cifrati. I portali (LinkedIn, Indeed, InfoJobs) restano sempre a invio manuale in questa fase."""
+screenshot cifrati. I portali (LinkedIn, Indeed) restano sempre a invio manuale in questa fase."""
 
 import json
 import shutil
@@ -32,7 +32,13 @@ from searchjob.cv.tailor import tailor_cv
 from searchjob.cv.translate import is_english, translate_sheet
 from searchjob.documents.models import Document
 from searchjob.jobs.models import Job, JobPosting
-from searchjob.jobs.webpolicy import ForbiddenRedirect, guard_requests, host, never_read
+from searchjob.jobs.webpolicy import (
+    ForbiddenRedirect,
+    closed_portal_message,
+    guard_requests,
+    host,
+    never_read,
+)
 from searchjob.notifications.service import notify
 from searchjob.profiles.answers import add_pending_question
 from searchjob.profiles.contacts import effective_contacts
@@ -67,8 +73,10 @@ def _set(session: Session, app: Application, status: str, reason: str | None) ->
 
 
 def _blocked(url: str) -> str | None:
+    if message := closed_portal_message(url):
+        return message
     if portal_of(url):
-        return ("Candidatura su un portale (LinkedIn, Indeed, InfoJobs): invia dal portale, SearchJob non lo "
+        return ("Candidatura su un portale (LinkedIn, Indeed): invia dal portale, SearchJob non lo "
                 "automatizza. Apri il link dell'annuncio")
     if not url or never_read(url):
         return "Indirizzo del modulo non utilizzabile: candidati dal link"

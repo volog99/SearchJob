@@ -174,11 +174,12 @@ def test_email_presets_and_connectors() -> None:
 def test_portals_catalog_and_helpers() -> None:
     from searchjob.catalog import portals
 
-    assert portals.portal_ids() == ("linkedin", "infojobs", "indeed")
+    assert portals.portal_ids() == ("linkedin", "indeed")
     assert portals.portal_for_host("it.indeed.com") == "indeed"
     assert portals.portal_for_host("www.linkedin.com") == "linkedin"
     assert portals.portal_for_host("esempio.it") is None and portals.portal_for_host("") is None
-    item = next(i for i in catalog.query("portali", "").items if i.id == "infojobs")
+    assert portals.portal_for_host("www.infojobs.it") is None  # chiuso a fine 2025
+    item = next(i for i in catalog.query("portali", "").items if i.id == "indeed")
     assert item.data["vietano_automazione"] is True
 
 
@@ -218,3 +219,20 @@ def test_save_yaml_is_read_again_even_with_same_mtime_and_size(monkeypatch: pyte
     _same_mtime(path, before)
     assert path.stat().st_size == size  # la condizione su cui si regge il test
     assert files.load_yaml("siti.yaml") == {"a": "recente"}
+
+
+def test_no_duplicate_keys_in_catalog_yaml() -> None:
+    import yaml
+
+    class Strict(yaml.SafeLoader):
+        pass
+
+    def mapping(loader: yaml.SafeLoader, node: yaml.MappingNode) -> dict:
+        keys = [loader.construct_object(k) for k, _ in node.value]
+        dup = {k for k in keys if keys.count(k) > 1}
+        assert not dup, f"chiavi doppie {dup} alla riga {node.start_mark.line + 1}"
+        return loader.construct_mapping(node)
+
+    Strict.add_constructor(yaml.resolver.BaseResolver.DEFAULT_MAPPING_TAG, mapping)
+    for path in sorted(files.CATALOG_DIR.glob("*.yaml")):
+        yaml.load(path.read_text(encoding="utf-8"), Loader=Strict)  # noqa: S506
