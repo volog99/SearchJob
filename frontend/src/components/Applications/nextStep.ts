@@ -1,7 +1,7 @@
 // «Prossimo passo» di una candidatura (prototipo R8): una frase che dice che cosa fare adesso, calcolata dai dati
 // che il server già manda (stato, colloquio fissato, sollecito pronto, motivo del blocco). Mai un codice.
 import type { ApplicationOut } from "@/client"
-import { formatDateTime } from "@/lib/dates"
+import { formatDateTime, formatShort } from "@/lib/dates"
 
 type Step = Pick<
   ApplicationOut,
@@ -44,4 +44,42 @@ export function nextStep(app: Step, now: Date = new Date()): string {
     default:
       return "—"
   }
+}
+
+export type StepLines = {
+  /** Riga in alto: quando (data del colloquio, «Oggi», «da 4 giorni»). */
+  when: string
+  /** Riga sotto: cosa fare. */
+  what: string
+  /** In grassetto: tocca all'utente adesso (bozza o invio da confermare). */
+  urgent: boolean
+}
+
+/** Le due righe della colonna «Prossimo passo» (prototipo R8b): la data in alto, il motivo sotto. */
+export function nextStepLines(
+  app: Step & Pick<ApplicationOut, "sent_at">,
+  now: Date = new Date(),
+): StepLines {
+  const what = nextStep(app, now)
+  const urgent = ["anteprima", "pronta", "serve_intervento"].includes(
+    app.status,
+  )
+  const interview = app.interview_at ? new Date(app.interview_at) : null
+  if (interview && interview.getTime() >= now.getTime())
+    return {
+      when: formatShort(app.interview_at as string),
+      what: nextStep({ ...app, interview_at: null }, now), // la data è già sopra: sotto, cosa fare
+      urgent,
+    }
+  if (["rifiutata", "ritirata"].includes(app.status))
+    return { when: "—", what, urgent }
+  if (app.sent_at && app.status === "inviata") {
+    const days = Math.floor(
+      (now.getTime() - new Date(app.sent_at).getTime()) / 86_400_000,
+    )
+    const when =
+      days < 1 ? "Oggi" : days === 1 ? "Da 1 giorno" : `Da ${days} giorni`
+    return { when, what, urgent }
+  }
+  return { when: "Oggi", what, urgent }
 }

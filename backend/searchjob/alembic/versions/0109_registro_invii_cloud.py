@@ -1,7 +1,7 @@
 """registro_invii_cloud
 
-Revision ID: 0108
-Revises: 0107
+Revision ID: 0109
+Revises: 0108
 Create Date: 2026-12-06 15:46:39.343020
 
 """
@@ -11,8 +11,8 @@ import sqlmodel.sql.sqltypes
 
 
 # revision identifiers, used by Alembic.
-revision = '0108'
-down_revision = '0107'
+revision = '0109'
+down_revision = '0108'
 branch_labels = None
 depends_on = None
 

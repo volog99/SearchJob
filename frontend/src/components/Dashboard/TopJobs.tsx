@@ -7,7 +7,7 @@ import { newLabel } from "@/components/Jobs/NewSearch/SavedSearchesMenu"
 import VoteBadge from "@/components/Vote/VoteBadge"
 import { DEFAULT_VOTE_THRESHOLD, voteFromScore } from "@/lib/vote"
 
-/** «Nuovi annunci migliori»: voto con quadrante, titolo e azienda; «Candidatura veloce» apre l'anteprima qui (C0d). */
+/** «Nuovi annunci migliori»: voto con quadrante, titolo e azienda; «Candidati» apre l'anteprima qui (C0d). */
 export default function TopJobs({
   jobs,
   saved = [],
@@ -65,7 +65,7 @@ export default function TopJobs({
                   onClick={() => quick.start(String(j.job_id))}
                   className="shrink-0 text-xs text-foreground-secondary underline underline-offset-4 disabled:opacity-50 touch:py-2.5"
                 >
-                  Candidatura veloce
+                  Candidati
                 </button>
               </li>
             ))}
@@ -90,7 +90,6 @@ export default function TopJobs({
           </div>
         )}
       </div>
-      {quick.dialog}
     </Box>
   )
 }
