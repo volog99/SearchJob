@@ -106,6 +106,7 @@ Ognuno espone un'interfaccia piccola; non si importano gli interni di un altro m
 | offers | confronto offerte e trattativa |
 | plugins | plugin dichiarativi (ruoli, comandi, connettori) |
 | updates | controllo delle versioni nuove su GitHub (solo git, nessun dato dell'utente), richiesta di aggiornamento (codice 4) e avviso di aggiornamento non riuscito |
+| collaudo | registro del collaudo (solo amministratore): voci versionate in `docs/collaudo/`, esiti e prove in un registro su file **fuori da `data/`** (solo in aggiunta, con blocco; chiave locale `.chiave-carlo` per lo script; una colonna per server: A scrive «capo», B scrive «carlo»); screenshot in WebP (`shots.py`); importa solo `core` |
 | api | rotte FastAPI che collegano i moduli all'interfaccia |
 | api/mcp_server | server MCP (`python -m searchjob mcp`, stdio) per Claude Desktop: stesse funzioni delle rotte, uscite pseudonimizzate, invii solo con `confirm: true` e il codice del riepilogo |
 
@@ -247,6 +248,11 @@ comportarsi come le altre.
   integrità, modifiche), esclusa da Biome; tipi minimi scritti a mano accanto. Oggi Leaflet 1.9.4 (BSD-2) e
   Leaflet.markercluster 2.0.0 (MIT: gruppi di punti vicini sotto lo zoom 10), caricate a richiesta dalla vista
   «Mappa» degli Annunci.
+- **Finestra del collaudo (06/12/2026):** rotte amministratore `/collaudo` (`api/routes/collaudo.py`: voci, esiti,
+  screenshot, giri, flusso SSE e `GET /collaudo/stato` con la chiave locale per lo script); pagina `/collaudo` in
+  `frontend/src/components/Collaudo/`, aperta con `window.open` come il Monitor, con le righe del Monitor per ogni prova;
+  `scripts/collaudo.py` (sessione di Carlo: `giro-nuovo`, `inizia`, `esito`, `stato`, `copia`, `pubblica`) non importa
+  `searchjob`; il registro sta fuori da `data/`. Prova: `docs/prove/finestra-collaudo/`.
 - **Client TypeScript:** generato da `scripts/client.sh` dall'OpenAPI del backend; `prepr.sh` lo rigenera
   (`--verifica`) e si ferma se differisce da quello committato.
 

@@ -18,7 +18,7 @@ Spec: [`../specs/2026-12-05-finestra-collaudo-design.md`](../specs/2026-12-05-fi
 dal capo il 05/12/2026 con la grafica del prototipo; decisioni di Carlo sui punti 2–5). Riuso:
 `docs/riuso/2026-12-05-ricerca-finestra-collaudo.md` (solo idee). Mockup: https://claude.ai/artifact/DWbVAeZRfGk4JxaKTueoR8
 
-**Stato:** piano approvato da Carlo il 05/12/2026; F1 e F2 in corso.
+**Stato:** piano approvato da Carlo il 05/12/2026; blocco finito il 06/12/2026 (F1-F4 unite, prova reale ✓); la finestra è pronta per la fase B del collaudo.
 
 ## Global Constraints
 - Percorsi del backend relativi a `backend/searchjob/`; test in `backend/tests/`.
@@ -197,3 +197,10 @@ registro qui sotto, retrospettiva in `docs/ottimizzazione/finestra-collaudo.md`.
 | 05/12/2026 | Spec, mockup, riuso; controllo indipendente (7 alti corretti) | approvata dal capo con la grafica del prototipo |
 | 05/12/2026 | Piano | approvato da Carlo; caratteri: ripiego Segoe UI / Cascadia Mono, i veri con #96 (non copiarli); `.env` mai toccato da agenti: a F4 la regia scrive a Carlo al massimo 2 righe per il `.env` del capo; prova reale con una copia e un `.env` in una cartella temporanea |
 | 05/12/2026 | F1 ∥ F2 | affidate |
+| 05-06/12/2026 | Decisioni | grafica dal Prototipo del capo; registro condiviso e una colonna per server (A scrive «capo», B scrive «carlo»); `.env` mai toccato dagli agenti; permesso del capo per PC, browser ed E2E in locale fino alle 8:00 del 07/12; critico indipendente prima di unire F3 e F4 |
+| 06/12/2026 | F1 voci (#136) | unita; revisione: 2 Medi e 1 Banale corretti; le righe del piano del collaudo passate a F4 |
+| 06/12/2026 | F2 modulo, registro e rotte (#140, opus) | unita; revisione: 2 Medi e 3 Banali corretti |
+| 06/12/2026 | F4 script e pagina pubblica (#144) | unita; revisione: 2 Medi e 4 Banali corretti; un E2E instabile non nostro (`assistant.spec.ts:138`), rilanciato e annotato |
+| 06/12/2026 | F3 finestra (#145) | unita; revisione: 3 Medi e 2 Banali; critico indipendente 6/10, giudicato dal codice perché Ollama era acceso; correzioni applicate, i punti non applicati in `docs/design/migliorie/collaudo.md`; `tema.css` usa i token di R1 |
+| 06/12/2026 | Prova reale | tutto ✓, nessun difetto: [verbale](../../prove/finestra-collaudo/2026-12-06-prova-reale.md) |
+| 06/12/2026 | Chiusura del blocco | errori riuniti (776-781; un RIPETUTO: 776 simile alla 628), roadmap, architettura, quaderno, [retrospettiva](../../ottimizzazione/finestra-collaudo.md) |
