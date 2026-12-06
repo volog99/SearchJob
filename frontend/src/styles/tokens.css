@@ -22,10 +22,9 @@
 @font-face {
   font-family: "Inter ripiego";
   src: local("Segoe UI"), local("Arial");
-  size-adjust: 104%;
-  ascent-override: 93%;
-  descent-override: 23%;
-  line-gap-override: 0%;
+  size-adjust: 107%;
+  ascent-override: 90%;
+  descent-override: 22%;
 }
 
 :root {
@@ -56,6 +55,7 @@
   --acc: oklch(72% 0.164 45); /* #F67E42 */
   --acc-h: oklch(76.9% 0.149 48); /* #FF9459 */
   --acc-s: oklch(27% 0.035 45); /* #352118 */
+  --acc-ink: var(--bg); /* testo su fondo arancio (#141518) */
 
   /* stati: sempre con icona o testo */
   --ok: oklch(77.9% 0.1 160); /* #7BCBA1 */
@@ -121,4 +121,13 @@
   /* velo sotto le finestre e ombra dei livelli sovrapposti */
   --veil: oklch(0% 0 0 / 60%);
   --shadow-win: 0 12px 32px oklch(0% 0 0 / 45%);
+
+  /* luce dall'alto e ombre dei riquadri (prototipo: --rim, --sh1, --sh3); le usano le tappe del layout */
+  --rim: inset 0 1px 0 oklch(100% 0 0 / 5.5%);
+  --sh1:
+    inset 0 1px 0 oklch(100% 0 0 / 5%), 0 1px 2px oklch(0% 0 0 / 32%),
+    0 10px 28px -14px oklch(0% 0 0 / 70%);
+  --sh3:
+    inset 0 1px 0 oklch(100% 0 0 / 7%), 0 0 0 1px oklch(0% 0 0 / 40%),
+    0 8px 16px -4px oklch(0% 0 0 / 45%), 0 32px 64px -16px oklch(0% 0 0 / 65%);
 }

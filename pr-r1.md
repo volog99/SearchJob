@@ -8,7 +8,7 @@
 ## Deviazioni dallo spec
 - Bordo `--edge` su `--bg` misurato 1,42:1 (lo spec dice ~1,6): minimo del test 1,4.
 - `components/Collaudo/` non è su `main`: il collegamento con `tema.css` si fa in R10 (il test dei nomi doppi lo controlla già se il file compare).
-- Schermate 1366×768 prima/dopo e affiancate al prototipo NON fatte: Ollama acceso sul PC (J2-9). Da fare con Ollama spento; blocco per l'unione fino ad allora. Peso dei caratteri: +76,9 KB di font, nessun JS in più (`docs/prove/ridisegno/R1.md`).
+- Schermate 1366×768 prima/dopo e affiancate al prototipo fatte con Ollama spento (06/12/2026): `docs/prove/ridisegno/R1.md`. Corretti 3 scarti dei token (varianti Inter e spaziatura, ripiego, `--acc-ink`/`--rim`/`--sh1`/`--sh3`). Peso dei caratteri: +76,9 KB di font, nessun JS in più.
 - `console.log` nel controllo diff: sono l'output voluto di `scripts/design/*.mjs`, non codice dell'app.
 - Il primario bianco e l'AI azzurra cambiano l'aspetto dell'app subito (alias), senza cambiare disposizione.
 

@@ -336,6 +336,10 @@
   }
   body {
     @apply bg-background text-foreground font-sans antialiased;
+    /* come il prototipo: Inter con le varianti cv01 cv11 ss03, dimensione ottica e un filo di spaziatura in meno */
+    font-optical-sizing: auto;
+    font-feature-settings: "cv01", "cv11", "ss03";
+    letter-spacing: -0.005em;
   }
   button,
   [role="button"] {
