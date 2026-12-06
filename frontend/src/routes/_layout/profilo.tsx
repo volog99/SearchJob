@@ -15,6 +15,7 @@ import DropZone from "@/components/Profile/DropZone"
 import { OPEN_DOCUMENT } from "@/components/Profile/documentKind"
 import Gaps from "@/components/Profile/Gaps"
 import ImportDialog from "@/components/Profile/ImportDialog"
+import Improvements from "@/components/Profile/Improvements"
 import LinkedInReview from "@/components/Profile/LinkedInReview"
 import ProfileLetter from "@/components/Profile/ProfileLetter"
 import ProfileSheet from "@/components/Profile/ProfileSheet"
@@ -204,7 +205,8 @@ function Profilo() {
       <ImportDialog profileId={id} />
       <Proposals profileId={id} />
       <RecentAdditions profileId={id} />
-      <Gaps profileId={id} />
+      <Improvements profileId={id} />
+      <Gaps profileId={id} tipsOnly />
       <RelatedRoles profileId={id} />
       <Stories profileId={id} />
       <LinkedInReview profileId={id} />

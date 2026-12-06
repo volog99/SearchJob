@@ -6,6 +6,8 @@ export const CONTRACTS = [
   "Apprendistato",
   "Stagionale",
   "Partita IVA",
+  "Tirocinio",
+  "Graduate program",
 ]
 export const SCHEDULES = [
   "Tempo pieno",

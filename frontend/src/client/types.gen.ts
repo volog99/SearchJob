@@ -4460,6 +4460,10 @@ export type Improvement = {
      */
     gap?: string | null;
     /**
+     * Courses
+     */
+    courses?: Array<Course>;
+    /**
      * Where
      */
     where?: string | null;

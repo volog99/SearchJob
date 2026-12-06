@@ -15,6 +15,7 @@ import PrefsActions from "@/components/Preferences/PrefsActions"
 import RolesSection from "@/components/Preferences/RolesSection"
 import SalaryPlaceSection from "@/components/Preferences/SalaryPlaceSection"
 import usePrefsDraft from "@/components/Preferences/usePrefsDraft"
+import WorkPlaceSection from "@/components/Preferences/WorkPlaceSection"
 import { minMaxError } from "@/components/Settings/numberInput"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import useActiveProfile from "@/hooks/useActiveProfile"
@@ -104,6 +105,7 @@ function PreferenzePage() {
       </p>
       <RolesSection prefs={prefs} set={set} />
       <SalaryPlaceSection prefs={prefs} set={set} />
+      <WorkPlaceSection prefs={prefs} set={set} />
       <CommuteSection prefs={prefs} set={set} />
       <Card>
         <CardHeader>

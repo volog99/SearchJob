@@ -39,6 +39,7 @@ class Improvement(BaseModel):
     weight_text: str
     action: Literal["corsi", "carica", "scheda"]
     gap: str | None = None  # competenza per cui cercare i corsi (solo al clic)
+    courses: list[learning.Course] = []  # corsi già noti per la lacuna (indirizzi di ricerca, nessuna chiamata)
     where: str | None = None  # voce della scheda da aprire
 
 
@@ -82,7 +83,8 @@ def _all(session: Session, profile: Profile) -> list[Improvement]:
             id=f"{'documento' if is_doc else 'lacuna'}:{_slug(gap.skill)}",
             kind="documento" if is_doc else "lacuna", title=gap.skill[:1].upper() + gap.skill[1:],
             why=f"Richiesto in {gap.count} annunci degli ultimi 60 giorni e non è nella tua scheda." + tail,
-            weight=weight, weight_text=_WEIGHT_TEXT[weight], action="carica" if is_doc else "corsi", gap=gap.skill))
+            weight=weight, weight_text=_WEIGHT_TEXT[weight], action="carica" if is_doc else "corsi", gap=gap.skill,
+            courses=gap.courses))
     sheet = Sheet.model_validate(profile.sheet or {})
     for s in quality.quality(sheet, None).suggestions:
         weight = _CV_WEIGHT.get(s.kind, "basso")
