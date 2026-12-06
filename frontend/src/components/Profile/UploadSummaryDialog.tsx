@@ -219,7 +219,9 @@ function DocumentBox({
   const groups = Object.entries(
     visible.reduce<Record<string, typeof visible>>((acc, p) => {
       const key = (p.patch as { path: string }).path
-      return { ...acc, [key]: [...(acc[key] ?? []), p] }
+      acc[key] = acc[key] ?? []
+      acc[key].push(p)
+      return acc
     }, {}),
   )
   const half = Math.ceil(groups.length / 2)
@@ -288,7 +290,6 @@ function DocumentBox({
         </section>
         {columns.map((col, c) => (
           <section
-            // biome-ignore lint/suspicious/noArrayIndexKey: due colonne fisse
             key={c}
             aria-label={c === 0 ? "Dati letti" : "Altri dati letti"}
             aria-live="polite"

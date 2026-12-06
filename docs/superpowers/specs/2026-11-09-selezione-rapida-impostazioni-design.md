@@ -1,6 +1,6 @@
 # Selezione rapida, connettori e Impostazioni — Specifica di design
 
-Fasi 1–3 del piano `docs/superpowers/plans/2026-11-09-piano-miglioramento.md`, con le «Decisioni
+Fasi 1–3 del piano del 09/11/2026 «piano-miglioramento» (tolto dal repo nella pulizia, vedi la storia di git), con le «Decisioni
 dell'utente» del 9/11. Stato: **proposta, in attesa dell'ok dell'utente** (nessun codice prima).
 - **Anteprima UI:** https://claude.ai/artifact/Wuuuofy6MsRDQ1S9Byktgn — riga «Fasi 1–3 · Selezione
   rapida, connettori e nuove Impostazioni» (artboard 7 Impostazioni · IA e ruoli, 7b Chiavi API, 7c Ricerca annunci, 7d CatalogPicker, 7e Connettori).

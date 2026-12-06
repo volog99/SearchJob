@@ -189,6 +189,7 @@ describe("forme vietate nell'interfaccia", () => {
     expect(
       rawDate('new Date(c.expires_at).toLocaleDateString("it-IT")'),
     ).toEqual([1])
+    // biome-ignore lint/suspicious/noTemplateCurlyInString: testo di prova per la regola
     expect(rawDate("new Date(`${day}T12:00:00`).toLocaleDateString()")).toEqual(
       [],
     )

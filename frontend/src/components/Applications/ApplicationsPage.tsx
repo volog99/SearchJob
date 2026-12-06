@@ -125,22 +125,20 @@ export default function ApplicationsPage({
           selectedId={selected?.id ?? null}
           onSelect={(id) => onOpen(id)}
           footer={
-            <>
-              {offers.length > 1 && (
-                <Link
-                  to="/offerte"
-                  search={{
-                    ids: offers
-                      .slice(0, 4)
-                      .map((a) => a.id)
-                      .join(","),
-                  }}
-                  className="underline underline-offset-4"
-                >
-                  Confronta offerte ({Math.min(offers.length, 4)})
-                </Link>
-              )}
-            </>
+            offers.length > 1 && (
+              <Link
+                to="/offerte"
+                search={{
+                  ids: offers
+                    .slice(0, 4)
+                    .map((a) => a.id)
+                    .join(","),
+                }}
+                className="underline underline-offset-4"
+              >
+                Confronta offerte ({Math.min(offers.length, 4)})
+              </Link>
+            )
           }
         />
         <aside

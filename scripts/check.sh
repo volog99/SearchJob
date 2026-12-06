@@ -12,6 +12,10 @@ if [ -n "$ign" ]; then echo "File del codice ignorati da git:"; echo "$ign"; exi
 # Registro degli errori: 5 colonne, regola e gravità Banale/Medio/Grave/Critico (python3 su Linux, `py` su Windows)
 py=python3; python3 -c '' 2>/dev/null || py="py -3"
 $py -I scripts/controlla_errori.py
+# MAPPA.md: ogni file del runtime ha la sua voce (spec pulizia §3). Avviso finché le PR del ridisegno sono in corso:
+# quando R10 chiude (tappa 4b del piano di pulizia) mettere MAPPA_OPZIONI="--blocca" e basta.
+MAPPA_OPZIONI=""
+$py -I scripts/controlla_mappa.py $MAPPA_OPZIONI
 # pytest in parallelo (pytest-xdist): un processo per CPU, ognuno con la sua cartella e il suo database (conftest.py).
 # loadfile: i test di un file restano nello stesso processo e nel loro ordine, come in serie (fixture di modulo).
 # --durations e faulthandler_timeout: i 5 test più lenti e lo stack di un test fermo da più di 2 minuti.
