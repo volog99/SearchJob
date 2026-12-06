@@ -233,7 +233,7 @@ def _save_source(session: Session, user: Any, item_id: str, spec: ConnectorSpec,
         source = Source(profile_id=profile.id, kind=kind, name=spec.nome, config={}, status="attiva")
         session.add(source)
     if spec.termini:
-        audit.record(session, user.email, "termini_accettati",
+        audit.record(session, user.full_name or "Amministratore", "termini_accettati",
                      detail={"connettore": item_id, "profilo": str(profile.id), "avviso": spec.termini.avviso})
     session.commit()
     session.refresh(source)
