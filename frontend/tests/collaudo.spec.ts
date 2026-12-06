@@ -46,7 +46,10 @@ async function openWindow(page: Page) {
   const popup = await opened
   await popup.waitForURL(/\/collaudo$/)
   await popup.getByRole("heading", { name: "Collaudo", exact: true }).waitFor()
-  await expect(popup.getByTestId("collaudo-conteggio")).toContainText("voci")
+  // le voci sono caricate quando il conteggio non è più «0 di 0»
+  await expect(popup.getByTestId("collaudo-conteggio")).not.toContainText(
+    /^0 di 0/,
+  )
   return { popup, round: made.json.numero as number }
 }
 
