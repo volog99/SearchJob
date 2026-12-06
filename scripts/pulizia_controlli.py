@@ -228,6 +228,15 @@ def unlisted_references(src: Path, listed: list[str], optional: dict[str, str]) 
     return missing
 
 
+def skip_arguments(tests: list[str], frontend: bool) -> str:
+    """Backend: `--deselect=<id>` uno per riga (id relativo a backend/). Frontend: espressione per `bun test -t` che
+    esclude i nomi dei test (la parte dopo `::`); senza test esclusi, un'espressione che li prende tutti."""
+    if not frontend:
+        return "\n".join(f"--deselect={t.removeprefix('backend/')}" for t in tests if t.startswith("backend/"))
+    names = [re.escape(t.split("::", 1)[1]) for t in tests if t.startswith("frontend/") and "::" in t]
+    return f"^(?!.*(?:{'|'.join(names)}))" if names else "."
+
+
 PROBE_ENV = {"SECRET_KEY": "chiave-di-prova-della-copia-0123456789abcdef", "FIRST_SUPERUSER": "admin@example.com",
              "FIRST_SUPERUSER_PASSWORD": "password-di-prova-123", "SCHEDULE_SEARCH": "false"}
 
@@ -287,10 +296,11 @@ def main(argv: list[str]) -> int:
     names.add_argument("--sorgente", type=Path, required=True)
     skipped = sub.add_parser("test-esclusi")  # argomenti di pytest per i test esclusi dalla verifica della copia
     skipped.add_argument("--sorgente", type=Path, required=True)
+    skipped.add_argument("--frontend", action="store_true", help="espressione per `bun test -t` al posto di --deselect")
     args = parser.parse_args(argv)
     if args.cmd == "test-esclusi":
-        for test in load_manifest(args.sorgente / "scripts" / "versione-personale.manifest").skipped_tests:
-            say(f"--deselect={test}")
+        say(skip_arguments(load_manifest(args.sorgente / "scripts" / "versione-personale.manifest").skipped_tests,
+                           frontend=args.frontend))
         return 0
     if args.cmd == "avvio":
         problem = health_check(args.backend, args.python, args.dati)

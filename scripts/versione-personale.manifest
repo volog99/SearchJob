@@ -84,6 +84,8 @@ scripts/versione-personale.sh  sta nel repo di sviluppo: aggiorna.ps1 lo cerca l
 # Test del repo di sviluppo che controllano il testo dei sorgenti (commenti compresi), non il comportamento: sulla
 # copia senza commenti non possono valere. Nel repo di sviluppo girano sempre (check.sh).
 backend/tests/scripts/test_mutazioni.py::test_every_listed_guard_still_applies  le ancore delle mutazioni comprendono commenti (`# noqa: ...`)
+frontend/tests/unit/regole-vietati.test.ts::321: onSettled non ritarda l'isSuccess che l'interfaccia legge  le eccezioni sono commenti «regole: ok»
+frontend/tests/unit/estrazione-locale.test.tsx::i comandi usano i nomi veri del catalogo e del Modelfile  i comandi sono scritti nei commenti del Modelfile
 
 [ammessi]
 # Nomi ricavati come «estranei» che nella copia sono funzionali: servizi, connettori, nomi nel codice o nei dati.

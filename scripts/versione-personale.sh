@@ -84,7 +84,9 @@ else
   (cd "$work/verifica" && scripts/mypy.sh) || fail "mypy"
   step "Frontend della copia: build e test unitari"
   (cd "$work/nuova/frontend" && bun install --frozen-lockfile >/dev/null && bun run build >/dev/null) || fail "build del frontend"
-  (cd "$work/verifica/frontend" && bun install --frozen-lockfile >/dev/null && bun run test:unit 2>&1 | tail -3
+  only=$(run_py pulizia_controlli.py test-esclusi --frontend --sorgente "$(native "$work/sorgente")" | tr -d '\r')
+  (cd "$work/verifica/frontend" && bun install --frozen-lockfile >/dev/null \
+   && bun test --randomize ./tests/unit -t "$only" 2>&1 | grep -E "^\(fail\)|^ *[0-9]+ (pass|fail)|^error"
    exit "${PIPESTATUS[0]}") || fail "test unitari del frontend"
   step "Avvio della copia e health-check"
   # il codice della copia con l'ambiente Python della verifica (stesse dipendenze, uv.lock invariato)

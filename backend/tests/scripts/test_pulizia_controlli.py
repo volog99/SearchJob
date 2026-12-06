@@ -56,6 +56,16 @@ def test_scan_ignores_words_that_only_contain_a_name(tmp_path: Path) -> None:
     assert pk.scan_names(copy, {"autoply": "x", "Luca Neri": "y"}, allowed={}) == []
 
 
+def test_excluded_tests_become_pytest_and_bun_arguments() -> None:
+    import re
+
+    tests = ["backend/tests/t.py::test_a", "frontend/tests/unit/r.test.ts::321: onSettled (regola)"]
+    assert pk.skip_arguments(tests, frontend=False) == "--deselect=tests/t.py::test_a"
+    pattern = re.compile(pk.skip_arguments(tests, frontend=True))
+    assert not pattern.search("forme vietate > 321: onSettled (regola)") and pattern.search("forme vietate > 322: altro")
+    assert re.compile(pk.skip_arguments([], frontend=True)).search("qualunque test")
+
+
 def test_manifest_check_finds_files_the_code_uses_outside_the_list(tmp_path: Path) -> None:
     src = _tree(tmp_path, {
         "backend/searchjob/x/devlog.py": 'from pathlib import Path\nLOG = Path(__file__).resolve().parents[3] / "docs" / '

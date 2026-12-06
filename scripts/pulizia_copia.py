@@ -85,7 +85,7 @@ class Manifest:
 
     @property
     def skipped_tests(self) -> list[str]:
-        return [test.removeprefix("backend/") for test, _ in self.sections.get("test-esclusi", [])]
+        return [test for test, _ in self.sections.get("test-esclusi", [])]
 
     @property
     def optional(self) -> dict[str, str]:
