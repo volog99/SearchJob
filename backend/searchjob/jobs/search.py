@@ -338,7 +338,7 @@ def run_search(session: Session, profile: Any, saved: SavedSearch | None = None)
         saved_id, saved_name, saved_alert = (saved.id, saved.name, saved.alert) if saved else (None, "", False)
         query = with_filters(build_query(profile), saved.filters or {}) if saved else None
         try:
-            _pipeline(session, profile, stats, query)
+            _pipeline(session, profile, stats, query) if query else _pipeline(session, profile, stats)
             status = "completata"
         except Exception as exc:  # noqa: BLE001 - il riepilogo deve sempre chiudersi
             session.rollback()
@@ -459,7 +459,7 @@ def run_search_task(payload: dict) -> dict:
             saved = session.get(SavedSearch, uuid.UUID(payload["saved_search_id"]))
             if saved is not None and saved.profile_id != profile.id:
                 saved = None  # mai la ricerca di un altro profilo
-        run = run_search(session, profile, saved)
+        run = run_search(session, profile, saved) if saved else run_search(session, profile)
         from searchjob.actions.service import (
             expect_search,  # ricerca riuscita ma senza annunci: va segnalato
         )
