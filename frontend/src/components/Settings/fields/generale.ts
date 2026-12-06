@@ -15,6 +15,22 @@ export const GENERALE_FIELDS: FieldDef[] = [
     "italiano",
   ]),
   c(
+    "profilo_attivo",
+    "generale",
+    "Profilo e chiusura",
+    "Profilo attivo",
+    "Il profilo con cui cerchi e ti candidi; si cambia anche dalla barra laterale.",
+    ["profilo", "cambia profilo"],
+  ),
+  c(
+    "chiedi_prima_di_chiudere",
+    "generale",
+    "Profilo e chiusura",
+    "Chiedi prima di chiudere",
+    "Il browser chiede conferma prima di chiudere SearchJob. Vale solo per questo browser.",
+    ["chiudere", "uscire", "conferma"],
+  ),
+  c(
     "dimensione_testo",
     "generale",
     "Leggibilità e tastiera",

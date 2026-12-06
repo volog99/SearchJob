@@ -20,9 +20,9 @@ Formato: pagina o funzione, com'era nel prototipo, cosa cambia, perché, prova.
 | --- | --- |
 | «Impara un sito» in tempo reale (F56), Indeed con l'eccezione accettata (F57), motivo dello scarto delle fonti remote (F58) | non iniziati: la tappa era troppo grande; richiedono il backend di apprendimento (diario, pausa con domanda, contatore CAPTCHA, stato cifrato) e una pagina a parte |
 | Collegamenti: guida in 3 passi per gli avvisi email (C34) e riquadri del prototipo | non iniziati; la pagina resta com'è |
-| Zona pericolosa (F52), «Chiudi da sola dopo» la cassaforte, Avvio con Windows, «Chiedi prima di chiudere», Profilo attivo in Generale | non iniziati; il backup e il ripristino esistono già in Generale |
+| Zona pericolosa (F52), «Chiudi da sola dopo» la cassaforte, Accessi, Avvio con Windows | non mostrati: servono backend nuovo (cancellazione dei soli dati di ricerca, timer della cassaforte, sessioni, avvio del sistema); nessun pulsante finto. Fatti: Profilo attivo e «Chiedi prima di chiudere» in Generale, Documenti d'identità in Sicurezza |
 | Tabella Fonti con interruttore, frequenza e limite per fonte; «Siti da imparare»; «Quando una fonte non risponde» | non iniziati: la sezione «Fonti di ricerca» tiene i campi di prima |
 | Scorciatoie a un solo tasto (c, s, j, k, g) | resta l'interruttore delle scorciatoie esistenti («g» + lettera); i tasti singoli dipendono dall'elenco annunci di R5 |
-| Vecchi indirizzi: `/admin` e `/connettori` | `/connettori` rinvia a Collegamenti; `/admin` resta la pagina Utenti (R10); le chiavi restano in «Manutenzione e aggiornamenti» (`/settings/chiavi` rinvia lì), non in «Intelligenza artificiale» |
+| Vecchi indirizzi: `/admin` e `/connettori` | `/connettori` rinvia a Collegamenti; `/admin` resta la pagina Utenti (R10); `/settings/chiavi` porta a «Intelligenza artificiale» (con `?servizio=` resta in «Manutenzione e aggiornamenti», dove si aggiungono le chiavi delle fonti) |
 | Ordine dell'agenda con il blocco largo | aspetta l'unione di R8b |
 | Voto del critico (9, 9, 9) | non dato: il critico lo ricontrolla con l'app in esecuzione |

@@ -52,3 +52,8 @@ nel secondo giro; restano:
 | Grafica | Mini-barre nei riquadri dei numeri | R9b (`R9b-lista.md`, Pannello) |
 | Profondità | Pagina Valutazione con i selettori dei livelli e dell'affidabilità; «Distanza» su «Conta» | R9b (`R9b-lista.md`, Valutazione) |
 | Comodità | Con la pagina Valutazione l'utente può cambiare i criteri da solo; ripetizione agenda/«Da fare oggi» da riprovare nel Collaudo | R9b, poi R10 |
+
+## R9b (Impostazioni, Valutazione, Registro)
+
+Vanno a R10: la ridisposizione della leggibilità (F50: barra a icone, elenco sopra il dettaglio; ora la dimensione
+del testo ingrandisce soltanto) e l'ordine dell'agenda con il blocco largo, dopo l'unione di R8b.

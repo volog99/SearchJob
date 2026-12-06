@@ -5,6 +5,7 @@ import { BackupService } from "@/client"
 import DisabledHint from "@/components/Common/DisabledHint"
 import { backupHint } from "@/components/Common/disabledReasons"
 import FilePicker from "@/components/Common/FilePicker"
+import { profileLabel } from "@/components/Common/profileManage"
 import { radioKeyHandler } from "@/components/Common/radioKeys"
 import SaveFromSite from "@/components/Settings/SaveFromSite"
 import { Button } from "@/components/ui/button"
@@ -19,7 +20,9 @@ import {
 } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
+import useActiveProfile, { setActiveProfile } from "@/hooks/useActiveProfile"
 import useAuth from "@/hooks/useAuth"
+import { askBeforeClose, setAskBeforeClose } from "@/lib/confirmClose"
 import { romeDay } from "@/lib/dates"
 import { saveBlob } from "@/lib/download"
 import { setShortcutsEnabled, shortcutsEnabled } from "@/lib/shortcuts"
@@ -174,6 +177,58 @@ function ShortcutsToggle() {
   )
 }
 
+function ActiveProfile() {
+  const { profiles, active } = useActiveProfile()
+  if (profiles.length === 0) return null
+  return (
+    <div className="flex flex-col gap-1.5">
+      <label htmlFor="profilo-in-uso" className="text-sm font-medium">
+        Profilo attivo
+      </label>
+      <select
+        id="profilo-in-uso"
+        className="h-9 w-full max-w-md cursor-pointer rounded-md border bg-background px-2 text-sm"
+        value={active?.id ?? ""}
+        onChange={(e) => setActiveProfile(e.target.value)}
+      >
+        {profiles.map((p) => (
+          <option key={p.id} value={p.id ?? ""}>
+            {profileLabel(p)}
+          </option>
+        ))}
+      </select>
+      <span className="text-xs text-muted-foreground">
+        Con questo profilo cerchi e ti candidi; si cambia anche dalla barra
+        laterale.
+      </span>
+    </div>
+  )
+}
+
+function AskBeforeClose() {
+  const [on, setOn] = useState(askBeforeClose)
+  return (
+    <label className="flex items-start gap-2 text-sm">
+      <input
+        type="checkbox"
+        className="mt-0.5 size-4"
+        checked={on}
+        onChange={(e) => {
+          setAskBeforeClose(e.target.checked)
+          setOn(e.target.checked)
+        }}
+      />
+      <span className="flex flex-col gap-0.5">
+        <span className="font-medium">Chiedi prima di chiudere</span>
+        <span className="text-xs text-muted-foreground">
+          Il browser chiede conferma prima di chiudere SearchJob. Vale solo per
+          questo browser.
+        </span>
+      </span>
+    </label>
+  )
+}
+
 /** Dimensione del testo (F50): tre scelte, vale subito e per questo utente. */
 function TextSizePicker() {
   const { user } = useAuth()
@@ -225,6 +280,16 @@ export default function GeneralSection({ admin }: { admin: boolean }) {
   const { data, save } = useAppSettings()
   return (
     <>
+      <SettingsGroup
+        section="generale"
+        group="Profilo e chiusura"
+        admin={admin}
+        data={data}
+        save={save}
+      >
+        <ActiveProfile />
+        <AskBeforeClose />
+      </SettingsGroup>
       <SettingsGroup
         section="generale"
         group="Aspetto"

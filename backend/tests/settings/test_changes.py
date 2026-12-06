@@ -125,3 +125,46 @@ def test_levels_catalog_covers_every_criterion_with_text_and_points(client: Test
     for r in rows:
         assert r["label"] and r["group"] and r["points"] == list(POINTS[r["key"]]) and r["sign"] in ("+", "−", "tetto")
     assert next(r for r in rows if r["key"] == "w.req")["sign"] == "tetto"
+
+
+def test_undo_of_a_new_entry_removes_it_instead_of_writing_none(client: TestClient,
+                                                                superuser_token_headers: dict[str, str],
+                                                                db: Session) -> None:
+    from searchjob.settings.service import update_settings
+
+    h = superuser_token_headers
+    for key, sub, value in (("criteria_levels", "w.nuovo", 2), ("portals", "nuovo", True),
+                            ("notify_events", "nuovo", True)):
+        current = getattr(get_settings(db), key)
+        assert sub not in current
+        update_settings(db, {key: {sub: value}}, who="t")
+        db.expire_all()
+        row = next(r for r in _rows(client, h) if r["sub"] == sub)
+        assert row["before"] is None
+        assert client.post(f"{API}/changes/{row['id']}/undo", headers=h).status_code == 200
+        db.expire_all()
+        assert sub not in getattr(get_settings(db), key)
+
+
+def test_import_applies_the_normalized_value(client: TestClient, superuser_token_headers: dict[str, str],
+                                             db: Session) -> None:
+    h = superuser_token_headers
+    r = client.post(f"{API}/import", json={"values": {"score_threshold": "5"}, "apply": True}, headers=h)
+    assert r.status_code == 200 and r.json()["applied"] == 1
+    assert get_settings(db).score_threshold == 5 and isinstance(get_settings(db).score_threshold, int)
+    assert r.json()["changes"][0]["after"] == 5
+
+
+def test_log_never_shows_the_admin_email(client: TestClient, superuser_token_headers: dict[str, str]) -> None:
+    h = superuser_token_headers
+    _put(client, h, {"score_threshold": 8})
+    [row] = _rows(client, h)
+    assert "@" not in row["who"] and row["who"]
+
+
+def test_import_skips_internal_and_unknown_entries(client: TestClient, superuser_token_headers: dict[str, str],
+                                                   db: Session) -> None:
+    r = client.post(f"{API}/import", headers=superuser_token_headers,
+                    json={"values": {"onboarding_done": True, "inventato": 1}, "apply": True}).json()
+    assert r["applied"] == 0 and {s["key"] for s in r["skipped"]} == {"onboarding_done", "inventato"}
+    assert get_settings(db).onboarding_done is False

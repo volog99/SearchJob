@@ -72,8 +72,18 @@ export default function SecuritySection({ admin }: { admin: boolean }) {
       <SettingsGroup section="sicurezza" group="Privacy" admin={admin}>
         <p className="text-sm">
           Prima di andare a un'AI nel cloud, nomi, contatti e indirizzi vengono
-          sostituiti da segnaposto. I documenti d'identità non lasciano mai il
-          tuo PC e non si allegano senza la tua conferma.
+          sostituiti da segnaposto.
+        </p>
+      </SettingsGroup>
+      <SettingsGroup
+        section="sicurezza"
+        group="Documenti d'identità"
+        admin={admin}
+      >
+        <p className="text-sm">
+          Un documento d'identità va a un'AI nel cloud solo se lo confermi tu,
+          ogni volta, e non si allega mai a un messaggio senza il tuo sì. Con
+          un'AI sul tuo PC non esce nulla.
         </p>
       </SettingsGroup>
       <SettingsGroup section="sicurezza" group="Cosa esce dal PC" admin={admin}>

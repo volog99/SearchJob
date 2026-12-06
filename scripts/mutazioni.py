@@ -23,6 +23,14 @@ class Guard(NamedTuple):
 
 
 GUARDS = [
+    Guard("R9b", "searchjob/api/routes/ai_cloud_log.py", "where(Profile.owner_id == user.id)",
+          "where(Profile.owner_id.is_not(None))",
+          "tests/ai/test_cloud_log.py::test_each_user_sees_only_the_sends_of_their_own_profiles"),
+    Guard("R9b", "searchjob/core/logs.py", "h.setFormatter(ScrubbedConsole(h.formatter or logging.Formatter()))",
+          "h.setFormatter(h.formatter or logging.Formatter())",
+          "tests/core/test_logs.py::test_console_handlers_of_uvicorn_never_print_a_key"),
+    Guard("R9b", "searchjob/settings/changes.py", "if key in INTERNAL_FIELDS or key not in SECTION_OF:", "if False:",
+          "tests/settings/test_changes.py::test_import_skips_internal_and_unknown_entries"),
     Guard("errori-monitor-m2", "searchjob/api/main.py",
           'if settings.FASTAPI_ENV == "development":', "if True:",
           "tests/monitor/test_demo.py::test_demo_exists_only_in_development"),

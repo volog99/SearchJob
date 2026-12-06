@@ -34,6 +34,7 @@ import {
   SidebarTrigger,
 } from "@/components/ui/sidebar"
 import useAuth, { autoLogin, isLoggedIn } from "@/hooks/useAuth"
+import { confirmCloseHandler } from "@/lib/confirmClose"
 import { pageTitleOf } from "@/lib/pageTransition"
 import { OPEN_ASSISTANT, OPEN_PALETTE, OPEN_SHORTCUTS } from "@/lib/shortcuts"
 import { applyTextSize, readTextSize } from "@/lib/textSize"
@@ -88,6 +89,10 @@ function Layout() {
   }, [])
   const { user } = useAuth()
   useEffect(() => applyTextSize(readTextSize(user?.id)), [user?.id])
+  useEffect(() => {
+    window.addEventListener("beforeunload", confirmCloseHandler)
+    return () => window.removeEventListener("beforeunload", confirmCloseHandler)
+  }, [])
   useShortcuts() // Ctrl+K, «g» + lettera, «/», «?» (spec 2026-11-11 §5.1)
   const paletteMounted = useMountedOn(OPEN_PALETTE)
   const shortcutsMounted = useMountedOn(OPEN_SHORTCUTS)

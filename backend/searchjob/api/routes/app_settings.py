@@ -6,6 +6,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 from searchjob.api.deps import AdminUser, CurrentUser, SessionDep
 from searchjob.catalog.portals import portal_ids
 from searchjob.jobs.levels import CRITERIA_KEYS, RELIABILITY_KEYS, check_levels
+from searchjob.settings.changes import ADMIN
 from searchjob.settings.models import AppSettings
 from searchjob.settings.sections import reset_section
 from searchjob.settings.service import get_settings, update_settings
@@ -113,10 +114,10 @@ def read_app_settings(session: SessionDep, _: CurrentUser) -> AppSettings:
 
 @router.put("", response_model=AppSettings)
 def put_app_settings(body: AppSettingsIn, session: SessionDep, user: AdminUser) -> AppSettings:
-    return update_settings(session, body.model_dump(exclude_unset=True), user.full_name or user.email)
+    return update_settings(session, body.model_dump(exclude_unset=True), user.full_name or ADMIN)
 
 
 @router.post("/reset", response_model=AppSettings)
 def reset_app_settings(body: AppSettingsResetIn, session: SessionDep, user: AdminUser) -> AppSettings:
     """«Ripristina predefiniti» di una sezione: mai chiavi, account o connettori."""
-    return reset_section(session, body.section, user.full_name or user.email)
+    return reset_section(session, body.section, user.full_name or ADMIN)

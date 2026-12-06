@@ -27,7 +27,7 @@ export const SECTIONS: Section[] = [
   {
     id: "generale",
     title: "Generale",
-    description: "Profilo attivo, avvio, lingua e leggibilità.",
+    description: "Profilo attivo, lingua e leggibilità.",
   },
   {
     id: "ricerca",
@@ -65,7 +65,7 @@ export const SECTIONS: Section[] = [
     id: "sicurezza",
     title: "Sicurezza e privacy",
     description:
-      "Il tuo account, la cassaforte, cosa esce dal PC e la zona pericolosa.",
+      "Il tuo account, la cassaforte, cosa esce dal PC e i documenti d'identità.",
   },
   {
     id: "sistema",

@@ -119,7 +119,7 @@ test("i vecchi indirizzi portano alla sezione giusta, senza pagina vuota", async
   await page.goto("/settings/connettori")
   await page.waitForURL(/\/collegamenti/)
   await page.goto("/settings/chiavi")
-  await page.waitForURL(/\/settings\/sistema/)
+  await page.waitForURL(/\/settings\/ai$/)
   await page.goto("/settings/inesistente")
   await page.getByText("Pagina non trovata").waitFor()
 })
@@ -140,4 +140,27 @@ test("testo grande: si applica subito e resta dopo il ricarico", async ({
     .getByRole("radio", { name: "Normale" })
     .click()
   await expect(page.locator("html")).not.toHaveAttribute("data-testo", /.+/)
+})
+
+test("cornice: menu a colonna, Generale con profilo e chiusura, Sicurezza con documenti d'identità", async ({
+  page,
+}) => {
+  await page.goto("/settings/generale")
+  const menu = page.getByRole("navigation", {
+    name: "Sezioni delle impostazioni",
+  })
+  await menu.waitFor()
+  await expect(menu.getByRole("link")).toHaveCount(10)
+  await expect(
+    page.getByRole("heading", { name: "Impostazioni", level: 1 }),
+  ).toHaveCount(0)
+  await page.getByLabel("Chiedi prima di chiudere").check()
+  await page.reload()
+  await expect(page.getByLabel("Chiedi prima di chiudere")).toBeChecked()
+  await page.getByLabel("Chiedi prima di chiudere").uncheck()
+  await expect(page.locator("#profilo-in-uso")).toBeVisible()
+  await page.goto("/settings/sicurezza")
+  await expect(
+    page.getByRole("heading", { name: "Documenti d'identità" }),
+  ).toBeVisible()
 })

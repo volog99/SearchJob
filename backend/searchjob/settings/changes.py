@@ -7,10 +7,16 @@ from sqlmodel import Session, col, select
 
 from searchjob.settings.models import AppSettings, SettingChange
 from searchjob.settings.sections import INTERNAL_FIELDS, SECTION_FIELDS
-from searchjob.settings.service import MERGED, get_settings, update_settings
+from searchjob.settings.service import (
+    MERGED,
+    ensure_settings,
+    get_settings,
+    update_settings,
+)
 
 SECTION_OF = {name: section for section, names in SECTION_FIELDS.items() for name in names}
 SYSTEM = "SearchJob"
+ADMIN = "Amministratore"
 
 
 def record(session: Session, before: dict[str, Any], after: AppSettings, keys: list[str], who: str) -> None:
@@ -47,7 +53,7 @@ def list_changes(session: Session, section: str | None = None, limit: int = 200)
         query = query.where(SettingChange.section == section)
     settings = get_settings(session)
     return [{"id": str(r.id), "at": r.at.isoformat(), "section": r.section, "key": r.key, "sub": r.sub,
-             "before": r.before, "after": r.after, "who": r.who, "status": status_of(settings, r)}
+             "before": r.before, "after": r.after, "who": ADMIN if "@" in r.who else r.who, "status": status_of(settings, r)}
             for r in session.exec(query)]
 
 
@@ -60,8 +66,14 @@ def undo(session: Session, change_id: uuid.UUID) -> str | None:
         return "Questa modifica è già stata annullata."
     if status_of(get_settings(session), row) == "bloccata":
         return "Il valore è cambiato di nuovo dopo questa modifica: annulla prima quella più recente."
-    value: Any = {row.sub: row.before} if row.sub is not None else row.before
-    update_settings(session, {row.key: value}, who="", log=False)
+    if row.sub is not None and row.before is None:
+        current = ensure_settings(session)
+        setattr(current, row.key, {k: v for k, v in getattr(current, row.key).items() if k != row.sub})
+        session.add(current)
+        session.commit()
+    else:
+        value: Any = {row.sub: row.before} if row.sub is not None else row.before
+        update_settings(session, {row.key: value}, who="", log=False)
     row = session.get(SettingChange, change_id) or row
     row.undone = True
     session.add(row)
@@ -75,19 +87,16 @@ def export_values(session: Session) -> dict[str, Any]:
     return {name: getattr(current, name) for name in sorted(SECTION_OF)}
 
 
-def check_value(key: str, value: Any) -> str | None:
-    """None se il valore passa gli stessi controlli del salvataggio dalle Impostazioni."""
+def check_value(key: str, value: Any) -> tuple[str | None, Any]:
+    """(motivo del rifiuto, valore normalizzato): gli stessi controlli del salvataggio dalle Impostazioni."""
     from pydantic import ValidationError
 
     from searchjob.api.routes.app_settings import AppSettingsIn
 
-    if key not in SECTION_OF:
-        return "voce sconosciuta"
     try:
-        AppSettingsIn.model_validate({key: value})
+        return None, getattr(AppSettingsIn.model_validate({key: value}), key)
     except ValidationError:
-        return "valore non valido"
-    return None
+        return "valore non valido", None
 
 
 def import_values(session: Session, values: dict[str, Any], apply: bool, who: str) -> dict[str, Any]:
@@ -98,7 +107,9 @@ def import_values(session: Session, values: dict[str, Any], apply: bool, who: st
     for key, value in values.items():
         if key in INTERNAL_FIELDS or key not in SECTION_OF:
             skipped.append({"key": key, "reason": "voce sconosciuta"})
-        elif (reason := check_value(key, value)) is not None:
+            continue
+        reason, value = check_value(key, value)
+        if reason is not None:
             skipped.append({"key": key, "reason": reason})
         elif getattr(current, key) != value and not (key in MERGED and _contained(getattr(current, key), value)):
             changes.append({"key": key, "section": SECTION_OF[key], "before": getattr(current, key), "after": value})

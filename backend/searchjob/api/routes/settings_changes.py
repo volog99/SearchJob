@@ -41,4 +41,4 @@ def export_settings(session: SessionDep, _: CurrentUser) -> dict[str, Any]:
 
 @router.post("/import")
 def import_settings(body: ImportIn, session: SessionDep, user: AdminUser) -> dict[str, Any]:
-    return changes.import_values(session, body.values, body.apply, user.full_name or user.email)
+    return changes.import_values(session, body.values, body.apply, user.full_name or changes.ADMIN)

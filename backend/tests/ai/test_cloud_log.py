@@ -54,3 +54,23 @@ def test_log_route_does_not_show_calls_of_other_users(env: dict[str, Any], clien
     _cloud(env)
     _call(env)  # il profilo di prova è del primo utente, non dell'utente normale
     assert client.get(API, headers=normal_user_token_headers).json() == []
+
+
+def test_each_user_sees_only_the_sends_of_their_own_profiles(
+        env: dict[str, Any], client: TestClient, superuser_token_headers: dict[str, str],  # noqa: F811
+        normal_user_token_headers: dict[str, str]) -> None:
+    from searchjob.models import User
+    from searchjob.profiles.models import Profile
+
+    db = env["db"]
+    other = db.exec(select(User).where(User.email == settings.EMAIL_TEST_USER)).one()
+    mine = Profile(owner_id=other.id, name="Altro")
+    db.add(mine)
+    db.commit()
+    db.add(AiCall(role="prova", model="m", profile_id=env["profile"].id, cloud=True, destination="primo", subject="testo"))
+    db.add(AiCall(role="prova", model="m", profile_id=mine.id, cloud=True, destination="secondo", subject="testo"))
+    db.commit()
+    first = client.get(API, headers=superuser_token_headers).json()
+    second = client.get(API, headers=normal_user_token_headers).json()
+    assert [r["destination"] for r in first] == ["primo"]
+    assert [r["destination"] for r in second] == ["secondo"]

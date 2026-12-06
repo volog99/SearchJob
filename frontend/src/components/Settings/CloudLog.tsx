@@ -69,7 +69,9 @@ export default function CloudLog() {
       <p className="text-sm text-muted-foreground">
         Ogni volta che un testo parte verso un'AI nel cloud resta qui una riga:
         a chi, per cosa, se c'era un'immagine e quanti nomi e contatti sono
-        stati sostituiti da segnaposto. Il testo inviato non si salva.
+        stati sostituiti da segnaposto. Il testo inviato non si salva. Restano
+        fuori le chiamate di sistema senza un profilo (per esempio i controlli
+        di una chiave).
       </p>
       <QueryState
         what="il registro degli invii"
