@@ -25,7 +25,7 @@ import { Label } from "@/components/ui/label"
 import { Switch } from "@/components/ui/switch"
 import useSavedSearches from "@/hooks/useSavedSearches"
 import type { JobFilters } from "@/lib/jobFilters"
-import { profileKey } from "@/lib/queryKeys"
+import { K, profileKey } from "@/lib/queryKeys"
 import { minScoreForVote, voteFromScore } from "@/lib/vote"
 import {
   activeChips,
@@ -152,7 +152,7 @@ function Form(p: Props) {
   const filters = filtersFromDraft(draft, profileRoles)
   const debounced = useDebounced(JSON.stringify(filters))
   const estimate = useQuery({
-    queryKey: ["search-estimate", p.profileId, debounced],
+    queryKey: [K.searchEstimate, p.profileId, debounced],
     queryFn: () =>
       SavedSearchesService.searchesSearchEstimate({
         path: { profile_id: p.profileId },
