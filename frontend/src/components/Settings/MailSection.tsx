@@ -77,6 +77,7 @@ export default function MailSection() {
       }),
     onSuccess: () => {
       showSuccessToast("Account email salvato")
+      verify.mutate(address) // subito dopo il salvataggio: il badge mostra l'esito
       setPassword("")
     },
     onError: handleError.bind(showErrorToast),
@@ -314,7 +315,7 @@ export default function MailSection() {
                     : undefined
                 }
               >
-                Salva account
+                Verifica e collega
               </Button>
               <DisabledHint
                 id="account-hint"

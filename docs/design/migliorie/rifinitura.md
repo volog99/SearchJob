@@ -40,6 +40,7 @@ il riquadro manca (nessun pulsante morto) e nulla parte da solo.
 | R9c «Riprova adesso» per una fonte in errore | `run_search` gira per profilo, non per fonte: serve un parametro `source_id` e un lavoro in coda con il suo stato (backend nuovo) |
 | R9c «Frequenza» per fonte | il backend ha una sola frequenza globale; un campo per fonte tocca `Source.config`, lo scheduler e le impostazioni di R9b |
 | R9c «Limite richieste» per fonte | nessun limite per fonte nel backend: campo nuovo, lettura nel giro di ricerca e controlli, con test |
+| R9c immagini «dopo» a 1366×768 (`docs/prove/ridisegno/R9c/`) | immagini R9c da rifare: servono backend e Vite insieme con un profilo finto di fonti rotte (due server, oltre il limite di uno); il critico ha giudicato dal codice |
 | 25 grafica del Registro | aggiunte le righe di colloquio, offerta e candidature fuori; la grafica non è stata toccata |
 
 Chiusi nel secondo giro (06/12/2026): «Simula 10 minuti» in testata, tipo come barra unita, confronto delle offerte su

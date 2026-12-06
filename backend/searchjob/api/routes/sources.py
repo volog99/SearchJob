@@ -4,13 +4,13 @@ from datetime import datetime
 from typing import Any, Literal
 
 from fastapi import APIRouter, Depends, HTTPException
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 from sqlmodel import Session, select
 
 from searchjob.api.deps import CurrentUser, SessionDep, get_current_user
 from searchjob.core import tasks
 from searchjob.jobs import discovery, find_sources, rawdata
-from searchjob.jobs.models import Source
+from searchjob.jobs.models import OFF_FROM, Source
 from searchjob.jobs.sources import (
     KEY_SOURCES,
     missing_key,
@@ -58,6 +58,11 @@ class SourceOut(BaseModel):
     created_at: datetime
     key_missing: str | None = None
 
+    @field_validator("config")
+    @classmethod
+    def _hide_internal(cls, config: dict[str, Any]) -> dict[str, Any]:
+        return {k: v for k, v in config.items() if k != OFF_FROM}
+
 
 @router.get("/profiles/{profile_id}/sources", response_model=list[SourceOut])
 def list_sources(profile_id: uuid.UUID, session: SessionDep, user: CurrentUser) -> list[SourceOut]:
@@ -84,14 +89,15 @@ def add_source(profile_id: uuid.UUID, body: SourceIn, session: SessionDep, user:
 
 
 NEEDS_FIX = {"errore", "da_aggiornare", "da_configurare", "in_attesa_chiave"}  # come `sourceLabels.ts`
-_OFF_FROM = "spenta_da"  # stato e motivo prima dello spegnimento: riaccesa, la fonte da sistemare resta da sistemare
 
 
 def _switch(source: Source, status: str) -> None:
-    config = {k: v for k, v in source.config.items() if k != _OFF_FROM}
-    before = source.config.get(_OFF_FROM)
+    if status == "disattiva" and source.status == "disattiva":
+        return  # già spenta: lo stato salvato prima dello spegnimento non si perde
+    config = {k: v for k, v in source.config.items() if k != OFF_FROM}
+    before = source.config.get(OFF_FROM)
     if status == "disattiva" and source.status in NEEDS_FIX:
-        config[_OFF_FROM] = {"status": source.status, "last_error": source.last_error}
+        config[OFF_FROM] = {"status": source.status, "last_error": source.last_error}
     source.config = config
     if status == "attiva" and isinstance(before, dict) and before.get("status") in NEEDS_FIX:
         source.status, source.last_error = before["status"], before.get("last_error")
@@ -99,7 +105,7 @@ def _switch(source: Source, status: str) -> None:
         source.status, source.last_error = status, None
 
 
-@router.patch("/sources/{source_id}", response_model=Source)
+@router.patch("/sources/{source_id}", response_model=SourceOut)
 def set_source_status(source_id: uuid.UUID, body: SourceStatusIn, session: SessionDep,
                       user: CurrentUser) -> Source:
     source = _owned_source(session, user, source_id)
