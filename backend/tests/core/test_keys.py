@@ -71,12 +71,14 @@ def test_move_first_and_delete(db: Session) -> None:
     assert not db.exec(select(Secret).where(Secret.name == keys.secret_name(b.id, "api_key"))).first()
 
 
-def test_locked_vault_raises_but_has_key_works(db: Session) -> None:
+def test_locked_vault_does_not_close_the_keys(db: Session) -> None:
     keys.add_key(db, "jooble", {"api_key": "k"})
     vault.lock()
     assert keys.has_key("jooble")
+    got = keys.get_key("jooble")  # R9, decisione D: le chiavi stanno in un livello che il blocco non chiude
+    assert got is not None and got["api_key"] == "k"
     with pytest.raises(VaultLocked):
-        keys.get_key("jooble")
+        vault.get_secret("smtp:qualcuno@example.com")  # password della posta e documenti restano chiusi
 
 
 def test_record_use_counts_per_month(db: Session) -> None:
@@ -93,7 +95,7 @@ def test_record_use_counts_per_month(db: Session) -> None:
 def test_no_hand_written_secret_names() -> None:
     root = Path(keys.__file__).parents[1]
     offenders = [str(p.relative_to(root)) for p in root.rglob("*.py")
-                 if "alembic" not in p.parts and p.name != "keys.py" and '"api:' in p.read_text(encoding="utf-8")]
+                 if "alembic" not in p.parts and p.name not in ("keys.py", "vault.py") and '"api:' in p.read_text(encoding="utf-8")]
     assert offenders == []
 
 

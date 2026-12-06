@@ -31,11 +31,12 @@ def test_api_key_not_returned_in_list(client: TestClient, superuser_token_header
     assert vault.get_secret(r.json()["secret_name"]) == "sk-segreta-123"
 
 
-def test_api_key_requires_unlocked_vault(client: TestClient, superuser_token_headers: dict[str, str]) -> None:
+def test_api_key_saved_even_with_locked_vault(client: TestClient, superuser_token_headers: dict[str, str]) -> None:
+    """R9, decisione D: le chiavi AI stanno nel livello a parte, il blocco della cassaforte non le chiude."""
     vault.lock()
     r = client.post(f"{URL}/connections", json={"kind": "api", "provider": "openai", "label": "x", "api_key": "k"},
                     headers=superuser_token_headers)
-    assert r.status_code == 409
+    assert r.status_code == 200 and "k" not in {v for v in r.json().values() if isinstance(v, str)}
 
 
 def test_verify_reports_error_message(client: TestClient, superuser_token_headers: dict[str, str],

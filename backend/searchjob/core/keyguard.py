@@ -11,6 +11,7 @@ from typing import Any
 from searchjob.core.files import FILES_DIR
 
 KEY_FILE = "vault.key"
+KEYS_FILE = "keys.key"  # chiave del livello delle chiavi di fonti e AI (`core.vault`): stessa protezione, il blocco non la chiude
 
 
 def data_dir() -> Path:
@@ -45,24 +46,57 @@ def _unprotect(blob: bytes) -> bytes:
     return _dpapi(blob, False) if sys.platform == "win32" else blob
 
 
-def save_key(key: bytes, folder: Path | None = None) -> None:
-    path = (folder or data_dir()) / KEY_FILE
+def save_key(key: bytes, folder: Path | None = None, name: str = KEY_FILE) -> None:
+    path = (folder or data_dir()) / name
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_bytes(_protect(key))
     if sys.platform != "win32":
         os.chmod(path, 0o600)
 
 
-def load_key(folder: Path | None = None) -> bytes | None:
-    path = (folder or data_dir()) / KEY_FILE
+def load_key(folder: Path | None = None, name: str = KEY_FILE) -> bytes | None:
+    path = (folder or data_dir()) / name
     try:
         return _unprotect(path.read_bytes()) if path.exists() else None
     except OSError:
         return None  # altro PC o altro account: si torna alla master password o al ripristino
 
 
+def save_keys_key(key: bytes, folder: Path | None = None) -> None:
+    save_key(key, folder, KEYS_FILE)
+
+
+def load_keys_key(folder: Path | None = None) -> bytes | None:
+    return load_key(folder, KEYS_FILE)
+
+
+def keys_key_or_create() -> bytes:
+    """Chiave del livello delle chiavi. Se il file c'è ma non si legge (altro account) NON se ne crea una nuova:
+    sovrascriverebbe quella buona e le chiavi salvate andrebbero perse; si segnala e si chiede di riaggiungerle."""
+    key = load_keys_key()
+    if key is not None:
+        return key
+    if (data_dir() / KEYS_FILE).exists():
+        raise OSError("Le chiavi salvate non si leggono da questo account di Windows: riaggiungile in Impostazioni")
+    key = os.urandom(32)
+    save_keys_key(key)
+    return key
+
+
 def auto_unlock(vault: Any) -> bool:
-    """All'avvio: apre la cassaforte con la chiave protetta; installazione nuova → chiave casuale, salvata."""
+    """All'avvio: apre la cassaforte con la chiave protetta; installazione nuova → chiave casuale, salvata.
+    Il livello delle chiavi si apre comunque (anche con la master password ancora da chiedere)."""
+    try:
+        vault.tier_key()
+    except OSError:
+        pass  # chiavi di un altro account: il resto continua a funzionare
+    opened = _open_vault(vault)
+    if opened:
+        vault.migrate_keys_tier()
+    return opened
+
+
+def _open_vault(vault: Any) -> bool:
     if vault.is_unlocked:
         return True
     key = load_key()
@@ -77,3 +111,4 @@ def auto_unlock(vault: Any) -> bool:
 def remember(vault: Any) -> None:
     """Dopo l'ultima apertura con la master password: la chiave resta protetta e non serve più."""
     save_key(vault.key())
+    vault.migrate_keys_tier()

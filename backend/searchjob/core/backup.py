@@ -16,6 +16,7 @@ from searchjob.core.vault import decrypt, derive_key, encrypt
 MAGIC = b"SJBAK1"
 RESTORE_DB = "searchjob.restore.db"
 VAULT_KEY_ENTRY = "vault.key.raw"
+KEYS_KEY_ENTRY = "keys.key.raw"  # chiave del livello delle chiavi: solo dentro l'archivio cifrato con la password
 BEFORE_RESTORE = "_prima-del-ripristino"  # data/backup/<data-ora>_prima-del-ripristino: il database sostituito
 
 log = logging.getLogger(__name__)
@@ -25,7 +26,8 @@ class BackupError(Exception):
     pass
 
 
-def make_backup(data_dir: Path, password: str, vault_key: bytes | None = None) -> bytes:
+def make_backup(data_dir: Path, password: str, vault_key: bytes | None = None,
+                keys_key: bytes | None = None) -> bytes:
     """Con `vault_key` il backup porta anche la chiave della cassaforte (cifrata con la password del backup):
     su un altro PC basta quella password (spec 2026-11-12)."""
     buf = io.BytesIO()
@@ -42,6 +44,8 @@ def make_backup(data_dir: Path, password: str, vault_key: bytes | None = None) -
                 z.write(copy, "searchjob.db")
         if vault_key is not None:
             z.writestr(VAULT_KEY_ENTRY, vault_key)
+        if keys_key is not None:
+            z.writestr(KEYS_KEY_ENTRY, keys_key)
         files = data_dir / "files"
         for path in sorted(files.rglob("*")) if files.exists() else []:
             if path.is_file():
@@ -70,6 +74,11 @@ def restore_backup(blob: bytes, password: str, data_dir: Path) -> None:
                 from searchjob.core.keyguard import save_key
 
                 save_key(z.read(name), data_dir)  # protetta per l'account di questo PC
+                continue
+            if name == KEYS_KEY_ENTRY:
+                from searchjob.core.keyguard import save_keys_key
+
+                save_keys_key(z.read(name), data_dir)
                 continue
             target = (data_dir / name).resolve()
             if data_dir.resolve() not in target.parents:

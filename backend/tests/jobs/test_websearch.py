@@ -60,7 +60,7 @@ def test_get_backend_prefers_tavily_key() -> None:
     set_test_key("tavily", {"api_key": "chiave"})
     assert isinstance(get_backend(), TavilyBackend)
     vault.lock()
-    assert isinstance(get_backend(), DdgsBackend)
+    assert isinstance(get_backend(), TavilyBackend)  # R9: il blocco non chiude le chiavi delle fonti
 
 
 def test_get_backend_reads_brave_key_saved_by_the_connector_library() -> None:
