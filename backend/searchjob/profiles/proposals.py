@@ -68,6 +68,25 @@ def _normalize_dates(value: dict[str, Any]) -> dict[str, Any]:
     return out
 
 
+LITERAL_FIELDS = ("durata", "esito", "numero")  # dell'attestato: valgono solo se scritti nel documento
+
+
+def _fold(text: str) -> str:
+    return " ".join(text.lower().split())
+
+
+def grounded(value: str, text: str) -> bool:
+    """Il valore si legge nel testo del documento (maiuscole e spazi a parte): l'AI non inventa un numero."""
+    return bool(value.strip()) and _fold(value) in _fold(text)
+
+
+def _only_written(patch_path: str, value: dict[str, Any], text: str) -> dict[str, Any]:
+    if patch_path != "attestati" or not isinstance(value, dict):
+        return value
+    return {k: v for k, v in value.items()
+            if k not in LITERAL_FIELDS or (isinstance(v, str) and grounded(v, text))}
+
+
 def _parse_expiry(value: str | None) -> date | None:
     parsed = parse_it_date(value) if value else None
     if parsed is None or parsed.year is None:
@@ -130,7 +149,7 @@ def analyze_document(session: Session, doc: Document, consents: tuple[Consent, .
     created: list[Proposal] = []
     for raw in result.get("patches", []):
         try:
-            patch = Patch(op=raw["op"], path=raw["path"], value=_normalize_dates(raw["value"]),
+            patch = Patch(op=raw["op"], path=raw["path"], value=_normalize_dates(_only_written(raw["path"], raw["value"], doc.text or "")),
                           source=Source(document_id=doc.id))
         except (ValidationError, KeyError, TypeError):  # patch non valida (es. `update` su un elenco): si scarta
             continue

@@ -118,3 +118,32 @@ def test_twenty_accepts_queue_one_postponed_check(db: Session, setup) -> None:  
     run_after = checks[0].run_after if checks[0].run_after.tzinfo else checks[0].run_after.replace(tzinfo=UTC)
     assert run_after > datetime.now(UTC) + timedelta(seconds=2)  # parte qualche secondo dopo l'ultima
     assert tasks.run_pending(lane="background") == 0  # non ancora: si aspetta la fine delle accettazioni
+
+
+def test_attestato_campi_nuovi_solo_se_scritti_nel_documento(db: Session, setup, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    """F37 e regola «l'AI non inventa»: durata, esito e numero che non stanno nel testo si scartano."""
+    profile, _ = setup
+    answer = json.dumps({"doc_type": "Attestato", "category": "formazione", "expiry": None, "patches": [
+        {"op": "add", "path": "attestati", "value": {
+            "nome": "Addetto antincendio", "durata": "4 ore", "esito": "positivo", "numero": "FSB-9999",
+            "ente": "Formazione Sicura"}}]})
+    monkeypatch.setattr(runner, "provider_factory", lambda conn: FakeProvider([answer] * 3))
+    doc = ingest_upload(db, profile, "att.pdf", make_pdf([
+        "Attestato di frequenza", "Corso Addetto antincendio della durata di 4 ore", "Esito: Positivo",
+        "Formazione Sicura"]))
+    tasks.run_pending(ignore_schedule=True)
+    tasks.run_pending(ignore_schedule=True)
+    db.refresh(doc)
+    value = _proposals(db, profile)[0].patch["value"]
+    assert value["durata"] == "4 ore" and value["esito"] == "positivo"
+    assert "numero" not in value  # «FSB-9999» non c'è nel documento: inventato
+    assert value["nome"] == "Addetto antincendio"
+
+
+def test_grounded_confronto() -> None:
+    from searchjob.profiles.proposals import grounded
+
+    text = "Corso di  4 ORE\nattestato n. fsb-2022-0418"
+    assert grounded("4 ore", text) and grounded("FSB-2022-0418", text)
+    assert not grounded("8 ore", text) and not grounded("FSB-9999", text)
+    assert not grounded("", text)
