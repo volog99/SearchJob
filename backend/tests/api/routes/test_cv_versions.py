@@ -87,7 +87,7 @@ def test_delete_removes_the_version_and_its_files_only(client: TestClient, norma
 
 
 def test_version_of_another_profile_is_not_found(client: TestClient, normal_user_token_headers, pid) -> None:  # type: ignore[no-untyped-def]
-    other = client.post(f"{API}/profiles/", json={"name": f"Altro {uuid.uuid4().hex[:8]}"},
+    other = client.post(f"{API}/profiles/", json={"name": f"Altro {uuid.uuid4().hex[:12]}"},
                         headers=normal_user_token_headers).json()["id"]
     cv = _make(client, normal_user_token_headers, pid)
     assert client.post(f"{API}/profiles/{other}/cv/{cv['id']}/duplicate", headers=normal_user_token_headers).status_code == 404

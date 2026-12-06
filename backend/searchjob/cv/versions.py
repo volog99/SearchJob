@@ -8,7 +8,6 @@ from sqlmodel import Session, func, select
 from searchjob.core.files import read_file
 from searchjob.cv.models import GeneratedCV
 from searchjob.cv.render import _store
-from searchjob.documents.manage import delete_document
 from searchjob.documents.models import Document
 
 
@@ -37,16 +36,3 @@ def duplicate_version(session: Session, profile: Any, cv: GeneratedCV) -> Genera
     session.commit()
     session.refresh(copy)
     return copy
-
-
-def delete_version(session: Session, cv: GeneratedCV) -> None:
-    """Cancella la versione e i suoi file (può sollevare `DocumentInUse` se un invio li aspetta ancora)."""
-    cv_id = cv.id
-    for doc_id in (cv.pdf_document_id, cv.docx_document_id):
-        doc = session.get(Document, doc_id) if doc_id else None
-        if doc is not None:
-            delete_document(session, doc, keep_data=True)
-    left = session.get(GeneratedCV, cv_id)
-    if left is not None:
-        session.delete(left)
-    session.commit()

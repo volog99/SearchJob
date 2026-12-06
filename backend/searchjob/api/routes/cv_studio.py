@@ -24,8 +24,8 @@ from searchjob.cv.enrich import (
 from searchjob.cv.models import GeneratedCV
 from searchjob.cv.render import html_to_pdf, render_html, render_text
 from searchjob.cv.settings import CvSettings, load, photo_jpeg, photo_uri
-from searchjob.cv.versions import delete_version, duplicate_version, owned_version
-from searchjob.documents.manage import DocumentInUse
+from searchjob.cv.versions import duplicate_version, owned_version
+from searchjob.documents.manage import DocumentInUse, delete_document
 from searchjob.documents.models import Document
 from searchjob.profiles import Sheet, manual
 from searchjob.profiles.contacts import effective_contacts
@@ -118,7 +118,15 @@ def remove_version(profile_id: uuid.UUID, cv_id: uuid.UUID, session: SessionDep,
     if cv is None:
         raise HTTPException(404, "Versione del CV non trovata")
     try:
-        delete_version(session, cv)
+        cv_id, doc_ids = cv.id, (cv.pdf_document_id, cv.docx_document_id)
+        for doc_id in doc_ids:
+            doc = session.get(Document, doc_id) if doc_id else None
+            if doc is not None:
+                delete_document(session, doc, keep_data=True)
+        left = session.get(GeneratedCV, cv_id)
+        if left is not None:
+            session.delete(left)
+            session.commit()
     except DocumentInUse as exc:
         raise HTTPException(409, str(exc)) from None
     return {"ok": True}
