@@ -91,6 +91,21 @@ def test_a_red_check_keeps_the_version_and_shows_the_warning(app: Path) -> None:
     assert (app / "data" / "searchjob.db").read_text(encoding="utf-8") == "dati v1\n"
 
 
+def test_new_version_in_use_without_the_previous_one_still_runs_the_new_steps(app: Path) -> None:
+    (app.parent / "codice.txt").write_text("4", encoding="utf-8")
+    output, calls = _run(app)
+    assert calls == ["script versione-personale.sh --destinazione SearchJob", "buona"], output
+    assert "ESITO=True" in output and "resta la versione di prima" not in output and not _signal(app).exists()
+
+
+def test_a_swap_left_halfway_stops_without_steps_or_restore(app: Path) -> None:
+    (app.parent / "codice.txt").write_text("5", encoding="utf-8")
+    output, calls = _run(app)
+    assert calls == ["script versione-personale.sh --destinazione SearchJob"], output
+    assert "Aggiornamento interrotto a met" in output and "resta la versione di prima" not in output
+    assert "ESITO=False" in output and _signal(app).exists()
+
+
 def test_a_failed_step_restores_the_previous_copy_and_the_data(app: Path) -> None:
     (app / "rompe.txt").write_text("passo che non riesce\n", encoding="utf-8")
     output, calls = _run(app)

@@ -15,7 +15,7 @@ import shutil
 import time
 import urllib.request
 from collections.abc import Callable
-from pathlib import Path
+from pathlib import Path, PurePosixPath, PureWindowsPath
 
 from pulizia_copia import INDEX, protected, say
 
@@ -29,6 +29,14 @@ class Refused(Exception):
 
 class AppOpen(Refused):
     pass
+
+
+class Incomplete(Exception):
+    """La versione nuova è in uso, ma quella di prima non è stata salvata in `.precedente` (codice 4)."""
+
+
+class Broken(Exception):
+    """Scambio a metà che non si è potuto annullare (codice 5): il messaggio dice dove sono i file."""
 
 
 def app_running(dest: Path) -> bool:
@@ -61,19 +69,24 @@ def _index(folder: Path) -> dict[str, object] | None:
 
 def _files(index: dict[str, object]) -> list[str]:
     files = [str(f) for f in index["file"]]  # type: ignore[union-attr]
-    bad = [f for f in files if protected(f) or f.startswith("/") or ".." in f.split("/")]
+    bad = [f for f in files if protected(f) or "\\" in f or ":" in f or PurePosixPath(f).is_absolute()
+           or PureWindowsPath(f).is_absolute() or ".." in f.split("/")]
     if bad:
         raise Refused(f"L'elenco della copia comprende file che non le appartengono ({bad[0]}): data/ e .env "
                       "non si toccano. Nessun file è cambiato.")
     return [*files, INDEX]
 
 
-def _check_dest(dest: Path) -> dict[str, object] | None:
+def _refuse_git(dest: Path) -> None:
     if (dest / ".git").exists():
         raise Refused(f"{dest} è un repository git (la cartella di sviluppo): non la sostituisco.")
+
+
+def _check_dest(dest: Path) -> dict[str, object] | None:
+    _refuse_git(dest)
     index = _index(dest)
     if index is None and dest.exists():
-        extra = sorted(e.name for e in dest.iterdir() if e.name not in ("data", ".env"))
+        extra = sorted(e.name for e in dest.iterdir() if e.name.lower() not in ("data", ".env"))
         if extra:
             raise Refused(f"{dest} non è una copia generata da versione-personale.sh (contiene {', '.join(extra[:3])}): "
                           "non la tocco.")
@@ -103,6 +116,55 @@ def _prune(root: Path, rels: list[str]) -> None:
             folder.rmdir()
 
 
+def _remove_empty(folder: Path) -> None:
+    """Toglie solo cartelle vuote: un file rimasto non si cancella mai."""
+    if not folder.is_dir():
+        return
+    for sub in sorted((p for p in folder.rglob("*") if p.is_dir()), key=lambda p: len(p.parts), reverse=True):
+        if not any(sub.iterdir()):
+            sub.rmdir()
+    if not any(folder.iterdir()):
+        folder.rmdir()
+
+
+def _sibling(dest: Path, suffix: str) -> Path:
+    return dest.with_name(dest.name + suffix)
+
+
+def recover(dest: Path) -> None:
+    """Rimette a posto le cartelle lasciate da un giro interrotto (corrente staccata, PC spento): mai cancellate.
+    `.precedente-nuova` e `dest` entrambe con l'indice = scambio finito, manca solo il nome: diventa `.precedente`.
+    Altrimenti lo scambio era a metà: i suoi file tornano in `dest` (quelli presi da `.ripristino` tornano lì)."""
+    prev, staging, held = (_sibling(dest, s) for s in (".precedente", ".precedente-nuova", ".ripristino"))
+    for folder in (staging, held):
+        if any((folder / name).exists() for name in ("data", ".env", ".git")):
+            raise Refused(f"{folder} contiene dati o un repository: non la tocco.")
+    try:
+        if staging.exists() and _index(staging) is not None and _index(dest) is not None:
+            _safe_rmtree(prev)
+            staging.rename(prev)
+            say(f"Un aggiornamento interrotto non aveva salvato la versione di prima: ora è in {prev.name}.")
+        elif staging.exists():
+            for source in sorted(p for p in staging.rglob("*") if p.is_file()):
+                rel = source.relative_to(staging)
+                target = dest / rel
+                if target.is_file() and held.is_dir():  # viene dalla versione precedente: torna lì
+                    (held / rel).parent.mkdir(parents=True, exist_ok=True)
+                    os.replace(target, held / rel)
+                target.parent.mkdir(parents=True, exist_ok=True)
+                os.replace(source, target)
+            _remove_empty(staging)
+            say(f"Un aggiornamento interrotto aveva lasciato a metà {dest.name}: rimessa la versione che era in uso.")
+        if held.exists():
+            if prev.exists():
+                raise Refused(f"Ci sono sia {prev.name} sia {held.name}: controllale a mano, non le cancello.")
+            held.rename(prev)
+    except OSError:
+        raise Broken(f"Non riesco a rimettere a posto un aggiornamento interrotto: i file della versione di prima "
+                     f"sono in {staging.name}. Non cancellare quella cartella; chiudi i programmi che usano "
+                     "SearchJob e rilancia.") from None
+
+
 def _safe_rmtree(folder: Path) -> None:
     if not folder.exists():
         return
@@ -113,49 +175,64 @@ def _safe_rmtree(folder: Path) -> None:
 
 def _swap(incoming: Path, incoming_files: list[str], dest: Path, current: list[str] | None) -> None:
     """La versione in `incoming` entra in `dest`; quella in uso va in `<dest>.precedente`."""
-    prev, staging = dest.with_name(dest.name + ".precedente"), dest.with_name(dest.name + ".precedente-nuova")
-    _safe_rmtree(staging)
+    prev, staging = _sibling(dest, ".precedente"), _sibling(dest, ".precedente-nuova")
+    if staging.exists():  # recover() la sistema prima: qui non si cancella mai
+        raise Refused(f"{staging} esiste ancora: rilancia, la rimetto a posto prima di sostituire.")
     journal: list[tuple[Path, Path]] = []
     try:
         if current is not None:
             _move(dest, staging, current, journal)
         dest.mkdir(parents=True, exist_ok=True)
         _move(incoming, dest, incoming_files, journal)
-    except OSError as exc:
-        _undo(journal)
-        raise Refused(f"Sostituzione non riuscita ({exc.strerror or exc}): rimessa la versione di prima.") from None
-    if current is not None:
+    except OSError:
+        try:
+            _undo(journal)
+            _remove_empty(staging)
+        except OSError:
+            raise Broken(f"Sostituzione interrotta a metà e non annullata: i file della versione di prima sono in "
+                         f"{staging.name}. Non cancellare quella cartella: chiudi i programmi che usano SearchJob e "
+                         "rilancia lo script, che li rimette a posto.") from None
+        raise Refused("Sostituzione non riuscita (un file è in uso o non si può spostare): rimessa la versione "
+                      "di prima.") from None
+    if current is None:
+        return
+    try:
         _prune(dest, current)
         _safe_rmtree(prev)
         staging.rename(prev)
+    except (OSError, Refused):
+        raise Incomplete(f"La versione nuova è in uso, ma quella di prima è rimasta in {staging.name} invece che in "
+                         f"{prev.name}: non cancellarla, il prossimo giro dello script la sistema.") from None
 
 
 def replace(new: Path, dest: Path, wait_seconds: float = 1800) -> None:
     incoming = _index(new)
     if incoming is None:
         raise Refused(f"{new} non contiene una copia preparata.")
-    index = _check_dest(dest)
-    files, current = _files(incoming), _files(index) if index else None
+    _refuse_git(dest)
+    files = _files(incoming)
     wait_closed(dest, wait_seconds)
-    _swap(new, files, dest, current)
+    recover(dest)
+    index = _check_dest(dest)
+    _swap(new, files, dest, _files(index) if index else None)
 
 
 def restore(dest: Path, wait_seconds: float = 1800) -> None:
-    prev = dest.with_name(dest.name + ".precedente")
+    _refuse_git(dest)
+    wait_closed(dest, wait_seconds)
+    recover(dest)
+    prev, held = _sibling(dest, ".precedente"), _sibling(dest, ".ripristino")
     index, old = _check_dest(dest), _index(prev)
     if index is None or old is None:
         raise Refused("Non c'è una versione precedente da rimettere.")
     current, files = _files(index), _files(old)
-    wait_closed(dest, wait_seconds)
-    held = dest.with_name(dest.name + ".ripristino")
-    _safe_rmtree(held)
     prev.rename(held)  # così _swap può ricreare `.precedente` con la versione tolta
     try:
         _swap(held, files, dest, current)
     except Refused:
         held.rename(prev)
         raise
-    _safe_rmtree(held)
+    _remove_empty(held)
 
 
 def _run_replace(args: argparse.Namespace) -> int:
@@ -175,6 +252,12 @@ def _guarded(run: Callable[[argparse.Namespace], int]) -> Callable[[argparse.Nam
     def call(args: argparse.Namespace) -> int:
         try:
             return run(args)
+        except Broken as exc:
+            say(exc)
+            return 5
+        except Incomplete as exc:
+            say(exc)
+            return 4
         except AppOpen as exc:
             say(exc)
             return 3

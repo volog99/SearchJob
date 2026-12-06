@@ -23,6 +23,10 @@ class Guard(NamedTuple):
 
 
 GUARDS = [
+    # copia personale: data/ e .env (anche Data/, .ENV) non si copiano né si spostano mai (spec pulizia §2)
+    Guard("pulizia-1", "../scripts/pulizia_copia.py",
+          'return low.split("/", 1)[0] in ("data", ".env", ".git") or low == INDEX', "return low == INDEX",
+          "tests/scripts/test_pulizia_sostituzione.py::test_an_index_that_lists_data_or_env_is_refused"),
     Guard("errori-monitor-m2", "searchjob/api/main.py",
           'if settings.FASTAPI_ENV == "development":', "if True:",
           "tests/monitor/test_demo.py::test_demo_exists_only_in_development"),

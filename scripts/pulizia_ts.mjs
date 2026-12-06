@@ -87,6 +87,7 @@ function clean(file, text) {
   return remove(text, spans)
 }
 
+class Unsafe extends Error {}
 const intact = []
 for (const file of files) {
   const raw = readFileSync(file, "utf8")
@@ -94,10 +95,11 @@ for (const file of files) {
   const text = raw.slice(bom.length)
   try {
     const out = clean(file, text)
-    if (signature(file, out) !== signature(file, text)) throw new Error("i token cambierebbero")
+    if (signature(file, out) !== signature(file, text)) throw new Unsafe("i token cambierebbero")
     writeFileSync(file, bom + out)
   } catch (err) {
-    intact.push([file, `copiato intatto: ${err.message}`])
+    const reason = err instanceof Unsafe ? err.message : "il compilatore TypeScript non lo legge"
+    intact.push([file, `copiato intatto: ${reason}`])
   }
 }
 process.stdout.write(JSON.stringify(intact))

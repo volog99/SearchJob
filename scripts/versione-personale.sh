@@ -13,6 +13,9 @@
 # se SearchJob è aperto (1800). PYTHON: interprete con pyyaml e jinja2 (di base quello del backend, con uv).
 set -euo pipefail
 export PYTHONUTF8=1  # messaggi con le lettere accentate anche quando l'uscita va in un file o in una pipe
+# Lanciato da «Aggiorna» dell'app eredita da avvia.ps1 le variabili del riavvio: pytest e il backend di prova le
+# vedrebbero (un test della modalità sviluppatore fallisce e `exit_later` chiude pytest). Qui non servono mai.
+unset RESTART_ON_APPLY UPDATE_ON_EXIT
 repo=$(cd "$(dirname "$0")/.." && pwd)
 dest="$HOME/Desktop/SearchJob"
 ref=main
@@ -43,10 +46,17 @@ if [ "$mode" = aggiorna ]; then
     echo "Un aggiornamento della versione personale è già in corso (se non è così, cancella $lock)."; exit 2
   fi
   work=$(mktemp -d)
-  trap 'rm -rf "$work" "$lock"' EXIT
+  # la copia nuova accanto a quella in uso: stessa unità, così la sostituzione è uno spostamento (os.replace)
+  new="$dest.nuova"
+  if [ -e "$new/data" ] || [ -e "$new/.env" ] || [ -e "$new/.git" ]; then
+    echo "$new contiene dati o un repository: non la tocco."; rm -rf "$work"; rmdir "$lock"; exit 2
+  fi
+  rm -rf "$new"
+  trap 'rm -rf "$work" "$new" "$lock"' EXIT
 else
   [ -e "$work" ] && { echo "La cartella di prova $work esiste già: scegline una nuova."; exit 2; }
   mkdir -p "$work"
+  new="$work/nuova"
 fi
 commit=$(git -C "$repo" rev-parse --verify --quiet "$ref^{commit}") || { echo "Non trovo la versione «$ref» nel repo di sviluppo."; exit 2; }
 fail() { echo "Controllo non superato: $1. La copia in uso non è stata toccata (dettagli sopra)."; exit 1; }
@@ -55,19 +65,19 @@ step() { echo; echo "== $1"; }
 step "Preparo la copia di $ref (${commit:0:7})"
 mkdir -p "$work/sorgente"
 git -C "$repo" archive "$commit" | tar -x -C "$work/sorgente"
-run_py pulizia_copia.py copia --sorgente "$(native "$work/sorgente")" --destinazione "$(native "$work/nuova")" \
+run_py pulizia_copia.py copia --sorgente "$(native "$work/sorgente")" --destinazione "$(native "$new")" \
   --commit "$commit" --ref "$ref" --origine "$(native "$repo")"
 
 if [ -n "${VP_CONTROLLI:-}" ]; then
   step "Controlli (sostituiti da VP_CONTROLLI)"
-  bash "$VP_CONTROLLI" "$work/sorgente" "$work/nuova" || fail "controlli"
+  bash "$VP_CONTROLLI" "$work/sorgente" "$new" || fail "controlli"
 else
   step "Manifest e nomi estranei"
-  run_py pulizia_controlli.py controlla --sorgente "$(native "$work/sorgente")" --copia "$(native "$work/nuova")" \
+  run_py pulizia_controlli.py controlla --sorgente "$(native "$work/sorgente")" --copia "$(native "$new")" \
     || fail "manifest o nomi estranei"
   # Il repo con i file del runtime puliti: i test del repo girano sul codice della copia.
   cp -r "$work/sorgente" "$work/verifica"
-  cp -r "$work/nuova/." "$work/verifica/"
+  cp -r "$new/." "$work/verifica/"
   rm -f "$work/verifica/.versione-personale.json"
   # repo git locale: alcuni test del repo leggono `git ls-files` (nomi dei file, caratteri di controllo)
   git -C "$work/verifica" init -q
@@ -83,7 +93,7 @@ else
   step "Tipi (mypy) sulla copia"
   (cd "$work/verifica" && scripts/mypy.sh) || fail "mypy"
   step "Frontend della copia: build e test unitari"
-  (cd "$work/nuova/frontend" && bun install --frozen-lockfile >/dev/null && bun run build >/dev/null) || fail "build del frontend"
+  (cd "$new/frontend" && bun install --frozen-lockfile >/dev/null && bun run build >/dev/null) || fail "build del frontend"
   only=$(run_py pulizia_controlli.py test-esclusi --frontend --sorgente "$(native "$work/sorgente")" | tr -d '\r')
   (cd "$work/verifica/frontend" && bun install --frozen-lockfile >/dev/null \
    && bun test --randomize ./tests/unit -t "$only" 2>&1 | grep -E "^\(fail\)|^ *[0-9]+ (pass|fail)|^error"
@@ -91,13 +101,13 @@ else
   step "Avvio della copia e health-check"
   # il codice della copia con l'ambiente Python della verifica (stesse dipendenze, uv.lock invariato)
   vpy="$work/verifica/backend/.venv/Scripts/python.exe"; [ -x "$vpy" ] || vpy="$work/verifica/backend/.venv/bin/python"
-  run_py pulizia_controlli.py avvio --backend "$(native "$work/nuova/backend")" --python "$(native "$vpy")" \
+  run_py pulizia_controlli.py avvio --backend "$(native "$new/backend")" --python "$(native "$vpy")" \
     --dati "$(native "$work/dati")" || fail "avvio della copia"
 fi
 
 if [ "$mode" = prova ]; then
-  echo; echo "Prova completata: ogni controllo è verde. Copia in $work/nuova (nessuna sostituzione)."
+  echo; echo "Prova completata: ogni controllo è verde. Copia in $new (nessuna sostituzione)."
   exit 0
 fi
 step "Sostituisco la copia in uso ($dest)"
-run_py pulizia_copia.py sostituisci --nuova "$(native "$work/nuova")" --destinazione "$dest" --attesa "${VP_ATTESA:-1800}"
+run_py pulizia_copia.py sostituisci --nuova "$(native "$new")" --destinazione "$dest" --attesa "${VP_ATTESA:-1800}"

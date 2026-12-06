@@ -62,10 +62,10 @@ def _user_data(dest: Path) -> dict[str, bytes]:
     return files | {".env": (dest / ".env").read_bytes()}
 
 
-def _run(dev: Path, *args: str, checks: str = "exit 0") -> subprocess.CompletedProcess[str]:
+def _run(dev: Path, *args: str, checks: str = "exit 0", **extra: str) -> subprocess.CompletedProcess[str]:
     fake = dev.parent / "controlli.sh"
     fake.write_text(checks + "\n", encoding="utf-8")
-    env = {**os.environ, "PYTHON": sys.executable, "VP_CONTROLLI": fake.as_posix(), "VP_ATTESA": "0"}
+    env = {**os.environ, "PYTHON": sys.executable, "VP_CONTROLLI": fake.as_posix(), "VP_ATTESA": "0", **extra}
     return subprocess.run([BASH or "", (dev / "scripts" / "versione-personale.sh").as_posix(), *args],
                           env=env, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=180,
                           check=False)
@@ -84,6 +84,19 @@ def test_update_writes_a_clean_copy_and_keeps_data_and_env(dev: Path, dest: Path
     index = json.loads((dest / ".versione-personale.json").read_text(encoding="utf-8"))
     assert index["commit"] == git(dev, "rev-parse", "HEAD") and Path(index["sorgente"]) == dev
     assert not (dest.parent / "SearchJob.aggiornamento").exists()  # il blocco contro due aggiornamenti insieme sparisce
+
+
+def test_checks_never_see_the_restart_variables_of_the_launcher(dev: Path, dest: Path) -> None:
+    """Da «Aggiorna» dell'app lo script eredita RESTART_ON_APPLY e UPDATE_ON_EXIT di avvia.ps1: pytest e il backend di
+    prova non devono vederle (la modalità sviluppatore uscirebbe con `os._exit` e l'aggiornamento non riuscirebbe)."""
+    seen = dest.parent / "visto.txt"
+    checks = f'echo "${{RESTART_ON_APPLY-assente}} ${{UPDATE_ON_EXIT-assente}} $2" > "{seen.as_posix()}"'
+    out = _run(dev, "--destinazione", dest.as_posix(), checks=checks, RESTART_ON_APPLY="true", UPDATE_ON_EXIT="true")
+    assert out.returncode == 0, out.stdout + out.stderr
+    restart, update, new = seen.read_text(encoding="utf-8").split(maxsplit=2)
+    assert (restart, update) == ("assente", "assente")
+    assert Path(new.strip()).name == "SearchJob.nuova"  # accanto alla copia in uso: stessa unità del disco
+    assert not (dest.parent / "SearchJob.nuova").exists()
 
 
 def test_a_red_check_leaves_the_copy_in_use_untouched(dev: Path, dest: Path) -> None:

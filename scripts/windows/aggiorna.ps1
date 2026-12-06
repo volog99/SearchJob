@@ -63,7 +63,15 @@ function Update-PersonalCopy([string]$Root, [string]$Signal) {
     }
     Say "Aggiorno SearchJob (versione personale): preparo e controllo la copia nuova..."
     $code = Invoke-PersonalCopyScript $Root | Select-Object -Last 1
-    if ($code -ne 0) {
+    # Codici di pulizia_sostituzione.py: 4 = versione nuova in uso ma la precedente non salvata (si va avanti);
+    # 5 = sostituzione a metà non annullata (il messaggio sopra dice dove sono i file): né passi né ripristino.
+    if ($code -eq 4) { Warn "La versione nuova è in uso; la precedente si sistema al prossimo aggiornamento." }
+    if ($code -eq 5) {
+        Warn "Aggiornamento interrotto a metà: segui il messaggio sopra prima di riaprire SearchJob."
+        Set-Content -Path $Signal -Value (Get-Date -Format s)
+        return $false
+    }
+    if ($code -ne 0 -and $code -ne 4) {
         Warn "Aggiornamento non riuscito: resta la versione di prima."
         Set-Content -Path $Signal -Value (Get-Date -Format s)
         return $false

@@ -58,7 +58,9 @@ def test_python_loses_comments_and_docstrings_but_keeps_the_code() -> None:
 def test_python_that_does_not_parse_is_copied_intact_and_reported() -> None:
     text = "def f(:\n    # commento\n"
     out, note = pc.clean_text("rotto.py", text)
-    assert out == text and note and "intatto" in note
+    assert out == text and note == "copiato intatto: il codice Python non si legge"  # mai il nome dell'eccezione
+    assert pc.clean_text("d.yaml", "a: [\n") == ("a: [\n", "copiato intatto: formato non riconosciuto")
+    assert pc.clean_text("p.toml", "a = \n")[1] == "copiato intatto: la configurazione non si legge"
 
 
 def test_docstrings_stay_where_the_code_reads_them() -> None:

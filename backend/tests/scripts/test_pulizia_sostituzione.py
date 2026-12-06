@@ -7,7 +7,7 @@ import json
 import os
 import sys
 import threading
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from pathlib import Path
 
 import pytest
@@ -100,7 +100,8 @@ def test_a_folder_not_generated_by_the_script_is_not_touched(tmp_path: Path, des
 def test_an_index_that_lists_data_or_env_is_refused(tmp_path: Path, dest: Path) -> None:
     _version(dest, "v1", {"backend/a.py": "a = 1\n"})
     before = _user_data(dest)
-    for bad in (["data/searchjob.db"], [".env"]):
+    for bad in (["data/searchjob.db"], [".env"], ["Data/searchjob.db"], [".ENV"], ["C:/x.txt"], ["..\\..\\x.txt"],
+                ["/etc/x"], ["a/../../x"]):
         index = json.loads((dest / INDEX).read_text(encoding="utf-8"))
         (dest / INDEX).write_text(json.dumps(index | {"file": index["file"] + bad}), encoding="utf-8")
         with pytest.raises(ps.Refused, match="data"):
@@ -164,3 +165,96 @@ def test_a_port_file_left_by_a_closed_app_does_not_block(tmp_path: Path, dest: P
     (dest / "data" / "porta.txt").write_text("1\n", encoding="utf-8")  # nessuno ascolta sulla porta 1
     ps.replace(_version(tmp_path / "nuova", "v2", {"a.py": "2"}), dest, wait_seconds=0)
     assert (dest / "a.py").read_text(encoding="utf-8") == "2"
+
+
+def _flaky_replace(monkeypatch: pytest.MonkeyPatch, fail_at: int, error: BaseException, after: bool = False) -> None:
+    """os.replace che fallisce alla chiamata `fail_at` (e, con `after`, anche a tutte le successive)."""
+    real, calls = os.replace, []
+
+    def flaky(src: str | Path, dst: str | Path) -> None:
+        calls.append(src)
+        if len(calls) == fail_at or (after and len(calls) > fail_at):
+            raise error
+        real(src, dst)
+
+    monkeypatch.setattr(ps.os, "replace", flaky)
+
+
+def _texts(folder: Path, names: tuple[str, ...] = ("a.py", "b.py", "c.py")) -> list[str]:
+    return [(folder / n).read_text(encoding="utf-8") for n in names]
+
+
+ABC = ("a.py", "b.py", "c.py")
+
+
+def _abc(value: str) -> dict[str, str]:
+    return dict.fromkeys(ABC, value)
+
+
+def test_a_failed_undo_keeps_the_old_files_and_says_where(tmp_path: Path, dest: Path,
+                                                         monkeypatch: pytest.MonkeyPatch) -> None:
+    _version(dest, "v1", _abc("1"))
+    before = _user_data(dest)
+    _flaky_replace(monkeypatch, 6, PermissionError("file in uso"), after=True)
+    with pytest.raises(ps.Broken, match="Non cancellare"):
+        ps.replace(_version(tmp_path / "nuova", "v2", _abc("2")), dest, wait_seconds=0)
+    monkeypatch.undo()
+    staging = tmp_path / "SearchJob.precedente-nuova"
+    assert _texts(staging) == ["1", "1", "1"] and _snapshot(dest) == before
+    ps.replace(_version(tmp_path / "nuova3", "v3", _abc("3")), dest, wait_seconds=0)
+    assert _texts(dest) == ["3", "3", "3"] and _texts(tmp_path / "SearchJob.precedente") == ["1", "1", "1"]
+    assert not staging.exists() and _snapshot(dest) == before
+
+
+@pytest.mark.parametrize("fail_at", [2, 6])  # a metà della prima fase (vecchi file via) e della seconda (nuovi dentro)
+def test_an_interrupted_swap_is_put_back_at_the_next_run(tmp_path: Path, dest: Path, monkeypatch: pytest.MonkeyPatch,
+                                                         fail_at: int) -> None:
+    _version(dest, "v1", _abc("1"))
+    before = _user_data(dest)
+    _flaky_replace(monkeypatch, fail_at, KeyboardInterrupt())  # corrente staccata: nessun except la ferma
+    with pytest.raises(KeyboardInterrupt):
+        ps.replace(_version(tmp_path / "nuova", "v2", _abc("2")), dest, wait_seconds=0)
+    monkeypatch.undo()
+    ps.replace(_version(tmp_path / "nuova3", "v3", _abc("3")), dest, wait_seconds=0)
+    assert _texts(dest) == ["3", "3", "3"] and _texts(tmp_path / "SearchJob.precedente") == ["1", "1", "1"]
+    assert not (tmp_path / "SearchJob.precedente-nuova").exists() and _snapshot(dest) == before
+
+
+def test_restore_after_an_interruption_does_not_lose_files(tmp_path: Path, dest: Path,
+                                                           monkeypatch: pytest.MonkeyPatch) -> None:
+    _version(dest, "v1", _abc("1"))
+    ps.replace(_version(tmp_path / "nuova", "v2", _abc("2")), dest, wait_seconds=0)
+    _flaky_replace(monkeypatch, 6, KeyboardInterrupt())
+    with pytest.raises(KeyboardInterrupt):
+        ps.restore(dest, wait_seconds=0)
+    monkeypatch.undo()
+    ps.restore(dest, wait_seconds=0)
+    assert _texts(dest) == ["1", "1", "1"] and _texts(tmp_path / "SearchJob.precedente") == ["2", "2", "2"]
+
+
+def test_a_failed_cleanup_says_the_new_version_is_in_use(tmp_path: Path, dest: Path,
+                                                         monkeypatch: pytest.MonkeyPatch) -> None:
+    _version(dest, "v1", _abc("1"))
+    ps.replace(_version(tmp_path / "nuova", "v2", _abc("2")), dest, wait_seconds=0)
+
+    def locked(path: Path, *args: object, **kwargs: object) -> None:
+        raise PermissionError("cartella in uso")
+
+    monkeypatch.setattr(ps.shutil, "rmtree", locked)
+    with pytest.raises(ps.Incomplete, match="versione nuova è in uso"):
+        ps.replace(_version(tmp_path / "nuova3", "v3", _abc("3")), dest, wait_seconds=0)
+    monkeypatch.undo()
+    assert _texts(dest) == ["3", "3", "3"] and _texts(tmp_path / "SearchJob.precedente-nuova") == ["2", "2", "2"]
+    ps.recover(dest)
+    assert _texts(dest) == ["3", "3", "3"] and _texts(tmp_path / "SearchJob.precedente") == ["2", "2", "2"]
+
+
+def test_exit_codes_tell_the_launcher_what_happened() -> None:
+    def raising(error: Exception) -> Callable[[object], int]:
+        def run(args: object) -> int:
+            raise error
+
+        return ps._guarded(run)  # type: ignore[no-any-return]
+
+    assert raising(ps.Refused("no"))(None) == 2 and raising(ps.AppOpen("aperto"))(None) == 3
+    assert raising(ps.Incomplete("nuova in uso"))(None) == 4 and raising(ps.Broken("a metà"))(None) == 5

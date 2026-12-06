@@ -111,10 +111,15 @@ def load_manifest(path: Path) -> Manifest:
     return m
 
 
+class Unsafe(ValueError):
+    """Il file non si elabora con sicurezza: resta intatto; il messaggio è per l'utente."""
+
+
 def protected(rel: str) -> bool:
-    """`data/` e `.env` della cartella principale: mai copiati, cancellati o sovrascritti."""
-    first = rel.split("/", 1)[0]
-    return first in ("data", ".env", ".git") or rel == INDEX
+    """`data/` e `.env` della cartella principale: mai copiati, cancellati o sovrascritti (NTFS non distingue le
+    maiuscole: `Data/` è la stessa cartella)."""
+    low = rel.replace("\\", "/").lower()
+    return low.split("/", 1)[0] in ("data", ".env", ".git") or low == INDEX
 
 
 # ---------------------------------------------------------------- rimozione
@@ -194,7 +199,7 @@ def _clean_python(text: str, keep_docstrings: bool) -> str:
             if not node.body and not isinstance(node, ast.Module):  # type: ignore[attr-defined]
                 node.body.append(ast.Pass())  # type: ignore[attr-defined]
     if ast.dump(ast.parse(out)) != ast.dump(expected):
-        raise ValueError("l'albero sintattico cambierebbe")
+        raise Unsafe("l'albero sintattico cambierebbe")
     return out
 
 
@@ -258,18 +263,18 @@ def _clean_hash(text: str, kind: str) -> str:
     if kind == "yaml":
         out = _remove(text, _hash_spans(text, "\"'", yaml_blocks=True))
         if not _same_yaml(text, out):
-            raise ValueError("i dati YAML cambierebbero")
+            raise Unsafe("i dati YAML cambierebbero")
     elif kind == "toml":
         if '"""' in text or "'''" in text:
-            raise ValueError("stringhe su più righe")
+            raise Unsafe("stringhe su più righe")
         out = _remove(text, _hash_spans(text, "\"'"))
         if tomllib.loads(out) != tomllib.loads(text):
-            raise ValueError("i valori TOML cambierebbero")
+            raise Unsafe("i valori TOML cambierebbero")
     elif kind == "ini":
         spans = [(s, e) for s, e in _hash_spans(text, "", whole_lines_only=True)]
         out = _remove(text, spans)
         if _ini(out) != _ini(text):
-            raise ValueError("i valori INI cambierebbero")
+            raise Unsafe("i valori INI cambierebbero")
     else:  # righe intere di commento: `#` (.env.example, elenchi dichiarati nel manifest), `rem`/`::` nei .bat
         spans, pos = [], 0
         for line in text.splitlines(keepends=True):
@@ -295,7 +300,7 @@ def _clean_css(text: str) -> str:
         elif text.startswith("/*", i):
             end = text.find("*/", i + 2)
             if end < 0:
-                raise ValueError("commento non chiuso")
+                raise Unsafe("commento non chiuso")
             spans.append((i, end + 2))
             i = end + 2
             continue
@@ -322,7 +327,7 @@ def _jinja_tokens(text: str) -> list[tuple[str, str]]:
 def _clean_jinja(text: str) -> str:
     out = _remove(text, [(m.start(), m.end()) for m in re.finditer(r"\{#.*?#\}", text, re.S)])
     if _jinja_tokens(out) != _jinja_tokens(text):
-        raise ValueError("il modello cambierebbe")
+        raise Unsafe("il modello cambierebbe")
     return out
 
 
@@ -349,7 +354,7 @@ def _clean_leading_note(text: str) -> str:
     """Solo il commento HTML in cima al file (nota per chi sviluppa): il resto è il testo del prompt e non si tocca."""
     match = re.match(r"<!--.*?-->[ \t]*\r?\n?", text, re.S)
     if match is None:
-        raise ValueError("nessuna nota in cima al file (il manifest va aggiornato)")
+        raise Unsafe("nessuna nota in cima al file (il manifest va aggiornato)")
     return text[match.end():]
 
 
@@ -381,10 +386,14 @@ def clean_text(rel: str, text: str, keep_docstrings: bool = False, line_comments
             out = _clean_ps1(body)
         else:
             return text, None
-    except (SyntaxError, ValueError, tokenize.TokenError, tomllib.TOMLDecodeError, configparser.Error) as exc:
+    except Unsafe as exc:  # i nostri motivi, già scritti per l'utente
         return text, f"copiato intatto: {exc}"
-    except Exception as exc:  # noqa: BLE001 - un formato inatteso non ferma la copia: il file resta intatto
-        return text, f"copiato intatto: {type(exc).__name__}"
+    except (SyntaxError, tokenize.TokenError):
+        return text, "copiato intatto: il codice Python non si legge"
+    except (tomllib.TOMLDecodeError, configparser.Error):
+        return text, "copiato intatto: la configurazione non si legge"
+    except Exception:  # noqa: BLE001 - un formato inatteso non ferma la copia: il file resta intatto
+        return text, "copiato intatto: formato non riconosciuto"
     return bom + out, None
 
 
@@ -415,7 +424,7 @@ def _clean_typescript(dst: Path, rels: list[str]) -> list[tuple[str, str]]:
     finally:
         listing.unlink(missing_ok=True)
     if out.returncode != 0:
-        return [(rel, f"copiato intatto: {out.stderr.strip()[-200:]}") for rel in rels]
+        return [(rel, "copiato intatto: la pulizia di TypeScript non è riuscita") for rel in rels]
     root = str(dst)
     return [(Path(f).relative_to(root).as_posix(), note) for f, note in json.loads(out.stdout or "[]")]
 
