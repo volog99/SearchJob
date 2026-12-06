@@ -3926,6 +3926,36 @@ export type Estimate = {
 };
 
 /**
+ * EstimateIn
+ */
+export type EstimateIn = {
+    /**
+     * Filters
+     */
+    filters?: {
+        [key: string]: unknown;
+    };
+};
+
+/**
+ * EstimateOut
+ */
+export type EstimateOut = {
+    /**
+     * Count
+     */
+    count: number;
+    /**
+     * Total
+     */
+    total: number;
+    /**
+     * Sources
+     */
+    sources: number;
+};
+
+/**
  * EventOut
  */
 export type EventOut = {
@@ -7945,6 +7975,14 @@ export type SavedSearchIn = {
     filters?: {
         [key: string]: unknown;
     };
+    /**
+     * Frequency
+     */
+    frequency?: 'manuale' | 'automatica' | 'giornaliera' | 'settimanale';
+    /**
+     * Alert
+     */
+    alert?: boolean;
 };
 
 /**
@@ -7969,6 +8007,18 @@ export type SavedSearchOut = {
      * New Count
      */
     new_count?: number;
+    /**
+     * Frequency
+     */
+    frequency?: 'manuale' | 'automatica' | 'giornaliera' | 'settimanale';
+    /**
+     * Alert
+     */
+    alert?: boolean;
+    /**
+     * Last Run At
+     */
+    last_run_at?: string | null;
 };
 
 /**
@@ -7989,6 +8039,50 @@ export type SavedSearchPatch = {
      * Seen
      */
     seen?: boolean;
+    /**
+     * Frequency
+     */
+    frequency?: 'manuale' | 'automatica' | 'giornaliera' | 'settimanale' | null;
+    /**
+     * Alert
+     */
+    alert?: boolean | null;
+};
+
+/**
+ * SearchEventOut
+ *
+ * Un evento di una fonte: risposta (con il numero), errore, nuovo tentativo, da configurare, fermata.
+ */
+export type SearchEventOut = {
+    /**
+     * Run Id
+     */
+    run_id: string;
+    /**
+     * Seq
+     */
+    seq: number;
+    /**
+     * Source
+     */
+    source: string;
+    /**
+     * State
+     */
+    state: string;
+    /**
+     * Count
+     */
+    count?: number | null;
+    /**
+     * Message
+     */
+    message?: string | null;
+    /**
+     * At
+     */
+    at: string;
 };
 
 /**
@@ -8045,6 +8139,16 @@ export type SearchRun = {
      * Notes
      */
     notes?: Array<string>;
+    /**
+     * Events
+     */
+    events?: Array<{
+        [key: string]: unknown;
+    }>;
+    /**
+     * Saved Search Id
+     */
+    saved_search_id?: string | null;
     /**
      * Status
      */
@@ -8787,6 +8891,18 @@ export type TaskOut = {
      * Updated At
      */
     updated_at: string;
+    /**
+     * Run After
+     */
+    run_after?: string | null;
+    /**
+     * Profile Id
+     */
+    profile_id?: string | null;
+    /**
+     * Saved Search Id
+     */
+    saved_search_id?: string | null;
 };
 
 /**
@@ -10354,6 +10470,96 @@ export type tasksGetTaskResponses = {
 };
 
 export type tasksGetTaskResponse = tasksGetTaskResponses[keyof tasksGetTaskResponses];
+
+export type tasksStopTaskData = {
+    body?: never;
+    path: {
+        /**
+         * Task Id
+         */
+        task_id: string;
+    };
+    query?: never;
+    url: '/api/v1/tasks/{task_id}/stop';
+};
+
+export type tasksStopTaskErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type tasksStopTaskError = tasksStopTaskErrors[keyof tasksStopTaskErrors];
+
+export type tasksStopTaskResponses = {
+    /**
+     * Successful Response
+     */
+    200: Task;
+};
+
+export type tasksStopTaskResponse = tasksStopTaskResponses[keyof tasksStopTaskResponses];
+
+export type tasksPostponeTaskData = {
+    body?: never;
+    path: {
+        /**
+         * Task Id
+         */
+        task_id: string;
+    };
+    query?: never;
+    url: '/api/v1/tasks/{task_id}/postpone';
+};
+
+export type tasksPostponeTaskErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type tasksPostponeTaskError = tasksPostponeTaskErrors[keyof tasksPostponeTaskErrors];
+
+export type tasksPostponeTaskResponses = {
+    /**
+     * Successful Response
+     */
+    200: Task;
+};
+
+export type tasksPostponeTaskResponse = tasksPostponeTaskResponses[keyof tasksPostponeTaskResponses];
+
+export type tasksRunNowData = {
+    body?: never;
+    path: {
+        /**
+         * Task Id
+         */
+        task_id: string;
+    };
+    query?: never;
+    url: '/api/v1/tasks/{task_id}/run-now';
+};
+
+export type tasksRunNowErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type tasksRunNowError = tasksRunNowErrors[keyof tasksRunNowErrors];
+
+export type tasksRunNowResponses = {
+    /**
+     * Successful Response
+     */
+    200: Task;
+};
+
+export type tasksRunNowResponse = tasksRunNowResponses[keyof tasksRunNowResponses];
 
 export type tasksRetryTaskData = {
     body?: never;
@@ -18212,6 +18418,138 @@ export type savedSearchesUpdateSavedResponses = {
 };
 
 export type savedSearchesUpdateSavedResponse = savedSearchesUpdateSavedResponses[keyof savedSearchesUpdateSavedResponses];
+
+export type savedSearchesDuplicateSavedData = {
+    body?: never;
+    path: {
+        /**
+         * Profile Id
+         */
+        profile_id: string;
+        /**
+         * Search Id
+         */
+        search_id: string;
+    };
+    query?: never;
+    url: '/api/v1/profiles/{profile_id}/saved-searches/{search_id}/duplicate';
+};
+
+export type savedSearchesDuplicateSavedErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type savedSearchesDuplicateSavedError = savedSearchesDuplicateSavedErrors[keyof savedSearchesDuplicateSavedErrors];
+
+export type savedSearchesDuplicateSavedResponses = {
+    /**
+     * Successful Response
+     */
+    200: SavedSearchOut;
+};
+
+export type savedSearchesDuplicateSavedResponse = savedSearchesDuplicateSavedResponses[keyof savedSearchesDuplicateSavedResponses];
+
+export type savedSearchesRunSavedData = {
+    body?: never;
+    path: {
+        /**
+         * Profile Id
+         */
+        profile_id: string;
+        /**
+         * Search Id
+         */
+        search_id: string;
+    };
+    query?: never;
+    url: '/api/v1/profiles/{profile_id}/saved-searches/{search_id}/run';
+};
+
+export type savedSearchesRunSavedErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type savedSearchesRunSavedError = savedSearchesRunSavedErrors[keyof savedSearchesRunSavedErrors];
+
+export type savedSearchesRunSavedResponses = {
+    /**
+     * Successful Response
+     */
+    200: Task;
+};
+
+export type savedSearchesRunSavedResponse = savedSearchesRunSavedResponses[keyof savedSearchesRunSavedResponses];
+
+export type savedSearchesSearchEstimateData = {
+    body: EstimateIn;
+    path: {
+        /**
+         * Profile Id
+         */
+        profile_id: string;
+    };
+    query?: never;
+    url: '/api/v1/profiles/{profile_id}/search-estimate';
+};
+
+export type savedSearchesSearchEstimateErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type savedSearchesSearchEstimateError = savedSearchesSearchEstimateErrors[keyof savedSearchesSearchEstimateErrors];
+
+export type savedSearchesSearchEstimateResponses = {
+    /**
+     * Successful Response
+     */
+    200: EstimateOut;
+};
+
+export type savedSearchesSearchEstimateResponse = savedSearchesSearchEstimateResponses[keyof savedSearchesSearchEstimateResponses];
+
+export type savedSearchesSearchEventsData = {
+    body?: never;
+    headers?: {
+        /**
+         * Last-Event-Id
+         */
+        'last-event-id'?: string | null;
+    };
+    path: {
+        /**
+         * Profile Id
+         */
+        profile_id: string;
+    };
+    query?: never;
+    url: '/api/v1/profiles/{profile_id}/search/events';
+};
+
+export type savedSearchesSearchEventsErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type savedSearchesSearchEventsError = savedSearchesSearchEventsErrors[keyof savedSearchesSearchEventsErrors];
+
+export type savedSearchesSearchEventsResponses = {
+    /**
+     * Successful Response
+     */
+    200: unknown;
+};
 
 export type jobsCompareData = {
     body: CompareIn;

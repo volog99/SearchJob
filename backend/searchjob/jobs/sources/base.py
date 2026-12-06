@@ -51,6 +51,7 @@ class SearchQuery(BaseModel):
     zone: str | None = None
     radius_km: int | None = None
     keywords: list[str] = []
+    max_days_old: int | None = None  # «pubblicati negli ultimi N giorni»: lo usano le fonti che lo sanno chiedere (F14)
 
 
 class SourceAdapter(Protocol):

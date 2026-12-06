@@ -13,7 +13,8 @@
         "description": "Turni di notte, carrello elevatore",
         "salary_min": 1500,
         "salary_max": 1700,
-        "salary_unit": "netto_mese"
+        "salary_unit": "netto_mese",
+        "contract": "Tempo indeterminato"
       },
       "score": 82,
       "commute_minutes": 25
@@ -29,7 +30,8 @@
         "description": "Lavoro da remoto in tutta Italia",
         "salary_min": 35000,
         "salary_max": 42000,
-        "salary_unit": "ral"
+        "salary_unit": "ral",
+        "contract": "Partita IVA"
       },
       "score": 64,
       "commute_minutes": null
@@ -60,6 +62,18 @@
     {
       "filters": { "q": "", "luogo": "", "ral": null, "remoto": false },
       "match": ["magazzino", "remoto", "vuoto"]
-    }
+    },
+    { "filters": { "contratto": "indeterminato" }, "match": ["magazzino"] },
+    { "filters": { "escludi": "notte, python" }, "match": ["vuoto"] },
+    {
+      "filters": { "escludi": "cuoco" },
+      "match": ["magazzino", "remoto", "vuoto"]
+    },
+    {
+      "filters": { "ruoli": "Carrellista, Magazziniere" },
+      "match": ["magazzino"]
+    },
+    { "filters": { "ruoli": "Cuoco" }, "match": [] },
+    { "filters": { "raggio": 30 }, "match": ["magazzino", "remoto", "vuoto"] }
   ]
 }
