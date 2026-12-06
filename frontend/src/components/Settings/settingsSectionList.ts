@@ -88,3 +88,24 @@ export const SECTIONS: Section[] = [
 ]
 
 export const sectionOf = (id: string) => SECTIONS.find((x) => x.id === id)
+
+const LEGACY: Record<string, SectionId | "collegamenti"> = {
+  ruoli: "ai",
+  modelli: "ai",
+  connettori: "collegamenti",
+  mail: "collegamenti",
+  posta: "collegamenti",
+  fonti: "ricerca",
+  privacy: "sicurezza",
+  manutenzione: "sistema",
+  aggiornamenti: "sistema",
+}
+
+// Vecchi indirizzi di Impostazioni: dove portano oggi (sezione nuova o Collegamenti), mai una pagina vuota.
+export function legacyTarget(
+  id: string,
+  servizio?: string,
+): SectionId | "collegamenti" | null {
+  if (id === "chiavi") return servizio ? "sistema" : "ai"
+  return LEGACY[id] ?? null
+}
