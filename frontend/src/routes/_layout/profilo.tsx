@@ -146,6 +146,7 @@ function GenerateCv({ profileId }: { profileId: string }) {
           </option>
         </select>
         <Button
+          variant="outline"
           onClick={() => make.mutate({ style, lang })}
           disabled={make.isPending}
         >
