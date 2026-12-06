@@ -5,6 +5,7 @@ import http.server
 import importlib.util
 import json
 import os
+import shutil
 import sys
 import threading
 from collections.abc import Callable, Iterator
@@ -168,6 +169,10 @@ def test_a_port_file_left_by_a_closed_app_does_not_block(tmp_path: Path, dest: P
     assert (dest / "a.py").read_text(encoding="utf-8") == "2"
 
 
+class PowerCut(BaseException):  # noqa: N818 - corrente staccata: il processo muore, nessun except la gestisce
+    pass
+
+
 def _flaky_replace(monkeypatch: pytest.MonkeyPatch, fail_at: int, error: BaseException, after: bool = False) -> None:
     """os.replace che fallisce alla chiamata `fail_at` (e, con `after`, anche a tutte le successive)."""
     real, calls = os.replace, []
@@ -212,8 +217,8 @@ def test_an_interrupted_swap_is_put_back_at_the_next_run(tmp_path: Path, dest: P
                                                          fail_at: int) -> None:
     _version(dest, "v1", _abc("1"))
     before = _user_data(dest)
-    _flaky_replace(monkeypatch, fail_at, KeyboardInterrupt())  # corrente staccata: nessun except la ferma
-    with pytest.raises(KeyboardInterrupt):
+    _flaky_replace(monkeypatch, fail_at, PowerCut(), after=True)  # corrente staccata: da qui nessuno spostamento riesce
+    with pytest.raises(PowerCut):
         ps.replace(_version(tmp_path / "nuova", "v2", _abc("2")), dest, wait_seconds=0)
     monkeypatch.undo()
     ps.replace(_version(tmp_path / "nuova3", "v3", _abc("3")), dest, wait_seconds=0)
@@ -225,8 +230,8 @@ def test_restore_after_an_interruption_does_not_lose_files(tmp_path: Path, dest:
                                                            monkeypatch: pytest.MonkeyPatch) -> None:
     _version(dest, "v1", _abc("1"))
     ps.replace(_version(tmp_path / "nuova", "v2", _abc("2")), dest, wait_seconds=0)
-    _flaky_replace(monkeypatch, 6, KeyboardInterrupt())
-    with pytest.raises(KeyboardInterrupt):
+    _flaky_replace(monkeypatch, 6, PowerCut(), after=True)
+    with pytest.raises(PowerCut):
         ps.restore(dest, wait_seconds=0)
     monkeypatch.undo()
     ps.restore(dest, wait_seconds=0)
@@ -267,8 +272,8 @@ def test_new_files_without_an_old_counterpart_go_back_after_an_interruption(tmp_
     corrispondente nella versione vecchia e non deve restare nella versione rimessa in uso."""
     _version(dest, "v1", _abc("1"))
     new = _version(tmp_path / "nuova", "v2", _abc("2") | {"0_nuova.py": "2"})
-    _flaky_replace(monkeypatch, 7, KeyboardInterrupt())  # 4 spostamenti dei vecchi, poi 0_nuova.py e a.py entrano
-    with pytest.raises(KeyboardInterrupt):
+    _flaky_replace(monkeypatch, 7, PowerCut(), after=True)  # 4 spostamenti dei vecchi, poi 0_nuova.py e a.py entrano
+    with pytest.raises(PowerCut):
         ps.replace(new, dest, wait_seconds=0)
     monkeypatch.undo()
     assert (dest / "0_nuova.py").exists()  # lo stato a metà che il giro dopo deve sistemare
@@ -282,8 +287,8 @@ def test_an_interrupted_restore_gives_back_a_complete_previous_version(tmp_path:
                                                                        monkeypatch: pytest.MonkeyPatch) -> None:
     _version(dest, "v1", _abc("1") | {"0_vecchia.py": "1"})
     ps.replace(_version(tmp_path / "nuova", "v2", _abc("2")), dest, wait_seconds=0)
-    _flaky_replace(monkeypatch, 7, KeyboardInterrupt())  # 4 della versione in uso, poi 0_vecchia.py e a.py
-    with pytest.raises(KeyboardInterrupt):
+    _flaky_replace(monkeypatch, 7, PowerCut(), after=True)  # 4 della versione in uso, poi 0_vecchia.py e a.py
+    with pytest.raises(PowerCut):
         ps.restore(dest, wait_seconds=0)
     monkeypatch.undo()
     ps.recover(dest)
@@ -325,3 +330,36 @@ def test_restore_errors_are_messages_not_tracebacks(tmp_path: Path, dest: Path, 
     monkeypatch.setattr(ps, "_remove_empty", stuck)
     ps.restore(dest, wait_seconds=0)  # ripristino riuscito: una cartella vuota rimasta non lo rende fallito
     assert _texts(dest) == ["1", "1", "1"]
+
+
+@pytest.mark.parametrize("fail_at", [2, 4, 6])  # fase 1 a metà, fase 1 senza l'indice, fase 2 cominciata
+def test_a_power_cut_with_the_new_folder_deleted_leaves_the_copy_in_use_whole(
+        tmp_path: Path, dest: Path, monkeypatch: pytest.MonkeyPatch, fail_at: int) -> None:
+    """Il trap dello script ha cancellato `.nuova` (l'origine del registro): i file della versione in uso ancora in
+    `dest` non sono «entrati» dalla `.nuova` e non vanno spostati via, indice compreso."""
+    _version(dest, "v1", _abc("1"))
+    before = _user_data(dest)
+    new = _version(tmp_path / "SearchJob.nuova", "v2", _abc("2"))
+    _flaky_replace(monkeypatch, fail_at, PowerCut(), after=True)
+    with pytest.raises(PowerCut):
+        ps.replace(new, dest, wait_seconds=0)
+    monkeypatch.undo()
+    shutil.rmtree(new)
+    ps.recover(dest)
+    assert _texts(dest) == ["1", "1", "1"] and json.loads((dest / INDEX).read_text(encoding="utf-8"))["commit"] == "v1"
+    assert not (tmp_path / "SearchJob.precedente-nuova").exists() and _snapshot(dest) == before
+    ps.restore(dest, wait_seconds=0) if (tmp_path / "SearchJob.precedente").exists() else None
+    ps.replace(_version(tmp_path / "nuova3", "v3", _abc("3")), dest, wait_seconds=0)  # la copia resta aggiornabile
+    assert _texts(dest) == ["3", "3", "3"]
+
+
+def test_ctrl_c_during_the_swap_puts_back_the_version_in_use(tmp_path: Path, dest: Path,
+                                                             monkeypatch: pytest.MonkeyPatch) -> None:
+    _version(dest, "v1", _abc("1"))
+    before = _user_data(dest)
+    _flaky_replace(monkeypatch, 2, KeyboardInterrupt())  # un solo Ctrl+C: l'annullamento riesce
+    with pytest.raises(ps.Refused, match="interrott"):
+        ps.replace(_version(tmp_path / "nuova", "v2", _abc("2")), dest, wait_seconds=0)
+    monkeypatch.undo()
+    assert _texts(dest) == ["1", "1", "1"] and (dest / INDEX).exists() and _snapshot(dest) == before
+    assert not (tmp_path / "SearchJob.precedente-nuova").exists()

@@ -69,6 +69,15 @@ def test_missing_git_is_explained(tmp_path: Path) -> None:
     assert not result.ok and result.problem and "Git non è installato" in result.problem
 
 
+def test_a_branch_merged_and_deleted_falls_back_to_main(tmp_path: Path) -> None:
+    """Copia nata da un ramo poi unito e cancellato: le novità si contano su main, come fa poi lo script."""
+    repo, first = _dev_repo(tmp_path)
+    commit(repo, "a.txt", "2\n", "Seconda versione")
+    app = _copy(tmp_path, {"commit": first, "ref": "ramo-cancellato", "sorgente": repo.as_posix(), "file": []})
+    result = check(app)
+    assert result.ok and result.behind == 1 and result.commits == ["Seconda versione"]
+
+
 def test_commit_not_in_the_dev_repo_is_a_problem_not_a_crash(tmp_path: Path) -> None:
     repo, _ = _dev_repo(tmp_path)
     app = _copy(tmp_path, {"commit": "0" * 40, "ref": "main", "sorgente": repo.as_posix(), "file": []})

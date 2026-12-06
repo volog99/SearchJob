@@ -150,9 +150,12 @@ def recover(dest: Path) -> None:
         elif staging.exists():
             # i file già entrati in `dest` (non più nella cartella d'origine) tornano da dove venivano, anche quelli
             # senza un corrispondente nella versione vecchia (per esempio una migrazione nuova)
+            # Solo se la seconda fase era cominciata: indice vecchio già in `.precedente-nuova` (la prima fase lo sposta
+            # per ultimo) o nessuna versione da salvare. Prima, i file in `dest` sono tutti della versione in uso,
+            # anche se l'origine non c'è più (cancellata dal trap dello script).
             journal = _journal(staging)
-            if journal is not None:
-                origin, incoming = journal
+            if journal is not None and (journal[2] or (staging / INDEX).exists()):
+                origin, incoming, _ = journal
                 for rel in incoming:
                     if (dest / rel).is_file() and not (origin / rel).exists():
                         (origin / rel).parent.mkdir(parents=True, exist_ok=True)
@@ -179,14 +182,16 @@ def recover(dest: Path) -> None:
                      "SearchJob e rilancia.") from None
 
 
-def _journal(staging: Path) -> tuple[Path, list[str]] | None:
-    """(cartella d'origine, file in arrivo) scritti da _swap prima di spostare; None se manca o non è valido."""
+def _journal(staging: Path) -> tuple[Path, list[str], bool] | None:
+    """(cartella d'origine, file in arrivo, prima generazione) scritti da _swap prima di spostare; None se manca o
+    non è valido."""
     try:
         data = json.loads((staging / JOURNAL).read_text(encoding="utf-8"))
         origin, files = Path(str(data["origine"])), [str(f) for f in data["file"]]
+        first = data["prima_generazione"] is True
     except (OSError, ValueError, KeyError, TypeError):
         return None
-    return origin, _files({"file": [f for f in files if f != INDEX]})
+    return origin, _files({"file": [f for f in files if f != INDEX]}), first
 
 
 def _safe_rmtree(folder: Path) -> None:
@@ -206,13 +211,13 @@ def _swap(incoming: Path, incoming_files: list[str], dest: Path, current: list[s
     try:
         # prima di spostare: da dove vengono i file in arrivo, per recover() se il giro si interrompe
         staging.mkdir(parents=True)
-        (staging / JOURNAL).write_text(json.dumps({"origine": str(incoming), "file": incoming_files}),
-                                       encoding="utf-8")
+        (staging / JOURNAL).write_text(json.dumps({"origine": str(incoming), "file": incoming_files,
+                                                   "prima_generazione": current is None}), encoding="utf-8")
         if current is not None:
             _move(dest, staging, current, journal)
         dest.mkdir(parents=True, exist_ok=True)
         _move(incoming, dest, incoming_files, journal)
-    except OSError:
+    except BaseException as exc:  # anche Ctrl+C o la finestra chiusa: si annulla prima di uscire
         try:
             _undo(journal)
             (staging / JOURNAL).unlink(missing_ok=True)
@@ -221,8 +226,10 @@ def _swap(incoming: Path, incoming_files: list[str], dest: Path, current: list[s
             raise Broken(f"Sostituzione interrotta a metà e non annullata: i file della versione di prima sono in "
                          f"{staging.name}. Non cancellare quella cartella: chiudi i programmi che usano SearchJob e "
                          "rilancia lo script, che li rimette a posto.") from None
-        raise Refused("Sostituzione non riuscita (un file è in uso o non si può spostare): rimessa la versione "
-                      "di prima.") from None
+        if not isinstance(exc, (OSError, KeyboardInterrupt)):
+            raise
+        reason = "un file è in uso o non si può spostare" if isinstance(exc, OSError) else "interrotta"
+        raise Refused(f"Sostituzione non riuscita ({reason}): rimessa la versione di prima.") from None
     try:
         (staging / JOURNAL).unlink(missing_ok=True)
         if current is None:  # prima generazione: nessuna versione da salvare

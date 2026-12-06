@@ -7,6 +7,7 @@ import os
 import shutil
 import subprocess
 import sys
+import time
 from pathlib import Path
 
 import pytest
@@ -142,11 +143,39 @@ def test_trial_prepares_and_checks_without_replacing(dev: Path, dest: Path, tmp_
 def test_a_lock_left_by_an_interrupted_run_expires(dev: Path, dest: Path, pid: str | None) -> None:
     lock = dest.parent / "SearchJob.aggiornamento"
     lock.mkdir()
+    (lock / "altro").write_text("x", encoding="utf-8")  # non vuoto: non si sostituisce con una rinomina
     if pid:
         (lock / "pid").write_text(pid, encoding="utf-8")
+    else:  # senza numero scade solo se è vecchio: un giro appena partito non ha ancora scritto il suo
+        old = time.time() - 3600
+        os.utime(lock, (old, old))
     out = _run(dev, "--destinazione", dest.as_posix())
     assert out.returncode == 0, out.stdout + out.stderr
     assert _version(dest) == "VERSIONE = 1\n" and not lock.exists()
+    assert not list(dest.parent.glob("SearchJob.aggiornamento.*"))  # né la cartella di preparazione né lo scaduto
+
+
+def test_a_fresh_lock_without_a_number_is_a_run_just_started(dev: Path, dest: Path) -> None:
+    lock = dest.parent / "SearchJob.aggiornamento"
+    lock.mkdir()
+    (lock / "altro").write_text("x", encoding="utf-8")
+    out = _run(dev, "--destinazione", dest.as_posix())
+    assert out.returncode == 2 and "già in corso" in out.stdout and "SearchJob.aggiornamento" in out.stdout
+    assert lock.exists() and not (dest / "app").exists()
+
+
+def test_the_new_folder_stays_while_a_swap_is_left_halfway(dev: Path, dest: Path) -> None:
+    """Il trap non cancella la `.nuova` se esiste `.precedente-nuova`: è l'origine dei file da rimandare indietro."""
+    checks = 'mkdir -p "${2%.nuova}.precedente-nuova"; exit 1'  # come uno scambio interrotto prima dell'uscita
+    out = _run(dev, "--destinazione", dest.as_posix(), checks=checks)
+    assert out.returncode == 1 and (dest.parent / "SearchJob.nuova").is_dir(), out.stdout + out.stderr
+
+
+def test_a_branch_merged_and_deleted_falls_back_to_main(dev: Path, dest: Path) -> None:
+    out = _run(dev, "--destinazione", dest.as_posix(), "--ref", "ramo-cancellato")
+    assert out.returncode == 0 and "uso main" in out.stdout, out.stdout + out.stderr
+    index = json.loads((dest / ".versione-personale.json").read_text(encoding="utf-8"))
+    assert index["ref"] == "main" and _version(dest) == "VERSIONE = 1\n"
 
 
 def test_a_running_update_blocks_updates_and_restores(dev: Path, dest: Path) -> None:
@@ -180,7 +209,8 @@ def test_an_interrupted_swap_is_put_back_first_even_if_the_checks_are_red(dev: P
     (dest / "app" / "a.py").write_text("VERSIONE = 2\n", encoding="utf-8")
     (dest / "app" / "n.py").write_text("nuovo\n", encoding="utf-8")
     (staging / ".scambio-in-corso.json").write_text(json.dumps(
-        {"origine": str(new), "file": ["app/a.py", "app/n.py", index.name]}), encoding="utf-8")
+        {"origine": str(new), "file": ["app/a.py", "app/n.py", index.name], "prima_generazione": False}),
+        encoding="utf-8")
     out = _run(dev, "--destinazione", dest.as_posix(), checks="exit 1")
     assert out.returncode == 1, out.stdout + out.stderr
     assert _version(dest) == "VERSIONE = 1\n" and not (dest / "app" / "n.py").exists() and index.exists()
