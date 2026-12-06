@@ -1,0 +1,39 @@
+// Al cambio di pagina (C93-C99): il fuoco va sul titolo e il lettore di schermo sente «Pagina: <titolo>».
+// Non scatta al primo caricamento (il primo Tab resta «Vai al contenuto») né se cambiano solo i parametri.
+import { useRouter } from "@tanstack/react-router"
+import { useEffect, useRef, useState } from "react"
+
+import { pageChanged, pageTitleOf, shouldMoveFocus } from "@/lib/pageTransition"
+import { labelOf, rememberPage } from "@/lib/recentPages"
+
+export default function PageChange() {
+  const router = useRouter()
+  const [said, setSaid] = useState("")
+  const last = useRef<string | undefined>(undefined)
+  useEffect(() => {
+    return router.subscribe("onResolved", ({ toLocation }) => {
+      const to = toLocation.pathname
+      const changed = pageChanged(last.current, to)
+      last.current = to
+      const label = labelOf(to)
+      if (label) rememberPage({ path: to, label })
+      if (!changed) return
+      // dopo il disegno della pagina nuova: chi ha un campo con fuoco automatico lo tiene
+      requestAnimationFrame(() => {
+        const title = pageTitleOf()
+        if (!title) return
+        if (shouldMoveFocus(document.activeElement)) {
+          if (!title.hasAttribute("tabindex")) title.tabIndex = -1
+          title.focus({ preventScroll: true })
+        }
+        const text = title.id === "contenuto" ? "" : title.textContent?.trim()
+        setSaid(text ? `Pagina: ${text}` : "")
+      })
+    })
+  }, [router])
+  return (
+    <div role="status" className="sr-only" data-testid="annuncio-pagina">
+      {said}
+    </div>
+  )
+}

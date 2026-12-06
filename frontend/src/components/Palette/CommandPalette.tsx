@@ -1,15 +1,21 @@
 // Palette dei comandi (spec 2026-11-11 §5.1): Ctrl+K (⌘K) o «Cerca» nell'intestazione. Pagine, azioni e risultati
 // della ricerca veloce (annunci, aziende, contatti del profilo attivo); tutto si usa con la sola tastiera.
 import { keepPreviousData, useQuery } from "@tanstack/react-query"
-import { useNavigate } from "@tanstack/react-router"
+import { useNavigate, useRouterState } from "@tanstack/react-router"
 import {
+  Bell,
   Bot,
   Briefcase,
   Building2,
+  Clock,
   Contact,
+  FileText,
+  History,
   Keyboard,
+  ListChecks,
   NotebookPen,
   Search,
+  Settings,
   UserPlus,
 } from "lucide-react"
 import { type ReactNode, useEffect, useRef, useState } from "react"
@@ -35,9 +41,13 @@ import { useDebounced } from "@/hooks/useDebounced"
 import { useFocusReturn } from "@/hooks/useFocusReturn"
 import useSavedSearches from "@/hooks/useSavedSearches"
 import { K } from "@/lib/queryKeys"
+import { readRecent } from "@/lib/recentPages"
 import {
   GO,
+  OPEN_ACTIVITY,
   OPEN_ASSISTANT,
+  OPEN_MY_ACTIONS,
+  OPEN_NOTICES,
   OPEN_PALETTE,
   OPEN_SHORTCUTS,
 } from "@/lib/shortcuts"
@@ -62,6 +72,7 @@ export default function CommandPalette({
   const { active } = useActiveProfile()
   const id = active?.id ?? ""
   const savedSearches = useSavedSearches(id, open)
+  const here = useRouterState({ select: (s) => s.location.pathname })
 
   useEffect(() => {
     const toggle = () => setOpen((o) => !o)
@@ -134,6 +145,24 @@ export default function CommandPalette({
       run: emit(OPEN_ASSISTANT),
     },
     {
+      id: "mie-azioni",
+      label: "Le mie azioni di oggi",
+      icon: <History aria-hidden />,
+      run: emit(OPEN_MY_ACTIONS),
+    },
+    {
+      id: "avvisi",
+      label: "Avvisi: da fare e notizie",
+      icon: <Bell aria-hidden />,
+      run: emit(OPEN_NOTICES),
+    },
+    {
+      id: "attivita",
+      label: "Attività in corso e finite",
+      icon: <ListChecks aria-hidden />,
+      run: emit(OPEN_ACTIVITY),
+    },
+    {
       id: "scorciatoie",
       label: "Scorciatoie da tastiera",
       icon: <Keyboard aria-hidden />,
@@ -143,6 +172,17 @@ export default function CommandPalette({
   const wanted = fold(q.trim())
   const keep = (e: Entry) => !wanted || fold(e.label).includes(wanted)
   const hits = query.length >= 2 ? results.data : undefined
+  // a palette vuota: le ultime pagine visitate (non quella in cui si è)
+  const recent: Entry[] = wanted
+    ? []
+    : readRecent()
+        .filter((p) => p.path !== here)
+        .map((p) => ({
+          id: `recente-${p.path}`,
+          label: p.label,
+          icon: <Clock aria-hidden />,
+          run: () => navigate({ to: p.path as never }),
+        }))
 
   return (
     <Dialog
@@ -181,8 +221,25 @@ export default function CommandPalette({
                 ? "Cerco…"
                 : `Nessun risultato per «${q.trim()}».`}
             </CommandEmpty>
+            <EntryGroup heading="Recenti" entries={recent} run={run} />
+            {hits && (hits.sections ?? []).length > 0 && (
+              <CommandGroup heading="Sezioni">
+                {(hits.sections ?? []).map((h) => (
+                  <CommandItem
+                    key={`${h.id}-${h.title}`}
+                    value={`sezione-${h.id}-${h.title}`}
+                    onSelect={run(() => navigate({ to: h.id as never }))}
+                  >
+                    <Settings aria-hidden />
+                    <Hit title={h.title} />
+                  </CommandItem>
+                ))}
+              </CommandGroup>
+            )}
             {hits && hits.jobs.length > 0 && (
-              <CommandGroup heading="Annunci">
+              <CommandGroup
+                heading={hits.when ? `Annunci · ${hits.when}` : "Annunci"}
+              >
                 {hits.jobs.map((h) => (
                   <CommandItem
                     key={h.id}
@@ -192,6 +249,25 @@ export default function CommandPalette({
                     )}
                   >
                     <Briefcase aria-hidden />
+                    <Hit title={h.title} subtitle={h.subtitle} />
+                  </CommandItem>
+                ))}
+              </CommandGroup>
+            )}
+            {hits && (hits.applications ?? []).length > 0 && (
+              <CommandGroup heading={`Candidature · ${hits.when ?? ""}`}>
+                {(hits.applications ?? []).map((h) => (
+                  <CommandItem
+                    key={h.id}
+                    value={`candidatura-${h.id}`}
+                    onSelect={run(() =>
+                      navigate({
+                        to: "/candidature",
+                        search: { app: h.id } as never,
+                      }),
+                    )}
+                  >
+                    <FileText aria-hidden />
                     <Hit title={h.title} subtitle={h.subtitle} />
                   </CommandItem>
                 ))}

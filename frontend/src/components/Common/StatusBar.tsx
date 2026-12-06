@@ -1,27 +1,41 @@
-// Barra di stato in basso (spec 2026-11-10 §4): 24 px, superficie 1, testo muto 12 px. A sinistra «Pronto» o
-// l'attività in corso, a destra l'ultimo salvataggio e il puntino della connessione. Sul telefono è nascosta.
+// Barra di stato in basso (spec ridisegno R2, C28 e C127): 24 px, superficie 1, testo muto 12 px. A sinistra
+// l'attività (clic: elenco), «Salvato alle …» (clic: «Le mie azioni» con Annulla) e la connessione; a destra le
+// scorciatoie. Sul telefono è nascosta.
 import { useRouterState } from "@tanstack/react-router"
-import { useEffect, useState } from "react"
+import { type ReactNode, useEffect, useState } from "react"
 
+import MyActionsButton from "@/components/MyActions/MyActionsButton"
+import ActivityButton, {
+  type RunningTask,
+} from "@/components/Tasks/ActivityButton"
 import { useActiveTasks } from "@/components/Tasks/useActiveTasks"
 import { useOnline } from "@/hooks/useOnline"
 import { formatTime, useSaveStatus } from "@/hooks/useSaveStatus"
+import { OPEN_PALETTE, OPEN_SHORTCUTS } from "@/lib/shortcuts"
 import { cn } from "@/lib/utils"
 
-export type RunningTask = { label: string; progress?: number | null }
+export type { RunningTask }
 
 const SLOW_PAGE_MS = 3000
+
+const emit = (name: string) => () => window.dispatchEvent(new CustomEvent(name))
 
 export function StatusBarView({
   running,
   savedAt,
   online,
   pageLoading,
+  activity,
+  actions,
 }: {
   running: RunningTask[]
   savedAt: Date | null
   online: boolean
   pageLoading: boolean
+  /** Al posto del testo semplice: il pulsante che apre l'elenco delle attività. */
+  activity?: ReactNode
+  /** Al posto di «Salvato alle …»: il pulsante che apre «Le mie azioni». */
+  actions?: ReactNode
 }) {
   const first = running[0]
   // al lettore di schermo solo il cambio di stato, non ogni percentuale (A3)
@@ -34,38 +48,35 @@ export function StatusBarView({
     <div
       data-slot="status-bar"
       data-testid="barra-di-stato"
-      className="bg-card text-muted-foreground sticky bottom-0 z-10 hidden md:flex h-6 shrink-0 items-center gap-4 border-t px-4 text-xs"
+      className="bg-background text-muted-foreground sticky bottom-0 z-10 hidden md:flex h-6 shrink-0 items-center gap-4 border-t px-3 text-xs"
     >
       <span role="status" className="sr-only">
         {announce}
       </span>
-      <span aria-hidden="true" className="min-w-0 flex-1 truncate">
-        {pageLoading ? (
-          "Caricamento della pagina…"
-        ) : running.length > 1 ? (
-          `${running.length} attività in corso`
-        ) : first ? (
-          <>
-            {first.label}
-            {typeof first.progress === "number" && (
-              <>
-                {" · "}
-                <span className="font-mono tabular-nums">
-                  {Math.round(first.progress)} %
-                </span>
-              </>
-            )}
-          </>
-        ) : (
-          "Pronto"
-        )}
-      </span>
-      {savedAt && (
-        <span className="shrink-0">
-          Salvato alle{" "}
-          <span className="font-mono tabular-nums">{formatTime(savedAt)}</span>
+      {activity ?? (
+        <span aria-hidden="true" className="min-w-0 truncate">
+          {typeof first?.progress === "number" && !pageLoading ? (
+            <>
+              {announce}
+              {" · "}
+              <span className="font-mono tabular-nums">
+                {Math.round(first.progress)} %
+              </span>
+            </>
+          ) : (
+            announce
+          )}
         </span>
       )}
+      {actions ??
+        (savedAt && (
+          <span className="shrink-0">
+            Salvato alle{" "}
+            <span className="font-mono tabular-nums">
+              {formatTime(savedAt)}
+            </span>
+          </span>
+        ))}
       <span className="flex shrink-0 items-center gap-1.5">
         <span
           aria-hidden="true"
@@ -76,6 +87,27 @@ export function StatusBarView({
         />
         {online ? "Collegato" : "Senza connessione"}
       </span>
+      <span className="flex-1" />
+      <button
+        type="button"
+        className="hover:text-foreground flex shrink-0 items-center gap-1 rounded outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        onClick={emit(OPEN_SHORTCUTS)}
+      >
+        <kbd className="bg-surface-2 rounded border px-1 font-mono text-[11px]">
+          ?
+        </kbd>
+        scorciatoie
+      </button>
+      <button
+        type="button"
+        className="hover:text-foreground flex shrink-0 items-center gap-1 rounded outline-none focus-visible:ring-2 focus-visible:ring-ring max-lg:hidden"
+        onClick={emit(OPEN_PALETTE)}
+      >
+        <kbd className="bg-surface-2 rounded border px-1 font-mono text-[11px]">
+          Ctrl K
+        </kbd>
+        cerca o esegui
+      </button>
     </div>
   )
 }
@@ -106,6 +138,8 @@ export default function StatusBar() {
       savedAt={savedAt}
       online={online}
       pageLoading={pageLoading}
+      activity={<ActivityButton pageLoading={pageLoading} />}
+      actions={<MyActionsButton savedAt={savedAt} />}
     />
   )
 }

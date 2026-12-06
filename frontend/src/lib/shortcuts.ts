@@ -54,3 +54,8 @@ export function setShortcutsEnabled(on: boolean) {
 export const OPEN_PALETTE = "searchjob:open-palette"
 export const OPEN_SHORTCUTS = "searchjob:open-shortcuts"
 export const OPEN_ASSISTANT = "searchjob:open-assistant"
+
+/** Comandi della palette che aprono i pannelli del guscio: Avvisi (intestazione), Attività e «Le mie azioni» (barra di stato). */
+export const OPEN_NOTICES = "searchjob:open-notices"
+export const OPEN_ACTIVITY = "searchjob:open-activity"
+export const OPEN_MY_ACTIONS = "searchjob:open-my-actions"

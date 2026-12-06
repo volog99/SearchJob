@@ -10,3 +10,23 @@ export function onlyPageTransitions(router: AnyRouter): void {
     return from === router.latestLocation.pathname ? update() : animate(update)
   }
 }
+
+/** Titolo della pagina in primo piano: il primo `h1` del contenuto, altrimenti il contenitore stesso. */
+export function pageTitleOf(root: ParentNode = document): HTMLElement | null {
+  return (
+    root.querySelector<HTMLElement>("#contenuto h1") ??
+    root.querySelector<HTMLElement>("#contenuto")
+  )
+}
+
+/** Il fuoco si sposta sul titolo solo se oggi non è su un campo o in una finestra: mai strappare chi sta scrivendo. */
+export function shouldMoveFocus(active: Element | null): boolean {
+  if (!active || active === document.body) return true
+  return Boolean(
+    active.closest("[data-sidebar], header, nav, [data-slot='status-bar']"),
+  )
+}
+
+/** Vero se è cambiata la pagina, non solo i parametri dell'indirizzo. */
+export const pageChanged = (from: string | undefined, to: string): boolean =>
+  from !== undefined && from !== to

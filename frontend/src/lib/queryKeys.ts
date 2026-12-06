@@ -79,6 +79,7 @@ export const K = {
   noteLinks: "note-links",
   noteTargets: "note-targets",
   noteVersions: "note-versions",
+  notices: "notices",
   notifications: "notifications",
   obligations: "obligations",
   offerContacts: "offer-contacts",
@@ -101,6 +102,7 @@ export const K = {
   summons: "summons",
   supports: "supports",
   tasksActive: "tasks-active",
+  userActions: "user-actions",
   users: "users",
   vault: "vault",
 } as const
