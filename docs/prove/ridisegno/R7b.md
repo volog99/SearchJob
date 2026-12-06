@@ -25,9 +25,11 @@ confronta la disposizione, non i valori. Immagini in `R7b/`. Il «prima» del pr
 ## Numeri
 - **JS iniziale** (script e modulepreload di `index.html`, build di produzione): 594,7 KB in 25 file; R7 593,5 KB: +0,2 %,
   sotto il limite del 5 %. Misurato con uno script a parte (`scripts/misure.sh` vuole un `.env` che il worktree non ha).
-- **Test** (06/12/2026, Ollama spento): backend `test_sheet.py`, `test_manual.py`, `test_proposals.py`,
-  `test_layout.py`, `test_quick_read.py`, `test_documents_manage.py`; `bun test tests/unit` 687 passati (dopo le correzioni
-  dei due test del sorgente); E2E locali (porta 8031, build di questo ramo): `profile-r7b`, `onboarding`, `profile-manual`
-  12 su 12 al primo giro dopo la correzione di due test miei (vedi errori R7b-1 e R7b-5).
+- **Test** (06/12/2026, Ollama spento): backend `test_sheet.py`, `test_manual.py`, `test_proposals.py`, `test_quick_read.py`,
+  `test_layout.py`, `test_documents_manage.py` 61 passati; `tests/profiles`, `tests/cv`, `tests/api` (a metà lavoro) 483 passati;
+  `bun test tests/unit` 687 passati; biome e tsc puliti. E2E locali (porta 8031, build di questo ramo): `profile-r7b`,
+  `onboarding`, `profile-manual`, `documents`, `profile`, `profile-r7` 25 passati su 25 (con il setup). Al primo giro
+  `profile-r7b` aveva 2 rossi miei (Annulla senza pulsante e nome del documento rinominato in archivio: errore R7b-1 e
+  test corretto).
 - **Mutazione:** la guardia sui campi dell'attestato (`scripts/mutate.sh`, ora anche in `scripts/mutazioni.py`) è rilevata.
 - **Contrasto** non rimisurato (vedi `migliorie/R7b.md`).
