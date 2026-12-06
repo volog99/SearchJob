@@ -622,6 +622,30 @@ export type AppSettings = {
      */
     min_apply_score?: number | null;
     /**
+     * Auto Apply
+     */
+    auto_apply?: boolean;
+    /**
+     * Auto Apply Daily Cap
+     */
+    auto_apply_daily_cap?: number;
+    /**
+     * Auto Apply Min Vote
+     */
+    auto_apply_min_vote?: number;
+    /**
+     * Criteria Levels
+     */
+    criteria_levels?: {
+        [key: string]: unknown;
+    };
+    /**
+     * Reliability Levels
+     */
+    reliability_levels?: {
+        [key: string]: unknown;
+    };
+    /**
      * Portals
      */
     portals?: {
@@ -887,6 +911,30 @@ export type AppSettingsIn = {
      * Min Apply Score
      */
     min_apply_score?: number | null;
+    /**
+     * Auto Apply
+     */
+    auto_apply?: boolean | null;
+    /**
+     * Auto Apply Daily Cap
+     */
+    auto_apply_daily_cap?: number | null;
+    /**
+     * Auto Apply Min Vote
+     */
+    auto_apply_min_vote?: number | null;
+    /**
+     * Criteria Levels
+     */
+    criteria_levels?: {
+        [key: string]: number;
+    } | null;
+    /**
+     * Reliability Levels
+     */
+    reliability_levels?: {
+        [key: string]: number;
+    } | null;
     /**
      * Portals
      */

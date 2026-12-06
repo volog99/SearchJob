@@ -16,6 +16,7 @@ from searchjob.insights.metrics import _band, outcome, sent_applications
 from searchjob.insights.models import Experiment, InsightProposal
 from searchjob.insights.stats import prob_better
 from searchjob.jobs.models import Job, JobMatch, Source
+from searchjob.jobs.vote import vote_from_score
 from searchjob.settings.service import get_settings, update_settings
 
 MIN_N = 15
@@ -77,7 +78,7 @@ def _threshold(session: Session, rows: list) -> list[InsightProposal]:
     for band in BAND_ORDER[:-1]:
         low = bands.get(band) or []
         higher = [r for b in BAND_ORDER[BAND_ORDER.index(band) + 1:] for r in bands.get(b) or []]
-        if len(low) < MIN_N or len(higher) < MIN_N or BAND_FLOOR[band] <= current:
+        if len(low) < MIN_N or len(higher) < MIN_N or vote_from_score(BAND_FLOOR[band]) <= current:
             continue
         a = (sum(r.positive for r in low), len(low))
         b = (sum(r.positive for r in higher), len(higher))
@@ -86,7 +87,7 @@ def _threshold(session: Session, rows: list) -> list[InsightProposal]:
                              evidence={"fascia": band, "positive_fascia": a[0], "candidature_fascia": a[1],
                                        "positive_superiori": b[0], "candidature_superiori": b[1],
                                        "probabilita": round(p, 3)},
-                             new_value={"score_threshold": BAND_FLOOR[band]})]
+                             new_value={"score_threshold": vote_from_score(BAND_FLOOR[band])})]
     return []
 
 

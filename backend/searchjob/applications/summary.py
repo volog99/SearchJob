@@ -17,6 +17,7 @@ from searchjob.core.db import engine
 from searchjob.core.vault import VaultLocked, vault
 from searchjob.insights.weekly import weekly_comment
 from searchjob.jobs.models import Job, JobMatch
+from searchjob.jobs.vote import min_score_for_vote
 from searchjob.notifications.models import Notification
 from searchjob.notifications.service import notify
 from searchjob.profiles.models import Profile
@@ -27,7 +28,7 @@ _last_check = 0.0
 
 
 def weekly_summary(session: Session, profile: Any, since: datetime) -> dict[str, Any]:
-    threshold = get_settings(session).score_threshold
+    threshold = min_score_for_vote(get_settings(session).score_threshold)
     jobs = session.exec(select(Job).where(Job.profile_id == profile.id, Job.created_at >= since)).all()
     above = [m for j in jobs if (m := session.get(JobMatch, j.id)) and m.score >= threshold and not m.excluded_reasons]
     apps = session.exec(select(Application).where(Application.profile_id == profile.id)).all()

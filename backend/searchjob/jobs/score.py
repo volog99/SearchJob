@@ -19,6 +19,7 @@ from searchjob.jobs.rules import hard_exclusions, soft_adjustment
 from searchjob.jobs.salary import posting_net
 from searchjob.jobs.scam import scam_signals  # noqa: F401  (alias storico)
 from searchjob.jobs.staleness import staleness
+from searchjob.jobs.vote import min_score_for_vote
 from searchjob.privacy import sanitize_external
 from searchjob.profiles import Preferences, Sheet
 from searchjob.profiles.protected import get_category
@@ -152,7 +153,7 @@ def score_batch(session: Session, profile: Any, jobs: list[Job]) -> list[JobMatc
 def deep_analyze(session: Session, profile: Any, job: Job) -> JobMatch | None:
     """Analisi completa con il Valutatore solo per gli annunci sopra soglia, una sola volta per annuncio."""
     current = session.get(JobMatch, job.id)
-    if current is None or current.deep or current.score < get_settings(session).score_threshold:
+    if current is None or current.deep or current.score < min_score_for_vote(get_settings(session).score_threshold):
         return None
     posting = JobPosting(**job.data)
     text = job.raw_text or "\n".join(x for x in (posting.title, posting.company, posting.location,

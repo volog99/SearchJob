@@ -4,11 +4,13 @@ from typing import Any
 from sqlalchemy import JSON, Column
 from sqlmodel import Field, SQLModel
 
+from searchjob.jobs.levels import default_criteria_levels, default_reliability_levels
+
 
 class AppSettings(SQLModel, table=True):
     __tablename__ = "app_settings"
     id: int = Field(default=1, primary_key=True)
-    score_threshold: int = 70
+    score_threshold: int = 7  # VOTO da 1 a 10 (era il punteggio 0-100): «sopra la soglia» = voto >= soglia
     search_every_hours: int = 24
     discovery_every_days: int = 30
     followup_days: int = 10
@@ -17,6 +19,13 @@ class AppSettings(SQLModel, table=True):
     cleanup_months: int | None = 6  # 0/vuoto = nessuna proposta automatica (il pulsante usa 6)
     daily_apply_cap: int | None = None  # limiti disattivati di default (spec §8.4)
     min_apply_score: int | None = None
+    # «Da solo» (spec ridisegno §5.0 A): spento di serie; acceso, l'agente invia al massimo N al giorno, sopra il voto minimo
+    auto_apply: bool = False
+    auto_apply_daily_cap: int = 3
+    auto_apply_min_vote: int = 8
+    # criteri e affidabilità a 4 livelli (0 Non conta, 1 Poco, 2 Conta, 3 Molto), spec ridisegno §3.3
+    criteria_levels: dict[str, Any] = Field(default_factory=default_criteria_levels, sa_column=Column(JSON))
+    reliability_levels: dict[str, Any] = Field(default_factory=default_reliability_levels, sa_column=Column(JSON))
     portals: dict[str, Any] = Field(default_factory=dict, sa_column=Column(JSON))  # tutti disattivati
     notify_above_threshold: bool = True
     # affinità in locale (spec 2026-11-11 §5.2): prefiltro spento finché non si misura sui dati veri
@@ -48,14 +57,14 @@ class AppSettings(SQLModel, table=True):
     style_max_length_delta: int = 50  # % di differenza nella lunghezza media delle frasi
     privacy_clause: str = Field(default="automatica", max_length=12)  # automatica | sempre | mai
     spont_mode: str = Field(default="B", max_length=1)  # B: approvazione a gruppi | C: automatica
-    spont_daily_cap: int = 15  # candidature spontanee al giorno: tetto sempre attivo
+    spont_daily_cap: int = 5 # candidature spontanee al giorno: tetto sempre attivo
     spont_followup_days: int = 14  # un solo sollecito per le spontanee
     spont_radius_km: int | None = None  # vuoto = raggio delle preferenze
     spont_auto_find: bool = False  # «Trova aziende» automatico ogni 30 giorni
     spont_last_auto_find: datetime | None = None
     spont_paused_until: datetime | None = None  # coda in pausa dopo un errore SMTP
     spont_recontact_months: int = 6  # candidature spontanee: mesi prima di ricontattare un'azienda
-    experiments_enabled: bool = True  # esperimenti A/B (spec Analisi dei risultati §3)
+    experiments_enabled: bool = False # esperimenti A/B (spec Analisi dei risultati §3)
     exp_min_n: int = 15  # candidature minime per variante
     exp_threshold: int = 90  # % di probabilità per dichiarare un vincitore
     exp_cap: int = 40  # tetto per variante: oltre, «nessuna differenza»
