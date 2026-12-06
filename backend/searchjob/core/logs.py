@@ -34,6 +34,26 @@ class ScrubFormatter(logging.Formatter):
         return scrub(super().format(record))
 
 
+class ScrubbedConsole(logging.Formatter):
+    """Il formato di uvicorn su stderr, con lo stesso filtro del file."""
+
+    def __init__(self, inner: logging.Formatter) -> None:
+        super().__init__()
+        self.inner = inner
+
+    def format(self, record: logging.LogRecord) -> str:
+        return scrub(self.inner.format(record))
+
+
+def scrub_console_handlers() -> None:
+    """I gestori di uvicorn e del logger principale (stderr) non scrivono mai una chiave nel traceback."""
+    for name in (*TARGETS, "uvicorn.error", "uvicorn.access"):
+        for h in logging.getLogger(name).handlers:
+            if isinstance(h, RotatingFileHandler) or isinstance(h.formatter, (ScrubFormatter, ScrubbedConsole)):
+                continue
+            h.setFormatter(ScrubbedConsole(h.formatter or logging.Formatter()))
+
+
 class RequestTag(logging.Filter):
     """Aggiunge a ogni riga l'utente e la richiesta in corso (`core.actor`); vuoti nei lavori in background."""
 
@@ -51,6 +71,7 @@ def setup_server_log() -> RotatingFileHandler:
     current = _state.get("handler")
     if isinstance(current, RotatingFileHandler):
         return current
+    scrub_console_handlers()
     LOG_PATH.parent.mkdir(parents=True, exist_ok=True)
     handler = RotatingFileHandler(LOG_PATH, maxBytes=MAX_BYTES, backupCount=BACKUPS, encoding="utf-8")
     handler.setLevel(logging.INFO)

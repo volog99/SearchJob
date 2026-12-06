@@ -171,10 +171,8 @@ test("impostazioni salvate da sole, «Salvato» dopo la risposta", async ({
       },
     })
   })
-  await page.goto("/settings/ricerca")
-  await page
-    .getByLabel("Soglia di punteggio", { exact: true })
-    .selectOption("8") // valori consigliati in tendina (spec Fase 10 §10.4)
+  await page.goto("/settings/valutazione")
+  await page.getByRole("radio", { name: /^Voto 8,/ }).click()
   await expect(page.getByTestId("stato-salvataggio")).toContainText(
     "Salvato alle",
   )

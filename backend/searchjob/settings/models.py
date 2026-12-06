@@ -1,4 +1,5 @@
-from datetime import datetime
+import uuid
+from datetime import UTC, datetime
 from typing import Any
 
 from sqlalchemy import JSON, Column
@@ -92,3 +93,18 @@ class AppSettings(SQLModel, table=True):
     # notifiche per evento (§8.3): {evento: {"app": bool}}; evento assente = acceso
     notify_events: dict[str, Any] = Field(default_factory=dict, sa_column=Column(JSON, nullable=False,
                                                                                     server_default="{}"))
+
+
+class SettingChange(SQLModel, table=True):
+    """Registro delle modifiche (F51): una riga per voce cambiata, con il valore prima e dopo."""
+
+    __tablename__ = "setting_change"
+    id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
+    at: datetime = Field(default_factory=lambda: datetime.now(UTC), index=True)
+    section: str = Field(max_length=20, index=True)
+    key: str = Field(max_length=60)
+    sub: str | None = Field(default=None, max_length=40)
+    before: Any = Field(default=None, sa_column=Column(JSON))
+    after: Any = Field(default=None, sa_column=Column(JSON))
+    who: str = Field(default="", max_length=120)
+    undone: bool = False

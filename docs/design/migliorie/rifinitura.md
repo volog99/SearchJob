@@ -43,6 +43,9 @@ il riquadro manca (nessun pulsante morto) e nulla parte da solo.
 | R9c immagini «dopo» a 1366×768 (`docs/prove/ridisegno/R9c/`) | immagini R9c da rifare: servono backend e Vite insieme con un profilo finto di fonti rotte (due server, oltre il limite di uno); il critico ha giudicato dal codice |
 | R9d immagini a 1366×768 (`docs/prove/ridisegno/R9d/`) | non fatte: servono backend, Vite e Chromium insieme con un profilo finto di fonti da remoto con conteggi; da rifare in R10 con memoria libera |
 | R9d fuso orario (F58) | contato solo dove l'API lo dà (Himalayas, `timezoneRestrictions`); le altre fonti non lo espongono, quindi per loro quel motivo non esiste |
+| R9b F50 «Molto grande» | è uno zoom CSS su tutta la pagina (1,15 e 1,3), non una ridisposizione: barra a icone ed elenco sopra il dettaglio restano da fare; non provato dal vivo a 1366×768 |
+| R9b Cassaforte «Aperta dalle…» e «Reimposta le chiavi» | il backend non salva l'ora dello sblocco (`/vault/status` dà solo sì/no): serve un dato nuovo |
+| R9b immagini «dopo» del terzo giro (`docs/prove/ridisegno/R9b/`) | servono backend e Vite insieme (due server), troppa memoria sul PC; il formato date è per browser e non per utente |
 | 25 grafica del Registro | aggiunte le righe di colloquio, offerta e candidature fuori; la grafica non è stata toccata |
 
 Chiusi nel secondo giro (06/12/2026): «Simula 10 minuti» in testata, tipo come barra unita, confronto delle offerte su
@@ -61,3 +64,18 @@ tutta larghezza sopra «Nuovi annunci migliori», con il prossimo impegno in evi
 | --- | --- | --- |
 | Pagina Valutazione con i selettori dei livelli di criteri e affidabilità | il backend è pronto, mancano le schermate | R9b |
 | Mini-barre nei riquadri dei numeri | solo grafica, nessun dato nuovo | R9b |
+
+Cosa manca per il 9 (voto del critico, 06/12/2026). Ripetizione di «Da fare oggi» e posizione dell'agenda sono già corrette
+nel secondo giro; restano:
+
+| Asse | Manca | Chi lo chiude |
+| --- | --- | --- |
+| Grafica | Agenda come blocco largo del prototipo (orologio, azioni, linea del giorno) | R8b, con l'ordine dell'agenda; R10 la riprova |
+| Grafica | Mini-barre nei riquadri dei numeri | R9b (`R9b-lista.md`, Pannello) |
+| Profondità | Pagina Valutazione con i selettori dei livelli e dell'affidabilità; «Distanza» su «Conta» | R9b (`R9b-lista.md`, Valutazione) |
+| Comodità | Con la pagina Valutazione l'utente può cambiare i criteri da solo; ripetizione agenda/«Da fare oggi» da riprovare nel Collaudo | R9b, poi R10 |
+
+## R9b (Impostazioni, Valutazione, Registro)
+
+Vanno a R10: la ridisposizione della leggibilità (F50: barra a icone, elenco sopra il dettaglio; ora la dimensione
+del testo ingrandisce soltanto) e l'ordine dell'agenda con il blocco largo, dopo l'unione di R8b.

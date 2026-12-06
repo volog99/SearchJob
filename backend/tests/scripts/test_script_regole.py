@@ -33,7 +33,12 @@ echo "$*" >> "$dir/chiamate"
 case "$1 $2" in
   "pr view") echo abc123 ;;
   "run list") [ "$(grep -c '^run list' "$dir/chiamate")" -gt "$(cat "$dir/vuoti")" ] && echo 99 || true ;;
-  "pr checks") echo "tutto verde" ;;
+  "pr checks")
+    case "$*" in
+      *select*) echo 0 ;;  # il --jq dei controlli non verdi
+      *length*) echo 5 ;;  # il --jq del totale
+      *) echo "tutto verde" ;;
+    esac ;;
 esac
 """
 
@@ -50,7 +55,8 @@ def _attendi(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, empty: int) -> tup
 def test_372_399_waits_for_the_checks_to_be_registered(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     code, calls = _attendi(tmp_path, monkeypatch, empty=2)
     assert code == 0
-    assert [c.split()[1] for c in calls] == ["view", "list", "list", "list", "checks"]
+    assert [c.split()[1] for c in calls][:4] == ["view", "list", "list", "list"]
+    assert {c.split()[1] for c in calls[4:]} == {"checks"} and calls[4:]  # attesa, --watch e lettura dell'esito
 
 
 def test_372_399_no_checks_is_not_green(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:

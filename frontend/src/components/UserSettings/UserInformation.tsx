@@ -82,7 +82,6 @@ const UserInformation = () => {
 
   return (
     <div className="max-w-md">
-      <h3 className="text-lg font-semibold py-4">Dati dell'account</h3>
       <Form {...form}>
         <form
           onSubmit={form.handleSubmit(onSubmit)}
@@ -105,7 +104,7 @@ const UserInformation = () => {
                   <FormLabel>Nome e cognome</FormLabel>
                   <p
                     className={cn(
-                      "py-2 truncate max-w-sm",
+                      "py-1 truncate max-w-sm",
                       !field.value && "text-muted-foreground",
                     )}
                   >

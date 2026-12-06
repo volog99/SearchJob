@@ -343,6 +343,12 @@
     /* la barra di stato è fissa in basso: chi scorre un campo in vista non ci finisce sotto */
     scroll-padding-bottom: 2.5rem;
   }
+  html[data-testo="grande"] {
+    zoom: 1.15;
+  }
+  html[data-testo="molto-grande"] {
+    zoom: 1.3;
+  }
   body {
     @apply bg-background text-foreground font-sans antialiased;
     /* come il prototipo: Inter con le varianti cv01 cv11 ss03, dimensione ottica e un filo di spaziatura in meno */

@@ -1,7 +1,7 @@
 """ritmo_richieste_lista_vuota
 
 Revision ID: 0111
-Revises: 0107
+Revises: 0109
 Create Date: 2026-12-06 19:58:00.000000
 
 """
@@ -10,7 +10,7 @@ from alembic import op
 
 # revision identifiers, used by Alembic.
 revision = '0111'
-down_revision = '0107'
+down_revision = '0109'
 branch_labels = None
 depends_on = None
 

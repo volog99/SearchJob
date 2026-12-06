@@ -7,11 +7,13 @@ import GeneralSection from "./GeneralSection"
 import JobSearchSection from "./JobSearchSection"
 import MovedToLinks from "./MovedToLinks"
 import NotificationsSection from "./NotificationsSection"
+import RegistroSection from "./RegistroSection"
 import SecuritySection from "./SecuritySection"
 import { SettingsGroup } from "./SettingsGroup"
 import { ResetDefaults, SectionHeader } from "./SettingsUi"
 import SystemSection from "./SystemSection"
 import { fieldAnchor, type SectionId } from "./settingsFields"
+import ValutazioneSection from "./ValutazioneSection"
 
 function AdvancedSection({ admin }: { admin: boolean }) {
   return (
@@ -24,6 +26,11 @@ function AdvancedSection({ admin }: { admin: boolean }) {
             La modalità sviluppatore la attiva l'amministratore.
           </p>
         )}
+      </SettingsGroup>
+      <SettingsGroup section="avanzate" group="Connettori" admin={admin}>
+        <div id={fieldAnchor("connettori")}>
+          <MovedToLinks what="Servizi, strumenti AI e plugin" />
+        </div>
       </SettingsGroup>
       {admin && (
         <SettingsGroup section="avanzate" group="Utenti" admin={admin}>
@@ -63,12 +70,10 @@ function Body({
       return <JobSearchSection admin={admin} />
     case "candidature":
       return <ApplicationsSection admin={admin} />
-    case "connettori":
-      return (
-        <div id={fieldAnchor("connettori")}>
-          <MovedToLinks what="Servizi, strumenti AI e plugin" />
-        </div>
-      )
+    case "valutazione":
+      return <ValutazioneSection admin={admin} />
+    case "registro":
+      return <RegistroSection admin={admin} />
     case "notifiche":
       return <NotificationsSection admin={admin} />
     case "avanzate":
