@@ -16,7 +16,7 @@ export default function SectionMenu({
             <Link
               to="/settings/$section"
               params={{ section: s.id }}
-              className={`block rounded-r-md border-l-2 border-transparent px-3 py-2 text-sm text-foreground-secondary transition-colors duration-150 hover:bg-surface-2 hover:text-foreground ${s.sub ? "ml-4" : ""}`}
+              className={`block rounded-r-md border-l-2 border-transparent px-3 py-2 text-sm text-foreground-secondary transition-colors duration-150 hover:bg-surface-2 hover:text-foreground`}
               activeProps={{
                 className:
                   "border-l-2 border-primary bg-primary-soft font-medium text-foreground",

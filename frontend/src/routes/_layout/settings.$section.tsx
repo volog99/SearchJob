@@ -30,6 +30,9 @@ export const Route = createFileRoute("/_layout/settings/$section")({
         search,
         replace: true,
       })
+    // Vecchia sezione «Connettori e plugin»: ora si gestiscono in Collegamenti (e la voce è in Avanzate).
+    if (params.section === "connettori")
+      throw redirect({ to: "/collegamenti", replace: true })
     if (!sectionOf(params.section as SectionId)) throw notFound()
   },
 })

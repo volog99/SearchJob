@@ -114,3 +114,14 @@ def test_normal_user_cannot_undo_or_import(client: TestClient, normal_user_token
                        headers=normal_user_token_headers).status_code == 403
     assert client.post(f"{API}/import", json={"values": {}, "apply": True},
                        headers=normal_user_token_headers).status_code == 403
+
+
+def test_levels_catalog_covers_every_criterion_with_text_and_points(client: TestClient,
+                                                                   superuser_token_headers: dict[str, str]) -> None:
+    from searchjob.jobs.levels import POINTS
+
+    rows = client.get(f"{API}/levels", headers=superuser_token_headers).json()
+    assert {r["key"] for r in rows} == set(POINTS)
+    for r in rows:
+        assert r["label"] and r["group"] and r["points"] == list(POINTS[r["key"]]) and r["sign"] in ("+", "−", "tetto")
+    assert next(r for r in rows if r["key"] == "w.req")["sign"] == "tetto"

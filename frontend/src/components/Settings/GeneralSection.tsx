@@ -5,6 +5,7 @@ import { BackupService } from "@/client"
 import DisabledHint from "@/components/Common/DisabledHint"
 import { backupHint } from "@/components/Common/disabledReasons"
 import FilePicker from "@/components/Common/FilePicker"
+import { radioKeyHandler } from "@/components/Common/radioKeys"
 import SaveFromSite from "@/components/Settings/SaveFromSite"
 import { Button } from "@/components/ui/button"
 import {
@@ -18,9 +19,16 @@ import {
 } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
+import useAuth from "@/hooks/useAuth"
 import { romeDay } from "@/lib/dates"
 import { saveBlob } from "@/lib/download"
 import { setShortcutsEnabled, shortcutsEnabled } from "@/lib/shortcuts"
+import {
+  readTextSize,
+  saveTextSize,
+  TEXT_SIZES,
+  type TextSize,
+} from "@/lib/textSize"
 import { SettingsGroup } from "./SettingsGroup"
 import { errorReason, useAppSettings } from "./useAppSettings"
 
@@ -166,6 +174,53 @@ function ShortcutsToggle() {
   )
 }
 
+/** Dimensione del testo (F50): tre scelte, vale subito e per questo utente. */
+function TextSizePicker() {
+  const { user } = useAuth()
+  const [size, setSize] = useState<TextSize>(() => readTextSize(user?.id))
+  const choose = (i: number) => {
+    const next = TEXT_SIZES[i].id
+    setSize(next)
+    saveTextSize(user?.id, next)
+  }
+  const current = TEXT_SIZES.findIndex((s) => s.id === size)
+  return (
+    <div className="flex flex-col gap-1.5">
+      <span id="testo-etichetta" className="text-sm font-medium">
+        Dimensione del testo
+      </span>
+      <div
+        role="radiogroup"
+        aria-labelledby="testo-etichetta"
+        className="bg-background grid w-full max-w-md grid-cols-3 gap-0.5 rounded-[9px] p-[3px] shadow-seg"
+      >
+        {TEXT_SIZES.map((s, i) => (
+          // biome-ignore lint/a11y/useSemanticElements: gruppo di pulsanti «radio» ARIA con frecce
+          <button
+            key={s.id}
+            type="button"
+            role="radio"
+            aria-checked={i === current}
+            tabIndex={i === current ? 0 : -1}
+            onClick={() => choose(i)}
+            onKeyDown={radioKeyHandler(i, TEXT_SIZES.length, choose)}
+            className={`min-h-9 cursor-pointer rounded-md px-2 text-sm font-medium transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none ${
+              i === current
+                ? "bg-surface-3 text-foreground shadow-pick"
+                : "text-muted-foreground hover:text-foreground"
+            }`}
+          >
+            {s.label}
+          </button>
+        ))}
+      </div>
+      <span className="text-xs text-muted-foreground">
+        Ingrandisce tutta l'app subito; la scelta vale per il tuo account.
+      </span>
+    </div>
+  )
+}
+
 export default function GeneralSection({ admin }: { admin: boolean }) {
   const { data, save } = useAppSettings()
   return (
@@ -184,8 +239,17 @@ export default function GeneralSection({ admin }: { admin: boolean }) {
             Per ora l'app è solo in italiano.
           </span>
         </div>
-        <ShortcutsToggle />
         <SaveFromSite />
+      </SettingsGroup>
+      <SettingsGroup
+        section="generale"
+        group="Leggibilità e tastiera"
+        admin={admin}
+        data={data}
+        save={save}
+      >
+        <TextSizePicker />
+        <ShortcutsToggle />
       </SettingsGroup>
       <SettingsGroup
         section="generale"

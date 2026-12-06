@@ -1,4 +1,4 @@
-import { useMutation, useQueryClient } from "@tanstack/react-query"
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useEffect } from "react"
 
 import { AppSettingsService } from "@/client"
@@ -6,7 +6,18 @@ import { useConfirm } from "@/components/Common/ConfirmProvider"
 import SaveIndicator from "@/components/Common/SaveIndicator"
 import { Button } from "@/components/ui/button"
 import { useSaveStatus } from "@/hooks/useSaveStatus"
+import { formatDateTime } from "@/lib/dates"
 import { type SectionId, sectionOf } from "./settingsFields"
+import {
+  CHANGES_KEY,
+  fetchChanges,
+  fetchLevels,
+  formatValue,
+  LEVELS_KEY,
+  labelOfKey,
+  undoChange,
+} from "./settingsLog"
+import { SAVES_ALONE } from "./settingsSectionList"
 import {
   APP_SETTINGS_KEY,
   errorReason,
@@ -41,11 +52,54 @@ export function SectionHeader({
   return (
     <div className="flex flex-col gap-1">
       <h2 className="text-xl font-semibold">{section?.title}</h2>
-      <p className="text-sm text-muted-foreground">{section?.description}</p>
+      <p className="text-sm text-muted-foreground">
+        {section?.description} {SAVES_ALONE}
+      </p>
       {section?.adminOnly && !admin && (
         <p className="text-sm text-warning">Le modifica l'amministratore.</p>
       )}
+      {id !== "registro" && <LastChange id={id} admin={admin} />}
     </div>
+  )
+}
+
+/** «Ultima modifica: voce prima → dopo · quando · chi», con Annulla se si può. */
+function LastChange({ id, admin }: { id: SectionId; admin: boolean }) {
+  const queryClient = useQueryClient()
+  const log = useQuery({
+    queryKey: [...CHANGES_KEY, id],
+    queryFn: () => fetchChanges(id),
+    meta: { errorToast: false },
+  })
+  const levels = useQuery({
+    queryKey: LEVELS_KEY,
+    queryFn: fetchLevels,
+    meta: { errorToast: false },
+  })
+  const last = log.data?.[0]
+  if (!last) return null
+  return (
+    <p
+      data-testid="ultima-modifica"
+      className="flex flex-wrap items-center gap-x-2 text-sm text-muted-foreground"
+    >
+      <span>
+        Ultima modifica: {labelOfKey(last.key, last.sub, levels.data)}{" "}
+        {formatValue(last.key, last.sub, last.before)} →{" "}
+        {formatValue(last.key, last.sub, last.after)} ·{" "}
+        {formatDateTime(last.at)} · {last.who || "SearchJob"}
+      </span>
+      {last.status === "annullabile" && admin && (
+        <Button
+          size="sm"
+          variant="link"
+          className="h-auto p-0"
+          onClick={() => undoChange(last.id, queryClient)}
+        >
+          Annulla
+        </Button>
+      )}
+    </p>
   )
 }
 

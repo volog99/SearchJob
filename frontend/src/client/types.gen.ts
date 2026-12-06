@@ -1177,7 +1177,7 @@ export type AppSettingsResetIn = {
     /**
      * Section
      */
-    section: 'generale' | 'ai' | 'ricerca' | 'candidature' | 'notifiche' | 'avanzate';
+    section: 'generale' | 'ai' | 'ricerca' | 'valutazione' | 'candidature' | 'notifiche' | 'avanzate';
 };
 
 /**
@@ -4536,6 +4536,22 @@ export type ImportEvent = {
      */
     seconds?: number | null;
     failure?: Failure | null;
+};
+
+/**
+ * ImportIn
+ */
+export type ImportIn = {
+    /**
+     * Values
+     */
+    values: {
+        [key: string]: unknown;
+    };
+    /**
+     * Apply
+     */
+    apply?: boolean;
 };
 
 /**
@@ -11418,6 +11434,143 @@ export type appSettingsResetAppSettingsResponses = {
 };
 
 export type appSettingsResetAppSettingsResponse = appSettingsResetAppSettingsResponses[keyof appSettingsResetAppSettingsResponses];
+
+export type settingsChangesListChangesData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Section
+         */
+        section?: string | null;
+    };
+    url: '/api/v1/settings/changes';
+};
+
+export type settingsChangesListChangesErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type settingsChangesListChangesError = settingsChangesListChangesErrors[keyof settingsChangesListChangesErrors];
+
+export type settingsChangesListChangesResponses = {
+    /**
+     * Response Settings Changes-List Changes
+     *
+     * Successful Response
+     */
+    200: Array<{
+        [key: string]: unknown;
+    }>;
+};
+
+export type settingsChangesListChangesResponse = settingsChangesListChangesResponses[keyof settingsChangesListChangesResponses];
+
+export type settingsChangesUndoChangeData = {
+    body?: never;
+    path: {
+        /**
+         * Change Id
+         */
+        change_id: string;
+    };
+    query?: never;
+    url: '/api/v1/settings/changes/{change_id}/undo';
+};
+
+export type settingsChangesUndoChangeErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type settingsChangesUndoChangeError = settingsChangesUndoChangeErrors[keyof settingsChangesUndoChangeErrors];
+
+export type settingsChangesUndoChangeResponses = {
+    /**
+     * Response Settings Changes-Undo Change
+     *
+     * Successful Response
+     */
+    200: {
+        [key: string]: boolean;
+    };
+};
+
+export type settingsChangesUndoChangeResponse = settingsChangesUndoChangeResponses[keyof settingsChangesUndoChangeResponses];
+
+export type settingsChangesLevelsCatalogData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/settings/levels';
+};
+
+export type settingsChangesLevelsCatalogResponses = {
+    /**
+     * Response Settings Changes-Levels Catalog
+     *
+     * Successful Response
+     */
+    200: Array<{
+        [key: string]: unknown;
+    }>;
+};
+
+export type settingsChangesLevelsCatalogResponse = settingsChangesLevelsCatalogResponses[keyof settingsChangesLevelsCatalogResponses];
+
+export type settingsChangesExportSettingsData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/settings/export';
+};
+
+export type settingsChangesExportSettingsResponses = {
+    /**
+     * Response Settings Changes-Export Settings
+     *
+     * Successful Response
+     */
+    200: {
+        [key: string]: unknown;
+    };
+};
+
+export type settingsChangesExportSettingsResponse = settingsChangesExportSettingsResponses[keyof settingsChangesExportSettingsResponses];
+
+export type settingsChangesImportSettingsData = {
+    body: ImportIn;
+    path?: never;
+    query?: never;
+    url: '/api/v1/settings/import';
+};
+
+export type settingsChangesImportSettingsErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type settingsChangesImportSettingsError = settingsChangesImportSettingsErrors[keyof settingsChangesImportSettingsErrors];
+
+export type settingsChangesImportSettingsResponses = {
+    /**
+     * Response Settings Changes-Import Settings
+     *
+     * Successful Response
+     */
+    200: {
+        [key: string]: unknown;
+    };
+};
+
+export type settingsChangesImportSettingsResponse = settingsChangesImportSettingsResponses[keyof settingsChangesImportSettingsResponses];
 
 export type documentsListDocumentsData = {
     body?: never;

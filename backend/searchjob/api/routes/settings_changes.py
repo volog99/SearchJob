@@ -5,6 +5,7 @@ from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel
 
 from searchjob.api.deps import AdminUser, CurrentUser, SessionDep
+from searchjob.jobs.levels import catalog
 from searchjob.settings import changes
 
 router = APIRouter(prefix="/settings", tags=["settings_changes"])
@@ -26,6 +27,11 @@ def undo_change(change_id: uuid.UUID, session: SessionDep, _: AdminUser) -> dict
     if reason:
         raise HTTPException(status_code=409, detail=reason)
     return {"ok": True}
+
+
+@router.get("/levels")
+def levels_catalog(_: CurrentUser) -> list[dict[str, Any]]:
+    return catalog()
 
 
 @router.get("/export")

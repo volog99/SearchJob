@@ -32,7 +32,7 @@ function SettingsLayout() {
       <SettingsSearch />
       <div className="flex gap-8">
         <SectionMenu className="hidden w-56 shrink-0 md:block" />
-        <div className="min-w-0 max-w-[760px] flex-1">
+        <div className="flex min-w-0 max-w-[980px] flex-1 flex-col gap-4">
           <Outlet />
         </div>
       </div>

@@ -14,6 +14,22 @@ export const GENERALE_FIELDS: FieldDef[] = [
   c("lingua", "generale", "Aspetto", "Lingua", "SearchJob è in italiano.", [
     "italiano",
   ]),
+  c(
+    "dimensione_testo",
+    "generale",
+    "Leggibilità e tastiera",
+    "Dimensione del testo",
+    "Normale, Grande o Molto grande: vale per il tuo account.",
+    ["testo", "grande", "leggibilità", "zoom"],
+  ),
+  c(
+    "scorciatoie",
+    "generale",
+    "Leggibilità e tastiera",
+    "Scorciatoie da un solo tasto",
+    "Spegnile se ti capita di premere i tasti per sbaglio; Ctrl K ed Esc restano.",
+    ["tastiera", "tasti"],
+  ),
   s(
     "auto_accept_proposals",
     "generale",
