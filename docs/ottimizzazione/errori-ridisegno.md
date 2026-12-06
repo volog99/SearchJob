@@ -40,6 +40,12 @@ Colonne: `| # | Errore | Gravità | Fase/Task | Regola applicata |`.
 
 ## R7
 
+| # | Errore | Gravità | Fase/Task | Regola applicata |
+|---|---|---|---|---|
+| R7-1 | Un E2E nuovo cercava `getByRole("button", { name: "Annulla" })` su tutta la pagina: l'avviso e un pulsante della pagina si chiamano uguale, errore di «strict mode» al primo giro | Banale | R7 | Il pulsante di un avviso si cerca dentro `getByRole("region", { name: /Notifications/ })`, mai sulla pagina intera [scritta: nessun controllo sa quali nomi si ripetono] |
+| R7-2 | `NumberField` delle Preferenze non conosceva i limiti del server: «6 giorni in ufficio» (massimo 5) lasciava il salvataggio automatico in errore 422 per sempre | Medio | R7 | Ogni campo numerico con un limite sul server ha `min`/`max` nel campo: fuori limite non si salva e il motivo compare sotto il campo [controllata da `test_preferences_abroad.py` per i limiti del server; il campo, da `profile-r7.spec.ts`] |
+| R7-3 | La cancellazione con Annulla è un'attesa nell'interfaccia: chiudere la pagina durante gli 8 secondi avrebbe perso la richiesta di cancellare | Medio | R7 | Un'azione in attesa di Annulla parte subito alla chiusura della pagina (`pagehide`) e un secondo clic non ne avvia due [controllata da `elimina-con-annulla.test.ts` per il doppio clic; `pagehide` non ha un test] |
+
 ## R8
 
 ## R9

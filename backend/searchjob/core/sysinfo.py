@@ -26,9 +26,9 @@ def total_ram_gb() -> float | None:
         if sys.platform == "win32":
             status = _MemoryStatus()
             status.dwLength = ctypes.sizeof(_MemoryStatus)
-            if not ctypes.windll.kernel32.GlobalMemoryStatusEx(ctypes.byref(status)):  # type: ignore[attr-defined]
+            if not ctypes.windll.kernel32.GlobalMemoryStatusEx(ctypes.byref(status)):
                 return None
-            return round(status.ullTotalPhys / GB, 1)
+            return round(float(status.ullTotalPhys) / GB, 1)
         for line in Path("/proc/meminfo").read_text(encoding="utf-8").splitlines():
             if line.startswith("MemTotal:"):
                 return round(int(line.split()[1]) * 1024 / GB, 1)
