@@ -41,7 +41,8 @@ export default defineConfig({
     // Windows (Vite di sviluppo che rifiuta un modulo, errore 420), ma il carico in più ha fatto fallire 4 giri
     // Windows su 6 contro 0 su 57 delle altre PR nelle stesse ore (errore 424). Per una diagnosi si accende a mano su un giro:
     // scripts/e2e.sh --trace retain-on-failure
-    trace: 'off',
+    // In CI la traccia si tiene per i test falliti ma NON su Windows (errore 424): lì resta spenta, come in locale.
+    trace: process.env.CI && process.env.RUNNER_OS !== 'Windows' ? 'retain-on-failure' : 'off',
     // senza ripetizioni la traccia non c'è mai: una schermata del test fallito costa poco e finisce negli
     // artefatti della CI (una pagina rimasta vuota non lascia neanche l'albero ARIA in error-context.md)
     screenshot: 'only-on-failure',
