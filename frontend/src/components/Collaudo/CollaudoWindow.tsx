@@ -119,7 +119,8 @@ function Main({ own }: { own: "carlo" | "capo" }) {
   const filtering = activeCount(filters) > 0 || filters.q.trim() !== ""
 
   useEffect(() => {
-    localStorage.setItem(STORE, JSON.stringify(filters))
+    // il testo cercato non resta: riaprendo la finestra si vede l'elenco intero
+    localStorage.setItem(STORE, JSON.stringify({ ...filters, q: "" }))
   }, [filters])
 
   const newRound = useMutation({

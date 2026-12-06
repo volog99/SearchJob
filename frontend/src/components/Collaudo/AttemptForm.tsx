@@ -179,11 +179,10 @@ export default function AttemptForm({
               <input
                 className="inp"
                 inputMode="numeric"
-                placeholder="#"
+                placeholder="# (facoltativa)"
                 value={pr}
                 onChange={(e) => setPr(e.target.value)}
               />
-              <small className="stat">Facoltativa</small>
             </label>
           </div>
         </>

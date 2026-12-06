@@ -154,8 +154,11 @@ describe("filtri", () => {
 
   test("esito e colonna si combinano", () => {
     expect(ids({ esito: "difetto" })).toEqual(["AVV-02"])
-    expect(ids({ esito: "ok", colonna: "capo" })).toEqual(["RIC-01"])
-    expect(ids({ esito: "ok", colonna: "carlo" })).toEqual(["AVV-01"])
+    expect(ids({ esito: "fatte", colonna: "capo" })).toEqual(["RIC-01"])
+    expect(ids({ esito: "fatte", colonna: "carlo" })).toEqual([
+      "AVV-01",
+      "AVV-02",
+    ])
     expect(ids({ esito: "fatte" })).toEqual(["AVV-01", "AVV-02", "RIC-01"])
     expect(ids({ esito: "da_fare", colonna: "carlo" })).toEqual([
       "RIC-01",
@@ -166,7 +169,7 @@ describe("filtri", () => {
 
   test("«esce dal PC»: INVIO, CANC, AI cloud e rete, non l'AI sul PC", () => {
     expect(ids({ esce: true })).toEqual(["AVV-02", "RIC-01"])
-    expect(ids({ esce: true, esito: "ok" })).toEqual(["RIC-01"])
+    expect(ids({ esce: true, esito: "difetto" })).toEqual(["AVV-02"])
   })
 
   test("cambiate dal giro precedente", () => {
@@ -194,9 +197,7 @@ describe("filtri", () => {
 
   test("conta solo i filtri del menu", () => {
     expect(activeCount({ ...NO_FILTERS, q: "x" })).toBe(0)
-    expect(
-      activeCount({ ...NO_FILTERS, esito: "ok" as never, esce: true }),
-    ).toBe(2)
+    expect(activeCount({ ...NO_FILTERS, esito: "fatte", esce: true })).toBe(2)
   })
 })
 
