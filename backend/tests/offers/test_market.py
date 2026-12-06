@@ -15,7 +15,7 @@ API = settings.API_V1_STR
 
 
 def _profile(client: Any, h: dict[str, str]) -> uuid.UUID:
-    return uuid.UUID(client.post(f"{API}/profiles/", json={"name": f"Mercato {uuid.uuid4().hex[:10]}"}, headers=h).json()["id"])
+    return uuid.UUID(client.post(f"{API}/profiles/", json={"name": f"Mercato {uuid.uuid4().hex[:12]}"}, headers=h).json()["id"])
 
 
 def _job(db: Session, pid: uuid.UUID, title: str, net: float | None, *, days: int = 5, comune: str = "Bologna",

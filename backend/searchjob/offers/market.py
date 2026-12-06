@@ -11,9 +11,8 @@ from pydantic import BaseModel
 from sqlmodel import Session, select
 
 from searchjob.applications.models import Application
-from searchjob.jobs.geo import distance_km
+from searchjob.jobs import distance_km, net_monthly
 from searchjob.jobs.models import Job, JobPosting, is_listing
-from searchjob.jobs.salary import net_monthly
 
 DAYS = 60
 RADIUS_KM = 30
