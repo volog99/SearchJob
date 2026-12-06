@@ -63,7 +63,7 @@ export default function Wizard({
   const queryClient = useQueryClient()
   // F41: la via consigliata per l'AI, dalla memoria del PC; se non si legge, il passo resta com'è
   const advice = useQuery({
-    queryKey: ["ai-advice"],
+    queryKey: [K.aiAdvice],
     queryFn: () => ProfilesService.aiAdvice().then((r) => r.data),
     enabled: step === "ai",
     staleTime: Number.POSITIVE_INFINITY,
