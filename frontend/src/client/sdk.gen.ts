@@ -2509,7 +2509,7 @@ export class ApplicationsService {
     /**
      * Set Interview Details
      *
-     * Tipo ed esito del colloquio (F31): ciò che si salva sostituisce il precedente; tutto vuoto cancella.
+     * Tipo ed esito del colloquio (F31): si aggiornano solo i campi inviati; un campo inviato vuoto lo cancella.
      */
     public static setInterviewDetails<ThrowOnError extends boolean = true>(options: Options<applicationsSetInterviewDetailsData, ThrowOnError>) {
         return (options.client ?? client).put<applicationsSetInterviewDetailsResponses, applicationsSetInterviewDetailsErrors, ThrowOnError>({

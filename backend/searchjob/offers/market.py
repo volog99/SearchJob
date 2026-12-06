@@ -44,12 +44,12 @@ def _monthly(p: JobPosting) -> float | None:
     value = p.salary_max or p.salary_min
     if not value:
         return None
-    if p.salary_unit == "ral" or value > 10000:
+    if p.salary_unit == "ral" and value >= 5000:
         net = net_monthly(value, comune=p.comune or p.location)
         return net.value if net else None
-    if p.salary_unit == "netto_mese" or (p.salary_unit is None and value >= 300):
+    if p.salary_unit == "netto_mese" and 300 <= value <= 10000:
         return float(value)
-    return None
+    return None  # unità mancante o che non torna con l'importo: non è un dato
 
 
 def market(session: Session, app: Application, offer_net: float | None, *, now: datetime | None = None) -> Market:

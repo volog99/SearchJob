@@ -210,8 +210,13 @@ test("simulazione colloquio", async ({ page }) => {
     ]
     return r.fulfill({ json: messages[messages.length - 1] })
   })
-  await page.goto("/candidatura/colloquio/a1") // R8b: la simulazione sta nella pagina del colloquio
-  await page.getByRole("button", { name: "Simula il colloquio" }).click()
+  await page.route("**/api/v1/ai/estimate*", (route) =>
+    route.fulfill({
+      json: { eur: 0, local: true, available: true, text: "gratis, sul PC" },
+    }),
+  )
+  await page.goto("/candidatura/colloquio/a1") // R8b: la simulazione sta nella testata della pagina del colloquio
+  await page.getByRole("button", { name: "Simula 10 minuti" }).click()
   await page.getByRole("button", { name: "Inizia" }).click()
   await expect(page.getByText("Domanda 1?")).toBeVisible()
   await page.getByLabel("La tua risposta").fill("Ho lavorato in magazzino.")

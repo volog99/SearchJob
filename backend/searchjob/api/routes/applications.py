@@ -361,12 +361,21 @@ class InterviewDetailsIn(BaseModel):
 @router.put("/applications/{application_id}/interview/details", response_model=ApplicationOut)
 def set_interview_details(application_id: uuid.UUID, body: InterviewDetailsIn, session: SessionDep,
                           user: CurrentUser) -> ApplicationOut:
-    """Tipo ed esito del colloquio (F31): ciò che si salva sostituisce il precedente; tutto vuoto cancella."""
+    """Tipo ed esito del colloquio (F31): si aggiornano solo i campi inviati; un campo inviato vuoto lo cancella."""
     app = _owned_app(session, user, application_id)
+    sent = body.model_fields_set
     clean = lambda v: (v or "").strip() or None  # noqa: E731
-    app.interview_kind, app.interview_kind_why = body.kind, clean(body.kind_why) if body.kind else None
-    changed = body.outcome != app.interview_outcome
-    app.interview_outcome, app.interview_notes = body.outcome, clean(body.notes)
+    if "kind" in sent:
+        app.interview_kind = body.kind
+        if not body.kind:
+            app.interview_kind_why = None
+    if "kind_why" in sent and app.interview_kind:
+        app.interview_kind_why = clean(body.kind_why)
+    changed = "outcome" in sent and body.outcome != app.interview_outcome
+    if "outcome" in sent:
+        app.interview_outcome = body.outcome
+    if "notes" in sent:
+        app.interview_notes = clean(body.notes)
     if changed and body.outcome:  # il Registro delle attività legge questo evento e il campo
         session.add(ApplicationEvent(application_id=app.id, kind="esito_colloquio", detail=body.outcome))
     app.updated_at = datetime.now(UTC)

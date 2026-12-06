@@ -11,6 +11,7 @@ import {
 import { act } from "react"
 
 import {
+  AiService,
   type ApplicationOut,
   ApplicationsService,
   OffersService,
@@ -36,8 +37,16 @@ const original = {
   listDebriefs: undefined as unknown,
   compareOffers: OffersService.compareOffers,
   offerMarket: OffersService.offerMarket,
+  updateOffer: OffersService.updateOffer,
+  offerContacts: OffersService.offerContacts,
+  readEstimate: AiService.readEstimate,
 }
 afterEach(() => {
+  Object.assign(AiService, { readEstimate: original.readEstimate })
+  Object.assign(OffersService, {
+    updateOffer: original.updateOffer,
+    offerContacts: original.offerContacts,
+  })
   Object.assign(ApplicationsService, {
     setInterviewDetails: original.setInterviewDetails,
     readInterviewPrep: original.readInterviewPrep,
@@ -241,7 +250,8 @@ describe("Offerta", () => {
     expect(m.container.querySelector("h1")?.textContent).toBe(
       "Offerta di Coop Finta",
     )
-    expect(m.container.textContent).toContain("non indicato")
+    expect(m.container.textContent).toContain("Non indicati nell'annuncio")
+    expect(m.container.textContent).toContain("Aggiungi i dati dell'offerta")
     expect(m.container.textContent).toContain(
       "non bastano per un confronto serio",
     )
@@ -320,6 +330,197 @@ describe("Offerta", () => {
       "Offerta di azienda",
     )
     expect(m.container.textContent).toContain("Non ho ancora annunci simili")
+    m.unmount()
+  })
+})
+
+const estimate = (available: boolean) =>
+  (() =>
+    asData({
+      eur: 0,
+      available,
+      text: available ? "gratis, sul PC" : "AI non collegata",
+    })) as never
+
+async function typeInto(el: Element | null, value: string) {
+  const setter = Object.getOwnPropertyDescriptor(
+    HTMLInputElement.prototype,
+    "value",
+  )?.set
+  act(() => (el as HTMLElement).focus())
+  act(() => {
+    setter?.call(el, value)
+    el?.dispatchEvent(new KeyboardEvent("keyup", { bubbles: true }))
+  })
+  await flush()
+}
+
+const buttons = (root: ParentNode, name: string) =>
+  [...root.querySelectorAll("button")].filter(
+    (b) => b.textContent?.trim() === name,
+  )
+
+describe("Colloquio, correzioni di Carlo", () => {
+  test("«Simula 10 minuti» sta in testata; senza AI i riquadri dicono come collegarla, non hanno «Prepara»", async () => {
+    ApplicationsService.readInterviewPrep = (() => asData(null)) as never
+    AiService.readEstimate = estimate(false)
+    const m = await mountInRouter(<InterviewPage app={APP} profileId="p" />)
+    await flush()
+    const header = m.container.querySelector("header")
+    expect(buttons(header as ParentNode, "Simula 10 minuti")).toHaveLength(1)
+    expect(buttons(m.container, "Prepara")).toHaveLength(0)
+    const hints = m.container.querySelectorAll("[data-testid=senza-ai]")
+    expect(hints.length).toBe(3) // domande, «Da chiarire», «Domande da fare tu»
+    const link = hints[0]?.querySelector("a")
+    expect(link?.getAttribute("href")).toBe("/settings/ai")
+    m.unmount()
+  })
+
+  test("con l'AI «Da chiarire» e «Domande da fare tu» hanno «Prepara»; la preparazione parte", async () => {
+    const asked: string[] = []
+    ApplicationsService.readInterviewPrep = (() => asData(null)) as never
+    ApplicationsService.requestInterviewPrep = (() => {
+      asked.push("prep")
+      return Promise.reject(new Error("finto"))
+    }) as never
+    AiService.readEstimate = estimate(true)
+    const m = await mountInRouter(<InterviewPage app={APP} profileId="p" />)
+    await flush()
+    const all = buttons(m.container, "Prepara")
+    expect(all).toHaveLength(3)
+    act(() => all[2]?.click())
+    await flush()
+    expect(asked).toEqual(["prep"])
+    m.unmount()
+  })
+
+  test("«Chi chiama» mostra il nome con email e telefono come collegamenti", async () => {
+    ApplicationsService.readInterviewPrep = (() => asData(null)) as never
+    OffersService.offerContacts = (() =>
+      asData([
+        {
+          id: "c1",
+          name: "Laura Finta",
+          email: "laura@coop-finta.example",
+          phone: "+393331112222",
+        },
+      ])) as never
+    const m = await mountInRouter(<InterviewPage app={APP} profileId="p" />)
+    await flush()
+    expect(m.container.textContent).toContain("Laura Finta")
+    const hrefs = [...m.container.querySelectorAll("a")].map((a) =>
+      a.getAttribute("href"),
+    )
+    expect(hrefs).toContain("mailto:laura@coop-finta.example")
+    expect(hrefs).toContain("tel:+393331112222")
+    m.unmount()
+  })
+})
+
+const OTHER_OFFER = {
+  id: "a2",
+  company: "Logistica Seconda",
+  title: "Magazziniere",
+} as ApplicationOut
+
+describe("Offerta, correzioni di Carlo", () => {
+  test("la RAL si scrive nel campo e si salva sull'offerta", async () => {
+    const saved: unknown[] = []
+    OffersService.compareOffers = (() =>
+      asData({ columns: [COLUMN], best: {} })) as never
+    OffersService.offerMarket = (() =>
+      asData({
+        count: 0,
+        days: 60,
+        radius_km: 30,
+        enough: false,
+        offer_net: null,
+        note: "",
+      })) as never
+    OffersService.updateOffer = ((o: { body: unknown }) => {
+      saved.push(o.body)
+      return asData({})
+    }) as never
+    const m = await mountInRouter(
+      <OfferPage app={OFFER} others={[]} profileId="p" />,
+    )
+    await flush()
+    const input = m.container.querySelector<HTMLInputElement>("#ral-offerta")
+    expect(input?.value).toBe("21000")
+    await typeInto(input, "24.000")
+    const save = buttons(m.container, "Salva la RAL")[0]
+    expect(save?.disabled).toBe(false)
+    act(() => save?.click())
+    await flush()
+    expect(saved).toEqual([{ ral: 24000 }])
+    await typeInto(input, "venti")
+    expect(buttons(m.container, "Salva la RAL")[0]?.disabled).toBe(true)
+    expect(m.container.textContent).toContain("Numero non valido")
+    m.unmount()
+  })
+
+  test("due offerte su tre colonne, la migliore evidenziata, le voci vuote raggruppate", async () => {
+    const second = {
+      ...COLUMN,
+      application_id: "a2",
+      company: "Logistica Seconda",
+      details: {
+        ral: 24000,
+        benefit: [{ nome: "Buoni pasto", valore_mese: 8 }],
+      },
+      net_month: 1550,
+    }
+    OffersService.compareOffers = (() =>
+      asData({
+        columns: [COLUMN, second],
+        best: { ral: "a2", net_month: "a2" },
+      })) as never
+    OffersService.offerMarket = (() =>
+      asData({
+        count: 0,
+        days: 60,
+        radius_km: 30,
+        enough: false,
+        note: "",
+      })) as never
+    const m = await mountInRouter(
+      <OfferPage app={OFFER} others={[OTHER_OFFER]} profileId="p" />,
+    )
+    await flush()
+    const heads = [...m.container.querySelectorAll("thead th")].map(
+      (h) => h.textContent,
+    )
+    expect(heads).toHaveLength(3)
+    expect(heads[1]).toContain("Coop Finta")
+    expect(heads[2]).toBe("Logistica Seconda")
+    const best = [...m.container.querySelectorAll("[data-best]")]
+    expect(best.map((b) => b.textContent).join(" ")).toContain("24.000")
+    expect(best.length).toBeGreaterThanOrEqual(2)
+    const select =
+      m.container.querySelector<HTMLSelectElement>("#confronta-con")
+    expect(select?.disabled).toBe(false)
+    expect(m.container.textContent).toContain("Non indicati nell'annuncio")
+    m.unmount()
+  })
+
+  test("«Modifica i dati dell'offerta» apre il modulo con la RAL", async () => {
+    OffersService.compareOffers = (() =>
+      asData({ columns: [COLUMN], best: {} })) as never
+    OffersService.offerMarket = (() =>
+      asData({
+        count: 0,
+        days: 60,
+        radius_km: 30,
+        enough: false,
+        note: "",
+      })) as never
+    const m = await mountInRouter(
+      <OfferPage app={OFFER} others={[]} profileId="p" />,
+    )
+    await flush()
+    act(() => buttons(m.container, "Modifica i dati dell'offerta")[0]?.click())
+    await flush()
+    expect(m.container.querySelector("#offerta-a1-ral")).not.toBeNull()
     m.unmount()
   })
 })

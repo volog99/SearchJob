@@ -26,16 +26,23 @@ Non chiusi qui: tutti i punti sono passati in R8b (06/12/2026), con il criterio 
 
 ## R8b (punti rimasti aperti, 06/12/2026)
 
-Non fatti in questa tappa, con il motivo; nessuno rompe un flusso:
-- **«Da solo» (F20-F22, voce 8):** impostazioni, limiti e annullamento a 10 minuti non sono stati costruiti; senza un
-  motore degli invii in coda non si può provare che nulla parta in automatico. Resta spento come prima.
-- **F24 (voce 9)**, «Inviata (segnata da te)» che si chiude con l'email: serve la lettura della posta, fuori dalla tappa.
-- **F26:** il link «copia salvata il …» è nel dettaglio; la copia intera dell'annuncio nella pagina no.
-- **Aziende (22), agenzie e mappe ATS (23, F45-F47):** non ridisegnate.
-- **Contatti a due colonne (24):** non ridisegnata.
-- **Registro (25):** aggiunte le righe di colloquio, offerta e candidature fuori; la grafica non è stata toccata.
-- **«Chi conosco qui»:** nessun dato di rete; non fatto.
-- **«Simula 10 minuti» in testata (voce 13):** il pulsante sta nelle domande probabili.
+Non fatti in questa tappa, con il motivo e la tappa che li farà (proposta del 06/12/2026, da confermare nel piano);
+nessuno rompe un flusso. **R8c** = Candidature, parte 3 (automatismi e posta); **R8d** = Aziende, Contatti e Registro.
+
+| Voce | Perché non fatta | Tappa |
+| --- | --- | --- |
+| 8 «Da solo» (F20-F22): impostazioni, limiti, annullamento a 10 minuti | senza un motore degli invii in coda non si prova che nulla parta in automatico; resta spento | R8c |
+| 9 (F24) «Inviata (segnata da te)» che si chiude con l'email | serve la lettura della posta | R8c |
+| F26 copia intera dell'annuncio nella pagina | il link «copia salvata il …» c'è; la copia intera no | R8c |
+| «Chi conosco qui» | nessun dato di rete | R8d (con Contatti) |
+| 22 Aziende, 23 agenzie e mappe ATS (F45-F47) | non ridisegnate | R8d |
+| 24 Contatti a due colonne | non ridisegnata | R8d |
+| 25 grafica del Registro | aggiunte le righe di colloquio, offerta e candidature fuori; la grafica non è stata toccata | R8d |
+
+Chiusi nel secondo giro (06/12/2026): «Simula 10 minuti» in testata, tipo come barra unita, confronto delle offerte su
+tre colonne con il migliore evidenziato, «Prossimo passo» su una riga e Canale intero, «Chi chiama» con nome, email e
+telefono, campo RAL salvato, riquadri vuoti con «Prepara» o «Collega un'AI». Non fatto di proposito: «Prepara»
+automatico al primo ingresso, perché spenderebbe soldi (AI in cloud) senza un clic dell'utente.
 
 ## R9 (chiavi, spesa AI, agenda, criteri): critico 8/8/8, senza bloccanti
 

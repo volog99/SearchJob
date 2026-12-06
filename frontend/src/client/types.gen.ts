@@ -6743,6 +6743,10 @@ export type OfferContact = {
      * Email
      */
     email: string;
+    /**
+     * Phone
+     */
+    phone?: string | null;
 };
 
 /**

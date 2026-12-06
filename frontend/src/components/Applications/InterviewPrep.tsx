@@ -5,8 +5,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { Link } from "@tanstack/react-router"
 
 import { ApplicationsService } from "@/client"
-import InterviewSimulation from "@/components/Assistant/InterviewSimulation"
-import AiCost from "@/components/Common/AiCost"
+import AiCost, { useAiReady } from "@/components/Common/AiCost"
 import { Button } from "@/components/ui/button"
 import useCustomToast from "@/hooks/useCustomToast"
 import { K } from "@/lib/queryKeys"
@@ -59,14 +58,54 @@ export function useInterviewPrep(appId: string) {
 export const sourceOf = (d: { storia?: string | null }) =>
   d.storia ? `Fonte: Banca risposte · ${d.storia}` : null
 
+/** Senza AI il pulsante «Prepara» non serve: si dice cosa manca e si porta all'impostazione giusta. */
+export function NoAi() {
+  return (
+    <p className="text-[13px] text-muted-foreground" data-testid="senza-ai">
+      Serve un'AI collegata per prepararlo.{" "}
+      <Link
+        to="/settings/$section"
+        params={{ section: "ai" }}
+        className="underline underline-offset-4"
+      >
+        Collega un'AI
+      </Link>
+    </p>
+  )
+}
+
+/** «Prepara» dentro un riquadro vuoto; senza AI c'è la strada per collegarla. */
+export function PrepareHere({
+  prep,
+  what,
+}: {
+  prep: ReturnType<typeof useInterviewPrep>
+  what: string
+}) {
+  const ready = useAiReady("coach_colloquio")
+  if (!ready) return <NoAi />
+  return (
+    <div className="flex flex-wrap items-center gap-2">
+      <p className="text-[13px] text-muted-foreground">{what}</p>
+      <Button
+        size="sm"
+        variant="outline"
+        onClick={() => prep.make.mutate()}
+        disabled={prep.make.isPending}
+      >
+        {prep.make.isPending ? "Preparo…" : "Prepara"}
+      </Button>
+    </div>
+  )
+}
+
 export default function InterviewPrep({
-  appId,
   prep,
 }: {
-  appId: string
   prep: ReturnType<typeof useInterviewPrep>
 }) {
   const { data, make } = prep
+  const ready = useAiReady("coach_colloquio")
   const questions = data?.domande ?? []
   return (
     <section
@@ -89,16 +128,19 @@ export default function InterviewPrep({
             : non ne invento.
           </p>
         </div>
-        <Button
-          size="sm"
-          variant="outline"
-          onClick={() => make.mutate()}
-          disabled={make.isPending}
-        >
-          {make.isPending ? "Preparo…" : data ? "Rigenera" : "Prepara"}
-        </Button>
-        <AiCost aiRole="coach_colloquio" />
-        <InterviewSimulation appId={appId} />
+        {ready && (
+          <>
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => make.mutate()}
+              disabled={make.isPending}
+            >
+              {make.isPending ? "Preparo…" : data ? "Rigenera" : "Prepara"}
+            </Button>
+            <AiCost aiRole="coach_colloquio" />
+          </>
+        )}
       </div>
       {prep.error ? (
         <p className="p-4 text-sm text-muted-foreground">
@@ -112,11 +154,24 @@ export default function InterviewPrep({
           </button>
         </p>
       ) : questions.length === 0 ? (
-        <p className="p-4 text-sm text-muted-foreground">
-          {prep.loading
-            ? "Carico…"
-            : "Nessuna domanda ancora. Premi «Prepara»: le preparo dall'annuncio e dalla tua scheda."}
-        </p>
+        <div className="grid gap-2 p-4 text-sm text-muted-foreground">
+          {prep.loading ? (
+            "Carico…"
+          ) : ready ? (
+            "Nessuna domanda ancora. Premi «Prepara»: le preparo dall'annuncio e dalla tua scheda."
+          ) : (
+            <>
+              <NoAi />
+              <p>
+                Intanto scrivi le tue risposte nella{" "}
+                <Link to="/profilo" className="underline underline-offset-4">
+                  Banca risposte
+                </Link>
+                : serviranno alle domande.
+              </p>
+            </>
+          )}
+        </div>
       ) : (
         <ol className="divide-y divide-row-divider">
           {questions.map((d, i) => (

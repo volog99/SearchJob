@@ -72,8 +72,15 @@ def test_interview_kind_and_outcome(client: Any, superuser_token_headers: dict[s
     assert done.json()["interview_outcome"] == "bene" and done.json()["interview_notes"] == "Domande sul carrello"
     assert client.put(url, headers=h, json={"kind": "inventato"}).status_code == 422
     assert client.put(url, headers=h, json={"outcome": "ottimo"}).status_code == 422
-    cleared = client.put(url, headers=h, json={})  # tutto vuoto non rompe nulla
+    untouched = client.put(url, headers=h, json={})  # nessun campo inviato: non cambia nulla e non rompe nulla
+    assert untouched.status_code == 200 and untouched.json()["interview_kind"] == "tecnico"
+    assert untouched.json()["interview_notes"] == "Domande sul carrello"
+    only_outcome = client.put(url, headers=h, json={"outcome": "male"}).json()  # le note non si cancellano
+    assert only_outcome["interview_outcome"] == "male" and only_outcome["interview_notes"] == "Domande sul carrello"
+    assert only_outcome["interview_kind"] == "tecnico"
+    cleared = client.put(url, headers=h, json={"kind": None, "outcome": None, "notes": None})
     assert cleared.status_code == 200 and cleared.json()["interview_kind"] is None
+    assert cleared.json()["interview_notes"] is None and cleared.json()["interview_kind_why"] is None
     db.expire_all()
     kinds = [e.kind for e in db.exec(select(ApplicationEvent).where(ApplicationEvent.application_id == app.id))]
     assert "esito_colloquio" in kinds

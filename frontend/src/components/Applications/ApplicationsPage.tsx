@@ -74,7 +74,7 @@ export default function ApplicationsPage({
   )
 
   const skeleton = (
-    <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_400px]">
+    <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_380px]">
       <div className="flex flex-col gap-2" aria-busy="true">
         {Array.from({ length: 6 }, (_, i) => (
           <Skeleton key={i} className="h-12 w-full" />
@@ -119,7 +119,7 @@ export default function ApplicationsPage({
         </div>
       )
     return (
-      <div className="grid min-h-0 flex-1 gap-4 lg:grid-cols-[minmax(0,1fr)_400px]">
+      <div className="grid min-h-0 flex-1 gap-4 lg:grid-cols-[minmax(0,1fr)_380px]">
         <ApplicationsTable
           apps={shown}
           selectedId={selected?.id ?? null}

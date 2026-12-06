@@ -1,16 +1,18 @@
 // Pagina di un'offerta (prototipo `P.offerta`, R8b): confronto con i dati noti, «rispetto al mercato», punti per
 // chiedere di più e la risposta. L'email si apre nel programma di posta: SearchJob non la invia.
-import { useQuery } from "@tanstack/react-query"
-import { Link, useNavigate } from "@tanstack/react-router"
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import { Link } from "@tanstack/react-router"
 import { Check } from "lucide-react"
 import { useState } from "react"
 
 import { type ApplicationOut, OffersService } from "@/client"
 import PageHeader from "@/components/Common/PageHeader"
 import { PageError, PageLoading } from "@/components/Common/PageState"
+import { parseNumberInput } from "@/components/Settings/numberInput"
 import { Button } from "@/components/ui/button"
 import { formatDate } from "@/lib/dates"
 import { K } from "@/lib/queryKeys"
+import OfferEditor from "./OfferEditor"
 import {
   askMore,
   mailtoLink,
@@ -33,16 +35,21 @@ export default function OfferPage({
   others: ApplicationOut[] // le altre candidature in stato «offerta»
   profileId: string
 }) {
-  const navigate = useNavigate()
   const [kind, setKind] = useState<ReplyKind | null>(null)
   const [until, setUntil] = useState("")
   const [edited, setEdited] = useState<string | null>(null)
+  const [editing, setEditing] = useState(false)
+  const [picked, setPicked] = useState<string | null>(null)
+  const [ralText, setRalText] = useState<string | null>(null)
+  const queryClient = useQueryClient()
+  const other = picked ?? others[0]?.id ?? ""
+  const ids = other ? [app.id, other] : [app.id]
   const cmp = useQuery({
-    queryKey: [K.offers, profileId, app.id],
+    queryKey: [K.offers, profileId, ids.join(",")],
     queryFn: () =>
       OffersService.compareOffers({
         path: { profile_id: profileId },
-        query: { ids: [app.id] },
+        query: { ids },
       }).then((r) => r.data),
   })
   const market = useQuery({
@@ -52,7 +59,23 @@ export default function OfferPage({
         (r) => r.data,
       ),
   })
-  const col = cmp.data?.columns[0]
+  const cols = cmp.data?.columns ?? []
+  const col = cols.find((c) => c.application_id === app.id)
+  const best = (cmp.data?.best ?? {}) as Record<string, string>
+  const filled = ROWS.filter((r) => cols.some((c) => r.value(c) !== "—"))
+  const empty = ROWS.filter((r) => !filled.includes(r))
+  const savedRal = col?.details?.ral as number | null | undefined
+  const ral = ralText ?? (savedRal != null ? String(savedRal) : "")
+  const parsedRal = parseNumberInput(ral)
+  const saveRal = useMutation({
+    mutationFn: () =>
+      OffersService.updateOffer({
+        path: { application_id: app.id },
+        body: { ral: "value" in parsedRal ? parsedRal.value : null },
+      }),
+    onSuccess: () => setRalText(null),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: [K.offers] }),
+  })
   const points = col ? askMore(col, market.data) : []
   const deadline = col?.details?.scadenza_risposta as string | null | undefined
   const text =
@@ -102,26 +125,28 @@ export default function OfferPage({
             Confronto
           </h2>
           <span className="flex-1 text-[13px] text-muted-foreground">
-            «non indicato» vuol dire che la fonte non lo dice
+            In evidenza il valore migliore di ogni voce
           </span>
+          <Button
+            size="sm"
+            variant="outline"
+            aria-expanded={editing}
+            onClick={() => setEditing(!editing)}
+          >
+            {editing ? "Chiudi i dati" : "Modifica i dati dell'offerta"}
+          </Button>
           <label className="sr-only" htmlFor="confronta-con">
             Confronta con
           </label>
           <select
             id="confronta-con"
-            value=""
+            value={other}
             disabled={others.length === 0}
-            onChange={(e) =>
-              e.target.value &&
-              navigate({
-                to: "/offerte",
-                search: { ids: `${app.id},${e.target.value}` },
-              })
-            }
+            onChange={(e) => setPicked(e.target.value)}
             className="border-input bg-background h-8 rounded-md border px-2 text-sm"
           >
             <option value="">
-              {others.length === 0 ? "Nessun'altra offerta" : "Confronta con…"}
+              {others.length === 0 ? "Nessun'altra offerta" : "Solo questa"}
             </option>
             {others.map((o) => (
               <option key={o.id} value={o.id}>
@@ -131,6 +156,15 @@ export default function OfferPage({
             ))}
           </select>
         </div>
+        {editing && col && (
+          <div className="border-b p-4">
+            <OfferEditor
+              appId={app.id}
+              details={col.details}
+              onClose={() => setEditing(false)}
+            />
+          </div>
+        )}
         {cmp.isError ? (
           <div className="p-4">
             <PageError
@@ -143,26 +177,82 @@ export default function OfferPage({
           <div className="p-4">
             <PageLoading />
           </div>
-        ) : col ? (
-          <dl className="divide-y divide-row-divider text-sm">
-            {ROWS.map((r) => {
-              const v = r.value(col)
-              const missing = v === "—"
-              return (
-                <div
-                  key={r.key}
-                  className="grid grid-cols-[176px_minmax(0,1fr)] gap-3 px-4 py-2"
+        ) : cols.length > 0 ? (
+          <>
+            <table className="w-full table-fixed text-sm">
+              <thead>
+                <tr className="border-b border-row-divider text-left text-[13px] text-muted-foreground">
+                  <th scope="col" className="w-44 px-4 py-2 font-normal">
+                    Voce
+                  </th>
+                  {cols.map((c) => (
+                    <th
+                      key={c.application_id}
+                      scope="col"
+                      className="px-4 py-2 font-semibold text-foreground"
+                    >
+                      {c.company ?? "Azienda"}
+                      {c.application_id === app.id && (
+                        <span className="font-normal text-muted-foreground">
+                          {" "}
+                          (questa)
+                        </span>
+                      )}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-row-divider">
+                {filled.map((r) => (
+                  <tr key={r.key}>
+                    <th
+                      scope="row"
+                      className="px-4 py-2 text-left font-normal text-muted-foreground"
+                    >
+                      {r.label}
+                    </th>
+                    {cols.map((c) => {
+                      const v = r.value(c)
+                      const top =
+                        cols.length > 1 &&
+                        v !== "—" &&
+                        best[r.key] === c.application_id
+                      return (
+                        <td
+                          key={c.application_id}
+                          data-best={top || undefined}
+                          className={
+                            top
+                              ? "bg-success-soft px-4 py-2 font-mono font-semibold text-success"
+                              : v === "—"
+                                ? "px-4 py-2 text-muted-foreground"
+                                : "px-4 py-2 font-mono"
+                          }
+                        >
+                          {v === "—" ? "non indicato" : v}
+                        </td>
+                      )
+                    })}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            {empty.length > 0 && (
+              <p className="flex flex-wrap items-center gap-x-2 gap-y-1 border-t border-row-divider px-4 py-3 text-[13px] text-muted-foreground">
+                <span>
+                  Non indicati nell'annuncio:{" "}
+                  {empty.map((r) => r.label.toLowerCase()).join(", ")}.
+                </span>
+                <button
+                  type="button"
+                  className="underline underline-offset-4"
+                  onClick={() => setEditing(true)}
                 >
-                  <dt className="text-muted-foreground">{r.label}</dt>
-                  <dd
-                    className={missing ? "text-muted-foreground" : "font-mono"}
-                  >
-                    {missing ? "non indicato" : v}
-                  </dd>
-                </div>
-              )
-            })}
-          </dl>
+                  Aggiungi i dati dell'offerta
+                </button>
+              </p>
+            )}
+          </>
         ) : null}
         <p className="p-4 pt-3 text-[13px] text-muted-foreground">
           Il netto è una stima dalla RAL, per confrontare: per il valore esatto
@@ -183,6 +273,50 @@ export default function OfferPage({
           )}
         </div>
         <div className="grid gap-2 p-4">
+          <form
+            className="flex flex-wrap items-end gap-2"
+            onSubmit={(e) => {
+              e.preventDefault()
+              if ("value" in parsedRal) saveRal.mutate()
+            }}
+          >
+            <div className="grid gap-1">
+              <label htmlFor="ral-offerta" className="text-sm font-medium">
+                RAL dell'offerta (€ lordi l'anno)
+              </label>
+              <input
+                id="ral-offerta"
+                inputMode="decimal"
+                value={ral}
+                onChange={(e) => setRalText(e.target.value)}
+                aria-invalid={"error" in parsedRal}
+                className="border-input bg-background h-8 w-44 rounded-md border px-2 font-mono text-sm"
+              />
+            </div>
+            <Button
+              type="submit"
+              size="sm"
+              variant="outline"
+              disabled={
+                saveRal.isPending ||
+                "error" in parsedRal ||
+                ralText === null ||
+                ralText === (savedRal != null ? String(savedRal) : "")
+              }
+            >
+              {saveRal.isPending ? "Salvo…" : "Salva la RAL"}
+            </Button>
+            {"error" in parsedRal && (
+              <span className="text-[13px] text-destructive">
+                {parsedRal.error}
+              </span>
+            )}
+            {saveRal.isError && (
+              <span className="text-[13px] text-destructive">
+                Non sono riuscito a salvare: riprova.
+              </span>
+            )}
+          </form>
           {market.isError ? (
             <p className="text-sm text-muted-foreground">
               Non riesco a leggere gli annunci raccolti.{" "}

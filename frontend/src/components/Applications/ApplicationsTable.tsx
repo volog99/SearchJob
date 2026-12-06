@@ -79,9 +79,9 @@ export default function ApplicationsTable({
           <thead className="sticky top-0 z-[1] bg-card">
             <tr className="border-b">
               <th className={HEAD}>Annuncio</th>
-              <th className={cn(HEAD, "w-[132px]")}>Stato</th>
-              <th className={cn(HEAD, "w-[168px]")}>Prossimo passo</th>
-              <th className={cn(HEAD, "w-[88px] text-right")}>Inviata</th>
+              <th className={cn(HEAD, "w-[100px]")}>Stato</th>
+              <th className={cn(HEAD, "w-[196px]")}>Prossimo passo</th>
+              <th className={cn(HEAD, "w-[96px] text-right")}>Inviata</th>
               <th className={cn(HEAD, "w-[88px]")}>Canale</th>
             </tr>
           </thead>
@@ -133,17 +133,23 @@ export default function ApplicationsTable({
                   </td>
                   <td className="px-3 py-2">
                     <div
-                      className={cn(
-                        "font-mono text-[13px]",
-                        step.urgent
-                          ? "font-semibold text-foreground"
-                          : "text-foreground-secondary",
-                      )}
+                      className="truncate text-[13px]"
+                      title={`${step.when}: ${step.what}`}
                     >
-                      {step.when}
-                    </div>
-                    <div className="line-clamp-2 text-[13px] leading-4 text-muted-foreground">
-                      {step.what}
+                      <span
+                        className={cn(
+                          "font-mono",
+                          step.urgent
+                            ? "font-semibold text-foreground"
+                            : "text-foreground-secondary",
+                        )}
+                      >
+                        {step.when}
+                      </span>
+                      <span className="text-muted-foreground">
+                        {" · "}
+                        {step.what}
+                      </span>
                     </div>
                   </td>
                   <td className="px-3 py-2 text-right font-mono text-[13px] whitespace-nowrap tabular-nums text-foreground-secondary">
@@ -155,7 +161,7 @@ export default function ApplicationsTable({
                         className="size-4 shrink-0 text-muted-foreground"
                         aria-hidden="true"
                       />
-                      <span className="truncate">{label}</span>
+                      <span className="whitespace-nowrap">{label}</span>
                     </span>
                   </td>
                 </tr>

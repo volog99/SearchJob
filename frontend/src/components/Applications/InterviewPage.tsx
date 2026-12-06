@@ -1,11 +1,16 @@
 // Pagina del colloquio (prototipo `P.colloquio`, R8b): testata con data e azioni, tipo di colloquio, domande probabili,
 // colonna con ciò che serve e, in fondo, «Dopo: com'è andata?» con l'esito, che finisce nel Registro delle attività.
-import { useMutation, useQueryClient } from "@tanstack/react-query"
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { Link } from "@tanstack/react-router"
 import { CalendarPlus } from "lucide-react"
 import { useState } from "react"
 
-import { type ApplicationOut, ApplicationsService } from "@/client"
+import {
+  type ApplicationOut,
+  ApplicationsService,
+  OffersService,
+} from "@/client"
+import InterviewSimulation from "@/components/Assistant/InterviewSimulation"
 import PageHeader from "@/components/Common/PageHeader"
 import { Button } from "@/components/ui/button"
 import useCustomToast from "@/hooks/useCustomToast"
@@ -14,7 +19,7 @@ import { K } from "@/lib/queryKeys"
 import { handleError } from "@/utils"
 import Debrief from "./Debrief"
 import { downloadIcs } from "./downloadIcs"
-import InterviewPrep, { useInterviewPrep } from "./InterviewPrep"
+import InterviewPrep, { PrepareHere, useInterviewPrep } from "./InterviewPrep"
 import { KINDS, kindLine, OUTCOMES } from "./interview"
 
 const Box = ({
@@ -44,6 +49,14 @@ export default function InterviewPage({
   const queryClient = useQueryClient()
   const { showSuccessToast, showErrorToast } = useCustomToast()
   const prep = useInterviewPrep(app.id)
+  const contacts = useQuery({
+    queryKey: [K.offerContacts, app.id],
+    queryFn: () =>
+      OffersService.offerContacts({ path: { application_id: app.id } }).then(
+        (r) => r.data,
+      ),
+  })
+  const callers = contacts.data ?? []
   const [why, setWhy] = useState(app.interview_kind_why ?? "")
   const [notes, setNotes] = useState(app.interview_notes ?? "")
   const save = useMutation({
@@ -94,6 +107,11 @@ export default function InterviewPage({
           .join(" · ")}
         actions={
           <>
+            <InterviewSimulation
+              appId={app.id}
+              label="Simula 10 minuti"
+              size="default"
+            />
             <Button
               variant="outline"
               disabled={!app.interview_at}
@@ -128,7 +146,7 @@ export default function InterviewPage({
             <div
               role="radiogroup"
               aria-labelledby="tipo-colloquio"
-              className="flex flex-wrap gap-2"
+              className="inline-flex max-w-full flex-wrap overflow-hidden rounded-md border"
             >
               {KINDS.map(([value, label]) => (
                 <Button
@@ -136,6 +154,7 @@ export default function InterviewPage({
                   type="button"
                   role="radio"
                   size="sm"
+                  className="rounded-none border-0"
                   aria-checked={app.interview_kind === value}
                   variant={app.interview_kind === value ? "default" : "outline"}
                   disabled={save.isPending}
@@ -175,7 +194,7 @@ export default function InterviewPage({
               </p>
             )}
           </Box>
-          <InterviewPrep appId={app.id} prep={prep} />
+          <InterviewPrep prep={prep} />
           <Box title="Dopo: com'è andata?" id="dopo">
             <div
               role="radiogroup"
@@ -234,7 +253,35 @@ export default function InterviewPage({
         </div>
         <div className="flex min-w-0 flex-col gap-4">
           <Box title="Chi chiama">
-            {app.recipient ? (
+            {callers.length > 0 ? (
+              <ul className="grid gap-2 text-sm">
+                {callers.map((c) => (
+                  <li key={c.id} className="[overflow-wrap:anywhere]">
+                    <b className="font-medium">{c.name}</b>
+                    <br />
+                    {c.email && (
+                      <a
+                        href={`mailto:${c.email}`}
+                        className="underline underline-offset-4"
+                      >
+                        {c.email}
+                      </a>
+                    )}
+                    {c.phone && (
+                      <>
+                        {" · "}
+                        <a
+                          href={`tel:${c.phone}`}
+                          className="underline underline-offset-4"
+                        >
+                          {c.phone}
+                        </a>
+                      </>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            ) : app.recipient ? (
               <p className="[overflow-wrap:anywhere]">{app.recipient}</p>
             ) : (
               <p className="text-[13px] text-muted-foreground">
@@ -250,9 +297,10 @@ export default function InterviewPage({
                 ))}
               </ul>
             ) : (
-              <p className="text-[13px] text-muted-foreground">
-                Niente per ora. Premi «Prepara» per sapere cosa chiedere prima.
-              </p>
+              <PrepareHere
+                prep={prep}
+                what="Niente per ora: preparo cosa chiedere prima."
+              />
             )}
           </Box>
           <Box title="Domande da fare tu">
@@ -263,9 +311,10 @@ export default function InterviewPage({
                 ))}
               </ul>
             ) : (
-              <p className="text-[13px] text-muted-foreground">
-                Compaiono dopo «Prepara».
-              </p>
+              <PrepareHere
+                prep={prep}
+                what="Le preparo dall'annuncio e dallo stipendio."
+              />
             )}
           </Box>
           <Box title="A portata di mano">
