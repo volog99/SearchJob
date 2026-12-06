@@ -161,7 +161,13 @@ jobs:
           cd frontend && bun install --frozen-lockfile && bunx playwright install ${{ runner.os == 'Linux' && '--with-deps' || '' }} chromium
           cd ../backend && uv sync --quiet && uv run playwright install chromium  # quello del backend, se diverso
       - name: E2E isolati
-        run: scripts/e2e.sh --retries=0 --workers=${{ github.event.inputs.workers || 4 }} --shard=${{ matrix.parte }}/3
+        run: |
+          if [ "$RUNNER_OS" = Windows ]; then
+            netsh int ipv4 show dynamicport tcp
+            (while true; do echo "$(date +%T) tw=$(netstat -ano | grep -c TIME_WAIT) est=$(netstat -ano | grep -c ESTABLISHED)" >> "$RUNNER_TEMP/net.log"; sleep 3; done) &
+            trap 'echo "DIAGNOSI massimo TIME_WAIT: $(sed "s/.*tw=\([0-9]*\).*/\1/" "$RUNNER_TEMP/net.log" | sort -n | tail -1) massimo ESTABLISHED: $(sed "s/.*est=\([0-9]*\).*/\1/" "$RUNNER_TEMP/net.log" | sort -n | tail -1)"' EXIT
+          fi
+          scripts/e2e.sh --retries=0 --workers=${{ github.event.inputs.workers || 4 }} --shard=${{ matrix.parte }}/3
       - name: Pagine dei test falliti
         if: failure()
         uses: actions/upload-artifact@v4
