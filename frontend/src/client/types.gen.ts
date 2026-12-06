@@ -14611,6 +14611,36 @@ export type applicationsPutMailResponses = {
 
 export type applicationsPutMailResponse = applicationsPutMailResponses[keyof applicationsPutMailResponses];
 
+export type applicationsDeleteMailData = {
+    body?: never;
+    path: {
+        /**
+         * Address
+         */
+        address: string;
+    };
+    query?: never;
+    url: '/api/v1/settings/mail/{address}';
+};
+
+export type applicationsDeleteMailErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type applicationsDeleteMailError = applicationsDeleteMailErrors[keyof applicationsDeleteMailErrors];
+
+export type applicationsDeleteMailResponses = {
+    /**
+     * Successful Response
+     */
+    200: Message;
+};
+
+export type applicationsDeleteMailResponse = applicationsDeleteMailResponses[keyof applicationsDeleteMailResponses];
+
 export type applicationsVerifyMailData = {
     body?: never;
     path: {
