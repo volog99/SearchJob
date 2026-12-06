@@ -167,6 +167,12 @@ GUARDS = [
     Guard("finestra-collaudo-f2", "searchjob/collaudo/shots.py",
           "not path.is_relative_to(store.registry().resolve()) or ", "",
           "tests/collaudo/test_shots.py::test_link_out_of_registry_rejected"),
+    Guard("finestra-collaudo-f4", "../scripts/collaudo.py",
+          "not f.name.startswith(KEY_FILE)", "True",
+          "tests/scripts/test_collaudo_cli.py::test_copia_zip_without_key"),
+    Guard("finestra-collaudo-f4", "../scripts/collaudo.py",
+          '"nota": "",', '"nota": str(((st or {}).get("carlo") or {}).get("nota") or ""),',
+          "tests/scripts/test_collaudo_cli.py::test_pubblica_schema_and_no_spy"),
 ]
 
 
