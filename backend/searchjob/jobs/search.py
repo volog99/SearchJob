@@ -22,7 +22,14 @@ from searchjob.jobs.contacts import save_contacts
 from searchjob.jobs.dedup import KnownJobs, upsert_jobs
 from searchjob.jobs.geo import distance_km
 from searchjob.jobs.manual import USER_AGENT
-from searchjob.jobs.models import Job, JobMatch, JobPosting, SearchRun, Source
+from searchjob.jobs.models import (
+    Job,
+    JobMatch,
+    JobPosting,
+    SearchRun,
+    Source,
+    is_listing,
+)
 from searchjob.jobs.rules import hard_exclusions
 from searchjob.jobs.saved_search import SavedSearch
 from searchjob.jobs.score import deep_analyze, score_batch
@@ -499,7 +506,7 @@ def _precompute_commute(session: Session, profile: Any) -> None:
     from searchjob.commute.service import precompute
 
     try:
-        jobs = session.exec(select(Job).where(Job.profile_id == profile.id, Job.source != "spontanea")).all()
+        jobs = session.exec(select(Job).where(Job.profile_id == profile.id, is_listing())).all()
         precompute(session, profile, [JobPosting.model_validate(j.data or {}) for j in jobs])
     except Exception:  # noqa: BLE001 - il tragitto è un di più: la ricerca resta riuscita
         session.rollback()

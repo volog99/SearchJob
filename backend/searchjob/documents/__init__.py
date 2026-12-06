@@ -26,6 +26,20 @@ def scan_reader(session: Session, profile_id: uuid.UUID) -> ScanReader | None:
     return reader(session, profile_id)
 
 
+def private_reader(session: Session, profile_id: uuid.UUID, *, cloud_ok: bool = False) -> ScanReader | None:
+    """Lettore per la foto di un utente: sul PC; il cloud solo con `cloud_ok` (conferma esplicita, ogni volta)."""
+    from searchjob.documents.vision import private_reader as reader
+
+    return reader(session, profile_id, cloud_ok=cloud_ok)
+
+
+def cloud_reading_possible(session: Session, profile_id: uuid.UUID) -> bool:
+    """Un modello cloud con la visione potrebbe leggere la foto, dopo la conferma dell'utente."""
+    from searchjob.documents.vision import cloud_reading_possible as possible
+
+    return possible(session, profile_id)
+
+
 def reserved_kind(doc: Document) -> str | None:
     """«identita» se riconosciuto d'identità sul PC, «dubbio» se nel dubbio o in attesa di conferma, altrimenti None:
     finché non è archiviato, il nome del file di un documento così non si mostra a un'AI in cloud."""
@@ -70,5 +84,5 @@ def ask_consent(doc: Any, kind: str, provider: str) -> None:
     ask(doc, kind, provider)
 
 
-__all__ = ["CONSENT_PENDING", "CONSENT_PHASE", "IDENTITY_LABEL", "ScanReader", "ask_consent", "document_text",
-           "is_edc", "is_large_image", "scan_reader", "sensitivity"]
+__all__ = ["CONSENT_PENDING", "CONSENT_PHASE", "IDENTITY_LABEL", "ScanReader", "ask_consent", "cloud_reading_possible",
+           "document_text", "is_edc", "is_large_image", "private_reader", "scan_reader", "sensitivity"]

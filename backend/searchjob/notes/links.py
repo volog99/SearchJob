@@ -11,6 +11,7 @@ from typing import Literal
 from pydantic import BaseModel
 from sqlmodel import Session, col, select
 
+from searchjob.jobs.models import is_listing
 from searchjob.notes.models import Note, NoteLink
 
 Kind = Literal["job", "application", "contact"]
@@ -116,7 +117,7 @@ def targets(session: Session, profile_id: uuid.UUID, q: str) -> list[dict]:
         return all(w in text.lower() for w in words)
 
     out: list[dict] = []
-    jobs = {j.id: j for j in session.exec(select(Job).where(Job.profile_id == profile_id, Job.source != "spontanea"))}
+    jobs = {j.id: j for j in session.exec(select(Job).where(Job.profile_id == profile_id, is_listing()))}
     for job in jobs.values():
         label = " — ".join(x for x in ((job.data or {}).get("title"), (job.data or {}).get("company")) if x)
         if label and hit(label):

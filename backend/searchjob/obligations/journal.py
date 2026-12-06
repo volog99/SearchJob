@@ -11,6 +11,7 @@ from typing import Any
 from pydantic import BaseModel
 from sqlmodel import Session, col, select
 
+from searchjob.applications import outside_channel_label
 from searchjob.applications.models import Application, ApplicationEvent
 from searchjob.core import clock
 from searchjob.courses.models import CourseTaken
@@ -53,9 +54,13 @@ def journal(session: Session, profile: Any, start: date, end: date, saved_jobs: 
         data = (jobs[a.job_id].data if a.job_id in jobs else None) or {}
         who = data.get("company") or data.get("title") or "Azienda non indicata"
         if (d := _day(a.sent_at)) and start <= d <= end:
-            kind = "Candidatura spontanea" if a.kind == "spontaneous" else "Candidatura"
-            rows.append(JournalRow(day=d, kind=kind, who=who, channel={"email": "email", "form": "modulo online"}.get(
-                a.channel, a.channel), outcome=_STATUS.get(a.status, a.status), link=data.get("url")))
+            if label := outside_channel_label(a.channel):  # fatta fuori da SearchJob, segnata dall'utente
+                rows.append(JournalRow(day=d, kind="Candidatura fatta fuori", who=who, channel=label,
+                                       outcome="segnata da te", link=data.get("url")))
+            else:
+                kind = "Candidatura spontanea" if a.kind == "spontaneous" else "Candidatura"
+                rows.append(JournalRow(day=d, kind=kind, who=who, channel={"email": "email", "form": "modulo online"}.get(
+                    a.channel, a.channel), outcome=_STATUS.get(a.status, a.status), link=data.get("url")))
         if (d := _day(a.followup_sent_at)) and start <= d <= end:
             rows.append(JournalRow(day=d, kind="Sollecito", who=who, channel="email", outcome="inviato",
                                    link=data.get("url")))
@@ -70,6 +75,12 @@ def journal(session: Session, profile: Any, start: date, end: date, saved_jobs: 
             data = (jobs[by_app[e.application_id].job_id].data if by_app[e.application_id].job_id in jobs else None) or {}
             rows.append(JournalRow(day=d, kind="Risposta", who=data.get("company") or data.get("title") or
                                    "Azienda non indicata", channel="email", outcome=_REPLY[e.kind], link=data.get("url")))
+    for job in session.exec(select(Job).where(Job.profile_id == profile.id, Job.source == "manuale")):
+        if (d := _day(job.created_at)) and start <= d <= end:  # annuncio che l'utente ha aggiunto a mano
+            data = job.data or {}
+            rows.append(JournalRow(day=d, kind="Annuncio aggiunto a mano", who=data.get("company")
+                                   or data.get("title") or "Azienda non indicata", channel="inserimento a mano",
+                                   outcome="aggiunto", link=data.get("url") or job.url))
     if saved_jobs:
         for match, job in session.exec(select(JobMatch, Job).where(JobMatch.profile_id == profile.id,
                                                                    JobMatch.job_id == Job.id,

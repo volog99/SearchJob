@@ -121,3 +121,23 @@ def improve(data: bytes, extraction: Extraction, image: bool, read: ScanReader) 
         if text:
             pages[index], changed = text, True
     return "\n\n".join(p for p in pages if p).strip() if changed else extraction.text
+
+
+def private_reader(session: Session, profile_id: uuid.UUID, *, cloud_ok: bool = False) -> ScanReader | None:
+    """Lettore per una foto caricata dall'utente (può mostrare altro oltre al testo): di norma solo un modello sul PC
+    (None se non c'è). Con `cloud_ok` (conferma esplicita, valida per questa lettura soltanto) anche il cloud, come
+    per i documenti d'identità: due conferme su un documento nuovo. Errore R8-7."""
+    if cloud_ok:
+        doc = uuid.uuid4()
+        consents = (Consent("identita", doc), Consent("immagine", doc))
+        return lambda image, ocr_text: read_image(session, profile_id, image, ocr_text, label="foto", data=Data.IDENTITY_IMAGE,
+                                                  consents=consents, document_id=doc)
+    if not available(session, profile_id, Data.IDENTITY_IMAGE):
+        return None
+    return lambda image, ocr_text: read_image(session, profile_id, image, ocr_text, label="foto",
+                                              data=Data.IDENTITY_IMAGE)
+
+
+def cloud_reading_possible(session: Session, profile_id: uuid.UUID) -> bool:
+    """Sul PC nessuno legge la foto ma un modello cloud con la visione sì, dopo la conferma dell'utente."""
+    return available(session, profile_id, Data.PUBLIC_IMAGE) and not available(session, profile_id, Data.IDENTITY_IMAGE)

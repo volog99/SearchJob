@@ -26,6 +26,7 @@ import { formatDate } from "@/lib/dates"
 import { downloadDocument } from "@/lib/download"
 import { errorText } from "@/lib/errorText"
 import { K } from "@/lib/queryKeys"
+import LetterEditor from "./LetterEditor"
 
 const ROLES: Record<string, string> = {
   cv: "CV",
@@ -96,7 +97,21 @@ function Row({ label, children }: { label: string; children: ReactNode }) {
   )
 }
 
-function Material({ preview }: { preview: ApplicationPreviewOut }) {
+function Material({
+  preview,
+  applicationId,
+  editing,
+  onEdit,
+  onSaved,
+  onCancel,
+}: {
+  preview: ApplicationPreviewOut
+  applicationId: string
+  editing: boolean
+  onEdit: () => void
+  onSaved: (out: ApplicationOut) => void
+  onCancel: () => void
+}) {
   const form = preview.channel === "form"
   return (
     <dl className="flex min-w-0 flex-col gap-3 text-sm">
@@ -123,25 +138,46 @@ function Material({ preview }: { preview: ApplicationPreviewOut }) {
           )}
         </dd>
       </Row>
-      {preview.subject && (
-        <Row label="Oggetto">
-          <dd>{preview.subject}</dd>
-        </Row>
+      {editing ? (
+        <LetterEditor
+          key={preview.id}
+          applicationId={applicationId}
+          previewId={preview.id}
+          subject={preview.subject}
+          body={preview.body}
+          onSaved={onSaved}
+          onCancel={onCancel}
+        />
+      ) : (
+        <>
+          {preview.subject && (
+            <Row label="Oggetto">
+              <dd>{preview.subject}</dd>
+            </Row>
+          )}
+          <Row
+            label={
+              form
+                ? "Lettera caricata nel modulo"
+                : "Testo dell'email (lettera di presentazione)"
+            }
+          >
+            <dd
+              className="max-h-64 overflow-y-auto rounded-md border border-border bg-surface-2 p-3 whitespace-pre-line"
+              data-testid="anteprima-testo"
+            >
+              {preview.body}
+            </dd>
+            {!form && (
+              <dd className="mt-2">
+                <Button variant="outline" size="sm" onClick={onEdit}>
+                  Modifica titolo e lettera
+                </Button>
+              </dd>
+            )}
+          </Row>
+        </>
       )}
-      <Row
-        label={
-          form
-            ? "Lettera caricata nel modulo"
-            : "Testo dell'email (lettera di presentazione)"
-        }
-      >
-        <dd
-          className="max-h-64 overflow-y-auto rounded-md border border-border bg-surface-2 p-3 whitespace-pre-line"
-          data-testid="anteprima-testo"
-        >
-          {preview.body}
-        </dd>
-      </Row>
       <Row label={form ? "File caricati nel modulo" : "Allegati"}>
         <dd>
           <Files preview={preview} />
@@ -239,6 +275,7 @@ export default function SendPreviewDialog({
   const current = after ?? app
   const sending = useRef(false) // doppio clic: «disabled» arriva solo al render successivo
   const preview = current?.status === "anteprima" ? current.preview : null
+  const [editing, setEditing] = useState(false) // titolo e lettera in modifica: «Conferma» aspetta il salvataggio
   const send = useMutation({
     mutationFn: (previewId: string) =>
       ApplicationsService.send({
@@ -314,7 +351,19 @@ export default function SendPreviewDialog({
             <AlertDescription>{errorText(send.error)}</AlertDescription>
           </Alert>
         )}
-        {preview && <Material preview={preview} />}
+        {preview && (
+          <Material
+            preview={preview}
+            applicationId={String(current?.id)}
+            editing={editing}
+            onEdit={() => setEditing(true)}
+            onSaved={(out) => {
+              setAfter(out) // l'anteprima nuova: «Conferma» cita il suo id
+              setEditing(false)
+            }}
+            onCancel={() => setEditing(false)}
+          />
+        )}
         {current && !preview && <Outcome app={current} />}
         <DialogFooter>
           {canConfirm ? (
@@ -324,7 +373,7 @@ export default function SendPreviewDialog({
               </Button>
               <Button
                 onClick={sendOnce}
-                disabled={send.isPending || !preview}
+                disabled={send.isPending || !preview || editing}
                 className="min-w-32"
               >
                 {send.isPending ? "Invio…" : "Conferma"}

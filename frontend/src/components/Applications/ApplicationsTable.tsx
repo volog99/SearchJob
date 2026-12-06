@@ -2,7 +2,7 @@
 // stato come StatusBadge e «Conferma invio» per le bozze pronte; «Dettagli» apre il pannello laterale.
 import { useMutation, useQueryClient } from "@tanstack/react-query"
 import type { ColumnDef } from "@tanstack/react-table"
-import { FileText, Mail } from "lucide-react"
+import { FileText, Mail, UserRound } from "lucide-react"
 
 import { type ApplicationOut, ApplicationsService } from "@/client"
 import {
@@ -12,8 +12,10 @@ import {
 import StatusBadge from "@/components/Common/StatusBadge"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import { formatDateTime } from "@/lib/dates"
+import { formatDate } from "@/lib/dates"
 import { K } from "@/lib/queryKeys"
+import { outsideChannelLabel } from "./eventLog"
+import { nextStep } from "./nextStep"
 
 const CHANNEL: Record<string, [typeof Mail, string]> = {
   email: [Mail, "Posta"],
@@ -66,7 +68,7 @@ export default function ApplicationsTable({
       header: "Inviata il",
       cell: ({ row }) => (
         <span className="font-mono text-[13px] whitespace-nowrap text-foreground-secondary tabular-nums">
-          {row.original.sent_at ? formatDateTime(row.original.sent_at) : "—"}
+          {row.original.sent_at ? formatDate(row.original.sent_at) : "—"}
         </span>
       ),
     },
@@ -74,10 +76,10 @@ export default function ApplicationsTable({
       accessorKey: "channel",
       header: "Canale",
       cell: ({ row }) => {
-        const [Icon, label] = CHANNEL[row.original.channel ?? ""] ?? [
-          Mail,
-          row.original.channel ?? "—",
-        ]
+        const channel = row.original.channel ?? ""
+        const [Icon, label] = row.original.self_reported
+          ? [UserRound, outsideChannelLabel(channel)]
+          : (CHANNEL[channel] ?? [Mail, channel || "—"])
         return (
           <span className="flex items-center gap-1.5 text-[13px]">
             <Icon className="size-4 text-muted-foreground" aria-hidden="true" />
@@ -96,7 +98,10 @@ export default function ApplicationsTable({
       header: "Stato",
       cell: ({ row }) => (
         <span className="flex items-center gap-2">
-          <StatusBadge status={row.original.status} />
+          <StatusBadge
+            status={row.original.status}
+            selfReported={row.original.self_reported}
+          />
           {row.original.status === "anteprima" && (
             <Button size="sm" onClick={() => onPreview(row.original)}>
               Rivedi e invia
@@ -115,11 +120,20 @@ export default function ApplicationsTable({
       ),
     },
     {
+      id: "prossimo-passo",
+      header: "Prossimo passo",
+      cell: ({ row }) => (
+        <span className="text-[13px] text-foreground-secondary">
+          {nextStep(row.original)}
+        </span>
+      ),
+    },
+    {
       id: "actions",
       header: "",
       cell: ({ row }) => (
         <Button
-          variant="ghost"
+          variant="outline"
           size="sm"
           aria-label={`Dettagli ${row.original.title ?? "annuncio"}`}
           onClick={() => onOpen(row.original.id)}
