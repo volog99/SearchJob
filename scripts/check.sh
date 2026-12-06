@@ -19,9 +19,15 @@ $py -I scripts/controlla_mappa.py $MAPPA_OPZIONI
 # pytest in parallelo (pytest-xdist): un processo per CPU, ognuno con la sua cartella e il suo database (conftest.py).
 # loadfile: i test di un file restano nello stesso processo e nel loro ordine, come in serie (fixture di modulo).
 # --durations e faulthandler_timeout: i 5 test più lenti e lo stack di un test fermo da più di 2 minuti.
-(cd backend && uv run ruff check searchjob tests && uv run pytest -q -n auto --dist loadfile --durations=5 -o faulthandler_timeout=120)
+# SKIP_PYTEST=1 e SKIP_MUTAZIONI=1: la CI li fa in job a parte, in parti (PYTEST_PARTE, MUTAZIONI_PARTE)
+(cd backend && uv run ruff check searchjob tests)
+if [ -z "${SKIP_PYTEST:-}" ]; then
+  (cd backend && uv run pytest -q -n auto --dist loadfile --durations=5 -o faulthandler_timeout=120)
+fi
 # guardie di sicurezza tolte apposta: il loro test deve fallire (errori 8, 48, 642). Dopo pytest: modifica i sorgenti
-(cd backend && uv run python ../scripts/mutazioni.py)
+if [ -z "${SKIP_MUTAZIONI:-}" ]; then
+  (cd backend && uv run python ../scripts/mutazioni.py)
+fi
 scripts/mypy.sh  # errori di tipo: mai più di backend/mypy-base.txt
 scripts/e2e-schemi.sh  # schemi E2E fragili (errori 319-320)
 node scripts/design/colori.mjs --conta  # colori scritti nei componenti: il numero non cresce (spec ridisegno §2.5)
