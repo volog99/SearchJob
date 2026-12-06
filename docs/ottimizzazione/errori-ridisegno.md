@@ -36,6 +36,13 @@ Colonne: `| # | Errore | Gravità | Fase/Task | Regola applicata |`.
 
 ## R5
 
+| R5-1 | Il flusso in diretta degli eventi di ricerca controllava il proprietario dentro il generatore: lo stato 200 era già partito e un altro utente riceveva un flusso vuoto invece di 404 | Grave | R5 | Un flusso SSE controlla il proprietario in una dipendenza della rotta (`dependencies=[Depends(...)]`), prima che parta la risposta [controllata da `backend/tests/jobs/test_ricerche_r5.py` e dalla mutazione «errori-r5» in `scripts/mutazioni.py`] |
+| R5-2 | Due gruppi di rotte con lo stesso tag davano metodi doppi nel client generato (`searchesSearchEstimate2`): ogni chiamata dal frontend andava riscritta | Banale | R5 | Un router incluso in un altro non ha tag propri se il router padre li ha già; dopo ogni rotta nuova si rigenera il client e si cerca `2(` nei nomi dei metodi [scritta: nessun controllo vede i nomi doppi] |
+| R5-3 | Cancellando un componente (`SavedSearchTabs.tsx`) è rimasto un import in un file che non c'entrava (`TopJobs.tsx` prendeva `newLabel`): rosso al primo giro del lint | Banale | R5 | Prima di cancellare un file si cerca il suo nome in `frontend/src` e `frontend/tests` (`grep -rn "<NomeFile>" frontend`) e gli export usati altrove si spostano prima [controllata da `tsc` e biome in CI] |
+| R5-4 | `git add -A` ha preso `frontend/.tanstack/` (file temporaneo del router) e l'ho tolto con un secondo commit | Banale | R5 | Si aggiungono sempre i percorsi (`git add frontend/src frontend/tests backend docs scripts`), mai `-A` o `.`; dopo `git add` si guarda `git status --short` [scritta: la cartella non è nel `.gitignore`] |
+| R5-5 | `ollama ps` accende il servizio se è spento: dopo averlo fermato per le schermate è ripartito e un E2E sarebbe girato con Ollama acceso | Medio | R5 | Per sapere se Ollama è acceso si usa `tasklist \| findstr -i ollama`, mai `ollama ps`; a fine lavoro lo si riaccende una volta sola e si controlla con `ollama list` [scritta: dipende dal PC della regia] |
+| R5-6 | Lo script di schermate cancellava le attività dal database ma l'app mostrava ancora «Ricerca rimandata»: l'attività era stata creata dall'app stessa e un'attività finita resta in elenco 2 minuti | Banale | R5 | Per riportare lo stato pulito si usa la rotta dell'app (`POST /tasks/{id}/stop`) e si aspettano i 2 minuti, non si tocca il database [scritta: riguarda solo gli script di cattura] |
+
 ## R6
 
 ## R7
