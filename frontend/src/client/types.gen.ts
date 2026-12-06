@@ -1279,6 +1279,46 @@ export type AtsReport = {
 };
 
 /**
+ * AvvisiOut
+ */
+export type AvvisiOut = {
+    /**
+     * Da Fare
+     */
+    da_fare: Array<Avviso>;
+    /**
+     * Notizie
+     */
+    notizie: Array<Notizia>;
+    /**
+     * Non Lette
+     */
+    non_lette: number;
+};
+
+/**
+ * Avviso
+ */
+export type Avviso = {
+    /**
+     * Kind
+     */
+    kind: string;
+    /**
+     * Group
+     */
+    group: string;
+    /**
+     * Title
+     */
+    title: string;
+    /**
+     * Link
+     */
+    link: string;
+};
+
+/**
  * BackupIn
  */
 export type BackupIn = {
@@ -6114,6 +6154,40 @@ export type Notification = {
 };
 
 /**
+ * Notizia
+ */
+export type Notizia = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Kind
+     */
+    kind: string;
+    /**
+     * Title
+     */
+    title: string;
+    /**
+     * Body
+     */
+    body?: string | null;
+    /**
+     * Link
+     */
+    link?: string | null;
+    /**
+     * Read
+     */
+    read: boolean;
+    /**
+     * Created At
+     */
+    created_at: string;
+};
+
+/**
  * ObligationDue
  */
 export type ObligationDue = {
@@ -7112,6 +7186,18 @@ export type QuickSearchOut = {
      * Contacts
      */
     contacts: Array<Hit>;
+    /**
+     * Applications
+     */
+    applications?: Array<Hit>;
+    /**
+     * Sections
+     */
+    sections?: Array<SectionHit>;
+    /**
+     * When
+     */
+    when?: string | null;
 };
 
 /**
@@ -7631,6 +7717,20 @@ export type SearchRun = {
      * Status
      */
     status?: string;
+};
+
+/**
+ * SectionHit
+ */
+export type SectionHit = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Title
+     */
+    title: string;
 };
 
 /**
@@ -8622,6 +8722,52 @@ export type UploadedDocument = {
      * Testo non leggibile: l'Archivio offre «Inserisci i dati a mano» (il frontend non confronta testi).
      */
     readonly needs_manual: boolean;
+};
+
+/**
+ * UserActionIn
+ */
+export type UserActionIn = {
+    /**
+     * Kind
+     */
+    kind: string;
+    /**
+     * Label
+     */
+    label: string;
+    /**
+     * Payload
+     */
+    payload?: {
+        [key: string]: unknown;
+    };
+};
+
+/**
+ * UserActionOut
+ */
+export type UserActionOut = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Kind
+     */
+    kind: string;
+    /**
+     * Label
+     */
+    label: string;
+    /**
+     * Created At
+     */
+    created_at: string;
+    /**
+     * Undone
+     */
+    undone: boolean;
 };
 
 /**
@@ -16327,6 +16473,36 @@ export type dashboardReadDashboardResponses = {
 
 export type dashboardReadDashboardResponse = dashboardReadDashboardResponses[keyof dashboardReadDashboardResponses];
 
+export type dashboardReadAvvisiData = {
+    body?: never;
+    path: {
+        /**
+         * Profile Id
+         */
+        profile_id: string;
+    };
+    query?: never;
+    url: '/api/v1/profiles/{profile_id}/avvisi';
+};
+
+export type dashboardReadAvvisiErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type dashboardReadAvvisiError = dashboardReadAvvisiErrors[keyof dashboardReadAvvisiErrors];
+
+export type dashboardReadAvvisiResponses = {
+    /**
+     * Successful Response
+     */
+    200: AvvisiOut;
+};
+
+export type dashboardReadAvvisiResponse = dashboardReadAvvisiResponses[keyof dashboardReadAvvisiResponses];
+
 export type notesReadNoteData = {
     body?: never;
     path: {
@@ -18175,6 +18351,98 @@ export type collaudoCollaudoStreamResponses = {
      */
     200: unknown;
 };
+
+export type useractionsListUserActionsData = {
+    body?: never;
+    path: {
+        /**
+         * Profile Id
+         */
+        profile_id: string;
+    };
+    query?: never;
+    url: '/api/v1/profiles/{profile_id}/user-actions';
+};
+
+export type useractionsListUserActionsErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type useractionsListUserActionsError = useractionsListUserActionsErrors[keyof useractionsListUserActionsErrors];
+
+export type useractionsListUserActionsResponses = {
+    /**
+     * Response Useractions-List User Actions
+     *
+     * Successful Response
+     */
+    200: Array<UserActionOut>;
+};
+
+export type useractionsListUserActionsResponse = useractionsListUserActionsResponses[keyof useractionsListUserActionsResponses];
+
+export type useractionsRegisterUserActionData = {
+    body: UserActionIn;
+    path: {
+        /**
+         * Profile Id
+         */
+        profile_id: string;
+    };
+    query?: never;
+    url: '/api/v1/profiles/{profile_id}/user-actions';
+};
+
+export type useractionsRegisterUserActionErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type useractionsRegisterUserActionError = useractionsRegisterUserActionErrors[keyof useractionsRegisterUserActionErrors];
+
+export type useractionsRegisterUserActionResponses = {
+    /**
+     * Successful Response
+     */
+    200: UserActionOut;
+};
+
+export type useractionsRegisterUserActionResponse = useractionsRegisterUserActionResponses[keyof useractionsRegisterUserActionResponses];
+
+export type useractionsUndoUserActionData = {
+    body?: never;
+    path: {
+        /**
+         * Action Id
+         */
+        action_id: string;
+    };
+    query?: never;
+    url: '/api/v1/user-actions/{action_id}/undo';
+};
+
+export type useractionsUndoUserActionErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type useractionsUndoUserActionError = useractionsUndoUserActionErrors[keyof useractionsUndoUserActionErrors];
+
+export type useractionsUndoUserActionResponses = {
+    /**
+     * Successful Response
+     */
+    200: UserActionOut;
+};
+
+export type useractionsUndoUserActionResponse = useractionsUndoUserActionResponses[keyof useractionsUndoUserActionResponses];
 
 export type privateCreateUserData = {
     body: PrivateUserCreate;
