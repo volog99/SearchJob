@@ -48,7 +48,7 @@ export default function Totals({
       {cards.map(([label, t], i) => (
         <div
           key={label}
-          className="animate-list-in flex flex-col justify-between gap-1 px-5 py-4 sm:min-h-24"
+          className="animate-list-in flex flex-col justify-between gap-0.5 px-4 py-2 sm:min-h-24 sm:gap-1 sm:px-5 sm:py-4"
           style={{ "--i": i } as React.CSSProperties}
         >
           <span className="text-sm font-medium text-muted-foreground">
@@ -56,7 +56,7 @@ export default function Totals({
           </span>
           <CountUp
             value={t.value}
-            className="font-mono text-[32px] leading-9 font-semibold"
+            className="font-mono text-[22px] leading-7 font-semibold sm:text-[32px] sm:leading-9"
           />
           <Change value={t.change} />
         </div>
