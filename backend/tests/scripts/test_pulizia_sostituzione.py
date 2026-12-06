@@ -101,7 +101,8 @@ def test_an_index_that_lists_data_or_env_is_refused(tmp_path: Path, dest: Path) 
     _version(dest, "v1", {"backend/a.py": "a = 1\n"})
     before = _user_data(dest)
     for bad in (["data/searchjob.db"], [".env"], ["Data/searchjob.db"], [".ENV"], ["C:/x.txt"], ["..\\..\\x.txt"],
-                ["/etc/x"], ["a/../../x"]):
+                ["/etc/x"], ["a/../../x"], ["./data/x"], ["data./x"], ["data /x"], ["DATA. /searchjob.db"], [".env."],
+                ["a//b"], ["a/./b"]):  # Windows toglie punti e spazi finali: `data.` è `data`
         index = json.loads((dest / INDEX).read_text(encoding="utf-8"))
         (dest / INDEX).write_text(json.dumps(index | {"file": index["file"] + bad}), encoding="utf-8")
         with pytest.raises(ps.Refused, match="data"):
@@ -258,3 +259,69 @@ def test_exit_codes_tell_the_launcher_what_happened() -> None:
 
     assert raising(ps.Refused("no"))(None) == 2 and raising(ps.AppOpen("aperto"))(None) == 3
     assert raising(ps.Incomplete("nuova in uso"))(None) == 4 and raising(ps.Broken("a metà"))(None) == 5
+
+
+def test_new_files_without_an_old_counterpart_go_back_after_an_interruption(tmp_path: Path, dest: Path,
+                                                                            monkeypatch: pytest.MonkeyPatch) -> None:
+    """Corrente staccata mentre i file nuovi entrano: `0_nuova.py` (per esempio una migrazione nuova) non ha un
+    corrispondente nella versione vecchia e non deve restare nella versione rimessa in uso."""
+    _version(dest, "v1", _abc("1"))
+    new = _version(tmp_path / "nuova", "v2", _abc("2") | {"0_nuova.py": "2"})
+    _flaky_replace(monkeypatch, 7, KeyboardInterrupt())  # 4 spostamenti dei vecchi, poi 0_nuova.py e a.py entrano
+    with pytest.raises(KeyboardInterrupt):
+        ps.replace(new, dest, wait_seconds=0)
+    monkeypatch.undo()
+    assert (dest / "0_nuova.py").exists()  # lo stato a metà che il giro dopo deve sistemare
+    ps.recover(dest)
+    assert _texts(dest) == ["1", "1", "1"] and not (dest / "0_nuova.py").exists()
+    assert _texts(new, ("0_nuova.py", "a.py")) == ["2", "2"]  # tornati da dove venivano
+    assert not (tmp_path / "SearchJob.precedente-nuova").exists()
+
+
+def test_an_interrupted_restore_gives_back_a_complete_previous_version(tmp_path: Path, dest: Path,
+                                                                       monkeypatch: pytest.MonkeyPatch) -> None:
+    _version(dest, "v1", _abc("1") | {"0_vecchia.py": "1"})
+    ps.replace(_version(tmp_path / "nuova", "v2", _abc("2")), dest, wait_seconds=0)
+    _flaky_replace(monkeypatch, 7, KeyboardInterrupt())  # 4 della versione in uso, poi 0_vecchia.py e a.py
+    with pytest.raises(KeyboardInterrupt):
+        ps.restore(dest, wait_seconds=0)
+    monkeypatch.undo()
+    ps.recover(dest)
+    prev = tmp_path / "SearchJob.precedente"
+    assert _texts(dest) == ["2", "2", "2"] and not (dest / "0_vecchia.py").exists()
+    assert _texts(prev, (*ABC, "0_vecchia.py")) == ["1", "1", "1", "1"]  # la precedente resta intera
+
+
+def test_a_leftover_empty_restore_folder_does_not_block_updates(tmp_path: Path, dest: Path) -> None:
+    _version(dest, "v1", _abc("1"))
+    ps.replace(_version(tmp_path / "nuova", "v2", _abc("2")), dest, wait_seconds=0)
+    (tmp_path / "SearchJob.ripristino" / "backend" / "vuota").mkdir(parents=True)  # ripristino finito, pulizia no
+    ps.replace(_version(tmp_path / "nuova3", "v3", _abc("3")), dest, wait_seconds=0)
+    assert _texts(dest) == ["3", "3", "3"] and not (tmp_path / "SearchJob.ripristino").exists()
+
+
+def test_restore_errors_are_messages_not_tracebacks(tmp_path: Path, dest: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    _version(dest, "v1", _abc("1"))
+    ps.replace(_version(tmp_path / "nuova", "v2", _abc("2")), dest, wait_seconds=0)
+    real_rename = Path.rename
+
+    def locked(self: Path, target: Path) -> Path:
+        if self.name == "SearchJob.precedente":
+            raise PermissionError("cartella aperta in Esplora file")
+        return real_rename(self, target)
+
+    monkeypatch.setattr(Path, "rename", locked)
+    with pytest.raises(ps.Refused, match="Nessun file è cambiato"):
+        ps.restore(dest, wait_seconds=0)
+    monkeypatch.undo()
+    assert _texts(dest) == ["2", "2", "2"]
+    real_remove = ps._remove_empty
+
+    def stuck(folder: Path) -> None:
+        if folder.name == "SearchJob.ripristino" and folder.exists():
+            raise PermissionError("cartella aperta")
+        real_remove(folder)
+
+    monkeypatch.setattr(ps, "_remove_empty", stuck)
+    ps.restore(dest, wait_seconds=0)  # ripristino riuscito: una cartella vuota rimasta non lo rende fallito
+    assert _texts(dest) == ["1", "1", "1"]

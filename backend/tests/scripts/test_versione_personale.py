@@ -136,3 +136,52 @@ def test_trial_prepares_and_checks_without_replacing(dev: Path, dest: Path, tmp_
     assert out.returncode == 0, out.stdout + out.stderr
     assert (tmp_path / "prova" / "nuova" / "app" / "a.py").read_text(encoding="utf-8") == "VERSIONE = 1\n"
     assert not (dest / "app").exists()
+
+
+@pytest.mark.parametrize("pid", [None, "999999"])  # blocco senza numero o di un processo che non c'è più
+def test_a_lock_left_by_an_interrupted_run_expires(dev: Path, dest: Path, pid: str | None) -> None:
+    lock = dest.parent / "SearchJob.aggiornamento"
+    lock.mkdir()
+    if pid:
+        (lock / "pid").write_text(pid, encoding="utf-8")
+    out = _run(dev, "--destinazione", dest.as_posix())
+    assert out.returncode == 0, out.stdout + out.stderr
+    assert _version(dest) == "VERSIONE = 1\n" and not lock.exists()
+
+
+def test_a_running_update_blocks_updates_and_restores(dev: Path, dest: Path) -> None:
+    lock = dest.parent / "SearchJob.aggiornamento"
+    lock.mkdir()
+    alive = subprocess.Popen([BASH or "", "-c", "echo $$; exec sleep 60"], stdout=subprocess.PIPE, text=True)
+    try:
+        (lock / "pid").write_text((alive.stdout.readline() if alive.stdout else "").strip(), encoding="utf-8")
+        for args in (["--destinazione", dest.as_posix()], ["--ripristina", "--destinazione", dest.as_posix()]):
+            out = _run(dev, *args)
+            assert out.returncode == 2 and "già in corso" in out.stdout, out.stdout + out.stderr
+        assert not (dest / "app").exists() and lock.exists()
+    finally:
+        alive.kill()
+        alive.wait(timeout=30)
+
+
+def test_an_interrupted_swap_is_put_back_first_even_if_the_checks_are_red(dev: Path, dest: Path) -> None:
+    """Corrente staccata a metà scambio: la `.nuova` ha ancora i file che non erano entrati e il giro dopo, prima
+    di cancellarla, rimette in uso la versione di prima e manda indietro i file nuovi (anche `n.py`, senza
+    corrispondente)."""
+    assert _run(dev, "--destinazione", dest.as_posix()).returncode == 0
+    before = _user_data(dest)
+    index = dest / ".versione-personale.json"
+    staging, new = dest.parent / "SearchJob.precedente-nuova", dest.parent / "SearchJob.nuova"
+    (staging / "app").mkdir(parents=True)
+    (new / "app").mkdir(parents=True)
+    (staging / "app" / "a.py").write_text("VERSIONE = 1\n", encoding="utf-8")
+    shutil.copy(index, staging / index.name)
+    index.replace(new / index.name)  # nella versione nuova l'indice entra per ultimo: è ancora nella `.nuova`
+    (dest / "app" / "a.py").write_text("VERSIONE = 2\n", encoding="utf-8")
+    (dest / "app" / "n.py").write_text("nuovo\n", encoding="utf-8")
+    (staging / ".scambio-in-corso.json").write_text(json.dumps(
+        {"origine": str(new), "file": ["app/a.py", "app/n.py", index.name]}), encoding="utf-8")
+    out = _run(dev, "--destinazione", dest.as_posix(), checks="exit 1")
+    assert out.returncode == 1, out.stdout + out.stderr
+    assert _version(dest) == "VERSIONE = 1\n" and not (dest / "app" / "n.py").exists() and index.exists()
+    assert not staging.exists() and _user_data(dest) == before

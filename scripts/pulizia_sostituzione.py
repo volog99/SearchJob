@@ -20,6 +20,7 @@ from pathlib import Path, PurePosixPath, PureWindowsPath
 from pulizia_copia import INDEX, protected, say
 
 HEALTH = "http://127.0.0.1:{port}/api/v1/utils/health-check/"
+JOURNAL = ".scambio-in-corso.json"  # in `.precedente-nuova` durante uno scambio: origine e file in arrivo
 POLL = 5
 
 
@@ -70,7 +71,8 @@ def _index(folder: Path) -> dict[str, object] | None:
 def _files(index: dict[str, object]) -> list[str]:
     files = [str(f) for f in index["file"]]  # type: ignore[union-attr]
     bad = [f for f in files if protected(f) or "\\" in f or ":" in f or PurePosixPath(f).is_absolute()
-           or PureWindowsPath(f).is_absolute() or ".." in f.split("/")]
+           or PureWindowsPath(f).is_absolute()
+           or any(p in ("", ".", "..") or p != p.rstrip(". ") for p in f.split("/"))]  # una voce, un solo file
     if bad:
         raise Refused(f"L'elenco della copia comprende file che non le appartengono ({bad[0]}): data/ e .env "
                       "non si toccano. Nessun file è cambiato.")
@@ -141,10 +143,21 @@ def recover(dest: Path) -> None:
             raise Refused(f"{folder} contiene dati o un repository: non la tocco.")
     try:
         if staging.exists() and _index(staging) is not None and _index(dest) is not None:
+            (staging / JOURNAL).unlink(missing_ok=True)
             _safe_rmtree(prev)
             staging.rename(prev)
             say(f"Un aggiornamento interrotto non aveva salvato la versione di prima: ora è in {prev.name}.")
         elif staging.exists():
+            # i file già entrati in `dest` (non più nella cartella d'origine) tornano da dove venivano, anche quelli
+            # senza un corrispondente nella versione vecchia (per esempio una migrazione nuova)
+            journal = _journal(staging)
+            if journal is not None:
+                origin, incoming = journal
+                for rel in incoming:
+                    if (dest / rel).is_file() and not (origin / rel).exists():
+                        (origin / rel).parent.mkdir(parents=True, exist_ok=True)
+                        os.replace(dest / rel, origin / rel)
+            (staging / JOURNAL).unlink(missing_ok=True)
             for source in sorted(p for p in staging.rglob("*") if p.is_file()):
                 rel = source.relative_to(staging)
                 target = dest / rel
@@ -155,6 +168,7 @@ def recover(dest: Path) -> None:
                 os.replace(source, target)
             _remove_empty(staging)
             say(f"Un aggiornamento interrotto aveva lasciato a metà {dest.name}: rimessa la versione che era in uso.")
+        _remove_empty(held)  # un ripristino finito ma senza pulizia lascia solo cartelle vuote
         if held.exists():
             if prev.exists():
                 raise Refused(f"Ci sono sia {prev.name} sia {held.name}: controllale a mano, non le cancello.")
@@ -163,6 +177,16 @@ def recover(dest: Path) -> None:
         raise Broken(f"Non riesco a rimettere a posto un aggiornamento interrotto: i file della versione di prima "
                      f"sono in {staging.name}. Non cancellare quella cartella; chiudi i programmi che usano "
                      "SearchJob e rilancia.") from None
+
+
+def _journal(staging: Path) -> tuple[Path, list[str]] | None:
+    """(cartella d'origine, file in arrivo) scritti da _swap prima di spostare; None se manca o non è valido."""
+    try:
+        data = json.loads((staging / JOURNAL).read_text(encoding="utf-8"))
+        origin, files = Path(str(data["origine"])), [str(f) for f in data["file"]]
+    except (OSError, ValueError, KeyError, TypeError):
+        return None
+    return origin, _files({"file": [f for f in files if f != INDEX]})
 
 
 def _safe_rmtree(folder: Path) -> None:
@@ -180,6 +204,10 @@ def _swap(incoming: Path, incoming_files: list[str], dest: Path, current: list[s
         raise Refused(f"{staging} esiste ancora: rilancia, la rimetto a posto prima di sostituire.")
     journal: list[tuple[Path, Path]] = []
     try:
+        # prima di spostare: da dove vengono i file in arrivo, per recover() se il giro si interrompe
+        staging.mkdir(parents=True)
+        (staging / JOURNAL).write_text(json.dumps({"origine": str(incoming), "file": incoming_files}),
+                                       encoding="utf-8")
         if current is not None:
             _move(dest, staging, current, journal)
         dest.mkdir(parents=True, exist_ok=True)
@@ -187,6 +215,7 @@ def _swap(incoming: Path, incoming_files: list[str], dest: Path, current: list[s
     except OSError:
         try:
             _undo(journal)
+            (staging / JOURNAL).unlink(missing_ok=True)
             _remove_empty(staging)
         except OSError:
             raise Broken(f"Sostituzione interrotta a metà e non annullata: i file della versione di prima sono in "
@@ -194,9 +223,11 @@ def _swap(incoming: Path, incoming_files: list[str], dest: Path, current: list[s
                          "rilancia lo script, che li rimette a posto.") from None
         raise Refused("Sostituzione non riuscita (un file è in uso o non si può spostare): rimessa la versione "
                       "di prima.") from None
-    if current is None:
-        return
     try:
+        (staging / JOURNAL).unlink(missing_ok=True)
+        if current is None:  # prima generazione: nessuna versione da salvare
+            _remove_empty(staging)
+            return
         _prune(dest, current)
         _safe_rmtree(prev)
         staging.rename(prev)
@@ -226,19 +257,38 @@ def restore(dest: Path, wait_seconds: float = 1800) -> None:
     if index is None or old is None:
         raise Refused("Non c'è una versione precedente da rimettere.")
     current, files = _files(index), _files(old)
-    prev.rename(held)  # così _swap può ricreare `.precedente` con la versione tolta
+    try:
+        prev.rename(held)  # così _swap può ricreare `.precedente` con la versione tolta
+    except OSError:
+        raise Refused(f"Non riesco a spostare {prev.name} (forse è aperta in un'altra finestra): chiudila e riprova. "
+                      "Nessun file è cambiato.") from None
     try:
         _swap(held, files, dest, current)
     except Refused:
-        held.rename(prev)
+        try:
+            held.rename(prev)
+        except OSError:
+            raise Broken(f"Ripristino non riuscito e la versione precedente è rimasta in {held.name}: non cancellarla, "
+                         "rilancia lo script, che la rimette a posto.") from None
         raise
-    _remove_empty(held)
+    try:
+        _remove_empty(held)
+    except OSError:
+        say(f"Ripristino riuscito; la cartella vuota {held.name} si toglie al prossimo giro.")
 
 
 def _run_replace(args: argparse.Namespace) -> int:
     replace(args.nuova, args.destinazione, args.attesa)
     say(f"Versione personale aggiornata in {args.destinazione}. Quella di prima è in "
           f"{args.destinazione.name}.precedente: per rimetterla, versione-personale.sh --ripristina.")
+    return 0
+
+
+def _run_recover(args: argparse.Namespace) -> int:
+    if any(_sibling(args.destinazione, s).exists() for s in (".precedente-nuova", ".ripristino")):
+        _refuse_git(args.destinazione)
+        wait_closed(args.destinazione, args.attesa)
+        recover(args.destinazione)
     return 0
 
 
@@ -278,3 +328,7 @@ def add_commands(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> No
     res.add_argument("--destinazione", type=Path, required=True)
     res.add_argument("--attesa", type=float, default=1800)
     res.set_defaults(run=_guarded(_run_restore))
+    rec = sub.add_parser("recupera")  # all'inizio di ogni giro, prima di cancellare la `.nuova` di un giro interrotto
+    rec.add_argument("--destinazione", type=Path, required=True)
+    rec.add_argument("--attesa", type=float, default=1800)
+    rec.set_defaults(run=_guarded(_run_recover))

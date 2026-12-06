@@ -35,21 +35,39 @@ if [ -n "${PYTHON:-}" ]; then py=("$PYTHON"); else py=(uv run --project "$(nativ
 run_py() { "${py[@]}" "$(native "$repo/scripts/$1")" "${@:2}"; }
 dest=$(native "$dest")
 
+# Blocco contro due giri insieme (aggiornamento o ripristino), con il numero del processo: se quel processo non c'è
+# più (corrente staccata, finestra chiusa: il trap non è girato) il blocco è scaduto e si riprende.
+lock="$dest.aggiornamento"
+take_lock() {
+  if ! mkdir "$lock" 2>/dev/null; then
+    owner=$(cat "$lock/pid" 2>/dev/null || true)
+    if [ -n "$owner" ] && kill -0 "$owner" 2>/dev/null; then
+      echo "Un aggiornamento della versione personale è già in corso: aspetta che finisca."; exit 2
+    fi
+    echo "Tolgo il blocco lasciato da un giro interrotto."
+    rm -rf "$lock"
+    mkdir "$lock" 2>/dev/null || { echo "Un altro giro è partito adesso: riprova tra poco."; exit 2; }
+  fi
+  echo "$$" > "$lock/pid"
+}
+
 if [ "$mode" = ripristina ]; then
+  take_lock
+  trap 'rm -rf "$lock"' EXIT
   run_py pulizia_copia.py ripristina --destinazione "$dest" --attesa "${VP_ATTESA:-1800}"
   exit $?
 fi
 
 if [ "$mode" = aggiorna ]; then
-  lock="$dest.aggiornamento"
-  if ! mkdir "$lock" 2>/dev/null; then
-    echo "Un aggiornamento della versione personale è già in corso (se non è così, cancella $lock)."; exit 2
-  fi
+  take_lock
+  trap 'rm -rf "$lock"' EXIT
+  # un giro interrotto si rimette a posto per primo: i suoi file possono essere ancora nella `.nuova`
+  run_py pulizia_copia.py recupera --destinazione "$dest" --attesa "${VP_ATTESA:-1800}"
   work=$(mktemp -d)
   # la copia nuova accanto a quella in uso: stessa unità, così la sostituzione è uno spostamento (os.replace)
   new="$dest.nuova"
   if [ -e "$new/data" ] || [ -e "$new/.env" ] || [ -e "$new/.git" ]; then
-    echo "$new contiene dati o un repository: non la tocco."; rm -rf "$work"; rmdir "$lock"; exit 2
+    echo "$new contiene dati o un repository: non la tocco."; rm -rf "$work"; exit 2
   fi
   rm -rf "$new"
   trap 'rm -rf "$work" "$new" "$lock"' EXIT
