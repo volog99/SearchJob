@@ -54,6 +54,11 @@ Colonne: `| # | Errore | Gravità | Fase/Task | Regola applicata |`.
 
 ## R8
 
+| R8-1 | Il canale di una candidatura fatta fuori (`fuori:passaparola`, codice del server) compariva così nell'elenco delle Candidature: lo ha mostrato la schermata, nessun test lo copriva | Medio | R8 | Un codice con prefisso del server passa sempre da una funzione che lo scrive a parole prima di arrivare in pagina [controllata da `candidature-r8.test.tsx`, «Canale di una candidatura fatta fuori»] |
+| R8-2 | L'annuncio creato per segnare una candidatura fatta fuori compariva tra gli Annunci e nei numeri del Pannello: sette elenchi filtrano `Job.source != "spontanea"` ciascuno per conto suo | Medio | R8 | Una fonte nuova di annunci che non sono da valutare va aggiunta a **tutti** i filtri `Job.source` (`grep 'Job.source !='`); oggi è provato solo l'elenco degli Annunci [`test_r8_candidature.py`], gli altri sei li prova la CI con i loro test |
+| R8-3 | Nei test con happy-dom un campo non reagiva a `input`: React ricade su «fuoco + keyup» perché `oninput` non è dichiarato | Banale | R8 | Per scrivere in un campo nei test si usa il setter nativo con `focus()` e poi `keyup` (come `dati-grezzi.test.tsx`); le linguette di Radix si attivano con `mousedown`, non con il clic [`candidature-r8.test.tsx`] |
+| R8-4 | Il worktree non può avere giunzioni verso la cartella principale (hook): per la schermata «prima» serviva un secondo checkout di `main` con il suo `bun install` | Banale | R8 | Le schermate «prima» si fanno con un worktree di `origin/main` fuori da `.claude/worktrees/`, con `bun install` proprio, e il backend con `FRONTEND_HOST` della porta in uso (un'origine sola nel CORS) |
+
 ## R9
 
 ## R10

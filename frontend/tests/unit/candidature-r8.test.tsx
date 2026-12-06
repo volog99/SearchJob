@@ -331,3 +331,14 @@ describe("Inviata (segnata da te)", () => {
     view.unmount()
   })
 })
+
+describe("Canale di una candidatura fatta fuori", () => {
+  test("a parole, mai il codice del server («fuori:passaparola»)", async () => {
+    const { outsideChannelLabel } = await import(
+      "../../src/components/Applications/eventLog"
+    )
+    expect(outsideChannelLabel("fuori:passaparola")).toBe("Fuori · Passaparola")
+    expect(outsideChannelLabel("fuori:di_persona")).toBe("Fuori · Di persona")
+    expect(outsideChannelLabel("fuori:boh")).toBe("Fuori · boh") // un canale sconosciuto non rompe la riga
+  })
+})

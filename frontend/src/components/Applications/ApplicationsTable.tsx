@@ -2,7 +2,7 @@
 // stato come StatusBadge e «Conferma invio» per le bozze pronte; «Dettagli» apre il pannello laterale.
 import { useMutation, useQueryClient } from "@tanstack/react-query"
 import type { ColumnDef } from "@tanstack/react-table"
-import { FileText, Mail } from "lucide-react"
+import { FileText, Mail, UserRound } from "lucide-react"
 
 import { type ApplicationOut, ApplicationsService } from "@/client"
 import {
@@ -14,6 +14,7 @@ import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { formatDateTime } from "@/lib/dates"
 import { K } from "@/lib/queryKeys"
+import { outsideChannelLabel } from "./eventLog"
 
 const CHANNEL: Record<string, [typeof Mail, string]> = {
   email: [Mail, "Posta"],
@@ -74,10 +75,10 @@ export default function ApplicationsTable({
       accessorKey: "channel",
       header: "Canale",
       cell: ({ row }) => {
-        const [Icon, label] = CHANNEL[row.original.channel ?? ""] ?? [
-          Mail,
-          row.original.channel ?? "—",
-        ]
+        const channel = row.original.channel ?? ""
+        const [Icon, label] = row.original.self_reported
+          ? [UserRound, outsideChannelLabel(channel)]
+          : (CHANNEL[channel] ?? [Mail, channel || "—"])
         return (
           <span className="flex items-center gap-1.5 text-[13px]">
             <Icon className="size-4 text-muted-foreground" aria-hidden="true" />
