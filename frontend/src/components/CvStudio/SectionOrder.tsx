@@ -54,7 +54,7 @@ function Row({
     <li
       ref={setNodeRef}
       style={{ transform: CSS.Transform.toString(transform), transition }}
-      className={`flex min-h-11 items-center gap-2 rounded-md border px-2 text-sm ${current ? "border-primary bg-accent" : "bg-background"}`}
+      className={`flex min-h-9 touch:min-h-11 items-center gap-2 rounded-md border px-2 text-sm ${current ? "border-primary bg-accent" : "bg-background"}`}
       data-testid="sezione-cv"
     >
       <button
@@ -68,7 +68,7 @@ function Row({
       </button>
       <button
         type="button"
-        className="min-h-11 flex-1 text-left"
+        className="min-h-9 touch:min-h-11 flex-1 text-left"
         aria-current={current ? "true" : undefined}
         onClick={onSelect}
       >
