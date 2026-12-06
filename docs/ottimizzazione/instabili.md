@@ -15,3 +15,5 @@ Un test che compare la seconda volta va nel piano di stabilità. La causa si scr
 | tests/monitor.spec.ts › un lavoro vero senza AI: lettura di un documento col tipo, senza nome del file | 06/12/2026 | E2E windows-latest (giro 1) |  |
 | tests/jobs/test_search.py::test_pipeline_counts_and_threshold | 06/12/2026 | Backend (ubuntu e windows) | soglia di voto 10 lasciata da altri test nello stesso processo; corretta in `errori-stabilita-windows-2.md` voce 790 (PR #159, #160, #161) |
 | tests/notes.spec.ts › beforeEach | 06/12/2026 | E2E windows-latest | osservato dalla regia, non riprodotto: nessun rosso conservato nei log (voce 791) |
+
+Traccia di un rosso: `gh run download <id> -n e2e-<os>-giro-<n>`; in `test-results/` ci sono le schermate e, su Linux, `trace.zip` (`bunx playwright show-trace <file>`). Su Windows la traccia resta spenta (errore 424).
