@@ -1,6 +1,7 @@
 # Ripristino delle date ispirato a Resume-Matcher/apps/backend/app/services/parser.py (restore_dates_from_markdown)
 """Analisi dei documenti con l'AI e proposte di modifica alla scheda, da accettare o rifiutare."""
 
+import re
 import uuid
 from datetime import UTC, date, datetime
 from typing import Any
@@ -68,6 +69,52 @@ def _normalize_dates(value: dict[str, Any]) -> dict[str, Any]:
     return out
 
 
+LITERAL_FIELDS = ("durata", "esito", "numero")  # dell'attestato: valgono solo se scritti nel documento
+
+
+def _words(text: str) -> list[str]:
+    return re.findall(r"\w+", text.lower())
+
+
+def grounded(value: str, text: str) -> bool:
+    """Il valore si legge nel testo del documento a parole e numeri interi (maiuscole, spazi e punteggiatura a
+    parte): «4 ore» non è dentro «14 ore», e l'AI non inventa un numero."""
+    wanted = _words(value)
+    if not wanted:
+        return False
+    have = _words(text)
+    return any(have[i:i + len(wanted)] == wanted for i in range(len(have) - len(wanted) + 1))
+
+
+def _only_written(patch_path: str, value: dict[str, Any], text: str, dropped: list[str] | None = None) -> dict[str, Any]:
+    """`attestati` e `attestati/<n>`: durata, esito e numero restano solo se scritti nel testo; gli scartati
+    finiscono in `dropped`."""
+    if patch_path.split("/", 1)[0] != "attestati" or not isinstance(value, dict):
+        return value
+    out: dict[str, Any] = {}
+    for k, v in value.items():
+        if k in LITERAL_FIELDS and not (isinstance(v, str) and grounded(v, text)):
+            if v not in (None, "") and dropped is not None:
+                dropped.append(k)
+            continue
+        out[k] = v
+    return out
+
+
+def unwritten_note(dropped: list[str]) -> str:
+    names = " e ".join(d.capitalize() for d in dict.fromkeys(dropped))
+    return f"{names}: non trovato nel testo letto, non l'ho aggiunto"
+
+
+NO_AI_NOTE = ("Nessuna AI collegata: collegane una in Impostazioni › Intelligenza artificiale "
+              "per leggere i dati di questo documento.")
+
+
+def _ai_unavailable(exc: BaseException) -> str:
+    """Cosa legge l'utente quando l'analisi non parte: senza nessuna AI collegata un invito, non un errore tecnico."""
+    return NO_AI_NOTE if "Nessun provider AI collegato" in str(exc) else f"Analisi AI non disponibile: {friendly(exc)}"
+
+
 def _parse_expiry(value: str | None) -> date | None:
     parsed = parse_it_date(value) if value else None
     if parsed is None or parsed.year is None:
@@ -105,9 +152,9 @@ def analyze_document(session: Session, doc: Document, consents: tuple[Consent, .
     except AllModelsFailed as exc:
         if confirmed:  # confermato come identità: il testo non resta in chiaro anche se l'AI non risponde
             _archive_identity(session, doc, profile, label or IDENTITY_LABEL)
-            doc.status_message = f"Analisi AI non disponibile: {friendly(exc)}"
+            doc.status_message = _ai_unavailable(exc)
             return 0
-        doc.status, doc.status_message = "da_verificare", f"Analisi AI non disponibile: {friendly(exc)}"
+        doc.status, doc.status_message = "da_verificare", _ai_unavailable(exc)
         if found:  # il tipo riconosciuto sul PC basta per archiviarlo bene
             doc.category, doc.doc_type, doc.expiry = found.category, found.doc_type, expiry
             _set_archive_name(doc, profile)
@@ -128,9 +175,10 @@ def analyze_document(session: Session, doc: Document, consents: tuple[Consent, .
     doc.expiry, doc.extracted = expiry or _parse_expiry(result.get("expiry")), result
     sheet = Sheet.model_validate(profile.sheet or {})
     created: list[Proposal] = []
+    dropped: list[str] = []
     for raw in result.get("patches", []):
         try:
-            patch = Patch(op=raw["op"], path=raw["path"], value=_normalize_dates(raw["value"]),
+            patch = Patch(op=raw["op"], path=raw["path"], value=_normalize_dates(_only_written(raw["path"], raw["value"], doc.text or "", dropped)),
                           source=Source(document_id=doc.id))
         except (ValidationError, KeyError, TypeError):  # patch non valida (es. `update` su un elenco): si scarta
             continue
@@ -143,7 +191,7 @@ def analyze_document(session: Session, doc: Document, consents: tuple[Consent, .
         notify(session, profile.id, "documento",  # il nome nel titolo: una notifica per documento (regola 153)
                f"Documento analizzato: «{doc.original_name}», {added} dati aggiunti, {pending} da confermare",
                link="/profilo")
-    doc.status, doc.status_message = "analizzato", None
+    doc.status, doc.status_message = "analizzato", unwritten_note(dropped) if dropped else None
     _set_archive_name(doc, profile)
     return added
 

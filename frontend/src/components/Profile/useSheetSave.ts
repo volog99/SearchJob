@@ -12,13 +12,19 @@ import type { FormValues } from "./sheetFields"
 export default function useSheetSave(
   form: UseFormReturn<FormValues>,
   onClose: () => void,
+  /** Dopo un salvataggio: cosa fa «Annulla» nell'avviso (F17), o niente. */
+  undo?: (saved: unknown) => (() => void) | null,
 ) {
   const queryClient = useQueryClient()
   return {
-    onSuccess: () => {
+    onSuccess: (saved?: unknown) => {
       queryClient.invalidateQueries({ queryKey: PROFILES_KEY })
       queryClient.invalidateQueries({ queryKey: [K.completeness] })
-      toast.success("Salvato")
+      const back = undo?.(saved)
+      toast.success(
+        "Salvato",
+        back ? { action: { label: "Annulla", onClick: back } } : undefined,
+      )
       onClose()
     },
     onError: (err: unknown) => {

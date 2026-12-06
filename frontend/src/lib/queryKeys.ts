@@ -69,6 +69,7 @@ export const K = {
   devMode: "dev-mode",
   documentData: "document-data",
   documentText: "document-text",
+  documentReading: "document-reading",
   events: "events",
   fuelPrices: "fuel-prices",
   insightProposals: "insight-proposals",

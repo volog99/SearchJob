@@ -34,6 +34,7 @@ test("elimina documento: sparisce subito e «Annulla» lo riporta", async ({
   })
   const found = page.getByRole("dialog", { name: "Dati trovati nei documenti" })
   await expect(found).toBeVisible({ timeout: 20_000 })
+  await expect(found).toContainText(/e archiviat/, { timeout: 20_000 }) // la finestra si apre già durante la lettura
   await found.getByRole("button", { name: "Ho capito" }).click()
   const view = page.getByRole("button", { name: `Visualizza ${name}` })
   await view.click()

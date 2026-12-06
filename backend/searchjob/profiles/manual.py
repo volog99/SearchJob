@@ -64,9 +64,12 @@ def _filled(value: Any) -> bool:
     return value is not None and value is not False
 
 
+ITEM_META = {"source", "manual_fields"}  # non li scrive il client: il segno «inserito a mano» lo mette il server
+
+
 def public_item(item: BaseModel) -> dict[str, Any]:
-    """La voce come la vede il client: senza `source`, con tutti i campi."""
-    return item.model_dump(mode="json", exclude={"source"})
+    """La voce come la vede il client: senza `source` né segni, con tutti i campi."""
+    return item.model_dump(mode="json", exclude=ITEM_META)
 
 
 def _section(section: str) -> type[BaseModel]:
@@ -79,7 +82,7 @@ def _item_value(section: str, value: Any) -> dict[str, Any]:
     model = _section(section)
     if not isinstance(value, dict):
         raise InvalidValue("La voce va inviata come oggetto")
-    cleaned = {k: v for k, v in _clean(value).items() if k in model.model_fields and k != "source"}
+    cleaned = {k: v for k, v in _clean(value).items() if k in model.model_fields and k not in ITEM_META}
     for k, v in cleaned.items():
         _check(k, v)
     try:
@@ -95,7 +98,7 @@ def _same(section: str, current: BaseModel, before: Any) -> bool:
     if not isinstance(before, dict):
         return False
     try:
-        seen = _LISTS[section].model_validate({k: v for k, v in before.items() if k != "source"})
+        seen = _LISTS[section].model_validate({k: v for k, v in before.items() if k not in ITEM_META})
     except ValidationError:
         return False
     return public_item(seen) == public_item(current)
@@ -116,9 +119,29 @@ def add_item(sheet: Sheet, section: str, value: Any) -> Sheet:
 
 def update_item(sheet: Sheet, section: str, index: int, before: Any, value: Any) -> Sheet:
     """Sostituisce l'intera voce: diventa dell'utente e perde il legame con il documento."""
-    _checked_index(sheet, section, index, before)
+    current = _checked_index(sheet, section, index, before)[index]
     item = _item_value(section, value)
+    old, marked = public_item(current), set(current.manual_fields)
+    for key, v in item.items():  # come per i dati personali: segno solo sui campi cambiati (regola 143)
+        if not _filled(v):
+            marked.discard(key)
+        elif v != old.get(key):
+            marked.add(key)
+    item = {**item, "manual_fields": sorted(marked)}
     return apply_patch(sheet, Patch(op="update", path=f"{section}/{index}", value=item, source=Source(manual=True)))
+
+
+def restore_item(sheet: Sheet, section: str, index: int, before: Any, original: Any) -> Sheet:
+    """«Annulla» di una modifica: rimette la voce com'era, con provenienza e segni, solo se `before` è ancora la
+    voce appena salvata (altrimenti `SheetChanged`: niente si scrive alla cieca)."""
+    items = _checked_index(sheet, section, index, before)
+    if not isinstance(original, dict):
+        raise InvalidValue("La voce va inviata come oggetto")
+    try:
+        items[index] = _section(section).model_validate(original)
+    except ValidationError:
+        raise InvalidValue("Dati non validi") from None
+    return sheet.model_copy(update={section: items})
 
 
 def remove_item(sheet: Sheet, section: str, index: int, before: Any) -> Sheet:
