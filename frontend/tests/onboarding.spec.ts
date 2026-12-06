@@ -23,6 +23,7 @@ test("completa wizard saltando provider e cv arriva al profilo", async ({
   await page.getByLabel("Ripeti la master password").fill("password-sicura-1")
   await page.getByRole("button", { name: "Continua" }).click()
   await expect(page.getByText("Passo 2 di 5: Collega l'AI")).toBeVisible()
+  await expect(page.getByTestId("consiglio-ai")).toContainText(/memoria/) // F41
   await page.getByRole("button", { name: "Salta" }).click()
   const name = `Wizard ${Date.now()}`
   await page.getByLabel("Nome e cognome").fill(name)

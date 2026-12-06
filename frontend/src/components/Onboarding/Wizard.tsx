@@ -1,4 +1,4 @@
-import { useMutation, useQueryClient } from "@tanstack/react-query"
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useNavigate } from "@tanstack/react-router"
 import { useEffect, useRef, useState } from "react"
 
@@ -61,6 +61,14 @@ export default function Wizard({
   const [roles, setRoles] = useState("")
   const [zone, setZone] = useState<string | null>(null)
   const queryClient = useQueryClient()
+  // F41: la via consigliata per l'AI, dalla memoria del PC; se non si legge, il passo resta com'è
+  const advice = useQuery({
+    queryKey: ["ai-advice"],
+    queryFn: () => ProfilesService.aiAdvice().then((r) => r.data),
+    enabled: step === "ai",
+    staleTime: Number.POSITIVE_INFINITY,
+    retry: false,
+  })
   const next = () => setStep((s) => order[order.indexOf(s) + 1] ?? s)
   // dopo «Collega l'AI»: il passo della scelta compare solo se c'è un modello collegato da scegliere
   // niente doppio clic mentre si legge la scelta da fare: blocco sincrono (regola 51) e pulsanti spenti
@@ -172,6 +180,14 @@ export default function Wizard({
             Incolla una chiave (es. Anthropic) o usa un modello sul tuo PC. Puoi
             farlo anche dopo.
           </p>
+          {advice.data && (
+            <p
+              data-testid="consiglio-ai"
+              className="rounded-md border-l-[3px] border-info pl-3 text-sm text-foreground-secondary"
+            >
+              {advice.data.text}
+            </p>
+          )}
           <KeysSection only="ai" />
           <div className="flex gap-2">
             <Button onClick={afterAi} disabled={checking}>

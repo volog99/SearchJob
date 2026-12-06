@@ -15,7 +15,10 @@ test("profilo vuoto: Suggerimenti non rompe la pagina e «Non mi interessa» ha 
   await expect(first).toContainText("vuoto")
   await first.getByRole("button", { name: "Non mi interessa" }).click()
   await expect(box.getByTestId("suggerimento")).toHaveCount(0)
-  await page.getByRole("button", { name: "Annulla" }).click()
+  await page
+    .getByRole("region", { name: /Notifications/ })
+    .getByRole("button", { name: "Annulla" })
+    .click()
   await expect(box.getByTestId("suggerimento")).toHaveCount(1)
 })
 
@@ -43,7 +46,10 @@ test("elimina documento: sparisce subito e «Annulla» lo riporta", async ({
     .getByRole("button", { name: "Elimina" })
     .click()
   await expect(view).toHaveCount(0)
-  await page.getByRole("button", { name: "Annulla" }).click()
+  await page
+    .getByRole("region", { name: /Notifications/ })
+    .getByRole("button", { name: "Annulla" })
+    .click()
   await expect(view).toBeVisible()
 })
 
