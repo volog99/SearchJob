@@ -1,6 +1,6 @@
 # Grafica dal vivo T5 — voci fatte e rimandate (11/11/2026)
 
-Voci da `analisi-2026-11-11.md` §G. Verifica con `SCRIPT=scatti.mjs scripts/misure.sh` (schermate e conteggio degli
+Voci da l'analisi del 11/11/2026 §G (file tolto nella pulizia, vedi la storia di git). Verifica con `SCRIPT=scatti.mjs scripts/misure.sh` (schermate e conteggio degli
 scorrimenti orizzontali a 390, 768, 1024, 1366 px) e con `frontend/tests/grafica-t5.spec.ts`.
 
 ## Fatte
