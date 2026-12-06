@@ -23,7 +23,7 @@ from searchjob.jobs.saved_filters import matches
 from searchjob.jobs.saved_search import usable_rows
 from searchjob.profiles.models import get_owned_profile
 
-router = APIRouter(tags=["saved-searches"])
+router = APIRouter()  # i tag arrivano da saved_searches, che lo include: due volte darebbero metodi doppi nel client
 
 POLL_SECONDS = 0.5
 STREAM_SECONDS = 25.0  # il flusso si chiude da solo: il client si ricollega con `Last-Event-ID`

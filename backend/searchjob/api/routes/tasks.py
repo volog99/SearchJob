@@ -52,6 +52,7 @@ class TaskOut(BaseModel):
     steps: list[dict[str, Any]]
     error: str | None
     updated_at: datetime
+    run_after: datetime | None = None  # in coda e rimandata: quando parte (F15)
 
 
 @router.get("/active", response_model=list[TaskOut])
@@ -65,7 +66,7 @@ def active_tasks(user: CurrentUser) -> list[TaskOut]:
         mine = [t for t in rows if owners[t.id] == user.id or user.is_superuser and owners[t.id] is None]
     return [TaskOut(id=t.id, kind=t.kind, label=label_of(t.kind), status=t.status, progress=t.progress,
                     detail=t.detail, steps=t.steps or [], error=(t.error or "").split("\n")[0] or None,
-                    updated_at=t.updated_at) for t in mine]
+                    updated_at=t.updated_at, run_after=t.run_after) for t in mine]
 
 
 @router.get("/{task_id}", response_model=Task)

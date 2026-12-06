@@ -304,6 +304,8 @@ def test_run_saved_stop_postpone_and_undo(client: TestClient, superuser_token_he
     delay = datetime.fromisoformat(late["run_after"]).replace(tzinfo=UTC) - datetime.now(UTC)
     assert timedelta(minutes=55) < delay <= timedelta(hours=1)
     assert tasks.run_pending() == 0  # rimandata: il worker non la prende
+    listed = client.get(f"{API}/tasks/active", headers=h).json()
+    assert any(t["id"] == tid and t["status"] == "queued" and t["run_after"] for t in listed)  # la barra lo sa
     now = client.post(f"{API}/tasks/{tid}/run-now", headers=h).json()  # Annulla
     assert datetime.fromisoformat(now["run_after"]).replace(tzinfo=UTC) <= datetime.now(UTC) + timedelta(seconds=1)
     stopped = client.post(f"{API}/tasks/{tid}/stop", headers=h).json()
