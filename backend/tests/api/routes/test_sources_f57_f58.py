@@ -1,6 +1,7 @@
 """F58 e F57 nell'API delle fonti: motivi di scarto a 7 giorni ed eccezione dichiarata di Indeed. Dati finti."""
 
 import uuid
+from datetime import UTC, datetime
 
 from fastapi.testclient import TestClient
 from sqlmodel import Session, select
@@ -55,7 +56,7 @@ def test_indeed_needs_the_exception_once_then_switches_freely(
     assert refused.status_code == 409 and "termini" in refused.json()["detail"]
     ok = client.patch(f"{API}/sources/{src.id}", json={"status": "attiva", "accept_exception": True}, headers=h)
     assert ok.status_code == 200 and ok.json()["status"] == "attiva"
-    assert ok.json()["exception"]["accepted_at"].startswith(today_rome().isoformat()) and ok.json()["exception"]["text_version"] == 1
+    assert ok.json()["exception"]["accepted_at"].startswith(datetime.now(UTC).date().isoformat()) and ok.json()["exception"]["text_version"] == 1
     assert "exception" not in ok.json()["config"]
     assert db.exec(select(Audit).where(Audit.what == "eccezione_fonte")).first() is not None
     off = client.patch(f"{API}/sources/{src.id}", json={"status": "disattiva"}, headers=h)
