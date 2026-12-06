@@ -47,9 +47,12 @@ export default defineConfig({
     // artefatti della CI (una pagina rimasta vuota non lascia neanche l'albero ARIA in error-context.md)
     screenshot: 'only-on-failure',
     // Chromium già installato nel sistema (es. PW_CHROMIUM=/opt/pw-browsers/chromium)
-    launchOptions: process.env.PW_CHROMIUM
-      ? { executablePath: process.env.PW_CHROMIUM }
-      : undefined,
+    launchOptions: {
+      executablePath: process.env.PW_CHROMIUM || undefined,
+      // DIAGNOSI (da togliere): i messaggi della console di Chromium (errori di caricamento dei moduli, net::ERR_*)
+      // finiscono nei «Browser logs» dei test falliti, per capire le pagine rimaste vuote su Windows
+      args: process.env.CI ? ['--enable-logging=stderr'] : [],
+    },
   },
 
   /* Configure projects for major browsers */

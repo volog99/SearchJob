@@ -12,9 +12,16 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      workers:
+        description: "DIAGNOSI: worker di Playwright"
+        default: "4"
+      sistemi:
+        description: "DIAGNOSI: sistemi degli E2E (JSON)"
+        default: '["ubuntu-latest","windows-latest"]'
 
 concurrency:
-  group: verifica-${{ github.ref }}
+  group: verifica-${{ github.ref }}-${{ github.event_name == 'workflow_dispatch' && github.run_id || '' }}
   cancel-in-progress: true
 
 defaults:
@@ -130,7 +137,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest]
+        os: ${{ fromJSON(github.event.inputs.sistemi || '["ubuntu-latest","windows-latest"]') }}
         # bozza: 1 giro; pronta e push su main (draft assente): 3 giri
         giro: ${{ fromJSON(github.event.pull_request.draft == true && '[1]' || '[1,2,3]') }}
         parte: [1, 2, 3]
@@ -154,7 +161,7 @@ jobs:
           cd frontend && bun install --frozen-lockfile && bunx playwright install ${{ runner.os == 'Linux' && '--with-deps' || '' }} chromium
           cd ../backend && uv sync --quiet && uv run playwright install chromium  # quello del backend, se diverso
       - name: E2E isolati
-        run: scripts/e2e.sh --retries=0 --workers=4 --shard=${{ matrix.parte }}/3
+        run: scripts/e2e.sh --retries=0 --workers=${{ github.event.inputs.workers || 4 }} --shard=${{ matrix.parte }}/3
       - name: Pagine dei test falliti
         if: failure()
         uses: actions/upload-artifact@v4
