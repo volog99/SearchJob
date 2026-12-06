@@ -83,6 +83,22 @@ def add_source(profile_id: uuid.UUID, body: SourceIn, session: SessionDep, user:
     return source
 
 
+NEEDS_FIX = {"errore", "da_aggiornare", "da_configurare", "in_attesa_chiave"}  # come `sourceLabels.ts`
+_OFF_FROM = "spenta_da"  # stato e motivo prima dello spegnimento: riaccesa, la fonte da sistemare resta da sistemare
+
+
+def _switch(source: Source, status: str) -> None:
+    config = {k: v for k, v in source.config.items() if k != _OFF_FROM}
+    before = source.config.get(_OFF_FROM)
+    if status == "disattiva" and source.status in NEEDS_FIX:
+        config[_OFF_FROM] = {"status": source.status, "last_error": source.last_error}
+    source.config = config
+    if status == "attiva" and isinstance(before, dict) and before.get("status") in NEEDS_FIX:
+        source.status, source.last_error = before["status"], before.get("last_error")
+    else:
+        source.status, source.last_error = status, None
+
+
 @router.patch("/sources/{source_id}", response_model=Source)
 def set_source_status(source_id: uuid.UUID, body: SourceStatusIn, session: SessionDep,
                       user: CurrentUser) -> Source:
@@ -96,7 +112,7 @@ def set_source_status(source_id: uuid.UUID, body: SourceStatusIn, session: Sessi
         if body.ai_reading and source.status == "da_aggiornare":  # pausa per ricetta rotta: ora non serve più
             source.status, source.last_error = "attiva", None
     if body.status is not None:
-        source.status, source.last_error = body.status, None
+        _switch(source, body.status)
     session.add(source)
     session.commit()
     session.refresh(source)

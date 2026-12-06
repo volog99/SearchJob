@@ -10,6 +10,7 @@ import { K } from "@/lib/queryKeys"
 import FindSources from "./FindSources"
 import ProposalRow from "./ProposalRow"
 import SourcesTable, { SourcesSkeleton } from "./SourcesTable"
+import { tableSummary } from "./sourceRows"
 import UserSitesCard from "./UserSitesCard"
 
 export function useSources(profileId: string) {
@@ -41,7 +42,20 @@ export function SourcesBoxes({
   const rows = all.filter((s) => s.status !== "proposta")
   return (
     <>
-      <Box title="Fonti" id="fonti-elenco">
+      <Box
+        title="Fonti"
+        id="fonti-elenco"
+        actions={
+          rows.length > 0 && (
+            <span
+              className="text-[13px] text-muted-foreground"
+              data-testid="fonti-riepilogo"
+            >
+              {tableSummary(all)}
+            </span>
+          )
+        }
+      >
         {sources.isPending ? (
           <SourcesSkeleton />
         ) : sources.isError ? (

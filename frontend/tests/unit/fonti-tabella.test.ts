@@ -3,6 +3,7 @@ import { describe, expect, test } from "bun:test"
 
 import type { SourceOut } from "../../src/client"
 import {
+  descriptionOf,
   groupSources,
   rowState,
   tableSummary,
@@ -43,6 +44,12 @@ describe("stato della riga", () => {
       ).label,
     ).toBe("Serve la chiave")
   })
+  test("avvisi email accesi senza posta: «Da configurare», non «In coda»", () => {
+    const email = src({ kind: "email_alert", name: "Avvisi email" })
+    expect(rowState(email, { mail: false }).label).toBe("Da configurare")
+    expect(rowState(email, { mail: true }).label).toBe("In coda")
+    expect(rowState(email).label).toBe("In coda")
+  })
   test("gli annunci a mano non sono mai «in coda»", () => {
     expect(rowState(src({ kind: "manual" })).label).toBe("Attiva")
   })
@@ -80,5 +87,27 @@ describe("gruppi", () => {
     ])
     expect(g.remote.map((s) => s.id)).toEqual(["a", "b"])
     expect(g.main.map((s) => s.id)).toEqual(["c"])
+  })
+})
+
+describe("descrizione sotto il nome", () => {
+  test("il nome non compare due volte", () => {
+    expect(
+      descriptionOf(src({ name: "Adzuna (serve una chiave gratuita)" })),
+    ).toBe("")
+    expect(
+      descriptionOf(
+        src({ kind: "hn_hiring", name: "Hacker News, «Who is hiring?»" }),
+      ),
+    ).toBe("")
+    expect(descriptionOf(src({ kind: "adzuna", name: "" }))).toBe("")
+  })
+  test("resta solo ciò che il nome non dice", () => {
+    expect(descriptionOf(src({ kind: "eures", name: "EURES" }))).toBe(
+      "centri per l'impiego italiani e UE",
+    )
+    expect(descriptionOf(src({ kind: "jsonld", name: "Azienda" }))).toBe(
+      "Annunci letti direttamente",
+    )
   })
 })

@@ -1,6 +1,7 @@
 // Tabella «Fonti» (R9c): una riga per fonte, errori e eccezioni sotto la riga, gruppo «Lavoro da remoto».
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { Link } from "@tanstack/react-router"
+import { EllipsisVertical } from "lucide-react"
 import { Fragment, useState } from "react"
 import { toast } from "sonner"
 
@@ -11,22 +12,29 @@ import { sourceSwitch } from "@/components/Common/disabledReasons"
 import Technical from "@/components/Common/Technical"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Switch } from "@/components/ui/switch"
 import useCustomToast from "@/hooks/useCustomToast"
+import useExpert from "@/hooks/useExpert"
 import { formatDate } from "@/lib/dates"
 import { errorText } from "@/lib/errorText"
 import { K } from "@/lib/queryKeys"
 import AiReadingSwitch from "./AiReadingSwitch"
 import EmailAlertGuide from "./EmailAlertGuide"
-import RawDataLinks from "./RawDataLinks"
+import RawDataLinks, { useRawData } from "./RawDataLinks"
 import { KIND_LABEL } from "./sourceLabels"
 import {
+  descriptionOf,
   EXCEPTION_KINDS,
   groupSources,
   needsFix,
   rowState,
-  tableSummary,
   whenText,
 } from "./sourceRows"
 
@@ -34,6 +42,19 @@ const deletable = (s: SourceOut) =>
   !["manual", "email_alert", "adzuna", "jooble"].includes(s.kind)
 
 const nameOf = (s: SourceOut) => s.name || KIND_LABEL[s.kind] || s.kind
+
+const broken = (s: SourceOut) => needsFix(s) || s.status === "errore"
+
+type Change = {
+  id: string
+  name: string
+  on: boolean
+  /** Stato mostrato subito, prima della risposta del server. */
+  show: string
+  /** Stato di prima: torna se il server rifiuta, e con «Annulla». */
+  was: string
+  undo?: boolean
+}
 
 export default function SourcesTable({
   profileId,
@@ -44,8 +65,10 @@ export default function SourcesTable({
 }) {
   const queryClient = useQueryClient()
   const confirm = useConfirm()
+  const expert = useExpert()
   const { showSuccessToast, showErrorToast } = useCustomToast()
-  const [showRemote, setShowRemote] = useState(false)
+  const { main, remote } = groupSources(sources)
+  const [showRemote, setShowRemote] = useState(() => remote.some(broken))
   const key = [K.sources, profileId]
   const refresh = () => queryClient.invalidateQueries({ queryKey: key })
   const mail = useQuery({
@@ -53,46 +76,57 @@ export default function SourcesTable({
     queryFn: () => ApplicationsService.listMail().then((r) => r.data),
     meta: { errorToast: false },
   })
+  const raw = useRawData(expert ? profileId : "")
   const address = mail.data?.[0]?.address ?? null
+  const hasMail = mail.data ? mail.data.length > 0 : undefined
 
   const setStatus = useMutation({
-    mutationFn: ({ id, on }: { id: string; on: boolean }) =>
+    mutationFn: (c: Change) =>
       SourcesService.setSourceStatus({
-        path: { source_id: id },
-        body: { status: on ? "attiva" : "disattiva" },
+        path: { source_id: c.id },
+        body: { status: c.on ? "attiva" : "disattiva" },
       }),
-    onMutate: async ({ id, on }) => {
+    onMutate: async (c) => {
       await queryClient.cancelQueries({ queryKey: key })
-      const before = queryClient.getQueryData<SourceOut[]>(key)
       queryClient.setQueryData<SourceOut[]>(key, (all) =>
-        all?.map((s) =>
-          s.id === id ? { ...s, status: on ? "attiva" : "disattiva" } : s,
-        ),
+        all?.map((s) => (s.id === c.id ? { ...s, status: c.show } : s)),
       )
-      return { id, was: before?.find((s) => s.id === id)?.status }
     },
-    onError: (e, { id }, ctx) => {
+    onError: (e, c) => {
       queryClient.setQueryData<SourceOut[]>(key, (all) =>
-        all?.map((s) =>
-          s.id === id ? { ...s, status: ctx?.was ?? s.status } : s,
-        ),
+        all?.map((s) => (s.id === c.id ? { ...s, status: c.was } : s)),
       )
       showErrorToast(errorText(e))
     },
+    onSuccess: (_, c) => {
+      if (c.undo) return
+      toast(
+        `Salvato: ${c.name} ${c.on ? "spenta → accesa" : "accesa → spenta"}`,
+        {
+          action: {
+            label: "Annulla",
+            onClick: () =>
+              setStatus.mutate({
+                ...c,
+                on: !c.on,
+                show: c.was,
+                was: c.show,
+                undo: true,
+              }),
+          },
+        },
+      )
+    },
     onSettled: refresh,
   })
-  const change = (s: SourceOut, on: boolean) => {
-    setStatus.mutate({ id: s.id, on })
-    toast(
-      `Salvato: ${nameOf(s)} ${on ? "spenta → accesa" : "accesa → spenta"}`,
-      {
-        action: {
-          label: "Annulla",
-          onClick: () => setStatus.mutate({ id: s.id, on: !on }),
-        },
-      },
-    )
-  }
+  const change = (s: SourceOut, on: boolean) =>
+    setStatus.mutate({
+      id: s.id,
+      name: nameOf(s),
+      on,
+      show: on ? "attiva" : "disattiva",
+      was: s.status,
+    })
   const remove = useMutation({
     mutationFn: (id: string) =>
       SourcesService.deleteSource({ path: { source_id: id } }),
@@ -125,22 +159,27 @@ export default function SourcesTable({
     onSettled: refresh,
   })
 
-  const { main, remote } = groupSources(sources)
   const remoteOn = remote.filter((s) => s.status !== "disattiva").length
+  const remoteBroken = remote.filter(broken).length
 
   const row = (s: SourceOut) => {
-    const st = rowState(s)
+    const st = rowState(s, { mail: hasMail })
     const sw = sourceSwitch(s)
-    const err = needsFix(s) || s.status === "errore"
+    const err = broken(s)
     const exception = EXCEPTION_KINDS[s.kind]
     const guida = typeof s.config?.guida === "string" ? s.config.guida : ""
+    const desc = descriptionOf(s)
+    const toConnections =
+      (s.status === "da_configurare" || s.status === "in_attesa_chiave") &&
+      !s.key_missing
+    const hasRaw = expert && raw.data?.some((r) => r.source_id === s.id)
     return (
       <Fragment key={s.id}>
         <tr
-          className={`border-t border-row-divider ${err ? "bg-destructive/5" : ""}`}
+          className={`h-11 border-t border-row-divider ${err ? "bg-destructive/5" : ""}`}
           data-testid={`fonte-${s.kind}`}
         >
-          <td className="w-14 px-3 py-2">
+          <td className="px-3 py-1">
             <Switch
               aria-label={`Leggi ${nameOf(s)}`}
               checked={sw.checked}
@@ -149,86 +188,131 @@ export default function SourcesTable({
               onCheckedChange={(on) => change(s, on)}
             />
           </td>
-          <td className="min-w-0 px-3 py-2">
-            <div className="flex flex-wrap items-center gap-2 font-medium">
-              {nameOf(s)}
+          <td className="min-w-0 px-3 py-1">
+            <div className="flex min-w-0 items-center gap-2 leading-5 font-medium">
+              <span className="truncate">{nameOf(s)}</span>
               {exception && sw.checked && (
                 <Badge tone="warning">Eccezione</Badge>
               )}
             </div>
-            <div className="text-[13px] text-muted-foreground">
-              {KIND_LABEL[s.kind] ?? "Sito"}
-              <Technical> · {s.kind}</Technical>
-            </div>
+            {(desc || expert) && (
+              <div className="truncate text-[13px] leading-4 text-muted-foreground">
+                {desc}
+                <Technical>
+                  {desc ? " · " : ""}
+                  {s.kind}
+                </Technical>
+              </div>
+            )}
           </td>
-          <td className="hidden px-3 py-2 text-[13px] text-foreground-secondary md:table-cell">
-            {whenText(s)}
+          <td className="hidden px-3 py-1 text-[13px] text-foreground-secondary md:table-cell">
+            <span className="line-clamp-2">{whenText(s)}</span>
           </td>
-          <td className="px-3 py-2 font-mono text-[12px] whitespace-nowrap text-foreground-secondary tabular-nums">
-            {s.last_run_at ? formatDate(s.last_run_at) : "mai"}
+          <td className="px-3 py-1 font-mono text-[12px] whitespace-nowrap text-foreground-secondary tabular-nums">
+            {s.last_run_at ? (
+              formatDate(s.last_run_at)
+            ) : (
+              <span className="text-muted-foreground/60" title="Mai letta">
+                —
+              </span>
+            )}
           </td>
-          <td className="px-3 py-2">
+          <td className="px-3 py-1">
             <Badge tone={st.tone} data-source-status={s.status}>
               {st.label}
             </Badge>
+          </td>
+          <td className="px-1 py-1 text-right">
+            {deletable(s) && (
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    aria-label={`Altre azioni per ${nameOf(s)}`}
+                  >
+                    <EllipsisVertical />
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end">
+                  <DropdownMenuItem
+                    variant="destructive"
+                    onSelect={async () =>
+                      (await confirm(`Eliminare la fonte «${nameOf(s)}»?`)) &&
+                      remove.mutate(s.id)
+                    }
+                  >
+                    Elimina
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            )}
           </td>
         </tr>
         {(err || s.key_missing || guida) && (
           <tr className={err ? "bg-destructive/5" : ""}>
             <td />
-            <td colSpan={4} className="px-3 pb-3">
-              {err && (
-                <p className="text-sm text-destructive">
-                  {s.last_error || guida || "Questa fonte va sistemata."}
-                </p>
-              )}
-              {!err && guida && (
-                <p className="text-sm text-muted-foreground">{guida}</p>
-              )}
-              {s.key_missing && (
-                <span className="flex flex-wrap items-center gap-2">
-                  <DisabledHint id={`chiave-${s.id}`} reason={s.key_missing} />
-                  <Link
-                    to="/settings/$section"
-                    params={{ section: "sistema" }}
-                    className="text-xs text-primary underline"
-                  >
-                    Apri Chiavi API
-                  </Link>
+            <td colSpan={5} className="px-3 pb-2">
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                <span className="min-w-0 flex-1 text-sm">
+                  {err ? (
+                    <span className="text-destructive">
+                      {s.last_error || guida || "Questa fonte va sistemata."}
+                    </span>
+                  ) : (
+                    guida && (
+                      <span className="text-muted-foreground">{guida}</span>
+                    )
+                  )}
+                  {s.key_missing && (
+                    <span className="flex flex-wrap items-center gap-2">
+                      <DisabledHint
+                        id={`chiave-${s.id}`}
+                        reason={s.key_missing}
+                      />
+                      <Link
+                        to="/settings/$section"
+                        params={{ section: "sistema" }}
+                        className="text-xs text-primary underline"
+                      >
+                        Apri Chiavi API
+                      </Link>
+                    </span>
+                  )}
                 </span>
-              )}
-              {err && (
-                <div className="mt-2 flex flex-wrap gap-2">
-                  {s.status === "da_aggiornare" && (
+                {err && (
+                  <span className="flex shrink-0 gap-2">
+                    {s.status === "da_aggiornare" && (
+                      <Button
+                        size="sm"
+                        disabled={relearn.isPending}
+                        onClick={() => relearn.mutate(s)}
+                      >
+                        Reimpara
+                      </Button>
+                    )}
+                    {toConnections && (
+                      <Button size="sm" variant="outline" asChild>
+                        <Link to="/collegamenti">Apri Collegamenti</Link>
+                      </Button>
+                    )}
                     <Button
                       size="sm"
-                      disabled={relearn.isPending}
-                      onClick={() => relearn.mutate(s)}
+                      variant="ghost"
+                      onClick={() => change(s, false)}
                     >
-                      Reimpara
+                      Spegni la fonte
                     </Button>
-                  )}
-                  {s.status === "da_configurare" && !s.key_missing && (
-                    <Button size="sm" variant="outline" asChild>
-                      <Link to="/collegamenti">Apri Collegamenti</Link>
-                    </Button>
-                  )}
-                  <Button
-                    size="sm"
-                    variant="ghost"
-                    onClick={() => change(s, false)}
-                  >
-                    Spegni la fonte
-                  </Button>
-                </div>
-              )}
+                  </span>
+                )}
+              </div>
             </td>
           </tr>
         )}
         {exception && sw.checked && (
           <tr>
             <td />
-            <td colSpan={4} className="px-3 pb-3">
+            <td colSpan={5} className="px-3 pb-2">
               <div className="flex items-center gap-2 text-sm text-warning">
                 <span className="min-w-0 flex-1">
                   {exception}. Rischio: il sito può bloccare le letture.
@@ -247,7 +331,7 @@ export default function SourcesTable({
         {s.kind === "email_alert" && sw.checked && (
           <tr id="fonti-avvisi">
             <td />
-            <td colSpan={4} className="px-3 pb-3">
+            <td colSpan={5} className="px-3 pb-3">
               <EmailAlertGuide address={address} />
             </td>
           </tr>
@@ -255,31 +339,16 @@ export default function SourcesTable({
         {s.kind === "recipe_page" && (
           <tr>
             <td />
-            <td colSpan={4} className="px-3 pb-3">
+            <td colSpan={5} className="px-3 pb-3">
               <AiReadingSwitch source={s} onDone={refresh} />
             </td>
           </tr>
         )}
-        {deletable(s) && (
+        {hasRaw && (
           <tr>
             <td />
-            <td colSpan={4} className="px-3 pb-2">
-              <span className="flex flex-wrap items-center gap-2">
-                <Button
-                  size="sm"
-                  variant="ghost"
-                  className="text-destructive"
-                  onClick={async () =>
-                    (await confirm(`Eliminare la fonte «${nameOf(s)}»?`)) &&
-                    remove.mutate(s.id)
-                  }
-                >
-                  Elimina
-                </Button>
-                <Technical>
-                  <RawDataLinks profileId={profileId} sourceId={s.id} />
-                </Technical>
-              </span>
+            <td colSpan={5} className="px-3 pb-2">
+              <RawDataLinks profileId={profileId} sourceId={s.id} />
             </td>
           </tr>
         )}
@@ -288,51 +357,59 @@ export default function SourcesTable({
   }
 
   return (
-    <div data-testid="tabella-fonti">
-      <div className="overflow-x-auto">
-        <table className="w-full table-fixed text-sm">
-          <thead className="text-left text-[12px] text-muted-foreground">
-            <tr>
-              <th className="w-14 px-3 py-2 font-medium">Attiva</th>
-              <th className="px-3 py-2 font-medium">Fonte</th>
-              <th className="hidden w-64 px-3 py-2 font-medium md:table-cell">
-                Quando legge
-              </th>
-              <th className="w-28 px-3 py-2 font-medium">Ultima lettura</th>
-              <th className="w-32 px-3 py-2 font-medium">Stato</th>
+    <div
+      data-testid="tabella-fonti"
+      className="max-h-[calc(100dvh-16rem)] min-h-64 overflow-auto"
+    >
+      <table className="w-full table-fixed text-sm">
+        <thead className="sticky top-0 z-[1] bg-[var(--zt,var(--card))] text-left text-[12px] text-muted-foreground shadow-[inset_0_-1px_0_var(--line)]">
+          <tr>
+            <th className="w-14 px-3 py-2 font-medium">Attiva</th>
+            <th className="px-3 py-2 font-medium">Fonte</th>
+            <th className="hidden w-56 px-3 py-2 font-medium md:table-cell">
+              Quando legge
+            </th>
+            <th className="w-28 px-3 py-2 font-medium">Ultima lettura</th>
+            <th className="w-36 px-3 py-2 font-medium">Stato</th>
+            <th className="w-11">
+              <span className="sr-only">Altre azioni</span>
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          {main.map(row)}
+          {remote.length > 0 && (
+            <tr className="h-11 border-t border-row-divider">
+              <td />
+              <td colSpan={3} className="min-w-0 px-3 py-1">
+                <div className="flex items-center gap-2 leading-5 font-medium">
+                  Lavoro da remoto
+                  {remoteBroken > 0 && (
+                    <Badge tone="destructive">
+                      {remoteBroken} da sistemare
+                    </Badge>
+                  )}
+                </div>
+                <div className="truncate text-[13px] leading-4 text-muted-foreground">
+                  accese {remoteOn} su {remote.length} ·{" "}
+                  {remote.map(nameOf).join(", ")}
+                </div>
+              </td>
+              <td colSpan={2} className="px-1 py-1 text-right">
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  aria-expanded={showRemote}
+                  onClick={() => setShowRemote(!showRemote)}
+                >
+                  {showRemote ? "Nascondi" : "Mostra"}
+                </Button>
+              </td>
             </tr>
-          </thead>
-          <tbody>
-            {main.map(row)}
-            {remote.length > 0 && (
-              <tr className="border-t border-row-divider">
-                <td />
-                <td colSpan={3} className="px-3 py-2">
-                  <div className="font-medium">Lavoro da remoto</div>
-                  <div className="text-[13px] text-muted-foreground">
-                    {remote.map(nameOf).join(", ")} · accese {remoteOn} su{" "}
-                    {remote.length}
-                  </div>
-                </td>
-                <td className="px-3 py-2">
-                  <Button
-                    size="sm"
-                    variant="ghost"
-                    aria-expanded={showRemote}
-                    onClick={() => setShowRemote(!showRemote)}
-                  >
-                    {showRemote ? "Nascondi" : "Mostra"}
-                  </Button>
-                </td>
-              </tr>
-            )}
-            {showRemote && remote.map(row)}
-          </tbody>
-        </table>
-      </div>
-      <p className="border-t border-row-divider px-4 py-2 text-[13px] text-muted-foreground">
-        {tableSummary(sources)}
-      </p>
+          )}
+          {showRemote && remote.map(row)}
+        </tbody>
+      </table>
     </div>
   )
 }

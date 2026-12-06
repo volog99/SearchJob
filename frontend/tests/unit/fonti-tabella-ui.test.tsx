@@ -72,7 +72,7 @@ describe("tabella Fonti", () => {
     const t = m.container.textContent ?? ""
     expect(t).toContain("Fatto")
     expect(t).toContain("Spenta")
-    expect(t).toContain("1 attive su 2 · 1 nella ricerca automatica")
+    expect(t).not.toContain("mai")
     expect(
       m.container.querySelector('[role=switch][aria-label="Leggi Adzuna"]'),
     ).not.toBeNull()
@@ -93,6 +93,58 @@ describe("tabella Fonti", () => {
       (b) => b.textContent,
     )
     expect(labels).toContain("Spegni la fonte")
+    m.unmount()
+  })
+
+  test("riga compatta: nome una volta sola, «Elimina» nel menu e non nella riga", async () => {
+    const m = await mountInRouter(
+      <Table
+        profileId="p"
+        sources={[src({ kind: "jsonld", name: "Hacker News" })]}
+      />,
+    )
+    const labels = [...m.container.querySelectorAll("button")].map(
+      (b) => b.textContent,
+    )
+    expect(labels).not.toContain("Elimina")
+    expect(
+      m.container.querySelector('[aria-label="Altre azioni per Hacker News"]'),
+    ).not.toBeNull()
+    expect(m.container.textContent?.split("Hacker News").length).toBe(2)
+    m.unmount()
+  })
+
+  test("fonte API senza chiave in attesa: c'è «Apri Collegamenti»", async () => {
+    const m = await mountInRouter(
+      <Table
+        profileId="p"
+        sources={[
+          src({ kind: "api", name: "Portale", status: "in_attesa_chiave" }),
+        ]}
+      />,
+    )
+    expect(m.container.textContent).toContain("Apri Collegamenti")
+    m.unmount()
+  })
+
+  test("una fonte da remoto rotta non resta nascosta nel gruppo chiuso", async () => {
+    const m = await mountInRouter(
+      <Table
+        profileId="p"
+        sources={[
+          src({
+            id: "r1",
+            kind: "remotive",
+            name: "Remotive",
+            status: "errore",
+          }),
+        ]}
+      />,
+    )
+    expect(m.container.textContent).toContain("1 da sistemare")
+    expect(
+      m.container.querySelector('[aria-label="Leggi Remotive"]'),
+    ).not.toBeNull()
     m.unmount()
   })
 
@@ -155,6 +207,10 @@ describe("linguetta Fonti", () => {
     )
     expect(m.container.textContent).not.toContain("Siti da imparare")
     expect(m.container.textContent).toContain("Adzuna")
+    expect(
+      m.container.querySelector("#fonti-elenco [data-testid=fonti-riepilogo]")
+        ?.textContent,
+    ).toBe("1 attive su 1 · 1 nella ricerca automatica")
     m.unmount()
   })
 

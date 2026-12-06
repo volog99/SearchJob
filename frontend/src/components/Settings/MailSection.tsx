@@ -7,6 +7,7 @@ import CatalogPicker from "@/components/Common/CatalogPicker"
 import { catalogQuery } from "@/components/Common/catalogQuery"
 import DisabledHint from "@/components/Common/DisabledHint"
 import { mailAccountHint } from "@/components/Common/disabledReasons"
+import Steps from "@/components/Common/Steps"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -93,6 +94,12 @@ export default function MailSection() {
     onError: handleError.bind(showErrorToast),
   })
   const gmail = isGmail(address, preset?.id)
+  // chiuse di serie; si aprono da sole solo per un indirizzo di un servizio che il catalogo non conosce
+  const unknownServer =
+    Boolean(presets) &&
+    !preset &&
+    /@[^@\s]+\.[a-z]{2,}$/i.test(address) &&
+    !presetFor(address)
   const test = useMutation({
     mutationFn: (addr: string) =>
       ApplicationsService.testMail({ path: { address: addr } }),
@@ -122,10 +129,24 @@ export default function MailSection() {
             </p>
           )}
           {data?.length === 0 && (
-            <p className="text-sm" data-testid="posta-non-collegata">
-              Nessuna email collegata: candidature e solleciti non partono da
-              SearchJob e le risposte non arrivano qui.
-            </p>
+            <>
+              <p className="text-sm" data-testid="posta-non-collegata">
+                Nessuna email collegata: candidature e solleciti non partono da
+                SearchJob e le risposte non arrivano qui.
+              </p>
+              {!gmail && (
+                <Steps>
+                  <span>
+                    Attiva la verifica in due passaggi nelle impostazioni di
+                    sicurezza del tuo account email.
+                  </span>
+                  <span>
+                    Crea una password per le app (nome a piacere, es.
+                    «SearchJob») e incollala qui sotto con il tuo indirizzo.
+                  </span>
+                </Steps>
+              )}
+            </>
           )}
           {(data ?? []).map((a) => (
             <div
@@ -135,7 +156,13 @@ export default function MailSection() {
               <span className="flex flex-col gap-1">
                 <span className="flex flex-wrap items-center gap-2">
                   <b>{a.address}</b>
-                  <Badge tone="success">Collegata</Badge>
+                  {!checks[a.address] ? (
+                    <Badge tone="neutral">Salvata</Badge>
+                  ) : checks[a.address].ok ? (
+                    <Badge tone="success">Collegata</Badge>
+                  ) : (
+                    <Badge tone="destructive">Non funziona</Badge>
+                  )}
                 </span>
                 <span className="text-[13px] text-muted-foreground">
                   invio da {a.smtp_host}:{a.smtp_port}
@@ -225,7 +252,7 @@ export default function MailSection() {
             </div>
             <details
               className="rounded-md border p-2 sm:col-span-2"
-              open={!preset}
+              open={unknownServer || undefined}
             >
               <summary className="cursor-pointer text-sm font-medium">
                 Impostazioni manuali (server e porta)
@@ -276,20 +303,24 @@ export default function MailSection() {
               come letto. Poi attiva la fonte «Avvisi email» nella pagina
               Annunci.
             </p>
-            <Button
-              type="submit"
-              className="w-fit self-start justify-self-start" // in una griglia si allargava a tutta la colonna (G31)
-              disabled={!address || !password || save.isPending}
-              aria-describedby={
-                mailAccountHint(address, password) ? "account-hint" : undefined
-              }
-            >
-              Salva account
-            </Button>
-            <DisabledHint
-              id="account-hint"
-              reason={mailAccountHint(address, password)}
-            />
+            <div className="flex flex-wrap items-center gap-3 sm:col-span-2">
+              <Button
+                type="submit"
+                className="w-fit" // in una griglia si allargava a tutta la colonna (G31)
+                disabled={!address || !password || save.isPending}
+                aria-describedby={
+                  mailAccountHint(address, password)
+                    ? "account-hint"
+                    : undefined
+                }
+              >
+                Salva account
+              </Button>
+              <DisabledHint
+                id="account-hint"
+                reason={mailAccountHint(address, password)}
+              />
+            </div>
           </form>
           <p
             className="border-t border-row-divider pt-3 text-[13px] text-muted-foreground"

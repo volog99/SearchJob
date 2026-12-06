@@ -2,6 +2,7 @@
 import { Link } from "@tanstack/react-router"
 import { useState } from "react"
 
+import Steps from "@/components/Common/Steps"
 import { Button } from "@/components/ui/button"
 import { portalsSentence } from "./emailPortals"
 
@@ -22,6 +23,7 @@ export default function EmailAlertGuide({
         <Button
           size="sm"
           variant="ghost"
+          className="-my-1 shrink-0"
           aria-expanded={open}
           onClick={() => setOpen(!open)}
         >
@@ -29,13 +31,13 @@ export default function EmailAlertGuide({
         </Button>
       </div>
       {open && (
-        <ol className="grid list-decimal gap-1 pl-5 text-sm text-foreground-secondary">
-          <li>
+        <Steps>
+          <span>
             Sul sito crea un avviso con mansione e zona: su LinkedIn «Offerte di
             lavoro › Avviso», su Indeed «Ricevi nuove offerte via email», su
             Subito «Salva ricerca».
-          </li>
-          <li>
+          </span>
+          <span>
             {address ? (
               <>
                 Scegli di riceverlo via email, all'indirizzo della{" "}
@@ -61,12 +63,12 @@ export default function EmailAlertGuide({
                 </Link>
               </>
             )}
-          </li>
-          <li>
+          </span>
+          <span>
             Fatto: a ogni avviso leggo gli annunci, li valuto come gli altri e
             lascio l'email nella tua casella.
-          </li>
-        </ol>
+          </span>
+        </Steps>
       )}
     </div>
   )

@@ -5,6 +5,8 @@ import PageHeader from "@/components/Common/PageHeader"
 import ConnectorsUse from "@/components/Connectors/ConnectorsUse"
 import ConnectorsSection from "@/components/Settings/ConnectorsSection"
 import MailSection from "@/components/Settings/MailSection"
+import McpServerCard from "@/components/Settings/McpServerCard"
+import PluginsSection from "@/components/Settings/PluginsSection"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 
 type Tab = "collega" | "usa"
@@ -67,10 +69,19 @@ function Collegamenti() {
           <TabsTrigger value="collega">Collegati e aggiungi</TabsTrigger>
           <TabsTrigger value="usa">Usa (strumenti AI)</TabsTrigger>
         </TabsList>
-        <TabsContent value="collega" className="flex flex-col gap-5 pt-4">
-          <MailSection />
-          <ConnectorsSection />
-          <CalendarAndPortals />
+        <TabsContent
+          value="collega"
+          className="grid items-start gap-5 pt-4 lg:grid-cols-2"
+        >
+          <div className="flex min-w-0 flex-col gap-5">
+            <MailSection />
+            <McpServerCard />
+          </div>
+          <div className="flex min-w-0 flex-col gap-5">
+            <CalendarAndPortals />
+            <ConnectorsSection />
+            <PluginsSection />
+          </div>
         </TabsContent>
         <TabsContent value="usa" className="pt-4">
           <ConnectorsUse />
