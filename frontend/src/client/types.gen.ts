@@ -5886,6 +5886,16 @@ export type McpConfigOut = {
 };
 
 /**
+ * MenuCounts
+ */
+export type MenuCounts = {
+    /**
+     * Annunci
+     */
+    annunci?: number;
+};
+
+/**
  * Message
  */
 export type Message = {
@@ -16536,6 +16546,36 @@ export type dashboardReadDashboardResponses = {
 };
 
 export type dashboardReadDashboardResponse = dashboardReadDashboardResponses[keyof dashboardReadDashboardResponses];
+
+export type dashboardReadMenuCountsData = {
+    body?: never;
+    path: {
+        /**
+         * Profile Id
+         */
+        profile_id: string;
+    };
+    query?: never;
+    url: '/api/v1/profiles/{profile_id}/menu-counts';
+};
+
+export type dashboardReadMenuCountsErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type dashboardReadMenuCountsError = dashboardReadMenuCountsErrors[keyof dashboardReadMenuCountsErrors];
+
+export type dashboardReadMenuCountsResponses = {
+    /**
+     * Successful Response
+     */
+    200: MenuCounts;
+};
+
+export type dashboardReadMenuCountsResponse = dashboardReadMenuCountsResponses[keyof dashboardReadMenuCountsResponses];
 
 export type dashboardReadAvvisiData = {
     body?: never;

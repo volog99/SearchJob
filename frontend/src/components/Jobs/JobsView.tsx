@@ -277,7 +277,7 @@ export default function JobsView(p: JobsViewProps) {
   const empty = !p.loading && !p.error && usable.length === 0
 
   return (
-    <div className="flex flex-col">
+    <div className="flex flex-col text-sm">
       <PageHeader
         title="Annunci"
         subtitle={<SearchSummary run={p.search.last} />}

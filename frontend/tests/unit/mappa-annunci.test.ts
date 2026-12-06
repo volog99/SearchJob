@@ -12,6 +12,7 @@ import {
   layoutCompanies,
   markerZ,
   placeLabel,
+  placeVote,
   sameItems,
 } from "../../src/lib/jobMap"
 
@@ -165,5 +166,33 @@ describe("gruppi di punti", () => {
     expect(sameItems([a, b], [a, job("b")])).toBe(false)
     expect(sameItems([a, b], [a])).toBe(false)
     expect(sameItems([a, b], [b, a])).toBe(false)
+  })
+})
+
+describe("voto nei cerchi (R4)", () => {
+  const scored = (id: string, score: number | null) =>
+    ({
+      job: { id, profile_id: "p", data: { title: `Annuncio ${id}` } },
+      match: score == null ? null : { job_id: id, score },
+    }) as unknown as JobWithMatch
+  const placeOf = (jobs: JobWithMatch[]) =>
+    groupJobs(
+      jobs,
+      jobs.map((j) => point(j.job.id ?? "", 45.54, 10.22, "Brescia", 25)),
+    ).places[0]
+
+  test("il numero è il voto migliore del punto; senza valutazione resta vuoto", () => {
+    expect(placeVote(placeOf([scored("a", 86), scored("b", 40)]))).toBe(9)
+    expect(placeVote(placeOf([scored("a", null)]))).toBeNull()
+    expect(placeVote(placeOf([scored("a", 64)]))).toBe(6)
+  })
+
+  test("l'etichetta letta dice il voto, e «migliore» se sono più annunci", () => {
+    expect(placeLabel(placeOf([scored("a", 86)]), null)).toBe(
+      "Brescia: Annuncio a, 25 min di tragitto, voto 9",
+    )
+    expect(placeLabel(placeOf([scored("a", 86), scored("b", 50)]), null)).toBe(
+      "Brescia: 2 annunci, 25 min di tragitto, voto migliore 9",
+    )
   })
 })
