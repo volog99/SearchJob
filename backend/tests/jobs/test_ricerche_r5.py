@@ -358,3 +358,48 @@ def test_events_stream_in_order_resume_and_stay_private(client: TestClient, supe
     assert "event: fine" in client.get(url, headers={**h, "Last-Event-ID": f"{run.id}:3"}).text
     assert client.get(url, headers=normal_user_token_headers).status_code == 404  # mai di un altro profilo
     assert client.get(url, headers={**h, "Last-Event-ID": "spazzatura"}).status_code == 200  # id illeggibile: da capo
+
+
+# ---- Difetti della revisione del diff -----------------------------------------------------------------------------
+
+
+def test_a_leftover_stop_does_not_silence_the_next_search(env: dict[str, Any]) -> None:  # noqa: F811
+    db, profile = env["db"], env["profile"]
+    first, second = _FakeAdapter("t_prima", [JOBS[0]]), _FakeAdapter("t_seconda", [JOBS[1]])
+    register_adapter(first)
+    register_adapter(second)
+    _source(db, profile, "t_prima")
+    _source(db, profile, "t_seconda")
+    search.request_stop(profile.id)  # «Ferma» arrivato dopo la fine del giro (nessun giro lo ha consumato)
+    run = search.run_search(db, profile)
+    assert second.calls == 1 and not any("fermata" in n for n in run.notes)
+
+
+def test_repeat_of_b_does_not_return_the_queued_task_of_a(client: TestClient, superuser_token_headers: dict[str, str],
+                                                           db: Session) -> None:
+    _clean_tasks()
+    p, h = _profile(db), superuser_token_headers
+    a = client.post(f"{API}/profiles/{p.id}/saved-searches", headers=h, json={"name": "A"}).json()
+    b = client.post(f"{API}/profiles/{p.id}/saved-searches", headers=h, json={"name": "B"}).json()
+    ta = client.post(f"{API}/profiles/{p.id}/saved-searches/{a['id']}/run", headers=h).json()
+    tb = client.post(f"{API}/profiles/{p.id}/saved-searches/{b['id']}/run", headers=h).json()
+    assert tb["id"] != ta["id"] and tb["payload"]["saved_search_id"] == b["id"]
+    again = client.post(f"{API}/profiles/{p.id}/saved-searches/{b['id']}/run", headers=h).json()
+    assert again["id"] == tb["id"]  # la stessa ricerca resta una sola in coda
+
+
+def test_estimate_ignores_wrong_types_instead_of_failing(client: TestClient,
+                                                         superuser_token_headers: dict[str, str], db: Session) -> None:
+    p, h = _profile(db), superuser_token_headers
+    _job(db, p, "Magazziniere")
+    url = f"{API}/profiles/{p.id}/search-estimate"
+    bad = {"ral": "abc", "minuti": "x", "punteggio": "alto", "giorni": "tre", "remoto": "si", "q": 5, "ignota": 1}
+    res = client.post(url, headers=h, json={"filters": bad})
+    assert res.status_code == 200 and res.json()["count"] == 1
+
+
+def test_queued_run_of_a_deleted_saved_search_is_skipped(db: Session) -> None:
+    p = _profile(db)
+    out = search.run_search_task({"profile_id": str(p.id), "saved_search_id": str(uuid.uuid4())})
+    assert "saltata" in out and "non esiste più" in out["note"]
+    assert db.exec(select(SearchRun).where(SearchRun.profile_id == p.id)).first() is None  # nessuna ricerca generica

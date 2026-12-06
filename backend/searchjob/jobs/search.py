@@ -332,6 +332,7 @@ def run_search(session: Session, profile: Any, saved: SavedSearch | None = None)
     try:
         if running := _running(session, profile.id):
             return running
+        _stops.discard(profile.id)  # un «Ferma» rimasto da un giro già finito non ferma questo
         run = SearchRun(profile_id=profile.id, saved_search_id=saved.id if saved else None)
         session.add(run)
         session.commit()
@@ -398,16 +399,21 @@ def _running_search(session: Session, profile_id: uuid.UUID) -> bool:
     return any(t.payload.get("profile_id") == str(profile_id) for t in running)
 
 
-def _pending_task(session: Session, kind: str, profile_id: uuid.UUID) -> tasks.Task | None:
+def _pending_task(session: Session, kind: str, profile_id: uuid.UUID,
+                  saved_search_id: uuid.UUID | None = None, *, same_saved: bool = False) -> tasks.Task | None:
+    """Con `same_saved` conta solo il task della stessa ricerca salvata (o senza): «Ripeti» su B non riceve quello di A."""
     pending = session.exec(select(tasks.Task).where(tasks.Task.kind == kind,
                                                     col(tasks.Task.status).in_(("queued", "running")))).all()
-    return next((t for t in pending if t.payload.get("profile_id") == str(profile_id)), None)
+    want = str(saved_search_id) if saved_search_id else None
+    return next((t for t in pending if t.payload.get("profile_id") == str(profile_id)
+                 and (not same_saved or t.payload.get("saved_search_id") == want)), None)
 
 
 def submit_search(session: Session, profile_id: uuid.UUID, saved_search_id: uuid.UUID | None = None) -> tasks.Task:
-    """Una ricerca in coda per profilo: se ce n'è già una (anche rimandata) si restituisce quella."""
+    """Una ricerca in coda per ricerca salvata: se ce n'è già una uguale (anche rimandata) si restituisce quella."""
     payload = {"profile_id": str(profile_id), **({"saved_search_id": str(saved_search_id)} if saved_search_id else {})}
-    return _pending_task(session, "search.run", profile_id) or tasks.submit("search.run", payload)
+    return (_pending_task(session, "search.run", profile_id, saved_search_id, same_saved=True)
+            or tasks.submit("search.run", payload))
 
 
 def _last_discovery(session: Session, profile_id: uuid.UUID) -> datetime | None:
@@ -461,6 +467,8 @@ def run_search_task(payload: dict[str, Any]) -> dict[str, Any]:
             saved = session.get(SavedSearch, uuid.UUID(payload["saved_search_id"]))
             if saved is not None and saved.profile_id != profile.id:
                 saved = None  # mai la ricerca di un altro profilo
+            if saved is None:  # cancellata mentre era in coda: niente ricerca «generica» al suo posto
+                return {"saltata": "ricerca salvata eliminata", "note": "La ricerca salvata non esiste più: saltata"}
         run = run_search(session, profile, saved) if saved else run_search(session, profile)
         from searchjob.actions.service import (
             expect_search,  # ricerca riuscita ma senza annunci: va segnalato

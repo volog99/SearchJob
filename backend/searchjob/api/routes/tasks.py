@@ -110,6 +110,8 @@ def stop_task(task_id: uuid.UUID, user: CurrentUser) -> Task:
         elif task.status == "running" and (profile_id := _profile_of(task)):
             search.request_stop(profile_id)
             return task
+        elif task.status == "running":
+            raise HTTPException(409, "Questa ricerca non ha un profilo valido: non si può fermare")
     raise HTTPException(409, "La ricerca è già finita")
 
 
@@ -130,6 +132,8 @@ def postpone_task(task_id: uuid.UUID, user: CurrentUser) -> Task:
         elif task.status == "running" and (profile_id := _profile_of(task)):
             search.request_stop(profile_id)
             return tasks.submit("search.run", dict(task.payload), delay=POSTPONE.total_seconds())
+        elif task.status == "running":
+            raise HTTPException(409, "Questa ricerca non ha un profilo valido: non si può rimandare")
     raise HTTPException(409, "La ricerca è già finita")
 
 

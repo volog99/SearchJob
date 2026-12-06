@@ -29,6 +29,23 @@ POLL_SECONDS = 0.5
 STREAM_SECONDS = 25.0  # il flusso si chiude da solo: il client si ricollega con `Last-Event-ID`
 
 
+_TEXT = ("q", "ruoli", "escludi", "contratto", "luogo", "fonte", "mansione")
+_NUMBERS = ("ral", "minuti", "punteggio", "giorni")
+
+
+def clean_filters(raw: dict[str, Any]) -> dict[str, Any]:
+    """Solo le chiavi note e del tipo giusto: un valore sbagliato («ral»: «abc») si ignora, mai un errore."""
+    out: dict[str, Any] = {}
+    for key, value in raw.items():
+        if key in _TEXT and isinstance(value, str):
+            out[key] = value
+        elif key in _NUMBERS and isinstance(value, (int, float)) and not isinstance(value, bool):
+            out[key] = value
+        elif key == "remoto" and isinstance(value, bool):
+            out[key] = value
+    return out
+
+
 class EstimateIn(BaseModel):
     filters: dict[str, Any] = {}
 
@@ -45,7 +62,7 @@ def search_estimate(profile_id: uuid.UUID, body: EstimateIn, session: SessionDep
     profile = get_owned_profile(session, user, profile_id)
     rows = usable_rows(session, profile)
     now = datetime.now(UTC)
-    filters = {k: v for k, v in body.filters.items() if isinstance(v, (str, int, float, bool))}
+    filters = clean_filters(body.filters)
     count = sum(1 for r in rows if matches(r, filters, now))
     sources = session.exec(select(func.count()).select_from(Source).where(
         Source.profile_id == profile.id, col(Source.status) == "attiva")).one()
