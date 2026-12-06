@@ -1,6 +1,6 @@
 # Lavori rimandati delle Fasi 10 e 11 — design
 
-Fonte: le sezioni «Rimandati» di `docs/ottimizzazione/fase-10.md` e `fase-11.md`.
+Fonte: le sezioni «Rimandati» delle retrospettive delle fasi 10 e 11 (file tolti nella pulizia, vedi la storia di git).
 
 ## Scelte dell'utente (10/11/2026)
 - **Lavori:** tutti e cinque.
