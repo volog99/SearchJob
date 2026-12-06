@@ -27,6 +27,7 @@ from searchjob.documents.merge import images_to_pdf
 from searchjob.documents.models import CATEGORIES, Document
 from searchjob.documents.naming import archive_warnings
 from searchjob.privacy import consent_tokens
+from searchjob.profiles import quick_read
 from searchjob.profiles.imports import is_linkedin_archive
 from searchjob.profiles.models import Profile, get_owned_profile
 
@@ -255,6 +256,23 @@ def text(document_id: uuid.UUID, session: SessionDep, user: CurrentUser) -> Docu
         raise HTTPException(415, str(exc))
     except Exception:  # noqa: BLE001 - file rovinato: l'anteprima lo dice, il resto continua
         raise HTTPException(422, "Il testo di questo file non si può mostrare: prova a scaricarlo")
+
+
+class QuickReadOut(quick_read.QuickRead):
+    documents: int  # documenti con un testo letto (senza i documenti d'identità)
+    reading: int  # ancora in lettura
+
+
+@router.get("/profiles/{profile_id}/quick-read", response_model=QuickReadOut)
+def quick_read_documents(profile_id: uuid.UUID, session: SessionDep, user: CurrentUser) -> QuickReadOut:
+    """Primo avvio (C8): nome, contatti e patenti dal testo dei documenti, senza AI. Mai da un documento d'identità."""
+    get_owned_profile(session, user, profile_id)
+    docs = session.exec(select(Document).where(Document.profile_id == profile_id)
+                        .order_by(Document.created_at)).all()  # type: ignore[arg-type]
+    usable = [d for d in docs if d.category != "identita" and not consent.sensitivity(d)]
+    texts = [d.text for d in usable if d.text and d.status != "errore"]
+    reading = sum(1 for d in docs if d.status == "caricato" and d.category != "identita")
+    return QuickReadOut(**quick_read.read_texts(texts).model_dump(), documents=len(texts), reading=reading)
 
 
 class ReadingOut(layout.ReadingPage):
