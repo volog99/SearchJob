@@ -26,6 +26,9 @@ Com'è fatto il sistema: [`architettura.md`](architettura.md). Regole: [`../AGEN
 - **Collaudo di Carlo (05/12/2026):** preparazione chiusa (PR #125, #130, #133 e la PR di chiusura C0b); la fase B
   (collaudo vero sulla copia separata) aspetta il via del capo, con B0 come primo passo
   ([piano](superpowers/plans/2026-12-05-collaudo-carlo.md)).
+- **Finestra del collaudo (06/12/2026):** blocco finito (F1-F4, PR #136, #140, #144, #145; prova reale ✓ senza
+  difetti). La finestra `/collaudo` è pronta per la fase B del collaudo
+  ([piano](superpowers/plans/2026-12-05-finestra-collaudo.md), [retrospettiva](ottimizzazione/finestra-collaudo.md)).
 - **Ultimo intervento:**
   - Difetti della prova P5 (05/12/2026), D1–D10 uniti:
     - D1 (#101): i valori dei campi etichettati dei documenti d'identità tolti prima del cloud (`strip_identity`);

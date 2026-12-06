@@ -14,6 +14,8 @@ qui c'è come lavorare. Decisione del capo del 05/12/2026: Carlo dirige i lavori
 - L'esecutore gira con sonnet; per le tappe segnate «complessa» nel piano (sicurezza, privacy, migrazioni,
   concorrenza) la regia gli passa `model: "opus"`. Il revisore gira con opus.
 - Tappe in parallelo solo su file disgiunti.
+- Incarico di una tappa con E2E o schermate: l'esecutore controlla Ollama all'inizio (`tasklist | findstr -i ollama`) e decide subito tra E2E in locale (Ollama spento) e in CI; se è acceso lo dice nel rapporto, non lo spegne (finestra del collaudo).
+- Tappe di interfaccia: il critico indipendente parte insieme al revisore, sullo stesso head, non dopo (un giro in meno, finestra del collaudo F3).
 - Gli errori nuovi vanno in `docs/ottimizzazione/errori-<tappa>.md`, mai in `errori.md`.
 - Niente PR di soli documenti a metà blocco: le righe di roadmap e registro vanno nella descrizione della PR e le
   raccoglie la PR di chiusura.

@@ -267,7 +267,9 @@ def has_http_test(route: str, files: list[str]) -> bool:
     if not fixed:
         return False
     tail = re.escape(fixed[-1])
-    return any("files=" in text and re.search(rf"{tail}(['\"?]|\{{)", text) for text in files)
+    # `files=` e l'indirizzo devono stare nello stesso test (regola 776), non in due punti del file
+    chunks = [c for text in files for c in re.split(r"(?m)^(?=(?:async )?def )", text)]
+    return any("files=" in c and re.search(rf"{tail}(['\"?]|\{{)", c) for c in chunks)
 
 
 def test_628_every_upload_route_has_an_http_test() -> None:
@@ -290,6 +292,16 @@ def test_628_check_sees_the_original_error() -> None:
     only_function = ['restore_backup(raw, "x")\nclient.get(f"{API}/backup/restore")']
     assert not has_http_test("/backup/restore", only_function)
     assert has_http_test("/backup/restore", ['url = f"{API}/backup/restore"\nclient.post(url, files=data)'])
+
+
+def test_776_the_file_and_the_route_must_be_in_the_same_test() -> None:
+    """Rotte nuove (collaudo F2): `files=` in un test e l'indirizzo in un altro non è una prova della rotta."""
+    apart = ['def test_a():\n    client.post(f"{API}/other", files=data)\n\n'
+             'def test_b():\n    client.get(f"{API}/collaudo/screenshot")\n']
+    assert not has_http_test("/collaudo/screenshot", apart)
+    together = ['def test_a():\n    client.post(f"{API}/collaudo/screenshot", files=data)\n\n'
+                'def test_b():\n    pass\n']
+    assert has_http_test("/collaudo/screenshot", together)
 
 
 # --- database dei test ---
