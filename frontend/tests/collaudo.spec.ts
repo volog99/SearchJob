@@ -67,12 +67,12 @@ test("si apre dalla voce di menu in una finestra a sé; ricerca e filtri", async
   const total =
     (await popup.getByTestId("collaudo-conteggio").textContent()) ?? ""
 
-  await popup.getByLabel("Cerca").fill("AVV-05")
+  await popup.getByRole("textbox", { name: "Cerca" }).fill("AVV-05")
   await expect(popup.getByTestId("collaudo-conteggio")).toContainText(/^1 di /)
   await expect(row(popup, "AVV-05")).toBeVisible()
-  await popup.getByLabel("Cerca").fill("xyzxyz")
+  await popup.getByRole("textbox", { name: "Cerca" }).fill("xyzxyz")
   await expect(popup.getByText("Nessuna voce con questi filtri.")).toBeVisible()
-  await popup.getByLabel("Cerca").fill("")
+  await popup.getByRole("textbox", { name: "Cerca" }).fill("")
   await expect(popup.getByTestId("collaudo-conteggio")).toHaveText(total)
 
   await popup.getByRole("button", { name: /^Filtri/ }).click()
@@ -90,7 +90,7 @@ test("la scheda con passi e atteso; difetto con screenshot incollato, poi riprov
   page,
 }) => {
   const { popup } = await openWindow(page)
-  await popup.getByLabel("Cerca").fill("AVV-05")
+  await popup.getByRole("textbox", { name: "Cerca" }).fill("AVV-05")
   await row(popup, "AVV-05").click()
 
   const sheet = popup.getByTestId("collaudo-scheda")
@@ -169,7 +169,7 @@ test("la scheda con passi e atteso; difetto con screenshot incollato, poi riprov
 
 test("un esito scritto via API compare senza ricaricare", async ({ page }) => {
   const { popup } = await openWindow(page)
-  await popup.getByLabel("Cerca").fill("AVV-06")
+  await popup.getByRole("textbox", { name: "Cerca" }).fill("AVV-06")
   await expect(row(popup, "AVV-06")).toContainText("da fare")
 
   const config = await api(page, "GET", "/config")
@@ -196,7 +196,7 @@ test("un giro nuovo riparte da zero e il vecchio resta in sola lettura", async (
     colonna: config.json.colonna,
     esito: "ok",
   })
-  await popup.getByLabel("Cerca").fill("AVV-01")
+  await popup.getByRole("textbox", { name: "Cerca" }).fill("AVV-01")
   await expect(row(popup, "AVV-01")).toContainText("ok")
 
   await popup.getByRole("button", { name: "Nuovo giro" }).click()
