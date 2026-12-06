@@ -128,3 +128,20 @@ def test_record_unknown_kind_raises(db: Session) -> None:
     p = _profile(db)
     with pytest.raises(service.UnknownKind):
         service.record(db, p.id, "inventata", "x", {})
+
+
+def test_saving_a_job_from_the_api_appears_in_my_actions_and_can_be_undone(client, superuser_token_headers: dict[str, str],  # noqa: ANN001
+                                                                           db: Session) -> None:
+    p, h = _profile(db), superuser_token_headers
+    m = _match(db, p)
+    saved = client.post(f"{API}/jobs/{m.job_id}/status", headers=h, json={"status": "salvato"})
+    assert saved.status_code == 200
+    listed = client.get(f"{API}/profiles/{p.id}/user-actions", headers=h).json()
+    assert [a["kind"] for a in listed] == ["annuncio_salvato"]
+    # salvare di nuovo lo stesso annuncio non aggiunge una seconda riga
+    client.post(f"{API}/jobs/{m.job_id}/status", headers=h, json={"status": "salvato"})
+    assert len(client.get(f"{API}/profiles/{p.id}/user-actions", headers=h).json()) == 1
+    assert client.post(f"{API}/user-actions/{listed[0]['id']}/undo", headers=h).status_code == 200
+    db.expire_all()
+    back = db.get(JobMatch, m.job_id)
+    assert back is not None and back.status == "nuovo" and back.saved_at is None

@@ -5,6 +5,7 @@ import json
 import re
 import uuid
 from datetime import UTC, date, datetime, time, timedelta
+from itertools import islice
 from typing import Any
 
 from sqlalchemy import or_, text
@@ -105,17 +106,21 @@ def _by_date(session: Session, profile_id: uuid.UUID,
     start, end = _day_range(query.start, query.end)
     wanted = fold(query.rest)
     jobs = session.exec(select(Job).where(Job.profile_id == profile_id, Job.created_at >= start, Job.created_at < end)
-                        .order_by(col(Job.created_at).desc()).limit(200)).all()
+                        .order_by(col(Job.created_at).desc()))
     sent = session.exec(select(Application, Job).join(Job, col(Job.id) == col(Application.job_id))
                         .where(Application.profile_id == profile_id, col(Application.sent_at) >= start,
-                               col(Application.sent_at) < end).order_by(col(Application.sent_at).desc()).limit(200)).all()
+                               col(Application.sent_at) < end).order_by(col(Application.sent_at).desc()))
 
     def keep(job: Job) -> bool:
         return not wanted or all(w in fold(json.dumps(job.data or {}, ensure_ascii=False)) for w in wanted.split())
 
-    jobs_out = [_job((j.id, j.data)) for j in jobs if keep(j)][:LIMIT]
-    apps_out = [{**_job((job.id, job.data)), "id": str(application.id)} for application, job in sent if keep(job)]
-    return jobs_out, apps_out[:LIMIT]
+    # Nessun limite prima del filtro (un taglio a 200 nascondeva l'annuncio giusto): il periodo è già ristretto dalla
+    # data, e si smette a LIMIT risultati. Il testo si confronta senza accenti, che nel JSON salvato sono escape:
+    # per questo il filtro per parole non si può scrivere in SQL.
+    jobs_out = [_job((j.id, j.data)) for j in islice((j for j in jobs if keep(j)), LIMIT)]
+    apps_out = [{**_job((job.id, job.data)), "id": str(application.id)}
+                for application, job in islice(((a, j) for a, j in sent if keep(j)), LIMIT)]
+    return jobs_out, apps_out
 
 
 def search_all(session: Session, profile_id: uuid.UUID, q: str, *, today: date | None = None) -> dict[str, Any]:

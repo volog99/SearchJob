@@ -3,12 +3,17 @@
 import { useRouter } from "@tanstack/react-router"
 import { useEffect, useRef, useState } from "react"
 
-import { pageChanged, pageTitleOf, shouldMoveFocus } from "@/lib/pageTransition"
+import {
+  nextAnnouncement,
+  pageChanged,
+  pageTitleOf,
+  shouldMoveFocus,
+} from "@/lib/pageTransition"
 import { cleanPath, labelOf, rememberPage } from "@/lib/recentPages"
 
 export default function PageChange() {
   const router = useRouter()
-  const [said, setSaid] = useState("")
+  const [said, setSaid] = useState({ text: "", n: 0 })
   const last = useRef<string | undefined>(undefined)
   useEffect(() => {
     // la pagina già aperta conta come visitata e come punto di partenza: il primo cambio si riconosce
@@ -32,13 +37,13 @@ export default function PageChange() {
           title.focus({ preventScroll: true })
         }
         const text = title.id === "contenuto" ? "" : title.textContent?.trim()
-        setSaid(text ? `Pagina: ${text}` : "")
+        setSaid((prev) => nextAnnouncement(prev, text ? `Pagina: ${text}` : ""))
       })
     })
   }, [router])
   return (
     <div role="status" className="sr-only" data-testid="annuncio-pagina">
-      {said}
+      <span key={said.n}>{said.text}</span>
     </div>
   )
 }

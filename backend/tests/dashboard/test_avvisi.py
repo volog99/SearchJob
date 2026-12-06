@@ -42,7 +42,7 @@ def test_each_source_adds_its_item(db: Session, profile: Profile) -> None:
     db.add(Proposal(profile_id=profile.id, patch={"work": []}, status="in_attesa"))
     db.add(AgentError(role="valutatore", kind="json_invalido", severity="grave"))
     db.commit()
-    out = avvisi(db, profile, admin=False)
+    out = avvisi(db, profile, admin=True)
     kinds = {a.kind for a in out.da_fare}
     assert {"fonte", "connettore", "fatti", "errori_agenti"} <= kinds
     assert all(a.link.startswith("/") and a.title for a in out.da_fare)
@@ -62,6 +62,12 @@ def test_unread_news_counted_and_read_ones_kept(db: Session, profile: Profile) -
     db.commit()
     out = avvisi(db, profile, admin=False)
     assert out.non_lette == 1 and len(out.notizie) == 2 and out.notizie[0].read is False
+
+
+def test_agent_errors_only_for_the_admin(db: Session, profile: Profile, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(avvisi_mod.agent_errors, "open_serious", lambda session: 2)
+    assert "errori_agenti" not in [a.kind for a in avvisi(db, profile, admin=False).da_fare]
+    assert "errori_agenti" in [a.kind for a in avvisi(db, profile, admin=True).da_fare]
 
 
 def test_one_broken_source_does_not_hide_the_others(db: Session, profile: Profile,

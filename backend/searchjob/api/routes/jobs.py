@@ -21,6 +21,7 @@ from searchjob.jobs import (
 from searchjob.jobs.export import export_jobs
 from searchjob.jobs.models import Job, JobContact, JobMatch, JobPosting, SearchRun
 from searchjob.profiles.models import get_owned_profile
+from searchjob.useractions.service import record as record_action
 
 router = APIRouter(tags=["jobs"])
 XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
@@ -154,12 +155,20 @@ def set_job_status(job_id: uuid.UUID, body: JobStatusIn, session: SessionDep, us
         return learning.record_discard(session, match, body.reason or "altro", body.note)
     if match.status == "scartato":
         learning.revert_discard(session, match)
-    if body.status == "salvato" and match.status != "salvato":
+    newly_saved = body.status == "salvato" and match.status != "salvato"
+    previous = match.status
+    if newly_saved:
         match.saved_at = datetime.now(UTC)
     match.status, match.discard_reason, match.discard_note, match.discarded_at = body.status, None, None, None
     session.add(match)
     session.commit()
     session.refresh(match)
+    if newly_saved:  # «Le mie azioni» (F17): il salvataggio si può annullare dal pannello
+        job = session.get(Job, match.job_id)
+        title = str((job.data or {}).get("title") or "").strip() if job else ""
+        record_action(session, match.profile_id, "annuncio_salvato",
+                      f"Annuncio salvato: {title}" if title else "Annuncio salvato",
+                      {"job_id": str(match.job_id), "previous_status": previous})
     return match
 
 

@@ -27,6 +27,12 @@ export function shouldMoveFocus(active: Element | null): boolean {
   )
 }
 
+/** L'annuncio di pagina ha una chiave nuova a ogni cambio: lo stesso testo ripetuto viene letto di nuovo. */
+export const nextAnnouncement = (
+  prev: { text: string; n: number },
+  text: string,
+): { text: string; n: number } => ({ text, n: prev.n + 1 })
+
 /** Vero se è cambiata la pagina, non solo i parametri dell'indirizzo. */
 export const pageChanged = (from: string | undefined, to: string): boolean =>
   from !== undefined && from !== to

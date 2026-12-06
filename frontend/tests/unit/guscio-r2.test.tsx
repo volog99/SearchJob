@@ -17,6 +17,7 @@ import { noticesLabel, splitLink } from "../../src/components/Notices/links"
 import { activityText } from "../../src/components/Tasks/ActivityButton"
 import { dateAndTime, isoMinute, msToNextMinute } from "../../src/lib/dateWords"
 import {
+  nextAnnouncement,
   pageChanged,
   pageTitleOf,
   shouldMoveFocus,
@@ -236,6 +237,7 @@ describe("«Le mie azioni»", () => {
     expect(html).toContain('aria-label="Annulla: Annuncio salvato"')
     expect(html).not.toContain('aria-label="Annulla: Altra cosa"')
     expect(html).toContain("Annullata")
+    expect(html).not.toContain('<li class="flex items-start') // Annulla e orario sulla stessa linea del testo
     expect(html).toContain("L&#x27;annuncio non c&#x27;è più.")
     expect(html).toContain("1 azione si può annullare")
   })
@@ -284,6 +286,13 @@ describe("cambio di pagina", () => {
     expect(pageChanged(undefined, "/annunci")).toBe(false)
     expect(pageChanged("/annunci", "/annunci")).toBe(false)
     expect(pageChanged("/annunci", "/aziende")).toBe(true)
+  })
+  test("la stessa pagina annunciata due volte è un annuncio nuovo (chiave diversa)", () => {
+    const first = nextAnnouncement({ text: "", n: 0 }, "Pagina: Annunci")
+    const again = nextAnnouncement(first, "Pagina: Annunci")
+    expect(again.text).toBe("Pagina: Annunci")
+    expect(again.n).not.toBe(first.n)
+    expect(nextAnnouncement(again, "").text).toBe("")
   })
   test("il fuoco si sposta dal menu o dal nulla, mai da un campo o da una finestra", () => {
     document.body.innerHTML = `<div data-sidebar="sidebar"><a id="l" href="/x">x</a></div>

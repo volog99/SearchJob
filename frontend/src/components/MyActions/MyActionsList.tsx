@@ -48,8 +48,8 @@ export function MyActionsList({
       ) : (
         <ul className="max-h-[calc(100vh-14rem)] overflow-y-auto">
           {actions.map((a) => (
-            <li key={a.id} className="flex items-start gap-3 px-4 py-2">
-              <span className="text-muted-foreground w-11 shrink-0 pt-0.5 font-mono text-xs tabular-nums">
+            <li key={a.id} className="flex items-center gap-3 px-4 py-2">
+              <span className="text-muted-foreground w-11 shrink-0 font-mono text-xs tabular-nums">
                 {formatTime(new Date(a.created_at))}
               </span>
               <div className="min-w-0 flex-1">
@@ -67,7 +67,7 @@ export function MyActionsList({
                 )}
               </div>
               {a.undone ? (
-                <span className="text-muted-foreground shrink-0 pt-0.5 text-xs">
+                <span className="text-muted-foreground shrink-0 text-sm">
                   Annullata
                 </span>
               ) : (

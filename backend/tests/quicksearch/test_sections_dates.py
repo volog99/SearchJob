@@ -2,7 +2,7 @@
 
 import re
 import uuid
-from datetime import UTC, date, datetime
+from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 
 from fastapi.testclient import TestClient
@@ -109,3 +109,19 @@ def test_api_returns_sections_and_keeps_old_shape(client: TestClient, db: Sessio
     body = r.json()
     assert r.status_code == 200 and body["jobs"] == [] and body["sections"][0]["id"] == "/settings/ai"
     assert body["applications"] == [] and body["when"] is None
+
+
+def test_feb_29_falls_back_to_the_last_leap_year_that_has_it() -> None:
+    assert dates._day(date(2026, 12, 6), 29, 2) is None  # nessun 29 febbraio nei due anni guardati
+    assert dates._day(date(2025, 3, 1), 29, 2) == date(2024, 2, 29)  # 2025 non è bisestile: si passa al 2024
+
+
+def test_date_search_with_words_is_not_cut_by_a_limit_before_the_text_filter(db: Session) -> None:
+    p = _profile(db)
+    day = datetime(2026, 12, 5, 10, tzinfo=UTC)
+    for i in range(205):
+        db.add(Job(profile_id=p.id, data={"title": f"Altro {i}"}, created_at=day))
+    db.add(Job(profile_id=p.id, data={"title": "Magazziniere raro"}, created_at=day - timedelta(hours=1)))
+    db.commit()
+    out = search_all(db, p.id, "ieri magazziniere", today=TODAY)
+    assert [j["title"] for j in out["jobs"]] == ["Magazziniere raro"]

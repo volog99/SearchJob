@@ -41,8 +41,8 @@ def _day(today: date, day: int, month: int) -> date | None:
     for year in (today.year, today.year - 1):
         try:
             found = date(year, month, day)
-        except ValueError:
-            return None
+        except ValueError:  # 29 febbraio in un anno non bisestile: si prova l'anno prima
+            continue
         if found <= today:
             return found
     return None

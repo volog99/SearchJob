@@ -335,7 +335,7 @@ export default function CommandPalette({
               </kbd>
               apri
             </span>
-            <span className="ml-auto">Prova «ieri», «chiave» o «contatti»</span>
+            <span className="ml-auto">Prova «chiave» o «contatti»</span>
           </div>
         </Command>
       </DialogContent>

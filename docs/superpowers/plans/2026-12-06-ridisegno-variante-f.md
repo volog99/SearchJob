@@ -216,7 +216,7 @@ Con questa assegnazione R5/R6/R7 e R8/R9 non hanno file scritti da due tappe.
 |---|---|---|
 | R0 | #141 | spec unito il 06/12/2026 |
 | R1 | #143 | fatta: token, caratteri, lint dei colori (coppie completate, `--txd` e `--field` schiariti); schermate da rifare con Ollama spento |
-| R2 | — | — |
+| R2 | #147 | fatta: guscio (menu a gruppi, testata, barra di stato, Avvisi, Le mie azioni, Ctrl K ampliato, focus e annuncio di pagina); critico indipendente in `docs/design/migliorie/R2.md` |
 | R3 | — | — |
 | R4 | — | — |
 | R5 | — | — |
@@ -225,3 +225,13 @@ Con questa assegnazione R5/R6/R7 e R8/R9 non hanno file scritti da due tappe.
 | R8 | — | — |
 | R9 | — | — |
 | R10 | — | — |
+
+## Punti rinviati dal critico indipendente di R2 (06/12/2026)
+Dettaglio e decisioni in `docs/design/migliorie/R2.md`, sezione «Critico indipendente».
+- **R3:** selettore del profilo in fondo alla barra laterale (oggi in testata, gli E2E lo cercano); contrasto dei testi
+  spenti (etichette di gruppo a 12 px, «Annullata», sottotitoli) da **misurare con uno strumento vero**, non a occhio.
+- **R4:** briciole di pane (appena esiste una pagina a due livelli, Annunci o Impostazioni), contatori nelle voci del
+  menu (dipendono dal voto), orientamento a pagine lunghe (P5, si risolve con le briciole); la chiamata a
+  `useractions.record` per altri tipi di azione oltre al salvataggio dell'annuncio (F17/F18).
+- **R4-R9:** testo base a 14 px, pagina per pagina.
+- **R9:** «Spesa AI di dicembre» nella barra di stato (F54).

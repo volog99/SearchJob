@@ -72,6 +72,8 @@ def _connettori(session: Session, profile: Any, admin: bool, now: datetime) -> l
 
 
 def _errori_agenti(session: Session, profile: Any, admin: bool, now: datetime) -> list[Avviso]:
+    if not admin:  # come la riserva AI nel «da fare»: gli errori degli agenti li vede solo l'amministratore
+        return []
     n = agent_errors.open_serious(session)
     if not n:
         return []
