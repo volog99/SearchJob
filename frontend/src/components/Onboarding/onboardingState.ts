@@ -55,6 +55,25 @@ export function vaultView({
   return data.unlocked ? "app" : "unlock"
 }
 
+export const FIRST_PROFILE = "Il mio profilo" // nome provvisorio: il passo «I dati letti» lo cambia
+
+/** Crea il profilo provvisorio del primo avvio. Se il nome c'è già (un giro interrotto, un'altra scheda) prova
+ * «Il mio profilo 2», «… 3»: mai il profilo di un altro giro, che potrebbe avere già i suoi documenti. */
+export async function createFirstProfile(
+  create: (name: string) => Promise<string | undefined>,
+  tries = 5,
+): Promise<string | undefined> {
+  let last: unknown
+  for (let n = 1; n <= tries; n++) {
+    try {
+      return await create(n === 1 ? FIRST_PROFILE : `${FIRST_PROFILE} ${n}`)
+    } catch (e) {
+      last = e
+    }
+  }
+  throw last
+}
+
 export type StepId = "vault" | "cv" | "ai" | "choice" | "data" | "wishes"
 
 /** I passi del giro, in ordine (R7b): il CV si legge sul PC prima della scelta dell'AI. La password solo se la

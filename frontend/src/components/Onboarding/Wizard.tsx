@@ -12,6 +12,7 @@ import ZonePicker from "@/components/Common/ZonePicker"
 import CvStep from "@/components/Onboarding/CvStep"
 import DataStep from "@/components/Onboarding/DataStep"
 import {
+  createFirstProfile,
   endOnboarding,
   type StepId,
   startOnboarding,
@@ -40,7 +41,6 @@ const STEPS: Record<StepId, string> = {
   data: "I dati letti",
   wishes: "Cosa cerchi e dove",
 }
-const FIRST_PROFILE = "Il mio profilo" // nome provvisorio: il passo «I dati letti» lo cambia
 
 /** `vaultReady`: la cassaforte si è già aperta da sola (spec 2026-11-12), il passo della master password si salta. */
 export default function Wizard({
@@ -103,18 +103,13 @@ export default function Wizard({
     mutationFn: () => VaultService.setup({ body: { password } }),
     onSuccess: next,
   })
-  // il CV si carica nel profilo: nasce subito, con un nome provvisorio (se c'è già da un giro interrotto, si riusa)
+  // il CV si carica nel profilo: nasce subito, con un nome provvisorio (se c'è già, con un numero in più)
   const create = useMutation({
-    mutationFn: async () => {
-      try {
-        return (
-          await ProfilesService.createProfile({ body: { name: FIRST_PROFILE } })
-        ).data.id
-      } catch {
-        const all = (await ProfilesService.listProfiles()).data
-        return all.find((p) => p.name === FIRST_PROFILE)?.id
-      }
-    },
+    mutationFn: () =>
+      createFirstProfile(
+        async (name) =>
+          (await ProfilesService.createProfile({ body: { name } })).data.id,
+      ),
     onSuccess: (id) => {
       if (id) {
         setActiveProfile(id)

@@ -5,6 +5,7 @@ import { join } from "node:path"
 
 import {
   basicsBody,
+  createFirstProfile,
   endOnboarding,
   isOnboarding,
   readFormStart,
@@ -129,5 +130,29 @@ describe("dati letti dal CV (R7b)", () => {
       phone: "333",
     })
     expect(basicsBody({ name: "", email: "", phone: "" })).toEqual({})
+  })
+})
+
+describe("profilo provvisorio del primo avvio (R7b)", () => {
+  test("se il nome c'è già prova «Il mio profilo 2» e così via, senza riusare quello di un altro giro", async () => {
+    const tried: string[] = []
+    const id = await createFirstProfile(async (name) => {
+      tried.push(name)
+      if (tried.length < 3) throw new Error("409")
+      return "id-3"
+    })
+    expect(id).toBe("id-3")
+    expect(tried).toEqual([
+      "Il mio profilo",
+      "Il mio profilo 2",
+      "Il mio profilo 3",
+    ])
+  })
+  test("dopo troppi tentativi si arrende con l'ultimo errore", async () => {
+    await expect(
+      createFirstProfile(async () => {
+        throw new Error("sempre no")
+      }),
+    ).rejects.toThrow("sempre no")
   })
 })

@@ -51,6 +51,11 @@ from tests.collaudo.fakes import ITEMS, write_items
 API = settings.API_V1_STR
 WRITE = re.compile(r"^\s*(INSERT|UPDATE|DELETE|REPLACE)\b", re.IGNORECASE)
 # GET che in un giro non possono arrivare a 2xx: (stato atteso, perché)
+# il documento di prova è un .txt: la lettura animata mostra pagine di PDF e foto, per il resto risponde 415
+NOT_A_PAGE = {
+    "/documents/{document_id}/reading": (415, "pagine solo per PDF e foto: il documento di prova è un .txt"),
+    "/documents/{document_id}/page-image": (415, "pagine solo per PDF e foto: il documento di prova è un .txt"),
+}
 SINGLE_USER_ONLY = {
     "/users/": (404, "rotta degli account: esiste solo con più utenti (provata nell'altro giro)"),
     "/users/{user_id}": (404, "rotta degli account: esiste solo con più utenti (provata nell'altro giro)"),
@@ -172,7 +177,7 @@ def test_no_get_route_writes_to_the_database(
     query = {"profile_id": ids["profile_id"], "role": "assistente", "ids": ids["application_id"]}
     paths = [path for path, ops in app.openapi()["paths"].items() if "get" in ops]
     assert len(paths) >= 50, "il controllo non trova più le rotte GET"
-    exceptions = {} if multi_user else SINGLE_USER_ONLY
+    exceptions = {**NOT_A_PAGE, **({} if multi_user else SINGLE_USER_ONLY)}
     written: dict[str, list[str]] = {}
     failed: dict[str, int] = {}
     for path in paths:
