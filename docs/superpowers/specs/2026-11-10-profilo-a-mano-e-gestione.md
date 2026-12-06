@@ -1,7 +1,6 @@
 # Profilo a mano, gestione profili, risposta alle offerte, annunci scartati — Specifica di design
 
-Domande di chiarimento con risposta dell'utente: 10/11/2026. Riuso: `docs/riuso/2026-11-10-profilo-a-mano.md`.
-Piano: `docs/superpowers/plans/2026-11-10-profilo-a-mano-e-gestione.md`.
+Domande di chiarimento con risposta dell'utente: 10/11/2026. Ricerca di riuso e piano: file tolti dal repo nella pulizia (vedi la storia di git, 10/11/2026).
 Riferimenti: spec principale §6.2 (scheda, provenienza), §7.5 (scarti), §11 (modello dati); `docs/design/guida-stile.md`.
 
 Le **scelte dell'utente** sono riportate così come date. Le voci segnate **[da approvare]** sono dettagli decisi

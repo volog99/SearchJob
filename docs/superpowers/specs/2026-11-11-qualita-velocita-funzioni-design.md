@@ -4,9 +4,7 @@ Richiesta: trovare tutti gli errori di codice, di funzione e di grafica, cercare
 velocità, fluidità e grafica, e portare SearchJob a un livello alto.
 
 Documenti collegati:
-- errori trovati, con sigle e righe: `docs/ottimizzazione/analisi-2026-11-11.md`;
-- ricerca di riuso: `docs/riuso/2026-11-11-ricerca-analisi-completa.md`;
-- piano a tappe: `docs/superpowers/plans/2026-11-11-qualita-velocita-funzioni.md`.
+- errori trovati, ricerca di riuso e piano a tappe: file tolti dal repo nella pulizia (vedi la storia di git, 11/11/2026).
 
 ## 1. Scelte dell'utente (11/11/2026)
 
