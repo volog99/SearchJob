@@ -79,6 +79,7 @@ class ApplicationOut(BaseModel):
     interview_outcome: str | None = None  # bene | cosi_cosi | male
     interview_notes: str | None = None
     note: str | None = None  # «Nota» della candidatura fatta fuori
+    location: str | None = None  # luogo dell'annuncio, per «azienda · luogo»
     created_at: datetime | None = None
     status_manual: bool = False
     kind: str = "job"  # job | spontaneous («Spontanea» nell'interfaccia)
@@ -111,6 +112,7 @@ def _out(session: SessionDep, app: Application) -> ApplicationOut:
                           interview_kind=app.interview_kind, interview_kind_why=app.interview_kind_why,
                           interview_outcome=app.interview_outcome, interview_notes=app.interview_notes,
                           note=app.note, created_at=app.created_at,
+                          location=data.get("comune") or data.get("location"),
                           kind=app.kind, self_reported=outside.is_outside(app))
 
 

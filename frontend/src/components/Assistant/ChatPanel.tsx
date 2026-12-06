@@ -73,7 +73,7 @@ export default function ChatPanel({ session }: { session: ChatSession }) {
           }
         | undefined
       if (out?.esito !== "anteprima") return
-      // «Candidati» prepara soltanto: la finestra «Confermi l'invio?» si apre qui (C0c, C0d)
+      // «Candidati» crea soltanto la bozza: l'avviso dice dov'è, l'invio resta a «Conferma»
       if (out.annuncio) return quick.start(out.annuncio)
       toast(out.motivo ?? "Anteprima pronta in Candidature", {
         action: {
@@ -142,7 +142,6 @@ export default function ChatPanel({ session }: { session: ChatSession }) {
 
   return (
     <div className="flex h-full flex-col gap-3">
-      {quick.dialog}
       <div className="flex items-center justify-between">
         <h2 className="font-semibold">Assistente</h2>
         {devMode.data?.enabled && (
