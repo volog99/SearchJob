@@ -2,11 +2,12 @@
 
 import re
 import unicodedata
-from datetime import date
+from datetime import date, datetime
 from urllib.parse import urlsplit
 
 from searchjob.core import clock
 from searchjob.jobs.geo import distance_km
+from searchjob.jobs.levels import default_criteria_levels, points
 from searchjob.jobs.models import JobPosting
 from searchjob.profiles import Preferences, Sheet
 
@@ -16,6 +17,13 @@ MIN_ADJ, MAX_ADJ = -20, 10
 def _plain(text: str | None) -> str:
     s = unicodedata.normalize("NFD", (text or "").lower())
     return " ".join("".join(c for c in s if not unicodedata.combining(c)).split())
+
+
+def _same_words(a: str, b: str) -> bool:
+    """Uno dentro l'altro a parole intere: «Determinato» non è dentro «Tempo indeterminato»."""
+    pa, pb = _plain(a), _plain(b)
+    return bool(pa and pb) and (re.search(rf"\b{re.escape(pa)}\b", pb) is not None
+                                or re.search(rf"\b{re.escape(pb)}\b", pa) is not None)
 
 
 def monthly_net(value: float, unit: str | None) -> float:
@@ -69,22 +77,41 @@ def hard_exclusions(job: JobPosting, prefs: Preferences, sheet: Sheet) -> list[s
 
 
 def soft_adjustment(job: JobPosting, prefs: Preferences, origin_comune: str | None,
-                    learned: dict | None = None) -> int:
+                    learned: dict | None = None, *, levels: dict[str, int] | None = None, sheet: Sheet | None = None,
+                    now: datetime | None = None) -> int:
+    """Punti dei criteri morbidi. `levels`: livello 0-3 di ogni criterio (`jobs/levels.py`); i mancanti hanno quello
+    di serie. Un criterio senza dati (annuncio o profilo) vale 0."""
+    from searchjob.jobs import criteria
     from searchjob.jobs.learning import apply_learned
+
+    chosen = {**default_criteria_levels(), **(levels or {})}
+
+    def pts(key: str) -> int:
+        return points(key, chosen[key])
 
     adj = apply_learned(job, learned, prefs.zone or origin_comune) if learned else 0
     salary = job.salary_max or job.salary_min
     comparable = job.salary_unit in ("ral", "netto_mese") or (job.salary_unit is None and salary and salary >= 300)
     if prefs.salary_min and salary and comparable:  # €/ora, €/giorno, lordo mensile: unità non confrontabili
-        adj += 5 if monthly_net(salary, job.salary_unit) >= monthly_net(prefs.salary_min, prefs.salary_unit) else -15
+        ok = monthly_net(salary, job.salary_unit) >= monthly_net(prefs.salary_min, prefs.salary_unit)
+        adj += pts("w.pay") // 2 if ok else -pts("w.pay")
     if prefs.radius_km and (prefs.zone or origin_comune) and job.comune:
         km = distance_km(prefs.zone or origin_comune, job.comune)
         if km is not None:
-            adj += 5 if km <= prefs.radius_km else -20
+            adj += pts("w.km") // 4 if km <= prefs.radius_km else -pts("w.km")
     if prefs.contracts and job.contract:
-        adj += 0 if any(_plain(c) in _plain(job.contract) or _plain(job.contract) in _plain(c) for c in prefs.contracts) else -10
+        match = any(_same_words(c, job.contract) for c in prefs.contracts)
+        adj -= 0 if match else pts("w.ct")
     if prefs.schedules and job.schedule:
-        adj += 0 if any(_plain(s) in _plain(job.schedule) for s in prefs.schedules) else -5
+        adj += pts("w.tu") if any(_plain(s) in _plain(job.schedule) for s in prefs.schedules) else -pts("w.tux")
     if prefs.roles_wanted and any(_plain(r) in _plain(job.title) for r in prefs.roles_wanted if _plain(r)):
         adj += 10
+    adj += pts("w.fresh") * criteria.is_fresh(job, criteria.now_date(now))
+    adj += pts("w.ben") * criteria.has_benefits(job)
+    adj += pts("w.plus") * criteria.extra_skills(job, sheet)
+    adj -= pts("w.mode") * criteria.mode_differs(job, prefs)
+    adj -= pts("w.lv") * criteria.level_differs(job, prefs)
+    adj -= pts("w.exp") * criteria.experience_higher(job, sheet)
+    adj -= pts("w.agz") * criteria.from_agency(job)
+    adj -= pts("w.ora") * criteria.hours_differ(job, prefs)
     return max(MIN_ADJ, min(MAX_ADJ, adj))

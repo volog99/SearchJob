@@ -14,6 +14,7 @@ from searchjob.jobs.ccnl import ccnl_labels
 from searchjob.jobs.clean import clean_posting
 from searchjob.jobs.contacts import extract_contacts, strip_contacts
 from searchjob.jobs.legal import legal
+from searchjob.jobs.levels import reliability_view, requirement_cap
 from searchjob.jobs.models import Job, JobMatch, JobPosting
 from searchjob.jobs.protected import protected_label, protected_marker
 from searchjob.jobs.requirements_check import check_requirement
@@ -48,18 +49,20 @@ def score_job(profile: Any, job_id: uuid.UUID, posting: JobPosting, *, ai_fit: i
     origin = sheet.basics.location.city
     from searchjob.jobs.learning import learned_adjustments
 
-    soft = soft_adjustment(posting, prefs, origin, learned_adjustments(profile))
+    cfg = cfg or AppSettings()
+    soft = soft_adjustment(posting, prefs, origin, learned_adjustments(profile), levels=cfg.criteria_levels,
+                           sheet=sheet, now=now)  # R9: i livelli dei criteri (F3-F5)
+    reliability = reliability_view(cfg, cfg.reliability_levels)  # R9: i livelli dell'affidabilità (F6)
     pros_origin = (origins or {}).get("pros") or []
     if soft > 0 and pros_origin and all(o == "stima" for o in pros_origin):
         soft //= 2  # preferenze morbide: niente bonus pieno su motivi solo stimati (spec AA §4)
     final = round(0.7 * max(0, min(100, ai_fit)) + 0.3 * ats.score) + soft
-    cfg = cfg or AppSettings()
-    labels = staleness(posting.posted_at, posting.posted_dates, now or datetime.now(UTC), cfg)
+    labels = staleness(posting.posted_at, posting.posted_dates, now or datetime.now(UTC), reliability)
     final -= sum(int(lbl["malus"]) for lbl in labels)
     ral = posting.salary_max or posting.salary_min
     is_ral = bool(ral) and (posting.salary_unit == "ral" or (ral or 0) >= 10_000)
     ad_text = f"{posting.title or ''} {posting.description or ''}"
-    ccnl_info = ccnl_labels(ad_text, ral if is_ral else None, cfg)
+    ccnl_info = ccnl_labels(ad_text, ral if is_ral else None, reliability)
     labels += ccnl_info
     final -= sum(int(lbl["malus"]) for lbl in ccnl_info)
     if is_ral and (net := posting_net(posting)):
@@ -74,7 +77,7 @@ def score_job(profile: Any, job_id: uuid.UUID, posting: JobPosting, *, ai_fit: i
     for r in checked:
         if r.get("obbligatorio") and r["stato"] == "missing":
             labels.append({"kind": "requisito_mancante", "text": f"✗ Requisito mancante: {r.get('valore')}", "malus": 0})
-            final = min(final, cfg.requirement_cap)
+            final = min(final, requirement_cap(cfg, cfg.criteria_levels))
         elif r.get("obbligatorio") and r["stato"] == "unknown":
             labels.append({"kind": "da_verificare", "text": f"? Da verificare: {r.get('valore')}", "malus": 0})
     age_note = age_limit_note(ad_text, sheet.basics.birthDate, clock.today_rome())

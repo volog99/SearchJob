@@ -56,3 +56,32 @@ def check_levels(value: dict[str, Any] | None, keys: tuple[str, ...]) -> dict[st
         if isinstance(level, bool) or not isinstance(level, int) or not 0 <= level <= 3:
             raise ValueError(f"Livello non valido per «{key}»: serve un numero da 0 a 3")
     return value
+
+
+# affidabilità: criterio → campo di `AppSettings` che oggi porta lo stesso peso
+RELIABILITY_FIELDS = {"a.old": "stale_malus", "a.rep": "repost_malus", "a.min": "minimi_malus",
+                      "a.gone": "ghost_gone_malus", "a.city": "ghost_multicity_malus",
+                      "a.due": "ghost_no_deadline_malus", "a.ld": "ghost_unstructured_malus"}
+
+
+def reliability_view(cfg: Any, levels: dict[str, int] | None) -> Any:
+    """Copia delle impostazioni con i pesi dell'affidabilità decisi dai livelli (F6). Un livello ancora quello di
+    serie lascia il valore salvato (chi aveva personalizzato un peso non lo perde); uno cambiato vale i suoi punti.
+    Senza livelli, `cfg` così com'è."""
+    if not levels:
+        return cfg
+    from types import SimpleNamespace
+
+    base = default_reliability_levels()
+    values = cfg.model_dump() if hasattr(cfg, "model_dump") else dict(vars(cfg))
+    for key, field in RELIABILITY_FIELDS.items():
+        level = levels.get(key, base[key])
+        if level != base[key]:
+            values[field] = points(key, level)
+    return SimpleNamespace(**values)
+
+
+def requirement_cap(cfg: Any, levels: dict[str, int] | None) -> int:
+    """Tetto al punteggio con un requisito obbligatorio mancante: il livello, se non è quello di serie."""
+    level = (levels or {}).get("w.req", _DEFAULT_CRITERIA["w.req"])
+    return int(cfg.requirement_cap) if level == _DEFAULT_CRITERIA["w.req"] else points("w.req", level)

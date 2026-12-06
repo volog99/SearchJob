@@ -42,9 +42,12 @@ def test_score_applies_malus(db: Session) -> None:
     profile = Profile(owner_id=owner.id, name="Fantasma")  # type: ignore[union-attr]
     fresh = JobPosting(title="Magazziniere", company="Acme", posted_at=_day(1))
     stale = JobPosting(title="Magazziniere", company="Acme", posted_at=_day(100))
-    a = score_job(profile, uuid.uuid4(), fresh, ai_fit=80, pros=[], gaps=[], scam_flags=[], now=NOW)
-    b = score_job(profile, uuid.uuid4(), stale, ai_fit=80, pros=[], gaps=[], scam_flags=[], now=NOW)
+    no_bonus = AppSettings(criteria_levels={"w.fresh": 0})  # il bonus «appena uscito» (R9) qui non c'entra
+    a = score_job(profile, uuid.uuid4(), fresh, ai_fit=80, pros=[], gaps=[], scam_flags=[], now=NOW, cfg=no_bonus)
+    b = score_job(profile, uuid.uuid4(), stale, ai_fit=80, pros=[], gaps=[], scam_flags=[], now=NOW, cfg=no_bonus)
     assert a.score - b.score == 10 and b.labels[0]["text"] == "Probabilmente non più attivo"
+    c = score_job(profile, uuid.uuid4(), fresh, ai_fit=80, pros=[], gaps=[], scam_flags=[], now=NOW)
+    assert c.score - a.score == 4  # «Conta» per «Annuncio appena uscito»: 4 punti
 
 
 def test_repost_dates_collected_on_merge(db: Session) -> None:
@@ -104,7 +107,7 @@ def test_periodic_poll_saves_labels_hourly(db: Session, monkeypatch) -> None:  #
     p = Profile(owner_id=owner.id, name=f"Poll {uuid.uuid4().hex[:12]}")  # type: ignore[union-attr]
     db.add(p)
     db.commit()
-    job = Job(profile_id=p.id, data={"title": "Magazziniere", "expires_at": "2099-12-31"}, active=False)
+    job = Job(profile_id=p.id, data={"title": "Magazziniere", "expires_at": "2099-12-31", "salary_min": 1200}, active=False)
     db.add(job)
     db.commit()
     db.add(JobMatch(job_id=job.id, profile_id=p.id, score=80, labels=[]))
@@ -131,7 +134,7 @@ def test_save_reads_the_score_just_rewritten_by_the_worker(db: Session) -> None:
     p = Profile(owner_id=owner.id, name=f"Riscritto {uuid.uuid4().hex[:12]}")  # type: ignore[union-attr]
     db.add(p)
     db.commit()
-    job = Job(profile_id=p.id, data={"title": "Magazziniere", "expires_at": "2099-12-31"}, active=False)
+    job = Job(profile_id=p.id, data={"title": "Magazziniere", "expires_at": "2099-12-31", "salary_min": 1200}, active=False)
     db.add(job)
     db.commit()
     db.add(JobMatch(job_id=job.id, profile_id=p.id, score=80, labels=[]))
@@ -180,7 +183,7 @@ def test_search_end_saves_labels_and_never_fails_for_them(db: Session, monkeypat
     p = Profile(owner_id=owner.id, name=f"Fine ricerca {uuid.uuid4().hex[:12]}")  # type: ignore[union-attr]
     db.add(p)
     db.commit()
-    job = Job(profile_id=p.id, data={"title": "Magazziniere", "expires_at": "2099-12-31"}, active=False)
+    job = Job(profile_id=p.id, data={"title": "Magazziniere", "expires_at": "2099-12-31", "salary_min": 1200}, active=False)
     db.add(job)
     db.commit()
     db.add(JobMatch(job_id=job.id, profile_id=p.id, score=80, labels=[]))
@@ -274,7 +277,22 @@ def test_refresh_labels_applies_ghost_malus_once() -> None:
 
     m, cfg = M(), AppSettings()
     extra = {"active": False, "source": "jsonld", "cities": 1}
-    assert refresh_labels(m, {"expires_at": "2026-12-31"}, NOW, cfg, **extra) is True
+    assert refresh_labels(m, {"expires_at": "2026-12-31", "salary_min": 1200}, NOW, cfg, **extra) is True
     assert m.score == 80 - cfg.ghost_gone_malus
-    assert refresh_labels(m, {"expires_at": "2026-12-31"}, NOW, cfg, **extra) is False  # nessun doppio malus
+    assert refresh_labels(m, {"expires_at": "2026-12-31", "salary_min": 1200}, NOW, cfg, **extra) is False  # nessun doppio malus
     assert m.score == 80 - cfg.ghost_gone_malus
+
+
+def test_quality_signals_by_level_and_false_positives() -> None:
+    from searchjob.jobs.staleness import quality_signals
+
+    cfg = AppSettings()
+    kinds = lambda data, c=cfg: [s["kind"] for s in quality_signals(data, c)]  # noqa: E731
+    assert kinds({"description": "x" * 300, "salary_min": 1000, "apply_email": "hr@azienda.it"}) == []
+    assert kinds({"description": "x" * 300}) == ["senza_stipendio"]  # «Poco» di serie
+    assert kinds({"salary_min": 1, "description": "Corto"}) == ["testo_vago"]
+    assert kinds({"salary_min": 1, "apply_email": "mario.rossi@gmail.com"}) == ["email_personale"]
+    assert kinds({"salary_min": 1, "apply_email": "hr@gmailcorp.it"}) == []  # dominio che comincia come uno personale
+    off = AppSettings(reliability_levels={"a.nopay": 0})
+    assert kinds({"description": "x" * 300}, off) == []  # «Non conta»
+    assert kinds({}) == []  # niente dati: neutro
