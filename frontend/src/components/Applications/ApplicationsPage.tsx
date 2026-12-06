@@ -8,6 +8,7 @@ import EmptyState from "@/components/Common/EmptyState"
 import PageHeader from "@/components/Common/PageHeader"
 import { PageError } from "@/components/Common/PageState"
 import StatusBadge from "@/components/Common/StatusBadge"
+import AddJobDialog from "@/components/Jobs/AddJobDialog"
 import { Button } from "@/components/ui/button"
 import {
   Sheet,
@@ -120,14 +121,16 @@ export default function ApplicationsPage({
   return (
     <div className="flex flex-col gap-4">
       <PageHeader
+        className="gap-2" // 8 px in meno sopra le linguette: a 768 px la sesta riga non tocca la barra di stato
         title="Candidature"
         subtitle={
           loading && !apps
             ? "Carico le candidature…"
-            : applicationsSummary(list)
+            : `${applicationsSummary(list)}. Qui ci sono le candidature inviate, quelle da rivedere e quelle fatte fuori da SearchJob: ogni riga dice il prossimo passo.`
         } // mai «0 inviate» in attesa (G32)
         actions={
           <>
+            <AddJobDialog profileId={profileId} initialTab="fuori" />
             <Button asChild variant="ghost">
               <Link to="/obblighi" hash="registro">
                 Registro delle attività
@@ -199,7 +202,12 @@ export default function ApplicationsPage({
             </SheetTitle>
             <SheetDescription className="flex flex-wrap items-center gap-2">
               <span>{opened?.company || "Azienda non indicata"}</span>
-              {opened && <StatusBadge status={opened.status} />}
+              {opened && (
+                <StatusBadge
+                  status={opened.status}
+                  selfReported={opened.self_reported}
+                />
+              )}
             </SheetDescription>
             {opened?.status === "anteprima" && (
               <Button
@@ -219,6 +227,7 @@ export default function ApplicationsPage({
               key={opened.id}
               app={opened}
               profileId={profileId}
+              onDeleted={() => onOpen(null)}
             />
           )}
         </SheetContent>

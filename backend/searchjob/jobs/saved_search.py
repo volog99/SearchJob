@@ -7,7 +7,7 @@ from typing import Any
 from sqlalchemy import JSON, Column
 from sqlmodel import Field, Session, SQLModel, col, select
 
-from searchjob.jobs.models import Job, JobMatch, JobPosting
+from searchjob.jobs.models import Job, JobMatch, JobPosting, is_listing
 from searchjob.jobs.saved_filters import matches
 
 
@@ -38,7 +38,7 @@ def _aware(value: datetime) -> datetime:
 def usable_rows(session: Session, profile: Any, since: datetime | None = None) -> list[dict[str, Any]]:
     """Gli annunci validi del profilo (attivi, non scartati né esclusi, mai le spontanee) nella forma dei filtri,
     arrivati dopo `since` se indicato. Li usano i «nuovi» delle ricerche salvate e la stima della nuova ricerca."""
-    query = select(Job).where(Job.profile_id == profile.id, Job.source != "spontanea", col(Job.active).is_(True))
+    query = select(Job).where(Job.profile_id == profile.id, is_listing(), col(Job.active).is_(True))
     if since is not None:
         query = query.where(col(Job.created_at) > since)
     jobs = session.exec(query).all()

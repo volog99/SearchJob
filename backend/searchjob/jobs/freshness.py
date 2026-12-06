@@ -13,7 +13,7 @@ from datetime import UTC, datetime
 from sqlmodel import Session, select
 
 from searchjob.core import tasks
-from searchjob.jobs.models import Job, JobMatch
+from searchjob.jobs.models import Job, JobMatch, is_listing
 from searchjob.jobs.staleness import refresh_labels, same_text_cities
 from searchjob.settings.service import get_settings
 
@@ -42,7 +42,7 @@ def save_fresh_labels(session: Session, profile_id: uuid.UUID, now: datetime | N
     Le valutazioni si rileggono dal database (niente copie vecchie della sessione di una ricerca lunga): un punteggio
     riscritto dal worker in quei millisecondi tra lettura e commit resta l'unico caso non coperto."""
     session.expire_all()
-    jobs =session.exec(select(Job).where(Job.profile_id == profile_id, Job.source != "spontanea")).all()
+    jobs =session.exec(select(Job).where(Job.profile_id == profile_id, is_listing())).all()
     stored = {j.id: m for j in jobs if (m := session.get(JobMatch, j.id))}
     changed = _refresh(session, jobs, stored, now or datetime.now(UTC))
     if changed:

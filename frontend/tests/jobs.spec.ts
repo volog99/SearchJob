@@ -52,9 +52,10 @@ async function setup(
   )
   await page.route("**/api/v1/profiles/*/jobs/*/apply", apply)
   await page.goto("/annunci")
-  await page.getByRole("button", { name: "Aggiungi annuncio" }).click()
+  await page.getByRole("button", { name: "Aggiungi", exact: true }).click()
+  await page.getByRole("tab", { name: "Testo" }).click()
   await page
-    .getByLabel("Oppure incolla il testo")
+    .getByLabel("Testo dell'annuncio")
     .fill("Cercasi carrellista a Dalmine, inviare CV a hr@brembo.it")
   await page.getByRole("button", { name: "Analizza annuncio" }).click()
   await expect(page.getByText("Annuncio analizzato")).toBeVisible()

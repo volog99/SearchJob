@@ -20,9 +20,12 @@ const CLOSED = new Set(["rifiutata", "ritirata"])
 
 export default function StatusBadge({
   status,
+  selfReported = false,
   className,
 }: {
   status: string | null | undefined
+  /** Candidatura fatta fuori e segnata dall'utente (C23): «Inviata (segnata da te)». */
+  selfReported?: boolean
   className?: string
 }) {
   const key = status ?? ""
@@ -33,6 +36,7 @@ export default function StatusBadge({
       className={cn(CLOSED.has(key) && "line-through", className)}
     >
       {key ? (STATUS[key] ?? key) : "Senza stato"}
+      {selfReported && key === "inviata" && " (segnata da te)"}
     </Badge>
   )
 }

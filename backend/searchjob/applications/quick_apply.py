@@ -305,6 +305,10 @@ def deliver_email(session: Session, profile: Any, app: Application, account: Any
     record_sent(session, profile.id, to, subject, app.id)
     audit.record(session, user_email, "candidatura_email", to, app.attachments,
                  {"job_id": str(app.job_id), "profile_id": str(profile.id)})
+    job = session.get(Job, app.job_id)
+    what = " · ".join(x for x in ((job.data or {}).get("title"), (job.data or {}).get("company")) if x) if job else ""
+    notify(session, profile.id, "candidatura_inviata", f"Candidatura inviata: {what}" if what else "Candidatura inviata",
+           f"Email a {to}", link=f"/candidature?app={app.id}")  # F23: avviso dopo ogni invio
     session.add(app)
     session.commit()
     session.refresh(app)
