@@ -253,12 +253,12 @@ test("filtri segmentati uguali ovunque, viste con linguette sottolineate (G23)",
   }
 })
 
-test("«Salva account» largo quanto il testo, non mezza pagina (G31)", async ({
+test("«Verifica e collega» largo quanto il testo, non mezza pagina (G31)", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1366, height: 900 })
   await page.goto("/collegamenti")
-  const button = page.getByRole("button", { name: "Salva account" })
+  const button = page.getByRole("button", { name: "Verifica e collega" })
   await button.waitFor()
   expect((await button.boundingBox())?.width ?? 999).toBeLessThan(250)
 })

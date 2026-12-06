@@ -101,7 +101,7 @@ test("scheda Fonti: cerca, impara con conferma del costo e aggiungi a mano", asy
   await page.goto("/annunci")
   await page.getByRole("tab", { name: /Fonti/ }).click()
   const tab = page.getByTestId("scheda-fonti")
-  await expect(tab).toContainText("Da sistemare")
+  await expect(tab.getByTestId("tabella-fonti")).toContainText("Errore")
   await expect(tab).toContainText("inserisci la chiave API")
   await prefsLoaded
   await tab.getByLabel("Mansioni (dalle Preferenze)").fill("Carrellista")

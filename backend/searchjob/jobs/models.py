@@ -52,6 +52,15 @@ class Source(SQLModel, table=True):
     created_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
 
 
+OFF_FROM = "spenta_da"  # stato e motivo prima dello spegnimento (interno: non esce dall'API)
+
+
+def clear_off_state(source: Source) -> None:
+    """Una fonte rimessa «attiva» per altra via non conserva lo stato di prima dello spegnimento."""
+    if OFF_FROM in source.config:
+        source.config = {k: v for k, v in source.config.items() if k != OFF_FROM}
+
+
 class SourceRecipe(SQLModel, table=True):
     """Ricetta di lettura di una fonte `recipe_page` (spec Fonti intelligenti §4 e §10).
     `fingerprint`: impronta degli elementi letti l'ultima volta, per la riparazione locale senza AI."""

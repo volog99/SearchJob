@@ -13920,7 +13920,7 @@ export type sourcesSetSourceStatusResponses = {
     /**
      * Successful Response
      */
-    200: Source;
+    200: SourceOut;
 };
 
 export type sourcesSetSourceStatusResponse = sourcesSetSourceStatusResponses[keyof sourcesSetSourceStatusResponses];
