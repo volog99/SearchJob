@@ -37,7 +37,7 @@ FILES = {
     "frontend/src/components/Jobs/Lista.tsx": "import { a } from '@/lib/utils'\n",
     "frontend/tests/e2e.spec.ts": "x\n",
     "scripts/check.sh": "echo\n",
-    "scripts/setup_env.py": "print('x')\n",
+    "scripts/setup_env.py": "x = 1\n",
 }
 
 
