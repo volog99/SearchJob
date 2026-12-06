@@ -5,6 +5,7 @@ import { useEffect, useState } from "react"
 import { JobsService, type Preferences } from "@/client"
 import {
   formatNumberInput,
+  rangeError,
   typedNumber,
 } from "@/components/Settings/numberInput"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
@@ -21,21 +22,28 @@ type NumKey =
   | "work_days_month"
 
 /** Campo numerico con la virgola: il testo resta com'è mentre si scrive («1,» non diventa «1»). */
-function NumberField({
+export function NumberField({
   id,
   label,
   hint,
   value,
   onChange,
+  min,
+  max,
 }: {
   id: string
   label: string
   hint?: string
   value: number | null | undefined
   onChange: (v: number | null) => void
+  /** Limiti: un valore fuori non si salva (il server lo rifiuterebbe) e il motivo compare sotto il campo. */
+  min?: number
+  max?: number
 }) {
   const [text, setText] = useState(formatNumberInput(value))
   useEffect(() => setText(formatNumberInput(value)), [value])
+  const typed = typedNumber(text, value)
+  const error = rangeError(typed, min, max)
   return (
     <div className="flex flex-col gap-1">
       <Label htmlFor={id}>{label}</Label>
@@ -45,11 +53,19 @@ function NumberField({
         className="w-40"
         placeholder={hint}
         value={text}
+        aria-invalid={error ? true : undefined}
+        aria-describedby={error ? `${id}-errore` : undefined}
         onChange={(e) => {
           setText(e.target.value)
-          onChange(typedNumber(e.target.value, value))
+          const next = typedNumber(e.target.value, value)
+          if (!rangeError(next, min, max)) onChange(next)
         }}
       />
+      {error && (
+        <span id={`${id}-errore`} className="text-xs text-destructive">
+          {error}
+        </span>
+      )}
     </div>
   )
 }

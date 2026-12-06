@@ -21,8 +21,8 @@ describe("procedura guidata", () => {
     const wizard = source("components/Onboarding/Wizard.tsx")
     expect(wizard).toContain("<ZonePicker")
     expect(wizard).not.toContain("setZone(e.target.value)")
-    // la zona è nella sezione Retribuzione e luogo da S5 (pagina divisa)
-    expect(source("components/Preferences/SalaryPlaceSection.tsx")).toContain(
+    // la zona è nella sezione Zona e dove lavori da R7
+    expect(source("components/Preferences/ZoneSection.tsx")).toContain(
       "<ZonePicker",
     )
   })

@@ -28,5 +28,5 @@ export async function newProfile(page: Page, name: string) {
   } else {
     await createFromSwitcher(page, name) // senza nome completo: «Usa "<nome>"» nei Dati personali
   }
-  await expect(page.getByRole("heading", { name, exact: true })).toBeVisible()
+  await expect(page.getByTestId("profilo-nome")).toHaveText(name)
 }

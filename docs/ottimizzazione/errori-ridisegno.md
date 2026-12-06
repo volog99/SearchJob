@@ -40,6 +40,18 @@ Colonne: `| # | Errore | Gravità | Fase/Task | Regola applicata |`.
 
 ## R7
 
+| # | Errore | Gravità | Fase/Task | Regola applicata |
+|---|---|---|---|---|
+| R7-1 | Un E2E nuovo cercava `getByRole("button", { name: "Annulla" })` su tutta la pagina: l'avviso e un pulsante della pagina si chiamano uguale, errore di «strict mode» al primo giro | Banale | R7 | Il pulsante di un avviso si cerca dentro `getByRole("region", { name: /Notifications/ })`, mai sulla pagina intera [scritta: nessun controllo sa quali nomi si ripetono] |
+| R7-2 | `NumberField` delle Preferenze non conosceva i limiti del server: «6 giorni in ufficio» (massimo 5) lasciava il salvataggio automatico in errore 422 per sempre | Medio | R7 | Ogni campo numerico con un limite sul server ha `min`/`max` nel campo: fuori limite non si salva e il motivo compare sotto il campo [controllata da `test_preferences_abroad.py` per i limiti del server; il campo, da `profile-r7.spec.ts`] |
+| R7-3 | La cancellazione con Annulla è un'attesa nell'interfaccia: chiudere la pagina durante gli 8 secondi avrebbe perso la richiesta di cancellare | Medio | R7 | Un'azione in attesa di Annulla parte subito alla chiusura della pagina (`pagehide`) e un secondo clic non ne avvia due [controllata da `elimina-con-annulla.test.ts` per il doppio clic; `pagehide` non ha un test] |
+| R7-4 | Il campo «Valuta degli stipendi» era controllato dal valore già validato (3 lettere, altrimenti vuoto): scrivendo la prima lettera il campo si svuotava e non si riusciva a scrivere un codice | Grave | R7 | Un campo di testo non si lega a un valore filtrato dalla validazione: o un menu con i valori ammessi (qui EUR, CHF, GBP, USD) o un testo locale che salva solo quando è valido [controllata da `profile-r7.spec.ts` «la valuta è un menu» e da `prefs-r7.test.tsx`] |
+| R7-5 | «Annulla» premuto dopo che la cancellazione era già partita faceva ricomparire il documento (che il server aveva già tolto), e l'avviso restava | Medio | R7 | Un'azione con attesa e Annulla ha uno stato «partita»: da lì Annulla non fa niente e l'avviso si toglie [controllata da `elimina-con-annulla.test.ts`] |
+| R7-6 | Alla chiusura della pagina la cancellazione partiva con axios (XHR), che il browser interrompe: la richiesta si perdeva | Medio | R7 | Ciò che deve partire in `pagehide` usa `fetch` con `keepalive: true` [controllata da `elimina-con-annulla.test.ts` con un `fetch` finto] |
+| R7-7 | `CsvField` usava `defaultValue` senza chiave: le preferenze arrivate in ritardo non comparivano nel campo e un salvataggio dopo la modifica le cancellava | Medio | R7 | Un campo non controllato ha una `key` legata al valore caricato [controllata da `prefs-r7.test.tsx`] |
+| R7-8 | `dismiss` dei suggerimenti accettava qualunque id e senza limite: `learned` poteva crescere all'infinito con id inventati | Medio | R7 | Un elenco che il client può far crescere ha un tetto, e un id si accetta solo se è tra quelli correnti [controllata da `test_improvements.py`; il controllo del proprietario è in `GUARDS` di `mutazioni.py`] |
+| R7-9 | Nove E2E aspettavano un titolo di pagina uguale al nome del profilo (`newProfile`): cambiata la testata in «Profilo» sono caduti tutti insieme | Banale | R7 | Gli E2E aspettano un elemento dedicato (`profilo-nome`), mai il testo di un titolo che il design può cambiare [controllata da `profile-r7.spec.ts`] |
+
 ## R8
 
 ## R9
