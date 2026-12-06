@@ -104,6 +104,11 @@ for (const route of ROUTES) {
   await page.goto(WEB + route)
   await page.waitForLoadState("networkidle").catch(() => {})
   await page.waitForTimeout(800)
+  if (args.click) {
+    // popover e finestre: prima di misurare preme il pulsante con questo nome
+    await page.getByRole("button", { name: args.click }).first().click()
+    await page.waitForTimeout(600)
+  }
   const rows = await page.evaluate(misura)
   const low = rows
     .filter((r) => r.ratio < r.need)

@@ -172,7 +172,7 @@ describe("Annunci: righe e dettaglio", () => {
 })
 
 describe("Annunci: ricerca in corso e stati", () => {
-  test("ricerca in corso: scheda in cima con fasi e percentuale", async () => {
+  test("ricerca in corso: una riga in cima con percentuale, e le fasi nei dettagli", async () => {
     const m = await mountInRouter(
       <JobsView
         {...base}
@@ -203,9 +203,18 @@ describe("Annunci: ricerca in corso e stati", () => {
     expect(
       box?.querySelector("[role=progressbar]")?.getAttribute("aria-valuenow"),
     ).toBe("40")
-    expect(box?.querySelector("[data-slot=phases]")?.children.length).toBe(2)
+    expect(box?.querySelector("[data-slot=phases]")).toBeNull() // le fasi stanno nei dettagli
     expect(box?.textContent).toContain("fonti 1 di 3")
     expect(box?.textContent).toContain("raccolti")
+    const details = Array.from(m.container.querySelectorAll("button")).find(
+      (b) => b.textContent?.includes("Dettagli della ricerca"),
+    )
+    expect(details).toBeDefined()
+    act(() => details?.click())
+    await flush()
+    const dialog = document.querySelector("[role=dialog]")
+    expect(dialog?.textContent).toContain("Dettagli della ricerca")
+    expect(dialog?.querySelector("[data-slot=phases]")?.children.length).toBe(2)
     m.unmount()
   })
 

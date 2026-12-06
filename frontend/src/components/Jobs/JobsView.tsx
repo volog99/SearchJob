@@ -1,5 +1,6 @@
 // Pagina Annunci (grafica 2026-11-10 §6): testata con riepilogo e azioni, linguette Annunci/Fonti, «Ricerca in
 // corso» in cima, filtri con conteggi, elenco compatto a sinistra (7/12) e dettaglio a destra (5/12) da lg.
+import { Plus } from "lucide-react"
 import {
   Fragment,
   lazy,
@@ -31,8 +32,8 @@ import JobFilters, {
   filterPredicate,
 } from "./JobFilters"
 import JobRow, { type Posting } from "./JobRow"
-import NewSearchDialog from "./NewSearchDialog"
 import SearchButton from "./SearchButton"
+import SearchDetails from "./SearchDetails"
 import SearchStatus from "./SearchStatus"
 import SearchSummary from "./SearchSummary"
 
@@ -49,16 +50,31 @@ export type JobsViewProps = {
   giorni?: number
   search: {
     running: boolean
-    task: TaskState | null
+    task: (TaskState & { run_after?: string | null }) | null
     last?: SearchRun | null
     onStart: () => void
+    /** «Ferma», «Rimanda di un'ora» e «Parti ora» (F15). */
+    controls?: {
+      onStop: () => void
+      onPostpone: () => void
+      onRunNow: () => void
+      busy?: boolean
+    }
   }
   sources: { active: number; toFix: number }
   sourcesPanel: ReactNode
   completeness?: ReactNode
   /** Filtri della barra (testo, luogo, tragitto, remoto, stipendio, punteggio, fonte) e la barra stessa. */
   filters?: Filters
+  /** «Cerca» e «Filtri», sulla riga delle linguette. */
   filtersBar?: ReactNode
+  /** Chip dei filtri attivi, sotto la riga delle linguette (nessuna riga se vuoti). */
+  chipsBar?: ReactNode
+  /** «Le mie ricerche», in testata. */
+  headerMenu?: ReactNode
+  /** «Nuova ricerca»: la finestra e il pulsante che la apre (R5). */
+  newSearchDialog?: ReactNode
+  onNewSearch?: () => void
   /** «Confronta (N)»: apre il confronto con gli annunci scelti (al massimo 3). */
   onCompare?: (ids: string[]) => void
   onExport?: (fmt: "xlsx" | "csv") => void
@@ -155,7 +171,6 @@ export default function JobsView(p: JobsViewProps) {
   const [tab, setTab] = useState<"annunci" | "fonti">("annunci")
   const [view, setView] = useState<"elenco" | "mappa">("elenco")
   const [order, setOrder] = useState<Order>("migliori")
-  const [newSearch, setNewSearch] = useState(false)
   const [filter, setFilterState] = useState<Filter>(
     (FILTER_NAMES as readonly string[]).includes(p.filter ?? "")
       ? (p.filter as Filter)
@@ -277,13 +292,30 @@ export default function JobsView(p: JobsViewProps) {
   return (
     <div className="flex flex-col text-sm">
       <PageHeader
+        className="mb-3 gap-2"
+        compact
         title="Annunci"
         subtitle={<SearchSummary run={p.search.last} />}
         actions={
           <>
-            <Button variant="ghost" onClick={() => setNewSearch(true)}>
-              Nuova ricerca
-            </Button>
+            {p.search.running && (
+              <SearchDetails
+                task={p.search.task}
+                run={p.search.last}
+                controls={
+                  p.search.controls
+                    ? { profileId: p.profileId, ...p.search.controls }
+                    : undefined
+                }
+              />
+            )}
+            {p.headerMenu}
+            {p.onNewSearch && (
+              <Button variant="outline" onClick={p.onNewSearch}>
+                <Plus className="size-4" aria-hidden="true" />
+                Nuova ricerca
+              </Button>
+            )}
             <AddJobDialog profileId={p.profileId} />
             <SearchButton
               running={p.search.running}
@@ -292,46 +324,61 @@ export default function JobsView(p: JobsViewProps) {
           </>
         }
         tabs={
-          <Tabs
-            variant="underline"
-            value={tab}
-            onValueChange={(v) => setTab(v as typeof tab)}
-          >
-            <TabsList>
-              <TabsTrigger value="annunci">Annunci</TabsTrigger>
-              <TabsTrigger value="fonti">
-                Fonti · {p.sources.active} attive
-                {p.sources.toFix > 0 && (
-                  <span
-                    className="ml-1 inline-block size-2 rounded-full bg-destructive"
-                    role="img"
-                    aria-label={`${p.sources.toFix} da sistemare`}
-                  />
-                )}
-              </TabsTrigger>
-            </TabsList>
-          </Tabs>
+          <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+            <Tabs
+              variant="underline"
+              value={tab}
+              onValueChange={(v) => setTab(v as typeof tab)}
+            >
+              <TabsList>
+                <TabsTrigger value="annunci">Annunci</TabsTrigger>
+                <TabsTrigger value="fonti">
+                  Fonti · {p.sources.active} attive
+                  {p.sources.toFix > 0 && (
+                    <span
+                      className="ml-1 inline-block size-2 rounded-full bg-destructive"
+                      role="img"
+                      aria-label={`${p.sources.toFix} da sistemare`}
+                    />
+                  )}
+                </TabsTrigger>
+              </TabsList>
+            </Tabs>
+            {tab === "annunci" && (
+              <span className="flex flex-wrap items-center gap-2">
+                {p.filtersBar}
+              </span>
+            )}
+          </div>
         }
       />
       {tab === "fonti" ? (
         p.sourcesPanel
       ) : (
-        <div className="flex flex-col gap-4">
-          {p.completeness}
-          {p.filtersBar}
+        <div className="flex flex-col gap-3">
           {p.search.running && (
-            <SearchStatus task={p.search.task} run={p.search.last} />
+            <SearchStatus
+              task={p.search.task}
+              run={p.search.last}
+              controls={
+                p.search.controls
+                  ? { profileId: p.profileId, ...p.search.controls }
+                  : undefined
+              }
+            />
           )}
           {p.error ? (
             <PageError what="gli annunci" error={p.error} onRetry={p.onRetry} />
           ) : empty ? (
             <>
+              {p.completeness}
               <JobFilters
                 filter={filter}
                 counts={counts}
                 onChange={setFilter}
                 onExport={p.onExport}
               />
+              {p.chipsBar}
               <EmptyState
                 title="Nessun annuncio ancora."
                 description="Premi «Avvia ricerca» o aggiungi un annuncio che hai trovato."
@@ -348,6 +395,7 @@ export default function JobsView(p: JobsViewProps) {
                 <OrderSelect order={order} onChange={setOrder} />
                 <ViewSwitch view={view} onChange={setView} />
               </JobFilters>
+              {p.chipsBar}
               <div className="grid gap-4 lg:grid-cols-12">
                 <div className="min-w-0 lg:col-span-7">
                   {view === "mappa" ? (
@@ -379,7 +427,7 @@ export default function JobsView(p: JobsViewProps) {
                       ref={listRef}
                       aria-label="Annunci"
                       onKeyDown={onKeyDown}
-                      className="divide-y divide-row-divider rounded-[10px] border bg-card lg:max-h-[calc(100dvh-280px)] lg:overflow-y-auto animate-list-in"
+                      className="divide-y divide-row-divider rounded-[10px] border bg-card lg:max-h-[calc(100dvh-300px)] lg:overflow-y-auto animate-list-in"
                     >
                       {visible.map((item, i) => (
                         <Fragment key={item.job.id}>
@@ -410,6 +458,7 @@ export default function JobsView(p: JobsViewProps) {
                   )}
                 </div>
                 <div className="min-w-0 lg:col-span-5">
+                  {!selected && p.completeness}
                   <JobDetailPanel
                     item={selected}
                     profileId={p.profileId}
@@ -424,12 +473,7 @@ export default function JobsView(p: JobsViewProps) {
           )}
         </div>
       )}
-      <NewSearchDialog
-        open={newSearch}
-        onOpenChange={setNewSearch}
-        running={p.search.running}
-        onStart={p.search.onStart}
-      />
+      {p.newSearchDialog}
       {p.onCompare && compare.length > 0 && (
         <section
           aria-label="Confronto"

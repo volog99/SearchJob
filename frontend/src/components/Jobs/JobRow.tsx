@@ -1,6 +1,6 @@
 // Riga compatta dell'annuncio (grafica 2026-11-10 §6, ridisegno R4): voto con quadrante e numero, titolo su una
 // riga (due sotto lg), azienda · comune, stato a destra. Il clic apre il dettaglio accanto.
-import { Star, TriangleAlert } from "lucide-react"
+import { Bookmark, TriangleAlert } from "lucide-react"
 import { memo } from "react"
 
 import type { JobWithMatch } from "@/client"
@@ -8,7 +8,7 @@ import StatusBadge from "@/components/Common/StatusBadge"
 import { Checkbox } from "@/components/ui/checkbox"
 import VoteBadge from "@/components/Vote/VoteBadge"
 import { cn } from "@/lib/utils"
-import { voteFromScore } from "@/lib/vote"
+import { voteFromScore, voteLabel } from "@/lib/vote"
 
 export type Posting = {
   title?: string
@@ -31,6 +31,12 @@ export function homeNote(item: JobWithMatch): string | undefined {
   if (score == null || item.home_score == null || item.home_score === score)
     return undefined
   return `${score} − ${score - item.home_score} per il tragitto`
+}
+
+/** «jooble» → «Jooble», «email_alert» → «Email alert»: la fonte come si legge in elenco. */
+export function sourceName(source?: string | null): string {
+  const text = (source ?? "").replace(/_/g, " ").trim()
+  return text ? text.charAt(0).toUpperCase() + text.slice(1) : ""
 }
 
 /** Memoizzata con un gestore stabile: un clic ridisegna solo le due righe che cambiano (P6). */
@@ -60,6 +66,8 @@ export default memo(function JobRow({
   const money = moneyLabel(item)
   const title = job.title ?? "Annuncio"
   const note = homeOrder ? homeNote(item) : undefined
+  const from = sourceName(item.job.source)
+  const minutes = item.commute_minutes
   return (
     <li
       data-testid="riga-annuncio"
@@ -86,7 +94,18 @@ export default memo(function JobRow({
             "bg-surface-2 before:absolute before:inset-y-0 before:left-0 before:w-[3px] before:bg-primary",
         )}
       >
-        <VoteBadge vote={vote} className="w-10" />
+        <span className="flex shrink-0 items-center lg:w-[6.5rem]">
+          <VoteBadge vote={vote} className="w-10" />
+          {vote != null && (
+            <span
+              data-testid="voto-etichetta"
+              aria-hidden="true"
+              className="text-xs text-muted-foreground max-lg:hidden"
+            >
+              {voteLabel(vote)}
+            </span>
+          )}
+        </span>
         <span className="flex min-w-0 flex-1 flex-col">
           <span
             title={title}
@@ -103,6 +122,14 @@ export default memo(function JobRow({
                 .filter(Boolean)
                 .join(" · ")}
             </span>
+            {from && (
+              <span
+                className="shrink-0 text-xs text-muted-foreground max-md:hidden"
+                data-testid="fonte-riga"
+              >
+                {from}
+              </span>
+            )}
             {note && (
               <span
                 className="shrink-0 font-mono text-xs tabular-nums"
@@ -123,6 +150,14 @@ export default memo(function JobRow({
           </span>
         </span>
         <span className="flex shrink-0 items-center gap-2">
+          {minutes != null && (
+            <span
+              className="font-mono text-xs text-foreground-secondary tabular-nums"
+              data-testid="tragitto-riga"
+            >
+              {Math.round(minutes)} min
+            </span>
+          )}
           {money && (
             <span className="font-mono text-xs text-foreground-secondary tabular-nums max-xl:hidden">
               {money.replace(/\s*\(stima\)$/, "")}
@@ -137,10 +172,15 @@ export default memo(function JobRow({
           {applied && (
             <StatusBadge status={applied} className="max-xl:hidden" /> // G11
           )}
-          {m?.status === "salvato" && (
-            <Star
+          {m?.status === "salvato" ? (
+            <Bookmark
               className="size-4 fill-current text-primary"
               aria-label="Salvato"
+            />
+          ) : (
+            <Bookmark
+              className="size-4 text-muted-foreground/50"
+              aria-hidden="true"
             />
           )}
         </span>
