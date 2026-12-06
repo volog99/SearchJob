@@ -5,14 +5,13 @@ La spesa è la somma di `AiCall.cost_eur` del mese di Roma; il tetto è la somma
 l'utente al fornitore: SearchJob non la addebita."""
 
 import calendar
-import uuid
+from collections.abc import Callable
 from datetime import UTC, datetime, timedelta
 
 from pydantic import BaseModel
 from sqlalchemy import func
 from sqlmodel import Session, col, select
 
-from searchjob.ai import subscription
 from searchjob.ai.models import AiCall, ProviderConnection
 from searchjob.core import clock
 
@@ -41,8 +40,10 @@ class SpendOut(BaseModel):
     per_provider: list[SpendRow]
 
 
-def ai_spend(session: Session, now: datetime | None = None, user_id: uuid.UUID | None = None) -> SpendOut:
-    """Con `user_id` non si vedono gli abbonamenti degli altri utenti (le chiavi API sono comuni all'installazione)."""
+def ai_spend(session: Session, now: datetime | None = None,
+             visible: Callable[[ProviderConnection], bool] | None = None) -> SpendOut:
+    """`visible` decide quali collegamenti vede chi chiede (la rotta nasconde gli abbonamenti degli altri utenti; le
+    chiavi API sono comuni all'installazione)."""
     start = clock.month_start(now)
     end = clock.month_start(start + timedelta(days=32))  # inizio del mese dopo (ora di Roma)
     local = (now or datetime.now(UTC)).astimezone(clock.ROME)
@@ -54,7 +55,7 @@ def ai_spend(session: Session, now: datetime | None = None, user_id: uuid.UUID |
         .group_by(col(AiCall.connection_id))).all())
     rows = []
     for conn in session.exec(select(ProviderConnection).order_by(col(ProviderConnection.created_at))).all():
-        if user_id is not None and not subscription.allowed(conn, user_id):
+        if visible is not None and not visible(conn):
             continue
         paid = conn.kind == "api"
         cost = round(float(spent.get(conn.id, 0.0)), 4)

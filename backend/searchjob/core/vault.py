@@ -143,7 +143,8 @@ class Vault:
             try:
                 self._keys_key = keyguard.keys_key_or_create()
             except OSError as exc:
-                raise KeysTierUnreadable(str(exc)) from exc
+                raise KeysTierUnreadable(
+                    "Le chiavi salvate non si leggono da questo account: usa «Reimposta le chiavi» in Impostazioni") from exc
         return self._keys_key
 
     def keys_readable(self) -> bool:

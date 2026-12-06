@@ -140,7 +140,7 @@ def verify_connection(conn_id: uuid.UUID, session: SessionDep, admin: AdminUser)
 @router.get("/spend", response_model=SpendOut)
 def read_spend(session: SessionDep, user: CurrentUser) -> SpendOut:
     """Spesa AI del mese per provider, con il tetto: la barra di stato e il Pannello (F54)."""
-    return ai_spend(session, user_id=user.id)
+    return ai_spend(session, visible=lambda conn: subscription.allowed(conn, user.id))
 
 
 @router.get("/level", response_model=AiSettings)
