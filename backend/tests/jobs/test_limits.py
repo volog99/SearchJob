@@ -106,10 +106,23 @@ def test_blocked_list_switch_controls_portals() -> None:
     off = Limits(blocked_list=False)
     assert webpolicy.never_read("https://it.indeed.com/viewjob?jk=1")
     assert not webpolicy.never_read("https://it.indeed.com/viewjob?jk=1", off)
-    # vietati in ogni caso, anche con la lista spenta
-    for url in ("https://www.linkedin.com/jobs/1", "https://it.trustpilot.com/review/x",
-                "https://www.paginegialle.it/x", "https://www.registroimprese.it/x", "https://siisl.lavoro.gov.it/x"):
+    # i portali delicati partono spenti, anche con la lista spenta
+    for url in DELICATE:
         assert webpolicy.never_read(url, off), url
+
+
+DELICATE = ("https://www.linkedin.com/jobs/1", "https://it.trustpilot.com/review/x",
+            "https://www.paginegialle.it/x", "https://www.registroimprese.it/x", "https://siisl.lavoro.gov.it/x",
+            "https://www.facebook.com/x", "https://www.instagram.com/x", "https://www.google.com/maps/x")
+
+
+def test_code_blocks_no_site_when_the_user_opens_them() -> None:
+    """Nessun portale è vietato per sempre: con gli interruttori accesi non resta che la rete di casa."""
+    opened = Limits(blocked_list=False, open_portals=tuple(blocked_portals()["delicati"]))
+    for url in DELICATE:
+        assert not webpolicy.never_read(url, opened), url
+    assert not webpolicy.never_read("https://it.indeed.com/viewjob?jk=1", opened)
+    assert webpolicy.never_read("http://192.168.1.1/admin", opened)
 
 
 def test_private_network_blocked_with_everything_off(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -121,7 +134,7 @@ def test_private_network_blocked_with_everything_off(monkeypatch: pytest.MonkeyP
 
 def test_blocked_portals_have_email_guide() -> None:
     data = blocked_portals()
-    assert {"linkedin.com", "siisl.lavoro.gov.it"} <= set(data["sempre"])
+    assert {"linkedin.com", "siisl.lavoro.gov.it"} <= set(data["delicati"])
     assert data["lista"]
     for portal in data["lista"]:
         assert portal["dominio"] and portal["avviso_email"]

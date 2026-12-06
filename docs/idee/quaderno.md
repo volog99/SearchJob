@@ -193,8 +193,16 @@ Aperte dai difetti della prova P5, tutte chiuse il 05/12/2026:
   interruttore solo e porta l'etichetta informativa «contro i termini di Indeed, rischio di blocco», senza conferma a
   ogni uso (la prima accensione registra la data dell'eccezione).
 - robots.txt e termini del sito sono un'informazione nella scheda della fonte, mai un blocco. La lista dei portali
-  parte spenta ed è modificabile; spenta sblocca tutto (un test lo documenta). Restano vietati sempre: la rete di casa
-  e i portali «sempre» (LinkedIn e simili).
+  parte spenta ed è modificabile; spenta sblocca tutto (un test lo documenta). Resta vietata sempre solo la rete di
+  casa.
+- Portali delicati (LinkedIn e simili), decisione di Carlo in modalità notte, **da confermare dal capo**: nel codice
+  nessun portale è «sempre vietato». Partono SPENTI e ognuno ha il suo interruttore in Limiti (`open_portals`). Per
+  LinkedIn l'etichetta dice: «I termini vietano la raccolta automatica; LinkedIn può limitare o chiudere l'account
+  usato e ha fatto causa a chi raccoglieva dati», e consiglia di non usare l'account personale principale se la
+  raccolta usa una sessione con accesso. Un test (`test_code_blocks_no_site_when_the_user_opens_them`) documenta che
+  il codice non blocca nessun sito.
+- JobSpy (confermato): nessuna finestra di conferma; l'interruttore è la scelta e il rischio resta scritto accanto,
+  sempre visibile. La revoca resta.
 - Come è fatto (R9d PR1): nessun percorso blocca per robots.txt (lettura a mano, agenzie, sopralluogo, fonti).
   robots.txt si legge comunque: il permesso o divieto e il Crawl-delay vanno nella scheda della fonte, e il
   Crawl-delay (al massimo 60 s) allunga il ritmo di quel sito. «Rispetto di robots.txt» in Limiti resta come scelta

@@ -1,5 +1,5 @@
 // Ritmo delle richieste (F57): pausa comune tra due richieste allo stesso sito e pause dei singoli siti.
-import { useEffect, useState } from "react"
+import { type KeyboardEvent, useEffect, useState } from "react"
 
 import { parseNumberInput, rangeError } from "@/components/Settings/numberInput"
 import { Button } from "@/components/ui/button"
@@ -55,9 +55,20 @@ export default function PaceFields({ value, sites, disabled, onSave }: Props) {
     if ("error" in parsed) return setSiteError(parsed.error)
     if (parsed.value == null) return setSiteError("Scrivi i secondi")
     setSiteError(null)
-    onSave({ site_pace: { ...saved, [site.trim()]: parsed.value } }, () => {})
+    const name = site
+      .trim()
+      .toLowerCase()
+      .replace(/^https?:\/\//, "")
+      .replace(/^www\./, "")
+      .split("/")[0]
+    onSave({ site_pace: { ...saved, [name]: parsed.value } }, () => {})
     setSite("")
     setSeconds("")
+  }
+  const onEnter = (e: KeyboardEvent<HTMLInputElement>) => {
+    if (e.key !== "Enter") return
+    e.preventDefault()
+    add()
   }
   const drop = (name: string) =>
     onSave(
@@ -131,6 +142,7 @@ export default function PaceFields({ value, sites, disabled, onSave }: Props) {
               value={site}
               disabled={disabled}
               onChange={(e) => setSite(e.target.value)}
+              onKeyDown={onEnter}
             />
           </div>
           <div className="flex flex-col gap-1">
@@ -142,6 +154,7 @@ export default function PaceFields({ value, sites, disabled, onSave }: Props) {
               value={seconds}
               disabled={disabled}
               onChange={(e) => setSeconds(e.target.value)}
+              onKeyDown={onEnter}
             />
           </div>
           <Button size="sm" variant="outline" disabled={disabled} onClick={add}>

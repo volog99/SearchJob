@@ -1,5 +1,6 @@
 // R9d: frase dei motivi di scarto sotto «Lavoro da remoto» (F58) ed eccezione dichiarata di Indeed (F57).
 import { afterAll, beforeAll, describe, expect, test } from "bun:test"
+import { act } from "react"
 
 import type { SourceOut } from "../../src/client"
 import { registerDom, unregisterDom } from "./dom"
@@ -70,7 +71,7 @@ describe("frase dei motivi di scarto", () => {
   test("solo i motivi con numero maggiore di zero, con i numeri veri", () => {
     const text = rows.discardsSentence(
       [src({ discards: counts() as never })],
-      "magazziniere",
+      ["magazziniere"],
     )
     expect(text).toBe(
       "Negli ultimi 7 giorni 40 annunci letti, 9 adatti: 20 lavori (sviluppo software, analisi dati, grafica) lontani dalle tue mansioni di magazziniere, 8 solo per chi vive fuori dall'Europa, 3 scritti in tedesco. Restano accese: poche richieste, e se cambi mansioni non perdi niente.",
@@ -81,7 +82,7 @@ describe("frase dei motivi di scarto", () => {
   test("il fuso compare solo se la fonte lo ha dato", () => {
     const text = rows.discardsSentence(
       [src({ discards: counts({ timezone: 2, role: 0 }) as never })],
-      null,
+      [],
     )
     expect(text).toContain("2 con 6 ore di fuso o più")
     expect(text).not.toContain("lontani dalle tue mansioni")
@@ -90,18 +91,28 @@ describe("frase dei motivi di scarto", () => {
   test("senza mansione nel profilo la frase non dice «di …»", () => {
     const text = rows.discardsSentence(
       [src({ discards: counts({ categories: [] }) as never })],
-      null,
+      [],
     )
     expect(text).toContain("20 lavori lontani dalle tue mansioni,")
   })
 
+  test("due mansioni si nominano tutte, più di due: «le tue mansioni»", () => {
+    const one = [src({ discards: counts({ categories: [] }) as never })]
+    expect(rows.discardsSentence(one, ["cuoco", "barista"])).toContain(
+      "lontani dalle tue mansioni di cuoco e barista,",
+    )
+    expect(rows.discardsSentence(one, ["a", "b", "c"])).toContain(
+      "lontani dalle tue mansioni,",
+    )
+  })
+
   test("nessun annuncio letto o nessun conteggio: frase breve, niente motivi", () => {
     const none = "Negli ultimi 7 giorni nessun annuncio letto."
-    expect(rows.discardsSentence([src({})], "x")).toBe(none)
+    expect(rows.discardsSentence([src({})], [])).toBe(none)
     expect(
       rows.discardsSentence(
         [src({ discards: counts({ read: 0, fit: 0 }) as never })],
-        "x",
+        [],
       ),
     ).toBe(none)
   })
@@ -119,7 +130,7 @@ describe("frase dei motivi di scarto", () => {
           }) as never,
         }),
       ],
-      "x",
+      [],
     )
     expect(text).toBe("Negli ultimi 7 giorni 5 annunci letti, 5 adatti.")
   })
@@ -159,39 +170,19 @@ describe("eccezione di Indeed", () => {
     m.unmount()
   })
 
-  test("spenta: nessuna riga di eccezione", async () => {
-    const m = await mountInRouter(
-      <Table
-        profileId="p"
-        sources={[
-          indeed({
-            status: "disattiva",
-            exception: { accepted_at: "2026-12-05T09:00:00", text_version: 1 },
-          }),
-        ]}
-      />,
-    )
-    expect(
-      m.container.querySelector("[data-testid=eccezione-fonte]"),
-    ).toBeNull()
-    m.unmount()
-  })
-
-  test("la prima accensione chiede la conferma; senza, non parte nessuna richiesta", async () => {
-    sent.length = 0
+  test("spenta: il rischio resta scritto accanto all'interruttore, senza «Spegni»", async () => {
     const m = await mountInRouter(
       <Table profileId="p" sources={[indeed({ status: "disattiva" })]} />,
     )
-    const sw = m.container.querySelector(
-      '[aria-label="Leggi Indeed Italia"]',
-    ) as HTMLElement
-    sw.click()
-    await flush()
-    expect(sent.filter((r) => r.method === "patch")).toHaveLength(0)
+    const text = m.container.querySelector("[data-testid=eccezione-fonte]")
+    expect(text?.textContent).toContain("Contro i termini di Indeed")
+    expect(text?.textContent).toContain("rischio di blocco")
+    expect(text?.textContent).not.toContain("Eccezione accettata da te il")
+    expect(m.container.textContent).not.toContain("Spegni")
     m.unmount()
   })
 
-  test("confermata, la richiesta porta l'accettazione", async () => {
+  test("la prima accensione non apre finestre: la richiesta porta l'accettazione", async () => {
     sent.length = 0
     const m = await mountInRouter(
       <Confirm>
@@ -204,12 +195,7 @@ describe("eccezione di Indeed", () => {
       ) as HTMLElement
     ).click()
     await flush()
-    const ok = [...document.querySelectorAll("button")].find((b) =>
-      b.textContent?.includes("Accetto il rischio"),
-    ) as HTMLElement
-    expect(ok).toBeDefined()
-    ok.click()
-    await flush()
+    expect(document.querySelector('[role="alertdialog"]')).toBeNull()
     const patch = sent.find((r) => r.method === "patch")
     expect(JSON.parse(String(patch?.data))).toEqual({
       status: "attiva",
@@ -327,6 +313,47 @@ describe("ritmo delle richieste", () => {
     drop.click()
     await flush()
     expect(saved).toEqual([{ site_pace: {} }])
+    m.unmount()
+  })
+})
+
+describe("ritmo: Invio aggiunge il sito", () => {
+  test("Invio salva il sito ripulito e svuota i campi", async () => {
+    const Pace = (await import("../../src/components/Sources/PaceFields"))
+      .default
+    const saved: unknown[] = []
+    const m = await mountInRouter(
+      <Pace
+        value={2}
+        sites={{}}
+        disabled={false}
+        onSave={(body) => saved.push(body)}
+      />,
+    )
+    const type = (id: string, text: string) => {
+      const input = m.container.querySelector(`#${id}`) as HTMLInputElement
+      const setter = Object.getOwnPropertyDescriptor(
+        Object.getPrototypeOf(input),
+        "value",
+      )?.set
+      act(() => {
+        input.focus()
+        setter?.call(input, text)
+        input.dispatchEvent(new KeyboardEvent("keyup", { bubbles: true }))
+      })
+      return input
+    }
+    const site = type("pausa-sito", "https://www.Indeed.com/jobs")
+    const secs = type("pausa-sito-secondi", "7")
+    act(() => {
+      secs.dispatchEvent(
+        new KeyboardEvent("keydown", { key: "Enter", bubbles: true }),
+      )
+    })
+    await flush()
+    expect(saved).toEqual([{ site_pace: { "indeed.com": 7 } }])
+    expect(site.value).toBe("")
+    expect(secs.value).toBe("")
     m.unmount()
   })
 })

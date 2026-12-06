@@ -28,6 +28,7 @@ class Limits:
     blocked_list: bool = True  # senza `Limits` esplicito vale la regola più severa; nelle impostazioni parte spenta
     request_pace_seconds: float = 2.0
     site_pace: dict[str, float] = field(default_factory=dict)
+    open_portals: tuple[str, ...] = ()  # portali delicati accesi dall'utente (di serie tutti spenti)
     local_pages_per_run: int = 10  # pagine lette con il modello locale per giro (~1 min di GPU l'una, spec §4b)
     rendered_pages_per_run: int = 10  # pagine lette col browser per giro (Chromium, spec js-formati §4)
 
@@ -36,7 +37,7 @@ def limits(session: Session) -> Limits:
     s = get_settings(session)
     return Limits(moderate_rate=s.moderate_rate, confirm_cost=s.confirm_ai_cost,
                   respect_robots=s.respect_robots, blocked_list=s.blocked_list,
-                  request_pace_seconds=s.request_pace_seconds, site_pace=dict(s.site_pace or {}),
+                  request_pace_seconds=s.request_pace_seconds, site_pace=dict(s.site_pace or {}), open_portals=tuple(s.open_portals or ()),
                   local_pages_per_run=s.local_pages_per_run, rendered_pages_per_run=s.rendered_pages_per_run)
 
 
@@ -188,6 +189,7 @@ def listed_domains() -> tuple[str, ...]:
 
 
 def blocked_domains(lim: Limits | None = None) -> tuple[str, ...]:
-    """Domini da non leggere: quelli vietati sempre, più la lista dei termini d'uso se è accesa."""
-    always = tuple(blocked_portals()["sempre"])
-    return always + listed_domains() if lim is None or lim.blocked_list else always
+    """Domini da non leggere: i portali delicati non accesi dall'utente, più la lista dei termini d'uso se è accesa."""
+    opened = lim.open_portals if lim else ()
+    delicate = tuple(d for d in blocked_portals()["delicati"] if d not in opened)
+    return delicate + listed_domains() if lim is None or lim.blocked_list else delicate

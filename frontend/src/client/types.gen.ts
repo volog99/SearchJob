@@ -921,6 +921,10 @@ export type AppSettings = {
         [key: string]: unknown;
     };
     /**
+     * Open Portals
+     */
+    open_portals?: Array<string>;
+    /**
      * Local Pages Per Run
      */
     local_pages_per_run?: number;
@@ -5823,6 +5827,10 @@ export type LimitsIn = {
         [key: string]: number;
     } | null;
     /**
+     * Open Portals
+     */
+    open_portals?: Array<string> | null;
+    /**
      * Local Pages Per Run
      */
     local_pages_per_run?: number | null;
@@ -5862,6 +5870,14 @@ export type LimitsOut = {
     site_pace: {
         [key: string]: number;
     };
+    /**
+     * Open Portals
+     */
+    open_portals: Array<string>;
+    /**
+     * Portals
+     */
+    portals: Array<string>;
     /**
      * Local Pages Per Run
      */

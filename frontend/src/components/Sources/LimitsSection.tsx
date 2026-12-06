@@ -107,6 +107,58 @@ export function RenderedPagesField(props: PagesProps) {
   )
 }
 
+/** Portali dai termini d'uso severi: nessun divieto fisso, partono spenti e ognuno ha il suo interruttore. */
+export const PORTAL_RISK: Record<string, string> = {
+  "linkedin.com":
+    "I termini vietano la raccolta automatica; LinkedIn può limitare o chiudere l'account usato e ha fatto causa a chi raccoglieva dati. Se la raccolta usa una sessione con accesso, non usare il tuo account personale principale.",
+}
+
+function PortalSwitches({
+  portals,
+  open,
+  disabled,
+  onChange,
+}: {
+  portals: string[]
+  open: string[]
+  disabled: boolean
+  onChange: (open: string[]) => void
+}) {
+  if (portals.length === 0) return null
+  return (
+    <div className="flex flex-col gap-2" data-testid="portali-delicati">
+      <span className="font-medium">
+        Portali con termini severi (di serie spenti)
+      </span>
+      {portals.map((domain) => {
+        const on = open.includes(domain)
+        return (
+          <div key={domain} className="flex items-start gap-2">
+            <Switch
+              id={`portale-${domain}`}
+              aria-label={`Leggi ${domain}`}
+              checked={on}
+              disabled={disabled}
+              onCheckedChange={(next) =>
+                onChange(
+                  next ? [...open, domain] : open.filter((d) => d !== domain),
+                )
+              }
+            />
+            <label htmlFor={`portale-${domain}`} className="flex flex-col">
+              <span>{domain}</span>
+              <span className="text-muted-foreground">
+                {PORTAL_RISK[domain] ??
+                  "Spento di serie: i suoi termini possono vietare la lettura automatica."}
+              </span>
+            </label>
+          </div>
+        )
+      })}
+    </div>
+  )
+}
+
 /** Impostazioni → Fonti annunci → Limiti (spec Fonti intelligenti §8). */
 export default function LimitsSection() {
   const { user } = useAuth()
@@ -163,6 +215,17 @@ export default function LimitsSection() {
           disabled={!user?.is_superuser || save.isPending}
           onSave={savePages}
         />
+        <PortalSwitches
+          portals={limits.data.portals ?? []}
+          open={limits.data.open_portals ?? []}
+          disabled={!user?.is_superuser || save.isPending}
+          onChange={(open_portals) => save.mutate({ open_portals })}
+        />
+        {!user?.is_superuser && (
+          <p className="text-muted-foreground" data-testid="solo-admin">
+            Solo l'amministratore può cambiarlo.
+          </p>
+        )}
         <p className="text-muted-foreground">
           Sempre attivi: blocco degli indirizzi della rete di casa e limiti
           delle API.

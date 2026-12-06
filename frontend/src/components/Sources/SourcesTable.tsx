@@ -95,7 +95,7 @@ export default function SourcesTable({
     enabled: remote.length > 0,
     meta: { errorToast: false },
   })
-  const role = (prefs.data?.roles_wanted ?? []).find(Boolean) ?? null
+  const roles = (prefs.data?.roles_wanted ?? []).filter(Boolean)
   const raw = useRawData(expert ? profileId : "")
   const address = mail.data?.[0]?.address ?? null
   const hasMail = mail.data ? mail.data.length > 0 : undefined
@@ -142,19 +142,9 @@ export default function SourcesTable({
     },
     onSettled: refresh,
   })
-  const change = async (s: SourceOut, on: boolean) => {
-    const risk = EXCEPTION_KINDS[s.kind]
-    const first = on && Boolean(risk) && !s.exception
-    if (
-      first &&
-      !(await confirm({
-        title: `Accendere ${nameOf(s)}?`,
-        description: `${risk}. Rischio: il sito può bloccare le letture. Accettando, l'eccezione resta registrata con la data di oggi (${formatDate(new Date().toISOString())}); la revochi quando vuoi dalla riga della fonte.`,
-        confirmLabel: "Accetto il rischio",
-        destructive: false,
-      }))
-    )
-      return
+  const change = (s: SourceOut, on: boolean) => {
+    // l'interruttore è la scelta; il rischio sta scritto accanto, sempre (decisione del 06/12/2026)
+    const first = on && Boolean(EXCEPTION_KINDS[s.kind]) && !s.exception
     setStatus.mutate({
       id: s.id,
       name: nameOf(s),
@@ -253,7 +243,7 @@ export default function SourcesTable({
             )}
             {s.robots && (
               <div
-                className="truncate text-[13px] leading-4 text-muted-foreground"
+                className="text-[13px] leading-4 text-muted-foreground"
                 data-testid="robots-fonte"
               >
                 {robotsText(s.robots)}
@@ -364,7 +354,7 @@ export default function SourcesTable({
             </td>
           </tr>
         )}
-        {exception && sw.checked && (
+        {exception && (
           <tr>
             <td />
             <td colSpan={5} className="px-3 pb-2">
@@ -372,16 +362,18 @@ export default function SourcesTable({
                 <span className="min-w-0 flex-1" data-testid="eccezione-fonte">
                   {exceptionText(
                     s,
-                    s.exception ? formatDate(s.exception.accepted_at) : "—",
+                    s.exception ? formatDate(s.exception.accepted_at) : null,
                   )}
                 </span>
-                <Button
-                  size="sm"
-                  variant="ghost"
-                  onClick={() => change(s, false)}
-                >
-                  Spegni
-                </Button>
+                {sw.checked && (
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    onClick={() => change(s, false)}
+                  >
+                    Spegni
+                  </Button>
+                )}
                 {s.exception && (
                   <Button
                     size="sm"
@@ -483,7 +475,7 @@ export default function SourcesTable({
                   className="text-[13px] leading-5 text-muted-foreground"
                   data-testid="scarti-remoti"
                 >
-                  {discardsSentence(remote, role)}
+                  {discardsSentence(remote, roles)}
                 </p>
               </td>
             </tr>

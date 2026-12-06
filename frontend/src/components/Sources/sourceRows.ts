@@ -83,10 +83,7 @@ const plural = (n: number, one: string, many: string) =>
   `${n} ${n === 1 ? one : many}`
 
 /** Frase sotto «Lavoro da remoto»: solo numeri contati davvero, un motivo solo se è > 0. */
-export function discardsSentence(
-  remote: SourceOut[],
-  role: string | null,
-): string {
+export function discardsSentence(remote: SourceOut[], roles: string[]): string {
   const sum = (
     key: "read" | "fit" | "role" | "zone" | "language" | "timezone",
   ) => remote.reduce((n, s) => n + (s.discards?.[key] ?? 0), 0)
@@ -99,7 +96,7 @@ export function discardsSentence(
   const far = sum("role")
   if (far > 0)
     reasons.push(
-      `${plural(far, "lavoro", "lavori")}${cats ? ` (${cats})` : ""} lontani dalle tue mansioni${role ? ` di ${role}` : ""}`,
+      `${plural(far, "lavoro", "lavori")}${cats ? ` (${cats})` : ""} lontani dalle tue mansioni${roles.length > 0 && roles.length <= 2 ? ` di ${roles.join(" e ")}` : ""}`,
     )
   if (sum("zone") > 0)
     reasons.push(`${sum("zone")} solo per chi vive fuori dall'Europa`)
@@ -113,9 +110,12 @@ export function discardsSentence(
 }
 
 /** Riga dell'eccezione accettata (F57): informa del rischio, non dice mai «permesso». */
-export function exceptionText(s: SourceOut, formatted: string): string {
+export function exceptionText(s: SourceOut, formatted: string | null): string {
   const site = s.kind === "jobspy" ? "Indeed" : "il sito"
-  return `Contro i termini di ${site}, rischio di blocco delle letture. Eccezione accettata da te il ${formatted}. La candidatura rapida è un'altra eccezione, in Candidature.`
+  const head = `Contro i termini di ${site}, rischio di blocco delle letture.`
+  if (!formatted)
+    return `${head} Accendere l'interruttore è la tua scelta: resta registrata con la data.`
+  return `${head} Eccezione accettata da te il ${formatted}. La candidatura rapida è un'altra eccezione, in Candidature.`
 }
 
 /** Esito di robots.txt all'ultima lettura: un'informazione, mai un blocco (decisione del 06/12/2026). */
