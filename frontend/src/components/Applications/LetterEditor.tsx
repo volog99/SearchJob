@@ -58,7 +58,7 @@ export default function LetterEditor({
           aria-invalid={empty}
           onChange={(e) => setLetter(e.target.value)}
         />
-        <p className="text-xs text-muted-foreground">
+        <p className="text-sm text-muted-foreground">
           Salvando, l'anteprima si aggiorna: «Conferma» invia questo testo e gli
           stessi allegati.
         </p>
@@ -70,18 +70,12 @@ export default function LetterEditor({
       )}
       <div className="flex gap-2">
         <Button
-          size="sm"
           onClick={() => save.mutate()}
           disabled={empty || save.isPending}
         >
           {save.isPending ? "Salvo…" : "Salva le modifiche"}
         </Button>
-        <Button
-          size="sm"
-          variant="outline"
-          onClick={onCancel}
-          disabled={save.isPending}
-        >
+        <Button variant="outline" onClick={onCancel} disabled={save.isPending}>
           Lascia com'è
         </Button>
       </div>

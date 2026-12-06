@@ -94,3 +94,24 @@ def test_outside_url_must_be_http_and_day_not_too_old(client: Any, superuser_tok
     assert client.post(url, json={**base, "url": "https://sito-finto.example/lavoro"},
                        headers=superuser_token_headers).status_code == 200
     assert client.post(url, json={**base, "day": "1999-01-01"}, headers=superuser_token_headers).status_code == 422
+
+
+def test_sending_leaves_a_notification_with_a_link(client: Any, superuser_token_headers: dict[str, str], db: Session,
+                                                   mail: FakeMailer) -> None:  # noqa: F811
+    """F23: dopo ogni invio un avviso con il link alla candidatura."""
+    from searchjob.notifications.models import Notification
+
+    h = superuser_token_headers
+    client.put(f"{API}/settings/mail", headers=h, json={"address": "candidature.finte@example.com",
+                                                       "smtp_host": "smtp.example.com", "password": "app-finta"})
+    profile = _real_profile(client, h, db)
+    profile.sheet = SHEET
+    db.add(profile)
+    db.commit()
+    job = _job(db, profile, {"apply_channel": "email", "apply_email": "hr@azienda-finta.example"})
+    out = client.post(f"{API}/profiles/{profile.id}/jobs/{job.id}/apply", headers=h).json()
+    sent = client.post(f"{API}/applications/{out['id']}/send", headers=h, json={"preview_id": out["preview"]["id"]})
+    assert sent.status_code == 200
+    notes = db.exec(select(Notification).where(Notification.profile_id == profile.id,
+                                               Notification.kind == "candidatura_inviata")).all()
+    assert len(notes) == 1 and notes[0].link == f"/candidature?app={out['id']}" and "Carrellista" in notes[0].title

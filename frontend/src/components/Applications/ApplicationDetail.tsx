@@ -114,7 +114,8 @@ export default function ApplicationDetail({
       <label className="flex items-center gap-2">
         Stato
         <select
-          className="rounded-md border bg-background p-1"
+          lang="it"
+          className="h-9 rounded-md border border-input bg-background px-2 text-sm"
           value={MANUAL.includes(app.status as Manual) ? app.status : ""}
           onChange={(e) => status.mutate(e.target.value as Manual)}
         >
@@ -176,6 +177,7 @@ export default function ApplicationDetail({
           <Input
             id={`iv-${app.id}`}
             type="datetime-local"
+            lang="it"
             value={when}
             onChange={(e) => setWhen(e.target.value)}
           />
@@ -203,8 +205,8 @@ export default function ApplicationDetail({
         <InterviewPrep appId={app.id} />
       )}
       <div>
-        <b>Registro</b>
-        <ul className="ml-4 list-disc">
+        <b>Storico della candidatura</b>
+        <ul className="mt-1 flex flex-col gap-1 text-foreground-secondary">
           {(events.data ?? []).map((e) => (
             <li key={e.id}>
               {formatDateTime(e.created_at)} — {eventText(e.kind, e.detail)}

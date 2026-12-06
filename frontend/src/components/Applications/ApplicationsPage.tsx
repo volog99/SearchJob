@@ -125,7 +125,7 @@ export default function ApplicationsPage({
         subtitle={
           loading && !apps
             ? "Carico le candidature…"
-            : applicationsSummary(list)
+            : `${applicationsSummary(list)}. Qui ci sono le candidature inviate, quelle da rivedere e quelle fatte fuori da SearchJob: ogni riga dice il prossimo passo.`
         } // mai «0 inviate» in attesa (G32)
         actions={
           <>

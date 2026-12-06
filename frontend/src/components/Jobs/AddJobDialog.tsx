@@ -7,7 +7,7 @@ import { useRef, useState } from "react"
 import { ApplicationsService, JobsService } from "@/client"
 import DisabledHint from "@/components/Common/DisabledHint"
 import { jobInputHint } from "@/components/Common/disabledReasons"
-import { Alert, AlertDescription } from "@/components/ui/alert"
+import { Alert, AlertAction, AlertDescription } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
@@ -94,7 +94,8 @@ function OutsideForm({
     >
       <p className="text-sm text-muted-foreground">
         Di persona, al telefono, con un'agenzia o per passaparola: la segno tra
-        le candidature e va nel Registro delle attività.
+        le candidature e va nel Registro delle attività. Per queste non preparo
+        solleciti da solo.
       </p>
       <div className="grid grid-cols-2 gap-3">
         <div className="flex flex-col gap-1">
@@ -145,7 +146,9 @@ function OutsideForm({
         <Input
           id="fuori-data"
           type="date"
+          lang="it"
           className="w-44"
+          min="2015-01-01"
           max={today}
           value={day}
           aria-invalid={future}
@@ -186,11 +189,15 @@ function PhotoForm({
   const { showSuccessToast } = useCustomToast()
   const input = useRef<HTMLInputElement>(null)
   const [step, setStep] = useState<"leggo" | "analizzo" | null>(null)
+  const [lastFile, setLastFile] = useState<File | null>(null)
   const read = useMutation({
-    mutationFn: async (file: File) => {
+    // `cloud`: solo dopo il clic su «Mandala al cloud», ogni volta (errore R8-7: la foto di norma resta sul PC)
+    mutationFn: async ({ file, cloud }: { file: File; cloud?: boolean }) => {
       setStep("leggo")
+      setLastFile(file)
       const res = await JobsService.addJobPhoto({
         path: { profile_id: profileId },
+        query: cloud ? { cloud: true } : undefined,
         body: { file },
       })
       setStep("analizzo")
@@ -206,11 +213,15 @@ function PhotoForm({
       queryClient.invalidateQueries({ queryKey: [K.jobs, profileId] })
     },
   })
+  const needsCloudOk =
+    (read.error as { response?: { status?: number } } | null)?.response
+      ?.status === 409
   return (
     <div className="flex flex-col items-start gap-3">
       <p className="text-sm text-muted-foreground">
         Foto di un cartello, di un volantino o di una pagina di giornale. La
-        leggo sul tuo PC, poi la valuto come gli altri annunci.
+        leggo sul tuo PC, poi la valuto come gli altri annunci. Non esce dal PC
+        senza il tuo ok.
       </p>
       <input
         ref={input}
@@ -222,7 +233,7 @@ function PhotoForm({
         onChange={(e) => {
           const file = e.target.files?.[0]
           e.target.value = "" // la stessa foto si può scegliere di nuovo dopo un errore
-          if (file) read.mutate(file)
+          if (file) read.mutate({ file })
         }}
       />
       <Button
@@ -243,8 +254,20 @@ function PhotoForm({
         </p>
       )}
       {read.isError && (
-        <Alert variant="destructive">
+        <Alert variant={needsCloudOk ? "warning" : "destructive"}>
           <AlertDescription>{errorText(read.error)}</AlertDescription>
+          {needsCloudOk && lastFile && (
+            <AlertAction>
+              <Button
+                type="button"
+                variant="outline"
+                disabled={read.isPending}
+                onClick={() => read.mutate({ file: lastFile, cloud: true })}
+              >
+                Sì, mandala al cloud questa volta
+              </Button>
+            </AlertAction>
+          )}
         </Alert>
       )}
     </div>

@@ -63,6 +63,8 @@ Valgono per ogni tappa R1-R10.
 | 3 | R8 ∥ R9 | tutte le tappe dell'ondata 2 unite |
 | 4 | R10 | R8 e R9 unite; per il Collaudo anche la finestra della sessione finestra-collaudo su `main` |
 
+**Ordine finale (decisione di Carlo, 06/12/2026):** R7b ∥ R8b, poi la PR palette, poi R10. R8b parte nel primo posto libero dopo l'unione di R8.
+
 ### File condivisi: a chi vanno (dallo spec R0 §6.1)
 Ogni file condiviso ha **un solo proprietario**; le altre tappe lo usano senza modificarlo.
 
@@ -228,7 +230,9 @@ Con questa assegnazione R5/R6/R7 e R8/R9 non hanno file scritti da due tappe.
 | R5 | — | — |
 | R6 | #160 | fatta: CV con sezioni nuove, lingue QCER, 1-2 pagine, «Per stampare», TXT, versioni (Duplica, Elimina), ATS con un clic, «Rendi più concreto» con guardia di fedeltà, «Ingrandisci»; critico in `docs/design/migliorie/R6.md` (segnaposto e «risposta tua» → R7, adatta e usa → R8, contatori → R10) |
 | R7 | — | — |
-| R8 | — | — |
+| R8 | #165 | fatta in parte: Aggiungi a quattro schede (la foto resta sul PC senza ok, errore R8-7), lettera e titolo modificabili prima di «Conferma», «Elimina bozza», «Inviata (segnata da te)» senza solleciti, colonna «Prossimo passo», avviso dopo l'invio, Registro con annunci a mano e candidature fatte fuori; il resto è in R8b; critico in `docs/design/migliorie/R8.md` |
+| R7b | — | da fare: seconda parte di R7 (Profilo e Preferenze); file e dettaglio nel piano della tappa, in parallelo con R8b |
+| R8b | — | proposta approvata da Carlo il 06/12/2026. File: `components/Applications/*` (due colonne con linguette Tutte, Da fare, In attesa, Chiuse; «Candidati» che crea solo la bozza, con un test che senza conferma non parte nessun invio), `components/Companies/*`, `components/Contacts/*`, `components/Offers/*`, `components/Obligations/*` (solo grafica), le sottopagine `routes/_layout/candidatura/colloquio.$id.tsx` e `offerta.$id.tsx`; backend: «Da solo» con limiti 3/75 e email trattenuta 10 minuti (F20-F22), `applications/mail_check.py` per la fine di «segnata da te» (F24), copia dell'annuncio (F26), tipo ed esito del colloquio e campo «Nota» (F31, migrazione), «rispetto al mercato» (F32-F33), agenzie, «Chi conosco qui», mappe ATS (F45-F47) |
 | R9 | — | — |
 | R10 | — | — |
 

@@ -12,9 +12,10 @@ import {
 import StatusBadge from "@/components/Common/StatusBadge"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import { formatDateTime } from "@/lib/dates"
+import { formatDate } from "@/lib/dates"
 import { K } from "@/lib/queryKeys"
 import { outsideChannelLabel } from "./eventLog"
+import { nextStep } from "./nextStep"
 
 const CHANNEL: Record<string, [typeof Mail, string]> = {
   email: [Mail, "Posta"],
@@ -67,7 +68,7 @@ export default function ApplicationsTable({
       header: "Inviata il",
       cell: ({ row }) => (
         <span className="font-mono text-[13px] whitespace-nowrap text-foreground-secondary tabular-nums">
-          {row.original.sent_at ? formatDateTime(row.original.sent_at) : "—"}
+          {row.original.sent_at ? formatDate(row.original.sent_at) : "—"}
         </span>
       ),
     },
@@ -119,11 +120,20 @@ export default function ApplicationsTable({
       ),
     },
     {
+      id: "prossimo-passo",
+      header: "Prossimo passo",
+      cell: ({ row }) => (
+        <span className="text-[13px] text-foreground-secondary">
+          {nextStep(row.original)}
+        </span>
+      ),
+    },
+    {
       id: "actions",
       header: "",
       cell: ({ row }) => (
         <Button
-          variant="ghost"
+          variant="outline"
           size="sm"
           aria-label={`Dettagli ${row.original.title ?? "annuncio"}`}
           onClick={() => onOpen(row.original.id)}
