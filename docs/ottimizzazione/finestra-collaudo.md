@@ -28,11 +28,10 @@ promemoria e testo di sistema 20%, ragionamento 9%, input Edit 10%). Il totale d
 ricostruibile da qui.
 
 ## Errori riuniti
-Sei voci in `errori.md` (776-781); due vengono da altre tappe (779 fonti-mappa, 780-781 R1) riunite dallo stesso
-script. Righe «RIPETUTO» dell'esecuzione di `riunisci_errori.py`:
+Tre voci in `errori.md` (776-778, F2 e F4); le voci 779-781 sono di altri blocchi ancora aperti e non sono qui. Righe «RIPETUTO» dell'esecuzione di `riunisci_errori.py`:
 - **Una:** voce 776 (F2: rotte nuove con contratti di tutta l'app rossi, GET con parametri finti e rotta dello
   screenshot senza `files=`) simile a «Contratti: schema, modelli, migrazioni, fonti, parser di terzi» (voce 628).
-  Azione richiesta dallo script: rafforzare `backend/tests/test_error_rules_contracts.py`.
+  Rafforzato in questa PR: `test_776_the_file_and_the_route_must_be_in_the_same_test` (`files=` e indirizzo nello stesso test), rosso prima della correzione di `has_http_test`.
 
 ## Sprechi
 - **Contesto della regia oltre i 200k:** la sessione ha tenuto brief, spec, mockup e retrospettive nella stessa
@@ -43,11 +42,11 @@ script. Righe «RIPETUTO» dell'esecuzione di `riunisci_errori.py`:
   scoperta a metà tappa invece che all'inizio; la prova a occhio è slittata alla regia.
 - **Critico della UI dopo la revisione**, in un secondo giro con 111k: poteva stare nello stesso giro.
 
-## Ottimizzazioni (le regole sono qui scritte; nessuno script o skill è stato toccato in questa PR)
+## Ottimizzazioni applicate
 - **Controllo di Ollama all'inizio dell'incarico:** nell'incarico dell'esecutore, se la tappa chiede schermate o E2E
-  locali, la prima riga è `tasklist | findstr -i ollama`; così l'E2E locale si decide subito (da aggiungere nel testo
-  dell'esecutore; errore 781). Regola per la regia: spegnere Ollama prima di dare una tappa con schermate.
-- **Critico della UI nello stesso giro della revisione:** una sola sessione di verifica per F3 e F4, con le domande del
+  locali, la prima riga è `tasklist | findstr -i ollama`; così l'E2E locale si decide subito (regola in `regia.md`
+  per l'incarico). Regola per la regia: spegnere Ollama prima di dare una tappa con schermate.
+- **Critico della UI nello stesso giro della revisione (regola in `regia.md`):** parte insieme al revisore sullo stesso head, per F3 e F4 le domande del
   critico nell'incarico del revisore (a regime il costo scende di un giro, circa 100k).
 - **Mockup:** per le finestre nuove si parte dal Prototipo del capo e dai token di R1 (`tema.css` li usa) prima di
   disegnare; il mockup non si rifà senza un cambio di spec.
