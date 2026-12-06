@@ -362,7 +362,7 @@ export default function SourcesTable({
       className="max-h-[calc(100dvh-16rem)] min-h-64 overflow-auto"
     >
       <table className="w-full table-fixed text-sm">
-        <thead className="sticky top-0 z-[1] bg-[var(--zt,var(--card))] text-left text-[12px] text-muted-foreground shadow-[inset_0_-1px_0_var(--line)]">
+        <thead className="sticky top-0 z-[1] bg-[var(--zt,var(--card))] text-left text-[12px] text-muted-foreground">
           <tr>
             <th className="w-14 px-3 py-2 font-medium">Attiva</th>
             <th className="px-3 py-2 font-medium">Fonte</th>
