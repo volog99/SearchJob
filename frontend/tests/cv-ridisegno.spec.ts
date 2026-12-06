@@ -189,6 +189,7 @@ test("«Ingrandisci» mostra il CV a grandezza naturale e si chiude con Esc", as
 }) => {
   await newProfile(page, `Ingrandisci ${Date.now()}`)
   await page.goto("/cv")
+  await page.waitForURL("**/cv")
   await expect(
     page.getByRole("switch", { name: /^Foto/ }), // l'interruttore ha il nome dall'etichetta
   ).toBeVisible()
