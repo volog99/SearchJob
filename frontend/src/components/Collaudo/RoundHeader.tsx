@@ -140,7 +140,7 @@ export default function RoundHeader({
                 <button
                   type="button"
                   className="e linkb"
-                  title={`Mostra i difetti di ${COLUMN_LABEL[c]}`}
+                  aria-label={`Mostra i difetti di ${COLUMN_LABEL[c]}: ${p.defects}`}
                   onClick={() => onShortcut(c, "difetto")}
                 >
                   <X aria-hidden className="ic" /> {p.defects} difetti
@@ -148,7 +148,7 @@ export default function RoundHeader({
                 <button
                   type="button"
                   className="w linkb"
-                  title={`Mostra le voci in attesa di ${COLUMN_LABEL[c]}`}
+                  aria-label={`Mostra le voci in attesa di ${COLUMN_LABEL[c]}: ${p.waiting}`}
                   onClick={() => onShortcut(c, "attesa")}
                 >
                   <Pause aria-hidden className="ic" /> {p.waiting}

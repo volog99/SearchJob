@@ -413,8 +413,11 @@ describe("grafica", () => {
     }
   })
 
-  test("tema.css ha i nomi del prototipo sotto .collaudo", () => {
+  test("tema.css usa i token del prototipo sotto .collaudo, senza colori propri", () => {
     const css = readFileSync(join(dir, "tema.css"), "utf8")
+    expect(css).not.toMatch(/#[0-9a-fA-F]{3,8}\b/)
+    expect(css).not.toMatch(/rgba?\(/)
+    const tokens = readFileSync(join(dir, "../../styles/tokens.css"), "utf8")
     for (const name of [
       "--bg",
       "--s1",
@@ -425,10 +428,12 @@ describe("grafica", () => {
       "--er",
       "--wa",
       "--info",
-    ])
-      expect(css).toContain(`${name}:`)
+    ]) {
+      expect(tokens).toContain(`${name}:`) // il token esiste
+      expect(css).toContain(`var(${name})`) // e la finestra lo usa
+    }
     expect(css).toContain(".collaudo {")
-    expect(css).toContain("Segoe UI")
-    expect(css).toContain("Cascadia Mono")
+    expect(tokens).toContain("Segoe UI")
+    expect(tokens).toContain("Cascadia Mono")
   })
 })

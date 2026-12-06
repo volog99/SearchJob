@@ -1,30 +1,9 @@
 /* Finestra del collaudo: grafica del «Prototipo SearchJob» (variante F, strumento di precisione), decisione del capo
-   del 05/12/2026. I colori stanno solo qui, con i nomi del prototipo, e valgono solo sotto `.collaudo`: quando il
-   ridisegno (#96) porta i token nel repo, questo file li richiama invece di ridefinirli.
-   Caratteri: Inter e Geist Mono non sono nel bundle (niente CDN): ripiego sui caratteri di sistema. */
+   del 05/12/2026. Nessun colore scritto qui: si usano i token con i nomi del prototipo (styles/tokens.css, tappa R1
+   del ridisegno), solo sotto `.collaudo`. Caratteri: quelli dei token (Inter e Geist Mono con ripiego di sistema,
+   nessun file in più). */
 .collaudo {
-  --bg: #141518;
-  --s1: #191a1d;
-  --s2: #1f2023;
-  --s3: #25272a;
-  --s4: #2a2c2f;
-  --line: #2a2c2f;
-  --line2: #35373a;
-  --edge: #303235;
-  --field: #737477;
-  --zx: #9c9ea2;
-  --tx: #eff0f3;
-  --tx2: #c9cbcd;
-  --tx3: #b8b9bb;
-  --txd: #8b8c8f;
-  --ok: #7bcba1;
-  --wa: #e6c873;
-  --er: #eb817f;
-  --info: #8fbee0;
-  --rim: inset 0 1px 0 rgba(255, 255, 255, 0.055);
-  --sans: "Inter", "Segoe UI", system-ui, sans-serif;
-  --mono: "Geist Mono", "Cascadia Mono", ui-monospace, monospace;
-
+  /* i colori e i caratteri sono i token del ridisegno (styles/tokens.css, R1): qui non si ridefiniscono */
   /* le righe del Monitor (componente riusato) leggono i colori dell'app: qui prendono quelli della finestra */
   --foreground: var(--tx);
   --muted-foreground: var(--tx3);
@@ -234,7 +213,7 @@
   font-weight: 600;
 }
 .collaudo .btn.p:hover {
-  background: #fff;
+  filter: brightness(1.1);
 }
 .collaudo .btn.g {
   background: none;
@@ -260,9 +239,7 @@
   background: var(--s3);
   border: 1px solid var(--zx);
   border-radius: 14px;
-  box-shadow:
-    0 8px 16px -4px rgba(0, 0, 0, 0.45),
-    0 32px 64px -16px rgba(0, 0, 0, 0.65);
+  box-shadow: var(--shadow-win);
   padding: 12px;
   display: grid;
   gap: 12px;
