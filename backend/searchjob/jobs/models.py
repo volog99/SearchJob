@@ -53,6 +53,9 @@ class Source(SQLModel, table=True):
 
 
 OFF_FROM = "spenta_da"  # stato e motivo prima dello spegnimento (interno: non esce dall'API)
+EXCEPTION = "exception"  # {accepted_at, text_version}: il sito vieta la lettura automatica e l'utente l'ha accettato
+EXCEPTION_KINDS = frozenset({"jobspy"})
+EXCEPTION_VERSION = 1
 
 
 def clear_off_state(source: Source) -> None:
