@@ -6,6 +6,7 @@ import { useEffect, useState } from "react"
 
 import { DocumentsService } from "@/client"
 import { Button } from "@/components/ui/button"
+import { K } from "@/lib/queryKeys"
 import { boxStyle, readingNote, visibleWords } from "./readingPlan"
 
 const WORDS_MS = 2000 // le parole si accendono in due secondi
@@ -70,7 +71,7 @@ export default function DocumentReading({
   const reduced = useReducedMotion()
   const image = usePageImage(id, page)
   const reading = useQuery({
-    queryKey: ["document-reading", id, page],
+    queryKey: [K.documentReading, id, page],
     queryFn: () =>
       DocumentsService.reading({
         path: { document_id: id },
