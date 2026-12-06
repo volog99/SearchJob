@@ -49,6 +49,11 @@ test("dalla palette si va a una pagina e si apre l'assistente", async ({
     page.getByPlaceholder("Cerca pagine, azioni, annunci, aziende, contatti…"),
   ).toBeFocused()
   await page.keyboard.type("assistente")
+  // i risultati del server per «as»/«ass» (Impostazioni) restano finché non arriva la risposta per «assistente»:
+  // Enter prima sceglierebbe quelli (rosso su Windows in CI); si aspetta che l'azione sia la voce scelta
+  await expect(
+    page.getByRole("option", { name: "Apri l'assistente" }),
+  ).toHaveAttribute("aria-selected", "true")
   await page.keyboard.press("Enter")
   await expect(page.getByRole("dialog", { name: "Assistente" })).toBeVisible()
 })
