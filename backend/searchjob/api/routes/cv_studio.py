@@ -12,6 +12,7 @@ from searchjob.api.deps import CurrentUser, SessionDep
 from searchjob.api.routes import sheet_items
 from searchjob.core.files import save_file
 from searchjob.core.vault import VaultLocked
+from searchjob.cv.ats_pdf import PdfCheck, check_pdf
 from searchjob.cv.enrich import (
     Answer,
     EnrichResult,
@@ -21,7 +22,7 @@ from searchjob.cv.enrich import (
     write_points,
 )
 from searchjob.cv.models import GeneratedCV
-from searchjob.cv.render import render_html, render_text
+from searchjob.cv.render import html_to_pdf, render_html, render_text
 from searchjob.cv.settings import CvSettings, load, photo_jpeg, photo_uri
 from searchjob.cv.versions import delete_version, duplicate_version, owned_version
 from searchjob.documents.manage import DocumentInUse
@@ -82,6 +83,20 @@ def text_version(profile_id: uuid.UUID, body: PreviewIn, session: SessionDep, us
     sheet, settings = _draft(profile, body)
     text = render_text(sheet, effective_contacts(profile), body.lang, settings=settings)
     return Response(text, media_type="text/plain; charset=utf-8")
+
+
+@router.post("/profiles/{profile_id}/cv/ats-check", response_model=PdfCheck)
+def ats_check(profile_id: uuid.UUID, body: PreviewIn, session: SessionDep, user: CurrentUser) -> PdfCheck:
+    """«Leggibilità ATS» con un clic: impagina la bozza a una colonna e la rilegge come un filtro online.
+    Non salva nulla (nessuna versione, nessun documento)."""
+    profile = get_owned_profile(session, user, profile_id)
+    sheet, settings = _draft(profile, body)
+    contacts = effective_contacts(profile)
+    style = "ats" if body.style in ("ats", "stampa") else body.style  # il modello a due colonne non va ai filtri
+    pdf = html_to_pdf(render_html(sheet, contacts, style, body.lang, settings=settings))
+    seen = sheet.model_copy(update={"basics": sheet.basics.model_copy(
+        update={"email": contacts.email, "phone": contacts.phone})})
+    return check_pdf(pdf, seen, "CV.pdf")
 
 
 @router.post("/profiles/{profile_id}/cv/{cv_id}/duplicate", response_model=GeneratedCV)

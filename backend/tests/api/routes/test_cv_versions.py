@@ -93,3 +93,19 @@ def test_version_of_another_profile_is_not_found(client: TestClient, normal_user
     assert client.post(f"{API}/profiles/{other}/cv/{cv['id']}/duplicate", headers=normal_user_token_headers).status_code == 404
     assert client.delete(f"{API}/profiles/{other}/cv/{cv['id']}", headers=normal_user_token_headers).status_code == 404
     assert client.delete(f"{API}/profiles/{pid}/cv/{uuid.uuid4()}", headers=normal_user_token_headers).status_code == 404
+
+
+def test_ats_check_in_one_click_reads_the_draft_pdf(client: TestClient, normal_user_token_headers, pid) -> None:  # type: ignore[no-untyped-def]
+    r = client.post(f"{API}/profiles/{pid}/cv/ats-check", headers=normal_user_token_headers, json={})
+    assert r.status_code == 200, r.text
+    body = r.json()
+    assert 0 <= body["score"] <= 100 and body["checks"] and all({"text", "ok"} <= set(c) for c in body["checks"])
+
+
+def test_ats_check_of_an_empty_profile_does_not_break(client: TestClient, normal_user_token_headers, db: Session, pid) -> None:  # type: ignore[no-untyped-def]
+    profile = db.get(Profile, uuid.UUID(pid))
+    profile.sheet = {}  # type: ignore[union-attr]
+    db.add(profile)
+    db.commit()
+    r = client.post(f"{API}/profiles/{pid}/cv/ats-check", headers=normal_user_token_headers, json={})
+    assert r.status_code == 200 and "score" in r.json()
