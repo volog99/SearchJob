@@ -73,3 +73,12 @@ def test_a_file_changed_after_the_interruption_is_not_overwritten(tmp_path: Path
     found = mutazioni.run(guards, tmp_path)
     assert found and "app.py.mutazione" in found[0]
     assert (tmp_path / "app.py").read_bytes() == b"lavoro nuovo\n"
+
+
+def test_parts_cover_every_guard_exactly_once() -> None:
+    guards = mutazioni.GUARDS
+    parts = [mutazioni.part(guards, f"{i}/3") for i in (1, 2, 3)]
+    assert sorted(g.test for p in parts for g in p) == sorted(g.test for g in guards)
+    assert mutazioni.part(guards, "") == guards
+    with pytest.raises(ValueError):
+        mutazioni.part(guards, "4/3")

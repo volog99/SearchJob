@@ -54,10 +54,11 @@ test("CV: sezione nuova, lingua con livello, modello per stampare, TXT e pagine"
   await expect(page.getByRole("radio", { name: "1 pagina" })).toBeChecked()
 })
 
-test("CV: genera, duplica ed elimina una versione; leggibilità ATS con un clic", async ({
-  page,
-}) => {
-  await newProfile(page, `Versioni ${Date.now()}`)
+// Due prove separate: ognuna avvia un suo Chromium nel backend (controllo e generazione) e su Windows in CI, con
+// quattro prove in parallelo, un avvio può durare decine di secondi. In una prova sola i due avvii dividevano gli
+// stessi 30 secondi del test e la generazione restava su «Genero…» (instabili.md, giro 1 parte 3/3).
+test("CV: leggibilità ATS con un clic", async ({ page }) => {
+  await newProfile(page, `Leggibilità ${Date.now()}`)
   await page.goto("/cv")
   await page.getByLabel("Titolo", { exact: true }).fill("Carrellista")
   await page.getByRole("tab", { name: "Filtri online (ATS)" }).click()
@@ -66,6 +67,13 @@ test("CV: genera, duplica ed elimina una versione; leggibilità ATS con un clic"
     "Lettura dei filtri online",
     { timeout: 30_000 }, // il primo PDF avvia Chromium: su Windows in CI supera i 5 secondi
   )
+})
+
+test("CV: genera, duplica ed elimina una versione", async ({ page }) => {
+  await newProfile(page, `Versioni ${Date.now()}`)
+  await page.goto("/cv")
+  await page.getByLabel("Titolo", { exact: true }).fill("Carrellista")
+  await page.getByRole("tab", { name: "Filtri online (ATS)" }).click()
   await page.getByRole("button", { name: "Genera PDF e DOCX" }).click()
   await expect(page.getByRole("button", { name: "Scarica PDF" })).toBeVisible({
     timeout: 30_000, // PDF e DOCX insieme: su Windows in CI superano i 5 secondi
