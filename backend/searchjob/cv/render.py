@@ -65,36 +65,40 @@ def _period(start: str | None, end: str | None, now: str) -> str:
     return f"{a} - {b}" if a else (b if end else "")  # trattino semplice: i filtri lo leggono sempre
 
 
+def _cert(title: str, org: str | None, date: str | None) -> dict[str, str]:
+    return {"title": title, "org": org or "", "year": _fmt(date)}
+
+
+def _certs(sheet: Sheet) -> list[dict[str, str]]:
+    return ([{**_cert(f"Patente {', '.join(p.categorie)}{' + CQC' if p.cqc else ''}", None, None),
+              "year": _fmt(p.scadenza) and f"scad. {_fmt(p.scadenza)}"} for p in sheet.patenti if p.categorie]
+            + [_cert(a.nome, a.ente, a.data) for a in sheet.attestati if a.nome]
+            + [_cert(c.name, c.issuer, c.date) for c in sheet.certificates if c.name])
+
+
 def build_context(sheet: Sheet, contacts: Contacts, lang: str = "it", privacy: bool = False,
                   settings: CvSettings | None = None, photo: str | None = None) -> dict[str, Any]:
     """`settings`: ordine, sezioni nascoste e competenze in evidenza dello studio; `photo`: data URI o None."""
     settings = settings or CvSettings()
     t = TITLES[lang]
-    certs = [{"title": f"Patente {', '.join(p.categorie)}{' + CQC' if p.cqc else ''}", "org": "",
-              "year": _fmt(p.scadenza) and f"scad. {_fmt(p.scadenza)}"} for p in sheet.patenti if p.categorie]
-    certs += [{"title": a.nome, "org": a.ente or "", "year": _fmt(a.data)} for a in sheet.attestati if a.nome]
-    certs += [{"title": c.name, "org": c.issuer or "", "year": _fmt(c.date)} for c in sheet.certificates if c.name]
+    order = [x for x in settings.order if x not in settings.hidden]
+    extra_map = {key: {"key": key, "title": t[key], "rows": [i.model_dump() for i in items]}
+                 for key, items in settings.extra.items() if items and key in order}
     ctx: dict[str, Any] = {
-        "lang": lang, "t": t, "basics": sheet.basics, "contacts": contacts, "photo": photo,
-        "order": [x for x in settings.order if x not in settings.hidden],
+        "lang": lang, "t": t, "basics": sheet.basics, "contacts": contacts, "photo": photo, "order": order,
         "privacy": clause_text(lang) if privacy else None,
         "summary": sheet.basics.summary,
         "work": [{**w.model_dump(), "period": _period(w.startDate, w.endDate, t["now"])} for w in sheet.work],
-        "education": [{**e.model_dump(), "period": _period(e.startDate, e.endDate, t["now"]) if e.startDate
-                       else _fmt(e.endDate)} for e in sheet.education],
+        "education": [{**e.model_dump(), "period": _period(e.startDate, e.endDate, t["now"]) if e.startDate else _fmt(e.endDate)} for e in sheet.education],
         "competencies": settings.highlight or [s.name for s in sheet.skills if s.name],
-        "certs": certs,
+        "certs": _certs(sheet),
         "languages": [f"{lg.language} ({lg.fluency})" if lg.fluency else lg.language
                       for lg in sheet.languages if lg.language],
+        "extra_map": extra_map, "extras": [extra_map[k] for k in order if k in extra_map],
+        "compact": settings.pages == 1,
     }
-    extra_map = {key: {"key": key, "title": t[key], "rows": [i.model_dump() for i in items]}
-                 for key, items in settings.extra.items() if items and key in ctx["order"]}
-    ctx["extra_map"] = extra_map
-    ctx["extras"] = [extra_map[k] for k in ctx["order"] if k in extra_map]
-    ctx["compact"] = settings.pages == 1
-    for section in settings.hidden:  # una sezione nascosta sparisce da tutti i modelli e dal DOCX
-        if section in _CTX_KEY:
-            ctx[_CTX_KEY[section]] = None if section == "summary" else []
+    # una sezione nascosta sparisce da tutti i modelli e dal DOCX
+    ctx.update({_CTX_KEY[s]: None if s == "summary" else [] for s in settings.hidden if s in _CTX_KEY})
     return ctx
 
 
