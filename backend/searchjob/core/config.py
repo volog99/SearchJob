@@ -2,7 +2,9 @@ import warnings
 from typing import Literal, Self
 
 from pydantic import (
+    AliasChoices,
     EmailStr,
+    Field,
     computed_field,
     model_validator,
 )
@@ -33,6 +35,12 @@ class Settings(BaseSettings):
     UPDATE_ON_EXIT: bool = False  # vero solo con avvia.ps1: controlla le versioni nuove, «Aggiorna» esce con codice 4
     ALLOW_PRIVATE_URLS: bool = False  # solo per prove locali: consente pagine su localhost/rete di casa
     DATABASE_URL: str = "sqlite:///../data/searchjob.db"
+    # Registro del collaudo (spec finestra-collaudo): cartella condivisa dai due server, di serie <dati>/collaudo,
+    # e colonna che questo server scrive («capo» sull'installazione, «carlo» sulla copia).
+    COLLAUDO_DIR: str | None = Field(
+        default=None, validation_alias=AliasChoices("SEARCHJOB_COLLAUDO_DIR", "COLLAUDO_DIR"))
+    COLLAUDO_COLONNA: Literal["carlo", "capo"] = Field(
+        default="capo", validation_alias=AliasChoices("SEARCHJOB_COLLAUDO_COLONNA", "COLLAUDO_COLONNA"))
 
 
     SMTP_TLS: bool = True

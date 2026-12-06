@@ -1317,6 +1317,24 @@ export type Body_backup_restore = {
 };
 
 /**
+ * Body_collaudo-collaudo_screenshot
+ */
+export type Body_collaudo_collaudo_screenshot = {
+    /**
+     * File
+     */
+    file: Blob | File;
+    /**
+     * Voce
+     */
+    voce: string;
+    /**
+     * Colonna
+     */
+    colonna: 'carlo' | 'capo';
+};
+
+/**
  * Body_cv-upload_photo
  */
 export type Body_cv_upload_photo = {
@@ -1697,6 +1715,360 @@ export type CleanupReport = {
      * Bytes
      */
     bytes?: number;
+};
+
+/**
+ * CollaudoAttempt
+ *
+ * Una riga di `esiti.jsonl`: il numero di prova è unico per voce (tutte e due le colonne).
+ */
+export type CollaudoAttempt = {
+    /**
+     * Voce
+     */
+    voce: string;
+    /**
+     * Esito
+     */
+    esito: 'ok' | 'difetto' | 'attesa' | 'bloccata' | 'saltata' | 'tolta';
+    /**
+     * Nota
+     */
+    nota?: string | null;
+    difetto?: CollaudoDefect | null;
+    /**
+     * Bloccata Da
+     */
+    bloccata_da?: string | null;
+    /**
+     * Dopo Pr
+     */
+    dopo_pr?: number | null;
+    /**
+     * Screenshot
+     */
+    screenshot?: Array<string>;
+    /**
+     * Motivo
+     */
+    motivo?: 'prova' | 'riprova' | 'correzione';
+    /**
+     * Colonna
+     */
+    colonna: 'carlo' | 'capo';
+    /**
+     * Prova
+     */
+    prova: number;
+    /**
+     * Inizio
+     */
+    inizio: string;
+    /**
+     * Fine
+     */
+    fine: string;
+    /**
+     * Inizio Stimato
+     */
+    inizio_stimato: boolean;
+    /**
+     * Monitor Parziale
+     */
+    monitor_parziale: boolean;
+};
+
+/**
+ * CollaudoBeginIn
+ */
+export type CollaudoBeginIn = {
+    /**
+     * Voce
+     */
+    voce: string;
+    /**
+     * Colonna
+     */
+    colonna: 'carlo' | 'capo';
+};
+
+/**
+ * CollaudoBeginOut
+ */
+export type CollaudoBeginOut = {
+    /**
+     * Inizio
+     */
+    inizio: string;
+};
+
+/**
+ * CollaudoConfigOut
+ */
+export type CollaudoConfigOut = {
+    /**
+     * Colonna
+     */
+    colonna: 'carlo' | 'capo';
+    /**
+     * Registro Disponibile
+     */
+    registro_disponibile: boolean;
+    /**
+     * Registro
+     */
+    registro: string;
+    /**
+     * Messaggio
+     */
+    messaggio: string | null;
+};
+
+/**
+ * CollaudoDefect
+ */
+export type CollaudoDefect = {
+    /**
+     * Gravita
+     */
+    gravita?: 'banale' | 'medio' | 'grave' | 'critico' | null;
+    /**
+     * Causa
+     */
+    causa?: 'app' | 'prova' | 'ambiente' | null;
+    /**
+     * Titolo
+     */
+    titolo?: string | null;
+    /**
+     * Pr
+     */
+    pr?: number | null;
+};
+
+/**
+ * CollaudoGroup
+ *
+ * Un gruppo di `docs/collaudo/gruppi.json`.
+ */
+export type CollaudoGroup = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Nome
+     */
+    nome: string;
+    /**
+     * Ordine
+     */
+    ordine: number;
+    /**
+     * Dati
+     */
+    dati: string;
+    /**
+     * Irreversibile
+     */
+    irreversibile: boolean;
+};
+
+/**
+ * CollaudoItem
+ *
+ * Una voce di `docs/collaudo/voci.json` (formato della tappa F1).
+ */
+export type CollaudoItem = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * G
+     */
+    g: string;
+    /**
+     * Pagina
+     */
+    pagina: string;
+    /**
+     * Elemento
+     */
+    elemento: string;
+    /**
+     * Tipo
+     */
+    tipo: string;
+    /**
+     * Passi
+     */
+    passi: Array<string>;
+    /**
+     * Atteso
+     */
+    atteso: string;
+    /**
+     * Esterno
+     */
+    esterno: 'no' | 'AI' | 'AI-cloud' | 'rete' | 'INVIO' | 'CANC';
+    /**
+     * Api
+     */
+    api: string;
+    /**
+     * Noti
+     */
+    noti: string;
+    /**
+     * Tolta
+     */
+    tolta: boolean;
+};
+
+/**
+ * CollaudoItemState
+ *
+ * Ultima prova di ogni colonna per una voce.
+ */
+export type CollaudoItemState = {
+    /**
+     * Voce
+     */
+    voce: string;
+    carlo?: CollaudoAttempt | null;
+    capo?: CollaudoAttempt | null;
+};
+
+/**
+ * CollaudoItemsOut
+ */
+export type CollaudoItemsOut = {
+    giro: CollaudoRound | null;
+    /**
+     * Voci
+     */
+    voci: Array<CollaudoItem>;
+    /**
+     * Gruppi
+     */
+    gruppi: Array<CollaudoGroup>;
+};
+
+/**
+ * CollaudoMonitorOut
+ */
+export type CollaudoMonitorOut = {
+    /**
+     * Parziale
+     */
+    parziale: boolean;
+    /**
+     * Righe
+     */
+    righe: Array<MonitorEntry>;
+};
+
+/**
+ * CollaudoRecordIn
+ */
+export type CollaudoRecordIn = {
+    /**
+     * Voce
+     */
+    voce: string;
+    /**
+     * Esito
+     */
+    esito: 'ok' | 'difetto' | 'attesa' | 'bloccata' | 'saltata' | 'tolta';
+    /**
+     * Nota
+     */
+    nota?: string | null;
+    difetto?: CollaudoDefect | null;
+    /**
+     * Bloccata Da
+     */
+    bloccata_da?: string | null;
+    /**
+     * Dopo Pr
+     */
+    dopo_pr?: number | null;
+    /**
+     * Screenshot
+     */
+    screenshot?: Array<string>;
+    /**
+     * Motivo
+     */
+    motivo?: 'prova' | 'riprova' | 'correzione';
+    /**
+     * Colonna
+     */
+    colonna: 'carlo' | 'capo';
+};
+
+/**
+ * CollaudoRound
+ *
+ * Un giro: `cartella` è `<numero>-<aaaammgg>` dentro `giri/`.
+ */
+export type CollaudoRound = {
+    /**
+     * Numero
+     */
+    numero: number;
+    /**
+     * Cartella
+     */
+    cartella: string;
+    /**
+     * Versione
+     */
+    versione: string;
+    /**
+     * Aperto
+     */
+    aperto: string;
+    /**
+     * Hash Voci
+     */
+    hash_voci: string;
+    /**
+     * Nota
+     */
+    nota?: string | null;
+};
+
+/**
+ * CollaudoRoundIn
+ */
+export type CollaudoRoundIn = {
+    /**
+     * Nota
+     */
+    nota?: string | null;
+};
+
+/**
+ * CollaudoShotOut
+ */
+export type CollaudoShotOut = {
+    /**
+     * Nome
+     */
+    nome: string;
+};
+
+/**
+ * CollaudoStateOut
+ */
+export type CollaudoStateOut = {
+    giro: CollaudoRound | null;
+    /**
+     * Stati
+     */
+    stati: Array<CollaudoItemState>;
 };
 
 /**
@@ -17469,6 +17841,340 @@ export type monitorMonitorStatusResponses = {
 };
 
 export type monitorMonitorStatusResponse = monitorMonitorStatusResponses[keyof monitorMonitorStatusResponses];
+
+export type collaudoCollaudoItemsData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Giro
+         */
+        giro?: number | null;
+    };
+    url: '/api/v1/collaudo/voci';
+};
+
+export type collaudoCollaudoItemsErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type collaudoCollaudoItemsError = collaudoCollaudoItemsErrors[keyof collaudoCollaudoItemsErrors];
+
+export type collaudoCollaudoItemsResponses = {
+    /**
+     * Successful Response
+     */
+    200: CollaudoItemsOut;
+};
+
+export type collaudoCollaudoItemsResponse = collaudoCollaudoItemsResponses[keyof collaudoCollaudoItemsResponses];
+
+export type collaudoCollaudoRoundsData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/collaudo/giri';
+};
+
+export type collaudoCollaudoRoundsResponses = {
+    /**
+     * Response Collaudo-Collaudo Rounds
+     *
+     * Successful Response
+     */
+    200: Array<CollaudoRound>;
+};
+
+export type collaudoCollaudoRoundsResponse = collaudoCollaudoRoundsResponses[keyof collaudoCollaudoRoundsResponses];
+
+export type collaudoCollaudoOpenRoundData = {
+    body: CollaudoRoundIn;
+    path?: never;
+    query?: never;
+    url: '/api/v1/collaudo/giri';
+};
+
+export type collaudoCollaudoOpenRoundErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type collaudoCollaudoOpenRoundError = collaudoCollaudoOpenRoundErrors[keyof collaudoCollaudoOpenRoundErrors];
+
+export type collaudoCollaudoOpenRoundResponses = {
+    /**
+     * Successful Response
+     */
+    200: CollaudoRound;
+};
+
+export type collaudoCollaudoOpenRoundResponse = collaudoCollaudoOpenRoundResponses[keyof collaudoCollaudoOpenRoundResponses];
+
+export type collaudoCollaudoStateData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Giro
+         */
+        giro?: number | null;
+    };
+    url: '/api/v1/collaudo/stato';
+};
+
+export type collaudoCollaudoStateErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type collaudoCollaudoStateError = collaudoCollaudoStateErrors[keyof collaudoCollaudoStateErrors];
+
+export type collaudoCollaudoStateResponses = {
+    /**
+     * Successful Response
+     */
+    200: CollaudoStateOut;
+};
+
+export type collaudoCollaudoStateResponse = collaudoCollaudoStateResponses[keyof collaudoCollaudoStateResponses];
+
+export type collaudoCollaudoHistoryData = {
+    body?: never;
+    path: {
+        /**
+         * Voce
+         */
+        voce: string;
+    };
+    query?: {
+        /**
+         * Giro
+         */
+        giro?: number | null;
+    };
+    url: '/api/v1/collaudo/voci/{voce}/storia';
+};
+
+export type collaudoCollaudoHistoryErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type collaudoCollaudoHistoryError = collaudoCollaudoHistoryErrors[keyof collaudoCollaudoHistoryErrors];
+
+export type collaudoCollaudoHistoryResponses = {
+    /**
+     * Response Collaudo-Collaudo History
+     *
+     * Successful Response
+     */
+    200: Array<CollaudoAttempt>;
+};
+
+export type collaudoCollaudoHistoryResponse = collaudoCollaudoHistoryResponses[keyof collaudoCollaudoHistoryResponses];
+
+export type collaudoCollaudoBeginData = {
+    body: CollaudoBeginIn;
+    path?: never;
+    query?: never;
+    url: '/api/v1/collaudo/inizio';
+};
+
+export type collaudoCollaudoBeginErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type collaudoCollaudoBeginError = collaudoCollaudoBeginErrors[keyof collaudoCollaudoBeginErrors];
+
+export type collaudoCollaudoBeginResponses = {
+    /**
+     * Successful Response
+     */
+    200: CollaudoBeginOut;
+};
+
+export type collaudoCollaudoBeginResponse = collaudoCollaudoBeginResponses[keyof collaudoCollaudoBeginResponses];
+
+export type collaudoCollaudoRecordData = {
+    body: CollaudoRecordIn;
+    path?: never;
+    query?: never;
+    url: '/api/v1/collaudo/esiti';
+};
+
+export type collaudoCollaudoRecordErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type collaudoCollaudoRecordError = collaudoCollaudoRecordErrors[keyof collaudoCollaudoRecordErrors];
+
+export type collaudoCollaudoRecordResponses = {
+    /**
+     * Successful Response
+     */
+    200: CollaudoAttempt;
+};
+
+export type collaudoCollaudoRecordResponse = collaudoCollaudoRecordResponses[keyof collaudoCollaudoRecordResponses];
+
+export type collaudoCollaudoScreenshotData = {
+    body: Body_collaudo_collaudo_screenshot;
+    path?: never;
+    query?: never;
+    url: '/api/v1/collaudo/screenshot';
+};
+
+export type collaudoCollaudoScreenshotErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type collaudoCollaudoScreenshotError = collaudoCollaudoScreenshotErrors[keyof collaudoCollaudoScreenshotErrors];
+
+export type collaudoCollaudoScreenshotResponses = {
+    /**
+     * Successful Response
+     */
+    200: CollaudoShotOut;
+};
+
+export type collaudoCollaudoScreenshotResponse = collaudoCollaudoScreenshotResponses[keyof collaudoCollaudoScreenshotResponses];
+
+export type collaudoCollaudoScreenshotFileData = {
+    body?: never;
+    path: {
+        /**
+         * Giro
+         */
+        giro: number;
+        /**
+         * Voce
+         */
+        voce: string;
+        /**
+         * Nome
+         */
+        nome: string;
+    };
+    query?: never;
+    url: '/api/v1/collaudo/screenshot/{giro}/{voce}/{nome}';
+};
+
+export type collaudoCollaudoScreenshotFileErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type collaudoCollaudoScreenshotFileError = collaudoCollaudoScreenshotFileErrors[keyof collaudoCollaudoScreenshotFileErrors];
+
+export type collaudoCollaudoScreenshotFileResponses = {
+    /**
+     * Successful Response
+     */
+    200: unknown;
+};
+
+export type collaudoCollaudoMonitorRowsData = {
+    body?: never;
+    path: {
+        /**
+         * Giro
+         */
+        giro: number;
+        /**
+         * Voce
+         */
+        voce: string;
+        /**
+         * Prova
+         */
+        prova: number;
+    };
+    query?: never;
+    url: '/api/v1/collaudo/monitor/{giro}/{voce}/{prova}';
+};
+
+export type collaudoCollaudoMonitorRowsErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type collaudoCollaudoMonitorRowsError = collaudoCollaudoMonitorRowsErrors[keyof collaudoCollaudoMonitorRowsErrors];
+
+export type collaudoCollaudoMonitorRowsResponses = {
+    /**
+     * Successful Response
+     */
+    200: CollaudoMonitorOut;
+};
+
+export type collaudoCollaudoMonitorRowsResponse = collaudoCollaudoMonitorRowsResponses[keyof collaudoCollaudoMonitorRowsResponses];
+
+export type collaudoCollaudoConfigData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/collaudo/config';
+};
+
+export type collaudoCollaudoConfigResponses = {
+    /**
+     * Successful Response
+     */
+    200: CollaudoConfigOut;
+};
+
+export type collaudoCollaudoConfigResponse = collaudoCollaudoConfigResponses[keyof collaudoCollaudoConfigResponses];
+
+export type collaudoCollaudoStreamData = {
+    body?: never;
+    headers?: {
+        /**
+         * Last-Event-Id
+         */
+        'last-event-id'?: string | null;
+    };
+    path?: never;
+    query?: never;
+    url: '/api/v1/collaudo/stream';
+};
+
+export type collaudoCollaudoStreamErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type collaudoCollaudoStreamError = collaudoCollaudoStreamErrors[keyof collaudoCollaudoStreamErrors];
+
+export type collaudoCollaudoStreamResponses = {
+    /**
+     * Successful Response
+     */
+    200: unknown;
+};
 
 export type privateCreateUserData = {
     body: PrivateUserCreate;

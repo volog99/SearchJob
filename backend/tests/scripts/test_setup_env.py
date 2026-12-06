@@ -122,6 +122,15 @@ def test_backup_keeps_last_five(root: Path) -> None:
     assert not (last / "backup").exists()  # i backup non finiscono dentro i backup
 
 
+def test_backup_skips_collaudo_registry(root: Path) -> None:
+    """Il registro del collaudo (spec finestra-collaudo) si scrive mentre l'altro server copia: resta fuori."""
+    _schema(root, "0040")
+    (root / "data" / "collaudo" / "giri").mkdir(parents=True)
+    (root / "data" / "collaudo" / ".lock").write_bytes(b"")
+    target = setup_env.backup_data(root, stamp="2026-12-05_10-00")
+    assert (target / "searchjob.db").exists() and not (target / "collaudo").exists()
+
+
 def test_backup_before_migration_never_rotated_away(root: Path) -> None:
     _schema(root, "0040")
     setup_env.backup_data(root, stamp="2026-11-01_10-00")
