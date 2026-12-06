@@ -26,7 +26,7 @@ Non chiusi qui: tutti i punti sono passati in R8b (06/12/2026), con il criterio 
 
 ## R10 — da chiudere (voci rimaste aperte da R8b, decisione della regia del 06/12/2026)
 
-Non esistono tappe R8c o R8d: queste voci si chiudono in R10. Nessuna rompe un flusso: dove la funzione non c'è,
+Queste voci si chiudono in R10, non in tappe nuove. Nessuna rompe un flusso: dove la funzione non c'è,
 il riquadro manca (nessun pulsante morto) e nulla parte da solo.
 
 | Voce | Perché non fatta |
