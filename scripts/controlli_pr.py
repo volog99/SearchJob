@@ -21,8 +21,9 @@ from pathlib import Path
 # hanno modelli .md letti a runtime). Tutto il resto, .github/ compreso, è codice.
 _DOC_DIRS = ("docs/", ".claude/")
 _APP_DIRS = ("roles/", "backend/", "frontend/", "catalog/", "data-static/", "scripts/")
-HEAVY = ("Backend, tipi, lint e build", "E2E ")  # job pesanti, saltati nelle PR di soli documenti
-EXPECTED = 20  # PR pronta: 2 di backend e 18 di E2E (2 sistemi x 3 giri x 3 parti, check.yml); in bozza sono 8
+HEAVY = ("Backend, ", "E2E ")  # job pesanti, saltati nelle PR di soli documenti
+EXPECTED = 14  # 2 di codice, 6 di test del backend e 6 di E2E (2 sistemi x 3 parti, check.yml)
+FULL = "3 giri"  # gli E2E dicono nel nome quanti giri fanno: in bozza «1 giro», e una bozza non si unisce
 ALWAYS = ("Tipo di modifica", "Documenti")
 
 
@@ -60,12 +61,13 @@ def _mergeable(checks: list[tuple[str, str, str]], docs: bool) -> tuple[bool, st
     heavy = [c for c in checks if c[0].startswith(HEAVY)]
     other = [c for c in checks if not c[0].startswith(HEAVY)]
     green = {c[0] for c in heavy if c[1] == "ok"}
-    if all(c[1] == "ok" for c in checks) and len(heavy) == len(green) == EXPECTED:
+    rounds = all(FULL in n for n in green if n.startswith("E2E "))
+    if all(c[1] == "ok" for c in checks) and len(heavy) == len(green) == EXPECTED and rounds:
         return True, f"{EXPECTED}/{EXPECTED}"
     skipped = any(c[1] == "skip" for c in heavy)
     if not docs:
         return False, ("PR di codice con controlli saltati" if skipped
-                       else f"controlli verdi {len(green)} su {EXPECTED}")
+                       else f"controlli verdi {len(green)} su {EXPECTED}" if rounds else "E2E con meno di 3 giri (PR in bozza)")
     names = {c[0] for c in other if c[1] == "ok"}
     groups = all(any(c[0].startswith(h) for c in heavy) for h in HEAVY)
     if (groups and all(c[1] in ("ok", "skip") for c in heavy) and all(c[1] == "ok" for c in other)
