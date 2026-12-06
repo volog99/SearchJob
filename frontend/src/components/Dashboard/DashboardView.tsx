@@ -4,11 +4,20 @@ import { Link } from "@tanstack/react-router"
 import { AlertTriangle } from "lucide-react"
 import type { CSSProperties } from "react"
 
-import type { DashboardOut, SavedSearchOut, TaskOut } from "@/client"
+import type {
+  AgendaOut,
+  DashboardOut,
+  SavedSearchOut,
+  SpendOut,
+  TaskOut,
+  TodoItem,
+} from "@/client"
+import { SpendTile } from "@/components/Common/AiSpend"
 import EmptyState from "@/components/Common/EmptyState"
 import { PageError } from "@/components/Common/PageState"
 import Technical from "@/components/Common/Technical"
 import Activity from "@/components/Dashboard/Activity"
+import Agenda from "@/components/Dashboard/Agenda"
 import Errors from "@/components/Dashboard/Errors"
 import Funnel from "@/components/Dashboard/Funnel"
 import Occupations from "@/components/Dashboard/Occupations"
@@ -104,6 +113,15 @@ function KeyWarning() {
   )
 }
 
+/** «Da fare oggi» non ripete colloqui e scadenze già visibili nell'agenda della stessa schermata. */
+export function withoutAgenda(todo: TodoItem[], agenda?: AgendaOut) {
+  if (!agenda) return todo
+  const shown = [agenda.next, ...agenda.later].filter((i) => i != null)
+  return todo.filter(
+    (t) => !shown.some((i) => i.kind === t.kind && i.link === t.link),
+  )
+}
+
 export default function DashboardView({
   data,
   loading,
@@ -118,8 +136,12 @@ export default function DashboardView({
   saved,
   profileId = "",
   thresholdVote = DEFAULT_VOTE_THRESHOLD,
+  agenda,
+  spend,
 }: {
+  spend?: SpendOut // spesa AI del mese: quarta cella della fascia (R9, F54)
   data?: DashboardOut
+  agenda?: AgendaOut // «Prossimo impegno» e «Poi, in agenda» (R9)
   saved?: SavedSearchOut[]
   profileId?: string // «Candidatura veloce» dai migliori annunci, senza passare dagli Annunci (C0d)
   loading: boolean
@@ -155,7 +177,11 @@ export default function DashboardView({
       ) : null}
       {data && (
         <>
-          <Totals totals={data.totals} thresholdVote={thresholdVote} />
+          <Totals
+            totals={data.totals}
+            thresholdVote={thresholdVote}
+            extra={<SpendTile spend={spend} />}
+          />
           {empty && (
             <div data-testid="dashboard-vuota">
               <EmptyState
@@ -169,6 +195,12 @@ export default function DashboardView({
               />
             </div>
           )}
+          {/* l'agenda a tutta larghezza sopra i migliori annunci: «Prossimo impegno» è l'informazione più urgente (prototipo) */}
+          {agenda && (
+            <div className="animate-list-in" style={grid(0)}>
+              <Agenda agenda={agenda} />
+            </div>
+          )}
           {/* i migliori annunci subito sotto i numeri, a tutta larghezza, come nel prototipo (R4, critico) */}
           <div className="animate-list-in" style={grid(0)}>
             <TopJobs
@@ -180,9 +212,9 @@ export default function DashboardView({
           </div>
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-2 [&>*]:min-w-0">
             <div className="animate-list-in" style={grid(1)}>
-              <TodoList items={data.todo} />
+              <TodoList items={withoutAgenda(data.todo, agenda)} />
             </div>
-            <div className="animate-list-in" style={grid(2)}>
+            <div className="animate-list-in" style={grid(5)}>
               <Activity tasks={tasks} />
             </div>
             <div className="animate-list-in" style={grid(3)}>

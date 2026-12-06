@@ -57,8 +57,16 @@ def test_daily_check_only_free_services_once_a_day(db: Session, monkeypatch: pyt
     assert keys_mod.daily_check(db, NOW + timedelta(hours=25)) == 1
 
 
-def test_daily_check_skips_when_vault_locked(db: Session, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_daily_check_runs_with_vault_locked(db: Session, monkeypatch: pytest.MonkeyPatch) -> None:
+    """R9, decisione D: le chiavi stanno in un livello che il blocco non chiude, il controllo giornaliero continua."""
     _conn(db, "openrouter")
-    vault.reset()  # cassaforte chiusa: nessun controllo, nessun errore
-    monkeypatch.setattr(ai_keycheck, "make_provider", lambda conn, key: pytest.fail("non deve chiamare"))
-    assert keys_mod.daily_check(db, NOW) == 0
+    vault.lock()
+    seen: list[str | None] = []
+
+    def provider(conn: ProviderConnection, key: str | None) -> FakeProvider:
+        seen.append(key)
+        return FakeProvider([], models=["modello-finto"])
+
+    monkeypatch.setattr(ai_keycheck, "make_provider", provider)
+    monkeypatch.setattr(ai_keycheck, "_openrouter_credit", lambda conn, key: {})
+    assert keys_mod.daily_check(db, NOW) == 1 and seen == ["chiave-finta"]

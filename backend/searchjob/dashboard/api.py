@@ -6,6 +6,7 @@ from typing import Annotated
 from fastapi import APIRouter, Query
 
 from searchjob.api.deps import CurrentUser, SessionDep
+from searchjob.dashboard.agenda import AgendaOut, agenda
 from searchjob.dashboard.avvisi import AvvisiOut, avvisi
 from searchjob.dashboard.menu import MenuCounts, menu_counts
 from searchjob.dashboard.service import DashboardOut, dashboard
@@ -26,6 +27,12 @@ def read_dashboard(profile_id: uuid.UUID, session: SessionDep, user: CurrentUser
 def read_menu_counts(profile_id: uuid.UUID, session: SessionDep, user: CurrentUser) -> MenuCounts:
     """Numeri sulle voci del menu (annunci nuovi con voto da avviso)."""
     return menu_counts(session, get_owned_profile(session, user, profile_id))
+
+
+@router.get("/profiles/{profile_id}/agenda", response_model=AgendaOut)
+def read_agenda(profile_id: uuid.UUID, session: SessionDep, user: CurrentUser) -> AgendaOut:
+    """«Prossimo impegno» e «Poi, in agenda» del Pannello: colloqui e scadenze dei prossimi 30 giorni."""
+    return agenda(session, get_owned_profile(session, user, profile_id))
 
 
 @router.get("/profiles/{profile_id}/avvisi", response_model=AvvisiOut)

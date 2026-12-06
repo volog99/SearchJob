@@ -73,18 +73,52 @@ def ghost_signals(data: dict[str, Any], *, active: bool | None, source: str | No
     return out
 
 
-AGE_KINDS = ("fantasma", "ripubblicato", "senza_scadenza", "senza_dati", "sparito", "piu_citta")
+AGE_KINDS = ("fantasma", "ripubblicato", "senza_scadenza", "senza_dati", "sparito", "piu_citta",
+             "senza_stipendio", "testo_vago", "email_personale")
 
 
 def refresh_labels(match: Any, data: dict[str, Any], now: datetime, cfg: Any, *, active: bool | None = None,
                    source: str | None = None, cities: int = 0) -> bool:
     """Etichette di età e ripubblicazione ricalcolate (l'annuncio invecchia anche se nessuno lo rivaluta):
     il punteggio cambia solo della differenza di malus, così non si applica due volte."""
+    from searchjob.jobs.levels import reliability_view
+
+    cfg = reliability_view(cfg, getattr(cfg, "reliability_levels", None))  # F6: i livelli decidono i pesi
     fresh = staleness(data.get("posted_at"), data.get("posted_dates") or [], now, cfg) + ghost_signals(
-        data, active=active, source=source, cities=cities, cfg=cfg)
+        data, active=active, source=source, cities=cities, cfg=cfg) + quality_signals(data, cfg)
     old = [lbl for lbl in (match.labels or []) if lbl.get("kind") in AGE_KINDS]
     if [lbl["kind"] for lbl in old] == [lbl["kind"] for lbl in fresh]:
         return False
     match.score -= sum(int(lbl["malus"]) for lbl in fresh) - sum(int(lbl.get("malus", 0)) for lbl in old)
     match.labels = [lbl for lbl in (match.labels or []) if lbl.get("kind") not in AGE_KINDS] + fresh
     return True
+
+
+# Segnali di affidabilità a livelli (F6): nuovi, sempre spiegati. Dato mancante = nessun segnale.
+PERSONAL_MAIL = ("gmail.", "hotmail.", "outlook.", "libero.", "yahoo.", "icloud.", "live.", "virgilio.", "tiscali.")
+VAGUE_CHARS = 200  # una descrizione più corta di così non dice cosa si fa
+QUALITY_KINDS = ("senza_stipendio", "testo_vago", "email_personale")
+
+
+def quality_signals(data: dict[str, Any], cfg: Any) -> list[dict[str, Any]]:
+    from searchjob.jobs.levels import default_reliability_levels, points
+
+    chosen = {**default_reliability_levels(), **(getattr(cfg, "reliability_levels", None) or {})}
+    out: list[dict[str, Any]] = []
+
+    def add(key: str, kind: str, text: str, help_text: str) -> None:
+        if malus := points(key, chosen[key]):
+            out.append({"kind": kind, "text": text, "malus": malus, "help": help_text})
+
+    if data and not (data.get("salary_min") or data.get("salary_max") or data.get("salary_text")):
+        add("a.nopay", "senza_stipendio", "Stipendio non indicato",
+            "Molti annunci seri indicano almeno una fascia; da solo non dice che l'annuncio sia falso.")
+    description = (data.get("description") or "").strip()
+    if description and len(description) < VAGUE_CHARS:
+        add("a.vague", "testo_vago", "Testo molto breve",
+            "L'annuncio dice poco su che cosa si fa: chiedi i dettagli prima di candidarti.")
+    mail = str(data.get("apply_email") or "").lower()
+    if mail and any(f"@{d}" in mail for d in PERSONAL_MAIL):
+        add("a.mail", "email_personale", "Si risponde a un indirizzo email personale",
+            "Le aziende vere usano di solito un indirizzo con il loro dominio.")
+    return out

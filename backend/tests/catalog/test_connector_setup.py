@@ -248,5 +248,5 @@ def test_unknown_custom_and_locked_vault(client: TestClient, normal_user_token_h
     assert client.post(f"{API}/personalizzato/save", json={}, headers=normal_user_token_headers).status_code == 400
     vault.lock()
     r = client.post(f"{API}/tavily/save", json={"values": {"chiave": FAKE_KEY}}, headers=superuser_token_headers)
-    assert r.status_code == 423 and "cassaforte" in r.json()["detail"]
+    assert r.status_code != 423  # R9, decisione D: la chiave di una fonte sta nel livello che il blocco non chiude
     assert client.post(f"{API}/tavily/verify", json={}, headers={}).status_code == 401

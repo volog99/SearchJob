@@ -83,8 +83,8 @@ function Backup({ admin }: { admin: boolean }) {
           className="text-xs text-muted-foreground"
         >
           Sceglila adesso e conservala: il file è cifrato con questa password e
-          contiene anche la chiave della cassaforte. Per ripristinare su un
-          altro computer basta lei.
+          contiene anche le chiavi della cassaforte e quelle dei collegamenti
+          (fonti e AI). Per ripristinare su un altro computer basta lei.
         </span>
       </div>
       <div className="flex flex-wrap items-center gap-2">

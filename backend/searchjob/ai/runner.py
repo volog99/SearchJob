@@ -33,6 +33,7 @@ from searchjob.catalog.providers import default_url, local_ids
 from searchjob.core import clock
 from searchjob.core.actor import actor
 from searchjob.core.errors import friendly
+from searchjob.core.redact import scrub
 from searchjob.core.vault import vault
 from searchjob.monitor import AiEvent, AiNotRunEvent, AiSkipEvent, Failure
 from searchjob.notifications.service import notify
@@ -585,7 +586,7 @@ def _record(session: Session, role: str, model: str, conn_id: uuid.UUID, tin: in
             ok: bool, error: str | None = None, cost: float = 0.0, profile_id: uuid.UUID | None = None,
             usage: Usage | None = None) -> None:
     session.add(AiCall(role=role, model=model, connection_id=conn_id, profile_id=profile_id, input_tokens=tin,
-                       output_tokens=tout, cost_eur=cost, ok=ok, error=error, auto=_automatic.get(),
+                       output_tokens=tout, cost_eur=cost, ok=ok, error=scrub(error) if error else error, auto=_automatic.get(),
                        cache_read_tokens=usage.cache_read_tokens if usage else 0,
                        cache_write_tokens=usage.cache_write_tokens if usage else 0))
     session.commit()
