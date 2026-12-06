@@ -79,7 +79,7 @@ def required_years(job: JobPosting) -> int | None:
 
 def experience_higher(job: JobPosting, sheet: Sheet | None) -> bool:
     """Chiede più anni di quelli della scheda; con la scheda senza lavori non si può dire: neutro."""
-    from searchjob.cv.fidelity import experience_years
+    from searchjob.cv import experience_years
 
     need = required_years(job)
     if need is None or sheet is None or not sheet.work:
