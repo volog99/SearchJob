@@ -165,7 +165,12 @@ def test_71_ci_runs_the_tests_on_windows_and_linux() -> None:
 
 def test_423_424_282_e2e_options_are_set_in_one_place() -> None:
     config = _text("frontend/playwright.config.ts")
-    assert re.search(r"\btrace: *['\"]off['\"]", config), "la traccia resta spenta (errore 424)"
+    trace = re.search(r"\btrace: *(.+),\s*$", config, re.M)
+    assert trace, "opzione trace assente"
+    # spenta in locale e su Windows (errore 424); tenuta solo in CI fuori da Windows
+    assert re.fullmatch(r"['\"]off['\"]", trace.group(1)) or trace.group(1) == (
+        "process.env.CI && process.env.RUNNER_OS !== 'Windows' ? 'retain-on-failure' : 'off'"
+    ), "la traccia resta spenta in locale e su Windows (errore 424)"
     fixed = [f"{f}: {x}" for f in _tracked("scripts/*.sh") for x in _code_lines(_text(f))
              if re.search(r"--(trace|retries|workers)\b", x) and "echo " not in x]
     assert fixed == [], "un'opzione di Playwright scritta in uno script vince sulla configurazione (errore 423)"
