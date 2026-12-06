@@ -52,6 +52,15 @@ Valgono per ogni tappa R1-R10.
 - Roadmap, architettura e registro: righe nella descrizione della PR; le porta nei file R10 (e la tappa sequenziale
   che li cambia da sola, R1–R4).
 - Lo spec principale lo riscrive solo R10, che porta nel testo delle sezioni le righe del §17.
+- **Regola di Carlo per R8b, R9b e R10 (06/12/2026):** il critico parte **prima** dell'esecutore e scrive dal prototipo la
+  lista di ciò che deve esserci in `docs/design/migliorie/<tappa>-lista.md`; l'esecutore parte da quella lista e alla
+  fine il critico la ricontrolla. Se un'altra tappa ha toccato la stessa sezione, si unisce `main` e si tengono
+  entrambe le versioni.
+- **Voto prima dell'unione (regola del capo, 06/12/2026):** nessuna tappa si unisce con 10 controlli verdi e basta. Un
+  critico dà un voto da 1 a 10 su tre assi: grafica rispetto al prototipo, profondità delle funzioni, comodità d'uso.
+  Serve almeno 9 su ogni asse; sotto il 9 si riparte a correggere. L'unione la decide la regia, mai l'esecutore.
+- **R10:** il confronto con il prototipo si misura con `pixelmatch` (percentuale di pixel diversi per pagina, sulle
+  schermate a 1366×768), non a occhio; i numeri vanno in `docs/prove/ridisegno/R10.md`.
 - Non toccare `.github/workflows`, `scripts/unisci-tappa.sh`, `scripts/pr-stato.sh`, `.claude/agents`.
 
 ## Ordine e parallelismo
@@ -60,8 +69,14 @@ Valgono per ogni tappa R1-R10.
 |---|---|---|
 | 1 | R1 → R2 → R3 → R4 (in sequenza) | — |
 | 2 | R5 ∥ R6 ∥ R7 | R4 unita |
-| 3 | R8 ∥ R9 | tutte le tappe dell'ondata 2 unite |
-| 4 | R10 | R8 e R9 unite; per il Collaudo anche la finestra della sessione finestra-collaudo su `main` |
+| 3 | R8 ∥ R9 ∥ R7b | R4 unita (nuovo ordine di Carlo, 06/12/2026: **non** aspettano l'unione di R5 e R6, perché i loro file sono disgiunti) |
+| 4 | R8b ∥ R9b | R8 e R9 unite |
+| 5 | palette | R8b e R9b unite |
+| 6 | R10 | R8, R9, R7b, R8b, R9b e la palette unite; per il Collaudo anche la finestra della sessione finestra-collaudo su `main` |
+
+**Nuovo ordine (decisione di Carlo, 06/12/2026):** R8, R9 e R7b partono senza aspettare l'unione di R5 e R6 (file
+disgiunti, tabella qui sotto); **R7b si fa prima di R10**; al massimo **4 esecutori attivi** alla volta; il revisore e il
+critico di una tappa partono **in parallelo**, non uno dopo l'altro. Il motivo: chiudere prima senza perdere qualità.
 
 **Ordine finale (decisione di Carlo, 06/12/2026):** R7b ∥ R8b, poi la PR palette, poi R10. R8b parte nel primo posto libero dopo l'unione di R8.
 
@@ -230,10 +245,11 @@ Con questa assegnazione R5/R6/R7 e R8/R9 non hanno file scritti da due tappe.
 | R5 | — | — |
 | R6 | #160 | fatta: CV con sezioni nuove, lingue QCER, 1-2 pagine, «Per stampare», TXT, versioni (Duplica, Elimina), ATS con un clic, «Rendi più concreto» con guardia di fedeltà, «Ingrandisci»; critico in `docs/design/migliorie/R6.md` (segnaposto e «risposta tua» → R7, adatta e usa → R8, contatori → R10) |
 | R7 | — | — |
+| R9 | #167 | parziale: chiavi in un livello a parte con DPAPI e recupero da `keys.key` illeggibile, spesa AI (barra e Pannello), agenda, criteri e affidabilità a 4 livelli nel punteggio con i livelli di serie che danno i voti di prima; critico in `docs/design/migliorie/R9.md` |
+| R9b | — | resto di R9: le 10 sezioni di Impostazioni con i rinvii dei vecchi indirizzi; pagina Valutazione con i selettori dei livelli (che accendono i criteri nuovi); F50-F52, F55-F58; «Impara un sito»; Collegamenti con la guida in 3 passi; script documentato per `downgrade_keys_tier`; ordine dell'agenda con il blocco largo (con R8b); redazione dei traceback di uvicorn |
 | R8 | #165 | fatta in parte: Aggiungi a quattro schede (la foto resta sul PC senza ok, errore R8-7), lettera e titolo modificabili prima di «Conferma», «Elimina bozza», «Inviata (segnata da te)» senza solleciti, colonna «Prossimo passo», avviso dopo l'invio, Registro con annunci a mano e candidature fatte fuori; il resto è in R8b; critico in `docs/design/migliorie/R8.md` |
 | R7b | — | da fare: seconda parte di R7 (Profilo e Preferenze); file e dettaglio nel piano della tappa, in parallelo con R8b |
 | R8b | — | proposta approvata da Carlo il 06/12/2026. File: `components/Applications/*` (due colonne con linguette Tutte, Da fare, In attesa, Chiuse; «Candidati» che crea solo la bozza, con un test che senza conferma non parte nessun invio), `components/Companies/*`, `components/Contacts/*`, `components/Offers/*`, `components/Obligations/*` (solo grafica), le sottopagine `routes/_layout/candidatura/colloquio.$id.tsx` e `offerta.$id.tsx`; backend: «Da solo» con limiti 3/75 e email trattenuta 10 minuti (F20-F22), `applications/mail_check.py` per la fine di «segnata da te» (F24), copia dell'annuncio (F26), tipo ed esito del colloquio e campo «Nota» (F31, migrazione), «rispetto al mercato» (F32-F33), agenzie, «Chi conosco qui», mappe ATS (F45-F47) |
-| R9 | — | — |
 | R10 | — | — |
 
 ## Punti rinviati dal critico indipendente di R2 (06/12/2026)

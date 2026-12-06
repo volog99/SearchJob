@@ -9,6 +9,7 @@ from typing import Any, Literal, Protocol
 import httpx
 
 from searchjob.core.errors import described
+from searchjob.core.redact import scrub
 
 
 @lru_cache(maxsize=4)
@@ -42,7 +43,7 @@ class Completion:
 
 class ProviderError(Exception):
     def __init__(self, kind: ErrorKind, message: str = "") -> None:
-        super().__init__(message or kind)
+        super().__init__(scrub(message) or kind)  # mai una chiave nel testo di un errore (decisione D)
         self.kind = kind
 
 

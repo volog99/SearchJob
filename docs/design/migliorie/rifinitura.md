@@ -36,3 +36,13 @@ Non fatti in questa tappa, con il motivo; nessuno rompe un flusso:
 - **Registro (25):** aggiunte le righe di colloquio, offerta e candidature fuori; la grafica non è stata toccata.
 - **«Chi conosco qui»:** nessun dato di rete; non fatto.
 - **«Simula 10 minuti» in testata (voce 13):** il pulsante sta nelle domande probabili.
+
+## R9 (chiavi, spesa AI, agenda, criteri): critico 8/8/8, senza bloccanti
+
+Secondo giro (06/12/2026). Corretto: «Da fare oggi» non ripete colloqui e scadenze già nell'agenda; l'agenda sta a
+tutta larghezza sopra «Nuovi annunci migliori», con il prossimo impegno in evidenza.
+
+| Punto | Perché resta aperto | Dove |
+| --- | --- | --- |
+| Pagina Valutazione con i selettori dei livelli di criteri e affidabilità | il backend è pronto, mancano le schermate | R9b |
+| Mini-barre nei riquadri dei numeri | solo grafica, nessun dato nuovo | R9b |

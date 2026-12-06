@@ -62,6 +62,8 @@ export const K = {
   contacts: "contacts",
   cv: "cv",
   dashboard: "dashboard",
+  agenda: "agenda", // «Prossimo impegno» del Pannello (R9)
+  aiSpend: "ai-spend", // spesa AI del mese nella barra di stato (R9, F54)
   dashboardSystem: "dashboard-system",
   debriefs: "debriefs",
   devChange: "dev-change",

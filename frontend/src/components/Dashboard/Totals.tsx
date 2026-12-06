@@ -1,4 +1,5 @@
 import { ArrowDownRight, ArrowUpRight, Minus } from "lucide-react"
+import type { ReactNode } from "react"
 
 import type { Totals as TotalsData } from "@/client"
 import CountUp from "@/components/Common/CountUp"
@@ -31,9 +32,12 @@ function Change({ value }: { value?: number | null }) {
 export default function Totals({
   totals,
   thresholdVote = DEFAULT_VOTE_THRESHOLD,
+  extra,
 }: {
   totals: TotalsData
   thresholdVote?: number
+  /** Quarta cella (R9, F54): la spesa AI del mese; senza, la fascia resta a tre numeri. */
+  extra?: ReactNode
 }) {
   const cards: [string, TotalsData["jobs"]][] = [
     ["Annunci rilevati", totals.jobs],
@@ -42,7 +46,7 @@ export default function Totals({
   ]
   return (
     <div
-      className="bg-card grid grid-cols-1 divide-y overflow-hidden rounded-[10px] border sm:grid-cols-3 sm:divide-x sm:divide-y-0"
+      className={`bg-card grid grid-cols-1 divide-y overflow-hidden rounded-[10px] border sm:divide-x sm:divide-y-0 ${extra ? "sm:grid-cols-4" : "sm:grid-cols-3"}`}
       data-testid="totali"
     >
       {cards.map(([label, t], i) => (
@@ -61,6 +65,7 @@ export default function Totals({
           <Change value={t.change} />
         </div>
       ))}
+      {extra}
     </div>
   )
 }

@@ -9,6 +9,8 @@ from urllib.parse import urlsplit
 
 from pydantic import AfterValidator
 
+from searchjob.core.redact import scrub
+
 NAME_MAX = 60
 MODEL_MAX = 80
 _INPUT_MAX = 2000  # oltre non serve leggere: si taglia prima delle espressioni regolari
@@ -32,7 +34,7 @@ def _host(match: re.Match[str]) -> str:
 
 def _base(text: str) -> str:
     """Indirizzi ridotti all'host, email tolte, caratteri non stampabili tolti."""
-    text = "".join(c if c.isprintable() else " " for c in str(text)[:_INPUT_MAX])
+    text = scrub("".join(c if c.isprintable() else " " for c in str(text)[:_INPUT_MAX]))
     return _EMAIL.sub(" ", _ADDRESS.sub(_host, text))
 
 

@@ -37,11 +37,11 @@ def test_wrong_password_unlock_false() -> None:
 def test_get_secret_when_locked_raises() -> None:
     v = _fresh_vault()
     v.setup("pw")
-    v.put_secret("api:anthropic", "sk-123")
-    assert v.get_secret("api:anthropic") == "sk-123"
+    v.put_secret("smtp:a@example.com", "sk-123")
+    assert v.get_secret("smtp:a@example.com") == "sk-123"
     v.lock()
     with pytest.raises(VaultLocked):
-        v.get_secret("api:anthropic")
+        v.get_secret("smtp:a@example.com")
 
 
 def test_secret_not_stored_in_clear() -> None:

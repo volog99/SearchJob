@@ -4,6 +4,7 @@
 import { useRouterState } from "@tanstack/react-router"
 import { type ReactNode, useEffect, useState } from "react"
 
+import AiSpend from "@/components/Common/AiSpend"
 import MyActionsButton from "@/components/MyActions/MyActionsButton"
 import ActivityButton, {
   type RunningTask,
@@ -27,7 +28,10 @@ export function StatusBarView({
   pageLoading,
   activity,
   actions,
+  spend,
 }: {
+  /** «Spesa AI di dicembre …»: il collegamento al budget (R9, F54). */
+  spend?: ReactNode
   running: RunningTask[]
   savedAt: Date | null
   online: boolean
@@ -88,6 +92,7 @@ export function StatusBarView({
         {online ? "Collegato" : "Senza connessione"}
       </span>
       <span className="flex-1" />
+      {spend}
       <button
         type="button"
         className="hover:text-foreground flex shrink-0 items-center gap-1 rounded outline-none focus-visible:ring-2 focus-visible:ring-ring"
@@ -140,6 +145,7 @@ export default function StatusBar() {
       pageLoading={pageLoading}
       activity={<ActivityButton pageLoading={pageLoading} />}
       actions={<MyActionsButton savedAt={savedAt} />}
+      spend={<AiSpend />}
     />
   )
 }
