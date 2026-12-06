@@ -98,6 +98,14 @@ export const RICERCA_FIELDS: FieldDef[] = [
     ["ritmo", "pausa", "indeed"],
   ),
   c(
+    "open_portals",
+    "ricerca",
+    "Regole di lettura",
+    "Portali con termini severi",
+    "Portali come LinkedIn: spenti di serie, ognuno con il suo interruttore.",
+    ["linkedin", "portali", "termini"],
+  ),
+  c(
     "local_pages_per_run",
     "ricerca",
     "Regole di lettura",

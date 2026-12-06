@@ -911,6 +911,10 @@ export type AppSettings = {
      */
     blocked_list?: boolean;
     /**
+     * Open Portals
+     */
+    open_portals?: Array<string>;
+    /**
      * Request Pace Seconds
      */
     request_pace_seconds?: number;
@@ -920,10 +924,6 @@ export type AppSettings = {
     site_pace?: {
         [key: string]: unknown;
     };
-    /**
-     * Open Portals
-     */
-    open_portals?: Array<string>;
     /**
      * Local Pages Per Run
      */
