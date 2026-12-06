@@ -10,6 +10,24 @@ const webPort = process.env.E2E_WEB_PORT
 const baseURL =
   process.env.PLAYWRIGHT_BASE_URL ?? `http://localhost:${webPort ?? '5173'}`
 
+// Su Windows 11 Chromium sceglie la porta locale di ogni connessione a caso (funzione TcpPortRandomizationWin, accesa
+// di serie da Chromium 139): se la porta è già occupata, connect() fallisce subito con WSAENOBUFS, cioè
+// `net::ERR_NO_BUFFER_SPACE`, e Chromium non riprova. Con ~60 file per pagina e centinaia di pagine per giro succede
+// 1-2 volte a giro: un `page.goto` che cade, oppure un modulo mai caricato e la pagina rimasta vuota fino ai 30 s
+// (errore 828). La si spegne solo su Windows. Chromium onora un solo `--disable-features`, l'ultimo: l'elenco di
+// Playwright (chromiumSwitches.ts, 1.64) va ripetuto qui, altrimenti la nostra riga lo sostituirebbe.
+const PLAYWRIGHT_DISABLED_FEATURES = [
+  'AvoidUnnecessaryBeforeUnloadCheckSync', 'DestroyProfileOnBrowserClose', 'DialMediaRouteProvider',
+  'GlobalMediaControls', 'HttpsUpgrades', 'LensOverlay', 'MediaRouter', 'PaintHolding',
+  'ThirdPartyStoragePartitioning', 'BlockOriginHeaderModificationOnRedirect', 'AvoidCorsURLLoaderRestartOnRedirect',
+  'Translate', 'AutoDeElevate', 'OptimizationHints', 'NetworkTimeServiceQuerying', 'AimEnabled',
+  'msForceBrowserSignIn', 'msEdgeUpdateLaunchServicesPreferredVersion',
+]
+const chromiumArgs =
+  process.platform === 'win32'
+    ? [`--disable-features=${[...PLAYWRIGHT_DISABLED_FEATURES, 'TcpPortRandomizationWin'].join(',')}`]
+    : []
+
 /**
  * Read environment variables from file.
  * https://github.com/motdotla/dotenv
@@ -49,9 +67,7 @@ export default defineConfig({
     // Chromium già installato nel sistema (es. PW_CHROMIUM=/opt/pw-browsers/chromium)
     launchOptions: {
       executablePath: process.env.PW_CHROMIUM || undefined,
-      // DIAGNOSI (da togliere): i messaggi della console di Chromium (errori di caricamento dei moduli, net::ERR_*)
-      // finiscono nei «Browser logs» dei test falliti, per capire le pagine rimaste vuote su Windows
-      args: process.env.CI ? ['--enable-logging=stderr'] : [],
+      args: chromiumArgs,
     },
   },
 
