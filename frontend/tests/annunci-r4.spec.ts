@@ -116,7 +116,9 @@ test("«Salva» dà un avviso con Annulla e l'azione è in «Le mie azioni»", a
   await page.getByRole("button", { name: /^Salvato alle/ }).click()
   const panel = page.getByTestId("le-mie-azioni")
   await expect(panel).toContainText("Annuncio salvato: Magazziniere finto")
-  await page.keyboard.press("Escape")
+  // si richiude con lo stesso pulsante: Esc chiuderebbe anche il dettaglio dell'annuncio
+  await page.getByRole("button", { name: /^Salvato alle/ }).click()
+  await expect(panel).toHaveCount(0)
   await page.getByRole("button", { name: "Annulla", exact: true }).click()
   await expect.poll(() => undone).toEqual(["act1"])
   await expect(
