@@ -137,8 +137,8 @@ Colonne: `| # | Errore | Gravità | Fase/Task | Regola applicata |`.
 
 | # | Errore | Gravità | Fase/Task | Regola applicata |
 |---|---|---|---|---|
-| R9d-1 | `ruff check --fix` lanciato su cartelle intere (`searchjob`, `tests/jobs`) ha riscritto 13 file che non avevo toccato (errori di lint già presenti in `main`): la PR si sarebbe riempita di modifiche non mie. | Medio | R9d PR1 | `ruff` con `--fix` solo sui file toccati (elencati a mano); dopo ogni `--fix` controllare `git status` e rimettere con `git checkout` ciò che non è tuo. |
-| R9d-2 | Cambiato il predefinito di `blocked_list` (da acceso a spento) ho dovuto riscrivere 4 test che assumevano «tutto acceso» (`test_limits`, `test_connector_setup`): la conferma per spegnerla non ha più senso e sarebbe rimasta come codice morto. | Banale | R9d PR1 | Un predefinito che cambia si cerca con `grep` in `tests/` per nome del campo prima di toccarlo; la conferma resta solo sugli interruttori che proteggono ancora qualcosa (`SENSITIVE`). |
+| R9d-1 | `ruff check --fix` lanciato su cartelle intere (`searchjob`, `tests/jobs`) ha riscritto 13 file che non avevo toccato (errori di lint già presenti in `main`): la PR si sarebbe riempita di modifiche non mie. | Medio | R9d PR1 | `ruff` con `--fix` solo sui file toccati (elencati a mano); dopo ogni `--fix` controllare `git status` e rimettere con `git checkout` ciò che non è tuo [scritta: nessun controllo automatico sul `ruff --fix` lanciato a mano su cartelle intere]. |
+| R9d-2 | Cambiato il predefinito di `blocked_list` (da acceso a spento) ho dovuto riscrivere 4 test che assumevano «tutto acceso» (`test_limits`, `test_connector_setup`): la conferma per spegnerla non ha più senso e sarebbe rimasta come codice morto. | Banale | R9d PR1 | Un predefinito che cambia si cerca con `grep` in `tests/` per nome del campo prima di toccarlo; la conferma resta solo sugli interruttori che proteggono ancora qualcosa (`SENSITIVE`); controllo: `backend/tests/jobs/test_limits.py`. |
 
 ## R10
 
