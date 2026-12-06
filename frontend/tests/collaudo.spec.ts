@@ -79,10 +79,10 @@ test("si apre dalla voce di menu in una finestra a sé; ricerca e filtri", async
   await popup.getByLabel(/^Esce dal PC/).check()
   await expect(popup.getByRole("button", { name: "Filtri · 1" })).toBeVisible()
   await expect(popup.getByTestId("collaudo-conteggio")).not.toHaveText(total)
-  await popup.getByRole("button", { name: "Difetti" }).click()
+  await popup.getByRole("button", { name: "Difetti", exact: true }).click()
   await expect(popup.getByRole("button", { name: "Filtri · 2" })).toBeVisible()
   await expect(popup.getByText("Nessuna voce con questi filtri.")).toBeVisible()
-  await popup.getByRole("button", { name: "Azzera" }).click()
+  await popup.getByRole("button", { name: "Azzera", exact: true }).click()
   await expect(popup.getByTestId("collaudo-conteggio")).toHaveText(total)
 })
 
