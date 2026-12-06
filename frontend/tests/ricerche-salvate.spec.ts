@@ -8,10 +8,12 @@ test("filtri nell'URL e nei chip, con «Togli tutti»", async ({ page }) => {
   await page.getByLabel("Cerca negli annunci").fill(word)
   await expect(page).toHaveURL(new RegExp(`q=${word}`))
   await page.reload() // i filtri restano
+  await page.getByLabel("Cerca negli annunci").waitFor()
   await expect(page.getByLabel("Cerca negli annunci")).toHaveValue(word)
 
   await page.goto("/annunci?contratto=indeterminato")
   const chips = page.getByTestId("filtri-attivi")
+  await chips.waitFor()
   await expect(chips).toContainText(/indeterminato/i)
   await chips.getByRole("button", { name: "Togli tutti" }).click()
   await expect(page.getByTestId("filtri-attivi")).toHaveCount(0)

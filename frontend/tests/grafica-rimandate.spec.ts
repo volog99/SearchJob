@@ -221,12 +221,14 @@ test("filtri segmentati uguali ovunque, viste con linguette sottolineate (G23)",
     const read = () => el.evaluate((e) => getComputedStyle(e).backgroundColor)
     // il colore passa da una transizione appena la pagina compare: si legge quando due letture di fila coincidono
     let last = await read()
-    for (let i = 0; i < 20; i++) {
-      await page.waitForTimeout(150)
-      const now = await read()
-      if (now === last) return now
-      last = now
-    }
+    await expect
+      .poll(async () => {
+        const now = await read()
+        const same = now === last
+        last = now
+        return same
+      })
+      .toBe(true)
     return last
   }
   await page.goto("/annunci")

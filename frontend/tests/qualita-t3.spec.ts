@@ -107,8 +107,14 @@ test("annunci: un'esportazione non riuscita mostra l'avviso (F8)", async ({
     }),
   )
   await page.goto("/annunci")
-  await page.waitForLoadState("networkidle") // l'elenco si ricostruisce al primo arrivo dei dati e chiuderebbe il menu
-  await page.getByRole("button", { name: "Scarica", exact: true }).click()
-  await page.getByRole("menuitem", { name: "Scarica CSV" }).click()
+  // l'elenco si ricostruisce al primo arrivo dei dati e chiude il menu: si riapre finché la voce resta
+  await page.getByRole("tablist", { name: "Filtra gli annunci" }).waitFor()
+  await expect(async () => {
+    await page.keyboard.press("Escape")
+    await page.getByRole("button", { name: "Scarica", exact: true }).click()
+    await page
+      .getByRole("menuitem", { name: "Scarica CSV" })
+      .click({ timeout: 5000 })
+  }).toPass({ timeout: 25000 })
   await expect(page.getByText("Scaricamento non riuscito")).toBeVisible()
 })
