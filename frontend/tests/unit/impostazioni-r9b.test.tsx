@@ -2,6 +2,7 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test"
 import {
   formatValue,
+  freshChanges,
   type LevelRow,
   labelOfKey,
 } from "../../src/components/Settings/settingsLog"
@@ -126,6 +127,51 @@ describe("parole del registro", () => {
     expect(formatValue("score_threshold", null, 8)).toBe("voto 8")
     expect(formatValue("auto_apply", null, true)).toBe("acceso")
     expect(formatValue("deadline_days", null, null)).toBe("vuoto")
+  })
+})
+
+describe("toast «Salvato»", () => {
+  const row = (at: string, key = "score_threshold") => ({
+    id: "1",
+    at,
+    section: "valutazione",
+    key,
+    sub: null,
+    before: 7,
+    after: 8,
+    who: "Marco",
+    status: "annullabile" as const,
+  })
+  const now = Date.parse("2026-12-06T14:55:10Z")
+
+  test("l'orario del server senza fuso vale UTC: una modifica di pochi secondi fa è fresca", () => {
+    expect(
+      freshChanges(
+        [row("2026-12-06T14:55:05.123456")],
+        ["score_threshold"],
+        now,
+      ),
+    ).toHaveLength(1)
+  })
+
+  test("una modifica vecchia o di un'altra voce non fa toast; una già annullata nemmeno", () => {
+    expect(
+      freshChanges([row("2026-12-06T14:40:00")], ["score_threshold"], now),
+    ).toHaveLength(0)
+    expect(
+      freshChanges(
+        [row("2026-12-06T14:55:05", "followup_days")],
+        ["score_threshold"],
+        now,
+      ),
+    ).toHaveLength(0)
+    expect(
+      freshChanges(
+        [{ ...row("2026-12-06T14:55:05"), status: "annullata" }],
+        ["score_threshold"],
+        now,
+      ),
+    ).toHaveLength(0)
   })
 })
 

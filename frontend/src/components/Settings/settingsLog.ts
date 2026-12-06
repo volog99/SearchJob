@@ -3,6 +3,7 @@ import type { QueryClient } from "@tanstack/react-query"
 import { toast } from "sonner"
 
 import { SettingsChangesService } from "@/client"
+import { serverDate } from "@/lib/dates"
 import { errorText } from "@/lib/errorText"
 import { K } from "@/lib/queryKeys"
 import { FIELDS } from "./settingsFields"
@@ -80,6 +81,21 @@ export async function undoChange(
   }
 }
 
+/** Le voci appena salvate (ultimi 15 secondi) tra quelle inviate; l'orario del server senza fuso è UTC. */
+export function freshChanges(
+  rows: ChangeRow[],
+  keys: string[],
+  now: number,
+): ChangeRow[] {
+  const touched = new Set(keys)
+  return rows.filter(
+    (r) =>
+      touched.has(r.key) &&
+      r.status === "annullabile" &&
+      serverDate(r.at).getTime() >= now - 15_000,
+  )
+}
+
 /** Dopo un salvataggio riuscito: «Salvato: voce prima → dopo» con Annulla (un clic). */
 export async function announceSaved(
   body: Record<string, unknown>,
@@ -95,15 +111,10 @@ export async function announceSaved(
   } catch {
     return // il salvataggio è andato a buon fine: il toast è un di più
   }
-  const touched = new Set(Object.keys(body))
-  const since = Date.now() - 15_000
-  const fresh = rows.filter(
-    (r) =>
-      touched.has(r.key) &&
-      r.status === "annullabile" &&
-      new Date(r.at).getTime() >= since,
-  )
-  for (const r of fresh.slice(0, 3)) {
+  for (const r of freshChanges(rows, Object.keys(body), Date.now()).slice(
+    0,
+    3,
+  )) {
     toast(
       `Salvato: ${labelOfKey(r.key, r.sub, levels)} ${formatValue(r.key, r.sub, r.before)} → ${formatValue(r.key, r.sub, r.after)}`,
       {

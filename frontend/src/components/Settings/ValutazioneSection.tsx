@@ -1,13 +1,14 @@
 // Impostazioni › Valutazione degli annunci (spec variante F, R9b): soglia, criteri a 4 livelli, affidabilità, prefiltro.
 // Adattato da `P['impostazioni-valutazione']` del prototipo; i punti sotto ogni livello li dà il server (`jobs/levels.py`).
 import { useQuery } from "@tanstack/react-query"
+import { Link } from "@tanstack/react-router"
 import { ShieldCheck } from "lucide-react"
 import { Fragment, type ReactNode } from "react"
-
 import { DashboardService } from "@/client"
 import QueryState from "@/components/Common/QueryState"
 import LevelPicker from "@/components/Levels/LevelPicker"
 import { Badge } from "@/components/ui/badge"
+import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 import VoteThresholdPicker from "@/components/Vote/VoteThresholdPicker"
 import useActiveProfile from "@/hooks/useActiveProfile"
@@ -79,7 +80,9 @@ export function LevelsTable({
   levels,
   disabled,
   onPick,
+  head = ["Criterio", "Quanto conta per te"],
 }: {
+  head?: [string, string]
   rows: LevelRow[]
   levels: Levels
   disabled: boolean
@@ -88,6 +91,13 @@ export function LevelsTable({
   const groups = [...new Set(rows.map((r) => r.group))]
   return (
     <>
+      <div
+        data-testid="intestazione-livelli"
+        className="text-muted-foreground hidden border-t px-5 py-2 text-xs font-medium md:grid md:grid-cols-[minmax(0,1fr)_360px] md:gap-x-6"
+      >
+        <span>{head[0]}</span>
+        <span>{head[1]}</span>
+      </div>
       {groups.map((g) => (
         <Fragment key={g}>
           <div className="bg-surface-2 text-foreground-secondary border-t px-5 py-2 text-sm font-medium">
@@ -170,6 +180,20 @@ export default function ValutazioneSection({ admin }: { admin: boolean }) {
           empty={false}
         >
           <div>
+            <div className="flex items-center justify-between gap-6 border-t px-5 py-3">
+              <div className="min-w-0">
+                <div className="font-medium">Affinità con la tua scheda</div>
+                <div className="text-muted-foreground text-sm">
+                  La base del punteggio, da 0 a 100: quanto l'annuncio somiglia
+                  alla tua esperienza. La calcola l'AI.
+                </div>
+              </div>
+              <Button variant="outline" size="sm" asChild>
+                <Link to="/settings/$section" params={{ section: "ai" }}>
+                  Chi la calcola
+                </Link>
+              </Button>
+            </div>
             <LevelsTable
               rows={rows.filter((r) => r.key.startsWith("w."))}
               levels={(data?.criteria_levels ?? {}) as Levels}
@@ -204,6 +228,7 @@ export default function ValutazioneSection({ admin }: { admin: boolean }) {
         >
           <div>
             <LevelsTable
+              head={["Segnale", "Quanto conta per te"]}
               rows={rows.filter((r) => r.key.startsWith("a."))}
               levels={(data?.reliability_levels ?? {}) as Levels}
               disabled={disabled}

@@ -1,4 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import { Link } from "@tanstack/react-router"
+import { Clock } from "lucide-react"
 import { useEffect } from "react"
 
 import { AppSettingsService } from "@/client"
@@ -79,12 +81,16 @@ function LastChange({ id, admin }: { id: SectionId; admin: boolean }) {
   const last = log.data?.[0]
   if (!last) return null
   return (
-    <p
+    <div
       data-testid="ultima-modifica"
-      className="flex flex-wrap items-center gap-x-2 text-sm text-muted-foreground"
+      className="bg-card mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border px-4 py-3 text-sm text-foreground-secondary"
     >
-      <span>
-        Ultima modifica: {labelOfKey(last.key, last.sub, levels.data)}{" "}
+      <Clock className="size-4 shrink-0" aria-hidden="true" />
+      <span className="min-w-0 flex-1">
+        Ultima modifica:{" "}
+        <b className="text-foreground">
+          {labelOfKey(last.key, last.sub, levels.data)}
+        </b>{" "}
         {formatValue(last.key, last.sub, last.before)} →{" "}
         {formatValue(last.key, last.sub, last.after)} ·{" "}
         {formatDateTime(last.at)} · {last.who || "SearchJob"}
@@ -92,14 +98,18 @@ function LastChange({ id, admin }: { id: SectionId; admin: boolean }) {
       {last.status === "annullabile" && admin && (
         <Button
           size="sm"
-          variant="link"
-          className="h-auto p-0"
+          variant="ghost"
           onClick={() => undoChange(last.id, queryClient)}
         >
           Annulla
         </Button>
       )}
-    </p>
+      <Button size="sm" variant="ghost" asChild>
+        <Link to="/settings/$section" params={{ section: "registro" }}>
+          Registro
+        </Link>
+      </Button>
+    </div>
   )
 }
 

@@ -112,6 +112,15 @@ Colonne: `| # | Errore | Gravità | Fase/Task | Regola applicata |`.
 | R9-8 | Agenda: una scadenza «tutto il giorno» valeva mezzanotte e precedeva un colloquio dello stesso giorno; un colloquio già iniziato spariva; `/ai/spend` mostrava gli abbonamenti degli altri utenti | Medio | R9 | Un elenco ordinato per data si prova con una voce con ora e una «tutto il giorno» nello stesso giorno; ogni rotta che elenca collegamenti filtra per utente e ha un test con due utenti [scritta: `test_agenda.py`, `test_ai_spend.py`] |
 | R9-9 | Dopo aver cambiato la forma di `/ai/spend` e l'eccezione delle chiavi, in CI sono caduti 3 controlli che in locale non avevo eseguito: gli E2E con la risposta simulata senza i campi nuovi, il messaggio con il testo grezzo dell'eccezione (`str(exc)`) e un import in più fra moduli | Banale | R9 | Cambiando una risposta dell'API si cerca la risposta simulata negli E2E (`grep -rn "percent_of_cap" frontend/tests`); un messaggio all'utente è una frase fissa o `friendly(exc)`; un dato di un altro modulo arriva come parametro dalla rotta, non con un import nuovo [scritta: `test_error_rules_code.py`, `test_boundaries.py`, E2E `dashboard.spec.ts`] |
 
+## R9b
+
+| # | Errore | Gravità | Fase/Task | Regola applicata |
+|---|---|---|---|---|
+| R9b-1 | Il traceback che uvicorn scrive su stderr non passava dal filtro delle chiavi: `ScrubFormatter` copriva solo il file del registro (trovato scrivendo il test rosso sul secondo canarino) | Grave | R9b | Ogni uscita di testo (file, console, risposta, AiCall) passa dallo stesso `scrub`: un'uscita nuova si aggiunge con il suo test con una chiave dentro [controllata da `test_logs.py::test_console_handlers_of_uvicorn_never_print_a_key`] |
+| R9b-2 | Il toast «Salvato: voce prima → dopo» non compariva mai: l'orario del registro arriva senza fuso e `new Date(...)` lo leggeva come ora locale, un'ora indietro; lo ha trovato solo la schermata, non il test E2E scritto prima (stesso difetto di R9-4) | Medio | R9b | Ogni orario del server si legge con `serverDate`, anche per un semplice confronto; la logica con l'orario sta in una funzione pura con un test con l'orario senza fuso [controllata da `impostazioni-r9b.test.tsx` «toast Salvato»] |
+| R9b-3 | Spostando campi di Impostazioni da una sezione all'altra, 4 prove E2E vecchie cercavano il campo nella sezione di prima | Banale | R9b | Prima del push, ogni campo spostato si cerca con `grep -rn "<etichetta>\\|settings/<sezione>" frontend/tests` [scritta: dipende da quali prove E2E esistono, non da una regola controllabile] |
+| R9b-4 | Un gruppo di dizionari (`criteria_levels`) non era tra quelli uniti dall'aggiornamento ottimista (`saveQueue.MERGED`) come lo è sul server: il primo clic su un livello cancellava a schermo gli altri finché non tornava la risposta | Medio | R9b | La lista dei dizionari uniti vive in due posti (server e `saveQueue.ts`): un campo dizionario nuovo si aggiunge a entrambi [scritta: una copia in TypeScript di una lista del server; il confronto automatico viene con il prossimo campo dizionario] |
+
 ## R10
 
 ## palette

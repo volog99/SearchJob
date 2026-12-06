@@ -26,7 +26,7 @@ function SettingsLayout() {
       <PageHeader
         className="mb-0"
         title="Impostazioni"
-        subtitle="Si salvano da sole: cambia un valore e basta."
+        subtitle="Cerca un'impostazione o scegli una sezione."
         actions={<SaveStatus />}
       />
       <SettingsSearch />
