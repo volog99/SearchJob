@@ -1,5 +1,6 @@
 // Ricerca veloce e comandi (T6): solo tastiera — apri, cerca, vai al risultato; scorciatoie e loro elenco.
 import { expect, test } from "@playwright/test"
+import { gate } from "./utils/held"
 
 const ready = async (page: import("@playwright/test").Page) =>
   expect(page.getByRole("button", { name: "Appunti" }).first()).toBeVisible()
@@ -82,6 +83,7 @@ test("g poi a porta agli Annunci; ? mostra l'elenco; nei campi non scattano", as
 test("scrivo «assistente» e premo subito Invio: mai un risultato della query vecchia", async ({
   page,
 }) => {
+  const slow = gate()
   await page.route("**/api/v1/profiles/*/search?q=*", async (route) => {
     const q = new URL(route.request().url()).searchParams.get("q") ?? ""
     // «ass» risponde subito con una sezione che porta alle Impostazioni; «assistente» arriva dopo
@@ -97,7 +99,7 @@ test("scrivo «assistente» e premo subito Invio: mai un risultato della query v
         },
       })
     }
-    await new Promise((r) => setTimeout(r, 600))
+    await slow.wait()
     return route.fulfill({
       json: { jobs: [], companies: [], contacts: [] },
     })
@@ -117,6 +119,7 @@ test("scrivo «assistente» e premo subito Invio: mai un risultato della query v
   await page.keyboard.press("Enter")
   await expect(page.getByRole("dialog", { name: "Assistente" })).toBeVisible()
   await expect(page).not.toHaveURL(/settings/)
+  slow.release()
 })
 
 test("in fondo alla barra laterale c'è la firma, letta dagli screen reader", async ({
