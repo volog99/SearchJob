@@ -51,7 +51,7 @@ import {
   OPEN_PALETTE,
   OPEN_SHORTCUTS,
 } from "@/lib/shortcuts"
-import { hitsFor } from "./hitsFor"
+import { hitsFor, isSearching } from "./hitsFor"
 
 /** Minuscole e senza accenti: «città» trova «Città». */
 export const fold = (s: string) =>
@@ -220,7 +220,7 @@ export default function CommandPalette({
           />
           <CommandList>
             <CommandEmpty>
-              {query.length >= 2 && results.isFetching
+              {isSearching(q, query, results.isFetching)
                 ? "Cerco…"
                 : `Nessun risultato per «${q.trim()}».`}
             </CommandEmpty>

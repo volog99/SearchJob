@@ -10,3 +10,14 @@ export function hitsFor<T>(
   if (t.length < 2 || t !== query.trim() || isPlaceholder) return undefined
   return data
 }
+
+// «Cerco…» anche durante il debounce (testo scritto ≠ query lanciata), non solo a richiesta in volo:
+// altrimenti per 150 ms compare «Nessun risultato».
+export function isSearching(
+  typed: string,
+  query: string,
+  isFetching: boolean,
+): boolean {
+  const t = typed.trim()
+  return t.length >= 2 && (t !== query.trim() || isFetching)
+}

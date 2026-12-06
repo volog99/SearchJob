@@ -104,22 +104,25 @@ test("scrivo «assistente» e premo subito Invio: mai un risultato della query v
       json: { jobs: [], companies: [], contacts: [] },
     })
   })
-  await page.goto("/")
-  await ready(page)
-  await page.keyboard.press("Control+k")
-  const input = page.getByPlaceholder(
-    "Cerca pagine, azioni, annunci, aziende, contatti…",
-  )
-  await expect(input).toBeFocused()
-  await input.pressSequentially("ass")
-  await expect(
-    page.getByRole("option", { name: /Account e sicurezza/ }),
-  ).toBeVisible()
-  await input.pressSequentially("istente")
-  await page.keyboard.press("Enter")
-  await expect(page.getByRole("dialog", { name: "Assistente" })).toBeVisible()
-  await expect(page).not.toHaveURL(/settings/)
-  slow.release()
+  try {
+    await page.goto("/")
+    await ready(page)
+    await page.keyboard.press("Control+k")
+    const input = page.getByPlaceholder(
+      "Cerca pagine, azioni, annunci, aziende, contatti…",
+    )
+    await expect(input).toBeFocused()
+    await input.pressSequentially("ass")
+    await expect(
+      page.getByRole("option", { name: /Account e sicurezza/ }),
+    ).toBeVisible()
+    await input.pressSequentially("istente")
+    await page.keyboard.press("Enter")
+    await expect(page.getByRole("dialog", { name: "Assistente" })).toBeVisible()
+    await expect(page).not.toHaveURL(/settings/)
+  } finally {
+    slow.release() // anche se il test fallisce, la richiesta tenuta non resta appesa
+  }
 })
 
 test("in fondo alla barra laterale c'è la firma, letta dagli screen reader", async ({
