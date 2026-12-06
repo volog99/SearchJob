@@ -93,8 +93,11 @@ def _http_message(exc: urllib.error.HTTPError) -> str:
         detail = json.loads(exc.read().decode("utf-8")).get("detail")
     except (ValueError, OSError, AttributeError):
         detail = None
+    hint = " (controlla id e numeri)" if exc.code == 422 else ""
     if isinstance(detail, str) and detail:
-        return detail
+        return detail + hint
+    if exc.code == 422:
+        return "Dati non validi" + hint
     if exc.code == 401:
         return "Chiave del collaudo non valida: riavvia il server della copia"
     if exc.code == 503:
@@ -287,6 +290,9 @@ def main(argv: list[str] | None = None) -> int:
         return handler(client, args)
     except CliError as exc:
         say(str(exc), sys.stderr)
+        return 1
+    except (KeyError, TypeError):
+        say("Risposta del server non attesa: la copia gira su una versione diversa?", sys.stderr)
         return 1
 
 

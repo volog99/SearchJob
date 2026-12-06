@@ -40,8 +40,10 @@ GIRO = {"numero": 2, "cartella": "2-20261205", "versione": "abc", "aperto": "202
 VOCI = {"giro": GIRO, "voci": [_voce("AVV-01"), _voce("AVV-02"), _voce("AVV-03"), _voce("PROF-01", "G02"),
                                _voce("PROF-02", "G02", tolta=True)], "gruppi": []}
 STATI = {"giro": GIRO, "stati": [
-    {"voce": "AVV-01", "carlo": _attempt("AVV-01", "ok", "carlo"), "capo": _attempt("AVV-01", "difetto", "capo")},
-    {"voce": "AVV-02", "carlo": _attempt("AVV-02", "difetto", "carlo", difetto={"gravita": "grave", "pr": 134},
+    {"voce": "AVV-01", "carlo": _attempt("AVV-01", "ok", "carlo", nota=SPIA),
+     "capo": _attempt("AVV-01", "difetto", "capo", nota=SPIA)},
+    {"voce": "AVV-02", "carlo": _attempt("AVV-02", "difetto", "carlo", nota=SPIA,
+                                         difetto={"gravita": "grave", "pr": 134, "titolo": SPIA},
                                          dopo_pr=140), "capo": None},
     {"voce": "PROF-01", "carlo": _attempt("PROF-01", "attesa", "carlo"), "capo": None},
 ]}
@@ -52,11 +54,13 @@ class Fake:
     status = 200
     reply: dict[str, Any] = {}
     seen: list[dict[str, Any]] = []
+    detail = "Registro del collaudo non disponibile: C:/finto"
 
 
 @pytest.fixture
 def server() -> Iterator[int]:
-    Fake.status, Fake.seen = 200, []
+    Fake.status, Fake.seen, Fake.reply = 200, [], {}
+    Fake.detail = "Registro del collaudo non disponibile: C:/finto"
 
     class H(BaseHTTPRequestHandler):
         def _answer(self) -> None:
@@ -65,7 +69,9 @@ def server() -> Iterator[int]:
                               "ctype": self.headers.get("Content-Type"), "body": self.rfile.read(length)})
             path = self.path.removeprefix(cli.API)
             if Fake.status != 200:
-                out: Any = {"detail": "Registro del collaudo non disponibile: C:/finto"}
+                out: Any = {"detail": Fake.detail}
+            elif Fake.reply:
+                out = Fake.reply
             elif path == "/voci":
                 out = VOCI
             elif path == "/stato":
@@ -126,7 +132,7 @@ def test_stato_short_no_notes_no_key(server: int, registro: Path, capsys: pytest
     out = capsys.readouterr()
     assert len(out.out.splitlines()) <= 3
     assert "Giro 2" in out.out and "AVV-02 grave PR 134" in out.out
-    assert KEY not in out.out + out.err and SPIA not in out.out
+    assert KEY not in out.out + out.err and SPIA not in out.out + out.err
     assert all(r["key"] == KEY for r in Fake.seen)
 
 
@@ -167,6 +173,20 @@ def test_server_503_message(server: int, registro: Path, capsys: pytest.CaptureF
     Fake.status = 503
     assert run(registro, server, "stato") != 0
     assert "Registro del collaudo non disponibile" in capsys.readouterr().err
+
+
+def test_server_422_adds_hint(server: int, registro: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    Fake.status, Fake.detail = 422, "La voce non è nel giro corrente"
+    assert run(registro, server, "inizia", "AVV-01") != 0
+    err = capsys.readouterr().err
+    assert "La voce non è nel giro corrente" in err and "controlla id e numeri" in err
+
+
+def test_unexpected_reply_no_traceback(server: int, registro: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    Fake.reply = {"giro": GIRO, "voci": [{"id": "AVV-01"}], "gruppi": []}
+    assert run(registro, server, "stato") != 0
+    err = capsys.readouterr().err
+    assert "Risposta del server non attesa" in err and "Traceback" not in err and "KeyError" not in err
 
 
 def test_missing_key_and_registry(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
