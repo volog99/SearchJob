@@ -82,15 +82,15 @@ def test_revert_restores_only_its_own_variant(db: Session, profile: Profile) -> 
 
 
 def test_apply_twice_keeps_previous_value(db: Session, profile: Profile) -> None:
-    update_settings(db, {"score_threshold": 70})
+    update_settings(db, {"score_threshold": 7})
     prop = InsightProposal(profile_id=profile.id, kind="soglia", target="score_threshold",
-                           new_value={"score_threshold": 80})
+                           new_value={"score_threshold": 8})
     db.add(prop)
     db.commit()
     assert apply(db, prop) is True
     assert apply(db, prop) is False  # doppio clic: non sovrascrive il valore da ripristinare
     revert(db, prop)
-    assert get_settings(db).score_threshold == 70
+    assert get_settings(db).score_threshold == 7
 
 
 def test_global_proposals_need_admin(client, normal_user_token_headers: dict[str, str], db: Session) -> None:  # noqa: ANN001
@@ -101,9 +101,9 @@ def test_global_proposals_need_admin(client, normal_user_token_headers: dict[str
     p = Profile(owner_id=user.id, name=f"Nonadmin {uuid.uuid4().hex[:12]}")
     db.add(p)
     db.commit()
-    prop = InsightProposal(profile_id=p.id, kind="soglia", target="score_threshold", new_value={"score_threshold": 95})
+    prop = InsightProposal(profile_id=p.id, kind="soglia", target="score_threshold", new_value={"score_threshold": 10})
     db.add(prop)
     db.commit()
     r = client.post(f"{settings.API_V1_STR}/insights/proposals/{prop.id}/apply", headers=normal_user_token_headers)
     assert r.status_code == 403
-    assert get_settings(db).score_threshold != 95
+    assert get_settings(db).score_threshold != 10

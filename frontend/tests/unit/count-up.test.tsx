@@ -104,7 +104,7 @@ describe("PageHeader", () => {
       />,
     )
     expect(html).toMatch(/<h1[^>]*>Annunci<\/h1>/)
-    expect(html).toMatch(/text-muted-foreground[^>]*>128 trovati, 12 nuovi/)
+    expect(html).toMatch(/text-foreground-secondary[^>]*>128 trovati, 12 nuovi/)
     expect(html).toMatch(/<div[^>]*justify-between[\s\S]*<button/)
   })
 

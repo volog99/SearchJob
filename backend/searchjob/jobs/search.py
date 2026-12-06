@@ -33,6 +33,7 @@ from searchjob.jobs.sources import (
     missing_key,
 )
 from searchjob.jobs.sources.base import SourceDeferred
+from searchjob.jobs.vote import min_score_for_vote
 from searchjob.jobs.webpolicy import never_read
 from searchjob.monitor import LinksEvent
 from searchjob.notifications.service import notify
@@ -238,7 +239,7 @@ def _pipeline(session: Session, profile: Any, run: _Stats) -> None:
     session.commit()  # i lotti già valutati restano anche se l'AI si è fermata a metà (regola 152)
     tasks.report(92, f"Valutati {run.scored} annunci: analizzo i migliori")
     app_settings = get_settings(session)
-    threshold, notify_on = app_settings.score_threshold, app_settings.notify_above_threshold
+    threshold, notify_on = min_score_for_vote(app_settings.score_threshold), app_settings.notify_above_threshold
     for match in matches:
         if match.score >= threshold and not match.excluded_reasons:
             run.above_threshold += 1

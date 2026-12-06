@@ -107,7 +107,9 @@ function Layout() {
       <SidebarInset className="min-w-0">
         <header className="sticky top-0 z-10 flex h-12 shrink-0 items-center gap-2 border-b bg-background px-4">
           <SidebarTrigger className="-ml-1 text-muted-foreground" />
-          <ProfileSwitcher />
+          <div className="min-w-0 max-w-56 flex-1 md:hidden">
+            <ProfileSwitcher where="header" />
+          </div>
           <HeaderClock />
           <div className="ml-auto flex shrink-0 items-center gap-1 lg:ml-0">
             <NotesButton

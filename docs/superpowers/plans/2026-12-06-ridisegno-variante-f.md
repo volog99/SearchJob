@@ -209,6 +209,10 @@ Con questa assegnazione R5/R6/R7 e R8/R9 non hanno file scritti da due tappe.
   `errori-ridisegno.md` riunito, retrospettiva `docs/ottimizzazione/ridisegno.md`.
 - **Test:** Admin con Annulla; E2E Monitor e Admin; `check.sh` completo in CI; prova reale del capo sulla sua copia.
 - **Dipende da:** R8, R9 e la finestra del collaudo su `main`.
+- **Nota della sessione di progettazione (06/12/2026):** il critico di R10 deve vedere la finestra del collaudo dal
+  vivo (app avviata, Ollama spento durante le prove come in R1 e poi riacceso), non solo dal codice. Limiti già noti da
+  non riaprire: salto da tastiera alla voce successiva e filtro che apre tutti i 16 gruppi
+  (`docs/design/migliorie/collaudo.md`).
 
 ## Registro di avanzamento
 
@@ -217,7 +221,7 @@ Con questa assegnazione R5/R6/R7 e R8/R9 non hanno file scritti da due tappe.
 | R0 | #141 | spec unito il 06/12/2026 |
 | R1 | #143 | fatta: token, caratteri, lint dei colori (coppie completate, `--txd` e `--field` schiariti); schermate da rifare con Ollama spento |
 | R2 | #147 | fatta: guscio (menu a gruppi, testata, barra di stato, Avvisi, Le mie azioni, Ctrl K ampliato, focus e annuncio di pagina); critico indipendente in `docs/design/migliorie/R2.md` |
-| R3 | — | — |
+| R3 | #152 | fatta: componenti base (voto, livelli, Box, avvisi), soglia come voto, «Da solo», criteri a 4 livelli; critico in `docs/design/migliorie/R3.md` |
 | R4 | — | — |
 | R5 | — | — |
 | R6 | — | — |
@@ -233,5 +237,10 @@ Dettaglio e decisioni in `docs/design/migliorie/R2.md`, sezione «Critico indipe
 - **R4:** briciole di pane (appena esiste una pagina a due livelli, Annunci o Impostazioni), contatori nelle voci del
   menu (dipendono dal voto), orientamento a pagine lunghe (P5, si risolve con le briciole); la chiamata a
   `useractions.record` per altri tipi di azione oltre al salvataggio dell'annuncio (F17/F18).
+- **Dal critico di R3 (R4):** il voto con quadrante e la soglia ancora non compaiono nelle pagine (lista e dettaglio
+  mostrano il punteggio su 100); «Salva» deve dare avviso con Annulla e l'azione deve comparire in «Le mie azioni»
+  (oggi vuoto); una sola riga di identità in fondo alla barra laterale; quadranti da 20-28 px solo con il numero accanto.
+- **R9 (da riferire al capo):** il livello di serie di «Distanza» è «Molto» (20) e non «Conta» (12), per non cambiare il
+  punteggio di oggi oltre ±5.
 - **R4-R9:** testo base a 14 px, pagina per pagina.
 - **R9:** «Spesa AI di dicembre» nella barra di stato (F54).

@@ -1,4 +1,4 @@
-// Testata di pagina (spec 2026-11-10 §3): titolo 24/600, sottotitolo 13 px, azioni a destra, linguette sotto.
+// Testata di pagina (prototipo `.ph`): titolo 26/32 a 600, sottotitolo in --tx2, azioni a destra, linguette sotto.
 import type { ReactNode } from "react"
 
 import { cn } from "@/lib/utils"
@@ -23,11 +23,11 @@ export default function PageHeader({
     >
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
-          <h1 className="text-2xl leading-[30px] font-semibold tracking-[-0.02em]">
+          <h1 className="text-[26px] leading-8 font-semibold tracking-[-0.022em] text-balance">
             {title}
           </h1>
           {subtitle && (
-            <p className="text-muted-foreground mt-1 text-[13px]">{subtitle}</p>
+            <p className="text-foreground-secondary mt-1 text-sm">{subtitle}</p>
           )}
         </div>
         {actions && (

@@ -130,4 +130,24 @@
   --sh3:
     inset 0 1px 0 oklch(100% 0 0 / 7%), 0 0 0 1px oklch(0% 0 0 / 40%),
     0 8px 16px -4px oklch(0% 0 0 / 45%), 0 32px 64px -16px oklch(0% 0 0 / 65%);
+
+  /* componenti base (R3): composizioni usate da Box, selettori e tabelle; i componenti non scrivono colori */
+  --sel: var(
+    --acc
+  ); /* il riferimento scelto su una scala: soglia del voto, riga selezionata */
+  --sh-pick: inset 0 0 0 1px var(--sel);
+  --sh-marker: inset 2px 0 0 var(--sel);
+  --sh-seg: inset 0 0 0 1px var(--line);
+  --sh-seg-on: var(--rim), 0 1px 2px oklch(0% 0 0 / 40%);
+}
+
+/* Riquadro con tinta (R3): sfondo, testata, titolo e luce derivati dalla tinta del riquadro (--zh, --zl, --zb di
+   .f-ice, .f-sage, .f-sand in index.css); mai sulle finestre né dentro. */
+.f-ice,
+.f-sage,
+.f-sand {
+  --zt: color-mix(in oklab, var(--zh) 4%, var(--s2));
+  --zt-head: color-mix(in oklab, var(--zh) 4%, transparent);
+  --zt-title: color-mix(in oklab, var(--zh) 35%, var(--tx));
+  --sh-tint: inset 0 2px 0 var(--zh), 0 0 0 1px oklch(0% 0 0 / 55%), var(--sh1);
 }

@@ -17,6 +17,7 @@ from searchjob.core import clock, keys
 from searchjob.core.actor import actor
 from searchjob.dashboard.keys import DashboardKeySummary, key_alerts, key_summaries
 from searchjob.insights.metrics import outcome
+from searchjob.jobs import min_score_for_vote
 from searchjob.jobs.models import Job, JobMatch, SearchRun, Source
 from searchjob.jobs.occupation import normalize_title
 from searchjob.jobs.requirements import compare
@@ -270,7 +271,7 @@ def _errors(session: Session) -> list[DashboardErrorSummary]:
 def dashboard(session: Session, profile: Any, *, days: int | None, pertinent_only: bool,
               now: datetime | None = None, admin: bool = False) -> DashboardOut:
     now = now or datetime.now(UTC)
-    threshold = get_settings(session).score_threshold
+    threshold = min_score_for_vote(get_settings(session).score_threshold)
     jobs = _jobs(session, profile)
     apps = list(session.exec(select(Application).where(Application.profile_id == profile.id)))
     start = now - timedelta(days=days) if days else None

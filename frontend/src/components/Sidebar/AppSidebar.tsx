@@ -20,6 +20,7 @@ import {
 import DisabledHint from "@/components/Common/DisabledHint"
 import { menuLockHint } from "@/components/Common/disabledReasons"
 import { Logo } from "@/components/Common/Logo"
+import ProfileSwitcher from "@/components/Common/ProfileSwitcher"
 import { useVaultStatus } from "@/components/Common/VaultGate"
 import {
   Sidebar,
@@ -111,7 +112,7 @@ export function AppSidebar() {
 
   return (
     <Sidebar collapsible="icon">
-      <SidebarHeader className="h-12 justify-center px-4 group-data-[collapsible=icon]:items-center group-data-[collapsible=icon]:px-0">
+      <SidebarHeader className="h-11 justify-center px-4 group-data-[collapsible=icon]:items-center group-data-[collapsible=icon]:px-0">
         <Logo variant="responsive" />
       </SidebarHeader>
       <SidebarContent>
@@ -151,6 +152,7 @@ export function AppSidebar() {
         </div>
       </SidebarContent>
       <SidebarFooter>
+        <ProfileSwitcher />
         <User user={currentUser} />
       </SidebarFooter>
     </Sidebar>

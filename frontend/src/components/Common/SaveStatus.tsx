@@ -9,10 +9,13 @@ import { useSaveStatus } from "@/hooks/useSaveStatus"
 export default function SaveStatus({
   state,
   onRetry,
+  onUndo,
   blocked = false,
 }: {
   state: SaveState
   onRetry: () => void
+  /** «Ultima modifica · Annulla»: se c'è, dopo il salvataggio compare «Annulla». */
+  onUndo?: () => void
   blocked?: boolean // es. minimo oltre il massimo: si salva quando torna valido
 }) {
   const { savedAt, mark } = useSaveStatus()
@@ -30,7 +33,12 @@ export default function SaveStatus({
       </output>
     )
   return (
-    <SaveIndicator status={state} savedAt={savedAt} onRetry={onRetry}>
+    <SaveIndicator
+      status={state}
+      savedAt={savedAt}
+      onRetry={onRetry}
+      onUndo={onUndo}
+    >
       Si salva da solo
     </SaveIndicator>
   )
