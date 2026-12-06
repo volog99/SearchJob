@@ -150,3 +150,12 @@ campo di testo si scrive» e «Ctrl+Invio dentro un campo» sono provati solo ne
 - **Scartati:** 4 (Invio/«n»/frecce destra-sinistra e legenda «?»: tasti nuovi da insegnare, la finestra ha già
   scorciatoie nei titoli; da riprendere se servono), 6 (striscia compressa: cambia il disegno approvato nel mockup),
   8 (contrasto, ring e troncamenti: da vedere dal vivo nella prova reale della regia).
+
+## Voci aperte (decisione di Carlo, 06/12/2026: blocco chiuso a 8/10, niente F3c)
+Le giudicherà dal vivo il capo nel suo collaudo; nessun critico ha visto la finestra dal vivo (Ollama acceso).
+- **Salto da tastiera alla prossima voce da fare o con difetto.** Oggi le frecce passano una voce per volta e
+  «Prossimo gruppo con voci da fare» salta per gruppo; le celle sono fuori dal Tab. Dove: `GroupList.tsx`
+  (`moveFocus`, `nextWithTodo`), `ItemRow.tsx` (la riga non dice quale colonna ha il difetto). Critico finale, 8/10.
+- **Un filtro attivo apre tutti i 16 gruppi** (`isOpen = filtering || …` in `GroupList.tsx`): con testata e filtri in
+  820 px lo scorrimento dei risultati è faticoso. Idea: aprire solo i gruppi con risultati e tenere ferma la testata
+  (`RoundHeader.tsx`, `tema.css`). Critico finale, 8/10.
