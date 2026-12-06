@@ -23,3 +23,16 @@ Non chiusi qui: tutti i punti sono passati in R8b (06/12/2026), con il criterio 
   pulsante di chiusura in alto a destra. Da sistemare nella tappa dell'Assistente, non qui.
 - **«Cerco…» nella palette:** compare anche durante l'attesa prima della richiesta (`isSearching`), non solo a
   richiesta in volo; prova `palette-firma.test.tsx`.
+
+## R8b (punti rimasti aperti, 06/12/2026)
+
+Non fatti in questa tappa, con il motivo; nessuno rompe un flusso:
+- **«Da solo» (F20-F22, voce 8):** impostazioni, limiti e annullamento a 10 minuti non sono stati costruiti; senza un
+  motore degli invii in coda non si può provare che nulla parta in automatico. Resta spento come prima.
+- **F24 (voce 9)**, «Inviata (segnata da te)» che si chiude con l'email: serve la lettura della posta, fuori dalla tappa.
+- **F26:** il link «copia salvata il …» è nel dettaglio; la copia intera dell'annuncio nella pagina no.
+- **Aziende (22), agenzie e mappe ATS (23, F45-F47):** non ridisegnate.
+- **Contatti a due colonne (24):** non ridisegnata.
+- **Registro (25):** aggiunte le righe di colloquio, offerta e candidature fuori; la grafica non è stata toccata.
+- **«Chi conosco qui»:** nessun dato di rete; non fatto.
+- **«Simula 10 minuti» in testata (voce 13):** il pulsante sta nelle domande probabili.

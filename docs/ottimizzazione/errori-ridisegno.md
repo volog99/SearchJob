@@ -89,6 +89,13 @@ Colonne: `| # | Errore | Gravità | Fase/Task | Regola applicata |`.
 | R8-9 | Quattro elenchi sugli annunci (ricerche salvate, etichette, tragitti, link delle note) non escludevano `source = "fuori"`, mentre altri sette sì: la condizione era copiata a mano ovunque (stesso difetto di R8-2) | Medio | R8 | Una condizione ripetuta più di due volte diventa una funzione sola (`jobs.models.is_listing`); un'esclusione nuova si aggiunge lì [controllata da `test_listing_filter.py`; in `GUARDS`] |
 | R8-10 | Il link di una candidatura fatta fuori accettava qualunque schema (`javascript:`, `file:`), che l'elenco mostra come collegamento | Medio | R8 | Un testo dell'utente che diventa un collegamento accetta solo `http` e `https`, controllato dal server [controllata da `test_r8_invio.py::test_outside_url_must_be_http_and_day_not_too_old`] |
 
+## R8b
+
+| R8b-1 | Un `expect` subito dopo `goto` negli E2E è fragile (otto casi segnalati da `scripts/e2e-schemi.sh`) | Banale | R8b | Dopo `goto` si aspetta un titolo o l'indirizzo prima di controllare [controllata da `scripts/e2e-schemi.sh`] |
+| R8b-2 | `OfferPage.tsx` e `offerPage.ts` differivano solo per le maiuscole: `tsc` rifiuta i due nomi su Windows | Medio | R8b | Un modulo di aiuto non ha mai lo stesso nome del componente a meno delle maiuscole [controllata da `tsc`] |
+| R8b-3 | `shadow-[inset…]` per la barra della riga scelta ha fatto cadere `anti-ai.test.ts` | Banale | R8b | Barre e bordi si fanno con `before:` o con i bordi, mai con ombre arbitrarie [controllata da `anti-ai.test.ts`] |
+| R8b-4 | Nei test dopo un commit una sessione vecchia dava il valore di prima (nota, giornale) | Banale | R8b | Dopo una scrittura fatta da un'altra sessione si fa `db.expire_all()` prima di rileggere [controllata da `test_r8b.py`] |
+
 ## R9
 
 ## R10
