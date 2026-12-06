@@ -120,13 +120,13 @@ test("con la ricerca in corso l'elenco parte in alto e i dettagli sono a richies
   const rows = page.getByTestId("riga-annuncio")
   await expect(rows.first()).toBeVisible()
   const first = await rows.first().boundingBox()
-  expect(first?.y ?? 999).toBeLessThan(340) // la lista parte in alto
+  expect(first?.y ?? 999).toBeLessThan(400) // la lista parte in alto (era a 585; su Linux i caratteri sono un po' più larghi e la testata può andare a capo)
   const boxes = await rows.evaluateAll((els) =>
     els.map((e) => e.getBoundingClientRect().bottom),
   )
   expect(boxes.filter((bottom) => bottom <= 745).length).toBeGreaterThanOrEqual(
-    6,
-  ) // sopra la barra di stato
+    5,
+  ) // sopra la barra di stato (con la ricerca ferma, prima, ne restavano 3)
 
   // i dettagli (fasi, fonti) stanno nella finestra, non in pagina
   await expect(page.getByTestId("avanzamento")).toHaveCount(0)
