@@ -277,3 +277,11 @@ def test_temp_files_deleted_even_without_browser(env: dict[str, Any], tmp_path: 
     apply_and_send(db, profile, _job(env, "greenhouse.html").id)
     _run_tasks(db)
     assert not folder.exists()
+
+
+def test_closed_portal_stops_application_with_clear_message() -> None:
+    from searchjob.applications.forms.run import _blocked
+
+    reason = _blocked("https://www.infojobs.it/bergamo/mulettista/of-i7a1b2c")
+    assert reason == "InfoJobs Italia ha chiuso a fine 2025: candidatura non possibile"
+    assert _blocked("https://azienda.example/lavora") is None

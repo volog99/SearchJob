@@ -105,7 +105,7 @@ def test_reduced_html_under_threshold() -> None:
 
 def test_start_url_stays_on_the_site(db: Session, profile: Profile, monkeypatch: pytest.MonkeyPatch) -> None:
     _fake(monkeypatch, {"is_job_listing": True, "reason": "ok",
-                        "recipe": {**RECIPE, "start_url": "https://www.infojobs.it/offerte?q={query}"}})
+                        "recipe": {**RECIPE, "start_url": "https://www.altro-sito.example/offerte?q={query}"}})
     result = learn_recipe(db, profile.id, URL, confirmed=True, fetch_http=_fetch)
     assert result.recipe is not None and result.recipe.start_url == URL
 

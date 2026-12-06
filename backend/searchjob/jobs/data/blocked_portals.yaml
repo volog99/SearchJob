@@ -12,15 +12,18 @@ sempre:
   - facebook.com
   - instagram.com
 
+# Portali chiusi: nessuna lettura né candidatura; un annuncio già salvato si ferma con il messaggio.
+chiusi:
+  - nome: InfoJobs Italia
+    dominio: infojobs.it
+    messaggio: "InfoJobs Italia ha chiuso a fine 2025: candidatura non possibile"
+
 lista:
   - nome: Indeed
     dominio: indeed.com
     altri: [indeed.it]
     ricerca: "https://it.indeed.com/jobs?q={q}&l={l}"
     avviso_email: "Accedi a Indeed, cerca la mansione e la zona, poi «Ricevi nuove offerte via email». Inoltra quelle email all'indirizzo della Posta di SearchJob."
-  - nome: InfoJobs
-    dominio: infojobs.it
-    avviso_email: "Su InfoJobs crea un «Avviso» dalla pagina dei risultati di ricerca e scegli la frequenza giornaliera."
   - nome: Monster
     dominio: monster.it
     avviso_email: "Su Monster salva la ricerca e attiva «Ricevi offerte simili via email»."

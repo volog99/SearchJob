@@ -36,7 +36,7 @@ def test_tracking_params_ignored() -> None:
         "smartrecruiters:743999912345678"
     assert native_id("https://www.linkedin.com/comm/jobs/view/4012345678/?trk=a") == "linkedin:4012345678"
     assert native_id("https://it.indeed.com/rc/clk?jk=a1b2c3&from=ja") == "indeed:a1b2c3"
-    assert native_id("https://www.infojobs.it/bg/x/of-i7a1b2c?u=1") == "infojobs:7a1b2c"
+    assert native_id("https://www.infojobs.it/bg/x/of-i7a1b2c?u=1") is None  # chiuso a fine 2025
     assert native_id("https://www.glassdoor.it/partner/jobListing.htm?jobListingId=987654") == "glassdoor:987654"
     assert native_id(None) is None and canonical_key(None) is None and canonical_key("") is None
 

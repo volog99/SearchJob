@@ -1,6 +1,6 @@
 // Nomi in chiaro delle fonti (spec Fase 10 §10.1): i nomi tecnici restano solo nella modalità esperta.
 export const KIND_LABEL: Record<string, string> = {
-  email_alert: "Avvisi email (LinkedIn, Indeed, InfoJobs…)",
+  email_alert: "Avvisi email (LinkedIn, Indeed…)",
   manual: "Annunci aggiunti a mano",
   jsonld: "Annunci letti direttamente",
   ats: "Annunci letti direttamente",
