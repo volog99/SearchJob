@@ -117,3 +117,16 @@ describe("risposta", () => {
     expect(link).toContain("%0A")
   })
 })
+
+describe("Nomi dei file", () => {
+  test("nessuna coppia di file nelle cartelle dell'offerta e del colloquio differisce solo per le maiuscole", async () => {
+    const { readdirSync } = await import("node:fs")
+    for (const dir of [
+      "src/components/Offers",
+      "src/components/Applications",
+    ]) {
+      const names = readdirSync(dir).map((n) => n.toLowerCase())
+      expect(names.length).toBe(new Set(names).size)
+    }
+  })
+})

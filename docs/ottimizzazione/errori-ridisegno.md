@@ -104,7 +104,7 @@ Colonne: `| # | Errore | Gravità | Fase/Task | Regola applicata |`.
 ## R8b
 
 | R8b-1 | Un `expect` subito dopo `goto` negli E2E è fragile (otto casi segnalati da `scripts/e2e-schemi.sh`) | Banale | R8b | Dopo `goto` si aspetta un titolo o l'indirizzo prima di controllare [controllata da `scripts/e2e-schemi.sh`] |
-| R8b-2 | `OfferPage.tsx` e `offerPage.ts` differivano solo per le maiuscole: `tsc` rifiuta i due nomi su Windows | Medio | R8b | Un modulo di aiuto non ha mai lo stesso nome del componente a meno delle maiuscole [controllata da `tsc`] |
+| R8b-2 | `OfferPage.tsx` e `offerPage.ts` differivano solo per le maiuscole: `tsc` rifiuta i due nomi su Windows | Medio | R8b | Un modulo di aiuto non ha mai lo stesso nome del componente a meno delle maiuscole [controllata da `frontend/tests/unit/offerta-r8b.test.ts`, «Nomi dei file»] |
 | R8b-3 | `shadow-[inset…]` per la barra della riga scelta ha fatto cadere `anti-ai.test.ts` | Banale | R8b | Barre e bordi si fanno con `before:` o con i bordi, mai con ombre arbitrarie [controllata da `anti-ai.test.ts`] |
 | R8b-4 | Nei test dopo un commit una sessione vecchia dava il valore di prima (nota, giornale) | Banale | R8b | Dopo una scrittura fatta da un'altra sessione si fa `db.expire_all()` prima di rileggere [controllata da `test_r8b.py`] |
 
