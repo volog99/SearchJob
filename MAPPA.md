@@ -14,7 +14,9 @@ resta un rimando).
   e non si modifica a mano.
 - **Controllo:** `scripts/controlla_mappa.py` (dentro `scripts/check.sh`) fallisce se un file tracciato del runtime
   non ha una voce, o se una voce descrive un file che non esiste più. La voce di ogni file nuovo è parte della task,
-  come la roadmap.
+  come la roadmap. **Fino alla chiusura di R10 (tappa 4b del piano di pulizia) è solo un avviso** (stampa l'elenco ed
+  esce 0, così le PR del ridisegno non si rompono); poi in `scripts/check.sh` la riga `MAPPA_OPZIONI=""` diventa
+  `MAPPA_OPZIONI="--blocca"` e il controllo blocca.
 - **Cosa conta come runtime:** `backend/searchjob/`, `roles/`, `catalog/`, `data-static/`, il sorgente e i file di
   build del frontend, l'avvio su Windows (`scripts/windows/`, `scripts/setup_env.py`, `scripts/avvio_passi.py`, i due
   `.bat`) e i file di dipendenze. Test, documenti, CI, `third_party/` e gli altri script sono solo del repo di sviluppo.

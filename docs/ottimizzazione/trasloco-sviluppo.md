@@ -7,6 +7,7 @@ ferme**; qui sta tutto ciò che serve, preparato prima. Il repo git attuale (`De
 
 ## Prima (sessioni attive, niente ancora spostato)
 - [ ] Tappe 4b–5b del piano unite, nessuna PR aperta che tocchi `scripts/`, `.claude/` o `AGENTS.md` (`gh pr list`).
+- [ ] `scripts/check.sh` ha `MAPPA_OPZIONI="--blocca"` (dopo R10 la mappa blocca) e `py -3 -I scripts/controlla_mappa.py --blocca` è verde.
 - [ ] `main` locale = GitHub, nessun lavoro non salvato: `git status` pulito, `git stash list` vuoto.
 - [ ] `scripts/trasloco-controllo.sh` lanciato **prima**: l'elenco dei percorsi assoluti da sistemare (hook, `.claude/`,
       script, `AGENTS.md`). Con `--tutto` anche `docs/` (piani e spec che citano percorsi: quasi sempre storia, si

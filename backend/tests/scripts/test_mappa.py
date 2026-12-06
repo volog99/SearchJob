@@ -133,10 +133,30 @@ def test_a_directory_pattern_covers_new_files_in_it(tree) -> None:
     assert controlla.check([*tracked, "backend/searchjob/nuovo/x.py"], entries) == []
 
 
-def test_real_map_covers_the_real_runtime() -> None:
-    """La mappa vera: ogni file tracciato del runtime ha una voce e nessuna voce descrive un file sparito."""
-    root = SCRIPTS.parent
-    out = subprocess.run(["git", "ls-files"], cwd=root, capture_output=True, text=True, check=True).stdout
-    tracked = [t for t in out.split("\n") if t]
-    text = (root / "MAPPA.md").read_text(encoding="utf-8")
-    assert controlla.check(tracked, genera.parse_entries(text)) == []
+def test_warning_mode_prints_problems_but_exits_zero(tree, capsys) -> None:
+    _, tracked = tree
+    entries = [(p, "d") for p in genera.runtime_files(tracked) if not p.endswith("notes/service.py")]
+    assert controlla.run(tracked, entries, blocca=False) == 0
+    out = capsys.readouterr().out
+    assert "notes/service.py" in out and "AVVISO" in out
+
+
+def test_block_mode_exits_one_on_the_same_conditions(tree) -> None:
+    _, tracked = tree
+    ok = [(p, "d") for p in genera.runtime_files(tracked)]
+    assert controlla.run(tracked, ok, blocca=True) == 0
+    assert controlla.run(tracked, ok[1:], blocca=True) == 1  # file senza voce
+    assert controlla.run(tracked, [*ok, ("backend/searchjob/sparito.py", "x")], blocca=True) == 1  # voce orfana
+    assert controlla.run(tracked, [(p, "") for p, _ in ok], blocca=True) == 1  # descrizione vuota
+
+
+def test_real_map_is_readable() -> None:
+    """La mappa vera si legge e ogni voce ha la descrizione. Che copra tutto il runtime lo dice `controlla_mappa.py`
+    (avviso finché il ridisegno è in corso, poi `--blocca`): qui non può rompere le PR in parallelo."""
+    entries = genera.parse_entries((SCRIPTS.parent / "MAPPA.md").read_text(encoding="utf-8"))
+    assert len(entries) > 100
+    assert all(desc for _, desc in entries)
+    tracked = subprocess.run(
+        ["git", "ls-files"], cwd=SCRIPTS.parent, capture_output=True, text=True, check=True
+    ).stdout.split("\n")
+    assert controlla.run([t for t in tracked if t], entries, blocca=False) == 0
