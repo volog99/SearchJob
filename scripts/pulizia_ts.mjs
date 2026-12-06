@@ -11,7 +11,7 @@ const [frontend, ...args] = process.argv.slice(2)
 const ts = createRequire(join(frontend, "package.json"))("typescript")
 const KEEP = /^(\/\/\/\s*<reference|\/\/\s*@ts-|\/\*\s*@ts-|.*@vite-ignore)/
 const files = args.flatMap((a) =>
-  a.startsWith("@") ? readFileSync(a.slice(1), "utf8").split("\n").filter(Boolean) : [a],
+  a.startsWith("@") ? readFileSync(a.slice(1), "utf8").split(/\r?\n/).filter(Boolean) : [a],
 )
 
 function kind(file) {

@@ -24,9 +24,9 @@ from pulizia_copia import INDEX, list_files, load_manifest
 
 OWN = {"searchjob", "volog99", "volodymyr ryzhuk"}
 GITHUB = re.compile(r"github\.com/([A-Za-z0-9][\w.-]*)/([A-Za-z0-9][\w.-]*)")
-ADAPTED = re.compile(r"[Aa]dattat[oa] da\s+([^\s/,(:`]+)")
-AUTHOR = re.compile(r"(?:©|\(c\)|Copyright(?:\s+\(c\)|\s+©)?)\s*(?:\d{4}(?:\s*[-–,]\s*\d{4})*,?\s*)?(?:by\s+)?"
-                    r"([A-ZÀ-ɏЀ-ӿ][^\n,;()<>\[\]{}]{2,60})")
+ADAPTED = re.compile(r"Adattat[oa] da\s+([^\s/,(:`]+)|adattat[oa] da\s+([^\s/,(:`]*[-/][^\s,(:`]*)")
+AUTHOR = re.compile(r"(?:©|\(c\)|Copyright(?:\s+\(c\)|\s+©)?)\s*\d{4}(?:\s*[-–,]\s*\d{4})*,?\s*(?:by\s+)?"
+                    r"([A-ZÀ-ɏЀ-ӿ][^\n,;()<>\[\]{}·]{2,60})")
 ORIG_AUTHOR = re.compile(r"Author(?: of original)?:\s*([A-Z][^\n.,;()]{2,60})")
 RIUSO_ROW = re.compile(r"^\|\s*\*\*([^*|]+)\*\*\s*(?:\(([^)|]+)\))?", re.M)
 TEXT_SUFFIXES = (".py", ".md", ".ts", ".tsx", ".js", ".mjs", ".yaml", ".yml", ".j2", ".css", ".txt", ".toml", ".json",
@@ -79,36 +79,39 @@ def foreign_names(src: Path) -> dict[str, str]:
                 for owner, repo in GITHUB.findall(text):
                     add(owner, "third_party/SOURCE")
                     add(repo, "third_party/SOURCE")
-    for doc in sorted((src / "docs" / "riuso").glob("*.md")):
-        text = _read(doc)
-        for name, owner in RIUSO_ROW.findall(text):
-            add(name, "docs/riuso")
-            add(owner, "docs/riuso")
-        for owner, repo in GITHUB.findall(text):
-            add(owner, "docs/riuso")
-            add(repo, "docs/riuso")
+    for doc in sorted((src / "docs" / "riuso").glob("*.md")):  # i progetti delle tabelle (i link sono troppo vari)
+        for name, owner in RIUSO_ROW.findall(_read(doc)):
+            if re.fullmatch(r"[A-Za-z0-9][\w.-]*", name.strip()):  # un nome, non la descrizione di una funzione
+                add(name, "docs/riuso")
+                add(owner, "docs/riuso")
     top = {p.name for p in src.iterdir()}
     for path in src.rglob("*"):
-        if "third_party" in path.parts or "node_modules" in path.parts or not path.name.endswith(TEXT_SUFFIXES):
-            continue
+        rel_parts = path.relative_to(src).parts
+        if {"third_party", "node_modules", "tests"} & set(rel_parts) or not path.name.endswith(TEXT_SUFFIXES):
+            continue  # nei test ci sono nomi finti apposta
         for line in _read(path).splitlines():
             if not re.search(r"[Aa]dattat[oa] da|©|Copyright|Author", line):
                 continue
-            for name in ADAPTED.findall(line):
-                if name.split("/")[0] not in top and not name.startswith("."):
+            for name in (a or b for a, b in ADAPTED.findall(line)):
+                name = name.split("/")[0]
+                if name not in top and not name.startswith("."):
                     add(name, "Adattato da")
             for owner, repo in GITHUB.findall(line):
                 add(owner, "Adattato da")
                 add(repo, "Adattato da")
             for match in [*AUTHOR.finditer(line), *ORIG_AUTHOR.finditer(line)]:
                 add(match.group(1), "autore")
-    deps = dependencies(src)
-    return {n: o for n, o in found.items() if n.lower() not in deps and n.lower() not in OWN}
+    deps = {_norm(d) for d in dependencies(src)}
+    return {n: o for n, o in found.items() if _norm(n) not in deps and n.lower() not in OWN}
+
+
+def _norm(name: str) -> str:
+    return re.sub(r"[-_.]+", "-", name.lower())
 
 
 def _name_pattern(name: str) -> str:
-    parts = re.split(r"[-_.\s]+", name)
-    sep = r"\s+" if " " in name else r"[-_. ]?"
+    parts = re.split(r"[-_\s]+", name)
+    sep = r"\s+" if " " in name else r"[-_ ]?"
     return sep.join(re.escape(p) for p in parts if p)
 
 
@@ -225,15 +228,68 @@ def unlisted_references(src: Path, listed: list[str], optional: dict[str, str]) 
     return missing
 
 
+PROBE_ENV = {"SECRET_KEY": "chiave-di-prova-della-copia-0123456789abcdef", "FIRST_SUPERUSER": "admin@example.com",
+             "FIRST_SUPERUSER_PASSWORD": "password-di-prova-123", "SCHEDULE_SEARCH": "false"}
+
+
+def health_check(backend: Path, python: Path, data: Path, seconds: float = 90) -> str | None:
+    """Avvia il backend della copia (migrazioni comprese) con dati di prova: None se risponde, altrimenti il motivo."""
+    import os
+    import socket
+    import subprocess
+    import time
+    import urllib.request
+
+    data.mkdir(parents=True, exist_ok=True)
+    env = {**os.environ, **PROBE_ENV, "SEARCHJOB_DATA_DIR": str(data), "DATABASE_URL": f"sqlite:///{data.as_posix()}/prova.db"}
+    where = subprocess.run([str(python), "-c", "import searchjob; print(searchjob.__file__)"], cwd=backend, env=env,
+                           capture_output=True, text=True, timeout=60, check=False).stdout.strip()
+    if not Path(where).resolve().is_relative_to(backend.resolve()):
+        return f"il backend avviato non è quello della copia ({where or 'non trovato'})"
+    log = data / "avvio.log"
+    with log.open("w", encoding="utf-8") as out:
+        if subprocess.run([str(python), "-m", "alembic", "upgrade", "head"], cwd=backend, env=env, stdout=out,
+                          stderr=subprocess.STDOUT, timeout=300, check=False).returncode != 0:
+            return "migrazioni non riuscite: " + log.read_text(encoding="utf-8")[-400:]
+        with socket.socket() as s:
+            s.bind(("127.0.0.1", 0))
+            port = s.getsockname()[1]
+        proc = subprocess.Popen([str(python), "-m", "fastapi", "run", "searchjob/main.py", "--host", "127.0.0.1",
+                                 "--port", str(port)], cwd=backend, env=env, stdout=out, stderr=subprocess.STDOUT)
+        try:
+            deadline = time.monotonic() + seconds
+            while time.monotonic() < deadline and proc.poll() is None:
+                try:
+                    with urllib.request.urlopen(f"http://127.0.0.1:{port}/api/v1/utils/health-check/", timeout=2):
+                        return None
+                except OSError:
+                    time.sleep(1)
+        finally:
+            proc.terminate()
+            try:
+                proc.wait(timeout=20)
+            except subprocess.TimeoutExpired:
+                proc.kill()
+    return "il server non risponde: " + log.read_text(encoding="utf-8", errors="replace")[-600:]
+
+
 def main(argv: list[str]) -> int:
     parser = argparse.ArgumentParser(prog="pulizia_controlli.py")
     sub = parser.add_subparsers(dest="cmd", required=True)
+    start = sub.add_parser("avvio")
+    start.add_argument("--backend", type=Path, required=True)
+    start.add_argument("--python", type=Path, required=True)
+    start.add_argument("--dati", type=Path, required=True)
     check = sub.add_parser("controlla")
     check.add_argument("--sorgente", type=Path, required=True)
     check.add_argument("--copia", type=Path, required=True)
     names = sub.add_parser("nomi")
     names.add_argument("--sorgente", type=Path, required=True)
     args = parser.parse_args(argv)
+    if args.cmd == "avvio":
+        problem = health_check(args.backend, args.python, args.dati)
+        print(f"Avvio della copia: {problem}" if problem else "Avvio della copia: il server risponde.")
+        return 1 if problem else 0
     found = foreign_names(args.sorgente)
     if args.cmd == "nomi":
         for name, origin in sorted(found.items(), key=lambda x: x[0].lower()):

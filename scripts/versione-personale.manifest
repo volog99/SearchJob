@@ -46,6 +46,28 @@ backend/searchjob/api/mcp_server/*.py  le docstring sono le descrizioni degli st
 
 [commenti-a-riga]
 data-static/aggregator-domains.txt  jobs/dedup.py salta le righe che iniziano con #
+roles/estrattore/nuextract.Modelfile  nel Modelfile di Ollama le righe con # sono commenti
+
+[nota-iniziale]
+# Prompt dei ruoli: si toglie solo il commento HTML in cima (provenienza e note di sviluppo); il testo resta.
+roles/analista_documenti/system.md
+roles/cacciatore/skills/recipe.md
+roles/cacciatore/system.md
+roles/coach_colloquio/skills/storie.md
+roles/coach_colloquio/system.md
+roles/copywriter/skills/generica.md
+roles/copywriter/skills/riadatta.md
+roles/copywriter/skills/trattativa.md
+roles/copywriter/system.md
+roles/esploratore/system.md
+roles/estrattore/system.md
+roles/rafforza_cv/system.md
+roles/redattore_cv/system.md
+roles/revisore/system.md
+roles/revisore_linkedin/system.md
+roles/smistatore/system.md
+roles/valutatore/system.md
+roles/valutatore_lotto/system.md
 
 [intatti]
 backend/searchjob/email-templates/**  HTML generato con commenti condizionali per Outlook: è contenuto
@@ -54,4 +76,24 @@ backend/searchjob/alembic/script.py.mako  modello delle migrazioni nuove
 [facoltativi]
 docs/ottimizzazione/errori.md  registro degli errori di sviluppo: senza file la pagina «Errori» lo dice (agent_errors/devlog.py)
 
+scripts/quick.sh  modalità sviluppatore (assistant/devmode): funziona solo nel repo di sviluppo, la copia non è un repo git
+scripts/outline.sh  come sopra
+
 [ammessi]
+# Nomi ricavati come «estranei» che nella copia sono funzionali: servizi, connettori, nomi nel codice o nei dati.
+Adzuna  fonte di annunci (API) usata dall'app
+EURES  fonte di annunci (portale europeo) usata dall'app
+ESCO  classificazione europea delle professioni usata dall'app
+Indeed  portale di annunci letto dal connettore
+InfoJobs  portale nell'elenco dei portali bloccati (dati)
+Jooble  fonte di annunci (API) usata dall'app
+SIISL  piattaforma pubblica del lavoro collegata dall'app
+Tavily  servizio di ricerca web usato dall'app
+NuExtract3  modello locale dell'Estrattore (nome del modello)
+JobSpy  connettore e modulo jobs/sources/jobspy: nome mostrato all'utente e salvato nelle fonti
+speedyapply  link di aiuto del connettore JobSpy (catalog/connectors.yaml)
+mrzmini  variabile d'ambiente MRZMINI_TESSERACT_LANG letta dal codice
+Skeleton  componente dell'interfaccia (segnaposto di caricamento)
+inter  carattere Inter dell'interfaccia; cv2.INTER_* nel codice
+vercel  dominio vercel.app nell'elenco dei domini (jobs/domains.py)
+devalue  formato dei dati delle pagine (Nuxt e SvelteKit) nel messaggio d'errore

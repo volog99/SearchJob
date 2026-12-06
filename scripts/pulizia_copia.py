@@ -74,6 +74,9 @@ class Manifest:
     def line_comments(self, rel: str) -> bool:
         return self._any("commenti-a-riga", rel)
 
+    def leading_note(self, rel: str) -> bool:
+        return self._any("nota-iniziale", rel)
+
     @property
     def optional(self) -> dict[str, str]:
         return dict(self.sections.get("facoltativi", []))
@@ -332,12 +335,23 @@ def _clean_ps1(text: str) -> str:
     return _remove(text, spans)
 
 
-def clean_text(rel: str, text: str, keep_docstrings: bool = False, line_comments: bool = False) -> tuple[str, str | None]:
+def _clean_leading_note(text: str) -> str:
+    """Solo il commento HTML in cima al file (nota per chi sviluppa): il resto è il testo del prompt e non si tocca."""
+    match = re.match(r"<!--.*?-->[ \t]*\r?\n?", text, re.S)
+    if match is None:
+        raise ValueError("nessuna nota in cima al file (il manifest va aggiornato)")
+    return text[match.end():]
+
+
+def clean_text(rel: str, text: str, keep_docstrings: bool = False, line_comments: bool = False,
+               leading_note: bool = False) -> tuple[str, str | None]:
     """(testo pulito, nota): con una nota il file resta intatto e lo script lo segnala."""
     bom = "﻿" if text.startswith("﻿") else ""
     body, name = text[len(bom):], rel.rsplit("/", 1)[-1]
     try:
-        if name.endswith(".py"):
+        if leading_note:
+            out = _clean_leading_note(body)
+        elif name.endswith(".py"):
             out = _clean_python(body, keep_docstrings)
         elif name.endswith((".yaml", ".yml")):
             out = _clean_hash(body, "yaml")
@@ -382,7 +396,7 @@ def _clean_typescript(dst: Path, rels: list[str]) -> list[tuple[str, str]]:
     if bun is None or not (frontend / "node_modules" / "typescript").is_dir():
         return [(rel, "copiato intatto: servono bun e `bun install` in frontend") for rel in rels]
     listing = dst.parent / f"{dst.name}.ts-elenco.txt"
-    listing.write_text("\n".join(str(dst / rel) for rel in rels), encoding="utf-8")
+    listing.write_text("\n".join(str(dst / rel) for rel in rels), encoding="utf-8", newline="\n")
     try:
         out = subprocess.run([bun, str(DEV_REPO / "scripts" / "pulizia_ts.mjs"), str(frontend), f"@{listing}"],
                              capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=600, check=False)
@@ -414,7 +428,8 @@ def make_copy(src: Path, dst: Path, manifest: Manifest, commit: str, ref: str, o
             target.write_bytes(data)
             typescript.append(rel)
             continue
-        out, note = clean_text(rel, text, manifest.keeps_docstrings(rel), manifest.line_comments(rel))
+        out, note = clean_text(rel, text, manifest.keeps_docstrings(rel), manifest.line_comments(rel),
+                               manifest.leading_note(rel))
         if note:
             intact.append((rel, note))
         target.write_bytes(out.encode("utf-8"))

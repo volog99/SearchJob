@@ -110,6 +110,14 @@ def test_unknown_formats_are_copied_intact() -> None:
     assert pc.clean_text("system.md", "# Titolo\ntesto\n") == ("# Titolo\ntesto\n", None)
 
 
+def test_role_prompts_lose_only_the_note_on_top() -> None:
+    prompt = "<!-- Adattato da progetto-finto/p.md\n     (MIT) -->\nSei il Revisore. <!-- non è la nota in cima -->\n"
+    assert pc.clean_text("system.md", prompt, leading_note=True) == ("Sei il Revisore. <!-- non è la nota in cima -->\n",
+                                                                     None)
+    out, note = pc.clean_text("system.md", "Sei il Revisore.\n", leading_note=True)
+    assert out == "Sei il Revisore.\n" and note and "manifest" in note
+
+
 def _tree(root: Path, files: dict[str, str]) -> None:
     for rel, text in files.items():
         (root / rel).parent.mkdir(parents=True, exist_ok=True)
