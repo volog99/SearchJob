@@ -75,6 +75,7 @@ export const K = {
   insights: "insights",
   jobs: "jobs",
   savedSearches: "saved-searches",
+  searchEstimate: "search-estimate",
   journal: "journal",
   mail: "mail",
   mcpConfig: "mcp-config",

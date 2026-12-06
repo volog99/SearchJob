@@ -189,6 +189,9 @@ GUARDS = [
     Guard("errori-r4", "searchjob/jobs/age_limit.py", "controlla il limite d'età indicato.\"",
           "controlla il limite d'età indicato (ne hai {age}).\"",
           "tests/jobs/test_vote_api.py::test_age_limit_note_never_contains_the_users_age"),
+    # R5: gli eventi della ricerca sono solo del proprietario del profilo (il flusso parte dopo il controllo)
+    Guard("errori-r5", "searchjob/api/routes/search_estimate.py", "dependencies=[Depends(_owner_check)])", ")",
+          "tests/jobs/test_ricerche_r5.py::test_events_stream_in_order_resume_and_stay_private"),
 ]
 
 

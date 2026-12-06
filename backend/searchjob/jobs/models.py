@@ -155,4 +155,7 @@ class SearchRun(SQLModel, table=True):
     errors: list[str] = Field(default_factory=list, sa_column=Column(JSON))
     # righe informative, non errori: es. fonti rinviate al giro dopo dal tetto del modello locale
     notes: list[str] = Field(default_factory=list, sa_column=Column(JSON, nullable=False, server_default="[]"))
+    # F16: un evento per fonte, in ordine (nome, esito, annunci, motivo); l'avanzamento in diretta lo legge dal database
+    events: list[dict[str, Any]] = Field(default_factory=list, sa_column=Column(JSON, nullable=False, server_default="[]"))
+    saved_search_id: uuid.UUID | None = None  # la ricerca salvata ripetuta, se c'è
     status: str = Field(default="in_corso", max_length=12)  # in_corso | completata | errore
