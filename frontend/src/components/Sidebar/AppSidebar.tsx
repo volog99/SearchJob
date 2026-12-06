@@ -5,6 +5,7 @@ import {
   Briefcase,
   Building2,
   CalendarCheck,
+  ClipboardCheck,
   ClipboardList,
   Contact,
   FileText,
@@ -89,6 +90,15 @@ export function AppSidebar() {
               popup: {
                 name: "searchjob-monitor",
                 features: "popup,width=420,height=600",
+              },
+            },
+            {
+              icon: ClipboardCheck,
+              title: "Collaudo",
+              path: "/collaudo",
+              popup: {
+                name: "searchjob-collaudo",
+                features: "popup,width=560,height=820",
               },
             },
           ]

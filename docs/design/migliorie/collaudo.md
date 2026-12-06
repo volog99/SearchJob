@@ -38,3 +38,52 @@ Ogni voce: cosa, com'era (spec), cosa è stato cambiato, perché e la prova.
   costanti nello script; un test le confronta con quelle del backend.
 - **Com'era:** (richiesta dell'incarico, non della spec).
 - **Prova:** `test_names_match_backend`.
+
+## Tappa F3: la finestra
+
+Fonte: `docs/superpowers/specs/2026-12-05-finestra-collaudo-mockup.html` e spec «Finestra del collaudo». Per ogni
+voce: cosa, com'era, cosa è cambiato, perché e la prova. «Prova» = test unitario (`frontend/tests/unit/collaudo.test.tsx`)
+o E2E (`frontend/tests/collaudo.spec.ts`, eseguito dalla CI).
+
+| Cosa | Com'era (mockup o spec) | Cosa ho fatto | Perché | Prova |
+|---|---|---|---|---|
+| Caratteri | Inter e Geist Mono da Google Fonts | `'Inter','Segoe UI',system-ui` e `'Geist Mono','Cascadia Mono',ui-monospace`, nessun file di carattere | Niente CDN e niente file nuovi (decisione dell'incarico); i caratteri veri arrivano con #96 | unitario «tema.css usa i token del prototipo» |
+| Colori e caratteri: dove stanno | Spec: variabili ridefinite in `tema.css` | Dopo l'unione di R1 (#143) `tema.css` non definisce più nulla: usa i token di `styles/tokens.css` (stessi nomi `--bg`, `--s1`…; `--field` è `#757679` invece di `#737477`, scelta di R1). Il bianco del pulsante primario al passaggio del mouse è `brightness(1.1)` e l'ombra del menu è `--shadow-win` | Il lint dei colori di R1 (`scripts/design/colori.mjs`) rifiuta colori scritti nei file; la spec stessa diceva di richiamare i token appena ci fossero | lint dei colori in CI; unitario «nessun colore scritto nei componenti» |
+| Colori delle righe del Monitor | Righe del Monitor con i colori del mockup | Il componente `Monitor/EventList` legge i colori dell'app (`--success`, `--destructive`…): sotto `.collaudo` li ridefinisco con i colori della finestra | Il componente è riusato com'è (spec), ma non deve portare dentro la tavolozza dell'app | E2E «scheda» (righe visibili); controllo a occhio da fare nella prova reale |
+| Righe del Monitor: «4 di 7 · Mostra tutte» | Quattro righe e un link per le altre | Riquadro di 240 px con scorrimento e tutte le righe, come nella finestra del Monitor | Il componente `EventList` ha già lo scorrimento; «Mostra tutte» sarebbe codice in più per lo stesso risultato | E2E |
+| Stato della PR («unita», «aperta») | Mockup: «PR #134 unita» | Solo «PR #134» | Il registro salva il numero e non lo stato: non c'è un dato da mostrare, e leggerlo da GitHub vorrebbe dire chiamare la rete dalla finestra | unitario «Riprova (dopo PR #134)» |
+| Titolo della testata | «Collaudo» e il menu del giro a destra | «Collaudo SearchJob» (come il titolo della finestra nella spec) e a destra il giro, «Nuovo giro» | La finestra non ha la cornice del browser del mockup: il titolo serve anche al lettore di schermo | E2E (apertura) |
+| Menu del giro | Menu a comparsa disegnato | Elenco nativo (`select`) con «Giro N · v. abc1234» e «(sola lettura)» per i giri passati | Accessibile e da tastiera senza codice nuovo; stesso contenuto | E2E «giro nuovo» |
+| «Nuovo giro» | Non disegnato (la spec dice «con conferma») | Pulsante nella testata e riga di conferma («Apri il giro» / «Annulla») sotto di essa, senza finestra a parte | La conferma resta nella finestra piccola e non copre l'elenco | E2E «giro nuovo» |
+| Esito «Tolta» | Il mockup disegna ok, difetto, attesa, bloccata, saltata, da fare | Aggiunto «Tolta» (icona cestino, grigio) e nel filtro «Fatte» | La spec e i dati lo prevedono; una voce tolta dal repo vale «tolta» in tutte e due le colonne | unitario «una voce tolta vale tolta» |
+| Chip «Ok» nei filtri | Non c'è | Non l'ho aggiunto | Il mockup ha Tutte, Da fare, Fatte, Difetti, In attesa, Bloccate, Saltate: «Fatte» comprende ok | unitario «esito e colonna si combinano» |
+| Ricerca | Su id, nome e «esce» | Su id, pagina, elemento, passi, difetti noti e note di tutte e due le colonne | Spec «Filtri» | unitario «ricerca su id, pagina, elemento, passi e note» |
+| Testo cercato | Resta tra una visita e l'altra (spec: filtri) | Si ricordano i filtri del menu (nel browser della finestra), non il testo cercato | Riaprendo la finestra con un testo vecchio si vedrebbe un elenco quasi vuoto senza capire perché | — (si vede aprendo la finestra) |
+| Cambiate dal giro precedente | Non spiegato come si calcola | Una voce è «cambiata» se è nuova o se la sua riga differisce da quella del giro precedente (si leggono le voci di quel giro) | Il registro tiene una copia delle voci per giro: nessun dato in più | unitario «cambiate dal giro precedente» |
+| Storia | Una riga per colonna del giro passato | Tutte le prove del giro in vista (la più recente in alto) e tutte le prove dei giri passati, queste ultime in sola lettura e non selezionabili | La spec dice «tutte le prove della voce nel giro» e «i giri passati in sola lettura» | E2E «difetto … poi riprova con la storia» |
+| Colonne mentre si segna | «Carlo» si riduce a una riga | Una riga sopra il modulo con esito, numero di prova e PR dell'altra colonna | Come nel terzo riquadro del mockup | E2E |
+| Segnare senza «Inizia prova» | Possibile: inizio stimato | Il modulo si apre solo dal pulsante «Inizia prova» / «Riprova»; se la chiamata di inizio non riesce, il modulo si apre lo stesso e l'inizio è stimato | Un solo percorso per segnare; l'errore non blocca il lavoro | unitario sul pulsante; il caso senza inizio è già provato in F2 (server) |
+| Anteprima dell'immagine | Icona disegnata | Immagine vera: le miniature si leggono con il client generato (che manda il token) e un indirizzo locale `blob:` | La rotta degli screenshot vuole l'amministratore: un `<img src>` diretto non manda l'intestazione | E2E «miniatura» e «vista grande» |
+| Gancio del flusso | Piano: `useLiveStream<T>(path, {onEntry, onReset}) -> {connected}` | `useLiveStream<T>({open, entryEvent, onEntry, onReset, onClear}) -> {connected, denied, deny}` | Il client generato non si chiama con un percorso ma con la funzione del servizio; il Monitor ha bisogno anche di `denied` e `deny` per il suo comportamento invariato | `monitor.test.tsx` invariato e verde |
+| Avvisi (toaster) | — | Spenti anche in `/collaudo` | Come nel Monitor: coprirebbero la testata di una finestra piccola; gli errori si mostrano dove nascono | unitario `app-toaster.test.tsx` |
+
+## Correzioni dopo la revisione e la critica indipendente (PR #145)
+
+| Cosa | Com'era | Cosa ho fatto | Perché | Prova |
+|---|---|---|---|---|
+| Soglia del layout compatto (critica 1) | `@media (max-width: 600px)`: la finestra si apre a 560 px e restava sempre stretta (solo icone, colonne una sotto l'altra) | Soglia a 440 px | A 560 px la finestra deve essere come nel mockup | E2E «a 560 px la finestra ha il layout largo» (parola dell'esito visibile, Carlo e Capo affiancate) |
+| Conteggi difetti e attese (critica 3) | Testo | Pulsanti che filtrano per colonna ed esito; aggiunto «Da fare (mia colonna)»; «Azzera filtri» nello stato vuoto | Un clic per il compito più frequente | E2E «esito scritto via API» |
+| Ritorno all'elenco (critica 4) | Nessuna evidenziazione, fuoco perso | L'ultima voce aperta è evidenziata e riprende il fuoco | Da tastiera si riparte da dove si era | nessuna automatica: da verificare nella prova reale |
+| «Salva e vai alla prossima da fare» (critica 5) | Solo «Salva prova» | Pulsante nel modulo, se c'è una voce da fare dopo (nell'ordine dei filtri) | Meno clic su 775 voci | nessuna automatica: da vedere nella prova reale |
+| «cambiata» (critica 6) | Stessa classe di INVIO/CANC (pallino rosso) | Classe `chg` con pallino neutro, come nel mockup | Non deve sembrare un pericolo | grafica, a occhio |
+| Testi (critica 9) | «Senza Inizia prova l'inizio è stimato» e «Sola lettura» su ogni voce; titolo «Collaudo SearchJob» | Tolta la prima frase (falsa: il modulo si apre solo da «Inizia prova»); «Sola lettura» solo se la colonna è vuota; titolo «Collaudo» come nel mockup | Testi falsi o ripetuti | E2E (titolo) |
+| Elenco (critica 10, in parte) | Nessun «Carico…», errore delle voci senza «Riprova» | Aggiunti «Carico le voci…» e «Riprova» | Poco costo | nessuna automatica |
+| Tasti nella scheda (revisione 1) | Esc e Alt+frecce agivano anche con il modulo aperto | Ignorati con il modulo o la vista grande aperti; `preventDefault` su Alt+frecce | Una prova scritta a metà non si perde | unitario `collaudo-flusso.test.tsx` |
+| Giro nuovo (revisione 3) | Gli esiti del giro vecchio restavano fino al rinfresco | `reset()` degli esiti al successo del «Nuovo giro» | Nessun esito vecchio sulle voci nuove | unitario «reset» |
+| Screenshot (revisione 4 e 5) | Si ricaricavano a ogni nuovo tentativo; filtro `image/*` | Nomi già caricati ricordati per file; solo PNG, JPEG, WebP, con messaggio sui file scartati | Niente doppioni sul server; messaggio chiaro | unitario «oltre 10 MB serve un messaggio» (tipo e dimensione) |
+
+Non applicati (costo o rischio non giustificati in questa PR; da riprendere se la prova reale li chiede):
+- **Critica 5, tasti 1-5 e Ctrl+Invio**: scorciatoie nuove da scrivere e da insegnare; «Salva e vai alla prossima» copre il caso comune.
+- **Critica 7 (Monitor con limite «Mostra tutte»)**: già motivato sopra, il riquadro scorre.
+- **Critica 8 (celle cliccabili)**: vanno tenute fuori dall'ordine del Tab, con un test di tastiera; idea per dopo.
+- **Critica 10, `aria-label` della riga senza gli esiti e clic sul gruppo con filtro attivo**: da valutare con un lettore di schermo vero.
