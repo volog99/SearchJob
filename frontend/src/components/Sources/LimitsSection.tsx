@@ -14,6 +14,7 @@ import useCustomToast from "@/hooks/useCustomToast"
 import { K } from "@/lib/queryKeys"
 import { handleError } from "@/utils"
 import { localPagesValue } from "./localPages"
+import PaceFields from "./PaceFields"
 
 type Key = keyof LimitsOut
 const SWITCHES: [Key, string][] = [
@@ -23,7 +24,10 @@ const SWITCHES: [Key, string][] = [
   ],
   ["confirm_cost", "Conferma del costo AI (ricette, recensioni, ripiego AI)"],
   ["respect_robots", "Rispetto di robots.txt e dei termini dei siti"],
-  ["blocked_list", "Lista dei portali che vietano la lettura"],
+  [
+    "blocked_list",
+    "Lista dei portali che vietano la lettura (parte spenta: la accendi tu)",
+  ],
 ]
 
 type PagesProps = {
@@ -166,6 +170,12 @@ export default function LimitsSection() {
           onSave={(n, revert) =>
             savePages({ rendered_pages_per_run: n }, revert)
           }
+        />
+        <PaceFields
+          value={limits.data.request_pace_seconds}
+          sites={limits.data.site_pace}
+          disabled={!user?.is_superuser || save.isPending}
+          onSave={savePages}
         />
         <p className="text-muted-foreground">
           Sempre attivi: blocco degli indirizzi della rete di casa e limiti

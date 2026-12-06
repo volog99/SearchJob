@@ -17,7 +17,7 @@ from searchjob.core import audit
 from searchjob.settings.service import get_settings, update_settings
 
 DATA = Path(__file__).parent / "data"
-SENSITIVE = ("respect_robots", "blocked_list")
+SENSITIVE = ("respect_robots",)
 WARNING = ("Leggere questi siti viola i loro termini d'uso: rischi il blocco del tuo indirizzo IP o "
            "dell'account. Confermi di voler spegnere la protezione?")
 
@@ -27,7 +27,9 @@ class Limits:
     moderate_rate: bool = True
     confirm_cost: bool = True
     respect_robots: bool = True
-    blocked_list: bool = True
+    blocked_list: bool = True  # senza `Limits` esplicito vale la regola più severa; nelle impostazioni parte spenta
+    request_pace_seconds: float = 2.0
+    site_pace: dict[str, float] = field(default_factory=dict)
     local_pages_per_run: int = 10  # pagine lette con il modello locale per giro (~1 min di GPU l'una, spec §4b)
     rendered_pages_per_run: int = 10  # pagine lette col browser per giro (Chromium, spec js-formati §4)
 
@@ -40,6 +42,7 @@ def limits(session: Session) -> Limits:
     s = get_settings(session)
     return Limits(moderate_rate=s.moderate_rate, confirm_cost=s.confirm_ai_cost,
                   respect_robots=s.respect_robots, blocked_list=s.blocked_list,
+                  request_pace_seconds=s.request_pace_seconds, site_pace=dict(s.site_pace or {}),
                   local_pages_per_run=s.local_pages_per_run, rendered_pages_per_run=s.rendered_pages_per_run)
 
 
@@ -91,7 +94,18 @@ class Round:
         return "; ".join(parts) or None
 
 
-_round: ContextVar[Round | None] = ContextVar("local_pages_round", default=None)
+def apply_pace(lim: Limits) -> None:
+    """Pausa tra le richieste allo stesso sito, scelta dall'utente: vale per le fonti e per Indeed."""
+    from searchjob.jobs.sources import (
+        jsonld,  # import ritardato: le fonti caricano questo modulo
+    )
+    from searchjob.jobs.sources.jobspy import indeed
+
+    for limiter in (jsonld.limiter, indeed.limiter):
+        limiter.set_pace(lim.request_pace_seconds, lim.site_pace)
+
+
+_round: ContextVar[Round | None] =ContextVar("local_pages_round", default=None)
 
 
 @contextmanager
@@ -99,6 +113,7 @@ def search_round(session: Session) -> Iterator[Round]:
     """Un giro di ricerca: da qui si contano le pagine lette con il modello locale (tetto `local_pages_per_run`) e
     col browser (tetto `rendered_pages_per_run`), per profilo e per giro."""
     lim = limits(session)
+    apply_pace(lim)
     current = Round(cap=max(0, lim.local_pages_per_run), rendered_cap=max(0, lim.rendered_pages_per_run))
     token = _round.set(current)
     try:

@@ -78,3 +78,42 @@ export function groupSources(all: SourceOut[]) {
     main: rows.filter((s) => !REMOTE_KINDS.has(s.kind)),
   }
 }
+
+const plural = (n: number, one: string, many: string) =>
+  `${n} ${n === 1 ? one : many}`
+
+/** Frase sotto «Lavoro da remoto»: solo numeri contati davvero, un motivo solo se è > 0. */
+export function discardsSentence(
+  remote: SourceOut[],
+  role: string | null,
+): string {
+  const sum = (
+    key: "read" | "fit" | "role" | "zone" | "language" | "timezone",
+  ) => remote.reduce((n, s) => n + (s.discards?.[key] ?? 0), 0)
+  const read = sum("read")
+  if (read === 0) return "Negli ultimi 7 giorni nessun annuncio letto."
+  const cats = [...new Set(remote.flatMap((s) => s.discards?.categories ?? []))]
+    .slice(0, 3)
+    .join(", ")
+  const reasons: string[] = []
+  const far = sum("role")
+  if (far > 0)
+    reasons.push(
+      `${plural(far, "lavoro", "lavori")}${cats ? ` (${cats})` : ""} lontani dalle tue mansioni${role ? ` di ${role}` : ""}`,
+    )
+  if (sum("zone") > 0)
+    reasons.push(`${sum("zone")} solo per chi vive fuori dall'Europa`)
+  if (sum("language") > 0) reasons.push(`${sum("language")} scritti in tedesco`)
+  if (sum("timezone") > 0)
+    reasons.push(`${sum("timezone")} con 6 ore di fuso o più`)
+  const head = `Negli ultimi 7 giorni ${plural(read, "annuncio letto", "annunci letti")}, ${sum("fit")} adatti`
+  return reasons.length
+    ? `${head}: ${reasons.join(", ")}. Restano accese: poche richieste, e se cambi mansioni non perdi niente.`
+    : `${head}.`
+}
+
+/** Riga dell'eccezione accettata (F57): informa del rischio, non dice mai «permesso». */
+export function exceptionText(s: SourceOut, formatted: string): string {
+  const site = s.kind === "jobspy" ? "Indeed" : "il sito"
+  return `Contro i termini di ${site}, rischio di blocco delle letture. Eccezione accettata da te il ${formatted}. La candidatura rapida è un'altra eccezione, in Candidature.`
+}

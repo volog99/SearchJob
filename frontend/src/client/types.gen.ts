@@ -911,6 +911,16 @@ export type AppSettings = {
      */
     blocked_list?: boolean;
     /**
+     * Request Pace Seconds
+     */
+    request_pace_seconds?: number;
+    /**
+     * Site Pace
+     */
+    site_pace?: {
+        [key: string]: unknown;
+    };
+    /**
      * Local Pages Per Run
      */
     local_pages_per_run?: number;
@@ -3712,6 +3722,42 @@ export type DevModeOut = {
 };
 
 /**
+ * DiscardsOut
+ *
+ * Annunci letti e scartati negli ultimi 7 giorni, con il motivo (solo fonti da remoto).
+ */
+export type DiscardsOut = {
+    /**
+     * Read
+     */
+    read: number;
+    /**
+     * Fit
+     */
+    fit: number;
+    /**
+     * Role
+     */
+    role: number;
+    /**
+     * Zone
+     */
+    zone: number;
+    /**
+     * Language
+     */
+    language: number;
+    /**
+     * Timezone
+     */
+    timezone: number;
+    /**
+     * Categories
+     */
+    categories: Array<string>;
+};
+
+/**
  * DiscoverIn
  */
 export type DiscoverIn = {
@@ -4080,6 +4126,20 @@ export type EventOut = {
      * Created At
      */
     created_at: string;
+};
+
+/**
+ * ExceptionOut
+ */
+export type ExceptionOut = {
+    /**
+     * Accepted At
+     */
+    accepted_at: string;
+    /**
+     * Text Version
+     */
+    text_version: number;
 };
 
 /**
@@ -5753,6 +5813,16 @@ export type LimitsIn = {
      */
     blocked_list?: boolean | null;
     /**
+     * Request Pace Seconds
+     */
+    request_pace_seconds?: number | null;
+    /**
+     * Site Pace
+     */
+    site_pace?: {
+        [key: string]: number;
+    } | null;
+    /**
      * Local Pages Per Run
      */
     local_pages_per_run?: number | null;
@@ -5786,6 +5856,16 @@ export type LimitsOut = {
      * Blocked List
      */
     blocked_list: boolean;
+    /**
+     * Request Pace Seconds
+     */
+    request_pace_seconds: number;
+    /**
+     * Site Pace
+     */
+    site_pace: {
+        [key: string]: number;
+    };
     /**
      * Local Pages Per Run
      */
@@ -8650,6 +8730,8 @@ export type SourceOut = {
      * Key Missing
      */
     key_missing?: string | null;
+    discards?: DiscardsOut | null;
+    exception?: ExceptionOut | null;
 };
 
 /**
@@ -8718,6 +8800,10 @@ export type SourceStatusIn = {
      * Ai Reading
      */
     ai_reading?: boolean | null;
+    /**
+     * Accept Exception
+     */
+    accept_exception?: boolean | null;
 };
 
 /**

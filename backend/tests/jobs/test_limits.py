@@ -23,16 +23,18 @@ def _reset(db: Session) -> Any:
     db.commit()
 
 
-def test_empty_settings_everything_on(db: Session) -> None:
-    assert limits(db) == Limits(moderate_rate=True, confirm_cost=True, respect_robots=True, blocked_list=True)
+def test_empty_settings_list_of_portals_starts_off(db: Session) -> None:
+    assert limits(db) == Limits(moderate_rate=True, confirm_cost=True, respect_robots=True, blocked_list=False)
+    assert not webpolicy.never_read("https://it.indeed.com/viewjob?jk=1", limits(db))  # spenta: sblocca tutto
+    assert webpolicy.never_read("https://www.linkedin.com/jobs/1", limits(db))  # i portali «sempre» e la rete privata no
 
 
 def test_sensitive_switch_off_needs_confirmation(client: TestClient, superuser_token_headers: dict[str, str],
                                                 db: Session) -> None:
-    r = client.put(API, headers=superuser_token_headers, json={"blocked_list": False})
+    r = client.put(API, headers=superuser_token_headers, json={"respect_robots": False})
     assert r.status_code == 409
     assert "termini" in r.json()["detail"]
-    assert limits(db).blocked_list is True
+    assert limits(db).respect_robots is True
 
 
 def test_confirmed_switch_off_writes_audit(client: TestClient, superuser_token_headers: dict[str, str],
@@ -54,9 +56,45 @@ def test_free_switch_needs_no_confirmation(client: TestClient, superuser_token_h
 
 
 def test_switching_back_on_needs_no_confirmation(client: TestClient, superuser_token_headers: dict[str, str]) -> None:
-    client.put(API, headers=superuser_token_headers, json={"blocked_list": False, "conferma": True})
+    client.put(API, headers=superuser_token_headers, json={"respect_robots": False, "conferma": True})
+    r = client.put(API, headers=superuser_token_headers, json={"respect_robots": True})
+    assert r.status_code == 200 and r.json()["respect_robots"] is True
+
+
+def test_list_of_portals_is_a_free_choice_both_ways(client: TestClient, superuser_token_headers: dict[str, str],
+                                                   db: Session) -> None:
     r = client.put(API, headers=superuser_token_headers, json={"blocked_list": True})
-    assert r.status_code == 200 and r.json()["blocked_list"] is True
+    assert r.status_code == 200 and r.json()["blocked_list"] is True  # accenderla non chiede nulla
+    assert webpolicy.never_read("https://it.indeed.com/viewjob?jk=1", limits(db))
+    r = client.put(API, headers=superuser_token_headers, json={"blocked_list": False})
+    assert r.status_code == 200 and r.json()["blocked_list"] is False  # e nemmeno spegnerla
+
+
+def test_pace_is_adjustable_per_site_and_checked(client: TestClient, superuser_token_headers: dict[str, str],
+                                                db: Session) -> None:
+    assert client.get(API, headers=superuser_token_headers).json()["request_pace_seconds"] == 2.0
+    r = client.put(API, headers=superuser_token_headers,
+                   json={"request_pace_seconds": 5, "site_pace": {"https://www.Indeed.com/jobs": 9, "esempio.it": 0}})
+    assert r.status_code == 200 and r.json()["site_pace"] == {"indeed.com": 9, "esempio.it": 0}
+    assert limits(db).request_pace_seconds == 5 and limits(db).site_pace["indeed.com"] == 9
+    for bad in ({"request_pace_seconds": -1}, {"request_pace_seconds": 999}, {"site_pace": {"": 3}},
+                {"site_pace": {"a.it": 500}}):
+        assert client.put(API, headers=superuser_token_headers, json=bad).status_code == 422
+
+
+def test_search_round_applies_the_pace_to_the_limiters(db: Session) -> None:
+    from searchjob.jobs.sources import jsonld
+    from searchjob.jobs.sources.jobspy import indeed
+
+    limits_mod.update_limits(db, {"request_pace_seconds": 4.0, "site_pace": {"indeed.com": 7.0}},
+                             who="test", confirm=False)
+    try:
+        with limits_mod.search_round(db):
+            assert jsonld.limiter.interval == 4.0 and indeed.limiter.interval == 4.0
+            assert indeed.limiter._interval("apis.indeed.com") == 7.0 and jsonld.limiter._interval("altro.it") == 4.0
+    finally:
+        for limiter in (jsonld.limiter, indeed.limiter):
+            limiter.set_pace(2.0)
 
 
 def test_normal_user_cannot_change(client: TestClient, normal_user_token_headers: dict[str, str]) -> None:
