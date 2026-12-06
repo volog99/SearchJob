@@ -2,7 +2,7 @@ import { ArrowDownRight, ArrowUpRight, Minus } from "lucide-react"
 
 import type { Totals as TotalsData } from "@/client"
 import CountUp from "@/components/Common/CountUp"
-import { Card, CardContent } from "@/components/ui/card"
+import { DEFAULT_VOTE_THRESHOLD } from "@/lib/vote"
 
 /** Variazione rispetto al periodo precedente: freccia e colore, testo invariato per chi legge. */
 function Change({ value }: { value?: number | null }) {
@@ -27,32 +27,39 @@ function Change({ value }: { value?: number | null }) {
   )
 }
 
-/** Tre riquadri compatti da 96 px (grafica §6): etichetta, numero che conta, variazione. */
-export default function Totals({ totals }: { totals: TotalsData }) {
+/** Numeri in cima, in una sola fascia (prototipo): annunci, quelli con il voto da avviso, candidature inviate. */
+export default function Totals({
+  totals,
+  thresholdVote = DEFAULT_VOTE_THRESHOLD,
+}: {
+  totals: TotalsData
+  thresholdVote?: number
+}) {
   const cards: [string, TotalsData["jobs"]][] = [
     ["Annunci rilevati", totals.jobs],
-    ["Annunci pertinenti", totals.pertinent],
+    [`Annunci con voto ${thresholdVote} o più`, totals.pertinent],
     ["Candidature inviate", totals.applications],
   ]
   return (
-    <div className="grid grid-cols-3 gap-2 sm:gap-3" data-testid="totali">
+    <div
+      className="bg-card grid grid-cols-1 divide-y overflow-hidden rounded-[10px] border sm:grid-cols-3 sm:divide-x sm:divide-y-0"
+      data-testid="totali"
+    >
       {cards.map(([label, t], i) => (
-        <Card
+        <div
           key={label}
-          className="animate-list-in max-sm:gap-0 max-sm:py-0"
+          className="animate-list-in flex flex-col justify-between gap-1 px-5 py-4 sm:min-h-24"
           style={{ "--i": i } as React.CSSProperties}
         >
-          <CardContent className="flex flex-col justify-between gap-0.5 px-3 py-2 sm:min-h-24 sm:gap-1 sm:px-5 sm:py-4">
-            <span className="text-xs font-medium text-muted-foreground">
-              {label}
-            </span>
-            <CountUp
-              value={t.value}
-              className="font-mono text-[22px] font-semibold leading-7 sm:text-[32px] sm:leading-9"
-            />
-            <Change value={t.change} />
-          </CardContent>
-        </Card>
+          <span className="text-sm font-medium text-muted-foreground">
+            {label}
+          </span>
+          <CountUp
+            value={t.value}
+            className="font-mono text-[32px] leading-9 font-semibold"
+          />
+          <Change value={t.change} />
+        </div>
       ))}
     </div>
   )

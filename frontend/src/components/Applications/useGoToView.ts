@@ -7,7 +7,7 @@ import type { ApplicationsView } from "./ApplicationsPage"
 export default function useGoToView() {
   const navigate = useNavigate()
   return (view: ApplicationsView) => {
-    if (view === "risultati") return navigate({ to: "/risultati" })
+    if (view === "risultati") return navigate({ to: "/statistiche" })
     if (view === "offerte") return navigate({ to: "/offerte", search: {} })
     return navigate({
       to: "/candidature",

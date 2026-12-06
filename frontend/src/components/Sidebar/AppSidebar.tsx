@@ -52,7 +52,12 @@ const GROUPS: Group[] = [
         also: ["/offerte"],
       },
       { icon: Contact, title: "Contatti", path: "/contatti" },
-      { icon: BarChart3, title: "Statistiche", path: "/risultati" },
+      {
+        icon: BarChart3,
+        title: "Statistiche",
+        path: "/statistiche",
+        also: ["/risultati"],
+      },
     ],
   },
   {

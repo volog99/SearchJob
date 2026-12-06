@@ -6,7 +6,6 @@ import type { CSSProperties } from "react"
 
 import type { DashboardOut, SavedSearchOut, TaskOut } from "@/client"
 import EmptyState from "@/components/Common/EmptyState"
-import PageHeader from "@/components/Common/PageHeader"
 import { PageError } from "@/components/Common/PageState"
 import Technical from "@/components/Common/Technical"
 import Activity from "@/components/Dashboard/Activity"
@@ -19,7 +18,8 @@ import Totals from "@/components/Dashboard/Totals"
 import Trend from "@/components/Dashboard/Trend"
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
-import { formatDayMonthLong } from "@/lib/dates"
+import { useBreadcrumbs } from "@/lib/breadcrumbs"
+import { DEFAULT_VOTE_THRESHOLD } from "@/lib/vote"
 
 export const PERIODS: [number, string][] = [
   [7, "7 giorni"],
@@ -117,7 +117,7 @@ export default function DashboardView({
   admin,
   saved,
   profileId = "",
-  today = new Date(),
+  thresholdVote = DEFAULT_VOTE_THRESHOLD,
 }: {
   data?: DashboardOut
   saved?: SavedSearchOut[]
@@ -131,21 +131,23 @@ export default function DashboardView({
   onPertinent: (pertinent: boolean) => void
   tasks: TaskOut[]
   admin: boolean
-  today?: Date
+  /** Voto da cui un annuncio è «pertinente» (impostazioni): compare nei numeri e nei migliori annunci. */
+  thresholdVote?: number
 }) {
   const empty =
     data && data.totals.jobs.value === 0 && data.funnel.inviate === 0
   const missingKey =
     admin && Array.isArray(data?.keys) && data.keys.length === 0
   const grid = (i: number) => ({ "--i": i }) as CSSProperties
+  useBreadcrumbs([{ label: "Pannello" }])
   return (
-    <div className="flex flex-col gap-6" data-testid="dashboard">
-      <PageHeader
-        title="Pannello"
-        subtitle={`Oggi, ${formatDayMonthLong(today)}`}
-        actions={<PeriodPicker days={days} onDays={onDays} />}
-        className="mb-0"
-      />
+    <div className="flex flex-col gap-6 text-sm" data-testid="dashboard">
+      {/* niente titolo con la data (prototipo): la testata dice già dove sei; l'h1 resta per chi legge con la voce */}
+      <header className="flex items-center justify-between gap-3">
+        <h1 className="sr-only">Pannello</h1>
+        <span className="text-muted-foreground text-sm">Periodo</span>
+        <PeriodPicker days={days} onDays={onDays} />
+      </header>
       {missingKey && <KeyWarning />}
       {loading && !data && <DashboardSkeleton />}
       {error && !data ? (
@@ -153,7 +155,7 @@ export default function DashboardView({
       ) : null}
       {data && (
         <>
-          <Totals totals={data.totals} />
+          <Totals totals={data.totals} thresholdVote={thresholdVote} />
           {empty && (
             <div data-testid="dashboard-vuota">
               <EmptyState
@@ -185,6 +187,7 @@ export default function DashboardView({
                 jobs={data.top_jobs}
                 saved={saved}
                 profileId={profileId}
+                thresholdVote={thresholdVote}
               />
             </div>
             <div className="animate-list-in" style={grid(6)}>
