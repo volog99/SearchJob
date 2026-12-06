@@ -669,6 +669,14 @@ export type AppSettings = {
      */
     deadline_days?: number | null;
     /**
+     * Source Notify After
+     */
+    source_notify_after?: number | null;
+    /**
+     * Source Off After
+     */
+    source_off_after?: number | null;
+    /**
      * Cleanup Months
      */
     cleanup_months?: number | null;
@@ -962,6 +970,14 @@ export type AppSettingsIn = {
      * Rendered Pages Per Run
      */
     rendered_pages_per_run?: number | null;
+    /**
+     * Source Notify After
+     */
+    source_notify_after?: number | null;
+    /**
+     * Source Off After
+     */
+    source_off_after?: number | null;
     /**
      * Daily Apply Cap
      */
@@ -15876,6 +15892,40 @@ export type devmodeDiscardChangeResponses = {
 };
 
 export type devmodeDiscardChangeResponse = devmodeDiscardChangeResponses[keyof devmodeDiscardChangeResponses];
+
+export type sourcesSourceCountsData = {
+    body?: never;
+    path: {
+        /**
+         * Profile Id
+         */
+        profile_id: string;
+    };
+    query?: never;
+    url: '/api/v1/profiles/{profile_id}/sources/counts';
+};
+
+export type sourcesSourceCountsErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type sourcesSourceCountsError = sourcesSourceCountsErrors[keyof sourcesSourceCountsErrors];
+
+export type sourcesSourceCountsResponses = {
+    /**
+     * Response Sources-Source Counts
+     *
+     * Successful Response
+     */
+    200: {
+        [key: string]: number;
+    };
+};
+
+export type sourcesSourceCountsResponse = sourcesSourceCountsResponses[keyof sourcesSourceCountsResponses];
 
 export type appSettingsReadLimitsData = {
     body?: never;
