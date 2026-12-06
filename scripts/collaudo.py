@@ -33,7 +33,7 @@ DEFAULT_PORT = 8010
 TIMEOUT = 30
 # Valori di `stato` della checklist pubblicata (gli stessi di sempre; la pagina li riconosce dal simbolo).
 LABELS = {"ok": "✅", "difetto": "❌", "attesa": "⏸", "bloccata": "⏸", "saltata": "saltata", "tolta": "tolta"}
-TODO = "da fare"
+NOT_DONE = "da fare"
 
 
 def say(text: str, stream: TextIO | None = None) -> None:
@@ -169,7 +169,7 @@ def cmd_stato(c: Client, args: argparse.Namespace) -> int:
     voci = [v for v in items["voci"] if not v["tolta"] and (not args.gruppo or v["g"] == args.gruppo)]  # type: ignore[union-attr]
     counts: dict[str, int] = {}
     for v in voci:
-        out = _outcome(states.get(v["id"]), COLUMN) or TODO
+        out = _outcome(states.get(v["id"]), COLUMN) or NOT_DONE
         counts[out] = counts.get(out, 0) + 1
     label = f" gruppo {args.gruppo}" if args.gruppo else ""
     summary = ", ".join(f"{k} {n}" for k, n in sorted(counts.items()))
@@ -232,8 +232,8 @@ def cmd_pubblica(c: Client, args: argparse.Namespace) -> int:
         rows.append({
             "id": v["id"], "g": v["g"], "pagina": v["pagina"], "elemento": v["elemento"], "tipo": v["tipo"],
             "prova": (v["passi"] or [""])[0], "atteso": v["atteso"], "esterno": v["esterno"], "api": v["api"],
-            "stato": "tolta" if v["tolta"] else LABELS.get(carlo or "", TODO),
-            "capo": LABELS.get(capo or "", TODO),
+            "stato": "tolta" if v["tolta"] else LABELS.get(carlo or "", NOT_DONE),
+            "capo": LABELS.get(capo or "", NOT_DONE),
             "pr": _prs((st or {}).get("carlo"), (st or {}).get("capo")),
             "nota": "",
         })
