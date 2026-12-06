@@ -1,1 +1,1 @@
-3
+components/Notes/NotesPanel.tsx:funzione colore
