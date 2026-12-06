@@ -57,6 +57,9 @@ GUARDS = [
     Guard("errori-ridisegno R7", "searchjob/profiles/models.py",  # nascondi/ripristina un suggerimento altrui
           "(profile.owner_id != user.id and not user.is_superuser)", "False",
           "tests/profiles/test_improvements.py::test_via_route_empty_profile_and_dismiss"),
+    Guard("errori-ridisegno R7b", "searchjob/profiles/proposals.py",  # durata, esito, numero: solo se scritti nel file
+          "k not in LITERAL_FIELDS or (isinstance(v, str) and grounded(v, text))", "True",
+          "tests/profiles/test_proposals.py::test_attestato_campi_nuovi_solo_se_scritti_nel_documento"),
     Guard("48", "searchjob/jobs/salary.py",
           "if exempt and income <= exempt:", "income -= exempt\n    if exempt and income <= 0:",
           "tests/jobs/test_salary.py::test_comune_rate_and_previous_year_fallback"),
