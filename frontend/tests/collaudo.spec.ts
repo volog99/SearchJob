@@ -245,3 +245,92 @@ test("un giro nuovo riparte da zero e il vecchio resta in sola lettura", async (
       .getByRole("button", { name: /Inizia prova|Riprova|Correggi/ }),
   ).toHaveCount(0)
 })
+
+test("a 560 px: difetto nella riga, chip rapidi, gruppi ricordati, tasti 1-5 e Ctrl+Invio", async ({
+  page,
+}) => {
+  const { popup } = await openWindow(page)
+  await popup.setViewportSize({ width: 560, height: 820 })
+  const config = await api(page, "GET", "/config")
+  const own = config.json.colonna as string
+  await api(page, "POST", "/esiti", {
+    voce: "AVV-06",
+    colonna: own,
+    esito: "difetto",
+    difetto: {
+      gravita: "grave",
+      causa: "app",
+      titolo:
+        "Un titolo molto lungo che deve finire con i puntini di sospensione nella riga",
+      pr: 99,
+    },
+  })
+
+  // riga: gravità abbreviata e titolo tagliato, tooltip intero
+  await popup.getByRole("textbox", { name: "Cerca" }).fill("AVV-06")
+  const dif = row(popup, "AVV-06").locator(".dif")
+  await expect(dif).toContainText("G")
+  await expect(dif).toHaveAttribute("title", /^Grave: Un titolo molto lungo/)
+  expect(await dif.evaluate((e) => e.scrollWidth > e.clientWidth)).toBe(true)
+  await popup.getByRole("textbox", { name: "Cerca" }).fill("")
+
+  // chip rapidi con contatore: «Difetti» filtra a un tocco, il secondo tocco toglie
+  const quick = popup.locator(".quick")
+  const defects = quick.getByRole("button", { name: /^Difetti/ })
+  await expect(defects).toContainText("1")
+  await defects.click()
+  await expect(popup.getByTestId("collaudo-conteggio")).toContainText(/^1 di /)
+  await defects.click()
+  await expect(popup.getByTestId("collaudo-conteggio")).not.toContainText(
+    /^1 di /,
+  )
+  const todo = quick.getByRole("button", { name: /^Da fare mie/ })
+  await todo.click()
+  await expect(popup.getByRole("button", { name: "Filtri · 2" })).toBeVisible()
+  await todo.click()
+  await expect(popup.getByRole("button", { name: /^Filtri$/ })).toBeVisible()
+
+  // gruppi: apri tutti, ricordati dopo il ricaricamento; chiudi tutti; prossimo gruppo con da fare
+  await popup.getByRole("button", { name: "Apri tutti" }).click()
+  await expect(popup.locator(".gh").nth(1)).toHaveAttribute(
+    "aria-expanded",
+    "true",
+  )
+  await popup.reload()
+  await expect(popup.locator(".gh").nth(1)).toHaveAttribute(
+    "aria-expanded",
+    "true",
+  )
+  await popup.getByRole("button", { name: "Chiudi tutti" }).click()
+  await expect(popup.locator(".gh[aria-expanded=true]")).toHaveCount(0)
+  await popup
+    .getByRole("button", { name: "Prossimo gruppo con voci da fare" })
+    .click()
+  await expect(popup.locator(".gh[aria-expanded=true]")).toHaveCount(1)
+
+  // modulo: fuori dai campi il numero sceglie l'esito, dentro si scrive; Ctrl+Invio salva e passa avanti
+  await popup.getByRole("textbox", { name: "Cerca" }).fill("AVV-")
+  await row(popup, "AVV-01").click()
+  const sheet = popup.getByTestId("collaudo-scheda")
+  await expect(sheet.getByTestId("collaudo-sintesi")).toContainText("da fare")
+  await sheet
+    .getByRole("region", { name: new RegExp(`^${own}$`, "i") })
+    .getByRole("button", { name: "Inizia prova" })
+    .click()
+  const form = popup.getByTestId("collaudo-modulo")
+  const ok = form.getByRole("button", { name: "Ok", exact: true })
+  await popup.keyboard.press("1")
+  await expect(ok).toHaveAttribute("aria-pressed", "true")
+  await form.getByLabel("Nota").focus()
+  await popup.keyboard.type("45")
+  await expect(form.getByLabel("Nota")).toHaveValue("45")
+  await expect(ok).toHaveAttribute("aria-pressed", "true")
+  await expect(form.getByRole("button", { name: /^Salva e vai/ })).toHaveAttribute(
+    "title",
+    "Ctrl+Invio",
+  )
+  await popup.keyboard.press("Control+Enter")
+  await expect(form).toHaveCount(0)
+  await popup.keyboard.press("Escape")
+  await expect(row(popup, "AVV-01")).toContainText("ok")
+})

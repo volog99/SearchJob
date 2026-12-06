@@ -20,6 +20,7 @@ import {
   type Column,
   effective,
   type Item,
+  OUTCOME_SHORT,
   type States,
 } from "./model"
 import ShotViewer, { type Shot } from "./ShotViewer"
@@ -228,7 +229,16 @@ export default function ItemSheet({
           />
         </>
       ) : (
-        <div className="cols">{COLUMNS.map(panel)}</div>
+        <>
+          <p className="sumline" data-testid="collaudo-sintesi">
+            {COLUMNS.map((c) => (
+              <span key={c}>
+                {COLUMN_LABEL[c]}: {OUTCOME_SHORT[effective(item, states, c)]}
+              </span>
+            ))}
+          </p>
+          <div className="cols">{COLUMNS.map(panel)}</div>
+        </>
       )}
       {shown && (
         <MonitorRows
