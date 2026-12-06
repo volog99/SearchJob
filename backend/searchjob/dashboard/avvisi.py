@@ -12,8 +12,8 @@ from sqlmodel import Session, col, select
 
 from searchjob.agent_errors import service as agent_errors
 from searchjob.applications.models import Application
-from searchjob.dashboard.service import TodoItem, _todo
 from searchjob.connectors.models import Connector
+from searchjob.dashboard.service import TodoItem, _todo
 from searchjob.notifications.models import Notification
 from searchjob.profiles import pending_proposals
 
