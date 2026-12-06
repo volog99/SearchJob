@@ -17,3 +17,4 @@ Un test che compare la seconda volta va nel piano di stabilità. La causa si scr
 | tests/notes.spec.ts › beforeEach | 06/12/2026 | E2E windows-latest | osservato dalla regia, non riprodotto: nessun rosso conservato nei log (voce 791) |
 
 Traccia di un rosso: `gh run download <id> -n e2e-<os>-giro-<n>`; in `test-results/` ci sono le schermate e, su Linux, `trace.zip` (`bunx playwright show-trace <file>`). Su Windows la traccia resta spenta (errore 424).
+| tests/cv-ridisegno.spec.ts › CV: genera, duplica ed elimina una versione; leggibilità ATS con un clic | 06/12/2026 | E2E windows-latest (giro 1, parte 1/3) |  |
