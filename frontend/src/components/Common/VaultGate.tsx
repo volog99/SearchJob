@@ -67,22 +67,36 @@ function WaitForAdmin() {
   )
 }
 
-export default function VaultGate({ children }: { children: ReactNode }) {
+/** Cosa mostra la guardia adesso; il guscio dell'app usa «wizard» per non disegnarsi attorno al primo avvio. */
+export function useVaultView() {
   const { user } = useAuth()
-  const { data, isError, error, refetch } = useVaultStatus()
+  const status = useVaultStatus()
   const onboarding = useOnboarding()
   const app = useQuery({
     queryKey: [K.appSettings], // stessa chiave di useAppSettings: una sola lettura
     queryFn: () => AppSettingsService.readAppSettings().then((r) => r.data),
   })
   const firstRun = app.data?.onboarding_done === false
-  const view = vaultView({ data, isError, user, onboarding, firstRun })
+  const { data, isError } = status
+  return {
+    ...status,
+    view: vaultView({ data, isError, user, onboarding, firstRun }),
+  }
+}
+
+/** Il primo avvio: una pagina a sé, senza barra laterale né barra di stato (come nel prototipo). */
+export function FirstRun({ vaultReady }: { vaultReady: boolean }) {
+  return (
+    <Suspense fallback={<PageLoading />}>
+      <Wizard vaultReady={vaultReady} />
+    </Suspense>
+  )
+}
+
+export default function VaultGate({ children }: { children: ReactNode }) {
+  const { data, error, refetch, view } = useVaultView()
   if (view === "wizard")
-    return (
-      <Suspense fallback={<PageLoading />}>
-        <Wizard vaultReady={Boolean(data?.initialized)} />
-      </Suspense>
-    ) // resta fino a «Fine», anche a cassaforte già creata (F5)
+    return <FirstRun vaultReady={Boolean(data?.initialized)} /> // resta fino a «Fine», anche a cassaforte già creata (F5)
   if (view === "error")
     return (
       <PageError

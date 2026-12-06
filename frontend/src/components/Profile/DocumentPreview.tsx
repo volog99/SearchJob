@@ -1,6 +1,6 @@
 // Anteprima di un documento nella pagina (spec Fase 9 §1): il file decifrato resta nel browser locale.
 import { useQuery } from "@tanstack/react-query"
-import { Download, Trash2 } from "lucide-react"
+import { Download, ScanText, Trash2 } from "lucide-react"
 import { useEffect, useState } from "react"
 
 import { DocumentsService } from "@/client"
@@ -13,6 +13,7 @@ import {
   SheetTitle,
 } from "@/components/ui/sheet"
 import { K } from "@/lib/queryKeys"
+import DocumentReading from "./DocumentReading"
 import { previewKind } from "./documentKind"
 
 export type PreviewDoc = { id: string; name: string; category?: string | null }
@@ -56,6 +57,9 @@ export default function DocumentPreview({
   onDelete: (d: PreviewDoc) => void
 }) {
   const kind = previewKind(doc?.name ?? "")
+  const [reading, setReading] = useState(false)
+  // biome-ignore lint/correctness/useExhaustiveDependencies: si torna all'anteprima quando cambia il documento
+  useEffect(() => setReading(false), [doc?.id])
   const blob = useBlobUrl(doc?.id ?? "", Boolean(doc) && kind !== "text")
   const text = useQuery({
     queryKey: [K.documentText, doc?.id],
@@ -92,7 +96,7 @@ export default function DocumentPreview({
           {blob.error && (
             <p className="p-4 text-sm text-destructive">{blob.error}</p>
           )}
-          {kind === "pdf" && blob.url && (
+          {!reading && kind === "pdf" && blob.url && (
             // niente sandbox: Chrome, Edge e Firefox bloccano i PDF negli iframe con sandbox
             <iframe
               title={`Anteprima di ${doc?.name}`}
@@ -100,13 +104,14 @@ export default function DocumentPreview({
               className="h-full min-h-[60vh] w-full"
             />
           )}
-          {kind === "image" && blob.url && (
+          {!reading && kind === "image" && blob.url && (
             <img
               src={blob.url}
               alt={`Anteprima di ${doc?.name}`}
               className="mx-auto max-h-[70vh] object-contain"
             />
           )}
+          {reading && doc && <DocumentReading id={doc.id} name={doc.name} />}
           {kind === "text" && (
             <pre className="whitespace-pre-wrap p-3 text-sm">
               {text.isError
@@ -130,6 +135,16 @@ export default function DocumentPreview({
           )}
         </div>
         <div className="flex gap-2 px-4 pb-4">
+          {kind !== "text" && (
+            <Button
+              variant="outline"
+              aria-pressed={reading}
+              onClick={() => setReading(!reading)}
+            >
+              <ScanText className="size-4" />{" "}
+              {reading ? "Torna al documento" : "Mostra la lettura"}
+            </Button>
+          )}
           <Button variant="outline" onClick={() => doc && onDownload(doc)}>
             <Download className="size-4" /> Scarica
           </Button>

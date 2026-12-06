@@ -111,6 +111,24 @@ export const FIELDS: Record<ListSection, FieldSpec[]> = {
     { name: "nome", label: "Nome", kind: "text" },
     { name: "ente", label: "Ente", kind: "text" },
     { name: "data", label: "Data", kind: "date" },
+    {
+      name: "durata",
+      label: "Durata",
+      kind: "text",
+      hint: "Per esempio 4 ore",
+    },
+    {
+      name: "esito",
+      label: "Esito",
+      kind: "text",
+      hint: "Per esempio positivo",
+    },
+    {
+      name: "numero",
+      label: "Numero",
+      kind: "text",
+      hint: "Quello stampato sull'attestato",
+    },
     { name: "scadenza", label: "Scadenza", kind: "date" },
   ],
 }
@@ -243,6 +261,36 @@ export function basicsPayload(values: FormValues): Item {
   }
 }
 
+/** I campi di una voce cambiati a mano dopo la lettura, con l'etichetta italiana («inserito a mano», F39). */
+export function manualFieldLabels(
+  section: ListSection,
+  item: { manual_fields?: string[] },
+): string[] {
+  const marked = new Set(item.manual_fields ?? [])
+  return FIELDS[section].filter((f) => marked.has(f.name)).map((f) => f.label)
+}
+
+/** Annulla di una modifica: l'elenco da rimettere (la voce com'era, con la sua provenienza). Se si passa la scheda di
+ * adesso (`current`), la voce deve essere ancora quella appena salvata: se nel frattempo è cambiata (un documento
+ * letto, un'altra modifica) null, e non si scrive niente alla cieca. */
+export function undoItemPlan(
+  section: ListSection,
+  index: number,
+  original: Item,
+  saved: unknown,
+  current: unknown = saved,
+): Item[] | null {
+  const pick = (sheet: unknown) =>
+    (sheet as Record<string, unknown> | null)?.[section]
+  const list = pick(current)
+  const was = pick(saved)
+  if (!Array.isArray(list) || !Array.isArray(was)) return null
+  if (index < 0 || index >= list.length || list.length !== was.length)
+    return null
+  if (JSON.stringify(list[index]) !== JSON.stringify(was[index])) return null
+  return list.map((it, n) => (n === index ? original : (it as Item)))
+}
+
 /** Chiave del campo in `basics.manual_fields` (il comune sta in `location`). */
 export const manualKey = (name: string) =>
   name === "city" ? "location.city" : name
@@ -277,3 +325,33 @@ export const MANUAL_CHOICES: { key: string; label: string }[] = [
   { key: "certificates", label: "Certificato" },
   { key: "basics", label: "Dati personali" },
 ]
+
+const MONTHS = [
+  "gennaio",
+  "febbraio",
+  "marzo",
+  "aprile",
+  "maggio",
+  "giugno",
+  "luglio",
+  "agosto",
+  "settembre",
+  "ottobre",
+  "novembre",
+  "dicembre",
+]
+
+/** «2022-03-15» come «15 marzo 2022» (anche «marzo 2022» e «2022»); ciò che non è una data resta com'è. */
+export function italianDate(value: string | null | undefined): string {
+  if (!value) return ""
+  const m = /^(\d{4})(?:-(\d{2})(?:-(\d{2}))?)?$/.exec(value.trim())
+  if (!m) return value
+  const [, year, month, day] = m
+  if (!month) return year
+  const name = MONTHS[Number(month) - 1]
+  if (!name) return value
+  if (!day) return `${name} ${year}`
+  const d = Number(day)
+  const real = new Date(Date.UTC(Number(year), Number(month) - 1, d))
+  return real.getUTCDate() === d ? `${d} ${name} ${year}` : value
+}

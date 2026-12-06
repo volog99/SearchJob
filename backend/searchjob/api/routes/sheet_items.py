@@ -64,6 +64,14 @@ def update_item(profile_id: uuid.UUID, section: str, index: int, body: ItemEditI
     return save(session, profile, lambda s: manual.update_item(s, section, index, body.before, body.value))
 
 
+@router.post("/profiles/{profile_id}/sheet/{section}/items/{index}/restore", response_model=dict[str, Any])
+def restore_item(profile_id: uuid.UUID, section: str, index: int, body: ItemEditIn, session: SessionDep,
+                 user: CurrentUser) -> dict[str, Any]:
+    """«Annulla» di una modifica: `value` è la voce com'era (con provenienza), `before` quella appena salvata."""
+    profile = get_owned_profile(session, user, profile_id)
+    return save(session, profile, lambda s: manual.restore_item(s, section, index, body.before, body.value))
+
+
 @router.post("/profiles/{profile_id}/sheet/{section}/items/{index}/remove", response_model=dict[str, Any])
 def remove_item(profile_id: uuid.UUID, section: str, index: int, body: ItemRemoveIn, session: SessionDep,
                 user: CurrentUser) -> dict[str, Any]:
