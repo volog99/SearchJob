@@ -113,7 +113,7 @@ def test_the_update_uses_the_branch_the_copy_was_made_from(app: Path) -> None:
     data = json.loads(index.read_text(encoding="utf-8"))
     index.write_text(json.dumps(data | {"ref": "pulizia-x"}), encoding="utf-8")
     output, calls = _run(app)
-    assert calls[0] == "script versione-personale.sh --destinazione SearchJob --ref pulizia-x", output
+    assert calls[0] == "script versione-personale.sh --destinazione SearchJob --ref pulizia-x --ref-salvato", output
     (app.parent / "chiamate.txt").unlink()
     index.write_text(json.dumps(data | {"ref": "--output=x"}), encoding="utf-8")  # mai un'opzione presa dal file
     output, calls = _run(app)
@@ -141,7 +141,9 @@ def test_double_click_file_explains_when_the_folder_is_not_a_personal_copy(tmp_p
 
 @pytest.mark.skipif(os.name != "nt", reason="file .bat: solo Windows")
 @pytest.mark.parametrize(("code", "expected"), [("0", "Fatto. Riapri"), ("4", "non e' stata salvata"),
-                                                ("5", "interrotto a meta'"), ("2", "Aggiornamento non eseguito")])
+                                                ("5", "interrotto a meta'"), ("2", "Aggiornamento non eseguito"),
+                                                ("127", "Aggiornamento non eseguito"),  # uv non trovato
+                                                ("130", "Aggiornamento non eseguito")])  # Ctrl+C
 def test_double_click_file_says_what_really_happened(tmp_path: Path, code: str, expected: str) -> None:
     dev = tmp_path / "sviluppo"
     (dev / "scripts").mkdir(parents=True)

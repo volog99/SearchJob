@@ -17,7 +17,7 @@ if (-not (Get-Command Say -ErrorAction SilentlyContinue)) { function Say([string
 if (-not (Get-Command Fail -ErrorAction SilentlyContinue)) { function Fail([string]$msg) { Write-Host "ERRORE: $msg" -ForegroundColor Red; exit 1 } }
 if (-not (Get-Command Warn -ErrorAction SilentlyContinue)) { function Warn([string]$msg) { Write-Host $msg -ForegroundColor Yellow } }
 
-# Git Bash (non il bash di WSL, che non vede uv e bun di Windows); su Linux e macOS il bash del sistema.
+# Git Bash (non il bash di WSL, che non vede uv e bun di Windows); su Linux (solo la CI) il bash del sistema.
 function Find-Bash {
     if ($env:OS -ne "Windows_NT") { $b = Get-Command bash -ErrorAction SilentlyContinue; if ($b) { return $b.Source }; return $null }
     $places = @()
@@ -49,7 +49,7 @@ function Invoke-PersonalCopyScript([string]$Root, [switch]$Restore) {
     $arguments = @(($script -replace '\\', '/'), "--destinazione", ((Resolve-Path -LiteralPath $Root).Path -replace '\\', '/'))
     # lo stesso ramo con cui è nata la copia, quello su cui l'app conta le novità (updates/check.py); mai un'opzione
     if ($Restore) { $arguments += "--ripristina" }
-    elseif ("$ref" -match '^[A-Za-z0-9][\w./-]{0,99}$') { $arguments += "--ref", "$ref" }
+    elseif ("$ref" -match '^[A-Za-z0-9][\w./-]{0,99}$') { $arguments += "--ref", "$ref", "--ref-salvato" }
     & $bash @arguments | Out-Host
     return $LASTEXITCODE
 }
