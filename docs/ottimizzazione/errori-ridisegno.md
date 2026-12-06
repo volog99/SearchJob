@@ -116,7 +116,7 @@ Colonne: `| # | Errore | Gravità | Fase/Task | Regola applicata |`.
 
 | # | Errore | Gravità | Fase/Task | Regola applicata |
 |---|---|---|---|---|
-| R9c-1 | Test di interfaccia con la rete finta fatta su `globalThis.fetch` e poi su `axios.defaults.adapter`: il client generato usa la sua istanza axios e le richieste uscivano davvero (ECONNREFUSED, «Impossibile contattare il server»). Due giri persi | Basso | R9c | Nei test la rete si finge con `client.setConfig({ adapter })` (e si ripristina in `afterAll`), come in `collegamenti-posta.test.tsx` |
+| R9c-1 | Test di interfaccia con la rete finta fatta su `globalThis.fetch` e poi su `axios.defaults.adapter`: il client generato usa la sua istanza axios e le richieste uscivano davvero (ECONNREFUSED, «Impossibile contattare il server»). Due giri persi | Banale | R9c | Nei test la rete si finge con `client.setConfig({ adapter })` (e si ripristina in `afterAll`), come in `collegamenti-posta.test.tsx` |
 | R9c-2 | La lista dell'incarico chiedeva «Frequenza» e «Limite richieste» modificabili per fonte, ma il backend ha una sola frequenza globale e nessun limite per fonte: disegnarli avrebbe finto un effetto | Medio | R9c | Una colonna o un comando si disegna solo se il backend lo fa davvero; «Quando legge» dice ciò che accade, i comandi mancanti stanno in `docs/design/migliorie/R9c.md` |
 
 ## R10
