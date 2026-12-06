@@ -13,7 +13,9 @@ import {
   activeCount,
   applyFilters,
   changedIds,
+  effective,
   type Filters as FilterState,
+  isDone,
   NO_FILTERS,
   toStates,
 } from "./model"
@@ -49,6 +51,8 @@ function Main({ own }: { own: "carlo" | "capo" }) {
   const [picked, setPicked] = useState<number | null>(null)
   const [filters, setFilters] = useState<FilterState>(loadFilters)
   const [openId, setOpenId] = useState<string | null>(null)
+  // ultima voce aperta: tornando all'elenco si evidenzia e prende il fuoco
+  const [last, setLast] = useState<string | null>(null)
   const [problem, setProblem] = useState<string | null>(null)
   const searchRef = useRef<HTMLInputElement>(null)
   const scroll = useRef(0)
@@ -127,8 +131,10 @@ function Main({ own }: { own: "carlo" | "capo" }) {
     mutationFn: async () =>
       (await CollaudoService.collaudoOpenRound({ body: { nota: null } })).data,
     onSuccess: () => {
+      live.reset()
       setPicked(null)
       setOpenId(null)
+      setLast(null)
       setProblem(null)
       void queryClient.invalidateQueries({ queryKey: [K.collaudo] })
     },
@@ -150,9 +156,15 @@ function Main({ own }: { own: "carlo" | "capo" }) {
   }, [openId])
 
   // tornando all'elenco si riparte dalla stessa posizione
+  // e il fuoco torna sulla voce appena lasciata (da tastiera si riparte da lì)
+  // biome-ignore lint/correctness/useExhaustiveDependencies: solo al ritorno all'elenco
   useEffect(() => {
-    if (openId === null && listRef.current)
-      listRef.current.scrollTop = scroll.current
+    if (openId !== null || !listRef.current) return
+    listRef.current.scrollTop = scroll.current
+    if (last)
+      listRef.current
+        .querySelector<HTMLElement>(`[data-id="${CSS.escape(last)}"]`)
+        ?.focus({ preventScroll: true })
   }, [openId])
 
   if (live.denied)
@@ -210,6 +222,11 @@ function Main({ own }: { own: "carlo" | "capo" }) {
     prev: at > 0 ? order[at - 1].id : null,
     next: at >= 0 && at < order.length - 1 ? order[at + 1].id : null,
   }
+  const nextTodo =
+    at >= 0
+      ? (order.slice(at + 1).find((i) => !isDone(effective(i, states, own)))
+          ?.id ?? null)
+      : null
 
   return (
     <>
@@ -224,8 +241,12 @@ function Main({ own }: { own: "carlo" | "capo" }) {
           viewing={viewing}
           rounds={list}
           readOnly={!isCurrent}
+          nextTodo={nextTodo}
           onBack={() => setOpenId(null)}
-          onNavigate={setOpenId}
+          onNavigate={(id) => {
+            setLast(id)
+            setOpenId(id)
+          }}
           onSaved={(a) => {
             live.record(a)
             void queryClient.invalidateQueries({ queryKey: [K.collaudo] })
@@ -241,6 +262,10 @@ function Main({ own }: { own: "carlo" | "capo" }) {
           states={states}
           readOnly={!isCurrent}
           busy={newRound.isPending}
+          own={own}
+          onShortcut={(colonna, esito) =>
+            setFilters({ ...NO_FILTERS, q: filters.q, colonna, esito })
+          }
           onPick={(n) => setPicked(n === current ? null : n)}
           onNewRound={() => newRound.mutate()}
         >
@@ -269,11 +294,31 @@ function Main({ own }: { own: "carlo" | "capo" }) {
           <b>Capo</b>
         </div>
         {voci.isError ? (
-          <p className="empty" role="alert">
-            {extractErrorMessage(voci.error as Error)}
+          <div className="empty" role="alert">
+            <p>{extractErrorMessage(voci.error as Error)}</p>
+            <button
+              type="button"
+              className="btn"
+              onClick={() => void voci.refetch()}
+            >
+              Riprova
+            </button>
+          </div>
+        ) : voci.isPending ? (
+          <p className="empty" role="status">
+            Carico le voci…
           </p>
-        ) : shown.length === 0 && !voci.isPending ? (
-          <p className="empty">Nessuna voce con questi filtri.</p>
+        ) : shown.length === 0 ? (
+          <div className="empty">
+            <p>Nessuna voce con questi filtri.</p>
+            <button
+              type="button"
+              className="btn"
+              onClick={() => setFilters(NO_FILTERS)}
+            >
+              Azzera filtri
+            </button>
+          </div>
         ) : (
           <GroupList
             groups={groups}
@@ -282,9 +327,10 @@ function Main({ own }: { own: "carlo" | "capo" }) {
             states={states}
             changed={changed}
             filtering={filtering}
-            currentId={null}
+            currentId={last}
             onOpen={(id) => {
               scroll.current = listRef.current?.scrollTop ?? 0
+              setLast(id)
               setOpenId(id)
             }}
           />

@@ -3,7 +3,7 @@
 import { Upload, X } from "lucide-react"
 import { useEffect, useMemo, useRef, useState } from "react"
 
-import { checkShot, imagesOf } from "./model"
+import { checkShotFile, imagesOf } from "./model"
 
 export default function ShotPicker({
   files,
@@ -22,7 +22,7 @@ export default function ShotPicker({
     const good: File[] = []
     let first: string | null = null
     for (const f of incoming) {
-      const bad = checkShot(f)
+      const bad = checkShotFile(f)
       if (bad) first ??= bad
       else good.push(f)
     }
@@ -67,7 +67,7 @@ export default function ShotPicker({
         onDrop={(e) => {
           e.preventDefault()
           setOver(false)
-          add(imagesOf(e.dataTransfer))
+          add(Array.from(e.dataTransfer.files))
         }}
       >
         {files.length > 0 && (

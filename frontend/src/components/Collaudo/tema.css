@@ -566,6 +566,26 @@
 .collaudo .b-bloccata::before {
   background: var(--info);
 }
+.collaudo .chg::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--tx);
+  flex: none;
+}
+.collaudo .chg {
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid var(--line2);
+  border-radius: 999px;
+  height: 18px;
+  padding: 0 6px 0 5px;
+  gap: 4px;
+  margin-left: 6px;
+  font-size: 11px;
+  color: var(--tx2);
+}
 .collaudo .out {
   height: 18px;
   padding: 0 6px 0 5px;
@@ -914,7 +934,7 @@
   padding: 12px;
 }
 
-@media (max-width: 600px) {
+@media (max-width: 440px) {
   .collaudo .row {
     grid-template-columns: 52px minmax(0, 1fr) 28px 28px;
     padding-left: 16px;

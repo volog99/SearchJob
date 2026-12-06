@@ -45,7 +45,7 @@ async function openWindow(page: Page) {
   await entry.click()
   const popup = await opened
   await popup.waitForURL(/\/collaudo$/)
-  await popup.getByRole("heading", { name: "Collaudo SearchJob" }).waitFor()
+  await popup.getByRole("heading", { name: "Collaudo", exact: true }).waitFor()
   await expect(popup.getByTestId("collaudo-conteggio")).toContainText("voci")
   return { popup, round: made.json.numero as number }
 }
@@ -184,6 +184,32 @@ test("un esito scritto via API compare senza ricaricare", async ({ page }) => {
   await expect(popup.getByTestId("collaudo-avanzamento-capo")).toContainText(
     "0/",
   )
+
+  // il conteggio delle attese è una scorciatoia di filtro
+  await popup.getByRole("textbox", { name: "Cerca" }).fill("")
+  await popup
+    .getByRole("button", { name: /Mostra le voci in attesa di Capo/ })
+    .click()
+  await expect(popup.getByTestId("collaudo-conteggio")).toContainText(/^1 di /)
+  await expect(row(popup, "AVV-06")).toBeVisible()
+  await popup.getByRole("button", { name: /Da fare \(/ }).click()
+  await expect(popup.getByRole("button", { name: "Filtri · 2" })).toBeVisible()
+})
+
+test("a 560 px la finestra ha il layout largo del mockup", async ({ page }) => {
+  const { popup } = await openWindow(page)
+  await popup.setViewportSize({ width: 560, height: 820 })
+  await popup.getByRole("textbox", { name: "Cerca" }).fill("AVV-05")
+  // nel layout stretto resterebbero le sole icone: la parola dell'esito si vede
+  await expect(row(popup, "AVV-05").getByText("da fare").first()).toBeVisible()
+  await row(popup, "AVV-05").click()
+  const cols = popup.getByTestId("collaudo-scheda").locator(".cols")
+  await expect(cols.getByRole("region", { name: "Capo" })).toBeVisible()
+  const carlo = await cols.getByRole("region", { name: "Carlo" }).boundingBox()
+  const capo = await cols.getByRole("region", { name: "Capo" }).boundingBox()
+  // affiancate: stessa altezza di partenza, una accanto all'altra
+  expect(Math.abs((carlo?.y ?? 0) - (capo?.y ?? 99))).toBeLessThan(2)
+  expect(capo?.x ?? 0).toBeGreaterThan(carlo?.x ?? 0)
 })
 
 test("un giro nuovo riparte da zero e il vecchio resta in sola lettura", async ({

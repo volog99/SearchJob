@@ -87,7 +87,7 @@ export default function ItemRow({
           <span className="out">{item.esterno}</span>
         )}
         {changed && (
-          <span className="out" title="Cambiata dal giro precedente">
+          <span className="chg" title="Cambiata dal giro precedente">
             cambiata
           </span>
         )}

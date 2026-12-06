@@ -34,5 +34,7 @@ export function useCollaudoStream(
   /** Una prova appena salvata da qui: si vede subito, senza aspettare il flusso. */
   const record = (attempt: CollaudoAttempt) =>
     setStates((s) => applyAttempt(s, attempt))
-  return { states, record, ...live }
+  /** Giro nuovo: gli esiti del vecchio non devono restare sulle voci del nuovo nemmeno per un istante. */
+  const reset = () => setStates({})
+  return { states, record, reset, ...live }
 }

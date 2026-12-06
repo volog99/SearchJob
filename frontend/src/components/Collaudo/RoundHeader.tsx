@@ -6,7 +6,9 @@ import type { CollaudoRound } from "@/client"
 import {
   COLUMN_LABEL,
   COLUMNS,
+  type Column,
   type Item,
+  type OutcomeFilter,
   progress,
   type States,
 } from "./model"
@@ -21,6 +23,8 @@ export default function RoundHeader({
   onNewRound,
   busy,
   readOnly,
+  own,
+  onShortcut,
   children,
 }: {
   rounds: CollaudoRound[]
@@ -31,6 +35,10 @@ export default function RoundHeader({
   onPick: (n: number) => void
   onNewRound: () => void
   busy: boolean
+  /** Colonna di questo server: «Da fare (mia colonna)». */
+  own: Column
+  /** Scorciatoia dai conteggi: filtra per colonna ed esito. */
+  onShortcut: (column: Column, esito: OutcomeFilter) => void
   readOnly: boolean
   children: ReactNode
 }) {
@@ -38,7 +46,7 @@ export default function RoundHeader({
   return (
     <div className="top">
       <div className="giro">
-        <h1>Collaudo SearchJob</h1>
+        <h1>Collaudo</h1>
         <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
           {viewing && (
             <label className="sel">
@@ -129,16 +137,36 @@ export default function RoundHeader({
                 <span className="num">
                   {p.done}/{p.total}
                 </span>
-                <span className="e">
+                <button
+                  type="button"
+                  className="e linkb"
+                  title={`Mostra i difetti di ${COLUMN_LABEL[c]}`}
+                  onClick={() => onShortcut(c, "difetto")}
+                >
                   <X aria-hidden className="ic" /> {p.defects} difetti
-                </span>
-                <span className="w">
+                </button>
+                <button
+                  type="button"
+                  className="w linkb"
+                  title={`Mostra le voci in attesa di ${COLUMN_LABEL[c]}`}
+                  onClick={() => onShortcut(c, "attesa")}
+                >
                   <Pause aria-hidden className="ic" /> {p.waiting}
-                </span>
+                </button>
               </span>
             </div>
           )
         })}
+      {viewing && !readOnly && (
+        <button
+          type="button"
+          className="btn"
+          style={{ width: "max-content" }}
+          onClick={() => onShortcut(own, "da_fare")}
+        >
+          Da fare ({COLUMN_LABEL[own]}, la mia colonna)
+        </button>
+      )}
       {children}
     </div>
   )

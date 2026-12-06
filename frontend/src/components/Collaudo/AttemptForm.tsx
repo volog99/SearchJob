@@ -1,7 +1,7 @@
 // Segnare una prova (solo la colonna di questo server): esito, gravità, causa, titolo, PR, nota, screenshot. Nessun
 // campo è obbligatorio, tranne scegliere l'esito. Gli screenshot si caricano al salvataggio, poi si scrive la prova.
 import { Ban, Check, Pause, SkipForward, X } from "lucide-react"
-import { type ComponentType, useState } from "react"
+import { type ComponentType, useRef, useState } from "react"
 
 import {
   type CollaudoAttempt,
@@ -30,6 +30,7 @@ export default function AttemptForm({
   inizio,
   others,
   onSaved,
+  hasNext,
   onCancel,
 }: {
   voce: string
@@ -38,7 +39,9 @@ export default function AttemptForm({
   dopoPr: number | null
   inizio: string | null
   others: string[]
-  onSaved: (a: CollaudoAttempt) => void
+  onSaved: (a: CollaudoAttempt, next: boolean) => void
+  /** C'è un'altra voce da fare dopo questa: compare «Salva e vai alla prossima». */
+  hasNext: boolean
   onCancel: () => void
 }) {
   const [esito, setEsito] = useState<Esito | null>(null)
@@ -52,17 +55,24 @@ export default function AttemptForm({
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
-  const save = async () => {
+  // gli screenshot già caricati in un tentativo andato male non si ricaricano
+  const uploaded = useRef(new Map<File, string>())
+  const save = async (next = false) => {
     if (!esito || busy) return
     setBusy(true)
     setError(null)
     try {
       const names: string[] = []
       for (const file of files) {
-        const r = await CollaudoService.collaudoScreenshot({
-          body: { file, voce, colonna },
-        })
-        names.push(r.data.nome)
+        let name = uploaded.current.get(file)
+        if (!name) {
+          const r = await CollaudoService.collaudoScreenshot({
+            body: { file, voce, colonna },
+          })
+          name = r.data.nome
+          uploaded.current.set(file, name)
+        }
+        names.push(name)
       }
       const prNumber = Number.parseInt(pr.replace(/\D/g, ""), 10)
       const { data } = await CollaudoService.collaudoRecord({
@@ -86,7 +96,7 @@ export default function AttemptForm({
           motivo,
         },
       })
-      onSaved(data)
+      onSaved(data, next)
     } catch (e) {
       setError(extractErrorMessage(e as Error))
       setBusy(false)
@@ -225,6 +235,16 @@ export default function AttemptForm({
         <button type="button" className="btn g" onClick={onCancel}>
           Annulla
         </button>
+        {hasNext && (
+          <button
+            type="button"
+            className="btn"
+            disabled={!esito || busy}
+            onClick={() => void save(true)}
+          >
+            Salva e vai alla prossima da fare
+          </button>
+        )}
         <button type="submit" className="btn p" disabled={!esito || busy}>
           {busy ? "Salvo…" : "Salva prova"}
         </button>

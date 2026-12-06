@@ -25,3 +25,24 @@ o E2E (`frontend/tests/collaudo.spec.ts`, eseguito dalla CI).
 | Anteprima dell'immagine | Icona disegnata | Immagine vera: le miniature si leggono con il client generato (che manda il token) e un indirizzo locale `blob:` | La rotta degli screenshot vuole l'amministratore: un `<img src>` diretto non manda l'intestazione | E2E «miniatura» e «vista grande» |
 | Gancio del flusso | Piano: `useLiveStream<T>(path, {onEntry, onReset}) -> {connected}` | `useLiveStream<T>({open, entryEvent, onEntry, onReset, onClear}) -> {connected, denied, deny}` | Il client generato non si chiama con un percorso ma con la funzione del servizio; il Monitor ha bisogno anche di `denied` e `deny` per il suo comportamento invariato | `monitor.test.tsx` invariato e verde |
 | Avvisi (toaster) | — | Spenti anche in `/collaudo` | Come nel Monitor: coprirebbero la testata di una finestra piccola; gli errori si mostrano dove nascono | unitario `app-toaster.test.tsx` |
+
+## Correzioni dopo la revisione e la critica indipendente (PR #145)
+
+| Cosa | Com'era | Cosa ho fatto | Perché | Prova |
+|---|---|---|---|---|
+| Soglia del layout compatto (critica 1) | `@media (max-width: 600px)`: la finestra si apre a 560 px e restava sempre stretta (solo icone, colonne una sotto l'altra) | Soglia a 440 px | A 560 px la finestra deve essere come nel mockup | E2E «a 560 px la finestra ha il layout largo» (parola dell'esito visibile, Carlo e Capo affiancate) |
+| Conteggi difetti e attese (critica 3) | Testo | Pulsanti che filtrano per colonna ed esito; aggiunto «Da fare (mia colonna)»; «Azzera filtri» nello stato vuoto | Un clic per il compito più frequente | E2E «esito scritto via API» |
+| Ritorno all'elenco (critica 4) | Nessuna evidenziazione, fuoco perso | L'ultima voce aperta è evidenziata e riprende il fuoco | Da tastiera si riparte da dove si era | nessuna automatica: da verificare nella prova reale |
+| «Salva e vai alla prossima da fare» (critica 5) | Solo «Salva prova» | Pulsante nel modulo, se c'è una voce da fare dopo (nell'ordine dei filtri) | Meno clic su 775 voci | nessuna automatica: da vedere nella prova reale |
+| «cambiata» (critica 6) | Stessa classe di INVIO/CANC (pallino rosso) | Classe `chg` con pallino neutro, come nel mockup | Non deve sembrare un pericolo | grafica, a occhio |
+| Testi (critica 9) | «Senza Inizia prova l'inizio è stimato» e «Sola lettura» su ogni voce; titolo «Collaudo SearchJob» | Tolta la prima frase (falsa: il modulo si apre solo da «Inizia prova»); «Sola lettura» solo se la colonna è vuota; titolo «Collaudo» come nel mockup | Testi falsi o ripetuti | E2E (titolo) |
+| Elenco (critica 10, in parte) | Nessun «Carico…», errore delle voci senza «Riprova» | Aggiunti «Carico le voci…» e «Riprova» | Poco costo | nessuna automatica |
+| Tasti nella scheda (revisione 1) | Esc e Alt+frecce agivano anche con il modulo aperto | Ignorati con il modulo o la vista grande aperti; `preventDefault` su Alt+frecce | Una prova scritta a metà non si perde | unitario `collaudo-flusso.test.tsx` |
+| Giro nuovo (revisione 3) | Gli esiti del giro vecchio restavano fino al rinfresco | `reset()` degli esiti al successo del «Nuovo giro» | Nessun esito vecchio sulle voci nuove | unitario «reset» |
+| Screenshot (revisione 4 e 5) | Si ricaricavano a ogni nuovo tentativo; filtro `image/*` | Nomi già caricati ricordati per file; solo PNG, JPEG, WebP, con messaggio sui file scartati | Niente doppioni sul server; messaggio chiaro | unitario «oltre 10 MB serve un messaggio» (tipo e dimensione) |
+
+Non applicati (costo o rischio non giustificati in questa PR; da riprendere se la prova reale li chiede):
+- **Critica 5, tasti 1-5 e Ctrl+Invio**: scorciatoie nuove da scrivere e da insegnare; «Salva e vai alla prossima» copre il caso comune.
+- **Critica 7 (Monitor con limite «Mostra tutte»)**: già motivato sopra, il riquadro scorre.
+- **Critica 8 (celle cliccabili)**: vanno tenute fuori dall'ordine del Tab, con un test di tastiera; idea per dopo.
+- **Critica 10, `aria-label` della riga senza gli esiti e clic sul gruppo con filtro attivo**: da valutare con un lettore di schermo vero.

@@ -218,3 +218,10 @@ export const checkShot = (file: File): string | null =>
   file.size > MAX_SHOT_BYTES
     ? "L'immagine supera i 10 MB: riduci lo screenshot e riprova."
     : null
+
+const SHOT_TYPES = ["image/png", "image/jpeg", "image/webp"]
+/** Come `checkShot`, ma prima controlla il tipo: il server accetta solo PNG, JPEG e WebP. */
+export const checkShotFile = (file: File): string | null =>
+  !SHOT_TYPES.includes(file.type)
+    ? `«${file.name}» non è un PNG, un JPEG o un WebP: scartato.`
+    : checkShot(file)

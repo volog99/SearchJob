@@ -44,6 +44,7 @@ export default function ItemSheet({
   group,
   neighbours,
   ids,
+  nextTodo,
   states,
   own,
   viewing,
@@ -58,6 +59,8 @@ export default function ItemSheet({
   neighbours: { prev: string | null; next: string | null }
   /** Id di tutte le voci del giro (per «Bloccata da quale voce»). */
   ids: string[]
+  /** Prossima voce da fare nella colonna di questo server (dopo questa, nell'ordine dei filtri). */
+  nextTodo: string | null
   states: States
   own: Column
   viewing: CollaudoRound
@@ -82,16 +85,20 @@ export default function ItemSheet({
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (viewer) return
+      // con la vista grande o il modulo aperti i tasti non fanno nulla: una prova scritta a metà non si perde
+      if (viewer || writing) return
       if (e.key === "Escape") onBack()
-      else if (e.altKey && e.key === "ArrowRight" && neighbours.next)
+      else if (e.altKey && e.key === "ArrowRight" && neighbours.next) {
+        e.preventDefault()
         onNavigate(neighbours.next)
-      else if (e.altKey && e.key === "ArrowLeft" && neighbours.prev)
+      } else if (e.altKey && e.key === "ArrowLeft" && neighbours.prev) {
+        e.preventDefault() // senza, il browser torna alla pagina prima
         onNavigate(neighbours.prev)
+      }
     }
     window.addEventListener("keydown", onKey)
     return () => window.removeEventListener("keydown", onKey)
-  }, [viewer, neighbours, onBack, onNavigate])
+  }, [viewer, writing, neighbours, onBack, onNavigate])
 
   const state = states[item.id]
   const all = COLUMNS.map((c) => state?.[c]).filter(
@@ -211,10 +218,12 @@ export default function ItemSheet({
             inizio={writing.inizio}
             others={ids}
             onCancel={() => setWriting(null)}
-            onSaved={(a) => {
+            hasNext={nextTodo !== null}
+            onSaved={(a, next) => {
               setWriting(null)
               setChosen(a.prova)
               onSaved(a)
+              if (next && nextTodo) onNavigate(nextTodo)
             }}
           />
         </>

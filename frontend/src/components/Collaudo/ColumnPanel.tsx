@@ -137,15 +137,9 @@ export default function ColumnPanel({
             <Play aria-hidden className="ic" />
             {label}
           </button>
-          {!attempt && (
-            <span className="when">
-              Senza «Inizia prova» l'inizio è stimato: salvataggio meno 2
-              minuti.
-            </span>
-          )}
         </>
       )}
-      {!own && (
+      {!own && !attempt && (
         <span className="when">
           Sola lettura: la scrive l'altra installazione.
         </span>

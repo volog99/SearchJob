@@ -19,6 +19,7 @@ import {
   applyFilters,
   changedIds,
   checkShot,
+  checkShotFile,
   type Filters,
   imagesOf,
   isDone,
@@ -292,6 +293,10 @@ describe("incolla", () => {
     Object.defineProperty(big, "size", { value: 11 * 1024 * 1024 })
     expect(checkShot(big)).toContain("10 MB")
     expect(checkShot(png())).toBeNull()
+    // solo PNG, JPEG e WebP, con il nome del file scartato nel messaggio
+    expect(checkShotFile(png())).toBeNull()
+    const gif = new File(["x"], "a.gif", { type: "image/gif" })
+    expect(checkShotFile(gif)).toContain("a.gif")
   })
 
   test("un'immagine incollata aggiunge l'anteprima, il testo si ignora", () => {
