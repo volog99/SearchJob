@@ -262,3 +262,11 @@ servono sia ai form sia all'assistente.
 ## Ricerche successive
 - Fase 9–10: `docs/riuso/2026-11-10-ricerca-fase-9.md`.
 - Fase 11 (CV per i filtri ATS, lettura di documenti e foto): `docs/riuso/2026-11-11-ricerca-cv-documenti.md`.
+
+## File tolti da `third_party/` nella pulizia (06/12/2026)
+I pezzi già adattati restano nel codice; il sorgente originale è nella storia di git (PR di pulizia, tappa 6). Tolti:
+`full-stack-fastapi-template` (tranne LICENSE, SOURCE.md e `frontend/src/index.css`), `react-dnd-kit-tailwind-shadcn-ui`,
+`mrzmini/mrzmini/*`, `mini-swe-agent/src/*`, `Jobs_Applier_AI_Agent_AIHawk` `plugins/*.md`, `plugins.py` e `secret.py`
+(le guide per ATS si riprendono dalla storia di git se si riparte con la compilazione dei moduli), `ai-job-search`
+`03-writing-style.md`, `06-cover-letter-templates.md`, `commands/apply.md` e `rank.md`, e alcuni file mai adattati di
+`career-ops`, `Resume-Matcher` e `job-ops`. Le righe sopra che li nominano valgono come indicazione di origine.

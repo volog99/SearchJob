@@ -12,7 +12,7 @@ from searchjob import catalog
 from searchjob.catalog import UserSite
 from searchjob.jobs import site_survey
 from searchjob.jobs.find_sources import Activation
-from searchjob.jobs.models import Source
+from searchjob.jobs.models import Source, clear_off_state
 
 AGENCY = "agency"
 
@@ -53,6 +53,7 @@ def activate_adapter(session: Session, profile_id: Any, address: str, adapter: s
             names.append(key)  # spenta con un elenco: le agenzie già scelte restano
         if names is not None:
             source.config = {**source.config, "agenzie": names}
+    clear_off_state(source)
     source.status = "attiva"
     session.add(source)
     session.commit()

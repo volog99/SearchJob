@@ -84,3 +84,9 @@ Totale B: **110 file, 15 970 righe, 0,94 MB** (con B10 e B7 conservati: meno 21 
   non committati.
 - Il conteggio dei file «citati» di `third_party/` è prudente: una cartella citata per intero (`...jobspy/*`, `plugins/*.md`)
   conta come citata.
+
+## Esito della cancellazione (06/12/2026)
+Cancellati A (tranne `docs/prove/stabilizzazione.md`, voce aperta in roadmap) e i B approvati da Carlo. Tenuti: spec B1 e
+`searchjob-design`; `career-ops/fonts/` e `modes/it/interview/*`, `Resume-Matcher` `writing.py`, `job-ops` `scorer.ts` e
+onboarding, `autoply` (citati dalla mappa del riuso); `ai-job-search` 04, 05, 07, 08; JobSpy e `comuni-italiani`.
+Il commento di `Board.tsx` resta (PR #170 lo modifica).

@@ -10,10 +10,10 @@ Com'è fatto il sistema: [`architettura.md`](architettura.md). Regole: [`../AGEN
 - **Fatto:**
   - fasi 1–11 e i piani successivi: miglioramento, rifacimento grafico, lavori rimandati, profilo a mano,
     qualità e velocità, avvio senza password;
-  - piano [Stabilizzazione e contratti](superpowers/plans/2026-12-02-stabilizzazione.md), S1–S6 chiuse il
-    03/12/2026 (retrospettiva in `ottimizzazione/stabilizzazione.md`);
-  - piano [Otto funzioni + connettori e carriera](superpowers/plans/2026-11-12-otto-funzioni.md), T0–T17 unite
-    (T6–T17 il 03/12/2026, PR #17–#33; retrospettiva in `ottimizzazione/otto-funzioni-retrospettiva.md`);
+  - piano «Stabilizzazione e contratti», S1–S6 chiuse il 03/12/2026 (piano e retrospettiva tolti dal repo nella
+    pulizia: vedi la storia di git, PR #6, #7, #8, #24, #35);
+  - piano «Otto funzioni + connettori e carriera», T0–T17 unite (T6–T17 il 03/12/2026, PR #17–#33; piano e
+    retrospettiva tolti dal repo nella pulizia: vedi la storia di git);
   - piano [Estrazione locale con NuExtract](superpowers/plans/2026-12-03-estrazione-locale.md), E0–E4 chiuse il
     04/12/2026 (PR #40–#45; retrospettiva in `ottimizzazione/estrazione-locale.md`);
   - piani [JS e formati](superpowers/plans/2026-12-04-js-formati.md) (J0–J7 e J7-bis) e [Provider AI liberi](superpowers/plans/2026-12-04-provider-ai-liberi.md)
@@ -57,7 +57,7 @@ Com'è fatto il sistema: [`architettura.md`](architettura.md). Regole: [`../AGEN
     senza browser). **Restano:** non visti dal vivo una riga AI nella finestra, scoperta, aziende, link, import, ripiego
     e affinità; tre difetti (valutazione fallita data «fatto», avviso di riconnessione sopra l'intestazione, contatore
     in alto in ritardo); `errori-monitor-*.md` li riunisce il blocco di collaudo;
-  - Fonti-mappa (05/12/2026), piano [`fonti-mappa`](superpowers/plans/2026-12-05-fonti-mappa.md) chiuso:
+  - Fonti-mappa (05/12/2026), piano `fonti-mappa` chiuso (piano tolto dal repo nella pulizia, vedi la storia di git):
     - F0 (#104): licenza AGPL-3.0;
     - F2 (#106): catalogo «aziende italiane per ATS» (Stapply, CC0) e ricerca per nome in «Aggiungi a mano»; il
       catalogo completo generato dal capo il 05/12 e committato (1325 voci); opzione `--si`; aziende Manatal
@@ -96,7 +96,7 @@ Com'è fatto il sistema: [`architettura.md`](architettura.md). Regole: [`../AGEN
     (andata a capo dentro `newline="\n"`) e la tabella spezzata da una riga vuota.
 
 ## Prossimi passi (in ordine)
-- [x] Inventario dei problemi: `ottimizzazione/inventario-2026-12-02.md`.
+- [x] Inventario dei problemi (2026-12-02; file tolto nella pulizia, vedi la storia di git, PR #6).
 - [x] Stabilizzazione S1–S6: PR #13 CI più veloce, #15 E2E robusti e bacheca, #14 pulizia, #16 scanner E2E,
   #21 chiusura di S5, #24 S6 documenti, #25 E2E sull'interfaccia compilata, #28 ripristino robusto; poi
   #31 test MCP ed E2E connettori non più casuali e #34 privacy nel server MCP.

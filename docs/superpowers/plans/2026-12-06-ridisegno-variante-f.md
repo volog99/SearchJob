@@ -259,7 +259,7 @@ Ogni tappa ha l'ora di inizio e l'ora di fine prevista, lette con `date`; se una
 |---|---|---|---|---|
 | R8b (giri di correzione) | 06/12 16:20 | 06/12 19:00 | | |
 | R9b (giri di correzione) | 06/12 16:05 | 06/12 19:15 | | |
-| R9c | 06/12 19:15 | 06/12 23:30 | | |
+| R9c (prima parte) | 06/12 16:41 | 06/12 23:30 | 06/12 17:05 | |
 | R9d | 06/12 17:45 | 06/12 23:00 | | |
 | R10 | 06/12 23:30 | 07/12 04:00 | | |
 | CI veloce (PR fuori tappa: bozza 1 giro, pronta 3 giri, E2E in 3 parti) | 06/12 16:47 | 06/12 18:30 | FINE | |

@@ -1,4 +1,5 @@
-# Adattato da mrzmini (third_party/mrzmini, MIT) — porting di PassportEye
+# Adattato da mrzmini 0.3.3 (PyPI, MIT, copiato il 2026-11-08; licenza e origine in third_party/mrzmini/LICENSE
+# e SOURCE.md; il sorgente originale è nella storia di git) — porting di PassportEye
 '''
 mrzmini: a minimal-footprint reimplementation of PassportEye's MRZ
 detection and reading pipeline.

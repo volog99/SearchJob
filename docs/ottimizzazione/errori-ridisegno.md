@@ -112,6 +112,7 @@ Colonne: `| # | Errore | Gravità | Fase/Task | Regola applicata |`.
 | R8b-7 | `PUT interview/details` sostituiva tutti i campi: salvare solo l'esito cancellava le note | Grave | R8b | Un PUT parziale aggiorna solo i campi inviati (`model_fields_set`); per cancellare si manda `null` esplicito [controllata da `test_r8b.py::test_interview_kind_and_outcome`] |
 | R8b-8 | La pagina del colloquio leggeva i contatti da una route che rifiuta le candidature non in stato «offerta»: toast di errore a ogni apertura | Medio | R8b | Una route riusata da un'altra pagina si prova con lo stato di quella pagina, non solo con quello per cui è nata [controllata da `test_api.py::test_contacts_also_for_an_interview`] |
 | R8b-9 | Un testo che invita a scrivere un dato («Scrivi la RAL…») senza un campo dove scriverlo, e riquadri vuoti senza azione | Medio | R8b | Regola di Carlo: nessun pulsante o riquadro morto; ogni istruzione ha il campo, ogni vuoto un'azione concreta [controllata da `colloquio-offerta-r8b.test.tsx`: RAL, «Prepara», «Collega un'AI»] |
+| R8b-10 | Biome stampa avvisi (noUselessFragments, noAccumulatingSpread, soppressione inutile, noTemplateCurlyInString) ma il giro non va in rosso: `main` pareva «rosso nel lint» senza esserlo (il lint passa, mypy 270 su base 270); il rosso vero del giro di #175 erano 2 E2E su Windows con `ERR_NO_BUFFER_SPACE` (instabilità del runner) | Banale | R8b | Un avviso di biome nel log della PR si corregge prima del merge, come un errore; un rosso si legge dal passo che fallisce (`gh run view --log-failed`), non dal testo del log [scritta: il lint resta tollerante con gli avvisi, che sono idee e non errori] |
 
 ## R9
 
@@ -138,6 +139,15 @@ Colonne: `| # | Errore | Gravità | Fase/Task | Regola applicata |`.
 | R9b-7 | Tre guardie nuove (filtro per proprietario del registro cloud, filtro della console, esclusione dei campi interni all'import) non erano in `mutazioni.py` | Medio | R9b | Ogni guardia di sicurezza o privacy entra in GUARDS nella stessa PR [controllata da `scripts/mutazioni.py`] |
 | R9b-8 | Un giro completo di `mutazioni.py` lanciato in locale e interrotto ha lasciato due file di produzione mutati (`collaudo/key.py`, `quicksearch/sections.py`) e una copia `.mutazione` | Medio | R9b | In locale si lanciano solo le guardie nuove (`m.run(m.GUARDS[:n])`); dopo ogni interruzione `git status` e `git checkout` dei file toccati [scritta: dipende da come si ferma il processo] |
 
+## R9c
+
+| # | Errore | Gravità | Fase/Task | Regola applicata |
+|---|---|---|---|---|
+| R9c-1 | Test di interfaccia con la rete finta fatta su `globalThis.fetch` e poi su `axios.defaults.adapter`: il client generato usa la sua istanza axios e le richieste uscivano davvero (ECONNREFUSED, «Impossibile contattare il server»). Due giri persi | Banale | R9c | Nei test la rete si finge con `client.setConfig({ adapter })` (e si ripristina in `afterAll`), come in `collegamenti-posta.test.tsx` |
+| R9c-2 | La lista dell'incarico chiedeva «Frequenza» e «Limite richieste» modificabili per fonte, ma il backend ha una sola frequenza globale e nessun limite per fonte: disegnarli avrebbe finto un effetto | Medio | R9c | Una colonna o un comando si disegna solo se il backend lo fa davvero; «Quando legge» dice ciò che accade, i comandi mancanti stanno in `docs/design/migliorie/R9c.md`; lo controlla `frontend/tests/unit/fonti-tabella.test.ts` (test «quando legge») |
+| R9c-3 | «Annulla» dell'interruttore rimandava sempre «attiva» e il backend azzerava `last_error`: spegnere e riaccendere una ricetta rotta la rendeva «attiva» e spariva «Reimpara». Il toast «Salvato» partiva prima della risposta: con un errore comparivano «Salvato» ed errore insieme | Medio | R9c (revisione) | Spegnere non ripara: il backend ricorda stato e motivo (`config.spenta_da`) e li rimette alla riaccensione; il toast «Salvato» con «Annulla» solo in `onSuccess`, e «Annulla» rimette lo stato di prima (`fonti-interruttori.test.tsx`, `test_switch_off_and_on_keeps_what_needs_fixing`) |
+| R9c-4 | «Avvisi email» accesa senza posta collegata mostrava «In coda»: prometteva una lettura impossibile | Medio | R9c (critico) | Uno stato dice solo ciò che può succedere: senza posta «Da configurare» (`rowState(s, { mail })`, `fonti-tabella.test.ts`) |
+
 ## R10
 
 ## palette
@@ -145,3 +155,4 @@ Colonne: `| # | Errore | Gravità | Fase/Task | Regola applicata |`.
 | # | Errore | Gravità | Fase/Task | Regola applicata |
 |---|---|---|---|---|
 | P-1 | La palette teneva i risultati del server della query vecchia (`keepPreviousData`) mentre arrivava la nuova, e la query parte 150 ms dopo l’ultimo tasto: scrivendo «assistente» e premendo subito Invio si apriva «Impostazioni › Account e sicurezza» (risultato di «ass») | Medio | palette | Un elenco che resta a schermo mentre i dati si aggiornano si mostra solo se appartiene al testo scritto adesso (`hitsFor`), mai solo perché è «l’ultimo arrivato» [controllata da `palette-firma.test.tsx` e da `palette.spec.ts`] |
+| R9c-1 | Spegnere due volte una fonte già spenta (doppio clic, retry) cancellava `spenta_da`: riaccesa, la ricetta rotta sembrava sana. `relearn` e l'attivazione agenzie lasciavano uno `spenta_da` vecchio; `spenta_da` usciva nell'API | Medio | R9c | Uno stato interno salvato per ripristinare si conserva a ogni scrittura ripetuta, si azzera dove lo stato viene riscritto (`clear_off_state`) e non esce dall'API (`SourceOut`) [controllata da `test_sources_base.py`] |
