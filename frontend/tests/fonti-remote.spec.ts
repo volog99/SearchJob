@@ -8,6 +8,7 @@ test("le fonti da remoto ci sono e sono spente finché non le accendi", async ({
 }) => {
   await page.goto("/annunci")
   await page.getByRole("tab", { name: /Fonti/ }).click()
+  await page.getByRole("button", { name: "Mostra", exact: true }).click()
   for (const name of ["Arbeitnow", "Remotive", "Remote OK"]) {
     const toggle = page.getByRole("switch", {
       name: new RegExp(`Leggi ${name}`),
@@ -20,6 +21,7 @@ test("le fonti da remoto ci sono e sono spente finché non le accendi", async ({
 test("EURES e le fonti remote nuove sono accese di serie", async ({ page }) => {
   await page.goto("/annunci")
   await page.getByRole("tab", { name: /Fonti/ }).click()
+  await page.getByRole("button", { name: "Mostra", exact: true }).click()
   for (const name of [
     "EURES",
     "Jobicy",

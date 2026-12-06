@@ -21,3 +21,6 @@ backend/searchjob/frontend/
 .test-searchjob.db*
 # Copie dell'originale di scripts/mutazioni.py
 *.mutazione
+
+# Log del server MCP di Playwright
+.playwright-mcp/
