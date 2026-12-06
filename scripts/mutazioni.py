@@ -176,6 +176,15 @@ GUARDS = [
     Guard("finestra-collaudo-f4", "../scripts/collaudo.py",
           '"nota": "",', '"nota": str(((st or {}).get("carlo") or {}).get("nota") or ""),',
           "tests/scripts/test_collaudo_cli.py::test_pubblica_schema_and_no_spy"),
+    # R6: Duplica ed Elimina solo sulle versioni del proprio profilo; «Rendi più concreto» non inventa fatti
+    Guard("errori-r6", "searchjob/cv/versions.py",
+          "return cv if cv is not None and cv.profile_id == profile.id else None", "return cv",
+          "tests/api/routes/test_cv_versions.py::test_version_of_another_profile_is_not_found"),
+    Guard("errori-r6", "searchjob/cv/enrich.py",
+          "if any(p.search(text) and not p.search(source) for p in _FACTS):", "if False:",
+          "tests/cv/test_enrich.py::test_concrete_point_with_invented_words_is_not_written"),
+    Guard("errori-r6", "searchjob/cv/enrich.py", "            if word not in said:", "            if False:",
+          "tests/cv/test_enrich.py::test_concrete_point_with_invented_words_is_not_written"),
     # R4: l'età dell'utente non entra nei «gaps» (viaggiano con il resto dell'analisi)
     Guard("errori-r4", "searchjob/jobs/age_limit.py", "controlla il limite d'età indicato.\"",
           "controlla il limite d'età indicato (ne hai {age}).\"",

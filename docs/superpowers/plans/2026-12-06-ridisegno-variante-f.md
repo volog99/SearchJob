@@ -226,7 +226,7 @@ Con questa assegnazione R5/R6/R7 e R8/R9 non hanno file scritti da due tappe.
 | R3 | #152 | fatta: componenti base (voto, livelli, Box, avvisi), soglia come voto, «Da solo», criteri a 4 livelli; critico in `docs/design/migliorie/R3.md` |
 | R4 | #156 | fatta: voto negli Annunci e nel dettaglio, Salva con Annulla per annuncio, Pannello e Statistiche, mappa, limite d'età; critico in `docs/design/migliorie/R4.md` (barra filtri e righe → R5, agenda e Spesa AI → R9, Candidati → R8) |
 | R5 | — | — |
-| R6 | — | — |
+| R6 | #160 | fatta: CV con sezioni nuove, lingue QCER, 1-2 pagine, «Per stampare», TXT, versioni (Duplica, Elimina), ATS con un clic, «Rendi più concreto» con guardia di fedeltà, «Ingrandisci»; critico in `docs/design/migliorie/R6.md` (segnaposto e «risposta tua» → R7, adatta e usa → R8, contatori → R10) |
 | R7 | — | — |
 | R8 | — | — |
 | R9 | — | — |

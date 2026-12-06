@@ -1,5 +1,5 @@
 import uuid
-from typing import Literal
+from typing import Any, Literal
 
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
@@ -24,7 +24,7 @@ router = APIRouter(tags=["cv"])
 
 
 class CvIn(BaseModel):
-    style: Literal["ats", "moderno", "europass"] = "moderno"
+    style: Literal["ats", "moderno", "europass", "stampa"] = "moderno"
     lang: Literal["it", "en"] = "it"
 
 
@@ -81,6 +81,6 @@ class CvStatus(BaseModel):
 
 
 @router.get("/profiles/{profile_id}/cv/status", response_model=CvStatus)
-def status(profile_id: uuid.UUID, session: SessionDep, user: CurrentUser) -> dict:
+def status(profile_id: uuid.UUID, session: SessionDep, user: CurrentUser) -> dict[str, Any]:
     """L'ultimo CV generale e se la scheda è cambiata dopo («Visualizza CV», «non aggiornato»)."""
     return cv_status(session, get_owned_profile(session, user, profile_id))
