@@ -7,10 +7,12 @@ from pydantic import BaseModel
 from sqlmodel import Session, col, select
 
 from searchjob.api.deps import CurrentUser
+from searchjob.core import tasks
 from searchjob.core.db import engine
 from searchjob.core.task_labels import label_of
 from searchjob.core.tasks import Task, requeue
 from searchjob.documents.models import Document
+from searchjob.jobs import search
 from searchjob.profiles.models import Profile
 
 router = APIRouter(prefix="/tasks", tags=["tasks"])
@@ -69,6 +71,80 @@ def active_tasks(user: CurrentUser) -> list[TaskOut]:
 @router.get("/{task_id}", response_model=Task)
 def get_task(task_id: uuid.UUID, user: CurrentUser) -> Task:
     return _visible_task(task_id, user)
+
+
+POSTPONE = timedelta(hours=1)
+
+
+def _search_task(task_id: uuid.UUID, user: CurrentUser) -> Task:
+    """Fermare, rimandare e far partire subito valgono solo per la ricerca degli annunci."""
+    task = _visible_task(task_id, user)
+    if task.kind != "search.run":
+        raise HTTPException(409, "Si può fermare o rimandare solo la ricerca degli annunci")
+    return task
+
+
+def _profile_of(task: Task) -> uuid.UUID | None:
+    try:
+        return uuid.UUID(str(task.payload.get("profile_id")))
+    except ValueError:
+        return None
+
+
+@router.post("/{task_id}/stop", response_model=Task)
+def stop_task(task_id: uuid.UUID, user: CurrentUser) -> Task:
+    """F15 «Ferma la ricerca»: in coda non parte più; in corso smette alla prossima fonte e tiene gli annunci già
+    raccolti e valutati. Una ricerca già finita non si ferma."""
+    task = _search_task(task_id, user)
+    with Session(engine) as s:
+        if task.status == "queued":
+            row = s.get(Task, task_id)
+            if row is not None and row.status == "queued":
+                row.status, row.progress, row.detail = "done", 100, "Fermata prima di partire"
+                row.result, row.updated_at = {"fermata": True}, datetime.now(UTC)
+                s.add(row)
+                s.commit()
+                s.refresh(row)
+                return row
+        elif task.status == "running" and (profile_id := _profile_of(task)):
+            search.request_stop(profile_id)
+            return task
+    raise HTTPException(409, "La ricerca è già finita")
+
+
+@router.post("/{task_id}/postpone", response_model=Task)
+def postpone_task(task_id: uuid.UUID, user: CurrentUser) -> Task:
+    """F15 «Rimanda di un'ora»: una ricerca in coda parte tra un'ora; una in corso si ferma (tiene quanto raccolto)
+    e se ne mette in coda una nuova tra un'ora. Si annulla con «Parti ora» (`/run-now`)."""
+    task = _search_task(task_id, user)
+    with Session(engine) as s:
+        if task.status == "queued":
+            row = s.get(Task, task_id)
+            if row is not None and row.status == "queued":
+                row.run_after, row.updated_at = datetime.now(UTC) + POSTPONE, datetime.now(UTC)
+                s.add(row)
+                s.commit()
+                s.refresh(row)
+                return row
+        elif task.status == "running" and (profile_id := _profile_of(task)):
+            search.request_stop(profile_id)
+            return tasks.submit("search.run", dict(task.payload), delay=POSTPONE.total_seconds())
+    raise HTTPException(409, "La ricerca è già finita")
+
+
+@router.post("/{task_id}/run-now", response_model=Task)
+def run_now(task_id: uuid.UUID, user: CurrentUser) -> Task:
+    """Annulla «Rimanda»: la ricerca in coda parte subito."""
+    _search_task(task_id, user)
+    with Session(engine) as s:
+        row = s.get(Task, task_id)
+        if row is None or row.status != "queued":
+            raise HTTPException(409, "La ricerca è già partita o finita")
+        row.run_after, row.updated_at = datetime.now(UTC), datetime.now(UTC)
+        s.add(row)
+        s.commit()
+        s.refresh(row)
+        return row
 
 
 @router.post("/{task_id}/retry", response_model=Task)
