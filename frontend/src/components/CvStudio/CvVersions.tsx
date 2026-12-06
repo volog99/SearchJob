@@ -5,6 +5,7 @@ import { CvService, type GeneratedCV } from "@/client"
 import { useConfirm } from "@/components/Common/ConfirmProvider"
 import { Button } from "@/components/ui/button"
 import useCustomToast from "@/hooks/useCustomToast"
+import { formatDate } from "@/lib/dates"
 import { downloadDocument } from "@/lib/download"
 import { profileKey } from "@/lib/queryKeys"
 import { handleError } from "@/utils"
@@ -80,7 +81,7 @@ export default function CvVersions({ profileId }: { profileId: string }) {
               <span className="block text-muted-foreground">
                 {cv.purpose === "generale" ? "dal profilo" : "su misura"} ·{" "}
                 {cv.lang === "en" ? "inglese" : "italiano"} ·{" "}
-                {new Date(cv.created_at ?? "").toLocaleDateString("it-IT")}
+                {cv.created_at ? formatDate(cv.created_at) : ""}
               </span>
             </span>
             {cv.pdf_document_id && (
