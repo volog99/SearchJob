@@ -57,7 +57,8 @@ def test_recurring_gap_becomes_course_and_heaviest_first(db: Session) -> None:
     _gap(db, p, "Patente C", 3)
     out = improvements.build(db, p)
     gaps = [i for i in out if i.kind in ("lacuna", "documento")]
-    assert [g.title.lower() for g in gaps][:2] == ["sap", "patente c"]
+    assert [g.title for g in gaps][:2] == ["SAP", "Patente C"]  # sigle e lettere singole in maiuscolo
+    assert improvements.title_of("carrello elevatore") == "Carrello elevatore"
     assert gaps[0].weight == "alto" and gaps[0].action == "corsi"
     assert gaps[1].weight == "medio" and gaps[1].action == "carica"  # un documento si carica, non si «impara»
     order = ["alto", "medio", "basso", "nessuno"]

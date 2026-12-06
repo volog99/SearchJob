@@ -65,6 +65,7 @@ test("Preferenze: ufficio, fuso, paesi e livello si salvano e si rileggono", asy
   await page.getByLabel("Livello", { exact: true }).selectOption("senior")
   await expect(page.getByText(/Salvato/).first()).toBeVisible()
   await page.reload()
+  await page.getByLabel("Giorni in ufficio al massimo").waitFor()
   await expect(page.getByLabel("Giorni in ufficio al massimo")).toHaveValue("2")
   await expect(page.getByLabel("Livello", { exact: true })).toHaveValue(
     "senior",

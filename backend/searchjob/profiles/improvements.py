@@ -48,6 +48,15 @@ def _slug(text: str) -> str:
     return re.sub(r"[^a-z0-9]+", "-", "".join(c for c in folded if not unicodedata.combining(c))).strip("-")
 
 
+_ACRONYMS = {"sap", "haccp", "cqc", "pes", "pav", "ple", "ecdl", "erp", "crm", "cad", "gps", "rspp", "rls", "adr"}
+
+
+def title_of(skill: str) -> str:
+    """«patente c» → «Patente C», «sap» → «SAP»: le lacune arrivano in minuscolo."""
+    words = [w.upper() if len(w) == 1 or w in _ACRONYMS else w for w in skill.split()]
+    return " ".join(words)[:1].upper() + " ".join(words)[1:]
+
+
 def dismissed(profile: Profile) -> list[str]:
     value = (profile.learned or {}).get(OFF_KEY)
     return [v for v in value if isinstance(v, str)] if isinstance(value, list) else []
@@ -81,7 +90,7 @@ def _all(session: Session, profile: Profile) -> list[Improvement]:
         tail = " Se ce l'hai, caricalo: non lo scrivo io." if is_doc else " Se la conosci, aggiungila alla scheda."
         out.append(Improvement(
             id=f"{'documento' if is_doc else 'lacuna'}:{_slug(gap.skill)}",
-            kind="documento" if is_doc else "lacuna", title=gap.skill[:1].upper() + gap.skill[1:],
+            kind="documento" if is_doc else "lacuna", title=title_of(gap.skill),
             why=f"Richiesto in {gap.count} annunci degli ultimi 60 giorni e non è nella tua scheda." + tail,
             weight=weight, weight_text=_WEIGHT_TEXT[weight], action="carica" if is_doc else "corsi", gap=gap.skill,
             courses=gap.courses))
