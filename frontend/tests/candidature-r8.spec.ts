@@ -87,6 +87,7 @@ test("Aggiungi: la candidatura fatta fuori si salva con canale e data", async ({
   await dialog.getByLabel("Azienda").fill("Trattoria Finta")
   await dialog.getByRole("radio", { name: "Passaparola" }).click()
   await dialog.getByLabel("Data").fill("2026-11-20")
+  await dialog.getByLabel("Nota (facoltativa)").fill("Mi ha segnalato Anna")
   await save.click()
   await expect(page.getByText("Candidatura segnata")).toBeVisible()
   expect(saved).toEqual([
@@ -95,6 +96,7 @@ test("Aggiungi: la candidatura fatta fuori si salva con canale e data", async ({
       company: "Trattoria Finta",
       channel: "passaparola",
       day: "2026-11-20",
+      note: "Mi ha segnalato Anna",
     },
   ])
 })
@@ -122,7 +124,7 @@ test("la lettera si modifica prima di «Conferma» e parte l'anteprima salvata",
     })
   })
   await openCandidature(page, [DRAFT])
-  await page.getByRole("button", { name: "Rivedi e invia" }).click()
+  await page.getByRole("button", { name: "Controlla e invia" }).click()
   const dialog = page.getByTestId("anteprima-invio")
   await dialog
     .getByRole("button", { name: "Modifica titolo e lettera" })
@@ -155,7 +157,6 @@ test("Elimina bozza chiede conferma e cancella solo la bozza", async ({
     route.fulfill({ json: [] }),
   )
   await openCandidature(page, [DRAFT])
-  await page.getByRole("button", { name: "Dettagli" }).first().click()
   const detail = page.getByTestId("dettaglio-candidatura")
   await detail.getByRole("button", { name: "Elimina bozza" }).click()
   expect(deleted).toEqual([]) // un clic solo non cancella

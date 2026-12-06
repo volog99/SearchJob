@@ -13,7 +13,7 @@ from searchjob.api.deps import CurrentUser, SessionDep
 from searchjob.applications.models import Application
 from searchjob.contacts import service as contacts_service
 from searchjob.cv import FidelityError
-from searchjob.offers import negotiate, service
+from searchjob.offers import market, negotiate, service
 from searchjob.offers.models import OfferDetails
 from searchjob.profiles.models import get_owned_profile
 
@@ -53,12 +53,12 @@ class DraftOut(BaseModel):
     text: str
 
 
-def _app(session: Any, user: Any, app_id: uuid.UUID) -> tuple[Any, Application]:
+def _app(session: Any, user: Any, app_id: uuid.UUID, *, only_offers: bool = True) -> tuple[Any, Application]:
     app = session.get(Application, app_id)
     if app is None:
         raise HTTPException(404, "Candidatura non trovata")
     profile = get_owned_profile(session, user, app.profile_id)
-    if app.status != "offerta":
+    if only_offers and app.status != "offerta":
         raise HTTPException(409, "La candidatura non è in stato «offerta»")
     return profile, app
 
@@ -108,11 +108,20 @@ class OfferContact(BaseModel):
     id: uuid.UUID
     name: str
     email: str
+    phone: str | None = None
 
 
 @router.get("/applications/{application_id}/offer/contacts", response_model=list[OfferContact])
 def offer_contacts(application_id: uuid.UUID, session: SessionDep, user: CurrentUser) -> list[OfferContact]:
     """Destinatari possibili per «Scrivi email»: contatti della rubrica legati alla candidatura o all'annuncio."""
-    profile, app = _app(session, user, application_id)
+    profile, app = _app(session, user, application_id, only_offers=False)  # serve anche a «Chi chiama» del colloquio
     found = contacts_service.for_application(session, profile.id, app.id, app.job_id)
-    return [OfferContact(id=c.id, name=contacts_service.title(c), email=c.email or "") for c in found]
+    return [OfferContact(id=c.id, name=contacts_service.title(c), email=c.email or "", phone=c.phone)
+            for c in found]
+
+
+@router.get("/applications/{application_id}/offer/market", response_model=market.Market)
+def offer_market(application_id: uuid.UUID, session: SessionDep, user: CurrentUser) -> market.Market:
+    """«Rispetto al mercato» (F32): stipendi degli annunci raccolti, stessa mansione, 30 km, 60 giorni."""
+    _, app = _app(session, user, application_id)
+    return market.for_offer(session, app)

@@ -5,6 +5,7 @@ Formato non ufficiale (non esiste un modello nazionale): data, tipo, azienda o e
 import csv
 import html
 import io
+import uuid
 from datetime import UTC, date, datetime, timedelta
 from typing import Any
 
@@ -23,6 +24,9 @@ HEADERS = ["Data", "Tipo", "Azienda o ente", "Canale", "Esito", "Link"]
 NOTICE = "Formato non ufficiale, preparato con SearchJob"
 _STATUS = {"inviata": "inviata", "risposta": "risposta ricevuta", "colloquio": "colloquio", "offerta": "offerta",
            "rifiutata": "non selezionato", "ritirata": "ritirata"}
+
+
+_INTERVIEW = {"bene": "andato bene", "cosi_cosi": "così così", "male": "andato male"}
 
 
 class JournalRow(BaseModel):
@@ -50,6 +54,11 @@ def journal(session: Session, profile: Any, start: date, end: date, saved_jobs: 
     rows: list[JournalRow] = []
     apps = session.exec(select(Application).where(Application.profile_id == profile.id)).all()
     jobs = {j.id: j for j in session.exec(select(Job).where(col(Job.id).in_([a.job_id for a in apps])))} if apps else {}
+    offer_at: dict[uuid.UUID, datetime] = {}  # giorno del passaggio a «offerta» (l'ultimo, se cambia più volte)
+    for ev in session.exec(select(ApplicationEvent).where(
+            col(ApplicationEvent.application_id).in_([a.id for a in apps]), ApplicationEvent.kind == "stato_manuale",
+            ApplicationEvent.detail == "offerta").order_by(col(ApplicationEvent.created_at))).all() if apps else []:
+        offer_at[ev.application_id] = ev.created_at
     for a in apps:
         data = (jobs[a.job_id].data if a.job_id in jobs else None) or {}
         who = data.get("company") or data.get("title") or "Azienda non indicata"
@@ -66,7 +75,10 @@ def journal(session: Session, profile: Any, start: date, end: date, saved_jobs: 
                                    link=data.get("url")))
         if (d := _day(a.interview_at)) and start <= d <= end:
             rows.append(JournalRow(day=d, kind="Colloquio", who=who, channel=a.interview_location or "—",
-                                   outcome="fissato"))
+                                   outcome=_INTERVIEW.get(a.interview_outcome or "", "fissato")))
+        if a.status == "offerta" and (d := _day(offer_at.get(a.id) or a.updated_at)) and start <= d <= end:
+            rows.append(JournalRow(day=d, kind="Offerta", who=who, channel="—", outcome="ricevuta, da valutare",
+                                   link=data.get("url")))
     by_app = {a.id: a for a in apps}
     events = session.exec(select(ApplicationEvent).where(col(ApplicationEvent.application_id).in_(list(by_app)),
                                                          col(ApplicationEvent.kind).in_(list(_REPLY)))).all() if apps else []

@@ -4,15 +4,23 @@ import { useQuery } from "@tanstack/react-query"
 import { AiService } from "@/client"
 import { K } from "@/lib/queryKeys"
 
-/** Testo della stima per `role` (× `calls` chiamate); vuoto finché non arriva. */
-export function useAiCost(role: string, calls = 1): string {
-  const { data } = useQuery({
+function useEstimate(role: string, calls: number) {
+  return useQuery({
     queryKey: [K.aiEstimate, role, calls],
     queryFn: () =>
       AiService.readEstimate({ query: { role, calls } }).then((r) => r.data),
     staleTime: 60_000,
-  })
-  return data?.text ?? ""
+  }).data
+}
+
+/** Testo della stima per `role` (× `calls` chiamate); vuoto finché non arriva. */
+export function useAiCost(role: string, calls = 1): string {
+  return useEstimate(role, calls)?.text ?? ""
+}
+
+/** `false` solo quando si sa che per `role` non c'è un'AI collegata; finché la stima non arriva è `true`. */
+export function useAiReady(role: string): boolean {
+  return useEstimate(role, 1)?.available !== false
 }
 
 /** La stima letta al momento (per i testi delle conferme); null se l'AI non è collegata o la stima non arriva. */

@@ -1,11 +1,14 @@
 # Verifica completa su GitHub, su Linux e su Windows (il PC dell'utente): gli stessi controlli di scripts/check.sh,
 # per le PR verso main e quando il PC non ha memoria per gli E2E. Repo pubblico: i runner sono gratuiti.
-# Gli E2E girano 3 volte per sistema, senza ripetizioni automatiche: un test instabile si vede subito.
+# Gli E2E girano senza ripetizioni automatiche (un test instabile si vede subito), in 3 parti parallele per sistema
+# (`playwright test --shard=i/3`). PR in bozza: 1 giro (2 backend + 6 E2E = 8 controlli); PR pronta per la revisione e
+# push su main: 3 giri (2 backend + 18 E2E = 20 controlli). Passare a «pronta» rilancia il giro da 3.
 name: Verifica
 
 on:
   pull_request:
     branches: [main]
+    types: [opened, synchronize, reopened, ready_for_review]
   push:
     branches: [main]
   workflow_dispatch:
@@ -119,7 +122,7 @@ jobs:
         run: scripts/prepr.sh
 
   e2e:
-    name: E2E ${{ matrix.os }} (giro ${{ matrix.giro }})
+    name: E2E ${{ matrix.os }} (giro ${{ matrix.giro }}, parte ${{ matrix.parte }}/3)
     needs: tipo
     if: ${{ !cancelled() && needs.tipo.outputs.solo_documenti != 'true' }}
     runs-on: ${{ matrix.os }}
@@ -128,7 +131,9 @@ jobs:
       fail-fast: false
       matrix:
         os: [ubuntu-latest, windows-latest]
-        giro: [1, 2, 3]
+        # bozza: 1 giro; pronta e push su main (draft assente): 3 giri
+        giro: ${{ fromJSON(github.event.pull_request.draft == true && '[1]' || '[1,2,3]') }}
+        parte: [1, 2, 3]
     steps:
       - uses: actions/checkout@v5
       - uses: astral-sh/setup-uv@v6
@@ -149,11 +154,11 @@ jobs:
           cd frontend && bun install --frozen-lockfile && bunx playwright install ${{ runner.os == 'Linux' && '--with-deps' || '' }} chromium
           cd ../backend && uv sync --quiet && uv run playwright install chromium  # quello del backend, se diverso
       - name: E2E isolati
-        run: scripts/e2e.sh --retries=0 --workers=4
+        run: scripts/e2e.sh --retries=0 --workers=4 --shard=${{ matrix.parte }}/3
       - name: Pagine dei test falliti
         if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: e2e-${{ matrix.os }}-giro-${{ matrix.giro }}
+          name: e2e-${{ matrix.os }}-giro-${{ matrix.giro }}-parte-${{ matrix.parte }}
           path: frontend/test-results/
           retention-days: 7
