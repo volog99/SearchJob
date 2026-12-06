@@ -33,6 +33,7 @@ export async function refetchAfterWrite(
 /** Radici delle chiavi degli altri ambiti (F1): chi legge e chi invalida usano lo stesso nome. */
 export const K = {
   affinityStatus: "affinity-status",
+  aiAdvice: "ai-advice", // consiglio sull'AI dal primo avvio (F41)
   similarJobs: "similar-jobs",
   knownContacts: "known-contacts", // CRM: chi conosco nell'azienda dell'annuncio
   jobAttachments: "job-attachments", // allegati della pagina dell'annuncio (spec JS e formati §6)
@@ -61,6 +62,8 @@ export const K = {
   contacts: "contacts",
   cv: "cv",
   dashboard: "dashboard",
+  agenda: "agenda", // «Prossimo impegno» del Pannello (R9)
+  aiSpend: "ai-spend", // spesa AI del mese nella barra di stato (R9, F54)
   dashboardSystem: "dashboard-system",
   debriefs: "debriefs",
   devChange: "dev-change",
@@ -68,12 +71,14 @@ export const K = {
   devMode: "dev-mode",
   documentData: "document-data",
   documentText: "document-text",
+  documentReading: "document-reading",
   events: "events",
   fuelPrices: "fuel-prices",
   insightProposals: "insight-proposals",
   insights: "insights",
   jobs: "jobs",
   savedSearches: "saved-searches",
+  searchEstimate: "search-estimate",
   journal: "journal",
   mail: "mail",
   mcpConfig: "mcp-config",

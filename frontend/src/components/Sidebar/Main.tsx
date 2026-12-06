@@ -7,6 +7,7 @@ import {
   SidebarGroupContent,
   SidebarGroupLabel,
   SidebarMenu,
+  SidebarMenuBadge,
   SidebarMenuButton,
   SidebarMenuItem,
   useSidebar,
@@ -19,6 +20,8 @@ export type Item = {
   path: string
   also?: string[] // altre pagine che accendono questa voce (es. le schede di Candidature)
   popup?: { name: string; features: string } // la pagina si apre in una finestra a sé
+  count?: number // numero vero a destra della voce (0 o assente: niente tondino)
+  countLabel?: string // cosa conta, per il lettore di schermo
 }
 
 /** Apre la finestra col nome dato o riprende quella già aperta, senza ricaricarla, e la porta avanti. */
@@ -102,6 +105,12 @@ export function Main({
                     </span>
                   </RouterLink>
                 </SidebarMenuButton>
+              )}
+              {!!item.count && !locked && (
+                <SidebarMenuBadge data-testid="contatore-menu">
+                  {item.count}
+                  <span className="sr-only"> {item.countLabel}</span>
+                </SidebarMenuBadge>
               )}
             </SidebarMenuItem>
           ))}

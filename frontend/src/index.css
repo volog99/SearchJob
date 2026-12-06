@@ -163,6 +163,15 @@
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-ring: var(--sidebar-ring);
 
+  /* ombre dei componenti base: classi shadow-rim, shadow-box, shadow-tint, shadow-pick, shadow-marker, ... */
+  --shadow-rim: var(--rim);
+  --shadow-box: var(--sh1);
+  --shadow-tint: var(--sh-tint);
+  --shadow-pick: var(--sh-pick);
+  --shadow-marker: var(--sh-marker);
+  --shadow-seg: var(--sh-seg);
+  --shadow-seg-on: var(--sh-seg-on);
+
   --shadow-overlay: var(--shadow-overlay);
 
   /* catalogo delle animazioni (§5): classi animate-* */

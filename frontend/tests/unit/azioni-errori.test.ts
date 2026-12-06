@@ -83,6 +83,7 @@ describe("scaricamenti (F8)", () => {
         ([, t]) => /responseType: "blob"/.test(t) && !t.includes("runDownload"),
       )
       .filter(([f]) => !f.endsWith("DocumentPreview.tsx")) // anteprima nella pagina, non uno scaricamento
+      .filter(([f]) => !f.endsWith("DocumentReading.tsx")) // pagina della lettura animata, non uno scaricamento
       .filter(([f]) => !f.endsWith("Collaudo/ShotViewer.tsx")) // miniature e vista grande, non uno scaricamento
       .map(([f]) => f)
     expect(bad).toEqual([])

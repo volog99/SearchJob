@@ -4,12 +4,20 @@ import { Link } from "@tanstack/react-router"
 import { AlertTriangle } from "lucide-react"
 import type { CSSProperties } from "react"
 
-import type { DashboardOut, SavedSearchOut, TaskOut } from "@/client"
+import type {
+  AgendaOut,
+  DashboardOut,
+  SavedSearchOut,
+  SpendOut,
+  TaskOut,
+  TodoItem,
+} from "@/client"
+import { SpendTile } from "@/components/Common/AiSpend"
 import EmptyState from "@/components/Common/EmptyState"
-import PageHeader from "@/components/Common/PageHeader"
 import { PageError } from "@/components/Common/PageState"
 import Technical from "@/components/Common/Technical"
 import Activity from "@/components/Dashboard/Activity"
+import Agenda from "@/components/Dashboard/Agenda"
 import Errors from "@/components/Dashboard/Errors"
 import Funnel from "@/components/Dashboard/Funnel"
 import Occupations from "@/components/Dashboard/Occupations"
@@ -19,7 +27,8 @@ import Totals from "@/components/Dashboard/Totals"
 import Trend from "@/components/Dashboard/Trend"
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
-import { formatDayMonthLong } from "@/lib/dates"
+import { useBreadcrumbs } from "@/lib/breadcrumbs"
+import { DEFAULT_VOTE_THRESHOLD } from "@/lib/vote"
 
 export const PERIODS: [number, string][] = [
   [7, "7 giorni"],
@@ -104,6 +113,15 @@ function KeyWarning() {
   )
 }
 
+/** «Da fare oggi» non ripete colloqui e scadenze già visibili nell'agenda della stessa schermata. */
+export function withoutAgenda(todo: TodoItem[], agenda?: AgendaOut) {
+  if (!agenda) return todo
+  const shown = [agenda.next, ...agenda.later].filter((i) => i != null)
+  return todo.filter(
+    (t) => !shown.some((i) => i.kind === t.kind && i.link === t.link),
+  )
+}
+
 export default function DashboardView({
   data,
   loading,
@@ -117,9 +135,13 @@ export default function DashboardView({
   admin,
   saved,
   profileId = "",
-  today = new Date(),
+  thresholdVote = DEFAULT_VOTE_THRESHOLD,
+  agenda,
+  spend,
 }: {
+  spend?: SpendOut // spesa AI del mese: quarta cella della fascia (R9, F54)
   data?: DashboardOut
+  agenda?: AgendaOut // «Prossimo impegno» e «Poi, in agenda» (R9)
   saved?: SavedSearchOut[]
   profileId?: string // «Candidatura veloce» dai migliori annunci, senza passare dagli Annunci (C0d)
   loading: boolean
@@ -131,21 +153,23 @@ export default function DashboardView({
   onPertinent: (pertinent: boolean) => void
   tasks: TaskOut[]
   admin: boolean
-  today?: Date
+  /** Voto da cui un annuncio è «pertinente» (impostazioni): compare nei numeri e nei migliori annunci. */
+  thresholdVote?: number
 }) {
   const empty =
     data && data.totals.jobs.value === 0 && data.funnel.inviate === 0
   const missingKey =
     admin && Array.isArray(data?.keys) && data.keys.length === 0
   const grid = (i: number) => ({ "--i": i }) as CSSProperties
+  useBreadcrumbs([{ label: "Pannello" }])
   return (
-    <div className="flex flex-col gap-6" data-testid="dashboard">
-      <PageHeader
-        title="Pannello"
-        subtitle={`Oggi, ${formatDayMonthLong(today)}`}
-        actions={<PeriodPicker days={days} onDays={onDays} />}
-        className="mb-0"
-      />
+    <div className="flex flex-col gap-6 text-sm" data-testid="dashboard">
+      {/* niente titolo con la data (prototipo): la testata dice già dove sei; l'h1 resta per chi legge con la voce */}
+      <header className="flex items-center justify-between gap-3">
+        <h1 className="sr-only">Pannello</h1>
+        <span className="text-muted-foreground text-sm">Periodo</span>
+        <PeriodPicker days={days} onDays={onDays} />
+      </header>
       {missingKey && <KeyWarning />}
       {loading && !data && <DashboardSkeleton />}
       {error && !data ? (
@@ -153,7 +177,11 @@ export default function DashboardView({
       ) : null}
       {data && (
         <>
-          <Totals totals={data.totals} />
+          <Totals
+            totals={data.totals}
+            thresholdVote={thresholdVote}
+            extra={<SpendTile spend={spend} />}
+          />
           {empty && (
             <div data-testid="dashboard-vuota">
               <EmptyState
@@ -167,11 +195,26 @@ export default function DashboardView({
               />
             </div>
           )}
+          {/* l'agenda a tutta larghezza sopra i migliori annunci: «Prossimo impegno» è l'informazione più urgente (prototipo) */}
+          {agenda && (
+            <div className="animate-list-in" style={grid(0)}>
+              <Agenda agenda={agenda} />
+            </div>
+          )}
+          {/* i migliori annunci subito sotto i numeri, a tutta larghezza, come nel prototipo (R4, critico) */}
+          <div className="animate-list-in" style={grid(0)}>
+            <TopJobs
+              jobs={data.top_jobs}
+              saved={saved}
+              profileId={profileId}
+              thresholdVote={thresholdVote}
+            />
+          </div>
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-2 [&>*]:min-w-0">
             <div className="animate-list-in" style={grid(1)}>
-              <TodoList items={data.todo} />
+              <TodoList items={withoutAgenda(data.todo, agenda)} />
             </div>
-            <div className="animate-list-in" style={grid(2)}>
+            <div className="animate-list-in" style={grid(5)}>
               <Activity tasks={tasks} />
             </div>
             <div className="animate-list-in" style={grid(3)}>
@@ -179,13 +222,6 @@ export default function DashboardView({
             </div>
             <div className="animate-list-in" style={grid(4)}>
               <Funnel funnel={data.funnel} />
-            </div>
-            <div className="animate-list-in" style={grid(5)}>
-              <TopJobs
-                jobs={data.top_jobs}
-                saved={saved}
-                profileId={profileId}
-              />
             </div>
             <div className="animate-list-in" style={grid(6)}>
               <Occupations

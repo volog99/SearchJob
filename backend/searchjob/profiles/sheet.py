@@ -16,6 +16,7 @@ class Source(BaseModel):
 class _Item(BaseModel):
     model_config = ConfigDict(extra="ignore")
     source: Source = Field(default_factory=Source)
+    manual_fields: list[str] = []  # campi cambiati a mano dopo la lettura («inserito a mano», F39)
 
 
 class Location(BaseModel):
@@ -88,6 +89,9 @@ class Attestato(_Item):
     ente: str | None = None
     data: str | None = None
     scadenza: str | None = None
+    durata: str | None = None  # «4 ore» (F37)
+    esito: str | None = None  # «positivo», «idoneo»…
+    numero: str | None = None  # numero dell'attestato
 
 
 class Sheet(BaseModel):

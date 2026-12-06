@@ -124,13 +124,18 @@ def _no_ai_setup_across_files(db: Session) -> Generator[None]:
 @pytest.fixture(autouse=True)
 def classic_mode() -> None:
     """La suite prova la modalità classica (login, utenti, password): «più utenti» acceso prima di ogni test,
-    anche se un test precedente ha riportato le impostazioni ai valori di serie. Scrive solo se serve."""
+    anche se un test precedente ha riportato le impostazioni ai valori di serie. La soglia di voto torna a quella
+    di serie: il database è uno per processo e un test che l'alza (10) faceva fallire una ricerca di un altro file
+    (test_search, test_batch_score, test_ricerche_r5). Scrive solo se serve."""
+    from searchjob.settings.models import AppSettings
     from searchjob.settings.service import get_settings
 
     with Session(engine) as session:
         app_settings = get_settings(session)
-        if not app_settings.multi_user:
+        default_vote = AppSettings().score_threshold
+        if not app_settings.multi_user or app_settings.score_threshold != default_vote:
             app_settings.multi_user = True
+            app_settings.score_threshold = default_vote
             session.add(app_settings)
             session.commit()
 

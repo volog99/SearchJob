@@ -23,7 +23,8 @@ def create_backup(body: BackupIn) -> Response:
         raise HTTPException(409, "Sblocca la cassaforte per creare il backup")
     # password scelta per questo backup (non c'è più la master password): il file porta anche la chiave
     name = f"searchjob-backup-{clock.today_rome():%Y%m%d}.sjbak"
-    return Response(make_backup(DATA_DIR, body.password, vault_key=vault.key()), media_type="application/octet-stream",
+    return Response(make_backup(DATA_DIR, body.password, vault_key=vault.key(),
+                                keys_key=vault.tier_key()), media_type="application/octet-stream",
                     headers={"Content-Disposition": f'attachment; filename="{name}"'})
 
 

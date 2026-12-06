@@ -46,7 +46,7 @@ export default function ActivityJournal({ profileId }: { profileId: string }) {
   return (
     <Card id="registro">
       <CardHeader>
-        <CardTitle>Registro delle attività di ricerca</CardTitle>
+        <CardTitle>Registro delle attività</CardTitle>
       </CardHeader>
       <CardContent className="flex flex-col gap-3">
         <p className="text-xs text-muted-foreground">

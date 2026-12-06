@@ -4,12 +4,14 @@ import { useMutation } from "@tanstack/react-query"
 import { Link } from "@tanstack/react-router"
 
 import { type CompareOut, JobsService, type JobWithMatch } from "@/client"
+import Box from "@/components/Box/Box"
 import AiCost from "@/components/Common/AiCost"
 import { Button } from "@/components/ui/button"
 import { formatDate } from "@/lib/dates"
 import { errorText } from "@/lib/errorText"
 import { annualSalary } from "@/lib/jobFilters"
 import { cn } from "@/lib/utils"
+import { voteFromScore } from "@/lib/vote"
 import { moneyLabel } from "./JobRow"
 import { TransitSources } from "./TransitSources"
 
@@ -43,6 +45,11 @@ const ROWS: Row[] = [
     best: { of: (j) => annualSalary(posting(j)), high: true },
   },
   { label: "Contratto", value: (j) => text(posting(j).contract) },
+  {
+    label: "Voto",
+    value: (j) => (j.match ? `${voteFromScore(j.match.score)}/10` : null),
+    best: { of: (j) => j.match?.score ?? null, high: true },
+  },
   {
     label: "Punteggio",
     value: (j) => (j.match ? String(j.match.score ?? 0) : null),
@@ -96,7 +103,11 @@ export default function CompareView({
     "Annuncio"
   return (
     <div className="flex flex-col gap-4">
-      <div className="overflow-x-auto rounded-lg border">
+      <Box
+        title="Voto e confronto"
+        tint="f-sage"
+        bodyClassName="overflow-x-auto"
+      >
         <table className="w-full min-w-[640px] text-sm">
           <thead>
             <tr className="border-b bg-surface-2">
@@ -146,7 +157,7 @@ export default function CompareView({
             })}
           </tbody>
         </table>
-      </div>
+      </Box>
       <TransitSources profileId={profileId} />
       <section className="flex flex-col gap-2 rounded-lg border p-4">
         <div className="flex flex-wrap items-center gap-3">

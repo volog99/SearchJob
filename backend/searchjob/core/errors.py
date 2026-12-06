@@ -4,6 +4,8 @@ Si riconosce dal nome della classe (anche delle superclassi): così non servono 
 import logging
 import re
 
+from searchjob.core.redact import scrub
+
 log = logging.getLogger("searchjob")
 
 UNREACHABLE = "servizio non raggiungibile: controlla la connessione e riprova"
@@ -60,7 +62,7 @@ def friendly(exc: BaseException, *, ours: bool = False) -> str:
     """Frase breve senza nomi di classi. Le eccezioni definite in searchjob hanno già il messaggio in italiano:
     resta quello. `ours=True` vale anche per i RuntimeError/ValueError semplici (chi chiama sa che li solleviamo noi);
     altrimenti il loro testo, che viene da una libreria, non arriva all'utente."""
-    log.info("errore tecnico %s: %s", type(exc).__name__, _QUERY.sub(r"\1?…", str(exc)))  # mai chiavi nel registro
+    log.info("errore tecnico %s: %s", type(exc).__name__, scrub(_QUERY.sub(r"\1?…", str(exc))))  # mai chiavi nel registro
     names = [cls.__name__ for cls in type(exc).__mro__]
     if "HTTPStatusError" in names and (text := _status_text(exc)):
         return text
@@ -69,5 +71,5 @@ def friendly(exc: BaseException, *, ours: bool = False) -> str:
             return _BY_NAME[name]
     own = (ours and type(exc) in (RuntimeError, ValueError)) or type(exc).__module__.startswith("searchjob")
     if own and str(exc):
-        return str(exc)
+        return scrub(str(exc))
     return UNEXPECTED

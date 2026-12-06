@@ -6,6 +6,7 @@ import { lazy, Suspense, useEffect, useRef, useState } from "react"
 import ActionWatcher from "@/components/Actions/ActionWatcher"
 import AssistantPanel from "@/components/Assistant/AssistantPanel"
 import { useChatSession } from "@/components/Assistant/chatSession"
+import Breadcrumbs from "@/components/Common/Breadcrumbs"
 import GlobalProgress from "@/components/Common/GlobalProgress"
 import HeaderClock from "@/components/Common/HeaderClock"
 import MaintenanceBanner from "@/components/Common/MaintenanceBanner"
@@ -16,7 +17,11 @@ import ProfileSwitcher from "@/components/Common/ProfileSwitcher"
 import StaleInterfaceBanner from "@/components/Common/StaleInterfaceBanner"
 import StatusBar from "@/components/Common/StatusBar"
 import UpdateBanner from "@/components/Common/UpdateBanner"
-import VaultGate, { useVaultLocked } from "@/components/Common/VaultGate"
+import VaultGate, {
+  FirstRun,
+  useVaultLocked,
+  useVaultView,
+} from "@/components/Common/VaultGate"
 import { OPEN_NOTES } from "@/components/Notes/FromNotes"
 import NotesButton from "@/components/Notes/NotesButton"
 import NoticesButton from "@/components/Notices/NoticesButton"
@@ -83,6 +88,10 @@ function Layout() {
   useShortcuts() // Ctrl+K, «g» + lettera, «/», «?» (spec 2026-11-11 §5.1)
   const paletteMounted = useMountedOn(OPEN_PALETTE)
   const shortcutsMounted = useMountedOn(OPEN_SHORTCUTS)
+  const first = useVaultView()
+  // primo avvio: una pagina a sé, senza barra laterale né barra di stato, così non si esce a metà dal giro
+  if (first.view === "wizard")
+    return <FirstRun vaultReady={Boolean(first.data?.initialized)} />
   return (
     <SidebarProvider
       // cassaforte chiusa: la barra laterale resta visibile ma attenuata
@@ -107,7 +116,10 @@ function Layout() {
       <SidebarInset className="min-w-0">
         <header className="sticky top-0 z-10 flex h-12 shrink-0 items-center gap-2 border-b bg-background px-4">
           <SidebarTrigger className="-ml-1 text-muted-foreground" />
-          <ProfileSwitcher />
+          <div className="min-w-0 max-w-56 flex-1 md:hidden">
+            <ProfileSwitcher where="header" />
+          </div>
+          <Breadcrumbs />
           <HeaderClock />
           <div className="ml-auto flex shrink-0 items-center gap-1 lg:ml-0">
             <NotesButton

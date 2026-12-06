@@ -73,7 +73,6 @@ test("invia sollecito una volta", async ({ page }) => {
     },
   ])
   await page.goto("/candidature")
-  await page.getByRole("button", { name: "Dettagli Magazziniere" }).click()
   await page
     .getByLabel("Testo del sollecito")
     .fill("Buongiorno, testo rivisto.")
@@ -97,7 +96,6 @@ test("scarica ics", async ({ page }) => {
     },
   ])
   await page.goto("/candidature")
-  await page.getByRole("button", { name: "Dettagli Magazziniere" }).click()
   const download = page.waitForEvent("download")
   await page.getByRole("button", { name: "Scarica evento calendario" }).click()
   expect((await download).suggestedFilename()).toMatch(/\.ics$/)
@@ -109,8 +107,10 @@ test("stato modificato a mano", async ({ page }) => {
     { ...BASE, id: "a4", status: "inviata" },
   ])
   await page.goto("/candidature")
-  await page.getByRole("button", { name: "Dettagli Magazziniere" }).click()
-  await page.getByLabel("Stato").selectOption("offerta")
+  const stato = page.getByRole("combobox", { name: "Stato" })
+  await stato.waitFor()
+  await stato.click()
+  await page.getByRole("option", { name: "Offerta" }).click()
   await expect
     .poll(() => calls.find((c) => c.url.endsWith("/a4/status"))?.body)
     .toEqual({ status: "offerta" })
@@ -159,7 +159,7 @@ test("impostazioni salvate da sole, «Salvato» dopo la risposta", async ({
     return route.fulfill({
       json: {
         id: 1,
-        score_threshold: 70,
+        score_threshold: 7,
         search_every_hours: 24,
         discovery_every_days: 30,
         followup_days: 10,
@@ -174,7 +174,7 @@ test("impostazioni salvate da sole, «Salvato» dopo la risposta", async ({
   await page.goto("/settings/ricerca")
   await page
     .getByLabel("Soglia di punteggio", { exact: true })
-    .selectOption("80") // valori consigliati in tendina (spec Fase 10 §10.4)
+    .selectOption("8") // valori consigliati in tendina (spec Fase 10 §10.4)
   await expect(page.getByTestId("stato-salvataggio")).toContainText(
     "Salvato alle",
   )
@@ -182,7 +182,7 @@ test("impostazioni salvate da sole, «Salvato» dopo la risposta", async ({
   await page.locator("#campo-followup_days").selectOption("7")
   await expect
     .poll(() => saved)
-    .toMatchObject({ score_threshold: 80, followup_days: 7 })
+    .toMatchObject({ score_threshold: 8, followup_days: 7 })
 })
 
 test("ricerca in corso si aggiorna", async ({ page }) => {

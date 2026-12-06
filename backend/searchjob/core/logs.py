@@ -10,6 +10,7 @@ from logging.handlers import RotatingFileHandler
 
 from searchjob.core.actor import actor, current_request
 from searchjob.core.paths import DATA_DIR
+from searchjob.core.redact import scrub
 
 LOG_PATH = DATA_DIR / "logs" / "server.log"
 MAX_BYTES = 2 * 1024**2
@@ -24,6 +25,13 @@ TARGETS = ("", "uvicorn")
 QUIET = ("httpx", "httpcore")  # una riga INFO per ogni richiesta verso l'esterno
 
 _state: dict[str, object] = {}
+
+
+class ScrubFormatter(logging.Formatter):
+    """Mai una chiave nel file di registro, nemmeno nel traceback (decisione D, spec R0 §5.0)."""
+
+    def format(self, record: logging.LogRecord) -> str:
+        return scrub(super().format(record))
 
 
 class RequestTag(logging.Filter):
@@ -46,7 +54,7 @@ def setup_server_log() -> RotatingFileHandler:
     LOG_PATH.parent.mkdir(parents=True, exist_ok=True)
     handler = RotatingFileHandler(LOG_PATH, maxBytes=MAX_BYTES, backupCount=BACKUPS, encoding="utf-8")
     handler.setLevel(logging.INFO)
-    handler.setFormatter(logging.Formatter(FORMAT, "%Y-%m-%d %H:%M:%S"))
+    handler.setFormatter(ScrubFormatter(FORMAT, "%Y-%m-%d %H:%M:%S"))
     handler.addFilter(RequestTag())
     root = logging.getLogger()
     _state.update(handler=handler, root_level=root.level)

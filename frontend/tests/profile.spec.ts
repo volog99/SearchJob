@@ -60,8 +60,11 @@ test("carica cv e accetta proposta", async ({ page }) => {
     mimeType: "application/pdf",
     buffer: Buffer.from("%PDF-1.4"),
   })
-  await expect(page.getByText("1 documenti caricati")).toBeVisible()
+  await expect(page.getByText("1 documento caricato")).toBeVisible()
   await expect(page.getByText("Aggiungi esperienza")).toBeVisible()
+  // la finestra «Dati trovati» si apre appena il file è caricato: si chiude per usare l'elenco del Profilo
+  await page.keyboard.press("Escape")
+  await expect(page.getByRole("dialog")).toBeHidden()
   await page.getByRole("button", { name: "Accetta" }).click()
   await expect(page.getByText("Aggiungi esperienza")).toBeHidden()
 })

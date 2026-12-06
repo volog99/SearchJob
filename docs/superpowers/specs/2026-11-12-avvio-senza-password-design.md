@@ -52,3 +52,21 @@ avviso, che diventa più esplicito («chiunque nella rete vede i tuoi dati: ness
   della cassaforte esistente; backup con chiave e ripristino su «altro PC» (cartella nuova).
 - E2E: avvio pulito senza token → Pannello senza schermate di accesso né cassaforte; `/login` porta al Pannello;
   «Utenti» assente dal menu; con l'interruttore acceso il login torna.
+
+## 6. Livello delle chiavi (R9, decisione D, 06/12/2026)
+- Le chiavi di fonti e AI (`key:*`, `api:*`, tranne i campi `password` e il vecchio `_json`, che contiene la password di
+  Reddit) sono cifrate con `data/keys.key`, protetta come `vault.key`; il blocco della cassaforte non le chiude. Le
+  password dei portali, della posta e dei documenti restano nella cassaforte vera.
+- **Rischio residuo, dichiarato:** DPAPI senza entropia aggiuntiva lega `keys.key` all'utente Windows, non al
+  programma: qualunque programma che gira come lo stesso utente la può leggere. Fuori da Windows vale solo il permesso 600.
+  Il modello di minaccia è il PC personale; non protegge da un altro programma dello stesso utente.
+- **Recupero:** se `keys.key` esiste ma non si legge (altro account o PC, password Windows reimpostata, file rovinato)
+  l'app non crea una chiave nuova da sola (sovrascriverebbe la buona). Impostazioni › Intelligenza artificiale mostra
+  il messaggio con «Reimposta le chiavi»: il file illeggibile resta da parte (`keys.key.illeggibile-<data>`), le
+  chiavi si tolgono e si riaggiungono. `/vault/unlock` e `/vault/setup` non rispondono mai 500 per questo. Per cambiare PC
+  si usa il backup (porta la chiave dentro l'archivio cifrato).
+- **Ritorno alla versione precedente: non supportato in R9.** `Vault.downgrade_keys_tier()` esiste e ha un test, ma
+  nessuno script la chiama: chi torna indietro trova le chiavi cifrate con `keys.key` e dovrà riaggiungerle. Lo script
+  documentato è in R9b.
+- Il ripristino di un backup mette da parte le chiavi (`*.restore`) e le applica insieme al database, copiando le
+  attuali in `data/backup/<data>_prima-del-ripristino`.

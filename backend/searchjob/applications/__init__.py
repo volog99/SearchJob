@@ -8,3 +8,10 @@ def auto_cap_reached(session: Session) -> bool:
     from searchjob.applications import profile_letter  # solo qui
 
     return profile_letter.cap_reached(session)
+
+
+def outside_channel_label(channel: str) -> str | None:
+    """Nome italiano del canale di una candidatura fatta fuori da SearchJob (passaparola, agenzia…); None per le altre."""
+    from searchjob.applications import outside  # solo qui
+
+    return outside.channel_label(channel)

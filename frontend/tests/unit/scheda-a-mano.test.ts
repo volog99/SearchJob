@@ -229,7 +229,10 @@ describe("aperture del modulo", () => {
   })
 
   test("la procedura guidata invia il nome e cognome nella scheda", () => {
-    expect(source("components/Onboarding/Wizard.tsx")).toContain("full_name")
+    // dal giro in 4 passi (R7b) il nome si scrive nei dati letti, «inserito a mano»: scheda e nome del profilo
+    const data = source("components/Onboarding/DataStep.tsx")
+    expect(data).toContain('section: "basics"')
+    expect(data).toContain("updateProfile")
     expect(source("routes/_layout/profilo.tsx")).toContain("full_name")
   })
 

@@ -246,7 +246,8 @@ def test_locked_vault_and_throttle(client: TestClient, superuser_token_headers: 
                                    monkeypatch: pytest.MonkeyPatch) -> None:
     h = superuser_token_headers
     vault.lock()
-    assert client.post(API, json={"service": "jooble", "values": {"api_key": "x"}}, headers=h).status_code == 409
+    # R9, decisione D: salvare una chiave con la cassaforte bloccata ora funziona (livello delle chiavi a parte)
+    assert client.post(API, json={"service": "jooble", "values": {"api_key": "x"}}, headers=h).status_code == 200
     assert client.get(API, headers=h).status_code == 200  # la lista si legge anche a cassaforte bloccata
     monkeypatch.setattr(keys_route, "VERIFY_EVERY_S", 60.0)
     keys_route._last_verify.clear()

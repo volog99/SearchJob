@@ -4,8 +4,8 @@ from datetime import UTC, datetime
 from typing import Any
 
 from pydantic import BaseModel, ConfigDict
-from sqlalchemy import JSON, Column, Index, text
-from sqlmodel import Field, SQLModel
+from sqlalchemy import JSON, Column, Index, and_, text
+from sqlmodel import Field, SQLModel, col
 
 
 class JobPosting(BaseModel):
@@ -155,4 +155,13 @@ class SearchRun(SQLModel, table=True):
     errors: list[str] = Field(default_factory=list, sa_column=Column(JSON))
     # righe informative, non errori: es. fonti rinviate al giro dopo dal tetto del modello locale
     notes: list[str] = Field(default_factory=list, sa_column=Column(JSON, nullable=False, server_default="[]"))
+    # F16: un evento per fonte, in ordine (nome, esito, annunci, motivo); l'avanzamento in diretta lo legge dal database
+    events: list[dict[str, Any]] = Field(default_factory=list, sa_column=Column(JSON, nullable=False, server_default="[]"))
+    saved_search_id: uuid.UUID | None = None  # la ricerca salvata ripetuta, se c'è
     status: str = Field(default="in_corso", max_length=12)  # in_corso | completata | errore
+
+
+def is_listing() -> Any:
+    """Condizione sui `Job` che sono annunci veri: non le candidature spontanee né quelle fatte fuori da SearchJob
+    (`source = "fuori"`). L'unico posto in cui si dice, per ogni elenco o calcolo sugli annunci."""
+    return and_(col(Job.source) != "spontanea", col(Job.source) != "fuori")

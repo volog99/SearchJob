@@ -11,8 +11,23 @@ export const STATUS: Record<string, string> = {
   serve_intervento: "Serve intervento",
   preparazione: "In preparazione",
   in_compilazione: "In compilazione",
-  pronta: "Da confermare",
-  anteprima: "Da inviare",
+  pronta: "Da inviare",
+  anteprima: "Bozza",
+}
+
+const OUTSIDE: Record<string, string> = {
+  passaparola: "Passaparola",
+  agenzia: "Agenzia",
+  di_persona: "Di persona",
+  telefono: "Telefono",
+  email: "Email",
+  sito: "Sito",
+}
+
+/** Canale di una candidatura fatta fuori (`fuori:passaparola`) a parole, mai il codice del server. */
+export function outsideChannelLabel(channel: string): string {
+  const key = channel.replace(/^fuori:/, "")
+  return `Fuori · ${OUTSIDE[key] ?? key}`
 }
 
 const EVENTS: Record<string, string> = {

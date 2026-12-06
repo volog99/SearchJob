@@ -47,10 +47,14 @@ from searchjob.models import User
 from searchjob.profiles.models import Profile
 from searchjob.settings.models import AppSettings
 from tests.collaudo.fakes import ITEMS, write_items
+from tests.utils.docs import make_pdf
 
 API = settings.API_V1_STR
 WRITE = re.compile(r"^\s*(INSERT|UPDATE|DELETE|REPLACE)\b", re.IGNORECASE)
 # GET che in un giro non possono arrivare a 2xx: (stato atteso, perché)
+# la lettura animata mostra pagine di PDF e foto: per queste due rotte l'id è quello di un PDF di prova (`pdf_id`)
+# e devono arrivare a 2xx
+PAGE_ROUTES = {"/documents/{document_id}/reading", "/documents/{document_id}/page-image"}
 SINGLE_USER_ONLY = {
     "/users/": (404, "rotta degli account: esiste solo con più utenti (provata nell'altro giro)"),
     "/users/{user_id}": (404, "rotta degli account: esiste solo con più utenti (provata nell'altro giro)"),
@@ -111,6 +115,10 @@ def _seed(db: Session, profile_id: uuid.UUID) -> dict[str, str]:
     group = uuid.uuid4()
     document = Document(profile_id=profile_id, original_name="nota.txt", sha256=tag, storage_path=text, mime="text/plain",
                         encrypted=False)
+    pdf_path = save_file(f"prova-get/{tag}/pagina.pdf", make_pdf(["Attestato di prova", "della durata di 4 ore"]),
+                         encrypted=False)
+    pdf = Document(profile_id=profile_id, original_name="pagina.pdf", sha256=f"{tag}-pdf", storage_path=pdf_path,
+                   mime="application/pdf", encrypted=False)
     sides = [Document(profile_id=profile_id, original_name=f"{side}.png", sha256=f"{tag}-{side}", storage_path=shot, mime="image/png",
                       encrypted=False, side=side, group_id=group) for side in ("fronte", "retro")]
     event_row = ApplicationEvent(application_id=application.id, kind="prova", screenshot=shot)
@@ -119,14 +127,14 @@ def _seed(db: Session, profile_id: uuid.UUID) -> dict[str, str]:
     log = ActionLog(user_id=user.id, action="Prova", endpoint="POST /prova", outcome="ok")
     task = Task(kind="prova", status="done")
     change = DevChange(requested_by=user.id, task="prova", status="scartata")
-    rows = [document, *sides, event_row, conversation, letter, log, task, change]
+    rows = [document, pdf, *sides, event_row, conversation, letter, log, task, change]
     db.add_all(rows)
     db.commit()
     raw = rawdata.folder(source.id)
     raw.mkdir(parents=True, exist_ok=True)
     (raw / rawdata.FILE_NAME).write_text(json.dumps({"format": rawdata.FORMAT}), encoding="utf-8")
     return {"profile_id": str(profile_id), "job_id": str(job.id), "source_id": str(source.id),
-            "application_id": str(application.id), "contact_id": str(contact.id), "document_id": str(document.id),
+            "application_id": str(application.id), "contact_id": str(contact.id), "document_id": str(document.id), "pdf_id": str(pdf.id),
             "group_id": str(group), "event_id": str(event_row.id), "conversation_id": str(conversation.id),
             "letter_id": str(letter.id), "log_id": str(log.id), "task_id": str(task.id),
             "change_id": str(change.id), "user_id": str(user.id), "tipo": "comuni"}
@@ -176,7 +184,8 @@ def test_no_get_route_writes_to_the_database(
     written: dict[str, list[str]] = {}
     failed: dict[str, int] = {}
     for path in paths:
-        url = re.sub(r"\{([^}]+)\}", lambda m: ids.get(m[1], str(uuid.uuid4())), path)
+        known = {**ids, "document_id": ids["pdf_id"]} if path.removeprefix(API) in PAGE_ROUTES else ids
+        url = re.sub(r"\{([^}]+)\}", lambda m, known=known: known.get(m[1], str(uuid.uuid4())), path)
         _reset(multi_user)
         with _sql_writes() as found:
             status = client.get(url, headers=superuser_token_headers, params=query).status_code

@@ -15,6 +15,8 @@ from searchjob.insights.metrics import GROUPS, group_rates, outcome, sent_applic
 from searchjob.insights.models import Experiment, InsightProposal
 from searchjob.insights.proposals import apply, generate, ignore, revert
 from searchjob.insights.stats import decide
+from searchjob.jobs import vote_distribution
+from searchjob.jobs.models import Job, JobMatch, is_listing
 from searchjob.profiles.models import get_owned_profile
 from searchjob.settings.service import get_settings
 
@@ -53,6 +55,7 @@ class InsightsOut(BaseModel):
     funnel: InsightFunnel
     groups: list[InsightGroupRate]
     experiments: list[InsightExperiment]
+    vote_distribution: list[int] = [0] * 10  # annunci per voto, dal voto 1 al 10 (F7)
 
 
 @router.get("/profiles/{profile_id}/insights", response_model=InsightsOut)
@@ -81,7 +84,10 @@ def insights(profile_id: uuid.UUID, session: SessionDep, user: CurrentUser,
     funnel = InsightFunnel(inviate=len(apps), risposte=sum(r.replied for r in results),
                            positive=sum(r.positive for r in results), colloqui=sum(r.interview for r in results),
                            offerte=sum(a.status == "offerta" for a in apps))
-    return InsightsOut(funnel=funnel, groups=groups, experiments=experiments)
+    scores = list(session.exec(select(JobMatch.score).join(Job, col(Job.id) == col(JobMatch.job_id))
+                               .where(JobMatch.profile_id == profile.id, is_listing())))
+    return InsightsOut(funnel=funnel, groups=groups, experiments=experiments,
+                       vote_distribution=vote_distribution(scores))
 
 
 @router.get("/profiles/{profile_id}/insights/proposals", response_model=list[InsightProposal])

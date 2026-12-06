@@ -1,13 +1,14 @@
-// Pagina Candidature (grafica 2026-11-10 §6): testata con i conteggi, quattro viste come linguette
-// (Elenco · Bacheca · Risultati · Offerte), avvisi «Serve il tuo intervento», dettaglio in un pannello laterale.
+// Pagina Candidature (prototipo `P.candidature`, R8b): testata con il riepilogo, linguette con contatore (Tutte, Da fare
+// entro domani, In attesa di risposta, Chiuse), poi due colonne che scorrono da sole: l'elenco a sinistra, la candidatura
+// scelta a destra. «Bacheca» è una seconda vista, sempre tra le linguette di vista.
 import { Link } from "@tanstack/react-router"
-import { type ReactNode, useState } from "react"
+import { useState } from "react"
 
 import type { ApplicationOut } from "@/client"
 import EmptyState from "@/components/Common/EmptyState"
 import PageHeader from "@/components/Common/PageHeader"
 import { PageError } from "@/components/Common/PageState"
-import StatusBadge from "@/components/Common/StatusBadge"
+import AddJobDialog from "@/components/Jobs/AddJobDialog"
 import { Button } from "@/components/ui/button"
 import {
   Sheet,
@@ -17,84 +18,93 @@ import {
 } from "@/components/ui/sheet"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import { plural } from "@/lib/italian"
-import ApplicationDetail from "./ApplicationDetail"
+import { formatWhen } from "@/lib/dates"
+import ApplicationPane from "./ApplicationPane"
 import ApplicationsTable from "./ApplicationsTable"
 import Board from "./Board"
-import InterventionBanner from "./InterventionBanner"
 import SendPreviewDialog from "./SendPreviewDialog"
+import { countBy, FILTERS, type Filter, inFilter, summaryLine } from "./views"
 
-export type ApplicationsView = "elenco" | "bacheca" | "risultati" | "offerte"
-export const VIEWS: [ApplicationsView, string][] = [
-  ["elenco", "Elenco"],
-  ["bacheca", "Bacheca"],
-  ["risultati", "Risultati"],
-  ["offerte", "Offerte"],
-]
-
-const REPLIED = new Set(["risposta", "colloquio", "offerta", "rifiutata"])
-const INTERVIEWED = new Set(["colloquio", "offerta"])
-
-/** «N inviate · N risposte · N colloqui» per il sottotitolo. */
-export function applicationsSummary(apps: ApplicationOut[]): string {
-  const sent = apps.filter((a) => a.sent_at).length
-  const replied = apps.filter((a) => REPLIED.has(a.status)).length
-  const interviews = apps.filter((a) => INTERVIEWED.has(a.status)).length
-  return [
-    plural(sent, "inviata", "inviate"),
-    plural(replied, "risposta", "risposte"),
-    plural(interviews, "colloquio", "colloqui"),
-  ].join(" · ")
-}
+export type ApplicationsView = "elenco" | "bacheca"
 
 export default function ApplicationsPage({
   profileId,
   view,
   onView,
+  filter,
+  onFilter,
   apps,
   loading,
   error,
   onRetry,
   open,
   onOpen,
-  risultati,
-  offerte,
 }: {
   profileId: string
   view: ApplicationsView
   onView: (view: ApplicationsView) => void
+  filter: Filter
+  onFilter: (filter: Filter) => void
   apps: ApplicationOut[] | undefined
   loading: boolean
   error: unknown
   onRetry: () => void
   open?: string | null
   onOpen: (id: string | null) => void
-  risultati?: ReactNode
-  offerte?: ReactNode
 }) {
   const list = apps ?? []
-  const [preview, setPreview] = useState<ApplicationOut | null>(null) // «Conferma»
-  const blocked = list.filter((a) => a.status === "serve_intervento")
+  const [preview, setPreview] = useState<ApplicationOut | null>(null) // «Controlla e invia»
+  const counts = countBy(list)
   const offers = list.filter((a) => a.status === "offerta")
-  const opened = list.find((a) => a.id === open) ?? null
+  const shown = list.filter((a) => inFilter(a, filter))
+  // a destra c'è sempre una candidatura: quella dell'indirizzo, se è in questa vista, altrimenti la prima
+  const selected = shown.find((a) => a.id === open) ?? shown[0] ?? null
+  const opened = list.find((a) => a.id === open) ?? null // Bacheca: il pannello si apre sopra
+  const pane = (app: ApplicationOut) => (
+    <ApplicationPane
+      key={app.id}
+      app={app}
+      profileId={profileId}
+      onPreview={(a) => {
+        onOpen(null)
+        setPreview(a)
+      }}
+      onDeleted={() => onOpen(null)}
+    />
+  )
+
+  const skeleton = (
+    <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_380px]">
+      <div className="flex flex-col gap-2" aria-busy="true">
+        {Array.from({ length: 6 }, (_, i) => (
+          <Skeleton key={i} className="h-12 w-full" />
+        ))}
+      </div>
+      <Skeleton className="hidden h-64 w-full lg:block" />
+    </div>
+  )
+
   const body = () => {
-    if (view === "risultati") return risultati
-    if (view === "offerte") return offerte
     if (error)
       return <PageError what="le candidature" error={error} onRetry={onRetry} />
-    if (loading)
-      return (
-        <div className="flex flex-col gap-2" aria-busy="true">
-          {Array.from({ length: 5 }, (_, i) => (
-            <Skeleton key={i} className="h-11 w-full" />
-          ))}
-        </div>
-      )
+    if (loading) return skeleton
     if (list.length === 0)
       return (
         <EmptyState
-          title="Nessuna candidatura ancora."
-          description="Dagli Annunci, «Candidatura veloce» la prepara e la invia per te."
+          title="Nessuna candidatura"
+          description="Le candidature che prepari o segni compaiono qui, con il prossimo passo di ognuna."
+          action={
+            <div className="flex flex-wrap items-center justify-center gap-2">
+              <AddJobDialog
+                profileId={profileId}
+                label="Aggiungi una candidatura"
+                initialTab="fuori"
+              />
+              <Button asChild>
+                <Link to="/annunci">Vai agli annunci</Link>
+              </Button>
+            </div>
+          }
         />
       )
     if (view === "bacheca")
@@ -109,32 +119,14 @@ export default function ApplicationsPage({
         </div>
       )
     return (
-      <ApplicationsTable
-        apps={list}
-        profileId={profileId}
-        onOpen={onOpen}
-        onPreview={setPreview}
-      />
-    )
-  }
-  return (
-    <div className="flex flex-col gap-4">
-      <PageHeader
-        title="Candidature"
-        subtitle={
-          loading && !apps
-            ? "Carico le candidature…"
-            : applicationsSummary(list)
-        } // mai «0 inviate» in attesa (G32)
-        actions={
-          <>
-            <Button asChild variant="ghost">
-              <Link to="/obblighi" hash="registro">
-                Registro delle attività
-              </Link>
-            </Button>
-            {offers.length > 0 && (
-              <Button asChild variant="outline">
+      <div className="grid min-h-0 flex-1 gap-4 lg:grid-cols-[minmax(0,1fr)_380px]">
+        <ApplicationsTable
+          apps={shown}
+          selectedId={selected?.id ?? null}
+          onSelect={(id) => onOpen(id)}
+          footer={
+            <>
+              {offers.length > 1 && (
                 <Link
                   to="/offerte"
                   search={{
@@ -143,40 +135,96 @@ export default function ApplicationsPage({
                       .map((a) => a.id)
                       .join(","),
                   }}
+                  className="underline underline-offset-4"
                 >
-                  {offers.length > 1
-                    ? `Confronta offerte (${Math.min(offers.length, 4)})`
-                    : "Vedi l'offerta"}
+                  Confronta offerte ({Math.min(offers.length, 4)})
                 </Link>
-              </Button>
-            )}
+              )}
+            </>
+          }
+        />
+        <aside
+          aria-label="Candidatura selezionata"
+          className="min-h-0 overflow-y-auto rounded-[10px] border bg-card"
+        >
+          {selected ? (
+            pane(selected)
+          ) : (
+            <p className="p-6 text-center text-sm text-muted-foreground">
+              Nessuna candidatura in questa vista.
+            </p>
+          )}
+        </aside>
+      </div>
+    )
+  }
+
+  const fixed = view === "elenco" && !loading && !error && list.length > 0
+  return (
+    <div
+      className={
+        fixed
+          ? "flex flex-col gap-4 lg:h-[calc(100dvh-8.5rem)]"
+          : "flex flex-col gap-4"
+      }
+    >
+      <PageHeader
+        className="mb-0 gap-2"
+        title="Candidature"
+        subtitle={
+          loading && !apps
+            ? "Carico le candidature…"
+            : summaryLine(list, formatWhen) // mai «0 inviate» in attesa (G32)
+        }
+        actions={
+          <>
+            <Button asChild variant="outline">
+              <Link to="/annunci">Candidati da un annuncio</Link>
+            </Button>
+            <AddJobDialog profileId={profileId} initialTab="fuori" />
           </>
         }
         tabs={
-          <Tabs
-            variant="underline"
-            value={view}
-            onValueChange={(v) => onView(v as ApplicationsView)}
-          >
-            <TabsList aria-label="Vista delle candidature">
-              {VIEWS.map(([value, label]) => (
-                <TabsTrigger key={value} value={value}>
-                  {label}
-                </TabsTrigger>
-              ))}
-            </TabsList>
-          </Tabs>
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b">
+            <Tabs
+              variant="underline"
+              value={filter}
+              onValueChange={(v) => onFilter(v as Filter)}
+              className="-mb-px"
+            >
+              <TabsList aria-label="Quali candidature">
+                {FILTERS.map(([value, label]) => (
+                  <TabsTrigger key={value} value={value}>
+                    {label}{" "}
+                    <span className="font-mono text-[13px] text-muted-foreground tabular-nums">
+                      {counts[value]}
+                    </span>
+                  </TabsTrigger>
+                ))}
+              </TabsList>
+            </Tabs>
+            <div className="flex flex-wrap items-center gap-3">
+              <Link
+                to="/obblighi"
+                hash="registro"
+                className="text-foreground-secondary hover:text-foreground text-sm underline underline-offset-4"
+              >
+                Registro delle attività
+              </Link>
+              <Tabs
+                value={view}
+                onValueChange={(v) => onView(v as ApplicationsView)}
+              >
+                <TabsList aria-label="Vista delle candidature">
+                  <TabsTrigger value="elenco">Elenco</TabsTrigger>
+                  <TabsTrigger value="bacheca">Bacheca</TabsTrigger>
+                </TabsList>
+              </Tabs>
+            </div>
+          </div>
         }
       />
-      {(view === "elenco" || view === "bacheca") &&
-        blocked.map((a) => (
-          <InterventionBanner
-            key={a.id}
-            app={a}
-            profileId={profileId}
-            onPreview={setPreview}
-          />
-        ))}
+      {body()}
       {preview && (
         <SendPreviewDialog
           key={preview.id}
@@ -185,42 +233,23 @@ export default function ApplicationsPage({
           onClose={() => setPreview(null)}
         />
       )}
-      {body()}
-      <Sheet open={Boolean(opened)} onOpenChange={(v) => !v && onOpen(null)}>
+      {/* Bacheca: il dettaglio di una scheda si apre in un pannello a lato */}
+      <Sheet
+        open={view === "bacheca" && Boolean(opened)}
+        onOpenChange={(v) => !v && onOpen(null)}
+      >
         <SheetContent
           side="right"
-          className="overflow-y-auto p-4 pt-12"
-          data-testid="dettaglio-candidatura"
+          className="overflow-y-auto p-0 pt-10"
+          data-testid="pannello-candidatura"
         >
-          {/* intestazione visibile: si sa subito di quale annuncio si parla (G17) */}
-          <div className="mb-4 flex flex-col gap-1 border-b pb-3">
-            <SheetTitle className="text-lg leading-6">
-              {opened?.title || "Candidatura"}
-            </SheetTitle>
-            <SheetDescription className="flex flex-wrap items-center gap-2">
-              <span>{opened?.company || "Azienda non indicata"}</span>
-              {opened && <StatusBadge status={opened.status} />}
-            </SheetDescription>
-            {opened?.status === "anteprima" && (
-              <Button
-                size="sm"
-                className="self-start"
-                onClick={() => {
-                  onOpen(null) // il pannello si chiude: la finestra non resta sotto un'altra finestra
-                  setPreview(opened)
-                }}
-              >
-                Rivedi e invia
-              </Button>
-            )}
-          </div>
-          {opened && (
-            <ApplicationDetail
-              key={opened.id}
-              app={opened}
-              profileId={profileId}
-            />
-          )}
+          <SheetTitle className="sr-only">
+            {opened?.title || "Candidatura"}
+          </SheetTitle>
+          <SheetDescription className="sr-only">
+            {opened?.company || "Azienda non indicata"}
+          </SheetDescription>
+          {opened && pane(opened)}
         </SheetContent>
       </Sheet>
     </div>

@@ -208,6 +208,47 @@ export type AffinityStatus = {
 };
 
 /**
+ * AgendaItem
+ */
+export type AgendaItem = {
+    /**
+     * Kind
+     */
+    kind: 'colloquio' | 'scadenza';
+    /**
+     * When
+     */
+    when: string;
+    /**
+     * All Day
+     */
+    all_day: boolean;
+    /**
+     * Title
+     */
+    title: string;
+    /**
+     * Link
+     */
+    link: string;
+    /**
+     * Place
+     */
+    place?: string | null;
+};
+
+/**
+ * AgendaOut
+ */
+export type AgendaOut = {
+    next: AgendaItem | null;
+    /**
+     * Later
+     */
+    later: Array<AgendaItem>;
+};
+
+/**
  * AgentErrorApplyIn
  */
 export type AgentErrorApplyIn = {
@@ -387,6 +428,24 @@ export type AgentErrorRuleOut = {
      * Created At
      */
     created_at: string;
+};
+
+/**
+ * AiAdviceOut
+ */
+export type AiAdviceOut = {
+    /**
+     * Ram Gb
+     */
+    ram_gb: number | null;
+    /**
+     * Way
+     */
+    way: 'chiave' | 'piccolo' | 'locale';
+    /**
+     * Text
+     */
+    text: string;
 };
 
 /**
@@ -621,6 +680,30 @@ export type AppSettings = {
      * Min Apply Score
      */
     min_apply_score?: number | null;
+    /**
+     * Auto Apply
+     */
+    auto_apply?: boolean;
+    /**
+     * Auto Apply Daily Cap
+     */
+    auto_apply_daily_cap?: number;
+    /**
+     * Auto Apply Min Vote
+     */
+    auto_apply_min_vote?: number;
+    /**
+     * Criteria Levels
+     */
+    criteria_levels?: {
+        [key: string]: unknown;
+    };
+    /**
+     * Reliability Levels
+     */
+    reliability_levels?: {
+        [key: string]: unknown;
+    };
     /**
      * Portals
      */
@@ -888,6 +971,30 @@ export type AppSettingsIn = {
      */
     min_apply_score?: number | null;
     /**
+     * Auto Apply
+     */
+    auto_apply?: boolean | null;
+    /**
+     * Auto Apply Daily Cap
+     */
+    auto_apply_daily_cap?: number | null;
+    /**
+     * Auto Apply Min Vote
+     */
+    auto_apply_min_vote?: number | null;
+    /**
+     * Criteria Levels
+     */
+    criteria_levels?: {
+        [key: string]: number;
+    } | null;
+    /**
+     * Reliability Levels
+     */
+    reliability_levels?: {
+        [key: string]: number;
+    } | null;
+    /**
      * Portals
      */
     portals?: {
@@ -1134,6 +1241,34 @@ export type ApplicationOut = {
      */
     interview_location?: string | null;
     /**
+     * Interview Kind
+     */
+    interview_kind?: string | null;
+    /**
+     * Interview Kind Why
+     */
+    interview_kind_why?: string | null;
+    /**
+     * Interview Outcome
+     */
+    interview_outcome?: string | null;
+    /**
+     * Interview Notes
+     */
+    interview_notes?: string | null;
+    /**
+     * Note
+     */
+    note?: string | null;
+    /**
+     * Location
+     */
+    location?: string | null;
+    /**
+     * Created At
+     */
+    created_at?: string | null;
+    /**
      * Status Manual
      */
     status_manual?: boolean;
@@ -1142,6 +1277,10 @@ export type ApplicationOut = {
      */
     kind?: string;
     preview?: ApplicationPreviewOut | null;
+    /**
+     * Self Reported
+     */
+    self_reported?: boolean;
 };
 
 /**
@@ -1392,6 +1531,16 @@ export type Body_documents_upload_documents = {
      * Files
      */
     files: Array<Blob | File>;
+};
+
+/**
+ * Body_jobs-add_job_photo
+ */
+export type Body_jobs_add_job_photo = {
+    /**
+     * File
+     */
+    file: Blob | File;
 };
 
 /**
@@ -1719,6 +1868,20 @@ export type CheckEvent = {
      */
     seconds?: number | null;
     failure?: Failure | null;
+};
+
+/**
+ * CheckItem
+ */
+export type CheckItem = {
+    /**
+     * Text
+     */
+    text: string;
+    /**
+     * Ok
+     */
+    ok: boolean;
 };
 
 /**
@@ -3191,6 +3354,20 @@ export type CourseItem = {
 };
 
 /**
+ * CourseLink
+ */
+export type CourseLink = {
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Url
+     */
+    url: string;
+};
+
+/**
  * CourseTaken
  */
 export type CourseTaken = {
@@ -3257,7 +3434,7 @@ export type CvIn = {
     /**
      * Style
      */
-    style?: 'ats' | 'moderno' | 'europass';
+    style?: 'ats' | 'moderno' | 'europass' | 'stampa';
     /**
      * Lang
      */
@@ -3292,6 +3469,16 @@ export type CvSettings = {
      * Confirmed
      */
     confirmed?: Array<string>;
+    /**
+     * Pages
+     */
+    pages?: 1 | 2;
+    /**
+     * Extra
+     */
+    extra?: {
+        [key: string]: Array<ExtraItem>;
+    };
 };
 
 /**
@@ -3764,6 +3951,24 @@ export type DraftOut = {
 };
 
 /**
+ * EditPreviewIn
+ */
+export type EditPreviewIn = {
+    /**
+     * Preview Id
+     */
+    preview_id: string;
+    /**
+     * Subject
+     */
+    subject?: string | null;
+    /**
+     * Body
+     */
+    body: string;
+};
+
+/**
  * EnabledIn
  */
 export type EnabledIn = {
@@ -3822,6 +4027,36 @@ export type Estimate = {
 };
 
 /**
+ * EstimateIn
+ */
+export type EstimateIn = {
+    /**
+     * Filters
+     */
+    filters?: {
+        [key: string]: unknown;
+    };
+};
+
+/**
+ * EstimateOut
+ */
+export type EstimateOut = {
+    /**
+     * Count
+     */
+    count: number;
+    /**
+     * Total
+     */
+    total: number;
+    /**
+     * Sources
+     */
+    sources: number;
+};
+
+/**
  * EventOut
  */
 export type EventOut = {
@@ -3845,6 +4080,20 @@ export type EventOut = {
      * Created At
      */
     created_at: string;
+};
+
+/**
+ * ExtraItem
+ */
+export type ExtraItem = {
+    /**
+     * Title
+     */
+    title?: string;
+    /**
+     * Text
+     */
+    text?: string;
 };
 
 /**
@@ -4041,6 +4290,28 @@ export type FollowupIn = {
      * Text
      */
     text?: string | null;
+};
+
+/**
+ * FoundField
+ */
+export type FoundField = {
+    /**
+     * Label
+     */
+    label: string;
+    /**
+     * Value
+     */
+    value: string;
+    /**
+     * Words
+     */
+    words: Array<number>;
+    /**
+     * Section
+     */
+    section?: string;
 };
 
 /**
@@ -4358,6 +4629,62 @@ export type ImportSummary = {
 };
 
 /**
+ * Improvement
+ */
+export type Improvement = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Kind
+     */
+    kind: 'lacuna' | 'documento' | 'cv';
+    /**
+     * Title
+     */
+    title: string;
+    /**
+     * Why
+     */
+    why: string;
+    /**
+     * Weight
+     */
+    weight: 'alto' | 'medio' | 'basso' | 'nessuno';
+    /**
+     * Weight Text
+     */
+    weight_text: string;
+    /**
+     * Action
+     */
+    action: 'corsi' | 'carica' | 'scheda';
+    /**
+     * Gap
+     */
+    gap?: string | null;
+    /**
+     * Courses
+     */
+    courses?: Array<CourseLink>;
+    /**
+     * Where
+     */
+    where?: string | null;
+};
+
+/**
+ * ImprovementIdIn
+ */
+export type ImprovementIdIn = {
+    /**
+     * Id
+     */
+    id: string;
+};
+
+/**
  * InsightExperiment
  */
 export type InsightExperiment = {
@@ -4518,6 +4845,10 @@ export type InsightsOut = {
      * Experiments
      */
     experiments: Array<InsightExperiment>;
+    /**
+     * Vote Distribution
+     */
+    vote_distribution?: Array<number>;
 };
 
 /**
@@ -4554,6 +4885,28 @@ export type InterviewDebrief = {
      * Created At
      */
     created_at?: string;
+};
+
+/**
+ * InterviewDetailsIn
+ */
+export type InterviewDetailsIn = {
+    /**
+     * Kind
+     */
+    kind?: 'rh' | 'tecnico' | 'inglese' | 'gruppo' | null;
+    /**
+     * Kind Why
+     */
+    kind_why?: string | null;
+    /**
+     * Outcome
+     */
+    outcome?: 'bene' | 'cosi_cosi' | 'male' | null;
+    /**
+     * Notes
+     */
+    notes?: string | null;
 };
 
 /**
@@ -4922,6 +5275,14 @@ export type JobWithMatch = {
      * Commute Minutes
      */
     commute_minutes?: number | null;
+    /**
+     * Vote
+     */
+    vote?: number | null;
+    /**
+     * Home Score
+     */
+    home_score?: number | null;
 };
 
 /**
@@ -5810,6 +6171,52 @@ export type MapPoint = {
 };
 
 /**
+ * Market
+ */
+export type Market = {
+    /**
+     * Count
+     */
+    count: number;
+    /**
+     * Days
+     */
+    days?: number;
+    /**
+     * Radius Km
+     */
+    radius_km?: number;
+    /**
+     * Low
+     */
+    low?: number | null;
+    /**
+     * High
+     */
+    high?: number | null;
+    /**
+     * Median
+     */
+    median?: number | null;
+    /**
+     * Offer Net
+     */
+    offer_net?: number | null;
+    /**
+     * Position
+     */
+    position?: string | null;
+    /**
+     * Enough
+     */
+    enough?: boolean;
+    /**
+     * Note
+     */
+    note?: string;
+};
+
+/**
  * McpConfigOut
  */
 export type McpConfigOut = {
@@ -5823,6 +6230,16 @@ export type McpConfigOut = {
      * Command
      */
     command: string;
+};
+
+/**
+ * MenuCounts
+ */
+export type MenuCounts = {
+    /**
+     * Annunci
+     */
+    annunci?: number;
 };
 
 /**
@@ -6326,6 +6743,10 @@ export type OfferContact = {
      * Email
      */
     email: string;
+    /**
+     * Phone
+     */
+    phone?: string | null;
 };
 
 /**
@@ -6520,6 +6941,36 @@ export type OutreachIn = {
 };
 
 /**
+ * OutsideIn
+ */
+export type OutsideIn = {
+    /**
+     * Title
+     */
+    title?: string;
+    /**
+     * Company
+     */
+    company?: string;
+    /**
+     * Channel
+     */
+    channel: 'passaparola' | 'agenzia' | 'di_persona' | 'telefono' | 'email' | 'sito';
+    /**
+     * Day
+     */
+    day: string;
+    /**
+     * Url
+     */
+    url?: string | null;
+    /**
+     * Note
+     */
+    note?: string | null;
+};
+
+/**
  * PairIn
  */
 export type PairIn = {
@@ -6537,6 +6988,28 @@ export type PasswordIn = {
      * Password
      */
     password: string;
+};
+
+/**
+ * PdfCheck
+ */
+export type PdfCheck = {
+    /**
+     * Score
+     */
+    score: number;
+    /**
+     * Caps
+     */
+    caps: Array<string>;
+    /**
+     * Warnings
+     */
+    warnings: Array<string>;
+    /**
+     * Checks
+     */
+    checks: Array<CheckItem>;
 };
 
 /**
@@ -6706,6 +7179,46 @@ export type Preferences = {
      */
     sfl_ultima_conferma?: string | null;
     /**
+     * Office Days Max
+     */
+    office_days_max?: number | null;
+    /**
+     * Tz Diff Max
+     */
+    tz_diff_max?: number | null;
+    /**
+     * Countries
+     */
+    countries?: Array<string>;
+    /**
+     * Legal Countries
+     */
+    legal_countries?: Array<string>;
+    /**
+     * Hiring Types
+     */
+    hiring_types?: Array<'dipendente' | 'estera' | 'b2b'>;
+    /**
+     * Vat Threshold
+     */
+    vat_threshold?: number | null;
+    /**
+     * Level
+     */
+    level?: 'junior' | 'intermedio' | 'senior' | null;
+    /**
+     * Currency
+     */
+    currency?: string | null;
+    /**
+     * Fx Rate
+     */
+    fx_rate?: number | null;
+    /**
+     * Fx Date
+     */
+    fx_date?: string | null;
+    /**
      * Sostegni
      */
     sostegni?: Array<Support>;
@@ -6754,7 +7267,7 @@ export type PreviewIn = {
     /**
      * Style
      */
-    style?: 'ats' | 'moderno' | 'europass';
+    style?: 'ats' | 'moderno' | 'europass' | 'stampa';
     /**
      * Lang
      */
@@ -7171,6 +7684,36 @@ export type Question = {
 };
 
 /**
+ * QuickReadOut
+ */
+export type QuickReadOut = {
+    /**
+     * Name
+     */
+    name?: string | null;
+    /**
+     * Email
+     */
+    email?: string | null;
+    /**
+     * Phone
+     */
+    phone?: string | null;
+    /**
+     * Patenti
+     */
+    patenti?: Array<string>;
+    /**
+     * Documents
+     */
+    documents: number;
+    /**
+     * Reading
+     */
+    reading: number;
+};
+
+/**
  * QuickSearchOut
  */
 export type QuickSearchOut = {
@@ -7198,6 +7741,36 @@ export type QuickSearchOut = {
      * When
      */
     when?: string | null;
+};
+
+/**
+ * ReadingOut
+ */
+export type ReadingOut = {
+    /**
+     * Page
+     */
+    page: number;
+    /**
+     * Pages
+     */
+    pages: number;
+    /**
+     * Method
+     */
+    method: 'testo' | 'ocr' | 'nessuna';
+    /**
+     * Words
+     */
+    words: Array<Word>;
+    /**
+     * Fields
+     */
+    fields: Array<FoundField>;
+    /**
+     * Unplaced
+     */
+    unplaced: Array<UnplacedField>;
 };
 
 /**
@@ -7613,6 +8186,14 @@ export type SavedSearchIn = {
     filters?: {
         [key: string]: unknown;
     };
+    /**
+     * Frequency
+     */
+    frequency?: 'manuale' | 'automatica' | 'giornaliera' | 'settimanale';
+    /**
+     * Alert
+     */
+    alert?: boolean;
 };
 
 /**
@@ -7637,6 +8218,18 @@ export type SavedSearchOut = {
      * New Count
      */
     new_count?: number;
+    /**
+     * Frequency
+     */
+    frequency?: 'manuale' | 'automatica' | 'giornaliera' | 'settimanale';
+    /**
+     * Alert
+     */
+    alert?: boolean;
+    /**
+     * Last Run At
+     */
+    last_run_at?: string | null;
 };
 
 /**
@@ -7657,6 +8250,50 @@ export type SavedSearchPatch = {
      * Seen
      */
     seen?: boolean;
+    /**
+     * Frequency
+     */
+    frequency?: 'manuale' | 'automatica' | 'giornaliera' | 'settimanale' | null;
+    /**
+     * Alert
+     */
+    alert?: boolean | null;
+};
+
+/**
+ * SearchEventOut
+ *
+ * Un evento di una fonte: risposta (con il numero), errore, nuovo tentativo, da configurare, fermata.
+ */
+export type SearchEventOut = {
+    /**
+     * Run Id
+     */
+    run_id: string;
+    /**
+     * Seq
+     */
+    seq: number;
+    /**
+     * Source
+     */
+    source: string;
+    /**
+     * State
+     */
+    state: string;
+    /**
+     * Count
+     */
+    count?: number | null;
+    /**
+     * Message
+     */
+    message?: string | null;
+    /**
+     * At
+     */
+    at: string;
 };
 
 /**
@@ -7713,6 +8350,16 @@ export type SearchRun = {
      * Notes
      */
     notes?: Array<string>;
+    /**
+     * Events
+     */
+    events?: Array<{
+        [key: string]: unknown;
+    }>;
+    /**
+     * Saved Search Id
+     */
+    saved_search_id?: string | null;
     /**
      * Status
      */
@@ -8071,6 +8718,78 @@ export type SourceStatusIn = {
      * Ai Reading
      */
     ai_reading?: boolean | null;
+};
+
+/**
+ * SpendOut
+ */
+export type SpendOut = {
+    /**
+     * Month
+     */
+    month: string;
+    /**
+     * Month Name
+     */
+    month_name: string;
+    /**
+     * Spent Eur
+     */
+    spent_eur: number;
+    /**
+     * Capped Eur
+     */
+    capped_eur?: number;
+    /**
+     * Uncapped Eur
+     */
+    uncapped_eur?: number;
+    /**
+     * Cap Eur
+     */
+    cap_eur: number | null;
+    /**
+     * Percent Of Cap
+     */
+    percent_of_cap: number | null;
+    /**
+     * Pace Percent
+     */
+    pace_percent: number;
+    /**
+     * Under Pace
+     */
+    under_pace: boolean | null;
+    /**
+     * Per Provider
+     */
+    per_provider: Array<SpendRow>;
+};
+
+/**
+ * SpendRow
+ */
+export type SpendRow = {
+    /**
+     * Connection Id
+     */
+    connection_id: string;
+    /**
+     * Label
+     */
+    label: string;
+    /**
+     * Provider
+     */
+    provider: string;
+    /**
+     * Spent Eur
+     */
+    spent_eur: number;
+    /**
+     * Cap Eur
+     */
+    cap_eur: number | null;
 };
 
 /**
@@ -8455,6 +9174,18 @@ export type TaskOut = {
      * Updated At
      */
     updated_at: string;
+    /**
+     * Run After
+     */
+    run_after?: string | null;
+    /**
+     * Profile Id
+     */
+    profile_id?: string | null;
+    /**
+     * Saved Search Id
+     */
+    saved_search_id?: string | null;
 };
 
 /**
@@ -8509,6 +9240,10 @@ export type TopJob = {
      * Score
      */
     score: number;
+    /**
+     * Vote
+     */
+    vote?: number;
 };
 
 /**
@@ -8564,6 +9299,26 @@ export type TrustIn = {
      * Trusted
      */
     trusted: boolean;
+};
+
+/**
+ * UnplacedField
+ *
+ * Dato letto ma non riportato su questa pagina (altra pagina, o letto male): da verificare.
+ */
+export type UnplacedField = {
+    /**
+     * Label
+     */
+    label: string;
+    /**
+     * Value
+     */
+    value: string;
+    /**
+     * Section
+     */
+    section?: string;
 };
 
 /**
@@ -9004,6 +9759,10 @@ export type VaultStatus = {
      * Unlocked
      */
     unlocked: boolean;
+    /**
+     * Keys Readable
+     */
+    keys_readable?: boolean;
 };
 
 /**
@@ -9022,6 +9781,32 @@ export type VerifyOut = {
      * Error
      */
     error: string | null;
+};
+
+/**
+ * Word
+ */
+export type Word = {
+    /**
+     * T
+     */
+    t: string;
+    /**
+     * X
+     */
+    x: number;
+    /**
+     * Y
+     */
+    y: number;
+    /**
+     * W
+     */
+    w: number;
+    /**
+     * H
+     */
+    h: number;
 };
 
 /**
@@ -9929,6 +10714,22 @@ export type vaultUnlockResponses = {
 
 export type vaultUnlockResponse = vaultUnlockResponses[keyof vaultUnlockResponses];
 
+export type vaultResetKeysData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/vault/reset-keys';
+};
+
+export type vaultResetKeysResponses = {
+    /**
+     * Successful Response
+     */
+    200: VaultStatus;
+};
+
+export type vaultResetKeysResponse = vaultResetKeysResponses[keyof vaultResetKeysResponses];
+
 export type vaultLockData = {
     body?: never;
     path?: never;
@@ -9992,6 +10793,96 @@ export type tasksGetTaskResponses = {
 };
 
 export type tasksGetTaskResponse = tasksGetTaskResponses[keyof tasksGetTaskResponses];
+
+export type tasksStopTaskData = {
+    body?: never;
+    path: {
+        /**
+         * Task Id
+         */
+        task_id: string;
+    };
+    query?: never;
+    url: '/api/v1/tasks/{task_id}/stop';
+};
+
+export type tasksStopTaskErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type tasksStopTaskError = tasksStopTaskErrors[keyof tasksStopTaskErrors];
+
+export type tasksStopTaskResponses = {
+    /**
+     * Successful Response
+     */
+    200: Task;
+};
+
+export type tasksStopTaskResponse = tasksStopTaskResponses[keyof tasksStopTaskResponses];
+
+export type tasksPostponeTaskData = {
+    body?: never;
+    path: {
+        /**
+         * Task Id
+         */
+        task_id: string;
+    };
+    query?: never;
+    url: '/api/v1/tasks/{task_id}/postpone';
+};
+
+export type tasksPostponeTaskErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type tasksPostponeTaskError = tasksPostponeTaskErrors[keyof tasksPostponeTaskErrors];
+
+export type tasksPostponeTaskResponses = {
+    /**
+     * Successful Response
+     */
+    200: Task;
+};
+
+export type tasksPostponeTaskResponse = tasksPostponeTaskResponses[keyof tasksPostponeTaskResponses];
+
+export type tasksRunNowData = {
+    body?: never;
+    path: {
+        /**
+         * Task Id
+         */
+        task_id: string;
+    };
+    query?: never;
+    url: '/api/v1/tasks/{task_id}/run-now';
+};
+
+export type tasksRunNowErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type tasksRunNowError = tasksRunNowErrors[keyof tasksRunNowErrors];
+
+export type tasksRunNowResponses = {
+    /**
+     * Successful Response
+     */
+    200: Task;
+};
+
+export type tasksRunNowResponse = tasksRunNowResponses[keyof tasksRunNowResponses];
 
 export type tasksRetryTaskData = {
     body?: never;
@@ -10293,6 +11184,22 @@ export type aiVerifyConnectionResponses = {
 };
 
 export type aiVerifyConnectionResponse = aiVerifyConnectionResponses[keyof aiVerifyConnectionResponses];
+
+export type aiReadSpendData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/ai/spend';
+};
+
+export type aiReadSpendResponses = {
+    /**
+     * Successful Response
+     */
+    200: SpendOut;
+};
+
+export type aiReadSpendResponse = aiReadSpendResponses[keyof aiReadSpendResponses];
 
 export type aiGetLevelData = {
     body?: never;
@@ -10883,6 +11790,104 @@ export type documentsTextResponses = {
 
 export type documentsTextResponse = documentsTextResponses[keyof documentsTextResponses];
 
+export type documentsQuickReadDocumentsData = {
+    body?: never;
+    path: {
+        /**
+         * Profile Id
+         */
+        profile_id: string;
+    };
+    query?: never;
+    url: '/api/v1/profiles/{profile_id}/quick-read';
+};
+
+export type documentsQuickReadDocumentsErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type documentsQuickReadDocumentsError = documentsQuickReadDocumentsErrors[keyof documentsQuickReadDocumentsErrors];
+
+export type documentsQuickReadDocumentsResponses = {
+    /**
+     * Successful Response
+     */
+    200: QuickReadOut;
+};
+
+export type documentsQuickReadDocumentsResponse = documentsQuickReadDocumentsResponses[keyof documentsQuickReadDocumentsResponses];
+
+export type documentsReadingData = {
+    body?: never;
+    path: {
+        /**
+         * Document Id
+         */
+        document_id: string;
+    };
+    query?: {
+        /**
+         * Page
+         */
+        page?: number;
+    };
+    url: '/api/v1/documents/{document_id}/reading';
+};
+
+export type documentsReadingErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type documentsReadingError = documentsReadingErrors[keyof documentsReadingErrors];
+
+export type documentsReadingResponses = {
+    /**
+     * Successful Response
+     */
+    200: ReadingOut;
+};
+
+export type documentsReadingResponse = documentsReadingResponses[keyof documentsReadingResponses];
+
+export type documentsPageImageData = {
+    body?: never;
+    path: {
+        /**
+         * Document Id
+         */
+        document_id: string;
+    };
+    query?: {
+        /**
+         * Page
+         */
+        page?: number;
+    };
+    url: '/api/v1/documents/{document_id}/page-image';
+};
+
+export type documentsPageImageErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type documentsPageImageError = documentsPageImageErrors[keyof documentsPageImageErrors];
+
+export type documentsPageImageResponses = {
+    /**
+     * Successful Response
+     */
+    200: unknown;
+};
+
 export type documentsLinkedDataData = {
     body?: never;
     path: {
@@ -11209,6 +12214,136 @@ export type cvEditSectionResponses = {
 
 export type cvEditSectionResponse = cvEditSectionResponses[keyof cvEditSectionResponses];
 
+export type cvTextVersionData = {
+    body: PreviewIn;
+    path: {
+        /**
+         * Profile Id
+         */
+        profile_id: string;
+    };
+    query?: never;
+    url: '/api/v1/profiles/{profile_id}/cv/txt';
+};
+
+export type cvTextVersionErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type cvTextVersionError = cvTextVersionErrors[keyof cvTextVersionErrors];
+
+export type cvTextVersionResponses = {
+    /**
+     * Successful Response
+     */
+    200: unknown;
+};
+
+export type cvAtsCheckData = {
+    body: PreviewIn;
+    path: {
+        /**
+         * Profile Id
+         */
+        profile_id: string;
+    };
+    query?: never;
+    url: '/api/v1/profiles/{profile_id}/cv/ats-check';
+};
+
+export type cvAtsCheckErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type cvAtsCheckError = cvAtsCheckErrors[keyof cvAtsCheckErrors];
+
+export type cvAtsCheckResponses = {
+    /**
+     * Successful Response
+     */
+    200: PdfCheck;
+};
+
+export type cvAtsCheckResponse = cvAtsCheckResponses[keyof cvAtsCheckResponses];
+
+export type cvDuplicateData = {
+    body?: never;
+    path: {
+        /**
+         * Profile Id
+         */
+        profile_id: string;
+        /**
+         * Cv Id
+         */
+        cv_id: string;
+    };
+    query?: never;
+    url: '/api/v1/profiles/{profile_id}/cv/{cv_id}/duplicate';
+};
+
+export type cvDuplicateErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type cvDuplicateError = cvDuplicateErrors[keyof cvDuplicateErrors];
+
+export type cvDuplicateResponses = {
+    /**
+     * Successful Response
+     */
+    200: GeneratedCV;
+};
+
+export type cvDuplicateResponse = cvDuplicateResponses[keyof cvDuplicateResponses];
+
+export type cvRemoveVersionData = {
+    body?: never;
+    path: {
+        /**
+         * Profile Id
+         */
+        profile_id: string;
+        /**
+         * Cv Id
+         */
+        cv_id: string;
+    };
+    query?: never;
+    url: '/api/v1/profiles/{profile_id}/cv/{cv_id}';
+};
+
+export type cvRemoveVersionErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type cvRemoveVersionError = cvRemoveVersionErrors[keyof cvRemoveVersionErrors];
+
+export type cvRemoveVersionResponses = {
+    /**
+     * Response Cv-Remove Version
+     *
+     * Successful Response
+     */
+    200: {
+        [key: string]: boolean;
+    };
+};
+
+export type cvRemoveVersionResponse = cvRemoveVersionResponses[keyof cvRemoveVersionResponses];
+
 export type cvPreviewData = {
     body: PreviewIn;
     path: {
@@ -11275,7 +12410,16 @@ export type cvEnrichQuestionsData = {
          */
         profile_id: string;
     };
-    query?: never;
+    query?: {
+        /**
+         * Esperienza
+         */
+        esperienza?: string | null;
+        /**
+         * Punto
+         */
+        punto?: string | null;
+    };
     url: '/api/v1/profiles/{profile_id}/cv/enrich/questions';
 };
 
@@ -11439,6 +12583,48 @@ export type profilesUpdateItemResponses = {
 
 export type profilesUpdateItemResponse = profilesUpdateItemResponses[keyof profilesUpdateItemResponses];
 
+export type profilesRestoreItemData = {
+    body: ItemEditIn;
+    path: {
+        /**
+         * Profile Id
+         */
+        profile_id: string;
+        /**
+         * Section
+         */
+        section: string;
+        /**
+         * Index
+         */
+        index: number;
+    };
+    query?: never;
+    url: '/api/v1/profiles/{profile_id}/sheet/{section}/items/{index}/restore';
+};
+
+export type profilesRestoreItemErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type profilesRestoreItemError = profilesRestoreItemErrors[keyof profilesRestoreItemErrors];
+
+export type profilesRestoreItemResponses = {
+    /**
+     * Response Profiles-Restore Item
+     *
+     * Successful Response
+     */
+    200: {
+        [key: string]: unknown;
+    };
+};
+
+export type profilesRestoreItemResponse = profilesRestoreItemResponses[keyof profilesRestoreItemResponses];
+
 export type profilesRemoveItemData = {
     body: ItemRemoveIn;
     path: {
@@ -11568,6 +12754,22 @@ export type profilesExportEuropassResponses = {
      */
     200: unknown;
 };
+
+export type profilesAiAdviceData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/ai-advice';
+};
+
+export type profilesAiAdviceResponses = {
+    /**
+     * Successful Response
+     */
+    200: AiAdviceOut;
+};
+
+export type profilesAiAdviceResponse = profilesAiAdviceResponses[keyof profilesAiAdviceResponses];
 
 export type proposalsListProposalsData = {
     body?: never;
@@ -12255,6 +13457,41 @@ export type jobsAddJobResponses = {
 };
 
 export type jobsAddJobResponse = jobsAddJobResponses[keyof jobsAddJobResponses];
+
+export type jobsAddJobPhotoData = {
+    body: Body_jobs_add_job_photo;
+    path: {
+        /**
+         * Profile Id
+         */
+        profile_id: string;
+    };
+    query?: {
+        /**
+         * Cloud
+         */
+        cloud?: boolean;
+    };
+    url: '/api/v1/profiles/{profile_id}/jobs/photo';
+};
+
+export type jobsAddJobPhotoErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type jobsAddJobPhotoError = jobsAddJobPhotoErrors[keyof jobsAddJobPhotoErrors];
+
+export type jobsAddJobPhotoResponses = {
+    /**
+     * Successful Response
+     */
+    200: Task;
+};
+
+export type jobsAddJobPhotoResponse = jobsAddJobPhotoResponses[keyof jobsAddJobPhotoResponses];
 
 export type jobsFuelPricesData = {
     body?: never;
@@ -13008,6 +14245,96 @@ export type applicationsSendResponses = {
 
 export type applicationsSendResponse = applicationsSendResponses[keyof applicationsSendResponses];
 
+export type applicationsEditPreviewData = {
+    body: EditPreviewIn;
+    path: {
+        /**
+         * Application Id
+         */
+        application_id: string;
+    };
+    query?: never;
+    url: '/api/v1/applications/{application_id}/preview';
+};
+
+export type applicationsEditPreviewErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type applicationsEditPreviewError = applicationsEditPreviewErrors[keyof applicationsEditPreviewErrors];
+
+export type applicationsEditPreviewResponses = {
+    /**
+     * Successful Response
+     */
+    200: ApplicationOut;
+};
+
+export type applicationsEditPreviewResponse = applicationsEditPreviewResponses[keyof applicationsEditPreviewResponses];
+
+export type applicationsDeleteDraftData = {
+    body?: never;
+    path: {
+        /**
+         * Application Id
+         */
+        application_id: string;
+    };
+    query?: never;
+    url: '/api/v1/applications/{application_id}';
+};
+
+export type applicationsDeleteDraftErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type applicationsDeleteDraftError = applicationsDeleteDraftErrors[keyof applicationsDeleteDraftErrors];
+
+export type applicationsDeleteDraftResponses = {
+    /**
+     * Successful Response
+     */
+    200: Message;
+};
+
+export type applicationsDeleteDraftResponse = applicationsDeleteDraftResponses[keyof applicationsDeleteDraftResponses];
+
+export type applicationsAddOutsideData = {
+    body: OutsideIn;
+    path: {
+        /**
+         * Profile Id
+         */
+        profile_id: string;
+    };
+    query?: never;
+    url: '/api/v1/profiles/{profile_id}/applications/outside';
+};
+
+export type applicationsAddOutsideErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type applicationsAddOutsideError = applicationsAddOutsideErrors[keyof applicationsAddOutsideErrors];
+
+export type applicationsAddOutsideResponses = {
+    /**
+     * Successful Response
+     */
+    200: ApplicationOut;
+};
+
+export type applicationsAddOutsideResponse = applicationsAddOutsideResponses[keyof applicationsAddOutsideResponses];
+
 export type applicationsListApplicationsData = {
     body?: never;
     path: {
@@ -13232,6 +14559,36 @@ export type applicationsSetInterviewResponses = {
 };
 
 export type applicationsSetInterviewResponse = applicationsSetInterviewResponses[keyof applicationsSetInterviewResponses];
+
+export type applicationsSetInterviewDetailsData = {
+    body: InterviewDetailsIn;
+    path: {
+        /**
+         * Application Id
+         */
+        application_id: string;
+    };
+    query?: never;
+    url: '/api/v1/applications/{application_id}/interview/details';
+};
+
+export type applicationsSetInterviewDetailsErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type applicationsSetInterviewDetailsError = applicationsSetInterviewDetailsErrors[keyof applicationsSetInterviewDetailsErrors];
+
+export type applicationsSetInterviewDetailsResponses = {
+    /**
+     * Successful Response
+     */
+    200: ApplicationOut;
+};
+
+export type applicationsSetInterviewDetailsResponse = applicationsSetInterviewDetailsResponses[keyof applicationsSetInterviewDetailsResponses];
 
 export type applicationsInterviewCalendarData = {
     body?: never;
@@ -15653,6 +17010,106 @@ export type coursesSummarizeCourseResponses = {
 
 export type coursesSummarizeCourseResponse = coursesSummarizeCourseResponses[keyof coursesSummarizeCourseResponses];
 
+export type coursesListImprovementsData = {
+    body?: never;
+    path: {
+        /**
+         * Profile Id
+         */
+        profile_id: string;
+    };
+    query?: never;
+    url: '/api/v1/profiles/{profile_id}/improvements';
+};
+
+export type coursesListImprovementsErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type coursesListImprovementsError = coursesListImprovementsErrors[keyof coursesListImprovementsErrors];
+
+export type coursesListImprovementsResponses = {
+    /**
+     * Response Courses-List Improvements
+     *
+     * Successful Response
+     */
+    200: Array<Improvement>;
+};
+
+export type coursesListImprovementsResponse = coursesListImprovementsResponses[keyof coursesListImprovementsResponses];
+
+export type coursesDismissImprovementData = {
+    body: ImprovementIdIn;
+    path: {
+        /**
+         * Profile Id
+         */
+        profile_id: string;
+    };
+    query?: never;
+    url: '/api/v1/profiles/{profile_id}/improvements/dismiss';
+};
+
+export type coursesDismissImprovementErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type coursesDismissImprovementError = coursesDismissImprovementErrors[keyof coursesDismissImprovementErrors];
+
+export type coursesDismissImprovementResponses = {
+    /**
+     * Response Courses-Dismiss Improvement
+     *
+     * Successful Response
+     */
+    200: {
+        [key: string]: boolean;
+    };
+};
+
+export type coursesDismissImprovementResponse = coursesDismissImprovementResponses[keyof coursesDismissImprovementResponses];
+
+export type coursesRestoreImprovementData = {
+    body: ImprovementIdIn;
+    path: {
+        /**
+         * Profile Id
+         */
+        profile_id: string;
+    };
+    query?: never;
+    url: '/api/v1/profiles/{profile_id}/improvements/restore';
+};
+
+export type coursesRestoreImprovementErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type coursesRestoreImprovementError = coursesRestoreImprovementErrors[keyof coursesRestoreImprovementErrors];
+
+export type coursesRestoreImprovementResponses = {
+    /**
+     * Response Courses-Restore Improvement
+     *
+     * Successful Response
+     */
+    200: {
+        [key: string]: boolean;
+    };
+};
+
+export type coursesRestoreImprovementResponse = coursesRestoreImprovementResponses[keyof coursesRestoreImprovementResponses];
+
 export type obligationsGetSupportsData = {
     body?: never;
     path: {
@@ -16145,6 +17602,36 @@ export type offersOfferContactsResponses = {
 
 export type offersOfferContactsResponse = offersOfferContactsResponses[keyof offersOfferContactsResponses];
 
+export type offersOfferMarketData = {
+    body?: never;
+    path: {
+        /**
+         * Application Id
+         */
+        application_id: string;
+    };
+    query?: never;
+    url: '/api/v1/applications/{application_id}/offer/market';
+};
+
+export type offersOfferMarketErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type offersOfferMarketError = offersOfferMarketErrors[keyof offersOfferMarketErrors];
+
+export type offersOfferMarketResponses = {
+    /**
+     * Successful Response
+     */
+    200: Market;
+};
+
+export type offersOfferMarketResponse = offersOfferMarketResponses[keyof offersOfferMarketResponses];
+
 export type insightsInsightsData = {
     body?: never;
     path: {
@@ -16472,6 +17959,66 @@ export type dashboardReadDashboardResponses = {
 };
 
 export type dashboardReadDashboardResponse = dashboardReadDashboardResponses[keyof dashboardReadDashboardResponses];
+
+export type dashboardReadMenuCountsData = {
+    body?: never;
+    path: {
+        /**
+         * Profile Id
+         */
+        profile_id: string;
+    };
+    query?: never;
+    url: '/api/v1/profiles/{profile_id}/menu-counts';
+};
+
+export type dashboardReadMenuCountsErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type dashboardReadMenuCountsError = dashboardReadMenuCountsErrors[keyof dashboardReadMenuCountsErrors];
+
+export type dashboardReadMenuCountsResponses = {
+    /**
+     * Successful Response
+     */
+    200: MenuCounts;
+};
+
+export type dashboardReadMenuCountsResponse = dashboardReadMenuCountsResponses[keyof dashboardReadMenuCountsResponses];
+
+export type dashboardReadAgendaData = {
+    body?: never;
+    path: {
+        /**
+         * Profile Id
+         */
+        profile_id: string;
+    };
+    query?: never;
+    url: '/api/v1/profiles/{profile_id}/agenda';
+};
+
+export type dashboardReadAgendaErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type dashboardReadAgendaError = dashboardReadAgendaErrors[keyof dashboardReadAgendaErrors];
+
+export type dashboardReadAgendaResponses = {
+    /**
+     * Successful Response
+     */
+    200: AgendaOut;
+};
+
+export type dashboardReadAgendaResponse = dashboardReadAgendaResponses[keyof dashboardReadAgendaResponses];
 
 export type dashboardReadAvvisiData = {
     body?: never;
@@ -17468,6 +19015,138 @@ export type savedSearchesUpdateSavedResponses = {
 
 export type savedSearchesUpdateSavedResponse = savedSearchesUpdateSavedResponses[keyof savedSearchesUpdateSavedResponses];
 
+export type savedSearchesDuplicateSavedData = {
+    body?: never;
+    path: {
+        /**
+         * Profile Id
+         */
+        profile_id: string;
+        /**
+         * Search Id
+         */
+        search_id: string;
+    };
+    query?: never;
+    url: '/api/v1/profiles/{profile_id}/saved-searches/{search_id}/duplicate';
+};
+
+export type savedSearchesDuplicateSavedErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type savedSearchesDuplicateSavedError = savedSearchesDuplicateSavedErrors[keyof savedSearchesDuplicateSavedErrors];
+
+export type savedSearchesDuplicateSavedResponses = {
+    /**
+     * Successful Response
+     */
+    200: SavedSearchOut;
+};
+
+export type savedSearchesDuplicateSavedResponse = savedSearchesDuplicateSavedResponses[keyof savedSearchesDuplicateSavedResponses];
+
+export type savedSearchesRunSavedData = {
+    body?: never;
+    path: {
+        /**
+         * Profile Id
+         */
+        profile_id: string;
+        /**
+         * Search Id
+         */
+        search_id: string;
+    };
+    query?: never;
+    url: '/api/v1/profiles/{profile_id}/saved-searches/{search_id}/run';
+};
+
+export type savedSearchesRunSavedErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type savedSearchesRunSavedError = savedSearchesRunSavedErrors[keyof savedSearchesRunSavedErrors];
+
+export type savedSearchesRunSavedResponses = {
+    /**
+     * Successful Response
+     */
+    200: Task;
+};
+
+export type savedSearchesRunSavedResponse = savedSearchesRunSavedResponses[keyof savedSearchesRunSavedResponses];
+
+export type savedSearchesSearchEstimateData = {
+    body: EstimateIn;
+    path: {
+        /**
+         * Profile Id
+         */
+        profile_id: string;
+    };
+    query?: never;
+    url: '/api/v1/profiles/{profile_id}/search-estimate';
+};
+
+export type savedSearchesSearchEstimateErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type savedSearchesSearchEstimateError = savedSearchesSearchEstimateErrors[keyof savedSearchesSearchEstimateErrors];
+
+export type savedSearchesSearchEstimateResponses = {
+    /**
+     * Successful Response
+     */
+    200: EstimateOut;
+};
+
+export type savedSearchesSearchEstimateResponse = savedSearchesSearchEstimateResponses[keyof savedSearchesSearchEstimateResponses];
+
+export type savedSearchesSearchEventsData = {
+    body?: never;
+    headers?: {
+        /**
+         * Last-Event-Id
+         */
+        'last-event-id'?: string | null;
+    };
+    path: {
+        /**
+         * Profile Id
+         */
+        profile_id: string;
+    };
+    query?: never;
+    url: '/api/v1/profiles/{profile_id}/search/events';
+};
+
+export type savedSearchesSearchEventsErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type savedSearchesSearchEventsError = savedSearchesSearchEventsErrors[keyof savedSearchesSearchEventsErrors];
+
+export type savedSearchesSearchEventsResponses = {
+    /**
+     * Successful Response
+     */
+    200: unknown;
+};
+
 export type jobsCompareData = {
     body: CompareIn;
     path: {
@@ -18443,6 +20122,40 @@ export type useractionsUndoUserActionResponses = {
 };
 
 export type useractionsUndoUserActionResponse = useractionsUndoUserActionResponses[keyof useractionsUndoUserActionResponses];
+
+export type useractionsUndoSavedJobData = {
+    body?: never;
+    path: {
+        /**
+         * Profile Id
+         */
+        profile_id: string;
+        /**
+         * Job Id
+         */
+        job_id: string;
+    };
+    query?: never;
+    url: '/api/v1/profiles/{profile_id}/user-actions/saved-jobs/{job_id}/undo';
+};
+
+export type useractionsUndoSavedJobErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type useractionsUndoSavedJobError = useractionsUndoSavedJobErrors[keyof useractionsUndoSavedJobErrors];
+
+export type useractionsUndoSavedJobResponses = {
+    /**
+     * Successful Response
+     */
+    200: UserActionOut;
+};
+
+export type useractionsUndoSavedJobResponse = useractionsUndoSavedJobResponses[keyof useractionsUndoSavedJobResponses];
 
 export type privateCreateUserData = {
     body: PrivateUserCreate;

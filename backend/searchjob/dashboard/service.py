@@ -17,7 +17,8 @@ from searchjob.core import clock, keys
 from searchjob.core.actor import actor
 from searchjob.dashboard.keys import DashboardKeySummary, key_alerts, key_summaries
 from searchjob.insights.metrics import outcome
-from searchjob.jobs.models import Job, JobMatch, SearchRun, Source
+from searchjob.jobs import min_score_for_vote, vote_from_score
+from searchjob.jobs.models import Job, JobMatch, SearchRun, Source, is_listing
 from searchjob.jobs.occupation import normalize_title
 from searchjob.jobs.requirements import compare
 from searchjob.profiles import Sheet
@@ -52,6 +53,7 @@ class TopJob(BaseModel):
     title: str | None
     company: str | None
     score: int
+    vote: int = 1  # voto 1-10 del punteggio (jobs.vote)
 
 
 class TrendDay(BaseModel):
@@ -124,7 +126,7 @@ def _aware(value: datetime) -> datetime:
 
 def _jobs(session: Session, profile: Any) -> list[tuple[Job, JobMatch | None]]:
     rows = session.exec(select(Job, JobMatch).outerjoin(JobMatch, col(JobMatch.job_id) == col(Job.id))
-                        .where(Job.profile_id == profile.id, Job.source != "spontanea")).all()
+                        .where(Job.profile_id == profile.id, is_listing())).all()
     return [(j, m) for j, m in rows]  # una sola query, non una per annuncio
 
 
@@ -270,7 +272,7 @@ def _errors(session: Session) -> list[DashboardErrorSummary]:
 def dashboard(session: Session, profile: Any, *, days: int | None, pertinent_only: bool,
               now: datetime | None = None, admin: bool = False) -> DashboardOut:
     now = now or datetime.now(UTC)
-    threshold = get_settings(session).score_threshold
+    threshold = min_score_for_vote(get_settings(session).score_threshold)
     jobs = _jobs(session, profile)
     apps = list(session.exec(select(Application).where(Application.profile_id == profile.id)))
     start = now - timedelta(days=days) if days else None
@@ -293,7 +295,7 @@ def dashboard(session: Session, profile: Any, *, days: int | None, pertinent_onl
     return DashboardOut(
         days=days, totals=totals, todo=_todo(session, profile, apps, now, admin, key_rows), trend=trend, funnel=funnel,
         top_jobs=[TopJob(job_id=j.id, title=(j.data or {}).get("title"), company=(j.data or {}).get("company"),
-                         score=m.score) for j, m in top],  # type: ignore[union-attr]
+                         score=m.score, vote=vote_from_score(m.score)) for j, m in top],  # type: ignore[union-attr]
         occupations=_occupations(period_jobs, Sheet.model_validate(profile.sheet or {})),
         system=_system(session, profile, now), errors=_errors(session),
         keys=key_summaries(session, now, rows=key_rows) if admin else None)

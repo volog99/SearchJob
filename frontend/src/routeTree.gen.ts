@@ -34,9 +34,12 @@ import { Route as LayoutPreferenzeRouteImport } from './routes/_layout/preferenz
 import { Route as LayoutProfiloRouteImport } from './routes/_layout/profilo'
 import { Route as LayoutRisultatiRouteImport } from './routes/_layout/risultati'
 import { Route as LayoutSettingsRouteImport } from './routes/_layout/settings'
+import { Route as LayoutStatisticheRouteImport } from './routes/_layout/statistiche'
 import { Route as LayoutAnnunciConfrontaRouteImport } from './routes/_layout/annunci_.confronta'
 import { Route as LayoutSettingsIndexRouteImport } from './routes/_layout/settings.index'
 import { Route as LayoutSettingsSectionRouteImport } from './routes/_layout/settings.$section'
+import { Route as LayoutCandidaturaColloquioIdRouteImport } from './routes/_layout/candidatura.colloquio.$id'
+import { Route as LayoutCandidaturaOffertaIdRouteImport } from './routes/_layout/candidatura.offerta.$id'
 
 const LayoutRoute = LayoutRouteImport.update({
   id: '/_layout',
@@ -162,6 +165,11 @@ const LayoutSettingsRoute = LayoutSettingsRouteImport.update({
   path: '/settings',
   getParentRoute: () => LayoutRoute,
 } as any)
+const LayoutStatisticheRoute = LayoutStatisticheRouteImport.update({
+  id: '/statistiche',
+  path: '/statistiche',
+  getParentRoute: () => LayoutRoute,
+} as any)
 const LayoutAnnunciConfrontaRoute = LayoutAnnunciConfrontaRouteImport.update({
   id: '/annunci_/confronta',
   path: '/annunci/confronta',
@@ -177,6 +185,18 @@ const LayoutSettingsSectionRoute = LayoutSettingsSectionRouteImport.update({
   path: '/$section',
   getParentRoute: () => LayoutSettingsRoute,
 } as any)
+const LayoutCandidaturaColloquioIdRoute =
+  LayoutCandidaturaColloquioIdRouteImport.update({
+    id: '/candidatura/colloquio/$id',
+    path: '/candidatura/colloquio/$id',
+    getParentRoute: () => LayoutRoute,
+  } as any)
+const LayoutCandidaturaOffertaIdRoute =
+  LayoutCandidaturaOffertaIdRouteImport.update({
+    id: '/candidatura/offerta/$id',
+    path: '/candidatura/offerta/$id',
+    getParentRoute: () => LayoutRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof LayoutIndexRoute
@@ -203,9 +223,12 @@ export interface FileRoutesByFullPath {
   '/profilo': typeof LayoutProfiloRoute
   '/risultati': typeof LayoutRisultatiRoute
   '/settings': typeof LayoutSettingsRouteWithChildren
+  '/statistiche': typeof LayoutStatisticheRoute
   '/annunci/confronta': typeof LayoutAnnunciConfrontaRoute
   '/settings/$section': typeof LayoutSettingsSectionRoute
   '/settings/': typeof LayoutSettingsIndexRoute
+  '/candidatura/colloquio/$id': typeof LayoutCandidaturaColloquioIdRoute
+  '/candidatura/offerta/$id': typeof LayoutCandidaturaOffertaIdRoute
 }
 export interface FileRoutesByTo {
   '/collaudo': typeof CollaudoRoute
@@ -230,10 +253,13 @@ export interface FileRoutesByTo {
   '/preferenze': typeof LayoutPreferenzeRoute
   '/profilo': typeof LayoutProfiloRoute
   '/risultati': typeof LayoutRisultatiRoute
+  '/statistiche': typeof LayoutStatisticheRoute
   '/': typeof LayoutIndexRoute
   '/annunci/confronta': typeof LayoutAnnunciConfrontaRoute
   '/settings/$section': typeof LayoutSettingsSectionRoute
   '/settings': typeof LayoutSettingsIndexRoute
+  '/candidatura/colloquio/$id': typeof LayoutCandidaturaColloquioIdRoute
+  '/candidatura/offerta/$id': typeof LayoutCandidaturaOffertaIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -261,10 +287,13 @@ export interface FileRoutesById {
   '/_layout/profilo': typeof LayoutProfiloRoute
   '/_layout/risultati': typeof LayoutRisultatiRoute
   '/_layout/settings': typeof LayoutSettingsRouteWithChildren
+  '/_layout/statistiche': typeof LayoutStatisticheRoute
   '/_layout/': typeof LayoutIndexRoute
   '/_layout/annunci_/confronta': typeof LayoutAnnunciConfrontaRoute
   '/_layout/settings/$section': typeof LayoutSettingsSectionRoute
   '/_layout/settings/': typeof LayoutSettingsIndexRoute
+  '/_layout/candidatura/colloquio/$id': typeof LayoutCandidaturaColloquioIdRoute
+  '/_layout/candidatura/offerta/$id': typeof LayoutCandidaturaOffertaIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -293,9 +322,12 @@ export interface FileRouteTypes {
     | '/profilo'
     | '/risultati'
     | '/settings'
+    | '/statistiche'
     | '/annunci/confronta'
     | '/settings/$section'
     | '/settings/'
+    | '/candidatura/colloquio/$id'
+    | '/candidatura/offerta/$id'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/collaudo'
@@ -320,10 +352,13 @@ export interface FileRouteTypes {
     | '/preferenze'
     | '/profilo'
     | '/risultati'
+    | '/statistiche'
     | '/'
     | '/annunci/confronta'
     | '/settings/$section'
     | '/settings'
+    | '/candidatura/colloquio/$id'
+    | '/candidatura/offerta/$id'
   id:
     | '__root__'
     | '/_layout'
@@ -350,10 +385,13 @@ export interface FileRouteTypes {
     | '/_layout/profilo'
     | '/_layout/risultati'
     | '/_layout/settings'
+    | '/_layout/statistiche'
     | '/_layout/'
     | '/_layout/annunci_/confronta'
     | '/_layout/settings/$section'
     | '/_layout/settings/'
+    | '/_layout/candidatura/colloquio/$id'
+    | '/_layout/candidatura/offerta/$id'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -544,6 +582,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LayoutSettingsRouteImport
       parentRoute: typeof LayoutRoute
     }
+    '/_layout/statistiche': {
+      id: '/_layout/statistiche'
+      path: '/statistiche'
+      fullPath: '/statistiche'
+      preLoaderRoute: typeof LayoutStatisticheRouteImport
+      parentRoute: typeof LayoutRoute
+    }
     '/_layout/annunci_/confronta': {
       id: '/_layout/annunci_/confronta'
       path: '/annunci/confronta'
@@ -564,6 +609,20 @@ declare module '@tanstack/react-router' {
       fullPath: '/settings/$section'
       preLoaderRoute: typeof LayoutSettingsSectionRouteImport
       parentRoute: typeof LayoutSettingsRoute
+    }
+    '/_layout/candidatura/colloquio/$id': {
+      id: '/_layout/candidatura/colloquio/$id'
+      path: '/candidatura/colloquio/$id'
+      fullPath: '/candidatura/colloquio/$id'
+      preLoaderRoute: typeof LayoutCandidaturaColloquioIdRouteImport
+      parentRoute: typeof LayoutRoute
+    }
+    '/_layout/candidatura/offerta/$id': {
+      id: '/_layout/candidatura/offerta/$id'
+      path: '/candidatura/offerta/$id'
+      fullPath: '/candidatura/offerta/$id'
+      preLoaderRoute: typeof LayoutCandidaturaOffertaIdRouteImport
+      parentRoute: typeof LayoutRoute
     }
   }
 }
@@ -599,8 +658,11 @@ interface LayoutRouteChildren {
   LayoutProfiloRoute: typeof LayoutProfiloRoute
   LayoutRisultatiRoute: typeof LayoutRisultatiRoute
   LayoutSettingsRoute: typeof LayoutSettingsRouteWithChildren
+  LayoutStatisticheRoute: typeof LayoutStatisticheRoute
   LayoutIndexRoute: typeof LayoutIndexRoute
   LayoutAnnunciConfrontaRoute: typeof LayoutAnnunciConfrontaRoute
+  LayoutCandidaturaColloquioIdRoute: typeof LayoutCandidaturaColloquioIdRoute
+  LayoutCandidaturaOffertaIdRoute: typeof LayoutCandidaturaOffertaIdRoute
 }
 
 const LayoutRouteChildren: LayoutRouteChildren = {
@@ -620,8 +682,11 @@ const LayoutRouteChildren: LayoutRouteChildren = {
   LayoutProfiloRoute: LayoutProfiloRoute,
   LayoutRisultatiRoute: LayoutRisultatiRoute,
   LayoutSettingsRoute: LayoutSettingsRouteWithChildren,
+  LayoutStatisticheRoute: LayoutStatisticheRoute,
   LayoutIndexRoute: LayoutIndexRoute,
   LayoutAnnunciConfrontaRoute: LayoutAnnunciConfrontaRoute,
+  LayoutCandidaturaColloquioIdRoute: LayoutCandidaturaColloquioIdRoute,
+  LayoutCandidaturaOffertaIdRoute: LayoutCandidaturaOffertaIdRoute,
 }
 
 const LayoutRouteWithChildren =

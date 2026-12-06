@@ -12,7 +12,8 @@
   .muted { color: #555; }
   ul { margin: 2px 0 0 16px; padding: 0; }
   .consent { margin-top: 18px; font-size: 8pt; color: #555; }
-</style></head>
+</style>
+{% if compact %}<style>/* compatto: una pagina */ body { font-size: 9.5pt; } h2 { margin: 8px 0 4px; } .row { margin: 2px 0; }</style>{% endif %}</head>
 <body>
   <div class="top"><h1>{{ basics.name or "" }}</h1>{% if basics.label %}<div>{{ basics.label }}</div>{% endif %}</div>
   {% if contacts.phone %}<div class="row"><div class="label">{{ t.phone }}</div><div>{{ contacts.phone }}</div></div>{% endif %}
@@ -29,6 +30,7 @@
   {% if languages %}<div class="row"><div class="label">{{ t.languages }}</div><div>{{ languages | join(", ") }}</div></div>{% endif %}
   {% if competencies %}<div class="row"><div class="label">{{ t.competencies }}</div><div>{{ competencies | join(" · ") }}</div></div>{% endif %}
   {% if certs %}<div class="row"><div class="label">{{ t.certifications }}</div><div>{% for c in certs %}{{ c.title }}{% if c.org %} ({{ c.org }}){% endif %}{% if c.year %} {{ c.year }}{% endif %}{% if not loop.last %}<br>{% endif %}{% endfor %}</div></div>{% endif %}
+  {% for x in extras %}<h2>{{ x.title }}</h2>{% for i in x.rows %}<div class="row"><div class="label">{{ i.title }}</div><div>{{ i.text }}</div></div>{% endfor %}{% endfor %}
   {% if privacy %}<div class="consent">{{ privacy }}</div>{% endif %}
 </body>
 </html>

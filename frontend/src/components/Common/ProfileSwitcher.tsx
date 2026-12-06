@@ -3,16 +3,24 @@ import { lazy, Suspense, useState } from "react"
 import { ProfileSelect } from "@/components/Common/ProfileSelect"
 import { MANAGE } from "@/components/Common/profileManage"
 import useActiveProfile, { setActiveProfile } from "@/hooks/useActiveProfile"
+import { useIsMobile } from "@/hooks/useMobile"
 
 // il dialogo (con zod) si scarica solo quando si gestiscono i profili (P2)
 const ManageProfilesDialog = lazy(
   () => import("@/components/Common/ManageProfilesDialog"),
 )
 
-export default function ProfileSwitcher() {
+/** In fondo alla barra laterale; sul telefono, dove la barra è un cassetto chiuso, in testata (uno solo alla volta,
+ * così l'etichetta «Profilo attivo» resta unica). */
+export default function ProfileSwitcher({
+  where = "sidebar",
+}: {
+  where?: "sidebar" | "header"
+}) {
   const { profiles, active } = useActiveProfile()
   const [managing, setManaging] = useState(false)
-  if (profiles.length === 0) return null
+  const phone = useIsMobile()
+  if (profiles.length === 0 || phone !== (where === "header")) return null
   return (
     <>
       <ProfileSelect

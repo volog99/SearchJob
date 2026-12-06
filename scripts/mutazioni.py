@@ -48,12 +48,44 @@ GUARDS = [
     Guard("errori-difetti-p5-d9 n.2", "searchjob/privacy/recognizers.py", "and not upper <= _DOC_HEADING_WORDS:",
           "and not upper & _DOC_HEADING_WORDS:",
           "tests/privacy/test_phone_recognizer.py::test_real_name_in_heading_is_still_masked"),
+    # R8: foto solo sul PC senza conferma (R8-7), anteprima citata, bozze, data futura, «fuori» fuori dagli annunci
+    Guard("R8-7", "searchjob/documents/vision.py",
+          "    if not available(session, profile_id, Data.IDENTITY_IMAGE):",
+          "    if not available(session, profile_id, Data.PUBLIC_IMAGE):",
+          "tests/jobs/test_job_photo.py::test_photo_without_confirmation_makes_no_cloud_call"),
+    Guard("R8", "searchjob/api/routes/applications.py", "    if shown.id != body.preview_id:", "    if False:",
+          "tests/applications/test_r8_candidature.py::test_edit_with_an_old_preview_id_is_refused"),
+    Guard("R8", "searchjob/api/routes/applications.py",
+          "    if shown is None or app.sent_at is not None:", "    if False:",
+          "tests/applications/test_r8_candidature.py::test_edit_refuses_an_empty_letter_and_a_sent_application"),
+    Guard("R8", "searchjob/api/routes/applications.py",
+          "    if app.sent_at is not None or app.status not in outside.DRAFT_STATUSES:", "    if False:",
+          "tests/applications/test_r8_candidature.py::test_delete_refuses_sent_and_running_applications"),
+    Guard("R8", "searchjob/applications/outside.py", "    if day > clock.today_rome():", "    if False:",
+          "tests/applications/test_r8_candidature.py::test_outside_application_needs_a_known_channel_and_no_future_day"),
+    Guard("R8", "searchjob/jobs/models.py", 'col(Job.source) != "fuori")', 'col(Job.source) != "fuori_")',
+          "tests/jobs/test_listing_filter.py::test_helper_keeps_only_real_listings"),
+    Guard("R8", "searchjob/applications/followup.py", 'not_like("fuori:%")', 'not_like("zz:%")',
+          "tests/applications/test_followup.py::test_outside_applications_never_get_a_followup"),
     Guard("8", "searchjob/jobs/webpolicy.py",
           "return (ip.is_private or ip.is_loopback", "return False and (ip.is_private or ip.is_loopback",
           "tests/jobs/test_phase2_debt.py"),
     Guard("8", "searchjob/profiles/models.py",
           "(profile.owner_id != user.id and not user.is_superuser)", "False",
           "tests/api/routes/test_profiles.py::test_user_cannot_read_other_users_profile"),
+    Guard("errori-ridisegno R7", "searchjob/profiles/models.py",  # nascondi/ripristina un suggerimento altrui
+          "(profile.owner_id != user.id and not user.is_superuser)", "False",
+          "tests/profiles/test_improvements.py::test_via_route_empty_profile_and_dismiss"),
+    Guard("errori-ridisegno R7b", "searchjob/profiles/proposals.py",  # durata, esito, numero: solo se scritti nel file
+          "if k in LITERAL_FIELDS and not (isinstance(v, str) and grounded(v, text)):", "if False:",
+          "tests/profiles/test_proposals.py::test_attestato_campi_nuovi_solo_se_scritti_nel_documento"),
+    Guard("errori-ridisegno R7b", "searchjob/profiles/proposals.py",  # «4 ore» non è «14 ore»: parole intere
+          "return any(have[i:i + len(wanted)] == wanted for i in range(len(have) - len(wanted) + 1))",
+          'return " ".join(wanted) in " ".join(have)',
+          "tests/profiles/test_proposals.py::test_grounded_parole_intere_non_sottostringa"),
+    Guard("errori-ridisegno R7b", "searchjob/api/routes/documents.py",  # parole e pagina di un documento altrui
+          "get_owned_profile(session, user, doc.profile_id)", "None",
+          "tests/api/routes/test_documents_manage.py::test_reading_and_page_image_hidden_from_other_users"),
     Guard("48", "searchjob/jobs/salary.py",
           "if exempt and income <= exempt:", "income -= exempt\n    if exempt and income <= 0:",
           "tests/jobs/test_salary.py::test_comune_rate_and_previous_year_fallback"),
@@ -173,6 +205,22 @@ GUARDS = [
     Guard("finestra-collaudo-f4", "../scripts/collaudo.py",
           '"nota": "",', '"nota": str(((st or {}).get("carlo") or {}).get("nota") or ""),',
           "tests/scripts/test_collaudo_cli.py::test_pubblica_schema_and_no_spy"),
+    # R6: Duplica ed Elimina solo sulle versioni del proprio profilo; «Rendi più concreto» non inventa fatti
+    Guard("errori-r6", "searchjob/cv/versions.py",
+          "return cv if cv is not None and cv.profile_id == profile.id else None", "return cv",
+          "tests/api/routes/test_cv_versions.py::test_version_of_another_profile_is_not_found"),
+    Guard("errori-r6", "searchjob/cv/enrich.py",
+          "if any(p.search(text) and not p.search(source) for p in _FACTS):", "if False:",
+          "tests/cv/test_enrich.py::test_concrete_point_with_invented_words_is_not_written"),
+    Guard("errori-r6", "searchjob/cv/enrich.py", "            if word not in said:", "            if False:",
+          "tests/cv/test_enrich.py::test_concrete_point_with_invented_words_is_not_written"),
+    # R4: l'età dell'utente non entra nei «gaps» (viaggiano con il resto dell'analisi)
+    Guard("errori-r4", "searchjob/jobs/age_limit.py", "controlla il limite d'età indicato.\"",
+          "controlla il limite d'età indicato (ne hai {age}).\"",
+          "tests/jobs/test_vote_api.py::test_age_limit_note_never_contains_the_users_age"),
+    # R5: gli eventi della ricerca sono solo del proprietario del profilo (il flusso parte dopo il controllo)
+    Guard("errori-r5", "searchjob/api/routes/search_estimate.py", "dependencies=[Depends(_owner_check)])", ")",
+          "tests/jobs/test_ricerche_r5.py::test_events_stream_in_order_resume_and_stay_private"),
 ]
 
 

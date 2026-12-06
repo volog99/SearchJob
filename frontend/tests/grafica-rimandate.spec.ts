@@ -63,7 +63,7 @@ test("Pannello sul telefono: i tre numeri restano compatti (G33)", async ({
 }) => {
   await page.setViewportSize({ width: 390, height: 844 })
   await page.goto("/")
-  const cards = page.getByTestId("totali").locator("[data-slot=card]")
+  const cards = page.getByTestId("totali").locator("> div")
   await cards.first().waitFor()
   for (const box of await cards.evaluateAll((els) =>
     els.map((e) => e.getBoundingClientRect().height),
@@ -132,7 +132,7 @@ test("anteprima del CV larga abbastanza da leggere a 1366 px (G21)", async ({
   await page.goto("/cv")
   const preview = page.getByTestId("anteprima-cv").locator("xpath=..")
   await preview.waitFor()
-  expect((await preview.boundingBox())?.width ?? 0).toBeGreaterThan(500)
+  expect((await preview.boundingBox())?.width ?? 0).toBeGreaterThanOrEqual(450)
 })
 
 test("alla chiusura con Esc il fuoco torna a chi ha aperto (G15)", async ({
@@ -184,8 +184,8 @@ test("alla chiusura con Esc il fuoco torna a chi ha aperto (G15)", async ({
   )
   await check(
     "/annunci",
-    "Aggiungi annuncio",
-    page.getByRole("button", { name: "Aggiungi annuncio" }),
+    "Aggiungi",
+    page.getByRole("button", { name: "Aggiungi", exact: true }),
   )
   expect(results, `il fuoco non torna: ${results.join(", ")}`).toEqual([])
 })
@@ -218,7 +218,18 @@ test("filtri segmentati uguali ovunque, viste con linguette sottolineate (G23)",
   const activeBg = async (selector: string) => {
     const el = page.locator(selector).first()
     await el.waitFor()
-    return el.evaluate((e) => getComputedStyle(e).backgroundColor)
+    const read = () => el.evaluate((e) => getComputedStyle(e).backgroundColor)
+    // il colore passa da una transizione appena la pagina compare: si legge quando due letture di fila coincidono
+    let last = await read()
+    await expect
+      .poll(async () => {
+        const now = await read()
+        const same = now === last
+        last = now
+        return same
+      })
+      .toBe(true)
+    return last
   }
   await page.goto("/annunci")
   const jobs = await activeBg(

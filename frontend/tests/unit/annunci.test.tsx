@@ -86,7 +86,7 @@ describe("Annunci: righe e dettaglio", () => {
     expect(list[0].textContent).toContain("Acme Finta")
     expect(
       list[0].querySelector("[role=img]")?.getAttribute("aria-label"),
-    ).toBe("Affinità 87 su 100")
+    ).toBe("Voto 9 su 10, Ottimo")
     expect(detail(m.container)?.textContent).toContain("Scegli un annuncio")
     act(() => list[0].click())
     await flush()
@@ -94,7 +94,7 @@ describe("Annunci: righe e dettaglio", () => {
     const d = detail(m.container)
     expect(d?.textContent).toContain("Magazziniere finto")
     expect(d?.textContent).toContain("Patentino muletto")
-    expect(d?.textContent).toContain("Candidatura veloce")
+    expect(d?.textContent).toContain("Candidati")
     expect(d?.textContent).toContain("Apri l'annuncio")
     m.unmount()
   })
@@ -110,18 +110,18 @@ describe("Annunci: righe e dettaglio", () => {
     expect(close).toBeDefined()
     act(() => close?.click())
     await flush()
-    expect(detail(m.container)?.textContent).not.toContain("Candidatura veloce")
+    expect(detail(m.container)?.textContent).not.toContain("Candidati")
     expect(document.activeElement).toBe(first)
     act(() => first.click())
     await flush()
-    expect(detail(m.container)?.textContent).toContain("Candidatura veloce")
+    expect(detail(m.container)?.textContent).toContain("Candidati")
     act(() => {
       document.dispatchEvent(
         new KeyboardEvent("keydown", { key: "Escape", bubbles: true }),
       )
     })
     await flush()
-    expect(detail(m.container)?.textContent).not.toContain("Candidatura veloce")
+    expect(detail(m.container)?.textContent).not.toContain("Candidati")
     m.unmount()
   })
 
@@ -150,7 +150,7 @@ describe("Annunci: righe e dettaglio", () => {
       m.container.querySelectorAll<HTMLButtonElement>("[role=tab]"),
     ).map((t) => t.textContent?.replace(/\s+/g, " ").trim())
     expect(tabs).toContain("Tutti 2")
-    expect(tabs).toContain("Sopra soglia 1")
+    expect(tabs).toContain("Sopra la soglia 1")
     expect(tabs).toContain("Scartati 1")
     const discarded = Array.from(
       m.container.querySelectorAll<HTMLButtonElement>("[role=tab]"),
@@ -166,13 +166,13 @@ describe("Annunci: righe e dettaglio", () => {
     act(() => list[0].click())
     await flush()
     expect(detail(m.container)?.textContent).toContain("Ripristina")
-    expect(detail(m.container)?.textContent).not.toContain("Candidatura veloce")
+    expect(detail(m.container)?.textContent).not.toContain("Candidati")
     m.unmount()
   })
 })
 
 describe("Annunci: ricerca in corso e stati", () => {
-  test("ricerca in corso: scheda in cima con fasi e percentuale", async () => {
+  test("ricerca in corso: una riga in cima con percentuale, e le fasi nei dettagli", async () => {
     const m = await mountInRouter(
       <JobsView
         {...base}
@@ -203,9 +203,18 @@ describe("Annunci: ricerca in corso e stati", () => {
     expect(
       box?.querySelector("[role=progressbar]")?.getAttribute("aria-valuenow"),
     ).toBe("40")
-    expect(box?.querySelector("[data-slot=phases]")?.children.length).toBe(2)
+    expect(box?.querySelector("[data-slot=phases]")).toBeNull() // le fasi stanno nei dettagli
     expect(box?.textContent).toContain("fonti 1 di 3")
     expect(box?.textContent).toContain("raccolti")
+    const details = Array.from(m.container.querySelectorAll("button")).find(
+      (b) => b.textContent?.includes("Dettagli della ricerca"),
+    )
+    expect(details).toBeDefined()
+    act(() => details?.click())
+    await flush()
+    const dialog = document.querySelector("[role=dialog]")
+    expect(dialog?.textContent).toContain("Dettagli della ricerca")
+    expect(dialog?.querySelector("[data-slot=phases]")?.children.length).toBe(2)
     m.unmount()
   })
 

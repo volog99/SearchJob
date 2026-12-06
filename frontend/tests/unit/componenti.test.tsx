@@ -76,11 +76,11 @@ describe("pulsanti", () => {
 })
 
 describe("campi", () => {
-  test("Input: superficie 2, bordo forte, 36 px (40 sul telefono), focus primario", () => {
+  test("Input: area di lavoro, bordo forte, 32 px (40 sul telefono), focus primario", () => {
     const html = renderToStaticMarkup(<Input aria-label="Nome" />)
-    expect(html).toContain("bg-surface-2")
+    expect(html).toContain("bg-background")
     expect(html).toContain("border-border-strong")
-    expect(html).toMatch(/\bh-9\b/)
+    expect(html).toMatch(/\bh-8\b/)
     expect(html).toContain("touch:h-10")
     expect(html).toContain("focus-visible:border-primary")
   })
@@ -187,16 +187,16 @@ describe("tabelle", () => {
     { accessorKey: "n", header: "Numero" },
   ]
 
-  test("intestazioni maiuscole mute e righe da 44 px", () => {
+  test("intestazioni mute in minuscolo e righe da 40 px", () => {
     const html = renderToStaticMarkup(
       <DataTable columns={columns} data={rows} />,
     )
     expect(
       html.match(/<tbody[^>]*>([\s\S]*)<\/tbody>/)?.[1].match(/<tr/g),
     ).toHaveLength(3)
-    expect(html).toMatch(/<th[^>]*class="[^"]*\buppercase\b/)
+    expect(html).not.toMatch(/<th[^>]*class="[^"]*\buppercase\b/)
     expect(html).toMatch(/<th[^>]*class="[^"]*text-muted-foreground/)
-    expect(html).toMatch(/<tr[^>]*class="[^"]*\bh-11\b/)
+    expect(html).toMatch(/<tr[^>]*class="[^"]*\bh-10\b/)
   })
 
   test("senza righe: un testo concreto, nessun errore", () => {

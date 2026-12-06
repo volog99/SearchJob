@@ -157,18 +157,24 @@ test("filtri degli annunci", async ({ page }) => {
   await expect(page.getByText("Magazziniere notturno")).toBeVisible()
   await page.getByRole("tab", { name: "Salvati" }).click()
   await expect(page.getByText("Magazziniere notturno")).toHaveCount(0)
-  await page.getByRole("tab", { name: "Sopra soglia" }).click()
+  await page.getByRole("tab", { name: "Sopra la soglia" }).click()
   await expect(page.getByText("Magazziniere notturno")).toBeVisible()
 })
 
 test("lacune con corsi nel profilo", async ({ page }) => {
   let saved: unknown = null
-  await page.route("**/api/v1/profiles/*/gaps", (route) =>
+  await page.route("**/api/v1/profiles/*/improvements", (route) =>
     route.fulfill({
       json: [
         {
-          skill: "patentino muletto",
-          count: 4,
+          id: "lacuna:patentino-muletto",
+          kind: "lacuna",
+          title: "Patentino muletto",
+          why: "Richiesto in 4 annunci degli ultimi 60 giorni e non è nella tua scheda.",
+          weight: "medio",
+          weight_text: "Pesa abbastanza",
+          action: "corsi",
+          gap: "patentino muletto",
           courses: [
             {
               name: "Patentino muletto (corso sicurezza Accordo Stato-Regioni)",
@@ -199,13 +205,16 @@ test("lacune con corsi nel profilo", async ({ page }) => {
     return route.fulfill({ json: { zone: "Bergamo", radius_km: 60 } })
   })
   await page.goto("/profilo")
-  const box = page.getByTestId("lacune")
-  await box.waitFor()
-  await expect(box).toContainText("patentino muletto")
-  await expect(box).toContainText("4 annunci")
+  const sugg = page.getByTestId("suggerimenti")
+  await sugg.waitFor()
+  await expect(sugg).toContainText("Patentino muletto")
+  await expect(sugg).toContainText("4 annunci")
+  await sugg.getByRole("button", { name: "Corsi", exact: true }).click()
   await expect(
-    box.getByRole("link", { name: /Patentino muletto \(corso/ }),
+    sugg.getByRole("link", { name: /Patentino muletto \(corso/ }),
   ).toHaveAttribute("href", /duckduckgo/)
+  const box = page.getByTestId("consigli-preferenze")
+  await box.waitFor()
   await box.getByRole("button", { name: "Applica" }).click()
   await expect.poll(() => saved).toEqual({ zone: "Bergamo", radius_km: 25 })
 })

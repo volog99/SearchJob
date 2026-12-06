@@ -2,29 +2,38 @@ import { Link } from "@tanstack/react-router"
 
 import type { SavedSearchOut, TopJob } from "@/client"
 import { useQuickApply } from "@/components/Applications/useQuickApply"
-import { newLabel } from "@/components/Jobs/SavedSearchTabs"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import Box from "@/components/Box/Box"
+import { newLabel } from "@/components/Jobs/NewSearch/SavedSearchesMenu"
+import VoteBadge from "@/components/Vote/VoteBadge"
+import { DEFAULT_VOTE_THRESHOLD, voteFromScore } from "@/lib/vote"
 
-/** I migliori annunci nuovi: punteggio in mono, titolo e azienda; «Candidatura veloce» apre l'anteprima qui (C0d). */
+/** «Nuovi annunci migliori»: voto con quadrante, titolo e azienda; «Candidati» apre l'anteprima qui (C0d). */
 export default function TopJobs({
   jobs,
   saved = [],
   profileId = "",
+  thresholdVote = DEFAULT_VOTE_THRESHOLD,
 }: {
   jobs: TopJob[]
   saved?: SavedSearchOut[]
   profileId?: string
+  thresholdVote?: number
 }) {
   const quick = useQuickApply(profileId)
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>Migliori annunci nuovi</CardTitle>
-      </CardHeader>
-      <CardContent className="text-sm" data-testid="migliori-annunci">
+    <Box
+      title="Nuovi annunci migliori"
+      tint="f-sage"
+      actions={
+        <span className="text-muted-foreground text-sm">
+          voto {thresholdVote} o più
+        </span>
+      }
+    >
+      <div className="p-4 text-sm" data-testid="migliori-annunci">
         {jobs.length === 0 ? (
           <p className="text-muted-foreground">
-            Nessun annuncio nuovo sopra soglia.{" "}
+            Nessun annuncio nuovo con voto {thresholdVote} o più.{" "}
             <Link to="/annunci" className="text-foreground underline">
               Avvia la ricerca
             </Link>
@@ -36,9 +45,10 @@ export default function TopJobs({
                 key={String(j.job_id)}
                 className="flex items-center gap-3 py-2 first:pt-0 last:pb-0"
               >
-                <span className="flex size-9 shrink-0 items-center justify-center rounded-md bg-primary-soft font-mono text-xs font-medium text-primary tabular-nums">
-                  {j.score}
-                </span>
+                <VoteBadge
+                  vote={j.vote ?? voteFromScore(j.score)}
+                  className="w-10"
+                />
                 <span className="flex min-w-0 flex-1 flex-col">
                   <span className="truncate font-medium">
                     {j.title ?? "Annuncio"}
@@ -55,7 +65,7 @@ export default function TopJobs({
                   onClick={() => quick.start(String(j.job_id))}
                   className="shrink-0 text-xs text-foreground-secondary underline underline-offset-4 disabled:opacity-50 touch:py-2.5"
                 >
-                  Candidatura veloce
+                  Candidati
                 </button>
               </li>
             ))}
@@ -79,8 +89,7 @@ export default function TopJobs({
             ))}
           </div>
         )}
-      </CardContent>
-      {quick.dialog}
-    </Card>
+      </div>
+    </Box>
   )
 }

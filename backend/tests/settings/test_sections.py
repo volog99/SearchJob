@@ -49,14 +49,14 @@ def test_frontend_index_lists_every_field() -> None:
 
 def test_reset_touches_only_its_section(client: TestClient, superuser_token_headers: dict[str, str],
                                         db: Session) -> None:
-    update_settings(db, {"score_threshold": 40, "stale_days": 9, "followup_days": 3,
+    update_settings(db, {"score_threshold": 4, "stale_days": 9, "followup_days": 3,
                          "notify_events": {"risposta": {"app": False}}})
     level = db.get(AiSettings, 1) or AiSettings(id=1)
     level.level = "economico"
     db.add(level)
     db.commit()
     r = client.post(f"{API}/reset", json={"section": "ricerca"}, headers=superuser_token_headers)
-    assert r.status_code == 200 and (r.json()["score_threshold"], r.json()["stale_days"]) == (70, 45)
+    assert r.status_code == 200 and (r.json()["score_threshold"], r.json()["stale_days"]) == (7, 45)
     assert r.json()["followup_days"] == 3 and r.json()["notify_events"] == {"risposta": {"app": False}}
     r = client.post(f"{API}/reset", json={"section": "notifiche"}, headers=superuser_token_headers)
     assert r.json()["notify_events"] == {} and r.json()["followup_days"] == 3

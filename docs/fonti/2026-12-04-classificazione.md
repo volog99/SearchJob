@@ -7,13 +7,12 @@ si riempie solo con JavaScript (`serve_js`); «sito protetto» = pagina di verif
 «Annunci» = offerte JSON-LD lette nella prova, solo per `jsonld_ats`. Nessun sito è stato attivato: si
 sceglie nella pagina Fonti.
 
-Totale 114: layout 51, non letto 24, solo_email 11, api_ufficiale 9, vietato 6, adattatore 6, endpoint_pubblico 4, jsonld_ats 3. Segnali: serve_js 1, protetti 7.
+Totale 113: layout 51, non letto 24, solo_email 10, api_ufficiale 9, vietato 6, adattatore 6, endpoint_pubblico 4, jsonld_ats 3. Segnali: serve_js 1, protetti 7.
 
 | Sito | Indirizzo | Esito | Motivo | Adattatore | JS | Annunci |
 |---|---|---|---|---|---|---|
 | Indeed | indeed.com | solo_email | Il portale vieta la lettura automatica nei termini d'uso | jobspy | — | — |
 | LinkedIn Jobs | linkedin.com | vietato | Sito che SearchJob non legge (rete privata, portale vietato o aggregatore) | — | — | — |
-| InfoJobs | infojobs.it | solo_email | Il portale vieta la lettura automatica nei termini d'uso | — | — | — |
 | Monster | monster.it | solo_email | Il portale vieta la lettura automatica nei termini d'uso | — | — | — |
 | Jooble | jooble.org | vietato | Sito che SearchJob non legge (rete privata, portale vietato o aggregatore) | jooble | — | — |
 | Glassdoor | glassdoor.it | solo_email | Il portale vieta la lettura automatica nei termini d'uso | — | — | — |

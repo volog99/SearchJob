@@ -7,23 +7,36 @@ from typing import Any
 from sqlmodel import Session
 
 from searchjob.ai.runner import AllModelsFailed, ResponseTruncated, run_role
+from searchjob.core import clock
+from searchjob.jobs.age_limit import age_limit_note
 from searchjob.jobs.ats import ats_score
 from searchjob.jobs.ccnl import ccnl_labels
 from searchjob.jobs.clean import clean_posting
 from searchjob.jobs.contacts import extract_contacts, strip_contacts
 from searchjob.jobs.legal import legal
+from searchjob.jobs.levels import reliability_view, requirement_cap
 from searchjob.jobs.models import Job, JobMatch, JobPosting
 from searchjob.jobs.protected import protected_label, protected_marker
 from searchjob.jobs.requirements_check import check_requirement
 from searchjob.jobs.rules import hard_exclusions, soft_adjustment
 from searchjob.jobs.salary import posting_net
 from searchjob.jobs.scam import scam_signals  # noqa: F401  (alias storico)
-from searchjob.jobs.staleness import staleness
+from searchjob.jobs.staleness import quality_signals, staleness
+from searchjob.jobs.vote import min_score_for_vote
 from searchjob.privacy import sanitize_external
 from searchjob.profiles import Preferences, Sheet
 from searchjob.profiles.protected import get_category
 from searchjob.settings.models import AppSettings
 from searchjob.settings.service import get_settings
+
+HOME_FREE_MINUTES = 15
+
+
+def home_score(score: int | None, minutes: int | None) -> int | None:
+    """Ordine «Migliori vicino a casa» (F9): un punto in meno per ogni minuto oltre i 15; senza tragitto il punteggio."""
+    if score is None or minutes is None:
+        return score
+    return max(0, score - max(0, minutes - HOME_FREE_MINUTES))
 
 
 def score_job(profile: Any, job_id: uuid.UUID, posting: JobPosting, *, ai_fit: int, pros: list[str],
@@ -36,18 +49,23 @@ def score_job(profile: Any, job_id: uuid.UUID, posting: JobPosting, *, ai_fit: i
     origin = sheet.basics.location.city
     from searchjob.jobs.learning import learned_adjustments
 
-    soft = soft_adjustment(posting, prefs, origin, learned_adjustments(profile))
+    cfg = cfg or AppSettings()
+    soft = soft_adjustment(posting, prefs, origin, learned_adjustments(profile), levels=cfg.criteria_levels,
+                           sheet=sheet, now=now)  # R9: i livelli dei criteri (F3-F5)
+    reliability = reliability_view(cfg, cfg.reliability_levels)  # R9: i livelli dell'affidabilità (F6)
     pros_origin = (origins or {}).get("pros") or []
     if soft > 0 and pros_origin and all(o == "stima" for o in pros_origin):
         soft //= 2  # preferenze morbide: niente bonus pieno su motivi solo stimati (spec AA §4)
     final = round(0.7 * max(0, min(100, ai_fit)) + 0.3 * ats.score) + soft
-    cfg = cfg or AppSettings()
-    labels = staleness(posting.posted_at, posting.posted_dates, now or datetime.now(UTC), cfg)
+    labels = staleness(posting.posted_at, posting.posted_dates, now or datetime.now(UTC), reliability)
     final -= sum(int(lbl["malus"]) for lbl in labels)
+    quality = quality_signals(posting.model_dump(), reliability)  # R9 (F6): gli stessi segnali di `refresh_labels`
+    labels += quality
+    final -= sum(int(lbl["malus"]) for lbl in quality)
     ral = posting.salary_max or posting.salary_min
     is_ral = bool(ral) and (posting.salary_unit == "ral" or (ral or 0) >= 10_000)
     ad_text = f"{posting.title or ''} {posting.description or ''}"
-    ccnl_info = ccnl_labels(ad_text, ral if is_ral else None, cfg)
+    ccnl_info = ccnl_labels(ad_text, ral if is_ral else None, reliability)
     labels += ccnl_info
     final -= sum(int(lbl["malus"]) for lbl in ccnl_info)
     if is_ral and (net := posting_net(posting)):
@@ -62,9 +80,12 @@ def score_job(profile: Any, job_id: uuid.UUID, posting: JobPosting, *, ai_fit: i
     for r in checked:
         if r.get("obbligatorio") and r["stato"] == "missing":
             labels.append({"kind": "requisito_mancante", "text": f"✗ Requisito mancante: {r.get('valore')}", "malus": 0})
-            final = min(final, cfg.requirement_cap)
+            final = min(final, requirement_cap(cfg, cfg.criteria_levels))
         elif r.get("obbligatorio") and r["stato"] == "unknown":
             labels.append({"kind": "da_verificare", "text": f"? Da verificare: {r.get('valore')}", "malus": 0})
+    age_note = age_limit_note(ad_text, sheet.basics.birthDate, clock.today_rome())
+    if age_note:
+        gaps = [*gaps, age_note]  # solo nel «Perché» (F10): nessun cambio di punteggio
     return JobMatch(job_id=job_id, profile_id=profile.id, score=max(0, min(100, final)), ai_fit=ai_fit,
                     labels=labels, requirements=checked, origins=origins or {},
                     ats_score=ats.score, pros=pros, gaps=gaps + [f"Manca: {m}" for m in ats.missing[:5]],
@@ -152,7 +173,7 @@ def score_batch(session: Session, profile: Any, jobs: list[Job]) -> list[JobMatc
 def deep_analyze(session: Session, profile: Any, job: Job) -> JobMatch | None:
     """Analisi completa con il Valutatore solo per gli annunci sopra soglia, una sola volta per annuncio."""
     current = session.get(JobMatch, job.id)
-    if current is None or current.deep or current.score < get_settings(session).score_threshold:
+    if current is None or current.deep or current.score < min_score_for_vote(get_settings(session).score_threshold):
         return None
     posting = JobPosting(**job.data)
     text = job.raw_text or "\n".join(x for x in (posting.title, posting.company, posting.location,

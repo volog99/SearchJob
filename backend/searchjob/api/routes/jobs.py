@@ -2,7 +2,7 @@ import uuid
 from datetime import UTC, datetime
 from typing import Annotated, Literal
 
-from fastapi import APIRouter, HTTPException, Response
+from fastapi import APIRouter, HTTPException, Response, UploadFile
 from pydantic import BaseModel, Field, model_validator
 from sqlmodel import Session, col, or_, select
 
@@ -17,9 +17,27 @@ from searchjob.jobs import (
     learning,
     manual,  # noqa: F401  (registra il task job.import)
     search,
+    vote_from_score,
 )
 from searchjob.jobs.export import export_jobs
-from searchjob.jobs.models import Job, JobContact, JobMatch, JobPosting, SearchRun
+from searchjob.jobs.models import (
+    Job,
+    JobContact,
+    JobMatch,
+    JobPosting,
+    SearchRun,
+    is_listing,
+)
+from searchjob.jobs.photo import (
+    MAX_PHOTO_BYTES,
+    NEEDS_CONFIRMATION,
+    NOT_A_PHOTO,
+    UNREADABLE,
+    cloud_possible,
+    is_photo,
+    photo_text,
+)
+from searchjob.jobs.score import home_score
 from searchjob.profiles.models import get_owned_profile
 from searchjob.useractions.service import record as record_action
 
@@ -43,6 +61,8 @@ class JobWithMatch(BaseModel):
     job: Job
     match: JobMatch | None
     commute_minutes: int | None = None  # tempo di viaggio già calcolato (filtro «entro N minuti»); None = non calcolato
+    vote: int | None = None  # voto 1-10 derivato dal punteggio (una funzione sola, `jobs.vote`); None = non valutato
+    home_score: int | None = None  # punteggio per l'ordine «Migliori vicino a casa» (F9)
 
 
 class JobStatusIn(BaseModel):
@@ -64,13 +84,37 @@ def add_job(profile_id: uuid.UUID, body: JobIn, session: SessionDep, user: Curre
                                        "jsonld": body.jsonld})
 
 
+@router.post("/profiles/{profile_id}/jobs/photo", response_model=tasks.Task)
+def add_job_photo(profile_id: uuid.UUID, file: UploadFile, session: SessionDep, user: CurrentUser,
+                  cloud: bool = False) -> tasks.Task:
+    """«Foto dell'annuncio» (F28): si legge la foto sul PC e il testo va all'analisi come un annuncio incollato.
+    `cloud=true` (conferma dell'utente, ogni volta) permette a un modello cloud con la visione di leggerla."""
+    profile = get_owned_profile(session, user, profile_id)
+    data = file.file.read(MAX_PHOTO_BYTES + 1)
+    if len(data) > MAX_PHOTO_BYTES:
+        raise HTTPException(413, "La foto è troppo grande (massimo 10 MB)")
+    if not is_photo(data):
+        raise HTTPException(422, NOT_A_PHOTO)
+    try:
+        text = photo_text(session, profile, data, cloud_ok=cloud).strip()
+    except ValueError as exc:  # messaggi in italiano dei lettori
+        raise HTTPException(422, str(exc)) from None
+    if not text and not cloud and cloud_possible(session, profile):
+        raise HTTPException(409, NEEDS_CONFIRMATION)
+    if not text:
+        raise HTTPException(422, UNREADABLE)
+    return tasks.submit("job.import", {"profile_id": str(profile.id), "url": None, "text": text, "jsonld": None})
+
+
 @router.get("/profiles/{profile_id}/jobs", response_model=list[JobWithMatch])
 def list_jobs(profile_id: uuid.UUID, session: SessionDep, user: CurrentUser) -> list[JobWithMatch]:
     profile = get_owned_profile(session, user, profile_id)
-    jobs = session.exec(select(Job).where(Job.profile_id == profile.id, Job.source != "spontanea")).all()
+    jobs = session.exec(select(Job).where(Job.profile_id == profile.id, is_listing())).all()
     minutes = minutes_for(session, profile, {j.id: JobPosting.model_validate(j.data or {}) for j in jobs})
     matches = freshness.fresh_matches(session, jobs)  # etichette di età ricalcolate su copie: la GET non scrive
-    out = [JobWithMatch(job=j, match=matches.get(j.id), commute_minutes=minutes.get(j.id))
+    out = [JobWithMatch(job=j, match=matches.get(j.id), commute_minutes=minutes.get(j.id),
+                        vote=vote_from_score(m.score) if (m := matches.get(j.id)) else None,
+                        home_score=home_score(m.score, minutes.get(j.id)) if m else None)
            for j in jobs]  # le spontanee non sono annunci
     return sorted(out, key=lambda x: -(x.match.score if x.match else -1))
 
@@ -109,7 +153,7 @@ def export_jobs_file(profile_id: uuid.UUID, session: SessionDep, user: CurrentUs
     """Annunci proposti (non scartati) con contatti, link LinkedIn e punteggio."""
     profile = get_owned_profile(session, user, profile_id)
     rows = []
-    for job in session.exec(select(Job).where(Job.profile_id == profile.id, Job.source != "spontanea")).all():
+    for job in session.exec(select(Job).where(Job.profile_id == profile.id, is_listing())).all():
         match = session.get(JobMatch, job.id)  # le spontanee non sono annunci (come nell'elenco)
         if match is not None and match.status == "scartato":
             continue

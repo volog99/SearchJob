@@ -1,14 +1,14 @@
 import uuid
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 from typing import Literal
-from urllib.parse import quote
+from urllib.parse import quote, urlsplit
 
 from fastapi import APIRouter, HTTPException, Response
-from pydantic import AwareDatetime, BaseModel, EmailStr, Field
+from pydantic import AwareDatetime, BaseModel, EmailStr, Field, field_validator
 from sqlmodel import select
 
 from searchjob.api.deps import CurrentUser, SessionDep
-from searchjob.applications import followup, mail_accounts, mail_check
+from searchjob.applications import followup, mail_accounts, mail_check, outside
 from searchjob.applications import interview as _interview  # noqa: F401  (registra interview.prep)
 from searchjob.applications import mailer as mailer_mod
 from searchjob.applications import preview as preview_mod
@@ -74,9 +74,17 @@ class ApplicationOut(BaseModel):
     followup_sent_at: datetime | None = None
     interview_at: datetime | None = None
     interview_location: str | None = None
+    interview_kind: str | None = None  # rh | tecnico | inglese | gruppo
+    interview_kind_why: str | None = None
+    interview_outcome: str | None = None  # bene | cosi_cosi | male
+    interview_notes: str | None = None
+    note: str | None = None  # «Nota» della candidatura fatta fuori
+    location: str | None = None  # luogo dell'annuncio, per «azienda · luogo»
+    created_at: datetime | None = None
     status_manual: bool = False
     kind: str = "job"  # job | spontaneous («Spontanea» nell'interfaccia)
     preview: ApplicationPreviewOut | None = None  # solo nello stato «anteprima»
+    self_reported: bool = False  # «Inviata (segnata da te)»: fatta fuori da SearchJob e segnata a mano (C23)
 
 
 def _preview(session: SessionDep, app: Application) -> ApplicationPreviewOut | None:
@@ -101,7 +109,11 @@ def _out(session: SessionDep, app: Application) -> ApplicationOut:
                           attachments=app.attachments, followup_draft=app.followup_draft,
                           followup_sent_at=app.followup_sent_at, interview_at=app.interview_at,
                           interview_location=app.interview_location, status_manual=app.status_manual,
-                          kind=app.kind)
+                          interview_kind=app.interview_kind, interview_kind_why=app.interview_kind_why,
+                          interview_outcome=app.interview_outcome, interview_notes=app.interview_notes,
+                          note=app.note, created_at=app.created_at,
+                          location=data.get("comune") or data.get("location"),
+                          kind=app.kind, self_reported=outside.is_outside(app))
 
 
 @router.post("/profiles/{profile_id}/jobs/{job_id}/apply", response_model=ApplicationOut)
@@ -143,6 +155,71 @@ def send(application_id: uuid.UUID, body: SendPreviewIn, session: SessionDep, us
         return _out(session, send_preview(session, profile, app, body.preview_id, user_email=user.email))
     except NothingToSend as exc:
         raise HTTPException(409, str(exc)) from None
+
+
+class EditPreviewIn(BaseModel):
+    preview_id: uuid.UUID  # l'anteprima che l'utente stava leggendo
+    subject: str | None = Field(default=None, max_length=300)
+    body: str = Field(max_length=20000)
+
+
+@router.put("/applications/{application_id}/preview", response_model=ApplicationOut)
+def edit_preview(application_id: uuid.UUID, body: EditPreviewIn, session: SessionDep, user: CurrentUser) -> ApplicationOut:
+    """Titolo e lettera modificabili prima di «Conferma» (C22): salva un'anteprima nuova, che «Conferma» deve citare."""
+    app = _owned_app(session, user, application_id)
+    shown = preview_mod.latest(session, app) if app.status == preview_mod.KIND else None
+    if shown is None or app.sent_at is not None:
+        raise HTTPException(409, "Questa candidatura non ha un'anteprima da modificare")
+    if shown.id != body.preview_id:
+        raise HTTPException(409, "L'anteprima è cambiata: riaprila e controllala")
+    if shown.channel != "email":
+        raise HTTPException(409, "La lettera del modulo si prepara sul sito: qui si modifica solo l'email")
+    if not body.body.strip():
+        raise HTTPException(422, "La lettera non può essere vuota")
+    preview_mod.edit(session, app, (body.subject or "").strip() or shown.subject, body.body.strip())
+    session.refresh(app)
+    return _out(session, app)
+
+
+@router.delete("/applications/{application_id}", response_model=Message)
+def delete_draft(application_id: uuid.UUID, session: SessionDep, user: CurrentUser) -> Message:
+    """«Elimina bozza» (C25): solo una candidatura mai partita e non in corso; l'annuncio resta."""
+    app = _owned_app(session, user, application_id)
+    if app.sent_at is not None or app.status not in outside.DRAFT_STATUSES:
+        raise HTTPException(409, "Si elimina solo una bozza: questa candidatura è già partita o è in corso")
+    session.delete(app)
+    session.commit()
+    return Message(message="Bozza eliminata")
+
+
+class OutsideIn(BaseModel):
+    title: str = Field(default="", max_length=300)
+    company: str = Field(default="", max_length=300)
+    channel: Literal["passaparola", "agenzia", "di_persona", "telefono", "email", "sito"]
+    day: date = Field(ge=date(2015, 1, 1))  # una data più vecchia è quasi certamente un errore di battitura
+    url: str | None = Field(default=None, max_length=1000)
+    note: str | None = Field(default=None, max_length=2000)
+
+    @field_validator("url")
+    @classmethod
+    def _web_link(cls, value: str | None) -> str | None:
+        """Solo un link web: `javascript:` o `file:` finirebbero in un collegamento cliccabile nell'elenco."""
+        value = (value or "").strip()
+        if value and urlsplit(value).scheme.lower() not in ("http", "https"):
+            raise ValueError("Il link deve cominciare con http:// o https://")
+        return value or None
+
+
+@router.post("/profiles/{profile_id}/applications/outside", response_model=ApplicationOut)
+def add_outside(profile_id: uuid.UUID, body: OutsideIn, session: SessionDep, user: CurrentUser) -> ApplicationOut:
+    """«Candidatura fatta fuori» (§3.6): la segni tu, con canale e data; entra nelle Candidature e nel Registro."""
+    profile = get_owned_profile(session, user, profile_id)
+    try:
+        app = outside.record(session, profile, title=body.title, company=body.company, channel=body.channel,
+                             day=body.day, url=body.url, note=body.note)
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from None
+    return _out(session, app)
 
 
 @router.get("/profiles/{profile_id}/applications", response_model=list[ApplicationOut])
@@ -268,6 +345,40 @@ def set_interview(application_id: uuid.UUID, body: InterviewIn, session: Session
     if app.status in ("inviata", "risposta"):
         app.status = "colloquio"
     session.add(ApplicationEvent(application_id=app.id, kind="colloquio_fissato", detail=body.interview_at.isoformat()))
+    session.add(app)
+    session.commit()
+    session.refresh(app)
+    return _out(session, app)
+
+
+class InterviewDetailsIn(BaseModel):
+    kind: Literal["rh", "tecnico", "inglese", "gruppo"] | None = None
+    kind_why: str | None = Field(default=None, max_length=300)
+    outcome: Literal["bene", "cosi_cosi", "male"] | None = None
+    notes: str | None = Field(default=None, max_length=4000)
+
+
+@router.put("/applications/{application_id}/interview/details", response_model=ApplicationOut)
+def set_interview_details(application_id: uuid.UUID, body: InterviewDetailsIn, session: SessionDep,
+                          user: CurrentUser) -> ApplicationOut:
+    """Tipo ed esito del colloquio (F31): si aggiornano solo i campi inviati; un campo inviato vuoto lo cancella."""
+    app = _owned_app(session, user, application_id)
+    sent = body.model_fields_set
+    clean = lambda v: (v or "").strip() or None  # noqa: E731
+    if "kind" in sent:
+        app.interview_kind = body.kind
+        if not body.kind:
+            app.interview_kind_why = None
+    if "kind_why" in sent and app.interview_kind:
+        app.interview_kind_why = clean(body.kind_why)
+    changed = "outcome" in sent and body.outcome != app.interview_outcome
+    if "outcome" in sent:
+        app.interview_outcome = body.outcome
+    if "notes" in sent:
+        app.interview_notes = clean(body.notes)
+    if changed and body.outcome:  # il Registro delle attività legge questo evento e il campo
+        session.add(ApplicationEvent(application_id=app.id, kind="esito_colloquio", detail=body.outcome))
+    app.updated_at = datetime.now(UTC)
     session.add(app)
     session.commit()
     session.refresh(app)

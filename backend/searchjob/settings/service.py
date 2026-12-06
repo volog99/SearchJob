@@ -25,7 +25,7 @@ def ensure_settings(session: Session) -> AppSettings:
     return current
 
 
-MERGED = ("portals", "notify_events")  # dizionari: si unisce la voce inviata, mai l'intero (salvataggi in parallelo)
+MERGED = ("portals", "notify_events", "criteria_levels", "reliability_levels")  # dizionari: si unisce la voce inviata, mai l'intero (salvataggi in parallelo)
 
 
 def _merge(old: dict[str, Any], new: dict[str, Any]) -> dict[str, Any]:

@@ -11,6 +11,7 @@ import useCustomToast from "@/hooks/useCustomToast"
 import { refreshProfile } from "@/lib/queryKeys"
 import { handleError } from "@/utils"
 import UploadSummaryDialog from "./UploadSummaryDialog"
+import { uploadedMessage } from "./uploadText"
 
 const IMAGE = /\.(jpe?g|png|heic|heif|webp|tiff?|bmp|gif)$/i
 
@@ -18,7 +19,17 @@ const IMAGE = /\.(jpe?g|png|heic|heif|webp|tiff?|bmp|gif)$/i
 export const canMerge = (names: string[]) =>
   names.length > 1 && names.every((n) => IMAGE.test(n))
 
-export default function DropZone({ profileId }: { profileId: string }) {
+export default function DropZone({
+  profileId,
+  summary = true,
+  firstRun = false,
+}: {
+  profileId: string
+  /** `false`: niente finestra «Dati trovati» a fine caricamento (primo avvio: l'AI non c'è ancora). */
+  summary?: boolean
+  /** Primo avvio: testo del solo CV, letto sul PC (al cloud solo con la tua conferma), niente avvisi a tempo. */
+  firstRun?: boolean
+}) {
   const input = useRef<HTMLInputElement>(null)
   const [over, setOver] = useState(false)
   const queryClient = useQueryClient()
@@ -62,13 +73,13 @@ export default function DropZone({ profileId }: { profileId: string }) {
           if (doc.upload_batch !== batch) known.push(doc.original_name)
         await refreshProfile(queryClient, profileId)
       }
-      setShown({ batch, known })
+      if (summary) setShown({ batch, known })
       return groups.length
     },
-    onSuccess: (count) =>
-      showSuccessToast(
-        `${count} documenti caricati: alla fine dell'analisi vedrai i dati trovati`,
-      ),
+    // nel primo avvio la pagina stessa dice «Leggo il documento…»: niente avviso che resti sullo schermo tra i passi
+    onSuccess: (count) => {
+      if (!firstRun) showSuccessToast(uploadedMessage(count, summary))
+    },
     onError: handleError.bind(showErrorToast),
     onSettled: () => {
       setSending(null)
@@ -95,12 +106,13 @@ export default function DropZone({ profileId }: { profileId: string }) {
     >
       <Upload className="size-7 text-primary" aria-hidden="true" />
       <div className="min-w-60 flex-1">
-        <div className="font-semibold">Trascina qui i tuoi documenti</div>
+        <div className="font-semibold">
+          {firstRun ? "Trascina qui il CV" : "Trascina qui i tuoi documenti"}
+        </div>
         <div className="text-sm text-muted-foreground">
-          CV, percorso lavoratore, attestati, carta d'identità e patente (fronte
-          e retro)… In qualsiasi formato: PDF, foto del telefono (anche HEIC),
-          Word, OpenOffice, RTF, pagine web, email con allegati e archivi ZIP.
-          Il software li legge, li rinomina, li archivia e aggiorna il profilo.
+          {firstRun
+            ? "PDF, Word o foto. Lo leggo sul PC; al cloud solo se me lo confermi, ogni volta."
+            : "CV, percorso lavoratore, attestati, carta d'identità e patente (fronte e retro)… In qualsiasi formato: PDF, foto del telefono (anche HEIC), Word, OpenOffice, RTF, pagine web, email con allegati e archivi ZIP. Il software li legge, li rinomina, li archivia e aggiorna il profilo."}
         </div>
       </div>
       {sending && (
@@ -130,8 +142,9 @@ export default function DropZone({ profileId }: { profileId: string }) {
       <div className="flex w-full items-center gap-2 text-sm">
         <Switch id="unisci-foto" checked={merge} onCheckedChange={setMerge} />
         <Label htmlFor="unisci-foto" className="font-normal">
-          Più foto dello stesso documento: uniscile in un solo PDF (una pagina
-          per foto)
+          {firstRun
+            ? "Più foto del CV: uniscile in un solo PDF (una pagina per foto)"
+            : "Più foto dello stesso documento: uniscile in un solo PDF (una pagina per foto)"}
         </Label>
       </div>
       {shown && (

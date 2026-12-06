@@ -130,4 +130,46 @@ describe("Pannello", () => {
     expect(m.container.querySelector("[data-testid=avviso-chiave]")).toBeNull()
     m.unmount()
   })
+
+  test("agenda sopra i migliori annunci; «Da fare oggi» non ripete le voci dell'agenda", async () => {
+    const colloquio = {
+      kind: "colloquio" as const,
+      when: "2026-12-07T09:00:00Z",
+      all_day: false,
+      title: "Colloquio Rossi",
+      link: "/candidature?app=1",
+    }
+    const data = {
+      ...EMPTY,
+      totals: { ...EMPTY.totals, jobs: { value: 5, change: null } },
+      todo: [
+        {
+          kind: "colloquio",
+          text: "Colloquio il 07/12 alle 10:00: Rossi",
+          link: "/candidature?app=1",
+        },
+        { kind: "fonte", text: "Fonte «X» in errore", link: "/annunci" },
+      ],
+    } as unknown as DashboardOut
+    const m = await mountInRouter(
+      <DashboardView
+        {...base}
+        data={data}
+        agenda={{ next: colloquio, later: [] }}
+      />,
+    )
+    const todo = m.container.querySelector("[data-testid=da-fare]")
+    expect(todo?.textContent).not.toContain("Colloquio il 07/12")
+    expect(todo?.textContent).toContain("Fonte «X»")
+    const agenda = m.container.querySelector("[data-testid=agenda]")
+    const top = m.container.querySelector("[data-testid=migliori-annunci]")
+    expect(agenda).not.toBeNull()
+    expect(top).not.toBeNull()
+    // l'agenda precede i migliori annunci nel documento
+    expect(
+      (agenda as Node).compareDocumentPosition(top as Node) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy()
+    m.unmount()
+  })
 })

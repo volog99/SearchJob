@@ -12,5 +12,5 @@ export default function AppToaster({ router }: { router: AnyRouter }) {
     router,
     select: (s) => WINDOWS.includes(s.location.pathname),
   })
-  return aside ? null : <Toaster richColors closeButton />
+  return aside ? null : <Toaster closeButton />
 }

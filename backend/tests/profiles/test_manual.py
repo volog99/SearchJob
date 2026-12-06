@@ -167,3 +167,50 @@ def test_document_patch_cannot_touch_manual_fields() -> None:
     out = apply_patch(sheet, Patch(op="update", path="basics", value={"label": "X", "manual_fields": []},
                                    source=Source(document_id=DOC)))  # type: ignore[arg-type]
     assert out.basics.manual_fields == ["name"] and out.basics.label == "X"
+
+
+def test_voce_modificata_segna_solo_i_campi_cambiati() -> None:
+    """F39: «inserito a mano» sul campo cambiato, non sull'intera voce."""
+    sheet = manual.add_item(Sheet(), "attestati", {"nome": "Antincendio", "ente": "Ente Finto"})
+    before = {"nome": "Antincendio", "ente": "Ente Finto"}
+    out = manual.update_item(sheet, "attestati", 0, before, {"nome": "Antincendio", "ente": "Ente Nuovo",
+                                                             "numero": "A-1"})
+    assert out.attestati[0].manual_fields == ["ente", "numero"]
+    # una seconda modifica tiene i segni di prima e aggiunge il nuovo
+    again = manual.update_item(out, "attestati", 0, manual.public_item(out.attestati[0]),
+                               {"nome": "Antincendio 2", "ente": "Ente Nuovo", "numero": "A-1"})
+    assert again.attestati[0].manual_fields == ["ente", "nome", "numero"]
+
+
+def test_segno_si_toglie_se_il_campo_si_svuota_e_il_client_non_lo_scrive() -> None:
+    sheet = manual.add_item(Sheet(), "attestati", {"nome": "X", "ente": "Y"})
+    out = manual.update_item(sheet, "attestati", 0, {"nome": "X", "ente": "Y"},
+                             {"nome": "X", "ente": "Z", "manual_fields": ["nome", "inventato"]})
+    assert out.attestati[0].manual_fields == ["ente"]  # il client non sceglie i segni
+    empty = manual.update_item(out, "attestati", 0, {"nome": "X", "ente": "Z"}, {"nome": "X", "ente": ""})
+    assert empty.attestati[0].manual_fields == []
+
+
+def test_before_ignora_i_segni() -> None:
+    """Il client rimanda la voce come l'ha vista, con o senza i segni: non è una scheda «cambiata nel frattempo»."""
+    sheet = manual.add_item(Sheet(), "attestati", {"nome": "X"})
+    sheet = manual.update_item(sheet, "attestati", 0, {"nome": "X"}, {"nome": "X2"})
+    manual.update_item(sheet, "attestati", 0, {"nome": "X2"}, {"nome": "X3"})
+    manual.update_item(sheet, "attestati", 0, {"nome": "X2", "manual_fields": ["nome"]}, {"nome": "X3"})
+
+
+def test_restore_item_rimette_la_voce_com_era_con_il_controllo_before() -> None:
+    """R7b: «Annulla» di una modifica: la voce com'era, con provenienza e segni, solo se è ancora quella appena salvata."""
+    sheet = apply_patch(Sheet(), Patch(op="add", path="attestati", value={"nome": "Antincendio", "ente": "Ente A"},
+                                       source=Source(document_id=DOC)))
+    original = sheet.attestati[0].model_dump(mode="json", exclude_none=True)
+    edited = manual.update_item(sheet, "attestati", 0, manual.public_item(sheet.attestati[0]),
+                                {"nome": "Antincendio", "ente": "Ente B"})
+    assert edited.attestati[0].manual_fields == ["ente"]
+    back = manual.restore_item(edited, "attestati", 0, manual.public_item(edited.attestati[0]), original)
+    assert back.attestati[0].model_dump(mode="json", exclude_none=True) == original
+    assert back.attestati[0].manual_fields == [] and str(back.attestati[0].source.document_id) == DOC
+    with pytest.raises(manual.SheetChanged):  # nel frattempo cambiata: non si scrive alla cieca
+        manual.restore_item(edited, "attestati", 0, {"nome": "Altro", "ente": "Ente B"}, original)
+    with pytest.raises(manual.SheetChanged):
+        manual.restore_item(edited, "attestati", 4, manual.public_item(edited.attestati[0]), original)

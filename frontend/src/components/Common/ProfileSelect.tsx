@@ -14,7 +14,8 @@ const initials = (name: string) =>
     .map((w) => w[0]?.toUpperCase() ?? "")
     .join("") || "?"
 
-/** Selettore del profilo nella barra in alto: il nome lungo si tronca, intero nel `title`. */
+/** Selettore del profilo in fondo alla barra laterale (con la barra a icone resta il solo tondino con le iniziali):
+ * il nome lungo si tronca, intero nel `title`. */
 export function ProfileSelect({
   profiles,
   activeId,
@@ -26,20 +27,17 @@ export function ProfileSelect({
 }) {
   const active = profiles.find((p) => p.id === activeId)
   return (
-    <label className="ml-auto flex min-w-0 items-center gap-2 text-sm">
-      <span className="hidden shrink-0 text-muted-foreground sm:inline">
-        Profilo
-      </span>
+    <label className="relative flex min-w-0 items-center text-sm">
       <span
         aria-hidden="true"
-        className="hidden size-7 shrink-0 items-center justify-center rounded-md bg-primary-soft text-xs font-medium text-primary sm:flex"
+        className="pointer-events-none absolute left-1 flex size-6 items-center justify-center rounded-md bg-primary-soft text-[12px] font-semibold text-foreground group-data-[collapsible=icon]:left-1"
       >
         {initials(label(active))}
       </span>
       <select
         aria-label="Profilo attivo"
         title={label(active)}
-        className="h-9 w-full min-w-0 max-w-64 truncate rounded-md border bg-surface-2 px-2 text-foreground transition-colors hover:border-border-strong touch:h-10"
+        className="h-8 w-full min-w-0 cursor-pointer appearance-none truncate rounded-md border border-transparent bg-transparent pr-2 pl-9 font-medium text-foreground transition-colors hover:bg-surface-2 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none touch:h-10 group-data-[collapsible=icon]:w-8 group-data-[collapsible=icon]:px-0 group-data-[collapsible=icon]:text-transparent"
         value={activeId}
         onChange={(e) => onChange(e.target.value)}
       >

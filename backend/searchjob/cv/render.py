@@ -22,25 +22,30 @@ from searchjob.cv.privacy_clause import clause_text
 from searchjob.cv.quality import quality
 from searchjob.cv.settings import CvSettings, photo_uri
 from searchjob.cv.settings import load as load_settings
+from searchjob.cv.text import render_txt
 from searchjob.documents.models import Document
 from searchjob.documents.naming import archive_name
 from searchjob.profiles import Sheet, split_name
 from searchjob.profiles.contacts import Contacts, effective_contacts
 from searchjob.profiles.dates import parse_it_date
 
-Style = Literal["ats", "moderno", "europass"]
-STYLE_LABEL = {"ats": "ATS", "moderno": "Moderno", "europass": "Europass"}
+Style = Literal["ats", "moderno", "europass", "stampa"]  # «stampa»: due colonne, solo per la carta (non per i filtri)
+STYLE_LABEL = {"ats": "ATS", "moderno": "Moderno", "europass": "Europass", "stampa": "Stampa"}
 _ENV = Environment(loader=FileSystemLoader(Path(__file__).parent / "templates"),
                    autoescape=select_autoescape(["html", "j2"]), trim_blocks=True, lstrip_blocks=True)
 TITLES = {
     "it": {"summary": "Profilo", "competencies": "Competenze", "experience": "Esperienza professionale",
            "education": "Istruzione e formazione", "certifications": "Patenti, attestati e certificazioni",
            "languages": "Lingue", "personal_skills": "Competenze personali", "phone": "Telefono",
-           "address": "Residenza", "now": "oggi"},
+           "address": "Residenza", "now": "oggi", "projects": "Progetti", "volunteer": "Volontariato",
+           "publications": "Pubblicazioni", "interests": "Interessi", "references": "Referenze",
+           "custom": "Altro"},
     "en": {"summary": "Profile", "competencies": "Skills", "experience": "Work experience",
            "education": "Education and training", "certifications": "Licences and certifications",
            "languages": "Languages", "personal_skills": "Personal skills", "phone": "Phone",
-           "address": "Location", "now": "present"},
+           "address": "Location", "now": "present", "projects": "Projects", "volunteer": "Volunteering",
+           "publications": "Publications", "interests": "Interests", "references": "References",
+           "custom": "Other"},
 }
 
 
@@ -82,8 +87,14 @@ def build_context(sheet: Sheet, contacts: Contacts, lang: str = "it", privacy: b
         "languages": [f"{lg.language} ({lg.fluency})" if lg.fluency else lg.language
                       for lg in sheet.languages if lg.language],
     }
+    extra_map = {key: {"key": key, "title": t[key], "rows": [i.model_dump() for i in items]}
+                 for key, items in settings.extra.items() if items and key in ctx["order"]}
+    ctx["extra_map"] = extra_map
+    ctx["extras"] = [extra_map[k] for k in ctx["order"] if k in extra_map]
+    ctx["compact"] = settings.pages == 1
     for section in settings.hidden:  # una sezione nascosta sparisce da tutti i modelli e dal DOCX
-        ctx[_CTX_KEY[section]] = None if section == "summary" else []
+        if section in _CTX_KEY:
+            ctx[_CTX_KEY[section]] = None if section == "summary" else []
     return ctx
 
 
@@ -91,6 +102,11 @@ def render_html(sheet: Sheet, contacts: Contacts, style: Style, lang: str = "it"
                 settings: CvSettings | None = None, photo: str | None = None) -> str:
     ctx = build_context(sheet, contacts, lang, privacy, settings, photo)
     return _ENV.get_template(f"{style}.html.j2").render(**ctx)
+
+
+def render_text(sheet: Sheet, contacts: Contacts, lang: str = "it", privacy: bool = False,
+                settings: CvSettings | None = None) -> str:
+    return render_txt(build_context(sheet, contacts, lang, privacy, settings))
 
 
 def render_letter_html(sheet: Sheet, contacts: Contacts, paragraphs: list[str], company: str | None,
@@ -110,7 +126,8 @@ def html_to_pdf(html: str) -> bytes:
         try:
             page = new_page(browser)
             page.set_content(html, wait_until="load")
-            return page.pdf(format="A4", print_background=True, prefer_css_page_size=True)
+            pdf: bytes = page.pdf(format="A4", print_background=True, prefer_css_page_size=True)
+            return pdf
         finally:
             browser.close()
 

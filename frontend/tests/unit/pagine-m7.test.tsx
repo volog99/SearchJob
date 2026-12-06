@@ -127,7 +127,7 @@ describe("selettore file sobrio", () => {
     for (const p of [
       "components/Settings/GeneralSection.tsx",
       "components/Settings/ConnectorsSection.tsx",
-      "components/CvStudio/StudioEditor.tsx",
+      "components/CvStudio/PreviewControls.tsx", // la foto è nei comandi dell'anteprima (R6)
     ])
       expect(source(p), p).toContain("<FilePicker")
   })

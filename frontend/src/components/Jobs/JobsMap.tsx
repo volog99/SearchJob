@@ -23,6 +23,7 @@ import {
   markerZ,
   minutesText,
   placeLabel,
+  placeVote,
   sameItems,
   titleOf,
 } from "@/lib/jobMap"
@@ -169,7 +170,7 @@ export default function JobsMap({
       const selected = p.jobs.some((j) => j.job.id === selectedId)
       const m = L.marker([p.lat, p.lon], {
         icon: pin(
-          p.minutes == null ? "?" : String(p.minutes),
+          String(placeVote(p) ?? "?"), // nel cerchio il voto; il colore dice il tragitto
           band,
           false,
           selected,

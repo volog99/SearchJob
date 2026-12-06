@@ -16,6 +16,21 @@ NOW = datetime(2026, 11, 9, 12, tzinfo=UTC)
 FULL_SHEET = {"patenti": [{"categorie": ["B"]}], "work": [{"name": "X", "startDate": "2015-01", "endDate": "2024-01"}]}
 
 
+@pytest.fixture(autouse=True)
+def _keep_threshold(db: Session):  # type: ignore[no-untyped-def]
+    """La soglia è globale: un test che la cambia la rimette com'era (sporcava test_search e le notifiche)."""
+    before = {s.id: s.score_threshold for s in db.exec(select(AppSettings)).all()}
+    yield
+    db.rollback()
+    for s in db.exec(select(AppSettings)).all():
+        if s.id in before:
+            s.score_threshold = before[s.id]
+            db.add(s)
+        else:
+            db.delete(s)
+    db.commit()
+
+
 @pytest.fixture
 def profile(db: Session) -> Profile:
     db.exec(delete(AppSettings))  # type: ignore[call-overload]
@@ -316,3 +331,17 @@ def test_todo_interview_time_in_rome(db: Session, profile: Profile, now: datetim
     db.commit()
     out = dashboard(db, profile, days=30, pertinent_only=False, now=now)
     assert any(f"Colloquio il {shown}" in t.text for t in out.todo), [t.text for t in out.todo]
+
+
+def test_pertinent_count_follows_the_vote_threshold_and_top_jobs_have_a_vote(db: Session, profile: Profile) -> None:
+    """F8: «Sopra la soglia» cambia con la soglia (voto) e i migliori annunci portano il voto."""
+    for score in (95, 66, 64):
+        _job(db, profile, days_ago=1, score=score)
+    seven = dashboard(db, profile, days=30, pertinent_only=False, now=NOW)
+    assert seven.totals.pertinent.value == 2  # soglia di serie: voto 7 = da 65 punti
+    assert [(t.score, t.vote) for t in seven.top_jobs] == [(95, 10), (66, 7)]
+    cfg = db.exec(select(AppSettings)).first() or AppSettings()
+    cfg.score_threshold = 10
+    db.add(cfg)
+    db.commit()
+    assert dashboard(db, profile, days=30, pertinent_only=False, now=NOW).totals.pertinent.value == 1
