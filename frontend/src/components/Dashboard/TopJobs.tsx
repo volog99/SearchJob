@@ -3,7 +3,7 @@ import { Link } from "@tanstack/react-router"
 import type { SavedSearchOut, TopJob } from "@/client"
 import { useQuickApply } from "@/components/Applications/useQuickApply"
 import Box from "@/components/Box/Box"
-import { newLabel } from "@/components/Jobs/SavedSearchTabs"
+import { newLabel } from "@/components/Jobs/NewSearch/SavedSearchesMenu"
 import VoteBadge from "@/components/Vote/VoteBadge"
 import { DEFAULT_VOTE_THRESHOLD, voteFromScore } from "@/lib/vote"
 

@@ -100,63 +100,89 @@ function Annunci() {
         what="Con il profilo SearchJob cerca gli annunci adatti a te e li valuta."
       />
     )
+  const sourceNames = [
+    ...new Set((jobs.data ?? []).map((j) => j.job.source ?? "")),
+  ]
+    .filter(Boolean)
+    .sort()
   return (
-    <JobsView
+    <JobsSearchBar
       profileId={id}
-      jobs={jobs.data}
-      loading={jobs.isPending}
-      error={jobs.error}
-      onRetry={() => jobs.refetch()}
-      applications={apps.data ?? []}
-      threshold={minScoreForVote(
-        appSettings.data?.score_threshold ?? DEFAULT_VOTE_THRESHOLD,
-      )}
-      maxMinutes={prefs.data?.max_travel_minutes}
-      mansione={mansione}
-      giorni={giorni}
-      filter={filtro}
-      selectedId={annuncio}
-      onState={(s) =>
-        navigate({ search: (prev) => ({ ...prev, ...s }), replace: true })
-      }
-      search={{
-        running: search.running,
-        task: search.task,
-        last: search.last,
-        onStart: () => search.start.mutate(),
-      }}
-      sources={{
-        active: sourcesList.filter((s) => s.status === "attiva").length,
-        toFix: sourcesList.filter((s) => NEEDS_FIX.has(s.status ?? "")).length,
-      }}
-      sourcesPanel={<SourcesTab profileId={id} />}
-      completeness={<CompletenessWarning profileId={id} purpose="search" />}
       filters={filters}
-      onCompare={(ids) =>
-        navigate({ to: "/annunci/confronta", search: { ids: ids.join(",") } })
+      sources={sourceNames}
+      running={search.running}
+      runningSavedId={search.runningSavedId}
+      onStart={() => search.start.mutate(undefined)}
+      onStartSaved={(savedId) => search.start.mutate(savedId)}
+      onFilters={(f) =>
+        navigate({
+          search: (prev) => ({
+            filtro: prev.filtro,
+            annuncio: prev.annuncio,
+            ...f,
+          }),
+          replace: true,
+        })
       }
-      filtersBar={
-        <JobsSearchBar
+    >
+      {(slots) => (
+        <JobsView
           profileId={id}
+          jobs={jobs.data}
+          loading={jobs.isPending}
+          error={jobs.error}
+          onRetry={() => jobs.refetch()}
+          applications={apps.data ?? []}
+          threshold={minScoreForVote(
+            appSettings.data?.score_threshold ?? DEFAULT_VOTE_THRESHOLD,
+          )}
+          maxMinutes={prefs.data?.max_travel_minutes}
+          mansione={mansione}
+          giorni={giorni}
+          filter={filtro}
+          selectedId={annuncio}
+          onState={(s) =>
+            navigate({ search: (prev) => ({ ...prev, ...s }), replace: true })
+          }
+          search={{
+            running: search.running,
+            task: search.task,
+            last: search.last,
+            onStart: () => search.start.mutate(undefined),
+            controls: {
+              onStop: () => search.taskId && search.stop.mutate(search.taskId),
+              onPostpone: () =>
+                search.taskId && search.postpone.mutate(search.taskId),
+              onRunNow: () =>
+                search.taskId && search.runNow.mutate(search.taskId),
+              busy:
+                search.stop.isPending ||
+                search.postpone.isPending ||
+                search.runNow.isPending,
+            },
+          }}
+          sources={{
+            active: sourcesList.filter((s) => s.status === "attiva").length,
+            toFix: sourcesList.filter((s) => NEEDS_FIX.has(s.status ?? ""))
+              .length,
+          }}
+          sourcesPanel={<SourcesTab profileId={id} />}
+          completeness={<CompletenessWarning profileId={id} purpose="search" />}
           filters={filters}
-          sources={[
-            ...new Set((jobs.data ?? []).map((j) => j.job.source ?? "")),
-          ]
-            .filter(Boolean)
-            .sort()}
-          onFilters={(f) =>
+          onCompare={(ids) =>
             navigate({
-              search: (prev) => ({
-                filtro: prev.filtro,
-                annuncio: prev.annuncio,
-                ...f,
-              }),
-              replace: true,
+              to: "/annunci/confronta",
+              search: { ids: ids.join(",") },
             })
           }
+          headerMenu={slots.headerMenu}
+          filtersBar={slots.filterBar}
+          chipsBar={slots.chips}
+          newSearchDialog={slots.dialog}
+          onNewSearch={slots.openNew}
+          onExport={(fmt) => exportJobs(id, fmt)}
         />
-      }
-      onExport={(fmt) => exportJobs(id, fmt)}
-    />
+      )}
+    </JobsSearchBar>
   )
 }

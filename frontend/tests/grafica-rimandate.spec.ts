@@ -218,7 +218,18 @@ test("filtri segmentati uguali ovunque, viste con linguette sottolineate (G23)",
   const activeBg = async (selector: string) => {
     const el = page.locator(selector).first()
     await el.waitFor()
-    return el.evaluate((e) => getComputedStyle(e).backgroundColor)
+    const read = () => el.evaluate((e) => getComputedStyle(e).backgroundColor)
+    // il colore passa da una transizione appena la pagina compare: si legge quando due letture di fila coincidono
+    let last = await read()
+    await expect
+      .poll(async () => {
+        const now = await read()
+        const same = now === last
+        last = now
+        return same
+      })
+      .toBe(true)
+    return last
   }
   await page.goto("/annunci")
   const jobs = await activeBg(
