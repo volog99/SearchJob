@@ -121,8 +121,6 @@ Applicate 1-4 e 6, in parte la 5; scartate 7 e in parte 8. Prove: `frontend/test
    Prova: unit su `describeFilters`.
 
 ### Scartate
-- **Critica 7 (celle-barra cliccabili).** Celle da 7×12 px sono sotto la misura minima di un bersaglio e raddoppierebbero
-  i punti di tabulazione (già scartata nel primo giro). Resta l'elenco per saltare alla voce.
 - **Critica 8, contrasto 11-12 px.** Non verificabile senza vedere la pagina; i colori sono quelli del mockup. Da guardare
   nella prova reale della regia.
 - **Critica 8, bozza della nota con Alt+frecce.** Già coperto: con il modulo aperto i tasti di navigazione non fanno nulla
@@ -131,3 +129,24 @@ Applicate 1-4 e 6, in parte la 5; scartate 7 e in parte 8. Prove: `frontend/test
 ### Limite dei test
 happy-dom con React non regge un `keydown` su input e textarea (errore interno `inst.tag`), per questo «il numero nel
 campo di testo si scrive» e «Ctrl+Invio dentro un campo» sono provati solo nell'E2E in Chromium.
+
+### Correzioni dopo la revisione e terzo critico (voto 8/10, dal codice)
+- **Celle della striscia (critica 7 del secondo giro, critica 1 del terzo): ora applicata.** Prima scartata (7×12 px,
+  decorative); due critici indipendenti le chiedono, quindi sono pulsanti che aprono la voce, `aria-label`
+  «<id> <elemento>: Carlo: … · Capo: …», fuori dall'ordine del Tab (`tabIndex=-1`; resta l'elenco per la tastiera).
+  Non più `aria-hidden`. Negli E2E la riga si cerca per `data-testid` perché il nome della cella inizia come quello
+  della riga. Prova: unit `collaudo-gruppi.test.tsx` ed E2E.
+- **Contatore difetti nell'intestazione del gruppo (terzo critico 2).** Pallino rosso (`--er`) con il numero di voci con
+  difetto in una colonna qualsiasi, visibile a gruppo chiuso; a zero non compare. Il chip «Difetti» è nella riga sotto
+  la ricerca, fuori dal menu, sempre visibile (provato nell'E2E). Prova: unit e E2E.
+- **Sintesi con icona e parola** (revisione): usa `OutcomeMark`, mai solo la parola.
+- **Salto di gruppo** (revisione): il cursore vale solo finché non si apre un'altra voce.
+- **Memoria dei gruppi** (revisione): si tengono solo gli id che esistono ancora; se non ne resta nessuno, come la prima
+  volta (primo gruppo aperto). Conseguenza voluta: «Chiudi tutti» non si ricorda tra due visite. Prova: `"{}"`, `"x"`,
+  id vecchi, `[]`.
+- **J e K (terzo critico 5).** Voce successiva/precedente anche con J/K, fuori dai campi e con modulo chiuso, senza il
+  conflitto di Alt+frecce con «indietro» del browser (Alt+frecce resta).
+- **Già coperti:** terzo critico 3 (sintesi, fatta) e 7 («Azzera filtri» è già nel corpo dello stato vuoto).
+- **Scartati:** 4 (Invio/«n»/frecce destra-sinistra e legenda «?»: tasti nuovi da insegnare, la finestra ha già
+  scorciatoie nei titoli; da riprendere se servono), 6 (striscia compressa: cambia il disegno approvato nel mockup),
+  8 (contrasto, ring e troncamenti: da vedere dal vivo nella prova reale della regia).

@@ -9,6 +9,7 @@ import {
   COLUMN_LABEL,
   COLUMNS,
   type Column,
+  defectCount,
   effective,
   type Item,
   OUTCOME_LABEL,
@@ -18,10 +19,13 @@ import {
 
 const OPEN_STORE = "collaudo-gruppi"
 
-function loadOpen(): Set<string> | null {
+/** Gruppi aperti ricordati: solo quelli che esistono ancora; se non ne resta nessuno, come la prima volta. */
+export function loadOpen(known: string[]): Set<string> | null {
   try {
     const saved = JSON.parse(localStorage.getItem(OPEN_STORE) ?? "null")
-    return Array.isArray(saved) ? new Set(saved.map(String)) : null
+    if (!Array.isArray(saved)) return null
+    const kept = saved.map(String).filter((id) => known.includes(id))
+    return kept.length ? new Set(kept) : null
   } catch {
     return null
   }
@@ -65,7 +69,9 @@ export default function GroupList({
 }) {
   const ordered = [...groups].sort((a, b) => a.ordine - b.ordine)
   // finché non se ne tocca uno, è aperto solo il primo gruppo; poi si ricordano i gruppi aperti
-  const [touched, setTouched] = useState<Set<string> | null>(loadOpen)
+  const [touched, setTouched] = useState<Set<string> | null>(() =>
+    loadOpen(ordered.map((g) => g.id)),
+  )
   const open = touched ?? new Set(ordered.slice(0, 1).map((g) => g.id))
   const setOpen = (next: Set<string>) => {
     setTouched(next)
@@ -82,7 +88,11 @@ export default function GroupList({
   }
   const shownIds = new Set(shown.map((i) => i.id))
   const groupOfCurrent = items.find((i) => i.id === currentId)?.g
-  const [cursor, setCursor] = useState<string | null>(null)
+  // il gruppo dell'ultimo salto vale finché non si apre un'altra voce
+  const [jump, setJump] = useState<{ g: string; from: string | null } | null>(
+    null,
+  )
+  const cursor = jump && jump.from === currentId ? jump.g : null
   const nextWithTodo = () => {
     if (!own) return
     const from = ordered.findIndex((g) => g.id === (cursor ?? groupOfCurrent))
@@ -94,7 +104,7 @@ export default function GroupList({
         )
       ) {
         setOpen(new Set(open).add(g.id))
-        setCursor(g.id)
+        setJump({ g: g.id, from: currentId })
         requestAnimationFrame(() =>
           document
             .querySelector(`[data-gruppo="${g.id}"]`)
@@ -126,6 +136,7 @@ export default function GroupList({
       {ordered.map((g) => {
         const all = items.filter((i) => i.g === g.id)
         const rows = all.filter((i) => shownIds.has(i.id))
+        const defects = defectCount(all, states)
         if (filtering && rows.length === 0) return null
         const isOpen = filtering || open.has(g.id)
         const Chevron = isOpen ? ChevronDown : ChevronRight
@@ -155,6 +166,16 @@ export default function GroupList({
                     <Flag aria-hidden className="ic" />
                   </span>
                 )}
+                {defects > 0 && (
+                  <span
+                    className="dn mono"
+                    title={`${defects} con difetto`}
+                    role="img"
+                    aria-label={`${defects} con difetto`}
+                  >
+                    {defects}
+                  </span>
+                )}
               </span>
               {COLUMNS.map((c) => {
                 const p = progress(all, states, c)
@@ -165,18 +186,23 @@ export default function GroupList({
                 )
               })}
             </button>
-            <div className="cells" aria-hidden="true">
+            <div className="cells">
               {all.map((i) => {
                 const [c, k] = COLUMNS.map((col) => effective(i, states, col))
+                const esiti = `Carlo: ${OUTCOME_LABEL[c]} · Capo: ${OUTCOME_LABEL[k]}`
                 return (
-                  <span
+                  <button
+                    type="button"
                     key={i.id}
                     className="cell"
-                    title={`Carlo: ${OUTCOME_LABEL[c]} · Capo: ${OUTCOME_LABEL[k]}`}
+                    tabIndex={-1}
+                    title={esiti}
+                    aria-label={`${i.id} ${i.elemento}: ${esiti}`}
+                    onClick={() => onOpen(i.id)}
                   >
                     <i className={`s-${c}`} />
                     <i className={`s-${k}`} />
-                  </span>
+                  </button>
                 )
               })}
             </div>

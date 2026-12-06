@@ -321,7 +321,8 @@ describe("gruppi", () => {
     expect(heads(again.container)).toEqual(["false", "false", "false"])
     again.unmount()
     const third = mount(list())
-    expect(heads(third.container)).toEqual(["false", "false", "false"])
+    // «Chiudi tutti» non si ricorda: senza gruppi aperti da ricordare si riparte dal primo
+    expect(heads(third.container)).toEqual(["true", "false", "false"])
     third.unmount()
   })
 

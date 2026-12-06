@@ -53,8 +53,9 @@ async function openWindow(page: Page) {
   return { popup, round: made.json.numero as number }
 }
 
+// la riga dell'elenco, non la cella della striscia (che ha lo stesso inizio di nome)
 const row = (popup: Page, id: string) =>
-  popup.getByRole("button", { name: new RegExp(`^${id} `) })
+  popup.locator(`[data-testid="collaudo-voce"][data-id="${id}"]`)
 
 test("si apre dalla voce di menu in una finestra a sé; ricerca e filtri", async ({
   page,
@@ -307,6 +308,12 @@ test("a 560 px: difetto nella riga, chip rapidi, gruppi ricordati, tasti 1-5 e C
     .getByRole("button", { name: "Prossimo gruppo con voci da fare" })
     .click()
   await expect(popup.locator(".gh[aria-expanded=true]")).toHaveCount(1)
+
+  // intestazione: contatore rosso dei difetti anche a gruppo chiuso; la cella della striscia apre la voce
+  await expect(popup.locator(".gh .dn").first()).toHaveText("1")
+  await popup.locator('button.cell[aria-label^="AVV-06 "]').click()
+  await expect(popup.getByTestId("collaudo-scheda")).toBeVisible()
+  await popup.keyboard.press("Escape")
 
   // modulo: fuori dai campi il numero sceglie l'esito, dentro si scrive; Ctrl+Invio salva e passa avanti
   await popup.getByRole("textbox", { name: "Cerca" }).fill("AVV-")
