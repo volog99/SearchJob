@@ -18,7 +18,6 @@ from searchjob.jobs.sources import SearchQuery, register_adapter
 from searchjob.jobs.sources.base import RawJob
 from searchjob.models import User
 from searchjob.profiles.models import Profile
-from searchjob.settings.service import update_settings
 from tests.fakes.fake_provider import FakeProvider
 
 
@@ -67,7 +66,6 @@ JOBS = [{"title": "Magazziniere", "company": "Alfa Srl", "location": "Bergamo", 
 
 @pytest.fixture()
 def env(db: Session, monkeypatch: pytest.MonkeyPatch) -> dict[str, Any]:
-    update_settings(db, {"score_threshold": None})  # database uno per processo: la soglia 10 di un altro test no
     owner = db.exec(select(User)).first()
     assert owner is not None
     profile = Profile(owner_id=owner.id, name="Ricerca",
