@@ -42,3 +42,13 @@ tutta larghezza sopra «Nuovi annunci migliori», con il prossimo impegno in evi
 | --- | --- | --- |
 | Pagina Valutazione con i selettori dei livelli di criteri e affidabilità | il backend è pronto, mancano le schermate | R9b |
 | Mini-barre nei riquadri dei numeri | solo grafica, nessun dato nuovo | R9b |
+
+Cosa manca per il 9 (voto del critico, 06/12/2026). Ripetizione di «Da fare oggi» e posizione dell'agenda sono già corrette
+nel secondo giro; restano:
+
+| Asse | Manca | Chi lo chiude |
+| --- | --- | --- |
+| Grafica | Agenda come blocco largo del prototipo (orologio, azioni, linea del giorno) | R8b, con l'ordine dell'agenda; R10 la riprova |
+| Grafica | Mini-barre nei riquadri dei numeri | R9b (`R9b-lista.md`, Pannello) |
+| Profondità | Pagina Valutazione con i selettori dei livelli e dell'affidabilità; «Distanza» su «Conta» | R9b (`R9b-lista.md`, Valutazione) |
+| Comodità | Con la pagina Valutazione l'utente può cambiare i criteri da solo; ripetizione agenda/«Da fare oggi» da riprovare nel Collaudo | R9b, poi R10 |
