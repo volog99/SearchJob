@@ -169,6 +169,7 @@ def set_job_status(job_id: uuid.UUID, body: JobStatusIn, session: SessionDep, us
         record_action(session, match.profile_id, "annuncio_salvato",
                       f"Annuncio salvato: {title}" if title else "Annuncio salvato",
                       {"job_id": str(match.job_id), "previous_status": previous})
+        session.refresh(match)  # il commit del registro fa scadere l'oggetto: la risposta lo rilegge
     return match
 
 
