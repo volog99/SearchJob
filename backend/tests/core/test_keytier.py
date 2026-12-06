@@ -406,3 +406,54 @@ def test_remember_and_scrub_are_thread_safe() -> None:
     for t in ts:
         t.join()
     assert not errors
+
+
+CANARY2 = "q7Zk2mPx9LdRv4TnW8sYb3HcJf6GaE1u"  # tipo Brave o Mistral: nessun prefisso che scrub conosca
+
+
+def test_key_without_prefix_is_known_after_being_read_and_never_leaks(v: Vault, tmp_path: Path,
+                                                                      monkeypatch: pytest.MonkeyPatch) -> None:
+    v.put_secret("key:brave:api_key", CANARY2)
+    redact.forget_all()  # processo nuovo: il valore non è ancora stato letto
+    assert v.get_secret("key:brave:api_key") == CANARY2
+    path = tmp_path / "logs" / "server.log"
+    monkeypatch.setattr(logs, "LOG_PATH", path)
+    handler = logs.setup_server_log()
+    try:
+        try:
+            raise ValueError(f"401 per {CANARY2}")
+        except ValueError:
+            logging.getLogger("searchjob.prova").exception("errore")
+        handler.flush()
+    finally:
+        logs.close_server_log()
+    assert CANARY2 not in path.read_text(encoding="utf-8")
+    assert CANARY2 not in redact.scrub(f"https://api.x.it/v1?q=1&token={CANARY2}&a=1 e {CANARY2}")
+
+
+def test_key_without_prefix_never_reaches_ai_call_or_api(env: dict[str, Any]) -> None:  # noqa: F811
+    redact.remember(CANARY2)
+    leak = ProviderError("auth", f"401 per la chiave {CANARY2}")
+    _conn(env, "cloud", fake=FakeProvider([leak] * 10))
+    with pytest.raises(runner.AllModelsFailed) as info:
+        _run(env)
+    assert CANARY2 not in str(info.value) and all(CANARY2 not in r for r in info.value.reasons)
+    assert all(CANARY2 not in (r.error or "") for r in env["db"].exec(select(AiCall)).all())
+
+
+def test_return_command_gives_back_the_old_format_and_refuses_with_a_closed_vault(
+    v: Vault, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from searchjob.__main__ import main
+    from searchjob.core import vault as vault_module
+
+    monkeypatch.setattr(vault_module, "vault", v)
+    v.put_secret("api:uno", CANARY)
+    assert main(["ritorno-chiavi"]) == 0
+    assert decrypt(v.key(), _blob("api:uno")) == CANARY.encode()
+    out = capsys.readouterr().out
+    assert "1 chiave" in out and CANARY not in out
+    v.lock()
+    monkeypatch.setattr(keyguard, "load_key", lambda *a, **k: None)
+    assert main(["ritorno-chiavi"]) == 1
+    assert "cassaforte" in capsys.readouterr().err.lower()
