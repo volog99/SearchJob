@@ -27,15 +27,25 @@ export const SECTION_LABEL: Record<string, string> = {
   education: "Istruzione e formazione",
   certs: "Patenti, attestati e certificazioni",
   languages: "Lingue",
+  projects: "Progetti",
+  volunteer: "Volontariato",
+  publications: "Pubblicazioni",
+  interests: "Interessi",
+  references: "Referenze",
+  custom: "Sezione libera",
 }
 
 function Row({
   id,
   shown,
+  current,
+  onSelect,
   onToggle,
 }: {
   id: string
   shown: boolean
+  current: boolean
+  onSelect: () => void
   onToggle: (on: boolean) => void
 }) {
   const { attributes, listeners, setNodeRef, transform, transition } =
@@ -44,7 +54,7 @@ function Row({
     <li
       ref={setNodeRef}
       style={{ transform: CSS.Transform.toString(transform), transition }}
-      className="flex min-h-11 items-center gap-2 rounded-md border bg-background px-2 text-sm"
+      className={`flex min-h-9 touch:min-h-11 items-center gap-2 rounded-md border px-2 text-sm ${current ? "border-primary bg-accent" : "bg-background"}`}
       data-testid="sezione-cv"
     >
       <button
@@ -56,7 +66,14 @@ function Row({
       >
         <GripVertical className="size-4" />
       </button>
-      <span className="flex-1">{SECTION_LABEL[id]}</span>
+      <button
+        type="button"
+        className="min-h-9 touch:min-h-11 flex-1 text-left"
+        aria-current={current ? "true" : undefined}
+        onClick={onSelect}
+      >
+        {SECTION_LABEL[id]}
+      </button>
       <Switch
         checked={shown}
         onCheckedChange={onToggle}
@@ -69,10 +86,14 @@ function Row({
 export default function SectionOrder({
   order,
   hidden,
+  current,
+  onSelect,
   onChange,
 }: {
   order: string[]
   hidden: string[]
+  current: string
+  onSelect: (id: string) => void
   onChange: (order: string[], hidden: string[]) => void
 }) {
   const sensors = useSensors(
@@ -91,7 +112,7 @@ export default function SectionOrder({
     <DndContext
       sensors={sensors}
       collisionDetection={closestCenter}
-      autoScroll={false} // sei voci: lo scorrimento automatico farebbe saltare il punto di rilascio
+      autoScroll={false} // dodici voci: lo scorrimento automatico farebbe saltare il punto di rilascio
       onDragEnd={end}
     >
       <SortableContext items={order} strategy={verticalListSortingStrategy}>
@@ -101,6 +122,8 @@ export default function SectionOrder({
               key={id}
               id={id}
               shown={!hidden.includes(id)}
+              current={id === current}
+              onSelect={() => onSelect(id)}
               onToggle={(on) =>
                 onChange(
                   order,

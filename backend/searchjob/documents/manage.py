@@ -53,19 +53,25 @@ def _clean_sheet(sheet: dict[str, Any], doc_id: uuid.UUID, keep_data: bool) -> d
     return out
 
 
-def delete_document(session: Session, doc: Document, *, keep_data: bool) -> None:
+def ensure_free(session: Session, doc_id: uuid.UUID) -> None:
+    """Solleva `DocumentInUse` se il file è allegato a una candidatura spontanea ancora da concludere."""
     from searchjob.companies.models import Outreach
     from searchjob.companies.outreach import (
         ACTIVE,  # candidature spontanee che allegheranno ancora il file
     )
+
+    waiting = session.exec(select(Outreach).where(Outreach.cv_document_id == doc_id,
+                                                  col(Outreach.status).in_(ACTIVE))).first()
+    if waiting is not None:
+        raise DocumentInUse("Questo file è allegato a una candidatura spontanea non ancora conclusa")
+
+
+def delete_document(session: Session, doc: Document, *, keep_data: bool) -> None:
     from searchjob.cv.models import GeneratedCV
     from searchjob.profiles.models import Profile
     from searchjob.profiles.proposals import Proposal
 
-    waiting = session.exec(select(Outreach).where(Outreach.cv_document_id == doc.id,
-                                                  col(Outreach.status).in_(ACTIVE))).first()
-    if waiting is not None:
-        raise DocumentInUse("Questo file è allegato a una candidatura spontanea non ancora conclusa")
+    ensure_free(session, doc.id)
     for proposal in session.exec(select(Proposal).where(Proposal.document_id == doc.id)).all():
         session.delete(proposal)
     for task in session.exec(select(tasks.Task).where(tasks.Task.status == "queued")).all():

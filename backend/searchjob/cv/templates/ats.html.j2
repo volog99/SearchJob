@@ -14,7 +14,8 @@
   .item { margin-bottom: 6pt; }
   ul { margin: 2pt 0 0 14pt; }
   .consent { font-size: 9pt; margin-top: 14pt; }
-</style></head>
+</style>
+{% if compact %}<style>/* compatto: una pagina */ body { font-size: 10pt; line-height: 1.25; } h2 { margin: 8pt 0 3pt; } .item { margin-bottom: 4pt; }</style>{% endif %}</head>
 <body>
   <h1>{{ basics.name or "" }}</h1>
   {% if basics.label %}<p class="label">{{ basics.label }}</p>{% endif %}
@@ -31,6 +32,8 @@
   {% elif section == "certs" and certs %}<h2>{{ t.certifications }}</h2>
     {% for c in certs %}<p>{{ c.title }}{% if c.org %} - {{ c.org }}{% endif %}{% if c.year %} | {{ c.year }}{% endif %}</p>{% endfor %}
   {% elif section == "languages" and languages %}<h2>{{ t.languages }}</h2><p>{{ languages | join(", ") }}</p>
+  {% elif section in extra_map %}<h2>{{ extra_map[section].title }}</h2>
+    {% for i in extra_map[section].rows %}<p>{% if i.title %}<b>{{ i.title }}</b>{% endif %}{% if i.title and i.text %}: {% endif %}{{ i.text }}</p>{% endfor %}
   {% endif %}
   {% endfor %}
   {% if privacy %}<p class="consent">{{ privacy }}</p>{% endif %}

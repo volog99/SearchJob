@@ -15,19 +15,24 @@ import Phases from "@/components/Common/Phases"
 import SaveStatus from "@/components/Common/SaveStatus"
 import AtsPanel from "@/components/CvStudio/AtsPanel"
 import CvPreview from "@/components/CvStudio/CvPreview"
-import EnrichDialog from "@/components/CvStudio/EnrichDialog"
+import CvVersions from "@/components/CvStudio/CvVersions"
+import EnrichDialog, {
+  type EnrichScope,
+} from "@/components/CvStudio/EnrichDialog"
+import PreviewControls from "@/components/CvStudio/PreviewControls"
+import SectionOrder, { SECTION_LABEL } from "@/components/CvStudio/SectionOrder"
 import StudioEditor, {
   type Draft,
   type Settings,
 } from "@/components/CvStudio/StudioEditor"
-import { cvPhases } from "@/components/CvStudio/sheet"
+import { cvPhases, type Style } from "@/components/CvStudio/sheet"
 import type { AtsPdf } from "@/components/Profile/CvAtsCheck"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import useActiveProfile from "@/hooks/useActiveProfile"
 import useAutosave from "@/hooks/useAutosave"
 import useCustomToast from "@/hooks/useCustomToast"
-import { downloadDocument } from "@/lib/download"
+import { downloadDocument, runDownload, saveBlob } from "@/lib/download"
 import { createRevision } from "@/lib/drafts"
 import { PROFILES_KEY, profileKey, refreshProfile } from "@/lib/queryKeys"
 import { handleError } from "@/utils"
@@ -37,7 +42,12 @@ export const Route = createFileRoute("/_layout/cv")({
   head: () => ({ meta: [{ title: "Crea CV - SearchJob" }] }),
 })
 
-type Style = "ats" | "moderno" | "europass"
+type Tab = "contenuto" | "ats" | "versioni"
+const TABS: [Tab, string][] = [
+  ["contenuto", "Contenuto"],
+  ["ats", "Filtri online (ATS)"],
+  ["versioni", "Versioni"],
+]
 type Sheet = Record<string, unknown> & Partial<Draft>
 
 function Studio({ profileId, sheet }: { profileId: string; sheet: Sheet }) {
@@ -53,7 +63,13 @@ function Studio({ profileId, sheet }: { profileId: string; sheet: Sheet }) {
   const [draft, setDraft] = useState<Draft>({
     basics: sheet.basics ?? {},
     work: sheet.work ?? [],
+    languages: sheet.languages ?? [],
   })
+  const [langBase, setLangBase] = useState(() =>
+    JSON.stringify(sheet.languages ?? []),
+  ) // le lingue si riscrivono solo se cambiate: altrimenti perderebbero la fonte
+  const [section, setSection] = useState("summary")
+  const [tab, setTab] = useState<Tab>("contenuto")
   const [settings, setSettings] = useState<Settings | null>(null)
   const [rev] = useState(createRevision) // F2: modifiche fatte durante il salvataggio non si perdono
   const [style, setStyle] = useState<Style>("ats")
@@ -76,6 +92,13 @@ function Studio({ profileId, sheet }: { profileId: string; sheet: Sheet }) {
       path: { ...path, section: "work" },
       body: draft.work,
     })
+    if (JSON.stringify(draft.languages) !== langBase) {
+      await CvService.editSection({
+        path: { ...path, section: "languages" },
+        body: draft.languages.filter((l) => (l.language ?? "").trim()),
+      })
+      setLangBase(JSON.stringify(draft.languages))
+    }
     await CvService.saveSettings({
       path,
       body: {
@@ -127,6 +150,17 @@ function Studio({ profileId, sheet }: { profileId: string; sheet: Sheet }) {
     onSuccess: (s) => setSettings((cur) => ({ ...(cur ?? s), ...s })),
     onError: handleError.bind(showErrorToast),
   })
+  const readability = useMutation({
+    mutationFn: async () => {
+      await save()
+      return CvService.atsCheck({
+        path: { profile_id: profileId },
+        body: { style: style === "stampa" ? "ats" : style, lang: "it" },
+      }).then((r) => r.data as AtsPdf)
+    },
+    onSuccess: setPdfCheck,
+    onError: handleError.bind(showErrorToast),
+  })
   const phases = cvPhases({
     status: generate.status,
     cv: generate.data,
@@ -141,6 +175,32 @@ function Studio({ profileId, sheet }: { profileId: string; sheet: Sheet }) {
       />
     )
   if (!settings) return <PageLoading />
+  const txt = () =>
+    runDownload("cv-txt", async () => {
+      await save()
+      const res = await CvService.textVersion({
+        path: { profile_id: profileId },
+        body: { style, lang: "it" },
+        responseType: "text",
+      })
+      saveBlob(
+        new Blob([String(res.data ?? "")], { type: "text/plain" }),
+        "CV.txt",
+      )
+    })
+  const concrete = (scope: EnrichScope) => (
+    <EnrichDialog
+      profileId={profileId}
+      beforeStart={save}
+      scope={scope}
+      work={draft.work}
+      onAccepted={(p) => {
+        const work = ((p.sheet ?? {}) as Sheet).work ?? []
+        setDraft((d) => ({ ...d, work }))
+        queryClient.invalidateQueries({ queryKey: PROFILES_KEY })
+      }}
+    />
+  )
   return (
     <div className="flex flex-col gap-4">
       <PageHeader
@@ -157,21 +217,9 @@ function Studio({ profileId, sheet }: { profileId: string; sheet: Sheet }) {
         subtitle="Modifica, guarda l'anteprima e controlla come lo leggono i filtri online."
         actions={
           <div className="flex flex-wrap items-center gap-2">
-            <label htmlFor="studio-modello" className="sr-only">
-              Modello
-            </label>
-            <select
-              id="studio-modello"
-              className="h-9 max-w-full rounded-md border bg-background px-2 text-sm"
-              value={style}
-              onChange={(e) => setStyle(e.target.value as Style)}
-            >
-              <option value="ats">Modello: ATS essenziale</option>
-              <option value="moderno">Modello: Moderno</option>
-              <option value="europass">
-                Modello: Europass (meno adatto ai filtri)
-              </option>
-            </select>
+            <Button variant="outline" onClick={txt}>
+              Scarica TXT
+            </Button>
             <Button
               disabled={generate.isPending}
               onClick={() => generate.mutate()}
@@ -224,53 +272,133 @@ function Studio({ profileId, sheet }: { profileId: string; sheet: Sheet }) {
           )}
         </div>
       )}
-      <div className="flex flex-wrap items-start gap-4 2xl:flex-nowrap">
-        <Card className="w-full min-w-0 lg:w-[360px] lg:shrink-0">
-          <CardHeader>
-            <CardTitle>Contenuto</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <StudioEditor
-              draft={draft}
-              settings={settings}
-              onDraft={(d) => {
-                setDraft(d)
-                touch()
-              }}
-              onSettings={(s) => {
-                setSettings(s)
-                touch()
-              }}
-              onPhoto={(file) => photo.mutate(file)}
+      <div className="flex flex-wrap items-start gap-4 xl:flex-nowrap">
+        <nav
+          aria-label="Sezioni del CV"
+          className="flex w-full min-w-0 flex-col gap-2 lg:w-[210px] lg:shrink-0"
+        >
+          <h2 className="text-sm font-semibold">Sezioni</h2>
+          <span className="text-[13px] text-muted-foreground">
+            {
+              settings.order.filter((id) => !settings.hidden.includes(id))
+                .length
+            }{" "}
+            di {settings.order.length} nel CV · trascina per riordinare
+          </span>
+          <SectionOrder
+            order={settings.order}
+            hidden={settings.hidden}
+            current={section}
+            onSelect={(id) => {
+              setSection(id)
+              setTab("contenuto")
+            }}
+            onChange={(order, hidden) => {
+              setSettings({ ...settings, order, hidden })
+              touch()
+            }}
+          />
+        </nav>
+        <div className="flex w-full min-w-0 flex-1 flex-col gap-3 lg:basis-[340px]">
+          <div role="tablist" aria-label="Parti del CV" className="flex gap-1">
+            {TABS.map(([id, label]) => (
+              <button
+                key={id}
+                type="button"
+                role="tab"
+                id={`cv-tab-${id}`}
+                aria-selected={tab === id}
+                aria-controls={`cv-pannello-${id}`}
+                onClick={() => setTab(id)}
+                className={`min-h-9 rounded-md border px-3 text-sm ${tab === id ? "border-primary bg-accent" : "bg-background"}`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+          <div
+            role="tabpanel"
+            id="cv-pannello-contenuto"
+            aria-labelledby="cv-tab-contenuto"
+            hidden={tab !== "contenuto"}
+          >
+            <Card>
+              <CardHeader>
+                <CardTitle>{SECTION_LABEL[section] ?? "Contenuto"}</CardTitle>
+              </CardHeader>
+              <CardContent className="flex flex-col gap-4">
+                {settings.hidden.includes(section) && (
+                  <span className="text-[13px] text-muted-foreground">
+                    Questa sezione è nascosta: non compare nel CV.
+                  </span>
+                )}
+                <StudioEditor
+                  section={section}
+                  draft={draft}
+                  settings={settings}
+                  concrete={concrete}
+                  onDraft={(d) => {
+                    setDraft(d)
+                    touch()
+                  }}
+                  onSettings={(s) => {
+                    setSettings(s)
+                    touch()
+                  }}
+                />
+                <EnrichDialog
+                  profileId={profileId}
+                  beforeStart={save}
+                  work={draft.work}
+                  onAccepted={(p) => {
+                    const work = ((p.sheet ?? {}) as Sheet).work ?? []
+                    setDraft((d) => ({ ...d, work }))
+                    queryClient.invalidateQueries({ queryKey: PROFILES_KEY })
+                  }}
+                />
+              </CardContent>
+            </Card>
+          </div>
+          <div
+            role="tabpanel"
+            id="cv-pannello-ats"
+            aria-labelledby="cv-tab-ats"
+            hidden={tab !== "ats"}
+          >
+            <AtsPanel
+              profileId={profileId}
+              beforeCheck={save}
+              pdfCheck={pdfCheck}
+              onKnow={(name) => know.mutate(name)}
+              onReadability={() => readability.mutate()}
+              readabilityPending={readability.isPending}
             />
-            <div className="mt-4">
-              <EnrichDialog
-                profileId={profileId}
-                beforeStart={save}
-                onAccepted={(p) => {
-                  const work = ((p.sheet ?? {}) as Sheet).work ?? []
-                  setDraft((d) => ({ ...d, work }))
-                  queryClient.invalidateQueries({ queryKey: PROFILES_KEY })
-                }}
-              />
-            </div>
-          </CardContent>
-        </Card>
-        <div className="min-w-0 flex-1 basis-[360px]">
+          </div>
+          <div
+            role="tabpanel"
+            id="cv-pannello-versioni"
+            aria-labelledby="cv-tab-versioni"
+            hidden={tab !== "versioni"}
+          >
+            <CvVersions profileId={profileId} />
+          </div>
+        </div>
+        <div className="flex w-full min-w-0 flex-col gap-3 lg:basis-[360px] xl:w-[460px] xl:shrink-0 xl:flex-none">
+          <PreviewControls
+            style={style}
+            onStyle={setStyle}
+            settings={settings}
+            onSettings={(s) => {
+              setSettings(s)
+              touch()
+            }}
+            onPhoto={(file) => photo.mutate(file)}
+          />
           <CvPreview
             profileId={profileId}
             style={style}
             sheet={{ ...sheet, ...draft }}
             settings={settings}
-          />
-        </div>
-        {/* il pannello ATS va a lato solo da 1536 px: sotto, l'anteprima resterebbe larga 350 px (G21) */}
-        <div className="w-full min-w-0 2xl:w-[320px] 2xl:shrink-0">
-          <AtsPanel
-            profileId={profileId}
-            beforeCheck={save}
-            pdfCheck={pdfCheck}
-            onKnow={(name) => know.mutate(name)}
           />
         </div>
       </div>
