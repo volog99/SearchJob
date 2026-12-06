@@ -78,7 +78,7 @@ describe("nomi dei token", () => {
   })
   test("scala di 7 misure e profilo vuoto di caratteri: ripiego presente", () => {
     expect(nomi(tokensCss).filter((x) => x.startsWith("t-")).length).toBe(7)
-    expect(tokensCss).toContain("font-display: block")
+    expect(tokensCss).toContain("font-display: swap")
     expect(tokensCss).toContain("size-adjust")
   })
 })

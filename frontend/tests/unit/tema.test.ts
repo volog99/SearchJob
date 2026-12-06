@@ -111,7 +111,7 @@ describe("caratteri nel bundle", () => {
     expect(main).not.toContain("@fontsource")
     expect(tokens).toContain("../assets/fonts/InterVariable-latin.woff2")
     expect(tokens).toContain("../assets/fonts/GeistMono-latin.woff2")
-    expect(tokens).toContain("font-display: block")
+    expect(tokens).toContain("font-display: swap")
   })
 
   test("nessun carattere o script da CDN", () => {
