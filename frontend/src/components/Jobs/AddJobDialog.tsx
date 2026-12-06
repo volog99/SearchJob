@@ -153,7 +153,7 @@ function OutsideForm({
         />
         {future && (
           <span className="text-xs text-destructive" role="alert">
-            La data è nel futuro: scrivi quando l'hai fatta.
+            La data è dopo oggi: scrivi quando l'hai fatta.
           </span>
         )}
       </div>

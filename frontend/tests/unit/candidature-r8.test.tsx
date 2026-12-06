@@ -179,7 +179,7 @@ describe("Aggiungi: quattro schede", () => {
     expect((button("Salva la candidatura") as HTMLButtonElement).disabled).toBe(
       true,
     )
-    expect(body().textContent).toContain("La data è nel futuro")
+    expect(body().textContent).toContain("La data è dopo oggi")
     view.unmount()
   })
 })
