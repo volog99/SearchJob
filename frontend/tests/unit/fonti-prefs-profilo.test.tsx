@@ -43,15 +43,18 @@ test("al cambio di profilo il testo toccato non resta", async () => {
       <SourcesTab profileId={id} />
     </QueryClientProvider>
   )
-  const view = mount(tree("p1"))
-  await flush()
-  const roles = () =>
-    view.container.querySelector("#fonti-mansioni") as HTMLInputElement
-  expect(roles().value).toBe("Cuoco")
-  await type(roles(), "Muratore")
-  view.rerender(tree("p2"))
-  await flush()
-  expect(roles().value).toBe("Autista")
-  ;(view as { unmount: () => void }).unmount()
-  ProfileDataService.dataGetPreferences = original
+  try {
+    const view = mount(tree("p1"))
+    await flush()
+    const roles = () =>
+      view.container.querySelector("#fonti-mansioni") as HTMLInputElement
+    expect(roles().value).toBe("Cuoco")
+    await type(roles(), "Muratore")
+    view.rerender(tree("p2"))
+    await flush()
+    expect(roles().value).toBe("Autista")
+    view.unmount()
+  } finally {
+    ProfileDataService.dataGetPreferences = original
+  }
 })
