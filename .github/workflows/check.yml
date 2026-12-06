@@ -155,7 +155,5 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: e2e-${{ matrix.os }}-giro-${{ matrix.giro }}
-          path: |
-            frontend/test-results/
-            frontend/blob-report/
+          path: frontend/test-results/
           retention-days: 7
