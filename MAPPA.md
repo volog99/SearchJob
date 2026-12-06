@@ -886,6 +886,7 @@ comportarsi come le altre.
 
 - `backend/searchjob/offers/__init__.py` — Confronto offerte e trattativa.
 - `backend/searchjob/offers/models.py` — Dettagli di un'offerta
+- `backend/searchjob/offers/market.py` — «Rispetto al mercato»: confronta lo stipendio con gli annunci già raccolti per la stessa mansione, vicini e recenti; con troppo pochi annunci dice che non basta e non inventa nulla.
 - `backend/searchjob/offers/negotiate.py` — Bozza di risposta per trattare
 - `backend/searchjob/offers/service.py` — Tabella del confronto offerte
 
