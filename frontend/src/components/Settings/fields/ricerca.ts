@@ -81,14 +81,13 @@ export const RICERCA_FIELDS: FieldDef[] = [
     "Lista dei portali vietati",
     "Parte spenta: SearchJob legge qualsiasi sito. Accesa, evita i portali che vietano la lettura automatica.",
   ),
-  n(
+  c(
     "request_pace_seconds",
     "ricerca",
     "Regole di lettura",
     "Pausa tra le richieste allo stesso sito (secondi)",
     "Più è lunga, meno rischi di essere bloccato da un sito.",
-    2,
-    { max: 120, presets: [2, 5, 10] },
+    ["ritmo", "pausa", "secondi"],
   ),
   c(
     "site_pace",

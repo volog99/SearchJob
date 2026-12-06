@@ -91,8 +91,9 @@ class SourceOut(BaseModel):
 
 
 def _out(source: Source, key_missing: str | None = None) -> SourceOut:
-    accepted = source.config.get(EXCEPTION)
-    return SourceOut(**source.model_dump(), key_missing=key_missing, discards=discards.summary(source.config),
+    accepted, counted = source.config.get(EXCEPTION), discards.summary(source.config)
+    return SourceOut(**source.model_dump(), key_missing=key_missing,
+                     discards=DiscardsOut(**counted) if counted else None,
                      exception=ExceptionOut(**accepted) if isinstance(accepted, dict) else None)
 
 

@@ -187,6 +187,19 @@ Aperte dai difetti della prova P5, tutte chiuse il 05/12/2026:
   `design/migliorie/<tappa>.md` (anche i suggerimenti scartati, con il motivo), poi riunite in `design/migliorie.md`.
 - Consumi di token e soglie sotto controllo, con rimedio immediato.
 
+## Indeed e blocchi dei siti: decisione del capo (06/12/2026, tramite Carlo)
+- SearchJob deve poter leggere qualsiasi sito senza blocchi automatici; gli accordi con i siti li prende il capo.
+- Indeed: avvisi email (A), incolla a mano (B) e JobSpy (D) restano tutti disponibili. JobSpy si accende con un
+  interruttore solo e porta l'etichetta informativa «contro i termini di Indeed, rischio di blocco», senza conferma a
+  ogni uso (la prima accensione registra la data dell'eccezione).
+- robots.txt e termini del sito sono un'informazione nella scheda della fonte, mai un blocco. La lista dei portali
+  parte spenta ed è modificabile; spenta sblocca tutto (un test lo documenta). Restano vietati sempre: la rete di casa
+  e i portali «sempre» (LinkedIn e simili).
+- Ritmo delle richieste per sito, regolabile (pausa comune e pause per singoli siti, di serie 2 secondi). Il CAPTCHA lo
+  risolve il capo nella finestra visibile; nessuno strumento per aggirare i sistemi anti-bot.
+- Restano come prima: `privacy.pseudonymize()` verso il cloud, documenti d'identità con conferma, invii veri solo
+  con conferma.
+
 ## Firma dell'autore: piano in attesa (06/12/2026)
 Richiesta del capo: il suo nome, in chiaro e nascosto, in ogni file, perché nessuno possa copiare SearchJob e
 sostituire il nome del creatore. Il capo ha detto: «salvalo, lo riprendiamo in futuro perfezionandolo prima di

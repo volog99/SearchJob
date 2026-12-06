@@ -133,6 +133,13 @@ Colonne: `| # | Errore | Gravità | Fase/Task | Regola applicata |`.
 | R9c-3 | «Annulla» dell'interruttore rimandava sempre «attiva» e il backend azzerava `last_error`: spegnere e riaccendere una ricetta rotta la rendeva «attiva» e spariva «Reimpara». Il toast «Salvato» partiva prima della risposta: con un errore comparivano «Salvato» ed errore insieme | Medio | R9c (revisione) | Spegnere non ripara: il backend ricorda stato e motivo (`config.spenta_da`) e li rimette alla riaccensione; il toast «Salvato» con «Annulla» solo in `onSuccess`, e «Annulla» rimette lo stato di prima (`fonti-interruttori.test.tsx`, `test_switch_off_and_on_keeps_what_needs_fixing`) |
 | R9c-4 | «Avvisi email» accesa senza posta collegata mostrava «In coda»: prometteva una lettura impossibile | Medio | R9c (critico) | Uno stato dice solo ciò che può succedere: senza posta «Da configurare» (`rowState(s, { mail })`, `fonti-tabella.test.ts`) |
 
+## R9d
+
+| # | Errore | Gravità | Fase/Task | Regola applicata |
+|---|---|---|---|---|
+| R9d-1 | `ruff check --fix` lanciato su cartelle intere (`searchjob`, `tests/jobs`) ha riscritto 13 file che non avevo toccato (errori di lint già presenti in `main`): la PR si sarebbe riempita di modifiche non mie. | Medio | R9d PR1 | `ruff` con `--fix` solo sui file toccati (elencati a mano); dopo ogni `--fix` controllare `git status` e rimettere con `git checkout` ciò che non è tuo. |
+| R9d-2 | Cambiato il predefinito di `blocked_list` (da acceso a spento) ho dovuto riscrivere 4 test che assumevano «tutto acceso» (`test_limits`, `test_connector_setup`): la conferma per spegnerla non ha più senso e sarebbe rimasta come codice morto. | Basso | R9d PR1 | Un predefinito che cambia si cerca con `grep` in `tests/` per nome del campo prima di toccarlo; la conferma resta solo sugli interruttori che proteggono ancora qualcosa (`SENSITIVE`). |
+
 ## R10
 
 ## palette
