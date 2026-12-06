@@ -41,3 +41,11 @@ Tocca R9c/R9b? Legenda: **R9c** = Fonti/Collegamenti/`api/routes/sources.py`; **
 | client OpenAPI rigenerato, test, `docs/roadmap.md` | conflitto banale | conflitto banale |
 
 Avviso: R9c è in lavorazione sugli stessi file. Mitigazione: partire da `origin/main` aggiornato, `sources.py` solo con campi aggiunti, nessuna riga di R9c spostata; unire dopo R9c o rifare il merge di main prima della PR.
+
+## Decisione del capo (06/12/2026, tramite Carlo) — prevale sulle voci sopra
+Indeed: A + B + D. SearchJob deve poter leggere qualsiasi sito senza blocchi automatici; gli accordi con i siti li prende il capo.
+1. JobSpy/Indeed (D) resta disponibile. Etichetta solo informativa: «contro i termini di Indeed, rischio di blocco». Si attiva con una scelta sola (interruttore), nessuna conferma a ogni uso.
+2. robots.txt e termini del sito: informazione mostrata nella scheda della fonte, mai un blocco. `blocked_list` parte vuota e resta modificabile. «Spenta sblocca tutto» è il comportamento voluto: un test lo documenta (niente test rosso di correzione).
+3. Ritmo delle richieste per sito, regolabile, con default prudente (protegge da blocchi di IP). CAPTCHA risolto dal capo nella finestra visibile. Nessuno strumento per aggirare sistemi anti-bot.
+4. Restano intatte: `privacy.pseudonymize()` verso il cloud, documenti d'identità con conferma, invii veri solo con conferma.
+5. La decisione va registrata in `docs/idee/quaderno.md` dentro questa PR.
