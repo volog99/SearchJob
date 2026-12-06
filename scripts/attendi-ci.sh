@@ -7,6 +7,11 @@ pr=${1:?uso: scripts/attendi-ci.sh <numero PR>}
 sha=$(gh pr view "$pr" --json headRefOid -q .headRefOid)
 for _ in $(seq 1 "${ATTESA_GIRI:-60}"); do
   if [ -n "$(gh run list --commit "$sha" --json databaseId -q '.[].databaseId')" ]; then
+    # il giro esiste ma i controlli possono non essere ancora legati alla PR: si aspetta che compaiano
+    for _ in $(seq 1 "${ATTESA_GIRI:-60}"); do
+      [ "$(gh pr checks "$pr" --json bucket --jq 'length' 2>/dev/null || echo 0)" != "0" ] && break
+      sleep "${ATTESA_PAUSA:-5}"
+    done
     gh pr checks "$pr" --watch || true
     # l'uscita di --watch non basta (con un controllo rosso è uscito con 0): si rilegge l'esito di ogni controllo
     conta=$(gh pr checks "$pr" --json bucket --jq '[.[] | select(.bucket != "pass" and .bucket != "skipping")] | length')

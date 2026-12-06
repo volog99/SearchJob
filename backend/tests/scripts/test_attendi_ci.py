@@ -37,7 +37,7 @@ def _exit(tmp_path: Path, buckets: list[str]) -> int:
     (tmp_path / "gh").write_text(GH, encoding="utf-8", newline="\n")
     (tmp_path / "gh").chmod(0o755)
     (tmp_path / "checks.txt").write_text("".join(f"{b}\n" for b in buckets), encoding="utf-8", newline="\n")
-    env = {**os.environ, "PATH": f"{tmp_path}{os.pathsep}{os.environ.get('PATH', '')}"}
+    env = {**os.environ, "ATTESA_GIRI": "2", "ATTESA_PAUSA": "0", "PATH": f"{tmp_path}{os.pathsep}{os.environ.get('PATH', '')}"}
     out = subprocess.run([BASH or "", str(SCRIPT), "7"], env=env, capture_output=True, text=True, timeout=60,
                          check=False)
     return out.returncode
