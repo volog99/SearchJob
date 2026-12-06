@@ -5,6 +5,12 @@ import type { ReactNode } from "react"
 import type { JobWithMatch } from "@/client"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu"
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
 
 export const FILTER_NAMES = [
@@ -62,20 +68,26 @@ export default function JobFilters({
         </TabsList>
       </Tabs>
       {(onExport || children) && (
-        <span className="flex flex-wrap items-center gap-1">
+        <span className="flex flex-wrap items-center gap-2">
           {children}
-          {onExport &&
-            (["xlsx", "csv"] as const).map((fmt) => (
-              <Button
-                key={fmt}
-                size="sm"
-                variant="ghost"
-                onClick={() => onExport(fmt)}
-              >
-                <Download className="size-4" aria-hidden="true" />
-                Scarica {fmt === "xlsx" ? "Excel" : "CSV"}
-              </Button>
-            ))}
+          {onExport && (
+            // un solo pulsante «Scarica» con le due scelte: libera spazio sulla riga delle linguette
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button size="sm" variant="ghost">
+                  <Download className="size-4" aria-hidden="true" />
+                  Scarica
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                {(["xlsx", "csv"] as const).map((fmt) => (
+                  <DropdownMenuItem key={fmt} onSelect={() => onExport(fmt)}>
+                    Scarica {fmt === "xlsx" ? "Excel" : "CSV"}
+                  </DropdownMenuItem>
+                ))}
+              </DropdownMenuContent>
+            </DropdownMenu>
+          )}
         </span>
       )}
     </div>

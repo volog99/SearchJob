@@ -65,8 +65,14 @@
     },
     { "filters": { "contratto": "indeterminato" }, "match": ["magazzino"] },
     { "filters": { "escludi": "notte, python" }, "match": ["vuoto"] },
-    { "filters": { "escludi": "cuoco" }, "match": ["magazzino", "remoto", "vuoto"] },
-    { "filters": { "ruoli": "Carrellista, Magazziniere" }, "match": ["magazzino"] },
+    {
+      "filters": { "escludi": "cuoco" },
+      "match": ["magazzino", "remoto", "vuoto"]
+    },
+    {
+      "filters": { "ruoli": "Carrellista, Magazziniere" },
+      "match": ["magazzino"]
+    },
     { "filters": { "ruoli": "Cuoco" }, "match": [] },
     { "filters": { "raggio": 30 }, "match": ["magazzino", "remoto", "vuoto"] }
   ]

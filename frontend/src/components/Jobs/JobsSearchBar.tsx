@@ -1,109 +1,82 @@
-// Annunci: ricerche salvate + barra dei filtri (spec otto funzioni §2.3). La ricerca attiva è quella con gli
-// stessi filtri dell'URL; aprirla azzera i suoi «nuovi».
-import { useState } from "react"
+// Annunci: cerca, filtri, ricerche salvate e finestra «Nuova ricerca» (ridisegno R5). Qui sta lo stato che li lega
+// (quale ricerca si modifica, con quali filtri si apre la finestra); la pagina riceve i pezzi già pronti e li mette
+// dove servono: «Le mie ricerche» in testata, «Cerca» e «Filtri» sulla riga dei filtri, i chip sotto.
+import { type ReactNode, useState } from "react"
 
 import type { SavedSearchOut } from "@/client"
-import { Button } from "@/components/ui/button"
-import {
-  Dialog,
-  DialogContent,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog"
-import { Input } from "@/components/ui/input"
-import { Label } from "@/components/ui/label"
-import useCustomToast from "@/hooks/useCustomToast"
-import useSavedSearches from "@/hooks/useSavedSearches"
-import { type JobFilters, sameFilters } from "@/lib/jobFilters"
-import JobFilterBar from "./JobFilterBar"
-import SavedSearchTabs from "./SavedSearchTabs"
+import type { JobFilters } from "@/lib/jobFilters"
+import { ActiveFilterChips, FilterMenu, SearchField } from "./JobFilterBar"
+import NewSearchDialog from "./NewSearch/NewSearchDialog"
+import SavedSearchesMenu from "./NewSearch/SavedSearchesMenu"
+
+export type SearchSlots = {
+  headerMenu: ReactNode
+  filterBar: ReactNode
+  chips: ReactNode
+  dialog: ReactNode
+  openNew: () => void
+}
 
 type Props = {
   profileId: string
   filters: JobFilters
   sources: string[]
   onFilters: (f: JobFilters) => void
+  running: boolean
+  onStart: () => void
+  onStartSaved: (id: string) => void
+  children: (slots: SearchSlots) => ReactNode
 }
 
+type Dialog = { editing: SavedSearchOut | null; filters?: JobFilters } | null
+
 export default function JobsSearchBar(p: Props) {
-  const { list, create, update, remove } = useSavedSearches(p.profileId)
-  const { showSuccessToast } = useCustomToast()
-  const [renaming, setRenaming] = useState<SavedSearchOut | null>(null)
-  const [name, setName] = useState("")
-  const saved = list.data ?? []
-  const active = new Set(
-    // tutte quelle con gli stessi filtri dell'URL
-    saved
-      .filter((s) => sameFilters(s.filters as JobFilters, p.filters))
-      .map((s) => s.id),
-  )
+  const [dialog, setDialog] = useState<Dialog>(null)
   return (
-    <div className="flex flex-col gap-3">
-      <SavedSearchTabs
-        saved={saved}
-        activeIds={active}
-        onOpen={(s) => {
-          p.onFilters(s.filters as JobFilters)
-          update.mutate({ id: s.id, seen: true })
-        }}
-        onRename={(s) => {
-          setName(s.name)
-          setRenaming(s)
-        }}
-        onUpdate={(s) =>
-          update.mutate(
-            { id: s.id, filters: p.filters },
-            { onSuccess: () => showSuccessToast("Ricerca aggiornata") },
-          )
-        }
-        onDelete={(s) =>
-          remove.mutate(s.id, {
-            onSuccess: () => showSuccessToast("Ricerca eliminata"),
-          })
-        }
-      />
-      <JobFilterBar
-        filters={p.filters}
-        sources={p.sources}
-        onChange={p.onFilters}
-        saving={create.isPending}
-        onSave={(n) =>
-          create.mutate(
-            { name: n, filters: p.filters },
-            { onSuccess: () => showSuccessToast("Ricerca salvata") },
-          )
-        }
-      />
-      <Dialog open={renaming !== null} onOpenChange={() => setRenaming(null)}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Rinomina ricerca</DialogTitle>
-          </DialogHeader>
-          <form
-            className="flex flex-col gap-3"
-            onSubmit={(e) => {
-              e.preventDefault()
-              if (renaming && name.trim())
-                update.mutate({ id: renaming.id, name: name.trim() })
-              setRenaming(null)
-            }}
-          >
-            <Label htmlFor="rinomina-ricerca">Nome</Label>
-            <Input
-              id="rinomina-ricerca"
-              value={name}
-              maxLength={80}
-              onChange={(e) => setName(e.target.value)}
+    <>
+      {p.children({
+        headerMenu: (
+          <SavedSearchesMenu
+            profileId={p.profileId}
+            filters={p.filters}
+            onApply={p.onFilters}
+            onEdit={(s) => setDialog({ editing: s })}
+            onNew={() => setDialog({ editing: null })}
+            onRun={p.onStartSaved}
+            running={p.running}
+          />
+        ),
+        filterBar: (
+          <>
+            <SearchField filters={p.filters} onChange={p.onFilters} />
+            <FilterMenu
+              filters={p.filters}
+              sources={p.sources}
+              onChange={p.onFilters}
+              onSave={() => setDialog({ editing: null, filters: p.filters })}
             />
-            <DialogFooter>
-              <Button type="submit" disabled={!name.trim()}>
-                Salva
-              </Button>
-            </DialogFooter>
-          </form>
-        </DialogContent>
-      </Dialog>
-    </div>
+          </>
+        ),
+        chips: <ActiveFilterChips filters={p.filters} onChange={p.onFilters} />,
+        dialog: (
+          <NewSearchDialog
+            // una finestra nuova per ogni apertura: la bozza riparte dai filtri giusti
+            key={`${dialog?.editing?.id ?? "nuova"}`}
+            open={dialog !== null}
+            onOpenChange={(open) => {
+              if (!open) setDialog(null)
+            }}
+            profileId={p.profileId}
+            editing={dialog?.editing}
+            initialFilters={dialog?.filters}
+            sources={p.sources}
+            running={p.running}
+            onStart={p.onStart}
+            onStartSaved={p.onStartSaved}
+          />
+        ),
+        openNew: () => setDialog({ editing: null }),
+      })}
+    </>
   )
 }

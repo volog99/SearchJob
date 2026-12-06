@@ -33,6 +33,12 @@ export function homeNote(item: JobWithMatch): string | undefined {
   return `${score} − ${score - item.home_score} per il tragitto`
 }
 
+/** «jooble» → «Jooble», «email_alert» → «Email alert»: la fonte come si legge in elenco. */
+export function sourceName(source?: string | null): string {
+  const text = (source ?? "").replace(/_/g, " ").trim()
+  return text ? text.charAt(0).toUpperCase() + text.slice(1) : ""
+}
+
 /** Memoizzata con un gestore stabile: un clic ridisegna solo le due righe che cambiano (P6). */
 export default memo(function JobRow({
   item,
@@ -60,6 +66,8 @@ export default memo(function JobRow({
   const money = moneyLabel(item)
   const title = job.title ?? "Annuncio"
   const note = homeOrder ? homeNote(item) : undefined
+  const from = sourceName(item.job.source)
+  const minutes = item.commute_minutes
   return (
     <li
       data-testid="riga-annuncio"
@@ -103,6 +111,14 @@ export default memo(function JobRow({
                 .filter(Boolean)
                 .join(" · ")}
             </span>
+            {from && (
+              <span
+                className="shrink-0 text-xs text-muted-foreground max-md:hidden"
+                data-testid="fonte-riga"
+              >
+                {from}
+              </span>
+            )}
             {note && (
               <span
                 className="shrink-0 font-mono text-xs tabular-nums"
@@ -123,6 +139,14 @@ export default memo(function JobRow({
           </span>
         </span>
         <span className="flex shrink-0 items-center gap-2">
+          {minutes != null && (
+            <span
+              className="font-mono text-xs text-foreground-secondary tabular-nums"
+              data-testid="tragitto-riga"
+            >
+              {Math.round(minutes)} min
+            </span>
+          )}
           {money && (
             <span className="font-mono text-xs text-foreground-secondary tabular-nums max-xl:hidden">
               {money.replace(/\s*\(stima\)$/, "")}
