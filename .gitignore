@@ -21,3 +21,5 @@ backend/searchjob/frontend/
 .test-searchjob.db*
 # Copie dell'originale di scripts/mutazioni.py
 *.mutazione
+# Bozze di PR (pr-<tappa>.md): non si committano
+pr-*.md

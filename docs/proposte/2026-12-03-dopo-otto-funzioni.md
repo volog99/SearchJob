@@ -17,8 +17,7 @@ come dipendenza di sviluppo, registrata in `AGENTS.md`); 5 e 6 **rimandate**; 7:
 **Stato prima della decisione:** proposta. Viene dopo la fase 6 (prove a mano dell'utente in
 [`../prove/stabilizzazione.md`](../prove/stabilizzazione.md)): un difetto trovato lì passa davanti a tutto.
 Fonti: `ottimizzazione/errori.md` (nessuna voce dichiarata aperta: `grep -n -i "aperta\|da fare\|non risolt"` trova
-solo regole), roadmap, [`../ottimizzazione/stabilizzazione.md`](../ottimizzazione/stabilizzazione.md),
-[`../ottimizzazione/otto-funzioni-retrospettiva.md`](../ottimizzazione/otto-funzioni-retrospettiva.md) e le note
+solo regole), roadmap, le retrospettive di stabilizzazione e otto funzioni (tolte dal repo nella pulizia: vedi la storia di git) e le note
 della regia del 03/12/2026. Costi in PR stimati; tempi della CI misurati in `ottimizzazione/velocita-sviluppo.md`.
 
 In ordine di raccomandazione (la consigliata in cima):
