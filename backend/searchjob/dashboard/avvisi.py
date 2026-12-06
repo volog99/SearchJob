@@ -13,8 +13,9 @@ from sqlmodel import Session, col, select
 from searchjob.agent_errors import service as agent_errors
 from searchjob.applications.models import Application
 from searchjob.dashboard.service import TodoItem, _todo
-from searchjob.models import Connector, Proposal
+from searchjob.connectors.models import Connector
 from searchjob.notifications.models import Notification
+from searchjob.profiles import pending_proposals
 
 log = logging.getLogger("searchjob")
 NEWS = 20
@@ -56,8 +57,7 @@ def _dalla_dashboard(session: Session, profile: Any, admin: bool, now: datetime)
 
 
 def _fatti(session: Session, profile: Any, admin: bool, now: datetime) -> list[Avviso]:
-    n = len(session.exec(select(Proposal.id).where(Proposal.profile_id == profile.id,
-                                                   Proposal.status == "in_attesa")).all())
+    n = pending_proposals(session, profile.id)
     if not n:
         return []
     title = "Un fatto letto dai documenti aspetta la tua conferma" if n == 1 else f"{n} fatti letti dai documenti aspettano la tua conferma"
