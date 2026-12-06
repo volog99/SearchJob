@@ -5,6 +5,7 @@ import { useEffect } from "react"
 
 import { AppSettingsService } from "@/client"
 import { useConfirm } from "@/components/Common/ConfirmProvider"
+import PageHeader from "@/components/Common/PageHeader"
 import SaveIndicator from "@/components/Common/SaveIndicator"
 import { Button } from "@/components/ui/button"
 import { useSaveStatus } from "@/hooks/useSaveStatus"
@@ -53,10 +54,13 @@ export function SectionHeader({
   const section = sectionOf(id)
   return (
     <div className="flex flex-col gap-1">
-      <h2 className="text-xl font-semibold">{section?.title}</h2>
-      <p className="text-sm text-muted-foreground">
-        {section?.description} {SAVES_ALONE}
-      </p>
+      {/* Il titolo della sezione è l'h1 della pagina (R9b: «Impostazioni» sta nelle briciole di pane),
+          così «Vai al contenuto» e l'annuncio del cambio pagina dicono la sezione. */}
+      <PageHeader
+        className="mb-0"
+        title={section?.title}
+        subtitle={`${section?.description ?? ""} ${SAVES_ALONE}`.trim()}
+      />
       {section?.adminOnly && !admin && (
         <p className="text-sm text-warning">Le modifica l'amministratore.</p>
       )}

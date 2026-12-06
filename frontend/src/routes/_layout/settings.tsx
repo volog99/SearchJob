@@ -1,6 +1,5 @@
 import { createFileRoute, Outlet, useParams } from "@tanstack/react-router"
 
-import PageHeader from "@/components/Common/PageHeader"
 import { PageLoading } from "@/components/Common/PageState"
 import SectionMenu from "@/components/Settings/SectionMenu"
 import SettingsSearch from "@/components/Settings/SettingsSearch"
@@ -32,12 +31,6 @@ function SettingsLayout() {
   if (!user) return <PageLoading />
   return (
     <div className="flex gap-8">
-      {/* Titolo nelle briciole di pane (R9b): l'h1 resta per il lettore di schermo e per «Vai al contenuto». */}
-      <PageHeader
-        className="sr-only"
-        title="Impostazioni"
-        subtitle="Si salvano da sole: cambia un valore e basta."
-      />
       <SectionMenu className="hidden w-60 shrink-0 self-start md:block" />
       <div className="flex min-w-0 max-w-[980px] flex-1 flex-col gap-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
