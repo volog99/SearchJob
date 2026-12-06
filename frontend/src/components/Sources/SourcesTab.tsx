@@ -107,7 +107,7 @@ export default function SourcesTab({ profileId }: { profileId: string }) {
   const name = (s: Source) => s.name || KIND_LABEL[s.kind] || s.kind
   return (
     <div className="flex flex-col gap-5" data-testid="scheda-fonti">
-      <FindSources profileId={profileId} />
+      <FindSources key={profileId} profileId={profileId} />
       <UserSitesCard profileId={profileId} />
       {fix.length > 0 && (
         <Card>
