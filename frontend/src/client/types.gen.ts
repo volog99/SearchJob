@@ -4566,6 +4566,10 @@ export type InsightsOut = {
      * Experiments
      */
     experiments: Array<InsightExperiment>;
+    /**
+     * Vote Distribution
+     */
+    vote_distribution?: Array<number>;
 };
 
 /**
@@ -4970,6 +4974,14 @@ export type JobWithMatch = {
      * Commute Minutes
      */
     commute_minutes?: number | null;
+    /**
+     * Vote
+     */
+    vote?: number | null;
+    /**
+     * Home Score
+     */
+    home_score?: number | null;
 };
 
 /**
@@ -8557,6 +8569,10 @@ export type TopJob = {
      * Score
      */
     score: number;
+    /**
+     * Vote
+     */
+    vote?: number;
 };
 
 /**

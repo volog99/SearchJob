@@ -20,6 +20,14 @@ def min_score_for_vote(vote: int) -> int:
     return 0 if vote <= 1 else min(100, 10 * vote - 5)
 
 
+def vote_distribution(scores: list[int | float | None]) -> list[int]:
+    """Quanti annunci hanno ogni voto: 10 numeri, il primo è il voto 1 (Statistiche e Pannello)."""
+    counts = [0] * 10
+    for score in scores:
+        counts[vote_from_score(score) - 1] += 1
+    return counts
+
+
 def threshold_from_score(old: int | None) -> int:
     """Conversione della soglia salvata come punteggio (70) nel voto (7); vuoto → 7."""
     return DEFAULT_VOTE_THRESHOLD if old is None else vote_from_score(old)
