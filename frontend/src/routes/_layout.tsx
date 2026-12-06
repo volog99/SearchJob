@@ -17,7 +17,11 @@ import ProfileSwitcher from "@/components/Common/ProfileSwitcher"
 import StaleInterfaceBanner from "@/components/Common/StaleInterfaceBanner"
 import StatusBar from "@/components/Common/StatusBar"
 import UpdateBanner from "@/components/Common/UpdateBanner"
-import VaultGate, { useVaultLocked } from "@/components/Common/VaultGate"
+import VaultGate, {
+  FirstRun,
+  useVaultLocked,
+  useVaultView,
+} from "@/components/Common/VaultGate"
 import { OPEN_NOTES } from "@/components/Notes/FromNotes"
 import NotesButton from "@/components/Notes/NotesButton"
 import NoticesButton from "@/components/Notices/NoticesButton"
@@ -84,6 +88,10 @@ function Layout() {
   useShortcuts() // Ctrl+K, «g» + lettera, «/», «?» (spec 2026-11-11 §5.1)
   const paletteMounted = useMountedOn(OPEN_PALETTE)
   const shortcutsMounted = useMountedOn(OPEN_SHORTCUTS)
+  const first = useVaultView()
+  // primo avvio: una pagina a sé, senza barra laterale né barra di stato, così non si esce a metà dal giro
+  if (first.view === "wizard")
+    return <FirstRun vaultReady={Boolean(first.data?.initialized)} />
   return (
     <SidebarProvider
       // cassaforte chiusa: la barra laterale resta visibile ma attenuata

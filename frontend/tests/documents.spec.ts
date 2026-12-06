@@ -15,6 +15,7 @@ test("carica, vede ed elimina un documento", async ({ page }) => {
   // a fine analisi si apre da sola la finestra «Dati trovati» (spec Fase 11 §C)
   const found = page.getByRole("dialog", { name: "Dati trovati nei documenti" })
   await expect(found).toBeVisible({ timeout: 20_000 })
+  await expect(found).toContainText(/e archiviat/, { timeout: 20_000 }) // la finestra si apre già durante la lettura
   await expect(found.getByTestId("riquadro-documento")).toHaveCount(1)
   await found.getByRole("button", { name: "Ho capito" }).click()
   await expect(found).toBeHidden()

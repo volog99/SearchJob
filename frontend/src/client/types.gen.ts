@@ -4224,6 +4224,28 @@ export type FollowupIn = {
 };
 
 /**
+ * FoundField
+ */
+export type FoundField = {
+    /**
+     * Label
+     */
+    label: string;
+    /**
+     * Value
+     */
+    value: string;
+    /**
+     * Words
+     */
+    words: Array<number>;
+    /**
+     * Section
+     */
+    section?: string;
+};
+
+/**
  * FoundItem
  */
 export type FoundItem = {
@@ -7517,6 +7539,36 @@ export type Question = {
 };
 
 /**
+ * QuickReadOut
+ */
+export type QuickReadOut = {
+    /**
+     * Name
+     */
+    name?: string | null;
+    /**
+     * Email
+     */
+    email?: string | null;
+    /**
+     * Phone
+     */
+    phone?: string | null;
+    /**
+     * Patenti
+     */
+    patenti?: Array<string>;
+    /**
+     * Documents
+     */
+    documents: number;
+    /**
+     * Reading
+     */
+    reading: number;
+};
+
+/**
  * QuickSearchOut
  */
 export type QuickSearchOut = {
@@ -7544,6 +7596,36 @@ export type QuickSearchOut = {
      * When
      */
     when?: string | null;
+};
+
+/**
+ * ReadingOut
+ */
+export type ReadingOut = {
+    /**
+     * Page
+     */
+    page: number;
+    /**
+     * Pages
+     */
+    pages: number;
+    /**
+     * Method
+     */
+    method: 'testo' | 'ocr' | 'nessuna';
+    /**
+     * Words
+     */
+    words: Array<Word>;
+    /**
+     * Fields
+     */
+    fields: Array<FoundField>;
+    /**
+     * Unplaced
+     */
+    unplaced: Array<UnplacedField>;
 };
 
 /**
@@ -9003,6 +9085,26 @@ export type TrustIn = {
 };
 
 /**
+ * UnplacedField
+ *
+ * Dato letto ma non riportato su questa pagina (altra pagina, o letto male): da verificare.
+ */
+export type UnplacedField = {
+    /**
+     * Label
+     */
+    label: string;
+    /**
+     * Value
+     */
+    value: string;
+    /**
+     * Section
+     */
+    section?: string;
+};
+
+/**
  * UpdatePassword
  */
 export type UpdatePassword = {
@@ -9458,6 +9560,32 @@ export type VerifyOut = {
      * Error
      */
     error: string | null;
+};
+
+/**
+ * Word
+ */
+export type Word = {
+    /**
+     * T
+     */
+    t: string;
+    /**
+     * X
+     */
+    x: number;
+    /**
+     * Y
+     */
+    y: number;
+    /**
+     * W
+     */
+    w: number;
+    /**
+     * H
+     */
+    h: number;
 };
 
 /**
@@ -11409,6 +11537,104 @@ export type documentsTextResponses = {
 
 export type documentsTextResponse = documentsTextResponses[keyof documentsTextResponses];
 
+export type documentsQuickReadDocumentsData = {
+    body?: never;
+    path: {
+        /**
+         * Profile Id
+         */
+        profile_id: string;
+    };
+    query?: never;
+    url: '/api/v1/profiles/{profile_id}/quick-read';
+};
+
+export type documentsQuickReadDocumentsErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type documentsQuickReadDocumentsError = documentsQuickReadDocumentsErrors[keyof documentsQuickReadDocumentsErrors];
+
+export type documentsQuickReadDocumentsResponses = {
+    /**
+     * Successful Response
+     */
+    200: QuickReadOut;
+};
+
+export type documentsQuickReadDocumentsResponse = documentsQuickReadDocumentsResponses[keyof documentsQuickReadDocumentsResponses];
+
+export type documentsReadingData = {
+    body?: never;
+    path: {
+        /**
+         * Document Id
+         */
+        document_id: string;
+    };
+    query?: {
+        /**
+         * Page
+         */
+        page?: number;
+    };
+    url: '/api/v1/documents/{document_id}/reading';
+};
+
+export type documentsReadingErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type documentsReadingError = documentsReadingErrors[keyof documentsReadingErrors];
+
+export type documentsReadingResponses = {
+    /**
+     * Successful Response
+     */
+    200: ReadingOut;
+};
+
+export type documentsReadingResponse = documentsReadingResponses[keyof documentsReadingResponses];
+
+export type documentsPageImageData = {
+    body?: never;
+    path: {
+        /**
+         * Document Id
+         */
+        document_id: string;
+    };
+    query?: {
+        /**
+         * Page
+         */
+        page?: number;
+    };
+    url: '/api/v1/documents/{document_id}/page-image';
+};
+
+export type documentsPageImageErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type documentsPageImageError = documentsPageImageErrors[keyof documentsPageImageErrors];
+
+export type documentsPageImageResponses = {
+    /**
+     * Successful Response
+     */
+    200: unknown;
+};
+
 export type documentsLinkedDataData = {
     body?: never;
     path: {
@@ -12103,6 +12329,48 @@ export type profilesUpdateItemResponses = {
 };
 
 export type profilesUpdateItemResponse = profilesUpdateItemResponses[keyof profilesUpdateItemResponses];
+
+export type profilesRestoreItemData = {
+    body: ItemEditIn;
+    path: {
+        /**
+         * Profile Id
+         */
+        profile_id: string;
+        /**
+         * Section
+         */
+        section: string;
+        /**
+         * Index
+         */
+        index: number;
+    };
+    query?: never;
+    url: '/api/v1/profiles/{profile_id}/sheet/{section}/items/{index}/restore';
+};
+
+export type profilesRestoreItemErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type profilesRestoreItemError = profilesRestoreItemErrors[keyof profilesRestoreItemErrors];
+
+export type profilesRestoreItemResponses = {
+    /**
+     * Response Profiles-Restore Item
+     *
+     * Successful Response
+     */
+    200: {
+        [key: string]: unknown;
+    };
+};
+
+export type profilesRestoreItemResponse = profilesRestoreItemResponses[keyof profilesRestoreItemResponses];
 
 export type profilesRemoveItemData = {
     body: ItemRemoveIn;

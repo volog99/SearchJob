@@ -45,3 +45,15 @@ def test_update_by_index() -> None:
     base = apply_patch(Sheet(), Patch(op="add", path="work", value={"name": "A", "endDate": "2021-12"}, source=Source(manual=True)))
     sheet = apply_patch(base, Patch(op="update", path="work/0", value={"endDate": "2021-08"}, source=Source(manual=True)))
     assert sheet.work[0].endDate == "2021-08" and sheet.work[0].name == "A"
+
+
+def test_attestato_completo_e_dati_vecchi_senza_i_campi_nuovi() -> None:
+    """F37: durata, esito e numero sono facoltativi; una scheda salvata prima si legge com'era."""
+    vecchia = Sheet.model_validate({"attestati": [{"nome": "Antincendio", "ente": "Ente Finto", "data": "2022-03"}]})
+    assert vecchia.attestati[0].durata is None and vecchia.attestati[0].esito is None
+    assert vecchia.attestati[0].numero is None and vecchia.attestati[0].manual_fields == []
+    nuova = apply_patch(Sheet(), Patch(op="add", path="attestati", source=Source(manual=True), value={
+        "nome": "Antincendio", "durata": "4 ore", "esito": "positivo", "numero": "FSB-2022-0418",
+        "scadenza": "2027-03"}))
+    item = nuova.attestati[0]
+    assert (item.durata, item.esito, item.numero, item.scadenza) == ("4 ore", "positivo", "FSB-2022-0418", "2027-03")

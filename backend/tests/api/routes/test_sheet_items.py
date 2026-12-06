@@ -152,3 +152,22 @@ def test_needs_manual_only_for_unreadable_documents(client: TestClient, normal_u
     assert sorted(d["needs_manual"] for d in docs) == [False, False, True]
     archive = client.get(f"{API}/profiles/{pid}/archive", headers=h).json()
     assert [d["needs_manual"] for g in archive for d in g["documents"]].count(True) == 1
+
+
+def test_restore_item_route_checks_before_and_owner(client: TestClient, normal_user_token_headers: dict[str, str],
+                                                    db: Session) -> None:
+    h, pid = normal_user_token_headers, _new(client, normal_user_token_headers)["id"]
+    base = f"{API}/profiles/{pid}/sheet/attestati/items"
+    client.post(base, headers=h, json={"value": {"nome": "Antincendio", "ente": "A"}})
+    original = client.get(f"{API}/profiles/{pid}", headers=h).json()["sheet"]["attestati"][0]
+    sheet = client.put(f"{base}/0", headers=h, json={"before": {"nome": "Antincendio", "ente": "A"},
+                                                      "value": {"nome": "Antincendio", "ente": "B"}}).json()
+    assert sheet["attestati"][0]["ente"] == "B"
+    stale = client.post(f"{base}/0/restore", headers=h, json={"before": {"nome": "X", "ente": "B"}, "value": original})
+    assert stale.status_code == 409
+    other = _user_headers(client, db)
+    assert client.post(f"{base}/0/restore", headers=other,
+                       json={"before": {"nome": "Antincendio", "ente": "B"}, "value": original}).status_code == 404
+    ok = client.post(f"{base}/0/restore", headers=h,
+                     json={"before": {"nome": "Antincendio", "ente": "B"}, "value": original})
+    assert ok.status_code == 200 and ok.json()["attestati"][0] == original

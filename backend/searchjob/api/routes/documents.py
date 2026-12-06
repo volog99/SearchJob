@@ -13,17 +13,24 @@ from searchjob.api.deps import CurrentUser, SessionDep
 from searchjob.core import clock, tasks
 from searchjob.core.files import read_file
 from searchjob.core.vault import VaultLocked
-from searchjob.documents import consent, vision
+from searchjob.documents import consent, layout, vision
 from searchjob.documents.extract import extract_text
 from searchjob.documents.identity import merge_front_back_pdf
 from searchjob.documents.ingest import MANUAL_MESSAGE, cloud_only, ingest_many
-from searchjob.documents.manage import DocumentInUse, delete_document, linked_items
+from searchjob.documents.manage import (
+    DocumentInUse,
+    delete_document,
+    linked_fields,
+    linked_items,
+)
 from searchjob.documents.merge import images_to_pdf
 from searchjob.documents.models import CATEGORIES, Document
 from searchjob.documents.naming import archive_warnings
 from searchjob.privacy import consent_tokens
+from searchjob.profiles import quick_read
 from searchjob.profiles.imports import is_linkedin_archive
 from searchjob.profiles.models import Profile, get_owned_profile
+from searchjob.profiles.proposals import Proposal
 
 router = APIRouter(tags=["documents"])
 MAX_UPLOAD = 25 * 1024 * 1024
@@ -250,6 +257,70 @@ def text(document_id: uuid.UUID, session: SessionDep, user: CurrentUser) -> Docu
         raise HTTPException(415, str(exc))
     except Exception:  # noqa: BLE001 - file rovinato: l'anteprima lo dice, il resto continua
         raise HTTPException(422, "Il testo di questo file non si può mostrare: prova a scaricarlo")
+
+
+class QuickReadOut(quick_read.QuickRead):
+    documents: int  # documenti con un testo letto (senza i documenti d'identità)
+    reading: int  # ancora in lettura
+
+
+@router.get("/profiles/{profile_id}/quick-read", response_model=QuickReadOut)
+def quick_read_documents(profile_id: uuid.UUID, session: SessionDep, user: CurrentUser) -> QuickReadOut:
+    """Primo avvio (C8): nome, contatti e patenti dal testo dei documenti, senza AI. Mai da un documento d'identità."""
+    get_owned_profile(session, user, profile_id)
+    docs = session.exec(select(Document).where(Document.profile_id == profile_id)
+                        .order_by(Document.created_at)).all()  # type: ignore[arg-type]
+    usable = [d for d in docs if d.category != "identita" and not consent.sensitivity(d)]
+    texts = [d.text for d in usable if d.text and d.status != "errore"]
+    reading = sum(1 for d in docs if d.status == "caricato" and d.category != "identita")
+    return QuickReadOut(**quick_read.read_texts(texts).model_dump(), documents=len(texts), reading=reading)
+
+
+class ReadingOut(layout.ReadingPage):
+    fields: list[layout.FoundField]
+    unplaced: list[layout.UnplacedField]  # letti ma non su questa pagina: «da verificare»
+
+
+@router.get("/documents/{document_id}/reading", response_model=ReadingOut)
+def reading(document_id: uuid.UUID, session: SessionDep, user: CurrentUser, page: int = 0) -> ReadingOut:
+    """Lettura animata (F36): le parole di una pagina con la posizione e i dati del profilo che ne vengono. Calcolata
+    al momento sul PC, mai salvata né mandata a un'AI."""
+    doc = _owned_doc(session, user, document_id)
+    data = _read(doc, "vedere il documento")
+    try:
+        result = layout.read_page(data, doc.original_name, page)
+    except layout.NoSuchPage as exc:
+        raise HTTPException(404, str(exc))
+    except layout.Unreadable as exc:
+        raise HTTPException(422, str(exc))
+    except layout.NoLayout as exc:
+        raise HTTPException(415, str(exc))
+    profile = session.get(Profile, doc.profile_id)
+    pending = [(str(p.patch.get("path")), p.patch.get("value") or {}) for p in session.exec(
+        select(Proposal).where(Proposal.document_id == doc.id, Proposal.status == "in_attesa")).all()
+        if p.patch.get("op") == "add" and isinstance(p.patch.get("value"), dict)]
+    wanted = linked_fields(profile.sheet if profile else None, doc.id, pending)
+    fields = layout.find_fields(result.words, wanted)  # type: ignore[arg-type]
+    seen = {(f.section, f.label, f.value) for f in fields}
+    unplaced = [layout.UnplacedField(section=s, label=label, value=v) for s, label, v in wanted
+                if (s, label, v) not in seen]
+    return ReadingOut(**result.model_dump(), fields=fields, unplaced=unplaced)
+
+
+@router.get("/documents/{document_id}/page-image")
+def page_image(document_id: uuid.UUID, session: SessionDep, user: CurrentUser, page: int = 0) -> Response:
+    """La pagina come immagine per la lettura animata: resta nel browser locale, mai all'AI."""
+    doc = _owned_doc(session, user, document_id)
+    data = _read(doc, "vedere il documento")
+    try:
+        jpg = layout.page_image(data, doc.original_name, page)
+    except layout.NoSuchPage as exc:
+        raise HTTPException(404, str(exc))
+    except layout.Unreadable as exc:
+        raise HTTPException(422, str(exc))
+    except layout.NoLayout as exc:
+        raise HTTPException(415, str(exc))
+    return Response(jpg, media_type="image/jpeg", headers={"Cache-Control": "no-store"})
 
 
 class LinkedItem(BaseModel):

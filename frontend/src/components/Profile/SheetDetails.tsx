@@ -11,12 +11,15 @@ import { Button } from "@/components/ui/button"
 import { formatPeriod } from "@/lib/dates"
 import { profileKey } from "@/lib/queryKeys"
 import { OPEN_DOCUMENT } from "./documentKind"
+import { lastEditLine, useLastEdit } from "./lastEdit"
 import SheetEditor from "./SheetEditor"
 import {
   type EditTarget,
   editTarget,
   ITEM_NAME,
+  italianDate,
   type ListSection,
+  manualFieldLabels,
   manualKey,
 } from "./sheetFields"
 
@@ -112,7 +115,15 @@ const SECTIONS: {
     key: "attestati",
     title: "Attestati",
     line: (i) =>
-      join(i.nome, i.ente, i.data, i.scadenza && `scade ${i.scadenza}`),
+      join(
+        i.nome,
+        i.ente,
+        italianDate(i.data as string | undefined),
+        i.durata,
+        i.esito,
+        i.numero && `n. ${i.numero}`,
+        i.scadenza && `scade ${italianDate(i.scadenza as string)}`,
+      ),
   },
   {
     key: "certificates",
@@ -135,7 +146,7 @@ function Origin({
         {source?.origin
           ? ORIGIN[source.origin]
           : source?.manual
-            ? "inserito da te"
+            ? "inserito a mano"
             : "documento eliminato"}
       </Badge>
     )
@@ -152,6 +163,20 @@ function Origin({
     >
       <Badge tone="ai">AI</Badge> da: {name}
     </button>
+  )
+}
+
+/** F39: i campi cambiati a mano dopo la lettura, ognuno con il suo segno «inserito a mano». */
+function ManualFields({ section, item }: { section: ListSection; item: Item }) {
+  const labels = manualFieldLabels(
+    section,
+    item as { manual_fields?: string[] },
+  )
+  if (!labels.length) return null
+  return (
+    <span className="text-xs text-muted-foreground" data-testid="campi-a-mano">
+      inserito a mano: {labels.join(", ")}
+    </span>
   )
 }
 
@@ -182,6 +207,7 @@ export default function SheetDetails({
   const names = Object.fromEntries(
     (docs.data ?? []).map((d) => [d.id, d.archive_name ?? d.original_name]),
   )
+  const last = useLastEdit()
   const b = sheet.basics ?? {}
   const manual = new Set(b.manual_fields ?? [])
   const personal: [string, string, unknown][] = [
@@ -194,6 +220,20 @@ export default function SheetDetails({
   ]
   return (
     <div className="flex flex-col gap-4" data-testid="scheda-completa">
+      {last && (
+        <p
+          className="flex flex-wrap items-center gap-2 text-sm text-foreground-secondary"
+          data-testid="ultima-modifica"
+          role="status"
+        >
+          <span>{lastEditLine(last)}</span>
+          {last.undo && (
+            <Button size="sm" variant="ghost" onClick={() => last.undo?.()}>
+              Annulla
+            </Button>
+          )}
+        </p>
+      )}
       <section>
         <Title
           title="Dati personali"
@@ -208,7 +248,7 @@ export default function SheetDetails({
                 {value ? String(value) : "—"}
                 {Boolean(value) && manual.has(manualKey(key)) && (
                   <span className="ml-2 text-xs text-muted-foreground">
-                    inserito da te
+                    inserito a mano
                   </span>
                 )}
               </dd>
@@ -237,7 +277,12 @@ export default function SheetDetails({
                     <span className="min-w-0 break-words">
                       {line(i) || "—"}
                     </span>
-                    <Origin source={i.source} names={names} />
+                    {manualFieldLabels(key, i as { manual_fields?: string[] })
+                      .length ? (
+                      <ManualFields section={key} item={i} />
+                    ) : (
+                      <Origin source={i.source} names={names} />
+                    )}
                     <Button
                       variant="ghost"
                       size="icon"

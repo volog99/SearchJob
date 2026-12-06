@@ -2,13 +2,17 @@
 // aggiunta, modifica ed eliminazione di una voce di un elenco della scheda (spec 2026-11-10 §1).
 // `before` è la voce come la vede l'utente: se nel frattempo è cambiata il server risponde 409.
 import { zodResolver } from "@hookform/resolvers/zod"
-import { useMutation } from "@tanstack/react-query"
+import { useMutation, useQueryClient } from "@tanstack/react-query"
 import { type Resolver, useForm } from "react-hook-form"
+import { toast } from "sonner"
 
 import { ProfilesService } from "@/client"
 import { useConfirm } from "@/components/Common/ConfirmProvider"
 import { Button } from "@/components/ui/button"
 import { Form } from "@/components/ui/form"
+import { errorText } from "@/lib/errorText"
+import { PROFILES_KEY } from "@/lib/queryKeys"
+import { clearLastEdit, setLastEdit } from "./lastEdit"
 import SheetDialog from "./SheetDialog"
 import SheetFieldInputs from "./SheetFieldInputs"
 import {
@@ -21,6 +25,7 @@ import {
   schemaFor,
   toFormValues,
   toPayload,
+  undoItemPlan,
 } from "./sheetFields"
 import useSheetSave from "./useSheetSave"
 
@@ -45,7 +50,43 @@ export default function SectionItemForm({
     resolver: zodResolver(schemaFor(fields)) as Resolver<FormValues>,
     defaultValues: initial,
   })
+  const queryClient = useQueryClient()
+  const undoEdit = (response: unknown) => {
+    if (index === undefined || item === undefined) return null
+    // la mutazione restituisce la risposta intera del client: la scheda salvata sta in `data`
+    const saved = (response as { data?: unknown } | null)?.data
+    const run = async () => {
+      try {
+        // la scheda di adesso: se la voce è cambiata dopo il salvataggio non si scrive niente alla cieca
+        const now = (
+          await ProfilesService.readProfile({ path: { profile_id: profileId } })
+        ).data.sheet
+        const list = undoItemPlan(section, index, item, saved, now)
+        if (!list) {
+          toast.error(
+            "La voce è cambiata nel frattempo: riaprila e correggila a mano.",
+          )
+          return
+        }
+        // la voce di adesso fa da `before`: il server rifiuta (409) se nel frattempo è cambiata
+        const current = (now as Record<string, Item[]>)[section][index]
+        await ProfilesService.restoreItem({
+          path: { profile_id: profileId, section, index },
+          body: { before: itemBefore(current), value: item },
+        })
+        await queryClient.invalidateQueries({ queryKey: PROFILES_KEY })
+        clearLastEdit()
+        toast.success("Voce riportata com'era")
+      } catch (err) {
+        toast.error(errorText(err, "Non riesco ad annullare"))
+      }
+    }
+    // la riga «Ultima modifica · Annulla» del Profilo resta finché non si cambia altro
+    setLastEdit({ at: new Date(), label: ITEM_NAME[section], undo: run })
+    return run
+  }
   const handlers = useSheetSave(form, onClose)
+  const editHandlers = useSheetSave(form, onClose, undoEdit)
   const confirm = useConfirm()
   const editing = index !== undefined && item !== undefined
   const path = { profile_id: profileId, section }
@@ -57,7 +98,7 @@ export default function SectionItemForm({
             body: { before: itemBefore(item), value },
           })
         : ProfilesService.addItem({ path, body: { value } }),
-    ...handlers,
+    ...(editing ? editHandlers : handlers),
   })
   const remove = useMutation({
     mutationFn: () =>

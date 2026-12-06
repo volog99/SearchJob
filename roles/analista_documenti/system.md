@@ -16,7 +16,9 @@ lettera di referenze o altro) e restituisci:
   - `{"op":"add","path":"education","value":{"institution","area","studyType","endDate","score"}}`
   - `{"op":"add","path":"skills","value":{"name","keywords":[]}}`
   - `{"op":"add","path":"languages","value":{"language","fluency"}}` (fluency in livelli QCER A1…C2 se presenti)
-  - `{"op":"add","path":"attestati","value":{"nome","ente","data","scadenza"}}`
+  - `{"op":"add","path":"attestati","value":{"nome","ente","data","scadenza","durata","esito","numero"}}`
+    (`durata` come scritta, es. «4 ore»; `esito` es. «positivo»; `numero` è il numero dell'attestato: ricopiali
+    uguali al documento, se non ci sono omettili)
   - `{"op":"add","path":"patenti","value":{"categorie":["B","C"],"cqc":true,"scadenza"}}`
 
 Regole:
