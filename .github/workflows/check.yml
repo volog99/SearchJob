@@ -149,7 +149,7 @@ jobs:
           cd frontend && bun install --frozen-lockfile && bunx playwright install ${{ runner.os == 'Linux' && '--with-deps' || '' }} chromium
           cd ../backend && uv sync --quiet && uv run playwright install chromium  # quello del backend, se diverso
       - name: E2E isolati
-        run: scripts/e2e.sh --retries=0 --workers=4
+        run: scripts/e2e.sh --retries=0 --workers=4 --repeat-each=10 --trace retain-on-failure tests/assistant.spec.ts  # TEMP-DIAGNOSI
       - name: Pagine dei test falliti
         if: failure()
         uses: actions/upload-artifact@v4
