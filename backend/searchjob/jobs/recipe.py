@@ -66,6 +66,34 @@ class Pagination(_Strict):
     _check = field_validator("next")(_safe_selector)
 
 
+class LoginStep(_Strict):
+    """Un passo dopo l'accesso (accetta i cookie, apri «Offerte»): mai un campo da compilare, mai una credenziale."""
+    action: Literal["click", "wait_for"]
+    css: str = Field(min_length=1, max_length=300)
+
+    _check = field_validator("css")(_safe_selector)
+
+
+class Login(_Strict):
+    """Accesso di un sito con area riservata: l'utente accede da sé nella finestra; qui solo come si riconosce
+    l'accesso. Nessuna password, nessun cookie."""
+    url: str = Field(max_length=1000)
+    logged_in: str | None = Field(default=None, min_length=1, max_length=300)  # c'è solo dopo l'accesso (es. «Esci»)
+    steps: list[LoginStep] = Field(default_factory=list, max_length=5)
+
+    @field_validator("logged_in")
+    @classmethod
+    def _selector(cls, value: str | None) -> str | None:
+        return None if value is None else _safe_selector(value)
+
+    @field_validator("url")
+    @classmethod
+    def _http(cls, value: str) -> str:
+        if not value.lower().startswith(("http://", "https://")):
+            raise ValueError("L'accesso deve partire da una pagina http(s)")
+        return value
+
+
 class Recipe(_Strict):
     version: Literal[1] = 1
     start_url: str = Field(max_length=1000)
@@ -74,6 +102,7 @@ class Recipe(_Strict):
     fields: ListFields
     detail: Detail | None = None
     pagination: Pagination | None = None
+    login: Login | None = None
 
     _check = field_validator("list_item")(_safe_selector)
 

@@ -10,13 +10,15 @@ from datetime import UTC, datetime
 from typing import Any
 
 import httpx
+from parsel import Selector
 from sqlmodel import Session, select
 
 from searchjob.core.db import engine
+from searchjob.core.vault import VaultLocked
 from searchjob.jobs import limits as round_limits
-from searchjob.jobs import rawdata, render
+from searchjob.jobs import rawdata, render, site_session
 from searchjob.jobs.limits import limits
-from searchjob.jobs.manual import fetch_page
+from searchjob.jobs.manual import USER_AGENT, fetch_page
 from searchjob.jobs.models import Source, SourceRecipe
 from searchjob.jobs.recipe import Recipe, run_recipe, validate_run
 from searchjob.jobs.recipe_learn import estimate_tokens
@@ -51,6 +53,27 @@ def _raw(item: dict[str, Any]) -> RawJob:
                   raw={"contatti": contacts} if contacts else {})
 
 
+def _session_cookies(source: Source, recipe: Recipe, browser: bool) -> list[dict[str, Any]] | None:
+    """Cookie dell'accesso salvato (cassaforte chiusa): None se la ricetta non prevede un accesso."""
+    if recipe.login is None:
+        return None
+    if browser:
+        raise SourcePaused("Questo sito richiede l'accesso e per ora si legge solo senza browser: rifai l'accesso")
+    try:
+        cookies = site_session.load(source.id)
+    except VaultLocked:
+        raise SourcePaused("Per leggere questo sito serve la cassaforte aperta: sbloccala") from None
+    if not cookies:
+        raise SourcePaused("L'accesso al sito non c'è più: usa «Rifai accesso» nelle fonti")
+    return cookies
+
+
+def _fetch_logged(url: str, cookies: list[dict[str, Any]], robots: dict[str, Any], respect: bool, lim: Any) -> str:
+    with httpx.Client(timeout=20, headers={"User-Agent": USER_AGENT},
+                      cookies=site_session.for_url(cookies, url)) as own:
+        return fetch_page(url, own, robots, respect_robots=respect, lim=lim)
+
+
 class RecipePageAdapter:
     kind = "recipe_page"
 
@@ -72,13 +95,20 @@ class RecipePageAdapter:
             lim = limits(session)
             respect = lim.respect_robots
             recipe = Recipe.model_validate(row.recipe)
+            respect = respect and recipe.login is None  # sito con accesso imparato dall'utente: robots solo informazione
             robots: dict[str, Any] = {}
             first: list[str] = []
             browser = uses_browser(source, recipe)
+            cookies = _session_cookies(source, recipe, browser)
             found: list[RawJob] = []  # annunci già nei dati delle pagine rese
 
             def fetch(url: str) -> str:
-                if not browser:
+                if not browser and cookies is not None:
+                    html = _fetch_logged(url, cookies, robots, respect, lim)
+                    if recipe.login and recipe.login.logged_in and not first and not Selector(text=html).css(
+                            recipe.login.logged_in):
+                        raise SourcePaused("L'accesso al sito è scaduto: usa «Rifai accesso» nelle fonti")
+                elif not browser:
                     html = fetch_page(url, client, robots, respect_robots=respect, lim=lim)  # robots, rete privata, ritmo
                 elif first and not round_limits.render_room():
                     return ""  # tetto del browser pieno: paginazione e dettagli si fermano, resta la lista già letta

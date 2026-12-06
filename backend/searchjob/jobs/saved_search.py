@@ -9,6 +9,7 @@ from sqlmodel import Field, Session, SQLModel, col, select
 
 from searchjob.jobs.models import Job, JobMatch, JobPosting, is_listing
 from searchjob.jobs.saved_filters import matches
+from searchjob.jobs.site_learning import SiteLearning  # noqa: F401  (registra la tabella «Impara un sito»)
 
 
 def _now() -> datetime:
