@@ -32,3 +32,13 @@ Non chiusi qui:
   pulsante di chiusura in alto a destra. Da sistemare nella tappa dell'Assistente, non qui.
 - **«Cerco…» nella palette:** compare anche durante l'attesa prima della richiesta (`isSearching`), non solo a
   richiesta in volo; prova `palette-firma.test.tsx`.
+
+## R9 (chiavi, spesa AI, agenda, criteri): critico 8/8/8, senza bloccanti
+
+Secondo giro (06/12/2026). Corretto: «Da fare oggi» non ripete colloqui e scadenze già nell'agenda; l'agenda sta a
+tutta larghezza sopra «Nuovi annunci migliori», con il prossimo impegno in evidenza.
+
+| Punto | Perché resta aperto | Dove |
+| --- | --- | --- |
+| Pagina Valutazione con i selettori dei livelli di criteri e affidabilità | il backend è pronto, mancano le schermate | R9b |
+| Mini-barre nei riquadri dei numeri | solo grafica, nessun dato nuovo | R9b |

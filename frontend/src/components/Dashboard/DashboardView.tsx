@@ -10,6 +10,7 @@ import type {
   SavedSearchOut,
   SpendOut,
   TaskOut,
+  TodoItem,
 } from "@/client"
 import { SpendTile } from "@/components/Common/AiSpend"
 import EmptyState from "@/components/Common/EmptyState"
@@ -112,6 +113,15 @@ function KeyWarning() {
   )
 }
 
+/** «Da fare oggi» non ripete colloqui e scadenze già visibili nell'agenda della stessa schermata. */
+export function withoutAgenda(todo: TodoItem[], agenda?: AgendaOut) {
+  if (!agenda) return todo
+  const shown = [agenda.next, ...agenda.later].filter((i) => i != null)
+  return todo.filter(
+    (t) => !shown.some((i) => i.kind === t.kind && i.link === t.link),
+  )
+}
+
 export default function DashboardView({
   data,
   loading,
@@ -185,6 +195,12 @@ export default function DashboardView({
               />
             </div>
           )}
+          {/* l'agenda a tutta larghezza sopra i migliori annunci: «Prossimo impegno» è l'informazione più urgente (prototipo) */}
+          {agenda && (
+            <div className="animate-list-in" style={grid(0)}>
+              <Agenda agenda={agenda} />
+            </div>
+          )}
           {/* i migliori annunci subito sotto i numeri, a tutta larghezza, come nel prototipo (R4, critico) */}
           <div className="animate-list-in" style={grid(0)}>
             <TopJobs
@@ -196,14 +212,8 @@ export default function DashboardView({
           </div>
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-2 [&>*]:min-w-0">
             <div className="animate-list-in" style={grid(1)}>
-              <TodoList items={data.todo} />
+              <TodoList items={withoutAgenda(data.todo, agenda)} />
             </div>
-            {/* l'agenda accanto a «Da fare oggi»: «Prossimo impegno» si vede senza scorrere (prototipo) */}
-            {agenda && (
-              <div className="animate-list-in" style={grid(2)}>
-                <Agenda agenda={agenda} />
-              </div>
-            )}
             <div className="animate-list-in" style={grid(5)}>
               <Activity tasks={tasks} />
             </div>

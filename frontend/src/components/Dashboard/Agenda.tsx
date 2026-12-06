@@ -47,8 +47,8 @@ export default function Agenda({
             degli annunci salvati compaiono qui.
           </p>
         ) : (
-          <div className="flex flex-col gap-4">
-            <div>
+          <div className="grid gap-4 sm:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] sm:gap-8">
+            <div className="rounded-md border-l-[3px] border-primary bg-primary/5 px-4 py-3">
               <div className="text-muted-foreground text-xs">
                 Prossimo impegno
               </div>
