@@ -20,3 +20,15 @@ Non chiusi qui:
 | Da solo con limiti, tipo ed esito del colloquio, copia dell'annuncio (F26), fine dello stato «segnata da te» (F24), sottopagine colloquio e offerta | funzioni nuove | R8b (già nel piano) |
 | Pannello della bozza al 40% della larghezza | dipende dall'impianto a due colonne | R8b |
 | Prova dei pulsanti dell'anteprima a 32 px | controllata a occhio nella nuova immagine `anteprima-dopo.png`: dimensione normale, niente da cambiare | chiuso |
+
+
+## palette
+
+- **Barra di stato, «scorciatoie» (controllo del 06/12/2026, 1366×768, tema scuro):** nessun difetto. A pannello
+  chiuso «? scorciatoie» e «Ctrl K cerca o esegui» sono interi e distanziati. Nella schermata con l'Assistente aperto
+  la parte destra della barra è coperta dal pannello laterale (è lo strato scuro del pannello, non un troncamento).
+  Nessuna modifica a `StatusBar.tsx` (è dove interviene R9, spesa AI).
+- **Assistente, intestazione (fuori dall'ambito della PR):** nella stessa schermata «Nuova conversazione» tocca il
+  pulsante di chiusura in alto a destra. Da sistemare nella tappa dell'Assistente, non qui.
+- **«Cerco…» nella palette:** compare anche durante l'attesa prima della richiesta (`isSearching`), non solo a
+  richiesta in volo; prova `palette-firma.test.tsx`.

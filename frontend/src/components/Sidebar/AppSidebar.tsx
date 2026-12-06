@@ -39,6 +39,7 @@ import useAuth from "@/hooks/useAuth"
 import useMultiUser from "@/hooks/useMultiUser"
 import { K } from "@/lib/queryKeys"
 import { OPEN_PALETTE } from "@/lib/shortcuts"
+import { Firma } from "./Firma"
 import { type Group, Main } from "./Main"
 import { User } from "./User"
 
@@ -187,6 +188,7 @@ export function AppSidebar() {
       <SidebarFooter>
         <ProfileSwitcher />
         <User user={currentUser} />
+        <Firma />
       </SidebarFooter>
     </Sidebar>
   )

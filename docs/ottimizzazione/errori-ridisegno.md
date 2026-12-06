@@ -92,3 +92,9 @@ Colonne: `| # | Errore | Gravità | Fase/Task | Regola applicata |`.
 ## R9
 
 ## R10
+
+## palette
+
+| # | Errore | Gravità | Fase/Task | Regola applicata |
+|---|---|---|---|---|
+| P-1 | La palette teneva i risultati del server della query vecchia (`keepPreviousData`) mentre arrivava la nuova, e la query parte 150 ms dopo l’ultimo tasto: scrivendo «assistente» e premendo subito Invio si apriva «Impostazioni › Account e sicurezza» (risultato di «ass») | Medio | palette | Un elenco che resta a schermo mentre i dati si aggiornano si mostra solo se appartiene al testo scritto adesso (`hitsFor`), mai solo perché è «l’ultimo arrivato» [controllata da `palette-firma.test.tsx` e da `palette.spec.ts`] |
