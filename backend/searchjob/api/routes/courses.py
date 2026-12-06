@@ -13,7 +13,9 @@ from searchjob.api.deps import CurrentUser, SessionDep
 from searchjob.courses import summary
 from searchjob.courses.models import CourseTaken
 from searchjob.courses.search import CoursesOut, search
-from searchjob.profiles import improvements
+from searchjob.cv import quality
+from searchjob.jobs import learning
+from searchjob.profiles import Sheet, improvements
 from searchjob.profiles.models import get_owned_profile
 
 router = APIRouter(tags=["courses"])
@@ -76,7 +78,9 @@ class ImprovementIdIn(BaseModel):
 @router.get("/profiles/{profile_id}/improvements", response_model=list[improvements.Improvement])
 def list_improvements(profile_id: uuid.UUID, session: SessionDep, user: CurrentUser) -> list[improvements.Improvement]:
     """Suggerimenti del Profilo (F34): solo lettura, mai scritture nel profilo."""
-    return improvements.build(session, get_owned_profile(session, user, profile_id))
+    profile = get_owned_profile(session, user, profile_id)
+    tips = quality.quality(Sheet.model_validate(profile.sheet or {}), None).suggestions
+    return improvements.build(profile, learning.recurring_gaps(session, profile), tips)
 
 
 @router.post("/profiles/{profile_id}/improvements/dismiss", response_model=dict[str, bool])

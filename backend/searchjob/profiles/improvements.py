@@ -1,19 +1,18 @@
 """Suggerimenti del Profilo (F34): ciò che conviene caricare, confermare o imparare, in un solo elenco.
 
 Riunisce le lacune ricorrenti degli annunci (`jobs.learning.recurring_gaps`) e i controlli del CV senza AI
-(`cv.quality`). Ogni voce dice perché, quanto pesa e cosa fare; non scrive mai nulla nel profilo. «Non mi interessa»
-si ricorda per profilo in `Profile.learned["suggestions_off"]` (si cancella insieme al profilo)."""
+(`cv.quality`): li calcola chi chiama (la rotta), così questo modulo non importa gli interni di `jobs` e `cv`.
+Ogni voce dice perché, quanto pesa e cosa fare; non scrive mai nulla nel profilo. «Non mi interessa» si ricorda per
+profilo in `Profile.learned["suggestions_off"]` (si cancella insieme al profilo)."""
 
 import re
 import unicodedata
-from typing import Any, Literal
+from collections.abc import Sequence
+from typing import Any, Literal, Protocol
 
 from pydantic import BaseModel
 from sqlmodel import Session
 
-from searchjob.cv import quality
-from searchjob.jobs import learning
-from searchjob.profiles import Sheet
 from searchjob.profiles.models import Profile
 
 Weight = Literal["alto", "medio", "basso", "nessuno"]
@@ -28,6 +27,28 @@ _WEIGHT_TEXT: dict[str, str] = {
 }
 _ORDER: list[str] = ["alto", "medio", "basso", "nessuno"]
 _CV_WEIGHT: dict[str, Weight] = {"date": "nessuno", "buco": "nessuno", "vuoto": "medio", "contatti": "basso"}
+_ACRONYMS = {"sap", "haccp", "cqc", "pes", "pav", "ple", "ecdl", "erp", "crm", "cad", "gps", "rspp", "rls", "adr"}
+
+
+class CourseLink(BaseModel):
+    name: str
+    url: str
+
+
+class GapLike(Protocol):
+    """Una lacuna ricorrente (`jobs.learning.Gap`): chi chiama passa il risultato di `recurring_gaps`."""
+
+    skill: str
+    count: int
+    courses: Any
+
+
+class CvTipLike(Protocol):
+    """Un controllo del CV (`cv.quality.Suggestion`)."""
+
+    kind: str
+    text: str
+    where: str
 
 
 class Improvement(BaseModel):
@@ -39,7 +60,7 @@ class Improvement(BaseModel):
     weight_text: str
     action: Literal["corsi", "carica", "scheda"]
     gap: str | None = None  # competenza per cui cercare i corsi (solo al clic)
-    courses: list[learning.Course] = []  # corsi già noti per la lacuna (indirizzi di ricerca, nessuna chiamata)
+    courses: list[CourseLink] = []  # corsi già noti per la lacuna (indirizzi di ricerca, nessuna chiamata)
     where: str | None = None  # voce della scheda da aprire
 
 
@@ -48,13 +69,11 @@ def _slug(text: str) -> str:
     return re.sub(r"[^a-z0-9]+", "-", "".join(c for c in folded if not unicodedata.combining(c))).strip("-")
 
 
-_ACRONYMS = {"sap", "haccp", "cqc", "pes", "pav", "ple", "ecdl", "erp", "crm", "cad", "gps", "rspp", "rls", "adr"}
-
-
 def title_of(skill: str) -> str:
     """«patente c» → «Patente C», «sap» → «SAP»: le lacune arrivano in minuscolo."""
     words = [w.upper() if len(w) == 1 or w in _ACRONYMS else w for w in skill.split()]
-    return " ".join(words)[:1].upper() + " ".join(words)[1:]
+    text = " ".join(words)
+    return text[:1].upper() + text[1:]
 
 
 def dismissed(profile: Profile) -> list[str]:
@@ -82,9 +101,10 @@ def restore(session: Session, profile: Profile, item_id: str) -> None:
         _set_dismissed(session, profile, [v for v in current if v != item_id])
 
 
-def _all(session: Session, profile: Profile) -> list[Improvement]:
+def build(profile: Profile, gaps: Sequence[GapLike], cv_tips: Sequence[CvTipLike]) -> list[Improvement]:
+    """Le voci non scartate, dalla più pesante; a pari peso l'ordine di arrivo."""
     out: list[Improvement] = []
-    for gap in learning.recurring_gaps(session, profile):
+    for gap in gaps:
         is_doc = bool(_DOCUMENT.search(gap.skill))
         weight: Weight = "alto" if gap.count >= HEAVY_AFTER else "medio"
         tail = " Se ce l'hai, caricalo: non lo scrivo io." if is_doc else " Se la conosci, aggiungila alla scheda."
@@ -93,17 +113,11 @@ def _all(session: Session, profile: Profile) -> list[Improvement]:
             kind="documento" if is_doc else "lacuna", title=title_of(gap.skill),
             why=f"Richiesto in {gap.count} annunci degli ultimi 60 giorni e non è nella tua scheda." + tail,
             weight=weight, weight_text=_WEIGHT_TEXT[weight], action="carica" if is_doc else "corsi", gap=gap.skill,
-            courses=gap.courses))
-    sheet = Sheet.model_validate(profile.sheet or {})
-    for s in quality.quality(sheet, None).suggestions:
-        weight = _CV_WEIGHT.get(s.kind, "basso")
-        out.append(Improvement(id=f"cv:{s.kind}:{_slug(s.where or s.text)}"[:120], kind="cv", title=s.text,
+            courses=[CourseLink(name=c.name, url=c.url) for c in gap.courses]))
+    for tip in cv_tips:
+        weight = _CV_WEIGHT.get(tip.kind, "basso")
+        out.append(Improvement(id=f"cv:{tip.kind}:{_slug(tip.where or tip.text)}"[:120], kind="cv", title=tip.text,
                                why="Controllo del CV senza AI: non scrivo niente al posto tuo.", weight=weight,
-                               weight_text=_WEIGHT_TEXT[weight], action="scheda", where=s.where or None))
-    return out
-
-
-def build(session: Session, profile: Profile) -> list[Improvement]:
-    """Le voci non scartate, dalla più pesante; a pari peso l'ordine di arrivo."""
+                               weight_text=_WEIGHT_TEXT[weight], action="scheda", where=tip.where or None))
     off = set(dismissed(profile))
-    return sorted((i for i in _all(session, profile) if i.id not in off), key=lambda i: _ORDER.index(i.weight))
+    return sorted((i for i in out if i.id not in off), key=lambda i: _ORDER.index(i.weight))

@@ -6,9 +6,11 @@ from fastapi.testclient import TestClient
 from sqlmodel import Session, select
 
 from searchjob.core.config import settings
+from searchjob.cv import quality
+from searchjob.jobs import learning
 from searchjob.jobs.models import Job, JobMatch, JobPosting
 from searchjob.models import User
-from searchjob.profiles import improvements
+from searchjob.profiles import Sheet, improvements
 from searchjob.profiles.models import Profile
 
 API = settings.API_V1_STR
@@ -17,10 +19,16 @@ API = settings.API_V1_STR
 def _profile(db: Session, sheet: dict | None = None) -> Profile:  # type: ignore[type-arg]
     owner = db.exec(select(User)).first()
     assert owner is not None
-    p = Profile(owner_id=owner.id, name=f"Sugg {uuid.uuid4().hex[:8]}", sheet=sheet or {})
+    p = Profile(owner_id=owner.id, name=f"Sugg {uuid.uuid4().hex[:12]}", sheet=sheet or {})
     db.add(p)
     db.commit()
     return p
+
+
+def _build(db: Session, profile: Profile) -> list[improvements.Improvement]:
+    """Come la rotta: lacune e controlli del CV calcolati fuori, il modulo li ordina e toglie quelli nascosti."""
+    tips = quality.quality(Sheet.model_validate(profile.sheet or {}), None).suggestions
+    return improvements.build(profile, learning.recurring_gaps(db, profile), tips)
 
 
 def _gap(db: Session, profile: Profile, gap: str, times: int) -> None:
@@ -55,7 +63,7 @@ def test_recurring_gap_becomes_course_and_heaviest_first(db: Session) -> None:
     p = _profile(db)
     _gap(db, p, "SAP", 5)
     _gap(db, p, "Patente C", 3)
-    out = improvements.build(db, p)
+    out = _build(db, p)
     gaps = [i for i in out if i.kind in ("lacuna", "documento")]
     assert [g.title for g in gaps][:2] == ["SAP", "Patente C"]  # sigle e lettere singole in maiuscolo
     assert improvements.title_of("carrello elevatore") == "Carrello elevatore"
@@ -68,10 +76,10 @@ def test_recurring_gap_becomes_course_and_heaviest_first(db: Session) -> None:
 def test_cv_dates_do_not_change_score_and_dismiss_is_per_profile(db: Session) -> None:
     sheet = {"work": [{"name": "Acme", "position": "Autista", "startDate": "2021", "endDate": "2020"}]}
     a, b = _profile(db, sheet), _profile(db, sheet)
-    dates = [i for i in improvements.build(db, a) if i.kind == "cv"]
+    dates = [i for i in _build(db, a) if i.kind == "cv"]
     assert dates and dates[0].weight == "nessuno" and dates[0].action == "scheda"
     improvements.dismiss(db, a, dates[0].id)
     improvements.dismiss(db, a, dates[0].id)  # due volte: una sola voce
-    assert dates[0].id not in [i.id for i in improvements.build(db, a)]
-    assert dates[0].id in [i.id for i in improvements.build(db, b)]
+    assert dates[0].id not in [i.id for i in _build(db, a)]
+    assert dates[0].id in [i.id for i in _build(db, b)]
     assert a.learned["suggestions_off"].count(dates[0].id) == 1

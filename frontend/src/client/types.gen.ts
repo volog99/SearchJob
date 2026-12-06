@@ -3257,6 +3257,20 @@ export type CourseItem = {
 };
 
 /**
+ * CourseLink
+ */
+export type CourseLink = {
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Url
+     */
+    url: string;
+};
+
+/**
  * CourseTaken
  */
 export type CourseTaken = {
@@ -4462,7 +4476,7 @@ export type Improvement = {
     /**
      * Courses
      */
-    courses?: Array<Course>;
+    courses?: Array<CourseLink>;
     /**
      * Where
      */
