@@ -1,0 +1,33 @@
+# Prove R7b: primo avvio in 4 passi, lettura animata, attestati, «inserito a mano»
+
+## Come sono fatte
+Schermate 1366×768 a scala 1:1, tema scuro, movimento ridotto (le animazioni finiscono subito: la lettura è già tutta
+accesa), Ollama spento (06/12/2026, da riaccendere), solo dati finti («Marco Gualandi»). **Dopo** = questo ramo
+(interfaccia compilata servita dal suo backend, DB nuovo, porta 8041). **Prima** = `main` (Vite di sviluppo sul suo
+`frontend`, stesso backend). **Prototipo** = `docs/design/prototipo/index.html` costruito con `build.py`, aperto con
+`gDemo("onb")` / `gOnb(n)` (primo avvio) e `upOpen("cert")` (lettura del documento). Il prototipo ha i suoi dati: si
+confronta la disposizione, non i valori. Immagini in `R7b/`. Il «prima» del primo avvio è la schermata «dopo» di R7
+(`R7/primo-avvio-dopo.png`): è `main` così com'era, e il giro iniziale non si ripete su un database già usato.
+
+## Tabella
+| Parte | Prima | Dopo | Prototipo | Differenze corrette o motivate |
+| --- | --- | --- | --- | --- |
+| Primo avvio, passo 1 (CV) | ![](R7b/primo-avvio-prima.png) (si cominciava dall'AI) | ![](R7b/primo-avvio-cv-dopo.png) poi ![](R7b/primo-avvio-cv-letto-dopo.png) | ![](R7b/primo-avvio-1-proto.png) | **Corrette:** il CV è il primo passo e si legge sul PC, senza AI («Letto sul tuo PC, senza AI: nome, email, telefono, patente B»). **Motivate:** il prototipo ha un testo introduttivo e una zona di rilascio più grandi, qui c'è la zona che l'app usa già nel Profilo; senza AI si leggono solo nome, contatti e patenti (il prototipo promette anche «4 esperienze, 1 attestato»: non si promette ciò che non si legge) |
+| Primo avvio, passo 2 (AI) | – | ![](R7b/primo-avvio-ai-dopo.png) | ![](R7b/primo-avvio-2-proto.png) | Il consiglio dalla memoria del PC c'era già (R7); il pulsante «Salta» diventa «Continua senza AI». **Motivata:** le tre schede (chiave a consumo, Ollama, abbonamento) del prototipo sono di un'altra tappa; qui resta il modulo delle chiavi |
+| Primo avvio, passo 3 (dati letti) | – | ![](R7b/primo-avvio-dati-dopo.png) | ![](R7b/primo-avvio-3-proto.png) | **Corrette:** i dati letti compaiono nel modulo, si correggono sul posto, «Giusto, continua» salva (nome del profilo e scheda). **Motivate:** il prototipo mostra per ogni voce «Giusto / Correggi» e anche esperienze e attestato; qui i tre campi sono già correggibili, esperienze e attestato non si leggono senza AI |
+| Primo avvio, passo 4 (cosa cerchi) | invariato | invariato (ultimo passo, «Fine») | ![](R7b/primo-avvio-4-proto.png) | – |
+| Primo avvio senza CV | – | provato nell'E2E `onboarding.spec.ts` («Lo faccio dopo»: modulo con i campi vuoti, niente si rompe) | – | nessuna schermata a parte: sono gli stessi campi, vuoti |
+| Attestato, modulo | ![](R7b/attestato-modulo-prima.png) | ![](R7b/attestato-modulo-dopo.png) | (nel pannello «Certificazioni» di ![](R7b/lettura-animata-proto.png)) | **Corrette:** Durata, Esito e Numero accanto a Nome, Ente, Data e Scadenza, tutti facoltativi |
+| Profilo, attestati e segno | ![](R7b/attestati-prima.png) | ![](R7b/attestati-inserito-a-mano-dopo.png) | – | **Corrette:** la riga dell'attestato porta durata, esito e numero; sotto, «inserito a mano: Ente» (solo il campo cambiato) con la matita. La riga mostra la data come scritta nella scheda (ISO): è il comportamento di sempre di quella riga, non toccato |
+| Dati trovati, «Dove li metto?» | – | ![](R7b/dati-trovati-dopo.png) | (colonna «Dove li metto?» in `upOpen("gen")`) | **Motivata:** il titolo compare solo per i documenti che non sono CV, attestati, diplomi, patenti o corsi (e solo con proposte); qui l'attestato di prova è «Dati letti» |
+| Lettura animata | – | ![](R7b/lettura-animata-dopo.png) | ![](R7b/lettura-animata-proto.png) | **Corrette:** la pagina con le parole accese e i dati trovati in verde, ognuno con la sua etichetta, «Rivedi la lettura». **Differenze motivate** (migliorie `R7b.md`): nell'app sta nell'anteprima del documento, non in una finestra a tre colonne durante il caricamento; non c'è «Verifica» né «Conferma e aggiungi» (la conferma resta nella finestra «Dati trovati»); i dati della colonna sono quelli già nella scheda, non nuove proposte |
+
+## Numeri
+- **JS iniziale** (script e modulepreload di `index.html`, build di produzione): 594,7 KB in 25 file; R7 593,5 KB: +0,2 %,
+  sotto il limite del 5 %. Misurato con uno script a parte (`scripts/misure.sh` vuole un `.env` che il worktree non ha).
+- **Test** (06/12/2026, Ollama spento): backend `test_sheet.py`, `test_manual.py`, `test_proposals.py`,
+  `test_layout.py`, `test_quick_read.py`, `test_documents_manage.py`; `bun test tests/unit` 687 passati (dopo le correzioni
+  dei due test del sorgente); E2E locali (porta 8031, build di questo ramo): `profile-r7b`, `onboarding`, `profile-manual`
+  12 su 12 al primo giro dopo la correzione di due test miei (vedi errori R7b-1 e R7b-5).
+- **Mutazione:** la guardia sui campi dell'attestato (`scripts/mutate.sh`, ora anche in `scripts/mutazioni.py`) è rilevata.
+- **Contrasto** non rimisurato (vedi `migliorie/R7b.md`).

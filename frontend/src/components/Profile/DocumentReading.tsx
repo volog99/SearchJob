@@ -120,7 +120,7 @@ export default function DocumentReading({
           <img
             src={image}
             alt={`Pagina ${page + 1} di ${name}`}
-            className="max-h-[60vh] max-w-full rounded-md border bg-white"
+            className="max-h-[40vh] max-w-full rounded-md border bg-muted"
           />
         ) : (
           <div className="h-64 w-48 animate-pulse rounded-md bg-muted" />
@@ -133,7 +133,7 @@ export default function DocumentReading({
             <span
               key={i}
               data-testid="parola"
-              className="absolute rounded-[2px] bg-primary/25"
+              className="absolute rounded-[2px] bg-info/35 outline outline-1 outline-info"
               style={boxStyle(w)}
             />
           ))}
@@ -142,7 +142,7 @@ export default function DocumentReading({
               <span
                 key={`${f.label}-${i}`}
                 data-testid="parola-trovata"
-                className="absolute rounded-[2px] border-2 border-success bg-success/30"
+                className="absolute rounded-[2px] border-2 border-success bg-success/45"
                 style={boxStyle(words[i])}
               />
             )),
