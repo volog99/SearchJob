@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from "react"
 
 import { CvService } from "@/client"
 
-import { A4_HEIGHT, A4_WIDTH, sheetScale } from "./sheet"
+import { A4_HEIGHT, A4_WIDTH, type Style, sheetScale } from "./sheet"
 
 const WAIT_MS = 500
 
@@ -16,7 +16,7 @@ export default function CvPreview({
   settings,
 }: {
   profileId: string
-  style: "ats" | "moderno" | "europass"
+  style: Style
   sheet: Record<string, unknown>
   settings: Record<string, unknown>
 }) {

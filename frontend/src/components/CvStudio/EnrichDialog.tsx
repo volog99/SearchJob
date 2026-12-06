@@ -24,14 +24,22 @@ import { Input } from "@/components/ui/input"
 import useCustomToast from "@/hooks/useCustomToast"
 import { handleError } from "@/utils"
 
+export type EnrichScope = { esperienza: string; punto: string }
+
+/** «Rafforza il CV» su tutto il CV, oppure «Rendi più concreto» su un solo punto (`scope`). In ogni caso il testo
+ * nuovo nasce solo dalle risposte: senza risposta niente si scrive e il pulsante resta spento. */
 export default function EnrichDialog({
   profileId,
   beforeStart,
   onAccepted,
+  scope,
+  work,
 }: {
   profileId: string
   beforeStart: () => Promise<void>
   onAccepted: (profile: Profile) => void
+  scope?: EnrichScope
+  work?: { highlights?: string[] }[]
 }) {
   const { showErrorToast } = useCustomToast()
   const cost = useAiCost("rafforza_cv", 2) // domande + punti
@@ -42,7 +50,12 @@ export default function EnrichDialog({
   const questions = useMutation({
     mutationFn: async (): Promise<Question[]> => {
       await beforeStart()
-      return CvService.enrichQuestions({ path }).then((r) => r.data)
+      return CvService.enrichQuestions({
+        path,
+        query: scope
+          ? { esperienza: scope.esperienza, punto: scope.punto }
+          : undefined,
+      }).then((r) => r.data)
     },
     onError: handleError.bind(showErrorToast),
   })
@@ -82,20 +95,37 @@ export default function EnrichDialog({
   const list = questions.data ?? []
   return (
     <>
-      <Button
-        variant="outline"
-        className="h-auto min-h-9 whitespace-normal"
-        onClick={start}
-      >
-        Rafforza il CV: fino a 6 domande ({cost || "usa l'AI"})
-      </Button>
+      {scope ? (
+        <Button
+          variant="outline"
+          size="sm"
+          className="self-start"
+          onClick={start}
+          disabled={!scope.punto.trim()}
+          title={`Ti faccio una domanda sul punto, poi lo rendo più concreto (${cost || "usa l'AI"})`}
+        >
+          Rendi più concreto
+        </Button>
+      ) : (
+        <Button
+          variant="outline"
+          className="h-auto min-h-9 whitespace-normal"
+          onClick={start}
+        >
+          Rafforza il CV: fino a 6 domande ({cost || "usa l'AI"})
+        </Button>
+      )}
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
           <DialogHeader>
-            <DialogTitle>Rafforza il CV</DialogTitle>
+            <DialogTitle>
+              {scope ? "Rendi più concreto" : "Rafforza il CV"}
+            </DialogTitle>
             <DialogDescription>
+              {scope ? `Punto: «${scope.punto}». ` : ""}
               Rispondi solo con fatti veri: numeri, mezzi, risultati. I punti
-              nuovi usano solo le tue risposte e li accetti tu.
+              nuovi usano solo le tue risposte e li accetti tu: senza risposta
+              non scrivo nulla.
             </DialogDescription>
           </DialogHeader>
           {questions.isPending && (
@@ -139,15 +169,40 @@ export default function EnrichDialog({
                 </p>
               )}
               {points.data.proposals.map((p) => {
-                const value = (p.patch as { value: { highlights: string[] } })
-                  .value
+                const patch = p.patch as {
+                  path?: string
+                  value: { highlights: string[] }
+                }
+                const value = patch.value
+                const index = Number(patch.path?.replace("work/", ""))
+                const before = work?.[index]?.highlights ?? []
                 return (
                   <div key={p.id} className="rounded-md border p-2">
-                    <ul className="ml-4 list-disc">
-                      {value.highlights.map((h) => (
-                        <li key={h}>{h}</li>
-                      ))}
-                    </ul>
+                    <div className="grid gap-2 sm:grid-cols-2">
+                      <div data-testid="punti-prima">
+                        <b>Prima</b>
+                        <ul className="ml-4 list-disc text-muted-foreground">
+                          {before.map((h) => (
+                            <li key={h}>{h}</li>
+                          ))}
+                        </ul>
+                      </div>
+                      <div data-testid="punti-dopo">
+                        <b>Dopo</b>
+                        <ul className="ml-4 list-disc">
+                          {value.highlights.map((h) => (
+                            <li key={h}>
+                              {h}
+                              {!before.includes(h) && (
+                                <span className="ml-1 text-success">
+                                  (nuovo, dalla tua risposta)
+                                </span>
+                              )}
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    </div>
                     {done[p.id ?? ""] ? (
                       <p className="mt-1 text-muted-foreground">
                         Punti {done[p.id ?? ""]}.
