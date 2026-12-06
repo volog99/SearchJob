@@ -8,6 +8,7 @@ import UserInformation from "@/components/UserSettings/UserInformation"
 import { Button } from "@/components/ui/button"
 import useMultiUser from "@/hooks/useMultiUser"
 import { K } from "@/lib/queryKeys"
+import CloudLog from "./CloudLog"
 import { SettingsGroup } from "./SettingsGroup"
 import { useAppSettings } from "./useAppSettings"
 
@@ -74,6 +75,9 @@ export default function SecuritySection({ admin }: { admin: boolean }) {
           sostituiti da segnaposto. I documenti d'identità non lasciano mai il
           tuo PC e non si allegano senza la tua conferma.
         </p>
+      </SettingsGroup>
+      <SettingsGroup section="sicurezza" group="Cosa esce dal PC" admin={admin}>
+        <CloudLog />
       </SettingsGroup>
       {!admin && multiUser && (
         <SettingsGroup

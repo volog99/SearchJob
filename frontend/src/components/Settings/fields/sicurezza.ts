@@ -53,6 +53,14 @@ export const SICUREZZA_FIELDS: FieldDef[] = [
     ["anonimizzazione", "documenti", "identità"],
   ),
   c(
+    "registro_cloud",
+    "sicurezza",
+    "Cosa esce dal PC",
+    "Registro degli invii al cloud",
+    "A chi, per cosa, con o senza immagine e quanti dati sostituiti: il testo non si salva.",
+    ["cloud", "invii", "privacy", "segnaposto"],
+  ),
+  c(
     "elimina_account",
     "sicurezza",
     "Elimina account",
