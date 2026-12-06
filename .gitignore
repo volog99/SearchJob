@@ -23,3 +23,6 @@ backend/searchjob/frontend/
 *.mutazione
 # Bozze di PR (pr-<tappa>.md): non si committano
 pr-*.md
+
+# Log del server MCP di Playwright
+.playwright-mcp/
