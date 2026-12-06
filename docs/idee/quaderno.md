@@ -116,6 +116,10 @@ negli spec e nei piani linkati; qui solo il perché e ciò che resta aperto.
   privacy; scartata la variante «server MCP che scansiona i siti» (doppione della pipeline delle fonti, gira solo quando
   un client AI lo chiama). Prima della spec: ricerca di riuso (SDK MCP ufficiale per Python, server MCP per la ricerca
   di lavoro esistenti, licenze).
+- **SPID, «scarica e importa» (05/12/2026):** scartato il collegamento automatico (serve convenzione AgID da
+  fornitore di servizi; SearchJob non tocca credenziali SPID; nessuna API INPS/SIISL per cittadini). Valida la
+  variante: guida con link ai portali (INPS fascicolo previdenziale/estratto conto, CU, SIISL) e import nei
+  documenti esistenti; export GDPR LinkedIn da verificare. Prima della spec: ricerca di riuso.
 - **Non si fanno:** invio automatico su LinkedIn (vietato dal contratto d'uso); stealth o captcha.
 
 - **05/12/2026, «Errori mai più»:** ogni voce nuova del registro cita un controllo esistente o «[scritta: motivo]»
@@ -171,3 +175,13 @@ Aperte dai difetti della prova P5, tutte chiuse il 05/12/2026:
 - Dalla prova reale: Ctrl+V e Win+Maiusc+S non provati con gli appunti veri di Windows; lo zip di `copia` contiene
   `esiti.jsonl` con note e titoli (resta in locale): decidere se va bene; Esc con il modulo aperto non torna all'elenco
   (assunto voluto).
+
+## Modo di lavorare di Carlo: decisioni del capo (06/12/2026)
+- «Buonanotte Carlo» avvia la modalità notte; «Buongiorno Carlo» la chiude con un artefatto di riepilogo.
+- Ordine di notte: lavoro pianificato, poi lavori necessari, poi ricerche online mirate (risultati in `riuso/` con
+  verdetto «vale la pena?»).
+- Funzioni nuove ammesse, con le 6 fasi. Di notte l'ok su idea e spec lo dà Carlo, segnato «ok di Carlo in modalità
+  notte, da confermare»; il capo lo rivede al mattino.
+- A ogni tappa un critico indipendente verifica che sia «il meglio ottenibile». Le migliorie sul prototipo vanno in
+  `design/migliorie/<tappa>.md` (anche i suggerimenti scartati, con il motivo), poi riunite in `design/migliorie.md`.
+- Consumi di token e soglie sotto controllo, con rimedio immediato.
