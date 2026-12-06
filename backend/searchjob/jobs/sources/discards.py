@@ -6,9 +6,10 @@ from collections.abc import Callable, Iterable, Iterator
 from contextlib import contextmanager
 from contextvars import ContextVar
 from dataclasses import dataclass, field
-from datetime import UTC, date, datetime, timedelta
+from datetime import date, timedelta
 from typing import Any
 
+from searchjob.core.clock import today_rome
 from searchjob.jobs.occupation import occupation
 from searchjob.jobs.sources.base import SearchQuery
 from searchjob.jobs.sources.remote_common import europe_ok, mostly_german, wanted
@@ -82,7 +83,7 @@ def save(config: dict[str, Any], tally: Tally, today: date | None = None) -> dic
     """Nuova configurazione con il conteggio di oggi sommato e i giorni vecchi tolti (niente se non si è letto)."""
     if not tally.read:
         return config
-    day = today or datetime.now(UTC).date()
+    day = today or today_rome()
     days = {d: v for d, v in (config.get(KEY) or {}).items() if isinstance(v, dict)}
     now = days.get(day.isoformat(), {})
     cats = Counter(now.get("categories") or {}) + tally.categories
@@ -97,7 +98,7 @@ def save(config: dict[str, Any], tally: Tally, today: date | None = None) -> dic
 
 def summary(config: dict[str, Any], today: date | None = None) -> dict[str, Any] | None:
     """Somma degli ultimi 7 giorni, o None se la fonte non ha mai contato nulla."""
-    day = today or datetime.now(UTC).date()
+    day = today or today_rome()
     first = (day - timedelta(days=DAYS - 1)).isoformat()
     rows = [v for d, v in (config.get(KEY) or {}).items() if isinstance(v, dict) and d >= first]
     if not rows:

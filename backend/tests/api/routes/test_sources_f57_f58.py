@@ -1,21 +1,20 @@
 """F58 e F57 nell'API delle fonti: motivi di scarto a 7 giorni ed eccezione dichiarata di Indeed. Dati finti."""
 
 import uuid
-from datetime import UTC, datetime
 
 from fastapi.testclient import TestClient
 from sqlmodel import Session, select
 
 from searchjob.core.audit import Audit
+from searchjob.core.clock import today_rome
 from searchjob.core.config import settings
 from searchjob.jobs.models import Source
 
 API = settings.API_V1_STR
-TODAY = datetime.now(UTC).date().isoformat()
 
 
 def _profile(client: TestClient, h: dict[str, str]) -> str:
-    return str(client.post(f"{API}/profiles/", json={"name": f"Fonti {uuid.uuid4().hex[:10]}"}, headers=h).json()["id"])
+    return str(client.post(f"{API}/profiles/", json={"name": f"Fonti {uuid.uuid4().hex[:12]}"}, headers=h).json()["id"])
 
 
 def _source(db: Session, pid: str, kind: str, **config: object) -> Source:
@@ -34,7 +33,8 @@ def test_discards_are_summed_over_seven_days_and_kept_out_of_config(
         client: TestClient, normal_user_token_headers: dict[str, str], db: Session) -> None:
     h = normal_user_token_headers
     pid = _profile(client, h)
-    _source(db, pid, "remotive", discards={TODAY: {"read": 10, "fit": 4, "role": 3, "zone": 2, "language": 1,
+    today = today_rome().isoformat()
+    _source(db, pid, "remotive", discards={today: {"read": 10, "fit": 4, "role": 3, "zone": 2, "language": 1,
                                                     "timezone": 0, "categories": {"lavori al computer": 3}},
                                            "2020-01-01": {"read": 99, "fit": 99}})
     _source(db, pid, "remoteok")
@@ -55,7 +55,7 @@ def test_indeed_needs_the_exception_once_then_switches_freely(
     assert refused.status_code == 409 and "termini" in refused.json()["detail"]
     ok = client.patch(f"{API}/sources/{src.id}", json={"status": "attiva", "accept_exception": True}, headers=h)
     assert ok.status_code == 200 and ok.json()["status"] == "attiva"
-    assert ok.json()["exception"]["accepted_at"].startswith(TODAY) and ok.json()["exception"]["text_version"] == 1
+    assert ok.json()["exception"]["accepted_at"].startswith(today_rome().isoformat()) and ok.json()["exception"]["text_version"] == 1
     assert "exception" not in ok.json()["config"]
     assert db.exec(select(Audit).where(Audit.what == "eccezione_fonte")).first() is not None
     off = client.patch(f"{API}/sources/{src.id}", json={"status": "disattiva"}, headers=h)
