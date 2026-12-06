@@ -48,15 +48,14 @@ def linked_items(sheet: dict[str, Any] | None, doc_id: uuid.UUID) -> list[dict[s
             for section in SECTIONS for i, item in enumerate(sheet.get(section) or []) if _from(item, doc_id)]
 
 
-def linked_fields(sheet: dict[str, Any] | None, doc_id: uuid.UUID) -> list[tuple[str, str]]:
-    """(etichetta, valore) dei campi della scheda venuti da questo documento, da cercare sulla pagina."""
-    out: list[tuple[str, str]] = []
-    for section in SECTIONS:
-        for item in (sheet or {}).get(section) or []:
-            if _from(item, doc_id):
-                out += [(label, v.strip()) for key, label in FIELD_LABELS.items()
-                        if isinstance(v := item.get(key), str) and v.strip()]
-    return out
+def linked_fields(sheet: dict[str, Any] | None, doc_id: uuid.UUID,
+                  pending: list[tuple[str, dict[str, Any]]] | None = None) -> list[tuple[str, str, str]]:
+    """(sezione, etichetta, valore) dei campi venuti da questo documento, da cercare sulla pagina: quelli già nella
+    scheda e quelli ancora da confermare (`pending`: sezione e valore di una proposta in attesa)."""
+    items = [(section, item) for section in SECTIONS for item in (sheet or {}).get(section) or [] if _from(item, doc_id)]
+    items += [(section, value) for section, value in pending or [] if section in SECTIONS]
+    return [(section, label, v.strip()) for section, item in items for key, label in FIELD_LABELS.items()
+            if isinstance(v := item.get(key), str) and v.strip()]
 
 
 def _clean_sheet(sheet: dict[str, Any], doc_id: uuid.UUID, keep_data: bool) -> dict[str, Any]:

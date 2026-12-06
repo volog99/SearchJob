@@ -197,3 +197,20 @@ def test_before_ignora_i_segni() -> None:
     sheet = manual.update_item(sheet, "attestati", 0, {"nome": "X"}, {"nome": "X2"})
     manual.update_item(sheet, "attestati", 0, {"nome": "X2"}, {"nome": "X3"})
     manual.update_item(sheet, "attestati", 0, {"nome": "X2", "manual_fields": ["nome"]}, {"nome": "X3"})
+
+
+def test_restore_item_rimette_la_voce_com_era_con_il_controllo_before() -> None:
+    """R7b: «Annulla» di una modifica: la voce com'era, con provenienza e segni, solo se è ancora quella appena salvata."""
+    sheet = apply_patch(Sheet(), Patch(op="add", path="attestati", value={"nome": "Antincendio", "ente": "Ente A"},
+                                       source=Source(document_id=DOC)))
+    original = sheet.attestati[0].model_dump(mode="json", exclude_none=True)
+    edited = manual.update_item(sheet, "attestati", 0, manual.public_item(sheet.attestati[0]),
+                                {"nome": "Antincendio", "ente": "Ente B"})
+    assert edited.attestati[0].manual_fields == ["ente"]
+    back = manual.restore_item(edited, "attestati", 0, manual.public_item(edited.attestati[0]), original)
+    assert back.attestati[0].model_dump(mode="json", exclude_none=True) == original
+    assert back.attestati[0].manual_fields == [] and str(back.attestati[0].source.document_id) == DOC
+    with pytest.raises(manual.SheetChanged):  # nel frattempo cambiata: non si scrive alla cieca
+        manual.restore_item(edited, "attestati", 0, {"nome": "Altro", "ente": "Ente B"}, original)
+    with pytest.raises(manual.SheetChanged):
+        manual.restore_item(edited, "attestati", 4, manual.public_item(edited.attestati[0]), original)

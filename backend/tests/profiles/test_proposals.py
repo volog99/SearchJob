@@ -147,3 +147,48 @@ def test_grounded_confronto() -> None:
     assert grounded("4 ore", text) and grounded("FSB-2022-0418", text)
     assert not grounded("8 ore", text) and not grounded("FSB-9999", text)
     assert not grounded("", text)
+
+
+def test_grounded_parole_intere_non_sottostringa() -> None:
+    """R7b (critico): «4 ore» non è «14 ore» né «24 ore»; «0418» non è dentro «20418»."""
+    from searchjob.profiles.proposals import grounded
+
+    assert not grounded("4 ore", "Corso della durata di 14 ore")
+    assert not grounded("4 ore", "durata 24 ore")
+    assert not grounded("0418", "numero 20418")
+    assert grounded("4 ore", "durata di 4 ore.") and grounded("4 ore", "durata: (4 ore)")
+    assert grounded("FSB-2022-0418", "n. fsb-2022-0418, rilasciato")
+
+
+def test_attestato_update_con_indice_ha_la_stessa_guardia() -> None:
+    from searchjob.profiles.proposals import _only_written
+
+    out = _only_written("attestati/2", {"durata": "9 ore", "nome": "Corso"}, "Corso di 4 ore")
+    assert out == {"nome": "Corso"}
+    assert _only_written("attestati", {"durata": "9 ore"}, "") == {}  # testo vuoto: niente passa
+
+
+def test_attestato_campi_scartati_lasciano_la_nota(db: Session, setup, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    """R7b: durata, esito e numero non trovati nel testo letto non entrano, e l'utente lo legge."""
+    profile, _ = setup
+    answer = json.dumps({"doc_type": "Attestato", "category": "formazione", "expiry": None, "patches": [
+        {"op": "add", "path": "attestati", "value": {"nome": "Antincendio", "durata": "4 ore", "numero": "X-1"}}]})
+    monkeypatch.setattr(runner, "provider_factory", lambda conn: FakeProvider([answer] * 3))
+    doc = ingest_upload(db, profile, "att.pdf", make_pdf([
+        "Attestato di frequenza", "Corso Addetto antincendio della durata di 14 ore", "Esito: Positivo",
+        "Formazione Sicura"]))
+    tasks.run_pending(ignore_schedule=True)
+    tasks.run_pending(ignore_schedule=True)
+    db.refresh(doc)
+    assert doc.status == "analizzato"
+    assert doc.status_message == "Durata e Numero: non trovato nel testo letto, non l'ho aggiunto"
+    assert "durata" not in _proposals(db, profile)[0].patch["value"]
+
+
+def test_testo_vuoto_scarta_tutto_e_lo_dice() -> None:
+    from searchjob.profiles.proposals import _only_written, unwritten_note
+
+    dropped: list[str] = []
+    assert _only_written("attestati", {"durata": "4 ore", "nome": "X"}, "", dropped) == {"nome": "X"}
+    assert dropped == ["durata"]
+    assert unwritten_note(["durata"]) == "Durata: non trovato nel testo letto, non l'ho aggiunto"

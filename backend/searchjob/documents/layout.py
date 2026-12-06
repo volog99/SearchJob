@@ -27,6 +27,13 @@ class NoSuchPage(LookupError):
     pass
 
 
+class Unreadable(ValueError):
+    """Il file non si apre (PDF rovinato o protetto da password, immagine non valida): errore chiaro, non un 500."""
+
+    def __init__(self) -> None:
+        super().__init__("Questo file non si può mostrare: è rovinato o protetto da password")
+
+
 class Word(BaseModel):
     t: str
     x: float
@@ -46,6 +53,15 @@ class FoundField(BaseModel):
     label: str
     value: str
     words: list[int]  # indici in `ReadingPage.words`
+    section: str = ""  # sezione della scheda (work, attestati…): la finestra mette il dato nella sua colonna
+
+
+class UnplacedField(BaseModel):
+    """Dato letto ma non riportato su questa pagina (altra pagina, o letto male): da verificare."""
+
+    label: str
+    value: str
+    section: str = ""
 
 
 def _ext(filename: str) -> str:
@@ -75,29 +91,54 @@ def _ocr_words(image: Any) -> list[tuple[str, float, float, float, float]]:
 
 def _upright(data: bytes, filename: str, index: int) -> Any:
     ext = _ext(filename)
-    if ext == ".pdf":
-        from PIL import Image
+    try:
+        if ext == ".pdf":
+            from PIL import Image
 
-        return Image.open(io.BytesIO(readers_pdf.render_page(data, index))).convert("RGB")
-    if ext in IMAGE_EXT:
-        if index != 0:
-            raise NoSuchPage("Questo file ha una sola pagina")
-        image = ocr.open_image(data).convert("RGB")
-        return ocr._rotate_upright(image) if ocr.tesseract_available() else image  # noqa: SLF001
+            _check_page(_pdf_pages(data), index)
+            return Image.open(io.BytesIO(readers_pdf.render_page(data, index))).convert("RGB")
+        if ext in IMAGE_EXT:
+            if index != 0:
+                raise NoSuchPage("Questo file ha una sola pagina")
+            image = ocr.open_image(data).convert("RGB")
+            return ocr._rotate_upright(image) if ocr.tesseract_available() else image  # noqa: SLF001
+    except (NoSuchPage, NoLayout):
+        raise
+    except Exception as exc:  # noqa: BLE001 - file rovinato o con password: l'utente lo vede, il server non cade
+        raise Unreadable from exc
     raise NoLayout("Di questo formato non si mostrano le pagine")
+
+
+def _check_page(pages: int, index: int) -> None:
+    if not 0 <= index < pages:
+        raise NoSuchPage(f"Il documento ha {pages} pagine")
+
+
+def _pdf_pages(data: bytes) -> int:
+    import pypdfium2 as pdfium
+
+    document = pdfium.PdfDocument(data, password="")
+    try:
+        return len(document)
+    finally:
+        document.close()
 
 
 def _pdf_words(data: bytes, index: int) -> tuple[int, list[Word]]:
     import pdfplumber
 
-    with pdfplumber.open(io.BytesIO(data), password="") as doc:
-        pages = len(doc.pages)
-        if not 0 <= index < pages:
-            raise NoSuchPage(f"Il documento ha {pages} pagine")
-        page = doc.pages[index]
-        size = (float(page.width), float(page.height))
-        return pages, [_word(str(w["text"]), w["x0"], w["top"], w["x1"] - w["x0"], w["bottom"] - w["top"], size)
-                       for w in page.extract_words()]
+    try:
+        with pdfplumber.open(io.BytesIO(data), password="") as doc:
+            pages = len(doc.pages)
+            _check_page(pages, index)
+            page = doc.pages[index]
+            size = (float(page.width), float(page.height))
+            return pages, [_word(str(w["text"]), w["x0"], w["top"], w["x1"] - w["x0"], w["bottom"] - w["top"], size)
+                           for w in page.extract_words()]
+    except NoSuchPage:
+        raise
+    except Exception as exc:  # noqa: BLE001
+        raise Unreadable from exc
 
 
 def read_page(data: bytes, filename: str, index: int) -> ReadingPage:
@@ -138,17 +179,19 @@ def _variants(value: str) -> list[str]:
     return [f"{month}/{year}", f"{month}.{year}", value]
 
 
-def find_fields(words: list[Word], fields: list[tuple[str, str]]) -> list[FoundField]:
+def find_fields(words: list[Word], fields: list[tuple[str, str] | tuple[str, str, str]]) -> list[FoundField]:
     """Per ogni dato letto le parole consecutive della pagina che lo riportano (la prima volta che compare):
     un dato che non si trova non si illumina, mai a occhio."""
     tokens = [_norm(w.t) for w in words]
     found: list[FoundField] = []
-    for label, value in fields:
+    for field in fields:
+        section, label, value = field if len(field) == 3 else ("", *field)
         for variant in _variants(str(value)):
             wanted = [t for t in (_norm(t) for t in variant.split()) if t]
             at = next((s for s in range(len(tokens) - len(wanted) + 1)
                        if wanted and tokens[s:s + len(wanted)] == wanted), None)
             if at is not None:
-                found.append(FoundField(label=label, value=str(value), words=list(range(at, at + len(wanted)))))
+                found.append(FoundField(label=label, value=str(value), section=section,
+                                        words=list(range(at, at + len(wanted)))))
                 break
     return found

@@ -30,6 +30,7 @@ from searchjob.privacy import consent_tokens
 from searchjob.profiles import quick_read
 from searchjob.profiles.imports import is_linkedin_archive
 from searchjob.profiles.models import Profile, get_owned_profile
+from searchjob.profiles.proposals import Proposal
 
 router = APIRouter(tags=["documents"])
 MAX_UPLOAD = 25 * 1024 * 1024
@@ -277,6 +278,7 @@ def quick_read_documents(profile_id: uuid.UUID, session: SessionDep, user: Curre
 
 class ReadingOut(layout.ReadingPage):
     fields: list[layout.FoundField]
+    unplaced: list[layout.UnplacedField]  # letti ma non su questa pagina: «da verificare»
 
 
 @router.get("/documents/{document_id}/reading", response_model=ReadingOut)
@@ -289,11 +291,20 @@ def reading(document_id: uuid.UUID, session: SessionDep, user: CurrentUser, page
         result = layout.read_page(data, doc.original_name, page)
     except layout.NoSuchPage as exc:
         raise HTTPException(404, str(exc))
+    except layout.Unreadable as exc:
+        raise HTTPException(422, str(exc))
     except layout.NoLayout as exc:
         raise HTTPException(415, str(exc))
     profile = session.get(Profile, doc.profile_id)
-    fields = layout.find_fields(result.words, linked_fields(profile.sheet if profile else None, doc.id))
-    return ReadingOut(**result.model_dump(), fields=fields)
+    pending = [(str(p.patch.get("path")), p.patch.get("value") or {}) for p in session.exec(
+        select(Proposal).where(Proposal.document_id == doc.id, Proposal.status == "in_attesa")).all()
+        if p.patch.get("op") == "add" and isinstance(p.patch.get("value"), dict)]
+    wanted = linked_fields(profile.sheet if profile else None, doc.id, pending)
+    fields = layout.find_fields(result.words, wanted)  # type: ignore[arg-type]
+    seen = {(f.section, f.label, f.value) for f in fields}
+    unplaced = [layout.UnplacedField(section=s, label=label, value=v) for s, label, v in wanted
+                if (s, label, v) not in seen]
+    return ReadingOut(**result.model_dump(), fields=fields, unplaced=unplaced)
 
 
 @router.get("/documents/{document_id}/page-image")
@@ -305,6 +316,8 @@ def page_image(document_id: uuid.UUID, session: SessionDep, user: CurrentUser, p
         jpg = layout.page_image(data, doc.original_name, page)
     except layout.NoSuchPage as exc:
         raise HTTPException(404, str(exc))
+    except layout.Unreadable as exc:
+        raise HTTPException(422, str(exc))
     except layout.NoLayout as exc:
         raise HTTPException(415, str(exc))
     return Response(jpg, media_type="image/jpeg", headers={"Cache-Control": "no-store"})

@@ -62,3 +62,16 @@ def test_data_della_scheda_in_iso_si_trova_scritta_all_italiana() -> None:
     assert [f.words for f in found] == [[2]]
     words = [layout.Word(t=t, x=0, y=0, w=0.1, h=0.1) for t in ["dal", "03/2021"]]
     assert [f.words for f in layout.find_fields(words, [("Dal", "2021-03")])] == [[1]]
+
+
+def test_pdf_rovinato_o_protetto_e_pagina_fuori_indice_non_sono_errori_del_server() -> None:
+    """R7b (revisione): un PDF che non si apre dà un errore chiaro, non un 500; l'immagine fuori indice è 404."""
+    for broken in (b"%PDF-1.4\nnon e' un pdf", b""):
+        with pytest.raises(layout.Unreadable):
+            layout.read_page(broken, "x.pdf", 0)
+        with pytest.raises(layout.Unreadable):
+            layout.page_image(broken, "x.pdf", 0)
+    with pytest.raises(layout.NoSuchPage):
+        layout.page_image(make_pdf(["Ciao"]), "a.pdf", 7)
+    with pytest.raises(layout.NoSuchPage):
+        layout.page_image(make_pdf(["Ciao"]), "a.pdf", -1)

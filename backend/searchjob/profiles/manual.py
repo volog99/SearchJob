@@ -131,6 +131,19 @@ def update_item(sheet: Sheet, section: str, index: int, before: Any, value: Any)
     return apply_patch(sheet, Patch(op="update", path=f"{section}/{index}", value=item, source=Source(manual=True)))
 
 
+def restore_item(sheet: Sheet, section: str, index: int, before: Any, original: Any) -> Sheet:
+    """«Annulla» di una modifica: rimette la voce com'era, con provenienza e segni, solo se `before` è ancora la
+    voce appena salvata (altrimenti `SheetChanged`: niente si scrive alla cieca)."""
+    items = _checked_index(sheet, section, index, before)
+    if not isinstance(original, dict):
+        raise InvalidValue("La voce va inviata come oggetto")
+    try:
+        items[index] = _LISTS[section].model_validate(original)
+    except ValidationError:
+        raise InvalidValue("Dati non validi") from None
+    return sheet.model_copy(update={section: items})
+
+
 def remove_item(sheet: Sheet, section: str, index: int, before: Any) -> Sheet:
     items = _checked_index(sheet, section, index, before)
     del items[index]
