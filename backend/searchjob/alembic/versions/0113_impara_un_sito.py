@@ -1,7 +1,7 @@
 """impara_un_sito
 
 Revision ID: 0113
-Revises: 0107
+Revises: 0109
 Create Date: 2026-12-06 22:30:00.000000
 
 """
@@ -12,7 +12,7 @@ import sqlmodel.sql.sqltypes
 
 # revision identifiers, used by Alembic.
 revision = '0113'
-down_revision = '0107'
+down_revision = '0109'
 branch_labels = None
 depends_on = None
 

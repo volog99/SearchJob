@@ -41,7 +41,7 @@ def put_limits(body: LimitsIn, session: SessionDep, user: AdminUser) -> LimitsOu
     changes = body.model_dump(exclude_unset=True, exclude={"conferma"})
     changes = {k: v for k, v in changes.items() if v is not None}
     try:
-        current = update_limits(session, changes, who=user.email, confirm=body.conferma)
+        current = update_limits(session, changes, who=user.full_name or "Amministratore",confirm=body.conferma)
     except NeedsConfirmation as exc:
         raise HTTPException(status_code=409, detail=str(exc)) from None
     return LimitsOut(**asdict(current))

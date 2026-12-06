@@ -14,6 +14,38 @@ export const GENERALE_FIELDS: FieldDef[] = [
   c("lingua", "generale", "Aspetto", "Lingua", "SearchJob è in italiano.", [
     "italiano",
   ]),
+  c(
+    "profilo_attivo",
+    "generale",
+    "Profilo e chiusura",
+    "Profilo attivo",
+    "Il profilo con cui cerchi e ti candidi; si cambia anche dalla barra laterale.",
+    ["profilo", "cambia profilo"],
+  ),
+  c(
+    "chiedi_prima_di_chiudere",
+    "generale",
+    "Profilo e chiusura",
+    "Chiedi prima di chiudere",
+    "Il browser chiede conferma prima di chiudere SearchJob. Vale solo per questo browser.",
+    ["chiudere", "uscire", "conferma"],
+  ),
+  c(
+    "dimensione_testo",
+    "generale",
+    "Leggibilità e tastiera",
+    "Dimensione del testo",
+    "Normale, Grande o Molto grande: vale per il tuo account.",
+    ["testo", "grande", "leggibilità", "zoom"],
+  ),
+  c(
+    "scorciatoie",
+    "generale",
+    "Leggibilità e tastiera",
+    "Scorciatoie da un solo tasto",
+    "Spegnile se ti capita di premere i tasti per sbaglio; Ctrl K ed Esc restano.",
+    ["tastiera", "tasti"],
+  ),
   s(
     "auto_accept_proposals",
     "generale",

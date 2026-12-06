@@ -12,7 +12,7 @@ JOBS = FLOW["jobs"]
 
 
 def test_heavy_jobs_skip_only_for_documents_and_fail_safe() -> None:
-    for name in ("codice", "e2e"):
+    for name in ("codice", "test", "e2e"):
         job = JOBS[name]
         assert job["needs"] == "tipo"
         cond = job["if"].replace(" ", "")

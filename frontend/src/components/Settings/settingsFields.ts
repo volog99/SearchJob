@@ -7,12 +7,13 @@ import { AI_FIELDS } from "./fields/ai"
 import { AVANZATE_FIELDS } from "./fields/avanzate"
 import type { FieldDef } from "./fields/builders"
 import { CANDIDATURE_FIELDS } from "./fields/candidature"
-import { CONNETTORI_FIELDS } from "./fields/connettori"
 import { GENERALE_FIELDS } from "./fields/generale"
 import { NOTIFICHE_FIELDS } from "./fields/notifiche"
+import { REGISTRO_FIELDS } from "./fields/registro"
 import { RICERCA_FIELDS } from "./fields/ricerca"
 import { SICUREZZA_FIELDS } from "./fields/sicurezza"
 import { SISTEMA_FIELDS } from "./fields/sistema"
+import { VALUTAZIONE_FIELDS } from "./fields/valutazione"
 import type { SectionId } from "./settingsSectionList"
 
 export type { FieldDef, FieldKind } from "./fields/builders"
@@ -25,13 +26,14 @@ export {
 
 export const FIELDS: FieldDef[] = [
   ...GENERALE_FIELDS,
-  ...SICUREZZA_FIELDS,
-  ...AI_FIELDS,
-  ...SISTEMA_FIELDS,
   ...RICERCA_FIELDS,
+  ...VALUTAZIONE_FIELDS,
   ...CANDIDATURE_FIELDS,
-  ...CONNETTORI_FIELDS,
   ...NOTIFICHE_FIELDS,
+  ...AI_FIELDS,
+  ...SICUREZZA_FIELDS,
+  ...SISTEMA_FIELDS,
+  ...REGISTRO_FIELDS,
   ...AVANZATE_FIELDS,
 ]
 

@@ -43,6 +43,7 @@ def test_confirmed_switch_off_writes_audit(client: TestClient, superuser_token_h
     rows = db.exec(select(Audit).where(Audit.what == "interruttore")).all()
     assert len(rows) == before + 1
     assert rows[-1].detail == {"interruttore": "respect_robots", "valore": False}
+    assert rows[-1].who and "@" not in rows[-1].who
     db.expire_all()
     assert limits(db).respect_robots is False
 

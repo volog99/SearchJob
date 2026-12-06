@@ -1,3 +1,4 @@
+import copy
 from typing import Any
 
 from sqlalchemy.exc import IntegrityError
@@ -36,10 +37,12 @@ def _merge(old: dict[str, Any], new: dict[str, Any]) -> dict[str, Any]:
     return out
 
 
-def update_settings(session: Session, changes: dict[str, Any]) -> AppSettings:
-    """Aggiorna solo i campi inviati; `None` riporta un campo al suo predefinito. I dizionari si uniscono."""
+def update_settings(session: Session, changes: dict[str, Any], who: str = "SearchJob", log: bool = True) -> AppSettings:
+    """Aggiorna solo i campi inviati; `None` riporta un campo al suo predefinito. I dizionari si uniscono.
+    Ogni voce cambiata va nel registro delle modifiche (F51)."""
     current = ensure_settings(session)
     defaults = AppSettings()
+    before = {key: copy.deepcopy(getattr(current, key)) for key in changes}
     for key, value in changes.items():
         if value is None:
             value = getattr(defaults, key)
@@ -49,4 +52,9 @@ def update_settings(session: Session, changes: dict[str, Any]) -> AppSettings:
     session.add(current)
     session.commit()
     session.refresh(current)
+    if log:
+        from searchjob.settings.changes import record
+
+        record(session, before, current, list(changes), who)
+        session.refresh(current)
     return current

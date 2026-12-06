@@ -1,6 +1,8 @@
 // Date e orari per l'utente: sempre in italiano e nell'ora di Roma (regola 57).
 // Il server salva in UTC; SQLite rende gli orari senza fuso, che vanno letti come UTC (non come ora locale).
 
+import { type DateFormat, readDateFormat } from "./dateFormat"
+
 const HAS_ZONE = /(Z|[+-]\d{2}:?\d{2})$/i
 
 /** Orario del server → Date: senza fuso = UTC. */
@@ -22,7 +24,11 @@ const DATE_TIME = new Intl.DateTimeFormat("it-IT", {
 /** «14/11/2026, 10:30» nell'ora di Roma; un testo non leggibile resta com'è. */
 export function formatDateTime(iso: string): string {
   const d = serverDate(iso)
-  return Number.isNaN(d.getTime()) ? iso : DATE_TIME.format(d)
+  if (Number.isNaN(d.getTime())) return iso
+  const format = readDateFormat()
+  if (format === "numerico") return DATE_TIME.format(d)
+  const p = romeParts(d)
+  return `${chosenDay(p.day, format)}, ${p.time}`
 }
 
 const DATE = new Intl.DateTimeFormat("it-IT", {
@@ -35,7 +41,18 @@ const DATE = new Intl.DateTimeFormat("it-IT", {
 /** «24/11/2026» nel giorno di Roma; un testo non leggibile resta com'è. */
 export function formatDate(iso: string): string {
   const d = serverDate(iso)
-  return Number.isNaN(d.getTime()) ? iso : DATE.format(d)
+  if (Number.isNaN(d.getTime())) return iso
+  const format = readDateFormat()
+  return format === "numerico"
+    ? DATE.format(d)
+    : chosenDay(romeParts(d).day, format)
+}
+
+/** Giorno «2026-12-03» scritto nel formato scelto (esteso: «3 dic 2026»). */
+function chosenDay(day: string, format: DateFormat): string {
+  if (format === "iso") return day
+  const [y, m, d] = day.split("-").map(Number)
+  return `${d} ${MONTHS_IT[m - 1].slice(0, 3)} ${y}`
 }
 
 export const looksLikeDateTime = (text: string) =>
