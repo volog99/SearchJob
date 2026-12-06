@@ -93,6 +93,7 @@ def test_export_has_no_keys_or_personal_data_and_import_previews_then_applies(
     exported = client.get(f"{API}/export", headers=h).json()
     assert exported["score_threshold"] == 9
     assert not {"id", "onboarding_done", "places_usage"} & set(exported)
+    assert settings.FIRST_SUPERUSER not in str(exported)
     _put(client, h, {"score_threshold": 5})
     preview = client.post(f"{API}/import", json={"values": exported, "apply": False}, headers=h).json()
     assert {"key": "score_threshold", "before": 5, "after": 9} in [

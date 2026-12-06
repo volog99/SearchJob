@@ -143,7 +143,11 @@ export default function ValutazioneSection({ admin }: { admin: boolean }) {
   const threshold = data?.score_threshold
   return (
     <>
-      <Card title="Soglia" data-group="Soglia">
+      <Card
+        title="Soglia"
+        data-group="Soglia"
+        className="border-t-2 border-t-success"
+      >
         <span id="campo-score_threshold" />
         <div className="grid gap-3 px-5">
           <div className="text-sm font-medium">
@@ -163,6 +167,12 @@ export default function ValutazioneSection({ admin }: { admin: boolean }) {
             È un valore solo, lo stesso di Preferenze: se lo cambi qui cambia
             anche lì.
           </p>
+          <Link
+            to="/annunci"
+            className="text-sm font-medium underline-offset-4 hover:underline md:justify-self-end"
+          >
+            Vedi gli annunci sopra la soglia
+          </Link>
         </div>
       </Card>
       <Card title="Criteri e pesi" data-group="Criteri e pesi">

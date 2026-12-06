@@ -1,5 +1,6 @@
 import { useMutation } from "@tanstack/react-query"
 import { useRef, useState } from "react"
+import { toast } from "sonner"
 
 import { BackupService } from "@/client"
 import DisabledHint from "@/components/Common/DisabledHint"
@@ -23,6 +24,12 @@ import { Label } from "@/components/ui/label"
 import useActiveProfile, { setActiveProfile } from "@/hooks/useActiveProfile"
 import useAuth from "@/hooks/useAuth"
 import { askBeforeClose, setAskBeforeClose } from "@/lib/confirmClose"
+import {
+  DATE_FORMATS,
+  type DateFormat,
+  readDateFormat,
+  saveDateFormat,
+} from "@/lib/dateFormat"
 import { romeDay } from "@/lib/dates"
 import { saveBlob } from "@/lib/download"
 import { setShortcutsEnabled, shortcutsEnabled } from "@/lib/shortcuts"
@@ -188,7 +195,17 @@ function ActiveProfile() {
         aria-label="Profilo in uso"
         className="h-9 w-full max-w-md cursor-pointer rounded-md border bg-background px-2 text-sm"
         value={active?.id ?? ""}
-        onChange={(e) => setActiveProfile(e.target.value)}
+        onChange={(e) => {
+          const next = profiles.find((p) => p.id === e.target.value)
+          const before = active
+          setActiveProfile(e.target.value)
+          toast(`Profilo: ${profileLabel(before)} → ${profileLabel(next)}`, {
+            action: {
+              label: "Annulla",
+              onClick: () => before?.id && setActiveProfile(before.id),
+            },
+          })
+        }}
       >
         {profiles.map((p) => (
           <option key={p.id} value={p.id ?? ""}>
@@ -199,6 +216,35 @@ function ActiveProfile() {
       <span className="text-xs text-muted-foreground">
         Con questo profilo cerchi e ti candidi; si cambia anche dalla barra
         laterale.
+      </span>
+    </div>
+  )
+}
+
+/** Come si scrivono le date in tutta l'app; vale da subito nelle pagine che apri, in questo browser. */
+function DateFormatPicker() {
+  const [format, setFormat] = useState<DateFormat>(readDateFormat)
+  return (
+    <div className="flex flex-col gap-1.5">
+      <Label htmlFor="formato-date">Formato delle date</Label>
+      <select
+        id="formato-date"
+        className="h-9 w-full max-w-md cursor-pointer rounded-md border bg-background px-2 text-sm"
+        value={format}
+        onChange={(e) => {
+          const next = e.target.value as DateFormat
+          saveDateFormat(next)
+          setFormat(next)
+        }}
+      >
+        {DATE_FORMATS.map((f) => (
+          <option key={f.id} value={f.id}>
+            {f.label}
+          </option>
+        ))}
+      </select>
+      <span className="text-xs text-muted-foreground">
+        Vale da subito nelle pagine che apri, in questo browser.
       </span>
     </div>
   )
@@ -303,6 +349,7 @@ export default function GeneralSection({ admin }: { admin: boolean }) {
             Per ora l'app è solo in italiano.
           </span>
         </div>
+        <DateFormatPicker />
         <SaveFromSite />
       </SettingsGroup>
       <SettingsGroup
