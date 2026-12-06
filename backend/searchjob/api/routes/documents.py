@@ -13,11 +13,16 @@ from searchjob.api.deps import CurrentUser, SessionDep
 from searchjob.core import clock, tasks
 from searchjob.core.files import read_file
 from searchjob.core.vault import VaultLocked
-from searchjob.documents import consent, vision
+from searchjob.documents import consent, layout, vision
 from searchjob.documents.extract import extract_text
 from searchjob.documents.identity import merge_front_back_pdf
 from searchjob.documents.ingest import MANUAL_MESSAGE, cloud_only, ingest_many
-from searchjob.documents.manage import DocumentInUse, delete_document, linked_items
+from searchjob.documents.manage import (
+    DocumentInUse,
+    delete_document,
+    linked_fields,
+    linked_items,
+)
 from searchjob.documents.merge import images_to_pdf
 from searchjob.documents.models import CATEGORIES, Document
 from searchjob.documents.naming import archive_warnings
@@ -250,6 +255,41 @@ def text(document_id: uuid.UUID, session: SessionDep, user: CurrentUser) -> Docu
         raise HTTPException(415, str(exc))
     except Exception:  # noqa: BLE001 - file rovinato: l'anteprima lo dice, il resto continua
         raise HTTPException(422, "Il testo di questo file non si può mostrare: prova a scaricarlo")
+
+
+class ReadingOut(layout.ReadingPage):
+    fields: list[layout.FoundField]
+
+
+@router.get("/documents/{document_id}/reading", response_model=ReadingOut)
+def reading(document_id: uuid.UUID, session: SessionDep, user: CurrentUser, page: int = 0) -> ReadingOut:
+    """Lettura animata (F36): le parole di una pagina con la posizione e i dati del profilo che ne vengono. Calcolata
+    al momento sul PC, mai salvata né mandata a un'AI."""
+    doc = _owned_doc(session, user, document_id)
+    data = _read(doc, "vedere il documento")
+    try:
+        result = layout.read_page(data, doc.original_name, page)
+    except layout.NoSuchPage as exc:
+        raise HTTPException(404, str(exc))
+    except layout.NoLayout as exc:
+        raise HTTPException(415, str(exc))
+    profile = session.get(Profile, doc.profile_id)
+    fields = layout.find_fields(result.words, linked_fields(profile.sheet if profile else None, doc.id))
+    return ReadingOut(**result.model_dump(), fields=fields)
+
+
+@router.get("/documents/{document_id}/page-image")
+def page_image(document_id: uuid.UUID, session: SessionDep, user: CurrentUser, page: int = 0) -> Response:
+    """La pagina come immagine per la lettura animata: resta nel browser locale, mai all'AI."""
+    doc = _owned_doc(session, user, document_id)
+    data = _read(doc, "vedere il documento")
+    try:
+        jpg = layout.page_image(data, doc.original_name, page)
+    except layout.NoSuchPage as exc:
+        raise HTTPException(404, str(exc))
+    except layout.NoLayout as exc:
+        raise HTTPException(415, str(exc))
+    return Response(jpg, media_type="image/jpeg", headers={"Cache-Control": "no-store"})
 
 
 class LinkedItem(BaseModel):

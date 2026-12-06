@@ -30,6 +30,13 @@ def _label(section: str, item: dict[str, Any]) -> str:
     return " — ".join(p for p in parts if p) or "voce senza nome"
 
 
+FIELD_LABELS = {  # solo i testi brevi della voce, come li chiama l'utente (lettura animata, F36)
+    "nome": "Corso", "ente": "Ente", "data": "Data", "scadenza": "Scadenza", "durata": "Durata", "esito": "Esito",
+    "numero": "Numero", "name": "Nome", "position": "Ruolo", "location": "Luogo", "startDate": "Dal", "endDate": "Al",
+    "institution": "Istituto", "studyType": "Titolo", "area": "Indirizzo", "language": "Lingua", "fluency": "Livello",
+    "issuer": "Ente", "date": "Data"}
+
+
 def _from(item: Any, doc_id: uuid.UUID) -> bool:
     return isinstance(item, dict) and str((item.get("source") or {}).get("document_id")) == str(doc_id)
 
@@ -39,6 +46,17 @@ def linked_items(sheet: dict[str, Any] | None, doc_id: uuid.UUID) -> list[dict[s
     sheet = sheet or {}
     return [{"section": section, "index": i, "label": _label(section, item)}
             for section in SECTIONS for i, item in enumerate(sheet.get(section) or []) if _from(item, doc_id)]
+
+
+def linked_fields(sheet: dict[str, Any] | None, doc_id: uuid.UUID) -> list[tuple[str, str]]:
+    """(etichetta, valore) dei campi della scheda venuti da questo documento, da cercare sulla pagina."""
+    out: list[tuple[str, str]] = []
+    for section in SECTIONS:
+        for item in (sheet or {}).get(section) or []:
+            if _from(item, doc_id):
+                out += [(label, v.strip()) for key, label in FIELD_LABELS.items()
+                        if isinstance(v := item.get(key), str) and v.strip()]
+    return out
 
 
 def _clean_sheet(sheet: dict[str, Any], doc_id: uuid.UUID, keep_data: bool) -> dict[str, Any]:
