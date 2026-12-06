@@ -15,7 +15,11 @@ import PrefsActions from "@/components/Preferences/PrefsActions"
 import RolesSection from "@/components/Preferences/RolesSection"
 import SalaryPlaceSection from "@/components/Preferences/SalaryPlaceSection"
 import usePrefsDraft from "@/components/Preferences/usePrefsDraft"
-import WorkPlaceSection from "@/components/Preferences/WorkPlaceSection"
+import {
+  LevelSection,
+  RemoteSection,
+} from "@/components/Preferences/WorkPlaceSection"
+import ZoneSection from "@/components/Preferences/ZoneSection"
 import { minMaxError } from "@/components/Settings/numberInput"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import useActiveProfile from "@/hooks/useActiveProfile"
@@ -68,7 +72,7 @@ function PreferenzePage() {
     // prima i dati, poi il modulo: ciò che si scrive non viene cancellato dal caricamento
     return <PageLoading />
   return (
-    <div className="flex max-w-[760px] flex-col gap-5">
+    <div className="flex flex-col gap-5">
       <PageHeader
         title="Preferenze di ricerca"
         subtitle="Tutto è facoltativo. Un campo vuoto significa «nessun limite»."
@@ -103,24 +107,32 @@ function PreferenzePage() {
         profilo. Le esclusioni scartano sempre l'annuncio; tutto il resto alza o
         abbassa solo il punteggio.
       </p>
-      <RolesSection prefs={prefs} set={set} />
-      <SalaryPlaceSection prefs={prefs} set={set} />
-      <WorkPlaceSection prefs={prefs} set={set} />
-      <CommuteSection prefs={prefs} set={set} />
-      <Card>
-        <CardHeader>
-          <CardTitle>Sostegni al reddito</CardTitle>
-        </CardHeader>
-        <CardContent className="text-sm">
-          NASpI e ADI: scadenze, convocazioni e registro delle attività sono
-          nella pagina{" "}
-          <Link to="/obblighi" className="underline">
-            Obblighi
-          </Link>
-          . Restano solo su questo computer.
-        </CardContent>
-      </Card>
-      <ContractSection prefs={prefs} set={set} />
+      <div className="grid grid-cols-1 items-start gap-4 xl:grid-cols-2 [&>*]:min-w-0">
+        <div className="flex flex-col gap-4">
+          <RolesSection prefs={prefs} set={set} />
+          <ZoneSection prefs={prefs} set={set} />
+          <RemoteSection prefs={prefs} set={set} />
+          <CommuteSection prefs={prefs} set={set} />
+        </div>
+        <div className="flex flex-col gap-4">
+          <ContractSection prefs={prefs} set={set} />
+          <SalaryPlaceSection prefs={prefs} set={set} />
+          <LevelSection prefs={prefs} set={set} />
+          <Card>
+            <CardHeader>
+              <CardTitle>Sostegni al reddito</CardTitle>
+            </CardHeader>
+            <CardContent className="text-sm">
+              NASpI e ADI: scadenze, convocazioni e registro delle attività sono
+              nella pagina{" "}
+              <Link to="/obblighi" className="underline">
+                Obblighi
+              </Link>
+              . Restano solo su questo computer.
+            </CardContent>
+          </Card>
+        </div>
+      </div>
       <OtherFilters prefs={prefs} set={set} profileId={id} />
     </div>
   )

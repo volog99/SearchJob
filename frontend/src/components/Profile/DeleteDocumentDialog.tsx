@@ -55,6 +55,7 @@ export default function DeleteDocumentDialog({
           // già sparito (404): niente da dire; ogni altro errore torna a chi ha chiamato
           if (res.error && res.response?.status !== 404) throw res.error
         },
+        keepalive: { url: `/api/v1/documents/${id}?keep_data=${keep}` },
         onError: (e) => showErrorToast(errorText(e)),
         onSettled: () => refreshProfile(queryClient, profileId),
       })

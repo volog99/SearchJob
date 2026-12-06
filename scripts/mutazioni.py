@@ -54,6 +54,9 @@ GUARDS = [
     Guard("8", "searchjob/profiles/models.py",
           "(profile.owner_id != user.id and not user.is_superuser)", "False",
           "tests/api/routes/test_profiles.py::test_user_cannot_read_other_users_profile"),
+    Guard("errori-ridisegno R7", "searchjob/profiles/models.py",  # nascondi/ripristina un suggerimento altrui
+          "(profile.owner_id != user.id and not user.is_superuser)", "False",
+          "tests/profiles/test_improvements.py::test_via_route_empty_profile_and_dismiss"),
     Guard("48", "searchjob/jobs/salary.py",
           "if exempt and income <= exempt:", "income -= exempt\n    if exempt and income <= 0:",
           "tests/jobs/test_salary.py::test_comune_rate_and_previous_year_fallback"),

@@ -1,11 +1,12 @@
-// Preferenze: dove si lavora (sede, ibrido, remoto), estero, livello e valuta (F42, C31, C32, C83, C84).
+// Preferenze: modo di lavorare (sede, ibrido, remoto), lavoro da remoto e all'estero, livello (F42, C31, C32, C83, C84).
 // Tutto facoltativo: un campo vuoto significa «nessun limite». I campi dipendenti compaiono solo se servono.
+// Un dato ha un posto solo: «Dove vuoi lavorare» sta in `ZoneSection` (con la zona), il resto del remoto qui.
 import type { Preferences } from "@/client"
 import { NumberField } from "@/components/Preferences/CommuteSection"
+import { Chips } from "@/components/Preferences/PrefsFields"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import { romeDay } from "@/lib/dates"
 
 type Mode = "sede" | "ibrido" | "remoto"
 type Hiring = "dipendente" | "estera" | "b2b"
@@ -27,41 +28,9 @@ export const LEVELS: [Level, string][] = [
   ["senior", "Senior"],
 ]
 
-function Toggle<T extends string>({
-  legend,
-  options,
-  value,
-  onChange,
-}: {
-  legend: string
-  options: [T, string][]
-  value: T[]
-  onChange: (v: T[]) => void
-}) {
-  return (
-    <fieldset className="flex flex-wrap gap-2">
-      <legend className="mb-1 text-sm font-medium">{legend}</legend>
-      {options.map(([key, label]) => (
-        <label
-          key={key}
-          className="flex min-h-9 cursor-pointer items-center gap-2 rounded-[4px] border px-3 text-[13px] text-foreground-secondary transition-colors duration-150 has-[:checked]:border-primary has-[:checked]:bg-primary-soft has-[:checked]:text-foreground"
-        >
-          <input
-            type="checkbox"
-            checked={value.includes(key)}
-            onChange={(e) =>
-              onChange(
-                e.target.checked
-                  ? [...value, key]
-                  : value.filter((x) => x !== key),
-              )
-            }
-          />
-          {label}
-        </label>
-      ))}
-    </fieldset>
-  )
+type SectionProps = {
+  prefs: Preferences
+  set: (patch: Partial<Preferences>) => void
 }
 
 /** Elenco di nomi scritto con le virgole («Germania, Spagna»): il testo resta com'è finché si scrive. */
@@ -83,6 +52,8 @@ function CsvField({
       <Label htmlFor={id}>{label}</Label>
       <Input
         id={id}
+        // il testo si rilegge solo se il valore salvato cambia da fuori (preferenze arrivate in ritardo)
+        key={value.join(", ")}
         defaultValue={value.join(", ")}
         placeholder={hint}
         onBlur={(e) =>
@@ -98,139 +69,126 @@ function CsvField({
   )
 }
 
-export default function WorkPlaceSection({
-  prefs,
-  set,
-}: {
-  prefs: Preferences
-  set: (patch: Partial<Preferences>) => void
-}) {
+/** «Dove vuoi lavorare» (pastiglie) e, se ibrido, i giorni in ufficio. */
+export function WorkModes({ prefs, set }: SectionProps) {
   const modes = (prefs.work_modes ?? []) as Mode[]
-  const hiring = (prefs.hiring_types ?? []) as Hiring[]
-  const remote = modes.includes("remoto")
   return (
-    <Card data-testid="dove-si-lavora">
+    <div className="flex flex-col gap-3">
+      <Chips
+        legend="Dove vuoi lavorare"
+        options={WORK_MODES}
+        value={modes}
+        onChange={(v) => set({ work_modes: v })}
+      />
+      <p className="text-xs text-muted-foreground">
+        Nessuna scelta = va bene ogni modo, senza punti in più o in meno.
+        {modes.includes("remoto")
+          ? ""
+          : " Con «Da remoto» compaiono fuso, paesi e contratti esteri."}
+      </p>
+      {modes.includes("ibrido") && (
+        <NumberField
+          id="giorni-ufficio"
+          label="Giorni in ufficio al massimo"
+          hint="es. 2"
+          min={0}
+          max={5}
+          value={prefs.office_days_max}
+          onChange={(v) => set({ office_days_max: v })}
+        />
+      )}
+    </div>
+  )
+}
+
+/** Lavoro da remoto e all'estero: compare solo se si sceglie «Da remoto». */
+export function RemoteSection({ prefs, set }: SectionProps) {
+  const modes = (prefs.work_modes ?? []) as Mode[]
+  if (!modes.includes("remoto")) return null
+  return (
+    <Card data-testid="lavoro-remoto">
       <CardHeader>
-        <CardTitle>Dove e come lavori</CardTitle>
+        <CardTitle>Lavoro da remoto e all'estero</CardTitle>
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
-        <p className="text-xs text-muted-foreground">
-          Nessuna casella = va bene ogni modo. Tutto facoltativo.
-        </p>
-        <Toggle
-          legend="Dove vuoi lavorare"
-          options={WORK_MODES}
-          value={modes}
-          onChange={(v) => set({ work_modes: v })}
+        <NumberField
+          id="fuso-massimo"
+          label="Differenza di fuso massima (ore)"
+          hint="es. 3"
+          min={0}
+          max={12}
+          value={prefs.tz_diff_max}
+          onChange={(v) => set({ tz_diff_max: v })}
         />
-        {modes.includes("ibrido") && (
-          <NumberField
-            id="giorni-ufficio"
-            label="Giorni in ufficio al massimo"
-            hint="es. 2"
-            min={0}
-            max={5}
-            value={prefs.office_days_max}
-            onChange={(v) => set({ office_days_max: v })}
-          />
-        )}
-        {remote && (
-          <>
-            <NumberField
-              id="fuso-massimo"
-              label="Differenza di fuso massima (ore)"
-              hint="es. 3"
-              min={0}
-              max={12}
-              value={prefs.tz_diff_max}
-              onChange={(v) => set({ tz_diff_max: v })}
-            />
-            <CsvField
-              id="paesi-azienda"
-              label="Paesi dell'azienda"
-              hint="es. Germania, Spagna (vuoto = tutti)"
-              value={prefs.countries ?? []}
-              onChange={(v) => set({ countries: v })}
-            />
-            <CsvField
-              id="paesi-in-regola"
-              label="Dove puoi lavorare in regola"
-              hint="es. Italia, Germania"
-              value={prefs.legal_countries ?? []}
-              onChange={(v) => set({ legal_countries: v })}
-            />
-            <Toggle
-              legend="Tipi di assunzione"
-              options={HIRING}
-              value={hiring}
-              onChange={(v) => set({ hiring_types: v })}
-            />
-          </>
-        )}
-        {hiring.includes("b2b") && (
-          <NumberField
-            id="soglia-iva"
-            label="Soglia della partita IVA (€ l'anno)"
-            hint="es. 85000"
-            min={0}
-            value={prefs.vat_threshold}
-            onChange={(v) => set({ vat_threshold: v })}
-          />
-        )}
-        <div className="flex flex-col gap-1">
-          <Label htmlFor="livello">Livello</Label>
-          <select
-            id="livello"
-            className="h-9 w-48 rounded-md border bg-background px-2 text-sm"
-            value={prefs.level ?? ""}
-            onChange={(e) =>
-              set({ level: (e.target.value || null) as Level | null })
-            }
-          >
-            <option value="">Qualsiasi</option>
-            {LEVELS.map(([key, label]) => (
-              <option key={key} value={key}>
-                {label}
-              </option>
-            ))}
-          </select>
-        </div>
-        <div className="flex flex-wrap gap-4">
-          <div className="flex flex-col gap-1">
-            <Label htmlFor="valuta">Valuta degli stipendi</Label>
-            <Input
-              id="valuta"
-              className="w-28"
-              maxLength={3}
-              placeholder="EUR"
-              value={prefs.currency ?? ""}
-              onChange={(e) =>
-                set({
-                  currency: /^[A-Za-z]{3}$/.test(e.target.value)
-                    ? e.target.value.toUpperCase()
-                    : null,
-                })
-              }
-            />
-          </div>
-          {prefs.currency && prefs.currency !== "EUR" && (
-            <NumberField
-              id="cambio"
-              label={`Cambio (€ per 1 ${prefs.currency})`}
-              hint="es. 0,92"
-              min={0.0001}
-              value={prefs.fx_rate}
-              onChange={(v) =>
-                set({ fx_rate: v, fx_date: v ? romeDay(new Date()) : null })
-              }
-            />
-          )}
-        </div>
-        {prefs.currency && prefs.fx_rate && prefs.fx_date && (
-          <p className="text-xs text-muted-foreground">
-            Cambio scritto da te il {prefs.fx_date}: non si aggiorna da solo.
-          </p>
-        )}
+        <CsvField
+          id="paesi-azienda"
+          label="Paesi dell'azienda"
+          hint="es. Germania, Spagna (vuoto = tutti)"
+          value={prefs.countries ?? []}
+          onChange={(v) => set({ countries: v })}
+        />
+        <CsvField
+          id="paesi-in-regola"
+          label="Dove puoi lavorare in regola"
+          hint="es. Italia, Germania"
+          value={prefs.legal_countries ?? []}
+          onChange={(v) => set({ legal_countries: v })}
+        />
+        <Chips
+          legend="Tipi di assunzione"
+          options={HIRING}
+          value={(prefs.hiring_types ?? []) as Hiring[]}
+          onChange={(v) => set({ hiring_types: v })}
+        />
+      </CardContent>
+    </Card>
+  )
+}
+
+/** Soglia della partita IVA: serve solo se la partita IVA è tra i modi di assunzione o i contratti accettati. */
+export function VatThreshold({ prefs, set }: SectionProps) {
+  const hiring = (prefs.hiring_types ?? []) as Hiring[]
+  const contracts = prefs.contracts ?? []
+  if (!hiring.includes("b2b") && !contracts.includes("Partita IVA")) return null
+  return (
+    <NumberField
+      id="soglia-iva"
+      label="Soglia della partita IVA (€ l'anno)"
+      hint="es. 85000"
+      min={0}
+      value={prefs.vat_threshold}
+      onChange={(v) => set({ vat_threshold: v })}
+    />
+  )
+}
+
+export function LevelSection({ prefs, set }: SectionProps) {
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>Livello</CardTitle>
+      </CardHeader>
+      <CardContent className="flex flex-col gap-1">
+        <Label htmlFor="livello">Livello</Label>
+        <select
+          id="livello"
+          className="h-9 w-48 rounded-md border bg-background px-2 text-sm"
+          value={prefs.level ?? ""}
+          onChange={(e) =>
+            set({ level: (e.target.value || null) as Level | null })
+          }
+        >
+          <option value="">Qualsiasi</option>
+          {LEVELS.map(([key, label]) => (
+            <option key={key} value={key}>
+              {label}
+            </option>
+          ))}
+        </select>
+        <span className="text-xs text-muted-foreground">
+          Vuoto: tutti i livelli. Un annuncio di un altro livello perde punti,
+          non sparisce.
+        </span>
       </CardContent>
     </Card>
   )

@@ -1,7 +1,11 @@
 // F35: elimina con Annulla. La cancellazione vera parte solo a fine attesa; Annulla la ferma; un 404 non è un errore.
 import { describe, expect, test } from "bun:test"
 
-import { isPendingDelete, scheduleDelete } from "../../src/lib/pendingDelete"
+import {
+  flushOnPageHide,
+  isPendingDelete,
+  scheduleDelete,
+} from "../../src/lib/pendingDelete"
 
 type Action = { label: string; onClick: () => void }
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms))
@@ -73,5 +77,65 @@ describe("elimina con Annulla", () => {
     expect(isPendingDelete("d")).toBe(false)
     expect(gone.errors).toHaveLength(0)
     expect(gone.settled).toEqual(["riletto"])
+  })
+})
+
+describe("elimina con Annulla: dopo la partenza e alla chiusura della pagina", () => {
+  test("Annulla dopo che la cancellazione è partita non fa tornare l'elemento", async () => {
+    let finish: () => void = () => {}
+    const dismissed: string[] = []
+    const settled: string[] = []
+    let action: Action | undefined
+    scheduleDelete({
+      id: "f",
+      title: "Documento eliminato",
+      run: () => new Promise<void>((r) => (finish = r)),
+      delay: 20,
+      notify: (_t, opts) => {
+        action = opts.action
+      },
+      dismissNotice: (id) => dismissed.push(id),
+      onSettled: () => settled.push("riletto"),
+    })
+    await wait(60)
+    expect(dismissed).toEqual(["elimina-f"]) // il messaggio sparisce quando la cancellazione parte
+    action?.onClick() // Annulla troppo tardi: ignorato
+    expect(isPendingDelete("f")).toBe(true)
+    expect(settled).toEqual([])
+    finish()
+    await wait(20)
+    expect(isPendingDelete("f")).toBe(false)
+    expect(settled).toEqual(["riletto"])
+  })
+
+  test("pagina chiusa: la richiesta parte con keepalive e Annulla non la ferma", async () => {
+    const calls: { url: string; init: RequestInit }[] = []
+    let action: Action | undefined
+    scheduleDelete({
+      id: "g",
+      title: "Documento eliminato",
+      run: async () => {},
+      delay: 5000,
+      notify: (_t, opts) => {
+        action = opts.action
+      },
+      dismissNotice: () => {},
+      keepalive: { url: "/api/v1/documents/g?keep_data=true" },
+      fetcher: (async (url: string, init: RequestInit) => {
+        calls.push({ url, init })
+        return new Response(null, { status: 204 })
+      }) as unknown as typeof fetch,
+    })
+    flushOnPageHide()
+    expect(calls).toHaveLength(1)
+    expect(calls[0].url).toContain("/api/v1/documents/g?keep_data=true")
+    expect(calls[0].init.keepalive).toBe(true)
+    expect(calls[0].init.method).toBe("DELETE")
+    action?.onClick()
+    expect(isPendingDelete("g")).toBe(true) // già partita: Annulla non la ferma
+    flushOnPageHide()
+    expect(calls).toHaveLength(1) // una sola richiesta
+    await wait(10)
+    expect(isPendingDelete("g")).toBe(false)
   })
 })

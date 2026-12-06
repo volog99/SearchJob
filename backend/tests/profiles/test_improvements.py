@@ -46,17 +46,32 @@ def test_via_route_empty_profile_and_dismiss(client: TestClient, superuser_token
     pid = client.post(f"{API}/profiles/", json={"name": f"Sugg API {uuid.uuid4().hex[:12]}"}, headers=h).json()["id"]
     res = client.get(f"{API}/profiles/{pid}/improvements", headers=h)
     assert res.status_code == 200
-    items = res.json()  # profilo vuoto: non rompe, al massimo dice che il CV è vuoto
+    items = res.json()  # profilo vuoto: non rompe, almeno dice che il CV è vuoto
+    assert items  # senza questa riga la parte su dismiss e restore non girerebbe mai
     assert all(i["title"] and i["why"] for i in items)
-    if items:
-        first = items[0]["id"]
-        assert client.post(f"{API}/profiles/{pid}/improvements/dismiss", json={"id": first}, headers=h).status_code == 200
-        assert first not in [i["id"] for i in client.get(f"{API}/profiles/{pid}/improvements", headers=h).json()]
-        assert client.post(f"{API}/profiles/{pid}/improvements/restore", json={"id": first}, headers=h).status_code == 200
-        assert first in [i["id"] for i in client.get(f"{API}/profiles/{pid}/improvements", headers=h).json()]
-    assert client.get(f"{API}/profiles/{pid}/improvements", headers=normal_user_token_headers).status_code == 404
-    assert client.post(f"{API}/profiles/{pid}/improvements/dismiss", json={"id": "x"},
-                       headers=normal_user_token_headers).status_code == 404
+    assert all("annunc" not in i["weight_text"] for i in items if i["kind"] == "cv")  # il CV non dipende dagli annunci
+    first = items[0]["id"]
+    assert client.post(f"{API}/profiles/{pid}/improvements/dismiss", json={"id": first}, headers=h).status_code == 200
+    assert first not in [i["id"] for i in client.get(f"{API}/profiles/{pid}/improvements", headers=h).json()]
+    assert client.post(f"{API}/profiles/{pid}/improvements/restore", json={"id": first}, headers=h).status_code == 200
+    assert first in [i["id"] for i in client.get(f"{API}/profiles/{pid}/improvements", headers=h).json()]
+    other = normal_user_token_headers
+    assert client.get(f"{API}/profiles/{pid}/improvements", headers=other).status_code == 404
+    assert client.post(f"{API}/profiles/{pid}/improvements/dismiss", json={"id": first}, headers=other).status_code == 404
+    assert client.post(f"{API}/profiles/{pid}/improvements/restore", json={"id": first}, headers=other).status_code == 404
+    # un id che non è tra i suggerimenti correnti non si scrive in `learned`
+    bad = client.post(f"{API}/profiles/{pid}/improvements/dismiss", json={"id": "inventato"}, headers=h)
+    assert bad.status_code == 422
+
+
+def test_title_acronyms_are_case_insensitive_and_dismissed_list_is_capped(db: Session) -> None:
+    assert improvements.title_of("Sap") == "SAP" and improvements.title_of("Patente c") == "Patente C"
+    p = _profile(db)
+    ids = [f"cv:x:{i}" for i in range(improvements.MAX_OFF + 20)]
+    for i in ids:
+        improvements.dismiss(db, p, i, known=ids)
+    off = improvements.dismissed(p)
+    assert len(off) == improvements.MAX_OFF and off[-1] == ids[-1]  # restano le più recenti
 
 
 def test_recurring_gap_becomes_course_and_heaviest_first(db: Session) -> None:
@@ -78,8 +93,9 @@ def test_cv_dates_do_not_change_score_and_dismiss_is_per_profile(db: Session) ->
     a, b = _profile(db, sheet), _profile(db, sheet)
     dates = [i for i in _build(db, a) if i.kind == "cv"]
     assert dates and dates[0].weight == "nessuno" and dates[0].action == "scheda"
-    improvements.dismiss(db, a, dates[0].id)
-    improvements.dismiss(db, a, dates[0].id)  # due volte: una sola voce
+    known = [i.id for i in _build(db, a)]
+    improvements.dismiss(db, a, dates[0].id, known=known)
+    improvements.dismiss(db, a, dates[0].id, known=known)  # due volte: una sola voce
     assert dates[0].id not in [i.id for i in _build(db, a)]
     assert dates[0].id in [i.id for i in _build(db, b)]
     assert a.learned["suggestions_off"].count(dates[0].id) == 1

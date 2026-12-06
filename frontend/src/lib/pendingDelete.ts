@@ -6,7 +6,12 @@ import { toast } from "sonner"
 
 export const UNDO_MS = 8000
 
-type Job = { timer: ReturnType<typeof setTimeout>; fire: () => void }
+type Job = {
+  timer: ReturnType<typeof setTimeout>
+  fire: () => void
+  hide: () => void // pagina chiusa: la richiesta parte subito
+  started: boolean // la cancellazione è già partita: Annulla non serve più
+}
 const jobs = new Map<string, Job>()
 const listeners = new Set<() => void>()
 let snapshot: ReadonlySet<string> = new Set()
@@ -53,13 +58,31 @@ export function scheduleDelete(opts: {
   onError?: (error: unknown) => void
   delay?: number
   notify?: Notify
+  dismissNotice?: (noticeId: string) => void // toglie l'avviso con Annulla quando la cancellazione parte
+  /** Richiesta che sopravvive alla chiusura della pagina (fetch con keepalive); senza, alla chiusura parte `run`. */
+  keepalive?: { url: string }
+  fetcher?: typeof fetch
 }): void {
-  const { id, run, delay = UNDO_MS, notify = toast as unknown as Notify } = opts
+  const {
+    id,
+    run,
+    delay = UNDO_MS,
+    notify = toast as unknown as Notify,
+    dismissNotice = (n: string) => toast.dismiss(n),
+  } = opts
+  const noticeId = `elimina-${id}`
   if (jobs.has(id)) return // un secondo clic non fa partire due cancellazioni
+  const settle = () => {
+    jobs.delete(id)
+    publish()
+    opts.onSettled?.()
+  }
   const fire = () => {
     const job = jobs.get(id)
-    if (!job) return
+    if (!job || job.started) return
+    job.started = true
     clearTimeout(job.timer)
+    dismissNotice(noticeId)
     run()
       .catch((e: unknown) => {
         // già sparito (404): niente da dire; ogni altro errore lo mostra chi ha chiamato
@@ -67,35 +90,53 @@ export function scheduleDelete(opts: {
           ?.status
         if (status !== 404) opts.onError?.(e)
       })
-      .finally(() => {
-        jobs.delete(id)
-        publish()
-        opts.onSettled?.()
-      })
+      .finally(settle)
+  }
+  const hide = () => {
+    const job = jobs.get(id)
+    const { keepalive } = opts
+    if (!job || job.started || !keepalive) return fire()
+    job.started = true
+    clearTimeout(job.timer)
+    const base =
+      (import.meta as { env?: { VITE_API_URL?: string } }).env?.VITE_API_URL ??
+      ""
+    const token =
+      typeof localStorage === "undefined"
+        ? ""
+        : (localStorage.getItem("access_token") ?? "")
+    // axios usa XHR, che alla chiusura della pagina si interrompe: fetch con keepalive no
+    ;(opts.fetcher ?? fetch)(base + keepalive.url, {
+      method: "DELETE",
+      keepalive: true,
+      headers: { Authorization: `Bearer ${token}` },
+    })
+      .catch(() => undefined)
+      .finally(settle)
   }
   const timer = setTimeout(fire, delay)
-  jobs.set(id, { timer, fire })
+  jobs.set(id, { timer, fire, hide, started: false })
   publish()
   notify(opts.title, {
-    id: `elimina-${id}`,
+    id: noticeId,
     duration: delay,
     action: {
       label: "Annulla",
       onClick: () => {
         const job = jobs.get(id)
-        if (!job) return
+        if (!job || job.started) return // già partita: non si può più annullare
         clearTimeout(job.timer)
-        jobs.delete(id)
-        publish()
-        opts.onSettled?.()
+        settle()
       },
     },
   })
 }
 
+/** Pagina chiusa o ricaricata durante l'attesa: la cancellazione chiesta parte subito. */
+export function flushOnPageHide() {
+  for (const job of [...jobs.values()]) job.hide()
+}
+
 if (typeof window !== "undefined") {
-  // pagina chiusa o ricaricata durante l'attesa: la cancellazione chiesta parte subito
-  window.addEventListener("pagehide", () => {
-    for (const job of [...jobs.values()]) job.fire()
-  })
+  window.addEventListener("pagehide", flushOnPageHide)
 }

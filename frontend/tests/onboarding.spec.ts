@@ -43,7 +43,7 @@ test("completa wizard saltando provider e cv arriva al profilo", async ({
   await page.getByRole("button", { name: "Continua" }).click()
   await expect(page.getByText("Passo 5 di 5: Il tuo CV")).toBeVisible()
   await page.getByRole("button", { name: "Salta" }).click()
-  await expect(page.getByRole("heading", { name, exact: true })).toBeVisible()
+  await expect(page.getByTestId("profilo-nome")).toHaveText(name)
 })
 
 test("con un modello da scegliere il giro chiede con quale AI leggere foto e siti", async ({

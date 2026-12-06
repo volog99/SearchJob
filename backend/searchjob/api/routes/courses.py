@@ -6,7 +6,7 @@ from typing import Any
 
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
-from sqlmodel import col, select
+from sqlmodel import Session, col, select
 
 from searchjob.ai.runner import AllModelsFailed
 from searchjob.api.deps import CurrentUser, SessionDep
@@ -16,7 +16,7 @@ from searchjob.courses.search import CoursesOut, search
 from searchjob.cv import quality
 from searchjob.jobs import learning
 from searchjob.profiles import Sheet, improvements
-from searchjob.profiles.models import get_owned_profile
+from searchjob.profiles.models import Profile, get_owned_profile
 
 router = APIRouter(tags=["courses"])
 
@@ -78,7 +78,10 @@ class ImprovementIdIn(BaseModel):
 @router.get("/profiles/{profile_id}/improvements", response_model=list[improvements.Improvement])
 def list_improvements(profile_id: uuid.UUID, session: SessionDep, user: CurrentUser) -> list[improvements.Improvement]:
     """Suggerimenti del Profilo (F34): solo lettura, mai scritture nel profilo."""
-    profile = get_owned_profile(session, user, profile_id)
+    return _current_improvements(session, get_owned_profile(session, user, profile_id))
+
+
+def _current_improvements(session: Session, profile: Profile) -> list[improvements.Improvement]:
     tips = quality.quality(Sheet.model_validate(profile.sheet or {}), None).suggestions
     return improvements.build(profile, learning.recurring_gaps(session, profile), tips)
 
@@ -86,7 +89,11 @@ def list_improvements(profile_id: uuid.UUID, session: SessionDep, user: CurrentU
 @router.post("/profiles/{profile_id}/improvements/dismiss", response_model=dict[str, bool])
 def dismiss_improvement(profile_id: uuid.UUID, body: ImprovementIdIn, session: SessionDep,
                         user: CurrentUser) -> dict[str, bool]:
-    improvements.dismiss(session, get_owned_profile(session, user, profile_id), body.id)
+    profile = get_owned_profile(session, user, profile_id)
+    try:
+        improvements.dismiss(session, profile, body.id, known=[i.id for i in _current_improvements(session, profile)])
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from None
     return {"ok": True}
 
 

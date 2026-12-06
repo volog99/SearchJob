@@ -7,7 +7,7 @@ profilo in `Profile.learned["suggestions_off"]` (si cancella insieme al profilo)
 
 import re
 import unicodedata
-from collections.abc import Sequence
+from collections.abc import Collection, Sequence
 from typing import Any, Literal, Protocol
 
 from pydantic import BaseModel
@@ -17,6 +17,7 @@ from searchjob.profiles.models import Profile
 
 Weight = Literal["alto", "medio", "basso", "nessuno"]
 OFF_KEY = "suggestions_off"
+MAX_OFF = 200  # tetto alle voci nascoste: `learned` non cresce senza limite
 HEAVY_AFTER = 5  # annunci in cui la lacuna torna: da qui in poi pesa molto
 _DOCUMENT = re.compile(r"\b(patent\w*|attestat\w*|certificat\w*|abilitazion\w*)", re.IGNORECASE)
 _WEIGHT_TEXT: dict[str, str] = {
@@ -26,6 +27,10 @@ _WEIGHT_TEXT: dict[str, str] = {
     "nessuno": "Non cambia il punteggio: rende il CV più preciso",
 }
 _ORDER: list[str] = ["alto", "medio", "basso", "nessuno"]
+_CV_WEIGHT_TEXT = {  # i controlli del CV non dipendono dagli annunci: niente «torna in qualche annuncio»
+    "medio": "Pesa abbastanza: senza questo il CV resta povero",
+    "alto": "Pesa molto: senza questo il CV non regge",
+}
 _CV_WEIGHT: dict[str, Weight] = {"date": "nessuno", "buco": "nessuno", "vuoto": "medio", "contatti": "basso"}
 _ACRONYMS = {"sap", "haccp", "cqc", "pes", "pav", "ple", "ecdl", "erp", "crm", "cad", "gps", "rspp", "rls", "adr"}
 
@@ -71,7 +76,7 @@ def _slug(text: str) -> str:
 
 def title_of(skill: str) -> str:
     """«patente c» → «Patente C», «sap» → «SAP»: le lacune arrivano in minuscolo."""
-    words = [w.upper() if len(w) == 1 or w in _ACRONYMS else w for w in skill.split()]
+    words = [w.upper() if len(w) == 1 or w.lower() in _ACRONYMS else w for w in skill.split()]
     text = " ".join(words)
     return text[:1].upper() + text[1:]
 
@@ -89,10 +94,14 @@ def _set_dismissed(session: Session, profile: Profile, ids: list[str]) -> None:
     session.commit()
 
 
-def dismiss(session: Session, profile: Profile, item_id: str) -> None:
+def dismiss(session: Session, profile: Profile, item_id: str, known: Collection[str]) -> None:
+    """Nasconde un suggerimento corrente (`known` = gli id che l'elenco mostra ora); altri id: ValueError."""
     current = dismissed(profile)
-    if item_id not in current:
-        _set_dismissed(session, profile, [*current, item_id])
+    if item_id in current:
+        return
+    if item_id not in known:
+        raise ValueError("Suggerimento non trovato")
+    _set_dismissed(session, profile, [*current, item_id][-MAX_OFF:])
 
 
 def restore(session: Session, profile: Profile, item_id: str) -> None:
@@ -118,6 +127,7 @@ def build(profile: Profile, gaps: Sequence[GapLike], cv_tips: Sequence[CvTipLike
         weight = _CV_WEIGHT.get(tip.kind, "basso")
         out.append(Improvement(id=f"cv:{tip.kind}:{_slug(tip.where or tip.text)}"[:120], kind="cv", title=tip.text,
                                why="Controllo del CV senza AI: non scrivo niente al posto tuo.", weight=weight,
-                               weight_text=_WEIGHT_TEXT[weight], action="scheda", where=tip.where or None))
+                               weight_text=_CV_WEIGHT_TEXT.get(weight, _WEIGHT_TEXT[weight]), action="scheda",
+                               where=tip.where or None))
     off = set(dismissed(profile))
     return sorted((i for i in out if i.id not in off), key=lambda i: _ORDER.index(i.weight))
