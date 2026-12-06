@@ -60,7 +60,9 @@ test("un 401 (sessione non valida) riporta al login", async ({ page }) => {
       json: { detail: "Sessione non valida: accedi di nuovo" },
     }),
   )
-  await page.goto("/")
+  // Il 401 fa uscire con una navigazione vera (`logout`): se arriva prima della fine del `goto`, questo
+  // fallisce con ERR_ABORTED. Basta la risposta (`commit`), poi si aspetta l'URL.
+  await page.goto("/", { waitUntil: "commit" })
   await page.waitForURL(/\/login/)
 })
 
