@@ -34,8 +34,10 @@ case "$*" in
 esac
 """
 RUN = "https://github.com/o/r/actions/runs/{}/job/1"
-HEAVY = ["Backend, tipi, lint e build (ubuntu-latest)", "Backend, tipi, lint e build (windows-latest)"] + [
-    f"E2E {os} (giro {g}, parte {p}/3)" for os in ("ubuntu-latest", "windows-latest") for g in (1, 2, 3) for p in (1, 2, 3)]
+SISTEMI = ("ubuntu-latest", "windows-latest")
+HEAVY = ([f"Backend, tipi, lint e build ({os})" for os in SISTEMI]
+         + [f"Backend, test e mutazioni ({os}, parte {p}/3)" for os in SISTEMI for p in (1, 2, 3)]
+         + [f"E2E {os} (parte {p}/3, 3 giri)" for os in SISTEMI for p in (1, 2, 3)])
 FLAKY = "tests/catalog/test_x.py::test_a"
 LOG = f"Backend (windows-latest)\tcheck.sh\t2026-12-05T09:07:19Z FAILED {FLAKY} - AssertionError: x\n"
 
@@ -51,7 +53,8 @@ def _rollup(**changed: str) -> list[dict]:
 
 DOCS = [_check("Tipo di modifica"), _check("Documenti"),
         _check("Backend, tipi, lint e build (${{ matrix.os }})", "SKIPPED"),
-        _check("E2E ${{ matrix.os }} (giro ${{ matrix.giro }}, parte ${{ matrix.parte }}/3)", "SKIPPED")]
+        _check("Backend, test e mutazioni (${{ matrix.os }}, parte ${{ matrix.parte }}/3)", "SKIPPED"),
+        _check("E2E ${{ matrix.os }} (parte ${{ matrix.parte }}/3, ${{ github.event.pull_request.draft == true && '1 giro' || '3 giri' }})", "SKIPPED")]
 
 
 def _bash() -> str | None:
@@ -111,7 +114,7 @@ def test_clean_worktree_of_the_pr_branch_removed_wherever_it_is(app: Path) -> No
     beside = app.parent / "app-tappa"  # accanto al repo, fuori da .claude/worktrees (come SearchJob-j2)
     git(app, "worktree", "add", "-q", str(beside), BRANCH)
     out = _run(app)
-    assert "worktree rimossi 1" in out and "unita (20/20)" in out, out
+    assert "worktree rimossi 1" in out and "unita (14/14)" in out, out
     sha = (app.parent / "bin" / "head.txt").read_text(encoding="utf-8").strip()
     assert f"pr merge 7 --squash --match-head-commit {sha}\n" in _calls(app)  # niente commit arrivati dopo
     assert not beside.exists() and app.exists()
@@ -168,7 +171,7 @@ def test_one_red_is_rerun_once_then_merged_and_annotated(app: Path) -> None:
     calls = _calls(app)
     assert "run rerun 4242 --failed" in calls and "pr merge 7" in calls, out
     assert calls.index("run rerun") < calls.index("run watch 4242") < calls.index("pr merge")
-    assert "unita (20/20 dopo un rilancio)" in out and "da mettere nella stabilità" not in out, out
+    assert "unita (14/14 dopo un rilancio)" in out and "da mettere nella stabilità" not in out, out
     text = git(app, "show", "origin/instabili:docs/ottimizzazione/instabili.md")
     assert f"| {FLAKY} |" in text and HEAVY[1] in text
     assert "pr create" in calls and git(app, "status", "--porcelain") == ""  # checkout pulito, main intatto

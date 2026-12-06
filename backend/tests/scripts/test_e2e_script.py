@@ -32,7 +32,9 @@ def test_backend_log_survives_a_failed_run() -> None:
     assert trap.index("frontend/test-results/backend") < trap.index('rm -rf "$work"')
     workflow = (REPO / ".github" / "workflows" / "check.yml").read_text(encoding="utf-8")
     upload = workflow.split("name: Pagine dei test falliti", 1)[1].split("retention-days", 1)[0]
-    assert "if: failure()" in upload and "path: frontend/test-results/" in upload
+    # i giri stanno nello stesso job: dopo ognuno test-results (con backend/) passa in giri/giro-N/ e si carica giri/
+    assert "if: failure()" in upload and "path: frontend/giri/" in upload
+    assert 'mv "frontend/$d" "frontend/giri/giro-$giro/$d"' in workflow and "for d in test-results" in workflow
 
 
 def test_playwright_does_not_reuse_a_server_on_the_test_port() -> None:

@@ -288,12 +288,23 @@ def run(guards: list[Guard], root: Path = BACKEND) -> list[str]:
     return found
 
 
+def part(guards: list[Guard], value: str) -> list[Guard]:
+    """`MUTAZIONI_PARTE=2/3`: le guardie a turno (la CI le divide in job paralleli); vuoto = tutte."""
+    if not value:
+        return guards
+    i, n = (int(x) for x in value.split("/"))
+    if not 1 <= i <= n:
+        raise ValueError(f"MUTAZIONI_PARTE fuori intervallo: {value!r}")
+    return guards[i - 1::n]
+
+
 def main() -> int:
-    found = run(GUARDS)
+    guards = part(GUARDS, os.environ.get("MUTAZIONI_PARTE", ""))
+    found = run(guards)
     for problem in found:
         sys.stderr.write(problem + "\n")
     if not found:
-        sys.stdout.write(f"mutazioni: {len(GUARDS)} guardie su {len(GUARDS)} rilevate\n")
+        sys.stdout.write(f"mutazioni: {len(guards)} guardie su {len(guards)} rilevate\n")
     return 1 if found else 0
 
 
