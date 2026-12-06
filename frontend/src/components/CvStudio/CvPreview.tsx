@@ -77,14 +77,14 @@ export default function CvPreview({
       )}
       <div
         ref={box}
-        className="w-full overflow-hidden rounded-[10px] border border-border-strong bg-white"
+        className="w-full overflow-hidden rounded-[10px] border border-border-strong bg-white" // colori-ok: foglio bianco voluto
         style={{ height: Math.round(A4_HEIGHT * scale) }}
       >
         <iframe
           title="Anteprima del CV"
           sandbox=""
           srcDoc={html}
-          className="block origin-top-left border-0 bg-white"
+          className="block origin-top-left border-0 bg-white" // colori-ok: foglio bianco voluto
           style={{
             width: A4_WIDTH,
             height: A4_HEIGHT,

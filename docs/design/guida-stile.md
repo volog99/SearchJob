@@ -1,13 +1,8 @@
 # Guida di stile — SearchJob
 
-**In arrivo: variante F «Scuro preciso»** (sezione in fondo), che sostituisce la direzione A tappa per tappa con il
-ridisegno R1–R10 (spec `docs/superpowers/specs/2026-12-05-ridisegno-variante-f.md`). L'«Anteprima UI» dello spec
-principale è ora il prototipo della variante F. Finché R1 non è unita, nell'app valgono le regole della direzione A
-qui sotto.
+**Dal 06/12/2026 (R1) i token, i caratteri e le curve sono quelli della variante F** (`frontend/src/styles/tokens.css`, valori in OKLCH; sezione «Variante F» in fondo). Le sezioni «Colori», «Tipografia» e «Animazioni» qui sotto descrivono la direzione A e restano valide solo per ciò che la variante non cambia (griglia, componenti, stati di attesa) finché R2-R10 non riscrivono le pagine. Ambra e verdeacqua non esistono più: il primario è bianco (`--tx` su `--bg`), la voce dell'AI usa `--info`, l'arancio `--acc` è solo la lancetta di una scala. I nomi di shadcn (`--primary`, `--card`...) sono alias in `index.css`.
 
-Direzione A «Grafite e ambra», approvata dal proprietario il 10/11/2026. Solo tema scuro. Questo file è il
-riferimento breve: i dettagli (contrasti, ogni pagina, ogni attesa) sono nella spec
-`docs/superpowers/specs/2026-11-10-rifacimento-grafica.md`.
+Lint: `scripts/design/colori.mjs --conta` (nessun colore scritto nei componenti, il numero non cresce), `scripts/design/contrasti.mjs` (coppie della tabella §2.2).
 
 ## Principi
 - Un solo colore d'azione (ambra); il verdeacqua è la voce dell'AI; i colori di stato hanno sempre icona o testo.
@@ -17,7 +12,7 @@ riferimento breve: i dettagli (contrasti, ogni pagina, ogni attesa) sono nella s
 - L'utente sa sempre cosa sta succedendo: ogni attesa ha un segnale, un testo in italiano e uno stato finale (spec §4).
 - Nessun campo obbligatorio: il vuoto è un valore valido e ha il suo stato vuoto con un'azione.
 
-## Colori (token in `frontend/src/index.css`, esadecimali: spec §2.1 per la tabella completa e i contrasti)
+## Colori (direzione A, superata da R1: i valori attuali sono in `frontend/src/styles/tokens.css`)
 
 | Ruolo | Hex | Token |
 |---|---|---|
@@ -34,8 +29,9 @@ riferimento breve: i dettagli (contrasti, ogni pagina, ogni attesa) sono nella s
 Contrasto: testo ≥ 4,5:1, testo grande, icone e bordi dei campi ≥ 3:1. Focus: anello primario 2 px, offset 2 px.
 
 ## Tipografia
-- **IBM Plex Sans** (variabile, `@fontsource-variable/ibm-plex-sans`) per tutto; **IBM Plex Mono** 500 per orari,
-  importi, codici, conteggi e stati tecnici. Nel bundle, mai da CDN.
+- **Inter** (variabile) per testo e numeri; **Geist Mono** solo per tasti, chiavi, codici e nomi di file (mai date).
+  File in `frontend/src/assets/fonts/` (OFL), `@font-face` in `tokens.css`, nel bundle, mai da CDN. La scala nuova è
+  `--t-12…--t-44`; quella qui sotto è della direzione A.
 - Scala: numero grande 32/36 (600), h1 24/30 (600, `-0.02em`), h2 17/24 (600), h3 15/20 (600), testo 14/20,
   secondario 13/18, etichette 12/16 (500; maiuscolo spaziato `0.04em` solo per intestazioni di tabella e gruppi).
 - Pesi 400, 500, 600; mai 700; niente sotto i 12 px. Cifre tabulari ovunque ci sono numeri.
@@ -80,7 +76,7 @@ Rifinitura (spec 2026-11-11 §4):
 - un solo pulsante primario per vista; il primo Tab porta a «Salta al contenuto».
 
 ## Animazioni (spec §5)
-150–300 ms, curva `cubic-bezier(.2,.8,.2,1)`: `fade-in` 150, `rise` 200, `list-in` 200 + 30 ms a riga (max 8),
+Da R1 la curva è `--ease` = `cubic-bezier(.2,0,0,1)` e le durate `--d-fast` 160, `--d-mid` 200, `--d-slow` 240 ms. Elenco della direzione A: `fade-in` 150, `rise` 200, `list-in` 200 + 30 ms a riga (max 8),
 `count-up` 600, `bar-fill` 400, `press` 100, `check-pop` 250, `shimmer` 1,6 s, `pulse-dot` 1,2 s, `drawer` 250,
 `tab-indicator` 200, cambio pagina 150. Con `prefers-reduced-motion` tutto a 0,01 ms e valore finale subito.
 Niente sfondi animati, particelle, parallasse, gradienti in movimento.

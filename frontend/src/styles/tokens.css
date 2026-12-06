@@ -1,0 +1,133 @@
+/*
+ * Token del ridisegno «variante F» (spec 2026-12-05-ridisegno-variante-f §2). Fonte unica dei valori:
+ * solo variabili su :root, in OKLCH (l'esadecimale del prototipo è nel commento). I nomi sono quelli del
+ * prototipo (docs/design/prototipo/preciso.css). scripts/design/contrasti.mjs misura le coppie da qui.
+ * Solo tema scuro. Il file dei colori scritti (scripts/design/colori.mjs) esclude questo file.
+ */
+@font-face {
+  font-family: "Inter";
+  src: url("../assets/fonts/InterVariable-latin.woff2") format("woff2");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Geist Mono";
+  src: url("../assets/fonts/GeistMono-latin.woff2") format("woff2");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+/* ripiego con le misure di Inter, così il testo non salta quando il carattere arriva */
+@font-face {
+  font-family: "Inter ripiego";
+  src: local("Segoe UI"), local("Arial");
+  size-adjust: 107%;
+  ascent-override: 90%;
+  descent-override: 22%;
+}
+
+:root {
+  /* superfici */
+  --bg: oklch(
+    19.6% 0.006 271
+  ); /* #141518 fondo, barra laterale, barra di stato */
+  --s1: oklch(21.8% 0.006 271); /* #191A1D area di lavoro */
+  --s2: oklch(24.4% 0.006 271); /* #1F2023 riquadri */
+  --s3: oklch(27.2% 0.006 258); /* #25272A righe al passaggio */
+  --s4: oklch(29.2% 0.006 258); /* #2A2C2F selezionato */
+
+  /* bordi */
+  --line: oklch(29.2% 0.006 258); /* #2A2C2F divisori */
+  --line2: oklch(33.6% 0.006 258); /* #35373A bordo dei chip */
+  --edge: oklch(31.6% 0.006 258); /* #303235 bordo dei riquadri */
+  --field: oklch(56.5% 0.005 271); /* #757679 bordo dei campi (>= 3:1) */
+
+  /* testo */
+  --tx: oklch(95.5% 0.004 271); /* #EFF0F3 primario */
+  --tx2: oklch(84.1% 0.004 248); /* #C9CBCD secondario */
+  --tx3: oklch(78.6% 0.003 265); /* #B8B9BB terzo */
+  --txd: oklch(
+    67% 0.005 271
+  ); /* #949598 spento: solo segnaposto e testo che non informa */
+
+  /* arancio «lancetta»: un riferimento su una scala (spec §2.3), mai altro */
+  --acc: oklch(72% 0.164 45); /* #F67E42 */
+  --acc-h: oklch(76.9% 0.149 48); /* #FF9459 */
+  --acc-s: oklch(27% 0.035 45); /* #352118 */
+  --acc-ink: var(--bg); /* testo su fondo arancio (#141518) */
+
+  /* stati: sempre con icona o testo */
+  --ok: oklch(77.9% 0.1 160); /* #7BCBA1 */
+  --ok-s: oklch(26.8% 0.026 162); /* #1A2A22 */
+  --wa: oklch(84.1% 0.11 91); /* #E6C873 */
+  --wa-s: oklch(27% 0.025 91); /* #2B2618 */
+  --er: oklch(71.9% 0.131 22); /* #EB817F */
+  --er-s: oklch(25% 0.029 16); /* #2E1C1D */
+  --info: oklch(78% 0.07 240); /* #8FBEE0 */
+  --info-s: oklch(26.3% 0.026 249); /* #1B2631 */
+
+  /* riquadri senza tinta: bordo, filo, luce, extra */
+  --zb: oklch(62% 0.006 265); /* #84868A */
+  --zl: oklch(54.1% 0.005 258); /* #6D6F72 */
+  --zh: oklch(80.1% 0.006 265); /* #BCBEC2 */
+  --zx: oklch(69.9% 0.006 265); /* #9C9EA2 */
+
+  /* tinte per significato: bordo (-b), filo (-l), luce (-h); la classe .f-* è in index.css */
+  --ice-b: oklch(62% 0.06 231); /* #608DA4 ghiaccio: tempo e scadenze */
+  --ice-l: oklch(53.9% 0.05 230);
+  --ice-h: oklch(80% 0.065 231);
+  --sage-b: oklch(61.9% 0.06 155); /* #699176 salvia: valutazione */
+  --sage-l: oklch(54.1% 0.051 155);
+  --sage-h: oklch(80.1% 0.065 155);
+  --sand-b: oklch(62% 0.06 78); /* #9A825D sabbia: ricerche e fonti */
+  --sand-l: oklch(53.9% 0.05 77);
+  --sand-h: oklch(80% 0.065 78);
+
+  /* caratteri (§2.4) */
+  --sans:
+    "Inter", "Inter ripiego", "Segoe UI", ui-sans-serif, system-ui, sans-serif;
+  --mono: "Geist Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
+
+  /* scala di misure: 7 */
+  --t-12: 12px;
+  --t-13: 13px;
+  --t-14: 14px;
+  --t-15: 15px;
+  --t-20: 20px;
+  --t-26: 26px;
+  --t-44: 44px;
+
+  /* spazi: griglia 4 px */
+  --sp-1: 4px;
+  --sp-2: 8px;
+  --sp-3: 12px;
+  --sp-4: 16px;
+  --sp-5: 24px;
+  --sp-6: 32px;
+
+  /* raggi: chip, pulsanti e campi, riquadri, finestre */
+  --r-chip: 4px;
+  --r-ctl: 6px;
+  --r-box: 10px;
+  --r-win: 14px;
+
+  /* movimento: una curva, tre durate */
+  --ease: cubic-bezier(0.2, 0, 0, 1);
+  --d-fast: 160ms;
+  --d-mid: 200ms;
+  --d-slow: 240ms;
+
+  /* velo sotto le finestre e ombra dei livelli sovrapposti */
+  --veil: oklch(0% 0 0 / 60%);
+  --shadow-win: 0 12px 32px oklch(0% 0 0 / 45%);
+
+  /* luce dall'alto e ombre dei riquadri (prototipo: --rim, --sh1, --sh3); le usano le tappe del layout */
+  --rim: inset 0 1px 0 oklch(100% 0 0 / 5.5%);
+  --sh1:
+    inset 0 1px 0 oklch(100% 0 0 / 5%), 0 1px 2px oklch(0% 0 0 / 32%),
+    0 10px 28px -14px oklch(0% 0 0 / 70%);
+  --sh3:
+    inset 0 1px 0 oklch(100% 0 0 / 7%), 0 0 0 1px oklch(0% 0 0 / 40%),
+    0 8px 16px -4px oklch(0% 0 0 / 45%), 0 32px 64px -16px oklch(0% 0 0 / 65%);
+}
