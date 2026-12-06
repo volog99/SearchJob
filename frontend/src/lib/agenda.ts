@@ -1,5 +1,6 @@
 // Testi dell'agenda del Pannello e della spesa AI nella barra di stato (R9, F54): funzioni pure, provate senza rete.
 import type { AgendaItem, SpendOut } from "@/client"
+import { serverDate } from "@/lib/dates"
 
 const ROME = "Europe/Rome"
 
@@ -9,7 +10,7 @@ function romeDay(d: Date): string {
 
 /** «oggi», «domani», «tra 3 giorni», «mercoledì 9 dicembre» oltre la settimana; sempre ora di Roma. */
 export function dayLabel(when: string, now: Date = new Date()): string {
-  const d = new Date(when)
+  const d = serverDate(when)
   const diff = Math.round(
     (Date.parse(romeDay(d)) - Date.parse(romeDay(now))) / 86_400_000,
   )
@@ -26,7 +27,7 @@ export function dayLabel(when: string, now: Date = new Date()): string {
 
 export function timeLabel(item: Pick<AgendaItem, "when" | "all_day">): string {
   if (item.all_day) return "scade"
-  return new Date(item.when).toLocaleTimeString("it-IT", {
+  return serverDate(item.when).toLocaleTimeString("it-IT", {
     timeZone: ROME,
     hour: "2-digit",
     minute: "2-digit",
