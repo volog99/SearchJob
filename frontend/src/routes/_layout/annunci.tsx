@@ -111,6 +111,7 @@ function Annunci() {
       filters={filters}
       sources={sourceNames}
       running={search.running}
+      runningSavedId={search.runningSavedId}
       onStart={() => search.start.mutate(undefined)}
       onStartSaved={(savedId) => search.start.mutate(savedId)}
       onFilters={(f) =>

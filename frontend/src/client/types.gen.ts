@@ -8821,6 +8821,14 @@ export type TaskOut = {
      * Run After
      */
     run_after?: string | null;
+    /**
+     * Profile Id
+     */
+    profile_id?: string | null;
+    /**
+     * Saved Search Id
+     */
+    saved_search_id?: string | null;
 };
 
 /**

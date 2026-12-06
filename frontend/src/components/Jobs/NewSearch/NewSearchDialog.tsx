@@ -6,6 +6,7 @@ import { useEffect, useState } from "react"
 import { toast } from "sonner"
 
 import {
+  CareerService,
   ProfileDataService,
   SavedSearchesService,
   type SavedSearchOut,
@@ -41,7 +42,14 @@ import {
   RADII,
   removeChip,
 } from "./draft"
-import { ChoiceChips, Field, Group, NumberField, TagField } from "./fields"
+import {
+  ChoiceChips,
+  Field,
+  Group,
+  NumberField,
+  ScrollHint,
+  TagField,
+} from "./fields"
 
 type Props = {
   open: boolean
@@ -122,6 +130,28 @@ function Form(p: Props) {
     radius: prefs.data?.radius_km ?? undefined,
     roles: profileRoles,
   }
+  // mestieri vicini a quelli del profilo (ESCO, calcolati sul PC): proposte a un clic, la stessa richiesta del Profilo
+  const related = useQuery({
+    queryKey: profileKey(p.profileId, "related-roles", null),
+    queryFn: () =>
+      CareerService.getRelatedRoles({
+        path: { profile_id: p.profileId },
+        query: { role: null },
+      }).then((r) => r.data),
+    enabled: Boolean(p.profileId),
+    staleTime: 5 * 60_000,
+    retry: false,
+  })
+  const suggested = [
+    ...new Set([
+      ...profileRoles,
+      ...(related.data?.items ?? []).map((i) => i.label ?? "").filter(Boolean),
+    ]),
+  ].slice(0, 6)
+  // il raggio delle Preferenze è sempre tra le scelte, così si vede quale vale a campo vuoto
+  const radii = [
+    ...new Set([...RADII, ...(defaults.radius ? [defaults.radius] : [])]),
+  ].sort((a, b) => a - b)
   const base = p.editing?.filters ?? p.initialFilters ?? {}
   const [draft, setDraft] = useState<Draft>(() => draftFromFilters(base))
   const [seeded, setSeeded] = useState(Boolean(p.editing || p.initialFilters))
@@ -230,8 +260,8 @@ function Form(p: Props) {
             placeholder="Scrivi una mansione, poi Invio"
             values={draft.ruoli}
             onChange={(ruoli) => set({ ruoli })}
-            suggestions={profileRoles}
-            suggestionsLabel="Dal profilo:"
+            suggestions={suggested}
+            suggestionsLabel="Aggiungi:"
           />
           <div className="grid gap-4 sm:grid-cols-2">
             <Field
@@ -259,7 +289,8 @@ function Form(p: Props) {
             >
               <ChoiceChips
                 label="Distanza in chilometri"
-                options={RADII}
+                options={radii}
+                defaultValue={defaults.radius}
                 value={draft.raggio}
                 onChange={(raggio) => set({ raggio })}
                 format={(n) => `${n} km`}
@@ -380,8 +411,8 @@ function Form(p: Props) {
         ))}
       </div>
 
-      <aside
-        aria-label="Riepilogo della ricerca"
+      <ScrollHint
+        label="Riepilogo della ricerca"
         className="flex max-h-[62vh] min-h-0 flex-col gap-4 overflow-y-auto"
       >
         <div className="rounded-[10px] border bg-card p-4" aria-live="polite">
@@ -519,7 +550,7 @@ function Form(p: Props) {
           Mansioni, luogo, distanza e giorni guidano la ricerca presso le fonti;
           gli altri filtri restringono gli annunci che vedi.
         </p>
-      </aside>
+      </ScrollHint>
 
       <DialogFooter className="md:col-span-2">
         <span className="mr-auto self-center text-xs text-muted-foreground">

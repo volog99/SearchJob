@@ -1,5 +1,6 @@
 // Pagina Annunci (grafica 2026-11-10 §6): testata con riepilogo e azioni, linguette Annunci/Fonti, «Ricerca in
 // corso» in cima, filtri con conteggi, elenco compatto a sinistra (7/12) e dettaglio a destra (5/12) da lg.
+import { Plus } from "lucide-react"
 import {
   Fragment,
   lazy,
@@ -32,6 +33,7 @@ import JobFilters, {
 } from "./JobFilters"
 import JobRow, { type Posting } from "./JobRow"
 import SearchButton from "./SearchButton"
+import SearchDetails from "./SearchDetails"
 import SearchStatus from "./SearchStatus"
 import SearchSummary from "./SearchSummary"
 
@@ -291,13 +293,26 @@ export default function JobsView(p: JobsViewProps) {
     <div className="flex flex-col text-sm">
       <PageHeader
         className="mb-3 gap-2"
+        compact
         title="Annunci"
         subtitle={<SearchSummary run={p.search.last} />}
         actions={
           <>
+            {p.search.running && (
+              <SearchDetails
+                task={p.search.task}
+                run={p.search.last}
+                controls={
+                  p.search.controls
+                    ? { profileId: p.profileId, ...p.search.controls }
+                    : undefined
+                }
+              />
+            )}
             {p.headerMenu}
             {p.onNewSearch && (
-              <Button variant="ghost" onClick={p.onNewSearch}>
+              <Button variant="outline" onClick={p.onNewSearch}>
+                <Plus className="size-4" aria-hidden="true" />
                 Nuova ricerca
               </Button>
             )}

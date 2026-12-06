@@ -7,10 +7,12 @@ import { toast } from "sonner"
 import type { SavedSearchOut } from "@/client"
 import { Button } from "@/components/ui/button"
 import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@/components/ui/popover"
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog"
 import useSavedSearches from "@/hooks/useSavedSearches"
 import type { JobFilters } from "@/lib/jobFilters"
 import { sameFilters } from "@/lib/jobFilters"
@@ -40,6 +42,7 @@ export default function SavedSearchesMenu({
   onNew,
   onRun,
   running,
+  runningId,
 }: {
   profileId: string
   /** Filtri della pagina: la ricerca con gli stessi filtri risulta quella aperta. */
@@ -49,6 +52,8 @@ export default function SavedSearchesMenu({
   onNew: () => void
   onRun: (id: string) => void
   running: boolean
+  /** La ricerca salvata che sta girando adesso: ha il badge «In corso». */
+  runningId?: string | null
 }) {
   const { list, create, update, duplicate, remove } =
     useSavedSearches(profileId)
@@ -56,8 +61,8 @@ export default function SavedSearchesMenu({
   const saved = list.data ?? []
   const news = saved.reduce((n, s) => n + (s.new_count ?? 0), 0)
   return (
-    <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger asChild>
+    <Dialog open={open} onOpenChange={setOpen}>
+      <DialogTrigger asChild>
         <Button variant="ghost" aria-haspopup="dialog">
           Le mie ricerche
           <span className="font-mono text-muted-foreground tabular-nums">
@@ -74,17 +79,18 @@ export default function SavedSearchesMenu({
           )}
           <ChevronDown className="size-4" aria-hidden="true" />
         </Button>
-      </PopoverTrigger>
-      <PopoverContent
-        align="end"
-        className="w-[min(520px,calc(100vw-2rem))] p-0"
-        aria-label="Le mie ricerche"
+      </DialogTrigger>
+      <DialogContent
+        className="top-[8%] max-w-[520px] translate-y-0 gap-0 p-0 sm:max-w-[520px]"
+        aria-describedby="le-mie-ricerche-sub"
       >
-        <div className="border-b px-4 py-3">
-          <h2 className="text-sm font-semibold">Le mie ricerche</h2>
-          <p className="text-[13px] text-muted-foreground">
+        <div className="border-b px-4 py-3 pr-12">
+          <DialogTitle className="text-sm leading-5">
+            Le mie ricerche
+          </DialogTitle>
+          <DialogDescription id="le-mie-ricerche-sub" className="text-[13px]">
             {saved.length} salvate · le ripeto da sola o quando vuoi tu
-          </p>
+          </DialogDescription>
         </div>
         <ul
           className="max-h-[420px] overflow-y-auto"
@@ -111,6 +117,14 @@ export default function SavedSearchesMenu({
                   {(s.new_count ?? 0) > 0 && (
                     <span className="text-[13px] text-foreground-secondary">
                       {newLabel(s.new_count ?? 0)}
+                    </span>
+                  )}
+                  {s.id === runningId && (
+                    <span
+                      data-testid="badge-in-corso"
+                      className="ml-auto rounded-full border px-2 text-xs text-primary"
+                    >
+                      In corso
                     </span>
                   )}
                 </div>
@@ -207,7 +221,7 @@ export default function SavedSearchesMenu({
             </li>
           )}
         </ul>
-      </PopoverContent>
-    </Popover>
+      </DialogContent>
+    </Dialog>
   )
 }

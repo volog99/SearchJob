@@ -1,6 +1,13 @@
 // Pezzi della finestra «Nuova ricerca»: scelte a chip, elenchi con chip, gruppi che si aprono, numeri con unità.
 import { ChevronDown, ChevronRight, Plus, X } from "lucide-react"
-import { type ReactNode, useId, useState } from "react"
+import {
+  type ComponentProps,
+  type ReactNode,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+} from "react"
 
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -22,26 +29,39 @@ export function ChoiceChips<T extends string | number>({
   value,
   onChange,
   format = String,
+  defaultValue,
 }: {
   label: string
   options: T[]
   value: T | undefined
   onChange: (v: T | undefined) => void
   format?: (v: T) => string
+  /** Il valore che vale a campo vuoto (dalle Preferenze): evidenziato finché non se ne sceglie un altro. */
+  defaultValue?: T
 }) {
   return (
     <fieldset aria-label={label} className="flex flex-wrap gap-2">
       {options.map((o) => {
         const on = String(value ?? "").toLowerCase() === String(o).toLowerCase()
+        const isDefault = value === undefined && o === defaultValue
         return (
           <button
             key={String(o)}
             type="button"
             aria-pressed={on}
-            className={chipClass(on)}
+            data-default={isDefault ? "true" : undefined}
+            className={cn(
+              chipClass(on),
+              isDefault && "border-primary/60 border-dashed text-foreground",
+            )}
             onClick={() => onChange(on ? undefined : o)}
           >
             {format(o)}
+            {isDefault && (
+              <span className="text-xs text-muted-foreground">
+                · predefinito
+              </span>
+            )}
           </button>
         )
       })}
@@ -138,6 +158,45 @@ export function TagField({
               {s}
             </button>
           ))}
+        </div>
+      )}
+    </div>
+  )
+}
+
+/** Colonna che scorre: con altro contenuto più in basso compare una fascia piena con la freccia (indizio di scorrimento). */
+export function ScrollHint({
+  className,
+  children,
+  label,
+}: Pick<ComponentProps<"aside">, "className" | "children"> & {
+  label: string
+}) {
+  const ref = useRef<HTMLElement>(null)
+  const [more, setMore] = useState(false)
+  // ad ogni disegno: il contenuto cambia (stima, chip) e con lui lo spazio che manca
+  useEffect(() => {
+    const el = ref.current
+    if (!el) return
+    const check = () =>
+      setMore(el.scrollHeight - el.scrollTop - el.clientHeight > 8)
+    check()
+    el.addEventListener("scroll", check, { passive: true })
+    return () => el.removeEventListener("scroll", check)
+  })
+  return (
+    <div className="relative flex min-h-0 flex-col">
+      <aside ref={ref} className={className} aria-label={label}>
+        {children}
+      </aside>
+      {more && (
+        <div
+          aria-hidden="true"
+          data-testid="altro-sotto"
+          className="pointer-events-none absolute inset-x-0 bottom-0 flex h-6 items-center justify-center gap-1 border-t bg-popover text-xs text-muted-foreground"
+        >
+          <ChevronDown className="size-3.5" />
+          Scorri per altro
         </div>
       )}
     </div>

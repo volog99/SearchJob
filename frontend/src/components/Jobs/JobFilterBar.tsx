@@ -60,7 +60,7 @@ export function SearchField({
       id="filtro-testo"
       type="search"
       aria-label="Cerca negli annunci"
-      className="h-8 w-44 text-sm"
+      className="h-8 w-56 text-sm"
       value={filters.q ?? ""}
       placeholder="Cerca: ruolo, azienda…"
       onChange={(e) =>
@@ -202,6 +202,7 @@ export function FilterMenu(p: Props) {
             variant="ghost"
             size="sm"
             disabled={count === 0}
+            className="disabled:opacity-100 disabled:text-muted-foreground"
             onClick={() =>
               p.onChange(activeFilters({ q: f.q, mansione: f.mansione }))
             }

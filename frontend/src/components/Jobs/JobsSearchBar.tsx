@@ -23,6 +23,8 @@ type Props = {
   sources: string[]
   onFilters: (f: JobFilters) => void
   running: boolean
+  /** La ricerca salvata in corso adesso (badge «In corso» in «Le mie ricerche»). */
+  runningSavedId?: string | null
   onStart: () => void
   onStartSaved: (id: string) => void
   children: (slots: SearchSlots) => ReactNode
@@ -44,6 +46,7 @@ export default function JobsSearchBar(p: Props) {
             onNew={() => setDialog({ editing: null })}
             onRun={p.onStartSaved}
             running={p.running}
+            runningId={p.runningSavedId}
           />
         ),
         filterBar: (

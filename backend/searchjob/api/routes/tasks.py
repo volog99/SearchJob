@@ -53,6 +53,8 @@ class TaskOut(BaseModel):
     error: str | None
     updated_at: datetime
     run_after: datetime | None = None  # in coda e rimandata: quando parte (F15)
+    profile_id: str | None = None  # di quale profilo è l'attività: la pagina di un altro profilo non la mostra
+    saved_search_id: str | None = None  # la ricerca salvata che sta girando («In corso» in Le mie ricerche)
 
 
 @router.get("/active", response_model=list[TaskOut])
@@ -66,7 +68,9 @@ def active_tasks(user: CurrentUser) -> list[TaskOut]:
         mine = [t for t in rows if owners[t.id] == user.id or user.is_superuser and owners[t.id] is None]
     return [TaskOut(id=t.id, kind=t.kind, label=label_of(t.kind), status=t.status, progress=t.progress,
                     detail=t.detail, steps=t.steps or [], error=(t.error or "").split("\n")[0] or None,
-                    updated_at=t.updated_at, run_after=t.run_after) for t in mine]
+                    updated_at=t.updated_at, run_after=t.run_after,
+                    profile_id=str(t.payload.get("profile_id") or "") or None,
+                    saved_search_id=str(t.payload.get("saved_search_id") or "") or None) for t in mine]
 
 
 @router.get("/{task_id}", response_model=Task)

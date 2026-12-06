@@ -79,11 +79,15 @@ export default function useSearchRun(profileId: string) {
       refreshAll()
     },
   })
-  const background = (active.data ?? []).find(
-    (t) =>
+  // la ricerca di un altro profilo non è la nostra: si guarda il profilo nell'attività (se c'è)
+  const background = (active.data ?? []).find((t) => {
+    const owner = (t as { profile_id?: string | null }).profile_id
+    return (
       t.kind === "search.run" &&
-      (t.status === "queued" || t.status === "running"),
-  )
+      (t.status === "queued" || t.status === "running") &&
+      (!owner || owner === profileId)
+    )
+  })
   const current = task ?? background ?? null
   const taskId = current?.id
   const running =
@@ -117,7 +121,18 @@ export default function useSearchRun(profileId: string) {
     onError: (e: Error) => showErrorToast(e.message),
     onSettled: refreshAll,
   })
+  // dall'attività in coda (elenco) o da quella appena avviata (con il suo carico)
+  const currentSavedId =
+    (current as { saved_search_id?: string | null } | null)?.saved_search_id ??
+    (current as { payload?: { saved_search_id?: string } } | null)?.payload
+      ?.saved_search_id
+  const runningSavedId = running
+    ? (currentSavedId ??
+      (last.data?.status === "in_corso" ? last.data.saved_search_id : null) ??
+      null)
+    : null
   return {
+    runningSavedId,
     start,
     stop,
     postpone,
