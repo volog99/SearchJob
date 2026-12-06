@@ -103,17 +103,15 @@ function OrderSelect({
   onChange: (o: Order) => void
 }) {
   return (
-    <label className="text-muted-foreground flex items-center gap-1.5 text-sm">
-      Ordine
-      <select
-        value={order}
-        onChange={(e) => onChange(e.target.value as Order)}
-        className="bg-card border-border-strong text-foreground h-8 rounded-[7px] border px-2 text-sm"
-      >
-        <option value="migliori">Migliori</option>
-        <option value="casa">Migliori vicino a casa</option>
-      </select>
-    </label>
+    <select
+      aria-label="Ordine"
+      value={order}
+      onChange={(e) => onChange(e.target.value as Order)}
+      className="bg-card border-border-strong text-foreground h-8 w-44 rounded-[7px] border px-2 text-sm"
+    >
+      <option value="migliori">Ordine: migliori</option>
+      <option value="casa">Migliori vicino a casa</option>
+    </select>
   )
 }
 

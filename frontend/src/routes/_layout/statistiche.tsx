@@ -40,6 +40,7 @@ function Statistiche() {
       />
       <InsightsView
         profileId={active.id ?? ""}
+        intro={false}
         thresholdVote={settings.data?.score_threshold ?? DEFAULT_VOTE_THRESHOLD}
       />
     </div>
