@@ -75,3 +75,29 @@ def test_route(client: TestClient, superuser_token_headers: dict[str, str], db: 
     r = client.get(f"{settings.API_V1_STR}/ai/spend", headers=superuser_token_headers)
     assert r.status_code == 200 and r.json()["per_provider"] == []
     assert client.get(f"{settings.API_V1_STR}/ai/spend").status_code == 401
+
+
+def test_percent_counts_only_providers_with_a_cap(db: Session) -> None:
+    capped, free = _conn(db, "anthropic", "Con tetto", 10.0), _conn(db, "openai", "Senza tetto")
+    _call(db, capped, 1.0)
+    _call(db, free, 3.0)  # non è coperta da nessun tetto: non entra nella barra
+    out = ai_spend(db, NOW)
+    assert out.percent_of_cap == 10.0 and out.capped_eur == 1.0
+    assert out.uncapped_eur == 3.0 and out.spent_eur == 4.0
+
+
+def test_route_filters_by_user(client: TestClient, superuser_token_headers: dict[str, str],
+                               normal_user_token_headers: dict[str, str], db: Session) -> None:
+    from sqlmodel import select
+
+    from searchjob.models import User
+
+    admin = db.exec(select(User).where(User.email == settings.FIRST_SUPERUSER)).one()
+    mine = ProviderConnection(kind="abbonamento", provider="claude", label="Mio abbonamento", owner_id=admin.id)
+    shared = _conn(db, "anthropic", "Chiave comune", 5.0)
+    db.add(mine)
+    db.commit()
+    url = f"{settings.API_V1_STR}/ai/spend"
+    seen = lambda h: {r["label"] for r in client.get(url, headers=h).json()["per_provider"]}  # noqa: E731
+    assert seen(superuser_token_headers) == {"Mio abbonamento", shared.label}
+    assert seen(normal_user_token_headers) == {shared.label}  # l'abbonamento dell'altro non si vede

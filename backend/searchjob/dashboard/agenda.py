@@ -45,12 +45,13 @@ def _day(value: Any) -> date | None:
 def agenda(session: Session, profile: Any, now: datetime | None = None) -> AgendaOut:
     now = now or datetime.now(UTC)
     limit = now + timedelta(days=HORIZON_DAYS)
+    day_start = datetime.combine(clock.today_rome(now), time.min, tzinfo=clock.ROME).astimezone(UTC)  # inizio di oggi a Roma
     items: list[AgendaItem] = []
     for app in session.exec(select(Application).where(Application.profile_id == profile.id,
                                                       col(Application.interview_at).is_not(None))).all():
         when = app.interview_at.replace(tzinfo=UTC) if app.interview_at and app.interview_at.tzinfo is None \
             else app.interview_at
-        if when is None or not now <= when <= limit:
+        if when is None or not day_start <= when <= limit:  # un colloquio di oggi già iniziato resta
             continue
         job = session.get(Job, app.job_id)
         items.append(AgendaItem(kind="colloquio", when=when, all_day=False, title=_name((job.data if job else None) or {}),
@@ -64,5 +65,6 @@ def agenda(session: Session, profile: Any, now: datetime | None = None) -> Agend
         stamp = datetime.combine(end, time.min, tzinfo=clock.ROME).astimezone(UTC)
         items.append(AgendaItem(kind="scadenza", when=stamp, all_day=True, title=_name(job.data or {}),
                                 link=f"/annunci?annuncio={job.id}"))
-    items.sort(key=lambda i: (i.when, i.title))
+    # stesso giorno (di Roma): prima i colloqui con l'ora, poi le scadenze «tutto il giorno»
+    items.sort(key=lambda i: (i.when.astimezone(clock.ROME).date(), i.all_day, i.when, i.title))
     return AgendaOut(next=items[0] if items else None, later=items[1:1 + LATER])

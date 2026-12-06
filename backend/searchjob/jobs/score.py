@@ -21,7 +21,7 @@ from searchjob.jobs.requirements_check import check_requirement
 from searchjob.jobs.rules import hard_exclusions, soft_adjustment
 from searchjob.jobs.salary import posting_net
 from searchjob.jobs.scam import scam_signals  # noqa: F401  (alias storico)
-from searchjob.jobs.staleness import staleness
+from searchjob.jobs.staleness import quality_signals, staleness
 from searchjob.jobs.vote import min_score_for_vote
 from searchjob.privacy import sanitize_external
 from searchjob.profiles import Preferences, Sheet
@@ -59,6 +59,9 @@ def score_job(profile: Any, job_id: uuid.UUID, posting: JobPosting, *, ai_fit: i
     final = round(0.7 * max(0, min(100, ai_fit)) + 0.3 * ats.score) + soft
     labels = staleness(posting.posted_at, posting.posted_dates, now or datetime.now(UTC), reliability)
     final -= sum(int(lbl["malus"]) for lbl in labels)
+    quality = quality_signals(posting.model_dump(), reliability)  # R9 (F6): gli stessi segnali di `refresh_labels`
+    labels += quality
+    final -= sum(int(lbl["malus"]) for lbl in quality)
     ral = posting.salary_max or posting.salary_min
     is_ral = bool(ral) and (posting.salary_unit == "ral" or (ral or 0) >= 10_000)
     ad_text = f"{posting.title or ''} {posting.description or ''}"

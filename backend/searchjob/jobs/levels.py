@@ -21,12 +21,17 @@ POINTS: dict[str, tuple[int, int, int, int]] = {
 CRITERIA_KEYS = tuple(k for k in POINTS if k.startswith("w."))
 RELIABILITY_KEYS = tuple(k for k in POINTS if k.startswith("a."))
 
-# livello di serie. Quelli che esistono già oggi sono i più vicini ai pesi attuali (`soft_adjustment`,
-# `AppSettings.*_malus`); «Distanza» è «Molto» (oggi −20), non «Conta» come nel prototipo (−12)
-_DEFAULT_CRITERIA = {"w.ct": 2, "w.mode": 2, "w.lv": 1, "w.tu": 2, "w.tux": 2, "w.km": 3, "w.pay": 2, "w.req": 2,
-                     "w.fresh": 2, "w.ben": 2, "w.plus": 2, "w.exp": 2, "w.agz": 1, "w.ora": 2}
+# livello di serie (decisione della regia, 06/12/2026): finché la pagina Valutazione non c'è (R9b) il profilo di
+# serie dà ESATTAMENTE i voti di prima. I criteri che esistono già stanno sul livello che ne dà il valore di oggi
+# (vedi `LEGACY_EFFECT`: finché il livello è quello di serie, valgono i punti di oggi); i criteri nuovi e i segnali
+# nuovi di affidabilità stanno su «Non conta». «Distanza» è «Molto» (oggi −20), non «Conta» come nel prototipo.
+_DEFAULT_CRITERIA = {"w.ct": 2, "w.mode": 0, "w.lv": 0, "w.tu": 2, "w.tux": 2, "w.km": 3, "w.pay": 2, "w.req": 2,
+                     "w.fresh": 0, "w.ben": 0, "w.plus": 0, "w.exp": 0, "w.agz": 0, "w.ora": 0}
 _DEFAULT_RELIABILITY = {"a.old": 2, "a.rep": 2, "a.min": 2, "a.gone": 2, "a.city": 2, "a.due": 2, "a.ld": 2,
-                        "a.nopay": 1, "a.vague": 1, "a.mail": 1}
+                        "a.nopay": 0, "a.vague": 0, "a.mail": 0}
+# (bonus, malus) di oggi dei criteri già esistenti, validi finché il livello è quello di serie
+LEGACY_EFFECT: dict[str, tuple[int, int]] = {"w.pay": (5, 15), "w.km": (5, 20), "w.ct": (0, 10), "w.tu": (0, 0),
+                                             "w.tux": (0, 5)}
 
 # peso che hanno oggi i criteri già esistenti (il più grande dei due versi), per la prova dei predefiniti
 TODAY: dict[str, int] = {"w.ct": 10, "w.tu": 5, "w.pay": 15, "w.km": 20, "w.req": 50, "a.old": 10, "a.rep": 5,
@@ -43,6 +48,15 @@ def default_reliability_levels() -> dict[str, int]:
 
 def points(key: str, level: int) -> int:
     return POINTS[key][level]
+
+
+def effect(key: str, level: int) -> tuple[int, int]:
+    """(bonus, malus) di un criterio. Livello di serie di un criterio che esiste già: i punti di oggi; altrimenti
+    quelli del livello (a metà per lo stipendio, a un quarto per la distanza: come il prototipo, solo malus per gli altri)."""
+    if key in LEGACY_EFFECT and level == _DEFAULT_CRITERIA[key]:
+        return LEGACY_EFFECT[key]
+    p = POINTS[key][level]
+    return {"w.pay": (p // 2, p), "w.km": (p // 4, p), "w.tu": (p, 0)}.get(key, (0, p))
 
 
 def check_levels(value: dict[str, Any] | None, keys: tuple[str, ...]) -> dict[str, int] | None:

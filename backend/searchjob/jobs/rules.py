@@ -7,7 +7,7 @@ from urllib.parse import urlsplit
 
 from searchjob.core import clock
 from searchjob.jobs.geo import distance_km
-from searchjob.jobs.levels import default_criteria_levels, points
+from searchjob.jobs.levels import default_criteria_levels, effect, points
 from searchjob.jobs.models import JobPosting
 from searchjob.profiles import Preferences, Sheet
 
@@ -94,16 +94,23 @@ def soft_adjustment(job: JobPosting, prefs: Preferences, origin_comune: str | No
     comparable = job.salary_unit in ("ral", "netto_mese") or (job.salary_unit is None and salary and salary >= 300)
     if prefs.salary_min and salary and comparable:  # €/ora, €/giorno, lordo mensile: unità non confrontabili
         ok = monthly_net(salary, job.salary_unit) >= monthly_net(prefs.salary_min, prefs.salary_unit)
-        adj += pts("w.pay") // 2 if ok else -pts("w.pay")
+        bonus, malus = effect("w.pay", chosen["w.pay"])
+        adj += bonus if ok else -malus
     if prefs.radius_km and (prefs.zone or origin_comune) and job.comune:
         km = distance_km(prefs.zone or origin_comune, job.comune)
         if km is not None:
-            adj += pts("w.km") // 4 if km <= prefs.radius_km else -pts("w.km")
+            bonus, malus = effect("w.km", chosen["w.km"])
+            adj += bonus if km <= prefs.radius_km else -malus
     if prefs.contracts and job.contract:
         match = any(_same_words(c, job.contract) for c in prefs.contracts)
-        adj -= 0 if match else pts("w.ct")
+        adj -= 0 if match else effect("w.ct", chosen["w.ct"])[1]
+    shift_penalty = False
     if prefs.schedules and job.schedule:
-        adj += pts("w.tu") if any(_plain(s) in _plain(job.schedule) for s in prefs.schedules) else -pts("w.tux")
+        if any(_plain(s) in _plain(job.schedule) for s in prefs.schedules):
+            adj += effect("w.tu", chosen["w.tu"])[0]
+        else:
+            adj -= effect("w.tux", chosen["w.tux"])[1]
+            shift_penalty = bool(effect("w.tux", chosen["w.tux"])[1])
     if prefs.roles_wanted and any(_plain(r) in _plain(job.title) for r in prefs.roles_wanted if _plain(r)):
         adj += 10
     adj += pts("w.fresh") * criteria.is_fresh(job, criteria.now_date(now))
@@ -113,5 +120,6 @@ def soft_adjustment(job: JobPosting, prefs: Preferences, origin_comune: str | No
     adj -= pts("w.lv") * criteria.level_differs(job, prefs)
     adj -= pts("w.exp") * criteria.experience_higher(job, sheet)
     adj -= pts("w.agz") * criteria.from_agency(job)
-    adj -= pts("w.ora") * criteria.hours_differ(job, prefs)
+    if not shift_penalty:  # l'orario non si conta due volte: se il turno già penalizza, `w.ora` non si somma
+        adj -= pts("w.ora") * criteria.hours_differ(job, prefs)
     return max(MIN_ADJ, min(MAX_ADJ, adj))

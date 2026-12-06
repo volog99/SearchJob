@@ -3,6 +3,7 @@
 import io
 import logging
 import os
+import shutil
 import sqlite3
 import tempfile
 import zipfile
@@ -17,6 +18,8 @@ MAGIC = b"SJBAK1"
 RESTORE_DB = "searchjob.restore.db"
 VAULT_KEY_ENTRY = "vault.key.raw"
 KEYS_KEY_ENTRY = "keys.key.raw"  # chiave del livello delle chiavi: solo dentro l'archivio cifrato con la password
+VAULT_KEY_FILE, KEYS_KEY_FILE = "vault.key", "keys.key"  # come in `keyguard`
+RESTORE_KEY_SUFFIX = ".restore"
 BEFORE_RESTORE = "_prima-del-ripristino"  # data/backup/<data-ora>_prima-del-ripristino: il database sostituito
 
 log = logging.getLogger(__name__)
@@ -63,28 +66,44 @@ def restore_backup(blob: bytes, password: str, data_dir: Path) -> None:
         raw = decrypt(derive_key(password, salt), payload)
     except Exception as exc:
         raise BackupError("Password errata o backup danneggiato") from exc
+    from searchjob.core.keyguard import save_key
+
     data_dir.mkdir(parents=True, exist_ok=True)
     with zipfile.ZipFile(io.BytesIO(raw)) as z:
-        if "searchjob.db" in z.namelist():  # prima il database: se è rotto non si estrae nient'altro
+        staged_db = "searchjob.db" in z.namelist()
+        if staged_db:  # prima il database: se è rotto non si estrae nient'altro
             _stage_database(z.read("searchjob.db"), data_dir)
         for name in z.namelist():
             if name == "searchjob.db":
                 continue
             if name == VAULT_KEY_ENTRY:
-                from searchjob.core.keyguard import save_key
-
-                save_key(z.read(name), data_dir)  # protetta per l'account di questo PC
+                save_key(z.read(name), data_dir, _pending(VAULT_KEY_FILE, staged_db))  # protetta per questo account
                 continue
             if name == KEYS_KEY_ENTRY:
-                from searchjob.core.keyguard import save_keys_key
-
-                save_keys_key(z.read(name), data_dir)
+                save_key(z.read(name), data_dir, _pending(KEYS_KEY_FILE, staged_db))
                 continue
             target = (data_dir / name).resolve()
             if data_dir.resolve() not in target.parents:
                 raise BackupError("Percorso non valido nel backup")
             target.parent.mkdir(parents=True, exist_ok=True)
             target.write_bytes(z.read(name))
+
+
+def _pending(name: str, staged_db: bool) -> str:
+    """Le chiavi del backup vanno con il loro database: finché questo non è al suo posto restano da parte
+    (`<nome>.restore`), così tornando al database di prima le sue chiavi si aprono ancora."""
+    return f"{name}{RESTORE_KEY_SUFFIX}" if staged_db else name
+
+
+def _promote_keys(data_dir: Path, kept: Path | None) -> None:
+    """Dopo la sostituzione del database: le chiavi in attesa prendono il posto delle attuali (copiate in `kept`)."""
+    for name in (VAULT_KEY_FILE, KEYS_KEY_FILE):
+        pending, current = data_dir / f"{name}{RESTORE_KEY_SUFFIX}", data_dir / name
+        if not pending.exists():
+            continue
+        if kept is not None and current.exists():
+            shutil.copy2(current, kept / name)
+        pending.replace(current)
 
 
 def _stage_database(raw: bytes, data_dir: Path) -> None:
@@ -120,6 +139,7 @@ def apply_pending_restore(data_dir: Path) -> bool:
     try:
         (data_dir / "searchjob.db-shm").unlink(missing_ok=True)
         pending.replace(db)
+        _promote_keys(data_dir, kept)
     except OSError:  # errore 456: il database attuale torna al suo posto, il ripristino aspetta il prossimo avvio
         log.exception("Database ripristinato non messo al suo posto: il ripristino si riprova al prossimo avvio")
         if kept is not None:

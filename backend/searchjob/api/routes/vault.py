@@ -18,11 +18,12 @@ class PasswordIn(BaseModel):
 class VaultStatus(BaseModel):
     initialized: bool
     unlocked: bool
+    keys_readable: bool = True  # False: `keys.key` non si legge, serve «Reimposta le chiavi»
 
 
 @router.get("/status", response_model=VaultStatus)
 def status(_: CurrentUser) -> VaultStatus:
-    return VaultStatus(initialized=vault.is_initialized(), unlocked=vault.is_unlocked)
+    return VaultStatus(initialized=vault.is_initialized(), unlocked=vault.is_unlocked, keys_readable=vault.keys_readable())
 
 
 @router.post("/setup", response_model=VaultStatus)
@@ -47,6 +48,13 @@ def unlock(body: PasswordIn, session: SessionDep, user: CurrentUser) -> VaultSta
     keyguard.remember(vault)  # ultima volta con la master password: poi la cassaforte si apre da sola
     ingest.resume_after_unlock(session)  # i documenti rimasti in attesa della cassaforte ripartono
     return status(user)
+
+
+@router.post("/reset-keys", response_model=VaultStatus)
+def reset_keys(admin: AdminUser) -> VaultStatus:
+    """Recupero da `keys.key` illeggibile (altro account o PC): le chiavi salvate si tolgono e si riaggiungono."""
+    vault.reset_keys_tier()
+    return status(admin)
 
 
 @router.post("/lock", response_model=VaultStatus)

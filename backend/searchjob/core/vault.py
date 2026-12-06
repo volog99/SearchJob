@@ -16,14 +16,20 @@ _VERIFIER_PLAINTEXT = b"searchjob"
 # dall'account), che il blocco della cassaforte non chiude. Password dei portali, della posta e documenti restano
 # nella cassaforte vera.
 KEY_TIER_PREFIXES = ("key:", "api:")
+CLOSED_SUFFIXES = (":password", ":_json")  # password dell'account (Reddit) e vecchio JSON che la contiene
 
 
 def is_key_tier(name: str) -> bool:
-    return name.startswith(KEY_TIER_PREFIXES)
+    return name.startswith(KEY_TIER_PREFIXES) and not name.endswith(CLOSED_SUFFIXES)
 
 
 class VaultLocked(Exception):
     """La cassaforte è bloccata: serve la master password."""
+
+
+class KeysTierUnreadable(VaultLocked):
+    """`keys.key` esiste ma non si legge (altro account o altro PC): le chiavi salvate non si aprono.
+    Dall'interfaccia si recupera con «Reimposta le chiavi» (`reset_keys_tier`) e riaggiungendole."""
 
 
 class VaultMeta(SQLModel, table=True):
@@ -134,8 +140,32 @@ class Vault:
         if self._keys_key is None:
             from searchjob.core import keyguard
 
-            self._keys_key = keyguard.keys_key_or_create()
+            try:
+                self._keys_key = keyguard.keys_key_or_create()
+            except OSError as exc:
+                raise KeysTierUnreadable(str(exc)) from exc
         return self._keys_key
+
+    def keys_readable(self) -> bool:
+        try:
+            self.tier_key()
+        except KeysTierUnreadable:
+            return False
+        return True
+
+    def reset_keys_tier(self) -> int:
+        """Recupero da `keys.key` illeggibile: il file si mette da parte, le chiavi che non si aprono più si tolgono
+        e se ne crea una nuova. Restituisce quante righe sono state tolte. Password e documenti non si toccano."""
+        from searchjob.core import keyguard
+
+        keyguard.set_aside_keys_key()
+        removed = 0
+        for row in self._tier_rows():
+            self.delete_secret(row.name)
+            removed += 1
+        self._keys_key = None
+        self.tier_key()
+        return removed
 
     def put_secret(self, name: str, value: str) -> None:
         tier = is_key_tier(name)

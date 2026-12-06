@@ -41,8 +41,12 @@ export function euro(value: number): string {
 
 /** «Spesa AI di dicembre 0,38 € di 5 €»: senza tetto solo la spesa. */
 export function spendLabel(spend: SpendOut): string {
-  const base = `Spesa AI di ${spend.month_name} ${euro(spend.spent_eur)}`
-  return spend.cap_eur ? `${base} di ${euro(spend.cap_eur)}` : base
+  if (!spend.cap_eur)
+    return `Spesa AI di ${spend.month_name} ${euro(spend.spent_eur)}`
+  const base = `Spesa AI di ${spend.month_name} ${euro(spend.capped_eur ?? 0)} di ${euro(spend.cap_eur)}`
+  return (spend.uncapped_eur ?? 0) > 0
+    ? `${base} (e ${euro(spend.uncapped_eur ?? 0)} senza tetto)`
+    : base
 }
 
 /** Frase al passaggio: chi paga, il tetto e il ritmo del mese. */

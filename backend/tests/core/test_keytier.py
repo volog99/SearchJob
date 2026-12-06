@@ -258,3 +258,151 @@ def test_get_key_with_locked_vault_for_sources(v: Vault, db: Session, monkeypatc
         for k in keys.list_keys(s, svc):
             keys.delete_key(s, k)
     _ = os
+
+
+# ---- correzioni della revisione di sicurezza (R9) -----------------------------------------------------------
+
+def test_passwords_stay_in_the_closed_tier(v: Vault) -> None:
+    for name in ("key:abc:password", "key:abc:_json"):  # password dell'account Reddit e vecchio JSON che la contiene
+        v.put_secret(name, "password-reddit-lunga")
+        assert decrypt(v.key(), _blob(name)) == b"password-reddit-lunga"
+    v.lock()
+    for name in ("key:abc:password", "key:abc:_json"):
+        with pytest.raises(VaultLocked):
+            v.get_secret(name)
+
+
+def _break_keys_file(key_dir: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    (key_dir / keyguard.KEYS_FILE).write_bytes(b"DPAPI-altro-account")
+
+    def boom(_: bytes) -> bytes:
+        raise OSError("DPAPI: chiave non leggibile da questo account")
+
+    monkeypatch.setattr(keyguard, "_unprotect", boom)
+
+
+def test_unreadable_keys_file_is_a_vault_locked_error_and_unlock_never_500(
+        client: TestClient, superuser_token_headers: dict[str, str], key_dir: Path,
+        monkeypatch: pytest.MonkeyPatch) -> None:
+    from searchjob.core.vault import KeysTierUnreadable
+
+    vault.reset()
+    vault.setup("password-test")
+    vault.lock()
+    vault._keys_key = None
+    _break_keys_file(key_dir, monkeypatch)
+    with pytest.raises(KeysTierUnreadable):
+        vault.put_secret("api:x", CANARY)
+    assert issubclass(KeysTierUnreadable, VaultLocked)
+    h = superuser_token_headers
+    r = client.post(f"{settings.API_V1_STR}/vault/unlock", headers=h, json={"password": "password-test"})
+    assert r.status_code == 200, r.text
+    st = client.get(f"{settings.API_V1_STR}/vault/status", headers=h).json()
+    assert st["keys_readable"] is False
+    vault.reset()
+
+
+def test_reset_keys_recovers_from_unreadable_file(
+        client: TestClient, superuser_token_headers: dict[str, str], key_dir: Path,
+        monkeypatch: pytest.MonkeyPatch) -> None:
+    vault.reset()
+    vault.setup("password-test")
+    vault.put_secret("api:vecchia", CANARY)
+    vault._keys_key = None
+    _break_keys_file(key_dir, monkeypatch)
+    h = superuser_token_headers
+    r = client.post(f"{settings.API_V1_STR}/vault/reset-keys", headers=h)
+    assert r.status_code == 200 and r.json()["keys_readable"] is True
+    assert not vault.has_secret("api:vecchia")  # le chiavi illegibili sono tolte: si riaggiungono
+    assert list(key_dir.glob("keys.key.illeggibile-*"))
+    monkeypatch.setattr(keyguard, "_unprotect", lambda b: bytes(x ^ 0x5A for x in b[5:]))
+    vault.put_secret("api:nuova", CANARY)
+    assert vault.get_secret("api:nuova") == CANARY
+    vault.reset()
+
+
+def test_keys_file_is_written_atomically_with_private_mode(tmp_path: Path) -> None:
+    keyguard.save_key(b"x" * 32, tmp_path, keyguard.KEYS_FILE)
+    assert [p.name for p in tmp_path.iterdir()] == [keyguard.KEYS_FILE]  # nessun file temporaneo
+    if os.name != "nt":
+        assert (tmp_path / keyguard.KEYS_FILE).stat().st_mode & 0o777 == 0o600
+
+
+def test_keys_key_creation_is_locked_against_two_threads(key_dir: Path) -> None:
+    import threading
+
+    out: list[bytes] = []
+    ts = [threading.Thread(target=lambda: out.append(keyguard.keys_key_or_create())) for _ in range(8)]
+    for t in ts:
+        t.start()
+    for t in ts:
+        t.join()
+    assert len(set(out)) == 1 and keyguard.load_keys_key() == out[0]
+
+
+def test_restore_does_not_replace_keys_key_before_the_database(
+        tmp_path: Path, key_dir: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    import sqlite3
+
+    from searchjob.core import backup
+    from searchjob.core.backup import apply_pending_restore, restore_backup
+
+    monkeypatch.setattr(backup, "verify_copy", lambda _p: None)
+    monkeypatch.setattr(backup, "schema_version", lambda _p: "x")
+    monkeypatch.setattr(backup, "code_head", lambda: "x")
+
+    src = tmp_path / "src"
+    src.mkdir()
+    sqlite3.connect(src / "searchjob.db").close()
+    blob = make_backup(src, "pw", keys_key=b"N" * 32)
+    dst = tmp_path / "dst"
+    dst.mkdir()
+    keyguard.save_keys_key(b"V" * 32, dst)
+    restore_backup(blob, "pw", dst)
+    assert keyguard.load_keys_key(dst) == b"V" * 32  # il database è ancora quello vecchio: la chiave non cambia
+    (dst / "searchjob.db").write_bytes(b"")
+    apply_pending_restore(dst)
+    assert keyguard.load_keys_key(dst) == b"N" * 32
+
+
+def test_friendly_scrubs_the_returned_text() -> None:
+    from searchjob.core.backup import BackupError
+    from searchjob.core.errors import friendly
+
+    assert "abcdef0123456789" not in friendly(BackupError("fallito url?api_key=abcdef0123456789"))
+
+
+@pytest.mark.parametrize("secret", [
+    "tvly-abcdefghijklmnop1234", "gsk_abcdefghijklmnop1234", "hf_abcdefghijklmnop1234",
+    "xai-abcdefghijklmnop1234", "Basic QWxhZGRpbjpvcGVuIHNlc2FtZQ=="])
+def test_scrub_knows_more_key_shapes(secret: str) -> None:
+    assert secret.split()[-1] not in redact.scrub(f"errore con {secret} nel testo")
+
+
+def test_scrub_removes_a_remembered_value_without_prefix() -> None:
+    redact.remember("Zq9xW3kLm7Pd2Rt5")
+    assert "Zq9xW3kLm7Pd2Rt5" not in redact.scrub("401 per Zq9xW3kLm7Pd2Rt5 su brave")
+
+
+def test_remember_and_scrub_are_thread_safe() -> None:
+    import threading
+
+    errors: list[BaseException] = []
+
+    def writer() -> None:
+        for i in range(3000):
+            redact.remember(f"valore-segreto-{i:06d}")
+
+    def reader() -> None:
+        try:
+            for _ in range(300):
+                redact.scrub("niente da vedere qui")
+        except BaseException as exc:  # noqa: BLE001
+            errors.append(exc)
+
+    ts = [threading.Thread(target=writer)] + [threading.Thread(target=reader) for _ in range(3)]
+    for t in ts:
+        t.start()
+    for t in ts:
+        t.join()
+    assert not errors

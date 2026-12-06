@@ -60,7 +60,7 @@ export function SpendTile({ spend }: { spend?: SpendOut }) {
         </Link>
       </span>
       <span className="font-mono text-[22px] leading-7 font-semibold tabular-nums sm:text-[32px] sm:leading-9">
-        {euro(spend.spent_eur)}
+        {euro(spend.cap_eur ? (spend.capped_eur ?? 0) : spend.spent_eur)}
         {spend.cap_eur ? (
           <small className="text-muted-foreground text-sm font-normal">
             {" "}
@@ -68,6 +68,11 @@ export function SpendTile({ spend }: { spend?: SpendOut }) {
           </small>
         ) : null}
       </span>
+      {(spend.uncapped_eur ?? 0) > 0 && spend.cap_eur ? (
+        <span className="text-muted-foreground text-xs">
+          e {euro(spend.uncapped_eur ?? 0)} senza tetto
+        </span>
+      ) : null}
       {spend.cap_eur ? (
         <>
           <div

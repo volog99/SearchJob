@@ -3,12 +3,19 @@ Windows: DPAPI (`CryptProtectData` di crypt32, con ctypes: nessuna libreria nuov
 Altri sistemi: file leggibile solo dall'utente (permessi 600). All'avvio la cassaforte si apre da sola."""
 
 import ctypes
+import logging
 import os
 import sys
+import threading
+import uuid
+from datetime import datetime
 from pathlib import Path
 from typing import Any
 
 from searchjob.core.files import FILES_DIR
+
+log = logging.getLogger(__name__)
+_create_lock = threading.Lock()
 
 KEY_FILE = "vault.key"
 KEYS_FILE = "keys.key"  # chiave del livello delle chiavi di fonti e AI (`core.vault`): stessa protezione, il blocco non la chiude
@@ -49,9 +56,16 @@ def _unprotect(blob: bytes) -> bytes:
 def save_key(key: bytes, folder: Path | None = None, name: str = KEY_FILE) -> None:
     path = (folder or data_dir()) / name
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_bytes(_protect(key))
-    if sys.platform != "win32":
-        os.chmod(path, 0o600)
+    tmp = path.with_name(f"{path.name}.{uuid.uuid4().hex}.tmp")
+    fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)  # permessi 600 già alla creazione (fuori da Windows)
+    try:
+        with os.fdopen(fd, "wb") as f:
+            f.write(_protect(key))
+            f.flush()
+            os.fsync(f.fileno())
+        os.replace(tmp, path)  # atomico: un'interruzione non lascia un file a metà
+    finally:
+        tmp.unlink(missing_ok=True)
 
 
 def load_key(folder: Path | None = None, name: str = KEY_FILE) -> bytes | None:
@@ -73,25 +87,32 @@ def load_keys_key(folder: Path | None = None) -> bytes | None:
 def keys_key_or_create() -> bytes:
     """Chiave del livello delle chiavi. Se il file c'è ma non si legge (altro account) NON se ne crea una nuova:
     sovrascriverebbe quella buona e le chiavi salvate andrebbero perse; si segnala e si chiede di riaggiungerle."""
-    key = load_keys_key()
-    if key is not None:
+    with _create_lock:  # due thread alla prima creazione non devono generare due chiavi diverse
+        key = load_keys_key()
+        if key is not None:
+            return key
+        if (data_dir() / KEYS_FILE).exists():
+            raise OSError("Le chiavi salvate non si leggono da questo account di Windows: "
+                          "usa «Reimposta le chiavi» in Impostazioni e riaggiungile")
+        key = os.urandom(32)
+        save_keys_key(key)
         return key
-    if (data_dir() / KEYS_FILE).exists():
-        raise OSError("Le chiavi salvate non si leggono da questo account di Windows: riaggiungile in Impostazioni")
-    key = os.urandom(32)
-    save_keys_key(key)
-    return key
+
+
+def set_aside_keys_key() -> None:
+    """Mette da parte (non cancella) un `keys.key` illeggibile, così se ne può creare uno nuovo."""
+    path = data_dir() / KEYS_FILE
+    if path.exists():
+        stamp = datetime.now().strftime("%Y%m%d-%H%M%S")  # noqa: DTZ005 - ora locale nel nome
+        path.replace(path.with_name(f"{KEYS_FILE}.illeggibile-{stamp}"))
 
 
 def auto_unlock(vault: Any) -> bool:
     """All'avvio: apre la cassaforte con la chiave protetta; installazione nuova → chiave casuale, salvata.
     Il livello delle chiavi si apre comunque (anche con la master password ancora da chiedere)."""
-    try:
-        vault.tier_key()
-    except OSError:
-        pass  # chiavi di un altro account: il resto continua a funzionare
+    vault.keys_readable()  # chiavi di un altro account: il resto continua a funzionare (si segnala in Impostazioni)
     opened = _open_vault(vault)
-    if opened:
+    if opened and vault.keys_readable():
         vault.migrate_keys_tier()
     return opened
 
@@ -111,4 +132,5 @@ def _open_vault(vault: Any) -> bool:
 def remember(vault: Any) -> None:
     """Dopo l'ultima apertura con la master password: la chiave resta protetta e non serve più."""
     save_key(vault.key())
-    vault.migrate_keys_tier()
+    if vault.keys_readable():  # altrimenti serve «Reimposta le chiavi»: la cassaforte si apre lo stesso
+        vault.migrate_keys_tier()

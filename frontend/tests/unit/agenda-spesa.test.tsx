@@ -28,6 +28,8 @@ const spend = (o: Partial<SpendOut> = {}): SpendOut => ({
   month: "2026-12",
   month_name: "dicembre",
   spent_eur: 0.38,
+  capped_eur: 0.38,
+  uncapped_eur: 0,
   cap_eur: 5,
   percent_of_cap: 7.6,
   pace_percent: 10,
@@ -59,6 +61,9 @@ describe("testi", () => {
   })
   test("spesa con e senza tetto", () => {
     expect(spendLabel(spend())).toBe("Spesa AI di dicembre 0,38 € di 5 €")
+    expect(spendLabel(spend({ spent_eur: 3.38, uncapped_eur: 3 }))).toBe(
+      "Spesa AI di dicembre 0,38 € di 5 € (e 3 € senza tetto)",
+    )
     expect(spendLabel(spend({ cap_eur: null }))).toBe(
       "Spesa AI di dicembre 0,38 €",
     )

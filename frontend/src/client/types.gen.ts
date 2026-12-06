@@ -8493,6 +8493,14 @@ export type SpendOut = {
      */
     spent_eur: number;
     /**
+     * Capped Eur
+     */
+    capped_eur?: number;
+    /**
+     * Uncapped Eur
+     */
+    uncapped_eur?: number;
+    /**
      * Cap Eur
      */
     cap_eur: number | null;
@@ -9487,6 +9495,10 @@ export type VaultStatus = {
      * Unlocked
      */
     unlocked: boolean;
+    /**
+     * Keys Readable
+     */
+    keys_readable?: boolean;
 };
 
 /**
@@ -10411,6 +10423,22 @@ export type vaultUnlockResponses = {
 };
 
 export type vaultUnlockResponse = vaultUnlockResponses[keyof vaultUnlockResponses];
+
+export type vaultResetKeysData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/vault/reset-keys';
+};
+
+export type vaultResetKeysResponses = {
+    /**
+     * Successful Response
+     */
+    200: VaultStatus;
+};
+
+export type vaultResetKeysResponse = vaultResetKeysResponses[keyof vaultResetKeysResponses];
 
 export type vaultLockData = {
     body?: never;

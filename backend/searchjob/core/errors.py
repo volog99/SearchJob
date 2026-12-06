@@ -71,5 +71,5 @@ def friendly(exc: BaseException, *, ours: bool = False) -> str:
             return _BY_NAME[name]
     own = (ours and type(exc) in (RuntimeError, ValueError)) or type(exc).__module__.startswith("searchjob")
     if own and str(exc):
-        return str(exc)
+        return scrub(str(exc))
     return UNEXPECTED

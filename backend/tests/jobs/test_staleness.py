@@ -46,8 +46,9 @@ def test_score_applies_malus(db: Session) -> None:
     a = score_job(profile, uuid.uuid4(), fresh, ai_fit=80, pros=[], gaps=[], scam_flags=[], now=NOW, cfg=no_bonus)
     b = score_job(profile, uuid.uuid4(), stale, ai_fit=80, pros=[], gaps=[], scam_flags=[], now=NOW, cfg=no_bonus)
     assert a.score - b.score == 10 and b.labels[0]["text"] == "Probabilmente non più attivo"
-    c = score_job(profile, uuid.uuid4(), fresh, ai_fit=80, pros=[], gaps=[], scam_flags=[], now=NOW)
-    assert c.score - a.score == 4  # «Conta» per «Annuncio appena uscito»: 4 punti
+    c = score_job(profile, uuid.uuid4(), fresh, ai_fit=80, pros=[], gaps=[], scam_flags=[], now=NOW,
+                  cfg=AppSettings(criteria_levels={"w.fresh": 2}))
+    assert c.score - a.score == 4  # «Conta» per «Annuncio appena uscito»: 4 punti (di serie «Non conta»)
 
 
 def test_repost_dates_collected_on_merge(db: Session) -> None:
@@ -286,10 +287,11 @@ def test_refresh_labels_applies_ghost_malus_once() -> None:
 def test_quality_signals_by_level_and_false_positives() -> None:
     from searchjob.jobs.staleness import quality_signals
 
-    cfg = AppSettings()
+    cfg = AppSettings(reliability_levels={"a.nopay": 1, "a.vague": 1, "a.mail": 1})  # di serie sono «Non conta»
     kinds = lambda data, c=cfg: [s["kind"] for s in quality_signals(data, c)]  # noqa: E731
     assert kinds({"description": "x" * 300, "salary_min": 1000, "apply_email": "hr@azienda.it"}) == []
-    assert kinds({"description": "x" * 300}) == ["senza_stipendio"]  # «Poco» di serie
+    assert kinds({"description": "x" * 300}) == ["senza_stipendio"]
+    assert kinds({"description": "Corto"}, AppSettings()) == []  # di serie nessun segnale nuovo
     assert kinds({"salary_min": 1, "description": "Corto"}) == ["testo_vago"]
     assert kinds({"salary_min": 1, "apply_email": "mario.rossi@gmail.com"}) == ["email_personale"]
     assert kinds({"salary_min": 1, "apply_email": "hr@gmailcorp.it"}) == []  # dominio che comincia come uno personale

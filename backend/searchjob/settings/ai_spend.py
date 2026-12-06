@@ -5,12 +5,14 @@ La spesa è la somma di `AiCall.cost_eur` del mese di Roma; il tetto è la somma
 l'utente al fornitore: SearchJob non la addebita."""
 
 import calendar
+import uuid
 from datetime import UTC, datetime, timedelta
 
 from pydantic import BaseModel
 from sqlalchemy import func
 from sqlmodel import Session, col, select
 
+from searchjob.ai import subscription
 from searchjob.ai.models import AiCall, ProviderConnection
 from searchjob.core import clock
 
@@ -29,7 +31,9 @@ class SpendRow(BaseModel):
 class SpendOut(BaseModel):
     month: str  # «2026-12»
     month_name: str  # «dicembre»
-    spent_eur: float
+    spent_eur: float  # tutta la spesa del mese
+    capped_eur: float = 0.0  # la parte dei collegamenti con un tetto: l'unica confrontabile con `cap_eur`
+    uncapped_eur: float = 0.0  # la parte senza tetto: non entra nella barra né nel ritmo
     cap_eur: float | None  # somma dei tetti dei provider; vuoto se nessuno ne ha uno
     percent_of_cap: float | None
     pace_percent: float  # quanta parte del mese è passata
@@ -37,7 +41,8 @@ class SpendOut(BaseModel):
     per_provider: list[SpendRow]
 
 
-def ai_spend(session: Session, now: datetime | None = None) -> SpendOut:
+def ai_spend(session: Session, now: datetime | None = None, user_id: uuid.UUID | None = None) -> SpendOut:
+    """Con `user_id` non si vedono gli abbonamenti degli altri utenti (le chiavi API sono comuni all'installazione)."""
     start = clock.month_start(now)
     end = clock.month_start(start + timedelta(days=32))  # inizio del mese dopo (ora di Roma)
     local = (now or datetime.now(UTC)).astimezone(clock.ROME)
@@ -49,14 +54,19 @@ def ai_spend(session: Session, now: datetime | None = None) -> SpendOut:
         .group_by(col(AiCall.connection_id))).all())
     rows = []
     for conn in session.exec(select(ProviderConnection).order_by(col(ProviderConnection.created_at))).all():
+        if user_id is not None and not subscription.allowed(conn, user_id):
+            continue
         paid = conn.kind == "api"
         cost = round(float(spent.get(conn.id, 0.0)), 4)
         rows.append(SpendRow(connection_id=str(conn.id), label=conn.label, provider=conn.provider, spent_eur=cost,
                              cap_eur=conn.monthly_budget_eur if paid and conn.monthly_budget_eur else None))
-    total = round(sum(r.spent_eur for r in rows), 2)
-    caps = [r.cap_eur for r in rows if r.cap_eur]
-    cap = round(sum(caps), 2) if caps else None
-    percent = round(100 * total / cap, 1) if cap else None
+    capped = [r for r in rows if r.cap_eur]  # la percentuale confronta solo spesa e tetti degli stessi collegamenti
+    in_cap = round(sum(r.spent_eur for r in capped), 2)
+    uncapped = round(sum(r.spent_eur for r in rows if not r.cap_eur), 2)
+    total = round(in_cap + uncapped, 2)
+    cap = round(sum(r.cap_eur or 0 for r in capped), 2) if capped else None
+    percent = round(100 * in_cap / cap, 1) if cap else None
     return SpendOut(month=f"{local.year}-{local.month:02d}", month_name=MONTHS[local.month - 1], spent_eur=total,
+                    capped_eur=in_cap, uncapped_eur=uncapped,
                     cap_eur=cap, percent_of_cap=percent, pace_percent=pace,
                     under_pace=None if percent is None else percent <= pace, per_provider=rows)

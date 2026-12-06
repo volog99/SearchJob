@@ -73,3 +73,27 @@ def test_route_returns_the_agenda(client: TestClient, superuser_token_headers: d
     assert r.status_code == 200 and r.json() == {"next": None, "later": []}
     db.exec(delete(Application).where(Application.profile_id == p.id))  # type: ignore[call-overload]
     db.commit()
+
+
+def test_an_interview_already_started_today_stays_visible(db: Session) -> None:
+    p = _profile(db)
+    today = datetime(2026, 12, 4, 10, 0, tzinfo=UTC)  # le 11 a Roma
+    _interview(db, p, _job(db, p, "Iniziato"), datetime(2026, 12, 4, 8, 0, tzinfo=UTC))  # 09:00 a Roma
+    out = agenda(db, p, today)
+    assert out.next is not None and "Iniziato" in out.next.title
+
+
+def test_a_deadline_today_does_not_come_before_an_interview_today(db: Session) -> None:
+    p = _profile(db)
+    now = datetime(2026, 12, 4, 7, 0, tzinfo=UTC)
+    _job(db, p, "Scade oggi", expires="2026-12-04", saved=True)
+    _interview(db, p, _job(db, p, "Colloquio 17:51"), datetime(2026, 12, 4, 16, 51, tzinfo=UTC))
+    out = agenda(db, p, now)
+    assert out.next is not None and out.next.kind == "colloquio"
+    assert [i.kind for i in out.later] == ["scadenza"]
+
+
+def test_another_profile_gets_404(client: TestClient, normal_user_token_headers: dict[str, str], db: Session) -> None:
+    p = _profile(db, "Del capo")  # appartiene al primo utente, non a quello normale
+    r = client.get(f"{settings.API_V1_STR}/profiles/{p.id}/agenda", headers=normal_user_token_headers)
+    assert r.status_code == 404
