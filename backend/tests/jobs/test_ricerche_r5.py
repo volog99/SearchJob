@@ -23,7 +23,6 @@ from searchjob.jobs.sources.base import RawJob
 from searchjob.models import User
 from searchjob.notifications.models import Notification
 from searchjob.profiles.models import Profile
-from searchjob.settings.models import AppSettings
 from tests.jobs.test_search import JOBS, _FakeAdapter, _source, env  # noqa: F401  (fixture condivisa)
 
 API = settings.API_V1_STR
@@ -219,10 +218,7 @@ def test_saved_search_run_uses_its_filters_events_come_in_order_and_alert_notifi
     assert saved.last_run_at is not None
     assert broken.status == "errore"
     assert db.exec(select(Notification).where(Notification.profile_id == profile.id,
-                                              Notification.title.like("«Carrellisti»%"))).first() is not None, (  # type: ignore[attr-defined]
-        run.status, run.collected, run.new, run.scored, run.above_threshold, run.errors, run.notes, env["scorer"].calls,
-        [(m.score, m.excluded_reasons) for m in db.exec(select(JobMatch)).all()],
-        db.exec(select(AppSettings)).all())
+                                              Notification.title.like("«Carrellisti»%"))).first() is not None  # type: ignore[attr-defined]
 
 
 def test_saved_search_without_alert_does_not_notify(env: dict[str, Any]) -> None:  # noqa: F811
