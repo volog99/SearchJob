@@ -66,7 +66,7 @@ def test_contacts_also_for_an_interview(client: TestClient, superuser_token_head
     h = superuser_token_headers
     pid = client.post(f"{API}/profiles/", json={"name": f"Colloquio contatti {uuid.uuid4().hex[:12]}"}, headers=h).json()["id"]
     app = _offer(db, pid, status="colloquio")
-    c = Contact(profile_id=uuid.UUID(pid), name="Anna Finta", email=f"anna-{uuid.uuid4().hex[:8]}@ditta-finta.it")
+    c = Contact(profile_id=uuid.UUID(pid), name="Anna Finta", email=f"anna-{uuid.uuid4().hex[:12]}@ditta-finta.it")
     db.add(c)
     db.commit()
     db.add(ContactLink(contact_id=c.id, application_id=app.id, origin="manuale"))
