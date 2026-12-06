@@ -35,7 +35,7 @@ function Invoke-PersonalCopyScript([string]$Root, [switch]$Restore) {
     $source = $null
     try { $source = (Get-Content -LiteralPath (Join-Path $Root $PersonalIndex) -Raw -Encoding UTF8 | ConvertFrom-Json).sorgente } catch { }
     if (-not $source) { Warn "Questa cartella non è una versione personale di SearchJob: non c'è niente da aggiornare."; return 2 }
-    $script = Join-Path $source "scripts\versione-personale.sh"
+    $script = Join-Path (Join-Path $source "scripts") "versione-personale.sh"  # vale anche con pwsh su Linux
     if (-not (Test-Path -LiteralPath $script)) {
         Warn "Non trovo la cartella di sviluppo di SearchJob ($source): l'aggiornamento non è possibile."
         return 2
