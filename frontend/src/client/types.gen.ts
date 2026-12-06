@@ -1208,6 +1208,10 @@ export type ApplicationOut = {
      */
     kind?: string;
     preview?: ApplicationPreviewOut | null;
+    /**
+     * Self Reported
+     */
+    self_reported?: boolean;
 };
 
 /**
@@ -1458,6 +1462,16 @@ export type Body_documents_upload_documents = {
      * Files
      */
     files: Array<Blob | File>;
+};
+
+/**
+ * Body_jobs-add_job_photo
+ */
+export type Body_jobs_add_job_photo = {
+    /**
+     * File
+     */
+    file: Blob | File;
 };
 
 /**
@@ -3841,6 +3855,24 @@ export type DraftOut = {
      * Text
      */
     text: string;
+};
+
+/**
+ * EditPreviewIn
+ */
+export type EditPreviewIn = {
+    /**
+     * Preview Id
+     */
+    preview_id: string;
+    /**
+     * Subject
+     */
+    subject?: string | null;
+    /**
+     * Body
+     */
+    body: string;
 };
 
 /**
@@ -6675,6 +6707,32 @@ export type OutreachIn = {
      * Mode
      */
     mode?: 'B' | 'C';
+};
+
+/**
+ * OutsideIn
+ */
+export type OutsideIn = {
+    /**
+     * Title
+     */
+    title?: string;
+    /**
+     * Company
+     */
+    company?: string;
+    /**
+     * Channel
+     */
+    channel: 'passaparola' | 'agenzia' | 'di_persona' | 'telefono' | 'email' | 'sito';
+    /**
+     * Day
+     */
+    day: string;
+    /**
+     * Url
+     */
+    url?: string | null;
 };
 
 /**
@@ -12474,6 +12532,36 @@ export type jobsAddJobResponses = {
 
 export type jobsAddJobResponse = jobsAddJobResponses[keyof jobsAddJobResponses];
 
+export type jobsAddJobPhotoData = {
+    body: Body_jobs_add_job_photo;
+    path: {
+        /**
+         * Profile Id
+         */
+        profile_id: string;
+    };
+    query?: never;
+    url: '/api/v1/profiles/{profile_id}/jobs/photo';
+};
+
+export type jobsAddJobPhotoErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type jobsAddJobPhotoError = jobsAddJobPhotoErrors[keyof jobsAddJobPhotoErrors];
+
+export type jobsAddJobPhotoResponses = {
+    /**
+     * Successful Response
+     */
+    200: Task;
+};
+
+export type jobsAddJobPhotoResponse = jobsAddJobPhotoResponses[keyof jobsAddJobPhotoResponses];
+
 export type jobsFuelPricesData = {
     body?: never;
     path?: never;
@@ -13225,6 +13313,96 @@ export type applicationsSendResponses = {
 };
 
 export type applicationsSendResponse = applicationsSendResponses[keyof applicationsSendResponses];
+
+export type applicationsEditPreviewData = {
+    body: EditPreviewIn;
+    path: {
+        /**
+         * Application Id
+         */
+        application_id: string;
+    };
+    query?: never;
+    url: '/api/v1/applications/{application_id}/preview';
+};
+
+export type applicationsEditPreviewErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type applicationsEditPreviewError = applicationsEditPreviewErrors[keyof applicationsEditPreviewErrors];
+
+export type applicationsEditPreviewResponses = {
+    /**
+     * Successful Response
+     */
+    200: ApplicationOut;
+};
+
+export type applicationsEditPreviewResponse = applicationsEditPreviewResponses[keyof applicationsEditPreviewResponses];
+
+export type applicationsDeleteDraftData = {
+    body?: never;
+    path: {
+        /**
+         * Application Id
+         */
+        application_id: string;
+    };
+    query?: never;
+    url: '/api/v1/applications/{application_id}';
+};
+
+export type applicationsDeleteDraftErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type applicationsDeleteDraftError = applicationsDeleteDraftErrors[keyof applicationsDeleteDraftErrors];
+
+export type applicationsDeleteDraftResponses = {
+    /**
+     * Successful Response
+     */
+    200: Message;
+};
+
+export type applicationsDeleteDraftResponse = applicationsDeleteDraftResponses[keyof applicationsDeleteDraftResponses];
+
+export type applicationsAddOutsideData = {
+    body: OutsideIn;
+    path: {
+        /**
+         * Profile Id
+         */
+        profile_id: string;
+    };
+    query?: never;
+    url: '/api/v1/profiles/{profile_id}/applications/outside';
+};
+
+export type applicationsAddOutsideErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type applicationsAddOutsideError = applicationsAddOutsideErrors[keyof applicationsAddOutsideErrors];
+
+export type applicationsAddOutsideResponses = {
+    /**
+     * Successful Response
+     */
+    200: ApplicationOut;
+};
+
+export type applicationsAddOutsideResponse = applicationsAddOutsideResponses[keyof applicationsAddOutsideResponses];
 
 export type applicationsListApplicationsData = {
     body?: never;

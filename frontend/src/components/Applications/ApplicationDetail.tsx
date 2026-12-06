@@ -27,15 +27,23 @@ const MANUAL = [
 ] as const
 type Manual = (typeof MANUAL)[number]
 
+/** Una bozza è mai partita e ferma: da rivedere, pronta o bloccata con un motivo (non «in corso»). */
+export const isDraft = (app: ApplicationOut) =>
+  !app.sent_at &&
+  ["anteprima", "pronta", "serve_intervento"].includes(app.status)
+
 const localInput = romeInputValue // il campo mostra l'ora di Roma (F10)
 
 export default function ApplicationDetail({
   app,
   profileId,
+  onDeleted,
 }: {
   app: ApplicationOut
   profileId: string
+  onDeleted?: () => void
 }) {
+  const [confirmDelete, setConfirmDelete] = useState(false)
   const queryClient = useQueryClient()
   const { showSuccessToast, showErrorToast } = useCustomToast()
   const [when, setWhen] = useState(localInput(app.interview_at))
@@ -57,6 +65,20 @@ export default function ApplicationDetail({
       }),
     onError: handleError.bind(showErrorToast),
     onSettled: refresh,
+  })
+  const remove = useMutation({
+    mutationFn: () =>
+      ApplicationsService.deleteDraft({ path: { application_id: app.id } }),
+    onSuccess: () => {
+      showSuccessToast("Bozza eliminata")
+      onDeleted?.()
+    },
+    onError: handleError.bind(showErrorToast),
+    onSettled: () => {
+      setConfirmDelete(false)
+      refresh()
+      queryClient.invalidateQueries({ queryKey: [K.dashboard, profileId] })
+    },
   })
   const interview = useMutation({
     mutationFn: () =>
@@ -106,6 +128,40 @@ export default function ApplicationDetail({
           ))}
         </select>
       </label>
+      {isDraft(app) && (
+        <div className="flex flex-wrap items-center gap-2">
+          {confirmDelete ? (
+            <>
+              <span>
+                Eliminare questa bozza? L'annuncio resta tra gli Annunci.
+              </span>
+              <Button
+                variant="destructive"
+                size="sm"
+                onClick={() => remove.mutate()}
+                disabled={remove.isPending}
+              >
+                Sì, elimina la bozza
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setConfirmDelete(false)}
+              >
+                No
+              </Button>
+            </>
+          ) : (
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setConfirmDelete(true)}
+            >
+              Elimina bozza
+            </Button>
+          )}
+        </div>
+      )}
       {app.status === "inviata" && app.followup_draft && (
         <FollowupCard app={app} profileId={profileId} />
       )}

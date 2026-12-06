@@ -184,8 +184,8 @@ test("alla chiusura con Esc il fuoco torna a chi ha aperto (G15)", async ({
   )
   await check(
     "/annunci",
-    "Aggiungi annuncio",
-    page.getByRole("button", { name: "Aggiungi annuncio" }),
+    "Aggiungi",
+    page.getByRole("button", { name: "Aggiungi", exact: true }),
   )
   expect(results, `il fuoco non torna: ${results.join(", ")}`).toEqual([])
 })

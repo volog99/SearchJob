@@ -96,7 +96,10 @@ export default function ApplicationsTable({
       header: "Stato",
       cell: ({ row }) => (
         <span className="flex items-center gap-2">
-          <StatusBadge status={row.original.status} />
+          <StatusBadge
+            status={row.original.status}
+            selfReported={row.original.self_reported}
+          />
           {row.original.status === "anteprima" && (
             <Button size="sm" onClick={() => onPreview(row.original)}>
               Rivedi e invia
