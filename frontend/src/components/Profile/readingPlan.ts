@@ -34,3 +34,29 @@ export function readingNote(
     ? `${n} ${words === 1 ? "letta" : "lette"} dal file.`
     : `${n} ${words === 1 ? "letta" : "lette"} con l'OCR del PC.`
 }
+
+/** Quante righe di dati mostrare: crescono con i dati già «accesi» sulla pagina (`lit` su `total`); senza dati
+ * sulla pagina, o con «meno movimento», ci sono tutte. */
+export function rowsShown(
+  lit: number,
+  rows: number,
+  total: number,
+  reduced: boolean,
+): number {
+  if (reduced || total <= 0) return rows
+  return Math.min(rows, Math.floor((rows * Math.min(lit, total)) / total))
+}
+
+/** Una proposta è «da verificare» se un suo valore è tra quelli che la pagina non riporta (altra pagina, o letto
+ * male): mai evidenziato a occhio. */
+export function needsCheck(
+  patch: { path: string; value: Record<string, unknown> },
+  unplaced: { section?: string; value: string }[],
+): boolean {
+  const values = Object.values(patch.value ?? {}).filter(
+    (v): v is string => typeof v === "string",
+  )
+  return unplaced.some(
+    (u) => u.section === patch.path && values.includes(u.value),
+  )
+}

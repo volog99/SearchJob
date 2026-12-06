@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from "react"
 import { CvService, ProfilesService } from "@/client"
 import { useQuickRead } from "@/components/Onboarding/CvStep"
 import {
+  addressBody,
   basicsBody,
   type ReadForm,
   readFormStart,
@@ -25,14 +26,17 @@ const FIELDS: { key: keyof ReadForm; label: string; hint?: string }[] = [
 export default function DataStep({
   profileId,
   onNext,
+  onBack,
 }: {
   profileId: string | null
   onNext: () => void
+  onBack: (() => void) | null
 }) {
   const queryClient = useQueryClient()
   const read = useQuickRead(profileId)
   const start = readFormStart(read.data)
   const [form, setForm] = useState<ReadForm>({ name: "", email: "", phone: "" })
+  const [address, setAddress] = useState("")
   const [addPatente, setAddPatente] = useState(true)
   const touched = useRef(false)
   // i dati letti compaiono nel modulo una volta sola, finché l'utente non scrive
@@ -44,7 +48,7 @@ export default function DataStep({
   const save = useMutation({
     mutationFn: async () => {
       if (!profileId) return
-      const body = basicsBody(form)
+      const body = { ...basicsBody(form), ...addressBody(address) }
       if (body.name)
         await ProfilesService.updateProfile({
           path: { profile_id: profileId },
@@ -74,7 +78,7 @@ export default function DataStep({
         save.mutate()
       }}
     >
-      <p className="text-sm">
+      <p className="text-sm text-foreground-secondary">
         {start.read.length
           ? "Ho letto questi dati dal tuo CV: se sono giusti vai avanti, altrimenti correggili."
           : "Scrivi i tuoi dati: li puoi cambiare quando vuoi dal Profilo."}
@@ -100,6 +104,19 @@ export default function DataStep({
           />
         </div>
       ))}
+      <div className="flex flex-col gap-1">
+        <Label htmlFor="dato-address">Indirizzo di casa (facoltativo)</Label>
+        <Input
+          id="dato-address"
+          placeholder="Es. via Libia 12, Bologna"
+          value={address}
+          onChange={(e) => setAddress(e.target.value)}
+        />
+        <p className="text-xs text-muted-foreground">
+          Il CV non ha l'indirizzo. Ai tragitti serve solo il comune: la via
+          resta sul PC. Senza, parto dal centro della zona che cerchi.
+        </p>
+      </div>
       {patenti.length > 0 && (
         <Label className="flex items-center gap-2 font-normal">
           <input
@@ -115,12 +132,18 @@ export default function DataStep({
           {errorText(save.error, "Non sono riuscito a salvare")}
         </p>
       )}
-      <div className="flex gap-2">
-        <Button type="submit" disabled={save.isPending}>
-          Giusto, continua
-        </Button>
+      <div className="flex flex-wrap gap-2">
+        {onBack && (
+          <Button type="button" variant="ghost" onClick={onBack}>
+            Indietro
+          </Button>
+        )}
+        <span className="flex-1" />
         <Button type="button" variant="ghost" onClick={onNext}>
           Lo faccio dopo
+        </Button>
+        <Button type="submit" disabled={save.isPending}>
+          Giusto, continua
         </Button>
       </div>
     </form>

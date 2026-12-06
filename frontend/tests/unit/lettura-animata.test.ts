@@ -3,7 +3,9 @@ import { describe, expect, test } from "bun:test"
 
 import {
   boxStyle,
+  needsCheck,
   readingNote,
+  rowsShown,
   visibleWords,
 } from "../../src/components/Profile/readingPlan"
 
@@ -41,5 +43,38 @@ describe("nota sul metodo di lettura", () => {
     expect(readingNote("testo", 0)).toBe(
       "Nessuna parola letta su questa pagina.",
     )
+  })
+})
+
+describe("righe dei dati che compaiono mentre la lettura passa (R7b)", () => {
+  test("una riga per volta, in proporzione ai dati già accesi sulla pagina", () => {
+    expect(rowsShown(0, 4, 8, false)).toBe(0)
+    expect(rowsShown(4, 4, 8, false)).toBe(2)
+    expect(rowsShown(8, 4, 8, false)).toBe(4)
+  })
+  test("senza dati sulla pagina o con «meno movimento» le righe ci sono tutte", () => {
+    expect(rowsShown(0, 3, 0, false)).toBe(3)
+    expect(rowsShown(0, 3, 8, true)).toBe(3)
+  })
+})
+
+describe("dati da verificare", () => {
+  const found = [
+    { section: "attestati", label: "Numero", value: "NON-NEL-FILE" },
+    { section: "work", label: "Ruolo", value: "Autista" },
+  ]
+  test("una proposta ha da verificare i valori suoi che la pagina non riporta", () => {
+    expect(
+      needsCheck(
+        { path: "attestati", value: { nome: "Corso", numero: "NON-NEL-FILE" } },
+        found,
+      ),
+    ).toBe(true)
+    expect(
+      needsCheck({ path: "attestati", value: { nome: "Corso" } }, found),
+    ).toBe(false)
+    expect(
+      needsCheck({ path: "skills", value: { name: "Autista" } }, found),
+    ).toBe(false) // altra sezione
   })
 })

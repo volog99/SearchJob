@@ -60,7 +60,7 @@ test("carica cv e accetta proposta", async ({ page }) => {
     mimeType: "application/pdf",
     buffer: Buffer.from("%PDF-1.4"),
   })
-  await expect(page.getByText("1 documenti caricati")).toBeVisible()
+  await expect(page.getByText("1 documento caricato")).toBeVisible()
   await expect(page.getByText("Aggiungi esperienza")).toBeVisible()
   await page.getByRole("button", { name: "Accetta" }).click()
   await expect(page.getByText("Aggiungi esperienza")).toBeHidden()

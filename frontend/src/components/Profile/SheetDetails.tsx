@@ -11,11 +11,13 @@ import { Button } from "@/components/ui/button"
 import { formatPeriod } from "@/lib/dates"
 import { profileKey } from "@/lib/queryKeys"
 import { OPEN_DOCUMENT } from "./documentKind"
+import { lastEditLine, useLastEdit } from "./lastEdit"
 import SheetEditor from "./SheetEditor"
 import {
   type EditTarget,
   editTarget,
   ITEM_NAME,
+  italianDate,
   type ListSection,
   manualFieldLabels,
   manualKey,
@@ -116,11 +118,11 @@ const SECTIONS: {
       join(
         i.nome,
         i.ente,
-        i.data,
+        italianDate(i.data as string | undefined),
         i.durata,
         i.esito,
         i.numero && `n. ${i.numero}`,
-        i.scadenza && `scade ${i.scadenza}`,
+        i.scadenza && `scade ${italianDate(i.scadenza as string)}`,
       ),
   },
   {
@@ -205,6 +207,7 @@ export default function SheetDetails({
   const names = Object.fromEntries(
     (docs.data ?? []).map((d) => [d.id, d.archive_name ?? d.original_name]),
   )
+  const last = useLastEdit()
   const b = sheet.basics ?? {}
   const manual = new Set(b.manual_fields ?? [])
   const personal: [string, string, unknown][] = [
@@ -217,6 +220,20 @@ export default function SheetDetails({
   ]
   return (
     <div className="flex flex-col gap-4" data-testid="scheda-completa">
+      {last && (
+        <p
+          className="flex flex-wrap items-center gap-2 text-sm text-foreground-secondary"
+          data-testid="ultima-modifica"
+          role="status"
+        >
+          <span>{lastEditLine(last)}</span>
+          {last.undo && (
+            <Button size="sm" variant="ghost" onClick={() => last.undo?.()}>
+              Annulla
+            </Button>
+          )}
+        </p>
+      )}
       <section>
         <Title
           title="Dati personali"

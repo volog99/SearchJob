@@ -138,7 +138,7 @@ def restore_item(sheet: Sheet, section: str, index: int, before: Any, original: 
     if not isinstance(original, dict):
         raise InvalidValue("La voce va inviata come oggetto")
     try:
-        items[index] = _LISTS[section].model_validate(original)
+        items[index] = _section(section).model_validate(original)
     except ValidationError:
         raise InvalidValue("Dati non validi") from None
     return sheet.model_copy(update={section: items})

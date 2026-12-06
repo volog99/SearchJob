@@ -100,7 +100,7 @@ def test_ai_unavailable_marks_document_da_verificare(db: Session, setup) -> None
     tasks.run_pending(ignore_schedule=True)
     tasks.run_pending(ignore_schedule=True)
     db.refresh(doc)
-    assert doc.status == "da_verificare" and "provider" in (doc.status_message or "").lower()
+    assert doc.status == "da_verificare" and "nessuna ai collegata" in (doc.status_message or "").lower()
 
 
 def test_twenty_accepts_queue_one_postponed_check(db: Session, setup) -> None:  # type: ignore[no-untyped-def]
@@ -192,3 +192,22 @@ def test_testo_vuoto_scarta_tutto_e_lo_dice() -> None:
     assert _only_written("attestati", {"durata": "4 ore", "nome": "X"}, "", dropped) == {"nome": "X"}
     assert dropped == ["durata"]
     assert unwritten_note(["durata"]) == "Durata: non trovato nel testo letto, non l'ho aggiunto"
+
+
+def test_nessuna_ai_collegata_messaggio_chiaro_senza_due_punti_doppi(db: Session, setup, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    """R7b (critico, #14): il testo che l'utente vede non è un errore tecnico con «due punti» doppi."""
+    from searchjob.ai.runner import AllModelsFailed
+
+    profile, _ = setup
+
+    def fail(*_a, **_k):  # type: ignore[no-untyped-def]
+        raise AllModelsFailed(["Nessun provider AI collegato: aggiungine uno in Impostazioni"])
+
+    monkeypatch.setattr("searchjob.profiles.proposals.run_role", fail)
+    doc = ingest_upload(db, profile, "x.pdf", make_pdf(["Curriculum", "Marco Bianchi", "Magazziniere", "Bergamo"]))
+    tasks.run_pending(ignore_schedule=True)
+    tasks.run_pending(ignore_schedule=True)
+    db.refresh(doc)
+    assert doc.status == "da_verificare"
+    assert doc.status_message == ("Nessuna AI collegata: collegane una in Impostazioni › Intelligenza artificiale "
+                                  "per leggere i dati di questo documento.")

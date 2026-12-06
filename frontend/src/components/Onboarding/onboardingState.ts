@@ -124,3 +124,31 @@ export function basicsBody(form: ReadForm): Partial<ReadForm> {
   }
   return out
 }
+
+/** La barra del primo avvio ha sempre 4 segmenti (come nel prototipo): CV, AI, dati, cosa cerchi. La password sta
+ * prima dei 4 passi; la scelta del modello fa parte del passo dell'AI. */
+export function progressOf(step: StepId): {
+  filled: number
+  total: 4
+  label: string
+} {
+  if (step === "vault")
+    return { filled: 0, total: 4, label: "prima di cominciare" }
+  const filled = { cv: 1, ai: 2, choice: 2, data: 3, wishes: 4 }[step]
+  return { filled, total: 4, label: `passo ${filled} di 4` }
+}
+
+/** Il passo prima di questo, per «Indietro»: la password non si rifà, quindi il CV (o il primo passo) non ha un
+ * passo indietro. */
+export function previousStep(order: StepId[], step: StepId): StepId | null {
+  const before = order[order.indexOf(step) - 1]
+  return before && before !== "vault" ? before : null
+}
+
+/** L'indirizzo di casa, facoltativo, nei dati personali: vuoto = niente da salvare. */
+export function addressBody(address: string): {
+  location?: { address: string }
+} {
+  const a = address.trim()
+  return a ? { location: { address: a } } : {}
+}

@@ -37,8 +37,26 @@ export function readSummary(read?: {
     read.patenti?.length && `patente ${read.patenti.join(", ")}`,
   ].filter(Boolean)
   return found.length
-    ? `Letto sul tuo PC, senza AI: ${found.join(", ")}. Li controlli al passo «I dati letti».`
-    : "Documento letto sul tuo PC, ma non ci ho trovato nome o contatti: li scrivi tu al passo «I dati letti»."
+    ? `Letto sul tuo PC, senza AI: ${found.length} ${found.length === 1 ? "dato" : "dati"}. Li controlli al passo «I tuoi dati».`
+    : "Documento letto sul tuo PC, ma non ci ho trovato nome o contatti: li scrivi tu al passo «I tuoi dati»."
+}
+
+/** I dati letti, uno per riga: l'elenco che si annuncia a chi usa un lettore di schermo. */
+export function foundList(read?: {
+  name?: string | null
+  email?: string | null
+  phone?: string | null
+  patenti?: string[]
+  documents: number
+  reading: number
+}): string[] {
+  if (!read || read.reading > 0 || read.documents === 0) return []
+  return [
+    read.name && `Nome: ${read.name}`,
+    read.email && `Email: ${read.email}`,
+    read.phone && `Telefono: ${read.phone}`,
+    read.patenti?.length && `Patente ${read.patenti.join(", ")}`,
+  ].filter((x): x is string => Boolean(x))
 }
 
 export default function CvStep({
@@ -52,14 +70,16 @@ export default function CvStep({
 }) {
   const read = useQuickRead(profileId)
   const summary = readSummary(read.data)
+  const reading = Boolean(read.data?.reading)
   return (
-    <div className="flex flex-col gap-3">
-      <p className="text-sm">
-        Carica il tuo CV: lo leggo qui sul tuo PC, senza AI. Se non ce l'hai
-        adesso, puoi farlo dopo dal Profilo.
+    <div className="flex flex-col gap-4">
+      <p className="text-sm text-foreground-secondary">
+        Parto dal tuo CV, così non lo riscrivi. Sul tuo PC, senza AI, leggo
+        nome, contatti e patenti; il resto lo legge l'AI che scegli al passo
+        dopo.
       </p>
       {profileId ? (
-        <DropZone profileId={profileId} summary={false} />
+        <DropZone profileId={profileId} summary={false} firstRun />
       ) : (
         <p className="text-sm text-muted-foreground" role="status">
           {failed
@@ -67,21 +87,54 @@ export default function CvStep({
             : "Preparo il profilo…"}
         </p>
       )}
-      <p
+      <div
         className="min-h-5 text-sm text-foreground-secondary"
         role="status"
+        aria-live="polite"
         data-testid="cv-letto"
       >
         {summary}
-      </p>
-      <div className="flex gap-2">
-        <Button onClick={onNext} disabled={read.data?.reading ? true : false}>
+        {foundList(read.data).length > 0 && (
+          <ul className="mt-1 list-disc pl-5" aria-label="Dati letti dal CV">
+            {foundList(read.data).map((f) => (
+              <li key={f}>{f}</li>
+            ))}
+          </ul>
+        )}
+      </div>
+      <div className="flex flex-wrap items-center gap-2">
+        <Button variant="ghost" onClick={onNext} disabled={reading}>
+          Non ho un CV: lo costruiamo insieme
+        </Button>
+        <span className="flex-1" />
+        <Button onClick={onNext} disabled={reading}>
           Continua
         </Button>
-        <Button variant="ghost" onClick={onNext}>
-          Lo faccio dopo
-        </Button>
       </div>
+      <aside
+        aria-label="Esempio di annuncio valutato"
+        className="rounded-lg border p-3 text-sm"
+      >
+        <p className="text-muted-foreground">
+          Ecco cosa ottieni: ogni annuncio con il suo punteggio e il perché
+          (esempio inventato)
+        </p>
+        <div className="mt-2 flex items-center gap-3">
+          <span className="text-3xl font-semibold tabular-nums">
+            86<small className="text-base text-muted-foreground">/100</small>
+          </span>
+          <div className="min-w-0">
+            <div className="font-semibold">Magazziniere carrellista</div>
+            <div className="text-foreground-secondary">
+              Rossi Logistica · 26 min in auto · 1.650 € netti
+            </div>
+          </div>
+        </div>
+        <p className="mt-2 text-foreground-secondary">
+          ✓ patentino del carrello · ✓ 6 anni in magazzino · ✗ SAP non nel
+          profilo
+        </p>
+      </aside>
     </div>
   )
 }

@@ -78,6 +78,7 @@ test("lettura animata: le parole del PDF si accendono sulla pagina", async ({
   })
   const found = page.getByRole("dialog", { name: "Dati trovati nei documenti" })
   await expect(found).toBeVisible({ timeout: 30_000 })
+  await expect(found).toContainText(/e archiviat/, { timeout: 30_000 }) // la finestra si apre già durante la lettura
   await found.getByRole("button", { name: "Ho capito" }).click()
   // il documento viene rinominato in archivio: in questo profilo ce n'è uno solo
   await page.getByRole("button", { name: /^Visualizza / }).click()

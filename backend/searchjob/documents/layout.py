@@ -115,13 +115,10 @@ def _check_page(pages: int, index: int) -> None:
 
 
 def _pdf_pages(data: bytes) -> int:
-    import pypdfium2 as pdfium
+    import pdfplumber
 
-    document = pdfium.PdfDocument(data, password="")
-    try:
-        return len(document)
-    finally:
-        document.close()
+    with pdfplumber.open(io.BytesIO(data), password="") as doc:
+        return len(doc.pages)
 
 
 def _pdf_words(data: bytes, index: int) -> tuple[int, list[Word]]:

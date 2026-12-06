@@ -6,12 +6,13 @@ import { useMutation, useQueryClient } from "@tanstack/react-query"
 import { type Resolver, useForm } from "react-hook-form"
 import { toast } from "sonner"
 
-import { CvService, ProfilesService } from "@/client"
+import { ProfilesService } from "@/client"
 import { useConfirm } from "@/components/Common/ConfirmProvider"
 import { Button } from "@/components/ui/button"
 import { Form } from "@/components/ui/form"
 import { errorText } from "@/lib/errorText"
 import { PROFILES_KEY } from "@/lib/queryKeys"
+import { clearLastEdit, setLastEdit } from "./lastEdit"
 import SheetDialog from "./SheetDialog"
 import SheetFieldInputs from "./SheetFieldInputs"
 import {
@@ -54,7 +55,7 @@ export default function SectionItemForm({
     if (index === undefined || item === undefined) return null
     // la mutazione restituisce la risposta intera del client: la scheda salvata sta in `data`
     const saved = (response as { data?: unknown } | null)?.data
-    return async () => {
+    const run = async () => {
       try {
         // la scheda di adesso: se la voce è cambiata dopo il salvataggio non si scrive niente alla cieca
         const now = (
@@ -67,16 +68,22 @@ export default function SectionItemForm({
           )
           return
         }
-        await CvService.editSection({
-          path: { profile_id: profileId, section },
-          body: list,
+        // la voce di adesso fa da `before`: il server rifiuta (409) se nel frattempo è cambiata
+        const current = (now as Record<string, Item[]>)[section][index]
+        await ProfilesService.restoreItem({
+          path: { profile_id: profileId, section, index },
+          body: { before: itemBefore(current), value: item },
         })
         await queryClient.invalidateQueries({ queryKey: PROFILES_KEY })
+        clearLastEdit()
         toast.success("Voce riportata com'era")
       } catch (err) {
         toast.error(errorText(err, "Non riesco ad annullare"))
       }
     }
+    // la riga «Ultima modifica · Annulla» del Profilo resta finché non si cambia altro
+    setLastEdit({ at: new Date(), label: ITEM_NAME[section], undo: run })
+    return run
   }
   const handlers = useSheetSave(form, onClose)
   const editHandlers = useSheetSave(form, onClose, undoEdit)

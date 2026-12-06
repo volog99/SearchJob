@@ -4207,6 +4207,10 @@ export type FoundField = {
      * Words
      */
     words: Array<number>;
+    /**
+     * Section
+     */
+    section?: string;
 };
 
 /**
@@ -7560,6 +7564,10 @@ export type ReadingOut = {
      * Fields
      */
     fields: Array<FoundField>;
+    /**
+     * Unplaced
+     */
+    unplaced: Array<UnplacedField>;
 };
 
 /**
@@ -9016,6 +9024,26 @@ export type TrustIn = {
      * Trusted
      */
     trusted: boolean;
+};
+
+/**
+ * UnplacedField
+ *
+ * Dato letto ma non riportato su questa pagina (altra pagina, o letto male): da verificare.
+ */
+export type UnplacedField = {
+    /**
+     * Label
+     */
+    label: string;
+    /**
+     * Value
+     */
+    value: string;
+    /**
+     * Section
+     */
+    section?: string;
 };
 
 /**
@@ -12243,6 +12271,48 @@ export type profilesUpdateItemResponses = {
 };
 
 export type profilesUpdateItemResponse = profilesUpdateItemResponses[keyof profilesUpdateItemResponses];
+
+export type profilesRestoreItemData = {
+    body: ItemEditIn;
+    path: {
+        /**
+         * Profile Id
+         */
+        profile_id: string;
+        /**
+         * Section
+         */
+        section: string;
+        /**
+         * Index
+         */
+        index: number;
+    };
+    query?: never;
+    url: '/api/v1/profiles/{profile_id}/sheet/{section}/items/{index}/restore';
+};
+
+export type profilesRestoreItemErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type profilesRestoreItemError = profilesRestoreItemErrors[keyof profilesRestoreItemErrors];
+
+export type profilesRestoreItemResponses = {
+    /**
+     * Response Profiles-Restore Item
+     *
+     * Successful Response
+     */
+    200: {
+        [key: string]: unknown;
+    };
+};
+
+export type profilesRestoreItemResponse = profilesRestoreItemResponses[keyof profilesRestoreItemResponses];
 
 export type profilesRemoveItemData = {
     body: ItemRemoveIn;

@@ -325,3 +325,33 @@ export const MANUAL_CHOICES: { key: string; label: string }[] = [
   { key: "certificates", label: "Certificato" },
   { key: "basics", label: "Dati personali" },
 ]
+
+const MONTHS = [
+  "gennaio",
+  "febbraio",
+  "marzo",
+  "aprile",
+  "maggio",
+  "giugno",
+  "luglio",
+  "agosto",
+  "settembre",
+  "ottobre",
+  "novembre",
+  "dicembre",
+]
+
+/** «2022-03-15» come «15 marzo 2022» (anche «marzo 2022» e «2022»); ciò che non è una data resta com'è. */
+export function italianDate(value: string | null | undefined): string {
+  if (!value) return ""
+  const m = /^(\d{4})(?:-(\d{2})(?:-(\d{2}))?)?$/.exec(value.trim())
+  if (!m) return value
+  const [, year, month, day] = m
+  if (!month) return year
+  const name = MONTHS[Number(month) - 1]
+  if (!name) return value
+  if (!day) return `${name} ${year}`
+  const d = Number(day)
+  const real = new Date(Date.UTC(Number(year), Number(month) - 1, d))
+  return real.getUTCDate() === d ? `${d} ${name} ${year}` : value
+}

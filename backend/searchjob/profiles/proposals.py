@@ -106,6 +106,15 @@ def unwritten_note(dropped: list[str]) -> str:
     return f"{names}: non trovato nel testo letto, non l'ho aggiunto"
 
 
+NO_AI_NOTE = ("Nessuna AI collegata: collegane una in Impostazioni › Intelligenza artificiale "
+              "per leggere i dati di questo documento.")
+
+
+def _ai_unavailable(exc: BaseException) -> str:
+    """Cosa legge l'utente quando l'analisi non parte: senza nessuna AI collegata un invito, non un errore tecnico."""
+    return NO_AI_NOTE if "Nessun provider AI collegato" in str(exc) else f"Analisi AI non disponibile: {friendly(exc)}"
+
+
 def _parse_expiry(value: str | None) -> date | None:
     parsed = parse_it_date(value) if value else None
     if parsed is None or parsed.year is None:
@@ -143,9 +152,9 @@ def analyze_document(session: Session, doc: Document, consents: tuple[Consent, .
     except AllModelsFailed as exc:
         if confirmed:  # confermato come identità: il testo non resta in chiaro anche se l'AI non risponde
             _archive_identity(session, doc, profile, label or IDENTITY_LABEL)
-            doc.status_message = f"Analisi AI non disponibile: {friendly(exc)}"
+            doc.status_message = _ai_unavailable(exc)
             return 0
-        doc.status, doc.status_message = "da_verificare", f"Analisi AI non disponibile: {friendly(exc)}"
+        doc.status, doc.status_message = "da_verificare", _ai_unavailable(exc)
         if found:  # il tipo riconosciuto sul PC basta per archiviarlo bene
             doc.category, doc.doc_type, doc.expiry = found.category, found.doc_type, expiry
             _set_archive_name(doc, profile)
