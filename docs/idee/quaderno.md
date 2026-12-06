@@ -133,6 +133,7 @@ negli spec e nei piani linkati; qui solo il perché e ciò che resta aperto.
   per l'amministratore su ciò che SearchJob sta facendo. Limiti scelti: il server MCP resta fuori (processo separato,
   decisione del capo), come gli script a mano e la modalità sviluppo; niente storico (500 voci, si azzera al riavvio);
   non ferma né rilancia lavori.
+- **Confronto visivo automatico (06/12/2026, ricerca notturna di Carlo, da confermare):** `toHaveScreenshot` di Playwright per PR contro main, solo su Linux, con baseline dalla build di main; pixelmatch (ISC, copiato) per app contro prototipo, con % di differenza per pagina. Prima una prova su una pagina per misurare rumore e minuti di CI. Dettagli: `docs/riuso/2026-12-06-confronto-visivo.md`.
 
 ## Domande in sospeso per l'utente
 1. ~~Confronto NuExtract contro il cloud~~ chiusa 05/12/2026: NuExtract predefinito (prova in PR #89).
