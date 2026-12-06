@@ -1,0 +1,57 @@
+# File della copia personale (spec pulizia §2), letto da scripts/pulizia_copia.py e scripts/pulizia_controlli.py.
+# Una voce per riga (glob: * nella cartella, ** a ogni profondità); dopo due spazi, il motivo.
+# Il controllo `pulizia_controlli.py controlla` ricava dal codice i file usati (.bat, .ps1, Python, build del
+# frontend) e fallisce se uno resta fuori senza essere fra i «facoltativi»: questo elenco non si scrive a memoria.
+# data/, .env e .git non entrano mai, qualunque cosa sia scritta qui.
+
+[copia]
+Avvia SearchJob.bat
+Ferma SearchJob.bat
+Aggiorna SearchJob.bat
+.env.example  modello del .env creato al primo avvio (setup_env.py)
+scripts/windows/*.ps1
+scripts/setup_env.py
+scripts/avvio_passi.py
+backend/searchjob/**
+backend/pyproject.toml
+backend/uv.lock
+backend/.python-version  versione di Python per uv
+backend/alembic.ini
+roles/**
+catalog/**
+data-static/**
+docs/collaudo/voci.json  voci del collaudo (collaudo/store.py): il collaudo si fa sulla copia personale
+docs/collaudo/gruppi.json
+frontend/package.json
+frontend/bun.lock
+frontend/bunfig.toml
+frontend/index.html
+frontend/tsconfig.json
+frontend/tsconfig.build.json
+frontend/tsconfig.node.json
+frontend/vite.config.ts
+frontend/scripts/routes.mjs  generatore delle rotte chiamato da `bun run build`
+frontend/src/**
+frontend/public/**
+
+[fuori]
+**/README.md
+**/README
+**/SOURCE.md
+**/LICENSE
+**/*-OFL.txt  testo della licenza dei caratteri: nota di licenza, non serve al funzionamento
+
+[docstring]
+backend/searchjob/api/mcp_server/*.py  le docstring sono le descrizioni degli strumenti MCP (server.py: fn.__doc__)
+
+[commenti-a-riga]
+data-static/aggregator-domains.txt  jobs/dedup.py salta le righe che iniziano con #
+
+[intatti]
+backend/searchjob/email-templates/**  HTML generato con commenti condizionali per Outlook: è contenuto
+backend/searchjob/alembic/script.py.mako  modello delle migrazioni nuove
+
+[facoltativi]
+docs/ottimizzazione/errori.md  registro degli errori di sviluppo: senza file la pagina «Errori» lo dice (agent_errors/devlog.py)
+
+[ammessi]
