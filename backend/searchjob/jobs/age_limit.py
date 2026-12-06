@@ -35,6 +35,7 @@ def age_limit_note(text: str | None, birth: str | None, today: date) -> str | No
     if limit is None:
         return None
     age = _age(birth, today)
-    if age is None:
-        return f"Il testo indica un limite di {limit} anni: controlla la tua età."
-    return f"Il testo indica un limite di {limit} anni: ne hai {age}." if age > limit else None
+    # niente età dell'utente nella frase: finisce nei «gaps» e viaggia con il resto (privacy)
+    if age is None or age > limit:
+        return f"Il testo indica un limite di {limit} anni: controlla il limite d'età indicato."
+    return None

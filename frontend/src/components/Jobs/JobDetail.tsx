@@ -24,7 +24,7 @@ import JobAttachments from "./JobAttachments"
 import type { Posting } from "./JobRow"
 import KnownContacts from "./KnownContacts"
 import SimilarJobs from "./SimilarJobs"
-import { undoSavedJob } from "./saveUndo"
+import { SAVED_TOAST_ID, undoSavedJob } from "./saveUndo"
 
 function Points({
   items,
@@ -109,13 +109,13 @@ export default function JobDetail({
       } else if (body.status === "salvato" && !wasSaved.current) {
         markSave("saved") // «Salvato alle …» nella barra di stato, con «Le mie azioni» e Annulla (F17, F18)
         queryClient.invalidateQueries({ queryKey: [K.userActions, profileId] }) // la riga nuova compare subito
-        const title = job.title
         toast("Annuncio salvato", {
+          id: SAVED_TOAST_ID, // «Le mie azioni» lo chiude quando si apre: un solo Annulla visibile
           duration: 8000,
           action: {
             label: "Annulla",
             onClick: () =>
-              undoSavedJob(profileId, title, queryClient)
+              undoSavedJob(profileId, jobId, queryClient)
                 .then((done) => {
                   if (!done) toast("Non c'è più niente da annullare.")
                 })

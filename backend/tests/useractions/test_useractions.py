@@ -84,6 +84,32 @@ def test_undo_when_state_changed_stays_on_that_action(client, superuser_token_he
     assert row is not None and row.undone_at is None
 
 
+def test_undo_by_job_picks_that_job_even_with_same_title_and_old_row(
+        client, superuser_token_headers: dict[str, str], db: Session) -> None:  # noqa: ANN001
+    """Due annunci con lo stesso titolo: l'Annulla per job_id tocca solo quello; vale anche per una riga di ieri."""
+    p, h = _profile(db), superuser_token_headers
+    a, b = (_match(db, p, status="salvato", saved_at=datetime.now(UTC)) for _ in range(2))
+    rows = [service.record(db, p.id, "annuncio_salvato", "Annuncio salvato: Magazziniere finto",
+                           {"job_id": str(m.job_id), "previous_status": "nuovo"}) for m in (a, b)]
+    rows[0].created_at = datetime.now(UTC) - timedelta(days=1)  # dopo mezzanotte non è nel registro di oggi
+    db.add(rows[0])
+    db.commit()
+    r = client.post(f"{API}/profiles/{p.id}/user-actions/saved-jobs/{a.job_id}/undo", headers=h)
+    assert r.status_code == 200 and r.json()["id"] == str(rows[0].id)
+    db.expire_all()
+    assert db.get(JobMatch, a.job_id).status == "nuovo" and db.get(JobMatch, b.job_id).status == "salvato"
+    again = client.post(f"{API}/profiles/{p.id}/user-actions/saved-jobs/{a.job_id}/undo", headers=h)
+    assert again.status_code == 409 and "niente da annullare" in again.json()["detail"]
+
+
+def test_undo_by_job_of_another_users_profile_is_404(
+        client, normal_user_token_headers: dict[str, str], db: Session) -> None:  # noqa: ANN001
+    p = _profile(db)
+    r = client.post(f"{API}/profiles/{p.id}/user-actions/saved-jobs/{uuid.uuid4()}/undo",
+                    headers=normal_user_token_headers)
+    assert r.status_code == 404
+
+
 def test_unknown_kind_and_bad_payload_are_refused(client, superuser_token_headers: dict[str, str], db: Session) -> None:  # noqa: ANN001
     p, h = _profile(db), superuser_token_headers
     url = f"{API}/profiles/{p.id}/user-actions"

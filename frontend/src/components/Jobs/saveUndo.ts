@@ -1,31 +1,30 @@
-// «Salva» con Annulla (F17, F18): l'azione è nel registro di «Le mie azioni»; l'Annulla dell'avviso annulla proprio
-// quella riga, così il registro e l'annuncio dicono la stessa cosa.
+// «Salva» con Annulla (F17, F18): l'azione è nel registro di «Le mie azioni»; l'Annulla dell'avviso annulla il
+// salvataggio di quell'annuncio per `job_id` (due annunci con lo stesso titolo non si confondono, e vale anche
+// dopo mezzanotte, quando la riga non è più nell'elenco di oggi).
 import type { QueryClient } from "@tanstack/react-query"
 
 import { UseractionsService } from "@/client"
 import { K } from "@/lib/queryKeys"
 
-export const savedLabel = (title?: string | null) =>
-  title ? `Annuncio salvato: ${title}` : "Annuncio salvato"
+/** Identificatore dell'avviso «Annuncio salvato»: «Le mie azioni» lo chiude quando si apre (un solo Annulla). */
+export const SAVED_TOAST_ID = "annuncio-salvato"
 
-/** Annulla la riga «Annuncio salvato» ancora aperta di quell'annuncio; false se non c'è più niente da annullare. */
+/** Annulla il salvataggio ancora aperto di quell'annuncio; false se non c'è più niente da annullare. */
 export async function undoSavedJob(
   profileId: string,
-  title: string | undefined,
+  jobId: string,
   queryClient: QueryClient,
 ): Promise<boolean> {
   try {
-    const list = await UseractionsService.listUserActions({
-      path: { profile_id: profileId },
-    }).then((r) => r.data)
-    const row = list.find(
-      (a) =>
-        a.kind === "annuncio_salvato" &&
-        !a.undone &&
-        a.label === savedLabel(title),
-    )
-    if (!row) return false
-    await UseractionsService.undoUserAction({ path: { action_id: row.id } })
+    const res = await UseractionsService.undoSavedJob({
+      path: { profile_id: profileId, job_id: jobId },
+      throwOnError: false,
+    })
+    // 409: già annullato o l'annuncio è cambiato dopo; ogni altro errore lo mostra chi chiama
+    if (res.error) {
+      if (res.response?.status === 409) return false
+      throw res.error
+    }
     return true
   } finally {
     // lo stato dell'annuncio, il registro e la barra di stato si rileggono comunque

@@ -17,17 +17,39 @@ const SERIES = [
 
 const W = 600
 const H = 200
+const PAD = 8 // margine nel riquadro: il primo e l'ultimo punto non toccano il bordo
+const MIN_DAYS = 7 // con pochi dati la linea non si schiaccia su un solo giorno
+const DOTS_UP_TO = 31 // oltre, i punti si sovrappongono: restano solo le linee
 
-/** Punti di una serie nel riquadro W×H; con un solo giorno la linea è piatta, con tutti zero sta in basso. */
+/** Coordinate di un punto nel riquadro W×H con margine; con un solo giorno sta a sinistra, con tutti zero in basso. */
+export function trendPoint(i: number, n: number, v: number, max: number) {
+  const step = n > 1 ? (W - 2 * PAD) / (n - 1) : 0
+  return {
+    x: Math.round(PAD + i * step),
+    y: Math.round(H - PAD - (v / max) * (H - 2 * PAD)),
+  }
+}
+
+/** Punti di una serie nel riquadro. */
 export function trendPoints(values: number[], max: number): string {
-  const step = values.length > 1 ? W / (values.length - 1) : 0
   return values
-    .map((v, i) => `${Math.round(i * step)},${Math.round(H - (v / max) * H)}`)
+    .map((v, i) => {
+      const p = trendPoint(i, values.length, v, max)
+      return `${p.x},${p.y}`
+    })
     .join(" ")
 }
 
+/** Toglie i giorni vuoti all'inizio (ne restano almeno MIN_DAYS): con pochi dati il grafico non è un picco isolato. */
+export function visibleDays(days: TrendDay[]): TrendDay[] {
+  const first = days.findIndex((d) => SERIES.some((s) => d[s.key] > 0))
+  if (first <= 0) return days
+  return days.slice(Math.min(first, Math.max(0, days.length - MIN_DAYS)))
+}
+
 /** Andamento giornaliero di annunci rilevati, pertinenti e candidature. */
-export default function Trend({ days }: { days: TrendDay[] }) {
+export default function Trend({ days: all }: { days: TrendDay[] }) {
+  const days = visibleDays(all)
   const max = Math.max(1, ...days.flatMap((d) => SERIES.map((s) => d[s.key])))
   const labels = days.map((d) => formatDayMonth(String(d.day)))
   const last = days[days.length - 1]
@@ -60,7 +82,7 @@ export default function Trend({ days }: { days: TrendDay[] }) {
                 preserveAspectRatio="none"
                 className="h-full w-full min-w-0 flex-1 overflow-visible" // senza min-w-0 la larghezza naturale (600) allarga la pagina sul telefono
               >
-                {[0, H / 2, H].map((y) => (
+                {[PAD, H / 2, H - PAD].map((y) => (
                   <line
                     key={y}
                     x1={0}
@@ -85,11 +107,33 @@ export default function Trend({ days }: { days: TrendDay[] }) {
                     vectorEffect="non-scaling-stroke"
                   />
                 ))}
+                {days.length <= DOTS_UP_TO &&
+                  SERIES.map((s) =>
+                    days.map((d, i) => {
+                      const p = trendPoint(i, days.length, d[s.key], max)
+                      return (
+                        <line
+                          key={`${s.key}-${String(d.day)}`}
+                          x1={p.x}
+                          x2={p.x}
+                          y1={p.y}
+                          y2={p.y}
+                          stroke={s.color}
+                          strokeWidth={6}
+                          strokeLinecap="round" // punto tondo che non si deforma con il riquadro
+                          vectorEffect="non-scaling-stroke"
+                        />
+                      )
+                    }),
+                  )}
                 {days.map((d, i) => (
                   <rect
                     key={String(d.day)}
-                    x={(i - 0.5) * (W / Math.max(1, days.length - 1))}
-                    width={W / Math.max(1, days.length - 1)}
+                    x={
+                      PAD +
+                      (i - 0.5) * ((W - 2 * PAD) / Math.max(1, days.length - 1))
+                    }
+                    width={(W - 2 * PAD) / Math.max(1, days.length - 1)}
                     y={0}
                     height={H}
                     fill="transparent"

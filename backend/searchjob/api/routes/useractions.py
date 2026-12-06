@@ -63,3 +63,14 @@ def undo_user_action(action_id: uuid.UUID, session: SessionDep, user: CurrentUse
         raise HTTPException(409, "Questa azione è già annullata.") from None
     except service.CannotUndo as exc:
         raise HTTPException(409, str(exc)) from None
+
+
+@router.post("/profiles/{profile_id}/user-actions/saved-jobs/{job_id}/undo", response_model=UserActionOut)
+def undo_saved_job(profile_id: uuid.UUID, job_id: uuid.UUID, session: SessionDep,
+                   user: CurrentUser) -> UserActionOut:
+    """Annulla il salvataggio di un annuncio senza elencare il registro (usato dall'avviso «Annulla»)."""
+    profile = get_owned_profile(session, user, profile_id)
+    try:
+        return _out(service.undo_saved_job(session, profile.id, job_id))
+    except service.CannotUndo as exc:
+        raise HTTPException(409, str(exc)) from None

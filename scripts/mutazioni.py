@@ -173,6 +173,10 @@ GUARDS = [
     Guard("finestra-collaudo-f4", "../scripts/collaudo.py",
           '"nota": "",', '"nota": str(((st or {}).get("carlo") or {}).get("nota") or ""),',
           "tests/scripts/test_collaudo_cli.py::test_pubblica_schema_and_no_spy"),
+    # R4: l'età dell'utente non entra nei «gaps» (viaggiano con il resto dell'analisi)
+    Guard("errori-r4", "searchjob/jobs/age_limit.py", "controlla il limite d'età indicato.\"",
+          "controlla il limite d'età indicato (ne hai {age}).\"",
+          "tests/jobs/test_vote_api.py::test_age_limit_note_never_contains_the_users_age"),
 ]
 
 

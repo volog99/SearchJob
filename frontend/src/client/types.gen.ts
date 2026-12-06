@@ -18548,6 +18548,40 @@ export type useractionsUndoUserActionResponses = {
 
 export type useractionsUndoUserActionResponse = useractionsUndoUserActionResponses[keyof useractionsUndoUserActionResponses];
 
+export type useractionsUndoSavedJobData = {
+    body?: never;
+    path: {
+        /**
+         * Profile Id
+         */
+        profile_id: string;
+        /**
+         * Job Id
+         */
+        job_id: string;
+    };
+    query?: never;
+    url: '/api/v1/profiles/{profile_id}/user-actions/saved-jobs/{job_id}/undo';
+};
+
+export type useractionsUndoSavedJobErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type useractionsUndoSavedJobError = useractionsUndoSavedJobErrors[keyof useractionsUndoSavedJobErrors];
+
+export type useractionsUndoSavedJobResponses = {
+    /**
+     * Successful Response
+     */
+    200: UserActionOut;
+};
+
+export type useractionsUndoSavedJobResponse = useractionsUndoSavedJobResponses[keyof useractionsUndoSavedJobResponses];
+
 export type privateCreateUserData = {
     body: PrivateUserCreate;
     path?: never;

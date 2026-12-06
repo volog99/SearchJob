@@ -169,6 +169,15 @@ export default function DashboardView({
               />
             </div>
           )}
+          {/* i migliori annunci subito sotto i numeri, a tutta larghezza, come nel prototipo (R4, critico) */}
+          <div className="animate-list-in" style={grid(0)}>
+            <TopJobs
+              jobs={data.top_jobs}
+              saved={saved}
+              profileId={profileId}
+              thresholdVote={thresholdVote}
+            />
+          </div>
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-2 [&>*]:min-w-0">
             <div className="animate-list-in" style={grid(1)}>
               <TodoList items={data.todo} />
@@ -181,14 +190,6 @@ export default function DashboardView({
             </div>
             <div className="animate-list-in" style={grid(4)}>
               <Funnel funnel={data.funnel} />
-            </div>
-            <div className="animate-list-in" style={grid(5)}>
-              <TopJobs
-                jobs={data.top_jobs}
-                saved={saved}
-                profileId={profileId}
-                thresholdVote={thresholdVote}
-              />
             </div>
             <div className="animate-list-in" style={grid(6)}>
               <Occupations

@@ -25,21 +25,28 @@ def test_home_score_loses_a_point_per_minute_over_fifteen(score: int | None, min
 
 
 TODAY = date(2026, 12, 6)
+CHECK = "Il testo indica un limite di {} anni: controlla il limite d'età indicato."
 
 
 @pytest.mark.parametrize("text,birth,note", [
-    ("Cerchiamo candidati, età massima 30 anni.", "1990-05-01", "Il testo indica un limite di 30 anni: ne hai 36."),
+    ("Cerchiamo candidati, età massima 30 anni.", "1990-05-01", CHECK.format(30)),
     ("Massimo 35 anni, tempo pieno", "1999-01-01", None),  # 27 anni: sotto il limite, niente da dire
-    ("Massimo 35 anni di età", None, "Il testo indica un limite di 35 anni: controlla la tua età."),
-    ("fino a 28 anni di età", "", "Il testo indica un limite di 28 anni: controlla la tua età."),
+    ("Massimo 35 anni di età", None, CHECK.format(35)),
+    ("fino a 28 anni di età", "", CHECK.format(28)),
     ("Richiesta esperienza di massimo 3 anni", "1990-05-01", None),  # falso positivo: non è l'età
     ("massimo 5 anni di esperienza nel ruolo", "1990-05-01", None),
     ("contratto di massimo 24 anni di servizio", "1990-05-01", None),
     ("", "1990-05-01", None), (None, None, None),
-    ("età massima 30 anni", "non è una data", "Il testo indica un limite di 30 anni: controlla la tua età."),
+    ("età massima 30 anni", "non è una data", CHECK.format(30)),
 ])
 def test_age_limit_note(text: str | None, birth: str | None, note: str | None) -> None:
     assert age_limit_note(text, birth, TODAY) == note
+
+
+def test_age_limit_note_never_contains_the_users_age() -> None:
+    """Privacy: la frase finisce nei «gaps» e viaggia con il resto; l'età di chi cerca non ci deve stare."""
+    note = age_limit_note("età massima 30 anni", "1990-05-01", TODAY)
+    assert note is not None and "36" not in note and "ne hai" not in note
 
 
 def test_vote_distribution_counts_each_vote_and_survives_empty() -> None:
@@ -80,6 +87,22 @@ def test_jobs_list_without_a_match_has_no_vote(client: TestClient, superuser_tok
     assert row["vote"] is None and row["home_score"] is None
 
 
+def test_jobs_list_home_score_subtracts_minutes_over_fifteen(
+        client: TestClient, superuser_token_headers: dict[str, str], db: Session,
+        monkeypatch: pytest.MonkeyPatch) -> None:
+    """Con un tragitto finto di 45 minuti l'ordine «vicino a casa» perde 30 punti, il voto resta quello del punteggio."""
+    from searchjob.api.routes import jobs as jobs_routes
+
+    h = superuser_token_headers
+    pid = _profile_with_jobs(client, h, db)
+    monkeypatch.setattr(jobs_routes, "minutes_for", lambda _s, _p, postings: dict.fromkeys(postings, 45))
+    rows = client.get(f"{API}/profiles/{pid}/jobs", headers=h).json()
+    for r in rows:
+        score = r["match"]["score"]
+        assert r["commute_minutes"] == 45 and r["home_score"] == max(0, score - 30)
+        assert r["vote"] == vote_from_score(score)
+
+
 def test_insights_vote_distribution(client: TestClient, superuser_token_headers: dict[str, str], db: Session) -> None:
     h = superuser_token_headers
     pid = _profile_with_jobs(client, h, db)
@@ -102,6 +125,7 @@ def test_score_job_writes_the_age_note_in_gaps_without_changing_the_score(db: Se
     a = score_job(old, uuid.uuid4(), text, ai_fit=60, pros=[], gaps=[], scam_flags=[], now=now)
     b = score_job(old, uuid.uuid4(), plain, ai_fit=60, pros=[], gaps=[], scam_flags=[], now=now)
     c = score_job(empty, uuid.uuid4(), text, ai_fit=60, pros=[], gaps=[], scam_flags=[], now=now)
-    assert a.score == b.score and any("limite di 30 anni" in g and "ne hai" in g for g in a.gaps)
+    assert a.score == b.score and any("limite di 30 anni" in g for g in a.gaps)
+    assert not any("ne hai" in g or "36" in g for g in a.gaps)  # privacy: l'età dell'utente non esce dai gaps
     assert not any("limite" in g for g in b.gaps)
-    assert any("controlla la tua età" in g for g in c.gaps)  # profilo vuoto: non si rompe, si chiede di controllare
+    assert any("controlla il limite d'età" in g for g in c.gaps)  # profilo vuoto: non si rompe, si chiede di controllare

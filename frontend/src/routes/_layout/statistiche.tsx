@@ -1,7 +1,7 @@
 // Statistiche (spec ridisegno §3.4): ciò che funziona nelle candidature e i voti degli annunci. Prima era la
 // vista «Risultati» delle Candidature (`/risultati`, che ora rinvia qui).
 import { useQuery } from "@tanstack/react-query"
-import { createFileRoute } from "@tanstack/react-router"
+import { createFileRoute, Link } from "@tanstack/react-router"
 
 import { AppSettingsService } from "@/client"
 import PageHeader from "@/components/Common/PageHeader"
@@ -37,6 +37,15 @@ function Statistiche() {
       <PageHeader
         title="Statistiche"
         subtitle="Calcolate sul tuo computer, senza AI."
+        actions={
+          <Link
+            to="/candidature"
+            search={{}}
+            className="text-foreground-secondary hover:text-foreground text-sm underline underline-offset-4"
+          >
+            Torna alle Candidature
+          </Link>
+        }
       />
       <InsightsView
         profileId={active.id ?? ""}

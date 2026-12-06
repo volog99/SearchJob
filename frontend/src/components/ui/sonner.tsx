@@ -15,6 +15,7 @@ export const toastOptions = {
   // avviso neutro come nel prototipo (`.toast`): il tono lo dà solo l'icona, mai lo sfondo
   classNames: {
     closeButton: "touch:size-10!",
+    actionButton: "h-8! px-3! touch:h-10!", // «Annulla» da 32 px (sonner lo fa da 24: al limite di WCAG 2.2)
     success: "[&_[data-icon]]:text-success",
     error: "[&_[data-icon]]:text-destructive",
     warning: "[&_[data-icon]]:text-warning",

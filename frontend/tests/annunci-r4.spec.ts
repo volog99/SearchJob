@@ -62,6 +62,15 @@ async function mockPage(page: Page) {
   await page.route("**/api/v1/profiles/*/user-actions", (r) =>
     r.fulfill({ json: actions }),
   )
+  await page.route(
+    `**/api/v1/profiles/*/user-actions/saved-jobs/${A}/undo`,
+    (r) => {
+      undone.push(`job:${A}`) // l'Annulla dell'avviso passa dall'annuncio, non dal titolo
+      list = [job(A, "Magazziniere finto", 86, "nuovo"), list[1]]
+      actions[0] = { ...actions[0], undone: true }
+      return r.fulfill({ json: actions[0] })
+    },
+  )
   await page.route("**/api/v1/user-actions/act1/undo", (r) => {
     undone.push("act1")
     list = [job(A, "Magazziniere finto", 86, "nuovo"), list[1]]
@@ -94,10 +103,7 @@ test("lista e dettaglio con il voto, separatore e briciole", async ({
   await expect(detail).toContainText("Perché 9/10")
 })
 
-test("«Salva» dà un avviso con Annulla e l'azione è in «Le mie azioni»", async ({
-  page,
-}) => {
-  const { undone } = await mockPage(page)
+async function saveFirstJob(page: Page) {
   await page.goto("/annunci")
   await page.getByRole("heading", { level: 1 }).first().waitFor()
   await page
@@ -112,21 +118,48 @@ test("«Salva» dà un avviso con Annulla e l'azione è in «Le mie azioni»", a
     .click()
   const toast = page.getByText("Annuncio salvato", { exact: true })
   await expect(toast).toBeVisible()
+  return toast
+}
+
+const salvaButton = (page: Page) =>
+  page.getByTestId("dettaglio-annuncio").getByRole("button", {
+    name: "Salva",
+    exact: true,
+  })
+
+test("«Salva» dà un avviso con Annulla che agisce sull'annuncio, non sul titolo", async ({
+  page,
+}) => {
+  const { undone } = await mockPage(page)
+  await saveFirstJob(page)
+  const undo = page.getByRole("button", { name: "Annulla", exact: true })
+  // bersaglio da almeno 24x24 con margine (WCAG 2.2, critico R4)
+  const box = await undo.boundingBox()
+  expect(box?.height ?? 0).toBeGreaterThanOrEqual(30)
+  expect(box?.width ?? 0).toBeGreaterThanOrEqual(30)
+  await undo.click()
+  await expect.poll(() => undone).toEqual([`job:${A}`])
+  await expect(salvaButton(page)).toBeVisible()
+})
+
+test("«Le mie azioni» chiude l'avviso: un solo Annulla, quello della riga", async ({
+  page,
+}) => {
+  const { undone } = await mockPage(page)
+  const toast = await saveFirstJob(page)
   // la barra di stato dice «Salvato alle …» e il pannello ha la riga con il suo Annulla
   await page.getByRole("button", { name: /^Salvato alle/ }).click()
   const panel = page.getByTestId("le-mie-azioni")
   await expect(panel).toContainText("Annuncio salvato: Magazziniere finto")
+  await expect(toast).toHaveCount(0)
+  const undo = page.getByRole("button", { name: /^Annulla/ }) // avviso o riga
+  await expect(undo).toHaveCount(1)
+  await undo.click()
+  await expect.poll(() => undone).toEqual(["act1"])
   // si richiude con lo stesso pulsante: Esc chiuderebbe anche il dettaglio dell'annuncio
   await page.getByRole("button", { name: /^Salvato alle/ }).click()
   await expect(panel).toHaveCount(0)
-  await page.getByRole("button", { name: "Annulla", exact: true }).click()
-  await expect.poll(() => undone).toEqual(["act1"])
-  await expect(
-    page.getByTestId("dettaglio-annuncio").getByRole("button", {
-      name: "Salva",
-      exact: true,
-    }),
-  ).toBeVisible()
+  await expect(salvaButton(page)).toBeVisible()
 })
 
 test("contatore Annunci nel menu: solo se il numero c'è", async ({ page }) => {
@@ -184,6 +217,9 @@ test("Statistiche: /risultati rinvia e i voti vanno dal 10 all'1", async ({
   await expect(votes.nth(3)).toContainText("4") // il voto 7 ha quattro annunci
   await expect(votes.nth(3)).toContainText("da avviso")
   await expect(votes.nth(4)).not.toContainText("da avviso")
+  // «Risultati» da Candidature porta qui: il collegamento di ritorno c'è
+  await page.getByRole("link", { name: "Torna alle Candidature" }).click()
+  await expect(page).toHaveURL(/\/candidature/)
 })
 
 test("Statistiche con profilo senza annunci: messaggio, nessun numero inventato", async ({
