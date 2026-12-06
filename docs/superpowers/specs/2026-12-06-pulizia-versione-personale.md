@@ -1,6 +1,6 @@
 # Pulizia finale e versione personale — spec (06/12/2026)
 
-Stato: **bozza, da approvare dal capo**. Fonte delle decisioni: `docs/idee/quaderno.md`, sezione «Pulizia finale e
+Stato: **approvata**. Approvata dal capo il 06/12/2026. Fonte delle decisioni: `docs/idee/quaderno.md`, sezione «Pulizia finale e
 versione personale». Va fatta dopo R10 e prima del collaudo; alcune tappe possono partire subito (vedi «Tappe»).
 
 ## 1. Obiettivo
@@ -112,9 +112,10 @@ Stima del capo: 6–8 h; il collaudo slitta di circa mezza giornata.
 - **Spostamento**: percorsi assoluti in hook, `.claude/`, script, memoria; si fa a sessioni ferme con la checklist.
 - **Test sulla copia**: richiedono i test, che la copia non ha; si eseguono dal repo di sviluppo sulla copia generata.
 
-## 7. Scelte che il capo deve confermare (consigliata in grassetto)
-1. «Aggiorna» dentro l'app nella copia personale: **disattivato; si aggiorna solo col doppio clic** (alternativa: ridiretto).
-2. Commenti `# type:`/`# noqa` e simili: **si tolgono solo se la copia passa comunque mypy e test**; altrimenti restano.
-3. Dopo lo spostamento, `docs/architettura.md` diventa un rimando a `MAPPA.md`: **sì**.
-4. Tappe 0–3 subito in parallelo al ridisegno: **sì**, con controllo dei file toccati dalle PR aperte.
-5. Eliminazione: **elenco approvato dal capo prima di cancellare**; `third_party/` non usato esce dal repo.
+## 7. Decisioni (06/12/2026)
+1. Pulsante «Aggiorna» dell'app, nella copia personale: **lancia lo script che rigenera la copia**
+   (`versione-personale.sh`). Il doppio clic «Aggiorna SearchJob.bat» resta come seconda via.
+2. Commenti `# type:`/`# noqa` e simili: **si tolgono dalla copia solo se mypy e i test restano verdi**; altrimenti restano.
+3. Dopo lo spostamento, `docs/architettura.md` diventa **un rimando a `MAPPA.md`**.
+4. Tappe 0–3 subito in parallelo al ridisegno, con controllo dei file toccati dalle PR aperte; tappe 4–8 dopo R10.
+5. Eliminazione: **l'elenco lo approva Carlo, non il capo**; `third_party/` non usato esce dal repo.
