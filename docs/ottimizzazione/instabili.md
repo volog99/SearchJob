@@ -17,4 +17,6 @@ Un test che compare la seconda volta va nel piano di stabilità. La causa si scr
 | tests/notes.spec.ts › beforeEach | 06/12/2026 | E2E windows-latest | osservato dalla regia, non riprodotto: nessun rosso conservato nei log (voce 791) |
 
 Traccia di un rosso: `gh run download <id> -n e2e-<os>-giro-<n>`; in `test-results/` ci sono le schermate e, su Linux, `trace.zip` (`bunx playwright show-trace <file>`). Su Windows la traccia resta spenta (errore 424).
-| tests/cv-ridisegno.spec.ts › CV: genera, duplica ed elimina una versione; leggibilità ATS con un clic | 06/12/2026 | E2E windows-latest (giro 1, parte 1/3) |  |
+| tests/cv-ridisegno.spec.ts › CV: genera, duplica ed elimina una versione; leggibilità ATS con un clic | 06/12/2026 | E2E windows-latest (giro 1, parte 1/3), E2E windows-latest (giro 1, parte 2/3), E2E ubuntu-latest (giro 3, parte 3/3), E2E windows-latest (giro 3, parte 3/3) |  |
+| tests/guscio.spec.ts › «Le mie azioni» dalla barra di stato: Annulla riuscito e Annulla che non si può fare | 06/12/2026 | E2E windows-latest (giro 1, parte 2/3), E2E ubuntu-latest (giro 3, parte 3/3), E2E windows-latest (giro 3, parte 3/3) |  |
+| tests/robustness.spec.ts › un 401 (sessione non valida) riporta al login | 06/12/2026 | E2E windows-latest (giro 1, parte 2/3), E2E ubuntu-latest (giro 3, parte 3/3), E2E windows-latest (giro 3, parte 3/3), E2E ubuntu-latest (giro 3, parte 3/3) |  |
