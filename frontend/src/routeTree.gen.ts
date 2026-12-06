@@ -10,6 +10,7 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as LayoutRouteImport } from './routes/_layout'
+import { Route as CollaudoRouteImport } from './routes/collaudo'
 import { Route as ImportaRouteImport } from './routes/importa'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as MonitorRouteImport } from './routes/monitor'
@@ -39,6 +40,11 @@ import { Route as LayoutSettingsSectionRouteImport } from './routes/_layout/sett
 
 const LayoutRoute = LayoutRouteImport.update({
   id: '/_layout',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CollaudoRoute = CollaudoRouteImport.update({
+  id: '/collaudo',
+  path: '/collaudo',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ImportaRoute = ImportaRouteImport.update({
@@ -174,6 +180,7 @@ const LayoutSettingsSectionRoute = LayoutSettingsSectionRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof LayoutIndexRoute
+  '/collaudo': typeof CollaudoRoute
   '/importa': typeof ImportaRoute
   '/login': typeof LoginRoute
   '/monitor': typeof MonitorRoute
@@ -201,6 +208,7 @@ export interface FileRoutesByFullPath {
   '/settings/': typeof LayoutSettingsIndexRoute
 }
 export interface FileRoutesByTo {
+  '/collaudo': typeof CollaudoRoute
   '/importa': typeof ImportaRoute
   '/login': typeof LoginRoute
   '/monitor': typeof MonitorRoute
@@ -230,6 +238,7 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/_layout': typeof LayoutRouteWithChildren
+  '/collaudo': typeof CollaudoRoute
   '/importa': typeof ImportaRoute
   '/login': typeof LoginRoute
   '/monitor': typeof MonitorRoute
@@ -261,6 +270,7 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/collaudo'
     | '/importa'
     | '/login'
     | '/monitor'
@@ -288,6 +298,7 @@ export interface FileRouteTypes {
     | '/settings/'
   fileRoutesByTo: FileRoutesByTo
   to:
+    | '/collaudo'
     | '/importa'
     | '/login'
     | '/monitor'
@@ -316,6 +327,7 @@ export interface FileRouteTypes {
   id:
     | '__root__'
     | '/_layout'
+    | '/collaudo'
     | '/importa'
     | '/login'
     | '/monitor'
@@ -346,6 +358,7 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   LayoutRoute: typeof LayoutRouteWithChildren
+  CollaudoRoute: typeof CollaudoRoute
   ImportaRoute: typeof ImportaRoute
   LoginRoute: typeof LoginRoute
   MonitorRoute: typeof MonitorRoute
@@ -361,6 +374,13 @@ declare module '@tanstack/react-router' {
       path: ''
       fullPath: '/'
       preLoaderRoute: typeof LayoutRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/collaudo': {
+      id: '/collaudo'
+      path: '/collaudo'
+      fullPath: '/collaudo'
+      preLoaderRoute: typeof CollaudoRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/importa': {
@@ -609,6 +629,7 @@ const LayoutRouteWithChildren =
 
 const rootRouteChildren: RootRouteChildren = {
   LayoutRoute: LayoutRouteWithChildren,
+  CollaudoRoute: CollaudoRoute,
   ImportaRoute: ImportaRoute,
   LoginRoute: LoginRoute,
   MonitorRoute: MonitorRoute,

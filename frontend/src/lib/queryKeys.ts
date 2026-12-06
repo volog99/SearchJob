@@ -46,6 +46,7 @@ export const K = {
   appSettings: "app-settings",
   monitorStatus: "monitor-status",
   monitorRoles: "monitor-roles",
+  collaudo: "collaudo",
   maintenance: "maintenance",
   startupStatus: "startup-status",
   updates: "updates",

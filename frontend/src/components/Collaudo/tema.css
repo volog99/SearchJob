@@ -1,0 +1,939 @@
+/* Finestra del collaudo: grafica del «Prototipo SearchJob» (variante F, strumento di precisione), decisione del capo
+   del 05/12/2026. Nessun colore scritto qui: si usano i token con i nomi del prototipo (styles/tokens.css, tappa R1
+   del ridisegno), solo sotto `.collaudo`. Caratteri: quelli dei token (Inter e Geist Mono con ripiego di sistema,
+   nessun file in più). */
+.collaudo {
+  /* i colori e i caratteri sono i token del ridisegno (styles/tokens.css, R1): qui non si ridefiniscono */
+  /* le righe del Monitor (componente riusato) leggono i colori dell'app: qui prendono quelli della finestra */
+  --foreground: var(--tx);
+  --muted-foreground: var(--tx3);
+  --background: var(--s2);
+  --card: var(--s2);
+  --border: var(--line);
+  --success: var(--ok);
+  --warning: var(--wa);
+  --destructive: var(--er);
+
+  color-scheme: dark;
+  box-sizing: border-box;
+  height: 100svh;
+  display: flex;
+  flex-direction: column;
+  background: var(--s1);
+  color: var(--tx);
+  font: 14px / 20px var(--sans);
+  letter-spacing: -0.005em;
+  font-variant-numeric: tabular-nums;
+  -webkit-font-smoothing: antialiased;
+}
+.collaudo *,
+.collaudo *::before,
+.collaudo *::after {
+  box-sizing: border-box;
+  min-width: 0;
+}
+.collaudo button,
+.collaudo input,
+.collaudo select,
+.collaudo textarea {
+  font: inherit;
+  color: inherit;
+}
+.collaudo :focus-visible {
+  outline: 2px solid var(--tx);
+  outline-offset: 2px;
+}
+.collaudo .body {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  scrollbar-color: var(--line2) transparent;
+  scrollbar-width: thin;
+}
+.collaudo .mono,
+.collaudo .id {
+  font-family: var(--mono);
+  letter-spacing: 0;
+}
+.collaudo .ic {
+  width: 16px;
+  height: 16px;
+  flex: none;
+  stroke-width: 1.5;
+}
+.collaudo .sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+/* testata dell'elenco */
+.collaudo .top {
+  position: relative;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--line);
+  display: grid;
+  gap: 8px;
+}
+.collaudo .giro {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+.collaudo .giro h1 {
+  margin: 0;
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+.collaudo .sel {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 8px;
+  border: 1px solid var(--line2);
+  border-radius: 7px;
+  background: var(--s3);
+  box-shadow: var(--rim);
+  font-size: 12px;
+}
+.collaudo .sel select {
+  background: transparent;
+  border: 0;
+  max-width: 220px;
+}
+.collaudo .sel select option {
+  background: var(--s3);
+}
+.collaudo .prog {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) auto;
+  gap: 12px;
+  align-items: center;
+  font-size: 13px;
+  color: var(--tx2);
+}
+.collaudo .bar {
+  height: 4px;
+  border-radius: 2px;
+  background: var(--s4);
+  overflow: hidden;
+}
+.collaudo .bar i {
+  display: block;
+  height: 100%;
+  background: var(--tx2);
+  border-radius: 2px;
+}
+.collaudo .tal {
+  display: flex;
+  gap: 12px;
+  color: var(--tx3);
+  font-size: 12px;
+  white-space: nowrap;
+}
+.collaudo .tal .e {
+  color: var(--er);
+}
+.collaudo .tal .w {
+  color: var(--wa);
+}
+.collaudo .tools {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px;
+}
+.collaudo .search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 32px;
+  padding: 0 8px;
+  border: 1px solid var(--field);
+  border-radius: 6px;
+  background: var(--s1);
+  color: var(--tx3);
+}
+.collaudo .search:focus-within {
+  outline: 2px solid var(--tx);
+  outline-offset: 2px;
+  border-color: var(--tx2);
+}
+.collaudo .search input {
+  all: unset;
+  flex: 1;
+  color: var(--tx);
+  font-size: 14px;
+}
+.collaudo .search input::placeholder {
+  color: var(--tx3);
+}
+.collaudo .search .k {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 20px;
+  min-width: 20px;
+  border-radius: 4px;
+  border: 1px solid var(--line2);
+  background: var(--s2);
+  font: 12px / 16px var(--mono);
+  color: var(--tx3);
+}
+.collaudo .fbtn,
+.collaudo .btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 32px;
+  padding: 0 12px;
+  border: 1px solid var(--line2);
+  border-radius: 7px;
+  background: var(--s3);
+  box-shadow: var(--rim);
+  font-weight: 500;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.collaudo .fbtn:hover,
+.collaudo .fbtn[aria-expanded="true"],
+.collaudo .btn:hover {
+  background: var(--s4);
+}
+.collaudo .btn.p {
+  background: var(--tx);
+  color: var(--bg);
+  border-color: transparent;
+  font-weight: 600;
+}
+.collaudo .btn.p:hover {
+  filter: brightness(1.1);
+}
+.collaudo .btn.g {
+  background: none;
+  border-color: transparent;
+  box-shadow: none;
+  color: var(--tx2);
+}
+.collaudo .btn.g:hover {
+  background: var(--s3);
+  color: var(--tx);
+}
+.collaudo .btn:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.collaudo .menu {
+  position: absolute;
+  right: 16px;
+  top: calc(100% - 4px);
+  z-index: 5;
+  width: 316px;
+  max-width: calc(100% - 32px);
+  background: var(--s3);
+  border: 1px solid var(--zx);
+  border-radius: 14px;
+  box-shadow: var(--shadow-win);
+  padding: 12px;
+  display: grid;
+  gap: 12px;
+}
+.collaudo .menu .ml2 {
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 500;
+  color: var(--tx2);
+  margin-bottom: 8px;
+}
+.collaudo .fs {
+  border: 0;
+  padding: 0;
+  margin: 0;
+}
+.collaudo .fs legend {
+  padding: 0;
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 500;
+  color: var(--tx2);
+  margin-bottom: 8px;
+}
+.collaudo .chips,
+.collaudo .seg {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.collaudo .chip,
+.collaudo .seg button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 12px;
+  border: 1px solid var(--line2);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--tx2);
+  font-size: 12px;
+  cursor: pointer;
+}
+.collaudo .chip:hover,
+.collaudo .seg button:hover {
+  border-color: var(--field);
+  color: var(--tx);
+}
+.collaudo .chip[aria-pressed="true"],
+.collaudo .seg button[aria-pressed="true"] {
+  background: var(--s4);
+  border-color: var(--field);
+  color: var(--tx);
+}
+.collaudo .seg button .ic {
+  width: 14px;
+  height: 14px;
+}
+.collaudo .seg button.bad[aria-pressed="true"] .ic {
+  color: var(--er);
+}
+.collaudo .chk {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  cursor: pointer;
+}
+.collaudo .chk input {
+  accent-color: var(--tx);
+  width: 16px;
+  height: 16px;
+  margin: 0;
+}
+.collaudo .chk small,
+.collaudo .when,
+.collaudo .stat {
+  color: var(--tx3);
+  font-size: 12px;
+}
+.collaudo .mf {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-top: 1px solid var(--line2);
+  padding-top: 12px;
+  font-size: 12px;
+  color: var(--tx3);
+}
+.collaudo .linkb {
+  background: none;
+  border: 0;
+  font-size: 12px;
+  cursor: pointer;
+  padding: 0;
+  text-decoration: underline;
+  text-decoration-color: var(--line2);
+  text-underline-offset: 3px;
+}
+
+/* elenco */
+.collaudo .colhead {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 80px 80px;
+  gap: 8px;
+  align-items: center;
+  height: 32px;
+  padding: 0 16px;
+  background: var(--s2);
+  border-bottom: 1px solid var(--line2);
+  font-size: 12px;
+  color: var(--tx3);
+}
+.collaudo .colhead b {
+  font-weight: 500;
+}
+.collaudo .grp {
+  border-bottom: 1px solid var(--line);
+}
+.collaudo .gh {
+  display: grid;
+  grid-template-columns: 16px minmax(0, 1fr) 80px 80px;
+  gap: 8px;
+  align-items: center;
+  padding: 8px 16px 2px;
+  cursor: pointer;
+  background: none;
+  border: 0;
+  width: 100%;
+  text-align: left;
+}
+.collaudo .gh:hover {
+  background: var(--s2);
+}
+.collaudo .gh > svg {
+  color: var(--txd);
+}
+.collaudo .gh .t {
+  font-weight: 600;
+  font-size: 13px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.collaudo .gh .flag {
+  color: var(--er);
+  margin-left: 4px;
+}
+.collaudo .gh .n {
+  font-size: 12px;
+  color: var(--tx2);
+  white-space: nowrap;
+}
+.collaudo .cells {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px;
+  padding: 4px 16px 8px 40px;
+}
+.collaudo .cell {
+  width: 7px;
+  height: 12px;
+  border-radius: 2px;
+  overflow: hidden;
+  display: grid;
+  grid-template-rows: 1fr 1fr;
+  gap: 1px;
+}
+.collaudo .cell i {
+  display: block;
+}
+.collaudo .s-ok {
+  background: var(--ok);
+}
+.collaudo .s-difetto {
+  background: var(--er);
+}
+.collaudo .s-attesa {
+  background: var(--wa);
+}
+.collaudo .s-bloccata {
+  background: var(--info);
+}
+.collaudo .s-saltata,
+.collaudo .s-tolta {
+  background: var(--txd);
+}
+.collaudo .s-da_fare {
+  background: var(--s4);
+}
+.collaudo .row {
+  display: grid;
+  grid-template-columns: 58px minmax(0, 1fr) 44px 80px 80px;
+  gap: 8px;
+  align-items: center;
+  height: 32px;
+  width: 100%;
+  padding: 0 16px 0 40px;
+  border: 0;
+  border-top: 1px solid var(--line);
+  background: none;
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+}
+.collaudo .row:hover {
+  background: var(--s3);
+}
+.collaudo .row.cur {
+  background: var(--s4);
+  box-shadow: inset 2px 0 0 var(--tx);
+}
+.collaudo .row.gone {
+  color: var(--txd);
+}
+.collaudo .row .id {
+  font-size: 12px;
+  color: var(--tx3);
+}
+.collaudo .row .el {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.collaudo .row .pr {
+  font-size: 12px;
+  color: var(--tx2);
+  text-align: right;
+}
+.collaudo .st {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  font-weight: 500;
+}
+.collaudo .st svg.ic {
+  width: 14px;
+  height: 14px;
+}
+.collaudo .st.ok {
+  color: var(--ok);
+}
+.collaudo .st.difetto {
+  color: var(--er);
+}
+.collaudo .st.attesa {
+  color: var(--wa);
+}
+.collaudo .st.bloccata {
+  color: var(--info);
+}
+.collaudo .st.saltata,
+.collaudo .st.tolta {
+  color: var(--tx3);
+}
+.collaudo .st.da_fare {
+  color: var(--txd);
+}
+.collaudo .st .w {
+  white-space: nowrap;
+}
+.collaudo .badge,
+.collaudo .out {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 22px;
+  padding: 0 8px 0 7px;
+  border: 1px solid var(--line2);
+  border-radius: 999px;
+  color: var(--tx2);
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.collaudo .badge::before,
+.collaudo .out::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--txd);
+  flex: none;
+}
+.collaudo .b-ok::before {
+  background: var(--ok);
+}
+.collaudo .b-difetto::before,
+.collaudo .out::before {
+  background: var(--er);
+}
+.collaudo .b-attesa::before {
+  background: var(--wa);
+}
+.collaudo .b-bloccata::before {
+  background: var(--info);
+}
+.collaudo .chg::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--tx);
+  flex: none;
+}
+.collaudo .chg {
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid var(--line2);
+  border-radius: 999px;
+  height: 18px;
+  padding: 0 6px 0 5px;
+  gap: 4px;
+  margin-left: 6px;
+  font-size: 11px;
+  color: var(--tx2);
+}
+.collaudo .out {
+  height: 18px;
+  padding: 0 6px 0 5px;
+  gap: 4px;
+  margin-left: 6px;
+  font-size: 11px;
+}
+.collaudo .empty,
+.collaudo .more {
+  padding: 16px;
+  color: var(--tx2);
+}
+
+/* scheda */
+.collaudo .shead {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 48px;
+  padding: 0 12px 0 8px;
+  border-bottom: 1px solid var(--line);
+}
+.collaudo .shead .where {
+  margin-left: auto;
+  font-size: 12px;
+  color: var(--tx3);
+}
+.collaudo .icob {
+  width: 32px;
+  height: 32px;
+  display: inline-grid;
+  place-items: center;
+  border-radius: 7px;
+  border: 0;
+  background: none;
+  color: var(--tx2);
+  cursor: pointer;
+}
+.collaudo .icob:hover:not(:disabled) {
+  background: var(--s3);
+}
+.collaudo .icob:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.collaudo .sec {
+  padding: 16px;
+  border-bottom: 1px solid var(--line);
+}
+.collaudo .sec h2 {
+  margin: 0 0 8px;
+  font-size: 20px;
+  line-height: 26px;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+}
+.collaudo .meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.collaudo .lab {
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 500;
+  color: var(--tx3);
+  margin: 16px 0 6px;
+}
+.collaudo ol {
+  margin: 0;
+  padding-left: 20px;
+}
+.collaudo ol li {
+  margin: 2px 0;
+}
+.collaudo ol li::marker {
+  color: var(--tx3);
+}
+.collaudo .atteso {
+  background: var(--s2);
+  border: 1px solid var(--edge);
+  border-radius: 10px;
+  padding: 8px 12px;
+}
+.collaudo .known {
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--tx2);
+  margin-top: 8px;
+}
+.collaudo .cols {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 12px;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--line);
+}
+.collaudo .cols.solo {
+  grid-template-columns: minmax(0, 1fr);
+}
+.collaudo .col,
+.collaudo .form {
+  padding: 12px;
+  display: grid;
+  gap: 8px;
+  align-content: start;
+  background: var(--s2);
+  border: 1px solid var(--edge);
+  border-radius: 10px;
+}
+.collaudo .colh {
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+.collaudo .note {
+  font-size: 13px;
+  line-height: 18px;
+  background: var(--s3);
+  border: 1px solid var(--line2);
+  border-radius: 7px;
+  padding: 6px 8px;
+  overflow-wrap: anywhere;
+}
+.collaudo .def {
+  display: grid;
+  gap: 6px;
+  font-size: 13px;
+}
+.collaudo .thumbs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.collaudo .thumb {
+  width: 84px;
+  height: 52px;
+  border-radius: 6px;
+  border: 1px solid var(--line2);
+  overflow: hidden;
+  display: block;
+  position: relative;
+  padding: 0;
+  background: var(--s1);
+  cursor: pointer;
+}
+.collaudo .thumb img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.collaudo .hint {
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--tx2);
+}
+.collaudo .mon {
+  margin: 0 16px 12px;
+  background: var(--s2);
+  border: 1px solid var(--edge);
+  border-radius: 10px;
+  overflow: hidden;
+}
+.collaudo .monh {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  min-height: 40px;
+  padding: 0 12px;
+  font-size: 13px;
+  font-weight: 600;
+}
+.collaudo .monh > span:last-child {
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--tx3);
+}
+.collaudo .mon .monbody {
+  height: 240px;
+  border-top: 1px solid var(--line);
+  display: flex;
+  flex-direction: column;
+}
+.collaudo .hist {
+  display: grid;
+  gap: 6px;
+  font-size: 13px;
+}
+.collaudo .hl {
+  display: grid;
+  grid-template-columns: 62px 48px minmax(0, 1fr);
+  gap: 8px;
+  align-items: center;
+  color: var(--tx2);
+}
+.collaudo .hl.old {
+  color: var(--txd);
+}
+.collaudo .sumline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--line);
+  font-size: 13px;
+  color: var(--tx2);
+}
+.collaudo .form {
+  margin: 12px 16px;
+  padding: 16px;
+  gap: 16px;
+}
+.collaudo .fl {
+  display: grid;
+  gap: 8px;
+}
+.collaudo .fl > span {
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 500;
+  color: var(--tx2);
+}
+.collaudo .inp {
+  height: 32px;
+  border: 1px solid var(--field);
+  border-radius: 6px;
+  background: var(--s1);
+  padding: 0 8px;
+  font-size: 14px;
+  width: 100%;
+}
+.collaudo textarea.inp {
+  height: 72px;
+  padding-top: 6px;
+  resize: vertical;
+}
+.collaudo .two {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 120px;
+  gap: 12px;
+}
+.collaudo .drop {
+  border: 1px dashed var(--field);
+  border-radius: 10px;
+  padding: 12px;
+  display: grid;
+  gap: 12px;
+  background: var(--s1);
+}
+.collaudo .drop.over {
+  border-color: var(--tx);
+}
+.collaudo .drop .msg {
+  display: grid;
+  gap: 2px;
+  font-size: 13px;
+}
+.collaudo .drop .msg span {
+  color: var(--tx3);
+  font-size: 12px;
+}
+.collaudo .prevs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.collaudo .prev {
+  position: relative;
+}
+.collaudo .prev .thumb {
+  width: 112px;
+  height: 70px;
+  cursor: default;
+}
+.collaudo .prev .x {
+  position: absolute;
+  top: -8px;
+  right: -8px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--s4);
+  border: 1px solid var(--field);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  padding: 0;
+}
+.collaudo .foot {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-top: 4px;
+}
+.collaudo .foot .stat {
+  margin-right: auto;
+}
+.collaudo .alert {
+  margin: 12px 16px;
+  padding: 8px 12px;
+  border: 1px solid var(--er);
+  border-radius: 10px;
+  background: var(--s2);
+  font-size: 13px;
+}
+.collaudo .notice {
+  padding: 24px 16px;
+  display: grid;
+  gap: 8px;
+}
+.collaudo .notice h2 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+/* vista grande degli screenshot */
+.collaudo .viewer {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  background: var(--bg);
+}
+.collaudo .viewer img {
+  max-width: 100%;
+  max-height: 100%;
+  margin: auto;
+  display: block;
+  object-fit: contain;
+}
+.collaudo .viewer .vb {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--line);
+}
+.collaudo .viewer .vi {
+  min-height: 0;
+  display: grid;
+  padding: 12px;
+}
+
+@media (max-width: 440px) {
+  .collaudo .row {
+    grid-template-columns: 52px minmax(0, 1fr) 28px 28px;
+    padding-left: 16px;
+  }
+  .collaudo .row .pr,
+  .collaudo .row .st .w {
+    display: none;
+  }
+  .collaudo .colhead,
+  .collaudo .gh {
+    grid-template-columns: minmax(0, 1fr) 40px 40px;
+  }
+  .collaudo .gh > svg {
+    display: none;
+  }
+  .collaudo .cols,
+  .collaudo .two {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .collaudo * {
+    transition: none !important;
+  }
+}
