@@ -23,22 +23,34 @@ const FIELDS: { key: keyof ReadForm; label: string; hint?: string }[] = [
   { key: "phone", label: "Telefono" },
 ]
 
+export type DataDraft = { form: ReadForm; address: string; addPatente: boolean }
+
 export default function DataStep({
   profileId,
   onNext,
   onBack,
+  draft,
+  onDraft,
 }: {
   profileId: string | null
   onNext: () => void
   onBack: (() => void) | null
+  draft: DataDraft | null
+  onDraft: (d: DataDraft) => void
 }) {
   const queryClient = useQueryClient()
   const read = useQuickRead(profileId)
   const start = readFormStart(read.data)
-  const [form, setForm] = useState<ReadForm>({ name: "", email: "", phone: "" })
-  const [address, setAddress] = useState("")
-  const [addPatente, setAddPatente] = useState(true)
-  const touched = useRef(false)
+  const [form, setForm] = useState<ReadForm>(
+    draft?.form ?? { name: "", email: "", phone: "" },
+  )
+  const [address, setAddress] = useState(draft?.address ?? "")
+  const [addPatente, setAddPatente] = useState(draft?.addPatente ?? true)
+  // tornando indietro e avanti ciò che l'utente ha scritto resta (la bozza sta nella procedura guidata)
+  const touched = useRef(Boolean(draft))
+  useEffect(() => {
+    if (touched.current) onDraft({ form, address, addPatente })
+  }, [form, address, addPatente, onDraft])
   // i dati letti compaiono nel modulo una volta sola, finché l'utente non scrive
   useEffect(() => {
     if (!touched.current && read.data)
@@ -110,7 +122,10 @@ export default function DataStep({
           id="dato-address"
           placeholder="Es. via Libia 12, Bologna"
           value={address}
-          onChange={(e) => setAddress(e.target.value)}
+          onChange={(e) => {
+            touched.current = true
+            setAddress(e.target.value)
+          }}
         />
         <p className="text-xs text-muted-foreground">
           Il CV non ha l'indirizzo. Ai tragitti serve solo il comune: la via
@@ -122,7 +137,10 @@ export default function DataStep({
           <input
             type="checkbox"
             checked={addPatente}
-            onChange={(e) => setAddPatente(e.target.checked)}
+            onChange={(e) => {
+              touched.current = true
+              setAddPatente(e.target.checked)
+            }}
           />
           Aggiungi la patente {patenti.join(", ")} letta dal CV
         </Label>

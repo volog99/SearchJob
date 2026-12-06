@@ -14,7 +14,7 @@ import {
 import ZonePicker from "@/components/Common/ZonePicker"
 import AiStep from "@/components/Onboarding/AiStep"
 import CvStep from "@/components/Onboarding/CvStep"
-import DataStep from "@/components/Onboarding/DataStep"
+import DataStep, { type DataDraft } from "@/components/Onboarding/DataStep"
 import {
   createFirstProfile,
   endOnboarding,
@@ -86,6 +86,7 @@ export default function Wizard({
   const [profileId, setProfileId] = useState<string | null>(null)
   const [roles, setRoles] = useState("")
   const [zone, setZone] = useState<string | null>(null)
+  const [draft, setDraft] = useState<DataDraft | null>(null)
   const queryClient = useQueryClient()
   const next = () => setStep((s) => order[order.indexOf(s) + 1] ?? s)
   const before = previousStep(order, step)
@@ -248,7 +249,13 @@ export default function Wizard({
             />
           )}
           {step === "data" && (
-            <DataStep profileId={profileId} onNext={next} onBack={back} />
+            <DataStep
+              profileId={profileId}
+              onNext={next}
+              onBack={back}
+              draft={draft}
+              onDraft={setDraft}
+            />
           )}
           {step === "wishes" && (
             <form
