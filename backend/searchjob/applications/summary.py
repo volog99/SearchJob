@@ -16,8 +16,8 @@ from searchjob.core.config import settings
 from searchjob.core.db import engine
 from searchjob.core.vault import VaultLocked, vault
 from searchjob.insights.weekly import weekly_comment
+from searchjob.jobs import min_score_for_vote
 from searchjob.jobs.models import Job, JobMatch
-from searchjob.jobs.vote import min_score_for_vote
 from searchjob.notifications.models import Notification
 from searchjob.notifications.service import notify
 from searchjob.profiles.models import Profile

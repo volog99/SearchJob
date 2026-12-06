@@ -15,8 +15,8 @@ from searchjob.insights.experiments import catalog
 from searchjob.insights.metrics import _band, outcome, sent_applications
 from searchjob.insights.models import Experiment, InsightProposal
 from searchjob.insights.stats import prob_better
+from searchjob.jobs import vote_from_score
 from searchjob.jobs.models import Job, JobMatch, Source
-from searchjob.jobs.vote import vote_from_score
 from searchjob.settings.service import get_settings, update_settings
 
 MIN_N = 15

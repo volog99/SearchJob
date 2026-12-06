@@ -17,10 +17,10 @@ from searchjob.core import clock, keys
 from searchjob.core.actor import actor
 from searchjob.dashboard.keys import DashboardKeySummary, key_alerts, key_summaries
 from searchjob.insights.metrics import outcome
+from searchjob.jobs import min_score_for_vote
 from searchjob.jobs.models import Job, JobMatch, SearchRun, Source
 from searchjob.jobs.occupation import normalize_title
 from searchjob.jobs.requirements import compare
-from searchjob.jobs.vote import min_score_for_vote
 from searchjob.profiles import Sheet
 from searchjob.settings.keys import KeyOut, overview
 from searchjob.settings.service import get_settings

@@ -4,7 +4,7 @@ from typing import Any
 from sqlalchemy import JSON, Column
 from sqlmodel import Field, SQLModel
 
-from searchjob.jobs.levels import default_criteria_levels, default_reliability_levels
+from searchjob.jobs import default_criteria_levels, default_reliability_levels
 
 
 class AppSettings(SQLModel, table=True):
