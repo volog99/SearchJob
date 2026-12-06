@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test"
 import { newProfile } from "./utils/profiles"
 
-// Scheda compilata a mano (spec 2026-11-10 §1): moduli, «inserito da te», 409, documenti illeggibili.
+// Scheda compilata a mano (spec 2026-11-10 §1): moduli, «inserito a mano», 409, documenti illeggibili.
 
 test("«+ Aggiungi» un'esperienza con due punti e «Lavoro qui ancora»", async ({
   page,
@@ -23,7 +23,7 @@ test("«+ Aggiungi» un'esperienza con due punti e «Lavoro qui ancora»", async
   await expect(page.getByText("Salvato", { exact: true })).toBeVisible()
   await expect(sheet).toContainText("Magazziniere — Alfa Srl")
   await expect(sheet).toContainText("mar 2022 – oggi") // date italiane (G20)
-  await expect(sheet.getByText("inserito da te").first()).toBeVisible()
+  await expect(sheet.getByText("inserito a mano").first()).toBeVisible()
 })
 
 test("con un 409 il messaggio compare e il modulo resta aperto", async ({

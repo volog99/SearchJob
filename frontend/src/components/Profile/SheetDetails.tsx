@@ -17,6 +17,7 @@ import {
   editTarget,
   ITEM_NAME,
   type ListSection,
+  manualFieldLabels,
   manualKey,
 } from "./sheetFields"
 
@@ -112,7 +113,15 @@ const SECTIONS: {
     key: "attestati",
     title: "Attestati",
     line: (i) =>
-      join(i.nome, i.ente, i.data, i.scadenza && `scade ${i.scadenza}`),
+      join(
+        i.nome,
+        i.ente,
+        i.data,
+        i.durata,
+        i.esito,
+        i.numero && `n. ${i.numero}`,
+        i.scadenza && `scade ${i.scadenza}`,
+      ),
   },
   {
     key: "certificates",
@@ -135,7 +144,7 @@ function Origin({
         {source?.origin
           ? ORIGIN[source.origin]
           : source?.manual
-            ? "inserito da te"
+            ? "inserito a mano"
             : "documento eliminato"}
       </Badge>
     )
@@ -152,6 +161,20 @@ function Origin({
     >
       <Badge tone="ai">AI</Badge> da: {name}
     </button>
+  )
+}
+
+/** F39: i campi cambiati a mano dopo la lettura, ognuno con il suo segno «inserito a mano». */
+function ManualFields({ section, item }: { section: ListSection; item: Item }) {
+  const labels = manualFieldLabels(
+    section,
+    item as { manual_fields?: string[] },
+  )
+  if (!labels.length) return null
+  return (
+    <span className="text-xs text-muted-foreground" data-testid="campi-a-mano">
+      inserito a mano: {labels.join(", ")}
+    </span>
   )
 }
 
@@ -208,7 +231,7 @@ export default function SheetDetails({
                 {value ? String(value) : "—"}
                 {Boolean(value) && manual.has(manualKey(key)) && (
                   <span className="ml-2 text-xs text-muted-foreground">
-                    inserito da te
+                    inserito a mano
                   </span>
                 )}
               </dd>
@@ -237,7 +260,12 @@ export default function SheetDetails({
                     <span className="min-w-0 break-words">
                       {line(i) || "—"}
                     </span>
-                    <Origin source={i.source} names={names} />
+                    {manualFieldLabels(key, i as { manual_fields?: string[] })
+                      .length ? (
+                      <ManualFields section={key} item={i} />
+                    ) : (
+                      <Origin source={i.source} names={names} />
+                    )}
                     <Button
                       variant="ghost"
                       size="icon"

@@ -2,13 +2,16 @@
 // aggiunta, modifica ed eliminazione di una voce di un elenco della scheda (spec 2026-11-10 §1).
 // `before` è la voce come la vede l'utente: se nel frattempo è cambiata il server risponde 409.
 import { zodResolver } from "@hookform/resolvers/zod"
-import { useMutation } from "@tanstack/react-query"
+import { useMutation, useQueryClient } from "@tanstack/react-query"
 import { type Resolver, useForm } from "react-hook-form"
+import { toast } from "sonner"
 
-import { ProfilesService } from "@/client"
+import { CvService, ProfilesService } from "@/client"
 import { useConfirm } from "@/components/Common/ConfirmProvider"
 import { Button } from "@/components/ui/button"
 import { Form } from "@/components/ui/form"
+import { errorText } from "@/lib/errorText"
+import { PROFILES_KEY } from "@/lib/queryKeys"
 import SheetDialog from "./SheetDialog"
 import SheetFieldInputs from "./SheetFieldInputs"
 import {
@@ -21,6 +24,7 @@ import {
   schemaFor,
   toFormValues,
   toPayload,
+  undoItemPlan,
 } from "./sheetFields"
 import useSheetSave from "./useSheetSave"
 
@@ -45,7 +49,26 @@ export default function SectionItemForm({
     resolver: zodResolver(schemaFor(fields)) as Resolver<FormValues>,
     defaultValues: initial,
   })
+  const queryClient = useQueryClient()
+  const undoEdit = (saved: unknown) => {
+    const list =
+      editing && index !== undefined
+        ? undoItemPlan(section, index, item, saved)
+        : null
+    if (!list) return null
+    return () =>
+      CvService.editSection({
+        path: { profile_id: profileId, section },
+        body: list,
+      })
+        .then(() => {
+          queryClient.invalidateQueries({ queryKey: PROFILES_KEY })
+          toast.success("Voce riportata com'era")
+        })
+        .catch((err) => toast.error(errorText(err, "Non riesco ad annullare")))
+  }
   const handlers = useSheetSave(form, onClose)
+  const editHandlers = useSheetSave(form, onClose, undoEdit)
   const confirm = useConfirm()
   const editing = index !== undefined && item !== undefined
   const path = { profile_id: profileId, section }
@@ -57,7 +80,7 @@ export default function SectionItemForm({
             body: { before: itemBefore(item), value },
           })
         : ProfilesService.addItem({ path, body: { value } }),
-    ...handlers,
+    ...(editing ? editHandlers : handlers),
   })
   const remove = useMutation({
     mutationFn: () =>

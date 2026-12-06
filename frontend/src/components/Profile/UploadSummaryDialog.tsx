@@ -19,7 +19,7 @@ import {
 } from "@/components/ui/dialog"
 import { profileKey, refreshProfile } from "@/lib/queryKeys"
 import { CATEGORY, OPEN_DOCUMENT } from "./documentKind"
-import { summarize } from "./proposalText"
+import { proposalsTitle, summarizeProposal } from "./proposalText"
 
 const SECTION: Record<string, string> = {
   basics: "Dati personali",
@@ -130,6 +130,9 @@ function DocumentBox({
           Solo sul tuo PC: nessun dato inviato all'AI cloud.
         </p>
       )}
+      {Boolean(doc.proposals?.length) && (
+        <h3 className="text-sm font-semibold">{proposalsTitle(doc)}</h3>
+      )}
       {(doc.proposals ?? []).map((p) => {
         const patch = p.patch as {
           path: string
@@ -145,7 +148,7 @@ function DocumentBox({
               {SECTION[patch.path] ?? patch.path}
             </span>
             <span className="min-w-40 flex-1">
-              {summarize(patch.value) || "—"}
+              {summarizeProposal(patch.path, patch.value) || "—"}
               {p.conflict?.length ? (
                 <span className="text-warning">
                   {" "}

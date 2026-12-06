@@ -111,6 +111,24 @@ export const FIELDS: Record<ListSection, FieldSpec[]> = {
     { name: "nome", label: "Nome", kind: "text" },
     { name: "ente", label: "Ente", kind: "text" },
     { name: "data", label: "Data", kind: "date" },
+    {
+      name: "durata",
+      label: "Durata",
+      kind: "text",
+      hint: "Per esempio 4 ore",
+    },
+    {
+      name: "esito",
+      label: "Esito",
+      kind: "text",
+      hint: "Per esempio positivo",
+    },
+    {
+      name: "numero",
+      label: "Numero",
+      kind: "text",
+      hint: "Quello stampato sull'attestato",
+    },
     { name: "scadenza", label: "Scadenza", kind: "date" },
   ],
 }
@@ -241,6 +259,28 @@ export function basicsPayload(values: FormValues): Item {
     birthDate: clean(values.birthDate),
     location: { city: clean(values.city) },
   }
+}
+
+/** I campi di una voce cambiati a mano dopo la lettura, con l'etichetta italiana («inserito a mano», F39). */
+export function manualFieldLabels(
+  section: ListSection,
+  item: { manual_fields?: string[] },
+): string[] {
+  const marked = new Set(item.manual_fields ?? [])
+  return FIELDS[section].filter((f) => marked.has(f.name)).map((f) => f.label)
+}
+
+/** Annulla di una modifica: l'elenco da rimettere (la voce com'era, con la sua provenienza), o null se la scheda
+ * appena salvata non ha più quella voce. */
+export function undoItemPlan(
+  section: ListSection,
+  index: number,
+  original: Item,
+  saved: unknown,
+): Item[] | null {
+  const list = (saved as Record<string, unknown> | null)?.[section]
+  if (!Array.isArray(list) || index < 0 || index >= list.length) return null
+  return list.map((it, n) => (n === index ? original : (it as Item)))
 }
 
 /** Chiave del campo in `basics.manual_fields` (il comune sta in `location`). */
