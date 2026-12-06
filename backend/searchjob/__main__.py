@@ -11,7 +11,8 @@ USAGE = "Uso: python -m searchjob mcp | ritorno-chiavi"
 
 
 def ritorno_chiavi() -> int:
-    from searchjob.core import keyguard, vault as vault_module
+    from searchjob.core import keyguard
+    from searchjob.core import vault as vault_module
 
     box = vault_module.vault
     if not box.is_unlocked and not (keyguard.load_key() and box.unlock_with_key(keyguard.load_key())):

@@ -103,7 +103,7 @@ class AppSettingsIn(BaseModel):
 
 
 class AppSettingsResetIn(BaseModel):
-    section: Literal["generale", "ai", "ricerca", "candidature", "notifiche", "avanzate"]
+    section: Literal["generale", "ai", "ricerca", "valutazione", "candidature", "notifiche", "avanzate"]
 
 
 @router.get("", response_model=AppSettings)
@@ -112,11 +112,11 @@ def read_app_settings(session: SessionDep, _: CurrentUser) -> AppSettings:
 
 
 @router.put("", response_model=AppSettings)
-def put_app_settings(body: AppSettingsIn, session: SessionDep, _: AdminUser) -> AppSettings:
-    return update_settings(session, body.model_dump(exclude_unset=True))
+def put_app_settings(body: AppSettingsIn, session: SessionDep, user: AdminUser) -> AppSettings:
+    return update_settings(session, body.model_dump(exclude_unset=True), user.full_name or user.email)
 
 
 @router.post("/reset", response_model=AppSettings)
-def reset_app_settings(body: AppSettingsResetIn, session: SessionDep, _: AdminUser) -> AppSettings:
+def reset_app_settings(body: AppSettingsResetIn, session: SessionDep, user: AdminUser) -> AppSettings:
     """«Ripristina predefiniti» di una sezione: mai chiavi, account o connettori."""
-    return reset_section(session, body.section)
+    return reset_section(session, body.section, user.full_name or user.email)
