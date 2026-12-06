@@ -14,6 +14,11 @@ def _fold(text: Any) -> str:
     return unicodedata.normalize("NFKD", str(text or "")).encode("ascii", "ignore").decode().lower()
 
 
+def _words(value: Any) -> list[str]:
+    """Elenco scritto a mano («magazziniere, carrellista»): voci separate da virgola, punto e virgola o a capo."""
+    return [w for w in (_fold(part).strip() for part in re.split(r"[,;\n]", str(value or ""))) if w]
+
+
 def annual_salary(data: dict[str, Any]) -> float | None:
     """Stipendio annuo lordo stimato: RAL com'è; un importo al mese ×13 (anche se netto: è solo un filtro)."""
     values = [v for v in (data.get("salary_max"), data.get("salary_min")) if isinstance(v, (int, float)) and v > 0]
@@ -32,6 +37,15 @@ def matches(job: dict[str, Any], f: dict[str, Any], now: datetime) -> bool:
         hay = _fold(" ".join(str(data.get(k) or "") for k in ("title", "company", "description")))
         if not all(w in hay for w in words):
             return False
+    if roles := _words(f.get("ruoli")):  # «Cosa»: almeno una delle mansioni nel titolo o nel nome del mestiere
+        label = _fold(f"{data.get('title') or ''} {job.get('occupation_label') or ''}")
+        if not any(r in label for r in roles):
+            return False
+    if (bad := _words(f.get("escludi"))) and any(w in _fold(" ".join(
+            str(data.get(k) or "") for k in ("title", "company", "description"))) for w in bad):
+        return False
+    if (kind := _fold(f.get("contratto")).strip()) and kind not in _fold(data.get("contract")):
+        return False
     if (place := _fold(f.get("luogo")).strip()) and place not in _fold(f"{data.get('location')} {data.get('comune')}"):
         return False
     minutes = f.get("minuti")

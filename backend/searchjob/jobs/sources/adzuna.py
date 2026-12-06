@@ -47,7 +47,7 @@ class AdzunaAdapter:
         jobs: list[RawJob] = []
         for term in search_terms(query):
             params: dict[str, Any] = {"app_id": app_id, "app_key": app_key, "results_per_page": 50,
-                                      "max_days_old": 30, "sort_by": "date", "content-type": "application/json"}
+                                      "max_days_old": query.max_days_old or 30, "sort_by": "date", "content-type": "application/json"}
             if term:
                 params["what"] = term
             if query.zone:

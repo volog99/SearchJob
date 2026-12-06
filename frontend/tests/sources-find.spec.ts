@@ -190,7 +190,8 @@ test("download degli annunci in Excel", async ({ page }) => {
   )
   await page.goto("/annunci")
   const download = page.waitForEvent("download")
-  await page.getByRole("button", { name: "Scarica Excel" }).click()
+  await page.getByRole("button", { name: "Scarica", exact: true }).click()
+  await page.getByRole("menuitem", { name: "Scarica Excel" }).click()
   expect((await download).suggestedFilename()).toBe("annunci.xlsx")
 })
 
