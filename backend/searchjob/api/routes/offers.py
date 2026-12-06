@@ -13,7 +13,7 @@ from searchjob.api.deps import CurrentUser, SessionDep
 from searchjob.applications.models import Application
 from searchjob.contacts import service as contacts_service
 from searchjob.cv import FidelityError
-from searchjob.offers import negotiate, service
+from searchjob.offers import market, negotiate, service
 from searchjob.offers.models import OfferDetails
 from searchjob.profiles.models import get_owned_profile
 
@@ -116,3 +116,10 @@ def offer_contacts(application_id: uuid.UUID, session: SessionDep, user: Current
     profile, app = _app(session, user, application_id)
     found = contacts_service.for_application(session, profile.id, app.id, app.job_id)
     return [OfferContact(id=c.id, name=contacts_service.title(c), email=c.email or "") for c in found]
+
+
+@router.get("/applications/{application_id}/offer/market", response_model=market.Market)
+def offer_market(application_id: uuid.UUID, session: SessionDep, user: CurrentUser) -> market.Market:
+    """«Rispetto al mercato» (F32): stipendi degli annunci raccolti, stessa mansione, 30 km, 60 giorni."""
+    _, app = _app(session, user, application_id)
+    return market.for_offer(session, app)

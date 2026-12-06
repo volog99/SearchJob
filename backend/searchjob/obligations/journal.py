@@ -25,6 +25,9 @@ _STATUS = {"inviata": "inviata", "risposta": "risposta ricevuta", "colloquio": "
            "rifiutata": "non selezionato", "ritirata": "ritirata"}
 
 
+_INTERVIEW = {"bene": "andato bene", "cosi_cosi": "così così", "male": "andato male"}
+
+
 class JournalRow(BaseModel):
     day: date
     kind: str
@@ -66,7 +69,10 @@ def journal(session: Session, profile: Any, start: date, end: date, saved_jobs: 
                                    link=data.get("url")))
         if (d := _day(a.interview_at)) and start <= d <= end:
             rows.append(JournalRow(day=d, kind="Colloquio", who=who, channel=a.interview_location or "—",
-                                   outcome="fissato"))
+                                   outcome=_INTERVIEW.get(a.interview_outcome or "", "fissato")))
+        if a.status == "offerta" and (d := _day(a.updated_at)) and start <= d <= end:
+            rows.append(JournalRow(day=d, kind="Offerta", who=who, channel="—", outcome="ricevuta, da valutare",
+                                   link=data.get("url")))
     by_app = {a.id: a for a in apps}
     events = session.exec(select(ApplicationEvent).where(col(ApplicationEvent.application_id).in_(list(by_app)),
                                                          col(ApplicationEvent.kind).in_(list(_REPLY)))).all() if apps else []
