@@ -162,7 +162,7 @@ def set_source_status(source_id: uuid.UUID, body: SourceStatusIn, session: Sessi
         _switch(source, "disattiva")  # senza eccezione la fonte non si accende: si spegne
         source.config = {k: v for k, v in source.config.items() if k != EXCEPTION}
         audit.record(session, user.email, "eccezione_revocata", detail={"fonte": source.kind})
-    elif body.status == "attiva" and source.kind in EXCEPTION_KINDS and EXCEPTION not in source.config:
+    if body.status == "attiva" and source.kind in EXCEPTION_KINDS and EXCEPTION not in source.config:
         raise HTTPException(409, "I termini del sito vietano la lettura automatica: serve la tua conferma "
                                  "(rischio di blocco delle letture)")
     if body.status == "attiva" and (reason := missing_key(source.kind)):
