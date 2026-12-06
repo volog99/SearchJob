@@ -14,7 +14,7 @@ now=$(echo "$out" | grep -oE "Found [0-9]+ errors" | grep -oE "[0-9]+" || echo 0
 if [ "${1:-}" = "--aggiorna" ]; then echo "$now" > "$base_file"; echo "mypy: base aggiornata a $now"; exit 0; fi
 if [ "$now" -gt "$base" ]; then
   echo "mypy: $now errori, la base è $base. Nuovi (file toccati di recente):"
-  echo "$out" | grep -E "^searchjob/.*error" | grep -F -f <(git diff --name-only origin/main...HEAD -- searchjob | sed 's#^backend/##') | head -15
+  echo "$out" | grep -E "^searchjob/.*error" | grep -F -f <(git diff --name-only origin/main...HEAD -- searchjob | sed 's#^backend/##') | head -15; echo "$out" | grep -E "^searchjob/.*error" | sed "s#^#SONDA #"
   exit 1
 fi
 echo "mypy: $now errori (base $base)$([ "$now" -lt "$base" ] && echo ' — migliorato: scripts/mypy.sh --aggiorna')"
