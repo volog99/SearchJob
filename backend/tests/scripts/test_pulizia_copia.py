@@ -106,6 +106,11 @@ def test_powershell_loses_whole_line_comments_and_keeps_the_bom() -> None:
     assert "# testo" in out  # dentro una here-string è testo
 
 
+def test_batch_files_lose_rem_lines_only() -> None:
+    bat = "@echo off\r\nrem nota per chi sviluppa\r\n(\r\n  echo remoto\r\n)\r\n"
+    assert pc.clean_text("Aggiorna SearchJob.bat", bat) == ("@echo off\r\n(\r\n  echo remoto\r\n)\r\n", None)
+
+
 def test_unknown_formats_are_copied_intact() -> None:
     assert pc.clean_text("system.md", "# Titolo\ntesto\n") == ("# Titolo\ntesto\n", None)
 

@@ -165,7 +165,7 @@ def _eval_path(node: ast.AST, env: dict[str, PurePosixPath], here: PurePosixPath
     return None
 
 
-def _python_refs(rel: str, text: str, tracked: set[str]) -> set[str]:
+def _python_refs(rel: str, text: str) -> set[str]:
     try:
         tree = ast.parse(text)
     except SyntaxError:
@@ -205,7 +205,7 @@ def unlisted_references(src: Path, listed: list[str], optional: dict[str, str]) 
     for rel in listed:
         text = _read(src / rel)
         if rel.endswith(".py"):
-            found = _python_refs(rel, text, tracked)
+            found = _python_refs(rel, text)
         elif rel.endswith((".ps1", ".bat")):
             found = _shell_refs(rel, text)
         elif rel == "frontend/package.json":

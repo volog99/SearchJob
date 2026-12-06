@@ -260,10 +260,10 @@ def _clean_hash(text: str, kind: str) -> str:
         out = _remove(text, spans)
         if _ini(out) != _ini(text):
             raise ValueError("i valori INI cambierebbero")
-    else:  # righe intere che iniziano con `#` (.env.example, elenchi .txt dichiarati nel manifest)
+    else:  # righe intere di commento: `#` (.env.example, elenchi dichiarati nel manifest), `rem`/`::` nei .bat
         spans, pos = [], 0
         for line in text.splitlines(keepends=True):
-            if line.startswith("#"):
+            if (line.startswith("#") if kind == "righe" else re.match(r"\s*(rem\s|::)", line, re.I)):
                 spans.append((pos, pos + len(line.rstrip("\r\n"))))
             pos += len(line)
         out = _remove(text, spans)
@@ -361,6 +361,8 @@ def clean_text(rel: str, text: str, keep_docstrings: bool = False, line_comments
             out = _clean_hash(body, "ini")
         elif name == ".env.example" or line_comments:
             out = _clean_hash(body, "righe")
+        elif name.endswith(".bat"):
+            out = _clean_hash(body, "bat")
         elif name.endswith(".css"):
             out = _clean_css(body)
         elif name.endswith(".j2"):

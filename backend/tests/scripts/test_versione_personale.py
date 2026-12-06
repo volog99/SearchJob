@@ -1,0 +1,125 @@
+"""`scripts/versione-personale.sh` eseguito davvero su un repo git finto e su cartelle temporanee (spec pulizia §2):
+copia pulita da `main`, sostituzione solo con i controlli verdi, `data/` e `.env` intatti, `--ripristina`, `--prova`.
+I controlli pesanti (test, build, avvio) sono sostituiti da VP_CONTROLLI; la vera copia sul Desktop non si tocca."""
+
+import json
+import os
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+import pytest
+
+from tests.updates.gitrepo import git
+
+REPO = Path(__file__).parents[3]
+SCRIPTS = ("versione-personale.sh", "pulizia_copia.py", "pulizia_sostituzione.py", "pulizia_controlli.py")
+MANIFEST = "[copia]\nAvvia SearchJob.bat\napp/**\n[fuori]\napp/LICENSE\n"
+
+
+def _bash() -> str | None:
+    if os.name != "nt":
+        return shutil.which("bash")
+    git_exe = shutil.which("git")  # Git Bash e non il bash di WSL, che non vede C:\
+    found = [p / "bin" / "bash.exe" for p in Path(git_exe).resolve().parents] if git_exe else []
+    return next((str(b) for b in found if b.exists()), None)
+
+
+BASH = _bash()
+pytestmark = pytest.mark.skipif(BASH is None, reason="bash non disponibile")
+
+
+@pytest.fixture
+def dev(tmp_path: Path) -> Path:
+    repo = tmp_path / "SearchJob-sviluppo"
+    (repo / "scripts").mkdir(parents=True)
+    for name in SCRIPTS:
+        shutil.copy(REPO / "scripts" / name, repo / "scripts" / name)
+    (repo / "scripts" / "versione-personale.manifest").write_text(MANIFEST, encoding="utf-8")
+    (repo / "app").mkdir()
+    (repo / "app" / "a.py").write_text("# Adattato da progetto-finto/a.py\nVERSIONE = 1  # prima\n", encoding="utf-8")
+    (repo / "app" / "LICENSE").write_text("MIT\n", encoding="utf-8")
+    (repo / "Avvia SearchJob.bat").write_text("@echo off\r\n", encoding="utf-8")
+    git(repo, "init", "-q", "-b", "main")
+    git(repo, "add", "-A")
+    git(repo, "commit", "-q", "-m", "Prima versione")
+    return repo
+
+
+@pytest.fixture
+def dest(tmp_path: Path) -> Path:
+    folder = tmp_path / "SearchJob"
+    (folder / "data" / "backup").mkdir(parents=True)
+    (folder / "data" / "searchjob.db").write_bytes(b"database finto")
+    (folder / "data" / "backup" / "b.db").write_bytes(b"copia")
+    (folder / ".env").write_text("SECRET_KEY=finta\n", encoding="utf-8")
+    return folder
+
+
+def _user_data(dest: Path) -> dict[str, bytes]:
+    files = {p.relative_to(dest).as_posix(): p.read_bytes() for p in (dest / "data").rglob("*") if p.is_file()}
+    return files | {".env": (dest / ".env").read_bytes()}
+
+
+def _run(dev: Path, *args: str, checks: str = "exit 0") -> subprocess.CompletedProcess[str]:
+    fake = dev.parent / "controlli.sh"
+    fake.write_text(checks + "\n", encoding="utf-8")
+    env = {**os.environ, "PYTHON": sys.executable, "VP_CONTROLLI": fake.as_posix(), "VP_ATTESA": "0"}
+    return subprocess.run([BASH or "", (dev / "scripts" / "versione-personale.sh").as_posix(), *args],
+                          env=env, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=180,
+                          check=False)
+
+
+def _version(dest: Path) -> str:
+    return (dest / "app" / "a.py").read_text(encoding="utf-8")
+
+
+def test_update_writes_a_clean_copy_and_keeps_data_and_env(dev: Path, dest: Path) -> None:
+    before = _user_data(dest)
+    out = _run(dev, "--destinazione", dest.as_posix())
+    assert out.returncode == 0, out.stdout + out.stderr
+    assert _version(dest) == "VERSIONE = 1\n" and not (dest / "app" / "LICENSE").exists()
+    assert _user_data(dest) == before
+    index = json.loads((dest / ".versione-personale.json").read_text(encoding="utf-8"))
+    assert index["commit"] == git(dev, "rev-parse", "HEAD") and Path(index["sorgente"]) == dev
+    assert not (dest.parent / "SearchJob.aggiornamento").exists()  # il blocco contro due aggiornamenti insieme sparisce
+
+
+def test_a_red_check_leaves_the_copy_in_use_untouched(dev: Path, dest: Path) -> None:
+    assert _run(dev, "--destinazione", dest.as_posix()).returncode == 0
+    before = _user_data(dest)
+    (dev / "app" / "a.py").write_text("VERSIONE = 2\n", encoding="utf-8")
+    git(dev, "commit", "-q", "-am", "Seconda versione")
+    out = _run(dev, "--destinazione", dest.as_posix(), checks="echo rosso; exit 1")
+    assert out.returncode == 1 and "La copia in uso non è stata toccata" in out.stdout
+    assert _version(dest) == "VERSIONE = 1\n" and _user_data(dest) == before
+    assert not (dest.parent / "SearchJob.precedente").exists()
+
+
+def test_restore_puts_back_the_previous_version_and_the_data_stays(dev: Path, dest: Path) -> None:
+    before = _user_data(dest)
+    assert _run(dev, "--destinazione", dest.as_posix()).returncode == 0
+    (dev / "app" / "a.py").write_text("VERSIONE = 2\n", encoding="utf-8")
+    git(dev, "commit", "-q", "-am", "Seconda versione")
+    assert _run(dev, "--destinazione", dest.as_posix()).returncode == 0
+    assert _version(dest) == "VERSIONE = 2\n"
+    out = _run(dev, "--ripristina", "--destinazione", dest.as_posix())
+    assert out.returncode == 0, out.stdout + out.stderr
+    assert _version(dest) == "VERSIONE = 1\n" and _user_data(dest) == before
+    prev = dest.parent / "SearchJob.precedente"
+    assert not (prev / "data").exists() and not (prev / ".env").exists()
+
+
+def test_the_dev_repo_itself_is_never_the_destination(dev: Path) -> None:
+    before = (dev / "app" / "a.py").read_text(encoding="utf-8")
+    out = _run(dev, "--destinazione", dev.as_posix())
+    assert out.returncode == 2 and "repository git" in out.stdout
+    assert (dev / "app" / "a.py").read_text(encoding="utf-8") == before
+
+
+def test_trial_prepares_and_checks_without_replacing(dev: Path, dest: Path, tmp_path: Path) -> None:
+    out = _run(dev, "--prova", (tmp_path / "prova").as_posix())
+    assert out.returncode == 0, out.stdout + out.stderr
+    assert (tmp_path / "prova" / "nuova" / "app" / "a.py").read_text(encoding="utf-8") == "VERSIONE = 1\n"
+    assert not (dest / "app").exists()
