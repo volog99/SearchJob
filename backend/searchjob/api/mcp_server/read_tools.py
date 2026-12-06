@@ -78,7 +78,7 @@ def cerca_annunci(s: Session, testo: str | None = None,
                   profilo: str | None = None) -> Out:
     profile = profile_for(s, profilo)
     rows = s.exec(select(Job, JobMatch).join(JobMatch, col(JobMatch.job_id) == col(Job.id), isouter=True)
-                  .where(Job.profile_id == profile.id, Job.source != "spontanea")).all()
+                  .where(Job.profile_id == profile.id, Job.source != "spontanea", Job.source != "fuori")).all()
     wanted = _fold(testo)
     out = []
     for job, match in rows:

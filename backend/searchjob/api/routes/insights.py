@@ -85,7 +85,7 @@ def insights(profile_id: uuid.UUID, session: SessionDep, user: CurrentUser,
                            positive=sum(r.positive for r in results), colloqui=sum(r.interview for r in results),
                            offerte=sum(a.status == "offerta" for a in apps))
     scores = list(session.exec(select(JobMatch.score).join(Job, col(Job.id) == col(JobMatch.job_id))
-                               .where(JobMatch.profile_id == profile.id, Job.source != "spontanea")))
+                               .where(JobMatch.profile_id == profile.id, Job.source != "spontanea", Job.source != "fuori")))
     return InsightsOut(funnel=funnel, groups=groups, experiments=experiments,
                        vote_distribution=vote_distribution(scores))
 

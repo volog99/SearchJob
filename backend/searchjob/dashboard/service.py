@@ -126,7 +126,7 @@ def _aware(value: datetime) -> datetime:
 
 def _jobs(session: Session, profile: Any) -> list[tuple[Job, JobMatch | None]]:
     rows = session.exec(select(Job, JobMatch).outerjoin(JobMatch, col(JobMatch.job_id) == col(Job.id))
-                        .where(Job.profile_id == profile.id, Job.source != "spontanea")).all()
+                        .where(Job.profile_id == profile.id, Job.source != "spontanea", Job.source != "fuori")).all()
     return [(j, m) for j, m in rows]  # una sola query, non una per annuncio
 
 

@@ -31,7 +31,7 @@ class MapOut(BaseModel):
 
 
 def _job_points(session: Session, profile: Any) -> list[MapPoint]:
-    jobs = session.exec(select(Job).where(Job.profile_id == profile.id, Job.source != "spontanea")).all()
+    jobs = session.exec(select(Job).where(Job.profile_id == profile.id, Job.source != "spontanea", Job.source != "fuori")).all()
     places: dict[str, tuple[str, float, float]] = {}
     names: dict[str, str | None] = {}  # testo originale: «Castro (LE)» tiene la sigla per gli omonimi
     for job in jobs:

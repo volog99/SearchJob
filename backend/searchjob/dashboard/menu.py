@@ -19,6 +19,6 @@ def menu_counts(session: Session, profile: Any) -> MenuCounts:
     threshold = min_score_for_vote(get_settings(session).score_threshold)
     applied = set(session.exec(select(Application.job_id).where(Application.profile_id == profile.id)))
     rows = session.exec(select(Job.id, JobMatch.excluded_reasons).join(JobMatch, col(JobMatch.job_id) == col(Job.id))
-                        .where(Job.profile_id == profile.id, Job.source != "spontanea", Job.active == True,  # noqa: E712
+                        .where(Job.profile_id == profile.id, Job.source != "spontanea", Job.source != "fuori", Job.active == True,  # noqa: E712
                                JobMatch.status == "nuovo", JobMatch.score >= threshold)).all()
     return MenuCounts(annunci=sum(1 for job_id, excluded in rows if not excluded and job_id not in applied))
