@@ -82,3 +82,51 @@ def test_known_skill_added_once_and_remembered(db: Session, monkeypatch) -> None
     assert profile.cv_settings["confirmed"] == ["SAP"]
     with pytest.raises(ValueError):
         add_known_skill(db, profile, "   ")
+
+
+TWO = {"basics": {"name": "Marco Bianchi"},
+       "work": [{"name": "Logistica Nord", "position": "Carrellista", "highlights": ["Carico e scarico merci"]},
+                {"name": "Distribuzione Orobica", "position": "Magazziniere", "highlights": ["Gestione magazzino"]}]}
+
+
+def test_make_it_concrete_asks_only_about_the_chosen_experience_and_point(db: Session, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    one = {"domande": [{"esperienza": "exp_1", "domanda": "Quanti colli al giorno?", "esempio": "300"},
+                       {"esperienza": "exp_0", "domanda": "Fuori tema?", "esempio": ""}]}
+    profile, fake = _setup(db, monkeypatch, [one], sheet=TWO)
+    questions = ask_questions(db, profile, only="exp_1", focus="Gestione magazzino")
+    assert [q.esperienza for q in questions] == ["exp_1"]
+    sent = json.dumps(fake.calls[0]["messages"], ensure_ascii=False)
+    assert "Gestione magazzino" in sent and "Carico e scarico merci" not in sent  # l'altra esperienza non parte
+
+
+def test_make_it_concrete_on_a_missing_experience_makes_no_ai_call(db: Session, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    profile, fake = _setup(db, monkeypatch, [QUESTIONS], sheet=TWO)
+    assert ask_questions(db, profile, only="exp_7") == [] and fake.calls == []
+
+
+def test_concrete_point_without_the_number_is_not_written(db: Session, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    invented = {"punti": ["Gestiti 300 colli al giorno"]}
+    profile, fake = _setup(db, monkeypatch, [invented], sheet=TWO)
+    result = write_points(db, profile, [Answer(esperienza="exp_1", domanda="Quanti colli?", risposta="molti")])
+    assert result.proposals == [] and result.discarded == 1  # il numero non è nella risposta: scartato dalla fedeltà
+
+
+@pytest.mark.parametrize("point", [
+    "Caricati centoventi pallet a turno",  # numero in lettere
+    "Seguiti oltre cento clienti",  # quantificatore
+    "Gestite decine di consegne al giorno",
+    "Ottenuta la patente del carrello elevatore",  # fatto nuovo: patente e mezzo
+    "Premiato come dipendente dell'anno",  # fatto nuovo: premio
+])
+def test_concrete_point_with_invented_words_is_not_written(db: Session, monkeypatch, point: str) -> None:  # type: ignore[no-untyped-def]
+    profile, _ = _setup(db, monkeypatch, [{"punti": [point]}])
+    result = write_points(db, profile, [Answer(esperienza="exp_0", domanda="Quanti pallet?", risposta="boh, tanti")])
+    assert result.proposals == [] and result.discarded == 1
+
+
+def test_concrete_point_faithful_to_the_answer_is_written(db: Session, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    point = "Caricati centoventi pallet a turno con il carrello elevatore"
+    profile, _ = _setup(db, monkeypatch, [{"punti": [point]}])
+    answer = Answer(esperienza="exp_0", domanda="Quanti pallet?", risposta="centoventi a turno, col carrello elevatore")
+    result = write_points(db, profile, [answer])
+    assert result.discarded == 0 and result.proposals[0].patch["value"]["highlights"][-1] == point

@@ -1,0 +1,61 @@
+{# Modello «Per stampare» (R6, F43): due colonne, solo per la carta. I filtri online leggono male le colonne:
+   la candidatura usa sempre «ATS essenziale» o «Moderno» (una colonna). #}
+<!DOCTYPE html>
+<html lang="{{ lang }}">
+<head><meta charset="utf-8"><title>{{ basics.name or "CV" }} - CV</title>
+<style>
+  @page { size: A4; margin: 0; }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: "Liberation Sans", Arial, sans-serif; font-size: 10pt; line-height: 1.35; color: #1d2330; }
+  .page { display: grid; grid-template-columns: 62mm 1fr; min-height: 297mm; }
+  .side { background: #22304a; color: #f2f4f8; padding: 14mm 7mm; }
+  .main { padding: 14mm 10mm; }
+  h1 { font-size: 20pt; line-height: 1.1; }
+  .label { font-size: 11pt; margin-top: 2mm; }
+  h2 { font-size: 10.5pt; text-transform: uppercase; letter-spacing: .05em; margin: 7mm 0 2mm; }
+  .main h2 { border-bottom: 1px solid #b8c0d0; padding-bottom: 1mm; color: #22304a; }
+  .side h2 { border-bottom: 1px solid #5b6b8c; padding-bottom: 1mm; }
+  .side p, .side li { font-size: 9.5pt; margin-bottom: 1.5mm; }
+  .item { margin-bottom: 3.5mm; page-break-inside: avoid; }
+  ul { margin: 1mm 0 0 4mm; }
+  .consent { font-size: 8pt; margin-top: 8mm; }
+  .photo { width: 30mm; height: 30mm; object-fit: cover; border-radius: 50%; margin-bottom: 4mm; }
+</style>
+{% if compact %}<style>/* compatto: una pagina */ body { font-size: 9.5pt; line-height: 1.25; } h2 { margin: 5mm 0 1.5mm; } .item { margin-bottom: 2.5mm; }</style>{% endif %}</head>
+<body>
+<div class="page">
+  <div class="side">
+    {% if photo %}<img class="photo" src="{{ photo }}" alt="Foto">{% endif %}
+    <h1>{{ basics.name or "" }}</h1>
+    {% if basics.label %}<p class="label">{{ basics.label }}</p>{% endif %}
+    <h2>Contatti</h2>
+    {% if contacts.phone %}<p>{{ contacts.phone }}</p>{% endif %}
+    {% if contacts.email %}<p>{{ contacts.email }}</p>{% endif %}
+    {% if basics.location.city %}<p>{{ basics.location.city }}</p>{% endif %}
+    {% for section in order %}
+    {% if section == "skills" and competencies %}<h2>{{ t.competencies }}</h2><p>{{ competencies | join(", ") }}</p>
+    {% elif section == "languages" and languages %}<h2>{{ t.languages }}</h2>{% for l in languages %}<p>{{ l }}</p>{% endfor %}
+    {% elif section == "certs" and certs %}<h2>{{ t.certifications }}</h2>{% for c in certs %}<p>{{ c.title }}{% if c.year %} ({{ c.year }}){% endif %}</p>{% endfor %}
+    {% elif section in ("interests", "references") and section in extra_map %}<h2>{{ extra_map[section].title }}</h2>
+      {% for i in extra_map[section].rows %}<p>{% if i.title %}<b>{{ i.title }}</b>{% endif %}{% if i.title and i.text %}: {% endif %}{{ i.text }}</p>{% endfor %}
+    {% endif %}
+    {% endfor %}
+  </div>
+  <div class="main">
+    {% for section in order %}
+    {% if section == "summary" and summary %}<h2>{{ t.summary }}</h2><p>{{ summary }}</p>
+    {% elif section == "work" and work %}<h2>{{ t.experience }}</h2>
+      {% for w in work %}<div class="item"><p><b>{{ w.position or "" }}</b>{% if w.name %} - {{ w.name }}{% endif %}{% if w.period %} | {{ w.period }}{% endif %}</p>
+        {% if w.summary %}<p>{{ w.summary }}</p>{% endif %}
+        {% if w.highlights %}<ul>{% for h in w.highlights %}<li>{{ h }}</li>{% endfor %}</ul>{% endif %}</div>{% endfor %}
+    {% elif section == "education" and education %}<h2>{{ t.education }}</h2>
+      {% for e in education %}<div class="item"><p><b>{{ e.studyType or "" }}{% if e.area %} - {{ e.area }}{% endif %}</b>{% if e.institution %} - {{ e.institution }}{% endif %}{% if e.period %} | {{ e.period }}{% endif %}</p></div>{% endfor %}
+    {% elif section in extra_map and section not in ("interests", "references") %}<h2>{{ extra_map[section].title }}</h2>
+      {% for i in extra_map[section].rows %}<div class="item"><p>{% if i.title %}<b>{{ i.title }}</b>{% endif %}{% if i.title and i.text %}: {% endif %}{{ i.text }}</p></div>{% endfor %}
+    {% endif %}
+    {% endfor %}
+    {% if privacy %}<p class="consent">{{ privacy }}</p>{% endif %}
+  </div>
+</div>
+</body>
+</html>

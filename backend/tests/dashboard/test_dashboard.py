@@ -16,6 +16,21 @@ NOW = datetime(2026, 11, 9, 12, tzinfo=UTC)
 FULL_SHEET = {"patenti": [{"categorie": ["B"]}], "work": [{"name": "X", "startDate": "2015-01", "endDate": "2024-01"}]}
 
 
+@pytest.fixture(autouse=True)
+def _keep_threshold(db: Session):  # type: ignore[no-untyped-def]
+    """La soglia è globale: un test che la cambia la rimette com'era (sporcava test_search e le notifiche)."""
+    before = {s.id: s.score_threshold for s in db.exec(select(AppSettings)).all()}
+    yield
+    db.rollback()
+    for s in db.exec(select(AppSettings)).all():
+        if s.id in before:
+            s.score_threshold = before[s.id]
+            db.add(s)
+        else:
+            db.delete(s)
+    db.commit()
+
+
 @pytest.fixture
 def profile(db: Session) -> Profile:
     db.exec(delete(AppSettings))  # type: ignore[call-overload]
