@@ -18,7 +18,14 @@ const IMAGE = /\.(jpe?g|png|heic|heif|webp|tiff?|bmp|gif)$/i
 export const canMerge = (names: string[]) =>
   names.length > 1 && names.every((n) => IMAGE.test(n))
 
-export default function DropZone({ profileId }: { profileId: string }) {
+export default function DropZone({
+  profileId,
+  summary = true,
+}: {
+  profileId: string
+  /** `false`: niente finestra «Dati trovati» a fine caricamento (primo avvio: l'AI non c'è ancora). */
+  summary?: boolean
+}) {
   const input = useRef<HTMLInputElement>(null)
   const [over, setOver] = useState(false)
   const queryClient = useQueryClient()
@@ -62,12 +69,14 @@ export default function DropZone({ profileId }: { profileId: string }) {
           if (doc.upload_batch !== batch) known.push(doc.original_name)
         await refreshProfile(queryClient, profileId)
       }
-      setShown({ batch, known })
+      if (summary) setShown({ batch, known })
       return groups.length
     },
     onSuccess: (count) =>
       showSuccessToast(
-        `${count} documenti caricati: alla fine dell'analisi vedrai i dati trovati`,
+        summary
+          ? `${count} documenti caricati: alla fine dell'analisi vedrai i dati trovati`
+          : `${count} documenti caricati`,
       ),
     onError: handleError.bind(showErrorToast),
     onSettled: () => {

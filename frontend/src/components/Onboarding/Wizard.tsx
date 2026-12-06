@@ -9,12 +9,15 @@ import {
   VaultService,
 } from "@/client"
 import ZonePicker from "@/components/Common/ZonePicker"
+import CvStep from "@/components/Onboarding/CvStep"
+import DataStep from "@/components/Onboarding/DataStep"
 import {
   endOnboarding,
+  type StepId,
   startOnboarding,
+  stepOrder,
 } from "@/components/Onboarding/onboardingState"
 import { wishesBody } from "@/components/Onboarding/wishes"
-import DropZone from "@/components/Profile/DropZone"
 import FirstChoiceCard, {
   firstChoiceQuery,
   pendingChoices,
@@ -28,15 +31,16 @@ import { setActiveProfile } from "@/hooks/useActiveProfile"
 import { K, PROFILES_KEY } from "@/lib/queryKeys"
 
 // Passi in italiano semplice (spec Fase 10 §10.5); «choice» solo se c'è un'AI da scegliere (Provider AI liberi §6)
-const STEPS = {
+// Ordine del prototipo (C8): il CV si legge sul PC prima di scegliere l'AI, i dati letti si controllano dopo
+const STEPS: Record<StepId, string> = {
   vault: "Proteggi i tuoi dati",
+  cv: "Il tuo CV",
   ai: "Collega l'AI",
   choice: "Con quale AI leggere foto e siti",
-  profile: "Il tuo profilo",
+  data: "I dati letti",
   wishes: "Cosa cerchi e dove",
-  cv: "Il tuo CV",
 }
-type StepId = keyof typeof STEPS
+const FIRST_PROFILE = "Il mio profilo" // nome provvisorio: il passo «I dati letti» lo cambia
 
 /** `vaultReady`: la cassaforte si è già aperta da sola (spec 2026-11-12), il passo della master password si salta. */
 export default function Wizard({
@@ -44,19 +48,11 @@ export default function Wizard({
 }: {
   vaultReady?: boolean
 }) {
-  const [step, setStep] = useState<StepId>(vaultReady ? "ai" : "vault")
+  const [step, setStep] = useState<StepId>(vaultReady ? "cv" : "vault")
   const [withChoice, setWithChoice] = useState(false)
-  const order: StepId[] = [
-    ...(vaultReady ? [] : ["vault" as const]),
-    "ai",
-    ...(withChoice ? ["choice" as const] : []),
-    "profile",
-    "wishes",
-    "cv",
-  ]
+  const order = stepOrder({ vaultReady, withChoice })
   const [password, setPassword] = useState("")
   const [confirm, setConfirm] = useState("")
-  const [name, setName] = useState("")
   const [profileId, setProfileId] = useState<string | null>(null)
   const [roles, setRoles] = useState("")
   const [zone, setZone] = useState<string | null>(null)
@@ -85,7 +81,7 @@ export default function Wizard({
     checkingRef.current = false
     setChecking(false)
     setWithChoice(ask)
-    setStep(ask ? "choice" : "profile")
+    setStep(ask ? "choice" : "data")
   }
   const navigate = useNavigate()
   useEffect(startOnboarding, []) // il giro resta a schermo fino a «Fine» (F5)
@@ -107,19 +103,31 @@ export default function Wizard({
     mutationFn: () => VaultService.setup({ body: { password } }),
     onSuccess: next,
   })
+  // il CV si carica nel profilo: nasce subito, con un nome provvisorio (se c'è già da un giro interrotto, si riusa)
   const create = useMutation({
-    mutationFn: () =>
-      ProfilesService.createProfile({
-        body: { name: name.trim(), full_name: name.trim() }, // così non compare «Mancano: nome»
-      }),
-    onSuccess: (res) => {
-      if (res.data.id) {
-        setActiveProfile(res.data.id)
-        setProfileId(res.data.id)
+    mutationFn: async () => {
+      try {
+        return (
+          await ProfilesService.createProfile({ body: { name: FIRST_PROFILE } })
+        ).data.id
+      } catch {
+        const all = (await ProfilesService.listProfiles()).data
+        return all.find((p) => p.name === FIRST_PROFILE)?.id
       }
-      next()
+    },
+    onSuccess: (id) => {
+      if (id) {
+        setActiveProfile(id)
+        setProfileId(id)
+      }
     },
   })
+  const creating = useRef(false)
+  useEffect(() => {
+    if (step !== "cv" || profileId || creating.current) return
+    creating.current = true
+    create.mutate(undefined, { onSettled: () => (creating.current = false) })
+  }, [step, profileId, create])
 
   const wishes = useMutation({
     mutationFn: () =>
@@ -127,7 +135,7 @@ export default function Wizard({
         path: { profile_id: profileId ?? "" },
         body: wishesBody(roles, zone),
       }),
-    onSettled: next, // anche se il salvataggio non riesce: si completa dopo dalle Preferenze
+    onSettled: finish, // anche se il salvataggio non riesce: si completa dopo dalle Preferenze
   })
 
   return (
@@ -194,44 +202,29 @@ export default function Wizard({
               Continua
             </Button>
             <Button variant="ghost" onClick={afterAi} disabled={checking}>
-              Salta
+              Continua senza AI
             </Button>
           </div>
         </div>
       )}
       {step === "choice" && (
         <div className="flex flex-col gap-3">
-          <FirstChoiceCard onDone={() => setStep("profile")} />
+          <FirstChoiceCard onDone={() => setStep("data")} />
           <div className="flex gap-2">
-            <Button variant="ghost" onClick={() => setStep("profile")}>
+            <Button variant="ghost" onClick={() => setStep("data")}>
               Salta
             </Button>
           </div>
         </div>
       )}
-      {step === "profile" && (
-        <form
-          className="flex flex-col gap-3"
-          onSubmit={(e) => {
-            e.preventDefault()
-            create.mutate()
-          }}
-        >
-          <p className="text-sm">
-            Come ti chiami? Il resto lo prendiamo dai tuoi documenti.
-          </p>
-          <Label htmlFor="pname">Nome e cognome</Label>
-          <Input
-            id="pname"
-            placeholder="Es. Marco Bianchi"
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-          />
-          <Button type="submit" disabled={!name.trim() || create.isPending}>
-            Crea profilo
-          </Button>
-        </form>
+      {step === "cv" && (
+        <CvStep
+          profileId={profileId}
+          failed={create.isError || (create.isSuccess && !profileId)}
+          onNext={next}
+        />
       )}
+      {step === "data" && <DataStep profileId={profileId} onNext={next} />}
       {step === "wishes" && (
         <form
           className="flex flex-col gap-3"
@@ -255,28 +248,13 @@ export default function Wizard({
           <ZonePicker id="wzone" value={zone} onChange={setZone} />
           <div className="flex gap-2">
             <Button type="submit" disabled={wishes.isPending}>
-              Continua
+              Fine
             </Button>
-            <Button type="button" variant="ghost" onClick={next}>
+            <Button type="button" variant="ghost" onClick={finish}>
               Salta
             </Button>
           </div>
         </form>
-      )}
-      {step === "cv" && profileId && (
-        <div className="flex flex-col gap-3">
-          <p className="text-sm">
-            Carica il tuo CV o altri documenti: SearchJob li legge e compila il
-            profilo da solo.
-          </p>
-          <DropZone profileId={profileId} />
-          <div className="flex gap-2">
-            <Button onClick={finish}>Fine</Button>
-            <Button variant="ghost" onClick={finish}>
-              Salta
-            </Button>
-          </div>
-        </div>
       )}
     </div>
   )
