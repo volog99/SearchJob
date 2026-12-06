@@ -1,10 +1,10 @@
 import uuid
 from datetime import UTC, date, datetime
 from typing import Literal
-from urllib.parse import quote
+from urllib.parse import quote, urlsplit
 
 from fastapi import APIRouter, HTTPException, Response
-from pydantic import AwareDatetime, BaseModel, EmailStr, Field
+from pydantic import AwareDatetime, BaseModel, EmailStr, Field, field_validator
 from sqlmodel import select
 
 from searchjob.api.deps import CurrentUser, SessionDep
@@ -185,8 +185,17 @@ class OutsideIn(BaseModel):
     title: str = Field(default="", max_length=300)
     company: str = Field(default="", max_length=300)
     channel: Literal["passaparola", "agenzia", "di_persona", "telefono", "email", "sito"]
-    day: date
+    day: date = Field(ge=date(2015, 1, 1))  # una data più vecchia è quasi certamente un errore di battitura
     url: str | None = Field(default=None, max_length=1000)
+
+    @field_validator("url")
+    @classmethod
+    def _web_link(cls, value: str | None) -> str | None:
+        """Solo un link web: `javascript:` o `file:` finirebbero in un collegamento cliccabile nell'elenco."""
+        value = (value or "").strip()
+        if value and urlsplit(value).scheme.lower() not in ("http", "https"):
+            raise ValueError("Il link deve cominciare con http:// o https://")
+        return value or None
 
 
 @router.post("/profiles/{profile_id}/applications/outside", response_model=ApplicationOut)

@@ -7,7 +7,7 @@ from typing import Any
 from sqlalchemy import JSON, Column
 from sqlmodel import Field, Session, SQLModel, col, select
 
-from searchjob.jobs.models import Job, JobMatch, JobPosting
+from searchjob.jobs.models import Job, JobMatch, JobPosting, is_listing
 from searchjob.jobs.saved_filters import matches
 
 
@@ -37,7 +37,7 @@ def new_counts(session: Session, profile: Any, searches: list[SavedSearch],
         return {}
     now = now or _now()
     oldest = min(_aware(s.last_seen_at) for s in searches)
-    jobs = session.exec(select(Job).where(Job.profile_id == profile.id, Job.source != "spontanea",
+    jobs = session.exec(select(Job).where(Job.profile_id == profile.id, is_listing(),
                                           col(Job.active).is_(True), col(Job.created_at) > oldest)).all()
     from searchjob.commute.service import (
         minutes_for,  # import ritardato: il tragitto importa molto

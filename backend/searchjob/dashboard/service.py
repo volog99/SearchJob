@@ -18,7 +18,7 @@ from searchjob.core.actor import actor
 from searchjob.dashboard.keys import DashboardKeySummary, key_alerts, key_summaries
 from searchjob.insights.metrics import outcome
 from searchjob.jobs import min_score_for_vote, vote_from_score
-from searchjob.jobs.models import Job, JobMatch, SearchRun, Source
+from searchjob.jobs.models import Job, JobMatch, SearchRun, Source, is_listing
 from searchjob.jobs.occupation import normalize_title
 from searchjob.jobs.requirements import compare
 from searchjob.profiles import Sheet
@@ -126,7 +126,7 @@ def _aware(value: datetime) -> datetime:
 
 def _jobs(session: Session, profile: Any) -> list[tuple[Job, JobMatch | None]]:
     rows = session.exec(select(Job, JobMatch).outerjoin(JobMatch, col(JobMatch.job_id) == col(Job.id))
-                        .where(Job.profile_id == profile.id, Job.source != "spontanea", Job.source != "fuori")).all()
+                        .where(Job.profile_id == profile.id, is_listing())).all()
     return [(j, m) for j, m in rows]  # una sola query, non una per annuncio
 
 

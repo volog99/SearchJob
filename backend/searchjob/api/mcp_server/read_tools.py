@@ -20,7 +20,7 @@ from searchjob.api.routes.companies import list_companies
 from searchjob.api.routes.contacts import list_contacts
 from searchjob.applications.models import Application
 from searchjob.core.tasks import Task
-from searchjob.jobs.models import Job, JobMatch
+from searchjob.jobs.models import Job, JobMatch, is_listing
 from searchjob.notes.api import read_note
 from searchjob.privacy import sanitize_external
 from searchjob.profiles.models import Profile
@@ -78,7 +78,7 @@ def cerca_annunci(s: Session, testo: str | None = None,
                   profilo: str | None = None) -> Out:
     profile = profile_for(s, profilo)
     rows = s.exec(select(Job, JobMatch).join(JobMatch, col(JobMatch.job_id) == col(Job.id), isouter=True)
-                  .where(Job.profile_id == profile.id, Job.source != "spontanea", Job.source != "fuori")).all()
+                  .where(Job.profile_id == profile.id, is_listing())).all()
     wanted = _fold(testo)
     out = []
     for job, match in rows:

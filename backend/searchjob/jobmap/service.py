@@ -11,7 +11,7 @@ from sqlmodel import Session, select
 
 from searchjob.commute.service import is_remote, minutes_to, place_of
 from searchjob.companies.models import Company
-from searchjob.jobs.models import Job, JobPosting
+from searchjob.jobs.models import Job, JobPosting, is_listing
 
 
 class MapPoint(BaseModel):
@@ -31,7 +31,7 @@ class MapOut(BaseModel):
 
 
 def _job_points(session: Session, profile: Any) -> list[MapPoint]:
-    jobs = session.exec(select(Job).where(Job.profile_id == profile.id, Job.source != "spontanea", Job.source != "fuori")).all()
+    jobs = session.exec(select(Job).where(Job.profile_id == profile.id, is_listing())).all()
     places: dict[str, tuple[str, float, float]] = {}
     names: dict[str, str | None] = {}  # testo originale: «Castro (LE)» tiene la sigla per gli omonimi
     for job in jobs:

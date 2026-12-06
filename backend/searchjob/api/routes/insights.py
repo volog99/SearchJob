@@ -16,7 +16,7 @@ from searchjob.insights.models import Experiment, InsightProposal
 from searchjob.insights.proposals import apply, generate, ignore, revert
 from searchjob.insights.stats import decide
 from searchjob.jobs import vote_distribution
-from searchjob.jobs.models import Job, JobMatch
+from searchjob.jobs.models import Job, JobMatch, is_listing
 from searchjob.profiles.models import get_owned_profile
 from searchjob.settings.service import get_settings
 
@@ -85,7 +85,7 @@ def insights(profile_id: uuid.UUID, session: SessionDep, user: CurrentUser,
                            positive=sum(r.positive for r in results), colloqui=sum(r.interview for r in results),
                            offerte=sum(a.status == "offerta" for a in apps))
     scores = list(session.exec(select(JobMatch.score).join(Job, col(Job.id) == col(JobMatch.job_id))
-                               .where(JobMatch.profile_id == profile.id, Job.source != "spontanea", Job.source != "fuori")))
+                               .where(JobMatch.profile_id == profile.id, is_listing())))
     return InsightsOut(funnel=funnel, groups=groups, experiments=experiments,
                        vote_distribution=vote_distribution(scores))
 
