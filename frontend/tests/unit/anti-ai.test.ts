@@ -30,9 +30,15 @@ const hits = (re: RegExp, filter = (_p: string) => true) => {
 describe("anti-AI", () => {
   test("nessuna sfumatura nei componenti (solo lo scorrimento dello skeleton in CSS)", () => {
     expect(hits(/gradient/, (p) => !p.endsWith(".css"))).toEqual([])
+    // l'unica sfumatura è nell'utility animate-shimmer di index.css: si cerca per contenuto, non per riga
+    const css = readFileSync(join(SRC, "index.css"), "utf8")
+    const riga = css.slice(0, css.indexOf("gradient")).split("\n").length
     expect(hits(/gradient/, (p) => p.endsWith(".css"))).toEqual([
-      "index.css:267",
+      `index.css:${riga}`,
     ])
+    expect(css.indexOf("gradient")).toBeGreaterThan(
+      css.indexOf("@utility animate-shimmer"),
+    )
   })
   test("niente vetro, ombre arbitrarie o esagerate", () => {
     expect(hits(/backdrop-blur|\bblur-/)).toEqual([])
