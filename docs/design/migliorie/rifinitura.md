@@ -1,0 +1,22 @@
+# Rifinitura: punti aperti dopo i voti dei critici
+
+Per ogni tappa: cosa il critico ha segnalato e non è stato chiuso nella tappa, con dove va.
+
+## R8 (Candidature, Aggiungi, anteprima dell'invio): critico 7/7/7, senza bloccanti
+
+Chiusi nell'ultimo giro (06/12/2026): nel pannello della bozza «Stato» è il menu del progetto (`Select`) e la data
+del colloquio è il campo data del progetto con l'ora in un menu (niente `datetime-local`); «Elimina bozza» sta in
+fondo, sotto una linea; l'elenco a 1366×768 ha 8 px in meno sopra le linguette (la settima riga finisce a 47 px dalla
+barra di stato). Immagini rifatte in `docs/prove/ridisegno/R8/`.
+
+Non chiusi qui:
+
+| Punto del voto | Perché non qui | Dove |
+| --- | --- | --- |
+| Campo data del colloquio ancora del browser (con «gg/mm/aaaa» quando è vuoto) | il progetto non ha un selettore di date proprio; tutti i campi data (Aggiungi, richiami) usano lo stesso campo del browser. Un selettore nuovo vale per tutta l'app, non per una pagina | da decidere insieme alla tappa del selettore di date, se il capo lo vuole |
+| Orario del colloquio solo a mezz'ore (07:00-21:00) | scelta per evitare il campo nativo; un orario già salvato fuori griglia resta visibile | se serve, orario libero in R8b con la sottopagina del colloquio |
+| Dettaglio in due colonne fisse, linguette «Tutte, Da fare, In attesa, Chiuse» | cambia ogni E2E delle Candidature e la Bacheca | R8b |
+| Campo «Nota» della candidatura fatta fuori | serve una colonna e una migrazione | R8b |
+| Da solo con limiti, tipo ed esito del colloquio, copia dell'annuncio (F26), fine dello stato «segnata da te» (F24), sottopagine colloquio e offerta | funzioni nuove | R8b (già nel piano) |
+| Pannello della bozza al 40% della larghezza | dipende dall'impianto a due colonne | R8b |
+| Prova dei pulsanti dell'anteprima a 32 px | controllata a occhio nella nuova immagine `anteprima-dopo.png`: dimensione normale, niente da cambiare | chiuso |

@@ -4,6 +4,13 @@ import { type ApplicationOut, ApplicationsService } from "@/client"
 import FromNotes from "@/components/Notes/FromNotes"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select"
 import useCustomToast from "@/hooks/useCustomToast"
 import { formatDateTime, romeInputToIso, romeInputValue } from "@/lib/dates"
 import { runDownload, saveBlob } from "@/lib/download"
@@ -32,6 +39,18 @@ export const isDraft = (app: ApplicationOut) =>
   !app.sent_at &&
   ["anteprima", "pronta", "serve_intervento"].includes(app.status)
 
+/** Orari ogni 30 minuti dalle 07:00 alle 21:00; un orario già salvato fuori griglia si aggiunge. */
+function timeSlots(current: string): string[] {
+  const slots: string[] = []
+  for (let m = 7 * 60; m <= 21 * 60; m += 30) {
+    const h = String(Math.floor(m / 60)).padStart(2, "0")
+    slots.push(`${h}:${m % 60 === 0 ? "00" : "30"}`)
+  }
+  return current && !slots.includes(current)
+    ? [...slots, current].sort()
+    : slots
+}
+
 const localInput = romeInputValue // il campo mostra l'ora di Roma (F10)
 
 export default function ApplicationDetail({
@@ -46,7 +65,10 @@ export default function ApplicationDetail({
   const [confirmDelete, setConfirmDelete] = useState(false)
   const queryClient = useQueryClient()
   const { showSuccessToast, showErrorToast } = useCustomToast()
-  const [when, setWhen] = useState(localInput(app.interview_at))
+  const initial = localInput(app.interview_at)
+  const [day, setDay] = useState(initial.slice(0, 10))
+  const [time, setTime] = useState(initial.slice(11, 16))
+  const when = day && time ? `${day}T${time}` : ""
   const [where, setWhere] = useState(app.interview_location ?? "")
   const refresh = () =>
     queryClient.invalidateQueries({ queryKey: [K.applications, profileId] })
@@ -111,58 +133,24 @@ export default function ApplicationDetail({
     })
   return (
     <div className="flex flex-col gap-4 bg-muted/30 p-4 text-sm">
-      <label className="flex items-center gap-2">
-        Stato
-        <select
-          lang="it"
-          className="h-9 rounded-md border border-input bg-background px-2 text-sm"
+      <div className="flex items-center gap-2">
+        <span id={`st-${app.id}`}>Stato</span>
+        <Select
           value={MANUAL.includes(app.status as Manual) ? app.status : ""}
-          onChange={(e) => status.mutate(e.target.value as Manual)}
+          onValueChange={(v) => status.mutate(v as Manual)}
         >
-          {!MANUAL.includes(app.status as Manual) && (
-            <option value="">{STATUS[app.status] ?? app.status}</option>
-          )}
-          {MANUAL.map((s) => (
-            <option key={s} value={s}>
-              {STATUS[s]}
-            </option>
-          ))}
-        </select>
-      </label>
-      {isDraft(app) && (
-        <div className="flex flex-wrap items-center gap-2">
-          {confirmDelete ? (
-            <>
-              <span>
-                Eliminare questa bozza? L'annuncio resta tra gli Annunci.
-              </span>
-              <Button
-                variant="destructive"
-                size="sm"
-                onClick={() => remove.mutate()}
-                disabled={remove.isPending}
-              >
-                Sì, elimina la bozza
-              </Button>
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => setConfirmDelete(false)}
-              >
-                No
-              </Button>
-            </>
-          ) : (
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => setConfirmDelete(true)}
-            >
-              Elimina bozza
-            </Button>
-          )}
-        </div>
-      )}
+          <SelectTrigger aria-labelledby={`st-${app.id}`} className="w-48">
+            <SelectValue placeholder={STATUS[app.status] ?? app.status} />
+          </SelectTrigger>
+          <SelectContent>
+            {MANUAL.map((s) => (
+              <SelectItem key={s} value={s}>
+                {STATUS[s]}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </div>
       {app.status === "inviata" && app.followup_draft && (
         <FollowupCard app={app} profileId={profileId} />
       )}
@@ -173,14 +161,30 @@ export default function ApplicationDetail({
       )}
       <div className="flex flex-wrap items-end gap-2">
         <div className="flex flex-col gap-1">
-          <label htmlFor={`iv-${app.id}`}>Data e ora del colloquio</label>
+          <label htmlFor={`iv-${app.id}`}>Data del colloquio</label>
           <Input
             id={`iv-${app.id}`}
-            type="datetime-local"
+            type="date"
             lang="it"
-            value={when}
-            onChange={(e) => setWhen(e.target.value)}
+            className="w-40"
+            value={day}
+            onChange={(e) => setDay(e.target.value)}
           />
+        </div>
+        <div className="flex flex-col gap-1">
+          <span id={`ih-${app.id}`}>Ora</span>
+          <Select value={time} onValueChange={setTime}>
+            <SelectTrigger aria-labelledby={`ih-${app.id}`} className="w-28">
+              <SelectValue placeholder="Scegli" />
+            </SelectTrigger>
+            <SelectContent>
+              {timeSlots(time).map((t) => (
+                <SelectItem key={t} value={t}>
+                  {t}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
         </div>
         <div className="flex flex-col gap-1">
           <label htmlFor={`il-${app.id}`}>Luogo</label>
@@ -219,6 +223,40 @@ export default function ApplicationDetail({
           ))}
         </ul>
       </div>
+      {isDraft(app) && (
+        <div className="flex flex-wrap items-center gap-2 border-t pt-3">
+          {confirmDelete ? (
+            <>
+              <span>
+                Eliminare questa bozza? L'annuncio resta tra gli Annunci.
+              </span>
+              <Button
+                variant="destructive"
+                size="sm"
+                onClick={() => remove.mutate()}
+                disabled={remove.isPending}
+              >
+                Sì, elimina la bozza
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setConfirmDelete(false)}
+              >
+                No
+              </Button>
+            </>
+          ) : (
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setConfirmDelete(true)}
+            >
+              Elimina bozza
+            </Button>
+          )}
+        </div>
+      )}
     </div>
   )
 }

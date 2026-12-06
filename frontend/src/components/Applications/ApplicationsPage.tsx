@@ -121,6 +121,7 @@ export default function ApplicationsPage({
   return (
     <div className="flex flex-col gap-4">
       <PageHeader
+        className="gap-2" // 8 px in meno sopra le linguette: a 768 px la sesta riga non tocca la barra di stato
         title="Candidature"
         subtitle={
           loading && !apps

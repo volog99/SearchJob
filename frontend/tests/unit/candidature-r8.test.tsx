@@ -299,6 +299,21 @@ describe("Elimina bozza", () => {
     view.unmount()
   })
 
+  test("il pannello usa i controlli del progetto e «Elimina bozza» sta in fondo", async () => {
+    ApplicationsService.listEvents = (() => asData([])) as never
+    const view = await mountInRouter(
+      <ApplicationDetail app={APP} profileId="p" />,
+    )
+    expect(document.querySelector("select")).toBeNull() // niente menu nativo
+    expect(document.querySelector('input[type="datetime-local"]')).toBeNull()
+    expect(
+      document.querySelector('[role="combobox"][aria-labelledby^="st-"]'),
+    ).not.toBeNull()
+    const all = [...document.querySelectorAll("button")]
+    expect(all[all.length - 1]?.textContent).toBe("Elimina bozza")
+    view.unmount()
+  })
+
   test("una candidatura inviata non ha «Elimina bozza»", async () => {
     ApplicationsService.listEvents = (() => asData([])) as never
     const sent = {
