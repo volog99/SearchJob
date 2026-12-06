@@ -160,3 +160,14 @@ Aperte dai difetti della prova P5, tutte chiuse il 05/12/2026:
 - ~~Spec del layout e piano per portare la variante F nell'app vera~~: fatti il 06/12/2026 (spec R0, PR #141;
   piano `superpowers/plans/2026-12-06-ridisegno-variante-f.md`).
 - Nel registro di Generale del prototipo resta il riferimento a «Profilo dai documenti» (riquadro tolto dall'utente).
+
+## Finestra del collaudo: decisioni e idee rimaste (06/12/2026)
+- Decisioni del 05-06/12: grafica dal Prototipo del capo; registro condiviso e una colonna per server; `.env` mai
+  toccato dagli agenti; critico indipendente della UI prima di unire F3 e F4.
+- Idee non applicate dal critico di F3 (da riprendere se la fase B le chiede, dettagli in `design/migliorie/collaudo.md`):
+  tasti 1-5 e Ctrl+Invio per l'esito; Monitor con limite «Mostra tutte»; celle cliccabili fuori dall'ordine del Tab
+  (con test di tastiera); `aria-label` della riga senza gli esiti e clic sul gruppo con filtro attivo (da provare con un
+  lettore di schermo vero).
+- Dalla prova reale: Ctrl+V e Win+Maiusc+S non provati con gli appunti veri di Windows; lo zip di `copia` contiene
+  `esiti.jsonl` con note e titoli (resta in locale): decidere se va bene; Esc con il modulo aperto non torna all'elenco
+  (assunto voluto).
