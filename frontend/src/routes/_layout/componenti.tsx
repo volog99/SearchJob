@@ -2,14 +2,17 @@
 import { createFileRoute, Navigate } from "@tanstack/react-router"
 import { Inbox, Search } from "lucide-react"
 import { type ReactNode, useState } from "react"
-
+import { toast } from "sonner"
+import Box from "@/components/Box/Box"
 import CountUp from "@/components/Common/CountUp"
 import { DataTable } from "@/components/Common/DataTable"
 import EmptyState from "@/components/Common/EmptyState"
 import PageHeader from "@/components/Common/PageHeader"
 import { PageLoading } from "@/components/Common/PageState"
 import Phases from "@/components/Common/Phases"
+import SaveIndicator from "@/components/Common/SaveIndicator"
 import StatusBadge from "@/components/Common/StatusBadge"
+import LevelPicker from "@/components/Levels/LevelPicker"
 import { useAppSettings } from "@/components/Settings/useAppSettings"
 import {
   Alert,
@@ -31,6 +34,14 @@ import {
 } from "@/components/ui/select"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
+import Quadrant from "@/components/Vote/Quadrant"
+import VoteThresholdPicker from "@/components/Vote/VoteThresholdPicker"
+import {
+  DEFAULT_VOTE_THRESHOLD,
+  minScoreForVote,
+  voteFromScore,
+  voteLabel,
+} from "@/lib/vote"
 
 export const Route = createFileRoute("/_layout/componenti")({
   component: ComponentsPage,
@@ -68,6 +79,8 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 function ComponentsPage() {
   const settings = useAppSettings().data
   const [count, setCount] = useState(1234)
+  const [threshold, setThreshold] = useState(DEFAULT_VOTE_THRESHOLD)
+  const [level, setLevel] = useState(2)
   if (!settings) return <PageLoading />
   if (!settings.show_technical) return <Navigate to="/" />
   return (
@@ -213,6 +226,81 @@ function ComponentsPage() {
             />
           </CardContent>
         </Card>
+        <Card title="Voto e quadrante">
+          <CardContent className="flex flex-col gap-4">
+            <div className="flex flex-wrap items-center gap-3">
+              {Array.from({ length: 10 }, (_, i) => (
+                <Quadrant key={`q-${i}`} vote={i + 1} size={20} />
+              ))}
+              <Quadrant vote={voteFromScore(87)} size={64} />
+              <span className="text-foreground-secondary text-sm">
+                20 px in riga, 64 px nel dettaglio (87 punti = voto 9)
+              </span>
+            </div>
+            <VoteThresholdPicker value={threshold} onChange={setThreshold} />
+            <p className="text-foreground-secondary text-sm" aria-live="polite">
+              Avvisi da voto {threshold}: {voteLabel(threshold)} (da{" "}
+              {minScoreForVote(threshold)} punti).
+            </p>
+          </CardContent>
+        </Card>
+        <Box title="Criteri e pesi" bodyClassName="grid gap-3 p-4">
+          <LevelPicker
+            label="Quanto conta lo stipendio"
+            points={[0, 5, 10, 20]}
+            sign="+"
+            value={level}
+            onChange={setLevel}
+          />
+          <LevelPicker
+            label="Quanto toglie un contratto diverso"
+            points={[0, 3, 5, 10]}
+            sign="−"
+            value={2}
+            onChange={() => {}}
+          />
+          <LevelPicker
+            label="Requisito obbligatorio mancante"
+            points={[100, 70, 50, 30]}
+            sign="tetto"
+            value={0}
+            onChange={() => {}}
+          />
+        </Box>
+        <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+          <Box title="Solleciti e scadenze" bodyClassName="p-4 text-sm">
+            Ghiaccio: tempo e scadenze.
+          </Box>
+          <Box title="Soglia" bodyClassName="p-4 text-sm">
+            Salvia: valutazione.
+          </Box>
+          <Box title="Fonti" bodyClassName="p-4 text-sm">
+            Sabbia: ricerche e fonti.
+          </Box>
+          <Box title="Senza tinta" bodyClassName="p-4 text-sm">
+            Grafite: tutto il resto.
+          </Box>
+        </div>
+        <Section title="Salvataggio e avvisi in basso">
+          <SaveIndicator status="saving" />
+          <SaveIndicator
+            status="saved"
+            savedAt={new Date(2026, 11, 6, 14, 32)}
+            onUndo={() => toast.info("Ultima modifica annullata")}
+          />
+          <SaveIndicator
+            status="error"
+            reason="nuovo tentativo tra poco"
+            onRetry={() => {}}
+          />
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => toast.success("Impostazione salvata")}
+          >
+            Mostra un avviso
+          </Button>
+        </Section>
         <Section title="Numero che sale">
           <span className="text-2xl font-semibold" data-testid="conteggio">
             <CountUp value={count} />

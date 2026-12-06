@@ -16,13 +16,14 @@ export const toastOptions = {
 } satisfies ToasterProps["toastOptions"]
 
 const Toaster = ({ ...props }: ToasterProps) => {
-  // solo tema scuro; sul telefono gli avvisi stanno in alto, sotto il pollice che scrive
+  // solo tema scuro; in basso al centro, sul telefono in alto (sotto il pollice che scrive)
   const mobile = useIsMobile()
 
   return (
     <Sonner
       theme="dark"
-      position={mobile ? "top-center" : "bottom-right"}
+      position={mobile ? "top-center" : "bottom-center"}
+      offset={{ bottom: 36 }} // sopra la barra di stato (prototipo `.toasts`)
       className="toaster group"
       toastOptions={toastOptions}
       icons={{

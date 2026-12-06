@@ -13,6 +13,7 @@ export default function SaveIndicator({
   status,
   savedAt,
   onRetry,
+  onUndo,
   reason,
   className,
   children,
@@ -20,6 +21,8 @@ export default function SaveIndicator({
   status: SaveStatus
   savedAt?: Date | null
   onRetry?: () => void
+  /** Se c'è, dopo il salvataggio compare «· Annulla»: l'ultima modifica si può rimettere com'era. */
+  onUndo?: () => void
   /** Motivo dell'errore, se c'è: «Non salvato: nuovo tentativo · Riprova». */
   reason?: string
   className?: string
@@ -69,6 +72,19 @@ export default function SaveIndicator({
               {formatTime(savedAt ?? new Date())}
             </span>
           </span>
+          {onUndo && (
+            <>
+              {" · "}
+              <Button
+                size="sm"
+                variant="ghost"
+                className="text-foreground-secondary h-auto px-1.5 py-0.5 text-[13px]"
+                onClick={onUndo}
+              >
+                Annulla
+              </Button>
+            </>
+          )}
         </>
       )}
       {status === "error" && (

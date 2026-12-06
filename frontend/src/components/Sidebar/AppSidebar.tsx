@@ -20,6 +20,7 @@ import {
 import DisabledHint from "@/components/Common/DisabledHint"
 import { menuLockHint } from "@/components/Common/disabledReasons"
 import { Logo } from "@/components/Common/Logo"
+import ProfileSwitcher from "@/components/Common/ProfileSwitcher"
 import { useVaultStatus } from "@/components/Common/VaultGate"
 import {
   Sidebar,
@@ -151,6 +152,7 @@ export function AppSidebar() {
         </div>
       </SidebarContent>
       <SidebarFooter>
+        <ProfileSwitcher />
         <User user={currentUser} />
       </SidebarFooter>
     </Sidebar>

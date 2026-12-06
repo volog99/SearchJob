@@ -19,6 +19,7 @@ import useActiveProfile from "@/hooks/useActiveProfile"
 import { runDownload, saveBlob } from "@/lib/download"
 import { type JobFilters, readFilters } from "@/lib/jobFilters"
 import { K, profileKey } from "@/lib/queryKeys"
+import { DEFAULT_VOTE_THRESHOLD, minScoreForVote } from "@/lib/vote"
 
 function exportJobs(profileId: string, fmt: "xlsx" | "csv") {
   return runDownload(`annunci:${fmt}`, async () => {
@@ -107,7 +108,9 @@ function Annunci() {
       error={jobs.error}
       onRetry={() => jobs.refetch()}
       applications={apps.data ?? []}
-      threshold={appSettings.data?.score_threshold ?? 70}
+      threshold={minScoreForVote(
+        appSettings.data?.score_threshold ?? DEFAULT_VOTE_THRESHOLD,
+      )}
       maxMinutes={prefs.data?.max_travel_minutes}
       mansione={mansione}
       giorni={giorni}
