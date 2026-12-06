@@ -11,7 +11,6 @@ import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import { Skeleton } from "@/components/ui/skeleton"
 import useCustomToast from "@/hooks/useCustomToast"
 import { K } from "@/lib/queryKeys"
 import { handleError } from "@/utils"
@@ -56,7 +55,7 @@ export default function MailSection() {
     if (match && match.id !== preset?.id && (!host || preset))
       applyPreset(match)
   }
-  const { data, isPending, isError } = useQuery({
+  const { data, isError } = useQuery({
     queryKey: [K.mail],
     queryFn: () => ApplicationsService.listMail().then((r) => r.data),
     meta: { errorToast: false }, // l'errore si vede nel riquadro
@@ -111,19 +110,18 @@ export default function MailSection() {
       }
       bodyClassName="flex flex-col gap-4 p-4"
     >
-      {isPending ? (
-        <Skeleton className="h-16 w-full" />
-      ) : isError ? (
-        <p role="alert" className="text-sm text-destructive">
-          Non riesco a leggere gli account email.
-        </p>
-      ) : (
+      {
         <>
           <p className="text-sm text-muted-foreground">
             Usa una "password per le app" (Gmail, Outlook…), non la password
             normale. Resta cifrata sul tuo PC.
           </p>
-          {(data ?? []).length === 0 && (
+          {isError && (
+            <p role="alert" className="text-sm text-destructive">
+              Non riesco a leggere gli account email.
+            </p>
+          )}
+          {data?.length === 0 && (
             <p className="text-sm" data-testid="posta-non-collegata">
               Nessuna email collegata: candidature e solleciti non partono da
               SearchJob e le risposte non arrivano qui.
@@ -302,7 +300,7 @@ export default function MailSection() {
             colleghi, resta cifrata sul PC.
           </p>
         </>
-      )}
+      }
     </Box>
   )
 }

@@ -149,7 +149,7 @@ export default function ConnectorsSection() {
             onSaved={done}
           />
         )}
-        {connectors.isPending && <Skeleton className="h-12 w-full" />}
+        {connectors.isPending && <Skeleton className="h-5 w-full" />}
         {connectors.isError && (
           <p role="alert" className="text-destructive">
             Non riesco a leggere i connettori.
