@@ -1829,6 +1829,20 @@ export type CheckEvent = {
 };
 
 /**
+ * CheckItem
+ */
+export type CheckItem = {
+    /**
+     * Text
+     */
+    text: string;
+    /**
+     * Ok
+     */
+    ok: boolean;
+};
+
+/**
  * CleanupIn
  */
 export type CleanupIn = {
@@ -3378,7 +3392,7 @@ export type CvIn = {
     /**
      * Style
      */
-    style?: 'ats' | 'moderno' | 'europass';
+    style?: 'ats' | 'moderno' | 'europass' | 'stampa';
     /**
      * Lang
      */
@@ -3413,6 +3427,16 @@ export type CvSettings = {
      * Confirmed
      */
     confirmed?: Array<string>;
+    /**
+     * Pages
+     */
+    pages?: 1 | 2;
+    /**
+     * Extra
+     */
+    extra?: {
+        [key: string]: Array<ExtraItem>;
+    };
 };
 
 /**
@@ -3966,6 +3990,20 @@ export type EventOut = {
      * Created At
      */
     created_at: string;
+};
+
+/**
+ * ExtraItem
+ */
+export type ExtraItem = {
+    /**
+     * Title
+     */
+    title?: string;
+    /**
+     * Text
+     */
+    text?: string;
 };
 
 /**
@@ -6739,6 +6777,28 @@ export type PasswordIn = {
 };
 
 /**
+ * PdfCheck
+ */
+export type PdfCheck = {
+    /**
+     * Score
+     */
+    score: number;
+    /**
+     * Caps
+     */
+    caps: Array<string>;
+    /**
+     * Warnings
+     */
+    warnings: Array<string>;
+    /**
+     * Checks
+     */
+    checks: Array<CheckItem>;
+};
+
+/**
  * PluginOut
  */
 export type PluginOut = {
@@ -6993,7 +7053,7 @@ export type PreviewIn = {
     /**
      * Style
      */
-    style?: 'ats' | 'moderno' | 'europass';
+    style?: 'ats' | 'moderno' | 'europass' | 'stampa';
     /**
      * Lang
      */
@@ -11532,6 +11592,136 @@ export type cvEditSectionResponses = {
 
 export type cvEditSectionResponse = cvEditSectionResponses[keyof cvEditSectionResponses];
 
+export type cvTextVersionData = {
+    body: PreviewIn;
+    path: {
+        /**
+         * Profile Id
+         */
+        profile_id: string;
+    };
+    query?: never;
+    url: '/api/v1/profiles/{profile_id}/cv/txt';
+};
+
+export type cvTextVersionErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type cvTextVersionError = cvTextVersionErrors[keyof cvTextVersionErrors];
+
+export type cvTextVersionResponses = {
+    /**
+     * Successful Response
+     */
+    200: unknown;
+};
+
+export type cvAtsCheckData = {
+    body: PreviewIn;
+    path: {
+        /**
+         * Profile Id
+         */
+        profile_id: string;
+    };
+    query?: never;
+    url: '/api/v1/profiles/{profile_id}/cv/ats-check';
+};
+
+export type cvAtsCheckErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type cvAtsCheckError = cvAtsCheckErrors[keyof cvAtsCheckErrors];
+
+export type cvAtsCheckResponses = {
+    /**
+     * Successful Response
+     */
+    200: PdfCheck;
+};
+
+export type cvAtsCheckResponse = cvAtsCheckResponses[keyof cvAtsCheckResponses];
+
+export type cvDuplicateData = {
+    body?: never;
+    path: {
+        /**
+         * Profile Id
+         */
+        profile_id: string;
+        /**
+         * Cv Id
+         */
+        cv_id: string;
+    };
+    query?: never;
+    url: '/api/v1/profiles/{profile_id}/cv/{cv_id}/duplicate';
+};
+
+export type cvDuplicateErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type cvDuplicateError = cvDuplicateErrors[keyof cvDuplicateErrors];
+
+export type cvDuplicateResponses = {
+    /**
+     * Successful Response
+     */
+    200: GeneratedCV;
+};
+
+export type cvDuplicateResponse = cvDuplicateResponses[keyof cvDuplicateResponses];
+
+export type cvRemoveVersionData = {
+    body?: never;
+    path: {
+        /**
+         * Profile Id
+         */
+        profile_id: string;
+        /**
+         * Cv Id
+         */
+        cv_id: string;
+    };
+    query?: never;
+    url: '/api/v1/profiles/{profile_id}/cv/{cv_id}';
+};
+
+export type cvRemoveVersionErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type cvRemoveVersionError = cvRemoveVersionErrors[keyof cvRemoveVersionErrors];
+
+export type cvRemoveVersionResponses = {
+    /**
+     * Response Cv-Remove Version
+     *
+     * Successful Response
+     */
+    200: {
+        [key: string]: boolean;
+    };
+};
+
+export type cvRemoveVersionResponse = cvRemoveVersionResponses[keyof cvRemoveVersionResponses];
+
 export type cvPreviewData = {
     body: PreviewIn;
     path: {
@@ -11598,7 +11788,16 @@ export type cvEnrichQuestionsData = {
          */
         profile_id: string;
     };
-    query?: never;
+    query?: {
+        /**
+         * Esperienza
+         */
+        esperienza?: string | null;
+        /**
+         * Punto
+         */
+        punto?: string | null;
+    };
     url: '/api/v1/profiles/{profile_id}/cv/enrich/questions';
 };
 

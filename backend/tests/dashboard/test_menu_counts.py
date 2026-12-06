@@ -18,6 +18,21 @@ from searchjob.settings.models import AppSettings
 API = settings.API_V1_STR
 
 
+@pytest.fixture(autouse=True)
+def _keep_threshold(db: Session):  # type: ignore[no-untyped-def]
+    """La soglia è globale: un test che la cambia la rimette com'era (sporcava test_search e le notifiche)."""
+    before = {s.id: s.score_threshold for s in db.exec(select(AppSettings)).all()}
+    yield
+    db.rollback()
+    for s in db.exec(select(AppSettings)).all():
+        if s.id in before:
+            s.score_threshold = before[s.id]
+            db.add(s)
+        else:
+            db.delete(s)
+    db.commit()
+
+
 def test_route_returns_the_counts(client: TestClient, superuser_token_headers: dict[str, str], db: Session) -> None:
     h = superuser_token_headers
     pid = client.post(f"{API}/profiles/", json={"name": f"Rotta {uuid.uuid4().hex[:12]}"}, headers=h).json()["id"]
