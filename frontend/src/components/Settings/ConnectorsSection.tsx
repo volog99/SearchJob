@@ -9,6 +9,7 @@ import FilePicker from "@/components/Common/FilePicker"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Label } from "@/components/ui/label"
+import { Skeleton } from "@/components/ui/skeleton"
 import { Switch } from "@/components/ui/switch"
 import useAuth from "@/hooks/useAuth"
 import useCustomToast from "@/hooks/useCustomToast"
@@ -35,6 +36,7 @@ export default function ConnectorsSection() {
   const connectors = useQuery({
     queryKey: [K.connectors],
     queryFn: () => ConnectorsService.listConnectors().then((r) => r.data),
+    meta: { errorToast: false }, // l'errore si vede nel riquadro
   })
   const plugins = useQuery({
     queryKey: [K.plugins],
@@ -146,6 +148,25 @@ export default function ConnectorsSection() {
             item={choice.item}
             onSaved={done}
           />
+        )}
+        {connectors.isPending && <Skeleton className="h-12 w-full" />}
+        {connectors.isError && (
+          <p role="alert" className="text-destructive">
+            Non riesco a leggere i connettori.
+          </p>
+        )}
+        {connectors.data && connectors.data.length === 0 && (
+          <p data-testid="nessun-connettore" className="text-muted-foreground">
+            Nessun connettore: scegline uno dalla libreria qui sopra e premi
+            «Collega».
+          </p>
+        )}
+        {connectors.data && connectors.data.length > 0 && (
+          <p className="text-[13px] text-muted-foreground">
+            {connectors.data.filter((c) => c.status === "ok").length} collegati
+            · {connectors.data.filter((c) => c.status !== "ok").length} in
+            errore
+          </p>
         )}
         {(connectors.data ?? []).map((c) => (
           <div

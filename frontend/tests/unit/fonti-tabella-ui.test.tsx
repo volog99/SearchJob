@@ -1,6 +1,5 @@
 // Tabella Fonti e linguetta (R9c): righe, errori, gruppo da remoto, sezioni vuote nascoste.
 import { afterAll, beforeAll, describe, expect, test } from "bun:test"
-import axios from "axios"
 
 import type { SourceOut } from "../../src/client"
 import { registerDom, unregisterDom } from "./dom"
@@ -17,19 +16,21 @@ beforeAll(async () => {
   client = (await import("../../src/client/client.gen")).client
   baseBefore = client.getConfig().baseURL
   client.setConfig({ baseURL: "http://localhost" })
-  adapterBefore = axios.defaults.adapter
-  axios.defaults.adapter = async (config) => ({
-    data: [],
-    status: 200,
-    statusText: "OK",
-    headers: {},
-    config,
-  })
+  adapterBefore = client.getConfig().adapter
+  client.setConfig({
+    adapter: async (config: unknown) => ({
+      data: [],
+      status: 200,
+      statusText: "OK",
+      headers: {},
+      config,
+    }),
+  } as never)
   Table = (await import("../../src/components/Sources/SourcesTable")).default
   Boxes = (await import("../../src/components/Sources/SourcesTab")).SourcesBoxes
 })
 afterAll(() => {
-  axios.defaults.adapter = adapterBefore as typeof axios.defaults.adapter
+  client.setConfig({ adapter: adapterBefore } as never)
   client.setConfig({ baseURL: baseBefore })
   unregisterDom()
 })
