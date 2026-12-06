@@ -22,7 +22,7 @@ from pathlib import Path
 _DOC_DIRS = ("docs/", ".claude/")
 _APP_DIRS = ("roles/", "backend/", "frontend/", "catalog/", "data-static/", "scripts/")
 HEAVY = ("Backend, tipi, lint e build", "E2E ")  # job pesanti, saltati nelle PR di soli documenti
-EXPECTED = 8  # 2 di backend e 6 di E2E (matrice di check.yml)
+EXPECTED = 20  # PR pronta: 2 di backend e 18 di E2E (2 sistemi x 3 giri x 3 parti, check.yml); in bozza sono 8
 ALWAYS = ("Tipo di modifica", "Documenti")
 
 
