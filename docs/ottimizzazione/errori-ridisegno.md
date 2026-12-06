@@ -47,6 +47,7 @@ Colonne: `| # | Errore | Gravità | Fase/Task | Regola applicata |`.
 | R6-7 | La guardia di fedeltà di «Rendi più concreto» guardava solo i numeri in cifre: numeri in lettere («centoventi», «oltre cento»), patenti e premi inventati passavano anche con una risposta vaga; trovato dal critico, non dai test | Grave | R6 | Una guardia di fedeltà si prova con un provider finto che inventa in ogni forma (cifre, lettere, quantità vaghe, fatti senza numeri) e una frase fedele che passa; la guardia entra in `scripts/mutazioni.py` [controllo: `test_enrich.py` e le mutazioni errori-r6] |
 | R6-8 | PR aperta con 4 errori di mypy nuovi (`**dict` passato a un modello, `-> dict` senza tipi, `Any` da Playwright): «Backend» rosso su Linux e Windows | Banale | R6 | Prima del push `mypy` sui file toccati [controllo: `scripts/mypy.sh` in CI] |
 | R6-9 | Finestra con un iframe: Radix mette il focus sull'iframe e Esc non chiude (i tasti dentro un iframe non arrivano alla pagina) | Banale | R6 | Un iframe di sola lettura in una finestra ha `tabIndex={-1}` e `pointer-events-none` [controllo: E2E «Ingrandisci» in `cv-ridisegno.spec.ts`] |
+| R6-10 | Due test di R4 (`test_dashboard.py`, `test_menu_counts.py`) alzavano la soglia globale (voto 9 e 10) senza rimetterla: secondo l'ordine dei test `test_search` e le notifiche contavano 0 annunci sopra soglia, rosso anche su `main` | Grave | R6 (da R4) | Un test che cambia un'impostazione globale (`AppSettings`) la ripristina con una fixture `autouse` [controllo: fixture `_keep_threshold` nei due file] |
 
 ## R7
 
