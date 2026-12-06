@@ -39,7 +39,7 @@ export default function SectionMenu({
                 <span
                   role="img"
                   aria-label={`${attention[s.id]} da guardare`}
-                  className="flex size-5 shrink-0 items-center justify-center rounded-full bg-destructive text-[11px] font-semibold text-white"
+                  className="flex size-5 shrink-0 items-center justify-center rounded-full bg-destructive text-[11px] font-semibold text-background"
                 >
                   {attention[s.id]}
                 </span>
