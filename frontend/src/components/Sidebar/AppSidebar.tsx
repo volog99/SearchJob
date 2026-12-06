@@ -60,7 +60,7 @@ const groups = (annunci: number): Group[] => [
         icon: ClipboardList,
         title: "Candidature",
         path: "/candidature",
-        also: ["/offerte"],
+        also: ["/offerte", "/candidatura"],
       },
       { icon: Contact, title: "Contatti", path: "/contatti" },
       {

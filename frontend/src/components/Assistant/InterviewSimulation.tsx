@@ -1,7 +1,9 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import { Link } from "@tanstack/react-router"
 import { useState } from "react"
 
 import { AssistantService } from "@/client"
+import { useAiReady } from "@/components/Common/AiCost"
 import { Button } from "@/components/ui/button"
 import {
   Sheet,
@@ -23,8 +25,17 @@ const errorText = (e: unknown) =>
   baseErrorText(e, "Simulazione non disponibile: controlla il provider AI")
 
 /** Colloquio di prova: una domanda alla volta, valutazione di ogni risposta, giudizio finale. */
-export default function InterviewSimulation({ appId }: { appId: string }) {
+export default function InterviewSimulation({
+  appId,
+  label = "Simula il colloquio",
+  size = "sm",
+}: {
+  appId: string
+  label?: string
+  size?: "sm" | "default"
+}) {
   const queryClient = useQueryClient()
+  const ready = useAiReady("intervistatore")
   const [conversation, setConversation] = useState<string | null>(null)
   const [text, setText] = useState("")
   const messages = useQuery({
@@ -60,8 +71,8 @@ export default function InterviewSimulation({ appId }: { appId: string }) {
   return (
     <Sheet>
       <SheetTrigger asChild>
-        <Button size="sm" variant="outline">
-          Simula il colloquio
+        <Button size={size} variant="outline">
+          {label}
         </Button>
       </SheetTrigger>
       <SheetContent className="w-full overflow-y-auto p-4 sm:max-w-lg">
@@ -70,7 +81,20 @@ export default function InterviewSimulation({ appId }: { appId: string }) {
           Rispondi come faresti davvero: dopo ogni risposta ricevi una
           valutazione.
         </SheetDescription>
-        {!conversation && (
+        {!ready && (
+          <div className="flex flex-col gap-2 text-sm" data-testid="senza-ai">
+            <p>
+              La simulazione ha bisogno di un'AI e adesso non ce n'è nessuna
+              collegata: aggiungi una chiave o un modello sul tuo PC.
+            </p>
+            <Button asChild className="self-start">
+              <Link to="/settings/$section" params={{ section: "ai" }}>
+                Collega un'AI
+              </Link>
+            </Button>
+          </div>
+        )}
+        {ready && !conversation && (
           <Button
             onClick={() => start.mutate()}
             disabled={start.isPending}

@@ -262,6 +262,7 @@ Ogni tappa ha l'ora di inizio e l'ora di fine prevista, lette con `date`; se una
 | R9c | 06/12 19:15 | 06/12 23:30 | | |
 | R9d | 06/12 17:45 | 06/12 23:00 | | |
 | R10 | 06/12 23:30 | 07/12 04:00 | | |
+| CI veloce (PR fuori tappa: bozza 1 giro, pronta 3 giri, E2E in 3 parti) | 06/12 16:47 | 06/12 18:30 | FINE | |
 
 Stima della regia 04:00 del 07/12 contro l'1:00 di Carlo. Ritardo dovuto a CI di circa 30 minuti per giro, conflitti tra unioni in parallelo e rifinitura da svuotare in R10.
 
