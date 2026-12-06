@@ -22,7 +22,14 @@ function applyChange(prefs: Prefs, change: Prefs): Prefs {
   return next
 }
 
-export default function Gaps({ profileId }: { profileId: string }) {
+/** `tipsOnly`: solo i consigli sulle preferenze (le lacune stanno in Suggerimenti, `Improvements.tsx`). */
+export default function Gaps({
+  profileId,
+  tipsOnly = false,
+}: {
+  profileId: string
+  tipsOnly?: boolean
+}) {
   const queryClient = useQueryClient()
   const { showSuccessToast, showErrorToast } = useCustomToast()
   const [hidden, setHidden] = useState<string[]>([])
@@ -59,14 +66,19 @@ export default function Gaps({ profileId }: { profileId: string }) {
   const tips = (suggestions.data ?? []).filter(
     (s) => !hidden.includes(s.message),
   )
-  if (!(gaps.data ?? []).length && !tips.length) return null
+  const shownGaps = tipsOnly ? [] : (gaps.data ?? [])
+  if (!shownGaps.length && !tips.length) return null
   return (
-    <Card data-testid="lacune">
+    <Card data-testid={tipsOnly ? "consigli-preferenze" : "lacune"}>
       <CardHeader>
-        <CardTitle>Competenze richieste spesso</CardTitle>
+        <CardTitle>
+          {tipsOnly
+            ? "Preferenze da aggiustare"
+            : "Competenze richieste spesso"}
+        </CardTitle>
       </CardHeader>
       <CardContent className="flex flex-col gap-4 text-sm">
-        {(gaps.data ?? []).map((g) => (
+        {shownGaps.map((g) => (
           <div key={g.skill}>
             <p>
               <b>{g.skill}</b> · richiesta in {g.count} annunci che non hai

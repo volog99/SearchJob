@@ -15,7 +15,7 @@ export default function RolesSection({
       <CardHeader>
         <CardTitle>Ruoli</CardTitle>
       </CardHeader>
-      <CardContent className="grid grid-cols-1 gap-4 sm:grid-cols-2 [&>*]:min-w-0">
+      <CardContent className="flex flex-col gap-4 [&>*]:min-w-0">
         <ListField
           id="rw"
           label="Ruoli che mi interessano"

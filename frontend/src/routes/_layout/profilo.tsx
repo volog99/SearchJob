@@ -1,9 +1,10 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
-import { createFileRoute } from "@tanstack/react-router"
-import { Eye } from "lucide-react"
+import { createFileRoute, Link } from "@tanstack/react-router"
+import { Eye, Plus } from "lucide-react"
 import { useState } from "react"
 
 import { CvService, ProfilesService } from "@/client"
+import Box from "@/components/Box/Box"
 import { useAiCost } from "@/components/Common/AiCost"
 import PageHeader from "@/components/Common/PageHeader"
 import { NoProfile, PageLoading } from "@/components/Common/PageState"
@@ -15,10 +16,12 @@ import DropZone from "@/components/Profile/DropZone"
 import { OPEN_DOCUMENT } from "@/components/Profile/documentKind"
 import Gaps from "@/components/Profile/Gaps"
 import ImportDialog from "@/components/Profile/ImportDialog"
+import Improvements from "@/components/Profile/Improvements"
 import LinkedInReview from "@/components/Profile/LinkedInReview"
 import ProfileLetter from "@/components/Profile/ProfileLetter"
 import ProfileSheet from "@/components/Profile/ProfileSheet"
 import Proposals from "@/components/Profile/Proposals"
+import ProposalsBand from "@/components/Profile/ProposalsBand"
 import RecentAdditions from "@/components/Profile/RecentAdditions"
 import RelatedRoles from "@/components/Profile/RelatedRoles"
 import Stories from "@/components/Profile/Stories"
@@ -143,6 +146,7 @@ function GenerateCv({ profileId }: { profileId: string }) {
           </option>
         </select>
         <Button
+          variant="outline"
           onClick={() => make.mutate({ style, lang })}
           disabled={make.isPending}
         >
@@ -193,30 +197,54 @@ function Profilo() {
   if (!active) return <NewProfile />
   const id = active.id ?? ""
   return (
-    <div data-testid="pagina-profilo" className="flex flex-col gap-6">
+    <div data-testid="pagina-profilo" className="flex flex-col gap-4">
       <PageHeader
         className="mb-0"
-        title={active.name}
-        subtitle="Documenti, scheda personale e CV"
-        actions={<GenerateCv profileId={id} />}
+        title="Profilo"
+        subtitle={<span data-testid="profilo-nome">{active.name}</span>}
+        actions={
+          <>
+            <Button variant="outline" asChild>
+              <Link to="/cv">
+                <Eye className="size-4" /> Apri il CV
+              </Link>
+            </Button>
+            <Button
+              onClick={() =>
+                document
+                  .querySelector<HTMLInputElement>('[data-testid="file-input"]')
+                  ?.click()
+              }
+            >
+              <Plus className="size-4" /> Carica documento
+            </Button>
+          </>
+        }
       />
-      <DropZone profileId={id} />
-      <ImportDialog profileId={id} />
-      <Proposals profileId={id} />
-      <RecentAdditions profileId={id} />
-      <Gaps profileId={id} />
-      <RelatedRoles profileId={id} />
-      <Stories profileId={id} />
-      <LinkedInReview profileId={id} />
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-5 [&>*]:min-w-0">
-        <div className="lg:col-span-3">
+      <ProposalsBand profileId={id} />
+      <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_400px] [&>*]:min-w-0">
+        <div className="flex flex-col gap-4">
           <ProfileSheet profile={active} />
+          <Proposals profileId={id} />
+          <RecentAdditions profileId={id} />
+          <RelatedRoles profileId={id} />
+          <Stories profileId={id} />
+          <LinkedInReview profileId={id} />
+          <Box id="profilo-cv" title="Genera il CV" tint="none">
+            <div className="p-4">
+              <GenerateCv profileId={id} />
+            </div>
+          </Box>
+          <ProfileLetter profileId={id} />
         </div>
-        <div className="lg:col-span-2">
+        <div className="flex flex-col gap-4">
+          <Improvements profileId={id} />
+          <Gaps profileId={id} tipsOnly />
+          <DropZone profileId={id} />
+          <ImportDialog profileId={id} />
           <Archive profileId={id} />
         </div>
       </div>
-      <ProfileLetter profileId={id} />
     </div>
   )
 }

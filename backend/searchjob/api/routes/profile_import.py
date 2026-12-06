@@ -14,6 +14,7 @@ from fastapi import APIRouter, HTTPException, Response, UploadFile
 from pydantic import BaseModel, ConfigDict
 
 from searchjob.api.deps import CurrentUser, SessionDep
+from searchjob.core import sysinfo
 from searchjob.documents import is_edc
 from searchjob.profiles import Sheet, auto_accept, imports
 from searchjob.profiles.models import get_owned_profile
@@ -99,3 +100,16 @@ def export_europass(profile_id: uuid.UUID, session: SessionDep, user: CurrentUse
     name = f"CV Europass {profile.name}.xml"
     return Response(xml, media_type="application/xml",
                     headers={"Content-Disposition": f"attachment; filename*=UTF-8''{quote(name)}"})
+
+
+class AiAdviceOut(BaseModel):
+    ram_gb: float | None  # None: memoria non leggibile
+    way: Literal["chiave", "piccolo", "locale"]
+    text: str
+
+
+@router.get("/ai-advice", response_model=AiAdviceOut)
+def ai_advice(_user: CurrentUser) -> AiAdviceOut:
+    """Primo avvio (F41): quale via per l'AI, dalla memoria del PC. Nessun dato esce dal PC."""
+    found = sysinfo.advice(sysinfo.total_ram_gb())
+    return AiAdviceOut(ram_gb=found.ram_gb, way=found.way, text=found.text)

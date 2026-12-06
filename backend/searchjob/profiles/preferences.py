@@ -52,12 +52,24 @@ class Preferences(BaseModel):
     max_travel_minutes: Annotated[int, Field(ge=1)] | None = None  # filtro «entro N minuti»
     sfl_attivo: bool | None = None  # Supporto Formazione e Lavoro (spec Fonti pubbliche §4)
     sfl_ultima_conferma: date | None = None
+    # altri profili (F42): remoto, estero, livello, valuta; tutti facoltativi
+    office_days_max: Annotated[int, Field(ge=0, le=5)] | None = None  # giorni in ufficio al massimo (ibrido)
+    tz_diff_max: Annotated[int, Field(ge=0, le=12)] | None = None  # differenza di fuso massima, in ore
+    countries: list[str] = []  # paesi dell'azienda
+    legal_countries: list[str] = []  # paesi dove si può lavorare in regola
+    hiring_types: list[Literal["dipendente", "estera", "b2b"]] = []  # dipendente in Italia, azienda estera/EOR, B2B
+    vat_threshold: Annotated[float, Field(ge=0)] | None = None  # soglia annua della partita IVA
+    level: Literal["junior", "intermedio", "senior"] | None = None
+    currency: Annotated[str, Field(pattern=r"^[A-Z]{3}$")] | None = None  # valuta degli stipendi (ISO 4217)
+    fx_rate: Annotated[float, Field(gt=0)] | None = None  # euro per unità di valuta
+    fx_date: date | None = None  # giorno del cambio
     # dati che non vanno mai al provider AI (sostegno al reddito). L'iscrizione L. 68/99 sta nella cassaforte
     sostegni: list[Support] = []  # NASpI e ADI (spec Obblighi del disoccupato)
     PRIVATE: ClassVar[tuple[str, ...]] = ("sfl_attivo", "sfl_ultima_conferma", "sostegni")
 
     @field_validator("roles_wanted", "roles_excluded", "contracts", "schedules", "sectors_wanted",
-                     "sectors_excluded", "companies_excluded", "agencies_excluded", mode="before")
+                     "sectors_excluded", "companies_excluded", "agencies_excluded", "countries", "legal_countries",
+                     mode="before")
     @classmethod
     def _split_old_text(cls, value: Any) -> Any:
         """Vecchi valori salvati come testo con le virgole (o vuoti) diventano elenchi."""
@@ -66,6 +78,11 @@ class Preferences(BaseModel):
         if isinstance(value, str):
             return [part.strip() for part in value.split(",") if part.strip()]
         return value
+
+    @field_validator("currency", mode="before")
+    @classmethod
+    def _currency_upper(cls, value: Any) -> Any:
+        return (value.strip().upper() or None) if isinstance(value, str) else value
 
     def for_ai(self) -> dict[str, Any]:
         """Preferenze per il provider AI: valori non predefiniti, senza i dati privati."""

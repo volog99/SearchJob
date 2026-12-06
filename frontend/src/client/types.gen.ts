@@ -390,6 +390,24 @@ export type AgentErrorRuleOut = {
 };
 
 /**
+ * AiAdviceOut
+ */
+export type AiAdviceOut = {
+    /**
+     * Ram Gb
+     */
+    ram_gb: number | null;
+    /**
+     * Way
+     */
+    way: 'chiave' | 'piccolo' | 'locale';
+    /**
+     * Text
+     */
+    text: string;
+};
+
+/**
  * AiEvent
  */
 export type AiEvent = {
@@ -3253,6 +3271,20 @@ export type CourseItem = {
 };
 
 /**
+ * CourseLink
+ */
+export type CourseLink = {
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Url
+     */
+    url: string;
+};
+
+/**
  * CourseTaken
  */
 export type CourseTaken = {
@@ -4441,6 +4473,62 @@ export type ImportSummary = {
      * Skipped
      */
     skipped?: number;
+};
+
+/**
+ * Improvement
+ */
+export type Improvement = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Kind
+     */
+    kind: 'lacuna' | 'documento' | 'cv';
+    /**
+     * Title
+     */
+    title: string;
+    /**
+     * Why
+     */
+    why: string;
+    /**
+     * Weight
+     */
+    weight: 'alto' | 'medio' | 'basso' | 'nessuno';
+    /**
+     * Weight Text
+     */
+    weight_text: string;
+    /**
+     * Action
+     */
+    action: 'corsi' | 'carica' | 'scheda';
+    /**
+     * Gap
+     */
+    gap?: string | null;
+    /**
+     * Courses
+     */
+    courses?: Array<CourseLink>;
+    /**
+     * Where
+     */
+    where?: string | null;
+};
+
+/**
+ * ImprovementIdIn
+ */
+export type ImprovementIdIn = {
+    /**
+     * Id
+     */
+    id: string;
 };
 
 /**
@@ -6835,6 +6923,46 @@ export type Preferences = {
      * Sfl Ultima Conferma
      */
     sfl_ultima_conferma?: string | null;
+    /**
+     * Office Days Max
+     */
+    office_days_max?: number | null;
+    /**
+     * Tz Diff Max
+     */
+    tz_diff_max?: number | null;
+    /**
+     * Countries
+     */
+    countries?: Array<string>;
+    /**
+     * Legal Countries
+     */
+    legal_countries?: Array<string>;
+    /**
+     * Hiring Types
+     */
+    hiring_types?: Array<'dipendente' | 'estera' | 'b2b'>;
+    /**
+     * Vat Threshold
+     */
+    vat_threshold?: number | null;
+    /**
+     * Level
+     */
+    level?: 'junior' | 'intermedio' | 'senior' | null;
+    /**
+     * Currency
+     */
+    currency?: string | null;
+    /**
+     * Fx Rate
+     */
+    fx_rate?: number | null;
+    /**
+     * Fx Date
+     */
+    fx_date?: string | null;
     /**
      * Sostegni
      */
@@ -11842,6 +11970,22 @@ export type profilesExportEuropassResponses = {
     200: unknown;
 };
 
+export type profilesAiAdviceData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/ai-advice';
+};
+
+export type profilesAiAdviceResponses = {
+    /**
+     * Successful Response
+     */
+    200: AiAdviceOut;
+};
+
+export type profilesAiAdviceResponse = profilesAiAdviceResponses[keyof profilesAiAdviceResponses];
+
 export type proposalsListProposalsData = {
     body?: never;
     path: {
@@ -15925,6 +16069,106 @@ export type coursesSummarizeCourseResponses = {
 };
 
 export type coursesSummarizeCourseResponse = coursesSummarizeCourseResponses[keyof coursesSummarizeCourseResponses];
+
+export type coursesListImprovementsData = {
+    body?: never;
+    path: {
+        /**
+         * Profile Id
+         */
+        profile_id: string;
+    };
+    query?: never;
+    url: '/api/v1/profiles/{profile_id}/improvements';
+};
+
+export type coursesListImprovementsErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type coursesListImprovementsError = coursesListImprovementsErrors[keyof coursesListImprovementsErrors];
+
+export type coursesListImprovementsResponses = {
+    /**
+     * Response Courses-List Improvements
+     *
+     * Successful Response
+     */
+    200: Array<Improvement>;
+};
+
+export type coursesListImprovementsResponse = coursesListImprovementsResponses[keyof coursesListImprovementsResponses];
+
+export type coursesDismissImprovementData = {
+    body: ImprovementIdIn;
+    path: {
+        /**
+         * Profile Id
+         */
+        profile_id: string;
+    };
+    query?: never;
+    url: '/api/v1/profiles/{profile_id}/improvements/dismiss';
+};
+
+export type coursesDismissImprovementErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type coursesDismissImprovementError = coursesDismissImprovementErrors[keyof coursesDismissImprovementErrors];
+
+export type coursesDismissImprovementResponses = {
+    /**
+     * Response Courses-Dismiss Improvement
+     *
+     * Successful Response
+     */
+    200: {
+        [key: string]: boolean;
+    };
+};
+
+export type coursesDismissImprovementResponse = coursesDismissImprovementResponses[keyof coursesDismissImprovementResponses];
+
+export type coursesRestoreImprovementData = {
+    body: ImprovementIdIn;
+    path: {
+        /**
+         * Profile Id
+         */
+        profile_id: string;
+    };
+    query?: never;
+    url: '/api/v1/profiles/{profile_id}/improvements/restore';
+};
+
+export type coursesRestoreImprovementErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type coursesRestoreImprovementError = coursesRestoreImprovementErrors[keyof coursesRestoreImprovementErrors];
+
+export type coursesRestoreImprovementResponses = {
+    /**
+     * Response Courses-Restore Improvement
+     *
+     * Successful Response
+     */
+    200: {
+        [key: string]: boolean;
+    };
+};
+
+export type coursesRestoreImprovementResponse = coursesRestoreImprovementResponses[keyof coursesRestoreImprovementResponses];
 
 export type obligationsGetSupportsData = {
     body?: never;
