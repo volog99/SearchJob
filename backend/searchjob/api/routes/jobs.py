@@ -17,10 +17,13 @@ from searchjob.jobs import (
     learning,
     manual,  # noqa: F401  (registra il task job.import)
     search,
+    vote_from_score,
 )
 from searchjob.jobs.export import export_jobs
 from searchjob.jobs.models import Job, JobContact, JobMatch, JobPosting, SearchRun
+from searchjob.jobs.score import home_score
 from searchjob.profiles.models import get_owned_profile
+from searchjob.useractions.service import record as record_action
 
 router = APIRouter(tags=["jobs"])
 XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
@@ -42,6 +45,8 @@ class JobWithMatch(BaseModel):
     job: Job
     match: JobMatch | None
     commute_minutes: int | None = None  # tempo di viaggio già calcolato (filtro «entro N minuti»); None = non calcolato
+    vote: int | None = None  # voto 1-10 derivato dal punteggio (una funzione sola, `jobs.vote`); None = non valutato
+    home_score: int | None = None  # punteggio per l'ordine «Migliori vicino a casa» (F9)
 
 
 class JobStatusIn(BaseModel):
@@ -69,7 +74,9 @@ def list_jobs(profile_id: uuid.UUID, session: SessionDep, user: CurrentUser) -> 
     jobs = session.exec(select(Job).where(Job.profile_id == profile.id, Job.source != "spontanea")).all()
     minutes = minutes_for(session, profile, {j.id: JobPosting.model_validate(j.data or {}) for j in jobs})
     matches = freshness.fresh_matches(session, jobs)  # etichette di età ricalcolate su copie: la GET non scrive
-    out = [JobWithMatch(job=j, match=matches.get(j.id), commute_minutes=minutes.get(j.id))
+    out = [JobWithMatch(job=j, match=matches.get(j.id), commute_minutes=minutes.get(j.id),
+                        vote=vote_from_score(m.score) if (m := matches.get(j.id)) else None,
+                        home_score=home_score(m.score, minutes.get(j.id)) if m else None)
            for j in jobs]  # le spontanee non sono annunci
     return sorted(out, key=lambda x: -(x.match.score if x.match else -1))
 
@@ -154,12 +161,21 @@ def set_job_status(job_id: uuid.UUID, body: JobStatusIn, session: SessionDep, us
         return learning.record_discard(session, match, body.reason or "altro", body.note)
     if match.status == "scartato":
         learning.revert_discard(session, match)
-    if body.status == "salvato" and match.status != "salvato":
+    newly_saved = body.status == "salvato" and match.status != "salvato"
+    previous = match.status
+    if newly_saved:
         match.saved_at = datetime.now(UTC)
     match.status, match.discard_reason, match.discard_note, match.discarded_at = body.status, None, None, None
     session.add(match)
     session.commit()
     session.refresh(match)
+    if newly_saved:  # «Le mie azioni» (F17): il salvataggio si può annullare dal pannello
+        job = session.get(Job, match.job_id)
+        title = str((job.data or {}).get("title") or "").strip() if job else ""
+        record_action(session, match.profile_id, "annuncio_salvato",
+                      f"Annuncio salvato: {title}" if title else "Annuncio salvato",
+                      {"job_id": str(match.job_id), "previous_status": previous})
+        session.refresh(match)  # il commit del registro fa scadere l'oggetto: la risposta lo rilegge
     return match
 
 

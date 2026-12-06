@@ -390,6 +390,24 @@ export type AgentErrorRuleOut = {
 };
 
 /**
+ * AiAdviceOut
+ */
+export type AiAdviceOut = {
+    /**
+     * Ram Gb
+     */
+    ram_gb: number | null;
+    /**
+     * Way
+     */
+    way: 'chiave' | 'piccolo' | 'locale';
+    /**
+     * Text
+     */
+    text: string;
+};
+
+/**
  * AiEvent
  */
 export type AiEvent = {
@@ -621,6 +639,30 @@ export type AppSettings = {
      * Min Apply Score
      */
     min_apply_score?: number | null;
+    /**
+     * Auto Apply
+     */
+    auto_apply?: boolean;
+    /**
+     * Auto Apply Daily Cap
+     */
+    auto_apply_daily_cap?: number;
+    /**
+     * Auto Apply Min Vote
+     */
+    auto_apply_min_vote?: number;
+    /**
+     * Criteria Levels
+     */
+    criteria_levels?: {
+        [key: string]: unknown;
+    };
+    /**
+     * Reliability Levels
+     */
+    reliability_levels?: {
+        [key: string]: unknown;
+    };
     /**
      * Portals
      */
@@ -887,6 +929,30 @@ export type AppSettingsIn = {
      * Min Apply Score
      */
     min_apply_score?: number | null;
+    /**
+     * Auto Apply
+     */
+    auto_apply?: boolean | null;
+    /**
+     * Auto Apply Daily Cap
+     */
+    auto_apply_daily_cap?: number | null;
+    /**
+     * Auto Apply Min Vote
+     */
+    auto_apply_min_vote?: number | null;
+    /**
+     * Criteria Levels
+     */
+    criteria_levels?: {
+        [key: string]: number;
+    } | null;
+    /**
+     * Reliability Levels
+     */
+    reliability_levels?: {
+        [key: string]: number;
+    } | null;
     /**
      * Portals
      */
@@ -1279,6 +1345,46 @@ export type AtsReport = {
 };
 
 /**
+ * AvvisiOut
+ */
+export type AvvisiOut = {
+    /**
+     * Da Fare
+     */
+    da_fare: Array<Avviso>;
+    /**
+     * Notizie
+     */
+    notizie: Array<Notizia>;
+    /**
+     * Non Lette
+     */
+    non_lette: number;
+};
+
+/**
+ * Avviso
+ */
+export type Avviso = {
+    /**
+     * Kind
+     */
+    kind: string;
+    /**
+     * Group
+     */
+    group: string;
+    /**
+     * Title
+     */
+    title: string;
+    /**
+     * Link
+     */
+    link: string;
+};
+
+/**
  * BackupIn
  */
 export type BackupIn = {
@@ -1314,6 +1420,24 @@ export type Body_backup_restore = {
      * Password
      */
     password: string;
+};
+
+/**
+ * Body_collaudo-collaudo_screenshot
+ */
+export type Body_collaudo_collaudo_screenshot = {
+    /**
+     * File
+     */
+    file: Blob | File;
+    /**
+     * Voce
+     */
+    voce: string;
+    /**
+     * Colonna
+     */
+    colonna: 'carlo' | 'capo';
 };
 
 /**
@@ -1664,6 +1788,20 @@ export type CheckEvent = {
 };
 
 /**
+ * CheckItem
+ */
+export type CheckItem = {
+    /**
+     * Text
+     */
+    text: string;
+    /**
+     * Ok
+     */
+    ok: boolean;
+};
+
+/**
  * CleanupIn
  */
 export type CleanupIn = {
@@ -1697,6 +1835,360 @@ export type CleanupReport = {
      * Bytes
      */
     bytes?: number;
+};
+
+/**
+ * CollaudoAttempt
+ *
+ * Una riga di `esiti.jsonl`: il numero di prova è unico per voce (tutte e due le colonne).
+ */
+export type CollaudoAttempt = {
+    /**
+     * Voce
+     */
+    voce: string;
+    /**
+     * Esito
+     */
+    esito: 'ok' | 'difetto' | 'attesa' | 'bloccata' | 'saltata' | 'tolta';
+    /**
+     * Nota
+     */
+    nota?: string | null;
+    difetto?: CollaudoDefect | null;
+    /**
+     * Bloccata Da
+     */
+    bloccata_da?: string | null;
+    /**
+     * Dopo Pr
+     */
+    dopo_pr?: number | null;
+    /**
+     * Screenshot
+     */
+    screenshot?: Array<string>;
+    /**
+     * Motivo
+     */
+    motivo?: 'prova' | 'riprova' | 'correzione';
+    /**
+     * Colonna
+     */
+    colonna: 'carlo' | 'capo';
+    /**
+     * Prova
+     */
+    prova: number;
+    /**
+     * Inizio
+     */
+    inizio: string;
+    /**
+     * Fine
+     */
+    fine: string;
+    /**
+     * Inizio Stimato
+     */
+    inizio_stimato: boolean;
+    /**
+     * Monitor Parziale
+     */
+    monitor_parziale: boolean;
+};
+
+/**
+ * CollaudoBeginIn
+ */
+export type CollaudoBeginIn = {
+    /**
+     * Voce
+     */
+    voce: string;
+    /**
+     * Colonna
+     */
+    colonna: 'carlo' | 'capo';
+};
+
+/**
+ * CollaudoBeginOut
+ */
+export type CollaudoBeginOut = {
+    /**
+     * Inizio
+     */
+    inizio: string;
+};
+
+/**
+ * CollaudoConfigOut
+ */
+export type CollaudoConfigOut = {
+    /**
+     * Colonna
+     */
+    colonna: 'carlo' | 'capo';
+    /**
+     * Registro Disponibile
+     */
+    registro_disponibile: boolean;
+    /**
+     * Registro
+     */
+    registro: string;
+    /**
+     * Messaggio
+     */
+    messaggio: string | null;
+};
+
+/**
+ * CollaudoDefect
+ */
+export type CollaudoDefect = {
+    /**
+     * Gravita
+     */
+    gravita?: 'banale' | 'medio' | 'grave' | 'critico' | null;
+    /**
+     * Causa
+     */
+    causa?: 'app' | 'prova' | 'ambiente' | null;
+    /**
+     * Titolo
+     */
+    titolo?: string | null;
+    /**
+     * Pr
+     */
+    pr?: number | null;
+};
+
+/**
+ * CollaudoGroup
+ *
+ * Un gruppo di `docs/collaudo/gruppi.json`.
+ */
+export type CollaudoGroup = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Nome
+     */
+    nome: string;
+    /**
+     * Ordine
+     */
+    ordine: number;
+    /**
+     * Dati
+     */
+    dati: string;
+    /**
+     * Irreversibile
+     */
+    irreversibile: boolean;
+};
+
+/**
+ * CollaudoItem
+ *
+ * Una voce di `docs/collaudo/voci.json` (formato della tappa F1).
+ */
+export type CollaudoItem = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * G
+     */
+    g: string;
+    /**
+     * Pagina
+     */
+    pagina: string;
+    /**
+     * Elemento
+     */
+    elemento: string;
+    /**
+     * Tipo
+     */
+    tipo: string;
+    /**
+     * Passi
+     */
+    passi: Array<string>;
+    /**
+     * Atteso
+     */
+    atteso: string;
+    /**
+     * Esterno
+     */
+    esterno: 'no' | 'AI' | 'AI-cloud' | 'rete' | 'INVIO' | 'CANC';
+    /**
+     * Api
+     */
+    api: string;
+    /**
+     * Noti
+     */
+    noti: string;
+    /**
+     * Tolta
+     */
+    tolta: boolean;
+};
+
+/**
+ * CollaudoItemState
+ *
+ * Ultima prova di ogni colonna per una voce.
+ */
+export type CollaudoItemState = {
+    /**
+     * Voce
+     */
+    voce: string;
+    carlo?: CollaudoAttempt | null;
+    capo?: CollaudoAttempt | null;
+};
+
+/**
+ * CollaudoItemsOut
+ */
+export type CollaudoItemsOut = {
+    giro: CollaudoRound | null;
+    /**
+     * Voci
+     */
+    voci: Array<CollaudoItem>;
+    /**
+     * Gruppi
+     */
+    gruppi: Array<CollaudoGroup>;
+};
+
+/**
+ * CollaudoMonitorOut
+ */
+export type CollaudoMonitorOut = {
+    /**
+     * Parziale
+     */
+    parziale: boolean;
+    /**
+     * Righe
+     */
+    righe: Array<MonitorEntry>;
+};
+
+/**
+ * CollaudoRecordIn
+ */
+export type CollaudoRecordIn = {
+    /**
+     * Voce
+     */
+    voce: string;
+    /**
+     * Esito
+     */
+    esito: 'ok' | 'difetto' | 'attesa' | 'bloccata' | 'saltata' | 'tolta';
+    /**
+     * Nota
+     */
+    nota?: string | null;
+    difetto?: CollaudoDefect | null;
+    /**
+     * Bloccata Da
+     */
+    bloccata_da?: string | null;
+    /**
+     * Dopo Pr
+     */
+    dopo_pr?: number | null;
+    /**
+     * Screenshot
+     */
+    screenshot?: Array<string>;
+    /**
+     * Motivo
+     */
+    motivo?: 'prova' | 'riprova' | 'correzione';
+    /**
+     * Colonna
+     */
+    colonna: 'carlo' | 'capo';
+};
+
+/**
+ * CollaudoRound
+ *
+ * Un giro: `cartella` è `<numero>-<aaaammgg>` dentro `giri/`.
+ */
+export type CollaudoRound = {
+    /**
+     * Numero
+     */
+    numero: number;
+    /**
+     * Cartella
+     */
+    cartella: string;
+    /**
+     * Versione
+     */
+    versione: string;
+    /**
+     * Aperto
+     */
+    aperto: string;
+    /**
+     * Hash Voci
+     */
+    hash_voci: string;
+    /**
+     * Nota
+     */
+    nota?: string | null;
+};
+
+/**
+ * CollaudoRoundIn
+ */
+export type CollaudoRoundIn = {
+    /**
+     * Nota
+     */
+    nota?: string | null;
+};
+
+/**
+ * CollaudoShotOut
+ */
+export type CollaudoShotOut = {
+    /**
+     * Nome
+     */
+    nome: string;
+};
+
+/**
+ * CollaudoStateOut
+ */
+export type CollaudoStateOut = {
+    giro: CollaudoRound | null;
+    /**
+     * Stati
+     */
+    stati: Array<CollaudoItemState>;
 };
 
 /**
@@ -2779,6 +3271,20 @@ export type CourseItem = {
 };
 
 /**
+ * CourseLink
+ */
+export type CourseLink = {
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Url
+     */
+    url: string;
+};
+
+/**
  * CourseTaken
  */
 export type CourseTaken = {
@@ -2845,7 +3351,7 @@ export type CvIn = {
     /**
      * Style
      */
-    style?: 'ats' | 'moderno' | 'europass';
+    style?: 'ats' | 'moderno' | 'europass' | 'stampa';
     /**
      * Lang
      */
@@ -2880,6 +3386,16 @@ export type CvSettings = {
      * Confirmed
      */
     confirmed?: Array<string>;
+    /**
+     * Pages
+     */
+    pages?: 1 | 2;
+    /**
+     * Extra
+     */
+    extra?: {
+        [key: string]: Array<ExtraItem>;
+    };
 };
 
 /**
@@ -3410,6 +3926,36 @@ export type Estimate = {
 };
 
 /**
+ * EstimateIn
+ */
+export type EstimateIn = {
+    /**
+     * Filters
+     */
+    filters?: {
+        [key: string]: unknown;
+    };
+};
+
+/**
+ * EstimateOut
+ */
+export type EstimateOut = {
+    /**
+     * Count
+     */
+    count: number;
+    /**
+     * Total
+     */
+    total: number;
+    /**
+     * Sources
+     */
+    sources: number;
+};
+
+/**
  * EventOut
  */
 export type EventOut = {
@@ -3433,6 +3979,20 @@ export type EventOut = {
      * Created At
      */
     created_at: string;
+};
+
+/**
+ * ExtraItem
+ */
+export type ExtraItem = {
+    /**
+     * Title
+     */
+    title?: string;
+    /**
+     * Text
+     */
+    text?: string;
 };
 
 /**
@@ -3946,6 +4506,62 @@ export type ImportSummary = {
 };
 
 /**
+ * Improvement
+ */
+export type Improvement = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Kind
+     */
+    kind: 'lacuna' | 'documento' | 'cv';
+    /**
+     * Title
+     */
+    title: string;
+    /**
+     * Why
+     */
+    why: string;
+    /**
+     * Weight
+     */
+    weight: 'alto' | 'medio' | 'basso' | 'nessuno';
+    /**
+     * Weight Text
+     */
+    weight_text: string;
+    /**
+     * Action
+     */
+    action: 'corsi' | 'carica' | 'scheda';
+    /**
+     * Gap
+     */
+    gap?: string | null;
+    /**
+     * Courses
+     */
+    courses?: Array<CourseLink>;
+    /**
+     * Where
+     */
+    where?: string | null;
+};
+
+/**
+ * ImprovementIdIn
+ */
+export type ImprovementIdIn = {
+    /**
+     * Id
+     */
+    id: string;
+};
+
+/**
  * InsightExperiment
  */
 export type InsightExperiment = {
@@ -4106,6 +4722,10 @@ export type InsightsOut = {
      * Experiments
      */
     experiments: Array<InsightExperiment>;
+    /**
+     * Vote Distribution
+     */
+    vote_distribution?: Array<number>;
 };
 
 /**
@@ -4510,6 +5130,14 @@ export type JobWithMatch = {
      * Commute Minutes
      */
     commute_minutes?: number | null;
+    /**
+     * Vote
+     */
+    vote?: number | null;
+    /**
+     * Home Score
+     */
+    home_score?: number | null;
 };
 
 /**
@@ -5414,6 +6042,16 @@ export type McpConfigOut = {
 };
 
 /**
+ * MenuCounts
+ */
+export type MenuCounts = {
+    /**
+     * Annunci
+     */
+    annunci?: number;
+};
+
+/**
  * Message
  */
 export type Message = {
@@ -5739,6 +6377,40 @@ export type Notification = {
      * Created At
      */
     created_at?: string;
+};
+
+/**
+ * Notizia
+ */
+export type Notizia = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Kind
+     */
+    kind: string;
+    /**
+     * Title
+     */
+    title: string;
+    /**
+     * Body
+     */
+    body?: string | null;
+    /**
+     * Link
+     */
+    link?: string | null;
+    /**
+     * Read
+     */
+    read: boolean;
+    /**
+     * Created At
+     */
+    created_at: string;
 };
 
 /**
@@ -6094,6 +6766,28 @@ export type PasswordIn = {
 };
 
 /**
+ * PdfCheck
+ */
+export type PdfCheck = {
+    /**
+     * Score
+     */
+    score: number;
+    /**
+     * Caps
+     */
+    caps: Array<string>;
+    /**
+     * Warnings
+     */
+    warnings: Array<string>;
+    /**
+     * Checks
+     */
+    checks: Array<CheckItem>;
+};
+
+/**
  * PluginOut
  */
 export type PluginOut = {
@@ -6260,6 +6954,46 @@ export type Preferences = {
      */
     sfl_ultima_conferma?: string | null;
     /**
+     * Office Days Max
+     */
+    office_days_max?: number | null;
+    /**
+     * Tz Diff Max
+     */
+    tz_diff_max?: number | null;
+    /**
+     * Countries
+     */
+    countries?: Array<string>;
+    /**
+     * Legal Countries
+     */
+    legal_countries?: Array<string>;
+    /**
+     * Hiring Types
+     */
+    hiring_types?: Array<'dipendente' | 'estera' | 'b2b'>;
+    /**
+     * Vat Threshold
+     */
+    vat_threshold?: number | null;
+    /**
+     * Level
+     */
+    level?: 'junior' | 'intermedio' | 'senior' | null;
+    /**
+     * Currency
+     */
+    currency?: string | null;
+    /**
+     * Fx Rate
+     */
+    fx_rate?: number | null;
+    /**
+     * Fx Date
+     */
+    fx_date?: string | null;
+    /**
      * Sostegni
      */
     sostegni?: Array<Support>;
@@ -6308,7 +7042,7 @@ export type PreviewIn = {
     /**
      * Style
      */
-    style?: 'ats' | 'moderno' | 'europass';
+    style?: 'ats' | 'moderno' | 'europass' | 'stampa';
     /**
      * Lang
      */
@@ -6740,6 +7474,18 @@ export type QuickSearchOut = {
      * Contacts
      */
     contacts: Array<Hit>;
+    /**
+     * Applications
+     */
+    applications?: Array<Hit>;
+    /**
+     * Sections
+     */
+    sections?: Array<SectionHit>;
+    /**
+     * When
+     */
+    when?: string | null;
 };
 
 /**
@@ -7155,6 +7901,14 @@ export type SavedSearchIn = {
     filters?: {
         [key: string]: unknown;
     };
+    /**
+     * Frequency
+     */
+    frequency?: 'manuale' | 'automatica' | 'giornaliera' | 'settimanale';
+    /**
+     * Alert
+     */
+    alert?: boolean;
 };
 
 /**
@@ -7179,6 +7933,18 @@ export type SavedSearchOut = {
      * New Count
      */
     new_count?: number;
+    /**
+     * Frequency
+     */
+    frequency?: 'manuale' | 'automatica' | 'giornaliera' | 'settimanale';
+    /**
+     * Alert
+     */
+    alert?: boolean;
+    /**
+     * Last Run At
+     */
+    last_run_at?: string | null;
 };
 
 /**
@@ -7199,6 +7965,50 @@ export type SavedSearchPatch = {
      * Seen
      */
     seen?: boolean;
+    /**
+     * Frequency
+     */
+    frequency?: 'manuale' | 'automatica' | 'giornaliera' | 'settimanale' | null;
+    /**
+     * Alert
+     */
+    alert?: boolean | null;
+};
+
+/**
+ * SearchEventOut
+ *
+ * Un evento di una fonte: risposta (con il numero), errore, nuovo tentativo, da configurare, fermata.
+ */
+export type SearchEventOut = {
+    /**
+     * Run Id
+     */
+    run_id: string;
+    /**
+     * Seq
+     */
+    seq: number;
+    /**
+     * Source
+     */
+    source: string;
+    /**
+     * State
+     */
+    state: string;
+    /**
+     * Count
+     */
+    count?: number | null;
+    /**
+     * Message
+     */
+    message?: string | null;
+    /**
+     * At
+     */
+    at: string;
 };
 
 /**
@@ -7256,9 +8066,33 @@ export type SearchRun = {
      */
     notes?: Array<string>;
     /**
+     * Events
+     */
+    events?: Array<{
+        [key: string]: unknown;
+    }>;
+    /**
+     * Saved Search Id
+     */
+    saved_search_id?: string | null;
+    /**
      * Status
      */
     status?: string;
+};
+
+/**
+ * SectionHit
+ */
+export type SectionHit = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Title
+     */
+    title: string;
 };
 
 /**
@@ -7983,6 +8817,18 @@ export type TaskOut = {
      * Updated At
      */
     updated_at: string;
+    /**
+     * Run After
+     */
+    run_after?: string | null;
+    /**
+     * Profile Id
+     */
+    profile_id?: string | null;
+    /**
+     * Saved Search Id
+     */
+    saved_search_id?: string | null;
 };
 
 /**
@@ -8037,6 +8883,10 @@ export type TopJob = {
      * Score
      */
     score: number;
+    /**
+     * Vote
+     */
+    vote?: number;
 };
 
 /**
@@ -8250,6 +9100,52 @@ export type UploadedDocument = {
      * Testo non leggibile: l'Archivio offre «Inserisci i dati a mano» (il frontend non confronta testi).
      */
     readonly needs_manual: boolean;
+};
+
+/**
+ * UserActionIn
+ */
+export type UserActionIn = {
+    /**
+     * Kind
+     */
+    kind: string;
+    /**
+     * Label
+     */
+    label: string;
+    /**
+     * Payload
+     */
+    payload?: {
+        [key: string]: unknown;
+    };
+};
+
+/**
+ * UserActionOut
+ */
+export type UserActionOut = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Kind
+     */
+    kind: string;
+    /**
+     * Label
+     */
+    label: string;
+    /**
+     * Created At
+     */
+    created_at: string;
+    /**
+     * Undone
+     */
+    undone: boolean;
 };
 
 /**
@@ -9475,6 +10371,96 @@ export type tasksGetTaskResponses = {
 
 export type tasksGetTaskResponse = tasksGetTaskResponses[keyof tasksGetTaskResponses];
 
+export type tasksStopTaskData = {
+    body?: never;
+    path: {
+        /**
+         * Task Id
+         */
+        task_id: string;
+    };
+    query?: never;
+    url: '/api/v1/tasks/{task_id}/stop';
+};
+
+export type tasksStopTaskErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type tasksStopTaskError = tasksStopTaskErrors[keyof tasksStopTaskErrors];
+
+export type tasksStopTaskResponses = {
+    /**
+     * Successful Response
+     */
+    200: Task;
+};
+
+export type tasksStopTaskResponse = tasksStopTaskResponses[keyof tasksStopTaskResponses];
+
+export type tasksPostponeTaskData = {
+    body?: never;
+    path: {
+        /**
+         * Task Id
+         */
+        task_id: string;
+    };
+    query?: never;
+    url: '/api/v1/tasks/{task_id}/postpone';
+};
+
+export type tasksPostponeTaskErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type tasksPostponeTaskError = tasksPostponeTaskErrors[keyof tasksPostponeTaskErrors];
+
+export type tasksPostponeTaskResponses = {
+    /**
+     * Successful Response
+     */
+    200: Task;
+};
+
+export type tasksPostponeTaskResponse = tasksPostponeTaskResponses[keyof tasksPostponeTaskResponses];
+
+export type tasksRunNowData = {
+    body?: never;
+    path: {
+        /**
+         * Task Id
+         */
+        task_id: string;
+    };
+    query?: never;
+    url: '/api/v1/tasks/{task_id}/run-now';
+};
+
+export type tasksRunNowErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type tasksRunNowError = tasksRunNowErrors[keyof tasksRunNowErrors];
+
+export type tasksRunNowResponses = {
+    /**
+     * Successful Response
+     */
+    200: Task;
+};
+
+export type tasksRunNowResponse = tasksRunNowResponses[keyof tasksRunNowResponses];
+
 export type tasksRetryTaskData = {
     body?: never;
     path: {
@@ -10691,6 +11677,136 @@ export type cvEditSectionResponses = {
 
 export type cvEditSectionResponse = cvEditSectionResponses[keyof cvEditSectionResponses];
 
+export type cvTextVersionData = {
+    body: PreviewIn;
+    path: {
+        /**
+         * Profile Id
+         */
+        profile_id: string;
+    };
+    query?: never;
+    url: '/api/v1/profiles/{profile_id}/cv/txt';
+};
+
+export type cvTextVersionErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type cvTextVersionError = cvTextVersionErrors[keyof cvTextVersionErrors];
+
+export type cvTextVersionResponses = {
+    /**
+     * Successful Response
+     */
+    200: unknown;
+};
+
+export type cvAtsCheckData = {
+    body: PreviewIn;
+    path: {
+        /**
+         * Profile Id
+         */
+        profile_id: string;
+    };
+    query?: never;
+    url: '/api/v1/profiles/{profile_id}/cv/ats-check';
+};
+
+export type cvAtsCheckErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type cvAtsCheckError = cvAtsCheckErrors[keyof cvAtsCheckErrors];
+
+export type cvAtsCheckResponses = {
+    /**
+     * Successful Response
+     */
+    200: PdfCheck;
+};
+
+export type cvAtsCheckResponse = cvAtsCheckResponses[keyof cvAtsCheckResponses];
+
+export type cvDuplicateData = {
+    body?: never;
+    path: {
+        /**
+         * Profile Id
+         */
+        profile_id: string;
+        /**
+         * Cv Id
+         */
+        cv_id: string;
+    };
+    query?: never;
+    url: '/api/v1/profiles/{profile_id}/cv/{cv_id}/duplicate';
+};
+
+export type cvDuplicateErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type cvDuplicateError = cvDuplicateErrors[keyof cvDuplicateErrors];
+
+export type cvDuplicateResponses = {
+    /**
+     * Successful Response
+     */
+    200: GeneratedCV;
+};
+
+export type cvDuplicateResponse = cvDuplicateResponses[keyof cvDuplicateResponses];
+
+export type cvRemoveVersionData = {
+    body?: never;
+    path: {
+        /**
+         * Profile Id
+         */
+        profile_id: string;
+        /**
+         * Cv Id
+         */
+        cv_id: string;
+    };
+    query?: never;
+    url: '/api/v1/profiles/{profile_id}/cv/{cv_id}';
+};
+
+export type cvRemoveVersionErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type cvRemoveVersionError = cvRemoveVersionErrors[keyof cvRemoveVersionErrors];
+
+export type cvRemoveVersionResponses = {
+    /**
+     * Response Cv-Remove Version
+     *
+     * Successful Response
+     */
+    200: {
+        [key: string]: boolean;
+    };
+};
+
+export type cvRemoveVersionResponse = cvRemoveVersionResponses[keyof cvRemoveVersionResponses];
+
 export type cvPreviewData = {
     body: PreviewIn;
     path: {
@@ -10757,7 +11873,16 @@ export type cvEnrichQuestionsData = {
          */
         profile_id: string;
     };
-    query?: never;
+    query?: {
+        /**
+         * Esperienza
+         */
+        esperienza?: string | null;
+        /**
+         * Punto
+         */
+        punto?: string | null;
+    };
     url: '/api/v1/profiles/{profile_id}/cv/enrich/questions';
 };
 
@@ -11050,6 +12175,22 @@ export type profilesExportEuropassResponses = {
      */
     200: unknown;
 };
+
+export type profilesAiAdviceData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/ai-advice';
+};
+
+export type profilesAiAdviceResponses = {
+    /**
+     * Successful Response
+     */
+    200: AiAdviceOut;
+};
+
+export type profilesAiAdviceResponse = profilesAiAdviceResponses[keyof profilesAiAdviceResponses];
 
 export type proposalsListProposalsData = {
     body?: never;
@@ -15135,6 +16276,106 @@ export type coursesSummarizeCourseResponses = {
 
 export type coursesSummarizeCourseResponse = coursesSummarizeCourseResponses[keyof coursesSummarizeCourseResponses];
 
+export type coursesListImprovementsData = {
+    body?: never;
+    path: {
+        /**
+         * Profile Id
+         */
+        profile_id: string;
+    };
+    query?: never;
+    url: '/api/v1/profiles/{profile_id}/improvements';
+};
+
+export type coursesListImprovementsErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type coursesListImprovementsError = coursesListImprovementsErrors[keyof coursesListImprovementsErrors];
+
+export type coursesListImprovementsResponses = {
+    /**
+     * Response Courses-List Improvements
+     *
+     * Successful Response
+     */
+    200: Array<Improvement>;
+};
+
+export type coursesListImprovementsResponse = coursesListImprovementsResponses[keyof coursesListImprovementsResponses];
+
+export type coursesDismissImprovementData = {
+    body: ImprovementIdIn;
+    path: {
+        /**
+         * Profile Id
+         */
+        profile_id: string;
+    };
+    query?: never;
+    url: '/api/v1/profiles/{profile_id}/improvements/dismiss';
+};
+
+export type coursesDismissImprovementErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type coursesDismissImprovementError = coursesDismissImprovementErrors[keyof coursesDismissImprovementErrors];
+
+export type coursesDismissImprovementResponses = {
+    /**
+     * Response Courses-Dismiss Improvement
+     *
+     * Successful Response
+     */
+    200: {
+        [key: string]: boolean;
+    };
+};
+
+export type coursesDismissImprovementResponse = coursesDismissImprovementResponses[keyof coursesDismissImprovementResponses];
+
+export type coursesRestoreImprovementData = {
+    body: ImprovementIdIn;
+    path: {
+        /**
+         * Profile Id
+         */
+        profile_id: string;
+    };
+    query?: never;
+    url: '/api/v1/profiles/{profile_id}/improvements/restore';
+};
+
+export type coursesRestoreImprovementErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type coursesRestoreImprovementError = coursesRestoreImprovementErrors[keyof coursesRestoreImprovementErrors];
+
+export type coursesRestoreImprovementResponses = {
+    /**
+     * Response Courses-Restore Improvement
+     *
+     * Successful Response
+     */
+    200: {
+        [key: string]: boolean;
+    };
+};
+
+export type coursesRestoreImprovementResponse = coursesRestoreImprovementResponses[keyof coursesRestoreImprovementResponses];
+
 export type obligationsGetSupportsData = {
     body?: never;
     path: {
@@ -15954,6 +17195,66 @@ export type dashboardReadDashboardResponses = {
 };
 
 export type dashboardReadDashboardResponse = dashboardReadDashboardResponses[keyof dashboardReadDashboardResponses];
+
+export type dashboardReadMenuCountsData = {
+    body?: never;
+    path: {
+        /**
+         * Profile Id
+         */
+        profile_id: string;
+    };
+    query?: never;
+    url: '/api/v1/profiles/{profile_id}/menu-counts';
+};
+
+export type dashboardReadMenuCountsErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type dashboardReadMenuCountsError = dashboardReadMenuCountsErrors[keyof dashboardReadMenuCountsErrors];
+
+export type dashboardReadMenuCountsResponses = {
+    /**
+     * Successful Response
+     */
+    200: MenuCounts;
+};
+
+export type dashboardReadMenuCountsResponse = dashboardReadMenuCountsResponses[keyof dashboardReadMenuCountsResponses];
+
+export type dashboardReadAvvisiData = {
+    body?: never;
+    path: {
+        /**
+         * Profile Id
+         */
+        profile_id: string;
+    };
+    query?: never;
+    url: '/api/v1/profiles/{profile_id}/avvisi';
+};
+
+export type dashboardReadAvvisiErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type dashboardReadAvvisiError = dashboardReadAvvisiErrors[keyof dashboardReadAvvisiErrors];
+
+export type dashboardReadAvvisiResponses = {
+    /**
+     * Successful Response
+     */
+    200: AvvisiOut;
+};
+
+export type dashboardReadAvvisiResponse = dashboardReadAvvisiResponses[keyof dashboardReadAvvisiResponses];
 
 export type notesReadNoteData = {
     body?: never;
@@ -16920,6 +18221,138 @@ export type savedSearchesUpdateSavedResponses = {
 
 export type savedSearchesUpdateSavedResponse = savedSearchesUpdateSavedResponses[keyof savedSearchesUpdateSavedResponses];
 
+export type savedSearchesDuplicateSavedData = {
+    body?: never;
+    path: {
+        /**
+         * Profile Id
+         */
+        profile_id: string;
+        /**
+         * Search Id
+         */
+        search_id: string;
+    };
+    query?: never;
+    url: '/api/v1/profiles/{profile_id}/saved-searches/{search_id}/duplicate';
+};
+
+export type savedSearchesDuplicateSavedErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type savedSearchesDuplicateSavedError = savedSearchesDuplicateSavedErrors[keyof savedSearchesDuplicateSavedErrors];
+
+export type savedSearchesDuplicateSavedResponses = {
+    /**
+     * Successful Response
+     */
+    200: SavedSearchOut;
+};
+
+export type savedSearchesDuplicateSavedResponse = savedSearchesDuplicateSavedResponses[keyof savedSearchesDuplicateSavedResponses];
+
+export type savedSearchesRunSavedData = {
+    body?: never;
+    path: {
+        /**
+         * Profile Id
+         */
+        profile_id: string;
+        /**
+         * Search Id
+         */
+        search_id: string;
+    };
+    query?: never;
+    url: '/api/v1/profiles/{profile_id}/saved-searches/{search_id}/run';
+};
+
+export type savedSearchesRunSavedErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type savedSearchesRunSavedError = savedSearchesRunSavedErrors[keyof savedSearchesRunSavedErrors];
+
+export type savedSearchesRunSavedResponses = {
+    /**
+     * Successful Response
+     */
+    200: Task;
+};
+
+export type savedSearchesRunSavedResponse = savedSearchesRunSavedResponses[keyof savedSearchesRunSavedResponses];
+
+export type savedSearchesSearchEstimateData = {
+    body: EstimateIn;
+    path: {
+        /**
+         * Profile Id
+         */
+        profile_id: string;
+    };
+    query?: never;
+    url: '/api/v1/profiles/{profile_id}/search-estimate';
+};
+
+export type savedSearchesSearchEstimateErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type savedSearchesSearchEstimateError = savedSearchesSearchEstimateErrors[keyof savedSearchesSearchEstimateErrors];
+
+export type savedSearchesSearchEstimateResponses = {
+    /**
+     * Successful Response
+     */
+    200: EstimateOut;
+};
+
+export type savedSearchesSearchEstimateResponse = savedSearchesSearchEstimateResponses[keyof savedSearchesSearchEstimateResponses];
+
+export type savedSearchesSearchEventsData = {
+    body?: never;
+    headers?: {
+        /**
+         * Last-Event-Id
+         */
+        'last-event-id'?: string | null;
+    };
+    path: {
+        /**
+         * Profile Id
+         */
+        profile_id: string;
+    };
+    query?: never;
+    url: '/api/v1/profiles/{profile_id}/search/events';
+};
+
+export type savedSearchesSearchEventsErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type savedSearchesSearchEventsError = savedSearchesSearchEventsErrors[keyof savedSearchesSearchEventsErrors];
+
+export type savedSearchesSearchEventsResponses = {
+    /**
+     * Successful Response
+     */
+    200: unknown;
+};
+
 export type jobsCompareData = {
     body: CompareIn;
     path: {
@@ -17469,6 +18902,466 @@ export type monitorMonitorStatusResponses = {
 };
 
 export type monitorMonitorStatusResponse = monitorMonitorStatusResponses[keyof monitorMonitorStatusResponses];
+
+export type collaudoCollaudoItemsData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Giro
+         */
+        giro?: number | null;
+    };
+    url: '/api/v1/collaudo/voci';
+};
+
+export type collaudoCollaudoItemsErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type collaudoCollaudoItemsError = collaudoCollaudoItemsErrors[keyof collaudoCollaudoItemsErrors];
+
+export type collaudoCollaudoItemsResponses = {
+    /**
+     * Successful Response
+     */
+    200: CollaudoItemsOut;
+};
+
+export type collaudoCollaudoItemsResponse = collaudoCollaudoItemsResponses[keyof collaudoCollaudoItemsResponses];
+
+export type collaudoCollaudoRoundsData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/collaudo/giri';
+};
+
+export type collaudoCollaudoRoundsResponses = {
+    /**
+     * Response Collaudo-Collaudo Rounds
+     *
+     * Successful Response
+     */
+    200: Array<CollaudoRound>;
+};
+
+export type collaudoCollaudoRoundsResponse = collaudoCollaudoRoundsResponses[keyof collaudoCollaudoRoundsResponses];
+
+export type collaudoCollaudoOpenRoundData = {
+    body: CollaudoRoundIn;
+    path?: never;
+    query?: never;
+    url: '/api/v1/collaudo/giri';
+};
+
+export type collaudoCollaudoOpenRoundErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type collaudoCollaudoOpenRoundError = collaudoCollaudoOpenRoundErrors[keyof collaudoCollaudoOpenRoundErrors];
+
+export type collaudoCollaudoOpenRoundResponses = {
+    /**
+     * Successful Response
+     */
+    200: CollaudoRound;
+};
+
+export type collaudoCollaudoOpenRoundResponse = collaudoCollaudoOpenRoundResponses[keyof collaudoCollaudoOpenRoundResponses];
+
+export type collaudoCollaudoStateData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Giro
+         */
+        giro?: number | null;
+    };
+    url: '/api/v1/collaudo/stato';
+};
+
+export type collaudoCollaudoStateErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type collaudoCollaudoStateError = collaudoCollaudoStateErrors[keyof collaudoCollaudoStateErrors];
+
+export type collaudoCollaudoStateResponses = {
+    /**
+     * Successful Response
+     */
+    200: CollaudoStateOut;
+};
+
+export type collaudoCollaudoStateResponse = collaudoCollaudoStateResponses[keyof collaudoCollaudoStateResponses];
+
+export type collaudoCollaudoHistoryData = {
+    body?: never;
+    path: {
+        /**
+         * Voce
+         */
+        voce: string;
+    };
+    query?: {
+        /**
+         * Giro
+         */
+        giro?: number | null;
+    };
+    url: '/api/v1/collaudo/voci/{voce}/storia';
+};
+
+export type collaudoCollaudoHistoryErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type collaudoCollaudoHistoryError = collaudoCollaudoHistoryErrors[keyof collaudoCollaudoHistoryErrors];
+
+export type collaudoCollaudoHistoryResponses = {
+    /**
+     * Response Collaudo-Collaudo History
+     *
+     * Successful Response
+     */
+    200: Array<CollaudoAttempt>;
+};
+
+export type collaudoCollaudoHistoryResponse = collaudoCollaudoHistoryResponses[keyof collaudoCollaudoHistoryResponses];
+
+export type collaudoCollaudoBeginData = {
+    body: CollaudoBeginIn;
+    path?: never;
+    query?: never;
+    url: '/api/v1/collaudo/inizio';
+};
+
+export type collaudoCollaudoBeginErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type collaudoCollaudoBeginError = collaudoCollaudoBeginErrors[keyof collaudoCollaudoBeginErrors];
+
+export type collaudoCollaudoBeginResponses = {
+    /**
+     * Successful Response
+     */
+    200: CollaudoBeginOut;
+};
+
+export type collaudoCollaudoBeginResponse = collaudoCollaudoBeginResponses[keyof collaudoCollaudoBeginResponses];
+
+export type collaudoCollaudoRecordData = {
+    body: CollaudoRecordIn;
+    path?: never;
+    query?: never;
+    url: '/api/v1/collaudo/esiti';
+};
+
+export type collaudoCollaudoRecordErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type collaudoCollaudoRecordError = collaudoCollaudoRecordErrors[keyof collaudoCollaudoRecordErrors];
+
+export type collaudoCollaudoRecordResponses = {
+    /**
+     * Successful Response
+     */
+    200: CollaudoAttempt;
+};
+
+export type collaudoCollaudoRecordResponse = collaudoCollaudoRecordResponses[keyof collaudoCollaudoRecordResponses];
+
+export type collaudoCollaudoScreenshotData = {
+    body: Body_collaudo_collaudo_screenshot;
+    path?: never;
+    query?: never;
+    url: '/api/v1/collaudo/screenshot';
+};
+
+export type collaudoCollaudoScreenshotErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type collaudoCollaudoScreenshotError = collaudoCollaudoScreenshotErrors[keyof collaudoCollaudoScreenshotErrors];
+
+export type collaudoCollaudoScreenshotResponses = {
+    /**
+     * Successful Response
+     */
+    200: CollaudoShotOut;
+};
+
+export type collaudoCollaudoScreenshotResponse = collaudoCollaudoScreenshotResponses[keyof collaudoCollaudoScreenshotResponses];
+
+export type collaudoCollaudoScreenshotFileData = {
+    body?: never;
+    path: {
+        /**
+         * Giro
+         */
+        giro: number;
+        /**
+         * Voce
+         */
+        voce: string;
+        /**
+         * Nome
+         */
+        nome: string;
+    };
+    query?: never;
+    url: '/api/v1/collaudo/screenshot/{giro}/{voce}/{nome}';
+};
+
+export type collaudoCollaudoScreenshotFileErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type collaudoCollaudoScreenshotFileError = collaudoCollaudoScreenshotFileErrors[keyof collaudoCollaudoScreenshotFileErrors];
+
+export type collaudoCollaudoScreenshotFileResponses = {
+    /**
+     * Successful Response
+     */
+    200: unknown;
+};
+
+export type collaudoCollaudoMonitorRowsData = {
+    body?: never;
+    path: {
+        /**
+         * Giro
+         */
+        giro: number;
+        /**
+         * Voce
+         */
+        voce: string;
+        /**
+         * Prova
+         */
+        prova: number;
+    };
+    query?: never;
+    url: '/api/v1/collaudo/monitor/{giro}/{voce}/{prova}';
+};
+
+export type collaudoCollaudoMonitorRowsErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type collaudoCollaudoMonitorRowsError = collaudoCollaudoMonitorRowsErrors[keyof collaudoCollaudoMonitorRowsErrors];
+
+export type collaudoCollaudoMonitorRowsResponses = {
+    /**
+     * Successful Response
+     */
+    200: CollaudoMonitorOut;
+};
+
+export type collaudoCollaudoMonitorRowsResponse = collaudoCollaudoMonitorRowsResponses[keyof collaudoCollaudoMonitorRowsResponses];
+
+export type collaudoCollaudoConfigData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/collaudo/config';
+};
+
+export type collaudoCollaudoConfigResponses = {
+    /**
+     * Successful Response
+     */
+    200: CollaudoConfigOut;
+};
+
+export type collaudoCollaudoConfigResponse = collaudoCollaudoConfigResponses[keyof collaudoCollaudoConfigResponses];
+
+export type collaudoCollaudoStreamData = {
+    body?: never;
+    headers?: {
+        /**
+         * Last-Event-Id
+         */
+        'last-event-id'?: string | null;
+    };
+    path?: never;
+    query?: never;
+    url: '/api/v1/collaudo/stream';
+};
+
+export type collaudoCollaudoStreamErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type collaudoCollaudoStreamError = collaudoCollaudoStreamErrors[keyof collaudoCollaudoStreamErrors];
+
+export type collaudoCollaudoStreamResponses = {
+    /**
+     * Successful Response
+     */
+    200: unknown;
+};
+
+export type useractionsListUserActionsData = {
+    body?: never;
+    path: {
+        /**
+         * Profile Id
+         */
+        profile_id: string;
+    };
+    query?: never;
+    url: '/api/v1/profiles/{profile_id}/user-actions';
+};
+
+export type useractionsListUserActionsErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type useractionsListUserActionsError = useractionsListUserActionsErrors[keyof useractionsListUserActionsErrors];
+
+export type useractionsListUserActionsResponses = {
+    /**
+     * Response Useractions-List User Actions
+     *
+     * Successful Response
+     */
+    200: Array<UserActionOut>;
+};
+
+export type useractionsListUserActionsResponse = useractionsListUserActionsResponses[keyof useractionsListUserActionsResponses];
+
+export type useractionsRegisterUserActionData = {
+    body: UserActionIn;
+    path: {
+        /**
+         * Profile Id
+         */
+        profile_id: string;
+    };
+    query?: never;
+    url: '/api/v1/profiles/{profile_id}/user-actions';
+};
+
+export type useractionsRegisterUserActionErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type useractionsRegisterUserActionError = useractionsRegisterUserActionErrors[keyof useractionsRegisterUserActionErrors];
+
+export type useractionsRegisterUserActionResponses = {
+    /**
+     * Successful Response
+     */
+    200: UserActionOut;
+};
+
+export type useractionsRegisterUserActionResponse = useractionsRegisterUserActionResponses[keyof useractionsRegisterUserActionResponses];
+
+export type useractionsUndoUserActionData = {
+    body?: never;
+    path: {
+        /**
+         * Action Id
+         */
+        action_id: string;
+    };
+    query?: never;
+    url: '/api/v1/user-actions/{action_id}/undo';
+};
+
+export type useractionsUndoUserActionErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type useractionsUndoUserActionError = useractionsUndoUserActionErrors[keyof useractionsUndoUserActionErrors];
+
+export type useractionsUndoUserActionResponses = {
+    /**
+     * Successful Response
+     */
+    200: UserActionOut;
+};
+
+export type useractionsUndoUserActionResponse = useractionsUndoUserActionResponses[keyof useractionsUndoUserActionResponses];
+
+export type useractionsUndoSavedJobData = {
+    body?: never;
+    path: {
+        /**
+         * Profile Id
+         */
+        profile_id: string;
+        /**
+         * Job Id
+         */
+        job_id: string;
+    };
+    query?: never;
+    url: '/api/v1/profiles/{profile_id}/user-actions/saved-jobs/{job_id}/undo';
+};
+
+export type useractionsUndoSavedJobErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type useractionsUndoSavedJobError = useractionsUndoSavedJobErrors[keyof useractionsUndoSavedJobErrors];
+
+export type useractionsUndoSavedJobResponses = {
+    /**
+     * Successful Response
+     */
+    200: UserActionOut;
+};
+
+export type useractionsUndoSavedJobResponse = useractionsUndoSavedJobResponses[keyof useractionsUndoSavedJobResponses];
 
 export type privateCreateUserData = {
     body: PrivateUserCreate;

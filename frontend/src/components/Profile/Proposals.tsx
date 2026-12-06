@@ -27,7 +27,7 @@ export default function Proposals({ profileId }: { profileId: string }) {
   })
   if (!data?.length) return null
   return (
-    <Card>
+    <Card id="profilo-proposte">
       <CardHeader>
         <CardTitle>Proposte da confermare ({data.length})</CardTitle>
       </CardHeader>

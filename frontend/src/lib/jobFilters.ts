@@ -10,6 +10,13 @@ export type JobFilters = {
   fonte?: string
   mansione?: string
   giorni?: number
+  /** «Cosa»: mansioni separate da virgola (titolo o mestiere). */
+  ruoli?: string
+  /** Parole da escludere, separate da virgola. */
+  escludi?: string
+  contratto?: string
+  /** Raggio in km: vale per la ricerca presso le fonti, non filtra l'elenco. */
+  raggio?: number
 }
 
 export type FilterableJob = {
@@ -31,6 +38,10 @@ export const FILTER_KEYS = [
   "fonte",
   "mansione",
   "giorni",
+  "ruoli",
+  "escludi",
+  "contratto",
+  "raggio",
 ] as const
 
 const REMOTE = /\b(remot[oaie]|remote|smart working|da casa|telelavoro)\b/i
@@ -40,6 +51,13 @@ const fold = (v: unknown) =>
     .normalize("NFKD")
     .replace(/[̀-ͯ]/g, "")
     .toLowerCase()
+
+/** Elenco scritto a mano: voci separate da virgola, punto e virgola o a capo, senza accenti. */
+export const listOf = (v: unknown) =>
+  String(v ?? "")
+    .split(/[,;\n]/)
+    .map((w) => fold(w).trim())
+    .filter(Boolean)
 
 /** Stipendio annuo lordo stimato: RAL com'è; un importo al mese ×13 (anche se netto: è solo un filtro). */
 export function annualSalary(data: Record<string, unknown>): number | null {
@@ -63,6 +81,18 @@ export function matchesFilters(
     const hay = fold([data.title, data.company, data.description].join(" "))
     if (!words.every((w) => hay.includes(w))) return false
   }
+  const roles = listOf(f.ruoli)
+  if (roles.length) {
+    const label = fold(`${data.title ?? ""} ${job.occupation_label ?? ""}`)
+    if (!roles.some((r) => label.includes(r))) return false
+  }
+  const bad = listOf(f.escludi)
+  if (bad.length) {
+    const hay = fold([data.title, data.company, data.description].join(" "))
+    if (bad.some((w) => hay.includes(w))) return false
+  }
+  const kind = fold(f.contratto).trim()
+  if (kind && !fold(data.contract).includes(kind)) return false
   const place = fold(f.luogo).trim()
   if (place && !fold(`${data.location} ${data.comune}`).includes(place))
     return false
@@ -114,6 +144,10 @@ export function readFilters(search: Record<string, unknown>): JobFilters {
     fonte: str(search.fonte),
     mansione: str(search.mansione),
     giorni: num(search.giorni),
+    ruoli: str(search.ruoli),
+    escludi: str(search.escludi),
+    contratto: str(search.contratto),
+    raggio: num(search.raggio),
   })
 }
 

@@ -10,6 +10,7 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as LayoutRouteImport } from './routes/_layout'
+import { Route as CollaudoRouteImport } from './routes/collaudo'
 import { Route as ImportaRouteImport } from './routes/importa'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as MonitorRouteImport } from './routes/monitor'
@@ -33,12 +34,18 @@ import { Route as LayoutPreferenzeRouteImport } from './routes/_layout/preferenz
 import { Route as LayoutProfiloRouteImport } from './routes/_layout/profilo'
 import { Route as LayoutRisultatiRouteImport } from './routes/_layout/risultati'
 import { Route as LayoutSettingsRouteImport } from './routes/_layout/settings'
+import { Route as LayoutStatisticheRouteImport } from './routes/_layout/statistiche'
 import { Route as LayoutAnnunciConfrontaRouteImport } from './routes/_layout/annunci_.confronta'
 import { Route as LayoutSettingsIndexRouteImport } from './routes/_layout/settings.index'
 import { Route as LayoutSettingsSectionRouteImport } from './routes/_layout/settings.$section'
 
 const LayoutRoute = LayoutRouteImport.update({
   id: '/_layout',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CollaudoRoute = CollaudoRouteImport.update({
+  id: '/collaudo',
+  path: '/collaudo',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ImportaRoute = ImportaRouteImport.update({
@@ -156,6 +163,11 @@ const LayoutSettingsRoute = LayoutSettingsRouteImport.update({
   path: '/settings',
   getParentRoute: () => LayoutRoute,
 } as any)
+const LayoutStatisticheRoute = LayoutStatisticheRouteImport.update({
+  id: '/statistiche',
+  path: '/statistiche',
+  getParentRoute: () => LayoutRoute,
+} as any)
 const LayoutAnnunciConfrontaRoute = LayoutAnnunciConfrontaRouteImport.update({
   id: '/annunci_/confronta',
   path: '/annunci/confronta',
@@ -174,6 +186,7 @@ const LayoutSettingsSectionRoute = LayoutSettingsSectionRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof LayoutIndexRoute
+  '/collaudo': typeof CollaudoRoute
   '/importa': typeof ImportaRoute
   '/login': typeof LoginRoute
   '/monitor': typeof MonitorRoute
@@ -196,11 +209,13 @@ export interface FileRoutesByFullPath {
   '/profilo': typeof LayoutProfiloRoute
   '/risultati': typeof LayoutRisultatiRoute
   '/settings': typeof LayoutSettingsRouteWithChildren
+  '/statistiche': typeof LayoutStatisticheRoute
   '/annunci/confronta': typeof LayoutAnnunciConfrontaRoute
   '/settings/$section': typeof LayoutSettingsSectionRoute
   '/settings/': typeof LayoutSettingsIndexRoute
 }
 export interface FileRoutesByTo {
+  '/collaudo': typeof CollaudoRoute
   '/importa': typeof ImportaRoute
   '/login': typeof LoginRoute
   '/monitor': typeof MonitorRoute
@@ -222,6 +237,7 @@ export interface FileRoutesByTo {
   '/preferenze': typeof LayoutPreferenzeRoute
   '/profilo': typeof LayoutProfiloRoute
   '/risultati': typeof LayoutRisultatiRoute
+  '/statistiche': typeof LayoutStatisticheRoute
   '/': typeof LayoutIndexRoute
   '/annunci/confronta': typeof LayoutAnnunciConfrontaRoute
   '/settings/$section': typeof LayoutSettingsSectionRoute
@@ -230,6 +246,7 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/_layout': typeof LayoutRouteWithChildren
+  '/collaudo': typeof CollaudoRoute
   '/importa': typeof ImportaRoute
   '/login': typeof LoginRoute
   '/monitor': typeof MonitorRoute
@@ -252,6 +269,7 @@ export interface FileRoutesById {
   '/_layout/profilo': typeof LayoutProfiloRoute
   '/_layout/risultati': typeof LayoutRisultatiRoute
   '/_layout/settings': typeof LayoutSettingsRouteWithChildren
+  '/_layout/statistiche': typeof LayoutStatisticheRoute
   '/_layout/': typeof LayoutIndexRoute
   '/_layout/annunci_/confronta': typeof LayoutAnnunciConfrontaRoute
   '/_layout/settings/$section': typeof LayoutSettingsSectionRoute
@@ -261,6 +279,7 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/collaudo'
     | '/importa'
     | '/login'
     | '/monitor'
@@ -283,11 +302,13 @@ export interface FileRouteTypes {
     | '/profilo'
     | '/risultati'
     | '/settings'
+    | '/statistiche'
     | '/annunci/confronta'
     | '/settings/$section'
     | '/settings/'
   fileRoutesByTo: FileRoutesByTo
   to:
+    | '/collaudo'
     | '/importa'
     | '/login'
     | '/monitor'
@@ -309,6 +330,7 @@ export interface FileRouteTypes {
     | '/preferenze'
     | '/profilo'
     | '/risultati'
+    | '/statistiche'
     | '/'
     | '/annunci/confronta'
     | '/settings/$section'
@@ -316,6 +338,7 @@ export interface FileRouteTypes {
   id:
     | '__root__'
     | '/_layout'
+    | '/collaudo'
     | '/importa'
     | '/login'
     | '/monitor'
@@ -338,6 +361,7 @@ export interface FileRouteTypes {
     | '/_layout/profilo'
     | '/_layout/risultati'
     | '/_layout/settings'
+    | '/_layout/statistiche'
     | '/_layout/'
     | '/_layout/annunci_/confronta'
     | '/_layout/settings/$section'
@@ -346,6 +370,7 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   LayoutRoute: typeof LayoutRouteWithChildren
+  CollaudoRoute: typeof CollaudoRoute
   ImportaRoute: typeof ImportaRoute
   LoginRoute: typeof LoginRoute
   MonitorRoute: typeof MonitorRoute
@@ -361,6 +386,13 @@ declare module '@tanstack/react-router' {
       path: ''
       fullPath: '/'
       preLoaderRoute: typeof LayoutRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/collaudo': {
+      id: '/collaudo'
+      path: '/collaudo'
+      fullPath: '/collaudo'
+      preLoaderRoute: typeof CollaudoRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/importa': {
@@ -524,6 +556,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LayoutSettingsRouteImport
       parentRoute: typeof LayoutRoute
     }
+    '/_layout/statistiche': {
+      id: '/_layout/statistiche'
+      path: '/statistiche'
+      fullPath: '/statistiche'
+      preLoaderRoute: typeof LayoutStatisticheRouteImport
+      parentRoute: typeof LayoutRoute
+    }
     '/_layout/annunci_/confronta': {
       id: '/_layout/annunci_/confronta'
       path: '/annunci/confronta'
@@ -579,6 +618,7 @@ interface LayoutRouteChildren {
   LayoutProfiloRoute: typeof LayoutProfiloRoute
   LayoutRisultatiRoute: typeof LayoutRisultatiRoute
   LayoutSettingsRoute: typeof LayoutSettingsRouteWithChildren
+  LayoutStatisticheRoute: typeof LayoutStatisticheRoute
   LayoutIndexRoute: typeof LayoutIndexRoute
   LayoutAnnunciConfrontaRoute: typeof LayoutAnnunciConfrontaRoute
 }
@@ -600,6 +640,7 @@ const LayoutRouteChildren: LayoutRouteChildren = {
   LayoutProfiloRoute: LayoutProfiloRoute,
   LayoutRisultatiRoute: LayoutRisultatiRoute,
   LayoutSettingsRoute: LayoutSettingsRouteWithChildren,
+  LayoutStatisticheRoute: LayoutStatisticheRoute,
   LayoutIndexRoute: LayoutIndexRoute,
   LayoutAnnunciConfrontaRoute: LayoutAnnunciConfrontaRoute,
 }
@@ -609,6 +650,7 @@ const LayoutRouteWithChildren =
 
 const rootRouteChildren: RootRouteChildren = {
   LayoutRoute: LayoutRouteWithChildren,
+  CollaudoRoute: CollaudoRoute,
   ImportaRoute: ImportaRoute,
   LoginRoute: LoginRoute,
   MonitorRoute: MonitorRoute,

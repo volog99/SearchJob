@@ -1,5 +1,5 @@
 // Eliminazione di un documento: chiede ogni volta se tenere o togliere i dati venuti da lì (spec Fase 9 §1).
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import { useQuery, useQueryClient } from "@tanstack/react-query"
 
 import { DocumentsService } from "@/client"
 import { Button } from "@/components/ui/button"
@@ -12,6 +12,8 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog"
 import useCustomToast from "@/hooks/useCustomToast"
+import { errorText } from "@/lib/errorText"
+import { scheduleDelete } from "@/lib/pendingDelete"
 import { K, refreshProfile } from "@/lib/queryKeys"
 
 export default function DeleteDocumentDialog({
@@ -26,7 +28,7 @@ export default function DeleteDocumentDialog({
   onDeleted?: () => void
 }) {
   const queryClient = useQueryClient()
-  const { showSuccessToast } = useCustomToast()
+  const { showErrorToast } = useCustomToast()
   const items = useQuery({
     queryKey: [K.documentData, doc?.id],
     queryFn: () =>
@@ -35,19 +37,32 @@ export default function DeleteDocumentDialog({
       }).then((r) => r.data),
     enabled: Boolean(doc),
   })
-  const remove = useMutation({
-    mutationFn: (keep: boolean) =>
-      DocumentsService.delete({
-        path: { document_id: doc?.id ?? "" },
-        query: { keep_data: keep },
-      }),
-    onSuccess: () => {
-      showSuccessToast("Documento eliminato")
+  // F35: il documento sparisce subito, la cancellazione vera parte dopo 8 secondi e «Annulla» la ferma
+  const remove = {
+    isPending: false,
+    mutate: (keep: boolean) => {
+      if (!doc) return
+      const id = doc.id
+      scheduleDelete({
+        id,
+        title: `«${doc.name}» eliminato`,
+        run: async () => {
+          const res = await DocumentsService.delete({
+            path: { document_id: id },
+            query: { keep_data: keep },
+            throwOnError: false,
+          })
+          // già sparito (404): niente da dire; ogni altro errore torna a chi ha chiamato
+          if (res.error && res.response?.status !== 404) throw res.error
+        },
+        keepalive: { url: `/api/v1/documents/${id}?keep_data=${keep}` },
+        onError: (e) => showErrorToast(errorText(e)),
+        onSettled: () => refreshProfile(queryClient, profileId),
+      })
       onDeleted?.()
       onClose()
     },
-    onSettled: () => refreshProfile(queryClient, profileId),
-  })
+  }
   const list = items.data ?? []
   return (
     <Dialog open={Boolean(doc)} onOpenChange={(o) => !o && onClose()}>
@@ -55,7 +70,8 @@ export default function DeleteDocumentDialog({
         <DialogHeader>
           <DialogTitle>Eliminare «{doc?.name}»?</DialogTitle>
           <DialogDescription>
-            Il file viene cancellato dall'archivio e non si può recuperare.
+            Sparisce subito: hai 8 secondi per annullare dall'avviso. Dopo, il
+            file è cancellato per sempre.
           </DialogDescription>
         </DialogHeader>
         {list.length > 0 ? (

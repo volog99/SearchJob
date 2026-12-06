@@ -12,6 +12,7 @@ import {
 } from "@/components/Common/PageState"
 import CompareView from "@/components/Jobs/CompareView"
 import useActiveProfile from "@/hooks/useActiveProfile"
+import { useBreadcrumbs } from "@/lib/breadcrumbs"
 import { K } from "@/lib/queryKeys"
 
 export const Route = createFileRoute("/_layout/annunci_/confronta")({
@@ -27,6 +28,7 @@ function Confronta() {
   const { ids } = Route.useSearch()
   const wanted = (ids ?? "").split(",").filter(Boolean).slice(0, 3)
   const id = active?.id ?? ""
+  useBreadcrumbs([{ label: "Annunci", to: "/annunci" }, { label: "Confronto" }])
   const jobs = useQuery({
     queryKey: [K.jobs, id], // stessa chiave degli Annunci: di solito già in memoria
     queryFn: () =>
@@ -53,7 +55,7 @@ function Confronta() {
     .map((w) => (jobs.data ?? []).find((j) => j.job.id === w))
     .filter((j) => j !== undefined)
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-4 text-sm">
       <PageHeader
         title="Confronto annunci"
         subtitle={

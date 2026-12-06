@@ -53,10 +53,12 @@ test("la ricerca mostra la barra con la fase e il pannello Attività", async ({
     )
   await page.goto("/annunci")
   await page.getByRole("button", { name: "Avvia ricerca" }).click()
-  const bar = page.getByTestId("avanzamento").first()
-  await expect(bar).toContainText("Fonte 2 di 3: leggo Indeed")
-  await expect(bar).toContainText("40%")
-  await expect(bar).toContainText("Fonte 1 di 3: leggo Jooble")
+  // la riga «Ricerca in corso» dice la fase e la percentuale; le fasi fatte stanno nei «Dettagli della ricerca»
+  const strip = page.getByTestId("ricerca-in-corso")
+  await expect(strip).toContainText("Fonte 2 di 3: leggo Indeed")
+  await expect(
+    strip.getByRole("progressbar", { name: "Ricerca: 40%" }),
+  ).toBeVisible()
   await page.getByRole("button", { name: /Attività in corso \(1\)/ }).click()
   await expect(
     page.getByRole("dialog").getByText("Ricerca annunci", { exact: true }), // nel pannello; la barra di stato lo annuncia a parte (A3)
@@ -85,7 +87,13 @@ test("una ricerca partita da sola mostra la barra e blocca il pulsante", async (
   const running = page.getByRole("button", { name: "Ricerca in corso…" })
   await running.waitFor()
   await expect(running).toBeDisabled()
-  await expect(page.getByTestId("avanzamento").first()).toContainText(
+  await expect(page.getByTestId("ricerca-in-corso")).toContainText(
     "Fonte 2 di 3: leggo Indeed",
+  )
+  await page.getByRole("button", { name: "Dettagli della ricerca" }).click()
+  const details = page.getByRole("dialog", { name: "Dettagli della ricerca" })
+  await expect(details.getByTestId("avanzamento")).toContainText("40%")
+  await expect(details.getByTestId("avanzamento")).toContainText(
+    "Fonte 1 di 3: leggo Jooble",
   )
 })

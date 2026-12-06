@@ -7,6 +7,8 @@ from typing import Any
 from sqlmodel import Session
 
 from searchjob.ai.runner import AllModelsFailed, ResponseTruncated, run_role
+from searchjob.core import clock
+from searchjob.jobs.age_limit import age_limit_note
 from searchjob.jobs.ats import ats_score
 from searchjob.jobs.ccnl import ccnl_labels
 from searchjob.jobs.clean import clean_posting
@@ -19,11 +21,21 @@ from searchjob.jobs.rules import hard_exclusions, soft_adjustment
 from searchjob.jobs.salary import posting_net
 from searchjob.jobs.scam import scam_signals  # noqa: F401  (alias storico)
 from searchjob.jobs.staleness import staleness
+from searchjob.jobs.vote import min_score_for_vote
 from searchjob.privacy import sanitize_external
 from searchjob.profiles import Preferences, Sheet
 from searchjob.profiles.protected import get_category
 from searchjob.settings.models import AppSettings
 from searchjob.settings.service import get_settings
+
+HOME_FREE_MINUTES = 15
+
+
+def home_score(score: int | None, minutes: int | None) -> int | None:
+    """Ordine «Migliori vicino a casa» (F9): un punto in meno per ogni minuto oltre i 15; senza tragitto il punteggio."""
+    if score is None or minutes is None:
+        return score
+    return max(0, score - max(0, minutes - HOME_FREE_MINUTES))
 
 
 def score_job(profile: Any, job_id: uuid.UUID, posting: JobPosting, *, ai_fit: int, pros: list[str],
@@ -65,6 +77,9 @@ def score_job(profile: Any, job_id: uuid.UUID, posting: JobPosting, *, ai_fit: i
             final = min(final, cfg.requirement_cap)
         elif r.get("obbligatorio") and r["stato"] == "unknown":
             labels.append({"kind": "da_verificare", "text": f"? Da verificare: {r.get('valore')}", "malus": 0})
+    age_note = age_limit_note(ad_text, sheet.basics.birthDate, clock.today_rome())
+    if age_note:
+        gaps = [*gaps, age_note]  # solo nel «Perché» (F10): nessun cambio di punteggio
     return JobMatch(job_id=job_id, profile_id=profile.id, score=max(0, min(100, final)), ai_fit=ai_fit,
                     labels=labels, requirements=checked, origins=origins or {},
                     ats_score=ats.score, pros=pros, gaps=gaps + [f"Manca: {m}" for m in ats.missing[:5]],
@@ -152,7 +167,7 @@ def score_batch(session: Session, profile: Any, jobs: list[Job]) -> list[JobMatc
 def deep_analyze(session: Session, profile: Any, job: Job) -> JobMatch | None:
     """Analisi completa con il Valutatore solo per gli annunci sopra soglia, una sola volta per annuncio."""
     current = session.get(JobMatch, job.id)
-    if current is None or current.deep or current.score < get_settings(session).score_threshold:
+    if current is None or current.deep or current.score < min_score_for_vote(get_settings(session).score_threshold):
         return None
     posting = JobPosting(**job.data)
     text = job.raw_text or "\n".join(x for x in (posting.title, posting.company, posting.location,

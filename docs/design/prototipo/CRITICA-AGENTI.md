@@ -220,15 +220,22 @@ Colonna «Dove»: P = prototipo, S = spec, B = backend, BN = `BACKEND-NUOVO.md`.
    minimo, tetto al giorno, aziende escluse), avviso dopo ogni invio e Annulla dove il sito lo permette. Restano
    valide le regole non negoziabili: CAPTCHA mai risolti in automatico (la candidatura si ferma e chiede), l'AI non
    dichiara fatti non confermati, nessun documento d'identità allegato senza conferma. Va cambiato lo spec.
+   **Sostituita il 06/12/2026 (decisione del capo, spec R0 §5.0 A):** «Candidatura veloce» chiede sempre «Confermi
+   l'invio?» (PR #133); l'invio da solo è un interruttore «Da solo» spento di serie (3 al giorno, voto minimo, 10
+   minuti per annullare le email); le spontanee in modalità C restano automatiche.
 6. Esperimenti A/B: **opzione avanzata**, spenti di default.
 7. Indeed: **eccezione dichiarata** nello spec, con etichetta e Spegni.
 8. Tragitti: **auto, bici, piedi**, «mezzi pubblici: non ancora», posizione arrotondata al comune.
+   **Sostituita il 06/12/2026 (spec R0 §5.0 F):** si tiene Transitous (PR #124), con la sola posizione arrotondata al
+   centro del comune, e l'app lo dice.
 9. Tetto AI: **per provider** (già nel backend), mostrato nelle Chiavi.
 10. Tinte delle zone: **si tengono con una regola** fissa per significato, controllata da un test.
 11. Altri profili: **tutto ora** (sede/ibrido/remoto, fuso, paesi, valuta, lordo annuo, B2B, livello, colloquio tecnico).
 12. Fonti remote: **sempre accese**, con la spiegazione di «nessun annuncio adatto».
 13. Salvataggio: **automatico ovunque** con «Ultima modifica · Annulla».
 14. Invio automatico: **predefiniti confermati**, al massimo 3 candidature al giorno e punteggio minimo 75 (già così).
+    Correzione del 06/12/2026: nel backend `daily_apply_cap` e `min_apply_score` valevano `None`, non 3 e 75; con la
+    decisione A dello spec R0 i limiti valgono per l'interruttore «Da solo», spento di serie.
 15. Movimento (C129): **dissolvenza breve tra le pagine**, 160 ms, curva (.2,0,0,1), spenta con prefers-reduced-motion.
 16. Tema (C130): **solo scuro**, niente tema chiaro.
 17. Titolo e lettera (C22): **modificabili prima di «Compilo»**; con l'invio automatico l'agente usa come modello la

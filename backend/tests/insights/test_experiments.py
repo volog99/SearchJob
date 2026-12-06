@@ -27,6 +27,9 @@ def profile(db: Session) -> Generator[Profile]:
     db.exec(delete(ApplicationVariant))  # type: ignore[call-overload]
     db.exec(delete(Experiment))  # type: ignore[call-overload]
     db.commit()
+    from searchjob.settings.service import update_settings
+
+    update_settings(db, {"experiments_enabled": True})  # di serie sono spenti (spec ridisegno §5.0)
     owner = db.exec(select(User)).first()
     assert owner is not None
     p = Profile(owner_id=owner.id, name=f"Exp {uuid.uuid4().hex[:12]}")
@@ -35,6 +38,7 @@ def profile(db: Session) -> Generator[Profile]:
     yield p
     db.exec(delete(Experiment))  # type: ignore[call-overload]  # gli altri test partono dal catalogo (regola 37)
     db.commit()
+    update_settings(db, {"experiments_enabled": None})
 
 
 def _app(db: Session, profile: Profile, app_id: uuid.UUID | None = None, *, positive: bool = False) -> Application:

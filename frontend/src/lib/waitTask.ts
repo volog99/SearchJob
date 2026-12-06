@@ -11,7 +11,14 @@ export async function waitTask(
     tries = 90,
     label = "L'operazione",
     onProgress,
-  }: { tries?: number; label?: string; onProgress?: (t: Task) => void } = {},
+    stopWhen,
+  }: {
+    tries?: number
+    label?: string
+    onProgress?: (t: Task) => void
+    /** Esce senza errore quando il task non va più atteso (es. ricerca rimandata di un'ora). */
+    stopWhen?: (t: Task) => boolean
+  } = {},
 ): Promise<void> {
   window.dispatchEvent(new Event(TASK_STARTED))
   const signal = sessionSignal() // all'uscita l'attesa si ferma (F14)
@@ -20,7 +27,7 @@ export async function waitTask(
     if (signal.aborted) throw stopped()
     const { data } = await TasksService.getTask({ path: { task_id: id } })
     onProgress?.(data)
-    if (data.status === "done") return
+    if (data.status === "done" || stopWhen?.(data)) return
     if (data.status === "error")
       throw new Error((data.error ?? `${label} non è riuscita`).split("\n")[0])
     await new Promise<void>((resolve, reject) => {

@@ -23,11 +23,15 @@ export default function AtsPanel({
   beforeCheck,
   pdfCheck,
   onKnow,
+  onReadability,
+  readabilityPending,
 }: {
   profileId: string
   beforeCheck: () => Promise<void>
   pdfCheck?: AtsPdf
   onKnow?: (keyword: string) => void
+  onReadability?: () => void
+  readabilityPending?: boolean
 }) {
   const [choice, setChoice] = useState("")
   const [text, setText] = useState("")
@@ -54,6 +58,27 @@ export default function AtsPanel({
         <CardTitle>Filtri online (ATS)</CardTitle>
       </CardHeader>
       <CardContent className="flex flex-col gap-3 text-sm">
+        {onReadability && (
+          <div className="flex flex-col gap-1">
+            <Button
+              onClick={onReadability}
+              disabled={readabilityPending}
+              aria-describedby="ats-un-clic"
+            >
+              {readabilityPending ? "Controllo…" : "Controlla la leggibilità"}
+            </Button>
+            <span id="ats-un-clic" className="text-muted-foreground">
+              Un clic: impagino il CV a una colonna e lo rileggo come un filtro
+              online. Non salva nulla e non usa l'AI.
+            </span>
+          </div>
+        )}
+        {pdfCheck && (
+          <>
+            <h3 className="font-semibold">Leggibilità del PDF</h3>
+            <CvAtsCheck check={pdfCheck} />
+          </>
+        )}
         <label htmlFor="ats-annuncio" className="font-medium">
           Confronta con un annuncio
         </label>
@@ -149,12 +174,6 @@ export default function AtsPanel({
               ))}
             </ul>
           </div>
-        )}
-        {pdfCheck && (
-          <>
-            <h3 className="mt-2 font-semibold">Controllo finale del PDF</h3>
-            <CvAtsCheck check={pdfCheck} />
-          </>
         )}
       </CardContent>
     </Card>

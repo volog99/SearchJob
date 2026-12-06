@@ -7,6 +7,7 @@ import {
   SidebarGroupContent,
   SidebarGroupLabel,
   SidebarMenu,
+  SidebarMenuBadge,
   SidebarMenuButton,
   SidebarMenuItem,
   useSidebar,
@@ -19,6 +20,8 @@ export type Item = {
   path: string
   also?: string[] // altre pagine che accendono questa voce (es. le schede di Candidature)
   popup?: { name: string; features: string } // la pagina si apre in una finestra a sé
+  count?: number // numero vero a destra della voce (0 o assente: niente tondino)
+  countLabel?: string // cosa conta, per il lettore di schermo
 }
 
 /** Apre la finestra col nome dato o riprende quella già aperta, senza ricaricarla, e la porta avanti. */
@@ -53,14 +56,19 @@ export function Main({
   }
   return groups.map((group) => (
     <SidebarGroup key={group.label ?? group.items[0]?.path}>
-      {group.label && <SidebarGroupLabel>{group.label}</SidebarGroupLabel>}
+      {group.label && (
+        <SidebarGroupLabel className="h-7 normal-case tracking-normal">
+          {group.label}
+        </SidebarGroupLabel>
+      )}
       <SidebarGroupContent>
-        <SidebarMenu>
+        <SidebarMenu className="gap-0.5">
           {group.items.map((item) => (
             <SidebarMenuItem key={item.title}>
               {locked ? (
                 <SidebarMenuButton
                   tooltip={item.title}
+                  className="h-8"
                   disabled
                   aria-describedby="menu-lock"
                 >
@@ -72,6 +80,7 @@ export function Main({
               ) : item.popup ? (
                 <SidebarMenuButton
                   tooltip={item.title}
+                  className="h-8"
                   onClick={() => {
                     handleMenuClick()
                     if (item.popup) openWindow(item.path, item.popup)
@@ -85,6 +94,7 @@ export function Main({
               ) : (
                 <SidebarMenuButton
                   tooltip={item.title}
+                  className="h-8"
                   isActive={isActiveItem(item, currentPath)}
                   asChild
                 >
@@ -95,6 +105,12 @@ export function Main({
                     </span>
                   </RouterLink>
                 </SidebarMenuButton>
+              )}
+              {!!item.count && !locked && (
+                <SidebarMenuBadge data-testid="contatore-menu">
+                  {item.count}
+                  <span className="sr-only"> {item.countLabel}</span>
+                </SidebarMenuBadge>
               )}
             </SidebarMenuItem>
           ))}

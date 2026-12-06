@@ -37,7 +37,7 @@ def _reset(db: Session) -> Any:
 def test_defaults_without_writing_and_row_created_once(db: Session) -> None:
     first = get_settings(db)
     assert (first.score_threshold, first.search_every_hours, first.discovery_every_days, first.followup_days) == \
-        (70, 24, 30, 10)
+        (7, 24, 30, 10)
     assert first.daily_apply_cap is None and first.min_apply_score is None and first.portals == {}
     assert first.notify_above_threshold is True and first.weekly_summary_email is False
     assert db.exec(select(AppSettings)).all() == []  # leggere non scrive
@@ -48,7 +48,7 @@ def test_defaults_without_writing_and_row_created_once(db: Session) -> None:
 
 def test_threshold_used_by_search(db: Session, monkeypatch: pytest.MonkeyPatch) -> None:
     s = get_settings(db)
-    s.score_threshold = 95
+    s.score_threshold = 10
     db.add(s)
     db.commit()
     owner = db.exec(select(User)).first()
@@ -85,13 +85,13 @@ def test_frequency_used_by_schedule(db: Session) -> None:
 
 def test_put_admin_only_and_validated(client: TestClient, superuser_token_headers: dict[str, str],
                                       normal_user_token_headers: dict[str, str]) -> None:
-    assert client.get(API, headers=normal_user_token_headers).json()["score_threshold"] == 70
-    assert client.put(API, json={"score_threshold": 80}, headers=normal_user_token_headers).status_code == 403
-    for bad in ({"score_threshold": 101}, {"search_every_hours": 0}, {"followup_days": -1},
+    assert client.get(API, headers=normal_user_token_headers).json()["score_threshold"] == 7
+    assert client.put(API, json={"score_threshold": 8}, headers=normal_user_token_headers).status_code == 403
+    for bad in ({"score_threshold": 11}, {"score_threshold": 0}, {"search_every_hours": 0}, {"followup_days": -1},
                 {"portals": {"monster": True}}):
         assert client.put(API, json=bad, headers=superuser_token_headers).status_code == 422, bad
-    r = client.put(API, json={"score_threshold": 80, "portals": {"linkedin": True}}, headers=superuser_token_headers)
-    assert r.json()["score_threshold"] == 80 and r.json()["portals"] == {"linkedin": True}
+    r = client.put(API, json={"score_threshold": 8, "portals": {"linkedin": True}}, headers=superuser_token_headers)
+    assert r.json()["score_threshold"] == 8 and r.json()["portals"] == {"linkedin": True}
     assert r.json()["followup_days"] == 10  # i campi non inviati restano com'erano
 
 
@@ -148,3 +148,45 @@ def test_auto_ai_cap_validated(client: TestClient, superuser_token_headers: dict
     for bad in (-1, 101):
         r = client.put(API, json={"auto_ai_monthly_cap_eur": bad}, headers=superuser_token_headers)
         assert r.status_code == 422
+
+
+@pytest.mark.parametrize("vote,above", [(7, 1), (8, 0)])
+def test_threshold_is_a_vote_not_a_score(db: Session, monkeypatch: pytest.MonkeyPatch, vote: int, above: int) -> None:
+    """L'annuncio da 74 punti ha voto 7: sopra la soglia 7, sotto la soglia 8 (da 75 punti)."""
+    update_settings(db, {"score_threshold": vote})
+    owner = db.exec(select(User)).first()
+    profile = Profile(owner_id=owner.id, name="Soglia voto")  # type: ignore[union-attr]
+    db.add_all([profile, ProviderConnection(kind="api", provider="anthropic", label="cloud")])
+    db.commit()
+    monkeypatch.setattr(runner, "provider_factory", lambda conn: _Scorer())
+    monkeypatch.setattr(search, "link_dead", lambda url, client=None: False)
+    register_adapter(_FakeAdapter(f"t_soglia_voto{vote}", [{"title": "Magazziniere", "company": "A"}]))
+    db.add(Source(profile_id=profile.id, kind=f"t_soglia_voto{vote}"))
+    db.commit()
+    assert search.run_search(db, profile).above_threshold == above
+
+
+def test_new_defaults_of_the_redesign(db: Session) -> None:
+    cfg = get_settings(db)
+    assert (cfg.auto_apply, cfg.auto_apply_daily_cap, cfg.auto_apply_min_vote) == (False, 3, 8)
+    assert cfg.spont_daily_cap == 5 and cfg.experiments_enabled is False
+    assert cfg.criteria_levels["w.km"] == 3 and len(cfg.criteria_levels) == 14
+    assert cfg.reliability_levels["a.old"] == 2 and len(cfg.reliability_levels) == 10
+    assert AppSettings().criteria_levels is not AppSettings().criteria_levels  # mai lo stesso dizionario
+
+
+def test_levels_validated_merged_and_reset(client: TestClient, superuser_token_headers: dict[str, str]) -> None:
+    h = superuser_token_headers
+    for bad in ({"criteria_levels": {"w.ct": 4}}, {"criteria_levels": {"a.old": 1}},
+                {"reliability_levels": {"w.ct": 1}}, {"reliability_levels": {"a.old": -1}},
+                {"auto_apply_daily_cap": 0}, {"auto_apply_min_vote": 11}):
+        assert client.put(API, json=bad, headers=h).status_code == 422, bad
+    r = client.put(API, json={"criteria_levels": {"w.ct": 0}, "auto_apply": True}, headers=h)
+    assert r.json()["criteria_levels"]["w.ct"] == 0 and r.json()["criteria_levels"]["w.km"] == 3  # si unisce
+    assert r.json()["auto_apply"] is True
+    r = client.put(API, json={"criteria_levels": {}}, headers=h)  # vuoto non rompe nulla
+    assert r.status_code == 200 and r.json()["criteria_levels"]["w.ct"] == 0
+    r = client.post(f"{API}/reset", json={"section": "ricerca"}, headers=h)
+    assert r.json()["criteria_levels"]["w.ct"] == 2
+    r = client.post(f"{API}/reset", json={"section": "candidature"}, headers=h)
+    assert r.json()["auto_apply"] is False

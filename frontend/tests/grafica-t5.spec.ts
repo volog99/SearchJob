@@ -23,16 +23,21 @@ test("aziende in errore: riquadro con «Riprova» al posto della tabella (G5)", 
   await page.getByRole("button", { name: "Riprova" }).waitFor()
 })
 
-test("«Salta al contenuto» è il primo elemento raggiungibile con Tab (G14)", async ({
+test("«Vai al contenuto» è il primo elemento raggiungibile con Tab (G14)", async ({
   page,
 }) => {
   await page.goto("/")
   await page.getByRole("button", { name: "Appunti" }).first().waitFor()
   await page.keyboard.press("Tab")
-  const link = page.getByRole("link", { name: "Salta al contenuto" })
+  const link = page.getByRole("link", { name: "Vai al contenuto" })
   await expect(link).toBeFocused()
   await page.keyboard.press("Enter")
-  await expect(page.locator("#contenuto")).toBeFocused()
+  // il fuoco va sul titolo della pagina (o sul contenuto se non ce n'è uno), non resta sul link
+  await expect
+    .poll(() =>
+      page.evaluate(() => !!document.activeElement?.closest("#contenuto")),
+    )
+    .toBe(true)
 })
 
 test("gli Appunti si chiudono con Esc (G16)", async ({ page }) => {

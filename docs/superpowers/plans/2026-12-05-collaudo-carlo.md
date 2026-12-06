@@ -7,9 +7,11 @@
 del suo collaudo; correggere i difetti trovati; consegnare al capo una guida per pagina.
 
 **Inventario:** [`2026-12-05-collaudo-carlo-inventario.md`](2026-12-05-collaudo-carlo-inventario.md), generato da
-`checklist.json` (tre fonti: spec e prove, rotte API e lavori, componenti React). Una riga per cosa da provare, con id
+`docs/collaudo/voci.json` (tre fonti: spec e prove, rotte API e lavori, componenti React). Una riga per cosa da provare, con id
 stabile (`PROF-03`): 765 righe in 16 gruppi (29 INVIO, 28 CANC, 7 «promessa non trovata», 15 «solo API»).
-Dati: [`2026-12-05-collaudo-carlo-checklist.json`](2026-12-05-collaudo-carlo-checklist.json) (campo `stato`: «da fare»,
+Dati: voci in `docs/collaudo/voci.json`, esiti nel registro della finestra di collaudo (scritti con
+`scripts/collaudo.py`); [`2026-12-05-collaudo-carlo-checklist.json`](2026-12-05-collaudo-carlo-checklist.json) è
+l'origine storica (campo `stato`: «da fare»,
 «✅», «❌», «⏸», «tolta»; `nota` senza dati personali). Checklist live: pagina claude.ai privata
 https://claude.ai/artifact/NJU4HnSsNbcwPnmF8jmXVX, sorgente
 [`2026-12-05-collaudo-carlo-pagina.html`](2026-12-05-collaudo-carlo-pagina.html) che legge `checklist.json` e
@@ -70,6 +72,11 @@ il capo fa il suo. Valgono anche se la sessione si interrompe:
   `DATABASE_URL=sqlite:///C:/Users/volob/Desktop/SearchJob-collaudo/dati/searchjob.db` (`core/paths.py:10`,
   `core/config.py:35`); porta 8010 per non toccare quella del capo (8000). Si verifica prima che `data/` del repo non
   cambi (data e dimensione di `searchjob.db` prima e dopo il primo avvio).
+- Registro e colonna (finestra di collaudo, F4): la copia parte con `SEARCHJOB_COLLAUDO_DIR=C:\Users\volob\Desktop\SearchJob-collaudo\registro` e
+  `SEARCHJOB_COLLAUDO_COLONNA=carlo`; il server del capo con lo stesso `SEARCHJOB_COLLAUDO_DIR` (la colonna «capo» è
+  quella di serie). Gli esiti si segnano con `py -3 -I scripts/collaudo.py --porta 8010 esito <id> ok|difetto|…`
+  (`--registro` o la variabile per trovare la chiave) e si vedono nella finestra del capo; non più con `stato` nella
+  checklist. La pagina pubblica si genera con `collaudo.py pubblica <cartella>`.
 - Chiave API (decisione di Carlo, 05/12/2026): la regia copia in locale il file della chiave o la cassaforte dalla
   cartella dati vera a quella della copia, senza stamparli né leggerli nel contesto, mai nel repo né negli esiti. Se
   senza la password del capo non si apre, le righe che la usano restano ⏸ e la si chiede al capo con il via.
@@ -97,7 +104,7 @@ L'inventario di oggi è **provvisorio**: il ridisegno cambia pagine, tasti e men
 - Verbale del Monitor (`docs/prove/monitor/2026-12-05-prova-reale.md`): «non provato dal vivo» per scoperta, aziende,
   link, importazione, ripiego, affinità e righe AI; ritardo del contatore fino a 5 secondi. Ognuna diventa una riga
   MON nuova della checklist.
-- Script `scripts/collaudo_inventario.py`: dal `checklist.json` genera l'inventario `.md` (serve a B0).
+- Script `scripts/collaudo_inventario.py`: dal `docs/collaudo/voci.json` genera l'inventario `.md` (serve a B0).
 
 **C0b, alla chiusura di `difetti-p5` e `fonti-mappa-2`** (prima le loro voci sono ancora in file per tappa):
 - `py -3 -I scripts/riunisci_errori.py`.

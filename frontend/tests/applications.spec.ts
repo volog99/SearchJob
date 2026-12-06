@@ -116,24 +116,25 @@ test("stato modificato a mano", async ({ page }) => {
     .toEqual({ status: "offerta" })
 })
 
-test("notifiche lette", async ({ page }) => {
+test("notizie lette dal centro «Avvisi»", async ({ page }) => {
   let read = false
-  await page.route("**/api/v1/profiles/*/notifications*", (route) =>
+  await page.route("**/api/v1/profiles/*/avvisi", (route) =>
     route.fulfill({
-      json: read
-        ? []
-        : [
-            {
-              id: "n1",
-              profile_id: "p",
-              kind: "colloquio",
-              title: "Risposta da Acme: colloquio",
-              body: null,
-              link: "/candidature",
-              read: false,
-              created_at: "2026-11-12T10:00:00Z",
-            },
-          ],
+      json: {
+        da_fare: [],
+        non_lette: read ? 0 : 1,
+        notizie: [
+          {
+            id: "n1",
+            kind: "colloquio",
+            title: "Risposta da Acme: colloquio",
+            body: null,
+            link: "/candidature",
+            read,
+            created_at: "2026-11-12T10:00:00Z",
+          },
+        ],
+      },
     }),
   )
   await page.route("**/api/v1/notifications/n1/read", (route) => {
@@ -141,7 +142,9 @@ test("notifiche lette", async ({ page }) => {
     return route.fulfill({ json: {} })
   })
   await page.goto("/")
-  await page.getByRole("button", { name: "Notifiche (1)" }).click()
+  await page
+    .getByRole("button", { name: "Avvisi, 1 notizia non letta" })
+    .click()
   await page.getByText("Risposta da Acme: colloquio").click()
   await expect.poll(() => read).toBe(true)
 })
@@ -156,7 +159,7 @@ test("impostazioni salvate da sole, «Salvato» dopo la risposta", async ({
     return route.fulfill({
       json: {
         id: 1,
-        score_threshold: 70,
+        score_threshold: 7,
         search_every_hours: 24,
         discovery_every_days: 30,
         followup_days: 10,
@@ -171,7 +174,7 @@ test("impostazioni salvate da sole, «Salvato» dopo la risposta", async ({
   await page.goto("/settings/ricerca")
   await page
     .getByLabel("Soglia di punteggio", { exact: true })
-    .selectOption("80") // valori consigliati in tendina (spec Fase 10 §10.4)
+    .selectOption("8") // valori consigliati in tendina (spec Fase 10 §10.4)
   await expect(page.getByTestId("stato-salvataggio")).toContainText(
     "Salvato alle",
   )
@@ -179,7 +182,7 @@ test("impostazioni salvate da sole, «Salvato» dopo la risposta", async ({
   await page.locator("#campo-followup_days").selectOption("7")
   await expect
     .poll(() => saved)
-    .toMatchObject({ score_threshold: 80, followup_days: 7 })
+    .toMatchObject({ score_threshold: 8, followup_days: 7 })
 })
 
 test("ricerca in corso si aggiorna", async ({ page }) => {

@@ -116,6 +116,10 @@ negli spec e nei piani linkati; qui solo il perché e ciò che resta aperto.
   privacy; scartata la variante «server MCP che scansiona i siti» (doppione della pipeline delle fonti, gira solo quando
   un client AI lo chiama). Prima della spec: ricerca di riuso (SDK MCP ufficiale per Python, server MCP per la ricerca
   di lavoro esistenti, licenze).
+- **SPID, «scarica e importa» (05/12/2026):** scartato il collegamento automatico (serve convenzione AgID da
+  fornitore di servizi; SearchJob non tocca credenziali SPID; nessuna API INPS/SIISL per cittadini). Valida la
+  variante: guida con link ai portali (INPS fascicolo previdenziale/estratto conto, CU, SIISL) e import nei
+  documenti esistenti; export GDPR LinkedIn da verificare. Prima della spec: ricerca di riuso.
 - **Non si fanno:** invio automatico su LinkedIn (vietato dal contratto d'uso); stealth o captcha.
 
 - **05/12/2026, «Errori mai più»:** ogni voce nuova del registro cita un controllo esistente o «[scritta: motivo]»
@@ -129,6 +133,7 @@ negli spec e nei piani linkati; qui solo il perché e ciò che resta aperto.
   per l'amministratore su ciò che SearchJob sta facendo. Limiti scelti: il server MCP resta fuori (processo separato,
   decisione del capo), come gli script a mano e la modalità sviluppo; niente storico (500 voci, si azzera al riavvio);
   non ferma né rilancia lavori.
+- **Confronto visivo automatico (06/12/2026, ricerca notturna di Carlo, da confermare):** `toHaveScreenshot` di Playwright per PR contro main, solo su Linux, con baseline dalla build di main; pixelmatch (ISC, copiato) per app contro prototipo, con % di differenza per pagina. Prima una prova su una pagina per misurare rumore e minuti di CI. Dettagli: `docs/riuso/2026-12-06-confronto-visivo.md`.
 
 ## Domande in sospeso per l'utente
 1. ~~Confronto NuExtract contro il cloud~~ chiusa 05/12/2026: NuExtract predefinito (prova in PR #89).
@@ -157,6 +162,47 @@ Aperte dai difetti della prova P5, tutte chiuse il 05/12/2026:
 ## Riordino grafico: cose aperte (05/12/2026, dopo la PR 96)
 - Voto da 1 a 10 con icone «meteo» (fulmine → sole con stella; soglia 65 = 7): proposta, in attesa dell'ok dell'utente.
 - Togliere InfoJobs (chiuso a fine 2025) da spec, `docs/fonti`, `docs/riuso` e backend: PR a parte.
-- Spec del layout e piano per portare la variante F nell'app vera, con le righe di
-  `docs/design/prototipo/SPEC-DA-AGGIORNARE.md` e `BACKEND-NUOVO.md`.
+- ~~Spec del layout e piano per portare la variante F nell'app vera~~: fatti il 06/12/2026 (spec R0, PR #141;
+  piano `superpowers/plans/2026-12-06-ridisegno-variante-f.md`).
 - Nel registro di Generale del prototipo resta il riferimento a «Profilo dai documenti» (riquadro tolto dall'utente).
+
+## Finestra del collaudo: decisioni e idee rimaste (06/12/2026)
+- Decisioni del 05-06/12: grafica dal Prototipo del capo; registro condiviso e una colonna per server; `.env` mai
+  toccato dagli agenti; critico indipendente della UI prima di unire F3 e F4.
+- Idee non applicate dal critico di F3 (da riprendere se la fase B le chiede, dettagli in `design/migliorie/collaudo.md`):
+  tasti 1-5 e Ctrl+Invio per l'esito; Monitor con limite «Mostra tutte»; celle cliccabili fuori dall'ordine del Tab
+  (con test di tastiera); `aria-label` della riga senza gli esiti e clic sul gruppo con filtro attivo (da provare con un
+  lettore di schermo vero).
+- Dalla prova reale: Ctrl+V e Win+Maiusc+S non provati con gli appunti veri di Windows; lo zip di `copia` contiene
+  `esiti.jsonl` con note e titoli (resta in locale): decidere se va bene; Esc con il modulo aperto non torna all'elenco
+  (assunto voluto).
+
+## Modo di lavorare di Carlo: decisioni del capo (06/12/2026)
+- «Buonanotte Carlo» avvia la modalità notte; «Buongiorno Carlo» la chiude con un artefatto di riepilogo.
+- Ordine di notte: lavoro pianificato, poi lavori necessari, poi ricerche online mirate (risultati in `riuso/` con
+  verdetto «vale la pena?»).
+- Funzioni nuove ammesse, con le 6 fasi. Di notte l'ok su idea e spec lo dà Carlo, segnato «ok di Carlo in modalità
+  notte, da confermare»; il capo lo rivede al mattino.
+- A ogni tappa un critico indipendente verifica che sia «il meglio ottenibile». Le migliorie sul prototipo vanno in
+  `design/migliorie/<tappa>.md` (anche i suggerimenti scartati, con il motivo), poi riunite in `design/migliorie.md`.
+- Consumi di token e soglie sotto controllo, con rimedio immediato.
+
+## Firma dell'autore: piano in attesa (06/12/2026)
+Richiesta del capo: il suo nome, in chiaro e nascosto, in ogni file, perché nessuno possa copiare SearchJob e
+sostituire il nome del creatore. Il capo ha detto: «salvalo, lo riprendiamo in futuro perfezionandolo prima di
+eseguirlo». Per ora è solo un'idea: niente spec né esecuzione. Il nome completo non si scrive nel repo finché il
+capo non lo decide, perché diventerebbe pubblico per sempre.
+- **Limite onesto:** in un repo pubblico ogni segno si può togliere; la protezione vera è legale e di prova, non
+  tecnica.
+- **Strati proposti da Carlo:**
+  1. intestazione REUSE/SPDX (`SPDX-FileCopyrightText`, `SPDX-License-Identifier: AGPL-3.0-or-later`) in ogni file,
+     più `AUTHORS`, README e campo autore dei file di configurazione;
+  2. «Ideato e creato da …» nella pagina Informazioni dell'app;
+  3. clausola AGPL-3.0 §7(b), che obbliga a conservare l'attribuzione all'autore;
+  4. prova con data certa: commit firmati, Software Heritage, OpenTimestamps sui rilasci;
+  5. impronte nascoste (nome nell'app costruita, filigrana invisibile in icone e logo, poche stringhe-spia); scartati
+     i caratteri invisibili nel codice, che rompono lint e test e si trovano subito;
+  6. controllo in CI che fa fallire la PR se un file nuovo è senza firma.
+- **Quando:** dopo R10 del ridisegno e prima del collaudo, con una PR fatta da uno script (tocca tutti i file).
+- **Prima di eseguire:** ricerca di riuso con fonti (§7(b), REUSE, Software Heritage, OpenTimestamps), poi spec da
+  far approvare al capo.

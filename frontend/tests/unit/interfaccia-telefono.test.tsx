@@ -43,7 +43,7 @@ function* tsxFiles(dir: string): Generator<string> {
 
 const LONG = "Mario Finti — Magazzino e logistica (profilo completo di prova)"
 
-describe("selettore del profilo nella barra in alto", () => {
+describe("selettore del profilo in fondo alla barra laterale", () => {
   test("nome lungo: troncato con ellissi e intero nel title", () => {
     const html = renderToStaticMarkup(
       <ProfileSelect
@@ -56,8 +56,9 @@ describe("selettore del profilo nella barra in alto", () => {
     expect(html).toMatch(/<select[^>]*class="[^"]*\btruncate\b/)
     expect(html).toMatch(/<select[^>]*class="[^"]*\bmin-w-0\b/)
     expect(html).toMatch(/<label[^>]*class="[^"]*\bmin-w-0\b/)
-    // la parola «Profilo» si nasconde sugli schermi stretti
-    expect(html).toMatch(/<span class="[^"]*\bhidden\b[^"]*sm:inline/)
+    // con la barra a icone resta il solo tondino con le iniziali: il nome si fa trasparente, il selettore resta
+    expect(html).toContain("group-data-[collapsible=icon]:text-transparent")
+    expect(html).toContain("MF")
   })
 
   test("nome vuoto o assente: nessun errore e un'etichetta leggibile", () => {

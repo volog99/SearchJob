@@ -5,6 +5,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from searchjob.api.deps import AdminUser, CurrentUser, SessionDep
 from searchjob.catalog.portals import portal_ids
+from searchjob.jobs.levels import CRITERIA_KEYS, RELIABILITY_KEYS, check_levels
 from searchjob.settings.models import AppSettings
 from searchjob.settings.sections import reset_section
 from searchjob.settings.service import get_settings, update_settings
@@ -14,7 +15,7 @@ Positive = Annotated[int, Field(ge=1)]
 
 
 class AppSettingsIn(BaseModel):
-    score_threshold: Annotated[int, Field(ge=0, le=100)] | None = None
+    score_threshold: Annotated[int, Field(ge=1, le=10)] | None = None  # voto da 1 a 10
     search_every_hours: Positive | None = None
     discovery_every_days: Positive | None = None
     followup_days: Positive | None = None
@@ -23,6 +24,11 @@ class AppSettingsIn(BaseModel):
     rendered_pages_per_run: Annotated[int, Field(ge=0, le=200)] | None = None  # pagine col browser: 0 = spento
     daily_apply_cap: Positive | None = None
     min_apply_score: Annotated[int, Field(ge=0, le=100)] | None = None
+    auto_apply: bool | None = None  # «Da solo»
+    auto_apply_daily_cap: Annotated[int, Field(ge=1, le=20)] | None = None
+    auto_apply_min_vote: Annotated[int, Field(ge=1, le=10)] | None = None
+    criteria_levels: dict[str, int] | None = None  # criterio → livello 0-3 (si unisce la voce inviata)
+    reliability_levels: dict[str, int] | None = None
     portals: dict[str, bool] | None = None
     notify_above_threshold: bool | None = None
     multi_user: bool | None = None
@@ -77,6 +83,16 @@ class AppSettingsIn(BaseModel):
         if not value.startswith(("http://", "https://")):
             raise ValueError("Indirizzo del server dei percorsi: deve iniziare con http:// o https://")
         return value
+
+    @field_validator("criteria_levels")
+    @classmethod
+    def _criteria(cls, value: dict[str, int] | None) -> dict[str, int] | None:
+        return check_levels(value, CRITERIA_KEYS)
+
+    @field_validator("reliability_levels")
+    @classmethod
+    def _reliability(cls, value: dict[str, int] | None) -> dict[str, int] | None:
+        return check_levels(value, RELIABILITY_KEYS)
 
     @field_validator("portals")
     @classmethod

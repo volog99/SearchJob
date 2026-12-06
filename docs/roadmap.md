@@ -26,6 +26,9 @@ Com'è fatto il sistema: [`architettura.md`](architettura.md). Regole: [`../AGEN
 - **Collaudo di Carlo (05/12/2026):** preparazione chiusa (PR #125, #130, #133 e la PR di chiusura C0b); la fase B
   (collaudo vero sulla copia separata) aspetta il via del capo, con B0 come primo passo
   ([piano](superpowers/plans/2026-12-05-collaudo-carlo.md)).
+- **Finestra del collaudo (06/12/2026):** blocco finito (F1-F4, PR #136, #140, #144, #145; prova reale ✓ senza
+  difetti). La finestra `/collaudo` è pronta per la fase B del collaudo
+  ([piano](superpowers/plans/2026-12-05-finestra-collaudo.md), [retrospettiva](ottimizzazione/finestra-collaudo.md)).
 - **Ultimo intervento:**
   - Difetti della prova P5 (05/12/2026), D1–D10 uniti:
     - D1 (#101): i valori dei campi etichettati dei documenti d'identità tolti prima del cloud (`strip_identity`);
@@ -172,8 +175,10 @@ Com'è fatto il sistema: [`architettura.md`](architettura.md). Regole: [`../AGEN
   diventa una voce di `ottimizzazione/errori.md` e una PR. L'utente annota anche i cambiamenti e i miglioramenti
   che vuole.
 - [x] **Riordino del layout (PR 96, 05/12/2026):** riordino grafico in variante F e prototipo cliccabile completati
-  in [`design/prototipo/`](design/prototipo/README.md), con critiche e correzioni. Prossimo passo: spec del layout e
-  piano per portarlo nell'app (voci aperte nel [quaderno](idee/quaderno.md), «Riordino grafico»).
+  in [`design/prototipo/`](design/prototipo/README.md), con critiche e correzioni.
+- [ ] **Ridisegno variante F nell'app vera (06/12/2026):** spec R0 approvato dal capo (PR #141,
+  [spec](superpowers/specs/2026-12-05-ridisegno-variante-f.md)); [piano](superpowers/plans/2026-12-06-ridisegno-variante-f.md)
+  con le tappe R1→R2→R3→R4, poi R5/R6/R7 in parallelo, poi R8/R9 in parallelo, infine R10. Prossimo passo: R1.
 - [ ] **Poi si riprende il piano:** dopo la prova reale, i cambiamenti e i miglioramenti annotati dall'utente
   diventano voci del piano o PR, con il flusso a sei fasi.
 - [ ] **Prossimo passo dichiarato (05/12/2026), dopo la prova dell'utente dei provider AI liberi:** riprendere le

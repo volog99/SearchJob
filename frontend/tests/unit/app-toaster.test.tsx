@@ -38,6 +38,13 @@ describe("AppToaster", () => {
     view.unmount()
   })
 
+  test("nella finestra del collaudo no: gli errori stanno dove nascono", async () => {
+    const view = mount(<AppToaster router={at("/collaudo")} />)
+    await flush()
+    expect(toaster()).toBeNull()
+    view.unmount()
+  })
+
   test("se la finestra lascia il monitor tornano", async () => {
     const router = at("/monitor")
     const view = mount(<AppToaster router={router} />)

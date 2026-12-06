@@ -80,9 +80,9 @@ def test_raise_threshold_apply_and_revert(db: Session, profile: Profile) -> None
     _apps(db, profile, 20, positive=10, score=85)
     before = get_settings(db).score_threshold
     [prop] = [p for p in generate(db, profile, now=NOW) if p.kind == "soglia"]
-    assert prop.evidence["fascia"] == "70–79" and prop.new_value == {"score_threshold": 80}
+    assert prop.evidence["fascia"] == "70–79" and prop.new_value == {"score_threshold": 8}
     apply(db, prop)
-    assert get_settings(db).score_threshold == 80
+    assert get_settings(db).score_threshold == 8
     revert(db, prop)
     assert get_settings(db).score_threshold == before
 

@@ -5,6 +5,19 @@ import logging
 from collections.abc import Iterable
 from typing import Any
 
+# voto 1-10 e livelli dei criteri: funzioni pure senza dipendenze, usate da impostazioni, Pannello e proposte
+from searchjob.jobs.levels import default_criteria_levels, default_reliability_levels
+from searchjob.jobs.vote import min_score_for_vote, vote_distribution, vote_from_score
+
+__all__ = [
+    "default_criteria_levels",
+    "default_reliability_levels",
+    "delete_raw_data",
+    "min_score_for_vote",
+    "vote_distribution",
+    "vote_from_score",
+]
+
 log = logging.getLogger(__name__)
 
 

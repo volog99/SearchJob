@@ -1,6 +1,8 @@
 // Pagina Annunci (grafica 2026-11-10 §6): testata con riepilogo e azioni, linguette Annunci/Fonti, «Ricerca in
 // corso» in cima, filtri con conteggi, elenco compatto a sinistra (7/12) e dettaglio a destra (5/12) da lg.
+import { Plus } from "lucide-react"
 import {
+  Fragment,
   lazy,
   type ReactNode,
   Suspense,
@@ -17,8 +19,10 @@ import type { TaskState } from "@/components/Tasks/TaskProgress"
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
+import { useBreadcrumbs } from "@/lib/breadcrumbs"
 import { serverDate } from "@/lib/dates"
 import { type JobFilters as Filters, matchesFilters } from "@/lib/jobFilters"
+import { voteFromScore } from "@/lib/vote"
 import AddJobDialog from "./AddJobDialog"
 import { splitDiscarded } from "./discarded"
 import JobDetailPanel from "./JobDetailPanel"
@@ -27,8 +31,9 @@ import JobFilters, {
   type Filter,
   filterPredicate,
 } from "./JobFilters"
-import JobRow from "./JobRow"
+import JobRow, { type Posting } from "./JobRow"
 import SearchButton from "./SearchButton"
+import SearchDetails from "./SearchDetails"
 import SearchStatus from "./SearchStatus"
 import SearchSummary from "./SearchSummary"
 
@@ -45,16 +50,31 @@ export type JobsViewProps = {
   giorni?: number
   search: {
     running: boolean
-    task: TaskState | null
+    task: (TaskState & { run_after?: string | null }) | null
     last?: SearchRun | null
     onStart: () => void
+    /** «Ferma», «Rimanda di un'ora» e «Parti ora» (F15). */
+    controls?: {
+      onStop: () => void
+      onPostpone: () => void
+      onRunNow: () => void
+      busy?: boolean
+    }
   }
   sources: { active: number; toFix: number }
   sourcesPanel: ReactNode
   completeness?: ReactNode
   /** Filtri della barra (testo, luogo, tragitto, remoto, stipendio, punteggio, fonte) e la barra stessa. */
   filters?: Filters
+  /** «Cerca» e «Filtri», sulla riga delle linguette. */
   filtersBar?: ReactNode
+  /** Chip dei filtri attivi, sotto la riga delle linguette (nessuna riga se vuoti). */
+  chipsBar?: ReactNode
+  /** «Le mie ricerche», in testata. */
+  headerMenu?: ReactNode
+  /** «Nuova ricerca»: la finestra e il pulsante che la apre (R5). */
+  newSearchDialog?: ReactNode
+  onNewSearch?: () => void
   /** «Confronta (N)»: apre il confronto con gli annunci scelti (al massimo 3). */
   onCompare?: (ids: string[]) => void
   onExport?: (fmt: "xlsx" | "csv") => void
@@ -91,6 +111,26 @@ function ViewSwitch({
   )
 }
 
+function OrderSelect({
+  order,
+  onChange,
+}: {
+  order: Order
+  onChange: (o: Order) => void
+}) {
+  return (
+    <select
+      aria-label="Ordine"
+      value={order}
+      onChange={(e) => onChange(e.target.value as Order)}
+      className="bg-card border-border-strong text-foreground h-8 w-44 rounded-[7px] border px-2 text-sm"
+    >
+      <option value="migliori">Ordine: migliori</option>
+      <option value="casa">Migliori vicino a casa</option>
+    </select>
+  )
+}
+
 const ROW_SELECTOR = "[data-testid=riga-annuncio] button[aria-pressed]"
 
 function LoadingRows() {
@@ -111,9 +151,26 @@ function LoadingRows() {
 
 export const MAX_COMPARE = 3
 
+export type Order = "migliori" | "casa"
+
+const belowThreshold = (j: JobWithMatch, threshold: number) =>
+  (j.match?.score ?? 0) < threshold
+
+/** «Migliori»: come arriva dal server (per punteggio). «Migliori vicino a casa»: punteggio − 1 per minuto oltre i 15
+ * (F9), calcolato dal server in `home_score`; a pari valore resta l'ordine per punteggio. */
+export function sortJobs(jobs: JobWithMatch[], order: Order): JobWithMatch[] {
+  if (order === "migliori") return jobs
+  const value = (j: JobWithMatch) => j.home_score ?? j.match?.score ?? -1
+  return [...jobs].sort(
+    (a, b) =>
+      value(b) - value(a) || (b.match?.score ?? -1) - (a.match?.score ?? -1),
+  )
+}
+
 export default function JobsView(p: JobsViewProps) {
   const [tab, setTab] = useState<"annunci" | "fonti">("annunci")
   const [view, setView] = useState<"elenco" | "mappa">("elenco")
+  const [order, setOrder] = useState<Order>("migliori")
   const [filter, setFilterState] = useState<Filter>(
     (FILTER_NAMES as readonly string[]).includes(p.filter ?? "")
       ? (p.filter as Filter)
@@ -187,8 +244,18 @@ export default function JobsView(p: JobsViewProps) {
           ).length,
     ]),
   ) as Record<Filter, number>
-  const visible = shown.filter(filterPredicate(filter, p.threshold))
+  const thresholdVote = voteFromScore(p.threshold)
+  const visible = sortJobs(
+    shown.filter(filterPredicate(filter, p.threshold)),
+    order,
+  )
   const selected = visible.find((j) => j.job.id === selectedId) ?? null
+  useBreadcrumbs([
+    { label: "Annunci", to: "/annunci" },
+    ...(selected
+      ? [{ label: (selected.job.data as Posting).title ?? "Annuncio" }]
+      : []),
+  ])
 
   const select = useCallback(
     (id: string) => setSelectedId(id || null),
@@ -223,12 +290,32 @@ export default function JobsView(p: JobsViewProps) {
   const empty = !p.loading && !p.error && usable.length === 0
 
   return (
-    <div className="flex flex-col">
+    <div className="flex flex-col text-sm">
       <PageHeader
+        className="mb-3 gap-2"
+        compact
         title="Annunci"
         subtitle={<SearchSummary run={p.search.last} />}
         actions={
           <>
+            {p.search.running && (
+              <SearchDetails
+                task={p.search.task}
+                run={p.search.last}
+                controls={
+                  p.search.controls
+                    ? { profileId: p.profileId, ...p.search.controls }
+                    : undefined
+                }
+              />
+            )}
+            {p.headerMenu}
+            {p.onNewSearch && (
+              <Button variant="outline" onClick={p.onNewSearch}>
+                <Plus className="size-4" aria-hidden="true" />
+                Nuova ricerca
+              </Button>
+            )}
             <AddJobDialog profileId={p.profileId} />
             <SearchButton
               running={p.search.running}
@@ -237,46 +324,61 @@ export default function JobsView(p: JobsViewProps) {
           </>
         }
         tabs={
-          <Tabs
-            variant="underline"
-            value={tab}
-            onValueChange={(v) => setTab(v as typeof tab)}
-          >
-            <TabsList>
-              <TabsTrigger value="annunci">Annunci</TabsTrigger>
-              <TabsTrigger value="fonti">
-                Fonti · {p.sources.active} attive
-                {p.sources.toFix > 0 && (
-                  <span
-                    className="ml-1 inline-block size-2 rounded-full bg-destructive"
-                    role="img"
-                    aria-label={`${p.sources.toFix} da sistemare`}
-                  />
-                )}
-              </TabsTrigger>
-            </TabsList>
-          </Tabs>
+          <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+            <Tabs
+              variant="underline"
+              value={tab}
+              onValueChange={(v) => setTab(v as typeof tab)}
+            >
+              <TabsList>
+                <TabsTrigger value="annunci">Annunci</TabsTrigger>
+                <TabsTrigger value="fonti">
+                  Fonti · {p.sources.active} attive
+                  {p.sources.toFix > 0 && (
+                    <span
+                      className="ml-1 inline-block size-2 rounded-full bg-destructive"
+                      role="img"
+                      aria-label={`${p.sources.toFix} da sistemare`}
+                    />
+                  )}
+                </TabsTrigger>
+              </TabsList>
+            </Tabs>
+            {tab === "annunci" && (
+              <span className="flex flex-wrap items-center gap-2">
+                {p.filtersBar}
+              </span>
+            )}
+          </div>
         }
       />
       {tab === "fonti" ? (
         p.sourcesPanel
       ) : (
-        <div className="flex flex-col gap-4">
-          {p.completeness}
-          {p.filtersBar}
+        <div className="flex flex-col gap-3">
           {p.search.running && (
-            <SearchStatus task={p.search.task} run={p.search.last} />
+            <SearchStatus
+              task={p.search.task}
+              run={p.search.last}
+              controls={
+                p.search.controls
+                  ? { profileId: p.profileId, ...p.search.controls }
+                  : undefined
+              }
+            />
           )}
           {p.error ? (
             <PageError what="gli annunci" error={p.error} onRetry={p.onRetry} />
           ) : empty ? (
             <>
+              {p.completeness}
               <JobFilters
                 filter={filter}
                 counts={counts}
                 onChange={setFilter}
                 onExport={p.onExport}
               />
+              {p.chipsBar}
               <EmptyState
                 title="Nessun annuncio ancora."
                 description="Premi «Avvia ricerca» o aggiungi un annuncio che hai trovato."
@@ -290,8 +392,10 @@ export default function JobsView(p: JobsViewProps) {
                 onChange={setFilter}
                 onExport={p.onExport}
               >
+                <OrderSelect order={order} onChange={setOrder} />
                 <ViewSwitch view={view} onChange={setView} />
               </JobFilters>
+              {p.chipsBar}
               <div className="grid gap-4 lg:grid-cols-12">
                 <div className="min-w-0 lg:col-span-7">
                   {view === "mappa" ? (
@@ -323,24 +427,38 @@ export default function JobsView(p: JobsViewProps) {
                       ref={listRef}
                       aria-label="Annunci"
                       onKeyDown={onKeyDown}
-                      className="divide-y divide-row-divider rounded-[10px] border bg-card lg:max-h-[calc(100dvh-280px)] lg:overflow-y-auto animate-list-in"
+                      className="divide-y divide-row-divider rounded-[10px] border bg-card lg:max-h-[calc(100dvh-300px)] lg:overflow-y-auto animate-list-in"
                     >
-                      {visible.map((item) => (
-                        <JobRow
-                          key={item.job.id}
-                          item={item}
-                          threshold={p.threshold}
-                          selected={item.job.id === selectedId}
-                          applied={sent.get(item.job.id ?? "")}
-                          onSelect={select}
-                          compared={compare.includes(item.job.id ?? "")}
-                          onCompare={p.onCompare ? toggleCompare : undefined}
-                        />
+                      {visible.map((item, i) => (
+                        <Fragment key={item.job.id}>
+                          {order === "migliori" &&
+                            filter !== "Scartati" &&
+                            belowThreshold(item, p.threshold) &&
+                            i > 0 &&
+                            !belowThreshold(visible[i - 1], p.threshold) && (
+                              <li
+                                data-testid="separatore-soglia"
+                                className="bg-surface-2 text-muted-foreground px-3 py-1.5 text-xs font-medium"
+                              >
+                                Sotto il voto {thresholdVote}
+                              </li>
+                            )}
+                          <JobRow
+                            item={item}
+                            selected={item.job.id === selectedId}
+                            applied={sent.get(item.job.id ?? "")}
+                            onSelect={select}
+                            compared={compare.includes(item.job.id ?? "")}
+                            onCompare={p.onCompare ? toggleCompare : undefined}
+                            homeOrder={order === "casa"}
+                          />
+                        </Fragment>
                       ))}
                     </ul>
                   )}
                 </div>
                 <div className="min-w-0 lg:col-span-5">
+                  {!selected && p.completeness}
                   <JobDetailPanel
                     item={selected}
                     profileId={p.profileId}
@@ -355,6 +473,7 @@ export default function JobsView(p: JobsViewProps) {
           )}
         </div>
       )}
+      {p.newSearchDialog}
       {p.onCompare && compare.length > 0 && (
         <section
           aria-label="Confronto"

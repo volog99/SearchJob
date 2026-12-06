@@ -12,17 +12,26 @@ import { Toaster as Sonner, type ToasterProps } from "sonner"
 
 // La X degli avvisi è da 20px (stile di sonner, fuori dai layer): sul telefono va a 40px con `!`.
 export const toastOptions = {
-  classNames: { closeButton: "touch:size-10!" },
+  // avviso neutro come nel prototipo (`.toast`): il tono lo dà solo l'icona, mai lo sfondo
+  classNames: {
+    closeButton: "touch:size-10!",
+    actionButton: "h-8! px-3! touch:h-10!", // «Annulla» da 32 px (sonner lo fa da 24: al limite di WCAG 2.2)
+    success: "[&_[data-icon]]:text-success",
+    error: "[&_[data-icon]]:text-destructive",
+    warning: "[&_[data-icon]]:text-warning",
+    info: "[&_[data-icon]]:text-info",
+  },
 } satisfies ToasterProps["toastOptions"]
 
 const Toaster = ({ ...props }: ToasterProps) => {
-  // solo tema scuro; sul telefono gli avvisi stanno in alto, sotto il pollice che scrive
+  // solo tema scuro; in basso al centro, sul telefono in alto (sotto il pollice che scrive)
   const mobile = useIsMobile()
 
   return (
     <Sonner
       theme="dark"
-      position={mobile ? "top-center" : "bottom-right"}
+      position={mobile ? "top-center" : "bottom-center"}
+      offset={{ bottom: 36 }} // sopra la barra di stato (prototipo `.toasts`)
       className="toaster group"
       toastOptions={toastOptions}
       icons={{

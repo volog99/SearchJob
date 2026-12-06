@@ -13,6 +13,7 @@ import { Input } from "@/components/ui/input"
 import { Progress } from "@/components/ui/progress"
 import { useDebounced } from "@/hooks/useDebounced"
 import { downloadDocument as download } from "@/lib/download"
+import { usePendingDeletes } from "@/lib/pendingDelete"
 import { profileKey } from "@/lib/queryKeys"
 import DeleteDocumentDialog from "./DeleteDocumentDialog"
 import DocumentPreview, { type PreviewDoc } from "./DocumentPreview"
@@ -54,6 +55,14 @@ export default function Archive({ profileId }: { profileId: string }) {
         ? 1000
         : poll,
   })
+  // i documenti in attesa di cancellazione (con Annulla) spariscono subito dall'elenco
+  const pending = usePendingDeletes()
+  const groups = (data ?? [])
+    .map((g) => ({
+      ...g,
+      documents: g.documents.filter((d) => !pending.has(d.id)),
+    }))
+    .filter((g) => g.documents.length > 0)
   return (
     <Card>
       <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2">
@@ -77,7 +86,7 @@ export default function Archive({ profileId }: { profileId: string }) {
           value={q}
           onChange={(e) => setQ(e.target.value)}
         />
-        {(data ?? []).map((group) => (
+        {groups.map((group) => (
           <div key={group.category}>
             <h3 className="mb-1 text-xs font-semibold uppercase text-muted-foreground">
               {CATEGORY[group.category] ?? group.category}
@@ -116,7 +125,9 @@ export default function Archive({ profileId }: { profileId: string }) {
                       className="flex flex-wrap items-center gap-x-2 text-xs text-muted-foreground"
                       data-testid="documento-illeggibile"
                     >
-                      Non riesco a leggere il testo di questo file.
+                      {(d.ocr_confidence ?? 0) > 0
+                        ? `Ho letto solo il ${Math.round(d.ocr_confidence ?? 0)}% del testo di questo file: una foto più nitida, dritta e con luce uniforme aiuta.`
+                        : "Non riesco a leggere il testo di questo file."}
                       <button
                         type="button"
                         className="text-primary hover:underline touch:min-h-10"

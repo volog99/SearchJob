@@ -96,11 +96,14 @@ test("scheda Fonti: cerca, impara con conferma del costo e aggiungi a mano", asy
   await page.route("**/api/v1/sources/reviews/*", (r) =>
     r.fulfill({ json: [] }),
   )
+  // le Preferenze devono essere arrivate prima di scrivere (su Windows lento arrivavano dopo)
+  const prefsLoaded = page.waitForResponse("**/api/v1/profiles/*/preferences")
   await page.goto("/annunci")
   await page.getByRole("tab", { name: /Fonti/ }).click()
   const tab = page.getByTestId("scheda-fonti")
   await expect(tab).toContainText("Da sistemare")
   await expect(tab).toContainText("inserisci la chiave API")
+  await prefsLoaded
   await tab.getByLabel("Mansioni (dalle Preferenze)").fill("Carrellista")
   await tab.getByLabel("Zona").fill("Brescia")
   await tab.getByRole("button", { name: "Cerca nuove fonti" }).click()
@@ -187,7 +190,8 @@ test("download degli annunci in Excel", async ({ page }) => {
   )
   await page.goto("/annunci")
   const download = page.waitForEvent("download")
-  await page.getByRole("button", { name: "Scarica Excel" }).click()
+  await page.getByRole("button", { name: "Scarica", exact: true }).click()
+  await page.getByRole("menuitem", { name: "Scarica Excel" }).click()
   expect((await download).suggestedFilename()).toBe("annunci.xlsx")
 })
 

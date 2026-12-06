@@ -8,7 +8,7 @@ test("studio CV: anteprima, sezioni, salvataggio e punteggio ATS", async ({
   page,
 }) => {
   await newProfile(page, `Studio ${Date.now()}`)
-  await page.getByRole("link", { name: "Crea CV" }).click()
+  await page.getByRole("link", { name: "CV", exact: true }).click()
   await expect(page.getByRole("heading", { name: "Crea CV" })).toBeVisible()
   const preview = page.frameLocator('[data-testid="anteprima-cv"]')
   await page.getByLabel("Titolo", { exact: true }).fill("Carrellista")
@@ -42,6 +42,7 @@ test("studio CV: anteprima, sezioni, salvataggio e punteggio ATS", async ({
   await expect(page.getByTestId("stato-salvataggio")).toContainText(
     "Salvato alle",
   )
+  await page.getByRole("tab", { name: "Filtri online (ATS)" }).click()
   await page.getByLabel("Confronta con un annuncio").selectOption("__testo__")
   await page
     .getByLabel("Testo dell'annuncio")
@@ -133,6 +134,7 @@ test("rafforza il CV con le domande e «Lo so fare» dal controllo ATS", async (
   expect(accepted).toBe(true)
   await dialog.getByRole("button", { name: "Chiudi" }).first().click()
   // «Lo so fare» su una parola mancante, con il backend vero
+  await page.getByRole("tab", { name: "Filtri online (ATS)" }).click()
   await page.getByLabel("Confronta con un annuncio").selectOption("__testo__")
   await page
     .getByLabel("Testo dell'annuncio")

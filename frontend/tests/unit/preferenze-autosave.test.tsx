@@ -189,8 +189,9 @@ describe("Preferenze: bozza con salvataggio automatico", () => {
 
 describe("Preferenze: pagina", () => {
   const page = source("routes/_layout/preferenze.tsx")
-  test("larghezza di lettura 760 px, azioni condivise, nessun «Salva»", () => {
-    expect(page).toContain("max-w-[760px]")
+  test("due colonne dal prototipo (R7), azioni condivise, nessun «Salva»", () => {
+    expect(page).toContain("xl:grid-cols-2")
+    expect(page).not.toContain("max-w-[760px]")
     expect(page).not.toContain("max-w-4xl")
     expect(page).toContain("<PrefsActions")
     expect(page).toContain("usePrefsDraft")
