@@ -178,11 +178,6 @@ export default function ApplicationsPage({
         }
         actions={
           <>
-            <Button asChild variant="ghost">
-              <Link to="/obblighi" hash="registro">
-                Registro delle attività
-              </Link>
-            </Button>
             <Button asChild variant="outline">
               <Link to="/annunci">Candidati da un annuncio</Link>
             </Button>
@@ -208,15 +203,24 @@ export default function ApplicationsPage({
                 ))}
               </TabsList>
             </Tabs>
-            <Tabs
-              value={view}
-              onValueChange={(v) => onView(v as ApplicationsView)}
-            >
-              <TabsList aria-label="Vista delle candidature">
-                <TabsTrigger value="elenco">Elenco</TabsTrigger>
-                <TabsTrigger value="bacheca">Bacheca</TabsTrigger>
-              </TabsList>
-            </Tabs>
+            <div className="flex flex-wrap items-center gap-3">
+              <Link
+                to="/obblighi"
+                hash="registro"
+                className="text-foreground-secondary hover:text-foreground text-sm underline underline-offset-4"
+              >
+                Registro delle attività
+              </Link>
+              <Tabs
+                value={view}
+                onValueChange={(v) => onView(v as ApplicationsView)}
+              >
+                <TabsList aria-label="Vista delle candidature">
+                  <TabsTrigger value="elenco">Elenco</TabsTrigger>
+                  <TabsTrigger value="bacheca">Bacheca</TabsTrigger>
+                </TabsList>
+              </Tabs>
+            </div>
           </div>
         }
       />

@@ -248,7 +248,7 @@ export default function ApplicationPane({
           <ol className="mt-2 grid gap-2">
             {[...(events.data ?? [])].reverse().map((e) => (
               <li key={e.id} className="flex items-start gap-3">
-                <span className="w-24 flex-none font-mono text-[13px] text-muted-foreground">
+                <span className="w-28 flex-none whitespace-nowrap font-mono text-[13px] text-muted-foreground">
                   {formatShort(e.created_at)}
                 </span>
                 <span>

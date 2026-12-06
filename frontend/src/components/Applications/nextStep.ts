@@ -66,7 +66,11 @@ export function nextStepLines(
   )
   const interview = app.interview_at ? new Date(app.interview_at) : null
   if (interview && interview.getTime() >= now.getTime())
-    return { when: formatShort(app.interview_at as string), what, urgent }
+    return {
+      when: formatShort(app.interview_at as string),
+      what: nextStep({ ...app, interview_at: null }, now), // la data è già sopra: sotto, cosa fare
+      urgent,
+    }
   if (["rifiutata", "ritirata"].includes(app.status))
     return { when: "—", what, urgent }
   if (app.sent_at && app.status === "inviata") {
