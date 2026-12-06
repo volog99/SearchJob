@@ -1893,6 +1893,36 @@ export type CleanupReport = {
 };
 
 /**
+ * CloudCall
+ */
+export type CloudCall = {
+    /**
+     * At
+     */
+    at: string;
+    /**
+     * Destination
+     */
+    destination: string;
+    /**
+     * What
+     */
+    what: string;
+    /**
+     * Subject
+     */
+    subject: string;
+    /**
+     * Pii Count
+     */
+    pii_count: number;
+    /**
+     * Ok
+     */
+    ok: boolean;
+};
+
+/**
  * CollaudoAttempt
  *
  * Una riga di `esiti.jsonl`: il numero di prova è unico per voce (tutte e due le colonne).
@@ -11368,6 +11398,24 @@ export type aiActivateRoleConfigResponses = {
 };
 
 export type aiActivateRoleConfigResponse = aiActivateRoleConfigResponses[keyof aiActivateRoleConfigResponses];
+
+export type aiCloudLogData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/ai/cloud-log';
+};
+
+export type aiCloudLogResponses = {
+    /**
+     * Response Ai-Cloud Log
+     *
+     * Successful Response
+     */
+    200: Array<CloudCall>;
+};
+
+export type aiCloudLogResponse = aiCloudLogResponses[keyof aiCloudLogResponses];
 
 export type appSettingsReadAppSettingsData = {
     body?: never;
