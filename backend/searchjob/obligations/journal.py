@@ -11,7 +11,7 @@ from typing import Any
 from pydantic import BaseModel
 from sqlmodel import Session, col, select
 
-from searchjob.applications import outside
+from searchjob.applications import outside_channel_label
 from searchjob.applications.models import Application, ApplicationEvent
 from searchjob.core import clock
 from searchjob.courses.models import CourseTaken
@@ -54,7 +54,7 @@ def journal(session: Session, profile: Any, start: date, end: date, saved_jobs: 
         data = (jobs[a.job_id].data if a.job_id in jobs else None) or {}
         who = data.get("company") or data.get("title") or "Azienda non indicata"
         if (d := _day(a.sent_at)) and start <= d <= end:
-            if label := outside.channel_label(a.channel):  # fatta fuori da SearchJob, segnata dall'utente
+            if label := outside_channel_label(a.channel):  # fatta fuori da SearchJob, segnata dall'utente
                 rows.append(JournalRow(day=d, kind="Candidatura fatta fuori", who=who, channel=label,
                                        outcome="segnata da te", link=data.get("url")))
             else:
