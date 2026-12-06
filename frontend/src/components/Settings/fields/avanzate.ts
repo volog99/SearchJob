@@ -12,6 +12,14 @@ export const AVANZATE_FIELDS: FieldDef[] = [
     ["sviluppatore", "agente"],
   ),
   c(
+    "connettori",
+    "avanzate",
+    "Connettori",
+    "Connettori e plugin",
+    "Servizi collegati e plugin installati.",
+    ["plugin", "mcp", "calendario", "drive"],
+  ),
+  c(
     "utenti",
     "avanzate",
     "Utenti",

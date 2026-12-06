@@ -23,6 +23,14 @@ class Guard(NamedTuple):
 
 
 GUARDS = [
+    Guard("R9b", "searchjob/api/routes/ai_cloud_log.py", "where(Profile.owner_id == user.id)",
+          "where(Profile.owner_id.is_not(None))",
+          "tests/ai/test_cloud_log.py::test_each_user_sees_only_the_sends_of_their_own_profiles"),
+    Guard("R9b", "searchjob/core/logs.py", "h.setFormatter(ScrubbedConsole(h.formatter or logging.Formatter()))",
+          "h.setFormatter(h.formatter or logging.Formatter())",
+          "tests/core/test_logs.py::test_console_handlers_of_uvicorn_never_print_a_key"),
+    Guard("R9b", "searchjob/settings/changes.py", "if key in INTERNAL_FIELDS or key not in SECTION_OF:", "if False:",
+          "tests/settings/test_changes.py::test_import_skips_internal_and_unknown_entries"),
     # copia personale: data/ e .env (anche Data/, .ENV) non si copiano né si spostano mai (spec pulizia §2)
     Guard("pulizia-1", "../scripts/pulizia_copia.py",
           'return low.split("/", 1)[0] in ("data", ".env", ".git") or low == INDEX', "return low == INDEX",

@@ -1,10 +1,13 @@
 import { useMutation } from "@tanstack/react-query"
 import { useRef, useState } from "react"
+import { toast } from "sonner"
 
 import { BackupService } from "@/client"
 import DisabledHint from "@/components/Common/DisabledHint"
 import { backupHint } from "@/components/Common/disabledReasons"
 import FilePicker from "@/components/Common/FilePicker"
+import { profileLabel } from "@/components/Common/profileManage"
+import { radioKeyHandler } from "@/components/Common/radioKeys"
 import SaveFromSite from "@/components/Settings/SaveFromSite"
 import { Button } from "@/components/ui/button"
 import {
@@ -18,9 +21,24 @@ import {
 } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
+import useActiveProfile, { setActiveProfile } from "@/hooks/useActiveProfile"
+import useAuth from "@/hooks/useAuth"
+import { askBeforeClose, setAskBeforeClose } from "@/lib/confirmClose"
+import {
+  DATE_FORMATS,
+  type DateFormat,
+  readDateFormat,
+  saveDateFormat,
+} from "@/lib/dateFormat"
 import { romeDay } from "@/lib/dates"
 import { saveBlob } from "@/lib/download"
 import { setShortcutsEnabled, shortcutsEnabled } from "@/lib/shortcuts"
+import {
+  readTextSize,
+  saveTextSize,
+  TEXT_SIZES,
+  type TextSize,
+} from "@/lib/textSize"
 import { SettingsGroup } from "./SettingsGroup"
 import { errorReason, useAppSettings } from "./useAppSettings"
 
@@ -166,10 +184,157 @@ function ShortcutsToggle() {
   )
 }
 
+function ActiveProfile() {
+  const { profiles, active } = useActiveProfile()
+  if (profiles.length === 0) return null
+  return (
+    <div className="flex flex-col gap-1.5">
+      <span className="text-sm font-medium">Profilo attivo</span>
+      <select
+        id="profilo-in-uso"
+        aria-label="Profilo in uso"
+        className="h-9 w-full max-w-md cursor-pointer rounded-md border bg-background px-2 text-sm"
+        value={active?.id ?? ""}
+        onChange={(e) => {
+          const next = profiles.find((p) => p.id === e.target.value)
+          const before = active
+          setActiveProfile(e.target.value)
+          toast(`Profilo: ${profileLabel(before)} → ${profileLabel(next)}`, {
+            action: {
+              label: "Annulla",
+              onClick: () => before?.id && setActiveProfile(before.id),
+            },
+          })
+        }}
+      >
+        {profiles.map((p) => (
+          <option key={p.id} value={p.id ?? ""}>
+            {profileLabel(p)}
+          </option>
+        ))}
+      </select>
+      <span className="text-xs text-muted-foreground">
+        Con questo profilo cerchi e ti candidi; si cambia anche dalla barra
+        laterale.
+      </span>
+    </div>
+  )
+}
+
+/** Come si scrivono le date in tutta l'app; vale da subito nelle pagine che apri, in questo browser. */
+function DateFormatPicker() {
+  const [format, setFormat] = useState<DateFormat>(readDateFormat)
+  return (
+    <div className="flex flex-col gap-1.5">
+      <Label htmlFor="formato-date">Formato delle date</Label>
+      <select
+        id="formato-date"
+        className="h-9 w-full max-w-md cursor-pointer rounded-md border bg-background px-2 text-sm"
+        value={format}
+        onChange={(e) => {
+          const next = e.target.value as DateFormat
+          saveDateFormat(next)
+          setFormat(next)
+        }}
+      >
+        {DATE_FORMATS.map((f) => (
+          <option key={f.id} value={f.id}>
+            {f.label}
+          </option>
+        ))}
+      </select>
+      <span className="text-xs text-muted-foreground">
+        Vale da subito nelle pagine che apri, in questo browser.
+      </span>
+    </div>
+  )
+}
+
+function AskBeforeClose() {
+  const [on, setOn] = useState(askBeforeClose)
+  return (
+    <label className="flex items-start gap-2 text-sm">
+      <input
+        type="checkbox"
+        className="mt-0.5 size-4"
+        checked={on}
+        onChange={(e) => {
+          setAskBeforeClose(e.target.checked)
+          setOn(e.target.checked)
+        }}
+      />
+      <span className="flex flex-col gap-0.5">
+        <span className="font-medium">Chiedi prima di chiudere</span>
+        <span className="text-xs text-muted-foreground">
+          Il browser chiede conferma prima di chiudere SearchJob. Vale solo per
+          questo browser.
+        </span>
+      </span>
+    </label>
+  )
+}
+
+/** Dimensione del testo (F50): tre scelte, vale subito e per questo utente. */
+function TextSizePicker() {
+  const { user } = useAuth()
+  const [size, setSize] = useState<TextSize>(() => readTextSize(user?.id))
+  const choose = (i: number) => {
+    const next = TEXT_SIZES[i].id
+    setSize(next)
+    saveTextSize(user?.id, next)
+  }
+  const current = TEXT_SIZES.findIndex((s) => s.id === size)
+  return (
+    <div className="flex flex-col gap-1.5">
+      <span id="testo-etichetta" className="text-sm font-medium">
+        Dimensione del testo
+      </span>
+      <div
+        role="radiogroup"
+        aria-labelledby="testo-etichetta"
+        className="bg-background grid w-full max-w-md grid-cols-3 gap-0.5 rounded-[9px] p-[3px] shadow-seg"
+      >
+        {TEXT_SIZES.map((s, i) => (
+          // biome-ignore lint/a11y/useSemanticElements: gruppo di pulsanti «radio» ARIA con frecce
+          <button
+            key={s.id}
+            type="button"
+            role="radio"
+            aria-checked={i === current}
+            tabIndex={i === current ? 0 : -1}
+            onClick={() => choose(i)}
+            onKeyDown={radioKeyHandler(i, TEXT_SIZES.length, choose)}
+            className={`min-h-9 cursor-pointer rounded-md px-2 text-sm font-medium transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none ${
+              i === current
+                ? "bg-surface-3 text-foreground shadow-pick"
+                : "text-muted-foreground hover:text-foreground"
+            }`}
+          >
+            {s.label}
+          </button>
+        ))}
+      </div>
+      <span className="text-xs text-muted-foreground">
+        Ingrandisce tutta l'app subito; la scelta vale per il tuo account.
+      </span>
+    </div>
+  )
+}
+
 export default function GeneralSection({ admin }: { admin: boolean }) {
   const { data, save } = useAppSettings()
   return (
     <>
+      <SettingsGroup
+        section="generale"
+        group="Profilo e chiusura"
+        admin={admin}
+        data={data}
+        save={save}
+      >
+        <ActiveProfile />
+        <AskBeforeClose />
+      </SettingsGroup>
       <SettingsGroup
         section="generale"
         group="Aspetto"
@@ -184,8 +349,18 @@ export default function GeneralSection({ admin }: { admin: boolean }) {
             Per ora l'app è solo in italiano.
           </span>
         </div>
-        <ShortcutsToggle />
+        <DateFormatPicker />
         <SaveFromSite />
+      </SettingsGroup>
+      <SettingsGroup
+        section="generale"
+        group="Leggibilità e tastiera"
+        admin={admin}
+        data={data}
+        save={save}
+      >
+        <TextSizePicker />
+        <ShortcutsToggle />
       </SettingsGroup>
       <SettingsGroup
         section="generale"

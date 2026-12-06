@@ -76,4 +76,9 @@ class AiCall(SQLModel, table=True):
     ok: bool = True
     error: str | None = None
     auto: bool = False  # chiamata automatica (non da un clic): conta nel tetto `auto_ai_monthly_cap_eur`
+    # registro degli invii al cloud (F55): mai il testo, solo chi, cosa e quanti dati sostituiti
+    cloud: bool = Field(default=False, sa_column_kwargs={"server_default": "0"})
+    destination: str = Field(default="", max_length=80, sa_column_kwargs={"server_default": ""})
+    subject: str = Field(default="", max_length=20, sa_column_kwargs={"server_default": ""})  # «testo» / «testo e immagine»
+    pii_count: int = Field(default=0, sa_column_kwargs={"server_default": "0"})
     created_at: datetime = Field(default_factory=_now, index=True)

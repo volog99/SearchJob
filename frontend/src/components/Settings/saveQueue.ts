@@ -8,7 +8,12 @@ export type QueueState =
 
 type Body = Record<string, unknown>
 
-const MERGED = new Set(["portals", "notify_events"]) // dizionari uniti anche sul server
+const MERGED = new Set([
+  "portals",
+  "notify_events",
+  "criteria_levels",
+  "reliability_levels",
+]) // dizionari uniti anche sul server
 
 const isDict = (v: unknown): v is Body =>
   typeof v === "object" && v !== null && !Array.isArray(v)

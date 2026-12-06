@@ -186,7 +186,7 @@ def test_levels_validated_merged_and_reset(client: TestClient, superuser_token_h
     assert r.json()["auto_apply"] is True
     r = client.put(API, json={"criteria_levels": {}}, headers=h)  # vuoto non rompe nulla
     assert r.status_code == 200 and r.json()["criteria_levels"]["w.ct"] == 0
-    r = client.post(f"{API}/reset", json={"section": "ricerca"}, headers=h)
+    r = client.post(f"{API}/reset", json={"section": "valutazione"}, headers=h)
     assert r.json()["criteria_levels"]["w.ct"] == 2
     r = client.post(f"{API}/reset", json={"section": "candidature"}, headers=h)
     assert r.json()["auto_apply"] is False

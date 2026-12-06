@@ -99,3 +99,48 @@ def requirement_cap(cfg: Any, levels: dict[str, int] | None) -> int:
     """Tetto al punteggio con un requisito obbligatorio mancante: il livello, se non è quello di serie."""
     level = (levels or {}).get("w.req", _DEFAULT_CRITERIA["w.req"])
     return int(cfg.requirement_cap) if level == _DEFAULT_CRITERIA["w.req"] else points("w.req", level)
+
+
+# testi della pagina Valutazione (Impostazioni): (criterio, nome, spiegazione, gruppo, segno)
+CATALOG: tuple[tuple[str, str, str, str, str], ...] = (
+    ("w.tu", "Turni che preferisci", "I turni che hai scelto nelle preferenze.", "A favore: aggiungono punti", "+"),
+    ("w.fresh", "Annuncio appena uscito", "Pubblicato da meno di 2 giorni: rispondi tra i primi.",
+     "A favore: aggiungono punti", "+"),
+    ("w.ben", "Benefit", "Buoni pasto, mensa, straordinari pagati, welfare.", "A favore: aggiungono punti", "+"),
+    ("w.plus", "Competenze in più", "Hai qualcosa che chiedono come «gradito», per esempio il patentino.",
+     "A favore: aggiungono punti", "+"),
+    ("w.ct", "Contratto diverso dal tuo", "Il contratto non è quello che preferisci.", "Contro: tolgono punti", "−"),
+    ("w.km", "Troppo lontano", "Oltre il raggio che hai scelto.", "Contro: tolgono punti", "−"),
+    ("w.tux", "Turni che non vuoi", "Per esempio notte o tre turni.", "Contro: tolgono punti", "−"),
+    ("w.pay", "Stipendio basso", "Sotto il minimo che hai messo nelle preferenze.", "Contro: tolgono punti", "−"),
+    ("w.ora", "Orario diverso", "Part-time se cerchi tempo pieno, o il contrario.", "Contro: tolgono punti", "−"),
+    ("w.exp", "Esperienza richiesta più alta", "Chiedono più anni di quelli che hai.", "Contro: tolgono punti", "−"),
+    ("w.mode", "Modo di lavorare diverso", "In sede, ibrido o da remoto, diverso dalle tue preferenze.",
+     "Contro: tolgono punti", "−"),
+    ("w.lv", "Livello diverso", "Junior, intermedio o senior, diverso da quello che cerchi.",
+     "Contro: tolgono punti", "−"),
+    ("w.agz", "Annuncio di un'agenzia", "Lo pubblica un'agenzia per il lavoro, non l'azienda.",
+     "Contro: tolgono punti", "−"),
+    ("w.req", "Requisito obbligatorio mancante", "Per esempio una patente che non hai: il punteggio non supera il tetto.",
+     "Tetto al punteggio", "tetto"),
+    ("a.old", "Annuncio vecchio", "Pubblicato da molto tempo.", "Annunci fermi o vecchi", "−"),
+    ("a.rep", "Ripubblicato tante volte", "Più volte in 3 mesi: forse il posto non si riempie.",
+     "Annunci fermi o vecchi", "−"),
+    ("a.gone", "Sparito dal sito dell'azienda", "Il link dell'annuncio non funziona più.", "Annunci fermi o vecchi", "−"),
+    ("a.due", "Senza scadenza", "Non dice fino a quando si può rispondere.", "Annunci fermi o vecchi", "−"),
+    ("a.vague", "Testo vago", "Non dice bene la mansione o cosa chiedono.", "Annunci fatti male", "−"),
+    ("a.nopay", "Stipendio non indicato", "Nessuna cifra, né il contratto nazionale.", "Annunci fatti male", "−"),
+    ("a.mail", "Contatto solo con email personale",
+     "Per esempio un indirizzo Gmail invece di quello dell'azienda.", "Annunci fatti male", "−"),
+    ("a.min", "Paga sotto i minimi di legge", "Più bassa del contratto nazionale del settore.",
+     "Annunci fatti male", "−"),
+    ("a.city", "Stesso testo in tante città", "Lo stesso annuncio in 3 città o più.", "Annunci fatti male", "−"),
+    ("a.ld", "Pagina poco ordinata", "Il sito non indica in modo chiaro i dati dell'annuncio.",
+     "Annunci fatti male", "−"),
+)
+
+
+def catalog() -> list[dict[str, Any]]:
+    return [{"key": k, "label": label, "hint": hint, "group": group, "sign": sign, "points": list(POINTS[k]),
+             "default": (_DEFAULT_CRITERIA | _DEFAULT_RELIABILITY)[k]}
+            for k, label, hint, group, sign in CATALOG]

@@ -507,6 +507,8 @@ def run_role(role: str, payload: dict, *, profile_id: uuid.UUID, session: Sessio
             reasons.append(f"{conn.label}: dal testo non si legge nulla, serve l'immagine")
             continue
         content = _mask(source, pii, known) if masked else payload
+        sent = {"cloud": not provider.is_local, "destination": conn.label[:80], "pii_count": len(pii.data),
+                "subject": "testo e immagine" if sent_images else "testo"}
         learned = [pseudonymize(r, pii, known) for r in rules] if masked else rules
         full_system = system + (text_only_note if images and not sent_images else "") + rules_block(learned) \
             + schema_note
@@ -532,7 +534,8 @@ def run_role(role: str, payload: dict, *, profile_id: uuid.UUID, session: Sessio
                         _alert(session, profile_id, "modello_muto", "Il modello sul PC non risponde",
                                f"{model}: {exc}. In Impostazioni → AI si può scegliere un modello più piccolo.",
                                link="/settings/ai")
-                    _record(session, spec.name, model, conn.id, 0, 0, ok=False, error=str(exc), profile_id=profile_id)
+                    _record(session, spec.name, model, conn.id, 0, 0, ok=False, error=str(exc), profile_id=profile_id,
+                            sent=sent)
                     break
                 u = completion.usage
                 row.update(input_tokens=u.input_tokens, output_tokens=u.output_tokens,
@@ -542,7 +545,7 @@ def run_role(role: str, payload: dict, *, profile_id: uuid.UUID, session: Sessio
                 if completion.truncated:
                     row.update(outcome="errore", failure=_TRUNCATED)
                     _record(session, spec.name, model, conn.id, u.prompt_tokens, u.output_tokens, usage=u, ok=False, error=f"Risposta troncata a {limit} token",
-                            cost=cost, profile_id=profile_id)
+                            cost=cost, profile_id=profile_id, sent=sent)
                     if limit >= min(spec.max_tokens * 2, MAX_TOKENS_CAP):
                         raise ResponseTruncated(limit)
                     limit = min(limit * 2, MAX_TOKENS_CAP)
@@ -555,7 +558,8 @@ def run_role(role: str, payload: dict, *, profile_id: uuid.UUID, session: Sessio
                 except (ValueError, jsonschema.ValidationError) as exc:
                     row.update(outcome="errore", failure=Failure(  # nome della classe già controllato
                         category="risposta_non_valida", error_class=monitor.failure_of(exc).error_class))
-                    _record(session, spec.name, model, conn.id, u.prompt_tokens, u.output_tokens, usage=u, ok=False, error=str(exc)[:500], cost=cost, profile_id=profile_id)
+                    _record(session, spec.name, model, conn.id, u.prompt_tokens, u.output_tokens, usage=u, ok=False, error=str(exc)[:500], cost=cost, profile_id=profile_id,
+                            sent=sent)
                     attempt += 2 if is_nuextract(model) else 1  # NuExtract non conversa: niente «Correggi», riserva
                     invalid = _invalid_reason(exc)
                     if attempt < 2:
@@ -565,7 +569,8 @@ def run_role(role: str, payload: dict, *, profile_id: uuid.UUID, session: Sessio
                     agent_errors.record(session, spec.name, "output_fallito", f"{model}: {invalid}")
                     reasons.append(f"{conn.label}/{model}: output non valido")
                     break
-                _record(session, spec.name, model, conn.id, u.prompt_tokens, u.output_tokens, usage=u, ok=True, cost=cost, profile_id=profile_id)
+                _record(session, spec.name, model, conn.id, u.prompt_tokens, u.output_tokens, usage=u, ok=True, cost=cost, profile_id=profile_id,
+                        sent=sent)
                 if attempt:  # corretto al secondo tentativo
                     agent_errors.record(session, spec.name, "output_non_valido", f"{model}: {invalid}")
                 if not foreign:  # la riserva è del proprietario dell'abbonamento, non di chi non lo usa
@@ -584,9 +589,9 @@ def run_role(role: str, payload: dict, *, profile_id: uuid.UUID, session: Sessio
 
 def _record(session: Session, role: str, model: str, conn_id: uuid.UUID, tin: int, tout: int, *,
             ok: bool, error: str | None = None, cost: float = 0.0, profile_id: uuid.UUID | None = None,
-            usage: Usage | None = None) -> None:
+            usage: Usage | None = None, sent: dict[str, Any] | None = None) -> None:
     session.add(AiCall(role=role, model=model, connection_id=conn_id, profile_id=profile_id, input_tokens=tin,
                        output_tokens=tout, cost_eur=cost, ok=ok, error=scrub(error) if error else error, auto=_automatic.get(),
                        cache_read_tokens=usage.cache_read_tokens if usage else 0,
-                       cache_write_tokens=usage.cache_write_tokens if usage else 0))
+                       cache_write_tokens=usage.cache_write_tokens if usage else 0, **(sent or {})))
     session.commit()

@@ -5,13 +5,14 @@ import { logInUser, logOutUser } from "./utils/user"
 
 const sections = [
   "Generale",
-  "Account e sicurezza",
-  "Intelligenza artificiale",
-  "Sistema",
-  "Ricerca annunci",
+  "Fonti di ricerca",
+  "Valutazione degli annunci",
   "Candidature",
-  "Connettori e plugin",
   "Notifiche",
+  "Intelligenza artificiale",
+  "Sicurezza e privacy",
+  "Manutenzione e aggiornamenti",
+  "Registro delle modifiche",
   "Avanzate",
 ]
 

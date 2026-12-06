@@ -55,7 +55,7 @@ def test_reset_touches_only_its_section(client: TestClient, superuser_token_head
     level.level = "economico"
     db.add(level)
     db.commit()
-    r = client.post(f"{API}/reset", json={"section": "ricerca"}, headers=superuser_token_headers)
+    r = client.post(f"{API}/reset", json={"section": "valutazione"}, headers=superuser_token_headers)
     assert r.status_code == 200 and (r.json()["score_threshold"], r.json()["stale_days"]) == (7, 45)
     assert r.json()["followup_days"] == 3 and r.json()["notify_events"] == {"risposta": {"app": False}}
     r = client.post(f"{API}/reset", json={"section": "notifiche"}, headers=superuser_token_headers)
