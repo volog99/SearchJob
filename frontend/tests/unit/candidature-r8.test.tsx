@@ -160,7 +160,33 @@ describe("Aggiungi: quattro schede", () => {
       company: "Trattoria Finta",
       channel: "passaparola",
       day: "2026-11-20",
+      note: null, // la nota è facoltativa: vuota non rompe nulla
     })
+    view.unmount()
+  })
+
+  test("la nota si salva come scritta, senza spazi attorno", async () => {
+    const calls: unknown[] = []
+    ApplicationsService.addOutside = ((o: unknown) => {
+      calls.push(o)
+      return Promise.resolve({ data: {} })
+    }) as never
+    const view = await mountInRouter(
+      <AddJobDialog profileId="p" initialTab="fuori" />,
+    )
+    await click(button("Aggiungi"))
+    await type(field("fuori-azienda"), "Trattoria Finta")
+    await click(
+      [...body().querySelectorAll<HTMLElement>("[role=radio]")].find(
+        (b) => b.textContent === "Passaparola",
+      ),
+    )
+    const save = () => button("Salva la candidatura") as HTMLButtonElement
+    await type(field("fuori-nota"), "  Mi ha segnalato Anna  ")
+    await click(save())
+    expect((calls[0] as { body: { note: string } }).body.note).toBe(
+      "Mi ha segnalato Anna",
+    )
     view.unmount()
   })
 

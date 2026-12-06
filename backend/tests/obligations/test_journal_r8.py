@@ -47,3 +47,19 @@ def test_job_added_by_hand_is_a_row_and_an_imported_one_in_range_only(db: Sessio
     db.commit()
     rows = journal_mod.journal(db, profile, START, END)
     assert [(r.kind, r.who) for r in rows] == [("Annuncio aggiunto a mano", "Ditta Finta")]
+
+
+def test_offer_row_uses_the_day_of_the_status_change_not_the_last_edit(db: Session, profile: Profile) -> None:
+    from searchjob.applications.models import Application, ApplicationEvent
+
+    job = Job(profile_id=profile.id, source="adzuna", data={"title": "Cuoco", "company": "Ditta Finta"})
+    db.add(job)
+    db.commit()
+    app = Application(profile_id=profile.id, job_id=job.id, status="offerta", updated_at=datetime(2026, 11, 28, 9, tzinfo=UTC))
+    db.add(app)
+    db.add(ApplicationEvent(application_id=app.id, kind="stato_manuale", detail="offerta",
+                            created_at=datetime(2026, 11, 10, 9, tzinfo=UTC)))
+    db.commit()
+    rows = [r for r in journal_mod.journal(db, profile, START, END) if r.kind == "Offerta"]
+    assert [r.day for r in rows] == [date(2026, 11, 10)]
+    assert journal_mod.journal(db, profile, date(2026, 11, 20), END) == []

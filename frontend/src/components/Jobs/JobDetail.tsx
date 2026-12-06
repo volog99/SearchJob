@@ -1,11 +1,13 @@
 // Dettaglio dell'annuncio scelto (grafica 2026-11-10 §6): titolo, affinità, punti a favore e lacune, etichette e
 // le azioni (candidatura veloce, scarta, salva, apri l'annuncio). Le mutazioni erano in JobCard.
 import { useMutation, useQueryClient } from "@tanstack/react-query"
+import { Link } from "@tanstack/react-router"
 import { Check, ExternalLink, Star, TriangleAlert, Zap } from "lucide-react"
 import { useRef } from "react"
 import { toast } from "sonner"
 
 import { type JobStatusIn, JobsService, type JobWithMatch } from "@/client"
+import useApplications from "@/components/Applications/useApplications"
 import { useQuickApply } from "@/components/Applications/useQuickApply"
 import FromNotes from "@/components/Notes/FromNotes"
 import { Badge } from "@/components/ui/badge"
@@ -81,7 +83,8 @@ export default function JobDetail({
   const vote = voteFromScore(m?.score)
   const thresholdVote = voteFromScore(threshold)
   const scam = (m?.scam_flags ?? []).length > 0
-  const quick = useQuickApply(profileId) // la finestra si apre subito, l'invio solo con «Conferma» (C0c, C0d)
+  const quick = useQuickApply(profileId) // crea solo la bozza: l'invio parte da «Conferma» (R8b)
+  const draft = useApplications(profileId).data?.find((x) => x.job_id === jobId)
   const refresh = () =>
     queryClient.invalidateQueries({ queryKey: [K.jobs, profileId] })
   // «Annulla» vive nell'avviso: l'annuncio scartato non è più nell'elenco, quindi niente useMutation qui
@@ -269,21 +272,29 @@ export default function JobDetail({
           </>
         ) : (
           <>
-            {applied && applied !== "anteprima" ? null : (
+            {applied === "anteprima" ? (
+              <Button asChild className="self-start">
+                <Link to="/candidature" search={{ app: draft?.id }}>
+                  <Zap className="size-4" />
+                  Controlla e invia
+                </Link>
+              </Button>
+            ) : applied ? null : (
               <Button
                 onClick={() => quick.start(jobId)}
                 disabled={quick.pending}
                 className="self-start"
               >
                 <Zap className="size-4" />
-                {applied === "anteprima"
-                  ? "Rivedi e invia"
-                  : scam
-                    ? "Candidati (verifica)"
-                    : "Candidatura veloce"}
+                {scam ? "Candidati (verifica)" : "Candidati"}
               </Button>
             )}
-            {quick.dialog}
+            {!applied && (
+              <p className="text-[13px] text-muted-foreground">
+                Prepara la bozza con lettera e CV adattati. Non invia nulla:
+                controlli e confermi tu.
+              </p>
+            )}
             <div className="flex flex-wrap gap-2">
               {link && (
                 <Button asChild variant="outline">

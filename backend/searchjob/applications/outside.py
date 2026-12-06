@@ -32,7 +32,7 @@ def channel_label(channel: str) -> str | None:
 
 
 def record(session: Session, profile: Profile, *, title: str, company: str, channel: str, day: date,
-           url: str | None = None) -> Application:
+           url: str | None = None, note: str | None = None) -> Application:
     """Salva l'annuncio (senza valutazione) e la candidatura «inviata» con la data indicata."""
     title, company = title.strip(), company.strip()
     if not (title or company):
@@ -47,7 +47,8 @@ def record(session: Session, profile: Profile, *, title: str, company: str, chan
     session.flush()
     sent = datetime.combine(day, time(12, 0), tzinfo=UTC)
     app = Application(profile_id=profile.id, job_id=job.id, status="inviata", channel=PREFIX + channel, sent_at=sent,
-                      updated_at=sent, status_manual=True)
+                      updated_at=sent, status_manual=True,
+                      note=(note or "").strip() or None)
     session.add(app)
     session.flush()
     session.add(ApplicationEvent(application_id=app.id, kind="segnata_da_te",
