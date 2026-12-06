@@ -57,6 +57,17 @@ def downgrade() -> None:
     for row_id, vote in conn.execute(sa.text("SELECT id, score_threshold FROM app_settings")).fetchall():
         conn.execute(sa.text("UPDATE app_settings SET score_threshold = :v WHERE id = :i"),
                      {"v": 70 if vote is None else min(100, max(0, int(vote) * 10)), "i": row_id})
+    # le proposte «soglia» tornano a punteggio (voto × 10) solo se il valore è ancora un voto (≤ 10)
+    for row_id, new_value, previous in conn.execute(sa.text(
+            "SELECT id, new_value, previous_value FROM insight_proposal WHERE kind = 'soglia'")).fetchall():
+        fixed = []
+        for raw in (new_value, previous):
+            data = json.loads(raw) if isinstance(raw, str) else raw
+            if isinstance(data, dict) and isinstance(data.get("score_threshold"), int) and data["score_threshold"] <= 10:
+                data = {**data, "score_threshold": data["score_threshold"] * 10}
+            fixed.append(json.dumps(data) if data is not None else None)
+        conn.execute(sa.text("UPDATE insight_proposal SET new_value = :n, previous_value = :p WHERE id = :i"),
+                     {"n": fixed[0], "p": fixed[1], "i": row_id})
     with op.batch_alter_table('app_settings') as batch_op:
         batch_op.drop_column('reliability_levels')
         batch_op.drop_column('criteria_levels')

@@ -73,7 +73,7 @@ export default function LevelPicker({
               "text-muted-foreground flex min-h-10 min-w-0 cursor-pointer flex-col items-center justify-center rounded-md px-1.5 py-1 text-[12px] leading-4 font-medium transition-colors",
               "hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50",
               "focus-visible:ring-ring focus-visible:ring-2 focus-visible:outline-none",
-              checked && "bg-surface-3 text-foreground shadow-seg-on",
+              checked && "bg-surface-3 text-foreground shadow-pick",
             )}
           >
             {name}

@@ -57,14 +57,14 @@ class AppSettings(SQLModel, table=True):
     style_max_length_delta: int = 50  # % di differenza nella lunghezza media delle frasi
     privacy_clause: str = Field(default="automatica", max_length=12)  # automatica | sempre | mai
     spont_mode: str = Field(default="B", max_length=1)  # B: approvazione a gruppi | C: automatica
-    spont_daily_cap: int = 5 # candidature spontanee al giorno: tetto sempre attivo
+    spont_daily_cap: int = 5  # candidature spontanee al giorno: tetto sempre attivo
     spont_followup_days: int = 14  # un solo sollecito per le spontanee
     spont_radius_km: int | None = None  # vuoto = raggio delle preferenze
     spont_auto_find: bool = False  # «Trova aziende» automatico ogni 30 giorni
     spont_last_auto_find: datetime | None = None
     spont_paused_until: datetime | None = None  # coda in pausa dopo un errore SMTP
     spont_recontact_months: int = 6  # candidature spontanee: mesi prima di ricontattare un'azienda
-    experiments_enabled: bool = False # esperimenti A/B (spec Analisi dei risultati §3)
+    experiments_enabled: bool = False  # esperimenti A/B (spec Analisi dei risultati §3)
     exp_min_n: int = 15  # candidature minime per variante
     exp_threshold: int = 90  # % di probabilità per dichiarare un vincitore
     exp_cap: int = 40  # tetto per variante: oltre, «nessuna differenza»

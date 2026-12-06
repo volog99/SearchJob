@@ -1,5 +1,5 @@
 // Scelta del voto minimo per gli avvisi: dieci pulsanti con quadrante, numero e parola (spec ridisegno §3.2).
-// Un solo componente per Preferenze e Impostazioni › Valutazione (stesso valore). Adattato da `vPick` del prototipo.
+// Un solo componente per Preferenze e Impostazioni › Valutazione (stesso valore). `onChange` scatta a ogni clic o freccia: se il chiamante salva subito deve fare il debounce. Adattato da `vPick` del prototipo.
 import { radioKeyHandler } from "@/components/Common/radioKeys"
 import Quadrant from "@/components/Vote/Quadrant"
 import { cn } from "@/lib/utils"

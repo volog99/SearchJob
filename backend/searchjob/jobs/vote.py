@@ -10,7 +10,7 @@ DEFAULT_VOTE_THRESHOLD = 7
 
 def vote_from_score(score: int | float | None) -> int:
     """floor(score/10 + 0.5) tra 1 e 10; senza punteggio, 1."""
-    if score is None:
+    if score is None or score != score:  # vuoto o NaN: 1, come in TypeScript
         return 1
     return max(1, min(10, (int(score) + 5) // 10))
 

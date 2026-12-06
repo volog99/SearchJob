@@ -63,6 +63,10 @@ def test_old_threshold_proposals_are_converted(tmp_path: Path, monkeypatch: pyte
     with sqlite3.connect(db) as con:
         new, prev = con.execute("SELECT new_value, previous_value FROM insight_proposal").fetchone()
     assert json.loads(new) == {"score_threshold": 8} and json.loads(prev) == {"score_threshold": 7}
+    command.downgrade(cfg, "0104")  # indietro: di nuovo punteggi (voto x 10)
+    with sqlite3.connect(db) as con:
+        new, prev = con.execute("SELECT new_value, previous_value FROM insight_proposal").fetchone()
+    assert json.loads(new) == {"score_threshold": 80} and json.loads(prev) == {"score_threshold": 70}
 
 
 def _fill(column: str) -> object:

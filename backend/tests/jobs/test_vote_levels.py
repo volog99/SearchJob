@@ -23,6 +23,10 @@ def test_vote_rounds_half_up(score: int | None, vote: int) -> None:
     assert vote_from_score(score) == vote  # round() di Python darebbe 6 per 65
 
 
+def test_nan_score_is_vote_one() -> None:
+    assert vote_from_score(float("nan")) == 1  # come voteFromScore in TypeScript
+
+
 def test_min_score_is_the_first_score_with_that_vote() -> None:
     for vote in range(1, 11):
         low = min_score_for_vote(vote)

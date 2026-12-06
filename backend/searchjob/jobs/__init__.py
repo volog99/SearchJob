@@ -9,10 +9,15 @@ from typing import Any
 from searchjob.jobs.levels import default_criteria_levels, default_reliability_levels
 from searchjob.jobs.vote import min_score_for_vote, vote_from_score
 
-__all__ = ["default_criteria_levels", "default_reliability_levels", "delete_raw_data", "min_score_for_vote",
-           "vote_from_score"]
+__all__ = [
+    "default_criteria_levels",
+    "default_reliability_levels",
+    "delete_raw_data",
+    "min_score_for_vote",
+    "vote_from_score",
+]
 
-log =logging.getLogger(__name__)
+log = logging.getLogger(__name__)
 
 
 def delete_raw_data(source_ids: Iterable[Any]) -> None:
