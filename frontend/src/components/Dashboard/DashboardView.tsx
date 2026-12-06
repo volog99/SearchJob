@@ -4,11 +4,12 @@ import { Link } from "@tanstack/react-router"
 import { AlertTriangle } from "lucide-react"
 import type { CSSProperties } from "react"
 
-import type { DashboardOut, SavedSearchOut, TaskOut } from "@/client"
+import type { AgendaOut, DashboardOut, SavedSearchOut, TaskOut } from "@/client"
 import EmptyState from "@/components/Common/EmptyState"
 import { PageError } from "@/components/Common/PageState"
 import Technical from "@/components/Common/Technical"
 import Activity from "@/components/Dashboard/Activity"
+import Agenda from "@/components/Dashboard/Agenda"
 import Errors from "@/components/Dashboard/Errors"
 import Funnel from "@/components/Dashboard/Funnel"
 import Occupations from "@/components/Dashboard/Occupations"
@@ -118,8 +119,10 @@ export default function DashboardView({
   saved,
   profileId = "",
   thresholdVote = DEFAULT_VOTE_THRESHOLD,
+  agenda,
 }: {
   data?: DashboardOut
+  agenda?: AgendaOut // «Prossimo impegno» e «Poi, in agenda» (R9)
   saved?: SavedSearchOut[]
   profileId?: string // «Candidatura veloce» dai migliori annunci, senza passare dagli Annunci (C0d)
   loading: boolean
@@ -184,6 +187,9 @@ export default function DashboardView({
             </div>
             <div className="animate-list-in" style={grid(2)}>
               <Activity tasks={tasks} />
+            </div>
+            <div className="animate-list-in" style={grid(5)}>
+              <Agenda agenda={agenda} />
             </div>
             <div className="animate-list-in" style={grid(3)}>
               <Trend days={data.trend} />

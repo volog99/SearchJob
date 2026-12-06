@@ -64,6 +64,16 @@ function Dashboard() {
     enabled: Boolean(id),
     meta: { errorToast: false }, // l'errore si vede nella pagina, con «Riprova»
   })
+  const agenda = useQuery({
+    queryKey: [K.agenda, id],
+    queryFn: () =>
+      DashboardService.readAgenda({ path: { profile_id: id } }).then(
+        (r) => r.data,
+      ),
+    enabled: Boolean(id),
+    refetchInterval: 60_000,
+    meta: { errorToast: false }, // l'agenda è un di più: se manca, il Pannello resta com'è
+  })
   const settings = useQuery({
     queryKey: [K.appSettings],
     queryFn: () => AppSettingsService.readAppSettings().then((r) => r.data),
@@ -91,6 +101,7 @@ function Dashboard() {
       admin={Boolean(user?.is_superuser)}
       saved={saved.list.data}
       profileId={id}
+      agenda={agenda.data}
       thresholdVote={settings.data?.score_threshold ?? DEFAULT_VOTE_THRESHOLD}
     />
   )

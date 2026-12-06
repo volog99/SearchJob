@@ -208,6 +208,47 @@ export type AffinityStatus = {
 };
 
 /**
+ * AgendaItem
+ */
+export type AgendaItem = {
+    /**
+     * Kind
+     */
+    kind: 'colloquio' | 'scadenza';
+    /**
+     * When
+     */
+    when: string;
+    /**
+     * All Day
+     */
+    all_day: boolean;
+    /**
+     * Title
+     */
+    title: string;
+    /**
+     * Link
+     */
+    link: string;
+    /**
+     * Place
+     */
+    place?: string | null;
+};
+
+/**
+ * AgendaOut
+ */
+export type AgendaOut = {
+    next: AgendaItem | null;
+    /**
+     * Later
+     */
+    later: Array<AgendaItem>;
+};
+
+/**
  * AgentErrorApplyIn
  */
 export type AgentErrorApplyIn = {
@@ -8272,6 +8313,70 @@ export type SourceStatusIn = {
 };
 
 /**
+ * SpendOut
+ */
+export type SpendOut = {
+    /**
+     * Month
+     */
+    month: string;
+    /**
+     * Month Name
+     */
+    month_name: string;
+    /**
+     * Spent Eur
+     */
+    spent_eur: number;
+    /**
+     * Cap Eur
+     */
+    cap_eur: number | null;
+    /**
+     * Percent Of Cap
+     */
+    percent_of_cap: number | null;
+    /**
+     * Pace Percent
+     */
+    pace_percent: number;
+    /**
+     * Under Pace
+     */
+    under_pace: boolean | null;
+    /**
+     * Per Provider
+     */
+    per_provider: Array<SpendRow>;
+};
+
+/**
+ * SpendRow
+ */
+export type SpendRow = {
+    /**
+     * Connection Id
+     */
+    connection_id: string;
+    /**
+     * Label
+     */
+    label: string;
+    /**
+     * Provider
+     */
+    provider: string;
+    /**
+     * Spent Eur
+     */
+    spent_eur: number;
+    /**
+     * Cap Eur
+     */
+    cap_eur: number | null;
+};
+
+/**
  * StartupStatus
  */
 export type StartupStatus = {
@@ -10495,6 +10600,22 @@ export type aiVerifyConnectionResponses = {
 };
 
 export type aiVerifyConnectionResponse = aiVerifyConnectionResponses[keyof aiVerifyConnectionResponses];
+
+export type aiReadSpendData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/ai/spend';
+};
+
+export type aiReadSpendResponses = {
+    /**
+     * Successful Response
+     */
+    200: SpendOut;
+};
+
+export type aiReadSpendResponse = aiReadSpendResponses[keyof aiReadSpendResponses];
 
 export type aiGetLevelData = {
     body?: never;
@@ -16820,6 +16941,36 @@ export type dashboardReadMenuCountsResponses = {
 };
 
 export type dashboardReadMenuCountsResponse = dashboardReadMenuCountsResponses[keyof dashboardReadMenuCountsResponses];
+
+export type dashboardReadAgendaData = {
+    body?: never;
+    path: {
+        /**
+         * Profile Id
+         */
+        profile_id: string;
+    };
+    query?: never;
+    url: '/api/v1/profiles/{profile_id}/agenda';
+};
+
+export type dashboardReadAgendaErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type dashboardReadAgendaError = dashboardReadAgendaErrors[keyof dashboardReadAgendaErrors];
+
+export type dashboardReadAgendaResponses = {
+    /**
+     * Successful Response
+     */
+    200: AgendaOut;
+};
+
+export type dashboardReadAgendaResponse = dashboardReadAgendaResponses[keyof dashboardReadAgendaResponses];
 
 export type dashboardReadAvvisiData = {
     body?: never;
