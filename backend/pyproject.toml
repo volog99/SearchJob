@@ -1,7 +1,8 @@
 [project]
 name = "searchjob"
 version = "0.1.0"
-description = ""
+description = "Tool personale di ricerca lavoro con AI, eseguito in locale"
+authors = [{ name = "Volodymyr Ryzhuk" }]
 requires-python = ">=3.14,<4.0"
 dependencies = [
     "fastapi[standard]>=0.141.1,<1.0.0",

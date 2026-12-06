@@ -1,6 +1,9 @@
 # SearchJob
 Tool personale di ricerca lavoro con AI, eseguito in locale.
 
+Ideato e creato da **Volodymyr Ryzhuk**. Copyright © 2026 Volodymyr Ryzhuk, licenza [AGPL-3.0](LICENSE);
+autori in [`AUTHORS`](AUTHORS).
+
 - **Avvio:** su Windows doppio clic su `Avvia SearchJob.bat`, oppure Docker. Istruzioni in
   [`docs/avvio.md`](docs/avvio.md); poi http://localhost:8000.
 - **Stato e prossimi passi:** [`docs/roadmap.md`](docs/roadmap.md) · **Com'è fatto:** [`docs/architettura.md`](docs/architettura.md)
