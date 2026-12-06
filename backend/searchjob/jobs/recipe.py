@@ -84,7 +84,7 @@ class Login(_Strict):
     @field_validator("logged_in")
     @classmethod
     def _selector(cls, value: str | None) -> str | None:
-        return None if value is None else _safe_selector(value)
+        return None if value is None else str(_safe_selector(value))
 
     @field_validator("url")
     @classmethod
