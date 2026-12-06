@@ -6,24 +6,47 @@ import {
   activeCount,
   COLUMN_LABEL,
   COLUMNS,
+  type Column,
+  defectCount,
   FILTER_LABEL,
   type Filters as FilterState,
+  type Item,
   NO_FILTERS,
   OUTCOME_FILTERS,
+  type States,
+  todoCount,
 } from "./model"
 
 export default function Filters({
   value,
   onChange,
   searchRef,
+  items = [],
+  states = {},
+  own,
 }: {
   value: FilterState
   onChange: (f: FilterState) => void
   searchRef: RefObject<HTMLInputElement | null>
+  items?: Item[]
+  states?: States
+  /** Colonna di questo server: «Da fare mie». Senza, i due chip rapidi non compaiono. */
+  own?: Column
 }) {
   const [open, setOpen] = useState(false)
   const n = activeCount(value)
   const set = (patch: Partial<FilterState>) => onChange({ ...value, ...patch })
+  const onlyTodo =
+    value.esito === "da_fare" &&
+    value.colonna === own &&
+    activeCount(value) === 2
+  const onlyDefects =
+    value.esito === "difetto" &&
+    value.colonna === "tutte" &&
+    activeCount(value) === 1
+  // un tocco: solo questo filtro (la ricerca resta); un secondo tocco lo toglie
+  const quick = (on: boolean, patch: Partial<FilterState>) =>
+    onChange({ ...NO_FILTERS, q: value.q, ...(on ? {} : patch) })
   return (
     <>
       <div className="tools">
@@ -55,6 +78,27 @@ export default function Filters({
           <ChevronDown aria-hidden className="ic" />
         </button>
       </div>
+      {own && (
+        <div className="quick">
+          <button
+            type="button"
+            className="chip"
+            aria-pressed={onlyTodo}
+            onClick={() => quick(onlyTodo, { esito: "da_fare", colonna: own })}
+          >
+            Da fare mie{" "}
+            <span className="n">{todoCount(items, states, own)}</span>
+          </button>
+          <button
+            type="button"
+            className="chip"
+            aria-pressed={onlyDefects}
+            onClick={() => quick(onlyDefects, { esito: "difetto" })}
+          >
+            Difetti <span className="n">{defectCount(items, states)}</span>
+          </button>
+        </div>
+      )}
       {open && (
         // biome-ignore lint/a11y/noStaticElementInteractions: Esc chiude il menu; i comandi dentro sono pulsanti
         <div

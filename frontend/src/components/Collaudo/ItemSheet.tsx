@@ -87,7 +87,16 @@ export default function ItemSheet({
     const onKey = (e: KeyboardEvent) => {
       // con la vista grande o il modulo aperti i tasti non fanno nulla: una prova scritta a metà non si perde
       if (viewer || writing) return
+      const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(
+        (e.target as HTMLElement).tagName,
+      )
+      // J e K come Alt+frecce, ma senza il conflitto con «indietro» del browser
+      const plain = !typing && !e.altKey && !e.ctrlKey && !e.metaKey
       if (e.key === "Escape") onBack()
+      else if (plain && e.key === "j" && neighbours.next)
+        onNavigate(neighbours.next)
+      else if (plain && e.key === "k" && neighbours.prev)
+        onNavigate(neighbours.prev)
       else if (e.altKey && e.key === "ArrowRight" && neighbours.next) {
         e.preventDefault()
         onNavigate(neighbours.next)
@@ -228,7 +237,17 @@ export default function ItemSheet({
           />
         </>
       ) : (
-        <div className="cols">{COLUMNS.map(panel)}</div>
+        <>
+          <p className="sumline" data-testid="collaudo-sintesi">
+            {COLUMNS.map((c) => (
+              <span key={c}>
+                {COLUMN_LABEL[c]}:{" "}
+                <OutcomeMark outcome={effective(item, states, c)} />
+              </span>
+            ))}
+          </p>
+          <div className="cols">{COLUMNS.map(panel)}</div>
+        </>
       )}
       {shown && (
         <MonitorRows

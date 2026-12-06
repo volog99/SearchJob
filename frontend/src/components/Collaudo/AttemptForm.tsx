@@ -1,7 +1,7 @@
 // Segnare una prova (solo la colonna di questo server): esito, gravità, causa, titolo, PR, nota, screenshot. Nessun
 // campo è obbligatorio, tranne scegliere l'esito. Gli screenshot si caricano al salvataggio, poi si scrive la prova.
 import { Ban, Check, Pause, SkipForward, X } from "lucide-react"
-import { type ComponentType, useRef, useState } from "react"
+import { type ComponentType, useEffect, useRef, useState } from "react"
 
 import {
   type CollaudoAttempt,
@@ -55,6 +55,12 @@ export default function AttemptForm({
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
+  // il fuoco entra nel modulo: i tasti 1-5 e Ctrl+Invio funzionano subito, senza un clic in più
+  const formRef = useRef<HTMLFormElement>(null)
+  useEffect(() => {
+    formRef.current?.focus()
+  }, [])
+
   // gli screenshot già caricati in un tentativo andato male non si ricaricano
   const uploaded = useRef(new Map<File, string>())
   const save = async (next = false) => {
@@ -105,8 +111,23 @@ export default function AttemptForm({
 
   return (
     <form
+      ref={formRef}
+      tabIndex={-1}
       className="form"
       data-testid="collaudo-modulo"
+      onKeyDown={(e) => {
+        if (e.ctrlKey && e.key === "Enter") {
+          e.preventDefault()
+          void save(hasNext)
+          return
+        }
+        // 1-5 scelgono l'esito, ma mai mentre si scrive in un campo
+        const t = e.target as HTMLElement
+        if (/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName) || e.ctrlKey) return
+        if (e.altKey || e.metaKey) return
+        const choice = CHOICES[Number(e.key) - 1]
+        if (choice) setEsito(choice[0])
+      }}
       onSubmit={(e) => {
         e.preventDefault()
         void save()
@@ -123,10 +144,12 @@ export default function AttemptForm({
       <fieldset className="fl fs">
         <legend>Esito</legend>
         <div className="seg">
-          {CHOICES.map(([value, label, Icon]) => (
+          {CHOICES.map(([value, label, Icon], at) => (
             <button
               key={value}
               type="button"
+              title={`${label} (tasto ${at + 1})`}
+              aria-keyshortcuts={String(at + 1)}
               className={value === "difetto" ? "bad" : undefined}
               aria-pressed={esito === value}
               onClick={() => setEsito(value)}
@@ -240,12 +263,19 @@ export default function AttemptForm({
             type="button"
             className="btn"
             disabled={!esito || busy}
+            title="Ctrl+Invio"
+            aria-keyshortcuts="Control+Enter"
             onClick={() => void save(true)}
           >
             Salva e vai alla prossima da fare
           </button>
         )}
-        <button type="submit" className="btn p" disabled={!esito || busy}>
+        <button
+          type="submit"
+          className="btn p"
+          disabled={!esito || busy}
+          title={hasNext ? undefined : "Ctrl+Invio"}
+        >
           {busy ? "Salvo…" : "Salva prova"}
         </button>
       </div>

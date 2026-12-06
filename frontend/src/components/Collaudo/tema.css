@@ -388,6 +388,15 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
+.collaudo .gh .dn {
+  margin-left: 8px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--er);
+  color: var(--s1);
+  font-size: 11px;
+  font-weight: 600;
+}
 .collaudo .gh .flag {
   color: var(--er);
   margin-left: 4px;
@@ -404,6 +413,10 @@
   padding: 4px 16px 8px 40px;
 }
 .collaudo .cell {
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
   width: 7px;
   height: 12px;
   border-radius: 2px;
@@ -467,6 +480,53 @@
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+.collaudo .row .dif {
+  display: inline-block;
+  max-width: 45%;
+  margin-left: 8px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  vertical-align: bottom;
+  font-size: 12px;
+  color: var(--er);
+}
+.collaudo .row .dif b {
+  margin-right: 4px;
+  font-weight: 600;
+}
+.collaudo form.form:focus {
+  outline: none;
+}
+.collaudo .quick {
+  display: flex;
+  gap: 6px;
+  margin-top: 8px;
+}
+.collaudo .chip .n {
+  font-family: var(--mono);
+  color: var(--tx3);
+}
+.collaudo .gtools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 6px 16px;
+  border-bottom: 1px solid var(--line);
+}
+.collaudo .gtools button {
+  height: 24px;
+  padding: 0 10px;
+  border: 1px solid var(--line2);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--tx2);
+  font-size: 12px;
+  cursor: pointer;
+}
+.collaudo .gtools button:hover {
+  border-color: var(--field);
+  color: var(--tx);
 }
 .collaudo .row .pr {
   font-size: 12px;

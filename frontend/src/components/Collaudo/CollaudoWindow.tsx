@@ -13,6 +13,7 @@ import {
   activeCount,
   applyFilters,
   changedIds,
+  describeFilters,
   effective,
   type Filters as FilterState,
   isDone,
@@ -273,6 +274,9 @@ function Main({ own }: { own: "carlo" | "capo" }) {
             value={filters}
             onChange={setFilters}
             searchRef={searchRef}
+            items={items}
+            states={states}
+            own={own}
           />
         </RoundHeader>
         {problem && (
@@ -311,6 +315,9 @@ function Main({ own }: { own: "carlo" | "capo" }) {
         ) : shown.length === 0 ? (
           <div className="empty">
             <p>Nessuna voce con questi filtri.</p>
+            <p className="hint" data-testid="collaudo-filtri-attivi">
+              Attivi: {describeFilters(filters)}
+            </p>
             <button
               type="button"
               className="btn"
@@ -327,6 +334,7 @@ function Main({ own }: { own: "carlo" | "capo" }) {
             states={states}
             changed={changed}
             filtering={filtering}
+            own={own}
             currentId={last}
             onOpen={(id) => {
               scroll.current = listRef.current?.scrollTop ?? 0
