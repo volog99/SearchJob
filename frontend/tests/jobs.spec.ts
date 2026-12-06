@@ -69,7 +69,7 @@ async function setup(
 test("incolla annuncio mostra punteggio", async ({ page }) => {
   await setup(page, (r) => r.fulfill({ json: {} }))
   await expect(
-    page.getByRole("img", { name: "Affinità 87 su 100" }).first(),
+    page.getByRole("img", { name: "Voto 9 su 10, Ottimo" }).first(),
   ).toBeVisible()
   await expect(page.getByText("Patentino muletto")).toBeVisible()
 })

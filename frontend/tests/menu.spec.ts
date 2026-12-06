@@ -27,6 +27,7 @@ test("menu a gruppi e schede di Candidature", async ({ page }) => {
     page.getByRole("heading", { name: "Statistiche", level: 1 }),
   ).toBeVisible()
   await page.goto("/risultati")
+  await page.getByRole("heading", { level: 1 }).first().waitFor()
   await expect(page).toHaveURL(/\/statistiche$/)
   await menu.getByRole("link", { name: "Candidature" }).click()
   await tabs.getByRole("tab", { name: "Offerte" }).click()

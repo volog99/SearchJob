@@ -108,6 +108,7 @@ export default function JobDetail({
         })
       } else if (body.status === "salvato" && !wasSaved.current) {
         markSave("saved") // «Salvato alle …» nella barra di stato, con «Le mie azioni» e Annulla (F17, F18)
+        queryClient.invalidateQueries({ queryKey: [K.userActions, profileId] }) // la riga nuova compare subito
         const title = job.title
         toast("Annuncio salvato", {
           duration: 8000,
