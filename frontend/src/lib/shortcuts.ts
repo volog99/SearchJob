@@ -7,7 +7,7 @@ export const GO: Record<string, { path: string; label: string }> = {
   c: { path: "/candidature", label: "Candidature" },
   z: { path: "/aziende", label: "Aziende" },
   p: { path: "/profilo", label: "Profilo" },
-  v: { path: "/cv", label: "Crea CV" },
+  v: { path: "/cv", label: "CV" },
   f: { path: "/preferenze", label: "Preferenze" },
   t: { path: "/contatti", label: "Contatti" },
   o: { path: "/obblighi", label: "Obblighi" },

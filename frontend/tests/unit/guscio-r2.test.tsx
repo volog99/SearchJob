@@ -92,7 +92,7 @@ describe("pagine recenti di Ctrl K", () => {
   })
   test("nomi: pagine e sezioni delle Impostazioni; il resto nessuno", () => {
     expect(labelOf("/annunci")).toBe("Annunci")
-    expect(labelOf("/settings/ai")).toStartWith("Impostazioni › ")
+    expect(labelOf("/settings/ai")?.startsWith("Impostazioni › ")).toBe(true)
     expect(labelOf("/pagina-che-non-esiste")).toBeNull()
   })
 })

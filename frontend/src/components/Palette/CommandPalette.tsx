@@ -41,7 +41,7 @@ import { useDebounced } from "@/hooks/useDebounced"
 import { useFocusReturn } from "@/hooks/useFocusReturn"
 import useSavedSearches from "@/hooks/useSavedSearches"
 import { K } from "@/lib/queryKeys"
-import { readRecent } from "@/lib/recentPages"
+import { cleanPath, readRecent } from "@/lib/recentPages"
 import {
   GO,
   OPEN_ACTIVITY,
@@ -72,7 +72,9 @@ export default function CommandPalette({
   const { active } = useActiveProfile()
   const id = active?.id ?? ""
   const savedSearches = useSavedSearches(id, open)
-  const here = useRouterState({ select: (s) => s.location.pathname })
+  const here = useRouterState({
+    select: (s) => cleanPath(s.location.pathname),
+  })
 
   useEffect(() => {
     const toggle = () => setOpen((o) => !o)

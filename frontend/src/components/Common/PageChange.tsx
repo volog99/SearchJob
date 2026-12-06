@@ -4,15 +4,20 @@ import { useRouter } from "@tanstack/react-router"
 import { useEffect, useRef, useState } from "react"
 
 import { pageChanged, pageTitleOf, shouldMoveFocus } from "@/lib/pageTransition"
-import { labelOf, rememberPage } from "@/lib/recentPages"
+import { cleanPath, labelOf, rememberPage } from "@/lib/recentPages"
 
 export default function PageChange() {
   const router = useRouter()
   const [said, setSaid] = useState("")
   const last = useRef<string | undefined>(undefined)
   useEffect(() => {
+    // la pagina già aperta conta come visitata e come punto di partenza: il primo cambio si riconosce
+    const start = cleanPath(router.state.location.pathname)
+    last.current = start
+    const first = labelOf(start)
+    if (first) rememberPage({ path: start, label: first })
     return router.subscribe("onResolved", ({ toLocation }) => {
-      const to = toLocation.pathname
+      const to = cleanPath(toLocation.pathname)
       const changed = pageChanged(last.current, to)
       last.current = to
       const label = labelOf(to)

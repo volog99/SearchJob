@@ -41,7 +41,10 @@ export function rememberPage(page: RecentPage): void {
 }
 
 /** Nome da mostrare per un indirizzo: pagine principali e sezioni delle Impostazioni; altrimenti nessuno. */
-export function labelOf(path: string): string | null {
+export const cleanPath = (raw: string): string => raw.replace(/\/+$/, "") || "/"
+
+export function labelOf(raw: string): string | null {
+  const path = cleanPath(raw) // «/aziende/» e «/aziende» sono la stessa pagina
   const page = Object.values(GO).find((g) => g.path === path)
   if (page) return page.label
   const section = SECTIONS.find((s) => `/settings/${s.id}` === path)
