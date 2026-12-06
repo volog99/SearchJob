@@ -127,7 +127,7 @@ test("errore di caricamento: «Riprova» ricarica l'elenco", async ({ page }) =>
   let calls = 0
   await page.route("**/api/v1/profiles/*/applications", (route) => {
     calls++
-    return calls === 1
+    return calls <= 2
       ? route.fulfill({ status: 500, json: { detail: "Errore finto" } })
       : route.fulfill({ json: APPS })
   })
@@ -182,8 +182,7 @@ test("colloquio che non esiste: si dice e si torna all'elenco", async ({
 }) => {
   await mock(page)
   await page.goto("/candidatura/colloquio/non-esiste")
-  await page.getByRole("heading", { level: 1 }).first().waitFor()
-  await expect(page.getByText("Il colloquio non si trova più.")).toBeVisible()
+  await page.getByText("Il colloquio non si trova più.").waitFor()
   await page.getByRole("link", { name: "Torna alle Candidature" }).click()
   await expect(page).toHaveURL(/\/candidature$/)
 })

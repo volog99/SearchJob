@@ -92,7 +92,7 @@ test("due offerte: confronto, migliore evidenziato, bozza e copia", async ({
   await page.goto("/candidature")
   await page.getByRole("link", { name: "Confronta offerte (2)" }).click()
   await expect(
-    page.getByRole("heading", { name: "Confronto offerte" }),
+    page.getByRole("heading", { name: "Confronto offerte", level: 1 }),
   ).toBeVisible()
   await expect(page.locator("[data-best]")).toContainText("1548 €")
   await expect(page.getByText(/scaduta il 0?5\/11\/2026/)).toBeVisible()

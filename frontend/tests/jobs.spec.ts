@@ -131,7 +131,7 @@ test("doppio click crea una sola candidatura", async ({ page }) => {
   })
   held.release()
   await expect(
-    page.getByText(/per «Carrellista» c'è già una candidatura/),
+    page.getByText(/Per «Carrellista» c'è già una candidatura/),
   ).toBeVisible()
   await expect(page.getByTestId("anteprima-invio")).toHaveCount(0) // nessuna finestra: è solo una bozza
   expect(calls).toBe(1)

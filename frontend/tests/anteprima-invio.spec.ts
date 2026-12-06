@@ -135,6 +135,12 @@ test("«Candidati» crea solo la bozza: nessuna finestra, nessun invio; l'avviso
   const applied = await openJob(page, held)
   await page.getByRole("button", { name: "Candidati", exact: true }).click()
   await expect(page.getByTestId("anteprima-invio")).toHaveCount(0)
+  await page.route("**/api/v1/profiles/*/applications", (route) =>
+    route.fulfill({ json: [PREVIEW_APP] }),
+  )
+  await page.route("**/api/v1/applications/*/events", (route) =>
+    route.fulfill({ json: [] }),
+  )
   held.release()
   await expect(page.getByText(/Bozza pronta per «Carrellista/)).toBeVisible()
   await expect(page.getByText(/Non è partito nulla/)).toBeVisible()
@@ -143,12 +149,6 @@ test("«Candidati» crea solo la bozza: nessuna finestra, nessun invio; l'avviso
   expect(sent).toEqual([]) // senza «Conferma» non parte nessun invio
 
   // l'avviso porta alla candidatura, dove si controlla e si conferma
-  await page.route("**/api/v1/profiles/*/applications", (route) =>
-    route.fulfill({ json: [PREVIEW_APP] }),
-  )
-  await page.route("**/api/v1/applications/*/events", (route) =>
-    route.fulfill({ json: [] }),
-  )
   await page.getByRole("button", { name: "Apri la candidatura" }).click()
   await expect(page).toHaveURL(/\/candidature\?app=/)
   await page.getByRole("button", { name: "Controlla e invia" }).click()
