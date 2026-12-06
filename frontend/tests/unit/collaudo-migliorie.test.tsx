@@ -62,7 +62,11 @@ const states = (...list: CollaudoAttempt[]): States =>
 const press = (el: Element, init: KeyboardEventInit) =>
   act(() => {
     el.dispatchEvent(
-      new KeyboardEvent("keydown", { bubbles: true, cancelable: true, ...init }),
+      new KeyboardEvent("keydown", {
+        bubbles: true,
+        cancelable: true,
+        ...init,
+      }),
     )
   })
 const click = (el: Element) =>
@@ -189,7 +193,11 @@ describe("riga con il difetto", () => {
     const view = row(
       states(
         attempt("A-01", "carlo", "difetto", {
-          difetto: { gravita: "grave", titolo: "Il processo resta vivo", pr: 1 },
+          difetto: {
+            gravita: "grave",
+            titolo: "Il processo resta vivo",
+            pr: 1,
+          },
         }),
       ),
     )
@@ -237,7 +245,12 @@ describe("chip rapidi", () => {
     expect(quick.textContent).toContain("Da fare mie 2")
     expect(quick.textContent).toContain("Difetti 1")
     click(buttonNamed(quick, /^Da fare mie/))
-    expect(value).toEqual({ ...NO_FILTERS, q: "x", esito: "da_fare", colonna: "capo" })
+    expect(value).toEqual({
+      ...NO_FILTERS,
+      q: "x",
+      esito: "da_fare",
+      colonna: "capo",
+    })
     view.rerender(render())
     click(buttonNamed(quick, /^Da fare mie/))
     expect(value).toEqual({ ...NO_FILTERS, q: "x" })
@@ -259,7 +272,12 @@ describe("chip rapidi", () => {
   test("la frase dei filtri attivi elenca solo ciò che è acceso", () => {
     expect(describeFilters(NO_FILTERS)).toBe("")
     expect(
-      describeFilters({ ...NO_FILTERS, q: " zz ", esito: "difetto", esce: true }),
+      describeFilters({
+        ...NO_FILTERS,
+        q: " zz ",
+        esito: "difetto",
+        esce: true,
+      }),
     ).toBe("ricerca «zz», esito «Difetti», «Esce dal PC»")
   })
 })

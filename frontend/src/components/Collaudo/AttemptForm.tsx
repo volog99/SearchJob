@@ -57,7 +57,6 @@ export default function AttemptForm({
 
   // il fuoco entra nel modulo: i tasti 1-5 e Ctrl+Invio funzionano subito, senza un clic in più
   const formRef = useRef<HTMLFormElement>(null)
-  // biome-ignore lint/correctness/useExhaustiveDependencies: solo all'apertura
   useEffect(() => {
     formRef.current?.focus()
   }, [])

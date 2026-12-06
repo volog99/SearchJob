@@ -37,7 +37,9 @@ export default function Filters({
   const n = activeCount(value)
   const set = (patch: Partial<FilterState>) => onChange({ ...value, ...patch })
   const onlyTodo =
-    value.esito === "da_fare" && value.colonna === own && activeCount(value) === 2
+    value.esito === "da_fare" &&
+    value.colonna === own &&
+    activeCount(value) === 2
   const onlyDefects =
     value.esito === "difetto" &&
     value.colonna === "tutte" &&
@@ -84,7 +86,8 @@ export default function Filters({
             aria-pressed={onlyTodo}
             onClick={() => quick(onlyTodo, { esito: "da_fare", colonna: own })}
           >
-            Da fare mie <span className="n">{todoCount(items, states, own)}</span>
+            Da fare mie{" "}
+            <span className="n">{todoCount(items, states, own)}</span>
           </button>
           <button
             type="button"

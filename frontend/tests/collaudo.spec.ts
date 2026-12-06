@@ -325,10 +325,9 @@ test("a 560 px: difetto nella riga, chip rapidi, gruppi ricordati, tasti 1-5 e C
   await popup.keyboard.type("45")
   await expect(form.getByLabel("Nota")).toHaveValue("45")
   await expect(ok).toHaveAttribute("aria-pressed", "true")
-  await expect(form.getByRole("button", { name: /^Salva e vai/ })).toHaveAttribute(
-    "title",
-    "Ctrl+Invio",
-  )
+  await expect(
+    form.getByRole("button", { name: /^Salva e vai/ }),
+  ).toHaveAttribute("title", "Ctrl+Invio")
   await popup.keyboard.press("Control+Enter")
   await expect(form).toHaveCount(0)
   await popup.keyboard.press("Escape")

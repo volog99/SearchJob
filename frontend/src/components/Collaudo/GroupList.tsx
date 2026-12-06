@@ -7,8 +7,8 @@ import type { CollaudoGroup } from "@/client"
 import ItemRow from "./ItemRow"
 import {
   COLUMN_LABEL,
-  type Column,
   COLUMNS,
+  type Column,
   effective,
   type Item,
   OUTCOME_LABEL,
@@ -130,7 +130,9 @@ export default function GroupList({
         const isOpen = filtering || open.has(g.id)
         const Chevron = isOpen ? ChevronDown : ChevronRight
         return (
-          <section key={g.id} className="grp"
+          <section
+            key={g.id}
+            className="grp"
             data-testid="collaudo-gruppo"
             data-gruppo={g.id}
           >
