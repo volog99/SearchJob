@@ -53,14 +53,19 @@ export function Main({
   }
   return groups.map((group) => (
     <SidebarGroup key={group.label ?? group.items[0]?.path}>
-      {group.label && <SidebarGroupLabel>{group.label}</SidebarGroupLabel>}
+      {group.label && (
+        <SidebarGroupLabel className="h-7 normal-case tracking-normal">
+          {group.label}
+        </SidebarGroupLabel>
+      )}
       <SidebarGroupContent>
-        <SidebarMenu>
+        <SidebarMenu className="gap-0.5">
           {group.items.map((item) => (
             <SidebarMenuItem key={item.title}>
               {locked ? (
                 <SidebarMenuButton
                   tooltip={item.title}
+                  className="h-8"
                   disabled
                   aria-describedby="menu-lock"
                 >
@@ -72,6 +77,7 @@ export function Main({
               ) : item.popup ? (
                 <SidebarMenuButton
                   tooltip={item.title}
+                  className="h-8"
                   onClick={() => {
                     handleMenuClick()
                     if (item.popup) openWindow(item.path, item.popup)
@@ -85,6 +91,7 @@ export function Main({
               ) : (
                 <SidebarMenuButton
                   tooltip={item.title}
+                  className="h-8"
                   isActive={isActiveItem(item, currentPath)}
                   asChild
                 >

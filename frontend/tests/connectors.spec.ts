@@ -236,13 +236,13 @@ test("prova strumento in sola lettura", async ({ page }) => {
 test("strumento con effetti chiede conferma", async ({ page }) => {
   const calls = await mock(page, { connectors: [CONN] })
   await page.goto("/collegamenti?tab=usa")
-  await page.getByRole("button", { name: "Esegui" }).click()
+  await page.getByRole("button", { name: "Esegui", exact: true }).click()
   await page
     .getByTestId("conferma")
     .getByRole("button", { name: "Annulla" })
     .click()
   expect(calls.some((c) => c.url.endsWith("/tools/invia/call"))).toBe(false)
-  await page.getByRole("button", { name: "Esegui" }).click()
+  await page.getByRole("button", { name: "Esegui", exact: true }).click()
   await page
     .getByTestId("conferma")
     .getByRole("button", { name: "Conferma" })
@@ -266,7 +266,7 @@ test("installa plugin ed esegui comando", async ({ page }) => {
   ).toBe(true)
   await page.goto("/collegamenti?tab=usa")
   await page.getByLabel("Testo").fill("Un testo lungo da riassumere.")
-  await page.getByRole("button", { name: "Esegui" }).click()
+  await page.getByRole("button", { name: "Esegui", exact: true }).click()
   await expect(page.getByText('"testo": "Riassunto pronto."')).toBeVisible()
 })
 

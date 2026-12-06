@@ -19,6 +19,20 @@ describe("goTarget", () => {
   test("lettera senza pagina: nulla", () => {
     expect(goTarget("q")).toBeNull()
   })
+  test("le pagine hanno l'ordine del menu laterale", () => {
+    expect(Object.values(GO).map((g) => g.label)).toEqual([
+      "Pannello",
+      "Annunci",
+      "Aziende",
+      "Candidature",
+      "Contatti",
+      "CV",
+      "Profilo",
+      "Preferenze",
+      "Obblighi",
+      "Impostazioni",
+    ])
+  })
   test("ogni scorciatoia ha una pagina e un nome", () => {
     for (const [, item] of Object.entries(GO)) {
       expect(item.path.startsWith("/")).toBe(true)

@@ -1,5 +1,7 @@
+// Barra laterale a gruppi (spec ridisegno R2): Lavoro / Io / Sistema, con «Cerca o esegui» (Ctrl K) in cima.
 import {
   Activity,
+  BarChart3,
   Briefcase,
   Building2,
   CalendarCheck,
@@ -9,6 +11,7 @@ import {
   FileText,
   LayoutDashboard,
   Plug,
+  Search,
   Settings,
   SlidersHorizontal,
   UserRound,
@@ -22,43 +25,41 @@ import {
   Sidebar,
   SidebarContent,
   SidebarFooter,
+  SidebarGroup,
   SidebarHeader,
+  SidebarMenu,
+  SidebarMenuButton,
+  SidebarMenuItem,
 } from "@/components/ui/sidebar"
 import useAuth from "@/hooks/useAuth"
 import useMultiUser from "@/hooks/useMultiUser"
+import { OPEN_PALETTE } from "@/lib/shortcuts"
 import { type Group, Main } from "./Main"
 import { User } from "./User"
 
 const GROUPS: Group[] = [
   {
-    label: "Oggi",
-    items: [{ icon: LayoutDashboard, title: "Pannello", path: "/" }],
-  },
-  {
-    label: "La mia ricerca",
+    label: "Lavoro",
     items: [
+      { icon: LayoutDashboard, title: "Pannello", path: "/" },
       { icon: Briefcase, title: "Annunci", path: "/annunci" },
+      { icon: Building2, title: "Aziende", path: "/aziende" },
       {
         icon: ClipboardList,
         title: "Candidature",
         path: "/candidature",
-        also: ["/risultati", "/offerte"],
+        also: ["/offerte"],
       },
-      { icon: Building2, title: "Aziende", path: "/aziende" },
+      { icon: Contact, title: "Contatti", path: "/contatti" },
+      { icon: BarChart3, title: "Statistiche", path: "/risultati" },
     ],
   },
   {
     label: "Io",
     items: [
+      { icon: FileText, title: "CV", path: "/cv" },
       { icon: UserRound, title: "Profilo", path: "/profilo" },
-      { icon: FileText, title: "Crea CV", path: "/cv" },
       { icon: SlidersHorizontal, title: "Preferenze", path: "/preferenze" },
-    ],
-  },
-  {
-    label: "Persone e scadenze",
-    items: [
-      { icon: Contact, title: "Contatti", path: "/contatti" },
       { icon: CalendarCheck, title: "Obblighi", path: "/obblighi" },
     ],
   },
@@ -110,10 +111,35 @@ export function AppSidebar() {
 
   return (
     <Sidebar collapsible="icon">
-      <SidebarHeader className="h-16 justify-center px-4 group-data-[collapsible=icon]:items-center group-data-[collapsible=icon]:px-0">
+      <SidebarHeader className="h-12 justify-center px-4 group-data-[collapsible=icon]:items-center group-data-[collapsible=icon]:px-0">
         <Logo variant="responsive" />
       </SidebarHeader>
       <SidebarContent>
+        <SidebarGroup className="pb-0">
+          <SidebarMenu>
+            <SidebarMenuItem>
+              <SidebarMenuButton
+                tooltip="Cerca ovunque (Ctrl K)"
+                aria-label="Cerca ovunque" // nome diverso dai campi «Cerca» delle pagine
+                className="border-border-strong text-muted-foreground border"
+                onClick={() =>
+                  window.dispatchEvent(new CustomEvent(OPEN_PALETTE))
+                }
+              >
+                <Search aria-hidden="true" />
+                <span className="group-data-[collapsible=icon]:sr-only">
+                  Cerca o esegui
+                </span>
+                <kbd
+                  aria-hidden
+                  className="bg-surface-2 ml-auto rounded border px-1 font-mono text-[11px] group-data-[collapsible=icon]:hidden"
+                >
+                  Ctrl K
+                </kbd>
+              </SidebarMenuButton>
+            </SidebarMenuItem>
+          </SidebarMenu>
+        </SidebarGroup>
         {lock && (
           <div className="px-4 group-data-[collapsible=icon]:hidden">
             <DisabledHint id="menu-lock" reason={lock} />

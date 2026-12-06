@@ -76,10 +76,21 @@ def _aliases_in(tree: ast.Module) -> set[str]:
     return names
 
 
+def _trees() -> list[tuple[Path, ast.Module]]:
+    """Gli alberi di tutti i file del backend; un file sparito a metà giro (altri test in parallelo) si salta."""
+    out: list[tuple[Path, ast.Module]] = []
+    for path in sorted(ROOT.rglob("*.py")):
+        try:
+            out.append((path, ast.parse(path.read_text(encoding="utf-8"))))
+        except FileNotFoundError:
+            continue
+    return out
+
+
 @cache
 def _session_aliases() -> frozenset[str]:
     """Alias della sessione di tutto il backend: un alias definito in un file si usa negli altri."""
-    return frozenset().union(*(_aliases_in(ast.parse(p.read_text(encoding="utf-8"))) for p in ROOT.rglob("*.py")))
+    return frozenset().union(*(_aliases_in(tree) for _, tree in _trees()))
 
 
 def _is_session(source: str, aliases: frozenset[str]) -> bool:
@@ -128,8 +139,7 @@ def _blocking_call(call: ast.Call, project: set[str]) -> str | None:
 def offenders() -> dict[tuple[str, str], list[str]]:
     """`async def` che usano la sessione o chiamano lavoro sincrono: (file, funzione) -> motivi con la riga."""
     found: dict[tuple[str, str], list[str]] = {}
-    for path in sorted(ROOT.rglob("*.py")):
-        tree = ast.parse(path.read_text(encoding="utf-8"))
+    for path, tree in _trees():
         project = _project_names(tree)
         rel = path.relative_to(ROOT).as_posix()
         for fn in ast.walk(tree):

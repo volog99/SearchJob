@@ -116,24 +116,25 @@ test("stato modificato a mano", async ({ page }) => {
     .toEqual({ status: "offerta" })
 })
 
-test("notifiche lette", async ({ page }) => {
+test("notizie lette dal centro «Avvisi»", async ({ page }) => {
   let read = false
-  await page.route("**/api/v1/profiles/*/notifications*", (route) =>
+  await page.route("**/api/v1/profiles/*/avvisi", (route) =>
     route.fulfill({
-      json: read
-        ? []
-        : [
-            {
-              id: "n1",
-              profile_id: "p",
-              kind: "colloquio",
-              title: "Risposta da Acme: colloquio",
-              body: null,
-              link: "/candidature",
-              read: false,
-              created_at: "2026-11-12T10:00:00Z",
-            },
-          ],
+      json: {
+        da_fare: [],
+        non_lette: read ? 0 : 1,
+        notizie: [
+          {
+            id: "n1",
+            kind: "colloquio",
+            title: "Risposta da Acme: colloquio",
+            body: null,
+            link: "/candidature",
+            read,
+            created_at: "2026-11-12T10:00:00Z",
+          },
+        ],
+      },
     }),
   )
   await page.route("**/api/v1/notifications/n1/read", (route) => {
@@ -141,7 +142,9 @@ test("notifiche lette", async ({ page }) => {
     return route.fulfill({ json: {} })
   })
   await page.goto("/")
-  await page.getByRole("button", { name: "Notifiche (1)" }).click()
+  await page
+    .getByRole("button", { name: "Avvisi, 1 notizia non letta" })
+    .click()
   await page.getByText("Risposta da Acme: colloquio").click()
   await expect.poll(() => read).toBe(true)
 })

@@ -8,7 +8,7 @@ test("studio CV: anteprima, sezioni, salvataggio e punteggio ATS", async ({
   page,
 }) => {
   await newProfile(page, `Studio ${Date.now()}`)
-  await page.getByRole("link", { name: "Crea CV" }).click()
+  await page.getByRole("link", { name: "CV", exact: true }).click()
   await expect(page.getByRole("heading", { name: "Crea CV" })).toBeVisible()
   const preview = page.frameLocator('[data-testid="anteprima-cv"]')
   await page.getByLabel("Titolo", { exact: true }).fill("Carrellista")

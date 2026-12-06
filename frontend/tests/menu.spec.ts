@@ -4,14 +4,15 @@ import { expect, test } from "@playwright/test"
 test("menu a gruppi e schede di Candidature", async ({ page }) => {
   await page.goto("/")
   const menu = page.locator("[data-sidebar='sidebar']")
-  for (const group of [
-    "Oggi",
-    "La mia ricerca",
-    "Io",
-    "Persone e scadenze",
-    "Sistema",
-  ])
+  // R2: tre gruppi come nel prototipo; «Statistiche» sta in Lavoro, «Obblighi» in Io
+  for (const group of ["Lavoro", "Io", "Sistema"])
     await menu.getByText(group, { exact: true }).waitFor()
+  for (const gone of ["Oggi", "La mia ricerca", "Persone e scadenze"])
+    await expect(menu.getByText(gone, { exact: true })).toHaveCount(0)
+  await expect(menu.getByRole("link", { name: "Statistiche" })).toBeVisible()
+  await expect(
+    menu.getByRole("link", { name: "CV", exact: true }),
+  ).toBeVisible()
   await expect(menu.getByRole("link", { name: "Obblighi" })).toBeVisible()
   await expect(menu.getByRole("link", { name: "Collegamenti" })).toBeVisible()
   for (const gone of ["Risultati", "Errori"])

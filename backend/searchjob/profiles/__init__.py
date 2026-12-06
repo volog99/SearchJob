@@ -22,5 +22,15 @@ def analyze_confirmed(document_id: str, consents: tuple[Consent, ...]) -> dict[s
     return run_analyze({"document_id": document_id}, consents=consents)
 
 
+def pending_proposals(session: Any, profile_id: Any) -> int:
+    """Quanti fatti letti dai documenti aspettano la conferma dell'utente (per il centro «Avvisi»)."""
+    from sqlmodel import select
+
+    from searchjob.profiles.proposals import Proposal
+
+    return len(session.exec(select(Proposal.id).where(Proposal.profile_id == profile_id,
+                                                      Proposal.status == "in_attesa")).all())
+
+
 __all__ = ["Patch", "Preferences", "Sheet", "Skill", "Source", "Support", "analyze_confirmed", "normalize_name",
-           "split_name"]
+           "pending_proposals", "split_name"]

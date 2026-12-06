@@ -4,15 +4,21 @@ Una query per tipo; una ricerca vuota o di un carattere non tocca il database.""
 import json
 import re
 import uuid
+from datetime import UTC, date, datetime, time, timedelta
+from itertools import islice
 from typing import Any
 
 from sqlalchemy import or_, text
 from sqlmodel import Session, col, select
 
+from searchjob.applications.models import Application
 from searchjob.companies.models import Company
 from searchjob.contacts.models import Contact
+from searchjob.core import clock
 from searchjob.jobs.models import Job
+from searchjob.quicksearch import dates, sections
 from searchjob.quicksearch import index as _index  # noqa: F401 - registra tabelle e trigger su create_all
+from searchjob.quicksearch.text import fold
 
 LIMIT = 8
 EMPTY: dict[str, list[dict[str, str]]] = {"jobs": [], "companies": [], "contacts": []}
@@ -85,3 +91,46 @@ def _search_like(session: Session, profile_id: uuid.UUID, found: list[str]) -> d
     return {"jobs": jobs_out,
             "companies": [_company((c.id, c.name, c.municipality)) for c in companies],
             "contacts": [_contact((c.id, c.name, c.email, c.phone, c.company_name, c.role)) for c in contacts]}
+
+
+def _day_range(day_start: date, day_end: date) -> tuple[datetime, datetime]:
+    """Dal primo istante del primo giorno all'ultimo del secondo, ora di Roma, in UTC (come le date salvate)."""
+    start = datetime.combine(day_start, time.min, tzinfo=clock.ROME).astimezone(UTC)
+    end = datetime.combine(day_end + timedelta(days=1), time.min, tzinfo=clock.ROME).astimezone(UTC)
+    return start, end
+
+
+def _by_date(session: Session, profile_id: uuid.UUID,
+             query: dates.DateQuery) -> tuple[list[dict[str, str]], list[dict[str, str]]]:
+    """Annunci arrivati e candidature inviate nel periodo; le altre parole della frase restringono per titolo."""
+    start, end = _day_range(query.start, query.end)
+    wanted = fold(query.rest)
+    jobs = session.exec(select(Job).where(Job.profile_id == profile_id, Job.created_at >= start, Job.created_at < end)
+                        .order_by(col(Job.created_at).desc()))
+    sent = session.exec(select(Application, Job).join(Job, col(Job.id) == col(Application.job_id))
+                        .where(Application.profile_id == profile_id, col(Application.sent_at) >= start,
+                               col(Application.sent_at) < end).order_by(col(Application.sent_at).desc()))
+
+    def keep(job: Job) -> bool:
+        return not wanted or all(w in fold(json.dumps(job.data or {}, ensure_ascii=False)) for w in wanted.split())
+
+    # Nessun limite prima del filtro (un taglio a 200 nascondeva l'annuncio giusto): il periodo è già ristretto dalla
+    # data, e si smette a LIMIT risultati. Il testo si confronta senza accenti, che nel JSON salvato sono escape:
+    # per questo il filtro per parole non si può scrivere in SQL.
+    jobs_out = [_job((j.id, j.data)) for j in islice((j for j in jobs if keep(j)), LIMIT)]
+    apps_out = [{**_job((job.id, job.data)), "id": str(application.id)}
+                for application, job in islice(((a, j) for a, j in sent if keep(j)), LIMIT)]
+    return jobs_out, apps_out
+
+
+def search_all(session: Session, profile_id: uuid.UUID, q: str, *, today: date | None = None) -> dict[str, Any]:
+    """Ricerca di Ctrl K: annunci, aziende e contatti (FTS), sezioni con sinonimi e date in parole.
+    Con una data («ieri», «3 dicembre») gli annunci sono quelli del periodo e compaiono le candidature inviate;
+    aziende e contatti si cercano comunque, così un cognome come «Maggio» non si perde."""
+    parsed = dates.parse(q, today or clock.today_rome())
+    base = search(session, profile_id, parsed.rest if parsed and fold(parsed.rest) else q)
+    out: dict[str, Any] = {**base, "applications": [], "sections": sections.find(q), "when": None}
+    if parsed:
+        out["jobs"], out["applications"] = _by_date(session, profile_id, parsed)
+        out["when"] = parsed.label
+    return out
