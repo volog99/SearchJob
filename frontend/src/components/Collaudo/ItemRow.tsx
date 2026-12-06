@@ -6,11 +6,14 @@ import {
   COLUMN_LABEL,
   COLUMNS,
   type Column,
+  defectOf,
   effective,
   type Item,
   OUTCOME_LABEL,
   OUTCOME_SHORT,
   type Outcome,
+  SEVERITIES,
+  SEVERITY_LETTER,
   type States,
 } from "./model"
 
@@ -23,6 +26,8 @@ const ICON: Record<Outcome, ComponentType<{ className?: string }>> = {
   tolta: Trash2,
   da_fare: Minus,
 }
+
+const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1)
 
 export function OutcomeMark({
   outcome,
@@ -71,6 +76,8 @@ export default function ItemRow({
   onOpen: (id: string) => void
 }) {
   const pr = prOf(states, item.id)
+  const dif = defectOf(states, item.id)
+  const sev = SEVERITIES.find((x) => x === dif?.gravita)
   return (
     <button
       type="button"
@@ -85,6 +92,15 @@ export default function ItemRow({
         {item.elemento}
         {(item.esterno === "INVIO" || item.esterno === "CANC") && (
           <span className="out">{item.esterno}</span>
+        )}
+        {dif && (
+          <span
+            className="dif"
+            title={`${sev ? `${cap(sev)}: ` : ""}${dif.titolo ?? "difetto senza titolo"}`}
+          >
+            {sev && <b>{SEVERITY_LETTER[sev]}</b>}
+            {dif.titolo}
+          </span>
         )}
         {changed && (
           <span className="chg" title="Cambiata dal giro precedente">

@@ -225,3 +225,47 @@ export const checkShotFile = (file: File): string | null =>
   !SHOT_TYPES.includes(file.type)
     ? `«${file.name}» non è un PNG, un JPEG o un WebP: scartato.`
     : checkShot(file)
+
+/** Lettera della gravità nelle righe dell'elenco (il nome intero sta nel tooltip). */
+export const SEVERITY_LETTER: Record<(typeof SEVERITIES)[number], string> = {
+  banale: "B",
+  medio: "M",
+  grave: "G",
+  critico: "C",
+}
+
+/** Gravità e titolo del difetto più recente della voce (le due colonne), se ce n'è uno. */
+export function defectOf(
+  states: States,
+  id: string,
+): { gravita: string | null; titolo: string | null } | null {
+  const found = COLUMNS.map((c) => states[id]?.[c])
+    .filter((a) => a?.esito === "difetto")
+    .sort((a, b) => (b?.prova ?? 0) - (a?.prova ?? 0))[0]
+  if (!found) return null
+  return {
+    gravita: found.difetto?.gravita ?? null,
+    titolo: found.difetto?.titolo ?? null,
+  }
+}
+
+/** Voci ancora da fare nella colonna indicata. */
+export const todoCount = (items: Item[], states: States, column: Column) =>
+  items.filter((i) => effective(i, states, column) === "da_fare").length
+
+/** Voci con un difetto in almeno una colonna. */
+export const defectCount = (items: Item[], states: States) =>
+  items.filter((i) =>
+    COLUMNS.some((c) => effective(i, states, c) === "difetto"),
+  ).length
+
+/** Frase che dice quali filtri svuotano l'elenco (per lo stato vuoto). */
+export function describeFilters(f: Filters): string {
+  const parts: string[] = []
+  if (f.q.trim()) parts.push(`ricerca «${f.q.trim()}»`)
+  if (f.esito !== "tutte") parts.push(`esito «${FILTER_LABEL[f.esito]}»`)
+  if (f.colonna !== "tutte") parts.push(`colonna ${COLUMN_LABEL[f.colonna]}`)
+  if (f.esce) parts.push("«Esce dal PC»")
+  if (f.cambiate) parts.push("«Cambiate dal giro precedente»")
+  return parts.join(", ")
+}
