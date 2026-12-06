@@ -7,6 +7,8 @@ from typing import Any
 from sqlmodel import Session
 
 from searchjob.ai.runner import AllModelsFailed, ResponseTruncated, run_role
+from searchjob.core import clock
+from searchjob.jobs.age_limit import age_limit_note
 from searchjob.jobs.ats import ats_score
 from searchjob.jobs.ccnl import ccnl_labels
 from searchjob.jobs.clean import clean_posting
@@ -25,6 +27,15 @@ from searchjob.profiles import Preferences, Sheet
 from searchjob.profiles.protected import get_category
 from searchjob.settings.models import AppSettings
 from searchjob.settings.service import get_settings
+
+HOME_FREE_MINUTES = 15
+
+
+def home_score(score: int | None, minutes: int | None) -> int | None:
+    """Ordine «Migliori vicino a casa» (F9): un punto in meno per ogni minuto oltre i 15; senza tragitto il punteggio."""
+    if score is None or minutes is None:
+        return score
+    return max(0, score - max(0, minutes - HOME_FREE_MINUTES))
 
 
 def score_job(profile: Any, job_id: uuid.UUID, posting: JobPosting, *, ai_fit: int, pros: list[str],
@@ -66,6 +77,9 @@ def score_job(profile: Any, job_id: uuid.UUID, posting: JobPosting, *, ai_fit: i
             final = min(final, cfg.requirement_cap)
         elif r.get("obbligatorio") and r["stato"] == "unknown":
             labels.append({"kind": "da_verificare", "text": f"? Da verificare: {r.get('valore')}", "malus": 0})
+    age_note = age_limit_note(ad_text, sheet.basics.birthDate, clock.today_rome())
+    if age_note:
+        gaps = [*gaps, age_note]  # solo nel «Perché» (F10): nessun cambio di punteggio
     return JobMatch(job_id=job_id, profile_id=profile.id, score=max(0, min(100, final)), ai_fit=ai_fit,
                     labels=labels, requirements=checked, origins=origins or {},
                     ats_score=ats.score, pros=pros, gaps=gaps + [f"Manca: {m}" for m in ats.missing[:5]],

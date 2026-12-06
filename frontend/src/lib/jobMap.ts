@@ -2,6 +2,7 @@
 // per comune. Logica pura, senza Leaflet: la provano i test unitari.
 import type { JobWithMatch, MapPoint } from "@/client"
 import type { Posting } from "@/components/Jobs/JobRow"
+import { voteFromScore } from "@/lib/vote"
 
 export type Band = "vicino" | "medio" | "lontano" | "ignoto"
 export const DEFAULT_MAX_MINUTES = 30 // senza «entro N minuti» nelle Preferenze (campo facoltativo)
@@ -129,6 +130,12 @@ export const minutesText = (m: number | null | undefined) =>
   m == null ? "tempo non calcolato" : `${m} min di tragitto`
 
 /** Etichetta letta del punto di un luogo: titolo o numero di annunci, minuti, e se contiene l'annuncio scelto. */
+/** Il voto migliore tra gli annunci del punto (è il numero nel cerchio); null se nessuno è valutato. */
+export function placeVote(p: JobPlace): number | null {
+  const scores = p.jobs.flatMap((j) => (j.match ? [j.match.score ?? 0] : []))
+  return scores.length ? voteFromScore(Math.max(...scores)) : null
+}
+
 export function placeLabel(p: JobPlace, selectedId: string | null): string {
   const count = p.jobs.length
   const what = count === 1 ? titleOf(p.jobs[0]) : `${count} annunci`
@@ -138,7 +145,10 @@ export function placeLabel(p: JobPlace, selectedId: string | null): string {
       ? ", selezionato"
       : ", uno selezionato"
     : ""
-  return `${p.place}: ${what}, ${minutesText(p.minutes)}${tail}`
+  const vote = placeVote(p)
+  const voteText =
+    vote == null ? "" : `, ${count === 1 ? "voto" : "voto migliore"} ${vote}`
+  return `${p.place}: ${what}, ${minutesText(p.minutes)}${voteText}${tail}`
 }
 
 /** Etichetta letta di un'azienda, senza parti vuote quando mancano nome o comune. */

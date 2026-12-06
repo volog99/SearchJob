@@ -4566,6 +4566,10 @@ export type InsightsOut = {
      * Experiments
      */
     experiments: Array<InsightExperiment>;
+    /**
+     * Vote Distribution
+     */
+    vote_distribution?: Array<number>;
 };
 
 /**
@@ -4970,6 +4974,14 @@ export type JobWithMatch = {
      * Commute Minutes
      */
     commute_minutes?: number | null;
+    /**
+     * Vote
+     */
+    vote?: number | null;
+    /**
+     * Home Score
+     */
+    home_score?: number | null;
 };
 
 /**
@@ -5871,6 +5883,16 @@ export type McpConfigOut = {
      * Command
      */
     command: string;
+};
+
+/**
+ * MenuCounts
+ */
+export type MenuCounts = {
+    /**
+     * Annunci
+     */
+    annunci?: number;
 };
 
 /**
@@ -8557,6 +8579,10 @@ export type TopJob = {
      * Score
      */
     score: number;
+    /**
+     * Vote
+     */
+    vote?: number;
 };
 
 /**
@@ -16521,6 +16547,36 @@ export type dashboardReadDashboardResponses = {
 
 export type dashboardReadDashboardResponse = dashboardReadDashboardResponses[keyof dashboardReadDashboardResponses];
 
+export type dashboardReadMenuCountsData = {
+    body?: never;
+    path: {
+        /**
+         * Profile Id
+         */
+        profile_id: string;
+    };
+    query?: never;
+    url: '/api/v1/profiles/{profile_id}/menu-counts';
+};
+
+export type dashboardReadMenuCountsErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type dashboardReadMenuCountsError = dashboardReadMenuCountsErrors[keyof dashboardReadMenuCountsErrors];
+
+export type dashboardReadMenuCountsResponses = {
+    /**
+     * Successful Response
+     */
+    200: MenuCounts;
+};
+
+export type dashboardReadMenuCountsResponse = dashboardReadMenuCountsResponses[keyof dashboardReadMenuCountsResponses];
+
 export type dashboardReadAvvisiData = {
     body?: never;
     path: {
@@ -18491,6 +18547,40 @@ export type useractionsUndoUserActionResponses = {
 };
 
 export type useractionsUndoUserActionResponse = useractionsUndoUserActionResponses[keyof useractionsUndoUserActionResponses];
+
+export type useractionsUndoSavedJobData = {
+    body?: never;
+    path: {
+        /**
+         * Profile Id
+         */
+        profile_id: string;
+        /**
+         * Job Id
+         */
+        job_id: string;
+    };
+    query?: never;
+    url: '/api/v1/profiles/{profile_id}/user-actions/saved-jobs/{job_id}/undo';
+};
+
+export type useractionsUndoSavedJobErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type useractionsUndoSavedJobError = useractionsUndoSavedJobErrors[keyof useractionsUndoSavedJobErrors];
+
+export type useractionsUndoSavedJobResponses = {
+    /**
+     * Successful Response
+     */
+    200: UserActionOut;
+};
+
+export type useractionsUndoSavedJobResponse = useractionsUndoSavedJobResponses[keyof useractionsUndoSavedJobResponses];
 
 export type privateCreateUserData = {
     body: PrivateUserCreate;

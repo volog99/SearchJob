@@ -1,4 +1,4 @@
-// Riga compatta dell'annuncio (grafica 2026-11-10 §6): 56 px, punteggio in un quadrato 36 px mono, titolo su una
+// Riga compatta dell'annuncio (grafica 2026-11-10 §6, ridisegno R4): voto con quadrante e numero, titolo su una
 // riga (due sotto lg), azienda · comune, stato a destra. Il clic apre il dettaglio accanto.
 import { Star, TriangleAlert } from "lucide-react"
 import { memo } from "react"
@@ -6,7 +6,9 @@ import { memo } from "react"
 import type { JobWithMatch } from "@/client"
 import StatusBadge from "@/components/Common/StatusBadge"
 import { Checkbox } from "@/components/ui/checkbox"
+import VoteBadge from "@/components/Vote/VoteBadge"
 import { cn } from "@/lib/utils"
+import { voteFromScore } from "@/lib/vote"
 
 export type Posting = {
   title?: string
@@ -17,43 +19,47 @@ export type Posting = {
   apply_url?: string
 }
 
-export function scoreTone(score: number, threshold: number) {
-  if (score >= threshold) return "border-success/60 text-success"
-  if (score >= threshold - 20) return "border-border-strong text-foreground"
-  return "border-border text-muted-foreground"
-}
-
 /** L'etichetta con l'importo (netto o lordo), se l'AI l'ha stimato. */
 export function moneyLabel(item: JobWithMatch): string | undefined {
   const found = item.match?.labels?.find((l) => String(l.text).includes("€"))
   return found ? String(found.text) : undefined
 }
 
+/** «80 − 30 per il tragitto»: il punteggio meno i minuti oltre i 15 (F9); vuoto senza tragitto o entro i 15. */
+export function homeNote(item: JobWithMatch): string | undefined {
+  const score = item.match?.score
+  if (score == null || item.home_score == null || item.home_score === score)
+    return undefined
+  return `${score} − ${score - item.home_score} per il tragitto`
+}
+
 /** Memoizzata con un gestore stabile: un clic ridisegna solo le due righe che cambiano (P6). */
 export default memo(function JobRow({
   item,
-  threshold,
   selected,
   applied,
   onSelect,
   compared,
   onCompare,
+  homeOrder,
 }: {
   item: JobWithMatch
-  threshold: number
   selected: boolean
   applied?: string
   onSelect: (id: string) => void
   /** Casella «Confronta» (spec otto funzioni §2.4): fino a 3 annunci. */
   compared?: boolean
   onCompare?: (id: string) => void
+  /** Ordine «Migliori vicino a casa»: la riga dice come ci è arrivata. */
+  homeOrder?: boolean
 }) {
   const job = item.job.data as Posting
   const m = item.match
-  const score = m?.score ?? 0
+  const vote = m ? (item.vote ?? voteFromScore(m.score)) : null
   const scam = (m?.scam_flags ?? []).length > 0
   const money = moneyLabel(item)
   const title = job.title ?? "Annuncio"
+  const note = homeOrder ? homeNote(item) : undefined
   return (
     <li
       data-testid="riga-annuncio"
@@ -80,20 +86,11 @@ export default memo(function JobRow({
             "bg-surface-2 before:absolute before:inset-y-0 before:left-0 before:w-[3px] before:bg-primary",
         )}
       >
-        <span
-          role="img"
-          aria-label={`Affinità ${score} su 100`}
-          className={cn(
-            "flex size-9 shrink-0 items-center justify-center rounded-[6px] border font-mono text-sm font-semibold tabular-nums",
-            scoreTone(score, threshold),
-          )}
-        >
-          {m ? score : "–"}
-        </span>
+        <VoteBadge vote={vote} className="w-10" />
         <span className="flex min-w-0 flex-1 flex-col">
           <span
             title={title}
-            className="text-[15px] font-semibold leading-5 max-lg:line-clamp-2 lg:truncate"
+            className="text-sm font-semibold leading-5 max-lg:line-clamp-2 lg:truncate"
           >
             {title}
           </span>
@@ -106,6 +103,14 @@ export default memo(function JobRow({
                 .filter(Boolean)
                 .join(" · ")}
             </span>
+            {note && (
+              <span
+                className="shrink-0 font-mono text-xs tabular-nums"
+                data-testid="nota-casa"
+              >
+                {note}
+              </span>
+            )}
             {/* sotto xl importo e stato vanno qui: il titolo tiene la sua larghezza (G2, G12) */}
             {money && (
               <span className="shrink-0 font-mono text-xs tabular-nums xl:hidden">

@@ -63,7 +63,7 @@ test("Pannello sul telefono: i tre numeri restano compatti (G33)", async ({
 }) => {
   await page.setViewportSize({ width: 390, height: 844 })
   await page.goto("/")
-  const cards = page.getByTestId("totali").locator("[data-slot=card]")
+  const cards = page.getByTestId("totali").locator("> div")
   await cards.first().waitFor()
   for (const box of await cards.evaluateAll((els) =>
     els.map((e) => e.getBoundingClientRect().height),

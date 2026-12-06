@@ -28,6 +28,12 @@ Colonne: `| # | Errore | Gravità | Fase/Task | Regola applicata |`.
 
 ## R4
 
+| R4-1 | All'inizio ho creato il branch con `git checkout -b` nella cartella principale (`C:\Users\volob\Desktop\SearchJob`) invece che nel worktree: la cartella usata da script di stato e altri agenti era rimasta su un branch di lavoro | Medio | R4 | Il primo comando di una tappa è `git worktree add .claude/worktrees/<nome> -b <branch> origin/main`; `git checkout -b` non si usa mai nella cartella principale, e prima di ogni git `git rev-parse --show-toplevel` deve dire il worktree [scritta: nessun controllo sa in quale cartella sta lavorando l'agente] |
+| R4-2 | «Le mie azioni» aperto subito dopo «Salva» era vuoto: l'elenco si rileggeva ogni 60 s e la riga nuova non c'era (visto dall'E2E, non dai test unitari) | Medio | R4 | Chi scrive nel registro (salvataggio, Annulla) invalida `[K.userActions, profilo]` subito dopo, non aspetta il giro del timer [controllata da `frontend/tests/annunci-r4.spec.ts`] |
+| R4-3 | Cambiato il nome accessibile del voto in lista («Affinità 87 su 100» → «Voto 9 su 10, Ottimo») un E2E vecchio (`jobs.spec.ts`) lo cercava ancora: rosso al primo giro | Banale | R4 | Prima di cambiare un'etichetta o un nome accessibile si cerca il testo vecchio in `frontend/tests` (`grep -rn "<testo>" frontend/tests`), non solo nei test unitari [scritta: nessun controllo sa quali E2E leggono un nome] |
+| R4-4 | Un file di test backend nuovo con la prova «via rotta» in fondo, dopo test che chiedono solo `db`, ha dato l'errore di chiusura «no such table: user» (errore 332 già noto) | Banale | R4 | Nei file di test nuovi il primo test chiede `client` (la prova via rotta va per prima), poi quelli che usano solo `db` [controllata da `backend/tests/dashboard/test_menu_counts.py`, in ordine] |
+| R4-5 | Un `role="separator"` su un `<li>` dell'elenco è stato rifiutato da biome (a11y: `li` non interattivo con ruolo interattivo) | Banale | R4 | Un separatore dentro una lista è un `<li>` con testo e `data-testid`, senza ruolo scritto a mano [scritta: lo ferma biome in locale, ma non esiste un test che lo verifichi] |
+
 ## R5
 
 ## R6

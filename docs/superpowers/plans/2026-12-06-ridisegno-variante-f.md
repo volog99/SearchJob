@@ -141,6 +141,7 @@ Con questa assegnazione R5/R6/R7 e R8/R9 non hanno file scritti da due tappe.
 - **Dipende da:** R3.
 
 ## R5 — Nuova ricerca
+- **Priorità alta (critico R4, 06/12/2026):** la lista degli Annunci parte a y=493 contro 253 del prototipo (filtri sempre aperti più avviso «Mancano…»): a 1366x768 si vedono 4 righe prima di scorrere. La barra filtri a menu e le righe compatte del prototipo si fanno qui, non si rimandano.
 - **Obiettivo:** costruttore a gruppi, stima, ricerche salvate complete, ferma e rimanda, eventi per fonte.
 - **File:** `components/Jobs/NewSearch/*`, `components/Jobs/{JobsSearchBar,SavedSearchTabs,SearchButton,SearchStatus,
   SearchSummary}.tsx`, `searchRun.ts`, `useSearchRun.ts`, `lib/jobFilters.ts`, `hooks/useSavedSearches.ts`. Backend:
@@ -183,6 +184,7 @@ Con questa assegnazione R5/R6/R7 e R8/R9 non hanno file scritti da due tappe.
 - **Dipende da:** R5, R6, R7.
 
 ## R9 — Impostazioni, Fonti, impara un sito, AI, sicurezza DPAPI, Collegamenti
+- **Dal critico R4:** «Spesa AI» (Pannello e barra di stato) arriva con il budget, perché oggi il dato non esiste; agenda del Pannello («Prossimo impegno», «Poi, in agenda», F54).
 - **Obiettivo:** 10 sezioni di Impostazioni con rinvii, criteri a 4 livelli, impara un sito, AI e chiavi, livello
   DPAPI (decisione D), F3–F6, F50–F61, F63 (testo Transitous).
 - **File:** rotte `settings*.tsx`, `collegamenti.tsx`, `connettori.tsx`; `components/Settings/*` tranne
@@ -222,7 +224,7 @@ Con questa assegnazione R5/R6/R7 e R8/R9 non hanno file scritti da due tappe.
 | R1 | #143 | fatta: token, caratteri, lint dei colori (coppie completate, `--txd` e `--field` schiariti); schermate da rifare con Ollama spento |
 | R2 | #147 | fatta: guscio (menu a gruppi, testata, barra di stato, Avvisi, Le mie azioni, Ctrl K ampliato, focus e annuncio di pagina); critico indipendente in `docs/design/migliorie/R2.md` |
 | R3 | #152 | fatta: componenti base (voto, livelli, Box, avvisi), soglia come voto, «Da solo», criteri a 4 livelli; critico in `docs/design/migliorie/R3.md` |
-| R4 | — | — |
+| R4 | #156 | fatta: voto negli Annunci e nel dettaglio, Salva con Annulla per annuncio, Pannello e Statistiche, mappa, limite d'età; critico in `docs/design/migliorie/R4.md` (barra filtri e righe → R5, agenda e Spesa AI → R9, Candidati → R8) |
 | R5 | — | — |
 | R6 | — | — |
 | R7 | — | — |

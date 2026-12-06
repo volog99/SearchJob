@@ -23,12 +23,7 @@ describe("JobRow", () => {
     let got = ""
     const view = mount(
       <ul>
-        <JobRow
-          item={item}
-          threshold={60}
-          selected={false}
-          onSelect={(id) => (got = id)}
-        />
+        <JobRow item={item} selected={false} onSelect={(id) => (got = id)} />
       </ul>,
     )
     view.container.querySelector("button")?.click()
@@ -39,12 +34,7 @@ describe("JobRow", () => {
   test("la riga rimanda il disegno quando è fuori schermo", () => {
     const view = mount(
       <ul>
-        <JobRow
-          item={item}
-          threshold={60}
-          selected={false}
-          onSelect={() => {}}
-        />
+        <JobRow item={item} selected={false} onSelect={() => {}} />
       </ul>,
     )
     const li = view.container.querySelector("li")

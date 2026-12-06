@@ -4,6 +4,7 @@ import { useEffect, useState } from "react"
 import { toast } from "sonner"
 
 import { UseractionsService } from "@/client"
+import { SAVED_TOAST_ID } from "@/components/Jobs/saveUndo"
 import {
   Popover,
   PopoverContent,
@@ -37,6 +38,10 @@ export default function MyActionsButton({ savedAt }: { savedAt: Date | null }) {
     window.addEventListener(OPEN_MY_ACTIONS, show)
     return () => window.removeEventListener(OPEN_MY_ACTIONS, show)
   }, [])
+  useEffect(() => {
+    // l'avviso «Annuncio salvato» ha il suo Annulla: con il pannello aperto resterebbero due Annulla, uno coperto
+    if (open) toast.dismiss(SAVED_TOAST_ID)
+  }, [open])
   const list = useQuery({
     queryKey: [K.userActions, id],
     queryFn: () =>

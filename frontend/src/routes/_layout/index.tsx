@@ -2,7 +2,7 @@ import { useQuery } from "@tanstack/react-query"
 import { createFileRoute } from "@tanstack/react-router"
 import { useState } from "react"
 
-import { DashboardService } from "@/client"
+import { AppSettingsService, DashboardService } from "@/client"
 import { NoProfile, PageLoading } from "@/components/Common/PageState"
 import DashboardView from "@/components/Dashboard/DashboardView"
 import { useActiveTasks } from "@/components/Tasks/useActiveTasks"
@@ -10,6 +10,7 @@ import useActiveProfile from "@/hooks/useActiveProfile"
 import useAuth from "@/hooks/useAuth"
 import useSavedSearches from "@/hooks/useSavedSearches"
 import { K } from "@/lib/queryKeys"
+import { DEFAULT_VOTE_THRESHOLD } from "@/lib/vote"
 
 export const Route = createFileRoute("/_layout/")({
   component: Dashboard,
@@ -63,6 +64,10 @@ function Dashboard() {
     enabled: Boolean(id),
     meta: { errorToast: false }, // l'errore si vede nella pagina, con «Riprova»
   })
+  const settings = useQuery({
+    queryKey: [K.appSettings],
+    queryFn: () => AppSettingsService.readAppSettings().then((r) => r.data),
+  })
   if (isLoading) return <PageLoading />
   if (!active)
     return (
@@ -86,6 +91,7 @@ function Dashboard() {
       admin={Boolean(user?.is_superuser)}
       saved={saved.list.data}
       profileId={id}
+      thresholdVote={settings.data?.score_threshold ?? DEFAULT_VOTE_THRESHOLD}
     />
   )
 }

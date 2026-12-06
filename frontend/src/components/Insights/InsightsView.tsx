@@ -9,8 +9,10 @@ import { PageError, PageLoading } from "@/components/Common/PageState"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { K } from "@/lib/queryKeys"
 import { cn } from "@/lib/utils"
+import { DEFAULT_VOTE_THRESHOLD } from "@/lib/vote"
 import { groupsNote } from "./groupsNote"
 import Proposals from "./Proposals"
+import VoteDistribution from "./VoteDistribution"
 
 const GROUPS: [string, string][] = [
   ["fonte", "Fonte"],
@@ -34,7 +36,17 @@ const VERDICT: Record<string, string> = {
 type SortKey = "n" | "any_rate" | "positive_rate" | "interview_rate"
 const pct = (v: number) => `${Math.round(v * 100)}%`
 
-export default function InsightsView({ profileId }: { profileId: string }) {
+export default function InsightsView({
+  profileId,
+  thresholdVote = DEFAULT_VOTE_THRESHOLD,
+  intro = true,
+}: {
+  profileId: string
+  /** Voto da cui scatta l'avviso (segna le barre dei voti). */
+  thresholdVote?: number
+  /** La frase sotto il titolo: la pagina Statistiche l'ha già nella testata. */
+  intro?: boolean
+}) {
   const [by, setBy] = useState("fonte")
   const [sort, setSort] = useState<SortKey>("positive_rate")
   const data = useQuery({
@@ -64,7 +76,7 @@ export default function InsightsView({ profileId }: { profileId: string }) {
         I risultati non sono disponibili in questo momento: riprova tra poco.
       </p>
     )
-  const { funnel, groups, experiments } = data.data
+  const { funnel, groups, experiments, vote_distribution } = data.data
   // «Inviate» conta tutte; i gruppi solo quelle già valutabili: lo si dice
   const note = groupsNote(funnel.inviate, groups)
   const rows = [...groups].sort(
@@ -87,10 +99,16 @@ export default function InsightsView({ profileId }: { profileId: string }) {
   )
   return (
     <div className="flex flex-col gap-5" data-testid="vista-risultati">
-      <p className="text-[13px] text-muted-foreground">
-        Cosa funziona nelle tue candidature, calcolato sul tuo computer senza
-        AI.
-      </p>
+      {intro && (
+        <p className="text-[13px] text-muted-foreground">
+          Cosa funziona nelle tue candidature, calcolato sul tuo computer senza
+          AI.
+        </p>
+      )}
+      <VoteDistribution
+        counts={vote_distribution}
+        thresholdVote={thresholdVote}
+      />
       {funnel.inviate === 0 ? (
         <Card data-testid="risultati-vuoti">
           <CardContent className="p-5 text-sm">

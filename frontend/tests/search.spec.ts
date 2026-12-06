@@ -157,7 +157,7 @@ test("filtri degli annunci", async ({ page }) => {
   await expect(page.getByText("Magazziniere notturno")).toBeVisible()
   await page.getByRole("tab", { name: "Salvati" }).click()
   await expect(page.getByText("Magazziniere notturno")).toHaveCount(0)
-  await page.getByRole("tab", { name: "Sopra soglia" }).click()
+  await page.getByRole("tab", { name: "Sopra la soglia" }).click()
   await expect(page.getByText("Magazziniere notturno")).toBeVisible()
 })
 

@@ -105,3 +105,16 @@ def undo(session: Session, action: UserAction) -> UserAction:
     session.commit()
     session.refresh(action)
     return action
+
+
+def undo_saved_job(session: Session, profile_id: uuid.UUID, job_id: uuid.UUID) -> UserAction:
+    """Annulla il salvataggio ancora aperto di quell'annuncio, anche di un giorno prima: l'avviso «Annulla» conosce
+    l'annuncio, non la riga del registro."""
+    rows = session.exec(select(UserAction).where(UserAction.profile_id == profile_id,
+                                                 UserAction.kind == "annuncio_salvato",
+                                                 col(UserAction.undone_at).is_(None))
+                        .order_by(col(UserAction.created_at).desc())).all()
+    for row in rows:
+        if str((row.payload or {}).get("job_id")) == str(job_id):
+            return undo(session, row)
+    raise CannotUndo("Non c'è più niente da annullare.")

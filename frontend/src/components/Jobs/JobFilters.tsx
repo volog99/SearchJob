@@ -9,7 +9,7 @@ import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
 
 export const FILTER_NAMES = [
   "Tutti",
-  "Sopra soglia",
+  "Sopra la soglia",
   "Nuovi",
   "Salvati",
   "Scartati",
@@ -18,7 +18,7 @@ export type Filter = (typeof FILTER_NAMES)[number]
 
 export function filterPredicate(filter: Filter, threshold: number) {
   switch (filter) {
-    case "Sopra soglia":
+    case "Sopra la soglia":
       return (j: JobWithMatch) => (j.match?.score ?? 0) >= threshold
     case "Nuovi":
       return (j: JobWithMatch) => (j.match?.status ?? "nuovo") === "nuovo"
