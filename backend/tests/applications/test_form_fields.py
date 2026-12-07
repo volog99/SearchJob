@@ -103,6 +103,28 @@ def test_empty_profile_plan_no_crash(db: Session) -> None:
     assert uuid.UUID(str(empty.id))
 
 
+def _pre(ref: str, label: str, kind: str = "text", required: bool = False, role: str = "textbox") -> FormField:
+    return FormField(ref=ref, role=role, label=label, required=required, kind=kind, prefilled=True)
+
+
+def test_prefilled_fields_without_a_value_are_left_as_they_are(db: Session) -> None:
+    # profilo vuoto: telefono obbligatorio preso dal CV, nota facoltativa scritta dall'ATS, CV già caricato
+    owner = db.exec(select(User)).first()
+    empty = Profile(owner_id=owner.id, name="")  # type: ignore[union-attr]
+    db.add(empty)
+    db.commit()
+    plan = plan_fill(db, empty, [_pre("p1", "Telefono", "tel", True), _pre("p2", "Note per il recruiter", "textarea"),
+                                 _pre("p3", "Carica il CV", "file", True, role="button"), _f("Nome", ref="p4"),
+                                 _f("Email", "email", True, ref="p5")])
+    assert plan.values == {} and plan.files == {} and plan.open == [] and plan.human == ["Email"]
+
+
+def test_prefilled_field_with_a_profile_value_is_checked_against_the_profile(db: Session, profile: Profile) -> None:
+    plan = plan_fill(db, profile, [_pre("q1", "Telefono", "tel", True), _pre("q2", "Data di nascita")])
+    assert plan.values == {"q1": "+393330000000"}  # il valore del profilo, non quello scritto dall ATS
+    assert plan.sensitive == ["Data di nascita"]  # un dato sensibile scritto dall'ATS resta da guardare a mano
+
+
 def test_full_name_and_strict_option_pick(db: Session, profile: Profile) -> None:
     from searchjob.applications.forms.fields import _pick
     plan = plan_fill(db, profile, [_f("Nome e cognome", required=True, ref="e1")])

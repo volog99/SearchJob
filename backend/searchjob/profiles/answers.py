@@ -4,14 +4,37 @@ import difflib
 import re
 import unicodedata
 import uuid
+from dataclasses import dataclass
 from datetime import UTC, datetime
-from typing import Any
+from typing import Any, Literal
 
 from sqlmodel import Field, Session, SQLModel, select
 
 from searchjob.profiles.sheet import Sheet
 
 SIMILARITY = 0.85
+
+# Provenienza di una risposta (spec 2026-12-07 §4.5). «somiglianza» = `find_answer`: mai valida in automatico.
+AnswerSource = Literal["profilo", "banca", "alias", "lettera", "somiglianza"]
+AUTO_SOURCES: frozenset[str] = frozenset({"profilo", "banca", "alias", "lettera"})
+
+
+@dataclass(frozen=True)
+class Resolved:
+    text: str
+    source: AnswerSource
+    ref: str  # da dove viene: campo del profilo, id della risposta o dell'alias; vuoto = nessuna prova
+
+
+@dataclass(frozen=True)
+class Missing:
+    """Risposta che SearchJob non ha: l'invio si ferma e la domanda passa al capo."""
+    question: str
+
+
+def usable_in_auto(found: Resolved) -> bool:
+    """In «Da solo» vale solo una provenienza esatta e citata (§4.5)."""
+    return found.source in AUTO_SOURCES and bool(found.ref)
 
 
 class Answer(SQLModel, table=True):
@@ -83,3 +106,10 @@ def seed_from_sheet(session: Session, profile: Any) -> None:
         seeds["Titolo di studio"] = edu[0] or ""
     for question, answer in seeds.items():
         upsert_answer(session, profile.id, question, answer, origin="scheda")
+
+
+def resolve(session: Session, profile: Any, question: str, kind: str, *, auto: bool) -> Resolved | Missing:  # noqa: ARG001 - contratto C0
+    """Risposta a una domanda del modulo, con la provenienza (§4.5): profilo, banca esatta, alias confermato,
+    lettera verificata. Con `auto=True` `find_answer` non si chiama mai. Contratto (C0): la logica arriva in I7;
+    fino ad allora ogni domanda è `Missing` e passa al capo."""
+    return Missing(question=question)

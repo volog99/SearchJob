@@ -234,6 +234,15 @@ comportarsi come le altre.
   «Candidatura veloce» usa `components/Applications/useQuickApply.tsx`: la finestra `SendPreviewDialog` («Confermi
   l'invio?») si apre subito con l'attesa; l'API aggiunge all'anteprima gli allegati con ruolo e tipo
   (`preview.files`) e, per il modulo, i dati del profilo che si compilano (`forms/fields.py::preview_values`).
+- **Invio automatico avanzato (contratti, tappa C0 del 07/12/2026):** tipi e firme che le tappe I1–I11 riempiono
+  (spec `2026-12-07-invio-automatico-avanzato.md`): cancello `applications/gate.py` (`pre`, `final`,
+  `GateVerdict` con `needs_confirmation` e `code`, `may_send`, `Filled` con `ref`, `BeforeSubmit` → `stops.Block`, `SendLimits`, `REQUIRED_PIECES`,
+  `auto_send_enabled`), canale `applications/channel.py`, esito `forms/outcome.py`, riesecuzione `forms/replay.py`
+  (ricetta tipizzata con il Protocol `RecipeLike`), widget `forms/widgets.py`, schema del mappatore
+  `forms/mapping.py`, `resolve` in `profiles/answers.py`, `provenance` in `cv/fidelity.py`, aziende preferite in
+  `companies/preferred.py`, fermate con codice `applications/stops.py` (`STOP_CODES`, `stop`, per «Andamento»). Finché una tappa non scrive la logica la firma fallisce in modo sicuro (blocco, `Missing`,
+  «a mano», «incerto») e `auto_send_enabled` resta spento: nessun pezzo è registrato (lo fa solo I11). Test di
+  contratto in `tests/applications/test_invio_contratti.py`.
 - **Strumento MCP:** funzione in `api/mcp_server/{read,write,send}_tools.py` che riceve la sessione e restituisce
   `(profilo, dati)`, registrata in `TOOLS` di `server.py` con il tipo (`lettura`, `modifica`, `invio`) che ne fissa
   le annotazioni; il server maschera ogni uscita con `privacy.pseudonymize()` (errori compresi: senza profilo noto,
