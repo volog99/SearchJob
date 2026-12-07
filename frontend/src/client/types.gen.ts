@@ -10064,6 +10064,10 @@ export type VaultStatus = {
      * Keys Readable
      */
     keys_readable?: boolean;
+    /**
+     * Unlocked At
+     */
+    unlocked_at?: string | null;
 };
 
 /**
