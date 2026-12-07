@@ -5,6 +5,7 @@ si rilancia una volta e, se torna verde, il test finisce in `docs/ottimizzazione
 
 import json
 import os
+import shlex
 import shutil
 import subprocess
 import sys
@@ -22,7 +23,8 @@ printf '%s\\n' "$*" >> "$d/calls.log"
 case "$*" in *$'\\r'*) echo "HTTP 404: Not Found" >&2; exit 1 ;; esac  # come il gh vero
 case "$*" in
   *"--jq .state"*) echo OPEN ;;
-  *"--json statusCheckRollup"*) if [ -f "$d/rerun" ]; then cat "$d/rollup2.json"; else cat "$d/rollup.json"; fi ;;
+  "api "*check-runs*) cat "$d/checkruns.json" 2>/dev/null || echo '[]' ;;
+  *"--json statusCheckRollup"*) [ -f "$d/ghfail" ] && exit 1; if [ -f "$d/rerun" ]; then cat "$d/rollup2.json"; else cat "$d/rollup.json"; fi ;;
   *headRefName*) echo {BRANCH} ;;
   *headRefOid*) cat "$d/head.txt" 2>/dev/null ;;
   "run view "*"--log-failed"*) cat "$d/log.txt" ;;
@@ -96,6 +98,8 @@ def app(tmp_path: Path) -> Path:
 
 
 def _run(app: Path, **extra: str) -> str:
+    # `controlli_pr.py` chiama gh con subprocess: su Windows un gh senza estensione non parte, quindi lo si dà via bash
+    extra = {"CONTROLLI_PR_GH": shlex.join([BASH or "", str(app.parent / "bin" / "gh")]), **extra}
     who = {f"GIT_{r}_{k}": v for r in ("AUTHOR", "COMMITTER") for k, v in (("NAME", "Prova"),
                                                                             ("EMAIL", "prova@example.com"))}
     env = {**os.environ, **who, "PYTHON": Path(sys.executable).as_posix(), **extra,
@@ -249,3 +253,48 @@ def test_instabili_branch_is_the_base_only_with_an_open_pr(app: Path, open_pr: b
     assert f"| {FLAKY} |" in text, out
     assert ("tests/vecchio.py" in text) is open_pr  # un resto senza PR aperta non è la base
     assert ("pr create" in _calls(app)) is not open_pr
+
+
+# --- E2E «1 giro, aggiornamento pulito»: unisci-tappa.sh rifà il calcolo di `controlli_pr.py giri` ----------------
+
+FAST = "1 giro, aggiornamento pulito"
+E2E = [n for n in HEAVY if n.startswith("E2E ")]
+
+
+def _fast_rollup() -> list[dict]:
+    return [_check(n.replace("3 giri", FAST)) for n in ["Tipo di modifica", "Documenti", *HEAVY]]
+
+
+def _clean_update(app: Path) -> None:
+    """La head della PR è l'unione di git di main nel branch (nessun conflitto); il genitore ha i 3 giri verdi."""
+    git(app, "checkout", "-q", "main")
+    commit(app, "novita.txt", "su main\n", "Novita su main")
+    git(app, "push", "-q", "origin", "main")
+    git(app, "checkout", "-q", BRANCH)
+    git(app, "merge", "-q", "--no-ff", "-m", "Unione di main", "main")
+    git(app, "push", "-q", "origin", f"+{BRANCH}:refs/pull/7/head")
+    (app.parent / "bin" / "head.txt").write_text(git(app, "rev-parse", "HEAD") + "\n", encoding="utf-8")
+    git(app, "checkout", "-q", "main")
+    runs = [{"name": n, "conclusion": "success"} for n in E2E]
+    (app.parent / "bin" / "checkruns.json").write_text(json.dumps(runs), encoding="utf-8")
+
+
+def test_fast_e2e_with_a_head_that_is_not_a_clean_update_is_not_merged(app: Path) -> None:
+    _set(app, _fast_rollup())  # nomi «aggiornamento pulito», ma la head è un commit qualunque: giri dà 3
+    out = _run(app)
+    assert "non è un'unione pulita" in out and "non unita" in out and "pr merge" not in _calls(app), out
+
+
+def test_fast_e2e_after_a_clean_update_with_green_full_run_is_merged(app: Path) -> None:
+    _clean_update(app)
+    _set(app, _fast_rollup())
+    out = _run(app)
+    assert "unita (14/14)" in out and "pr merge 7" in _calls(app), out
+
+
+def test_unreadable_checks_are_not_merged(app: Path) -> None:
+    _clean_update(app)
+    _set(app, _fast_rollup())
+    (app.parent / "bin" / "ghfail").write_text("", encoding="utf-8")  # gh pr view fallisce: niente unione a occhi chiusi
+    out = _run(app)
+    assert "non unita" in out and "pr merge" not in _calls(app), out

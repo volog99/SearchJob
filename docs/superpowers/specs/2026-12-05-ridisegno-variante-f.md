@@ -268,6 +268,17 @@ Verifica con `grep` su `backend/searchjob/` il 05/12/2026 (worktree di questo sp
 | F64 | Confronto, spontanee, agenzie nell'interfaccia | tornano nelle pagine | S4, C42 | Sì: `api/routes/job_compare.py` (T4), `companies/`, `jobs/data/agencies.yaml` | T4, R4, R8 | ok del capo 06/12/2026 |
 | F65 | Admin: Annulla | ultima modifica di un utente annullabile | Blocco B | In parte: `PATCH /users/{user_id}` | R10 | ok del capo 06/12/2026 |
 
+**F56 nella versione costruita (R9d PR3, 07/12/2026, decisioni di Carlo).** Disposizione: diario di lettura, istruzioni e anteprima finale al posto delle tre colonne del prototipo (il sito vero è nella finestra del browser, non serve disegnarlo). Rotte aggiunte: `learn/pause`, `learn/step` («Avanti un passo»), `learn/review` («Rivedi»), `learn/correct` («Correggi a mano»: solo selettori, mai l'indirizzo di partenza, mai l'AI; la pagina di accesso resta quella data dall'utente o nello stesso dominio registrabile, altrimenti si chiede conferma con l'indirizzo intero). Campi nuovi: `session_expires` (il cookie con scadenza che scade per primo; vuoto = «finché non chiudi la sessione»), `captchas_30d` (dal registro `Audit`, 0 se manca) e `recipe` (le istruzioni imparate, per rivederle e correggerle). «Dimentica la sessione»: conferma sul posto, senza toast con «Annulla».
+
+**Voci del prototipo non previste in F56** (il backend non fa quelle domande o la voce non serve):
+- *Interruttore «Salva le credenziali nella cassaforte»*: non c'è. I cookie stanno sempre nella cassaforte chiusa e le password non si salvano mai.
+- *Domande sul banner dei cookie, sulla scelta della lista A/B, sul campo «reparto o luogo», su «seguo 3 pagine?»*: il backend non le fa; restano solo accesso, CAPTCHA, cassaforte chiusa, dominio diverso, costo e «riprova».
+- *Colonne «Il sito» e «Dati estratti» in diretta*: non ci sono; i dati arrivano solo nell'anteprima finale.
+- *Scelta della frequenza nel piede dell'anteprima*: resta nella riga della fonte (la conferma ha solo `accept`).
+- *Pulsante «Apri la pagina di accesso» / «Apri la finestra del CAPTCHA»*: la finestra del browser controllato si apre da sola dal backend; un pulsante che non fa nulla non entra.
+- *Voce nella campanella delle notifiche*: fatta in R10(a) (07/12/2026), in «Da fare tu», gruppo «Fonti e chiavi»: una voce per fonte che aspetta una risposta o un'anteprima, e sparisce da sola alla risposta. Resta anche il numero giallo sulla voce «Annunci» della barra laterale.
+- *Colonna «Contratto» dell'anteprima*: **non prevista**. `ListFields` (`jobs/recipe.py`) legge solo titolo, link, azienda, luogo, data e stipendio, con `extra="forbid"`: un campo nuovo cambierebbe il formato delle istruzioni già salvate e il lavoro di lettura (`jobs/site_learning.py`). Le colonne vere dell'anteprima sono Titolo, Azienda (se la legge), Luogo e Data.
+
 **Conteggio:** 65 funzioni. **No** (da costruire): 21 (F1, F3, F4, F8, F9, F10, F13, F15, F16, F17, F19, F22,
 F25, F26, F38, F41, F50, F51, F55, F57, F58). **In parte** (base esistente, pezzo nuovo): 36. **Sì** (si collega o
 si cambia solo un valore): 7 (F18, F29, F59, F61, F62, F63, F64). **In corso:** 1 (F60, PR #138). Collegate a una
