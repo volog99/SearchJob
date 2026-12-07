@@ -19,6 +19,20 @@ chiusi:
     dominio: infojobs.it
     messaggio: "InfoJobs Italia ha chiuso a fine 2025: candidatura non possibile"
 
+# Cataloghi di corsi che non si leggono mai in automatico: solo un link già compilato con la competenza.
+# Coursera (termini dal 01/01/2026) vieta lo scraping; edX dà il catalogo solo ai partner; Federica non ha API né
+# feed (termini non verificati: per prudenza solo link).
+solo_link:
+  - nome: Coursera
+    dominio: coursera.org
+    ricerca: "https://www.coursera.org/search?query={q}"
+  - nome: edX
+    dominio: edx.org
+    ricerca: "https://www.edx.org/search?q={q}"
+  - nome: Federica
+    dominio: federica.eu
+    ricerca: "https://www.federica.eu/"
+
 lista:
   - nome: Indeed
     dominio: indeed.com

@@ -7,6 +7,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import useCustomToast from "@/hooks/useCustomToast"
 import { profileKey } from "@/lib/queryKeys"
 import { handleError } from "@/utils"
+import CourseProposals from "./CourseProposals"
 import FreeCourses from "./FreeCourses"
 import SkillDemand from "./SkillDemand"
 
@@ -68,7 +69,12 @@ export default function Gaps({
     (s) => !hidden.includes(s.message),
   )
   const shownGaps = tipsOnly ? [] : (gaps.data ?? [])
-  const demand = <SkillDemand profileId={profileId} />
+  const demand = (
+    <>
+      <SkillDemand profileId={profileId} />
+      <CourseProposals profileId={profileId} />
+    </>
+  )
   if (!shownGaps.length && !tips.length) return demand
   const card = (
     <Card data-testid={tipsOnly ? "consigli-preferenze" : "lacune"}>
