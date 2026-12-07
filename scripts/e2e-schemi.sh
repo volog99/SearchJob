@@ -62,7 +62,7 @@ awk '
   /=[ ]*\(?await .*\.isVisible\(/ || /if \(.*\.isVisible\(\)/ { found("isVisible() non aspetta: usa un expect o un locator.waitFor() (errore 199)") }
   /\.hover\(/ { hov = 1 }
   /mouse\.down\(/ && !hov { found("mouse.down() senza locator.hover() prima (errore 306)") }
-  /page\.getByText\([^)]*(Salvato alle|Pronto|Collegato)/ { found("testo che compare anche nella barra di stato: cercalo nel suo contenitore (errore 315)") }
+  /page\.getByText\([^)]*(Salvato alle|\/\^?Salvato|Pronto|Collegato)/{ found("testo che compare anche nella barra di stato: cercalo nel suo contenitore (errore 315)") }
   /getByText\("[^" ]{1,10}"\)/ { found("testo breve senza { exact: true } (errore 135)") }
   /page\.(goto|reload)\(/ { og = FNR }
   /\.waitFor\(|(^|[^A-Za-z0-9_.])settled\(/ { og = 0 }
