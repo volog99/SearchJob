@@ -172,7 +172,7 @@ def test_the_new_folder_stays_while_a_swap_is_left_halfway(dev: Path, dest: Path
 
 
 def test_a_branch_merged_and_deleted_falls_back_to_main(dev: Path, dest: Path) -> None:
-    out = _run(dev, "--destinazione", dest.as_posix(), "--ref", "ramo-cancellato")
+    out = _run(dev, "--destinazione", dest.as_posix(), "--ref", "ramo-cancellato", "--ref-salvato")
     assert out.returncode == 0 and "uso main" in out.stdout, out.stdout + out.stderr
     index = json.loads((dest / ".versione-personale.json").read_text(encoding="utf-8"))
     assert index["ref"] == "main" and _version(dest) == "VERSIONE = 1\n"
@@ -191,6 +191,30 @@ def test_a_running_update_blocks_updates_and_restores(dev: Path, dest: Path) -> 
     finally:
         alive.kill()
         alive.wait(timeout=30)
+
+
+def test_a_lock_taken_by_another_run_during_the_takeover_is_not_stolen(dev: Path, dest: Path) -> None:
+    """Gara: B legge il numero morto, nel frattempo A prende il blocco; B non deve cancellare quello di A."""
+    lock = dest.parent / "SearchJob.aggiornamento"
+    lock.mkdir()
+    (lock / "pid").write_text("999999", encoding="utf-8")  # processo che non c'è più
+    alive = subprocess.Popen([BASH or "", "-c", "echo $$; exec sleep 60"], stdout=subprocess.PIPE, text=True)
+    try:
+        pid = (alive.stdout.readline() if alive.stdout else "").strip()
+        # tra la lettura del numero e la rinomina, A (vivo) prende il blocco
+        out = _run(dev, "--destinazione", dest.as_posix(), VP_PAUSA_BLOCCO=f'echo {pid} > "$lock/pid"')
+        assert out.returncode == 2 and "già in corso" in out.stdout, out.stdout + out.stderr
+        assert (lock / "pid").read_text(encoding="utf-8").strip() == pid and not (dest / "app").exists()
+        assert not list(dest.parent.glob("SearchJob.aggiornamento.scaduto.*"))
+    finally:
+        alive.kill()
+        alive.wait(timeout=30)
+
+
+def test_an_explicit_missing_ref_is_an_error_but_a_saved_one_falls_back(dev: Path, dest: Path) -> None:
+    out = _run(dev, "--destinazione", dest.as_posix(), "--ref", "ramo-sbagliato")
+    assert out.returncode == 2 and "Non trovo la versione" in out.stdout, out.stdout + out.stderr
+    assert not (dest / "app").exists()
 
 
 def test_an_interrupted_swap_is_put_back_first_even_if_the_checks_are_red(dev: Path, dest: Path) -> None:
