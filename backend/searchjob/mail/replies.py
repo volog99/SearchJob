@@ -14,6 +14,7 @@ from zoneinfo import ZoneInfo
 from sqlmodel import Session, select
 
 from searchjob.ai.runner import AllModelsFailed, run_role, unattended
+from searchjob.applications import outside_channel_label
 from searchjob.applications.models import Application, ApplicationEvent, MailAccount
 from searchjob.companies.outreach import handle_reply
 from searchjob.core import clock, tasks
@@ -163,9 +164,7 @@ def _reply_like(msg: imap.AlertMessage, job: Job | None) -> bool:
 
 def _confirm_outside(session: Session, app: Application) -> None:
     """F24: una candidatura «segnata da te» è confermata dalla prima risposta vera dell'azienda (un solo evento)."""
-    from searchjob.applications.outside import is_outside
-
-    if not is_outside(app):
+    if outside_channel_label(app.channel) is None:  # inviata da SearchJob: la conferma c'è già
         return
     done = session.exec(select(ApplicationEvent).where(ApplicationEvent.application_id == app.id,
                                                        ApplicationEvent.kind == "conferma_da_posta")).first()

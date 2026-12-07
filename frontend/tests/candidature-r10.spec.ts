@@ -69,6 +69,7 @@ test("copia dell'annuncio e «Chi conosco qui» nel dettaglio", async ({
 }) => {
   await mock(page, { ...BASE, id: "a1", status: "inviata" })
   await page.goto("/candidature")
+  await page.getByRole("heading", { level: 1 }).first().waitFor()
   const detail = page.getByTestId("dettaglio-candidatura")
   await expect(detail).toContainText("Chi conosco in questa azienda")
   await expect(detail).toContainText("Anna Finta")
@@ -92,6 +93,7 @@ test("annuncio senza testo salvato: lo dice e non finge", async ({ page }) => {
     saved_at: null,
   })
   await page.goto("/candidature")
+  await page.getByRole("heading", { level: 1 }).first().waitFor()
   const copy = page.getByTestId("copia-annuncio")
   await copy.getByText("Copia dell'annuncio").click()
   await expect(copy).toContainText("non è stato salvato il testo")
@@ -109,6 +111,7 @@ test("segnata da te: in attesa della posta, poi confermata", async ({
   }
   await mock(page, outside)
   await page.goto("/candidature")
+  await page.getByRole("heading", { level: 1 }).first().waitFor()
   const detail = page.getByTestId("dettaglio-candidatura")
   await expect(detail).toContainText("segnata da te")
   await expect(detail).toContainText("Si chiude da sola")
@@ -124,6 +127,7 @@ test("segnata da te: in attesa della posta, poi confermata", async ({
     },
   ])
   await page.reload()
+  await page.getByRole("heading", { level: 1 }).first().waitFor()
   await expect(page.getByTestId("dettaglio-candidatura")).toContainText(
     "Confermata dalla posta il",
   )
