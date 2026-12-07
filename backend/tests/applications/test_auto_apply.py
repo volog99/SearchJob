@@ -1,5 +1,9 @@
-"""«Da solo» (flusso 8): il motore prepara le anteprime, non invia mai. Zero invii senza il tuo ok."""
+"""«Da solo» (flusso 8, invio diretto, decisione del capo del 07/12/2026): il motore prepara e invia senza chiedere.
 
+Solo provider e connettori finti (`tests/fakes`): nessun invio reale."""
+
+import dataclasses
+import threading
 import uuid
 
 import pytest
@@ -8,14 +12,15 @@ from sqlmodel import Session, select
 from searchjob.applications import auto_apply, preview
 from searchjob.applications import quick_apply as qa
 from searchjob.applications.models import Application, ApplicationEvent
-from searchjob.applications.send import send_preview
+from searchjob.core.db import engine
 from searchjob.cv import FidelityError
 from searchjob.jobs.models import Job, JobMatch
+from searchjob.notifications.models import Notification
 from searchjob.profiles.models import Profile
 from searchjob.settings.service import update_settings
 from tests.applications import test_quick_apply as _quick
 
-env =_quick.env  # la stessa preparazione di «Candidatura veloce»
+env = _quick.env  # la stessa preparazione di «Candidatura veloce»
 _account = _quick._account
 
 
@@ -44,40 +49,81 @@ def _ready(env, **changes):  # type: ignore[no-untyped-def]
     return db, env["profile"], env["mail"]
 
 
-def test_spento_di_serie_non_prepara_nulla(env):  # type: ignore[no-untyped-def]
+def _kinds(db: Session, app: Application) -> list[str]:
+    return [e.kind for e in db.exec(select(ApplicationEvent).where(ApplicationEvent.application_id == app.id))]
+
+
+def test_spento_di_serie_non_invia_nulla(env):  # type: ignore[no-untyped-def]
     db, profile, mail = env["db"], env["profile"], env["mail"]
     _account(db, profile.owner_id)
-    assert auto_apply.prepare_due(db, profile) == []
+    assert auto_apply.send_due(db, profile) == []
     assert db.exec(select(Application).where(Application.profile_id == profile.id)).all() == [] and mail.sent == []
 
 
-def test_acceso_prepara_anteprime_e_non_invia(env):  # type: ignore[no-untyped-def]
-    db, profile, mail = _ready(env)
-    out = auto_apply.prepare_due(db, profile)
-    assert [a.status for a in out] == [preview.KIND]
-    assert mail.sent == []  # zero invii senza il tuo ok
-    assert auto_apply.prepare_due(db, profile) == [] and mail.sent == []  # un secondo giro non invia né ripete
-    kinds = [e.kind for e in db.exec(select(ApplicationEvent).where(ApplicationEvent.application_id == out[0].id))]
-    assert auto_apply.EVENT in kinds and "inviata" not in kinds
+def test_valori_di_serie_prudenti(db: Session):  # type: ignore[no-untyped-def]
+    from searchjob.settings.models import AppSettings
+
+    cfg = AppSettings()
+    assert (cfg.auto_apply, cfg.auto_apply_daily_cap, cfg.auto_apply_min_vote) == (False, 2, 8)
 
 
-def test_parte_solo_con_la_conferma_di_quell_invio(env):  # type: ignore[no-untyped-def]
+def test_acceso_invia_subito_e_lascia_registro_e_notifica(env):  # type: ignore[no-untyped-def]
     db, profile, mail = _ready(env)
-    app = auto_apply.prepare_due(db, profile)[0]
-    shown = preview.latest(db, app)
-    assert shown is not None and mail.sent == []
-    send_preview(db, profile, app, shown.id, user_email="Amministratore")  # il tuo ok
-    assert len(mail.sent) == 1
+    out = auto_apply.send_due(db, profile)
+    assert [a.status for a in out] == ["inviata"] and len(mail.sent) == 1  # parte subito, senza «Conferma»
+    kinds = _kinds(db, out[0])
+    assert auto_apply.EVENT in kinds and "inviata" in kinds  # nel registro, con l'ora dell'evento
+    assert out[0].sent_at is not None
+    assert any(n.kind == "candidatura_inviata" for n in db.exec(select(Notification)))
+    assert auto_apply.send_due(db, profile) == [] and len(mail.sent) == 1  # un secondo giro non ripete
+
+
+def test_un_solo_segno_per_annuncio(env):  # type: ignore[no-untyped-def]
+    db, profile, _mail = _ready(env)
+    app = auto_apply.send_due(db, profile)[0]
+    auto_apply._mark(db, app)  # richiamato: non raddoppia il conto del tetto
+    assert _kinds(db, app).count(auto_apply.EVENT) == 1
 
 
 def test_voto_minimo_e_tetto_giornaliero(env):  # type: ignore[no-untyped-def]
     db, profile, mail = _ready(env, auto_apply_daily_cap=1)
     _job(db, profile, 60)  # voto 6, sotto il minimo 8
     _job(db, profile, 90)
-    out = auto_apply.prepare_due(db, profile)
-    assert len(out) == 1  # il tetto è 1: la migliore (90), non quella da 60 né la seconda da 80
+    out = auto_apply.send_due(db, profile)
+    assert len(out) == 1 and len(mail.sent) == 1  # il tetto è 1: la migliore (90)
     assert out[0].job_id != env["job"].id
-    assert mail.sent == []
+
+
+def test_il_tetto_vale_anche_con_passate_concorrenti(env):  # type: ignore[no-untyped-def]
+    db, profile, mail = _ready(env, auto_apply_daily_cap=1)
+    _job(db, profile, 90)
+    pid = profile.id
+    results: list[int] = []
+
+    def run() -> None:
+        with Session(engine) as s:
+            results.append(len(auto_apply.send_due(s, s.get(Profile, pid))))
+
+    threads = [threading.Thread(target=run) for _ in range(3)]
+    for t in threads:
+        t.start()
+    for t in threads:
+        t.join()
+    assert sum(results) == 1 and len(mail.sent) == 1  # mai più del tetto, anche con lavori in parallelo
+
+
+def test_tetto_della_spesa_ai_ferma_tutto(env, monkeypatch):  # type: ignore[no-untyped-def]
+    db, profile, mail = _ready(env)
+    monkeypatch.setattr(auto_apply, "auto_cap_reached", lambda session: True)
+    assert auto_apply.send_due(db, profile) == [] and mail.sent == []
+
+
+def test_voto_o_tetto_mancanti_non_inviano(env):  # type: ignore[no-untyped-def]
+    db, profile, mail = _ready(env)
+    for key in ("auto_apply_daily_cap", "auto_apply_min_vote"):
+        update_settings(db, {key: 0}, log=False)  # valore vuoto: il motore non parte
+        assert auto_apply.send_due(db, profile) == [] and mail.sent == []
+        update_settings(db, {key: None}, log=False)
 
 
 def test_profilo_vuoto_non_rompe(env):  # type: ignore[no-untyped-def]
@@ -85,19 +131,43 @@ def test_profilo_vuoto_non_rompe(env):  # type: ignore[no-untyped-def]
     profile.sheet, profile.contacts = {}, {}
     db.add(profile)
     db.commit()
-    out = auto_apply.prepare_due(db, profile)
-    assert all(a.sent_at is None for a in out) and mail.sent == []
+    out = auto_apply.send_due(db, profile)
+    assert all(a.status in ("inviata", "serve_intervento", "anteprima") for a in out)
+    assert len(mail.sent) <= 1
 
 
-def test_documento_d_identita_chiesto_ferma_senza_inviare(env):  # type: ignore[no-untyped-def]
+def test_documento_d_identita_chiesto_non_invia_e_resta_in_conferma(env):  # type: ignore[no-untyped-def]
     db, profile, mail = _ready(env)
     job = _job(db, profile, 95, "Inviare copia del documento d'identità a hr@azienda.it")
-    out = {a.job_id: a for a in auto_apply.prepare_due(db, profile)}
-    assert out[job.id].status == "serve_intervento" and mail.sent == []
-    assert all(not preview.latest(db, a) or not preview.latest(db, a).identity_document_ids for a in out.values())
+    out = {a.job_id: a for a in auto_apply.send_due(db, profile)}
+    assert out[job.id].status == "serve_intervento" and out[job.id].reason
+    assert out[job.id].sent_at is None and len(mail.sent) <= 1  # al più l'altro annuncio, mai questo
 
 
-def test_fedelta_fallita_ferma_quel_solo_annuncio(env, monkeypatch):  # type: ignore[no-untyped-def]
+def test_mai_documenti_d_identita_in_allegato(env, monkeypatch):  # type: ignore[no-untyped-def]
+    """Anche se un'anteprima li contenesse, «Da solo» non invia: resta in «Conferma» con il motivo."""
+    db, profile, mail = _ready(env)
+    real = preview.latest
+    monkeypatch.setattr(auto_apply.preview_mod, "latest",
+                        lambda s, a: dataclasses.replace(real(s, a), identity_document_ids=[uuid.uuid4()]))  # type: ignore[type-var]
+    out = auto_apply.send_due(db, profile)
+    assert [a.status for a in out] == [preview.KIND] and mail.sent == []
+    assert out[0].reason == auto_apply.ID_STOP
+    assert any(n.kind == "serve_intervento" for n in db.exec(select(Notification)))
+
+
+def test_sospetto_di_truffa_non_invia_e_resta_in_conferma(env):  # type: ignore[no-untyped-def]
+    db, profile, mail = _ready(env)
+    match = db.get(JobMatch, env["job"].id)
+    match.scam_flags = ["chiede soldi"]
+    db.add(match)
+    db.commit()
+    out = auto_apply.send_due(db, profile)
+    assert [a.status for a in out] == ["serve_intervento"] and mail.sent == []
+    assert "truffa" in (out[0].reason or "")
+
+
+def test_fedelta_fallita_non_invia_quel_solo_annuncio(env, monkeypatch):  # type: ignore[no-untyped-def]
     db, profile, mail = _ready(env)
     bad = _job(db, profile, 99)
     real = qa.prepare_material
@@ -108,10 +178,23 @@ def test_fedelta_fallita_ferma_quel_solo_annuncio(env, monkeypatch):  # type: ig
         return real(session, prof, job, variant)
 
     monkeypatch.setattr(qa, "prepare_material", maybe_fail)
-    out = {a.job_id: a for a in auto_apply.prepare_due(db, profile)}
-    assert out[bad.id].status == "serve_intervento"
-    assert out[env["job"].id].status == preview.KIND  # l'errore resta su quell'annuncio
-    assert mail.sent == []
+    out = {a.job_id: a for a in auto_apply.send_due(db, profile)}
+    assert out[bad.id].status == "serve_intervento" and "fedeltà" in (out[bad.id].reason or "")
+    assert out[env["job"].id].status == "inviata"  # l'errore resta su quell'annuncio
+    assert len(mail.sent) == 1
+
+
+def test_invio_che_non_parte_torna_in_conferma_con_il_motivo(env, monkeypatch):  # type: ignore[no-untyped-def]
+    db, profile, mail = _ready(env)
+    monkeypatch.setattr(auto_apply, "send_preview", lambda s, p, a, pid, **kw: _quick_back(s, a))
+    out = auto_apply.send_due(db, profile)
+    assert [a.status for a in out] == [preview.KIND] and out[0].reason == "Sblocca la cassaforte" and mail.sent == []
+    assert any(n.kind == "serve_intervento" for n in db.exec(select(Notification)))
+
+
+def _quick_back(session: Session, app: Application) -> Application:
+    app.reason = "Sblocca la cassaforte"
+    return app
 
 
 def test_errore_imprevisto_su_un_annuncio_non_ferma_gli_altri(env, monkeypatch):  # type: ignore[no-untyped-def]
@@ -125,7 +208,7 @@ def test_errore_imprevisto_su_un_annuncio_non_ferma_gli_altri(env, monkeypatch):
         return real(session, prof, job_id, **kw)
 
     monkeypatch.setattr(auto_apply, "quick_apply", boom)
-    out = auto_apply.prepare_due(db, profile)
+    out = auto_apply.send_due(db, profile)
     assert [a.job_id for a in out] == [env["job"].id]
 
 

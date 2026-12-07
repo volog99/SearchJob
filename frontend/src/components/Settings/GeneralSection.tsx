@@ -8,6 +8,7 @@ import { backupHint } from "@/components/Common/disabledReasons"
 import FilePicker from "@/components/Common/FilePicker"
 import { profileLabel } from "@/components/Common/profileManage"
 import { radioKeyHandler } from "@/components/Common/radioKeys"
+import SaveIndicator from "@/components/Common/SaveIndicator"
 import SaveFromSite from "@/components/Settings/SaveFromSite"
 import { Button } from "@/components/ui/button"
 import {
@@ -225,14 +226,40 @@ function ActiveProfile() {
 /** Come si scrivono le date in tutta l'app, per ogni utente: si salva sul server e vale in ogni browser. */
 function DateFormatPicker() {
   const [format, setFormat] = useState<DateFormat>(readDateFormat)
+  const [previous, setPrevious] = useState<DateFormat | null>(null)
+  const [savedAt, setSavedAt] = useState<Date | null>(null)
   const queryClient = useQueryClient()
   const save = useMutation({
     mutationFn: (next: DateFormat) =>
       UsersService.updateUserMe({ body: { date_format: next } }),
-    onSuccess: () =>
-      queryClient.invalidateQueries({ queryKey: [K.currentUser] }),
-    onError: () => toast.error("Il formato non si è salvato: riprova."),
+    onSuccess: () => {
+      setSavedAt(new Date())
+      queryClient.invalidateQueries({ queryKey: [K.currentUser] })
+    },
+    onError: (_e, _next, rollback) => {
+      // il server non l'ha salvato: l'elenco torna com'era, senza far credere il contrario
+      const back = rollback as DateFormat | undefined
+      if (back) {
+        saveDateFormat(back)
+        setFormat(back)
+      }
+      toast.error("Il formato non si è salvato: riprova.")
+    },
+    onMutate: () => format,
   })
+  const change = (next: DateFormat) => {
+    setPrevious(format)
+    saveDateFormat(next)
+    setFormat(next)
+    save.mutate(next)
+  }
+  const status = save.isPending
+    ? "saving"
+    : save.isError
+      ? "error"
+      : save.isSuccess
+        ? "saved"
+        : "idle"
   return (
     <div className="flex flex-col gap-1.5">
       <Label htmlFor="formato-date">Formato delle date</Label>
@@ -240,12 +267,7 @@ function DateFormatPicker() {
         id="formato-date"
         className="h-9 w-full max-w-md cursor-pointer rounded-md border bg-background px-2 text-sm"
         value={format}
-        onChange={(e) => {
-          const next = e.target.value as DateFormat
-          saveDateFormat(next)
-          setFormat(next)
-          save.mutate(next)
-        }}
+        onChange={(e) => change(e.target.value as DateFormat)}
       >
         {DATE_FORMATS.map((f) => (
           <option key={f.id} value={f.id}>
@@ -256,6 +278,16 @@ function DateFormatPicker() {
       <span className="text-xs text-muted-foreground">
         Vale da subito nelle pagine che apri, ed è il tuo in ogni browser.
       </span>
+      <SaveIndicator
+        status={status}
+        savedAt={savedAt}
+        onRetry={() => change(format)}
+        onUndo={
+          previous && previous !== format ? () => change(previous) : undefined
+        }
+      >
+        Si salva da solo
+      </SaveIndicator>
     </div>
   )
 }

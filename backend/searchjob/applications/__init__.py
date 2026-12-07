@@ -20,7 +20,7 @@ def outside_channel_label(channel: str) -> str | None:
 
 
 def schedule_auto_prepare(profile_id: Any) -> None:
-    """«Da solo» acceso: dopo una ricerca si accoda la preparazione delle anteprime (mai un invio)."""
+    """«Da solo» acceso: dopo una ricerca si accoda il lavoro che prepara e invia le migliori candidature."""
     from searchjob.applications import auto_apply  # solo qui
 
     auto_apply.schedule(profile_id)

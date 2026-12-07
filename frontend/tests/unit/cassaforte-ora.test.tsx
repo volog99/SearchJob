@@ -31,6 +31,23 @@ describe("cassaforte nelle Impostazioni", () => {
       "Non ancora creata.",
     )
   })
+  test("«Reimposta le chiavi» compare solo con le chiavi non leggibili", () => {
+    const base = { initialized: true, unlocked: true }
+    expect(mod.showResetKeys({ ...base, keys_readable: true })).toBe(false)
+    expect(mod.showResetKeys(base)).toBe(false) // sconosciuto: non si offre
+    expect(mod.showResetKeys({ ...base, keys_readable: false })).toBe(true)
+    expect(mod.RESET_WARNING).toContain(
+      "chiavi API salvate vengono eliminate e dovrai reinserirle",
+    )
+  })
+  test("la conferma è un alertdialog", async () => {
+    const Reset = mod.ResetKeys
+    const m = await mountInRouter(<Reset onReset={() => {}} />)
+    m.container.querySelector("button")?.click()
+    await flush()
+    expect(m.container.querySelector('[role="alertdialog"]')).not.toBeNull()
+    m.unmount()
+  })
   test("«Reimposta le chiavi» chiede conferma nella riga e non agisce da solo", async () => {
     let calls = 0
     const Reset = mod.ResetKeys

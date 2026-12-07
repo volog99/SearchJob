@@ -576,5 +576,7 @@ def test_formato_date_per_utente(
     assert r.status_code == 200 and r.json()["date_format"] == "iso"
     assert client.get(url, headers=superuser_token_headers).json()["date_format"] == "numerico"  # un altro utente: non cambia
     assert client.patch(url, headers=normal_user_token_headers, json={"date_format": "strano"}).status_code == 422
+    r = client.patch(url, headers=normal_user_token_headers, json={"date_format": None})  # null: nessun 500
+    assert r.status_code == 200 and r.json()["date_format"] == "iso"
     assert client.patch(url, headers=normal_user_token_headers, json={"full_name": "Solo il nome"}).json()["date_format"] == "iso"
     client.patch(url, headers=normal_user_token_headers, json={"date_format": "numerico"})  # ripristino

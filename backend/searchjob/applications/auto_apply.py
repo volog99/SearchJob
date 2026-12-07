@@ -1,12 +1,16 @@
-"""«Da solo» (flusso 8, decisione del capo del 06/12/2026): il motore PREPARA le candidature, non le invia.
+"""«Da solo» (spec ridisegno §5.0 A; invio diretto, decisione del capo del 07/12/2026): il motore invia senza chiedere.
 
-Acceso in Impostazioni › Candidature (spento di serie), dopo ogni ricerca prepara l'anteprima delle migliori
-(voto minimo e tetto al giorno sono impostazioni) con lo stesso percorso del clic su «Candidatura veloce»: verifica
-di fedeltà, pseudonimizzazione verso l'AI cloud, nessun documento d'identità allegato. Ogni anteprima resta in attesa:
-parte solo con «Conferma» su quell'invio (`applications.send.send_preview`). Zero invii senza il tuo ok.
+Acceso in Impostazioni › Candidature (spento di serie, con un interruttore che dice «invia senza chiedere»; voto
+minimo e tetto al giorno obbligatori), dopo ogni ricerca prepara le migliori con lo stesso percorso del clic su
+«Candidatura veloce» (`quick_apply`: verifica di fedeltà, pseudonimizzazione verso l'AI cloud, tetto della spesa AI) e
+subito dopo invia proprio quell'anteprima con `applications.send.send_preview`. Ogni invio finisce nel registro della
+candidatura (evento «inviata», con l'ora) e in una notifica dell'app.
+Se la fedeltà non passa, manca un dato, c'è un sospetto di truffa o servirebbe un documento d'identità, nulla parte:
+la candidatura resta in «Conferma» con il motivo e arriva una notifica. I documenti d'identità non si allegano MAI.
 """
 
 import logging
+import threading
 import uuid
 from datetime import UTC, datetime
 from typing import Any
@@ -15,8 +19,10 @@ from sqlmodel import Session, col, select
 
 from searchjob.ai.runner import automatic
 from searchjob.applications import auto_cap_reached
+from searchjob.applications import preview as preview_mod
 from searchjob.applications.models import Application, ApplicationEvent
 from searchjob.applications.quick_apply import quick_apply
+from searchjob.applications.send import send_preview
 from searchjob.core import clock, tasks
 from searchjob.jobs import min_score_for_vote
 from searchjob.jobs.models import Job, JobMatch, is_listing
@@ -25,22 +31,49 @@ from searchjob.profiles.models import Profile
 from searchjob.settings.service import get_settings
 
 log = logging.getLogger(__name__)
-EVENT = "preparata_da_solo"  # segno sulla candidatura preparata dal motore: conta nel tetto del giorno
+EVENT = "preparata_da_solo"  # segno (uno per candidatura) sulla candidatura trattata dal motore: conta nel tetto
+ID_STOP = "Chiede un documento d'identità: «Da solo» non lo allega, invia tu da «Conferma»"
+_lock = threading.Lock()  # una passata alla volta: il tetto del giorno non si supera con lavori concorrenti
 
 
-def _prepared_today(session: Session, profile_id: uuid.UUID) -> int:
+def _handled_today(session: Session, profile_id: uuid.UUID) -> int:
     since = clock.day_start()
     return len(session.exec(select(ApplicationEvent.id).join(Application, col(Application.id) == col(ApplicationEvent.application_id))
                             .where(Application.profile_id == profile_id, ApplicationEvent.kind == EVENT,
                                    ApplicationEvent.created_at >= since)).all())
 
 
-def prepare_due(session: Session, profile: Any) -> list[Application]:
-    """Prepara le anteprime che mancano, dalla migliore, fino al tetto del giorno. Mai un invio."""
+def _mark(session: Session, app: Application) -> None:
+    """Un solo segno per candidatura (tetto contato una volta)."""
+    if session.exec(select(ApplicationEvent.id).where(ApplicationEvent.application_id == app.id,
+                                                      ApplicationEvent.kind == EVENT)).first() is None:
+        session.add(ApplicationEvent(application_id=app.id, kind=EVENT))
+        session.commit()
+
+
+def _stay_in_confirm(session: Session, app: Application, reason: str) -> None:
+    """Nulla è partito: la candidatura aspetta in «Conferma» con il motivo, e si avvisa."""
+    if app.status != preview_mod.KIND:
+        return  # già ferma in «serve intervento» con il suo motivo (e la sua notifica)
+    app.reason, app.updated_at = reason, datetime.now(UTC)
+    session.add(app)
+    session.add(ApplicationEvent(application_id=app.id, kind="invio_non_riuscito", detail=reason))
+    session.commit()
+    notify(session, app.profile_id, "serve_intervento", "Una candidatura ha bisogno di te", reason,
+           link=f"/candidature?app={app.id}")
+
+
+def send_due(session: Session, profile: Any) -> list[Application]:
+    """Prepara e invia le migliori che mancano, fino al tetto del giorno. Ritorna le candidature trattate."""
+    with _lock:
+        return _send_due(session, profile)
+
+
+def _send_due(session: Session, profile: Any) -> list[Application]:
     cfg = get_settings(session)
-    if not cfg.auto_apply:
-        return []
-    room = cfg.auto_apply_daily_cap - _prepared_today(session, profile.id)
+    if not cfg.auto_apply or not cfg.auto_apply_min_vote or not cfg.auto_apply_daily_cap:
+        return []  # spento, o voto minimo/tetto mancanti: non si invia nulla
+    room = cfg.auto_apply_daily_cap - _handled_today(session, profile.id)
     if room <= 0:
         return []
     done = select(Application.job_id).where(Application.profile_id == profile.id)
@@ -49,28 +82,31 @@ def prepare_due(session: Session, profile: Any) -> list[Application]:
         .where(JobMatch.profile_id == profile.id, JobMatch.status != "scartato", is_listing(),
                JobMatch.score >= min_score_for_vote(cfg.auto_apply_min_vote), col(JobMatch.job_id).not_in(done))
         .order_by(col(JobMatch.score).desc())).all()
-    prepared: list[Application] = []
+    handled: list[Application] = []
     for match in matches:
         if room <= 0 or auto_cap_reached(session):  # tetto del giorno o della spesa AI automatica
             break
-        if match.scam_flags:
-            continue  # il sospetto di truffa chiede un tuo clic: il motore non lo supera
         try:
             with automatic():
-                app = quick_apply(session, profile, match.job_id, user_email="Da solo")  # confirmed=False: anteprima
+                # un sospetto di truffa o un documento d'identità richiesto fermano quick_apply in «Conferma»
+                app = quick_apply(session, profile, match.job_id, user_email="Da solo")
+            _mark(session, app)
+            room -= 1
+            handled.append(app)
+            shown = preview_mod.latest(session, app) if app.status == preview_mod.KIND else None
+            if shown is None:
+                continue  # fermata da quick_apply, che ha già scritto il motivo e avvisato
+            if shown.identity_document_ids or "identita" in shown.kinds:
+                _stay_in_confirm(session, app, ID_STOP)  # mai un documento d'identità senza la tua mano
+                continue
+            sent = send_preview(session, profile, app, shown.id, user_email="Da solo")
+            if sent.status != "inviata":
+                _stay_in_confirm(session, sent, sent.reason or "L'invio non è partito")
         except Exception:  # noqa: BLE001 - l'errore resta su quell'annuncio, gli altri vanno avanti
             session.rollback()
             log.exception("Da solo: annuncio saltato per un errore")
             continue
-        session.add(ApplicationEvent(application_id=app.id, kind=EVENT))
-        session.commit()
-        room -= 1
-        prepared.append(app)
-    ready = [a for a in prepared if a.status == "anteprima"]
-    if ready:
-        notify(session, profile.id, "candidature_pronte", f"{len(ready)} candidature pronte da controllare",
-               "Nulla è partito: apri ognuna e premi «Conferma» se va bene.", link="/candidature")
-    return prepared
+    return handled
 
 
 def run_prepare(payload: dict[str, Any]) -> dict[str, Any]:
@@ -80,11 +116,13 @@ def run_prepare(payload: dict[str, Any]) -> dict[str, Any]:
         profile = session.get(Profile, uuid.UUID(payload["profile_id"]))
         if profile is None:
             return {"saltata": "profilo eliminato"}
-        return {"preparate": len(prepare_due(session, profile)), "ora": datetime.now(UTC).isoformat()}
+        done = send_due(session, profile)
+        return {"inviate": sum(a.status == "inviata" for a in done), "trattate": len(done),
+                "ora": datetime.now(UTC).isoformat()}
 
 
 def schedule(profile_id: Any) -> None:
-    """Dopo una ricerca riuscita: se «Da solo» è acceso, si accoda la preparazione."""
+    """Dopo una ricerca riuscita: se «Da solo» è acceso, si accoda il lavoro."""
     if tasks.is_registered("autoapply.prepare"):
         tasks.submit("autoapply.prepare", {"profile_id": str(profile_id)})
 
