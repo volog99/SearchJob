@@ -115,6 +115,26 @@ def test_auto_send_reaches_the_gate_as_auto(env: Any, monkeypatch: pytest.Monkey
     assert seen == [True]
 
 
+@pytest.mark.parametrize(("payload_auto", "expected"), [({}, True), ({"auto": False}, False), ({"auto": True}, True)])
+def test_a_task_that_does_not_say_who_sends_is_treated_as_auto(env: Any, monkeypatch: pytest.MonkeyPatch,
+                                                               payload_auto: dict, expected: bool) -> None:
+    """Nel dubbio (lavoro accodato senza `auto`, per esempio prima di questa versione) vale il cancello più severo."""
+    _clicks_if_allowed(monkeypatch)
+    seen: list[bool] = []
+    monkeypatch.setattr(form_run.gate, "final", lambda session, app, filled, *, auto: seen.append(auto))
+    app = env["app"]
+    form_run.run_form_task({"application_id": str(app.id), "submit": True, "url": None, **payload_auto})
+    assert seen == [expected]
+
+
+def test_manual_start_says_it_is_not_auto(env: Any, monkeypatch: pytest.MonkeyPatch) -> None:
+    queued: list[dict] = []
+    monkeypatch.setattr(form_run.tasks, "submit", lambda name, payload: queued.append(payload))
+    db, app = env["db"], env["app"]
+    form_run.start_form_application(db, app, db.get(Job, app.job_id), submit=True)
+    assert queued[-1]["auto"] is False  # «Conferma» o approvazione: il capo ha deciso
+
+
 def test_only_da_solo_is_auto() -> None:
     assert send.AUTO_USER == "Da solo"
     assert send.is_auto("Da solo") and not send.is_auto("capo@example.com") and not send.is_auto("")

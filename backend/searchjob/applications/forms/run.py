@@ -317,7 +317,7 @@ def run_form_task(payload: dict) -> dict:
         try:
             tasks.report(10, "Apro il modulo dell'azienda e lo compilo con i tuoi dati")
             app = run_form(session, app, bool(payload.get("submit")), payload.get("url"),
-                           auto=bool(payload.get("auto")))
+                           auto=payload.get("auto") is not False)  # nel dubbio il cancello più severo
         except Exception as exc:  # noqa: BLE001 - la candidatura resta gestibile, mai bloccata
             session.rollback()
             app = _set(session, app, "serve_intervento", f"Errore durante la compilazione: {friendly(exc)}")
