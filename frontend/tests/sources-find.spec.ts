@@ -144,6 +144,8 @@ test("scheda Fonti: cerca, impara con la finestra di apprendimento e aggiungi a 
     login_url: null,
     confirmed: true,
   })
+  await page.keyboard.press("Escape") // la finestra resta aperta a fine lavoro: si chiude prima di proseguire
+  await expect(finestra).toHaveCount(0)
   await tab
     .getByLabel(/Aggiungi a mano/)
     .fill("https://www.azienda.it/lavora-con-noi")

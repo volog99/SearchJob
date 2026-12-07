@@ -470,5 +470,6 @@ test("barra laterale: il numero delle domande compare con una domanda e sparisce
   )
   box.state = null
   await page.reload()
+  await page.getByRole("tab", { name: /Fonti/ }).waitFor()
   await expect(page.getByTestId("domande-fonti")).toHaveCount(0)
 })
