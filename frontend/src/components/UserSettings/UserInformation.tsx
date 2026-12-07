@@ -100,7 +100,7 @@ const UserInformation = () => {
                   <FormMessage />
                 </FormItem>
               ) : (
-                <FormItem>
+                <FormItem className="grid-cols-[152px_minmax(0,1fr)] items-center">
                   <FormLabel>Nome e cognome</FormLabel>
                   <p
                     className={cn(
@@ -128,7 +128,7 @@ const UserInformation = () => {
                   <FormMessage />
                 </FormItem>
               ) : (
-                <FormItem>
+                <FormItem className="grid-cols-[152px_minmax(0,1fr)] items-center">
                   <FormLabel>Email</FormLabel>
                   <p className="py-2 truncate max-w-sm">{field.value}</p>
                 </FormItem>

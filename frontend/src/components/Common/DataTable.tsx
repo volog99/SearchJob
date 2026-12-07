@@ -14,6 +14,7 @@ import {
   ChevronsLeft,
   ChevronsRight,
 } from "lucide-react"
+import { Fragment, type ReactNode } from "react"
 
 import { Button } from "@/components/ui/button"
 import {
@@ -59,6 +60,8 @@ interface DataTableProps<TData extends RowData> {
   onRowClick?: (row: TData) => void
   /** Riga scelta (elenco con dettaglio affiancato): evidenziata e segnata per i lettori di schermo. */
   isSelected?: (row: TData) => boolean
+  /** Contenuto aperto sotto la riga (modifica o conferma in riga); `null` = niente. */
+  below?: (row: TData) => ReactNode
 }
 
 /** Celle vuote fuori dall'elenco compatto: niente file di «—». */
@@ -74,6 +77,7 @@ export function DataTable<TData extends RowData>({
   pageSize,
   onRowClick,
   isSelected,
+  below,
 }: DataTableProps<TData>) {
   const table = useTable({
     ...(pageSize
@@ -128,6 +132,7 @@ export function DataTable<TData extends RowData>({
                         </span>
                       ))}
                   </div>
+                  {below?.(row.original)}
                 </li>
               )
             })
@@ -157,26 +162,39 @@ export function DataTable<TData extends RowData>({
           </TableHeader>
           <TableBody>
             {rows.length ? (
-              rows.map((row) => (
-                <TableRow
-                  key={row.id}
-                  className={cn(onRowClick && "cursor-pointer")}
-                  data-state={
-                    isSelected?.(row.original) ? "selected" : undefined
-                  }
-                  aria-current={isSelected?.(row.original) ? "true" : undefined}
-                  onClick={onRowClick && (() => onRowClick(row.original))}
-                >
-                  {row.getAllCells().map((cell) => (
-                    <TableCell key={cell.id}>
-                      {flexRender(
-                        cell.column.columnDef.cell,
-                        cell.getContext(),
-                      )}
-                    </TableCell>
-                  ))}
-                </TableRow>
-              ))
+              rows.map((row) => {
+                const open = below?.(row.original)
+                return (
+                  <Fragment key={row.id}>
+                    <TableRow
+                      className={cn(onRowClick && "cursor-pointer")}
+                      data-state={
+                        isSelected?.(row.original) ? "selected" : undefined
+                      }
+                      aria-current={
+                        isSelected?.(row.original) ? "true" : undefined
+                      }
+                      onClick={onRowClick && (() => onRowClick(row.original))}
+                    >
+                      {row.getAllCells().map((cell) => (
+                        <TableCell key={cell.id}>
+                          {flexRender(
+                            cell.column.columnDef.cell,
+                            cell.getContext(),
+                          )}
+                        </TableCell>
+                      ))}
+                    </TableRow>
+                    {open && (
+                      <TableRow className="hover:bg-transparent">
+                        <TableCell colSpan={columns.length} className="p-0">
+                          {open}
+                        </TableCell>
+                      </TableRow>
+                    )}
+                  </Fragment>
+                )
+              })
             ) : (
               <TableRow className="hover:bg-transparent">
                 <TableCell

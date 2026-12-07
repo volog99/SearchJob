@@ -36,8 +36,8 @@ function AdvancedSection({ admin }: { admin: boolean }) {
         <SettingsGroup section="avanzate" group="Utenti" admin={admin}>
           <p className="text-sm">
             Aggiungi, modifica o disattiva gli utenti in{" "}
-            <Link to="/admin" className="underline">
-              Utenti
+            <Link to="/admin" search={{ tab: "utenti" }} className="underline">
+              Admin
             </Link>
             .
           </p>

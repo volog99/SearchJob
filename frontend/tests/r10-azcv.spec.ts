@@ -275,7 +275,7 @@ test("scheda: «Candidatura spontanea» solo per le aziende con un'email", async
     .poll(() => sent)
     .toEqual([{ company_ids: [withMail], mode: expect.any(String) }])
   await page.goto("/aziende?c=Beta%20Finta")
-  await expect(card.getByRole("heading", { name: "Beta Finta" })).toBeVisible()
+  await card.getByRole("heading", { name: "Beta Finta" }).waitFor()
   await expect(
     card.getByRole("button", { name: "Candidatura spontanea" }),
   ).toHaveCount(0)

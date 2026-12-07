@@ -1,9 +1,9 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 
 import { AgentErrorsService } from "@/client"
+import Box from "@/components/Box/Box"
 import Technical from "@/components/Common/Technical"
 import { Button } from "@/components/ui/button"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import useCustomToast from "@/hooks/useCustomToast"
 import { K } from "@/lib/queryKeys"
 import { handleError } from "@/utils"
@@ -25,11 +25,11 @@ export default function RulesPanel({ admin }: { admin: boolean }) {
   })
   const roles = rules.data ?? []
   return (
-    <Card data-testid="regole-attive">
-      <CardHeader>
-        <CardTitle>Regole attive</CardTitle>
-      </CardHeader>
-      <CardContent className="flex flex-col gap-4 text-sm">
+    <div data-testid="regole-attive">
+      <Box
+        title="Regole attive"
+        bodyClassName="flex flex-col gap-4 p-4 text-sm"
+      >
         {roles.length === 0 && (
           <p className="text-muted-foreground">Nessuna regola attiva.</p>
         )}
@@ -62,7 +62,7 @@ export default function RulesPanel({ admin }: { admin: boolean }) {
             ))}
           </div>
         ))}
-      </CardContent>
-    </Card>
+      </Box>
+    </div>
   )
 }
