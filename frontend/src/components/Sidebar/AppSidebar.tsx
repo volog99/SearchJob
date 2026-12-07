@@ -25,6 +25,10 @@ import { Logo } from "@/components/Common/Logo"
 import ProfileSwitcher from "@/components/Common/ProfileSwitcher"
 import { useVaultStatus } from "@/components/Common/VaultGate"
 import {
+  attentionCount,
+  useProfileLearning,
+} from "@/components/Sources/Learn/useProfileLearning"
+import {
   Sidebar,
   SidebarContent,
   SidebarFooter,
@@ -43,7 +47,7 @@ import { Firma } from "./Firma"
 import { type Group, Main } from "./Main"
 import { User } from "./User"
 
-const groups = (annunci: number): Group[] => [
+const groups = (annunci: number, domande: number): Group[] => [
   {
     label: "Lavoro",
     items: [
@@ -54,6 +58,8 @@ const groups = (annunci: number): Group[] => [
         path: "/annunci",
         count: annunci,
         countLabel: "nuovi sopra la soglia",
+        attention: domande,
+        attentionLabel: "Una domanda per te in Fonti",
       },
       { icon: Building2, title: "Aziende", path: "/aziende" },
       {
@@ -99,9 +105,16 @@ function useMenuCounts(): number {
   return q.data?.annunci ?? 0
 }
 
+/** Fonti che aspettano una risposta («Impara un sito»); senza profilo o in errore, niente tondino. */
+function useLearningAttention(): number {
+  const { active } = useActiveProfile()
+  return attentionCount(useProfileLearning(active?.id ?? "").data)
+}
+
 export function AppSidebar() {
   const { user: currentUser } = useAuth()
   const counts = useMenuCounts()
+  const questions = useLearningAttention()
   const multiUser = useMultiUser() // utente unico: niente pagina Utenti (spec 2026-11-12)
   // durante la procedura guidata i link non porterebbero da nessuna parte: spenti, con il motivo
   const lock = menuLockHint(useVaultStatus().data)
@@ -180,7 +193,7 @@ export function AppSidebar() {
             <DisabledHint id="menu-lock" reason={lock} />
           </div>
         )}
-        <Main groups={groups(counts)} locked={!!lock} />
+        <Main groups={groups(counts, questions)} locked={!!lock} />
         <div className="mt-auto">
           <Main groups={[bottom]} locked={!!lock} />
         </div>

@@ -6,6 +6,7 @@ from sqlmodel import col, select, update
 from searchjob.api.deps import CurrentUser, SessionDep
 from searchjob.applications import sfl as _sfl  # noqa: F401  (registra il promemoria SFL)
 from searchjob.applications import summary as _summary  # noqa: F401  (registra il riepilogo settimanale)
+from searchjob.notifications import reminders as _reminders  # noqa: F401  (registra i promemoria di colloqui e scadenze)
 from searchjob.notifications.models import Notification
 from searchjob.profiles.models import get_owned_profile
 

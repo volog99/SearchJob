@@ -12,6 +12,7 @@ from searchjob.applications import followup, mail_accounts, mail_check, outside
 from searchjob.applications import interview as _interview  # noqa: F401  (registra interview.prep)
 from searchjob.applications import mailer as mailer_mod
 from searchjob.applications import preview as preview_mod
+from searchjob.applications import snapshot as snapshot_mod
 from searchjob.applications.forms import run as _form_run  # noqa: F401  (registra application.form)
 from searchjob.applications.forms.fields import preview_values
 from searchjob.applications.ics import interview_ics
@@ -85,6 +86,7 @@ class ApplicationOut(BaseModel):
     status_manual: bool = False
     kind: str = "job"  # job | spontaneous («Spontanea» nell'interfaccia)
     preview: ApplicationPreviewOut | None = None  # solo nello stato «anteprima»
+    has_cv: bool = False  # il CV come inviato è salvato: «Apri il CV»
     self_reported: bool = False  # «Inviata (segnata da te)»: fatta fuori da SearchJob e segnata a mano (C23)
 
 
@@ -114,7 +116,7 @@ def _out(session: SessionDep, app: Application) -> ApplicationOut:
                           interview_outcome=app.interview_outcome, interview_notes=app.interview_notes,
                           note=app.note, created_at=app.created_at,
                           location=data.get("comune") or data.get("location"),
-                          kind=app.kind, self_reported=outside.is_outside(app))
+                          kind=app.kind, has_cv=bool(app.cv_snapshot), self_reported=outside.is_outside(app))
 
 
 @router.post("/profiles/{profile_id}/jobs/{job_id}/apply", response_model=ApplicationOut)
@@ -459,17 +461,40 @@ class PostingOut(BaseModel):
     text: str | None
     requirements: list[str]
     saved_at: datetime | None
+    frozen: bool = False  # copia fatta all'invio: non cambia più, anche se l'annuncio viene riletto
 
 
 @router.get("/applications/{application_id}/posting", response_model=PostingOut)
 def read_posting(application_id: uuid.UUID, session: SessionDep, user: CurrentUser) -> PostingOut:
-    """F26: la copia dell'annuncio come SearchJob l'ha salvata (testo e requisiti), anche se il sito poi lo toglie."""
+    """F26: la copia dell'annuncio come SearchJob l'ha salvata (testo e requisiti), anche se il sito poi lo toglie.
+    Dopo l'invio è la copia congelata (R10a); prima, l'annuncio com'è ora."""
     app = _owned_app(session, user, application_id)
+    if app.job_snapshot:
+        snap = app.job_snapshot
+        return PostingOut(title=snap.get("title"), company=snap.get("company"), url=snap.get("url"),
+                          text=snap.get("text"), requirements=[str(r) for r in snap.get("requirements") or []],
+                          saved_at=app.sent_at or app.created_at, frozen=True)
     job = session.get(Job, app.job_id)
     data = (job.data if job else None) or {}
     return PostingOut(title=data.get("title"), company=data.get("company"), url=job.url if job else None,
                       text=(data.get("description") or "").strip() or None,
                       requirements=[str(r) for r in data.get("requirements") or []], saved_at=app.created_at)
+
+
+@router.get("/applications/{application_id}/cv")
+def read_sent_cv(application_id: uuid.UUID, session: SessionDep, user: CurrentUser) -> Response:
+    """R10a: il CV com'è partito con la candidatura («Apri il CV»), non quello di oggi."""
+    app = _owned_app(session, user, application_id)
+    if not app.cv_snapshot:
+        raise HTTPException(404, "Il CV inviato non è stato salvato per questa candidatura")
+    try:
+        data = snapshot_mod.read_cv(app)
+    except VaultLocked:
+        raise HTTPException(409, "Sblocca la cassaforte per aprire il CV") from None
+    except FileNotFoundError:
+        raise HTTPException(404, "Il file del CV inviato non c'è più") from None
+    return Response(data, media_type="application/pdf",
+                    headers={"Cache-Control": "no-store", "Content-Disposition": 'inline; filename="CV.pdf"'})
 
 
 @router.get("/application-events/{event_id}/screenshot")

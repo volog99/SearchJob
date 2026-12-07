@@ -115,6 +115,37 @@ describe("Agenda", () => {
     expect(text).toContain("Scade: Autista")
     m.unmount()
   })
+  test("scheda del colloquio già pronta: lo dice e l'azione cambia (R10a)", async () => {
+    const colloquio = (prep: boolean, id: string) => ({
+      kind: "colloquio" as const,
+      when: "2026-12-03T15:30:00Z",
+      all_day: false,
+      title: `Colloquio ${id}`,
+      link: `/candidature?app=${id}`,
+      application_id: id,
+      prep_ready: prep,
+    })
+    const m = await mountInRouter(
+      <Agenda
+        agenda={{ next: colloquio(true, "1"), later: [colloquio(true, "2")] }}
+        now={NOW}
+      />,
+    )
+    const text = m.container.textContent ?? ""
+    expect(text).toContain("Rileggi la scheda del colloquio")
+    expect(text).toContain("scheda pronta")
+    expect(text).not.toContain("Prepara il colloquio")
+    m.unmount()
+    const without = await mountInRouter(
+      <Agenda
+        agenda={{ next: colloquio(false, "3"), later: [colloquio(false, "4")] }}
+        now={NOW}
+      />,
+    )
+    expect(without.container.textContent).toContain("Prepara il colloquio")
+    expect(without.container.textContent).not.toContain("scheda pronta")
+    without.unmount()
+  })
   test("senza dati dal server non mostra niente", async () => {
     const m = await mountInRouter(<Agenda />)
     expect(m.container.querySelector("[data-testid=agenda]")).toBeNull()

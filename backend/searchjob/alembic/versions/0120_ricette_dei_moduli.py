@@ -1,7 +1,7 @@
 """ricette_dei_moduli
 
 Revision ID: 0120
-Revises: 0115
+Revises: 0116
 Create Date: 2026-12-07 11:18:05.828571
 
 """
@@ -12,7 +12,7 @@ import sqlmodel.sql.sqltypes
 
 # revision identifiers, used by Alembic.
 revision = '0120'
-down_revision = '0115'
+down_revision = '0116'
 branch_labels = None
 depends_on = None
 

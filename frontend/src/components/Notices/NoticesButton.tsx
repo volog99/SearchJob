@@ -1,9 +1,14 @@
 // «Avvisi» nell'intestazione (spec ridisegno R2, F49, C28): un solo centro al posto di Attività, Errori e campanella.
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import { useNavigate } from "@tanstack/react-router"
 import { Bell } from "lucide-react"
-import { useEffect, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 
-import { DashboardService, NotificationsService } from "@/client"
+import {
+  AppSettingsService,
+  DashboardService,
+  NotificationsService,
+} from "@/client"
 import { Button } from "@/components/ui/button"
 import {
   Popover,
@@ -13,7 +18,13 @@ import {
 import useActiveProfile from "@/hooks/useActiveProfile"
 import { K } from "@/lib/queryKeys"
 import { OPEN_NOTICES } from "@/lib/shortcuts"
-import { noticesLabel } from "./links"
+import {
+  browserPermission,
+  type Channels,
+  freshNotices,
+  showBrowserNotice,
+} from "./browserNotices"
+import { noticesLabel, splitLink } from "./links"
 import { EMPTY_NOTICES, NoticesPanel } from "./NoticesPanel"
 
 export default function NoticesButton() {
@@ -36,6 +47,34 @@ export default function NoticesButton() {
     refetchInterval: 60000,
     meta: { errorToast: false }, // il pulsante resta usabile, senza numeri
   })
+  // notifiche del browser (T5): solo con il permesso dato in Impostazioni › Notifiche e la pagina aperta
+  const granted = browserPermission() === "granted"
+  const settings = useQuery({
+    queryKey: [K.appSettings],
+    queryFn: () => AppSettingsService.readAppSettings().then((r) => r.data),
+    enabled: granted,
+    meta: { errorToast: false },
+  })
+  const events = settings.data?.notify_events as
+    | Record<string, Channels>
+    | undefined
+  const navigate = useNavigate()
+  const seen = useRef({ id, primed: false, ids: new Set<string>() })
+  useEffect(() => {
+    const items = notices.data?.notizie
+    // senza permesso o impostazioni non ancora lette nulla si segna come visto: i canali spenti non si vedono ancora
+    if (!items || !granted || !settings.data) return
+    if (seen.current.id !== id)
+      seen.current = { id, primed: false, ids: new Set() } // altro profilo: niente arretrati
+    const state = seen.current
+    const fresh = freshNotices(items, state.ids, state.primed, events)
+    state.primed = true
+    for (const n of fresh)
+      showBrowserNotice(n, (link) => {
+        const { to, search } = splitLink(link)
+        navigate({ to, search } as never)
+      })
+  }, [notices.data, id, events, granted, settings.data, navigate])
   const refresh = () =>
     Promise.all([
       queryClient.invalidateQueries({ queryKey: [K.notices, id] }),
