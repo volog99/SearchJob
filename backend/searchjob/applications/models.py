@@ -39,6 +39,7 @@ class Application(SQLModel, table=True):
     status_manual: bool = False  # stato corretto a mano: le risposte lette non lo cambiano più
     interview_at: datetime | None = None
     interview_location: str | None = Field(default=None, max_length=300)
+    interview_minutes: int | None = Field(default=None, ge=5, le=600)  # durata del colloquio; vuota = non nota
     interview_kind: str | None = Field(default=None, max_length=12)  # rh | tecnico | inglese | gruppo (F31)
     interview_kind_why: str | None = Field(default=None, max_length=300)  # «Scelto da me: …»
     interview_outcome: str | None = Field(default=None, max_length=12)  # bene | cosi_cosi | male

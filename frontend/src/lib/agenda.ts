@@ -1,5 +1,5 @@
 // Testi dell'agenda del Pannello e della spesa AI nella barra di stato (R9, F54): funzioni pure, provate senza rete.
-import type { AgendaItem, SpendOut } from "@/client"
+import type { AgendaItem, AgendaOut, SpendOut } from "@/client"
 import { serverDate } from "@/lib/dates"
 
 const ROME = "Europe/Rome"
@@ -32,6 +32,42 @@ export function timeLabel(item: Pick<AgendaItem, "when" | "all_day">): string {
     hour: "2-digit",
     minute: "2-digit",
   })
+}
+
+/** «10:00–10:45» se la durata è nota (campo `end` del server), altrimenti solo l'ora: niente durate inventate. */
+export function rangeLabel(
+  item: Pick<AgendaItem, "when" | "all_day"> & { end?: string | null },
+): string {
+  const start = timeLabel(item)
+  if (item.all_day || !item.end) return start
+  return `${start}–${timeLabel({ when: item.end, all_day: false })}`
+}
+
+/** Gli impegni di oggi in ordine d'ora: la «linea del giorno». */
+export function todayLine(
+  agenda: AgendaOut,
+  now: Date = new Date(),
+): AgendaItem[] {
+  return [agenda.next, ...agenda.later]
+    .filter((i): i is AgendaItem => Boolean(i) && !i?.all_day)
+    .filter((i) => romeDay(serverDate(i.when)) === romeDay(now))
+    .sort((a, b) => serverDate(a.when).getTime() - serverDate(b.when).getTime())
+}
+
+/** «tra 5 h 48 min» per un impegno di oggi con un'ora: niente per scadenze, giorni dopo o ora passata. */
+export function countdownLabel(
+  item: Pick<AgendaItem, "when" | "all_day">,
+  now: Date = new Date(),
+): string | null {
+  if (item.all_day) return null
+  const d = serverDate(item.when)
+  if (romeDay(d) !== romeDay(now)) return null
+  const minutes = Math.round((d.getTime() - now.getTime()) / 60_000)
+  if (minutes <= 0) return null
+  const h = Math.floor(minutes / 60)
+  const m = minutes % 60
+  if (h === 0) return `tra ${m} min`
+  return m === 0 ? `tra ${h} h` : `tra ${h} h ${m} min`
 }
 
 export function euro(value: number): string {

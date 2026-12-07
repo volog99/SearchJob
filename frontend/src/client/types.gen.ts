@@ -235,6 +235,22 @@ export type AgendaItem = {
      * Place
      */
     place?: string | null;
+    /**
+     * Application Id
+     */
+    application_id?: string | null;
+    /**
+     * Job Id
+     */
+    job_id?: string | null;
+    /**
+     * Interview Minutes
+     */
+    interview_minutes?: number | null;
+    /**
+     * End
+     */
+    end?: string | null;
 };
 
 /**
@@ -1270,6 +1286,10 @@ export type ApplicationOut = {
      * Interview Location
      */
     interview_location?: string | null;
+    /**
+     * Interview Minutes
+     */
+    interview_minutes?: number | null;
     /**
      * Interview Kind
      */
@@ -5047,6 +5067,10 @@ export type InterviewIn = {
      * Location
      */
     location?: string | null;
+    /**
+     * Minutes
+     */
+    minutes?: number | null;
 };
 
 /**

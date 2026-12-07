@@ -44,3 +44,13 @@ def test_naive_interview_time_is_422(client: Any, superuser_token_headers: dict[
     assert client.put(url, json={"interview_at": "2026-11-20T10:00:00"}, headers=superuser_token_headers).status_code == 422
     ok = client.put(url, json={"interview_at": "2026-11-20T10:00:00+01:00"}, headers=superuser_token_headers)
     assert ok.status_code == 200
+
+
+def test_interview_duration_is_optional_and_saved(client: Any, superuser_token_headers: dict[str, str], db: Session) -> None:
+    app = _app(client, superuser_token_headers, db, status="colloquio")
+    url = f"{API}/applications/{app.id}/interview"
+    body = {"interview_at": "2026-11-20T10:00:00+01:00"}
+    assert client.put(url, json=body, headers=superuser_token_headers).json()["interview_minutes"] is None
+    r = client.put(url, json={**body, "minutes": 45}, headers=superuser_token_headers)
+    assert r.json()["interview_minutes"] == 45
+    assert client.put(url, json={**body, "minutes": 1}, headers=superuser_token_headers).status_code == 422
