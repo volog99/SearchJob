@@ -1,3 +1,4 @@
+import uuid
 from datetime import UTC, datetime
 
 from sqlmodel import Session, select
@@ -139,3 +140,23 @@ def test_malformed_url_dropped_not_fatal(db: Session) -> None:
     new, _ = upsert_jobs(db, profile, [_raw("email_alert", title="Magazziniere", url="http://[rotto/annuncio"),
                                        _raw("email_alert", title="Carrellista", url="https://finta.it/a/1")])
     assert [j.url for j in new] == [None, "https://finta.it/a/1"]
+
+
+def test_upsert_keeps_local_data_of_a_known_job(db: Session) -> None:
+    """T9: requisiti letti dal PDF del bando e allegati trovati restano dopo la ricerca successiva."""
+    owner = db.exec(select(User)).first()
+    assert owner is not None
+    profile = Profile(owner_id=owner.id, name=f"Dedup T9 {uuid.uuid4().hex[:12]}")
+    db.add(profile)
+    db.commit()
+    raw = _raw("inpa", external_id="b1", title="Concorso finto", url="https://inpa.example/bando?id=b1")
+    [job], _ = upsert_jobs(db, profile, [raw])
+    job.data = {**job.data, "concorso": {"requisiti_pdf": [{"tipo": "titolo", "valore": "diploma"}]},
+                "attachments": [{"url": "https://inpa.example/a.pdf"}]}
+    db.add(job)
+    db.commit()
+    _, merged = upsert_jobs(db, profile, [raw])
+    db.refresh(job)
+    assert merged == 1
+    assert job.data["concorso"]["requisiti_pdf"] == [{"tipo": "titolo", "valore": "diploma"}]
+    assert job.data["attachments"] == [{"url": "https://inpa.example/a.pdf"}]

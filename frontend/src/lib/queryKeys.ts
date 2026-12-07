@@ -33,6 +33,7 @@ export async function refetchAfterWrite(
 /** Radici delle chiavi degli altri ambiti (F1): chi legge e chi invalida usano lo stesso nome. */
 export const K = {
   affinityStatus: "affinity-status",
+  escoStatus: "esco-status", // dati ESCO scaricati dall'app (T3b)
   aiAdvice: "ai-advice", // consiglio sull'AI dal primo avvio (F41)
   similarJobs: "similar-jobs",
   inquiry: "inquiry", // indagine online su chi assume
@@ -57,6 +58,7 @@ export const K = {
   catalog: "catalog",
   chat: "chat",
   commute: "commute",
+  jobCompany: "job-company",
   companies: "companies",
   companyOverview: "company-overview", // R10a: panoramica per azienda (annunci, candidature, contatti)
   completeness: "completeness",

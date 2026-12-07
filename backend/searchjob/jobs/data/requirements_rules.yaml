@@ -54,3 +54,18 @@ regole:
       valore: antincendio
     - pattern: "\\bprimo soccorso\\b"
       valore: primo soccorso
+# Requisiti tipici dei bandi (spec funzioni prima del collaudo §2.8, T9): solo per la vista Concorsi
+# (`extract_concorso_requirements`), mai per gli annunci comuni né per il punteggio. L'età viene da `age_limit.py`.
+# Per tipo vale la prima regola che trova qualcosa (la più specifica sta prima).
+concorsi:
+  cittadinanza:
+    - pattern: '\bcittadinanza\s+(?:italiana\s*,?\s*(?:o|ovvero|oppure)\s+)?(?:quella\s+)?(?:di\s+|in\s+)?(?:uno\s+(?:degli|dei)\s+)?(?:stati?|paesi?)\s+(?:membr[oi]\s+)?(?:dell[''’]\s*)?(?:unione\s+europea|ue)\b'
+      valore: UE
+    - pattern: '\bcittadinanza\s+(?:italiana\s*,?\s*(?:o|ovvero|oppure)\s+)?(?:dell[''’]\s*)?(?:unione\s+europea|ue|comunitaria)\b'
+      valore: UE
+    - pattern: '\bcittadinanza\s+italiana\b'
+      valore: italiana
+  albo:
+    # «iscrizione all'Albo dei …», «all'Ordine degli …», «al Collegio dei …»; non «albo pretorio» né «albo fornitori»
+    - pattern: '\biscrizion[ei]\s+(?:all[''’]\s*|al\s+(?:relativo\s+)?|nel\s+(?:relativo\s+)?|nell[''’]\s*)((?:albo|ordine|collegio)(?!\s+(?:pretorio|fornitori|del\s+giorno))(?:\s+professionale)?(?:\s+(?:degli|dei|delle|della|del|di)\s+[A-Za-zÀ-ÿ]+(?:\s+(?!(?:e|o|ovvero|della|di|ai|per|nella|in)\b)[A-Za-zÀ-ÿ]+){0,2})?)'
+      valore: "{1}"

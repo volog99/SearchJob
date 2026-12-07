@@ -1,4 +1,4 @@
-"""Corsi gratuiti per le lacune (spec Corsi gratuiti): ricerca al clic e corsi seguiti."""
+"""Corsi per le lacune e proposti (spec Corsi gratuiti, funzioni utili §2.8): ricerca, proposte, corsi seguiti."""
 
 import uuid
 from datetime import date
@@ -10,7 +10,7 @@ from sqlmodel import Session, col, select
 
 from searchjob.ai.runner import AllModelsFailed
 from searchjob.api.deps import CurrentUser, SessionDep
-from searchjob.courses import summary
+from searchjob.courses import suggest, summary
 from searchjob.courses.models import CourseTaken
 from searchjob.courses.search import CoursesOut, search
 from searchjob.cv import quality
@@ -37,6 +37,18 @@ class TakenIn(BaseModel):
 def search_courses(profile_id: uuid.UUID, body: GapIn, session: SessionDep, user: CurrentUser) -> CoursesOut:
     """Solo al clic: una ricerca web per lacuna (lacuna e regione, mai dati personali), poi 30 giorni in cache."""
     return search(session, get_owned_profile(session, user, profile_id), body.gap)
+
+
+@router.get("/profiles/{profile_id}/courses/suggestions", response_model=suggest.SuggestOut)
+def saved_suggestions(profile_id: uuid.UUID, session: SessionDep, user: CurrentUser) -> suggest.SuggestOut:
+    """Proposte già trovate: nessuna ricerca."""
+    return suggest.saved(session, get_owned_profile(session, user, profile_id))
+
+
+@router.post("/profiles/{profile_id}/courses/suggest", response_model=suggest.SuggestOut)
+def suggest_courses(profile_id: uuid.UUID, session: SessionDep, user: CurrentUser) -> suggest.SuggestOut:
+    """«Proponi corsi»: una ricerca per ognuna delle prime 5 competenze che mancano."""
+    return suggest.suggest(session, get_owned_profile(session, user, profile_id))
 
 
 @router.get("/profiles/{profile_id}/courses/taken", response_model=list[CourseTaken])

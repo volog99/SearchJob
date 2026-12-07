@@ -148,9 +148,14 @@ def _posted(value: str | None) -> datetime | None:
     return parsed.replace(tzinfo=UTC) if parsed and parsed.tzinfo is None else parsed
 
 
+LOCAL_KEYS = ("attachments", "concorso")  # chiavi di `Job.data` scritte dall'app, non dalla fonte
+
+
 def _apply(job: Job, posting: JobPosting, keys: set[str], best_key: str | None, fp: int) -> None:
     data: dict[str, Any] = posting.model_dump()
     data["keys"] = sorted(keys)
+    # dati calcolati sul PC dopo il primo arrivo (allegati trovati, requisiti del bando): la fonte non li ha
+    data |= {k: (job.data or {})[k] for k in LOCAL_KEYS if k in (job.data or {})}
     job.data = data
     job.url = job.url or posting.url
     job.canonical_key = job.canonical_key or best_key

@@ -85,6 +85,7 @@ describe("scaricamenti (F8)", () => {
       .filter(([f]) => !f.endsWith("DocumentPreview.tsx")) // anteprima nella pagina, non uno scaricamento
       .filter(([f]) => !f.endsWith("DocumentReading.tsx")) // pagina della lettura animata, non uno scaricamento
       .filter(([f]) => !f.endsWith("Collaudo/ShotViewer.tsx")) // miniature e vista grande, non uno scaricamento
+      .filter(([f]) => !f.endsWith("Jobs/Concorsi.tsx")) // errore sulla riga del concorso, bottone spento in corso
       .map(([f]) => f)
     expect(bad).toEqual([])
   })

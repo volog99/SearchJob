@@ -37,6 +37,8 @@ import SearchDetails from "./SearchDetails"
 import SearchStatus from "./SearchStatus"
 import SearchSummary from "./SearchSummary"
 
+export type JobsTab = "annunci" | "fonti" | "concorsi"
+
 export type JobsViewProps = {
   profileId: string
   jobs: JobWithMatch[] | undefined
@@ -64,7 +66,7 @@ export type JobsViewProps = {
   sources: { active: number; toFix: number }
   sourcesPanel: ReactNode
   /** Linguetta aperta all'arrivo (le notifiche sulle fonti portano a «fonti»). */
-  initialTab?: "annunci" | "fonti"
+  initialTab?: JobsTab
   completeness?: ReactNode
   /** Filtri della barra (testo, luogo, tragitto, remoto, stipendio, punteggio, fonte) e la barra stessa. */
   filters?: Filters
@@ -88,6 +90,7 @@ export type JobsViewProps = {
 
 // Leaflet pesa: la mappa si carica solo quando si sceglie «Mappa» (spec connettori e carriera §2.7)
 const JobsMap = lazy(() => import("./JobsMap"))
+const Concorsi = lazy(() => import("./Concorsi")) // scheda aperta di rado (T9)
 
 function ViewSwitch({
   view,
@@ -170,7 +173,7 @@ export function sortJobs(jobs: JobWithMatch[], order: Order): JobWithMatch[] {
 }
 
 export default function JobsView(p: JobsViewProps) {
-  const [tab, setTab] = useState<"annunci" | "fonti">(p.initialTab ?? "annunci")
+  const [tab, setTab] = useState<JobsTab>(p.initialTab ?? "annunci")
   const [view, setView] = useState<"elenco" | "mappa">("elenco")
   const [order, setOrder] = useState<Order>("migliori")
   const [filter, setFilterState] = useState<Filter>(
@@ -344,6 +347,7 @@ export default function JobsView(p: JobsViewProps) {
                     />
                   )}
                 </TabsTrigger>
+                <TabsTrigger value="concorsi">Concorsi</TabsTrigger>
               </TabsList>
             </Tabs>
             {tab === "annunci" && (
@@ -356,6 +360,10 @@ export default function JobsView(p: JobsViewProps) {
       />
       {tab === "fonti" ? (
         p.sourcesPanel
+      ) : tab === "concorsi" ? (
+        <Suspense fallback={<Skeleton className="h-40 rounded-[10px]" />}>
+          <Concorsi profileId={p.profileId} />
+        </Suspense>
       ) : (
         <div className="flex flex-col gap-3">
           {p.search.running && (

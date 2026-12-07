@@ -34,6 +34,12 @@ describe("campi dei moduli", () => {
       "certificates",
       "patenti",
       "attestati",
+      "albi",
+    ])
+    expect(FIELDS.albi.map((f) => f.name)).toEqual([
+      "nome",
+      "provincia",
+      "numero",
     ])
     for (const section of LIST_SECTIONS)
       expect(FIELDS[section].length).toBeGreaterThan(0)
@@ -162,8 +168,12 @@ describe("dati personali", () => {
       phone: "333",
       summary: null,
       birthDate: null,
+      citizenship: null,
       location: { city: "Bergamo" },
     })
+    expect(
+      basicsPayload({ ...values, citizenship: " Italiana " }).citizenship,
+    ).toBe("Italiana")
     expect(manualKey("city")).toBe("location.city")
     expect(manualKey("name")).toBe("name")
   })

@@ -34,7 +34,6 @@ def _job(db: Session, data: dict[str, Any], *, people: tuple[str, ...] = (), url
 @pytest.fixture
 def no_t7(monkeypatch: pytest.MonkeyPatch) -> None:
     """Come prima dell'unione di T7: `jobs/vat.py` non c'è."""
-    monkeypatch.delattr(searchjob.jobs, "find_vat", raising=False)
     monkeypatch.setitem(searchjob.jobs._LAZY, "find_vat", "vat_che_non_esiste")
 
 

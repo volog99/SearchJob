@@ -20,6 +20,7 @@ import { K } from "@/lib/queryKeys"
 import { cn } from "@/lib/utils"
 import { voteFromScore, voteLabel } from "@/lib/vote"
 import CommuteLine from "./CommuteLine"
+import CompanyCheck from "./CompanyCheck"
 import DiscardDialog from "./DiscardDialog"
 import { discardedLine } from "./discarded"
 import InquiryButton from "./InquiryDialog"
@@ -332,6 +333,7 @@ export default function JobDetail({
           </p>
         )}
       </div>
+      <CompanyCheck profileId={profileId} jobId={jobId} />
       <JobAttachments
         profileId={profileId}
         jobId={jobId}

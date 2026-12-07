@@ -26,6 +26,21 @@ GUARDS = [
     # privacy I0: al cloud mai le chiavi di CLOUD_EXCLUDED_BASICS (nascita, cittadinanza, albi, indirizzo…)
     Guard("I0", "searchjob/ai/runner.py", "source = drop_excluded(source) if masked else source", "source = source",
           "tests/privacy/test_cloud_excluded.py::test_run_role_drops_excluded_keys_before_the_cloud"),
+    # lettura del contratto (T4): identità e proprietà del documento, cifra del giudizio nella frase citata
+    Guard("T4-2", "searchjob/documents/ingest.py",
+          "dedicated = bool(doc.purpose) and consent.identity_type(doc) is None", "dedicated = bool(doc.purpose)",
+          "tests/documents/test_contract_upload.py::test_identity_uploaded_as_contract_is_archived_without_ai"),
+    Guard("T4", "searchjob/offers/contract.py", "if why := refusal(doc):", "if why := None:",
+          "tests/offers/test_contract.py::test_identity_and_health_documents_are_refused_without_any_call"),
+    Guard("T4", "searchjob/offers/contract.py",
+          "data = Data.IDENTITY_TEXT if sensitivity(doc) else Data.PERSONAL_TEXT", "data = Data.PERSONAL_TEXT",
+          "tests/offers/test_contract.py::test_doubtful_scan_needs_consent_then_loses_personal_fields"),
+    Guard("T4", "searchjob/offers/contract.py", "if doc is None or doc.profile_id != app.profile_id:",
+          "if doc is None:", "tests/offers/test_contract.py::test_not_ready_other_profile_and_empty_profile"),
+    Guard("T4-3", "searchjob/offers/contract_rules.py", "and not figure_quoted(entry, quote):", "and False:",
+          "tests/offers/test_contract_figures.py::test_figure_missing_from_the_quote_is_not_judged"),
+    Guard("T4-3", "searchjob/offers/contract_rules.py", "or not quoted(quote, text):", ":",
+          "tests/offers/test_contract_rules.py::test_invented_quote_is_not_verifiable"),
     # lo stesso filtro sulle uscite del server MCP (il client è un'AI cloud)
     Guard("I0", "searchjob/api/mcp_server/context.py", "value = drop_excluded(value)", "value = value",
           "tests/privacy/test_cloud_excluded.py::test_mcp_outputs_drop_excluded_keys_and_mask_known_values"),
@@ -43,6 +58,22 @@ GUARDS = [
     # privacy I0: allo Smistatore il corpo senza firma, citazioni, referenti e contatti
     Guard("I0", "searchjob/mail/replies.py", '"testo": ai_body(text)}', '"testo": text[:AI_TEXT]}',
           "tests/mail/test_replies.py::test_signature_and_people_never_reach_the_sorter"),
+    # Concorsi T9: numero d'albo nei valori noti (seconda difesa), bandi di altri profili, PDF oltre il tetto
+    Guard("T9-1", "searchjob/ai/runner.py", 'forms[f"albo_numero_{i}"] = numero', "pass",
+          "tests/privacy/test_concorsi_privacy.py::test_known_values_have_albo_number_and_name_with_province"),
+    Guard("T9-1", "searchjob/ai/runner.py", '("n°", "nº", "nr.", "numero")', "()",
+          "tests/privacy/test_concorsi_privacy.py::test_short_albo_number_only_with_its_mark"),
+    Guard("T9", "searchjob/jobs/concorsi.py", "if job is None or job.profile_id != profile.id or",
+          "if job is None or", "tests/jobs/test_concorsi_view.py::test_other_profile_job_not_found"),
+    Guard("T9", "searchjob/api/routes/concorsi.py", "if len(data) > MAX_PDF:", "if False:",
+          "tests/api/routes/test_concorsi_routes.py::test_pdf_too_large_is_refused"),
+    Guard("T9", "searchjob/jobs/concorsi.py", "text = strip_people(sanitize_external(raw)[0])[:MAX_TEXT]",
+          "text = raw[:MAX_TEXT]",
+          "tests/jobs/test_concorsi_view.py::test_read_with_ai_masks_the_officials_and_cleans_the_title"),
+    Guard("T9", "searchjob/assistant/interview_sim.py",
+          "posting = posting_for_ai(job.data if job else None, max_description=4000)",
+          "posting = dict(job.data or {}) if job else {}",
+          "tests/assistant/test_interview_sim.py::test_local_data_of_the_posting_never_reach_the_ai"),
     # «Da solo» invia senza chiedere: spento di serie, con voto minimo e tetto obbligatori
     Guard("R10i", "searchjob/applications/auto_apply.py",
           "return bool(cfg.auto_apply and cfg.auto_apply_min_vote and cfg.auto_apply_daily_cap)", "return True",
@@ -279,6 +310,34 @@ GUARDS = [
     # R5: gli eventi della ricerca sono solo del proprietario del profilo (il flusso parte dopo il controllo)
     Guard("errori-r5", "searchjob/api/routes/search_estimate.py", "dependencies=[Depends(_owner_check)])", ")",
           "tests/jobs/test_ricerche_r5.py::test_events_stream_in_order_resume_and_stay_private"),
+    # T6 feed ICS: la rotta senza accesso serve solo il profilo del token giusto, e mai di un utente disattivato
+    Guard("funzioni-t6", "searchjob/applications/calendar_token.py", "owner is not None and owner.is_active",
+          "owner is not None", "tests/applications/test_calendar_feed.py::test_inactive_owner_gets_404"),
+    Guard("funzioni-t6", "searchjob/applications/calendar_token.py",
+          ".where(CalendarToken.token_hash == _digest(token))", "",
+          "tests/applications/test_calendar_feed.py::test_route_token_wrong_regenerate_and_off"),
+    # T6 «Aggiungi al calendario» di un concorso: solo la scadenza di un annuncio del proprio profilo
+    Guard("funzioni-t6", "searchjob/applications/calendar_feed.py",
+          "if job is None or job.profile_id != profile.id:", "if job is None:",
+          "tests/applications/test_calendar_feed.py::test_one_deadline_without_date_or_of_another_profile"),
+    # T6 feed ICS: i solleciti sono solo quelli delle candidature del profilo del calendario
+    Guard("funzioni-t6", "searchjob/applications/calendar_feed.py",
+          'Application.profile_id == profile_id, Application.status == "inviata"', 'Application.status == "inviata"',
+          "tests/applications/test_calendar_feed.py::test_two_profiles_two_tokens_each_sees_its_own"),
+    # T8: i cataloghi di corsi `solo_link` non si leggono mai
+    Guard("T8", "searchjob/jobs/limits.py", "return delicate + links +", "return delicate +",
+          "tests/courses/test_su_misura.py::test_coursera_edx_never_read_even_with_lists_off"),
+    # T8: le proposte settimanali partono solo con l'interruttore acceso
+    Guard("T8", "searchjob/courses/suggest.py",
+          "not in done and Preferences.model_validate(p.preferences or {}).courses_weekly]", "not in done]",
+          "tests/courses/test_su_misura.py::test_weekly_is_off_by_default_and_once_a_week"),
+    # T7: la partita IVA si controlla solo sull'annuncio del proprio profilo; un numero sbagliato non esce
+    Guard("funzioni-t7", "searchjob/api/routes/jobs.py",
+          'raise HTTPException(404, "Annuncio non trovato")\n    posting = JobPosting.model_validate',
+          'pass\n    posting = JobPosting.model_validate',
+          "tests/api/routes/test_job_company.py::test_company_route"),
+    Guard("funzioni-t7", "searchjob/jobs/vat.py", "if not _valid(vat):", "if False:",
+          "tests/jobs/test_vat.py::test_wrong_number_never_leaves"),
     # Indagine N3: una prova in cui il nome della persona resta (nell'estratto o nel sito) non parte verso l'AI
     Guard("978", "searchjob/inquiry/synthesis.py", "if excerpt is None or site is None:", "if False:",
           "tests/inquiry/test_synthesis.py::test_excerpt_where_the_name_survives_does_not_leave"),

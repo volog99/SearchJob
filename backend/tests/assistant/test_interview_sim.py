@@ -91,3 +91,18 @@ def test_simulation_ownership_and_empty_posting(env: dict[str, Any], monkeypatch
     chat_cid = client.post(f"{API}/profiles/{env['profile'].id}/conversations", json={}, headers=env["h"]).json()["id"]
     assert client.post(f"{API}/conversations/{chat_cid}/answer", json={"text": "x"}, headers=env["h"]).status_code == 409
     assert db.exec(select(User)).first()
+
+
+def test_local_data_of_the_posting_never_reach_the_ai(env: dict[str, Any], monkeypatch: pytest.MonkeyPatch) -> None:
+    """T9: `Job.data["concorso"]` (testo del PDF caricato) e gli allegati restano sul PC."""
+    db: Session = env["db"]
+    job = db.get(Job, env["app"].job_id)
+    job.data = {**job.data, "concorso": {"testo_pdf": "TESTOPDFRISERVATO"},  # type: ignore[union-attr]
+                "attachments": [{"name": "ALLEGATORISERVATO.pdf"}]}
+    db.add(job)
+    db.commit()
+    fake = _fake(monkeypatch, [_q(1)])
+    env["client"].post(f"{API}/applications/{env['app'].id}/simulation", headers=env["h"])
+    sent = fake.sent_text()
+    assert "Carrellista" in sent
+    assert "TESTOPDFRISERVATO" not in sent and "ALLEGATORISERVATO" not in sent

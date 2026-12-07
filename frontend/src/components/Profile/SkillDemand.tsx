@@ -6,6 +6,7 @@ import { useEffect, useState } from "react"
 
 import { AffinityService, type SkillDemand as Item } from "@/client"
 import Box from "@/components/Box/Box"
+import EscoDownload from "@/components/Common/EscoDownload"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
@@ -154,6 +155,9 @@ export default function SkillDemand({ profileId }: { profileId: string }) {
           >
             Riprova
           </Button>
+        )}
+        {status === "no_esco" && (
+          <EscoDownload onReady={() => data.refetch()} />
         )}
         {status === "no_model" && (
           <Button
