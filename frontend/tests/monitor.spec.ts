@@ -156,13 +156,10 @@ test("chi non è amministratore non ha la voce e /monitor lo rimanda", async ({
   await page.waitForURL(/\/$/)
 })
 
-test("a 420×600 nulla è tagliato e senza eventi lo dice", async ({ page }) => {
+// l'elenco vuoto si prova nei test unitari: qui il buffer è del server e gli altri file lo riempiono
+test("a 420×600 nulla è tagliato", async ({ page }) => {
   const popup = await openMonitor(page)
   await popup.setViewportSize({ width: 420, height: 600 })
-  await monitorDemo("azzera")
-  await expect(popup.getByTestId("monitor-elenco")).toContainText(
-    "Ancora nessun evento",
-  )
   const label = unique()
   await monitorDemo("base", label)
   await expect(group(popup, label)).toBeVisible()

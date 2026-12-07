@@ -292,6 +292,12 @@ describe("elenco", () => {
     expect(src.includes("bg-warning-soft")).toBe(false)
   })
 
+  test("senza eventi lo dice", () => {
+    const m = mount(<List groups={[]} filter="tutto" now={now} roles={{}} />)
+    expect(m.container.textContent).toContain("Ancora nessun evento")
+    m.unmount()
+  })
+
   test("secondi che scorrono e dettaglio al clic", () => {
     const m = mount(
       <List groups={state.groups} filter="tutto" now={now} roles={{}} />,

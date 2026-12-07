@@ -81,8 +81,11 @@ test.describe("Admin user management", () => {
     ).toBeVisible()
     await email.fill(firstSuperuser)
     await email.blur()
+    // anche il toast ripete il messaggio: si guarda quello accanto al campo
     await expect(
-      page.getByText("Esiste già un utente con questa email"),
+      page
+        .getByRole("tabpanel", { name: "Utenti" })
+        .getByText("Esiste già un utente con questa email"),
     ).toBeVisible()
   })
 
