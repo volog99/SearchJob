@@ -152,7 +152,8 @@ def _parse(out: dict[str, Any]) -> Report:
     """Uscita del modello → `Report`, scartando (e contando) le voci fuori schema."""
     giudizio, lost = _items(out.get("giudizio"), Sentence)
     allarmi, lost_alarms = _items(out.get("allarmi"), Alarm)
-    raw_sections = out.get("sezioni") if isinstance(out.get("sezioni"), dict) else {}
+    found = out.get("sezioni")
+    raw_sections: dict[str, Any] = found if isinstance(found, dict) else {}
     sections: dict[str, list[SectionSentence]] = {}
     for name in Sections.model_fields:
         sections[name], dropped = _items(raw_sections.get(name), SectionSentence)

@@ -420,7 +420,7 @@ def _save(session: Session, inquiry_id: uuid.UUID, profile_id: uuid.UUID, stale:
         if subject.kind == "persona":
             row.inquiry_id = inquiry_id
         session.add(row)
-        session.exec(delete(InquiryEvidence).where(col(InquiryEvidence.subject_id) == row.id))  # type: ignore[call-overload]
+        session.exec(delete(InquiryEvidence).where(col(InquiryEvidence.subject_id) == row.id))
         session.add_all(InquiryEvidence(subject_id=row.id, category=e.category, site=e.site[:255], url=e.url,
                                         title=e.title[:300], excerpt=e.excerpt, published_at=e.published_at,
                                         match=e.match, rating=e.rating) for e in kept)

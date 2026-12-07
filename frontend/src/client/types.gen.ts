@@ -577,6 +577,28 @@ export type AiSkipEvent = {
 };
 
 /**
+ * Alarm
+ */
+export type Alarm = {
+    /**
+     * Frase
+     */
+    frase: string;
+    /**
+     * Fonti
+     */
+    fonti: Array<number>;
+    /**
+     * Tipo
+     */
+    tipo: 'truffa' | 'cause' | 'stipendi_in_ritardo' | 'licenziamenti' | 'annuncio_fantasma' | 'crisi' | 'altro';
+    /**
+     * Isolata
+     */
+    isolata?: boolean;
+};
+
+/**
  * Answer
  */
 export type Answer_Input = {
@@ -4199,6 +4221,48 @@ export type EventOut = {
 };
 
 /**
+ * Evidence
+ */
+export type Evidence = {
+    /**
+     * N
+     */
+    n?: number;
+    /**
+     * Category
+     */
+    category: 'dipendenti' | 'clienti' | 'notizie' | 'community' | 'ufficiali' | 'annuncio';
+    /**
+     * Site
+     */
+    site: string;
+    /**
+     * Url
+     */
+    url?: string | null;
+    /**
+     * Title
+     */
+    title?: string;
+    /**
+     * Excerpt
+     */
+    excerpt: string;
+    /**
+     * Published At
+     */
+    published_at?: string | null;
+    /**
+     * Match
+     */
+    match?: 'certa' | 'probabile' | 'incerta';
+    /**
+     * Rating
+     */
+    rating?: number | null;
+};
+
+/**
  * ExceptionOut
  */
 export type ExceptionOut = {
@@ -4828,6 +4892,111 @@ export type ImprovementIdIn = {
      * Id
      */
     id: string;
+};
+
+/**
+ * InquiryEstimate
+ *
+ * Nome unico nello schema dell'API: `Estimate` c'è già (`ai/estimate.py`) e il client generato li confonderebbe
+ * (regola 53).
+ */
+export type InquiryEstimate = {
+    /**
+     * Searches
+     */
+    searches: number;
+    /**
+     * Pages
+     */
+    pages: number;
+    /**
+     * Tokens
+     */
+    tokens: number;
+};
+
+/**
+ * InquiryOut
+ */
+export type InquiryOut = {
+    /**
+     * Status
+     */
+    status: 'in_attesa_conferma' | 'in_corso' | 'pronta' | 'errore';
+    /**
+     * Created At
+     */
+    created_at: string;
+    /**
+     * Updated At
+     */
+    updated_at?: string | null;
+    /**
+     * Subjects
+     */
+    subjects?: Array<SubjectOut>;
+    report?: Report | null;
+    /**
+     * Sources
+     */
+    sources?: Array<SourceStatus>;
+    /**
+     * Evidence
+     */
+    evidence?: Array<Evidence>;
+    /**
+     * Progress
+     */
+    progress?: number;
+    /**
+     * Detail
+     */
+    detail?: string;
+    estimate?: InquiryEstimate | null;
+    /**
+     * Error
+     */
+    error?: string | null;
+};
+
+/**
+ * InquiryPasteIn
+ */
+export type InquiryPasteIn = {
+    /**
+     * Site
+     */
+    site: string;
+    /**
+     * Url
+     */
+    url?: string | null;
+    /**
+     * Text
+     */
+    text: string;
+    /**
+     * Subject
+     */
+    subject?: 'azienda' | 'agenzia' | 'persona';
+};
+
+/**
+ * InquiryStartIn
+ */
+export type InquiryStartIn = {
+    /**
+     * Include Person
+     */
+    include_person?: boolean;
+    /**
+     * Refresh
+     */
+    refresh?: boolean;
+    /**
+     * Confirmed
+     */
+    confirmed?: boolean;
 };
 
 /**
@@ -8191,6 +8360,27 @@ export type RelearnIn = {
 };
 
 /**
+ * Report
+ *
+ * Uscita del ruolo `reputazione_soggetto` (§6.2) dopo la verifica locale; `tolte` = frasi tolte (§6.3).
+ */
+export type Report = {
+    /**
+     * Giudizio
+     */
+    giudizio?: Array<Sentence>;
+    /**
+     * Allarmi
+     */
+    allarmi?: Array<Alarm>;
+    sezioni?: Sections;
+    /**
+     * Tolte
+     */
+    tolte?: number;
+};
+
+/**
  * ReputationOut
  */
 export type ReputationOut = {
@@ -8721,6 +8911,46 @@ export type SectionHit = {
 };
 
 /**
+ * SectionSentence
+ */
+export type SectionSentence = {
+    /**
+     * Frase
+     */
+    frase: string;
+    /**
+     * Fonti
+     */
+    fonti: Array<number>;
+};
+
+/**
+ * Sections
+ */
+export type Sections = {
+    /**
+     * Dipendenti
+     */
+    dipendenti?: Array<SectionSentence>;
+    /**
+     * Clienti
+     */
+    clienti?: Array<SectionSentence>;
+    /**
+     * Notizie
+     */
+    notizie?: Array<SectionSentence>;
+    /**
+     * Community
+     */
+    community?: Array<SectionSentence>;
+    /**
+     * Ufficiali
+     */
+    ufficiali?: Array<SectionSentence>;
+};
+
+/**
  * SectorOut
  */
 export type SectorOut = {
@@ -8742,6 +8972,20 @@ export type SendPreviewIn = {
      * Preview Id
      */
     preview_id: string;
+};
+
+/**
+ * Sentence
+ */
+export type Sentence = {
+    /**
+     * Frase
+     */
+    frase: string;
+    /**
+     * Fonti
+     */
+    fonti: Array<number>;
 };
 
 /**
@@ -9056,6 +9300,28 @@ export type SourceReview = {
 };
 
 /**
+ * SourceStatus
+ */
+export type SourceStatus = {
+    /**
+     * Site
+     */
+    site: string;
+    /**
+     * Status
+     */
+    status: 'letta' | 'vuota' | 'attesa_capo' | 'bloccata' | 'errore' | 'saltata';
+    /**
+     * Url
+     */
+    url?: string | null;
+    /**
+     * Detail
+     */
+    detail?: string;
+};
+
+/**
  * SourceStatusIn
  *
  * Interruttore della fonte e, solo per i siti letti con una ricetta, «Leggi con l'AI invece della ricetta».
@@ -9255,6 +9521,44 @@ export type StoryIn = {
      * Confermata
      */
     confermata?: boolean;
+};
+
+/**
+ * SubjectOut
+ */
+export type SubjectOut = {
+    /**
+     * Kind
+     */
+    kind: 'azienda' | 'agenzia' | 'persona';
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Domain
+     */
+    domain?: string | null;
+    /**
+     * Vat
+     */
+    vat?: string | null;
+    /**
+     * City
+     */
+    city?: string | null;
+    /**
+     * Employer
+     */
+    employer?: string | null;
+    /**
+     * Included
+     */
+    included?: boolean;
+    /**
+     * Updated At
+     */
+    updated_at?: string | null;
 };
 
 /**
@@ -18340,6 +18644,131 @@ export type insightsActResponses = {
 };
 
 export type insightsActResponse = insightsActResponses[keyof insightsActResponses];
+
+export type inquiryDeleteInquiryData = {
+    body?: never;
+    path: {
+        /**
+         * Job Id
+         */
+        job_id: string;
+    };
+    query?: never;
+    url: '/api/v1/jobs/{job_id}/inquiry';
+};
+
+export type inquiryDeleteInquiryErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type inquiryDeleteInquiryError = inquiryDeleteInquiryErrors[keyof inquiryDeleteInquiryErrors];
+
+export type inquiryDeleteInquiryResponses = {
+    /**
+     * Successful Response
+     */
+    200: Message;
+};
+
+export type inquiryDeleteInquiryResponse = inquiryDeleteInquiryResponses[keyof inquiryDeleteInquiryResponses];
+
+export type inquiryReadInquiryData = {
+    body?: never;
+    path: {
+        /**
+         * Job Id
+         */
+        job_id: string;
+    };
+    query?: never;
+    url: '/api/v1/jobs/{job_id}/inquiry';
+};
+
+export type inquiryReadInquiryErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type inquiryReadInquiryError = inquiryReadInquiryErrors[keyof inquiryReadInquiryErrors];
+
+export type inquiryReadInquiryResponses = {
+    /**
+     * Response Inquiry-Read Inquiry
+     *
+     * Successful Response
+     */
+    200: InquiryOut | null;
+};
+
+export type inquiryReadInquiryResponse = inquiryReadInquiryResponses[keyof inquiryReadInquiryResponses];
+
+export type inquiryStartInquiryData = {
+    /**
+     * Body
+     */
+    body?: InquiryStartIn | null;
+    path: {
+        /**
+         * Job Id
+         */
+        job_id: string;
+    };
+    query?: never;
+    url: '/api/v1/jobs/{job_id}/inquiry';
+};
+
+export type inquiryStartInquiryErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type inquiryStartInquiryError = inquiryStartInquiryErrors[keyof inquiryStartInquiryErrors];
+
+export type inquiryStartInquiryResponses = {
+    /**
+     * Successful Response
+     */
+    200: InquiryOut;
+};
+
+export type inquiryStartInquiryResponse = inquiryStartInquiryResponses[keyof inquiryStartInquiryResponses];
+
+export type inquiryPasteIntoInquiryData = {
+    body: InquiryPasteIn;
+    path: {
+        /**
+         * Job Id
+         */
+        job_id: string;
+    };
+    query?: never;
+    url: '/api/v1/jobs/{job_id}/inquiry/paste';
+};
+
+export type inquiryPasteIntoInquiryErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type inquiryPasteIntoInquiryError = inquiryPasteIntoInquiryErrors[keyof inquiryPasteIntoInquiryErrors];
+
+export type inquiryPasteIntoInquiryResponses = {
+    /**
+     * Successful Response
+     */
+    200: InquiryOut;
+};
+
+export type inquiryPasteIntoInquiryResponse = inquiryPasteIntoInquiryResponses[keyof inquiryPasteIntoInquiryResponses];
 
 export type catalogVerifyConnectorData = {
     body: ConnectorSetupIn;
