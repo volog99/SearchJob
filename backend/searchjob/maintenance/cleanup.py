@@ -32,7 +32,7 @@ from searchjob.notes.models import NoteLink
 
 DEFAULT_MONTHS = 6
 MIN_AGE = timedelta(days=1)  # un file appena scritto può non avere ancora la sua riga nel database
-APP_FOLDERS = ("forms", "screenshots")  # files/<cartella>/<id candidatura>/…
+APP_FOLDERS = ("forms", "screenshots", "cv_inviati")  # files/<cartella>/<id candidatura>/…
 DATE = "[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]*"
 _CHUNK = 500
 SUFFIX = "_pulizia"

@@ -83,7 +83,7 @@ def _fill(page: Any, snap: Snapshot, plan: FillPlan, files: dict[str, str], fill
             el.check(timeout=ms) if state else el.uncheck(timeout=ms)
         elif f.kind == "select":
             el.select_option(label=value, timeout=ms)
-        else:
+        elif not (f.prefilled and el.input_value(timeout=ms) == value):  # già giusto: non si riscrive a ogni giro
             el.fill(value, timeout=ms)
         filled[f.label] = value
         items[f.label] = _item(f, plan, value)

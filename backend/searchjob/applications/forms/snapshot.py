@@ -7,11 +7,18 @@ from typing import Any
 
 from searchjob.applications.forms.fields import FormField
 
-_LINE = re.compile(r'^(?P<indent>\s*)- (?P<role>[a-z]+)(?: "(?P<name>(?:[^"\\]|\\.)*)")?(?P<attrs>(?: \[[^\]]+\])*):?\s*$')
+_LINE = re.compile(r'^(?P<indent>\s*)- (?P<role>[a-z]+)(?: "(?P<name>(?:[^"\\]|\\.)*)")?(?P<attrs>(?: \[[^\]]+\])*)(?::(?: .*)?)?\s*$')
+# il valore già scritto in un campo (`- textbox "Nome" [ref=e3]: Lucia`) non entra mai nel nome: un campo precompilato
+# resta nello snapshot, così l'impronta del passo non cambia da un profilo all'altro
 _INFO_JS = """el => ({tag: el.tagName.toLowerCase(), type: (el.type || '').toLowerCase(), form: !!el.form,
   required: !!(el.required || el.getAttribute('aria-required') === 'true'
                || [...el.querySelectorAll('input')].some(i => i.required)),
-  hidden: !(el.offsetWidth || el.offsetHeight || el.getClientRects().length)})"""
+  hidden: !(el.offsetWidth || el.offsetHeight || el.getClientRects().length),
+  filled: ['input', 'textarea'].includes(el.tagName.toLowerCase())
+          && !['checkbox', 'radio', 'file', 'submit', 'button', 'hidden'].includes((el.type || '').toLowerCase())
+          && !!el.value,
+  files: el.files ? el.files.length : 0})"""
+# `filled` e `files` dicono solo SE un campo è già scritto o caricato (`FormField.prefilled`), mai il valore
 NEXT = re.compile(r"^(avanti|continua|prosegui|next|continue|successivo)\b", re.I)
 SUBMIT = re.compile(r"(invia|candidati|candidatura|submit|apply|conferma|send)", re.I)
 NOT_SUBMIT = re.compile(r"linkedin|indeed|google|facebook|annulla|cancel|elimina|ritira|withdraw|newsletter|"
@@ -24,6 +31,7 @@ class Snapshot:
     option_refs: dict[str, dict[str, str]] = field(default_factory=dict)  # ref del gruppo → opzione → ref
     buttons: dict[str, str] = field(default_factory=dict)  # testo del pulsante → ref
     form_submits: set[str] = field(default_factory=set)  # pulsanti type=submit dentro un <form>
+    order: list[str] = field(default_factory=list)  # ref di campi e pulsanti in ordine di documento (impronta)
 
     def submit_ref(self) -> str | None:
         """Il pulsante d'invio, solo se è uno e certo: mai «Apply with LinkedIn», «Annulla candidatura» e simili."""
@@ -40,7 +48,8 @@ def _parse(text: str) -> list[dict[str, Any]]:
         m = _LINE.match(line.replace("- '", "- ", 1).rstrip("'"))
         if not m:
             continue
-        ref = re.search(r"\[ref=(e\d+)\]", m.group("attrs") or "")
+        # `f<n>e<m>`: dopo una navigazione nella stessa pagina (e negli iframe) Playwright mette il numero del frame
+        ref = re.search(r"\[ref=((?:f\d+)?e\d+)\]", m.group("attrs") or "")
         name = (m.group("name") or "").replace('\\"', '"')
         nodes.append({"indent": len(m.group("indent")), "role": m.group("role"), "name": name,
                       "ref": ref.group(1) if ref else None})
@@ -57,6 +66,7 @@ def read_fields(page: Any) -> Snapshot:
         info = page.get_by_ref(ref).evaluate(_INFO_JS)
         if info["hidden"]:
             continue
+        snap.order.append(ref)
         children = []
         for later in nodes[i + 1:]:  # nodi annidati sotto questo, fino al primo allo stesso livello
             if later["indent"] <= node["indent"]:
@@ -72,7 +82,8 @@ def read_fields(page: Any) -> Snapshot:
             continue
         if role == "button":
             if info["tag"] == "input" and info["type"] == "file":
-                snap.fields.append(FormField(ref=ref, role=role, label=name, required=info["required"], kind="file"))
+                snap.fields.append(FormField(ref=ref, role=role, label=name, required=info["required"], kind="file",
+                                             prefilled=bool(info.get("files"))))
             else:
                 snap.buttons[name] = ref
                 if info["type"] == "submit" and info["form"]:
@@ -81,9 +92,10 @@ def read_fields(page: Any) -> Snapshot:
         if role == "combobox":
             options = [c["name"] for c in children if c["role"] == "option"]
             snap.fields.append(FormField(ref=ref, role=role, label=name, required=info["required"],
-                                         options=options, kind="select"))
+                                         options=options, kind="select", prefilled=bool(info.get("filled"))))
             continue
         kind = "checkbox" if role == "checkbox" else (
             "textarea" if info["tag"] == "textarea" else info["type"] if info["type"] in ("email", "tel") else "text")
-        snap.fields.append(FormField(ref=ref, role=role, label=name, required=info["required"], kind=kind))
+        snap.fields.append(FormField(ref=ref, role=role, label=name, required=info["required"], kind=kind,
+                                     prefilled=bool(info.get("filled"))))
     return snap

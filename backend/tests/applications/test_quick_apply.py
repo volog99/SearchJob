@@ -338,3 +338,18 @@ def test_audit_candidatura_email_senza_indirizzo_email(env) -> None:  # type: ig
     assert app.status == "inviata", app.reason
     entry = env["db"].exec(select(Audit).where(Audit.what == "candidatura_email")).first()
     assert entry is not None and entry.who == "Amministratore" and "@" not in entry.who
+
+
+def test_cv_copy_failure_never_cancels_or_repeats_the_send(env, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    from searchjob.applications import snapshot
+
+    _account(env["db"], env["profile"].owner_id)
+
+    def broken(*args, **kwargs):  # type: ignore[no-untyped-def]
+        raise OSError("disco pieno")
+
+    monkeypatch.setattr(snapshot, "save_file", broken)
+    app = apply_and_send(env["db"], env["profile"], env["job"].id, user_email="admin@example.com")
+    assert app.status == "inviata" and app.sent_at is not None
+    assert len(env["mail"].sent) == 1
+    assert app.cv_snapshot is None
