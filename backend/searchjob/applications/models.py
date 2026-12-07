@@ -35,6 +35,8 @@ class Application(SQLModel, table=True):
     status: str = Field(default="preparazione", max_length=20)
     reason: str | None = None
     sent_at: datetime | None = None
+    # esito dell'invio (spec dell'invio §4.6): confermata | in_attesa | incerto; vuoto = non tracciato
+    outcome: str | None = Field(default=None, max_length=12)
     attachments: list[str] = Field(default_factory=list, sa_column=Column(JSON))
     status_manual: bool = False  # stato corretto a mano: le risposte lette non lo cambiano più
     interview_at: datetime | None = None

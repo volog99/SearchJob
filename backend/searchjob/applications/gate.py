@@ -18,7 +18,7 @@ from searchjob import (  # interfacce pubbliche: aziende; provenienza dei fatti
     cv,
 )
 from searchjob.ai.runner import AllModelsFailed
-from searchjob.applications import claims, final_check, redact, selector
+from searchjob.applications import claims, final_check, redact, selector, sent_outcome
 from searchjob.applications import quick_apply as qa
 from searchjob.applications.models import Application
 from searchjob.applications.preview import Preview
@@ -211,6 +211,8 @@ def pre(session: Session, profile: Any, app: Application, shown: Preview) -> Gat
     fedeltà e Selezionatore; con `code="selezionatore"` `send_due` la rifà una volta), poi la conferma per le
     aziende preferite (§6.6), infine il claim (punto 4), l'unica scrittura: una candidatura fermata da un
     controllo non tiene mai occupata l'azienda."""
+    if sent_outcome.blocks_auto(app):  # un invio precedente forse partito: decide il capo (§4.6)
+        return _block("esito_incerto", sent_outcome.BLOCKED)
     job = session.get(Job, app.job_id)
     if job is None:
         return _block("annuncio_sparito", "L'annuncio non c'è più")
@@ -237,6 +239,8 @@ def final(session: Session, app: Application, filled: list[Filled], *, auto: boo
     `Block("azienda_preferita", …)`: serve la conferma del capo. I controlli sui campi: `final_check.check`."""
     if auto and missing_pieces():
         return Block(code="altro", reason=_NOT_READY)  # da solo non parte nulla finché manca un pezzo (§6.3)
+    if auto and sent_outcome.blocks_auto(app):  # esito incerto: mai un secondo invio da solo (§4.6)
+        return Block(code="esito_incerto", reason=sent_outcome.BLOCKED)
     profile, job = session.get(Profile, app.profile_id), session.get(Job, app.job_id)
     if profile is None or job is None:
         return Block(code="annuncio_sparito", reason="Annuncio o profilo non più disponibili")
