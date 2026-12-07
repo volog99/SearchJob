@@ -6,6 +6,7 @@ import { Check, FileText, Send, TriangleAlert } from "lucide-react"
 
 import { type ApplicationOut, ApplicationsService } from "@/client"
 import StatusBadge from "@/components/Common/StatusBadge"
+import KnownContacts from "@/components/Jobs/KnownContacts"
 import { Button } from "@/components/ui/button"
 import useCustomToast from "@/hooks/useCustomToast"
 import { formatDate, formatShort } from "@/lib/dates"
@@ -13,9 +14,10 @@ import { runDownload } from "@/lib/download"
 import { K } from "@/lib/queryKeys"
 import { handleError } from "@/utils"
 import ApplicationDetail, { isDraft } from "./ApplicationDetail"
-import { eventText } from "./eventLog"
+import { eventText, mailConfirmation } from "./eventLog"
 import InterventionBanner from "./InterventionBanner"
 import { nextStepLines } from "./nextStep"
+import PostingCopy from "./PostingCopy"
 import useAppEvents from "./useAppEvents"
 
 /** Motivo per cui un sollecito si è fermato prima di partire (l'ultimo evento di sollecito è un'interruzione). */
@@ -61,6 +63,7 @@ export default function ApplicationPane({
   const events = useAppEvents(app.id)
   const step = nextStepLines(app)
   const stopped = stoppedFollowup(events.data ?? [], app)
+  const confirmedAt = mailConfirmation(events.data ?? [])
   const confirm = useMutation({
     mutationFn: () =>
       ApplicationsService.confirm({
@@ -190,6 +193,13 @@ export default function ApplicationPane({
         <Row label="Inviata">
           {app.sent_at ? formatDate(app.sent_at) : "—"}
           {app.sent_at && ` · ${channelWord(app)}`}
+          {app.self_reported && (
+            <span className="block text-[13px] text-muted-foreground">
+              {confirmedAt
+                ? `Confermata dalla posta il ${formatDate(confirmedAt)}`
+                : "Si chiude da sola quando la posta trova la risposta dell'azienda"}
+            </span>
+          )}
         </Row>
         <Row label="Azienda">
           {app.company ? (
@@ -227,6 +237,16 @@ export default function ApplicationPane({
         </Row>
         {app.note && <Row label="Nota">{app.note}</Row>}
       </dl>
+      {!app.self_reported && !draft && <PostingCopy appId={app.id} />}
+      {app.company && (
+        <div className="border-b p-4 empty:hidden">
+          <KnownContacts
+            profileId={profileId}
+            jobId={app.job_id}
+            jobTitle={app.title}
+          />
+        </div>
+      )}
       <div className="border-b p-4">
         <h3 className="font-semibold">Cronologia</h3>
         {events.isError ? (
