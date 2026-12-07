@@ -1,7 +1,7 @@
 """contatti_origine: `Contact.origin` («manuale» per i contatti già presenti, «linkedin» per la rete importata)
 
 Revision ID: 0117
-Revises: 0115
+Revises: 0116
 Create Date: 2026-12-07 15:09:13.238814
 
 """
@@ -12,7 +12,7 @@ import sqlmodel.sql.sqltypes
 
 # revision identifiers, used by Alembic.
 revision = '0117'
-down_revision = '0115'
+down_revision = '0116'
 branch_labels = None
 depends_on = None
 
