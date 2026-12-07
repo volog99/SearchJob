@@ -266,12 +266,13 @@ def test_hung_collector_is_cut_at_the_hard_limit(db: Session, world: dict[str, A
 
 def test_waiting_for_the_boss_is_visible_while_running(db: Session, world: dict[str, Any]) -> None:
     job = _job(db, world["profile"])
+    job_id = job.id  # letto qui: dopo un commit `job` scade e il raccoglitore userebbe `db` da un altro thread
     seen: list[Any] = []
 
     def hook(subject: Subject, ctx: CollectContext) -> None:
         ctx.on_status(SourceStatus(site="glassdoor", status="attesa_capo", detail="CAPTCHA"))
         with Session(engine) as s:
-            seen.append(service.latest(s, job.id))
+            seen.append(service.latest(s, job_id))
 
     world["collector"].hook = hook
     service.start(db, job.id)
@@ -396,10 +397,11 @@ def test_local_signals_join_as_job_evidence(db: Session, world: dict[str, Any]) 
 
 def test_inquiry_deleted_during_the_run_saves_nothing(db: Session, world: dict[str, Any]) -> None:
     job = _job(db, world["profile"], recruiter=PERSON_NAME)
+    job_id = job.id  # due soggetti, due thread insieme: leggere `job.id` lì dava «access violation» su SQLite
 
     def hook(subject: Subject, ctx: CollectContext) -> None:
         with Session(engine) as s:
-            service.remove(s, job.id)
+            service.remove(s, job_id)
 
     world["collector"].hook = hook
     service.start(db, job.id, include_person=True)
