@@ -152,6 +152,7 @@ test("sollecito fermato con bozza: «Correggi e invia» porta al testo, azione p
     STOPPED,
   )
   await page.goto("/candidature")
+  await page.getByRole("heading", { level: 1 }).first().waitFor()
   const detail = page.getByTestId("dettaglio-candidatura")
   await expect(
     detail.getByRole("button", { name: "Rivedi il sollecito" }),
@@ -165,6 +166,7 @@ test("sollecito fermato senza bozza: niente pulsante morto", async ({
 }) => {
   await mock(page, { ...BASE, id: "a5", status: "inviata" }, STOPPED)
   await page.goto("/candidature")
+  await page.getByRole("heading", { level: 1 }).first().waitFor()
   const detail = page.getByTestId("dettaglio-candidatura")
   await expect(detail).toContainText("Sollecito fermato")
   await expect(
@@ -203,6 +205,7 @@ test("azienda e contatto sono link; la gestione sta in vista a 1366x768 e si rip
     recipient: "anna@ditta-finta.example",
   })
   await page.goto("/candidature")
+  await page.getByRole("heading", { level: 1 }).first().waitFor()
   const detail = page.getByTestId("dettaglio-candidatura")
   await expect(
     detail.getByRole("link", { name: "Ditta Finta" }),
